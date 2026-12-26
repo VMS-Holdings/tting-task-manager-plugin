@@ -14,7 +14,7 @@ const LABELS: [&str; 6] = [
 
 pub const TASK: Edit = Edit {
     name: "edit_customer_service_task",
-    about: "Works on one inquiry of the To do tab, and on the rules that say which inquiries become tasks. Nothing here writes to the customer or closes the inquiry in the help desk: the user copies the draft and sends it.",
+    about: "Writes the reply draft of an inquiry (`save_draft`), its memo and its state in the To do tab, and the rules that say which inquiries become tasks. Nothing here writes to the customer or closes the inquiry in the help desk: the user copies the draft and sends it.",
     acts: &[
         Act::new(
             "save_draft",
@@ -78,7 +78,11 @@ fn task(hub: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
     if act == "save_rule" {
         return task_rule(hub, &id, &args["rule"]);
     }
-    let now = ask(hub, "cx", "task", json!({ "ticket": id }))?;
+    let now = ask(hub, "cx", "task", json!({ "ticket": id })).map_err(|(code, why)| {
+        let none = why == plain(&hub.home().texts, "cx", "error.not_found");
+        let said = format!("No task has the inquiry id {id}. customer_service_tasks lists the ones there are: open conversations of a connected help desk that a task rule takes. Rows of a file have no task.");
+        (code, if none { said } else { why })
+    })?;
     let d = &now["draft"];
     if act == "new_draft" && d["edited"] == true && !str_of(d, "text").is_empty() {
         return Err(tell(

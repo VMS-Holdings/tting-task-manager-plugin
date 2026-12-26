@@ -561,6 +561,8 @@ fn works_on_a_task_without_showing_the_customer() {
     );
     assert_eq!(v["draft"]["text"], "010-1234-5678 로 전화드릴게요.");
     assert!(no(&hub, edit, json!({ "action": "new_draft", "id": id })).contains("by hand"));
+    let nobody = json!({ "action": "save_draft", "id": "Q-1", "draft": "x" });
+    assert!(no(&hub, edit, nobody).contains("customer_service_tasks lists"));
     assert_eq!(
         run(
             &hub,
@@ -627,6 +629,12 @@ fn a_rule_that_posts_to_slack_waits_for_the_card() {
     run(&hub, "customer_service_alert_rules", json!({ "try": rule }));
     let slack = json!({ "action": "save_rule", "id": id, "rule": { "dest": { "slack": true } } });
     assert!(no(&hub, tool, slack).contains("save_slack_rule"));
+    for (op, says) in [("in", "유형 배송"), ("not_in", "유형 · 제외 · 배송")] {
+        let filters = json!([{ "field": "유형", "op": op, "values": ["배송"] }]);
+        let args = json!({ "action": "save_slack_rule", "id": id, "rule": { "filters": filters } });
+        let shown = card(&hub, tool, &args, "ko").unwrap();
+        assert!(shown["rows"].to_string().contains(says), "{shown}");
+    }
     let args = json!({ "action": "save_slack_rule", "id": id, "rule": { "value": 20 } });
     let (shown, r) = allowed(&hub, tool, args.clone());
     assert_eq!(shown["title"], "슬랙으로 알리는 규칙을 저장할까요?");

@@ -160,6 +160,11 @@ pub fn list(outside: bool) -> Vec<Value> {
         ),
     ];
     if !outside {
+        let about = format!(
+            "{} Also when the next report of each market is due (`next`), even before the first one, and how the last ones ended (`last`).",
+            all[0]["description"].as_str().unwrap_or_default()
+        );
+        all[0]["description"] = json!(about);
         all.push(tool(
             RUN,
             "Makes today's report now instead of waiting for its time. It takes several minutes and uses the model for news. stock_report says how far it is, in `making`.",
@@ -488,13 +493,15 @@ fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
 }
 
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
-    let mut r = read(&app.store(), name, args)
+    let r = read(&app.store(), name, args)
         .unwrap_or_else(|| run(app, name, args, stamp))
-        .map_err(|e| words(app, e))?;
-    if name == "stock_report" {
-        let more: Map<String, Value> = app.plan();
-        more.into_iter().for_each(|(k, v)| r["result"][k] = v);
+        .map_err(|e| words(app, e));
+    if name != "stock_report" {
+        return r;
     }
+    let mut r = r.or_else(|(_, why)| answer(why, json!({ "date": null })))?;
+    let more: Map<String, Value> = app.plan();
+    more.into_iter().for_each(|(k, v)| r["result"][k] = v);
     Ok(r)
 }
 
@@ -618,11 +625,13 @@ mod tests {
     #[test]
     fn reads_reports_and_portfolios() {
         let app = app("read");
+        let r = call(&app, "stock_report", &json!({}), None).unwrap();
+        assert!(r["summary"].as_str().unwrap().contains("no report"), "{r}");
+        assert!(r["result"]["next"]["us"].is_string(), "{r}");
         assert!(
-            call(&app, "stock_report", &json!({}), None)
-                .unwrap_err()
-                .1
-                .contains("no report")
+            read(&app.store(), "stock_report", &json!({}))
+                .unwrap()
+                .is_err()
         );
         let stock = json!({ "ticker": "005930", "name": "Samsung", "price": 100, "composite": 3, "closes": [1, 2], "signals": {} });
         app.store()

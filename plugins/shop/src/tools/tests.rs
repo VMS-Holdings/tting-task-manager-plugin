@@ -292,6 +292,8 @@ fn a_shop_that_takes_a_file_gets_one() {
     assert!(d.app.data().join(r["files"][0].as_str().unwrap()).is_file());
     let (_, r) = allow(&d, "edit_shop_order", json!({ "action": "send_track", "lines": [{ "id": "5", "track": "600000000002" }] }));
     assert_eq!((r["files"].as_array().unwrap().len(), &d.lines()[0]["state"]), (1, &json!("moving")));
+    assert_eq!((&r["result"]["to_upload"], r["result"].get("sent")), (&json!(1), None));
+    assert!(r["summary"].as_str().unwrap().contains("uploads the saved file"), "{r}");
 }
 
 #[test]

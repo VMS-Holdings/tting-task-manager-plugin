@@ -194,10 +194,17 @@ fn rows_of(hub: &Hub, say: &Say, r: &Rule) -> Out<Vec<(String, String)>> {
         rows.push((label("col_metric"), names.join(", ")));
     }
     for f in &r.filters {
-        rows.push((
-            label("filter"),
-            format!("{} {} {}", f.field, f.op, f.values.join(", ")),
-        ));
+        let values = f.values.join(", ");
+        let what = match f.op.as_str() {
+            "eq" | "in" => format!("{} {values}", f.field),
+            op => [&f.field, &say.t(&format!("data.op.{op}")), &values]
+                .into_iter()
+                .filter(|x| !x.is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" · "),
+        };
+        rows.push((label("filter"), what));
     }
     if !r.include.is_empty() {
         let parts: Vec<String> = r
@@ -330,7 +337,7 @@ fn raised(hub: &Hub, act: &str, id: String, say: &Say) -> Out<Plan> {
 
 pub const RESPONSE: Edit = Edit {
     name: "edit_customer_service_response",
-    about: "Asks for ideas, and works on the options of a saved response.",
+    about: "Ideas for what the team does about an alert or a metric: asks for them, and works on the options of a saved response. Replies to customers are in edit_customer_service_task.",
     acts: &[
         Act::new(
             "ask_ideas",

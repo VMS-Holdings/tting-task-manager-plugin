@@ -182,8 +182,21 @@ fn order(app: &Arc<App>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
             Plan::ask(say.t("card.track"), rows, move |app| {
                 write_tracks(app, &new)?;
                 let r = app.call("sell.send", &json!({ "ids": all }))?;
-                let data = json!({ "sent": r["sent"], "failed": r["failed"], "error": r["error"], "skipped": r["skipped"], "running": r["running"] });
-                let mut done = Done::of(data, "Sent. `failed` and `error` tell what a shop did not take.");
+                let n: usize = files.values().map(Vec::len).sum();
+                let by_file = "Marked as shipped. The shop is told when the user uploads the saved file.";
+                let mut data = json!({ "sent": r["sent"], "failed": r["failed"], "error": r["error"], "skipped": r["skipped"], "running": r["running"] });
+                let said = match (api, n) {
+                    (true, 0) => "Sent. `failed` and `error` tell what a shop did not take.".to_string(),
+                    (true, _) => {
+                        data["to_upload"] = json!(n);
+                        format!("Sent to the shops joined by API: `failed` and `error` tell what a shop did not take. The other {n}: {by_file}")
+                    }
+                    _ => {
+                        data = json!({ "to_upload": n, "running": r["running"] });
+                        by_file.to_string()
+                    }
+                };
+                let mut done = Done::of(data, said);
                 if !done.running() {
                     for (ch, ids) in files {
                         let r = app.call("sell.sent_file", &json!({ "channel_id": ch, "ids": ids }))?;

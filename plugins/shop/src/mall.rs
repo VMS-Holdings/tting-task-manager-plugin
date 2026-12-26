@@ -385,7 +385,8 @@ fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], days
             email: first(EMAIL),
         },
         to: Person {
-            name: first(TO),
+            // A file that names one person sends the parcel to that person.
+            name: Some(first(TO)).filter(|n| !n.is_empty()).unwrap_or_else(|| first(BUYER)),
             tel: tel(TO_TEL),
             ..Person::default()
         },
@@ -1027,6 +1028,13 @@ mod tests {
             ("카테고리코드", 93, 1)
         );
         std::fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn one_name_in_a_file_buys_and_receives() {
+        let t = table("주문번호|상품명|수량|구매자명|수취인연락처|주소", &["Z-1|우산|1|정하람|010-0000-7788|서울특별시 마포구 월드컵로 1"]);
+        let (list, _) = orders("sheet", "KRW", &t).unwrap();
+        assert_eq!((list[0].to.name.as_str(), list[0].to.tel.as_str()), ("정하람", "010-0000-7788"));
     }
 
     #[test]

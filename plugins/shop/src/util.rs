@@ -1,4 +1,4 @@
-use chrono::{DateTime, Duration, Local, NaiveDate, NaiveDateTime, SecondsFormat, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, SecondsFormat, TimeZone, Utc};
 
 pub fn new_id() -> String {
     uuid::Uuid::now_v7().simple().to_string()
@@ -49,6 +49,9 @@ pub fn day_start(day: &str) -> Option<String> {
 
 /// Times in files have no zone: they are this computer's.
 pub fn from_local(t: NaiveDateTime) -> Option<String> {
+    if !(2000..2100).contains(&t.year()) {
+        return None;
+    }
     Local
         .from_local_datetime(&t)
         .earliest()
@@ -76,7 +79,7 @@ pub fn parse_when(s: &str) -> Option<String> {
     None
 }
 
-/// The number in `14,200원`, `US $9.80` or `1.234,56`. No digits: `None`.
+/// The number in `14,200원`, `US $9.80`, `1.234,56` or `1.299.000`. No digits: `None`. `parse` of the screen reads the same way.
 pub fn number(s: &str) -> Option<f64> {
     let kept: String = s
         .chars()
@@ -86,8 +89,11 @@ pub fn number(s: &str) -> Option<f64> {
     let decimal_comma = kept
         .rsplit_once(',')
         .is_some_and(|(head, tail)| !tail.contains('.') && (head.contains('.') || (tail.len() != 3 && !head.contains(','))));
+    let dots = !kept.contains(',') && kept.matches('.').count() > 1;
     let plain = if decimal_comma {
         kept.replace('.', "").replace(',', ".")
+    } else if dots {
+        kept.replace('.', "")
     } else {
         kept.replace(',', "")
     };
@@ -125,6 +131,9 @@ mod tests {
             ("1,299.50", 1299.5),
             ("1,234,567.8", 1234567.8),
             ("-3,000", -3000.0),
+            ("1.299.000", 1299000.0),
+            ("R$ 1.299,00", 1299.0),
+            ("9,80", 9.8),
         ] {
             assert_eq!(number(s), Some(v), "{s}");
         }
@@ -139,5 +148,6 @@ mod tests {
         assert_eq!(parse_when("20261226").map(|t| local(&t)), Some("2026-12-26 00:00".into()));
         assert_eq!(parse_when("2026-12-26T01:41:00Z").as_deref(), Some("2026-12-26T01:41:00Z"));
         assert_eq!(parse_when("hello"), None);
+        assert_eq!(parse_when("12/04/26"), None);
     }
 }

@@ -232,7 +232,7 @@ fn upload_one(app: &App, id: &str) -> Out<()> {
             Ok(())
         }
         Err(f) => {
-            let (state, why) = if f == Fail::Network { ("check", "late") } else { ("wait", "failed") };
+            let (state, why) = if f.unsure() { ("check", "late") } else { ("wait", "failed") };
             c.execute(
                 "UPDATE listings SET state = ?2, why = ?3, detail = ?4, sent_at = ?5 WHERE id = ?1",
                 (&l.id, state, why, said(f.key(), &f.detail()), now()),

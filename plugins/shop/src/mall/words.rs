@@ -63,8 +63,10 @@ fn any(status: &str, words: &[&str]) -> bool {
     words.iter().any(|w| s.contains(w))
 }
 
+/// A part sent back, or a cancellation the shop turned down, leaves the order going.
 pub fn canceled(status: &str) -> bool {
-    any(status, &["cancel", "refunded", "returned", "voided", "キャンセル", "返品", "返金", "已取消", "已关闭", "交易关闭", "已退款", "reembolsad", "devuelto", "annul", "rembours", "retourn", "devolvid"])
+    !any(status, &["partial", "partiel", "parcial", "一部", "部分", "reject", "denied"])
+        && any(status, &["cancel", "refunded", "returned", "voided", "キャンセル", "返品", "返金", "已取消", "已关闭", "交易关闭", "已退款", "reembolsad", "devuelto", "annul", "rembours", "retourn", "devolvid"])
 }
 
 pub fn unpaid(status: &str) -> bool {
@@ -73,7 +75,8 @@ pub fn unpaid(status: &str) -> bool {
 }
 
 pub fn sent(status: &str) -> bool {
-    let not = ["not ", "unshipped", "unfulfilled", "partial", "未", "待", "no enviad", "non expéd", "não enviad", "ready"];
+    let not = ["not ", "to be ", "to ship", "unshipped", "unfulfilled", "partial", "partiel", "parcial", "payment", "paid", "ready", "await", "未", "待", "no enviad", "no entreg", "por ", "pendient",
+        "non expéd", "non livr", "attente", "sera ", "não enviad", "não entreg", "a ser ", "aguardando"];
     !any(status, &not)
         && any(status, &["shipped", "fulfilled", "delivered", "completed", "発送済", "出荷済", "配達済", "已发货", "已签收", "交易成功", "enviado", "entregado", "expédié", "livré", "entregue"])
 }

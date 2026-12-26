@@ -1,9 +1,9 @@
 //! Tables in files: reading xlsx, xls and csv, and writing xlsx.
-use calamine::{Data, Dimensions, Reader, SheetVisible, Sheets, XlsError, XlsxError};
+use crate::mall;
+use calamine::{Data, DataRef, Dimensions, Reader, SheetVisible, Sheets, Xls, XlsError, XlsOptions, XlsxError};
 use msoffice_crypto::{Error as Locked, Family, IntegrityPolicy};
 use rust_xlsxwriter::{Format, Workbook, XlsxError as WriteError};
-use std::collections::HashSet;
-use std::io::Cursor;
+use std::io::{self, Cursor, Read};
 use std::path::Path;
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -15,41 +15,65 @@ pub struct Table {
 const BAD: &str = "error.bad_file";
 const EMPTY: &str = "error.empty_file";
 const PASSWORD: &str = "error.file_password";
+const BIG: &str = "error.big_file";
+
+/// A small file can claim a table of any size. These hold a year of a busy shop's orders and keep the memory of this computer.
+const MAX_FILE: u64 = 100 << 20;
+const MAX_UNPACKED: u64 = 512 << 20;
+const MAX_CELLS: usize = 5_000_000;
 
 /// Excel locks workbooks that only have a protected structure with this password and opens them without asking.
 const EXCEL_DEFAULT: &str = "VelvetSweatshop";
 
 /// The first sheet with a header and rows. `password` opens a locked workbook.
-/// Errors are locale keys: `error.file_password` (locked, or the password is wrong), `error.bad_file`, `error.empty_file`.
+/// Errors are locale keys: `error.file_password` (locked, or the password is wrong), `error.bad_file`, `error.empty_file`, `error.big_file`.
 pub fn read(path: &Path, password: Option<&str>) -> Result<Table, String> {
+    if std::fs::metadata(path).map_err(|_| BAD)?.len() > MAX_FILE {
+        return Err(BIG.into());
+    }
     let bytes = std::fs::read(path).map_err(|_| BAD)?;
     Ok(parse(bytes, password)?)
 }
 
 /// Shops name files `.xls` whatever is in them, so only the content decides.
 fn parse(bytes: Vec<u8>, password: Option<&str>) -> Result<Table, &'static str> {
-    let grids = if bytes.is_empty() {
-        return Err(EMPTY);
+    if bytes.is_empty() {
+        Err(EMPTY)
     } else if bytes.starts_with(b"PK\x03\x04") {
-        workbook(bytes)?
+        workbook(bytes)
     } else if bytes.starts_with(b"\xD0\xCF\x11\xE0") {
-        workbook(unlock(bytes, password)?)?
+        workbook(unlock(bytes, password)?)
     } else {
-        let text = decode(&bytes).ok_or(BAD)?;
-        if text.trim_start().starts_with('<') {
-            let mut tables = html_tables(&text);
-            if tables.is_empty() {
-                return Err(BAD);
+        // Nothing in the file says which country's letters it is in; the right ones give column names that are known.
+        let mut best: Option<(usize, Result<Table, &'static str>)> = None;
+        for text in texts(&bytes) {
+            let t = written(&text);
+            let known = t.as_ref().map_or(0, |t| mall::known(&t.head));
+            if best.as_ref().is_none_or(|b| known > b.0 || (b.1.is_err() && t.is_ok())) {
+                best = Some((known, t));
             }
-            // Layout tables around the real one are smaller.
-            tables.sort_by_key(|g| std::cmp::Reverse(g.cells.iter().map(Vec::len).sum::<usize>()));
-            tables
-        } else {
-            vec![csv_grid(&text)]
         }
-    };
+        best.map_or(Err(BAD), |b| b.1)
+    }
+}
+
+fn written(text: &str) -> Result<Table, &'static str> {
+    if !text.trim_start().starts_with('<') {
+        return first_table([csv_grid(text)]);
+    }
+    let mut tables = html_tables(text)?;
+    if tables.is_empty() {
+        return Err(BAD);
+    }
+    // Layout tables around the real one are smaller.
+    tables.sort_by_key(|g| std::cmp::Reverse(g.cells.iter().map(Vec::len).sum::<usize>()));
+    first_table(tables.into_iter().map(Ok))
+}
+
+fn first_table(grids: impl IntoIterator<Item = Result<Grid, &'static str>>) -> Result<Table, &'static str> {
     let mut narrow = None;
-    for t in grids.iter().filter_map(Grid::table) {
+    for g in grids {
+        let Some(t) = g?.table()? else { continue };
         // A one-column sheet is mostly a guide next to the real one.
         if t.head.len() > 1 {
             return Ok(t);
@@ -90,47 +114,122 @@ struct Grid {
     merged: Vec<(usize, usize, usize, usize)>,
 }
 
-fn workbook(bytes: Vec<u8>) -> Result<Vec<Grid>, &'static str> {
-    let mut book =
+/// What is in the zip, whatever its list of sizes says.
+fn fits(bytes: &[u8]) -> Result<(), &'static str> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| BAD)?;
+    let mut left = MAX_UNPACKED;
+    for i in 0..zip.len() {
+        let part = zip.by_index(i).map_err(|_| BAD)?;
+        left -= io::copy(&mut part.take(left), &mut io::sink()).map_err(|_| BAD)?;
+        if left == 0 {
+            return Err(BIG);
+        }
+    }
+    Ok(())
+}
+
+fn workbook(bytes: Vec<u8>) -> Result<Table, &'static str> {
+    let mut book = if bytes.starts_with(b"PK") {
+        fits(&bytes)?;
         calamine::open_workbook_auto_from_rs(Cursor::new(bytes)).map_err(|e| match e {
-            calamine::Error::Xls(XlsError::Password)
-            | calamine::Error::Xlsx(XlsxError::Password) => PASSWORD,
+            calamine::Error::Xlsx(XlsxError::Password) => PASSWORD,
             _ => BAD,
-        })?;
+        })?
+    } else {
+        let mut how = XlsOptions::default();
+        how.max_cells = MAX_CELLS * 4;
+        Sheets::Xls(Xls::new_with_options(Cursor::new(bytes), how).map_err(|e| match e {
+            XlsError::Password => PASSWORD,
+            XlsError::CellLimitExceeded { .. } => BIG,
+            _ => BAD,
+        })?)
+    };
     let mut sheets = book.sheets_metadata().to_vec();
     sheets.sort_by_key(|s| s.visible != SheetVisible::Visible);
-    let mut grids = vec![];
     let mut failed = false;
-    for s in sheets {
-        let Ok(range) = book.worksheet_range(&s.name) else {
+    let mut seen = false;
+    let found = first_table(sheets.iter().filter_map(|s| match sheet(&mut book, &s.name) {
+        Ok(g) => {
+            seen = true;
+            Some(Ok(g))
+        }
+        Err(BIG) => Some(Err(BIG)),
+        Err(_) => {
             failed = true;
-            continue;
-        };
-        let Some((top, left)) = range.start() else {
-            continue;
-        };
-        let merged = merges(&mut book, &s.name)
-            .into_iter()
-            .filter(|d| d.start.0 >= top && d.start.1 >= left)
-            .map(|d| {
-                let at = |r: u32, c: u32| ((r - top) as usize, (c - left) as usize);
-                let (a, b) = (at(d.start.0, d.start.1), at(d.end.0, d.end.1));
-                (a.0, a.1, b.0, b.1)
-            })
-            .collect();
-        grids.push(Grid {
-            cells: range
-                .rows()
-                .map(|r| r.iter().map(cell_text).collect())
-                .collect(),
-            merged,
-        });
+            None
+        }
+    }));
+    if found == Err(EMPTY) && failed && !seen { Err(BAD) } else { found }
+}
+
+/// Puts cells where they stand and counts the places that takes.
+#[derive(Default)]
+struct Builder {
+    cells: Vec<Vec<String>>,
+    used: usize,
+}
+
+impl Builder {
+    fn put(&mut self, r: u32, c: u32, d: &Data) -> Result<(), &'static str> {
+        let text = cell_text(d);
+        if text.is_empty() {
+            return Ok(());
+        }
+        let (r, c) = (r as usize, c as usize);
+        if self.cells.len() <= r {
+            self.cells.resize(r + 1, vec![]);
+        }
+        let row = &mut self.cells[r];
+        if row.len() <= c {
+            self.used += c + 1 - row.len();
+            if self.used > MAX_CELLS {
+                return Err(BIG);
+            }
+            row.resize(c + 1, String::new());
+        }
+        row[c] = text;
+        Ok(())
     }
-    if grids.is_empty() && failed {
-        Err(BAD)
-    } else {
-        Ok(grids)
+}
+
+fn sheet(book: &mut Sheets<Cursor<Vec<u8>>>, name: &str) -> Result<Grid, &'static str> {
+    let mut b = Builder::default();
+    match book {
+        // Read cell by cell: two cells far apart would make a whole range of the size between them.
+        Sheets::Xlsx(x) => {
+            let mut cells = x.worksheet_cells_reader(name).map_err(|_| BAD)?;
+            while let Some(cell) = cells.next_cell().map_err(|_| BAD)? {
+                let (r, c) = cell.get_position();
+                b.put(r, c, &from_ref(cell.get_value()))?;
+            }
+        }
+        Sheets::Xlsb(x) => {
+            let mut cells = x.worksheet_cells_reader(name).map_err(|_| BAD)?;
+            while let Some(cell) = cells.next_cell().map_err(|_| BAD)? {
+                let (r, c) = cell.get_position();
+                b.put(r, c, &from_ref(cell.get_value()))?;
+            }
+        }
+        _ => {
+            let range = book.worksheet_range(name).map_err(|_| BAD)?;
+            let (top, left) = range.start().unwrap_or_default();
+            for (r, c, d) in range.used_cells() {
+                b.put(top + r as u32, left + c as u32, d)?;
+            }
+        }
     }
+    let top = b.cells.iter().position(|r| !r.is_empty()).unwrap_or(0);
+    b.cells.drain(..top);
+    let merged = merges(book, name)
+        .into_iter()
+        .filter(|d| d.start.0 as usize >= top)
+        .map(|d| (d.start.0 as usize - top, d.start.1 as usize, d.end.0 as usize - top, d.end.1 as usize))
+        .collect();
+    Ok(Grid { cells: b.cells, merged })
+}
+
+fn from_ref(d: &DataRef<'_>) -> Data {
+    d.clone().into()
 }
 
 fn merges(book: &mut Sheets<Cursor<Vec<u8>>>, name: &str) -> Vec<Dimensions> {
@@ -169,21 +268,27 @@ fn cell_text(d: &Data) -> String {
     }
 }
 
-fn decode(bytes: &[u8]) -> Option<String> {
-    let text = if let Some((enc, bom)) = encoding_rs::Encoding::for_bom(bytes) {
-        enc.decode_without_bom_handling(&bytes[bom..])
-            .0
-            .into_owned()
-    } else if let Ok(s) = std::str::from_utf8(bytes) {
-        s.to_string()
-    } else {
-        encoding_rs::EUC_KR
-            .decode_without_bom_handling(bytes)
-            .0
-            .into_owned()
-    };
+/// The text of a file, in every way its letters could be meant: the likeliest first.
+fn texts(bytes: &[u8]) -> Vec<String> {
+    use encoding_rs::{BIG5, EUC_KR, Encoding, GB18030, SHIFT_JIS, WINDOWS_1252};
     let binary = |c: char| c.is_control() && !matches!(c, '\t' | '\r' | '\n' | '\u{c}');
-    (!text.contains(binary)).then_some(text)
+    let mut out = vec![];
+    if let Some((enc, bom)) = Encoding::for_bom(bytes) {
+        out.push(enc.decode_without_bom_handling(&bytes[bom..]).0.into_owned());
+    } else if let Ok(s) = std::str::from_utf8(bytes) {
+        out.push(s.to_string());
+    } else {
+        let start = String::from_utf8_lossy(&bytes[..bytes.len().min(2048)]).to_lowercase();
+        let said = start.split_once("charset=").map(|(_, x)| x.trim_start_matches(['"', '\'']));
+        let said = said.and_then(|x| Encoding::for_label(x.split(|c: char| !c.is_ascii_alphanumeric() && !"-_".contains(c)).next()?.as_bytes()));
+        let ways = said.into_iter().chain([EUC_KR, SHIFT_JIS, GB18030, BIG5, WINDOWS_1252]);
+        out.extend(ways.filter_map(|e| e.decode_without_bom_handling_and_without_replacement(bytes)).map(|t| t.into_owned()));
+        if out.is_empty() {
+            out.push(EUC_KR.decode_without_bom_handling(bytes).0.into_owned());
+        }
+    }
+    out.retain(|t| !t.contains(binary));
+    out
 }
 
 /// Undoes `="0123"` and `'0123`, which keep Excel from turning text into a number.
@@ -199,7 +304,7 @@ fn plain(s: &str) -> String {
     inner.unwrap_or(s).trim().replace("\r\n", "\n")
 }
 
-fn csv_grid(text: &str) -> Grid {
+fn csv_grid(text: &str) -> Result<Grid, &'static str> {
     let mut quoted = false;
     let mut lines = 0;
     let mut seen = [(b',', 0), (b'\t', 0), (b';', 0)];
@@ -220,19 +325,17 @@ fn csv_grid(text: &str) -> Grid {
     }
     let most = seen.iter().map(|d| d.1).max().unwrap_or(0);
     let delimiter = seen.iter().find(|d| d.1 == most).map_or(b',', |d| d.0);
-    let cells = csv::ReaderBuilder::new()
-        .has_headers(false)
-        .flexible(true)
-        .delimiter(delimiter)
-        .from_reader(text.as_bytes())
-        .records()
-        .filter_map(Result::ok)
-        .map(|r| r.iter().map(plain).collect())
-        .collect();
-    Grid {
-        cells,
-        merged: vec![],
+    let mut rows = csv::ReaderBuilder::new().has_headers(false).flexible(true).delimiter(delimiter).from_reader(text.as_bytes());
+    let mut cells: Vec<Vec<String>> = vec![];
+    let mut used = 0;
+    for r in rows.records().filter_map(Result::ok) {
+        used += r.len();
+        if used > MAX_CELLS {
+            return Err(BIG);
+        }
+        cells.push(r.iter().map(plain).collect());
     }
+    Ok(Grid { cells, merged: vec![] })
 }
 
 #[derive(Default)]
@@ -243,7 +346,8 @@ struct Td {
 }
 
 /// The tables of an HTML page, which many shops send as an `.xls` file.
-fn html_tables(s: &str) -> Vec<Grid> {
+fn html_tables(s: &str) -> Result<Vec<Grid>, &'static str> {
+    let low = s.to_ascii_lowercase();
     let mut done = vec![];
     let mut open: Vec<Vec<Vec<Td>>> = vec![];
     // Whether text goes into the last cell of each open table.
@@ -282,10 +386,7 @@ fn html_tables(s: &str) -> Vec<Grid> {
         match name.trim_end_matches('/') {
             n @ ("style" | "script") => {
                 let close = format!("</{n}");
-                rest = rest
-                    .to_ascii_lowercase()
-                    .find(&close)
-                    .map_or("", |e| &rest[e..]);
+                rest = low[s.len() - rest.len()..].find(&close).map_or("", |e| &rest[e..]);
             }
             "table" => {
                 open.push(vec![]);
@@ -293,7 +394,7 @@ fn html_tables(s: &str) -> Vec<Grid> {
             }
             "/table" => {
                 inside.pop();
-                done.extend(open.pop().map(lay_out));
+                done.extend(open.pop().map(lay_out).transpose()?);
             }
             "tr" => {
                 if let Some(t) = open.last_mut() {
@@ -326,9 +427,11 @@ fn html_tables(s: &str) -> Vec<Grid> {
             _ => {}
         }
     }
-    done.extend(open.into_iter().map(lay_out));
+    for t in open {
+        done.push(lay_out(t)?);
+    }
     done.retain(|g: &Grid| !g.cells.is_empty());
-    done
+    Ok(done)
 }
 
 fn span(tag: &str, name: &str) -> usize {
@@ -375,29 +478,39 @@ fn unescape(s: &str) -> String {
     out + rest
 }
 
-fn lay_out(rows: Vec<Vec<Td>>) -> Grid {
+fn lay_out(rows: Vec<Vec<Td>>) -> Result<Grid, &'static str> {
     let height = rows.len();
-    let mut taken = HashSet::new();
+    // The first row in which each column is free again.
+    let mut free: Vec<usize> = vec![];
+    let mut used = 0;
     let mut g = Grid::default();
     for (r, row) in rows.into_iter().enumerate() {
         let mut cells: Vec<String> = vec![];
         let mut c = 0;
         for td in row {
-            while taken.contains(&(r, c)) {
+            while free.get(c).is_some_and(|f| *f > r) {
                 c += 1;
             }
             let last = (r + td.down.min(height - r) - 1, c + td.across - 1);
+            if free.len() <= last.1 {
+                free.resize(last.1 + 1, 0);
+            }
+            free[c..=last.1].fill(last.0 + 1);
             if last != (r, c) {
-                taken.extend((r..=last.0).flat_map(|y| (c..=last.1).map(move |x| (y, x))));
                 g.merged.push((r, c, last.0, last.1));
             }
             cells.resize(c, String::new());
             cells.push(plain(&td.text));
             c = last.1 + 1;
+            used += td.across;
+            if used + cells.len() > MAX_CELLS {
+                return Err(BIG);
+            }
         }
+        used += cells.len();
         g.cells.push(cells);
     }
-    g
+    Ok(g)
 }
 
 /// Columns whose value counts once for the merged cells. Repeating it on every row would multiply it.
@@ -429,12 +542,17 @@ impl Grid {
 
     /// Copies the text of cells merged downwards into the rows below, where `keep` allows the column.
     fn fill_down(&mut self, keep: impl Fn(usize) -> bool) {
-        for (top, c, bottom, _) in self.merged.clone() {
+        let mut left = MAX_CELLS;
+        for (top, c, bottom, _) in std::mem::take(&mut self.merged) {
             let text = self.at(top, c).to_string();
             if text.is_empty() || !keep(c) {
                 continue;
             }
             for r in top + 1..=bottom.min(self.cells.len().saturating_sub(1)) {
+                if left <= c {
+                    return;
+                }
+                left -= c + 1;
                 let row = &mut self.cells[r];
                 if row.len() <= c {
                     row.resize(c + 1, String::new());
@@ -444,23 +562,25 @@ impl Grid {
         }
     }
 
-    fn table(&self) -> Option<Table> {
+    fn table(mut self) -> Result<Option<Table>, &'static str> {
         const LOOK: usize = 30;
         let mut top = Grid {
             cells: self.cells.iter().take(LOOK).cloned().collect(),
             merged: self.merged.iter().filter(|m| m.0 < LOOK).copied().collect(),
         };
+        let merged = top.merged.clone();
         top.fill_down(|_| true);
         let scores: Vec<i64> = top
             .cells
             .iter()
             .map(|r| r.iter().map(|c| label(c)).sum())
             .collect();
-        let best = scores.iter().copied().max().filter(|b| *b > 0)?;
-        let mut h = scores.iter().position(|s| s * 4 > best * 3)?;
+        let best = scores.iter().copied().max().unwrap_or(0);
+        let Some(mut h) = scores.iter().position(|s| *s > 0 && s * 4 > best * 3) else {
+            return Ok(None);
+        };
         // A header of two rows: the group names are above, the column names below.
-        while let Some(m) = top
-            .merged
+        while let Some(m) = merged
             .iter()
             .find(|m| m.0 <= h && m.2 > h && label(top.at(m.0, m.1)) > 0)
         {
@@ -471,7 +591,7 @@ impl Grid {
         }
         let mut head = top.cells[h].clone();
         let mut body = Grid {
-            cells: self.cells[h + 1..].to_vec(),
+            cells: self.cells.split_off(h + 1),
             merged: self
                 .merged
                 .iter()
@@ -486,14 +606,17 @@ impl Grid {
         let mut rows = body.cells;
         rows.retain(|r| r.iter().any(|c| !c.is_empty()));
         if rows.is_empty() {
-            return None;
+            return Ok(None);
         }
-        let used = |r: &Vec<String>| r.iter().rposition(|c| !c.is_empty()).map_or(0, |i| i + 1);
-        let width = rows.iter().chain([&head]).map(used).max().unwrap_or(0);
+        // A column without a name is one nobody can ask for.
+        let width = head.iter().rposition(|c| !c.is_empty()).map_or(0, |i| i + 1);
+        if rows.len().saturating_mul(width) > MAX_CELLS {
+            return Err(BIG);
+        }
         for r in rows.iter_mut().chain([&mut head]) {
             r.resize(width, String::new());
         }
-        Some(Table { head, rows })
+        Ok(Some(Table { head, rows }))
     }
 }
 
@@ -870,6 +993,52 @@ mod tests {
             &[&["A-1", "688012345678"], &["A-1", "688012345679"]],
         );
         assert_eq!(parse(old_xls(), None), Ok(want));
+    }
+
+    #[test]
+    fn reads_the_letters_of_each_country() {
+        let ja = "注文番号,商品名,数量,お届け先名\nR-1,マグカップ,2,山田\n";
+        let zh = "订单号,商品名称,数量,收件人\nR-1,杯子,2,王芳\n";
+        let fr = "N° de commande;Nom du produit;Quantité;Destinataire\nR-1;Théière;2;Zoé\n";
+        for (text, enc) in [(ja, encoding_rs::SHIFT_JIS), (zh, encoding_rs::GB18030), (fr, encoding_rs::WINDOWS_1252)] {
+            let t = parse(enc.encode(text).0.into_owned(), None).unwrap();
+            assert_eq!(t, parse(text.into(), None).unwrap(), "{}", enc.name());
+        }
+        let page = "<html><head><meta charset=\"Shift_JIS\"></head><table><tr><td>品</td><td>色</td></tr><tr><td>皿</td><td>白</td></tr></table>";
+        let t = parse(encoding_rs::SHIFT_JIS.encode(page).0.into_owned(), None).unwrap();
+        assert_eq!(t.head, ["品", "色"]);
+    }
+
+    #[test]
+    fn a_small_file_cannot_ask_for_all_the_memory() {
+        let mut book = Workbook::new();
+        let s = book.add_worksheet();
+        s.write_row(0, 0, ["주문번호", "상품명"]).unwrap();
+        s.write_row(1, 0, ["A-1", "컵"]).unwrap();
+        s.write(1_048_575, 16_383, "x").unwrap();
+        let t = parse(book.save_to_buffer().unwrap(), None).unwrap();
+        assert_eq!((t.head.len(), t.rows[0][0].as_str()), (2, "A-1"));
+
+        let mut book = Workbook::new();
+        let s = book.add_worksheet();
+        s.write_row(0, 0, ["주문번호", "상품명"]).unwrap();
+        for r in 1..2000 {
+            s.write(r, 16_383, "x").unwrap();
+        }
+        assert_eq!(parse(book.save_to_buffer().unwrap(), None), Err(BIG));
+
+        let tall = "<tr><td rowspan=60000 colspan=200>가</td></tr>".repeat(20_000);
+        assert_eq!(parse(format!("<table>{tall}</table>").into(), None), Err(BIG));
+        let bomb = "<script></script>".repeat(100_000);
+        assert_eq!(parse(format!("<html>{bomb}").into(), None), Err(BAD));
+
+        let mut zip = zip::ZipWriter::new(Cursor::new(vec![]));
+        zip.start_file("xl/sharedStrings.xml", zip::write::SimpleFileOptions::default()).unwrap();
+        let blank = vec![b' '; 1 << 20];
+        for _ in 0..=(MAX_UNPACKED >> 20) {
+            zip.write_all(&blank).unwrap();
+        }
+        assert_eq!(parse(zip.finish().unwrap().into_inner(), None), Err(BIG));
     }
 
     #[test]

@@ -21,6 +21,7 @@ ureq = { version = "2", default-features = false, features = ["tls"] }
 url = "2.5.9"
 uuid = { version = "1", features = ["v7"] }
 webpki-roots = "1.0.12"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 cfb = "0.15"

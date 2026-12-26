@@ -69,6 +69,8 @@ pub enum Fail {
     Rate(u64),
     /// No answer. The other side may or may not have done what was asked.
     Network,
+    /// Never got through, so nothing was done.
+    Offline,
     Http(u16),
     /// An answer this version cannot read.
     Bad,
@@ -82,12 +84,17 @@ impl Fail {
         match self {
             Fail::Auth => "error.auth",
             Fail::Rate(_) => "error.rate",
-            Fail::Network => "error.network",
+            Fail::Network | Fail::Offline => "error.network",
             Fail::Http(_) => "error.http",
             Fail::Bad => "error.bad_response",
             Fail::Gone => "error.not_there",
             Fail::Said(_) => "error.said",
         }
+    }
+
+    /// The other side may have done what was asked all the same.
+    pub fn unsure(&self) -> bool {
+        matches!(self, Fail::Network | Fail::Bad | Fail::Http(500..))
     }
 
     /// The service's words or status, for the line under the message.
@@ -136,16 +143,24 @@ pub fn is_public(ip: IpAddr) -> bool {
                 || v.is_multicast()
                 || v.is_unspecified()
                 || o[0] == 0
+                || o[0] >= 240
+                || (o[0] == 198 && matches!(o[1], 18 | 19))
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0)
                 || (o[0] == 100 && (64..128).contains(&o[1])))
         }
         IpAddr::V6(v) => {
-            if let Some(v4) = v.to_ipv4_mapped() {
-                return is_public(IpAddr::V4(v4));
-            }
             let s = v.segments();
-            !(v.is_loopback()
-                || v.is_unspecified()
-                || v.is_multicast()
+            // Addresses that carry an IPv4 one: mapped, compatible, NAT64 and 6to4.
+            let inner = match s {
+                [0, 0, 0, 0, 0, 0 | 0xffff, a, b] | [0x64, 0xff9b, 0, 0, 0, 0, a, b] | [0x2002, a, b, ..] => Some((u32::from(a) << 16) | u32::from(b)),
+                _ => None,
+            };
+            if let Some(v4) = inner {
+                return is_public(IpAddr::V4(v4.into()));
+            }
+            !(v.is_multicast()
+                || (s[0], s[1]) == (0x64, 0xff9b)
+                || (s[0], s[1]) == (0x2001, 0)
                 || (s[0] & 0xfe00) == 0xfc00
                 || (s[0] & 0xffc0) == 0xfe80)
         }
@@ -206,7 +221,11 @@ impl Http for Real {
             Ok(r) | Err(ureq::Error::Status(_, r)) => r,
             Err(ureq::Error::Transport(e)) => {
                 eprintln!("http {:?}", e.kind());
-                return Err(Fail::Network);
+                use ureq::ErrorKind::{ConnectionFailed, Dns, InvalidUrl, UnknownScheme};
+                return Err(match e.kind() {
+                    Dns | ConnectionFailed | InvalidUrl | UnknownScheme => Fail::Offline,
+                    _ => Fail::Network,
+                });
             }
         };
         let status = r.status();
@@ -272,10 +291,10 @@ mod tests {
 
     #[test]
     fn knows_addresses_inside_the_network() {
-        for a in ["127.0.0.1", "10.0.0.8", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1"] {
+        for a in ["127.0.0.1", "10.0.0.8", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "::127.0.0.1", "::", "64:ff9b::a00:1", "64:ff9b:1::a00:1", "2002:7f00:1::", "198.18.0.1", "240.0.0.1", "255.255.255.255"] {
             assert!(!is_public(a.parse().unwrap()), "{a}");
         }
-        for a in ["8.8.8.8", "2606:4700::1111"] {
+        for a in ["8.8.8.8", "2606:4700::1111", "64:ff9b::808:808"] {
             assert!(is_public(a.parse().unwrap()), "{a}");
         }
     }

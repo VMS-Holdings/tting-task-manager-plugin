@@ -1,13 +1,15 @@
 //! Files of shops without an API connection: reading their order and inquiry files and writing the files they take.
 mod columns;
 mod out;
+mod when;
 mod words;
 
 use crate::link::{Ask, Order, OrderLine, Person, Said};
 use crate::sheet::{Cell, Table};
-use crate::util::{digits, now, number, parse_when, read_time, stamp};
+use crate::util::{digits, number};
 use columns::{Columns, Names, courier, id, invoice_number, key, pick};
 use std::collections::{HashMap, HashSet};
+use when::{day_in, when};
 
 pub use out::{goods_file, sent_file};
 
@@ -137,6 +139,8 @@ const ZIP: Names = &[
     "받는분우편번호",
     "배송지우편번호",
 ];
+/// Addresses that already have their details in them.
+const ADDRESS_WHOLE: Names = &["통합배송지", "수령인 주소(전체)"];
 const ADDRESS: Names = &[
     "통합배송지",
     "수취인 주소",
@@ -234,11 +238,23 @@ const ASK_STATE: Names = &["답변여부", "답변상태", "처리상태", "진�
 const ASK_ORDER: Names = &["주문번호", "상품주문번호"];
 const ASK_GOODS: Names = &["상품명", "상품"];
 
+/// How many of these headers are ones a shop's or a supplier's file has.
+pub fn known(head: &[String]) -> usize {
+    const ALL: [Names; 24] = [
+        ORDER_NO, LINE_NO, ORDERED, STATUS, BUYER, BUYER_TEL, TO, TO_TEL, ZIP, ADDRESS, MEMO, PRODUCT, SKU, NAME, OPTION, QTY, LINE_AMOUNT, UNIT_PRICE, COURIER, INVOICE, ASK_NO, ASKED,
+        QUESTION, REPLY,
+    ];
+    let names = |h: &String| words::korean(h).next().is_some() || ALL.iter().any(|n| n.iter().any(|n| key(n) == key(h)));
+    head.iter().filter(|h| names(h)).count()
+}
+
 /// `kind`: `naver`, `coupang` or `sheet` (any other shop: headers are guessed). Second value: the raw row of each line, by line key.
+/// `currency`: what the shop sells in. `Order::at` is empty when the file does not say when, or says it in a way nobody can read.
 /// Errors: `error.not_orders` when the needed columns are missing, `error.rounded_numbers` when Excel cut the order numbers short.
 #[allow(clippy::type_complexity)]
 pub fn orders(
     kind: &str,
+    currency: &str,
     t: &Table,
 ) -> Result<(Vec<Order>, Vec<(String, Vec<(String, String)>)>), String> {
     let c = Columns::new(&t.head);
@@ -265,6 +281,9 @@ pub fn orders(
                 let mut part = [VARIANT, SKU, OPTION].iter().map(|n| c.get(row, n));
                 format!("{no}-{}", part.find(|p| !p.is_empty()).unwrap_or("0"))
             }
+            "naver" => own,
+            // Many shops count the lines of each order from 1.
+            _ if !own.is_empty() && own.len() < 8 => format!("{no}-{own}"),
             _ if !own.is_empty() => own,
             _ => {
                 let what = [PRODUCT, VARIANT, SKU, NAME, OPTION].map(|n| c.get(row, n));
@@ -290,11 +309,11 @@ pub fn orders(
     if groups.is_empty() {
         return Err(NOT_ORDERS.into());
     }
-    let day_first = day_first(t.rows.iter().map(|r| c.get(r, ORDERED)));
+    let days = when::order(t.rows.iter().map(|r| c.get(r, ORDERED)), currency);
     let mut raw = vec![];
     let mut list = vec![];
     for (no, rows) in groups {
-        list.push(order(&c, kind, no, &rows, day_first));
+        list.push(order(&c, kind, no, &rows, days));
         raw.extend(rows.into_iter().map(|(key, row)| {
             (
                 key,
@@ -305,15 +324,17 @@ pub fn orders(
     Ok((list, raw))
 }
 
-fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], day_first: bool) -> Order {
+fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], days: when::Order) -> Order {
     // Some shops fill the order's own columns on its first line only.
     let first = |names: Names| {
         let mut cells = rows.iter().map(|(_, r)| c.get(r, names));
         cells.find(|s| !s.is_empty()).unwrap_or("").to_string()
     };
     let mut address = first(ADDRESS);
-    for more in std::iter::once(ADDRESS_MORE).chain(PLACE).map(first) {
-        if !key(&address).contains(&key(&more)) {
+    let whole = !first(ADDRESS_WHOLE).is_empty();
+    let more = std::iter::once((first(ADDRESS_MORE), whole)).chain(PLACE.map(|n| (first(n), true)));
+    for (i, (more, whole)) in more.enumerate() {
+        if !has_part(&address, &more, i > 0, whole) {
             address = format!("{address} {more}").trim().to_string();
         }
     }
@@ -325,7 +346,7 @@ fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], day_
     let tel = |names: Names| {
         let s = first(names);
         // A number cell drops the leading 0 of `01000001234`.
-        let cut = korean && digits(&s) == s && matches!(s.len(), 9 | 10) && !s.starts_with('0');
+        let cut = korean && digits(&s) == s && (matches!(s.len(), 9 | 10) || (s.len() == 11 && s.starts_with("50"))) && !s.starts_with('0');
         if cut { format!("0{s}") } else { s }
     };
     let amounts = amounts(c, rows);
@@ -346,16 +367,14 @@ fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], day_
                 option: get(OPTION),
                 qty: qty(c.get(row, QTY)),
                 amount,
-                canceled: status.iter().any(|s| is_canceled(s)),
+                canceled: status.iter().any(|s| is_canceled(s)) || number(c.get(row, QTY)) == Some(0.0),
                 sent: sent.then(|| (get(COURIER), invoice_number(c.get(row, INVOICE)))),
             }
         })
         .collect();
     Order {
         ext_id: no.clone(),
-        at: when(&first(ORDERED), day_first)
-            .or_else(|| day_in(&no))
-            .unwrap_or_else(now),
+        at: when(&first(ORDERED), days).or_else(|| day_in(&no)).unwrap_or_default(),
         currency: if kind == "sheet" { String::new() } else { "KRW".into() },
         canceled: lines.iter().all(|l| l.canceled),
         unpaid: UNPAID.contains(&first(STATUS).replace(' ', "").as_str()) || words::unpaid(&first(STATUS)),
@@ -376,6 +395,26 @@ fn order(c: &Columns, kind: &str, no: String, rows: &[(String, &[String])], day_
         no,
         lines,
     }
+}
+
+/// Whether an address already says `more`. Saying a thing twice does no harm; leaving `302호` out loses a parcel.
+fn has_part(address: &str, more: &str, place: bool, whole: bool) -> bool {
+    let words = |s: &str| -> Vec<String> { s.split(|c: char| c.is_whitespace() || c == ',').map(key).filter(|w| !w.is_empty()).collect() };
+    let part = words(more);
+    if part.is_empty() {
+        return true;
+    }
+    let within = |s: &str| words(s).windows(part.len()).any(|w| w == part);
+    if !place {
+        // `세종대로 302` and a detail of `302`: a bare number may be another one.
+        return within(address) && (whole || !part.concat().bytes().all(|b| b.is_ascii_digit()));
+    }
+    if more.chars().any(|c| c >= '\u{3040}') {
+        return key(address).contains(&key(more));
+    }
+    // The street may have the city's name: `12 York Road`, York.
+    let (street, rest) = address.split_once(',').unwrap_or((address, ""));
+    within(rest) || words(street).ends_with(&part) && words(street).len() > part.len() && !rest.is_empty()
 }
 
 /// What was paid for each line. A shop that only gives the order's total repeats it on every line.
@@ -410,63 +449,6 @@ fn is_canceled(status: &str) -> bool {
     korean || words::canceled(status)
 }
 
-/// Whether `03/04/2026` starts with the day: one date of the file past the 12th tells it, and most of the world does.
-fn day_first<'a>(cells: impl Iterator<Item = &'a str>) -> bool {
-    let mut parts = cells.filter_map(|s| {
-        let mut n = s.trim().split(['/', '.', '-', ' ']).map(|x| x.parse::<u32>().ok());
-        Some((n.next()??, n.next()??)).filter(|(a, _)| *a <= 31)
-    });
-    !parts.any(|(a, b)| b > 12 && a <= 12)
-}
-
-/// `26/12/2026 13:05` as `2026-12-26 13:05`.
-fn year_first(s: &str, day_first: bool) -> Option<String> {
-    let (day, time) = s.trim().split_once([' ', 'T']).unwrap_or((s.trim(), ""));
-    let n: Vec<u32> = day.split(['/', '.', '-']).map(|x| x.parse().ok()).collect::<Option<_>>()?;
-    let [a, b, y] = n[..] else { return None };
-    let (d, m) = if day_first { (a, b) } else { (b, a) };
-    (y >= 2000).then(|| format!("{y}-{m:02}-{d:02} {time}").trim().to_string())
-}
-
-/// `parse_when`, and the forms Korean Excel saves: `2026-12-26 오후 1:05:00`.
-fn when(s: &str, day_first: bool) -> Option<String> {
-    let turned = year_first(s, day_first);
-    let s = turned.as_deref().unwrap_or(s).to_uppercase();
-    let s = s.as_str();
-    let half = ["오전", "오후", "AM", "PM"]
-        .iter()
-        .position(|w| s.contains(w));
-    let Some(half) = half else {
-        let whole = s
-            .rsplit_once('.')
-            .filter(|(a, b)| a.contains(':') && digits(b) == *b);
-        return parse_when(whole.map_or(s, |(a, _)| a));
-    };
-    let bare = s
-        .replace("오전", " ")
-        .replace("오후", " ")
-        .replace("AM", " ")
-        .replace("PM", " ");
-    let t = read_time(&parse_when(
-        &bare.split_whitespace().collect::<Vec<_>>().join(" "),
-    )?)?;
-    let noon = bare.split_whitespace().any(|w| w.starts_with("12:"));
-    let hours = match (half % 2 == 1, noon) {
-        (true, false) => 12,
-        (false, true) => -12,
-        _ => 0,
-    };
-    Some(stamp(t + chrono::Duration::hours(hours)))
-}
-
-/// The day many shops start an order number with.
-fn day_in(no: &str) -> Option<String> {
-    let day = no
-        .get(..8)
-        .filter(|d| d.starts_with("20") && digits(d).len() == 8)?;
-    parse_when(day)
-}
-
 /// FNV-1a: the same text gives the same key on every computer and in every version.
 fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
@@ -475,25 +457,26 @@ fn hash(s: &str) -> u64 {
 }
 
 /// The inquiries of a file, one conversation for each inquiry number. `Ask::subject` is the product name.
-pub fn asks(_kind: &str, t: &Table) -> Result<Vec<Ask>, String> {
-    Ok(inquiries(t)?.into_iter().map(|(a, _)| a).collect())
+/// `currency`: the country's, for dates that could be read two ways. `Said::at` is empty when the file does not say when.
+pub fn asks(currency: &str, t: &Table) -> Result<Vec<Ask>, String> {
+    Ok(inquiries(currency, t)?.into_iter().map(|(a, _)| a).collect())
 }
 
 /// The order number and the product of the same inquiries, in the order of `asks`. Empty when `asks` fails.
-pub fn ask_hints(_kind: &str, t: &Table) -> Vec<AskHint> {
-    inquiries(t)
+pub fn ask_hints(currency: &str, t: &Table) -> Vec<AskHint> {
+    inquiries(currency, t)
         .unwrap_or_default()
         .into_iter()
         .map(|(_, h)| h)
         .collect()
 }
 
-fn inquiries(t: &Table) -> Result<Vec<(Ask, AskHint)>, String> {
+fn inquiries(currency: &str, t: &Table) -> Result<Vec<(Ask, AskHint)>, String> {
     let c = Columns::new(&t.head);
     if !(c.has(TITLE) || c.has(QUESTION)) || !(c.has(ASK_NO) || c.has(ASKED)) {
         return Err(NOT_ASKS.into());
     }
-    let day_first = day_first(t.rows.iter().map(|r| c.get(r, ASKED)));
+    let days = when::order(t.rows.iter().map(|r| c.get(r, ASKED)), currency);
     let mut out: Vec<(Ask, AskHint)> = vec![];
     let mut index: HashMap<String, usize> = HashMap::new();
     for row in &t.rows {
@@ -523,7 +506,7 @@ fn inquiries(t: &Table) -> Result<Vec<(Ask, AskHint)>, String> {
         } else {
             own
         };
-        let at = when(c.get(row, ASKED), day_first).unwrap_or_else(now);
+        let at = when(c.get(row, ASKED), days).unwrap_or_default();
         let (mut reply, mut state) = (get(REPLY), get(ASK_STATE));
         if answered(&reply).is_some() {
             state = std::mem::take(&mut reply);
@@ -553,19 +536,21 @@ fn inquiries(t: &Table) -> Result<Vec<(Ask, AskHint)>, String> {
         };
         let ask = &mut out[i].0;
         ask.closed = closed;
-        let nth = ask.messages.iter().filter(|m| !m.me).count() + 1;
-        let said = |part: &str, at: String, me: bool, text: String| Said {
-            ext_id: format!("{key}-{part}{nth}"),
+        // Named after what it says: a later file may have only the newest message of the inquiry.
+        let named = |part: &str, day: &str, text: &str| format!("{key}-{part}{:08x}", hash(&format!("{day}|{text}")) as u32);
+        let (asked, told) = (named("q", c.get(row, ASKED), &text), named("a", "", &reply));
+        let said = |ext_id: String, at: String, me: bool, text: String| Said {
+            ext_id,
             at,
             me,
             text,
             file: false,
         };
-        ask.messages.push(said("q", at.clone(), false, text));
+        ask.messages.push(said(asked, at.clone(), false, text));
         if !reply.is_empty() {
             // A day without a time would put the answer before the question.
-            let replied = when(c.get(row, REPLIED), day_first).filter(|r| *r > at).unwrap_or(at);
-            ask.messages.push(said("a", replied, true, reply));
+            let replied = when(c.get(row, REPLIED), days).filter(|r| *r > at).unwrap_or(at);
+            ask.messages.push(said(told, replied, true, reply));
         }
     }
     Ok(out)
@@ -674,8 +659,8 @@ mod tests {
 
     #[test]
     fn reads_naver_orders() {
-        let (list, raw) = orders("naver", &naver()).unwrap();
-        assert_eq!(orders("naver", &shuffled(&naver())).unwrap().0, list);
+        let (list, raw) = orders("naver", "KRW", &naver()).unwrap();
+        assert_eq!(orders("naver", "KRW", &shuffled(&naver())).unwrap().0, list);
         assert_eq!(list.len(), 2);
         let o = &list[0];
         assert_eq!(
@@ -747,7 +732,7 @@ mod tests {
 
     #[test]
     fn reads_coupang_orders() {
-        let (list, raw) = orders("coupang", &coupang()).unwrap();
+        let (list, raw) = orders("coupang", "KRW", &coupang()).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].no, "13000000000001");
         assert_eq!(list[0].to.tel, "010-0000-5678");
@@ -771,7 +756,7 @@ mod tests {
             ("접시", "파랑", "DISH")
         );
         assert_eq!((l.qty, l.amount), (3, 9000.0));
-        let (mut again, _) = orders("coupang", &shuffled(&coupang())).unwrap();
+        let (mut again, _) = orders("coupang", "KRW", &shuffled(&coupang())).unwrap();
         assert_eq!(again.remove(0), list[0]);
     }
 
@@ -786,7 +771,7 @@ mod tests {
                 "20261226-0000001|20261226-0000001-02||25000|25000|P0002|머그컵||1|15000|||||||",
             ],
         );
-        let (list, _) = orders("sheet", &cafe24).unwrap();
+        let (list, _) = orders("sheet", "KRW", &cafe24).unwrap();
         let o = &list[0];
         assert_eq!((list.len(), local(&o.at).as_str()), (1, "2026-12-26 13:05"));
         assert_eq!((o.to.name.as_str(), o.memo.as_str()), ("홍길동", "빨리요"));
@@ -805,7 +790,7 @@ mod tests {
                 "||||||||||||",
             ],
         );
-        let (list, _) = orders("sheet", &gmarket).unwrap();
+        let (list, _) = orders("sheet", "KRW", &gmarket).unwrap();
         let o = &list[0];
         assert_eq!(list.len(), 1);
         assert_eq!(
@@ -814,13 +799,13 @@ mod tests {
         );
         assert_eq!(o.lines.len(), 2);
         assert_ne!(o.lines[0].ext_id, o.lines[1].ext_id);
-        assert_eq!(orders("sheet", &gmarket).unwrap().0[0].lines, o.lines);
+        assert_eq!(orders("sheet", "KRW", &gmarket).unwrap().0[0].lines, o.lines);
 
         let total = table(
             "주문번호|상품명|결제금액",
             &["20261225001|컵|24000", "20261225001|접시|24000"],
         );
-        let o = orders("sheet", &total).unwrap().0.remove(0);
+        let o = orders("sheet", "KRW", &total).unwrap().0.remove(0);
         assert_eq!(
             o.lines
                 .iter()
@@ -842,16 +827,16 @@ mod tests {
             let mut t = if kind == "naver" { naver() } else { coupang() };
             let i = t.head.iter().position(|h| h == cut).unwrap();
             t.head[i] = "다른 것".into();
-            assert_eq!(orders(kind, &t).unwrap_err(), NOT_ORDERS, "{kind} {cut}");
+            assert_eq!(orders(kind, "KRW", &t).unwrap_err(), NOT_ORDERS, "{kind} {cut}");
         }
         let other = table("이름|전화번호", &["홍길동|010-0000-1234"]);
-        assert_eq!(orders("sheet", &other).unwrap_err(), NOT_ORDERS);
-        assert_eq!(asks("naver", &other).unwrap_err(), NOT_ASKS);
-        assert_eq!(asks("naver", &naver()).unwrap_err(), NOT_ASKS);
+        assert_eq!(orders("sheet", "KRW", &other).unwrap_err(), NOT_ORDERS);
+        assert_eq!(asks("KRW", &other).unwrap_err(), NOT_ASKS);
+        assert_eq!(asks("KRW", &naver()).unwrap_err(), NOT_ASKS);
         assert_eq!(invoices(&other).unwrap_err(), NOT_INVOICES);
-        assert!(ask_hints("naver", &other).is_empty());
+        assert!(ask_hints("KRW", &other).is_empty());
         let rounded = table("주문번호|상품명|송장번호", &["2.02612E+15|컵|688000000001"]);
-        assert_eq!(orders("sheet", &rounded).unwrap_err(), ROUNDED);
+        assert_eq!(orders("sheet", "KRW", &rounded).unwrap_err(), ROUNDED);
         assert_eq!(invoices(&rounded).unwrap_err(), ROUNDED);
     }
 
@@ -865,7 +850,7 @@ mod tests {
                 "501|2026-12-27 09:00:00|머그컵|김영희||아직 안 왔어요|미답변|||",
             ],
         );
-        let list = asks("naver", &t).unwrap();
+        let list = asks("KRW", &t).unwrap();
         assert_eq!(list.len(), 2);
         let a = &list[0];
         assert_eq!(
@@ -875,14 +860,17 @@ mod tests {
         let said: Vec<_> = a
             .messages
             .iter()
-            .map(|m| (m.ext_id.as_str(), m.me, m.text.as_str()))
+            .map(|m| (m.me, m.text.as_str()))
             .collect();
         let want = [
-            ("501-q1", false, "배송\n언제 오나요?"),
-            ("501-a1", true, "내일 도착합니다."),
-            ("501-q2", false, "아직 안 왔어요"),
+            (false, "배송\n언제 오나요?"),
+            (true, "내일 도착합니다."),
+            (false, "아직 안 왔어요"),
         ];
         assert_eq!(said, want);
+        let mut later = t.clone();
+        later.rows.drain(..2);
+        assert_eq!(asks("KRW", &later).unwrap()[0].messages, a.messages[2..]);
         assert_eq!(a.messages[1].at, a.messages[0].at);
         assert!(!list[1].closed);
         let hint = AskHint {
@@ -890,7 +878,7 @@ mod tests {
             order_no: "2026122600000001".into(),
             goods: "머그컵".into(),
         };
-        assert_eq!(ask_hints("naver", &t)[0], hint);
+        assert_eq!(ask_hints("KRW", &t)[0], hint);
 
         let head = "작성일|상품|작성자|내용|답변";
         let bare = table(
@@ -901,9 +889,9 @@ mod tests {
                 "|||  |",
             ],
         );
-        let before = asks("coupang", &bare).unwrap();
+        let before = asks("KRW", &bare).unwrap();
         let answered = table(head, &["2026-12-26|컵|김**|크기는요?|9cm입니다"]);
-        let after = asks("coupang", &answered).unwrap();
+        let after = asks("KRW", &answered).unwrap();
         assert_eq!(
             (before.len(), before[0].closed, before[0].messages.len()),
             (1, false, 1)
@@ -958,19 +946,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_times_and_keys() {
-        assert_eq!(
-            when("2026-12-26 오전 12:05:00", true).map(|t| local(&t)),
-            Some("2026-12-26 00:05".into())
-        );
-        assert_eq!(
-            when("2026-12-26 12:05 PM", true).map(|t| local(&t)),
-            Some("2026-12-26 12:05".into())
-        );
-        assert_eq!(
-            when("2026.12.26 10:41", true).map(|t| local(&t)),
-            Some("2026-12-26 10:41".into())
-        );
+    fn reads_keys() {
         assert_eq!(
             id("2026122600000011.0").as_deref(),
             Some("2026122600000011")
@@ -981,13 +957,46 @@ mod tests {
     }
 
     #[test]
+    fn keeps_every_part_of_an_address() {
+        let head = "주문번호|상품명|주소|상세주소|시도|국가";
+        let of = |row: &str| orders("sheet", "KRW", &table(head, &[row])).unwrap().0.remove(0).address;
+        assert_eq!(of("A-1|컵|서울 강남구 테헤란로 1302|302||"), "서울 강남구 테헤란로 1302 302");
+        assert_eq!(of("A-1|컵|서울 강남구 테헤란로 302|302||"), "서울 강남구 테헤란로 302 302");
+        assert_eq!(of("A-1|컵|서울 강남구 테헤란로 1 2층 201호|2층 201호|서울|"), "서울 강남구 테헤란로 1 2층 201호");
+        assert_eq!(of("A-1|Cup|12 York Road||York|"), "12 York Road York");
+        assert_eq!(of("A-1|Cup|12 York Road, York||York|GB"), "12 York Road, York GB");
+    }
+
+    #[test]
+    fn reads_what_a_state_says() {
+        for (s, want) in [("partially refunded", false), ("Refunded", true), ("Cancellation rejected", false), ("部分退款", false), ("취소완료", true)] {
+            assert_eq!(is_canceled(s), want, "{s}");
+        }
+        for (s, want) in [("Payment completed", false), ("To be shipped", false), ("Shipped", true), ("Completed", true), ("Pendiente de envío", false), ("Enviado", true), ("non livré", false)] {
+            assert_eq!(words::sent(s), want, "{s}");
+        }
+    }
+
+    #[test]
+    fn reads_lines_counted_in_each_order() {
+        let head = "Order ID|Line no|Item name|Quantity|Order date|Phone|Address";
+        let rows = ["A-1|1|Cup|1|12/04/26||", "A-1|2|Dish|0|12/04/26||", "A-2|1|Cup|1|soon|50712345678|서울 중구 1"];
+        let (list, raw) = orders("sheet", "USD", &table(head, &rows)).unwrap();
+        let keys: Vec<&str> = raw.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["A-1-1", "A-1-2", "A-2-1"]);
+        assert_eq!(orders("sheet", "USD", &table(head, &rows[2..])).unwrap().1[0].0, "A-2-1");
+        assert_eq!(list[0].lines.iter().map(|l| l.canceled).collect::<Vec<_>>(), [false, true]);
+        assert_eq!((local(&list[0].at).as_str(), list[1].at.as_str(), list[1].to.tel.as_str()), ("2026-12-04 00:00", "", "050712345678"));
+    }
+
+    #[test]
     fn files_it_makes_read_back() {
         let file = std::env::temp_dir().join(format!("shop-{}.xlsx", uuid::Uuid::now_v7()));
         let through = |out: Out| {
             crate::sheet::write(&file, &out.sheet, &out.head, &out.rows).unwrap();
             crate::sheet::read(&file, None).unwrap()
         };
-        let (before, raw) = orders("coupang", &coupang()).unwrap();
+        let (before, raw) = orders("coupang", "KRW", &coupang()).unwrap();
         let row = |(line, raw): (String, Vec<(String, String)>)| SentRow {
             order_no: before[0].no.clone(),
             line_ext: line,
@@ -1004,7 +1013,7 @@ mod tests {
         for l in &mut want[0].lines {
             l.sent = Some(("CJ 대한통운".into(), "688000000001".into()));
         }
-        assert_eq!(orders("coupang", &sent).unwrap().0, want);
+        assert_eq!(orders("coupang", "KRW", &sent).unwrap().0, want);
 
         let goods = GoodsRow {
             name: "머그컵".into(),
@@ -1029,7 +1038,7 @@ mod tests {
                 "12/04/2026|Mug|Bob|1|14.00|MUG|Bob Roe|2 Main St||Springfield|IL|62701|United States|3000000002||4000000002|12/05/2026",
             ],
         );
-        let (list, _) = orders("sheet", &etsy).unwrap();
+        let (list, _) = orders("sheet", "KRW", &etsy).unwrap();
         let o = &list[0];
         assert_eq!((o.no.as_str(), o.currency.as_str(), local(&o.at).as_str()), ("3000000001", "", "2026-12-13 00:00"));
         assert_eq!((o.buyer.name.as_str(), o.to.name.as_str(), o.zip.as_str()), ("Ann", "Ann Lee", "62701"));
@@ -1046,12 +1055,12 @@ mod tests {
                 "R-3|2026/12/26 11:30|入金待ち|鈴木|鈴木 一郎|090-0000-0003|100-0001|東京都千代田区1-3|皿||1|900",
             ],
         );
-        let (list, _) = orders("sheet", &ja).unwrap();
+        let (list, _) = orders("sheet", "KRW", &ja).unwrap();
         assert_eq!((list[0].lines[0].option.as_str(), list[0].lines[0].qty, list[0].lines[0].amount), ("白", 2, 2400.0));
         assert_eq!(list.iter().map(|o| (o.canceled, o.unpaid)).collect::<Vec<_>>(), [(false, false), (true, false), (false, true)]);
 
         let asked = table("Fecha|Cliente|Correo electrónico|Asunto|Mensaje|Estado|N.º de pedido", &["26/12/2026 10:41|Ana|ana@example.com|Envío|¿Cuándo llega?|Pendiente|P-1"]);
-        let (ask, hint) = inquiries(&asked).unwrap().remove(0);
+        let (ask, hint) = inquiries("KRW", &asked).unwrap().remove(0);
         assert_eq!((ask.who.name.as_str(), ask.who.email.as_str(), ask.closed, hint.order_no.as_str()), ("Ana", "ana@example.com", false, "P-1"));
         assert_eq!((local(&ask.messages[0].at).as_str(), ask.messages[0].text.as_str()), ("2026-12-26 10:41", "Envío\n¿Cuándo llega?"));
 

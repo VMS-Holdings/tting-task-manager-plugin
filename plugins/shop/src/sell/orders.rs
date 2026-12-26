@@ -397,14 +397,19 @@ fn orders_file(app: &Arc<App>, args: &Value) -> Rpc {
     let table = app.table(args)?;
     let mut c = app.db()?;
     let ch = channel(&c, &must(args, "channel_id")?)?;
-    let (orders, raw) = mall::orders(&ch.kind, &table).map_err(user)?;
+    let (mut orders, raw) = mall::orders(&ch.kind, &ch.cur, &table).map_err(user)?;
+    let mut undated = 0;
+    for o in orders.iter_mut().filter(|o| o.at.is_empty()) {
+        o.at = now();
+        undated += 1;
+    }
     let pool = Pool::load(&c, app.fx(&c)?)?;
     let tx = c.transaction()?;
     let t = take(&tx, &pool, &ch, &orders, &raw.into_iter().collect())?;
     tx.execute("UPDATE channels SET last_at = ?2, error = '' WHERE id = ?1", (&ch.id, now()))?;
     tx.commit()?;
     after_orders(app, t.new)?;
-    Ok(json!({ "new": t.new, "known": t.known, "link": t.link }))
+    Ok(json!({ "new": t.new, "known": t.known, "link": t.link, "undated": undated }))
 }
 
 /// Joins a shop's product name to ours, for this line and every waiting one like it, and for the orders to come.

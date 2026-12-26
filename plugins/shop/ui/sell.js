@@ -3,8 +3,9 @@ const LSTATE = { on: '', halt: 'warn', off: 'danger', check: 'danger', wait: 'wa
 /** Says what happened to products or prices sent to shops. Shops without an API wait for a file. */
 function tellSent(r, done) {
   if (!r || r.running) return
-  if (r.failed) return toast(`${t('sell.failed', { n: r.failed })} ${said(r.error) ?? ''}`.trim(), 'error')
-  toast([r.sent && t(done, { n: r.sent }), r.file && t('sell.by_file', { n: r.file })].filter(Boolean).join(' ') || t('sell.nothing'), r.sent || r.file ? 'ok' : 'info')
+  const left = r.skipped && t('sell.skipped', { n: r.skipped })
+  if (r.failed) return toast([t('sell.failed', { n: r.failed }), said(r.error), left].filter(Boolean).join(' '), 'error')
+  toast([r.sent && t(done, { n: r.sent }), r.file && t('sell.by_file', { n: r.file }), left].filter(Boolean).join(' ') || t('sell.nothing'), r.sent || r.file ? 'ok' : 'info')
 }
 
 /** Puts products in shops: which shop, at what price. */
@@ -48,7 +49,10 @@ SCREENS.listings = (() => {
   async function goods(rows) {
     const list = shops().filter((c) => c.way === 'file').map((c) => [c, (rows.length ? rows : L.listings).filter((r) => r.channel_id === c.id && (rows.length || r.in_file || r.state === 'wait')).length]).filter((x) => x[1])
     if (!list.length) return toast(t(shops().some((c) => c.way === 'file') ? 'error.nothing_to_save' : 'sell.no_file_shop'), 'info')
-    const save = async (c) => keepFile(await act('file' + c.id, () => call('sell.goods_file', { channel_id: c.id, ids: idsOf(rows.filter((r) => r.channel_id === c.id)) })))
+    const save = async (c) => {
+      const r = await keepFile(await act('file' + c.id, () => call('sell.goods_file', { channel_id: c.id, ids: idsOf(rows.filter((r) => r.channel_id === c.id)) })))
+      if (r?.asked?.length) toast(t('sell.image_first', { name: r.asked[0], n: r.asked.length }), 'info')
+    }
     list.length === 1 ? save(list[0][0]) : shopFilePop(t('sell.goods_file'), t('sell.goods_hint'), list, save)
   }
   function uploaded(rows, clear) {
@@ -84,7 +88,7 @@ SCREENS.listings = (() => {
       { h: [t('sell.gross'), t('sell.fee'), t('sell.net')], cls: 'r', cell: (r) => { const fee = r.price * (shop(r.channel_id)?.fee ?? 0) / 100; return r.cost == null ? '-' : [h('div', {}, money(r.price - r.cost)), h('div', { class: 'fee' }, money(fee)), h('div', { class: 'net' }, `${money(r.net)} (${pct(r.net, r.price)})`)] } },
       { h: t('sell.way'), cell: (r) => select(p(r)?.way_id ?? '', [['', t('sell.by_rules')], ...wayOpts()], (v) => send('sell.product_way', { product_id: r.product_id, way_id: v || null }), { 'aria-label': `${p(r)?.name} ${t('sell.way')}` }) },
       { h: t('stock.sold'), cls: 'r', cell: (r) => comma(r.sold) },
-      { h: t('grid.state'), cls: 'c', cell: (r) => [badge(t('sell.state.' + r.state), LSTATE[r.state]), r.in_file ? sub(t('sell.in_file')) : null, r.why ? sub(t('sell.why.' + r.why), r.detail ? colon() + (said(r.detail) ?? r.detail) : '') : null, r.off?.length ? sub(t('sell.off', { names: r.off.map(optionName).join(', ') })) : null,
+      { h: t('grid.state'), cls: 'c', cell: (r) => [badge(t('sell.state.' + r.state), LSTATE[r.state]), r.in_file ? sub(t('sell.in_file')) : null, r.why || r.detail ? sub([r.why && t('sell.why.' + r.why), r.detail && (said(r.detail) ?? r.detail)].filter(Boolean).join(colon())) : null, r.off?.length ? sub(t('sell.off', { names: r.off.map(optionName).join(', ') })) : null,
         r.back ? h('div', { class: 'mt2' }, h('div', { class: 'sub hot' }, t('sell.back')), btn(t('sell.resume'), () => back('sell.resume', [r], null, 'sell.resumed'))) : null, r.state === 'check' ? h('div', { class: 'mt2' }, workBtn('sell.recheck', t('sell.recheck'), () => back('sell.recheck', [r], null, 'sell.rechecked'))) : null] },
       { h: t('sell.last_sent'), cls: 'c', cell: (r) => r.sent_at ? [r.sent_at.slice(5, 10), sub(r.sent_at.slice(11))] : '-' },
     ],

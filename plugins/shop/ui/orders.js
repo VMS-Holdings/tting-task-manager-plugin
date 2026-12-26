@@ -116,7 +116,7 @@ SCREENS.orders = (() => {
   async function buy(rows, clear) {
     const list = rows.filter((o) => o.state === 'buy').map((o) => o.id)
     if (!list.length) return toast(t('buys.none_picked'), 'info')
-    if (!L.buys) await load(['orders', 'buys'])
+    await load(['orders', 'buys'])
     const ids = L.buys.filter((k) => k.state === 'buy' && list.includes(k.line_id)).map((k) => k.id)
     ids.length ? buyPop(ids, clear) : toast(t('buys.none_picked'), 'info')
   }

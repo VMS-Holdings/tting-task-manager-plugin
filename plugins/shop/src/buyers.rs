@@ -31,10 +31,17 @@ pub fn mask_name(name: &str) -> String {
 
 pub fn mask_tel(tel: &str) -> String {
     let d = digits(tel);
-    if d.len() < 7 {
-        return if tel.is_empty() { String::new() } else { "****".into() };
+    match d.len() {
+        0 if tel.is_empty() => String::new(),
+        0..=6 => "****".into(),
+        7..=9 => format!("****{}", &d[d.len() - 2..]),
+        n => format!("{}-****-{}", &d[..3], &d[n - 4..]),
     }
-    format!("{}-****-{}", &d[..3], &d[d.len() - 4..])
+}
+
+/// Shops hide parts of a contact with stars; what is left can fit many people.
+fn whole(s: &str) -> bool {
+    !s.contains('*')
 }
 
 fn mask_email(email: &str) -> String {
@@ -48,14 +55,14 @@ fn mask_email(email: &str) -> String {
 pub fn find_or_add(c: &Connection, ch: &str, who: &Person, at: &str) -> Out<String> {
     let tel = digits(&who.tel);
     let mut keys: Vec<(String, String)> = vec![];
-    if !who.ext_id.is_empty() {
+    if !who.ext_id.is_empty() && whole(&who.ext_id) {
         keys.push((ch.to_string(), who.ext_id.clone()));
     }
     // Shops hand out relay numbers (050…) that belong to nobody for long.
     if tel.len() >= 9 && !tel.starts_with("050") && !who.name.is_empty() {
         keys.push((format!("{ch}:tel"), format!("{tel}:{}", who.name.trim())));
     }
-    if who.email.contains('@') {
+    if who.email.contains('@') && whole(&who.email) {
         keys.push((format!("{ch}:email"), who.email.trim().to_lowercase()));
     }
     let mut id = None;
@@ -99,7 +106,7 @@ pub fn by_contact(c: &Connection, who: &Person) -> rusqlite::Result<Option<Strin
         Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
     })?
     .into_iter()
-    .filter(|(_, t, e)| (tel.len() >= 9 && digits(t) == tel) || (email.contains('@') && e.to_lowercase() == email))
+    .filter(|(_, t, e)| (tel.len() >= 9 && digits(t) == tel) || (email.contains('@') && whole(&email) && e.to_lowercase() == email))
     .map(|x| x.0)
     .collect();
     Ok(found.into_iter().next())
@@ -171,7 +178,9 @@ fn load(c: &Connection) -> rusqlite::Result<Vec<Buyer>> {
 }
 
 fn row(b: &Buyer) -> Value {
-    json!({ "id": b.id, "no": b.no, "name": mask_name(&b.name), "tel": mask_tel(&b.tel), "email": mask_email(&b.email), "tail": digits(&b.tel).chars().rev().take(4).collect::<Vec<_>>().iter().rev().collect::<String>(),
+    let tel = digits(&b.tel);
+    let tail = if tel.len() < 10 { "" } else { &tel[tel.len() - 4..] };
+    json!({ "id": b.id, "no": b.no, "name": mask_name(&b.name), "tel": mask_tel(&b.tel), "email": mask_email(&b.email), "tail": tail,
         "note": b.note, "first": local(&b.first)[..10].to_string(), "last": local(&b.last)[..10].to_string(), "erased": b.erased, "channels": b.channels, "count": b.count, "spent": b.spent, "asks": b.asks, "group": group(b) })
 }
 
@@ -188,7 +197,7 @@ fn pairs(list: &[Buyer], apart: &HashSet<(String, String)>) -> Vec<(usize, usize
             let key = if by == "tel" {
                 Some(digits(&b.tel)).filter(|t| t.len() >= 9 && !t.starts_with("050")).map(|t| format!("{t}:{}", b.name.trim()))
             } else {
-                Some(b.email.trim().to_lowercase()).filter(|e| e.contains('@'))
+                Some(b.email.trim().to_lowercase()).filter(|e| e.contains('@') && whole(e))
             };
             if let Some(k) = key {
                 seen.entry(k).or_default().push(n);
@@ -253,6 +262,13 @@ fn merge(app: &App, args: &Value) -> Rpc {
     Ok(Value::Null)
 }
 
+/// People write their number and address in what they ask, so the words go with the contacts.
+fn erase_inquiries(c: &Connection, which: &str, value: &str) -> rusqlite::Result<()> {
+    c.execute(&format!("UPDATE inquiry_messages SET text = '' WHERE text <> '' AND inquiry_id IN (SELECT id FROM inquiries WHERE {which})"), [value])?;
+    c.execute(&format!("UPDATE inquiries SET who_name = '', who_tel = '', who_email = '', subject = '', draft = '' WHERE {which}"), [value])?;
+    Ok(())
+}
+
 /// Removes contacts and addresses of people whose last order is older than the kept years. Orders stay.
 pub fn erase_old(app: &App) -> Out<usize> {
     let mut c = app.db()?;
@@ -264,10 +280,11 @@ pub fn erase_old(app: &App) -> Out<usize> {
         tx.execute("UPDATE buyers SET name = '', tel = '', email = '', note = '', erased_at = ?2 WHERE id = ?1", (id, now()))?;
         tx.execute("DELETE FROM buyer_keys WHERE buyer_id = ?1", [id])?;
         tx.execute("UPDATE order_lines SET raw = '[]' WHERE order_id IN (SELECT id FROM orders WHERE buyer_id = ?1)", [id])?;
-        tx.execute("UPDATE orders SET to_name = '', to_tel = '', zip = '', address = '', memo = '' WHERE buyer_id = ?1", [id])?;
-        tx.execute("UPDATE inquiries SET who_name = '', who_tel = '', who_email = '' WHERE buyer_id = ?1", [id])?;
+        tx.execute("UPDATE orders SET to_name = '', to_tel = '', zip = '', address = '', area = '', memo = '' WHERE buyer_id = ?1", [id])?;
+        // One still open is a person waiting for an answer now.
+        erase_inquiries(&tx, "buyer_id = ?1 AND state <> 'new'", id)?;
     }
-    tx.execute("UPDATE inquiries SET who_name = '', who_tel = '', who_email = '' WHERE at < ?1", [&limit])?;
+    erase_inquiries(&tx, "at < ?1", &limit)?;
     tx.commit()?;
     Ok(old.len())
 }
@@ -328,6 +345,8 @@ mod tests {
         assert_eq!(mask_name("오린"), "오*");
         assert_eq!(mask_name("Jane Doe"), "J*** D***");
         assert_eq!(mask_tel("010-0000-1204"), "010-****-1204");
+        assert_eq!(mask_tel("000-1204"), "****04");
+        assert_eq!(mask_tel("1204"), "****");
         assert_eq!(mask_email("jiwoo@example.com"), "j***@example.com");
     }
 }

@@ -48,7 +48,6 @@ pub fn read(http: &dyn Http, url: &str) -> Result<Found, Fail> {
         .or_else(|| Some(f.no.clone()).filter(|n| !n.is_empty()))
         .unwrap_or_else(|| number_in(&url));
     f.url = url.to_string();
-    f.moq = f.moq.max(1);
     if !f.options.is_empty() && f.options.iter().all(|o| o.stock == Some(0)) {
         f.sold_out = true;
     }
@@ -1289,7 +1288,7 @@ fn alibaba(doc: &Doc) -> Option<Found> {
         .find_map(|m| doc.literal(m))
         .filter(|v| dig(v, "orderParam").is_object() || dig(v, "skuModel").is_object())?;
     let order = dig(&all, "orderParam");
-    let moq = count(&order["beginNum"]).unwrap_or(1);
+    let moq = count(&order["beginNum"]).unwrap_or(0);
     // Prices by quantity: what one piece costs at the smallest order.
     let by_quantity = each(&order["skuParam"]["skuRangePrices"])
         .into_iter()
@@ -1550,7 +1549,7 @@ fn shopify(
             .iter()
             .filter_map(|x| count(&x["quantity_rule"]["min"]))
             .min()
-            .unwrap_or(1),
+            .unwrap_or(0),
         images: images(doc.url, each(&v["images"]).into_iter().filter_map(image_of)),
         sold_out: v["available"] == Value::Bool(false),
         ..Found::default()
@@ -1705,7 +1704,7 @@ mod tests {
         );
         assert_eq!(
             (f.sold_out, f.ended, f.image_ok, f.moq),
-            (true, false, None, 1)
+            (true, false, None, 0)
         );
         assert_eq!(f.images, ["https://a.com/1.jpg", "https://img.a.com/2.jpg"]);
         assert_eq!(f.url, "https://a.com/goods/mug?no=9");

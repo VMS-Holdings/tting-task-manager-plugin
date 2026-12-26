@@ -72,7 +72,7 @@ pub fn run(app: &Arc<App>, id: &str) -> Rpc {
         "pool.next" => reread(app),
         "pool.write" => pool::write_texts(app, None).map(|n| json!({ "n": n })),
         "sell.price" => sell::prices(app).map(|n| json!({ "n": n })),
-        "sell.halt" => sell::halt_sold_out(app).map(|n| json!({ "n": n })),
+        "sell.halt" => sell::halt_sold_out(app),
         "sell.orders" => sell::collect_all(app),
         "sell.way" => sell::decide_all(app).map(|n| json!({ "n": n })),
         "buyers.group" => buyers::pairs_count(app).map(|n| json!({ "n": n })),
@@ -216,7 +216,7 @@ pub fn tick(app: &Arc<App>) {
                 "hand" => continue,
                 t => format!("at {t}"),
             };
-            if due(&when, last.as_deref()) {
+            if due(&when, last.as_deref()) && !app.is_busy(&format!("source.{id}")) {
                 sources.push(id);
             }
         }
@@ -224,7 +224,14 @@ pub fn tick(app: &Arc<App>) {
     drop(c);
     if !sources.is_empty() {
         let app = app.clone();
-        std::thread::spawn(move || run_sources(&app, &sources));
+        std::thread::spawn(move || {
+            // A round that is still on takes longer than a minute; what is due waits for the next one.
+            if let Some(_hold) = app.hold("job.collect.new")
+                && let Err(e) = run_sources(&app, &sources)
+            {
+                eprintln!("collect.new: {}", e.1);
+            }
+        });
     }
     for id in work {
         let app = app.clone();

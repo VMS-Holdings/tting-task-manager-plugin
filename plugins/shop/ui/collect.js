@@ -138,12 +138,23 @@ const productForm = (() => {
     Object.assign(n, { v: id, rate: null, local: typed(v?.local, v?.cur), intl: typed(v?.intl, M.base) })
     syncAll(n)
   }
+  const about = (n) => ({ name: n.name.trim(), raw: n.raw.trim(), descr: n.descr, cat: n.cat.trim(), brand: n.brand.trim(), origin: n.origin.trim(), img: n.img, way_id: n.way })
+  const buying = (n) => ({ supplier_id: n.v, no: n.no.trim(), url: n.url.trim(), price: parse(n.price), local: parse(n.local), intl: parse(n.intl), moq: Math.max(1, parse(n.moq)) })
   function from(p) {
     const x = offerOf(p) ?? {}, cur = curOf(x)
     const n = { ...blank(), id: p.id, name: p.name, raw: p.raw, descr: p.descr, cat: p.cat, brand: p.brand, origin: p.origin, img: p.img, images: [...p.images], way: p.way_id ?? '', v: x.supplier_id ?? '', offer_id: x.id ?? '', no: x.no ?? '', url: x.url ?? '', price: typed(x.price, cur), local: typed(x.local, cur), intl: typed(x.intl, M.base), moq: String(x.moq ?? 1), there: x.stock ?? null,
-      opts: p.skus.map((k) => option({ id: k.id, code: k.code, name: k.name, n: String(k.stock) })) }
+      opts: p.skus.map((k) => option({ id: k.id, code: k.code, name: k.name, n: String(k.stock), was: String(k.stock) })) }
     syncAll(n)
+    n.was = { about: about(n), buying: buying(n), images: [...n.images] }
     return n
+  }
+  /** Orders, readings of suppliers and other screens change a product while its form is open. Only what was changed here is saved. */
+  function toSave(n) {
+    const was = n.was, changed = (now, was) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== was?.[k]))
+    const skus = n.opts.map((o) => ({ id: o.id || undefined, code: o.code.trim(), name: o.name.trim(), stock: o.n === o.was ? undefined : parse(o.n), key: o.key || o.name.trim(), extra: o.extra ?? undefined, there: o.there }))
+    const same = was && n.images.length === was.images.length && n.images.every((x, i) => x === was.images[i])
+    return { id: n.id || undefined, ...changed(about(n), was?.about), images: same ? undefined : n.images, skus,
+      offer: { id: n.offer_id || undefined, ...changed(buying(n), n.offer_id && n.v === was.buying.supplier_id ? was.buying : null), stock: n.there } }
   }
   const pair = (n, k, label, id) => {
     const cur = curN(n)
@@ -156,12 +167,12 @@ const productForm = (() => {
     const r = await act('read_url', () => call('collect.read_url', { url: n.url.trim() }))
     if (!r?.name) return
     if (!n.name) n.name = r.name
-    Object.assign(n, { raw: r.name, no: r.no || n.no, url: r.url, moq: String(r.moq), there: r.stock })
+    Object.assign(n, { raw: r.name, no: r.no || n.no, url: r.url, moq: String(r.moq || (n.id ? n.moq : 1)), there: r.stock })
     if (!n.id) {
       n.img = r.img
       if (r.options.length) n.opts = r.options.map((o) => option({ name: o.name, key: o.key, extra: o.extra, there: o.stock }))
     }
-    if (!n.images.length) n.images = r.images.slice(0, 10).map((url) => ({ url }))
+    if (!n.images.length && r.images.length) Object.assign(n, { images: r.images.slice(0, 10).map((url) => ({ url })), img: r.img })
     const put = (id) => { pick(n, id); n.price = typed(r.price, curN(n)); if (r.local) n.local = typed(r.local, curN(n)); syncAll(n); draw() }
     const v = supplier(r.supplier_id)
     if (v && (!r.currency || v.cur === r.currency)) { put(v.id); toast(t('pool.form.read')) }
@@ -180,6 +191,7 @@ const productForm = (() => {
     if (!r || r.running || !p) return
     if (n.name === old.name) n.name = p.name
     n.descr = p.descr
+    Object.assign(n.was.about, { name: p.name, descr: p.descr })
     toast(r.n ? t('pool.form.wrote') : t('pool.form.not_wrote'), r.n ? 'ok' : 'info')
     draw()
   }
@@ -189,9 +201,7 @@ const productForm = (() => {
     if (!parse(n.price)) return toast(t('error.need_price'), 'info')
     const names = n.opts.map((o) => o.name.trim())
     if (new Set(names).size < names.length) return toast(t('pool.form.same_options'), 'info')
-    const skus = n.opts.map((o) => ({ id: o.id || undefined, code: o.code.trim(), name: o.name.trim(), stock: parse(o.n), key: o.key || o.name.trim(), extra: o.extra ?? undefined, there: o.there }))
-    const r = await act('save', () => call('pool.save', { id: n.id || undefined, name: n.name.trim(), raw: n.raw.trim(), descr: n.descr, cat: n.cat.trim(), brand: n.brand.trim(), origin: n.origin.trim(), img: n.img, way_id: n.way || undefined, images: n.images, skus,
-      offer: { id: n.offer_id || undefined, supplier_id: n.v, no: n.no.trim(), url: n.url.trim(), price: parse(n.price), local: parse(n.local), intl: parse(n.intl), moq: Math.max(1, parse(n.moq)), stock: n.there } }))
+    const r = await act('save', () => call('pool.save', toSave(n)))
     if (!r) return
     const id = n.id ? 'edit' : 'new'
     delete ST[id]
@@ -237,7 +247,7 @@ const productForm = (() => {
         formTable([[[t('sell.way'), [select(n.way, [['', t('sell.by_rules')], ...wayOpts()], set('way'), { 'aria-label': t('sell.way') }), btn(nameOf('rules'), () => open('rules'))]]]])),
     ]
   }
-  return { blank, from, view, addPictures }
+  return { blank, from, view, addPictures, read, toSave }
 })()
 
 SCREENS.new = { needs: ['products'], view: () => productForm.view('new', st('new', productForm.blank)), files: (list) => productForm.addPictures(st('new', productForm.blank), list) }

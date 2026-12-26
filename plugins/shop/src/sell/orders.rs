@@ -1,5 +1,6 @@
 //! Orders: taking them in, joining them to our products and choosing how they are shipped.
-use super::ships::{Case, Way, decide, rules, ways};
+use super::buys::cover;
+use super::ships::{Case, Way, decide, moved, rules, ways};
 use super::{Channel, channel, channels, with_shop};
 use crate::app::App;
 use crate::buyers;
@@ -36,25 +37,109 @@ fn is_far(zip: &str, address: &str) -> bool {
 
 /// The part of an address that can be shown in lists: a city and a district, never a street.
 pub fn area_of(address: &str) -> String {
-    let east = address.chars().any(|c| ('\u{3040}'..='\u{9fff}').contains(&c) || ('\u{ac00}'..='\u{d7a3}').contains(&c));
-    if !east {
-        let parts: Vec<&str> = address.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
-        return match parts.len() {
-            0 | 1 => String::new(),
-            n => parts[n - 2..].iter().map(|p| p.trim_matches(|c: char| c.is_ascii_digit() || c == '-' || c == ' ')).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", "),
-        };
+    let has = |from: char, to: char| address.chars().any(|c| (from..=to).contains(&c));
+    let (parts, between) = if has('\u{ac00}', '\u{d7a3}') {
+        (korean_area(address), " ")
+    } else if has('\u{3040}', '\u{9fff}') {
+        (han_area(address), " ")
+    } else {
+        (western_area(address), ", ")
+    };
+    parts.join(between)
+}
+
+const PROVINCES: [(&str, &str); 24] = [
+    ("서울", "서울"), ("부산", "부산"), ("대구", "대구"), ("인천", "인천"), ("광주광", "광주"), ("대전", "대전"), ("울산", "울산"), ("세종", "세종"), ("경기", "경기"),
+    ("강원", "강원"), ("충청북", "충북"), ("충북", "충북"), ("충청남", "충남"), ("충남", "충남"), ("전라북", "전북"), ("전북", "전북"), ("전라남", "전남"), ("전남", "전남"),
+    ("경상북", "경북"), ("경북", "경북"), ("경상남", "경남"), ("경남", "경남"), ("제주", "제주"), ("광주", "광주"),
+];
+
+/// Units end in 시 · 군 · 구 …; people also write them without spaces: `부산시해운대구우동1408`.
+fn korean_area(address: &str) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for word in address.split_whitespace() {
+        let word: String = word.chars().take_while(|c| !c.is_numeric()).collect();
+        if out.is_empty() && !word.chars().any(|c| ('가'..='힣').contains(&c)) {
+            continue;
+        }
+        let province = PROVINCES.iter().filter(|_| out.is_empty()).find(|(long, _)| word.starts_with(long) && !word.starts_with("광주시"));
+        let mut rest: Vec<char> = word.chars().collect();
+        if let Some((long, short)) = province {
+            out.push(short.to_string());
+            let tail: String = rest[long.chars().count()..].iter().collect();
+            let tail = ["특별자치도", "특별자치시", "특별시", "광역시", "역시", "도", "시"].iter().find_map(|x| tail.strip_prefix(x)).unwrap_or(&tail).to_string();
+            rest = tail.chars().collect();
+        } else if word.ends_with(['로', '길']) {
+            break;
+        }
+        let (mut units, mut from) = (vec![], 0);
+        while let Some(at) = (from + 1..rest.len()).find(|i| "도시군구읍면".contains(rest[*i])) {
+            units.push(rest[from..=at].iter().collect::<String>());
+            from = at + 1;
+        }
+        // What follows a unit in one word is a part of town. Anything else is the name of a building or a street.
+        let named = from == rest.len() || ["동", "가", "리", "로", "길"].iter().any(|x| rest[from..].iter().collect::<String>().ends_with(x));
+        if named {
+            out.extend(units.iter().cloned());
+        }
+        if out.len() >= 2 || (province.is_none() && (units.is_empty() || !named)) {
+            break;
+        }
     }
-    let mut words = address.split_whitespace();
-    let first = words.next().unwrap_or_default();
-    let first = [
-        ("서울", "서울"), ("부산", "부산"), ("대구", "대구"), ("인천", "인천"), ("광주광", "광주"), ("대전", "대전"), ("울산", "울산"), ("세종", "세종"), ("경기", "경기"),
-        ("강원", "강원"), ("충청북", "충북"), ("충청남", "충남"), ("전라북", "전북"), ("전북", "전북"), ("전라남", "전남"), ("경상북", "경북"), ("경상남", "경남"), ("제주", "제주"),
-    ]
-    .iter()
-    .find(|(long, _)| first.starts_with(long))
-    .map_or(first, |x| x.1);
-    let second = words.next().filter(|w| !w.chars().any(|c| c.is_ascii_digit())).unwrap_or_default();
-    format!("{first} {second}").trim().to_string()
+    out.truncate(2);
+    out
+}
+
+/// Chinese and Japanese addresses, from the largest unit down: `東京都渋谷区神南1-2-3`.
+fn han_area(address: &str) -> Vec<String> {
+    let text: Vec<char> = address
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .skip_while(|c| !('\u{3040}'..='\u{9fff}').contains(c))
+        .take_while(|c| !c.is_numeric())
+        .collect();
+    let whole: String = text.iter().collect();
+    let first = ["東京都", "北海道", "京都府", "大阪府"].iter().find(|x| whole.starts_with(**x)).map(|x| x.chars().count());
+    let mut from = first.or_else(|| (2..text.len().min(4)).find(|i| "県縣省".contains(text[*i])).map(|i| i + 1)).unwrap_or(0);
+    let mut out: Vec<String> = if from > 0 { vec![text[..from].iter().collect()] } else { vec![] };
+    let mut town = true;
+    while out.len() < 2 {
+        let find = |ends: &str| (from + 1..text.len()).find(|i| ends.contains(text[*i]));
+        let Some(mut to) = find("市区區").or_else(|| find("郡县縣町村鎮镇").filter(|_| town)) else { break };
+        town = false;
+        while to + 1 < text.len() && "市区區".contains(text[to]) && "市郡".contains(text[to + 1]) {
+            to += 1;
+        }
+        if to - from >= 8 {
+            break;
+        }
+        out.push(text[from..=to].iter().collect());
+        from = to + 1;
+    }
+    out
+}
+
+/// `12 Main St, Apt 4, Springfield, IL 62701`: the last two parts, without the street, the door and the postal code.
+fn western_area(address: &str) -> Vec<String> {
+    const DOOR: [&str; 15] = ["apt", "apartment", "unit", "suite", "ste", "flat", "floor", "fl", "room", "rm", "building", "bldg", "no", "block", "box"];
+    const STREET: [&str; 14] = ["street", "st", "road", "rd", "avenue", "ave", "lane", "ln", "drive", "dr", "boulevard", "blvd", "court", "ct"];
+    const RUE: [&str; 8] = ["rue", "calle", "rua", "avenida", "avenue", "via", "plaza", "boulevard"];
+    let digit = |w: &&str| w.chars().any(|c| c.is_numeric());
+    let postal = |w: &&str| digit(w) && (w.len() >= 4 || (w.len() == 3 && w.chars().any(char::is_alphabetic)));
+    let parts: Vec<String> = address
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .skip(1)
+        .filter_map(|part| {
+            let words: Vec<&str> = part.split_whitespace().filter(|w| !postal(w)).collect();
+            let plain = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+            let (first, last) = (plain(words.first()?), plain(words.last()?));
+            let street = words.iter().any(digit) || DOOR.contains(&first.as_str()) || RUE.contains(&first.as_str()) || (words.len() > 1 && STREET.contains(&last.as_str()));
+            (!street).then(|| words.join(" "))
+        })
+        .collect();
+    parts[parts.len().saturating_sub(2)..].to_vec()
 }
 
 /// A line that has not left yet.
@@ -67,10 +152,12 @@ pub struct Waiting {
     pub amount: f64,
     pub far: bool,
     pub way_by: String,
+    /// Our warehouse sends it, as it stands.
+    pub ours: bool,
 }
 
 impl Waiting {
-    pub fn case<'a>(&'a self, pool: &'a Pool) -> Option<Case<'a>> {
+    fn case<'a>(&'a self, pool: &'a Pool, free: i64) -> Option<Case<'a>> {
         let p = pool.get(self.product.as_deref()?)?;
         Some(Case {
             pool,
@@ -80,6 +167,7 @@ impl Waiting {
             far: self.far,
             amount: self.amount,
             qty: self.qty,
+            free,
         })
     }
 }
@@ -88,7 +176,8 @@ fn waiting_where(c: &Connection, cond: &str, id: &str) -> rusqlite::Result<Vec<W
     db::all(
         c,
         &format!(
-            "SELECT l.id, o.channel_id, l.product_id, l.sku_id, l.qty, l.amount, o.far, l.way_by FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE {cond}"
+            "SELECT l.id, o.channel_id, l.product_id, l.sku_id, l.qty, l.amount, o.far, l.way_by, l.state = 'ship' AND coalesce(w.sender = 'ours', 0)
+             FROM order_lines l JOIN orders o ON o.id = l.order_id LEFT JOIN ship_ways w ON w.id = l.way_id WHERE {cond} ORDER BY o.at, l.rowid"
         ),
         [id],
         |r| {
@@ -101,13 +190,48 @@ fn waiting_where(c: &Connection, cond: &str, id: &str) -> rusqlite::Result<Vec<W
                 amount: r.get(5)?,
                 far: r.get(6)?,
                 way_by: r.get(7)?,
+                ours: r.get(8)?,
             })
         },
     )
 }
 
-pub fn waiting(c: &Connection) -> rusqlite::Result<Vec<Waiting>> {
-    waiting_where(c, "l.state IN ('buy', 'ship') AND l.track = '' AND ?1 = ''", "")
+/// Warehouse stock of an option less what the lines it has to send take. `but`: a line that does not count.
+fn free(c: &Connection, sku: &str, but: &str) -> rusqlite::Result<i64> {
+    db::count(
+        c,
+        "SELECT coalesce((SELECT stock FROM skus WHERE id = ?1), 0) - coalesce((SELECT sum(l.qty) FROM order_lines l JOIN ship_ways w ON w.id = l.way_id
+           WHERE l.sku_id = ?1 AND l.state = 'ship' AND w.sender = 'ours' AND l.id <> ?2), 0)",
+        [sku, but],
+    )
+}
+
+/// Goes through the lines that have not left, the oldest order first. `pick` sees the stock that lines before it and lines a person
+/// placed leave, and answers with the way it takes.
+pub fn walk<'w>(c: &Connection, pool: &Pool, mut pick: impl FnMut(&Waiting, &Case<'_>) -> Out<Option<&'w Way>>) -> Out<()> {
+    let list = waiting_where(c, "l.state IN ('buy', 'ship') AND l.track = '' AND ?1 = ''", "")?;
+    let mut left: HashMap<&str, i64> = HashMap::new();
+    for w in &list {
+        let Some(sku) = w.sku.as_deref() else { continue };
+        if !left.contains_key(sku) {
+            left.insert(sku, free(c, sku, "")?);
+        }
+        if w.ours && w.way_by == "rule" {
+            *left.entry(sku).or_default() += w.qty;
+        }
+    }
+    for w in &list {
+        let stock = left.entry(w.sku.as_deref().unwrap_or_default()).or_default();
+        let own = if w.ours && w.way_by != "rule" { w.qty } else { 0 };
+        let way = match w.case(pool, *stock + own) {
+            Some(x) => pick(w, &x)?,
+            None => None,
+        };
+        if w.way_by == "rule" && way.map_or(w.ours, |way| way.sender == "ours") {
+            *stock -= w.qty;
+        }
+    }
+    Ok(())
 }
 
 /// Sets the way of a line. A supplier that ships itself needs an order from us; our warehouse does not.
@@ -128,28 +252,23 @@ fn put_way(c: &Connection, line: &str, way: &Way, by: &str) -> Out<()> {
     Ok(())
 }
 
-fn decide_line(c: &Connection, pool: &Pool, w: &Waiting) -> Out<bool> {
-    let ways = ways(c)?;
-    let rules = rules(c)?;
-    let Some(way) = w.case(pool).and_then(|x| decide(&rules, &ways, &x)) else {
-        return Ok(false);
-    };
-    let old: Option<String> = db::one(c, "SELECT way_id FROM order_lines WHERE id = ?1", [&w.id], |r| r.get(0))?.flatten();
-    put_way(c, &w.id, way, "rule")?;
-    Ok(old.as_deref() != Some(&way.id))
-}
-
 /// Chooses the way again for every line that has not left, except where a person chose it.
 pub fn decide_all(app: &App) -> Out<usize> {
     let mut c = app.db()?;
     let pool = Pool::load(&c, app.fx(&c)?)?;
     let tx = c.transaction()?;
+    let (ways, rules) = (ways(&tx)?, rules(&tx)?);
     let mut n = 0;
-    for w in waiting(&tx)? {
-        if w.way_by == "rule" && decide_line(&tx, &pool, &w)? {
-            n += 1;
+    walk(&tx, &pool, |w, x| {
+        let way = decide(&rules, &ways, x);
+        if let Some(way) = way.filter(|_| w.way_by == "rule") {
+            let old: Option<String> = db::one(&tx, "SELECT way_id FROM order_lines WHERE id = ?1", [&w.id], |r| r.get(0))?.flatten();
+            put_way(&tx, &w.id, way, "rule")?;
+            n += usize::from(old.as_deref() != Some(&way.id));
         }
-    }
+        Ok(way)
+    })?;
+    cover(&tx)?;
     tx.commit()?;
     Ok(n)
 }
@@ -259,13 +378,19 @@ pub fn take(c: &Connection, pool: &Pool, ch: &Channel, list: &[Order], raw: &Has
             if let Some((line, state)) = old {
                 if gone && state != "cancel" {
                     cancel(c, &line)?;
-                } else if let Some((carrier, track)) = l.sent.as_ref().filter(|_| unfinished(&state) && state != "link") {
-                    fix_cost(c, &line)?;
+                } else if unfinished(&state) {
                     c.execute(
-                        "UPDATE order_lines SET state = 'moving', carrier = ?2, track = ?3, sent_at = ?4 WHERE id = ?1",
-                        (&line, carrier, track, now()),
+                        "UPDATE order_lines SET qty = ?2, amount = ?3 * (SELECT rate FROM orders WHERE id = ?4) WHERE id = ?1",
+                        (&line, l.qty.max(1), l.amount, &id),
                     )?;
-                    c.execute("DELETE FROM purchase_lines WHERE line_id = ?1 AND state = 'buy'", [&line])?;
+                    if let Some((carrier, track)) = &l.sent {
+                        c.execute("UPDATE order_lines SET state = 'ship', carrier = ?2, track = ?3 WHERE id = ?1", (&line, carrier, track))?;
+                        c.execute("DELETE FROM purchase_lines WHERE line_id = ?1 AND state = 'buy'", [&line])?;
+                        c.execute("UPDATE purchase_lines SET state = 'in', in_at = ?2 WHERE line_id = ?1 AND state = 'bought'", (&line, now()))?;
+                        moved(c, &line, false)?;
+                    } else {
+                        c.execute("UPDATE purchase_lines SET qty = ?2 WHERE line_id = ?1 AND state = 'buy'", (&line, l.qty.max(1)))?;
+                    }
                 }
                 continue;
             }
@@ -292,15 +417,21 @@ pub fn take(c: &Connection, pool: &Pool, ch: &Channel, list: &[Order], raw: &Has
             }
         }
     }
+    cover(c)?;
     Ok(t)
 }
 
 /// The way of a line that was just joined to a product: by the rules, or our warehouse when that job is off.
 fn first_way(c: &Connection, pool: &Pool, line: &str, by_rules: bool) -> Out<()> {
+    let (ways, rules) = (ways(c)?, rules(c)?);
     for w in waiting_where(c, "l.id = ?1", line)? {
-        if by_rules {
-            decide_line(c, pool, &w)?;
-        } else if let Some(way) = ways(c)?.iter().find(|w| w.sender == "ours") {
+        let way = if by_rules {
+            let left = free(c, w.sku.as_deref().unwrap_or_default(), line)?;
+            w.case(pool, left).and_then(|x| decide(&rules, &ways, &x))
+        } else {
+            ways.iter().find(|w| w.sender == "ours")
+        };
+        if let Some(way) = way {
             put_way(c, line, way, "rule")?;
         }
     }
@@ -372,6 +503,8 @@ fn after_orders(app: &Arc<App>, new: usize) -> Out<()> {
         let n = buyers::pairs_count(app)?;
         jobs::done(&c, "buyers.group", &json!({ "n": n }), "")?;
     }
+    // What was sent in the shop itself left our warehouse too.
+    super::settle_later(app);
     Ok(())
 }
 
@@ -439,6 +572,7 @@ fn link(app: &App, args: &Value) -> Rpc {
         tx.execute("UPDATE order_lines SET product_id = ?2, sku_id = ?3 WHERE id = ?1", (line, &product, &sku))?;
         first_way(&tx, &pool, line, by_rules)?;
     }
+    cover(&tx)?;
     tx.commit()?;
     Ok(json!({ "n": same.len() }))
 }
@@ -515,6 +649,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             for id in &list {
                 put_way(&tx, id, &way, "hand")?;
             }
+            cover(&tx)?;
             tx.commit()?;
             Ok(Value::Null)
         }
@@ -526,10 +661,13 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             Ok(Value::Null)
         }
         "cancel" => {
-            let c = app.db()?;
+            let mut c = app.db()?;
+            let tx = c.transaction()?;
             for id in &list {
-                cancel(&c, id)?;
+                cancel(&tx, id)?;
             }
+            cover(&tx)?;
+            tx.commit()?;
             Ok(Value::Null)
         }
         _ => {
@@ -549,10 +687,25 @@ mod tests {
 
     #[test]
     fn shows_only_the_city_of_an_address() {
-        assert_eq!(area_of("서울특별시 마포구 월드컵로 12 101동 1203호"), "서울 마포구");
-        assert_eq!(area_of("제주특별자치도 제주시 연동 1"), "제주 제주시");
-        assert_eq!(area_of("12 Main St, Apt 4, Springfield, IL 62701"), "Springfield, IL");
-        assert_eq!(area_of("12 Main St"), "");
+        for (address, area) in [
+            ("서울특별시 마포구 월드컵로 12 101동 1203호", "서울 마포구"),
+            ("제주특별자치도 제주시 연동 1", "제주 제주시"),
+            ("부산시해운대구우동1408 1동", "부산 해운대구"),
+            ("대구광역시 수성구 1", "대구 수성구"),
+            ("경기도 광주시 초월읍 1", "경기 광주시"),
+            ("강남대로 12길 3", ""),
+            ("월드컵로12 101호", ""),
+            ("서울 테헤란로 1", "서울"),
+            ("東京都渋谷区神南1-2-3", "東京都 渋谷区"),
+            ("〒194-0021 東京都町田市中町1-2", "東京都 町田市"),
+            ("上海市浦东新区世纪大道100号 5楼", "上海市 浦东新区"),
+            ("12 Main St, Apt 4, Springfield, IL 62701", "Springfield, IL"),
+            ("Flat 1204, 221B Baker Street, London SW1A 1AA", "London"),
+            ("221B Baker Street, London", "London"),
+            ("12 Main St", ""),
+        ] {
+            assert_eq!(area_of(address), area, "{address}");
+        }
     }
 
     #[test]

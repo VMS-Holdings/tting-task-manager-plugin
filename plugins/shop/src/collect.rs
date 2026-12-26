@@ -12,6 +12,7 @@ use crate::{jobs, sell};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Duration;
 
 pub const METHODS: &[&str] = &[
     "finds", "find_keep", "find_state", "find_image", "source_save", "source_remove", "source_on", "source_run",
@@ -19,6 +20,22 @@ pub const METHODS: &[&str] = &[
 ];
 
 const PAGES: u32 = 5;
+
+/// How often one run rests when a supplier asks for it.
+pub const RESTS: u32 = 5;
+
+/// Asks a supplier, again after each rest it wants while there are `rests` left.
+pub fn patient<T>(rests: &mut u32, ask: impl Fn() -> Result<T, Fail>) -> Result<T, Fail> {
+    loop {
+        match ask() {
+            Err(Fail::Rate(secs)) if *rests > 0 => {
+                *rests -= 1;
+                std::thread::sleep(Duration::from_secs(secs.min(300)));
+            }
+            r => return r,
+        }
+    }
+}
 
 /// What is new and what changed in one read of a source.
 #[derive(Default)]
@@ -101,15 +118,26 @@ fn put_found(c: &Connection, pool: &Pool, source: Option<&str>, supplier: &str, 
     c.execute(
         "INSERT INTO finds (id, source_id, supplier_id, no, name, url, price, local_fee, intl_fee, moq, stock, options, images, img, state, same_id, product_id, at, seen_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?18)
-         ON CONFLICT (supplier_id, no) DO UPDATE SET name = excluded.name, url = excluded.url, price = excluded.price, moq = excluded.moq, stock = excluded.stock,
+         ON CONFLICT (supplier_id, no) DO UPDATE SET name = excluded.name, url = excluded.url, price = excluded.price, moq = CASE WHEN ?19 > 0 THEN ?19 ELSE finds.moq END, stock = excluded.stock,
            options = excluded.options, images = excluded.images, local_fee = excluded.local_fee, seen_at = excluded.seen_at,
-           img = CASE WHEN finds.img = 'ask' THEN excluded.img ELSE finds.img END",
+           img = CASE WHEN finds.img = 'ask' OR finds.images <> excluded.images THEN excluded.img ELSE finds.img END",
         rusqlite::params![
             new_id(), source, supplier, no, clip(&f.name, 300), f.url, f.price * rate,
             f.local_fee.map(|x| x * rate).unwrap_or(v.local), v.intl, f.moq.max(1),
             if f.sold_out { Some(0) } else { f.stock }, json!(options).to_string(), json!(f.images).to_string(), img,
-            if in_pool.is_some() { "kept" } else { "new" }, same, in_pool, now()
+            if in_pool.is_some() { "kept" } else { "new" }, same, in_pool, now(), f.moq
         ],
+    )?;
+    Ok(())
+}
+
+/// A find seen again in a list. The list leaves out options, images and delivery, so those stay as the product's own page told them.
+fn seen(c: &Connection, pool: &Pool, supplier: &str, f: &Found) -> Out<()> {
+    let v = pool.suppliers.get(supplier).ok_or_else(|| user("error.no_supplier"))?;
+    let rate = pair_rate(&pool.fx, &f.currency, &v.cur).ok_or_else(|| user("error.no_rate"))?;
+    c.execute(
+        "UPDATE finds SET name = ?3, price = CASE WHEN ?4 > 0 THEN ?4 ELSE price END, stock = ?5, seen_at = ?6 WHERE supplier_id = ?1 AND no = ?2",
+        (supplier, &f.no, clip(&f.name, 300), f.price * rate, if f.sold_out { Some(0) } else { f.stock }, now()),
     )?;
     Ok(())
 }
@@ -119,15 +147,18 @@ struct Source {
     kind: String,
     supplier: Option<String>,
     config: Value,
+    /// The last read stopped before its end.
+    broke: bool,
 }
 
 fn source(c: &Connection, id: &str) -> Out<Source> {
-    db::one(c, "SELECT id, kind, supplier_id, config FROM sources WHERE id = ?1", [id], |r| {
+    db::one(c, "SELECT id, kind, supplier_id, config, error <> '' FROM sources WHERE id = ?1", [id], |r| {
         Ok(Source {
             id: r.get(0)?,
             kind: r.get(1)?,
             supplier: r.get(2)?,
             config: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or(Value::Null),
+            broke: r.get(4)?,
         })
     })?
     .ok_or_else(|| user("error.gone"))
@@ -152,44 +183,49 @@ pub fn run(app: &App, id: &str) -> Out<Got> {
                 price_to: src.config["price_to"].as_f64(),
                 stock_from: src.config["stock_from"].as_i64(),
             };
-            let mut page = 1;
-            loop {
-                let read = key.clone().and_then(|k| domeggook::search(&*app.http, &k, &q, page));
-                match read {
-                    Ok((found, more)) => {
-                        let before = got.new;
-                        let c = app.db()?;
-                        let pool = Pool::load(&c, app.fx(&c)?)?;
-                        let mut fresh = vec![];
-                        for f in found {
-                            let known = db::count(&c, "SELECT count(*) FROM finds WHERE supplier_id = ?1 AND no = ?2", (&supplier, &f.no))? > 0;
-                            if known {
-                                put_found(&c, &pool, Some(&src.id), &supplier, &f, &mut got)?;
-                            } else {
-                                fresh.push(f);
-                            }
-                        }
-                        drop(c);
-                        // The list leaves out options, delivery and whether the images may be used.
-                        for f in fresh {
-                            let full = key.clone().and_then(|k| domeggook::item(&*app.http, &k, &f.no));
-                            let limited = matches!(full, Err(Fail::Rate(_)) | Err(Fail::Auth));
-                            let c = app.db()?;
-                            put_found(&c, &pool, Some(&src.id), &supplier, full.as_ref().unwrap_or(&f), &mut got)?;
-                            if limited {
-                                break;
-                            }
-                        }
-                        if !more || page >= PAGES || got.new == before {
-                            break;
-                        }
-                        page += 1;
-                    }
+            let (mut page, mut rests) = (1, RESTS);
+            'pages: loop {
+                let read = key.clone().and_then(|k| patient(&mut rests, || domeggook::search(&*app.http, &k, &q, page)));
+                let (found, more) = match read {
+                    Ok(x) => x,
                     Err(f) => {
                         got.error = said(f.key(), &f.detail());
                         break;
                     }
+                };
+                let c = app.db()?;
+                let pool = Pool::load(&c, app.fx(&c)?)?;
+                let mut fresh = vec![];
+                for f in found {
+                    if db::count(&c, "SELECT count(*) FROM finds WHERE supplier_id = ?1 AND no = ?2", (&supplier, &f.no))? > 0 {
+                        seen(&c, &pool, &supplier, &f)?;
+                    } else {
+                        fresh.push(f);
+                    }
                 }
+                drop(c);
+                let mut any = false;
+                for f in fresh {
+                    // One whose own page was not read is left for the next run: the list does not say whether its images may be used.
+                    match key.clone().and_then(|k| patient(&mut rests, || domeggook::item(&*app.http, &k, &f.no))) {
+                        Ok(full) => {
+                            put_found(&app.db()?, &pool, Some(&src.id), &supplier, &full, &mut got)?;
+                            any |= !full.ended;
+                        }
+                        Err(Fail::Gone) => {}
+                        Err(f) => {
+                            got.error = said(f.key(), &f.detail());
+                            if matches!(f, Fail::Rate(_) | Fail::Auth) {
+                                break 'pages;
+                            }
+                        }
+                    }
+                }
+                // Newest first: a page with nothing new ends it, unless the last run broke off before the pages after it.
+                if !more || page >= PAGES || !(any || src.broke) {
+                    break;
+                }
+                page += 1;
             }
         }
         "page" => {
@@ -540,7 +576,7 @@ fn read_url(app: &App, args: &Value) -> Rpc {
     });
     Ok(json!({
         "no": found.no, "name": found.name, "seller": found.seller, "price": found.price, "currency": found.currency, "local": found.local_fee,
-        "stock": found.stock, "moq": found.moq.max(1), "images": found.images, "url": if found.url.is_empty() { url } else { found.url }, "supplier_id": guess, "site": site,
+        "stock": found.stock, "moq": found.moq, "images": found.images, "url": if found.url.is_empty() { url } else { found.url }, "supplier_id": guess, "site": site,
         "img": match found.image_ok { Some(true) => "ok", Some(false) => "no", None => "ask" },
         "options": found.options.iter().map(|o| json!({ "key": o.key, "name": o.name, "extra": o.extra, "stock": o.stock })).collect::<Vec<_>>(),
     }))

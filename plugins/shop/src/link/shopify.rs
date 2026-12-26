@@ -81,6 +81,8 @@ pub struct DraftVariant {
     pub sku: String,
     pub option: String,
     pub price: f64,
+    /// Buyers can order it now.
+    pub on: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -193,10 +195,14 @@ impl Shop<'_> {
         self.maybe(&self.call(gql::READ, json!({ "id": product }))?["product"])
     }
 
-    /// Makes the product and puts it on sale in the online store.
+    /// Makes the product and puts it on sale in the online store. One found there keeps its words and pictures;
+    /// only what it costs and which options sell are set again.
     pub fn create(&self, draft: &Draft) -> Result<Made, Fail> {
         let mut made = match self.find(&draft.code)? {
-            Some(made) => made,
+            Some(mut made) => {
+                self.correct(&mut made, draft)?;
+                made
+            }
             None => self.make(draft)?,
         };
         if !made.active {
@@ -428,6 +434,30 @@ impl Shop<'_> {
         })
     }
 
+    fn correct(&self, made: &mut Made, d: &Draft) -> Result<(), Fail> {
+        let (mut prices, mut on) = (vec![], vec![]);
+        for v in &mut made.variants {
+            let Some(want) = d.variants.iter().find(|x| x.sku == v.sku) else {
+                continue;
+            };
+            if cents(v.price) != cents(want.price) {
+                v.price = want.price;
+                prices.push((v.ext_id.clone(), v.price));
+            }
+            if v.on != want.on {
+                v.on = want.on;
+                on.push((v.ext_id.clone(), v.on));
+            }
+        }
+        if !prices.is_empty() {
+            self.set_prices(&made.product, &prices)?;
+        }
+        if !on.is_empty() {
+            self.set_variants_on(&made.product, &on)?;
+        }
+        Ok(())
+    }
+
     fn make(&self, d: &Draft) -> Result<Made, Fail> {
         self.define()?;
         let single = d.variants.len() == 1;
@@ -448,7 +478,7 @@ impl Shop<'_> {
             .variants
             .iter()
             .map(|v| {
-                let mut made = selling(true);
+                let mut made = selling(v.on);
                 made["sku"] = json!(v.sku);
                 made["price"] = json!(decimal(v.price));
                 made["optionValues"] = json!([{ "optionName": option, "name": value(v) }]);

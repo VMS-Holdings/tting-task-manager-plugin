@@ -14,8 +14,9 @@ use crate::sheet;
 use crate::util::{ago, local, new_id, now, today};
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 struct Listing {
     id: String,
@@ -24,11 +25,12 @@ struct Listing {
     ext_id: String,
     price: f64,
     state: String,
+    why: String,
 }
 
 fn listing(c: &Connection, id: &str) -> Out<Listing> {
-    db::one(c, "SELECT id, product_id, channel_id, ext_id, price, state FROM listings WHERE id = ?1", [id], |r| {
-        Ok(Listing { id: r.get(0)?, product: r.get(1)?, channel: r.get(2)?, ext_id: r.get(3)?, price: r.get(4)?, state: r.get(5)? })
+    db::one(c, "SELECT id, product_id, channel_id, ext_id, price, state, why FROM listings WHERE id = ?1", [id], |r| {
+        Ok(Listing { id: r.get(0)?, product: r.get(1)?, channel: r.get(2)?, ext_id: r.get(3)?, price: r.get(4)?, state: r.get(5)?, why: r.get(6)? })
     })?
     .ok_or_else(|| user("error.gone"))
 }
@@ -97,7 +99,7 @@ pub fn rows(c: &Connection, pool: &Pool, pricing: &Pricing) -> rusqlite::Result<
             v["off"] = json!(p.skus.iter().filter(|k| left_out.contains(&k.id)).map(|k| &k.name).collect::<Vec<_>>());
             // Stopped for want of stock, and there is stock again.
             v["back"] = json!(
-                (v["why"] == "out" && p.skus.iter().any(|k| buyable(pool, p, &k.id)))
+                (matches!(v["why"].as_str(), Some("out" | "end")) && p.skus.iter().any(|k| buyable(pool, p, &k.id)))
                     || left_out.iter().any(|k| buyable(pool, p, k))
             );
             Some(v)
@@ -112,7 +114,7 @@ fn buyable(pool: &Pool, p: &Product, sku: &str) -> bool {
 pub fn uploaded_count(c: &Connection) -> rusqlite::Result<i64> {
     db::count(
         c,
-        "SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE c.gone = 0 AND (l.state IN ('wait', 'check') OR l.in_file = 1)",
+        "SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE c.gone = 0 AND (l.state IN ('wait', 'check') OR l.in_file <> 0)",
         [],
     )
 }
@@ -157,6 +159,7 @@ struct Sent {
     done: usize,
     failed: usize,
     file: usize,
+    skipped: usize,
     error: String,
 }
 
@@ -167,8 +170,42 @@ impl Sent {
     }
 
     fn json(&self) -> Value {
-        json!({ "sent": self.done, "failed": self.failed, "file": self.file, "error": self.error })
+        json!({ "sent": self.done, "failed": self.failed, "file": self.file, "skipped": self.skipped, "error": self.error })
     }
+}
+
+/// Sends products to their shops again. One on sale in a shop with an API stays as it is there: what a person changed in the shop
+/// cannot be told from what we wrote.
+fn send_again(app: &App, list: &[String]) -> Rpc {
+    let mut c = app.db()?;
+    let tx = c.transaction()?;
+    let (mut send, mut file, mut skipped, mut back) = (vec![], 0, 0, false);
+    for id in list {
+        let l = listing(&tx, id)?;
+        let api = channel(&tx, &l.channel)?.api();
+        if l.state == "off" {
+            // Deleted in the shop, or off sale because every supplier ended it. A new one is made only when the shop has none.
+            back = true;
+            tx.execute("UPDATE listings SET state = 'wait', why = '', detail = '' WHERE id = ?1", [id])?;
+            tx.execute("DELETE FROM listing_skus WHERE listing_id = ?1", [id])?;
+            if api {
+                tx.execute("UPDATE listings SET ext_id = '', url = '' WHERE id = ?1", [id])?;
+            }
+        }
+        if !api {
+            file += tx.execute("UPDATE listings SET in_file = 1 WHERE id = ?1", [id])?;
+        } else if matches!(l.state.as_str(), "on" | "halt") {
+            skipped += 1;
+        } else {
+            send.push(id.clone());
+        }
+    }
+    tx.commit()?;
+    drop(c);
+    if back {
+        jobs::costs_changed(app)?;
+    }
+    Ok(Sent { file, skipped, ..upload(app, &send) }.json())
 }
 
 /// Makes the products in their shops. An answer that never came leaves the listing at `check`, so it is not made twice.
@@ -197,6 +234,9 @@ fn upload_one(app: &App, id: &str) -> Out<()> {
     let pool = Pool::load(&c, app.fx(&c)?)?;
     let pricing = app.pricing(&c)?;
     let p = pool.find(&l.product)?;
+    if p.img != "ok" {
+        return Err(user("error.image_ask"));
+    }
     let price = |sku: &str| in_shop(&pool.fx, option_price(&pool, p, sku, l.price, &pricing), &ch.cur).ok_or_else(|| user("error.no_rate"));
     let one = p.skus.len() == 1 && p.skus[0].name.is_empty();
     let draft = Draft {
@@ -209,7 +249,7 @@ fn upload_one(app: &App, id: &str) -> Out<()> {
         variants: p
             .skus
             .iter()
-            .map(|k| Ok(DraftVariant { sku: k.code.clone(), option: k.name.clone(), price: price(&k.id)? }))
+            .map(|k| Ok(DraftVariant { sku: k.code.clone(), option: k.name.clone(), price: price(&k.id)?, on: buyable(&pool, p, &k.id) }))
             .collect::<Out<_>>()?,
         media: pool::pictures(app, &c, &p.id)?
             .into_iter()
@@ -220,15 +260,12 @@ fn upload_one(app: &App, id: &str) -> Out<()> {
             .collect(),
     };
     drop(c);
-    let made = with_shop(app, &ch, |shop| match shop.find(&draft.code)? {
-        Some(m) => Ok(m),
-        None => shop.create(&draft),
-    });
+    let made = with_shop(app, &ch, |shop| shop.create(&draft));
     let c = app.db()?;
     match made {
         Ok(m) => {
             put_made(&c, &l, p, &m)?;
-            c.execute("UPDATE listings SET sent_price = price WHERE id = ?1", [&l.id])?;
+            c.execute("UPDATE listings SET sent_price = ?2 WHERE id = ?1", (&l.id, l.price))?;
             Ok(())
         }
         Err(f) => {
@@ -256,6 +293,10 @@ fn put_made(c: &Connection, l: &Listing, p: &Product, m: &Made) -> Out<()> {
             )?;
         }
     }
+    if !m.variants.is_empty() {
+        let there: Vec<&String> = m.variants.iter().map(|v| &v.ext_id).collect();
+        c.execute("DELETE FROM listing_skus WHERE listing_id = ?1 AND ext_id NOT IN (SELECT value FROM json_each(?2))", (&l.id, json!(there).to_string()))?;
+    }
     Ok(())
 }
 
@@ -275,6 +316,14 @@ fn recheck(app: &App, list: &[String]) -> Rpc {
         let found = with_shop(app, &ch, |shop| if l.ext_id.is_empty() { shop.find(&p.no) } else { shop.read(&l.ext_id) });
         let c = app.db()?;
         match found {
+            // The answer to making it never came, so the steps after that are still to be done.
+            Ok(Some(_)) if l.ext_id.is_empty() => match upload_one(app, id) {
+                Ok(()) => r.done += 1,
+                Err(e) => {
+                    r.failed += 1;
+                    r.error = e.1;
+                }
+            },
             Ok(Some(m)) => {
                 put_made(&c, &l, p, &m)?;
                 r.done += 1;
@@ -300,7 +349,7 @@ fn price_send(app: &App, list: &[String]) -> Rpc {
         let l = listing(&c, id)?;
         let ch = channel(&c, &l.channel)?;
         if !ch.api() {
-            r.file += c.execute("UPDATE listings SET in_file = 1 WHERE id = ?1", [id])?;
+            r.file += c.execute("UPDATE listings SET in_file = CASE WHEN in_file = 2 AND file_price = price THEN 2 ELSE 1 END WHERE id = ?1", [id])?;
             continue;
         }
         if l.ext_id.is_empty() {
@@ -338,12 +387,20 @@ fn turn(app: &App, id: &str, on: bool, why: &str, r: &mut Sent) -> Out<()> {
     let l = listing(&c, id)?;
     let ch = channel(&c, &l.channel)?;
     let state = if on { "on" } else if why == "end" { "off" } else { "halt" };
+    let pool = Pool::load(&c, app.fx(&c)?)?;
+    let p = pool.find(&l.product)?;
+    if on && l.state == "off" && !(l.why == "end" && p.skus.iter().any(|k| buyable(&pool, p, &k.id))) {
+        return Ok(());
+    }
+    if on && p.img != "ok" {
+        r.failed += 1;
+        r.error = "error.image_ask".into();
+        return Ok(());
+    }
     if ch.api() {
         if l.ext_id.is_empty() {
             return Ok(());
         }
-        let pool = Pool::load(&c, app.fx(&c)?)?;
-        let p = pool.find(&l.product)?;
         let mut change: Vec<(String, String, bool)> = vec![];
         if on {
             for (sku, ext, is_on) in db::all(&c, "SELECT sku_id, ext_id, is_on FROM listing_skus WHERE listing_id = ?1", [id], |r| {
@@ -379,13 +436,18 @@ fn turn(app: &App, id: &str, on: bool, why: &str, r: &mut Sent) -> Out<()> {
         r.done += 1;
     } else {
         c.execute("UPDATE listings SET state = ?2, why = ?3, detail = '', in_file = 1 WHERE id = ?1", (id, state, if on { "" } else { why }))?;
+        if on {
+            for k in p.skus.iter().filter(|k| buyable(&pool, p, &k.id)) {
+                c.execute("UPDATE listing_skus SET is_on = 1 WHERE listing_id = ?1 AND sku_id = ?2", (id, &k.id))?;
+            }
+        }
         r.file += 1;
     }
     Ok(())
 }
 
 /// Stops selling what no supplier and no warehouse has. Selling again waits for a person.
-pub fn halt_sold_out(app: &App) -> Out<usize> {
+pub fn halt_sold_out(app: &App) -> Rpc {
     let c = app.db()?;
     let pool = Pool::load(&c, app.fx(&c)?)?;
     let list = db::all(
@@ -404,45 +466,74 @@ pub fn halt_sold_out(app: &App) -> Out<usize> {
             turn(app, &id, false, why, &mut r)?;
             continue;
         }
-        let gone: HashSet<&str> = p.skus.iter().filter(|k| !buyable(&pool, p, &k.id)).map(|k| k.id.as_str()).collect();
-        if gone.is_empty() {
-            continue;
-        }
         let c = app.db()?;
-        let ch = channel(&c, &ch)?;
-        let off: Vec<(String, String)> = db::all(&c, "SELECT sku_id, ext_id FROM listing_skus WHERE listing_id = ?1 AND is_on = 1", [&id], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?
-        .into_iter()
-        .filter(|x| gone.contains(x.0.as_str()))
-        .collect();
-        if !ch.api() || off.is_empty() {
+        if channel(&c, &ch)?.api() {
+            drop(c);
+            halt_options(app, &pool, p, &id, &mut r)?;
             continue;
         }
-        let l = listing(&c, &id)?;
-        drop(c);
-        let list: Vec<(String, bool)> = off.iter().map(|x| (x.1.clone(), false)).collect();
-        match with_shop(app, &ch, |shop| shop.set_variants_on(&l.ext_id, &list)) {
-            Ok(()) => {
-                let c = app.db()?;
-                for (sku, _) in &off {
-                    c.execute("UPDATE listing_skus SET is_on = 0 WHERE listing_id = ?1 AND sku_id = ?2", (&id, sku))?;
-                }
-                r.done += 1;
-            }
-            Err(f) => r.fail(&f),
+        let mut n = 0;
+        for k in p.skus.iter().filter(|k| !buyable(&pool, p, &k.id)) {
+            n += c.execute(
+                "INSERT INTO listing_skus (listing_id, sku_id, ext_id, is_on) VALUES (?1, ?2, '', 0) ON CONFLICT (listing_id, sku_id) DO UPDATE SET is_on = 0 WHERE is_on = 1",
+                (&id, &k.id),
+            )?;
+        }
+        if n > 0 {
+            r.file += c.execute("UPDATE listings SET in_file = 1 WHERE id = ?1", [&id])?;
         }
     }
-    if r.done + r.file == 0 && r.failed > 0 {
-        return Err(user(r.error));
-    }
-    Ok(r.done + r.file)
+    Ok(json!({ "n": r.done + r.file, "error": r.error }))
 }
 
-/// After stock changed.
-pub fn settle(app: &App) -> Out<()> {
-    let Some(_hold) = app.hold("job.sell.halt") else {
+/// Shows options as sold out in the shop: those nobody has, and those taken off the product here.
+fn halt_options(app: &App, pool: &Pool, p: &Product, id: &str, r: &mut Sent) -> Out<()> {
+    let c = app.db()?;
+    let l = listing(&c, id)?;
+    let ch = channel(&c, &l.channel)?;
+    let off: Vec<(String, String)> = db::all(&c, "SELECT sku_id, ext_id FROM listing_skus WHERE listing_id = ?1 AND is_on = 1", [id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .into_iter()
+        .filter(|(sku, _): &(String, String)| !buyable(pool, p, sku))
+        .collect();
+    drop(c);
+    if off.is_empty() {
         return Ok(());
+    }
+    let list: Vec<(String, bool)> = off.iter().map(|x| (x.1.clone(), false)).collect();
+    let sent = with_shop(app, &ch, |shop| shop.set_variants_on(&l.ext_id, &list));
+    let c = app.db()?;
+    let detail = match sent {
+        Ok(()) => {
+            for (sku, _) in &off {
+                c.execute("UPDATE listing_skus SET is_on = 0 WHERE listing_id = ?1 AND sku_id = ?2", (id, sku))?;
+            }
+            r.done += 1;
+            String::new()
+        }
+        Err(f) => {
+            r.fail(&f);
+            said(f.key(), &f.detail())
+        }
+    };
+    c.execute("UPDATE listings SET detail = ?2 WHERE id = ?1", (id, detail))?;
+    Ok(())
+}
+
+/// After stock changed. A run that is on may be past the product that changed, so one more waits for it to end.
+pub fn settle(app: &App) -> Out<()> {
+    let _hold = match app.hold("job.sell.halt") {
+        Some(hold) => hold,
+        None => {
+            let Some(_next) = app.hold("sell.halt.next") else {
+                return Ok(());
+            };
+            loop {
+                std::thread::sleep(Duration::from_millis(100));
+                if let Some(hold) = app.hold("job.sell.halt") {
+                    break hold;
+                }
+            }
+        }
     };
     let c = app.db()?;
     if !jobs::is_on(&c, "sell.halt")? {
@@ -452,7 +543,7 @@ pub fn settle(app: &App) -> Out<()> {
     let r = halt_sold_out(app);
     let c = app.db()?;
     match r {
-        Ok(n) => jobs::done(&c, "sell.halt", &json!({ "n": n }), "")?,
+        Ok(v) => jobs::done(&c, "sell.halt", &v, v["error"].as_str().unwrap_or_default())?,
         Err(e) => jobs::done(&c, "sell.halt", &json!({}), &e.1)?,
     }
     Ok(())
@@ -485,16 +576,18 @@ pub fn prices(app: &App) -> Out<usize> {
 
 /// The shop's own file for new and changed products.
 fn goods_file(app: &App, args: &Value) -> Rpc {
-    let c = app.db()?;
+    let mut conn = app.db()?;
+    // A change made while the file is written would pass for one that is in it.
+    let c = conn.transaction()?;
     let ch = channel(&c, &must(args, "channel_id")?)?;
     let only = ids(args);
     let pool = Pool::load(&c, app.fx(&c)?)?;
     let pricing = app.pricing(&c)?;
     let ways = super::ships::ways(&c)?;
-    let mut rows = vec![];
+    let (mut rows, mut asked) = (vec![], vec![]);
     for (id, product, ext_id, price, state) in db::all(
         &c,
-        "SELECT id, product_id, ext_id, price, state FROM listings WHERE channel_id = ?1 AND (in_file = 1 OR state = 'wait' OR ?2) ORDER BY created_at",
+        "SELECT id, product_id, ext_id, price, state FROM listings WHERE channel_id = ?1 AND (in_file <> 0 OR state = 'wait' OR ?2) ORDER BY created_at",
         (&ch.id, !only.is_empty()),
         |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, f64>(3)?, r.get::<_, String>(4)?)),
     )? {
@@ -502,13 +595,18 @@ fn goods_file(app: &App, args: &Value) -> Rpc {
             continue;
         }
         let Some(p) = pool.get(&product) else { continue };
+        if state == "wait" && p.img != "ok" {
+            asked.push(&p.name);
+            continue;
+        }
+        let off = db::all(&c, "SELECT sku_id FROM listing_skus WHERE listing_id = ?1 AND is_on = 0", [&id], |r| r.get::<_, String>(0))?;
         let shop = |v: f64| in_shop(&pool.fx, v, &ch.cur).ok_or_else(|| user("error.no_rate"));
         let base = shop(price)?;
         let stock = |k: &pool::Sku| {
-            if !buyable(&pool, p, &k.id) { 0 } else { k.stock.max(pool.supplier_stock(p, k).unwrap_or(999)).min(9999) }
+            if !buyable(&pool, p, &k.id) || off.contains(&k.id) { 0 } else { k.stock.max(pool.supplier_stock(p, k).unwrap_or(999)).min(9999) }
         };
         let way = p.way_id.as_ref().and_then(|w| ways.iter().find(|x| x.id == *w)).or(ways.first());
-        rows.push(mall::GoodsRow {
+        rows.push((id, price, mall::GoodsRow {
             ext_id,
             code: p.no.clone(),
             name: p.name.clone(),
@@ -518,30 +616,35 @@ fn goods_file(app: &App, args: &Value) -> Rpc {
             on_sale: matches!(state.as_str(), "wait" | "on" | "check"),
             brand: p.brand.clone(),
             origin: p.origin.clone(),
-            images: db::all(&c, "SELECT url FROM images WHERE product_id = ?1 AND url <> '' ORDER BY pos", [&p.id], |r| r.get(0))?,
-            ship_fee: way.map(|w| w.fee).unwrap_or(0.0),
+            images: db::all(&c, "SELECT url FROM images WHERE product_id = ?1 AND url <> '' AND ?2 = 'ok' ORDER BY pos", (&p.id, &p.img), |r| r.get(0))?,
+            ship_fee: shop(way.map_or(0.0, |w| w.fee))?,
             options: p
                 .skus
                 .iter()
                 .map(|k| Ok((k.name.clone(), k.code.clone(), shop(option_price(&pool, p, &k.id, price, &pricing))? - base, stock(k))))
                 .collect::<Out<_>>()?,
-        });
+        }));
     }
     if rows.is_empty() {
-        return Err(user("error.nothing_to_save"));
+        return Err(user(if asked.is_empty() { "error.nothing_to_save" } else { "error.image_ask" }));
     }
+    let written: Vec<(String, f64)> = rows.iter().map(|r| (r.0.clone(), r.1)).collect();
     let n = rows.len();
     let name = format!("{}_{}_{}.xlsx", app.t("sheet.goods.file", &[]), ch.name, today().replace('-', ""));
     let mut files = vec![];
     // The form for new products has no column for the number of one already there.
-    let (new, known): (Vec<_>, Vec<_>) = rows.into_iter().partition(|r| ch.kind == "naver" && r.ext_id.is_empty());
+    let (new, known): (Vec<_>, Vec<_>) = rows.into_iter().map(|r| r.2).partition(|r| ch.kind == "naver" && r.ext_id.is_empty());
     for part in [new, known].iter().filter(|p| !p.is_empty()) {
         let out = mall::goods_file(&ch.kind, part).told(&ch.kind, "sheet.goods.file", |k| app.t(k, &[]));
         let (path, file) = app.out_file(&name)?;
         sheet::write(&path, &out.sheet, &out.head, &out.rows).map_err(user)?;
         files.push(file);
     }
-    Ok(json!({ "files": files, "n": n }))
+    for (id, price) in written {
+        c.execute("UPDATE listings SET in_file = 2, file_price = ?2 WHERE id = ?1", (id, price))?;
+    }
+    c.commit()?;
+    Ok(json!({ "files": files, "n": n, "asked": asked }))
 }
 
 pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
@@ -556,7 +659,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let args = args.clone();
             app.clone().within(move |app| list_add(app, &args))
         }
-        "list_send" => app.clone().within(move |app| Ok(upload(app, &list).json())),
+        "list_send" => app.clone().within(move |app| send_again(app, &list)),
         "price_set" => {
             let c = app.db()?;
             let price = num(args, "price");
@@ -582,10 +685,11 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
                     let c = app.db()?;
                     let state = listing(&c, id)?.state;
                     drop(c);
-                    if (on && matches!(state.as_str(), "halt" | "on")) || (!on && state == "on") {
+                    if (on && matches!(state.as_str(), "halt" | "on" | "off")) || (!on && state == "on") {
                         turn(app, id, on, "hand", &mut r)?;
                     }
                 }
+                jobs::costs_changed(app)?;
                 Ok(r.json())
             })
         }
@@ -593,7 +697,8 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let c = app.db()?;
             for id in &list {
                 c.execute(
-                    "UPDATE listings SET state = CASE WHEN state = 'wait' THEN 'on' ELSE state END, in_file = 0, sent_price = price, sent_at = ?2 WHERE id = ?1
+                    "UPDATE listings SET state = CASE WHEN state = 'wait' THEN 'on' ELSE state END, in_file = CASE WHEN in_file = 1 AND file_price IS NOT NULL THEN 1 ELSE 0 END,
+                       sent_price = coalesce(file_price, price), file_price = NULL, sent_at = ?2 WHERE id = ?1
                      AND channel_id IN (SELECT id FROM channels WHERE kind <> 'shopify')",
                     (id, now()),
                 )?;

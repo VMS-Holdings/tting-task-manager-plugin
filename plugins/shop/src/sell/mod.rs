@@ -3,6 +3,8 @@ mod buys;
 mod listings;
 mod orders;
 mod ships;
+#[cfg(test)]
+mod tests;
 
 use crate::app::App;
 use crate::db;
@@ -14,6 +16,7 @@ use serde_json::Value;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+pub use buys::cover;
 pub use listings::{halt_sold_out, prices, rows as listing_rows, settle, settle_later, uploaded_count};
 pub use orders::{collect_all, decide_all, order_rows};
 pub use ships::{rule_rows, seed, way_rows};

@@ -65,7 +65,8 @@ CREATE TABLE offers (
   pos INTEGER NOT NULL, no TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', price REAL NOT NULL,
   local_fee REAL NOT NULL DEFAULT 0, intl_fee REAL NOT NULL DEFAULT 0, moq INTEGER NOT NULL DEFAULT 1,
   stock INTEGER, state TEXT NOT NULL DEFAULT 'ok', -- ok, out, ended
-  was REAL, read_at TEXT, error TEXT NOT NULL DEFAULT ''
+  was REAL, read_at TEXT, error TEXT NOT NULL DEFAULT '',
+  misses INTEGER NOT NULL DEFAULT 0 -- how often in a row the supplier said there is no such product
 ) STRICT;
 CREATE INDEX offers_product ON offers (product_id, pos);
 -- extra: added to the offer's price for this option. key: the supplier's own key of the option.
@@ -95,8 +96,8 @@ CREATE TABLE listings (
   -- price_by: '' follows the calculated price, hand stays as typed. sent_price: what the shop shows.
   price REAL NOT NULL, price_by TEXT NOT NULL DEFAULT '', sent_price REAL,
   state TEXT NOT NULL, -- wait, on, halt, off, check
-  -- 1: changed here, and the shop's file with the change is not uploaded yet.
-  in_file INTEGER NOT NULL DEFAULT 0,
+  -- For shops that take files. 1: changed here since the last file. 2: written in a file that is not uploaded yet, with file_price in it.
+  in_file INTEGER NOT NULL DEFAULT 0, file_price REAL,
   why TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', sent_at TEXT, created_at TEXT NOT NULL,
   UNIQUE (product_id, channel_id)
 ) STRICT;
@@ -148,12 +149,13 @@ CREATE TABLE purchase_orders (
   foreign_total REAL NOT NULL, rate REAL NOT NULL, base_total REAL NOT NULL, at TEXT NOT NULL
 ) STRICT;
 -- Prices and the rate are filled when it is ordered and never change after that.
+-- auto: added for orders our warehouse cannot fill, so its quantity follows them until it is ordered.
 CREATE TABLE purchase_lines (
   id TEXT PRIMARY KEY, no TEXT NOT NULL UNIQUE, purchase_id TEXT REFERENCES purchase_orders (id), line_id TEXT REFERENCES order_lines (id),
   product_id TEXT NOT NULL REFERENCES products (id), sku_id TEXT NOT NULL REFERENCES skus (id), supplier_id TEXT REFERENCES suppliers (id),
   offer_no TEXT NOT NULL DEFAULT '', qty INTEGER NOT NULL, price REAL, local_fee REAL, intl_fee REAL, currency TEXT, rate REAL,
   state TEXT NOT NULL, -- buy, bought, in
-  created_at TEXT NOT NULL, at TEXT, in_at TEXT
+  created_at TEXT NOT NULL, at TEXT, in_at TEXT, auto INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE INDEX purchase_line ON purchase_lines (line_id);
 CREATE INDEX purchase_state ON purchase_lines (state);

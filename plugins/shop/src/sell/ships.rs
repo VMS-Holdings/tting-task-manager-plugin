@@ -9,7 +9,7 @@ use crate::sheet::{self, Cell};
 use crate::util::{digits, new_id, now, today};
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -76,14 +76,14 @@ pub fn rule_rows(c: &Connection, pool: &Pool) -> Out<Vec<Value>> {
     let rules = rules(c)?;
     let ways = ways(c)?;
     let mut hits: BTreeMap<String, i64> = BTreeMap::new();
-    for l in orders::waiting(c)? {
-        if let Some(case) = l.case(pool)
-            && case.p.way_id.is_none()
-            && let Some(r) = rule_for(&rules, &ways, &case)
+    orders::walk(c, pool, |_, case| {
+        if case.p.way_id.is_none()
+            && let Some(r) = rule_for(&rules, &ways, case)
         {
             *hits.entry(r.id.clone()).or_default() += 1;
         }
-    }
+        Ok(decide(&rules, &ways, case))
+    })?;
     Ok(rules
         .iter()
         .map(|r| json!({ "id": r.id, "term": r.term, "value": r.value, "way_id": r.way_id, "on": r.on, "hits": hits.get(&r.id).copied().unwrap_or(0) }))
@@ -131,12 +131,14 @@ pub struct Case<'a> {
     pub far: bool,
     pub amount: f64,
     pub qty: i64,
+    /// Warehouse stock that no other line has a claim on.
+    pub free: i64,
 }
 
 fn fits(r: &Rule, x: &Case<'_>) -> bool {
     match r.term.as_str() {
         "" => true,
-        "stock" => x.sku.is_some_and(|k| k.stock >= x.qty) == (r.value == "y"),
+        "stock" => (x.sku.is_some() && x.free >= x.qty) == (r.value == "y"),
         "send" => x.pool.supplier_of(x.p).is_some_and(|v| v.send == r.value),
         "channel" => x.channel == r.value,
         "place" => x.far == (r.value == "far"),
@@ -299,8 +301,11 @@ fn send(app: &Arc<App>, list: &[String]) -> Rpc {
         if ch.api() {
             groups.entry((ch.id.clone(), order, format!("{carrier}\n{track}"))).or_default().push((id.clone(), line, qty));
         } else {
-            moved(&c, id, true)?;
-            *file.entry(ch.id).or_default() += 1;
+            let tx = c.unchecked_transaction()?;
+            if moved(&tx, id, true)? {
+                *file.entry(ch.id).or_default() += 1;
+            }
+            tx.commit()?;
         }
     }
     drop(c);
@@ -309,43 +314,42 @@ fn send(app: &Arc<App>, list: &[String]) -> Rpc {
         let what: Vec<(String, i64)> = lines.iter().map(|l| (l.1.clone(), l.2)).collect();
         let name = courier(app, carrier);
         let r = with_shop(app, &channels[&ch], |shop| shop.send(&order, &what, &name, track));
-        let c = app.db()?;
+        let mut c = app.db()?;
+        let tx = c.transaction()?;
         for (id, _, _) in &lines {
             match &r {
-                Ok(()) => {
-                    moved(&c, id, false)?;
-                    sent += 1;
-                }
+                Ok(()) => sent += usize::from(moved(&tx, id, false)?),
                 Err(f) => {
                     error = said(f.key(), &f.detail());
-                    c.execute("UPDATE order_lines SET detail = ?2 WHERE id = ?1", (id, &error))?;
+                    tx.execute("UPDATE order_lines SET detail = ?2 WHERE id = ?1", (id, &error))?;
                     failed += 1;
                 }
             }
         }
+        tx.commit()?;
     }
+    super::buys::cover(&app.db()?)?;
     super::settle_later(app);
     Ok(json!({ "sent": sent, "failed": failed, "error": error, "skipped": skipped,
         "file": file.iter().map(|(id, n)| json!({ "channel_id": id, "n": n })).collect::<Vec<_>>() }))
 }
 
-/// The line left: warehouse stock goes down and its cost is fixed.
-fn moved(c: &Connection, id: &str, in_file: bool) -> Out<()> {
-    let ours: Option<(String, i64)> = db::one(
-        c,
-        "SELECT l.sku_id, l.qty FROM order_lines l JOIN ship_ways w ON w.id = l.way_id WHERE l.id = ?1 AND w.sender = 'ours' AND l.sku_id IS NOT NULL",
-        [id],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    if let Some((sku, qty)) = ours {
-        c.execute("UPDATE skus SET stock = max(0, stock - ?2) WHERE id = ?1", (sku, qty))?;
-    }
-    orders::fix_cost(c, id)?;
-    c.execute(
-        "UPDATE order_lines SET state = 'moving', sent_at = ?2, in_file = ?3, detail = '' WHERE id = ?1",
+/// The line leaves: warehouse stock goes down and its cost is fixed. `false`: it had left already.
+pub fn moved(c: &Connection, id: &str, in_file: bool) -> Out<bool> {
+    let left = c.execute(
+        "UPDATE order_lines SET state = 'moving', sent_at = ?2, in_file = ?3, detail = '' WHERE id = ?1 AND state = 'ship'",
         (id, now(), in_file),
     )?;
-    Ok(())
+    if left == 0 {
+        return Ok(false);
+    }
+    c.execute(
+        "UPDATE skus SET stock = max(0, stock - x.qty) FROM (SELECT l.sku_id, l.qty FROM order_lines l JOIN ship_ways w ON w.id = l.way_id WHERE l.id = ?1 AND w.sender = 'ours') x
+         WHERE skus.id = x.sku_id",
+        [id],
+    )?;
+    orders::fix_cost(c, id)?;
+    Ok(true)
 }
 
 /// The file a shop takes for sent orders: these lines, or every one not saved yet.
@@ -391,7 +395,33 @@ fn sent_file(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "file": file, "n": rows.len() }))
 }
 
-/// Invoice numbers from a courier's or a supplier's file, joined by order or purchase number.
+/// A line that a number in a file may be for.
+struct Goes {
+    id: String,
+    channel: String,
+    track: String,
+    waits: bool,
+    /// Who sends it: `ours`, `self` or a supplier.
+    by: String,
+}
+
+fn goes_by(c: &Connection, cond: &str, no: &str) -> rusqlite::Result<Vec<Goes>> {
+    db::all(
+        c,
+        &format!(
+            "SELECT l.id, o.channel_id, l.track, l.state IN ('bought', 'ship') AND l.track = '',
+               CASE WHEN w.sender <> 'ours' OR w.id IS NULL THEN coalesce(b.supplier_id, '')
+                 WHEN (CASE WHEN l.carrier = '' THEN w.carrier ELSE l.carrier END) = 'self' THEN 'self' ELSE 'ours' END
+             FROM order_lines l JOIN orders o ON o.id = l.order_id LEFT JOIN purchase_lines b ON b.line_id = l.id LEFT JOIN ship_ways w ON w.id = l.way_id
+             WHERE l.state NOT IN ('link', 'cancel') AND {cond}"
+        ),
+        [no],
+        |r| Ok(Goes { id: r.get(0)?, channel: r.get(1)?, track: r.get(2)?, waits: r.get(3)?, by: r.get(4)? }),
+    )
+}
+
+/// Invoice numbers from a courier's or a supplier's file, joined by the number of a purchase, a line or an order.
+/// Two shops can use the same order number, and one order can leave in several parcels: a number that could be for more than one is left out.
 fn invoice_file(app: &App, args: &Value) -> Rpc {
     let table = app.table(args)?;
     let found = mall::invoices(&table).map_err(user)?;
@@ -399,25 +429,34 @@ fn invoice_file(app: &App, args: &Value) -> Rpc {
     let tx = c.transaction()?;
     let (mut put, mut known, mut missed) = (0, 0, 0);
     for (no, carrier, track) in found {
-        if track.trim().is_empty() {
+        let (no, track) = (no.trim(), track.trim());
+        if track.is_empty() {
             continue;
         }
-        let lines = db::all(
-            &tx,
-            "SELECT l.id, l.state IN ('bought', 'ship') AND l.track = '' FROM order_lines l JOIN orders o ON o.id = l.order_id LEFT JOIN purchase_lines b ON b.line_id = l.id
-             WHERE l.state NOT IN ('link', 'cancel') AND (o.no = ?1 OR l.ext_id = ?1 OR b.no = ?1)",
-            [no.trim()],
-            |r| Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?)),
-        )?;
+        let mut lines = goes_by(&tx, "(l.ext_id = ?1 OR b.no = ?1)", no)?;
         if lines.is_empty() {
-            missed += 1;
+            lines = goes_by(&tx, "o.no = ?1", no)?;
         }
-        for (id, waits) in lines {
-            if waits {
-                put_track(&tx, &id, carrier.trim(), track.trim())?;
+        if lines.iter().any(|l| l.track == track) {
+            known += 1;
+            continue;
+        }
+        let senders: BTreeSet<&str> = lines.iter().filter(|l| l.waits || l.by == "ours").map(|l| l.by.as_str()).collect();
+        if senders.len() > 1 {
+            // With several senders an order number alone stands for our own parcel.
+            lines.retain(|l| l.by == "ours");
+        }
+        let wait: Vec<&Goes> = lines.iter().filter(|l| l.waits).collect();
+        let shops: BTreeSet<&str> = wait.iter().map(|l| l.channel.as_str()).collect();
+        if lines.is_empty() || shops.len() > 1 {
+            missed += 1;
+        } else if wait.is_empty() {
+            known += 1;
+        }
+        if shops.len() == 1 {
+            for l in wait {
+                put_track(&tx, &l.id, carrier.trim(), track)?;
                 put += 1;
-            } else {
-                known += 1;
             }
         }
     }
@@ -425,7 +464,7 @@ fn invoice_file(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "n": put, "known": known, "missed": missed }))
 }
 
-/// An invoice number for a line. One that waited for the supplier can now be sent to the shop.
+/// An invoice number for a line. One that waited for the supplier can now be sent to the shop; without its number it waits again.
 pub fn put_track(c: &Connection, line: &str, carrier: &str, track: &str) -> rusqlite::Result<()> {
     c.execute(
         "UPDATE order_lines SET carrier = CASE WHEN ?2 = '' THEN carrier ELSE ?2 END, track = ?3, detail = '',
@@ -434,6 +473,12 @@ pub fn put_track(c: &Connection, line: &str, carrier: &str, track: &str) -> rusq
     )?;
     if !track.is_empty() {
         c.execute("UPDATE purchase_lines SET state = 'in', in_at = ?2 WHERE line_id = ?1 AND state = 'bought'", (line, now()))?;
+    } else if c.execute(
+        "UPDATE purchase_lines SET state = 'bought', in_at = NULL WHERE line_id = ?1 AND state = 'in' AND EXISTS (SELECT 1 FROM order_lines WHERE id = ?1 AND state = 'ship')",
+        [line],
+    )? > 0
+    {
+        c.execute("UPDATE order_lines SET state = 'bought' WHERE id = ?1", [line])?;
     }
     Ok(())
 }

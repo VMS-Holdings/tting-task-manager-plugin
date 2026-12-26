@@ -194,6 +194,7 @@ fn an_order_of_someone_else_is_not_told() {
     // A person who knows better says so.
     d.call("same", json!({ "id": r["id"] })).unwrap();
     assert_eq!((&d.row(0)["other"], &d.row(0)["buyer_id"], &d.row(0)["product_id"]), (&json!(false), &json!("b"), &json!("p")));
+    d.take(&[q("abroad", Person { tel: "+82 10-0000-1204".into(), ..Default::default() })]);
     // One without a name was put in by the shop itself.
     d.take(&[q("pasted", Person::default())]);
     assert!(rows(&d.c, 10, false).unwrap().iter().all(|r| r["other"] == false));

@@ -9,7 +9,7 @@ use crate::mask;
 use crate::net::Fail;
 use crate::pool::{Pool, lang_name};
 use crate::rpc::{Out, Rpc, ids, must, opt, s, said, user, yes};
-use crate::util::{clip, digits, local, new_id, now};
+use crate::util::{clip, local, new_id, now, same_tel};
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -187,7 +187,7 @@ fn inlet_drop(app: &App, c: &Connection, id: &str) -> Out<()> {
 /// Whether the writer is the one who bought or gets this order. Someone without a name or a contact was put in by the shop.
 fn is_theirs(c: &Connection, who: &Person, line: &str) -> rusqlite::Result<bool> {
     let squeeze = |s: &str| s.split_whitespace().collect::<String>().to_lowercase();
-    let mine = (squeeze(&who.name), digits(&who.tel), squeeze(&who.email));
+    let mine = (squeeze(&who.name), who.tel.trim(), squeeze(&who.email));
     if mine.0.is_empty() && mine.1.is_empty() && mine.2.is_empty() {
         return Ok(true);
     }
@@ -198,7 +198,7 @@ fn is_theirs(c: &Connection, who: &Person, line: &str) -> rusqlite::Result<bool>
         [line],
         |r| {
             let of = |n: usize| r.get::<_, String>(n);
-            Ok(same(&mine.0, &squeeze(&of(0)?)) || same(&mine.0, &squeeze(&of(3)?)) || same(&mine.1, &digits(&of(1)?)) || same(&mine.1, &digits(&of(4)?)) || same(&mine.2, &squeeze(&of(2)?)))
+            Ok(same(&mine.0, &squeeze(&of(0)?)) || same(&mine.0, &squeeze(&of(3)?)) || same_tel(mine.1, &of(1)?) || same_tel(mine.1, &of(4)?) || same(&mine.2, &squeeze(&of(2)?)))
         },
     )?
     .unwrap_or(false))

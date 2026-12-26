@@ -95,9 +95,33 @@ pub fn digits(s: &str) -> String {
     s.chars().filter(char::is_ascii_digit).collect()
 }
 
+/// Whether two phone numbers are one: `+82 10-1234-5678` is `010-1234-5678` at home.
+pub fn same_tel(a: &str, b: &str) -> bool {
+    let bare = |s: &str| digits(s).trim_start_matches('0').to_string();
+    let (a, b) = (bare(a), bare(b));
+    let (long, short) = if a.len() >= b.len() { (a, b) } else { (b, a) };
+    short.len() >= 8 && long.len() - short.len() <= 3 && long.ends_with(&short)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_a_phone_number_from_abroad() {
+        for (a, b, same) in [
+            ("+82 10-0000-1204", "010-0000-1204", true),
+            ("0082 2 0000 1204", "02-0000-1204", true),
+            ("+81 90 0000 1204", "090-0000-1204", true),
+            ("010-0000-1204", "01000001204", true),
+            ("010-0000-1204", "010-0000-1205", false),
+            ("010-0000-1204", "0000-1204", false),
+            ("", "", false),
+            ("1204", "1204", false),
+        ] {
+            assert_eq!(same_tel(a, b), same, "{a} {b}");
+        }
+    }
 
     #[test]
     fn reads_numbers_people_write() {

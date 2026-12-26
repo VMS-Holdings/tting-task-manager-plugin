@@ -33,6 +33,9 @@ impl Host {
     }
 
     pub fn ask(&self, method: &str, params: Value, timeout: Duration) -> Result<Value, String> {
+        if cfg!(test) {
+            return Err(format!("{method}: no app"));
+        }
         let id = self.next_id();
         let (tx, rx) = mpsc::channel();
         self.pending

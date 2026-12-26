@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- The app's AI can now do what the screen does: make a report now, turn models on and off, add a model from GitHub and
+  remove one. It also sees what each model bought on paper and when the next report is due.
+- Adding a model from GitHub and removing one show a card first, with the repository, the commit and the packages. No code
+  is downloaded or run until you allow it.
+- This needs the app version that lets the AI use plugin tools. AI outside the app reads reports and keeps the watchlist
+  as before.
+
 ## 0.2.3
 
 - The plugin reads the files, folders and language the app gives it from the `TTING_TASK_MANAGER_*` variables.

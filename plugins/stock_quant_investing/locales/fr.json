@@ -194,5 +194,12 @@
     "not_found": "Introuvable.",
     "no_stocks": "Aucune action n’a été collectée.",
     "crashed": "Le rapport s’est arrêté de façon inattendue."
+  },
+  "card": {
+    "add": "Ajouter ce modèle GitHub ?",
+    "add_note": "Le code de ce dépôt est téléchargé et exécuté sur cet ordinateur, sans bac à sable.",
+    "remove": "Supprimer ce modèle ?",
+    "remove_note": "Le code téléchargé est aussi supprimé.",
+    "note": "Remarque"
   }
 }

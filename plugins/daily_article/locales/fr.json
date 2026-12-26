@@ -114,5 +114,12 @@
     "es": "Español",
     "fr": "Français",
     "pt_br": "Português (Brasil)"
+  },
+  "card": {
+    "remove": "Retirer ces blogs ?",
+    "remove_note": "Les vidéos courtes déjà créées sont conservées.",
+    "delete": "Supprimer ces vidéos courtes ?",
+    "delete_note": "Les articles et vidéos enregistrés dans le vault sont conservés.",
+    "note": "Remarque"
   }
 }

@@ -4,6 +4,7 @@ use crate::news;
 use crate::quant::{self, ModelSpec, Quant};
 use crate::signals;
 use crate::store::{self, MARKETS, Store, summary_rows};
+use crate::tools;
 use crate::vault::{self, Texts};
 use chrono::{
     DateTime, Datelike, Duration as Days, NaiveTime, SecondsFormat, TimeZone, Utc, Weekday,
@@ -21,7 +22,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
-const METHODS: [&str; 10] = [
+pub const METHODS: [&str; 10] = [
     "status",
     "report",
     "stock",
@@ -108,6 +109,94 @@ fn markets_of(sel: &str) -> Vec<String> {
     }
 }
 
+/// A model from GitHub as the person or the assistant wrote it, checked. Its id is given when it is added.
+pub fn model_of(args: &Value) -> Result<ModelSpec, (i64, String)> {
+    let s = |k: &str| args[k].as_str().unwrap_or_default().trim().to_string();
+    let repo = s("repo");
+    if !quant::valid_repo(&repo) {
+        return Err(user("error.bad_repo"));
+    }
+    let commit = s("commit").to_ascii_lowercase();
+    if !quant::valid_sha(&commit) {
+        return Err(user("error.bad_commit"));
+    }
+    let entry = s("entry");
+    let entry_ok = !entry.is_empty()
+        && !entry.starts_with(['/', '\\'])
+        && entry
+            .split(['/', '\\'])
+            .all(|p| !p.is_empty() && p != "." && p != "..");
+    if !entry_ok {
+        return Err(user("error.bad_entry"));
+    }
+    let deps: Vec<String> = s("deps")
+        .split([',', '\n', ' '])
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .map(String::from)
+        .collect();
+    quant::check_pinned(&deps.join("\n")).map_err(|_| user("error.not_pinned"))?;
+    let description: String = s("description").chars().take(200).collect();
+    Ok(ModelSpec {
+        id: String::new(),
+        kind: "github".into(),
+        entry,
+        deps,
+        enabled: true,
+        repo: Some(repo),
+        commit: Some(commit),
+        description,
+    })
+}
+
+/// What each model bought on paper, with the prices of the latest report.
+pub fn portfolios(store: &Store, reg: &quant::Registry, paper: &quant::Paper) -> Vec<Value> {
+    let latest: HashMap<String, Value> = MARKETS
+        .iter()
+        .filter_map(|m| Some((m.to_string(), store.report(None, Some(m))?)))
+        .collect();
+    let lookup = |market: &str, t: &str| {
+        latest.get(market).and_then(|r| {
+            r["stocks"]
+                .as_array()?
+                .iter()
+                .find(|s| s["ticker"] == t)
+                .cloned()
+        })
+    };
+    reg
+        .models
+        .iter()
+        .filter_map(|spec| {
+            let m = paper.models.get(&spec.id)?;
+            let portfolios: Vec<Value> = m
+                .portfolios
+                .iter()
+                .rev()
+                .map(|p| {
+                    let picks: Vec<Value> = p
+                        .picks
+                        .iter()
+                        .map(|(t, entry)| {
+                            let s = lookup(&p.market, t);
+                            let now = s.as_ref().and_then(|s| s["price"].as_f64());
+                            let ret = now.filter(|_| *entry > 0.0).map(|n| signals::clean((n / entry - 1.0) * 100.0));
+                            json!({
+                                "ticker": t, "name": s.as_ref().map_or(Value::Null, |s| s["name"].clone()),
+                                "currency": s.as_ref().map_or(Value::Null, |s| s["currency"].clone()),
+                                "entry": entry, "now": now, "ret": ret,
+                            })
+                        })
+                        .collect();
+                    json!({ "date": p.date, "market": p.market, "last_ret": p.last_ret.map(signals::clean), "picks": picks })
+                })
+                .collect();
+            let closed: Vec<Value> = m.closed.iter().rev().take(10).map(|c| json!(c)).collect();
+            Some(json!({ "id": spec.id, "status": m.status, "portfolios": portfolios, "closed": closed }))
+        })
+        .collect()
+}
+
 #[derive(Clone, Default)]
 struct Env {
     dir: PathBuf,
@@ -154,12 +243,50 @@ impl App {
         self.env.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    fn store(&self) -> Store {
+    #[cfg(test)]
+    pub fn test(dir: &std::path::Path, data: &std::path::Path) -> Arc<Self> {
+        let app = App::new();
+        *app.env.write().unwrap() = Env {
+            dir: dir.into(),
+            data: data.into(),
+            db: data.join("test.sqlite"),
+            lang: "ko".into(),
+            ..Default::default()
+        };
+        Arc::new(app)
+    }
+
+    pub fn texts(&self, lang: &str) -> Texts {
+        Texts::load(&self.env().dir, lang)
+    }
+
+    pub fn making(&self) -> Value {
+        json!(*lock(&self.job))
+    }
+
+    /// The report being made, when the next ones are due, and how the last ones ended.
+    pub fn plan(&self) -> Map<String, Value> {
+        let (now, state) = (Utc::now(), self.store().state());
+        let next: Map<String, Value> = markets_of(&self.cfg_str("markets", "both"))
+            .into_iter()
+            .map(|m| {
+                let at = next_run(&m, &self.time_of(&m), state["last_run"][&m].as_str(), now);
+                (m, json!(at))
+            })
+            .collect();
+        let mut out = Map::new();
+        out.insert("making".into(), self.making());
+        out.insert("next".into(), Value::Object(next));
+        out.insert("last".into(), json!(*lock(&self.last)));
+        out
+    }
+
+    pub fn store(&self) -> Store {
         let env = self.env();
         Store::new(&env.data, &env.db)
     }
 
-    fn quant(&self) -> Quant<'_> {
+    pub fn quant(&self) -> Quant<'_> {
         let env = self.env();
         Quant {
             host: Some(&self.host),
@@ -198,9 +325,12 @@ impl App {
     }
 
     fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Rpc {
+        let name = p["name"].as_str().unwrap_or_default();
         match method {
             "activate" => self.activate(&p["host"]),
             "call" => self.call(p["method"].as_str().unwrap_or_default(), &p["args"]),
+            "tool" => tools::call(self, name, &p["args"], p.get("stamp")),
+            "tool_card" => tools::card(self, name, &p["args"], p["lang"].as_str().unwrap_or("en")),
             "tick" => {
                 self.tick(Utc::now());
                 Ok(Value::Null)
@@ -250,10 +380,10 @@ impl App {
             Ok(n) => eprintln!("moved {n} reports from JSON files to SQLite"),
             Err(e) => return Err(internal(format!("storage: {e}"))),
         }
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false }))
+        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "tools": tools::list(false) }))
     }
 
-    fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
+    pub fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
         let arg = |k: &str| args[k].as_str().map(str::trim).filter(|s| !s.is_empty());
         let store = self.store();
         let today = market_today("kr", Utc::now());
@@ -326,32 +456,8 @@ impl App {
     }
 
     fn quant_add(&self, args: &Value) -> Rpc {
-        let s = |k: &str| args[k].as_str().unwrap_or_default().trim().to_string();
-        let repo = s("repo");
-        if !quant::valid_repo(&repo) {
-            return Err(user("error.bad_repo"));
-        }
-        let commit = s("commit").to_ascii_lowercase();
-        if !quant::valid_sha(&commit) {
-            return Err(user("error.bad_commit"));
-        }
-        let entry = s("entry");
-        let entry_ok = !entry.is_empty()
-            && !entry.starts_with(['/', '\\'])
-            && entry
-                .split(['/', '\\'])
-                .all(|p| !p.is_empty() && p != "." && p != "..");
-        if !entry_ok {
-            return Err(user("error.bad_entry"));
-        }
-        let deps: Vec<String> = s("deps")
-            .split([',', '\n', ' '])
-            .map(str::trim)
-            .filter(|d| !d.is_empty())
-            .map(String::from)
-            .collect();
-        quant::check_pinned(&deps.join("\n")).map_err(|_| user("error.not_pinned"))?;
-        let description: String = s("description").chars().take(200).collect();
+        let mut spec = model_of(args)?;
+        let repo = spec.repo.clone().unwrap_or_default();
         self.edit_registry(|reg| {
             let base = quant::id_from_repo(&repo);
             let base = if quant::valid_id(&base) {
@@ -369,16 +475,8 @@ impl App {
                 })
                 .find(|id| !reg.models.iter().any(|m| &m.id == id))
                 .expect("free id");
-            reg.models.push(ModelSpec {
-                id: id.clone(),
-                kind: "github".into(),
-                entry,
-                deps,
-                enabled: true,
-                repo: Some(repo),
-                commit: Some(commit),
-                description,
-            });
+            spec.id = id.clone();
+            reg.models.push(spec);
             Ok(json!({ "id": id }))
         })
     }
@@ -457,55 +555,9 @@ impl App {
     }
 
     fn paper(&self) -> Value {
-        let store = self.store();
-        let q = self.quant();
-        let reg = q.registry();
-        let paper = q.paper();
-        let latest: HashMap<String, Value> = MARKETS
-            .iter()
-            .filter_map(|m| Some((m.to_string(), store.report(None, Some(m))?)))
-            .collect();
-        let lookup = |market: &str, t: &str| {
-            latest.get(market).and_then(|r| {
-                r["stocks"]
-                    .as_array()?
-                    .iter()
-                    .find(|s| s["ticker"] == t)
-                    .cloned()
-            })
-        };
-        let models: Vec<Value> = reg
-            .models
-            .iter()
-            .filter_map(|spec| {
-                let m = paper.models.get(&spec.id)?;
-                let portfolios: Vec<Value> = m
-                    .portfolios
-                    .iter()
-                    .rev()
-                    .map(|p| {
-                        let picks: Vec<Value> = p
-                            .picks
-                            .iter()
-                            .map(|(t, entry)| {
-                                let s = lookup(&p.market, t);
-                                let now = s.as_ref().and_then(|s| s["price"].as_f64());
-                                let ret = now.filter(|_| *entry > 0.0).map(|n| signals::clean((n / entry - 1.0) * 100.0));
-                                json!({
-                                    "ticker": t, "name": s.as_ref().map_or(Value::Null, |s| s["name"].clone()),
-                                    "currency": s.as_ref().map_or(Value::Null, |s| s["currency"].clone()),
-                                    "entry": entry, "now": now, "ret": ret,
-                                })
-                            })
-                            .collect();
-                        json!({ "date": p.date, "market": p.market, "last_ret": p.last_ret.map(signals::clean), "picks": picks })
-                    })
-                    .collect();
-                let closed: Vec<Value> = m.closed.iter().rev().take(10).map(|c| json!(c)).collect();
-                Some(json!({ "id": spec.id, "status": m.status, "portfolios": portfolios, "closed": closed }))
-            })
-            .collect();
-        json!({ "models": models, "rotation": quant::rotation(&paper, &reg) })
+        let (store, q) = (self.store(), self.quant());
+        let (reg, paper) = (q.registry(), q.paper());
+        json!({ "models": portfolios(&store, &reg, &paper), "rotation": quant::rotation(&paper, &reg) })
     }
 
     fn set_job(&self, f: impl FnOnce(&mut Job)) {

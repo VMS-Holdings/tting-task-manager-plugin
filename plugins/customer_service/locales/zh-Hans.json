@@ -1812,5 +1812,18 @@
       "answered": "已回复",
       "done": "已完成"
     }
+  },
+  "card": {
+    "slack_rule": "保存会发送到 Slack 的规则？",
+    "run_rule": "立即运行此规则？",
+    "send_slack": "将此提醒发送到 Slack？",
+    "change_metric": "更改指标“{name}”？",
+    "change_metric_note": "使用此指标的看板和提醒也会随之改变。",
+    "remove_docs": "从文档列表中移除？",
+    "remove_docs_note": "原文件会保留。",
+    "remove_article": "移除这篇内容？",
+    "article_note": "已保存到 {path} 的文件会保留。",
+    "days": "星期一,星期二,星期三,星期四,星期五,星期六,星期日",
+    "note": "提示"
   }
 }

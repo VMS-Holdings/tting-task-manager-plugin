@@ -11,6 +11,8 @@ pub struct Host {
     out: Mutex<io::Stdout>,
     pending: Mutex<HashMap<String, Sender<Value>>>,
     seq: AtomicU64,
+    /// Off: no app is on the other side of the pipe.
+    app: bool,
     /// Answers in place of the app.
     #[cfg(test)]
     pub stand_in: Mutex<Option<StandIn>>,
@@ -21,7 +23,17 @@ pub type StandIn = std::sync::Arc<dyn Fn(&str, &Value) -> Result<Value, String> 
 
 impl Host {
     pub fn new() -> Self {
+        Host::with(true)
+    }
+
+    /// For the MCP server, whose stdout belongs to its own protocol.
+    pub fn none() -> Self {
+        Host::with(false)
+    }
+
+    fn with(app: bool) -> Self {
         Host {
+            app,
             out: Mutex::new(io::stdout()),
             pending: Mutex::new(HashMap::new()),
             seq: AtomicU64::new(0),
@@ -45,6 +57,9 @@ impl Host {
         if let Some(f) = crate::rpc::lock(&self.stand_in).clone() {
             return f(method, &params);
         }
+        if !self.app {
+            return Err(format!("{method}: not in the app"));
+        }
         let id = self.next_id();
         let (tx, rx) = mpsc::channel();
         self.pending
@@ -65,6 +80,9 @@ impl Host {
     }
 
     pub fn notify(&self, key: &str, vars: Value, level: &str) {
+        if !self.app {
+            return;
+        }
         let params = json!({ "key": key, "vars": vars, "level": level });
         self.send(&json!({ "jsonrpc": "2.0", "id": self.next_id(), "method": "host.notify", "params": params }));
     }

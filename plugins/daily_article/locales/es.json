@@ -114,5 +114,12 @@
     "es": "Español",
     "fr": "Français",
     "pt_br": "Português (Brasil)"
+  },
+  "card": {
+    "remove": "¿Quitar estos blogs?",
+    "remove_note": "Los shorts ya creados se conservan.",
+    "delete": "¿Eliminar estos shorts?",
+    "delete_note": "Los artículos y vídeos guardados en el vault se conservan.",
+    "note": "Nota"
   }
 }

@@ -114,5 +114,12 @@
     "es": "Español",
     "fr": "Français",
     "pt_br": "Português (Brasil)"
+  },
+  "card": {
+    "remove": "要移除这些博客吗？",
+    "remove_note": "已制作的短视频会保留。",
+    "delete": "要删除这些短视频吗？",
+    "delete_note": "已保存到 vault 的文章和视频会保留。",
+    "note": "提示"
   }
 }

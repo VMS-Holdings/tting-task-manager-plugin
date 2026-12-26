@@ -139,7 +139,7 @@ pub fn cover(c: &Connection) -> Out<()> {
     Ok(())
 }
 
-fn rows(c: &Connection, pool: &Pool) -> rusqlite::Result<Vec<Value>> {
+pub fn rows(c: &Connection, pool: &Pool) -> rusqlite::Result<Vec<Value>> {
     let list = db::all(c, &format!("{BUY} WHERE state <> 'in' OR created_at >= ?1 ORDER BY no DESC"), [crate::util::ago(chrono::Duration::days(365))], read)?;
     list.into_iter()
         .map(|b| {

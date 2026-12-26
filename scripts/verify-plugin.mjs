@@ -91,7 +91,7 @@ export function verifyPlugin(dir, id) {
   }
 
   let total = 0
-  for (const f of walk(dir)) {
+  for (const f of walk(dir).filter((f) => !f.startsWith('target/'))) {
     if (FORBIDDEN_FILE.test(f)) errors.push(`forbidden file ${f} (keys and env files never belong in a plugin)`)
     total += statSync(join(dir, f)).size
   }

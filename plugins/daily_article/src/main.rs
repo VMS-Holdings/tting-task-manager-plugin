@@ -10,6 +10,7 @@ mod mcp;
 mod scene;
 mod store;
 mod text;
+mod tools;
 mod tts;
 
 use std::path::{Path, PathBuf};

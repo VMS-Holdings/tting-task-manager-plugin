@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- The app's AI can now do what the screens do: register suppliers, put products in the pool, change options and stock, list products, change prices, pause sales, join orders, order from suppliers, send tracking numbers, answer inquiries and look after buyers.
+- What reaches a shop, a supplier or a buyer, and what cannot be taken back, shows a card first: which products or orders, the price before and after, the whole reply. Nothing happens until you allow it, and when something changed in the meantime nothing is done and a new card is shown.
+- Order sheets, carrier files and store files the AI makes are saved to your downloads folder.
+- The AI can read the shop's day in numbers, the purchase orders and what is set up, and it sees names instead of internal numbers.
+- A product found by the AI needs only the address of its page. The page is read for the price, the options and the minimum quantity.
+- This needs the app version that lets the AI use plugin tools. In an earlier version, and for AI outside the app, looking things up, adding product candidates, product texts and reply drafts work as before.
+
 ## 0.1.0
 
 - First release. One screen for a shop's day, laid out like a shop ERP with its own header and side menu: collect products, keep a product pool, sell in several stores, look after buyers and answer inquiries.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- The app's AI can now do what the screens do: read the To do tab, inquiries, analysis, dashboards, alert rules, decisions, responses, documents and what is connected, and change them. Before, they could only read metrics, records, alerts, responses and documents.
+- A rule that posts to Slack, an alert sent to Slack, running a rule now, changing how a metric is counted, and anything that is deleted waits for your approval on a card that shows what would happen. When it changes after you allowed it, nothing is done.
+- Replies are only saved as drafts. Nothing is sent to a customer, and an inquiry is never closed in the help desk.
+- Customer names and contact details are hidden from the AI the same way as in tasks made in the app.
+- Connecting help desks and files, agents, inquiry types, quality criteria, AI properties and approvals stay on the screens.
+- This needs the app version that lets the AI use plugin tools. In an earlier version, and for AI outside the app, reading metrics, records, alerts, responses and documents works as before.
+
 ## 0.3.0
 
 - New first tab, To do: every open inquiry becomes a task kept in the plugin, split into your turn, waiting for the customer and done. A task shows the conversation, a reply draft with its source, a memo of your own, and buttons to copy the draft, open the original, finish, reopen or send it to the app's tasks. Finishing a task never closes the conversation.

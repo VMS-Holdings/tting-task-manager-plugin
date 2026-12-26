@@ -114,5 +114,12 @@
     "es": "Español",
     "fr": "Français",
     "pt_br": "Português (Brasil)"
+  },
+  "card": {
+    "remove": "블로그를 지울까요?",
+    "remove_note": "이미 만든 숏폼은 그대로 남습니다.",
+    "delete": "숏폼을 지울까요?",
+    "delete_note": "vault 에 저장한 글과 영상은 그대로 남습니다.",
+    "note": "안내"
   }
 }

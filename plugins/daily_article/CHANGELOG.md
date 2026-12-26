@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- The app's AI can now do what the screen does: add a blog, find blogs by interest and follow the ones you choose, look
+  for new posts, save an article, make its video, write it again.
+- Removing a blog and deleting a short show a card first. Nothing is deleted until you allow it.
+- The AI can also see the blogs you follow, which of them fail or have gone quiet, and the script of a short.
+- This needs the app version that lets the AI use plugin tools. AI outside the app reads articles and blogs only.
+
 ## 0.3.2
 
 - Find blogs: a reason too short to say anything (a model once answered "x") counts as no reason. The blog is asked

@@ -79,7 +79,13 @@ function errorText(e) {
 const WHOLE = ['KRW', 'JPY', 'VND']
 const per = (cur) => WHOLE.includes(cur) ? 100 : 1
 const comma = (n) => new Intl.NumberFormat(lang).format(n)
-const parse = (v) => Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0
+/** The number in `14,200`, `1.234,56` or `1.299.000`, as `util::number` reads it. In these languages a comma begins the decimals, and `1.299` is a thousand unless it is a `rate`. */
+function parse(v, rate = false) {
+  const s = String(v ?? '').replace(/[^0-9.,-]/g, '').replace(/[.,-]+$/, ''), [head, tail] = [s.slice(0, Math.max(0, s.lastIndexOf(','))), s.slice(s.lastIndexOf(',') + 1)]
+  const point = s.includes(',') && !tail.includes('.') && (head.includes('.') || (!head.includes(',') && (tail.length !== 3 || ['fr', 'es', 'pt-BR'].includes(lang))))
+  const dots = !s.includes(',') && (s.split('.').length > 2 || (!rate && ['es', 'pt-BR'].includes(lang) && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)))
+  return Number(point ? s.replaceAll('.', '').replace(',', '.') : dots ? s.replaceAll('.', '') : s.replaceAll(',', '')) || 0
+}
 function digits(v, cur) {
   const d = WHOLE.includes(cur) ? 0 : 2
   const shown = Math.abs(v) < 0.5 / 10 ** d ? 0 : v

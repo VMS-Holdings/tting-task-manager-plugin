@@ -58,27 +58,6 @@ pub fn from_local(t: NaiveDateTime) -> Option<String> {
         .map(|t| stamp(t.with_timezone(&Utc)))
 }
 
-/// `2026-12-26 10:41:02`, `2026.12.26 10:41`, `2026/12/26`, `20261226`, RFC 3339.
-pub fn parse_when(s: &str) -> Option<String> {
-    let s = s.trim();
-    if let Some(t) = read_time(s) {
-        return Some(stamp(t));
-    }
-    let s = s.replace(['.', '/'], "-").replace('T', " ");
-    let s = s.trim().trim_end_matches('-').trim();
-    for f in ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"] {
-        if let Ok(t) = NaiveDateTime::parse_from_str(s, f) {
-            return from_local(t);
-        }
-    }
-    for f in ["%Y-%m-%d", "%Y%m%d", "%Y- %m- %d"] {
-        if let Ok(d) = NaiveDate::parse_from_str(s, f) {
-            return from_local(d.and_hms_opt(0, 0, 0)?);
-        }
-    }
-    None
-}
-
 /// The number in `14,200원`, `US $9.80`, `1.234,56` or `1.299.000`. No digits: `None`. `parse` of the screen reads the same way.
 pub fn number(s: &str) -> Option<f64> {
     let kept: String = s
@@ -138,16 +117,5 @@ mod tests {
             assert_eq!(number(s), Some(v), "{s}");
         }
         assert_eq!(number("원"), None);
-    }
-
-    #[test]
-    fn reads_times_from_files() {
-        let t = parse_when("2026-12-26 10:41:02").unwrap();
-        assert_eq!(local(&t), "2026-12-26 10:41");
-        assert_eq!(parse_when("2026.12.26 10:41:00").map(|t| local(&t)), Some("2026-12-26 10:41".into()));
-        assert_eq!(parse_when("20261226").map(|t| local(&t)), Some("2026-12-26 00:00".into()));
-        assert_eq!(parse_when("2026-12-26T01:41:00Z").as_deref(), Some("2026-12-26T01:41:00Z"));
-        assert_eq!(parse_when("hello"), None);
-        assert_eq!(parse_when("12/04/26"), None);
     }
 }

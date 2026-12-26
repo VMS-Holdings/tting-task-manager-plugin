@@ -760,7 +760,12 @@
     "drop_many": "Haz clic en «Subir Excel» en el canal al que pertenece el archivo",
     "empty": "No hay consultas",
     "none_picked": "Ninguna consulta seleccionada",
-    "start": "Añade un canal de atención y sus consultas aparecerán aquí"
+    "start": "Añade un canal de atención y sus consultas aparecerán aquí",
+    "maybe": "No se sabe si la respuesta del {at} llegó a enviarse. Compruébalo en {name}.",
+    "maybe_yes": "Sí se envió",
+    "again": "Enviar de nuevo",
+    "other_buyer": "No está confirmado que esta persona hiciera el pedido. Compruébalo antes de darle información.",
+    "same_buyer": "Es quien compró"
   },
   "kind": {
     "ship": "Envío",
@@ -1132,6 +1137,9 @@
     "not_direct": "Este canal de atención no puede enviar respuestas directamente",
     "task": "No se ha podido crear la tarea",
     "rounded_numbers": "Excel ha cortado algunos números. Sube el archivo tal como lo descargaste",
-    "cell_too_long": "Una celda tiene demasiado texto"
+    "cell_too_long": "Una celda tiene demasiado texto",
+    "maybe_sent": "No se sabe si la respuesta llegó a enviarse. Compruébalo antes de enviarla de nuevo",
+    "hand_draft": "Ya hay una respuesta escrita por una persona, así que no se cambió",
+    "big_file": "El archivo es demasiado grande. Divídelo y súbelo por partes"
   }
 }

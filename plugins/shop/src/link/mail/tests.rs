@@ -246,8 +246,8 @@ fn check_signs_in_to_both() {
 fn says_what_is_wrong_with_a_server() {
     let (imap, _) = imap_server(inbox(vec![]));
     let of = |imap: &str| check(&shop(imap, "127.0.0.1:1"));
-    assert_eq!(of(&imap), Err(Fail::Network));
-    assert_eq!(of("127.0.0.1:1"), Err(Fail::Network));
+    assert_eq!(of(&imap), Err(Fail::Offline));
+    assert_eq!(of("127.0.0.1:1"), Err(Fail::Offline));
     for bad in ["", "imap example.com", "imap.example.com:x", "a@b:993"] {
         assert_eq!(of(bad), Err(Fail::Said("server".into())), "{bad}");
     }
@@ -307,7 +307,7 @@ fn reads_new_mail_by_thread() {
     let a = &p.asks[0];
     assert_eq!(
         (a.ext_id.as_str(), a.subject.as_str(), a.who.email.as_str()),
-        ("5@example.com", "문의", "kim@example.com")
+        ("5@example.com kim@example.com", "문의", "kim@example.com")
     );
     let got: Vec<(&str, bool, &str)> = a
         .messages
@@ -343,7 +343,7 @@ fn reads_new_mail_by_thread() {
     ]);
     let p = pull(&b, &p.cursor).unwrap();
     assert_eq!(p.asks.len(), 1);
-    assert_eq!(p.asks[0].ext_id, "12@example.com");
+    assert_eq!(p.asks[0].ext_id, "12@example.com kim@example.com");
 
     // The numbers mean nothing after the mailbox was made again.
     let mut again = box_.lock().unwrap();
@@ -419,15 +419,19 @@ fn reply_goes_out_in_the_thread() {
         ..Default::default()
     };
     let text = "내일 도착해요.\n.\n감사합니다";
-    let id = reply(
-        &b,
-        &to,
-        "RE: re : 문의\r\nBcc: other@example.com",
-        "5@example.com <8@example.com>",
+    let id = new_id(&b.address);
+    let answer = Answer {
+        id: &id,
+        to: &to,
+        subject: "RE: re : 문의\r\nBcc: other@example.com",
+        thread: "5@example.com kim@example.com",
+        last: "8@example.com",
         text,
-    )
-    .unwrap();
+    };
+    reply(&b, &answer).unwrap();
     assert!(id.ends_with("@example.com") && !id.contains('<'));
+    let first = compose(&b.address, &Answer { last: "5@example.com", ..answer }).unwrap();
+    assert!(first.contains("References: <5@example.com>\r\nMIME"), "{first}");
     let said = said.lock().unwrap();
     assert!(said.contains(&"MAIL FROM:<shop@example.com>".to_string()));
     let raw = said.iter().find(|l| l.contains("Message-ID")).unwrap();
@@ -459,9 +463,9 @@ fn reply_goes_out_in_the_thread() {
 fn reply_refuses_what_it_cannot_send() {
     let (smtp, _) = smtp_server("AUTH PLAIN");
     let b = shop("", &smtp);
-    let to = |email: &str| Person {
-        email: email.into(),
-        ..Default::default()
+    let send = |b: &Box_, email: &str| {
+        let to = Person { email: email.into(), ..Default::default() };
+        reply(b, &Answer { id: "1@example.com", to: &to, subject: "x", thread: "", last: "", text: "x" })
     };
     for bad in [
         "",
@@ -472,17 +476,57 @@ fn reply_refuses_what_it_cannot_send() {
         "a@b@example.com",
     ] {
         assert_eq!(
-            reply(&b, &to(bad), "x", "", "x"),
+            send(&b, bad),
             Err(Fail::Said("address".into())),
             "{bad}"
         );
     }
     assert_eq!(
-        reply(&b, &to("nobody@example.com"), "x", "", "x"),
+        send(&b, "nobody@example.com"),
         Err(Fail::Said(
             "550 5.1.1 no such user 5.1.1 check the address".into()
         ))
     );
+    assert_eq!(send(&shop("", "127.0.0.1:1"), "kim@example.com"), Err(Fail::Offline));
+}
+
+#[test]
+fn says_whether_a_mail_may_have_gone_out() {
+    // Hangs up at the given word.
+    let until = |word: &'static str| {
+        let (smtp, _) = serve(move |mut s, _| {
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            s.write_all(b"220 ready\r\n").unwrap();
+            while let Some(l) = line(&mut r) {
+                if l.starts_with(word) {
+                    return;
+                }
+                let say: &[u8] = match l.split(' ').next().unwrap() {
+                    "EHLO" => b"250 AUTH PLAIN\r\n",
+                    "AUTH" => b"235 ok\r\n",
+                    "MAIL" | "RCPT" => b"250 ok\r\n",
+                    "DATA" => b"354 go\r\n",
+                    _ => continue,
+                };
+                s.write_all(say).unwrap();
+            }
+        });
+        let to = Person { email: "kim@example.com".into(), ..Default::default() };
+        reply(&shop("", &smtp), &Answer { id: "1@example.com", to: &to, subject: "x", thread: "", last: "", text: "x" }).unwrap_err()
+    };
+    for word in ["EHLO", "AUTH", "MAIL", "RCPT", "DATA"] {
+        assert!(!until(word).unsure(), "{word}");
+    }
+    assert!(until(".").unsure());
+}
+
+#[test]
+fn two_customers_who_answer_one_mail_stay_apart() {
+    let to = |who: &str| format!("From: {who}@example.com\r\nReferences: <shop-1@example.com>\r\nSubject: Re: x");
+    let (imap, _) = imap_server(inbox(vec![mail(1, 1, &to("kim"), "네"), mail(2, 1, &to("lee"), "아니요"), mail(3, 1, &to("kim"), "언제요?")]));
+    let p = pull(&shop(&imap, ""), &Value::Null).unwrap();
+    let got: Vec<(&str, usize)> = p.asks.iter().map(|a| (a.who.email.as_str(), a.messages.len())).collect();
+    assert_eq!(got, [("kim@example.com", 2), ("lee@example.com", 1)]);
 }
 
 #[test]

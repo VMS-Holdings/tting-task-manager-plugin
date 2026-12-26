@@ -5,6 +5,8 @@ use chrono::{DateTime, Utc};
 use mail_parser::{AddressList, Message, MessageParser, PartKind};
 
 const MAX_TEXT: usize = 100_000;
+/// What is looked at to find them.
+const MAX_READ: usize = 2_000_000;
 
 pub struct Letter {
     pub id: String,
@@ -20,7 +22,8 @@ fn header(m: &Message, name: &str) -> Option<String> {
     Some(String::from_utf8_lossy(v).trim().to_lowercase())
 }
 
-/// Sent by a program: receipts, newsletters, lists, out-of-office notes, bounces.
+/// Sent by a program: receipts, newsletters, lists, out-of-office notes, bounces. A contact form writes from a no-reply
+/// address too, but asks to answer someone elsewhere.
 pub fn automatic(raw: &[u8]) -> bool {
     let Some(m) = MessageParser::new().parse(raw) else {
         return true;
@@ -41,13 +44,14 @@ pub fn automatic(raw: &[u8]) -> bool {
         .chars()
         .filter(|c| c.is_alphanumeric())
         .collect();
+    let home = |a: &str| a.rsplit('@').next().unwrap_or_default().to_lowercase();
+    let form = someone(m.reply_to(), "").is_some_and(|p| home(&p.email) != home(&from));
     header(&m, "Auto-Submitted").is_some_and(|v| !v.starts_with("no"))
         || is("Precedence", &["bulk", "list", "junk", "auto"])
         || m.headers().contains("List-Unsubscribe")
         || m.headers().contains("List-Id")
-        || ["noreply", "donotreply", "mailerdaemon"]
-            .iter()
-            .any(|n| name.contains(n))
+        || name.contains("mailerdaemon")
+        || !form && ["noreply", "donotreply"].iter().any(|n| name.contains(n))
         || name == "postmaster"
 }
 
@@ -116,14 +120,14 @@ fn words(m: &Message) -> String {
     let mut all: Vec<String> = m
         .text_body()
         .filter_map(|p| match p.kind() {
-            PartKind::Html => p.html_utf8().map(|h| from_html(&h)),
-            PartKind::Text => p.text().map(|t| own_words(&t)),
+            PartKind::Html => p.html_utf8().map(|h| from_html(&clip(&h, MAX_READ))),
+            PartKind::Text => p.text().map(|t| own_words(&clip(&t, MAX_READ))),
             _ => None,
         })
         .filter(|t| !t.is_empty())
         .collect();
     if all.is_empty() {
-        all = m.html_bodies().map(|h| from_html(&h)).collect();
+        all = m.html_bodies().map(|h| from_html(&clip(&h, MAX_READ))).collect();
     }
     clip(&all.join("\n\n"), MAX_TEXT)
 }
@@ -142,23 +146,25 @@ fn fold_quotes(html: &str) -> String {
     let low = html.to_ascii_lowercase();
     let mut out = String::with_capacity(html.len());
     let (mut depth, mut kept, mut at) = (0usize, 0, 0);
+    // `kept`: where the words outside quotes go on; inside the closing tag until its end is looked for.
+    let from = |kept: usize, end: usize| if kept == 0 { 0 } else { low[kept..end].find('>').map_or(end, |e| kept + e + 1) };
     while let Some(i) = low[at..].find("blockquote").map(|i| i + at) {
         at = i + "blockquote".len();
         if low[..i].ends_with("</") {
             depth = depth.saturating_sub(1);
             if depth == 0 {
-                kept = low[at..].find('>').map_or(low.len(), |e| at + e + 1);
+                kept = at;
             }
         } else if low[..i].ends_with('<') {
             if depth == 0 {
-                out.push_str(&html[kept.min(i - 1)..i - 1]);
+                out.push_str(&html[from(kept, i - 1)..i - 1]);
                 out.push_str("<br>&gt;<br>");
             }
             depth += 1;
         }
     }
     if depth == 0 {
-        out.push_str(&html[kept..]);
+        out.push_str(&html[from(kept, low.len())..]);
     }
     out
 }
@@ -309,8 +315,8 @@ pub fn own_words(text: &str) -> String {
     let bare: Vec<&str> = lines.iter().map(|l| l.trim_start()).collect();
     let mut out: Vec<&str> = vec![];
     let mut i = 0;
+    let mut begun = false;
     while i < lines.len() {
-        let begun = out.iter().any(|l| !l.is_empty());
         if begun && (divider(bare[i]) || header_block(&bare[i..])) {
             break;
         }
@@ -329,6 +335,7 @@ pub fn own_words(text: &str) -> String {
             }
         }
         out.push(lines[i]);
+        begun |= !lines[i].is_empty();
         i += 1;
     }
     let mine = tidy(&out);
@@ -416,6 +423,16 @@ mod tests {
         assert_eq!(from_html("<blockquote>질문</blockquote><p>답</p>"), "답");
         assert_eq!(from_html("<BLOCKQUOTE>전부 인용</BLOCKQUOTE>"), "전부 인용");
         assert_eq!(from_html("앞 <blockquote>안 닫힘"), "앞");
+        assert_eq!(from_html("<blockquote>ㄱ</blockquote ><b>답</b><blockquote>ㄴ</blockquote>"), "답");
+    }
+
+    #[test]
+    fn a_long_mail_does_not_take_long() {
+        let start = std::time::Instant::now();
+        own_words(&"\n".repeat(MAX_READ));
+        from_html(&"</blockquote".repeat(MAX_READ / 12));
+        from_html(&"<blockquote></blockquote".repeat(MAX_READ / 24));
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
     }
 
     #[test]
@@ -428,12 +445,14 @@ mod tests {
             "From: No Reply <no-reply@example.com>",
             "From: do_not_reply@example.com",
             "From: MAILER-DAEMON@example.com",
+            "From: no-reply@example.com\r\nReply-To: help@example.com",
         ] {
             assert!(of(h), "{h}");
         }
         for h in [
             "From: a@example.com",
             "From: a@example.com\r\nAuto-Submitted: no",
+            "From: noreply@shop.example\r\nReply-To: kim@example.com",
         ] {
             assert!(!of(h), "{h}");
         }

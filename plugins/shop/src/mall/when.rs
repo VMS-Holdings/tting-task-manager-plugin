@@ -99,9 +99,7 @@ impl Parts {
                 let hour = matches!(next, Some(':' | '시' | '時' | '时')) || (matches!(next, Some('h')) && c.get(i + 1).is_some_and(char::is_ascii_digit));
                 if clock.is_empty() && hour || !clock.is_empty() && clock.len() < 3 && matches!(before, Some(':' | 'h' | ' ' | '시' | '時' | '时' | '분' | '分')) {
                     clock.push(word.parse::<u32>().ok()?);
-                } else if clock.is_empty() {
-                    n.push(word);
-                } else if before != Some('.') {
+                } else if clock.is_empty() || before != Some('.') {
                     n.push(word);
                 }
                 continue;

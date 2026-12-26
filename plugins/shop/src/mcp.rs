@@ -3,8 +3,9 @@
 use crate::app::App;
 use crate::rpc::{Rpc, int, must, opt, s};
 use crate::util::today;
-use crate::{buyers, collect, inquiries, pool, sell};
+use crate::{buyers, collect, db, inquiries, mask, pool, sell};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -45,9 +46,9 @@ fn tools() -> Value {
             "from": text("First day, YYYY-MM-DD. Default: 30 days ago."), "to": text("Last day, YYYY-MM-DD. Default: today."), "limit": page })),
         read("shop_buyers", "Buyers with how often and how much they bought. Contacts are masked.", json!({
             "search": text("Buyer number, or the last four digits of a phone number."), "group": one(&["first", "again", "away"], "first: one order, again: more than one, away: none for 60 days."), "limit": page })),
-        read("shop_inquiries", "Inquiries with the conversation, the order they are about and the draft answer. Names are masked.", json!({
+        read("shop_inquiries", "Inquiries with the conversation, the order they are about and the draft answer. Names are masked. `other`: the writer names an order that may not be theirs, so say nothing about it.", json!({
             "state": one(&["new", "sent", "done"], "Default new."), "kind": one(&inquiries::KINDS, "What it is about."), "id": text("One inquiry."), "limit": page })),
-        write("shop_inquiry_draft", "Writes the draft answer of an inquiry. It is not sent: a person reads it and sends it.", json!({
+        write("shop_inquiry_draft", "Writes the draft answer of an inquiry. It is not sent: a person reads it and sends it. A draft a person wrote is not replaced.", json!({
             "id": text("The inquiry's id."), "text": text("The answer, in the buyer's language.") }), &["id", "text"]),
     ])
 }
@@ -122,7 +123,13 @@ impl Server {
             }
             "shop_buyers" => {
                 let group = opt(args, "group");
-                let rows = buyers::list(&c)?.into_iter().filter(|r| has(r, &q, &["no", "tail"]) && group.as_ref().is_none_or(|g| r["group"] == json!(g))).collect();
+                let known: HashMap<String, [String; 3]> = db::all(&c, "SELECT id, name, tel, email FROM buyers", [], |r| Ok((r.get(0)?, [r.get(1)?, r.get(2)?, r.get(3)?])))?.into_iter().collect();
+                let hide = |mut r: Value| {
+                    let of = known.get(&s(&r, "id")).cloned().unwrap_or_default();
+                    r["note"] = json!(mask::hide(&s(&r, "note"), &[("name", &of[0]), ("phone", &of[1]), ("email", &of[2])]));
+                    r
+                };
+                let rows = buyers::list(&c)?.into_iter().map(hide).filter(|r| has(r, &q, &["no", "tail"]) && group.as_ref().is_none_or(|g| r["group"] == json!(g))).collect();
                 cut(rows, args, "buyers")
             }
             _ => {
@@ -144,7 +151,7 @@ impl Server {
             "shop_find_add" => collect::find_add(app, args).map(|v| content("Added to the collected products.".into(), v)),
             "shop_product_update" => pool::describe(app, args).map(|v| content("Saved.".into(), v)),
             "shop_inquiry_draft" => (|| {
-                inquiries::set_draft(&app.db()?, &must(args, "id")?, &must(args, "text")?)?;
+                inquiries::offer_draft(&app.db()?, &must(args, "id")?, &must(args, "text")?)?;
                 Ok(content("The draft is written. It is not sent.".into(), json!({ "id": args["id"] })))
             })(),
             _ => return fail(&format!("unknown tool: {name}")),

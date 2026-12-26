@@ -26,8 +26,8 @@ SCREENS.asks = (() => {
     call('inquiries.draft_set', { id: q.id, text }).then(() => { q.draft = text; if (s.text[q.id] === text) delete s.text[q.id] }, () => {})
   }
   async function end(q, method, args, say) {
-    const to = next(q.id)
-    if (!await send(method, args)) return
+    const to = next(q.id), r = await send(method, args)
+    if (!r || r.running) return
     const s = S()
     delete s.text[q.id]
     s.id = to
@@ -38,7 +38,7 @@ SCREENS.asks = (() => {
     const text = textOf(q).trim(), i = inletOf(q.inlet_id)
     if (!text) return toast(t('ask.no_text'), 'info')
     if (!i) return toast(t('ask.no_inlet'), 'info')
-    if (INLET[i.kind].reply === 'send') return end(q, 'inquiries.send', { id: q.id, text }, t('ask.sent', { name: i.name }))
+    if (INLET[i.kind].reply === 'send') return end(q, 'inquiries.send', { id: q.id, text, again: !!q.tried }, t('ask.sent', { name: i.name }))
     keep(q)
     copyText(text, t('ask.copied'))
     if (q.url || i.url) openUrl(q.url || i.url)
@@ -67,14 +67,17 @@ SCREENS.asks = (() => {
     popup(t('ask.paste'), () => formTable([[[t('ask.inlet'), select(n.i, files.map((i) => [i.id, i.name]), (v) => { n.i = v }, { 'aria-label': t('ask.inlet') })]], [[t('ask.content'), area(n.text, (v) => { n.text = v }, { 'data-k': 'paste', 'aria-label': t('ask.content') }), true]]]),
       { foot: () => [workBtn('inquiries.paste', t('ask.put'), go, 'accent'), btn(t('common.close'), () => closePop())] })
   }
+  /** The last answer broke off on the way: only the service knows whether it is there. */
+  const maybe = (q) => h('div', { class: 'maybe', role: 'status' }, h('div', {}, t('ask.maybe', { at: q.tried.at, name: inletName(q.inlet_id) })), h('div', { class: 'said' }, q.tried.text),
+    h('div', { class: 'line' }, workBtn('inquiries.finish', t('ask.maybe_yes'), () => end(q, 'inquiries.finish', { id: q.id, state: 'sent', text: q.tried.text }, t('ask.moved')))))
   function talk(q) {
     const i = inletOf(q.inlet_id), direct = !i || INLET[i.kind].reply === 'send', busy = BUSY.has('draft' + q.id)
     return h('div', { class: 'cstalk' },
       h('div', { class: 'cshead' }, h('b', {}, who(q)), h('span', { class: 'sub' }, inletName(q.inlet_id)), q.url ? link(t('ask.open'), () => openUrl(q.url)) : null,
         h('span', { class: 'line end' }, select(q.kind, KINDS.map((k) => [k, t('kind.' + k)]), (v) => send('inquiries.kind_set', { id: q.id, kind: v }), { 'aria-label': t('ask.kind') }))),
       h('div', { class: 'talk', 'data-scroll': 'talk' + q.id }, q.subject ? h('div', { class: 'subject' }, q.subject) : null, q.talk.map((m) => h('div', { class: 'bubble' + (m.me ? ' me' : '') }, h('div', { class: 'said' }, m.text || (m.file ? t('ask.file_only') : '')), m.file ? h('span', { class: 'photo' }, svg('image', 14), t('ask.file')) : null, h('small', {}, m.at)))),
-      q.state === 'new' ? h('div', { class: 'reply' }, area(textOf(q), (v) => { S().text[q.id] = v }, { 'aria-label': t('ask.answer'), 'data-k': 'reply' + q.id, placeholder: busy ? t('ask.writing') : t('ask.answer'), onblur: () => { if (!HOLD.draw) keep(q) } }), h('div', { class: 'line' },
-        workBtn('inquiries.send', direct ? t('ask.send') : t('ask.copy_open'), () => answer(q), 'accent'), direct ? null : workBtn('inquiries.finish', t('ask.did'), () => answered(q)), workBtn('draft' + q.id, q.draft ? t('ask.rewrite') : t('ask.write'), () => rewrite(q)),
+      q.state === 'new' ? h('div', { class: 'reply' }, q.tried ? maybe(q) : null, area(textOf(q), (v) => { S().text[q.id] = v }, { 'aria-label': t('ask.answer'), 'data-k': 'reply' + q.id, placeholder: busy ? t('ask.writing') : t('ask.answer'), onblur: () => { if (!HOLD.draw) keep(q) } }), h('div', { class: 'line' },
+        workBtn('inquiries.send', !direct ? t('ask.copy_open') : t(q.tried ? 'ask.again' : 'ask.send'), () => answer(q), q.tried ? '' : 'accent', { disabled: q.sending }), direct ? null : workBtn('inquiries.finish', t('ask.did'), () => answered(q)), workBtn('draft' + q.id, q.draft ? t('ask.rewrite') : t('ask.write'), () => rewrite(q)),
         q.task ? btn(t('ask.open_task'), () => openTask(q.task)) : workBtn('inquiries.task', t('ask.task'), () => task(q)), workBtn('inquiries.finish', t('ask.end'), () => end(q, 'inquiries.finish', { id: q.id, state: 'done' }, t('ask.ended')))))
         : h('div', { class: 'reply' }, h('div', { class: 'line' }, workBtn('inquiries.reopen', t('ask.reopen'), async () => { if (await send('inquiries.reopen', { id: q.id })) { Object.assign(S(), { step: 'new', id: q.id }); draw() } }), q.task ? btn(t('ask.open_task'), () => openTask(q.task)) : null)))
   }
@@ -82,11 +85,14 @@ SCREENS.asks = (() => {
     const o = q.order, p = product(q.product_id), offer = p && offerOf(p), b = X.buyers?.get(q.buyer_id)
     return h('div', { class: 'csside' },
       h('h3', {}, t('orders.order')), o ? infoTable([[[t('orders.no'), [shopName(o.channel_id), h('div', {}, link(o.no, () => orderPop(q.line_id)))]]], [[t('sell.goods'), [o.name, sub(`${optionName(o.option)} · ${comma(o.qty)}`)]]], [[t('orders.amount'), money(o.amount)]], [[t('orders.step'), orderBadge(o.state)]], [[t('ship.track'), o.track ? [carrierName(o.carrier), h('div', {}, o.track)] : '-']]]) : h('div', { class: 'meta' }, t('ask.no_order')),
+      q.other ? h('div', { class: 'maybe' }, h('div', {}, t('ask.other_buyer')), h('div', { class: 'line' }, workBtn('inquiries.same', t('ask.same_buyer'), () => send('inquiries.same', { id: q.id })))) : null,
       h('h3', {}, t('buyers.buyer')), q.buyer_id ? infoTable([[[t('buyers.name'), link(who(q), () => buyerPop(q.buyer_id))]], b ? [[t('buyers.orders'), `${t('buyers.times', { n: b.count })} · ${money(b.spent)}`]] : null, q.note ? [[t('buyers.note'), q.note]] : null]) : h('div', { class: 'meta' }, t('ask.no_buyer')),
       p ? [h('h3', {}, t('sell.goods')), infoTable([[[t('pool.name'), link(p.name, () => open('edit', p.id))]], [[t('pool.here'), comma(hereOf(p))]], [[t('ask.supplier_stock'), stockText(offer?.stock)]]])] : null)
   }
   function view() {
-    const s = S(), rows = L.asks.filter((q) => pass(q, s)), list = listed(s)
+    const s = S()
+    if (s.i && !inletOf(s.i)) s.i = ''
+    const rows = L.asks.filter((q) => pass(q, s)), list = listed(s)
     const q = list.find((x) => x.id === s.id) ?? list[0]
     const set = (k) => (v) => { s[k] = v; s.id = null; draw() }
     const search = () => { s.q = s.typed.trim(); s.id = null; draw() }
@@ -131,7 +137,7 @@ function inletPop(i, kind = 'channel') {
     closePop()
     if (r.running) return
     toast(t('common.saved'))
-    if (!i && n.kind !== 'file') send('inquiries.pull', { ids: [r.id] })
+    if (r.id !== i?.id && n.kind !== 'file') send('inquiries.pull', { ids: [r.id] })
   }
   async function remove() { if (await confirmAsk(t('inlets.remove_ask', { name: i.name }), t('inlets.remove_text'), t('inlets.remove'), true) && await send('inquiries.inlet_remove', { id: i.id })) { closePop(); toast(t('inlets.removed')) } }
   popup(i ? `${t('ask.inlet')} · ${i.name}` : t('inlets.add'), () => [formTable([

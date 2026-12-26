@@ -27,6 +27,11 @@ impl Reply {
     }
 }
 
+/// Why nothing went out.
+pub fn before_sending(f: Fail) -> Fail {
+    if f.unsure() { Fail::Offline } else { f }
+}
+
 pub struct Smtp {
     wire: Wire,
     /// What the server can do, in capitals.
@@ -116,10 +121,12 @@ impl Smtp {
     }
 
     /// `data`: headers and a body without lines that begin with a dot.
+    /// Only a break after the whole message went over leaves it unsure whether it was taken.
     pub fn send(&mut self, from: &str, to: &str, data: &str) -> Result<(), Fail> {
-        self.run(&format!("MAIL FROM:<{from}>"))?.want(&[250])?;
-        self.run(&format!("RCPT TO:<{to}>"))?.want(&[250, 251])?;
-        self.run("DATA")?.want(&[354])?;
+        let start = [(format!("MAIL FROM:<{from}>"), &[250][..]), (format!("RCPT TO:<{to}>"), &[250, 251]), ("DATA".into(), &[354])];
+        for (command, fine) in start {
+            self.run(&command).and_then(|r| r.want(fine)).map_err(before_sending)?;
+        }
         self.run(&format!("{data}\r\n."))?.want(&[250])?;
         Ok(())
     }

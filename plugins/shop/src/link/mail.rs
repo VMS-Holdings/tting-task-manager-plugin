@@ -165,14 +165,16 @@ pub fn pull(b: &Box_, cursor: &Value) -> Result<Page, Fail> {
     })
 }
 
-/// Mails of one thread together, under the Message-ID the thread began with.
+/// Mails of one thread with one customer together, under the Message-ID the thread began with and the customer's address:
+/// several people may answer the same mail of the shop.
 fn threads(letters: Vec<read::Letter>) -> Vec<Ask> {
     let mut root: HashMap<String, String> = HashMap::new();
     let mut asks: Vec<Ask> = vec![];
     for l in letters {
         let begun = l.answers.first().unwrap_or(&l.id);
-        let key = root.get(begun).unwrap_or(begun).clone();
-        root.insert(l.id, key.clone());
+        let begun = root.get(begun).unwrap_or(begun).clone();
+        let key = format!("{begun} {}", l.who.email);
+        root.insert(l.id, begun);
         match asks.iter_mut().find(|a| a.ext_id == key) {
             Some(a) => {
                 if !l.said.me {
@@ -248,33 +250,44 @@ fn answer_subject(subject: &str) -> String {
     format!("Re: {s}")
 }
 
-/// The Message-ID and the whole message.
-fn compose(
-    from: &str,
-    to: &Person,
-    subject: &str,
-    last: &str,
-    text: &str,
-) -> Result<(String, String), Fail> {
+/// A Message-ID for a mail to write. Sent twice under one, a mail shows once at most providers.
+pub fn new_id(address: &str) -> String {
+    let host = address.trim().rsplit('@').next().unwrap_or_default();
+    format!("{}@{host}", uuid::Uuid::now_v7().simple())
+}
+
+/// An answer to write. `thread`: the conversation's `ext_id`. `last`: the Message-ID it answers.
+pub struct Answer<'a> {
+    pub id: &'a str,
+    pub to: &'a Person,
+    pub subject: &'a str,
+    pub thread: &'a str,
+    pub last: &'a str,
+    pub text: &'a str,
+}
+
+fn compose(from: &str, a: &Answer) -> Result<String, Fail> {
     let from = sendable(from)?;
+    let Answer { id, to, subject, thread, last, text } = a;
     let email = sendable(&to.email)?;
-    let host = from.rsplit('@').next().unwrap_or_default();
-    let id = format!("{}@{host}", uuid::Uuid::now_v7().simple());
     let to = match header_words(&to.name) {
         n if n.is_empty() => email.to_string(),
         n if n.starts_with("=?") => format!("{n}\r\n <{email}>"),
         n => format!("\"{n}\" <{email}>"),
     };
-    let answered: Vec<String> = last
-        .split_whitespace()
-        .map(|i| i.trim_matches(['<', '>']))
-        .filter(|i| {
+    // With the mail the thread began with in front, the customer's next one comes back to the same conversation.
+    let begun = thread.rsplit_once(' ').map_or(*thread, |t| t.0);
+    let answered: Vec<String> = [begun, *last]
+        .into_iter()
+        .enumerate()
+        .filter(|(n, i)| {
             !i.is_empty()
                 && !i.starts_with(NO_ID)
+                && (*n == 1 || i != last)
                 && i.bytes()
                     .all(|b| b.is_ascii_graphic() && !b"<>".contains(&b))
         })
-        .map(|i| format!("<{i}>"))
+        .map(|(_, i)| format!("<{i}>"))
         .collect();
     let mut m = format!(
         "Date: {}\r\nFrom: {from}\r\nTo: {to}\r\nSubject: {}\r\nMessage-ID: <{id}>\r\n",
@@ -294,16 +307,13 @@ fn compose(
         }
         m.push(c);
     }
-    Ok((id, m))
+    Ok(m)
 }
 
-/// Sends a reply in the thread of `ext_id`. `last`: Message-ID it answers. The answer is the new Message-ID.
-/// `last` may be several, oldest first and apart by spaces: with the thread's `ext_id` in front, the customer's next
-/// mail comes back under the same `ext_id`.
-pub fn reply(b: &Box_, to: &Person, subject: &str, last: &str, text: &str) -> Result<String, Fail> {
-    let (id, message) = compose(&b.address, to, subject, last, text)?;
-    let mut s = Smtp::open(b)?;
-    s.send(b.address.trim(), to.email.trim(), &message)?;
+pub fn reply(b: &Box_, a: &Answer) -> Result<(), Fail> {
+    let message = compose(&b.address, a)?;
+    let mut s = Smtp::open(b).map_err(smtp::before_sending)?;
+    s.send(b.address.trim(), a.to.email.trim(), &message)?;
     s.close();
-    Ok(id)
+    Ok(())
 }

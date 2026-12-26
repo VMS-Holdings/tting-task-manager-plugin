@@ -92,7 +92,7 @@ fn secure(host: &str, mut tcp: TcpStream) -> Result<Stream, Fail> {
     while conn.is_handshaking() {
         if let Err(e) = conn.complete_io(&mut tcp) {
             let refused = e.get_ref().is_some_and(|e| e.is::<rustls::Error>());
-            return Err(if refused { no_tls() } else { Fail::Network });
+            return Err(if refused { no_tls() } else { Fail::Offline });
         }
     }
     Ok(Stream::Tls(Box::new(StreamOwned::new(conn, tcp))))
@@ -103,13 +103,13 @@ impl Wire {
     pub fn open(host: &str, port: u16, later: bool) -> Result<Self, Fail> {
         let tcp = (host, port)
             .to_socket_addrs()
-            .map_err(|_| Fail::Network)?
+            .map_err(|_| Fail::Offline)?
             .take(4)
             .find_map(|a| TcpStream::connect_timeout(&a, CONNECT).ok())
-            .ok_or(Fail::Network)?;
+            .ok_or(Fail::Offline)?;
         tcp.set_read_timeout(Some(WAIT))
             .and_then(|_| tcp.set_write_timeout(Some(WAIT)))
-            .map_err(|_| Fail::Network)?;
+            .map_err(|_| Fail::Offline)?;
         let stream = if later || plain(host) {
             Stream::Plain(tcp)
         } else {

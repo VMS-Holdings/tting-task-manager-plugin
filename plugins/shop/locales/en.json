@@ -760,7 +760,12 @@
     "drop_many": "Click “Upload Excel” on the channel the file belongs to",
     "empty": "No inquiries",
     "none_picked": "No inquiry selected",
-    "start": "Add a support channel and its inquiries show up here"
+    "start": "Add a support channel and its inquiries show up here",
+    "maybe": "The reply from {at} may or may not have gone out. Check in {name}.",
+    "maybe_yes": "It went out",
+    "again": "Send again",
+    "other_buyer": "It isn't confirmed that this person placed the order. Check before you share anything about it.",
+    "same_buyer": "This is the buyer"
   },
   "kind": {
     "ship": "Shipping",
@@ -1132,6 +1137,9 @@
     "not_direct": "This support channel can't send replies directly",
     "task": "Couldn't make the task",
     "rounded_numbers": "Excel cut off some numbers. Upload the file just as you downloaded it",
-    "cell_too_long": "A cell has too much text"
+    "cell_too_long": "A cell has too much text",
+    "maybe_sent": "The reply may or may not have gone out. Check before you send it again",
+    "hand_draft": "A person already wrote a reply, so it was left as it is",
+    "big_file": "This file is too large to read. Split it and upload the parts"
   }
 }

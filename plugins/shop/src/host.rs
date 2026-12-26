@@ -11,7 +11,13 @@ pub struct Host {
     out: Mutex<io::Stdout>,
     pending: Mutex<HashMap<String, Sender<Value>>>,
     seq: AtomicU64,
+    /// Answers in place of the app.
+    #[cfg(test)]
+    pub stand_in: Mutex<Option<StandIn>>,
 }
+
+#[cfg(test)]
+pub type StandIn = std::sync::Arc<dyn Fn(&str, &Value) -> Result<Value, String> + Send + Sync>;
 
 impl Host {
     pub fn new() -> Self {
@@ -19,6 +25,8 @@ impl Host {
             out: Mutex::new(io::stdout()),
             pending: Mutex::new(HashMap::new()),
             seq: AtomicU64::new(0),
+            #[cfg(test)]
+            stand_in: Mutex::default(),
         }
     }
 
@@ -33,6 +41,10 @@ impl Host {
     }
 
     pub fn ask(&self, method: &str, params: Value, timeout: Duration) -> Result<Value, String> {
+        #[cfg(test)]
+        if let Some(f) = crate::rpc::lock(&self.stand_in).clone() {
+            return f(method, &params);
+        }
         let id = self.next_id();
         let (tx, rx) = mpsc::channel();
         self.pending

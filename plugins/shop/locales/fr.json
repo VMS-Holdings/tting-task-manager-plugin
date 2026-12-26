@@ -760,7 +760,12 @@
     "drop_many": "Cliquez sur « Importer un fichier » pour le canal auquel appartient le fichier",
     "empty": "Aucune demande",
     "none_picked": "Aucune demande sélectionnée",
-    "start": "Ajoutez un canal d’assistance pour voir ses demandes ici"
+    "start": "Ajoutez un canal d’assistance pour voir ses demandes ici",
+    "maybe": "Impossible de savoir si la réponse du {at} est partie. Vérifiez dans {name}.",
+    "maybe_yes": "Elle est partie",
+    "again": "Renvoyer",
+    "other_buyer": "Rien ne confirme que cette personne a passé la commande. Vérifiez avant de lui en parler.",
+    "same_buyer": "C'est bien l'acheteur"
   },
   "kind": {
     "ship": "Livraison",
@@ -1132,6 +1137,9 @@
     "not_direct": "Ce canal d’assistance ne permet pas d’envoyer directement les réponses",
     "task": "Impossible de créer la tâche",
     "rounded_numbers": "Excel a tronqué certains numéros. Importez le fichier tel que vous l’avez téléchargé",
-    "cell_too_long": "Une cellule contient trop de texte"
+    "cell_too_long": "Une cellule contient trop de texte",
+    "maybe_sent": "Impossible de savoir si la réponse est partie. Vérifiez avant de la renvoyer",
+    "hand_draft": "Une personne a déjà rédigé une réponse : elle n'a pas été modifiée",
+    "big_file": "Ce fichier est trop volumineux. Divisez-le et importez les parties"
   }
 }

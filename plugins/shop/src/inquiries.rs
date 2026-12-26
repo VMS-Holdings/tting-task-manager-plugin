@@ -9,15 +9,15 @@ use crate::mask;
 use crate::net::Fail;
 use crate::pool::{Pool, lang_name};
 use crate::rpc::{Out, Rpc, ids, must, opt, s, said, user, yes};
-use crate::util::{clip, local, new_id, now};
-use rusqlite::Connection;
+use crate::util::{clip, digits, local, new_id, now};
+use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 pub const METHODS: &[&str] = &[
-    "list", "pull", "paste", "file", "kind_set", "draft_set", "draft_write", "send", "finish", "reopen", "task", "inlet_save",
-    "inlet_check", "inlet_remove", "inlet_on",
+    "list", "pull", "paste", "file", "kind_set", "draft_set", "draft_write", "send", "finish", "reopen", "same", "task",
+    "inlet_save", "inlet_check", "inlet_remove", "inlet_on",
 ];
 pub const KINDS: [&str; 6] = ["ship", "quality", "change", "refund", "product", "other"];
 const INLETS: [&str; 4] = ["channel", "mail", "freshdesk", "file"];
@@ -28,12 +28,13 @@ pub struct Inlet {
     pub id: String,
     pub kind: String,
     pub name: String,
+    pub who: String,
     pub config: Value,
 }
 
 fn inlet(c: &Connection, id: &str) -> Out<Inlet> {
-    db::one(c, "SELECT id, kind, name, config FROM inlets WHERE id = ?1 AND gone = 0", [id], |r| {
-        Ok(Inlet { id: r.get(0)?, kind: r.get(1)?, name: r.get(2)?, config: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or(Value::Null) })
+    db::one(c, "SELECT id, kind, name, who, config FROM inlets WHERE id = ?1 AND gone = 0", [id], |r| {
+        Ok(Inlet { id: r.get(0)?, kind: r.get(1)?, name: r.get(2)?, who: r.get(3)?, config: serde_json::from_str(&r.get::<_, String>(4)?).unwrap_or(Value::Null) })
     })?
     .ok_or_else(|| user("error.gone"))
 }
@@ -112,7 +113,8 @@ fn need(kind: &str) -> &'static [&'static str] {
     }
 }
 
-/// Checks the connection first, so a wrong key is never kept.
+/// Checks the connection first, so a wrong key is never kept. Another account is another inlet: the conversations of the
+/// one before cannot be answered from it.
 fn inlet_save(app: &App, args: &Value, keep: bool) -> Rpc {
     let kind = must(args, "kind")?;
     if !INLETS.contains(&kind.as_str()) {
@@ -139,9 +141,16 @@ fn inlet_save(app: &App, args: &Value, keep: bool) -> Rpc {
     if !keep {
         return Ok(json!({ "who": who }));
     }
-    let id = old.as_ref().map(|i| i.id.clone()).unwrap_or_else(new_id);
+    let moved = old.as_ref().filter(|i| match kind.as_str() {
+        "mail" => !s(&i.config, "address").eq_ignore_ascii_case(&keys.get("address")),
+        "freshdesk" => !s(&i.config, "domain").eq_ignore_ascii_case(&keys.get("domain")),
+        "channel" => opt(typed, "access_key").is_some() && i.who != who,
+        _ => false,
+    });
+    let id = old.as_ref().filter(|_| moved.is_none()).map(|i| i.id.clone()).unwrap_or_else(new_id);
     for k in SECRETS {
-        if let Some(v) = opt(typed, k) {
+        let v = if moved.is_some() { Some(keys.get(k)).filter(|v| !v.is_empty()) } else { opt(typed, k) };
+        if let Some(v) = v {
             app.host.set_secret(&format!("inlet.{id}.{k}"), Some(&v)).map_err(|_| user("error.secret"))?;
         }
     }
@@ -160,34 +169,67 @@ fn inlet_save(app: &App, args: &Value, keep: bool) -> Rpc {
          ON CONFLICT (id) DO UPDATE SET name = excluded.name, who = excluded.who, url = excluded.url, config = excluded.config, error = ''",
         (&id, &kind, clip(&name, 120), &who, s(&config, "url"), config.to_string(), now()),
     )?;
+    if let Some(i) = moved {
+        c.execute("UPDATE inlets SET is_on = (SELECT is_on FROM inlets WHERE id = ?2) WHERE id = ?1", (&id, &i.id))?;
+        inlet_drop(app, &c, &i.id)?;
+    }
     Ok(json!({ "id": id, "who": who }))
 }
 
+fn inlet_drop(app: &App, c: &Connection, id: &str) -> Out<()> {
+    c.execute("UPDATE inlets SET gone = 1, is_on = 0, config = '{}' WHERE id = ?1", [id])?;
+    for k in SECRETS {
+        let _ = app.host.set_secret(&format!("inlet.{id}.{k}"), None);
+    }
+    Ok(())
+}
+
+/// Whether the writer is the one who bought or gets this order. Someone without a name or a contact was put in by the shop.
+fn is_theirs(c: &Connection, who: &Person, line: &str) -> rusqlite::Result<bool> {
+    let squeeze = |s: &str| s.split_whitespace().collect::<String>().to_lowercase();
+    let mine = (squeeze(&who.name), digits(&who.tel), squeeze(&who.email));
+    if mine.0.is_empty() && mine.1.is_empty() && mine.2.is_empty() {
+        return Ok(true);
+    }
+    let same = |a: &str, b: &str| !a.is_empty() && a == b;
+    Ok(db::one(
+        c,
+        "SELECT b.name, b.tel, b.email, o.to_name, o.to_tel FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN buyers b ON b.id = o.buyer_id WHERE l.id = ?1",
+        [line],
+        |r| {
+            let of = |n: usize| r.get::<_, String>(n);
+            Ok(same(&mine.0, &squeeze(&of(0)?)) || same(&mine.0, &squeeze(&of(3)?)) || same(&mine.1, &digits(&of(1)?)) || same(&mine.1, &digits(&of(4)?)) || same(&mine.2, &squeeze(&of(2)?)))
+        },
+    )?
+    .unwrap_or(false))
+}
+
 /// The order, buyer and product a conversation is about: by order number, then by contact, then by product name.
+/// Anyone can write a number. Without a name or a contact that fits, the order is joined and its buyer is not.
 fn join(c: &Connection, a: &Ask) -> rusqlite::Result<(Option<String>, Option<String>, Option<String>)> {
     let text: String = std::iter::once(a.subject.as_str()).chain(a.messages.iter().filter(|m| !m.me).map(|m| m.text.as_str())).collect::<Vec<_>>().join("\n");
-    let numbers: Vec<&str> = text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() >= 4).collect();
-    let mut line = None;
-    for n in numbers {
-        // A short number is an order number only when it is written like one.
-        if n.len() < 8 && !text.contains(&format!("#{n}")) {
-            continue;
-        }
-        line = db::one(
+    // A short number is an order number only when it is written like one.
+    let numbers = text.split(|c: char| !c.is_ascii_digit() && c != '#').filter_map(|n| {
+        let no = n.rsplit('#').next()?;
+        (no.len() >= 8 || no.len() >= 4 && n.contains('#')).then_some(no)
+    });
+    let mut other = None;
+    for n in numbers.take(20) {
+        let line = db::one(
             c,
-            "SELECT l.id, o.buyer_id, l.product_id FROM orders o JOIN order_lines l ON l.order_id = o.id WHERE o.no = ?1 OR o.no = '#' || ?1 ORDER BY o.at DESC LIMIT 1",
+            "SELECT l.id, o.buyer_id, l.product_id FROM orders o JOIN order_lines l ON l.order_id = o.id WHERE o.no IN (?1, '#' || ?1) ORDER BY o.at DESC LIMIT 1",
             [n],
             |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)),
         )?;
-        if line.is_some() {
-            break;
+        if let Some((l, b, p)) = line {
+            if is_theirs(c, &a.who, &l)? {
+                return Ok((Some(l), Some(b), p));
+            }
+            other.get_or_insert(l);
         }
     }
-    if let Some((l, b, p)) = line {
-        return Ok((Some(l), Some(b), p));
-    }
     let buyer = buyers::by_contact(c, &a.who)?;
-    if let Some(b) = &buyer {
+    if let Some(b) = buyer.as_ref().filter(|_| other.is_none()) {
         let last = db::one(
             c,
             "SELECT l.id, l.product_id FROM orders o JOIN order_lines l ON l.order_id = o.id WHERE o.buyer_id = ?1 AND l.state <> 'cancel' ORDER BY o.at DESC LIMIT 1",
@@ -204,7 +246,7 @@ fn join(c: &Connection, a: &Ask) -> rusqlite::Result<(Option<String>, Option<Str
         .filter(|(_, n)| n.chars().count() >= 4 && squeezed.contains(&n.split_whitespace().collect::<String>()))
         .max_by_key(|x| x.1.len())
         .map(|x| x.0);
-    Ok((None, buyer, product))
+    Ok((other, buyer, product))
 }
 
 /// Joins an inquiry to the order its file names, which says more than the words do.
@@ -221,43 +263,86 @@ fn hinted(c: &Connection, inlet: &Inlet, h: &mall::AskHint) -> rusqlite::Result<
     Ok(())
 }
 
+/// Answers typed here have this in front of their key until the service shows its own.
+const OURS: &str = "own:";
+
 /// Puts conversations in. A new message from the buyer opens an answered one again. Returns how many need an answer now.
 pub fn take(c: &Connection, inlet: &Inlet, asks: &[Ask]) -> Out<usize> {
     let mut n = 0;
-    for a in asks {
-        if a.messages.is_empty() || a.ext_id.is_empty() {
-            continue;
-        }
+    for a in asks.iter().filter(|a| !a.ext_id.is_empty()) {
         let old: Option<(String, String)> =
             db::one(c, "SELECT id, state FROM inquiries WHERE inlet_id = ?1 AND ext_id = ?2", (&inlet.id, &a.ext_id), |r| Ok((r.get(0)?, r.get(1)?)))?;
-        let is_new = old.is_none();
+        if a.messages.is_empty() {
+            // Taken away at the service: nothing is left to answer.
+            if let Some((id, _)) = old.filter(|o| a.closed && o.1 == "new") {
+                c.execute("UPDATE inquiries SET state = 'done', try_at = NULL WHERE id = ?1", [&id])?;
+            }
+            continue;
+        }
+        // A message without a time came no later than the one after it.
+        let mut said = a.messages.clone();
+        let mut next = now();
+        for m in said.iter_mut().rev() {
+            if m.at.is_empty() {
+                m.at = next;
+            }
+            next = m.at.clone();
+        }
         let id = old.as_ref().map(|o| o.0.clone()).unwrap_or_else(new_id);
-        if is_new {
+        if old.is_none() {
             let (line, buyer, product) = join(c, a)?;
             c.execute(
                 "INSERT INTO inquiries (id, inlet_id, ext_id, subject, url, at, who_name, who_tel, who_email, buyer_id, line_id, product_id, state)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'new')",
-                rusqlite::params![id, inlet.id, a.ext_id, clip(&a.subject, 300), a.url, a.messages[0].at, a.who.name, a.who.tel, a.who.email, buyer, line, product],
+                rusqlite::params![id, inlet.id, a.ext_id, clip(&a.subject, 300), a.url, said[0].at, a.who.name, a.who.tel, a.who.email, buyer, line, product],
             )?;
         }
-        let mut asked = false;
-        for m in &a.messages {
+        let (mut asked, mut told) = (false, String::new());
+        for m in &said {
+            if m.me && ours(c, &id, m)? {
+                continue;
+            }
             let put = c.execute(
                 "INSERT INTO inquiry_messages (id, inquiry_id, ext_id, at, me, text, file) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (inquiry_id, ext_id) DO NOTHING",
                 (new_id(), &id, &m.ext_id, &m.at, m.me, clip(&m.text, 20000), m.file),
             )?;
             asked |= put > 0 && !m.me;
+            if put > 0 && m.me {
+                told = told.max(m.at.clone());
+            }
         }
-        let last_me: bool = db::one(c, "SELECT me FROM inquiry_messages WHERE inquiry_id = ?1 ORDER BY at DESC, id DESC LIMIT 1", [&id], |r| r.get(0))?.unwrap_or(false);
+        let last: String = db::one(c, "SELECT coalesce(max(at), '') FROM inquiry_messages WHERE inquiry_id = ?1 AND me = 0", [&id], |r| r.get(0))?.unwrap_or_default();
         let was = old.map(|o| o.1).unwrap_or_else(|| "new".into());
-        let state = if last_me { "sent" } else if asked && !a.closed { "new" } else if a.closed && was == "new" { "done" } else { &was };
-        c.execute(
-            "UPDATE inquiries SET state = ?2, at = coalesce((SELECT max(at) FROM inquiry_messages WHERE inquiry_id = ?1 AND me = 0), at) WHERE id = ?1",
-            (&id, state),
-        )?;
+        let state = match (told > String::new() && told >= last, asked, a.closed) {
+            (true, ..) => "sent",
+            (_, true, false) => "new",
+            (_, true, true) => "done",
+            (.., true) if was == "new" => "done",
+            _ => &was,
+        }
+        .to_string();
+        c.execute("UPDATE inquiries SET state = ?2, at = CASE WHEN ?3 = '' THEN at ELSE ?3 END WHERE id = ?1", (&id, &state, &last))?;
+        if state == "sent" && was != "sent" {
+            c.execute("UPDATE inquiries SET try_at = NULL, draft = '', draft_by = '' WHERE id = ?1", [&id])?;
+        }
         n += usize::from(state == "new" && asked);
     }
     Ok(n)
+}
+
+/// Whether this is an answer typed here that now comes back with the service's key.
+fn ours(c: &Connection, id: &str, m: &Said) -> rusqlite::Result<bool> {
+    let squeeze = |s: &str| s.split_whitespace().collect::<String>();
+    let text = squeeze(&m.text);
+    let typed = db::all(c, "SELECT id, text FROM inquiry_messages WHERE inquiry_id = ?1 AND me = 1 AND ext_id LIKE 'own:%'", [id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let Some((own, _)) = typed.into_iter().find(|t| squeeze(&t.1) == text) else {
+        return Ok(false);
+    };
+    let known = db::one(c, "SELECT 1 FROM inquiry_messages WHERE inquiry_id = ?1 AND ext_id = ?2", (id, &m.ext_id), |_| Ok(()))?.is_some();
+    if !known {
+        c.execute("UPDATE inquiry_messages SET ext_id = ?2 WHERE id = ?1", (&own, &m.ext_id))?;
+    }
+    Ok(!known)
 }
 
 fn pull_one(app: &App, id: &str) -> Out<usize> {
@@ -279,7 +364,7 @@ fn pull_one(app: &App, id: &str) -> Out<usize> {
         let mut c = app.db()?;
         match read {
             Ok(p) => {
-                let tx = c.transaction()?;
+                let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 n += take(&tx, &i, &p.asks)?;
                 tx.execute("UPDATE inlets SET cursor = ?2, last_at = ?3, error = '' WHERE id = ?1", (id, p.cursor.to_string(), now()))?;
                 tx.commit()?;
@@ -332,6 +417,7 @@ Rules for `reply`:
 - Use only the facts given. When a fact is missing, say that the shop will check and tell them. Never invent a date, a policy, a price or a stock.
 - Never promise a refund, a new item or compensation. Say what the shop will check or ask what is needed.
 - Words like [name], [phone], [email] and [address] hide private data. Do not write them.
+- `order_of_someone_else`: `true` means the writer names an order that may not be theirs. Say nothing about that order. Ask for the name and the phone number it was placed with.
 - Plain text only.";
 
 /// What is on file about the people of an inquiry: its writer, the buyer and the receiver.
@@ -347,6 +433,9 @@ fn people(c: &Connection, id: &str) -> rusqlite::Result<Vec<(&'static str, Strin
     Ok(["name", "name", "name", "address", "phone", "phone", "email"].into_iter().zip(found).collect())
 }
 
+/// The writer names an order whose buyer they are not known to be.
+const OTHER: &str = "(o.id IS NOT NULL AND i.buyer_id IS NOT o.buyer_id)";
+
 struct Facts {
     input: Value,
     last: String,
@@ -354,10 +443,14 @@ struct Facts {
 
 /// What the model gets: the conversation with the person hidden, and what is known about the order and the product.
 fn facts(app: &App, c: &Connection, pool: &Pool, id: &str) -> Out<Facts> {
-    let (subject, line, product): (String, Option<String>, Option<String>) =
-        db::one(c, "SELECT subject, line_id, product_id FROM inquiries WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+    let (subject, line, product, other): (String, Option<String>, Option<String>, bool) = db::one(
+        c,
+        &format!("SELECT i.subject, i.line_id, i.product_id, {OTHER} FROM inquiries i LEFT JOIN order_lines l ON l.id = i.line_id LEFT JOIN orders o ON o.id = l.order_id WHERE i.id = ?1"),
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?
     .ok_or_else(|| user("error.gone"))?;
-    let order = match &line {
+    let order = match line.as_ref().filter(|_| !other) {
         Some(l) => db::one(
             c,
             "SELECT o.no, o.at, l.qty, l.state, l.carrier, l.track, l.sent_at, coalesce(p.name, l.given), coalesce(k.name, l.given_option)
@@ -387,7 +480,7 @@ fn facts(app: &App, c: &Connection, pool: &Pool, id: &str) -> Out<Facts> {
             "options": p.skus.iter().map(|k| json!({ "name": k.name, "available": !matches!(pool.state(p, k), "out" | "end") })).collect::<Vec<_>>() })
     });
     Ok(Facts {
-        input: json!({ "now": local(&now()), "subject": mask::hide(&subject, &known), "messages": messages, "order": order, "product": goods, "shop_language": lang_name(&app.lang()) }),
+        input: json!({ "now": local(&now()), "subject": mask::hide(&subject, &known), "messages": messages, "order": order, "order_of_someone_else": other, "product": goods, "shop_language": lang_name(&app.lang()) }),
         last,
     })
 }
@@ -415,32 +508,40 @@ pub fn draft_all(app: &App) -> Out<usize> {
         return Ok(0);
     };
     let c = app.db()?;
-    let list = db::all(
-        &c,
-        "SELECT i.id FROM inquiries i WHERE i.state = 'new' AND i.ai_tries < 3 AND i.draft_for IS NOT
-           (SELECT m.id FROM inquiry_messages m WHERE m.inquiry_id = i.id AND m.me = 0 ORDER BY m.at DESC, m.id DESC LIMIT 1) ORDER BY i.at DESC LIMIT 30",
-        [],
-        |r| r.get::<_, String>(0),
-    )?;
-    let pool = Pool::load(&c, app.fx(&c)?)?;
-    let mut n = 0;
-    for id in list {
-        draft(app, &c, &pool, &id, false)?;
-        n += 1;
+    let (mut n, mut failed) = (0, 0);
+    // One at a time: those that come in meanwhile are written too.
+    loop {
+        let next = db::one(
+            &c,
+            &format!("SELECT i.id FROM inquiries i WHERE i.state = 'new' AND i.ai_tries < 3 AND i.draft_for IS NOT ({LAST_ASK}) ORDER BY i.ai_tries, i.at DESC LIMIT 1"),
+            [],
+            |r| r.get::<_, String>(0),
+        )?;
+        let Some(id) = next else { return Ok(n) };
+        match draft(app, &c, &Pool::load(&c, app.fx(&c)?)?, &id, false) {
+            Ok(()) => (n, failed) = (n + 1, 0),
+            Err(e) => {
+                failed += 1;
+                if failed >= 3 {
+                    return Err(e);
+                }
+            }
+        }
     }
-    Ok(n)
 }
+
+const LAST_ASK: &str = "SELECT m.id FROM inquiry_messages m WHERE m.inquiry_id = i.id AND m.me = 0 ORDER BY m.at DESC, m.id DESC LIMIT 1";
 
 /// `hide`: also covers the people in the messages, for readers outside this screen.
 pub fn rows(c: &Connection, limit: i64, hide: bool) -> rusqlite::Result<Vec<Value>> {
     let mut talks: HashMap<String, Vec<Value>> = HashMap::new();
     let list = db::all(
         c,
-        "SELECT i.id, i.inlet_id, i.kind, i.subject, i.url, i.at, i.who_name, i.buyer_id, b.name, b.no, b.note, i.line_id, i.product_id, p.name, i.state, i.draft, i.draft_by, i.task_ref,
-           o.no, o.channel_id, coalesce(lp.name, l.given), coalesce(k.name, l.given_option), l.qty, l.amount, l.state, l.carrier, l.track, i.kind_by
+        &format!("SELECT i.id, i.inlet_id, i.kind, i.subject, i.url, i.at, i.who_name, i.buyer_id, b.name, b.no, b.note, i.line_id, i.product_id, p.name, i.state, i.draft, i.draft_by, i.task_ref,
+           o.no, o.channel_id, coalesce(lp.name, l.given), coalesce(k.name, l.given_option), l.qty, l.amount, l.state, l.carrier, l.track, i.kind_by, {OTHER}, i.try_at, i.try_text
          FROM inquiries i LEFT JOIN buyers b ON b.id = i.buyer_id LEFT JOIN products p ON p.id = i.product_id LEFT JOIN order_lines l ON l.id = i.line_id LEFT JOIN orders o ON o.id = l.order_id
            LEFT JOIN products lp ON lp.id = l.product_id LEFT JOIN skus k ON k.id = l.sku_id
-         ORDER BY i.state = 'new' DESC, i.at DESC LIMIT ?1",
+         ORDER BY i.state = 'new' DESC, i.at DESC LIMIT ?1"),
         [limit],
         |r| {
             let who: String = r.get::<_, Option<String>>(8)?.unwrap_or(r.get(6)?);
@@ -453,7 +554,7 @@ pub fn rows(c: &Connection, limit: i64, hide: bool) -> rusqlite::Result<Vec<Valu
                 "at": local(&r.get::<_, String>(5)?), "who": buyers::mask_name(&who), "buyer_id": r.get::<_, Option<String>>(7)?, "buyer_no": r.get::<_, Option<String>>(9)?,
                 "note": r.get::<_, Option<String>>(10)?, "line_id": r.get::<_, Option<String>>(11)?, "product_id": r.get::<_, Option<String>>(12)?, "product": r.get::<_, Option<String>>(13)?,
                 "state": r.get::<_, String>(14)?, "draft": r.get::<_, String>(15)?, "draft_by": r.get::<_, String>(16)?, "task": r.get::<_, String>(17)?, "order": order.transpose()?,
-                "sorted": !r.get::<_, String>(27)?.is_empty(),
+                "sorted": !r.get::<_, String>(27)?.is_empty(), "other": r.get::<_, bool>(28)?, "tried": r.get::<_, Option<String>>(29)?.map(|at| json!({ "at": local(&at), "text": r.get::<_, String>(30).unwrap_or_default() })),
             }))
         },
     )?;
@@ -472,7 +573,10 @@ pub fn rows(c: &Connection, limit: i64, hide: bool) -> rusqlite::Result<Vec<Valu
             for m in &mut talk {
                 m["text"] = json!(mask::hide(&s(m, "text"), &known));
             }
-            v["subject"] = json!(mask::hide(&s(&v, "subject"), &known));
+            for k in ["subject", "draft", "note"] {
+                v[k] = json!(mask::hide(&s(&v, k), &known));
+            }
+            v["tried"]["text"] = json!(mask::hide(&s(&v["tried"], "text"), &known));
         }
         v["talk"] = json!(talk);
         out.push(v);
@@ -480,7 +584,8 @@ pub fn rows(c: &Connection, limit: i64, hide: bool) -> rusqlite::Result<Vec<Valu
     Ok(out)
 }
 
-/// Sends the answer where the question came from. Only a person's button calls this.
+/// Sends the answer where the question came from. Only a person's button calls this. `again`: they know that the one before
+/// may have gone out.
 fn send(app: &App, args: &Value) -> Rpc {
     let id = must(args, "id")?;
     let text = must(args, "text")?;
@@ -499,27 +604,45 @@ fn send(app: &App, args: &Value) -> Rpc {
         return Err(user("error.answered"));
     }
     let i = inlet(&c, &inlet_id)?;
+    if i.kind == "file" {
+        return Err(user("error.not_direct"));
+    }
+    type Try = (Option<String>, String, String);
+    let before: Try = db::one(&c, "SELECT try_at, try_key, try_text FROM inquiries WHERE id = ?1", [&id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.unwrap_or_default();
+    if before.0.is_some() && !yes(args, "again") {
+        return Err(user("error.maybe_sent"));
+    }
     let last: String = db::one(&c, "SELECT ext_id FROM inquiry_messages WHERE inquiry_id = ?1 AND me = 0 ORDER BY at DESC, id DESC LIMIT 1", [&id], |r| r.get(0))?.unwrap_or_default();
-    drop(c);
     let empty = json!({});
     let keys = Keys { app, id: Some(&i.id), typed: &empty, config: &i.config };
-    let key = match i.kind.as_str() {
-        "channel" => channeltalk::reply(&*app.http, &keys.get("access_key"), &keys.get("access_secret"), &i.name, &ext, &text)?,
-        "freshdesk" => freshdesk::reply(&*app.http, &keys.get("domain"), &keys.get("api_key"), &ext, &text)?,
-        "mail" => mail::reply(&keys.mailbox(), &who, &subject, &if ext == last { last } else { format!("{ext} {last}") }, &text)?,
-        _ => return Err(user("error.not_direct")),
+    let same = before.0.is_some() && before.2 == text && !before.1.is_empty();
+    let key = if same { before.1.clone() } else { mail::new_id(&keys.get("address")) };
+    let trying = |t: &Try| c.execute("UPDATE inquiries SET try_at = ?2, try_key = ?3, try_text = ?4 WHERE id = ?1", (&id, &t.0, &t.1, &t.2));
+    trying(&(Some(now()), key.clone(), text.clone()))?;
+    let sent = match i.kind.as_str() {
+        "channel" => channeltalk::reply(&*app.http, &keys.get("access_key"), &keys.get("access_secret"), &i.name, &ext, &text),
+        "freshdesk" => freshdesk::reply(&*app.http, &keys.get("domain"), &keys.get("api_key"), &ext, &text),
+        _ => mail::reply(&keys.mailbox(), &mail::Answer { id: &key, to: &who, subject: &subject, thread: &ext, last: &last, text: &text }).map(|_| key),
     };
-    answered(&app.db()?, &id, &key, &text)?;
+    match sent {
+        Ok(key) => answered(&c, &id, &key, &text)?,
+        Err(f) if f.unsure() => return Err(user("error.maybe_sent")),
+        Err(f) => {
+            // This one did not go out; the one before it still may have.
+            trying(&before)?;
+            return Err(f.into());
+        }
+    }
     Ok(Value::Null)
 }
 
 fn answered(c: &Connection, id: &str, key: &str, text: &str) -> Out<()> {
-    let key = if key.is_empty() { new_id() } else { key.to_string() };
+    let key = if key.is_empty() { format!("{OURS}{}", new_id()) } else { key.to_string() };
     c.execute(
         "INSERT INTO inquiry_messages (id, inquiry_id, ext_id, at, me, text) VALUES (?1, ?2, ?3, ?4, 1, ?5) ON CONFLICT (inquiry_id, ext_id) DO NOTHING",
         (new_id(), id, key, now(), text),
     )?;
-    c.execute("UPDATE inquiries SET state = 'sent', draft = '', draft_by = '' WHERE id = ?1", [id])?;
+    c.execute("UPDATE inquiries SET state = 'sent', draft = '', draft_by = '', try_at = NULL WHERE id = ?1", [id])?;
     Ok(())
 }
 
@@ -542,14 +665,33 @@ fn task(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "ref": task_ref }))
 }
 
-pub fn set_draft(c: &Connection, id: &str, text: &str) -> Out<()> {
-    let n = c.execute("UPDATE inquiries SET draft = ?2, draft_by = 'hand' WHERE id = ?1 AND state = 'new'", (id, clip(text, 8000)))?;
+fn set_draft(c: &Connection, id: &str, text: &str) -> Out<()> {
+    let by = if text.trim().is_empty() { "" } else { "hand" };
+    let n = c.execute("UPDATE inquiries SET draft = ?2, draft_by = ?3 WHERE id = ?1 AND state = 'new'", (id, clip(text, 8000), by))?;
     if n == 0 { Err(user("error.gone")) } else { Ok(()) }
+}
+
+/// A draft from an AI outside. What a person wrote stays.
+pub fn offer_draft(c: &Connection, id: &str, text: &str) -> Out<()> {
+    let by: String = db::one(c, "SELECT draft_by FROM inquiries WHERE id = ?1 AND state = 'new'", [id], |r| r.get(0))?.ok_or_else(|| user("error.gone"))?;
+    if by == "hand" {
+        return Err(user("error.hand_draft"));
+    }
+    c.execute(&format!("UPDATE inquiries AS i SET draft = ?2, draft_by = 'ai', draft_for = coalesce(({LAST_ASK}), '') WHERE i.id = ?1"), (id, clip(text, 8000)))?;
+    Ok(())
 }
 
 pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
     match method {
-        "list" => Ok(json!(rows(&app.db()?, 1000, false)?)),
+        "list" => {
+            let mut list = rows(&app.db()?, 1000, false)?;
+            for r in list.iter_mut().filter(|r| r["tried"].is_object()) {
+                if app.is_busy(&format!("send.{}", s(r, "id"))) {
+                    (r["tried"], r["sending"]) = (Value::Null, json!(true));
+                }
+            }
+            Ok(json!(list))
+        }
         "pull" => {
             let list = ids(args);
             app.clone().within(move |app| if list.is_empty() { pull_all(app) } else { pull_these(app, &list) })
@@ -560,7 +702,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let text = must(args, "text")?;
             let key = new_id();
             let ask = Ask { ext_id: key.clone(), messages: vec![Said { ext_id: "1".into(), at: now(), me: false, text, file: false }], ..Default::default() };
-            let tx = c.transaction()?;
+            let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
             take(&tx, &i, &[ask])?;
             tx.execute("UPDATE inlets SET last_at = ?2 WHERE id = ?1", (&i.id, now()))?;
             let id: String = db::one(&tx, "SELECT id FROM inquiries WHERE inlet_id = ?1 AND ext_id = ?2", (&i.id, &key), |r| r.get(0))?.unwrap_or_default();
@@ -572,10 +714,11 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let table = app.table(args)?;
             let mut c = app.db()?;
             let i = inlet(&c, &must(args, "inlet_id")?)?;
-            let asks = mall::asks(&s(&i.config, "mall"), &table).map_err(user)?;
-            let tx = c.transaction()?;
+            let base = app.base(&c)?;
+            let asks = mall::asks(&base, &table).map_err(user)?;
+            let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
             let n = take(&tx, &i, &asks)?;
-            for h in mall::ask_hints(&s(&i.config, "mall"), &table) {
+            for h in mall::ask_hints(&base, &table) {
                 hinted(&tx, &i, &h)?;
             }
             tx.execute("UPDATE inlets SET last_at = ?2, error = '' WHERE id = ?1", (&i.id, now()))?;
@@ -616,12 +759,21 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             if s(args, "state") == "sent" {
                 answered(&c, &id, "", &must(args, "text")?)?;
             } else {
-                c.execute("UPDATE inquiries SET state = 'done' WHERE id = ?1", [&id])?;
+                c.execute("UPDATE inquiries SET state = 'done', try_at = NULL WHERE id = ?1", [&id])?;
             }
             Ok(Value::Null)
         }
         "reopen" => {
             app.db()?.execute("UPDATE inquiries SET state = 'new' WHERE id = ?1", [must(args, "id")?])?;
+            Ok(Value::Null)
+        }
+        // The person says that the writer is the buyer of the order they name.
+        "same" => {
+            app.db()?.execute(
+                "UPDATE inquiries SET (buyer_id, product_id) = (SELECT o.buyer_id, coalesce(l.product_id, inquiries.product_id) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.id = inquiries.line_id)
+                 WHERE id = ?1 AND line_id IS NOT NULL",
+                [must(args, "id")?],
+            )?;
             Ok(Value::Null)
         }
         "task" => task(app, args),
@@ -631,10 +783,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         }
         "inlet_remove" => {
             let id = must(args, "id")?;
-            app.db()?.execute("UPDATE inlets SET gone = 1, is_on = 0, config = '{}' WHERE id = ?1", [&id])?;
-            for k in SECRETS {
-                let _ = app.host.set_secret(&format!("inlet.{id}.{k}"), None);
-            }
+            inlet_drop(app, &app.db()?, &id)?;
             Ok(Value::Null)
         }
         _ => {
@@ -643,3 +792,6 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

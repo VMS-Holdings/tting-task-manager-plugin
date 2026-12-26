@@ -122,6 +122,7 @@ CREATE TABLE orders (
   UNIQUE (channel_id, ext_id)
 ) STRICT;
 CREATE INDEX orders_at ON orders (at);
+CREATE INDEX orders_no ON orders (no);
 CREATE INDEX orders_buyer ON orders (buyer_id);
 
 -- in_file: 1 until the shop's file with this shipment is saved. detail: why the shop did not take the shipment.
@@ -181,6 +182,8 @@ CREATE TABLE inquiries (
   state TEXT NOT NULL DEFAULT 'new', -- new, sent, done
   -- draft_by: ai or hand. draft_for: the message it answers.
   draft TEXT NOT NULL DEFAULT '', draft_by TEXT NOT NULL DEFAULT '', draft_for TEXT NOT NULL DEFAULT '', ai_tries INTEGER NOT NULL DEFAULT 0, task_ref TEXT NOT NULL DEFAULT '',
+  -- An answer on its way: kept until it is known to be there, so it is not sent twice.
+  try_at TEXT, try_key TEXT NOT NULL DEFAULT '', try_text TEXT NOT NULL DEFAULT '',
   UNIQUE (inlet_id, ext_id)
 ) STRICT;
 CREATE INDEX inquiries_state ON inquiries (state, at);

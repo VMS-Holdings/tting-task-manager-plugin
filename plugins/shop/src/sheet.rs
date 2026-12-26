@@ -115,9 +115,9 @@ struct Grid {
 }
 
 /// What is in the zip, whatever its list of sizes says.
-fn fits(bytes: &[u8]) -> Result<(), &'static str> {
+fn fits(bytes: &[u8], max: u64) -> Result<(), &'static str> {
     let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| BAD)?;
-    let mut left = MAX_UNPACKED;
+    let mut left = max;
     for i in 0..zip.len() {
         let part = zip.by_index(i).map_err(|_| BAD)?;
         left -= io::copy(&mut part.take(left), &mut io::sink()).map_err(|_| BAD)?;
@@ -130,7 +130,7 @@ fn fits(bytes: &[u8]) -> Result<(), &'static str> {
 
 fn workbook(bytes: Vec<u8>) -> Result<Table, &'static str> {
     let mut book = if bytes.starts_with(b"PK") {
-        fits(&bytes)?;
+        fits(&bytes, MAX_UNPACKED)?;
         calamine::open_workbook_auto_from_rs(Cursor::new(bytes)).map_err(|e| match e {
             calamine::Error::Xlsx(XlsxError::Password) => PASSWORD,
             _ => BAD,
@@ -1034,11 +1034,10 @@ mod tests {
 
         let mut zip = zip::ZipWriter::new(Cursor::new(vec![]));
         zip.start_file("xl/sharedStrings.xml", zip::write::SimpleFileOptions::default()).unwrap();
-        let blank = vec![b' '; 1 << 20];
-        for _ in 0..=(MAX_UNPACKED >> 20) {
-            zip.write_all(&blank).unwrap();
-        }
-        assert_eq!(parse(zip.finish().unwrap().into_inner(), None), Err(BIG));
+        zip.write_all(&vec![b' '; 1 << 20]).unwrap();
+        let packed = zip.finish().unwrap().into_inner();
+        assert!(packed.len() < 1 << 12);
+        assert_eq!((fits(&packed, 1 << 21), fits(&packed, 1 << 19)), (Ok(()), Err(BIG)));
     }
 
     #[test]

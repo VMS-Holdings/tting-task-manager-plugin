@@ -760,7 +760,12 @@
     "drop_many": "Clique em “Importar planilha” no canal a que o arquivo pertence",
     "empty": "Nenhum atendimento",
     "none_picked": "Nenhum atendimento selecionado",
-    "start": "Adicione um canal de atendimento e os atendimentos dele aparecem aqui"
+    "start": "Adicione um canal de atendimento e os atendimentos dele aparecem aqui",
+    "maybe": "Não dá para saber se a resposta de {at} foi enviada. Confira em {name}.",
+    "maybe_yes": "Foi enviada",
+    "again": "Enviar de novo",
+    "other_buyer": "Não está confirmado que esta pessoa fez o pedido. Verifique antes de passar informações.",
+    "same_buyer": "É quem comprou"
   },
   "kind": {
     "ship": "Entrega",
@@ -1132,6 +1137,9 @@
     "not_direct": "Este canal de atendimento não envia respostas diretamente",
     "task": "Não foi possível criar a tarefa",
     "rounded_numbers": "O Excel cortou alguns números. Importe o arquivo exatamente como foi baixado",
-    "cell_too_long": "Há texto demais em uma célula"
+    "cell_too_long": "Há texto demais em uma célula",
+    "maybe_sent": "Não dá para saber se a resposta foi enviada. Confira antes de enviar de novo",
+    "hand_draft": "Já existe uma resposta escrita por uma pessoa, então nada foi alterado",
+    "big_file": "O arquivo é grande demais para ser lido. Divida e envie em partes"
   }
 }

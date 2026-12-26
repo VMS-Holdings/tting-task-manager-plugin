@@ -35,8 +35,15 @@ const stamp = (days, i) => {
   return `${day} ${pad(Math.floor(minute / 60))}:${pad(minute % 60)}:00`
 }
 
-export async function seed(p, s) {
+/** The plugin goes on writing after it answers, so a write here waits for its turn. */
+function open(p) {
   const db = new DatabaseSync(join(p.data, 'shop.sqlite'))
+  db.exec('PRAGMA busy_timeout = 10000')
+  return db
+}
+
+export async function seed(p, s) {
+  const db = open(p)
   await p.call('base.fx_read')
   const { base } = await p.call('base.meta')
   const cur = base === 'CNY' ? 'JPY' : 'CNY', home = (v) => Math.round(v * HOME[base] * 100) / 100
@@ -107,7 +114,7 @@ export async function seed(p, s) {
   Object.entries(ran).forEach(([id, k], i) => db.prepare('INSERT INTO jobs (id, last_at, result) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at, result = excluded.result').run(id, at(4 + i * 3), JSON.stringify({ n: k })))
   db.close()
   return () => {
-    const after = new DatabaseSync(join(p.data, 'shop.sqlite'))
+    const after = open(p)
     channels.forEach((c, i) => after.prepare("UPDATE channels SET kind = ?, last_at = ?, config = ? WHERE id = ?").run(kinds[i], at(6), kinds[i] === 'shopify' ? '{"store":"example.myshopify.com","client_id":"example"}' : '{}', c.id))
     after.close()
   }

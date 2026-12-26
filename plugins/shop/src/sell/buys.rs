@@ -92,8 +92,8 @@ impl Terms {
     }
 }
 
-/// A purchase to be ordered: for an order line, or `(sku, qty)` for the warehouse.
-pub fn add(c: &Connection, line: Option<&str>, stock: Option<(&str, i64)>) -> Out<()> {
+/// A purchase to be ordered: for an order line, or `(sku, qty, auto)` for the warehouse.
+pub fn add(c: &Connection, line: Option<&str>, stock: Option<(&str, i64, bool)>) -> Out<()> {
     let day = today().replace('-', "");
     let no = db::next_no(c, &format!("B{}-", &day[2..]), 2)?;
     match (line, stock) {
@@ -102,12 +102,40 @@ pub fn add(c: &Connection, line: Option<&str>, stock: Option<(&str, i64)>) -> Ou
              SELECT ?1, ?2, id, product_id, sku_id, qty, 'buy', ?3 FROM order_lines WHERE id = ?4",
             (new_id(), no, now(), line),
         )?,
-        (None, Some((sku, qty))) => c.execute(
-            "INSERT INTO purchase_lines (id, no, product_id, sku_id, qty, state, created_at) SELECT ?1, ?2, product_id, id, ?3, 'buy', ?4 FROM skus WHERE id = ?5",
-            (new_id(), no, qty, now(), sku),
+        (None, Some((sku, qty, auto))) => c.execute(
+            "INSERT INTO purchase_lines (id, no, product_id, sku_id, qty, state, created_at, auto) SELECT ?1, ?2, product_id, id, ?3, 'buy', ?4, ?6 FROM skus WHERE id = ?5",
+            (new_id(), no, qty, now(), sku, auto),
         )?,
         _ => 0,
     };
+    Ok(())
+}
+
+/// Keeps on the list of what to buy whatever our warehouse lacks for the lines it has to send. A person orders it.
+pub fn cover(c: &Connection) -> Out<()> {
+    let next = crate::jobs::is_on(c, "pool.next")?;
+    let short: Vec<(String, i64)> = db::all(
+        c,
+        "SELECT x.id, max(x.short, x.moq) FROM (
+           SELECT k.id, sum(l.qty) - k.stock
+               - coalesce((SELECT sum(b.qty) FROM purchase_lines b WHERE b.sku_id = k.id AND b.line_id IS NULL AND (b.state = 'bought' OR (b.state = 'buy' AND b.auto = 0))), 0) short,
+             (SELECT f.moq FROM offers f WHERE f.product_id = k.product_id ORDER BY ?1 AND f.state <> 'ok', f.pos LIMIT 1) moq
+           FROM order_lines l JOIN ship_ways w ON w.id = l.way_id JOIN skus k ON k.id = l.sku_id WHERE l.state = 'ship' AND w.sender = 'ours' GROUP BY k.id) x
+         WHERE x.short > 0 AND x.moq IS NOT NULL",
+        [next],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    for (id, sku) in db::all(c, "SELECT id, sku_id FROM purchase_lines WHERE state = 'buy' AND auto = 1", [], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        match short.iter().find(|x| x.0 == sku) {
+            Some((_, qty)) => c.execute("UPDATE purchase_lines SET qty = ?2 WHERE id = ?1", (&id, qty))?,
+            None => c.execute("DELETE FROM purchase_lines WHERE id = ?1", [&id])?,
+        };
+    }
+    for (sku, qty) in short {
+        if db::count(c, "SELECT count(*) FROM purchase_lines WHERE sku_id = ?1 AND state = 'buy' AND auto = 1", [&sku])? == 0 {
+            add(c, None, Some((&sku, qty, true)))?;
+        }
+    }
     Ok(())
 }
 
@@ -266,10 +294,11 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             for i in args["items"].as_array().into_iter().flatten() {
                 let qty = int(i, "qty");
                 if qty > 0 {
-                    add(&tx, None, Some((&must(i, "sku_id")?, qty)))?;
+                    add(&tx, None, Some((&must(i, "sku_id")?, qty, false)))?;
                     n += 1;
                 }
             }
+            cover(&tx)?;
             tx.commit()?;
             Ok(json!({ "n": n }))
         }
@@ -294,6 +323,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
                     n += b.qty;
                 }
             }
+            cover(&tx)?;
             tx.commit()?;
             Ok(json!({ "n": n }))
         }

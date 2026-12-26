@@ -29,6 +29,8 @@ pub fn open(db: &Path) -> rusqlite::Result<Connection> {
     conn.busy_timeout(Duration::from_secs(10))?;
     conn.pragma_update(None, "foreign_keys", true)?;
     migrate(&mut conn)?;
+    // A transaction that reads before it writes cannot wait for another writer: it has to be the writer from its first line.
+    conn.set_transaction_behavior(TransactionBehavior::Immediate);
     Ok(conn)
 }
 

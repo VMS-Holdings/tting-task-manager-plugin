@@ -238,7 +238,7 @@ fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
         return Err(user("error.need_kind"));
     }
     let base = app.base(&c)?;
-    let id = old.as_ref().map(|o| o.id.clone()).unwrap_or_else(new_id);
+    let mut id = old.as_ref().map(|o| o.id.clone()).unwrap_or_else(new_id);
     let typed = &args["values"];
     let (mut name, mut cur) = (s(args, "name"), s(args, "currency"));
     let (mut config, mut detail) = (json!({ "unpaid": yes(typed, "unpaid") }), String::new());
@@ -247,6 +247,12 @@ fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
         let store = shopify::domain(&opt(typed, "store").unwrap_or_else(|| was("store"))).map_err(|_| user("error.store"))?;
         if old.is_some() && store != was("store") && db::count(&c, "SELECT count(*) FROM listings WHERE channel_id = ?1 AND ext_id <> ''", [&id])? > 0 {
             return Err(user("error.store_used"));
+        }
+        // A store connected before, removed since or not, stays one shop with its orders and products.
+        if old.is_none()
+            && let Some(known) = db::one(&c, "SELECT id FROM channels WHERE kind = 'shopify' AND config ->> 'store' = ?1 ORDER BY gone, pos LIMIT 1", [&store], |r| r.get(0))?
+        {
+            id = known;
         }
         let client = opt(typed, "client_id").unwrap_or_else(|| was("client_id"));
         let secret = opt(typed, "client_secret").or_else(|| old.as_ref().and_then(|_| app.host.secret(&format!("channel.{id}.client_secret"))));
@@ -294,7 +300,7 @@ fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
         "INSERT INTO channels (id, kind, name, seller, currency, fee, is_on, config, detail, pos)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, (SELECT coalesce(max(pos), 0) + 1 FROM channels))
          ON CONFLICT (id) DO UPDATE SET name = excluded.name, seller = excluded.seller, currency = excluded.currency, fee = excluded.fee, config = excluded.config,
-           detail = excluded.detail, error = ''",
+           detail = excluded.detail, error = '', is_on = max(is_on, gone), gone = 0",
         rusqlite::params![id, kind, clip(&name, 120), clip(&s(args, "seller"), 120), cur, fee, config.to_string(), detail],
     )?;
     drop(c);
@@ -312,7 +318,7 @@ fn channel_remove(app: &App, id: &str) -> Rpc {
     if waiting > 0 {
         return Err(user("error.channel_used"));
     }
-    c.execute("UPDATE channels SET gone = 1, is_on = 0, config = '{}' WHERE id = ?1", [id])?;
+    c.execute("UPDATE channels SET gone = 1, is_on = 0, config = CASE kind WHEN 'shopify' THEN json_object('store', config ->> 'store') ELSE '{}' END WHERE id = ?1", [id])?;
     crate::rpc::lock(&app.tokens).remove(id);
     let _ = app.host.set_secret(&format!("channel.{id}.client_secret"), None);
     Ok(Value::Null)
@@ -400,8 +406,10 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             app.clone().within(move |app| {
                 let mut error = String::new();
                 for id in &list {
-                    if let Err(e) = jobs::run(app, id) {
-                        error = e.1;
+                    match jobs::run(app, id) {
+                        Ok(v) if v["error"].as_str().is_some_and(|e| !e.is_empty()) => error = s(&v, "error"),
+                        Ok(_) => {}
+                        Err(e) => error = e.1,
                     }
                 }
                 Ok(json!({ "n": list.len(), "error": error }))

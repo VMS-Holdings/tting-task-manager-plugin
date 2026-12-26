@@ -132,6 +132,7 @@ fn option(sku: &str, option: &str, price: f64) -> DraftVariant {
         sku: sku.into(),
         option: option.into(),
         price,
+        on: true,
     }
 }
 
@@ -414,6 +415,38 @@ fn does_not_make_the_same_code_twice() {
         asked(&log, "Status")[0],
         json!({ "product": { "id": PRODUCT, "status": "ACTIVE" } })
     );
+}
+
+#[test]
+fn corrects_what_a_product_found_again_costs_and_sells() {
+    let log = Log::default();
+    let http = mock(&log, |name, _| match name {
+        "Find" => data(json!({ "product": product("ACTIVE", json!([
+            variant("v1", "P000117-01", "14200"),
+            variant("v2", "P000117-02", "14200"),
+            variant("v3", "", "1"),
+        ])) })),
+        "Stock" => data(json!({ "nodes": [] })),
+        other => usual(other),
+    });
+    let mut d = draft(
+        vec![
+            option("P000117-01", "검정", 15000.0),
+            option("P000117-02", "흰색", 14200.0),
+        ],
+        vec![],
+    );
+    d.variants[1].on = false;
+    let made = shop(&http).create(&d).unwrap();
+    assert_eq!(
+        asked(&log, "Change"),
+        [
+            json!({ "id": PRODUCT, "variants": [{ "id": "v1", "price": "15000" }] }),
+            json!({ "id": PRODUCT, "variants": [{ "id": "v2", "inventoryPolicy": "DENY", "inventoryItem": { "tracked": true } }] }),
+        ]
+    );
+    assert_eq!((made.variants[0].price, made.variants[1].on), (15000.0, false));
+    assert!(asked(&log, "Make").is_empty());
 }
 
 #[test]

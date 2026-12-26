@@ -7,10 +7,10 @@ use crate::link::{Found, domeggook, page};
 use crate::net::Fail;
 use crate::rpc::{Out, Rpc, ids, int, list, must, num, opt, s, user};
 use crate::util::{ago, clip, local, new_id, now};
-use crate::{jobs, sell};
+use crate::{collect, jobs, sell};
 use rusqlite::{Connection, Row};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub const METHODS: &[&str] = &[
@@ -488,17 +488,18 @@ fn offer_args(v: &Value) -> Out<NewOffer> {
     })
 }
 
-fn save(app: &App, args: &Value) -> Rpc {
-    let name = must(args, "name")?;
-    let offer = offer_args(&args["offer"])?;
+fn save(app: &Arc<App>, args: &Value) -> Rpc {
     let mut c = app.db()?;
     let tx = c.transaction()?;
     let skus: Vec<&Value> = args["skus"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
     if skus.is_empty() {
         return Err(user("error.need_sku"));
     }
+    let mut stock_changed = false;
     let id = match opt(args, "id") {
         None => {
+            let name = must(args, "name")?;
+            let offer = offer_args(&args["offer"])?;
             let new: Vec<NewSku> = skus
                 .iter()
                 .map(|k| NewSku {
@@ -525,39 +526,61 @@ fn save(app: &App, args: &Value) -> Rpc {
             add_product(&tx, p, &new, Some(&offer))?
         }
         Some(id) => {
-            update(&tx, &id, &name, args, &offer, &skus)?;
+            stock_changed = update(&tx, &id, args, &skus)?;
             id
         }
     };
     images(app, &tx, &id, args)?;
+    if stock_changed {
+        sell::cover(&tx)?;
+    }
     tx.commit()?;
     jobs::costs_changed(app)?;
+    if stock_changed {
+        sell::settle_later(app);
+    }
     Ok(json!({ "id": id }))
 }
 
-fn update(c: &Connection, id: &str, name: &str, args: &Value, offer: &NewOffer, skus: &[&Value]) -> Out<()> {
+/// Changes a product. What is left out stays: it may have changed since the screen was opened.
+/// `true`: stock was typed or an option was taken off, so what can be sold may have changed.
+fn update(c: &Connection, id: &str, args: &Value, skus: &[&Value]) -> Out<bool> {
     let no: String = db::one(c, "SELECT no FROM products WHERE id = ?1 AND gone = 0", [id], |r| r.get(0))?
         .ok_or_else(|| user("error.no_product"))?;
+    let given = |v: &Value, k: &str| v[k].as_str().map(|x| x.trim().to_string());
+    if given(args, "name").is_some_and(|n| n.is_empty()) {
+        return Err(user("error.need_name"));
+    }
     c.execute(
-        "UPDATE products SET name_by = CASE WHEN name = ?2 THEN name_by ELSE 'hand' END, descr_by = CASE WHEN descr = ?4 THEN descr_by ELSE 'hand' END,
-           name = ?2, raw_name = ?3, descr = ?4, category = ?5, brand = ?6, origin = ?7, img = ?8, way_id = ?9, updated_at = ?10 WHERE id = ?1",
+        "UPDATE products SET name_by = CASE WHEN name = coalesce(?2, name) THEN name_by ELSE 'hand' END, descr_by = CASE WHEN descr = coalesce(?4, descr) THEN descr_by ELSE 'hand' END,
+           name = coalesce(?2, name), raw_name = coalesce(?3, raw_name), descr = coalesce(?4, descr), category = coalesce(?5, category), brand = coalesce(?6, brand),
+           origin = coalesce(?7, origin), img = coalesce(?8, img), way_id = CASE WHEN ?9 IS NULL THEN way_id ELSE nullif(?9, '') END, updated_at = ?10 WHERE id = ?1",
         rusqlite::params![
-            id, clip(name, 300), clip(&s(args, "raw"), 500), s(args, "descr"), s(args, "cat"), s(args, "brand"), s(args, "origin"),
-            opt(args, "img").unwrap_or_else(|| "ask".into()), opt(args, "way_id"), now()
+            id, given(args, "name").map(|x| clip(&x, 300)), given(args, "raw").map(|x| clip(&x, 500)), given(args, "descr"), given(args, "cat"), given(args, "brand"),
+            given(args, "origin"), opt(args, "img"), given(args, "way_id"), now()
         ],
     )?;
-    let oid = match opt(&args["offer"], "id") {
+    let offer = &args["offer"];
+    let oid = match opt(offer, "id") {
         Some(oid) => {
+            let some = |k: &str| offer[k].as_f64().map(|v| v.max(0.0));
+            let price = some("price");
+            if price == Some(0.0) {
+                return Err(user("error.need_price"));
+            }
             c.execute(
-                "UPDATE offers SET supplier_id = ?2, no = ?3, url = ?4, was = CASE WHEN price = ?5 THEN was ELSE NULL END, price = ?5,
-                   local_fee = ?6, intl_fee = ?7, moq = ?8 WHERE id = ?1 AND product_id = ?9",
-                (&oid, &offer.supplier_id, &offer.no, &offer.url, offer.price, offer.local, offer.intl, offer.moq, id),
+                "UPDATE offers SET supplier_id = coalesce(?2, supplier_id), no = coalesce(?3, no), url = coalesce(?4, url), was = CASE WHEN price = coalesce(?5, price) THEN was ELSE NULL END,
+                   price = coalesce(?5, price), local_fee = coalesce(?6, local_fee), intl_fee = coalesce(?7, intl_fee), moq = coalesce(?8, moq) WHERE id = ?1 AND product_id = ?9",
+                (&oid, opt(offer, "supplier_id"), given(offer, "no"), given(offer, "url"), price, some("local"), some("intl"), offer["moq"].as_i64().map(|n| n.max(1)), id),
             )?;
-            keep_price(c, &oid, offer.price)?;
+            if let Some(price) = price {
+                keep_price(c, &oid, price)?;
+            }
             oid
         }
-        None => add_offer(c, id, offer)?,
+        None => add_offer(c, id, &offer_args(offer)?)?,
     };
+    let mut changed = false;
     let mut kept = vec![];
     for (n, k) in skus.iter().enumerate() {
         let own = opt(k, "id");
@@ -565,9 +588,10 @@ fn update(c: &Connection, id: &str, name: &str, args: &Value, offer: &NewOffer, 
         let sku = match own {
             Some(sku) => {
                 c.execute(
-                    "UPDATE skus SET code = ?2, name = ?3, stock = ?4, pos = ?5 WHERE id = ?1 AND product_id = ?6",
-                    (&sku, &code, s(k, "name"), int(k, "stock").max(0), n as i64, id),
+                    "UPDATE skus SET code = ?2, name = ?3, stock = coalesce(?4, stock), pos = ?5 WHERE id = ?1 AND product_id = ?6",
+                    (&sku, &code, s(k, "name"), k["stock"].as_i64().map(|n| n.max(0)), n as i64, id),
                 )?;
+                changed |= k["stock"].is_number();
                 sku
             }
             None => {
@@ -591,9 +615,14 @@ fn update(c: &Connection, id: &str, name: &str, args: &Value, offer: &NewOffer, 
     for sku in db::all(c, "SELECT id FROM skus WHERE product_id = ?1 AND gone = 0", [id], |r| r.get::<_, String>(0))? {
         if !kept.contains(&sku) {
             c.execute("UPDATE skus SET gone = 1, code = code || '~' || id WHERE id = ?1", [&sku])?;
+            c.execute(
+                "UPDATE listings SET in_file = 1 WHERE product_id = ?1 AND state IN ('on', 'halt') AND channel_id IN (SELECT id FROM channels WHERE kind <> 'shopify')",
+                [id],
+            )?;
+            changed = true;
         }
     }
-    Ok(())
+    Ok(changed)
 }
 
 /// Only the words of a product, by its number.
@@ -780,14 +809,23 @@ pub fn apply_found(c: &Connection, offer: &str, f: &Found, rate: f64) -> Out<Cha
     let moved = (price - was).abs() > 0.005;
     c.execute(
         "UPDATE offers SET was = CASE WHEN ?6 THEN price ELSE was END, price = ?2, stock = ?3, state = ?4, read_at = ?5, error = '',
-           moq = CASE WHEN ?7 > 0 THEN ?7 ELSE moq END WHERE id = ?1",
+           moq = CASE WHEN ?7 > 0 THEN ?7 ELSE moq END, misses = 0 WHERE id = ?1",
         (offer, price, f.stock, new, now(), moved, f.moq),
     )?;
     keep_price(c, offer, price)?;
+    let mut known = 0;
     for o in &f.options {
-        c.execute(
+        known += c.execute(
             "UPDATE offer_skus SET extra = ?3, stock = ?4 WHERE offer_id = ?1 AND key = ?2 AND key <> ''",
             (offer, &o.key, o.extra * rate, o.stock),
+        )?;
+    }
+    // Options under none of the names we know were renamed as a whole; that says nothing about their stock.
+    if known > 0 {
+        let there: Vec<&String> = f.options.iter().map(|o| &o.key).collect();
+        c.execute(
+            "UPDATE offer_skus SET stock = 0 WHERE offer_id = ?1 AND key <> '' AND key NOT IN (SELECT value FROM json_each(?2))",
+            (offer, json!(there).to_string()),
         )?;
     }
     Ok(Change {
@@ -826,17 +864,23 @@ pub fn reread(app: &Arc<App>, only: Option<&[String]>) -> Out<Reread> {
         }
         for o in p.offers.iter().filter(|o| o.state != "ended" || only.is_some()) {
             if let Some(v) = pool.suppliers.get(&o.supplier_id) {
-                work.push((o.id.clone(), v.id.clone(), v.way.clone(), v.cur.clone(), o.no.clone(), o.url.clone()));
+                work.push((o.read_at.clone(), o.id.clone(), v.id.clone(), v.way.clone(), v.cur.clone(), o.no.clone(), o.url.clone()));
             }
         }
     }
+    // The longest unread first, so a supplier that lets us read only some gets to all of them in time.
+    work.sort_by(|a, b| a.0.cmp(&b.0));
     drop(c);
     let mut r = Reread::default();
     let mut keys: HashMap<String, Option<String>> = HashMap::new();
-    for (offer, supplier, way, cur, no, url) in work {
+    let (mut closed, mut rests) = (HashSet::new(), collect::RESTS);
+    for (_, offer, supplier, way, cur, no, url) in work {
+        if closed.contains(&supplier) {
+            continue;
+        }
         let found = match way.as_str() {
             "api" => match keys.entry(supplier.clone()).or_insert_with(|| supplier_key(app, &supplier)) {
-                Some(key) => domeggook::item(&*app.http, key, &no),
+                Some(key) => collect::patient(&mut rests, || domeggook::item(&*app.http, key, &no)),
                 None => Err(Fail::Auth),
             },
             "page" if url.starts_with("http") => page::read(&*app.http, &url),
@@ -849,23 +893,32 @@ pub fn reread(app: &Arc<App>, only: Option<&[String]>) -> Out<Reread> {
         });
         match found {
             Ok((f, rate)) => {
-                let ch = apply_found(&c, &offer, &f, rate)?;
+                let ch = match apply_found(&c, &offer, &f, rate) {
+                    Ok(ch) => ch,
+                    // Taken off the product while it was read.
+                    Err(e) if e.1 == "error.gone" => continue,
+                    Err(e) => return Err(e),
+                };
                 r.read += 1;
                 r.price += usize::from(ch.price);
                 r.out += usize::from(ch.out || ch.ended);
             }
-            Err(Fail::Gone) => {
-                c.execute("UPDATE offers SET state = 'ended', read_at = ?2, error = '' WHERE id = ?1", (&offer, now()))?;
+            Err(Fail::Gone) if db::count(&c, "SELECT count(*) FROM offers WHERE id = ?1 AND (misses > 0 OR state = 'ended')", [&offer])? > 0 => {
+                c.execute("UPDATE offers SET state = 'ended', misses = misses + 1, read_at = ?2, error = '' WHERE id = ?1", (&offer, now()))?;
                 r.read += 1;
                 r.out += 1;
             }
             Err(f) => {
+                // One missing page may be the site's own trouble. The product has ended when it is missing again.
+                if f == Fail::Gone {
+                    c.execute("UPDATE offers SET misses = 1 WHERE id = ?1", [&offer])?;
+                }
                 let why = crate::rpc::said(f.key(), &f.detail());
                 c.execute("UPDATE offers SET read_at = ?2, error = ?3 WHERE id = ?1", (&offer, now(), &why))?;
                 r.failed += 1;
                 r.error = why;
                 if matches!(f, Fail::Auth | Fail::Rate(_)) && way == "api" {
-                    break;
+                    closed.insert(supplier);
                 }
             }
         }
@@ -945,7 +998,7 @@ pub fn write_texts(app: &App, only: Option<&[String]>) -> Out<usize> {
         if !wanted {
             continue;
         }
-        if done >= 20 {
+        if only.is_none() && done >= 20 {
             break;
         }
         let input = json!({ "language": lang_name(&app.lang()), "supplier_name": if raw.is_empty() { &name } else { &raw },
@@ -997,9 +1050,22 @@ fn remove(app: &App, args: &Value) -> Rpc {
     let tx = c.transaction()?;
     let mut n = 0;
     for id in ids(args) {
-        let live = db::count(&tx, "SELECT count(*) FROM listings WHERE product_id = ?1 AND state IN ('on', 'check')", [&id])?;
+        let live = db::count(
+            &tx,
+            "SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE l.product_id = ?1 AND l.state IN ('on', 'check') AND c.gone = 0",
+            [&id],
+        )?;
         if live > 0 {
             return Err(user("error.still_on_sale"));
+        }
+        let open = db::count(
+            &tx,
+            "SELECT (SELECT count(*) FROM order_lines WHERE product_id = ?1 AND state IN ('buy', 'bought', 'ship'))
+               + (SELECT count(*) FROM purchase_lines WHERE product_id = ?1 AND state IN ('buy', 'bought'))",
+            [&id],
+        )?;
+        if open > 0 {
+            return Err(user("error.product_used"));
         }
         tx.execute("DELETE FROM listings WHERE product_id = ?1", [&id])?;
         tx.execute("UPDATE skus SET gone = 1, code = code || '~' || id WHERE product_id = ?1 AND gone = 0", [&id])?;
@@ -1036,8 +1102,11 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         }
         "offers_save" => offers_save(app, args),
         "stock_set" => {
-            let c = app.db()?;
-            c.execute("UPDATE skus SET stock = ?2 WHERE id = ?1", (must(args, "sku_id")?, int(args, "n").max(0)))?;
+            let mut c = app.db()?;
+            let tx = c.transaction()?;
+            tx.execute("UPDATE skus SET stock = ?2 WHERE id = ?1", (must(args, "sku_id")?, int(args, "n").max(0)))?;
+            sell::cover(&tx)?;
+            tx.commit()?;
             sell::settle_later(app);
             Ok(Value::Null)
         }

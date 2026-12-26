@@ -6,7 +6,7 @@ use crate::app::App;
 use crate::buyers;
 use crate::db;
 use crate::jobs;
-use crate::link::{Order, OrderLine};
+use crate::link::{Order, OrderLine, Person};
 use crate::mall;
 use crate::pool::Pool;
 use crate::rpc::{Out, Rpc, ids, must, opt, s, said, user};
@@ -332,6 +332,18 @@ pub struct Taken {
     pub link: usize,
 }
 
+/// Who bought it. Many files have one number, the one the parcel goes to: it is the buyer's when the names are the same.
+fn buyer_of(o: &Order) -> Person {
+    let mut who = o.buyer.clone();
+    if who.name.is_empty() && who.tel.is_empty() && who.ext_id.is_empty() {
+        who.name.clone_from(&o.to.name);
+    }
+    if who.tel.is_empty() && who.name == o.to.name {
+        who.tel.clone_from(&o.to.tel);
+    }
+    who
+}
+
 /// Puts a shop's orders in. The same order again only brings what changed: a new address, a cancellation, a shipment.
 /// An unpaid order waits until it is paid, unless the shop is set to take it (cash on delivery).
 pub fn take(c: &Connection, pool: &Pool, ch: &Channel, list: &[Order], raw: &HashMap<String, Vec<(String, String)>>) -> Out<Taken> {
@@ -358,8 +370,7 @@ pub fn take(c: &Connection, pool: &Pool, ch: &Channel, list: &[Order], raw: &Has
             }
             None => {
                 t.new += 1;
-                let who = if o.buyer.name.is_empty() && o.buyer.tel.is_empty() && o.buyer.ext_id.is_empty() { &o.to } else { &o.buyer };
-                let buyer = buyers::find_or_add(c, &ch.id, who, &o.at)?;
+                let buyer = buyers::find_or_add(c, &ch.id, &buyer_of(o), &o.at)?;
                 let id = new_id();
                 c.execute(
                     "INSERT INTO orders (id, channel_id, ext_id, no, at, buyer_id, currency, rate, to_name, to_tel, zip, address, area, far, memo)
@@ -719,5 +730,18 @@ mod tests {
         assert!(is_far("40210", "경상북도 울릉군"));
         assert!(!is_far("04001", "서울특별시 마포구"));
         assert!(is_far("", "제주시 연동"));
+    }
+
+    #[test]
+    fn a_parcel_to_the_buyer_has_the_number_of_the_buyer() {
+        let who = |name: &str, tel: &str| Person { name: name.into(), tel: tel.into(), ..Default::default() };
+        for (buyer, to, tel) in [
+            (who("정하람", ""), who("정하람", "010-0000-7788"), "010-0000-7788"),
+            (who("", ""), who("정하람", "010-0000-7788"), "010-0000-7788"),
+            (who("정하람", ""), who("한지우", "010-0000-7788"), ""),
+            (who("정하람", "010-0000-1204"), who("정하람", "010-0000-7788"), "010-0000-1204"),
+        ] {
+            assert_eq!(buyer_of(&Order { buyer, to, ..Default::default() }).tel, tel);
+        }
     }
 }

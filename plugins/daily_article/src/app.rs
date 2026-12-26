@@ -6,6 +6,7 @@ use crate::host::Host;
 use crate::scene::{Ctx, Mode, render};
 use crate::store::{Item, Store, expires_in_days, now, parse_time, valid_id, write_atomic};
 use crate::text::{clip, domain, slug};
+use crate::tools;
 use crate::tts;
 use chrono::{Local, NaiveTime, SecondsFormat, Utc};
 use serde::Serialize;
@@ -20,7 +21,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
-const METHODS: [&str; 12] = [
+pub const METHODS: [&str; 12] = [
     "overview",
     "find_sources",
     "add_sources",
@@ -137,6 +138,22 @@ fn yaml(s: &str) -> String {
     )
 }
 
+/// The blogs, each with whether it has gone quiet.
+pub fn source_rows(store: &Store) -> Vec<Value> {
+    let now = Utc::now();
+    let quiet =
+        |at: &str| parse_time(at).is_some_and(|at| (now - at).num_days() > discover::STALE_DAYS);
+    store
+        .sources()
+        .iter()
+        .map(|s| {
+            let mut v = json!(s);
+            v["stale"] = json!(s.latest_at.as_deref().is_some_and(quiet));
+            v
+        })
+        .collect()
+}
+
 impl App {
     fn new() -> Self {
         App {
@@ -153,7 +170,34 @@ impl App {
         self.env.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    fn store(&self) -> Store {
+    /// What the screen shows as running, or null.
+    pub fn doing(&self) -> Value {
+        json!(*lock(&self.job))
+    }
+
+    /// An item that is being made cannot be deleted.
+    pub fn free(&self, id: &str) -> Result<(), (i64, String)> {
+        let doing = |j: &Job| j.item.as_deref() == Some(id);
+        if lock(&self.job).as_ref().is_some_and(doing) {
+            return Err(user("error.busy"));
+        }
+        Ok(())
+    }
+
+    #[cfg(test)]
+    pub fn test(dir: &Path, data: &Path) -> Arc<Self> {
+        let app = App::new();
+        *app.env.write().unwrap() = Env {
+            dir: dir.into(),
+            data: data.into(),
+            db: data.join("test.sqlite"),
+            lang: "ko".into(),
+            ..Default::default()
+        };
+        Arc::new(app)
+    }
+
+    pub fn store(&self) -> Store {
         let env = self.env();
         Store::new(&env.data, &env.db)
     }
@@ -179,7 +223,7 @@ impl App {
             .to_string()
     }
 
-    fn message(&self, lang: &str, key: &str) -> String {
+    pub fn message(&self, lang: &str, key: &str) -> String {
         let read = |l: &str| -> Option<Value> {
             serde_json::from_str(
                 &fs::read_to_string(self.env().dir.join("locales").join(format!("{l}.json")))
@@ -220,9 +264,12 @@ impl App {
     }
 
     fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Rpc {
+        let name = p["name"].as_str().unwrap_or_default();
         match method {
             "activate" => self.activate(&p["host"]),
             "call" => self.call(p["method"].as_str().unwrap_or_default(), &p["args"]),
+            "tool" => tools::call(self, name, &p["args"], p.get("stamp")),
+            "tool_card" => tools::card(self, name, &p["args"], p["lang"].as_str().unwrap_or("en")),
             "tick" => {
                 self.tick();
                 Ok(Value::Null)
@@ -287,10 +334,10 @@ impl App {
                 i.error = Some("error.interrupted".into());
             });
         }
-        Ok(json!({ "methods": METHODS, "tick": true, "page": true }))
+        Ok(json!({ "methods": METHODS, "tick": true, "page": true, "tools": tools::list(false) }))
     }
 
-    fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
+    pub fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
         let id = args["id"].as_str().unwrap_or_default();
         match method {
             "overview" => Ok(self.overview()),
@@ -322,12 +369,7 @@ impl App {
                 }) }))
             }
             "delete" => {
-                if lock(&self.job)
-                    .as_ref()
-                    .is_some_and(|j| j.item.as_deref() == Some(id))
-                {
-                    return Err(user("error.busy"));
-                }
+                self.free(id)?;
                 let _guard = lock(&self.items);
                 self.store().delete_item(id).map_err(|e| (-32603, e))?;
                 Ok(Value::Null)
@@ -380,22 +422,8 @@ impl App {
                 })
             })
             .collect();
-        let sources: Vec<Value> = store
-            .sources()
-            .iter()
-            .map(|s| {
-                let mut v = json!(s);
-                v["stale"] = json!(
-                    s.latest_at
-                        .as_deref()
-                        .and_then(parse_time)
-                        .is_some_and(|at| (now - at).num_days() > discover::STALE_DAYS)
-                );
-                v
-            })
-            .collect();
         json!({
-            "sources": sources, "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(), "tools": self.tools(),
+            "sources": source_rows(&store), "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(), "tools": self.tools(),
             "interests": store.interests(), "research": store.research(),
             "max_shorts": self.cfg_num("max_shorts", 10, 1, 20), "stale_days": discover::STALE_DAYS,
         })

@@ -194,5 +194,12 @@
     "not_found": "Not found.",
     "no_stocks": "No stocks were collected.",
     "crashed": "The report stopped unexpectedly."
+  },
+  "card": {
+    "add": "Add this GitHub model?",
+    "add_note": "The code of this repository is downloaded and runs on this computer without a sandbox.",
+    "remove": "Remove this model?",
+    "remove_note": "The downloaded code is deleted too.",
+    "note": "Note"
   }
 }

@@ -114,5 +114,12 @@
     "es": "Español",
     "fr": "Français",
     "pt_br": "Português (Brasil)"
+  },
+  "card": {
+    "remove": "ブログを削除しますか？",
+    "remove_note": "作成済みのショートは残ります。",
+    "delete": "ショートを削除しますか？",
+    "delete_note": "vault に保存した記事と動画は残ります。",
+    "note": "ご案内"
   }
 }

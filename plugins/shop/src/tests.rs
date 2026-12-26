@@ -9,12 +9,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Default)]
-struct Store {
+pub struct Store {
     /// Operations sent, in order.
-    asked: Vec<String>,
-    orders: Vec<Value>,
-    active: bool,
-    down: bool,
+    pub asked: Vec<String>,
+    pub orders: Vec<Value>,
+    pub active: bool,
+    pub down: bool,
     variants: Vec<Value>,
 }
 
@@ -65,7 +65,7 @@ fn answer(store: &Mutex<Store>, req: &Req) -> Resp {
     } }))
 }
 
-fn order(no: &str, sku: &str, qty: i64, paid: &str) -> Value {
+pub fn order(no: &str, sku: &str, qty: i64, paid: &str) -> Value {
     json!({ "cursor": no, "node": {
         "id": format!("o-{no}"), "name": format!("#{no}"), "createdAt": now(), "updatedAt": now(), "cancelledAt": null, "displayFinancialStatus": paid, "currencyCode": "KRW",
         "note": "문 앞", "email": "jiwoo@example.com", "phone": null,
@@ -78,13 +78,13 @@ fn order(no: &str, sku: &str, qty: i64, paid: &str) -> Value {
         "fulfillments": [] } })
 }
 
-struct Day {
-    app: Arc<App>,
-    store: Arc<Mutex<Store>>,
+pub struct Day {
+    pub app: Arc<App>,
+    pub store: Arc<Mutex<Store>>,
 }
 
 impl Day {
-    fn start() -> Self {
+    pub fn start() -> Self {
         let store = Arc::new(Mutex::new(Store::default()));
         let s = store.clone();
         let app = App::test(Box::new(Mock::new(move |r: &Req| answer(&s, r))));
@@ -93,19 +93,19 @@ impl Day {
         day
     }
 
-    fn call(&self, name: &str, args: Value) -> Value {
+    pub fn call(&self, name: &str, args: Value) -> Value {
         self.app.call(name, &args).unwrap_or_else(|e| panic!("{name}: {}", e.1))
     }
 
-    fn fails(&self, name: &str, args: Value) -> String {
+    pub fn fails(&self, name: &str, args: Value) -> String {
         self.app.call(name, &args).unwrap_err().1
     }
 
-    fn supplier(&self, name: &str, cur: &str, send: &str) -> String {
+    pub fn supplier(&self, name: &str, cur: &str, send: &str) -> String {
         self.call("pool.supplier_save", json!({ "name": name, "cur": cur, "way": "hand", "send": send, "how": "sheet" }))["id"].as_str().unwrap().into()
     }
 
-    fn product(&self, supplier: &str, price: f64, extra: Value) -> Value {
+    pub fn product(&self, supplier: &str, price: f64, extra: Value) -> Value {
         let mut p = json!({ "name": "접이식 우산", "descr": "가볍다", "img": "ok", "offer": { "supplier_id": supplier, "price": price, "local": 0, "intl": 0, "moq": 1 },
             "skus": [{ "name": "네이비", "stock": 0 }, { "name": "그레이", "stock": 0 }] });
         for (k, v) in extra.as_object().unwrap() {
@@ -115,7 +115,7 @@ impl Day {
         self.call("pool.products", json!({})).as_array().unwrap().iter().find(|p| p["id"] == id).unwrap().clone()
     }
 
-    fn shopify(&self) -> String {
+    pub fn shopify(&self) -> String {
         let c = self.app.db().unwrap();
         c.execute(
             "INSERT INTO channels (id, kind, name, currency, fee, is_on, config, pos) VALUES ('shop', 'shopify', '우리 상점', 'KRW', 3, 1, '{\"store\":\"our-store.myshopify.com\",\"client_id\":\"x\"}', 1)",
@@ -126,11 +126,11 @@ impl Day {
         "shop".into()
     }
 
-    fn lines(&self) -> Vec<Value> {
+    pub fn lines(&self) -> Vec<Value> {
         self.call("sell.orders", json!({ "from": "2000-01-01" })).as_array().unwrap().clone()
     }
 
-    fn way(&self, code: &str) -> String {
+    pub fn way(&self, code: &str) -> String {
         self.call("base.meta", json!({}))["ways"].as_array().unwrap().iter().find(|w| w["code"] == code).unwrap()["id"].as_str().unwrap().into()
     }
 }

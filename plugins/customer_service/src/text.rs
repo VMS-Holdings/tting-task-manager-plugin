@@ -11,12 +11,21 @@ pub struct Texts {
 
 impl Texts {
     pub fn load(dir: &Path, section: &str) -> Self {
+        Self::pick(dir, |v| v[section].clone())
+    }
+
+    /// Every section: keys start with its name (`alert.ui.delete_q`).
+    pub fn whole(dir: &Path) -> Self {
+        Self::pick(dir, |v| v)
+    }
+
+    fn pick(dir: &Path, part: impl Fn(Value) -> Value) -> Self {
         let mut langs = HashMap::new();
         for l in crate::LANGS {
             if let Ok(s) = std::fs::read_to_string(dir.join("locales").join(format!("{l}.json")))
                 && let Ok(v) = serde_json::from_str::<Value>(&s)
             {
-                langs.insert(l.to_string(), v[section].clone());
+                langs.insert(l.to_string(), part(v));
             }
         }
         Texts { langs }

@@ -194,5 +194,12 @@
     "not_found": "Não encontrado.",
     "no_stocks": "Nenhuma ação foi coletada.",
     "crashed": "O relatório parou inesperadamente."
+  },
+  "card": {
+    "add": "Adicionar este modelo do GitHub?",
+    "add_note": "O código deste repositório é baixado e roda neste computador, sem sandbox.",
+    "remove": "Remover este modelo?",
+    "remove_note": "O código baixado também é removido.",
+    "note": "Observação"
   }
 }

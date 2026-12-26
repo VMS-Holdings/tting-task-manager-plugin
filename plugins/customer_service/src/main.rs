@@ -13,6 +13,7 @@ mod link;
 mod mcp;
 mod rpc;
 mod text;
+mod tools;
 mod util;
 
 use std::path::{Path, PathBuf};

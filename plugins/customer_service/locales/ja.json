@@ -1812,5 +1812,18 @@
       "answered": "返信済み",
       "done": "完了"
     }
+  },
+  "card": {
+    "slack_rule": "Slack に通知するルールを保存しますか？",
+    "run_rule": "このルールを今すぐ実行しますか？",
+    "send_slack": "このアラートを Slack に送信しますか？",
+    "change_metric": "指標「{name}」を変更しますか？",
+    "change_metric_note": "この指標を使うダッシュボードとアラートの値も変わります。",
+    "remove_docs": "文書の一覧から外しますか？",
+    "remove_docs_note": "元のファイルはそのまま残ります。",
+    "remove_article": "この記事を外しますか？",
+    "article_note": "{path} に保存したファイルはそのまま残ります。",
+    "days": "月曜日,火曜日,水曜日,木曜日,金曜日,土曜日,日曜日",
+    "note": "ご案内"
   }
 }

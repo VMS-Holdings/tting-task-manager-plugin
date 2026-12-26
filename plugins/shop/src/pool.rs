@@ -1045,28 +1045,31 @@ pub fn pictures(app: &App, c: &Connection, product: &str) -> Out<Vec<Picture>> {
     .collect())
 }
 
+/// Nobody can buy it and nothing of it is on its way.
+pub fn removable(c: &Connection, id: &str) -> Out<()> {
+    let live = db::count(
+        c,
+        "SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE l.product_id = ?1 AND l.state IN ('on', 'check') AND c.gone = 0",
+        [id],
+    )?;
+    if live > 0 {
+        return Err(user("error.still_on_sale"));
+    }
+    let open = db::count(
+        c,
+        "SELECT (SELECT count(*) FROM order_lines WHERE product_id = ?1 AND state IN ('buy', 'bought', 'ship'))
+           + (SELECT count(*) FROM purchase_lines WHERE product_id = ?1 AND state IN ('buy', 'bought'))",
+        [id],
+    )?;
+    if open > 0 { Err(user("error.product_used")) } else { Ok(()) }
+}
+
 fn remove(app: &App, args: &Value) -> Rpc {
     let mut c = app.db()?;
     let tx = c.transaction()?;
     let mut n = 0;
     for id in ids(args) {
-        let live = db::count(
-            &tx,
-            "SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE l.product_id = ?1 AND l.state IN ('on', 'check') AND c.gone = 0",
-            [&id],
-        )?;
-        if live > 0 {
-            return Err(user("error.still_on_sale"));
-        }
-        let open = db::count(
-            &tx,
-            "SELECT (SELECT count(*) FROM order_lines WHERE product_id = ?1 AND state IN ('buy', 'bought', 'ship'))
-               + (SELECT count(*) FROM purchase_lines WHERE product_id = ?1 AND state IN ('buy', 'bought'))",
-            [&id],
-        )?;
-        if open > 0 {
-            return Err(user("error.product_used"));
-        }
+        removable(&tx, &id)?;
         tx.execute("DELETE FROM listings WHERE product_id = ?1", [&id])?;
         tx.execute("UPDATE skus SET gone = 1, code = code || '~' || id WHERE product_id = ?1 AND gone = 0", [&id])?;
         tx.execute("DELETE FROM goods_links WHERE product_id = ?1", [&id])?;

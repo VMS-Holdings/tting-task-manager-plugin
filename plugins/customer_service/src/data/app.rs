@@ -145,7 +145,7 @@ impl App {
         v
     }
 
-    fn engine(&self) -> Engine {
+    pub fn engine(&self) -> Engine {
         Engine::new(self.store(), self.pg_url())
     }
 

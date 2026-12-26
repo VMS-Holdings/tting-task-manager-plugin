@@ -2,14 +2,25 @@
 use crate::host::Host;
 use crate::link::Link;
 use crate::rpc::{NOT_FOUND, Rpc, USER_ERROR, scoped};
-use crate::{alert, assist, board, cx, data, docs};
+use crate::text::Texts;
+use crate::{alert, assist, board, cx, data, docs, tools};
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, RwLock};
 use std::thread;
+
+/// Where the plugin keeps its files, and the words of every section.
+#[derive(Clone, Default)]
+pub struct Home {
+    pub data: PathBuf,
+    pub db: PathBuf,
+    pub texts: Texts,
+}
 
 pub struct Hub {
     host: Arc<Host>,
+    home: RwLock<Home>,
     data: Arc<data::app::App>,
     board: Arc<board::app::App>,
     alert: Arc<alert::app::App>,
@@ -30,9 +41,29 @@ impl Hub {
                 assist: Arc::new(assist::app::App::new(link("assist"))),
                 docs: Arc::new(docs::app::App::new(link("docs"))),
                 cx: Arc::new(cx::app::App::new(link("cx"))),
+                home: RwLock::default(),
                 host,
             }
         })
+    }
+
+    pub fn home(&self) -> Home {
+        self.home.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn settle(&self, h: &Value) {
+        let path = |k: &str| h[k].as_str().map(PathBuf::from);
+        let data = path("data_dir").unwrap_or_default();
+        let home = Home {
+            db: crate::db::db_path(&data, h["db_path"].as_str()),
+            texts: Texts::whole(&path("dir").unwrap_or_else(crate::plugin_dir)),
+            data,
+        };
+        *self.home.write().unwrap_or_else(|e| e.into_inner()) = home;
+    }
+
+    pub fn engine(&self) -> data::engine::Engine {
+        self.data.engine()
     }
 
     pub fn call(&self, section: &str, method: &str, args: &Value) -> Rpc {
@@ -63,7 +94,7 @@ impl Hub {
             .map(|_| Value::Null)
     }
 
-    fn methods() -> Vec<String> {
+    pub fn methods() -> Vec<String> {
         let of = |section: &str, list: &[&str]| {
             list.iter()
                 .map(|m| format!("{section}.{m}"))
@@ -80,13 +111,23 @@ impl Hub {
         .concat()
     }
 
-    pub fn handle(&self, method: &str, p: &Value) -> Rpc {
+    pub fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Rpc {
+        let name = || p["name"].as_str().unwrap_or_default();
         match method {
             "activate" => {
                 self.all(method, p)?;
+                self.settle(&p["host"]);
                 Ok(
-                    json!({ "methods": Self::methods(), "tick": true, "page": false, "events": false }),
+                    json!({ "methods": Self::methods(), "tools": tools::list(), "tick": true, "page": false, "events": false }),
                 )
+            }
+            "tool" => {
+                let stamp = Some(&p["stamp"]).filter(|s| !s.is_null());
+                tools::call(self, name(), &p["args"], stamp)
+            }
+            "tool_card" => {
+                let lang = p["lang"].as_str().unwrap_or("en");
+                tools::card(self, name(), &p["args"], lang)
             }
             "tick" | "config_changed" | "lang_changed" => self.all(method, p),
             "call" => {

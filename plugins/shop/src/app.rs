@@ -6,7 +6,7 @@ use crate::host::Host;
 use crate::net::{Http, Real};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, must, opt, user};
 use crate::text::Texts;
-use crate::{base, buyers, collect, inquiries, jobs, pool, sell};
+use crate::{base, buyers, collect, inquiries, jobs, pool, sell, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -54,8 +54,12 @@ pub const METHODS: &[(&str, &[&str])] = &[
 
 impl App {
     pub fn new(http: Box<dyn Http>) -> Arc<Self> {
+        App::with(http, Host::new())
+    }
+
+    fn with(http: Box<dyn Http>, host: Host) -> Arc<Self> {
         Arc::new(App {
-            host: Host::new(),
+            host,
             http,
             tokens: Mutex::default(),
             env: Mutex::default(),
@@ -65,7 +69,7 @@ impl App {
 
     /// For the MCP server: the same data, no app to ask.
     pub fn alone(data: PathBuf, dir: &Path) -> Arc<Self> {
-        let app = App::new(Box::new(Real));
+        let app = App::with(Box::new(Real), Host::none());
         {
             let mut e = lock(&app.env);
             e.db = db::db_path(&data, None);
@@ -230,7 +234,7 @@ impl App {
             .iter()
             .flat_map(|(s, m)| m.iter().map(move |m| format!("{s}.{m}")))
             .collect();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false }))
+        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
@@ -256,6 +260,8 @@ impl App {
         match method {
             "activate" => self.activate(&p["host"]),
             "call" => self.call(p["method"].as_str().unwrap_or_default(), &p["args"]),
+            "tool" => tools::call(self, p["name"].as_str().unwrap_or_default(), &p["args"], p.get("stamp"), false),
+            "tool_card" => tools::card(self, p["name"].as_str().unwrap_or_default(), &p["args"], p["lang"].as_str().unwrap_or("en")),
             "tick" => {
                 jobs::tick(self);
                 Ok(Value::Null)

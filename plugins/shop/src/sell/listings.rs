@@ -36,7 +36,7 @@ fn listing(c: &Connection, id: &str) -> Out<Listing> {
 }
 
 /// A base-currency amount in the shop's currency, rounded the way that currency is written.
-fn in_shop(fx: &Fx, v: f64, cur: &str) -> Option<f64> {
+pub fn in_shop(fx: &Fx, v: f64, cur: &str) -> Option<f64> {
     let v = v / fx.rate(cur)?;
     Some(if ["KRW", "JPY", "VND"].contains(&cur) { v.round() } else { (v * 100.0).round() / 100.0 })
 }

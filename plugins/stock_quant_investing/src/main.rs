@@ -8,6 +8,7 @@ mod news;
 mod quant;
 mod signals;
 mod store;
+mod tools;
 mod vault;
 
 use std::path::{Path, PathBuf};

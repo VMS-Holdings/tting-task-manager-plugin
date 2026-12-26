@@ -514,39 +514,60 @@ fn source_file(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "rows": rows.len(), "new": got.new }))
 }
 
-/// One product an assistant found.
+/// One product an assistant found. Without a price, the product's page tells what was not given.
 pub fn find_add(app: &App, args: &Value) -> Rpc {
+    let (url, price) = (s(args, "url"), num(args, "price"));
+    let page = if price <= 0.0 && !url.is_empty() { Some(read_page(app, &url)?) } else { None };
     let c = app.db()?;
     let pool = Pool::load(&c, app.fx(&c)?)?;
-    let who = must(args, "supplier")?.to_lowercase();
+    let who = opt(args, "supplier").map(|x| x.to_lowercase());
     let v = pool::suppliers(&c)?
         .into_iter()
-        .find(|v| v.name.to_lowercase() == who || v.no.to_lowercase() == who)
+        .find(|v| match &who {
+            Some(who) => v.name.to_lowercase() == *who || v.no.to_lowercase() == *who,
+            None => page.as_ref().is_some_and(|p| p.supplier.as_ref() == Some(&v.id)),
+        })
         .ok_or_else(|| user("error.no_supplier"))?;
-    let (name, url, price) = (must(args, "name")?, s(args, "url"), num(args, "price"));
-    if price <= 0.0 {
+    let https = |u: &str| u.starts_with("https://") || u.starts_with("http://");
+    let mut f = page.map(|p| p.found).unwrap_or_default();
+    if price > 0.0 {
+        (f.price, f.currency) = (price, s(args, "currency").to_uppercase());
+    }
+    if f.price <= 0.0 {
         return Err(user("error.need_price"));
     }
-    let https = |u: &str| u.starts_with("https://") || u.starts_with("http://");
-    let f = Found {
-        no: opt(args, "no").or_else(|| Some(url.clone()).filter(|u| !u.is_empty())).unwrap_or_else(|| name.clone()),
-        name,
-        url: Some(url).filter(|u| https(u)).unwrap_or_default(),
-        price,
-        currency: s(args, "currency").to_uppercase(),
-        stock: args["stock"].as_i64(),
-        moq: int(args, "min_quantity"),
-        options: list(args, "options").into_iter().map(|o| FoundOption { key: o.clone(), name: o, ..Default::default() }).collect(),
-        images: list(args, "images").into_iter().filter(|u| https(u)).collect(),
-        ..Default::default()
-    };
+    f.name = opt(args, "name").unwrap_or(f.name);
+    if f.name.trim().is_empty() {
+        return Err(user("error.need_name"));
+    }
+    if f.url.is_empty() && https(&url) {
+        f.url = url.clone();
+    }
+    f.no = opt(args, "no").or(Some(f.no)).filter(|x| !x.is_empty()).or(Some(url).filter(|u| !u.is_empty())).unwrap_or_else(|| f.name.clone());
+    f.stock = args["stock"].as_i64().or(f.stock);
+    f.moq = Some(int(args, "min_quantity")).filter(|n| *n > 0).unwrap_or(f.moq);
+    let options = list(args, "options");
+    if !options.is_empty() {
+        f.options = options.into_iter().map(|o| FoundOption { key: o.clone(), name: o, ..Default::default() }).collect();
+    }
+    let images: Vec<String> = list(args, "images").into_iter().filter(|u| https(u)).collect();
+    if !images.is_empty() {
+        f.images = images;
+    }
     put_found(&c, &pool, None, &v.id, &f, &mut Got::default())?;
-    Ok(json!({ "supplier": v.name, "no": f.no, "name": f.name }))
+    let id: Option<String> = db::one(&c, "SELECT id FROM finds WHERE supplier_id = ?1 AND no = ?2", (&v.id, &f.no), |r| r.get(0))?;
+    Ok(json!({ "id": id, "supplier": v.name, "no": f.no, "name": f.name, "price": f.price, "currency": f.currency, "min_quantity": f.moq.max(1), "options": f.options.iter().map(|o| &o.name).collect::<Vec<_>>() }))
 }
 
-fn read_url(app: &App, args: &Value) -> Rpc {
-    let url = must(args, "url")?;
-    let host = url::Url::parse(&url)
+struct Read {
+    found: Found,
+    /// Who sells it, going by the site and the currency.
+    supplier: Option<String>,
+    site: String,
+}
+
+fn read_page(app: &App, url: &str) -> Out<Read> {
+    let host = url::Url::parse(url)
         .ok()
         .filter(|u| u.scheme().starts_with("http"))
         .and_then(|u| u.host_str().map(String::from))
@@ -569,14 +590,20 @@ fn read_url(app: &App, args: &Value) -> Rpc {
             let no: String = url.rsplit('/').next().unwrap_or_default().chars().take_while(char::is_ascii_digit).collect();
             domeggook::item(&*app.http, &key, &no)?
         }
-        None => page::read(&*app.http, &url)?,
+        None => page::read(&*app.http, url)?,
     };
-    let guess = guess.or_else(|| {
+    let supplier = guess.or_else(|| {
         pool.suppliers.values().filter(|v| v.cur == found.currency && v.way == "page").map(|v| v.id.clone()).next()
     });
+    Ok(Read { found, supplier, site })
+}
+
+fn read_url(app: &App, args: &Value) -> Rpc {
+    let url = must(args, "url")?;
+    let Read { found, supplier, site } = read_page(app, &url)?;
     Ok(json!({
         "no": found.no, "name": found.name, "seller": found.seller, "price": found.price, "currency": found.currency, "local": found.local_fee,
-        "stock": found.stock, "moq": found.moq, "images": found.images, "url": if found.url.is_empty() { url } else { found.url }, "supplier_id": guess, "site": site,
+        "stock": found.stock, "moq": found.moq, "images": found.images, "url": if found.url.is_empty() { url } else { found.url }, "supplier_id": supplier, "site": site,
         "img": match found.image_ok { Some(true) => "ok", Some(false) => "no", None => "ask" },
         "options": found.options.iter().map(|o| json!({ "key": o.key, "name": o.name, "extra": o.extra, "stock": o.stock })).collect::<Vec<_>>(),
     }))

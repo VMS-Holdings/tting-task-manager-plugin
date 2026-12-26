@@ -1812,5 +1812,18 @@
       "answered": "Respondidas",
       "done": "Hechas"
     }
+  },
+  "card": {
+    "slack_rule": "¿Guardar una regla que avisa en Slack?",
+    "run_rule": "¿Ejecutar esta regla ahora?",
+    "send_slack": "¿Enviar esta alerta a Slack?",
+    "change_metric": "¿Cambiar la métrica «{name}»?",
+    "change_metric_note": "También cambian los paneles y las alertas que usan esta métrica.",
+    "remove_docs": "¿Quitar esto de los documentos?",
+    "remove_docs_note": "Los archivos originales se conservan.",
+    "remove_article": "¿Quitar este artículo?",
+    "article_note": "El archivo guardado en {path} se conserva.",
+    "days": "lunes,martes,miércoles,jueves,viernes,sábado,domingo",
+    "note": "Nota"
   }
 }

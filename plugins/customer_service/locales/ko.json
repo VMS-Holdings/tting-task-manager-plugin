@@ -1812,5 +1812,18 @@
       "answered": "답변함",
       "done": "완료"
     }
+  },
+  "card": {
+    "slack_rule": "슬랙으로 알리는 규칙을 저장할까요?",
+    "run_rule": "이 규칙을 지금 실행할까요?",
+    "send_slack": "이 알림을 슬랙으로 보낼까요?",
+    "change_metric": "‘{name}’ 지표를 바꿀까요?",
+    "change_metric_note": "이 지표를 쓰는 대시보드와 알림의 값도 함께 바뀌어요.",
+    "remove_docs": "문서 목록에서 뺄까요?",
+    "remove_docs_note": "원본 파일은 그대로 남아요.",
+    "remove_article": "이 글을 뺄까요?",
+    "article_note": "{path}에 저장한 파일은 그대로 남아요.",
+    "days": "월요일,화요일,수요일,목요일,금요일,토요일,일요일",
+    "note": "안내"
   }
 }

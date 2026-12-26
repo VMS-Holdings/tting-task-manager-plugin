@@ -1812,5 +1812,18 @@
       "answered": "Answered",
       "done": "Done"
     }
+  },
+  "card": {
+    "slack_rule": "Save a rule that posts to Slack?",
+    "run_rule": "Run this rule now?",
+    "send_slack": "Send this alert to Slack?",
+    "change_metric": "Change ‘{name}’?",
+    "change_metric_note": "Dashboards and alerts that use this metric change with it.",
+    "remove_docs": "Remove this from your documents?",
+    "remove_docs_note": "The original files stay where they are.",
+    "remove_article": "Remove this article?",
+    "article_note": "The file saved to {path} stays.",
+    "days": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+    "note": "Note"
   }
 }

@@ -5,11 +5,11 @@ use crate::{alert, assist, data, db, docs};
 use serde_json::{Value, json};
 use std::env;
 use std::io::{self, BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
-struct Server {
+pub struct Server {
     engine: Engine,
     alerts: alert::store::Store,
     recs: assist::store::Store,
@@ -24,7 +24,7 @@ pub fn fail(text: &str) -> Value {
     json!({ "content": [{ "type": "text", "text": text }], "isError": true })
 }
 
-fn tools() -> Vec<Value> {
+pub fn tools() -> Vec<Value> {
     [
         data::mcp::tools(),
         alert::mcp::tools(),
@@ -39,15 +39,23 @@ fn tools() -> Vec<Value> {
 impl Server {
     fn new(data: PathBuf) -> Self {
         let file = db::db_path(&data, None);
+        Self::inside(
+            Engine::new(data::store::Store::new(&data, &file), None),
+            &file,
+        )
+    }
+
+    /// The same tools in the plugin process, where the engine can reach Postgres.
+    pub fn inside(engine: Engine, file: &Path) -> Self {
         Server {
-            engine: Engine::new(data::store::Store::new(&data, &file), None),
-            alerts: alert::store::Store::new(&file),
-            recs: assist::store::Store::new(&file),
-            docs: docs::store::Store::new(&file),
+            engine,
+            alerts: alert::store::Store::new(file),
+            recs: assist::store::Store::new(file),
+            docs: docs::store::Store::new(file),
         }
     }
 
-    fn call(&self, name: &str, args: &Value) -> Value {
+    pub fn call(&self, name: &str, args: &Value) -> Value {
         match name {
             "customer_service_alerts" => alert::mcp::call(&self.alerts, name, args),
             "customer_service_recommend" => assist::mcp::call(&self.recs, name, args),

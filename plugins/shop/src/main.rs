@@ -22,6 +22,7 @@ mod sheet;
 #[cfg(test)]
 mod tests;
 mod text;
+mod tools;
 mod util;
 
 use std::path::{Path, PathBuf};

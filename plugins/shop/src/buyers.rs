@@ -5,7 +5,7 @@ use crate::link::Person;
 use crate::pool::Pool;
 use crate::rpc::{Out, Rpc, must, s, user};
 use crate::sell;
-use crate::util::{ago, clip, digits, local, new_id, now, today};
+use crate::util::{ago, clip, digits, local, new_id, now, same_tel, today};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -44,6 +44,14 @@ fn whole(s: &str) -> bool {
     !s.contains('*')
 }
 
+/// What a person's phone number is looked up by: its end is the same with and without the country in front. Two numbers under one
+/// key are compared with `same_tel`. Shops hand out relay numbers (050…) that belong to nobody for long.
+fn tel_key(tel: &str, name: &str) -> Option<String> {
+    let d = digits(tel);
+    let relay = d.starts_with("050") || d.starts_with("8250");
+    (d.len() >= 9 && !relay && !name.trim().is_empty()).then(|| format!("{}:{}:", &d[d.len() - 8..], name.trim()))
+}
+
 fn mask_email(email: &str) -> String {
     match email.split_once('@') {
         Some((a, b)) => format!("{}***@{b}", a.chars().next().unwrap_or('*')),
@@ -53,14 +61,13 @@ fn mask_email(email: &str) -> String {
 
 /// The buyer of an order. The same person in the same shop is one buyer; in another shop a person decides.
 pub fn find_or_add(c: &Connection, ch: &str, who: &Person, at: &str) -> Out<String> {
-    let tel = digits(&who.tel);
     let mut keys: Vec<(String, String)> = vec![];
     if !who.ext_id.is_empty() && whole(&who.ext_id) {
         keys.push((ch.to_string(), who.ext_id.clone()));
     }
-    // Shops hand out relay numbers (050…) that belong to nobody for long.
-    if tel.len() >= 9 && !tel.starts_with("050") && !who.name.is_empty() {
-        keys.push((format!("{ch}:tel"), format!("{tel}:{}", who.name.trim())));
+    let tel = tel_key(&who.tel, &who.name);
+    if let Some(key) = &tel {
+        keys.push((format!("{ch}:tel"), format!("{key}{}", digits(&who.tel))));
     }
     if who.email.contains('@') && whole(&who.email) {
         keys.push((format!("{ch}:email"), who.email.trim().to_lowercase()));
@@ -71,6 +78,12 @@ pub fn find_or_add(c: &Connection, ch: &str, who: &Person, at: &str) -> Out<Stri
         if id.is_some() {
             break;
         }
+    }
+    if let (None, Some(key)) = (&id, &tel) {
+        let near = db::all(c, "SELECT value, buyer_id FROM buyer_keys WHERE kind = ?1 AND value > ?2 AND value < ?2 || ':'", (format!("{ch}:tel"), key), |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        id = near.into_iter().find(|(value, _)| same_tel(&value[key.len()..], &who.tel)).map(|x| x.1);
     }
     let id = match id {
         Some(id) => {
@@ -98,15 +111,15 @@ pub fn find_or_add(c: &Connection, ch: &str, who: &Person, at: &str) -> Out<Stri
 
 /// The one buyer a contact belongs to, for joining an inquiry to a person.
 pub fn by_contact(c: &Connection, who: &Person) -> rusqlite::Result<Option<String>> {
-    let (tel, email) = (digits(&who.tel), who.email.trim().to_lowercase());
-    if tel.len() < 9 && !email.contains('@') {
+    let email = who.email.trim().to_lowercase();
+    if digits(&who.tel).len() < 9 && !email.contains('@') {
         return Ok(None);
     }
     let found: Vec<String> = db::all(c, "SELECT id, tel, email FROM buyers WHERE erased_at IS NULL ORDER BY last_at DESC", [], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
     })?
     .into_iter()
-    .filter(|(_, t, e)| (tel.len() >= 9 && digits(t) == tel) || (email.contains('@') && whole(&email) && e.to_lowercase() == email))
+    .filter(|(_, t, e)| same_tel(t, &who.tel) || (email.contains('@') && whole(&email) && e.to_lowercase() == email))
     .map(|x| x.0)
     .collect();
     Ok(found.into_iter().next())
@@ -195,7 +208,7 @@ fn pairs(list: &[Buyer], apart: &HashSet<(String, String)>) -> Vec<(usize, usize
         let mut seen: HashMap<String, Vec<usize>> = HashMap::new();
         for (n, b) in list.iter().enumerate().filter(|(_, b)| !b.erased) {
             let key = if by == "tel" {
-                Some(digits(&b.tel)).filter(|t| t.len() >= 9 && !t.starts_with("050")).map(|t| format!("{t}:{}", b.name.trim()))
+                tel_key(&b.tel, &b.name)
             } else {
                 Some(b.email.trim().to_lowercase()).filter(|e| e.contains('@') && whole(e))
             };
@@ -204,9 +217,9 @@ fn pairs(list: &[Buyer], apart: &HashSet<(String, String)>) -> Vec<(usize, usize
             }
         }
         for group in seen.values().filter(|g| g.len() > 1) {
-            for w in group.windows(2) {
-                let key = (w[0].min(w[1]), w[0].max(w[1]));
-                let what = found.entry(key).or_default();
+            for (n, b) in group.iter().enumerate() {
+                let Some(a) = group[..n].iter().rev().find(|a| by == "email" || same_tel(&list[**a].tel, &list[*b].tel)) else { continue };
+                let what = found.entry((*a, *b)).or_default();
                 if by == "tel" {
                     what.extend(["name", "tel"]);
                 } else {
@@ -265,7 +278,7 @@ fn merge(app: &App, args: &Value) -> Rpc {
 /// People write their number and address in what they ask, so the words go with the contacts.
 fn erase_inquiries(c: &Connection, which: &str, value: &str) -> rusqlite::Result<()> {
     c.execute(&format!("UPDATE inquiry_messages SET text = '' WHERE text <> '' AND inquiry_id IN (SELECT id FROM inquiries WHERE {which})"), [value])?;
-    c.execute(&format!("UPDATE inquiries SET who_name = '', who_tel = '', who_email = '', subject = '', draft = '' WHERE {which}"), [value])?;
+    c.execute(&format!("UPDATE inquiries SET who_name = '', who_tel = '', who_email = '', subject = '', draft = '', try_text = '' WHERE {which}"), [value])?;
     Ok(())
 }
 
@@ -348,5 +361,28 @@ mod tests {
         assert_eq!(mask_tel("000-1204"), "****04");
         assert_eq!(mask_tel("1204"), "****");
         assert_eq!(mask_email("jiwoo@example.com"), "j***@example.com");
+    }
+
+    #[test]
+    fn knows_a_buyer_by_a_number_with_or_without_its_country() {
+        let app = App::test(Box::new(crate::net::Mock::new(|_| Default::default())));
+        let c = app.db().unwrap();
+        let who = |name: &str, tel: &str| Person { name: name.into(), tel: tel.into(), ..Default::default() };
+        let day = "2026-12-01T00:00:00Z";
+        let id = find_or_add(&c, "a", &who("한지우", "010-0000-1204"), day).unwrap();
+        assert_eq!(find_or_add(&c, "a", &who("한지우", "+82 10-0000-1204"), day).unwrap(), id);
+        assert_eq!(by_contact(&c, &who("", "+821000001204")).unwrap(), Some(id.clone()));
+        for (name, tel) in [("오린", "010-0000-1204"), ("한지우", "02-0000-1204"), ("한지우", "010-****-1204")] {
+            assert_ne!(find_or_add(&c, "a", &who(name, tel), day).unwrap(), id, "{name} {tel}");
+        }
+        let relay = find_or_add(&c, "a", &who("서윤", "0503-0000-0001"), day).unwrap();
+        assert_ne!(find_or_add(&c, "a", &who("서윤", "0503-0000-0001"), day).unwrap(), relay);
+
+        let other = find_or_add(&c, "b", &who("한지우", "+82 10-0000-1204"), day).unwrap();
+        let list = load(&c).unwrap();
+        let same: Vec<_> = pairs(&list, &HashSet::new()).into_iter().map(|(a, b, by)| ([list[a].id.clone(), list[b].id.clone()], by)).collect();
+        assert_eq!(same.len(), 1);
+        assert!(same[0].0.contains(&id) && same[0].0.contains(&other));
+        assert_eq!(same[0].1, ["name", "tel"]);
     }
 }

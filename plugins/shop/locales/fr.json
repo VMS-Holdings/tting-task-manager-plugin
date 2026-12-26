@@ -494,6 +494,7 @@
     "got_none": "Aucune nouvelle commande.",
     "known": "{n, plural, one {# commande était déjà présente.} other {# commandes étaient déjà présentes.}}",
     "to_link": "{n, plural, one {# commande à associer à un produit.} other {# commandes à associer à un produit.}}",
+    "undated": "{n, plural, one {# commande sans date lisible a été enregistrée à la date du jour.} other {# commandes sans date lisible ont été enregistrées à la date du jour.}}",
     "order": "Commande",
     "no": "N° de commande",
     "at": "Date de commande",

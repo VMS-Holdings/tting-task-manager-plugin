@@ -12,7 +12,7 @@ function collectPop() {
   }
   async function file(c) {
     const r = await readSheet('collect' + c.id, (path, password) => call('sell.orders_file', { channel_id: c.id, path, password }))
-    if (r?.new != null) toast([r.new ? t('orders.got', { n: r.new }) : t('orders.got_none'), r.known && t('orders.known', { n: r.known }), r.link && t('orders.to_link', { n: r.link })].filter(Boolean).join(' '), r.new ? 'ok' : 'info')
+    if (r?.new != null) toast([r.new ? t('orders.got', { n: r.new }) : t('orders.got_none'), r.known && t('orders.known', { n: r.known }), r.link && t('orders.to_link', { n: r.link }), r.undated && t('orders.undated', { n: r.undated })].filter(Boolean).join(' '), r.new ? 'ok' : 'info')
   }
   popup(t('orders.collect'), () => {
     const list = shops().filter((c) => c.on)
@@ -83,7 +83,7 @@ function buyPop(ids, clear) {
     for (const id of ids) { const k = X.buys.get(id); if (k?.state === 'buy') { if (!m.has(k.supplier_id)) m.set(k.supplier_id, []); m.get(k.supplier_id).push(k) } }
     return [...m].map(([v, list]) => ({ v: supplier(v), id: v, list }))
   }
-  const rate = (g) => g.v.cur === M.base ? 1 : rates[g.id] == null ? rateOf(g.v.cur) : parse(rates[g.id]) / per(g.v.cur) || null
+  const rate = (g) => g.v.cur === M.base ? 1 : rates[g.id] == null ? rateOf(g.v.cur) : parse(rates[g.id], true) / per(g.v.cur) || null
   const line = (g, k) => rate(g) == null ? null : k.foreign * rate(g) + (k.intl ?? 0) * k.qty
   const total = (g) => g.list.reduce((s, k) => { const v = line(g, k); return s == null || v == null ? null : s + v }, 0)
   const sheet = async (g) => keepFile(await act('sheet' + g.id, () => call('sell.buy_sheet', { supplier_id: g.id, ids: idsOf(g.list) })))

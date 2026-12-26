@@ -5,7 +5,7 @@ const SCOPES = 'write_products, write_publications, write_inventory, read_orders
 SCREENS.channels = (() => {
   function edit(c) {
     const n = { kind: c?.kind ?? 'shopify', name: c?.name ?? '', seller: c?.seller ?? '', currency: c?.currency ?? M.base, fee: c ? String(c.fee) : '', v: { store: c?.config.store ?? '', client_id: c?.config.client_id ?? '', client_secret: '' }, unpaid: !!c?.config.unpaid, ok: null }
-    const args = () => ({ id: c?.id, kind: n.kind, name: n.name.trim(), seller: n.seller.trim(), currency: n.currency, ...(n.fee.trim() ? { fee: parse(n.fee) } : {}), values: { ...(n.kind === 'shopify' ? Object.fromEntries(Object.entries(n.v).map(([k, v]) => [k, v.trim()]).filter((x) => x[1])) : {}), unpaid: n.unpaid } })
+    const args = () => ({ id: c?.id, kind: n.kind, name: n.name.trim(), seller: n.seller.trim(), currency: n.currency, ...(n.fee.trim() ? { fee: parse(n.fee, true) } : {}), values: { ...(n.kind === 'shopify' ? Object.fromEntries(Object.entries(n.v).map(([k, v]) => [k, v.trim()]).filter((x) => x[1])) : {}), unpaid: n.unpaid } })
     const lacks = () => n.kind === 'shopify' && (!n.v.store.trim() || !n.v.client_id.trim() || !(c || n.v.client_secret.trim()))
     async function test() {
       if (lacks()) return toast(t('error.need_values'), 'info')
@@ -80,7 +80,7 @@ SCREENS.fx = (() => {
 SCREENS.pricing = (() => {
   const units = () => { const list = WHOLE.includes(M.base) ? [1, 10, 100, 1000] : [0.01, 0.05, 0.1, 0.5, 1, 5]; return [...new Set([...list, M.price.unit])].sort((a, b) => a - b) }
   /** What is typed counts right away in the table, and is kept when the field is left. */
-  const now = () => { const s = st('pricing'); return { times: s.times == null ? M.price.times : Math.max(0, parse(s.times)), floor: s.floor == null ? M.price.floor : Math.max(0, parse(s.floor)), unit: M.price.unit } }
+  const now = () => { const s = st('pricing'); return { times: s.times == null ? M.price.times : Math.max(0, parse(s.times, true)), floor: s.floor == null ? M.price.floor : Math.max(0, parse(s.floor)), unit: M.price.unit } }
   async function keep(set = {}) { if (await send('base.price_set', { ...now(), ...set })) { ST.pricing = {}; toast(t('common.saved')); draw() } }
   const field = (k, text) => unit(h('input', { value: st('pricing')[k] ?? M.price[k], class: 'money short', inputmode: 'decimal', 'data-k': 'pr' + k, 'aria-label': t('price.' + k), oninput: (e) => { st('pricing')[k] = e.target.value; draw() }, onblur: () => { if (!HOLD.draw && st('pricing')[k] != null && now()[k] !== M.price[k]) keep() }, onkeydown: (e) => e.key === 'Enter' && e.target.blur() }), text)
   function view() {

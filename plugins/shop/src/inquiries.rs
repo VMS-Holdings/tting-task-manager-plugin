@@ -10,7 +10,7 @@ use crate::net::Fail;
 use crate::pool::{Pool, lang_name};
 use crate::rpc::{Out, Rpc, ids, must, opt, s, said, user, yes};
 use crate::util::{clip, local, new_id, now, same_tel};
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -364,7 +364,7 @@ fn pull_one(app: &App, id: &str) -> Out<usize> {
         let mut c = app.db()?;
         match read {
             Ok(p) => {
-                let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                let tx = c.transaction()?;
                 n += take(&tx, &i, &p.asks)?;
                 tx.execute("UPDATE inlets SET cursor = ?2, last_at = ?3, error = '' WHERE id = ?1", (id, p.cursor.to_string(), now()))?;
                 tx.commit()?;
@@ -702,7 +702,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let text = must(args, "text")?;
             let key = new_id();
             let ask = Ask { ext_id: key.clone(), messages: vec![Said { ext_id: "1".into(), at: now(), me: false, text, file: false }], ..Default::default() };
-            let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let tx = c.transaction()?;
             take(&tx, &i, &[ask])?;
             tx.execute("UPDATE inlets SET last_at = ?2 WHERE id = ?1", (&i.id, now()))?;
             let id: String = db::one(&tx, "SELECT id FROM inquiries WHERE inlet_id = ?1 AND ext_id = ?2", (&i.id, &key), |r| r.get(0))?.unwrap_or_default();
@@ -716,7 +716,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             let i = inlet(&c, &must(args, "inlet_id")?)?;
             let base = app.base(&c)?;
             let asks = mall::asks(&base, &table).map_err(user)?;
-            let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let tx = c.transaction()?;
             let n = take(&tx, &i, &asks)?;
             for h in mall::ask_hints(&base, &table) {
                 hinted(&tx, &i, &h)?;

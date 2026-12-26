@@ -494,6 +494,7 @@
     "got_none": "No hay pedidos nuevos.",
     "known": "{n, plural, one {# pedido ya se había recibido.} other {# pedidos ya se habían recibido.}}",
     "to_link": "{n, plural, one {Falta vincular # pedido a un producto.} other {Falta vincular # pedidos a un producto.}}",
+    "undated": "{n, plural, one {# pedido no tenía una fecha legible y se ha registrado con la de hoy.} other {# pedidos no tenían una fecha legible y se han registrado con la de hoy.}}",
     "order": "Pedido",
     "no": "N.º de pedido",
     "at": "Fecha de pedido",

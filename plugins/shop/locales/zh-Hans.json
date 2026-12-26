@@ -494,6 +494,7 @@
     "got_none": "没有新订单。",
     "known": "{n, plural, other {#}} 个订单此前已获取。",
     "to_link": "{n, plural, other {#}} 个订单需要匹配商品。",
+    "undated": "{n, plural, other {#}} 个订单的下单日期无法识别，已记为今天。",
     "order": "订单",
     "no": "订单号",
     "at": "下单日期",

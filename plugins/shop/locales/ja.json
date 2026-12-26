@@ -494,6 +494,7 @@
     "got_none": "新しい受注はありません。",
     "known": "{n, plural, other {#}}件は取込済みの受注です。",
     "to_link": "{n, plural, other {#}}件は商品の紐付けが必要です。",
+    "undated": "注文日を読み取れない{n, plural, other {#}}件は、今日の受注として取り込みました。",
     "order": "受注",
     "no": "注文番号",
     "at": "注文日",

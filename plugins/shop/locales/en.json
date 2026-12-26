@@ -494,6 +494,7 @@
     "got_none": "No new orders.",
     "known": "{n, plural, one {# order was already here.} other {# orders were already here.}}",
     "to_link": "{n, plural, one {# order needs a product.} other {# orders need a product.}}",
+    "undated": "{n, plural, one {# order had no date we could read, so it is dated today.} other {# orders had no date we could read, so they are dated today.}}",
     "order": "Order",
     "no": "Order no.",
     "at": "Order date",

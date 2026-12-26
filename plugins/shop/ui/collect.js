@@ -124,7 +124,7 @@ const productForm = (() => {
   const option = (x = {}) => ({ id: '', code: '', name: '', n: '0', key: '', extra: null, there: null, ...x })
   const blank = () => { const v = M.suppliers[0], n = { id: '', name: '', raw: '', descr: '', cat: '', brand: '', origin: '', img: 'ask', images: [], url: '', v: v?.id ?? '', offer_id: '', no: '', price: '', priceB: '', local: typed(v?.local, v?.cur), localB: '', intl: typed(v?.intl, M.base), moq: '1', there: null, rate: null, opts: [option()], way: '' }; syncAll(n); return n }
   const curN = (n) => supplier(n.v)?.cur ?? M.base
-  const rateN = (n) => n.rate == null ? rateOf(curN(n)) : parse(n.rate) / per(curN(n)) || null
+  const rateN = (n) => n.rate == null ? rateOf(curN(n)) : parse(n.rate, true) / per(curN(n)) || null
   /** What is typed in one currency shows in the other. */
   function sync(n, k, from) {
     const r = rateN(n)

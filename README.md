@@ -65,6 +65,9 @@ node scripts/about/make.mjs <id>                 # --lang ko,en for some languag
 node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
 ```
 
+The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of the names the app
+knows (`chart`, `hand`, `headset`, `newspaper`, `store`); any other shows a puzzle piece.
+
 `scripts/about/<id>.mjs` fills the plugin with `scripts/about/samples/<lang>.json` and takes the pictures `about.json` names.
 A page can change without a new version of the plugin.
 

@@ -18,10 +18,10 @@ export async function shoot(b, p, s, lang, out) {
   const check = async (f, page) => { await write(f, page); await f.locator('#read').click(); await f.locator('#save').waitFor() }
   await take(b, p.base, lang, out, [
     { name: 'home', w: 1280, h: 960 },
-    { name: 'check', w: 1100, h: 620, go: check },
-    { name: 'look', w: 1100, h: 700, clip: (f) => f.locator('.look').boundingBox().then((x) => ({ x: x.x - 16, y: x.y - 16, width: x.width + 32, height: x.height + 32 })) },
-    { name: 'step-write', w: 1000, h: 420, go: write },
-    { name: 'step-save', w: 1000, h: 560, go: check },
+    { name: 'check', w: 1100, h: 688, go: check },
+    { name: 'look', w: 1100, h: 1000, clip: (f) => f.locator('.look').boundingBox().then((x) => ({ x: x.x - 16, y: x.y - 16, width: x.width + 32, height: (x.width + 32) / 1.6 })) },
+    { name: 'step-write', w: 1000, h: 625, go: write },
+    { name: 'step-save', w: 1000, h: 625, go: check },
     { name: 'step-budget', w: 1000, h: 625, go: async (f) => { await f.locator('#budgets').click(); await f.locator('[data-target=total]').waitFor() } },
   ])
   await frameCover(b, out, 'home', 1000)

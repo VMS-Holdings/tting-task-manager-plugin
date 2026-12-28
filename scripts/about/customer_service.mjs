@@ -63,7 +63,7 @@ export async function shoot(b, p, s, lang, out) {
   const { m } = p
   await conversations(p, s)
   const tab = (f, k) => f.locator('.tabs .tab').nth(TABS.indexOf(k)).click()
-  const part = (f, n) => f.locator('.toolbar .seg').first().locator('button').nth(n).click()
+  const part = (f, key) => f.locator('.toolbar .seg').first().getByRole('button', { name: m(`data.ui.tab_${key}`), exact: true }).click()
   const alert = async (f, page) => {
     await tab(f, 'act')
     await page.waitForTimeout(1500)
@@ -80,13 +80,13 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'why', go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(1500); await f.getByText(m('board.ui.explaining')).waitFor({ state: 'detached', timeout: 60_000 }) } },
     { name: 'act', go: alert },
     { name: 'doc', go: async (f, page) => { await tab(f, 'doc'); await page.waitForTimeout(800); await at(f, s.question).click(); await page.waitForTimeout(700) } },
-    { name: 'metrics', go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(900) } },
+    { name: 'metrics', go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'metrics'); await page.waitForTimeout(900) } },
     { name: 'good-check', w: 900, h: 700, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) }, clip: async (f) => { const r = await at(f, m('shell.to_check')).boundingBox(); return { x: 8, y: r.y - 16, width: 640, height: 400 } } },
     { name: 'good-why', w: 760, h: 1300, go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(2500) }, clip: crop((f) => at(f, m('board.ui.drivers')), 16, 736) },
     { name: 'good-act', w: 960, h: 1300, go: alert, clip: crop(recs, 12, 628) },
-    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(900); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
+    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'sources'); await page.waitForTimeout(700); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
     { name: 'step-metrics', w: 1100, h: 500, go: async (f, page) => {
-      await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(700)
+      await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'metrics'); await page.waitForTimeout(700)
       await at(f, m('data.ui.ai_metrics')).click()
       const boxes = f.locator('.li.top input')
       const again = f.getByRole('button', { name: m('data.ui.remake'), exact: true })

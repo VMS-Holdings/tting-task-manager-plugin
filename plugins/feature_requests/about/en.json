@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "inbox": {
+      "title": "Inbox",
+      "body": "The AI finds requests in customer texts and shows the original words. Nothing counts until you approve it."
+    },
+    "list": {
+      "title": "Requests",
+      "body": "See what to build next, ordered by votes, revenue or date."
+    },
+    "detail": {
+      "title": "One request",
+      "body": "Read who said what, and let the AI sum up the shared problem and open questions."
+    },
+    "companies": {
+      "title": "Companies",
+      "body": "Fill in monthly revenue per company to rank by revenue."
+    }
+  },
+  "good": {
+    "group": {
+      "title": "The same requests come together",
+      "body": "Different words for the same wish become one request with all its evidence."
+    },
+    "count": {
+      "title": "Votes count people",
+      "body": "One person who asks five times is one vote, and a company's revenue is added once."
+    }
+  },
+  "steps": {
+    "put": {
+      "title": "Paste customer texts",
+      "body": "Chats, emails, reviews and meeting notes work, and so do .txt and .csv files."
+    },
+    "approve": {
+      "title": "Check and approve",
+      "body": "See at once how votes and rank changed. You can undo it."
+    },
+    "rank": {
+      "title": "Decide what to build",
+      "body": "Compare the order by votes with the order by revenue."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Pasted texts",
+        "body": "Chats, emails, reviews"
+      },
+      "file": {
+        "title": "Files",
+        "body": ".txt and .csv"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Finds requests"
+      },
+      "approve": {
+        "title": "You approve"
+      },
+      "count": {
+        "title": "Counts votes and revenue"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Ranked list"
+      },
+      "sum": {
+        "title": "Problem and questions"
+      }
+    }
+  }
+}

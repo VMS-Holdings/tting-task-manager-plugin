@@ -1,0 +1,100 @@
+{
+  "ko": {
+    "unit": 1,
+    "companies": ["별똥별책방", "고래물류", "두더지학원", "솜사탕빵집", "종이배건설", "토끼풀의원"],
+    "people": ["서연", "도윤", "유나", "지우", "하린", "태오", "이안"],
+    "requests": [
+      { "title": "휴대폰 알림 켜고 끄기", "area": "알림", "body": "일정과 재고 알림을 종류별로, 시간대별로 켜고 끄고 싶어 해요.", "quotes": ["새벽 반죽하는 시간에는 알림이 안 울리면 좋겠어요.", "재고 알림만 받고 일정 알림은 끌 수 있으면 좋겠어요.", "진료 중에 알림이 계속 울려서 매번 휴대폰을 뒤집어 놓고 있어요.", "주말에는 알림을 한꺼번에 끄는 단추가 있으면 편하겠어요."] },
+      { "title": "목록을 엑셀로 내보내기", "area": "데이터", "body": "화면에 보이는 재고와 일정 목록을 표 파일로 받고 싶어 해요.", "quotes": ["월말마다 재고 목록을 화면에서 하나씩 베껴 적고 있어요.", "입고 목록을 엑셀 파일로 받을 수 있으면 좋겠어요.", "본사에 엑셀로 내야 해서 이게 안 되면 다른 앱을 써야 해요."] },
+      { "title": "여러 지점 재고 한 번에 보기", "area": "재고", "body": "지점을 하나씩 열지 않고 한 화면에서 재고를 견주고 싶어 해요.", "quotes": ["창고가 네 곳인데 한 화면에서 못 보면 출고를 못 잡아요.", "현장마다 자재 재고를 따로 열어 보느라 아침마다 30분씩 걸려요."] },
+      { "title": "어두운 화면", "area": "화면", "body": "어두운 곳에서 눈이 덜 부신 화면을 바라요.", "quotes": ["새벽에 켜면 화면이 너무 밝아요. 어두운 화면도 있으면 좋겠어요.", "다크 모드 넣어 주세요."] },
+      { "title": "직원마다 권한 나누기", "area": "계정", "body": "직원이 볼 수 있는 것과 고칠 수 있는 것을 나누고 싶어 해요.", "quotes": ["협력 업체 직원이 단가까지 다 보여서, 권한을 못 나누면 현장에 못 깔아요."] },
+      { "title": "반복 일정 만들기", "area": "일정", "body": "매주 같은 일정을 한 번만 넣고 싶어 해요.", "quotes": ["매주 같은 수업을 하나하나 다시 넣고 있어요."] }
+    ],
+    "text": "[고래물류 유나] 매주 월요일마다 재고 목록을 손으로 엑셀에 옮겨 적고 있어요. 파일로 한 번에 받을 수 없으면 다음 달 재계약이 어렵습니다.\n\n[토끼풀의원 이안] 예약표를 표 파일로 내려받고 싶어요. 급하진 않아요.\n\n[종이배건설 태오] 현장 사진을 일정에 붙일 수 있으면 좋겠어요. 지금은 메신저로 따로 보내고 있어요.\n\n[솜사탕빵집 하린] 어제 주문한 거 언제 오나요? 그리고 일정이 바뀌면 달력에서 색으로 표시해 주세요.\n\n[별똥별책방 도윤] 덕분에 잘 쓰고 있어요. 감사합니다!"
+  },
+  "en": {
+    "unit": 0.001,
+    "companies": ["Falling Star Books", "Humming Whale Freight", "Mole Hill Academy", "Cotton Cloud Bakery", "Paper Boat Builders", "Clover Patch Clinic"],
+    "people": ["Sylvie", "Dorian", "Yuna", "Jude", "Harriet", "Theo", "Ian"],
+    "requests": [
+      { "title": "Turn phone alerts on and off", "area": "Alerts", "body": "They want to choose which schedule and stock alerts arrive, and when.", "quotes": ["It would be nice if alerts stayed quiet while we knead dough before dawn.", "I'd like to keep stock alerts and switch off the schedule ones.", "Alerts go off during every consultation, so I keep turning my phone face down.", "One button to mute everything on weekends would be handy."] },
+      { "title": "Export lists to Excel", "area": "Data", "body": "They want the stock and schedule lists on screen as a spreadsheet file.", "quotes": ["At the end of every month I copy the stock list off the screen line by line.", "It would be nice to get the delivery list as an Excel file.", "Head office only takes Excel, so without this we have to use another app."] },
+      { "title": "See stock of all branches at once", "area": "Stock", "body": "They want to compare stock on one screen instead of opening each branch.", "quotes": ["We have four warehouses, and without one view of them we can't plan shipments.", "Opening the material stock of each site one by one takes me 30 minutes every morning."] },
+      { "title": "Dark screen", "area": "Display", "body": "They want a screen that is easier on the eyes in the dark.", "quotes": ["The screen is far too bright before sunrise. A dark one would be nice.", "Please add dark mode."] },
+      { "title": "Different permissions for each employee", "area": "Accounts", "body": "They want to decide who can see and who can change things.", "quotes": ["Subcontractors can see our unit prices, so we can't roll this out on site until permissions can be split."] },
+      { "title": "Create repeating events", "area": "Schedule", "body": "They want to enter a weekly event only once.", "quotes": ["I enter the same class again by hand every single week."] }
+    ],
+    "text": "[Humming Whale Freight, Yuna] Every Monday I copy the stock list into Excel by hand. If we can't get it as one file, renewing next month will be hard.\n\n[Clover Patch Clinic, Ian] I'd like to download the appointment table as a spreadsheet. No rush.\n\n[Paper Boat Builders, Theo] It would be nice to attach site photos to an event. Right now we send them separately in a messenger.\n\n[Cotton Cloud Bakery, Harriet] When will the order I placed yesterday arrive? Also, please mark events that changed with a color in the calendar.\n\n[Falling Star Books, Dorian] It's working well for us. Thank you!"
+  },
+  "ja": {
+    "unit": 0.1,
+    "companies": ["ながれ星書店", "くじら物流", "もぐら学院", "わたあめベーカリー", "紙ふね建設", "クローバー医院"],
+    "people": ["紗良", "大地", "優奈", "千尋", "陽菜", "丈", "伊織"],
+    "requests": [
+      { "title": "スマホの通知をオンオフする", "area": "通知", "body": "予定と在庫の通知を、種類や時間帯ごとに選びたいという要望です。", "quotes": ["明け方の仕込み中は通知が鳴らないとうれしいです。", "在庫の通知だけ受け取って、予定の通知は切れるといいです。", "診察中に何度も通知が鳴るので、毎回スマホを伏せています。", "週末だけまとめて通知を切るボタンがあると便利です。"] },
+      { "title": "一覧をExcelに書き出す", "area": "データ", "body": "画面の在庫や予定の一覧を表ファイルで受け取りたいという要望です。", "quotes": ["月末のたびに在庫の一覧を画面から一行ずつ書き写しています。", "入荷の一覧をExcelファイルでもらえるとうれしいです。", "本社への提出がExcelなので、これができないと別のアプリを使うしかありません。"] },
+      { "title": "全店舗の在庫をまとめて見る", "area": "在庫", "body": "店舗を一つずつ開かず、一つの画面で在庫を比べたいという要望です。", "quotes": ["倉庫が四か所あり、一画面で見られないと出荷の予定が組めません。", "現場ごとに資材の在庫を開いて確認するので、毎朝30分かかっています。"] },
+      { "title": "暗い画面", "area": "表示", "body": "暗い場所でもまぶしくない画面がほしいという要望です。", "quotes": ["明け方に開くと画面がまぶしすぎます。暗い画面もあるとうれしいです。", "ダークモードを入れてください。"] },
+      { "title": "社員ごとに権限を分ける", "area": "アカウント", "body": "見られる人と直せる人を分けたいという要望です。", "quotes": ["協力会社の人に単価まで見えてしまうので、権限を分けられないと現場に入れられません。"] },
+      { "title": "繰り返しの予定を作る", "area": "予定", "body": "毎週同じ予定を一度だけ入力したいという要望です。", "quotes": ["毎週同じ授業を一つずつ入力し直しています。"] }
+    ],
+    "text": "[くじら物流 優奈] 毎週月曜日に在庫の一覧を手でExcelに書き写しています。ファイルでまとめて受け取れないと、来月の契約更新は難しいです。\n\n[クローバー医院 伊織] 予約表を表ファイルでダウンロードしたいです。急ぎではありません。\n\n[紙ふね建設 丈] 現場の写真を予定に付けられるとうれしいです。今はメッセンジャーで別に送っています。\n\n[わたあめベーカリー 陽菜] 昨日注文したものはいつ届きますか？それと、予定が変わったらカレンダーで色を付けて表示してください。\n\n[ながれ星書店 大地] おかげさまで便利に使っています。ありがとうございます！"
+  },
+  "zh-Hans": {
+    "unit": 0.01,
+    "companies": ["流星书店", "鲸鱼物流", "鼹鼠学堂", "棉花糖面包房", "纸船建筑", "三叶草诊所"],
+    "people": ["思妍", "道远", "悠然", "志宇", "晓琳", "泰和", "一安"],
+    "requests": [
+      { "title": "开关手机通知", "area": "通知", "body": "希望按类型和时段选择接收哪些日程通知和库存通知。", "quotes": ["凌晨和面的时候通知别响就好了。", "希望只收库存通知，把日程通知关掉。", "看诊时通知响个不停，我每次都得把手机扣过去。", "周末要是有个按钮能一次关掉所有通知就方便了。"] },
+      { "title": "把列表导出到Excel", "area": "数据", "body": "希望把屏幕上的库存和日程列表存成表格文件。", "quotes": ["每到月底我都要照着屏幕一行一行抄库存列表。", "要是能拿到Excel格式的到货列表就好了。", "总部只收Excel，做不到的话我们只能换别的应用。"] },
+      { "title": "一次查看所有分店库存", "area": "库存", "body": "希望不用逐个打开分店，在一个画面里比较库存。", "quotes": ["我们有四个仓库，不能在一个画面里看就没法安排出库。", "每天早上逐个打开工地的材料库存，要花30分钟。"] },
+      { "title": "深色画面", "area": "显示", "body": "希望在暗处使用时画面不刺眼。", "quotes": ["凌晨打开时屏幕太亮了，有深色画面就好了。", "请加上深色模式。"] },
+      { "title": "按员工分配权限", "area": "账号", "body": "希望区分谁能看、谁能改。", "quotes": ["外包人员连单价都能看到，权限分不开就没法在工地上用。"] },
+      { "title": "创建重复日程", "area": "日程", "body": "希望每周相同的日程只输入一次。", "quotes": ["每周同样的课都得重新一个个输入。"] }
+    ],
+    "text": "[鲸鱼物流 悠然] 每周一我都要手动把库存列表抄到Excel里。如果不能一次导出成文件，下个月很难续约。\n\n[三叶草诊所 一安] 想把预约表下载成表格文件。不着急。\n\n[纸船建筑 泰和] 要是能把工地照片附在日程上就好了。现在都是用聊天软件另外发。\n\n[棉花糖面包房 晓琳] 我昨天下的单什么时候到？还有，日程有变动时请在日历上用颜色标出来。\n\n[流星书店 道远] 用得很顺手，谢谢你们！"
+  },
+  "es": {
+    "unit": 0.001,
+    "companies": ["Librería Estrella Fugaz", "Transportes Ballena Azulina", "Academia Topo Sabio", "Panadería Nube de Azúcar", "Construcciones Barquito", "Clínica Trébol Verde"],
+    "people": ["Sara", "Darío", "Yolanda", "Julia", "Helena", "Teo", "Iván"],
+    "requests": [
+      { "title": "Activar y silenciar los avisos del móvil", "area": "Avisos", "body": "Quieren elegir qué avisos de agenda y existencias llegan, y a qué horas.", "quotes": ["Estaría bien que los avisos no sonaran mientras amasamos de madrugada.", "Me gustaría recibir solo los avisos de existencias y quitar los de agenda.", "Los avisos suenan en cada consulta y siempre acabo poniendo el móvil boca abajo.", "Un botón para silenciarlo todo el fin de semana sería cómodo."] },
+      { "title": "Exportar listas a Excel", "area": "Datos", "body": "Quieren las listas de existencias y agenda como archivo de hoja de cálculo.", "quotes": ["Cada fin de mes copio la lista de existencias de la pantalla línea por línea.", "Estaría bien recibir la lista de entradas en un archivo de Excel.", "La central solo acepta Excel; sin esto tenemos que usar otra aplicación."] },
+      { "title": "Ver las existencias de todas las sedes a la vez", "area": "Existencias", "body": "Quieren comparar existencias en una pantalla sin abrir cada sede.", "quotes": ["Tenemos cuatro almacenes y sin verlos juntos no podemos organizar las salidas.", "Abrir el material de cada obra una por una me lleva 30 minutos cada mañana."] },
+      { "title": "Pantalla oscura", "area": "Pantalla", "body": "Quieren una pantalla que no moleste a la vista en la oscuridad.", "quotes": ["De madrugada la pantalla brilla demasiado. Estaría bien tener una oscura.", "Añadid el modo oscuro, por favor."] },
+      { "title": "Permisos distintos para cada empleado", "area": "Cuentas", "body": "Quieren decidir quién puede ver y quién puede cambiar cosas.", "quotes": ["Las subcontratas ven hasta nuestros precios; si no se separan los permisos, no podemos usarlo en obra."] },
+      { "title": "Crear eventos repetidos", "area": "Agenda", "body": "Quieren escribir una sola vez lo que se repite cada semana.", "quotes": ["Cada semana vuelvo a escribir a mano la misma clase."] }
+    ],
+    "text": "[Transportes Ballena Azulina, Yolanda] Cada lunes copio a mano la lista de existencias en Excel. Si no podemos recibirla en un solo archivo, será difícil renovar el mes que viene.\n\n[Clínica Trébol Verde, Iván] Me gustaría descargar la tabla de citas como hoja de cálculo. No corre prisa.\n\n[Construcciones Barquito, Teo] Estaría bien poder adjuntar fotos de la obra a un evento. Ahora las mandamos aparte por mensajería.\n\n[Panadería Nube de Azúcar, Helena] ¿Cuándo llega el pedido que hice ayer? Y otra cosa: marcad con un color en el calendario los eventos que cambian.\n\n[Librería Estrella Fugaz, Darío] Nos va muy bien con la aplicación. ¡Gracias!"
+  },
+  "fr": {
+    "unit": 0.001,
+    "companies": ["Librairie Étoile Filante", "Transports Baleine Bleutée", "Académie de la Taupe", "Boulangerie Barbe à Papa", "Bâtiment Bateau de Papier", "Clinique du Trèfle"],
+    "people": ["Solène", "Damien", "Yasmine", "Jade", "Hélène", "Théo", "Yann"],
+    "requests": [
+      { "title": "Activer et couper les alertes du téléphone", "area": "Alertes", "body": "Ils veulent choisir quelles alertes d'agenda et de stock arrivent, et quand.", "quotes": ["Ce serait bien que les alertes ne sonnent pas pendant le pétrissage, avant l'aube.", "J'aimerais garder les alertes de stock et couper celles de l'agenda.", "Les alertes sonnent à chaque consultation, je retourne mon téléphone à chaque fois.", "Un bouton pour tout couper le week-end serait pratique."] },
+      { "title": "Exporter les listes vers Excel", "area": "Données", "body": "Ils veulent les listes de stock et d'agenda sous forme de tableur.", "quotes": ["À chaque fin de mois, je recopie la liste de stock à l'écran, ligne par ligne.", "Ce serait bien de recevoir la liste des arrivages en fichier Excel.", "Le siège n'accepte que l'Excel ; sans cela, nous devons prendre une autre application."] },
+      { "title": "Voir le stock de tous les sites d'un coup", "area": "Stock", "body": "Ils veulent comparer les stocks sur un seul écran, sans ouvrir chaque site.", "quotes": ["Nous avons quatre entrepôts ; sans vue d'ensemble, impossible de planifier les départs.", "Ouvrir le stock de chaque chantier un par un me prend 30 minutes chaque matin."] },
+      { "title": "Écran sombre", "area": "Affichage", "body": "Ils veulent un écran qui n'éblouit pas dans le noir.", "quotes": ["Avant l'aube, l'écran est bien trop lumineux. Une version sombre serait bienvenue.", "Ajoutez un mode sombre, s'il vous plaît."] },
+      { "title": "Des droits différents pour chaque employé", "area": "Comptes", "body": "Ils veulent décider qui peut voir et qui peut modifier.", "quotes": ["Les sous-traitants voient jusqu'à nos prix ; sans droits séparés, impossible de l'installer sur le chantier."] },
+      { "title": "Créer des événements répétés", "area": "Agenda", "body": "Ils veulent saisir une seule fois ce qui revient chaque semaine.", "quotes": ["Chaque semaine, je ressaisis le même cours à la main."] }
+    ],
+    "text": "[Transports Baleine Bleutée, Yasmine] Chaque lundi, je recopie la liste de stock à la main dans Excel. Si nous ne pouvons pas la recevoir en un seul fichier, il sera difficile de renouveler le mois prochain.\n\n[Clinique du Trèfle, Yann] J'aimerais télécharger le tableau des rendez-vous au format tableur. Rien d'urgent.\n\n[Bâtiment Bateau de Papier, Théo] Ce serait bien de pouvoir joindre des photos du chantier à un événement. Pour l'instant, nous les envoyons à part par messagerie.\n\n[Boulangerie Barbe à Papa, Hélène] Quand arrive ma commande d'hier ? Et puis, signalez par une couleur dans le calendrier les événements qui changent.\n\n[Librairie Étoile Filante, Damien] Tout marche très bien chez nous. Merci !"
+  },
+  "pt-BR": {
+    "unit": 0.005,
+    "companies": ["Livraria Estrela Cadente", "Transportes Baleia Azulada", "Escola Toupeira", "Padaria Algodão-Doce", "Construtora Barquinho", "Clínica Trevo"],
+    "people": ["Sofia", "Davi", "Yasmin", "Júlia", "Helena", "Téo", "Ian"],
+    "requests": [
+      { "title": "Ligar e desligar os avisos do celular", "area": "Avisos", "body": "Querem escolher quais avisos de agenda e estoque chegam, e em que horário.", "quotes": ["Seria bom se os avisos não tocassem enquanto preparamos a massa de madrugada.", "Queria receber só os avisos de estoque e desligar os da agenda.", "Os avisos tocam em toda consulta, e sempre preciso virar o celular para baixo.", "Um botão para silenciar tudo no fim de semana seria prático."] },
+      { "title": "Exportar listas para o Excel", "area": "Dados", "body": "Querem as listas de estoque e agenda como arquivo de planilha.", "quotes": ["Todo fim de mês copio a lista de estoque da tela, linha por linha.", "Seria bom receber a lista de entradas em um arquivo do Excel.", "A matriz só aceita Excel; sem isso, precisamos usar outro aplicativo."] },
+      { "title": "Ver o estoque de todas as filiais de uma vez", "area": "Estoque", "body": "Querem comparar estoques em uma tela, sem abrir cada filial.", "quotes": ["Temos quatro depósitos e, sem ver tudo junto, não dá para planejar as saídas.", "Abrir o material de cada obra, uma por uma, me toma 30 minutos toda manhã."] },
+      { "title": "Tela escura", "area": "Tela", "body": "Querem uma tela que não incomode os olhos no escuro.", "quotes": ["De madrugada a tela fica clara demais. Seria bom ter uma versão escura.", "Coloquem o modo escuro, por favor."] },
+      { "title": "Permissões diferentes para cada funcionário", "area": "Contas", "body": "Querem decidir quem pode ver e quem pode alterar.", "quotes": ["Os terceirizados veem até nossos preços; sem separar as permissões, não dá para usar na obra."] },
+      { "title": "Criar eventos repetidos", "area": "Agenda", "body": "Querem digitar só uma vez o que se repete toda semana.", "quotes": ["Toda semana digito de novo a mesma aula à mão."] }
+    ],
+    "text": "[Transportes Baleia Azulada, Yasmin] Toda segunda-feira copio a lista de estoque à mão para o Excel. Se não pudermos receber tudo em um arquivo só, vai ser difícil renovar no mês que vem.\n\n[Clínica Trevo, Ian] Queria baixar a tabela de consultas como planilha. Não tem pressa.\n\n[Construtora Barquinho, Téo] Seria bom poder anexar fotos da obra a um evento. Hoje mandamos separado por mensagem.\n\n[Padaria Algodão-Doce, Helena] Quando chega o pedido que fiz ontem? E mais uma coisa: marquem com uma cor no calendário os eventos que mudarem.\n\n[Livraria Estrela Cadente, Davi] Está funcionando muito bem para nós. Obrigado!"
+  }
+}

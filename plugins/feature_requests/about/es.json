@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "inbox": {
+      "title": "Por revisar",
+      "body": "La IA encuentra peticiones en los textos y muestra las palabras originales. Nada cuenta hasta que lo apruebas."
+    },
+    "list": {
+      "title": "Peticiones",
+      "body": "Mira qué crear después, por votos, ingresos o fecha."
+    },
+    "detail": {
+      "title": "Una petición",
+      "body": "Lee quién dijo qué, y la IA resume el problema común y las dudas."
+    },
+    "companies": {
+      "title": "Empresas",
+      "body": "Añade los ingresos mensuales por empresa para ordenar por ingresos."
+    }
+  },
+  "good": {
+    "group": {
+      "title": "Las peticiones iguales se juntan",
+      "body": "Palabras distintas para el mismo deseo forman una sola petición con todas sus pruebas."
+    },
+    "count": {
+      "title": "Los votos cuentan personas",
+      "body": "Quien pide cinco veces es un voto, y los ingresos de una empresa se suman una vez."
+    }
+  },
+  "steps": {
+    "put": {
+      "title": "Pega textos de clientes",
+      "body": "Sirven chats, correos, reseñas y notas de reunión, y también archivos .txt y .csv."
+    },
+    "approve": {
+      "title": "Revisa y aprueba",
+      "body": "Verás al momento cómo cambian votos y puesto. Puedes deshacerlo."
+    },
+    "rank": {
+      "title": "Decide qué crear",
+      "body": "Compara el orden por votos con el orden por ingresos."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Textos pegados",
+        "body": "Chats, correos, reseñas"
+      },
+      "file": {
+        "title": "Archivos",
+        "body": ".txt y .csv"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encuentra peticiones"
+      },
+      "approve": {
+        "title": "Tú apruebas"
+      },
+      "count": {
+        "title": "Cuenta votos e ingresos"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista ordenada"
+      },
+      "sum": {
+        "title": "Problema y preguntas"
+      }
+    }
+  }
+}

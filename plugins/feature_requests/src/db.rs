@@ -1,0 +1,61 @@
+//! The plugin's one SQLite file, shared by the app's process and the MCP server.
+use rusqlite::{Connection, OptionalExtension, Params, Row, TransactionBehavior};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// Numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin; the plugin applies any still missing.
+const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+
+/// `host.db_path`, else the variable of either app, else a file in the data folder.
+pub fn db_path(data: &Path, given: Option<&str>, env: impl Fn(&str) -> Option<String>) -> PathBuf {
+    given
+        .map(String::from)
+        .filter(|s| !s.is_empty())
+        .or_else(|| env("PLUGIN_DB"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| data.join("feature_requests.sqlite"))
+}
+
+pub fn open(db: &Path) -> rusqlite::Result<Connection> {
+    if let Some(dir) = db.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let mut conn = Connection::open(db)?;
+    conn.busy_timeout(Duration::from_secs(10))?;
+    conn.pragma_update(None, "foreign_keys", true)?;
+    migrate(&mut conn)?;
+    // A transaction that reads before it writes cannot wait for another writer: it has to be the writer from its first line.
+    conn.set_transaction_behavior(TransactionBehavior::Immediate);
+    Ok(conn)
+}
+
+fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
+    let found: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if found >= MIGRATIONS.len() as i64 {
+        return Ok(());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let found: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    for (n, sql) in MIGRATIONS.iter().enumerate().skip(found as usize) {
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", n as i64 + 1)?;
+    }
+    tx.commit()
+}
+
+/// Every row of a query, each made by `f`.
+pub fn all<T, P: Params>(c: &Connection, sql: &str, p: P, f: impl FnMut(&Row<'_>) -> rusqlite::Result<T>) -> rusqlite::Result<Vec<T>> {
+    c.prepare_cached(sql)?.query_map(p, f)?.collect()
+}
+
+pub fn one<T, P: Params>(c: &Connection, sql: &str, p: P, f: impl FnOnce(&Row<'_>) -> rusqlite::Result<T>) -> rusqlite::Result<Option<T>> {
+    c.prepare_cached(sql)?.query_row(p, f).optional()
+}
+
+pub fn count<P: Params>(c: &Connection, sql: &str, p: P) -> rusqlite::Result<i64> {
+    c.prepare_cached(sql)?.query_row(p, |r| r.get(0))
+}
+
+pub fn run<P: Params>(c: &Connection, sql: &str, p: P) -> rusqlite::Result<usize> {
+    c.prepare_cached(sql)?.execute(p)
+}

@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "inbox": {
+      "title": "Para revisar",
+      "body": "A IA encontra pedidos nos textos e mostra as palavras originais. Nada conta até você aprovar."
+    },
+    "list": {
+      "title": "Pedidos",
+      "body": "Veja o que criar a seguir, por votos, receita ou data."
+    },
+    "detail": {
+      "title": "Um pedido",
+      "body": "Leia quem disse o quê, e a IA resume o problema comum e as dúvidas."
+    },
+    "companies": {
+      "title": "Empresas",
+      "body": "Informe a receita mensal por empresa para ordenar por receita."
+    }
+  },
+  "good": {
+    "group": {
+      "title": "Os pedidos iguais se juntam",
+      "body": "Palavras diferentes para o mesmo desejo viram um só pedido com todas as evidências."
+    },
+    "count": {
+      "title": "Os votos contam pessoas",
+      "body": "Quem pede cinco vezes é um voto, e a receita de uma empresa é somada uma vez."
+    }
+  },
+  "steps": {
+    "put": {
+      "title": "Cole textos de clientes",
+      "body": "Valem conversas, e-mails, avaliações e notas de reunião, e também arquivos .txt e .csv."
+    },
+    "approve": {
+      "title": "Revise e aprove",
+      "body": "Veja na hora como votos e posição mudaram. Dá para desfazer."
+    },
+    "rank": {
+      "title": "Decida o que criar",
+      "body": "Compare a ordem por votos com a ordem por receita."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Textos colados",
+        "body": "Conversas, e-mails, avaliações"
+      },
+      "file": {
+        "title": "Arquivos",
+        "body": ".txt e .csv"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontra pedidos"
+      },
+      "approve": {
+        "title": "Você aprova"
+      },
+      "count": {
+        "title": "Conta votos e receita"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista ordenada"
+      },
+      "sum": {
+        "title": "Problema e perguntas"
+      }
+    }
+  }
+}

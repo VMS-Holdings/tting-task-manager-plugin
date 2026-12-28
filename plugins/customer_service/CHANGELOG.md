@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+- Inquiries written in Japanese or Chinese now get a reply draft when your documents hold the answer. Before, the documents were found but the draft was always dropped, because these languages put no spaces between words.
+- In English, Spanish, French and Portuguese, words such as "it", "on" or "my" no longer decide whether a document answers an inquiry. Drafts that were dropped although the document held the answer are kept, and a document that only shares such words is no longer used.
+- The heading of a section counts as part of what it says.
+- Drafts keep who does what: something your team does is no longer worded as something the customer has to do.
+- Long task titles end with "…" at a whole word instead of stopping in the middle of one.
+
 ## 0.4.0
 
 - The app's AI can now do what the screens do: read the To do tab, inquiries, analysis, dashboards, alert rules, decisions, responses, documents and what is connected, and change them. Before, they could only read metrics, records, alerts, responses and documents.

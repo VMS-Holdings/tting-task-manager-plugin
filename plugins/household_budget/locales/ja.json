@@ -1,0 +1,282 @@
+{
+  "name": "家計簿",
+  "description": "使ったお金を話すように書くだけで1件ずつ整理し、今月の予算の残りを見せます。",
+  "menu": "家計簿",
+  "settings": {
+    "model": "AIモデル",
+    "model_desc": "文章の整理と今月の振り返りに使います。自動ならアプリが選んだモデルを使います。"
+  },
+  "cat": {
+    "food": "食費",
+    "grocery": "買い物・日用品",
+    "transport": "交通",
+    "home": "住居・通信",
+    "shopping": "ショッピング",
+    "health": "健康",
+    "culture": "趣味・娯楽",
+    "education": "教育",
+    "social": "交際・お祝い",
+    "family": "家族",
+    "other": "その他",
+    "salary": "給料",
+    "side": "副収入",
+    "allowance": "お小遣い",
+    "interest": "利息・投資",
+    "other_income": "その他"
+  },
+  "type": {
+    "expense": "支出",
+    "income": "収入",
+    "refund": "返金"
+  },
+  "method": {
+    "none": "なし",
+    "cash": "現金",
+    "card": "カード",
+    "bank": "口座"
+  },
+  "field": {
+    "type": "種類",
+    "date": "日付",
+    "time": "時刻",
+    "amount": "金額",
+    "category": "分類",
+    "method": "支払い方法",
+    "memo": "内容"
+  },
+  "first": {
+    "title": "使ったお金を、話すように書いてみてください",
+    "body": "まとめて何件書いても、カードの通知を貼り付けても大丈夫です。",
+    "try_a": "おにぎり 180円",
+    "try_b": "昨日 タクシー 1500円 カード、映画 1800円 現金",
+    "try_c": "夕食 3000円 現金",
+    "sample": "サンプルで見てみる",
+    "sample_hint": "架空の2か月分です。いつでも消せます。"
+  },
+  "currency": {
+    "label": "通貨",
+    "fixed": "記録や予算があると変更できません。"
+  },
+  "write": {
+    "label": "使ったお金",
+    "placeholder": "例：昼食 900円 カード、バス 230円",
+    "read": "整理する",
+    "reading": "整理しています",
+    "stop": "やめる",
+    "file": "ファイルを入れる",
+    "by_hand": "自分で入力",
+    "sent_to_model": "書いた文章は整理のためAIモデルに送ります。カードや口座の番号は隠して送ります。"
+  },
+  "check": {
+    "title": "{n, plural, other {#件見つかりました。確認して保存してください}}",
+    "none": "家計簿に入れる内容が見つかりませんでした",
+    "no_model": "AIなしで分けました。分類を確認してください",
+    "again": "AIでもう一度",
+    "pick": "この件を保存する",
+    "guessed": "推測",
+    "look": "要確認",
+    "there": "すでにある記録のようです",
+    "remove": "外す",
+    "left_out": "入れなかったもの",
+    "add_one": "1件として追加",
+    "missed": "入れなかった金額：{amount}",
+    "unread": "読めなかった行",
+    "save": "{n, plural, other {#件を保存}}",
+    "drop_all": "すべて破棄",
+    "saved": "{n, plural, other {#件を保存しました}}",
+    "undo": "元に戻す",
+    "fill": "印の付いた欄を入力してください"
+  },
+  "reason": {
+    "own_transfer": "自分の口座間の移動",
+    "card_bill": "カードの支払いです。使った時に記録するので、入れると二重になります",
+    "balance": "残高や累計の金額",
+    "not_money": "お金の話ではない",
+    "unreadable": "読み取れない"
+  },
+  "month": {
+    "before": "前の月",
+    "after": "次の月",
+    "this": "今月"
+  },
+  "sum": {
+    "spend": "支出",
+    "income": "収入",
+    "net": "収支",
+    "forecast": "月末の予想支出"
+  },
+  "compare": {
+    "none": "前の月の記録がありません",
+    "same": "前の月と同じです",
+    "days_more": "先月の同じ日までより{amount}多く使いました",
+    "days_less": "先月の同じ日までより{amount}少ないです",
+    "month_more": "前の月より{amount}多く使いました",
+    "month_less": "前の月より{amount}少ないです"
+  },
+  "budget": {
+    "title": "予算",
+    "edit": "予算を決める",
+    "empty": "1か月の予算を決めると残りが分かります",
+    "total": "全体",
+    "left": "残り{amount}",
+    "over": "{amount}超過",
+    "of": "{budget}のうち{spent}",
+    "a_day": "1日{amount}まで",
+    "today": "今日",
+    "how": "毎月同じ金額を使います。空欄なら予算なしです。",
+    "last": "先月 {amount}",
+    "saved": "予算を保存しました"
+  },
+  "cats": {
+    "title": "分類別の支出"
+  },
+  "list": {
+    "title": "記録",
+    "only": "{name}の記録",
+    "all": "すべて表示",
+    "none": "この月の記録はありません",
+    "none_here": "この分類の記録はありません"
+  },
+  "look": {
+    "title": "今月を振り返る",
+    "title_past": "この月を振り返る",
+    "go": "今月を振り返る",
+    "go_past": "この月を振り返る",
+    "body": "どこで支出が増えたか、何をするとよいかをAIが記録から見つけます。",
+    "busy": "確認しています",
+    "few": "支出の記録が{n}件以上たまると見られます",
+    "nothing": "目立った変化はありません",
+    "changed": "記録が変わりました",
+    "again": "もう一度見る",
+    "no_model": "AIなしで計算だけしました",
+    "retry": "再試行",
+    "entries": "記録を見る",
+    "all": "すべての記録を見る",
+    "set_budget": "この金額で予算を決める",
+    "group": "{label} {n}回・{amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "このままだと今月の予算を超えます。残りの日に使う額を決めておくと安心です。",
+      "nums": "月末予想 {forecast}・予算 {budget}・{over}超過"
+    },
+    "pace_ok": {
+      "text": "このままなら今月は予算内で終わります。",
+      "nums": "月末予想 {forecast}・予算 {budget}・残り{left}"
+    },
+    "category_over": {
+      "text": "{category}の予算を超えました。",
+      "nums": "{budget}のうち{spent}（{percent}）・{over}超過"
+    },
+    "category_fast": {
+      "text": "{category}の予算が日数より早く減っています。",
+      "nums": "予算の{percent}を使用・今月は{gone}経過・残り{left}"
+    },
+    "category_rise": {
+      "text": "{category}の支出が前の月より増えました。",
+      "nums": "{spent}・先月の同じ日まで{before}・{rise}増",
+      "past": "{spent}・前の月 {before}・{rise}増"
+    },
+    "frequent": {
+      "text": "{memo}に何度もお金を使いました。",
+      "nums": "{memo} {count}回・{sum}"
+    },
+    "no_budget": {
+      "text": "{category}にはまだ予算がありません。決めておくと超える前に気づけます。",
+      "nums": "この月 {spent}・おすすめの予算 {suggest}"
+    }
+  },
+  "panel": {
+    "new": "自分で入力",
+    "edit": "記録を直す",
+    "close": "閉じる",
+    "save": "保存",
+    "saved": "保存しました",
+    "delete": "削除",
+    "deleted": "記録を削除しました",
+    "restored": "記録を元に戻しました",
+    "delete_title": "この記録を削除しますか？",
+    "leave_title": "保存せずに閉じますか？",
+    "leave_body": "変更した内容は消えます。",
+    "leave": "保存しない",
+    "refund_hint": "返ってきた金額をそのまま書きます。その分支出が減ります。"
+  },
+  "sample": {
+    "banner": "サンプルを表示しています。自分で書いた記録も合計に入ります",
+    "clear": "サンプルを消す",
+    "clear_title": "サンプルを消しますか？",
+    "clear_body": "{n, plural, other {サンプルの記録#件とサンプルの予算だけを消します。自分で書いたものは残ります。}}",
+    "salary": "給料",
+    "rent": "家賃",
+    "lunch": "昼食",
+    "market": "近所のスーパー",
+    "cafe": "カフェ",
+    "phone": "携帯電話料金",
+    "transit": "交通カードのチャージ",
+    "chicken": "出前のチキン",
+    "exhibition": "展覧会",
+    "tshirt": "Tシャツ",
+    "clinic": "病院",
+    "dinner": "夕食の集まり",
+    "secondhand": "中古品の販売",
+    "taxi": "タクシー",
+    "internet": "インターネット料金",
+    "tteokbokki": "出前のうどん",
+    "gloves": "冬の手袋",
+    "pizza": "出前のピザ",
+    "movie": "映画",
+    "pharmacy": "薬局",
+    "jokbal": "出前の焼肉",
+    "wedding": "友人の結婚式",
+    "dinner_back": "夕食の割り勘でもらったお金"
+  },
+  "words": {
+    "today": "今日|本日",
+    "yesterday": "昨日|きのう",
+    "cash": "現金",
+    "card": "クレジットカード|カード",
+    "bank": "口座振込|口座|振込",
+    "salary": "給料|給与",
+    "card_bill": "カード代|カードの引き落とし|カード引き落とし|カード料金",
+    "refund": "返金|取消|キャンセル"
+  },
+  "card": {
+    "delete": "家計簿の記録を削除",
+    "count": "削除する記録",
+    "entries": "{n}件",
+    "sum": "合計",
+    "which": "記録",
+    "more": "ほか{n}件",
+    "remove_budget": "予算をなくす",
+    "target": "対象",
+    "now": "今の金額",
+    "clear_sample": "家計簿のサンプルを消す",
+    "entries_label": "サンプルの記録",
+    "budgets_label": "サンプルの予算",
+    "budgets": "{n}個"
+  },
+  "bad": {
+    "type": "種類を選んでください",
+    "amount": "0より大きい金額を数字で入力してください",
+    "amount_top": "金額が大きすぎます",
+    "date": "日付を確認してください",
+    "time": "時刻を確認してください",
+    "category": "分類を選んでください",
+    "method": "支払い方法を確認してください",
+    "month": "月を確認してください",
+    "budget": "0より大きい金額を入力するか、空欄にしてください"
+  },
+  "error": {
+    "failed": "うまくいきませんでした。もう一度お試しください",
+    "retry": "読み込み直す",
+    "storage": "保存ファイルを使えませんでした。少し後でもう一度お試しください",
+    "empty": "何も書かれていません",
+    "too_long": "一度に100行までです。分けて入れてください",
+    "file": "このファイルは読めません",
+    "file_kind": "TXTかCSVのファイルだけ入れられます",
+    "nothing": "保存する記録を選んでください",
+    "gone": "すでに削除された記録です",
+    "currency": "選べない通貨です",
+    "currency_fixed": "記録や予算があるため通貨を変更できません"
+  }
+}

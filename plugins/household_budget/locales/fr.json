@@ -1,0 +1,282 @@
+{
+  "name": "Budget du foyer",
+  "description": "Écrivez vos dépenses comme vous les diriez. Elles deviennent des lignes bien rangées, et vous voyez ce qu’il reste du budget du mois.",
+  "menu": "Budget foyer",
+  "settings": {
+    "model": "Modèle d’IA",
+    "model_desc": "Sert à trier ce que vous écrivez et à faire le point du mois. En automatique, l’application choisit le modèle."
+  },
+  "cat": {
+    "food": "Repas",
+    "grocery": "Courses",
+    "transport": "Transports",
+    "home": "Logement et factures",
+    "shopping": "Achats",
+    "health": "Santé",
+    "culture": "Loisirs",
+    "education": "Éducation",
+    "social": "Amis et cadeaux",
+    "family": "Famille",
+    "other": "Autres",
+    "salary": "Salaire",
+    "side": "Revenus annexes",
+    "allowance": "Argent de poche",
+    "interest": "Intérêts et placements",
+    "other_income": "Autres revenus"
+  },
+  "type": {
+    "expense": "Dépense",
+    "income": "Revenu",
+    "refund": "Remboursé"
+  },
+  "method": {
+    "none": "Non précisé",
+    "cash": "Espèces",
+    "card": "Carte",
+    "bank": "Virement"
+  },
+  "field": {
+    "type": "Type",
+    "date": "Date",
+    "time": "Heure",
+    "amount": "Montant",
+    "category": "Catégorie",
+    "method": "Moyen",
+    "memo": "Libellé"
+  },
+  "first": {
+    "title": "Écrivez vos dépenses comme vous les diriez",
+    "body": "Vous pouvez en écrire plusieurs à la fois ou coller une alerte de carte.",
+    "try_a": "Croissant 1,30 €",
+    "try_b": "Hier taxi 15 € carte, cinéma 11 € espèces",
+    "try_c": "Dîner 30 € espèces",
+    "sample": "Découvrir avec un exemple",
+    "sample_hint": "Deux mois inventés. Vous pouvez les effacer à tout moment."
+  },
+  "currency": {
+    "label": "Devise",
+    "fixed": "Impossible de la changer dès qu’il y a une ligne ou un budget."
+  },
+  "write": {
+    "label": "Vos dépenses",
+    "placeholder": "Par exemple : déjeuner 12 € carte, bus 2 €",
+    "read": "Trier",
+    "reading": "Tri en cours",
+    "stop": "Arrêter",
+    "file": "Ajouter un fichier",
+    "by_hand": "Saisir à la main",
+    "sent_to_model": "Votre texte est envoyé à un modèle d’IA pour être trié. Les numéros de carte et de compte sont masqués avant."
+  },
+  "check": {
+    "title": "{n, plural, one {# ligne trouvée. Vérifiez puis enregistrez} many {# lignes trouvées. Vérifiez puis enregistrez} other {# lignes trouvées. Vérifiez puis enregistrez}}",
+    "none": "Rien à noter dans ce texte",
+    "no_model": "Trié sans IA. Vérifiez les catégories",
+    "again": "Réessayer avec l’IA",
+    "pick": "Enregistrer cette ligne",
+    "guessed": "Supposé",
+    "look": "À vérifier",
+    "there": "Semble déjà noté",
+    "remove": "Retirer",
+    "left_out": "Laissé de côté",
+    "add_one": "Ajouter comme ligne",
+    "missed": "Montant non repris : {amount}",
+    "unread": "Ligne non lue",
+    "save": "{n, plural, one {Enregistrer # ligne} many {Enregistrer # lignes} other {Enregistrer # lignes}}",
+    "drop_all": "Tout abandonner",
+    "saved": "{n, plural, one {# ligne enregistrée} many {# lignes enregistrées} other {# lignes enregistrées}}",
+    "undo": "Annuler",
+    "fill": "Remplissez les cases signalées"
+  },
+  "reason": {
+    "own_transfer": "Déplacé entre vos comptes",
+    "card_bill": "Règlement de la carte. Les achats sont notés le jour même : ce serait compté deux fois",
+    "balance": "Solde ou total cumulé",
+    "not_money": "Sans rapport avec l’argent",
+    "unreadable": "Illisible"
+  },
+  "month": {
+    "before": "Mois précédent",
+    "after": "Mois suivant",
+    "this": "Ce mois-ci"
+  },
+  "sum": {
+    "spend": "Dépensé",
+    "income": "Revenus",
+    "net": "Solde",
+    "forecast": "Prévu en fin de mois"
+  },
+  "compare": {
+    "none": "Aucune ligne le mois précédent",
+    "same": "Comme le mois précédent",
+    "days_more": "{amount} de plus qu’à la même date le mois dernier",
+    "days_less": "{amount} de moins qu’à la même date le mois dernier",
+    "month_more": "{amount} de plus que le mois précédent",
+    "month_less": "{amount} de moins que le mois précédent"
+  },
+  "budget": {
+    "title": "Budgets",
+    "edit": "Fixer les budgets",
+    "empty": "Fixez un budget mensuel pour voir ce qu’il reste",
+    "total": "Total du mois",
+    "left": "Reste {amount}",
+    "over": "{amount} de trop",
+    "of": "{spent} sur {budget}",
+    "a_day": "Jusqu’à {amount} par jour",
+    "today": "Auj.",
+    "how": "Le même montant vaut pour tous les mois. Laissez vide pour ne pas fixer de budget.",
+    "last": "Mois dernier : {amount}",
+    "saved": "Budgets enregistrés"
+  },
+  "cats": {
+    "title": "Dépenses par catégorie"
+  },
+  "list": {
+    "title": "Lignes",
+    "only": "Lignes : {name}",
+    "all": "Tout afficher",
+    "none": "Aucune ligne ce mois-ci",
+    "none_here": "Aucune ligne dans cette catégorie"
+  },
+  "look": {
+    "title": "Le point sur ce mois",
+    "title_past": "Le point sur ce mois-là",
+    "go": "Faire le point",
+    "go_past": "Faire le point du mois",
+    "body": "L’IA parcourt vos lignes et montre où les dépenses ont augmenté et quoi faire.",
+    "busy": "Analyse en cours",
+    "few": "Disponible à partir de {n} dépenses",
+    "nothing": "Rien de marquant",
+    "changed": "Les lignes ont changé",
+    "again": "Refaire le point",
+    "no_model": "Calculé sans IA",
+    "retry": "Réessayer",
+    "entries": "Voir les lignes",
+    "all": "Voir toutes les lignes",
+    "set_budget": "Fixer ce budget",
+    "group": "{label} : {n} fois · {amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "À ce rythme, le budget du mois sera dépassé. Mieux vaut décider quoi dépenser d’ici la fin.",
+      "nums": "Prévu {forecast} · budget {budget} · {over} de trop"
+    },
+    "pace_ok": {
+      "text": "À ce rythme, le mois se termine dans le budget.",
+      "nums": "Prévu {forecast} · budget {budget} · reste {left}"
+    },
+    "category_over": {
+      "text": "{category} : le budget est dépassé.",
+      "nums": "{spent} sur {budget} ({percent}) · {over} de trop"
+    },
+    "category_fast": {
+      "text": "{category} : le budget fond plus vite que le mois.",
+      "nums": "{percent} utilisé · {gone} du mois écoulé · reste {left}"
+    },
+    "category_rise": {
+      "text": "{category} : les dépenses ont augmenté depuis le mois précédent.",
+      "nums": "{spent} · {before} à la même date le mois dernier · {rise} de plus",
+      "past": "{spent} · {before} le mois précédent · {rise} de plus"
+    },
+    "frequent": {
+      "text": "{memo} : une dépense qui revient souvent.",
+      "nums": "{memo} : {count} fois · {sum}"
+    },
+    "no_budget": {
+      "text": "{category} : pas encore de budget. En fixer un vous préviendra à temps.",
+      "nums": "{spent} ce mois-ci · budget conseillé {suggest}"
+    }
+  },
+  "panel": {
+    "new": "Nouvelle ligne",
+    "edit": "Modifier la ligne",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "delete": "Supprimer",
+    "deleted": "Ligne supprimée",
+    "restored": "Ligne rétablie",
+    "delete_title": "Supprimer cette ligne ?",
+    "leave_title": "Fermer sans enregistrer ?",
+    "leave_body": "Vos modifications seront perdues.",
+    "leave": "Ne pas enregistrer",
+    "refund_hint": "Indiquez le montant rendu. Les dépenses baissent d’autant."
+  },
+  "sample": {
+    "banner": "Vous regardez un exemple. Vos propres lignes comptent aussi dans les totaux",
+    "clear": "Effacer l’exemple",
+    "clear_title": "Effacer les données d’exemple ?",
+    "clear_body": "{n, plural, one {Seuls # ligne et les budgets d’exemple disparaissent. Ce que vous avez écrit reste.} many {Seuls # lignes et les budgets d’exemple disparaissent. Ce que vous avez écrit reste.} other {Seuls # lignes et les budgets d’exemple disparaissent. Ce que vous avez écrit reste.}}",
+    "salary": "Paie du mois",
+    "rent": "Loyer",
+    "lunch": "Déjeuner",
+    "market": "Supérette du quartier",
+    "cafe": "Pause café",
+    "phone": "Forfait mobile",
+    "transit": "Recharge carte de transport",
+    "chicken": "Poulet livré",
+    "exhibition": "Exposition",
+    "tshirt": "Tee-shirt",
+    "clinic": "Consultation",
+    "dinner": "Dîner entre amis",
+    "secondhand": "Vente d’occasion",
+    "taxi": "Course de taxi",
+    "internet": "Facture internet",
+    "tteokbokki": "Nouilles livrées",
+    "gloves": "Gants d’hiver",
+    "pizza": "Pizza livrée",
+    "movie": "Cinéma",
+    "pharmacy": "Pharmacie",
+    "jokbal": "Grillades livrées",
+    "wedding": "Mariage d’une amie",
+    "dinner_back": "Part du dîner remboursée"
+  },
+  "words": {
+    "today": "aujourd’hui|aujourd'hui",
+    "yesterday": "hier",
+    "cash": "en espèces|espèces|en liquide|liquide",
+    "card": "par carte|carte",
+    "bank": "virement|compte",
+    "salary": "salaire|paie",
+    "card_bill": "facture de carte|relevé de carte|règlement de la carte",
+    "refund": "remboursement|remboursé|annulé"
+  },
+  "card": {
+    "delete": "Supprimer des lignes du budget",
+    "count": "À supprimer",
+    "entries": "{n} au total",
+    "sum": "Somme",
+    "which": "Lignes",
+    "more": "et {n} de plus",
+    "remove_budget": "Retirer un budget",
+    "target": "Pour",
+    "now": "Montant actuel",
+    "clear_sample": "Effacer l’exemple du budget",
+    "entries_label": "Lignes d’exemple",
+    "budgets_label": "Budgets d’exemple",
+    "budgets": "{n} budgets fixés"
+  },
+  "bad": {
+    "type": "Choisissez un type",
+    "amount": "Indiquez un montant supérieur à 0",
+    "amount_top": "Ce montant est trop élevé",
+    "date": "Vérifiez la date",
+    "time": "Vérifiez l’heure",
+    "category": "Choisissez une catégorie",
+    "method": "Vérifiez le moyen de paiement",
+    "month": "Vérifiez le mois",
+    "budget": "Indiquez un montant supérieur à 0 ou laissez vide"
+  },
+  "error": {
+    "failed": "Cela n’a pas marché. Réessayez",
+    "retry": "Recharger",
+    "storage": "Le fichier de données est inaccessible. Réessayez dans un instant",
+    "empty": "Rien n’est écrit",
+    "too_long": "100 lignes maximum à la fois. Ajoutez-les en plusieurs fois",
+    "file": "Ce fichier est illisible",
+    "file_kind": "Seuls les fichiers TXT et CSV sont acceptés",
+    "nothing": "Choisissez les lignes à enregistrer",
+    "gone": "Cette ligne a déjà été supprimée",
+    "currency": "Cette devise n’est pas disponible",
+    "currency_fixed": "Impossible de changer la devise : il y a déjà des lignes ou des budgets"
+  }
+}

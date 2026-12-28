@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "O mês num relance",
+      "body": "Gastos, orçamento restante e categorias numa só tela."
+    },
+    "check": {
+      "title": "Escreva como você fala",
+      "body": "A IA separa vários gastos escritos numa linha. Confira, salve e pronto."
+    },
+    "look": {
+      "title": "Uma olhada neste mês",
+      "body": "A IA mostra onde o gasto cresceu, com os registros que provam."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escreva o que gastou e clique em “Organizar”",
+      "body": "Um aviso do cartão ou um arquivo TXT ou CSV também serve."
+    },
+    "save": {
+      "title": "Confira os registros e salve",
+      "body": "Os campos que a IA supôs ficam marcados. Corrija ali mesmo."
+    },
+    "budget": {
+      "title": "Defina um orçamento mensal em “Definir orçamento”",
+      "body": "Você vê quanto resta e quanto pode gastar por dia."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "O que você escreve",
+        "body": "Notas, avisos do cartão, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar e classificar"
+      },
+      "sum": {
+        "title": "Calcular frente ao orçamento"
+      },
+      "look": {
+        "title": "Mostrar por que subiu"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "A tela do mês",
+        "body": "Os registros ficam só neste computador"
+      }
+    }
+  }
+}

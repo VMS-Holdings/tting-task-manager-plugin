@@ -101,11 +101,11 @@ const STOPWORDS: [&str; 46] = [
     "which",
 ];
 
-fn hangul(c: char) -> bool {
+pub(crate) fn hangul(c: char) -> bool {
     ('\u{AC00}'..='\u{D7A3}').contains(&c)
 }
 
-fn cjk(c: char) -> bool {
+pub(crate) fn cjk(c: char) -> bool {
     hangul(c) || ('\u{3040}'..='\u{30FF}').contains(&c) || ('\u{4E00}'..='\u{9FFF}').contains(&c)
 }
 
@@ -126,15 +126,15 @@ fn stem(word: &str) -> String {
     w
 }
 
-fn han(c: char) -> bool {
+pub(crate) fn han(c: char) -> bool {
     ('\u{4E00}'..='\u{9FFF}').contains(&c)
 }
 
-fn hiragana(c: char) -> bool {
+pub(crate) fn hiragana(c: char) -> bool {
     ('\u{3040}'..='\u{309F}').contains(&c)
 }
 
-fn katakana(c: char) -> bool {
+pub(crate) fn katakana(c: char) -> bool {
     ('\u{30A0}'..='\u{30FF}').contains(&c)
 }
 

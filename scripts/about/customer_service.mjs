@@ -46,6 +46,9 @@ export async function seed(p, s) {
   await p.call('docs.ask', { question: s.question })
 }
 
+/** How long a card refund takes: the sample documents answer it in every language, so its task shows a draft. */
+const answerable = (s) => s.texts[2][1].slice(0, 30)
+
 /** Conversations of the last minutes, so the to-do tab has rows: nobody has answered them yet. */
 async function conversations(p, s) {
   const time = (min) => new Date(Date.now() + 9 * 36e5 - min * 6e4).toISOString().slice(0, 16).replace('T', ' ')
@@ -55,6 +58,10 @@ async function conversations(p, s) {
   await p.call('cx.import_csv', { text, source: 'csv', map: { id: 'id', created_at: 'at', text: 'text' } })
   await p.call('cx.classify', { limit: 30 })
   await p.call('cx.run_tasks')
+  await until(async () => {
+    const row = (await p.call('cx.inbox', { state: 'reply' })).rows.find((r) => r.title.startsWith(answerable(s)))
+    return row && (await p.call('cx.task', { ticket: row.ticket })).draft.text
+  }, 'reply draft')
 }
 
 const TABS = ['todo', 'now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
@@ -75,7 +82,7 @@ export async function shoot(b, p, s, lang, out) {
   const crop = (locate, dx, width, dy = dx) => async (f) => { const r = await locate(f).boundingBox(); return { x: r.x - dx, y: r.y - dy, width, height: width / 1.6 } }
   await take(b, p.base, lang, out, [
     { name: 'board', w: 1000, h: 625, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500); await scrollTo(at(f, m('board.ui.metrics')), 20) } },
-    { name: 'todo', go: async (f, page) => { await tab(f, 'todo'); await page.waitForTimeout(1500) } },
+    { name: 'todo', go: async (f, page) => { await tab(f, 'todo'); await f.locator('.pick.todo').filter({ hasText: answerable(s) }).click(); await page.waitForTimeout(1500) } },
     { name: 'now', go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) } },
     { name: 'why', go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(1500); await f.getByText(m('board.ui.explaining')).waitFor({ state: 'detached', timeout: 60_000 }) } },
     { name: 'act', go: alert },

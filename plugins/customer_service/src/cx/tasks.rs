@@ -7,6 +7,7 @@
 //! With `to_app` the task is also made in the app (`app.capture`), kept up to date (`app.update`, only fields nobody
 //! edited there) and moved (`app.move`). `app.finish` is a person-only action, so it is never used here.
 use crate::cx::util::{fmt, parse};
+use crate::docs::search::{cjk, han, hangul, hiragana, katakana};
 use chrono::{Duration, NaiveDateTime};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -594,6 +595,104 @@ pub fn due_at(created_at: &str, hours: f64) -> Option<String> {
     Some(fmt(t + Duration::minutes((hours * 60.0).round() as i64)))
 }
 
+fn unspaced(w: &str) -> bool {
+    w.chars().any(|c| cjk(c) && !hangul(c))
+}
+
+/// What a clause without spaces is about: its runs of two or more kanji, hanzi or katakana, with question and
+/// function words cut out. Hiragana holds the particles and endings, a single kanji the predicate.
+fn words_in_clause(clause: &str) -> Vec<String> {
+    const SKIP_JA: [&str; 12] = [
+        "何日", "何時", "何回", "何度", "何", "誰", "場合", "可能", "以内", "客様", "今", "私",
+    ];
+    const SKIP_ZH: [&str; 66] = [
+        "什么时候",
+        "可不可以",
+        "能不能",
+        "怎么样",
+        "怎么办",
+        "为什么",
+        "什么",
+        "怎么",
+        "怎样",
+        "如何",
+        "多久",
+        "多少",
+        "几天",
+        "哪里",
+        "哪个",
+        "可以",
+        "能否",
+        "是否",
+        "需要",
+        "请问",
+        "麻烦",
+        "帮我",
+        "一下",
+        "好像",
+        "已经",
+        "还是",
+        "但是",
+        "可是",
+        "如果",
+        "因为",
+        "所以",
+        "这个",
+        "那个",
+        "我们",
+        "你们",
+        "没有",
+        "的",
+        "了",
+        "吗",
+        "呢",
+        "吧",
+        "啊",
+        "是",
+        "我",
+        "你",
+        "您",
+        "谁",
+        "在",
+        "要",
+        "能",
+        "有",
+        "没",
+        "还",
+        "也",
+        "都",
+        "就",
+        "把",
+        "被",
+        "给",
+        "和",
+        "与",
+        "跟",
+        "这",
+        "那",
+        "几",
+        "想",
+    ];
+    let japanese = clause.chars().any(|c| hiragana(c) || katakana(c));
+    let skip: &[&str] = if japanese { &SKIP_JA } else { &SKIP_ZH };
+    let mut s = clause.to_string();
+    for w in skip {
+        s = s.replace(w, " ");
+    }
+    let kind = |c: char| match c {
+        c if han(c) => 0,
+        c if katakana(c) => 1,
+        c if c.is_ascii_alphabetic() => 2,
+        _ => 3,
+    };
+    let chars: Vec<char> = s.chars().collect();
+    chars
+        .chunk_by(|a, b| kind(*a) == kind(*b))
+        .filter(|run| run.len() >= 2 && kind(run[0]) != 3)
+        .map(|run| run.iter().collect())
+        .collect()
+}
+
 /// Words that say what the customer asks about: particles cut, question words and predicates left out.
 pub fn content_words(q: &str) -> Vec<String> {
     const SKIP: [&str; 18] = [
@@ -646,20 +745,57 @@ pub fn content_words(q: &str) -> Vec<String> {
                 break;
             }
         }
-        if stem.chars().count() >= 2 && !out.contains(&stem) {
-            out.push(stem);
+        let words = if unspaced(&stem) {
+            words_in_clause(&stem)
+        } else {
+            vec![stem]
+        };
+        for w in words {
+            if w.chars().count() >= 2 && !out.contains(&w) {
+                out.push(w);
+            }
         }
     }
     out
 }
 
-/// A passage answers the question when it holds most of what the question is about (three in five).
+/// How many characters of a word the passage holds. Kanji and hanzi run together into compounds, so they count two
+/// at a time; any other word is there whole or not at all.
+fn chars_held(word: &str, passage: &str) -> usize {
+    let chars: Vec<char> = word.chars().collect();
+    if !han(chars[0]) {
+        return if passage.contains(word) {
+            chars.len()
+        } else {
+            0
+        };
+    }
+    let mut held = vec![false; chars.len()];
+    for (i, pair) in chars.windows(2).enumerate() {
+        if passage.contains(&pair.iter().collect::<String>()) {
+            held[i] = true;
+            held[i + 1] = true;
+        }
+    }
+    held.iter().filter(|x| **x).count()
+}
+
+/// A passage answers the question when it holds most of what the question is about: three words in five, or more
+/// than half of the characters when the question has no spaces between words.
 pub fn covers(question: &str, passage: &str) -> bool {
     let words = content_words(question);
     if words.is_empty() {
         return false;
     }
     let passage = passage.to_lowercase();
+    if words.iter().any(|w| unspaced(w)) {
+        let all: usize = words.iter().map(|w| w.chars().count()).sum();
+        let held: usize = words
+            .iter()
+            .map(|w| chars_held(&w.to_lowercase(), &passage))
+            .sum();
+        return held * 2 > all;
+    }
     let hit = words
         .iter()
         .filter(|w| passage.contains(w.to_lowercase().as_str()))
@@ -669,9 +805,10 @@ pub fn covers(question: &str, passage: &str) -> bool {
 
 /// A word that asks for a reply without saying about what, or a number to reach the customer at.
 fn only_a_reply(w: &str) -> bool {
-    const WORDS: [&str; 16] = [
+    const WORDS: [&str; 27] = [
         "연락", "답변", "답장", "회신", "전화", "확인", "부탁", "빨리", "빠른", "처리", "call",
-        "reply", "answer", "contact", "back", "asap",
+        "reply", "answer", "contact", "back", "asap", "連絡", "返信", "返事", "回答", "電話",
+        "確認", "联系", "回复", "电话", "核实", "尽快",
     ];
     !w.chars().any(char::is_alphabetic) || WORDS.iter().any(|x| w.to_lowercase().starts_with(x))
 }
@@ -679,7 +816,7 @@ fn only_a_reply(w: &str) -> bool {
 /// What a message asks: its question or request sentences, each with the sentence before when it names nothing
 /// itself (`니트를 주문했어요. 언제 와요?`). Without such a sentence, every sentence that names something.
 pub fn asks(text: &str) -> Vec<String> {
-    const ENDS: [&str; 17] = [
+    const ENDS: [&str; 23] = [
         "까요",
         "나요",
         "가요",
@@ -696,11 +833,17 @@ pub fn asks(text: &str) -> Vec<String> {
         "돼요",
         "되요",
         "ますか",
+        "ですか",
+        "でしょうか",
+        "たいです",
+        "お願いします",
         "ください",
+        "吗",
+        "呢",
     ];
-    const STARTS: [&str; 12] = [
+    const STARTS: [&str; 14] = [
         "how ", "what ", "when ", "where ", "why ", "can ", "could ", "do ", "does ", "is ",
-        "please ", "i want ",
+        "please ", "i want ", "请", "麻烦",
     ];
     let mut all: Vec<(String, bool)> = vec![];
     let mut cur = String::new();

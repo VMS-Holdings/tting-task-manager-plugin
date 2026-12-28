@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Inquiries written in Japanese or Chinese now get a reply draft when your documents hold the answer. Before, the documents were found but the draft was always dropped, because these languages put no spaces between words.
+
 ## 0.4.0
 
 - The app's AI can now do what the screens do: read the To do tab, inquiries, analysis, dashboards, alert rules, decisions, responses, documents and what is connected, and change them. Before, they could only read metrics, records, alerts, responses and documents.

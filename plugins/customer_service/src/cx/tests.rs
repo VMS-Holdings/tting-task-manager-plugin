@@ -1798,6 +1798,76 @@ fn grounded_words_decide_whether_a_passage_answers() {
 }
 
 #[test]
+fn questions_without_spaces_find_their_answer() {
+    use crate::cx::tasks::{answers, asks, content_words};
+    assert_eq!(
+        content_words("クーポンを使った注文も全額返金されますか"),
+        ["クーポン", "注文", "全額返金"]
+    );
+    assert_eq!(content_words("退款什么时候能到账"), ["退款", "到账"]);
+    assert!(content_words("いつ届きますか").is_empty() && content_words("要多久呢").is_empty());
+
+    let coupon = "クーポン分を除いた実際のお支払い金額を返金し、有効期限が残っているクーポンはお戻しします。";
+    let card = "商品が倉庫に到着した日から2営業日以内に、カード決済の取り消しを依頼します。カード会社での処理に、さらに3~5営業日かかります。";
+    let lost = "配達完了と表示されているのに商品が見当たらない場合は、配送会社に確認し、2営業日以内に見つからなければ新しい商品を再送します。";
+    let period = "商品の受け取りから7日以内にお申し込みください。商品に不備がある場合は、30日以内にお申し込みいただけます。";
+    for (q, yes, no) in [
+        ("クーポンを使った注文も全額返金されますか?", coupon, card),
+        (
+            "こんにちは。カードの取り消しには何日かかりますか？",
+            card,
+            coupon,
+        ),
+        (
+            "玄関前に置いたとのことですが、商品が見当たりません。",
+            lost,
+            period,
+        ),
+        (
+            "返品の送料は誰が負担しますか?",
+            "不良品の返品にかかる送料は当店が負担します。",
+            "返品は商品の到着から7日以内にお申し込みください。",
+        ),
+        (
+            "サイズ交換の送料はかかりますか?",
+            "サイズ交換は1回まで送料無料です。",
+            "交換は7日以内にお申し込みください。",
+        ),
+    ] {
+        assert!(answers(q, yes), "{q} / {yes}");
+        assert!(!answers(q, no), "{q} / {no}");
+    }
+
+    let coupon = "按扣除优惠券后的实付金额退款,仍在有效期内的优惠券会退回账户。";
+    let bank = "退货到仓后2个工作日内,我们会提交银行卡退款申请。银行处理还需要3~5个工作日。";
+    let late = "发货后超过3个工作日仍未送达的,无需客户提出,我们会主动联系。延误的订单将赠送一张15元优惠券。";
+    for (q, yes, no) in [
+        ("用了优惠券的订单也能全额退款吗?", coupon, bank),
+        ("你好！退款退回银行卡要几天？", bank, late),
+        (
+            "换货的运费谁出?",
+            "质量问题的换货,运费由本店承担。",
+            "尺码不合适可以免费换货一次。",
+        ),
+        (
+            "请问发错颜色了怎么办",
+            "发错颜色或尺码的商品,可以免费换货。",
+            "页面图片与实物的颜色可能略有差异。",
+        ),
+        ("订单延误会送优惠券吗?", late, bank),
+    ] {
+        assert!(answers(q, yes), "{q} / {yes}");
+        assert!(!answers(q, no), "{q} / {no}");
+    }
+
+    // A request to be answered asks about the sentence before it.
+    assert_eq!(
+        asks("お届け予定日が2回も変わりました。確認をお願いします。"),
+        ["お届け予定日が2回も変わりました"]
+    );
+}
+
+#[test]
 fn a_429_inside_a_zendesk_page_keeps_the_tickets_already_read() {
     let store = store_in("zd-429");
     let creds = Creds {

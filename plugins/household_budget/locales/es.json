@@ -1,0 +1,282 @@
+{
+  "name": "Presupuesto del hogar",
+  "description": "Escribe lo que gastaste como lo dirías. Se convierte en registros ordenados y ves cuánto queda del presupuesto del mes.",
+  "menu": "Presupuesto",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Se usa para ordenar lo que escribes y revisar el mes. En automático, usa el modelo que elige la aplicación."
+  },
+  "cat": {
+    "food": "Comida",
+    "grocery": "Supermercado",
+    "transport": "Transporte",
+    "home": "Casa y facturas",
+    "shopping": "Compras",
+    "health": "Salud",
+    "culture": "Ocio",
+    "education": "Educación",
+    "social": "Amigos y regalos",
+    "family": "Familia",
+    "other": "Otros",
+    "salary": "Sueldo",
+    "side": "Ingresos extra",
+    "allowance": "Paga",
+    "interest": "Intereses e inversión",
+    "other_income": "Otros ingresos"
+  },
+  "type": {
+    "expense": "Gasto",
+    "income": "Ingreso",
+    "refund": "Devuelto"
+  },
+  "method": {
+    "none": "Sin indicar",
+    "cash": "Efectivo",
+    "card": "Tarjeta",
+    "bank": "Cuenta"
+  },
+  "field": {
+    "type": "Tipo",
+    "date": "Fecha",
+    "time": "Hora",
+    "amount": "Importe",
+    "category": "Categoría",
+    "method": "Medio",
+    "memo": "Concepto"
+  },
+  "first": {
+    "title": "Escribe lo que gastaste, tal como lo dirías",
+    "body": "Puedes escribir varias cosas a la vez o pegar un aviso de la tarjeta.",
+    "try_a": "Bocadillo 4,20 €",
+    "try_b": "Ayer taxi 15 € tarjeta, cine 9 € efectivo",
+    "try_c": "Cena 30 € efectivo",
+    "sample": "Ver con datos de ejemplo",
+    "sample_hint": "Dos meses inventados. Puedes borrarlos cuando quieras."
+  },
+  "currency": {
+    "label": "Moneda",
+    "fixed": "No se puede cambiar si ya hay registros o presupuestos."
+  },
+  "write": {
+    "label": "Lo que gastaste",
+    "placeholder": "Por ejemplo: comida 12 € tarjeta, bus 1,50 €",
+    "read": "Ordenar",
+    "reading": "Ordenando",
+    "stop": "Parar",
+    "file": "Añadir archivo",
+    "by_hand": "Escribir a mano",
+    "sent_to_model": "Lo que escribes se envía a un modelo de IA para ordenarlo. Antes se ocultan los números de tarjeta y cuenta."
+  },
+  "check": {
+    "title": "{n, plural, one {# registro encontrado. Revísalo y guárdalo} many {# registros encontrados. Revísalos y guárdalos} other {# registros encontrados. Revísalos y guárdalos}}",
+    "none": "No encontré nada para anotar",
+    "no_model": "Separado sin IA. Revisa las categorías",
+    "again": "Reintentar con IA",
+    "pick": "Guardar este registro",
+    "guessed": "Supuesto",
+    "look": "Revisar",
+    "there": "Parece que ya está anotado",
+    "remove": "Quitar",
+    "left_out": "No incluido",
+    "add_one": "Añadir como registro",
+    "missed": "Importe sin incluir: {amount}",
+    "unread": "Línea sin leer",
+    "save": "{n, plural, one {Guardar # registro} many {Guardar # registros} other {Guardar # registros}}",
+    "drop_all": "Descartar todo",
+    "saved": "{n, plural, one {# registro guardado} many {# registros guardados} other {# registros guardados}}",
+    "undo": "Deshacer",
+    "fill": "Completa las casillas marcadas"
+  },
+  "reason": {
+    "own_transfer": "Movido entre tus cuentas",
+    "card_bill": "Pago de la tarjeta. Lo comprado ya se anota al comprar; contaría dos veces",
+    "balance": "Saldo o total acumulado",
+    "not_money": "No trata de dinero",
+    "unreadable": "No se puede leer"
+  },
+  "month": {
+    "before": "Mes anterior",
+    "after": "Mes siguiente",
+    "this": "Este mes"
+  },
+  "sum": {
+    "spend": "Gastado",
+    "income": "Ingresos",
+    "net": "Balance",
+    "forecast": "Previsto a fin de mes"
+  },
+  "compare": {
+    "none": "No hay registros del mes anterior",
+    "same": "Igual que el mes anterior",
+    "days_more": "{amount} más que a estas alturas del mes pasado",
+    "days_less": "{amount} menos que a estas alturas del mes pasado",
+    "month_more": "{amount} más que el mes anterior",
+    "month_less": "{amount} menos que el mes anterior"
+  },
+  "budget": {
+    "title": "Presupuesto",
+    "edit": "Fijar presupuesto",
+    "empty": "Fija un presupuesto mensual para ver cuánto queda",
+    "total": "Total del mes",
+    "left": "Quedan {amount}",
+    "over": "{amount} de más",
+    "of": "{spent} de {budget}",
+    "a_day": "Hasta {amount} al día",
+    "today": "Hoy",
+    "how": "El mismo importe vale para todos los meses. Déjalo vacío si no quieres presupuesto.",
+    "last": "Mes pasado: {amount}",
+    "saved": "Presupuesto guardado"
+  },
+  "cats": {
+    "title": "Gasto por categoría"
+  },
+  "list": {
+    "title": "Registros",
+    "only": "Registros: {name}",
+    "all": "Ver todo",
+    "none": "No hay registros este mes",
+    "none_here": "No hay registros en esta categoría"
+  },
+  "look": {
+    "title": "Un vistazo a este mes",
+    "title_past": "Un vistazo a ese mes",
+    "go": "Ver este mes",
+    "go_past": "Ver ese mes",
+    "body": "La IA revisa tus registros y señala dónde creció el gasto y qué puedes hacer.",
+    "busy": "Revisando",
+    "few": "Podrás verlo cuando haya {n} gastos o más",
+    "nothing": "Nada llama la atención",
+    "changed": "Los registros han cambiado",
+    "again": "Ver de nuevo",
+    "no_model": "Calculado sin IA",
+    "retry": "Reintentar",
+    "entries": "Ver los registros",
+    "all": "Ver todos los registros",
+    "set_budget": "Usar como presupuesto",
+    "group": "{label}: {n} veces · {amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "A este ritmo te pasarás del presupuesto. Conviene decidir cuánto gastar los días que quedan.",
+      "nums": "Previsto {forecast} · presupuesto {budget} · {over} de más"
+    },
+    "pace_ok": {
+      "text": "A este ritmo, el mes acaba dentro del presupuesto.",
+      "nums": "Previsto {forecast} · presupuesto {budget} · quedan {left}"
+    },
+    "category_over": {
+      "text": "{category} superó su presupuesto.",
+      "nums": "{spent} de {budget} ({percent}) · {over} de más"
+    },
+    "category_fast": {
+      "text": "El presupuesto de {category} baja más rápido que el mes.",
+      "nums": "{percent} usado · {gone} del mes pasado · quedan {left}"
+    },
+    "category_rise": {
+      "text": "El gasto en {category} subió respecto al mes anterior.",
+      "nums": "{spent} · {before} a estas alturas del mes pasado · {rise} más",
+      "past": "{spent} · {before} el mes anterior · {rise} más"
+    },
+    "frequent": {
+      "text": "Gastaste a menudo en {memo}.",
+      "nums": "{memo}: {count} veces · {sum}"
+    },
+    "no_budget": {
+      "text": "{category} aún no tiene presupuesto. Con uno, lo notarás antes de pasarte.",
+      "nums": "{spent} este mes · presupuesto sugerido {suggest}"
+    }
+  },
+  "panel": {
+    "new": "Nuevo registro",
+    "edit": "Editar registro",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "delete": "Borrar",
+    "deleted": "Registro borrado",
+    "restored": "Registro recuperado",
+    "delete_title": "¿Borrar este registro?",
+    "leave_title": "¿Cerrar sin guardar?",
+    "leave_body": "Se perderán los cambios.",
+    "leave": "No guardar",
+    "refund_hint": "Escribe el importe devuelto. El gasto baja en esa cantidad."
+  },
+  "sample": {
+    "banner": "Estás viendo datos de ejemplo. Tus registros también suman en los totales",
+    "clear": "Borrar ejemplo",
+    "clear_title": "¿Borrar los datos de ejemplo?",
+    "clear_body": "{n, plural, one {Solo se borran # registro y los presupuestos de ejemplo. Lo tuyo se queda.} many {Solo se borran # registros y los presupuestos de ejemplo. Lo tuyo se queda.} other {Solo se borran # registros y los presupuestos de ejemplo. Lo tuyo se queda.}}",
+    "salary": "Nómina",
+    "rent": "Alquiler",
+    "lunch": "Comida del mediodía",
+    "market": "Súper del barrio",
+    "cafe": "Cafetería",
+    "phone": "Factura del móvil",
+    "transit": "Recarga del abono",
+    "chicken": "Pollo a domicilio",
+    "exhibition": "Exposición",
+    "tshirt": "Camiseta",
+    "clinic": "Consulta médica",
+    "dinner": "Cena con amigos",
+    "secondhand": "Venta de segunda mano",
+    "taxi": "Taxi",
+    "internet": "Factura de internet",
+    "tteokbokki": "Fideos a domicilio",
+    "gloves": "Guantes de invierno",
+    "pizza": "Pizza a domicilio",
+    "movie": "Cine",
+    "pharmacy": "Farmacia",
+    "jokbal": "Barbacoa a domicilio",
+    "wedding": "Boda de una amiga",
+    "dinner_back": "Parte de la cena que me devolvieron"
+  },
+  "words": {
+    "today": "hoy",
+    "yesterday": "ayer",
+    "cash": "en efectivo|efectivo",
+    "card": "con tarjeta|tarjeta",
+    "bank": "transferencia|cuenta",
+    "salary": "sueldo|nómina|salario",
+    "card_bill": "recibo de la tarjeta|pago de la tarjeta|factura de la tarjeta",
+    "refund": "devolución|reembolso|cancelado"
+  },
+  "card": {
+    "delete": "Borrar registros del presupuesto",
+    "count": "A borrar",
+    "entries": "{n} en total",
+    "sum": "Suma",
+    "which": "Registros",
+    "more": "y {n} más",
+    "remove_budget": "Quitar un presupuesto",
+    "target": "Para",
+    "now": "Importe actual",
+    "clear_sample": "Borrar el ejemplo del presupuesto",
+    "entries_label": "Registros de ejemplo",
+    "budgets_label": "Presupuestos de ejemplo",
+    "budgets": "{n} presupuestos"
+  },
+  "bad": {
+    "type": "Elige un tipo",
+    "amount": "Escribe un importe mayor que 0",
+    "amount_top": "El importe es demasiado grande",
+    "date": "Revisa la fecha",
+    "time": "Revisa la hora",
+    "category": "Elige una categoría",
+    "method": "Revisa el medio de pago",
+    "month": "Revisa el mes",
+    "budget": "Escribe un importe mayor que 0 o déjalo vacío"
+  },
+  "error": {
+    "failed": "No ha funcionado. Inténtalo de nuevo",
+    "retry": "Volver a cargar",
+    "storage": "No se pudo usar el archivo de datos. Inténtalo en un momento",
+    "empty": "No hay nada escrito",
+    "too_long": "Hasta 100 líneas a la vez. Añádelo por partes",
+    "file": "No se puede leer este archivo",
+    "file_kind": "Solo se admiten archivos TXT y CSV",
+    "nothing": "Elige qué registros guardar",
+    "gone": "Este registro ya se borró",
+    "currency": "Esta moneda no está disponible",
+    "currency_fixed": "No se puede cambiar la moneda: ya hay registros o presupuestos"
+  }
+}

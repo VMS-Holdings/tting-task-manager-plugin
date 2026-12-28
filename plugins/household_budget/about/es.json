@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "El mes de un vistazo",
+      "body": "Gasto, presupuesto restante y categorías en una sola pantalla."
+    },
+    "check": {
+      "title": "Escríbelo como lo dices",
+      "body": "La IA separa varias cosas escritas en una línea. Revisa, guarda y listo."
+    },
+    "look": {
+      "title": "Un vistazo a este mes",
+      "body": "La IA señala dónde creció el gasto, con los registros que lo muestran."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escribe lo que gastaste y pulsa «Ordenar»",
+      "body": "También sirve un aviso de la tarjeta o un archivo TXT o CSV."
+    },
+    "save": {
+      "title": "Revisa los registros y guárdalos",
+      "body": "Las casillas que la IA supuso están marcadas. Corrígelas ahí mismo."
+    },
+    "budget": {
+      "title": "Fija un presupuesto mensual en «Fijar presupuesto»",
+      "body": "Verás cuánto queda y cuánto puedes gastar al día."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Lo que escribes",
+        "body": "Notas, avisos de tarjeta, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar y clasificar"
+      },
+      "sum": {
+        "title": "Calcular frente al presupuesto"
+      },
+      "look": {
+        "title": "Señalar por qué subió"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "La pantalla del mes",
+        "body": "Los registros se guardan solo en este ordenador"
+      }
+    }
+  }
+}

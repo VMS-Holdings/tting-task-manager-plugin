@@ -1,0 +1,282 @@
+{
+  "name": "家庭账本",
+  "description": "像说话一样写下花销，自动整理成一笔笔记录，并显示本月预算还剩多少。",
+  "menu": "家庭账本",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用于整理文字和查看本月情况。自动则使用应用选择的模型。"
+  },
+  "cat": {
+    "food": "餐饮",
+    "grocery": "超市采购",
+    "transport": "交通",
+    "home": "住房和通讯",
+    "shopping": "购物",
+    "health": "健康",
+    "culture": "文化娱乐",
+    "education": "教育",
+    "social": "聚会人情",
+    "family": "家人",
+    "other": "其他",
+    "salary": "工资",
+    "side": "副业收入",
+    "allowance": "零花钱",
+    "interest": "利息和投资",
+    "other_income": "其他"
+  },
+  "type": {
+    "expense": "支出",
+    "income": "收入",
+    "refund": "退回"
+  },
+  "method": {
+    "none": "无",
+    "cash": "现金",
+    "card": "银行卡",
+    "bank": "转账"
+  },
+  "field": {
+    "type": "类型",
+    "date": "日期",
+    "time": "时间",
+    "amount": "金额",
+    "category": "分类",
+    "method": "方式",
+    "memo": "内容"
+  },
+  "first": {
+    "title": "像说话一样写下花了什么钱",
+    "body": "一次写多笔也可以，粘贴银行卡短信也可以。",
+    "try_a": "面包 12元",
+    "try_b": "昨天打车 35元 银行卡，电影 50元 现金",
+    "try_c": "晚饭 80元 现金",
+    "sample": "用示例看看",
+    "sample_hint": "虚构的两个月账本，随时可以删除。"
+  },
+  "currency": {
+    "label": "货币",
+    "fixed": "有记录或预算后不能更改。"
+  },
+  "write": {
+    "label": "写下花销",
+    "placeholder": "例如：午饭 25元 银行卡，公交 2元",
+    "read": "整理",
+    "reading": "正在整理",
+    "stop": "停止",
+    "file": "添加文件",
+    "by_hand": "手动填写",
+    "sent_to_model": "写下的内容会发送给 AI 模型进行整理。卡号和账号会先隐藏。"
+  },
+  "check": {
+    "title": "{n, plural, other {找到 # 笔，请确认后保存}}",
+    "none": "没有找到可以记账的内容",
+    "no_model": "未使用 AI 拆分，请检查分类",
+    "again": "用 AI 重试",
+    "pick": "保存这一笔",
+    "guessed": "推测",
+    "look": "请确认",
+    "there": "好像已经记过了",
+    "remove": "移除",
+    "left_out": "未记入的内容",
+    "add_one": "作为一笔添加",
+    "missed": "未记入的金额：{amount}",
+    "unread": "无法识别的行",
+    "save": "{n, plural, other {保存 # 笔}}",
+    "drop_all": "全部放弃",
+    "saved": "{n, plural, other {已保存 # 笔}}",
+    "undo": "撤销",
+    "fill": "请填写标出的栏"
+  },
+  "reason": {
+    "own_transfer": "自己账户间的转账",
+    "card_bill": "信用卡还款。刷卡时已经记账，再记会重复",
+    "balance": "余额或累计金额",
+    "not_money": "与钱无关",
+    "unreadable": "无法识别"
+  },
+  "month": {
+    "before": "上个月",
+    "after": "下个月",
+    "this": "本月"
+  },
+  "sum": {
+    "spend": "支出",
+    "income": "收入",
+    "net": "结余",
+    "forecast": "月底预计支出"
+  },
+  "compare": {
+    "none": "上个月没有记录",
+    "same": "和上个月一样",
+    "days_more": "比上个月同期多花了 {amount}",
+    "days_less": "比上个月同期少花了 {amount}",
+    "month_more": "比前一个月多花了 {amount}",
+    "month_less": "比前一个月少花了 {amount}"
+  },
+  "budget": {
+    "title": "预算",
+    "edit": "设置预算",
+    "empty": "设置每月预算后，就能看到还剩多少",
+    "total": "总计",
+    "left": "剩 {amount}",
+    "over": "超出 {amount}",
+    "of": "{budget} 中已用 {spent}",
+    "a_day": "每天最多 {amount}",
+    "today": "今天",
+    "how": "每个月都使用相同金额。留空表示没有预算。",
+    "last": "上个月 {amount}",
+    "saved": "预算已保存"
+  },
+  "cats": {
+    "title": "按分类支出"
+  },
+  "list": {
+    "title": "记录",
+    "only": "{name}的记录",
+    "all": "显示全部",
+    "none": "这个月没有记录",
+    "none_here": "该分类没有记录"
+  },
+  "look": {
+    "title": "看看本月",
+    "title_past": "看看这个月",
+    "go": "看看本月",
+    "go_past": "看看这个月",
+    "body": "AI 会查看记录，指出哪里花得更多、可以怎么做。",
+    "busy": "正在查看",
+    "few": "支出记录达到 {n} 笔后即可查看",
+    "nothing": "没有明显变化",
+    "changed": "记录已更改",
+    "again": "重新查看",
+    "no_model": "未使用 AI，仅做了计算",
+    "retry": "重试",
+    "entries": "查看记录",
+    "all": "查看全部记录",
+    "set_budget": "用这个金额设预算",
+    "group": "{label} {n} 次 · {amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "照这样下去，本月会超出预算。最好先定下剩余几天能花多少。",
+      "nums": "月底预计 {forecast} · 预算 {budget} · 超出 {over}"
+    },
+    "pace_ok": {
+      "text": "照这样下去，本月会在预算之内。",
+      "nums": "月底预计 {forecast} · 预算 {budget} · 剩 {left}"
+    },
+    "category_over": {
+      "text": "{category}超出了预算。",
+      "nums": "{budget} 中已用 {spent}（{percent}）· 超出 {over}"
+    },
+    "category_fast": {
+      "text": "{category}预算用得比日子过得快。",
+      "nums": "预算已用 {percent} · 本月已过 {gone} · 剩 {left}"
+    },
+    "category_rise": {
+      "text": "{category}支出比前一个月增加了。",
+      "nums": "{spent} · 上个月同期 {before} · 多 {rise}",
+      "past": "{spent} · 前一个月 {before} · 多 {rise}"
+    },
+    "frequent": {
+      "text": "经常在{memo}上花钱。",
+      "nums": "{memo} {count} 次 · {sum}"
+    },
+    "no_budget": {
+      "text": "{category}还没有预算。设好后，超支前就能知道。",
+      "nums": "这个月 {spent} · 建议预算 {suggest}"
+    }
+  },
+  "panel": {
+    "new": "手动填写",
+    "edit": "修改记录",
+    "close": "关闭",
+    "save": "保存",
+    "saved": "已保存",
+    "delete": "删除",
+    "deleted": "记录已删除",
+    "restored": "记录已恢复",
+    "delete_title": "删除这条记录？",
+    "leave_title": "不保存就关闭？",
+    "leave_body": "更改的内容会丢失。",
+    "leave": "不保存",
+    "refund_hint": "直接填写退回的金额，支出会相应减少。"
+  },
+  "sample": {
+    "banner": "正在查看示例数据。你自己的记录也会计入合计",
+    "clear": "删除示例",
+    "clear_title": "删除示例数据？",
+    "clear_body": "{n, plural, other {只删除 # 条示例记录和示例预算。你写的会保留。}}",
+    "salary": "工资",
+    "rent": "房租",
+    "lunch": "午饭",
+    "market": "小区超市",
+    "cafe": "咖啡店",
+    "phone": "手机话费",
+    "transit": "公交卡充值",
+    "chicken": "外卖炸鸡",
+    "exhibition": "展览",
+    "tshirt": "T恤",
+    "clinic": "看病",
+    "dinner": "晚餐聚会",
+    "secondhand": "二手出售",
+    "taxi": "打车",
+    "internet": "宽带费",
+    "tteokbokki": "外卖米粉",
+    "gloves": "冬季手套",
+    "pizza": "外卖披萨",
+    "movie": "电影",
+    "pharmacy": "药店",
+    "jokbal": "外卖烧烤",
+    "wedding": "朋友婚礼",
+    "dinner_back": "晚餐聚会的分摊款"
+  },
+  "words": {
+    "today": "今天|今日",
+    "yesterday": "昨天|昨日",
+    "cash": "现金",
+    "card": "信用卡|银行卡|刷卡",
+    "bank": "转账|银行",
+    "salary": "工资|薪水",
+    "card_bill": "信用卡还款|还信用卡|信用卡账单",
+    "refund": "退款|取消"
+  },
+  "card": {
+    "delete": "删除家庭账本记录",
+    "count": "要删除的记录",
+    "entries": "{n} 条",
+    "sum": "合计",
+    "which": "记录",
+    "more": "另外 {n} 条",
+    "remove_budget": "取消预算",
+    "target": "对象",
+    "now": "当前金额",
+    "clear_sample": "删除家庭账本示例",
+    "entries_label": "示例记录",
+    "budgets_label": "示例预算",
+    "budgets": "{n} 个"
+  },
+  "bad": {
+    "type": "请选择类型",
+    "amount": "请输入大于 0 的金额",
+    "amount_top": "金额过大",
+    "date": "请检查日期",
+    "time": "请检查时间",
+    "category": "请选择分类",
+    "method": "请检查支付方式",
+    "month": "请检查月份",
+    "budget": "请输入大于 0 的金额，或留空"
+  },
+  "error": {
+    "failed": "操作失败，请重试",
+    "retry": "重新加载",
+    "storage": "无法使用存储文件，请稍后重试",
+    "empty": "没有内容",
+    "too_long": "一次最多 100 行，请分批添加",
+    "file": "无法读取此文件",
+    "file_kind": "仅支持 TXT 和 CSV 文件",
+    "nothing": "请选择要保存的记录",
+    "gone": "该记录已被删除",
+    "currency": "不支持该货币",
+    "currency_fixed": "已有记录或预算，无法更改货币"
+  }
+}

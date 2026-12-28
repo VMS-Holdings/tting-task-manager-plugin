@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Le mois en un coup d’œil",
+      "body": "Dépenses, budget restant et catégories sur un seul écran."
+    },
+    "check": {
+      "title": "Écrivez comme vous parlez",
+      "body": "L’IA sépare plusieurs dépenses écrites sur une ligne. Vérifiez, enregistrez, c’est fait."
+    },
+    "look": {
+      "title": "Le point sur ce mois",
+      "body": "L’IA montre où les dépenses ont augmenté, lignes à l’appui."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Écrivez vos dépenses et cliquez sur « Trier »",
+      "body": "Une alerte de carte ou un fichier TXT ou CSV convient aussi."
+    },
+    "save": {
+      "title": "Vérifiez les lignes et enregistrez-les",
+      "body": "Les cases supposées par l’IA sont signalées. Corrigez-les sur place."
+    },
+    "budget": {
+      "title": "Fixez un budget mensuel dans « Fixer les budgets »",
+      "body": "Vous voyez ce qu’il reste et combien dépenser par jour."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre texte",
+        "body": "Notes, alertes de carte, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Séparer et classer"
+      },
+      "sum": {
+        "title": "Calculer face au budget"
+      },
+      "look": {
+        "title": "Montrer pourquoi ça augmente"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "L’écran du mois",
+        "body": "Les lignes restent sur cet ordinateur"
+      }
+    }
+  }
+}

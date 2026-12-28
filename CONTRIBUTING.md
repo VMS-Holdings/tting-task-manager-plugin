@@ -3,6 +3,17 @@
 1. Copy `plugins/hello` to `plugins/<id>` and set `id`, `server.bin` and `platforms` in `plugin.json`.
    The folder name must equal `id` (`^[a-z][a-z0-9_]{1,40}$`). `hello` is written in Rust: rename the package in
    `Cargo.toml` and the file name in `build.mjs`, or replace both with your own language's build.
+   What to keep and what to replace in it:
+
+   | File | In your plugin |
+   |---|---|
+   | `src/host.rs` · `rpc.rs` · `text.rs` · `mcp.rs` · `db.rs` | keep: the app's protocol, texts and storage |
+   | `src/app.rs` | keep the frame, replace the methods in `call` |
+   | `src/greet.rs` · `migrations/` | replace with your own data. Your first migration is `0001`: hello has two because it was released before |
+   | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
+   | `src/tools.rs` | replace the actions. What cannot be taken back keeps `asks: true` and its card |
+   | `ui/core.js` · `ui/style.css` | keep: messages, texts, elements, buttons and fields in the app's colors |
+   | `ui/main.js` | replace with your own screen |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
    Messages use ICU MessageFormat, for example `{count, plural, one {# file} other {# files}}`.

@@ -1,14 +1,14 @@
 {
   "screens": {
     "greet": {
-      "title": "Bonjour",
-      "body": "Entrez votre nom et recevez un petit bonjour."
+      "title": "Salutations",
+      "body": "Écrivez qui vous voulez saluer. L’IA prépare un mot pour chacun, que vous vérifiez avant d’enregistrer."
     }
   },
   "steps": {
     "greet": {
-      "title": "Saisissez un nom et cliquez sur « Envoyer »",
-      "body": "Les salutations envoyées s’affichent en dessous."
+      "title": "Écrivez qui saluer et cliquez sur « Créer les mots »",
+      "body": "Plusieurs personnes à la fois, c’est possible. Modifiez ou retirez une ligne, puis enregistrez."
     }
   }
 }

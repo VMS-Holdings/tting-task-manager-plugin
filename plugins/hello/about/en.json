@@ -1,14 +1,14 @@
 {
   "screens": {
     "greet": {
-      "title": "Greeting",
-      "body": "Enter your name and get a hello."
+      "title": "Greetings",
+      "body": "Write who you want to greet. AI makes a greeting for each, and you check them before saving."
     }
   },
   "steps": {
     "greet": {
-      "title": "Enter a name and click “Send”",
-      "body": "Your greetings are listed below."
+      "title": "Write who to greet and click “Make greetings”",
+      "body": "Several people at once are fine. Change a row or leave it out, then save."
     }
   }
 }

@@ -9,6 +9,11 @@ lto = true
 codegen-units = 1
 strip = true
 
+[features]
+# Only for e2e/: lets the addresses the model suggests be on this machine, where those tests serve made-up blogs.
+# build.mjs and the release never turn it on.
+e2e = []
+
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
 feed-rs = "3.1.0"

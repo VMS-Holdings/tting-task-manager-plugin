@@ -40,11 +40,19 @@ pub struct Candidate {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Reach {
     /// Addresses the model suggested: public hosts only, at every redirect.
+    #[cfg_attr(all(feature = "e2e", not(test)), allow(dead_code))]
     Public,
     /// The same limits without the address check, for tests that serve pages on this machine.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "e2e"))]
     Local,
 }
+
+/// What the addresses the model suggests may reach. Only the build for `e2e/` (feature `e2e`), whose made-up blogs
+/// are served on this machine, lets them be local; release builds never turn the feature on.
+#[cfg(not(feature = "e2e"))]
+pub const SUGGESTED: Reach = Reach::Public;
+#[cfg(feature = "e2e")]
+pub const SUGGESTED: Reach = Reach::Local;
 
 fn agent() -> &'static ureq::Agent {
     static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
@@ -70,7 +78,7 @@ fn public_agent() -> &'static ureq::Agent {
     AGENT_.get_or_init(|| lookup_builder().resolver(public_addrs).build())
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "e2e"))]
 fn local_agent() -> &'static ureq::Agent {
     static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
     AGENT_.get_or_init(|| lookup_builder().build())
@@ -162,7 +170,7 @@ pub fn get_from(reach: Reach, url: &str) -> Result<Page, String> {
     }
     let agent = match reach {
         Reach::Public => public_agent(),
-        #[cfg(test)]
+        #[cfg(any(test, feature = "e2e"))]
         Reach::Local => local_agent(),
     };
     let resp = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;

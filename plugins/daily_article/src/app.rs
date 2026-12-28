@@ -1,6 +1,6 @@
 use crate::discover::{self, Research};
 use crate::export;
-use crate::fetch::{self, Candidate, Reach};
+use crate::fetch::{self, Candidate};
 use crate::generate;
 use crate::host::Host;
 use crate::scene::{Ctx, Mode, render};
@@ -454,7 +454,7 @@ impl App {
                 lang: &lang,
                 max_shorts: app.cfg_num("max_shorts", 10, 1, 20),
                 sources: &sources,
-                reach: Reach::Public,
+                reach: fetch::SUGGESTED,
                 now: Utc::now(),
             };
             let result = discover::run(&ask, &input, &|step, done, total| {

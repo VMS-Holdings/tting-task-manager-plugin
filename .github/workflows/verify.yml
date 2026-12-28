@@ -1,7 +1,8 @@
 name: verify
 
 # Pull requests: script tests, manifest checks, the i18n gate and a build on every target platform for each
-# changed plugin. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
+# changed plugin, and the browser e2e tests (plugins/<id>/e2e) of the changed plugins that have them.
+# Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
 on:
   pull_request:
   push:
@@ -29,6 +30,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       any: ${{ steps.plan.outputs.any }}
+      e2e: ${{ steps.changed.outputs.e2e }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -50,6 +52,15 @@ jobs:
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "checking: ${ids:-none}"
+          # Of those, the ones with e2e tests; every plugin that has them when what the tests run on changed.
+          e2e_ids="$ids"
+          if [ -n "${BASE:-}" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null \
+             && git diff --name-only "$BASE" HEAD -- scripts/about/rig.mjs scripts/about/shots.mjs scripts/lib.mjs .github/workflows/verify.yml | grep -q .; then
+            e2e_ids="$(for d in plugins/*/; do d="${d%/}"; d="${d#plugins/}"; if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
+          fi
+          e2e="$(for d in $e2e_ids; do if compgen -G "plugins/$d/e2e/*.e2e.mjs" > /dev/null; then echo "$d"; fi; done | xargs)"
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "e2e: ${e2e:-none}"
       - name: Manifest checks
         if: steps.changed.outputs.ids != ''
         env:
@@ -92,3 +103,49 @@ jobs:
         run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
       - name: Package ${{ matrix.id }} (${{ matrix.platform }})
         run: node scripts/package.mjs ${{ matrix.id }} --platform ${{ matrix.platform }} --out dist
+
+  e2e:
+    needs: plugins
+    if: needs.plugins.outputs.e2e != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TTM_APP: ${{ github.workspace }}/.app/apps
+    steps:
+      - uses: actions/checkout@v5
+      # The app's color tokens and the Playwright version it pins: scripts/about/rig.mjs and shots.mjs use both.
+      - uses: actions/checkout@v5
+        with:
+          repository: VMS-Holdings/tting-task-manager
+          path: .app
+          sparse-checkout: |
+            /apps/src/modules/ui/src/
+            /apps/src/apps/desktop/package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Playwright (WebKit)
+        run: |
+          set -euo pipefail
+          version="$(node -p "require(process.env.TTM_APP + '/src/apps/desktop/package.json').devDependencies['@playwright/test']")"
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/playwright" "@playwright/test@$version"
+          ln -s "$RUNNER_TEMP/playwright/node_modules" "$TTM_APP/src/apps/desktop/node_modules"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      # A Rust plugin is built for debugging in the repo's target/, with its cargo feature `e2e` when it declares one.
+      - name: e2e (${{ needs.plugins.outputs.e2e }})
+        env:
+          IDS: ${{ needs.plugins.outputs.e2e }}
+        run: |
+          set -euo pipefail
+          read -ra ids <<< "$IDS"
+          for id in "${ids[@]}"; do
+            if [ -f "plugins/$id/Cargo.toml" ]; then
+              features=()
+              if grep -qE '^e2e *=' "plugins/$id/Cargo.toml"; then features=(--features e2e); fi
+              (cd "plugins/$id" && CARGO_TARGET_DIR=../../target cargo build --locked "${features[@]}")
+            fi
+            node --test plugins/"$id"/e2e/*.e2e.mjs
+          done

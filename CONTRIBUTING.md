@@ -57,3 +57,8 @@
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.
+
+Browser tests of a plugin's own screen go in `plugins/<id>/e2e/*.e2e.mjs`: Node's test runner, `scripts/about/rig.mjs`
+with a fake host, and WebKit. CI runs them for each changed plugin that has them, after a debug build in the repository's
+`target/`, with the cargo feature `e2e` when `Cargo.toml` declares one. What only those tests need, such as reaching
+made-up sites on this machine, stays behind that feature: `build.mjs` and the release never turn it on.

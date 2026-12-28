@@ -31,6 +31,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 languages.json            required languages (same list as the tting-task-manager app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
+plugins/<id>/e2e/         browser tests of the plugin's own screen on fakes (*.e2e.mjs; CI runs them when the plugin changes)
 plugins/hello/            the minimal example (Rust); copy it to start a plugin
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
@@ -76,6 +77,7 @@ npm run check                    # manifest checks and i18n gate for every plugi
 npm run gate -- <id>             # i18n gate for one plugin
 npm run package -- hello --platform macos-arm64   # plugins with build.mjs need their toolchain (hello: Rust)
 npm run registry:dry-run         # needs gh signed in; writes dist/registry/registry.json without publishing
+node --test plugins/<id>/e2e/*.e2e.mjs   # a plugin's browser tests; the build and TTM_APP they need are at the top of each file
 ```
 
 ## Secrets

@@ -77,7 +77,7 @@ npm run check                    # manifest checks and i18n gate for every plugi
 npm run gate -- <id>             # i18n gate for one plugin
 npm run package -- hello --platform macos-arm64   # plugins with build.mjs need their toolchain (hello: Rust)
 npm run registry:dry-run         # needs gh signed in; writes dist/registry/registry.json without publishing
-node --test plugins/<id>/e2e/*.e2e.mjs   # a plugin's browser tests; the build and TTM_APP they need are at the top of each file
+node --test --test-force-exit plugins/<id>/e2e/*.e2e.mjs   # a plugin's browser tests; the build and TTM_APP they need are at the top of each file
 ```
 
 ## Secrets

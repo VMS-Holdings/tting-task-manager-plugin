@@ -3,7 +3,9 @@
 // feature lets the addresses the model suggests be on this machine; release builds never have it) and a
 // tting-task-manager checkout for the color tokens and Playwright (TTM_APP, as for scripts/about):
 //   (cd plugins/daily_article && CARGO_TARGET_DIR=../../target cargo build --features e2e)
-//   TTM_APP=../tting-task-manager/apps node --test plugins/daily_article/e2e/*.e2e.mjs
+//   TTM_APP=../tting-task-manager/apps node --test --test-force-exit plugins/daily_article/e2e/*.e2e.mjs
+// A failed test can leave its made-up sites and the plugin running: --test-force-exit ends the run anyway, and each
+// test has a time limit so one that waits on an answer that never comes fails instead of hanging.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -24,6 +26,7 @@ const plural = (key, count) => /other \{([^}]*)\}/.exec(ko(key))[1].replaceAll('
 const INTEREST = 'AI agent 개발자, 트렌드와 최신 논문'
 const MAX_SHORTS = 10
 const DAY = 864e5
+const LIMIT = { timeout: 180_000 }
 const NOW = Date.now()
 const temps = []
 let browser
@@ -147,7 +150,7 @@ after(async () => {
   for (const d of temps) rmSync(d, { recursive: true, force: true })
 })
 
-test('first use: interests come first, found feeds are checked, only the picked ones go in, one fetch', async () => {
+test('first use: interests come first, found feeds are checked, only the picked ones go in, one fetch', LIMIT, async () => {
   const w = await web()
   const model = fakeModel({ suggest: () => w.suggestions })
   const { p, f, close } = await open(model)
@@ -230,7 +233,7 @@ test('first use: interests come first, found feeds are checked, only the picked 
   }
 })
 
-test('a failed search says why in the language of the screen', async () => {
+test('a failed search says why in the language of the screen', LIMIT, async () => {
   const gone = await closedPort()
   const model = fakeModel({ suggest: (n) => (n === 0 ? new Error('model unavailable') : [{ name: 'Gone', url: `${gone}/` }]) })
   const { f, close } = await open(model)
@@ -248,7 +251,7 @@ test('a failed search says why in the language of the screen', async () => {
   }
 })
 
-test('one job at a time: while a fetch runs the search waits, then runs and adds', async () => {
+test('one job at a time: while a fetch runs the search waits, then runs and adds', LIMIT, async () => {
   const w = await web()
   const model = fakeModel({ suggest: () => w.suggestions, write: 1500 })
   const { p, f, close } = await open(model)

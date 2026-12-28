@@ -147,5 +147,5 @@ jobs:
               if grep -qE '^e2e *=' "plugins/$id/Cargo.toml"; then features=(--features e2e); fi
               (cd "plugins/$id" && CARGO_TARGET_DIR=../../target cargo build --locked "${features[@]}")
             fi
-            node --test plugins/"$id"/e2e/*.e2e.mjs
+            node --test --test-force-exit plugins/"$id"/e2e/*.e2e.mjs
           done

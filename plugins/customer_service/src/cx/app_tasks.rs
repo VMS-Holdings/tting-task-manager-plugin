@@ -3,6 +3,7 @@
 use super::*;
 use crate::cx::tasks::{Facts, Link, State, Which};
 use crate::cx::util::{fmt, mask_text};
+use crate::util::clip_words;
 use rusqlite::params;
 
 /// How a draft and its basis are kept in one column.
@@ -12,7 +13,9 @@ const DRAFT_SYSTEM: &str = "You draft a reply an agent can send to a customer. U
 the team's FAQ and reply scripts. Write in the customer's language, in two to five short sentences, polite and concrete. \
 Answer what the customer asks now: their messages may greet, explain and ask over several lines. When the passages answer \
 only part of it, answer that part and leave the rest out. When no passage answers any of it, set found to false and leave reply empty. \
-Set used to the number of the passage you relied on. Never invent policies, dates or amounts.";
+Set used to the number of the passage you relied on. Never invent policies, dates or amounts. Keep who does what as the \
+passage says. The passages are written by the team: when one names no one, the team does it and promises it to the customer, \
+so never turn it into something the customer has to do or a deadline for the customer.";
 
 fn draft_schema() -> Value {
     json!({ "type": "object", "properties": { "found": { "type": "boolean" }, "reply": { "type": "string" }, "used": { "type": "integer" } },
@@ -242,7 +245,7 @@ l.due_at IS NULL, l.due_at, coalesce(t.created_at, l.created_at) DESC LIMIT ?2",
                     .map(String::from)
             })
             .unwrap_or_else(|| self.t("task.no_text", &[]));
-        clip(&mask_text(&text), 60)
+        clip_words(&mask_text(&text), 60)
     }
 
     fn task_fields(

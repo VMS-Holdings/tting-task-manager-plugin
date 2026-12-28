@@ -1,12 +1,14 @@
 {
   "name": "Hola",
-  "description": "El plugin de tting-task-manager más pequeño: un comando de saludo, una pantalla y una herramienta MCP.",
+  "description": "Escribe a quién quieres saludar y la IA prepara un saludo para cada persona. Es el ejemplo del que parte cada plugin.",
   "menu": "Hola",
   "settings": {
     "greeting": "Saludo",
     "greeting_desc": "Déjalo vacío para usar el saludo de tu idioma.",
     "loud": "Gritar",
-    "loud_desc": "Escribe el saludo en mayúsculas."
+    "loud_desc": "Escribe el saludo en mayúsculas.",
+    "model": "Modelo de IA",
+    "model_desc": "Se usa para leer lo que escribes. En automático, la app elige el modelo."
   },
   "greet": {
     "default_greeting": "Hola",
@@ -16,11 +18,51 @@
   "notice": {
     "greeted": "{text}"
   },
-  "ui": {
-    "section": "Saludar",
+  "write": {
+    "label": "A quién saludar",
+    "placeholder": "Lucía tiene un examen hoy y Mateo acaba de volver de viaje",
+    "sent_to_ai": "Lo que escribes se envía a un modelo de IA para leerlo.",
+    "read": "Crear saludos",
+    "reading": "Leyendo"
+  },
+  "check": {
+    "title": "{n, plural, one {# saludo. Revísalo y guárdalo} other {# saludos. Revísalos y guárdalos}}",
+    "by_rules": "La IA no respondió, así que cada nombre entre comas es una fila.",
+    "include": "Incluir a {name}",
     "name": "Nombre",
-    "send": "Enviar",
-    "results": "Saludos enviados",
-    "empty": "Aún no hay saludos. Escribe un nombre y saluda."
+    "greeting": "Saludo",
+    "not_written": "Este nombre no está en lo que escribiste",
+    "leave_out": "Quitar",
+    "discard": "Descartar",
+    "save": "{n, plural, one {Guardar # saludo} other {Guardar # saludos}}",
+    "nobody": "En este texto no hay nadie a quien saludar."
+  },
+  "list": {
+    "title": "Saludos",
+    "empty": "Aún no hay saludos. Escribe un nombre arriba o prueba con saludos de ejemplo.",
+    "saved": "{n, plural, one {# saludo guardado} other {# saludos guardados}}",
+    "deleted": "Saludo eliminado",
+    "undo": "Deshacer",
+    "delete": "Eliminar el saludo a {name}"
+  },
+  "sample": {
+    "names": "Lucía|Mateo|Sofía|Hugo",
+    "on": "Estás viendo saludos de ejemplo",
+    "clear": "Quitar ejemplo",
+    "load": "Rellenar con un ejemplo"
+  },
+  "card": {
+    "delete": "Eliminar saludos",
+    "clear_sample": "Quitar los saludos de ejemplo",
+    "count": "Cantidad",
+    "which": "Cuáles",
+    "more": "{n} más"
+  },
+  "error": {
+    "nothing": "Escribe algo primero.",
+    "too_long": "Es demasiado largo. Caben hasta 2000 caracteres.",
+    "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.",
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "retry": "Reintentar"
   }
 }

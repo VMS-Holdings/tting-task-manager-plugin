@@ -1,12 +1,14 @@
 {
   "name": "你好",
-  "description": "最小的 tting-task-manager 插件：一个问候命令、一个页面和一个 MCP 工具。",
+  "description": "写下想问候的人，AI 会为每个人写一句问候。这是所有插件的起点示例。",
   "menu": "你好",
   "settings": {
     "greeting": "问候语",
     "greeting_desc": "留空则使用当前语言的问候语。",
     "loud": "大声",
-    "loud_desc": "把问候语中的拉丁字母改为大写。"
+    "loud_desc": "把问候语中的拉丁字母改为大写。",
+    "model": "AI 模型",
+    "model_desc": "用来读取你写的内容。选择自动时使用应用选定的模型。"
   },
   "greet": {
     "default_greeting": "你好",
@@ -16,11 +18,51 @@
   "notice": {
     "greeted": "{text}"
   },
-  "ui": {
-    "section": "打招呼",
+  "write": {
+    "label": "问候谁",
+    "placeholder": "小雨今天考试，浩然刚旅行回来",
+    "sent_to_ai": "你写的内容会发送给 AI 模型进行整理。",
+    "read": "生成问候",
+    "reading": "正在读取"
+  },
+  "check": {
+    "title": "{n, plural, other {共 # 条问候，请确认后保存}}",
+    "by_rules": "AI 没有回应，已按逗号把每个名字分成一行。",
+    "include": "包含{name}",
     "name": "名字",
-    "send": "发送",
-    "results": "已发送的问候",
-    "empty": "还没有问候。输入名字，打个招呼吧。"
+    "greeting": "问候",
+    "not_written": "你写的内容里没有这个名字",
+    "leave_out": "去掉",
+    "discard": "放弃",
+    "save": "{n, plural, other {保存 # 条}}",
+    "nobody": "这段文字里没有要问候的人。"
+  },
+  "list": {
+    "title": "已发送的问候",
+    "empty": "还没有问候。在上面写下名字，或用示例看看。",
+    "saved": "{n, plural, other {已保存 # 条问候}}",
+    "deleted": "已删除问候",
+    "undo": "撤销",
+    "delete": "删除给{name}的问候"
+  },
+  "sample": {
+    "names": "小雨|浩然|思琪|子轩",
+    "on": "你正在查看示例问候",
+    "clear": "删除示例",
+    "load": "填入示例"
+  },
+  "card": {
+    "delete": "删除问候",
+    "clear_sample": "删除示例问候",
+    "count": "数量",
+    "which": "要删除的问候",
+    "more": "还有 {n} 条"
+  },
+  "error": {
+    "nothing": "请先写点内容。",
+    "too_long": "内容太长，最多 2,000 个字符。",
+    "storage": "无法保存到这台电脑，请重试。",
+    "failed": "出了点问题，请重试。",
+    "retry": "重试"
   }
 }

@@ -1,12 +1,14 @@
 {
   "name": "Hello",
-  "description": "The smallest tting-task-manager plugin: a greeting command, a screen and an MCP tool.",
+  "description": "Write who you want to greet, and AI makes a greeting for each. The example every plugin starts from.",
   "menu": "Hello",
   "settings": {
     "greeting": "Greeting",
     "greeting_desc": "Leave empty to use the greeting of your language.",
     "loud": "Shout",
-    "loud_desc": "Write the greeting in capital letters."
+    "loud_desc": "Write the greeting in capital letters.",
+    "model": "AI model",
+    "model_desc": "Used to read what you write. On automatic, the app picks the model."
   },
   "greet": {
     "default_greeting": "Hello",
@@ -16,11 +18,51 @@
   "notice": {
     "greeted": "{text}"
   },
-  "ui": {
-    "section": "Say hello",
+  "write": {
+    "label": "Who to greet",
+    "placeholder": "Emma has an exam today, and Noah just got back from a trip",
+    "sent_to_ai": "What you write is sent to an AI model to be read.",
+    "read": "Make greetings",
+    "reading": "Reading"
+  },
+  "check": {
+    "title": "{n, plural, one {# greeting. Check and save} other {# greetings. Check and save}}",
+    "by_rules": "AI did not answer, so each name between commas became a row.",
+    "include": "Include {name}",
     "name": "Name",
-    "send": "Send",
-    "results": "Sent greetings",
-    "empty": "No greetings yet. Enter a name and say hello."
+    "greeting": "Greeting",
+    "not_written": "This name is not in what you wrote",
+    "leave_out": "Leave out",
+    "discard": "Discard",
+    "save": "{n, plural, one {Save # greeting} other {Save # greetings}}",
+    "nobody": "There is nobody to greet in this text."
+  },
+  "list": {
+    "title": "Greetings",
+    "empty": "No greetings yet. Write a name above, or look around with sample greetings.",
+    "saved": "{n, plural, one {# greeting saved} other {# greetings saved}}",
+    "deleted": "Greeting deleted",
+    "undo": "Undo",
+    "delete": "Delete the greeting to {name}"
+  },
+  "sample": {
+    "names": "Emma|Noah|Olivia|Liam",
+    "on": "You are looking at sample greetings",
+    "clear": "Remove sample",
+    "load": "Fill with a sample"
+  },
+  "card": {
+    "delete": "Delete greetings",
+    "clear_sample": "Remove the sample greetings",
+    "count": "Greetings",
+    "which": "Which",
+    "more": "{n} more"
+  },
+  "error": {
+    "nothing": "Write something first.",
+    "too_long": "This is too long. Up to 2,000 characters fit.",
+    "storage": "It could not be saved on this computer. Try again.",
+    "failed": "Something went wrong. Try again.",
+    "retry": "Try again"
   }
 }

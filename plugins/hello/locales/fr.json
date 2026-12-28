@@ -1,12 +1,14 @@
 {
   "name": "Bonjour",
-  "description": "Le plus petit plugin tting-task-manager : une commande de salutation, un écran et un outil MCP.",
+  "description": "Écrivez qui vous voulez saluer, et l’IA prépare un mot pour chacun. C’est l’exemple dont part chaque plugin.",
   "menu": "Bonjour",
   "settings": {
     "greeting": "Salutation",
     "greeting_desc": "Laissez vide pour utiliser la salutation de votre langue.",
     "loud": "Crier",
-    "loud_desc": "Écrit la salutation en majuscules."
+    "loud_desc": "Écrit la salutation en majuscules.",
+    "model": "Modèle d’IA",
+    "model_desc": "Sert à lire ce que vous écrivez. En automatique, l’app choisit le modèle."
   },
   "greet": {
     "default_greeting": "Bonjour",
@@ -16,11 +18,51 @@
   "notice": {
     "greeted": "{text}"
   },
-  "ui": {
-    "section": "Dire bonjour",
+  "write": {
+    "label": "Qui saluer",
+    "placeholder": "Léa passe un examen aujourd’hui et Hugo rentre de voyage",
+    "sent_to_ai": "Ce que vous écrivez est envoyé à un modèle d’IA pour être lu.",
+    "read": "Créer les mots",
+    "reading": "Lecture"
+  },
+  "check": {
+    "title": "{n, plural, one {# salutation. Vérifiez et enregistrez} other {# salutations. Vérifiez et enregistrez}}",
+    "by_rules": "L’IA n’a pas répondu : chaque nom entre virgules forme une ligne.",
+    "include": "Inclure {name}",
     "name": "Nom",
-    "send": "Envoyer",
-    "results": "Salutations envoyées",
-    "empty": "Aucune salutation pour l’instant. Saisissez un nom et dites bonjour."
+    "greeting": "Salutation",
+    "not_written": "Ce nom n’est pas dans votre texte",
+    "leave_out": "Retirer",
+    "discard": "Abandonner",
+    "save": "{n, plural, one {Enregistrer # salutation} other {Enregistrer # salutations}}",
+    "nobody": "Il n’y a personne à saluer dans ce texte."
+  },
+  "list": {
+    "title": "Salutations",
+    "empty": "Aucune salutation pour l’instant. Écrivez un nom ci-dessus ou essayez avec un exemple.",
+    "saved": "{n, plural, one {# salutation enregistrée} other {# salutations enregistrées}}",
+    "deleted": "Salutation supprimée",
+    "undo": "Annuler",
+    "delete": "Supprimer la salutation à {name}"
+  },
+  "sample": {
+    "names": "Léa|Hugo|Chloé|Louis",
+    "on": "Vous voyez des salutations d’exemple",
+    "clear": "Retirer l’exemple",
+    "load": "Remplir avec un exemple"
+  },
+  "card": {
+    "delete": "Supprimer des salutations",
+    "clear_sample": "Retirer les salutations d’exemple",
+    "count": "Nombre",
+    "which": "Lesquelles",
+    "more": "{n} de plus"
+  },
+  "error": {
+    "nothing": "Écrivez d’abord quelque chose.",
+    "too_long": "C’est trop long. 2 000 caractères au maximum.",
+    "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
+    "failed": "Un problème est survenu. Réessayez.",
+    "retry": "Réessayer"
   }
 }

@@ -31,7 +31,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 languages.json            required languages (same list as the tting-task-manager app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
-plugins/hello/            the minimal example (Rust); copy it to start a plugin
+plugins/hello/            the example every plugin starts from (Rust): storage, a screen, AI, tools with approval cards, tests
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
 .github/workflows/        verify · release · registry · secret-scan

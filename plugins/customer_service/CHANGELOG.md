@@ -3,6 +3,8 @@
 ## 0.4.1
 
 - Inquiries written in Japanese or Chinese now get a reply draft when your documents hold the answer. Before, the documents were found but the draft was always dropped, because these languages put no spaces between words.
+- In English, Spanish, French and Portuguese, words such as "it", "on" or "my" no longer decide whether a document answers an inquiry. Drafts that were dropped although the document held the answer are kept, and a document that only shares such words is no longer used.
+- The heading of a section counts as part of what it says.
 
 ## 0.4.0
 

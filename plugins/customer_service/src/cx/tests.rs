@@ -1798,6 +1798,63 @@ fn grounded_words_decide_whether_a_passage_answers() {
 }
 
 #[test]
+fn function_words_neither_make_nor_break_an_answer() {
+    use crate::cx::tasks::{answers, asks};
+    let en = "We submit the card refund within 2 business days of the item reaching our warehouse. The card company then takes another 3–5 business days to process it.";
+    let es = "Enviamos la cancelación de la tarjeta en un plazo de 2 días hábiles desde que el producto llega al almacén.";
+    let fr = "Nous remboursons le montant réellement payé après déduction du bon de réduction.";
+    let pt =
+        "Pedimos o estorno no cartão em até 2 dias úteis depois que o produto chega ao depósito.";
+    for (q, passage, yes) in [
+        (
+            "How many days does it take for a refund to show up on my card?",
+            en,
+            true,
+        ),
+        (
+            "My delivery date has changed twice now. Could you look into it?",
+            en,
+            false,
+        ),
+        (
+            "I think I was charged twice. Can you please check?",
+            "We check with the carrier.",
+            false,
+        ),
+        ("When will it get here?", "Is there anything else?", false),
+        (
+            "¿Cuántos días tarda en reflejarse la cancelación en mi tarjeta?",
+            es,
+            true,
+        ),
+        (
+            "El rastreo no se actualiza desde anteayer. ¿Cuándo llega?",
+            es,
+            false,
+        ),
+        ("Le bon de réduction est-il remboursé ?", fr, true),
+        (
+            "J’ai commandé il y a cinq jours, ma commande est-elle partie ?",
+            "Les commandes partent sous deux jours.",
+            false,
+        ),
+        ("Quantos dias leva o estorno no cartão?", pt, true),
+        (
+            "O rastreio está parado desde anteontem. Quando chega?",
+            pt,
+            false,
+        ),
+    ] {
+        assert_eq!(answers(q, passage), yes, "{q} / {passage}");
+    }
+    assert_eq!(asks("When will it arrive?"), ["When will it arrive"]);
+    assert!(answers(
+        "When will it arrive?",
+        "Orders arrive within 1–2 days of shipping."
+    ));
+}
+
+#[test]
 fn questions_without_spaces_find_their_answer() {
     use crate::cx::tasks::{answers, asks, content_words};
     assert_eq!(

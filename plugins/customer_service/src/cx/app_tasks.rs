@@ -211,7 +211,14 @@ l.due_at IS NULL, l.due_at, coalesce(t.created_at, l.created_at) DESC LIMIT ?2",
         let reply = clip(v["reply"].as_str().unwrap_or_default().trim(), 1200);
         if !v["found"].as_bool().unwrap_or(false)
             || reply.is_empty()
-            || !auto::answers(q, hit["text"].as_str().unwrap_or_default())
+            || !auto::answers(
+                q,
+                &format!(
+                    "{} {}",
+                    hit["loc"].as_str().unwrap_or_default(),
+                    hit["text"].as_str().unwrap_or_default()
+                ),
+            )
         {
             return Ok(Draft::default());
         }

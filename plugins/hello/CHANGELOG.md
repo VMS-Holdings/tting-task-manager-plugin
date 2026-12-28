@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Greetings are now saved in tting-os too. The plugin reads both the `TTING_TASK_MANAGER_*` and the `TTING_OS_*` variables.
+
 ## 0.2.3
 
 - The plugin reads the files, folders and language the app gives it from the `TTING_TASK_MANAGER_*` variables.

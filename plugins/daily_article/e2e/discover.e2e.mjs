@@ -1,9 +1,10 @@
 // End-to-end checks of "find blogs from my interests" (find_sources · add_sources): the plugin's own screen in WebKit,
 // a fake model and made-up blogs on 127.0.0.1. Needs a debug build with the `e2e` feature in the repo's target/ (the
 // feature lets the addresses the model suggests be on this machine; release builds never have it) and a
-// tting-task-manager checkout for the color tokens and Playwright (TTM_APP, as for scripts/about):
+// tting-task-manager checkout for the color tokens and Playwright (TTM_APP, as for scripts/about; unset, it is
+// ../tting-task-manager/apps beside this repository, and a value given must be an absolute path):
 //   (cd plugins/daily_article && CARGO_TARGET_DIR=../../target cargo build --features e2e)
-//   TTM_APP=../tting-task-manager/apps node --test --test-force-exit plugins/daily_article/e2e/*.e2e.mjs
+//   node --test --test-force-exit plugins/daily_article/e2e/*.e2e.mjs
 // A failed test can leave its made-up sites and the plugin running: --test-force-exit ends the run anyway, and each
 // test has a time limit so one that waits on an answer that never comes fails instead of hanging.
 import { after, before, test } from 'node:test'

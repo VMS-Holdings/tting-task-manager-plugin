@@ -1,6 +1,6 @@
 //! hello: the smallest tting-task-manager plugin. No argument: line-delimited JSON-RPC with the host on stdin/stdout.
 //! `mcp`: standalone stdio MCP server that reads only `<data>/settings.json`.
-//! Both count greetings in the plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`); the app runs `migrations/` on it.
+//! Both count greetings in the plugin's own SQLite file (`<app prefix>PLUGIN_DB`); the app runs `migrations/` on it.
 use serde_json::{Value, json};
 use std::env;
 use std::fs;
@@ -9,8 +9,20 @@ use std::path::{Path, PathBuf};
 
 const MCP_PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const METHOD_NOT_FOUND: i64 = -32601;
+/// tting-task-manager and tting-os pass the same variables under their own prefix.
+const APP_ENV_PREFIXES: [&str; 2] = ["TTING_TASK_MANAGER_", "TTING_OS_"];
 
 type RpcResult = Result<Value, (i64, String)>;
+
+fn app_env(name: &str) -> Option<String> {
+    find_app_env(name, |key| env::var(key).ok())
+}
+
+fn find_app_env(name: &str, read: impl Fn(&str) -> Option<String>) -> Option<String> {
+    APP_ENV_PREFIXES
+        .iter()
+        .find_map(|prefix| read(&format!("{prefix}{name}")).filter(|value| !value.is_empty()))
+}
 
 struct Messages(Value);
 
@@ -60,7 +72,7 @@ fn greet_text(config: &Value, messages: &Messages, name: &str) -> String {
 
 /// Records one greeting and returns how many were sent. `None` when the app gives no storage file.
 fn record_greeting(name: &str) -> Option<i64> {
-    let db = rusqlite::Connection::open(env::var("TTING_TASK_MANAGER_PLUGIN_DB").ok()?).ok()?;
+    let db = rusqlite::Connection::open(app_env("PLUGIN_DB")?).ok()?;
     db.busy_timeout(std::time::Duration::from_secs(5)).ok()?;
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -76,7 +88,7 @@ fn record_greeting(name: &str) -> Option<i64> {
 }
 
 fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
+    if let Some(dir) = app_env("PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = env::current_exe().unwrap_or_default();
@@ -214,7 +226,7 @@ fn serve() -> io::Result<()> {
 }
 
 fn mcp_settings() -> Value {
-    let data = env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default();
+    let data = app_env("PLUGIN_DATA").unwrap_or_default();
     fs::read_to_string(Path::new(&data).join("settings.json"))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -229,8 +241,8 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let asked = msg["params"]["protocolVersion"]
                 .as_str()
                 .filter(|v| MCP_PROTOCOLS.contains(v));
-            let version = env::var("TTING_TASK_MANAGER_PLUGIN_VERSION")
-                .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into());
+            let version =
+                app_env("PLUGIN_VERSION").unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
             Ok(json!({
                 "protocolVersion": asked.unwrap_or(MCP_PROTOCOLS[0]),
                 "capabilities": { "tools": { "listChanged": false } },
@@ -252,7 +264,7 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let lang = settings["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| env::var("TTING_TASK_MANAGER_LANG").ok());
+                .or_else(|| app_env("LANG"));
             let messages = Messages::load(&plugin_dir(), lang.as_deref().unwrap_or("en"));
             let name = msg["params"]["arguments"]["name"]
                 .as_str()
@@ -351,6 +363,29 @@ mod tests {
         assert_eq!(record_greeting("Ana"), Some(1));
         assert_eq!(record_greeting("Bo"), Some(2));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reads_the_variables_of_either_app() {
+        for prefix in ["TTING_TASK_MANAGER_", "TTING_OS_"] {
+            let read = |key: &str| (key == format!("{prefix}PLUGIN_DB")).then(|| prefix.into());
+            assert_eq!(find_app_env("PLUGIN_DB", read).as_deref(), Some(prefix));
+        }
+        let empty_first = |key: &str| {
+            Some(
+                if key.starts_with("TTING_OS_") {
+                    "os"
+                } else {
+                    ""
+                }
+                .to_string(),
+            )
+        };
+        assert_eq!(
+            find_app_env("PLUGIN_DB", empty_first).as_deref(),
+            Some("os")
+        );
+        assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
     }
 
     #[test]

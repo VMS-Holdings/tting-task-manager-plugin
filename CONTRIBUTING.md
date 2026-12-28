@@ -17,6 +17,7 @@
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
    or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
 7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
+   tting-os passes the same variables as `TTING_OS_*`, so read both names, as `app_env` in `plugins/hello/src/main.rs` does.
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
    file only, in one transaction, and records the number in `PRAGMA user_version`. App data comes only through `host.*`.
    The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_TASK_MANAGER_PLUGIN_DATA`,

@@ -17,7 +17,7 @@ async function readBusy() {
   if (S.tab === 'history') redraw()
 }
 const guard = (p) => p.catch((e) => toast(errorText(e), 'error'))
-const whenPast = (at) => S.past_range === 'hour' || S.past_range === 'day' ? clock(at) : new Intl.DateTimeFormat(lang, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: S.past_range === 'week' ? '2-digit' : undefined }).format(at)
+const whenPast = (at) => S.past_range === 'hour' ? clock(at) : new Intl.DateTimeFormat(lang, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: S.past_range === 'month' ? undefined : '2-digit' }).format(at)
 function viewHistory() {
   const L = S.line
   const pickSpan = segments(t('history.range'), S.past_range, SPANS.map((k) => [k, t('range.' + k)]), (v) => { S.past_range = v; S.at = null; redraw(); guard(readHistory(true)) })

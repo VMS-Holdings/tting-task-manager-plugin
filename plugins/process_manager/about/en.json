@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "apps": {
+      "title": "Processes",
+      "body": "See how much CPU, memory and disk each app uses. A tree and a full list are there too."
+    },
+    "performance": {
+      "title": "Performance",
+      "body": "Charts of CPU, memory, disk and network as they are now."
+    },
+    "history": {
+      "title": "History",
+      "body": "Go back up to 30 days and find the apps that were busy then."
+    },
+    "ports": {
+      "title": "Ports",
+      "body": "See which program has which port open."
+    }
+  },
+  "good": {
+    "end": {
+      "title": "Ends apps with time to save",
+      "body": "It asks the app to close first, and forces it only when it hangs. Processes the computer needs are protected."
+    },
+    "files": {
+      "title": "Finds what holds a file",
+      "body": "Enter the path of a file that cannot be deleted because it is in use, and see which program has it."
+    }
+  },
+  "steps": {
+    "pick": {
+      "title": "Pick the busy app",
+      "body": "The apps that use the most CPU or memory come first."
+    },
+    "end": {
+      "title": "End it or slow it down",
+      "body": "An app you want to keep can run only when nothing else needs the CPU."
+    },
+    "past": {
+      "title": "See when it began",
+      "body": "Click a peak in the chart to see which apps were busy then."
+    }
+  },
+  "flow": {
+    "from": {
+      "now": {
+        "title": "Running processes",
+        "body": "macOS, Windows, Linux"
+      },
+      "open": {
+        "title": "Ports and files",
+        "body": "Who uses them"
+      }
+    },
+    "work": {
+      "group": {
+        "title": "Groups them by app"
+      },
+      "keep": {
+        "title": "Keeps a record each minute"
+      },
+      "ask": {
+        "title": "AI looks when you ask"
+      }
+    },
+    "to": {
+      "cause": {
+        "title": "Why it is slow"
+      },
+      "end": {
+        "title": "End or slow down"
+      }
+    }
+  }
+}

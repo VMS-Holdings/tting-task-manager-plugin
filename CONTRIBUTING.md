@@ -53,12 +53,14 @@
 
    - scopes: `tasks:read`, `tasks:write`, `today:read`, `runs:read`, `chat:read`, `chat:write`, `notes:read`,
      `notes:write`, `memory:read`, `memory:write`, `people:read`, `people:write`, `models:read`, `automations:read`,
-     `automations:write`
+     `automations:write`, `process:read`
    - person-only actions: `app.finish`, `app.delete`, `runs.start`, `outputs.release`, `chat.send`, `note.purge`,
-     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
+     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`,
+     `process.end`, `process.slow`
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
-   only from the view. The app's own screens fill the same six slots: see
+   only from the view. `process.end` and `process.slow` also pass once from the server, while a tool call the person
+   approved on its card runs. The app's own screens fill the same six slots: see
    [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-task-manager/blob/main/apps/src/plugins/window/plugin.json)
    in the tting-task-manager repository.
 9. Give the plugin its page in the app: `about/about.json` lists `screens`, `good`, `steps` and `flow`, with every text as

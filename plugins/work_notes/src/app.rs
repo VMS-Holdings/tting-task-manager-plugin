@@ -33,9 +33,9 @@ pub struct App {
     env: Mutex<Env>,
 }
 
-pub const METHODS: [&str; 27] = [
+pub const METHODS: [&str; 28] = [
     "state", "rev", "clock.set", "view.set", "draft.save", "read", "read.stop", "file.read", "save", "undo", "note.get", "note.add", "note.update", "note.trash", "note.restore",
-    "note.purge", "note.copy", "trash.list", "trash.empty", "task.add", "task.update", "task.delete", "task.restore", "find", "ask", "sample.load", "sample.clear",
+    "note.purge", "note.copy", "trash.list", "trash.empty", "task.get", "task.add", "task.update", "task.delete", "task.restore", "find", "ask", "sample.load", "sample.clear",
 ];
 
 impl App {
@@ -257,12 +257,18 @@ impl App {
                 notes::purge(c, &all).map(n)
             }),
             "task.add" => self.write(|c| Ok(json!({ "ids": notes::add_tasks(c, list(args, "items")).map_err(|e| e.1)? }))),
+            "task.get" => {
+                let c = self.db()?;
+                let t = notes::open_task(&c, args["id"].as_i64().unwrap_or(0))?;
+                Ok(Book::read(&c, self.today())?.task_row(&t))
+            }
             "task.update" => self.write(|c| notes::update_task(c, args["id"].as_i64().unwrap_or(0), &args["set"]).map(|_| Value::Null)),
             "task.delete" => self.write(|c| Ok(json!({ "removed": notes::delete_tasks(c, &ids(args))? }))),
             "task.restore" => self.write(|c| Ok(json!({ "ids": notes::restore_tasks(c, list(args, "removed"))? }))),
             "find" => {
                 let c = self.db()?;
-                find::find(&c, &Book::read(&c, today)?, args["text"].as_str().unwrap_or_default())
+                let look = if args["question"] == true { find::for_question } else { find::find };
+                look(&c, &Book::read(&c, today)?, args["text"].as_str().unwrap_or_default())
             }
             "ask" => ask::ask(self, &self.db()?, args),
             "sample.load" => {

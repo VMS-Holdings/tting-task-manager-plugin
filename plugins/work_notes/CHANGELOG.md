@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- After you ask a question, the notes and tasks found below the answer keep up with changes: what was deleted goes away, and new titles, kinds and dates show.
+- Pressing a source of an answer whose task is no longer there says so.
+
 ## 0.1.0
 
 - First release. Paste what you jotted down, or add a TXT or MD file: a meeting, what you did today and how to do something can all be mixed together. AI splits it into notes with a kind, date, people, tags, a one-line summary and a body, and takes out the to-dos with their owner and due date.

@@ -580,3 +580,24 @@ fn cuts_a_long_summary_between_words() {
     assert_eq!(organize::cut("the courier still has not picked up", 25), "the courier still has…");
     assert_eq!(organize::cut(&"가".repeat(30), 10), format!("{}…", "가".repeat(9)));
 }
+
+#[test]
+fn finds_for_a_question_what_is_there_now() {
+    let app = App::test("ko", "2026-12-29");
+    call(&app, "sample.load", json!({}));
+    let look = || call(&app, "find", json!({ "text": "영수증 다시 보내려면?", "question": true }))["notes"].clone();
+    let id = look()[0]["id"].clone();
+    call(&app, "note.update", json!({ "id": id, "set": { "title": "영수증 재발송", "kind": "memo" } }));
+    assert_eq!((&look()[0]["title"], &look()[0]["kind"]), (&json!("영수증 재발송"), &json!("memo")));
+    call(&app, "note.trash", json!({ "ids": [id] }));
+    assert!(look().as_array().unwrap().iter().all(|n| n["id"] != id));
+}
+
+#[test]
+fn tells_when_a_task_is_no_longer_there() {
+    let app = App::test("ko", "2026-12-29");
+    let id = call(&app, "task.add", json!({ "items": [{ "text": "전화하기" }] }))["ids"][0].clone();
+    assert_eq!(call(&app, "task.get", json!({ "id": id }))["text"], "전화하기");
+    call(&app, "task.delete", json!({ "ids": [id] }));
+    assert_eq!(app.call("task.get", &json!({ "id": id })).unwrap_err().1, "error.gone");
+}

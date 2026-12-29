@@ -228,6 +228,8 @@ function marked(said, want, kind) {
   // Either side of a slash is an answer by itself, so the nearest one is compared.
   const cuts = kind === 'word' ? y.flatMap((c, i) => c === '/' || c === '／' ? [i] : []) : []
   const parts = [-1, ...cuts].map((c, i) => [c + 1, cuts[i] ?? y.length]).filter(([from, to]) => to > from)
+  // A front that is only a slash has no side.
+  if (!parts.length) parts.push([0, y.length])
   const best = parts.map(([from, to]) => ({ from, ...differ(x, y.slice(from, to)) })).reduce((p, q) => q.off < p.off ? q : p)
   return [markLetters(x, best.a), markLetters(y, y.map((_, i) => !!best.b[i - best.from]))]
 }

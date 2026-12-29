@@ -7,6 +7,8 @@ const W = {}
 /** The rows on the screen, by the id of the proposal. */
 const rowsById = new Map()
 let keepTimer = null
+/** Changes of the box so far, and how many of them the server has. */
+let written = 0, kept = 0
 let textBad = ''
 /** What was just put in a deck. */
 let saved = null
@@ -23,6 +25,17 @@ function openedMake() {
   saved = null
   textBad = ''
   if (!W.root) buildMake()
+}
+/** The app has another language now: the controls are made again with what is in them. */
+function rebuildMake() {
+  if (!W.root) return
+  const { text, kind, level } = writtenNow()
+  textBad = ''
+  rowsById.clear()
+  buildMake()
+  W.text.value = text
+  W.kind.value = kind
+  W.level.value = level
 }
 function takeMake(m) {
   M = m
@@ -68,7 +81,7 @@ function buildMake() {
 // ---------- drawing ----------
 function drawMake() {
   // Not over what is being written, or was written and is not saved yet.
-  if (keepTimer == null && !starting && document.activeElement !== W.text) {
+  if (written === kept && !starting && document.activeElement !== W.text) {
     if (W.text.value !== M.text) W.text.value = M.text
     W.kind.value = M.kind
     W.level.value = M.level
@@ -230,6 +243,7 @@ async function saveProposals() {
   starting = true
   try {
     await lastSave
+    if (written !== kept) await saveDraft()
     const stuck = M.rows.map((p) => rowsById.get(p.id)).find((r) => r.p.chosen && Object.keys(r.bad).length)
     if (stuck) return stuck.focusBad()
     if (M.target.deck == null && newDeck().name !== M.target.name) takeMake(await call('make.target', newDeck()))
@@ -241,7 +255,8 @@ async function saveProposals() {
     }
     saved = r
     rowsById.clear()
-    W.text.value = ''
+    // Empty, or the next text when one was written meanwhile.
+    if (written === kept) W.text.value = r.text
     await load()
     tell(t('make.saved', { n: r.n }))
     scrollTo(0, 0)
@@ -250,11 +265,14 @@ async function saveProposals() {
 }
 /** What is written stays when the person goes away. */
 function keepDraft(ms = 500) {
+  written++
   clearTimeout(keepTimer)
-  const mine = keepTimer = setTimeout(async () => {
-    try { await call('make.draft', writtenNow()) } catch (e) { console.error(e) }
-    if (keepTimer === mine) keepTimer = null
-  }, ms)
+  keepTimer = setTimeout(saveDraft, ms)
+}
+async function saveDraft() {
+  clearTimeout(keepTimer)
+  const mine = written
+  try { await call('make.draft', writtenNow()); kept = Math.max(kept, mine) } catch (e) { console.error(e) }
 }
 const writtenNow = () => ({ text: W.text.value, kind: W.kind.value, level: W.level.value })
 async function begin(how, replace = false) {
@@ -264,21 +282,20 @@ async function begin(how, replace = false) {
   textBad = ''
   const { level, ...rest } = writtenNow()
   const args = { ...rest, ...(how === 'start' && { level }), ...(replace && { replace }) }
+  const mine = written
   let waiting
   try {
     await lastSave
     waiting = (await call('make.' + how, args)).waiting
-    if (!waiting) { saved = null; rowsById.clear() }
+    if (!waiting) { kept = Math.max(kept, mine); saved = null; rowsById.clear() }
   } catch (e) {
     if (/error\.(empty_text|too_long)/.test(String(e?.message ?? e))) { textBad = errorText(e); W.text.focus() } else sayError(e)
   }
-  keepTimer = null
   starting = false
-  if (waiting) {
-    if (await confirmAsk(t('make.replace_title'), t('make.replace', { n: waiting }), t('make.replace_ok'), true)) return begin(how, true)
-    return keepDraft(0)
-  }
-  if (textBad) { drawWriting(); return keepDraft(0) }
+  if (waiting && await confirmAsk(t('make.replace_title'), t('make.replace', { n: waiting }), t('make.replace_ok'), true)) return begin(how, true)
+  if (written !== kept) keepDraft(0)
+  if (waiting) return
+  if (textBad) return drawWriting()
   await load()
 }
 

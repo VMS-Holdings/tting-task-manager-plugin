@@ -129,8 +129,10 @@ addEventListener('message', (e) => {
   if (e.source !== parent) return
   const m = e.data || {}
   if (m.kind === 'init') {
+    const other = lang !== (m.lang || 'en')
     lang = m.lang || 'en'
     messages = m.locale_messages || {}
+    if (other) rebuildMake()
     document.documentElement.lang = lang
     document.documentElement.dir = m.dir || 'ltr'
     document.title = t('name')

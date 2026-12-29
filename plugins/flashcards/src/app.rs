@@ -273,7 +273,7 @@ impl App {
                 make::choose(c, args["chosen"] == true)?;
                 full(c)
             }),
-            "make.save" => self.write(|c| make::save(c, &self.now(), self, false)),
+            "make.save" => self.write(|c| make::save(c, &self.now(), self, None, false)),
             "make.discard" => self.write(|c| {
                 make::stop(c)?;
                 make::discard(c).map(|_| Value::Null)

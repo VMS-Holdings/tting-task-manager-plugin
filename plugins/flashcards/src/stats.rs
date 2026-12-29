@@ -6,14 +6,15 @@ use crate::{day, db, store};
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
-const OFTEN: usize = 10;
+/// How many the screen shows, and a practice has.
+pub const OFTEN: usize = 10;
 
 /// Cards missed twice or more in 30 days, with how many times.
-pub fn often(c: &Connection, now: &Now, deck: Option<i64>) -> Out<Vec<(i64, i64)>> {
+pub fn often(c: &Connection, now: &Now, deck: Option<i64>, most: Option<usize>) -> Out<Vec<(i64, i64)>> {
     let sql = "SELECT c.id, count(*) AS n FROM answers a JOIN cards c ON c.id = a.card_id
         WHERE a.verdict = 'wrong' AND a.day > ?1 AND a.day <= ?2 AND (?3 IS NULL OR c.deck_id = ?3)
         GROUP BY c.id HAVING n >= 2 ORDER BY n DESC, max(a.day) DESC, max(a.at) DESC, c.at, c.id LIMIT ?4";
-    Ok(db::all(c, sql, params![day::write(day::plus(now.date, -30)), now.day(), deck, OFTEN as i64], |r| Ok((r.get(0)?, r.get(1)?)))?)
+    Ok(db::all(c, sql, params![day::write(day::plus(now.date, -30)), now.day(), deck, most.map_or(-1, |n| n as i64)], |r| Ok((r.get(0)?, r.get(1)?)))?)
 }
 
 /// Cards seen, answers decided and answers right on one day.
@@ -49,7 +50,7 @@ pub fn json(c: &Connection, now: &Now, deck: Option<i64>) -> Out<Value> {
     let boxes = (1..=DAYS.len() as i64)
         .map(|b| Ok(db::count(c, "SELECT count(*) FROM cards WHERE box = ?1 AND (?2 IS NULL OR deck_id = ?2)", params![b, deck])?))
         .collect::<Out<Vec<i64>>>()?;
-    let often = often(c, now, deck)?
+    let often = often(c, now, deck, Some(OFTEN))?
         .into_iter()
         .map(|(id, n)| store::card(c, id).map(|x| json!({ "id": id, "deck": x.deck, "front": x.front, "back": x.back, "wrong": n })))
         .collect::<Out<Vec<_>>>()?;

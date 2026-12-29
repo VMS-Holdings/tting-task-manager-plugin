@@ -67,5 +67,9 @@ CREATE TABLE proposals (
   back_ai INTEGER NOT NULL DEFAULT 0,
   example_ai INTEGER NOT NULL DEFAULT 0,
   chosen INTEGER NOT NULL DEFAULT 1,
-  duplicate INTEGER NOT NULL DEFAULT 0
+  duplicate INTEGER NOT NULL DEFAULT 0,
+  -- What `chosen` was when the line became a duplicate, for when it is none any more.
+  before INTEGER NOT NULL DEFAULT 1,
+  -- 1: a person corrected it, so it is theirs even when the text was the sample's.
+  edited INTEGER NOT NULL DEFAULT 0
 ) STRICT;

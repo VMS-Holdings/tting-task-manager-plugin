@@ -127,7 +127,7 @@ pub fn start(c: &Connection, now: &Now, want: &Start) -> Out<Session> {
             }
             wrong
         }
-        "often" => stats::often(c, now, want.deck)?.iter().map(|(card, _)| *card).collect(),
+        "often" => stats::often(c, now, want.deck, Some(stats::OFTEN))?.iter().map(|(card, _)| *card).collect(),
         _ => due(c, now, want.deck)?,
     };
     let practice = ["deck", "wrong", "often"].contains(&want.source);
@@ -248,12 +248,12 @@ pub fn answer(c: &Connection, now: &Now, card: i64, said: &Said) -> Out<(i64, bo
     let (words, verdict, by, method) = match said {
         Said::Self_(v) => ("", Some(if *v == "right" { "right" } else { "wrong" }), "person", "flip"),
         Said::Dunno => ("", Some("wrong"), "match", "write"),
-        Said::Words(w) if rules::is_blank(w) => (w.trim(), Some("wrong"), "match", "write"),
         Said::Words(w) => {
             let kind = store::kind_of(c, card.deck)?;
             let forward = s.direction == "forward";
             let same = if forward { rules::back_matches(&kind, &card.back, w) } else { rules::front_matches(&kind, &card.front, w) };
-            (w.trim(), if same { Some("right") } else if forward { None } else { Some("wrong") }, "match", "write")
+            let verdict = if same { Some("right") } else { (!forward || rules::is_blank(w)).then_some("wrong") };
+            (w.trim(), verdict, "match", "write")
         }
     };
     if words.chars().count() > SAID_MAX {

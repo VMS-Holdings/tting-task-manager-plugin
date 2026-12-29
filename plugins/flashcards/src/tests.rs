@@ -89,6 +89,35 @@ fn compares_letters() {
 }
 
 #[test]
+fn does_not_take_part_of_an_answer_for_all_of_it() {
+    assert!(!back_matches("word", "(길, 강 등을) 건너다", "길"));
+    assert!(back_matches("word", "(길, 강 등을) 건너다", "건너다"));
+    assert!(back_matches("word", "부치다 (짐을), 맡기다", "부치다 짐을"));
+}
+
+#[test]
+fn keeps_the_signs_that_make_a_number_or_a_name() {
+    for (back, said) in [("1.5", "15"), ("1/2", "12"), ("1/2", "2"), ("-273", "273"), ("1,000원", "1"), ("C#", "C"), ("50%", "50")] {
+        assert!(!back_matches("word", back, said), "{back}: {said}");
+        assert!(back_matches("word", back, back), "{back}");
+    }
+    assert_ne!(front_key("C#"), front_key("C"));
+    for (back, said) in [("1,000원", "1000원"), ("코로나-19", "코로나19"), ("−5", "-5"), ("셋, 3", "3"), ("a) 하나, b) 둘", "b) 둘"), ("지연 (늦음, 연착", "연착")] {
+        assert!(back_matches("word", back, said), "{back}: {said}");
+    }
+}
+
+#[test]
+fn takes_an_answer_that_is_only_a_sign() {
+    for (front, back, direction) in [("exclamation mark", "!", "forward"), ("!", "exclamation mark", "reverse")] {
+        let app = App::test("en", T);
+        let (_, ids) = deck(&app, "term", &[(front, back)]);
+        call(&app, "study.start", json!({ "source": "due", "direction": direction }));
+        assert_eq!(call(&app, "study.answer", json!({ "card": ids[0], "said": "!" }))["answer"]["verdict"], "right", "{direction}");
+    }
+}
+
+#[test]
 fn ends_a_long_line_after_a_sentence() {
     assert_eq!(rules::sentences("One. Two, three.", 20), "One. Two, three.");
     assert_eq!(rules::sentences("One is. Two is longer", 15), "One is.");
@@ -312,9 +341,9 @@ fn keeps_only_cards_the_text_bears_out() {
     assert_eq!(call(&app, "make.start", json!({ "text": text, "kind": "word", "level": "auto" }))["waiting"], 3);
     let saved = call(&app, "make.save", json!({}));
     assert_eq!((&saved["n"], &saved["name"]), (&json!(3), &json!("기차 여행")));
-    // Made from the sample's own text: gone with the sample.
+    // Made from the sample's own text: gone with the sample, except the one that was corrected.
     call(&app, "sample.clear", json!({}));
-    assert_eq!(call(&app, "state", json!({}))["cards"], 0);
+    assert_eq!(call(&app, "state", json!({}))["cards"], 1);
 }
 
 #[test]
@@ -396,6 +425,90 @@ fn saves_proposals_for_an_assistant() {
     assert_eq!((&s["saved"], &s["skipped_duplicates"][0]["front"]), (&json!(1), &json!("a")));
     let s = tool(&app, "edit_flashcard_proposals", json!({ "action": "save", "deck_name": "New", "allow_duplicates": true }));
     assert_eq!((&s["deck_name"], call(&app, "make.state", json!({}))["rows"].as_array().unwrap().len()), (&json!("New"), 0));
+}
+
+#[test]
+fn leaves_the_choice_of_the_others_as_it_was() {
+    let app = App::test("en", T);
+    let p = tool(&app, "flashcards_make", json!({ "text": "a\t1\nb\t2\nc\t3", "split": true }));
+    let id = |n: usize| p["proposals"][n]["id"].clone();
+    call(&app, "make.update", json!({ "id": id(1), "chosen": false }));
+    tool(&app, "edit_flashcard_proposals", json!({ "action": "save", "deck_name": "One", "ids": [id(0)] }));
+    let rows = call(&app, "make.state", json!({}))["rows"].clone();
+    assert_eq!((&rows[0]["chosen"], &rows[1]["chosen"]), (&json!(false), &json!(true)));
+    assert_eq!(tool(&app, "edit_flashcard_proposals", json!({ "action": "save", "deck_name": "Two" }))["saved"], 1);
+}
+
+#[test]
+fn keeps_the_next_text_when_cards_are_saved() {
+    let app = App::test("en", T);
+    let save = |next: &str| {
+        call(&app, "make.split", json!({ "text": "a\t1", "kind": "word" }));
+        call(&app, "make.draft", json!({ "text": next }));
+        call(&app, "make.save", json!({}));
+        call(&app, "make.state", json!({}))["text"].clone()
+    };
+    assert_eq!(save("a\t1"), "");
+    assert_eq!(save("the next text"), "the next text");
+}
+
+#[test]
+fn does_not_choose_again_what_was_left_out() {
+    let app = App::test("en", T);
+    let (d, _) = deck(&app, "word", &[("b", "2"), ("c", "3")]);
+    let chosen = |m: Value| m["rows"].as_array().unwrap().iter().map(|r| r["chosen"] == true).collect::<Vec<_>>();
+    call(&app, "make.split", json!({ "text": "a\t1\nb\t2\nc\t3", "kind": "word" }));
+    call(&app, "make.update", json!({ "id": 2, "chosen": false }));
+    assert_eq!(chosen(call(&app, "make.target", json!({ "deck": d }))), [true, false, false]);
+    assert_eq!(chosen(call(&app, "make.target", json!({ "deck": null }))), [true, false, true]);
+}
+
+#[test]
+fn keeps_a_sample_card_corrected_before_it_was_saved() {
+    let app = App::test("ko", T);
+    call(&app, "sample.load", json!({}));
+    let text = call(&app, "make.state", json!({}))["text"].clone();
+    let card = |word: &str| json!({ "front": word, "back": "x", "example": "", "quote": word });
+    answers(&app, json!({ "name": "n", "cards": [card("train"), card("snow")] }));
+    call(&app, "make.start", json!({ "text": text, "kind": "word" }));
+    let id = finished(&app)["rows"][0]["id"].clone();
+    call(&app, "make.update", json!({ "id": id, "back": "mine" }));
+    call(&app, "make.save", json!({}));
+    call(&app, "sample.clear", json!({}));
+    let s = call(&app, "state", json!({}));
+    assert_eq!((&s["cards"], &s["decks"][0]["sample"]), (&json!(1), &json!(false)));
+}
+
+#[test]
+fn does_not_start_what_needs_the_model_outside_the_app() {
+    let app = App::test("en", T);
+    let server = Server(app.clone());
+    server.call("flashcards_make", &json!({ "text": "a\t1", "split": true }));
+    assert_eq!(server.call("flashcards_make", &json!({ "text": "b", "replace": true }))["isError"], true);
+    let m = call(&app, "make.state", json!({}));
+    assert_eq!((&m["state"], &m["rows"][0]["front"]), (&json!("done"), &json!("a")));
+}
+
+#[test]
+fn counts_all_cards_often_missed() {
+    let app = App::test("en", T);
+    let names: Vec<String> = (0..12).map(|n| format!("w{n}")).collect();
+    let rows: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), "x")).collect();
+    let (d, _) = deck(&app, "word", &rows);
+    for _ in 0..2 {
+        let mut study = call(&app, "study.start", json!({ "source": "deck", "deck": d, "method": "flip" }));
+        loop {
+            while let Some(card) = study["question"]["card"].as_i64() {
+                study = call(&app, "study.answer", json!({ "card": card, "verdict": "wrong" }))["study"].clone();
+            }
+            if study["left"] == 0 {
+                break;
+            }
+            study = call(&app, "study.next", json!({}));
+        }
+    }
+    assert_eq!(tool(&app, "flashcards_cards", json!({ "often_wrong": true }))["total"], 12);
+    assert_eq!(call(&app, "stats", json!({}))["often"].as_array().unwrap().len(), 10);
 }
 
 #[test]

@@ -23,6 +23,8 @@ pub struct Proposal {
     pub example_ai: bool,
     pub chosen: bool,
     pub duplicate: bool,
+    pub before: bool,
+    edited: bool,
 }
 
 impl Proposal {
@@ -37,6 +39,8 @@ impl Proposal {
             example_ai: r.get(6)?,
             chosen: r.get(7)?,
             duplicate: r.get(8)?,
+            before: r.get(9)?,
+            edited: r.get(10)?,
         })
     }
 
@@ -47,7 +51,7 @@ impl Proposal {
 }
 
 pub fn rows(c: &Connection) -> Out<Vec<Proposal>> {
-    Ok(db::all(c, "SELECT id, front, back, example, quote, back_ai, example_ai, chosen, duplicate FROM proposals ORDER BY id", [], Proposal::of)?)
+    Ok(db::all(c, "SELECT id, front, back, example, quote, back_ai, example_ai, chosen, duplicate, before, edited FROM proposals ORDER BY id", [], Proposal::of)?)
 }
 
 fn row(c: &Connection, id: i64) -> Out<Proposal> {
@@ -108,7 +112,8 @@ pub fn recheck(c: &Connection) -> Out<()> {
         let there = deck.map(|d| store::is_there(c, d, &key)).transpose()?.unwrap_or(false);
         let duplicate = !key.is_empty() && (there || !seen.insert(key));
         if duplicate != r.duplicate {
-            c.execute("UPDATE proposals SET duplicate = ?2, chosen = NOT ?2 WHERE id = ?1", params![r.id, duplicate])?;
+            let sql = if duplicate { "duplicate = 1, before = chosen, chosen = 0" } else { "duplicate = 0, chosen = chosen OR before" };
+            c.execute(&format!("UPDATE proposals SET {sql} WHERE id = ?1"), [r.id])?;
         }
     }
     Ok(())
@@ -155,6 +160,7 @@ fn clear_way(c: &Connection, text: &str, replace: bool) -> Out<Option<usize>> {
         return Ok(Some(waiting));
     }
     c.execute("DELETE FROM proposals", [])?;
+    db::put_setting(c, "made_from", &json!(text))?;
     // A name typed for the list before does not fit this one.
     db::put_setting(c, "target", &json!({ "deck": target(c)?.0 }))?;
     Ok(None)
@@ -292,9 +298,22 @@ pub fn update(c: &Connection, id: i64, v: &Value) -> Out<Proposal> {
     let (front, back, example) = (squash(&get("front", &was.front)), get("back", &was.back), get("example", &was.example));
     let full = |s: &str| if s.is_empty() { "-".to_string() } else { s.to_string() };
     store::check(&[full(&front), full(&back), example.clone()])?;
+    let edited = was.edited || (&front, &back, &example) != (&was.front, &was.back, &was.example);
+    let chosen = v["chosen"].as_bool();
     c.execute(
-        "UPDATE proposals SET front = ?2, back = ?3, example = ?4, front_key = ?5, back_ai = ?6, example_ai = ?7, chosen = ?8 WHERE id = ?1",
-        params![id, front, back, example, front_key(&front), was.back_ai && back == was.back, was.example_ai && example == was.example, v["chosen"].as_bool().unwrap_or(was.chosen)],
+        "UPDATE proposals SET front = ?2, back = ?3, example = ?4, front_key = ?5, back_ai = ?6, example_ai = ?7, chosen = ?8, before = ?9, edited = ?10 WHERE id = ?1",
+        params![
+            id,
+            front,
+            back,
+            example,
+            front_key(&front),
+            was.back_ai && back == was.back,
+            was.example_ai && example == was.example,
+            chosen.unwrap_or(was.chosen),
+            chosen.unwrap_or(was.before),
+            edited
+        ],
     )?;
     recheck(c)?;
     db::bump(c)?;
@@ -302,7 +321,7 @@ pub fn update(c: &Connection, id: i64, v: &Value) -> Out<Proposal> {
 }
 
 pub fn choose(c: &Connection, on: bool) -> Out<()> {
-    c.execute("UPDATE proposals SET chosen = ?1 AND NOT duplicate", [on])?;
+    c.execute("UPDATE proposals SET chosen = ?1 AND NOT duplicate, before = ?1", [on])?;
     Ok(db::bump(c)?)
 }
 
@@ -315,13 +334,13 @@ pub fn discard(c: &Connection) -> Out<usize> {
     Ok(n)
 }
 
-/// Puts the chosen cards in the deck. `keep`: those not chosen stay for another time.
-pub fn save(c: &Connection, now: &Now, app: &App, keep: bool) -> Rpc {
+/// Puts cards in the deck: those with the ids in `take`, else the chosen ones. `keep`: the others stay for another time.
+pub fn save(c: &Connection, now: &Now, app: &App, take: Option<&[i64]>, keep: bool) -> Rpc {
     let j = job(c)?;
     if reading(&j) {
         return Err(user("error.busy"));
     }
-    let chosen: Vec<Proposal> = rows(c)?.into_iter().filter(|r| r.chosen).collect();
+    let chosen: Vec<Proposal> = rows(c)?.into_iter().filter(|r| take.map_or(r.chosen, |ids| ids.contains(&r.id))).collect();
     if chosen.is_empty() {
         return Err(user("error.none_chosen"));
     }
@@ -343,16 +362,19 @@ pub fn save(c: &Connection, now: &Now, app: &App, keep: bool) -> Rpc {
     store::room(c, deck, chosen.len())?;
     for r in &chosen {
         let card = [r.front.clone(), r.back.clone(), r.example.clone()];
-        store::insert(c, now, deck, &New { card, back_ai: r.back_ai, example_ai: r.example_ai, sample: made_up })?;
+        store::insert(c, now, deck, &New { card, back_ai: r.back_ai, example_ai: r.example_ai, sample: made_up && !r.edited })?;
         c.execute("DELETE FROM proposals WHERE id = ?1", [r.id])?;
     }
     if !keep || rows(c)?.is_empty() {
         discard(c)?;
         let d = draft(c)?;
-        set_draft(c, "", d["kind"].as_str().unwrap_or_default(), d["level"].as_str().unwrap_or_default())?;
+        // The next text may be in the box already.
+        let text = d["text"].as_str().unwrap_or_default();
+        let used = db::setting(c, "made_from")?.as_str().is_none_or(|t| squash(t) == squash(text));
+        set_draft(c, if used { "" } else { text }, d["kind"].as_str().unwrap_or_default(), d["level"].as_str().unwrap_or_default())?;
     } else {
         recheck(c)?;
     }
     db::bump(c)?;
-    Ok(json!({ "n": chosen.len(), "deck": deck, "name": store::deck_name(c, deck)?.0 }))
+    Ok(json!({ "n": chosen.len(), "deck": deck, "name": store::deck_name(c, deck)?.0, "text": draft(c)?["text"] }))
 }

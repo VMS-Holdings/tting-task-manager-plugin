@@ -50,10 +50,10 @@ fn is_space(c: char) -> bool {
     c.is_whitespace() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{feff}')
 }
 
-/// Unicode punctuation as far as it is met in cards. Signs such as + and = carry meaning (C and C++), so they are not in it.
+/// Unicode punctuation as far as it is met in cards. Signs such as + and # carry meaning (C, C++ and C#), so they are not in it.
 fn is_punct(c: char) -> bool {
     match c {
-        '+' | '<' | '=' | '>' | '$' | '^' | '`' | '|' | '~' => false,
+        '+' | '<' | '=' | '>' | '$' | '^' | '`' | '|' | '~' | '#' | '%' => false,
         '¡' | '§' | '«' | '¶' | '·' | '»' | '¿' | '\u{2010}'..='\u{2027}' | '\u{2030}'..='\u{205e}' => true,
         '\u{3001}'..='\u{3003}' | '\u{3008}'..='\u{3011}' | '\u{3014}'..='\u{301f}' | '\u{30fb}' => true,
         _ => c.is_ascii_punctuation(),
@@ -61,12 +61,52 @@ fn is_punct(c: char) -> bool {
 }
 
 fn fold(s: &str) -> String {
-    s.nfkc().map(|c| if matches!(c, '‘' | '’') { '\'' } else { c }).collect::<String>().to_lowercase()
+    let plain = |c| match c {
+        '‘' | '’' => '\'',
+        '\u{2212}' => '-',
+        _ => c,
+    };
+    s.nfkc().map(plain).collect::<String>().to_lowercase()
 }
 
-/// Without spaces and punctuation.
+/// The sign at `i` is part of a number: 1.5, 1/2, 10:30 or -273.
+fn in_number(s: &[char], i: usize) -> bool {
+    let before = i.checked_sub(1).map(|n| s[n]);
+    let minus = s[i] == '-' && !before.is_some_and(char::is_alphanumeric);
+    s.get(i + 1).is_some_and(|c| c.is_numeric()) && (minus || before.is_some_and(char::is_numeric))
+}
+
+/// The comma of 1,000: the same number is written without it.
+fn in_thousands(s: &[char], i: usize) -> bool {
+    s[i] == ',' && in_number(s, i) && s[i + 1..].iter().take_while(|c| c.is_numeric()).count() == 3
+}
+
+/// Without spaces and punctuation, except what makes a number.
 fn bare(folded: &str) -> String {
-    folded.chars().filter(|c| !is_space(*c) && !is_punct(*c)).collect()
+    let s: Vec<char> = folded.chars().collect();
+    let stays = |i: usize| !is_space(s[i]) && (!is_punct(s[i]) || (in_number(&s, i) && !in_thousands(&s, i)));
+    (0..s.len()).filter(|i| stays(*i)).map(|i| s[i]).collect()
+}
+
+/// Cut at `signs`, but not inside brackets or a number.
+fn pieces(folded: &str, signs: &[char]) -> Vec<String> {
+    let s: Vec<char> = folded.chars().collect();
+    let (mut out, mut piece, mut depth) = (vec![], String::new(), 0_usize);
+    for (i, c) in s.iter().enumerate() {
+        match c {
+            '(' if s[i..].contains(&')') => depth += 1,
+            '[' if s[i..].contains(&']') => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if depth == 0 && signs.contains(c) && !in_number(&s, i) {
+            out.push(std::mem::take(&mut piece));
+        } else {
+            piece.push(*c);
+        }
+    }
+    out.push(piece);
+    out
 }
 
 fn without_brackets(s: &str) -> String {
@@ -83,14 +123,16 @@ fn without_brackets(s: &str) -> String {
 
 /// Front seen, back said: the letters alone show that it is right.
 pub fn back_matches(kind: &str, back: &str, said: &str) -> bool {
-    let (back, said) = (fold(back), bare(&fold(said)));
+    let (back, whole) = (fold(back), fold(said));
+    let said = bare(&whole);
     if said.is_empty() {
-        return false;
+        // The back may be a sign itself.
+        return !whole.trim().is_empty() && whole.trim() == back.trim();
     }
     let short = without_brackets(&back);
     let same = |s: &str| bare(s) == said;
-    let pieces = |s: &str| s.split([',', ';', '/', '·', '・', '、', '،', '\n']).any(same);
-    same(&back) || same(&short) || (kind == "word" && (pieces(&back) || pieces(&short)))
+    let any = |s: &str| pieces(s, &[',', ';', '/', '·', '・', '、', '،', '\n']).iter().any(|p| same(p));
+    same(&back) || same(&short) || (kind == "word" && (any(&back) || any(&short)))
 }
 
 /// Nothing is left of the answer to compare or to grade.
@@ -108,7 +150,7 @@ pub fn front_key(s: &str) -> String {
 /// Back seen, front written.
 pub fn front_matches(kind: &str, front: &str, said: &str) -> bool {
     let said = front_key(said);
-    !said.is_empty() && (front_key(front) == said || (kind == "word" && fold(front).split('/').any(|p| front_key(p) == said)))
+    !said.is_empty() && (front_key(front) == said || (kind == "word" && pieces(&fold(front), &['/']).iter().any(|p| front_key(p) == said)))
 }
 
 #[derive(Debug, Default, PartialEq)]

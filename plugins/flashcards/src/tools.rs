@@ -131,6 +131,25 @@ fn prop(tool: &str, k: &str) -> Value {
     }
 }
 
+/// Outside the app there is no model to read a text, so only `split` is left there.
+fn make_tool(outside: bool) -> Value {
+    let (reads, needs) = if outside {
+        ("Makes card proposals from lines with two sides (tab, \" - \" or \":\"), as they are, without AI. Needs `split`: AI reads a text only inside the app.", "Needed unless `stop`.")
+    } else {
+        ("Makes card proposals from a text and returns at once. Look at flashcards_proposals until `state` is no longer `reading`. With `split`, lines with two sides (tab, \" - \" or \":\") become cards as they are, without AI.", "The text as the user gave it. Needed unless `stop`.")
+    };
+    let mut props = json!({
+        "text": { "type": "string", "maxLength": make::TEXT_MAX, "description": needs },
+        "kind": prop("", "kind"),
+        "split": { "type": "boolean" }, "replace": { "type": "boolean", "description": "Drops the proposals that wait. Ask the user first." }, "stop": { "type": "boolean", "description": "Stops the making. What is made so far stays." }
+    });
+    if !outside {
+        props["level"] = json!({ "type": "string", "enum": ["auto", "easy", "hard"], "description": "For running text: `easy` also takes easy words, `hard` only difficult ones." });
+    }
+    json!({ "name": "flashcards_make", "annotations": { "readOnlyHint": false }, "inputSchema": schema(props, &[]),
+        "description": format!("{reads} When proposals wait already, nothing happens unless `replace`.") })
+}
+
 /// `outside`: for assistants outside the app, where no card can be shown.
 pub fn list(outside: bool) -> Vec<Value> {
     let read = |name: &str, does: &str, props: Value| json!({ "name": name, "description": does, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, &[]) });
@@ -145,14 +164,7 @@ pub fn list(outside: bool) -> Vec<Value> {
         ),
         read("flashcards_stats", "The last 7 days, cards by box, the days ahead and the cards often missed.", json!({ "deck_id": deck })),
         read("flashcards_proposals", "Cards made from a text that are in no deck yet, and how far the making is.", json!({})),
-        json!({ "name": "flashcards_make", "annotations": { "readOnlyHint": false },
-            "description": "Makes card proposals from a text and returns at once. Look at flashcards_proposals until `state` is no longer `reading`. With `split`, lines with two sides (tab, \" - \" or \":\") become cards as they are, without AI. When proposals wait already, nothing happens unless `replace`.",
-            "inputSchema": schema(json!({
-                "text": { "type": "string", "maxLength": make::TEXT_MAX, "description": "The text as the user gave it. Needed unless `stop`." },
-                "kind": prop("", "kind"),
-                "level": { "type": "string", "enum": ["auto", "easy", "hard"], "description": "For running text: `easy` also takes easy words, `hard` only difficult ones." },
-                "split": { "type": "boolean" }, "replace": { "type": "boolean", "description": "Drops the proposals that wait. Ask the user first." }, "stop": { "type": "boolean", "description": "Stops the making. What is made so far stays." }
-            }), &[]) }),
+        make_tool(outside),
     ];
     for t in &TOOLS {
         let acts: Vec<&Act> = t.acts.iter().filter(|a| !outside || !a.asks).collect();
@@ -361,7 +373,7 @@ fn proposals(app: &App, c: &Connection) -> Rpc {
     done(said, result)
 }
 
-fn making(app: &Arc<App>, args: &Value) -> Rpc {
+fn making(app: &Arc<App>, args: &Value, outside: bool) -> Rpc {
     if args["stop"] == true {
         let mut was = false;
         app.write(|c| {
@@ -372,6 +384,9 @@ fn making(app: &Arc<App>, args: &Value) -> Rpc {
     }
     let text = args["text"].as_str().unwrap_or_default();
     let split = args["split"] == true;
+    if outside && !split {
+        return Err(tell("AI reads a text only inside the app. Use `split` for lines with two sides, or write the cards yourself and add them with `edit_flashcard`."));
+    }
     let mut ask = json!({ "text": text, "kind": args["kind"], "level": args["level"], "replace": args["replace"] });
     if ask["kind"].is_null() {
         ask["kind"] = json!("word");
@@ -398,7 +413,7 @@ fn reading(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
         }
         "flashcards_cards" => {
             let deck = deck_id(&c, args)?;
-            let ids = if args["often_wrong"] == true { Some(stats::often(&c, &now, deck)?.into_iter().map(|(id, _)| id).collect()) } else { None };
+            let ids = if args["often_wrong"] == true { Some(stats::often(&c, &now, deck, None)?.into_iter().map(|(id, _)| id).collect()) } else { None };
             let f = Filter { deck, find: args["find"].as_str().unwrap_or_default().into(), due_only: args["due_only"] == true, ids, sort: String::new() };
             let (cards, total) = store::cards(&c, &now, &f, args["limit"].as_u64().unwrap_or(20).clamp(1, MOST as u64) as usize)?;
             done(format!("{} of {total} cards.", cards.len()), json!({ "cards": cards.iter().map(|x| x.json(&now)).collect::<Vec<_>>(), "total": total, "sample": made_up }))
@@ -412,7 +427,7 @@ fn reading(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
     }
 }
 
-/// Puts proposals in a deck, as on the screen: the ones to take are chosen, then the chosen ones are saved.
+/// Puts proposals in a deck. What is chosen on the screen stays as the person left it.
 fn save(app: &App, c: &Connection, args: &Value) -> Rpc {
     let deck = match deck_id(c, args)? {
         Some(d) => Some(d),
@@ -432,20 +447,15 @@ fn save(app: &App, c: &Connection, args: &Value) -> Rpc {
         return Err(tell(format!("No proposal {id}. Find them with flashcards_proposals.")));
     }
     let more = args["allow_duplicates"] == true;
-    let mut skipped = vec![];
-    for r in &all {
-        // Without `ids`, a duplicate was left out only because it is one.
-        let wanted = if ids.is_empty() { r.chosen || r.duplicate } else { ids.contains(&r.id) };
-        let take = wanted && (more || !r.duplicate);
-        if wanted && !take {
-            skipped.push(json!({ "id": r.id, "front": r.front }));
-        }
-        make::update(c, r.id, &json!({ "chosen": take }))?;
-    }
-    if skipped.len() == all.iter().filter(|r| if ids.is_empty() { r.chosen || r.duplicate } else { ids.contains(&r.id) }).count() && !skipped.is_empty() {
+    // Without `ids`, a duplicate counts when it was chosen before it became one.
+    let wanted = all.iter().filter(|r| if ids.is_empty() { r.chosen || (r.duplicate && r.before) } else { ids.contains(&r.id) });
+    let (left, take): (Vec<_>, Vec<_>) = wanted.partition(|r| r.duplicate && !more);
+    let skipped: Vec<Value> = left.iter().map(|r| json!({ "id": r.id, "front": r.front })).collect();
+    let take: Vec<i64> = take.iter().map(|r| r.id).collect();
+    if take.is_empty() && !skipped.is_empty() {
         return Err(tell("The deck has all of these cards already, so nothing was saved. Use `allow_duplicates` only when the user wants them anyway."));
     }
-    let out = make::save(c, &app.now(), app, !ids.is_empty())?;
+    let out = make::save(c, &app.now(), app, Some(&take), !ids.is_empty())?;
     if let Some(w) = out["wrong"].as_array() {
         return Err(tell(format!("Nothing was saved: proposals {} have an empty side. Correct them with `update` first.", w.iter().map(|x| x["id"].to_string()).collect::<Vec<_>>().join(", "))));
     }
@@ -523,7 +533,7 @@ fn change(app: &App, c: &Connection, name: &str, act: &Act, args: &Value) -> Rpc
 fn run(app: &Arc<App>, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
     match name {
         "flashcards_today" | "flashcards_decks" | "flashcards_cards" | "flashcards_stats" | "flashcards_proposals" => return reading(app, name, args),
-        "flashcards_make" => return making(app, args),
+        "flashcards_make" => return making(app, args, outside),
         _ => {}
     }
     let act = act_of(name, args)?;

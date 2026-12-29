@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The history no longer misses the first minute after the app starts.
+
 ## 0.1.0
 
 - First release, for macOS, Windows and Linux. See the CPU, memory and disk every app uses, as apps, as a tree or as single processes.

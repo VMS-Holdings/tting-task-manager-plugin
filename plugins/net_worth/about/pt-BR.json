@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Seu patrimônio líquido num relance",
+      "body": "Junta contas, investimentos e dívidas e mostra seu patrimônio líquido e o ganho ou a perda dos investimentos."
+    },
+    "check": {
+      "title": "Cole e pronto",
+      "body": "A IA separa em itens o que você copia do app do banco ou da corretora. Se já existem, o valor anterior aparece ao lado do novo."
+    },
+    "why": {
+      "title": "Por que mudou desde a última vez",
+      "body": "Separa o dinheiro guardado, os investimentos e o câmbio. A IA explica em poucas palavras o que merece atenção."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole o texto copiado e clique em “Organizar”",
+      "body": "Suas notas ou um arquivo TXT ou CSV também servem."
+    },
+    "save": {
+      "title": "Confira os itens e salve",
+      "body": "Os campos que a IA supôs ficam marcados. Corrija ali mesmo."
+    },
+    "why": {
+      "title": "Na próxima vez, salve os novos valores e clique em “Ver por que mudou”",
+      "body": "Os preços não se atualizam sozinhos. A cada novo valor, tudo é comparado com o registro anterior."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto copiado",
+        "body": "App do banco ou da corretora, notas, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar em itens"
+      },
+      "match": {
+        "title": "Achar os que você já tem"
+      },
+      "explain": {
+        "title": "Explicar por que mudou"
+      }
+    },
+    "to": {
+      "net": {
+        "title": "Patrimônio líquido e evolução",
+        "body": "Os registros ficam só neste computador"
+      }
+    }
+  }
+}

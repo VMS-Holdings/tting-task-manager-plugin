@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "See the tax you may get back",
+      "body": "Works out your refund from what you earned and spent in Korea in 2026. It is an estimate and does not file your taxes for you."
+    },
+    "check": {
+      "title": "Paste to sort it out",
+      "body": "AI sorts your payslip or spending notes by deduction. Before you save, you see what your refund would become."
+    },
+    "find": {
+      "title": "Find missed deductions",
+      "body": "AI reads what happened this year and points out deductions you may have left out, with how much less tax you would pay."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste your spending notes and click “Sort it”",
+      "body": "A payslip or a TXT or CSV file works too. Your text goes to an AI model only when you click “Sort it” or “Find missed deductions”."
+    },
+    "save": {
+      "title": "Check the sorted lines and save them",
+      "body": "Boxes the AI guessed are marked. Spending that is not deductible is set aside with the reason."
+    },
+    "find": {
+      "title": "Click “Find missed deductions” and choose the ones that fit",
+      "body": "They count only after you click “Applies to me” and answer the question. You also see which papers you need."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Pasted text",
+        "body": "Payslips, spending notes, what happened this year"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Sort by deduction"
+      },
+      "sum": {
+        "title": "Apply 2026 tax rates"
+      },
+      "find": {
+        "title": "Find missed deductions"
+      }
+    },
+    "to": {
+      "refund": {
+        "title": "Estimated refund and to-dos",
+        "body": "Records stay on this computer"
+      }
+    }
+  }
+}

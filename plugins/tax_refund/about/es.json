@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Mira cuánto te pueden devolver",
+      "body": "Calcula tu devolución con lo que ganaste y gastaste en Corea en 2026. Es una estimación y no presenta la declaración por ti."
+    },
+    "check": {
+      "title": "Pega y se ordena",
+      "body": "La IA reparte tu nómina o tus notas de gastos por deducciones. Antes de guardar, ves en cuánto quedaría tu devolución."
+    },
+    "find": {
+      "title": "Encuentra deducciones olvidadas",
+      "body": "La IA lee lo que pasó este año y señala las deducciones que quizá se te pasaron, con lo que bajaría tu impuesto."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega tus notas de gastos y pulsa «Ordenar»",
+      "body": "También sirve una nómina o un archivo TXT o CSV. El texto solo se envía a un modelo de IA cuando pulsas «Ordenar» o «Buscar deducciones olvidadas»."
+    },
+    "save": {
+      "title": "Revisa las líneas y guárdalas",
+      "body": "Las casillas que la IA supuso están marcadas. Los gastos que no se pueden deducir se apartan con el motivo."
+    },
+    "find": {
+      "title": "Pulsa «Buscar deducciones olvidadas» y elige las que te correspondan",
+      "body": "Solo cuentan cuando pulsas «Es mi caso» y respondes a la pregunta. También ves qué documentos necesitas."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto pegado",
+        "body": "Nóminas, notas de gastos, qué pasó este año"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Repartir por deducciones"
+      },
+      "sum": {
+        "title": "Aplicar los tipos de 2026"
+      },
+      "find": {
+        "title": "Buscar deducciones olvidadas"
+      }
+    },
+    "to": {
+      "refund": {
+        "title": "Devolución estimada y tareas",
+        "body": "Tus datos se quedan en este ordenador"
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "icon": "calendar",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "leave",
+      "title": "$t:screens.leave.title",
+      "body": "$t:screens.leave.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-apply",
+      "title": "$t:steps.apply.title",
+      "body": "$t:steps.apply.body"
+    },
+    {
+      "image": "step-approve",
+      "title": "$t:steps.approve.title",
+      "body": "$t:steps.approve.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      },
+      {
+        "title": "$t:flow.from.table.title",
+        "body": "$t:flow.from.table.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.review.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.month.title",
+        "body": "$t:flow.to.month.body"
+      },
+      {
+        "title": "$t:flow.to.csv.title",
+        "body": "$t:flow.to.csv.body"
+      }
+    ]
+  }
+}

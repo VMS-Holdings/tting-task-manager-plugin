@@ -2,10 +2,14 @@
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod app;
 mod collect;
+mod desk;
 mod host;
+mod house;
 mod mcp;
 mod news;
+mod plan;
 mod quant;
+mod sec;
 mod signals;
 mod store;
 mod tools;

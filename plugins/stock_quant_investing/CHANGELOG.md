@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0
+
+- **Investors**: what Warren Buffett, Bill Ackman, Cathie Wood and eleven others hold, from the 13F reports their firms file
+  with the US Securities and Exchange Commission (SEC): the weight of each stock, what changed since the quarter before and
+  what was sold off. Any other firm that files a 13F can be looked up by name.
+- The SEC asks for a contact address with every request. The Investors tab asks for your email once, keeps it on your
+  computer and sends it only to the SEC.
+- **House trades**: the stock trades US House members report. New reports are looked for every hour on weekdays, with an
+  alert for all members, only the ones you follow, or none (setting "House trade alerts"). This starts once you open the tab.
+- **Paper account**: split a budget the way an investor does, or evenly over your watchlist. 10% stays as cash and one stock
+  takes 25% at most unless you change it. Orders wait on a sheet and nothing is bought or sold until you approve it. Approved
+  orders are only written into the paper account; none is sent to a broker.
+- The app's AI can do the same with `stock_investor`, `stock_congress`, `stock_congress_follow` and `stock_plan`. It cannot
+  approve an order by itself: a card asks you first.
+- The plugin now also reaches www.sec.gov, data.sec.gov, efts.sec.gov (SEC reports), api.openfigi.com (tickers of the
+  reported stocks) and disclosures-clerk.house.gov (House reports), so the app asks you to allow them.
+
 ## 0.3.0
 
 - The app's AI can now do what the screen does: make a report now, turn models on and off, add a model from GitHub and

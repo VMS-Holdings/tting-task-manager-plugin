@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Choisissez une matière, le chrono démarre",
+      "body": "Voyez sur un seul écran votre temps d’étude du jour et de la semaine."
+    },
+    "write": {
+      "title": "Écrivez ce que vous avez oublié de mesurer",
+      "body": "Racontez-le simplement : l’IA repère les matières et les heures, puis crée les séances. Vous pouvez les corriger avant de les ajouter."
+    },
+    "stats": {
+      "title": "Statistiques et bilan",
+      "body": "Voyez votre temps par jour et par matière. L’IA résume ce que vous avez fait dans chacune."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Choisissez la matière à étudier",
+      "body": "Le chrono démarre aussitôt. Si vous changez de matière, le travail précédent est enregistré comme séance."
+    },
+    "write": {
+      "title": "Un oubli ? Passez par « Écrire »",
+      "body": "Cliquez sur « Créer les séances », vérifiez le résultat, puis ajoutez-le."
+    },
+    "review": {
+      "title": "Dans « Statistiques », cliquez sur « Faire le bilan »",
+      "body": "Cliquez sur « Démarrer » à côté d’une suggestion pour lancer le chrono sur cette matière."
+    }
+  },
+  "flow": {
+    "from": {
+      "timer": {
+        "title": "Temps mesuré",
+        "body": "Matière et mémo"
+      },
+      "text": {
+        "title": "Votre texte",
+        "body": "Ce que vous avez oublié de mesurer"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Transformer le texte en séances"
+      },
+      "sum": {
+        "title": "Calculer les temps et les objectifs"
+      },
+      "review": {
+        "title": "Résumer le travail fait et la suite"
+      }
+    },
+    "to": {
+      "stats": {
+        "title": "Votre travail par jour et par semaine",
+        "body": "Les séances restent sur cet ordinateur"
+      },
+      "next": {
+        "title": "Et ensuite",
+        "body": "Démarrez en un clic"
+      }
+    }
+  }
+}

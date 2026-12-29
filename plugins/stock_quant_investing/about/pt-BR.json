@@ -8,13 +8,21 @@
       "title": "Ação",
       "body": "Veja o motivo da nota junto com as notícias relacionadas."
     },
-    "other": {
-      "title": "Coreia",
-      "body": "Acompanhe as ações coreanas do mesmo jeito."
-    },
     "models": {
       "title": "Simulação",
       "body": "Modelos quantitativos compram e vendem com dinheiro virtual. Nenhuma ordem real é enviada."
+    },
+    "investors": {
+      "title": "Investidores",
+      "body": "Veja o que investidores conhecidos têm e quanto de cada ação."
+    },
+    "house": {
+      "title": "Operações de deputados",
+      "body": "Receba um aviso quando um deputado dos EUA declara uma operação."
+    },
+    "plan": {
+      "title": "Conta simulada",
+      "body": "Divida um orçamento e aprove cada ordem você mesmo. Nenhuma ordem real é enviada."
     }
   },
   "good": {
@@ -43,6 +51,10 @@
     "stock": {
       "title": "Clique em uma ação para ver o motivo",
       "body": "Clique em “Acompanhar” para reunir as ações que te interessam."
+    },
+    "plan": {
+      "title": "Teste uma divisão simulada",
+      "body": "Escolha quem seguir e informe um orçamento. Nada é comprado até você aprovar."
     }
   },
   "flow": {
@@ -54,6 +66,10 @@
       "yahoo": {
         "title": "Yahoo Finance",
         "body": "Cotações e notícias dos EUA"
+      },
+      "filings": {
+        "title": "Declarações públicas dos EUA",
+        "body": "Carteiras de investidores (SEC), operações de deputados"
       }
     },
     "work": {
@@ -65,6 +81,9 @@
       },
       "paper": {
         "title": "Os modelos simulam investimentos"
+      },
+      "split": {
+        "title": "Divide seu orçamento"
       }
     },
     "to": {
@@ -74,6 +93,10 @@
       },
       "returns": {
         "title": "Rendimento por modelo"
+      },
+      "account": {
+        "title": "Conta simulada",
+        "body": "Só as ordens que você aprovar"
       }
     }
   }

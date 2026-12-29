@@ -440,6 +440,24 @@ fn leaves_the_choice_of_the_others_as_it_was() {
 }
 
 #[test]
+fn takes_a_number_as_a_keyboard_writes_it() {
+    for (card, said) in [("6·25 전쟁", "6.25 전쟁"), ("1990–2000", "1990-2000"), ("½", "1/2"), ("1,000", "1000"), ("−5", "-5")] {
+        assert!(front_matches("word", card, said), "front {card}: {said}");
+        assert!(back_matches("word", card, said), "back {card}: {said}");
+    }
+}
+
+#[test]
+fn does_not_keep_the_text_of_cards_that_are_saved() {
+    let app = App::test("en", T);
+    let kept = || crate::db::count(&app.db().unwrap(), "SELECT count(*) FROM settings WHERE value LIKE '%private%'", []).unwrap();
+    call(&app, "make.split", json!({ "text": "private\t1", "kind": "word" }));
+    assert_ne!(kept(), 0);
+    call(&app, "make.save", json!({}));
+    assert_eq!(kept(), 0);
+}
+
+#[test]
 fn keeps_the_next_text_when_cards_are_saved() {
     let app = App::test("en", T);
     let save = |next: &str| {

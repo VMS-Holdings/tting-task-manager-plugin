@@ -60,13 +60,21 @@ fn is_punct(c: char) -> bool {
     }
 }
 
+/// Signs are taken as a keyboard writes them, and 1,000 as 1000.
 fn fold(s: &str) -> String {
     let plain = |c| match c {
         '‘' | '’' => '\'',
-        '\u{2212}' => '-',
+        '\u{2010}'..='\u{2015}' | '\u{2212}' => '-',
+        '\u{2044}' => '/',
         _ => c,
     };
-    s.nfkc().map(plain).collect::<String>().to_lowercase()
+    let s: Vec<char> = s.nfkc().map(plain).collect();
+    let number = |i: usize| match s[i] {
+        ',' if in_number(&s, i) && s[i + 1..].iter().take_while(|c| c.is_numeric()).count() == 3 => None,
+        '·' | '・' if in_number(&s, i) => Some('.'),
+        c => Some(c),
+    };
+    (0..s.len()).filter_map(number).collect::<String>().to_lowercase()
 }
 
 /// The sign at `i` is part of a number: 1.5, 1/2, 10:30 or -273.
@@ -76,15 +84,10 @@ fn in_number(s: &[char], i: usize) -> bool {
     s.get(i + 1).is_some_and(|c| c.is_numeric()) && (minus || before.is_some_and(char::is_numeric))
 }
 
-/// The comma of 1,000: the same number is written without it.
-fn in_thousands(s: &[char], i: usize) -> bool {
-    s[i] == ',' && in_number(s, i) && s[i + 1..].iter().take_while(|c| c.is_numeric()).count() == 3
-}
-
 /// Without spaces and punctuation, except what makes a number.
 fn bare(folded: &str) -> String {
     let s: Vec<char> = folded.chars().collect();
-    let stays = |i: usize| !is_space(s[i]) && (!is_punct(s[i]) || (in_number(&s, i) && !in_thousands(&s, i)));
+    let stays = |i: usize| !is_space(s[i]) && (!is_punct(s[i]) || in_number(&s, i));
     (0..s.len()).filter(|i| stays(*i)).map(|i| s[i]).collect()
 }
 

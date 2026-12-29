@@ -330,6 +330,7 @@ pub fn discard(c: &Connection) -> Out<usize> {
     let n = c.execute("DELETE FROM proposals", [])?;
     db::put_setting(c, "job", &Value::Null)?;
     db::put_setting(c, "target", &Value::Null)?;
+    db::put_setting(c, "made_from", &Value::Null)?;
     db::bump(c)?;
     Ok(n)
 }
@@ -366,11 +367,12 @@ pub fn save(c: &Connection, now: &Now, app: &App, take: Option<&[i64]>, keep: bo
         c.execute("DELETE FROM proposals WHERE id = ?1", [r.id])?;
     }
     if !keep || rows(c)?.is_empty() {
+        let from = db::setting(c, "made_from")?;
         discard(c)?;
         let d = draft(c)?;
         // The next text may be in the box already.
         let text = d["text"].as_str().unwrap_or_default();
-        let used = db::setting(c, "made_from")?.as_str().is_none_or(|t| squash(t) == squash(text));
+        let used = from.as_str().is_none_or(|t| squash(t) == squash(text));
         set_draft(c, if used { "" } else { text }, d["kind"].as_str().unwrap_or_default(), d["level"].as_str().unwrap_or_default())?;
     } else {
         recheck(c)?;

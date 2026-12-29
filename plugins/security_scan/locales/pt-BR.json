@@ -48,6 +48,7 @@
   "setup": {
     "title": "Primeiro instale o scanner BBOT",
     "body": "Cole estas duas linhas em um terminal, uma depois da outra. A segunda prepara os componentes e pode pedir a senha do computador.",
+    "mac": "No Mac, a primeira linha precisa do Homebrew (brew.sh). Ela compila um componente a partir do código-fonte, o que leva alguns minutos.",
     "copy": "Copiar",
     "copied": "Copiado",
     "recheck": "Verificar de novo",

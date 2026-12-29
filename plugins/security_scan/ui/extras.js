@@ -1,5 +1,10 @@
 // The scanner's setup, the access log and where everything comes from.
-const COMMANDS = ['pipx install bbot', 'bbot -t localhost -p web subdomain-enum --dry-run -y']
+const MAC = /Macintosh|Mac OS X/.test(navigator.userAgent)
+// blasthttp, a part of BBOT, has no build for macOS on PyPI: pip compiles it, with Rust and against Homebrew's OpenSSL.
+const COMMANDS = [
+  MAC ? 'brew install pipx openssl@3 && (command -v cargo || brew install rust) && OPENSSL_DIR="$(brew --prefix openssl@3)" pipx install bbot' : 'pipx install bbot',
+  'bbot -t localhost -p web subdomain-enum --dry-run -y',
+]
 const BBOT = 'https://github.com/blacklanternsecurity/bbot'
 const IDEAS = [
   ['reverse-skill', 'reverse', 'https://github.com/zhaoxuya520/reverse-skill'], ['PentestGPT', 'pentestgpt', 'https://github.com/GreyDGL/PentestGPT'],
@@ -13,7 +18,7 @@ async function copy(text) {
   box.remove()
   say(t('setup.copied'))
 }
-const commands = () => COMMANDS.map((c) => h('div', { class: 'code' }, h('code', {}, c), btn(t('setup.copy'), () => copy(c), 'small')))
+const commands = () => [COMMANDS.map((c) => h('div', { class: 'code' }, h('code', {}, c), btn(t('setup.copy'), () => copy(c), 'small'))), MAC && h('p', { class: 'sub' }, t('setup.mac'))]
 async function checkEngine() {
   if (U.checking) return
   U.checking = true

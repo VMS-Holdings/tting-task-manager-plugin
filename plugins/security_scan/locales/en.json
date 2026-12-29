@@ -48,6 +48,7 @@
   "setup": {
     "title": "Install the scanner BBOT first",
     "body": "Paste these two lines into a terminal, one after the other. The second one prepares its parts and may ask for your computer password.",
+    "mac": "On a Mac the first line needs Homebrew (brew.sh). It builds one part from source, which takes a few minutes.",
     "copy": "Copy",
     "copied": "Copied",
     "recheck": "Check again",

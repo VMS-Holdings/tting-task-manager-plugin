@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "All your applications on one board",
+      "body": "Columns show how far you've got with each company, and the nearest deadlines and interviews come first at the top."
+    },
+    "draft": {
+      "title": "Drafts from your own experiences",
+      "body": "Get a draft that fits the length limit, using only the experiences you wrote down. Each paragraph shows which one it came from."
+    },
+    "check": {
+      "title": "Paste a posting, get a card",
+      "body": "AI fills in the company, deadline, questions and length limits. You can edit everything before saving."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Paste a posting and press “Read posting”",
+      "body": "Paste a list of applications to add several companies at once."
+    },
+    "write": {
+      "title": "Open a question and press “Write draft”",
+      "body": "If you like it, use it as your answer and edit from there. Your earlier answer stays in the version history."
+    },
+    "move": {
+      "title": "Move the card when you hear back",
+      "body": "Drag a card to change its stage, and the pass rate for each round updates."
+    }
+  },
+  "flow": {
+    "from": {
+      "posting": {
+        "title": "Job posting",
+        "body": "Text you paste"
+      },
+      "story": {
+        "title": "My experiences",
+        "body": "A line or two is enough"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Pull out deadline and questions"
+      },
+      "due": {
+        "title": "Count time left and length"
+      },
+      "draft": {
+        "title": "Write a draft for each question"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Application board",
+        "body": "What's up next comes first"
+      },
+      "answer": {
+        "title": "Application answers",
+        "body": "Written to fit the limit"
+      }
+    }
+  }
+}

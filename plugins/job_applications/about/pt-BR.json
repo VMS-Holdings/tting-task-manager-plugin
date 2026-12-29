@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Todas as candidaturas em um quadro",
+      "body": "Você vê em que etapa está cada empresa, e os prazos e entrevistas mais próximos aparecem no topo."
+    },
+    "draft": {
+      "title": "Rascunhos com a sua experiência",
+      "body": "São escritos só com o que você anotou e respeitam o limite de caracteres. Cada parágrafo mostra de qual experiência veio."
+    },
+    "check": {
+      "title": "Cole a vaga e o cartão fica pronto",
+      "body": "A IA anota a empresa, o prazo, as perguntas e os limites. Dá para corrigir tudo antes de salvar."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cole a vaga e clique em “Ler vaga”",
+      "body": "Se colar sua lista de candidaturas, várias empresas são criadas de uma vez."
+    },
+    "write": {
+      "title": "Abra uma pergunta e clique em “Escrever rascunho”",
+      "body": "Se gostar, use como resposta e ajuste. O texto anterior fica no histórico."
+    },
+    "move": {
+      "title": "Quando sair o resultado, mova o cartão",
+      "body": "Arraste para mudar de etapa. A taxa de aprovação de cada fase é recalculada."
+    }
+  },
+  "flow": {
+    "from": {
+      "posting": {
+        "title": "Anúncio da vaga",
+        "body": "O texto que você cola"
+      },
+      "story": {
+        "title": "Sua experiência",
+        "body": "Uma ou duas linhas bastam"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Anotar prazo e perguntas"
+      },
+      "due": {
+        "title": "Contar tempo e caracteres"
+      },
+      "draft": {
+        "title": "Escrever um rascunho sob medida"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Quadro",
+        "body": "Primeiro, o que é urgente"
+      },
+      "answer": {
+        "title": "Suas respostas",
+        "body": "No tamanho certo"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Tu patrimonio neto de un vistazo",
+      "body": "Reúne cuentas, inversiones y deudas, y muestra tu patrimonio neto y lo que ganas o pierdes al invertir."
+    },
+    "check": {
+      "title": "Pega y listo",
+      "body": "La IA separa en elementos lo que copias de la app del banco o del bróker. Si ya los tenías, ves el valor anterior junto al nuevo."
+    },
+    "why": {
+      "title": "Por qué cambió desde la última vez",
+      "body": "Separa el dinero ahorrado, las inversiones y el tipo de cambio. La IA explica en pocas palabras en qué fijarte."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega el texto copiado y pulsa «Ordenar»",
+      "body": "También sirven tus notas o un archivo TXT o CSV."
+    },
+    "save": {
+      "title": "Revisa los elementos y guárdalos",
+      "body": "Las casillas que la IA supuso están marcadas. Corrígelas ahí mismo."
+    },
+    "why": {
+      "title": "La próxima vez, guarda los valores nuevos y pulsa «Ver por qué cambió»",
+      "body": "Los precios no se actualizan solos. Cada vez que anotas valores, se comparan con el registro anterior."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto copiado",
+        "body": "App del banco o del bróker, notas, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar en elementos"
+      },
+      "match": {
+        "title": "Encontrar los que ya tienes"
+      },
+      "explain": {
+        "title": "Explicar por qué cambió"
+      }
+    },
+    "to": {
+      "net": {
+        "title": "Patrimonio neto y evolución",
+        "body": "Los registros se guardan solo en este ordenador"
+      }
+    }
+  }
+}

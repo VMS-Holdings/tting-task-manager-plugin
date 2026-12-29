@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Net worth at a glance",
+      "body": "Deposits, investments and loans in one place, with your net worth and investment gain or loss."
+    },
+    "check": {
+      "title": "Paste to bring it together",
+      "body": "AI splits what you copied from bank and broker apps into items. For items you already have, the old and new values sit side by side."
+    },
+    "why": {
+      "title": "Why it changed since last time",
+      "body": "The difference is split into money saved, investment prices and exchange rates, and AI sums up what stands out."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste the copied text and click “Sort it”",
+      "body": "Your own notes or a TXT or CSV file work too."
+    },
+    "save": {
+      "title": "Check the items and save them",
+      "body": "Boxes the AI guessed are marked. Correct them right there."
+    },
+    "why": {
+      "title": "Next time, save new values and click “See why it changed”",
+      "body": "Prices do not update by themselves. Each time you enter new values, they are compared with past records."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Copied text",
+        "body": "Bank apps, broker apps, notes, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split into items"
+      },
+      "match": {
+        "title": "Find the same items"
+      },
+      "explain": {
+        "title": "Explain what changed"
+      }
+    },
+    "to": {
+      "net": {
+        "title": "Net worth and trend",
+        "body": "Records stay on this computer"
+      }
+    }
+  }
+}

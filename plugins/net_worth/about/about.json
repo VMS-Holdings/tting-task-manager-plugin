@@ -1,0 +1,65 @@
+{
+  "icon": "chart",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "why",
+      "title": "$t:screens.why.title",
+      "body": "$t:screens.why.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-why",
+      "title": "$t:steps.why.title",
+      "body": "$t:steps.why.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.match.title"
+      },
+      {
+        "title": "$t:flow.work.explain.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.net.title",
+        "body": "$t:flow.to.net.body"
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "A grocery list in aisle order",
+      "body": "Items are grouped the way a store is: vegetables, meat, household. You can match the order to your own store."
+    },
+    "check": {
+      "title": "Write it as it comes to mind",
+      "body": "AI splits your note into items and amounts, and turns dishes into ingredients. You check them, then add them."
+    },
+    "due": {
+      "title": "Time to restock",
+      "body": "Buy the same thing three times and it works out how often you do, then shows what is probably out and what is running low."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Write what you need and press “Sort with AI”",
+      "body": "A messy note, the name of a dish or a pasted recipe all work."
+    },
+    "put": {
+      "title": "Check the items and add them",
+      "body": "What you have at home is left out. You can change amounts, aisles and servings."
+    },
+    "shop": {
+      "title": "Click each item as you buy it",
+      "body": "It moves to “Bought”. To see the list on your phone, press “Copy as text” and send it to yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you write",
+        "body": "Notes, recipes, names of dishes"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split into items and amounts, dishes into ingredients"
+      },
+      "sum": {
+        "title": "Group by aisle and add up the same items"
+      },
+      "gap": {
+        "title": "Work out how often you buy from the dates"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "A list in aisle order",
+        "body": "Kept on this computer only"
+      },
+      "due": {
+        "title": "Time to restock",
+        "body": "Click to add the amount you bought last time"
+      }
+    }
+  }
+}

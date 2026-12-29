@@ -332,6 +332,7 @@
     "col_amount": "금액",
     "col_shares": "주식 수",
     "capped": "최대 비율까지",
+    "kept": "오늘 시세가 없어 그대로 둡니다",
     "cash": "현금",
     "unpriced": "가격을 찾지 못해 뺀 종목: {tickers}",
     "unlisted": "미국 종목 코드가 없어 뺀 종목: {count}개",

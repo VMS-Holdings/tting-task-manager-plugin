@@ -80,6 +80,9 @@ pub struct Order {
     pub price: f64,
     /// Where the sheet came from: an investor's name, or empty.
     pub from: String,
+    /// Part of a sheet the assistant drafted.
+    #[serde(default)]
+    pub suggested: bool,
     /// What a sale made or lost, once done.
     #[serde(default)]
     pub gain: Option<f64>,
@@ -225,9 +228,10 @@ impl Account {
             // The currency changes only before the first trade, so there is nothing but the budget.
             *self = Account::new(&t.currency);
         }
-        if self.set_budget(t.budget).is_ok() {
-            (self.cash_pct, self.max_pct) = (t.cash_pct, t.max_pct);
-        }
+        // An order added by hand and bought since may have spent more than the old budget.
+        let spent = self.budget - self.cash;
+        let _ = self.set_budget(t.budget.max(spent));
+        (self.cash_pct, self.max_pct) = (t.cash_pct, t.max_pct);
     }
 
     pub fn total(&self) -> f64 {
@@ -304,8 +308,13 @@ impl Account {
         Ok(())
     }
 
-    /// Writes an allowed order into the account at today's price.
+    /// Writes an allowed order into the account at today's price. The terms of the assistant's draft stay from its first order on.
     pub fn fill(&mut self, o: &mut Order, at: &Priced) {
+        // After a trade the currency cannot go back, so neither can the rest.
+        let moved = |t: &Terms| t.currency != self.currency;
+        if o.suggested || self.before.as_ref().is_some_and(moved) {
+            self.before = None;
+        }
         let each = at.quote.price * at.rate;
         o.price = at.quote.price;
         if o.side == "sell" {
@@ -416,7 +425,42 @@ impl Account {
 pub struct Split {
     pub rows: Vec<(Target, Priced, f64, bool)>,
     /// Stocks nobody quotes a price for.
-    pub unpriced: Vec<String>,
+    pub unpriced: Vec<Target>,
+}
+
+impl Split {
+    fn places(&self) -> bool {
+        self.rows.iter().any(|r| r.2 > 0.0)
+    }
+
+    pub fn unpriced(&self) -> Vec<&str> {
+        self.unpriced.iter().map(|t| t.ticker.as_str()).collect()
+    }
+
+    /// Holdings without a price today. They stay as they are.
+    pub fn kept<'a>(&'a self, acct: &'a Account) -> impl Iterator<Item = &'a Position> {
+        self.unpriced.iter().filter_map(|t| acct.held(&t.ticker))
+    }
+
+    /// The cash that is left once the account is at this split.
+    pub fn cash(&self, acct: &Account) -> f64 {
+        if !self.places() {
+            return acct.cash;
+        }
+        let placed: f64 = self.rows.iter().map(|r| r.2).sum();
+        acct.total() - placed - self.kept(acct).map(Position::value).sum::<f64>()
+    }
+
+    /// Why the split makes no orders.
+    pub fn idle(&self) -> &'static str {
+        if self.rows.is_empty() {
+            "unpriced"
+        } else if self.places() {
+            "matches"
+        } else {
+            "small"
+        }
+    }
 }
 
 pub fn min_order(usd: f64) -> f64 {
@@ -452,18 +496,22 @@ pub fn split(
             .zip(amounts)
             .map(|(t, (amount, capped))| (t.clone(), prices[&t.ticker].clone(), amount, capped))
             .collect(),
-        unpriced: unpriced.into_iter().map(|t| t.ticker.clone()).collect(),
+        unpriced: unpriced.into_iter().cloned().collect(),
     }
 }
 
 /// The orders that take the account from what it holds to the split: sales first, so their cash is there for the buys.
+/// A split that places nothing sells nothing either.
 pub fn orders(acct: &Account, split: &Split, from: &str, usd: f64) -> Vec<Order> {
+    if !split.places() {
+        return vec![];
+    }
     let step = unit(&acct.currency);
     let mut out: Vec<Order> = acct
         .positions
         .iter()
         .filter(|p| {
-            !split.unpriced.contains(&p.ticker)
+            !split.unpriced.iter().any(|t| t.ticker == p.ticker)
                 && !split
                     .rows
                     .iter()
@@ -641,7 +689,7 @@ mod tests {
             &p,
             1.0,
         );
-        assert_eq!(s.unpriced, ["NOPE"]);
+        assert_eq!(s.unpriced(), ["NOPE"]);
         let sheet = orders(&a, &s, "X", 1.0);
         assert_eq!(
             sheet.iter().map(|o| o.amount).collect::<Vec<_>>(),
@@ -686,7 +734,8 @@ mod tests {
             &prices(&[("B", 10.0), ("C", 10.0)]),
             1.0,
         );
-        assert_eq!(s.unpriced, ["A"]);
+        assert_eq!(s.unpriced(), ["A"]);
+        assert_eq!((s.cash(&a), s.kept(&a).count()), (250.0, 1));
         let sheet = orders(&a, &s, "X", 1.0);
         assert_eq!(
             sheet
@@ -699,6 +748,25 @@ mod tests {
         let p = prices(&[("B", 10.0), ("C", 10.0), ("D", 10.0), ("E", 10.0)]);
         let s = split(&a, &all, &p, 1.0);
         assert_eq!(s.rows.iter().map(|r| r.2).sum::<f64>(), 650.0);
+        assert_eq!(s.cash(&a), 100.0);
+    }
+
+    #[test]
+    fn a_split_that_places_nothing_sells_nothing() {
+        let mut a = account(1000.0);
+        a.fill(&mut buy("A", 250.0), &at(10.0));
+        let p = prices(&[("A", 10.0), ("B", 10.0)]);
+        let none = split(&a, &targets(&[("Y", 1.0), ("Z", 1.0)]), &p, 1.0);
+        assert!(orders(&a, &none, "X", 1.0).is_empty());
+        assert_eq!((none.idle(), none.cash(&a)), ("unpriced", 750.0));
+        let mut small = account(300.0);
+        small.max_pct = 1.0;
+        small.fill(&mut buy("A", 100.0), &at(10.0));
+        let s = split(&small, &targets(&[("B", 1.0)]), &p, 1.0);
+        assert!(orders(&small, &s, "X", 1.0).is_empty());
+        assert_eq!((s.idle(), s.cash(&small)), ("small", 200.0));
+        let s = split(&account(1000.0), &targets(&[("A", 1.0)]), &p, 1.0);
+        assert_eq!(s.idle(), "matches");
     }
 
     #[test]
@@ -716,6 +784,38 @@ mod tests {
         c.set_budget(700.0).unwrap();
         c.restore();
         assert_eq!(c, Account::new("KRW"));
+    }
+
+    #[test]
+    fn only_an_order_of_the_draft_keeps_its_terms() {
+        let old = account(1000.0);
+        let mut a = old.clone();
+        a.before = Some(old.terms());
+        (a.cash_pct, a.max_pct) = (0.0, 100.0);
+        a.set_budget(50_000.0).unwrap();
+        let mut by_hand = a.clone();
+        by_hand.fill(&mut buy("A", 100.0), &at(10.0));
+        by_hand.restore();
+        assert_eq!(
+            (by_hand.terms(), by_hand.cash, by_hand.total()),
+            (old.terms(), 900.0, 1000.0)
+        );
+        // More was spent by hand than the old budget had.
+        let mut more = a.clone();
+        more.fill(&mut buy("A", 5000.0), &at(10.0));
+        more.restore();
+        assert_eq!((more.budget, more.cash, more.max_pct), (5000.0, 0.0, 25.0));
+        let mut drafted = buy("A", 100.0);
+        drafted.suggested = true;
+        a.fill(&mut drafted, &at(10.0));
+        a.restore();
+        assert_eq!((a.budget, a.max_pct), (50_000.0, 100.0));
+        let mut won = Account::new("KRW");
+        won.set_budget(100_000.0).unwrap();
+        won.before = Some(old.terms());
+        won.fill(&mut buy("A", 20_000.0), &at(10.0));
+        won.restore();
+        assert_eq!((won.currency.as_str(), won.budget), ("KRW", 100_000.0));
     }
 
     #[test]

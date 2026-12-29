@@ -332,6 +332,7 @@
     "col_amount": "Montant",
     "col_shares": "Titres",
     "capped": "Au plafond",
+    "kept": "Pas de cours aujourd’hui : conservé tel quel",
     "cash": "Liquidités",
     "unpriced": "Écartés faute de cours : {tickers}",
     "unlisted": "Écartés faute de symbole américain : {count}",

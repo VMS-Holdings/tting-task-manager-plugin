@@ -332,6 +332,7 @@
     "col_amount": "Amount",
     "col_shares": "Shares",
     "capped": "At the limit",
+    "kept": "No price today, kept as it is",
     "cash": "Cash",
     "unpriced": "Left out because no price was found: {tickers}",
     "unlisted": "Left out because they have no US ticker: {count}",

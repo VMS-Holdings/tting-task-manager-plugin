@@ -332,6 +332,7 @@
     "col_amount": "金額",
     "col_shares": "株数",
     "capped": "上限",
+    "kept": "本日の株価がないため、そのまま保有",
     "cash": "現金",
     "unpriced": "価格が見つからず除外: {tickers}",
     "unlisted": "米国のティッカーがなく除外: {count} 銘柄",

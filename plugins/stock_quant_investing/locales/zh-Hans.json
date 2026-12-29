@@ -332,6 +332,7 @@
     "col_amount": "金额",
     "col_shares": "股数",
     "capped": "已达上限",
+    "kept": "今天没有报价，保持不变",
     "cash": "现金",
     "unpriced": "因未找到价格而排除：{tickers}",
     "unlisted": "因没有美国代码而排除：{count} 只",

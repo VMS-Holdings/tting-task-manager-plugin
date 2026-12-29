@@ -22,6 +22,7 @@ const USER_ERROR: i64 = -32000;
 const PRICES_MINUTES: i64 = 5;
 const TRADES_SHOWN: usize = 5;
 const NAMES_IN_NOTICE: usize = 3;
+const MAY_BE_ABSENT: usize = 3;
 
 pub const METHODS: [&str; 13] = [
     "investors",
@@ -417,8 +418,9 @@ fn sweep(app: &Arc<App>, now: DateTime<Utc>, telling: bool) -> Result<(), String
         lock(&app.desk.sweep).done = done.fetch_add(1, Ordering::Relaxed) + 1;
         r
     });
+    let trouble = trouble(&read);
     // The index counts as read only when all of its reports were, so the missed ones are tried in the next hour.
-    if read.iter().all(Result::is_ok) {
+    if trouble.is_none() {
         for (k, v) in stamps {
             state["stamps"][k] = v;
         }
@@ -438,7 +440,18 @@ fn sweep(app: &Arc<App>, now: DateTime<Utc>, telling: bool) -> Result<(), String
         &store,
         &news.iter().filter_map(|x| x.0.as_ref()).collect::<Vec<_>>(),
     );
-    read.into_iter().find_map(Result::err).map_or(Ok(()), Err)
+    trouble.map_or(Ok(()), Err)
+}
+
+/// The first failure that makes a check a failed one. The index can list a report whose file is not there yet;
+/// that one is tried again when the index changes. Many of them at once mean that the address is wrong.
+fn trouble(read: &[Result<Filing, String>]) -> Option<String> {
+    let absent = |e: &&String| *e == "HTTP 404";
+    let failed: Vec<&String> = read.iter().filter_map(|r| r.as_ref().err()).collect();
+    if failed.iter().filter(|e| absent(e)).count() > MAY_BE_ABSENT {
+        return failed.first().map(|e| e.to_string());
+    }
+    failed.into_iter().find(|e| !absent(e)).cloned()
 }
 
 fn strings(v: &Value) -> Vec<String> {
@@ -772,7 +785,7 @@ fn symbol_of(store: &Store, ticker: &str) -> Option<String> {
 pub fn plan_preview(app: &Arc<App>, args: &Value) -> Rpc {
     let d = draft(app, args)?;
     let total = d.acct.total();
-    let rows: Vec<Value> = d
+    let mut rows: Vec<Value> = d
         .split
         .rows
         .iter()
@@ -784,31 +797,45 @@ pub fn plan_preview(app: &Arc<App>, args: &Value) -> Rpc {
             })
         })
         .collect();
-    let placed: f64 = d.split.rows.iter().map(|r| r.2).sum();
+    rows.extend(d.split.kept(&d.acct).map(|p| {
+        json!({
+            "ticker": p.ticker, "name": p.name, "amount": p.value(), "weight": p.value() / total * 100.0,
+            "shares": p.shares, "held": p.value(), "kept": true,
+        })
+    }));
+    let orders = plan::orders(&d.acct, &d.split, &d.from, d.usd).len();
     Ok(json!({
-        "from": d.from, "currency": d.acct.currency, "budget": d.acct.budget, "total": total, "cash": total - placed,
+        "from": d.from, "currency": d.acct.currency, "budget": d.acct.budget, "total": total, "cash": d.split.cash(&d.acct),
         "cash_pct": d.acct.cash_pct, "max_pct": d.acct.max_pct, "cap": d.acct.cap(), "rows": rows,
-        "min_order": plan::min_order(d.usd), "unpriced": d.split.unpriced, "unlisted": d.unlisted,
-        "orders": plan::orders(&d.acct, &d.split, &d.from, d.usd).len(),
+        "min_order": plan::min_order(d.usd), "unpriced": d.split.unpriced(), "unlisted": d.unlisted,
+        "orders": orders, "idle": (orders == 0).then(|| d.split.idle()),
     }))
 }
 
 /// `suggested`: the assistant wrote it, so its budget and limits stay only when the person approves an order of it.
+/// A split without orders writes nothing, so what waits is not lost for it.
 pub fn plan_draft(app: &Arc<App>, args: &Value, suggested: bool) -> Rpc {
     let _one = lock(&app.desk.account);
     let mut d = draft(app, args)?;
-    let sheet = plan::orders(&d.acct, &d.split, &d.from, d.usd);
-    if suggested && d.was != d.acct.terms() {
-        d.acct.before = Some(d.was);
-        if sheet.is_empty() {
-            d.acct.restore();
-        }
-    }
+    let mut sheet = plan::orders(&d.acct, &d.split, &d.from, d.usd);
     let store = app.store();
-    store
-        .save_account(&d.acct, Orders::Sheet(&sheet), &stamp(Utc::now()))
-        .map_err(user)?;
-    Ok(d.acct.view(&store))
+    let mut v = if sheet.is_empty() {
+        let mut v = account_of(app, &store)?.view(&store);
+        v["idle"] = json!(d.split.idle());
+        v
+    } else {
+        sheet.iter_mut().for_each(|o| o.suggested = suggested);
+        if suggested && d.was != d.acct.terms() {
+            d.acct.before = Some(d.was.clone());
+        }
+        store
+            .save_account(&d.acct, Orders::Sheet(&sheet), &stamp(Utc::now()))
+            .map_err(user)?;
+        d.acct.view(&store)
+    };
+    v["unpriced"] = json!(d.split.unpriced());
+    v["unlisted"] = json!(d.unlisted);
+    Ok(v)
 }
 
 /// One order written by hand. An order over a limit is not written; the answer says which limit and how much would fit.
@@ -900,15 +927,22 @@ pub fn waiting(store: &Store, ids: Option<&[i64]>) -> Vec<Order> {
 pub fn order_decide(app: &Arc<App>, ids: Option<&[i64]>, approve: bool) -> Rpc {
     let _one = lock(&app.desk.account);
     let (store, now) = (app.store(), Utc::now());
-    let list = waiting(&store, ids);
+    let mut list = waiting(&store, ids);
     if list.is_empty() {
         return Err(user("error.no_orders"));
     }
     let mut acct = account_of(app, &store)?;
     let (mut done, mut stopped) = (Vec::new(), Vec::new());
     if !approve {
-        if waiting(&store, None).len() == list.len() {
+        let mut left = waiting(&store, None);
+        left.retain(|o| !list.iter().any(|x| x.id == o.id));
+        if !left.iter().any(|o| o.suggested) {
+            let currency = acct.currency.clone();
             acct.restore();
+            // Orders added to the draft by hand are in a currency that the account no longer has.
+            if acct.currency != currency {
+                list.extend(left);
+            }
         }
         for o in &list {
             store
@@ -940,7 +974,6 @@ pub fn order_decide(app: &Arc<App>, ids: Option<&[i64]>, approve: bool) -> Rpc {
         }
         let mut next = acct.clone();
         next.fill(&mut o, at);
-        next.before = None;
         store
             .save_account(&next, Orders::Decide(&o, "done"), &stamp(now))
             .map_err(user)?;
@@ -1125,18 +1158,48 @@ mod tests {
             amount: 200.0,
             ..Order::default()
         };
+        let drafted = Order {
+            suggested: true,
+            ..o.clone()
+        };
+        let now = "2026-12-29T00:00:00Z";
+        let sheet = [drafted.clone(), drafted];
         store
-            .save_account(
-                &acct,
-                Orders::Sheet(&[o.clone(), o]),
-                "2026-12-29T00:00:00Z",
-            )
+            .save_account(&acct, Orders::Sheet(&sheet), now)
             .unwrap();
+        store.save_account(&acct, Orders::Add(&o), now).unwrap();
+        let ids: Vec<i64> = waiting(&store, None).iter().map(|o| o.id).collect();
+        order_decide(&app, Some(&ids[..1]), false).unwrap();
+        assert_eq!(store.account().unwrap().unwrap().budget, 50_000.0);
+        // The order added by hand still waits, and the draft is gone.
+        order_decide(&app, Some(&ids[1..2]), false).unwrap();
+        assert_eq!(store.account().unwrap().unwrap(), before);
+        assert_eq!(waiting(&store, None).len(), 1);
+
+        let mut won = Account::new("KRW");
+        won.before = Some(before.terms());
+        won.set_budget(100_000.0).unwrap();
+        store
+            .save_account(&won, Orders::Sheet(&sheet[..1]), now)
+            .unwrap();
+        store.save_account(&won, Orders::Add(&o), now).unwrap();
         let first = waiting(&store, None)[0].id;
         order_decide(&app, Some(&[first]), false).unwrap();
-        assert_eq!(store.account().unwrap().unwrap().budget, 50_000.0);
-        order_decide(&app, None, false).unwrap();
         assert_eq!(store.account().unwrap().unwrap(), before);
+        assert!(waiting(&store, None).is_empty());
+    }
+
+    #[test]
+    fn a_report_that_is_not_there_yet_does_not_fail_the_check() {
+        let bad = |e: &str| Err::<Filing, String>(e.into());
+        let read = || Ok(filing("1", "Alex Sample", &[]));
+        assert_eq!(trouble(&[read(), bad("HTTP 404")]), None);
+        assert_eq!(
+            trouble(&[bad("HTTP 404"), bad("HTTP 503"), read()]).as_deref(),
+            Some("HTTP 503")
+        );
+        let gone: Vec<_> = (0..=MAY_BE_ABSENT).map(|_| bad("HTTP 404")).collect();
+        assert_eq!(trouble(&gone).as_deref(), Some("HTTP 404"));
     }
 
     #[test]

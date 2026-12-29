@@ -332,6 +332,7 @@
     "col_amount": "Importe",
     "col_shares": "Acciones",
     "capped": "En el límite",
+    "kept": "Hoy no tiene precio: se queda igual",
     "cash": "Efectivo",
     "unpriced": "Excluidas por no encontrar precio: {tickers}",
     "unlisted": "Excluidas por no tener símbolo en EE. UU.: {count}",

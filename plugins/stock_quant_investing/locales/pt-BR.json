@@ -332,6 +332,7 @@
     "col_amount": "Valor",
     "col_shares": "Ações",
     "capped": "No limite",
+    "kept": "Sem preço hoje: fica como está",
     "cash": "Caixa",
     "unpriced": "Deixadas de fora por falta de preço: {tickers}",
     "unlisted": "Deixadas de fora por não ter código nos EUA: {count}",

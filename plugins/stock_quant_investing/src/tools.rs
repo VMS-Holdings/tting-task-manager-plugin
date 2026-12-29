@@ -761,6 +761,30 @@ fn price_currency(mut v: Value) -> Value {
     v
 }
 
+/// What a split could not take in, for the assistant to pass on.
+fn left_out(v: &Value) -> String {
+    let none: Vec<&str> = v["unpriced"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let mut said = String::new();
+    if !none.is_empty() {
+        said = format!(
+            " No price was found for {}: tell the user.",
+            none.join(", ")
+        );
+    }
+    if v["unlisted"].as_u64().is_some_and(|n| n > 0) {
+        said += &format!(
+            " {} of the holdings have no US ticker and were left out: tell the user.",
+            v["unlisted"]
+        );
+    }
+    said
+}
+
 fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
     let mut args = args.clone();
     if args["from"] == "investor" {
@@ -793,24 +817,30 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             let v = price_currency(app.call("plan_preview", &args)?);
             answer(
                 format!(
-                    "{} stocks, {} orders if drafted. Nothing was written.",
+                    "{} stocks, {} orders if drafted. Nothing was written.{}",
                     count(&v, "rows"),
-                    v["orders"]
+                    v["orders"],
+                    left_out(&v)
                 ),
                 v,
             )
         }
         "draft" => {
             let v = price_currency(desk::plan_draft(app, &args, true)?);
-            let said = if count(&v, "waiting") == 0 {
-                "No orders: the account matches this split already, or no share of it reaches the smallest order. The budget and the limits stay as they were.".to_string()
-            } else {
-                format!(
+            let why = match v["idle"].as_str() {
+                None => None,
+                Some("unpriced") => Some("none of these stocks has a price today"),
+                Some("small") => Some("no share of the budget reaches the smallest order"),
+                Some(_) => Some("the account matches this split already"),
+            };
+            let said = why.map_or_else(
+                || format!(
                     "Drafted. {}. Nothing is bought until the user approves. When the user refuses the whole sheet, the budget and the limits go back too.",
                     held(&v)
-                )
-            };
-            answer(said, v)
+                ),
+                |why| format!("No orders: {why}. Nothing was written: the budget, the limits and the orders that wait stay as they were."),
+            );
+            answer(said + &left_out(&v), v)
         }
         "order" => {
             let v = price_currency(app.call("plan_order", &args)?);

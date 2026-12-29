@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "The month at a glance",
+      "body": "Missing times, absences and leave to approve are gathered under “To check”. The calendar and each person’s totals are on the same screen."
+    },
+    "draft": {
+      "title": "Pasted text becomes records",
+      "body": "AI finds clock-in and clock-out times and leave, and shows them next to the original text. Nothing changes until you apply it."
+    },
+    "leave": {
+      "title": "Annual leave from hire dates",
+      "body": "See days granted, used and left, and what expires soon. Calculated under the Korean Labor Standards Act, for reference only."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste text into “Add records” and click “Read”",
+      "body": "A table or a CSV or TXT file works too. New here? Click “Try with a sample” first."
+    },
+    "apply": {
+      "title": "Check the rows it found and apply them",
+      "body": "Correct wrong fields right there and leave out rows you don’t need. You can undo it after applying."
+    },
+    "approve": {
+      "title": "Approve leave under “To check”",
+      "body": "Approving updates the calendar and the days left together. Fill in blank times here too."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Messages and emails",
+        "body": "Forgotten clock-outs, requests for leave"
+      },
+      "table": {
+        "title": "Tables and files",
+        "body": "Copied tables, CSV, TXT"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find records and leave in the text"
+      },
+      "count": {
+        "title": "Work out the calendar, hours and annual leave"
+      },
+      "review": {
+        "title": "Review the month"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "Monthly totals and days left",
+        "body": "Records are saved only on this computer"
+      },
+      "csv": {
+        "title": "CSV files",
+        "body": "Totals, attendance records, leave requests"
+      }
+    }
+  }
+}

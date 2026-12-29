@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <header id="top"></header>
+  <div id="failed"></div>
+  <main>
+    <div id="view-month" class="view" role="tabpanel" aria-labelledby="tab-month">
+      <div id="bar" class="bar"></div>
+      <div id="first"></div>
+      <div id="applied" role="status"></div>
+      <div id="work">
+        <section id="input" class="card" hidden></section>
+        <section id="issues" class="card" hidden></section>
+      </div>
+      <section id="review" class="card" hidden></section>
+      <section id="month" hidden>
+        <div id="calendar-head"></div>
+        <div id="calendar" class="scroll"></div>
+        <div id="sums"></div>
+      </section>
+    </div>
+    <div id="view-leave" class="view" role="tabpanel" aria-labelledby="tab-leave" hidden>
+      <div id="leave-bar" class="bar"></div>
+      <section id="balances"></section>
+      <section id="requests"></section>
+    </div>
+    <div id="view-staff" class="view" role="tabpanel" aria-labelledby="tab-staff" hidden>
+      <div id="staff-bar" class="bar"></div>
+      <section id="people"></section>
+    </div>
+    <div id="view-settings" class="view" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <section id="rules" class="card"></section>
+      <section id="holidays" class="card"></section>
+    </div>
+  </main>
+</div>
+<div id="panel"></div>
+<div id="ask"></div>
+<div id="say" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="panel.js"></script>
+<script src="input.js"></script>
+<script src="issues.js"></script>
+<script src="month.js"></script>
+<script src="leave.js"></script>
+<script src="staff.js"></script>
+<script src="rules.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

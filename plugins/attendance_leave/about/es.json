@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "El mes de un vistazo",
+      "body": "Las horas que faltan, las faltas y las ausencias por aprobar se reúnen en «Por revisar». El calendario y los totales por empleado están en la misma pantalla."
+    },
+    "draft": {
+      "title": "Del texto pegado al registro",
+      "body": "La IA encuentra las horas de entrada y salida y las ausencias, y las muestra junto al texto original. Nada cambia hasta que lo aplicas."
+    },
+    "leave": {
+      "title": "Vacaciones según la fecha de ingreso",
+      "body": "Ves los días generados, los usados, el saldo y lo que vence pronto. Es un cálculo orientativo según la Ley de Normas Laborales de Corea del Sur."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega el texto en «Añadir registros» y pulsa «Leer»",
+      "body": "También sirve una tabla o un archivo CSV o TXT. Si es tu primera vez, empieza por «Probar con un ejemplo»."
+    },
+    "apply": {
+      "title": "Revisa las líneas encontradas y aplícalas",
+      "body": "Corrige ahí mismo lo que esté mal y quita lo que sobre. Después de aplicar también puedes deshacer."
+    },
+    "approve": {
+      "title": "Aprueba las ausencias en «Por revisar»",
+      "body": "Al aprobar cambian a la vez el calendario y el saldo de vacaciones. Aquí también completas las horas que faltan."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Mensajes y correos",
+        "body": "Alguien olvidó fichar la salida o pide un día libre"
+      },
+      "table": {
+        "title": "Tablas y archivos",
+        "body": "Tabla copiada, CSV, TXT"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar registros y ausencias en el texto"
+      },
+      "count": {
+        "title": "Calcular el calendario, las horas y las vacaciones"
+      },
+      "review": {
+        "title": "Repasar el mes"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "Totales del mes y saldo de vacaciones",
+        "body": "Los registros se guardan solo en este ordenador"
+      },
+      "csv": {
+        "title": "Archivos CSV",
+        "body": "Totales, registros de entrada y salida, solicitudes de ausencia"
+      }
+    }
+  }
+}

@@ -143,6 +143,7 @@
     "running": "Searching and reading websites. This can take several minutes.",
     "stop": "Stop",
     "failed": "The last search had a problem:",
+    "map_away": "The map servers did not take the search. They are free, run by volunteers, and sometimes busy or closed to Sellbird. Try again later, or add your own list below.",
     "no_trades": "none yet",
     "change": "Change",
     "cities": "Cities",

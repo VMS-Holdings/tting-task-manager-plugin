@@ -143,6 +143,7 @@
     "running": "Recherche et lecture des sites en cours. Cela peut prendre plusieurs minutes.",
     "stop": "Arrêter",
     "failed": "La dernière recherche a rencontré un problème :",
+    "map_away": "Les serveurs de la carte n'ont pas accepté la recherche. Gratuits et tenus par des bénévoles, ils sont parfois saturés ou fermés à Sellbird. Réessayez plus tard ou ajoutez votre propre liste ci-dessous.",
     "no_trades": "aucun pour l'instant",
     "change": "Changer",
     "cities": "Villes",

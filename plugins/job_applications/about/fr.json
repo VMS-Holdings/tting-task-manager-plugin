@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Toutes vos candidatures sur un tableau",
+      "body": "Vous voyez où en est chaque entreprise, et les échéances et entretiens les plus proches s’affichent en haut."
+    },
+    "draft": {
+      "title": "Des brouillons tirés de votre expérience",
+      "body": "Ils s’appuient uniquement sur ce que vous avez noté et respectent la limite de caractères. Chaque paragraphe indique l’expérience dont il vient."
+    },
+    "check": {
+      "title": "Collez l’offre, la carte est prête",
+      "body": "L’IA relève l’entreprise, la date limite, les questions et les limites. Vous pouvez tout corriger avant d’enregistrer."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Collez l’offre et cliquez sur « Lire l’offre »",
+      "body": "Collez votre liste de candidatures pour créer plusieurs entreprises d’un coup."
+    },
+    "write": {
+      "title": "Ouvrez une question et cliquez sur « Rédiger un brouillon »",
+      "body": "S’il vous convient, utilisez-le comme réponse et retouchez-le. Votre texte précédent reste dans l’historique."
+    },
+    "move": {
+      "title": "Dès que le résultat tombe, déplacez la carte",
+      "body": "Glissez-la pour changer d’étape : le taux de réussite de chaque phase est recalculé."
+    }
+  },
+  "flow": {
+    "from": {
+      "posting": {
+        "title": "Offre d’emploi",
+        "body": "Le texte collé"
+      },
+      "story": {
+        "title": "Votre expérience",
+        "body": "Une ou deux lignes suffisent"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Relever la date limite et les questions"
+      },
+      "due": {
+        "title": "Compter le temps et les caractères"
+      },
+      "draft": {
+        "title": "Rédiger un brouillon adapté"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Tableau",
+        "body": "Les urgences d’abord"
+      },
+      "answer": {
+        "title": "Vos réponses",
+        "body": "À la bonne longueur"
+      }
+    }
+  }
+}

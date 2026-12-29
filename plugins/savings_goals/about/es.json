@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Cuánto poner este mes, de un vistazo",
+      "body": "En cada meta ves lo ahorrado y cuánto falta este mes para llegar a tiempo."
+    },
+    "split": {
+      "title": "Reparte el dinero entre tus metas",
+      "body": "Primero se completa lo que falta este mes en las metas con la fecha más cercana. Puedes cambiar los importes."
+    },
+    "replan": {
+      "title": "Si no alcanza, ajusta las fechas",
+      "body": "La IA elige qué se mantiene y qué puede esperar, y te dice por qué. Puedes cambiar las fechas nuevas antes de guardar."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escribe para qué ahorras y pulsa «Convertir en metas»",
+      "body": "Puedes escribir varias a la vez. Revisa los importes y las fechas que puso la IA y guarda."
+    },
+    "split": {
+      "title": "Reparte el dinero nuevo en «Repartir dinero»",
+      "body": "Solo anotas para qué es cada parte. En tu banco no se mueve nada."
+    },
+    "replan": {
+      "title": "Si falta dinero, pulsa «Ajustar fechas»",
+      "body": "Escribe qué tiene que llegar a tiempo y qué puede esperar, y pulsa «Recalcular». También puedes dejarlo vacío."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Para qué ahorras",
+        "body": "Qué, para cuándo y cuánto"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Convertir en metas"
+      },
+      "sum": {
+        "title": "Calcular la aportación mensual"
+      },
+      "replan": {
+        "title": "Elegir qué puede esperar si falta"
+      }
+    },
+    "to": {
+      "plan": {
+        "title": "Cuánto poner este mes en cada meta",
+        "body": "Los datos se guardan solo en este ordenador"
+      }
+    }
+  }
+}

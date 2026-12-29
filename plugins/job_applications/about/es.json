@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Todas tus candidaturas en un tablero",
+      "body": "Ves en qué etapa está cada empresa, y los plazos y entrevistas más próximos aparecen arriba."
+    },
+    "draft": {
+      "title": "Borradores con tu propia experiencia",
+      "body": "Se escriben solo con lo que has anotado y respetan el límite de caracteres. Cada párrafo muestra de qué experiencia sale."
+    },
+    "check": {
+      "title": "Pega la oferta y tendrás la tarjeta",
+      "body": "La IA copia la empresa, el plazo, las preguntas y los límites. Puedes corregirlo todo antes de guardar."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pega la oferta y pulsa «Leer oferta»",
+      "body": "Si pegas tu lista de candidaturas, se crean varias empresas a la vez."
+    },
+    "write": {
+      "title": "Abre una pregunta y pulsa «Escribir borrador»",
+      "body": "Si te gusta, úsalo como respuesta y retócalo. Lo que tenías antes queda en el historial."
+    },
+    "move": {
+      "title": "Cuando sepas el resultado, mueve la tarjeta",
+      "body": "Al arrastrarla cambia de etapa y se recalcula la tasa de éxito de cada fase."
+    }
+  },
+  "flow": {
+    "from": {
+      "posting": {
+        "title": "Oferta de empleo",
+        "body": "El texto que pegas"
+      },
+      "story": {
+        "title": "Tu experiencia",
+        "body": "Bastan una o dos líneas"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Copiar plazo y preguntas"
+      },
+      "due": {
+        "title": "Contar tiempo y caracteres"
+      },
+      "draft": {
+        "title": "Escribir un borrador a medida"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Tablero",
+        "body": "Primero, lo pendiente"
+      },
+      "answer": {
+        "title": "Tus respuestas",
+        "body": "Con la longitud justa"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "icon": "briefcase",
+  "screens": [
+    { "image": "home", "title": "$t:screens.home.title", "body": "$t:screens.home.body" },
+    { "image": "draft", "title": "$t:screens.draft.title", "body": "$t:screens.draft.body" },
+    { "image": "check", "title": "$t:screens.check.title", "body": "$t:screens.check.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-paste", "title": "$t:steps.paste.title", "body": "$t:steps.paste.body" },
+    { "image": "step-write", "title": "$t:steps.write.title", "body": "$t:steps.write.body" },
+    { "image": "step-move", "title": "$t:steps.move.title", "body": "$t:steps.move.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.posting.title", "body": "$t:flow.from.posting.body" },
+      { "title": "$t:flow.from.story.title", "body": "$t:flow.from.story.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.due.title" },
+      { "title": "$t:flow.work.draft.title", "ai": true }
+    ],
+    "to": [
+      { "title": "$t:flow.to.board.title", "body": "$t:flow.to.board.body" },
+      { "title": "$t:flow.to.answer.title", "body": "$t:flow.to.answer.body" }
+    ]
+  }
+}

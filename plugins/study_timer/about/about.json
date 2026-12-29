@@ -1,0 +1,73 @@
+{
+  "icon": "timer",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "write",
+      "title": "$t:screens.write.title",
+      "body": "$t:screens.write.body"
+    },
+    {
+      "image": "stats",
+      "title": "$t:screens.stats.title",
+      "body": "$t:screens.stats.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-start",
+      "title": "$t:steps.start.title",
+      "body": "$t:steps.start.body"
+    },
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-review",
+      "title": "$t:steps.review.title",
+      "body": "$t:steps.review.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.timer.title",
+        "body": "$t:flow.from.timer.body"
+      },
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.review.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.stats.title",
+        "body": "$t:flow.to.stats.body"
+      },
+      {
+        "title": "$t:flow.to.next.title",
+        "body": "$t:flow.to.next.body"
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Notes and tasks in one place",
+      "body": "Meetings, work logs and how-tos gather in one table. Filter by kind, tag or person, or switch to a board."
+    },
+    "check": {
+      "title": "Mixed-up memos into notes",
+      "body": "AI splits your memo by topic and picks out the tasks. Compare with the original before you save."
+    },
+    "ask": {
+      "title": "Answers with their sources",
+      "body": "AI looks through your notes and tasks, and adds the sentences behind its answer."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste a memo and click “Organize”",
+      "body": "Meeting notes mixed with today’s work are fine. TXT and MD files work too."
+    },
+    "save": {
+      "title": "Check the notes and click “Save all”",
+      "body": "Anything worth another look is marked “Check”. You can edit it right there."
+    },
+    "ask": {
+      "title": "Type a question and click “Ask”",
+      "body": "Click a source under the answer to open that note."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you write",
+        "body": "Meeting memos, today’s work, steps, TXT, MD"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split into notes by topic"
+      },
+      "tasks": {
+        "title": "Pick out tasks"
+      },
+      "check": {
+        "title": "Check against the original"
+      }
+    },
+    "to": {
+      "tables": {
+        "title": "Note and task tables",
+        "body": "Saved only on this computer"
+      },
+      "answer": {
+        "title": "An answer with sources",
+        "body": "Ask, and it’s found in your notes"
+      }
+    }
+  }
+}

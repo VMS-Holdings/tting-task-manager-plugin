@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Notes et tâches au même endroit",
+      "body": "Réunions, journal et guides sont réunis dans un tableau. Filtrez par type, étiquette ou personne, ou passez en colonnes."
+    },
+    "check": {
+      "title": "Du vrac aux notes claires",
+      "body": "L’IA sépare les sujets et relève les tâches. Avant d’enregistrer, vous pouvez comparer avec l’original."
+    },
+    "ask": {
+      "title": "Des réponses avec leurs sources",
+      "body": "L’IA cherche la réponse dans vos notes et vos tâches, et cite les phrases sur lesquelles elle s’appuie."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez vos notes en vrac et cliquez sur « Organiser »",
+      "body": "La réunion et le travail du jour peuvent être mélangés. Un fichier TXT ou MD convient aussi."
+    },
+    "save": {
+      "title": "Vérifiez les notes et cliquez sur « Tout enregistrer »",
+      "body": "Les points à revoir portent la mention « À vérifier ». Corrigez-les sur place."
+    },
+    "ask": {
+      "title": "Écrivez votre question et cliquez sur « Demander »",
+      "body": "Cliquez sur une source sous la réponse pour ouvrir la note."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre texte",
+        "body": "Notes de réunion, travail du jour, étapes, TXT, MD"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Séparer en notes par sujet"
+      },
+      "tasks": {
+        "title": "Relever les tâches"
+      },
+      "check": {
+        "title": "Comparer avec l’original"
+      }
+    },
+    "to": {
+      "tables": {
+        "title": "Tableaux de notes et de tâches",
+        "body": "Tout reste sur cet ordinateur"
+      },
+      "answer": {
+        "title": "Réponse avec sources",
+        "body": "Posez une question, elle est cherchée dans vos notes"
+      }
+    }
+  }
+}

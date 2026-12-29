@@ -114,6 +114,23 @@ test('changelog: a version gets its own section, without its heading', () => {
   assert.equal(changelogSection(text, '0.1'), null)
 })
 
+test('verify: a plugin without a known category or icon is refused', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'category-'))
+  try {
+    const dir = join(tmp, 'good')
+    cpSync(join(PLUGINS, 'good'), dir, { recursive: true })
+    const m = readJson(join(dir, 'plugin.json'))
+    for (const category of [undefined, 'productivity']) {
+      writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ ...m, category }))
+      assert.match(verifyPlugin(dir, 'good').join(), /^category must be one of money/)
+    }
+    writeFileSync(join(dir, 'plugin.json'), JSON.stringify(m))
+    mkdirSync(join(dir, 'about'), { recursive: true })
+    writeFileSync(join(dir, 'about', 'about.json'), JSON.stringify({ icon: 'no-such-icon' }))
+    assert.match(verifyPlugin(dir, 'good').join(), /icon "no-such-icon"/)
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
+})
+
 test('verify: a version without its own changelog text is refused', () => {
   const dir = mkdtempSync(join(tmpdir(), 'notes-'))
   try {
@@ -157,6 +174,7 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   })
   assert.deepEqual(reg.plugins.map((p) => p.id), ['good'])
   assert.equal(reg.plugins[0].name.ko, '예제')
+  assert.deepEqual([reg.plugins[0].category, reg.plugins[0].shelf], ['productivity', 'common'])
   assert.equal(reg.plugins[0].versions[0].assets.any.sha256, 'a'.repeat(64))
   assert.equal(reg.plugins[0].versions[0].notes, '- First version.')
   assert.equal(reg.plugins[0].versions[0].releasedAt, '2026-12-13T15:57:32Z')

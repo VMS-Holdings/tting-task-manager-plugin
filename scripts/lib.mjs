@@ -8,7 +8,30 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PLATFORMS = ['windows-x64', 'macos-arm64', 'macos-x64', 'linux-x64', 'linux-arm64', 'any']
 export const SUPPORTED_MANIFEST_VERSIONS = [1]
 export const SETTING_TYPES = ['select', 'toggle', 'text', 'time', 'number', 'vault', 'model', 'secret']
-export const CATEGORIES = ['productivity', 'communication', 'developer', 'other']
+/** Where a plugin sits in the app's list: what a person does at home, then what a company does by industry. */
+export const CATEGORIES = [
+  'money', 'schedule', 'study', 'career', 'health', 'home', 'leisure', 'content',
+  'common', 'shipping', 'social_enterprise', 'manufacturing', 'public_sector', 'education', 'store',
+]
+/** tting-os apps/src/apps/desktop/src/shell/os/icons.ts. Any other name shows a puzzle piece. */
+export const ICONS = `
+  activity alarm-clock archive award baby banknote barcode bed bell bike book book-open bookmark bot box boxes
+  briefcase brush bug building building-2 bus cake calculator calendar calendar-check calendar-days camera car
+  chart chart-candlestick chart-column chart-line chart-pie check check-check circle-check clapperboard
+  clipboard clipboard-check clipboard-list clock cloud code coffee coins compass contact container cpu credit-
+  card database dog dollar-sign download droplet dumbbell factory file-check file-spreadsheet file-text film
+  flag flame flask-conical folder folder-open footprints fuel gamepad-2 gauge gift globe graduation-cap hammer
+  hand hand-coins handshake hard-hat headphones headset heart heart-pulse history hotel house image inbox key-
+  round landmark languages laptop layers layout-dashboard layout-grid library lightbulb link list list-checks
+  list-todo lock mail map map-pin medal megaphone message-circle message-square mic monitor moon mountain music
+  newspaper notebook notebook-pen package package-check palette pen-line pen-tool percent phone pickaxe piggy-
+  bank pill pin plane plug podcast presentation printer puzzle qr-code receipt recycle refresh-cw repeat ribbon
+  rocket route ruler scale scan scissors scroll-text search send server settings shapes shield shield-check ship
+  shirt shopping-bag shopping-basket shopping-cart smartphone smile sparkles sprout star stethoscope sticky-note
+  store sun table tag target tent terminal thermometer ticket timer train-front trending-up trophy truck
+  umbrella university user user-check users utensils video volume-2 vote wallet warehouse waves wine workflow
+  wrench zap
+`.trim().split(/\s+/)
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/

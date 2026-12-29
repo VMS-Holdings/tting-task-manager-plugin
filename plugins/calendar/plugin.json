@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
-  "category": "productivity",
+  "category": "schedule",
   "publisher": "tting official",
   "channel": "stable",
   "server": {

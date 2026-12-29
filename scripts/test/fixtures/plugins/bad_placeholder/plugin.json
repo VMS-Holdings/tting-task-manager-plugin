@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
-  "publisher": "tting official",
+  "publisher": "tting official", "category": "common",
   "server": { "bin": "bin/bad_placeholder", "args": [] },
   "ui": null,
   "menu": { "section": "tools", "label": "$t:menu" },

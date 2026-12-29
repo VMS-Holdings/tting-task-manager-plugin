@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
-  "category": "other",
+  "category": "money",
   "publisher": "tting official",
   "channel": "stable",
   "server": { "bin": "bin/stock_quant_investing", "args": [] },

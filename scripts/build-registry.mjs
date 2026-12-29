@@ -16,6 +16,9 @@ const ABOUT_TAG_RE = /^([a-z][a-z0-9_]{1,40})-about-v(\d+)$/
 const ABOUT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-about-([A-Za-z-]+)\.tar\.gz$/
 const ASSET_RE = /^([a-z][a-z0-9_]{1,40})-(\d+\.\d+\.\d+)-([a-z0-9-]+)\.tar\.gz$/
 
+/** Apps up to 0.1.159 print a category they do not know as a raw text key, so they keep an old one and newer apps read `shelf`. */
+const OLD_APP_CATEGORY = 'productivity'
+
 /** Localized text of a "$t:key" manifest field for every required language. */
 export function localized(pluginDir, value, langs) {
   if (typeof value !== 'string' || !value.startsWith('$t:')) return null
@@ -88,7 +91,8 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     plugins.push({
       id,
       channel: m.channel ?? 'stable',
-      category: m.category ?? 'other',
+      category: OLD_APP_CATEGORY,
+      shelf: m.category,
       publisher: m.publisher,
       name: localized(dir, m.name, langs),
       description: localized(dir, m.description, langs),

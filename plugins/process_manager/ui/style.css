@@ -58,13 +58,12 @@ select { max-width: 200px; text-overflow: ellipsis; appearance: none; -webkit-ap
 .segments { display: inline-flex; justify-self: start; padding: 2px; border-radius: 9px; background: var(--hover); }
 .segments button { min-height: 30px; padding: 2px 12px; border: 0; border-radius: 7px; background: none; color: var(--ink2); font-weight: 500; }
 .segments button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px var(--shadow-color); }
-.search { width: 180px; }
 .spin { width: 14px; height: 14px; flex: none; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: turn 0.8s linear infinite; }
 .btn.primary .spin { border-color: color-mix(in oklab, var(--bg) 40%, transparent); border-top-color: var(--bg); }
 @keyframes turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 4s; } }
 
-.search { width: 220px; }
+.search { width: 270px; }
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
 

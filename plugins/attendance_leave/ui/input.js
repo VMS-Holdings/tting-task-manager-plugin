@@ -22,7 +22,8 @@ function makeInput() {
   box.setAttribute('aria-label', t('input.label'))
   file.setAttribute('aria-label', t('input.file'))
 }
-box.addEventListener('input', () => { I.bad = null; drawInput(); keepText() })
+// Emptied to write something else, the box stays open.
+box.addEventListener('input', () => { I.bad = null; if (!box.value.trim()) U.input = true; drawInput(); keepText() })
 box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); read() } })
 base.addEventListener('change', () => keepText())
 file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f) openFile(f) })

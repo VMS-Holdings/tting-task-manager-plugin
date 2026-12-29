@@ -176,7 +176,7 @@ impl App {
             "seen" => self.write(|c| setup::seen(c, args["id"].as_str().unwrap_or_default(), args["on"] != false)),
             "settings.save" => self.weigh(args, |c| setup::save_rules(c, args, now)),
             // Not told to the screen: it is what the person is typing there.
-            "input.save" => reader::save_input(&self.db()?, args),
+            "input.save" => reader::save_box(self, args),
             "read" => reader::read(self, args, now),
             "read.file" => reader::read_file(self, args, now),
             "read.stop" => self.write(reader::stop),

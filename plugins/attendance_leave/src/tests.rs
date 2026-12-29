@@ -579,6 +579,23 @@ fn applying_keeps_what_is_not_read_yet() {
 }
 
 #[test]
+fn emptying_the_box_ends_a_reading_that_was_left() {
+    let app = with_sample();
+    let text = format!("김하늘: 2026-12-24 18:20 퇴근\n{}", "점심은 어디로 갈까요?\n".repeat(400));
+    let row = json!({ "records": [{ "name": "김하늘", "day": "2026-12-24", "came": null, "went": "18:20", "next_day": false, "quote": "18:20 퇴근" }], "leaves": [] });
+    model(&app, move |n, _| if n == 0 { Ok(row.clone()) } else { Err("no answer".into()) });
+    read_text(&app, &text);
+    let empty = || call(&app, "input.save", json!({ "text": " ", "base": null }));
+    empty();
+    assert_eq!(state(&app)["reading"]["done"], 1, "its rows are still there");
+    call(&app, "draft.apply", json!({}));
+    call(&app, "input.save", json!({ "text": "다른 글", "base": null }));
+    assert_eq!(state(&app)["reading"]["done"], 1);
+    empty();
+    assert_eq!(state(&app)["reading"], json!(null));
+}
+
+#[test]
 fn applying_keeps_a_text_the_rows_are_not_from() {
     let app = with_sample();
     call(&app, "input.save", json!({ "text": "아직 읽지 않은 글", "base": null }));

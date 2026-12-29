@@ -201,7 +201,21 @@ pub fn is_sample(c: &Connection, text: &str) -> Out<bool> {
     Ok(db::setting(c, SAMPLE_TEXT)?.as_str().is_some_and(|s| s.trim() == text.trim()))
 }
 
-pub fn save_input(c: &Connection, v: &Value) -> Rpc {
+/// Keeps what is in the box. Emptying it also ends a reading that was left, unless its rows are still there to check.
+pub fn save_box(app: &App, v: &Value) -> Rpc {
+    let ends = |c: &Connection| -> Out<bool> { Ok(!kept(c)?.is_null() && !is_reading(app, c)? && draft::load(c)?.is_none()) };
+    if !v["text"].as_str().unwrap_or_default().trim().is_empty() || !ends(&app.db()?)? {
+        return save_input(&app.db()?, v);
+    }
+    app.write(|c| {
+        if ends(c)? {
+            forget(c)?;
+        }
+        save_input(c, v)
+    })
+}
+
+fn save_input(c: &Connection, v: &Value) -> Rpc {
     let base = form::date(&v["base"]).map(day::write);
     db::put_setting(c, INPUT, &json!({ "text": v["text"].as_str().unwrap_or_default(), "base": base }))?;
     Ok(json!({ "ok": true }))

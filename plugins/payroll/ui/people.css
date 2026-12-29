@@ -1,0 +1,128 @@
+/* The staff tab, payslips, items and rates */
+.press tbody tr { cursor: pointer; }
+.press tbody tr:hover > * { background: var(--tertiary); }
+.staff-name { padding: 0; border: 0; background: none; font-weight: 500; text-align: left; }
+#staff-find { flex: 0 1 260px; width: 260px; }
+#staff-scroll { max-height: max(360px, calc(100vh - 170px)); }
+#staff-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+#staff-scroll thead th:first-child { z-index: 3; }
+.pin tbody th, .pin thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+
+.fold { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; border: 0; border-radius: 6px; background: none; color: var(--ink2); font-weight: 500; text-align: left; }
+.fold:hover { color: var(--ink); }
+.months { display: flex; flex-wrap: wrap; gap: 6px; }
+.months select { width: auto; }
+
+/* One person */
+.person, .person section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.person section + section { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.person h4 { margin: 4px 0 -6px; color: var(--ink2); font-size: 13px; font-weight: 600; }
+.person datalist { display: none; }
+.sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.terms-set { min-height: 28px; padding: 3px 10px; border: 1px solid var(--input); border-radius: 8px; background: none; font-size: 13px; font-weight: 500; }
+.terms-set:hover { background: var(--hover); }
+.terms-set[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.terms-set[aria-pressed=true] .opt { color: inherit; }
+.checks { gap: 6px 18px; }
+.guess { flex: 1 1 240px; min-width: 0; }
+.guess b { font-size: 16px; font-weight: 600; }
+
+/* A pasted list */
+.drop, .read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-radius: 8px; }
+.drop.over { outline: 2px dashed var(--ring); outline-offset: 6px; }
+.counts { display: flex; flex-wrap: wrap; gap: 4px; }
+.choose { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+.choose:empty { display: none; }
+.changes { min-width: 260px; white-space: normal !important; }
+.moved { display: inline-block; margin-right: 14px; font-variant-numeric: tabular-nums; }
+.moved .opt { margin-left: 0; }
+.moved b { font-weight: 500; }
+
+/* Payslips */
+#slip { height: 100%; }
+.slips { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; height: 100%; }
+.slip-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+#slip-who { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+#slip-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); scrollbar-width: thin; }
+#slip-list li { display: flex; align-items: center; gap: 8px; padding-left: 2px; border-radius: 6px; }
+#slip-list li.on { background: var(--selected); }
+#slip-list button { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; min-width: 0; padding: 6px 8px 6px 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+#slip-list b { grid-column: 1 / -1; font-weight: 500; }
+#slip-list input { margin-left: 6px; }
+.slip-one { display: none; }
+.slip-main { min-height: 0; overflow-y: auto; }
+#slip-page { max-width: 740px; margin: 0 auto; padding: 30px 34px 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+#slip-page > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+#slip-page h3 { font-size: 21px; font-weight: 700; line-height: 1.3; }
+#slip-page .draft { flex: none; padding: 2px 14px; border: 2px solid currentColor; border-radius: 6px; color: var(--warn); font-size: 21px; font-weight: 700; line-height: 1.45; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 5px 18px; margin: 14px 0; font-size: 13px; }
+.facts > div { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.facts > div:last-child { grid-column: 1 / -1; }
+.facts dt, .sums dt { color: var(--ink2); }
+.facts dd { min-width: 0; overflow-wrap: anywhere; }
+.sums { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: 6px 18px; padding: 12px 16px; border-radius: 6px; background: var(--tertiary); }
+.sums dt { font-size: 12px; }
+.sums dd { font-size: 16px; font-weight: 600; }
+.sums .net dd { font-size: 20px; font-weight: 700; line-height: 1.25; }
+#slip-page table { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 13px; }
+#slip-page caption { padding-bottom: 6px; font-size: 14px; font-weight: 600; text-align: left; }
+#slip-page th, #slip-page td { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); font-weight: 400; text-align: left; vertical-align: top; }
+#slip-page thead th { color: var(--ink2); font-size: 12px; }
+#slip-page .num { text-align: right; }
+#slip-page tbody th { width: 24%; font-weight: 500; }
+#slip-page .value, #slip-page .amount { white-space: nowrap; }
+#slip-page .calc-way { padding-right: 0; width: 46%; color: var(--ink2); }
+#slip-page tfoot > tr > * { border-top: 1px solid var(--ink); font-weight: 600; }
+.word { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; }
+#slip-acts { flex: 1; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; min-width: 0; }
+.slip-notes { flex: 1 1 260px; }
+
+/* Items, rates and settings */
+#view-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 16px; }
+#view-setup .card > header { margin-bottom: 2px; }
+#view-setup .card > .scroll, #view-setup .card > .note { margin-top: 10px; }
+/* Holds the unseen heading of the last column, or it widens the page. */
+#view-setup .scroll, #view-staff .scroll, #roster .scroll { position: relative; }
+.inrow th, .inrow td { padding: 5px 8px !important; }
+.inrow input[type=text] { min-width: 150px; field-sizing: content; }
+.inrow .times input[type=text] { width: 64px; min-width: 64px; }
+.inrow .share input[type=text] { width: 76px; min-width: 76px; }
+.inrow .limit input[type=text] { width: 106px; min-width: 106px; }
+.inrow select { width: auto; }
+.inrow .bad, .inrow .share .hint { display: block; max-width: 180px; white-space: normal; }
+.inrow .calc-way { min-width: 260px; color: var(--ink2); white-space: normal; }
+.inrow .off > * { color: var(--ink2); }
+.inrow .off input[type=text] { color: inherit; }
+.row-acts { display: flex; justify-content: flex-end; }
+.row-acts .icon:disabled { opacity: .3; cursor: default; }
+.row-acts .icon:disabled:hover, .row-acts span.icon { background: none; }
+.pct { display: flex; align-items: center; gap: 5px; }
+.asks { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.asks p { flex: 1 1 260px; }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px 32px; margin-top: 8px; }
+.settings .check { align-items: flex-start; }
+.settings .check input { margin-top: 3px; }
+.stack, .moves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.moves section { display: grid; gap: 8px; }
+#setup-note { padding: 0 2px; }
+
+@media (max-width: 760px) {
+  #staff-find { flex: 1 1 100%; }
+  #view-staff .bar .gap { display: none; }
+  .slips { display: block; height: auto; }
+  .slip-side { margin-bottom: 14px; }
+  .slip-one { display: block; }
+  #slip-list { display: none; }
+  .slip-main { overflow: visible; }
+  #slip-page { padding: 18px 16px 20px; }
+  .sums { grid-template-columns: minmax(0, 1fr); }
+  .sums > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  /* The way it was calculated goes under its item. */
+  #slip-page thead { display: none; }
+  #slip-page tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+  #slip-page tfoot tr { border-top-color: var(--ink); }
+  #slip-page tr > * { padding: 0; border: 0 !important; }
+  #slip-page tbody th { flex: 1 1 0; width: auto; min-width: 90px; }
+  #slip-page .calc-way { flex: 1 0 100%; width: 100%; padding: 0; }
+  #slip-page .calc-way:empty, #slip-page .value:empty { display: none; }
+}

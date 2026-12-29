@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "basis": {
+      "title": "Pulsa un importe y ve su cálculo",
+      "body": "Aparecen los números, la fórmula y el texto original. Se calcula con las normas de Corea del Sur sobre los cuatro seguros sociales y el impuesto sobre la renta."
+    },
+    "check": {
+      "title": "Del chat del equipo a pagos y deducciones",
+      "body": "La IA encuentra horas, premios y deducciones, y los muestra junto al texto original. Los importes los calcula el programa, no la IA."
+    },
+    "slip": {
+      "title": "Recibos con el cálculo a la vista",
+      "body": "Descárgalos para imprimir o cópialos como texto. El cálculo es orientativo. En los seguros vale el importe que notifican los organismos públicos."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega el texto en «Añadir registros» y pulsa «Leer»",
+      "body": "El texto y los nombres, áreas y cargos de los empleados se envían a la IA. En este paso no se envían los sueldos. Si es tu primera vez, empieza por «Probar con un ejemplo»."
+    },
+    "apply": {
+      "title": "Revisa las líneas encontradas y aplícalas",
+      "body": "Completa tú las líneas sin horas. Al aplicar, el neto a pagar cambia al momento, y puedes deshacerlo."
+    },
+    "slip": {
+      "title": "Confirma la nómina y descarga los recibos",
+      "body": "Elige a los empleados en «Recibos» y descárgalos. No hace transferencias, declaraciones ni envíos de correo."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Mensajes sobre el trabajo",
+        "body": "Chats, correos, notas"
+      },
+      "people": {
+        "title": "Lista de empleados y tabla de horas",
+        "body": "Tablas copiadas de Excel, CSV. Se leen sin la IA"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar horas e importes en el texto"
+      },
+      "count": {
+        "title": "Calcular pagos, los cuatro seguros sociales y el impuesto sobre la renta"
+      },
+      "review": {
+        "title": "Redactar qué cambió respecto al mes pasado"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Nómina",
+        "body": "Los datos quedan solo en el almacenamiento del plugin en este ordenador"
+      },
+      "slip": {
+        "title": "Recibos de nómina",
+        "body": "Un archivo para imprimir o texto copiado. Los entregas tú a los empleados"
+      }
+    }
+  }
+}

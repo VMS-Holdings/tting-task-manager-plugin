@@ -1,0 +1,109 @@
+// Payslips: who on the left, one sheet as it will be printed on the right.
+/** `at`: whose sheet is seen. `picked`: whose are saved. */
+let V = null, sheetTurn = 0, wordTimer
+
+function openSlip(staff = null) {
+  const book = S.ledger
+  if (!book) return
+  V = { month: book.month, closed: book.closed, lines: book.lines, at: staff ?? book.lines[0]?.staff, picked: new Set(staff == null ? book.lines.map((l) => l.staff) : [staff]), each: false, word: book.word ?? '', kept: book.word ?? '' }
+  V.dialog = openDialog({ id: 'slip', wide: true, title: t('slip_ui.title', { month: monthText(V.month) }), make: makeSlip, onclose: () => { keepWord(); V = null } })
+  drawPicks()
+  drawActs()
+  seeSheet(V.at)
+  follow(V.dialog, () => {
+    if (S.ledger?.month !== V.month) return
+    V.closed = S.ledger.closed
+    V.lines = S.ledger.lines
+    for (const id of V.picked) if (!V.lines.some((l) => l.staff === id)) V.picked.delete(id)
+    if (!V.lines.some((l) => l.staff === V.at)) V.at = V.lines[0]?.staff
+    drawPicks()
+    drawActs()
+    seeSheet(V.at)
+  })
+}
+function makeSlip() {
+  return {
+    body: h('div', { class: 'slips' },
+      h('div', { class: 'slip-side' }, h('div', { id: 'slip-who' }),
+        V.closed ? V.word && h('p', { class: 'hint' }, t('slip_ui.word_closed'))
+          : field(t('slip_ui.word'), h('textarea', { id: 'slip-word', rows: 3, maxlength: 200, value: V.word, oninput: (e) => { V.word = e.target.value; clearTimeout(wordTimer); wordTimer = setTimeout(keepWord, 700) }, onblur: () => keepWord() }), { hint: t('slip_ui.word_hint') })),
+      h('div', { class: 'slip-main' }, h('article', { id: 'slip-page', tabindex: '-1', 'aria-live': 'polite' }))),
+    foot: h('div', { id: 'slip-acts' }),
+  }
+}
+/** Typed words are kept by themselves, one after another. */
+let wordQueue = Promise.resolve()
+function keepWord() {
+  clearTimeout(wordTimer)
+  const v = V
+  if (!v || v.closed || v.word === v.kept) return
+  const word = v.kept = v.word
+  wordQueue = wordQueue.then(() => change('ledger.save', { month: v.month, word })).then(() => V === v && seeSheet(v.at)).catch(sayError)
+}
+
+// ---------- who ----------
+function drawPicks() {
+  const all = V.lines.length > 0 && V.lines.every((l) => V.picked.has(l.staff)), top = byId('slip-list')?.scrollTop ?? 0
+  const at = byId('slip-who').contains(document.activeElement) ? handle(document.activeElement) : null
+  put('slip-who',
+    h('div', { class: 'slip-one' }, select(V.at, V.lines.map((l) => [l.staff, [l.name, l.dept].filter(Boolean).join(' · ')]), (id) => { if (!all) V.picked = new Set([+id]); V.at = +id; drawPicks(); drawActs(); seeSheet(+id) }, { id: 'slip-choose', 'aria-label': t('slip_ui.see') })),
+    check(t('slip_ui.all', { n: V.lines.length }), all, (on) => { V.picked = new Set(on ? V.lines.map((l) => l.staff) : narrow() ? [V.at] : []); drawPicks(); drawActs() }, { id: 'slip-all' }),
+    h('ul', { id: 'slip-list' }, V.lines.map((l) => h('li', { class: l.staff === V.at ? 'on' : '' },
+      h('input', { type: 'checkbox', checked: V.picked.has(l.staff), 'data-key': 'pick' + l.staff, 'aria-label': t('slip_ui.pick', { name: l.name }), onchange: (e) => { e.target.checked ? V.picked.add(l.staff) : V.picked.delete(l.staff); drawPicks(); drawActs() } }),
+      h('button', { type: 'button', 'data-key': 'see' + l.staff, 'aria-current': l.staff === V.at && 'true', onclick: () => { V.at = l.staff; drawPicks(); drawActs(); seeSheet(l.staff) } }, h('b', {}, l.name), h('span', { class: 'hint' }, l.dept), h('span', { class: 'hint num' }, money(l.net)))))))
+  byId('slip-list').scrollTop = top
+  if (at) byId('slip-who').querySelector(at)?.focus({ preventScroll: true })
+}
+const narrow = () => matchMedia('(max-width: 760px)').matches
+function drawActs() {
+  const n = V.picked.size
+  const at = byId('slip-acts').contains(document.activeElement) ? handle(document.activeElement) : null
+  put('slip-acts',
+    h('div', { class: 'slip-notes hint' }, h('p', {}, sentences(t('common.has_pay'), t('slip_ui.print'))), n > 1 && !V.each && h('p', { class: 'warn' }, t('slip_ui.one_each'))),
+    n > 1 && check(t('slip_ui.each'), V.each, (on) => { V.each = on; drawActs() }, { id: 'slip-each' }),
+    btn(t('slip_ui.copy'), copySlip, '', { id: 'slip-copy', disabled: V.at == null }),
+    btn(V.busy ? [spin(), t('slip_ui.save', { n })] : t('slip_ui.save', { n }), saveSlips, 'accent', { id: 'slip-save', disabled: !n || V.busy }))
+  if (at) byId('slip-acts').querySelector(at)?.focus({ preventScroll: true })
+}
+const copySlip = () => once('slip-copy', async () => { await wordQueue; await copy((await call('slip.text', { month: V.month, staff: V.at })).text) })
+const saveSlips = () => once('slip-save', async () => {
+  const v = V
+  keepWord()
+  v.busy = true
+  drawActs()
+  try {
+    await wordQueue
+    await saveFiles({ what: 'slips', month: v.month, staff: v.lines.map((l) => l.staff).filter((id) => v.picked.has(id)), each: v.each && v.picked.size > 1 })
+  } finally {
+    v.busy = false
+    if (V === v) drawActs()
+  }
+})
+
+// ---------- the sheet ----------
+async function seeSheet(staff) {
+  const mine = ++sheetTurn, v = V
+  if (staff == null) return put('slip-page', h('p', { class: 'empty' }, t('slip_ui.nobody')))
+  try {
+    const s = await call('slip', { month: v.month, staff })
+    if (mine !== sheetTurn || V !== v) return
+    put('slip-page', sheet(s))
+    if (v.shown !== staff) byId('slip-page').parentElement.scrollTop = 0
+    v.shown = staff
+  } catch (e) { if (mine === sheetTurn && V === v) put('slip-page', h('p', { class: 'bad' }, errorText(e))) }
+}
+function sheet(s) {
+  const facts = [['name', s.name], ['number', s.number], ['dept', s.dept], ['title', s.title], ['joined', dayText(s.joined)]].filter(([, x]) => x).map(([k, x]) => [t('common.' + k), x])
+  facts.push([t('slip_ui.pay_day'), dayText(s.pay_day)], [t('slip_ui.span'), t('slip.span', { from: dayText(s.from), to: dayText(s.to) })])
+  const part = (title, list, sum, valued) => h('table', {}, h('caption', {}, title),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('slip_ui.item')), valued && h('th', { scope: 'col', class: 'num' }, t('slip_ui.value')), h('th', { scope: 'col', class: 'num' }, t('slip_ui.amount')), h('th', { scope: 'col' }, t('slip_ui.how')))),
+    h('tbody', {}, list.map((x) => h('tr', {}, h('th', { scope: 'row' }, x.name), valued && h('td', { class: 'num value' }, x.value), h('td', { class: 'num amount' }, comma(x.amount)), h('td', { class: 'calc-way' }, x.how)))),
+    h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, sum[0]), valued && h('td', { class: 'value' }), h('td', { class: 'num amount' }, comma(sum[1])), h('td', { class: 'calc-way' }))))
+  return [
+    h('header', {}, h('div', {}, s.company && h('p', {}, s.company), h('h3', {}, s.heading)), !s.closed && h('strong', { class: 'draft' }, t('slip_ui.draft'))),
+    h('dl', { class: 'facts' }, facts.map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, x)))),
+    h('dl', { class: 'sums' }, ['pay', 'deduct', 'net'].map((k) => h('div', { class: k }, h('dt', {}, t('total.' + k)), h('dd', { class: 'num' }, won(s.totals[k]))))),
+    part(t('slip_ui.pays'), s.pay, [t('total.pay'), s.totals.pay], s.pay.some((x) => x.value)),
+    part(t('slip_ui.offs'), s.deduct, [t('total.deduct'), s.totals.deduct], false),
+    s.word && h('p', { class: 'word' }, s.word)]
+}

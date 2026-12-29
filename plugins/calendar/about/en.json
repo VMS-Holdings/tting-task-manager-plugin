@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Scattered dates in one month",
+      "body": "Task deadlines, subscription payments and dates from Work notes and Timetable sit alongside your own events."
+    },
+    "write": {
+      "title": "Paste it, and it’s an event",
+      "body": "AI finds dates, times and repeats in a message or a notice. Check them, save, done."
+    },
+    "look": {
+      "title": "A look at the next 7 days",
+      "body": "It points out overlaps and busy days, and AI picks free time to prepare for deadlines."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste text into “Add from text” and click “Find events”",
+      "body": "More than one event is fine. A TXT, CSV or MD file works too."
+    },
+    "save": {
+      "title": "Check the events and save them",
+      "body": "Boxes the AI guessed are marked. Edit or leave out events right there."
+    },
+    "look": {
+      "title": "Click “Look ahead” under “Next 7 days”",
+      "body": "When a time to prepare suits you, click “Add” to put it on the calendar."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Text you paste",
+        "body": "Messages, notices, TXT, CSV, MD"
+      },
+      "others": {
+        "title": "Dates from other sources",
+        "body": "Tasks, subscription payments, Work notes, Timetable. Read only"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find events in the text"
+      },
+      "lay": {
+        "title": "Lay them on one calendar and work out free time"
+      },
+      "prepare": {
+        "title": "Pick time to prepare for deadlines"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Month and week calendar",
+        "body": "Your events stay on this computer"
+      }
+    }
+  }
+}

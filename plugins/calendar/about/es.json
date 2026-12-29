@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Todas tus fechas en un mes",
+      "body": "Tus eventos junto a los plazos de tareas, los cobros de suscripciones, las notas de trabajo y las clases."
+    },
+    "write": {
+      "title": "Pega un texto y salen los eventos",
+      "body": "La IA encuentra fechas, horas y repeticiones en mensajes y avisos. Revisa, guarda y listo."
+    },
+    "look": {
+      "title": "Un vistazo a los próximos 7 días",
+      "body": "La IA señala citas que se solapan y días cargados, y elige huecos libres para preparar cada plazo."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega tu texto en «Pegar texto» y pulsa «Buscar eventos»",
+      "body": "Puede tener varias citas. También sirve un archivo TXT, CSV o MD."
+    },
+    "save": {
+      "title": "Revisa los eventos encontrados y guárdalos",
+      "body": "Los datos que la IA estimó están marcados. Corrígelos o quítalos ahí mismo."
+    },
+    "look": {
+      "title": "En «Próximos 7 días», pulsa «Revisar»",
+      "body": "Si te gusta un hueco para prepararte, pulsa «Añadir» y pasa al calendario."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "El texto que pegas",
+        "body": "Mensajes, avisos, TXT, CSV, MD"
+      },
+      "others": {
+        "title": "Fechas de otras fuentes",
+        "body": "Tareas, suscripciones, notas de trabajo y clases. Solo lectura"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar eventos en el texto"
+      },
+      "lay": {
+        "title": "Reunir todo en un calendario y calcular los huecos libres"
+      },
+      "prepare": {
+        "title": "Elegir cuándo preparar cada plazo"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Calendario por mes y semana",
+        "body": "Tus eventos se guardan solo en este ordenador"
+      }
+    }
+  }
+}

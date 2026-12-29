@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Todas as suas datas em um mês",
+      "body": "Seus eventos junto com prazos de tarefas, cobranças de assinaturas, notas de trabalho e aulas."
+    },
+    "write": {
+      "title": "Cole um texto e veja os eventos",
+      "body": "A IA encontra datas, horas e repetições em mensagens e avisos. Confira, salve e pronto."
+    },
+    "look": {
+      "title": "Uma olhada nos próximos 7 dias",
+      "body": "A IA aponta conflitos e dias cheios e escolhe horários livres para preparar cada prazo."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole seu texto em “Colar texto” e clique em “Buscar eventos”",
+      "body": "Pode ter vários compromissos. Um arquivo TXT, CSV ou MD também serve."
+    },
+    "save": {
+      "title": "Confira os eventos encontrados e salve",
+      "body": "O que a IA estimou fica marcado. Corrija ou remova ali mesmo."
+    },
+    "look": {
+      "title": "Em “Próximos 7 dias”, clique em “Analisar”",
+      "body": "Gostou de um horário de preparo? Clique em “Adicionar” e ele vai para o calendário."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "O texto que você cola",
+        "body": "Mensagens, avisos, TXT, CSV, MD"
+      },
+      "others": {
+        "title": "Datas de outras fontes",
+        "body": "Tarefas, assinaturas, notas de trabalho e aulas. Só leitura"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar eventos no texto"
+      },
+      "lay": {
+        "title": "Reunir tudo em um calendário e calcular os horários livres"
+      },
+      "prepare": {
+        "title": "Escolher quando preparar cada prazo"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Calendário por mês e semana",
+        "body": "Seus eventos ficam só neste computador"
+      }
+    }
+  }
+}

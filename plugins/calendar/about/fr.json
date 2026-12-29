@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Toutes vos dates sur un mois",
+      "body": "Vos événements avec les échéances des tâches, les paiements d’abonnements, les notes de travail et les cours."
+    },
+    "write": {
+      "title": "Collez un texte, les événements en sortent",
+      "body": "L’IA repère dates, heures et répétitions dans un message ou une annonce. Vérifiez, enregistrez, c’est fait."
+    },
+    "look": {
+      "title": "Le point sur les 7 prochains jours",
+      "body": "L’IA signale les chevauchements et les jours chargés, et choisit des créneaux libres pour préparer vos échéances."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Dans « Coller un texte », collez votre texte et cliquez sur « Trouver les dates »",
+      "body": "Il peut contenir plusieurs rendez-vous. Un fichier TXT, CSV ou MD convient aussi."
+    },
+    "save": {
+      "title": "Vérifiez les événements trouvés et enregistrez-les",
+      "body": "Les valeurs estimées par l’IA sont signalées. Corrigez ou retirez-les sur place."
+    },
+    "look": {
+      "title": "Dans « 7 prochains jours », cliquez sur « Analyser »",
+      "body": "Un créneau de préparation vous convient ? Cliquez sur « Ajouter » pour le mettre au calendrier."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Le texte collé",
+        "body": "Messages, annonces, TXT, CSV, MD"
+      },
+      "others": {
+        "title": "Dates d’autres sources",
+        "body": "Tâches, abonnements, notes de travail et cours. Lecture seule"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Repérer les événements dans le texte"
+      },
+      "lay": {
+        "title": "Tout réunir dans un calendrier et calculer les créneaux libres"
+      },
+      "prepare": {
+        "title": "Choisir quand préparer chaque échéance"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Calendrier par mois et par semaine",
+        "body": "Vos événements restent sur cet ordinateur"
+      }
+    }
+  }
+}

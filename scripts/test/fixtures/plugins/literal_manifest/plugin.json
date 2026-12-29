@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "A plugin description written in the manifest",
-  "publisher": "tting official",
+  "publisher": "tting official", "category": "common",
   "server": {
     "bin": "bin/literal_manifest",
     "args": []

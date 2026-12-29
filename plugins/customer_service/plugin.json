@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.83",
   "name": "$t:name",
   "description": "$t:description",
-  "category": "productivity",
+  "category": "common",
   "publisher": "tting official",
   "channel": "stable",
   "server": { "bin": "bin/customer_service", "args": [] },

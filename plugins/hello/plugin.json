@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
-  "category": "developer",
+  "category": "common",
   "publisher": "tting official",
   "channel": "stable",
   "server": { "bin": "bin/hello", "args": [] },

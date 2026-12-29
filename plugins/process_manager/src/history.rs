@@ -13,6 +13,8 @@ use std::time::Duration;
 const MINUTE: u64 = 60_000;
 /// A longer gap means the computer slept: an average over it would say nothing.
 const GAP: u64 = 150_000;
+/// The app answers only once it has noted that the plugin runs, which is after `activate` returns.
+const FIRST_READ: Duration = Duration::from_secs(3);
 const KEEP_EACH: usize = 8;
 /// CPU below this is not worth a row.
 const IDLE: f64 = 0.2;
@@ -28,6 +30,7 @@ pub fn range(name: &str) -> Out<(i64, i64)> {
 pub fn start(app: Arc<App>) {
     thread::spawn(move || {
         let mut before: Option<Snapshot> = None;
+        app.nap(FIRST_READ);
         loop {
             match app.keep_days() {
                 Some(days) => match minute(&app, before.take(), days) {

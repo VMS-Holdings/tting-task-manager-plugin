@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "week": {
+      "title": "Tu semana de un vistazo",
+      "body": "Las clases, las próximas entregas y el aula de tu próxima clase, en una sola pantalla."
+    },
+    "draft": {
+      "title": "Lee el programa",
+      "body": "Pega el programa de una asignatura y la IA encuentra clases, tareas y exámenes. «Jueves de la semana 8» se convierte en una fecha."
+    },
+    "plan": {
+      "title": "Planifica el estudio",
+      "body": "Divide el temario y lo coloca en tus huecos libres antes de la fecha límite. Revísalo, añádelo y aparecerá en tu horario."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega el texto en «Leer programa» y pulsa «Leer»",
+      "body": "También sirven archivos TXT y PDF, un horario copiado o el aviso de una tarea. Tu texto se envía a un modelo de IA para leerlo."
+    },
+    "apply": {
+      "title": "Revisa el borrador y pulsa «Añadir»",
+      "body": "Los valores calculados o supuestos llevan la marca «Revisar». Puedes corregirlos ahí mismo."
+    },
+    "plan": {
+      "title": "Abre una tarea o un examen y pulsa «Planificar estudio»",
+      "body": "Elige el tiempo total y pulsa «Planificar» para repartir el trabajo en tus huecos libres."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto pegado",
+        "body": "Programa de la asignatura, horario copiado, aviso de tarea, TXT, PDF"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar clases, tareas y exámenes"
+      },
+      "dates": {
+        "title": "Calcular fechas y detectar solapamientos"
+      },
+      "plan": {
+        "title": "Repartir el estudio en los huecos libres"
+      }
+    },
+    "to": {
+      "week": {
+        "title": "Horario, tareas y exámenes",
+        "body": "Lo que añades se guarda solo en este equipo"
+      }
+    }
+  }
+}

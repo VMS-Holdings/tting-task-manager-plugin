@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "week": {
+      "title": "Votre semaine en un coup d’œil",
+      "body": "Vos cours, les prochaines échéances et la salle du prochain cours, sur un seul écran."
+    },
+    "draft": {
+      "title": "Lire un syllabus",
+      "body": "Collez un syllabus : l’IA y trouve les cours, les devoirs et les examens. « Jeudi de la semaine 8 » devient une date."
+    },
+    "plan": {
+      "title": "Planifier la prépa",
+      "body": "Le programme de l’examen est découpé et placé sur votre temps libre avant l’échéance. Vérifiez, ajoutez, et tout apparaît dans l’emploi du temps."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez un texte dans « Lire un syllabus » et cliquez sur « Lire »",
+      "body": "Un fichier TXT ou PDF, un emploi du temps copié ou la consigne d’un devoir conviennent aussi. Votre texte est envoyé à un modèle d’IA pour être lu."
+    },
+    "apply": {
+      "title": "Vérifiez le brouillon et cliquez sur « Ajouter »",
+      "body": "Les valeurs calculées ou supposées portent la mention « À vérifier ». Vous pouvez les corriger sur place."
+    },
+    "plan": {
+      "title": "Ouvrez un devoir ou un examen et cliquez sur « Planifier la prépa »",
+      "body": "Choisissez la durée totale et cliquez sur « Planifier » pour répartir le travail sur votre temps libre."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte collé",
+        "body": "Syllabus, emploi du temps copié, consigne de devoir, TXT, PDF"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Trouver les cours, devoirs et examens"
+      },
+      "dates": {
+        "title": "Calculer les dates et repérer les chevauchements"
+      },
+      "plan": {
+        "title": "Planifier la prépa sur le temps libre"
+      }
+    },
+    "to": {
+      "week": {
+        "title": "Emploi du temps, devoirs et examens",
+        "body": "Vos ajouts sont enregistrés uniquement sur cet ordinateur"
+      }
+    }
+  }
+}

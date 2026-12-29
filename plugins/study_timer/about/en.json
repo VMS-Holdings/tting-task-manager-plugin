@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Pick a subject and the timer starts",
+      "body": "See how much you studied today and this week on one screen."
+    },
+    "write": {
+      "title": "Write down what you forgot to time",
+      "body": "Write it your way. AI finds the subjects and times and splits them into entries. You can edit them before adding."
+    },
+    "stats": {
+      "title": "Stats and a look back",
+      "body": "See your study time by day and by subject. AI sums up what you did in each one."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Pick a subject to study",
+      "body": "The timer starts right away. Pick another subject and the first one is saved as an entry."
+    },
+    "write": {
+      "title": "Forgot the timer? Use “Write it down”",
+      "body": "Click “Convert to entries”, check the entries, then add them."
+    },
+    "review": {
+      "title": "In “Stats”, click “Look back”",
+      "body": "Click “Start” next to a suggestion to time that subject."
+    }
+  },
+  "flow": {
+    "from": {
+      "timer": {
+        "title": "Timed study",
+        "body": "Subject and note"
+      },
+      "text": {
+        "title": "Your text",
+        "body": "Study you forgot to time"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split text into entries"
+      },
+      "sum": {
+        "title": "Add up time and goals"
+      },
+      "review": {
+        "title": "Write what you did and what’s next"
+      }
+    },
+    "to": {
+      "stats": {
+        "title": "Your study by day and week",
+        "body": "Entries are stored only on this computer"
+      },
+      "next": {
+        "title": "What to do next",
+        "body": "Click to start right away"
+      }
+    }
+  }
+}

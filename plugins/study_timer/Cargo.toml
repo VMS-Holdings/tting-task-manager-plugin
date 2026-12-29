@@ -1,0 +1,15 @@
+[package]
+name = "study_timer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

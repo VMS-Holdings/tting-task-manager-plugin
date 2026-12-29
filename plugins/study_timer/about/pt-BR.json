@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Escolha uma matéria e o tempo já corre",
+      "body": "Veja em uma só tela quanto você estudou hoje e nesta semana."
+    },
+    "write": {
+      "title": "Escreva o que esqueceu de cronometrar",
+      "body": "Conte do seu jeito: a IA encontra matérias e horários e cria as sessões. Você pode corrigir antes de adicionar."
+    },
+    "stats": {
+      "title": "Estatísticas e balanço",
+      "body": "Veja quanto você estuda por dia e por matéria. A IA resume o que você fez em cada uma."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Escolha o que vai estudar",
+      "body": "O tempo começa a correr na hora. Se você trocar de matéria, o estudo anterior fica salvo como sessão."
+    },
+    "write": {
+      "title": "Esqueceu de cronometrar? Use “Escrever”",
+      "body": "Clique em “Criar sessões”, confira o resultado e adicione."
+    },
+    "review": {
+      "title": "Em “Estatísticas”, clique em “Fazer balanço”",
+      "body": "Clique em “Iniciar” ao lado de um próximo passo e o tempo corre nessa matéria."
+    }
+  },
+  "flow": {
+    "from": {
+      "timer": {
+        "title": "Tempo cronometrado",
+        "body": "Matéria e anotação"
+      },
+      "text": {
+        "title": "Seu texto",
+        "body": "O que você esqueceu de cronometrar"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Transformar o texto em sessões"
+      },
+      "sum": {
+        "title": "Calcular tempos e metas"
+      },
+      "review": {
+        "title": "Resumir o que foi feito e o que vem depois"
+      }
+    },
+    "to": {
+      "stats": {
+        "title": "Seu estudo por dia e semana",
+        "body": "As sessões ficam só neste computador"
+      },
+      "next": {
+        "title": "Próximos passos",
+        "body": "Comece com um clique"
+      }
+    }
+  }
+}

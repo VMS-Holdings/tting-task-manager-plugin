@@ -1,0 +1,22 @@
+[package]
+name = "quotes_invoices"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8.44"
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+memmap2 = "0.9"
+regex-lite = "0.1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+rust_xlsxwriter = "0.107.0"
+serde_json = { version = "1", features = ["preserve_order"] }
+ttf-parser = "0.25"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

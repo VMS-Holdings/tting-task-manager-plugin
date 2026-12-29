@@ -1,0 +1,17 @@
+{
+  "screens": {
+    "home": { "title": "See what you are owed at a glance", "body": "Color bars show who owes how much and for how long, and AI picks what to follow up on first." },
+    "invoice": { "title": "Quotes and invoices, just as they will look", "body": "Edit while you see the finished page, then save it as a PDF or print it." },
+    "aging": { "title": "How late each client is", "body": "Amounts are split by days late. Click a number to see the invoices behind it." }
+  },
+  "steps": {
+    "ask": { "title": "Paste the request and click “Make a quote”", "body": "You can paste an email or chat as it is, or fill in the table yourself." },
+    "form": { "title": "Check the filled-in quote and save it", "body": "Fields that AI guessed are marked. When the work is done, convert it to an invoice in one click." },
+    "remind": { "title": "If payment is late, click “Send a reminder”", "body": "The message already has the days late and the balance due. You send it yourself from your email." }
+  },
+  "flow": {
+    "from": { "text": { "title": "Requests and bank activity", "body": "Email, chat, notes, CSV" } },
+    "work": { "read": { "title": "Turn them into items, quantities and rates" }, "sum": { "title": "Work out tax and balance due" }, "remind": { "title": "Write emails and match payments" } },
+    "to": { "paper": { "title": "Quotes, invoices, money owed", "body": "Your data stays on this computer" } }
+  }
+}

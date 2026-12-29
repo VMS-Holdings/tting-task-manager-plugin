@@ -1,0 +1,25 @@
+{
+  "screens": {
+    "home": { "title": "L’argent à encaisser d’un coup d’œil", "body": "Une barre de couleur montre qui doit combien et depuis quand. L’IA choisit ce qu’il faut suivre en premier." },
+    "invoice": { "title": "Des devis et factures tels qu’ils seront", "body": "Modifiez en voyant le document, puis enregistrez-le en PDF ou imprimez-le." },
+    "aging": { "title": "Le retard de chaque client", "body": "Les montants sont classés par jours de retard. Cliquez sur l’un d’eux pour voir les factures." }
+  },
+  "steps": {
+    "ask": { "title": "Collez la demande et cliquez sur « Créer le devis »", "body": "Un e-mail ou une conversation tels quels, c’est très bien. Vous pouvez aussi remplir le tableau vous-même." },
+    "form": { "title": "Vérifiez le devis rempli et enregistrez", "body": "Les cases devinées par l’IA sont signalées. Le travail terminé, le devis devient une facture en un clic." },
+    "remind": { "title": "En cas de retard, cliquez sur « Envoyer une relance »", "body": "Le message contient déjà les jours de retard et le reste dû. Vous l’envoyez vous-même depuis votre messagerie." }
+  },
+  "flow": {
+    "from": {
+      "text": { "title": "Demandes et relevés bancaires", "body": "E-mails, conversations, notes, CSV" }
+    },
+    "work": {
+      "read": { "title": "Extraire articles, quantités et prix" },
+      "sum": { "title": "Calculer les taxes et le reste dû" },
+      "remind": { "title": "Rédiger les e-mails et rapprocher les paiements" }
+    },
+    "to": {
+      "paper": { "title": "Devis, factures, sommes à encaisser", "body": "Vos données restent sur cet ordinateur" }
+    }
+  }
+}

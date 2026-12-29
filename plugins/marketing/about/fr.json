@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Que faire maintenant, et ce qui a gagné",
+      "body": "Repérez les reels plus partagés et enregistrés que d’habitude, et la prochaine étape."
+    },
+    "ideas": {
+      "title": "D’une vidéo qui a percé à votre propre idée",
+      "body": "N’empruntez que l’accroche et le décor. Le déroulé est le vôtre, et l’auteur emprunté reste noté."
+    },
+    "trials": {
+      "title": "Changer une seule chose et comparer",
+      "body": "Voyez laquelle est en tête, avec des chiffres pris à durée de publication égale."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Décrivez une vidéo qui a percé et cliquez sur « Trier »",
+      "body": "L’IA la répartit en accroche, décor, déroulé et vues. Vérifiez, puis enregistrez."
+    },
+    "ideas": {
+      "title": "Cliquez sur « Proposer des idées » et gardez celles à filmer",
+      "body": "L’IA propose jusqu’à trois idées qui suivent votre positionnement."
+    },
+    "version": {
+      "title": "Sur un reel qui a marché, cliquez sur « Changer une seule chose »",
+      "body": "Changez seulement l’accroche, le décor, le déroulé ou le format, et publiez-le en reel d’essai."
+    }
+  },
+  "flow": {
+    "from": {
+      "note": {
+        "title": "Vos notes sur ce que vous avez vu",
+        "body": "Lien, vues, première phrase, déroulé"
+      },
+      "reels": {
+        "title": "Les chiffres de vos reels",
+        "body": "Saisis ou lus sur Instagram"
+      }
+    },
+    "work": {
+      "idea": {
+        "title": "En tirer vos propres idées"
+      },
+      "compare": {
+        "title": "Comparer des chiffres du même moment"
+      },
+      "why": {
+        "title": "Dire pourquoi un reel a percé"
+      }
+    },
+    "to": {
+      "next": {
+        "title": "Quoi filmer ensuite, et ce qui marche",
+        "body": "Gardé uniquement sur cet ordinateur"
+      }
+    }
+  }
+}

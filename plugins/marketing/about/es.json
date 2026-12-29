@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Qué hacer ahora y qué ha ganado",
+      "body": "Destaca los reels con más compartidos y guardados que de costumbre y te dice el siguiente paso."
+    },
+    "ideas": {
+      "title": "De un vídeo que despegó a una idea tuya",
+      "body": "Toma prestados solo el gancho y el escenario. El desarrollo es tuyo, y queda escrito de quién lo tomaste."
+    },
+    "trials": {
+      "title": "Cambia una sola cosa y compara",
+      "body": "Te dice cuál va por delante con datos tomados con el mismo tiempo publicado."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Describe un vídeo que despegó y pulsa «Ordenar»",
+      "body": "La IA lo reparte en gancho, escenario, desarrollo y visualizaciones. Revísalo y guarda."
+    },
+    "ideas": {
+      "title": "Pulsa «Proponer ideas» y guarda las que vas a grabar",
+      "body": "La IA propone hasta tres ideas que encajan con tu enfoque."
+    },
+    "version": {
+      "title": "En un reel que funcionó, pulsa «Cambiar una sola cosa»",
+      "body": "Cambia solo el gancho, el escenario, el desarrollo o el formato y publícalo como reel de prueba."
+    }
+  },
+  "flow": {
+    "from": {
+      "note": {
+        "title": "Notas de lo que viste",
+        "body": "Enlace, visualizaciones, primera frase, desarrollo"
+      },
+      "reels": {
+        "title": "Datos de tus reels",
+        "body": "Escritos a mano o leídos de Instagram"
+      }
+    },
+    "work": {
+      "idea": {
+        "title": "Convertirlos en ideas tuyas"
+      },
+      "compare": {
+        "title": "Comparar datos del mismo momento"
+      },
+      "why": {
+        "title": "Ver por qué despegó un reel"
+      }
+    },
+    "to": {
+      "next": {
+        "title": "Qué grabar ahora y qué funciona",
+        "body": "Se guarda solo en este ordenador"
+      }
+    }
+  }
+}

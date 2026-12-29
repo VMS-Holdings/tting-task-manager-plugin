@@ -48,10 +48,9 @@ function typedFind() {
 async function look() {
   if (!U.query) return
   const mine = ++findTurn
-  // The plugin finds by the parts of a question; the whole of it as words would find nothing.
-  if (U.ask?.r?.found && U.query === U.ask.q) return void (U.found = U.ask.r.found)
   try {
-    const found = await call('find', { text: U.query })
+    // The plugin finds by the parts of a question; the whole of it as words would find nothing.
+    const found = await call('find', { text: U.query, question: U.query === U.ask?.q })
     if (mine === findTurn) U.found = found
   } catch (e) { sayError(e) }
 }
@@ -103,7 +102,10 @@ function answerView(a) {
       h('div', { class: 'bar' }, btn([svg('copy', 15), t('find.copy')], () => toClipboard(answerText(a, false)), 'small', { id: 'answer-copy' }), btn([svg('note', 15), t('find.save')], () => keepAnswer(a), 'small', { id: 'answer-save', disabled: !!a.kept }))])
 }
 const citeView = (c) => {
-  const go = c.task_id == null ? () => openNote(c.note_id, { line: c.line }) : () => c.note_id == null ? goTask(c.task_id) : openNote(c.note_id, { task: c.task_id })
+  const go = c.task_id == null ? () => openNote(c.note_id, { line: c.line }) : () => once('cite', async () => {
+    const { note } = await call('task.get', { id: c.task_id })
+    await (note ? openNote(note.id, { task: c.task_id }) : goTask(c.task_id))
+  })
   return h('button', { type: 'button', class: 'cite', onclick: go, 'data-k': `c${c.note_id}-${c.task_id}-${c.line}` },
     h('b', {}, c.task_id == null ? c.title || t('list.untitled') : t('field.tasks')), h('span', {}, c.task_id == null ? c.line < 0 ? '' : c.quote.replace(MARK, '') : c.text))
 }

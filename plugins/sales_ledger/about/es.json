@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "draft": {
+      "title": "Pega el texto y salen ventas y cobros",
+      "body": "Pega pedidos y avisos de ingreso tal como llegan: la IA encuentra las ventas y los cobros. Los precios e importes se calculan con tu libro, y solo se añade lo que confirmas."
+    },
+    "statement": {
+      "title": "El albarán, al momento",
+      "body": "Añade una venta y sale el albarán con el IVA y el saldo. Guárdalo como archivo para imprimir o copia el texto para un mensaje."
+    },
+    "owed": {
+      "title": "Quién te debe y desde cuándo",
+      "body": "Ves lo que queda por cobrar y lo vencido de cada cliente. La IA prepara a quién escribir primero y qué decirle; el envío lo haces tú."
+    },
+    "report": {
+      "title": "Cuánto has vendido",
+      "body": "Agrupa por cliente, artículo, fecha o mes y compara con el periodo anterior. Las ventas van sin IVA."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega el texto y pulsa «Leer»",
+      "body": "También puedes elegir un archivo TXT o CSV. Se envían a la IA el texto y los nombres de clientes y artículos."
+    },
+    "put": {
+      "title": "Revisa lo leído y pulsa «Añadir»",
+      "body": "Están marcados los clientes por elegir y los precios que faltan. Después también puedes deshacerlo."
+    },
+    "chase": {
+      "title": "En «Por cobrar», pulsa «Escribir mensajes»",
+      "body": "Se envían a la IA el nombre, los importes y las fechas de los clientes con pagos vencidos. Puedes corregir los mensajes; tú los copias y los envías."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto recibido",
+        "body": "Pedidos, avisos de ingreso, correos, TXT, CSV"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar ventas y cobros"
+      },
+      "sum": {
+        "title": "Calcular precios, IVA y saldo"
+      },
+      "chase": {
+        "title": "Ordenar y escribir los recordatorios"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Albaranes, por cobrar y ventas",
+        "body": "El libro se guarda solo en este ordenador"
+      }
+    }
+  }
+}

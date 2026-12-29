@@ -321,6 +321,11 @@ impl App {
             .clamp(3, 200)
     }
 
+    /// The language of the app's screens.
+    pub fn lang(&self) -> String {
+        self.env().lang
+    }
+
     pub fn output_lang(&self) -> String {
         let env = self.env();
         let chosen = env.config["language"].as_str().unwrap_or("system");

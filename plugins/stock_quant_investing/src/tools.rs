@@ -200,15 +200,15 @@ fn edit_plan() -> Value {
     let number = |about: &str| json!({ "type": "number", "description": about });
     acts(
         PLAN,
-        "The user's budget and paper account: how much of each stock to buy, an order sheet, and what was bought on paper. No order ever reaches a broker, and nothing is written into the account before the user approves it.",
+        "The user's budget and paper account: how much of each stock to buy, an order sheet, and what was bought on paper. No order ever reaches a broker, and no stock is bought or sold in the account before the user approves it. To split a budget, always call `preview` or `draft` and show those amounts: never work them out yourself. The account has limits (`cash_pct`, `max_pct`) that the user set; keep them, and when a stock is cut to fit, say so. Every amount is in the account's `currency`; only `price` is in `price_currency`.",
         json!({
             "from": { "type": "string", "enum": ["investor", "watchlist"] },
             "investor": text_of("Whose holdings to follow: a person, a firm or a CIK, as for stock_investor"),
             "top": number("How many of the largest holdings (default 5, at most 30)"),
             "budget": number("All the money put in, in the account's currency. The budget so far when omitted."),
             "currency": { "type": "string", "enum": plan::CURRENCIES, "description": "Only while nothing is held" },
-            "cash_pct": number("Percent of the account kept as cash (10 at first)"),
-            "max_pct": number("Most percent of the account in one stock (25 at first)"),
+            "cash_pct": number("Percent of the account kept as cash. Changes the user's limit: leave it out unless the user said this number."),
+            "max_pct": number("Most percent of the account in one stock. Changes the user's limit: leave it out unless the user said this number."),
             "side": { "type": "string", "enum": ["buy", "sell"] },
             "ticker": text_of("005930 or AAPL"),
             "amount": number("In the account's currency"),
@@ -666,6 +666,12 @@ fn card_of(app: &App, act: &Act, args: &Value) -> Result<Card, (i64, String)> {
                 ));
             }
         }
+        // A draft may have changed the limits, so they are part of what is approved.
+        if let Some(a) = store.account() {
+            rows.push(("plan.budget", plan::money(a.budget, &currency)));
+            rows.push(("plan.max_pct", a.max_pct.to_string()));
+            rows.push(("plan.cash_pct", a.cash_pct.to_string()));
+        }
         return Ok(Card {
             title: "card.orders",
             rows,
@@ -708,11 +714,11 @@ fn card_of(app: &App, act: &Act, args: &Value) -> Result<Card, (i64, String)> {
     })
 }
 
-/// Errors of the screen are keys of the locale files.
+/// Errors of the screen are keys of the locale files. They name tabs and buttons, so they come in the language the user sees.
 fn words(app: &App, (code, text): (i64, String)) -> (i64, String) {
     let known = text.starts_with("error.") && !text.contains(' ');
     let said = if known {
-        app.texts("en").t(&text, &[])
+        app.texts(&app.lang()).t(&text, &[])
     } else {
         text
     };
@@ -734,6 +740,23 @@ pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
         Ok(json!({ "title": t(card.title), "rows": rows, "stamp": card.stamp() }))
     };
     make().map_err(|e| words(app, e))
+}
+
+/// `currency` of a stock's price reads like that of its amount, so in an answer it has another name.
+fn price_currency(mut v: Value) -> Value {
+    match &mut v {
+        Value::Array(list) => list.iter_mut().for_each(|x| *x = price_currency(x.take())),
+        Value::Object(row) => {
+            if row.contains_key("ticker")
+                && let Some(of) = row.remove("currency")
+            {
+                row.insert("price_currency".into(), of);
+            }
+            row.values_mut().for_each(|x| *x = price_currency(x.take()));
+        }
+        _ => {}
+    }
+    v
 }
 
 fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
@@ -761,11 +784,11 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
     let count = |v: &Value, k: &str| v[k].as_array().map_or(0, Vec::len);
     match name {
         "account" => {
-            let v = app.call("account", &json!({}))?;
+            let v = price_currency(app.call("account", &json!({}))?);
             answer(held(&v), v)
         }
         "preview" => {
-            let v = app.call("plan_preview", &args)?;
+            let v = price_currency(app.call("plan_preview", &args)?);
             answer(
                 format!(
                     "{} stocks, {} orders if drafted. Nothing was written.",
@@ -776,7 +799,7 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             )
         }
         "draft" => {
-            let v = app.call("plan_draft", &args)?;
+            let v = price_currency(app.call("plan_draft", &args)?);
             answer(
                 format!(
                     "Drafted. {}. Nothing is bought until the user approves.",
@@ -786,7 +809,7 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             )
         }
         "order" => {
-            let v = app.call("plan_order", &args)?;
+            let v = price_currency(app.call("plan_order", &args)?);
             let said = if v["stop"].is_null() {
                 "Added to the sheet. Nothing is bought or sold until the user approves."
             } else {
@@ -795,15 +818,15 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             answer(said, v)
         }
         "reset" => {
-            let v = app.call("account_reset", &json!({}))?;
+            let v = price_currency(app.call("account_reset", &json!({}))?);
             answer("The paper account is empty.", v)
         }
         decided => {
             let approve = decided == "approve";
-            let v = app.call(
+            let v = price_currency(app.call(
                 "order_decide",
                 &json!({ "ids": args["ids"], "approve": approve }),
-            )?;
+            )?);
             let word = if approve {
                 "written into the paper account"
             } else {
@@ -1071,7 +1094,7 @@ mod tests {
         bad["commit"] = json!("main");
         assert_eq!(
             card(&app, MODEL, &bad, "ko").unwrap_err().1,
-            app.texts("en").t("error.bad_commit", &[])
+            app.texts("ko").t("error.bad_commit", &[])
         );
         let built_in = app.quant().registry().models[0].id.clone();
         let args = json!({ "action": "remove", "id": built_in });
@@ -1104,7 +1127,7 @@ mod tests {
         let app = app("plan");
         let store = app.store();
         let none = card(&app, PLAN, &json!({ "action": "approve" }), "ko").unwrap_err();
-        assert_eq!(none.1, app.texts("en").t("error.no_orders", &[]));
+        assert_eq!(none.1, app.texts("ko").t("error.no_orders", &[]));
         let mut acct = plan::Account::new("KRW");
         acct.set_budget(5_000_000.0).unwrap();
         let o = plan::Order {
@@ -1124,6 +1147,15 @@ mod tests {
             shown["rows"][0],
             json!({ "label": "매수", "value": "AAPL Apple Inc. · ₩1,250,000" })
         );
+        let shown_text = shown["rows"].to_string();
+        assert!(
+            shown_text.contains(r#"{"label":"한 종목 최대 비율 (%)","value":"25"}"#),
+            "{shown_text}"
+        );
+        let r = call(&app, PLAN, &json!({ "action": "account" }), None).unwrap();
+        let waiting = &r["result"]["waiting"][0];
+        assert_eq!(r["result"]["currency"], "KRW");
+        assert!(waiting["price_currency"].is_string() && waiting["currency"].is_null());
         assert!(
             call(&app, PLAN, &args, None)
                 .unwrap_err()
@@ -1159,7 +1191,7 @@ mod tests {
     fn reads_reports_and_portfolios() {
         let app = app("read");
         let r = call(&app, "stock_report", &json!({}), None).unwrap();
-        assert!(r["summary"].as_str().unwrap().contains("no report"), "{r}");
+        assert_eq!(r["summary"], app.texts("ko").t("error.no_report", &[]));
         assert!(r["result"]["next"]["us"].is_string(), "{r}");
         assert!(
             read(&app.store(), &app.dir(), "stock_report", &json!({}))

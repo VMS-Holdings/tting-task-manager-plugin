@@ -115,8 +115,11 @@ pub fn cell<'a>(b: &'a Book, r: &'a Records, s: &Staff, on: NaiveDate, now: Naiv
     };
     if let Some(p) = x.plan {
         let over = |minutes: i64| if minutes > b.rules.grace { minutes } else { 0 };
-        x.late = came.map_or(0, |t| over(t - p.from));
-        x.early = went.map_or(0, |t| over(p.to - t));
+        // On a night shift a time after midnight may be written without the next day: coming at 00:10 is late, not early.
+        let morning = p.to - DAY;
+        let shift = if came.map_or(went.is_some_and(|t| t < p.from && morning > 0), |t| t < morning) { DAY } else { 0 };
+        x.late = came.map_or(0, |t| over(t + shift - p.from));
+        x.early = went.map_or(0, |t| over(p.to - t - shift));
     }
     x.state = if !x.workday {
         x.extra = x.worked.unwrap_or(0);

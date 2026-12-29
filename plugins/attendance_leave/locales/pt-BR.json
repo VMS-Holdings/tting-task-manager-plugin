@@ -174,6 +174,7 @@
     "clear_ask": "Limpar a tabela de conferência?",
     "clear_body": "Todas as linhas lidas serão apagadas. Os registros salvos não mudam.",
     "dropped": "{n, plural, one {# linha descartada por não estar no texto} many {# linhas descartadas por não estarem no texto} other {# linhas descartadas por não estarem no texto}}",
+    "full": "Havia muito para ler e pode faltar alguma linha. Compare com o seu texto.",
     "same": "{n, plural, one {# linha igual ao que já existe} many {# linhas iguais ao que já existe} other {# linhas iguais ao que já existe}}",
     "include": "Aplicar a linha de {name}",
     "drop": "Remover esta linha",

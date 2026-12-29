@@ -5,8 +5,9 @@ CREATE TABLE settings (
   value TEXT NOT NULL
 ) STRICT;
 
+-- AUTOINCREMENT: what is told about someone by number never falls to another one later.
 CREATE TABLE staff (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   -- The name without spaces, in lower case.
   key TEXT NOT NULL UNIQUE,
@@ -34,7 +35,7 @@ CREATE TABLE records (
 CREATE INDEX records_day ON records (day);
 
 CREATE TABLE leaves (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   staff INTEGER NOT NULL REFERENCES staff (id) ON DELETE CASCADE,
   kind TEXT NOT NULL CHECK (kind IN ('annual', 'am', 'pm', 'other')),
   -- The name of another kind of leave.
@@ -49,7 +50,7 @@ CREATE TABLE leaves (
 CREATE INDEX leaves_staff ON leaves (staff, first);
 
 CREATE TABLE adjustments (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   staff INTEGER NOT NULL REFERENCES staff (id) ON DELETE CASCADE,
   sign TEXT NOT NULL CHECK (sign IN ('add', 'used')),
   days INTEGER NOT NULL,

@@ -19,8 +19,12 @@ pub struct Draft {
     pub by: String,
     pub base: String,
     pub sample: bool,
+    /// The text the rows are from. None is kept for a file.
+    pub text: String,
     /// Left out because their quotes are not in the text.
     pub dropped: i64,
+    /// An answer was as long as it may be: something may be missing.
+    pub full: bool,
     pub rows: Vec<Value>,
 }
 
@@ -34,11 +38,11 @@ pub fn load(c: &Connection) -> Out<Option<Draft>> {
 impl Draft {
     fn from(v: &Value, sample: bool) -> Self {
         let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
-        Draft { by: text("by"), base: text("base"), sample, dropped: v["dropped"].as_i64().unwrap_or(0), rows: v["rows"].as_array().cloned().unwrap_or_default() }
+        Draft { by: text("by"), base: text("base"), sample, text: text("text"), dropped: v["dropped"].as_i64().unwrap_or(0), full: v["full"] == true, rows: v["rows"].as_array().cloned().unwrap_or_default() }
     }
 
     fn body(&self) -> Value {
-        json!({ "by": self.by, "base": self.base, "dropped": self.dropped, "rows": self.rows })
+        json!({ "by": self.by, "base": self.base, "text": self.text, "dropped": self.dropped, "full": self.full, "rows": self.rows })
     }
 
     pub fn keep(&self, c: &Connection) -> Out<()> {
@@ -56,7 +60,8 @@ impl Draft {
         self.merge(b);
     }
 
-    /// Of one person and day the earliest coming and the latest going. A row that cannot be read or was corrected stays by itself.
+    /// Of one person and day the earliest coming and the latest going. A row that cannot be read, was corrected or was
+    /// turned on or off by hand stays by itself.
     fn merge(&mut self, b: &Book) {
         let mut at: HashMap<(String, String), usize> = HashMap::new();
         let mut out: Vec<Value> = vec![];
@@ -65,7 +70,7 @@ impl Draft {
             let who = text(&r, "who");
             let person = r["staff"].as_i64().or_else(|| words::person(&b.staff, who).map(|s| s.id));
             let person = person.map_or_else(|| words::key(words::bare(who)), |id| format!("#{id}"));
-            if r["kind"] != "record" || r["by_hand"] == true || !wrong.is_empty() || form::date(&r["day"]).is_none() || person.is_empty() {
+            if r["kind"] != "record" || r["by_hand"] == true || r["on"].is_boolean() || !wrong.is_empty() || form::date(&r["day"]).is_none() || person.is_empty() {
                 out.push(r);
                 continue;
             }
@@ -75,7 +80,7 @@ impl Draft {
                 continue;
             };
             let old = record::read_fields(first).0;
-            let late = |g: &record::Given| g.went.map(|w| if g.came.is_some_and(|came| w <= came) { w + DAY } else { w });
+            let late = |g: &record::Given| g.went.map(|w| if g.came.is_some_and(|came| w < came) { w + DAY } else { w });
             let came = old.came.into_iter().chain(g.came).min();
             let went = late(&old).into_iter().chain(late(&g)).max();
             first["came"] = json!(came.map(day::write_time));
@@ -247,7 +252,7 @@ fn judge(c: &Connection, d: &Draft, b: &Book, now: NaiveDateTime) -> Out<(Vec<Ju
 pub fn json(c: &Connection, b: &Book, now: NaiveDateTime) -> Rpc {
     let Some(d) = load(c)? else { return Ok(Value::Null) };
     let rows: Vec<Value> = judge(c, &d, b, now)?.0.into_iter().map(|j| j.row).collect();
-    Ok(json!({ "by": d.by, "base": d.base, "sample": d.sample, "dropped": d.dropped, "rows": rows }))
+    Ok(json!({ "by": d.by, "base": d.base, "sample": d.sample, "dropped": d.dropped, "full": d.full, "rows": rows }))
 }
 
 // ---------- correcting ----------
@@ -307,7 +312,8 @@ pub fn set(c: &Connection, v: &Value) -> Rpc {
     Ok(json!({ "ok": true }))
 }
 
-/// Tells who a name is: someone there, or a new person with a first day. It goes for every row with the name.
+/// Tells who a name is: someone there, or a new person with a first day. It goes for every row with the name that has
+/// no person yet.
 pub fn link(c: &Connection, v: &Value) -> Rpc {
     let mut d = there(c)?;
     let b = Book::load(c)?;
@@ -320,7 +326,7 @@ pub fn link(c: &Connection, v: &Value) -> Rpc {
     }
     let of = |who: &str| words::key(words::bare(who));
     let who = of(v["who"].as_str().unwrap_or_default());
-    for r in d.rows.iter_mut().filter(|r| of(text(r, "who")) == who) {
+    for r in d.rows.iter_mut().filter(|r| r["staff"].is_null() && of(text(r, "who")) == who) {
         r["staff"] = json!(staff);
         r["joined"] = if staff.is_some() { Value::Null } else { v["joined"].clone() };
     }
@@ -393,11 +399,14 @@ pub fn apply(c: &Connection, now: NaiveDateTime) -> Rpc {
     let undo = json!({
         "sample": d.sample, "draft": d.body(), "input": db::setting(c, reader::INPUT)?, "job": reader::kept(c)?,
         "records": records.iter().map(|(was, r)| json!({ "was": was, "is": r.raw() })).collect::<Vec<_>>(),
-        "leaves": b.leaves.iter().filter(|l| leaves.contains(&l.id)).map(|l| b.leave_json(l)).collect::<Vec<_>>(), "staff": ids.values().collect::<Vec<_>>(),
+        "leaves": b.leaves.iter().filter(|l| leaves.contains(&l.id)).map(|l| b.leave_json(l)).collect::<Vec<_>>(), "staff": b.staff.iter().filter(|s| ids.values().any(|id| *id == s.id)).map(Staff::raw).collect::<Vec<_>>(),
     });
     db::put_setting(c, UNDO, &undo)?;
-    clear(c)?;
-    db::put_setting(c, reader::INPUT, &Value::Null)?;
+    c.execute("DELETE FROM draft", [])?;
+    // What is still to be read stays, and so does a text the rows are not from.
+    if undo["job"].is_null() && reader::same_text(undo["input"]["text"].as_str().unwrap_or_default(), &d.text) {
+        db::put_setting(c, reader::INPUT, &Value::Null)?;
+    }
     Ok(json!({ "n": n, "changed": before.changed(&counts(c, &b, now)?) }))
 }
 
@@ -444,13 +453,17 @@ pub fn undo(c: &Connection) -> Rpc {
             kept += 1;
         }
     }
-    for id in list("staff").iter().filter_map(Value::as_i64) {
-        if staff::holds(c, id)? == (0, 0, 0) {
-            c.execute("DELETE FROM staff WHERE id = ?1", [id])?;
+    for x in list("staff") {
+        let Some(s) = x["id"].as_i64().and_then(|id| b.person(id)) else { continue };
+        if s.raw() != x {
+            kept += 1;
+        } else if staff::holds(c, s.id)? == (0, 0, 0) {
+            c.execute("DELETE FROM staff WHERE id = ?1", [s.id])?;
         }
     }
     // A text read since then is not put aside for the old one.
-    if load(c)?.is_none() && reader::kept(c)?.is_null() {
+    let job = reader::kept(c)?;
+    if load(c)?.is_none() && (job.is_null() || ["pieces", "done"].iter().all(|k| job[k] == u["job"][k])) {
         Draft::from(&u["draft"], u["sample"] == true).keep(c)?;
         reader::put_back(c, &u["job"])?;
         let empty = db::setting(c, reader::INPUT)?["text"].as_str().is_none_or(|t| t.trim().is_empty());

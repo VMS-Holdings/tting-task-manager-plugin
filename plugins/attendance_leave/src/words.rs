@@ -52,6 +52,11 @@ fn ymd(y: i64, m: i64, d: i64) -> Option<NaiveDate> {
     NaiveDate::from_ymd_opt(i32::try_from(y).ok()?, u32::try_from(m).ok()?, u32::try_from(d).ok()?).filter(|d| (1950..2100).contains(&d.year()))
 }
 
+/// The last day a date without a year can be, so that it is the one nearest to `base` and not after today.
+pub fn year_until(base: NaiveDate, today: NaiveDate) -> NaiveDate {
+    base.max(today.min(crate::day::plus(base, 182)))
+}
+
 /// A day and what was written after it. Without a year it is the last such day up to `base`.
 pub fn date_and_rest<'a>(s: &'a str, base: NaiveDate, lang: &str) -> Option<(NaiveDate, &'a str)> {
     let s = s.trim();

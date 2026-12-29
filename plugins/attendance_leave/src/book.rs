@@ -76,6 +76,11 @@ impl Staff {
         Staff { id, name: name.into(), joined, last: None, weekdays: "12345".into(), starts: 540, ends: 1080, sample: false }
     }
 
+    /// As it is kept for taking back.
+    pub fn raw(&self) -> Value {
+        json!({ "id": self.id, "name": self.name, "joined": day::write(self.joined), "last": self.last.map(day::write), "weekdays": self.weekdays, "starts": self.starts, "ends": self.ends })
+    }
+
     pub fn employed(&self, d: NaiveDate) -> bool {
         d >= self.joined && self.last.is_none_or(|l| d <= l)
     }

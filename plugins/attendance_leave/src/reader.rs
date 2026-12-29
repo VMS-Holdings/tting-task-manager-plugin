@@ -62,17 +62,25 @@ fn schema() -> Value {
 
 // ---------- pieces ----------
 
-/// Cuts at the ends of lines. A line longer than a piece is cut where it has to be.
+/// The most a line can hold for an answer: one for every time in it, and one when it tells a leave.
+fn holds(line: &str) -> usize {
+    let times = line.chars().zip(line.chars().skip(1)).filter(|(a, b)| a.is_ascii_digit() && [':', '：', '시', '時', '时', '点', 'h', 'H'].contains(b)).count();
+    if line.trim().is_empty() { 0 } else { times.max(1) }
+}
+
+/// Cuts at the ends of lines, before a piece is too long or holds more than an answer may. A line longer than a piece is cut
+/// where it has to be.
 pub fn pieces(text: &str) -> Vec<String> {
     let mut out = vec![String::new()];
-    let mut size = 0;
+    let (mut size, mut held) = (0, 0);
     let mut put = |part: &str| {
-        let n = part.chars().count();
-        if size > 0 && size + n > PIECE {
+        let (n, holds) = (part.chars().count(), holds(part));
+        if size > 0 && (size + n > PIECE || held + holds > FOUND) {
             out.push(String::new());
-            size = 0;
+            (size, held) = (0, 0);
         }
         size += n;
+        held += holds;
         out.last_mut().into_iter().for_each(|p| p.push_str(part));
     };
     for line in text.split_inclusive('\n') {
@@ -81,6 +89,11 @@ pub fn pieces(text: &str) -> Vec<String> {
     }
     out.retain(|p| !p.trim().is_empty());
     out
+}
+
+/// Whether two texts are the same but for spaces: blank pieces are not kept.
+pub fn same_text(a: &str, b: &str) -> bool {
+    a.split_whitespace().eq(b.split_whitespace())
 }
 
 /// The last line about a day before piece `n`.
@@ -104,7 +117,8 @@ fn input(job: &Value, b: &Book, now: NaiveDateTime, lang: &str) -> Value {
     })
 }
 
-/// The rows an answer bears, in the order of the text, and how many had a quote that is not in it.
+/// The rows an answer bears, in the order of the text, and how many had a quote that is not in it. `base`: the last day for
+/// a date without a year.
 fn rows(answer: &Value, text: &str, names: &[(Kind, String)], base: NaiveDate, lang: &str) -> (Vec<Value>, i64) {
     let whole = words::squeezed(text);
     let list = |k: &str| answer[k].as_array().cloned().unwrap_or_default().into_iter();
@@ -120,7 +134,7 @@ fn rows(answer: &Value, text: &str, names: &[(Kind, String)], base: NaiveDate, l
         let to = said(&v, "to").or(said(&v, "from"));
         json!({ "kind": "leave", "leave_kind": kind.name(), "label": label, "from": said(&v, "from"), "to": to, "reason": form::clip(v["reason"].as_str().unwrap_or_default(), record::NOTE), "who": v["name"], "quote": v["quote"] })
     };
-    let all: Vec<Value> = list("records").map(record).chain(list("leaves").map(leave)).take(FOUND).collect();
+    let all: Vec<Value> = list("records").map(record).chain(list("leaves").map(leave)).take(2 * FOUND).collect();
     let n = all.len();
     let mut found: Vec<(usize, Value)> = all
         .into_iter()
@@ -183,7 +197,7 @@ pub fn not_reading(app: &App, c: &Connection) -> Out<()> {
     if is_reading(app, c)? { Err(user("error.busy")) } else { Ok(()) }
 }
 
-fn is_sample(c: &Connection, text: &str) -> Out<bool> {
+pub fn is_sample(c: &Connection, text: &str) -> Out<bool> {
     Ok(db::setting(c, SAMPLE_TEXT)?.as_str().is_some_and(|s| s.trim() == text.trim()))
 }
 
@@ -195,12 +209,12 @@ pub fn save_input(c: &Connection, v: &Value) -> Rpc {
 
 fn reader<'a>(app: &App, base: NaiveDate, lang: &'a str) -> Reader<'a> {
     let texts = app.env().texts;
-    Reader { base, lang, own: ["name", "day", "came", "went", "rest", "note"].map(|k| texts.t(lang, &format!("columns.{k}"), &[])) }
+    Reader { base: words::year_until(base, app.now().date()), lang, own: ["name", "day", "came", "went", "rest", "note"].map(|k| texts.t(lang, &format!("columns.{k}"), &[])) }
 }
 
 /// The table to check, made anew from a table that was read.
-fn from_table(c: &Connection, base: NaiveDate, sample: bool, rows: Vec<Value>) -> Rpc {
-    let mut d = Draft { by: "table".into(), base: day::write(base), sample, dropped: 0, rows: vec![] };
+fn from_table(c: &Connection, base: NaiveDate, text: &str, rows: Vec<Value>) -> Rpc {
+    let mut d = Draft { by: "table".into(), base: day::write(base), sample: is_sample(c, text)?, text: text.into(), dropped: 0, full: false, rows: vec![] };
     d.add(&Book::load(c)?, rows);
     forget(c)?;
     d.keep(c)?;
@@ -220,7 +234,7 @@ pub fn read(app: &Arc<App>, v: &Value, now: NaiveDateTime) -> Rpc {
         Some(Ok(rows)) => app.write(|c| {
             not_reading(app, c)?;
             save_input(c, v)?;
-            from_table(c, base, is_sample(c, text)?, rows)
+            from_table(c, base, text, rows)
         }),
         None => {
             start(app, |c| {
@@ -249,7 +263,7 @@ pub fn read_file(app: &App, v: &Value, now: NaiveDateTime) -> Rpc {
         Ok(Found::Rows(rows)) if rows.is_empty() => Ok(json!({ "bad": bad("file", "bad.file_empty") })),
         Ok(Found::Rows(rows)) => app.write(|c| {
             not_reading(app, c)?;
-            from_table(c, base, false, rows)
+            from_table(c, base, "", rows)
         }),
     }
 }
@@ -354,12 +368,15 @@ fn finish(app: &App, c: &Connection, run: &str, answer: Option<Value>) -> Out<bo
     };
     let e = app.env();
     let names = [Kind::Annual, Kind::Am, Kind::Pm].map(|k| (k, e.texts.t(&e.lang, &format!("kind.{}", k.name()), &[])));
-    let base = form::date(&job["base"]).unwrap_or(app.now().date());
-    let (rows, dropped) = rows(&answer, &texts(&job).concat(), &names, base, &e.lang);
+    let today = app.now().date();
+    let base = form::date(&job["base"]).unwrap_or(today);
+    let text = texts(&job).concat();
+    let (rows, dropped) = rows(&answer, &text, &names, words::year_until(base, today), &e.lang);
     let done = job["done"].as_u64().unwrap_or(0) as usize;
     let sample = job["sample"] == true;
     let old = draft::load(c)?.filter(|_| done > 0);
-    let mut d = old.unwrap_or_else(|| Draft { by: "model".into(), base: job["base"].as_str().unwrap_or_default().into(), sample, dropped: 0, rows: vec![] });
+    let mut d = old.unwrap_or_else(|| Draft { by: "model".into(), base: job["base"].as_str().unwrap_or_default().into(), sample, text, dropped: 0, full: false, rows: vec![] });
+    d.full |= rows.len() + dropped as usize >= FOUND;
     d.dropped += dropped;
     d.add(&Book::load(c)?, rows);
     d.keep(c)?;

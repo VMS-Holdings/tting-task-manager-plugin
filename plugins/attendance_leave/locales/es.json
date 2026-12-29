@@ -174,6 +174,7 @@
     "clear_ask": "¿Vaciar la tabla de revisión?",
     "clear_body": "Se borran todas las líneas leídas. Los registros guardados no cambian.",
     "dropped": "{n, plural, one {# línea descartada por no estar en el texto} many {# líneas descartadas por no estar en el texto} other {# líneas descartadas por no estar en el texto}}",
+    "full": "Había mucho que leer y puede faltar alguna línea. Compáralo con tu texto.",
     "same": "{n, plural, one {# línea igual a lo que ya hay} many {# líneas iguales a lo que ya hay} other {# líneas iguales a lo que ya hay}}",
     "include": "Aplicar la línea de {name}",
     "drop": "Quitar esta línea",

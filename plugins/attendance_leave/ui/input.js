@@ -30,11 +30,13 @@ file.addEventListener('change', () => { const f = file.files[0]; file.value = ''
 /** Kept whenever the person stops for a moment. */
 function keepText(ms = 600) {
   clearTimeout(I.timer)
-  I.timer = setTimeout(async () => {
-    I.timer = null
-    const text = box.value
-    try { await call('input.save', { text, base: isDay(base.value) && base.value !== S.today ? base.value : null }); I.known = text; I.kept = turn } catch (e) { sayError(e) }
-  }, ms)
+  I.timer = setTimeout(saveText, ms)
+}
+async function saveText() {
+  clearTimeout(I.timer)
+  I.timer = null
+  const text = box.value
+  try { await call('input.save', { text, base: isDay(base.value) && base.value !== S.today ? base.value : null }); I.known = text; I.kept = turn } catch (e) { sayError(e) }
 }
 /** The text of the server comes in only when nothing here is newer. */
 function takeText(mine) {
@@ -92,10 +94,18 @@ async function sendFile(what, map) {
   if (!await mayReplace()) return
   const r = await call('read.file', { ...what, base: baseSent(), ...(map && { map }) })
   I.bad = r.bad?.file ?? r.bad?.map ?? null
-  if (r.by === 'text') { box.value = r.text; keepText(0); box.focus() }
+  if (r.by === 'text') addText(r.text)
   if (r.by === 'columns') I.file = { ...what, head: r.head, rows: r.rows, n: r.n, first: false, map: guessColumns(r.rows) }
   if (r.by === 'table') { I.file = null; U.applied = null }
   await load()
+}
+/** The text of a file goes under what is there. Only the sample gives way to it. */
+function addText(text) {
+  const had = S.input.sample && box.value === S.input.text ? '' : box.value.trimEnd()
+  box.value = had && had !== text.trimEnd() ? `${had}\n\n${text}` : text
+  box.scrollTop = box.scrollHeight
+  keepText(0)
+  box.focus()
 }
 addEventListener('dragover', (e) => { if (S && !P && e.dataTransfer?.types.includes('Files')) { e.preventDefault(); byId('app').classList.add('dropping') } })
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) byId('app').classList.remove('dropping') })
@@ -154,13 +164,14 @@ function drawDraft() {
     put('draft-place', h('div', { id: 'draft' }, h('div', { id: 'draft-head' }), h('div', { id: 'draft-links' }), h('ul', { id: 'draft-rows' }), h('div', { id: 'draft-more' }), h('footer', { id: 'draft-foot' })))
   }
   const byRow = new Map(d.rows.map((r) => [r.id, r]))
+  for (const id of D.late.keys()) if (!byRow.has(id)) D.late.delete(id)
   D.at = D.at.filter((id) => byRow.has(id))
   const fresh = d.rows.filter((r) => !D.at.includes(r.id))
   D.at.push(...fresh.filter((r) => r.state === 'fix').map((r) => r.id), ...fresh.filter((r) => r.state !== 'fix').map((r) => r.id))
   const rows = D.at.map((id) => byRow.get(id)), same = rows.filter((r) => r.state === 'same' && !D.open.has(r.id))
   const seen = rows.filter((r) => D.same || !same.includes(r)), n = d.rows.filter((r) => r.on && r.state !== 'fix').length
 
-  paint('draft-head', [d.dropped], () => [h('h3', {}, t('draft.title')), h('p', { class: 'hint' }, t('draft.hint')), d.dropped > 0 && h('p', { class: 'hint' }, t('draft.dropped', { n: d.dropped }))])
+  paint('draft-head', [d.dropped, d.full], () => [h('h3', {}, t('draft.title')), h('p', { class: 'hint' }, t('draft.hint')), d.dropped > 0 && h('p', { class: 'hint' }, t('draft.dropped', { n: d.dropped })), d.full && h('p', { class: 'warn' }, t('draft.full'))])
   drawLinks([...new Set(d.rows.filter((r) => !r.staff && !r.joined && r.who).map((r) => r.who))])
 
   const list = byId('draft-rows'), shown = seen.slice(0, D.max)
@@ -270,14 +281,19 @@ function draftForm(r) {
     }
   } }
 }
-/** Sends what was typed. Until the answer is drawn, the typed values are the ones that count. */
+/** Sends what was typed. What could not be sent stays typed, and the answer is false. */
 async function sendLate() {
   clearTimeout(D.timer)
-  if (!D.late.size) return
-  const sent = [...D.late]
-  try { for (const [id, set] of sent) await call('draft.set', { id, set }) } catch (e) { sayError(e) }
-  for (const [id, set] of sent) if (D.late.get(id) === set) D.late.delete(id)
+  if (!D.late.size) return true
+  let ok = true
+  try {
+    for (const [id, set] of [...D.late]) {
+      await call('draft.set', { id, set })
+      if (D.late.get(id) === set) D.late.delete(id)
+    }
+  } catch (e) { ok = false; sayError(e) }
   await load()
+  return ok
 }
 async function clearDraft() {
   if (!await confirmAsk(t('draft.clear_ask'), t('draft.clear_body'), t('draft.clear'), true)) return
@@ -286,14 +302,12 @@ async function clearDraft() {
 }
 const applyDraft = () => once('apply', async () => {
   document.activeElement?.blur()
-  await sendLate()
+  if (!await sendLate()) return
+  // The server clears the text only when the rows are from it, so it has to know the last one.
+  if (I.timer) await saveText()
   const r = await call('draft.apply')
   Object.assign(U, { applied: r, noUndo: false })
   U.input = null
-  clearTimeout(I.timer)
-  I.timer = null
-  box.value = I.known = ''
-  I.kept = turn
   await load()
   byId('applied').scrollIntoView({ block: 'nearest' })
 })

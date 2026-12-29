@@ -100,6 +100,7 @@ function weekdaysText(list) {
 }
 /** 8757 minutes are `145:57`. */
 const hours = (n) => `${Math.floor(Math.abs(n) / 60)}:${two(Math.abs(n) % 60)}`
+const clock = () => { const d = new Date(); return `${two(d.getHours())}:${two(d.getMinutes())}` }
 const minutesOf = (time) => { const [h, m] = time.split(':').map(Number); return h * 60 + m }
 /** `905`, `9:05` and `25:10` (ten past one on the next day), as a person writes them. Null: not a time. */
 function readTime(text) {

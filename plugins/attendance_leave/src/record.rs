@@ -97,16 +97,17 @@ pub fn read_fields(v: &Value) -> (Given, Bad) {
     (Given { came, went, same_day, rest, note: v["note"].as_str().unwrap_or_default().trim().to_string() }, wrong)
 }
 
-/// Puts going after coming, on the next day unless it was said not to be, and names what cannot be.
+/// Puts going after coming, on the next day unless it was said not to be, and names what cannot be. The same time twice is
+/// one stamp in both columns, not a whole day.
 pub fn settle(mut r: Rec, same_day: bool) -> Result<Rec, Bad> {
     if r.came.is_none() && r.went.is_none() {
         return Err(bad("came", "bad.no_times"));
     }
     if let (Some(came), Some(went)) = (r.came, r.went) {
-        if went <= came && same_day {
+        if went == came || (went < came && same_day) {
             return Err(bad("went", "bad.went_early"));
         }
-        let went = if went <= came { went + DAY } else { went };
+        let went = if went < came { went + DAY } else { went };
         r.went = Some(went);
         if went - came > DAY {
             return Err(bad("went", "bad.stay_long"));
@@ -151,7 +152,9 @@ pub fn over(was: Option<&Rec>, staff: i64, on: NaiveDate, g: &Given) -> Result<(
     let note = if g.note.is_empty() { was.note.clone() } else { g.note.clone() };
     let after = settle(Rec { came: g.came.or(was.came), went: g.went.or(was.went), rest: g.rest.or(was.rest), note, ..was.clone() }, g.same_day)?;
     let kept = |old: Option<i64>, new: Option<i64>| old.is_none() || old == new;
-    let fills = kept(was.came, after.came) && kept(was.went, after.went) && kept(was.rest, after.rest) && (was.note.is_empty() || was.note == after.note);
+    // Only the coming tells that a going was on the next day.
+    let went = was.went.map(|w| if was.came.is_none() && after.went == Some(w + DAY) { w + DAY } else { w });
+    let fills = kept(was.came, after.came) && kept(went, after.went) && kept(was.rest, after.rest) && (was.note.is_empty() || was.note == after.note);
     let state = if after == *was { "same" } else if fills { "fill" } else { "change" };
     Ok((state, after))
 }

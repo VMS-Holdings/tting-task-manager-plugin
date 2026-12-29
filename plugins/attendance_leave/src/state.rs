@@ -51,13 +51,14 @@ pub fn read(app: &App, v: &Value, now: NaiveDateTime) -> Rpc {
     let last = day::month_end(month);
     let days: Vec<Value> = day::each(month, last).map(|d| json!({ "day": day::write(d), "weekday": day::weekday(d), "holiday": b.holidays.get(&d).map(|h| &h.0), "today": d == today })).collect();
     let input = db::setting(&c, reader::INPUT)?;
+    let text = input["text"].as_str().unwrap_or_default();
     Ok(json!({
-        "rev": db::rev(&c)?, "today": day::write(today), "now": day::write_time(day::minutes(now)), "month": day::write_month(month), "months": { "first": r.months().first().map(|m| day::write_month(*m)) },
+        "rev": db::rev(&c)?, "today": day::write(today), "month": day::write_month(month), "months": { "first": r.months().first().map(|m| day::write_month(*m)) },
         "sample": sample::there(&c)?, "settings": b.rules.json(), "staff": b.staff.iter().map(|s| staff::json(&c, &b, s, now)).collect::<Out<Vec<Value>>>()?, "holidays": holidays(&b),
         "days": days, "until": r.judged(month, today).map(|x| day::write(x.1)), "records": r.each().filter(|x| month <= x.day && x.day <= last).count(),
         "rows": m.json(&b), "issues": issue::list(&b, &r, &m, now),
         "as_of": day::write(as_of), "balances": balances(&b, as_of), "leaves": leaves(&b).into_iter().map(|l| b.leave_json(l)).collect::<Vec<_>>(),
-        "input": { "text": input["text"].as_str().unwrap_or_default(), "base": input["base"] }, "reading": reader::json(app, &c)?, "draft": draft::json(&c, &b, now)?, "undo": draft::can_undo(&c)?,
+        "input": { "text": text, "base": input["base"], "sample": reader::is_sample(&c, text)? }, "reading": reader::json(app, &c)?, "draft": draft::json(&c, &b, now)?, "undo": draft::can_undo(&c)?,
         "review": review::kept(&c, &b, &r, month)?, "reviewing": review::json(app, month),
     }))
 }

@@ -174,6 +174,7 @@
     "clear_ask": "要清空确认表吗？",
     "clear_body": "读取到的各行都会删除。已保存的记录不变。",
     "dropped": "{n, plural, other {有 # 条在原文中找不到，已去掉}}",
+    "full": "要读取的内容较多，可能有遗漏。请与原文对照。",
     "same": "{n, plural, other {有 # 行与已有记录相同}}",
     "include": "录入{name}的这一行",
     "drop": "去掉这一行",

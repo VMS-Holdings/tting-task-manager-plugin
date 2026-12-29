@@ -1,5 +1,5 @@
 //! Days and times of this computer, as `YYYY-MM-DD` and `HH:MM`.
-use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, Timelike};
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub const DAY: i64 = 1440;
@@ -47,10 +47,6 @@ pub fn write_time(minutes: i64) -> String {
 /// A length of time as `8:17`.
 pub fn write_length(minutes: i64) -> String {
     format!("{}{}:{:02}", if minutes < 0 { "-" } else { "" }, minutes.abs() / 60, minutes.abs() % 60)
-}
-
-pub fn minutes(t: NaiveDateTime) -> i64 {
-    i64::from(t.hour() * 60 + t.minute())
 }
 
 /// Monday of the week the day is in.

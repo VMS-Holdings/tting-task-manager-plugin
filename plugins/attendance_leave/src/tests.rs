@@ -148,6 +148,17 @@ fn a_shorter_day_keeps_its_planned_rest() {
 }
 
 #[test]
+fn a_night_shift_begun_after_midnight_is_late_not_early() {
+    let app = today();
+    let id = call(&app, "staff.save", json!({ "name": "가람", "joined": "2026-01-05", "weekdays": [1, 2, 3, 4, 5], "starts": "22:00", "ends": "06:00" }))["id"].as_i64().unwrap();
+    for (came, went, next, late, early) in [("00:10", "06:00", false, 130, 0), ("00:10", "05:00", false, 130, 60), ("22:30", "06:00", true, 30, 0), ("21:50", "05:30", true, 0, 30), ("", "05:00", false, 0, 60), ("", "05:00", true, 0, 60)] {
+        call(&app, "record.save", json!({ "staff": id, "day": "2026-12-22", "came": came, "went": went, "next": next, "rest": null, "note": null }));
+        let c = cell(&app, "가람", "2026-12-22");
+        assert_eq!((&c["late"], &c["early"]), (&json!(late), &json!(early)), "{came}-{went}");
+    }
+}
+
+#[test]
 fn half_a_day_off_moves_the_planned_times() {
     let mut s = Staff::new(1, "a", d("2026-01-01"));
     let of = |s: &Staff, half| {
@@ -264,6 +275,14 @@ fn grants_leave_by_the_first_day_and_by_the_year() {
     assert_eq!([of(Basis::Fiscal, "2023-05-01", "2025-06-01"), of(Basis::Fiscal, "2023-05-01", "2027-06-01")], [1500, 1600]);
     // Nothing is granted after the last day.
     assert_eq!(accrual::granted(d("2026-06-10"), Some(d("2026-09-10")), &rules(Basis::Joined, false), d("2026-12-29")), 300);
+}
+
+#[test]
+fn who_joined_on_the_first_of_january_gets_the_same_on_both_bases() {
+    for on in ["2020-06-01", "2021-06-01", "2022-06-01", "2023-06-01", "2025-06-01", "2060-06-01"] {
+        let of = |basis| accrual::granted(d("2020-01-01"), None, &rules(basis, false), d(on));
+        assert_eq!(of(Basis::Fiscal), of(Basis::Joined), "{on}");
+    }
 }
 
 #[test]
@@ -535,6 +554,84 @@ fn a_failed_reading_keeps_what_was_read_and_goes_on_from_there() {
     assert_eq!((&s["reading"], list(&s["draft"], "rows").len()), (&json!(null), 2));
 }
 
+#[test]
+fn applying_keeps_what_is_not_read_yet() {
+    let app = with_sample();
+    let text = format!("김하늘: 2026-12-24 18:20 퇴근\n{}박도윤: 2026-12-28 10:00 출근", "점심은 어디로 갈까요?\n".repeat(400));
+    let row = |name: &str, day: &str, came: Value, went: Value, quote: &str| json!({ "records": [{ "name": name, "day": day, "came": came, "went": went, "next_day": false, "quote": quote }], "leaves": [] });
+    let (a, last) = (row("김하늘", "2026-12-24", json!(null), json!("18:20"), "18:20 퇴근"), row("박도윤", "2026-12-28", json!("10:00"), json!(null), "10:00 출근"));
+    model(&app, move |n, _| if n == 0 { Ok(a.clone()) } else { Err("no answer".into()) });
+    let before = read_text(&app, &text);
+    call(&app, "draft.apply", json!({}));
+    let s = state(&app);
+    assert_eq!((&s["draft"], &s["reading"]["state"], &s["reading"]["done"], &s["input"]["text"]), (&json!(null), &json!("failed"), &json!(1), &json!(text)));
+    call(&app, "undo", json!({}));
+    let s = state(&app);
+    assert_eq!((&s["draft"], &s["input"], list(&s["draft"], "rows").len()), (&before["draft"], &before["input"], 1));
+
+    call(&app, "draft.apply", json!({}));
+    model(&app, move |_, i| Ok(if i["text"].as_str().unwrap().contains("박도윤") { last.clone() } else { json!({ "records": [], "leaves": [] }) }));
+    call(&app, "read.resume", json!({}));
+    let s = read_all(&app);
+    assert_eq!((&s["reading"], list(&s["draft"], "rows").len(), &s["draft"]["rows"][0]["who"]), (&json!(null), 1, &json!("박도윤")));
+    call(&app, "draft.apply", json!({}));
+    assert_eq!(state(&app)["input"]["text"], "");
+}
+
+#[test]
+fn applying_keeps_a_text_the_rows_are_not_from() {
+    let app = with_sample();
+    call(&app, "input.save", json!({ "text": "아직 읽지 않은 글", "base": null }));
+    file(&app, "a.csv", "이름,날짜,퇴근\n김하늘,2026-12-24,18:20\n".as_bytes(), json!(null));
+    call(&app, "draft.apply", json!({}));
+    assert_eq!(state(&app)["input"]["text"], "아직 읽지 않은 글");
+}
+
+#[test]
+fn reads_every_line_of_many_short_ones() {
+    let app = today();
+    let answer = |i: &Value| {
+        let row = |l: &str| json!({ "name": l.split(' ').next(), "date_words": null, "day": "2026-12-28", "came": "09:00", "went": null, "next_day": false, "quote": l });
+        json!({ "records": i["text"].as_str().unwrap().lines().map(row).take(100).collect::<Vec<_>>(), "leaves": [] })
+    };
+    model(&app, move |_, i| Ok(answer(i)));
+    let s = read_text(&app, &(0..250).map(|n| format!("직원{n:03} 9:{:02} 출근\n", n % 60)).collect::<String>());
+    assert_eq!((list(&s["draft"], "rows").len(), &s["draft"]["dropped"]), (250, &json!(0)));
+    // A week on one line is up to five records.
+    let week = "가람 월 9:00-18:00 화 9:00-18:00 수 9:00-18:00 목 9:00-18:00 금 9:00-18:00\n";
+    assert!(reader::pieces(&week.repeat(40)).iter().all(|p| p.lines().count() <= 20));
+}
+
+#[test]
+fn tells_when_an_answer_was_as_long_as_it_may_be() {
+    let app = today();
+    let of = |n: usize| {
+        let row = json!({ "name": "가람", "date_words": null, "day": null, "came": "09:00", "went": null, "next_day": false, "quote": "모두 9시" });
+        model(&app, move |_, _| Ok(json!({ "records": vec![row.clone(); n], "leaves": [] })));
+        read_text(&app, "모두 9시에 왔어요")["draft"]["full"].clone()
+    };
+    assert_eq!((of(99), of(100)), (json!(false), json!(true)));
+}
+
+#[test]
+fn a_day_without_a_year_is_the_one_nearest_to_the_base() {
+    let app = today();
+    person(&app, "가람", "2020-01-05");
+    let of = |base: &str, day: &str| {
+        let (quote, words) = (format!("{day} 09:00 출근"), day.to_string());
+        model(&app, move |_, _| Ok(json!({ "records": [{ "name": "가람", "date_words": words, "day": null, "came": "09:00", "went": null, "next_day": false, "quote": quote }], "leaves": [] })));
+        call(&app, "read", json!({ "text": format!("가람: {day} 09:00 출근"), "base": base }));
+        let read = read_all(&app)["draft"]["rows"][0]["day"].clone();
+        call(&app, "read", json!({ "text": format!("이름,날짜,출근\n가람,{day},09:00\n"), "base": base }));
+        assert_eq!(state(&app)["draft"]["rows"][0]["day"], read, "{base} {day}");
+        read
+    };
+    let table = [("2026-12-27", "12/29", "2026-12-29"), ("2026-12-27", "12/30", "2025-12-30"), ("2026-12-29", "12/28", "2026-12-28"), ("2025-01-10", "12/28", "2024-12-28"), ("2025-01-10", "1/13", "2025-01-13")];
+    for (base, day, date) in table {
+        assert_eq!(of(base, day), date, "{base} {day}");
+    }
+}
+
 /// A model that answers only when it is let go.
 fn held(app: &Arc<App>, answer: Value) -> (Arc<Mutex<Vec<Value>>>, Arc<Mutex<bool>>) {
     let go = Arc::new(Mutex::new(false));
@@ -654,6 +751,75 @@ fn puts_the_rows_of_one_day_together() {
     let r = edited(json!({ "came": "22:00", "went": "06:00", "next": false }));
     assert_eq!((problem(&r, "went"), &r["next"], &r["on"]), ("bad.went_early".into(), &json!(false), &json!(false)));
     assert_eq!(edited(json!({ "went": "07:00" }))["next"], true);
+}
+
+#[test]
+fn a_row_turned_off_stays_by_itself() {
+    let app = with_sample();
+    let rows = paste(&app, "이름,날짜,퇴근\n하늘이,2026-12-24,21:00\n김하늘,2026-12-24,18:20\n");
+    call(&app, "draft.set", json!({ "id": rows[0]["id"], "set": { "on": false } }));
+    call(&app, "draft.link", json!({ "who": "하늘이", "staff": id_of(&app, "김하늘") }));
+    assert_eq!(list(&state(&app)["draft"], "rows").len(), 2);
+    call(&app, "draft.apply", json!({}));
+    assert_eq!(cell(&app, "김하늘", "2026-12-24")["went"], "18:20");
+}
+
+#[test]
+fn the_same_time_twice_is_not_a_whole_day() {
+    let app = today();
+    person(&app, "가람", "2026-01-05");
+    let rows = paste(&app, "이름,날짜,출근,퇴근\n가람,2026-12-28,09:00,09:00\n가람,2026-12-24,09:00,09:00\n가람,2026-12-24,18:00,18:00\n");
+    assert_eq!((problem(&rows[0], "went"), &rows[0]["on"]), ("bad.went_early".into(), &json!(false)));
+    assert_eq!((&rows[1]["after"]["came"], &rows[1]["after"]["went"], &rows[1]["next"]), (&json!("09:00"), &json!("18:00"), &json!(false)));
+    call(&app, "draft.set", json!({ "id": rows[0]["id"], "set": { "next": true } }));
+    assert_eq!(state(&app)["draft"]["rows"][0]["state"], "new");
+}
+
+#[test]
+fn the_coming_of_a_night_fills_a_blank() {
+    let app = today();
+    let id = person(&app, "가람", "2026-01-05");
+    record(&app, id, "2026-12-22", "", "06:00");
+    let rows = paste(&app, "이름,날짜,출근\n가람,2026-12-22,22:00\n");
+    assert_eq!((&rows[0]["state"], &rows[0]["on"], &rows[0]["after"]["next"]), (&json!("fill"), &json!(true), &json!(true)));
+    let rows = paste(&app, "이름,날짜,출근,퇴근\n가람,2026-12-22,22:00,07:00\n");
+    assert_eq!(rows[0]["state"], "change");
+}
+
+#[test]
+fn a_name_that_is_told_leaves_the_rows_with_a_person() {
+    let app = today();
+    let (a, b) = (person(&app, "가람", "2026-01-05"), person(&app, "나루", "2026-01-05"));
+    let rows = paste(&app, "이름,날짜,출근\n민수,2026-12-21,09:00\n민수,2026-12-23,09:00\n");
+    call(&app, "draft.set", json!({ "id": rows[0]["id"], "set": { "staff": a } }));
+    call(&app, "draft.link", json!({ "who": "민수", "staff": b }));
+    let s = state(&app);
+    assert_eq!((&s["draft"]["rows"][0]["staff"], &s["draft"]["rows"][1]["staff"]), (&json!(a), &json!(b)));
+}
+
+#[test]
+fn taking_back_leaves_a_person_who_was_changed() {
+    let app = today();
+    let add = || {
+        paste(&app, "이름,날짜,출근\n새로미,2026-12-28,09:00\n");
+        call(&app, "draft.link", json!({ "who": "새로미", "joined": "2026-12-01" }));
+        call(&app, "draft.apply", json!({}));
+        id_of(&app, "새로미")
+    };
+    let names = || list(&state(&app), "staff").iter().map(|s| s["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let id = add();
+    call(&app, "staff.save", json!({ "id": id, "starts": "10:00", "ends": "19:00" }));
+    assert_eq!(call(&app, "undo", json!({})), json!({ "undone": 1, "kept": 1 }));
+    assert_eq!(names(), ["새로미"]);
+    call(&app, "staff.delete", json!({ "id": id }));
+    call(&app, "draft.clear", json!({}));
+
+    // Nor is another one taken for the person who was added.
+    let id = add();
+    call(&app, "staff.delete", json!({ "id": id }));
+    assert!(person(&app, "나루", "2026-01-05") > id);
+    call(&app, "undo", json!({}));
+    assert_eq!(names(), ["나루"]);
 }
 
 #[test]

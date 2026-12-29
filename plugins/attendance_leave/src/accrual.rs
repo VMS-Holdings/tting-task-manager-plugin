@@ -49,7 +49,9 @@ fn service(joined: NaiveDate, last: Option<NaiveDate>, rules: &Rules, upto: Naiv
     } else {
         let january = |f: i64| day::in_month((i64::from(joined.year()) + f) * 12, 1).unwrap_or(joined);
         let years = (1..).map(|f| (f, january(f))).take_while(|(_, from)| *from <= upto);
-        let days = |f: i64| if f == 1 { first_fiscal(joined, rules.half) } else { MOST.min(1500 + (f / 2 - 1) * 100) };
+        // From the first of January on, the first year is a whole one.
+        let whole = joined.ordinal() == 1;
+        let days = |f: i64| if f == 1 { first_fiscal(joined, rules.half) } else { MOST.min(1500 + if whole { (f - 1) / 2 } else { f / 2 - 1 } * 100) };
         out.extend(years.map(|(f, from)| Grant::new("fiscal", days(f), from, january(f + 1))));
     }
     out.retain(|g| g.from <= upto && last.is_none_or(|l| g.from <= l));

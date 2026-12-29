@@ -80,13 +80,13 @@ function timeFields(state, { now = false, was = null, guess = true, changed = ()
   const next = h('input', { type: 'checkbox', checked: state.next, 'data-field': 'next', onchange: (e) => { state.next = e.target.checked; touched = true; changed() } })
   const settle = () => {
     const a = readTime(state.came || was?.came || ''), b = readTime(state.went ?? '')
-    if (!touched && a && b) state.next = state.next || minutesOf(b.time) <= minutesOf(a.time)
+    if (!touched && a && b) state.next = state.next || minutesOf(b.time) < minutesOf(a.time)
     if (!state.went) state.next = false
     next.checked = state.next
     changed()
   }
   const came = timeInput(state, 'came', { onsettle: settle, placeholder: was?.came ?? '--:--' }), went = timeInput(state, 'went', { onsettle: settle, placeholder: was?.went ?? '--:--' })
-  const nowBtn = (el, name) => now && btn(t('record.now'), () => { state[name] = el.value = S.now; el.removeAttribute('aria-invalid'); settle() }, 'small', { 'data-key': 'now-' + name })
+  const nowBtn = (el, name) => now && btn(t('record.now'), () => { state[name] = el.value = clock(); el.removeAttribute('aria-invalid'); settle() }, 'small', { 'data-key': 'now-' + name })
   return [
     h('div', { class: 'field' }, h('label', { class: 'name', for: 'f-came' }, t('record.came')), h('span', { class: 'withbtn' }, Object.assign(came, { id: 'f-came' }), nowBtn(came, 'came')), reason('came')),
     h('div', { class: 'field' }, h('label', { class: 'name', for: 'f-went' }, t('record.went')), h('span', { class: 'withbtn' }, Object.assign(went, { id: 'f-went' }), nowBtn(went, 'went')), reason('went'), h('label', { class: 'check' }, next, t('common.next_day'))),

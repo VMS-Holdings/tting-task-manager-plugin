@@ -26,7 +26,9 @@ const FOLLOW: &str = "stock_congress_follow";
 const TRADES: usize = 100;
 /// Of each report when nothing was searched for: a single one can list thousands of trades.
 const TRADES_EACH: usize = 8;
-const CARD_ORDERS: usize = 20;
+/// The app shows twelve rows of a card, so orders share rows and the limits always fit.
+const ORDERS_A_ROW: usize = 10;
+const ORDER_ROWS: usize = 8;
 
 struct Act {
     tool: &'static str,
@@ -90,7 +92,7 @@ const ACTS: [Act; 11] = [
     Act {
         tool: PLAN,
         name: "draft",
-        does: "Writes that split as an order sheet. It replaces the sheet that waits. Nothing is bought yet.",
+        does: "Writes that split as an order sheet. It replaces the sheet that waits. Nothing is bought yet, and a budget or limit it changes stays only once an order of it is approved.",
         needs: &["from"],
         may: SPLIT,
         ask: false,
@@ -206,7 +208,7 @@ fn edit_plan() -> Value {
             "investor": text_of("Whose holdings to follow: a person, a firm or a CIK, as for stock_investor"),
             "top": number("How many of the largest holdings (default 5, at most 30)"),
             "budget": number("All the money put in, in the account's currency. The budget so far when omitted."),
-            "currency": { "type": "string", "enum": plan::CURRENCIES, "description": "Only while nothing is held" },
+            "currency": { "type": "string", "enum": plan::CURRENCIES, "description": "Only before the first trade of the account" },
             "cash_pct": number("Percent of the account kept as cash. Changes the user's limit: leave it out unless the user said this number."),
             "max_pct": number("Most percent of the account in one stock. Changes the user's limit: leave it out unless the user said this number."),
             "side": { "type": "string", "enum": ["buy", "sell"] },
@@ -270,7 +272,7 @@ pub fn list(outside: bool) -> Vec<Value> {
             json!({
                 "find": text_of("A member's name, a seat such as CA11, or a ticker"),
                 "followed": { "type": "boolean", "description": "Only the members the user follows" },
-                "days": { "type": "integer", "minimum": 1, "maximum": 400, "description": "Filed within so many days (default 45)" },
+                "days": { "type": "integer", "minimum": 1, "maximum": 400, "description": "Filed within so many days (default 45). Older reports than `covers_from` are not here." },
             }),
             &[],
         ),
@@ -536,12 +538,26 @@ fn congress(store: &Store, args: &Value) -> Rpc {
         filings.iter().map(|f| f.trades.len()).sum()
     };
     trades.truncate(TRADES);
-    let said = format!(
+    let mut said = format!(
         "{} reports · {total} trades, {} of them here",
         filings.len(),
         trades.len()
     );
-    answer(said, json!({ "reports": reports, "trades": trades }))
+    let from = desk::covered_from(store);
+    let asked = args["days"].as_i64().map(|d| {
+        (desk::us_today(Utc::now()) - chrono::Duration::days(d.clamp(1, 400))).to_string()
+    });
+    if let (Some(from), Some(asked)) = (&from, &asked)
+        && asked < from
+    {
+        said += &format!(
+            ". Reports filed before {from} were not read, so this is not the whole time asked for"
+        );
+    }
+    answer(
+        said,
+        json!({ "reports": reports, "trades": trades, "covers_from": from }),
+    )
 }
 
 /// What needs only the plugin's file. `None` for the tools that need the app.
@@ -616,62 +632,48 @@ impl Card {
 }
 
 fn order_line(o: &plan::Order, currency: &str) -> String {
-    format!(
-        "{} {} · {}",
-        o.ticker,
-        o.name,
-        plan::money(o.amount, currency)
-    )
+    let name: String = o.name.chars().take(60).collect();
+    format!("{} {name} · {}", o.ticker, plan::money(o.amount, currency))
 }
 
 fn card_of(app: &App, act: &Act, args: &Value) -> Result<Card, (i64, String)> {
     if act.tool == PLAN {
         let store = app.store();
-        let currency = store.account().map_or("USD".to_string(), |a| a.currency);
+        let acct = store.account();
         if act.name == "reset" {
-            let total = store.account().map_or(0.0, |a| a.total());
+            let total = acct.ok().flatten().map_or("-".to_string(), |a| {
+                plan::money(a.total().round(), &a.currency)
+            });
             return Ok(Card {
                 title: "card.reset",
-                rows: vec![("plan.total", plan::money(total.round(), &currency))],
+                rows: vec![("plan.total", total)],
                 note: "card.reset_note",
             });
         }
-        let list = desk::waiting(&store, &desk::ids(args));
+        let acct = acct.map_err(tell)?.ok_or(tell("error.no_orders"))?;
+        let list = desk::waiting(&store, desk::ids(args)?.as_deref());
         if list.is_empty() {
             return Err(tell("error.no_orders"));
         }
-        let key = |o: &plan::Order| {
-            if o.side == "sell" {
-                "plan.sell"
-            } else {
-                "plan.buy"
-            }
-        };
-        let mut rows: Vec<(&'static str, String)> = list
-            .iter()
-            .take(CARD_ORDERS)
-            .map(|o| (key(o), order_line(o, &currency)))
-            .collect();
-        for side in ["plan.sell", "plan.buy"] {
-            let rest: Vec<&plan::Order> = list
-                .iter()
-                .skip(CARD_ORDERS)
-                .filter(|o| key(o) == side)
-                .collect();
-            if !rest.is_empty() {
-                let sum: f64 = rest.iter().map(|o| o.amount).sum();
-                rows.push((
-                    side,
-                    format!("+{} · {}", rest.len(), plan::money(sum, &currency)),
-                ));
-            }
+        let currency = &acct.currency;
+        let mut rows: Vec<(&'static str, String)> = Vec::new();
+        for (key, sell) in [("plan.sell", true), ("plan.buy", false)] {
+            let of: Vec<&plan::Order> =
+                list.iter().filter(|o| (o.side == "sell") == sell).collect();
+            rows.extend(of.chunks(ORDERS_A_ROW).map(|part| {
+                let lines: Vec<String> = part.iter().map(|o| order_line(o, currency)).collect();
+                (key, lines.join("\n"))
+            }));
+        }
+        if rows.len() > ORDER_ROWS {
+            return Err(tell(
+                "Too many orders for one card. Approve them in parts, with `ids`.",
+            ));
         }
         // A draft may have changed the limits, so they are part of what is approved.
-        if let Some(a) = store.account() {
-            rows.push(("plan.budget", plan::money(a.budget, &currency)));
-            rows.push(("plan.max_pct", a.max_pct.to_string()));
-            rows.push(("plan.cash_pct", a.cash_pct.to_string()));
-        }
+        rows.push(("plan.budget", plan::money(acct.budget, currency)));
+        rows.push(("plan.max_pct", acct.max_pct.to_string()));
+        rows.push(("plan.cash_pct", acct.cash_pct.to_string()));
         return Ok(Card {
             title: "card.orders",
             rows,
@@ -799,14 +801,16 @@ fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             )
         }
         "draft" => {
-            let v = price_currency(app.call("plan_draft", &args)?);
-            answer(
+            let v = price_currency(desk::plan_draft(app, &args, true)?);
+            let said = if count(&v, "waiting") == 0 {
+                "No orders: the account matches this split already, or no share of it reaches the smallest order. The budget and the limits stay as they were.".to_string()
+            } else {
                 format!(
-                    "Drafted. {}. Nothing is bought until the user approves.",
+                    "Drafted. {}. Nothing is bought until the user approves. When the user refuses the whole sheet, the budget and the limits go back too.",
                     held(&v)
-                ),
-                v,
-            )
+                )
+            };
+            answer(said, v)
         }
         "order" => {
             let v = price_currency(app.call("plan_order", &args)?);
@@ -904,6 +908,13 @@ fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
         );
     }
     let act = find(name, args)?;
+    let mut args = args.clone();
+    if act.tool == PLAN && act.name == "approve" {
+        // Only what the card showed: a draft that runs meanwhile makes other orders.
+        let list = desk::waiting(&app.store(), desk::ids(&args)?.as_deref());
+        args["ids"] = json!(list.iter().map(|o| o.id).collect::<Vec<_>>());
+    }
+    let args = &args;
     if act.ask {
         let now = card_of(app, act, args)?.stamp();
         match stamp {
@@ -1162,9 +1173,31 @@ mod tests {
                 .1
                 .contains("approval")
         );
+        // The sheet was replaced after the card was shown.
+        let other = plan::Order {
+            ticker: "MSFT".into(),
+            amount: 900_000.0,
+            ..desk::waiting(&store, None).remove(0)
+        };
+        let many: Vec<plan::Order> = (0..45).map(|_| other.clone()).collect();
+        store
+            .save_account(&acct, store::Orders::Sheet(&many), "2026-12-29T00:00:01Z")
+            .unwrap();
+        assert!(call(&app, PLAN, &args, Some(&shown["stamp"])).is_err());
+        assert_eq!(desk::waiting(&store, None).len(), 45);
+        let rows = card(&app, PLAN, &args, "ko").unwrap()["rows"].clone();
+        assert!(rows.as_array().unwrap().len() <= 12);
+        assert_eq!(rows.to_string().matches("MSFT").count(), 45);
+        store
+            .save_account(
+                &acct,
+                store::Orders::Sheet(&many[..1]),
+                "2026-12-29T00:00:02Z",
+            )
+            .unwrap();
         let r = call(&app, PLAN, &json!({ "action": "refuse" }), None).unwrap();
         assert_eq!(r["result"]["done"].as_array().unwrap().len(), 1);
-        assert_eq!(store.account().unwrap().cash, 5_000_000.0);
+        assert_eq!(store.account().unwrap().unwrap().cash, 5_000_000.0);
         assert!(call(&app, PLAN, &args, Some(&shown["stamp"])).is_err());
     }
 

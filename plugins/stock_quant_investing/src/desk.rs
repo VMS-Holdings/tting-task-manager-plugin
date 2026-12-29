@@ -1,8 +1,8 @@
 //! The investors, House trades and budget screens: what they call, and the hourly look for new House reports.
 use crate::app::{App, lock};
-use crate::collect::{Http, par_map};
+use crate::collect::{Http, cross, par_map};
 use crate::house::{self, Filing};
-use crate::plan::{self, Account, Order, Priced, Target};
+use crate::plan::{self, Account, Order, Priced, Target, Terms};
 use crate::sec::{self, KNOWN, Sec};
 use crate::store::{Orders, Store, clean_ticker, guess_market};
 use crate::vault::Texts;
@@ -73,7 +73,7 @@ fn stamp(now: DateTime<Utc>) -> String {
     now.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
-fn us_today(now: DateTime<Utc>) -> NaiveDate {
+pub fn us_today(now: DateTime<Utc>) -> NaiveDate {
     now.with_timezone(&chrono_tz::America::New_York)
         .date_naive()
 }
@@ -88,7 +88,16 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         "investor" => investor(app, text(args, "cik").unwrap_or_default()),
         "investor_find" => investor_find(app, text(args, "name").unwrap_or_default()),
         "contact_set" => contact_set(&app.store(), text(args, "email").unwrap_or_default()),
-        "congress" => Ok(congress(app, args)),
+        "congress" => {
+            let v = congress(app, args);
+            // From now on the hourly look runs and tells about new reports.
+            if app.store().get("house_opened").is_none() {
+                app.store()
+                    .put("house_opened", &json!(true))
+                    .map_err(user)?;
+            }
+            Ok(v)
+        }
         "congress_filing" => app
             .store()
             .filing(text(args, "id").unwrap_or_default())
@@ -96,10 +105,10 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
             .ok_or(user("error.not_found")),
         "congress_follow" => congress_follow(&app.store(), args),
         "plan_preview" => plan_preview(app, args),
-        "plan_draft" => plan_draft(app, args),
+        "plan_draft" => plan_draft(app, args, false),
         "plan_order" => plan_order(app, args),
         "account" => account(app),
-        "order_decide" => order_decide(app, &ids(args), args["approve"] == true),
+        "order_decide" => order_decide(app, ids(args)?.as_deref(), args["approve"] == true),
         "account_reset" => account_reset(app),
         _ => Err((-32601, format!("method not found: {method}"))),
     }
@@ -332,13 +341,14 @@ fn sweep_due(app: &App, now: DateTime<Utc>) -> bool {
 
 /// Every minute from the app. Nothing is fetched until the person has opened the House trades once.
 pub fn tick(app: &Arc<App>, now: DateTime<Utc>) {
-    let opened = app
-        .store()
-        .get("house")
-        .is_some_and(|h| h["checked_at"].is_string());
-    if opened && app.cfg_str("congress_alert", "all") != "off" && sweep_due(app, now) {
+    if opened(&app.store()) && app.cfg_str("congress_alert", "all") != "off" && sweep_due(app, now)
+    {
         look(app, now);
     }
+}
+
+fn opened(store: &Store) -> bool {
+    store.get("house_opened").is_some()
 }
 
 fn look(app: &Arc<App>, now: DateTime<Utc>) {
@@ -354,8 +364,9 @@ fn look(app: &Arc<App>, now: DateTime<Utc>) {
         };
     }
     let app = app.clone();
+    let telling = opened(&app.store());
     thread::spawn(move || {
-        let r = catch_unwind(AssertUnwindSafe(|| sweep(&app, now)))
+        let r = catch_unwind(AssertUnwindSafe(|| sweep(&app, now, telling)))
             .unwrap_or_else(|_| Err("error.crashed".into()));
         let mut s = lock(&app.desk.sweep);
         s.running = false;
@@ -363,7 +374,7 @@ fn look(app: &Arc<App>, now: DateTime<Utc>) {
     });
 }
 
-fn sweep(app: &Arc<App>, now: DateTime<Utc>) -> Result<(), String> {
+fn sweep(app: &Arc<App>, now: DateTime<Utc>, telling: bool) -> Result<(), String> {
     let (store, http) = (app.store(), &app.desk.http);
     let mut state = store.get("house").unwrap_or_else(|| json!({}));
     let last = state["checked_at"]
@@ -383,6 +394,20 @@ fn sweep(app: &Arc<App>, now: DateTime<Utc>) -> Result<(), String> {
         }
     }
     lock(&app.desk.sweep).total = fresh.len();
+    // Written down before the reading, so that a report is still told of when the app closes in the middle.
+    let mut untold = strings(&state["untold"]);
+    if let Some(last) = last.as_deref().filter(|_| telling) {
+        // The Clerk may list a report a few days after its filing date.
+        let from = NaiveDate::parse_from_str(last, "%Y-%m-%d")
+            .map_or(last.to_string(), |d| (d - Days::days(5)).to_string());
+        for f in fresh.iter().filter(|f| f.filed >= from) {
+            if !untold.contains(&f.id) {
+                untold.push(f.id.clone());
+            }
+        }
+        state["untold"] = json!(untold);
+        store.put("house", &state)?;
+    }
     let done = AtomicUsize::new(0);
     let read = par_map(&fresh, 2, |f| {
         thread::sleep(Duration::from_millis(250));
@@ -398,22 +423,44 @@ fn sweep(app: &Arc<App>, now: DateTime<Utc>) -> Result<(), String> {
             state["stamps"][k] = v;
         }
     }
+    let (news, unread): (Vec<_>, Vec<_>) = untold
+        .into_iter()
+        .map(|id| (store.filing(&id), id))
+        .partition(|(f, _)| f.is_some());
+    state["untold"] = json!(unread.iter().map(|x| &x.1).collect::<Vec<_>>());
     state["checked_at"] = json!(stamp(now));
-    store.put("house", &state)?;
-    let got: Vec<Filing> = read.into_iter().flatten().collect();
-    if let Some(last) = last {
-        // The Clerk may list a report a few days after its filing date.
-        let from = NaiveDate::parse_from_str(&last, "%Y-%m-%d")
-            .map_or(last, |d| (d - Days::days(5)).to_string());
-        let news: Vec<&Filing> = got.iter().filter(|f| f.filed >= from).collect();
-        tell(app, &store, &news);
+    if last.is_none_or(|l| l < since) || state["from"].is_null() {
+        state["from"] = json!(since);
     }
-    Ok(())
+    store.put("house", &state)?;
+    tell(
+        app,
+        &store,
+        &news.iter().filter_map(|x| x.0.as_ref()).collect::<Vec<_>>(),
+    );
+    read.into_iter().find_map(Result::err).map_or(Ok(()), Err)
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str().map(String::from))
+        .collect()
+}
+
+/// The filing date from which every report is here.
+pub fn covered_from(store: &Store) -> Option<String> {
+    Some(store.get("house")?["from"].as_str()?.to_string())
 }
 
 fn tell(app: &App, store: &Store, news: &[&Filing]) {
     let follows = store.follows();
-    let only_followed = app.cfg_str("congress_alert", "all") == "followed";
+    let alert = app.cfg_str("congress_alert", "all");
+    if alert == "off" {
+        return;
+    }
+    let only_followed = alert == "followed";
     let news: Vec<&Filing> = news
         .iter()
         .copied()
@@ -480,10 +527,9 @@ fn default_currency(lang: &str) -> &'static str {
     }
 }
 
-fn account_of(app: &App, store: &Store) -> Account {
-    store
-        .account()
-        .unwrap_or_else(|| Account::new(default_currency(&app.output_lang())))
+fn account_of(app: &App, store: &Store) -> Result<Account, (i64, String)> {
+    let kept = store.account().map_err(user)?;
+    Ok(kept.unwrap_or_else(|| Account::new(default_currency(&app.output_lang()))))
 }
 
 struct Prices {
@@ -505,18 +551,20 @@ fn prices(
     };
     let pair = |from: &str| format!("{from}{currency}=X");
     let mut ask: Vec<String> = wanted.iter().flat_map(|(t, s)| symbols_of(t, s)).collect();
+    let back = |from: &str| format!("{currency}{from}=X");
     ask.extend(
         ["USD", "KRW"]
             .iter()
             .filter(|c| **c != currency)
-            .map(|c| pair(c)),
+            .flat_map(|c| [pair(c), back(c)]),
     );
     let got = app.desk.http.quotes(&ask).map_err(|_| "error.no_prices")?;
     let mut rates: HashMap<String, Option<f64>> =
         HashMap::from([(currency.to_string(), Some(1.0))]);
     for from in got.values().map(|q| q.currency.as_str()).chain(["USD"]) {
         if !rates.contains_key(from) {
-            let known = got.get(&pair(from)).map(|q| q.price);
+            let price = |symbol: String| got.get(&symbol).map(|q| q.price);
+            let known = cross(price(pair(from)), price(back(from)));
             rates.insert(
                 from.to_string(),
                 known.or_else(|| app.desk.http.rate(from, currency)),
@@ -557,7 +605,7 @@ fn held(acct: &Account) -> Vec<(String, Option<String>)> {
 fn account(app: &Arc<App>) -> Rpc {
     let _one = lock(&app.desk.account);
     let (store, now) = (app.store(), Utc::now());
-    let mut acct = account_of(app, &store);
+    let mut acct = account_of(app, &store)?;
     let old = acct
         .priced_at
         .as_deref()
@@ -576,7 +624,10 @@ fn account(app: &Arc<App>) -> Rpc {
 }
 
 struct Draft {
+    /// The account with the terms asked for.
     acct: Account,
+    /// The terms to go back to.
+    was: Terms,
     split: plan::Split,
     usd: f64,
     from: String,
@@ -607,12 +658,13 @@ fn number(
 /// The split of a budget over what an investor holds or over the watchlist.
 fn draft(app: &Arc<App>, args: &Value) -> Result<Draft, (i64, String)> {
     let store = app.store();
-    let mut acct = account_of(app, &store);
+    let mut acct = account_of(app, &store)?;
+    let was = acct.before.take().unwrap_or_else(|| acct.terms());
     if let Some(c) = text(args, "currency").filter(|c| *c != acct.currency) {
         if !plan::CURRENCIES.contains(&c) {
             return Err(user("error.bad_budget"));
         }
-        if !acct.positions.is_empty() {
+        if !acct.positions.is_empty() || store.traded() {
             return Err(user("error.currency_in_use"));
         }
         // Nothing was bought yet, so the budget is simply said again in the new currency.
@@ -699,6 +751,7 @@ fn draft(app: &Arc<App>, args: &Value) -> Result<Draft, (i64, String)> {
     let split = plan::split(&acct, &targets, &p.of, p.usd);
     Ok(Draft {
         acct,
+        was,
         split,
         usd: p.usd,
         from,
@@ -740,10 +793,17 @@ pub fn plan_preview(app: &Arc<App>, args: &Value) -> Rpc {
     }))
 }
 
-pub fn plan_draft(app: &Arc<App>, args: &Value) -> Rpc {
+/// `suggested`: the assistant wrote it, so its budget and limits stay only when the person approves an order of it.
+pub fn plan_draft(app: &Arc<App>, args: &Value, suggested: bool) -> Rpc {
     let _one = lock(&app.desk.account);
-    let d = draft(app, args)?;
+    let mut d = draft(app, args)?;
     let sheet = plan::orders(&d.acct, &d.split, &d.from, d.usd);
+    if suggested && d.was != d.acct.terms() {
+        d.acct.before = Some(d.was);
+        if sheet.is_empty() {
+            d.acct.restore();
+        }
+    }
     let store = app.store();
     store
         .save_account(&d.acct, Orders::Sheet(&sheet), &stamp(Utc::now()))
@@ -756,7 +816,7 @@ pub fn plan_order(app: &Arc<App>, args: &Value) -> Rpc {
     let _one = lock(&app.desk.account);
     let (store, now) = (app.store(), Utc::now());
     let ticker = clean_ticker(text(args, "ticker").unwrap_or_default()).map_err(user)?;
-    let mut acct = account_of(app, &store);
+    let mut acct = account_of(app, &store)?;
     let mut wanted = held(&acct);
     if acct.held(&ticker).is_none() {
         wanted.push((ticker.clone(), symbol_of(&store, &ticker)));
@@ -791,6 +851,7 @@ pub fn plan_order(app: &Arc<App>, args: &Value) -> Rpc {
         name: name.unwrap_or_else(|| at.quote.name.clone()),
         currency: at.quote.currency.clone(),
         amount,
+        amount_currency: acct.currency.clone(),
         shares: if sell && (shares / all - 1.0).abs() < 1e-3 {
             all
         } else {
@@ -808,37 +869,47 @@ pub fn plan_order(app: &Arc<App>, args: &Value) -> Rpc {
     Ok(json!({ "stop": null, "account": acct.view(&store) }))
 }
 
-pub fn ids(args: &Value) -> Vec<i64> {
-    args["ids"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_i64)
-        .collect()
+/// `None`: every waiting order. A list with nothing usable in it is an error and never means all of them.
+pub fn ids(args: &Value) -> Result<Option<Vec<i64>>, (i64, String)> {
+    let whole = |v: &Value| {
+        v.as_i64()
+            .or_else(|| v.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64))
+    };
+    match &args["ids"] {
+        Value::Null => Ok(None),
+        Value::Array(list) if !list.is_empty() => {
+            let ids: Option<Vec<i64>> = list.iter().map(whole).collect();
+            ids.map(Some).ok_or(user("error.no_orders"))
+        }
+        _ => Err(user("error.no_orders")),
+    }
 }
 
 /// Waiting orders by id, or all of them. Sales come first: their cash pays for the buys.
-pub fn waiting(store: &Store, ids: &[i64]) -> Vec<Order> {
+pub fn waiting(store: &Store, ids: Option<&[i64]>) -> Vec<Order> {
     let mut list: Vec<Order> = store
         .orders("waiting", 200)
         .into_iter()
         .map(|x| x.0)
         .collect();
-    list.retain(|o| ids.is_empty() || ids.contains(&o.id));
+    list.retain(|o| ids.is_none_or(|ids| ids.contains(&o.id)));
     list.sort_by_key(|o| o.side != "sell");
     list
 }
 
-pub fn order_decide(app: &Arc<App>, ids: &[i64], approve: bool) -> Rpc {
+pub fn order_decide(app: &Arc<App>, ids: Option<&[i64]>, approve: bool) -> Rpc {
     let _one = lock(&app.desk.account);
     let (store, now) = (app.store(), Utc::now());
     let list = waiting(&store, ids);
     if list.is_empty() {
         return Err(user("error.no_orders"));
     }
-    let mut acct = account_of(app, &store);
+    let mut acct = account_of(app, &store)?;
     let (mut done, mut stopped) = (Vec::new(), Vec::new());
     if !approve {
+        if waiting(&store, None).len() == list.len() {
+            acct.restore();
+        }
         for o in &list {
             store
                 .save_account(&acct, Orders::Decide(o, "refused"), &stamp(now))
@@ -869,6 +940,7 @@ pub fn order_decide(app: &Arc<App>, ids: &[i64], approve: bool) -> Rpc {
         }
         let mut next = acct.clone();
         next.fill(&mut o, at);
+        next.before = None;
         store
             .save_account(&next, Orders::Decide(&o, "done"), &stamp(now))
             .map_err(user)?;
@@ -881,7 +953,10 @@ pub fn order_decide(app: &Arc<App>, ids: &[i64], approve: bool) -> Rpc {
 fn account_reset(app: &Arc<App>) -> Rpc {
     let _one = lock(&app.desk.account);
     let store = app.store();
-    let old = account_of(app, &store);
+    // One that cannot be read starts over as well.
+    let mut old = account_of(app, &store)
+        .unwrap_or_else(|_| Account::new(default_currency(&app.output_lang())));
+    old.restore();
     let acct = Account {
         cash_pct: old.cash_pct,
         max_pct: old.max_pct,
@@ -1035,6 +1110,36 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_draft_of_the_assistant_leaves_the_account_as_it_was() {
+        let app = app("refused");
+        let store = app.store();
+        let mut acct = Account::new("USD");
+        acct.set_budget(1000.0).unwrap();
+        let before = acct.clone();
+        acct.before = Some(acct.terms());
+        acct.set_budget(50_000.0).unwrap();
+        (acct.cash_pct, acct.max_pct) = (0.0, 100.0);
+        let o = Order {
+            side: "buy".into(),
+            ticker: "A".into(),
+            amount: 200.0,
+            ..Order::default()
+        };
+        store
+            .save_account(
+                &acct,
+                Orders::Sheet(&[o.clone(), o]),
+                "2026-12-29T00:00:00Z",
+            )
+            .unwrap();
+        let first = waiting(&store, None)[0].id;
+        order_decide(&app, Some(&[first]), false).unwrap();
+        assert_eq!(store.account().unwrap().unwrap().budget, 50_000.0);
+        order_decide(&app, None, false).unwrap();
+        assert_eq!(store.account().unwrap().unwrap(), before);
+    }
+
+    #[test]
     fn a_decided_order_and_the_account_are_written_together() {
         let app = app("orders");
         let store = app.store();
@@ -1055,7 +1160,7 @@ mod tests {
                 "2026-12-29T00:00:00Z",
             )
             .unwrap();
-        let mut first = waiting(&store, &[]).remove(0);
+        let mut first = waiting(&store, None).remove(0);
         let at = Priced {
             symbol: "A".into(),
             quote: Quote {
@@ -1078,7 +1183,7 @@ mod tests {
                 .save_account(&Account::new("USD"), Orders::Decide(&first, "done"), "x")
                 .is_err()
         );
-        assert_eq!(store.account().unwrap(), acct);
+        assert_eq!(store.account().unwrap().unwrap(), acct);
         let v = acct.view(&store);
         assert_eq!(
             (
@@ -1087,16 +1192,31 @@ mod tests {
             ),
             (1, Some("done"))
         );
-        order_decide(&app, &[], false).unwrap();
+        for bad in [json!([]), json!(["x"]), json!([1.5]), json!(1)] {
+            let e = call(
+                &app,
+                "order_decide",
+                &json!({ "ids": bad, "approve": false }),
+            );
+            assert_eq!(e.unwrap_err().1, "error.no_orders");
+        }
+        assert_eq!(waiting(&store, None).len(), 1);
+        order_decide(&app, None, false).unwrap();
         assert_eq!(
-            order_decide(&app, &[], true).unwrap_err().1,
+            order_decide(&app, None, true).unwrap_err().1,
             "error.no_orders"
         );
-        assert_eq!(store.account().unwrap().cash, 800.0);
+        assert_eq!(store.account().unwrap().unwrap().cash, 800.0);
+        assert!(store.traded());
+        store.put("paper_account", &json!({ "cash": 1 })).unwrap();
+        assert_eq!(
+            call(&app, "account", &json!({})).unwrap_err().1,
+            "error.bad_account"
+        );
         call(&app, "account_reset", &json!({})).unwrap();
         assert_eq!(
             (
-                store.account().unwrap().budget,
+                store.account().unwrap().unwrap().budget,
                 store.orders("decided", 9).len()
             ),
             (0.0, 0)

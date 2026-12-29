@@ -36,6 +36,15 @@ impl Position {
     }
 }
 
+/// The money and the limits a person set.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Terms {
+    pub currency: String,
+    pub budget: f64,
+    pub cash_pct: f64,
+    pub max_pct: f64,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Account {
     pub currency: String,
@@ -46,6 +55,9 @@ pub struct Account {
     pub max_pct: f64,
     pub priced_at: Option<String>,
     pub positions: Vec<Position>,
+    /// The terms before the assistant drafted a sheet with others. They come back when the person refuses that sheet.
+    #[serde(default)]
+    pub before: Option<Terms>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -60,6 +72,9 @@ pub struct Order {
     pub currency: String,
     /// In the account's currency. Fixed for a buy.
     pub amount: f64,
+    /// The account's currency when it was written.
+    #[serde(default)]
+    pub amount_currency: String,
     /// Fixed for a sell.
     pub shares: f64,
     pub price: f64,
@@ -190,6 +205,28 @@ impl Account {
             max_pct: MAX_PCT,
             priced_at: None,
             positions: vec![],
+            before: None,
+        }
+    }
+
+    pub fn terms(&self) -> Terms {
+        Terms {
+            currency: self.currency.clone(),
+            budget: self.budget,
+            cash_pct: self.cash_pct,
+            max_pct: self.max_pct,
+        }
+    }
+
+    /// Goes back to the terms before the assistant's draft, if it changed them.
+    pub fn restore(&mut self) {
+        let Some(t) = self.before.take() else { return };
+        if t.currency != self.currency {
+            // The currency changes only before the first trade, so there is nothing but the budget.
+            *self = Account::new(&t.currency);
+        }
+        if self.set_budget(t.budget).is_ok() {
+            (self.cash_pct, self.max_pct) = (t.cash_pct, t.max_pct);
         }
     }
 
@@ -351,7 +388,7 @@ impl Account {
         json!({
             "currency": self.currency, "budget": self.budget, "cash": self.cash, "cash_weight": share(self.cash),
             "total": total, "ret": if self.budget > 0.0 { (total / self.budget - 1.0) * 100.0 } else { 0.0 },
-            "cash_pct": self.cash_pct, "max_pct": self.max_pct, "priced_at": self.priced_at,
+            "cash_pct": self.cash_pct, "max_pct": self.max_pct, "priced_at": self.priced_at, "traded": store.traded(),
             "positions": positions, "waiting": waiting, "history": history,
         })
     }
@@ -396,9 +433,15 @@ pub fn split(
         targets.iter().partition(|t| prices.contains_key(&t.ticker));
     let weights: Vec<f64> = priced.iter().map(|t| t.weight).collect();
     let step = unit(&acct.currency);
+    // A holding without a price today stays as it is, so its money is not there to split.
+    let stays: f64 = unpriced
+        .iter()
+        .filter_map(|t| acct.held(&t.ticker))
+        .map(Position::value)
+        .sum();
     let amounts = allocate(
         &weights,
-        acct.total() - acct.reserve(),
+        (acct.total() - acct.reserve() - stays).max(0.0),
         acct.cap(),
         step,
         min_order(usd).max(step),
@@ -420,10 +463,11 @@ pub fn orders(acct: &Account, split: &Split, from: &str, usd: f64) -> Vec<Order>
         .positions
         .iter()
         .filter(|p| {
-            !split
-                .rows
-                .iter()
-                .any(|r| r.0.ticker == p.ticker && r.2 > 0.0)
+            !split.unpriced.contains(&p.ticker)
+                && !split
+                    .rows
+                    .iter()
+                    .any(|r| r.0.ticker == p.ticker && r.2 > 0.0)
         })
         .map(|p| Order {
             side: "sell".into(),
@@ -432,6 +476,7 @@ pub fn orders(acct: &Account, split: &Split, from: &str, usd: f64) -> Vec<Order>
             name: p.name.clone(),
             currency: p.currency.clone(),
             amount: p.value(),
+            amount_currency: acct.currency.clone(),
             shares: p.shares,
             price: p.price,
             from: from.into(),
@@ -452,6 +497,7 @@ pub fn orders(acct: &Account, split: &Split, from: &str, usd: f64) -> Vec<Order>
             name: t.name.clone(),
             currency: at.quote.currency.clone(),
             amount: diff.abs(),
+            amount_currency: acct.currency.clone(),
             shares: diff.abs() / (at.quote.price * at.rate),
             price: at.quote.price,
             from: from.into(),
@@ -627,6 +673,49 @@ mod tests {
         assert!((sheet[1].gain.unwrap() - 94.0).abs() < EPS);
         a.fill(&mut sheet[0], &p["B"]);
         assert!(a.held("B").is_none());
+    }
+
+    #[test]
+    fn a_holding_without_a_price_today_is_kept() {
+        let mut a = account(1000.0);
+        a.fill(&mut buy("A", 250.0), &at(10.0));
+        a.fill(&mut buy("B", 250.0), &at(10.0));
+        let s = split(
+            &a,
+            &targets(&[("A", 1.0), ("B", 1.0), ("C", 1.0)]),
+            &prices(&[("B", 10.0), ("C", 10.0)]),
+            1.0,
+        );
+        assert_eq!(s.unpriced, ["A"]);
+        let sheet = orders(&a, &s, "X", 1.0);
+        assert_eq!(
+            sheet
+                .iter()
+                .map(|o| (o.side.as_str(), o.ticker.as_str(), o.amount))
+                .collect::<Vec<_>>(),
+            [("buy", "C", 250.0)]
+        );
+        let all = targets(&[("A", 1.0), ("B", 1.0), ("C", 1.0), ("D", 1.0), ("E", 1.0)]);
+        let p = prices(&[("B", 10.0), ("C", 10.0), ("D", 10.0), ("E", 10.0)]);
+        let s = split(&a, &all, &p, 1.0);
+        assert_eq!(s.rows.iter().map(|r| r.2).sum::<f64>(), 650.0);
+    }
+
+    #[test]
+    fn a_refused_draft_gives_the_terms_back() {
+        let mut a = account(1000.0);
+        a.fill(&mut buy("A", 250.0), &at(10.0));
+        let mut b = a.clone();
+        b.before = Some(a.terms());
+        (b.cash_pct, b.max_pct) = (0.0, 100.0);
+        b.set_budget(50_000.0).unwrap();
+        b.restore();
+        assert_eq!(b, a);
+        let mut c = Account::new("USD");
+        c.before = Some(Account::new("KRW").terms());
+        c.set_budget(700.0).unwrap();
+        c.restore();
+        assert_eq!(c, Account::new("KRW"));
     }
 
     #[test]

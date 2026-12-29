@@ -8,7 +8,7 @@ const desk = (() => {
   let tab = 'report'
   const people = { list: null, contact: null, editing: false, find: '', found: null, cik: null, view: null, error: '', busy: false, all: false, contactError: '' }
   const house = { data: null, find: '', followed: false, open: new Map(), poll: null, typed: null, asked: 0 }
-  const plan = { account: null, form: null, preview: null, args: null, error: '', busy: false, side: 'buy', stop: null, handError: '', note: '', stopped: new Map(), resetArmed: null, historyOpen: false }
+  const plan = { account: null, terms: null, form: null, preview: null, args: null, error: '', busy: false, side: 'buy', stop: null, handError: '', note: '', stopped: new Map(), resetArmed: null, historyOpen: false }
 
   const box = (id) => document.getElementById('tab-' + id)
   const share = (v) => (v == null ? '-' : nf(v, 1) + '%')
@@ -56,6 +56,7 @@ const desk = (() => {
 
   function tick() {
     if (tab === 'house') loadHouse()
+    if (tab === 'plan' && !plan.busy) loadPlan()
   }
 
   // Investors
@@ -256,18 +257,24 @@ const desk = (() => {
 
   // Paper account
 
+  /** The form follows the account when the assistant changes it, and keeps what is typed otherwise. */
   function setAccount(a) {
-    plan.account = a
-    plan.form ??= { budget: a.budget || '', currency: a.currency, from: 'berkshire', top: 5, cash_pct: a.cash_pct, max_pct: a.max_pct }
+    const terms = { budget: a.budget || '', currency: a.currency, cash_pct: a.cash_pct, max_pct: a.max_pct }
+    plan.form ??= { ...terms, from: people.list[0].cik, top: 5 }
+    for (const key of Object.keys(terms)) if (plan.terms && plan.terms[key] !== terms[key]) plan.form[key] = terms[key]
+    Object.assign(plan, { account: a, terms, failed: '' })
   }
 
   async function loadPlan() {
     try {
-      const [a, r] = await Promise.all([call('account'), people.list ? null : call('investors')])
-      if (r) { people.list = r.investors; people.contact = r.contact }
+      if (!people.list) {
+        const r = await call('investors')
+        Object.assign(people, { list: r.investors, contact: r.contact })
+      }
+      const a = await call('account')
+      if (plan.busy || JSON.stringify(a) === JSON.stringify(plan.account)) return
       setAccount(a)
-      if (plan.form.from === 'berkshire') plan.form.from = people.list[0].cik
-    } catch { return }
+    } catch (err) { if (!plan.account) plan.failed = err.message }
     renderPlan()
   }
 
@@ -285,9 +292,17 @@ const desk = (() => {
   /** One change of the account at a time; the buttons rest meanwhile. */
   async function act(run) {
     if (plan.busy) return
-    Object.assign(plan, { busy: true, error: '', note: '', handError: '', stop: null })
+    Object.assign(plan, { busy: true, error: '', note: '', handError: '', stop: null, changed: false })
     renderPlan()
-    try { await run() } catch (err) { plan.error = errorText(err) }
+    try { await run() } catch (err) {
+      plan.error = errorText(err)
+      if (err.message === 'error.no_orders') {
+        // The assistant wrote another sheet since this one was drawn.
+        await call('account').then(setAccount, () => {})
+        plan.changed = plan.account.waiting.length > 0
+        if (plan.changed) plan.error = ''
+      }
+    }
     plan.busy = false
     renderPlan()
   }
@@ -334,7 +349,11 @@ const desk = (() => {
       return
     }
     plan.resetArmed = null
-    act(async () => { plan.form = null; plan.preview = null; setAccount(await call('account_reset')); plan.form.from = people.list[0].cik })
+    act(async () => {
+      const a = await call('account_reset')
+      Object.assign(plan, { form: null, terms: null, preview: null })
+      setAccount(a)
+    })
   }
 
   const stopText = (s, a) => t('stop.' + s.why, { pct: nf(s.why === 'cash' ? a.cash_pct : a.max_pct), limit: money(s.limit, a.currency) })
@@ -342,12 +361,14 @@ const desk = (() => {
 
   function sheet(a) {
     if (!a.waiting.length) return null
+    const shown = a.waiting.map((o) => o.id)
     return el('section', { class: 'card' },
       el('div', { class: 'bar' }, el('h3', { style: 'margin: 0; font-size: 15px', text: t('plan.sheet') }),
         a.waiting.length > 1 ? el('div', { class: 'row' },
-          el('button', { class: 'outline sm', disabled: off(), text: t('plan.refuse_all'), onclick: () => decide([], false) }),
-          el('button', { class: 'sm', disabled: off(), text: t('plan.approve_all'), onclick: () => decide([], true) })) : null),
+          el('button', { class: 'outline sm', disabled: off(), text: t('plan.refuse_all'), onclick: () => decide(shown, false) }),
+          el('button', { class: 'sm', disabled: off(), text: t('plan.approve_all'), onclick: () => decide(shown, true) })) : null),
       el('p', { class: 'meta', text: t('plan.sheet_note') }),
+      plan.changed ? problem(t('plan.changed')) : null,
       el('div', { class: 'plain' }, table([['', 'l'], [t('report.stock'), 'l'], [t('plan.col_amount')], [t('plan.col_shares')], ['']], a.waiting.map((o) => {
         const stop = plan.stopped.get(o.id) ?? o.stop
         return el('tr', {},
@@ -371,7 +392,7 @@ const desk = (() => {
       el('div', { class: 'fields' },
         el('label', { class: 'follow' }, t('plan.budget'), el('div', { class: 'money-in' },
           el('input', { id: 'b-budget', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: f.budget, oninput: set('budget') }),
-          el('select', { id: 'b-currency', 'aria-label': t('plan.currency'), disabled: a.positions.length ? '' : null, onchange: set('currency') }, ...CURRENCIES.map((c) => option(c, c, f.currency))))),
+          el('select', { id: 'b-currency', 'aria-label': t('plan.currency'), disabled: a.positions.length || a.traded ? '' : null, onchange: set('currency') }, ...CURRENCIES.map((c) => option(c, c, f.currency))))),
         el('label', { class: 'follow' }, t('plan.from'), el('select', { id: 'b-from', onchange: (e) => { set('from')(e); renderPlan() } },
           ...(people.list ?? []).map((p) => option(p.cik, p.id ? `${person(p)} · ${p.name}` : p.name, f.from)), option('watchlist', t('plan.from_watchlist'), f.from))),
         f.from === 'watchlist' ? null : input('b-top', 'top', t('plan.top'), { min: '1', max: '30' }),
@@ -396,7 +417,7 @@ const desk = (() => {
       p.unlisted ? el('p', { class: 'note', text: t('plan.unlisted', { count: nf(p.unlisted) }) }) : null,
       p.orders
         ? el('div', { class: 'row', style: 'margin-top: 12px' }, el('button', { type: 'button', disabled: off(), text: t('plan.draft'), onclick: draft }), el('span', { class: 'muted', text: t('plan.sheet_note') }))
-        : el('p', { class: 'note', text: t('plan.matches') }))
+        : el('p', { class: 'note', text: t(p.rows.some((r) => r.amount) ? 'plan.matches' : 'plan.too_small') }))
   }
 
   function holdings(a) {
@@ -414,7 +435,7 @@ const desk = (() => {
       el('div', { class: 'plain' }, table([['', 'l'], [t('report.stock'), 'l'], [t('plan.col_amount')], ['']], a.history.map((o) => el('tr', {},
         el('td', { class: `l ${o.side === 'buy' ? 'up' : 'down'}`, text: t('plan.' + o.side) }),
         el('td', { class: 'l' }, stockName(o.name, o.ticker), o.from ? el('small', { class: 'muted', style: 'font-size: 11px', text: t('plan.like', { name: o.from }) }) : null),
-        el('td', {}, money(o.amount, a.currency), o.gain == null ? null : el('small', { class: dir(o.gain), style: 'display: block; font-size: 11px', text: t('plan.gain', { amount: money(o.gain, a.currency) }) })),
+        el('td', {}, money(o.amount, o.amount_currency || a.currency), o.gain == null ? null : el('small', { class: dir(o.gain), style: 'display: block; font-size: 11px', text: t('plan.gain', { amount: money(o.gain, o.amount_currency || a.currency) }) })),
         el('td', { class: 'muted' }, t('plan.' + o.status), el('small', { style: 'display: block; font-size: 11px', text: when(o.at) })))))))
   }
 
@@ -439,6 +460,11 @@ const desk = (() => {
 
   function renderPlan() {
     const a = plan.account
+    if (!a) {
+      draw('plan', el('div', { class: 'card', style: 'margin-top: 16px' }, problem(errorText({ message: plan.failed || plan.error })),
+        plan.failed === 'error.bad_account' ? el('button', { class: 'danger sm', disabled: off(), text: t(plan.resetArmed ? 'plan.reset_confirm' : 'plan.reset'), onclick: reset }) : null))
+      return
+    }
     draw('plan',
       el('p', { class: 'warn', style: 'margin-top: 16px', text: t('plan.note') }),
       el('div', { class: 'layout money' }, el('div', { class: 'stack' }, sheet(a), splitCard(a), holdings(a), historyCard(a)), side(a)))

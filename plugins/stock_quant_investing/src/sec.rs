@@ -6,8 +6,9 @@ use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const DATA: &str = "https://data.sec.gov";
 const SITE: &str = "https://www.sec.gov";
@@ -19,6 +20,7 @@ const FIGI_IDS: usize = 10;
 pub const SHOWN: usize = 50;
 const GONE_SHOWN: usize = 10;
 const FRESH_HOURS: i64 = 12;
+const SEC_GAP: Duration = Duration::from_millis(120);
 
 /// id, CIK, firm. The names of the people are in the locale files under `investor.<id>`.
 pub const KNOWN: [(&str, &str, &str); 14] = [
@@ -307,7 +309,11 @@ pub fn view(m: &Manager, listings: &HashMap<String, Listing>, today: NaiveDate) 
     })
 }
 
-fn listing_of(found: &Value, cusip: &str) -> (String, Listing) {
+/// `None` when the look-up itself failed; "not found" is an answer and is kept.
+fn listing_of(found: &Value, cusip: &str) -> Option<(String, Listing)> {
+    if found["data"].is_null() && found["warning"].is_null() {
+        return None;
+    }
     let d = &found["data"][0];
     let s = |k: &str| d[k].as_str().unwrap_or_default().to_string();
     let listing = Listing {
@@ -315,7 +321,7 @@ fn listing_of(found: &Value, cusip: &str) -> (String, Listing) {
         name: s("name"),
         kind: s("securityType"),
     };
-    (cusip.to_string(), listing)
+    Some((cusip.to_string(), listing))
 }
 
 /// CUSIPs of foreign issuers start with a letter and are looked up as CINS.
@@ -326,6 +332,16 @@ fn figi_job(cusip: &str) -> Value {
         "ID_CUSIP"
     };
     json!({ "idType": kind, "idValue": cusip, "exchCode": "US" })
+}
+
+/// The SEC allows ten requests a second, from all investors being read together.
+fn wait_turn() {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(t) = *last {
+        thread::sleep(SEC_GAP.saturating_sub(t.elapsed()));
+    }
+    *last = Some(Instant::now());
 }
 
 pub struct Sec<'a> {
@@ -340,8 +356,7 @@ impl Sec<'_> {
         if is_sample(&self.email) {
             return Err("error.bad_email".into());
         }
-        // The SEC allows ten requests a second.
-        thread::sleep(Duration::from_millis(120));
+        wait_turn();
         let agent = format!(
             "stock_quant_investing/{} {}",
             env!("CARGO_PKG_VERSION"),
@@ -488,7 +503,11 @@ pub fn listings(http: &Http, store: &Store, m: &Manager) -> HashMap<String, List
     for ids in missing.chunks(FIGI_IDS) {
         let jobs: Vec<Value> = ids.iter().map(|c| figi_job(c)).collect();
         match http.post_json(FIGI, &json!(jobs)) {
-            Ok(r) => found.extend(ids.iter().enumerate().map(|(i, c)| listing_of(&r[i], c))),
+            Ok(r) => found.extend(
+                ids.iter()
+                    .enumerate()
+                    .filter_map(|(i, c)| listing_of(&r[i], c)),
+            ),
             Err(_) => break,
         }
     }
@@ -716,11 +735,16 @@ mod tests {
         let (_, l) = listing_of(
             &json!({ "data": [{ "ticker": "BRK/B", "name": "B", "securityType": "Common Stock" }] }),
             "084670702",
-        );
+        )
+        .unwrap();
         assert_eq!(l.ticker, "BRK-B");
         assert_eq!(
-            listing_of(&json!({ "warning": "No identifier found." }), "x").1,
+            listing_of(&json!({ "warning": "No identifier found." }), "x")
+                .unwrap()
+                .1,
             Listing::default()
         );
+        assert_eq!(listing_of(&json!({ "error": "Internal" }), "x"), None);
+        assert_eq!(listing_of(&Value::Null, "x"), None);
     }
 }

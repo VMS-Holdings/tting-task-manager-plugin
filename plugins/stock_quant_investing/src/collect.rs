@@ -185,6 +185,25 @@ pub fn par_map<T: Sync, R: Send>(
         .collect()
 }
 
+/// London, Johannesburg and Tel Aviv quote in a hundredth of their currency.
+fn major(currency: &str) -> (&str, f64) {
+    match currency {
+        "GBp" | "GBX" => ("GBP", 0.01),
+        "ZAc" => ("ZAR", 0.01),
+        "ILA" => ("ILS", 0.01),
+        c => (c, 1.0),
+    }
+}
+
+/// A rate under 1 comes with too few digits (0.0008 for a won in dollars), so the other way round is used for it.
+pub fn cross(direct: Option<f64>, inverse: Option<f64>) -> Option<f64> {
+    direct
+        .filter(|r| *r >= 1.0)
+        .or(inverse.filter(|r| *r > 1.0).map(|r| 1.0 / r))
+        .or(direct)
+        .filter(|r| *r > 0.0)
+}
+
 impl Http {
     pub fn new() -> Self {
         Http {
@@ -270,12 +289,13 @@ impl Http {
                     continue;
                 }
                 let name = q["longName"].as_str().or(q["shortName"].as_str());
+                let (currency, part) = major(q["currency"].as_str().unwrap_or("USD"));
                 out.insert(
                     symbol.to_string(),
                     Quote {
                         name: unescape(name.unwrap_or(symbol)),
-                        price,
-                        currency: q["currency"].as_str().unwrap_or("USD").to_string(),
+                        price: price * part,
+                        currency: currency.to_string(),
                     },
                 );
             }
@@ -285,12 +305,16 @@ impl Http {
 
     /// One unit of `from` in `to`. Yahoo's quote list leaves a rate out now and then; its chart has it.
     pub fn rate(&self, from: &str, to: &str) -> Option<f64> {
-        let v = self
-            .json(&format!(
-                "{YAHOO1}/v8/finance/chart/{from}{to}%3DX?range=1d&interval=1d"
-            ))
-            .ok()?;
-        num(&v["chart"]["result"][0]["meta"]["regularMarketPrice"]).filter(|r| *r > 0.0)
+        let chart = |a: &str, b: &str| {
+            let url = format!("{YAHOO1}/v8/finance/chart/{a}{b}%3DX?range=1d&interval=1d");
+            num(&self.json(&url).ok()?["chart"]["result"][0]["meta"]["regularMarketPrice"])
+        };
+        let direct = chart(from, to);
+        let inverse = direct
+            .is_none_or(|r| r < 1.0)
+            .then(|| chart(to, from))
+            .flatten();
+        cross(direct, inverse)
     }
 
     fn yahoo_session(&self, renew: bool) -> Result<(String, String), String> {
@@ -642,6 +666,19 @@ impl Http {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_rates_come_from_the_other_way_round() {
+        let near = |a: Option<f64>, b: f64| (a.unwrap() - b).abs() < 1e-9;
+        assert!(near(cross(Some(0.0008), Some(1332.6)), 1.0 / 1332.6));
+        assert!(near(cross(None, Some(162.67)), 1.0 / 162.67));
+        assert!(near(cross(Some(1332.6), Some(0.0008)), 1332.6));
+        assert!(near(cross(Some(0.92), None), 0.92));
+        assert_eq!(cross(None, Some(0.0008)), None);
+        assert_eq!(cross(Some(0.0), None), None);
+        assert_eq!(major("GBp"), ("GBP", 0.01));
+        assert_eq!(major("USD"), ("USD", 1.0));
+    }
 
     #[test]
     fn parses_naver_numbers() {

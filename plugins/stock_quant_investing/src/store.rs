@@ -3,7 +3,7 @@
 use crate::house::Filing;
 use crate::plan::{Account, Order};
 use crate::sec::{Listing, Manager};
-use rusqlite::{Connection, Params, Row, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Params, Row, TransactionBehavior, params};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs;
@@ -495,8 +495,30 @@ impl Store {
             .map_err(err)
     }
 
-    pub fn account(&self) -> Option<Account> {
-        serde_json::from_value(self.get("paper_account")?).ok()
+    /// `None` before the first budget. One that cannot be read is an error, so that nothing is written over it.
+    pub fn account(&self) -> Result<Option<Account>, String> {
+        let kept: Option<String> = self
+            .conn()?
+            .query_row(
+                "SELECT value FROM kv WHERE key = 'paper_account'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(err)?;
+        kept.map(|s| serde_json::from_str(&s).map_err(|_| "error.bad_account".to_string()))
+            .transpose()
+    }
+
+    /// Whether any order was carried out since the account began.
+    pub fn traded(&self) -> bool {
+        !self
+            .rows(
+                "SELECT id FROM orders WHERE status = 'done' LIMIT ?1",
+                [1],
+                |r| r.get::<_, i64>(0),
+            )
+            .is_empty()
     }
 
     /// `waiting`, or `decided` for what a person allowed or refused. Orders with their status and when it was decided.

@@ -1,6 +1,6 @@
 ---
 name: briefing
-description: Brief the user on today's stock report and the quant models' paper trading, make a report now, and keep the watchlist and the models, using the stock quant investing plugin.
+description: Brief the user on today's stock report and the quant models' paper trading, show what a famous investor holds or what US House members traded, split a budget into a paper account, and keep the watchlist and the models, using the stock quant investing plugin.
 ---
 # Briefing
 
@@ -14,3 +14,11 @@ description: Brief the user on today's stock report and the quant models' paper 
 - **A report now**: `stock_run`. It takes several minutes and the app tells the user when it is done, so do not wait for it. `stock_report` says in `next` when the next one is due.
 - **Watchlist**: `stock_watchlist` with `add` or `remove`.
 - **Models**: `edit_stock_model`. Turn one `on` or `off` when the user asks. `add` runs code from GitHub on the user's computer: use only a repository the user named, and take the full commit sha from its page. Adding and removing show a card first: do not ask the same thing in the conversation.
+
+# Investors, House trades and the paper account
+
+- **What an investor holds**: `stock_investor` with the person or firm the user named. Say the date the holdings are from and the date they were filed: they are weeks or months old. When it answers that an email for the SEC is needed, tell the user to enter it on the plugin's Investors tab; never ask for the address or type one yourself.
+- **What House members traded**: `stock_congress`, with `find` for a member or a ticker. Give the trade date, the filing date and the amount as the range it is. `stock_congress_follow` when the user wants to follow a member.
+- **Split a budget**: `stock_plan` `preview` first, and show the split. `draft` writes the order sheet when the user agrees. `order` adds one order by hand; when it answers with `stop`, say which limit it met and how much would fit.
+- **Approve**: `approve` shows a card with the orders. Call it only when the user asked to approve, and do not ask the same thing in the conversation.
+- The account is on paper: no order reaches a broker. Never recommend a stock or say what the user should buy; show the figures and let the user decide.

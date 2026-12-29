@@ -12,9 +12,19 @@
       "body": "$t:screens.stock.body"
     },
     {
-      "image": "other",
-      "title": "$t:screens.other.title",
-      "body": "$t:screens.other.body"
+      "image": "investors",
+      "title": "$t:screens.investors.title",
+      "body": "$t:screens.investors.body"
+    },
+    {
+      "image": "house",
+      "title": "$t:screens.house.title",
+      "body": "$t:screens.house.body"
+    },
+    {
+      "image": "plan",
+      "title": "$t:screens.plan.title",
+      "body": "$t:screens.plan.body"
     },
     {
       "image": "models",
@@ -54,6 +64,11 @@
       "image": "step-stock",
       "title": "$t:steps.stock.title",
       "body": "$t:steps.stock.body"
+    },
+    {
+      "image": "step-plan",
+      "title": "$t:steps.plan.title",
+      "body": "$t:steps.plan.body"
     }
   ],
   "flow": {
@@ -65,6 +80,10 @@
       {
         "title": "$t:flow.from.yahoo.title",
         "body": "$t:flow.from.yahoo.body"
+      },
+      {
+        "title": "$t:flow.from.filings.title",
+        "body": "$t:flow.from.filings.body"
       }
     ],
     "work": [
@@ -77,6 +96,9 @@
       },
       {
         "title": "$t:flow.work.paper.title"
+      },
+      {
+        "title": "$t:flow.work.split.title"
       }
     ],
     "to": [
@@ -86,6 +108,10 @@
       },
       {
         "title": "$t:flow.to.returns.title"
+      },
+      {
+        "title": "$t:flow.to.account.title",
+        "body": "$t:flow.to.account.body"
       }
     ]
   }

@@ -1,6 +1,8 @@
-//! What an AI can do here: the same reports, watchlist and models as the screen. Code from GitHub is added, and a model removed,
-//! only after the person allows it on a card.
+//! What an AI can do here: the same as the screen. Code from GitHub is added, a model removed, and an order written into the
+//! paper account only after the person allows it on a card.
 use crate::app::{App, market_today, model_of, portfolios};
+use crate::desk;
+use crate::plan;
 use crate::quant::{self, Quant};
 use crate::signals::sig;
 use crate::store::{self, Store, summary_rows};
@@ -9,6 +11,7 @@ use chrono::Utc;
 use serde_json::{Map, Value, json};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::path::Path;
 use std::sync::Arc;
 
 type Rpc = Result<Value, (i64, String)>;
@@ -16,8 +19,17 @@ type Rpc = Result<Value, (i64, String)>;
 const USER_ERROR: i64 = -32000;
 const MODEL: &str = "edit_stock_model";
 const RUN: &str = "stock_run";
+const PLAN: &str = "stock_plan";
+const INVESTOR: &str = "stock_investor";
+const CONGRESS: &str = "stock_congress";
+const FOLLOW: &str = "stock_congress_follow";
+const TRADES: usize = 100;
+/// Of each report when nothing was searched for: a single one can list thousands of trades.
+const TRADES_EACH: usize = 8;
+const CARD_ORDERS: usize = 20;
 
 struct Act {
+    tool: &'static str,
     name: &'static str,
     does: &'static str,
     needs: &'static [&'static str],
@@ -26,8 +38,9 @@ struct Act {
     ask: bool,
 }
 
-const ACTS: [Act; 4] = [
+const ACTS: [Act; 11] = [
     Act {
+        tool: MODEL,
         name: "on",
         does: "Lets a model trade on paper again.",
         needs: &["id"],
@@ -35,6 +48,7 @@ const ACTS: [Act; 4] = [
         ask: false,
     },
     Act {
+        tool: MODEL,
         name: "off",
         does: "Rests a model. Its record stays.",
         needs: &["id"],
@@ -42,6 +56,7 @@ const ACTS: [Act; 4] = [
         ask: false,
     },
     Act {
+        tool: MODEL,
         name: "add",
         does: "Adds a model from a GitHub repository. Its code runs on the user's computer: only a repository the user named.",
         needs: &["repo", "commit", "entry"],
@@ -49,12 +64,73 @@ const ACTS: [Act; 4] = [
         ask: true,
     },
     Act {
+        tool: MODEL,
         name: "remove",
         does: "Removes a model that came from GitHub. A built-in one can only be turned off.",
         needs: &["id"],
         may: &[],
         ask: true,
     },
+    Act {
+        tool: PLAN,
+        name: "account",
+        does: "The paper account: cash, positions with their return, the orders that wait for the user and the last decided ones.",
+        needs: &[],
+        may: &[],
+        ask: false,
+    },
+    Act {
+        tool: PLAN,
+        name: "preview",
+        does: "Splits a budget over an investor's largest holdings, or evenly over the watchlist, and changes nothing.",
+        needs: &["from"],
+        may: SPLIT,
+        ask: false,
+    },
+    Act {
+        tool: PLAN,
+        name: "draft",
+        does: "Writes that split as an order sheet. It replaces the sheet that waits. Nothing is bought yet.",
+        needs: &["from"],
+        may: SPLIT,
+        ask: false,
+    },
+    Act {
+        tool: PLAN,
+        name: "order",
+        does: "Adds one order to the sheet. Without `amount` a sale sells all of it. An order over a limit is not written, and `stop` says how much would fit.",
+        needs: &["side", "ticker"],
+        may: &["amount"],
+        ask: false,
+    },
+    Act {
+        tool: PLAN,
+        name: "refuse",
+        does: "Drops waiting orders: `ids`, or all of them.",
+        needs: &[],
+        may: &["ids"],
+        ask: false,
+    },
+    Act {
+        tool: PLAN,
+        name: "approve",
+        does: "Writes waiting orders into the paper account at today's prices: `ids`, or all of them.",
+        needs: &[],
+        may: &["ids"],
+        ask: true,
+    },
+    Act {
+        tool: PLAN,
+        name: "reset",
+        does: "Empties the paper account and its history.",
+        needs: &[],
+        may: &[],
+        ask: true,
+    },
+];
+
+const SPLIT: &[&str] = &[
+    "investor", "top", "budget", "currency", "cash_pct", "max_pct",
 ];
 
 fn tool(name: &str, about: &str, read_only: bool, props: Value, need: &[&str]) -> Value {
@@ -62,61 +138,83 @@ fn tool(name: &str, about: &str, read_only: bool, props: Value, need: &[&str]) -
         "inputSchema": { "type": "object", "properties": props, "required": need, "additionalProperties": false } })
 }
 
-fn edit_model() -> Value {
+/// A tool with an `action`: its description lists what each one does and needs.
+fn acts(name: &str, about: &str, mut props: Value) -> Value {
+    let mine: Vec<&Act> = ACTS.iter().filter(|a| a.tool == name).collect();
     let list = |of: &[&str]| {
         of.iter()
             .map(|k| format!("`{k}`"))
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let lines: Vec<String> = ACTS
+    let lines: Vec<String> = mine
         .iter()
         .map(|a| {
-            let may = if a.may.is_empty() {
-                String::new()
-            } else {
-                format!("; may take {}", list(a.may))
-            };
-            let card = if a.ask {
-                " The user approves it on a card."
-            } else {
-                ""
-            };
-            format!(
-                "- `{}`: {} Needs {}{may}.{card}",
-                a.name,
-                a.does,
-                list(a.needs)
-            )
+            let mut line = format!("- `{}`: {}", a.name, a.does);
+            if !a.needs.is_empty() {
+                line += &format!(" Needs {}.", list(a.needs));
+            }
+            if !a.may.is_empty() {
+                line += &format!(" May take {}.", list(a.may));
+            }
+            if a.ask {
+                line += " The user approves it on a card.";
+            }
+            line
         })
         .collect();
-    let names: Vec<&str> = ACTS.iter().map(|a| a.name).collect();
-    let text = |about: &str| json!({ "type": "string", "description": about });
+    let names: Vec<&str> = mine.iter().map(|a| a.name).collect();
+    props["action"] = json!({ "type": "string", "enum": names });
     let mut v = tool(
-        MODEL,
-        &format!(
-            "Changes the quant models that trade on paper.\n{}",
-            lines.join("\n")
-        ),
+        name,
+        &format!("{about}\n{}", lines.join("\n")),
         false,
-        json!({
-            "action": { "type": "string", "enum": names },
-            "id": text("Model id from stock_paper"),
-            "repo": text("https://github.com/owner/name"),
-            "commit": text("The full 40-character commit sha"),
-            "entry": text("Python file in the repository that reads universe.csv and writes signals.json, such as predict.py"),
-            "deps": text("More packages, pinned: numpy==2.1.3, pandas==2.2.3"),
-            "description": text("What the model does, in one line"),
-        }),
+        props,
         &["action"],
     );
-    v["ask"] = json!(
-        ACTS.iter()
-            .filter(|a| a.ask)
-            .map(|a| a.name)
-            .collect::<Vec<_>>()
-    );
+    let ask: Vec<&str> = mine.iter().filter(|a| a.ask).map(|a| a.name).collect();
+    v["ask"] = json!(ask);
     v
+}
+
+fn text_of(about: &str) -> Value {
+    json!({ "type": "string", "description": about })
+}
+
+fn edit_model() -> Value {
+    acts(
+        MODEL,
+        "Changes the quant models that trade on paper.",
+        json!({
+            "id": text_of("Model id from stock_paper"),
+            "repo": text_of("https://github.com/owner/name"),
+            "commit": text_of("The full 40-character commit sha"),
+            "entry": text_of("Python file in the repository that reads universe.csv and writes signals.json, such as predict.py"),
+            "deps": text_of("More packages, pinned: numpy==2.1.3, pandas==2.2.3"),
+            "description": text_of("What the model does, in one line"),
+        }),
+    )
+}
+
+fn edit_plan() -> Value {
+    let number = |about: &str| json!({ "type": "number", "description": about });
+    acts(
+        PLAN,
+        "The user's budget and paper account: how much of each stock to buy, an order sheet, and what was bought on paper. No order ever reaches a broker, and nothing is written into the account before the user approves it.",
+        json!({
+            "from": { "type": "string", "enum": ["investor", "watchlist"] },
+            "investor": text_of("Whose holdings to follow: a person, a firm or a CIK, as for stock_investor"),
+            "top": number("How many of the largest holdings (default 5, at most 30)"),
+            "budget": number("All the money put in, in the account's currency. The budget so far when omitted."),
+            "currency": { "type": "string", "enum": plan::CURRENCIES, "description": "Only while nothing is held" },
+            "cash_pct": number("Percent of the account kept as cash (10 at first)"),
+            "max_pct": number("Most percent of the account in one stock (25 at first)"),
+            "side": { "type": "string", "enum": ["buy", "sell"] },
+            "ticker": text_of("005930 or AAPL"),
+            "amount": number("In the account's currency"),
+            "ids": { "type": "array", "items": { "type": "integer" }, "description": "Order ids from `waiting`" },
+        }),
+    )
 }
 
 /// `outside`: for an assistant that runs without the app, where no report can be made and no card can be shown.
@@ -158,6 +256,24 @@ pub fn list(outside: bool) -> Vec<Value> {
             json!({ "model": { "type": "string", "description": "Model id, to read its portfolios" } }),
             &[],
         ),
+        tool(
+            INVESTOR,
+            "What a well-known investor or a large US manager holds, from its quarterly 13F report to the SEC: weight of each stock, and what was bought, sold or left since the quarter before. Without `name`, the managers that can be opened. The report is of the end of a quarter and up to 45 days late, lists only US long positions, and is filed by the firm, not by the person. Say the `period` when you answer.",
+            true,
+            json!({ "name": text_of("A person, a firm or a CIK: Warren Buffett, Berkshire, 1067983") }),
+            &[],
+        ),
+        tool(
+            CONGRESS,
+            "Stock trades that members of the US House reported in the last weeks, newest first: who, what, when, bought or sold, and the amount as the range the law asks for. Reports come up to 45 days after the trade (`late`: days). Senators are not here. `reports` has how many trades each one lists; a `scanned` one has no readable text, only its `url`. Without `find`, `trades` has a few of each report.",
+            true,
+            json!({
+                "find": text_of("A member's name, a seat such as CA11, or a ticker"),
+                "followed": { "type": "boolean", "description": "Only the members the user follows" },
+                "days": { "type": "integer", "minimum": 1, "maximum": 400, "description": "Filed within so many days (default 45)" },
+            }),
+            &[],
+        ),
     ];
     if !outside {
         let about = format!(
@@ -172,7 +288,19 @@ pub fn list(outside: bool) -> Vec<Value> {
             json!({ "market": { "type": "string", "enum": ["kr", "us", "both"], "description": "Default: the markets in the settings" } }),
             &[],
         ));
+        all.push(tool(
+            FOLLOW,
+            "Follows a member of the US House, or stops. Reports of followed members can be shown alone, and the app can alert on them only.",
+            false,
+            json!({
+                "member": text_of("`member` from stock_congress, letter for letter"),
+                "seat": text_of("`seat` from stock_congress"),
+                "on": { "type": "boolean" },
+            }),
+            &["member", "seat", "on"],
+        ));
         all.push(edit_model());
+        all.push(edit_plan());
     }
     all
 }
@@ -318,9 +446,118 @@ fn paper(store: &Store, args: &Value) -> Rpc {
     )
 }
 
+fn known_investors(store: &Store, plugin: &Path) -> Rpc {
+    let english = Texts::load(plugin, "en");
+    let mut list = desk::investors(store)["investors"].take();
+    for i in list.as_array_mut().into_iter().flatten() {
+        if let Some(id) = i["id"].as_str() {
+            i["person"] = json!(english.t(&format!("investor.{id}"), &[]));
+        }
+    }
+    answer(
+        "Managers that can be opened by name. Any other US manager with a 13F report can be looked up too.",
+        json!({ "investors": list }),
+    )
+}
+
+fn holdings(v: Value) -> Rpc {
+    let top: Vec<String> = v["holdings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(5)
+        .map(|h| {
+            format!(
+                "{} {:.1}%",
+                h["ticker"].as_str().or(h["name"].as_str()).unwrap_or(""),
+                h["weight"].as_f64().unwrap_or(0.0)
+            )
+        })
+        .collect();
+    let old = if v["old"] == true {
+        " · a newer report should be out by now, so this firm may have stopped filing"
+    } else {
+        ""
+    };
+    let said = format!(
+        "{} · holdings on {} · filed {}{old} · {}",
+        v["name"].as_str().unwrap_or(""),
+        v["period"].as_str().unwrap_or(""),
+        v["filed"].as_str().unwrap_or(""),
+        top.join(", ")
+    );
+    answer(said, v)
+}
+
+/// Trades one by one, so that a search for a stock does not bring a member's whole report.
+fn congress(store: &Store, args: &Value) -> Rpc {
+    let filings = desk::filings(store, args);
+    let follows = store.follows();
+    let want = args["find"]
+        .as_str()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_uppercase()
+        .replace('.', "-");
+    let by_stock = filings.iter().any(|f| {
+        f.trades
+            .iter()
+            .any(|t| t.ticker.as_deref() == Some(want.as_str()))
+    });
+    let each = if want.is_empty() {
+        TRADES_EACH
+    } else {
+        usize::MAX
+    };
+    let mut trades: Vec<Value> = Vec::new();
+    let mut reports: Vec<Value> = Vec::new();
+    for f in &filings {
+        let mut v = desk::filing_view(f, &follows, each);
+        let of_it = v["trades"].take();
+        for t in of_it.as_array().into_iter().flatten() {
+            if by_stock && t["ticker"] != want.as_str() {
+                continue;
+            }
+            trades.push(json!({
+                "member": f.member, "seat": f.seat, "filed": f.filed, "date": t["date"], "late": t["late"],
+                "owner": match t["owner"].as_str() { Some("SP") => "spouse", Some("JT") => "joint", Some("DC") => "child", _ => "member" },
+                "side": t["side"], "partial": t["partial"], "ticker": t["ticker"], "asset": t["asset"],
+                "option": t["code"] == "OP", "amount": t["amount"], "note": t["note"],
+            }));
+        }
+        if let Some(o) = v.as_object_mut() {
+            o.remove("trades");
+        }
+        reports.push(v);
+    }
+    let total: usize = if by_stock {
+        trades.len()
+    } else {
+        filings.iter().map(|f| f.trades.len()).sum()
+    };
+    trades.truncate(TRADES);
+    let said = format!(
+        "{} reports · {total} trades, {} of them here",
+        filings.len(),
+        trades.len()
+    );
+    answer(said, json!({ "reports": reports, "trades": trades }))
+}
+
 /// What needs only the plugin's file. `None` for the tools that need the app.
-pub fn read(store: &Store, name: &str, args: &Value) -> Option<Rpc> {
+pub fn read(store: &Store, plugin: &Path, name: &str, args: &Value) -> Option<Rpc> {
+    let who = args["name"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     match name {
+        INVESTOR => Some(match who {
+            None => known_investors(store, plugin),
+            Some(who) => desk::known_cik(store, plugin, who)
+                .and_then(|cik| desk::kept_investor(store, &cik))
+                .map_or_else(|| Err(tell("error.not_read_yet")), holdings),
+        }),
+        CONGRESS => Some(congress(store, args)),
         "stock_report" => Some(report(store, args)),
         "stock_lookup" => Some(lookup(store, args)),
         "stock_watchlist" => Some(watchlist(store, args)),
@@ -330,14 +567,19 @@ pub fn read(store: &Store, name: &str, args: &Value) -> Option<Rpc> {
 }
 
 fn find(name: &str, args: &Value) -> Result<&'static Act, (i64, String)> {
-    if name != MODEL {
+    let mine: Vec<&'static Act> = ACTS.iter().filter(|a| a.tool == name).collect();
+    if mine.is_empty() {
         return Err(tell(format!("unknown tool {name}")));
     }
     let said = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == said).ok_or_else(|| {
-        let names: Vec<&str> = ACTS.iter().map(|a| a.name).collect();
-        tell(format!("`action` must be one of: {}", names.join(", ")))
-    })?;
+    let act = mine
+        .iter()
+        .find(|a| a.name == said)
+        .copied()
+        .ok_or_else(|| {
+            let names: Vec<&str> = mine.iter().map(|a| a.name).collect();
+            tell(format!("`action` must be one of: {}", names.join(", ")))
+        })?;
     if let Some(k) = act
         .needs
         .iter()
@@ -373,7 +615,63 @@ impl Card {
     }
 }
 
+fn order_line(o: &plan::Order, currency: &str) -> String {
+    format!(
+        "{} {} · {}",
+        o.ticker,
+        o.name,
+        plan::money(o.amount, currency)
+    )
+}
+
 fn card_of(app: &App, act: &Act, args: &Value) -> Result<Card, (i64, String)> {
+    if act.tool == PLAN {
+        let store = app.store();
+        let currency = store.account().map_or("USD".to_string(), |a| a.currency);
+        if act.name == "reset" {
+            let total = store.account().map_or(0.0, |a| a.total());
+            return Ok(Card {
+                title: "card.reset",
+                rows: vec![("plan.total", plan::money(total.round(), &currency))],
+                note: "card.reset_note",
+            });
+        }
+        let list = desk::waiting(&store, &desk::ids(args));
+        if list.is_empty() {
+            return Err(tell("error.no_orders"));
+        }
+        let key = |o: &plan::Order| {
+            if o.side == "sell" {
+                "plan.sell"
+            } else {
+                "plan.buy"
+            }
+        };
+        let mut rows: Vec<(&'static str, String)> = list
+            .iter()
+            .take(CARD_ORDERS)
+            .map(|o| (key(o), order_line(o, &currency)))
+            .collect();
+        for side in ["plan.sell", "plan.buy"] {
+            let rest: Vec<&plan::Order> = list
+                .iter()
+                .skip(CARD_ORDERS)
+                .filter(|o| key(o) == side)
+                .collect();
+            if !rest.is_empty() {
+                let sum: f64 = rest.iter().map(|o| o.amount).sum();
+                rows.push((
+                    side,
+                    format!("+{} · {}", rest.len(), plan::money(sum, &currency)),
+                ));
+            }
+        }
+        return Ok(Card {
+            title: "card.orders",
+            rows,
+            note: "card.orders_note",
+        });
+    }
     if act.name == "add" {
         let m = model_of(args)?;
         let mut rows = vec![
@@ -438,7 +736,137 @@ pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     make().map_err(|e| words(app, e))
 }
 
+fn run_plan(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
+    let mut args = args.clone();
+    if args["from"] == "investor" {
+        let who = args["investor"].as_str().unwrap_or_default().to_string();
+        args["cik"] = json!(find_cik(app, &who)?);
+    }
+    let held = |v: &Value| {
+        let money = |k: &str| {
+            plan::money(
+                v[k].as_f64().unwrap_or(0.0).round(),
+                v["currency"].as_str().unwrap_or("USD"),
+            )
+        };
+        let count = |k: &str| v[k].as_array().map_or(0, Vec::len);
+        format!(
+            "Paper account {} · cash {} · {} stocks · {} orders wait for the user",
+            money("total"),
+            money("cash"),
+            count("positions"),
+            count("waiting")
+        )
+    };
+    let count = |v: &Value, k: &str| v[k].as_array().map_or(0, Vec::len);
+    match name {
+        "account" => {
+            let v = app.call("account", &json!({}))?;
+            answer(held(&v), v)
+        }
+        "preview" => {
+            let v = app.call("plan_preview", &args)?;
+            answer(
+                format!(
+                    "{} stocks, {} orders if drafted. Nothing was written.",
+                    count(&v, "rows"),
+                    v["orders"]
+                ),
+                v,
+            )
+        }
+        "draft" => {
+            let v = app.call("plan_draft", &args)?;
+            answer(
+                format!(
+                    "Drafted. {}. Nothing is bought until the user approves.",
+                    held(&v)
+                ),
+                v,
+            )
+        }
+        "order" => {
+            let v = app.call("plan_order", &args)?;
+            let said = if v["stop"].is_null() {
+                "Added to the sheet. Nothing is bought or sold until the user approves."
+            } else {
+                "Not written: it breaks a limit. `why`: max is the most one stock may take, cash is the cash that may be spent, shares is more than is held. `limit` is the amount that would fit."
+            };
+            answer(said, v)
+        }
+        "reset" => {
+            let v = app.call("account_reset", &json!({}))?;
+            answer("The paper account is empty.", v)
+        }
+        decided => {
+            let approve = decided == "approve";
+            let v = app.call(
+                "order_decide",
+                &json!({ "ids": args["ids"], "approve": approve }),
+            )?;
+            let word = if approve {
+                "written into the paper account"
+            } else {
+                "dropped"
+            };
+            let stopped = count(&v, "stopped");
+            let left = if stopped > 0 {
+                format!(" {stopped} still wait because they break a limit: see `stopped`.")
+            } else {
+                String::new()
+            };
+            answer(
+                format!(
+                    "{} orders {word}.{left} No broker was used.",
+                    count(&v, "done")
+                ),
+                v,
+            )
+        }
+    }
+}
+
+/// A manager by name: a known one, else the only match of a search at the SEC.
+fn find_cik(app: &Arc<App>, who: &str) -> Result<String, (i64, String)> {
+    if let Some(cik) = desk::known_cik(&app.store(), &app.dir(), who) {
+        return Ok(cik);
+    }
+    let found = app.call("investor_find", &json!({ "name": who }))?;
+    let list = found["found"].as_array().cloned().unwrap_or_default();
+    match list.as_slice() {
+        [] => Err(tell(format!(
+            "No US manager named {who} files 13F reports. Try the name of the firm."
+        ))),
+        [one] => Ok(one["cik"].as_str().unwrap_or_default().to_string()),
+        many => {
+            let names: Vec<String> = many
+                .iter()
+                .map(|m| {
+                    format!(
+                        "{} (CIK {})",
+                        m["name"].as_str().unwrap_or(""),
+                        m["cik"].as_str().unwrap_or("")
+                    )
+                })
+                .collect();
+            Err(tell(format!(
+                "Several managers match. Call again with one CIK: {}",
+                names.join("; ")
+            )))
+        }
+    }
+}
+
 fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
+    if name == FOLLOW {
+        let r = app.call("congress_follow", args)?;
+        let said = if r["on"] == true {
+            "Followed."
+        } else {
+            "No longer followed."
+        };
+        return answer(said, r);
+    }
     if name == RUN {
         let market = args["market"].as_str().unwrap_or_default();
         let r = app.call("run_now", &json!({ "market": market }))?;
@@ -469,6 +897,9 @@ fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
             }
         }
     }
+    if act.tool == PLAN {
+        return run_plan(app, act.name, args);
+    }
     let id = args["id"].as_str().unwrap_or_default().trim();
     match act.name {
         "add" => {
@@ -492,8 +923,37 @@ fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
     }
 }
 
+/// The tools that look at the web when the app runs them.
+fn look(app: &Arc<App>, name: &str, args: &Value) -> Option<Rpc> {
+    if name == INVESTOR {
+        let who = args["name"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())?;
+        let open = || holdings(app.call("investor", &json!({ "cik": find_cik(app, who)? }))?);
+        return Some(open());
+    }
+    if name == CONGRESS {
+        let state = desk::congress(app, args);
+        let mut r = congress(&app.store(), args);
+        if let Ok(r) = r.as_mut() {
+            r["result"]["checked_at"] = state["checked_at"].clone();
+            r["result"]["reading"] = state["job"].clone();
+            if !state["job"].is_null() {
+                let said = r["summary"].as_str().unwrap_or_default();
+                r["summary"] = json!(format!(
+                    "{said}. Reports are being read now, so more may come in a minute."
+                ));
+            }
+        }
+        return Some(r);
+    }
+    None
+}
+
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
-    let r = read(&app.store(), name, args)
+    let r = look(app, name, args)
+        .or_else(|| read(&app.store(), &app.dir(), name, args))
         .unwrap_or_else(|| run(app, name, args, stamp))
         .map_err(|e| words(app, e));
     if name != "stock_report" {
@@ -509,10 +969,9 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> 
 mod tests {
     use super::*;
     use crate::app::METHODS;
-    use std::path::Path;
 
     /// Every button of the screen, and the tool and action that does it.
-    const COVERED: [(&str, &str); 10] = [
+    const COVERED: [(&str, &str); 22] = [
         ("status", "stock_report"),
         ("report", "stock_report"),
         ("stock", "stock_lookup"),
@@ -523,7 +982,25 @@ mod tests {
         ("quant_add", "edit_stock_model add"),
         ("quant_toggle", "edit_stock_model on"),
         ("quant_remove", "edit_stock_model remove"),
+        ("investors", "stock_investor"),
+        ("investor", "stock_investor"),
+        ("investor_find", "stock_investor"),
+        ("congress", "stock_congress"),
+        ("congress_filing", "stock_congress"),
+        ("congress_follow", "stock_congress_follow"),
+        ("plan_preview", "stock_plan preview"),
+        ("plan_draft", "stock_plan draft"),
+        ("plan_order", "stock_plan order"),
+        ("account", "stock_plan account"),
+        ("order_decide", "stock_plan approve"),
+        ("account_reset", "stock_plan reset"),
     ];
+
+    /// Buttons no tool presses, and why.
+    const LEFT_OUT: [(&str, &str); 1] = [(
+        "contact_set",
+        "the person's own e-mail address goes to the SEC, so only the person types it",
+    )];
 
     fn app(name: &str) -> Arc<App> {
         let data = std::env::temp_dir().join(format!("sqi-tools-{name}-{}", std::process::id()));
@@ -537,8 +1014,8 @@ mod tests {
 
     #[test]
     fn every_button_has_a_tool() {
-        let mut named: Vec<&str> = COVERED.iter().map(|x| x.0).collect();
-        let mut all = METHODS.to_vec();
+        let mut named: Vec<&str> = COVERED.iter().chain(&LEFT_OUT).map(|x| x.0).collect();
+        let mut all = [&METHODS[..], &desk::METHODS[..]].concat();
         named.sort_unstable();
         all.sort_unstable();
         assert_eq!(named, all);
@@ -623,13 +1100,69 @@ mod tests {
     }
 
     #[test]
+    fn orders_wait_for_the_card() {
+        let app = app("plan");
+        let store = app.store();
+        let none = card(&app, PLAN, &json!({ "action": "approve" }), "ko").unwrap_err();
+        assert_eq!(none.1, app.texts("en").t("error.no_orders", &[]));
+        let mut acct = plan::Account::new("KRW");
+        acct.set_budget(5_000_000.0).unwrap();
+        let o = plan::Order {
+            side: "buy".into(),
+            ticker: "AAPL".into(),
+            symbol: "AAPL".into(),
+            name: "Apple Inc.".into(),
+            amount: 1_250_000.0,
+            ..Default::default()
+        };
+        store
+            .save_account(&acct, store::Orders::Sheet(&[o]), "2026-12-29T00:00:00Z")
+            .unwrap();
+        let args = json!({ "action": "approve" });
+        let shown = card(&app, PLAN, &args, "ko").unwrap();
+        assert_eq!(
+            shown["rows"][0],
+            json!({ "label": "매수", "value": "AAPL Apple Inc. · ₩1,250,000" })
+        );
+        assert!(
+            call(&app, PLAN, &args, None)
+                .unwrap_err()
+                .1
+                .contains("approval")
+        );
+        let r = call(&app, PLAN, &json!({ "action": "refuse" }), None).unwrap();
+        assert_eq!(r["result"]["done"].as_array().unwrap().len(), 1);
+        assert_eq!(store.account().unwrap().cash, 5_000_000.0);
+        assert!(call(&app, PLAN, &args, Some(&shown["stamp"])).is_err());
+    }
+
+    #[test]
+    fn the_address_for_the_sec_stays_out_of_answers() {
+        let app = app("address");
+        app.call("contact_set", &json!({ "email": "me@example.com" }))
+            .unwrap();
+        let r = call(&app, INVESTOR, &json!({}), None).unwrap();
+        assert!(!r.to_string().contains("example.com"), "{r}");
+        assert_eq!(r["result"]["investors"][0]["person"], "Warren Buffett");
+        let e = read(
+            &app.store(),
+            &app.dir(),
+            INVESTOR,
+            &json!({ "name": "buffett" }),
+        )
+        .unwrap()
+        .unwrap_err();
+        assert_eq!(e.1, "error.not_read_yet");
+    }
+
+    #[test]
     fn reads_reports_and_portfolios() {
         let app = app("read");
         let r = call(&app, "stock_report", &json!({}), None).unwrap();
         assert!(r["summary"].as_str().unwrap().contains("no report"), "{r}");
         assert!(r["result"]["next"]["us"].is_string(), "{r}");
         assert!(
-            read(&app.store(), "stock_report", &json!({}))
+            read(&app.store(), &app.dir(), "stock_report", &json!({}))
                 .unwrap()
                 .is_err()
         );

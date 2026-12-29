@@ -1,7 +1,11 @@
 //! The plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`): reports, watchlist, state, quant registry and ledger.
 //! The data folder keeps only external model sources and venvs (`quant/models/`). Shared by the plugin and the MCP server.
-use rusqlite::{Connection, TransactionBehavior, params};
+use crate::house::Filing;
+use crate::plan::{Account, Order};
+use crate::sec::{Listing, Manager};
+use rusqlite::{Connection, Params, Row, TransactionBehavior, params};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -44,7 +48,10 @@ pub fn guess_market(ticker: &str) -> &'static str {
 
 /// Schema changes, numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin;
 /// the plugin applies any still missing so it also runs on its own (tests, older hosts).
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: [&str; 2] = [
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_investors.sql"),
+];
 
 /// The plugin's own SQLite file: `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/stock_quant_investing.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
@@ -376,6 +383,207 @@ impl Store {
         s["last_run"][market] = json!(date);
         let _ = self.put("state", &s);
     }
+}
+
+/// Managers, House reports and the paper account.
+impl Store {
+    fn rows<T>(
+        &self,
+        sql: &str,
+        p: impl Params,
+        f: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Vec<T> {
+        let read = || -> Result<Vec<T>, String> {
+            let conn = self.conn()?;
+            let mut stmt = conn.prepare(sql).map_err(err)?;
+            let rows = stmt.query_map(p, f).map_err(err)?;
+            Ok(rows.flatten().collect())
+        };
+        read().unwrap_or_default()
+    }
+
+    pub fn investor(&self, cik: &str) -> Option<Manager> {
+        let rows = self.rows("SELECT data FROM investors WHERE cik = ?1", [cik], |r| {
+            r.get::<_, String>(0)
+        });
+        serde_json::from_str(rows.first()?).ok()
+    }
+
+    pub fn investors(&self) -> Vec<Manager> {
+        self.rows("SELECT data FROM investors", [], |r| r.get::<_, String>(0))
+            .iter()
+            .filter_map(|s| serde_json::from_str(s).ok())
+            .collect()
+    }
+
+    pub fn save_investor(&self, m: &Manager) -> Result<(), String> {
+        self.conn()?
+            .execute(
+                "INSERT OR REPLACE INTO investors (cik, data) VALUES (?1, ?2)",
+                params![m.cik, json!(m).to_string()],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    pub fn listings(&self, cusips: &[String]) -> HashMap<String, Listing> {
+        self.rows(
+            "SELECT cusip, ticker, name, kind FROM cusips WHERE cusip IN (SELECT value FROM json_each(?1))",
+            [json!(cusips).to_string()],
+            |r| Ok((r.get(0)?, Listing { ticker: r.get(1)?, name: r.get(2)?, kind: r.get(3)? })),
+        )
+        .into_iter()
+        .collect()
+    }
+
+    pub fn save_listings(&self, found: &HashMap<String, Listing>) {
+        let Ok(conn) = self.conn() else { return };
+        for (cusip, l) in found {
+            let _ = conn.execute(
+                "INSERT OR REPLACE INTO cusips (cusip, ticker, name, kind) VALUES (?1, ?2, ?3, ?4)",
+                params![cusip, l.ticker, l.name, l.kind],
+            );
+        }
+    }
+
+    pub fn save_filing(&self, f: &Filing) -> Result<(), String> {
+        self.conn()?
+            .execute(
+                "INSERT OR REPLACE INTO house_filings (id, filed, member, seat, data) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![f.id, f.filed, f.member, f.seat, json!(f).to_string()],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    /// Reports filed since a day, newest first.
+    pub fn filings(&self, since: &str) -> Vec<Filing> {
+        self.rows(
+            "SELECT data FROM house_filings WHERE filed >= ?1 ORDER BY filed DESC, id DESC",
+            [since],
+            |r| r.get::<_, String>(0),
+        )
+        .iter()
+        .filter_map(|s| serde_json::from_str(s).ok())
+        .collect()
+    }
+
+    pub fn filing(&self, id: &str) -> Option<Filing> {
+        let rows = self.rows("SELECT data FROM house_filings WHERE id = ?1", [id], |r| {
+            r.get::<_, String>(0)
+        });
+        serde_json::from_str(rows.first()?).ok()
+    }
+
+    pub fn follows(&self) -> Vec<(String, String)> {
+        self.rows(
+            "SELECT seat, member FROM house_follows ORDER BY member",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+    }
+
+    pub fn follow(&self, seat: &str, member: &str, on: bool) -> Result<(), String> {
+        let sql = if on {
+            "INSERT OR IGNORE INTO house_follows (seat, member) VALUES (?1, ?2)"
+        } else {
+            "DELETE FROM house_follows WHERE seat = ?1 AND member = ?2"
+        };
+        self.conn()?
+            .execute(sql, [seat, member])
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    pub fn account(&self) -> Option<Account> {
+        serde_json::from_value(self.get("paper_account")?).ok()
+    }
+
+    /// `waiting`, or `decided` for what a person allowed or refused. Orders with their status and when it was decided.
+    pub fn orders(&self, which: &str, limit: usize) -> Vec<(Order, String, Option<String>)> {
+        let sql = if which == "waiting" {
+            "SELECT id, data, status, decided_at FROM orders WHERE status = 'waiting' ORDER BY id LIMIT ?1"
+        } else {
+            "SELECT id, data, status, decided_at FROM orders WHERE status IN ('done', 'refused') ORDER BY decided_at DESC, id DESC LIMIT ?1"
+        };
+        self.rows(sql, [limit as i64], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get(2)?,
+                r.get(3)?,
+            ))
+        })
+        .into_iter()
+        .filter_map(|(id, data, status, at)| {
+            let mut o: Order = serde_json::from_str(&data).ok()?;
+            o.id = id;
+            Some((o, status, at))
+        })
+        .collect()
+    }
+
+    /// Writes the account and what became of its orders together: all of it or nothing.
+    pub fn save_account(
+        &self,
+        acct: &Account,
+        change: Orders<'_>,
+        now: &str,
+    ) -> Result<(), String> {
+        let mut conn = self.conn()?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(err)?;
+        match change {
+            Orders::Keep => {}
+            Orders::Sheet(list) => {
+                tx.execute("UPDATE orders SET status = 'replaced', decided_at = ?1 WHERE status = 'waiting'", [now]).map_err(err)?;
+                for o in list {
+                    tx.execute(
+                        "INSERT INTO orders (status, created_at, data) VALUES ('waiting', ?1, ?2)",
+                        params![now, json!(o).to_string()],
+                    )
+                    .map_err(err)?;
+                }
+            }
+            Orders::Add(o) => {
+                tx.execute(
+                    "INSERT INTO orders (status, created_at, data) VALUES ('waiting', ?1, ?2)",
+                    params![now, json!(o).to_string()],
+                )
+                .map_err(err)?;
+            }
+            Orders::Decide(o, status) => {
+                let n = tx
+                    .execute(
+                        "UPDATE orders SET status = ?1, decided_at = ?2, data = ?3 WHERE id = ?4 AND status = 'waiting'",
+                        params![status, now, json!(o).to_string(), o.id],
+                    )
+                    .map_err(err)?;
+                if n == 0 {
+                    return Err("error.not_found".into());
+                }
+            }
+            Orders::Clear => {
+                tx.execute("DELETE FROM orders", []).map_err(err)?;
+            }
+        }
+        tx.execute(
+            "INSERT INTO kv (key, value) VALUES ('paper_account', ?1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            [json!(acct).to_string()],
+        )
+        .map_err(err)?;
+        tx.commit().map_err(err)
+    }
+}
+
+pub enum Orders<'a> {
+    Keep,
+    /// A new sheet takes the place of the one that waits.
+    Sheet(&'a [Order]),
+    Add(&'a Order),
+    Decide(&'a Order, &'a str),
+    Clear,
 }
 
 /// Light rows for screens and MCP (no daily bars).

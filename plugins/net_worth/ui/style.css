@@ -282,7 +282,7 @@ i.cash { background: var(--cash); } i.invest { background: var(--invest); } i.ot
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
 .field > .name, .sheet legend { padding: 0; color: var(--ink2); font-size: 13px; }
 .sheet textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--input); border-radius: 7px; background: var(--panel); resize: vertical; }
-.sheet .hint { font-size: 13px; } .sheet .bad { font-size: 13px; }
+.sheet .clash { color: var(--warn); font-size: 13px; } .sheet .hint { font-size: 13px; } .sheet .bad { font-size: 13px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; } legend { margin-bottom: 4px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
 .types { display: flex; flex-wrap: wrap; gap: 6px; }

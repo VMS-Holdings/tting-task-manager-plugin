@@ -264,3 +264,70 @@ fn keeps_of_a_look_only_what_holds() {
     assert_eq!(call(&app, "look", json!({})), json!({ "stopped": true }));
     assert_eq!(state(&app)["look"], look);
 }
+
+/// The item as a panel that has just opened it holds it.
+fn opened(app: &App, name: &str) -> (i64, Value) {
+    let i = item(app, name);
+    let base = json!({ "name": i["name"], "place": i["place"], "memo": i["memo"], "mode": i["mode"], "boxes": i["boxes"] });
+    (i["id"].as_i64().unwrap(), base)
+}
+
+/// What the app's AI does with its tool.
+fn by_ai(app: &App, args: Value) {
+    crate::tools::call(app, "net_worth_edit", &args, None, false).unwrap_or_else(|e| panic!("{e:?}"));
+}
+
+#[test]
+fn saves_only_what_the_person_changed() {
+    let app = sampled("ko");
+    let (id, base) = opened(&app, "입출금통장");
+    by_ai(&app, json!({ "action": "update", "updates": [{ "id": id, "set": { "amount": 2_000_000 } }] }));
+    let mut mine = base.clone();
+    mine["name"] = json!("월급 통장 ");
+    let shown = call(&app, "item.merge", json!({ "id": id, "item": mine, "base": base }));
+    assert_eq!((&shown["item"]["name"], &shown["item"]["boxes"]["amount"], &shown["clash"]), (&json!("월급 통장 "), &json!("2,000,000"), &json!({})));
+    call(&app, "item.save", json!({ "id": id, "item": mine, "base": base }));
+    let now = item(&app, "월급 통장");
+    assert_eq!((&now["boxes"]["amount"], &now["place"]), (&json!("2,000,000"), &json!("구름은행")));
+}
+
+#[test]
+fn tells_when_both_changed_the_same_box() {
+    let app = sampled("ko");
+    let (id, base) = opened(&app, "입출금통장");
+    by_ai(&app, json!({ "action": "update", "updates": [{ "id": id, "set": { "amount": 2_000_000 } }] }));
+    let mut mine = base.clone();
+    mine["boxes"]["amount"] = json!("1,700,000");
+    let r = call(&app, "item.save", json!({ "id": id, "item": mine, "base": base }));
+    assert_eq!((&r["clash"], &item(&app, "입출금통장")["boxes"]["amount"]), (&json!({ "amount": "2,000,000" }), &json!("2,000,000")));
+    assert!(call(&app, "item.save", json!({ "id": id, "item": r["item"], "base": r["base"] }))["id"].is_i64());
+    assert_eq!(item(&app, "입출금통장")["boxes"]["amount"], "1,700,000");
+}
+
+#[test]
+fn keeps_the_values_of_one_way_of_counting_together() {
+    let app = sampled("ko");
+    let (id, base) = opened(&app, "별빛전자");
+    let total = json!({ "mode": "total", "boxes": { "cost": "1,000,000", "value": "1,200,000", "end_date": "" } });
+    let mut other = base.clone();
+    total.as_object().unwrap().iter().for_each(|(k, v)| other[k] = v.clone());
+    call(&app, "item.save", json!({ "id": id, "item": other }));
+    let mut named = base.clone();
+    named["memo"] = json!("메모");
+    let shown = call(&app, "item.merge", json!({ "id": id, "item": named, "base": base }));
+    assert_eq!((&shown["item"]["mode"], &shown["item"]["boxes"]["value"], &shown["item"]["boxes"]["qty"], &shown["clash"]), (&json!("total"), &json!("1,200,000"), &json!(""), &json!({})));
+    let mut priced = base.clone();
+    priced["boxes"]["price"] = json!("70,000");
+    let shown = call(&app, "item.merge", json!({ "id": id, "item": priced, "base": base }));
+    assert_eq!((&shown["item"]["mode"], &shown["item"]["boxes"]["price"], &shown["clash"]), (&json!("units"), &json!("70,000"), &json!({ "mode": "total" })));
+}
+
+#[test]
+fn an_item_that_is_gone_cannot_be_saved_or_followed() {
+    let app = sampled("ko");
+    let (id, base) = opened(&app, "입출금통장");
+    call(&app, "item.close", json!({ "id": id }));
+    for method in ["item.save", "item.merge"] {
+        assert_eq!(fails(&app, method, json!({ "id": id, "item": base, "base": base })), "error.gone");
+    }
+}

@@ -318,7 +318,11 @@
     "leave_title": "Fechar sem salvar?",
     "leave_body": "As alterações serão perdidas.",
     "leave": "Não salvar",
-    "fixed": "Depois de salvar, não dá para mudar o tipo nem a moeda."
+    "fixed": "Depois de salvar, não dá para mudar o tipo nem a moeda.",
+    "clash": "Mudou em outro lugar nesse meio-tempo: {now}. Ao salvar, vale o que você escreveu aqui",
+    "changed": "Os valores mudaram em outro lugar nesse meio-tempo. Confira e salve de novo",
+    "deleted_meanwhile": "Fechado, porque este item foi apagado nesse meio-tempo",
+    "closed_meanwhile": "Fechado, porque este item foi encerrado nesse meio-tempo"
   },
   "rates": {
     "title": "Moedas e câmbio",

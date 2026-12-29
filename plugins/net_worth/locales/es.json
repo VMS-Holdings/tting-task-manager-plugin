@@ -318,7 +318,11 @@
     "leave_title": "¿Cerrar sin guardar?",
     "leave_body": "Se perderán los cambios.",
     "leave": "No guardar",
-    "fixed": "Una vez guardado, no se pueden cambiar el tipo ni la moneda."
+    "fixed": "Una vez guardado, no se pueden cambiar el tipo ni la moneda.",
+    "clash": "Cambió en otro lugar mientras tanto: {now}. Al guardar queda lo que escribiste aquí",
+    "changed": "Los valores cambiaron en otro lugar mientras tanto. Revísalos y guarda de nuevo",
+    "deleted_meanwhile": "Se cerró porque este elemento se borró mientras tanto",
+    "closed_meanwhile": "Se cerró porque este elemento se dio por cerrado mientras tanto"
   },
   "rates": {
     "title": "Monedas y cambio",

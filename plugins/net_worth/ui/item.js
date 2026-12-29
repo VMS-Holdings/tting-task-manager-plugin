@@ -7,11 +7,15 @@ function boxesOf(st) {
   return Object.fromEntries(BOXES.map((b) => [b, used.includes(b) ? st.boxes[b] : '']))
 }
 
+/** An item as the boxes of its panel hold it. */
+const stateOf = (i) => ({ kind: i.kind, name: i.name, place: i.place ?? '', memo: i.memo ?? '', currency: i.currency, mode: i.mode, boxes: Object.fromEntries(BOXES.map((b) => [b, i.boxes[b]])), existing: false, fx: '' })
+const baseOf = ({ name, place, memo, mode, boxes }) => ({ name, place, memo, mode, boxes })
+
 /** `name` and `done`: from a line that was left out of the preview. */
 function openItem(item = null, { name = '', done = null } = {}) {
   const id = item?.id
   const state = item
-    ? { kind: item.kind, name: item.name, place: item.place ?? '', memo: item.memo ?? '', currency: item.currency, mode: item.mode, boxes: { ...item.boxes }, existing: false, fx: '' }
+    ? stateOf(item)
     : { kind: 'cash', name, place: '', memo: '', currency: S.base, mode: null, boxes: Object.fromEntries(BOXES.map((b) => [b, ''])), existing: false, fx: '' }
   let more = !!item && !!(state.memo || state.boxes.rate || state.boxes.end_date), got = null
 
@@ -23,12 +27,13 @@ function openItem(item = null, { name = '', done = null } = {}) {
     clearTimeout(timer)
     const mine = ++turn
     timer = setTimeout(async () => {
+      if (!P || P.leaving) return
       try {
         const r = await call('item.check', sent())
         if (mine !== turn || !P) return
         got = r
         showWorth()
-      } catch (e) { console.error(e) }
+      } catch (e) { if (P && mine === turn) console.error(e) }
     }, ms)
   }
   function showWorth() {
@@ -70,7 +75,8 @@ function openItem(item = null, { name = '', done = null } = {}) {
       field('name', t('field.name'), textBox(st, 'name', { maxlength: '40', 'data-first': id == null })),
       field('place', t('field.place'), textBox(st, 'place', { maxlength: '30', placeholder: t('field.place_hint') })),
       id == null && field('currency', t('field.currency'), select(st.currency, S.currencies.map((c) => [c, currencyName(c)]), again((v) => { st.currency = v; st.fx = '' }))),
-      st.kind === 'invest' && h('fieldset', {}, h('legend', { class: 'name' }, t('field.mode')), radio('mode', modeOpts(), (v) => { st.mode = v })),
+      st.kind === 'invest' && h('fieldset', {}, h('legend', { class: 'name' }, t('field.mode')), radio('mode', modeOpts(), (v) => { st.mode = v; delete P.clash.mode })),
+      h('p', { class: 'clash', id: 'clash-mode', role: 'alert', hidden: true }),
       h('div', { class: 'two' }, valueBoxes(st.kind, st.mode).map((b) => field(b, boxName(b, st.kind), numBox(st.boxes, b)))),
       fxPlace, worth,
       h('button', { class: 'unfold', type: 'button', id: 'more', 'aria-expanded': String(more), onclick: () => { more = !more; drawPanel() } }, svg('open', 14), t('panel.more')),
@@ -87,8 +93,13 @@ function openItem(item = null, { name = '', done = null } = {}) {
   openPanel(t(id == null ? 'panel.new' : 'panel.edit'), make, {
     state,
     foot: () => [h('span', { class: 'gap' }), h('button', { class: 'btn accent', type: 'submit', id: 'keep' }, t('panel.save'))],
-    submit: async () => {
-      const r = await call('item.save', sent())
+    submit: onItem(async () => {
+      const r = await call('item.save', { ...sent(), ...(id != null && { base }) })
+      if (r.clash) {
+        adopt(r)
+        showClash()
+        return load()
+      }
       if (r.wrong) {
         if (['rate', 'end_date', 'memo'].some((k) => k in r.wrong)) more = true
         return showBad(r.wrong)
@@ -98,15 +109,50 @@ function openItem(item = null, { name = '', done = null } = {}) {
       U.a = U.b = null
       await showFresh([r.id])
       saySaved(t('panel.saved'), r)
-    },
+    }),
   })
   P.typed = () => count()
   count(0)
+  if (id == null) return
+
+  const mine = P
+  let base = baseOf(stateOf(item))
+  /** The boxes nobody touched here take what was saved elsewhere. */
+  function adopt(r) {
+    const mode = state.mode
+    Object.assign(state, { name: r.item.name, place: r.item.place, memo: r.item.memo, mode: r.item.mode })
+    // The boxes on the screen write into this same object.
+    Object.assign(state.boxes, r.item.boxes)
+    const now = stateOf({ ...item, ...r.base })
+    base = baseOf(now)
+    P.was = JSON.stringify(now)
+    Object.assign(P.clash, r.clash)
+    const hidden = !more && ['rate', 'end_date', 'memo'].some((k) => k in r.clash)
+    more ||= hidden
+    if (hidden || mode !== state.mode) drawPanel()
+    else for (const k of ['name', 'place', 'memo']) refill(k, state[k])
+    for (const b of BOXES) refill(b, state.boxes[b])
+    noteBad()
+    count(0)
+  }
+  async function follow() {
+    const now = S.items.find((i) => i.id === id)
+    if (!now) return leaveGone(id)
+    item = now
+    if (JSON.stringify(baseOf(stateOf(now))) === JSON.stringify(base)) return
+    const asked = sent(), had = JSON.stringify([asked, base])
+    const r = await call('item.merge', { ...asked, base })
+    if (P !== mine) return
+    // Something was typed, or taken over, while the answer was on its way.
+    if (JSON.stringify([sent(), base]) !== had) return follow()
+    adopt(r)
+  }
+  P.follow = follow
 }
 
 // ---------- buying, selling, paying ----------
 const SIDES = { invest: [['buy', 'buy'], ['sell', 'sell']], cash: [['plus', 'plus'], ['minus', 'minus']], loan: [['minus', 'pay'], ['plus', 'borrow']], other: [] }
-const tradeButtons = (item) => SIDES[item.kind].length > 0 && h('div', { class: 'acts' }, SIDES[item.kind].map(([side, key]) => btn(t('panel.' + key), async () => { if (await leaveAsk()) openTrade(item, side, t('panel.' + key)) }, '', { id: side })))
+const tradeButtons = (item) => SIDES[item.kind].length > 0 && h('div', { class: 'acts' }, SIDES[item.kind].map(([side, key]) => btn(t('panel.' + key), async () => { if (await leaveAsk() && P) openTrade(S.items.find((i) => i.id === item.id) ?? item, side, t('panel.' + key)) }, '', { id: side })))
 function openTrade(item, side, title) {
   const units = item.kind === 'invest' && item.mode === 'units', back = P?.back
   const names = units ? side === 'buy' ? ['qty', 'price'] : ['qty'] : ['amount']
@@ -133,41 +179,55 @@ function openTrade(item, side, title) {
       } catch (e) { console.error(e) }
     }, 250)
   }
+  const now = h('div', { class: 'now' })
+  const drawNow = () => now.replaceChildren(h('b', {}, placed(item)), h('span', { class: 'sub' }, facts(item.boxes)))
+  drawNow()
   shutPanel()
   openPanel(title, () => [
-    h('div', { class: 'now' }, h('b', {}, placed(item)), h('span', { class: 'sub' }, facts(item.boxes))),
+    now,
     h('div', { class: 'two' }, names.map((n, i) => field(n, label[n], numBox(state, n, { id: 't-' + n, 'data-first': i === 0 }), item.currency !== S.base && n !== 'qty' && h('span', { class: 'hint' }, item.currency)))),
     after,
     h('p', { class: 'hint' }, t('check.other_account')),
   ], {
     state,
     foot: () => [h('span', { class: 'gap' }), btn(t('panel.trade_cancel'), closePanel, 'quiet', { id: 'trade-cancel' }), h('button', { class: 'btn accent', type: 'submit', id: 'trade-apply' }, t('panel.trade_apply'))],
-    submit: async () => {
+    submit: onItem(async () => {
       const r = await ask(false)
       if (r.bad && Object.keys(r.bad).length) return showBad(r.bad)
       shutPanel()
       U.a = U.b = null
       await showFresh([item.id])
       saySaved(t('panel.saved'), { undo: r.undo, compare: !!S.changes, trade: true })
-    },
+    }),
   })
   P.back = back ?? P.back
   P.typed = preview
+  P.follow = () => {
+    const next = S.items.find((i) => i.id === item.id)
+    if (!next) return leaveGone(item.id)
+    if (JSON.stringify(next) === JSON.stringify(item)) return
+    // Shares or an amount are asked for by how the item is counted.
+    if (next.mode !== item.mode) { shutPanel(); return openTrade(next, side, title) }
+    item = next
+    drawNow()
+    preview()
+  }
 }
 
 // ---------- taking it away ----------
 const closeItem = once(async (id) => {
-  if (!await leaveAsk()) return
-  try {
-    const r = await call('item.close', { id })
+  if (!await leaveAsk() || !P) return
+  await onItem(async () => {
+    P.leaving = true
+    const r = await call('item.close', { id }).finally(() => { if (P) P.leaving = false })
     shutPanel()
     U.a = U.b = null
     await load()
     saySaved(t('panel.gone_done'), r)
-  } catch (e) { sayError(e) }
+  })()
 })
 const deleteItem = once(async (item) => {
-  if (!await confirmAsk(t('panel.wrong_title', { name: item.name }), t('panel.wrong_body'), t('panel.wrong_do'), true)) return
+  if (!await confirmAsk(t('panel.wrong_title', { name: item.name }), t('panel.wrong_body'), t('panel.wrong_do'), true) || !P) return
   try {
     await call('item.delete', { ids: [item.id] })
     shutPanel()

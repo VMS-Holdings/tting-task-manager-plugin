@@ -722,10 +722,18 @@ fn files() {
     let owed = call(&app, "export", json!({ "what": "receivables" }))["text"].as_str().unwrap().to_string();
     assert!(owed.lines().nth(1).unwrap().starts_with("달팽이 카페,765600,484000,3,"), "{owed}");
     let snail = named(&app, "customers", "달팽이 카페")["id"].clone();
+    let one = call(&app, "export", json!({ "what": "receivables", "customer_id": snail }))["text"].as_str().unwrap().to_string();
+    assert!(one.lines().count() == 2 && one.contains("달팽이 카페"), "{one}");
+    // Found as on the screen, also by what does not count when names are compared.
+    call(&app, "sale.save", json!({ "customer_name": "주식회사 별", "date": TODAY, "tax_mode": "none", "lines": [line("별", 1, won(7))] }));
+    let some = |text: &str| call(&app, "export", json!({ "what": "receivables", "text": text }))["text"].as_str().unwrap().lines().count() - 1;
+    assert_eq!((some("주식회사"), some("달팽이카페"), some("없는 곳")), (1, 1, 0));
     let book = call(&app, "export", json!({ "what": "ledger", "customer_id": snail, "from": "2026-12-01" }))["text"].as_str().unwrap().to_string();
     assert!(book.contains("이월") && book.contains("765600"), "{book}");
     let sums = call(&app, "export", json!({ "what": "report", "group": "customer", "split": "item" }))["text"].as_str().unwrap().to_string();
     assert!(sums.contains("달팽이 카페,종이컵,3,30,박스,960000,96000,1056000,"), "{sums}");
+    let twice = call(&app, "export", json!({ "what": "report", "group": "item", "split": "item" }))["text"].clone();
+    assert_eq!(twice, call(&app, "export", json!({ "what": "report", "group": "item" }))["text"]);
 
     let old = std::time::SystemTime::now() - std::time::Duration::from_secs(4000);
     std::fs::File::open(path.parent().unwrap()).unwrap().set_modified(old).unwrap();

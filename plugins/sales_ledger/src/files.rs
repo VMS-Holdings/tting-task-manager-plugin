@@ -148,9 +148,11 @@ fn sales_sheet<'a>(cx: &'a Cx<'a>, args: &Value) -> Out<Sheet<'a>> {
 
 fn receivables_sheet<'a>(cx: &'a Cx<'a>, args: &Value) -> Out<Sheet<'a>> {
     let mut sheet = Sheet::new(cx, &["receive.customer", "receive.balance", "receive.overdue", "receive.days", "receive.last_paid", "form.amount", "receive.limit"]);
-    let find = customers::key(&s(args, "text"));
+    let (plain, find) = (s(args, "text").to_lowercase(), customers::key(&s(args, "text")));
+    let hit = |name: &str| name.to_lowercase().contains(&plain) || customers::key(name).contains(&find);
     let mut rows = customers::shown(cx, None, &owed::books(cx, None, None)?)?;
-    rows.retain(|c| c["balance"] != json!(0) && customers::key(c["name"].as_str().unwrap_or_default()).contains(&find));
+    let only = int(&args["customer_id"]);
+    rows.retain(|c| only.is_none_or(|id| c["id"] == json!(id)) && c["balance"] != json!(0) && hit(c["name"].as_str().unwrap_or_default()));
     rows.sort_by_key(|c| std::cmp::Reverse((int(&c["overdue"]), int(&c["balance"]))));
     for c in rows {
         sheet.rows.push(vec![
@@ -192,10 +194,10 @@ fn ledger_sheet<'a>(cx: &'a Cx<'a>, args: &Value) -> Out<(Sheet<'a>, String)> {
 
 fn report_sheet<'a>(cx: &'a Cx<'a>, args: &Value) -> Out<Sheet<'a>> {
     let shown = report::show(cx, args)?;
-    let split = opt_group(args, "split");
+    let group = opt_group(args, "group").unwrap_or("customer".into());
+    let split = opt_group(args, "split").filter(|s| *s != group);
     let head = |group: &str| format!("report.by_{group}");
-    let (group, inner) = (opt_group(args, "group").unwrap_or("customer".into()), split.clone().unwrap_or_default());
-    let (group, inner) = (head(&group), head(&inner));
+    let (group, inner) = (head(&group), head(split.as_deref().unwrap_or_default()));
     let mut heads = vec![group.as_str()];
     if split.is_some() {
         heads.push(&inner);

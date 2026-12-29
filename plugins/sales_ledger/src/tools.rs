@@ -768,6 +768,12 @@ fn new_form(cx: &Cx, v: &Value, at: &str) -> Rpc {
                     if l["by"] == "hand" {
                         copied[n]["price"] = l["price"].clone();
                     }
+                    if l["no_tax"].is_boolean() {
+                        copied[n]["no_tax"] = l["no_tax"].clone();
+                    }
+                    if l["note"] != "" {
+                        copied[n]["note"] = l["note"].clone();
+                    }
                 }
                 None if l["qty"] == 0 => {}
                 None => copied.push(l),

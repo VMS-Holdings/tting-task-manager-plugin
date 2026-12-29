@@ -84,12 +84,15 @@ const percent = (tenths, sign = false) => new Intl.NumberFormat(lang, { style: '
 const rateText = (bp) => bp == null ? '' : new Intl.NumberFormat(lang, { maximumFractionDigits: 2, useGrouping: false }).format(bp / 100)
 /** What stands in a box: no currency, the marks of the language. Empty for nothing. */
 const inBox = (n, places) => n == null ? '' : new Intl.NumberFormat(lang, { maximumFractionDigits: places }).format(n / 10 ** places)
-/** What a person typed as a whole number of `10^-places`: null when empty, NaN when it is no such number. */
+/** What a person typed as a whole number of `10^-places`: null when empty, NaN when it is no such number or could be two. */
 function readNum(text, places = 0, most = 1e12) {
   const [group, point] = ['group', 'decimal'].map((type) => new Intl.NumberFormat(lang, { useGrouping: true }).formatToParts(12345.6).find((p) => p.type === type)?.value ?? (type === 'group' ? ',' : '.'))
+  const mark = group.normalize('NFKC').trim() || ' '
   let s = String(text ?? '').normalize('NFKC').replace(NBSP, '').replace(/^[−–]/, '-')
   if (!s) return null
-  s = s.split(group.normalize('NFKC').trim() || ' ').join('').replace(point, '.')
+  // `12.50` where the point parts thousands: 12.5 was meant, not 1250. Without cents `10,00` is only `10,000` being changed.
+  if ((mark === '.' || placesOf() > 0) && /^\d{1,2}$/.test(s.split(mark).slice(1).at(-1) ?? '')) return NaN
+  s = s.split(mark).join('').replace(point, '.')
   const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(s)
   if (!m || !(m[2] || m[3]) || (m[3] ?? '').replace(/0+$/, '').length > places) return NaN
   const n = Number(m[1] + (m[2] || '0') + (m[3] ?? '').slice(0, places).padEnd(places, '0'))
@@ -129,10 +132,12 @@ function spanOf(period, from = '', to = '') {
 // ---------- the ledger ----------
 const customerOf = (id) => S.customers.find((c) => c.id === id)
 const itemOf = (id) => S.items.find((i) => i.id === id)
-/** Names are the same when only spaces, marks and the kind of company differ, as on the server. */
-const sameKey = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/\(주\)|주식회사/g, '').replace(/[\s\p{P}\p{S}]/gu, '')
+/** Names are the same when only spaces, marks and the kind of company differ: `customers::key` on the server. */
+const sameKey = (s) => String(s ?? '').replace(/\(주\)|（주）|㈜|주식회사/g, '').replace(/[^\p{Alphabetic}\p{N}+]/gu, '').toLowerCase() || String(s ?? '').trim().toLowerCase()
+/** `items::key`: 1.5L is not 15L. */
+const itemKey = (s) => sameKey(String(s ?? '').replace(/(?<=[0-9])\.(?=[0-9])/g, '+'))
 /** Finds by any part of the name. */
-const fits = (name, words) => !words || String(name).toLowerCase().includes(words.trim().toLowerCase()) || (sameKey(words) !== '' && sameKey(name).includes(sameKey(words)))
+const fits = (name, words, key = sameKey) => !words || String(name).toLowerCase().includes(words.trim().toLowerCase()) || (key(words) !== '' && key(name).includes(key(words)))
 
 /** Where a price came from, in words. `from`: { kind, date, rate }. */
 const priceWhy = (from) => from?.kind === 'last' ? t('form.price_last', { date: from.date ? dayShort(from.date) : '' })

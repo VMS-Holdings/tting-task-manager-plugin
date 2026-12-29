@@ -162,13 +162,25 @@ fn all_known(cx: &Cx, facts: &Facts, l: &Late, text: &str) -> bool {
     })
 }
 
+/// The point in `$484.50` ends nothing.
+fn sentences(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let ends = |(at, c): (usize, char)| ['.', '。', '!', '?', '\n'].contains(&c) && !(c == '.' && rest[at + 1..].starts_with(|n: char| n.is_ascii_digit()));
+        let end = rest.char_indices().find(|x| ends(*x)).map_or(rest.len(), |(at, c)| at + c.len_utf8());
+        let (one, more) = rest.split_at(end);
+        rest = more;
+        (!one.is_empty()).then_some(one)
+    })
+}
+
 /// The text with the account in its place. None when it cannot be used as it is.
 fn filled(text: &str, account: &str) -> Option<String> {
     let text = if !account.is_empty() {
         if text.contains(PLACE) { text.replace(PLACE, account) } else { format!("{text}\n{account}") }
     } else if text.contains(PLACE) {
         // Without an account the sentence around its place says nothing.
-        text.split_inclusive(['.', '。', '!', '?', '\n']).filter(|part| !part.contains(PLACE)).collect::<String>().trim().to_string()
+        sentences(text).filter(|part| !part.contains(PLACE)).collect::<String>().trim().to_string()
     } else {
         text.to_string()
     };
@@ -281,18 +293,25 @@ pub fn work(app: &App, run: &str) {
     }
 }
 
+/// Whether a run may still answer. One of an app that closed is over also for the tools outside the app, which never call `settle`.
+fn going(next: &Value) -> bool {
+    let began = next["run"].as_str().and_then(|r| r.rsplit('-').next()).and_then(|ms| ms.parse::<i64>().ok());
+    began.is_some_and(|ms| day::now_ms() - ms < (2 * TIMEOUT as i64 + 30) * 1000)
+}
+
 /// The last texts, as `state` has them.
 pub fn shown(cx: &Cx) -> Rpc {
     let now = kept(cx.c)?;
-    if !now.is_object() {
+    let writing = going(&now["next"]);
+    if !writing && !now["rows"].is_array() {
         return Ok(Value::Null);
     }
-    let (facts, next) = (Facts::read(cx)?, &now["next"]);
+    let facts = Facts::read(cx)?;
     // Whoever has paid by now must not be asked again.
     let rows: Vec<Value> = now["rows"].as_array().into_iter().flatten().filter(|r| facts.late.iter().any(|l| r["customer_id"] == l.id)).cloned().collect();
     let stale = now["stamp"].is_string() && now["stamp"] != facts.stamp();
-    let tone = if next.is_object() { &next["tone"] } else { &now["tone"] };
-    Ok(json!({ "writing": next.is_object(), "tone": tone, "by": now["by"].as_str().unwrap_or("rules"), "stale": stale, "edited": rows.iter().any(|r| r["edited"] == true), "at": now["at"], "rows": rows }))
+    let tone = if writing { &now["next"]["tone"] } else { &now["tone"] };
+    Ok(json!({ "writing": writing, "tone": tone, "by": now["by"].as_str().unwrap_or("rules"), "stale": stale, "edited": rows.iter().any(|r| r["edited"] == true), "at": now["at"], "rows": rows }))
 }
 
 /// A writing the last run of the app left behind is over. What was there before it stays.

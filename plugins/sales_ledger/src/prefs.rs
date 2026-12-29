@@ -105,6 +105,10 @@ pub fn save(cx: &Cx, args: &Value) -> Rpc {
         return wrong.out();
     }
     for (k, v) in &put {
+        if *k == "currency" && *v != json!(cx.cur) {
+            // Nothing of them is left in the ledger, and taking one back would bring its amounts up in this currency.
+            cx.c.execute("DELETE FROM drafts WHERE state = 'applied'", [])?;
+        }
         db::put_setting(cx.c, k, v)?;
     }
     db::bump(cx.c)?;
@@ -114,7 +118,8 @@ pub fn save(cx: &Cx, args: &Value) -> Rpc {
 /// An amount written down means another amount in another currency.
 pub fn currency_open(c: &Connection) -> Out<bool> {
     let used = "SELECT EXISTS (SELECT 1 FROM sales) OR EXISTS (SELECT 1 FROM payments) OR EXISTS (SELECT 1 FROM items WHERE price IS NOT NULL)
-                OR EXISTS (SELECT 1 FROM customers WHERE credit_limit IS NOT NULL OR opening IS NOT NULL)";
+                OR EXISTS (SELECT 1 FROM customers WHERE credit_limit IS NOT NULL OR opening IS NOT NULL)
+                OR EXISTS (SELECT 1 FROM drafts d, json_tree(d.body) t WHERE d.state = 'ready' AND t.key IN ('amount', 'price', 'text_sum', 'read') AND t.type = 'integer')";
     Ok(db::count(c, used, [])? == 0)
 }
 

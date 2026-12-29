@@ -2,6 +2,8 @@
 const draftView = (() => {
   // `M` is what the person sees and changes. The server counts it again after every change and its answer takes the place.
   let root = null, M = null, seen = '', drawn = '', turns = 0, timer = 0, flying = 0, chain = Promise.resolve()
+  /** Whether something changed here did not reach the server. */
+  let unsaved = false
   let boxes = [], spots = []
   const unfolded = new Set()
   const FIELDS = { customer: ['customer'], item: ['item', 'no_lines', 'no_last'], date: ['date_guess', 'date_late', 'date_opening'], qty: ['qty', 'unit'], price: ['price', 'number', 'sum'], amount: ['amount', 'number'] }
@@ -14,8 +16,8 @@ const draftView = (() => {
     root ??= h('section', { id: 'draft' })
     const back = root.parentNode !== place, now = JSON.stringify(S.draft) + lang
     if (back) place.replaceChildren(root)
-    if (back || M?.id !== S.draft.id || M.state !== S.draft.state) { turns++; clearTimeout(timer); timer = 0; M = structuredClone(S.draft); render() }
-    else if (now !== seen && !timer && !flying) accept(structuredClone(S.draft))
+    if (back || M?.id !== S.draft.id || M.state !== S.draft.state) { turns++; clearTimeout(timer); timer = 0; unsaved = false; M = structuredClone(S.draft); render() }
+    else if (now !== seen && !timer && !flying && !unsaved) accept(structuredClone(S.draft))
     seen = now
   }
 
@@ -23,18 +25,27 @@ const draftView = (() => {
   const shape = () => JSON.stringify([lang, M.state, M.sales.map((s) => [s.key, s.customer_id, s.new_customer, s.lines.map((l) => [l.item_id, l.new_item, l.plain, l.name, l.spec])]), M.payments.map((p) => [p.key, p.customer_id, p.new_customer, p.learn])])
   function accept(d) {
     M = d
+    unsaved = false
     shape() === drawn ? patch() : render()
   }
   /** One at a time, in order. An answer to something older than the last change is dropped. */
   function go(work) {
-    const mine = turns
+    const mine = turns, id = M.id
     flying++
-    return chain = chain.then(work).then((d) => { if (mine === turns && d?.id === M.id) accept(d) }, sayError).finally(() => flying--)
+    return chain = chain.then(work).then((d) => { if (mine === turns && d?.id === M.id) accept(d) }, (e) => {
+      if (M.id === id) unsaved = true
+      sayError(e)
+    }).finally(() => flying--)
+  }
+  async function keep() {
+    const d = await call('draft.edit', { id: M.id, sales: M.sales, payments: M.payments })
+    unsaved = false
+    return d
   }
   function send() {
     clearTimeout(timer)
     timer = 0
-    return go(() => call('draft.edit', { id: M.id, sales: M.sales, payments: M.payments }))
+    return go(keep)
   }
   function changed(ms = 200) {
     turns++
@@ -42,18 +53,21 @@ const draftView = (() => {
     timer = setTimeout(send, ms)
     patch()
   }
+  /** Whether the server has everything that was changed here. */
   async function settled() {
-    if (timer) send()
+    if (timer || unsaved) send()
     await chain
+    return !unsaved
   }
   /** The same name in the draft gets the same answer, here at once and on the server. */
   function pick(what, said, to, change, one) {
-    if (timer) send()
+    if (timer || unsaved) send()
     turns++
-    const same = said && (to !== 'new' || one.name === said)
+    const same = said && (typeof to === 'number' || one.name === said)
     if (what === 'item') for (const s of M.sales) s.lines.forEach((l) => { if (l === one.at || (same && l.said === said)) change(l) })
     else for (const x of what === 'payer' ? M.payments : M.sales) if (x === one.at || (same && (what === 'payer' ? x.payer : x.said) === said)) change(x)
-    same ? go(() => call('draft.pick', { id: M.id, what, said, to })) : send()
+    // The answer to a pick has only what the server knows: what is not kept yet goes instead, with the pick in it.
+    same ? go(() => unsaved ? keep() : call('draft.pick', { id: M.id, what, said, to })) : send()
     render()
   }
   function pickCustomer(kind, key, to, name) {
@@ -64,7 +78,7 @@ const draftView = (() => {
     const at = get('s', key).lines[n], item = itemOf(to)
     pick('item', at.said, to, (l) => Object.assign(l, item
       ? { item_id: item.id, new_item: false, plain: false, name: item.name, spec: item.spec, unit: item.unit, no_tax: item.no_tax }
-      : { item_id: null, new_item: to === 'new', plain: to === 'plain', name }, l.by === 'auto' && { price: null }), { at, name: to === 'plain' && at.said !== name ? null : name })
+      : { item_id: null, new_item: to === 'new', plain: to === 'plain', name }, l.by === 'auto' && { price: null }), { at, name })
   }
 
   // ---------- pieces ----------
@@ -91,7 +105,7 @@ const draftView = (() => {
   }
   const quote = (kind, x) => x.quotes.length > 0 && h('div', { class: 'quote' }, unfold(kind + x.key, t('draft.quote'), x.quotes.map((q) => h('blockquote', {}, q))))
   const include = (kind, x) => {
-    const el = h('input', { type: 'checkbox', checked: x.on, disabled: x.blocked, 'data-key': `${kind}${x.key}-on`, 'aria-label': `${t('draft.include')}: ${x.said ?? x.payer}`, onchange: (e) => { get(kind, x.key).on = e.target.checked; changed(0) } })
+    const el = h('input', { type: 'checkbox', checked: x.on, disabled: x.blocked, 'data-key': `${kind}${x.key}-on`, 'aria-label': `${t('draft.include')}: ${x.said ?? x.payer}`, onchange: (e) => { const v = get(kind, x.key), on = e.target.checked; Object.assign(v, { on, chosen: { on, there: v.there } }); changed(0) } })
     spots.push({ el, what: () => { const v = get(kind, x.key); return [v?.on, v?.blocked, v?.marks.map((m) => m.level)] }, run: ([on, blocked, levels]) => {
       el.checked = !!on
       el.disabled = !!blocked
@@ -120,10 +134,10 @@ const draftView = (() => {
     const at = () => get('s', s.key)?.lines[n], id = `s${s.key}-${n}`, open = !l.item_id && !l.new_item && !l.plain, now = open ? '' : l.name
     const list = (typed) => {
       const words = typed.trim() === now ? '' : typed.trim(), name = words || l.said
-      return [...S.items.filter((i) => !i.hidden && fits(`${i.name} ${i.spec}`, words)).slice(0, 50).map((i) => ({ key: i.id, label: i.name, hint: i.spec, pick: () => pickItem(s.key, n, i.id) })),
+      return [...S.items.filter((i) => !i.hidden && fits(`${i.name} ${i.spec}`, words, itemKey)).slice(0, 50).map((i) => ({ key: i.id, label: i.name, hint: i.spec, pick: () => pickItem(s.key, n, i.id) })),
         ...(name ? [{ key: 'new', label: t('form.item_new', { name }), pick: () => pickItem(s.key, n, 'new', name) }, { key: 'plain', label: t('form.item_plain', { name }), pick: () => pickItem(s.key, n, 'plain', name) }] : [])]
     }
-    const other = l.said && now && sameKey(l.said) !== sameKey(now)
+    const other = l.said && now && itemKey(l.said) !== itemKey(now)
     const num = (el, names, key, places) => watch(el, 's', s.key, n, names, () => inBox(at()?.[key], places))
     return h('li', { class: 'line' },
       cell(t('form.item'), 'item', watch(findBox({ value: now, eager: true, list, placeholder: t('draft.pick_item'), 'data-key': id + '-item', 'aria-label': t('form.item') }), 's', s.key, n, FIELDS.item),
@@ -228,7 +242,7 @@ const draftView = (() => {
 
   // ---------- the buttons ----------
   const apply = once(async () => {
-    await settled()
+    if (!await settled()) return
     const out = await run(() => call('draft.apply', { id: M.id }))
     if (!out) return
     reveal(root)

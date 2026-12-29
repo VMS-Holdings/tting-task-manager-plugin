@@ -23,7 +23,7 @@ function build() {
   f.search = h('input', { type: 'search', id: 'receive-search', class: 'search', autocomplete: 'off', placeholder: t('receive.search'), 'aria-label': t('receive.search'), value: v.words, oninput: (e) => { v.words = e.target.value; v.page = PAGE; drawTable() } })
   f.chase.append(f.chaseHead, f.chaseRows)
   f.bar = h('header', {}, h('h2', {}, t('receive.title')), h('div', { class: 'bar' }, f.search,
-    btn(t('act.export'), once(async () => saveMade(await call('export', { what: 'receivables' }))), '', { id: 'receive-export' }), btn(t('pay.new'), () => openPayment(), 'accent', { id: 'pay-new' })))
+    btn(t('act.export'), once(async () => saveMade(await call('export', { what: 'receivables', text: v.words }))), '', { id: 'receive-export' }), btn(t('pay.new'), () => openPayment(), 'accent', { id: 'pay-new' })))
   f.list = h('section', { class: 'card', id: 'owed' }, f.bar, f.table)
   f.el = h('div', {}, f.sums, f.chase, f.list)
   return f

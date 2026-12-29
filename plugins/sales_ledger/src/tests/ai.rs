@@ -236,7 +236,7 @@ fn what_is_there_already_stays_out_unless_told() {
     assert_eq!((&d["sales"][0]["on"], &d["sales"][0]["blocked"], &d["can_apply"]), (&json!(false), &json!(false), &json!(false)));
     assert_eq!(fails(&app, "draft.apply", json!({ "id": d["id"] })), "error.nothing_on");
     let mut sent = d.clone();
-    sent["payments"][0]["on"] = json!(true);
+    sent["payments"][0]["chosen"] = json!({ "on": true, "there": true });
     let d = call(&app, "draft.edit", sent);
     assert_eq!((&d["payments"][0]["on"], &d["sales"][0]["on"]), (&json!(true), &json!(false)));
     assert_eq!(call(&app, "draft.apply", json!({ "id": d["id"] }))["applied"]["payments"], 1);
@@ -299,6 +299,100 @@ fn a_payer_is_taught_and_forgotten_again() {
     assert_eq!(e["payments"][0]["customer_id"], customer(&app, "물결 서점")["id"]);
     call(&app, "draft.undo", json!({ "id": d["id"] }));
     assert_eq!(ledger(&app), was);
+}
+
+#[test]
+fn a_tick_outlives_a_card_that_was_blocked() {
+    let app = loaded();
+    let d = read(&app, "달팽이 카페 종이컵 3\n달팽이 카페 냅킨 3", sales(vec![sale("달팽이 카페", "달팽이 카페 종이컵 3", json!([line("종이컵", json!(3))])), sale("달팽이 카페", "달팽이 카페 냅킨 3", json!([line("냅킨", json!(3))]))]));
+    let change = |d: &Value, f: &dyn Fn(&mut Value)| {
+        let mut sent = d.clone();
+        f(&mut sent["sales"][0]);
+        call(&app, "draft.edit", sent)
+    };
+    let d = change(&d, &|s| s["chosen"] = json!({ "on": false, "there": false }));
+    assert_eq!((&d["sales"][0]["on"], &d["sales"][1]["on"]), (&json!(false), &json!(true)));
+    let d = change(&d, &|s| s["lines"][0]["qty"] = Value::Null);
+    assert_eq!(d["sales"][0]["blocked"], true);
+    let d = change(&d, &|s| s["lines"][0]["qty"] = json!(4000));
+    assert_eq!((&d["sales"][0]["blocked"], &d["sales"][0]["on"]), (&json!(false), &json!(false)));
+    // Ticked before it became one that is there already: that has to be said again.
+    let d = change(&d, &|s| s["chosen"] = json!({ "on": true, "there": false }));
+    assert_eq!(d["sales"][0]["on"], true);
+    let d = change(&d, &|s| (s["date"], s["lines"][0]["qty"]) = (json!("2026-12-24"), json!(8000)));
+    assert_eq!((marks(&d["sales"][0]), &d["sales"][0]["on"]), (vec!["check:there".to_string()], &json!(false)));
+}
+
+#[test]
+fn a_payer_that_was_corrected_is_the_one_that_is_picked() {
+    let app = loaded();
+    let d = read(&app, "입금 100원 김모룸\n입금 200원 김모룸", payments(vec![paid("김모룸", json!(100), "입금 100원 김모룸"), paid("김모룸", json!(200), "입금 200원 김모룸")]));
+    let mut sent = d.clone();
+    sent["payments"][0]["payer"] = json!("김모름");
+    let d = call(&app, "draft.edit", sent);
+    let wave = customer(&app, "물결 서점")["id"].clone();
+    let d = call(&app, "draft.pick", json!({ "id": d["id"], "what": "payer", "said": "김모름", "to": wave }));
+    assert_eq!((&d["payments"][0]["customer_id"], &d["payments"][1]["customer_id"]), (&wave, &Value::Null));
+}
+
+#[test]
+fn a_typed_unit_stays_when_the_item_is_made() {
+    let app = loaded();
+    let d = read(&app, "달팽이 카페 리본 2 500", sales(vec![sale("달팽이 카페", "달팽이 카페 리본 2 500", json!([with(line("리본", json!(2)), json!({ "price": 500 }))]))]));
+    let mut sent = d.clone();
+    sent["sales"][0]["lines"][0]["unit"] = json!("롤");
+    call(&app, "draft.edit", sent);
+    let pick = |to: Value| call(&app, "draft.pick", json!({ "id": d["id"], "what": "item", "said": "리본", "to": to }))["sales"][0]["lines"][0]["unit"].clone();
+    assert_eq!(pick(json!("new")), "롤");
+    // The unit of an item goes with the item.
+    assert_eq!((pick(item(&app, "종이컵")["id"].clone()), pick(json!("plain"))), (json!("박스"), json!("")));
+}
+
+#[test]
+fn what_was_copied_goes_with_the_customer_it_is_from() {
+    let app = loaded();
+    let (snail, cup) = (customer(&app, "달팽이 카페")["id"].clone(), item(&app, "종이컵"));
+    // The same item at two prices: only one of them is the usual one.
+    call(&app, "sale.save", json!({ "customer_id": snail, "date": "2026-12-28", "tax_mode": "included", "lines": [
+        { "item_id": cup["id"], "qty": 2000, "price": won(30000), "by": "hand" }, { "item_id": cup["id"], "qty": 1000, "price": won(10000), "by": "hand" }] }));
+    let new: Vec<i64> = ["가집", "나집"].iter().map(|n| call(&app, "customer.save", json!({ "name": n }))["id"].as_i64().unwrap()).collect();
+    let d = read(&app, "달팽이 카페 지난번처럼", sales(vec![with(sale("달팽이 카페", "달팽이 카페 지난번처럼", json!([])), json!({ "same_as_last": true }))]));
+    assert_eq!((&d["sales"][0]["tax_mode"], d["sales"][0]["lines"].as_array().unwrap().len()), (&json!("included"), 2));
+    // Another item does not take the price that was only copied.
+    let mut sent = d.clone();
+    let n = d["sales"][0]["lines"].as_array().unwrap().iter().position(|l| l["by"] == "hand").unwrap();
+    sent["sales"][0]["lines"][n]["item_id"] = item(&app, "냅킨")["id"].clone();
+    let l = call(&app, "draft.edit", sent)["sales"][0]["lines"][n].clone();
+    assert_eq!((&l["name"], &l["by"], &l["price"]), (&json!("냅킨"), &json!("auto"), &json!(won(26400))));
+
+    let pick = |to: i64| call(&app, "draft.pick", json!({ "id": d["id"], "what": "customer", "said": "달팽이 카페", "to": to }));
+    let d = pick(new[0]);
+    assert_eq!((&d["sales"][0]["tax_mode"], &d["sales"][0]["lines"]), (&json!("excluded"), &json!([])));
+    // Lines written by hand are of nobody's last sale.
+    let mut sent = d.clone();
+    sent["sales"][0]["lines"] = json!([{ "said": "", "name": "리본", "plain": true, "qty": 1000, "price": won(5), "by": "hand" }]);
+    call(&app, "draft.edit", sent);
+    assert_eq!(pick(new[1])["sales"][0]["lines"][0]["name"], "리본");
+}
+
+#[test]
+fn the_currency_waits_for_a_draft_with_amounts() {
+    let app = app();
+    let open = || state(&app)["currency_open"].clone();
+    let d = read(&app, "가게 컵 3", sales(vec![sale("가게", "가게 컵 3", json!([line("컵", json!(3))]))]));
+    assert_eq!(open(), true);
+    call(&app, "draft.discard", json!({ "id": d["id"] }));
+    let d = read(&app, "입금 100원 김모름", payments(vec![paid("김모름", json!(100), "입금 100원 김모름")]));
+    assert_eq!(open(), false);
+    assert_eq!(call(&app, "settings.save", json!({ "currency": "USD" }))["wrong"]["currency"]["key"], "bad.currency");
+    // What was put in and deleted again cannot come back as amounts of another currency.
+    call(&app, "draft.pick", json!({ "id": d["id"], "what": "payer", "said": "김모름", "to": "new" }));
+    call(&app, "draft.apply", json!({ "id": d["id"] }));
+    let made = call(&app, "ledger", json!({ "customer_id": customer(&app, "김모름")["id"] }))["rows"][0]["id"].clone();
+    call(&app, "payment.delete", json!({ "ids": [made] }));
+    assert_eq!(open(), true);
+    call(&app, "settings.save", json!({ "currency": "USD" }));
+    assert_eq!(fails(&app, "draft.undo", json!({ "id": d["id"] })), "error.gone");
 }
 
 #[test]
@@ -493,6 +587,32 @@ fn numbers_and_days_are_known_only_as_they_were_given() {
 }
 
 #[test]
+fn a_sentence_does_not_end_at_a_decimal_point() {
+    let app = App::test("en", TODAY);
+    let id = call(&app, "customer.save", json!({ "name": "Ann" }))["id"].clone();
+    call(&app, "sale.save", json!({ "customer_id": id, "date": "2026-10-01", "tax_mode": "none", "lines": [{ "name": "Cup", "qty": 1000, "price": won(48450), "by": "hand" }] }));
+    answers(&app, |_| Ok(json!({ "customers": [told(1, "x", "Good day. Please send $484.50 to {account}. Thank you.")] })));
+    assert_eq!(write(&app, "soft")["rows"][0]["text"], "Good day. Thank you.");
+}
+
+#[test]
+fn a_writing_that_was_left_behind_does_not_hold_up_the_next() {
+    let app = loaded();
+    let keep = |v: Value| app.write(|cx| Ok(crate::db::put_setting(cx.c, "chase", &v)?)).unwrap();
+    let left = json!({ "run": format!("1-{}", crate::day::now_ms() - 300_000), "tone": "firm" });
+    keep(json!({ "next": left }));
+    assert_eq!(state(&app)["chase"], Value::Null);
+    answers(&app, |_| Err("late".into()));
+    assert_eq!(tool(&app, "chase", json!({}))["rows"].as_array().unwrap().len(), 2);
+    let app_now = call(&app, "state", json!({}))["chase"].clone();
+    let mut kept = app.read(None, |cx| Ok(crate::db::setting(cx.c, "chase")?)).unwrap();
+    kept["next"] = left;
+    keep(kept);
+    let c = state(&app)["chase"].clone();
+    assert_eq!((&c["writing"], &c["tone"], &c["rows"]), (&json!(false), &json!("soft"), &app_now["rows"]));
+}
+
+#[test]
 fn chasing_ends_also_without_a_model() {
     let app = loaded();
     for f in [|| Err("late".to_string()), || Ok(Value::Null), || Ok(json!({ "customers": [] })), || panic!("broken")] as [fn() -> Result<Value, String>; 4] {
@@ -611,6 +731,16 @@ fn the_tools_go_round_a_new_ledger() {
     assert_eq!((value(&card, "바꾸기 전"), value(&card, "바꾼 뒤")), ("5,000원 (2026-12-01)", "비어 있음"));
     approved(&app, json!({ "action": "delete_items", "item_refs": ["컵 작은"] }));
     assert_eq!(tool(&app, "edit", json!({ "action": "hide_items", "item_refs": ["리본"] }))["hidden"], true);
+}
+
+#[test]
+fn the_same_as_last_takes_all_that_was_said_of_a_line() {
+    let app = app();
+    let add = |v: Value| tool(&app, "edit", json!({ "action": "add_sales", "sales": [v] }))["added"][0].clone();
+    add(json!({ "customer": "가게", "new_customer": true, "lines": [{ "item": "컵", "new_item": true, "qty": 1, "price": 1000 }] }));
+    let one = add(json!({ "customer": "가게", "same_as_last": true, "lines": [{ "item": "컵", "qty": 2, "no_tax": true, "note": "급함" }] }));
+    assert_eq!((&one["supply"], &one["tax"]), (&json!(2000), &json!(0)));
+    assert_eq!(call(&app, "sale.get", json!({ "id": one["id"] }))["sale"]["lines"][0]["note"], "급함");
 }
 
 #[test]

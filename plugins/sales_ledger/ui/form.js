@@ -24,6 +24,9 @@ const { openSaleForm } = (() => {
     let at = {}
     /** Lines whose price was typed here. Those that came with the form say nothing of where it is from. */
     const own = new WeakSet()
+    /** The price such a line came with is of the item it came with. */
+    const came = new WeakMap()
+    const keepPrice = (l) => { if (l.item_id && l.by === 'hand' && !own.has(l) && !came.has(l)) came.set(l, { id: l.item_id, price: l.price }) }
     st.typed = customerOf(st.customer_id)?.name ?? st.customer_name ?? ''
 
     function changed(ms = 150) {
@@ -83,8 +86,11 @@ const { openSaleForm } = (() => {
       const l = st.lines[n]
       if (!(item && item.id === l.item_id)) {
         delete l.new_item
+        const had = item && !own.has(l) && came.get(l)
+        if (had) Object.assign(l, had.id === item.id ? { by: 'hand', price: had.price } : { by: 'auto' })
         Object.assign(l, item ? { item_id: item.id, name: item.name, spec: item.spec, unit: item.unit, no_tax: item.no_tax } : { item_id: null, name, ...(!plain && { new_item: true }) }, l.by === 'auto' && { price: null })
         if (l.qty == null) { l.qty = 1000; at.lines[n].qty.value = inBox(1000, 3) }
+        if (had && l.by === 'hand') at.lines[n].price.value = inBox(l.price, pricePlaces())
         el.value = l.name
         at.lines[n].unit.value = l.unit
         at.lines[n].under()
@@ -96,10 +102,11 @@ const { openSaleForm } = (() => {
     }
     const items = (n) => (typed) => {
       const l = st.lines[n], words = l.item_id && typed.trim() === l.name ? '' : typed.trim()
-      return [...S.items.filter((i) => (!i.hidden || i.id === l.item_id) && fits(`${i.name} ${i.spec}`, words)).slice(0, 50).map((i) => ({ key: i.id, label: i.name, hint: [i.spec, i.price != null && priceText(i.price)].filter(Boolean).join(' · '), pick: (el, tab) => pickItem(n, i, null, false, el, tab) })),
+      return [...S.items.filter((i) => (!i.hidden || i.id === l.item_id) && fits(`${i.name} ${i.spec}`, words, itemKey)).slice(0, 50).map((i) => ({ key: i.id, label: i.name, hint: [i.spec, i.price != null && priceText(i.price)].filter(Boolean).join(' · '), pick: (el, tab) => pickItem(n, i, null, false, el, tab) })),
         ...(words ? [{ key: 'new', label: t('form.item_new', { name: words }), pick: (el, tab) => pickItem(n, null, words, false, el, tab) }, { key: 'plain', label: t('form.item_plain', { name: words }), pick: (el, tab) => pickItem(n, null, words, true, el, tab) }] : [])]
     }
     function lineRow(l, n) {
+      keepPrice(l)
       const id = `form-line-${n}`, spots = at.lines[n] = {}, name = (key) => `line.${n}.${key}`, label = (key) => ({ 'aria-label': `${t('form.' + key)} ${n + 1}` })
       const drop = icoBtn('x', `${t('form.remove_line')} ${n + 1}`, () => { st.lines.splice(n, 1); if (!st.lines.length) st.lines.push(blank()); R = null; sheet.bad = {}; drawSheets(); count(); byId(`form-line-${Math.min(n, st.lines.length - 1)}-item`)?.focus() }, { id: id + '-drop', class: 'icon drop-line' })
       spots.sum = h('output', { class: 'num' })
@@ -127,7 +134,7 @@ const { openSaleForm } = (() => {
         changed()
       } }), under)
       item.querySelector('input').addEventListener('blur', (e) => {
-        const same = !l.item_id && !l.new_item && l.name.trim() ? S.items.filter((i) => !i.hidden && sameKey(i.name) === sameKey(l.name)) : []
+        const same = !l.item_id && !l.new_item && l.name.trim() ? S.items.filter((i) => !i.hidden && itemKey(i.name) === itemKey(l.name)) : []
         if (same.length === 1) pickItem(n, same[0], null, false, e.target, true)
         else spots.under()
       })

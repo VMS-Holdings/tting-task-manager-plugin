@@ -17,7 +17,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
 
   let turn = 0, timer, got = null, sheet, amountBox
   const places = h('div', { class: 'opens' }), sum = h('div', { class: 'outcome', 'aria-live': 'polite' })
-  const args = () => ({ id, customer_id: s.customer_id, date: s.date, amount: typeof s.amount === 'number' && !Number.isNaN(s.amount) ? s.amount * (s.refund ? -1 : 1) : null, method: s.method, sale_id: s.refund ? null : s.sale_id })
+  const args = () => ({ id, customer_id: s.customer_id, date: s.date, amount: typeof s.amount === 'number' && !Number.isNaN(s.amount) ? (s.refund ? -Math.abs(s.amount) : s.amount) : null, method: s.method, sale_id: s.refund ? null : s.sale_id })
 
   function check(wait = 150) {
     clearTimeout(timer)

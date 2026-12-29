@@ -173,7 +173,7 @@ fn copy_last(cx: &Cx, sale: &mut Value) -> Out<()> {
     if sale["same"] != true || sale["last_of"] == sale["customer_id"] && !sale["last_of"].is_null() {
         return Ok(());
     }
-    let had = !sale["last_of"].is_null();
+    let had = !sale["last_date"].is_null();
     sale["last_of"] = sale["customer_id"].clone();
     sale["last_date"] = Value::Null;
     let last = match sale["customer_id"].as_i64() {
@@ -183,6 +183,9 @@ fn copy_last(cx: &Cx, sale: &mut Value) -> Out<()> {
     if last.is_null() {
         if had {
             sale["lines"] = sale["own"].clone();
+            if sale["text_tax"].is_null() {
+                sale["tax_mode"] = json!(prefs::get(cx.c)?.tax_mode);
+            }
         }
         return Ok(());
     }
@@ -202,7 +205,7 @@ fn copy_last(cx: &Cx, sale: &mut Value) -> Out<()> {
     let now = desk::run(cx, "sale.check", &form(sale, &lines))?;
     for (l, n) in lines.iter_mut().zip(list(&now, "lines")) {
         if n["price"] != l["price"] {
-            l["by"] = json!("hand");
+            (l["by"], l["copied"]) = (json!("hand"), l["item_id"].clone());
         }
     }
     for own in list(sale, "own") {
@@ -216,7 +219,7 @@ fn copy_last(cx: &Cx, sale: &mut Value) -> Out<()> {
                     l["qty"] = own["qty"].clone();
                 }
                 if !own["price"].is_null() {
-                    ["price", "by", "unsure", "read"].iter().for_each(|k| l[*k] = own[*k].clone());
+                    ["price", "by", "unsure", "read", "copied"].iter().for_each(|k| l[*k] = own[*k].clone());
                 }
             }
             None if own["qty"] == 0 => {}
@@ -258,6 +261,10 @@ fn link_item(book: &Book, l: &mut Value) {
     } else {
         l["linked"] = Value::Null;
     }
+    // A copied price is of the copied item. Nobody typed it for this one.
+    if !l["copied"].is_null() && l["copied"] != l["item_id"] {
+        (l["by"], l["copied"]) = (json!("auto"), Value::Null);
+    }
 }
 
 /// The marks of a day that both kinds have.
@@ -279,13 +286,15 @@ fn day_marks(cx: &Cx, book: &Book, v: &Value) -> Vec<Value> {
     out
 }
 
-/// Whether it goes in. What is blocked never does; what is there already only when a person says so.
+/// Whether it goes in. What is blocked never does; what is there already only when a person says so. `chosen` is the last tick of a person
+/// and whether it was there already then: taken off stays off, put on counts only for what was seen.
 fn decide(v: &mut Value, mut marks: Vec<Value>) {
     let has = |level: &str, name: &str| marks.iter().any(|m| m["level"] == level && (name.is_empty() || m["key"] == format!("draft.mark.{name}")));
     let (blocked, there) = (has("fix", ""), has("check", "there"));
     let goes = !blocked
-        && match (v["blocked"].as_bool(), v["there"].as_bool()) {
-            (Some(false), Some(was)) if was == there => on(v),
+        && match (v["chosen"]["on"].as_bool(), v["chosen"]["there"].as_bool()) {
+            (Some(false), _) => false,
+            (Some(true), Some(was)) if was == there => true,
             _ => !there,
         };
     marks.sort_by_key(|m| ["fix", "check", "info"].iter().position(|l| m["level"] == *l));
@@ -469,6 +478,12 @@ fn took(given: &Value, k: &str) -> Value {
     Value::from(given[k].as_i64())
 }
 
+/// The last tick of a person on a card, if there was one.
+fn choice(given: &Value) -> Value {
+    let c = &given["chosen"];
+    if c["on"].is_boolean() { json!({ "on": c["on"], "there": c["there"] == true }) } else { Value::Null }
+}
+
 /// The customer of a card as the screen sent it. True when it is another one than before.
 fn take_customer(was: &mut Value, given: &Value) -> bool {
     let id = took(given, "customer_id");
@@ -493,7 +508,7 @@ fn take_line(was: &[Value], n: usize, given: &Value) -> Value {
     json!({
         "new_item": id.is_null() && given["new_item"] == true, "plain": id.is_null() && given["new_item"] != true && given["plain"] == true, "said": said,
         "name": clip(&s(given, "name"), 80), "spec": clip(&s(given, "spec"), 60), "unit": clip(&s(given, "unit"), 10), "note": clip(&s(given, "note"), 100), "no_tax": given["no_tax"] == true,
-        "linked": old["linked"], "read": old["read"], "text_sum": if old["qty"] == qty && old["price"] == price { old["text_sum"].clone() } else { Value::Null }, "text_unit": if old["qty"] == qty { old["text_unit"].clone() } else { json!("") },
+        "linked": old["linked"], "read": old["read"], "copied": if old["price"] == price { old["copied"].clone() } else { Value::Null }, "text_sum": if old["qty"] == qty && old["price"] == price { old["text_sum"].clone() } else { Value::Null }, "text_unit": if old["qty"] == qty { old["text_unit"].clone() } else { json!("") },
         "unsure": hand && old["price"] == price && old["unsure"] == true, "by": if hand { "hand" } else { "auto" }, "item_id": id, "qty": qty, "price": price,
     })
 }
@@ -510,7 +525,7 @@ pub fn edit(cx: &Cx, args: &Value) -> Rpc {
         if ["excluded", "included", "none"].contains(&mode.as_str()) {
             was["tax_mode"] = json!(mode);
         }
-        (was["on"], was["memo"]) = (json!(on(&given)), json!(clip(&s(&given, "memo"), 500)));
+        (was["chosen"], was["memo"]) = (choice(&given), json!(clip(&s(&given, "memo"), 500)));
         if given["lines"].is_array() {
             was["lines"] = list(&given, "lines").iter().enumerate().map(|(n, l)| take_line(list(was, "lines"), n, l)).collect();
         }
@@ -529,7 +544,7 @@ pub fn edit(cx: &Cx, args: &Value) -> Rpc {
         if ["bank", "cash", "card", "other", "adjust"].contains(&method.as_str()) {
             was["method"] = json!(method);
         }
-        (was["on"], was["remember"]) = (json!(on(&given)), json!(given["remember"] == true));
+        (was["chosen"], was["remember"]) = (choice(&given), json!(given["remember"] == true));
         (was["payer"], was["memo"]) = (json!(clip(&s(&given, "payer"), 40)), json!(clip(&s(&given, "memo"), 200)));
     }
     finish(cx, r)
@@ -547,22 +562,23 @@ pub fn pick(cx: &Cx, args: &Value) -> Rpc {
     let (what, said) = (s(args, "what"), s(args, "said"));
     let id = args["to"].as_i64();
     let new = args["to"] == "new";
-    let same = |v: &Value| if what == "item" { items::key(&s(v, "said"), "") == items::key(&said, "") } else { key(&s(v, "said")) == key(&said) };
+    let same = |v: &Value, field: &str| if what == "item" { items::key(&s(v, field), "") == items::key(&said, "") } else { key(&s(v, field)) == key(&said) };
     if what == "item" {
         for sale in list_mut(&mut r.body, "sales") {
             for lines in ["lines", "own"] {
-                for l in list_mut(sale, lines).filter(|l| same(l)) {
+                for l in list_mut(sale, lines).filter(|l| same(l, "said")) {
+                    let typed = if l["linked"].is_null() { opt(l, "unit") } else { None };
                     (l["item_id"], l["new_item"], l["plain"]) = (json!(id), json!(new), json!(args["to"] == "plain"));
                     if id.is_none() {
-                        (l["name"], l["spec"], l["unit"], l["no_tax"]) = (json!(said), json!(""), l["text_unit"].clone(), json!(false));
+                        (l["name"], l["spec"], l["unit"], l["no_tax"]) = (json!(said), json!(""), typed.map_or_else(|| l["text_unit"].clone(), Value::from), json!(false));
                     }
                 }
             }
         }
         return finish(cx, r);
     }
-    for kind in ["sales", "payments"] {
-        for v in list_mut(&mut r.body, kind).filter(|v| same(v)) {
+    for (kind, field) in [("sales", "said"), ("payments", "payer")] {
+        for v in list_mut(&mut r.body, kind).filter(|v| same(v, field)) {
             (v["customer_id"], v["new_customer"]) = (json!(id), json!(new.then_some(&said)));
             v["picked"] = json!(true);
         }

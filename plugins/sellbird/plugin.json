@@ -1,0 +1,57 @@
+{
+  "id": "sellbird",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "communication",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/sellbird",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "start_with_app",
+      "type": "toggle",
+      "label": "$t:settings.start_with_app",
+      "description": "$t:settings.start_with_app_desc",
+      "default": true
+    },
+    {
+      "key": "notify",
+      "type": "toggle",
+      "label": "$t:settings.notify",
+      "description": "$t:settings.notify_desc",
+      "default": true
+    }
+  ],
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "uv"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

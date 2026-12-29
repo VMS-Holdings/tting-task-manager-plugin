@@ -12,8 +12,8 @@
    | `src/greet.rs` · `migrations/` | replace with your own data. Your first migration is `0001`: hello has two because it was released before |
    | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
    | `src/tools.rs` | replace the actions. What cannot be taken back keeps `asks: true` and its card |
-   | `ui/core.js` · `ui/style.css` | keep: messages, texts, elements, buttons and fields in the app's colors |
-   | `ui/main.js` | replace with your own screen |
+   | `ui/core.js` | keep: messages, texts and elements |
+   | `ui/main.js` · `ui/style.css` | replace with your own screen and look. Do not start from another plugin's screen. Use the app's color variables for the base and add your plugin's own colors and inline SVG pictures, each with a light and a dark value |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
    Messages use ICU MessageFormat, for example `{count, plural, one {# file} other {# files}}`.

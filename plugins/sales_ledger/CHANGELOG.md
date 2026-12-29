@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+- First release. Paste order messages and deposit alerts, or pick a TXT or CSV file. AI finds the sales and the payments in them and matches your customers and items. You check the draft and put it in the ledger in one step, and can undo.
+- Prices come from the last sale to that customer, or from the item's own price and the customer's discount. Amounts and tax are worked out by the ledger, not by AI. What needs a decision is marked, what is there already is left out, and the lines that were not used are listed.
+- A statement for every sale, with tax, the balance before and after, and your account. Save it as a file to print, copy it as text for a messenger, or put several sales on one sheet.
+- What each customer owes, what is past due and for how long, which sales are still unpaid, and the ledger by date. Refunds, returns, money paid in advance and credit limits are taken into account.
+- For customers who are late, AI suggests whom to contact first and writes a message. You change it and copy it: nothing is sent. When AI does not answer, a fixed text is there instead.
+- Sales by customer, item, day or month, with a second level inside, compared with the period before.
+- Sales, receivables, ledgers and reports can be saved as CSV.
+- The app's AI can look things up, enter sales and payments, make statements and write reminders in a conversation. Changing or deleting what is in the ledger shows a card first.
+- Sample data to look around with, removed in one click.
+- The ledger is kept on this computer. To read a text, that text is sent to the AI model with the names of your customers and items and the names they pay under. For reminders, your company name and the names, balances, unpaid sales and last payment of the customers who are late are sent.

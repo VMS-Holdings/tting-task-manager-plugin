@@ -1,0 +1,52 @@
+{
+  "screens": {
+    "found": {
+      "title": "Write it in one line",
+      "body": "Write everything you did at once, and AI works out the date and amount for each habit. You can add what you forgot yesterday too."
+    },
+    "week": {
+      "title": "Your week in a table",
+      "body": "See what you did on which day and how much you kept up this week. Click a box to edit it."
+    },
+    "look": {
+      "title": "A look back on 4 weeks",
+      "body": "See the days you often miss and the reasons in your notes, all together. If a habit feels like too much, lower the goal or drop a day."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Write what you did today and click “Turn into entries”",
+      "body": "Several things at once are fine. Write something you’d like to do, and it becomes a new habit."
+    },
+    "save": {
+      "title": "Check what was found and save",
+      "body": "Anything AI guessed is marked. You can edit it right there before saving."
+    },
+    "look": {
+      "title": "See “Look back on 4 weeks” and adjust your habits",
+      "body": "You see ahead how much more you would have kept up. Leaving it as is works too."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you wrote",
+        "body": "What you did today, what you forgot yesterday"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split dates and amounts by habit"
+      },
+      "check": {
+        "title": "You check and save"
+      }
+    },
+    "to": {
+      "streak": {
+        "title": "Streaks and rates",
+        "body": "Entries are stored on this computer"
+      }
+    }
+  }
+}

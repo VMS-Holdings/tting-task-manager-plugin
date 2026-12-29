@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Lo que se va cada mes, de un vistazo",
+      "body": "El total al mes y al año, los pagos en 7 días y el próximo pago, en una sola pantalla."
+    },
+    "check": {
+      "title": "Pega y quedan solo los pagos periódicos",
+      "body": "La IA separa los pagos que se repiten en tus movimientos de tarjeta o correos de recibos."
+    },
+    "review": {
+      "title": "Encuentra qué cancelar",
+      "body": "La IA detecta las suscripciones que se solapan. También ves las pruebas a punto de cobrarse y cuánto puedes ahorrar."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega un extracto o correos y pulsa «Buscar suscripciones»",
+      "body": "Funciona mejor con más de dos meses. También sirve un archivo TXT o CSV."
+    },
+    "save": {
+      "title": "Revisa las suscripciones encontradas y guárdalas",
+      "body": "Las casillas que la IA supuso están marcadas. Corrígelas o quítalas ahí mismo."
+    },
+    "review": {
+      "title": "En «Qué cancelar», pulsa «Buscar qué cancelar»",
+      "body": "Elige «Me la quedo» o «Quiero cancelarla». La cancelación la haces tú en cada servicio."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Extractos y correos",
+        "body": "Movimientos de tarjeta, correos de recibos, TXT, CSV"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Separar los pagos periódicos"
+      },
+      "sum": {
+        "title": "Calcular totales y próximos pagos"
+      },
+      "overlap": {
+        "title": "Encontrar las que se solapan"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "El gasto del mes y qué cancelar",
+        "body": "Los datos se guardan solo en este ordenador"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "O que sai por mês num relance",
+      "body": "Total por mês e por ano, o que pagar em 7 dias e o próximo pagamento numa só tela."
+    },
+    "check": {
+      "title": "Cole e fique só com o que se repete",
+      "body": "A IA separa os pagamentos que se repetem na fatura do cartão ou nos e-mails de recibo."
+    },
+    "review": {
+      "title": "Encontre o que cancelar",
+      "body": "A IA encontra assinaturas repetidas. Você também vê os testes prestes a ser cobrados e quanto pode economizar."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole a fatura ou e-mails e clique em “Buscar assinaturas”",
+      "body": "Funciona melhor com mais de dois meses. Um arquivo TXT ou CSV também serve."
+    },
+    "save": {
+      "title": "Confira as assinaturas encontradas e salve",
+      "body": "Os campos que a IA supôs ficam marcados. Corrija ou remova ali mesmo."
+    },
+    "review": {
+      "title": "Em “O que cancelar”, clique em “Buscar o que cancelar”",
+      "body": "Escolha “Vou manter” ou “Quero cancelar”. O cancelamento é você quem faz, em cada serviço."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Faturas e e-mails",
+        "body": "Fatura do cartão, e-mails de recibo, TXT, CSV"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Separar os pagamentos recorrentes"
+      },
+      "sum": {
+        "title": "Calcular totais e próximos pagamentos"
+      },
+      "overlap": {
+        "title": "Encontrar as repetidas"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "O gasto do mês e o que cancelar",
+        "body": "Os dados ficam só neste computador"
+      }
+    }
+  }
+}

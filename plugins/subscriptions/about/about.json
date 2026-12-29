@@ -1,0 +1,65 @@
+{
+  "icon": "repeat",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "review",
+      "title": "$t:screens.review.title",
+      "body": "$t:screens.review.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-review",
+      "title": "$t:steps.review.title",
+      "body": "$t:steps.review.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.pick.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.overlap.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.month.title",
+        "body": "$t:flow.to.month.body"
+      }
+    ]
+  }
+}

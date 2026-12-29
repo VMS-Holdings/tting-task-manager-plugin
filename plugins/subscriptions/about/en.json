@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "What goes out each month",
+      "body": "The totals for a month and a year, what is due within 7 days, and the next payment dates on one screen."
+    },
+    "check": {
+      "title": "Paste, and get only what repeats",
+      "body": "AI picks the repeating payments out of a card statement or receipt emails."
+    },
+    "review": {
+      "title": "Find what to cancel",
+      "body": "AI finds the ones that overlap. Trials about to start charging and what you could save are shown too."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste a statement or emails and press ‘Find subscriptions’",
+      "body": "It works better with more than two months. You can add a TXT or CSV file too."
+    },
+    "save": {
+      "title": "Check what was found and save",
+      "body": "What AI guessed is marked. Correct it or leave it out right there."
+    },
+    "review": {
+      "title": "In ‘What to cancel’, press ‘Find what to cancel’",
+      "body": "Choose ‘Keep’ or ‘Cancel it’. You cancel at each service yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Statements and emails",
+        "body": "Card lines, receipt emails, TXT, CSV"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Picking out what repeats"
+      },
+      "sum": {
+        "title": "Working out totals and next dates"
+      },
+      "overlap": {
+        "title": "Finding what overlaps"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "The monthly total and what to cancel",
+        "body": "Kept only on this computer"
+      }
+    }
+  }
+}

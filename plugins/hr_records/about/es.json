@@ -1,0 +1,67 @@
+{
+  "screens": {
+    "home": {
+      "title": "Organigrama",
+      "body": "Cada área muestra responsable, número de personas y nombres. Las áreas sin responsable se señalan aparte."
+    },
+    "check": {
+      "title": "De notas a movimientos",
+      "body": "Pega las notas de una reunión y la IA elige solo lo decidido. Revisa el antes y el después y registra."
+    },
+    "after": {
+      "title": "El organigrama en otra fecha",
+      "body": "Pulsa una fecha prevista para ver quién entra, quién sale y dónde cambia la persona responsable."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Pega las notas y pulsa «Leer»",
+      "body": "En «Nuevo movimiento», pega notas de una reunión o un mensaje de chat. También sirve una lista copiada de Excel o un archivo CSV."
+    },
+    "check": {
+      "title": "Revisa los movimientos y regístralos",
+      "body": "Cada línea muestra el antes y el después. Si algo se leyó mal, corrígelo ahí mismo."
+    },
+    "notice": {
+      "title": "Mira el organigrama de ese día y escribe el comunicado",
+      "body": "Pulsa una fecha prevista para ver el organigrama de ese día. Con «Escribir comunicado» obtienes una tabla de antes y después y un texto."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto pegado",
+        "body": "Notas de reunión, mensajes de chat"
+      },
+      "list": {
+        "title": "Lista de personal",
+        "body": "Tabla copiada de Excel o CSV. Se lee sin IA"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar en movimientos por persona y fecha"
+      },
+      "rules": {
+        "title": "Bloquear fechas que chocan o no cuadran"
+      },
+      "write": {
+        "title": "Escribir el comunicado"
+      }
+    },
+    "to": {
+      "people": {
+        "title": "Personal",
+        "body": "Los datos se guardan solo en este ordenador"
+      },
+      "chart": {
+        "title": "Organigrama",
+        "body": "También en fechas pasadas y futuras"
+      },
+      "notice": {
+        "title": "Comunicado de movimientos",
+        "body": "Cópialo y publícalo en la empresa"
+      }
+    }
+  }
+}

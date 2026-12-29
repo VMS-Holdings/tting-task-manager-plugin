@@ -1,0 +1,77 @@
+{
+  "icon": "users",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "after",
+      "title": "$t:screens.after.title",
+      "body": "$t:screens.after.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-notice",
+      "title": "$t:steps.notice.title",
+      "body": "$t:steps.notice.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      },
+      {
+        "title": "$t:flow.from.list.title",
+        "body": "$t:flow.from.list.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.rules.title"
+      },
+      {
+        "title": "$t:flow.work.write.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.people.title",
+        "body": "$t:flow.to.people.body"
+      },
+      {
+        "title": "$t:flow.to.chart.title",
+        "body": "$t:flow.to.chart.body"
+      },
+      {
+        "title": "$t:flow.to.notice.title",
+        "body": "$t:flow.to.notice.body"
+      }
+    ]
+  }
+}

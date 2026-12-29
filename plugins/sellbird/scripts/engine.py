@@ -339,11 +339,14 @@ def serve(home, link):
 
 
 def sellbird():
-    """Sellbird gives up when the first map server refuses it (406). Its second one decides for itself."""
+    """Its first map server refuses it by name (406) and its second is often too busy (504). It asks on, slowly and under its own name."""
     from sellbird import cli
     from sellbird.collectors.discover import OpenStreetMap
 
+    first, second = OpenStreetMap.ENDPOINTS
+    OpenStreetMap.ENDPOINTS = (first, second, second, second)
     OpenStreetMap.RETRY_STATUSES |= {406}
+    OpenStreetMap.BACKOFF = 15
     del sys.argv[0]
     cli.main()
 

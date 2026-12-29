@@ -2,7 +2,7 @@
 
 ## 0.1.1
 
-- When the first OpenStreetMap server refuses a search for companies, Sellbird now asks the second one instead of giving up. Both are run by volunteers, so a search can still fail.
+- When the first OpenStreetMap server refuses a search for companies, Sellbird now asks the second one, up to three times with a pause, instead of giving up. Both are run by volunteers, so a search can still fail.
 - If no map server takes the search, the screen says so in your language and points to adding your own list.
 - Searching before you allowed what Sellbird may look at now leads to that step.
 

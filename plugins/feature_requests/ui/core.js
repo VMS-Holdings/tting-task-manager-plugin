@@ -151,12 +151,12 @@ const send = (method, args, key = method) => act(key, () => call(method, args))
 
 // ---------- drawing ----------
 /** While a letter is being composed or a button is held down the screen waits, so neither is lost. */
-const HOLD = { compose: false, press: false, wait: false, draw: false, menu: false }
+const HOLD = { compose: false, press: false, wait: false, draw: false, menu: 0 }
 const release = () => setTimeout(() => { if (HOLD.wait && !HOLD.compose && !HOLD.press) draw() })
 document.addEventListener('compositionstart', () => { HOLD.compose = true })
 document.addEventListener('compositionend', () => { HOLD.compose = false; release() })
-document.addEventListener('pointerdown', (e) => { HOLD.press = !!e.target.closest?.('button, label, summary'); HOLD.menu = e.target.tagName === 'SELECT' }, true)
-for (const k of ['change', 'focusout']) document.addEventListener(k, () => { HOLD.menu = false }, true)
+document.addEventListener('pointerdown', (e) => { HOLD.press = !!e.target.closest?.('button, label, summary'); HOLD.menu = e.target.tagName === 'SELECT' ? Date.now() : 0 }, true)
+for (const k of ['change', 'focusout']) document.addEventListener(k, () => { HOLD.menu = 0 }, true)
 for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { HOLD.press = false; release() }, true)
 addEventListener('blur', () => { HOLD.press = false; release() })
 
@@ -180,8 +180,10 @@ function draw() {
 const focusOn = (k) => { const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); el?.focus(); el?.select?.() }
 
 // ---------- a window over the screen ----------
+/** Each window scrolls on its own, so a new one starts at its top. */
+let pops = 0
 function popup(title, view, { w = 520, foot } = {}) {
-  S.pop = { title, view, w, foot, from: document.activeElement?.dataset?.k }
+  S.pop = { n: ++pops, title, view, w, foot, from: document.activeElement?.dataset?.k }
   draw()
   const box = document.querySelector('.pop')
   ;(box.querySelector('.popbody input, .popbody textarea, .popbody select') ?? box.querySelector('button'))?.focus()
@@ -198,6 +200,6 @@ function viewPop() {
   return h('div', { class: 'scrim', onpointerdown: (e) => { if (e.target === e.currentTarget) closePop() } },
     h('div', { class: 'pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title, style: `max-width:${p.w}px` },
       h('header', {}, h('h2', {}, p.title), icoBtn('x', t('common.close'), closePop)),
-      h('div', { class: 'popbody', 'data-scroll': 'pop' }, p.view()),
+      h('div', { class: 'popbody', 'data-scroll': 'pop' + p.n }, p.view()),
       p.foot ? h('footer', {}, p.foot()) : null))
 }

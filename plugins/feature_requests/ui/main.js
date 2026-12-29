@@ -55,7 +55,8 @@ function setTheme(m) {
   style.textContent = m.tokens_css
   document.head.prepend(style)
 }
-const quiet = () => { if (S.active && S.meta && !HOLD.compose && !HOLD.menu && !BUSY.size) load() }
+/** An open menu would be shut by a redraw. Nothing tells that it was closed without a choice, so it holds the screen for 10 seconds at most. */
+const quiet = () => { if (S.active && S.meta && !HOLD.compose && Date.now() - HOLD.menu > 10000 && !BUSY.size) load() }
 addEventListener('message', (e) => {
   if (e.source !== parent) return
   const m = e.data || {}

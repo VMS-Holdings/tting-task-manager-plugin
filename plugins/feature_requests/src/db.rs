@@ -1,10 +1,11 @@
 //! The plugin's one SQLite file, shared by the app's process and the MCP server.
 use rusqlite::{Connection, OptionalExtension, Params, Row, TransactionBehavior};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin; the plugin applies any still missing.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("../migrations/0001_init.sql"), include_str!("../migrations/0002_settings.sql")];
 
 /// `host.db_path`, else the variable of either app, else a file in the data folder.
 pub fn db_path(data: &Path, given: Option<&str>, env: impl Fn(&str) -> Option<String>) -> PathBuf {
@@ -58,4 +59,13 @@ pub fn count<P: Params>(c: &Connection, sql: &str, p: P) -> rusqlite::Result<i64
 
 pub fn run<P: Params>(c: &Connection, sql: &str, p: P) -> rusqlite::Result<usize> {
     c.prepare_cached(sql)?.execute(p)
+}
+
+pub fn setting(c: &Connection, key: &str) -> rusqlite::Result<Value> {
+    let v: Option<String> = one(c, "SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))?;
+    Ok(v.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null))
+}
+
+pub fn put_setting(c: &Connection, key: &str, value: &Value) -> rusqlite::Result<usize> {
+    run(c, "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value", (key, value.to_string()))
 }

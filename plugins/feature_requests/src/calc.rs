@@ -47,6 +47,12 @@ pub fn alike(a: &str, b: &str) -> f64 {
     2.0 * a.intersection(&b).count() as f64 / (a.len() + b.len()) as f64
 }
 
+/// How much of a title stands in a text, 0 to 1: a long text does not make a short title count less.
+pub fn within(text: &str, title: &str) -> f64 {
+    let (text, title) = (pairs(text), pairs(title));
+    if title.is_empty() { 0.0 } else { title.intersection(&text).count() as f64 / title.len() as f64 }
+}
+
 /// Two names with one key are one company: `㈜고래물류` is `고래물류`.
 pub fn company_key(name: &str) -> String {
     const FORMS: [&str; 4] = ["(주)", "（주）", "㈜", "주식회사"];
@@ -131,6 +137,9 @@ mod tests {
         assert_eq!(alike("엑셀로 내보내기", "다크 모드"), 0.0);
         assert_eq!(alike("가", "가"), 0.0);
         assert_eq!(alike("Dark mode!", "dark-mode"), 1.0);
+        assert_eq!(within("다크 모드 넣어 주세요", "다크 모드"), 1.0);
+        assert_eq!(within("다크 모드 넣어 주세요", "모드 바꾸기"), 0.25);
+        assert_eq!(within("가", "가"), 0.0);
     }
 
     #[test]

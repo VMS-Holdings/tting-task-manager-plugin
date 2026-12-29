@@ -8,11 +8,11 @@ function readArgs() {
   const s = S.inbox
   return s.csv ? { csv: s.csv.text, map: s.csv.look.map, name: s.csv.name, kind: s.kind } : { text: s.text, kind: s.kind, person: s.person, company: s.company, name: s.name }
 }
-async function startReading(args) {
-  const s = S.inbox
+async function startReading(again = false) {
+  const s = S.inbox, args = { ...readArgs(), again }
   const r = await send('inbox.read', args)
   if (!r) return
-  if (r.already) { s.again = { args: { ...args, again: true }, rows: r.rows }; return draw() }
+  if (r.already) { s.again = { rows: r.rows }; return draw() }
   Object.assign(s, { text: '', person: '', company: '', name: '', more: false, csv: null, again: null, notice: null, watch: r.id, show: 'waiting' })
   S.data = {}
   await load(true)
@@ -24,11 +24,20 @@ function pickFile() {
   document.body.append(el)
   el.click()
 }
+/** Files are UTF-8, or UTF-16 with its mark, or in the old encoding of the person's language. */
+const OLD = { ko: 'euc-kr', ja: 'shift_jis', zh: 'gb18030' }
+function decode(bytes) {
+  const [a, b] = new Uint8Array(bytes)
+  if (a === 0xff && b === 0xfe) return new TextDecoder('utf-16le').decode(bytes)
+  if (a === 0xfe && b === 0xff) return new TextDecoder('utf-16be').decode(bytes)
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { /* an old encoding */ }
+  // English apps run on computers of every language.
+  const of = (lang === 'en' ? navigator.language : lang).slice(0, 2)
+  return new TextDecoder(OLD[of] ?? 'windows-1252').decode(bytes)
+}
 async function takeFile(file) {
   if (file.size > FILE_BYTES) return toast(t('error.file_big'), 'error')
-  const bytes = await file.arrayBuffer()
-  let text
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { text = new TextDecoder('euc-kr').decode(bytes) }
+  const text = decode(await file.arrayBuffer())
   const s = S.inbox
   s.again = null
   if (!/\.(csv|tsv)$/i.test(file.name)) { Object.assign(s, { text, name: file.name, csv: null }); draw(); return focusOn('text') }
@@ -41,7 +50,7 @@ async function mapColumn(k, column) {
   if (column === '') delete map[k]
   else map[k] = Number(column)
   const look = await act('inbox.csv', () => call('inbox.csv', { csv: csv.text, map }))
-  if (look) { csv.look = look; draw() }
+  if (look) { csv.look = look; S.inbox.again = null; draw() }
 }
 function viewCsv() {
   const { name, look } = S.inbox.csv
@@ -67,7 +76,7 @@ function viewPut() {
   }
   measure()
   const ready = () => !S.meta.reading && (s.csv ? s.csv.look.rows > 0 : !!s.text.trim() && letters(s.text) <= LETTERS)
-  const go = workBtn('inbox.read', [svg('sparkles', 15), t('put.find')], () => startReading(readArgs()), 'primary', { 'data-k': 'find', disabled: !ready() })
+  const go = workBtn('inbox.read', [svg('sparkles', 15), t('put.find')], () => startReading(), 'primary', { 'data-k': 'find', disabled: !ready() })
   const type = (v) => {
     s.text = v
     s.name = ''
@@ -79,7 +88,7 @@ function viewPut() {
     s.csv ? viewCsv() : area('text', s.text, type, { rows: s.text ? 9 : 4, placeholder: t('put.placeholder'), 'aria-label': t('put.label') }),
     s.more && !s.csv ? h('div', { class: 'fields two' }, field(t('evidence.company'), input('put-company', s.company, (v) => { s.company = v }, { maxlength: 80 })), field(t('evidence.person'), input('put-person', s.person, (v) => { s.person = v }, { maxlength: 60 }))) : null,
     long,
-    s.again ? h('div', { class: 'note' }, h('span', { class: 'grow' }, t(s.again.rows ? 'put.already_rows' : 'put.already')), workBtn('inbox.read', t('put.again'), () => startReading(s.again.args), 'small', { disabled: !!reading })) : null,
+    s.again ? h('div', { class: 'note' }, h('span', { class: 'grow' }, t(s.again.rows ? 'put.already_rows' : 'put.already')), workBtn('inbox.read', t('put.again'), () => startReading(true), 'small', { disabled: !!reading })) : null,
     h('div', { class: 'line' },
       select('put-kind', s.kind, kindOpts(), (v) => { s.kind = v }, { 'aria-label': t('put.kind') }),
       s.csv ? null : btn([svg(s.more ? 'down' : 'right', 14), t('put.more')], () => { s.more = !s.more; draw(); if (s.more) focusOn('put-company') }, 'quiet', { 'aria-expanded': String(s.more), 'data-k': 'more' }),

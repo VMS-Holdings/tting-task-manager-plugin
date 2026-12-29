@@ -362,3 +362,47 @@ fn outside_the_app_there_is_neither_model_nor_card() {
     assert!(ask(json!({ "name": "feature_requests_list", "arguments": {} }))["content"][1]["text"].as_str().unwrap().contains("엑셀"));
     assert!(mcp::handle(&app, &json!({ "method": "notifications/initialized" })).is_none());
 }
+
+#[test]
+fn undoing_keeps_what_the_person_wrote() {
+    let app = App::test();
+    answers(&app, |_| Ok(json!({ "requests": [found("", "사진", json!([entry("사진 붙이고 싶어요", "", "", "")]))] })));
+    call(&app, "inbox.read", json!({ "text": "사진 붙이고 싶어요" }));
+    settled(&app);
+    let card = call(&app, "inbox.list", json!({}))[0]["id"].clone();
+    let made = call(&app, "inbox.approve", json!({ "ids": [card] }))["changes"][0]["id"].clone();
+    call(&app, "requests.update", json!({ "id": made, "title": "고친 제목", "body": "길게 쓴 설명", "area": "화면" }));
+    call(&app, "inbox.undo", json!({ "ids": [card] }));
+    let back = call(&app, "inbox.list", json!({}))[0].clone();
+    assert_eq!((&back["title"], &back["body"], &back["area"]), (&json!("고친 제목"), &json!("길게 쓴 설명"), &json!("화면")));
+}
+
+#[test]
+fn a_short_title_in_the_text_is_among_the_candidates() {
+    let app = App::test();
+    call(&app, "requests.add", json!({ "title": "다크 모드" }));
+    for i in 0..200 {
+        call(&app, "requests.add", json!({ "title": format!("재고 목록과 일정 목록을 한 화면에서 같이 보기 {i}") }));
+    }
+    answers(&app, |input| {
+        let known = input["existing_requests"].as_array().unwrap();
+        let dark = known.iter().find(|c| c["title"] == "다크 모드").map(|c| c["id"].as_str().unwrap()).unwrap_or_default();
+        Ok(json!({ "requests": [found(dark, "새 요청", json!([entry("다크 모드 넣어 주세요.", "", "", "")]))] }))
+    });
+    call(&app, "inbox.read", json!({ "text": "다크 모드 넣어 주세요. 그리고 재고 목록과 일정 목록을 매번 따로 열어 한 화면에서 못 보고 있어요." }));
+    settled(&app);
+    assert_eq!(call(&app, "inbox.list", json!({}))[0]["request"]["title"], "다크 모드");
+}
+
+#[test]
+fn outside_the_app_the_settings_are_the_ones_of_the_app() {
+    let (app, dir) = (App::test(), std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+    let data = std::env::temp_dir().join(format!("feature-requests-kept-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    let currency = || tools::call(&App::alone(&data, dir), "feature_requests_companies", &json!({}), None, true).unwrap()["result"]["currency"].clone();
+    app.handle("activate", &json!({ "host": { "data_dir": data, "dir": dir, "lang": "en", "config": { "currency": "KRW" } } })).unwrap();
+    assert_eq!(currency(), "KRW");
+    app.handle("config_changed", &json!({ "config": { "currency": "auto" } })).unwrap();
+    app.handle("lang_changed", &json!({ "lang": "ja" })).unwrap();
+    assert_eq!(currency(), "JPY");
+}

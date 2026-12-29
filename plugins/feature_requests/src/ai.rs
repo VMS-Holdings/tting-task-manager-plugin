@@ -1,7 +1,7 @@
 //! The two things the AI does: finds requests in what customers wrote, and sums up the evidence of one request.
 //! Nothing it says is taken as it is: a quote has to stand in the text, a target has to be one it was shown.
 use crate::app::App;
-use crate::calc::{alike, clip, now, squeeze, title_of};
+use crate::calc::{clip, now, squeeze, title_of, within};
 use crate::db::{all, one, run};
 use crate::inbox::on_card;
 use crate::read::{CsvRow, pieces, row_pieces};
@@ -174,7 +174,7 @@ fn candidates(c: &Connection, words: &str) -> Out<Vec<Candidate>> {
     let of = |proposal: bool| move |r: &rusqlite::Row<'_>| Ok(Candidate { proposal, id: r.get(0)?, title: r.get(1)?, about: clip(&squeeze(&r.get::<_, String>(2)?), 100), status: r.get(3)?, at: r.get(4)? });
     let mut out = all(c, "SELECT id, title, body, status, updated_at FROM requests", [], of(false))?;
     out.extend(all(c, "SELECT id, title, body, 'waiting', updated_at FROM proposals WHERE state = 'waiting' AND kind = 'new'", [], of(true))?);
-    let mut scored: Vec<(f64, Candidate)> = out.into_iter().map(|x| (alike(words, &x.title), x)).collect();
+    let mut scored: Vec<(f64, Candidate)> = out.into_iter().map(|x| (within(words, &x.title), x)).collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1.at.cmp(&a.1.at)));
     Ok(scored.into_iter().take(CANDIDATES).map(|x| x.1).collect())
 }

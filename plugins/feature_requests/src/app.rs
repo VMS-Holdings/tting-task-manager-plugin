@@ -41,10 +41,21 @@ impl App {
         Arc::new(App { host, env: Mutex::new(env), reading: Mutex::default(), summing: Mutex::default() })
     }
 
-    /// For the MCP server: the same data, no app to ask.
+    /// For the MCP server: the same data, no app to ask. The app's language and settings were kept when it last ran.
     pub fn alone(data: &Path, dir: &Path) -> Arc<Self> {
-        let lang = app_env("LANG").unwrap_or_else(|| "en".into());
-        App::with(Host::new(false), Env { db: db::db_path(data, None, app_env), lang, config: Value::Null, texts: Texts::load(dir) })
+        let path = db::db_path(data, None, app_env);
+        let kept = |key: &str| db::open(&path).ok().and_then(|c| db::setting(&c, key).ok()).unwrap_or(Value::Null);
+        let lang = kept("lang").as_str().map(String::from).or_else(|| app_env("LANG")).unwrap_or_else(|| "en".into());
+        let config = kept("config");
+        App::with(Host::new(false), Env { db: path, lang, config, texts: Texts::load(dir) })
+    }
+
+    fn keep(&self) {
+        let e = self.env();
+        if let Ok(c) = self.db() {
+            let _ = db::put_setting(&c, "lang", &json!(e.lang));
+            let _ = db::put_setting(&c, "config", &e.config);
+        }
     }
 
     #[cfg(test)]
@@ -164,6 +175,7 @@ impl App {
             e.config = h["config"].clone();
             e.texts = Texts::load(&h["dir"].as_str().map(PathBuf::from).unwrap_or_else(crate::plugin_dir));
         }
+        self.keep();
         // The app closed while a text was being read: it can go on from the piece it stopped at.
         self.db()?.execute("UPDATE texts SET state = 'stopped' WHERE state IN ('reading', 'waiting')", [])?;
         let methods: Vec<String> = METHODS.iter().flat_map(|(s, m)| m.iter().map(move |m| format!("{s}.{m}"))).collect();
@@ -185,7 +197,7 @@ impl App {
         }
     }
 
-    fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Rpc {
+    pub fn handle(self: &Arc<Self>, method: &str, p: &Value) -> Rpc {
         match method {
             "activate" => self.activate(&p["host"]),
             "call" => self.call(p["method"].as_str().unwrap_or_default(), &p["args"]),
@@ -193,10 +205,12 @@ impl App {
             "tool_card" => tools::card(self, p["name"].as_str().unwrap_or_default(), &p["args"], p["lang"].as_str().unwrap_or("en")),
             "config_changed" => {
                 lock(&self.env).config = p["config"].clone();
+                self.keep();
                 Ok(Value::Null)
             }
             "lang_changed" => {
                 lock(&self.env).lang = p["lang"].as_str().unwrap_or("en").into();
+                self.keep();
                 Ok(Value::Null)
             }
             _ => Err(Fault(NOT_FOUND, format!("method not found: {method}"))),

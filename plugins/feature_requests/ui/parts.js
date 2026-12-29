@@ -1,7 +1,7 @@
 // Pieces more than one screen uses.
 const S = {
   tab: null, meta: null, data: {}, failed: '', pop: null, active: true,
-  inbox: { show: 'waiting', text: '', kind: 'chat', person: '', company: '', more: false, csv: null, again: null, notice: null, watch: null },
+  inbox: { show: 'waiting', text: '', kind: 'chat', person: '', company: '', more: false, csv: null, again: null, sample: null, notice: null, watch: null },
   list: { sort: 'votes', status: 'active', area: '', q: '' },
   open: { request: null, company: null },
 }
@@ -63,14 +63,15 @@ async function showText(id, quote = '', row = null) {
 async function addSamples() {
   const r = await send('samples.add')
   if (!r) return
-  Object.assign(S.inbox, { text: r.text, kind: 'chat', person: '', company: '', csv: null, again: null, show: 'waiting', notice: r.added ? { kind: 'samples' } : null })
+  Object.assign(S.inbox, { text: r.text, sample: r.text, kind: 'chat', person: '', company: '', csv: null, again: null, show: 'waiting', notice: r.added ? { kind: 'samples' } : null })
   go('inbox')
 }
 async function removeSamples() {
   const n = S.meta.samples
   if (!await confirmAsk(t('samples.remove_ask'), t('samples.remove_text', n), t('samples.remove'))) return
   if (!await send('samples.remove')) return
-  Object.assign(S.inbox, { notice: null, watch: null, text: '' })
+  Object.assign(S.inbox, { notice: null, watch: null })
+  if (S.inbox.text === S.inbox.sample) S.inbox.text = ''
   S.open.request = S.open.company = null
   toast(t('samples.removed'))
   await load(true)

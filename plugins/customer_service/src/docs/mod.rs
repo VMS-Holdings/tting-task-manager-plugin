@@ -5,7 +5,7 @@ mod index;
 mod kms;
 pub mod mcp;
 pub mod model;
-mod search;
+pub(crate) mod search;
 pub mod store;
 #[cfg(test)]
 mod tests;

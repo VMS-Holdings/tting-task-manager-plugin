@@ -32,7 +32,7 @@ languages.json            required languages (same list as the tting-task-manage
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
 plugins/<id>/e2e/         browser tests of the plugin's own screen on fakes (*.e2e.mjs; CI runs them when the plugin changes)
-plugins/hello/            the minimal example (Rust); copy it to start a plugin
+plugins/hello/            the example every plugin starts from (Rust): storage, a screen, AI, tools with approval cards, tests
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
 .github/workflows/        verify · release · registry · secret-scan
@@ -65,6 +65,9 @@ export TTM_APP=../tting-task-manager/apps        # a checkout of the app, for it
 node scripts/about/make.mjs <id>                 # --lang ko,en for some languages, --keep to reuse the sample data
 node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
 ```
+
+The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of the names the app
+knows (`chart`, `hand`, `headset`, `newspaper`, `store`); any other shows a puzzle piece.
 
 `scripts/about/<id>.mjs` fills the plugin with `scripts/about/samples/<lang>.json` and takes the pictures `about.json` names.
 A page can change without a new version of the plugin.

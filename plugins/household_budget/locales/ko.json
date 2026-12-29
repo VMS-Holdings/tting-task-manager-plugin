@@ -1,0 +1,282 @@
+{
+  "name": "가계부",
+  "description": "쓴 돈을 말하듯 적으면 건별로 정리하고, 이번 달 예산이 얼마나 남았는지 보여 줘요.",
+  "menu": "가계부",
+  "settings": {
+    "model": "AI 모델",
+    "model_desc": "글을 정리하고 이번 달을 살펴볼 때 써요. 자동이면 앱이 고른 모델을 써요."
+  },
+  "cat": {
+    "food": "식비",
+    "grocery": "장보기",
+    "transport": "교통",
+    "home": "주거·통신",
+    "shopping": "쇼핑",
+    "health": "건강",
+    "culture": "문화·여가",
+    "education": "교육",
+    "social": "모임·경조사",
+    "family": "가족",
+    "other": "기타",
+    "salary": "월급",
+    "side": "부수입",
+    "allowance": "용돈",
+    "interest": "이자·투자",
+    "other_income": "기타"
+  },
+  "type": {
+    "expense": "지출",
+    "income": "수입",
+    "refund": "돌려받음"
+  },
+  "method": {
+    "none": "없음",
+    "cash": "현금",
+    "card": "카드",
+    "bank": "계좌"
+  },
+  "field": {
+    "type": "종류",
+    "date": "날짜",
+    "time": "시각",
+    "amount": "금액",
+    "category": "분류",
+    "method": "수단",
+    "memo": "내용"
+  },
+  "first": {
+    "title": "쓴 돈을 말하듯 적어 보세요",
+    "body": "여러 건을 한 번에 적어도 되고, 카드 문자를 붙여 넣어도 돼요.",
+    "try_a": "김밥 5500원",
+    "try_b": "어제 택시 15000원 카드, 영화 14000원 현금",
+    "try_c": "저녁 3만원 현금",
+    "sample": "예시로 둘러보기",
+    "sample_hint": "지어낸 두 달 치 가계부예요. 언제든 지울 수 있어요."
+  },
+  "currency": {
+    "label": "통화",
+    "fixed": "기록이나 예산이 있으면 바꿀 수 없어요."
+  },
+  "write": {
+    "label": "쓴 돈 적기",
+    "placeholder": "예: 점심 9000원 카드, 버스 1500원",
+    "read": "정리하기",
+    "reading": "정리하는 중",
+    "stop": "그만두기",
+    "file": "파일 넣기",
+    "by_hand": "직접 쓰기",
+    "sent_to_model": "적은 글은 정리하려고 AI 모델에 보내요. 카드나 계좌 번호는 가리고 보내요."
+  },
+  "check": {
+    "title": "{n, plural, other {#건을 찾았어요. 확인하고 저장해 주세요}}",
+    "none": "가계부에 넣을 내용을 찾지 못했어요",
+    "no_model": "AI 없이 나눴어요. 분류를 확인해 주세요",
+    "again": "AI 로 다시",
+    "pick": "이 건 저장하기",
+    "guessed": "짐작",
+    "look": "확인",
+    "there": "이미 있는 기록 같아요",
+    "remove": "빼기",
+    "left_out": "넣지 않은 것",
+    "add_one": "한 건으로 추가",
+    "missed": "넣지 않은 금액: {amount}",
+    "unread": "못 읽은 줄",
+    "save": "{n, plural, other {#건 저장}}",
+    "drop_all": "모두 버리기",
+    "saved": "{n, plural, other {#건 저장했어요}}",
+    "undo": "되돌리기",
+    "fill": "표시된 칸을 채워 주세요"
+  },
+  "reason": {
+    "own_transfer": "내 계좌끼리 옮긴 돈",
+    "card_bill": "카드값이에요. 카드로 쓴 돈은 쓸 때 적어서, 넣으면 두 번 잡혀요",
+    "balance": "잔액이나 누적 금액",
+    "not_money": "돈 이야기가 아님",
+    "unreadable": "읽을 수 없음"
+  },
+  "month": {
+    "before": "앞 달",
+    "after": "다음 달",
+    "this": "이번 달"
+  },
+  "sum": {
+    "spend": "지출",
+    "income": "수입",
+    "net": "합계",
+    "forecast": "월말 예상 지출"
+  },
+  "compare": {
+    "none": "지난달 기록이 없어요",
+    "same": "지난달과 똑같이 썼어요",
+    "days_more": "지난달 같은 날까지보다 {amount} 더 썼어요",
+    "days_less": "지난달 같은 날까지보다 {amount} 덜 썼어요",
+    "month_more": "앞 달보다 {amount} 더 썼어요",
+    "month_less": "앞 달보다 {amount} 덜 썼어요"
+  },
+  "budget": {
+    "title": "예산",
+    "edit": "예산 정하기",
+    "empty": "한 달 예산을 정하면 얼마 남았는지 보여요",
+    "total": "전체",
+    "left": "{amount} 남음",
+    "over": "{amount} 초과",
+    "of": "{budget} 중 {spent}",
+    "a_day": "하루에 {amount}까지",
+    "today": "오늘",
+    "how": "모든 달에 같은 금액을 써요. 비워 두면 예산이 없는 거예요.",
+    "last": "지난달 {amount}",
+    "saved": "예산을 저장했어요"
+  },
+  "cats": {
+    "title": "분류별 지출"
+  },
+  "list": {
+    "title": "기록",
+    "only": "{name} 기록",
+    "all": "전체 보기",
+    "none": "이 달에는 기록이 없어요",
+    "none_here": "이 분류의 기록이 없어요"
+  },
+  "look": {
+    "title": "이번 달 살펴보기",
+    "title_past": "이 달 살펴보기",
+    "go": "이번 달 살펴보기",
+    "go_past": "이 달 살펴보기",
+    "body": "어디서 돈이 늘었는지, 무엇을 하면 좋을지 AI 가 기록을 보고 짚어 줘요.",
+    "busy": "살펴보는 중",
+    "few": "기록이 {n}건 넘게 쌓이면 볼 수 있어요",
+    "nothing": "눈에 띄게 달라진 것이 없어요",
+    "changed": "기록이 바뀌었어요",
+    "again": "다시 보기",
+    "no_model": "AI 없이 계산만 했어요",
+    "retry": "다시 시도",
+    "entries": "기록 보기",
+    "all": "전체 기록 보기",
+    "set_budget": "이 금액으로 예산 정하기",
+    "group": "{label} {n}번 · {amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "이대로면 이번 달 예산을 넘겨요. 남은 날에 쓸 돈을 정해 두면 좋아요.",
+      "nums": "월말 예상 {forecast} · 예산 {budget} · {over} 초과"
+    },
+    "pace_ok": {
+      "text": "이대로면 이번 달은 예산 안에서 끝나요.",
+      "nums": "월말 예상 {forecast} · 예산 {budget} · {left} 남음"
+    },
+    "category_over": {
+      "text": "{category} 예산을 넘겼어요.",
+      "nums": "{budget} 중 {spent} ({percent}) · {over} 초과"
+    },
+    "category_fast": {
+      "text": "{category} 예산이 날짜보다 빨리 줄고 있어요.",
+      "nums": "예산의 {percent} 씀 · 이번 달 {gone} 지남 · {left} 남음"
+    },
+    "category_rise": {
+      "text": "{category} 지출이 앞 달보다 늘었어요.",
+      "nums": "{spent} · 지난달 같은 날까지 {before} · {rise} 늘어남",
+      "past": "{spent} · 앞 달 {before} · {rise} 늘어남"
+    },
+    "frequent": {
+      "text": "{memo}에 자주 돈이 나갔어요.",
+      "nums": "{memo} {count}번 · {sum}"
+    },
+    "no_budget": {
+      "text": "{category}에는 아직 예산이 없어요. 정해 두면 넘기 전에 알 수 있어요.",
+      "nums": "이 달 {spent} · 권하는 예산 {suggest}"
+    }
+  },
+  "panel": {
+    "new": "직접 쓰기",
+    "edit": "기록 고치기",
+    "close": "닫기",
+    "save": "저장",
+    "saved": "저장했어요",
+    "delete": "지우기",
+    "deleted": "기록을 지웠어요",
+    "restored": "기록을 되살렸어요",
+    "delete_title": "이 기록을 지울까요?",
+    "leave_title": "저장하지 않고 닫을까요?",
+    "leave_body": "바꾼 내용이 사라져요.",
+    "leave": "저장하지 않기",
+    "refund_hint": "돌려받은 금액을 그대로 적어요. 그만큼 지출이 줄어요."
+  },
+  "sample": {
+    "banner": "예시 자료를 보고 있어요. 내가 적은 기록도 합계에 함께 들어가요",
+    "clear": "예시 지우기",
+    "clear_title": "예시 자료를 지울까요?",
+    "clear_body": "{n, plural, other {예시 기록 #건과 예시 예산만 지워요. 내가 적은 것은 남아요.}}",
+    "salary": "월급",
+    "rent": "월세",
+    "lunch": "점심",
+    "market": "동네 마트",
+    "cafe": "카페",
+    "phone": "휴대폰 요금",
+    "transit": "교통카드 충전",
+    "chicken": "배달 치킨",
+    "exhibition": "전시회",
+    "tshirt": "티셔츠",
+    "clinic": "병원",
+    "dinner": "저녁 모임",
+    "secondhand": "중고 판매",
+    "taxi": "택시",
+    "internet": "인터넷 요금",
+    "tteokbokki": "배달 떡볶이",
+    "gloves": "겨울 장갑",
+    "pizza": "배달 피자",
+    "movie": "영화",
+    "pharmacy": "약국",
+    "jokbal": "배달 족발",
+    "wedding": "친구 결혼식",
+    "dinner_back": "저녁 모임 나눠 받은 돈"
+  },
+  "words": {
+    "today": "오늘",
+    "yesterday": "어제",
+    "cash": "현금",
+    "card": "체크카드|신용카드|카드",
+    "bank": "계좌이체|계좌|이체",
+    "salary": "월급|급여",
+    "card_bill": "카드값|카드 값|카드대금|카드 대금|카드 결제대금|카드 이용대금|카드이용대금",
+    "refund": "승인취소|취소|환불"
+  },
+  "card": {
+    "delete": "가계부 기록 지우기",
+    "count": "지울 기록",
+    "entries": "{n}건",
+    "sum": "합계",
+    "which": "기록",
+    "more": "외 {n}건",
+    "remove_budget": "예산 없애기",
+    "target": "대상",
+    "now": "지금 금액",
+    "clear_sample": "가계부 예시 지우기",
+    "entries_label": "예시 기록",
+    "budgets_label": "예시 예산",
+    "budgets": "{n}개"
+  },
+  "bad": {
+    "type": "종류를 골라 주세요",
+    "amount": "0보다 큰 금액을 숫자로 적어 주세요",
+    "amount_top": "금액이 너무 커요",
+    "date": "날짜를 확인해 주세요",
+    "time": "시각을 확인해 주세요",
+    "category": "분류를 골라 주세요",
+    "method": "수단을 확인해 주세요",
+    "month": "달을 확인해 주세요",
+    "budget": "0보다 큰 금액을 적거나 비워 두세요"
+  },
+  "error": {
+    "failed": "잘 안 됐어요. 다시 해 주세요",
+    "retry": "다시 불러오기",
+    "storage": "저장 파일을 쓰지 못했어요. 잠시 뒤에 다시 해 주세요",
+    "empty": "적은 내용이 없어요",
+    "too_long": "한 번에 100줄까지 돼요. 나눠서 넣어 주세요",
+    "file": "이 파일은 읽을 수 없어요",
+    "file_kind": "TXT 나 CSV 파일만 넣을 수 있어요",
+    "nothing": "저장할 기록을 골라 주세요",
+    "gone": "이미 지워진 기록이에요",
+    "currency": "고를 수 없는 통화예요",
+    "currency_fixed": "기록이나 예산이 있어서 통화를 바꿀 수 없어요"
+  }
+}

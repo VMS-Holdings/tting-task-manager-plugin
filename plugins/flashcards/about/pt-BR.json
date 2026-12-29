@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Cartões de hoje",
+      "body": "Só aparecem os cartões que você está quase esquecendo. Você também vê quantos há em cada baralho."
+    },
+    "study": {
+      "title": "Responda com suas palavras",
+      "body": "Mesmo que o texto não seja idêntico, a IA corrige pelo sentido e explica o motivo."
+    },
+    "make": {
+      "title": "Da sua leitura aos cartões",
+      "body": "Cole um texto e a IA escolhe as palavras para memorizar e completa com significado e exemplo."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cole um texto e clique em “Extrair com IA”",
+      "body": "Também vale uma lista de palavras ou duas colunas copiadas de uma tabela."
+    },
+    "choose": {
+      "title": "Confira os cartões e adicione a um baralho",
+      "body": "O que a IA escreveu vem marcado. Você pode editar ou tirar ali mesmo."
+    },
+    "answer": {
+      "title": "Clique em “Começar” e responda o que lembrar",
+      "body": "Os cartões que você acerta aparecem cada vez menos; os que erra voltam no dia seguinte."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Sua leitura",
+        "body": "Um texto, uma lista de palavras ou duas colunas copiadas de uma tabela"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Escolher o que memorizar"
+      },
+      "grade": {
+        "title": "Corrigir pelo sentido"
+      },
+      "plan": {
+        "title": "Marcar a próxima revisão"
+      }
+    },
+    "to": {
+      "today": {
+        "title": "Cartões de hoje",
+        "body": "Os cartões e seu progresso ficam salvos só neste computador"
+      }
+    }
+  }
+}

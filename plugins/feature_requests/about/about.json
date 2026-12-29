@@ -1,0 +1,86 @@
+{
+  "icon": "chart",
+  "screens": [
+    {
+      "image": "inbox",
+      "title": "$t:screens.inbox.title",
+      "body": "$t:screens.inbox.body"
+    },
+    {
+      "image": "list",
+      "title": "$t:screens.list.title",
+      "body": "$t:screens.list.body"
+    },
+    {
+      "image": "detail",
+      "title": "$t:screens.detail.title",
+      "body": "$t:screens.detail.body"
+    },
+    {
+      "image": "companies",
+      "title": "$t:screens.companies.title",
+      "body": "$t:screens.companies.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-group",
+      "title": "$t:good.group.title",
+      "body": "$t:good.group.body"
+    },
+    {
+      "image": "good-count",
+      "title": "$t:good.count.title",
+      "body": "$t:good.count.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-put",
+      "title": "$t:steps.put.title",
+      "body": "$t:steps.put.body"
+    },
+    {
+      "image": "step-approve",
+      "title": "$t:steps.approve.title",
+      "body": "$t:steps.approve.body"
+    },
+    {
+      "image": "step-rank",
+      "title": "$t:steps.rank.title",
+      "body": "$t:steps.rank.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.paste.title",
+        "body": "$t:flow.from.paste.body"
+      },
+      {
+        "title": "$t:flow.from.file.title",
+        "body": "$t:flow.from.file.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.approve.title"
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.list.title"
+      },
+      {
+        "title": "$t:flow.to.sum.title"
+      }
+    ]
+  }
+}

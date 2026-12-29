@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "inbox": {
+      "title": "À vérifier",
+      "body": "L'IA repère les demandes dans les textes et montre les mots d'origine. Rien ne compte avant votre accord."
+    },
+    "list": {
+      "title": "Demandes",
+      "body": "Voyez quoi créer ensuite, par votes, revenus ou date."
+    },
+    "detail": {
+      "title": "Une demande",
+      "body": "Lisez qui a dit quoi ; l'IA résume le problème commun et les questions ouvertes."
+    },
+    "companies": {
+      "title": "Entreprises",
+      "body": "Indiquez le revenu mensuel par entreprise pour classer par revenus."
+    }
+  },
+  "good": {
+    "group": {
+      "title": "Les demandes identiques se regroupent",
+      "body": "Des mots différents pour un même souhait forment une seule demande, avec toutes ses preuves."
+    },
+    "count": {
+      "title": "Les votes comptent des personnes",
+      "body": "Une personne qui demande cinq fois compte pour un vote ; le revenu d'une entreprise est ajouté une fois."
+    }
+  },
+  "steps": {
+    "put": {
+      "title": "Collez des textes de clients",
+      "body": "Discussions, e-mails, avis et notes de réunion conviennent, ainsi que les fichiers .txt et .csv."
+    },
+    "approve": {
+      "title": "Vérifiez et approuvez",
+      "body": "Vous voyez aussitôt l'évolution des votes et du rang. Vous pouvez revenir en arrière."
+    },
+    "rank": {
+      "title": "Décidez quoi créer",
+      "body": "Comparez l'ordre par votes et l'ordre par revenus."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Textes collés",
+        "body": "Discussions, e-mails, avis"
+      },
+      "file": {
+        "title": "Fichiers",
+        "body": ".txt et .csv"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Repère les demandes"
+      },
+      "approve": {
+        "title": "Vous approuvez"
+      },
+      "count": {
+        "title": "Compte votes et revenus"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Liste classée"
+      },
+      "sum": {
+        "title": "Problème et questions"
+      }
+    }
+  }
+}

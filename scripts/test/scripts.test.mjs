@@ -11,6 +11,7 @@ import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
+import { inquiries } from '../about/inquiries.mjs'
 import { packagePlugin } from '../package.mjs'
 import { NOTES_MAX_CHARS, changelogSection, languages, readJson } from '../lib.mjs'
 
@@ -79,8 +80,8 @@ test('verify: views and app permissions follow the tting-task-manager manifest',
 
 test('verify: the six view slots and every app scope and action of tting-task-manager are accepted', () => {
   assert.deepEqual(VIEW_SLOTS, ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view'])
-  assert.equal(APP_SCOPES.length, 15)
-  assert.equal(APP_ACTIONS.length, 12)
+  assert.equal(APP_SCOPES.length, 16)
+  assert.equal(APP_ACTIONS.length, 14)
   const dir = mkdtempSync(join(tmpdir(), 'slots-'))
   try {
     cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
@@ -206,6 +207,22 @@ test('about: texts come in each language and the pictures are named once', (t) =
   assert.deepEqual(about.screens, [{ image: 'now', title: 'now ko', body: 'now_body ko' }])
   assert.deepEqual(about.flow.work, [{ title: 'work ko', ai: true }])
   assert.deepEqual(images(about), ['cover', 'now', 'step-one'])
+})
+
+test('about: the Customer Service sample raises the spike alert on every weekday and hour', () => {
+  const sample = readJson(join(HERE, '../about/samples/ko.json')).customer_service
+  const day = 864e5
+  for (let hour = 0; hour < 7 * 24; hour++) {
+    const now = Date.UTC(2026, 11, 27, hour) - 9 * 36e5
+    const perDay = {}
+    for (const row of inquiries(sample, now).split('\n').slice(1).map((line) => line.slice(1, -1).split('","'))) {
+      if (row[4] === sample.types[0]) perDay[row[1].slice(0, 10)] = (perDay[row[1].slice(0, 10)] ?? 0) + 1
+    }
+    const [yesterday, ...base] = Array.from({ length: 15 }, (_, k) => perDay[new Date(now + 9 * 36e5 - (k + 1) * day).toISOString().slice(0, 10)] ?? 0)
+    const mean = base.reduce((a, b) => a + b) / base.length
+    const sd = Math.sqrt(base.reduce((a, v) => a + (v - mean) ** 2, 0) / (base.length - 1))
+    assert.ok((yesterday - mean) / sd > 3, `${new Date(now).toISOString()}: ${yesterday} against ${mean} ± ${sd}`)
+  }
 })
 
 test('about: the gate reports a missing language, key and a text written in place', (t) => {

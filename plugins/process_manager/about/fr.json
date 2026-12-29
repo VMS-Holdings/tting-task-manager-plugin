@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "apps": {
+      "title": "Processus",
+      "body": "Voyez ce que chaque application consomme en processeur, mémoire et disque. Une arborescence et une liste complète sont aussi disponibles."
+    },
+    "performance": {
+      "title": "Performances",
+      "body": "Les graphiques du processeur, de la mémoire, du disque et du réseau en ce moment."
+    },
+    "history": {
+      "title": "Historique",
+      "body": "Remontez jusqu’à 30 jours et retrouvez les applications actives à ce moment-là."
+    },
+    "ports": {
+      "title": "Ports",
+      "body": "Voyez quel programme a ouvert quel port."
+    }
+  },
+  "good": {
+    "end": {
+      "title": "Laisse le temps d’enregistrer",
+      "body": "L’application est d’abord invitée à se fermer ; l’arrêt n’est forcé que si elle est bloquée. Les processus indispensables à l’ordinateur sont protégés."
+    },
+    "files": {
+      "title": "Trouve ce qui retient un fichier",
+      "body": "Saisissez le chemin d’un fichier impossible à supprimer car il est utilisé, et voyez quel programme le tient."
+    }
+  },
+  "steps": {
+    "pick": {
+      "title": "Choisissez l’application active",
+      "body": "Celles qui consomment le plus de processeur ou de mémoire viennent en premier."
+    },
+    "end": {
+      "title": "Arrêtez-la ou ralentissez-la",
+      "body": "Une application à garder peut tourner seulement quand rien d’autre n’a besoin du processeur."
+    },
+    "past": {
+      "title": "Voyez quand cela a commencé",
+      "body": "Cliquez sur un pic du graphique pour voir les applications actives à ce moment."
+    }
+  },
+  "flow": {
+    "from": {
+      "now": {
+        "title": "Processus en cours",
+        "body": "macOS, Windows, Linux"
+      },
+      "open": {
+        "title": "Ports et fichiers",
+        "body": "Qui les utilise"
+      }
+    },
+    "work": {
+      "group": {
+        "title": "Regroupe par application"
+      },
+      "keep": {
+        "title": "Prend un relevé chaque minute"
+      },
+      "ask": {
+        "title": "L’IA cherche à votre demande"
+      }
+    },
+    "to": {
+      "cause": {
+        "title": "La cause de la lenteur"
+      },
+      "end": {
+        "title": "Arrêter ou ralentir"
+      }
+    }
+  }
+}

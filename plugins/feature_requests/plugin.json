@@ -1,0 +1,83 @@
+{
+  "id": "feature_requests",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "productivity",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/feature_requests",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "optionLabels": [
+        "$t:settings.model_auto"
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "currency",
+      "type": "select",
+      "label": "$t:settings.currency",
+      "description": "$t:settings.currency_desc",
+      "options": [
+        "auto",
+        "KRW",
+        "JPY",
+        "CNY",
+        "USD",
+        "EUR",
+        "BRL"
+      ],
+      "optionLabels": [
+        "$t:settings.currency_auto",
+        "$t:settings.krw",
+        "$t:settings.jpy",
+        "$t:settings.cny",
+        "$t:settings.usd",
+        "$t:settings.eur",
+        "$t:settings.brl"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "feature-requests",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

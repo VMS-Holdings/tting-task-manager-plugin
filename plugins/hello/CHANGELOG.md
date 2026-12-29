@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Write who you want to greet, several people at once if you like, and AI makes a greeting for each. You check the rows and save them together. When the AI does not answer, each name between commas becomes a row.
+- Greetings stay in a list, also after the app is closed. Saving and deleting can be undone.
+- Sample greetings to look around with, removed in one click.
+- The app's AI can list greetings and add the sample. Deleting shows a card first.
+
+## 0.2.4
+
+- Greetings are now saved in tting-os too. The plugin reads both the `TTING_TASK_MANAGER_*` and the `TTING_OS_*` variables.
+
 ## 0.2.3
 
 - The plugin reads the files, folders and language the app gives it from the `TTING_TASK_MANAGER_*` variables.

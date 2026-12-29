@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Tarjetas de hoy",
+      "body": "Solo aparecen las tarjetas que estás a punto de olvidar. También ves cuántas hay en cada mazo."
+    },
+    "study": {
+      "title": "Responde con tus palabras",
+      "body": "Aunque no coincida letra por letra, la IA corrige por el significado y te explica por qué."
+    },
+    "make": {
+      "title": "De tu lectura a tarjetas",
+      "body": "Pega un texto y la IA elige las palabras que conviene memorizar y añade significado y ejemplo."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pega un texto y pulsa «Extraer con IA»",
+      "body": "También sirve una lista de palabras o dos columnas copiadas de una tabla."
+    },
+    "choose": {
+      "title": "Revisa las tarjetas y añádelas a un mazo",
+      "body": "Lo que escribió la IA lleva una marca. Puedes editarlo o quitarlo ahí mismo."
+    },
+    "answer": {
+      "title": "Pulsa «Empezar» y responde lo que recuerdes",
+      "body": "Las que aciertas aparecen cada vez menos; las que fallas vuelven al día siguiente."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Tu lectura",
+        "body": "Un texto, una lista de palabras o dos columnas copiadas de una tabla"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Elegir qué memorizar"
+      },
+      "grade": {
+        "title": "Corregir por el significado"
+      },
+      "plan": {
+        "title": "Fijar el próximo repaso"
+      }
+    },
+    "to": {
+      "today": {
+        "title": "Tarjetas de hoy",
+        "body": "Las tarjetas y tu progreso se guardan solo en este equipo"
+      }
+    }
+  }
+}

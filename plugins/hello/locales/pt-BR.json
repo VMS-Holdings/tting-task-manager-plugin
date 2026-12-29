@@ -1,12 +1,14 @@
 {
   "name": "Olá",
-  "description": "O menor plugin do tting-task-manager: um comando de saudação, uma tela e uma ferramenta MCP.",
+  "description": "Escreva quem você quer cumprimentar e a IA cria uma saudação para cada pessoa. É o exemplo de onde todo plugin começa.",
   "menu": "Olá",
   "settings": {
     "greeting": "Saudação",
     "greeting_desc": "Deixe em branco para usar a saudação do seu idioma.",
     "loud": "Gritar",
-    "loud_desc": "Escreve a saudação em letras maiúsculas."
+    "loud_desc": "Escreve a saudação em letras maiúsculas.",
+    "model": "Modelo de IA",
+    "model_desc": "Usado para ler o que você escreve. No automático, o app escolhe o modelo."
   },
   "greet": {
     "default_greeting": "Olá",
@@ -16,11 +18,51 @@
   "notice": {
     "greeted": "{text}"
   },
-  "ui": {
-    "section": "Dizer olá",
+  "write": {
+    "label": "Quem cumprimentar",
+    "placeholder": "A Alice tem prova hoje e o Miguel acabou de voltar de viagem",
+    "sent_to_ai": "O que você escreve é enviado a um modelo de IA para leitura.",
+    "read": "Criar saudações",
+    "reading": "Lendo"
+  },
+  "check": {
+    "title": "{n, plural, one {# saudação. Confira e salve} other {# saudações. Confira e salve}}",
+    "by_rules": "A IA não respondeu, então cada nome entre vírgulas virou uma linha.",
+    "include": "Incluir {name}",
     "name": "Nome",
-    "send": "Enviar",
-    "results": "Saudações enviadas",
-    "empty": "Nenhuma saudação ainda. Digite um nome e diga olá."
+    "greeting": "Saudação",
+    "not_written": "Este nome não está no que você escreveu",
+    "leave_out": "Tirar",
+    "discard": "Descartar",
+    "save": "{n, plural, one {Salvar # saudação} other {Salvar # saudações}}",
+    "nobody": "Não há ninguém para cumprimentar neste texto."
+  },
+  "list": {
+    "title": "Saudações",
+    "empty": "Ainda não há saudações. Escreva um nome acima ou veja com um exemplo.",
+    "saved": "{n, plural, one {# saudação salva} other {# saudações salvas}}",
+    "deleted": "Saudação excluída",
+    "undo": "Desfazer",
+    "delete": "Excluir a saudação para {name}"
+  },
+  "sample": {
+    "names": "Alice|Miguel|Helena|Arthur",
+    "on": "Você está vendo saudações de exemplo",
+    "clear": "Apagar exemplo",
+    "load": "Preencher com um exemplo"
+  },
+  "card": {
+    "delete": "Excluir saudações",
+    "clear_sample": "Apagar as saudações de exemplo",
+    "count": "Quantidade",
+    "which": "Quais",
+    "more": "mais {n}"
+  },
+  "error": {
+    "nothing": "Escreva algo primeiro.",
+    "too_long": "Está longo demais. Cabem até 2.000 caracteres.",
+    "storage": "Não foi possível salvar neste computador. Tente de novo.",
+    "failed": "Algo deu errado. Tente de novo.",
+    "retry": "Tentar de novo"
   }
 }

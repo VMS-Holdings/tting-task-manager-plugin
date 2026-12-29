@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "The month at a glance",
+      "body": "Spending, what is left of the budget and each category, on one screen."
+    },
+    "check": {
+      "title": "Write it as you say it",
+      "body": "AI splits several things written on one line. Check them, save, done."
+    },
+    "look": {
+      "title": "A look at this month",
+      "body": "AI points out where spending grew, with the entries behind it."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Write what you spent and click “Sort it”",
+      "body": "A pasted card alert or a TXT or CSV file works too."
+    },
+    "save": {
+      "title": "Check the entries and save them",
+      "body": "Boxes the AI guessed are marked. Correct them right there."
+    },
+    "budget": {
+      "title": "Set a monthly budget under “Set budgets”",
+      "body": "You see what is left and how much a day fits."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you write",
+        "body": "Notes, card alerts, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split and sort into categories"
+      },
+      "sum": {
+        "title": "Work it out against the budget"
+      },
+      "look": {
+        "title": "Point out why it grew"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "The month’s screen",
+        "body": "Entries stay on this computer"
+      }
+    }
+  }
+}

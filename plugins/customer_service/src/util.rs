@@ -28,6 +28,20 @@ pub fn clip(s: &str, max: usize) -> String {
     }
 }
 
+/// Like `clip`, but a cut shows as `…` and leaves no half word, which could read as another one (`car` for `card`).
+pub fn clip_words(s: &str, max: usize) -> String {
+    let t = s.trim();
+    if t.chars().count() <= max {
+        return t.to_string();
+    }
+    let cut = clip(t, max - 1);
+    let whole = cut
+        .rsplit_once(char::is_whitespace)
+        .map(|(head, _)| head.trim_end())
+        .filter(|head| head.chars().count() * 2 >= max);
+    format!("{}…", whole.unwrap_or(&cut))
+}
+
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -155,6 +169,20 @@ pub fn short_number(v: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cut_title_keeps_whole_words() {
+        let q = "How many days does it take for a refund to show up on my card?";
+        assert_eq!(
+            clip_words(q, 60),
+            "How many days does it take for a refund to show up on my…"
+        );
+        assert_eq!(clip_words("Where is my order?", 60), "Where is my order?");
+        assert_eq!(
+            clip_words(&"退款".repeat(40), 60),
+            format!("{}…", clip(&"退款".repeat(40), 59))
+        );
+    }
 
     #[test]
     fn formats_values_the_same_way() {

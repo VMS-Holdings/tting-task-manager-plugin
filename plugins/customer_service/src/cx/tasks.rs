@@ -7,6 +7,7 @@
 //! With `to_app` the task is also made in the app (`app.capture`), kept up to date (`app.update`, only fields nobody
 //! edited there) and moved (`app.move`). `app.finish` is a person-only action, so it is never used here.
 use crate::cx::util::{fmt, parse};
+use crate::docs::search::{cjk, han, hangul, hiragana, katakana};
 use chrono::{Duration, NaiveDateTime};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -594,6 +595,45 @@ pub fn due_at(created_at: &str, hours: f64) -> Option<String> {
     Some(fmt(t + Duration::minutes((hours * 60.0).round() as i64)))
 }
 
+fn unspaced(w: &str) -> bool {
+    w.chars().any(|c| cjk(c) && !hangul(c))
+}
+
+/// Hiragana holds the particles and endings and a single kanji the predicate, so both are left out.
+fn words_in_clause(clause: &str) -> Vec<String> {
+    const SKIP_JA: &str = "何日 何時 何回 何度 何 誰 場合 可能 以内 客様 今 私";
+    const SKIP_ZH: &str = "什么时候 可不可以 能不能 怎么样 怎么办 为什么 什么 怎么 怎样 如何 多久 多少 几天 哪里 哪个 可以 能否 \
+        是否 需要 请问 麻烦 帮我 一下 好像 已经 还是 但是 可是 如果 因为 所以 这个 那个 我们 你们 没有 的 了 \
+        吗 呢 吧 啊 是 我 你 您 谁 在 要 能 有 没 还 也 都 就 把 被 给 和 与 跟 这 那 几 想";
+    let japanese = clause.chars().any(|c| hiragana(c) || katakana(c));
+    let skip = if japanese { SKIP_JA } else { SKIP_ZH };
+    let mut s = clause.to_string();
+    for w in skip.split_whitespace() {
+        s = s.replace(w, " ");
+    }
+    let kind = |c: char| match c {
+        c if han(c) => 0,
+        c if katakana(c) => 1,
+        c if c.is_ascii_alphabetic() => 2,
+        _ => 3,
+    };
+    let chars: Vec<char> = s.chars().collect();
+    chars
+        .chunk_by(|a, b| kind(*a) == kind(*b))
+        .filter(|run| run.len() >= 2 && kind(run[0]) != 3)
+        .map(|run| run.iter().collect())
+        .collect()
+}
+
+/// The part of a word its other forms share: `returned` · `returns`, `reembolsan` · `reembolso`.
+fn without_ending(w: &str) -> String {
+    match w.chars().count() {
+        n @ 7.. => w.chars().take(n - 2).collect(),
+        4..7 => w.trim_end_matches('s').to_string(),
+        _ => w.to_string(),
+    }
+}
+
 /// Words that say what the customer asks about: particles cut, question words and predicates left out.
 pub fn content_words(q: &str) -> Vec<String> {
     const SKIP: [&str; 18] = [
@@ -616,28 +656,47 @@ pub fn content_words(q: &str) -> Vec<String> {
         "지금",
         "다시",
     ];
-    const SKIP_EN: [&str; 30] = [
-        "how", "what", "when", "where", "which", "who", "why", "does", "did", "are", "is", "was",
-        "the", "and", "for", "you", "your", "have", "has", "can", "could", "would", "will", "with",
-        "this", "that", "please", "long", "take", "get",
-    ];
+    const SKIP_LATIN: &str = "how what when where which who why does did are is was the and for you your have has can could would \
+        will with this that please long take get it its my me we our us they them their he she his her if in \
+        on at to of by from as or but so be been am do had not no yes up off any some there here then than \
+        just still again now into about many much an were being haven hasn doesn don didn isn wasn aren ll \
+        ve re want need like \
+        el la los las un una unos unas de del al en con por para que qué se mi mis te tu su sus lo le les \
+        nos es son está están si sí ya pero más muy como cómo cuándo cuando cuánto cuánta cuántos cuántas \
+        dónde quién cuál puedo puede pueden hay ha han también todavía aún favor quiero quisiera tengo tiene \
+        tienen esta este esto ese eso \
+        une des du et ou mais je il elle nous vous ils elles mon ma mes notre votre vos ce cet cette ces est \
+        sont ai ont avoir être été ne pas au aux sur dans avec par pour qui quoi quand comment combien où \
+        pourquoi sera faut puis peux peut pouvez voudrais veux toujours encore déjà plaît va ça cela qu \
+        os um uma uns umas da dos das na nas ao aos em com pra meu minha meus minhas seu sua são estão foi \
+        não sim já ainda mas muito quanto quanta quantos quantas onde quem qual posso pode podem dá tem têm \
+        esse essa isso quando ele ela eles elas você vocês quero queria gostaria também lá";
     const PARTICLES: [&str; 15] = [
         "에서", "으로", "은", "는", "이", "가", "을", "를", "에", "도", "로", "의", "와", "과",
         "만",
     ];
     let mut out = vec![];
-    for raw in q.split(|c: char| c.is_whitespace() || ",.?!:;\"'()[]~".contains(c)) {
-        let w = raw.trim();
+    let gap = |c: char| c.is_whitespace() || ",.?!:;\"'()[]~’‘“”«»¿¡…".contains(c);
+    // `est-elle` is two words, `2026-1228` is one number.
+    let parts = |w: &'_ str| -> Vec<String> {
+        if w.contains(|c: char| c.is_ascii_digit()) {
+            vec![w.to_string()]
+        } else {
+            w.split('-').map(String::from).collect()
+        }
+    };
+    for w in q.split(gap).flat_map(parts) {
+        let low = w.to_lowercase();
         if w.is_empty()
             || ["요", "다", "까", "죠", "네"]
                 .iter()
                 .any(|e| w.ends_with(e))
-            || SKIP.contains(&w)
-            || SKIP_EN.contains(&w.to_lowercase().as_str())
+            || SKIP.contains(&w.as_str())
+            || SKIP_LATIN.split_whitespace().any(|x| x == low)
         {
             continue;
         }
-        let mut stem = w.to_string();
+        let mut stem = w;
         for p in PARTICLES {
             if let Some(x) = stem.strip_suffix(p)
                 && x.chars().count() >= 2
@@ -646,32 +705,81 @@ pub fn content_words(q: &str) -> Vec<String> {
                 break;
             }
         }
-        if stem.chars().count() >= 2 && !out.contains(&stem) {
-            out.push(stem);
+        let words = if unspaced(&stem) {
+            words_in_clause(&stem)
+        } else if stem.chars().all(|c| c.is_alphabetic() && !hangul(c)) {
+            vec![without_ending(&low)]
+        } else {
+            vec![stem]
+        };
+        for w in words {
+            if w.chars().count() >= 2 && !out.contains(&w) {
+                out.push(w);
+            }
         }
     }
     out
 }
 
-/// A passage answers the question when it holds most of what the question is about (three in five).
+/// A word in the Latin alphabet starts one of the passage's words: `here` is not in `there`.
+fn has_word(word: &str, passage: &str) -> bool {
+    if word.chars().any(cjk) {
+        return passage.contains(word);
+    }
+    passage
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| w.starts_with(word))
+}
+
+/// Kanji and hanzi run together into compounds, so they are looked up two at a time.
+fn chars_held(word: &str, passage: &str) -> usize {
+    let chars: Vec<char> = word.chars().collect();
+    if !han(chars[0]) {
+        return if has_word(word, passage) {
+            chars.len()
+        } else {
+            0
+        };
+    }
+    let mut held = vec![false; chars.len()];
+    for (i, pair) in chars.windows(2).enumerate() {
+        if passage.contains(&pair.iter().collect::<String>()) {
+            held[i] = true;
+            held[i + 1] = true;
+        }
+    }
+    held.iter().filter(|x| **x).count()
+}
+
+/// A passage answers the question when it holds three in five of its words, or half its characters without spaces.
 pub fn covers(question: &str, passage: &str) -> bool {
     let words = content_words(question);
     if words.is_empty() {
         return false;
     }
     let passage = passage.to_lowercase();
+    if words.iter().any(|w| unspaced(w)) {
+        let all: usize = words.iter().map(|w| w.chars().count()).sum();
+        let held: usize = words
+            .iter()
+            .map(|w| chars_held(&w.to_lowercase(), &passage))
+            .sum();
+        return held * 2 > all;
+    }
     let hit = words
         .iter()
-        .filter(|w| passage.contains(w.to_lowercase().as_str()))
+        .filter(|w| has_word(&w.to_lowercase(), &passage))
         .count();
     hit * 5 >= words.len() * 3
 }
 
-/// A word that asks for a reply without saying about what, or a number to reach the customer at.
+/// A word that asks for a reply, or when it comes, without saying about what, or a number to reach the customer at.
 fn only_a_reply(w: &str) -> bool {
-    const WORDS: [&str; 16] = [
+    const WORDS: [&str; 36] = [
         "연락", "답변", "답장", "회신", "전화", "확인", "부탁", "빨리", "빠른", "처리", "call",
-        "reply", "answer", "contact", "back", "asap",
+        "reply", "answe", "conta", "back", "asap", "連絡", "返信", "返事", "回答", "電話", "確認",
+        "联系", "回复", "电话", "核实", "尽快", "check", "look", "verify", "revis", "verific",
+        "vérifi", "arriv", "llega", "chega",
     ];
     !w.chars().any(char::is_alphabetic) || WORDS.iter().any(|x| w.to_lowercase().starts_with(x))
 }
@@ -679,7 +787,7 @@ fn only_a_reply(w: &str) -> bool {
 /// What a message asks: its question or request sentences, each with the sentence before when it names nothing
 /// itself (`니트를 주문했어요. 언제 와요?`). Without such a sentence, every sentence that names something.
 pub fn asks(text: &str) -> Vec<String> {
-    const ENDS: [&str; 17] = [
+    const ENDS: [&str; 23] = [
         "까요",
         "나요",
         "가요",
@@ -696,11 +804,17 @@ pub fn asks(text: &str) -> Vec<String> {
         "돼요",
         "되요",
         "ますか",
+        "ですか",
+        "でしょうか",
+        "たいです",
+        "お願いします",
         "ください",
+        "吗",
+        "呢",
     ];
-    const STARTS: [&str; 12] = [
+    const STARTS: [&str; 14] = [
         "how ", "what ", "when ", "where ", "why ", "can ", "could ", "do ", "does ", "is ",
-        "please ", "i want ",
+        "please ", "i want ", "请", "麻烦",
     ];
     let mut all: Vec<(String, bool)> = vec![];
     let mut cur = String::new();

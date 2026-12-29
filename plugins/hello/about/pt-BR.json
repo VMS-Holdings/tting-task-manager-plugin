@@ -1,14 +1,14 @@
 {
   "screens": {
     "greet": {
-      "title": "Saudação",
-      "body": "Digite seu nome e receba um olá."
+      "title": "Saudações",
+      "body": "Escreva quem você quer cumprimentar. A IA cria uma saudação para cada pessoa e você confere antes de salvar."
     }
   },
   "steps": {
     "greet": {
-      "title": "Digite um nome e clique em “Enviar”",
-      "body": "As saudações enviadas aparecem abaixo."
+      "title": "Escreva quem cumprimentar e clique em “Criar saudações”",
+      "body": "Pode colocar várias pessoas de uma vez. Mude ou tire uma linha e salve."
     }
   }
 }

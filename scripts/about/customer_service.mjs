@@ -1,33 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { inquiries } from './inquiries.mjs'
 import { until } from './rig.mjs'
 import { at, frameCover, scrollTo, take } from './shots.mjs'
-
-const DAY = 864e5
-function random(seed) { let s = seed; return () => (s = (s * 48271) % 2147483647) / 2147483647 }
-
-/** Nine weeks of inquiries; delivery ones jump in the last four days and wait longer. */
-function inquiries(s) {
-  const rnd = random(7)
-  const pick = (values, weights) => { let r = rnd() * weights.reduce((a, b) => a + b); return values.find((_, i) => (r -= weights[i]) < 0) ?? values[0] }
-  const today = Math.floor((Date.now() + 9 * 36e5) / DAY) * DAY
-  const time = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ')
-  const rows = []
-  for (let d = 62; d >= 0; d--) {
-    const day = today - d * DAY, weekend = [0, 6].includes(new Date(day).getUTCDay()), late = d <= 3
-    const n = Math.round((weekend ? 9 : 17) + rnd() * 6 + (late ? 13 : 0))
-    for (let i = 0; i < n; i++) {
-      const start = day + (9 + rnd() * 13) * 36e5
-      const type = pick([0, 1, 2, 3, 4], [late ? 74 : 30, 20, 17, 22, 9])
-      const wait = Math.round((type === 0 && late ? 95 : 22) * (0.4 + rnd() * 1.5))
-      const score = Math.max(1, Math.min(5, Math.round((late && type === 0 ? 2.4 : 4.3) + (rnd() - 0.5) * 2)))
-      const texts = s.texts[type]
-      rows.push([`Q-${rows.length + 1001}`, time(start), time(start + wait * 6e4), pick(s.channels, [48, 22, 18, 12]), s.types[type], pick(s.regions, [55, 21, 11, 9, 4]), d < 2 && rnd() < 0.35 ? s.open : s.done, wait, score, texts[Math.floor(rnd() * texts.length)]])
-    }
-  }
-  const c = s.columns
-  return [[c.id, c.at, c.first, c.channel, c.type, c.region, c.status, c.wait, c.score, c.text], ...rows].map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\n')
-}
 
 function metrics(s, object) {
   const c = s.columns
@@ -71,6 +46,9 @@ export async function seed(p, s) {
   await p.call('docs.ask', { question: s.question })
 }
 
+/** How long a card refund takes: the sample documents answer it in every language, so its task shows a draft. */
+const answerable = (s) => s.texts[2][1].slice(0, 30)
+
 /** Conversations of the last minutes, so the to-do tab has rows: nobody has answered them yet. */
 async function conversations(p, s) {
   const time = (min) => new Date(Date.now() + 9 * 36e5 - min * 6e4).toISOString().slice(0, 16).replace('T', ' ')
@@ -80,6 +58,10 @@ async function conversations(p, s) {
   await p.call('cx.import_csv', { text, source: 'csv', map: { id: 'id', created_at: 'at', text: 'text' } })
   await p.call('cx.classify', { limit: 30 })
   await p.call('cx.run_tasks')
+  await until(async () => {
+    const row = (await p.call('cx.inbox', { state: 'reply' })).rows.find((r) => r.title.startsWith(answerable(s)))
+    return row && (await p.call('cx.task', { ticket: row.ticket })).draft.text
+  }, 'reply draft')
 }
 
 const TABS = ['todo', 'now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
@@ -88,7 +70,7 @@ export async function shoot(b, p, s, lang, out) {
   const { m } = p
   await conversations(p, s)
   const tab = (f, k) => f.locator('.tabs .tab').nth(TABS.indexOf(k)).click()
-  const part = (f, n) => f.locator('.toolbar .seg').first().locator('button').nth(n).click()
+  const part = (f, key) => f.locator('.toolbar .seg').first().getByRole('button', { name: m(`data.ui.tab_${key}`), exact: true }).click()
   const alert = async (f, page) => {
     await tab(f, 'act')
     await page.waitForTimeout(1500)
@@ -100,18 +82,18 @@ export async function shoot(b, p, s, lang, out) {
   const crop = (locate, dx, width, dy = dx) => async (f) => { const r = await locate(f).boundingBox(); return { x: r.x - dx, y: r.y - dy, width, height: width / 1.6 } }
   await take(b, p.base, lang, out, [
     { name: 'board', w: 1000, h: 625, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500); await scrollTo(at(f, m('board.ui.metrics')), 20) } },
-    { name: 'todo', go: async (f, page) => { await tab(f, 'todo'); await page.waitForTimeout(1500) } },
+    { name: 'todo', go: async (f, page) => { await tab(f, 'todo'); await f.locator('.pick.todo').filter({ hasText: answerable(s) }).click(); await page.waitForTimeout(1500) } },
     { name: 'now', go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) } },
     { name: 'why', go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(1500); await f.getByText(m('board.ui.explaining')).waitFor({ state: 'detached', timeout: 60_000 }) } },
     { name: 'act', go: alert },
     { name: 'doc', go: async (f, page) => { await tab(f, 'doc'); await page.waitForTimeout(800); await at(f, s.question).click(); await page.waitForTimeout(700) } },
-    { name: 'metrics', go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(900) } },
+    { name: 'metrics', go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'metrics'); await page.waitForTimeout(900) } },
     { name: 'good-check', w: 900, h: 700, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) }, clip: async (f) => { const r = await at(f, m('shell.to_check')).boundingBox(); return { x: 8, y: r.y - 16, width: 640, height: 400 } } },
     { name: 'good-why', w: 760, h: 1300, go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(2500) }, clip: crop((f) => at(f, m('board.ui.drivers')), 16, 736) },
     { name: 'good-act', w: 960, h: 1300, go: alert, clip: crop(recs, 12, 628) },
-    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(900); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
+    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'sources'); await page.waitForTimeout(700); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
     { name: 'step-metrics', w: 1100, h: 500, go: async (f, page) => {
-      await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(700)
+      await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 'metrics'); await page.waitForTimeout(700)
       await at(f, m('data.ui.ai_metrics')).click()
       const boxes = f.locator('.li.top input')
       const again = f.getByRole('button', { name: m('data.ui.remake'), exact: true })

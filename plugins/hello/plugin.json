@@ -1,8 +1,8 @@
 {
   "id": "hello",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "manifestVersion": 1,
-  "minAppVersion": "0.1.0",
+  "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
   "category": "developer",
@@ -14,7 +14,8 @@
   "slots": [],
   "settings": [
     { "key": "greeting", "type": "text", "label": "$t:settings.greeting", "description": "$t:settings.greeting_desc", "default": "", "maxLength": 40 },
-    { "key": "loud", "type": "toggle", "label": "$t:settings.loud", "description": "$t:settings.loud_desc", "default": false }
+    { "key": "loud", "type": "toggle", "label": "$t:settings.loud", "description": "$t:settings.loud_desc", "default": false },
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" }
   ],
   "mcp": { "name": "hello", "args": ["mcp"] },
   "requires": { "plugins": [], "mcp": [] },

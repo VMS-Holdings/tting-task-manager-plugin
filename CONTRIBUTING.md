@@ -3,6 +3,17 @@
 1. Copy `plugins/hello` to `plugins/<id>` and set `id`, `server.bin` and `platforms` in `plugin.json`.
    The folder name must equal `id` (`^[a-z][a-z0-9_]{1,40}$`). `hello` is written in Rust: rename the package in
    `Cargo.toml` and the file name in `build.mjs`, or replace both with your own language's build.
+   What to keep and what to replace in it:
+
+   | File | In your plugin |
+   |---|---|
+   | `src/host.rs` · `rpc.rs` · `text.rs` · `mcp.rs` · `db.rs` | keep: the app's protocol, texts and storage |
+   | `src/app.rs` | keep the frame, replace the methods in `call` |
+   | `src/greet.rs` · `migrations/` | replace with your own data. Your first migration is `0001`: hello has two because it was released before |
+   | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
+   | `src/tools.rs` | replace the actions. What cannot be taken back keeps `asks: true` and its card |
+   | `ui/core.js` · `ui/style.css` | keep: messages, texts, elements, buttons and fields in the app's colors |
+   | `ui/main.js` | replace with your own screen |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
    Messages use ICU MessageFormat, for example `{count, plural, one {# file} other {# files}}`.
@@ -17,6 +28,7 @@
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
    or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
 7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
+   tting-os passes the same variables as `TTING_OS_*`, so read both names, as `app_env` in `plugins/hello/src/main.rs` does.
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
    file only, in one transaction, and records the number in `PRAGMA user_version`. App data comes only through `host.*`.
    The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_TASK_MANAGER_PLUGIN_DATA`,
@@ -41,12 +53,14 @@
 
    - scopes: `tasks:read`, `tasks:write`, `today:read`, `runs:read`, `chat:read`, `chat:write`, `notes:read`,
      `notes:write`, `memory:read`, `memory:write`, `people:read`, `people:write`, `models:read`, `automations:read`,
-     `automations:write`
+     `automations:write`, `process:read`
    - person-only actions: `app.finish`, `app.delete`, `runs.start`, `outputs.release`, `chat.send`, `note.purge`,
-     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
+     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`,
+     `process.end`, `process.slow`
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
-   only from the view. The app's own screens fill the same six slots: see
+   only from the view. `process.end` and `process.slow` also pass once from the server, while a tool call the person
+   approved on its card runs. The app's own screens fill the same six slots: see
    [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-task-manager/blob/main/apps/src/plugins/window/plugin.json)
    in the tting-task-manager repository.
 9. Give the plugin its page in the app: `about/about.json` lists `screens`, `good`, `steps` and `flow`, with every text as

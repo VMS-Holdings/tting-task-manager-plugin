@@ -1,0 +1,282 @@
+{
+  "name": "Household budget",
+  "description": "Write what you spent the way you would say it. It becomes tidy entries, and you see how much of this month’s budget is left.",
+  "menu": "Budget",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to sort what you write and to look at the month. Auto uses the model the app picks."
+  },
+  "cat": {
+    "food": "Food",
+    "grocery": "Groceries",
+    "transport": "Transport",
+    "home": "Home & bills",
+    "shopping": "Shopping",
+    "health": "Health",
+    "culture": "Leisure",
+    "education": "Education",
+    "social": "Friends & gifts",
+    "family": "Family",
+    "other": "Other",
+    "salary": "Salary",
+    "side": "Side income",
+    "allowance": "Allowance",
+    "interest": "Interest & investing",
+    "other_income": "Other income"
+  },
+  "type": {
+    "expense": "Spending",
+    "income": "Income",
+    "refund": "Money back"
+  },
+  "method": {
+    "none": "Not set",
+    "cash": "Cash",
+    "card": "Card",
+    "bank": "Bank transfer"
+  },
+  "field": {
+    "type": "Kind",
+    "date": "Date",
+    "time": "Time",
+    "amount": "Amount",
+    "category": "Category",
+    "method": "Paid with",
+    "memo": "What for"
+  },
+  "first": {
+    "title": "Write what you spent, the way you’d say it",
+    "body": "Several things at once are fine. So is a pasted card alert.",
+    "try_a": "Sandwich $7.80",
+    "try_b": "Yesterday taxi $15 card, movie $14 cash",
+    "try_c": "Dinner $30 cash",
+    "sample": "Look around with sample data",
+    "sample_hint": "Two made-up months. You can remove them at any time."
+  },
+  "currency": {
+    "label": "Currency",
+    "fixed": "It cannot change once there is an entry or a budget."
+  },
+  "write": {
+    "label": "What you spent",
+    "placeholder": "Such as: lunch $12 card, bus $2.50",
+    "read": "Sort it",
+    "reading": "Sorting",
+    "stop": "Stop",
+    "file": "Add a file",
+    "by_hand": "Enter by hand",
+    "sent_to_model": "What you write is sent to an AI model to sort it. Card and account numbers are hidden first."
+  },
+  "check": {
+    "title": "{n, plural, one {Found # entry. Check it, then save} other {Found # entries. Check them, then save}}",
+    "none": "Nothing here to put in the budget",
+    "no_model": "Split without AI. Please check the categories",
+    "again": "Try AI again",
+    "pick": "Save this entry",
+    "guessed": "Guess",
+    "look": "Check",
+    "there": "Looks like it’s already there",
+    "remove": "Leave out",
+    "left_out": "Left out",
+    "add_one": "Add as an entry",
+    "missed": "Amount not used: {amount}",
+    "unread": "Could not read this line",
+    "save": "{n, plural, one {Save # entry} other {Save # entries}}",
+    "drop_all": "Discard all",
+    "saved": "{n, plural, one {Saved # entry} other {Saved # entries}}",
+    "undo": "Undo",
+    "fill": "Please fill in the marked boxes"
+  },
+  "reason": {
+    "own_transfer": "Moved between your own accounts",
+    "card_bill": "A card bill. What you bought with the card is noted when you buy it, so this would count twice",
+    "balance": "A balance or running total",
+    "not_money": "Not about money",
+    "unreadable": "Could not be read"
+  },
+  "month": {
+    "before": "Previous month",
+    "after": "Next month",
+    "this": "This month"
+  },
+  "sum": {
+    "spend": "Spent",
+    "income": "Income",
+    "net": "Balance",
+    "forecast": "Expected by month end"
+  },
+  "compare": {
+    "none": "No entries last month",
+    "same": "The same as last month",
+    "days_more": "{amount} more than by this day last month",
+    "days_less": "{amount} less than by this day last month",
+    "month_more": "{amount} more than the month before",
+    "month_less": "{amount} less than the month before"
+  },
+  "budget": {
+    "title": "Budget",
+    "edit": "Set budgets",
+    "empty": "Set a monthly budget to see how much is left",
+    "total": "Total",
+    "left": "{amount} left",
+    "over": "{amount} over",
+    "of": "{spent} of {budget}",
+    "a_day": "Up to {amount} a day",
+    "today": "Today",
+    "how": "The same amount holds for every month. Leave a box empty for no budget.",
+    "last": "Last month {amount}",
+    "saved": "Budgets saved"
+  },
+  "cats": {
+    "title": "Spending by category"
+  },
+  "list": {
+    "title": "Entries",
+    "only": "Entries: {name}",
+    "all": "Show all",
+    "none": "No entries this month",
+    "none_here": "No entries in this category"
+  },
+  "look": {
+    "title": "A look at this month",
+    "title_past": "A look at that month",
+    "go": "Look at this month",
+    "go_past": "Look at that month",
+    "body": "AI goes through your entries and points out where spending grew and what you could do.",
+    "busy": "Looking",
+    "few": "You can see this once there are {n} spending entries or more",
+    "nothing": "Nothing stands out",
+    "changed": "The entries have changed",
+    "again": "Look again",
+    "no_model": "Worked out without AI",
+    "retry": "Try again",
+    "entries": "See the entries",
+    "all": "See all entries",
+    "set_budget": "Set this as the budget",
+    "group": "{label} ×{n} · {amount}"
+  },
+  "fact": {
+    "pace_over": {
+      "text": "At this pace the month goes over budget. It helps to decide what the days left may cost.",
+      "nums": "Expected {forecast} · budget {budget} · {over} over"
+    },
+    "pace_ok": {
+      "text": "At this pace the month ends within budget.",
+      "nums": "Expected {forecast} · budget {budget} · {left} left"
+    },
+    "category_over": {
+      "text": "{category} went over its budget.",
+      "nums": "{spent} of {budget} ({percent}) · {over} over"
+    },
+    "category_fast": {
+      "text": "The {category} budget is going faster than the month.",
+      "nums": "{percent} used · {gone} of the month gone · {left} left"
+    },
+    "category_rise": {
+      "text": "{category} spending grew from the month before.",
+      "nums": "{spent} · {before} by this day last month · {rise} more",
+      "past": "{spent} · {before} the month before · {rise} more"
+    },
+    "frequent": {
+      "text": "Money went to {memo} often.",
+      "nums": "{memo} ×{count} · {sum}"
+    },
+    "no_budget": {
+      "text": "{category} has no budget yet. With one, you’d notice before going over.",
+      "nums": "{spent} this month · suggested budget {suggest}"
+    }
+  },
+  "panel": {
+    "new": "New entry",
+    "edit": "Edit entry",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved",
+    "delete": "Delete",
+    "deleted": "Entry deleted",
+    "restored": "Entry is back",
+    "delete_title": "Delete this entry?",
+    "leave_title": "Close without saving?",
+    "leave_body": "Your changes will be lost.",
+    "leave": "Don’t save",
+    "refund_hint": "Write the amount you got back. Spending goes down by that much."
+  },
+  "sample": {
+    "banner": "You are looking at sample data. Your own entries count in the totals too",
+    "clear": "Remove sample",
+    "clear_title": "Remove the sample data?",
+    "clear_body": "{n, plural, one {Only # sample entry and the sample budgets go. What you wrote stays.} other {Only # sample entries and the sample budgets go. What you wrote stays.}}",
+    "salary": "Monthly salary",
+    "rent": "Rent",
+    "lunch": "Lunch",
+    "market": "Corner market",
+    "cafe": "Café stop",
+    "phone": "Phone bill",
+    "transit": "Transit card top-up",
+    "chicken": "Chicken delivery",
+    "exhibition": "Exhibition",
+    "tshirt": "T-shirt",
+    "clinic": "Clinic visit",
+    "dinner": "Dinner with friends",
+    "secondhand": "Sold second-hand",
+    "taxi": "Taxi ride",
+    "internet": "Internet bill",
+    "tteokbokki": "Noodle delivery",
+    "gloves": "Winter gloves",
+    "pizza": "Pizza delivery",
+    "movie": "Movie night",
+    "pharmacy": "Pharmacy",
+    "jokbal": "Barbecue delivery",
+    "wedding": "Friend’s wedding",
+    "dinner_back": "Friends paid me back for dinner"
+  },
+  "words": {
+    "today": "today",
+    "yesterday": "yesterday",
+    "cash": "cash",
+    "card": "credit card|debit card|card",
+    "bank": "bank transfer|bank|transfer",
+    "salary": "salary|paycheck|monthly salary",
+    "card_bill": "card bill|credit card bill|card statement",
+    "refund": "refund|refunded|canceled|cancelled"
+  },
+  "card": {
+    "delete": "Delete household budget entries",
+    "count": "To delete",
+    "entries": "{n} in all",
+    "sum": "Sum",
+    "which": "Entries",
+    "more": "and {n} more",
+    "remove_budget": "Remove a budget",
+    "target": "For",
+    "now": "Amount now",
+    "clear_sample": "Remove household budget sample",
+    "entries_label": "Sample entries",
+    "budgets_label": "Sample budgets",
+    "budgets": "{n} budgets"
+  },
+  "bad": {
+    "type": "Choose a kind",
+    "amount": "Write an amount above 0",
+    "amount_top": "That amount is too large",
+    "date": "Check the date",
+    "time": "Check the time",
+    "category": "Choose a category",
+    "method": "Check how it was paid",
+    "month": "Check the month",
+    "budget": "Write an amount above 0, or leave it empty"
+  },
+  "error": {
+    "failed": "That did not work. Please try again",
+    "retry": "Load again",
+    "storage": "The storage file could not be used. Try again in a moment",
+    "empty": "There is nothing written",
+    "too_long": "Up to 100 lines at a time. Please add it in parts",
+    "file": "This file cannot be read",
+    "file_kind": "Only TXT and CSV files work here",
+    "nothing": "Choose entries to save",
+    "gone": "This entry was already deleted",
+    "currency": "This currency is not available",
+    "currency_fixed": "The currency cannot change: there are entries or budgets"
+  }
+}

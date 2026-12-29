@@ -1,14 +1,14 @@
 {
   "screens": {
     "greet": {
-      "title": "Saludo",
-      "body": "Escribe tu nombre y recibe un saludo."
+      "title": "Saludos",
+      "body": "Escribe a quién quieres saludar. La IA prepara un saludo para cada persona y lo revisas antes de guardar."
     }
   },
   "steps": {
     "greet": {
-      "title": "Escribe un nombre y haz clic en “Enviar”",
-      "body": "Los saludos enviados aparecen debajo."
+      "title": "Escribe a quién saludar y pulsa «Crear saludos»",
+      "body": "Puedes poner a varias personas. Cambia o quita una fila y guarda."
     }
   }
 }

@@ -655,7 +655,7 @@ fn planned<'a>(app: &'a App, c: &Connection, tool: &str, act: &Act, args: &'a Va
     let at_once = |work: Work<'a>| Ok(Plan { title: String::new(), rows: vec![], stamp: String::new(), work });
     match (tool, act.name) {
         (DRAFT, "update") => at_once(Box::new(move |c| {
-            draft::update(c, id, args)?;
+            settled(draft::update(c, id, args)?)?;
             done("Draft changed.", json!({ "draft": shown_draft(c, &form::there(draft::get(c, id)?)?)? }))
         })),
         (DRAFT, "apply") => at_once(Box::new(move |c| {

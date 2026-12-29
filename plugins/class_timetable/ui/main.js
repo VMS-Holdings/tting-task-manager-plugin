@@ -53,10 +53,17 @@ function load(quiet = false) {
     if (mine !== turn) return latest
     const was = S
     S = s
+    forget()
     draw()
     byId('app').hidden = false
     if (was && U.tab !== 'read') tellRead(was.drafts)
   })()
+}
+/** What the screen still holds of a course, an example or a draft that is no longer there, whoever took it away. */
+function forget() {
+  if (U.course && !S.courses.some((c) => String(c.id) === U.course)) U.course = ''
+  if (U.sample && !S.semester?.sample) dropSample()
+  if (U.applied && !S.past.some((p) => p.id === U.applied.id && p.state === 'applied')) U.applied = null
 }
 /** A text that finished while another tab was open. */
 function tellRead(before) {

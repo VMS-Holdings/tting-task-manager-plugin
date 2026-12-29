@@ -51,8 +51,11 @@ function openItem(id = null, from = {}) {
     submit: async () => {
       const r = await saveItem(id, i.prep_of)
       if (!r) return
-      shutPanel()
+      // The planned preparations are saved by their own button, so they stay on the screen until then.
+      const planned = P.plan?.rows?.length > 0
+      if (!planned) shutPanel()
       await load()
+      if (planned) byId('plan-save')?.scrollIntoView({ block: 'nearest' })
       sayOverlaps(r, t(id ? 'common.saved' : 'item.added'))
     },
   })
@@ -118,6 +121,12 @@ function planPart(id) {
         h('button', { class: 'btn', type: 'button', id: 'plan', 'aria-expanded': String(!!P.plan), onclick: () => { P.plan = P.plan ? null : { hours: i.kind === 'exam' ? 6 : 3 }; drawPanel() } }, svg('prep', 15), t('plan.open')),
         P.plan && planBox(i, preps.length)])
 }
+/** Enter ends the typing: sending the form would save the item and not the plan. */
+function planTitle(r) {
+  const box = area(r.title, (v) => { r.title = v; if (r.bad) { r.bad = null; drawPanel() } }, { maxlength: 120, 'aria-label': t('plan.what'), 'aria-invalid': r.bad && 'true' })
+  box.firstChild.onkeydown = (e) => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); e.target.blur() } }
+  return box
+}
 function planBox(i, preps) {
   const p = P.plan, on = p.rows?.filter((r) => r.on).length
   const hours = [
@@ -126,7 +135,7 @@ function planBox(i, preps) {
       btn(p.working ? [spin(), t('plan.working')] : t('plan.go'), () => planGo(i.id), 'accent', { id: 'plan-go', disabled: p.working }))]
   if (p.rows?.length) return h('div', { class: 'planned', 'data-k': 'rows' }, h('h3', {}, t('plan.title', { n: p.rows.length })),
     p.rows.map((r, n) => h('div', { class: 'plan-row' + (r.on ? '' : ' off'), 'data-k': 'row' + n }, tick(r.on, (v) => { r.on = v; drawPanel() }, { 'aria-label': t('plan.include', { title: r.title }) }),
-      h('span', { class: 'num sub' }, `${dayText(r.date)} ${span(r.start, r.end)}`), area(r.title, (v) => { r.title = v; if (r.bad) { r.bad = null; drawPanel() } }, { maxlength: 120, 'aria-label': t('plan.what'), 'aria-invalid': r.bad && 'true' }), r.bad && h('span', { class: 'bad', role: 'alert' }, words(r.bad)))),
+      h('span', { class: 'num sub' }, `${dayText(r.date)} ${span(r.start, r.end)}`), planTitle(r), r.bad && h('span', { class: 'bad', role: 'alert' }, words(r.bad)))),
     h('div', { class: 'bar' }, btn(t('plan.again'), () => { p.rows = null; drawPanel() }, 'quiet'), h('span', { class: 'gap' }), btn(t('plan.save', { n: on }), () => planSave(i), 'accent', { id: 'plan-save', disabled: !on })))
   return h('div', { class: 'planned', 'data-k': 'ask' }, hours,
     p.failed && h('p', { class: 'note', role: 'alert' }, svg('warn'), t('plan.failed')),
@@ -134,7 +143,8 @@ function planBox(i, preps) {
     p.failed && p.slots?.length > 0 && [h('div', {}, h('h3', {}, t('plan.free')), h('p', { class: 'hint' }, t('plan.free_why'))),
       h('div', { class: 'slots' }, p.slots.map((x) => h('button', { class: 'slot num', type: 'button', 'data-k': 'slot' + x.n, onclick: () => openItem(null, { kind: 'prep', course: i.course, date: x.date, time: x.start, end_time: clock(Math.min(mins(x.start) + 60, mins(x.end))), prep_of: i.id }) }, svg('plus', 13), `${dayText(x.date)} ${span(x.start, x.end)}`)))])
 }
-const planGo = (id) => solo('plan', async () => {
+// Locked for each panel: the answer for one that was closed must not hold up the next.
+const planGo = (id) => solo('plan' + P.k, async () => {
   const mine = P
   // The plan is made from what is saved, so what was typed goes first.
   if (JSON.stringify(P.state) !== P.was) {
@@ -159,7 +169,7 @@ const planGo = (id) => solo('plan', async () => {
   drawPanel()
   byId('panel').querySelector(p.rows?.length ? '#plan-save' : '.planned > .note')?.scrollIntoView({ block: p.rows?.length ? 'nearest' : 'center' })
 })
-const planSave = (i) => solo('plan', async () => {
+const planSave = (i) => solo('plan' + P.k, async () => {
   const mine = P, rows = P.plan.rows.filter((r) => r.on)
   const r = await call('item.create', { items: rows.map((x) => ({ kind: 'prep', title: x.title, course: i.course, date: x.date, time: x.start, end_time: x.end, prep_of: i.id })) })
   if (r.wrong) {

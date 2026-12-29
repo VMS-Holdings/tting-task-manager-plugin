@@ -52,7 +52,6 @@ const deleteSemester = ({ id }) => solo('panel', async () => {
 const selectSemester = (id) => solo('semester', async () => {
   try { await call('semester.select', { id }) } catch (e) { byId('semester').value = S.semester.id; throw e }
   U.week = null
-  U.course = ''
   await load()
 })
 
@@ -67,7 +66,6 @@ const clearSample = () => solo('sample', async () => {
   const { courses, items } = S.semester
   if (!await confirmAsk(t('sample.clear_title'), t('sample.clear_body', { courses, items }), t('sample.clear'), true)) return
   await call('sample.clear')
-  dropSample()
   U.week = null
   await load()
   say(t('sample.cleared'))

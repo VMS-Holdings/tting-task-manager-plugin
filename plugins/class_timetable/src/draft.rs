@@ -13,8 +13,11 @@ use serde_json::{Map, Value, json};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
 const HEAD: usize = 80;
+const GIVE_UP_TRIES: usize = 60;
+const GIVE_UP_WAIT: Duration = Duration::from_secs(5);
 const COLS: &str = "id, semester, text, cut, state, run, error, data, applied, created_at, applied_at";
 
 pub struct Draft {
@@ -140,10 +143,27 @@ fn go(app: &Arc<App>, id: i64, run: String) {
     let app = app.clone();
     thread::spawn(move || {
         let answer = catch_unwind(AssertUnwindSafe(|| look(&app, id))).unwrap_or(Ok(None));
-        if let Err(e) = answer.and_then(|a| finish(&app, id, &run, a)) {
+        let saved = answer.and_then(|a| catch_unwind(AssertUnwindSafe(|| finish(&app, id, &run, a))).unwrap_or_else(|_| Err(user("error.failed"))));
+        if let Err(e) = saved {
             eprintln!("draft {id}: {e:?}");
+            give_up(&app, id, &run);
         }
     });
+}
+
+/// A draft left as reading would keep every other text from being read. The file can be locked or the disk full, so it is tried again.
+fn give_up(app: &App, id: i64, run: &str) {
+    for _ in 0..GIVE_UP_TRIES {
+        let failed = app.write(|c| {
+            c.execute("UPDATE drafts SET state = 'failed', error = 'error.storage' WHERE id = ?1 AND run = ?2 AND state = 'reading'", (id, run))?;
+            Ok(db::bump(c)?)
+        });
+        match failed {
+            Ok(()) => return,
+            Err(e) => eprintln!("draft {id}: {e:?}"),
+        }
+        thread::sleep(GIVE_UP_WAIT);
+    }
 }
 
 fn look(app: &App, id: i64) -> Out<Option<Value>> {
@@ -175,7 +195,7 @@ fn finish(app: &App, id: i64, run: &str, answer: Option<Value>) -> Out<()> {
         None => (Value::Null, Some("error.model")),
     };
     let state = if error.is_some() { "failed" } else { "ready" };
-    tx.execute("UPDATE drafts SET state = ?2, error = ?3, data = ?4 WHERE id = ?1", (id, state, error, data.to_string()))?;
+    tx.execute("UPDATE drafts SET state = ?2, error = ?3, data = ?4 WHERE id = ?1", (id, state, error, answer.is_some().then(|| data.to_string())))?;
     db::bump(&tx)?;
     Ok(tx.commit()?)
 }
@@ -222,8 +242,18 @@ fn chosen_times(d: &Value) -> Vec<(usize, Time)> {
     rows(d, "times").iter().enumerate().filter(|(_, t)| on(t)).filter_map(|(n, t)| Some((n, course::read_time(n, t).ok()?))).collect()
 }
 
-fn replaces(d: &Value) -> bool {
-    d["times_do"] == "replace" && rows(d, "times").iter().any(on)
+/// `keep` or `replace`. Until the person says which, a course without times gets them and one with times keeps its own.
+fn times_do(d: &Value, there: Option<&Course>) -> &'static str {
+    match d["times_do"].as_str() {
+        Some("replace") => "replace",
+        Some(_) => "keep",
+        None if there.is_some_and(|c| c.times.is_empty()) => "replace",
+        None => "keep",
+    }
+}
+
+fn replaces(d: &Value, there: &Course) -> bool {
+    times_do(d, Some(there)) == "replace" && rows(d, "times").iter().any(on)
 }
 
 /// The timetable as it would be with the draft in it.
@@ -237,12 +267,12 @@ struct Placed {
 fn picture(data: &Value, courses: &[Course]) -> Vec<Placed> {
     let drafted = rows(data, "courses");
     let there = |d: &Value| courses.iter().find(|c| c.is(str_of(d, "name")));
-    let replaced: Vec<i64> = drafted.iter().filter(|d| on(d) && replaces(d)).filter_map(|d| there(d).map(|c| c.id)).collect();
+    let replaced: Vec<i64> = drafted.iter().filter(|d| on(d)).filter_map(|d| there(d).filter(|c| replaces(d, c)).map(|c| c.id)).collect();
     let mut all = vec![];
     for c in courses.iter().filter(|c| !replaced.contains(&c.id)) {
         all.extend(c.times.iter().map(|t| Placed { from: None, name: c.name.clone(), time: t.clone() }));
     }
-    for d in drafted.iter().filter(|d| on(d) && (there(d).is_none() || replaces(d))) {
+    for d in drafted.iter().filter(|d| on(d) && there(d).is_none_or(|c| replaces(d, c))) {
         let n = d["n"].as_i64().unwrap_or(0);
         all.extend(chosen_times(d).into_iter().map(|(row, time)| Placed { from: Some((n, row)), name: str_of(d, "name").into(), time }));
     }
@@ -269,7 +299,7 @@ impl Draft {
     pub fn json(&self, c: &Connection) -> Out<Value> {
         let s = form::there(semester::get(c, self.semester)?)?;
         let mut v = json!({ "id": self.id, "state": self.state, "semester": s.id, "semester_name": s.name, "created_at": self.created_at, "cut": self.cut, "error": self.error,
-            "dropped": self.data["dropped"].as_i64().unwrap_or(0), "missed_lines": rows(&self.data, "missed_lines"), "blocked": false, "head": self.head(), "courses": [], "items": [] });
+            "dropped": self.data["dropped"].as_i64().unwrap_or(0), "left_out": self.data["left_out"].as_i64().unwrap_or(0), "missed_lines": rows(&self.data, "missed_lines"), "blocked": false, "head": self.head(), "courses": [], "items": [] });
         if self.state == "ready" {
             let (courses, items) = (course::list(c, s.id)?, item::list(c, s.id)?);
             let (drafted, blocked) = self.courses(&courses);
@@ -285,7 +315,8 @@ impl Draft {
         let mut blocked = false;
         let shown = rows(&self.data, "courses").iter().map(|d| {
             let there = courses.iter().find(|c| c.is(str_of(d, "name")));
-            let keep = there.is_some() && d["times_do"] != "replace";
+            let choice = times_do(d, there);
+            let keep = there.is_some() && choice != "replace";
             let read: Vec<Time> = rows(d, "times").iter().filter_map(|t| course::read_time(0, t).ok()).collect();
             let mut d = d.clone();
             let (n, on_) = (d["n"].as_i64().unwrap_or(0), on(&d));
@@ -295,6 +326,7 @@ impl Draft {
                 t["conflict"] = found;
             }
             d["exists"] = json!(there.map(|c| c.id));
+            d["times_do"] = json!(choice);
             d["differ"] = json!(there.is_some_and(|c| !read.is_empty() && when(&read) != when(&c.times)));
             d
         });
@@ -329,6 +361,33 @@ fn number(v: &Value) -> Value {
     json!(v.as_f64().or_else(|| v.as_str()?.trim().parse().ok()))
 }
 
+/// What is there and cannot be read. Taken as empty, it would wipe out the value the draft has.
+fn unreadable_course(v: &Value) -> Vec<Wrong> {
+    let mut wrong = vec![];
+    if !form::empty(&v["credits"]) && number(&v["credits"]).is_null() {
+        wrong.push(Wrong::new("credits", "bad.credits"));
+    }
+    for (row, t) in rows(v, "times").iter().enumerate() {
+        let day = t["day"].is_null() || t["day"].as_i64().is_some_and(|d| (1..=7).contains(&d));
+        if !day || ["start", "end"].iter().any(|k| form::time(&t[*k]).is_err()) {
+            wrong.push(Wrong::new("times", "bad.time").row(row));
+        }
+    }
+    wrong
+}
+
+fn unreadable_item(v: &Value) -> Vec<Wrong> {
+    let mut wrong = vec![];
+    if form::date(&v["date"]).is_err() {
+        wrong.push(Wrong::new("date", "bad.date"));
+    }
+    wrong.extend(["time", "end_time"].into_iter().filter(|k| form::time(&v[*k]).is_err()).map(|k| Wrong::new(k, "bad.time")));
+    if !form::empty(&v["weight"]) && number(&v["weight"]).is_null() {
+        wrong.push(Wrong::new("weight", "bad.weight"));
+    }
+    wrong
+}
+
 fn clock(v: &Value) -> Value {
     crate::day::json_time(form::time(v).unwrap_or(None))
 }
@@ -358,7 +417,7 @@ fn correct_course(d: &mut Value, v: &Value) {
             "teacher" => d[k] = json!(text(v, k, course::TEACHER)),
             "grading" => d[k] = json!(text(v, k, course::GRADING)),
             "credits" => d[k] = number(given),
-            "times_do" => d[k] = json!(if given == "replace" { "replace" } else { "keep" }),
+            "times_do" if !given.is_null() => d[k] = json!(if given == "replace" { "replace" } else { "keep" }),
             "times" => d[k] = rows(v, "times").iter().map(|t| correct_time(t, rows(d, "times"))).collect(),
             _ => {}
         }
@@ -401,10 +460,21 @@ fn ready(c: &Connection, id: i64) -> Out<Draft> {
 
 pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     let mut d = ready(c, id)?;
+    let mut wrong: Vec<Value> = rows(args, "courses").iter().flat_map(|v| unreadable_course(v).into_iter().map(|w| wrong_in("course", &v["n"], &w))).collect();
+    wrong.extend(rows(args, "items").iter().flat_map(|v| unreadable_item(v).into_iter().map(|w| wrong_in("item", &v["n"], &w))));
+    if !wrong.is_empty() {
+        return Ok(json!({ "wrong": wrong }));
+    }
     let courses = course::list(c, d.semester)?;
+    let there = |d: &Value| courses.iter().find(|c| c.is(str_of(d, "name"))).map(|c| c.id);
     for v in rows(args, "courses") {
         if let Some(one) = d.data["courses"].as_array_mut().into_iter().flatten().find(|x| x["n"] == v["n"]) {
+            let was = there(one);
             correct_course(one, v);
+            // What was chosen for one course does not hold for another.
+            if there(one) != was && v["times_do"].is_null() {
+                one["times_do"] = Value::Null;
+            }
         }
     }
     let drafted = rows(&d.data, "courses").to_vec();
@@ -436,7 +506,7 @@ fn wrong_course(d: &Value, before: &[&Value], there: Option<&Course>, all: &[Pla
     if form::credits(&d["credits"]).is_err() {
         wrong.push(Wrong::new("credits", "bad.credits"));
     }
-    if there.is_none() || replaces(d) {
+    if there.is_none_or(|c| replaces(d, c)) {
         let n = d["n"].as_i64().unwrap_or(0);
         for (row, t) in rows(d, "times").iter().enumerate().filter(|(_, t)| on(t)) {
             match course::read_time(row, t) {
@@ -474,7 +544,7 @@ fn fill(c: &Connection, was: &Course, d: &Value) -> Out<Option<Value>> {
         now.credits = Some(n);
     }
     let times: Vec<Time> = chosen_times(d).into_iter().map(|(_, t)| t).collect();
-    if replaces(d) && times != was.times {
+    if replaces(d, was) && times != was.times {
         now.times = times;
     }
     if now == *was {
@@ -642,7 +712,9 @@ pub fn discard(c: &Connection, id: i64) -> Out<()> {
 
 pub fn restore(c: &Connection, id: i64) -> Out<()> {
     form::there(get(c, id)?.filter(|d| d.state == "discarded"))?;
-    c.execute("UPDATE drafts SET state = CASE WHEN data IS NULL THEN 'failed' ELSE 'ready' END, error = CASE WHEN data IS NULL THEN coalesce(error, 'error.stopped') END WHERE id = ?1", [id])?;
+    // Without an error and without data it was still being read.
+    c.execute("UPDATE drafts SET error = CASE WHEN data IS NULL THEN coalesce(error, 'error.stopped') ELSE error END WHERE id = ?1", [id])?;
+    c.execute("UPDATE drafts SET state = CASE WHEN error IS NULL THEN 'ready' ELSE 'failed' END WHERE id = ?1", [id])?;
     Ok(db::bump(c)?)
 }
 

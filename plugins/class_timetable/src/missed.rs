@@ -1,5 +1,5 @@
 //! Lines of a pasted text with a day of the week and a time that nothing in the draft was taken from. They are shown as they are.
-use crate::form::clip;
+use crate::form::{clip, same};
 
 const LINES: usize = 20;
 const LETTERS: usize = 200;
@@ -56,20 +56,37 @@ fn weekly(line: &str) -> bool {
     day && time
 }
 
-/// `quotes`: the pieces of the text the draft was made from.
-pub fn lines(text: &str, quotes: &[&str]) -> Vec<String> {
+/// `quotes`: the pieces of the text the draft was made from, each with the name of what was made. The same day and time can stand in
+/// the line of something else, so a quote covers the lines that say its name, or else one line that no other quote has.
+pub fn lines(text: &str, quotes: &[(String, &str)]) -> Vec<String> {
     let mut left: Vec<char> = text.chars().collect();
     // Without spaces, as quotes are compared, with where each letter stands.
     let at: Vec<usize> = (0..left.len()).filter(|n| !left[*n].is_whitespace()).collect();
     let solid: Vec<char> = at.iter().map(|n| left[*n]).collect();
-    for q in quotes {
-        let q: Vec<char> = q.chars().filter(|c| !c.is_whitespace()).collect();
-        if q.is_empty() {
-            continue;
+    let plain: Vec<String> = text.split('\n').map(same).collect();
+    // The line each solid letter stands in.
+    let mut line = 0;
+    let line_of: Vec<usize> = text.chars().filter_map(|c| { line += usize::from(c == '\n'); (!c.is_whitespace()).then_some(line) }).collect();
+    let mut all: Vec<(String, Vec<char>)> = quotes.iter().map(|(name, q)| (same(name), q.chars().filter(|c| !c.is_whitespace()).collect())).filter(|(_, q): &(_, Vec<char>)| !q.is_empty()).collect();
+    all.sort_unstable();
+    // `Tue, Thu 10:00` is quoted for each of its days, but `10:00` alone stands in one line for each.
+    let says_day = |q: &[char]| q.split(|c| !c.is_alphabetic()).any(|w| is_day(&w.iter().collect::<String>()));
+    all.dedup_by(|a, b| a == b && says_day(&a.1));
+    let found = |q: &[char]| -> Vec<usize> { solid.windows(q.len()).enumerate().filter(|(_, w)| *w == q).map(|(from, _)| from).collect() };
+    let says = |from: usize, name: &str| !name.is_empty() && plain[line_of[from]].contains(name);
+    let (named, others): (Vec<_>, Vec<_>) = all.iter().partition(|(name, q)| found(q).iter().any(|from| says(*from, name)));
+    let mut had: Vec<usize> = vec![];
+    for (name, q) in named.into_iter().chain(others) {
+        let places = found(q);
+        let mut lines: Vec<usize> = places.iter().filter(|from| says(**from, name)).map(|from| line_of[*from]).collect();
+        if lines.is_empty() {
+            let free = places.iter().find(|from| !had.contains(&line_of[**from])).or(places.first());
+            lines.extend(free.map(|from| line_of[*from]));
         }
-        for (from, _) in solid.windows(q.len()).enumerate().filter(|(_, w)| **w == q[..]) {
+        for from in places.into_iter().filter(|from| lines.iter().any(|n| plain[*n] == plain[line_of[*from]])) {
             at[from..from + q.len()].iter().for_each(|n| left[*n] = ' ');
         }
+        had.extend(lines);
     }
     let left: String = left.into_iter().collect();
     text.split('\n').zip(left.split('\n')).filter(|(_, l)| weekly(l)).take(LINES).map(|(line, _)| clip(line.trim(), LETTERS)).collect()
@@ -92,7 +109,8 @@ mod tests {
     #[test]
     fn a_line_is_missed_when_a_day_and_time_of_it_were_not_quoted() {
         let text = "미술사 교101 화 15:00-16:30\n과외 화 17:00-18:30, 금 14:00-15:00\n알바  토 10:00-14:00";
-        assert_eq!(lines(text, &["미술사 교101 화 15:00-16:30", "과외 화 17:00-18:30"]), ["과외 화 17:00-18:30, 금 14:00-15:00", "알바  토 10:00-14:00"]);
-        assert_eq!(lines(text, &["화 15:00-16:30", "과외 화 17:00-18:30, 금 14:00-15:00 알바 토 10:00-14:00"]), Vec::<String>::new());
+        let of = |quotes: &[&str]| lines(text, &quotes.iter().map(|q| (String::new(), *q)).collect::<Vec<_>>());
+        assert_eq!(of(&["미술사 교101 화 15:00-16:30", "과외 화 17:00-18:30"]), ["과외 화 17:00-18:30, 금 14:00-15:00", "알바  토 10:00-14:00"]);
+        assert_eq!(of(&["화 15:00-16:30", "과외 화 17:00-18:30, 금 14:00-15:00 알바 토 10:00-14:00"]), Vec::<String>::new());
     }
 }

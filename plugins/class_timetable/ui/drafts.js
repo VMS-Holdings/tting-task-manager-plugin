@@ -13,9 +13,11 @@ function fillSample() {
   U.touched = true
 }
 function dropSample() {
-  if (box.value === U.sample) box.value = ''
+  if (box.value === U.sample) {
+    box.value = ''
+    U.touched = U.cut = false
+  }
   U.sample = null
-  U.cut = false
 }
 function drawComposer() {
   const n = lengthOf(box.value), over = n > LIMIT, reading = S?.drafts.some((d) => d.state === 'reading')
@@ -134,6 +136,8 @@ const applyDraft = (id) => act(id, async () => {
   const r = await call('draft.apply', { id })
   if (r.wrong) { edits(id).wrong = r.wrong; drawDrafts(); return showDraftWrong(id) }
   E.delete(id)
+  // First what is saved: the card is only for a draft that is in it.
+  await load()
   U.applied = { id, ...r }
   drawDrafts()
   byId('applied').scrollIntoView({ block: 'nearest' })
@@ -249,10 +253,11 @@ function draftCard(raw) {
   const head = h('p', { class: 'head sub' }, d.head)
   if (d.state === 'reading') return shell(h('header', {}, h('h2', { class: 'row1' }, spin(), t('read.reading')), btn(t('read.stop'), () => act(d.id, () => call('draft.stop', { id: d.id })), 'small stop')), head, other, h('p', { class: 'hint' }, t('read.wait')))
   if (d.state === 'failed') return shell(h('header', {}, h('h2', {}, t('read.failed'))), d.error && h('p', {}, errorText(d.error)), head, other, missedLines(d),
-    h('div', { class: 'bar' }, againBtn(d, 'accent'), btn(t('read.by_hand'), () => openCourseForm()), btn(t('course.add_item'), () => openItem()), sourceBtn(d), discardBtn(d)))
+    // What is added by hand goes into the chosen semester.
+    h('div', { class: 'bar' }, againBtn(d, 'accent'), !other && [btn(t('read.by_hand'), () => openCourseForm()), btn(t('course.add_item'), () => openItem())], sourceBtn(d), discardBtn(d)))
   const on = d.courses.some((c) => c.on) || d.items.some((i) => i.on)
   return shell(h('header', {}, h('h2', {}, t('draft.title', { courses: d.courses.length, items: d.items.length })), sourceBtn(d)), other,
-    d.cut && h('p', { class: 'hint' }, t('draft.cut')), d.dropped > 0 && h('p', { class: 'hint' }, t('draft.dropped', { n: d.dropped })), missedLines(d),
+    d.cut && h('p', { class: 'hint' }, t('draft.cut')), d.dropped > 0 && h('p', { class: 'hint' }, t('draft.dropped', { n: d.dropped })), d.left_out > 0 && h('p', { class: 'hint' }, t('draft.left_out', { n: d.left_out })), missedLines(d),
     d.courses.map((c) => foundCourse(d, c)),
     d.items.length > 0 && h('div', { class: 'founds' },
       h('div', { class: 'heads', 'aria-hidden': 'true' }, h('span', {}), ['item.kind', 'item.title', 'item.date', 'item.start', 'item.end', 'item.weight'].map((k) => h('span', {}, t(k)))),
@@ -263,7 +268,7 @@ function draftCard(raw) {
 /** What putting a text in did: only what is not zero is worth a sentence. */
 const madeText = (m) => [m.courses + m.tasks + m.exams > 0 && t('draft.applied', m), m.changed > 0 && t('draft.changed', { n: m.changed })].filter(Boolean).join(' · ') || t('draft.nothing')
 const missedLines = (d) => d.missed_lines.length > 0 && h('div', { class: 'missed' }, h('p', {}, t('draft.missed')), h('ul', {}, d.missed_lines.map((line) => h('li', {}, line))),
-  d.state === 'ready' && h('div', {}, btn(t('read.by_hand'), () => openCourseForm(), 'small by-hand')))
+  d.state === 'ready' && d.semester === S.semester?.id && h('div', {}, btn(t('read.by_hand'), () => openCourseForm(), 'small by-hand')))
 const pastLine = (p) => h('li', { class: 'past', 'data-id': p.id, 'data-k': 'past' + p.id },
   h('div', { class: 'what' }, h('p', { class: 'head' }, p.head), h('p', { class: 'sub' }, [p.made ? madeText(p.made) : t('draft.state_' + p.state), p.semester_name].filter(Boolean).join(' · '))),
   h('div', { class: 'acts' }, p.state === 'applied' ? btn(t('draft.undo'), () => undoDraft(p.id), 'small') : btn(t('draft.restore'), () => act(p.id, () => call('draft.restore', { id: p.id })), 'small'),

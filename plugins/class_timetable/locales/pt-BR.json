@@ -258,6 +258,7 @@
     "of": "Semestre: {name}",
     "cut": "O texto é longo; só os primeiros 20.000 caracteres foram lidos",
     "dropped": "{n, plural, one {# item removido por não estar no texto original} many {# itens removidos por não estarem no texto original} other {# itens removidos por não estarem no texto original}}",
+    "left_out": "{n, plural, one {# item semanal removido porque um rascunho comporta até 60. Se precisar, adicione manualmente} many {# itens semanais removidos porque um rascunho comporta até 60. Se precisar, adicione manualmente} other {# itens semanais removidos porque um rascunho comporta até 60. Se precisar, adicione manualmente}}",
     "missed": "Estas linhas têm dia e horário, mas não foram incluídas. Se precisar, adicione manualmente",
     "include": "Incluir “{name}”",
     "include_time": "Incluir horário {n}",

@@ -805,6 +805,145 @@ fn a_draft_is_corrected_thrown_away_and_brought_back() {
     assert_eq!((&s["past"], s["items"].as_array().unwrap().len()), (&json!([]), 2));
 }
 
+#[test]
+fn a_draft_that_failed_comes_back_failed() {
+    let app = spring("2027-03-10 09:00:00");
+    let back = |id: &Value| {
+        call(&app, "draft.discard", json!({ "id": id }));
+        call(&app, "draft.restore", json!({ "id": id }));
+        let v = state(&app)["drafts"][0].clone();
+        (v["state"].clone(), v["error"].clone())
+    };
+    let v = read(&app, "중간고사", json!({ "courses": [], "items": [] }));
+    assert_eq!(back(&v["id"]), (json!("failed"), json!("error.empty")));
+    *lock(&app.host.stand_in) = Some(Arc::new(|_| Err("no answer".into())));
+    call(&app, "draft.again", json!({ "id": v["id"] }));
+    wait(&app, v["id"].as_i64().unwrap());
+    assert_eq!(back(&v["id"]), (json!("failed"), json!("error.model")));
+    let answer = json!({ "courses": [], "items": [said(json!({ "month": 4, "day": 21 }))] });
+    answers(&app, answer);
+    call(&app, "draft.again", json!({ "id": v["id"] }));
+    wait(&app, v["id"].as_i64().unwrap());
+    assert_eq!(back(&v["id"]), (json!("ready"), Value::Null));
+}
+
+#[test]
+fn a_reading_that_cannot_be_saved_ends() {
+    let app = spring("2027-03-10 09:00:00");
+    app.db().unwrap().execute_batch("CREATE TRIGGER full BEFORE UPDATE ON drafts WHEN NEW.data IS NOT NULL BEGIN SELECT RAISE(ABORT, 'full'); END").unwrap();
+    let v = read(&app, "중간고사", json!({ "courses": [], "items": [said(json!({ "month": 4, "day": 21 }))] }));
+    assert_eq!((&v["state"], &v["error"]), (&json!("failed"), &json!("error.storage")));
+}
+
+#[test]
+fn a_value_that_cannot_be_read_changes_no_draft() {
+    let app = spring("2027-03-10 09:00:00");
+    let answer = json!({ "courses": [listed("통계", vec![class("mon", "14:00", "15:30", "월")])], "items": [said(json!({ "month": 4, "day": 21, "start": "14:00", "weight": 30, "quote": "월" }))] });
+    let v = read(&app, "월", answer);
+    let time = |over: Value| json!({ "courses": [{ "n": 1, "times": [crate::form::over(json!({ "day": 1, "start": "14:00", "end": "15:30" }), &over)] }] });
+    for (args, key) in [
+        (json!({ "items": [{ "n": 1, "date": "2027/04/22", "title": "x" }] }), "bad.date"),
+        (json!({ "items": [{ "n": 1, "time": "3pm" }] }), "bad.time"),
+        (json!({ "items": [{ "n": 1, "end_time": "25:00" }] }), "bad.time"),
+        (json!({ "items": [{ "n": 1, "weight": "a third" }] }), "bad.weight"),
+        (json!({ "courses": [{ "n": 1, "credits": "three" }] }), "bad.credits"),
+        (time(json!({ "start": "2pm" })), "bad.time"),
+        (time(json!({ "day": 8 })), "bad.time"),
+    ] {
+        let args = crate::form::over(args, &json!({ "id": v["id"] }));
+        assert_eq!(all(&call(&app, "draft.update", args.clone())["wrong"], "key"), [key], "{args}");
+        assert_eq!(state(&app)["drafts"][0], v, "{args}");
+        let mut args = args;
+        args["action"] = json!("update");
+        let said = tools::call(&app, "edit_class_timetable_draft", &args, None, false).unwrap_err().1;
+        assert!(said.starts_with("Nothing was saved: "), "{said}");
+    }
+    let v = call(&app, "draft.update", json!({ "id": v["id"], "items": [{ "n": 1, "date": null, "time": "" }] }));
+    assert_eq!((&v["items"][0]["date"], &v["items"][0]["time"]), (&Value::Null, &Value::Null));
+}
+
+#[test]
+fn weekly_work_never_pushes_out_an_exam() {
+    let app = spring("2027-03-10 09:00:00");
+    let weekly = said(json!({ "kind": "task", "title": "과제", "weeks": (1..=16).collect::<Vec<_>>(), "quote": "매주 과제" }));
+    let mut items = vec![weekly; 4];
+    items.push(said(json!({ "title": "기말고사", "month": 6, "day": 15, "quote": "기말고사" })));
+    let v = read(&app, "매주 과제 4종\n기말고사 6월 15일", json!({ "courses": [], "items": items }));
+    let last = v["items"].as_array().unwrap().last().unwrap();
+    assert_eq!((v["items"].as_array().unwrap().len(), &last["title"], &last["n"], &v["left_out"], &v["dropped"]), (60, &json!("기말고사"), &json!(60), &json!(5), &json!(0)));
+}
+
+#[test]
+fn a_quote_covers_only_its_own_line() {
+    let app = spring("2027-03-10 09:00:00");
+    let quoted = |text: &str, quote: &str| read(&app, text, json!({ "courses": [listed("통계", vec![class("tue", "10:00", "11:30", quote)])], "items": [] }))["missed_lines"].clone();
+    assert_eq!(quoted("통계 A반 화 10:00-11:30\n알바 화 10:00-11:30", "화 10:00-11:30"), json!(["알바 화 10:00-11:30"]));
+    assert_eq!(quoted("알바 화 17:00-18:00\n통계 화 10:00-11:30", "화"), json!(["알바 화 17:00-18:00"]));
+    // The same line twice says nothing new.
+    assert_eq!(quoted("통계 화 10:00-11:30\n\n통계  화 10:00-11:30", "화 10:00-11:30"), json!([]));
+    let days = json!({ "courses": [listed("통계", vec![class("tue", "10:00", "11:30", "10:00-11:30"), class("thu", "10:00", "11:30", "10:00-11:30")])], "items": [] });
+    assert_eq!(read(&app, "통계\n화 10:00-11:30\n목 10:00-11:30", days)["missed_lines"], json!([]));
+    let both = json!({ "courses": [listed("알바", vec![class("tue", "10:00", "11:30", "화 10:00-11:30")]), listed("통계", vec![class("tue", "10:00", "11:30", "화 10:00-11:30")])], "items": [] });
+    assert_eq!(read(&app, "통계\n화 10:00-11:30\n알바\n화 10:00-11:30", both)["missed_lines"], json!([]));
+}
+
+#[test]
+fn times_are_kept_unless_the_person_said_to_replace_them() {
+    let app = spring("2027-03-10 09:00:00");
+    let stats = course(&app, "통계", &[]);
+    let books = course(&app, "회계", &[(4, "14:00", "15:30")]);
+    let answer = json!({ "courses": [listed("통계", vec![class("tue", "10:00", "11:00", "화")])], "items": [] });
+    let v = read(&app, "통계 화", answer);
+    assert_eq!(v["courses"][0]["times_do"], "replace");
+    let name = |name: &str| call(&app, "draft.update", json!({ "id": v["id"], "courses": [{ "n": 1, "name": name }] }))["courses"][0]["times_do"].clone();
+    assert_eq!(name("회계"), "keep");
+    call(&app, "draft.apply", json!({ "id": v["id"] }));
+    let times = |id: i64| all(&find(&state(&app)["courses"], "id", id)["times"], "day");
+    assert_eq!(times(books), [4]);
+    call(&app, "draft.undo", json!({ "id": v["id"] }));
+    // What was said about one course does not hold for another.
+    assert_eq!(name("통계"), "replace");
+    // Null says nothing.
+    assert_eq!(call(&app, "draft.update", json!({ "id": v["id"], "courses": [{ "n": 1, "times_do": null }] }))["courses"][0]["times_do"], "replace");
+    call(&app, "draft.update", json!({ "id": v["id"], "courses": [{ "n": 1, "times_do": "replace" }] }));
+    assert_eq!(name("회계"), "keep");
+    assert_eq!(name("통계"), "replace");
+    // Times the person entered while the draft was waiting.
+    call(&app, "course.update", json!({ "id": stats, "times": [{ "day": 5, "start": "09:00", "end": "10:00" }] }));
+    assert_eq!(state(&app)["drafts"][0]["courses"][0]["times_do"], "keep");
+    call(&app, "draft.apply", json!({ "id": v["id"] }));
+    assert_eq!(times(stats), [5]);
+}
+
+#[test]
+fn items_go_with_the_course_that_got_its_own_name() {
+    let app = spring("2027-03-10 09:00:00");
+    course(&app, "기타 동아리", &[(4, "18:00", "20:00")]);
+    let line = "금 16:00-17:00 동아리 총회";
+    let exam = |of: &str| said(json!({ "course": of, "month": 4, "day": 23, "quote": "발표 4월 23일" }));
+    let wrongly = |taken_for: &str| listed(taken_for, vec![class("fri", "16:00", "17:00", line)]);
+    let text = format!("{line}\n발표 4월 23일\n동아리 목 18:00-20:00");
+    let v = read(&app, &text, json!({ "courses": [wrongly("기타 동아리")], "items": [exam("기타 동아리")] }));
+    assert_eq!((&v["courses"][0]["name"], &v["items"][0]["course"]), (&json!("동아리 총회"), &json!("d1")));
+    // One that kept the name comes first.
+    let own = listed("동아리", vec![class("thu", "18:00", "20:00", "동아리 목 18:00-20:00")]);
+    let v = read(&app, &text, json!({ "courses": [wrongly("동아리"), own], "items": [exam("동아리")] }));
+    assert_eq!((&v["courses"][0]["name"], &v["courses"][1]["name"], &v["items"][0]["course"]), (&json!("동아리 총회"), &json!("동아리"), &json!("d2")));
+}
+
+#[test]
+fn the_teacher_in_a_line_is_not_part_of_the_name() {
+    let app = spring("2027-03-10 09:00:00");
+    course(&app, "기초 통계학", &[(1, "10:00", "12:00")]);
+    course(&app, "Intro Statistics", &[(2, "10:00", "12:00")]);
+    for (name, teacher, day, line) in [("기초 통계학", "남누리", "mon", "통계학 남누리 교수 월 10:00-12:00"), ("기초 통계학", "남누리", "mon", "통계학 남누리교수님 월 10:00-12:00"), ("Intro Statistics", "Dr. Ada Moon", "tue", "Statistics Prof. Ada Moon Tue 10:00-12:00")] {
+        let mut one = listed(name, vec![class(day, "10:00", "12:00", line)]);
+        one["teacher"] = json!(teacher);
+        let v = read(&app, line, json!({ "courses": [one], "items": [] }));
+        assert_eq!((&v["courses"][0]["name"], &v["blocked"], &v["courses"][0]["name_in_text"]), (&json!(name), &json!(false), &json!(false)), "{line}");
+    }
+}
+
 // ---------- preparing ----------
 
 #[test]

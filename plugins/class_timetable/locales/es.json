@@ -258,6 +258,7 @@
     "of": "Semestre: {name}",
     "cut": "El texto es largo: solo se han leído los primeros 20.000 caracteres",
     "dropped": "{n, plural, one {# dato descartado porque no aparece en el texto} many {# datos descartados porque no aparecen en el texto} other {# datos descartados porque no aparecen en el texto}}",
+    "left_out": "{n, plural, one {# entrada semanal descartada porque un borrador admite hasta 60. Añádela a mano si la necesitas} many {# entradas semanales descartadas porque un borrador admite hasta 60. Añádelas a mano si las necesitas} other {# entradas semanales descartadas porque un borrador admite hasta 60. Añádelas a mano si las necesitas}}",
     "missed": "Estas líneas tienen día y hora, pero no se han incluido. Añádelas a mano si las necesitas",
     "include": "Añadir «{name}»",
     "include_time": "Añadir día y hora {n}",

@@ -258,6 +258,7 @@
     "of": "Semester: {name}",
     "cut": "The text was long, so only the first 20,000 characters were read",
     "dropped": "{n, plural, one {# entry left out because it wasn’t found in the text} other {# entries left out because they weren’t found in the text}}",
+    "left_out": "{n, plural, one {# weekly entry left out because a draft holds up to 60. Add it yourself if you need it} other {# weekly entries left out because a draft holds up to 60. Add them yourself if you need them}}",
     "missed": "These lines have a day and a time but weren’t included. Add them yourself if you need them",
     "include": "Add “{name}”",
     "include_time": "Add time {n}",

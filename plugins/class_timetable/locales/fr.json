@@ -258,6 +258,7 @@
     "of": "Semestre : {name}",
     "cut": "Texte trop long : seuls les 20 000 premiers caractères ont été lus",
     "dropped": "{n, plural, one {# donnée écartée, car introuvable dans le texte} many {# données écartées, car introuvables dans le texte} other {# données écartées, car introuvables dans le texte}}",
+    "left_out": "{n, plural, one {# élément hebdomadaire écarté, car un brouillon en contient 60 au maximum. Ajoutez-le vous-même si besoin} many {# éléments hebdomadaires écartés, car un brouillon en contient 60 au maximum. Ajoutez-les vous-même si besoin} other {# éléments hebdomadaires écartés, car un brouillon en contient 60 au maximum. Ajoutez-les vous-même si besoin}}",
     "missed": "Ces lignes contiennent un jour et une heure, mais n’ont pas été reprises. Ajoutez-les vous-même si besoin",
     "include": "Ajouter « {name} »",
     "include_time": "Ajouter l’horaire {n}",

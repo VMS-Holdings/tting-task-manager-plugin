@@ -15,10 +15,12 @@ use std::time::Instant;
 pub const LETTERS: usize = 20_000;
 const COURSES: usize = 12;
 const ITEMS: usize = 40;
-/// After a weekly quiz has become one exam for each week.
+/// After a weekly quiz has become one exam for each week. More than `ITEMS`, so what comes once always fits.
 const SPREAD: usize = 60;
 const QUOTE: usize = 300;
 const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/// The longer one first: the end of a word is taken off once.
+const TITLES: [&str; 8] = ["교수님", "교수", "선생님", "강사", "professor", "prof", "instructor", "dr"];
 const TIMEOUT: u64 = 90;
 /// A second try with less time than this would not end.
 const WORTH: u64 = 15;
@@ -141,12 +143,20 @@ fn room_code(quote: &str, name: &str) -> Option<String> {
     all.next().filter(|_| all.next().is_none()).map(|w| clip(w, course::ROOM))
 }
 
+/// A word of a class line that is the teacher's name or title, together or by itself.
+fn is_teacher(word: &str, teacher: &str) -> bool {
+    let word = same(word);
+    let rest = TITLES.iter().find_map(|t| word.strip_suffix(t)).unwrap_or(&word);
+    let names = |x: &str| !x.is_empty() && (x == word || x == rest);
+    rest.is_empty() || names(&same(teacher)) || teacher.split(|c: char| !c.is_alphanumeric()).any(|x| names(&same(x)))
+}
+
 /// The name a class line gives itself, when the model took it for a course that only shares a word with it: `동아리 총회` is not `기타 동아리`.
 /// A short form such as `통계` for `통계의 기초` stays with its course.
-fn other_name(quote: &str, course: &str, room: &str) -> Option<String> {
+fn other_name(quote: &str, course: &str, room: &str, teacher: &str) -> Option<String> {
     let line = if room.is_empty() { quote.to_string() } else { quote.replace(room, " ") };
     let plain = |w: &&str| !w.is_empty() && !w.contains(|c: char| c.is_numeric()) && !missed::is_day(w) && !["am", "pm", "오전", "오후"].contains(&w.to_lowercase().as_str());
-    let words: Vec<&str> = line.split(|c: char| !c.is_alphanumeric()).filter(plain).collect();
+    let words: Vec<&str> = line.split(|c: char| !c.is_alphanumeric()).filter(plain).filter(|w| !is_teacher(w, teacher)).collect();
     let whole = same(course);
     let shared = |w: &&&str| course.split_whitespace().any(|x| same(x) == same(w));
     let (both, short) = (words.iter().filter(shared).count(), words.iter().any(|w| whole.starts_with(&same(w))));
@@ -250,14 +260,16 @@ impl Ctx<'_> {
         let quoted = |v: &Value| v["quote"].as_str().map(squash).is_some_and(|q| !q.is_empty() && source.contains(&q));
         let names = same(self.text);
         let (mut dropped, mut taken) = (0, vec![]);
+        // The names of the answer, with the row each became: its items call it by the first.
+        let mut said: Vec<(String, Value)> = vec![];
         let mut courses: Vec<Value> = vec![];
         for v in answer["courses"].as_array().into_iter().flatten().take(COURSES) {
             let name = text(v, "name", course::NAME);
-            let mut times: Vec<Value> = vec![];
+            let (mut times, mut quotes): (Vec<Value>, Vec<&str>) = (vec![], vec![]);
             for t in v["times"].as_array().into_iter().flatten() {
                 match self.time(t, &name).filter(|_| quoted(t)) {
                     Some(one) => {
-                        taken.extend(t["quote"].as_str());
+                        quotes.extend(t["quote"].as_str());
                         times.push(one);
                     }
                     None => dropped += 1,
@@ -269,15 +281,16 @@ impl Ctx<'_> {
             // Taken for a course that is there, or cut down to a word of it.
             let part = |c: &Course| !name.is_empty() && name.split_whitespace().all(|w| c.name.split_whitespace().any(|x| same(x) == same(w)));
             let near = if self.courses.iter().any(|c| c.is(&name)) { self.courses.iter().find(|c| c.is(&name) && !names.contains(&same(&name))) } else { self.courses.iter().find(|c| part(c)) };
-            let own = near.zip(times.first()).and_then(|(c, t)| other_name(t["quote"].as_str()?, &c.name, t["room"].as_str()?));
+            let own = near.zip(times.first()).and_then(|(c, t)| other_name(t["quote"].as_str()?, &c.name, t["room"].as_str()?, &text(v, "teacher", course::TEACHER)));
+            let called = same(&name);
             let name = own.unwrap_or(name);
+            taken.extend(quotes.into_iter().map(|q| (name.clone(), q)));
             // A timetable can list one course once for each day.
             let at = courses.iter().position(|c| same(c["name"].as_str().unwrap_or_default()) == same(&name)).unwrap_or_else(|| {
-                let there = self.courses.iter().find(|c| c.is(&name));
-                courses.push(json!({ "n": courses.len() + 1, "on": true, "name": name, "name_in_text": names.contains(&same(&name)), "teacher": "", "credits": null, "grading": "", "times": [],
-                    "times_do": if there.is_some_and(|c| c.times.is_empty()) { "replace" } else { "keep" } }));
+                courses.push(json!({ "n": courses.len() + 1, "on": true, "name": name, "name_in_text": names.contains(&same(&name)), "teacher": "", "credits": null, "grading": "", "times": [], "times_do": null }));
                 courses.len() - 1
             });
+            said.push((called, courses[at]["n"].clone()));
             let into = &mut courses[at];
             for (k, most) in [("teacher", course::TEACHER), ("grading", course::GRADING)] {
                 if into[k] == "" {
@@ -294,29 +307,40 @@ impl Ctx<'_> {
                 }
             }
         }
-        let mut items: Vec<Value> = vec![];
+        let mut found: Vec<Vec<Value>> = vec![];
         for v in answer["items"].as_array().into_iter().flatten().take(ITEMS) {
             if !quoted(v) || text(v, "title", item::TITLE).is_empty() {
                 dropped += 1;
                 continue;
             }
-            taken.extend(v["quote"].as_str());
-            for one in self.items(v, &courses) {
-                if items.len() < SPREAD {
-                    let mut one = one;
-                    one["n"] = json!(items.len() + 1);
-                    one["on"] = json!(!one["date"].is_null() && !draft::item_exists(&one, &courses, self.courses, self.items));
-                    items.push(one);
-                }
+            taken.extend(v["quote"].as_str().map(|q| (text(v, "title", item::TITLE), q)));
+            found.push(self.items(v, &courses, &said));
+        }
+        let mut room = SPREAD - found.iter().filter(|x| x.len() == 1).count();
+        let mut left_out = 0;
+        let mut items: Vec<Value> = vec![];
+        for mut all in found {
+            if all.len() > 1 {
+                left_out += all.len().saturating_sub(room);
+                all.truncate(room);
+                room -= all.len();
+            }
+            for mut one in all {
+                one["n"] = json!(items.len() + 1);
+                one["on"] = json!(!one["date"].is_null() && !draft::item_exists(&one, &courses, self.courses, self.items));
+                items.push(one);
             }
         }
         let missed = missed::lines(self.text, &taken);
-        json!({ "courses": courses, "items": items, "dropped": dropped, "missed_lines": missed })
+        json!({ "courses": courses, "items": items, "dropped": dropped, "left_out": left_out, "missed_lines": missed })
     }
 
-    fn course(&self, name: &str, courses: &[Value]) -> (Value, Vec<Time>) {
+    /// `said`: the names the answer gave the courses, with their rows.
+    fn course(&self, name: &str, courses: &[Value], said: &[(String, Value)]) -> (Value, Vec<Time>) {
         let there = self.courses.iter().find(|c| c.is(name));
-        let drafted = courses.iter().find(|c| !name.is_empty() && same(c["name"].as_str().unwrap_or_default()) == same(name));
+        let row = |n: &Value| courses.iter().find(|c| c["n"] == *n);
+        let named = courses.iter().find(|c| same(c["name"].as_str().unwrap_or_default()) == same(name));
+        let drafted = named.or_else(|| row(&said.iter().find(|x| x.0 == same(name))?.1)).filter(|_| !name.is_empty());
         let kept = || there.map(|c| c.times.clone()).unwrap_or_default();
         match (drafted, there) {
             (Some(d), _) => {
@@ -329,9 +353,9 @@ impl Ctx<'_> {
     }
 
     /// One item for each week it comes.
-    fn items(&self, v: &Value, courses: &[Value]) -> Vec<Value> {
+    fn items(&self, v: &Value, courses: &[Value], said: &[(String, Value)]) -> Vec<Value> {
         let exam = v["kind"] == "exam";
-        let (course, times) = self.course(v["course"].as_str().unwrap_or_default().trim(), courses);
+        let (course, times) = self.course(v["course"].as_str().unwrap_or_default().trim(), courses, said);
         let all = days(self.semester, v, &times);
         let many = all.len() > 1;
         let made = all.into_iter().map(|w| {

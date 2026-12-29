@@ -143,6 +143,7 @@
     "running": "Buscando e lendo sites. Pode levar vários minutos.",
     "stop": "Parar",
     "failed": "A última busca teve um problema:",
+    "map_away": "Os servidores do mapa não aceitaram a busca. São gratuitos, mantidos por voluntários, e às vezes estão cheios ou não aceitam o Sellbird. Tente mais tarde ou adicione sua própria lista abaixo.",
     "no_trades": "nenhum ainda",
     "change": "Mudar",
     "cities": "Cidades",

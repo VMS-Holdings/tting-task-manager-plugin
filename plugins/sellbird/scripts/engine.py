@@ -1,6 +1,6 @@
 """Runs Sellbird next to the app and passes requests to it. Reads one JSON object on stdin, writes one on stdout.
 
-engine.py probe | start | ask | config | train | mail | people. `serve` is the watcher that `start` leaves running.
+engine.py probe | start | ask | config | train | mail | people. `serve` is the watcher that `start` leaves running, and `sellbird` is Sellbird itself.
 """
 
 import concurrent.futures
@@ -302,7 +302,7 @@ def serve(home, link):
     with os.fdopen(private(link / "sellbird.log", os.O_TRUNC), "wb") as log:
         # Its first line on stdout is a link with the key to the dashboard, so stdout is not kept.
         process = subprocess.Popen(
-            [sys.executable, "-m", "sellbird", "dashboard", "--port", str(port)],
+            [sys.executable, "-P", __file__, "sellbird", "dashboard", "--port", str(port)],
             cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log,
         )
     state = {"state": "starting", "port": port, "pid": os.getpid(), "dashboard": process.pid}
@@ -336,6 +336,16 @@ def serve(home, link):
         write_json(link / "run.json", {"state": "failed", "detail": tail(link / "sellbird.log")} if crashed else {"state": "off"})
     finally:
         end(process)
+
+
+def sellbird():
+    """Sellbird gives up when the first map server refuses it (406). Its second one decides for itself."""
+    from sellbird import cli
+    from sellbird.collectors.discover import OpenStreetMap
+
+    OpenStreetMap.RETRY_STATUSES |= {406}
+    del sys.argv[0]
+    cli.main()
 
 
 def stop_leftover(home):
@@ -444,6 +454,9 @@ def main():
     what = sys.argv[1]
     if what == "serve":
         serve(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
+    if what == "sellbird":
+        sellbird()
         return
     verbs = {"probe": probe, "start": start, "ask": ask, "config": config, "train": train, "mail": mail, "people": people}
     try:

@@ -99,7 +99,9 @@ async function drawFind() {
   put('view',
     h('section', { class: 'card', id: 'finder' }, h('header', {}, h('h2', {}, t('find.title'))), h('p', { class: 'sub' }, t('find.sub')),
       v.running ? h('div', { class: 'row' }, spin(), h('span', { class: 'what' }, t('find.running')), btn(t('find.stop'), () => change(async () => { await call('find.stop'); await drawFind() }), 'small')) : [
-        v.failed && h('p', { class: 'mail' }, h('span', { class: 'bad' }, t('find.failed'), ' ', v.failed)),
+        v.failed && h('p', { class: 'mail' }, v.failed.startsWith('no signals confirmed')
+          ? [h('span', { class: 'bad' }, t('setup.signals'), ' · ', t('setup.signals_need')), ' ', link(t('find.change'), () => open('setup', 'setup-signals'))]
+          : h('span', { class: 'bad' }, v.failed.includes('Overpass mirror') ? t('find.map_away') : [t('find.failed'), ' ', v.failed])),
         !v.failed && v.found != null && h('p', { class: 'mail', id: 'found' }, v.found ? t('find.result', { n: v.found, added: comma(v.added) }) : t('find.nothing')),
         h('p', { class: 'field' }, h('span', {}, t('field.industries')), f.industries.join(', ') || t('find.no_trades'), ' ', link(t('find.change'), () => open('setup', 'setup-company'))),
         form('find', h('div', { class: 'pair' }, field(t('find.cities'), area('cities', search.cities, { oninput: (e) => { search.cities = e.target.value } }), t('find.cities_hint')), field(t('find.limit'), input('limit', search.limit, { inputmode: 'numeric', oninput: (e) => { search.limit = e.target.value } }))), t('find.go'), async () => {

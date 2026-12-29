@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "See what to put in this month",
+      "body": "For each goal, see how much you have saved and how much more it needs this month to be on time."
+    },
+    "split": {
+      "title": "Split your money over your goals",
+      "body": "Goals due soonest are filled first, up to what they need this month. You can change the amounts."
+    },
+    "replan": {
+      "title": "Not enough? Rework the dates",
+      "body": "AI picks what stays on time and what can wait, with a reason. You can change the new dates before saving."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Write what you are saving for and press ‘Turn into goals’",
+      "body": "You can write several at once. Check the amounts and dates AI filled in, then save."
+    },
+    "split": {
+      "title": "Share out new money in ‘Split money’",
+      "body": "It notes what each part is for. Nothing moves in your bank account."
+    },
+    "replan": {
+      "title": "When money runs short, press ‘Rework dates’",
+      "body": "Write what must stay on time and what can wait, then press ‘Work it out’. You can also leave it empty."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "What you are saving for",
+        "body": "What, by when, how much"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Turn it into goals"
+      },
+      "sum": {
+        "title": "Work out the monthly amounts"
+      },
+      "replan": {
+        "title": "Pick what can wait when short"
+      }
+    },
+    "to": {
+      "plan": {
+        "title": "What each goal needs this month",
+        "body": "Your records stay on this computer"
+      }
+    }
+  }
+}

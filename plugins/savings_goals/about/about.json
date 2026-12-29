@@ -1,0 +1,65 @@
+{
+  "icon": "target",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "split",
+      "title": "$t:screens.split.title",
+      "body": "$t:screens.split.body"
+    },
+    {
+      "image": "replan",
+      "title": "$t:screens.replan.title",
+      "body": "$t:screens.replan.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-split",
+      "title": "$t:steps.split.title",
+      "body": "$t:steps.split.body"
+    },
+    {
+      "image": "step-replan",
+      "title": "$t:steps.replan.title",
+      "body": "$t:steps.replan.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.replan.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.plan.title",
+        "body": "$t:flow.to.plan.body"
+      }
+    ]
+  }
+}

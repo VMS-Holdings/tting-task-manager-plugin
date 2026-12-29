@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Combien mettre ce mois-ci, d’un coup d’œil",
+      "body": "Pour chaque objectif, vous voyez ce qui est épargné et ce qu’il manque ce mois-ci pour être à temps."
+    },
+    "split": {
+      "title": "Répartissez l’argent entre vos objectifs",
+      "body": "Les objectifs aux dates les plus proches reçoivent d’abord ce qui leur manque ce mois-ci. Vous pouvez changer les montants."
+    },
+    "replan": {
+      "title": "Pas assez ? Revoyez les dates",
+      "body": "L’IA choisit ce qui garde sa date et ce qui peut attendre, en expliquant pourquoi. Vous pouvez changer les nouvelles dates avant d’enregistrer."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Écrivez pour quoi vous épargnez et cliquez sur « Créer les objectifs »",
+      "body": "Vous pouvez en écrire plusieurs à la fois. Vérifiez les montants et les dates remplis par l’IA, puis enregistrez."
+    },
+    "split": {
+      "title": "Partagez l’argent reçu dans « Répartir l’argent »",
+      "body": "Vous notez seulement à quoi sert chaque part. Rien ne bouge sur votre compte en banque."
+    },
+    "replan": {
+      "title": "S’il manque de l’argent, cliquez sur « Revoir les dates »",
+      "body": "Écrivez ce qui doit être prêt à temps et ce qui peut attendre, puis cliquez sur « Recalculer ». Vous pouvez aussi ne rien écrire."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Pour quoi vous épargnez",
+        "body": "Quoi, pour quand, combien"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Créer les objectifs"
+      },
+      "sum": {
+        "title": "Calculer combien mettre par mois"
+      },
+      "replan": {
+        "title": "Choisir ce qui peut attendre"
+      }
+    },
+    "to": {
+      "plan": {
+        "title": "Combien mettre ce mois-ci par objectif",
+        "body": "Vos données restent sur cet ordinateur"
+      }
+    }
+  }
+}

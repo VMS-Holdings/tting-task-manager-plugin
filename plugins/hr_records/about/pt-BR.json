@@ -1,0 +1,67 @@
+{
+  "screens": {
+    "home": {
+      "title": "Organograma",
+      "body": "Cada área mostra responsável, total de pessoas e nomes. As áreas sem responsável são apontadas à parte."
+    },
+    "check": {
+      "title": "De notas a movimentações",
+      "body": "Cole as notas de uma reunião e a IA escolhe só o que foi decidido. Confira o antes e o depois e registre."
+    },
+    "after": {
+      "title": "O organograma em outra data",
+      "body": "Clique em uma data prevista para ver quem entra, quem sai e onde muda o responsável."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole as notas e clique em “Ler”",
+      "body": "Em “Nova movimentação”, cole notas de uma reunião ou uma mensagem de chat. Uma lista copiada do Excel ou um arquivo CSV também serve."
+    },
+    "check": {
+      "title": "Confira as movimentações e registre",
+      "body": "Cada linha mostra o antes e o depois. Se algo foi lido errado, corrija ali mesmo."
+    },
+    "notice": {
+      "title": "Veja o organograma daquele dia e escreva o comunicado",
+      "body": "Clique em uma data prevista para ver o organograma daquele dia. “Escrever comunicado” traz uma tabela de antes e depois e um texto."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto colado",
+        "body": "Notas de reunião, mensagens de chat"
+      },
+      "list": {
+        "title": "Lista de pessoal",
+        "body": "Tabela copiada do Excel ou CSV. Lida sem IA"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar em movimentações por pessoa e data"
+      },
+      "rules": {
+        "title": "Bloquear datas que coincidem ou não batem"
+      },
+      "write": {
+        "title": "Escrever o comunicado"
+      }
+    },
+    "to": {
+      "people": {
+        "title": "Pessoal",
+        "body": "Os dados ficam só neste computador"
+      },
+      "chart": {
+        "title": "Organograma",
+        "body": "Também em datas passadas e futuras"
+      },
+      "notice": {
+        "title": "Comunicado de movimentações",
+        "body": "Copie e publique na empresa"
+      }
+    }
+  }
+}

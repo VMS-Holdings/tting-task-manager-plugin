@@ -1,0 +1,67 @@
+{
+  "screens": {
+    "home": {
+      "title": "Organigramme",
+      "body": "Chaque service affiche son responsable, son effectif et ses membres. Ceux sans responsable sont signalés à part."
+    },
+    "check": {
+      "title": "Des notes aux mouvements",
+      "body": "Collez les notes d’une réunion : l’IA ne retient que ce qui est décidé. Vérifiez l’avant et l’après, puis enregistrez."
+    },
+    "after": {
+      "title": "L’organigramme à une autre date",
+      "body": "Cliquez sur une date prévue pour voir qui arrive, qui part et où le responsable change."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez les notes et cliquez sur « Lire »",
+      "body": "Dans « Nouveau mouvement », collez les notes d’une réunion ou un message. Une liste copiée depuis Excel ou un fichier CSV convient aussi."
+    },
+    "check": {
+      "title": "Vérifiez les mouvements et enregistrez-les",
+      "body": "Chaque ligne montre l’avant et l’après. Une case mal lue se corrige sur place."
+    },
+    "notice": {
+      "title": "Consultez l’organigramme du jour prévu et rédigez l’annonce",
+      "body": "Cliquez sur une date prévue pour voir l’organigramme de ce jour. « Rédiger l’annonce » donne un tableau avant-après et un texte."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte collé",
+        "body": "Notes de réunion, messages"
+      },
+      "list": {
+        "title": "Liste du personnel",
+        "body": "Tableau copié depuis Excel ou CSV. Lu sans IA"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Répartir en mouvements par personne et date"
+      },
+      "rules": {
+        "title": "Bloquer les dates qui se chevauchent ou se contredisent"
+      },
+      "write": {
+        "title": "Rédiger l’annonce"
+      }
+    },
+    "to": {
+      "people": {
+        "title": "Personnel",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "chart": {
+        "title": "Organigramme",
+        "body": "Aussi aux dates passées et à venir"
+      },
+      "notice": {
+        "title": "Annonce des mouvements",
+        "body": "À copier et à diffuser en interne"
+      }
+    }
+  }
+}

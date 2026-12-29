@@ -1,0 +1,67 @@
+{
+  "screens": {
+    "home": {
+      "title": "Org chart",
+      "body": "See the lead, headcount and employees of each team. Teams without a lead are pointed out."
+    },
+    "check": {
+      "title": "From meeting notes to changes",
+      "body": "Paste your notes and AI picks out only what is decided. Check before and after, then record."
+    },
+    "after": {
+      "title": "The org chart on another date",
+      "body": "Click a planned date to see who is in, who is out and which teams have a new lead."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Paste your notes and click “Read”",
+      "body": "Put meeting notes or a chat message in “Add changes”. A list copied from Excel or a CSV file works too."
+    },
+    "check": {
+      "title": "Check the changes and record them",
+      "body": "Each line shows before and after. Correct anything that was misread right there."
+    },
+    "notice": {
+      "title": "See the org chart for that day and announce it",
+      "body": "Click a planned date to see that day’s org chart. “Write announcement” gives you a before-and-after table and a text."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Pasted text",
+        "body": "Meeting notes, chat messages"
+      },
+      "list": {
+        "title": "Employee list",
+        "body": "A table copied from Excel, CSV. Read without AI"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split into changes by person and date"
+      },
+      "rules": {
+        "title": "Block dates that overlap or conflict"
+      },
+      "write": {
+        "title": "Write the announcement"
+      }
+    },
+    "to": {
+      "people": {
+        "title": "Employee directory",
+        "body": "Records are stored only on this computer"
+      },
+      "chart": {
+        "title": "Org chart",
+        "body": "Past and future dates too"
+      },
+      "notice": {
+        "title": "Announcement",
+        "body": "Copy it and post it at work"
+      }
+    }
+  }
+}

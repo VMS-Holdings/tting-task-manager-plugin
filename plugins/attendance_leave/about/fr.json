@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Le mois en un coup d’œil",
+      "body": "Heures manquantes, absences et congés à approuver sont réunis dans « À vérifier ». Le calendrier et les totaux par salarié sont sur le même écran."
+    },
+    "draft": {
+      "title": "Du texte collé au pointage",
+      "body": "L’IA repère les heures d’arrivée, de départ et les congés, et les affiche à côté du texte d’origine. Rien ne change avant que vous appliquiez."
+    },
+    "leave": {
+      "title": "Les congés selon la date d’entrée",
+      "body": "Jours acquis, jours pris, solde et congés qui expirent bientôt. Calcul indicatif selon la loi sud-coréenne sur les normes du travail."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Dans « Ajouter des pointages », collez le texte et cliquez sur « Lire »",
+      "body": "Un tableau ou un fichier CSV ou TXT convient aussi. Pour commencer, cliquez sur « Essayer avec un exemple »."
+    },
+    "apply": {
+      "title": "Vérifiez les lignes trouvées et appliquez-les",
+      "body": "Corrigez les erreurs sur place et retirez les lignes inutiles. Vous pouvez encore annuler après avoir appliqué."
+    },
+    "approve": {
+      "title": "Approuvez les congés dans « À vérifier »",
+      "body": "Le calendrier et le solde de congés changent ensemble. Complétez aussi ici les heures manquantes."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Messages et e-mails",
+        "body": "Un départ non pointé, une demande de congé"
+      },
+      "table": {
+        "title": "Tableaux et fichiers",
+        "body": "Tableau copié, CSV, TXT"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Repérer pointages et congés dans le texte"
+      },
+      "count": {
+        "title": "Calculer le calendrier, les heures et les congés"
+      },
+      "review": {
+        "title": "Faire le bilan du mois"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "Totaux du mois et solde de congés",
+        "body": "Les pointages restent sur cet ordinateur"
+      },
+      "csv": {
+        "title": "Fichiers CSV",
+        "body": "Totaux, pointages, demandes de congé"
+      }
+    }
+  }
+}

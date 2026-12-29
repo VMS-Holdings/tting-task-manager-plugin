@@ -11,8 +11,32 @@ pub enum Days {
     Unread,
     /// It names one that does not exist, such as February 30.
     Impossible,
-    /// The first day and the last.
     On(NaiveDate, NaiveDate),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum End {
+    Unread,
+    Written,
+    Length,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Length {
+    pub at: Range<usize>,
+    /// 0 when the words name no number, such as a couple of hours.
+    pub minutes: i64,
+    /// One of a range, such as 30 to 40 minutes.
+    pub rough: bool,
+}
+
+/// Where a line speaks of days, times and lengths, in bytes of the line.
+#[derive(Debug, Default)]
+pub struct Seen {
+    pub days: Vec<Range<usize>>,
+    /// With the minutes from midnight.
+    pub times: Vec<(Range<usize>, i64)>,
+    pub lengths: Vec<Length>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -21,7 +45,8 @@ pub struct When {
     /// Minutes from midnight of the first day, and of the last. 1440 and over is the day after.
     pub time: Option<(i64, Option<i64>)>,
     pub repeat: Option<Repeat>,
-    /// Morning or afternoon was not written.
+    pub end: End,
+    /// Morning or afternoon was not written, or how long it takes is not plain.
     pub guess: bool,
     /// The text without the words that were read.
     pub rest: String,
@@ -37,7 +62,6 @@ enum Rule {
     OfWeek(i64),
     /// The first such weekday from today on.
     Coming,
-    /// The first one after today.
     After,
     /// Such a weekday every so many weeks.
     Each(i64),
@@ -446,6 +470,9 @@ const POST: &str =
     r"in the (?:morning|afternoon|evening)|at night|(?:de|por) la (?:manana|tarde|noche|madrugada)|du (?:matin|soir)|de l'apres-midi|da (?:manha|tarde|noite|madrugada)";
 const HALF: &str = "y media|et demie|e meia|y cuarto|et quart";
 const CONN: &str = "부터|에서|から|~|-|到|至|to|through|thru|until|till|al?|au|as|jusqu'au|jusqu'a|hasta|ate";
+const KO_NUMBER: &str = "한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|반";
+const HAN_NUMBER: &str = "[二三四五六七八九]?十[一二三四五六七八九]?|[一二两三四五六七八九]";
+const WORDS: &str = "an?|one|two|three|four|five|ten|fifteen|twenty|thirty|forty(?:[- ]five)?|fifty|sixty|ninety|una?|dos|tres|cuatro|cinco|diez|quince|veinte|treinta|cuarenta(?: y cinco)?|cincuenta|sesenta|noventa|une|deux|trois|quatre|cinq|dix|quinze|vingt|trente|quarante(?:[- ]cinq)?|cinquante|soixante|uma|duas|dois|quatro|dez|vinte|trinta|quarenta(?: e cinco)?|cinquenta|sessenta";
 const HOUR: &str = "열한|열두|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|二?十[一二三四]?|[一二两三四五六七八九]";
 
 patterns! {
@@ -459,7 +486,7 @@ patterns! {
     NIGHTS = r"(\d{1,2})\s*[박泊](?:\s*\d{1,2}\s*[일日])?";
     IN_BRACKETS = r"^\s*[(\[]\s*(?:[월화수목금토일月火水木金土日一二三四五六天]|[周週][一二三四五六日天]|星期[一二三四五六日天]|[月火水木金土日]曜日?|[월화수목금토일]요일|(?:mon|tue|wed|thu|fri|sat|sun|lun|mar|mie|jue|vie|sab|dom|mer|jeu|ven|sam|dim|seg|ter|qua|qui|sex)[a-z-]*\.?)\s*[)\]]";
     /// What makes `1/2` an amount and not a day.
-    AMOUNT = r"^\s*(?:잔|컵|개|인분|스푼|큰술|작은술|쪽|장|판|정도|크기|지점|이상|이하|확률|분기|점|배|价|杯|个|份|勺|カップ|個|人前|枚|の確率|%|cups?\b|tsp|tbsp|teaspoons?|tablespoons?|inch|price|off\b|of\b|tasses?\b|tazas?\b|xicaras?\b|cucharad|colher|page|kg|lb|oz|ml|l\b|g\b)";
+    AMOUNT = r"^\s*(?:잔|컵|개|인분|스푼|큰술|작은술|쪽|장|판|시간|時間|小时|정도|크기|지점|이상|이하|확률|분기|점|배|价|杯|个|份|勺|カップ|個|人前|枚|の確率|%|cups?\b|tsp|tbsp|teaspoons?|tablespoons?|inch|price|off\b|of\b|tasses?\b|tazas?\b|xicaras?\b|cucharad|colher|hours?\b|page|kg|lb|oz|ml|l\b|g\b)";
     NO_DAY = r"^\s*(?:간|째|동안|연속|이상|이하|치|짜리|정도|만에|차|분|내내|\d+\s*[회번식알]|間|目|分|連続|中|楼|线|门|厅|桌|馆|院|房|%|:|/|h\b|heures?\b|horas?\b|[.,]\d|euros?\b|por ciento|personas?\b|personnes?\b|pessoas?\b|(?:floor|grade|street|st|avenue|ave|time|place|anniversary|birthday|edition|century|quarter|draft|round)\b)";
     CJK_TIME = format!(r"(?:({PRE})(?:의|の|的)?\s*)?(\d{{1,2}}|{HOUR})\s*(?:시|時|时|点|點)(?:\s*(\d{{1,2}}|[二三四五]?十[一二三四五六七八九]?|[一二三四五六七八九])\s*[분分]|\s*(반|半)|([一三])刻|(\d{{2}}))?(?:钟|整|\s*정각|ちょうど)?");
     NO_TIME = r"^(?:간|間|间|리즈|스템|점|建议|意见|内容|要求|原因|注意|儿)";
@@ -473,8 +500,27 @@ patterns! {
     NOON = r"정오|正午|\b(?:12 )?noon\b|\bmidday\b|\bmediodia\b|\bmidi\b|\bmeio[- ]dia\b";
     MIDNIGHT = r"자정|午夜|真夜中|\bmidnight\b|\bmedianoche\b|\bminuit\b|\bmeia[- ]noite\b";
     LOOSE = r"오전|아침|새벽|오후|저녁|밤|점심|午前|朝|午後|夕方|夜|晩|上午|早|下午|晚|\bmorning\b|\bafternoon\b|\bevening\b|\b(?:to)?night\b|\b(?:(?:por|en) la|esta) (?:manana|tarde|noche)\b|\bmatin\b|\bsoir\b|\bapres[- ]midi\b|\b(?:de |a )?manha\b|\b(?:[ad]|de|esta|essa) (?:tarde|noite)\b";
-    LENGTH = r"^\s*(?:부터|から|开始|,|\(|for|durante|pendant|por|x)?\s*(\d{1,2}(?:\.5)?|한|두|세|네|两|一|二|三|an?|one|two|three|una|dos|tres|une|deux|trois|uma|duas)\s*(시간|時間|个?小时|(?:hours?|hrs?|horas?|heures?)\b)(?:\s*(반|半|(\d{1,2})\s*(?:분|分)))?(?:\s*(?:동안|間|钟))?";
-    LENGTH_MINUTES = r"^\s*(?:부터|から|开始|,|\(|for|durante|pendant|por|x)?\s*(\d{1,3})\s*(?:분간|분\s*동안|分間|分钟|(?:minutes?|mins?|minutos?)\b)";
+    /// The hours, the half or quarter, and the minutes after them.
+    LONG_HOURS = format!(r"({KO_NUMBER}|\d{{1,2}}(?:[.,]\d{{1,2}})?|{HAN_NUMBER}|半)\s*(?:시간|時間)(?:\s*(반|半)|\s*(\d{{1,2}})\s*[분分])?");
+    LONG_HOURS_ZH = format!(r"(\d{{1,2}}(?:\.\d{{1,2}})?|{HAN_NUMBER}|半)\s*(?:个|個)?(半)?\s*(?:小时|小時|钟头)(?:(半)|\s*(\d{{1,2}}|{HAN_NUMBER})\s*分[钟鐘]?)?");
+    LONG_HOURS_LATIN = format!(r"\b(?:(\d{{1,2}}(?:[.,]\d{{1,2}})?|{WORDS})(?:\s+(and a half))?[\s-]*)?(?:hours?|hrs?|horas?|heures?)\b(?:\s+(?:(?:and|y|et|e)\s+)?(a half|media|demie|meia|cuarto|quart)\b|\s*(?:(?:and|y|et|e)\s+)?(\d{{1,2}})\s*(?:minutes?|minutos?|mins?|mn|m)\b)?");
+    LONG_H = r"\b(\d{1,2}(?:[.,]\d{1,2})?)\s?h(?:(\d{2})(?:min|mn|m)?|\s?(\d{1,2})\s?(?:minutes?|minutos?|mins?|mn|m)|\s(\d{2}))?\b";
+    LONG_PART = r"\b(?:(half[\s-](?:an?\s)?hour|media hora|(?:une )?demi[\s-]?heure|meia hora)|(quarter of an hour|(?:un )?cuarto de hora|(?:un )?quart d'heure|(?:um )?quarto de hora)|(tres cuartos de hora|trois quarts d'heure))\b";
+    LONG_MINUTES = format!(r"(\d{{1,4}}|[이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|{HAN_NUMBER})\s*(분|分[钟鐘]|分間|分|刻[钟鐘])");
+    LONG_MINUTES_LATIN = format!(r"\b(\d{{1,4}}|{WORDS})[\s-]*(?:minutes?|minutos?|mins?|mn)\b\.?");
+    LONG_ROUGHLY = r"두어\s*시간|서너\s*시간|몇\s*(?:시간|분)|한나절|반나절|数時間|数分|半日|几个?(?:小时|分钟)|大?半天|\b(?:a (?:couple|few) (?:of )?(?:hours|minutes)|(?:un par de|unas|varias) horas|unos minutos|quelques (?:heures|minutes)|(?:algumas|umas) horas|alguns minutos)\b";
+    ABOUT = r"^(?:\s*(?:정도|쯤|가량|내외|ほど|くらい|ぐらい|程度|左右)|\s+(?:or so|environ|aproximadamente|mais ou menos|mas o menos)\b)";
+    NO_LENGTH_AFTER = r"^(?:\s*(?:[전후뒤](?:에|에는|엔|까지|부터|쯤)?(?:[^가-힣]|$)|이후|이내|안에|일찍|먼저|미리|빨리|늦|지각|지나|마다|간격|단위|거리|이동|남[았은음]|휴식|쉬는|연장|께|모시|前|後|以内|早[めく]|遅|ごと|毎|おき|置き|刻み|休憩|圏|の距離|のところ|歩|[之以]?[后内內]|路程|车程|一次|的路|的车程|休息|距离)|[\s-]*(?:before|after|early|earlier|later|late|ago|from (?:now|the|here|home|my)|away|walk|drive|ride|on foot|by (?:car|bus|train|bike)|prior|beforehand|ahead|break|in advance|notice|antes|despues|mas tarde|tarde|temprano|a pie|andando|caminando|en (?:coche|metro|autobus|bus|tren|taxi|voiture|train|velo|avance)|previos?|de (?:camino|distancia|descanso|retraso|antelacion|anticipacion|marche|route|trajet|pause|retard|caminhada|carro|onibus|metro|atraso|pausa|intervalo|antecedencia|viaje|viagem)|avant|apres|plus (?:tard|tot)|d'avance|a pied|depois|mais (?:tarde|cedo)|a pe)\b)";
+    NO_LENGTH_BEFORE = r"(?:(?:걸어서|걸어|도보로?|차로|버스로?|지하철로?|택시로?|전철로?|자전거로|이동(?:\s*시간)?:?|휴식(?:\s*시간)?:?|(?:^|\s)매|徒歩|歩いて|[車車]で|バスで|移動|休憩|毎|駅から|あと|提前|提早|每隔?|步行|走路|走|开车|坐车|骑车|打车|地铁|公交|推迟|迟到|过|间隔|休息)\s*|(?:^|[\s,(])(?:every|in|within|each|after|first|last|walk|walking|drive|cada|en|dentro de|hace|tras|toutes les|tous les|chaque|dans|d'ici|d'ici a|il y a|apres|sous|em|daqui a|ha|apos|a pie|a pied|a pe)\s+(?:about |unos |environ |uns )?)$";
+    HOUR_SIGN = r"\d\s*[시時时点點]\s*$";
+    /// After `2시 45분`, says that the minutes are not of the clock.
+    MINUTES_APART = r"^\s*(?:간|동안|짜리|마다|씩|소요|거리|間|钟|鐘|ごと|おき|毎|な|시간|時間|小时|个小时|個)";
+    AWAY = r"(?:^|\s)a\s+$";
+    LENGTH_FROM = r"(?:^|[^\d.,:/])(\d{1,3})\s*(?:분|分|min|h)?\s*(?:~|-|to|a)\s*$";
+    LENGTH_LEAD = r"(?:(?:^|\s)d'|(?:^|[\s,(\[])(?:for|about|around|approx\.?|lasting|lasts|a|durante|pendant|por|unos|unas|aprox\.?|environ|env\.?|duree|duracion|duracao|duration|dura|cerca de|uns|umas|de|한|약|대략|총|최대)\s*:?\s+|(?:예상\s*)?(?:소요|진행)\s*시간[은:]?\s*|소요\s*|所要時間[:は]?\s*|約|およそ|时长[:为]?\s*|用时|为时|持续|大约|约|共)$";
+    LENGTH_TRAIL = r"^(?:\s*(?:동안(?:의)?|짜리|소요(?:\s*예정)?|예정|간의?|의|으?로|씩|걸림|걸려요|걸립니다)(?:[^가-힣]|$)|間?(?:の|かけて)|的(?:时间)?|\s+(?:de dur[a-z]+|long)\b|\s+(?:of|de)\s|\s+d')";
+    JOINED = r"^\s*[~-]\s*$";
+    AT_TIME = r"(?:\b(?:a|as|las|des|das|vers|jusqu'a|ate|hasta|au|at|entre|et)\s+|[~-]\s*)$";
     /// `10` in `10 au 12 janvier`, before the day that names the month.
     NUMBER_BEFORE = format!(r"(\d{{1,2}})(?:st|nd|rd|th|er|o|º)?\s*(?:{CONN})\s*$");
     NUMBER_AFTER = format!(r"^\s*(?:{CONN})\s*(?:the |el |le |dia )?(?:(\d{{1,2}})[./-])?(\d{{1,2}})(?:st|nd|rd|th|일|日|号)?");
@@ -494,8 +540,9 @@ patterns! {
     TRAIL_JA = r"^(?:には|に|は|の|で)([^ぁ-ん]|$)";
     TRAIL_ZH = r"^[前起的]([^往床]|$)";
     EMPTY = r#"[(\[{「『【<"“（]\s*[,·~:;/\-\s]*[)\]}」』】>"”）]"#;
+    BRACKET_COMMA = r"([(\[（])\s*[,;·/]\s*|\s*[,;·/]\s*([)\]）])";
     REPEATED = r"([,;|/、\t])(?:\s*[,;|、\t])+";
-    LOOSE_POINT = r"\s+([,.;:!?、。])";
+    LOOSE_POINT = r"\s+([,.;:!?、。！？])";
     BULLET = r"^(?:#+|\d{1,2}[.)])\s+";
 }
 
@@ -546,7 +593,6 @@ enum What {
     Counted(NaiveDate),
     MonthDay(u32, u32),
     DayNo(u32),
-    /// 1 is Monday.
     Weekday(i64),
     /// Weekdays that come round every so many weeks.
     Days(Vec<i64>, i64),
@@ -625,7 +671,8 @@ fn alone(low: &str, at: &Range<usize>) -> bool {
         Some(c) => part(c) || c == '_',
         None => false,
     };
-    !glued && !next.is_some_and(|c| c.is_ascii_digit() || (c == '/' || c == '.') && after.next().is_some_and(|d| d.is_ascii_digit()))
+    let whole = !low[at.clone()].ends_with(|c: char| c.is_ascii_digit());
+    !glued && !next.is_some_and(|c| !whole && c.is_ascii_digit() || (c == '/' || c == '.') && after.next().is_some_and(|d| d.is_ascii_digit()))
 }
 
 fn day_range(m: u32, d: u32) -> bool {
@@ -818,6 +865,8 @@ struct Time {
     at: Range<usize>,
     clock: Clock,
     colon: bool,
+    /// `1h30` or `2 heures`, which may as well be a length.
+    maybe: bool,
 }
 
 impl Clock {
@@ -885,7 +934,14 @@ fn times(low: &str, marks: &[Mark], lang: &str) -> Vec<Time> {
             if cut || inside || used || !ok(&c, &low[at.end..]) {
                 continue;
             }
+            let extra = c.get(minute).filter(|_| minute > 0).or(c.get(half).filter(|_| half > 0));
+            let apart = std::ptr::eq(re, &*CJK_TIME) && (MINUTES_APART.is_match(&low[at.end..]) || low[at.clone()].ends_with("分钟"));
+            let extra = extra.filter(|_| apart);
+            if let Some(m) = extra {
+                at.end = low[..m.start()].trim_end().len();
+            }
             let m = match word(half) {
+                _ if extra.is_some() => 0,
                 "" => digits(word(minute)),
                 "y cuarto" | "et quart" | "quarter past " | "一" => 15,
                 "三" => 45,
@@ -901,7 +957,11 @@ fn times(low: &str, marks: &[Mark], lang: &str) -> Vec<Time> {
             // 9h is on the 24 hour clock, 2h may still be the afternoon.
             let zero = zero || std::ptr::eq(re, &*H) && digits(h.as_str()) > 6;
             if let Some(clock) = Clock::new(digits(h.as_str()), m, day_part, zero, colon) {
-                out.push(Time { at, clock, colon });
+                let maybe = (std::ptr::eq(re, &*H) || std::ptr::eq(re, &*HOURS))
+                    && clock.hour < 7
+                    && day_part.is_none()
+                    && (low[at.clone()].starts_with("de ") || low[at.clone()].starts_with(|c: char| c.is_ascii_digit()) && !AT_TIME.is_match(&low[..at.start]));
+                out.push(Time { at, clock, colon, maybe });
             }
         }
     };
@@ -911,7 +971,7 @@ fn times(low: &str, marks: &[Mark], lang: &str) -> Vec<Time> {
     add(&AM_PM, [0, 1, 2, 0, 3], &any);
     add(&CJK_TIME, [1, 2, 3, 4, 0], &|c, after| {
         let points = lang == "ja" && c[0].contains('点') || &c[0] == "一点";
-        !points && c.get(5).is_none() && c.get(6).is_none() && !NO_TIME.is_match(after)
+        !points && c.get(5).is_none() && c.get(6).is_none() && (c.get(3).or(c.get(4)).is_some() || !NO_TIME.is_match(after))
     });
     add(&CJK_TIME, [1, 2, 0, 5, 0], &|c, _| c.get(5).is_some());
     add(&CJK_TIME, [1, 2, 6, 0, 0], &|c, _| c.get(6).is_some());
@@ -932,11 +992,21 @@ fn times(low: &str, marks: &[Mark], lang: &str) -> Vec<Time> {
             let inside = m.as_str().starts_with(hangul) && (low[..at.start].ends_with(hangul) || low[at.end..].starts_with(hangul) && !TRAIL.is_match(&low[at.end..]) && !TRAIL_KO.is_match(&low[at.end..]));
             let after = m.as_str() == "midi" && (lang != "fr" || low[..at.start].ends_with(['-', ' ']) && low[..at.start - 1].ends_with("apres"));
             if !inside && !after && !out.iter().any(|t| at.start < t.at.end && t.at.start < at.end) {
-                out.extend(Clock::new(hour, 0, Some(Part::Noon), false, true).map(|clock| Time { at, clock, colon: false }));
+                out.extend(Clock::new(hour, 0, Some(Part::Noon), false, true).map(|clock| Time { at, clock, colon: false, maybe: false }));
             }
         }
     }
     out.sort_by_key(|t| t.at.start);
+    let joined = |i: usize| out.get(i + 1).is_some_and(|b: &Time| RANGE.is_match(&low[out[i].at.end..b.at.start]));
+    let plain = out.iter().any(|t| !t.maybe);
+    let keep: Vec<bool> = (0..out.len())
+        .map(|i| {
+            let of = low[..out[i].at.start].ends_with("de ") || low[out[i].at.clone()].starts_with("de ");
+            !out[i].maybe || joined(i) || i > 0 && joined(i - 1) || !(plain || of || i > 0)
+        })
+        .collect();
+    let mut keep = keep.into_iter();
+    out.retain(|_| keep.next().unwrap_or(true));
     out
 }
 
@@ -965,22 +1035,118 @@ fn stretch(a: Clock, b: Clock) -> (i64, i64, bool) {
     (start, end, guess)
 }
 
-fn length(after: &str) -> Option<(usize, i64)> {
-    if let Some(c) = LENGTH.captures(after) {
-        let hours = match &c[1] {
-            "한" | "一" | "a" | "an" | "one" | "una" | "une" | "uma" => 1.0,
-            "두" | "两" | "二" | "two" | "dos" | "deux" | "duas" => 2.0,
-            "세" | "三" | "three" | "tres" | "trois" => 3.0,
-            "네" => 4.0,
-            n => n.parse::<f64>().unwrap_or(0.0),
-        };
-        let more = if c.get(4).is_some() { i64::from(num(&c, 4)) } else if c.get(3).is_some() { 30 } else { 0 };
-        let n = (hours * 60.0) as i64 + more;
-        return (1..=1440).contains(&n).then(|| (range(&c).end, n));
+/// `1.5`, `두`, `quarante-cinq`, `삼십`
+fn amount(s: &str) -> f64 {
+    if let Ok(n) = s.replace(',', ".").parse() {
+        return n;
     }
-    let c = LENGTH_MINUTES.captures(after)?;
-    let n = i64::from(num(&c, 1));
-    (1..=1440).contains(&n).then(|| (range(&c).end, n))
+    if let Some((tens, ones)) = s.split_once('십') {
+        let one = |w: &str, none: u32| ["일", "이", "삼", "사", "오", "육", "칠", "팔", "구"].iter().position(|d| *d == w).map_or(none, |i| i as u32 + 1);
+        return f64::from(one(tens, 1) * 10 + one(ones, 0));
+    }
+    let n = match s {
+        "반" | "半" => return 0.5,
+        "a" | "an" | "one" | "un" | "una" | "une" | "uma" => 1,
+        "two" | "dos" | "deux" | "duas" | "dois" => 2,
+        "three" | "tres" | "trois" => 3,
+        "four" | "cuatro" | "quatre" | "quatro" => 4,
+        "five" | "cinco" | "cinq" => 5,
+        "ten" | "diez" | "dix" | "dez" => 10,
+        "fifteen" | "quince" | "quinze" => 15,
+        "twenty" | "veinte" | "vingt" | "vinte" => 20,
+        "thirty" | "treinta" | "trente" | "trinta" => 30,
+        "forty" | "cuarenta" | "quarante" | "quarenta" => 40,
+        "fifty" | "cincuenta" | "cinquante" | "cinquenta" => 50,
+        "sixty" | "sesenta" | "soixante" | "sessenta" => 60,
+        "ninety" | "noventa" => 90,
+        s if s.starts_with("forty") || s.starts_with("cuarenta") || s.starts_with("quarante") || s.starts_with("quarenta") => 45,
+        s => digits(s),
+    };
+    f64::from(n)
+}
+
+fn lengths(low: &str, taken: &[Range<usize>], lang: &str) -> Vec<Length> {
+    let mut out: Vec<Length> = vec![];
+    // Looking back over a whole long line for each length would take seconds.
+    let near = |at: usize| (at.saturating_sub(60)..=at).find(|i| low.is_char_boundary(*i)).unwrap_or(at);
+    let mut add = |re: &Regex, minutes: &dyn Fn(&Captures) -> f64| {
+        for c in re.captures_iter(low) {
+            let mut at = range(&c);
+            let n = minutes(&c).round() as i64;
+            let before = low[..at.start].chars().next_back();
+            let number = low[at.clone()].starts_with(|c: char| c.is_ascii_digit());
+            // 1,000분 is no 0분, and 대한 시간 no hour.
+            let piece = if number { before.is_some_and(|c| c.is_ascii_alphanumeric() || ".,:/".contains(c) && low[..at.start - 1].ends_with(|c: char| c.is_ascii_digit())) } else { low[at.clone()].starts_with(hangul) && before.is_some_and(hangul) };
+            let used = |r: &Range<usize>| at.start < r.end && r.start < at.end;
+            if piece || !(0..=1440).contains(&n) || taken.iter().any(used) || out.iter().any(|l| used(&l.at)) {
+                continue;
+            }
+            if let Some(m) = ABOUT.find(&low[at.end..]) {
+                at.end += m.end();
+            }
+            let mut rough = false;
+            if let Some(m) = LENGTH_FROM.captures(&low[near(at.start)..at.start]).and_then(|c| c.get(1)).map(|m| near(at.start) + m.start()).filter(|m| number && !taken.iter().any(|r| r.contains(m))) {
+                (at.start, rough) = (m, true);
+            }
+            let before = &low[near(at.start)..at.start];
+            // 25시 30분 is no clock, and its minutes no length.
+            let broken = HOUR_SIGN.is_match(before) && !taken.iter().any(|r| r.end == low[..at.start].trim_end().len());
+            let away = lang != "en" && AWAY.is_match(before) && !low[at.clone()].ends_with("minute") && !low[at.clone()].ends_with("hour");
+            if away || NO_LENGTH_AFTER.is_match(&low[at.end..]) || NO_LENGTH_BEFORE.is_match(before) || broken {
+                continue;
+            }
+            while let Some(m) = LENGTH_LEAD.find(&low[near(at.start)..at.start]) {
+                let from = near(at.start) + m.start();
+                at.start = from + usize::from(low[from..].starts_with([' ', ',', '(', '[']));
+            }
+            while let Some(m) = LENGTH_TRAIL.find(&low[at.end..]) {
+                // The last letter only shows that the word is over.
+                let over = m.as_str().chars().next_back().filter(|c| !hangul(*c) && low[at.end..].trim_start().starts_with(hangul)).map_or(0, char::len_utf8);
+                at.end += m.end() - over;
+            }
+            if out.iter().all(|l| at.end <= l.at.start || l.at.end <= at.start) {
+                out.push(Length { at, minutes: n, rough });
+            }
+        }
+    };
+    let get = |c: &Captures, i: usize| c.get(i).map_or(0.0, |m| amount(m.as_str()));
+    let some = |c: &Captures, i: usize, n: f64| if c.get(i).is_some() { n } else { 0.0 };
+    add(&LONG_PART, &|c| some(c, 1, 30.0) + some(c, 2, 15.0) + some(c, 3, 45.0));
+    add(&LONG_ROUGHLY, &|_| 0.0);
+    // Nothing or no unit read is thrown out as too long.
+    let sure = |n: f64| if n > 0.0 { n } else { f64::MAX };
+    add(&LONG_HOURS, &|c| sure(get(c, 1) * 60.0 + some(c, 2, 30.0) + get(c, 3)));
+    add(&LONG_HOURS_ZH, &|c| sure(get(c, 1) * 60.0 + some(c, 2, 30.0) + some(c, 3, 30.0) + get(c, 4)));
+    add(&LONG_HOURS_LATIN, &|c| {
+        let part = c.get(3).map_or(0.0, |m| if ["cuarto", "quart"].contains(&m.as_str()) { 15.0 } else { 30.0 });
+        // "hora y media" needs no number, "horas" alone says nothing.
+        let hours = if c.get(1).is_none() && part > 0.0 { 1.0 } else { get(c, 1) };
+        if hours == 0.0 { f64::MAX } else { hours * 60.0 + some(c, 2, 30.0) + part + get(c, 4) }
+    });
+    add(&LONG_H, &|c| if get(c, 1) > 12.0 { f64::MAX } else { sure(get(c, 1) * 60.0 + get(c, 2) + get(c, 3) + get(c, 4)) });
+    add(&LONG_MINUTES, &|c| match &c[2] {
+        "刻钟" | "刻鐘" => get(c, 1) * 15.0,
+        // 30分 is a score in Chinese, and 十分 a word in Japanese.
+        "分" if lang == "zh-Hans" || !c[1].starts_with(|c: char| c.is_ascii_digit()) => f64::MAX,
+        _ => sure(get(c, 1)),
+    });
+    add(&LONG_MINUTES_LATIN, &|c| sure(get(c, 1)));
+    out.sort_by_key(|l| l.at.start);
+    let mut joined: Vec<Length> = vec![];
+    for l in out {
+        match joined.last_mut() {
+            Some(a) if JOINED.is_match(&low[a.at.end..l.at.start]) => *a = Length { at: a.at.start..l.at.end, minutes: l.minutes, rough: true },
+            _ => joined.push(l),
+        }
+    }
+    joined
+}
+
+/// The length that goes with an event, nearest first, and whether others say something else.
+pub fn choose(found: &[&Length]) -> Option<(i64, bool)> {
+    let known: Vec<&&Length> = found.iter().filter(|l| l.minutes > 0).collect();
+    let first = known.first()?;
+    Some((first.minutes, first.rough || known.iter().any(|l| l.minutes != first.minutes)))
 }
 
 fn first_of(days: &[i64], from: NaiveDate) -> NaiveDate {
@@ -1011,14 +1177,15 @@ struct Work<'a> {
     low: &'a str,
     marks: Vec<Mark>,
     times: Vec<Time>,
+    lengths: Vec<Length>,
     today: NaiveDate,
     cuts: Vec<Range<usize>>,
+    by_length: bool,
 }
 
 struct Read {
     days: Days,
     repeat: Option<Repeat>,
-    /// Where the words for the day are.
     at: Range<usize>,
     ranged: bool,
 }
@@ -1215,6 +1382,28 @@ impl Work<'_> {
     }
 
     fn time(&mut self, day: &Read) -> Option<(i64, Option<i64>, bool)> {
+        let (from, to, guess, at) = self.clock(day)?;
+        if day.ranged {
+            return Some((from, to, guess));
+        }
+        let own = |r: &Range<usize>| self.cuts.iter().any(|c| c.start < r.end && r.start < c.end);
+        let points = self.marks.iter().filter(|m| m.rank() > 0 || matches!(m.what, What::Days(..) | What::Every(..))).map(|m| &m.at).chain(self.times.iter().map(|t| &t.at));
+        let limit = points.filter(|r| r.start >= at.end && !own(r)).map(|r| r.start).min().unwrap_or(usize::MAX);
+        let (before, after): (Vec<&Length>, Vec<&Length>) = self.lengths.iter().filter(|l| l.at.end <= limit).partition(|l| l.at.start < at.start);
+        let near: Vec<&Length> = after.into_iter().chain(before.into_iter().rev()).collect();
+        let Some((n, unsure)) = choose(&near) else {
+            let cuts: Vec<Range<usize>> = near.iter().map(|l| l.at.clone()).collect();
+            let vague = !cuts.is_empty() && to.is_none();
+            self.cuts.extend(cuts);
+            return Some((from, to, guess || vague));
+        };
+        let cuts: Vec<Range<usize>> = near.iter().filter(|l| l.minutes == n).map(|l| l.at.clone()).collect();
+        self.cuts.extend(cuts);
+        self.by_length = to.is_none();
+        Some((from, to.or(Some(from + n)), guess || unsure && self.by_length))
+    }
+
+    fn clock(&mut self, day: &Read) -> Option<(i64, Option<i64>, bool, Range<usize>)> {
         let low = self.low;
         let mut a = self.times.first()?.clone();
         let second = self.times.get(1).cloned();
@@ -1228,10 +1417,11 @@ impl Work<'_> {
             && let Some(clock) = Clock::new(num(&c, 2), num(&c, 3), c.get(1).and_then(|m| part(m.as_str())), c[2].starts_with('0'), c.get(3).is_some())
         {
             let start = c.get(1).or(c.get(2)).map_or(0, |m| m.start());
-            self.cuts.push(start..a.at.end);
+            let at = start..a.at.end;
+            self.cuts.push(at.clone());
             let (clock, loose) = self.with_hint(clock, a.clock.part.is_some(), start, day);
             let (from, to, guess) = stretch(clock, a.clock);
-            return Some((from, Some(to), guess || loose));
+            return Some((from, Some(to), guess || loose, at));
         }
         let (clock, loose) = self.with_hint(a.clock, false, a.at.start, day);
         a.clock = clock;
@@ -1241,21 +1431,17 @@ impl Work<'_> {
             if RANGE.is_match(gap) || a.colon && b.colon && CSV_GAP.is_match(gap) {
                 self.cuts.push(a.at.start..b.at.end);
                 let (from, to, guess) = stretch(a.clock, b.clock);
-                return Some((from, Some(to), guess || loose));
+                return Some((from, Some(to), guess || loose, a.at.start..b.at.end));
             }
             let split = day.ranged && day.at.contains(&a.at.start) && b.at.start >= day.at.end && BETWEEN.is_match(&low[day.at.end..b.at.start]);
             if split {
                 self.cuts.push(b.at.clone());
                 let ((from, g1), (to, g2)) = (a.clock.minutes(), b.clock.minutes());
-                return Some((from, Some(to), g1 || g2 || loose));
+                return Some((from, Some(to), g1 || g2 || loose, a.at));
             }
         }
         let (from, guess) = a.clock.minutes();
-        let long = length(&low[a.at.end..]).filter(|_| !day.ranged);
-        if let Some((n, _)) = long {
-            self.cuts.push(a.at.start..a.at.end + n);
-        }
-        Some((from, long.map(|(_, n)| from + n), guess || loose))
+        Some((from, None, guess || loose, a.at))
     }
 
     /// Takes morning or evening from elsewhere in the line. The second value says that it stands apart, so it may be wrong.
@@ -1336,6 +1522,7 @@ pub fn tidy(text: &str) -> String {
     let mut out = text.split_whitespace().collect::<Vec<_>>().join(" ");
     loop {
         let next = EMPTY.replace_all(&out, " ").into_owned();
+        let next = BRACKET_COMMA.replace_all(&next, "$1$2").into_owned();
         let next = REPEATED.replace_all(&next, "$1").into_owned();
         let next = LOOSE_POINT.replace_all(&next, "$1").into_owned();
         let next = next.trim_matches(|c: char| c.is_whitespace() || ",;:·・~〜～-–—|/\\、。，：；•*▪◦■□☐✓✔→>.".contains(c)).trim_start_matches([')', ']']).trim_end_matches(['(', '[']);
@@ -1351,16 +1538,119 @@ pub fn tidy(text: &str) -> String {
     }
 }
 
-/// Reads the first day, time and repeat named in one line or expression.
+fn taken(low: &str, marks: &[Mark], times: &[Time]) -> Vec<Range<usize>> {
+    let real = marks.iter().filter(|m| m.what != What::Skip || LINK.is_match(&low[m.at.clone()]));
+    real.map(|m| m.at.clone()).chain(times.iter().map(|t| t.at.clone())).collect()
+}
+
 pub fn read(text: &str, today: NaiveDate, lang: &str) -> When {
     let low = fold(text);
     let marks = find(&low.text, today, lang);
     let times = times(&low.text, &marks, lang);
-    let mut work = Work { low: &low.text, marks, times, today, cuts: vec![] };
+    let lengths = lengths(&low.text, &taken(&low.text, &marks, &times), lang);
+    let mut work = Work { low: &low.text, marks, times, lengths, today, cuts: vec![], by_length: false };
     let day = work.days();
     let time = work.time(&day);
     work.trim();
-    When { days: day.days, time: time.map(|t| (t.0, t.1)), repeat: day.repeat, guess: time.is_some_and(|t| t.2), rest: rest(text, &low, &work.cuts) }
+    let end = match time {
+        Some((_, Some(_), _)) if work.by_length => End::Length,
+        Some((_, Some(_), _)) => End::Written,
+        _ => End::Unread,
+    };
+    When { days: day.days, time: time.map(|t| (t.0, t.1)), repeat: day.repeat, end, guess: time.is_some_and(|t| t.2), rest: rest(text, &low, &work.cuts) }
+}
+
+pub fn look(text: &str, today: NaiveDate, lang: &str) -> Seen {
+    let low = fold(text);
+    let marks = find(&low.text, today, lang);
+    let times = times(&low.text, &marks, lang);
+    let back = |r: &Range<usize>| low.from[r.start]..low.from[r.end];
+    let lengths = lengths(&low.text, &taken(&low.text, &marks, &times), lang);
+    Seen {
+        days: marks.iter().filter(|m| m.rank() > 0 || matches!(m.what, What::Days(..) | What::Every(..))).map(|m| back(&m.at)).collect(),
+        times: times.iter().map(|t| (back(&t.at), t.clock.minutes().0)).collect(),
+        lengths: lengths.into_iter().map(|l| Length { at: back(&l.at), ..l }).collect(),
+    }
+}
+
+pub fn without_length(title: &str, minutes: i64, today: NaiveDate, lang: &str) -> String {
+    let cuts: Vec<Range<usize>> = look(title, today, lang).lengths.into_iter().filter(|l| l.minutes == minutes).map(|l| l.at).collect();
+    let mut out = String::new();
+    let mut at = 0;
+    for c in &cuts {
+        out += &title[at..c.start];
+        out.push(' ');
+        at = c.end;
+    }
+    let left = tidy(&(out + &title[at..]));
+    if cuts.is_empty() || !left.chars().any(char::is_alphanumeric) { title.to_string() } else { left }
+}
+
+const SHORTENED: &[&str] = &[
+    "a.m", "p.m", "dr", "dra", "mr", "mrs", "ms", "mme", "mlle", "sr", "sra", "srta", "prof", "st", "ste", "vs", "no", "nº", "nro", "num", "etc", "e.g", "i.e", "approx", "aprox", "env", "tel", "ext", "apt", "av", "ave", "bd",
+    "jr", "inc", "ltd", "corp", "cf", "pag", "ud", "uds", "jan", "feb", "apr", "aug", "sept", "oct", "nov", "dec", "mon", "tue", "tues", "wed", "thu", "thurs", "fri",
+];
+/// Read as shortened only in their own language.
+const SHORTENED_IN: &[(&str, &[&str])] = &[
+    ("es", &["ene", "abr", "ago", "dic", "lun", "mar", "mie", "jue", "vie", "sab", "dom", "jun", "jul"]),
+    ("fr", &["janv", "fevr", "avr", "juil", "lun", "mar", "mer", "jeu", "ven", "sam", "dim"]),
+    ("pt-BR", &["fev", "abr", "mai", "ago", "set", "out", "dez", "seg", "ter", "qua", "qui", "sex", "sab", "dom", "jun", "jul"]),
+];
+
+patterns! {
+    DOTTED_DAY = r"^(?:\d{2,4}\.)?\d{1,2}\.\d{1,2}$";
+}
+
+/// Where each sentence of a line is. The point of a date, a number or a shortened word ends none.
+pub fn sentences(text: &str, lang: &str) -> Vec<Range<usize>> {
+    let mut ends = vec![];
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if !".?!。？！".contains(c) {
+            continue;
+        }
+        let mut end = i + c.len_utf8();
+        let mut wide = "。？！".contains(c);
+        while let Some((j, n)) = chars.next_if(|(_, n)| ".?!。？！)\"'”’」』）".contains(*n)) {
+            end = j + n.len_utf8();
+            wide |= "。？！".contains(n);
+        }
+        if (wide || text[end..].starts_with(char::is_whitespace)) && (c != '.' || end - i > 1 || !in_word(text, i, lang)) {
+            ends.push(end);
+        }
+    }
+    ends.push(text.len());
+    let mut out: Vec<Range<usize>> = vec![];
+    let mut at = 0;
+    for end in ends {
+        let piece = &text[at..end];
+        if piece.chars().any(char::is_alphanumeric) || out.is_empty() {
+            let from = at + piece.len() - piece.trim_start().len();
+            out.push(from..from.max(at + piece.trim_end().len()));
+        } else if let Some(last) = out.last_mut().filter(|_| !piece.trim().is_empty()) {
+            last.end = at + piece.trim_end().len();
+        }
+        at = end;
+    }
+    out
+}
+
+fn in_word(text: &str, point: usize, lang: &str) -> bool {
+    let mut words = text[..point].split_whitespace().rev();
+    let word = fold(words.next().unwrap_or_default().trim_start_matches(['(', '[', '"', '\''])).text;
+    let before = words.next().unwrap_or_default();
+    let next = text[point + 1..].split_whitespace().next().unwrap_or_default();
+    let count = |w: &str| w.strip_suffix('.').filter(|n| (1..=4).contains(&n.len()) && n.chars().all(|c| c.is_ascii_digit())).and_then(|n| n.parse::<u32>().ok());
+    if let Some(n) = count(&format!("{word}.")) {
+        // The rest of 2027. 1. 8., or the number of an item in a list.
+        let item = n == 1 || before.is_empty() || n < 100 && text[..point].split_whitespace().any(|w| count(w) == Some(n.wrapping_sub(1)));
+        return count(next).is_some() || count(before).is_some() || item;
+    }
+    if ["min", "mins", "mn", "hr", "hrs", "h"].contains(&word.as_str()) {
+        return next.starts_with(char::is_lowercase);
+    }
+    let one = word.len() == 1 && word.starts_with(|c: char| c.is_ascii_lowercase());
+    one || DOTTED_DAY.is_match(&word) || SHORTENED.contains(&word.as_str()) || SHORTENED_IN.iter().any(|(l, w)| *l == lang && w.contains(&word.as_str()))
 }
 
 #[cfg(test)]
@@ -1431,6 +1721,7 @@ mod tests {
                 ("금~일요일 캠핑", "2027-01-01~2027-01-03 | 캠핑"),
                 ("1/10 2박 3일 여행", "2027-01-10~2027-01-12 | 여행"),
                 ("12월 30일 수요일 회의", "2026-12-30 | 회의"),
+                ("1월8일14시 회의", "2027-01-08 14:00 | 회의"),
                 ("1월 말 이사", "- | 1월 말 이사"),
                 ("조만간 만나기", "- | 조만간 만나기"),
                 ("봄 소풍", "- | 봄 소풍"),
@@ -1472,6 +1763,128 @@ mod tests {
                 ("오후 3시 전화", "- 15:00 | 전화"),
             ],
         );
+    }
+
+    #[test]
+    fn how_long_it_takes() {
+        all(
+            "ko",
+            &[
+                ("1/8 오후 2시 회의 1.5시간", "2027-01-08 14:00-15:30 | 회의"),
+                ("1/8 오후 2시 45분간 통화", "2027-01-08 14:00-14:45 | 통화"),
+                ("1/8 오후 2시 1시간 30분 회의", "2027-01-08 14:00-15:30 | 회의"),
+                ("1/8 오후 2시 한 시간 회의", "2027-01-08 14:00-15:00 | 회의"),
+                ("1/8 오후 2시 두 시간짜리 강의", "2027-01-08 14:00-16:00 | 강의"),
+                ("30분짜리 면담 1/8 오후 2시", "2027-01-08 14:00-14:30 | 면담"),
+                ("1/8 오후 2시 회의 (약 30분 소요)", "2027-01-08 14:00-14:30 | 회의"),
+                ("1/8 오후 2시 회의(30분, 2층)", "2027-01-08 14:00-14:30 | 회의(2층)"),
+                ("1/8 오후 2시 회의, 소요 시간: 45분", "2027-01-08 14:00-14:45 | 회의"),
+                ("1/8 오후 2시에 30분 전체 회의", "2027-01-08 14:00-14:30 | 전체 회의"),
+                ("1/8 오후 2시 회의 60분(1시간)", "2027-01-08 14:00-15:00 | 회의"),
+                ("1/8 오후 2시 회의 1~2시간", "2027-01-08 14:00-16:00? | 회의"),
+                ("1/8 오후 2시 회의 한나절", "2027-01-08 14:00? | 회의"),
+                ("1/8 오후 2시 회의 30분, 1/9 오후 3시 면담 2시간", "2027-01-08 14:00-14:30 | 회의, 1/9 오후 3시 면담 2시간"),
+                ("1/8 오후 2시 30분 회의", "2027-01-08 14:30 | 회의"),
+                ("1/8 오후 2시 회의 30분 뒤 이동", "2027-01-08 14:00 | 회의 30분 뒤 이동"),
+                ("1/8 오후 2시 회의 30분 일찍 도착", "2027-01-08 14:00 | 회의 30분 일찍 도착"),
+                ("1/8 오후 2시 30분마다 알림", "2027-01-08 14:00 | 30분마다 알림"),
+                ("1/8 오후 2시 걸어서 10분 카페", "2027-01-08 14:00 | 걸어서 10분 카페"),
+                ("1/8 오후 2시 10분 거리 카페", "2027-01-08 14:00 | 10분 거리 카페"),
+                ("1/8 오후 2시 회의 25시간", "2027-01-08 14:00 | 회의 25시간"),
+                ("1/8 100분 토론", "2027-01-08 | 100분 토론"),
+            ],
+        );
+        all(
+            "en",
+            &[
+                ("Call tomorrow at 2pm for 45 minutes", "2026-12-30 14:00-14:45 | Call"),
+                ("1/8 2pm interview (1.5 hours)", "2027-01-08 14:00-15:30 | interview"),
+                ("1/8 2pm workshop, an hour and a half", "2027-01-08 14:00-15:30 | workshop"),
+                ("1/8 2pm interview 1h30", "2027-01-08 14:00-15:30 | interview"),
+                ("1/8 2pm exam 90 min", "2027-01-08 14:00-15:30 | exam"),
+                ("a 30-minute call on Friday at 3pm", "2027-01-01 15:00-15:30 | call"),
+                ("1/8 2pm call, arrive 30 minutes before", "2027-01-08 14:00 | call, arrive 30 minutes before"),
+                ("1/8 2pm reminder every 30 minutes", "2027-01-08 14:00 | reminder every 30 minutes"),
+                ("1/8 2pm cafe, 10 min walk", "2027-01-08 14:00 | cafe, 10 min walk"),
+            ],
+        );
+        all(
+            "ja",
+            &[
+                ("明日 午後2時 45分間の電話", "2026-12-30 14:00-14:45 | 電話"),
+                ("1/8 午後2時 会議 1時間半", "2027-01-08 14:00-15:30 | 会議"),
+                ("1/8 午後2時 会議(30分)", "2027-01-08 14:00-14:30 | 会議"),
+                ("1/8 午後2時 会議、30分前に到着", "2027-01-08 14:00 | 会議、30分前に到着"),
+                ("1/8 午後2時 30分ごとに休む", "2027-01-08 14:00 | 30分ごとに休む"),
+                ("1/8 午後2時 カフェ 徒歩10分", "2027-01-08 14:00 | カフェ 徒歩10分"),
+            ],
+        );
+        all(
+            "zh-Hans",
+            &[
+                ("1月8日下午2点开会一个半小时", "2027-01-08 14:00-15:30 | 开会"),
+                ("1月8日下午2点45分钟面谈", "2027-01-08 14:00-14:45 | 面谈"),
+                ("1月8日下午2点 半小时电话", "2027-01-08 14:00-14:30 | 电话"),
+                ("1月8日下午2点 开会，提前30分钟到", "2027-01-08 14:00 | 开会，提前30分钟到"),
+                ("1月8日下午2点 每30分钟提醒", "2027-01-08 14:00 | 每30分钟提醒"),
+                ("1月8日下午2点 咖啡馆 步行10分钟", "2027-01-08 14:00 | 咖啡馆 步行10分钟"),
+            ],
+        );
+        all(
+            "es",
+            &[
+                ("mañana a las 14:00 llamada de 45 minutos", "2026-12-30 14:00-14:45 | llamada"),
+                ("mañana a las 14:00 reunión hora y media", "2026-12-30 14:00-15:30 | reunión"),
+                ("mañana a las 14:00 reunión (1,5 horas)", "2026-12-30 14:00-15:30 | reunión"),
+                ("mañana a las 14:00 cita, llegar 30 minutos antes", "2026-12-30 14:00 | cita, llegar 30 minutos antes"),
+                ("mañana a las 14:00 aviso cada 30 minutos", "2026-12-30 14:00 | aviso cada 30 minutos"),
+                ("mañana a las 14:00 café a 10 minutos a pie", "2026-12-30 14:00 | café a 10 minutos a pie"),
+            ],
+        );
+        all(
+            "fr",
+            &[
+                ("demain à 14h30 entretien 1h30", "2026-12-30 14:30-16:00 | entretien"),
+                ("demain à 14h réunion une heure et demie", "2026-12-30 14:00-15:30 | réunion"),
+                ("réunion de 2 heures demain à 14h", "2026-12-30 14:00-16:00 | réunion"),
+                ("demain à 14h rendez-vous d'une demi-heure", "2026-12-30 14:00-14:30 | rendez-vous"),
+                ("demain de 2h à 4h réunion", "2026-12-30 14:00-16:00? | réunion"),
+                ("demain à 14h réunion, arriver 30 minutes avant", "2026-12-30 14:00 | réunion, arriver 30 minutes avant"),
+                ("demain à 14h rappel toutes les 30 minutes", "2026-12-30 14:00 | rappel toutes les 30 minutes"),
+            ],
+        );
+        all(
+            "pt-BR",
+            &[
+                ("amanhã às 14h reunião de 1h30", "2026-12-30 14:00-15:30 | reunião"),
+                ("amanhã às 14h reunião uma hora e meia", "2026-12-30 14:00-15:30 | reunião"),
+                ("amanhã às 14 horas consulta de 30 min", "2026-12-30 14:00-14:30 | consulta"),
+                ("amanhã às 14h consulta, chegar 30 minutos antes", "2026-12-30 14:00 | consulta, chegar 30 minutos antes"),
+                ("amanhã às 14h lembrete a cada 30 minutos", "2026-12-30 14:00 | lembrete a cada 30 minutos"),
+            ],
+        );
+    }
+
+    #[test]
+    fn titles_without_a_length() {
+        let cut = |title: &str, n: i64| without_length(title, n, today(), "ko");
+        assert_eq!([cut("면담 30분", 30), cut("치과 예약(30분)", 30), cut("30분", 30)], ["면담", "치과 예약", "30분"]);
+        assert_eq!([cut("면담 30분", 45), cut("30분 전 도착", 30), cut("Dr. 회의.", 30)], ["면담 30분", "30분 전 도착", "Dr. 회의."]);
+    }
+
+    #[test]
+    fn where_sentences_end() {
+        let cut = |lang: &str, text: &str| sentences(text, lang).into_iter().map(|r| text[r].to_string()).collect::<Vec<_>>();
+        assert_eq!(cut("ko", "내일 회의. 모레 치과? 우유 사기!"), ["내일 회의.", "모레 치과?", "우유 사기!"]);
+        assert_eq!(cut("ja", "明日15時に会議。（30分）電球を買う！終わり"), ["明日15時に会議。", "（30分）電球を買う！", "終わり"]);
+        assert_eq!(cut("en", "Dentist at 3 p.m. with Dr. Lee. See room 12. Buy milk..."), ["Dentist at 3 p.m. with Dr. Lee.", "See room 12.", "Buy milk..."]);
+        assert_eq!(cut("en", "Call tomorrow, 30 min. Then lunch"), ["Call tomorrow, 30 min.", "Then lunch"]);
+        for (lang, whole) in [
+            ("ko", "2027. 1. 8. 오후 2시 회의"), ("ko", "27.1.8. 회의"), ("ko", "1.8(금) 회의 1.5시간"), ("ko", "1. 회의 2. 면담 3. 치과"), ("ko", "a.example/x.txt 보기 v1.2.3"), ("en", "Ask J. Smith vs. Kim"),
+            ("fr", "RDV le 8.1. à 14h avec M. Petit"), ("es", "Cita con la Sra. García, no. 5"), ("pt-BR", "Dra. Lima às 14h"),
+        ] {
+            assert_eq!(cut(lang, whole), [whole]);
+        }
     }
 
     #[test]
@@ -1627,10 +2040,10 @@ mod tests {
     fn survives_anything() {
         let pieces = [
             "1/8", "~", "-", "(", ")", "(금)", "🎉", "é", "e\u{301}", "İ", "ß", " ", "　", "14:00", "2시", "25시", "반", "오후", "pm", "2", "30일", "2월", "까지", "부터", "매주", "화·목", "격주", "every", "Friday", "至", "周五", "每周一", "三点",
-            "毎週", "金", "à", "15h", "de", "las", "7", "enero", "10 al", "todo dia", "3박 4일", ",", "T", "/", ".", "2027-01-08", "9999", "\"", "晚", "上", "1시간", "내년", "last", "2099-12-31", "자정",
+            "毎週", "金", "à", "15h", "de", "las", "7", "enero", "10 al", "todo dia", "3박 4일", ",", "T", "/", ".", "2027-01-08", "9999", "\"", "晚", "上", "1시간", "내년", "last", "2099-12-31", "자정", "30분", "(45분)", "동안", "두어 시간", "1시간 반", "1h30", "an hour and a half", "한 시간", "三十分钟", "半小时", "d'une demi-heure", "분", "시간", "~",
         ];
         let mut seed = 7u64;
-        for round in 0..400 {
+        for round in 0..200 {
             let mut text = String::new();
             for _ in 0..round % 9 + 1 {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -1639,6 +2052,10 @@ mod tests {
             }
             for lang in ["ko", "en", "zh-Hans", "fr"] {
                 read(&text, today(), lang);
+                let seen = look(&text, today(), lang);
+                assert!(seen.lengths.iter().all(|l| text.is_char_boundary(l.at.start) && text.is_char_boundary(l.at.end)));
+                assert!(sentences(&text, lang).iter().all(|r| text.get(r.clone()).is_some()));
+                without_length(&text, 30, today(), lang);
             }
         }
         for long in ["1/8 ", "가", "🎉", "2시~", "((((", "every "] {

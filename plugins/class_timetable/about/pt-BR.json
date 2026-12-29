@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "week": {
+      "title": "Sua semana em uma tela",
+      "body": "Aulas, próximos prazos e a sala da próxima aula, tudo no mesmo lugar."
+    },
+    "draft": {
+      "title": "Ler plano",
+      "body": "Cole o plano de ensino e a IA encontra horários, tarefas e provas. “Quinta-feira da semana 8” vira uma data."
+    },
+    "plan": {
+      "title": "Planejar preparo",
+      "body": "O conteúdo da prova é dividido entre os horários livres antes do prazo. Confira, adicione e veja tudo na grade."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Em “Ler plano”, cole o texto e clique em “Ler”",
+      "body": "Também vale arquivo TXT ou PDF, grade copiada ou aviso de tarefa. O texto é enviado ao modelo de IA para ser lido."
+    },
+    "apply": {
+      "title": "Revise o rascunho e clique em “Adicionar”",
+      "body": "Valores calculados ou deduzidos aparecem com “Conferir”. Você pode corrigir ali mesmo."
+    },
+    "plan": {
+      "title": "Abra uma tarefa ou prova e clique em “Planejar preparo”",
+      "body": "Escolha o tempo total e clique em “Planejar”: o que fazer entra nos horários livres."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto colado",
+        "body": "Plano de ensino, grade copiada, aviso de tarefa, TXT, PDF"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Encontrar aulas, tarefas e provas"
+      },
+      "dates": {
+        "title": "Calcular datas e verificar conflitos"
+      },
+      "plan": {
+        "title": "Planejar o preparo nos horários livres"
+      }
+    },
+    "to": {
+      "week": {
+        "title": "Grade horária e lista de tarefas e provas",
+        "body": "O que você adiciona fica salvo só neste computador"
+      }
+    }
+  }
+}

@@ -67,9 +67,70 @@ function report(market, date, s) {
   return { date, data_date: date, market, lang: 'en', index, stocks, errors: [], quant_models: [], elapsed_s: 42, model_cost_usd: 0, generated_at: new Date().toISOString(), vault_file: `Vault/stock/${date}/${market}.md` }
 }
 
+// An invented firm and invented members with seats that do not exist, for the same reason.
+const FIRM = { cik: '9990001', name: 'Quillmoor Capital' }
+const WEIGHTS = [22.4, 17.8, 12.1, 9.6, 8.2, 6.9, 5.4, 4.3, 3.7, 3.1, 2.4, 1.9, 1.3, 0.9]
+const BEFORE = [1, 1, 0.82, null, 1.08, 1, 0.91, 1, 1.24, null, 1, 0.77, 1, 1]
+const SIZES = { a: ['$1,001 - $15,000', 1001, 15000], b: ['$15,001 - $50,000', 15001, 50000], c: ['$50,001 - $100,000', 50001, 100000], d: ['$250,001 - $500,000', 250001, 500000] }
+// member, seat, filed so many days ago, trades: stock, side, days before the filing, size, owner, part of the holding
+const FILED = [
+  ['Marla Quenby', 'OR09', 1, [[1, 'buy', 21, 'c', 'SP'], [13, 'buy', 21, 'b', 'SP'], [6, 'sell', 33, 'a', '', true]]],
+  ['Teodor Vance', 'VT04', 1, [[4, 'sell', 12, 'b', 'JT']]],
+  ['Ines Halloran', 'NV08', 4, [[9, 'buy', 28, 'a', ''], [16, 'buy', 28, 'a', '']]],
+  ['Rufus Adeyemi-Clark', 'ME05', 6, [[0, 'sell', 40, 'd', 'SP'], [2, 'buy', 38, 'a', '']]],
+]
+const BUDGET = { en: ['USD', 5000, 1], ko: ['KRW', 5_000_000, 1380], ja: ['JPY', 500_000, 150], 'zh-Hans': ['CNY', 30_000, 7.1], es: ['EUR', 5000, 0.92], fr: ['EUR', 5000, 0.92], 'pt-BR': ['BRL', 25_000, 5.4] }
+
+/** The end of the last quarter whose report is out, and the one before it. */
+function quarters() {
+  const now = new Date(Date.now() - 50 * 864e5)
+  const end = (back) => new Date(Date.UTC(now.getUTCFullYear(), Math.floor(now.getUTCMonth() / 3) * 3 - 3 * back, 0)).toISOString().slice(0, 10)
+  const filed = (d) => new Date(Date.parse(d) + 44 * 864e5).toISOString().slice(0, 10)
+  return [end(0), end(1)].map((period) => ({ period, filed: filed(period), url: 'https://www.sec.gov/', from: [], options: 0 }))
+}
+
+function desk(db, stocks, lang) {
+  const now = new Date().toISOString().replace(/\.\d+Z/, 'Z')
+  const put = (table, ...values) => db.prepare(`INSERT OR REPLACE INTO ${table} VALUES (${values.map(() => '?').join(', ')})`).run(...values)
+  const kv = (key, value) => put('kv', key, JSON.stringify(value))
+  const cusip = (i) => `99${String(i).padStart(4, '0')}100`
+
+  const [q, was] = quarters()
+  const row = (i, value) => ({ class: 'COM', cusip: cusip(i), name: stocks[i].name.toUpperCase(), shares: Math.round(value / stocks[i].price), value })
+  const rows = WEIGHTS.map((w, i) => row(i, w * 1.24e8))
+  const before = rows.flatMap((r, i) => (BEFORE[i] ? [{ ...r, shares: Math.round(r.shares * BEFORE[i]) }] : [])).concat([row(17, 2.1e8), row(18, 1.4e8)])
+  stocks.forEach((x, i) => put('cusips', cusip(i), x.ticker, x.name, 'Common Stock'))
+  put('investors', FIRM.cik, JSON.stringify({ ...FIRM, checked_at: now, now: { ...q, rows }, before: { ...was, rows: before } }))
+  // The plugin never sends an example address, so no picture asks the SEC for anything.
+  kv('sec_contact', 'name@example.com')
+
+  FILED.forEach(([member, seat, back, trades], n) => {
+    const filed = day(back)
+    const list = trades.map(([i, side, days, size, owner, partial = false]) => {
+      const [amount, min, max] = SIZES[size]
+      return { account: '', amended: false, amount, asset: `${stocks[i].name} - Common Stock`, code: 'ST', date: day(back + days), max, min, note: '', owner, partial, side, ticker: stocks[i].ticker }
+    })
+    const id = String(99900010 - n)
+    put('house_filings', id, filed, member, seat, JSON.stringify({ id, filed, member, seat, scanned: false, trades: list, year: Number(filed.slice(0, 4)) }))
+  })
+  put('house_follows', FILED[0][1], FILED[0][0])
+  kv('house', { checked_at: now, stamps: {} })
+
+  const [currency, budget, rate] = BUDGET[lang]
+  const unit = { KRW: 1000, JPY: 100 }[currency] ?? 1
+  const amount = (share) => Math.round((budget * share) / unit) * unit
+  const order = (i, share) => ({ side: 'buy', ticker: stocks[i].ticker, symbol: stocks[i].ticker, name: stocks[i].name, currency: 'USD', amount: amount(share), shares: amount(share) / (stocks[i].price * rate), price: stocks[i].price, from: FIRM.name, gain: null })
+  const done = [[0, 0.25, 1.046], [1, 0.21, 0.988]].map(([i, share, grown]) => ({ o: order(i, share), grown }))
+  const positions = done.map(({ o, grown }) => ({ ticker: o.ticker, symbol: o.symbol, name: o.name, currency: 'USD', shares: o.shares, cost: o.amount, price: o.price * grown, rate }))
+  kv('paper_account', { currency, budget, cash: budget - done.reduce((sum, { o }) => sum + o.amount, 0), cash_pct: 10, max_pct: 25, priced_at: now, positions })
+  const sheet = db.prepare('INSERT INTO orders (status, created_at, decided_at, data) VALUES (?, ?, ?, ?)')
+  for (const { o } of done) sheet.run('done', now, now, JSON.stringify(o))
+  for (const [i, share] of [[2, 0.15], [3, 0.12], [4, 0.1]]) sheet.run('waiting', now, null, JSON.stringify(order(i, share)))
+}
+
 const day = (back) => new Date(Date.now() + 9 * 36e5 - back * 864e5).toISOString().slice(0, 10)
 
-export async function seed(p, s) {
+export async function seed(p, s, lang) {
   await p.call('status')
   return async () => {
     const db = new DatabaseSync(join(p.data, 'stock_quant_investing.sqlite'))
@@ -83,21 +144,25 @@ export async function seed(p, s) {
       return [id, { status: open ? 'active' : 'bench', since: day(12), portfolios, closed: open ? [{ opened: day(11), closed: day(4), market: 'kr', ret: score }] : [], last_error: null }]
     }))
     db.prepare('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)').run('quant_paper', JSON.stringify({ models, last_rotation: day(5), log: [] }))
+    desk(db, reports.us.stocks, lang)
     db.close()
   }
 }
 
 export async function shoot(b, p, s, lang, out) {
   // The Korean market lists names in Korean, so the other languages open on the US one.
-  const [main, other] = lang === 'ko' ? ['kr', 'us'] : ['us', 'kr']
+  const main = lang === 'ko' ? 'kr' : 'us'
   const market = async (f, page, m) => { await f.locator('#markets button').nth(m === 'kr' ? 0 : 1).click(); await page.waitForTimeout(900) }
   const row = async (f, page, n) => { await f.locator('#table tbody tr').nth(n).click(); await page.waitForTimeout(600) }
+  const tab = (n, then) => async (f, page) => { await f.locator('#tabs button').nth(n).click(); await page.waitForTimeout(900); await then?.(f, page) }
   const start = (then) => async (f, page) => { await market(f, page, main); await then?.(f, page) }
   await take(b, p.base, lang, out, [
     { name: 'window', w: 1080, h: 675, go: start((f) => scrollTo(f.locator('#report'), 8)) },
     { name: 'main', go: start() },
-    { name: 'other', go: (f, page) => market(f, page, other) },
     { name: 'stock', go: start(async (f, page) => { await row(f, page, 1); await f.locator('.detail').evaluate((e) => { e.scrollTop = e.scrollHeight }) }) },
+    { name: 'investors', go: tab(1, async (f, page) => { await f.locator('#tab-investors .list button', { hasText: FIRM.name }).click(); await page.waitForTimeout(700); await scrollTo(f.locator('body'), 0) }) },
+    { name: 'house', go: tab(2) },
+    { name: 'plan', go: tab(3, (f) => f.locator('#b-from').selectOption(FIRM.cik)) },
     { name: 'models', go: async (f) => scrollTo(f.locator('#models'), 62) },
     { name: 'good-table', w: 1080, h: 900, go: start(), clip: async (f) => { const r = await f.locator('.tablecard').boundingBox(); return { x: r.x, y: r.y, width: r.width, height: r.width / 1.6 } } },
     { name: 'good-stock', w: 1080, h: 1100, go: start(), clip: async (f) => { const r = await f.locator('.detail').boundingBox(); return { x: r.x, y: r.y, width: r.width, height: r.width / 1.6 } } },
@@ -105,6 +170,7 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'step-run', w: 900, h: 562, go: start() },
     { name: 'step-filter', w: 1100, h: 688, go: start(async (f, page) => { await f.locator('#filters button').nth(1).click(); await page.waitForTimeout(500) }) },
     { name: 'step-stock', w: 1100, h: 688, go: start((f, page) => row(f, page, 6)) },
+    { name: 'step-plan', w: 900, h: 562, go: tab(3) },
   ])
   await frameCover(b, out, 'window')
 }

@@ -21,7 +21,7 @@ async function one(browser, id, lang, keep) {
     freshData(id, lang)
     const p = await start(id, lang)
     let after
-    try { after = await plugin.seed(p, sample) } finally { p.stop() }
+    try { after = await plugin.seed(p, sample, lang) } finally { p.stop() }
     await after?.()
   }
   const p = await start(id, lang)

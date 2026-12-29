@@ -399,10 +399,28 @@ fn outside_the_app_the_settings_are_the_ones_of_the_app() {
     let (app, dir) = (App::test(), std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     let data = std::env::temp_dir().join(format!("feature-requests-kept-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
-    let currency = || tools::call(&App::alone(&data, dir), "feature_requests_companies", &json!({}), None, true).unwrap()["result"]["currency"].clone();
+    let outside = App::alone(&data, dir);
+    let currency = || {
+        let told = mcp::handle(&outside, &json!({ "id": 1, "method": "tools/call", "params": { "name": "feature_requests_companies", "arguments": {} } })).unwrap();
+        serde_json::from_str::<Value>(told["result"]["content"][1]["text"].as_str().unwrap()).unwrap()["currency"].clone()
+    };
     app.handle("activate", &json!({ "host": { "data_dir": data, "dir": dir, "lang": "en", "config": { "currency": "KRW" } } })).unwrap();
     assert_eq!(currency(), "KRW");
     app.handle("config_changed", &json!({ "config": { "currency": "auto" } })).unwrap();
     app.handle("lang_changed", &json!({ "lang": "ja" })).unwrap();
     assert_eq!(currency(), "JPY");
+}
+
+#[test]
+fn an_approval_is_undone_after_its_request_was_merged() {
+    let app = App::test();
+    answers(&app, |_| Ok(json!({ "requests": [found("", "사진", json!([entry("사진 붙이고 싶어요", "", "", "")]))] })));
+    call(&app, "inbox.read", json!({ "text": "사진 붙이고 싶어요" }));
+    settled(&app);
+    let card = call(&app, "inbox.list", json!({}))[0]["id"].clone();
+    let made = call(&app, "inbox.approve", json!({ "ids": [card] }))["changes"][0]["id"].clone();
+    let into = call(&app, "requests.add", json!({ "title": "일정 꾸미기" }))["id"].clone();
+    call(&app, "requests.merge", json!({ "into": into, "from": made }));
+    call(&app, "inbox.undo", json!({ "ids": [card] }));
+    assert_eq!(call(&app, "inbox.list", json!({}))[0]["title"], "사진");
 }

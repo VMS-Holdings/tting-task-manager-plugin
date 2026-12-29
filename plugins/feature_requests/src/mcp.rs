@@ -10,6 +10,7 @@ use std::sync::Arc;
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn call(app: &Arc<App>, name: &str, args: &Value) -> Value {
+    app.recall();
     match tools::call(app, name, args, None, true) {
         Ok(v) => json!({ "content": [{ "type": "text", "text": v["summary"] }, { "type": "text", "text": v["result"].to_string() }] }),
         Err(e) => json!({ "content": [{ "type": "text", "text": e.1 }], "isError": true }),

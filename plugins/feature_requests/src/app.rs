@@ -41,21 +41,31 @@ impl App {
         Arc::new(App { host, env: Mutex::new(env), reading: Mutex::default(), summing: Mutex::default() })
     }
 
-    /// For the MCP server: the same data, no app to ask. The app's language and settings were kept when it last ran.
+    /// For the MCP server: the same data, no app to ask.
     pub fn alone(data: &Path, dir: &Path) -> Arc<Self> {
-        let path = db::db_path(data, None, app_env);
-        let kept = |key: &str| db::open(&path).ok().and_then(|c| db::setting(&c, key).ok()).unwrap_or(Value::Null);
-        let lang = kept("lang").as_str().map(String::from).or_else(|| app_env("LANG")).unwrap_or_else(|| "en".into());
-        let config = kept("config");
-        App::with(Host::new(false), Env { db: path, lang, config, texts: Texts::load(dir) })
+        let lang = app_env("LANG").unwrap_or_else(|| "en".into());
+        App::with(Host::new(false), Env { db: db::db_path(data, None, app_env), lang, config: Value::Null, texts: Texts::load(dir) })
     }
 
+    /// Keeps the app's language and settings for the MCP server.
     fn keep(&self) {
         let e = self.env();
         if let Ok(c) = self.db() {
             let _ = db::put_setting(&c, "lang", &json!(e.lang));
             let _ = db::put_setting(&c, "config", &e.config);
         }
+    }
+
+    /// Takes what the app kept. The MCP server does so at every call: the app can change it meanwhile.
+    pub fn recall(&self) {
+        let Ok(c) = self.db() else { return };
+        let kept = |key: &str| db::setting(&c, key).unwrap_or(Value::Null);
+        let (lang, config) = (kept("lang"), kept("config"));
+        let mut e = lock(&self.env);
+        if let Some(lang) = lang.as_str() {
+            e.lang = lang.into();
+        }
+        e.config = config;
     }
 
     #[cfg(test)]

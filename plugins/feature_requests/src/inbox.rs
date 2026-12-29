@@ -265,8 +265,8 @@ fn undo_one(c: &Connection, card: i64) -> Out<()> {
     if let Some(made) = p.made
         && count(c, "SELECT count(*) FROM evidence WHERE request_id = ?1", [made])? == 0
     {
-        // What the person changed in the request goes back to the card.
-        run(c, "UPDATE proposals SET (title, body, area) = (SELECT title, body, area FROM requests WHERE id = ?2) WHERE id = ?1", [card, made])?;
+        // What the person changed in the request goes back to the card. A merged request is gone already.
+        run(c, "UPDATE proposals SET (title, body, area) = (SELECT title, body, area FROM requests WHERE id = ?2) WHERE id = ?1 AND EXISTS (SELECT 1 FROM requests WHERE id = ?2)", [card, made])?;
         requests::drop_one(c, made)?;
     }
     if p.kind == "attach" {

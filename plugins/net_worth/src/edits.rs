@@ -7,7 +7,7 @@ use crate::records::{self, Book, put_rate, read_rate};
 use crate::rpc::{Out, Rpc, s, user};
 use crate::sums;
 use crate::trade::{self, Op, Side};
-use crate::{db, preview, undo};
+use crate::{db, follow, preview, undo};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 
@@ -68,8 +68,24 @@ pub fn put(ctx: &Ctx, c: &Connection, mut item: Item, was: Option<&Item>, told_a
     Ok((items::put(c, &item)?, moved))
 }
 
+/// What the panel shows after the item it has open changed: `item` for the boxes, `base` as the item is now, and `clash`.
+pub fn merge(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
+    let now = follow::shown(&items::open(c, id_of(args).unwrap_or(0))?, &ctx.lang);
+    let m = follow::merge(&args["item"], &args["base"], &now);
+    Ok(json!({ "item": m.item, "base": now, "clash": m.clash }))
+}
+
+/// With `base`, only what differs from it is written. When someone else changed the same box since, nothing is, and `clash` tells.
 pub fn save(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
-    let e = edit(ctx, c, args)?;
+    let mut args = args.clone();
+    if id_of(&args).is_some() && args["base"].is_object() {
+        let mut merged = merge(ctx, c, &args)?;
+        if merged["clash"].as_object().is_some_and(|m| !m.is_empty()) {
+            return Ok(merged);
+        }
+        args["item"] = merged["item"].take();
+    }
+    let e = edit(ctx, c, &args)?;
     if !e.bads.is_empty() {
         return Ok(json!({ "wrong": told(&e.bads) }));
     }

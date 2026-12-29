@@ -318,7 +318,11 @@
     "leave_title": "Close without saving?",
     "leave_body": "Your changes will be lost.",
     "leave": "Don’t save",
-    "fixed": "The kind and currency cannot change after saving."
+    "fixed": "The kind and currency cannot change after saving.",
+    "clash": "Changed elsewhere in the meantime: {now}. Saving keeps what you wrote here",
+    "changed": "The values changed elsewhere in the meantime. Check them and save again",
+    "deleted_meanwhile": "Closed, because this item was deleted in the meantime",
+    "closed_meanwhile": "Closed, because this item was marked as gone in the meantime"
   },
   "rates": {
     "title": "Currency & rates",

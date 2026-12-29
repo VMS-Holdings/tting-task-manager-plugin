@@ -48,8 +48,8 @@ pub struct App {
     runs: AtomicU64,
 }
 
-pub const METHODS: [&str; 29] = [
-    "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "preview.calc", "preview.move", "preview.save", "undo", "item.check", "item.save", "item.trade", "item.close",
+pub const METHODS: [&str; 30] = [
+    "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "preview.calc", "preview.move", "preview.save", "undo", "item.check", "item.merge", "item.save", "item.trade", "item.close",
     "item.reopen", "item.delete", "bulk.check", "bulk.save", "rates.save", "currency.set", "record.delete", "look", "look.stop", "hide.set", "sample.load", "sample.clear", "sample.text",
     "sample.keep",
 ];
@@ -254,6 +254,7 @@ impl App {
             "preview.save" => self.write(|x, c| preview::save(x, c, &args["preview"])),
             "undo" => self.write(|_, c| undo::back(c, &s(args, "undo"))),
             "item.check" => edits::check(&ctx(), &self.db()?, args),
+            "item.merge" => edits::merge(&ctx(), &self.db()?, args),
             "item.save" => self.write(|x, c| edits::save(x, c, args)),
             "item.trade" => self.write(|x, c| edits::trade(x, c, args)),
             "item.close" => self.write(|x, c| Ok(json!({ "undo": edits::close(x, c, id)? }))),

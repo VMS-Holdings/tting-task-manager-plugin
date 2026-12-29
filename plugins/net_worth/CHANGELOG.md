@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- When the app's AI changes an item while you have it open, the boxes you did not touch take the new values, and saving changes only what you wrote. A box you both changed says so instead of being replaced silently. The same goes for exchange rates.
+- When an item you have open is deleted or marked as gone, the panel says so and closes.
+- The screen no longer stays empty when the page gets shorter while it is scrolling.
+
 ## 0.1.0
 
 - First release. Paste what you copied from your bank and brokerage apps, write it the way you would say it ("bought 10 more shares at 70"), or add a TXT or CSV file. AI splits it into savings, investments, other assets and loans. You check the rows and save them together, and can undo.

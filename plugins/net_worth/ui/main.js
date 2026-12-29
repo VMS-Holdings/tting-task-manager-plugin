@@ -31,7 +31,7 @@ async function load() {
   else if (moved && U.preview) calcSoon(0)
   still(draw)
   byId('app').hidden = false
-  if (!begin) return
+  if (!begin) return P?.follow?.()
   drawChart()
   grow()
   if (S.empty) box.focus({ preventScroll: true })
@@ -96,5 +96,12 @@ addEventListener('message', (e) => {
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
+/** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */
+function keepInPage() {
+  const end = Math.max(0, document.documentElement.scrollHeight - innerHeight)
+  if (scrollY > end) scrollTo(0, end)
+}
+let inPageTimer
+new ResizeObserver(() => { keepInPage(); clearTimeout(inPageTimer); inPageTimer = setTimeout(keepInPage, 700) }).observe(byId('app'))
 makeComposer()
 post({ kind: 'ready' })

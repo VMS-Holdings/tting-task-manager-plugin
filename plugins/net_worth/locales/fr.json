@@ -318,7 +318,11 @@
     "leave_title": "Fermer sans enregistrer ?",
     "leave_body": "Vos modifications seront perdues.",
     "leave": "Ne pas enregistrer",
-    "fixed": "Une fois l’élément enregistré, le type et la devise ne changent plus."
+    "fixed": "Une fois l’élément enregistré, le type et la devise ne changent plus.",
+    "clash": "Modifié ailleurs entre-temps : {now}. En enregistrant, votre saisie est conservée",
+    "changed": "Les valeurs ont changé ailleurs entre-temps. Vérifiez-les puis enregistrez à nouveau",
+    "deleted_meanwhile": "Fenêtre fermée : cet élément a été supprimé entre-temps",
+    "closed_meanwhile": "Fenêtre fermée : cet élément a été clôturé entre-temps"
   },
   "rates": {
     "title": "Devises et taux",

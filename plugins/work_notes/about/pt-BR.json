@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Notas e tarefas em um só lugar",
+      "body": "Reuniões, diário e guias ficam reunidos em uma tabela. Filtre por tipo, etiqueta ou pessoa, ou mude para o quadro."
+    },
+    "check": {
+      "title": "De anotações misturadas a notas",
+      "body": "A IA separa por assunto e tira as tarefas. Antes de salvar, dá para comparar com o original."
+    },
+    "ask": {
+      "title": "Respostas com as fontes",
+      "body": "A IA busca a resposta nas suas notas e tarefas e mostra as frases em que se baseou."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Cole suas anotações e clique em “Organizar”",
+      "body": "A reunião e o que você fez hoje podem estar misturados. Um arquivo TXT ou MD também serve."
+    },
+    "save": {
+      "title": "Confira as notas e clique em “Salvar tudo”",
+      "body": "O que vale rever fica com a marca “Conferir”. Corrija ali mesmo."
+    },
+    "ask": {
+      "title": "Escreva sua dúvida e clique em “Perguntar”",
+      "body": "Clique em uma fonte abaixo da resposta e a nota se abre."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "O que você escreve",
+        "body": "Anotações de reunião, trabalho do dia, passos, TXT, MD"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar em notas por assunto"
+      },
+      "tasks": {
+        "title": "Tirar as tarefas"
+      },
+      "check": {
+        "title": "Comparar com o original"
+      }
+    },
+    "to": {
+      "tables": {
+        "title": "Tabelas de notas e tarefas",
+        "body": "Ficam só neste computador"
+      },
+      "answer": {
+        "title": "Resposta com fontes",
+        "body": "Pergunte e ela é buscada nas suas notas"
+      }
+    }
+  }
+}

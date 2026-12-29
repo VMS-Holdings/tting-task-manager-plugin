@@ -165,6 +165,7 @@ pub fn stats(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
         "entries": if one_day { found.iter().map(|e| e.json(ctx.now)).collect() } else { vec![] },
         "next": subjects::next(c, ctx)?.iter().map(subjects::Next::json).collect::<Vec<_>>(),
         "review": review::kept(c, ctx, &p)?,
+        "sample": found.iter().any(|e| e.sample),
         "review_can": match any { _ if p.days() > review::DAYS => "too_long", true => "ok", false => "none" },
     }))
 }
@@ -181,7 +182,7 @@ pub fn state(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
     Ok(json!({
         "rev": db::rev(c)?, "now": ctx.now, "today": today.to_string(), "week_from": week_from.to_string(), "running": running,
         "subjects": subjects.iter().map(Subject::json).collect::<Vec<_>>(),
-        "sums": { "today": sum(week.iter().filter(|e| e.day() == today)), "week": sum(week.iter()), "week_by": by_json(&by_subject(&week)) },
+        "sums": { "sample": week.iter().any(|e| e.sample), "today": sum(week.iter().filter(|e| e.day() == today)), "week": sum(week.iter()), "week_by": by_json(&by_subject(&week)) },
         "days": days, "more": more, "empty": empty, "sample": crate::sample::count(c)?, "draft": crate::draft::json(c, ctx)?, "reviewing": review::writing(c)?,
     }))
 }

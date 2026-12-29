@@ -84,6 +84,12 @@ fn must_run(c: &Connection) -> Out<Entry> {
     running(c)?.ok_or_else(|| user("error.not_running"))
 }
 
+/// What runs, when it is what the screen shows. Without an `id` it is whatever runs.
+fn shown(c: &Connection, args: &Value) -> Out<Entry> {
+    let e = must_run(c)?;
+    if args["id"].as_i64().is_some_and(|id| id != e.id) { Err(user("error.switched")) } else { Ok(e) }
+}
+
 /// Entries that are over and started on these days, the newest first.
 pub fn between(c: &Connection, from: NaiveDate, to: NaiveDate) -> Out<Vec<Entry>> {
     let span = [clock::at(from, 0), clock::at(clock::shift(to, 1), 0)];
@@ -164,7 +170,7 @@ fn moment(args: &Value, day: impl FnOnce(i64) -> NaiveDate) -> Result<i64, Wrong
 }
 
 pub fn stop(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
-    let e = must_run(c)?;
+    let e = shown(c, args)?;
     let given = !s(args, "date").is_empty() || !s(args, "time").is_empty();
     let end = if given {
         // Without a day: the first such time after the start.
@@ -188,7 +194,15 @@ pub fn stop(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
 
 /// Changes what is given of the running entry.
 pub fn update_running(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
-    let e = must_run(c)?;
+    // A memo belongs to what it was written for, also when that was stopped in the meantime.
+    if let (Some(id), Some(memo)) = (args["id"].as_i64(), args["memo"].as_str())
+        && running(c)?.is_none_or(|e| e.id != id)
+    {
+        c.execute("UPDATE entries SET memo = ?2 WHERE id = ?1", params![get(c, id)?.id, clip(memo, MEMO_MAX)])?;
+        db::bump(c)?;
+        return Ok(json!({ "entry": get(c, id)?.json(ctx.now) }));
+    }
+    let e = shown(c, args)?;
     let subject_id = args.get("subject_id").map_or(Ok(e.subject_id), |id| known(c, id))?;
     let memo = args["memo"].as_str().map_or_else(|| e.memo.clone(), |m| clip(m, MEMO_MAX));
     let (date, time) = (e.day().to_string(), clock::hm(e.start));
@@ -214,8 +228,8 @@ pub fn keep(c: &Connection, ctx: &Ctx) -> Rpc {
     run_json(c, ctx)
 }
 
-pub fn discard(c: &Connection) -> Rpc {
-    let e = must_run(c)?;
+pub fn discard(c: &Connection, args: &Value) -> Rpc {
+    let e = shown(c, args)?;
     c.execute("DELETE FROM entries WHERE id = ?1", [e.id])?;
     db::bump(c)?;
     Ok(json!({ "removed": [e.raw()] }))
@@ -344,9 +358,10 @@ pub fn fit(ctx: &Ctx, form: &Value, secs: Option<i64>, changed: &str) -> Result<
     Ok((start, secs))
 }
 
-/// An entry that is saved with the same start and length keeps its seconds.
-fn keep_seconds(was: Option<&Entry>, start: i64, secs: i64) -> i64 {
-    was.filter(|e| clock::floor(e.start) == start && e.end == Some(e.start + secs)).map_or(start, |e| e.start)
+/// An entry that is saved with the same start and length keeps its seconds. What the boxes say is compared, not the moment: when clocks go back an hour comes twice.
+fn keep_seconds(was: Option<&Entry>, form: &Value, start: i64, secs: i64) -> i64 {
+    let same = |e: &&Entry| clock::read_day(&s(form, "date")) == Some(e.day()) && clock::read_time(&s(form, "from")) == Some(clock::minute_of(e.start));
+    was.filter(same).map_or(start, |e| if e.end == Some(e.start + secs) { e.start } else { clock::floor(e.start) })
 }
 
 /// A form while it is filled in: the boxes that follow from the changed one, and what is in the way.
@@ -366,7 +381,7 @@ pub fn check(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
             return Ok(v);
         }
     };
-    let start = keep_seconds(was.as_ref(), start, secs);
+    let start = keep_seconds(was.as_ref(), args, start, secs);
     let mut v = span_json(ctx, start, secs);
     if args["changed"] == "length" {
         v["length"] = args["length"].clone();
@@ -388,7 +403,7 @@ pub fn save(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
     let (start, secs) = match fit(ctx, args, args["secs"].as_i64(), "") {
         Err(bad) => return Ok(wrong(&bad)),
         Ok((_, None)) => return Ok(wrong(&[("length", "bad.no_length")])),
-        Ok((start, Some(secs))) => (keep_seconds(was.as_ref(), start, secs), secs),
+        Ok((start, Some(secs))) => (keep_seconds(was.as_ref(), args, start, secs), secs),
     };
     let unchanged = was.as_ref().is_some_and(|e| (e.start, e.end) == (start, Some(start + secs)));
     if let Some(bad) = limits(ctx, start, secs).filter(|_| !unchanged) {

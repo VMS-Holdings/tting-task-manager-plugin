@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, ids, lock, s};
 use crate::text::Texts;
 use crate::{db, draft, entries, review, sample, stats, subjects, tools};
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
@@ -154,6 +154,13 @@ impl App {
         Ok(out)
     }
 
+    /// One look at what is saved: nothing changes between its first line and its last.
+    fn look(&self, work: impl FnOnce(&Connection) -> Rpc) -> Rpc {
+        let mut c = self.db()?;
+        let tx = c.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        work(&tx)
+    }
+
     /// Starts to read a text. `confirm` holds how many rows of a waiting draft would be lost.
     pub fn read_text(&self, text: &str, replace: bool) -> Rpc {
         let mut begun = Err(0);
@@ -187,24 +194,24 @@ impl App {
         let ctx = &self.ctx();
         let id = args["id"].as_i64().unwrap_or(0);
         match name {
-            "state" => stats::state(&self.db()?, ctx, args),
+            "state" => self.look(|c| stats::state(c, ctx, args)),
             "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": ctx.today().to_string() })),
             "timer.start" => self.write(|c| entries::start(c, ctx, args)),
             "timer.continue" => self.write(|c| entries::go_on(c, ctx, id)),
             "timer.stop" => self.write(|c| entries::stop(c, ctx, args)),
             "timer.update" => self.write(|c| entries::update_running(c, ctx, args)),
             "timer.keep" => self.write(|c| entries::keep(c, ctx)),
-            "timer.discard" => self.write(entries::discard),
-            "entry.defaults" => entries::defaults(&self.db()?, ctx, args),
-            "entry.check" => entries::check(&self.db()?, ctx, args),
+            "timer.discard" => self.write(|c| entries::discard(c, args)),
+            "entry.defaults" => self.look(|c| entries::defaults(c, ctx, args)),
+            "entry.check" => self.look(|c| entries::check(c, ctx, args)),
             "entry.save" => self.write(|c| entries::save(c, ctx, args)),
-            "entries.list" => entries::list(&self.db()?, ctx, args),
+            "entries.list" => self.look(|c| entries::list(c, ctx, args)),
             "entries.delete" => self.write(|c| entries::delete(c, &ids(args, "ids"))),
             "entries.restore" => self.write(|c| entries::restore(c, &args["removed"])),
             "subject.save" => self.write(|c| subjects::save(c, ctx, args)),
             "subject.archive" => self.write(|c| subjects::archive(c, ctx, id, args["on"] == true)),
             "subject.delete" => self.write(|c| subjects::delete(c, ctx, id, args["with_entries"] == true)),
-            "stats" => stats::stats(&self.db()?, ctx, args),
+            "stats" => self.look(|c| stats::stats(c, ctx, args)),
             "draft.text" => self.write(|c| draft::keep_text(c, args["text"].as_str().unwrap_or_default())),
             "draft.read" => self.read_text(args["text"].as_str().unwrap_or_default(), args["replace"] == true),
             "draft.stop" => self.write(draft::stop),

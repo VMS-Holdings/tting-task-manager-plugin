@@ -37,7 +37,7 @@ function drawSubjects() {
   if (!G) return
   const now = S.subjects.filter((s) => !s.archived), away = S.subjects.filter((s) => s.archived)
   for (const k of ['edit', 'remove']) if (G[k] && !S.subjects.some((s) => s.id === G[k].id)) G[k] = null
-  keepFocus(() => G.list.replaceChildren(...[
+  keepFocus(() => refill(G.list, [
     !now.length && h('p', { class: 'empty' }, t('subject.none')),
     ...now.map((s) => G.edit?.id === s.id ? G.edit.el : G.remove?.id === s.id ? G.remove.el : h('div', { class: 'subj' }, dot(s.color),
       h('div', { class: 'what' }, h('b', {}, s.name), h('p', { class: 'hint' }, [s.goal_min ? t('subject.goal_show', { time: dur(s.goal_min * 60) }) : t('subject.no_goal'), t('subject.last7', { time: dur(s.last7) })].join(' · '))),
@@ -71,7 +71,7 @@ async function editSubject(s) {
     if (r?.wrong) return showWrong(fields, r.wrong)
     if (r && G) shutEdit(s.id)
   })
-  const el = h('div', { class: 'subj editing', onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) { e.preventDefault(); save() } } },
+  const el = h('div', { class: 'subj editing', onkeydown: (e) => { if (e.key === 'Enter' && !composing(e) && e.target.matches('input')) { e.preventDefault(); save() } } },
     fields.name.el, field(t('subject.color'), colors, { tag: 'div' }).el, fields.goal.el,
     h('div', { class: 'bar' }, btn(t('subject.archive'), once(async () => { G.edit = null; await archive(s, true) }), 'small', { id: 'archive' }), btn(t('common.delete'), () => askRemove(s), 'small danger', { id: 'delete-subject' }), h('span', { class: 'gap' }),
       btn(t('common.cancel'), () => shutEdit(s.id), 'small'), btn(t('common.save'), save, 'accent small', { id: 'keep' })))

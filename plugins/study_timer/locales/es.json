@@ -319,6 +319,7 @@
     "not_running": "El cronómetro no está en marcha.",
     "need_end": "Han pasado más de 24 horas. Indica a qué hora terminaste.",
     "other_running": "No se pudo deshacer porque ya empezaste otra sesión.",
+    "switched": "Mientras tanto empezó otra sesión.",
     "gone": "Ya se había eliminado.",
     "review_empty": "No hay sesiones en este periodo.",
     "review_long": "El balance abarca 31 días como máximo.",

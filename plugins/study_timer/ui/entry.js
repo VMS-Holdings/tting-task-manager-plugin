@@ -83,7 +83,7 @@ function openStart() {
   openMoment({
     title: t('timer.edit_start'), day: r.date, time: r.from, labels: [t('timer.start_date'), t('timer.start_time')],
     send: async (moment) => {
-      const said = await call('timer.update', moment)
+      const said = await call('timer.update', { ...moment, id: r.id })
       if (said.wrong) return said
       shutPanel()
       await load()
@@ -99,7 +99,7 @@ async function openEnd(then) {
   openMoment({
     title: t('timer.end_title'), lead: overDay() && t('timer.end_body'), day: hour.next_day ? shiftDay(r.date, 1) : r.date, time: hour.to, labels: [t('timer.end_date'), t('timer.end_time')], saveText: t('timer.end_save'),
     send: async (moment) => {
-      const said = await call('timer.stop', moment)
+      const said = await call('timer.stop', { ...moment, id: r.id })
       if (said.wrong) return said
       shutPanel()
       sayStopped(said.entry)

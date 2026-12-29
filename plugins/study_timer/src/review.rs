@@ -89,6 +89,11 @@ pub fn kept(c: &Connection, ctx: &Ctx, p: &Period) -> Rpc {
     let (mut did, mut next) = (list("did"), list("next"));
     did.retain(|d| d["subject_id"].is_null() || find(d).is_some());
     next.retain(|n| find(n).is_some_and(|x| !x.archived));
+    // What is missing from a goal is that of now, not of when it was written.
+    let reasons = subjects::next(c, ctx)?;
+    for n in &mut next {
+        n["why"] = json!(reasons.iter().find(|x| n["subject_id"] == x.subject.id).map_or("", |x| &x.why));
+    }
     for d in &mut did {
         d["entries"] = ids(d, "entries").into_iter().filter(|id| there.contains(id)).collect();
     }

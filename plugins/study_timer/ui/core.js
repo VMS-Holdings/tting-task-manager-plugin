@@ -139,6 +139,8 @@ const dot = (color) => h('i', { class: 'dot', style: tint(color), 'aria-hidden':
 const nameOf = (x) => x?.name || t('common.no_subject')
 
 // ---------- boxes and buttons ----------
+/** Whether a key belongs to the letters being composed. WebKit sends the Enter that picks them after composing is over, as key 229. */
+const composing = (e) => e.isComposing || e.keyCode === 229
 const setClass = (el, name, on) => el.classList[on ? 'add' : 'remove'](name)
 const clean = (s) => s.trim().replace(/\s+/g, ' ')
 /** Shows a saved value, unless it has not changed or the person is writing over it. */
@@ -166,6 +168,12 @@ function once(work) {
 }
 const KEYS = ['id', 'data-subject', 'data-stat', 'data-next', 'data-k']
 const keyOf = (el) => { const k = KEYS.find((name) => el?.getAttribute?.(name)); return k ? `[${k}="${CSS.escape(el.getAttribute(k))}"]` : null }
+/** Puts `kids` in `el` without moving those already there: a box taken out and put back loses the cursor and the letters being composed. */
+function refill(el, kids) {
+  for (const old of [...el.children]) if (!kids.includes(old)) old.remove()
+  let at = el.firstElementChild
+  for (const kid of kids) kid === at ? at = at.nextElementSibling : el.insertBefore(kid, at)
+}
 function keepFocus(work) {
   const at = document.activeElement, key = keyOf(at)
   work()

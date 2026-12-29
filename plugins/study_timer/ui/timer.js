@@ -15,11 +15,11 @@ const clockText = (secs) => [Math.floor(secs / 3600), ...[Math.floor(secs / 60) 
 function buildTimer() {
   T.shown = undefined
   T.clock = h('div', { id: 'clock', role: 'timer' }, clockText(0))
-  T.pick = picker({ id: 'timer-subject', label: t('timer.subject'), cls: 'bare', onpick: (s) => S.running ? run('timer', () => call('timer.update', { subject_id: s.id })) : (U.pick = s) })
+  T.pick = picker({ id: 'timer-subject', label: t('timer.subject'), cls: 'bare', onpick: (s) => S.running ? run('timer', () => call('timer.update', { id: S.running.id, subject_id: s.id })) : (U.pick = s) })
   T.since = btn([], openStart, 'quiet small', { id: 'since' })
   T.memo = setBox(h('input', { type: 'text', id: 'timer-memo', maxlength: 200, autocomplete: 'off', placeholder: t('timer.memo_hint'), 'aria-label': t('timer.memo'),
     oninput: () => { clearTimeout(T.wait); if (S?.running) T.wait = setTimeout(sendMemo, 600) }, onblur: () => sendMemo(),
-    onkeydown: (e) => { if (e.key !== 'Enter' || e.isComposing) return; S.running ? sendMemo() : begin(U.pick?.id ?? null) } }), '')
+    onkeydown: (e) => { if (e.key !== 'Enter' || composing(e)) return; S.running ? sendMemo() : begin(U.pick?.id ?? null) } }), '')
   T.go = h('button', { class: 'btn accent big', type: 'button', id: 'timer-go', onclick: single(() => S.running ? stop() : begin(U.pick?.id ?? null)) })
   T.discard = btn(t('timer.discard'), single(discard), 'quiet', { id: 'discard' })
   T.askText = h('span', { class: 'what' })
@@ -50,23 +50,29 @@ function drawHero() {
   drawChips()
   paintClock()
 }
-/** What is being written stays, unless something else is being timed now. */
+/** What is being written stays for what starts next. Written for something that is over by now, it goes there. */
 function drawMemo() {
   const id = S.running?.id ?? null, memo = S.running?.memo ?? ''
   if (id === T.shown) return S.running ? fill(T.memo, memo) : null
+  const before = T.shown
   T.shown = id
   const writing = T.memo === document.activeElement && clean(T.memo.value) !== clean(T.memo.was)
-  writing ? T.memo.was = memo : setBox(T.memo, memo)
+  if (writing && !before) return T.memo.was = memo
+  clearTimeout(T.wait)
+  if (writing) saveMemo(before, T.memo.value)
+  setBox(T.memo, memo)
 }
 let sending = Promise.resolve()
 /** Sends what was written in the memo box while the clock runs. */
 function sendMemo() {
   clearTimeout(T.wait)
   if (!S?.running || clean(T.memo.value) === clean(T.memo.was)) return sending
-  const memo = T.memo.was = T.memo.value
+  return saveMemo(S.running.id, T.memo.was = T.memo.value)
+}
+function saveMemo(id, memo) {
   // An answer already on its way still has the memo from before.
   ++turn
-  return sending = sending.then(() => call('timer.update', { memo })).catch(sayError).then(load)
+  return sending = sending.then(() => call('timer.update', { id, memo })).catch(sayError).then(load)
 }
 
 function drawChips() {
@@ -118,12 +124,14 @@ function startBy(method, args, after) {
     say(r.stopped ? t('timer.switched', { before: nameOf(r.stopped), time: dur(r.stopped.secs), name }) : t('timer.started', { name }))
   })
 }
+// Sending the memo reads the screen again: what the person saw when they pressed is what ends.
 function stop() {
+  const id = S.running?.id ?? 0
   return run('timer', async () => {
     await sendMemo()
     if (overDay()) return openEnd()
     let r
-    try { r = await call('timer.stop') } catch (e) {
+    try { r = await call('timer.stop', { id }) } catch (e) {
       if (/error\.need_end/.test(e?.message)) return openEnd()
       throw e
     }
@@ -132,9 +140,10 @@ function stop() {
 }
 const sayStopped = (e) => say(t('timer.stopped', { name: nameOf(e), time: dur(e.secs) }))
 function discard() {
+  const id = S.running?.id ?? 0
   return run('timer', async () => {
     await sendMemo()
-    const { removed } = await call('timer.discard')
+    const { removed } = await call('timer.discard', { id })
     say(t('timer.discarded'), undoable(() => run('timer', () => call('entries.restore', { removed })), 'discard'))
   })
 }

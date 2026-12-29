@@ -319,6 +319,7 @@
     "not_running": "O cronômetro não está rodando.",
     "need_end": "Já se passaram mais de 24 horas. Informe o horário em que você terminou.",
     "other_running": "Não foi possível desfazer porque outra sessão já começou.",
+    "switched": "Nesse meio-tempo, outra sessão começou.",
     "gone": "Isso já foi excluído.",
     "review_empty": "Nenhuma sessão neste período.",
     "review_long": "O balanço cobre no máximo 31 dias.",

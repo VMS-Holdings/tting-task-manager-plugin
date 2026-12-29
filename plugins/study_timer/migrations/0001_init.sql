@@ -3,8 +3,9 @@ CREATE TABLE settings (
   value TEXT NOT NULL
 ) STRICT;
 
+-- A review and an undo name subjects and entries by id: the id of what is gone is never used again.
 CREATE TABLE subjects (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   -- The name without spaces, in lower case: two subjects cannot share it, archived ones included.
   same TEXT NOT NULL UNIQUE,
@@ -18,7 +19,7 @@ CREATE TABLE subjects (
 
 -- Moments are whole seconds since 1970 in UTC. Days are worked out in the time zone of the computer.
 CREATE TABLE entries (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   subject_id INTEGER REFERENCES subjects (id) ON DELETE SET NULL,
   memo TEXT NOT NULL DEFAULT '',
   start_at INTEGER NOT NULL,

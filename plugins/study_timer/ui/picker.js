@@ -38,7 +38,7 @@ function picker({ id, label, onpick, onmake, cls = '' }) {
     }
     const input = h('input', { type: 'text', role: 'combobox', autocomplete: 'off', 'aria-expanded': 'true', 'aria-controls': listId, 'aria-autocomplete': 'list', 'aria-label': t('entry.find_subject'), placeholder: t('entry.find_subject'), oninput: draw,
       onkeydown: (e) => {
-        if (e.isComposing) return
+        if (composing(e)) return
         const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
         if (step) { at = (at + step + options.length) % options.length; mark() }
         else if (e.key === 'Enter') take(options[at])

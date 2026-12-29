@@ -251,6 +251,12 @@ fn held(v: Value, name: impl Fn(&str) -> &str) -> Rpc {
     }
 }
 
+/// A whole number, or nothing when none is given. 45.0 is one.
+fn whole(v: &Value, name: &str) -> Out<Option<i64>> {
+    let read = v.as_i64().or_else(|| v.as_f64().filter(|n| n.fract() == 0.0 && n.abs() < 1e9).map(|n| n as i64));
+    if v.is_null() || read.is_some() { Ok(read) } else { Err(tell(format!("`{name}` must be a whole number, not {v}."))) }
+}
+
 fn entry_field(field: &str) -> &str {
     if field == "length" { "minutes" } else { field }
 }
@@ -336,7 +342,7 @@ impl Desk<'_> {
             shown["over_24_hours"] = run["over_day"].clone();
         }
         let said = if run.is_null() { "The timer is not running.".into() } else { format!("Measuring {} for {}.", self.name(run), self.ctx.dur(run["secs"].as_i64().unwrap_or(0))) };
-        done(said, json!({ "running": shown, "today": sum("today", "in_today"), "week": sum("week", "in_week"), "week_from": state["week_from"], "now": format!("{} {}", state["today"].as_str().unwrap_or_default(), clock::hm(self.ctx.now)) }))
+        done(said, json!({ "running": shown, "sample": state["sums"]["sample"], "today": sum("today", "in_today"), "week": sum("week", "in_week"), "week_from": state["week_from"], "now": format!("{} {}", state["today"].as_str().unwrap_or_default(), clock::hm(self.ctx.now)) }))
     }
 
     fn started(&self, v: &Value) -> Rpc {
@@ -377,7 +383,7 @@ impl Desk<'_> {
             "keep" => done("The timer goes on.", json!({ "running": self.entry(&entries::keep(c, ctx)?["entry"]) })),
             _ => {
                 let was = entries::running(c)?.map(|e| self.entry(&e.json(ctx.now)));
-                entries::discard(c)?;
+                entries::discard(c, &Value::Null)?;
                 done("The timer was ended and nothing was recorded.", json!({ "discarded": was }))
             }
         }
@@ -407,7 +413,7 @@ impl Desk<'_> {
             return Err(tell(if update { "`update` needs the `id` of each entry, from study_timer_entries." } else { "`create` takes no `id`; `update` changes an entry." }));
         }
         let mut form = json!({ "subject_id": null, "memo": "", "secs": null });
-        if let Some(id) = v["id"].as_i64() {
+        if let Some(id) = whole(&v["id"], "id")? {
             let e = entries::get(self.c, id)?.json(self.ctx.now);
             for k in ["id", "date", "from", "secs", "subject_id", "memo"] {
                 form[k] = e[k].clone();
@@ -418,7 +424,7 @@ impl Desk<'_> {
                 form[k] = v[k].clone();
             }
         }
-        if let Some(n) = v["minutes"].as_i64() {
+        if let Some(n) = whole(&v["minutes"], "minutes")? {
             form["secs"] = json!(n.saturating_mul(MINUTE));
         }
         if v.get("subject").is_some() {
@@ -505,7 +511,7 @@ impl Desk<'_> {
         let total = self.time(&v["total"]);
         done(
             format!("{} from {} to {}.", total["time"].as_str().unwrap_or_default(), v["from"].as_str().unwrap_or_default(), v["to"].as_str().unwrap_or_default()),
-            json!({ "from": v["from"], "to": v["to"], "total": total, "average_a_day": self.time(&v["average"]), "days_studied": v["studied"], "days_counted": v["of"],
+            json!({ "from": v["from"], "to": v["to"], "sample": v["sample"], "total": total, "average_a_day": self.time(&v["average"]), "days_studied": v["studied"], "days_counted": v["of"],
                 "by_day": list("bars").map(bar).collect::<Vec<_>>(), "by_subject": list("subjects").map(subject).collect::<Vec<_>>(), "entries": list("entries").map(|e| self.entry(e)).collect::<Vec<_>>(),
                 "running_not_counted": if v["running"].is_null() { Value::Null } else { self.time(&v["running"]) }, "next": self.next(&v["next"]) }),
         )
@@ -588,7 +594,7 @@ impl Desk<'_> {
             }
             _ => {
                 let mut set = json!({ "on": args["include"], "date": args["date"], "from": args["from"], "to": args["to"], "memo": args["memo"] });
-                if let Some(n) = args["minutes"].as_i64() {
+                if let Some(n) = whole(&args["minutes"], "minutes")? {
                     set["length"] = json!(n.to_string());
                 }
                 set["subject"] = match &args["subject"] {
@@ -614,7 +620,8 @@ impl Desk<'_> {
             _ => "What was written for the period.",
         };
         let did = |d: &Value| json!({ "subject": d["name"], "text": d["text"], "entries": d["entries"] });
-        done(said, json!({ "state": state, "from": from, "to": to, "line": v["line"], "did": v["did"].as_array().into_iter().flatten().map(did).collect::<Vec<_>>(), "next": self.next(&v["next"]),
+        let sample = entries::between(self.c, p.from, p.to)?.iter().any(|e| e.sample);
+        done(said, json!({ "state": state, "from": from, "to": to, "sample": sample, "line": v["line"], "did": v["did"].as_array().into_iter().flatten().map(did).collect::<Vec<_>>(), "next": self.next(&v["next"]),
             "written": format!("{} {}", s(&v, "at_day"), s(&v, "at_time")).trim(), "entries_changed_since": v["changed"], "failed": v["failed"] }))
     }
 

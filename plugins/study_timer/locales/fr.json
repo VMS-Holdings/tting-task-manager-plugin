@@ -319,6 +319,7 @@
     "not_running": "Le chrono ne tourne pas.",
     "need_end": "Plus de 24 heures se sont écoulées. Indiquez l’heure de fin.",
     "other_running": "Impossible d’annuler : une autre séance a déjà démarré.",
+    "switched": "Une autre séance a démarré entre-temps.",
     "gone": "Cet élément a été supprimé entre-temps.",
     "review_empty": "Aucune séance sur cette période.",
     "review_long": "Le bilan porte sur 31 jours au maximum.",

@@ -135,31 +135,75 @@ struct Item {
     unsure: Vec<(&'static str, &'static str)>,
 }
 
-/// The latest such day that is not after today.
-fn day_said(v: &Value, today: NaiveDate) -> Option<NaiveDate> {
-    if let (Some(month), Some(day)) = (v["month"].as_u64(), v["day_of_month"].as_u64()) {
-        return words::month_day(today, month as u32, day as u32);
-    }
-    if let Some(n) = WEEKDAYS.iter().position(|w| v["weekday"] == **w) {
-        return Some(words::weekday(today, n as i64));
-    }
-    v["days_ago"].as_i64().filter(|n| (0..=366).contains(n)).map(|n| clock::shift(today, -n))
+/// The week that the note is telling of.
+enum Telling {
+    This,
+    /// The week before, with the day of it that was told last.
+    Last(NaiveDate),
+    Unread,
 }
 
-fn item(v: &Value, today: NaiveDate) -> Item {
+/// The latest such day that is not after today, and whether the note leaves no doubt about it. The model gives no week, so the words of the note do.
+fn day_said(v: &Value, ctx: &Ctx, week: &mut Telling) -> (Option<NaiveDate>, bool) {
+    let today = ctx.today();
+    let weekday = WEEKDAYS.iter().position(|w| v["weekday"] == **w).map(|n| n as i64);
+    let day = if let (Some(month), Some(day)) = (v["month"].as_u64(), v["day_of_month"].as_u64()) {
+        words::month_day(today, month as u32, day as u32)
+    } else if let Some(n) = weekday {
+        let Telling::Last(upto) = week else { return (Some(words::weekday(today, n)), matches!(week, Telling::This)) };
+        // The last day of that week and the six before it hold every weekday once.
+        let day = words::weekday(clock::shift(ctx.week_from(today), -1), n);
+        let sure = day >= *upto;
+        if sure {
+            *upto = day;
+        }
+        return (Some(day), sure);
+    } else {
+        v["days_ago"].as_i64().filter(|n| (0..=366).contains(n)).map(|n| clock::shift(today, -n))
+    };
+    if day.is_none() {
+        return (None, matches!(week, Telling::This) || v["follows"] == true);
+    }
+    *week = Telling::This;
+    (day, true)
+}
+
+fn item(v: &Value, ctx: &Ctx, week: &mut Telling) -> Item {
+    let (day, sure) = day_said(v, ctx, week);
     let minutes = |k: &str| v[k].as_i64().filter(|n| (1..=1440).contains(n)).map(|n| n * MINUTE);
     Item {
         quote: s(v, "quote"),
         subject: s(v, "subject"),
         memo: s(v, "memo"),
-        day: day_said(v, today),
+        day,
         start: Said::read(v, "start", "start_half"),
         end: Said::read(v, "end", "end_half"),
         secs: minutes("minutes"),
         rest: minutes("rest_minutes").unwrap_or(0),
         follows: v["follows"] == true,
-        unsure: vec![],
+        unsure: if sure { vec![] } else { vec![("date", "check.no_day")] },
     }
+}
+
+/// The items whose quote is in the text.
+fn items(ctx: &Ctx, text: &str, found: &[Value]) -> Vec<Item> {
+    let whole = squeeze(text);
+    let (mut out, mut upto, mut week) = (vec![], 0, Telling::This);
+    for v in found {
+        let quote = squeeze(&s(v, "quote"));
+        let Some(at) = whole[upto..].find(&quote).map(|n| upto + n).or_else(|| whole.find(&quote)).filter(|_| !quote.is_empty()) else { continue };
+        let end = at + quote.len();
+        // The words between two quotes hold for the second: "지난주에는 이랬어. 월요일에 …".
+        match words::week(&whole[upto.min(at)..end].to_lowercase()) {
+            Some(words::Week::This) => week = Telling::This,
+            Some(words::Week::Last) => week = Telling::Last(NaiveDate::MIN),
+            Some(words::Week::Unread) => week = Telling::Unread,
+            None => {}
+        }
+        out.push(item(v, ctx, &mut week));
+        upto = end;
+    }
+    out
 }
 
 fn squeeze(text: &str) -> String {
@@ -210,27 +254,46 @@ fn settle(c: &Connection, ctx: &Ctx, before: &[Row], later: &[(i64, i64)], item:
     let net = |secs: i64| Some(secs - item.rest).filter(|n| *n > 0);
     let half_key = |minute: i64| if minute >= 720 { "check.pm" } else { "check.am" };
     let mut secs = item.secs;
+    let quote: Vec<char> = clock::plain(&item.quote).chars().collect();
+    let part = words::part(&quote);
     let start = match (item.start, item.end) {
         (Some(start), end) => {
-            let (from, key) = start.guess(day, ctx.now);
+            // An end that is known tells the start: the nearest such time before it.
+            let known = end.filter(|e| start.sure().is_none() && matches!(e.half, Half::Am | Half::Pm)).and_then(|e| e.sure());
+            let (from, key) = known.map_or_else(
+                || start.guess(day, ctx.now),
+                |to| {
+                    let from = (to - (to - start.hour * 60 - start.minute - 1).rem_euclid(720) - 1).rem_euclid(1440);
+                    (from, Some(half_key(from)))
+                },
+            );
             if let Some(key) = key {
                 check("from", key, json!({}));
             }
-            let at = clock::at(day, from);
+            let mut to = None;
             if let Some(end) = end {
                 // Without a half, the first such time after the start. "아침 9시부터 12시까지" comes back with both in the morning: an end before the start only took over its half.
                 let next = (from + (end.hour * 60 + end.minute - from - 1).rem_euclid(720) + 1) % 1440;
                 let taken_over = |to: i64| to < from && start.half == end.half && matches!(end.half, Half::Am | Half::Pm);
-                let to = match end.sure() {
+                to = Some(match end.sure() {
                     Some(to) if taken_over(to) => {
                         check("to", half_key(next), json!({}));
                         next
                     }
                     Some(to) => to,
                     None => next,
-                };
-                secs = (to != from).then(|| clock::at(clock::shift(day, i64::from(to < from)), to) - at);
+                });
             }
+            let span = |day: NaiveDate| {
+                let at = clock::at(day, from);
+                let secs = to.map_or(item.secs, |to| (to != from).then(|| clock::at(clock::shift(day, i64::from(to < from)), to) - at));
+                (at, secs)
+            };
+            // "어제 밤 12시" is the first minute of today, unless that is still to come.
+            let night = from < 360 && start.sure().is_some() && part.is_some_and(words::ends_tomorrow);
+            let next = Some(span(clock::shift(day, 1))).filter(|(at, secs)| night && at + secs.unwrap_or(0) <= ctx.now);
+            let (at, took) = next.unwrap_or_else(|| span(day));
+            secs = took;
             Some(at)
         }
         (None, Some(end)) if secs.is_some() => {
@@ -258,8 +321,7 @@ fn settle(c: &Connection, ctx: &Ctx, before: &[Row], later: &[(i64, i64)], item:
             } else {
                 let taken: Vec<(i64, i64)> = before.iter().filter_map(|r| Some((r.start, end_of(r)?))).chain(later.iter().copied()).collect();
                 let joined = before.iter().rev().filter(|r| clock::day_of(r.start) == day).find_map(end_of);
-                let quote: Vec<char> = clock::plain(&item.quote).chars().collect();
-                let (at, key, free) = place(c, ctx, day, secs.unwrap_or(MINUTE), words::part(&quote), joined, &taken)?;
+                let (at, key, free) = place(c, ctx, day, secs.unwrap_or(MINUTE), part, joined, &taken)?;
                 placed = free;
                 (at, key)
             };
@@ -312,11 +374,9 @@ pub fn read(app: &App, c: &Connection, ctx: &Ctx, text: &str) -> Out<Read> {
     let Some(found) = app.ask(SYSTEM, &input, &schema(), |v| v["items"].as_array().cloned()) else {
         return Ok(Read { by: "rules", dropped: 0, rows: by_rules(c, ctx, &subjects, text)? });
     };
-    let whole = squeeze(text);
-    let all: Vec<Item> = found.iter().take(ROWS).map(|v| item(v, today)).collect();
-    let asked = all.len();
-    let real: Vec<Item> = all.into_iter().filter(|i| !i.quote.is_empty() && whole.contains(&squeeze(&i.quote))).collect();
-    Ok(Read { by: "model", dropped: asked - real.len(), rows: settle_all(c, ctx, real.into_iter())? })
+    let asked = &found[..found.len().min(ROWS)];
+    let real = items(ctx, text, asked);
+    Ok(Read { by: "model", dropped: asked.len() - real.len(), rows: settle_all(c, ctx, real.into_iter())? })
 }
 
 // ---- without the model
@@ -375,6 +435,11 @@ fn length_at(text: &[char], i: usize) -> Option<(i64, usize)> {
     clock::units(&text[i..]).filter(|(secs, _)| (1..=12 * HOUR).contains(secs))
 }
 
+/// Whether the end only comes after the start on a clock of 12 hours: "11:00~1:00".
+fn by_12_hours(start: Said, end: Said) -> bool {
+    start.hour <= 12 && end.hour >= 1 && end.hour * 60 + end.minute < start.hour * 60 + start.minute
+}
+
 /// Times and lengths in the order of the text. A length that only repeats the times before it is left out.
 fn measures(text: &[char]) -> Vec<Found<Took>> {
     let mut found: Vec<Found<Took>> = vec![];
@@ -385,7 +450,8 @@ fn measures(text: &[char]) -> Vec<Found<Took>> {
         if let Some((from, to, n)) = times(&text[i..]) {
             found.push(Found { at: i, end: i + n, is: Took::Times(from, to) });
         } else if let Some((secs, n)) = length_at(text, i) {
-            let repeats = |f: &Found<Took>| matches!(f.is, Took::Times(a, b) if (b.hour * 60 + b.minute - a.hour * 60 - a.minute).rem_euclid(1440) * MINUTE == secs);
+            let round = |a: Said, b: Said| if by_12_hours(a, b) { 720 } else { 1440 };
+            let repeats = |f: &Found<Took>| matches!(f.is, Took::Times(a, b) if (b.hour * 60 + b.minute - a.hour * 60 - a.minute).rem_euclid(round(a, b)) * MINUTE == secs);
             if !found.last().is_some_and(repeats) {
                 found.push(Found { at: i, end: i + n, is: Took::Secs(secs) });
             }
@@ -477,9 +543,12 @@ fn sessions(ctx: &Ctx, subjects: &[Subject], piece: &str, day: &mut Option<Day>)
         match m.is {
             Took::Secs(secs) => item.secs = Some(secs),
             Took::Times(start, end) => {
-                let pm = words::part(&letters[from..to]).is_some_and(|part| words::is_pm(part, start.hour));
-                let half = |t: Said, half: Half| if pm && (1..=12).contains(&t.hour) { Said { half, ..t } } else { t };
-                (item.start, item.end) = (Some(half(start, Half::Pm)), Some(half(end, Half::Unknown)));
+                let part = words::part(&letters[from..to]);
+                let pm = part.is_some_and(|part| words::is_pm(part, start.hour));
+                let midnight = start.hour == 12 && part.is_some_and(words::has_midnight);
+                let half = |t: Said, half: Half| if (1..=12).contains(&t.hour) { Said { half, ..t } } else { t };
+                item.start = Some(if pm { half(start, Half::Pm) } else if midnight { half(start, Half::Am) } else { start });
+                item.end = Some(if pm || midnight || by_12_hours(start, end) { half(end, Half::Unknown) } else { end });
             }
         }
         found.push(item);

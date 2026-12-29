@@ -121,7 +121,7 @@ addEventListener('message', (e) => {
 // WebKit does not focus a pressed button, and the panel has to know where to go back to.
 addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }) }, true)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.isComposing) return
+  if (e.key !== 'Escape' || composing(e)) return
   POP ? shutPop(true) : closePanel()
 })
 watch()

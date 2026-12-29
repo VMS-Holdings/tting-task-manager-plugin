@@ -319,6 +319,7 @@
     "not_running": "The timer isn’t running.",
     "need_end": "It’s been over 24 hours. Enter an end time.",
     "other_running": "Couldn’t undo because another timer has started.",
+    "switched": "Another timer has started in the meantime.",
     "gone": "This has already been deleted.",
     "review_empty": "No entries in this period.",
     "review_long": "You can look back at up to 31 days.",

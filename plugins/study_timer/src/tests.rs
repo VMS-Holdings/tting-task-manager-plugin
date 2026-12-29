@@ -95,6 +95,7 @@ fn settles_times_that_a_clock_change_skips_or_repeats() {
     assert_eq!(clock::settle(time(2, 10), skips), plain(time(3, 0)));
     assert_eq!(clock::settle(time(1, 59), skips), plain(time(1, 59)));
     assert_eq!(clock::settle(time(2, 30), |t| LocalResult::Ambiguous(plain(t), plain(t) + HOUR)), plain(time(2, 30)));
+    assert_eq!(clock::settle(time(2, 30), |t| LocalResult::Ambiguous(plain(t) + HOUR, plain(t))), plain(time(2, 30)));
     assert_eq!(clock::settle(time(2, 30), |_| LocalResult::None), plain(time(2, 30)));
 }
 
@@ -1064,4 +1065,236 @@ fn has_every_text_it_writes_in_every_language() {
             assert_ne!(texts.t(lang, key, &[]), key, "{lang}");
         }
     }
+}
+
+// ---- what a review of the first version found
+
+#[test]
+fn never_gives_a_number_to_something_else() {
+    let app = App::test("ko", NOW);
+    let first = subject(&app, "화학", None);
+    let id = entry(&app, Some(first), "2026-12-29", "09:00", 30)["entry"]["id"].clone();
+    call(&app, "subject.delete", json!({ "id": first, "with_entries": true }));
+    let second = subject(&app, "물리", None);
+    assert_ne!((json!(first), id), (json!(second), entry(&app, Some(second), "2026-12-29", "09:00", 30)["entry"]["id"].clone()));
+    assert_ne!(first, second);
+}
+
+/// What is read without the model from a text: on or off, day, times and length of each row.
+fn by_rules(app: &Arc<App>, text: &str) -> Vec<String> {
+    *lock(&app.host.stand_in) = Some(Arc::new(|_| Err("busy".into())));
+    call(app, "draft.read", json!({ "text": text, "replace": true }));
+    state(app)["draft"]["rows"].as_array().unwrap().iter().map(|r| format!("{} {} {}", if r["on"] == true { "on" } else { "off" }, span(r), show(app, &r["secs"]))).collect()
+}
+
+#[test]
+fn reads_a_12_hour_clock_without_the_model() {
+    let app = App::test("ko", NOW);
+    subject(&app, "수학", None);
+    for (text, row) in [
+        ("어제 11:00~1:00 수학", "on 2026-12-29 11:00~13:00 2시간"),
+        ("어제 11:00~1:00 2시간 수학", "on 2026-12-29 11:00~13:00 2시간"),
+        ("어제 점심 12:00~1:00 수학", "on 2026-12-29 12:00~13:00 1시간"),
+        ("어제 새벽 12:30~2:00 수학", "on 2026-12-29 00:30~02:00 1시간 30분"),
+        ("어제 밤 11:00~1:00 2시간 수학", "on 2026-12-29 23:00~01:00 2시간"),
+        ("어제 밤 12:00~1:00 수학", "on 2026-12-30 00:00~01:00 1시간"),
+        ("昨晚12:00~1:00 수학", "on 2026-12-30 00:00~01:00 1시간"),
+        ("어제 23:00~1:00 수학", "on 2026-12-29 23:00~01:00 2시간"),
+        ("어제 19:00~20:30 수학", "on 2026-12-29 19:00~20:30 1시간 30분"),
+    ] {
+        assert_eq!(by_rules(&app, text), [row], "{text}");
+    }
+}
+
+#[test]
+fn reads_half_hours_and_leaves_other_numbers_alone() {
+    let min = |n: i64| Some(n * MINUTE);
+    for text in ["1시간 반", "1시간반", "1時間半", "1小时半", "1个半小时", "1 hour and a half", "1 hora y media", "1 heure et demie", "1 hora e meia", "1h y media"] {
+        assert_eq!(clock::read_length(text), min(90), "{text}");
+    }
+    assert_eq!(clock::read_length("1 hour 20"), min(80));
+    for text in ["1시간 반복", "1시간 반 20분", "30분 반"] {
+        assert_eq!(clock::read_length(text), None, "{text}");
+    }
+    let app = App::test("ko", NOW);
+    subject(&app, "math", None);
+    for (text, row) in [
+        ("yesterday math 1 hour 20 problems", "on 2026-12-29 09:00~10:00 1시간"),
+        ("yesterday math 1h30 problems", "on 2026-12-29 09:00~10:30 1시간 30분"),
+        ("어제 math 1시간 반", "on 2026-12-29 09:00~10:30 1시간 30분"),
+        ("어제 math 1시간 반 동안", "on 2026-12-29 09:00~10:30 1시간 30분"),
+        ("어제 math 1시간 반복 연습", "on 2026-12-29 09:00~10:00 1시간"),
+        ("어제 math 1시간 반비례", "on 2026-12-29 09:00~10:00 1시간"),
+    ] {
+        assert_eq!(by_rules(&app, text), [row], "{text}");
+    }
+}
+
+/// The rows that a text gives with these items of the model: on or off, day and times, and the checks.
+fn by_model(app: &App, text: &str, items: Vec<Value>) -> Vec<String> {
+    answers(app, json!({ "items": items }));
+    call(app, "draft.read", json!({ "text": text, "replace": true }));
+    state(app)["draft"]["rows"].as_array().unwrap().iter().map(|r| format!("{} {} {:?}", if r["on"] == true { "on" } else { "off" }, span(r), keys(r))).collect()
+}
+
+#[test]
+fn takes_the_start_nearest_before_an_end_it_knows() {
+    let app = App::test("ko", NOW);
+    let one = |start: &str, end: &str, end_half: &str| by_model(&app, "공부", vec![with(said("공부", "", start, end, "unknown"), json!({ "days_ago": 1, "end_half": end_half }))]).remove(0);
+    assert_eq!(one("8:00", "10:00", "pm"), "on 2026-12-29 20:00~22:00 [\"check.pm\"]");
+    assert_eq!(one("9:00", "6:00", "pm"), "on 2026-12-29 09:00~18:00 [\"check.am\"]");
+    assert_eq!(one("11:00", "1:00", "am"), "on 2026-12-29 23:00~01:00 [\"check.pm\"]");
+    assert_eq!(one("8:00", "8:00", "pm"), "on 2026-12-29 08:00~20:00 [\"check.am\"]");
+    assert_eq!(one("8:00", "22:00", "unknown"), "on 2026-12-29 08:00~22:00 [\"check.am\"]");
+}
+
+#[test]
+fn puts_midnight_after_the_evening_it_belongs_to() {
+    let app = App::test("ko", NOW);
+    let one = |text: &str, more: Value| by_model(&app, text, vec![with(said(text, "", "12:00", "1:00", "am"), more)]).remove(0);
+    assert_eq!(one("어제 밤 12시부터 1시까지", json!({ "days_ago": 1 })), "on 2026-12-30 00:00~01:00 []");
+    assert_eq!(one("last night from 12 to 1", json!({ "days_ago": 1 })), "on 2026-12-30 00:00~01:00 []");
+    assert_eq!(one("월요일 밤 12시부터 1시까지", json!({ "weekday": "monday" })), "on 2026-12-29 00:00~01:00 []");
+    assert_eq!(one("어제 새벽 12시부터 1시까지", json!({ "days_ago": 1 })), "on 2026-12-29 00:00~01:00 []");
+    // The next midnight is still to come.
+    assert_eq!(one("오늘 밤 12시부터 1시까지", json!({ "days_ago": 0 })), "on 2026-12-30 00:00~01:00 []");
+    app.set_now("2026-12-30T00:30");
+    assert_eq!(one("어제 밤 12시부터 1시까지", json!({ "days_ago": 1 })), "on 2026-12-29 00:00~01:00 []");
+}
+
+#[test]
+fn counts_a_weekday_of_last_week_from_last_week() {
+    let app = App::test("ko", NOW);
+    let item = |quote: &str, more: Value| with(said(quote, "", "7:00", "8:00", "am"), more);
+    let on = |day: &str| json!({ "weekday": day });
+    let days = |text: &str, items: Vec<Value>| by_model(&app, text, items).iter().map(|r| r.replace(" 07:00~08:00", "")).collect::<Vec<_>>();
+    assert_eq!(days("지난주 월요일에 수학", vec![item("지난주 월요일에 수학", on("monday"))]), ["on 2026-12-21 []"]);
+    assert_eq!(days("I did math last week on Friday", vec![item("math last week on Friday", on("friday"))]), ["on 2026-12-25 []"]);
+    // It holds for the days after it, also when the item does not quote it.
+    assert_eq!(
+        days("지난 주에는 월요일에 수학, 화요일에 영어, 어제는 과학, 월요일에 미술", vec![item("월요일에 수학", on("monday")), item("화요일에 영어", on("tuesday")), item("어제는 과학", json!({ "days_ago": 1 })), item("월요일에 미술", on("monday"))]),
+        ["on 2026-12-21 []", "on 2026-12-22 []", "on 2026-12-29 []", "on 2026-12-28 []"]
+    );
+    assert_eq!(days("지난주 월요일에 수학, 이번 주 월요일에 영어", vec![item("지난주 월요일에 수학", on("monday")), item("이번 주 월요일에 영어", on("monday"))]), ["on 2026-12-21 []", "on 2026-12-28 []"]);
+    // Which week is meant is not told: the person chooses.
+    assert_eq!(days("지난주 금요일에 수학, 월요일에 영어", vec![item("지난주 금요일에 수학", on("friday")), item("월요일에 영어", on("monday"))])[1], "off 2026-12-21 [\"check.no_day\"]");
+    assert_eq!(days("지지난주 월요일에 수학", vec![item("지지난주 월요일에 수학", on("monday"))]), ["off 2026-12-28 [\"check.no_day\"]"]);
+    assert_eq!(days("지난주에 수학", vec![item("지난주에 수학", json!({}))]), ["off 2026-12-30 [\"check.no_day\"]"]);
+}
+
+#[test]
+fn gives_the_reason_of_today_for_what_is_next() {
+    let app = App::test("ko", NOW);
+    let math = subject(&app, "수학", Some(180));
+    entry(&app, Some(math), "2026-12-21", "09:00", 60);
+    answers(&app, json!({ "line": "시작했어요", "did": [], "next": [{ "subject": math, "what": "이어서 풀기", "minutes": 30, "why": "" }] }));
+    let week = json!({ "period": "custom", "from": "2026-12-21", "to": "2026-12-27" });
+    call(&app, "review.write", week.clone());
+    let why = || call(&app, "stats", week.clone())["review"]["next"][0]["why"].clone();
+    assert_eq!(why(), "한 주 목표까지 3시간 남았어요");
+    entry(&app, Some(math), "2026-12-29", "09:00", 60);
+    assert_eq!(why(), "한 주 목표까지 2시간 남았어요");
+    entry(&app, Some(math), "2026-12-29", "12:00", 240);
+    assert_eq!(why(), "");
+}
+
+#[test]
+fn refuses_numbers_that_are_not_whole() {
+    let app = App::test("ko", NOW);
+    let id = entry(&app, None, "2026-12-29", "09:00", 60)["entry"]["id"].as_i64().unwrap();
+    let edit = |row: Value| json!({ "action": "update", "entries": [row] });
+    assert!(refuses(&app, "edit_study_timer_entry", edit(json!({ "id": id.to_string(), "date": "2026-12-29", "from": "11:00", "minutes": 30 }))).contains("`id`"));
+    assert!(refuses(&app, "edit_study_timer_entry", edit(json!({ "id": id, "minutes": 45.5 }))).contains("`minutes`"));
+    let all = call(&app, "entries.list", json!({}));
+    assert_eq!((&all["count"], &all["secs"]), (&json!(1), &json!(HOUR)));
+    assert_eq!(tool(&app, "edit_study_timer_entry", edit(json!({ "id": id, "minutes": 45.0 })))["entries"][0]["minutes"], 45);
+    draft_of(&app, vec![said("공부", "", "7:00", "8:00", "am")]);
+    assert!(refuses(&app, "edit_study_timer_draft", json!({ "action": "update", "row": 0, "minutes": 45.5 })).contains("`minutes`"));
+}
+
+/// Runs in the time zone that `keeps_the_hour_that_comes_twice` sets.
+#[test]
+#[ignore]
+fn in_new_york() {
+    let app = App::test("ko", NOW);
+    // 1 November 2026, 01:30:15 summer time, an hour before the clock shows 01:30 again.
+    let first = 1_793_511_015;
+    assert_eq!(clock::at(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(), 90), first - 15);
+    for start in [first, first + HOUR] {
+        let id = app.write(|c| crate::entries::add(c, None, "", (start, Some(start + 600)), "timer", false, "").map(Value::from)).unwrap();
+        let save = |secs: i64| call(&app, "entry.save", json!({ "id": id, "date": "2026-11-01", "from": "01:30", "secs": secs, "memo": "m" }))["entry"]["start"].clone();
+        assert_eq!(save(600), start);
+        assert_eq!(save(1200), start - 15);
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn keeps_the_hour_that_comes_twice() {
+    let me = std::env::current_exe().unwrap();
+    let ran = std::process::Command::new(me).env("TZ", "America/New_York").args(["--ignored", "--exact", "tests::in_new_york"]).output().unwrap();
+    assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stdout));
+}
+
+#[test]
+fn changes_only_the_run_that_the_screen_shows() {
+    let app = App::test("ko", NOW);
+    let (math, english) = (subject(&app, "수학", None), subject(&app, "영어", None));
+    let shown = call(&app, "timer.start", json!({ "subject_id": math }))["entry"]["id"].clone();
+    app.set_now("2026-12-30T10:20");
+    call(&app, "timer.start", json!({ "subject_id": english, "memo": "단어" }));
+    for (method, args) in [("timer.stop", json!({ "id": shown })), ("timer.discard", json!({ "id": shown })), ("timer.update", json!({ "id": shown, "time": "09:50" })), ("timer.update", json!({ "id": shown, "subject_id": null }))] {
+        assert_eq!(fails(&app, method, args), "error.switched");
+    }
+    // What was being written goes to what it was written for.
+    let v = call(&app, "timer.update", json!({ "id": shown, "memo": "문제집" }));
+    assert_eq!((&v["entry"]["name"], &v["entry"]["memo"], &v["entry"]["secs"]), (&json!("수학"), &json!("문제집"), &json!(20 * MINUTE)));
+    let run = state(&app)["running"].clone();
+    assert_eq!((&run["name"], &run["memo"]), (&json!("영어"), &json!("단어")));
+    call(&app, "timer.stop", json!({ "id": run["id"] }));
+    assert_eq!(call(&app, "timer.update", json!({ "id": run["id"], "memo": "단어 2" }))["entry"]["memo"], "단어 2");
+    call(&app, "entries.delete", json!({ "ids": [run["id"]] }));
+    assert_eq!(fails(&app, "timer.update", json!({ "id": run["id"], "memo": "x" })), "error.gone");
+}
+
+#[test]
+fn keeps_what_was_written_after_the_reading() {
+    let app = App::test("ko", NOW);
+    draft_of(&app, vec![said("공부", "", "7:00", "8:00", "am")]);
+    call(&app, "draft.text", json!({ "text": "공부\n물리도 30분" }));
+    assert_eq!(call(&app, "draft.apply", json!({}))["text"], "공부\n물리도 30분");
+    let d = state(&app)["draft"].clone();
+    assert_eq!((&d["state"], &d["text"], len(&d["rows"])), (&json!("none"), &json!("공부\n물리도 30분"), 0));
+    draft_of(&app, vec![said("공부", "", "8:00", "9:00", "am")]);
+    assert_eq!(call(&app, "draft.apply", json!({}))["text"], "");
+    assert_eq!(state(&app)["draft"]["text"], "");
+}
+
+#[test]
+fn shows_a_change_together_with_its_number() {
+    let app = App::test("ko", NOW);
+    let before = state(&app)["rev"].as_i64().unwrap();
+    let other = app.clone();
+    let writer = std::thread::spawn(move || (0..150).for_each(|n| drop(entry(&other, None, "2026-12-28", &format!("{:02}:{:02}", n / 60, n % 60), 1))));
+    while !writer.is_finished() {
+        let s = state(&app);
+        assert_eq!(s["sums"]["week"], (s["rev"].as_i64().unwrap() - before) * MINUTE);
+    }
+    writer.join().unwrap();
+}
+
+#[test]
+fn tells_an_assistant_when_numbers_hold_made_up_data() {
+    let app = sample(NOW);
+    let holds = |name: &str, args: Value| tool(&app, name, args)["sample"].clone();
+    for day in ["2026-12-29", "2026-11-02"] {
+        let period = json!({ "period": "custom", "from": day, "to": day });
+        let read = with(period.clone(), json!({ "action": "read" }));
+        assert_eq!((holds("study_timer_stats", period), holds("study_timer_review", read)), (json!(day == "2026-12-29"), json!(day == "2026-12-29")));
+    }
+    assert_eq!(holds("study_timer_status", json!({})), true);
+    call(&app, "sample.remove", json!({}));
+    entry(&app, None, "2026-12-29", "09:00", 30);
+    assert_eq!(holds("study_timer_status", json!({})), false);
+    assert_eq!(holds("study_timer_stats", json!({})), false);
 }

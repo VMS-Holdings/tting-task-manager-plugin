@@ -112,7 +112,9 @@ pub fn settle(time: NaiveDateTime, find: impl Fn(NaiveDateTime) -> LocalResult<i
     let quarter = 15 * MINUTE;
     let up = quarter - i64::from(time.num_seconds_from_midnight()) % quarter;
     let tries = std::iter::once(0).chain((0..100).map(|n| up + n * quarter));
-    let found = tries.filter_map(|s| find(time.checked_add_signed(chrono::Duration::seconds(s))?).earliest()).next();
+    // chrono does not always name the earlier one first.
+    let first = |of: LocalResult<i64>| if let LocalResult::Ambiguous(a, b) = of { Some(a.min(b)) } else { of.single() };
+    let found = tries.filter_map(|s| first(find(time.checked_add_signed(chrono::Duration::seconds(s))?))).next();
     found.unwrap_or_else(|| Utc.from_utc_datetime(&time).timestamp())
 }
 
@@ -169,7 +171,29 @@ fn unit(text: &[char]) -> Option<(i64, usize)> {
     all.max_by_key(|(_, n)| *n)
 }
 
-/// A length with units at the start of `text`, largest unit first, and how many letters it takes: `1h 20m`, `1.5시간`, `1h30`.
+/// "And a half", behind an hour.
+const HALF: [&str; 7] = ["반", "半", "and a half", "y media", "et demie", "et demi", "e meia"];
+/// 반 and 半 also begin other words. These may follow 반, and those make 半 another word.
+const AFTER_BAN: [&str; 16] = ["이 ", "도 ", "동안", "정도", "쯤", "가량", "을", "은", "만", "씩", "이나", "이상", "넘", "했", "공부", "걸"];
+const OTHER_HALF: &str = "导導径徑分角";
+
+/// How many letters "and a half" takes at the start of `text`, the spaces before it included.
+fn half(text: &[char]) -> Option<usize> {
+    let from = spaces(text);
+    let here = &text[from..];
+    let starts = |of: &[char], word: &str| word.chars().eq(of.iter().take(word.chars().count()).copied());
+    let word = HALF.iter().find(|w| starts(here, w))?;
+    let n = word.chars().count();
+    let next = here.get(n);
+    let whole = match *word {
+        "반" => next.is_none_or(|c| !c.is_alphanumeric()) || AFTER_BAN.iter().any(|w| starts(&here[n..], w)),
+        "半" => next.is_none_or(|c| !OTHER_HALF.contains(*c)),
+        _ => next.is_none_or(|c| !c.is_alphanumeric()),
+    };
+    whole.then_some(from + n)
+}
+
+/// A length with units at the start of `text`, largest unit first, and how many letters it takes: `1h 20m`, `1.5시간`, `1h30`, `1시간 반`.
 pub fn units(text: &[char]) -> Option<(i64, usize)> {
     let (mut sum, mut used, mut above) = (0, 0, i64::MAX);
     loop {
@@ -184,8 +208,15 @@ pub fn units(text: &[char]) -> Option<(i64, usize)> {
             to += 1 + n;
         }
         let gap = spaces(&text[to..]);
+        // Chinese puts the half inside: `1个半小时`.
+        if above == i64::MAX && ["个半小时", "個半小時"].iter().any(|w| w.chars().eq(text[to + gap..].iter().take(4).copied())) {
+            return Some((whole * HOUR + HOUR / 2, to + gap + 4));
+        }
         let Some((size, n)) = unit(&text[to + gap..]) else {
-            if above == HOUR && part == 0.0 && whole < 60 && text.get(to).is_none_or(|c| !c.is_alphanumeric() && *c != ':') {
+            // Minutes without a unit stand right behind the hour or at the end: "1 hour 20 problems" has none.
+            let ends = text[to..].iter().all(|c| !c.is_alphanumeric());
+            let joined = from == used && text.get(to).is_none_or(|c| !c.is_alphanumeric() && *c != ':');
+            if above == HOUR && part == 0.0 && whole < 60 && (ends || joined) {
                 (sum, used) = (sum + whole * MINUTE, to);
             }
             break;
@@ -195,6 +226,9 @@ pub fn units(text: &[char]) -> Option<(i64, usize)> {
         }
         sum += whole * size + (part * size as f64).round() as i64;
         (used, above) = (to + gap + n, size);
+        if let Some(n) = half(&text[used..]).filter(|_| size == HOUR) {
+            return Some((sum + HOUR / 2, used + n));
+        }
     }
     (above != i64::MAX).then_some((sum, used))
 }

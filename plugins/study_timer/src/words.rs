@@ -44,15 +44,16 @@ fn longest<T: Copy>(text: &[char], at: usize, words: &[(T, &[&str])]) -> Option<
 /// First and last minute of the part of the day.
 pub type Part = (i64, i64);
 
+const DAWN: Part = (0, 360);
 const NIGHT: Part = (1200, 1440);
 const EVENING: Part = (1080, 1440);
 const AFTERNOON: Part = (720, 1080);
 
 const PARTS: [(Part, &[&str]); 5] = [
-    ((0, 360), &["새벽", "未明", "明け方", "凌晨", "madrugada", "dawn"]),
+    (DAWN, &["새벽", "未明", "明け方", "凌晨", "madrugada", "dawn"]),
     ((360, 720), &["아침", "오전", "朝", "午前", "早上", "上午", "morning", "la mañana", "esta mañana", "matin", "manhã"]),
     (AFTERNOON, &["점심", "낮", "오후", "昼", "午後", "中午", "下午", "noon", "afternoon", "mediodía", "tarde", "midi", "après-midi", "meio-dia"]),
-    (EVENING, &["저녁", "夕方", "夜", "晚上", "傍晚", "evening", "noche", "soir", "soirée", "noite"]),
+    (EVENING, &["저녁", "夕方", "夜", "晚上", "昨晚", "今晚", "傍晚", "evening", "noche", "anoche", "soir", "soirée", "noite"]),
     (NIGHT, &["밤", "深夜", "night", "tonight", "nuit"]),
 ];
 /// "Later", not the afternoon.
@@ -84,6 +85,39 @@ pub fn is_pm(part: Part, hour: i64) -> bool {
         NIGHT => (6..=11).contains(&hour),
         _ => false,
     }
+}
+
+/// Whether 12 o'clock is midnight in that part of the day.
+pub fn has_midnight(part: Part) -> bool {
+    matches!(part, DAWN | EVENING | NIGHT)
+}
+
+/// Whether the part of the day goes on after midnight: the night of the 1st at 0:30 is the 2nd.
+pub fn ends_tomorrow(part: Part) -> bool {
+    matches!(part, EVENING | NIGHT)
+}
+
+// ---- the week
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Week {
+    This,
+    Last,
+    /// Further back, in a way that is not read here.
+    Unread,
+}
+
+/// Without spaces.
+const WEEKS: [(Week, &[&str]); 3] = [
+    (Week::This, &["이번주", "今週", "这周", "這週", "本周", "这星期", "thisweek", "estasemana", "cettesemaine", "nestasemana"]),
+    (Week::Last, &["지난주", "저번주", "先週", "上周", "上週", "上星期", "上个星期", "上個星期", "上礼拜", "lastweek", "semanapasada", "semainedernière", "semanapassada"]),
+    (Week::Unread, &["지지난주", "저저번주", "2주전", "이주전", "先々週", "先先週", "上上周", "上上星期", "weekbeforelast", "weeksago"]),
+];
+
+/// The week that a text names last. The text comes in lower case, without spaces.
+pub fn week(text: &str) -> Option<Week> {
+    let places = WEEKS.iter().flat_map(|(week, words)| words.iter().filter_map(move |w| Some((text.rfind(w)? + w.len(), w.len(), *week))));
+    places.max_by_key(|(end, len, _)| (*end, *len)).map(|x| x.2)
 }
 
 // ---- the day

@@ -6,10 +6,10 @@ let W = null
 function openWrite() {
   const d = S.draft
   const box = h('textarea', { id: 'text', rows: 4, placeholder: t('write.placeholder'), oninput: () => { clearTimeout(W.wait); W.wait = setTimeout(keepText, 600); drawWriteBar() }, onblur: () => keepText(),
-    onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) readText() } })
+    onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composing(e)) readText() } })
   setBox(box, d.text)
   if (S.sample.hint && !d.text) box.value = t('sample.text')
-  W = { box, bar: h('div', { class: 'bar' }), draft: h('div', { id: 'draft' }), foot: h('footer', { hidden: true }), rows: new Map(), editing: Promise.resolve(), was: null }
+  W = { box, bar: h('div', { class: 'bar' }), draft: h('div', { id: 'draft' }), foot: h('footer', { hidden: true }), rows: new Map(), editing: Promise.resolve(), keeping: Promise.resolve(), was: null }
   openPanel({
     title: t('write.title'), wide: true, first: box, onclose: () => { keepText(); W = null },
     body: [h('div', { id: 'composer' }, h('label', { class: 'field' }, h('span', { class: 'name' }, t('write.label')), box), W.bar), h('p', { class: 'hint' }, t('write.sent_to_ai')), W.draft],
@@ -28,10 +28,10 @@ function keepText() {
   clearTimeout(W.wait)
   const { box } = W, text = box.value
   // Text put in as an example is not the person's until they use it.
-  if (text === box.was || (text === t('sample.text') && !box.was) || letters(text) > MAX) return
+  if (text === box.was || (text === t('sample.text') && !box.was) || letters(text) > MAX) return W.keeping
   box.was = text
   noteText(text)
-  call('draft.text', { text }).catch(sayError)
+  return W.keeping = call('draft.text', { text }).catch(sayError)
 }
 function drawWriteBar() {
   const n = letters(W.box.value), long = n > MAX, reading = S.draft.state === 'reading'
@@ -107,7 +107,7 @@ function draftRow({ row }) {
   }
   const box = {
     date: input('date', h('input', { type: 'date', max: S.today })), from: input('from', timeBox(), tidyTime), to: input('to', timeBox(), tidyTime),
-    length: input('length', h('input', { type: 'text', autocomplete: 'off', title: t('dur.examples') })), memo: input('memo', h('textarea', { rows: 1, maxlength: 200, oninput: () => grow(box.memo), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); box.memo.blur() } } })),
+    length: input('length', h('input', { type: 'text', autocomplete: 'off', title: t('dur.examples') })), memo: input('memo', h('textarea', { rows: 1, maxlength: 200, oninput: () => grow(box.memo), onkeydown: (e) => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); box.memo.blur() } } })),
   }
   new ResizeObserver(() => grow(box.memo)).observe(box.memo)
   const on = h('input', { type: 'checkbox', onchange: () => send({ on: on.checked }) })
@@ -123,7 +123,7 @@ function draftRow({ row }) {
     put('subject', now.is_new && h('span', { class: 'tag' }, t('write.new_subject')), now.restores && h('span', { class: 'mark' }, t('write.restores')), ...mark(['subject']))
     put('memo', ...mark(['memo']))
     put('row', now.there && h('span', { class: 'tag' }, t('write.there')), now.overlap > 0 && h('span', { class: 'warn' }, t('list.overlap', { time: dur(now.overlap) })), ...mark(['row']), now.quote && quote)
-    for (const [k, el] of Object.entries(box)) wrong[k] ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    for (const [k, el] of Object.entries({ ...box, subject: subject.button })) wrong[k] ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
   }
   const quote = h('details', {}, h('summary', {}, t('write.show_quote')), h('q'))
   const cell = (name, ...x) => h('div', { class: 'cell ' + name }, x, name !== 'memo' && note[name])
@@ -146,9 +146,13 @@ function applyDraft() {
   return run('apply', async () => {
     await W.editing
     if ([...W.rows.values()].some((r) => Object.values(r.wrong).some(Boolean))) return W.draft.querySelector('[aria-invalid]')?.focus()
-    const { n, secs, batch } = await call('draft.apply')
-    W.box.was = W.box.value = ''
-    shutPanel()
+    await keepText()
+    const { n, secs, batch, text } = await call('draft.apply')
+    // What was written after the reading is in no entry: it stays, with the panel.
+    if (W) {
+      if (W.box.value === W.box.was) setBox(W.box, text)
+      W.box.value ? W.box.focus() : shutPanel()
+    }
     say(t('write.applied', { n, time: dur(secs) }), undoable(() => run('undo', async () => { await call('draft.undo', { batch }); say(t('write.undone')) })))
   })
 }

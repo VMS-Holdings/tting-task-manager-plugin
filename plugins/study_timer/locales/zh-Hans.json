@@ -319,6 +319,7 @@
     "not_running": "现在没有在计时。",
     "need_end": "已超过 24 小时，请填写结束时间。",
     "other_running": "期间开始了其他计时，无法撤销。",
+    "switched": "期间开始了其他计时。",
     "gone": "期间已被删除。",
     "review_empty": "这段时间没有记录。",
     "review_long": "最多可以回顾 31 天。",

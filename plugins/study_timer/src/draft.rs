@@ -162,7 +162,7 @@ pub fn read(app: &App, job: &str, text: &str) {
         }
         let next = match found {
             Ok(r) if !r.rows.is_empty() => {
-                json!({ "state": "ready", "text": was["text"], "by": r.by, "dropped": r.dropped, "rows": r.rows.iter().map(Row::kept).collect::<Vec<_>>() })
+                json!({ "state": "ready", "text": was["text"], "read": text, "by": r.by, "dropped": r.dropped, "rows": r.rows.iter().map(Row::kept).collect::<Vec<_>>() })
             }
             Ok(r) if r.by == "model" => json!({ "state": "nothing", "text": was["text"], "by": r.by, "dropped": r.dropped }),
             _ => only_text(&was, "failed"),
@@ -240,9 +240,9 @@ pub fn update(c: &Connection, ctx: &Ctx, n: Option<u64>, set: &Value) -> Rpc {
     Ok(json!({ "draft": json(c, ctx)? }))
 }
 
-/// Adds the checked rows as entries, with the subjects they need.
+/// Adds the checked rows as entries, with the subjects they need. A text that was changed after it was read stays, and comes back as `text`.
 pub fn apply(c: &Connection, ctx: &Ctx) -> Rpc {
-    let (_, rows) = kept(c)?;
+    let (v, rows) = kept(c)?;
     let chosen: Vec<&Row> = rows.iter().filter(|r| r.goes_in(ctx)).collect();
     if chosen.is_empty() {
         return Err(user("error.nothing_checked"));
@@ -268,8 +268,10 @@ pub fn apply(c: &Connection, ctx: &Ctx) -> Rpc {
     }
     db::put_setting(c, "restored", &json!({ "batch": batch, "ids": restored }))?;
     db::put_setting(c, "wrote", &json!(true))?;
-    keep(c, &Value::Null)?;
-    Ok(json!({ "n": chosen.len(), "secs": total, "batch": batch }))
+    let (now, read) = (s(&v, "text"), s(&v, "read"));
+    let left = if now == read { "" } else { &now };
+    keep(c, &if left.is_empty() { Value::Null } else { only_text(&v, "none") })?;
+    Ok(json!({ "n": chosen.len(), "secs": total, "batch": batch, "text": left }))
 }
 
 pub fn discard(c: &Connection) -> Rpc {

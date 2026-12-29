@@ -253,5 +253,59 @@
  },
  "marketing": {
   "note": "https://www.instagram.com/reel/C8sampleTofu/ @tenpm.table 1,2 mi de visualizações, costuma ter 40 mil. Primeira frase “Só sobrou um bloco de tofu na geladeira?”. Cozinha apagada, só com a luz da geladeira. Abre a geladeira vazia, o tofu sai andando como um gigante, vira um prato pronto na frigideira e termina com uma mordida. Vídeo com IA"
+ },
+ "sellbird": {
+  "sender": "Lua Prado",
+  "company": "Barquinho Software",
+  "product": "Barquinho Agenda",
+  "description": "Uma página em que os pacientes do dentista escolhem um horário livre.",
+  "benefits": [
+   "Menos ligações para marcar consulta",
+   "Consultas marcadas até de noite"
+  ],
+  "pricing": "R$ 99 por mês, primeiro mês grátis",
+  "offer": "Uma página de agendamento grátis, feita para a clínica, para eles verem",
+  "role": "Fundação e vendas",
+  "titles": [
+   "owner",
+   "office manager"
+  ],
+  "place": "Curitiba, Brazil",
+  "people": [
+   [
+    "Odonto Lebre da Lua",
+    "Ariel Campos",
+    "Direção"
+   ],
+   [
+    "Odonto Folha de Salgueiro",
+    "Duda Nogueira",
+    "Recepção"
+   ],
+   [
+    "Odonto Alto da Nuvem",
+    "Noah Teles",
+    "Direção"
+   ],
+   [
+    "Odonto Riacho Claro",
+    "Cris Amaral",
+    "Recepção"
+   ]
+  ],
+  "about": "Um dentista de bairro para a família. Só marca consulta por telefone.",
+  "mails": [
+   [
+    "Menos ligações para marcar consulta",
+    "Olá, Ariel!\n\nVi no site que as consultas são marcadas só por telefone. Imagino que cheguem muitas ligações durante os atendimentos.\n\nO Barquinho Agenda é uma página em que cada paciente escolhe um horário livre. Posso preparar uma, grátis, para a Odonto Lebre da Lua e mostrar?\n\nLua Prado"
+   ],
+   [
+    "As ligações de sábado",
+    "Olá, Duda!\n\nO site avisa que aos sábados é difícil falar por telefone. Quando os pacientes escolhem o horário pela internet, essas ligações diminuem.\n\nPosso mostrar a página em dez minutos?\n\nLua Prado"
+   ]
+  ],
+  "ask": "Gostei da página de agendamento. Quanto custa por mês?",
+  "draft": "Agradeço por olhar. Custa R$ 99 por mês e o primeiro mês é grátis. Posso mostrar a página em dez minutos nesta semana?",
+  "hand": "Quero conversar por telefone para saber se funciona com o programa que usamos hoje."
  }
 }

@@ -253,5 +253,59 @@
  },
  "marketing": {
   "note": "https://www.instagram.com/reel/C8sampleTofu/ @tenpm.table 1,2 M de visualizaciones, suele tener 40 mil. Primera frase «¿Solo te queda un bloque de tofu en la nevera?». Cocina a oscuras, solo con la luz de la nevera. Abre la nevera vacía, el tofu sale andando como un gigante, se convierte en un plato en la sartén y termina con un bocado. Vídeo con IA"
+ },
+ "sellbird": {
+  "sender": "Sol Arce",
+  "company": "Barquito Software",
+  "product": "Barquito Citas",
+  "description": "Una página donde los pacientes del dentista eligen ellos mismos una hora libre.",
+  "benefits": [
+   "Menos llamadas para pedir cita",
+   "Citas también de noche"
+  ],
+  "pricing": "25 € al mes, el primer mes gratis",
+  "offer": "Una página de citas gratis, hecha para su clínica, para que la vean",
+  "role": "Fundación y ventas",
+  "titles": [
+   "owner",
+   "office manager"
+  ],
+  "place": "Valencia, Spain",
+  "people": [
+   [
+    "Dental Liebre de Luna",
+    "Noa Robledo",
+    "Dirección"
+   ],
+   [
+    "Dental Hoja de Sauce",
+    "Alex Montiel",
+    "Recepción"
+   ],
+   [
+    "Dental Altonube",
+    "Cruz Valverde",
+    "Dirección"
+   ],
+   [
+    "Dental Arroyo Claro",
+    "Paz Olmedo",
+    "Recepción"
+   ]
+  ],
+  "about": "Un dentista familiar de barrio. Solo da citas por teléfono.",
+  "mails": [
+   [
+    "Menos llamadas para pedir cita",
+    "Hola, Noa:\n\nHe visto en su web que solo dan citas por teléfono. Imagino que entran muchas llamadas mientras atienden a los pacientes.\n\nBarquito Citas es una página donde cada paciente elige una hora libre. ¿Le preparo una gratis para Dental Liebre de Luna y se la enseño?\n\nSol Arce"
+   ],
+   [
+    "Las llamadas del sábado",
+    "Hola, Alex:\n\nSu web avisa de que los sábados cuesta contactar por teléfono. Si los pacientes eligen la hora en línea, esas llamadas bajan.\n\n¿Le enseño la página en diez minutos?\n\nSol Arce"
+   ]
+  ],
+  "ask": "Gracias, la página de citas tiene buena pinta. ¿Cuánto cuesta al mes?",
+  "draft": "Gracias por mirarla. Cuesta 25 € al mes y el primer mes es gratis. ¿Se la enseño en diez minutos esta semana?",
+  "hand": "Me gustaría hablar por teléfono para saber si funciona con el programa que usamos ahora."
  }
 }

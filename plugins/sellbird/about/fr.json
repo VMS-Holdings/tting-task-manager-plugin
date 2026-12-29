@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "today": {
+      "title": "Tout, jusqu’à la réponse",
+      "body": "Voyez les e-mails qui attendent votre accord, les conversations qui ont besoin de vous et le nombre d’envois."
+    },
+    "emails": {
+      "title": "Seul ce que vous approuvez part",
+      "body": "Il lit le site de chaque entreprise et écrit à chacune différemment. Vous pouvez modifier ou jeter."
+    },
+    "replies": {
+      "title": "Les réponses sont préparées aussi",
+      "body": "Lisez la réponse écrite par Sellbird et approuvez-la. Les conversations qui ont besoin de vous sont signalées."
+    }
+  },
+  "steps": {
+    "setup": {
+      "title": "Ajoutez votre entreprise et votre messagerie",
+      "body": "Dites ce que vous vendez, dans quels métiers et villes chercher, puis reliez votre messagerie."
+    },
+    "find": {
+      "title": "Cherchez des entreprises ou ajoutez votre liste",
+      "body": "Saisissez une ville et cliquez sur « Chercher ». Certains pays demandent un accord avant tout e-mail publicitaire : vérifiez d’abord."
+    },
+    "approve": {
+      "title": "Lisez un e-mail et cliquez sur « Approuver »",
+      "body": "Une fois Sellbird au travail, les premiers e-mails sont écrits pour vous. Seuls ceux que vous approuvez partent."
+    }
+  },
+  "flow": {
+    "from": {
+      "map": {
+        "title": "La carte ouverte",
+        "body": "OpenStreetMap, par métier et par ville"
+      },
+      "list": {
+        "title": "Votre propre liste",
+        "body": "Des personnes que vous pouvez contacter"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lit les sites des entreprises"
+      },
+      "write": {
+        "title": "Écrit e-mails et réponses"
+      },
+      "approve": {
+        "title": "Vous lisez et approuvez"
+      }
+    },
+    "to": {
+      "sent": {
+        "title": "E-mails envoyés",
+        "body": "Depuis votre messagerie"
+      },
+      "talks": {
+        "title": "Conversations",
+        "body": "Dès que quelqu’un répond"
+      }
+    }
+  }
+}

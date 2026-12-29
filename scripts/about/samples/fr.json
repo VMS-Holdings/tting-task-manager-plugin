@@ -253,5 +253,59 @@
  },
  "marketing": {
   "note": "https://www.instagram.com/reel/C8sampleTofu/ @tenpm.table 1,2 M de vues, 40 000 d’habitude. Première phrase « Plus qu’un bloc de tofu au frigo ? ». Cuisine éteinte, éclairée par le frigo. Il ouvre le frigo vide, le tofu en sort comme un géant, devient un plat dans la poêle, et ça finit sur une bouchée. Vidéo IA"
+ },
+ "sellbird": {
+  "sender": "Lou Vasseur",
+  "company": "Bateau Papier Logiciels",
+  "product": "Bateau Papier Rendez-vous",
+  "description": "Une page où les patients du dentiste choisissent eux-mêmes un créneau libre.",
+  "benefits": [
+   "Moins d’appels pour les rendez-vous",
+   "Des rendez-vous pris même la nuit"
+  ],
+  "pricing": "25 € par mois, premier mois offert",
+  "offer": "Une page de rendez-vous gratuite, faite pour leur cabinet, à regarder",
+  "role": "Fondation et ventes",
+  "titles": [
+   "owner",
+   "office manager"
+  ],
+  "place": "Nantes, France",
+  "people": [
+   [
+    "Cabinet Lièvre de Lune",
+    "Camille Aubrac",
+    "Direction"
+   ],
+   [
+    "Cabinet Feuille de Saule",
+    "Charlie Morvan",
+    "Accueil"
+   ],
+   [
+    "Cabinet Hautnuage",
+    "Sacha Delorme",
+    "Direction"
+   ],
+   [
+    "Cabinet Ruisseau Clair",
+    "Maxime Tillier",
+    "Accueil"
+   ]
+  ],
+  "about": "Un cabinet dentaire de quartier. Rendez-vous par téléphone seulement.",
+  "mails": [
+   [
+    "Moins d’appels pour les rendez-vous",
+    "Bonjour Camille Aubrac,\n\nVotre site indique que les rendez-vous se prennent seulement par téléphone. Cela doit faire beaucoup d’appels pendant les soins.\n\nBateau Papier Rendez-vous est une page où chaque patient choisit un créneau libre. Puis-je en préparer une gratuitement pour le Cabinet Lièvre de Lune et vous la montrer ?\n\nLou Vasseur"
+   ],
+   [
+    "Les appels du samedi",
+    "Bonjour Charlie Morvan,\n\nVotre site prévient que le téléphone est souvent occupé le samedi. Quand les patients choisissent leur créneau en ligne, ces appels diminuent.\n\nPuis-je vous montrer la page en dix minutes ?\n\nLou Vasseur"
+   ]
+  ],
+  "ask": "Merci, la page de rendez-vous est très bien. Combien coûte-t-elle par mois ?",
+  "draft": "Merci de l’avoir regardée. Elle coûte 25 € par mois et le premier mois est offert. Puis-je vous la présenter en dix minutes cette semaine ?",
+  "hand": "J’aimerais en parler au téléphone pour savoir si elle fonctionne avec notre logiciel actuel."
  }
 }

@@ -1,0 +1,58 @@
+{
+  "screens": {
+    "home": {
+      "title": "Les chiffres de l’entreprise sur un seul écran",
+      "body": "Comparez chiffre d’affaires, achats, créances clients, stock, charges de personnel et résultat d’exploitation au mois précédent."
+    },
+    "draft": {
+      "title": "Collez, tout se met en ordre",
+      "body": "L’IA repère dans chaque tableau de quel chiffre et de quel mois il s’agit. Seul ce que vous validez est ajouté."
+    },
+    "profit": {
+      "title": "Mois par mois, poste par poste",
+      "body": "Mettez plusieurs mois côte à côte et voyez quel poste a fait baisser le résultat."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Collez vos rapports et cliquez sur « Lire »",
+      "body": "Vous pouvez coller ensemble compte de résultat, achats, créances clients et stock. Les fichiers CSV, TSV et TXT s’ouvrent aussi."
+    },
+    "apply": {
+      "title": "Vérifiez les chiffres lus et cliquez sur « Ajouter »",
+      "body": "Corrigez les erreurs sur place. Vous pouvez aussi annuler après l’ajout."
+    },
+    "look": {
+      "title": "Cliquez sur « Analyser le mois »",
+      "body": "Découvrez pourquoi les chiffres ont changé et jusqu’à trois points à traiter en premier. Vous pouvez les ajouter à vos tâches."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Rapports épars",
+        "body": "Tableaux copiés d’Excel, messages de chat, CSV, TSV, TXT"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Repérer chaque chiffre et son mois"
+      },
+      "sum": {
+        "title": "Calculer le résultat et le comparer au mois précédent"
+      },
+      "look": {
+        "title": "Expliquer les causes et dire quoi traiter en premier"
+      }
+    },
+    "to": {
+      "screen": {
+        "title": "Suivi de gestion sur un seul écran",
+        "body": "Les données restent enregistrées sur cet ordinateur uniquement"
+      },
+      "todos": {
+        "title": "Liste de tâches"
+      }
+    }
+  }
+}

@@ -3,9 +3,10 @@
 use crate::day;
 use crate::repeat::{Repeat, Unit};
 use crate::rpc::{Out, Rpc, user};
-use crate::when::{self, Days};
+use crate::when::{self, Days, End};
 use chrono::{Duration, NaiveDate};
 use serde_json::{Value, json};
+use std::ops::Range;
 
 pub struct Ctx<'a> {
     pub today: NaiveDate,
@@ -34,12 +35,13 @@ What to give, in the order of the text, at most 50 `events`:
 - A line with two events gives two, also when one is an appointment and the other something to hand in by a day. Several lines about one event (a notice with its name, its time and its place on separate lines, or a mail about one meeting) give one.
 
 Each event:
-- `title`: what it is, in the language of the text, at most 80 characters, without the day, the time and the place label. For a notice, the name of the occasion.
+- `title`: what it is, in the language of the text, at most 80 characters, without the day, the time, how long it takes and the place label. Where a trip goes stays in the title. For a notice, the name of the occasion.
 - `lines`: the numbers of every line it was taken from.
-- `when_text`: the words for the day, the time and the repeat, copied letter for letter from one line, from the first such word to the last. Change, translate and add nothing.
+- `quotes`: the pieces of those lines that speak of this event and of no other, copied letter for letter, whole with its day, its time, what it is, how long it takes and where. One piece for each line; when a line holds several events, only the part about this one.
+- `when_text`: the words for the day, the time and the repeat, copied letter for letter from one line, from the first such word to the last, with the words for when a repeat starts or stops (starting next week, until March). Change, translate and add nothing.
 - `start_date`, `end_date`: YYYY-MM-DD. `end_date` is the last day, the same as `start_date` for one day. A weekday alone is the first one from today on. A date without a year is this year, or next year when it is more than 30 days before today. For something that repeats, the first day from today on.
-- `start_time`, `end_time`: HH:MM on the 24 hour clock, or null when the text gives none. Never make up an end.
-- `place`: copied letter for letter from the text, or null when no place is written.
+- `start_time`, `end_time`: HH:MM on the 24 hour clock, or null when the text gives none. When the text says how long it takes (30 minutes, for 2 hours), `end_time` is the start and that long. Minutes before or after something, every so many minutes, or on the way are not how long it takes. Never make up an end.
+- `place`: where to be, such as a room, a shop or an address, copied letter for letter from the text without its label, or null when none is written.
 - `calendar`: the `id` of the calendar whose name fits best, otherwise the first.
 - `repeat`: null, or `every` (1 to 99), `unit` (day, week, month, year), `weekdays` (1 is Monday, 7 is Sunday; only for weeks, otherwise empty) and `until` (the last day, or null).";
 
@@ -51,9 +53,9 @@ fn schema() -> Value {
         "type": "object", "additionalProperties": false, "required": ["events"],
         "properties": { "events": { "type": "array", "maxItems": EVENTS, "items": {
             "type": "object", "additionalProperties": false,
-            "required": ["title", "lines", "when_text", "start_date", "end_date", "start_time", "end_time", "place", "calendar", "repeat"],
+            "required": ["title", "lines", "quotes", "when_text", "start_date", "end_date", "start_time", "end_time", "place", "calendar", "repeat"],
             "properties": {
-                "title": text, "lines": { "type": "array", "items": int }, "when_text": text,
+                "title": text, "lines": { "type": "array", "items": int }, "quotes": { "type": "array", "items": text }, "when_text": text,
                 "start_date": maybe, "end_date": maybe, "start_time": maybe, "end_time": maybe, "place": maybe, "calendar": int,
                 "repeat": {
                     "type": ["object", "null"], "additionalProperties": false, "required": ["every", "unit", "weekdays", "until"],
@@ -184,43 +186,309 @@ fn read_repeat(v: &Value) -> Option<Repeat> {
     Some(Repeat { every, unit, days, until: text(v, "until").and_then(day::read) })
 }
 
-/// One event the model gave, held against the lines it says it comes from.
-fn checked(ctx: &Ctx, lines: &[&str], v: &Value) -> Option<(Found, Vec<usize>)> {
-    let mut used: Vec<usize> = v["lines"].as_array()?.iter().filter_map(Value::as_u64).filter_map(|n| usize::try_from(n).ok()?.checked_sub(1)).collect();
-    used.retain(|i| lines.get(*i).is_some_and(|l| !l.is_empty()));
-    used.sort_unstable();
-    used.dedup();
-    let source: Vec<&str> = used.iter().map(|i| lines[*i]).collect();
-    if source.is_empty() {
-        return None;
-    }
-    let mut f = Found {
-        title: text(v, "title").unwrap_or_default().to_string(),
-        start: text(v, "start_date").and_then(day::read),
-        end: text(v, "end_date").and_then(day::read),
-        from: text(v, "start_time").and_then(day::read_time),
-        to: text(v, "end_time").and_then(day::read_time),
-        repeat: read_repeat(&v["repeat"]),
-        list: v["calendar"].as_i64().filter(|id| ctx.lists.iter().any(|l| l.0 == *id)),
-        place: text(v, "place").filter(|p| lines.iter().any(|l| l.contains(p))).map(clip),
-        source: source.join("\n"),
-        ..Found::default()
+type Piece = (usize, Range<usize>);
+
+/// An event of the model and the pieces of the text that speak of it.
+struct Told<'a> {
+    said: &'a Value,
+    pieces: Vec<Piece>,
+    words: Option<Piece>,
+}
+
+fn meet(a: &Range<usize>, b: &Range<usize>) -> bool {
+    a.start < b.end && b.start < a.end
+}
+
+/// Where the words are in the line, before all outside of what is taken, and not in the middle of a number.
+fn spot(line: &str, words: &str, taken: &[Range<usize>]) -> Option<Range<usize>> {
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let all: Vec<Range<usize>> = line.match_indices(words).map(|(i, w)| i..i + w.len()).collect();
+    let whole = |r: &&Range<usize>| {
+        !(digit(words.chars().next()) && digit(line[..r.start].chars().next_back()) || digit(words.chars().next_back()) && digit(line[r.end..].chars().next()))
     };
-    let words = text(v, "when_text").filter(|w| source.iter().any(|l| l.contains(w)));
-    match words.map(|w| when::read(w, ctx.today, &ctx.lang)) {
-        Some(read) => reread(ctx, &source, read, &mut f),
-        None => (f.guess_date, f.guess_time) = (true, true),
+    let free = |r: &&Range<usize>| !taken.iter().any(|t| meet(t, r));
+    all.iter().find(|r| whole(r) && free(r)).or_else(|| all.iter().find(whole)).or(all.first()).cloned()
+}
+
+struct Text<'a> {
+    ctx: &'a Ctx<'a>,
+    lines: Vec<&'a str>,
+    sentences: Vec<Vec<Range<usize>>>,
+    seen: Vec<when::Seen>,
+}
+
+impl<'a> Text<'a> {
+    fn new(ctx: &'a Ctx<'a>, lines: Vec<&'a str>) -> Self {
+        let sentences = lines.iter().map(|l| when::sentences(l, &ctx.lang)).collect();
+        let seen = lines.iter().map(|l| when::look(l, ctx.today, &ctx.lang)).collect();
+        Text { ctx, lines, sentences, seen }
     }
-    if f.title.is_empty() {
-        let left = words.map(|w| when::tidy(&source.iter().find(|l| l.contains(w)).map_or(String::new(), |l| l.replacen(w, " ", 1))));
-        f.title = left.filter(|t| !t.is_empty()).unwrap_or_else(|| source[0].to_string());
+
+    fn piece(&self, (i, r): &Piece) -> &'a str {
+        &self.lines[*i][r.clone()]
     }
-    Some((f, used))
+
+    fn sentence(&self, i: usize, at: usize) -> Range<usize> {
+        self.sentences[i].iter().find(|s| at < s.end).cloned().unwrap_or(0..self.lines[i].len())
+    }
+
+    /// Finds the text of every event: what the model quoted, else the sentence with its words, else the whole line.
+    fn told(&self, events: &'a [Value]) -> Vec<Told<'a>> {
+        let mut out: Vec<(Told, Vec<usize>)> = vec![];
+        for said in events {
+            let mut used: Vec<usize> =
+                said["lines"].as_array().into_iter().flatten().filter_map(Value::as_u64).filter_map(|n| usize::try_from(n).ok()?.checked_sub(1)).collect();
+            used.retain(|i| self.lines.get(*i).is_some_and(|l| !l.is_empty()));
+            used.sort_unstable();
+            used.dedup();
+            let mut pieces: Vec<Piece> = vec![];
+            for q in said["quotes"].as_array().into_iter().flatten().filter_map(Value::as_str).flat_map(str::lines).map(str::trim).filter(|q| !q.is_empty()) {
+                let taken = |i: usize| out.iter().flat_map(|(t, _)| &t.pieces).chain(&pieces).filter(|p| p.0 == i).map(|p| p.1.clone()).collect::<Vec<_>>();
+                if let Some(p) = used.iter().find_map(|i| Some((*i, spot(self.lines[*i], q, &taken(*i))?))) {
+                    pieces.push(p);
+                }
+            }
+            if !used.is_empty() {
+                out.push((Told { said, pieces, words: None }, used));
+            }
+        }
+        for e in 0..out.len() {
+            let (told, used) = &out[e];
+            let words = text(told.said, "when_text").and_then(|w| {
+                let quoted = told.pieces.iter().find_map(|(i, r)| spot(&self.lines[*i][r.clone()], w, &[]).map(|at| (*i, r.start + at.start..r.start + at.end)));
+                quoted.or_else(|| used.iter().find_map(|i| Some((*i, spot(self.lines[*i], w, &self.others(&out, e, *i))?))))
+            });
+            let mut pieces = told.pieces.clone();
+            for i in used.iter().filter(|i| !told.pieces.iter().any(|p| p.0 == **i)) {
+                match words.as_ref().filter(|w| w.0 == *i) {
+                    Some((_, at)) => pieces.push((*i, self.clear(self.sentence(*i, at.start), at, &self.others(&out, e, *i)))),
+                    None if self.others(&out, e, *i).is_empty() => pieces.push((*i, 0..self.lines[*i].len())),
+                    None => {}
+                }
+            }
+            if let Some(w) = &words {
+                self.widen(&mut pieces, w, &self.others(&out, e, w.0));
+            }
+            if pieces.is_empty() {
+                pieces.extend(used.iter().map(|i| (*i, 0..self.lines[*i].len())));
+            }
+            pieces.sort_by_key(|p| (p.0, p.1.start));
+            out[e].0.words = words;
+            out[e].0.pieces = pieces;
+        }
+        out.into_iter().map(|(t, _)| t).collect()
+    }
+
+    fn others(&self, all: &[(Told, Vec<usize>)], e: usize, line: usize) -> Vec<Range<usize>> {
+        all.iter().enumerate().filter(|(k, _)| *k != e).flat_map(|(_, (t, _))| &t.pieces).filter(|p| p.0 == line).map(|p| p.1.clone()).collect()
+    }
+
+    /// The part of a sentence around the words that no other event holds.
+    fn clear(&self, whole: Range<usize>, at: &Range<usize>, others: &[Range<usize>]) -> Range<usize> {
+        let from = others.iter().map(|o| o.end).filter(|end| *end <= at.start).fold(whole.start, usize::max);
+        let to = others.iter().map(|o| o.start).filter(|start| *start >= at.end).fold(whole.end.max(at.end), usize::min);
+        from..to
+    }
+
+    /// Makes the pieces hold one more stretch, together with the piece beside it unless another event is in between.
+    fn widen(&self, pieces: &mut Vec<Piece>, (line, at): &Piece, others: &[Range<usize>]) {
+        if pieces.iter().any(|(i, r)| i == line && r.start <= at.start && at.end <= r.end) {
+            return;
+        }
+        let one = |r: &Range<usize>| r.start.min(at.start)..r.end.max(at.end);
+        match pieces.iter_mut().find(|(i, r)| i == line && !others.iter().any(|o| meet(o, &one(r)) && !meet(o, r))) {
+            Some((_, r)) => {
+                *r = one(r);
+                let (held, after) = self.lines[*line].split_at(r.end);
+                if held[r.start..].contains(['(', '（']) && after.starts_with([')', '）']) {
+                    r.end += after.chars().next().map_or(0, char::len_utf8);
+                }
+            }
+            None => pieces.push((*line, at.clone())),
+        }
+    }
+
+    /// Where the clock of the event is: in its words, else in the rest of its text.
+    fn anchor(&self, told: &Told) -> Piece {
+        let clock = |(i, r): &Piece, from: usize| self.seen[*i].times.iter().find(|(t, _)| t.start >= from && meet(t, r)).map(|(t, _)| (*i, t.clone()));
+        let inside = told.words.as_ref().and_then(|w| clock(w, w.1.start));
+        let after = || told.words.as_ref().and_then(|w| told.pieces.iter().filter(|p| p.0 == w.0).find_map(|p| clock(p, w.1.end)));
+        let any = || told.pieces.iter().find_map(|p| clock(p, 0));
+        inside.or_else(after).or_else(any).or_else(|| told.words.clone()).unwrap_or_else(|| (told.pieces[0].0, told.pieces[0].1.start..told.pieces[0].1.start))
+    }
+
+    /// The lengths that belong to the event, nearest after its clock first.
+    fn lengths(&self, all: &[Told], e: usize) -> Vec<(usize, &when::Length)> {
+        let told = &all[e];
+        let (line, clock) = self.anchor(told);
+        let words = told.words.as_ref().filter(|w| w.0 == line).map_or(clock.clone(), |w| w.1.start.min(clock.start)..w.1.end.max(clock.end));
+        let find = |quoted: bool| {
+            let mut out: Vec<((u8, usize, usize), usize, &when::Length)> = vec![];
+            for i in told.pieces.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>() {
+                let seen = &self.seen[i];
+                for l in &seen.lengths {
+                    let mine = told.pieces.iter().any(|(k, r)| *k == i && meet(r, &l.at));
+                    let sentence = self.sentence(i, l.at.start);
+                    let near = told.pieces.iter().any(|(k, r)| *k == i && meet(r, &sentence));
+                    let theirs = all.iter().enumerate().any(|(k, t)| k != e && t.pieces.iter().any(|(k, r)| *k == i && meet(r, &l.at)));
+                    if quoted && !mine || !quoted && (mine || theirs || !near) {
+                        continue;
+                    }
+                    let between = |from: usize, to: usize| seen.days.iter().chain(seen.times.iter().map(|t| &t.0)).any(|p| p.start >= from && p.end <= to);
+                    let clocked = seen.times.iter().any(|(t, _)| t.start >= sentence.start && t.end <= l.at.start);
+                    let place = if i > line {
+                        (1, i, l.at.start)
+                    } else if i < line {
+                        (2, i, l.at.start)
+                    } else if l.at.start >= clock.start {
+                        (0, 0, l.at.start)
+                    } else {
+                        (3, 0, usize::MAX - l.at.start)
+                    };
+                    let inside = i == line && l.at.start >= words.start && l.at.end <= words.end;
+                    if inside || if place.0 == 0 { !between(words.end, l.at.start) } else { !clocked } {
+                        out.push((place, i, l));
+                    }
+                }
+            }
+            out.sort_by_key(|l| l.0);
+            out.into_iter().map(|(_, i, l)| (i, l)).collect::<Vec<_>>()
+        };
+        let quoted = find(true);
+        if quoted.is_empty() { find(false) } else { quoted }
+    }
+
+    fn checked(&self, all: &mut [Told], e: usize) -> Found {
+        let (ctx, v) = (self.ctx, all[e].said);
+        let mut f = Found {
+            title: text(v, "title").unwrap_or_default().to_string(),
+            start: text(v, "start_date").and_then(day::read),
+            end: text(v, "end_date").and_then(day::read),
+            from: text(v, "start_time").and_then(day::read_time),
+            to: text(v, "end_time").and_then(day::read_time),
+            repeat: read_repeat(&v["repeat"]),
+            list: v["calendar"].as_i64().filter(|id| ctx.lists.iter().any(|l| l.0 == *id)),
+            place: text(v, "place").filter(|p| self.lines.iter().any(|l| l.contains(p))).map(clip),
+            ..Found::default()
+        };
+        let said = f.clone();
+        let words = all[e].words.as_ref().map(|w| self.piece(w));
+        let mut end = End::Unread;
+        match words.map(|w| when::read(w, ctx.today, &ctx.lang)) {
+            Some(read) => {
+                let source: Vec<&str> = all[e].pieces.iter().map(|p| self.piece(p)).collect();
+                end = reread(ctx, &source, read, &mut f);
+            }
+            None => (f.guess_date, f.guess_time) = (true, true),
+        }
+        if f.title.is_empty() {
+            let piece = all[e].pieces.iter().map(|p| self.piece(p)).find(|p| words.is_none_or(|w| p.contains(w))).unwrap_or_default();
+            let left = words.map(|w| when::tidy(&piece.replacen(w, " ", 1)));
+            f.title = left.filter(|t| !t.is_empty()).unwrap_or_else(|| piece.to_string());
+        }
+        self.finish(all, e, &said, end, &mut f);
+        f.source = all[e].pieces.iter().map(|p| self.piece(p)).collect::<Vec<_>>().join("\n");
+        f
+    }
+
+    /// Settles when it ends: as written, by how long it takes, or as the model says.
+    fn finish(&self, all: &mut [Told], e: usize, said: &Found, end: End, f: &mut Found) {
+        let Some(from) = f.from else { return };
+        let span = said.start.zip(said.end).map_or(0, |(a, b)| (b - a).num_days().max(0));
+        let takes = said.from.zip(said.to).map(|(a, b)| span * 1440 + b - a).filter(|n| (1..=1440).contains(n));
+        if span == 1 && takes.is_some() && f.start == said.start && f.end == said.end {
+            f.end = f.start;
+        }
+        let ranged = f.end > f.start;
+        let written = f.to.filter(|_| end == End::Written);
+        if ranged {
+            f.guess_time |= written.is_none() && said.to.is_some();
+            f.to = written.or(said.to);
+            return;
+        }
+        let found = self.lengths(all, e);
+        let known: Vec<&when::Length> = found.iter().map(|l| l.1).collect();
+        let long = when::choose(&known);
+        if let Some((n, _)) = long {
+            f.title = when::without_length(&f.title, n, self.ctx.today, &self.ctx.lang);
+        }
+        if written.is_some() {
+            return;
+        }
+        f.to = None;
+        if let Some(to) = takes.filter(|_| self.says_end(all, e, said.to)) {
+            f.to = Some(from + to);
+        } else if let Some((n, unsure)) = long {
+            f.to = Some(from + n);
+            f.guess_time |= unsure;
+            if let Some(piece) = found.iter().find(|l| l.1.minutes == n).map(|(i, l)| (*i, l.at.clone())) {
+                let others: Vec<Range<usize>> = all.iter().enumerate().filter(|(k, _)| *k != e).flat_map(|(_, t)| &t.pieces).filter(|p| p.0 == piece.0).map(|p| p.1.clone()).collect();
+                self.widen(&mut all[e].pieces, &piece, &others);
+            }
+        } else {
+            f.to = takes.map(|n| from + n).or(said.to.filter(|to| said.from.is_none() && *to > from));
+            f.guess_time |= said.to.is_some() || !found.is_empty();
+        }
+    }
+
+    fn says_end(&self, all: &[Told], e: usize, to: Option<i64>) -> bool {
+        let (line, clock) = self.anchor(&all[e]);
+        let later = |i: usize, t: &Range<usize>| i > line || i == line && t.start >= clock.end;
+        let mine = |i: usize, t: &Range<usize>| all[e].pieces.iter().any(|p| p.0 == i && meet(&p.1, t));
+        to.is_some_and(|to| self.seen.iter().enumerate().any(|(i, s)| s.times.iter().any(|(t, at)| later(i, t) && mine(i, t) && at % 720 == to % 720)))
+    }
+
+    /// The lines that no event speaks of, or the sentences when an event speaks of the others.
+    fn missed(&self, used: &[Piece]) -> Vec<String> {
+        let mut out = vec![];
+        for (i, line) in self.lines.iter().enumerate().filter(|(_, l)| l.chars().any(char::is_alphanumeric)) {
+            let mut mine: Vec<&Range<usize>> = used.iter().filter(|p| p.0 == i).map(|p| &p.1).collect();
+            mine.sort_by_key(|r| r.start);
+            if mine.is_empty() {
+                out.push(line.to_string());
+                continue;
+            }
+            for s in &self.sentences[i] {
+                let inside: Vec<&&Range<usize>> = mine.iter().filter(|r| meet(r, s)).collect();
+                if inside.is_empty() {
+                    out.push(line[s.clone()].trim_end_matches(['.', '。']).to_string());
+                } else if inside.len() > 1 {
+                    // Events written on and on without a stop.
+                    let gaps = inside.iter().map(|r| r.end).zip(inside.iter().skip(1).map(|r| r.start).chain([s.end]));
+                    out.extend(gaps.filter(|(a, b)| a < b).map(|(a, b)| when::tidy(&line[a..b])).filter(|g| g.split_whitespace().count() > 1));
+                }
+            }
+        }
+        out
+    }
+
+    fn by_rules(&self) -> Vec<(Found, Vec<Piece>)> {
+        self.lines.iter().enumerate().filter(|(_, l)| !l.is_empty()).flat_map(|(i, l)| self.line_by_rules(i, l)).collect()
+    }
+
+    /// An event for each sentence with a day. A sentence that is nothing but a day or a clock goes with the one beside it.
+    fn line_by_rules(&self, i: usize, line: &str) -> Vec<(Found, Vec<Piece>)> {
+        let read = |r: &Range<usize>| when::read(&line[r.clone()], self.ctx.today, &self.ctx.lang);
+        let mut parts: Vec<(Range<usize>, when::When)> = self.sentences[i].iter().map(|r| (r.clone(), read(r))).collect();
+        let mut k = 0;
+        while k + 1 < parts.len() {
+            let [a, b] = [&parts[k].1, &parts[k + 1].1];
+            let bare = |w: &when::When| w.days != Days::Unread && !w.rest.chars().any(char::is_alphanumeric);
+            let join = bare(a) && b.days == Days::Unread || bare(b) && a.days == Days::Unread || a.days != Days::Unread && a.time.is_none() && b.days == Days::Unread && b.time.is_some();
+            if join {
+                let r = parts[k].0.start..parts.remove(k + 1).0.end;
+                parts[k] = (r.clone(), read(&r));
+            } else {
+                k += 1;
+            }
+        }
+        parts.into_iter().filter_map(|(r, w)| Some((by_rules(&line[r.clone()], w)?, vec![(i, r)]))).collect()
+    }
 }
 
 /// What the code read in the words wins over what the model made of them. The model's own value is left only where the code could not
-/// read, marked as a guess unless another line of the event bears it out.
-fn reread(ctx: &Ctx, source: &[&str], read: when::When, f: &mut Found) {
+/// read, marked as a guess unless another part of the event bears it out.
+fn reread(ctx: &Ctx, source: &[&str], read: when::When, f: &mut Found) -> End {
     let said = f.clone();
     let others: Vec<when::When> = source.iter().map(|l| when::read(l, ctx.today, &ctx.lang)).collect();
     let unread = read.rest.chars().any(char::is_alphanumeric);
@@ -250,33 +518,35 @@ fn reread(ctx: &Ctx, source: &[&str], read: when::When, f: &mut Found) {
         if read.days == Days::Unread && to.is_some_and(|t| t >= 1440) {
             f.end = f.start;
         }
-        return;
+        return read.end;
     }
     let borne_out = others.iter().find(|w| said.from.is_some() && w.time.map(|t| t.0) == said.from);
     if let Some((w, (from, to))) = borne_out.and_then(|w| Some((w, w.time?))) {
         (f.from, f.to, f.guess_time) = (Some(from), to, w.guess);
-    } else if unread || read.days == Days::Unread {
+        return w.end;
+    }
+    if unread || read.days == Days::Unread {
         f.guess_time = said.from.is_some();
     } else {
         (f.from, f.to) = (None, None);
     }
+    End::Unread
 }
 
-fn by_rules(ctx: &Ctx, line: &str) -> Option<Found> {
-    let read = when::read(line, ctx.today, &ctx.lang);
+fn by_rules(text: &str, read: when::When) -> Option<Found> {
     let (start, end) = match read.days {
         Days::Unread => return None,
         Days::Impossible => (None, None),
         Days::On(start, end) => (Some(start), Some(end)),
     };
     Some(Found {
-        title: if read.rest.chars().any(char::is_alphanumeric) { read.rest } else { line.to_string() },
+        title: if read.rest.chars().any(char::is_alphanumeric) { read.rest } else { text.to_string() },
         start,
         end,
         from: read.time.map(|t| t.0),
         to: read.time.and_then(|t| t.1),
         repeat: read.repeat,
-        source: line.to_string(),
+        source: text.to_string(),
         guess_time: read.guess,
         ..Found::default()
     })
@@ -286,15 +556,19 @@ pub fn read(ctx: &Ctx, ask: Ask, text: &str) -> Rpc {
     check_size(text)?;
     let lines: Vec<&str> = text.trim().lines().map(str::trim).collect();
     let answer = ask(SYSTEM, &input(ctx, &lines), &schema(), TIMEOUT).and_then(|v| v["events"].as_array().cloned().ok_or_else(|| "no events in the answer".to_string()));
-    let (by, found): (&str, Vec<(Found, Vec<usize>)>) = match answer {
-        Ok(events) => ("model", events.iter().take(EVENTS).filter_map(|v| checked(ctx, &lines, v)).collect()),
+    let text = Text::new(ctx, lines);
+    let (by, found): (&str, Vec<(Found, Vec<Piece>)>) = match answer {
+        Ok(events) => {
+            let mut told = text.told(&events[..events.len().min(EVENTS)]);
+            ("model", (0..told.len()).map(|e| (text.checked(&mut told, e), told[e].pieces.clone())).collect())
+        }
         Err(e) => {
             eprintln!("model: {e}");
-            ("rules", lines.iter().enumerate().filter_map(|(i, l)| Some((by_rules(ctx, l)?, vec![i]))).collect())
+            ("rules", text.by_rules())
         }
     };
-    let missed: Vec<&str> =
-        lines.iter().enumerate().filter(|(i, l)| l.chars().any(char::is_alphanumeric) && !found.iter().any(|(_, used)| used.contains(i))).map(|(_, l)| *l).collect();
+    let used: Vec<Piece> = found.iter().flat_map(|(_, p)| p.clone()).collect();
+    let missed = text.missed(&used);
     // No more than this many can be saved at once.
     let rows: Vec<Value> = found.into_iter().enumerate().map(|(i, (f, _))| f.row(ctx, i < EVENTS)).collect();
     Ok(json!({ "by": by, "rows": rows, "missed": missed }))
@@ -440,6 +714,154 @@ mod tests {
         let back = one(json!({ "when_text": "없음", "end_date": "2027-01-01", "end_time": "13:00" }));
         assert_eq!((brief(&back), &back["guess"]), ("2027-01-08 2027-01-08 14:00 15:00".into(), &json!({ "date": true, "time": true })));
         assert_eq!(model("2월 30일 회의", json!([event(json!({ "when_text": "2월 30일", "start_time": null }))]))["rows"][0]["start"], Value::Null);
+    }
+
+    /// What to write, the row to get and its source: `title | start end times | guess | source`.
+    const LONG: [(&str, &str); 12] = [
+        ("내일 3시 30분에 치과 예약(30분)", "치과 예약 | 2026-12-30 2026-12-30 15:30 16:00 | true"),
+        ("12월 31일 오전 10시 면담 30분", "면담 | 2026-12-31 2026-12-31 10:00 10:30 | false"),
+        ("12월 31일 오후 2시에 45분 동안 전화 상담", "전화 상담 | 2026-12-31 2026-12-31 14:00 14:45 | false"),
+        ("1/8 오후 2시 회의 1시간 반", "회의 | 2027-01-08 2027-01-08 14:00 15:30 | false"),
+        ("1/8 오후 3시부터 4시까지 상담(30분)", "상담 | 2027-01-08 2027-01-08 15:00 16:00 | false"),
+        ("1/8 오후 2시 회의, 30분 전 도착", "회의, 30분 전 도착 | 2027-01-08 2027-01-08 14:00 15:00 | false"),
+        ("1/8 밤 11시 30분 영화 2시간", "영화 | 2027-01-08 2027-01-09 23:30 01:30 | false"),
+        ("1/8 pm 2:00 interview for 45 minutes", "interview | 2027-01-08 2027-01-08 14:00 14:45 | false"),
+        ("1/8 午後2時 会議 1時間半", "会議 | 2027-01-08 2027-01-08 14:00 15:30 | false"),
+        ("1/8 下午2点 开会一个半小时", "开会 | 2027-01-08 2027-01-08 14:00 15:30 | false"),
+        ("1/8 a las 14:00 reunión de media hora", "reunión | 2027-01-08 2027-01-08 14:00 14:30 | false"),
+        ("1/8 14:00 회의 1시간, 발표 20분", "회의, 발표 20분 | 2027-01-08 2027-01-08 14:00 15:00 | true"),
+    ];
+
+    fn full(row: &Value) -> String {
+        format!("{} | {} | {}", row["title"].as_str().unwrap(), brief(row), row["guess"]["time"])
+    }
+
+    #[test]
+    fn how_long_it_takes_with_and_without_the_model() {
+        for (line, want) in LONG {
+            let p = rules("ko", line);
+            assert_eq!((full(&p["rows"][0]), &p["rows"][0]["source"], &p["missed"]), (want.into(), &json!(line), &json!([])));
+            // The model quotes or does not, and gives no end; its title keeps the length.
+            let words = ["내일 3시 30분에", "12월 31일 오전 10시", "12월 31일 오후 2시에", "1/8 오후 3시부터 4시까지", "1/8 오후 2시", "1/8 밤 11시 30분", "1/8 pm 2:00", "1/8 午後2時", "1/8 下午2点", "1/8 a las 14:00", "1/8 14:00"];
+            let words = words.iter().find(|w| line.starts_with(**w)).unwrap();
+            let title = line[words.len()..].trim();
+            let told = event(json!({ "title": title, "when_text": words, "start_date": &want.split(" | ").nth(1).unwrap()[..10], "start_time": "03:30", "end_time": null }));
+            for quotes in [json!(null), json!([]), json!([line]), json!([words]), json!(["다른 글"])] {
+                let mut e = told.clone();
+                e["quotes"] = quotes.clone();
+                let p = model(line, json!([e]));
+                assert_eq!((full(&p["rows"][0]), &p["missed"]), (want.into(), &json!([])), "{quotes}");
+                if title.len() < line.len() && quotes == json!([line]) {
+                    assert_eq!(p["rows"][0]["source"], json!(line));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_end_only_the_model_gives() {
+        let one = |line: &str, change: Value| full(&model(line, json!([event(change)]))["rows"][0]);
+        // Nothing says so in the text, or only roughly.
+        assert_eq!(one("1/8 오후 2시 미용실", json!({ "end_time": "16:00" })), "미용실 | 2027-01-08 2027-01-08 14:00 16:00 | true");
+        assert_eq!(one("1/8 오후 2시 미용실 두어 시간", json!({ "end_time": "16:00" })), "미용실 | 2027-01-08 2027-01-08 14:00 16:00 | true");
+        assert_eq!(one("1/8 오후 2시 미용실 두어 시간", json!({})), "미용실 | 2027-01-08 2027-01-08 14:00 15:00 | true");
+        assert_eq!(full(&rules("ko", "1/8 오후 2시 미용실 두어 시간")["rows"][0]), "미용실 | 2027-01-08 2027-01-08 14:00 15:00 | true");
+        // The length in the text wins, a second clock in it more so.
+        assert_eq!(one("1/8 오후 2시 미용실 30분", json!({ "end_time": "16:00" })), "미용실 | 2027-01-08 2027-01-08 14:00 14:30 | false");
+        assert_eq!(one("1/8 오후 2시 시작, 4시 종료, 30분 휴식 포함 1시간", json!({ "end_time": "16:00" })), "미용실 | 2027-01-08 2027-01-08 14:00 16:00 | false");
+        // The model read the morning.
+        assert_eq!(one("1/8 2시 미용실", json!({ "when_text": "1/8 2시", "start_time": "02:00", "end_time": "02:40" })), "미용실 | 2027-01-08 2027-01-08 14:00 14:40 | true");
+        assert_eq!(one("1/8 밤 11시 미용실", json!({ "when_text": "1/8 밤 11시", "start_time": "23:00", "end_date": "2027-01-09", "end_time": "02:00" })), "미용실 | 2027-01-08 2027-01-09 23:00 02:00 | true");
+        // Days on end and days without a clock have no length.
+        assert_eq!(one("1/8~1/9 오후 2시 미용실 30분", json!({ "when_text": "1/8~1/9 오후 2시", "end_date": "2027-01-09" })), "미용실 | 2027-01-08 2027-01-09 14:00 15:00 | false");
+        assert_eq!(one("1/8 100분 토론", json!({ "title": "100분 토론", "when_text": "1/8", "start_time": null })), "100분 토론 | 2027-01-08 2027-01-08 - - | false");
+        assert_eq!(full(&rules("ko", "1/8 100분 토론")["rows"][0]), "100분 토론 | 2027-01-08 2027-01-08 - - | false");
+    }
+
+    const ALL: [&str; 4] = ["내일 3시 30분에 치과 예약(30분)", "12월 31일 오전 10시 면담 30분", "12월 31일 오후 2시에 45분 동안 전화 상담", "전구 사기"];
+
+    /// The three events of `ALL`, with the quotes given.
+    fn three(quotes: [Value; 3]) -> Value {
+        let [a, b, c] = quotes;
+        json!([
+            event(json!({ "title": "치과 예약", "when_text": "내일 3시 30분에", "start_date": "2026-12-30", "end_date": "2026-12-30", "start_time": "15:30", "quotes": a })),
+            event(json!({ "title": "면담 30분", "when_text": "12월 31일 오전 10시", "start_date": "2026-12-31", "end_date": "2026-12-31", "start_time": "10:00", "quotes": b })),
+            event(json!({ "title": "전화 상담", "when_text": "31일 오후 2시에", "start_date": "2026-12-31", "end_date": "2026-12-31", "start_time": "14:00", "quotes": c })),
+        ])
+    }
+
+    fn check_three(p: &Value) {
+        let rows = p["rows"].as_array().unwrap();
+        assert_eq!(rows.iter().map(full).collect::<Vec<_>>(), LONG[..3].iter().map(|l| l.1).collect::<Vec<_>>());
+        for (row, line) in rows.iter().zip(ALL) {
+            assert_eq!(row["source"].as_str().unwrap().trim_end_matches('.'), line);
+        }
+        assert_eq!(p["missed"], json!([ALL[3]]));
+    }
+
+    #[test]
+    fn every_sentence_of_one_line() {
+        let line = ALL.join(". ");
+        check_three(&rules("ko", &line));
+        check_three(&model(&line, three([json!([ALL[0]]), json!([ALL[1]]), json!([ALL[2]])])));
+        check_three(&model(&line, three([json!(null), json!([]), json!(["없는 글"])])));
+        // Quotes that stop before the length.
+        check_three(&model(&line, three([json!(["내일 3시 30분에 치과 예약"]), json!(["12월 31일 오전 10시 면담"]), json!([ALL[2]])])));
+    }
+
+    #[test]
+    fn events_written_on_and_on() {
+        let line = ALL.join(" ").replace("(30분)", " 30분");
+        let p = model(&line, three([json!(["내일 3시 30분에 치과 예약 30분"]), json!([ALL[1]]), json!([ALL[2]])]));
+        assert_eq!(p["rows"].as_array().unwrap().iter().map(full).collect::<Vec<_>>(), LONG[..3].iter().map(|l| l.1).collect::<Vec<_>>());
+        assert_eq!((&p["rows"][1]["source"], &p["missed"]), (&json!(ALL[1]), &json!([ALL[3]])));
+        // Two events in one quote keep their own lengths.
+        let line = "1/8 오후 2시 회의 20분, 1/9 오후 3시 면담";
+        let e = |when: &str, day: &str| event(json!({ "title": "일", "when_text": when, "start_date": day, "end_date": day, "quotes": [line] }));
+        let p = model(line, json!([e("1/8 오후 2시", "2027-01-08"), e("1/9 오후 3시", "2027-01-09")]));
+        assert_eq!((brief(&p["rows"][0]), brief(&p["rows"][1])), ("2027-01-08 2027-01-08 14:00 14:20".into(), "2027-01-09 2027-01-09 15:00 16:00".into()));
+    }
+
+    #[test]
+    fn a_length_on_a_line_of_its_own() {
+        let text = "송년회 안내\n일시: 12월 30일(수) 18:30\n소요 시간: 45분\n장소: 2층 식당";
+        let change = json!({ "title": "송년회", "lines": [1, 2, 3, 4], "when_text": "12월 30일(수) 18:30", "start_date": "2026-12-30" });
+        for quotes in [json!(null), json!(["송년회 안내", "12월 30일(수) 18:30"]), json!(text.lines().collect::<Vec<_>>())] {
+            let mut e = event(change.clone());
+            e["quotes"] = quotes;
+            let p = model(text, json!([e]));
+            assert_eq!((full(&p["rows"][0]), &p["missed"]), ("송년회 | 2026-12-30 2026-12-30 18:30 19:15 | false".into(), &json!([])));
+        }
+    }
+
+    #[test]
+    fn sentences_that_belong_together() {
+        let first = |text: &str| rules("ko", text);
+        let p = first("1월 8일 오후 2시 회의. 장소는 2층. 30분 정도 걸려요.");
+        assert_eq!((full(&p["rows"][0]), &p["missed"]), ("회의 | 2027-01-08 2027-01-08 14:00 15:00 | false".into(), &json!(["장소는 2층", "30분 정도 걸려요"])));
+        assert_eq!(full(&first("1월 8일 회의. 오후 2시.")["rows"][0]), "회의 | 2027-01-08 2027-01-08 14:00 15:00 | false");
+        assert_eq!(full(&first("회의. 1월 8일 오후 2시.")["rows"][0]), "회의 | 2027-01-08 2027-01-08 14:00 15:00 | false");
+    }
+
+    #[test]
+    fn survives_any_answer() {
+        let pieces = ["1/8 ", "오후 2시", "30분", " 회의", ". ", "é", "🎉", "(45분)", "2시간 ", "。", "내일 ", "1h30 "];
+        let mut seed = 11u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        for _ in 0..60 {
+            let line: String = (0..next(12) + 2).map(|_| pieces[next(pieces.len())]).collect::<String>() + "끝";
+            let marks: Vec<usize> = line.char_indices().map(|(i, _)| i).collect();
+            let mut cut = || {
+                let (a, b) = (marks[next(marks.len())], marks[next(marks.len())]);
+                line[a.min(b)..a.max(b)].to_string()
+            };
+            let events: Vec<Value> = (0..3).map(|_| event(json!({ "quotes": [cut(), cut()], "when_text": cut(), "title": cut(), "end_time": "15:10" }))).collect();
+            model(&line, json!(events));
+            rules("fr", &line);
+        }
     }
 
     #[test]

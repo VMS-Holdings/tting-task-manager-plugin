@@ -208,7 +208,7 @@ button.more:hover { background: var(--selected); color: var(--ink); }
 .scrim { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--scrim) 55%, transparent); }
 .sheet { position: fixed; inset: 0 0 0 auto; z-index: 11; display: flex; flex-direction: column; width: min(420px, 100%); border-left: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 32px var(--shadow-color); }
 .sheet:focus { outline: none; }
-.sheet.wide { width: min(640px, 100%); }
+.sheet.wide { width: min(704px, 100%); }
 .sheet > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 20px; }
 .sheet > header h2 { font-size: 17px; }
 .inside { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -222,7 +222,8 @@ button.more:hover { background: var(--selected); color: var(--ink); }
 .prepares { display: flex; align-items: center; gap: 5px; margin-top: -6px; }
 div.when { display: grid; gap: 8px; min-width: 0; }
 .check { display: flex; align-items: center; gap: 8px; width: fit-content; }
-.span { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 4px 8px; }
+/* The browser knows how wide its longest day and time are, with the picture in the box. */
+.span { display: grid; grid-template-columns: minmax(max-content, 1fr) max-content; gap: 4px 8px; }
 .span > .name, .span > .bad { grid-column: 1 / -1; }
 .span:not(:has([type=time])) > input { grid-column: 1 / -1; }
 .span > .tag { justify-self: start; margin: 0; }
@@ -258,10 +259,9 @@ div.when { display: grid; gap: 8px; min-width: 0; }
 .top .title { flex: 1; font-weight: 600; }
 .top .tag { margin: 0 2px 0 4px; }
 .guess, .have { background: var(--warn-soft); color: var(--ink); }
-.found .when { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
-.found .check { grid-column: 1 / -1; font-size: 13px; }
-.found .span { align-content: start; }
-.found .span:has([type=time]) { grid-template-columns: minmax(0, 1fr) 112px; }
+.found .when { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.found .check { flex: 1 0 100%; font-size: 13px; }
+.found .span { flex: 1 1 auto; align-content: start; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .three > :has(.custom) { grid-column: 1 / -1; }
 .evidence { display: flex; gap: 8px; color: var(--ink2); font-size: 12.5px; }
@@ -318,7 +318,11 @@ div.when { display: grid; gap: 8px; min-width: 0; }
   .tools { margin: 0; width: 100%; }
   .tools .views { margin-right: auto; order: -1; }
   .banner { padding: 6px 12px; }
-  .found .when { grid-template-columns: minmax(0, 1fr); }
+  .found .span { flex-basis: 100%; }
   .three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 419px) {
+  .content { padding-left: 12px; padding-right: 12px; }
+  .found .cells > :not(.top) { margin-left: -26px; }
 }
 @media (prefers-reduced-motion: reduce) { .spin, .turning svg { animation-duration: 3s; } .wait i { animation: none; } }

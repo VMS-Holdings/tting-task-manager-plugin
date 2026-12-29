@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- When you add events from text, a length written anywhere next to an event, such as "(30 min)" or "for 45 minutes", now sets when it ends. Before, most of these became one hour.
+- Each event found shows only the sentence it came from, not the whole paragraph. Sentences without a date are listed instead of being left out silently, and without AI every sentence with a date is found, not only the first in a line.
+- Times and dates are no longer cut off in their boxes.
+
 ## 0.1.0
 
 - First release. Your own events and the dates kept elsewhere on one calendar, by month or by week: due dates of the app's tasks, subscription payments, to-dos in work notes, and the assignments and exams of your timetable. Click one to go to where it came from. Those places are only read, never changed, and each can be turned off.

@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "today": {
+      "title": "Everything up to the reply",
+      "body": "See the emails that wait for you, the conversations that need you, and how many were sent."
+    },
+    "emails": {
+      "title": "Only what you approve is sent",
+      "body": "It reads each company’s website and writes to each one differently. Edit an email or throw it away."
+    },
+    "replies": {
+      "title": "Answers to replies, too",
+      "body": "Read the answer Sellbird wrote and approve it. Conversations that need you are marked."
+    }
+  },
+  "steps": {
+    "setup": {
+      "title": "Add your company and mailbox",
+      "body": "Say what you sell and which trades and cities to look in, then connect your mailbox."
+    },
+    "find": {
+      "title": "Look for companies, or add your list",
+      "body": "Enter a city and press ‘Search’. Some countries ask for consent before you email an advertisement, so check first."
+    },
+    "approve": {
+      "title": "Read an email and press ‘Approve’",
+      "body": "With ‘Start work’ on, first emails are written for you. Only approved ones go out."
+    }
+  },
+  "flow": {
+    "from": {
+      "map": {
+        "title": "The open map",
+        "body": "OpenStreetMap, by trade and city"
+      },
+      "list": {
+        "title": "Your own list",
+        "body": "People you may contact"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Reads the companies’ websites"
+      },
+      "write": {
+        "title": "Writes first emails and answers"
+      },
+      "approve": {
+        "title": "You read and approve"
+      }
+    },
+    "to": {
+      "sent": {
+        "title": "Emails sent",
+        "body": "From your own mailbox"
+      },
+      "talks": {
+        "title": "Conversations",
+        "body": "As soon as someone replies"
+      }
+    }
+  }
+}

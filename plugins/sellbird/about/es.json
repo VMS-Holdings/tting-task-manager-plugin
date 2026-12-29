@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "today": {
+      "title": "Todo, hasta la respuesta",
+      "body": "Mira los correos que esperan tu aprobación, las conversaciones que te necesitan y cuántos se han enviado."
+    },
+    "emails": {
+      "title": "Solo sale lo que apruebas",
+      "body": "Lee la web de cada empresa y escribe a cada una de forma distinta. Puedes editar o descartar."
+    },
+    "replies": {
+      "title": "También prepara las respuestas",
+      "body": "Lee la respuesta que escribió Sellbird y apruébala. Las conversaciones que te necesitan llevan una marca."
+    }
+  },
+  "steps": {
+    "setup": {
+      "title": "Añade tu empresa y tu correo",
+      "body": "Di qué vendes y en qué sectores y ciudades buscar, y conecta tu correo."
+    },
+    "find": {
+      "title": "Busca empresas o añade tu lista",
+      "body": "Escribe una ciudad y pulsa ‘Buscar’. En algunos países hace falta permiso antes de enviar publicidad por correo; compruébalo primero."
+    },
+    "approve": {
+      "title": "Lee un correo y pulsa ‘Aprobar’",
+      "body": "Con ‘Empezar a trabajar’, los primeros correos se escriben solos. Solo salen los aprobados."
+    }
+  },
+  "flow": {
+    "from": {
+      "map": {
+        "title": "El mapa abierto",
+        "body": "OpenStreetMap, por sector y ciudad"
+      },
+      "list": {
+        "title": "Tu propia lista",
+        "body": "Personas a las que puedes escribir"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lee las webs de las empresas"
+      },
+      "write": {
+        "title": "Escribe correos y respuestas"
+      },
+      "approve": {
+        "title": "Tú lees y apruebas"
+      }
+    },
+    "to": {
+      "sent": {
+        "title": "Correos enviados",
+        "body": "Desde tu propio correo"
+      },
+      "talks": {
+        "title": "Conversaciones",
+        "body": "En cuanto alguien responde"
+      }
+    }
+  }
+}

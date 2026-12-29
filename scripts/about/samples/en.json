@@ -253,5 +253,59 @@
  },
  "marketing": {
   "note": "https://www.instagram.com/reel/C8sampleTofu/ @tenpm.table 1.2M views, usually about 40K. First line “Only a block of tofu left in the fridge?” Shot in a dark kitchen lit by the fridge. An empty fridge opens, the tofu walks out like a giant, turns into a finished dish in the pan, ends on one bite. AI video"
+ },
+ "sellbird": {
+  "sender": "Sora Finch",
+  "company": "Paper Boat Software",
+  "product": "Paper Boat Booking",
+  "description": "A booking page where dental patients pick a free time themselves.",
+  "benefits": [
+   "Fewer booking calls",
+   "Bookings at night, too"
+  ],
+  "pricing": "$25 a month, first month free",
+  "offer": "A free booking page made for their clinic, to look at",
+  "role": "Founder",
+  "titles": [
+   "owner",
+   "office manager"
+  ],
+  "place": "Portland, Oregon",
+  "people": [
+   [
+    "Moonhare Dental",
+    "Wren Alder",
+    "Owner"
+   ],
+   [
+    "Willowleaf Dental",
+    "Jules Marlow",
+    "Office manager"
+   ],
+   [
+    "Cloudsill Dental",
+    "Robin Thistle",
+    "Owner"
+   ],
+   [
+    "Brooksong Dental",
+    "Sage Ellery",
+    "Office manager"
+   ]
+  ],
+  "about": "A neighborhood family dentist. Takes bookings by phone only.",
+  "mails": [
+   [
+    "Fewer booking calls",
+    "Hi Wren,\n\nYour website says bookings are by phone only. That must mean a lot of calls while you are with patients.\n\nPaper Boat Booking is a page where patients pick a free time themselves. May I make one for Moonhare Dental, free, so you can see how it looks?\n\nSora Finch"
+   ],
+   [
+    "Saturday calls",
+    "Hi Jules,\n\nYour website says the phone can be slow on Saturdays. When patients pick a time online, those calls go down.\n\nCould I show you the page in ten minutes?\n\nSora Finch"
+   ]
+  ],
+  "ask": "Thanks, the booking page looks good. How much is it a month?",
+  "draft": "Thank you for looking. It is $25 a month, and the first month is free. Could I show you around for ten minutes this week?",
+  "hand": "I would like to talk on the phone about whether it works with the software we use now."
  }
 }

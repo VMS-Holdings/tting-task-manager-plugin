@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "today": {
+      "title": "Tudo, até a resposta",
+      "body": "Veja os e-mails que esperam sua aprovação, as conversas que precisam de você e quantos já foram enviados."
+    },
+    "emails": {
+      "title": "Só sai o que você aprova",
+      "body": "Ele lê o site de cada empresa e escreve de um jeito diferente para cada uma. Dá para editar ou descartar."
+    },
+    "replies": {
+      "title": "Prepara as respostas também",
+      "body": "Leia a resposta que o Sellbird escreveu e aprove. As conversas que precisam de você ficam marcadas."
+    }
+  },
+  "steps": {
+    "setup": {
+      "title": "Coloque sua empresa e seu e-mail",
+      "body": "Diga o que você vende e em quais ramos e cidades procurar, e conecte sua conta de e-mail."
+    },
+    "find": {
+      "title": "Procure empresas ou use sua lista",
+      "body": "Digite uma cidade e clique em ‘Buscar’. Alguns países exigem consentimento antes de enviar publicidade por e-mail; confira primeiro."
+    },
+    "approve": {
+      "title": "Leia um e-mail e clique em ‘Aprovar’",
+      "body": "Com ‘Começar o trabalho’, os primeiros e-mails já ficam escritos. Só saem os aprovados."
+    }
+  },
+  "flow": {
+    "from": {
+      "map": {
+        "title": "O mapa aberto",
+        "body": "OpenStreetMap, por ramo e cidade"
+      },
+      "list": {
+        "title": "Sua própria lista",
+        "body": "Pessoas que você pode contatar"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lê os sites das empresas"
+      },
+      "write": {
+        "title": "Escreve e-mails e respostas"
+      },
+      "approve": {
+        "title": "Você lê e aprova"
+      }
+    },
+    "to": {
+      "sent": {
+        "title": "E-mails enviados",
+        "body": "Pela sua conta de e-mail"
+      },
+      "talks": {
+        "title": "Conversas",
+        "body": "Assim que alguém responde"
+      }
+    }
+  }
+}

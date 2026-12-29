@@ -1,0 +1,73 @@
+{
+  "icon": "send",
+  "screens": [
+    {
+      "image": "today",
+      "title": "$t:screens.today.title",
+      "body": "$t:screens.today.body"
+    },
+    {
+      "image": "emails",
+      "title": "$t:screens.emails.title",
+      "body": "$t:screens.emails.body"
+    },
+    {
+      "image": "replies",
+      "title": "$t:screens.replies.title",
+      "body": "$t:screens.replies.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-setup",
+      "title": "$t:steps.setup.title",
+      "body": "$t:steps.setup.body"
+    },
+    {
+      "image": "step-find",
+      "title": "$t:steps.find.title",
+      "body": "$t:steps.find.body"
+    },
+    {
+      "image": "step-approve",
+      "title": "$t:steps.approve.title",
+      "body": "$t:steps.approve.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.map.title",
+        "body": "$t:flow.from.map.body"
+      },
+      {
+        "title": "$t:flow.from.list.title",
+        "body": "$t:flow.from.list.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.write.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.approve.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.sent.title",
+        "body": "$t:flow.to.sent.body"
+      },
+      {
+        "title": "$t:flow.to.talks.title",
+        "body": "$t:flow.to.talks.body"
+      }
+    ]
+  }
+}

@@ -80,8 +80,8 @@ test('verify: views and app permissions follow the tting-task-manager manifest',
 
 test('verify: the six view slots and every app scope and action of tting-task-manager are accepted', () => {
   assert.deepEqual(VIEW_SLOTS, ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view'])
-  assert.equal(APP_SCOPES.length, 15)
-  assert.equal(APP_ACTIONS.length, 12)
+  assert.equal(APP_SCOPES.length, 16)
+  assert.equal(APP_ACTIONS.length, 14)
   const dir = mkdtempSync(join(tmpdir(), 'slots-'))
   try {
     cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })

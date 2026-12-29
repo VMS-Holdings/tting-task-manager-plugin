@@ -1,0 +1,86 @@
+{
+  "icon": "chart",
+  "screens": [
+    {
+      "image": "apps",
+      "title": "$t:screens.apps.title",
+      "body": "$t:screens.apps.body"
+    },
+    {
+      "image": "performance",
+      "title": "$t:screens.performance.title",
+      "body": "$t:screens.performance.body"
+    },
+    {
+      "image": "history",
+      "title": "$t:screens.history.title",
+      "body": "$t:screens.history.body"
+    },
+    {
+      "image": "ports",
+      "title": "$t:screens.ports.title",
+      "body": "$t:screens.ports.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-end",
+      "title": "$t:good.end.title",
+      "body": "$t:good.end.body"
+    },
+    {
+      "image": "good-files",
+      "title": "$t:good.files.title",
+      "body": "$t:good.files.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-pick",
+      "title": "$t:steps.pick.title",
+      "body": "$t:steps.pick.body"
+    },
+    {
+      "image": "step-end",
+      "title": "$t:steps.end.title",
+      "body": "$t:steps.end.body"
+    },
+    {
+      "image": "step-past",
+      "title": "$t:steps.past.title",
+      "body": "$t:steps.past.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.now.title",
+        "body": "$t:flow.from.now.body"
+      },
+      {
+        "title": "$t:flow.from.open.title",
+        "body": "$t:flow.from.open.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.group.title"
+      },
+      {
+        "title": "$t:flow.work.keep.title"
+      },
+      {
+        "title": "$t:flow.work.ask.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.cause.title"
+      },
+      {
+        "title": "$t:flow.to.end.title"
+      }
+    ]
+  }
+}

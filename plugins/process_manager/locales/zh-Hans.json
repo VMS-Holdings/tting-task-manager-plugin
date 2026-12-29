@@ -1,0 +1,178 @@
+{
+  "name": "进程管理器",
+  "menu": "进程管理器",
+  "description": "看清是什么拖慢了电脑，结束卡住的程序。还能回看过去 30 天里何时哪些应用最忙，并找出哪个程序正在使用某个端口或文件。",
+  "settings": {
+    "history": "历史记录",
+    "history_desc": "每分钟在这台电脑上记录一次 CPU、内存、磁盘、网络和占用最多的应用。关闭后，已有记录也会删除。",
+    "days_30": "30 天",
+    "days_7": "7 天",
+    "off": "不保留",
+    "refresh": "刷新间隔",
+    "refresh_desc": "只在你查看该界面时按此间隔读取。",
+    "sec_1": "1 秒",
+    "sec_2": "2 秒",
+    "sec_5": "5 秒"
+  },
+  "reasons": {
+    "read": "用于显示进程及其占用、开放端口和正在使用文件的程序。",
+    "end": "用于结束你选择的进程。",
+    "slow": "用于降低你选择的进程的速度。"
+  },
+  "tabs": {
+    "processes": "进程",
+    "performance": "性能",
+    "history": "历史",
+    "ports": "端口",
+    "files": "文件"
+  },
+  "common": {
+    "close": "关闭",
+    "cancel": "取消",
+    "retry": "重试",
+    "refresh": "刷新",
+    "loading": "正在加载"
+  },
+  "mode": {
+    "app": "应用",
+    "tree": "树状",
+    "list": "全部"
+  },
+  "col": {
+    "name": "名称",
+    "cpu": "CPU",
+    "mem": "内存",
+    "disk": "磁盘",
+    "pid": "PID",
+    "app": "应用"
+  },
+  "list": {
+    "mode": "查看方式",
+    "search": "按名称、路径或 PID 查找",
+    "none": "没有符合的进程",
+    "total": "{n, plural, other {#}} 个进程"
+  },
+  "perf": {
+    "cpu": "CPU",
+    "memory": "内存",
+    "disk": "磁盘",
+    "network": "网络",
+    "cores": "{n, plural, other {#}} 个核心",
+    "core": "核心 {n}",
+    "each_core": "各核心使用率：{list}",
+    "of": "{used} / {total}",
+    "disk_now": "读取 {read}/s · 写入 {written}/s",
+    "net_now": "接收 {in}/s · 发送 {out}/s",
+    "read": "读取",
+    "written": "写入",
+    "in": "接收",
+    "out": "发送",
+    "swap": "交换空间 {used} / {total}",
+    "free": "共 {total}，剩余 {free}",
+    "up_days": "已开机 {d} 天 {h} 小时",
+    "up_hours": "已开机 {h} 小时 {m} 分钟"
+  },
+  "panel": {
+    "title": "所选进程",
+    "many": "已选 {n, plural, other {#}} 项",
+    "guarded": "结束它会让电脑或本应用停止运行，因此不能在这里结束。",
+    "count": "进程",
+    "pid": "PID",
+    "path": "路径",
+    "cmd": "命令",
+    "cwd": "工作文件夹",
+    "parent": "启动它的进程",
+    "started": "启动时间",
+    "user": "用户",
+    "ports": "打开的端口"
+  },
+  "end": {
+    "open": "结束",
+    "title": "结束 {name}",
+    "text": "会通知它关闭，并留出时间完成手头的工作。",
+    "force_text": "强制结束会丢失未保存的内容。",
+    "end": "结束",
+    "force": "强制结束",
+    "children": "同时结束其下的 {n, plural, other {#}} 个进程",
+    "done": "已结束 {name}",
+    "running": "仍在运行：{names}。它可能正在询问是否保存。",
+    "denied": "属于系统或其他用户，未能结束：{names}",
+    "and_more": "{names} 等另外 {n} 个"
+  },
+  "slow": {
+    "do": "降低速度",
+    "undo": "恢复速度",
+    "title": "降低速度",
+    "on": "已降低速度",
+    "off": "已恢复速度",
+    "now": "只在没有其他任务时使用 CPU。",
+    "now_sticks": "只在没有其他任务时使用 CPU。要恢复速度，请重新启动该程序。",
+    "sticks": "在 Linux 上无法撤销。要恢复速度，请重新启动该程序。"
+  },
+  "history": {
+    "range": "时间范围",
+    "hint": "点击图表，查看当时最忙的应用。",
+    "at": "{time}",
+    "then": "CPU 平均 {cpu}，最高 {max} · 内存 {mem}",
+    "none": "还没有记录",
+    "none_text": "每分钟记录一次，请稍后再看。",
+    "none_here": "这段时间应用没有打开，请选择更长的范围。",
+    "off": "目前没有保留记录",
+    "off_text": "可在插件设置的“历史记录”中开启。"
+  },
+  "range": {
+    "hour": "1 小时",
+    "day": "24 小时",
+    "week": "7 天",
+    "month": "30 天"
+  },
+  "ports": {
+    "show": "显示的端口",
+    "listening": "监听中",
+    "all": "包括连接",
+    "search": "按端口号或名称查找",
+    "none": "没有开放的端口",
+    "port": "端口",
+    "from": "可从何处访问",
+    "anyone": "其他设备也可访问",
+    "here": "仅限本机",
+    "unknown": "未知",
+    "note": "其他用户的进程打开的端口可能不会显示。"
+  },
+  "files": {
+    "title": "查找正在使用文件的程序",
+    "text": "当文件因“正被其他程序使用”而无法删除或移动，或磁盘无法弹出时使用。输入文件夹时，也会检查其中的文件。",
+    "hint": "文件或文件夹的完整路径",
+    "path": "路径",
+    "find": "查找",
+    "none": "没有程序在使用",
+    "none_text": "系统或其他用户的进程正在使用的内容不会显示。"
+  },
+  "find": {
+    "see": "查看进程"
+  },
+  "card": {
+    "end": "要结束这些进程吗？",
+    "force_end": "要强制结束这些进程吗？",
+    "slow_down": "要降低这些进程的速度吗？",
+    "full_speed": "要恢复这些进程的速度吗？",
+    "more": "其他",
+    "below": "一并结束的子进程",
+    "memory": "占用的内存",
+    "note": "请注意",
+    "note_end": "会通知它们关闭，并留出时间完成工作。",
+    "note_force_end": "未保存的内容会丢失。",
+    "note_slow_down": "只在没有其他任务时使用 CPU。在 Linux 上，重新启动程序后才能恢复。",
+    "note_full_speed": "将重新以与其他程序相同的速度运行。"
+  },
+  "error": {
+    "failed": "操作没有成功，请稍后再试。",
+    "storage": "无法读取或写入记录。",
+    "gone": "该进程已经结束。",
+    "no_permission": "请在应用的插件设置中开启此插件的进程权限。",
+    "path_full": "请输入文件或文件夹的完整路径。",
+    "path_missing": "该位置没有文件或文件夹。",
+    "bad_range": "请重新选择时间范围。",
+    "bad_time": "请按 2026-12-31 09:30 的格式填写时间。"
+  }
+}

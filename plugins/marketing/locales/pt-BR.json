@@ -1,0 +1,447 @@
+{
+  "name": "Marketing",
+  "description": "Faça sua conta crescer com vídeos curtos, passo a passo e em uma só tela. Reúna vídeos que bombaram, transforme em ideias suas, compare reels de teste em que só uma coisa muda e descubra o padrão dos seus reels mais compartilhados e salvos.",
+  "menu": "Marketing",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Usado para organizar suas anotações, criar ideias e entender por que um reel bombou. No automático, usa o modelo que o aplicativo escolhe."
+  },
+  "tab": {
+    "label": "Telas de marketing",
+    "aim": "Foco",
+    "refs": "Vídeos que bombaram",
+    "ideas": "Para gravar",
+    "trials": "Reels de teste",
+    "wins": "Padrão vencedor"
+  },
+  "num": {
+    "none": "–",
+    "times": "{n}×",
+    "score": "Compartilhamentos + salvamentos",
+    "rate": "A cada 1.000 visualizações"
+  },
+  "field": {
+    "title": "Título",
+    "hook": "Gancho",
+    "hook_hint": "A primeira frase ou cena que faz as pessoas pararem",
+    "place": "Cenário",
+    "place_hint": "Onde foi gravado e como é o visual",
+    "flow": "Sequência",
+    "flow_hint": "O que acontece e em que ordem, um passo por linha",
+    "my_flow": "Minha sequência",
+    "my_flow_hint": "A ordem, as palavras e a edição são suas. Um passo por linha.",
+    "format": "Formato",
+    "topic": "Tema",
+    "views": "Visualizações",
+    "usual": "Visualizações de costume",
+    "usual_hint": "O que os outros vídeos dessa conta costumam ter. A partir de 5 vezes isso, conta como vídeo que bombou.",
+    "creator": "Quem fez",
+    "url": "Link",
+    "note": "Anotação",
+    "posted_at": "Publicado em",
+    "trial": "Publicado como reel de teste",
+    "shares": "Compartilhamentos",
+    "saves": "Salvamentos",
+    "reach": "Alcance",
+    "likes": "Curtidas",
+    "comments": "Comentários",
+    "follows": "Novos seguidores",
+    "follows_short": "Novos seguidores",
+    "follows_hint": "Copie dos insights do reel no aplicativo do Instagram.",
+    "why": "Por que bombou"
+  },
+  "first": {
+    "title": "Por que você quer que as pessoas te sigam?",
+    "body": "Basta uma área em que o que você faz bem encontra o que você já viveu. Dá para mudar depois.",
+    "begin": "Começar",
+    "aim": "Escolha uma só área e teste formatos diferentes.",
+    "refs": "Reúna vídeos de outras pessoas vistos muito mais que o normal.",
+    "ideas": "Pegue emprestado só o gancho e o cenário. A sequência, as palavras e a edição são suas.",
+    "trials": "Regrave um reel que foi bem mudando uma só coisa e compare.",
+    "wins": "Repita o padrão dos reels mais compartilhados e salvos."
+  },
+  "top": {
+    "aim": "Por que me seguem",
+    "views": "Visualizações de costume",
+    "score": "Compartilhamentos + salvamentos de costume"
+  },
+  "aim": {
+    "title": "Foco",
+    "ask": "Por que você quer que as pessoas te sigam?",
+    "example": "ex.: jantares em 10 minutos depois do trabalho",
+    "hint": "A IA ajusta as ideias a este foco.",
+    "edit": "Editar o foco",
+    "set": "Definir o foco"
+  },
+  "next": {
+    "title": "O que fazer agora",
+    "reconnect": "O Instagram foi desconectado e os números pararam de chegar.",
+    "reconnect_do": "Reconectar",
+    "aim": "Escolha um só motivo para te seguirem.",
+    "aim_do": "Definir o foco",
+    "formats": "Escolha pelo menos dois formatos e publique alternando.",
+    "formats_do": "Escolher formatos",
+    "collect": "Reúna mais {n, plural, one {# vídeo que bombou} many {# vídeos que bombaram} other {# vídeos que bombaram}}.",
+    "collect_do": "Adicionar vídeo",
+    "idea": "Tire ideias suas do vídeo de “{name}”.",
+    "idea_do": "Criar ideias",
+    "shoot": "Você tem {n, plural, one {# ideia} many {# ideias} other {# ideias}} sem publicar.",
+    "shoot_do": "Ver",
+    "trial": "“{name}” foi bem. Mude uma só coisa e publique como reel de teste.",
+    "trial_do": "Escolher o que mudar",
+    "numbers": "{n, plural, one {# reel publicado há um dia está} many {# reels publicados há um dia estão} other {# reels publicados há um dia estão}} sem números.",
+    "numbers_do": "Adicionar números",
+    "why": "“{name}” venceu. Anote por que bombou.",
+    "why_do": "Perguntar à IA"
+  },
+  "formats": {
+    "title": "Formatos em teste",
+    "hint": "Mantenha a área e mude só o formato. Dois reels por formato já bastam para comparar.",
+    "name": "Formato",
+    "n": "Reels publicados",
+    "views": "Visualizações de costume",
+    "one_more": "Falta mais 1",
+    "none": "Nenhum ainda",
+    "add": "Adicionar",
+    "add_hint": "Outro formato",
+    "remove": "Remover {name}"
+  },
+  "account": {
+    "title": "Conta",
+    "kind": "Tipo de conta",
+    "kind_none": "Escolher",
+    "professional": "Profissional (empresa, criador)",
+    "personal": "Pessoal",
+    "followers": "Seguidores",
+    "n_followers": "{n} seguidores",
+    "trial_yes": "Você tem pelo menos {n} seguidores, o suficiente para reels de teste. A conta também precisa ser pública e poder aparecer nas recomendações.",
+    "trial_no": "Reels de teste exigem pelo menos {n} seguidores. Faltam {left}.",
+    "trial_unknown": "Reels de teste exigem conta pública com pelo menos 200 seguidores se for profissional, ou 1.000 se for pessoal."
+  },
+  "insta": {
+    "why": "Conecte o Instagram para ler seus reels e os números a cada 3 horas.",
+    "needs": "É preciso ter uma conta profissional e um aplicativo de desenvolvedor da Meta. Você também pode digitar os números sem conectar.",
+    "connect": "Conectar",
+    "how": "Basta colar uma vez o token de acesso da sua conta.",
+    "step1": "Crie um aplicativo no Meta for Developers e adicione o Instagram.",
+    "step2": "Abra Instagram > API setup with Instagram business login.",
+    "step3": "Adicione sua conta, clique em Generate token ao lado e entre.",
+    "step4": "Copie o token e cole abaixo.",
+    "open": "Abrir o Meta for Developers",
+    "guide": "Guia da Meta",
+    "token": "Token de acesso",
+    "token_hint": "O aplicativo guarda o token neste computador e só o usa para ler seus reels. Nada é publicado nem alterado.",
+    "connected": "Conectado. Lendo seus reels.",
+    "again": "Reconectar",
+    "reading": "Lendo seus reels",
+    "read_at": "Última leitura: {time}",
+    "sync": "Ler agora",
+    "synced": "Seus reels estão em dia",
+    "disconnect": "Desconectar",
+    "disconnect_title": "Desconectar o Instagram?",
+    "disconnect_body": "O token guardado é apagado. Os reels e os números lidos até agora ficam."
+  },
+  "refs": {
+    "write": "Descreva um vídeo que bombou. Por exemplo: o link, @quem fez, 1,2 mi de visualizações (costuma ter 40 mil), a primeira frase “Se só sobrou isto na geladeira”, gravado em uma cozinha, o que acontece e em que ordem",
+    "write_label": "Anotação sobre um vídeo que bombou",
+    "read": "Organizar",
+    "reading": "Organizando",
+    "by_hand": "Preencher os campos",
+    "empty": "Nenhum vídeo ainda. Aqui não dá para ler o que está em um link, então descreva o que você viu.",
+    "views": "{n} visualizações",
+    "usual": "costuma ter {n}",
+    "no_views": "Sem visualizações",
+    "open": "Abrir o vídeo",
+    "idea": "Criar ideias",
+    "ideas": "{n, plural, one {# ideia} many {# ideias} other {# ideias}}",
+    "not_hit": "Não chega a {n} vezes o normal. Procure um vídeo que bombou mais."
+  },
+  "ref": {
+    "new": "Um vídeo que bombou",
+    "edit": "Editar o vídeo",
+    "check": "A IA distribuiu sua anotação nos campos. Confira e salve.",
+    "check_rules": "A IA não respondeu, então só os números e o nome foram copiados. Complete o resto.",
+    "guess": "Esta frase não está igual na sua anotação. Confira se é a primeira do vídeo.",
+    "delete_title": "Excluir este vídeo?",
+    "delete_body": "As ideias que saíram dele ficam."
+  },
+  "ideas": {
+    "waiting": "Ideias da IA",
+    "waiting_hint": "Guarde só o que quer gravar. O que está entre [ ] é você quem completa.",
+    "keep": "Guardar",
+    "drop": "Descartar",
+    "todo": "Para gravar",
+    "empty": "Nada ainda. Crie ideias a partir de um vídeo que bombou ou escreva as suas.",
+    "empty_refs": "Nada ainda. Reúna primeiro vídeos que bombaram e tire ideias deles.",
+    "borrowed": "Emprestado de {name}",
+    "borrowed_plain": "Emprestado",
+    "repeated": "Padrão de “{name}”",
+    "own": "Meu",
+    "posted": "{n, plural, one {# ideia publicada} many {# ideias publicadas} other {# ideias publicadas}}",
+    "see": "Ver números",
+    "unlink": "Marcar como não publicada",
+    "made": "{n, plural, one {# ideia criada} many {# ideias criadas} other {# ideias criadas}}",
+    "making": "Criando ideias",
+    "look": "Ver"
+  },
+  "idea": {
+    "new": "Adicionar ideia",
+    "edit": "Editar a ideia",
+    "delete_title": "Excluir esta ideia?",
+    "delete_body": "O reel já publicado fica."
+  },
+  "posted": {
+    "title": "Escolha o reel publicado",
+    "keep": "Já publiquei",
+    "which": "Em qual reel ela virou?",
+    "reel": "Meu reel",
+    "other": "Não está na lista, vou adicionar",
+    "done": "Ligado ao reel"
+  },
+  "version": {
+    "new": "Mudar uma só coisa",
+    "edit": "Editar a mudança",
+    "of": "Reel original: {name}",
+    "base": "Reel original",
+    "part": "O que mudar",
+    "one": "Deixe o resto igual; senão não dá para saber o que fez diferença.",
+    "now": "No original",
+    "new_hook": "Novo gancho",
+    "new_place": "Novo cenário",
+    "new_flow": "Nova sequência",
+    "ask": "Pedir exemplos à IA",
+    "asking": "Criando exemplos",
+    "saved": "Adicionado aos reels de teste",
+    "more": "Mudar outra coisa",
+    "delete_title": "Excluir esta versão?"
+  },
+  "trials": {
+    "title": "Reels de teste",
+    "hint": "Mude uma só coisa em um reel que foi bem e mostre primeiro a quem não te segue. Os números são comparados com o mesmo tempo de publicação.",
+    "anew": "Grave de novo. O Instagram pode mostrar menos um vídeo que já foi publicado.",
+    "help": "Quem pode usar reels de teste",
+    "empty": "Nenhuma versão ainda. Comece pelo reel que foi melhor.",
+    "empty_reels": "É preciso ter um reel publicado para começar. Adicione em Padrão vencedor.",
+    "what": "Mudança",
+    "base": "Reel original",
+    "at": "{n, plural, one {# dia} many {# dias} other {# dias}} após publicar",
+    "at_trial": "Reel de teste · {n, plural, one {# dia} many {# dias} other {# dias}} após publicar",
+    "todo": "Ainda não publicado",
+    "waiting": "Primeiros números em {n, plural, one {# hora} many {# horas} other {# horas}}",
+    "no_numbers": "Sem números",
+    "numbers": "Adicionar números",
+    "out_followers": "Fora da comparação: seus seguidores também viram",
+    "out_trial": "Fora da comparação: só quem não te segue viu",
+    "out_age": "Fora da comparação: os números são de outro momento"
+  },
+  "verdict": {
+    "todo": "Grave e publique, e a comparação aparece aqui.",
+    "waiting": "A comparação começa quando o reel completa um dia no ar e tem números.",
+    "mixed": "Seus seguidores também viram o original, então não dá para comparar as visualizações direto. Veja os compartilhamentos + salvamentos a cada 1.000 visualizações, ou publique mais uma versão para comparar as duas.",
+    "apart": "Os números do original e da versão são de momentos muito diferentes, então ainda não dá para comparar.",
+    "few": "Menos de 200 visualizações: ainda é cedo para comparar.",
+    "close": "A diferença ainda é pequena.",
+    "lead": "“{text}” está na frente.",
+    "lead_base": "O original está na frente."
+  },
+  "wins": {
+    "title": "Reels vencedores",
+    "hint": "Seus reels com pelo menos o dobro de compartilhamentos e salvamentos de costume. Os que só têm muitas visualizações ficam de fora.",
+    "need": "Os vencedores são escolhidos quando {n, plural, one {# reel tem} many {# reels têm} other {# reels têm}} números. Agora você tem {have}.",
+    "none": "Nenhum reel se destacou ainda.",
+    "score": "{n} compartilhamentos + salvamentos",
+    "follows": "{n} novos seguidores",
+    "no_why": "Você ainda não anotou por que bombou.",
+    "ask": "Perguntar à IA por que bombou",
+    "asking": "Comparando com seus outros reels",
+    "write": "Escrever eu mesmo",
+    "by_ai": "Palpite da IA",
+    "repeat": "Criar ideias com este padrão",
+    "trial": "Mudar uma só coisa"
+  },
+  "reels": {
+    "title": "{n, plural, one {Meu reel (#)} many {Meus reels (#)} other {Meus reels (#)}}",
+    "sort": "Ordem",
+    "by_score": "Mais compartilhados + salvos",
+    "by_rate": "Mais a cada 1.000 visualizações",
+    "by_date": "Mais recentes",
+    "than": "Em relação ao normal",
+    "soon": "Após um dia",
+    "won": "Venceu",
+    "trial": "Teste",
+    "no_name": "Reel sem título",
+    "empty": "Adicione um reel publicado ou conecte o Instagram em Foco.",
+    "empty_insta": "Nenhum reel publicado nos últimos 90 dias."
+  },
+  "reel": {
+    "new": "Adicionar reel",
+    "edit": "Meu reel",
+    "numbers": "Números de agora",
+    "numbers_hint": "Os números contam a partir de um dia após publicar. Se você digitar de novo dias depois, os dois ficam guardados.",
+    "from_insta": "Visualizações, compartilhamentos e salvamentos são lidos do Instagram.",
+    "what": "Como era o vídeo",
+    "delete_title": "Excluir este reel?",
+    "delete_body": "Os números e as versões daqui também são excluídos. O reel no Instagram continua."
+  },
+  "panel": {
+    "close": "Fechar",
+    "save": "Salvar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "saved": "Salvo",
+    "deleted": "Excluído",
+    "leave_title": "Fechar sem salvar?",
+    "leave_body": "O que você escreveu será perdido.",
+    "leave": "Fechar"
+  },
+  "card": {
+    "count": "Quantidade",
+    "name": "Será excluído",
+    "delete_refs": "Excluir vídeos reunidos",
+    "delete_ideas": "Excluir ideias",
+    "delete_reels": "Excluir meus reels da lista",
+    "clear_sample": "Remover o exemplo"
+  },
+  "notice": {
+    "trial": "Chegaram os primeiros números do reel de teste de “{name}”.",
+    "reconnect": "O Instagram foi desconectado. Reconecte em Foco."
+  },
+  "bad": {
+    "number": "Digite um número. 500 mil ou 1,2 mi também servem.",
+    "url": "Confira o link.",
+    "time": "Digite o dia e a hora da publicação.",
+    "later": "Esse horário ainda não chegou. Confira o dia e a hora.",
+    "title": "Digite um título.",
+    "ref_empty": "Preencha pelo menos o gancho, quem fez ou o link.",
+    "version_empty": "Escreva como vai ficar.",
+    "reel_there": "Este reel já está na lista.",
+    "from_insta": "Estes números são lidos do Instagram."
+  },
+  "error": {
+    "failed": "Não deu certo. Tente de novo.",
+    "retry": "Tentar de novo",
+    "storage": "Não foi possível salvar. Tente de novo.",
+    "nothing": "Não há nada escrito.",
+    "too_long": "Longo demais. Cabem até 4.000 caracteres.",
+    "model": "A IA não respondeu. Tente de novo ou escreva você mesmo.",
+    "busy": "Já está em andamento.",
+    "gone": "Já foi excluído.",
+    "part": "Escolha o que mudar.",
+    "linked": "Este reel já está ligado a outra ideia.",
+    "formats": "Você pode escolher até 5 formatos.",
+    "not_empty": "Já há conteúdo aqui, então o exemplo não foi adicionado.",
+    "not_connected": "O Instagram não está conectado.",
+    "from_insta": "Os seguidores são lidos do Instagram.",
+    "token": "O Instagram foi desconectado. Gere um novo token e cole.",
+    "token_new": "O Instagram não aceitou este token. Gere outro e cole.",
+    "token_shape": "Isto não parece um token. Confira se copiou tudo.",
+    "secret": "Não foi possível guardar o token. Tente de novo.",
+    "network": "Não foi possível falar com o Instagram. Confira sua internet.",
+    "rate": "O Instagram foi lido vezes demais. A leitura continua daqui a pouco.",
+    "insta": "Não foi possível ler do Instagram. Confira se a conta é profissional."
+  },
+  "sample": {
+    "load": "Conhecer com um exemplo",
+    "on": "Você está vendo um exemplo inventado.",
+    "clear": "Remover o exemplo",
+    "cleared": "Exemplo removido",
+    "clear_title": "Remover o exemplo?",
+    "clear_body": "O que você escreveu ou mudou fica. As versões dos reels de exemplo saem junto com eles.",
+    "aim": "Jantares em 10 minutos depois do trabalho",
+    "format": {
+      "face": "Falando para a câmera",
+      "words": "Só legendas",
+      "ai": "Vídeo com IA",
+      "skit": "Esquete"
+    },
+    "ref": {
+      "fridge": {
+        "creator": "Mesa das Dez",
+        "hook": "Só sobrou um bloco de tofu na geladeira? Veja isto",
+        "place": "Uma cozinha apagada, só com a luz da geladeira",
+        "flow": "Abre uma geladeira vazia\nO tofu sai andando como um gigante\nVira um prato pronto na frigideira\nTermina na primeira mordida"
+      },
+      "knife": {
+        "creator": "Cozinha do Tofu",
+        "hook": "Segurei a faca errado por 10 anos",
+        "place": "Uma tábua de madeira vista de cima",
+        "flow": "Mostra o jeito errado de segurar\nMostra o certo em câmera lenta\nColoca os dois resultados lado a lado"
+      },
+      "egg": {
+        "creator": "Laboratório da Tigela",
+        "hook": "Pare de ferver a água antes dos ovos",
+        "place": "Uma panela em fundo branco",
+        "flow": "Começa pelo que não fazer\nCompara água fria e água fervendo\nMostra uma tabela de tempos na tela"
+      },
+      "market": {
+        "creator": "Compras de Hoje",
+        "hook": "Uma semana de compras com 50 reais",
+        "place": "Uma feira de bairro",
+        "flow": "Lê os preços um por um\nEnche a sacola\nMostra o cardápio de cada dia"
+      }
+    },
+    "reel": {
+      "soup": {
+        "title": "Sopa de broto de feijão em 10 minutos",
+        "hook": "Hoje vou fazer sopa de broto de feijão",
+        "topic": "Sopas"
+      },
+      "rice": {
+        "title": "Arroz frito soltinho",
+        "hook": "É assim que eu faço arroz frito",
+        "topic": "Arroz"
+      },
+      "toast": {
+        "title": "Pizza em uma fatia de pão",
+        "hook": "Uma fatia de pão vira pizza",
+        "topic": "Lanches"
+      },
+      "salad": {
+        "title": "Salada sem louça para lavar",
+        "hook": "Não uso nenhuma tigela",
+        "topic": "Saladas"
+      },
+      "tofu": {
+        "title": "Um bloco de tofu, três jantares",
+        "hook": "Como tirar três jantares de um bloco de tofu",
+        "topic": "Um só ingrediente"
+      },
+      "noodle": {
+        "title": "Macarrão na água do lámen",
+        "hook": "Não jogue fora a água do lámen",
+        "topic": "Um só ingrediente"
+      },
+      "omelet": {
+        "title": "Omelete de micro-ondas",
+        "hook": "Um omelete sem acender o fogo",
+        "topic": "Ovos"
+      },
+      "curry": {
+        "title": "Udon com o curry que sobrou",
+        "hook": "Ainda tem curry de ontem?",
+        "topic": "Sobras"
+      }
+    },
+    "why": "Um só ingrediente resolve vários jantares, e talvez por isso as pessoas salvem para ver de novo. A primeira frase também já diz o que se ganha. Repita os dois.",
+    "place": "Uma cozinha escura com uma luz sobre a mesa",
+    "flow": "Mostra o bloco de tofu de perto\nTrês pratos aparecem um após o outro\nEscreve quanto tempo cada um levou\nPede para salvar o vídeo",
+    "version": {
+      "question": "Tem tofu na geladeira? O jantar está resolvido",
+      "mistake": "Se você só grelha o tofu, está perdendo"
+    },
+    "idea": {
+      "leftover": {
+        "title": "Jantar com uma tigela de arroz que sobrou",
+        "hook": "Só sobrou uma tigela de arroz frio na geladeira?",
+        "place": "Uma cozinha apagada, só com a luz da geladeira",
+        "flow": "Coloque o arroz na balança\nAperte até ficar crocante\nDespeje [uma sopa que tiver em casa]\nEscreva na tela quanto tempo levou"
+      },
+      "scissors": {
+        "title": "Jantar com tesoura, sem faca",
+        "hook": "Hoje a faca não sai da gaveta",
+        "place": "Um prato no lugar da tábua, visto de cima",
+        "flow": "Corte a cebolinha e o kimchi com a tesoura\nJogue tudo direto na frigideira\nMostre as duas únicas coisas para lavar"
+      }
+    }
+  }
+}

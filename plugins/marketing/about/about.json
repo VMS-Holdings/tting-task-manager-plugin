@@ -1,0 +1,69 @@
+{
+  "icon": "chart",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "ideas",
+      "title": "$t:screens.ideas.title",
+      "body": "$t:screens.ideas.body"
+    },
+    {
+      "image": "trials",
+      "title": "$t:screens.trials.title",
+      "body": "$t:screens.trials.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-ideas",
+      "title": "$t:steps.ideas.title",
+      "body": "$t:steps.ideas.body"
+    },
+    {
+      "image": "step-version",
+      "title": "$t:steps.version.title",
+      "body": "$t:steps.version.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.note.title",
+        "body": "$t:flow.from.note.body"
+      },
+      {
+        "title": "$t:flow.from.reels.title",
+        "body": "$t:flow.from.reels.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.idea.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.compare.title"
+      },
+      {
+        "title": "$t:flow.work.why.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.next.title",
+        "body": "$t:flow.to.next.body"
+      }
+    ]
+  }
+}

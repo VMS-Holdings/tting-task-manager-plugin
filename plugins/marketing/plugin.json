@@ -1,0 +1,59 @@
+{
+  "id": "marketing",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "productivity",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/marketing",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "marketing",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "graph.instagram.com"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

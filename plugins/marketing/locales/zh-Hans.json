@@ -1,0 +1,447 @@
+{
+  "name": "营销",
+  "description": "在一个页面里走完用短视频做号的每一步：收集爆款视频，变成自己的选题；用只改一处的试播 Reels 做对比；再从分享和收藏多的 Reels 里找出制胜规律。",
+  "menu": "营销",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用于整理笔记、出选题、分析为什么火。选自动则使用应用挑选的模型。"
+  },
+  "tab": {
+    "label": "营销页面",
+    "aim": "定位",
+    "refs": "爆款视频",
+    "ideas": "待拍视频",
+    "trials": "试播 Reels",
+    "wins": "制胜规律"
+  },
+  "num": {
+    "none": "–",
+    "times": "{n} 倍",
+    "score": "分享+收藏",
+    "rate": "每千次播放"
+  },
+  "field": {
+    "title": "标题",
+    "hook": "开头钩子",
+    "hook_hint": "让人停下来的第一句话或第一个画面",
+    "place": "场景",
+    "place_hint": "在哪里拍的，画面是什么感觉",
+    "flow": "展开",
+    "flow_hint": "按什么顺序推进，每行一步",
+    "my_flow": "自己的展开",
+    "my_flow_hint": "顺序、台词和剪辑都要是自己的。每行写一步。",
+    "format": "形式",
+    "topic": "主题",
+    "views": "播放量",
+    "usual": "平时播放量",
+    "usual_hint": "该账户其他视频一般能拿到的播放量。达到平时的 5 倍就算爆款。",
+    "creator": "作者",
+    "url": "链接",
+    "note": "备注",
+    "posted_at": "发布时间",
+    "trial": "以试播 Reels 发布",
+    "shares": "分享",
+    "saves": "收藏",
+    "reach": "覆盖人数",
+    "likes": "点赞",
+    "comments": "评论",
+    "follows": "新增粉丝",
+    "follows_short": "新增粉丝",
+    "follows_hint": "在 Instagram 应用的 Reels 成效分析里查看后填写。",
+    "why": "为什么火"
+  },
+  "first": {
+    "title": "你希望大家因为什么关注你？",
+    "body": "选一个既擅长又有经验的领域就好，以后可以改。",
+    "begin": "开始",
+    "aim": "领域只定一个，形式换着试。",
+    "refs": "收集别人播放量远超平时的视频。",
+    "ideas": "只借开头钩子和场景，展开、台词和剪辑都用自己的。",
+    "trials": "把反响好的 Reels 只改一处重拍，再做对比。",
+    "wins": "重复分享和收藏多的 Reels 的规律。"
+  },
+  "top": {
+    "aim": "大家关注我的理由",
+    "views": "平时播放量",
+    "score": "平时分享+收藏"
+  },
+  "aim": {
+    "title": "定位",
+    "ask": "你希望大家因为什么关注你？",
+    "example": "例如：下班后 10 分钟搞定的晚饭",
+    "hint": "出选题时，AI 会贴合这个定位。",
+    "edit": "修改定位",
+    "set": "确定定位"
+  },
+  "next": {
+    "title": "现在要做的",
+    "reconnect": "Instagram 连接已断开，读不到数据。",
+    "reconnect_do": "重新连接",
+    "aim": "先定下一个让人关注的理由。",
+    "aim_do": "确定定位",
+    "formats": "选定至少两种形式，轮流发布试试。",
+    "formats_do": "选择形式",
+    "collect": "再收集 {n, plural, other {#}} 个爆款视频。",
+    "collect_do": "添加视频",
+    "idea": "从“{name}”的视频里想出自己的选题。",
+    "idea_do": "生成选题",
+    "shoot": "还有 {n, plural, other {#}} 个选题没有发布。",
+    "shoot_do": "查看",
+    "trial": "“{name}”反响不错。只改一处，用试播 Reels 发布看看。",
+    "trial_do": "决定改哪里",
+    "numbers": "有 {n, plural, other {#}} 条 Reels 发布满一天，还没有数据。",
+    "numbers_do": "填写数据",
+    "why": "“{name}”胜出了。记下它为什么火。",
+    "why_do": "问 AI"
+  },
+  "formats": {
+    "title": "形式实验",
+    "hint": "领域不变，只换形式。每种形式发 2 条就能对比。",
+    "name": "形式",
+    "n": "已发 Reels",
+    "views": "平时播放量",
+    "one_more": "还差 1 条",
+    "none": "还没有",
+    "add": "添加",
+    "add_hint": "填写其他形式",
+    "remove": "移除{name}"
+  },
+  "account": {
+    "title": "账户",
+    "kind": "账户类型",
+    "kind_none": "请选择",
+    "professional": "专业账户（业务或创作者）",
+    "personal": "个人账户",
+    "followers": "粉丝",
+    "n_followers": "{n} 位粉丝",
+    "trial_yes": "粉丝已达 {n} 位，可以使用试播 Reels。账户还需要公开，并且能出现在推荐中。",
+    "trial_no": "试播 Reels 需要至少 {n} 位粉丝，还差 {left} 位。",
+    "trial_unknown": "只有公开账户能用试播 Reels。专业账户需要 200 位粉丝，个人账户需要 1,000 位。"
+  },
+  "insta": {
+    "why": "连接 Instagram 后，每 3 小时读取一次你的 Reels 和数据。",
+    "needs": "需要专业账户和 Meta 开发者应用。不连接也可以自己填写数据。",
+    "connect": "连接",
+    "how": "只需粘贴一次自己账户的访问令牌。",
+    "step1": "在 Meta for Developers 创建应用，并添加 Instagram。",
+    "step2": "打开 Instagram > API setup with Instagram business login。",
+    "step3": "添加自己的账户，点旁边的 Generate token 并登录。",
+    "step4": "复制生成的令牌，粘贴到下面。",
+    "open": "打开 Meta for Developers",
+    "guide": "查看 Meta 说明",
+    "token": "访问令牌",
+    "token_hint": "令牌由应用保存在这台电脑上，只用来读取你的 Reels，不会发布或修改任何内容。",
+    "connected": "已连接，正在读取 Reels。",
+    "again": "重新连接",
+    "reading": "正在读取 Reels",
+    "read_at": "{time}已读取",
+    "sync": "立即读取",
+    "synced": "Reels 已更新",
+    "disconnect": "断开连接",
+    "disconnect_title": "要断开 Instagram 吗？",
+    "disconnect_body": "会删除保存的令牌。已读取的 Reels 和数据会保留。"
+  },
+  "refs": {
+    "write": "写下你看到的爆款视频。例如：链接、@作者、播放量 120 万（平时 4 万）、第一句“冰箱里只剩这个的话”、在厨房拍摄、先后顺序",
+    "write_label": "爆款视频笔记",
+    "read": "整理",
+    "reading": "正在整理",
+    "by_hand": "直接填写各栏",
+    "empty": "还没有收集视频。这里读不了链接里的内容，请用文字写下你看到的。",
+    "views": "播放 {n}",
+    "usual": "平时 {n}",
+    "no_views": "没有播放量",
+    "open": "打开视频",
+    "idea": "生成选题",
+    "ideas": "{n, plural, other {#}} 个选题",
+    "not_hit": "不到平时的 {n} 倍。找找更火的视频吧。"
+  },
+  "ref": {
+    "new": "爆款视频",
+    "edit": "编辑爆款视频",
+    "check": "AI 已把笔记分到各栏。请核对后保存。",
+    "check_rules": "AI 没有回答，只填了数字和名字。请补全其余内容。",
+    "guess": "笔记里没有这句原话。请确认它是不是视频的第一句。",
+    "delete_title": "要删除这个视频吗？",
+    "delete_body": "由它生成的选题会保留。"
+  },
+  "ideas": {
+    "waiting": "AI 出的选题",
+    "waiting_hint": "只留下想拍的。[ ] 里的内容需要自己填。",
+    "keep": "留下",
+    "drop": "去掉",
+    "todo": "要拍的",
+    "empty": "还没有。从爆款视频生成选题，或者自己写。",
+    "empty_refs": "还没有。先收集爆款视频，就能从中生成选题。",
+    "borrowed": "借自{name}",
+    "borrowed_plain": "借来的",
+    "repeated": "“{name}”的规律",
+    "own": "自己的",
+    "posted": "已发布的选题 {n, plural, other {#}} 个",
+    "see": "查看数据",
+    "unlink": "改为未发布",
+    "made": "生成了 {n, plural, other {#}} 个选题",
+    "making": "正在生成",
+    "look": "查看"
+  },
+  "idea": {
+    "new": "写选题",
+    "edit": "编辑选题",
+    "delete_title": "要删除这个选题吗？",
+    "delete_body": "已发布的 Reels 会保留。"
+  },
+  "posted": {
+    "title": "选择已发布的 Reels",
+    "keep": "已发布",
+    "which": "发成了哪条 Reels？",
+    "reel": "我的 Reels",
+    "other": "列表里没有，自己填写",
+    "done": "已关联到这条 Reels"
+  },
+  "version": {
+    "new": "只改一处",
+    "edit": "编辑改动",
+    "of": "原版：{name}",
+    "base": "原版 Reels",
+    "part": "改哪里",
+    "one": "其余保持不变，才能看出差别来自哪里。",
+    "now": "原版",
+    "new_hook": "新的开头钩子",
+    "new_place": "新的场景",
+    "new_flow": "新的展开",
+    "ask": "让 AI 举例",
+    "asking": "正在举例",
+    "saved": "已加入试播 Reels",
+    "more": "再改一处试试",
+    "delete_title": "要删除这个版本吗？"
+  },
+  "trials": {
+    "title": "试播 Reels",
+    "hint": "把反响好的 Reels 只改一处，先给没有关注你的人看。用发布后相同时长的数据做对比。",
+    "anew": "一定要重新拍。重复使用发过的视频，Instagram 可能会减少展示。",
+    "help": "查看试播 Reels 的条件",
+    "empty": "还没有改过的 Reels。从反响最好的那条开始吧。",
+    "empty_reels": "需要先有发布过的 Reels。请在“制胜规律”里添加。",
+    "what": "改动",
+    "base": "原版",
+    "at": "发布 {n, plural, other {#}} 天时",
+    "at_trial": "试播 Reels · 发布 {n, plural, other {#}} 天时",
+    "todo": "还没有发布",
+    "waiting": "{n, plural, other {#}} 小时后看第一批数据",
+    "no_numbers": "没有数据",
+    "numbers": "填写数据",
+    "out_followers": "粉丝也看过，不参与对比",
+    "out_trial": "只有非粉丝看过，不参与对比",
+    "out_age": "数据的时间点相差太大，不参与对比"
+  },
+  "verdict": {
+    "todo": "拍好并发布后，就能在这里对比。",
+    "waiting": "发布满一天并有数据后开始对比。",
+    "mixed": "原版的粉丝也看过，不能直接比播放量。请看每千次播放的分享+收藏。再发一个版本，就能对比这两个。",
+    "apart": "原版和这个版本的数据时间点相差太大，还不能对比。",
+    "few": "播放量还不到 200，现在对比太早。",
+    "close": "差别还不大。",
+    "lead": "“{text}”领先。",
+    "lead_base": "原版领先。"
+  },
+  "wins": {
+    "title": "胜出的 Reels",
+    "hint": "分享和收藏达到平时 2 倍以上的自己的 Reels，只有播放量高的不算。",
+    "need": "有 {n, plural, other {#}} 条 Reels 的数据后开始挑选。现在有 {have} 条。",
+    "none": "还没有明显领先的 Reels。",
+    "score": "分享+收藏 {n}",
+    "follows": "新增粉丝 {n}",
+    "no_why": "还没有写为什么火。",
+    "ask": "问 AI 为什么火",
+    "asking": "正在和其他 Reels 对比",
+    "write": "自己写",
+    "by_ai": "AI 的推测",
+    "repeat": "按这个规律出选题",
+    "trial": "只改一处"
+  },
+  "reels": {
+    "title": "我的 Reels（{n, plural, other {#}}）",
+    "sort": "排序",
+    "by_score": "分享+收藏最多",
+    "by_rate": "每千次播放最多",
+    "by_date": "最新发布",
+    "than": "与平时相比",
+    "soon": "一天后",
+    "won": "胜出",
+    "trial": "试播",
+    "no_name": "没有标题的 Reels",
+    "empty": "添加发布过的 Reels，或在“定位”里连接 Instagram。",
+    "empty_insta": "最近 90 天没有发布 Reels。"
+  },
+  "reel": {
+    "new": "添加 Reels",
+    "edit": "我的 Reels",
+    "numbers": "现在的数据",
+    "numbers_hint": "从发布满一天的数据开始对比。过几天再填，会作为那时的数据另外保留。",
+    "from_insta": "播放量、分享和收藏从 Instagram 读取。",
+    "what": "是什么样的视频",
+    "delete_title": "要删除这条 Reels 吗？",
+    "delete_body": "这里的数据和改过的版本也会删除。Instagram 上的 Reels 不受影响。"
+  },
+  "panel": {
+    "close": "关闭",
+    "save": "保存",
+    "edit": "编辑",
+    "delete": "删除",
+    "saved": "已保存",
+    "deleted": "已删除",
+    "leave_title": "不保存就关闭吗？",
+    "leave_body": "写下的内容会丢失。",
+    "leave": "关闭"
+  },
+  "card": {
+    "count": "数量",
+    "name": "要删除的",
+    "delete_refs": "删除收集的视频",
+    "delete_ideas": "删除选题",
+    "delete_reels": "从列表删除我的 Reels",
+    "clear_sample": "清除示例"
+  },
+  "notice": {
+    "trial": "“{name}”的试播 Reels 有第一批数据了。",
+    "reconnect": "Instagram 连接已断开。请在“定位”里重新连接。"
+  },
+  "bad": {
+    "number": "请填写数字。也可以写成 50 万或 1.2M。",
+    "url": "请检查链接。",
+    "time": "请填写发布日期和时间。",
+    "later": "发布时间晚于现在。请检查日期和时间。",
+    "title": "请填写标题。",
+    "ref_empty": "开头钩子、作者、链接至少填一项。",
+    "version_empty": "请写下要改成什么。",
+    "reel_there": "这条 Reels 已经有了。",
+    "from_insta": "这些数据从 Instagram 读取。"
+  },
+  "error": {
+    "failed": "没有成功。请再试一次。",
+    "retry": "重试",
+    "storage": "没能保存。请再试一次。",
+    "nothing": "还没有写内容。",
+    "too_long": "太长了，最多 4,000 字。",
+    "model": "AI 没有回答。请再试一次，或自己填写。",
+    "busy": "已经在进行中。",
+    "gone": "已经被删除了。",
+    "part": "请选择要改哪里。",
+    "linked": "这条 Reels 已关联到其他选题。",
+    "formats": "最多可以定 5 种形式。",
+    "not_empty": "这里已经有内容，没有放入示例。",
+    "not_connected": "Instagram 尚未连接。",
+    "from_insta": "粉丝数从 Instagram 读取。",
+    "token": "Instagram 连接已断开。请重新生成令牌并粘贴。",
+    "token_new": "Instagram 没有接受这个令牌。请重新生成并粘贴。",
+    "token_shape": "这看起来不是令牌。请确认是否完整复制。",
+    "secret": "没能保存令牌。请再试一次。",
+    "network": "连不上 Instagram。请检查网络连接。",
+    "rate": "读取 Instagram 太频繁，先暂停一下，稍后会继续读取。",
+    "insta": "没能从 Instagram 读取。请确认是不是专业账户。"
+  },
+  "sample": {
+    "load": "用示例看看",
+    "on": "这里放的是虚构的示例。",
+    "clear": "清除示例",
+    "cleared": "已清除示例",
+    "clear_title": "要清除示例吗？",
+    "clear_body": "自己写的和改过的会保留。由示例 Reels 改出的版本会一起删除。",
+    "aim": "下班后 10 分钟搞定的晚饭",
+    "format": {
+      "face": "真人出镜",
+      "words": "纯字幕",
+      "ai": "AI 视频",
+      "skit": "情景短剧"
+    },
+    "ref": {
+      "fridge": {
+        "creator": "夜里十点的餐桌",
+        "hook": "冰箱里只剩一块豆腐？看这个",
+        "place": "关了灯的厨房，只有冰箱的光",
+        "flow": "打开空空的冰箱\n豆腐像巨人一样走出来\n在锅里变成做好的菜\n吃一口结束"
+      },
+      "knife": {
+        "creator": "豆腐家的厨房",
+        "hook": "我握错了 10 年的菜刀",
+        "place": "俯拍的木砧板",
+        "flow": "先看错误的握法\n慢动作演示正确握法\n把两种结果放在一起"
+      },
+      "egg": {
+        "creator": "一碗研究所",
+        "hook": "煮鸡蛋别先烧水",
+        "place": "白色背景，一口锅",
+        "flow": "从不要这样做说起\n对比冷水和开水的结果\n在画面上放出时间表"
+      },
+      "market": {
+        "creator": "今天买什么",
+        "hook": "五十块买够一周的菜",
+        "place": "家附近的菜市场",
+        "flow": "逐个念价签\n把袋子装满\n展示每天的菜单"
+      }
+    },
+    "reel": {
+      "soup": {
+        "title": "10 分钟煮好黄豆芽汤",
+        "hook": "今天来煮黄豆芽汤",
+        "topic": "汤"
+      },
+      "rice": {
+        "title": "粒粒分明的泡菜炒饭",
+        "hook": "泡菜炒饭，我是这样做的",
+        "topic": "米饭"
+      },
+      "toast": {
+        "title": "一片吐司做比萨",
+        "hook": "一片吐司就能变成比萨",
+        "topic": "小吃"
+      },
+      "salad": {
+        "title": "不用洗碗的沙拉",
+        "hook": "一个碗都不用",
+        "topic": "沙拉"
+      },
+      "tofu": {
+        "title": "一块豆腐做三顿晚饭",
+        "hook": "一块豆腐吃三顿晚饭的方法",
+        "topic": "一种食材"
+      },
+      "noodle": {
+        "title": "用煮面水做意面",
+        "hook": "煮面的水别倒掉",
+        "topic": "一种食材"
+      },
+      "omelet": {
+        "title": "微波炉蛋卷",
+        "hook": "不开火的蛋卷",
+        "topic": "鸡蛋"
+      },
+      "curry": {
+        "title": "剩咖喱做乌冬面",
+        "hook": "昨天的咖喱还有剩吧？",
+        "topic": "剩菜"
+      }
+    },
+    "why": "一种食材解决好几顿饭，大家可能会收藏起来反复看。第一句就说清能得到什么，这一点也要一起重复。",
+    "place": "昏暗的厨房，餐桌上一盏灯",
+    "flow": "大画面展示一块豆腐\n三道菜依次出现\n写出每道菜用的时间\n提醒大家收藏",
+    "version": {
+      "question": "冰箱里有豆腐吧？晚饭有着落了",
+      "mistake": "豆腐只拿来煎就太可惜了"
+    },
+    "idea": {
+      "leftover": {
+        "title": "一碗剩饭做晚饭",
+        "hook": "冰箱里只剩一碗冷饭的话",
+        "place": "关了灯的厨房，只有冰箱的光",
+        "flow": "把冷饭放上秤\n压成锅巴\n倒入[家里有的汤]\n在画面上写出用了多久"
+      },
+      "scissors": {
+        "title": "不用刀，只用剪刀做晚饭",
+        "hook": "今晚不拿出菜刀",
+        "place": "砧板的位置放一个盘子，俯拍",
+        "flow": "用剪刀剪葱和泡菜\n食材直接下锅\n展示只有两样要洗"
+      }
+    }
+  }
+}

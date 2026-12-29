@@ -13,10 +13,11 @@ const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|p
 export const APP_SCOPES = [
   'tasks:read', 'tasks:write', 'today:read', 'runs:read', 'chat:read', 'chat:write', 'notes:read', 'notes:write',
   'memory:read', 'memory:write', 'people:read', 'people:write', 'models:read', 'automations:read', 'automations:write',
+  'process:read',
 ]
 export const APP_ACTIONS = [
   'app.finish', 'app.delete', 'runs.start', 'outputs.release', 'chat.send', 'note.purge', 'note.empty_trash',
-  'schedules.save', 'jobs.save', 'jobs.run_now', 'runs.start_many', 'settings.set_loop',
+  'schedules.save', 'jobs.save', 'jobs.run_now', 'runs.start_many', 'settings.set_loop', 'process.end', 'process.slow',
 ]
 const APP_PERMISSIONS = [...APP_SCOPES, ...APP_ACTIONS]
 export const VIEW_SLOTS = ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view']

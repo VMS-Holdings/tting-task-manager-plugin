@@ -1,0 +1,178 @@
+{
+  "name": "Gerenciador de processos",
+  "menu": "Processos",
+  "description": "Veja o que está deixando o computador lento e encerre o que travou. Consulte o que esteve ocupado nos últimos 30 dias e qual programa usa uma porta ou um arquivo.",
+  "settings": {
+    "history": "Registros anteriores",
+    "history_desc": "Guarda a cada minuto, neste computador, CPU, memória, disco, rede e os apps que mais usaram. Ao desativar, os registros são apagados.",
+    "days_30": "30 dias",
+    "days_7": "7 dias",
+    "off": "Não guardar nada",
+    "refresh": "Atualizar a cada",
+    "refresh_desc": "Vale só enquanto você está vendo a tela.",
+    "sec_1": "1 segundo",
+    "sec_2": "2 segundos",
+    "sec_5": "5 segundos"
+  },
+  "reasons": {
+    "read": "Para mostrar os processos e o que consomem, as portas abertas e os programas que usam um arquivo.",
+    "end": "Para encerrar os processos que você escolher.",
+    "slow": "Para deixar mais lentos os processos que você escolher."
+  },
+  "tabs": {
+    "processes": "Processos",
+    "performance": "Desempenho",
+    "history": "Histórico",
+    "ports": "Portas",
+    "files": "Arquivos"
+  },
+  "common": {
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "retry": "Tentar de novo",
+    "refresh": "Atualizar",
+    "loading": "Carregando"
+  },
+  "mode": {
+    "app": "Apps",
+    "tree": "Árvore",
+    "list": "Todos"
+  },
+  "col": {
+    "name": "Nome",
+    "cpu": "CPU",
+    "mem": "Memória",
+    "disk": "Disco",
+    "pid": "PID",
+    "app": "App"
+  },
+  "list": {
+    "mode": "Visualização",
+    "search": "Buscar por nome, caminho ou PID",
+    "none": "Nenhum processo encontrado",
+    "total": "{n, plural, one {# processo} many {# processos} other {# processos}}"
+  },
+  "perf": {
+    "cpu": "CPU",
+    "memory": "Memória",
+    "disk": "Disco",
+    "network": "Rede",
+    "cores": "{n, plural, one {# núcleo} many {# núcleos} other {# núcleos}}",
+    "core": "Núcleo {n}",
+    "each_core": "Uso de cada núcleo: {list}",
+    "of": "{used} de {total}",
+    "disk_now": "Leitura {read}/s · Gravação {written}/s",
+    "net_now": "Entrada {in}/s · Saída {out}/s",
+    "read": "Leitura",
+    "written": "Gravação",
+    "in": "Entrada",
+    "out": "Saída",
+    "swap": "Swap: {used} de {total}",
+    "free": "{free} livres de {total}",
+    "up_days": "Ligado há {d} d {h} h",
+    "up_hours": "Ligado há {h} h {m} min"
+  },
+  "panel": {
+    "title": "Processos selecionados",
+    "many": "{n, plural, one {# selecionado} many {# selecionados} other {# selecionados}}",
+    "guarded": "Sem ele, o computador ou este app pararia. Por isso, não é possível encerrá-lo aqui.",
+    "count": "Processos",
+    "pid": "PID",
+    "path": "Caminho",
+    "cmd": "Comando",
+    "cwd": "Pasta de trabalho",
+    "parent": "Iniciado por",
+    "started": "Início",
+    "user": "Usuário",
+    "ports": "Portas abertas"
+  },
+  "end": {
+    "open": "Encerrar",
+    "title": "Encerrar {name}",
+    "text": "Ele recebe um pedido para fechar e tempo para terminar o que está fazendo.",
+    "force_text": "Forçar o encerramento faz perder o que não foi salvo.",
+    "end": "Encerrar",
+    "force": "Forçar encerramento",
+    "children": "{n, plural, one {Também o processo que depende dele} many {Também os # processos que dependem dele} other {Também os # processos que dependem dele}}",
+    "done": "{name}: encerrado",
+    "running": "Ainda em execução: {names}. Talvez esteja perguntando se deve salvar.",
+    "denied": "Não foi possível encerrar porque é do sistema ou de outro usuário: {names}",
+    "and_more": "{names} e mais {n}"
+  },
+  "slow": {
+    "do": "Deixar mais lento",
+    "undo": "Velocidade normal",
+    "title": "Deixar mais lento",
+    "on": "Agora está mais lento",
+    "off": "De volta à velocidade normal",
+    "now": "Só usa a CPU quando nada mais precisa dela.",
+    "now_sticks": "Só usa a CPU quando nada mais precisa dela. Reinicie o programa para recuperar a velocidade.",
+    "sticks": "No Linux não dá para desfazer. Reinicie o programa para recuperar a velocidade."
+  },
+  "history": {
+    "range": "Período",
+    "hint": "Clique em um gráfico para ver os apps mais ocupados naquele momento.",
+    "at": "{time}",
+    "then": "CPU: {cpu} em média, {max} no máximo · Memória: {mem}",
+    "none": "Ainda não há registros",
+    "none_text": "Um registro é guardado por minuto. Volte daqui a pouco.",
+    "none_here": "O app ficou fechado neste período. Tente um período maior.",
+    "off": "Nada está sendo registrado",
+    "off_text": "Ative em “Registros anteriores”, nas configurações do plugin."
+  },
+  "range": {
+    "hour": "1 hora",
+    "day": "24 horas",
+    "week": "7 dias",
+    "month": "30 dias"
+  },
+  "ports": {
+    "show": "Portas exibidas",
+    "listening": "Em espera",
+    "all": "Com conexões",
+    "search": "Buscar por porta ou nome",
+    "none": "Nenhuma porta aberta",
+    "port": "Porta",
+    "from": "Acessível por",
+    "anyone": "Outros dispositivos também",
+    "here": "Só este computador",
+    "unknown": "Desconhecido",
+    "note": "Portas abertas por processos de outros usuários podem não aparecer."
+  },
+  "files": {
+    "title": "Encontrar o programa que usa um arquivo",
+    "text": "Para quando não dá para apagar ou mover um arquivo porque outro programa o usa, ou ejetar um disco. Em uma pasta, os arquivos dentro dela também são verificados.",
+    "hint": "Caminho completo de um arquivo ou pasta",
+    "path": "Caminho",
+    "find": "Buscar",
+    "none": "Nenhum programa está usando",
+    "none_text": "O que o sistema ou processos de outros usuários usam não aparece."
+  },
+  "find": {
+    "see": "Ver processo"
+  },
+  "card": {
+    "end": "Encerrar estes processos?",
+    "force_end": "Forçar o encerramento destes processos?",
+    "slow_down": "Deixar estes processos mais lentos?",
+    "full_speed": "Voltar estes processos à velocidade normal?",
+    "more": "E mais",
+    "below": "Processos dependentes que também terminam",
+    "memory": "Memória em uso",
+    "note": "Vale saber",
+    "note_end": "Eles recebem um pedido para fechar e tempo para terminar.",
+    "note_force_end": "O que não foi salvo se perde.",
+    "note_slow_down": "Só usam a CPU quando nada mais precisa dela. No Linux, isso só é desfeito ao reiniciar o programa.",
+    "note_full_speed": "Voltam a rodar na mesma velocidade dos outros programas."
+  },
+  "error": {
+    "failed": "Não deu certo. Tente de novo daqui a pouco.",
+    "storage": "Não foi possível ler ou gravar os registros.",
+    "gone": "Esse processo já terminou.",
+    "no_permission": "Ative as permissões de processos deste plugin nas configurações do app.",
+    "path_full": "Digite o caminho completo de um arquivo ou pasta.",
+    "path_missing": "Não há arquivo nem pasta nesse lugar.",
+    "bad_range": "Escolha o período de novo.",
+    "bad_time": "Escreva a hora assim: 2026-12-31 09:30."
+  }
+}

@@ -19,12 +19,12 @@ async function one(browser, id, lang, keep) {
   const out = join(CACHE, 'shots', lang, id)
   if (!keep || !existsSync(dataDir(id, lang))) {
     freshData(id, lang)
-    const p = await start(id, lang)
+    const p = await start(id, lang, { app: plugin.app?.(lang) })
     let after
-    try { after = await plugin.seed(p, sample) } finally { p.stop() }
+    try { after = await plugin.seed(p, sample, lang) } finally { p.stop() }
     await after?.()
   }
-  const p = await start(id, lang)
+  const p = await start(id, lang, { app: plugin.app?.(lang) })
   try { await plugin.shoot(browser, p, sample, lang, out) } finally { p.stop() }
   pack(id, lang, out)
 }

@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Cards due today",
+      "body": "Shows only the cards you’re about to forget, with a count for each deck."
+    },
+    "study": {
+      "title": "Answer in your own words",
+      "body": "Even if your wording differs, AI grades the meaning and tells you why."
+    },
+    "make": {
+      "title": "Turn your reading into cards",
+      "body": "Paste text and AI picks the words to learn, then fills in meanings and examples."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Paste text and click ‘Make cards with AI’",
+      "body": "A word list or two columns copied from a table works too."
+    },
+    "choose": {
+      "title": "Check the cards and add them to a deck",
+      "body": "Anything AI wrote is labeled. You can edit or leave out cards right there."
+    },
+    "answer": {
+      "title": "Click ‘Start’ and answer with what comes to mind",
+      "body": "Cards you get right come back less and less often. Cards you miss come back the next day."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Your reading",
+        "body": "Text, a word list, or two columns copied from a table"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Pick what to learn"
+      },
+      "grade": {
+        "title": "Grade by meaning"
+      },
+      "plan": {
+        "title": "Set the next review"
+      }
+    },
+    "to": {
+      "today": {
+        "title": "Cards due today",
+        "body": "Cards and stats are saved only on this computer"
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "icon": "layers",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "study",
+      "title": "$t:screens.study.title",
+      "body": "$t:screens.study.body"
+    },
+    {
+      "image": "make",
+      "title": "$t:screens.make.title",
+      "body": "$t:screens.make.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-paste",
+      "title": "$t:steps.paste.title",
+      "body": "$t:steps.paste.body"
+    },
+    {
+      "image": "step-choose",
+      "title": "$t:steps.choose.title",
+      "body": "$t:steps.choose.body"
+    },
+    {
+      "image": "step-answer",
+      "title": "$t:steps.answer.title",
+      "body": "$t:steps.answer.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.pick.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.grade.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.plan.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.today.title",
+        "body": "$t:flow.to.today.body"
+      }
+    ]
+  }
+}

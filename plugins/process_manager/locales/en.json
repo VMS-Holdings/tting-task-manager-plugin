@@ -1,0 +1,178 @@
+{
+  "name": "Process Manager",
+  "menu": "Process Manager",
+  "description": "See what is slowing the computer down and end what hangs. Look back over the last 30 days to what was busy when, and find which program uses a port or a file.",
+  "settings": {
+    "history": "Past records",
+    "history_desc": "Once a minute, keeps CPU, memory, disk, network and the busiest apps on this computer. Turning it off deletes what was kept.",
+    "days_30": "30 days",
+    "days_7": "7 days",
+    "off": "Keep nothing",
+    "refresh": "Update every",
+    "refresh_desc": "Applies only while you are looking at the screen.",
+    "sec_1": "1 second",
+    "sec_2": "2 seconds",
+    "sec_5": "5 seconds"
+  },
+  "reasons": {
+    "read": "To show the processes and what they use, open ports, and the programs using a file.",
+    "end": "To end the processes you choose.",
+    "slow": "To slow down the processes you choose."
+  },
+  "tabs": {
+    "processes": "Processes",
+    "performance": "Performance",
+    "history": "History",
+    "ports": "Ports",
+    "files": "Files"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "loading": "Loading"
+  },
+  "mode": {
+    "app": "Apps",
+    "tree": "Tree",
+    "list": "All"
+  },
+  "col": {
+    "name": "Name",
+    "cpu": "CPU",
+    "mem": "Memory",
+    "disk": "Disk",
+    "pid": "PID",
+    "app": "App"
+  },
+  "list": {
+    "mode": "View",
+    "search": "Find by name, path or PID",
+    "none": "No process matches",
+    "total": "{n, plural, one {# process} other {# processes}}"
+  },
+  "perf": {
+    "cpu": "CPU",
+    "memory": "Memory",
+    "disk": "Disk",
+    "network": "Network",
+    "cores": "{n, plural, one {# core} other {# cores}}",
+    "core": "Core {n}",
+    "each_core": "Use of each core: {list}",
+    "of": "{used} of {total}",
+    "disk_now": "Read {read}/s · Write {written}/s",
+    "net_now": "In {in}/s · Out {out}/s",
+    "read": "Read",
+    "written": "Write",
+    "in": "In",
+    "out": "Out",
+    "swap": "Swap {used} of {total}",
+    "free": "{free} free of {total}",
+    "up_days": "On for {d} d {h} h",
+    "up_hours": "On for {h} h {m} min"
+  },
+  "panel": {
+    "title": "Selected processes",
+    "many": "{n, plural, one {# selected} other {# selected}}",
+    "guarded": "The computer or this app would stop without it, so it cannot be ended here.",
+    "count": "Processes",
+    "pid": "PID",
+    "path": "Path",
+    "cmd": "Command",
+    "cwd": "Working folder",
+    "parent": "Started by",
+    "started": "Started",
+    "user": "User",
+    "ports": "Open ports"
+  },
+  "end": {
+    "open": "End",
+    "title": "End {name}",
+    "text": "It is asked to close and gets time to finish what it is doing.",
+    "force_text": "Force end loses anything that was not saved.",
+    "end": "End",
+    "force": "Force end",
+    "children": "{n, plural, one {Also the # process below it} other {Also the # processes below it}}",
+    "done": "Ended {name}",
+    "running": "Still running: {names}. It may be asking whether to save.",
+    "denied": "Not ended, because it belongs to the system or another user: {names}",
+    "and_more": "{names} and {n} more"
+  },
+  "slow": {
+    "do": "Slow down",
+    "undo": "Full speed",
+    "title": "Slow down",
+    "on": "Slowed down",
+    "off": "Back to full speed",
+    "now": "Uses the CPU only when nothing else needs it.",
+    "now_sticks": "Uses the CPU only when nothing else needs it. Restart the program to bring its speed back.",
+    "sticks": "Linux cannot take this back. Restart the program to bring its speed back."
+  },
+  "history": {
+    "range": "Period",
+    "hint": "Click a chart to see which apps were busy then.",
+    "at": "{time}",
+    "then": "CPU {cpu} on average, {max} at most · Memory {mem}",
+    "none": "Nothing recorded yet",
+    "none_text": "A record is kept once a minute. Look again in a moment.",
+    "none_here": "The app was closed during this period. Try a longer one.",
+    "off": "Nothing is being recorded",
+    "off_text": "Turn it on under “Past records” in the plugin settings."
+  },
+  "range": {
+    "hour": "1 hour",
+    "day": "24 hours",
+    "week": "7 days",
+    "month": "30 days"
+  },
+  "ports": {
+    "show": "Ports shown",
+    "listening": "Waiting",
+    "all": "With connections",
+    "search": "Find by port or name",
+    "none": "No open ports",
+    "port": "Port",
+    "from": "Reachable from",
+    "anyone": "Other devices too",
+    "here": "This computer only",
+    "unknown": "Unknown",
+    "note": "Ports opened by other users’ processes may not show."
+  },
+  "files": {
+    "title": "Find the program using a file",
+    "text": "For when a file cannot be deleted or moved because another program uses it, or a disk cannot be ejected. For a folder, the files in it are checked too.",
+    "hint": "Full path of a file or folder",
+    "path": "Path",
+    "find": "Find",
+    "none": "No program uses it",
+    "none_text": "What the system or another user’s processes use does not show."
+  },
+  "find": {
+    "see": "Show process"
+  },
+  "card": {
+    "end": "End these processes?",
+    "force_end": "Force these processes to end?",
+    "slow_down": "Slow these processes down?",
+    "full_speed": "Bring these processes back to full speed?",
+    "more": "And more",
+    "below": "Processes below that end too",
+    "memory": "Memory in use",
+    "note": "Good to know",
+    "note_end": "They are asked to close and get time to finish.",
+    "note_force_end": "Anything not saved is lost.",
+    "note_slow_down": "They use the CPU only when nothing else needs it. On Linux, only a restart of the program takes this back.",
+    "note_full_speed": "They run at the same speed as other programs again."
+  },
+  "error": {
+    "failed": "That did not work. Try again in a moment.",
+    "storage": "The records could not be read or written.",
+    "gone": "That process has already ended.",
+    "no_permission": "Turn on this plugin’s process permissions in the app’s plugin settings.",
+    "path_full": "Enter the full path of a file or folder.",
+    "path_missing": "There is no file or folder there.",
+    "bad_range": "Choose the period again.",
+    "bad_time": "Write the time like 2026-12-31 09:30."
+  }
+}

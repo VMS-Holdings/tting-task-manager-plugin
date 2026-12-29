@@ -8,13 +8,21 @@
       "title": "Action",
       "body": "Les raisons du score et les actualités liées, au même endroit."
     },
-    "other": {
-      "title": "Korea",
-      "body": "Les actions coréennes, notées selon la même méthode."
-    },
     "models": {
       "title": "Simulation",
       "body": "Des modèles quantitatifs achètent et vendent avec de l’argent fictif. Aucun ordre réel n’est passé."
+    },
+    "investors": {
+      "title": "Investisseurs",
+      "body": "Voyez ce que détiennent des investisseurs connus, et dans quelle proportion."
+    },
+    "house": {
+      "title": "Transactions des élus",
+      "body": "Recevez une alerte quand un élu de la Chambre américaine déclare une transaction."
+    },
+    "plan": {
+      "title": "Compte fictif",
+      "body": "Répartissez un budget et approuvez chaque ordre vous-même. Aucun ordre réel n’est envoyé."
     }
   },
   "good": {
@@ -43,6 +51,10 @@
     "stock": {
       "title": "Cliquez sur une action pour comprendre",
       "body": "Pour garder une action à l’œil, cliquez sur « Suivre »."
+    },
+    "plan": {
+      "title": "Essayez une répartition fictive",
+      "body": "Choisissez qui suivre et saisissez un budget. Rien n’est acheté sans votre accord."
     }
   },
   "flow": {
@@ -54,6 +66,10 @@
       "yahoo": {
         "title": "Yahoo Finance",
         "body": "États-Unis : cours, actualités"
+      },
+      "filings": {
+        "title": "Déclarations publiques américaines",
+        "body": "Portefeuilles d’investisseurs (SEC), transactions des élus"
       }
     },
     "work": {
@@ -65,6 +81,9 @@
       },
       "paper": {
         "title": "Fait investir les modèles en simulation"
+      },
+      "split": {
+        "title": "Répartit votre budget"
       }
     },
     "to": {
@@ -74,6 +93,10 @@
       },
       "returns": {
         "title": "Rendement par modèle"
+      },
+      "account": {
+        "title": "Compte fictif",
+        "body": "Seulement les ordres approuvés"
       }
     }
   }

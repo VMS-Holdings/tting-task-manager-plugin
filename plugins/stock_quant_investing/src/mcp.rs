@@ -15,7 +15,7 @@ fn store() -> Store {
 
 fn call(name: &str, args: &Value) -> Value {
     let unknown = || Err((0, format!("unknown tool {name}")));
-    match tools::read(&store(), name, args).unwrap_or_else(unknown) {
+    match tools::read(&store(), &crate::plugin_dir(), name, args).unwrap_or_else(unknown) {
         Ok(v) => {
             json!({ "content": [{ "type": "text", "text": v["summary"] }, { "type": "text", "text": v["result"].to_string() }] })
         }

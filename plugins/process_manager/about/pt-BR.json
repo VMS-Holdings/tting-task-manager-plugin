@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "apps": {
+      "title": "Processos",
+      "body": "Veja quanto cada app usa de CPU, memória e disco. Também há uma árvore e uma lista completa."
+    },
+    "performance": {
+      "title": "Desempenho",
+      "body": "Gráficos de CPU, memória, disco e rede neste momento."
+    },
+    "history": {
+      "title": "Histórico",
+      "body": "Volte até 30 dias e encontre os apps que estavam ocupados."
+    },
+    "ports": {
+      "title": "Portas",
+      "body": "Veja qual programa abriu cada porta."
+    }
+  },
+  "good": {
+    "end": {
+      "title": "Encerra com tempo para salvar",
+      "body": "Primeiro pede para o app fechar e só força quando ele trava. Os processos de que o computador precisa são protegidos."
+    },
+    "files": {
+      "title": "Encontra o que prende um arquivo",
+      "body": "Digite o caminho de um arquivo que não dá para apagar porque está em uso e veja qual programa o está usando."
+    }
+  },
+  "steps": {
+    "pick": {
+      "title": "Escolha o app mais ocupado",
+      "body": "Os que mais usam CPU ou memória aparecem primeiro."
+    },
+    "end": {
+      "title": "Encerre ou deixe mais lento",
+      "body": "Um app que você quer manter pode rodar só quando nada mais precisar da CPU."
+    },
+    "past": {
+      "title": "Veja quando começou",
+      "body": "Clique em um pico do gráfico para ver os apps ocupados naquele momento."
+    }
+  },
+  "flow": {
+    "from": {
+      "now": {
+        "title": "Processos em execução",
+        "body": "macOS, Windows, Linux"
+      },
+      "open": {
+        "title": "Portas e arquivos",
+        "body": "Quem está usando"
+      }
+    },
+    "work": {
+      "group": {
+        "title": "Agrupa por app"
+      },
+      "keep": {
+        "title": "Guarda um registro por minuto"
+      },
+      "ask": {
+        "title": "A IA procura quando você pergunta"
+      }
+    },
+    "to": {
+      "cause": {
+        "title": "Por que está lento"
+      },
+      "end": {
+        "title": "Encerrar ou deixar mais lento"
+      }
+    }
+  }
+}

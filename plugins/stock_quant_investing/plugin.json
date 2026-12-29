@@ -1,6 +1,6 @@
 {
   "id": "stock_quant_investing",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",
@@ -29,13 +29,20 @@
     { "key": "us_time", "type": "time", "label": "$t:settings.us_time", "description": "$t:settings.us_time_desc", "default": "17:10" },
     { "key": "universe_size", "type": "number", "label": "$t:settings.universe_size", "description": "$t:settings.universe_size_desc", "default": 100, "min": 3, "max": 200 },
     { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto", "off"], "optionLabels": ["$t:settings.model_auto", "$t:settings.model_off"], "default": "auto" },
-    { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" }
+    { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" },
+    {
+      "key": "congress_alert", "type": "select", "label": "$t:settings.congress_alert", "description": "$t:settings.congress_alert_desc",
+      "options": ["all", "followed", "off"],
+      "optionLabels": ["$t:settings.congress_all", "$t:settings.congress_followed", "$t:settings.congress_off"],
+      "default": "all"
+    }
   ],
   "mcp": { "name": "stock-quant-investing", "args": ["mcp"] },
   "requires": { "plugins": [], "mcp": [] },
   "permissions": {
     "network": [
       "m.stock.naver.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com",
+      "www.sec.gov", "data.sec.gov", "efts.sec.gov", "api.openfigi.com", "disclosures-clerk.house.gov",
       "github.com", "release-assets.githubusercontent.com", "pypi.org", "files.pythonhosted.org"
     ],
     "filesystem": ["data", "vault:write"],

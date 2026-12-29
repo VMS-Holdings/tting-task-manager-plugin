@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Quanto colocar neste mês, num relance",
+      "body": "Em cada meta, você vê o que já guardou e quanto falta neste mês para chegar no prazo."
+    },
+    "split": {
+      "title": "Divida o dinheiro entre as metas",
+      "body": "As metas com prazo mais próximo recebem primeiro o que falta neste mês. Você pode mudar os valores."
+    },
+    "replan": {
+      "title": "Se não der, ajuste os prazos",
+      "body": "A IA escolhe o que fica no prazo e o que pode esperar, e explica por quê. Você pode mudar os novos prazos antes de salvar."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escreva para que está guardando e clique em “Organizar em metas”",
+      "body": "Dá para escrever várias de uma vez. Confira os valores e prazos que a IA preencheu e salve."
+    },
+    "split": {
+      "title": "Divida o dinheiro novo em “Dividir dinheiro”",
+      "body": "Você só anota para que é cada parte. Nada muda na sua conta do banco."
+    },
+    "replan": {
+      "title": "Se faltar dinheiro, clique em “Ajustar prazos”",
+      "body": "Escreva o que precisa sair no prazo e o que pode esperar e clique em “Recalcular”. Também pode deixar vazio."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Para que você está guardando",
+        "body": "O quê, até quando e quanto"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Organizar em metas"
+      },
+      "sum": {
+        "title": "Calcular o aporte mensal"
+      },
+      "replan": {
+        "title": "Escolher o que pode esperar"
+      }
+    },
+    "to": {
+      "plan": {
+        "title": "Quanto colocar neste mês em cada meta",
+        "body": "Os dados ficam só neste computador"
+      }
+    }
+  }
+}

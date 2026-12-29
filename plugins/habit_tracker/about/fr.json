@@ -1,0 +1,52 @@
+{
+  "screens": {
+    "found": {
+      "title": "Tout noter en une ligne",
+      "body": "Écrivez d’un coup ce que vous avez fait : l’IA répartit les dates et les quantités entre vos habitudes. Vous pouvez aussi ajouter les oublis d’hier."
+    },
+    "week": {
+      "title": "Le tableau de la semaine",
+      "body": "Voyez d’un coup d’œil ce que vous avez fait chaque jour et votre réussite de la semaine. Cliquez sur une case pour la corriger."
+    },
+    "look": {
+      "title": "Le bilan sur 4 semaines",
+      "body": "Il réunit les jours souvent manqués et les raisons que vous avez notées. Si une habitude pèse trop, baissez l’objectif ou retirez un jour."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Écrivez ce que vous avez fait et cliquez sur « Préparer le suivi »",
+      "body": "Vous pouvez tout mettre à la fois. Si vous écrivez ce que vous voulez commencer, une nouvelle habitude est préparée."
+    },
+    "save": {
+      "title": "Vérifiez le résultat et enregistrez",
+      "body": "Ce que l’IA a supposé est signalé. Vous pouvez le corriger sur place avant d’enregistrer."
+    },
+    "look": {
+      "title": "Cliquez sur « Bilan sur 4 semaines » et ajustez vos habitudes",
+      "body": "Avant tout changement, vous voyez la réussite que vous auriez eue. Vous pouvez aussi tout garder tel quel."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre texte",
+        "body": "Aujourd’hui et les oublis d’hier"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Répartir dates et quantités par habitude"
+      },
+      "check": {
+        "title": "Vous vérifiez et enregistrez"
+      }
+    },
+    "to": {
+      "streak": {
+        "title": "Séries et réussite",
+        "body": "Tout est enregistré sur cet ordinateur"
+      }
+    }
+  }
+}

@@ -149,7 +149,7 @@ pub fn list(outside: bool) -> Vec<Value> {
                 "amount": { "type": "number", "description": "In the unit of the habit, for `add` and `total`. `add` without it adds the `step` of the habit. Never make one up." },
                 "note": text("Why it was missed or anything the user adds, at most 200 characters. Replaces the note of that day."),
             }), &["habit_id", "action"]), MOST_RECORDS) }), &["records"]),
-            "description": "Writes down what the user did or did not do: 1 to 30 lines, all of them or none. Find the habit with habits_overview first; when none fits, ask whether to make one. Gives each day as it was and as it is now, and the streak." }),
+            "description": "Writes down what the user did or did not do: 1 to 30 lines, all of them or none. Find the habit with habits_overview first; when none fits, ask whether to make one, and once it is made write down the day the user told. Gives each day as it was and as it is now, and the streak." }),
         edit,
     ]
 }

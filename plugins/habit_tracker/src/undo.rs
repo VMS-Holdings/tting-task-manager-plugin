@@ -72,10 +72,17 @@ pub fn back(c: &Connection, ctx: &Ctx, batch: &str) -> Rpc {
     c.execute("DELETE FROM undo WHERE batch = ?1", [batch])?;
     let ver = db::bump(c)?;
     let (mut undone, mut kept) = (0, 0);
-    // Days first: a new habit goes only once its own days are gone.
     let (days, whole): (Vec<&Value>, Vec<&Value>) = items.iter().partition(|x| x["day"].is_string());
+    // A new habit and the days written with it are one thing: all of it goes or all of it stays.
+    let (with_new, days): (Vec<&Value>, Vec<&Value>) = days.into_iter().partition(|x| whole.iter().any(|w| w["was"].is_null() && w["habit"] == x["habit"]));
     for x in days.into_iter().chain(whole) {
-        let done = if x["day"].is_string() { back_day(c, ctx, x, ver)? } else { back_habit(c, ctx, x, ver)? };
+        let done = if x["day"].is_string() {
+            back_day(c, ctx, x, ver)?
+        } else if x["was"].is_null() {
+            back_new(c, x, with_new.iter().filter(|d| d["habit"] == x["habit"]).count())?
+        } else {
+            back_habit(c, ctx, x, ver)?
+        };
         if done { undone += 1 } else { kept += 1 }
     }
     Ok(json!({ "undone": undone, "kept": kept }))
@@ -96,18 +103,22 @@ fn back_day(c: &Connection, ctx: &Ctx, x: &Value, ver: i64) -> Out<bool> {
     Ok(true)
 }
 
+/// `days`: how many were written with it.
+fn back_new(c: &Connection, x: &Value, days: usize) -> Out<bool> {
+    let Some(kept) = habits::one(c, x["habit"].as_i64().unwrap_or_default())? else { return Ok(false) };
+    let own = |ver: i64| Some(ver) == x["ver"].as_i64();
+    if !own(kept.habit.ver) || kept.life.records.len() != days || !kept.life.records.values().all(|r| own(r.ver)) {
+        return Ok(false);
+    }
+    habits::delete(c, kept.habit.id)?;
+    Ok(true)
+}
+
 fn back_habit(c: &Connection, ctx: &Ctx, x: &Value, ver: i64) -> Out<bool> {
     let Some(kept) = habits::one(c, x["habit"].as_i64().unwrap_or_default())? else { return Ok(false) };
     if Some(kept.habit.ver) != x["ver"].as_i64() {
         return Ok(false);
     }
-    if !x["was"].is_null() {
-        habits::put_back(c, ctx, kept.habit.id, &x["was"], ver)?;
-        return Ok(true);
-    }
-    if kept.life.records.is_empty() {
-        habits::delete(c, kept.habit.id)?;
-        return Ok(true);
-    }
-    Ok(false)
+    habits::put_back(c, ctx, kept.habit.id, &x["was"], ver)?;
+    Ok(true)
 }

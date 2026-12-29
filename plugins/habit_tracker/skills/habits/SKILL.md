@@ -14,7 +14,7 @@ description: Keep the user's habits - write down what they did, say how long a s
    - Put a reason the user gives into `note`.
 3. Repeat the new value and the streak from the answer in one short line.
 
-When no habit fits, ask whether to make one. Make it with `habits_edit` `add` only when the user says so.
+When no habit fits, ask whether to make one. Make it with `habits_edit` `add` only when the user says so. When they already told you a day they did it, write that day down at once with `habits_record` and the new id.
 
 ## How it is going
 

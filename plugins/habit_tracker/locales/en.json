@@ -158,7 +158,11 @@
     "nothing": "Nothing to record was found. Try writing the habit name and how much you did.",
     "changed": "This became “{now}” in the meantime. Check it and press again.",
     "habit_changed": "The habit changed in the meantime. Check it and press again.",
-    "habit_gone": "This habit was deleted or archived"
+    "habit_gone": "This habit was deleted or archived",
+    "did": "Record what I did too",
+    "will": "Once saved, {day}: {result}",
+    "made_one": "“{name}” is now a habit, with an entry for {day}",
+    "made_many": "{habits, plural, one {Made # habit} other {Made # habits}} {records, plural, one {and # entry} other {and # entries}}"
   },
   "tab": {
     "today": "Today",
@@ -201,7 +205,10 @@
     "total": "{n, plural, one {Done on # day in total} other {Done on # days in total}}",
     "restore": "Restore",
     "delete": "Delete",
-    "restored": "“{name}” restored"
+    "restored": "“{name}” restored",
+    "fill": "Fill “{name}” up to the goal",
+    "filled": "“{name}” is filled up to the goal",
+    "marked_done": "Marked as done"
   },
   "week": {
     "prev": "Previous",

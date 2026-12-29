@@ -53,6 +53,21 @@ fn habits(lang: &str) -> Vec<Habit> {
     ]
 }
 
+/// `name action amount unit date`, then the marks of `short`.
+fn loose(l: &Loose) -> String {
+    let marks: String = l.guess.iter().map(|g| format!(" ~{g}")).chain(l.check.iter().map(|c| format!(" !{c}"))).collect();
+    let amount = l.amount.map_or("-".into(), |n| format!("{}{}", num(n), if l.unit == "custom" { &l.unit_name } else { &l.unit }));
+    format!("{} {} {amount} {}{marks}{}", l.name, l.action.map_or("wish", Action::as_str), &day::write(l.date)[5..], if l.offer_yesterday { " <" } else { "" })
+}
+
+fn apart(found: &Found) -> Vec<String> {
+    found.unmatched.iter().map(loose).collect()
+}
+
+fn quotes(found: &Found) -> Vec<&str> {
+    found.unmatched.iter().map(|l| l.quote.as_str()).collect()
+}
+
 /// `habit action amount date`, then what is guessed (`~`), to be checked (`!`) and whether yesterday is offered (`<`).
 fn short(r: &FoundRow) -> String {
     let amount = r.amount.map_or("-".into(), |n| num(n).to_string());
@@ -87,6 +102,10 @@ fn rec(id: i64, quote: &str, date_text: Value, date: Value, action: &str, amount
     json!({ "habit_id": id, "quote": quote, "date_text": date_text, "date": date, "action": action, "amount": amount, "unit": unit, "note": null })
 }
 
+fn far(quote: &str, name: &str, action: &str, date_text: Value, amount: Value, unit: Value) -> Value {
+    json!({ "quote": quote, "name": name, "action": action, "date_text": date_text, "date": null, "amount": amount, "unit": unit })
+}
+
 fn records(list: Vec<Value>) -> Value {
     json!({ "records": list, "habits": [], "unmatched": [] })
 }
@@ -115,7 +134,7 @@ fn sample_text_by_rules_in_every_language() {
         let found = rules_at(lang, NOW, text);
         let bare: Vec<String> = found.rows.iter().map(|r| format!("{} {} {} {}", r.habit_id, r.action.as_str(), num(r.amount.unwrap_or(0)), day::write(r.date))).collect();
         assert_eq!(bare, ["1 add 2 2026-12-29", "4 add 30 2026-12-29", "2 add 12 2026-12-28"], "{lang}");
-        assert_eq!(found.unmatched, Vec::<String>::new(), "{lang}");
+        assert_eq!(found.unmatched, vec![], "{lang}");
         assert!(found.rows.iter().all(|r| r.check.is_empty() && !r.guess.contains(&"date") && !r.guess.contains(&"amount")), "{lang} {found:?}");
     }
 }
@@ -211,12 +230,13 @@ fn only_what_is_in_the_text_stays() {
             rec(1, "주스 세 잔", json!(null), json!(null), "add", json!(3), json!("잔")),
             rec(99, "수영했어", json!(null), json!(null), "done", json!(null), json!(null)),
         ],
-        "habits": [], "unmatched": ["기타 쳤어", "노래했어", "수영했어"],
+        "habits": [], "unmatched": [far("기타 쳤어", "기타", "done", json!(null), json!(null), json!(null)), far("노래했어", "노래", "done", json!(null), json!(null), json!(null))],
     });
     let found = told("ko", NOW, "물 두 잔 마시고 수영했어. 기타 쳤어", answer);
     assert_eq!(rows(&found), ["1 add 2 12-29"]);
     assert_eq!(found.rows[0].quote, "물 두 잔 마시고");
-    assert_eq!(found.unmatched, ["수영했어", "기타 쳤어"]);
+    assert_eq!(quotes(&found), ["수영했어", "기타 쳤어"]);
+    assert_eq!(apart(&found), ["수영 done - 12-29", "기타 done - 12-29"]);
     assert!(!found.by_rules && !found.more);
 }
 
@@ -394,13 +414,14 @@ fn rules_by_piece() {
     assert_eq!(rows(&rules_at("ko", "2026-12-29T00:30", "밤 11시부터 12시까지 걸었어. 물 한 잔")), ["4 add 60 12-28 ~habit ~date", "1 add 1 12-29 ~date <"]);
     let found = rules_at("ko", NOW, "수영했어. 물 두 잔 마시고 책상 정리했어. 매일 명상하고 싶어, 물도 마시고 싶어. 3km 달렸어");
     assert_eq!(rows(&found), ["1 add 2 12-29"]);
-    assert_eq!(found.unmatched, ["수영했어", "매일 명상하고 싶어, 물도 마시고 싶어", "3km 달렸어"]);
-    assert_eq!(found.rows[0].quote, "물 두 잔 마시고 책상 정리했어");
+    assert_eq!(quotes(&found), ["수영했어", "책상 정리했어", "매일 명상하고 싶어, 물도 마시고 싶어", "3km 달렸어"]);
+    assert_eq!(found.unmatched[2].action, None);
+    assert_eq!(found.rows[0].quote, "물 두 잔 마시고");
     // Two habits fit.
     let (app, ctx) = setup("ko", NOW);
     let two = [habit(1, "물 마시기", Some(("cups", 8)), DAILY), habit(2, "커피", Some(("cups", 2)), DAILY), habit(3, "찬 물 샤워", None, DAILY)];
     let found = read(&app, &ctx, &two, "두 잔 마셨어. 물 한 잔. 커피 한 잔");
-    assert_eq!((rows(&found), found.unmatched), (vec!["2 add 1 12-29".to_string()], vec!["두 잔 마셨어".to_string(), "물 한 잔".to_string()]));
+    assert_eq!((rows(&found), quotes(&found)), (vec!["2 add 1 12-29".to_string()], vec!["두 잔 마셨어", "물 한 잔"]));
     let found = read(&app, &ctx, &[], "물 두 잔. 30분 걷기");
     assert_eq!((found.rows.len(), found.unmatched.len()), (0, 2));
 }
@@ -424,7 +445,7 @@ fn rules_in_other_languages() {
     }
     for (lang, text) in [("en", "I want to read 10 pages every day"), ("ja", "毎日本を10ページ読みたい"), ("zh-Hans", "想每天看10页书"), ("es", "Quiero leer 10 páginas al día"), ("fr", "Je veux lire 10 pages par jour"), ("pt-BR", "Quero ler 10 páginas por dia")] {
         let found = rules_at(lang, NOW, text);
-        assert_eq!((found.rows.len(), found.unmatched), (0, vec![text.to_string()]));
+        assert_eq!((found.rows.len(), quotes(&found), found.unmatched[0].action), (0, vec![text], None));
     }
 }
 
@@ -457,4 +478,132 @@ fn sample_text_by_the_model() {
     ]));
     assert_eq!(rows(&found), ["1 add 2 12-29", "4 add 30 12-29", "2 add 12 12-28"]);
     assert!(!found.by_rules && found.unmatched.is_empty());
+}
+
+#[test]
+fn done_without_a_habit() {
+    let both = |text: &str| {
+        let found = rules_at("ko", NOW, text);
+        (rows(&found), apart(&found))
+    };
+    let none = Vec::<String>::new;
+    assert_eq!(both("물 한 잔 마시고 수영도 했어"), (vec!["1 add 1 12-29".into()], vec!["수영 done - 12-29".into()]));
+    assert_eq!(both("어제 수영했어"), (none(), vec!["수영 done - 12-28".into()]));
+    assert_eq!(both("수영은 못 했어"), (none(), vec!["수영 missed - 12-29".into()]));
+    assert_eq!(both("수영은 쉬었어"), (none(), vec!["수영 skipped - 12-29".into()]));
+    assert_eq!(both("수영 40분 했어"), (vec!["4 add 40 12-29 ~habit".into()], none()));
+    assert_eq!(both("월요일부터 수요일까지 수영했어"), (none(), vec!["수영 done - 12-21".into(), "수영 done - 12-22".into(), "수영 done - 12-23".into()]));
+    // Only what is about writing it down belongs to the piece before.
+    assert_eq!(both("물 두 잔 마셨는데 깜빡하고 못 적었어. 기록하는 걸 잊었어"), (vec!["1 add 2 12-29".into()], none()));
+    assert_eq!(both("수영했는데, 깜빡하고, 못 적었어"), (none(), vec!["수영 done - 12-29".into()]));
+    assert_eq!(both("깜빡하고 못 적었어"), (none(), none()));
+    assert_eq!(both("물 한 잔, 요가도 안 했어"), (vec!["1 add 1 12-29".into()], vec!["요가 missed - 12-29".into()]));
+    let found = rules_at("ko", "2026-12-29T00:30", "수영했어. 밤 11시에 요가했어");
+    assert_eq!(apart(&found), ["수영 done - 12-29 ~date <", "요가 done - 12-28 ~date"]);
+    let (app, ctx) = setup("ko", NOW);
+    for (text, want) in [
+        ("3km 달렸어", "달렸어 add 3km 12-29"), ("수영 40분 했어", "수영 add 40min 12-29"), ("턱걸이 10개 했어", "턱걸이 add 10개 12-29"), ("수영 40 했어", "수영 add 40 12-29"), ("우유 2리터 마셨어", "우유 마셨어 add 2000ml 12-29"), ("수영 1시간 반 했어", "수영 add 1.5hours 12-29"),
+        ("수영 1시간 20분 했어", "수영 add 80min 12-29"), ("오늘 7시부터 8시까지 수영했어", "수영 add 60min 12-29"), ("스쿼트 5세트 했어", "스쿼트 add 5세트 12-29"), ("약 2알을 먹었어", "약 먹었어 add 2알 12-29"), ("기도 세 번 했어", "기도 add 3times 12-29"), ("수영 두세 바퀴 했어", "수영 두세 바퀴 done - 12-29"),
+        ("수영 2~3km 했어", "수영 add - 12-29 !amount"), ("오늘 총 팔굽혀펴기 50개 했어", "총 팔굽혀펴기 total 50개 12-29"), ("태권도 했어", "태권도 done - 12-29"), ("검도 했어", "검도 done - 12-29"), ("춤도 췄어", "춤 done - 12-29"), ("기타를 쳤어", "기타 done - 12-29"), ("영어 단어도 외웠어", "영어 단어 done - 12-29"), ("오늘은 명상하기", "명상 done - 12-29"),
+        ("매일 책 10쪽 읽고 싶어", "책 읽기 wish 10pages 12-29"), ("일주일에 세 번 30분 걷기", "걷기 wish - 12-29"), ("2027년 1월 3일 수영했어", "수영 done - 01-03"), ("했어", "했어 done - 12-29"), ("아침에 수영했어", "수영 done - 12-29"), ("아침 산책했어", "아침 산책 done - 12-29"), ("매일 명상했어", "명상 done - 12-29 ~date"),
+    ] {
+        assert_eq!(apart(&read(&app, &ctx, &[], text)), [want], "{text}");
+    }
+    assert_eq!(read(&app, &ctx, &[], &format!("{}했어", "수영".repeat(50))).unmatched[0].name.chars().count(), NAME_MAX);
+}
+
+#[test]
+fn done_without_a_habit_in_other_languages() {
+    for (lang, text, want) in [
+        ("en", "Ran 3 miles in the evening", "Ran add 3miles 12-29"), ("en", "Did 10 pull-ups", "Pull-ups add 10 12-29"), ("en", "Played guitar for half an hour", "Played guitar add 0.5hours 12-29"), ("en", "I want to swim every day", "Swim wish - 12-29"),
+        ("en", "Walk 30 minutes three times a week", "Walk wish - 12-29"), ("ja", "水泳を40分した", "水泳 add 40min 12-29"), ("zh-Hans", "游泳40分钟", "游泳 add 40min 12-29"), ("es", "Hice yoga por la mañana", "Yoga done - 12-29"), ("fr", "J'ai fait 20 minutes de yoga", "Yoga add 20min 12-29"), ("pt-BR", "Fiz ioga à noite", "Ioga done - 12-29"),
+    ] {
+        let (app, ctx) = setup(lang, NOW);
+        assert_eq!(apart(&read(&app, &ctx, &[], text)), [want], "{lang} {text}");
+    }
+    for (lang, both, yesterday, missed) in [
+        ("en", ("Drank a glass of water and went swimming too", "Swimming"), ("Went swimming yesterday", "Swimming"), ("Didn't go swimming", "Swimming")),
+        ("ja", ("水を1杯飲んで、水泳もした", "水泳"), ("昨日水泳した", "水泳"), ("水泳はできなかった", "水泳")),
+        ("zh-Hans", ("喝了一杯水，还去游泳了", "游泳"), ("昨天去游泳了", "游泳"), ("没去游泳", "游泳")),
+        ("es", ("Bebí un vaso de agua y también fui a nadar", "Nadar"), ("Ayer fui a nadar", "Nadar"), ("No fui a nadar", "Nadar")),
+        ("fr", ("J'ai bu un verre d'eau et je suis aussi allé nager", "Nager"), ("Hier, j'ai fait de la natation", "Natation"), ("Je ne suis pas allé nager", "Nager")),
+        ("pt-BR", ("Bebi um copo de água e também fui nadar", "Nadar"), ("Ontem fui nadar", "Nadar"), ("Não fui nadar", "Nadar")),
+    ] {
+        let found = rules_at(lang, NOW, both.0);
+        assert!(rows(&found).len() == 1 && rows(&found)[0].starts_with("1 add 1 12-29"), "{lang} {found:?}");
+        assert_eq!(apart(&found), [format!("{} done - 12-29", both.1)], "{lang}");
+        let found = rules_at(lang, NOW, yesterday.0);
+        assert_eq!((found.rows.len(), apart(&found)), (0, vec![format!("{} done - 12-28", yesterday.1)]), "{lang}");
+        let found = rules_at(lang, NOW, missed.0);
+        assert_eq!((found.rows.len(), apart(&found)), (0, vec![format!("{} missed - 12-29", missed.1)]), "{lang}");
+    }
+}
+
+#[test]
+fn the_models_unmatched_is_read_again() {
+    let null = || json!(null);
+    let one = |now: &str, text: &str, of: Value| apart(&told("ko", now, text, json!({ "records": [], "habits": [], "unmatched": [of] })));
+    assert_eq!(one(NOW, "수영도 했어", far("수영도 했어", "수영", "done", null(), null(), null())), ["수영 done - 12-29"]);
+    assert_eq!(one(NOW, "수영 40분 했어", far("수영 40분 했어", "수영", "done", null(), json!(40), json!("분"))), ["수영 add 40min 12-29"]);
+    assert_eq!(one(NOW, "수영 40분 했어", far("수영 40분 했어", "수영", "add", null(), json!(50), json!("분"))), ["수영 add 40min 12-29"]);
+    assert_eq!(one(NOW, "수영했어", far("수영했어", "수영", "add", null(), json!(50), json!("분"))), ["수영 add - 12-29 !amount"]);
+    assert_eq!(one(NOW, "수영 2번 40분 했어", far("수영 2번 40분 했어", "수영", "add", null(), json!(40), json!("분"))), ["수영 add 40min 12-29"]);
+    assert_eq!(one(NOW, "pull-up 10 pull-ups", far("10 pull-ups", "턱걸이", "add", null(), json!(10), json!("pull-ups"))), ["턱걸이 add 10pull-ups 12-29"]);
+    assert_eq!(one(NOW, "어제 수영했어", far("수영했어", "수영", "done", json!("어제"), null(), null())), ["수영 done - 12-28"]);
+    assert_eq!(one(NOW, "이번 주 매일 수영했어", far("이번 주 매일 수영했어", "수영", "done", json!("이번 주 매일"), null(), null())), ["수영 done - 12-28", "수영 done - 12-29"]);
+    assert_eq!(one(NOW, "내일 수영", far("내일 수영", "", "done", json!("내일"), null(), null())), ["수영 done - 12-30"]);
+    assert_eq!(one("2026-12-29T00:30", "수영했어", far("수영했어", "수영", "done", null(), null(), null())), ["수영 done - 12-29 ~date <"]);
+    let text = "어제 물 두 잔 마시고 수영했어";
+    let found = told("ko", NOW, text, json!({ "records": [rec(1, text, json!("어제"), null(), "add", json!(2), json!("잔")), rec(77, "수영했어", null(), null(), "done", null(), null())], "habits": [], "unmatched": [far(text, "수영", "done", json!("어제"), null(), null())] }));
+    assert_eq!((rows(&found), apart(&found)), (vec!["1 add 2 12-28".to_string()], vec!["수영 done - 12-28".to_string(), "수영 done - 12-28".to_string()]));
+    assert!(told("ko", NOW, "물 두 잔", json!({ "records": [], "habits": [], "unmatched": ["수영했어"] })).by_rules);
+}
+
+#[test]
+fn new_habits_that_were_done() {
+    let new = |now: &str, text: &str, kind: (&str, Value, &str), did: Value| {
+        let every = json!({ "type": "days", "days": [0, 1, 2, 3, 4, 5, 6], "n": null });
+        let v = json!({ "quote": text, "name": "수영", "kind": kind.0, "goal": kind.1, "unit": kind.2, "freq": every, "slot": "any", "reminders": [], "emoji": "💪", "did": did });
+        let h = told("ko", now, text, json!({ "records": [], "habits": [v], "unmatched": [] })).habits.remove(0);
+        let line = |d: &Did| {
+            let marks: String = d.guess.iter().map(|g| format!(" ~{g}")).chain(d.check.iter().map(|c| format!(" !{c}"))).collect();
+            format!("{} {}{marks}{}", &day::write(d.date)[5..], d.amount.map_or("-".into(), |n| num(n).to_string()), if d.offer_yesterday { " <" } else { "" })
+        };
+        (day::write(h.set.start)[5..].to_string(), h.did.iter().map(line).collect::<Vec<_>>().join(", "), h.set)
+    };
+    let did = |text: Value, amount: Value, unit: Value| json!({ "date_text": text, "date": null, "amount": amount, "unit": unit });
+    let null = || json!(null);
+    let check = || ("check", null(), "");
+    let min = |goal: i64| ("amount", json!(goal), "min");
+    let short = |x: (String, String, Set)| (x.0, x.1);
+    let is = |start: &str, did: &str| (start.to_string(), did.to_string());
+    assert_eq!(short(new(NOW, "수영 매일 할래", check(), null())), is("12-29", ""));
+    assert_eq!(short(new(NOW, "수영 시작했어, 어제도 했어", check(), did(json!("어제"), null(), null()))), is("12-28", "12-28 -"));
+    assert_eq!(short(new(NOW, "월요일마다 수영할래, 오늘도 했어", check(), did(json!("오늘"), null(), null()))), is("12-29", "12-29 -"));
+    assert_eq!(short(new(NOW, "매일 40분 수영할래. 오늘은 30분 했어", min(40), did(json!("오늘"), json!(30), json!("분")))), is("12-29", "12-29 30"));
+    assert_eq!(short(new(NOW, "매일 40분 수영할래. 오늘도 했어", min(40), did(json!("오늘"), null(), null()))), is("12-29", "12-29 40 ~amount"));
+    assert_eq!(short(new(NOW, "매일 40분 수영할래. 오늘도 했어", min(40), did(json!("오늘"), json!(25), json!("분")))), is("12-29", "12-29 - !amount"));
+    assert_eq!(short(new(NOW, "매일 1시간 수영할래. 월요일부터 수요일까지 30분씩 했어", ("amount", json!(1), "hours"), did(json!("월요일부터 수요일까지"), json!(30), json!("분")))), is("12-21", "12-21 0.5, 12-22 0.5, 12-23 0.5"));
+    assert_eq!(short(new(NOW, "수영할래, 1월 3일에 했어", check(), did(json!("1월 3일"), null(), null()))), is("12-29", "01-03 -"));
+    assert_eq!(short(new(NOW, "수영할래, 내일 했어", check(), did(json!("내일"), null(), null()))), is("12-29", "12-30 -"));
+    assert_eq!(short(new("2026-12-29T00:30", "수영 시작했어, 방금 했어 말고 그냥 했어", check(), did(null(), null(), null()))).1, "12-29 - ~date");
+    assert_eq!(short(new("2026-12-29T00:30", "수영 시작했어", check(), did(null(), null(), null()))), is("12-29", "12-29 - ~date <"));
+    let (_, line, set) = new(NOW, "수영 시작했어, 오늘 30분 했어", check(), did(json!("오늘"), json!(30), json!("분")));
+    assert_eq!((line.as_str(), set.counts, set.goal, set.unit.as_str()), ("12-29 30", true, 3000, "min"));
+}
+
+#[test]
+fn amounts_go_to_the_unit_of_a_habit() {
+    let named = |n: f64, unit: &str, of: &str| amount::named(n, unit, &habit(1, "x", Some((of, 10)), DAILY).set);
+    for unit in ["times", "cups", "ml", "min", "hours", "km", "pages", "세트", "텀블러", "pull-ups"] {
+        assert_eq!((named(2.5, unit, unit), named(2.5, "", unit)), (Some(250), Some(250)), "{unit}");
+    }
+    assert_eq!(named(40.0, "min", "hours"), Some(67));
+    assert_eq!(named(1.5, "hours", "min"), Some(9000));
+    assert_eq!(named(3.0, "times", "cups"), Some(300));
+    assert_eq!(named(10.0, "개", "times"), Some(1000));
+    assert_eq!(named(3.0, "hours", "시간"), Some(300));
+    for (unit, of) in [("min", "cups"), ("cups", "ml"), ("ml", "km"), ("pages", "times"), ("세트", "times"), ("텀블러", "cups"), ("km", "세트"), ("세트", "텀블러")] {
+        assert_eq!(named(40.0, unit, of), None, "{unit} {of}");
+    }
 }

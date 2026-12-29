@@ -1,6 +1,6 @@
 //! Finds records and new habits in what a person wrote. The model says which part of the text means what; days and amounts are
 //! read again from the text by the code. Without the model `rules` finds plain records.
-use crate::amount::{self, Clock, Said, Scan};
+use crate::amount::{self, Clock, Said, Scan, Told};
 use crate::app::App;
 use crate::day::{self, Ctx, shift};
 use crate::model::*;
@@ -20,7 +20,7 @@ The input is JSON: `text` is the note, `today`, `weekday` and `now` are the mome
 Give three lists.
 
 1. `records`: what the person did, did not do or rested from, one item for each habit and each amount, in the order of the note, at most 30.
-- `habit_id`: the habit of `habits` that is meant, also when other words are used: "walked" and "걸었어" mean "Walk" and "걷기", "drank 2 glasses" means "Drink water". When no habit surely fits, give no record and put that part in `unmatched`.
+- `habit_id`: the habit of `habits` that is meant, also when other words are used: "walked" and "걸었어" mean "Walk" and "걷기", "drank 2 glasses" means "Drink water". When no habit surely fits, give no record and put that part in `unmatched`: swimming is not walking.
 - `quote`: the part of the note this record comes from, copied letter by letter, with its day, its time and its amount when they stand beside it. Not the whole note.
 - `date_text`: the words that tell the day, copied: "어제", "last Monday", "12/25", "이번 주 매일". A day also holds for what comes after it in the same sentence. null when no day is told. A time such as "7시" is not a day.
 - `date`: that day as YYYY-MM-DD, the first one when there are several, else null. For several days give one record, not one for each day.
@@ -39,12 +39,15 @@ Forgetting to write it down is not missing the habit. "책 12쪽 읽었는데 �
 - `slot`: morning, afternoon or evening when the note says it, else any.
 - `reminders`: the times told, as HH:MM on a 24-hour clock. Only times that are in the note, else [].
 - `emoji`: the one from the list that fits best.
+- `did`: only when the note also says that this new habit was already done once: {"date_text","date","amount","unit"} of what was done, as in `records`. Then `quote` covers both. "수영 시작했어, 오늘 30분 했어" is one habit "수영" with `did` {"date_text":"오늘","date":"2026-03-05","amount":30,"unit":"분"}. null when it is only a plan.
 
-3. `unmatched`: parts of the note, copied letter by letter, that tell of something done which fits none of `habits`. Leave out feelings, weather and small talk.
+3. `unmatched`: what the person did, did not do or rested from that fits none of `habits`, one item for each. They do not say that they want to make it a habit. Leave out feelings, weather and small talk, and forgetting to write something down.
+- `quote`, `action`, `date_text`, `date`, `amount`, `unit`: as in `records`.
+- `name`: what a habit made of it would be called, short, in the language of the note, without day, amount and verb ending: "수영도 했어" is "수영", "went swimming too" is "Swimming", "3km 달렸어" is "달리기".
 
 Example. habits: 1 "물 마시기" cups, 2 "책 읽기" pages, 3 "스트레칭" check, 4 "걷기" min. today: 2026-03-05.
-text: "그제 물 세 컵 마시고 스트레칭은 야근 때문에 못 했어. 공원 한 바퀴 걸었어. 기타도 쳤어. 앞으로 이틀에 한 번 일기 쓸래"
-{"records":[{"habit_id":1,"quote":"그제 물 세 컵 마시고","date_text":"그제","date":"2026-03-03","action":"add","amount":3,"unit":"컵","note":null},{"habit_id":3,"quote":"스트레칭은 야근 때문에 못 했어","date_text":"그제","date":"2026-03-03","action":"missed","amount":null,"unit":null,"note":"야근 때문에"},{"habit_id":4,"quote":"공원 한 바퀴 걸었어","date_text":null,"date":null,"action":"done","amount":null,"unit":null,"note":"공원 한 바퀴"}],"habits":[{"quote":"앞으로 이틀에 한 번 일기 쓸래","name":"일기 쓰기","kind":"check","goal":null,"unit":"","freq":{"type":"interval","days":[],"n":2},"slot":"any","reminders":[],"emoji":"✍️"}],"unmatched":["기타도 쳤어"]}
+text: "그제 물 세 컵 마시고 스트레칭은 야근 때문에 못 했어. 공원 한 바퀴 걸었어. 어제 기타도 20분 쳤어. 앞으로 이틀에 한 번 일기 쓸래"
+{"records":[{"habit_id":1,"quote":"그제 물 세 컵 마시고","date_text":"그제","date":"2026-03-03","action":"add","amount":3,"unit":"컵","note":null},{"habit_id":3,"quote":"스트레칭은 야근 때문에 못 했어","date_text":"그제","date":"2026-03-03","action":"missed","amount":null,"unit":null,"note":"야근 때문에"},{"habit_id":4,"quote":"공원 한 바퀴 걸었어","date_text":null,"date":null,"action":"done","amount":null,"unit":null,"note":"공원 한 바퀴"}],"habits":[{"quote":"앞으로 이틀에 한 번 일기 쓸래","name":"일기 쓰기","kind":"check","goal":null,"unit":"","freq":{"type":"interval","days":[],"n":2},"slot":"any","reminders":[],"emoji":"✍️","did":null}],"unmatched":[{"quote":"어제 기타도 20분 쳤어","name":"기타 연습","action":"add","date_text":"어제","date":"2026-03-04","amount":20,"unit":"분"}]}
 Give empty lists when there is nothing of that sort."#;
 
 fn schema() -> Value {
@@ -61,19 +64,24 @@ fn schema() -> Value {
         "n": or_null("integer"),
     }));
     freq["type"] = json!(["object", "null"]);
+    let action = json!({ "type": "string", "enum": ["add", "total", "done", "missed", "skipped"] });
     let record = object(json!({
         "habit_id": { "type": "integer" }, "quote": text(), "date_text": or_null("string"), "date": or_null("string"),
-        "action": { "type": "string", "enum": ["add", "total", "done", "missed", "skipped"] },
-        "amount": or_null("number"), "unit": or_null("string"), "note": or_null("string"),
+        "action": action, "amount": or_null("number"), "unit": or_null("string"), "note": or_null("string"),
+    }));
+    let mut did = object(json!({ "date_text": or_null("string"), "date": or_null("string"), "amount": or_null("number"), "unit": or_null("string") }));
+    did["type"] = json!(["object", "null"]);
+    let loose = object(json!({
+        "quote": text(), "name": text(), "action": action, "date_text": or_null("string"), "date": or_null("string"), "amount": or_null("number"), "unit": or_null("string"),
     }));
     let habit = object(json!({
         "quote": text(), "name": text(), "kind": { "type": "string", "enum": ["check", "amount"] }, "goal": or_null("number"), "unit": text(), "freq": freq,
-        "slot": { "type": "string", "enum": SLOTS }, "reminders": list(text()), "emoji": { "type": "string", "enum": EMOJI },
+        "slot": { "type": "string", "enum": SLOTS }, "reminders": list(text()), "emoji": { "type": "string", "enum": EMOJI }, "did": did,
     }));
-    object(json!({ "records": list(record), "habits": list(habit), "unmatched": list(text()) }))
+    object(json!({ "records": list(record), "habits": list(habit), "unmatched": list(loose) }))
 }
 
-struct Told {
+struct Sentence {
     days: Vec<Named>,
     times: Vec<(usize, Clock)>,
 }
@@ -86,7 +94,7 @@ pub struct Page<'a> {
     pub text: Vec<char>,
     pub sentences: Vec<(usize, usize)>,
     /// The days and the times of each sentence, by their place in the text.
-    told: Vec<Told>,
+    told: Vec<Sentence>,
     /// The own unit words of the habits.
     own: Vec<String>,
 }
@@ -104,6 +112,19 @@ pub struct Line<'a> {
     pub model: Option<&'a Value>,
 }
 
+/// Something that no habit fits, as found.
+pub struct Apart<'a> {
+    pub at: usize,
+    pub end: usize,
+    pub quote_end: usize,
+    /// None: only wished for.
+    pub action: Option<Action>,
+    pub name: Option<&'a str>,
+    /// The quote also holds a record of a habit.
+    pub shared: bool,
+    pub model: Option<&'a Value>,
+}
+
 struct When {
     days: Vec<NaiveDate>,
     guess: bool,
@@ -117,7 +138,7 @@ impl<'a> Page<'a> {
         let mut page = Page { ctx, habits, raw: text.chars().collect(), sentences: sentences(&letters), text: letters, told: vec![], own: own.collect() };
         let told = |(from, to): &(usize, usize)| {
             let days = words::days(&page.text[*from..*to], ctx).into_iter().map(|d| Named { at: d.at + from, end: d.end + from, ..d });
-            Told { days: days.collect(), times: page.scan(*from, *to).clocks.into_iter().map(|c| (c.at + from, c)).collect() }
+            Sentence { days: days.collect(), times: page.scan(*from, *to).clocks.into_iter().map(|c| (c.at + from, c)).collect() }
         };
         page.told = page.sentences.iter().map(told).collect();
         page
@@ -149,17 +170,17 @@ impl<'a> Page<'a> {
     }
 
     /// The days of a line. Its own words come first, then the day named before it in the sentence, then what the model took for a day.
-    fn when(&self, line: &Line) -> When {
+    fn when(&self, start: usize, stop: usize, model: Option<&Value>) -> When {
         let today = self.ctx.today();
-        let n = self.sentence(line.at);
-        let ((from, to), Told { days, times }) = (self.sentences[n], &self.told[n]);
+        let n = self.sentence(start);
+        let ((from, to), Sentence { days, times }) = (self.sentences[n], &self.told[n]);
         let said = |days: &[NaiveDate], guess: bool| When { days: days.to_vec(), guess, offer: false };
-        let word = line.model.and_then(|v| v["date_text"].as_str()).filter(|t| !t.trim().is_empty() && !amount::only_time(&words::plain(t), &self.ctx.lang));
-        let there = word.is_some_and(|w| self.find(w, from).is_some_and(|(at, end)| at >= from && end <= to.max(line.end)));
+        let word = model.and_then(|v| v["date_text"].as_str()).filter(|t| !t.trim().is_empty() && !amount::only_time(&words::plain(t), &self.ctx.lang));
+        let there = word.is_some_and(|w| self.find(w, from).is_some_and(|(at, end)| at >= from && end <= to.max(stop)));
         let told = word.map(|w| words::days(&words::plain(w), self.ctx)).unwrap_or_default().into_iter().find(|d| !d.days.is_empty());
-        let models = line.model.and_then(|v| day::read(v["date"].as_str()?));
+        let models = model.and_then(|v| day::read(v["date"].as_str()?));
         let by_model = || said(&[models.unwrap_or(today)], true);
-        let own = words::days(&self.text[line.at..line.end], self.ctx);
+        let own = words::days(&self.text[start..stop], self.ctx);
         let read: Vec<_> = own.iter().filter(|d| !d.days.is_empty()).collect();
         let mut loose = false;
         match read[..] {
@@ -170,11 +191,11 @@ impl<'a> Page<'a> {
                 return said(&picked.unwrap_or(&first).days, picked.is_none());
             }
             [] => {
-                let in_quote = there && told.is_none() && word.is_some_and(|w| self.find(w, line.at).is_some_and(|(at, end)| at >= line.at && end <= line.end));
+                let in_quote = there && told.is_none() && word.is_some_and(|w| self.find(w, start).is_some_and(|(at, end)| at >= start && end <= stop));
                 if !own.is_empty() || in_quote {
                     return by_model();
                 }
-                match days.iter().rfind(|d| d.end <= line.at) {
+                match days.iter().rfind(|d| d.end <= start) {
                     Some(day) if day.loose => loose = true,
                     Some(day) if day.days.is_empty() => return by_model(),
                     Some(day) => return said(&day.days, false),
@@ -184,8 +205,8 @@ impl<'a> Page<'a> {
             }
         }
         let now = self.ctx.minute();
-        let scan = self.scan(line.at, line.end);
-        let time = scan.clocks.last().or_else(|| times.iter().rfind(|(at, _)| *at < line.at).map(|(_, c)| c));
+        let scan = self.scan(start, stop);
+        let time = scan.clocks.last().or_else(|| times.iter().rfind(|(at, _)| *at < start).map(|(_, c)| c));
         let back = match scan.ago {
             Some(n) => (n - now + 1439).max(0) / 1440,
             None => i64::from(time.is_some_and(|c| c.earliest() > now)),
@@ -223,7 +244,7 @@ impl<'a> Page<'a> {
     }
 
     pub fn rows(&self, line: &Line) -> Vec<FoundRow> {
-        let when = self.when(line);
+        let when = self.when(line.at, line.end, line.model);
         let (mut action, mut amount, mut guess, mut check) = (line.action, None, vec![], vec![]);
         if line.by_unit {
             guess.push("habit");
@@ -261,6 +282,112 @@ impl<'a> Page<'a> {
         when.days.iter().map(row).collect()
     }
 
+    /// The one amount of something without a habit, and whether the person has to look at it.
+    fn told(&self, of: &Apart) -> (Told, bool) {
+        let models = of.model.and_then(|v| v["amount"].as_f64());
+        let word = of.model.and_then(|v| v["unit"].as_str()).unwrap_or_default().trim();
+        if of.shared && models.is_none() {
+            return (Told::default(), false);
+        }
+        let scan = self.scan(of.at, of.end);
+        let mut found: Vec<Told> = scan.measures.iter().filter_map(amount::told).collect();
+        if found.iter().any(|t| !t.unit.is_empty()) {
+            found.retain(|t| !t.unit.is_empty());
+        }
+        let set = |t: &Told| Set { unit: t.unit.clone(), unit_name: t.unit_name.clone(), ..Set::plain("", self.ctx.today()) };
+        let same = |t: &&Told| models.is_some_and(|n| t.amount.is_some() && amount::named(n, word, &set(t)) == t.amount);
+        let picked = match &found[..] {
+            [] => return (Told::default(), models.is_some()),
+            [one] => Some(one),
+            [first, rest @ ..] if scan.measures.iter().any(|m| m.span) && rest.iter().all(|t| amount::named(t.amount.unwrap_or(0) as f64 / 100.0, &t.unit, &set(first)) == first.amount) => Some(first),
+            _ => found.iter().find(same),
+        };
+        let Some(mut told) = picked.cloned() else { return (Told::default(), true) };
+        let written = !word.is_empty() && self.find(word, of.at).is_some_and(|(at, end)| at >= of.at && end <= of.end);
+        if told.unit.is_empty() && written {
+            (told.unit, told.unit_name) = ("custom".into(), clip(word, UNIT_MAX));
+        }
+        let check = told.amount.is_none_or(|n| n % 100 != 0 && WHOLE.contains(&told.unit.as_str()));
+        (told, check)
+    }
+
+    pub fn loose(&self, of: &Apart) -> Vec<Loose> {
+        let quote = self.quote(of.at, of.quote_end);
+        let (told, look) = self.told(of);
+        let did = matches!(of.action, Some(Action::Add | Action::Total | Action::Done));
+        let action = match of.action {
+            Some(Action::Done) if told.amount.is_some() => Some(Action::Add),
+            Some(Action::Add | Action::Total) if told.amount.is_none() && !look => Some(Action::Done),
+            action => action,
+        };
+        let when = if action.is_some() { self.when(of.at, of.end, of.model) } else { When { days: vec![self.ctx.today()], guess: false, offer: false } };
+        let name = of.name.map(|n| clip(n, NAME_MAX)).filter(|n| !n.is_empty()).unwrap_or_else(|| {
+            let text = &self.text[of.at..of.end];
+            let mut skip = self.scan(of.at, of.end).taken;
+            skip.extend(amount::parts_of_day(text, &skip));
+            skip.extend(words::days(text, self.ctx).iter().map(|d| (d.at, d.end)));
+            Some(clip(&rules::name(&self.raw[of.at..of.end], &skip, &self.ctx.lang), NAME_MAX)).filter(|n| !n.is_empty()).unwrap_or_else(|| clip(&quote, NAME_MAX))
+        });
+        let one = |date: &NaiveDate| Loose {
+            quote: quote.clone(),
+            name: name.clone(),
+            action,
+            date: *date,
+            amount: told.amount,
+            unit: told.unit.clone(),
+            unit_name: told.unit_name.clone(),
+            guess: if when.guess { vec!["date"] } else { vec![] },
+            check: if did && look { vec!["amount"] } else { vec![] },
+            offer_yesterday: when.offer,
+        };
+        when.days.iter().map(one).collect()
+    }
+
+    /// When a new habit was already done. The other days and times of its quote tell the plan, so only what the model took for the day counts.
+    fn did_when(&self, v: &Value, at: usize, end: usize) -> When {
+        let today = self.ctx.today();
+        let models = v["date"].as_str().and_then(day::read);
+        let own = || words::days(&self.text[at..end], self.ctx).into_iter().filter(|d| !d.days.is_empty()).collect::<Vec<_>>();
+        let early = self.ctx.minute() < 240;
+        match v["date_text"].as_str().filter(|w| self.find(w, 0).is_some() && !amount::only_time(&words::plain(w), &self.ctx.lang)) {
+            Some(word) => match words::days(&words::plain(word), self.ctx).into_iter().find(|d| !d.days.is_empty()) {
+                Some(d) => When { days: d.days, guess: d.loose && early, offer: d.loose && early },
+                None => When { days: vec![models.unwrap_or(today)], guess: true, offer: false },
+            },
+            None => match &own()[..] {
+                [one] => When { days: one.days.clone(), guess: true, offer: false },
+                _ => When { days: vec![today], guess: early || models.is_some_and(|d| d != today), offer: early },
+            },
+        }
+    }
+
+    fn did(&self, v: &Value, set: &Set, at: usize, end: usize) -> Vec<Did> {
+        if !v.is_object() {
+            return vec![];
+        }
+        let when = self.did_when(v, at, end);
+        let mut did = Did { date: self.ctx.today(), amount: None, guess: vec![], check: vec![], offer_yesterday: when.offer };
+        if when.guess {
+            did.guess.push("date");
+        }
+        if set.counts {
+            let hint = v["amount"].as_f64().map(|n| amount::named(n, v["unit"].as_str().unwrap_or_default(), set));
+            let read = |from: usize, to: usize| amount::said(&self.scan(from, to).measures, set, hint.flatten());
+            did.amount = match hint {
+                None => {
+                    did.guess.push("amount");
+                    Some(set.step)
+                }
+                // The number may stand behind the quote.
+                Some(hint) => [read(at, end), read(at, self.text.len())].into_iter().find_map(|s| hint.filter(|n| s == Said::Is(*n))),
+            };
+            if did.amount.is_none_or(|n| n % 100 != 0 && WHOLE.contains(&set.unit.as_str())) {
+                did.check.push("amount");
+            }
+        }
+        when.days.iter().map(|date| Did { date: *date, ..did.clone() }).collect()
+    }
+
     fn new_habit(&self, v: &Value, at: usize, end: usize) -> FoundHabit {
         let quote = self.quote(at, end);
         let mut guess = vec![];
@@ -296,12 +423,25 @@ impl<'a> Page<'a> {
                 None => guess.push("kind"),
             }
         }
+        // "Swam 30 minutes today" is all that is known of how much a day.
+        let done = &v["did"];
+        if !set.counts && v["kind"] != "amount" && done["amount"].is_number() {
+            let part = json!({ "goal": done["amount"], "unit": done["unit"] });
+            if let Some((goal, unit, unit_name, true)) = self.goal(&part, &scan, &set).filter(|_| done["unit"].as_str().is_some_and(|u| !u.trim().is_empty())) {
+                (set.counts, set.goal, set.step) = (true, goal, default_step(&unit, goal));
+                (set.unit, set.unit_name) = (unit, unit_name);
+                guess.push("goal");
+            }
+        }
         let (reminders, sure) = reminders(&v["reminders"], &scan);
         set.reminders = reminders;
         if !sure {
             guess.push("reminders");
         }
-        FoundHabit { set, quote, guess }
+        let did = self.did(done, &set, at, end);
+        let first = did.iter().map(|d| d.date).filter(|d| *d >= shift(set.start, -BACK)).min();
+        set.start = first.map_or(set.start, |d| d.min(set.start));
+        FoundHabit { set, quote, guess, did }
     }
 
     /// The goal, the unit, its own word and whether the text says so.
@@ -402,6 +542,8 @@ fn input(ctx: &Ctx, habits: &[Habit], text: &str) -> Value {
 fn cut(mut found: Found) -> Found {
     found.more |= found.rows.len() > ROWS;
     found.rows.truncate(ROWS);
+    found.more |= found.unmatched.len() > ROWS;
+    found.unmatched.truncate(ROWS);
     found
 }
 
@@ -409,14 +551,15 @@ fn cut(mut found: Found) -> Found {
 fn check(page: &Page, v: &Value) -> Option<Found> {
     let (records, habits, unmatched) = (v["records"].as_array()?, v["habits"].as_array()?, v["unmatched"].as_array()?);
     let mut out = Found { more: records.len() > ROWS, ..Found::default() };
-    let mut apart: Vec<(usize, usize)> = vec![];
+    let mut apart: Vec<Apart> = vec![];
+    let mut quotes: Vec<(usize, usize)> = vec![];
     let mut upto = 0;
     let mut seen: Vec<(usize, FoundRow)> = vec![];
     for r in records.iter().take(ROWS) {
         let (id, quote, action) = (r["habit_id"].as_i64()?, r["quote"].as_str()?, Action::of(r["action"].as_str()?)?);
         let Some((mut at, mut end)) = page.find(quote, upto) else { continue };
         let Some(habit) = page.habits.iter().find(|h| h.id == id) else {
-            apart.push((at, end));
+            apart.push(Apart { at, end, quote_end: end, action: Some(action), name: None, shared: false, model: Some(r) });
             continue;
         };
         // Records of different habits can share a quote. The same habit with the same words is told again further on.
@@ -424,6 +567,7 @@ fn check(page: &Page, v: &Value) -> Option<Found> {
             (at, end) = next;
         }
         upto = at;
+        quotes.push((at, end));
         for row in page.rows(&Line { habit, at, end, quote_end: end, action, by_unit: false, model: Some(r) }) {
             if !seen.contains(&(at, row.clone())) {
                 seen.push((at, row));
@@ -433,15 +577,25 @@ fn check(page: &Page, v: &Value) -> Option<Found> {
     out.rows = seen.into_iter().map(|x| x.1).collect();
     for h in habits.iter().take(HABITS) {
         h["name"].as_str()?;
+        (h["did"].is_null() || h["did"].is_object()).then_some(())?;
         if let Some((at, end)) = page.find(h["quote"].as_str()?, 0) {
             out.habits.push(page.new_habit(h, at, end));
         }
     }
-    for part in unmatched {
-        apart.extend(page.find(part.as_str()?, 0));
+    upto = 0;
+    for u in unmatched {
+        let (quote, name, action) = (u["quote"].as_str()?, u["name"].as_str()?, Action::of(u["action"].as_str()?)?);
+        let Some((mut at, mut end)) = page.find(quote, upto) else { continue };
+        while let Some(next) = page.find(quote, at + 1).filter(|(n, _)| *n > at && apart.iter().any(|a| a.at == at && a.name == Some(name))) {
+            (at, end) = next;
+        }
+        upto = at;
+        apart.retain(|a| a.name.is_some() || (a.at, a.end) != (at, end));
+        if !apart.iter().any(|a| a.at == at && a.name == Some(name)) {
+            apart.push(Apart { at, end, quote_end: end, action: Some(action), name: Some(name), shared: quotes.iter().any(|(a, b)| *a < end && at < *b), model: Some(u) });
+        }
     }
-    apart.sort_unstable();
-    apart.dedup();
-    out.unmatched = apart.iter().map(|(at, end)| page.quote(*at, *end)).collect();
+    apart.sort_by_key(|a| a.at);
+    out.unmatched = apart.iter().flat_map(|a| page.loose(a)).collect();
     Some(cut(out))
 }

@@ -31,8 +31,8 @@ pub struct App {
     pub runs: AtomicU64,
 }
 
-pub const METHODS: [&str; 23] = [
-    "state", "rev", "week", "habit", "record", "day.save", "undo", "habit.save", "habit.archive", "habit.restore", "habit.delete", "read", "read.look", "read.save", "text.keep",
+pub const METHODS: [&str; 24] = [
+    "state", "rev", "week", "habit", "record", "day.save", "undo", "habit.save", "habit.archive", "habit.restore", "habit.delete", "read", "read.look", "read.pick", "read.save", "text.keep",
     "review.get", "review.run", "review.stop", "review.apply", "review.keep", "sample.load", "sample.clear", "week_start",
 ];
 
@@ -149,6 +149,7 @@ impl App {
             }),
             "read" => draft::read(self, args),
             "read.look" => self.look(|c, ctx| draft::look_again(c, ctx, args)),
+            "read.pick" => self.look(|c, ctx| draft::pick(c, ctx, args)),
             "read.save" => self.write(|c, ctx| draft::save(c, ctx, args)),
             "text.keep" => {
                 db::put_setting(&self.db()?, "text", &json!(s(args, "text")))?;

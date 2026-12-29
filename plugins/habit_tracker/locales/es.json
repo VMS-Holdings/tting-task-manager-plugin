@@ -158,7 +158,11 @@
     "nothing": "No encontramos nada que registrar. Escribe el nombre del hábito y cuánto hiciste.",
     "changed": "Mientras tanto cambió a: {now}. Revísalo y vuelve a guardar.",
     "habit_changed": "El hábito cambió mientras tanto. Revísalo y vuelve a guardar.",
-    "habit_gone": "Este hábito se eliminó o se archivó"
+    "habit_gone": "Este hábito se eliminó o se archivó",
+    "did": "Registrar también lo que hice",
+    "will": "Al guardar, {day}: {result}",
+    "made_one": "Nuevo hábito: {name}. Registro añadido: {day}",
+    "made_many": "{habits, plural, one {# hábito creado} many {# de hábitos creados} other {# hábitos creados}} {records, plural, one {y # registro} many {y # de registros} other {y # registros}}"
   },
   "tab": {
     "today": "Hoy",
@@ -201,7 +205,10 @@
     "total": "Total: {n, plural, one {# día cumplido} many {# de días cumplidos} other {# días cumplidos}}",
     "restore": "Recuperar",
     "delete": "Eliminar",
-    "restored": "Hábito recuperado: {name}"
+    "restored": "Hábito recuperado: {name}",
+    "fill": "{name}: completar la meta",
+    "filled": "{name}: meta completada",
+    "marked_done": "Marcado como hecho"
   },
   "week": {
     "prev": "Anterior",

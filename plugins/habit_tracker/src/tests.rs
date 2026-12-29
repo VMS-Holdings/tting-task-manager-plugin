@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::day::{self, shift};
 use crate::mcp::Server;
-use crate::model::{Action, Found, FoundHabit, FoundRow, Set};
+use crate::model::{Action, Did, Found, FoundHabit, FoundRow, Loose, Set};
 use crate::rpc::lock;
 use crate::{draft, find_app_env, habits, remind, tools};
 use chrono::NaiveDate;
@@ -476,7 +476,7 @@ fn leaves_off_what_cannot_or_need_not_be_written() {
         line(2, "2026-12-29", Action::Add, None),
     ]);
     let start = day::read("2026-12-29").unwrap();
-    read.habits = ["책  읽기", "새것"].map(|n| FoundHabit { set: Set::plain(n, start), quote: n.into(), guess: vec!["freq"] }).into();
+    read.habits = ["책  읽기", "새것"].map(|n| FoundHabit { set: Set::plain(n, start), quote: n.into(), guess: vec!["freq"], did: vec![] }).into();
     let read = offer(&app, &read);
     let short: Vec<Value> = read["rows"].as_array().unwrap().iter().map(|r| json!([r["on"], r["look"]["already"], r["look"]["blocked"]])).collect();
     assert_eq!(short, [json!([false, true, null]), json!([false, true, null]), json!([false, false, "future"]), json!([false, false, "too_old"]), json!([true, false, null])]);
@@ -539,6 +539,86 @@ fn makes_habits_and_takes_back_the_unused() {
     press(&app, saved["touched"][0].as_i64().unwrap(), "2026-12-29", "done");
     assert_eq!(call(&app, "undo", json!({ "batch": saved["batch"] })), json!({ "undone": 1, "kept": 1 }));
     assert_eq!(call(&app, "state", json!({}))["active"], 1);
+}
+
+fn did(date: &str, amount: Option<i64>) -> Did {
+    Did { date: day::read(date).unwrap(), amount: amount.map(|n| n * 100), guess: vec![], check: vec![], offer_yesterday: false }
+}
+
+#[test]
+fn a_new_habit_comes_with_what_was_done() {
+    let app = sample();
+    let save = |habits: Value| call(&app, "read.save", json!({ "rows": [], "habits": habits }));
+    let swim = with(set("수영"), json!({ "start": "2026-12-29", "did": [{ "date": "2026-12-28", "amount": null }] }));
+    let look = call(&app, "read.look", json!({ "rows": [], "habits": [swim] }))["habits"][0].clone();
+    assert_eq!(look, json!({ "did": [{ "state": "done", "blocked": null }], "streak": { "now": 1, "best": 1, "per": "day" } }));
+    let saved = save(json!([swim]));
+    assert_eq!((&saved["habits"], &saved["did"], &saved["records"], &saved["best"]), (&json!(1), &json!(1), &json!(0), &Value::Null));
+    let id = saved["touched"][0].as_i64().unwrap();
+    let h = habit(&app, id);
+    assert_eq!((&h["habit"]["start"], &h["streak"]["now"], &h["total"]), (&json!("2026-12-28"), &json!(1), &json!(1)));
+    assert_eq!(call(&app, "undo", json!({ "batch": saved["batch"] })), json!({ "undone": 1, "kept": 0 }));
+    assert_eq!(call(&app, "state", json!({}))["active"], 5);
+
+    let timed = |did: Value| with(set("수영"), json!({ "kind": "amount", "goal": 40, "unit": "min", "step": 40, "start": "2026-12-29", "did": did }));
+    let twice = timed(json!([{ "date": "2026-12-29", "amount": 25 }, { "date": "2026-12-29", "amount": 15 }]));
+    let saved = save(json!([twice]));
+    let id = saved["touched"][0].as_i64().unwrap();
+    assert_eq!((&saved["did"], &habit(&app, id)["amount_all"], &habit(&app, id)["streak"]["now"]), (&json!(1), &json!(40), &json!(1)));
+    press(&app, id, "2026-12-27", "done");
+    assert_eq!(call(&app, "undo", json!({ "batch": saved["batch"] })), json!({ "undone": 0, "kept": 1 }));
+    assert_eq!(habit(&app, id)["total"], 2);
+
+    let saved = save(json!([timed(json!([{ "date": "2026-12-29", "amount": 40 }]))]));
+    let id = saved["touched"][0].as_i64().unwrap();
+    press(&app, id, "2026-12-29", "add");
+    assert_eq!(call(&app, "undo", json!({ "batch": saved["batch"] }))["kept"], 1);
+    assert_eq!(habit(&app, id)["amount_all"], 80);
+
+    let before = call(&app, "state", json!({}))["active"].clone();
+    let bad = save(json!([timed(json!([{ "date": "2026-12-29", "amount": null }, { "date": "2026-12-30", "amount": 1 }]))]));
+    assert_eq!(bad["wrong"], json!([{ "in": "habits", "at": 0, "did": 0, "field": "amount", "key": "bad.no_amount" }, { "in": "habits", "at": 0, "did": 1, "field": "date", "key": "bad.future" }]));
+    assert_eq!(call(&app, "state", json!({}))["active"], before);
+}
+
+#[test]
+fn what_was_done_of_a_habit_that_is_there_becomes_its_record() {
+    let app = sample();
+    let mut read = found(vec![]);
+    let start = day::read("2026-12-29").unwrap();
+    let new = |name: &str, did: Vec<Did>| FoundHabit { set: Set::plain(name, start), quote: name.into(), guess: vec![], did };
+    read.habits = vec![new("화분돌보기", vec![did("2026-12-29", None)]), new("수영", vec![did("2026-12-28", None), did("2026-12-30", None)])];
+    read.unmatched = vec![Loose {
+        quote: "한 시간 했어".into(), name: "한 시간".into(), action: Some(Action::Add), date: start, amount: Some(100), unit: "hours".into(), unit_name: String::new(), guess: vec![], check: vec![], offer_yesterday: false,
+    }];
+    let read = offer(&app, &read);
+    assert_eq!((&read["rows"][0]["habit_id"], &read["rows"][0]["action"], read["habits"].as_array().unwrap().len()), (&json!(5), &json!("done"), 1));
+    let days: Vec<Value> = read["habits"][0]["did"].as_array().unwrap().iter().map(|d| json!([d["on"], d["blocked"]])).collect();
+    assert_eq!(days, [json!([true, null]), json!([false, "future"])]);
+    let pick = |id: i64| call(&app, "read.pick", json!({ "from": read["unmatched"][0], "habit_id": id }));
+    let (walk, water, plant) = (pick(4), pick(1), pick(5));
+    assert_eq!((&walk["amount"], &walk["look"]["now"]["state"], &walk["on"]), (&json!(60), &json!("done"), &json!(true)));
+    assert_eq!((&water["amount"], &water["check"]), (&Value::Null, &json!(["amount"])));
+    assert_eq!((&plant["action"], &plant["amount"]), (&json!("done"), &Value::Null));
+}
+
+#[test]
+fn the_box_fills_and_empties_a_day() {
+    let app = sample();
+    let today = "2026-12-29";
+    let filled = press(&app, 1, today, "done");
+    assert_eq!((&filled["was"]["amount"], &filled["record"]["amount"]), (&json!(2), &json!(8)));
+    call(&app, "undo", json!({ "batch": filled["batch"] }));
+    assert_eq!(rows_amount(&app, 1), 2);
+    call(&app, "record", json!({ "habit_id": 5, "date": today, "op": "missed", "note": "비" }));
+    let done = press(&app, 5, today, "done");
+    assert_eq!((&done["record"]["state"], &done["record"]["note"]), (&json!("done"), &json!("비")));
+    call(&app, "undo", json!({ "batch": done["batch"] }));
+    let row = |app: &App| rows(&call(app, "state", json!({}))).iter().find(|r| r["habit"]["id"] == 5).unwrap()["record"].clone();
+    assert_eq!((&row(&app)["state"], &row(&app)["note"]), (&json!("missed"), &json!("비")));
+    press(&app, 5, today, "done");
+    press(&app, 5, today, "clear");
+    assert_eq!((&row(&app)["state"], &row(&app)["note"]), (&json!("empty"), &json!("비")));
 }
 
 #[test]

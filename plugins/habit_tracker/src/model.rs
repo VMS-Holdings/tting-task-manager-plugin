@@ -197,6 +197,37 @@ pub struct FoundHabit {
     pub quote: String,
     /// Names of the fields of `Set::json` the reader decided by itself.
     pub guess: Vec<&'static str>,
+    /// What the text says was done of it already.
+    pub did: Vec<Did>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Did {
+    pub date: NaiveDate,
+    /// In the unit of the habit.
+    pub amount: Option<i64>,
+    pub guess: Vec<&'static str>,
+    pub check: Vec<&'static str>,
+    pub offer_yesterday: bool,
+}
+
+/// Something of the text that no habit fits.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Loose {
+    pub quote: String,
+    /// What a habit made of it would be called.
+    pub name: String,
+    /// None: only wished for.
+    pub action: Option<Action>,
+    pub date: NaiveDate,
+    /// In `unit`.
+    pub amount: Option<i64>,
+    /// One of `UNITS`, or empty when the text has none.
+    pub unit: String,
+    pub unit_name: String,
+    pub guess: Vec<&'static str>,
+    pub check: Vec<&'static str>,
+    pub offer_yesterday: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -204,7 +235,7 @@ pub struct Found {
     pub by_rules: bool,
     pub rows: Vec<FoundRow>,
     pub habits: Vec<FoundHabit>,
-    pub unmatched: Vec<String>,
+    pub unmatched: Vec<Loose>,
     /// More than 30 records: the rest was left out.
     pub more: bool,
 }

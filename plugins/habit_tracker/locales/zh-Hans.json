@@ -158,7 +158,11 @@
     "nothing": "没有找到可以记录的内容。试试把习惯名称和做了多少一起写上。",
     "changed": "在此期间已变为“{now}”。请确认后再点一次。",
     "habit_changed": "在此期间习惯有改动。请确认后再点一次。",
-    "habit_gone": "这个习惯已删除或归档"
+    "habit_gone": "这个习惯已删除或归档",
+    "did": "把做过的也记录下来",
+    "will": "保存后，{day}：{result}",
+    "made_one": "已创建习惯“{name}”，并记录了{day}",
+    "made_many": "{habits, plural, other {已创建#个习惯，}}{records, plural, other {记录#项}}"
   },
   "tab": {
     "today": "今天",
@@ -201,7 +205,10 @@
     "total": "{n, plural, other {共完成#天}}",
     "restore": "恢复",
     "delete": "删除",
-    "restored": "已恢复“{name}”"
+    "restored": "已恢复“{name}”",
+    "fill": "把“{name}”补满到目标",
+    "filled": "“{name}”已补满到目标",
+    "marked_done": "已标为完成"
   },
   "week": {
     "prev": "上一周",

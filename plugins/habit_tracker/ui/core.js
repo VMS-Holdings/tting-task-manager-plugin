@@ -85,6 +85,8 @@ function seat(node) {
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag)
   const { value, checked, ...rest } = props ?? {}
+  // WebKit on a Mac passes over buttons, lists and check boxes with Tab unless they ask for it.
+  if (['button', 'select', 'input'].includes(tag)) node.tabIndex = 0
   for (const [k, v] of Object.entries(rest)) {
     if (v == null || v === false) continue
     if (k === 'class') node.className = v
@@ -96,7 +98,7 @@ function h(tag, props = {}, ...children) {
   if (value !== undefined) node.value = node.was = value ?? ''
   return node
 }
-const KEYS = ['id', 'data-k', 'data-habit', 'data-cell', 'data-found', 'data-card', 'data-day']
+const KEYS = ['id', 'data-k', 'data-habit', 'data-cell', 'data-found', 'data-loose', 'data-card', 'data-day']
 const keyOf = (el) => { const k = KEYS.find((name) => el?.getAttribute?.(name)); return k ? `[${k}="${CSS.escape(el.getAttribute(k))}"]` : '' }
 const same = (a, b) => a.nodeName === b.nodeName && keyOf(a) === keyOf(b)
 function morph(old, next) {

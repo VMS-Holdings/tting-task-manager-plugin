@@ -1,7 +1,7 @@
 //! Finds plain records without the model: a piece of the text with the name or the unit of one habit. New habits are left to the person.
 use crate::amount::{self, Kind, Measure};
 use crate::model::{Action, Found, Habit};
-use crate::reader::{Line, Page};
+use crate::reader::{Apart, Line, Page};
 use crate::words::{any_word, joins, longest, plain, skip_spaces, starts, word_at};
 
 /// "And" between two things that were done.
@@ -134,8 +134,8 @@ fn by_unit<'a>(habits: &'a [Habit], measures: &[Measure]) -> Vec<&'a Habit> {
     if same.is_empty() { all } else { same }
 }
 
-fn action(text: &[char], habit: &Habit, amount: bool, lang: &str) -> Action {
-    let name: String = plain(&habit.set.name).into_iter().collect();
+fn action(text: &[char], habit: Option<&Habit>, amount: bool, lang: &str) -> Action {
+    let name: String = habit.map(|h| plain(&h.set.name).into_iter().collect()).unwrap_or_default();
     let unwritten = NOT_WRITTEN.iter().any(|(own, words)| !name.contains(own) && any_word(text, words).is_some());
     let begins = |w: &str| (0..text.len()).any(|i| starts(text, i, w) && (i == 0 || !text[i - 1].is_alphanumeric()));
     let not = NOT.iter().any(|w| match *w {
@@ -155,48 +155,183 @@ fn action(text: &[char], habit: &Habit, amount: bool, lang: &str) -> Action {
     }
 }
 
+/// Words of a piece that only tells of writing things down. The first ones have to be there, the others may.
+const WRITING: [(&[&str], &[&str]); 4] = [
+    (&["forgot", "log", "logged", "write", "wrote", "written", "record", "recorded", "track", "note"], &["but", "i", "it", "to", "that", "this", "down", "didn't", "did", "not", "just", "then", "totally", "completely", "them", "in", "was", "my", "the", "have", "haven't", "couldn't", "never"]),
+    (&["olvidé", "olvidó", "olvidado", "anotar", "anotarlo", "anoté", "apuntar", "apuntarlo", "apunté", "registrar", "registrarlo", "registré"], &["pero", "se", "me", "lo", "la", "no", "de", "que", "había", "he", "ha", "pude"]),
+    (&["oublié", "noter", "noté", "l'écrire", "écrire", "écrit", "enregistrer"], &["mais", "j'ai", "je", "n'ai", "ne", "l'ai", "pas", "de", "le", "la", "pu", "avais", "l'avais"]),
+    (&["esqueci", "esquecido", "anotar", "anotei", "registrar", "registrei", "marcar"], &["mas", "eu", "de", "não", "nao", "isso", "me", "o", "a", "tinha", "consegui"]),
+];
+
+/// "깜빡하고 못 적었어", with nothing of a habit in it.
+fn only_writing(text: &[char]) -> bool {
+    let whole: String = text.iter().collect();
+    let words: Vec<&str> = whole.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect();
+    let all = |core: &[&str], more: &[&str], fits: fn(&str, &str) -> bool| {
+        let has = |w: &str, of: &[&str]| of.iter().any(|x| fits(w, x));
+        words.iter().any(|w| has(w, core)) && words.iter().all(|w| has(w, core) || has(w, more))
+    };
+    let han: Vec<char> = whole.chars().filter(|c| script(*c) >= 3).collect();
+    let other = whole.chars().any(|c| matches!(script(c), 1 | 2));
+    WRITING.iter().any(|(core, more)| all(core, more, |w, x| w == x))
+        || all(&["깜빡", "깜박", "적", "기록", "까먹", "잊"], &["못", "안", "그만", "근데", "그런데", "미처", "하는", "걸", "것", "또", "했", "하지", "썼"], |w, x| w.starts_with(x))
+        || (!other && !han.is_empty() && han.iter().all(|c| "記録書忘付何残但却我还就也把它得没有记下来写了去及时都录".contains(*c)) && han.iter().any(|c| "記録書忘付记写录".contains(*c)))
+}
+
+const OFTEN: [&str; 30] = [
+    "매일", "매주", "평일", "주말마다", "일주일에", "한 주에", "하루에", "毎日", "毎週", "平日", "週に", "每天", "每周", "工作日", "every day", "every week", "a week", "a day", "per week", "weekday", "weekdays", "al día", "por semana", "a la semana", "par jour", "par semaine", "en semaine", "por dia", "todos os dias", "tous les jours",
+];
+
+/// How often something is planned, without a word that it was done: "일주일에 세 번 30분 걷기".
+fn plan(text: &[char], lang: &str) -> bool {
+    let whole: String = text.iter().collect();
+    let past = match lang {
+        // The last letter of 했, 갔 and 읽었 is ㅆ.
+        "ko" => text.iter().any(|c| script(*c) == 2 && (u32::from(*c) - 0xAC00) % 28 == 20),
+        "ja" => whole.contains('た') || whole.contains("んだ"),
+        "zh-Hans" => whole.contains(['了', '过']),
+        "en" => whole.split_whitespace().any(|w| w.ends_with("ed") || ["did", "went", "ran", "read", "drank", "swam", "slept", "ate", "was", "had"].contains(&w)),
+        _ => whole.split_whitespace().any(|w| w.ends_with(['é', 'í', 'ó']) || w.starts_with("j'ai") || w.ends_with("ei") || ["fui", "fiz", "hice", "he", "li", "bebi", "corri", "suis", "ai"].contains(&w)),
+    };
+    !past && any_word(text, &OFTEN).is_some()
+}
+
+const LEAD: &[&str] = &[
+    "i", "i've", "i'd", "also", "and", "but", "then", "went", "did", "do", "done", "had", "have", "didn't", "couldn't", "wasn't", "was", "not", "no", "able", "to", "go", "going", "get", "got", "some", "a", "an", "the", "for", "my", "started", "start", "on", "at", "in", "missed", "skipped", "forgot", "just", "finally", "want", "would", "like", "too", "again", "today",
+    "yo", "también", "tampoco", "fui", "al", "hice", "he", "hecho", "ido", "pude", "un", "una", "el", "la", "los", "las", "de", "y", "pero", "ir", "hacer", "quiero", "quisiera", "me", "gustaría",
+    "je", "j'ai", "n'ai", "ne", "pas", "suis", "allé", "allée", "aller", "fait", "faire", "du", "des", "le", "les", "une", "à", "aussi", "et", "mais", "veux", "voudrais", "j'aimerais", "pu",
+    "eu", "também", "fiz", "não", "nao", "consegui", "fazer", "da", "do", "um", "uma", "quero",
+];
+const TRAIL: [&str; 34] = ["too", "also", "again", "today", "for", "on", "at", "in", "of", "and", "as", "well", "it", "either", "but", "también", "tampoco", "de", "por", "durante", "y", "a", "en", "aussi", "non", "plus", "pendant", "et", "mais", "également", "também", "e", "em", "mas"];
+const KO_DONE: [&str; 20] = ["했", "하고", "하기", "하는", "하지", "할래", "할거", "하러", "해서", "해야", "함", "못", "안", "않", "싶", "시작", "좀", "또", "쉬었", "쉬어"];
+/// Verbs that say no more than "did": 기타 쳤어, 자전거 탔어.
+const KO_LIGHT: [&str; 9] = ["쳤", "탔", "췄", "갔", "다녀", "배웠", "가지", "치지", "타지"];
+/// They end like the ending 도, as most words of two letters do: 기도, 검도, 유도.
+const KO_DO: [&str; 2] = ["태권도", "합기도"];
+const KO_ONE_LETTER: &str = "춤책물잠약일글밥차";
+const JA_DONE: [&str; 32] = [
+    "しようと思う", "できませんでした", "できなかった", "しませんでした", "しなかった", "に行きました", "に行けなかった", "に行かなかった", "に行った", "へ行った", "やらなかった", "やりました", "やった", "やって", "休みました", "休んだ", "しました", "してた", "して", "した", "したい", "する", "も", "を", "は", "に", "が", "へ", "で", "、", "。", "と",
+];
+const ZH_LEAD: [&str; 16] = ["我", "也", "还", "又", "但", "去", "没有", "没能", "没", "想要", "想", "做", "开始", "练", "的", "是"];
+
+/// What a habit made of a piece would be called: the piece without the places in `skip`, "도 했어" and the like.
+pub fn name(raw: &[char], skip: &[(usize, usize)], lang: &str) -> String {
+    let mut left = raw.to_vec();
+    for (at, end) in skip {
+        left[*at..*end].fill(' ');
+    }
+    let text: Vec<char> = plain(&left.iter().collect::<String>());
+    for i in 0..left.len() {
+        if let Some(((), n)) = longest(&text, i, &[((), &OFTEN)]) {
+            left[i..i + n].fill(' ');
+        }
+    }
+    let whole: String = left.iter().map(|c| if c.is_alphanumeric() || "'’-ー".contains(*c) { *c } else { ' ' }).collect();
+    let words: Vec<&str> = whole.split_whitespace().collect();
+    let latin = !words.is_empty() && whole.chars().all(|c| script(c) < 2);
+    if latin {
+        return latin_name(&words);
+    }
+    if whole.chars().any(|c| script(c) == 2) || lang == "ko" {
+        return korean_name(words);
+    }
+    let mut name: String = words.concat();
+    if lang == "zh-Hans" {
+        name = name.replace(['了', '过'], "");
+        while let Some(rest) = ZH_LEAD.iter().find_map(|w| name.strip_prefix(w)).filter(|r| !r.is_empty()) {
+            name = rest.into();
+        }
+        return name;
+    }
+    while let Some(rest) = ["は", "も", "に", "で", "を", "間", "また", "あと"].iter().find_map(|w| name.strip_prefix(w)).or_else(|| JA_DONE.iter().find_map(|w| name.strip_suffix(w))).filter(|r| !r.is_empty()) {
+        name = rest.into();
+    }
+    name
+}
+
+fn latin_name(words: &[&str]) -> String {
+    let is = |w: &str, of: &[&str]| of.contains(&w.to_lowercase().replace('’', "'").as_str());
+    let from = words.iter().position(|w| !is(w, LEAD)).unwrap_or(words.len());
+    let to = words.iter().rposition(|w| !is(w, &TRAIL)).map_or(0, |n| n + 1);
+    let name = words.get(from..to).unwrap_or_default().join(" ");
+    let bare = ["l'", "d'", "l’", "d’"].iter().find_map(|w| name.strip_prefix(w)).unwrap_or(&name);
+    let mut letters = bare.chars();
+    letters.next().map(|c| c.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+fn korean_name(mut words: Vec<&str>) -> String {
+    // Endings that stood behind a day or an amount.
+    words.retain(|w| !["은", "는", "에", "에는", "엔", "도", "을", "를", "동안", "쯤", "정도", "까지", "부터", "씩", "만", "마다", "그리고", "나는", "난"].contains(w));
+    let begins = |w: &str, of: &[&str]| of.iter().any(|x| w.starts_with(x));
+    let mut cut = false;
+    let mut wish = false;
+    while let Some(last) = words.last().copied() {
+        let object = words.len() > 1 && words[words.len() - 2].ends_with(['을', '를', '도']);
+        if begins(last, &KO_DONE) || (words.len() > 1 && begins(last, &KO_LIGHT)) || (object && last.chars().any(|c| script(c) == 2 && (u32::from(c) - 0xAC00) % 28 == 20)) {
+            wish |= last.starts_with('싶');
+            cut = true;
+            words.pop();
+            continue;
+        }
+        let Some(at) = KO_DONE[..11].iter().find_map(|w| last.find(w)).filter(|at| *at > 0) else { break };
+        words.pop();
+        words.push(&last[..at]);
+        cut = true;
+        break;
+    }
+    let Some(last) = words.pop() else { return String::new() };
+    let long = last.chars().count() > 1;
+    let bare = match last {
+        w if wish && w.ends_with('고') && long => format!("{}기", w.trim_end_matches('고')),
+        w if cut && long && !KO_DO.contains(&w) && !(w.ends_with('도') && w.chars().count() == 2 && !w.starts_with(|c| KO_ONE_LETTER.contains(c))) => w.strip_suffix("이랑").or_else(|| w.strip_suffix(['은', '는', '도', '을', '를', '만'])).unwrap_or(w).into(),
+        w => w.into(),
+    };
+    words.into_iter().chain([bare.as_str()]).collect::<Vec<_>>().join(" ")
+}
+
 enum Is<'a> {
     Row(Line<'a>),
-    Apart(usize, usize),
+    Apart(Apart<'a>),
 }
 
 pub fn read(page: &Page) -> Found {
     let mut out: Vec<Is> = vec![];
+    let apart = |at: usize, end: usize, action: Option<Action>| Is::Apart(Apart { at, end, quote_end: end, action, name: None, shared: false, model: None });
+    let lang = &page.ctx.lang;
     for sentence in &page.sentences {
         let whole = &page.text[sentence.0..sentence.1];
         let like = |i: usize| ["な", "に", "だ"].iter().any(|w| starts(whole, i, &format!("みたい{w}")));
         if (0..whole.len()).any(|i| !like(i) && WISH.iter().any(|w| word_at(whole, i, w).is_some())) {
-            out.push(Is::Apart(sentence.0, sentence.1));
+            out.push(apart(sentence.0, sentence.1, None));
             continue;
         }
-        let mut first = true;
         for p in pieces(page, *sentence) {
             let text = &page.text[p.at..p.end];
             let scan = page.scan(p.at, p.end);
             let words = runs(text);
+            let amount = !scan.measures.is_empty();
             let named: Vec<&Habit> = page.habits.iter().filter(|h| has_name(text, &words, &h.set.name)).collect();
             let by_unit = if named.is_empty() { by_unit(page.habits, &scan.measures) } else { vec![] };
             match (&named[..], &by_unit[..]) {
                 ([habit], _) | ([], [habit]) => {
-                    let action = action(text, habit, !scan.measures.is_empty(), &page.ctx.lang);
+                    let action = action(text, Some(habit), amount, lang);
                     out.push(Is::Row(Line { habit, at: p.at, end: p.end, quote_end: p.end, action, by_unit: named.is_empty(), model: None }));
                 }
-                ([], []) if scan.measures.is_empty() => match out.last_mut() {
-                    _ if only_a_day(page, &p) => {}
+                ([], []) if !amount && only_a_day(page, &p) => {}
+                ([], []) if !amount && only_writing(text) => match out.last_mut() {
                     Some(Is::Row(line)) => line.quote_end = p.end,
-                    Some(Is::Apart(_, end)) if !first => *end = p.end,
-                    _ => out.push(Is::Apart(p.at, p.end)),
+                    Some(Is::Apart(of)) => of.quote_end = p.end,
+                    None => {}
                 },
-                _ => out.push(Is::Apart(p.at, p.end)),
+                _ => out.push(apart(p.at, p.end, (!plan(text, lang)).then(|| action(text, None, amount, lang)))),
             }
-            first = false;
         }
     }
     let mut found = Found { by_rules: true, ..Found::default() };
     for is in &out {
         match is {
             Is::Row(line) => found.rows.extend(page.rows(line)),
-            Is::Apart(at, end) => found.unmatched.push(page.quote(*at, *end)),
+            Is::Apart(of) => found.unmatched.extend(page.loose(of)),
         }
     }
     found
@@ -205,7 +340,8 @@ pub fn read(page: &Page) -> Found {
 /// "어제는," only tells the day of what comes next.
 fn only_a_day(page: &Page, p: &Piece) -> bool {
     let days = crate::words::days(&page.text[p.at..p.end], page.ctx);
-    let named: usize = days.iter().map(|d| d.end - d.at).sum();
-    let all = page.text[p.at..p.end].iter().filter(|c| c.is_alphanumeric()).count();
+    let letters = |at: usize, end: usize| page.text[p.at + at..p.at + end].iter().filter(|c| c.is_alphanumeric()).count();
+    let named: usize = days.iter().map(|d| letters(d.at, d.end)).sum();
+    let all = letters(0, p.end - p.at);
     named > 0 && all <= named + 2
 }

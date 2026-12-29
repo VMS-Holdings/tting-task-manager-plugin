@@ -158,7 +158,11 @@
     "nothing": "記録できるものが見つかりませんでした。習慣の名前とやった量を一緒に書いてみてください。",
     "changed": "その間に「{now}」に変わりました。確認してもう一度押してください。",
     "habit_changed": "その間に習慣が変更されました。確認してもう一度押してください。",
-    "habit_gone": "削除またはアーカイブされた習慣です"
+    "habit_gone": "削除またはアーカイブされた習慣です",
+    "did": "したことも記録",
+    "will": "保存すると{day}は{result}",
+    "made_one": "「{name}」を習慣にして、{day}の分を記録しました",
+    "made_many": "{habits, plural, other {習慣を#件作り、}}{records, plural, other {#件記録しました}}"
   },
   "tab": {
     "today": "今日",
@@ -201,7 +205,10 @@
     "total": "{n, plural, other {合計#日達成}}",
     "restore": "元に戻す",
     "delete": "削除",
-    "restored": "「{name}」をアーカイブから戻しました"
+    "restored": "「{name}」をアーカイブから戻しました",
+    "fill": "「{name}」を目標まで満たす",
+    "filled": "「{name}」を目標まで満たしました",
+    "marked_done": "完了にしました"
   },
   "week": {
     "prev": "前の週",

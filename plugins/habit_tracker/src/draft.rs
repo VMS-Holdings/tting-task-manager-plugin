@@ -1,17 +1,18 @@
 //! What was found in a line a person wrote, before and while it is saved: lines of the same day put together, what each would
 //! change, and saving them all or none.
 use crate::app::App;
-use crate::calc::{Rec, State};
+use crate::calc::{Life, Rec, State, Streak};
 use crate::day::{self, Ctx};
 use crate::habits::{self, Kept, Wrong};
-use crate::model::{Action, Found, FoundRow, Habit, NOTE_MAX, TEXT_MAX, clip, num};
+use crate::model::{AMOUNT_MAX, Action, Did, Found, FoundRow, Habit, Loose, Mark, NOTE_MAX, Set, TEXT_MAX, clip, hundredths, num};
 use crate::records::{self, Act, become_of, blocked, read_amount, read_note, same};
 use crate::rpc::{Rpc, s, user};
 use crate::undo::Batch;
-use crate::{db, reader, view};
+use crate::{amount, db, reader, view};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 /// A line of the screen.
 struct Line {
@@ -160,37 +161,153 @@ pub fn read(app: &App, args: &Value) -> Rpc {
     app.look(|c, ctx| offer(c, ctx, &found))
 }
 
+/// What was done, as a line of a habit that is there: its amount in the unit of that habit.
+fn line_of(h: &Habit, did: &Did, action: Action, unit: &str, quote: &str) -> FoundRow {
+    let (mut guess, mut check) = (did.guess.clone(), did.check.clone());
+    guess.retain(|g| *g != "amount");
+    let (action, amount) = match action {
+        Action::Missed | Action::Skipped => (action, None),
+        _ if !h.set.counts => (Action::Done, None),
+        _ => {
+            let action = if action == Action::Total { action } else { Action::Add };
+            let amount = match did.amount {
+                Some(n) => amount::named(n as f64 / 100.0, unit, &h.set),
+                None if check.is_empty() => {
+                    guess.push("amount");
+                    Some(h.set.step)
+                }
+                None => None,
+            };
+            if amount.is_none() && check.is_empty() {
+                check.push("amount");
+            }
+            (action, amount)
+        }
+    };
+    if amount.is_none() && matches!(action, Action::Done | Action::Missed | Action::Skipped) {
+        check.clear();
+    }
+    FoundRow { habit_id: h.id, date: did.date, action, amount, note: String::new(), quote: quote.into(), guess, check, offer_yesterday: did.offer_yesterday }
+}
+
+fn unit_word<'a>(unit: &'a str, name: &'a str) -> &'a str {
+    if unit == "custom" { name } else { unit }
+}
+
+fn row_json(r: &FoundRow, on: bool, look: Value) -> Value {
+    json!({
+        "on": on, "habit_id": r.habit_id, "date": day::write(r.date), "action": r.action.as_str(), "amount": r.amount.map(num), "note": r.note, "quote": r.quote,
+        "guess": r.guess, "check": r.check, "offer_yesterday": r.offer_yesterday, "ver": look["ver"], "habit_ver": look["habit_ver"], "look": look,
+    })
+}
+
+fn usable(look: &Value) -> bool {
+    look["blocked"].is_null() && look["already"] == false
+}
+
+fn loose_json(ctx: &Ctx, x: &Loose) -> Value {
+    json!({
+        "quote": x.quote, "name": x.name, "action": x.action.map(Action::as_str), "date": day::write(x.date), "amount": x.amount.map(num), "unit": x.unit, "unit_name": x.unit_name,
+        "guess": x.guess, "check": x.check, "offer_yesterday": x.offer_yesterday, "blocked": blocked(ctx, x.date),
+    })
+}
+
+/// `read.pick`: a text no habit fitted, as a line of the habit the person picked for it.
+pub fn pick(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
+    let kept = records::find(c, &args["habit_id"])?;
+    let x = &args["from"];
+    let fields = |k: &str| ["date", "amount"].into_iter().filter(|f| x[k].as_array().is_some_and(|of| of.iter().any(|g| g == f))).collect::<Vec<_>>();
+    let did = Did {
+        date: day::read(&s(x, "date")).unwrap_or(ctx.today()),
+        amount: hundredths(&x["amount"]).filter(|n| *n > 0),
+        guess: fields("guess"),
+        check: fields("check"),
+        offer_yesterday: x["offer_yesterday"] == true,
+    };
+    let (unit, name) = (s(x, "unit"), s(x, "unit_name"));
+    let row = line_of(&kept.habit, &did, Action::of(&s(x, "action")).unwrap_or(Action::Done), unit_word(&unit, &name), &s(x, "quote"));
+    let look = look(ctx, &[kept], &[(false, &row)], 0);
+    Ok(row_json(&row, usable(&look), look))
+}
+
+/// What is done of a habit in the making: its days with their amounts added up.
+fn days_of(set: &Set, did: &[(NaiveDate, Option<i64>)]) -> BTreeMap<NaiveDate, Rec> {
+    let mut days = BTreeMap::new();
+    for (on, amount) in did {
+        let amount = if set.counts { amount.unwrap_or_default() } else { set.goal };
+        let rec = days.entry(*on).or_insert(Rec { amount: 0, goal: set.goal, mark: Mark::None, note: String::new(), ver: 0 });
+        rec.amount = if set.counts { rec.amount + amount } else { amount };
+    }
+    days.retain(|_, r| r.amount > 0);
+    days
+}
+
+/// It starts no later than the first day it was done.
+fn started(mut set: Set, days: &BTreeMap<NaiveDate, Rec>) -> Set {
+    set.start = days.keys().next().map_or(set.start, |first| set.start.min(*first));
+    set
+}
+
+fn did_of(v: &Value) -> impl Iterator<Item = &Value> {
+    v["did"].as_array().into_iter().flatten()
+}
+
+/// What a new habit would show once it is saved.
+fn look_new(ctx: &Ctx, v: &Value) -> Value {
+    let set = habits::check(ctx, v, None).ok();
+    let told: Vec<(bool, Option<NaiveDate>, Option<i64>)> = did_of(v).map(|x| (x["on"] != false, day::read(&s(x, "date")), read_amount(&x["amount"]).ok())).collect();
+    let stop = |on: &Option<NaiveDate>| on.and_then(|d| blocked(ctx, d));
+    let good: Vec<(NaiveDate, Option<i64>)> = told.iter().filter(|x| x.0 && stop(&x.1).is_none()).filter_map(|x| Some((x.1?, x.2))).collect();
+    let days = set.as_ref().map(|set| days_of(set, &good)).unwrap_or_default();
+    let did: Vec<Value> = told
+        .iter()
+        .map(|(on, date, amount)| {
+            // A line that is off shows what it alone would do.
+            let alone = set.as_ref().zip(*date).map(|(set, d)| days_of(set, &[(d, *amount)])).unwrap_or_default();
+            let of = if *on { &days } else { &alone };
+            json!({ "state": date.and_then(|d| of.get(&d)).map_or(State::Empty, Rec::state).as_str(), "blocked": stop(date) })
+        })
+        .collect();
+    let streak = set.map(|set| {
+        let set = started(set, &days);
+        Life { start: set.start, freqs: vec![(None, set.freq)], pauses: vec![], records: days }.streak(ctx).json()
+    });
+    json!({ "did": did, "streak": streak })
+}
+
 pub fn offer(c: &Connection, ctx: &Ctx, found: &Found) -> Rpc {
     let all = habits::all(c)?;
-    let rows = merged(&found.rows.iter().collect::<Vec<_>>());
+    let mut rows = found.rows.clone();
+    let mut new: Vec<Value> = vec![];
+    for h in &found.habits {
+        let there = habits::same_name(&all, &h.set.name, None);
+        if let Some(k) = there.filter(|k| !k.habit.archived && !h.did.is_empty()) {
+            let action = |d: &Did| if d.amount.is_some() { Action::Add } else { Action::Done };
+            rows.extend(h.did.iter().map(|d| line_of(&k.habit, d, action(d), unit_word(&h.set.unit, &h.set.unit_name), &h.quote)));
+            continue;
+        }
+        let did = h.did.iter().map(|d| {
+            let stop = blocked(ctx, d.date);
+            json!({
+                "on": stop.is_none(), "date": day::write(d.date), "amount": d.amount.map(num), "guess": d.guess, "check": d.check, "offer_yesterday": d.offer_yesterday, "blocked": stop,
+            })
+        });
+        let mut v = h.set.json();
+        v["did"] = did.collect();
+        (v["on"], v["quote"], v["guess"], v["exists"]) = (json!(there.is_none()), json!(h.quote), json!(h.guess), json!(there.is_some()));
+        new.push(v);
+    }
+    let rows = merged(&rows.iter().collect::<Vec<_>>());
     // Whether a line is worth saving is known before the others count with it.
-    let good = |r: &FoundRow| {
-        let x = look(ctx, &all, &[(false, r)], 0);
-        x["blocked"].is_null() && x["already"] == false
-    };
+    let good = |r: &FoundRow| usable(&look(ctx, &all, &[(false, r)], 0));
     let lines: Vec<(bool, &FoundRow)> = rows.iter().map(|r| (good(r), r)).collect();
     let shown: Vec<Value> = lines
         .iter()
         .enumerate()
-        .map(|(n, (on, r))| {
-            let look = look(ctx, &all, &lines, n);
-            json!({
-                "on": on, "habit_id": r.habit_id, "date": day::write(r.date), "action": r.action.as_str(), "amount": r.amount.map(num), "note": r.note, "quote": r.quote,
-                "guess": r.guess, "check": r.check, "offer_yesterday": r.offer_yesterday, "ver": look["ver"], "habit_ver": look["habit_ver"], "look": look,
-            })
-        })
+        .map(|(n, (on, r))| row_json(r, *on, look(ctx, &all, &lines, n)))
         .collect();
-    let new: Vec<Value> = found
-        .habits
-        .iter()
-        .map(|h| {
-            let exists = habits::same_name(&all, &h.set.name, None).is_some();
-            let mut v = h.set.json();
-            (v["on"], v["quote"], v["guess"], v["exists"]) = (json!(!exists), json!(h.quote), json!(h.guess), json!(exists));
-            v
-        })
-        .collect();
-    Ok(json!({ "by": if found.by_rules { "rules" } else { "model" }, "rows": shown, "habits": new, "unmatched": found.unmatched, "more": found.more }))
+    let loose: Vec<Value> = found.unmatched.iter().map(|x| loose_json(ctx, x)).collect();
+    Ok(json!({ "by": if found.by_rules { "rules" } else { "model" }, "rows": shown, "habits": new, "unmatched": loose, "more": found.more }))
 }
 
 /// `read.look`: each line again, after a person changed one.
@@ -198,7 +315,8 @@ pub fn look_again(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
     let all = habits::all(c)?;
     let lines: Vec<Line> = args["rows"].as_array().into_iter().flatten().map(Line::read).collect();
     let of: Vec<(bool, &FoundRow)> = lines.iter().map(|x| (x.on, &x.row)).collect();
-    Ok(json!({ "rows": (0..of.len()).map(|n| look(ctx, &all, &of, n)).collect::<Vec<_>>() }))
+    let new = args["habits"].as_array().into_iter().flatten().map(|v| look_new(ctx, v));
+    Ok(json!({ "rows": (0..of.len()).map(|n| look(ctx, &all, &of, n)).collect::<Vec<_>>(), "habits": new.collect::<Vec<_>>() }))
 }
 
 /// `read.save`: all of it or nothing. Nothing when a day or a habit is no longer what the person saw.
@@ -230,13 +348,30 @@ pub fn save(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
             changed.push(json!({ "at": at, "record": k.record(x.row.date), "habit_changed": habit_changed, "gone": false }));
         }
     }
-    let mut new = vec![];
+    let mut new: Vec<(Set, BTreeMap<NaiveDate, Rec>)> = vec![];
+    let mut wrong_did: Vec<Value> = vec![];
     for (at, v) in args["habits"].as_array().into_iter().flatten().enumerate() {
-        match habits::check(ctx, v, None) {
-            Ok(set) => new.push(set),
-            Err(bad) => tell("habits", at, &bad),
+        let set = match habits::check(ctx, v, None) {
+            Ok(set) => set,
+            Err(bad) => {
+                tell("habits", at, &bad);
+                continue;
+            }
+        };
+        let mut told = vec![];
+        for (did, x) in did_of(v).enumerate() {
+            let mut bad = |field: &str, key: &str| wrong_did.push(json!({ "in": "habits", "at": at, "did": did, "field": field, "key": key }));
+            let on = records::read_day(ctx, &s(x, "date")).map_err(|key| bad("date", key)).ok();
+            let amount = if set.counts { read_amount(&x["amount"]).and_then(|n| if n > 0 { Ok(n) } else { Err("bad.no_amount") }).map_err(|key| bad("amount", key)).ok() } else { None };
+            told.extend(on.map(|on| (on, amount)));
         }
+        let days = days_of(&set, &told);
+        if days.values().any(|r| r.amount > AMOUNT_MAX) {
+            wrong_did.push(json!({ "in": "habits", "at": at, "did": 0, "field": "amount", "key": "error.too_much" }));
+        }
+        new.push((started(set, &days), days));
     }
+    wrong.extend(wrong_did);
     let rows: Vec<&FoundRow> = lines.iter().map(|x| &x.row).collect();
     let mut writes: Vec<(&Kept, NaiveDate, Option<Rec>)> = vec![];
     if wrong.is_empty() && changed.is_empty() {
@@ -266,15 +401,21 @@ pub fn save(c: &Connection, ctx: &Ctx, args: &Value) -> Rpc {
             touched.push(k.habit.id);
         }
     }
+    let (made, mut did) = (new.len(), 0);
+    for (set, days) in &new {
+        let id = habits::add(c, ctx, &mut batch, set, false)?;
+        for (on, rec) in days {
+            batch.record(c, id, *on, Some(rec))?;
+            did += 1;
+        }
+        touched.push(id);
+    }
     let now = habits::all(c)?;
     let grew = now.iter().filter(|k| touched.contains(&k.habit.id)).filter_map(|k| {
-        let (before, streak) = (find(k.habit.id)?.life.streak(ctx), k.life.streak(ctx));
+        let (before, streak) = (find(k.habit.id).map_or(Streak::default(), |k| k.life.streak(ctx)), k.life.streak(ctx));
         streak.new_best(&before).then_some((k, streak))
     });
     let best = view::longest(grew).map(|(k, x)| json!({ "name": k.habit.set.name, "now": x.now, "per": x.per() }));
-    for set in &new {
-        touched.push(habits::add(c, ctx, &mut batch, set, false)?);
-    }
     db::put_setting(c, "text", &json!(""))?;
-    Ok(json!({ "saved": true, "batch": batch.keep(c)?, "records": writes.len(), "habits": new.len(), "touched": touched, "best": best }))
+    Ok(json!({ "saved": true, "batch": batch.keep(c)?, "records": writes.len(), "habits": made, "did": did, "touched": touched, "best": best }))
 }

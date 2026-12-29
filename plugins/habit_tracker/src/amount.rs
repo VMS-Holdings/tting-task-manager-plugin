@@ -1,5 +1,5 @@
 //! Numbers, amounts with units and times of day, in the seven languages. A text comes as `words::plain` makes it.
-use crate::model::{AMOUNT_MAX, Set};
+use crate::model::{AMOUNT_MAX, Set, UNIT_MAX, clip};
 use crate::words::{joins, longest, plain, skip_spaces, starts, word_at};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -354,7 +354,8 @@ fn measure(text: &[char], at: usize, lang: &str, own: &[String]) -> Option<Measu
         const ENDINGS: [&str; 12] = ["을", "를", "은", "는", "이", "정도", "쯤", "했", "만", "씩", "ぐ", "く"];
         let beside = text.get(number.end).filter(|c| c.is_alphabetic() && !joins(**c) && !ENDINGS.iter().any(|w| starts(text, number.end, w)));
         let kind = beside.map(|_| Kind::Other);
-        return number.digits.then(|| Measure { at, end: number.end, kind, value: sign(number.value), word: beside.map(char::to_string).unwrap_or_default(), span: false });
+        let word = beside.map(|c| own_word(&text[number.end..], *c)).unwrap_or_default();
+        return number.digits.then(|| Measure { at, end: number.end + word.chars().count(), kind, value: sign(number.value), word, span: false });
     };
     let word: String = text[from..from + unit.len].iter().collect();
     let (mut end, mut size) = (from + unit.len, unit.size);
@@ -388,6 +389,43 @@ fn measure(text: &[char], at: usize, lang: &str, own: &[String]) -> Option<Measu
         }
     }
     Some(Measure { at, end, kind: Some(unit.kind), value: sign(value), word, span: false })
+}
+
+/// A unit that is not known here. Korean writes it up to its ending, the others are cut after one letter.
+fn own_word(text: &[char], first: char) -> String {
+    let word: String = text.iter().take_while(|c| hangul(**c)).take(UNIT_MAX).collect();
+    let bare = ["을", "를", "은", "는", "도", "씩"].iter().find_map(|e| word.strip_suffix(e)).filter(|w| !w.is_empty()).unwrap_or(&word);
+    if hangul(first) { bare.into() } else { first.into() }
+}
+
+/// An amount in a unit of `UNITS`, with the own word of a `custom` one. The unit is empty when the text has none.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Told {
+    pub amount: Option<i64>,
+    pub unit: String,
+    pub unit_name: String,
+}
+
+/// None: it counts days, not how much was done.
+pub fn told(m: &Measure) -> Option<Told> {
+    const DAYS: [&str; 15] = ["일", "주", "日", "天", "%", "day", "days", "week", "weeks", "días", "semanas", "jours", "semaines", "dias", "semana"];
+    if DAYS.contains(&m.word.as_str()) {
+        return None;
+    }
+    let hours = m.value.is_some_and(|v| (v / 0.6).fract() == 0.0) && unit_id(&m.word).is_some_and(|u| u.0 == "hours");
+    let (unit, size) = match m.kind {
+        None => ("", 1.0),
+        Some(Kind::Times) if unit_id(&m.word).is_some() => ("times", 1.0),
+        Some(Kind::Cups) => ("cups", 1.0),
+        Some(Kind::Pages) => ("pages", 1.0),
+        Some(Kind::Time) if hours => ("hours", 60.0),
+        Some(Kind::Time) => ("min", 1.0),
+        Some(Kind::Length) => ("km", 1000.0),
+        Some(Kind::Volume) => ("ml", 1.0),
+        Some(Kind::Times | Kind::Custom | Kind::Other) => ("custom", 1.0),
+    };
+    let amount = m.value.map(|v| (v / size * 100.0).round()).filter(|v| (1.0..=AMOUNT_MAX as f64).contains(v)).map(|v| v as i64);
+    Some(Told { amount, unit: unit.into(), unit_name: if unit == "custom" { clip(&m.word, UNIT_MAX) } else { String::new() } })
 }
 
 /// Hundredths of the habit's unit. None: the unit is another one. Some(None): it is not read.
@@ -577,6 +615,19 @@ fn clock(text: &[char], at: usize, lang: &str) -> Option<(Clock, usize, Mark)> {
     Some((Clock { at, hour, minute, half }, end, mark))
 }
 
+/// Parts of the day that only tell when: "아침에", "in the evening", or beside a time of `taken`. "아침 산책" keeps its own.
+pub fn parts_of_day(text: &[char], taken: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    const BEFORE: [&str; 10] = ["in the", "at", "por la", "de la", "à la", "le", "du", "da", "de", "à"];
+    let one = |at: usize| {
+        let end = at + half_at(text, at)?.1;
+        let next = skip_spaces(text, end);
+        let lead = BEFORE.iter().filter(|w| joins(text[at]) && ends_with(text, at, w)).map(|w| w.chars().count() + 1).max();
+        let ending = text.get(end).is_some_and(|c| "에に".contains(*c)) || "上午晨".contains(text[end - 1]);
+        (lead.is_some() || ending || taken.iter().any(|t| t.0 == next || t.1 == at)).then(|| (at.saturating_sub(lead.unwrap_or(0)), end))
+    };
+    (0..text.len()).filter_map(one).collect()
+}
+
 /// Whether the words tell a time or a part of the day and no more, such as "아침에".
 pub fn only_time(text: &[char], lang: &str) -> bool {
     let end = clock(text, 0, lang).filter(|c| c.2 == Mark::Clock).map(|c| c.1).or_else(|| half_at(text, 0).map(|(_, n)| n));
@@ -615,6 +666,8 @@ pub struct Scan {
     pub clocks: Vec<Clock>,
     /// `30분 전`, in minutes.
     pub ago: Option<i64>,
+    /// All places that are read.
+    pub taken: Vec<(usize, usize)>,
 }
 
 /// `skip` are places that are read as days already.
@@ -630,6 +683,7 @@ pub fn scan(text: &[char], skip: &[(usize, usize)], lang: &str, own: &[String]) 
             let value = Some(length(&from, &to)).filter(|n| *n > 0).map(|n| n as f64);
             out.measures.push(Measure { at, end, kind: Some(Kind::Time), value, word: String::new(), span: true });
             out.clocks.push(from);
+            out.taken.push((at, end));
             at = end;
             continue;
         }
@@ -639,6 +693,7 @@ pub fn scan(text: &[char], skip: &[(usize, usize)], lang: &str, own: &[String]) 
         });
         if let Some((clock, end, _)) = alone {
             out.clocks.push(clock);
+            out.taken.push((at, end));
             at = end;
             continue;
         }
@@ -648,6 +703,7 @@ pub fn scan(text: &[char], skip: &[(usize, usize)], lang: &str, own: &[String]) 
         };
         at = m.end;
         let next = skip_spaces(&open, m.end);
+        out.taken.push((m.at, m.end));
         let back = ["전", "前", "之前", "以前", "ago", "atrás"].iter().any(|w| starts(&open, next, w)) || ["hace", "il y a", "há"].iter().any(|w| ends_with(&open, m.at, w));
         if back && m.kind == Some(Kind::Time) {
             out.ago = m.value.map(|v| v as i64);
@@ -716,7 +772,9 @@ pub fn named(value: f64, word: &str, set: &Set) -> Option<i64> {
 /// The unit of a habit that this word stands for, and how many of it one is.
 pub fn unit_id(word: &str) -> Option<(&'static str, f64)> {
     let word = plain(word.trim());
-    let unit = unit_at(&word, 0, &[]).filter(|u| u.len == word.len())?;
+    // "개" counts things, which a person sees as a unit of its own.
+    const THINGS: [&str; 6] = ["개", "個", "コ", "个", "rep", "reps"];
+    let unit = unit_at(&word, 0, &[]).filter(|u| u.len == word.len() && !THINGS.iter().any(|t| t.chars().eq(word.iter().copied())))?;
     Some(match unit.kind {
         Kind::Times => ("times", 1.0),
         Kind::Cups => ("cups", 1.0),

@@ -158,7 +158,11 @@
     "nothing": "Rien à noter dans ce texte. Écrivez le nom de l’habitude et la quantité.",
     "changed": "Entre-temps, c’est devenu : {now}. Vérifiez puis enregistrez de nouveau.",
     "habit_changed": "L’habitude a changé entre-temps. Vérifiez puis enregistrez de nouveau.",
-    "habit_gone": "Cette habitude a été supprimée ou archivée"
+    "habit_gone": "Cette habitude a été supprimée ou archivée",
+    "did": "Noter aussi ce que j’ai fait",
+    "will": "Après l’enregistrement, {day} : {result}",
+    "made_one": "Nouvelle habitude : {name}. Entrée ajoutée : {day}",
+    "made_many": "{habits, plural, one {# habitude créée} many {# d’habitudes créées} other {# habitudes créées}} {records, plural, one {et # entrée} many {et # d’entrées} other {et # entrées}}"
   },
   "tab": {
     "today": "Aujourd’hui",
@@ -201,7 +205,10 @@
     "total": "Total : {n, plural, one {# jour réussi} many {# de jours réussis} other {# jours réussis}}",
     "restore": "Restaurer",
     "delete": "Supprimer",
-    "restored": "Habitude restaurée : {name}"
+    "restored": "Habitude restaurée : {name}",
+    "fill": "{name} : compléter l’objectif",
+    "filled": "{name} : objectif complété",
+    "marked_done": "Marqué comme fait"
   },
   "week": {
     "prev": "Précédente",

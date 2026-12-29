@@ -158,7 +158,11 @@
     "nothing": "기록할 것을 찾지 못했어요. 습관 이름과 한 양을 함께 적어 보세요",
     "changed": "그 사이 {now}(으)로 바뀌었어요. 확인하고 다시 눌러 주세요",
     "habit_changed": "그 사이 습관이 바뀌었어요. 확인하고 다시 눌러 주세요",
-    "habit_gone": "지우거나 보관한 습관이에요"
+    "habit_gone": "지우거나 보관한 습관이에요",
+    "did": "한 것도 기록",
+    "will": "저장하면 {day} {result}",
+    "made_one": "{name} 습관을 만들고 {day} 기록했어요",
+    "made_many": "{habits, plural, other {습관 #개를 만들고}} {records, plural, other {기록 #개를 적었어요}}"
   },
   "tab": {
     "today": "오늘",
@@ -201,7 +205,10 @@
     "total": "{n, plural, other {총 #일 달성}}",
     "restore": "되살리기",
     "delete": "지우기",
-    "restored": "{name} 습관을 되살렸어요"
+    "restored": "{name} 습관을 되살렸어요",
+    "fill": "{name} 목표까지 채우기",
+    "filled": "{name}, 목표까지 채웠어요",
+    "marked_done": "했어요로 적었어요"
   },
   "week": {
     "prev": "지난주",

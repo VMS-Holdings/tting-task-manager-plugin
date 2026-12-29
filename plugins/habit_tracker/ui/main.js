@@ -51,7 +51,7 @@ function summary() {
   return h('section', { id: 'summary' },
     h('div', { class: 'big' }, h('span', { class: 'label' }, t('sum.week')), h('strong', { class: 'num' }, percent(rate)), rate == null && h('span', { class: 'hint' }, t('sum.starting'))),
     h('dl', {}, h('div', {}, h('dt', {}, t('sum.last_week')), h('dd', { class: 'num' }, percent(S.last_rate))), S.longest && h('div', {}, h('dt', {}, t('sum.longest')), h('dd', {}, S.longest.name, ' ', h('b', { class: 'num' }, lasted(S.longest.now, S.longest.per))))),
-    h('div', { class: 'counts' }, h('div', { class: 'parts', 'aria-hidden': 'true' }, [['did', d], ['lost', l], ['left', left]].map(([name, n]) => n > 0 && h('i', { class: name, 'data-k': name, style: `flex-grow: ${n}` }))), h('p', { class: 'hint num' }, counts)))
+    h('div', { class: 'counts' }, h('div', { class: 'parts', 'aria-hidden': 'true' }, [['met', d], ['lost', l], ['left', left]].map(([name, n]) => n > 0 && h('i', { class: name, 'data-k': name, style: `flex-grow: ${n}` }))), h('p', { class: 'hint num' }, counts)))
 }
 async function loadSample() {
   const { text } = await call('sample.load')

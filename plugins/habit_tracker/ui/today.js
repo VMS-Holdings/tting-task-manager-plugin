@@ -51,20 +51,23 @@ function habitRow({ habit, record, streak, week, starts }) {
   ].filter(Boolean)
   const step = qty(habit.step, habit)
   return h('div', { class: 'hrow' + (U.flash.has(id) ? ' flash' : ''), 'data-habit': id },
-    mark(record, { cls: U.cheer === id ? 'cheer' : '' }), face(habit),
+    h('button', { class: 'tick', type: 'button', 'aria-pressed': String(done), 'aria-label': [name, stateText(record), counts && !record.mark && progress(record, habit)].filter(Boolean).join(', '), title: t(done ? 'today.undo_do' : counts ? 'today.fill' : 'today.do', { name }), onclick: single(() => press(id, day, done ? 'clear' : 'done', tickTold)) },
+      mark(record, { cls: U.cheer === id ? 'cheer' : '' }), !done && h('span', { class: 'ghost', 'aria-hidden': 'true' }, svg('check', 16))),
+    face(habit),
     h('div', { class: 'what' }, h('button', { class: 'name', type: 'button', onclick: () => openHabit(id) }, name), facts.length > 0 && h('p', { class: 'facts' }, facts.map((x) => h('span', {}, x)))),
-    counts ? h('button', { class: 'btn do', type: 'button', 'aria-label': t('today.add_label', { name, amount: step }), onclick: () => press(id, day, 'add') }, t('today.add', { amount: step }))
-      : h('button', { class: 'btn do check', type: 'button', 'aria-pressed': String(done), 'aria-label': t(done ? 'today.undo_do' : 'today.do', { name }), title: t(done ? 'today.undo_do' : 'today.do', { name }), onclick: single(() => done ? press(id, day, 'clear', 'today.cleared') : press(id, day, 'done')) }, svg('check', 18)),
+    counts && h('button', { class: 'btn do', type: 'button', 'aria-label': t('today.add_label', { name, amount: step }), onclick: () => press(id, day, 'add') }, t('today.add', { amount: step })),
     popover(`row-${id}`, h('button', { class: 'icon more', type: 'button', 'aria-label': `${name} ${t('common.more')}`, title: t('common.more') }, svg('more')), () => [
       popItem(t(counts ? 'today.write_day' : 'today.write_note'), () => openDay(habit, record), { class: 'item write' }),
       record.state !== 'missed' && popItem(t('today.missed'), () => pressMissed(id, day), { class: 'item missed' }),
-      record.state !== 'skipped' && popItem(t('today.skipped'), () => press(id, day, 'skipped', 'today.marked_skipped'), { class: 'item skipped' }),
-      (record.state !== 'empty' || record.note) && popItem(t('today.erase'), () => press(id, day, 'erase', 'today.erased'), { class: 'item erase' }),
+      record.state !== 'skipped' && popItem(t('today.skipped'), () => press(id, day, 'skipped', () => 'today.marked_skipped'), { class: 'item skipped' }),
+      (record.state !== 'empty' || record.note) && popItem(t('today.erase'), () => press(id, day, 'erase', () => 'today.erased'), { class: 'item erase' }),
     ], 'menu'),
     U.why?.id === id && U.why.day === day && whyLine(name))
 }
-/** `day` is the day that was on the screen when it was pressed. `told` says what was done and offers to take it back. */
-async function press(id, day, op, told = null) {
+/** What a press of the box took away or filled. Nothing when an empty day was marked, which the same box takes back. */
+const tickTold = ({ was, record }) => record.state !== 'done' ? 'today.cleared' : was.mark ? 'today.marked_done' : was.amount !== record.amount && habitOf(record.habit_id)?.kind === 'amount' ? 'today.filled' : null
+/** `day` is the day that was on the screen when it was pressed. `told` picks the words for what was done, which can then be taken back. */
+async function press(id, day, op, told = () => null) {
   let r
   try {
     r = await call('record', { habit_id: id, date: day, op })
@@ -72,16 +75,17 @@ async function press(id, day, op, told = null) {
       U.cheer = id
       setTimeout(() => { if (U.cheer === id) { U.cheer = null; draw() } }, 500)
     }
-    const habit = habitOf(id)
-    if (told) say(t(told), undoable(r.batch))
-    else if (r.new_best && habit) say(bestText(habit.name, r.streak))
+    if (op !== 'missed' && U.why?.id === id && U.why.day === day) U.why = null
+    const name = habitOf(id)?.name ?? '', key = told(r), best = r.new_best && name && bestText(name, r.streak)
+    if (key) say(best ? andThen(t(key, { name }), best) : t(key, { name }), undoable(r.batch))
+    else if (best) say(best)
   } catch (e) { sayError(e) }
   await load()
   return r
 }
 async function pressMissed(id, day) {
   keepWhy()
-  const r = await press(id, day, 'missed', 'today.marked_missed')
+  const r = await press(id, day, 'missed', () => 'today.marked_missed')
   if (!r || S.day !== day) return
   U.why = { id, day, text: r.record.note, was: r.record.note }
   draw()

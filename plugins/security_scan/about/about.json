@@ -1,0 +1,45 @@
+{
+  "icon": "shield",
+  "screens": [
+    {
+      "image": "findings",
+      "title": "$t:screens.findings.title",
+      "body": "$t:screens.findings.body"
+    },
+    {
+      "image": "detail",
+      "title": "$t:screens.detail.title",
+      "body": "$t:screens.detail.body"
+    },
+    {
+      "image": "sources",
+      "title": "$t:screens.sources.title",
+      "body": "$t:screens.sources.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-honest",
+      "title": "$t:good.honest.title",
+      "body": "$t:good.honest.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-install",
+      "title": "$t:steps.install.title",
+      "body": "$t:steps.install.body"
+    },
+    {
+      "image": "step-add",
+      "title": "$t:steps.add.title",
+      "body": "$t:steps.add.body"
+    },
+    {
+      "image": "step-fix",
+      "title": "$t:steps.fix.title",
+      "body": "$t:steps.fix.body"
+    }
+  ],
+  "flow": null
+}

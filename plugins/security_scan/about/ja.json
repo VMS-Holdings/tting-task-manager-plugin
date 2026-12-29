@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "見つかったもの",
+      "body": "直すべきものを深刻な順に、スキャナーが見た内容と一緒に表示します。"
+    },
+    "detail": {
+      "title": "直し方",
+      "body": "AI が分かりやすく説明します。ワンクリックでやることにできます。"
+    },
+    "sources": {
+      "title": "出典：Black Lantern Security の BBOT",
+      "body": "github.com/blacklanternsecurity/bbot、AGPL-3.0。reverse-skill、PentestGPT、HexStrike AI、Nebula、ARTEX の考え方も参考にしました。"
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "失敗した点検を安全とは見せません",
+      "body": "スキャナーが途中で止まると、理由とともに未完了と表示します。"
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "BBOT をインストール",
+      "body": "画面の 2 行をターミナルに貼り付けます。macOS と Linux に対応。"
+    },
+    "add": {
+      "title": "自分のサイトを追加",
+      "body": "自分のもの、または許可を得たサイトだけです。"
+    },
+    "fix": {
+      "title": "直してもう一度点検",
+      "body": "直ったものは「見えなくなった」に移ります。"
+    }
+  }
+}

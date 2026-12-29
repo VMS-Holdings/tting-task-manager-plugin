@@ -1,0 +1,163 @@
+{
+  "name": "Contrôle de sécurité",
+  "description": "Cherche sur vos propres sites les fichiers exposés, les clés divulguées et les adresses oubliées, et explique comment corriger. Utilise BBOT, le scanner open source de Black Lantern Security (AGPL-3.0).",
+  "menu": "Contrôle de sécurité",
+  "settings": {
+    "model": "Modèle d’IA",
+    "model_desc": "Sert à expliquer les résultats et à choisir un contrôle. En automatique, le modèle choisi par l’application est utilisé.",
+    "minutes": "Durée maximale (minutes)",
+    "minutes_desc": "Au-delà, le contrôle est arrêté et rien n’en est conservé."
+  },
+  "notice": {
+    "done": "{n, plural, =0 {{target} : rien de nouveau} one {{target} : # nouveau résultat} other {{target} : # nouveaux résultats}}",
+    "failed": "{target} : le contrôle ne s’est pas terminé"
+  },
+  "task": {
+    "title": "Corriger : {name} ({target})"
+  },
+  "card": {
+    "scan": "Lancer un contrôle de sécurité",
+    "add_target": "Ajouter un site à contrôler",
+    "target": "Site web",
+    "promise": "Vous confirmez",
+    "level": "Contrôle",
+    "reach": "Ce qu’il fait"
+  },
+  "level": {
+    "passive": "Données publiques",
+    "passive_desc": "Cherche les sous-domaines et adresses oubliées dans des sources publiques. Ne visite pas le site.",
+    "web": "Contrôle web de base",
+    "web_desc": "Visite le site et cherche les fichiers exposés, les clés divulguées ou faciles à deviner et les mauvais réglages. N’envoie aucune attaque."
+  },
+  "tab": {
+    "findings": "Résultats",
+    "targets": "Sites web",
+    "logs": "Journal d’accès",
+    "sources": "Sources d’origine"
+  },
+  "worry": {
+    "label": "Qu’est-ce qui vous inquiète ?",
+    "placeholder": "Une ancienne page de test de la boutique est peut-être encore ouverte",
+    "sent": "Ce texte et la liste de vos sites sont envoyés au modèle d’IA.",
+    "ask": "Choisir un contrôle",
+    "asking": "Choix en cours",
+    "by_rules": "L’IA n’a pas répondu : le contrôle web de base est choisi.",
+    "no_target": "Ajoutez d’abord le site à contrôler.",
+    "start": "Lancer ce contrôle"
+  },
+  "setup": {
+    "title": "Installez d’abord le scanner BBOT",
+    "body": "Collez ces deux lignes dans un terminal, l’une après l’autre. La seconde prépare les composants et peut demander le mot de passe de l’ordinateur.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "recheck": "Vérifier à nouveau",
+    "ready": "BBOT {version} prêt"
+  },
+  "state": {
+    "open": "À corriger",
+    "gone": "Disparu",
+    "ignored": "Mis de côté"
+  },
+  "severity": {
+    "critical": "Critique",
+    "high": "Élevée",
+    "medium": "Moyenne",
+    "low": "Faible",
+    "info": "Pour information"
+  },
+  "finding": {
+    "sure": "Confirmé par le scanner",
+    "unsure": "Peut être une fausse alerte",
+    "evidence": "Ce que le scanner a vu",
+    "explain": "Expliquer et montrer comment corriger",
+    "explaining": "Rédaction de l’explication",
+    "sent": "Ce résultat est envoyé au modèle d’IA. Les secrets sont masqués.",
+    "meaning": "Ce que cela signifie",
+    "steps": "Comment corriger",
+    "check": "Comment savoir si c’est corrigé",
+    "task": "Créer une tâche",
+    "task_made": "Tâche créée",
+    "ignore": "Mettre de côté",
+    "reopen": "Remettre",
+    "rescan": "Relancer pour vérifier",
+    "note": "Ce qui a corrigé",
+    "note_hint": "S’affiche si le même problème revient, sur n’importe quel site.",
+    "note_save": "Enregistrer la note",
+    "note_saved": "Note enregistrée",
+    "never": "Rien n’a encore été contrôlé. Ajoutez un site et lancez un contrôle, ou explorez l’exemple.",
+    "none": "Rien ici. Un contrôle ne couvre que ce qu’il cherche : il ne prouve pas que le site est sûr."
+  },
+  "target": {
+    "label": "Domaine ou adresse web",
+    "confirm": "Ce site m’appartient ou j’ai l’autorisation de le tester.",
+    "add": "Ajouter le site",
+    "none": "Aucun site pour l’instant.",
+    "delete": "Retirer {name}",
+    "delete_body": "Ses contrôles et résultats sont aussi supprimés. C’est irréversible.",
+    "delete_yes": "Retirer",
+    "never": "Pas encore contrôlé",
+    "done": "Terminé",
+    "failed": "Non terminé",
+    "running": "Contrôle en cours. Cela peut prendre quelques minutes, vous pouvez quitter cet écran.",
+    "open": "{n, plural, one {# à corriger} other {# à corriger}}",
+    "names": "Adresses trouvées",
+    "names_none": "Aucune autre adresse trouvée. Les sources publiques n’ont peut-être pas répondu."
+  },
+  "logs": {
+    "lead": "Collez ou ouvrez le journal d’accès de votre serveur web pour y chercher des attaques automatisées. Il est lu sur cet ordinateur uniquement et n’est pas conservé.",
+    "label": "Journal d’accès",
+    "open": "Ouvrir un fichier",
+    "check": "Chercher des attaques",
+    "result": "{lines} lignes, {visitors} visiteurs, {suspects} suspects",
+    "clean": "Aucun signe d’attaque automatisée dans ces lignes.",
+    "requests": "{n, plural, one {# requête} other {# requêtes}}"
+  },
+  "sign": {
+    "payload": "Chaînes d’attaque dans l’adresse ({n})",
+    "scanner": "Se présente comme un scanner : {name}",
+    "probe": "Cherche des fichiers sensibles ({n})",
+    "guess": "Devine des adresses ({n} introuvables)",
+    "burst": "{n} requêtes en une minute"
+  },
+  "source": {
+    "used": "Le scanner utilisé par ce plugin",
+    "bbot": "Créé par Black Lantern Security, AGPL-3.0. Vous l’installez vous-même ; il n’est pas inclus ici.",
+    "ideas": "D’où viennent les idées. Aucun de leur code n’est utilisé.",
+    "reverse": "Choisir un contrôle d’après votre texte et garder ce qui a marché",
+    "pentestgpt": "Avancer pas à pas : expliquer, corriger, recontrôler",
+    "hexstrike": "Laisser l’assistant utiliser le scanner comme outil",
+    "nebula": "Des notes à côté de chaque résultat",
+    "artex": "Une preuve pour chaque résultat, et la recherche de ces attaques dans votre journal",
+    "left_out": "Ce plugin ne s’introduit jamais dans un site : les attaques automatiques sont volontairement exclues."
+  },
+  "sample": {
+    "on": "Vous regardez un exemple",
+    "load": "Explorer un exemple",
+    "clear": "Retirer l’exemple",
+    "git": "Le dossier .git du site est ouvert : son code source peut être téléchargé.",
+    "secret": "Les jetons de connexion sont signés avec une clé très connue. Secret: [•••]",
+    "contact": "Le fichier de contact sécurité a expiré."
+  },
+  "error": {
+    "bad_target": "Indiquez un domaine ou une adresse web, comme example.com. Les plages ne sont pas acceptées.",
+    "not_confirmed": "Confirmez que le site vous appartient ou que vous pouvez le tester.",
+    "no_target": "Ce site n’est plus dans la liste.",
+    "no_finding": "Ce résultat n’existe plus.",
+    "busy": "Un autre contrôle est en cours. Réessayez quand il sera terminé.",
+    "setup": "Il manque des composants à BBOT : rien n’a été contrôlé. Lancez la seconde ligne d’installation dans un terminal.",
+    "unfinished": "BBOT s’est arrêté avant la fin : on ne peut rien dire de ce site.",
+    "unreachable": "Le site n’a pas répondu : rien n’a été contrôlé. Vérifiez l’adresse et que le site fonctionne.",
+    "too_slow": "Le contrôle a dépassé la limite des réglages et a été arrêté.",
+    "no_engine": "BBOT n’a pas pu démarrer. Vérifiez qu’il est installé.",
+    "no_public_records": "Les données publiques n’existent que pour les domaines. Utilisez le contrôle web de base.",
+    "interrupted": "L’application a été fermée pendant le contrôle. Relancez-le.",
+    "nothing": "Écrivez d’abord quelque chose.",
+    "no_ai": "L’IA n’a pas répondu. Réessayez dans un instant.",
+    "no_task": "La tâche n’a pas pu être créée. Vérifiez les autorisations de ce plugin.",
+    "log_too_long": "Ce journal est trop volumineux. 4 Mo maximum à la fois.",
+    "not_a_log": "Aucune ligne de journal trouvée. Les journaux Apache et nginx conviennent.",
+    "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
+    "failed": "Cela n’a pas fonctionné. Réessayez.",
+    "retry": "Réessayer"
+  }
+}

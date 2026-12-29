@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "Hallazgos",
+      "body": "Lo que hay que corregir, primero lo más grave, con lo que vio el escáner."
+    },
+    "detail": {
+      "title": "Cómo corregirlo",
+      "body": "La IA explica cada hallazgo con palabras sencillas. Conviértelo en tarea con un clic."
+    },
+    "sources": {
+      "title": "Fuente: BBOT de Black Lantern Security",
+      "body": "github.com/blacklanternsecurity/bbot, AGPL-3.0. También hay ideas de reverse-skill, PentestGPT, HexStrike AI, Nebula y ARTEX."
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "Una revisión fallida nunca parece segura",
+      "body": "Si el escáner se detiene antes, el sitio aparece sin terminar, con el motivo."
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "Instala BBOT",
+      "body": "Copia en un terminal las dos líneas de la pantalla. macOS y Linux."
+    },
+    "add": {
+      "title": "Añade tu sitio",
+      "body": "Solo sitios tuyos o que puedas revisar."
+    },
+    "fix": {
+      "title": "Corrige y revisa de nuevo",
+      "body": "Lo corregido pasa a «Ya no aparece»."
+    }
+  }
+}

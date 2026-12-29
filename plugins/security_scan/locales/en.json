@@ -1,0 +1,163 @@
+{
+  "name": "Security Scan",
+  "description": "Checks your own sites for exposed files, leaked keys and forgotten addresses, and explains how to fix them. Built on the open source scanner BBOT by Black Lantern Security (AGPL-3.0).",
+  "menu": "Security Scan",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to explain findings and to choose a check. Automatic uses the model the app chose.",
+    "minutes": "Longest scan (minutes)",
+    "minutes_desc": "A scan that takes longer is stopped and nothing from it is kept."
+  },
+  "notice": {
+    "done": "{n, plural, =0 {{target}: nothing new} one {{target}: # new finding} other {{target}: # new findings}}",
+    "failed": "{target}: the scan did not finish"
+  },
+  "task": {
+    "title": "Fix: {name} ({target})"
+  },
+  "card": {
+    "scan": "Start a security scan",
+    "add_target": "Add a site to check",
+    "target": "Site",
+    "promise": "You confirm",
+    "level": "Check",
+    "reach": "What it does"
+  },
+  "level": {
+    "passive": "Public records",
+    "passive_desc": "Finds subdomains and forgotten addresses in public sources. Does not visit the site.",
+    "web": "Basic web check",
+    "web_desc": "Visits the site and looks for exposed files, leaked or guessable keys and wrong settings. Sends no attacks."
+  },
+  "tab": {
+    "findings": "Findings",
+    "targets": "Sites",
+    "logs": "Access log",
+    "sources": "Sources"
+  },
+  "worry": {
+    "label": "What worries you?",
+    "placeholder": "An old test page of our shop may still be open",
+    "sent": "This text and your list of sites go to the AI model.",
+    "ask": "Choose a check",
+    "asking": "Choosing",
+    "by_rules": "The AI did not answer, so the basic web check is chosen.",
+    "no_target": "Add the site to check first.",
+    "start": "Start this check"
+  },
+  "setup": {
+    "title": "Install the scanner BBOT first",
+    "body": "Paste these two lines into a terminal, one after the other. The second one prepares its parts and may ask for your computer password.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "recheck": "Check again",
+    "ready": "BBOT {version} ready"
+  },
+  "state": {
+    "open": "To fix",
+    "gone": "No longer seen",
+    "ignored": "Set aside"
+  },
+  "severity": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "info": "For information"
+  },
+  "finding": {
+    "sure": "Confirmed by the scanner",
+    "unsure": "May be a false alarm",
+    "evidence": "What the scanner saw",
+    "explain": "Explain and show how to fix",
+    "explaining": "Writing the explanation",
+    "sent": "This finding goes to the AI model. Secrets are masked.",
+    "meaning": "What it means",
+    "steps": "How to fix it",
+    "check": "How to tell it is fixed",
+    "task": "Make a task",
+    "task_made": "Task made",
+    "ignore": "Set aside",
+    "reopen": "Put back",
+    "rescan": "Scan again to check",
+    "note": "What fixed it",
+    "note_hint": "Shown when the same thing turns up again, on any site.",
+    "note_save": "Save note",
+    "note_saved": "Note saved",
+    "never": "Nothing has been checked yet. Add a site and start a check, or look around with sample data.",
+    "none": "Nothing here. A scan covers only what it looks for, so it does not prove a site is safe."
+  },
+  "target": {
+    "label": "Domain or web address",
+    "confirm": "I own this site or have permission to test it.",
+    "add": "Add site",
+    "none": "No sites yet.",
+    "delete": "Remove {name}",
+    "delete_body": "Its scans and findings are removed too. This cannot be undone.",
+    "delete_yes": "Remove",
+    "never": "Not checked yet",
+    "done": "Finished",
+    "failed": "Not finished",
+    "running": "Checking. It can take minutes, and you can leave this screen.",
+    "open": "{n, plural, one {# to fix} other {# to fix}}",
+    "names": "Addresses found",
+    "names_none": "No other addresses were found. The public sources may also not have answered."
+  },
+  "logs": {
+    "lead": "Paste or open your web server access log to look for automated attacks. It is read on this computer only and is not kept.",
+    "label": "Access log",
+    "open": "Open a file",
+    "check": "Look for attacks",
+    "result": "{lines} lines, {visitors} visitors, {suspects} suspicious",
+    "clean": "No signs of automated attacks in these lines.",
+    "requests": "{n, plural, one {# request} other {# requests}}"
+  },
+  "sign": {
+    "payload": "Attack strings in the address ({n})",
+    "scanner": "Names itself as a scanner: {name}",
+    "probe": "Looks for sensitive files ({n})",
+    "guess": "Guesses addresses ({n} not found)",
+    "burst": "{n} requests in one minute"
+  },
+  "source": {
+    "used": "The scanner this plugin runs",
+    "bbot": "Made by Black Lantern Security, AGPL-3.0. You install it yourself; it is not included here.",
+    "ideas": "Where ideas came from. None of their code is used.",
+    "reverse": "Choosing a check from what you write, and keeping what worked",
+    "pentestgpt": "Going on step by step: explain, fix, check again",
+    "hexstrike": "Letting the assistant use the scanner as a tool",
+    "nebula": "Notes kept next to each finding",
+    "artex": "Evidence for each finding, and looking for such attacks in your log",
+    "left_out": "This plugin never breaks into a site: automatic attacks are left out on purpose."
+  },
+  "sample": {
+    "on": "You are looking at sample findings",
+    "load": "Look around with a sample",
+    "clear": "Remove the sample",
+    "git": "The .git folder of the site is open, so its source code can be downloaded.",
+    "secret": "Login tokens are signed with a well-known key. Secret: [•••]",
+    "contact": "The security contact file has expired."
+  },
+  "error": {
+    "bad_target": "Write one domain or one web address, like example.com. Ranges are not accepted.",
+    "not_confirmed": "Confirm that you own the site or may test it.",
+    "no_target": "This site is no longer on the list.",
+    "no_finding": "This finding is no longer there.",
+    "busy": "Another scan is running. Try again when it ends.",
+    "setup": "BBOT is missing some parts, so nothing was checked. Run the second setup line in a terminal.",
+    "unfinished": "BBOT stopped before the end, so nothing can be said about this site.",
+    "unreachable": "The site did not answer, so nothing was checked. Check the address and that the site is up.",
+    "too_slow": "The scan took longer than the limit in the settings and was stopped.",
+    "no_engine": "BBOT could not be started. Check that it is installed.",
+    "no_public_records": "Public records exist only for domains. Use the basic web check here.",
+    "interrupted": "The app was closed during the scan. Start it again.",
+    "nothing": "Write something first.",
+    "no_ai": "The AI did not answer. Try again in a moment.",
+    "no_task": "The task could not be made. Check this plugin’s permissions.",
+    "log_too_long": "This log is too big. Use up to 4 MB at a time.",
+    "not_a_log": "No access log lines were found. Apache and nginx logs work.",
+    "storage": "This could not be saved on this computer. Try again.",
+    "failed": "That did not work. Try again.",
+    "retry": "Try again"
+  }
+}

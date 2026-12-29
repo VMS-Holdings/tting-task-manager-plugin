@@ -1,0 +1,163 @@
+{
+  "name": "安全检查",
+  "description": "检查你自己的网站有没有暴露的文件、泄露的密钥和被遗忘的地址，并说明如何修复。基于 Black Lantern Security 的开源扫描器 BBOT（AGPL-3.0）。",
+  "menu": "安全检查",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用于解释发现的问题和选择检查方式。自动时使用应用选定的模型。",
+    "minutes": "单次检查最长时间（分钟）",
+    "minutes_desc": "超过这个时间的检查会被停止，结果不会保留。"
+  },
+  "notice": {
+    "done": "{n, plural, =0 {{target}：没有新的发现} other {{target}：新发现 # 项}}",
+    "failed": "{target}：检查没有完成"
+  },
+  "task": {
+    "title": "修复：{name}（{target}）"
+  },
+  "card": {
+    "scan": "开始安全检查",
+    "add_target": "添加要检查的网站",
+    "target": "网站",
+    "promise": "你确认",
+    "level": "检查方式",
+    "reach": "检查内容"
+  },
+  "level": {
+    "passive": "公开信息",
+    "passive_desc": "从公开来源查找子域名和被遗忘的地址，不会访问网站。",
+    "web": "网站基本检查",
+    "web_desc": "访问网站，查找暴露的文件、泄露或易猜的密钥以及错误配置。不会发送攻击。"
+  },
+  "tab": {
+    "findings": "发现",
+    "targets": "网站",
+    "logs": "访问日志",
+    "sources": "来源"
+  },
+  "worry": {
+    "label": "你担心什么？",
+    "placeholder": "商店的旧测试页面可能还开着",
+    "sent": "这段文字和你的网站列表会发送给 AI 模型。",
+    "ask": "选择检查方式",
+    "asking": "正在选择",
+    "by_rules": "AI 没有回答，因此选择了网站基本检查。",
+    "no_target": "请先添加要检查的网站。",
+    "start": "开始这项检查"
+  },
+  "setup": {
+    "title": "请先安装扫描器 BBOT",
+    "body": "把下面两行依次粘贴到终端。第二行会准备所需组件，可能要求输入电脑密码。",
+    "copy": "复制",
+    "copied": "已复制",
+    "recheck": "重新检查",
+    "ready": "BBOT {version} 已就绪"
+  },
+  "state": {
+    "open": "待处理",
+    "gone": "不再出现",
+    "ignored": "已搁置"
+  },
+  "severity": {
+    "critical": "严重",
+    "high": "高",
+    "medium": "中",
+    "low": "低",
+    "info": "供参考"
+  },
+  "finding": {
+    "sure": "扫描器已确认",
+    "unsure": "可能是误报",
+    "evidence": "扫描器看到的内容",
+    "explain": "解释并说明如何修复",
+    "explaining": "正在编写说明",
+    "sent": "此项内容会发送给 AI 模型，密钥已隐藏。",
+    "meaning": "含义",
+    "steps": "修复方法",
+    "check": "如何确认已修复",
+    "task": "创建任务",
+    "task_made": "已创建任务",
+    "ignore": "搁置",
+    "reopen": "恢复",
+    "rescan": "重新检查以确认",
+    "note": "修复方法备注",
+    "note_hint": "任何网站再次出现同样问题时都会显示。",
+    "note_save": "保存备注",
+    "note_saved": "备注已保存",
+    "never": "还没有检查过。请添加网站并开始检查，或用示例看看。",
+    "none": "这里没有内容。检查只覆盖特定项目，不能证明网站是安全的。"
+  },
+  "target": {
+    "label": "域名或网址",
+    "confirm": "此网站归我所有，或我已获准进行检查。",
+    "add": "添加网站",
+    "none": "还没有网站。",
+    "delete": "移除 {name}",
+    "delete_body": "其检查记录和发现也会一并删除，无法恢复。",
+    "delete_yes": "移除",
+    "never": "尚未检查",
+    "done": "已完成",
+    "failed": "未完成",
+    "running": "正在检查，可能需要几分钟，可以离开此页面。",
+    "open": "{n, plural, other {待处理 # 项}}",
+    "names": "发现的地址",
+    "names_none": "没有找到其他地址，也可能是公开来源没有回应。"
+  },
+  "logs": {
+    "lead": "粘贴或打开网站服务器的访问日志，查找自动化攻击的痕迹。只在本机读取，不会保存。",
+    "label": "访问日志",
+    "open": "打开文件",
+    "check": "查找攻击痕迹",
+    "result": "{lines} 行，{visitors} 个访问来源，{suspects} 个可疑",
+    "clean": "这些记录中没有自动化攻击的痕迹。",
+    "requests": "{n, plural, other {请求 # 次}}"
+  },
+  "sign": {
+    "payload": "地址中含攻击字符串（{n}）",
+    "scanner": "自称扫描器：{name}",
+    "probe": "探测敏感文件（{n}）",
+    "guess": "猜测地址（{n} 个不存在）",
+    "burst": "一分钟内 {n} 次请求"
+  },
+  "source": {
+    "used": "本插件运行的扫描器",
+    "bbot": "由 Black Lantern Security 开发，AGPL-3.0。需自行安装，本插件不包含它。",
+    "ideas": "灵感来源，未使用其代码。",
+    "reverse": "根据你写的内容选择检查方式，并保留有效的方法",
+    "pentestgpt": "逐步推进：解释、修复、再检查",
+    "hexstrike": "让助手把扫描器当作工具使用",
+    "nebula": "在每个发现旁保留备注",
+    "artex": "为每个发现提供证据，并在日志中查找此类攻击",
+    "left_out": "本插件不会入侵网站：有意不包含自动攻击功能。"
+  },
+  "sample": {
+    "on": "正在查看示例",
+    "load": "用示例看看",
+    "clear": "移除示例",
+    "git": "网站的 .git 文件夹已公开，源代码可被下载。",
+    "secret": "登录令牌使用了众所周知的密钥签名。Secret: [•••]",
+    "contact": "安全联系文件已过期。"
+  },
+  "error": {
+    "bad_target": "请填写一个域名或网址，例如 example.com。不接受地址范围。",
+    "not_confirmed": "请确认网站归你所有或你已获准检查。",
+    "no_target": "该网站已不在列表中。",
+    "no_finding": "该发现已不存在。",
+    "busy": "另一项检查正在运行，请等它结束后再试。",
+    "setup": "BBOT 缺少组件，因此什么都没有检查。请在终端运行第二行准备命令。",
+    "unfinished": "BBOT 中途停止，无法对该网站下结论。",
+    "unreachable": "网站没有响应，因此什么都没有检查。请确认地址正确且网站正常运行。",
+    "too_slow": "检查超过了设置中的时限，已停止。",
+    "no_engine": "无法启动 BBOT，请确认已安装。",
+    "no_public_records": "只有域名才有公开信息，请使用网站基本检查。",
+    "interrupted": "检查期间应用被关闭，请重新开始。",
+    "nothing": "请先写点内容。",
+    "no_ai": "AI 没有回答，请稍后再试。",
+    "no_task": "无法创建任务，请检查此插件的权限。",
+    "log_too_long": "日志太大，每次最多 4 MB。",
+    "not_a_log": "没有找到访问日志行。支持 Apache 和 nginx 日志。",
+    "storage": "无法保存到本机，请重试。",
+    "failed": "操作未成功，请重试。",
+    "retry": "重试"
+  }
+}

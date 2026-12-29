@@ -1,0 +1,163 @@
+{
+  "name": "Revisión de seguridad",
+  "description": "Busca en tus propios sitios archivos expuestos, claves filtradas y direcciones olvidadas, y explica cómo corregirlo. Usa BBOT, el escáner de código abierto de Black Lantern Security (AGPL-3.0).",
+  "menu": "Revisión de seguridad",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Para explicar los hallazgos y elegir la revisión. En automático se usa el modelo que eligió la aplicación.",
+    "minutes": "Duración máxima (minutos)",
+    "minutes_desc": "Si tarda más, se detiene y no se guarda nada de esa revisión."
+  },
+  "notice": {
+    "done": "{n, plural, =0 {{target}: nada nuevo} one {{target}: # hallazgo nuevo} other {{target}: # hallazgos nuevos}}",
+    "failed": "{target}: la revisión no terminó"
+  },
+  "task": {
+    "title": "Corregir: {name} ({target})"
+  },
+  "card": {
+    "scan": "Iniciar una revisión de seguridad",
+    "add_target": "Añadir un sitio para revisar",
+    "target": "Sitio",
+    "promise": "Confirmas que",
+    "level": "Revisión",
+    "reach": "Qué hace"
+  },
+  "level": {
+    "passive": "Registros públicos",
+    "passive_desc": "Busca subdominios y direcciones olvidadas en fuentes públicas. No visita el sitio.",
+    "web": "Revisión web básica",
+    "web_desc": "Visita el sitio y busca archivos expuestos, claves filtradas o fáciles de adivinar y malas configuraciones. No envía ataques."
+  },
+  "tab": {
+    "findings": "Hallazgos",
+    "targets": "Sitios",
+    "logs": "Registro de accesos",
+    "sources": "Fuentes"
+  },
+  "worry": {
+    "label": "¿Qué te preocupa?",
+    "placeholder": "Quizá siga abierta una página de pruebas antigua de la tienda",
+    "sent": "Este texto y tu lista de sitios se envían al modelo de IA.",
+    "ask": "Elegir una revisión",
+    "asking": "Eligiendo",
+    "by_rules": "La IA no respondió, así que se eligió la revisión web básica.",
+    "no_target": "Primero añade el sitio que quieres revisar.",
+    "start": "Iniciar esta revisión"
+  },
+  "setup": {
+    "title": "Primero instala el escáner BBOT",
+    "body": "Pega estas dos líneas en un terminal, una tras otra. La segunda prepara los componentes y puede pedir la contraseña del equipo.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "recheck": "Comprobar de nuevo",
+    "ready": "BBOT {version} listo"
+  },
+  "state": {
+    "open": "Por corregir",
+    "gone": "Ya no aparece",
+    "ignored": "Apartado"
+  },
+  "severity": {
+    "critical": "Crítica",
+    "high": "Alta",
+    "medium": "Media",
+    "low": "Baja",
+    "info": "Informativa"
+  },
+  "finding": {
+    "sure": "Confirmado por el escáner",
+    "unsure": "Puede ser una falsa alarma",
+    "evidence": "Lo que vio el escáner",
+    "explain": "Explicar y mostrar cómo corregir",
+    "explaining": "Escribiendo la explicación",
+    "sent": "Este hallazgo se envía al modelo de IA. Los secretos se ocultan.",
+    "meaning": "Qué significa",
+    "steps": "Cómo corregirlo",
+    "check": "Cómo saber que está corregido",
+    "task": "Crear una tarea",
+    "task_made": "Tarea creada",
+    "ignore": "Apartar",
+    "reopen": "Volver a poner",
+    "rescan": "Revisar de nuevo para comprobar",
+    "note": "Cómo se corrigió",
+    "note_hint": "Aparece cuando vuelva a salir lo mismo en cualquier sitio.",
+    "note_save": "Guardar nota",
+    "note_saved": "Nota guardada",
+    "never": "Aún no se ha revisado nada. Añade un sitio e inicia una revisión, o mira los datos de ejemplo.",
+    "none": "No hay nada aquí. Una revisión solo cubre lo que busca, así que no prueba que el sitio sea seguro."
+  },
+  "target": {
+    "label": "Dominio o dirección web",
+    "confirm": "Este sitio es mío o tengo permiso para revisarlo.",
+    "add": "Añadir sitio",
+    "none": "Aún no hay sitios.",
+    "delete": "Quitar {name}",
+    "delete_body": "También se quitan sus revisiones y hallazgos. No se puede deshacer.",
+    "delete_yes": "Quitar",
+    "never": "Sin revisar",
+    "done": "Terminada",
+    "failed": "Sin terminar",
+    "running": "Revisando. Puede tardar minutos y puedes salir de esta pantalla.",
+    "open": "{n, plural, one {# por corregir} other {# por corregir}}",
+    "names": "Direcciones encontradas",
+    "names_none": "No se encontraron otras direcciones. También puede que las fuentes públicas no respondieran."
+  },
+  "logs": {
+    "lead": "Pega o abre el registro de accesos de tu servidor web para buscar ataques automáticos. Solo se lee en este equipo y no se guarda.",
+    "label": "Registro de accesos",
+    "open": "Abrir un archivo",
+    "check": "Buscar ataques",
+    "result": "{lines} líneas, {visitors} visitantes, {suspects} sospechosos",
+    "clean": "No hay señales de ataques automáticos en estas líneas.",
+    "requests": "{n, plural, one {# solicitud} other {# solicitudes}}"
+  },
+  "sign": {
+    "payload": "Cadenas de ataque en la dirección ({n})",
+    "scanner": "Se presenta como escáner: {name}",
+    "probe": "Busca archivos sensibles ({n})",
+    "guess": "Adivina direcciones ({n} inexistentes)",
+    "burst": "{n} solicitudes en un minuto"
+  },
+  "source": {
+    "used": "El escáner que ejecuta este plugin",
+    "bbot": "Creado por Black Lantern Security, AGPL-3.0. Lo instalas tú; no viene incluido aquí.",
+    "ideas": "De dónde vienen las ideas. No se usa su código.",
+    "reverse": "Elegir la revisión a partir de lo que escribes y guardar lo que funcionó",
+    "pentestgpt": "Avanzar paso a paso: explicar, corregir, revisar de nuevo",
+    "hexstrike": "Que el asistente use el escáner como herramienta",
+    "nebula": "Notas junto a cada hallazgo",
+    "artex": "Evidencia de cada hallazgo y búsqueda de esos ataques en tu registro",
+    "left_out": "Este plugin nunca entra a la fuerza en un sitio: los ataques automáticos se dejaron fuera a propósito."
+  },
+  "sample": {
+    "on": "Estás viendo datos de ejemplo",
+    "load": "Ver un ejemplo",
+    "clear": "Quitar el ejemplo",
+    "git": "La carpeta .git del sitio está abierta y se puede descargar el código fuente.",
+    "secret": "Los tokens de sesión se firman con una clave muy conocida. Secret: [•••]",
+    "contact": "El archivo de contacto de seguridad ha caducado."
+  },
+  "error": {
+    "bad_target": "Escribe un dominio o una dirección web, como example.com. No se aceptan rangos.",
+    "not_confirmed": "Confirma que el sitio es tuyo o que puedes revisarlo.",
+    "no_target": "Este sitio ya no está en la lista.",
+    "no_finding": "Este hallazgo ya no existe.",
+    "busy": "Hay otra revisión en marcha. Inténtalo cuando termine.",
+    "setup": "A BBOT le faltan componentes, así que no se revisó nada. Ejecuta la segunda línea de instalación en un terminal.",
+    "unfinished": "BBOT se detuvo antes de terminar, así que no se puede decir nada de este sitio.",
+    "unreachable": "El sitio no respondió, así que no se revisó nada. Comprueba la dirección y que el sitio funcione.",
+    "too_slow": "La revisión superó el límite de la configuración y se detuvo.",
+    "no_engine": "No se pudo iniciar BBOT. Comprueba que está instalado.",
+    "no_public_records": "Solo hay registros públicos para dominios. Usa la revisión web básica.",
+    "interrupted": "La aplicación se cerró durante la revisión. Iníciala de nuevo.",
+    "nothing": "Escribe algo primero.",
+    "no_ai": "La IA no respondió. Inténtalo en un momento.",
+    "no_task": "No se pudo crear la tarea. Revisa los permisos de este plugin.",
+    "log_too_long": "El registro es demasiado grande. Usa hasta 4 MB por vez.",
+    "not_a_log": "No se encontraron líneas de registro. Sirven los de Apache y nginx.",
+    "storage": "No se pudo guardar en este equipo. Inténtalo de nuevo.",
+    "failed": "No funcionó. Inténtalo de nuevo.",
+    "retry": "Reintentar"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "Résultats",
+      "body": "Ce qu’il faut corriger, le plus grave d’abord, avec ce que le scanner a vu."
+    },
+    "detail": {
+      "title": "Comment corriger",
+      "body": "L’IA explique chaque résultat simplement. Créez une tâche en un clic."
+    },
+    "sources": {
+      "title": "Source : BBOT de Black Lantern Security",
+      "body": "github.com/blacklanternsecurity/bbot, AGPL-3.0. Des idées viennent aussi de reverse-skill, PentestGPT, HexStrike AI, Nebula et ARTEX."
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "Un contrôle raté ne paraît jamais sûr",
+      "body": "Si le scanner s’arrête trop tôt, le site est marqué non terminé, avec la raison."
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "Installez BBOT",
+      "body": "Copiez les deux lignes affichées dans un terminal. macOS et Linux."
+    },
+    "add": {
+      "title": "Ajoutez votre site",
+      "body": "Uniquement vos sites ou ceux que vous pouvez tester."
+    },
+    "fix": {
+      "title": "Corrigez et relancez",
+      "body": "Ce qui est corrigé passe dans « Disparu »."
+    }
+  }
+}

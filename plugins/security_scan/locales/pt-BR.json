@@ -1,0 +1,163 @@
+{
+  "name": "Verificação de segurança",
+  "description": "Procura nos seus próprios sites arquivos expostos, chaves vazadas e endereços esquecidos, e explica como corrigir. Usa o BBOT, scanner de código aberto da Black Lantern Security (AGPL-3.0).",
+  "menu": "Verificação de segurança",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Usado para explicar os achados e escolher a verificação. No automático, usa o modelo escolhido pelo app.",
+    "minutes": "Duração máxima (minutos)",
+    "minutes_desc": "Se demorar mais, a verificação é interrompida e nada dela é guardado."
+  },
+  "notice": {
+    "done": "{n, plural, =0 {{target}: nada de novo} one {{target}: # achado novo} other {{target}: # achados novos}}",
+    "failed": "{target}: a verificação não terminou"
+  },
+  "task": {
+    "title": "Corrigir: {name} ({target})"
+  },
+  "card": {
+    "scan": "Iniciar uma verificação de segurança",
+    "add_target": "Adicionar um site para verificar",
+    "target": "Site",
+    "promise": "Você confirma",
+    "level": "Verificação",
+    "reach": "O que faz"
+  },
+  "level": {
+    "passive": "Registros públicos",
+    "passive_desc": "Procura subdomínios e endereços esquecidos em fontes públicas. Não acessa o site.",
+    "web": "Verificação web básica",
+    "web_desc": "Acessa o site e procura arquivos expostos, chaves vazadas ou fáceis de adivinhar e configurações erradas. Não envia ataques."
+  },
+  "tab": {
+    "findings": "Achados",
+    "targets": "Sites",
+    "logs": "Log de acesso",
+    "sources": "Fontes"
+  },
+  "worry": {
+    "label": "O que preocupa você?",
+    "placeholder": "Talvez uma página de teste antiga da loja ainda esteja aberta",
+    "sent": "Este texto e a sua lista de sites são enviados ao modelo de IA.",
+    "ask": "Escolher uma verificação",
+    "asking": "Escolhendo",
+    "by_rules": "A IA não respondeu, então a verificação web básica foi escolhida.",
+    "no_target": "Primeiro adicione o site a verificar.",
+    "start": "Iniciar esta verificação"
+  },
+  "setup": {
+    "title": "Primeiro instale o scanner BBOT",
+    "body": "Cole estas duas linhas em um terminal, uma depois da outra. A segunda prepara os componentes e pode pedir a senha do computador.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "recheck": "Verificar de novo",
+    "ready": "BBOT {version} pronto"
+  },
+  "state": {
+    "open": "A corrigir",
+    "gone": "Não aparece mais",
+    "ignored": "Deixado de lado"
+  },
+  "severity": {
+    "critical": "Crítica",
+    "high": "Alta",
+    "medium": "Média",
+    "low": "Baixa",
+    "info": "Informativa"
+  },
+  "finding": {
+    "sure": "Confirmado pelo scanner",
+    "unsure": "Pode ser alarme falso",
+    "evidence": "O que o scanner viu",
+    "explain": "Explicar e mostrar como corrigir",
+    "explaining": "Escrevendo a explicação",
+    "sent": "Este achado é enviado ao modelo de IA. Os segredos são ocultados.",
+    "meaning": "O que significa",
+    "steps": "Como corrigir",
+    "check": "Como saber se foi corrigido",
+    "task": "Criar uma tarefa",
+    "task_made": "Tarefa criada",
+    "ignore": "Deixar de lado",
+    "reopen": "Colocar de volta",
+    "rescan": "Verificar de novo para conferir",
+    "note": "O que corrigiu",
+    "note_hint": "Aparece quando o mesmo surgir de novo, em qualquer site.",
+    "note_save": "Salvar nota",
+    "note_saved": "Nota salva",
+    "never": "Nada foi verificado ainda. Adicione um site e inicie uma verificação, ou explore o exemplo.",
+    "none": "Nada aqui. A verificação cobre só o que procura, então não prova que o site é seguro."
+  },
+  "target": {
+    "label": "Domínio ou endereço web",
+    "confirm": "Este site é meu ou tenho permissão para testá-lo.",
+    "add": "Adicionar site",
+    "none": "Ainda não há sites.",
+    "delete": "Remover {name}",
+    "delete_body": "As verificações e os achados também são removidos. Não dá para desfazer.",
+    "delete_yes": "Remover",
+    "never": "Ainda não verificado",
+    "done": "Concluída",
+    "failed": "Não concluída",
+    "running": "Verificando. Pode levar minutos e você pode sair desta tela.",
+    "open": "{n, plural, one {# a corrigir} other {# a corrigir}}",
+    "names": "Endereços encontrados",
+    "names_none": "Nenhum outro endereço encontrado. As fontes públicas também podem não ter respondido."
+  },
+  "logs": {
+    "lead": "Cole ou abra o log de acesso do seu servidor web para procurar ataques automáticos. É lido só neste computador e não é guardado.",
+    "label": "Log de acesso",
+    "open": "Abrir um arquivo",
+    "check": "Procurar ataques",
+    "result": "{lines} linhas, {visitors} visitantes, {suspects} suspeitos",
+    "clean": "Nenhum sinal de ataque automático nestas linhas.",
+    "requests": "{n, plural, one {# requisição} other {# requisições}}"
+  },
+  "sign": {
+    "payload": "Textos de ataque no endereço ({n})",
+    "scanner": "Se identifica como scanner: {name}",
+    "probe": "Procura arquivos sensíveis ({n})",
+    "guess": "Adivinha endereços ({n} inexistentes)",
+    "burst": "{n} requisições em um minuto"
+  },
+  "source": {
+    "used": "O scanner que este plugin executa",
+    "bbot": "Feito pela Black Lantern Security, AGPL-3.0. Você mesmo o instala; ele não vem incluído aqui.",
+    "ideas": "De onde vieram as ideias. Nenhum código deles é usado.",
+    "reverse": "Escolher a verificação pelo que você escreve e guardar o que funcionou",
+    "pentestgpt": "Avançar passo a passo: explicar, corrigir, verificar de novo",
+    "hexstrike": "Deixar o assistente usar o scanner como ferramenta",
+    "nebula": "Notas ao lado de cada achado",
+    "artex": "Evidência de cada achado e a busca desses ataques no seu log",
+    "left_out": "Este plugin nunca invade um site: ataques automáticos ficaram de fora de propósito."
+  },
+  "sample": {
+    "on": "Você está vendo um exemplo",
+    "load": "Ver um exemplo",
+    "clear": "Remover o exemplo",
+    "git": "A pasta .git do site está aberta e o código-fonte pode ser baixado.",
+    "secret": "Os tokens de login são assinados com uma chave muito conhecida. Secret: [•••]",
+    "contact": "O arquivo de contato de segurança expirou."
+  },
+  "error": {
+    "bad_target": "Escreva um domínio ou endereço web, como example.com. Faixas não são aceitas.",
+    "not_confirmed": "Confirme que o site é seu ou que você pode testá-lo.",
+    "no_target": "Este site não está mais na lista.",
+    "no_finding": "Este achado não existe mais.",
+    "busy": "Outra verificação está em andamento. Tente quando terminar.",
+    "setup": "Faltam componentes do BBOT, então nada foi verificado. Execute a segunda linha de instalação em um terminal.",
+    "unfinished": "O BBOT parou antes do fim, então nada se pode dizer sobre este site.",
+    "unreachable": "O site não respondeu, então nada foi verificado. Confira o endereço e se o site está no ar.",
+    "too_slow": "A verificação passou do limite das configurações e foi interrompida.",
+    "no_engine": "Não foi possível iniciar o BBOT. Verifique se está instalado.",
+    "no_public_records": "Só há registros públicos para domínios. Use a verificação web básica.",
+    "interrupted": "O app foi fechado durante a verificação. Inicie de novo.",
+    "nothing": "Escreva algo primeiro.",
+    "no_ai": "A IA não respondeu. Tente de novo em instantes.",
+    "no_task": "Não foi possível criar a tarefa. Verifique as permissões deste plugin.",
+    "log_too_long": "O log é grande demais. Use até 4 MB por vez.",
+    "not_a_log": "Nenhuma linha de log encontrada. Funcionam logs do Apache e do nginx.",
+    "storage": "Não foi possível salvar neste computador. Tente de novo.",
+    "failed": "Não funcionou. Tente de novo.",
+    "retry": "Tentar de novo"
+  }
+}

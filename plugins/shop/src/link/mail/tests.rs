@@ -559,3 +559,102 @@ fn subjects_and_servers() {
     assert_eq!(of("imap.example.com"), ["a@example.com"]);
     assert!(!format!("{:?}", shop("", "")).contains("pass"));
 }
+
+/// Needs a real mail server without TLS that has `shop@`, `kim@` and `lee@example.test` with one password:
+/// `SHOP_TEST_MAIL="127.0.0.1:143 127.0.0.1:587 password" cargo test a_real_server`.
+#[test]
+fn a_real_server_carries_a_conversation() {
+    let Ok(server) = std::env::var("SHOP_TEST_MAIL") else {
+        return;
+    };
+    let [imap, smtp, password] = server.split(' ').collect::<Vec<_>>()[..] else {
+        panic!("SHOP_TEST_MAIL: imap smtp password");
+    };
+    let of = |name: &str| Box_ {
+        address: format!("{name}@example.test"),
+        password: password.into(),
+        imap: imap.into(),
+        smtp: smtp.into(),
+    };
+    let (shop, kim, lee) = (of("shop"), of("kim"), of("lee"));
+    let write = |from: &Box_, id: &str, headers: &str, body: &str| {
+        let message = format!(
+            "From: =?UTF-8?B?6rmA?= <{0}>\r\nTo: {1}\r\nMessage-ID: <{id}>\r\nMIME-Version: 1.0\r\n{headers}\r\n\r\n{body}",
+            from.address, shop.address
+        );
+        let mut s = Smtp::open(from).unwrap();
+        s.send(&from.address, &shop.address, &message).unwrap();
+        s.close();
+    };
+    let wait = |b: &Box_, cursor: &Value, n: usize| {
+        for _ in 0..40 {
+            let page = pull(b, cursor).unwrap();
+            if page.asks.len() >= n {
+                return page;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        panic!("no mail for {}", b.address);
+    };
+
+    assert_eq!(check(&shop).as_deref(), Ok("shop@example.test"));
+    let wrong = Box_ {
+        password: "wrong".into(),
+        ..shop.clone()
+    };
+    assert_eq!(check(&wrong), Err(Fail::Auth));
+    assert_eq!(Smtp::open(&wrong).err(), Some(Fail::Auth));
+
+    let before = pull(&shop, &Value::Null).unwrap().cursor;
+    let kims = pull(&kim, &Value::Null).unwrap().cursor;
+    let first = new_id(&kim.address);
+    let parts = "Subject: =?UTF-8?B?67Cw7IahIOusuOydmA==?=\r\nContent-Type: multipart/alternative; boundary=x";
+    let both = "--x\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n언제 오나요?\r\n--x\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n<p>언제 <b>오나요?</b></p>\r\n--x--";
+    write(&kim, &first, parts, both);
+    write(&lee, &new_id(&lee.address), "Subject: refund", "Please");
+
+    let page = wait(&shop, &before, 2);
+    let ask = page
+        .asks
+        .iter()
+        .find(|a| a.who.email == kim.address)
+        .unwrap();
+    assert_eq!(ask.subject, "배송 문의");
+    assert_eq!(ask.who.name, "김");
+    assert_eq!(ask.messages[0].text.trim(), "언제 오나요?");
+    assert!(page.asks.iter().any(|a| a.who.email == lee.address));
+    assert!(pull(&shop, &page.cursor).unwrap().asks.is_empty());
+
+    let id = new_id(&shop.address);
+    let answer = Answer {
+        id: &id,
+        to: &ask.who,
+        subject: &ask.subject,
+        thread: &ask.ext_id,
+        last: &first,
+        text: "내일 도착해요.\n.\n감사합니다",
+    };
+    reply(&shop, &answer).unwrap();
+    let got = wait(&kim, &kims, 1);
+    assert_eq!(got.asks[0].subject, "Re: 배송 문의");
+    assert_eq!(
+        got.asks[0].messages[0].text.trim(),
+        "내일 도착해요.\n.\n감사합니다"
+    );
+    assert!(
+        got.asks[0].ext_id.starts_with(&first),
+        "{}",
+        got.asks[0].ext_id
+    );
+
+    let headers =
+        format!("Subject: Re: thanks\r\nIn-Reply-To: <{id}>\r\nReferences: <{first}> <{id}>");
+    write(
+        &kim,
+        &new_id(&kim.address),
+        &headers,
+        "Thanks\r\n\r\n> quoted",
+    );
+    let again = wait(&shop, &page.cursor, 1);
+    assert_eq!(again.asks[0].ext_id, ask.ext_id);
+}

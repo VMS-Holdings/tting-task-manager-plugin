@@ -160,7 +160,7 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'window', w: 1080, h: 675, go: start((f) => scrollTo(f.locator('#report'), 8)) },
     { name: 'main', go: start() },
     { name: 'stock', go: start(async (f, page) => { await row(f, page, 1); await f.locator('.detail').evaluate((e) => { e.scrollTop = e.scrollHeight }) }) },
-    { name: 'investors', go: tab(1, async (f, page) => { await f.locator('#tab-investors .list button', { hasText: FIRM.name }).click(); await page.waitForTimeout(700); await scrollTo(f.locator('body'), 0) }) },
+    { name: 'investors', go: tab(1, async (f, page) => { await f.locator('#tab-investors .list button', { hasText: FIRM.name }).click(); await page.waitForTimeout(700); await scrollTo(f.locator('body'), 0); await page.mouse.move(0, 0) }) },
     { name: 'house', go: tab(2) },
     { name: 'plan', go: tab(3, (f) => f.locator('#b-from').selectOption(FIRM.cik)) },
     { name: 'models', go: async (f) => scrollTo(f.locator('#models'), 62) },

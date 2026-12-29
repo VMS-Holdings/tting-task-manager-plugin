@@ -2,7 +2,8 @@ name: verify
 
 # Pull requests: script tests, manifest checks, the i18n gate and a build on every target platform for each
 # changed plugin, and the browser e2e tests (plugins/<id>/e2e) of the changed plugins that have them.
-# Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
+# Merging to main releases at once, so make "verify / plugins", "verify / build" and "verify / e2e" required checks.
+# A job its `if` skips reports success, so e2e holds up only the pull requests it runs on.
 on:
   pull_request:
   push:

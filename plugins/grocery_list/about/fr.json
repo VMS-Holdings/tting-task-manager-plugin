@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Une liste dans l’ordre des rayons",
+      "body": "Les articles sont groupés comme en magasin : légumes, viande, entretien. Vous réglez l’ordre selon le vôtre."
+    },
+    "check": {
+      "title": "Écrivez comme ça vous vient",
+      "body": "L’IA sépare articles et quantités, et change les plats en ingrédients. Vous vérifiez, puis vous ajoutez."
+    },
+    "due": {
+      "title": "À racheter",
+      "body": "Après trois achats du même article, le rythme est calculé : vous voyez ce qui est sans doute fini et ce qui le sera bientôt."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Écrivez ce qu’il vous faut et cliquez sur « Trier avec l’IA »",
+      "body": "Une note en vrac, un nom de plat ou une recette collée conviennent."
+    },
+    "put": {
+      "title": "Vérifiez les articles et ajoutez-les",
+      "body": "Ce que vous avez à la maison est mis de côté. Quantités, rayons et nombre de personnes se modifient."
+    },
+    "shop": {
+      "title": "En magasin, cliquez sur chaque article acheté",
+      "body": "Il passe dans « Acheté ». Pour voir la liste sur votre téléphone, cliquez sur « Copier en texte » et envoyez-la-vous."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre texte",
+        "body": "Notes, recettes, noms de plats"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Séparer articles et quantités, changer les plats en ingrédients"
+      },
+      "sum": {
+        "title": "Grouper par rayon et additionner les mêmes articles"
+      },
+      "gap": {
+        "title": "Calculer le rythme d’achat d’après les dates"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Liste par rayon",
+        "body": "Gardée sur cet ordinateur seulement"
+      },
+      "due": {
+        "title": "À racheter",
+        "body": "Un clic ajoute la quantité de la dernière fois"
+      }
+    }
+  }
+}

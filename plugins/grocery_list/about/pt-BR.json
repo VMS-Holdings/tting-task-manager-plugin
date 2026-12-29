@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Lista na ordem do mercado",
+      "body": "Os itens ficam agrupados por seção, como hortifrúti, carnes e limpeza. Você ajusta a ordem ao mercado que frequenta."
+    },
+    "check": {
+      "title": "Escreva do jeito que vier",
+      "body": "A IA separa itens e quantidades e transforma pratos em ingredientes. Você confere e adiciona."
+    },
+    "due": {
+      "title": "Hora de repor",
+      "body": "Depois de três compras do mesmo item, o intervalo é calculado e você vê o que já deve ter acabado e o que está acabando."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Escreva o que comprar e clique em “Organizar com IA”",
+      "body": "Vale anotação de várias linhas, nome de prato ou receita colada."
+    },
+    "put": {
+      "title": "Confira os itens separados e adicione",
+      "body": "O que já tem em casa fica de fora. Dá para mudar quantidades, seções e porções."
+    },
+    "shop": {
+      "title": "No mercado, clique em cada item comprado",
+      "body": "Ele vai para “Comprados”. Para ver no celular, clique em “Copiar como texto” e mande numa mensagem para você."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "O que você escreve",
+        "body": "Anotações, receitas, nomes de pratos"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Separar itens e quantidades e trocar pratos por ingredientes"
+      },
+      "sum": {
+        "title": "Agrupar por seção e somar itens iguais"
+      },
+      "gap": {
+        "title": "Calcular o intervalo entre as compras"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Lista por seção",
+        "body": "Fica salva só neste computador"
+      },
+      "due": {
+        "title": "Hora de repor",
+        "body": "Um clique adiciona a quantidade da última compra"
+      }
+    }
+  }
+}

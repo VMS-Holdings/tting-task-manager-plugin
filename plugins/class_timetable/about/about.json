@@ -1,0 +1,65 @@
+{
+  "icon": "calendar",
+  "screens": [
+    {
+      "image": "week",
+      "title": "$t:screens.week.title",
+      "body": "$t:screens.week.body"
+    },
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "plan",
+      "title": "$t:screens.plan.title",
+      "body": "$t:screens.plan.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-apply",
+      "title": "$t:steps.apply.title",
+      "body": "$t:steps.apply.body"
+    },
+    {
+      "image": "step-plan",
+      "title": "$t:steps.plan.title",
+      "body": "$t:steps.plan.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.dates.title"
+      },
+      {
+        "title": "$t:flow.work.plan.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.week.title",
+        "body": "$t:flow.to.week.body"
+      }
+    ]
+  }
+}

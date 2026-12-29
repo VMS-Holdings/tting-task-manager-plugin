@@ -1,4 +1,5 @@
 use crate::collect::Http;
+use crate::desk::{self, Desk};
 use crate::host::{Host, Run};
 use crate::news;
 use crate::quant::{self, ModelSpec, Quant};
@@ -47,7 +48,7 @@ fn internal(e: String) -> (i64, String) {
     (-32603, e)
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -225,6 +226,7 @@ pub struct App {
     last: Mutex<Map<String, Value>>,
     registry: Mutex<()>,
     tools: Mutex<Option<(Instant, Value)>>,
+    pub desk: Desk,
 }
 
 impl App {
@@ -236,6 +238,7 @@ impl App {
             last: Mutex::new(Map::new()),
             registry: Mutex::new(()),
             tools: Mutex::new(None),
+            desk: Desk::new(),
         }
     }
 
@@ -254,6 +257,10 @@ impl App {
             ..Default::default()
         };
         Arc::new(app)
+    }
+
+    pub fn dir(&self) -> PathBuf {
+        self.env().dir
     }
 
     pub fn texts(&self, lang: &str) -> Texts {
@@ -295,7 +302,7 @@ impl App {
         }
     }
 
-    fn cfg_str(&self, key: &str, default: &str) -> String {
+    pub fn cfg_str(&self, key: &str, default: &str) -> String {
         self.env().config[key]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -314,7 +321,12 @@ impl App {
             .clamp(3, 200)
     }
 
-    fn output_lang(&self) -> String {
+    /// The language of the app's screens.
+    pub fn lang(&self) -> String {
+        self.env().lang
+    }
+
+    pub fn output_lang(&self) -> String {
         let env = self.env();
         let chosen = env.config["language"].as_str().unwrap_or("system");
         [chosen, env.lang.as_str()]
@@ -380,7 +392,8 @@ impl App {
             Ok(n) => eprintln!("moved {n} reports from JSON files to SQLite"),
             Err(e) => return Err(internal(format!("storage: {e}"))),
         }
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &desk::METHODS[..]].concat();
+        Ok(json!({ "methods": methods, "tick": true, "page": false, "tools": tools::list(false) }))
     }
 
     pub fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
@@ -442,7 +455,7 @@ impl App {
                 }
                 Ok(r)
             }
-            _ => Err((NOT_FOUND, format!("method not found: {method}"))),
+            _ => desk::call(self, method, args),
         }
     }
 
@@ -684,6 +697,7 @@ impl App {
     }
 
     fn tick(self: &Arc<Self>, now: DateTime<Utc>) {
+        desk::tick(self, now);
         if lock(&self.job).is_some() {
             return;
         }

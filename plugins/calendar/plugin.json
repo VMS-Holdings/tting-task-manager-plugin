@@ -1,0 +1,93 @@
+{
+  "id": "calendar",
+  "version": "0.1.1",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "schedule",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/calendar",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "week_start",
+      "type": "select",
+      "label": "$t:settings.week_start",
+      "description": "$t:settings.week_start_desc",
+      "options": [
+        "auto",
+        "sunday",
+        "monday"
+      ],
+      "optionLabels": [
+        "$t:settings.week_auto",
+        "$t:settings.week_sunday",
+        "$t:settings.week_monday"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "calendar",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "subscriptions",
+        "range": "^0.1"
+      },
+      {
+        "id": "work_notes",
+        "range": "^0.1"
+      },
+      {
+        "id": "class_timetable",
+        "range": "^0.1"
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [],
+    "app": [
+      "tasks:read"
+    ],
+    "reasons": {
+      "tasks:read": "$t:reason.tasks"
+    }
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

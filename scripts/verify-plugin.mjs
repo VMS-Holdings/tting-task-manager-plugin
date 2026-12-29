@@ -4,7 +4,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
 import {
-  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ID_RE, SETTING_KEY_RE, SEMVER_RE,
+  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ICONS, ID_RE, SETTING_KEY_RE, SEMVER_RE,
   NOTES_MAX_CHARS, readJson, pluginIds, releaseNotes, walk, parseArgs, isMain,
 } from './lib.mjs'
 
@@ -13,10 +13,11 @@ const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|p
 export const APP_SCOPES = [
   'tasks:read', 'tasks:write', 'today:read', 'runs:read', 'chat:read', 'chat:write', 'notes:read', 'notes:write',
   'memory:read', 'memory:write', 'people:read', 'people:write', 'models:read', 'automations:read', 'automations:write',
+  'process:read',
 ]
 export const APP_ACTIONS = [
   'app.finish', 'app.delete', 'runs.start', 'outputs.release', 'chat.send', 'note.purge', 'note.empty_trash',
-  'schedules.save', 'jobs.save', 'jobs.run_now', 'runs.start_many', 'settings.set_loop',
+  'schedules.save', 'jobs.save', 'jobs.run_now', 'runs.start_many', 'settings.set_loop', 'process.end', 'process.slow',
 ]
 const APP_PERMISSIONS = [...APP_SCOPES, ...APP_ACTIONS]
 export const VIEW_SLOTS = ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view']
@@ -42,7 +43,7 @@ export function verifyPlugin(dir, id) {
   if (!SUPPORTED_MANIFEST_VERSIONS.includes(m.manifestVersion)) errors.push(`manifestVersion must be one of ${SUPPORTED_MANIFEST_VERSIONS.join(', ')}`)
   if (!SEMVER_RE.test(m.minAppVersion ?? '')) errors.push('minAppVersion must be x.y.z')
   if (typeof m.publisher !== 'string' || !m.publisher.trim()) errors.push('publisher is required')
-  if (m.category !== undefined && !CATEGORIES.includes(m.category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`)
+  if (!CATEGORIES.includes(m.category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`)
   if (!m.server || !safeRelative(m.server.bin)) errors.push('server.bin must be a relative path inside the plugin')
   if (m.server && m.server.args !== undefined && !Array.isArray(m.server.args)) errors.push('server.args must be an array')
   if (m.ui !== null && m.ui !== undefined && !safeRelative(m.ui)) errors.push('ui must be null or a relative path')
@@ -88,6 +89,14 @@ export function verifyPlugin(dir, id) {
     viewIds.add(v.id)
     if (!safeRelative(v.entry) || !v.entry.startsWith(uiRoot(m))) errors.push(`${at}.entry must be a file under ${uiRoot(m) || 'ui/'}`)
     if (v.replaces !== undefined && v.replaces !== null && !VIEW_KEY_RE.test(v.replaces)) errors.push(`${at}.replaces must be "<plugin>.<view>"`)
+  }
+
+  const about = join(dir, 'about', 'about.json')
+  if (existsSync(about)) {
+    try {
+      const { icon } = readJson(about)
+      if (!ICONS.includes(icon)) errors.push(`about/about.json: icon "${icon}" is not one the app draws (ICONS in scripts/lib.mjs)`)
+    } catch (e) { errors.push(`about/about.json: ${e.message}`) }
   }
 
   let total = 0

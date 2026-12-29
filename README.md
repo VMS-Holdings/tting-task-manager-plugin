@@ -21,6 +21,13 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 - Menu: a plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar. `menu.section` does not
   choose where the item goes. `"menu.header": "own"` leaves out the app's title bar above the screen, for a plugin that
   draws its own header and side menu (`"app"` is the default).
+- List: `category` in `plugin.json` puts the plugin under one heading of the app's Plugins screen. Pick one:
+
+  | For | `category` |
+  |---|---|
+  | A person | `money` · `schedule` (plans and notes) · `study` · `career` (jobs and side work) · `health` · `home` (family and home) · `leisure` · `content` (making content) |
+  | A company | `common` (any industry) · `shipping` · `social_enterprise` (and cooperatives) · `manufacturing` · `public_sector` · `education` · `store` |
+
 - Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
   `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
 - Settings: on the app's Plugins screen, in the plugin's detail.
@@ -65,8 +72,8 @@ node scripts/about/make.mjs <id>                 # --lang ko,en for some languag
 node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
 ```
 
-The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of the names the app
-knows (`chart`, `hand`, `headset`, `newspaper`, `store`); any other shows a puzzle piece.
+The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of `ICONS` in
+`scripts/lib.mjs`; `npm run check` refuses any other, because the app would show a puzzle piece.
 
 `scripts/about/<id>.mjs` fills the plugin with `scripts/about/samples/<lang>.json` and takes the pictures `about.json` names.
 A page can change without a new version of the plugin.

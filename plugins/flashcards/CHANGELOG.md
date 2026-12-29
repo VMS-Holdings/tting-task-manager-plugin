@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0
+
+- First release. Paste something you are reading, a word list or two columns from a table. AI picks what is worth memorizing and fills in the front, the back and an example. You check the cards, change or leave out any of them, and put them into a deck.
+- What AI wrote itself is marked, each card shows where in your text it came from, and cards already in the deck are pointed out. A table or a list can also be split into cards without AI.
+- Answer in your own words. When your answer is worded differently from the card, AI compares the meaning, tells you why it is right or wrong and gives you something to remember it by. You can change the verdict at any time. When the AI does not answer, you choose it yourself.
+- Cards come back about when you would forget them: after 1, 3, 7, 14 and 30 days as you get them right, and the next day when you get one wrong.
+- Practice a whole deck, the cards you just missed or the ones you often miss, in either direction, by writing or by flipping the card.
+- The last seven days, the cards coming up and the ones you often miss on one screen.
+- The app's AI can quiz you, make cards from a text and edit your decks in a conversation. Deleting shows a card first.
+- Sample data to look around with, removed in one click.
+- Cards and answers are kept on this computer. The text you paste is sent to the AI model only when you have cards made from it, and your answer, with its card, only when it needs grading.

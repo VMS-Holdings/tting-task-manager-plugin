@@ -1,0 +1,447 @@
+{
+  "name": "Marketing",
+  "description": "Grow an account with short videos, one step after another on one screen. Collect videos that took off, turn them into ideas of your own, compare trial reels that change one thing, and find the pattern in your reels that were shared and saved most.",
+  "menu": "Marketing",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to sort your notes, write ideas and say why a reel may have taken off. Auto uses the model the app picks."
+  },
+  "tab": {
+    "label": "Marketing views",
+    "aim": "Direction",
+    "refs": "Hits to learn from",
+    "ideas": "To film",
+    "trials": "Trial reels",
+    "wins": "Winning pattern"
+  },
+  "num": {
+    "none": "–",
+    "times": "{n}×",
+    "score": "Shares + saves",
+    "rate": "Per 1,000 views"
+  },
+  "field": {
+    "title": "Title",
+    "hook": "Hook",
+    "hook_hint": "The first line or scene that makes people stop",
+    "place": "Setting",
+    "place_hint": "Where it was filmed, how it looks",
+    "flow": "Sequence",
+    "flow_hint": "What happens in what order, one step per line",
+    "my_flow": "My sequence",
+    "my_flow_hint": "The order, the words and the editing are yours. One step per line.",
+    "format": "Format",
+    "topic": "Topic",
+    "views": "Views",
+    "usual": "Usual views",
+    "usual_hint": "What other videos of that account usually get. A video counts as a hit from 5 times that on.",
+    "creator": "Creator",
+    "url": "Link",
+    "note": "Note",
+    "posted_at": "Posted",
+    "trial": "Posted as a trial reel",
+    "shares": "Shares",
+    "saves": "Saves",
+    "reach": "Reach",
+    "likes": "Likes",
+    "comments": "Comments",
+    "follows": "New followers",
+    "follows_short": "Followers",
+    "follows_hint": "Copy it from the reel's insights in the Instagram app.",
+    "why": "Why it took off"
+  },
+  "first": {
+    "title": "What should people follow you for?",
+    "body": "One field where what you are good at meets what you have done. You can change it later.",
+    "begin": "Start",
+    "aim": "Settle on one field, and try different formats in it.",
+    "refs": "Collect other people's videos that got far more views than usual.",
+    "ideas": "Borrow only the hook and the setting. The sequence, words and editing are yours.",
+    "trials": "Film a reel that did well again with one thing changed, and compare.",
+    "wins": "Repeat the pattern of the reels that were shared and saved most."
+  },
+  "top": {
+    "aim": "What people follow me for",
+    "views": "Usual views",
+    "score": "Usual shares + saves"
+  },
+  "aim": {
+    "title": "Direction",
+    "ask": "What should people follow you for?",
+    "example": "e.g. dinners in 10 minutes after work",
+    "hint": "AI fits its ideas to this direction.",
+    "edit": "Edit direction",
+    "set": "Set a direction"
+  },
+  "next": {
+    "title": "Do now",
+    "reconnect": "Instagram got disconnected, so no numbers are coming in.",
+    "reconnect_do": "Reconnect",
+    "aim": "Settle on one thing to be followed for.",
+    "aim_do": "Set direction",
+    "formats": "Pick at least two formats and post them in turn.",
+    "formats_do": "Pick formats",
+    "collect": "Collect {n, plural, one {# more hit} other {# more hits}}.",
+    "collect_do": "Add a video",
+    "idea": "Get ideas of your own from the video by “{name}”.",
+    "idea_do": "Write ideas",
+    "shoot": "{n, plural, one {# idea is} other {# ideas are}} waiting to be posted.",
+    "shoot_do": "View",
+    "trial": "“{name}” did well. Change one thing and post it as a trial reel.",
+    "trial_do": "Choose what to change",
+    "numbers": "{n, plural, one {# reel has} other {# reels have}} been up for a day without numbers.",
+    "numbers_do": "Add numbers",
+    "why": "“{name}” won. Note down why it took off.",
+    "why_do": "Ask AI"
+  },
+  "formats": {
+    "title": "Formats to try",
+    "hint": "Keep the field and change only the format. Two reels per format are enough to compare.",
+    "name": "Format",
+    "n": "Reels",
+    "views": "Usual views",
+    "one_more": "1 more needed",
+    "none": "None yet",
+    "add": "Add",
+    "add_hint": "Another format",
+    "remove": "Remove {name}"
+  },
+  "account": {
+    "title": "Account",
+    "kind": "Account type",
+    "kind_none": "Choose",
+    "professional": "Professional (business, creator)",
+    "personal": "Personal",
+    "followers": "Followers",
+    "n_followers": "{n} followers",
+    "trial_yes": "You have at least {n} followers, enough for trial reels. The account also has to be public and able to appear in recommendations.",
+    "trial_no": "Trial reels need at least {n} followers. {left} to go.",
+    "trial_unknown": "Trial reels need a public account with at least 200 followers for professional accounts, or 1,000 for personal ones."
+  },
+  "insta": {
+    "why": "Connect Instagram to read your reels and their numbers every 3 hours.",
+    "needs": "It needs a professional account and a Meta developer app. You can also type the numbers in without connecting.",
+    "connect": "Connect",
+    "how": "Paste the access token of your account once.",
+    "step1": "Create an app in Meta for Developers and add Instagram to it.",
+    "step2": "Open Instagram > API setup with Instagram business login.",
+    "step3": "Add your account, press Generate token next to it and log in.",
+    "step4": "Copy the token and paste it below.",
+    "open": "Open Meta for Developers",
+    "guide": "Meta's guide",
+    "token": "Access token",
+    "token_hint": "The app keeps the token on this computer and uses it only to read your reels. Nothing is posted or changed.",
+    "connected": "Connected. Reading your reels.",
+    "again": "Reconnect",
+    "reading": "Reading your reels",
+    "read_at": "Read {time}",
+    "sync": "Read now",
+    "synced": "Your reels are up to date",
+    "disconnect": "Disconnect",
+    "disconnect_title": "Disconnect Instagram?",
+    "disconnect_body": "The token is removed. Reels and numbers read so far stay."
+  },
+  "refs": {
+    "write": "Describe a video that took off. For example: the link, @creator, 1.2M views (usually 40K), the first line “If there is only this left in your fridge”, filmed in a kitchen, what happens in order",
+    "write_label": "Note about a video that took off",
+    "read": "Sort it",
+    "reading": "Sorting",
+    "by_hand": "Fill in the fields",
+    "empty": "No videos yet. Links cannot be opened here, so describe what you saw.",
+    "views": "{n} views",
+    "usual": "usually {n}",
+    "no_views": "No views",
+    "open": "Open the video",
+    "idea": "Write ideas",
+    "ideas": "{n, plural, one {# idea} other {# ideas}}",
+    "not_hit": "Less than {n} times the usual. Look for one that took off more."
+  },
+  "ref": {
+    "new": "A video that took off",
+    "edit": "Edit video",
+    "check": "AI sorted your note. Check it, then save.",
+    "check_rules": "AI did not answer, so only the numbers and the name were filled in. Add the rest.",
+    "guess": "This line is not in your note word for word. Check that it is the first line of the video.",
+    "delete_title": "Delete this video?",
+    "delete_body": "Ideas made from it stay."
+  },
+  "ideas": {
+    "waiting": "Ideas by AI",
+    "waiting_hint": "Keep only what you want to film. What is in [ ] is for you to fill in.",
+    "keep": "Keep",
+    "drop": "Drop",
+    "todo": "To film",
+    "empty": "Nothing yet. Write ideas from a video that took off, or add your own.",
+    "empty_refs": "Nothing yet. Collect videos that took off first, and make ideas from them.",
+    "borrowed": "Borrowed from {name}",
+    "borrowed_plain": "Borrowed",
+    "repeated": "Pattern of “{name}”",
+    "own": "Mine",
+    "posted": "{n, plural, one {# posted idea} other {# posted ideas}}",
+    "see": "See numbers",
+    "unlink": "Not posted after all",
+    "made": "{n, plural, one {# idea} other {# ideas}} written",
+    "making": "Writing ideas",
+    "look": "View"
+  },
+  "idea": {
+    "new": "Add an idea",
+    "edit": "Edit idea",
+    "delete_title": "Delete this idea?",
+    "delete_body": "A reel you already posted stays."
+  },
+  "posted": {
+    "title": "Choose the posted reel",
+    "keep": "I posted it",
+    "which": "Which reel did it become?",
+    "reel": "My reel",
+    "other": "It is not in the list. I will add it",
+    "done": "Linked"
+  },
+  "version": {
+    "new": "Change one thing",
+    "edit": "Edit the change",
+    "of": "Original: {name}",
+    "base": "Original reel",
+    "part": "What to change",
+    "one": "Leave the rest as it is, or you cannot tell what made the difference.",
+    "now": "Original",
+    "new_hook": "New hook",
+    "new_place": "New setting",
+    "new_flow": "New sequence",
+    "ask": "Get examples from AI",
+    "asking": "Writing examples",
+    "saved": "Added to trial reels",
+    "more": "Change something else",
+    "delete_title": "Delete this version?"
+  },
+  "trials": {
+    "title": "Trial reels",
+    "hint": "Change one thing in a reel that did well and show it first to people who do not follow you. Numbers are compared at the same age.",
+    "anew": "Film it again from scratch. Instagram may show a video you already posted to fewer people.",
+    "help": "Who can use trial reels",
+    "empty": "No versions yet. Start with the reel that did best.",
+    "empty_reels": "You need a posted reel to start from. Add one under Winning pattern.",
+    "what": "Changed",
+    "base": "Original",
+    "at": "{n, plural, one {# day} other {# days}} after posting",
+    "at_trial": "Trial reel · {n, plural, one {# day} other {# days}} after posting",
+    "todo": "Not posted yet",
+    "waiting": "First numbers in {n, plural, one {# hour} other {# hours}}",
+    "no_numbers": "No numbers yet",
+    "numbers": "Add numbers",
+    "out_followers": "Not compared: followers saw it too",
+    "out_trial": "Not compared: only people who do not follow you saw it",
+    "out_age": "Not compared: its numbers were taken at another age"
+  },
+  "verdict": {
+    "todo": "Film and post it, and the comparison shows up here.",
+    "waiting": "The comparison starts once a reel has been up for a day and has numbers.",
+    "mixed": "Followers saw the original too, so views cannot be compared directly. Look at shares and saves per 1,000 views, or post one more version to compare the two.",
+    "apart": "The numbers of the original and the version were taken at very different ages, so they cannot be compared yet.",
+    "few": "Fewer than 200 views: too early to compare.",
+    "close": "The difference is still small.",
+    "lead": "“{text}” is ahead.",
+    "lead_base": "The original is ahead."
+  },
+  "wins": {
+    "title": "Reels that won",
+    "hint": "Your reels with at least twice your usual shares and saves. Ones with many views only are left out.",
+    "need": "Winners are picked once {n, plural, one {# reel has} other {# reels have}} numbers. You have {have}.",
+    "none": "No reel stands out yet.",
+    "score": "{n} shares + saves",
+    "follows": "{n} new followers",
+    "no_why": "No note yet on why it took off.",
+    "ask": "Ask AI why it took off",
+    "asking": "Comparing with your other reels",
+    "write": "Write it myself",
+    "by_ai": "AI's guess",
+    "repeat": "Write ideas with this pattern",
+    "trial": "Change one thing"
+  },
+  "reels": {
+    "title": "{n, plural, one {My reel (#)} other {My reels (#)}}",
+    "sort": "Order",
+    "by_score": "Most shares + saves",
+    "by_rate": "Most per 1,000 views",
+    "by_date": "Newest",
+    "than": "Vs. usual",
+    "soon": "After a day",
+    "won": "Won",
+    "trial": "Trial",
+    "no_name": "Untitled reel",
+    "empty": "Add a reel you posted, or connect Instagram under Direction.",
+    "empty_insta": "No reels posted in the last 90 days."
+  },
+  "reel": {
+    "new": "Add a reel",
+    "edit": "My reel",
+    "numbers": "Numbers now",
+    "numbers_hint": "Numbers count from a day after posting. Enter them again some days later and both are kept.",
+    "from_insta": "Views, shares and saves are read from Instagram.",
+    "what": "What the video was like",
+    "delete_title": "Delete this reel?",
+    "delete_body": "Its numbers and versions here are deleted too. The reel on Instagram stays."
+  },
+  "panel": {
+    "close": "Close",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "leave_title": "Close without saving?",
+    "leave_body": "What you typed will be lost.",
+    "leave": "Close"
+  },
+  "card": {
+    "count": "Number",
+    "name": "To delete",
+    "delete_refs": "Delete collected videos",
+    "delete_ideas": "Delete ideas",
+    "delete_reels": "Delete my reels from the list",
+    "clear_sample": "Remove the sample"
+  },
+  "notice": {
+    "trial": "First numbers are in for the trial reel of “{name}”.",
+    "reconnect": "Instagram got disconnected. Reconnect it under Direction."
+  },
+  "bad": {
+    "number": "Enter a number. 500K or 1.2M works too.",
+    "url": "Check the link.",
+    "time": "Enter the day and time it was posted.",
+    "later": "That is later than now. Check the day and time.",
+    "title": "Enter a title.",
+    "ref_empty": "Enter at least a hook, a creator or a link.",
+    "version_empty": "Enter what it changes to.",
+    "reel_there": "This reel is already listed.",
+    "from_insta": "These numbers are read from Instagram."
+  },
+  "error": {
+    "failed": "That did not work. Try again.",
+    "retry": "Try again",
+    "storage": "Could not save. Try again.",
+    "nothing": "There is nothing to read.",
+    "too_long": "Too long. Up to 4,000 characters fit.",
+    "model": "AI did not answer. Try again or write it yourself.",
+    "busy": "Already on it.",
+    "gone": "It was deleted in the meantime.",
+    "part": "Choose what to change.",
+    "linked": "This reel already belongs to another idea.",
+    "formats": "You can set up to 5 formats.",
+    "not_empty": "There is something here already, so the sample was not added.",
+    "not_connected": "Instagram is not connected.",
+    "from_insta": "Followers are read from Instagram.",
+    "token": "Instagram got disconnected. Generate a new token and paste it.",
+    "token_new": "Instagram did not accept this token. Generate a new one and paste it.",
+    "token_shape": "This does not look like a token. Check that you copied all of it.",
+    "secret": "Could not keep the token. Try again.",
+    "network": "Could not reach Instagram. Check your internet connection.",
+    "rate": "Instagram asks to wait a little. Reading continues later.",
+    "insta": "Could not read from Instagram. Check that it is a professional account."
+  },
+  "sample": {
+    "load": "Look around with a sample",
+    "on": "A made-up sample is shown.",
+    "clear": "Remove the sample",
+    "cleared": "Sample removed",
+    "clear_title": "Remove the sample?",
+    "clear_body": "What you wrote or changed stays. Versions of sample reels are removed with them.",
+    "aim": "Dinners in 10 minutes after work",
+    "format": {
+      "face": "Talking to the camera",
+      "words": "Captions only",
+      "ai": "AI video",
+      "skit": "Skit"
+    },
+    "ref": {
+      "fridge": {
+        "creator": "Ten PM Table",
+        "hook": "Only a block of tofu left in the fridge? Watch this",
+        "place": "A dark kitchen, lit only by the fridge",
+        "flow": "Opens an empty fridge\nThe tofu walks out like a giant\nIt turns into a finished dish in the pan\nEnds on the first bite"
+      },
+      "knife": {
+        "creator": "Tofu's Kitchen",
+        "hook": "I held my knife wrong for 10 years",
+        "place": "A wooden board seen from above",
+        "flow": "Shows the wrong grip\nShows the right grip in slow motion\nPuts both results side by side"
+      },
+      "egg": {
+        "creator": "One Bowl Lab",
+        "hook": "Stop boiling the water before the eggs",
+        "place": "One pot on a white background",
+        "flow": "Starts with what not to do\nCompares cold and boiling water\nPuts a timetable on screen"
+      },
+      "market": {
+        "creator": "Today's Groceries",
+        "hook": "A week of groceries for 10 dollars",
+        "place": "A neighborhood market",
+        "flow": "Reads the price tags one by one\nFills the bag\nShows a menu for each day"
+      }
+    },
+    "reel": {
+      "soup": {
+        "title": "Bean sprout soup in 10 minutes",
+        "hook": "Today I am making bean sprout soup",
+        "topic": "Soup"
+      },
+      "rice": {
+        "title": "Fried rice that is not soggy",
+        "hook": "This is how I make fried rice",
+        "topic": "Rice"
+      },
+      "toast": {
+        "title": "Pizza on a slice of toast",
+        "hook": "One slice of toast makes a pizza",
+        "topic": "Snacks"
+      },
+      "salad": {
+        "title": "A salad with no dishes to wash",
+        "hook": "I do not use a single bowl",
+        "topic": "Salad"
+      },
+      "tofu": {
+        "title": "One block of tofu, three dinners",
+        "hook": "How to get three dinners out of one block of tofu",
+        "topic": "One ingredient"
+      },
+      "noodle": {
+        "title": "Pasta in leftover noodle water",
+        "hook": "Do not pour out your noodle water",
+        "topic": "One ingredient"
+      },
+      "omelet": {
+        "title": "Microwave omelet",
+        "hook": "An omelet without the stove",
+        "topic": "Eggs"
+      },
+      "curry": {
+        "title": "Udon from leftover curry",
+        "hook": "Still got yesterday's curry?",
+        "topic": "Leftovers"
+      }
+    },
+    "why": "One ingredient solves several dinners, so people may save it to come back to. It also says in the first line what you get. Repeat both.",
+    "place": "A dark kitchen with one lamp over the table",
+    "flow": "Shows the block of tofu up close\nThree dishes appear one after another\nPuts the time each one took on screen\nTells people to save it",
+    "version": {
+      "question": "Got tofu in the fridge? Dinner is sorted",
+      "mistake": "If you only ever fry tofu, you are missing out"
+    },
+    "idea": {
+      "leftover": {
+        "title": "Dinner from one bowl of leftover rice",
+        "hook": "Only a bowl of cold rice left in the fridge?",
+        "place": "A dark kitchen, lit only by the fridge",
+        "flow": "Put the rice on a scale\nPress it into a crisp pancake\nPour over [a soup you have at home]\nPut the time it took on screen"
+      },
+      "scissors": {
+        "title": "Dinner with scissors, no knife",
+        "hook": "No knife comes out tonight",
+        "place": "One plate where the board would be, seen from above",
+        "flow": "Cut the scallions and kimchi with scissors\nDrop everything straight into the pan\nShow the only two things to wash"
+      }
+    }
+  }
+}

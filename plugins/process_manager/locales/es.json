@@ -1,0 +1,178 @@
+{
+  "name": "Gestor de procesos",
+  "menu": "Gestor de procesos",
+  "description": "Descubre qué ralentiza el equipo y cierra lo que se queda bloqueado. Consulta qué estuvo ocupado en los últimos 30 días y qué programa usa un puerto o un archivo.",
+  "settings": {
+    "history": "Registros anteriores",
+    "history_desc": "Guarda cada minuto en este equipo la CPU, la memoria, el disco, la red y las aplicaciones más activas. Al desactivarlo se borra lo guardado.",
+    "days_30": "30 días",
+    "days_7": "7 días",
+    "off": "No guardar nada",
+    "refresh": "Actualizar cada",
+    "refresh_desc": "Solo se aplica mientras miras la pantalla.",
+    "sec_1": "1 segundo",
+    "sec_2": "2 segundos",
+    "sec_5": "5 segundos"
+  },
+  "reasons": {
+    "read": "Para mostrar los procesos y lo que consumen, los puertos abiertos y los programas que usan un archivo.",
+    "end": "Para finalizar los procesos que elijas.",
+    "slow": "Para ralentizar los procesos que elijas."
+  },
+  "tabs": {
+    "processes": "Procesos",
+    "performance": "Rendimiento",
+    "history": "Historial",
+    "ports": "Puertos",
+    "files": "Archivos"
+  },
+  "common": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "refresh": "Actualizar",
+    "loading": "Cargando"
+  },
+  "mode": {
+    "app": "Aplicaciones",
+    "tree": "Árbol",
+    "list": "Todos"
+  },
+  "col": {
+    "name": "Nombre",
+    "cpu": "CPU",
+    "mem": "Memoria",
+    "disk": "Disco",
+    "pid": "PID",
+    "app": "Aplicación"
+  },
+  "list": {
+    "mode": "Vista",
+    "search": "Buscar por nombre, ruta o PID",
+    "none": "Ningún proceso coincide",
+    "total": "{n, plural, one {# proceso} many {# procesos} other {# procesos}}"
+  },
+  "perf": {
+    "cpu": "CPU",
+    "memory": "Memoria",
+    "disk": "Disco",
+    "network": "Red",
+    "cores": "{n, plural, one {# núcleo} many {# núcleos} other {# núcleos}}",
+    "core": "Núcleo {n}",
+    "each_core": "Uso de cada núcleo: {list}",
+    "of": "{used} de {total}",
+    "disk_now": "Lectura {read}/s · Escritura {written}/s",
+    "net_now": "Bajada {in}/s · Subida {out}/s",
+    "read": "Lectura",
+    "written": "Escritura",
+    "in": "Bajada",
+    "out": "Subida",
+    "swap": "Intercambio: {used} de {total}",
+    "free": "{free} libres de {total}",
+    "up_days": "Encendido hace {d} d {h} h",
+    "up_hours": "Encendido hace {h} h {m} min"
+  },
+  "panel": {
+    "title": "Procesos seleccionados",
+    "many": "{n, plural, one {# seleccionado} many {# seleccionados} other {# seleccionados}}",
+    "guarded": "Sin él se detendría el equipo o esta aplicación, así que no se puede finalizar aquí.",
+    "count": "Procesos",
+    "pid": "PID",
+    "path": "Ruta",
+    "cmd": "Comando",
+    "cwd": "Carpeta de trabajo",
+    "parent": "Iniciado por",
+    "started": "Inicio",
+    "user": "Usuario",
+    "ports": "Puertos abiertos"
+  },
+  "end": {
+    "open": "Finalizar",
+    "title": "Finalizar {name}",
+    "text": "Se le pide que se cierre y se le da tiempo para terminar lo que está haciendo.",
+    "force_text": "Al forzar el cierre se pierde lo que no se haya guardado.",
+    "end": "Finalizar",
+    "force": "Forzar cierre",
+    "children": "{n, plural, one {También el proceso que depende de él} many {También los # procesos que dependen de él} other {También los # procesos que dependen de él}}",
+    "done": "{name}: finalizado",
+    "running": "Sigue en marcha: {names}. Quizá esté preguntando si quieres guardar.",
+    "denied": "No se pudo finalizar porque es del sistema o de otro usuario: {names}",
+    "and_more": "{names} y {n} más"
+  },
+  "slow": {
+    "do": "Ralentizar",
+    "undo": "Velocidad normal",
+    "title": "Ralentizar",
+    "on": "Ralentizado",
+    "off": "Vuelve a la velocidad normal",
+    "now": "Solo usa la CPU cuando nada más la necesita.",
+    "now_sticks": "Solo usa la CPU cuando nada más la necesita. Reinicia el programa para que recupere su velocidad.",
+    "sticks": "En Linux no se puede deshacer. Reinicia el programa para que recupere su velocidad."
+  },
+  "history": {
+    "range": "Periodo",
+    "hint": "Haz clic en un gráfico para ver qué aplicaciones estaban activas.",
+    "at": "{time}",
+    "then": "CPU: {cpu} de media, {max} como máximo · Memoria: {mem}",
+    "none": "Aún no hay registros",
+    "none_text": "Se guarda uno cada minuto. Vuelve a mirar en un momento.",
+    "none_here": "La aplicación estuvo cerrada en este periodo. Prueba con uno más largo.",
+    "off": "No se está guardando nada",
+    "off_text": "Actívalo en «Registros anteriores», en los ajustes del complemento."
+  },
+  "range": {
+    "hour": "1 hora",
+    "day": "24 horas",
+    "week": "7 días",
+    "month": "30 días"
+  },
+  "ports": {
+    "show": "Puertos que se muestran",
+    "listening": "En espera",
+    "all": "Con conexiones",
+    "search": "Buscar por puerto o nombre",
+    "none": "No hay puertos abiertos",
+    "port": "Puerto",
+    "from": "Accesible desde",
+    "anyone": "También otros dispositivos",
+    "here": "Solo este equipo",
+    "unknown": "Desconocido",
+    "note": "Puede que no aparezcan los puertos abiertos por procesos de otros usuarios."
+  },
+  "files": {
+    "title": "Encontrar el programa que usa un archivo",
+    "text": "Para cuando no puedes borrar o mover un archivo porque lo usa otro programa, o no puedes expulsar un disco. Si indicas una carpeta, también se revisan sus archivos.",
+    "hint": "Ruta completa de un archivo o una carpeta",
+    "path": "Ruta",
+    "find": "Buscar",
+    "none": "Ningún programa lo usa",
+    "none_text": "No se muestra lo que usan el sistema o los procesos de otros usuarios."
+  },
+  "find": {
+    "see": "Ver proceso"
+  },
+  "card": {
+    "end": "¿Finalizar estos procesos?",
+    "force_end": "¿Forzar el cierre de estos procesos?",
+    "slow_down": "¿Ralentizar estos procesos?",
+    "full_speed": "¿Devolver estos procesos a su velocidad normal?",
+    "more": "Y más",
+    "below": "Procesos dependientes que también terminan",
+    "memory": "Memoria en uso",
+    "note": "Ten en cuenta",
+    "note_end": "Se les pide que se cierren y se les da tiempo para terminar.",
+    "note_force_end": "Se pierde lo que no se haya guardado.",
+    "note_slow_down": "Solo usan la CPU cuando nada más la necesita. En Linux solo se deshace reiniciando el programa.",
+    "note_full_speed": "Vuelven a funcionar a la misma velocidad que los demás programas."
+  },
+  "error": {
+    "failed": "No se pudo hacer. Inténtalo de nuevo en un momento.",
+    "storage": "No se pudieron leer o guardar los registros.",
+    "gone": "Ese proceso ya ha terminado.",
+    "no_permission": "Activa los permisos de procesos de este complemento en los ajustes de la aplicación.",
+    "path_full": "Escribe la ruta completa de un archivo o una carpeta.",
+    "path_missing": "Ahí no hay ningún archivo ni carpeta.",
+    "bad_range": "Vuelve a elegir el periodo.",
+    "bad_time": "Escribe la hora así: 2026-12-31 09:30."
+  }
+}

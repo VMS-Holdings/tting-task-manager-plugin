@@ -1,0 +1,178 @@
+{
+  "name": "Gestionnaire de processus",
+  "menu": "Processus",
+  "description": "Voyez ce qui ralentit l’ordinateur et mettez fin à ce qui se bloque. Retrouvez ce qui était actif ces 30 derniers jours et quel programme utilise un port ou un fichier.",
+  "settings": {
+    "history": "Relevés passés",
+    "history_desc": "Enregistre chaque minute sur cet ordinateur le processeur, la mémoire, le disque, le réseau et les applications les plus actives. Le désactiver efface les relevés.",
+    "days_30": "30 jours",
+    "days_7": "7 jours",
+    "off": "Ne rien garder",
+    "refresh": "Actualiser toutes les",
+    "refresh_desc": "S’applique seulement quand vous regardez l’écran.",
+    "sec_1": "1 seconde",
+    "sec_2": "2 secondes",
+    "sec_5": "5 secondes"
+  },
+  "reasons": {
+    "read": "Pour afficher les processus et ce qu’ils consomment, les ports ouverts et les programmes qui utilisent un fichier.",
+    "end": "Pour mettre fin aux processus que vous choisissez.",
+    "slow": "Pour ralentir les processus que vous choisissez."
+  },
+  "tabs": {
+    "processes": "Processus",
+    "performance": "Performances",
+    "history": "Historique",
+    "ports": "Ports",
+    "files": "Fichiers"
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "refresh": "Actualiser",
+    "loading": "Chargement"
+  },
+  "mode": {
+    "app": "Applications",
+    "tree": "Arborescence",
+    "list": "Tous"
+  },
+  "col": {
+    "name": "Nom",
+    "cpu": "CPU",
+    "mem": "Mémoire",
+    "disk": "Disque",
+    "pid": "PID",
+    "app": "Application"
+  },
+  "list": {
+    "mode": "Affichage",
+    "search": "Chercher par nom, chemin ou PID",
+    "none": "Aucun processus ne correspond",
+    "total": "{n, plural, one {# processus} many {# processus} other {# processus}}"
+  },
+  "perf": {
+    "cpu": "CPU",
+    "memory": "Mémoire",
+    "disk": "Disque",
+    "network": "Réseau",
+    "cores": "{n, plural, one {# cœur} many {# cœurs} other {# cœurs}}",
+    "core": "Cœur {n}",
+    "each_core": "Utilisation de chaque cœur : {list}",
+    "of": "{used} sur {total}",
+    "disk_now": "Lecture {read}/s · Écriture {written}/s",
+    "net_now": "Reçu {in}/s · Envoyé {out}/s",
+    "read": "Lecture",
+    "written": "Écriture",
+    "in": "Reçu",
+    "out": "Envoyé",
+    "swap": "Mémoire d’échange : {used} sur {total}",
+    "free": "{free} libres sur {total}",
+    "up_days": "Allumé depuis {d} j {h} h",
+    "up_hours": "Allumé depuis {h} h {m} min"
+  },
+  "panel": {
+    "title": "Processus sélectionnés",
+    "many": "{n, plural, one {# sélectionné} many {# sélectionnés} other {# sélectionnés}}",
+    "guarded": "Sans lui, l’ordinateur ou cette application s’arrêterait : impossible d’y mettre fin ici.",
+    "count": "Processus",
+    "pid": "PID",
+    "path": "Chemin",
+    "cmd": "Commande",
+    "cwd": "Dossier de travail",
+    "parent": "Lancé par",
+    "started": "Démarré",
+    "user": "Utilisateur",
+    "ports": "Ports ouverts"
+  },
+  "end": {
+    "open": "Mettre fin",
+    "title": "Mettre fin à {name}",
+    "text": "Il lui est demandé de se fermer, avec le temps de finir ce qu’il fait.",
+    "force_text": "Forcer l’arrêt fait perdre ce qui n’a pas été enregistré.",
+    "end": "Mettre fin",
+    "force": "Forcer l’arrêt",
+    "children": "{n, plural, one {Aussi le processus qui en dépend} many {Aussi les # processus qui en dépendent} other {Aussi les # processus qui en dépendent}}",
+    "done": "{name} : arrêté",
+    "running": "Toujours actif : {names}. Il demande peut-être s’il faut enregistrer.",
+    "denied": "Impossible d’y mettre fin, car il appartient au système ou à un autre utilisateur : {names}",
+    "and_more": "{names} et {n} autres"
+  },
+  "slow": {
+    "do": "Ralentir",
+    "undo": "Vitesse normale",
+    "title": "Ralentir",
+    "on": "Ralenti",
+    "off": "Retour à la vitesse normale",
+    "now": "N’utilise le processeur que lorsque rien d’autre n’en a besoin.",
+    "now_sticks": "N’utilise le processeur que lorsque rien d’autre n’en a besoin. Relancez le programme pour lui rendre sa vitesse.",
+    "sticks": "Sous Linux, c’est irréversible. Relancez le programme pour lui rendre sa vitesse."
+  },
+  "history": {
+    "range": "Période",
+    "hint": "Cliquez sur un graphique pour voir les applications actives à ce moment.",
+    "at": "{time}",
+    "then": "CPU : {cpu} en moyenne, {max} au maximum · Mémoire : {mem}",
+    "none": "Aucun relevé pour l’instant",
+    "none_text": "Un relevé est pris chaque minute. Revenez dans un instant.",
+    "none_here": "L’application était fermée pendant cette période. Essayez-en une plus longue.",
+    "off": "Aucun relevé n’est enregistré",
+    "off_text": "Activez-les sous « Relevés passés » dans les réglages du plugin."
+  },
+  "range": {
+    "hour": "1 heure",
+    "day": "24 heures",
+    "week": "7 jours",
+    "month": "30 jours"
+  },
+  "ports": {
+    "show": "Ports affichés",
+    "listening": "En attente",
+    "all": "Avec les connexions",
+    "search": "Chercher par port ou nom",
+    "none": "Aucun port ouvert",
+    "port": "Port",
+    "from": "Accessible depuis",
+    "anyone": "D’autres appareils aussi",
+    "here": "Cet ordinateur seulement",
+    "unknown": "Inconnu",
+    "note": "Les ports ouverts par les processus d’autres utilisateurs peuvent ne pas apparaître."
+  },
+  "files": {
+    "title": "Trouver le programme qui utilise un fichier",
+    "text": "Quand un fichier ne peut pas être supprimé ou déplacé parce qu’un autre programme l’utilise, ou qu’un disque ne s’éjecte pas. Pour un dossier, les fichiers qu’il contient sont aussi vérifiés.",
+    "hint": "Chemin complet d’un fichier ou d’un dossier",
+    "path": "Chemin",
+    "find": "Chercher",
+    "none": "Aucun programme ne l’utilise",
+    "none_text": "Ce qu’utilisent le système ou les processus d’autres utilisateurs n’apparaît pas."
+  },
+  "find": {
+    "see": "Voir le processus"
+  },
+  "card": {
+    "end": "Mettre fin à ces processus ?",
+    "force_end": "Forcer l’arrêt de ces processus ?",
+    "slow_down": "Ralentir ces processus ?",
+    "full_speed": "Rendre leur vitesse normale à ces processus ?",
+    "more": "Et d’autres",
+    "below": "Processus dépendants arrêtés aussi",
+    "memory": "Mémoire utilisée",
+    "note": "À savoir",
+    "note_end": "Il leur est demandé de se fermer, avec le temps de finir.",
+    "note_force_end": "Ce qui n’a pas été enregistré est perdu.",
+    "note_slow_down": "Ils n’utilisent le processeur que lorsque rien d’autre n’en a besoin. Sous Linux, seul un redémarrage du programme annule ce réglage.",
+    "note_full_speed": "Ils tournent de nouveau à la même vitesse que les autres programmes."
+  },
+  "error": {
+    "failed": "Cela n’a pas fonctionné. Réessayez dans un instant.",
+    "storage": "Les relevés n’ont pas pu être lus ou enregistrés.",
+    "gone": "Ce processus est déjà terminé.",
+    "no_permission": "Activez les autorisations de processus de ce plugin dans les réglages de l’application.",
+    "path_full": "Saisissez le chemin complet d’un fichier ou d’un dossier.",
+    "path_missing": "Il n’y a ni fichier ni dossier à cet endroit.",
+    "bad_range": "Choisissez à nouveau la période.",
+    "bad_time": "Écrivez l’heure ainsi : 2026-12-31 09:30."
+  }
+}

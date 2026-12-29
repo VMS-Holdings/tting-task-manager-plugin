@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "O que fazer agora e o que venceu",
+      "body": "Destaca os reels com mais compartilhamentos e salvamentos que de costume e mostra o próximo passo."
+    },
+    "ideas": {
+      "title": "De um vídeo que bombou a uma ideia sua",
+      "body": "Pegue emprestado só o gancho e o cenário. A sequência é sua, e fica anotado de quem veio."
+    },
+    "trials": {
+      "title": "Mude uma só coisa e compare",
+      "body": "Mostra qual está na frente, com números do mesmo tempo de publicação."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Descreva um vídeo que bombou e clique em “Organizar”",
+      "body": "A IA separa em gancho, cenário, sequência e visualizações. Confira e salve."
+    },
+    "ideas": {
+      "title": "Clique em “Criar ideias” e guarde as que vai gravar",
+      "body": "A IA cria até três ideias que combinam com o seu foco."
+    },
+    "version": {
+      "title": "Em um reel que foi bem, clique em “Mudar uma só coisa”",
+      "body": "Mude só o gancho, o cenário, a sequência ou o formato e publique como reel de teste."
+    }
+  },
+  "flow": {
+    "from": {
+      "note": {
+        "title": "Anotações do que você viu",
+        "body": "Link, visualizações, primeira frase, sequência"
+      },
+      "reels": {
+        "title": "Números dos seus reels",
+        "body": "Digitados ou lidos do Instagram"
+      }
+    },
+    "work": {
+      "idea": {
+        "title": "Transformar em ideias suas"
+      },
+      "compare": {
+        "title": "Comparar números do mesmo momento"
+      },
+      "why": {
+        "title": "Entender por que um reel bombou"
+      }
+    },
+    "to": {
+      "next": {
+        "title": "O que gravar agora e o que funciona",
+        "body": "Fica só neste computador"
+      }
+    }
+  }
+}

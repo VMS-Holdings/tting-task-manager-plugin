@@ -105,20 +105,24 @@
   .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="desk.css">
 </head>
 <body>
 <main hidden>
-  <div class="head">
-    <div>
-      <h1 data-t="name"></h1>
-      <p class="description" data-t="description"></p>
-    </div>
+  <h1 data-t="name"></h1>
+  <p class="description" data-t="description"></p>
+  <div id="tabs" class="seg tabs" role="tablist"></div>
+  <section id="tab-investors" role="tabpanel" hidden></section>
+  <section id="tab-house" role="tabpanel" hidden></section>
+  <section id="tab-plan" role="tabpanel" hidden></section>
+  <section id="tab-report" role="tabpanel">
+  <div class="bar" style="margin-top: 16px">
+    <p id="sub" class="meta" style="margin: 0"></p>
     <div class="row">
       <div id="markets" class="seg"></div>
       <button id="run" data-t="ui.run_now"></button>
     </div>
   </div>
-  <p id="sub" class="meta"></p>
   <div id="banner" class="banner" hidden></div>
   <p id="failed" class="error" hidden></p>
 
@@ -162,7 +166,9 @@
   <p id="w-error" class="error" hidden></p>
   <ul id="watch" class="rows"></ul>
   <p id="no-watch" class="empty" data-t="ui.no_watch" hidden></p>
+  </section>
 </main>
+<script src="desk.js"></script>
 <script>
   const SIGNALS = ['technical', 'fundamental', 'quant', 'flows', 'news', 'rs']
   const UV_INSTALL = 'https://docs.astral.sh/uv/getting-started/installation/'
@@ -291,6 +297,7 @@
     if (report) renderTable()
     renderDetail()
     renderModels()
+    desk.render()
   }
 
   function running() {
@@ -593,7 +600,7 @@
       waiting.delete(m.seq)
       m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
     }
-    if (m.kind === 'tick') refresh()
+    if (m.kind === 'tick') { refresh(); desk.tick() }
   })
 
   $('run').addEventListener('click', async () => { await call('run_now', { market }); wasRunning = true; refresh() })

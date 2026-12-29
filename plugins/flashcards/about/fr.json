@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Cartes du jour",
+      "body": "Seules les cartes que vous êtes sur le point d’oublier s’affichent, avec leur nombre par paquet."
+    },
+    "study": {
+      "title": "Répondez avec vos mots",
+      "body": "Même si le texte n’est pas identique, l’IA corrige selon le sens et vous explique pourquoi."
+    },
+    "make": {
+      "title": "De votre lecture aux cartes",
+      "body": "Collez un texte : l’IA choisit les mots à mémoriser et ajoute le sens et un exemple."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Collez un texte et cliquez sur « Extraire avec l’IA »",
+      "body": "Une liste de mots ou deux colonnes copiées d’un tableau conviennent aussi."
+    },
+    "choose": {
+      "title": "Vérifiez les cartes et ajoutez-les à un paquet",
+      "body": "Ce que l’IA a rédigé est signalé. Vous pouvez le modifier ou l’enlever sur place."
+    },
+    "answer": {
+      "title": "Cliquez sur « Commencer » et répondez comme ça vient",
+      "body": "Les cartes réussies reviennent de moins en moins souvent, les cartes ratées dès le lendemain."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Votre lecture",
+        "body": "Un texte, une liste de mots ou deux colonnes copiées d’un tableau"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Choisir quoi mémoriser"
+      },
+      "grade": {
+        "title": "Corriger selon le sens"
+      },
+      "plan": {
+        "title": "Fixer la prochaine révision"
+      }
+    },
+    "to": {
+      "today": {
+        "title": "Cartes du jour",
+        "body": "Vos cartes et vos progrès restent uniquement sur cet ordinateur"
+      }
+    }
+  }
+}

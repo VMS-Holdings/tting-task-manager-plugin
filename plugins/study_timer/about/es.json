@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Elige una materia y el tiempo corre",
+      "body": "Ve en una sola pantalla cuánto has estudiado hoy y esta semana."
+    },
+    "write": {
+      "title": "Escribe lo que olvidaste medir",
+      "body": "Cuéntalo a tu manera: la IA encuentra materias y horas y crea las sesiones. Puedes corregirlas antes de añadirlas."
+    },
+    "stats": {
+      "title": "Estadísticas y balance",
+      "body": "Mira cuánto estudias por día y por materia. La IA resume lo que hiciste en cada una."
+    }
+  },
+  "steps": {
+    "start": {
+      "title": "Elige qué vas a estudiar",
+      "body": "El tiempo empieza a correr al instante. Si cambias de materia, lo anterior queda guardado como sesión."
+    },
+    "write": {
+      "title": "Si olvidaste medirlo, usa “Escribir”",
+      "body": "Haz clic en “Crear sesiones”, revisa el resultado y añádelo."
+    },
+    "review": {
+      "title": "En “Estadísticas”, haz clic en “Hacer balance”",
+      "body": "Haz clic en “Empezar” junto a un próximo paso y el tiempo correrá en esa materia."
+    }
+  },
+  "flow": {
+    "from": {
+      "timer": {
+        "title": "Tiempo medido",
+        "body": "Materia y comentario"
+      },
+      "text": {
+        "title": "Tu texto",
+        "body": "Lo que olvidaste medir"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Convertir el texto en sesiones"
+      },
+      "sum": {
+        "title": "Calcular tiempos y metas"
+      },
+      "review": {
+        "title": "Resumir lo hecho y lo que sigue"
+      }
+    },
+    "to": {
+      "stats": {
+        "title": "Tu estudio por día y semana",
+        "body": "Las sesiones se guardan solo en este equipo"
+      },
+      "next": {
+        "title": "Próximos pasos",
+        "body": "Empieza con un clic"
+      }
+    }
+  }
+}

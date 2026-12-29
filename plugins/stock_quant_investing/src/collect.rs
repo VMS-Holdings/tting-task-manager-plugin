@@ -3,6 +3,7 @@ use crate::signals::{self, clean, opt};
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::io::Read;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -15,6 +16,7 @@ const YAHOO1: &str = "https://query1.finance.yahoo.com";
 const YAHOO2: &str = "https://query2.finance.yahoo.com";
 const KEEP_CLOSES: usize = 130;
 const WORKERS: usize = 6;
+const MAX_BODY: u64 = 64 << 20;
 
 pub const US_CANDIDATES: &str = "AAPL MSFT NVDA GOOGL AMZN META AVGO TSLA BRK-B LLY JPM V WMT ORCL MA XOM UNH COST NFLX HD PG JNJ \
 ABBV BAC KO CRM CVX AMD MRK TMUS PEP CSCO WFC ADBE ACN LIN MCD ABT IBM TMO PM GE DIS INTU QCOM NOW TXN CAT VZ AMGN \
@@ -42,6 +44,13 @@ struct Row {
     fundamental: Value,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Quote {
+    pub name: String,
+    pub price: f64,
+    pub currency: String,
+}
+
 #[derive(Default)]
 pub struct Bars {
     pub closes: Vec<f64>,
@@ -66,7 +75,7 @@ fn raw(v: &Value) -> Option<f64> {
     num(&v["raw"]).or_else(|| num(v))
 }
 
-fn encode(s: &str) -> String {
+pub fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
@@ -139,6 +148,15 @@ fn naver_time(s: &str) -> Value {
     ))
 }
 
+pub fn body(r: ureq::Response) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    r.into_reader()
+        .take(MAX_BODY)
+        .read_to_end(&mut out)
+        .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
 pub fn par_map<T: Sync, R: Send>(
     items: &[T],
     workers: usize,
@@ -167,6 +185,25 @@ pub fn par_map<T: Sync, R: Send>(
         .collect()
 }
 
+/// London, Johannesburg and Tel Aviv quote in a hundredth of their currency.
+fn major(currency: &str) -> (&str, f64) {
+    match currency {
+        "GBp" | "GBX" => ("GBP", 0.01),
+        "ZAc" => ("ZAR", 0.01),
+        "ILA" => ("ILS", 0.01),
+        c => (c, 1.0),
+    }
+}
+
+/// A rate under 1 comes with too few digits (0.0008 for a won in dollars), so the other way round is used for it.
+pub fn cross(direct: Option<f64>, inverse: Option<f64>) -> Option<f64> {
+    direct
+        .filter(|r| *r >= 1.0)
+        .or(inverse.filter(|r| *r > 1.0).map(|r| 1.0 / r))
+        .or(direct)
+        .filter(|r| *r > 0.0)
+}
+
 impl Http {
     pub fn new() -> Self {
         Http {
@@ -179,14 +216,24 @@ impl Http {
     }
 
     fn fetch(&self, url: &str, cookie: Option<&str>) -> Result<String, String> {
+        let head: Vec<(&str, &str)> = cookie
+            .filter(|c| !c.is_empty())
+            .map(|c| ("Cookie", c))
+            .into_iter()
+            .collect();
+        self.get(url, &head)?
+            .into_string()
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn get(&self, url: &str, head: &[(&str, &str)]) -> Result<ureq::Response, String> {
         let mut attempt = 0;
         loop {
-            let mut req = self.agent.get(url);
-            if let Some(c) = cookie.filter(|c| !c.is_empty()) {
-                req = req.set("Cookie", c);
-            }
+            let req = head
+                .iter()
+                .fold(self.agent.get(url), |r, (k, v)| r.set(k, v));
             let retry = match req.call() {
-                Ok(r) => return r.into_string().map_err(|e| e.to_string()),
+                Ok(r) => return Ok(r),
                 Err(ureq::Error::Status(code, _)) if code == 429 || code >= 500 => {
                     format!("HTTP {code}")
                 }
@@ -203,6 +250,71 @@ impl Http {
 
     fn json(&self, url: &str) -> Result<Value, String> {
         serde_json::from_str(&self.fetch(url, None)?).map_err(|e| format!("bad JSON: {e}"))
+    }
+
+    pub fn post_json(&self, url: &str, body: &Value) -> Result<Value, String> {
+        let r = self
+            .agent
+            .post(url)
+            .set("Content-Type", "application/json")
+            .send_string(&body.to_string())
+            .map_err(|e| match e {
+                ureq::Error::Status(code, _) => format!("HTTP {code}"),
+                e => e.to_string(),
+            })?;
+        serde_json::from_reader(r.into_reader()).map_err(|e| format!("bad JSON: {e}"))
+    }
+
+    /// Name, price and currency of each symbol Yahoo knows. A symbol it does not know is left out.
+    pub fn quotes(&self, symbols: &[String]) -> Result<HashMap<String, Quote>, String> {
+        let mut out = HashMap::new();
+        for chunk in symbols.chunks(50) {
+            let list: Vec<String> = chunk.iter().map(|s| encode(s)).collect();
+            let d = self.yahoo_json(&format!(
+                "{YAHOO2}/v7/finance/quote?symbols={}",
+                list.join(",")
+            ))?;
+            for q in d["quoteResponse"]["result"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                let (Some(symbol), Some(price)) =
+                    (q["symbol"].as_str(), num(&q["regularMarketPrice"]))
+                else {
+                    continue;
+                };
+                // A Korean code with the wrong suffix comes back as an unrelated fund with its own price.
+                if q["quoteType"] == "MUTUALFUND" {
+                    continue;
+                }
+                let name = q["longName"].as_str().or(q["shortName"].as_str());
+                let (currency, part) = major(q["currency"].as_str().unwrap_or("USD"));
+                out.insert(
+                    symbol.to_string(),
+                    Quote {
+                        name: unescape(name.unwrap_or(symbol)),
+                        price: price * part,
+                        currency: currency.to_string(),
+                    },
+                );
+            }
+        }
+        Ok(out)
+    }
+
+    /// One unit of `from` in `to`. Yahoo's quote list leaves a rate out now and then; its chart has it.
+    pub fn rate(&self, from: &str, to: &str) -> Option<f64> {
+        let chart = |a: &str, b: &str| {
+            let url = format!("{YAHOO1}/v8/finance/chart/{a}{b}%3DX?range=1d&interval=1d");
+            num(&self.json(&url).ok()?["chart"]["result"][0]["meta"]["regularMarketPrice"])
+        };
+        let direct = chart(from, to);
+        let inverse = direct
+            .is_none_or(|r| r < 1.0)
+            .then(|| chart(to, from))
+            .flatten();
+        cross(direct, inverse)
     }
 
     fn yahoo_session(&self, renew: bool) -> Result<(String, String), String> {
@@ -554,6 +666,19 @@ impl Http {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_rates_come_from_the_other_way_round() {
+        let near = |a: Option<f64>, b: f64| (a.unwrap() - b).abs() < 1e-9;
+        assert!(near(cross(Some(0.0008), Some(1332.6)), 1.0 / 1332.6));
+        assert!(near(cross(None, Some(162.67)), 1.0 / 162.67));
+        assert!(near(cross(Some(1332.6), Some(0.0008)), 1332.6));
+        assert!(near(cross(Some(0.92), None), 0.92));
+        assert_eq!(cross(None, Some(0.0008)), None);
+        assert_eq!(cross(Some(0.0), None), None);
+        assert_eq!(major("GBp"), ("GBP", 0.01));
+        assert_eq!(major("USD"), ("USD", 1.0));
+    }
 
     #[test]
     fn parses_naver_numbers() {

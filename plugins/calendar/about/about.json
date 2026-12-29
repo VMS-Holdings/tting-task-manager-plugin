@@ -1,0 +1,69 @@
+{
+  "icon": "calendar",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "write",
+      "title": "$t:screens.write.title",
+      "body": "$t:screens.write.body"
+    },
+    {
+      "image": "look",
+      "title": "$t:screens.look.title",
+      "body": "$t:screens.look.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-look",
+      "title": "$t:steps.look.title",
+      "body": "$t:steps.look.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      },
+      {
+        "title": "$t:flow.from.others.title",
+        "body": "$t:flow.from.others.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.lay.title"
+      },
+      {
+        "title": "$t:flow.work.prepare.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.calendar.title",
+        "body": "$t:flow.to.calendar.body"
+      }
+    ]
+  }
+}

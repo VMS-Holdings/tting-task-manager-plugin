@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Votre patrimoine net en un coup d’œil",
+      "body": "Comptes, placements et emprunts réunis, avec votre patrimoine net et les gains ou pertes de vos placements."
+    },
+    "check": {
+      "title": "Collez, c’est rangé",
+      "body": "L’IA répartit en éléments ce que vous copiez de l’appli de votre banque ou de votre courtier. Pour ceux que vous avez déjà, l’ancienne et la nouvelle valeur s’affichent côte à côte."
+    },
+    "why": {
+      "title": "Pourquoi ça a changé depuis la dernière fois",
+      "body": "L’argent épargné, les placements et le taux de change sont comptés à part. L’IA résume ce qui mérite votre attention."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez le texte copié et cliquez sur « Trier »",
+      "body": "Vos notes ou un fichier TXT ou CSV conviennent aussi."
+    },
+    "save": {
+      "title": "Vérifiez les éléments et enregistrez-les",
+      "body": "Les cases supposées par l’IA sont signalées. Corrigez-les sur place."
+    },
+    "why": {
+      "title": "La fois suivante, enregistrez les nouvelles valeurs et cliquez sur « Voir pourquoi ça a changé »",
+      "body": "Les cours ne changent pas tout seuls. Chaque nouvelle saisie est comparée au relevé précédent."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte copié",
+        "body": "Appli de banque ou de courtier, notes, TXT, CSV"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Répartir en éléments"
+      },
+      "match": {
+        "title": "Retrouver ceux que vous avez"
+      },
+      "explain": {
+        "title": "Expliquer ce qui a changé"
+      }
+    },
+    "to": {
+      "net": {
+        "title": "Patrimoine net et évolution",
+        "body": "Les relevés restent sur cet ordinateur"
+      }
+    }
+  }
+}

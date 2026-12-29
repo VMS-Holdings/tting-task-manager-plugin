@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "home": {
+      "title": "Vos dépenses du mois en un coup d’œil",
+      "body": "Total par mois et par an, paiements sous 7 jours et prochain paiement sur un seul écran."
+    },
+    "check": {
+      "title": "Collez, seuls les abonnements restent",
+      "body": "L’IA retient uniquement les paiements qui reviennent dans vos relevés de carte ou e-mails de reçus."
+    },
+    "review": {
+      "title": "Trouvez quoi résilier",
+      "body": "L’IA repère les abonnements en double. Vous voyez aussi les essais bientôt payants et ce que vous pouvez économiser."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Collez un relevé ou des e-mails et cliquez sur « Trouver les abonnements »",
+      "body": "Le résultat est meilleur avec plus de deux mois. Un fichier TXT ou CSV convient aussi."
+    },
+    "save": {
+      "title": "Vérifiez les abonnements trouvés et enregistrez-les",
+      "body": "Les cases supposées par l’IA sont signalées. Corrigez ou retirez sur place."
+    },
+    "review": {
+      "title": "Dans « Faire le tri », cliquez sur « Trouver quoi résilier »",
+      "body": "Choisissez « Je garde » ou « Je veux résilier ». La résiliation se fait par vous, sur chaque service."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Relevés et e-mails",
+        "body": "Relevés de carte, e-mails de reçus, TXT, CSV"
+      }
+    },
+    "work": {
+      "pick": {
+        "title": "Retenir les paiements réguliers"
+      },
+      "sum": {
+        "title": "Calculer totaux et prochains paiements"
+      },
+      "overlap": {
+        "title": "Repérer les doublons"
+      }
+    },
+    "to": {
+      "month": {
+        "title": "Le montant du mois et quoi résilier",
+        "body": "Les données restent sur cet ordinateur"
+      }
+    }
+  }
+}

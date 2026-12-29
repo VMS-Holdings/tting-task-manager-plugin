@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "week": {
+      "title": "Your week at a glance",
+      "body": "Classes, upcoming deadlines and the room for your next class, all on one screen."
+    },
+    "draft": {
+      "title": "Read a syllabus",
+      "body": "Paste a syllabus and AI finds the class times, assignments and exams. “Thursday of week 8” becomes a date."
+    },
+    "plan": {
+      "title": "Plan your prep",
+      "body": "Exam topics are split up and placed in your free time before the deadline. Check and add them to see them on your timetable."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste your text in “Read syllabus” and click “Read”",
+      "body": "TXT and PDF files, copied timetables and assignment notices work too. Your text is sent to an AI model to be read."
+    },
+    "apply": {
+      "title": "Check the draft and click “Add”",
+      "body": "Values that were worked out or guessed are marked “Check”. You can edit them right there."
+    },
+    "plan": {
+      "title": "Open an assignment or exam and click “Plan prep”",
+      "body": "Choose the total time and click “Plan” to place things to do in your free time."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Pasted text",
+        "body": "Syllabus, copied timetable, assignment notice, TXT, PDF"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find classes, assignments and exams"
+      },
+      "dates": {
+        "title": "Work out dates and check for overlaps"
+      },
+      "plan": {
+        "title": "Plan prep in your free time"
+      }
+    },
+    "to": {
+      "week": {
+        "title": "Timetable, assignments and exams",
+        "body": "What you add is saved only on this computer"
+      }
+    }
+  }
+}

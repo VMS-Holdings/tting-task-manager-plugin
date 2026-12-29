@@ -58,7 +58,8 @@ export function freshData(id, lang) {
   mkdirSync(dataDir(id, lang), { recursive: true })
 }
 
-export async function start(id, lang, { config = {} } = {}) {
+/** `app(method, args)` answers what the plugin asks the app itself, from its process and from its screen. */
+export async function start(id, lang, { config = {}, app = () => null } = {}) {
   const dir = bundle(id)
   const data = dataDir(id, lang)
   const vault = join(CACHE, 'vault', lang)
@@ -77,7 +78,10 @@ export async function start(id, lang, { config = {} } = {}) {
     'host.account': async () => ({ result: { country: COUNTRY[lang] } }),
     'host.secret': async () => ({ result: { value: null } }),
     'host.set_secret': async ({ value }) => ({ result: { set: value != null } }),
-    'host.call': async ({ method }) => ({ result: method === 'app.capture' ? { ref: `task:T-${200 + ++seq}` } : null }),
+    'host.call': async ({ method, args }) => {
+      if (method === 'app.capture') return { result: { ref: `task:T-${200 + ++seq}` } }
+      try { return { result: app(method, args) } } catch (e) { return { error: { code: -1, message: e.message } } }
+    },
     'host.model_json': askModel,
     'host.run': ({ cmd, args = [], timeout_ms: timeout = 60000 }) => new Promise((resolve) => execFile(cmd, args, { timeout, cwd: data }, (e, stdout, stderr) => resolve({ result: { code: e ? 1 : 0, stdout, stderr } }))),
   }
@@ -102,8 +106,8 @@ export async function start(id, lang, { config = {} } = {}) {
     if (url.pathname === '/rpc') {
       let body = ''
       req.on('data', (d) => { body += d }).on('end', async () => {
-        const { method, args } = JSON.parse(body)
-        const out = await call(method, args).then((value) => ({ ok: true, value }), (e) => ({ ok: false, error: { message: e.message } }))
+        const { kind, method, args } = JSON.parse(body)
+        const out = await (kind === 'host' ? (async () => app(method, args))() : call(method, args)).then((value) => ({ ok: true, value }), (e) => ({ ok: false, error: { message: e.message } }))
         type(TYPES['.json'])
         res.end(JSON.stringify(out))
       })
@@ -132,8 +136,7 @@ addEventListener('message', async ({ data: m }) => {
   const post = (x) => frame.contentWindow.postMessage(x, '*')
   if (m?.kind === 'ready') post(init)
   if (m?.kind === 'confirm') post({ kind: 'confirm_result', seq: m.seq, ok: true })
-  if (m?.kind === 'host') post({ kind: 'result', seq: m.seq, ok: true, value: null })
-  if (m?.kind === 'call') post({ kind: 'result', seq: m.seq, ...(await fetch('/rpc', { method: 'POST', body: JSON.stringify({ method: m.method, args: m.args ?? {} }) }).then((r) => r.json())) })
+  if (m?.kind === 'call' || m?.kind === 'host') post({ kind: 'result', seq: m.seq, ...(await fetch('/rpc', { method: 'POST', body: JSON.stringify({ kind: m.kind, method: m.method, args: m.args ?? {} }) }).then((r) => r.json())) })
 })</script>`
 
 export async function until(check, what, ms = 240_000) {

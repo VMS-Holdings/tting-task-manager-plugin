@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "apps": {
+      "title": "Procesos",
+      "body": "Mira cuánta CPU, memoria y disco usa cada aplicación. También hay un árbol y una lista completa."
+    },
+    "performance": {
+      "title": "Rendimiento",
+      "body": "Gráficos de la CPU, la memoria, el disco y la red en este momento."
+    },
+    "history": {
+      "title": "Historial",
+      "body": "Retrocede hasta 30 días y encuentra las aplicaciones que estaban activas."
+    },
+    "ports": {
+      "title": "Puertos",
+      "body": "Mira qué programa tiene abierto cada puerto."
+    }
+  },
+  "good": {
+    "end": {
+      "title": "Finaliza con tiempo para guardar",
+      "body": "Primero pide a la aplicación que se cierre y solo la fuerza si está bloqueada. Los procesos que el equipo necesita están protegidos."
+    },
+    "files": {
+      "title": "Encuentra qué retiene un archivo",
+      "body": "Escribe la ruta de un archivo que no se puede borrar porque está en uso y verás qué programa lo tiene."
+    }
+  },
+  "steps": {
+    "pick": {
+      "title": "Elige la aplicación más activa",
+      "body": "Las que más CPU o memoria usan aparecen primero."
+    },
+    "end": {
+      "title": "Finalízala o ralentízala",
+      "body": "Si quieres conservarla, puede funcionar solo cuando nada más necesite la CPU."
+    },
+    "past": {
+      "title": "Mira cuándo empezó",
+      "body": "Haz clic en un pico del gráfico para ver qué aplicaciones estaban activas."
+    }
+  },
+  "flow": {
+    "from": {
+      "now": {
+        "title": "Procesos en marcha",
+        "body": "macOS, Windows, Linux"
+      },
+      "open": {
+        "title": "Puertos y archivos",
+        "body": "Quién los usa"
+      }
+    },
+    "work": {
+      "group": {
+        "title": "Los agrupa por aplicación"
+      },
+      "keep": {
+        "title": "Guarda un registro cada minuto"
+      },
+      "ask": {
+        "title": "La IA busca si le preguntas"
+      }
+    },
+    "to": {
+      "cause": {
+        "title": "Por qué va lento"
+      },
+      "end": {
+        "title": "Finalizar o ralentizar"
+      }
+    }
+  }
+}

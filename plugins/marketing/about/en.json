@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "What to do now, and what won",
+      "body": "See the reels with more shares and saves than usual, and the next thing to do."
+    },
+    "ideas": {
+      "title": "From a hit to an idea of your own",
+      "body": "Borrow only the hook and the setting. The rest is yours, and it says whom you borrowed from."
+    },
+    "trials": {
+      "title": "Change one thing and compare",
+      "body": "It tells you which one is ahead, by numbers taken at the same age."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Describe a video that took off and press ‘Sort it’",
+      "body": "AI sorts it into the hook, setting, sequence and views. Check it, then save."
+    },
+    "ideas": {
+      "title": "Press ‘Write ideas’ and keep the ones to film",
+      "body": "AI writes up to three ideas that fit your direction."
+    },
+    "version": {
+      "title": "On a reel that did well, press ‘Change one thing’",
+      "body": "Change only the hook, setting, sequence or format, and post it as a trial reel."
+    }
+  },
+  "flow": {
+    "from": {
+      "note": {
+        "title": "Notes on what you saw",
+        "body": "Link, views, first line, sequence"
+      },
+      "reels": {
+        "title": "Numbers of your reels",
+        "body": "Typed in or read from Instagram"
+      }
+    },
+    "work": {
+      "idea": {
+        "title": "Turning them into ideas of your own"
+      },
+      "compare": {
+        "title": "Comparing numbers of the same age"
+      },
+      "why": {
+        "title": "Saying why a reel took off"
+      }
+    },
+    "to": {
+      "next": {
+        "title": "What to film next and what works",
+        "body": "Kept only on this computer"
+      }
+    }
+  }
+}

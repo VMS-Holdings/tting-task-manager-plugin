@@ -5,7 +5,7 @@
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
-  "category": "productivity",
+  "category": "leisure",
   "publisher": "tting official",
   "channel": "stable",
   "server": { "bin": "bin/daily_article", "args": [] },

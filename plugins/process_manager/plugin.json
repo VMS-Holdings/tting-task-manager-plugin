@@ -1,0 +1,89 @@
+{
+  "id": "process_manager",
+  "version": "0.1.1",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.158",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/process_manager",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "history_days",
+      "type": "select",
+      "label": "$t:settings.history",
+      "description": "$t:settings.history_desc",
+      "options": [
+        "30",
+        "7",
+        "off"
+      ],
+      "optionLabels": [
+        "$t:settings.days_30",
+        "$t:settings.days_7",
+        "$t:settings.off"
+      ],
+      "default": "30"
+    },
+    {
+      "key": "refresh",
+      "type": "select",
+      "label": "$t:settings.refresh",
+      "description": "$t:settings.refresh_desc",
+      "options": [
+        "1",
+        "2",
+        "5"
+      ],
+      "optionLabels": [
+        "$t:settings.sec_1",
+        "$t:settings.sec_2",
+        "$t:settings.sec_5"
+      ],
+      "default": "2"
+    }
+  ],
+  "mcp": {
+    "name": "process-manager",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [],
+    "run": [],
+    "app": [
+      "process:read",
+      "process.end",
+      "process.slow"
+    ],
+    "reasons": {
+      "process:read": "$t:reasons.read",
+      "process.end": "$t:reasons.end",
+      "process.slow": "$t:reasons.slow"
+    }
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

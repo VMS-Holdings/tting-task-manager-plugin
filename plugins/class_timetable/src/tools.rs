@@ -71,7 +71,7 @@ const EDITS: [Tool; 5] = [
             act("apply", "Puts the checked rows into the timetable. Only when the user said to, after seeing the draft with its overlaps and its `checks`.", &["id"], &[]),
             act("discard", "Throws the draft away. It can be restored.", &["id"], &[]),
             act("restore", "Brings a discarded draft back.", &["id"], &[]),
-            asks(act("undo", "Takes out again what applying the draft put in. What the user changed since stays.", &["id"], &[])),
+            asks(act("undo", "Takes out again what applying the draft put in, also items the user changed since. Fields of courses that were there stay when the user changed them.", &["id"], &[])),
             asks(act("delete", "Deletes the text and its draft. What was put into the timetable stays.", &["id"], &[])),
         ],
     },
@@ -510,6 +510,7 @@ fn shown_draft(c: &Connection, d: &draft::Draft) -> Out<Value> {
         Some("error.empty") => json!("No class or dated work was found in the text."),
         Some("error.stopped") => json!("Reading was stopped."),
         Some("error.closed") => json!("The app was closed while reading. Read it again."),
+        Some("error.storage") => json!("The draft could not be saved on this computer. Read it again."),
         Some(_) => json!("The model did not answer. Read it again."),
     };
     let plain = |v: &mut Value| v["checks"] = v["checks"].as_array().into_iter().flatten().map(plain_check).collect();

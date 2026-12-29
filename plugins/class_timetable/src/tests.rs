@@ -833,6 +833,7 @@ fn a_reading_that_cannot_be_saved_ends() {
     app.db().unwrap().execute_batch("CREATE TRIGGER full BEFORE UPDATE ON drafts WHEN NEW.data IS NOT NULL BEGIN SELECT RAISE(ABORT, 'full'); END").unwrap();
     let v = read(&app, "중간고사", json!({ "courses": [], "items": [said(json!({ "month": 4, "day": 21 }))] }));
     assert_eq!((&v["state"], &v["error"]), (&json!("failed"), &json!("error.storage")));
+    assert_eq!(tool(&app, "class_timetable_drafts", json!({})).unwrap()["drafts"][0]["error"], "The draft could not be saved on this computer. Read it again.");
 }
 
 #[test]

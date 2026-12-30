@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Quanto resta, num relance",
+      "body": "Cada item mostra o estoque atual. Os que estão com estoque baixo têm um ponto vermelho."
+    },
+    "read": {
+      "title": "Cole uma nota de entrega",
+      "body": "A IA encontra os itens e as quantidades no texto e preenche a lista. As linhas duvidosas recebem a marca “Conferir”."
+    },
+    "low": {
+      "title": "Saiba antes de acabar",
+      "body": "Reúne os itens com estoque baixo e os que estão quase lá. Você também recebe um aviso no horário escolhido."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Clique em “Adicionar item” para cadastrar seus produtos",
+      "body": "Você também pode importar tudo de um arquivo Excel. Para conhecer primeiro, clique em “Carregar exemplo”."
+    },
+    "read": {
+      "title": "Em “Entrada”, abra “Ler texto” e cole o texto",
+      "body": "Confira os itens e as quantidades, aplique e clique em “Dar entrada” para somar ao estoque."
+    },
+    "low": {
+      "title": "Em “Estoque mínimo”, defina quanto manter de cada item",
+      "body": "Clique em “Sugerir” para receber uma quantidade com base nas saídas recentes. O horário é alterado em “Avisos”."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texto colado",
+        "body": "Nota de entrega, mensagem de pedido"
+      },
+      "sheet": {
+        "title": "Quantidades informadas",
+        "body": "À mão, Excel, leitor de código de barras"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Encontrar itens e quantidades no texto"
+      },
+      "count": {
+        "title": "Calcular o estoque restante"
+      },
+      "compare": {
+        "title": "Comparar com o estoque mínimo"
+      }
+    },
+    "to": {
+      "stock": {
+        "title": "Estoque atual e movimentações",
+        "body": "Os dados ficam só neste computador"
+      },
+      "alarm": {
+        "title": "Aviso de estoque baixo",
+        "body": "Chega com o app aberto"
+      }
+    }
+  }
+}

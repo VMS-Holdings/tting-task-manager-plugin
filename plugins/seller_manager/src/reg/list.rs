@@ -89,6 +89,39 @@ pub fn price_for(origin: &Value, pay: i64) -> i64 {
     }
 }
 
+/// The most options worth reading: one more than any marketplace takes.
+const OPTIONS: usize = 201;
+
+type Row = (Vec<String>, i64, i64);
+
+/// What buyers choose by, and each option as its names, extra price and stock, whichever of Naver's forms it is in.
+fn options(info: &Value, stock: i64) -> (Vec<String>, Vec<Row>) {
+    let on = |k: &str| info[k].as_array().into_iter().flatten().filter(|c| c["usable"] != false);
+    let names = |c: &Value| (1..=4).map(|i| text(&c[format!("optionName{i}")])).filter(|n| !n.is_empty()).collect::<Vec<_>>();
+    let rows = |k: &str| on(k).map(|c| (names(c), c["price"].as_i64().unwrap_or(0), c["stockQuantity"].as_i64().unwrap_or(0))).collect::<Vec<_>>();
+    let made = rows("optionCombinations");
+    if !made.is_empty() {
+        return ((1..=4).map(|i| text(&info["optionCombinationGroupNames"][format!("optionGroupName{i}")])).filter(|g| !g.is_empty()).collect(), made);
+    }
+    let standard = rows("optionStandards");
+    if !standard.is_empty() {
+        return (info["standardOptionGroups"].as_array().into_iter().flatten().map(|g| text(&g["groupName"])).collect(), standard);
+    }
+    let mut groups: Vec<(String, Vec<String>)> = vec![];
+    for c in on("optionSimple") {
+        let (group, name) = (text(&c["groupName"]), text(&c["name"]));
+        match groups.iter_mut().find(|g| g.0 == group) {
+            Some(g) => g.1.push(name),
+            None => groups.push((group, vec![name])),
+        }
+    }
+    let mut all: Vec<Vec<String>> = if groups.is_empty() { vec![] } else { vec![vec![]] };
+    for (_, values) in &groups {
+        all = all.iter().flat_map(|a| values.iter().map(move |v| [a.as_slice(), std::slice::from_ref(v)].concat())).take(OPTIONS).collect();
+    }
+    (groups.into_iter().map(|g| g.0).collect(), all.into_iter().map(|a| (a, 0, stock)).collect())
+}
+
 /// One Naver product as a product here. Pictures are addresses the screen turns into photos.
 pub fn naver_item(app: &App, args: &Value) -> Rpc {
     told((|| {
@@ -96,23 +129,27 @@ pub fn naver_item(app: &App, args: &Value) -> Rpc {
         let o = &v["originProduct"];
         let detail = &o["detailAttribute"];
         let info = &detail["optionInfo"];
-        let several = info["optionCombinationGroupNames"]["optionGroupName2"].as_str().is_some_and(|g| !g.is_empty());
-        let options: Vec<Value> = info["optionCombinations"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|c| c["usable"] != false)
-            .map(|c| {
-                let name = (1..=4).map(|i| text(&c[format!("optionName{i}")])).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(" / ");
-                json!({ "name": name, "extra": c["price"].as_i64().unwrap_or(0), "stock": c["stockQuantity"].as_i64().unwrap_or(0) })
+        let stock = o["stockQuantity"].as_i64().unwrap_or(0);
+        let (groups, rows) = options(info, stock);
+        let two = groups.len() == 2 && rows.iter().all(|r| r.0.len() == 2);
+        let several = groups.len() > 1 && !two;
+        let options: Vec<Value> = rows
+            .iter()
+            .map(|(names, extra, stock)| {
+                let (name, name2) = if two { (names[0].clone(), names[1].clone()) } else { (names.join(" / "), String::new()) };
+                json!({ "name": name, "name2": name2, "extra": extra, "stock": stock })
             })
             .collect();
+        let some = |v: &Value| v.as_array().is_some_and(|a| a.iter().any(|x| x["usable"] != false));
+        let left_out: Vec<&str> = [(some(&detail["supplementProductInfo"]["supplementProducts"]), "extra"), (some(&info["optionCustom"]), "text"), (rows.len() > 1 && some(&info["optionSimple"]), "stock")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
+        let tags: Vec<String> = detail["seoInfo"]["sellerTags"].as_array().into_iter().flatten().map(|t| text(&t["text"])).filter(|t| !t.is_empty()).collect();
         let images: Vec<String> = std::iter::once(&o["images"]["representativeImage"]).chain(o["images"]["optionalImages"].as_array().into_iter().flatten()).map(|i| text(&i["url"])).filter(|u| !u.is_empty()).collect();
         let origin = &detail["originAreaInfo"];
         let country = if text(&origin["originAreaCode"]).starts_with("00") { "국산".into() } else { text(&origin["content"]) };
         Ok(json!({
-            "ok": true, "name": text(&o["name"]), "price": price_now(o), "stock": o["stockQuantity"].as_i64().unwrap_or(0), "images": images, "html": text(&o["detailContent"]),
-            "option_name": if several { "옵션".to_string() } else { text(&info["optionCombinationGroupNames"]["optionGroupName1"]) }, "options": options, "origin": country,
+            "ok": true, "name": text(&o["name"]), "price": price_now(o), "stock": stock, "images": images, "html": text(&o["detailContent"]),
+            "option_name": if several { "옵션".to_string() } else { groups.first().cloned().unwrap_or_default() }, "option_name2": if two { groups[1].as_str() } else { "" },
+            "options": options, "tags": tags, "left_out": left_out, "origin": country,
             "maker": text(&detail["naverShoppingSearchInfo"]["manufacturerName"]), "category": { "id": text(&o["leafCategoryId"]), "path": "" },
         }))
     })())

@@ -1,6 +1,6 @@
 //! A product in the form Coupang takes.
 use super::naver::{Pictures, detail};
-use super::{Choice, Numbers, Product, SEE_PAGE, Seller};
+use super::{Cert, Choice, Numbers, Product, SEE_PAGE, Seller};
 use crate::market::coupang::Coupang;
 use crate::market::text;
 use crate::rpc::{Bad, Out, user};
@@ -11,6 +11,11 @@ use serde_json::{Value, json};
 const OPTIONS_MAX: usize = 200;
 const IMAGES_MAX: usize = 10;
 const DAYS: i64 = 2;
+const TAG_MAX: usize = 20;
+const TAGS_MAX: usize = 20;
+const UNCERTIFIED: &str = "NOT_REQUIRED";
+/// What Coupang wants as the brand of goods without one: https://developers.coupang.com/ko/api/products/product-creation?market=KR
+const UNBRANDED: &str = "GENERIC";
 
 /// Where returns go, as Coupang wants it repeated in every product.
 fn return_place(c: &Coupang<'_>, code: &str) -> Result<Value, Bad> {
@@ -55,24 +60,39 @@ fn notices(meta: &Value, p: &Product, seller: &Seller) -> Vec<Value> {
     .collect()
 }
 
-fn required(meta: &Value) -> Vec<&Value> {
-    meta["attributes"].as_array().into_iter().flatten().filter(|a| a["required"] == "MANDATORY" && a["exposed"] == "EXPOSED").collect()
+fn choices(meta: &Value, must: bool) -> Vec<&Value> {
+    meta["attributes"].as_array().into_iter().flatten().filter(|a| (a["required"] == "MANDATORY") == must && a["exposed"] == "EXPOSED").collect()
 }
 
-/// What a buyer chooses by, and the names nobody answered. The seller's option goes to the attribute it is named after, or to the only open one.
+/// Whether it is about color or size, by any of the usual words.
+fn plain_kind(s: &str) -> Option<usize> {
+    [["색", "컬러", "칼라"], ["사이즈", "크기", "치수"]].iter().position(|words| words.iter().any(|w| s.contains(w)))
+}
+
+fn alike(title: &str, name: &str) -> bool {
+    !title.is_empty() && (name.contains(title) || title.contains(name) || plain_kind(title).is_some_and(|k| plain_kind(name) == Some(k)))
+}
+
+/// What a buyer chooses by, and the names nobody answered. Each of the seller's options goes to the attribute it is named after. One whose name says little goes to the only open one.
 fn attributes(meta: &Value, p: &Product, option: Option<&Choice>) -> (Vec<Value>, Vec<String>) {
     let b = &p.body;
-    let must = required(meta);
+    let (must, may) = (choices(meta, true), choices(meta, false));
     let name = |a: &Value| text(&a["attributeTypeName"]);
     let answered = |name: &str| b.attrs.get(name).map(|v| v.trim()).filter(|v| !v.is_empty());
-    let own = option.map(|_| {
-        let title = b.option_name.trim();
-        let named = must.iter().map(|a| name(a)).find(|n| !title.is_empty() && (n.contains(title) || title.contains(n.as_str())));
-        let mut open = must.iter().map(|a| name(a)).filter(|n| answered(n).is_none() && !n.contains("수량"));
-        named.or_else(|| open.next().filter(|_| open.next().is_none())).unwrap_or_else(|| if title.is_empty() { "옵션".into() } else { title.into() })
+    let chosen: Vec<(&str, &str, &str)> = option.map_or(vec![], |o| {
+        let second = (b.option_name2.trim(), o.name2.trim(), "옵션2");
+        std::iter::once((b.option_name.trim(), o.name.trim(), "옵션")).chain(b.two().then_some(second)).collect()
     });
-    let value = |a: &Value| match option.filter(|_| own.as_ref() == Some(&name(a))) {
-        Some(o) => Some(o.name.trim().to_string()),
+    let mut own: Vec<Option<String>> = vec![];
+    for (title, ..) in &chosen {
+        let named = must.iter().chain(&may).map(|a| name(a)).find(|n| !own.contains(&Some(n.clone())) && alike(title, n));
+        own.push(named);
+    }
+    let open: Vec<String> = must.iter().map(|a| name(a)).filter(|n| answered(n).is_none() && !n.contains("수량") && !own.contains(&Some(n.clone()))).collect();
+    let lone = own.iter().zip(&chosen).filter(|(o, c)| o.is_none() && plain_kind(c.0).is_none()).count() == 1 && open.len() == 1;
+    let own: Vec<(String, &str)> = own.into_iter().zip(&chosen).map(|(named, (title, value, plain))| (named.unwrap_or_else(|| if lone && plain_kind(title).is_none() { open[0].clone() } else if title.is_empty() { plain.to_string() } else { title.to_string() }), *value)).collect();
+    let value = |a: &Value| match own.iter().find(|o| o.0 == name(a)) {
+        Some(o) => Some(o.1.to_string()),
         None => answered(&name(a)).map(String::from).or_else(|| name(a).contains("수량").then(|| "1개".into())),
     };
     let group = |a: &Value| Some(text(&a["groupNumber"])).filter(|g| !g.is_empty() && g != "NONE");
@@ -80,10 +100,10 @@ fn attributes(meta: &Value, p: &Product, option: Option<&Choice>) -> (Vec<Value>
     let settled = |a: &Value| group(a).is_some_and(|g| must.iter().any(|o| group(o).as_ref() == Some(&g) && value(o).is_some()));
     let mut out: Vec<Value> = must.iter().filter_map(|a| Some(json!({ "attributeTypeName": name(a), "attributeValueName": value(a)? }))).collect();
     let open = must.iter().filter(|a| value(a).is_none() && !settled(a)).map(|a| name(a)).collect();
-    if let (Some(own), Some(o)) = (own, option)
-        && !out.iter().any(|a| a["attributeTypeName"] == own.as_str())
-    {
-        out.push(json!({ "attributeTypeName": own, "attributeValueName": o.name.trim(), "exposed": "EXPOSED" }));
+    for (own, value) in own {
+        if !out.iter().any(|a| a["attributeTypeName"] == own.as_str()) {
+            out.push(json!({ "attributeTypeName": own, "attributeValueName": value, "exposed": "EXPOSED" }));
+        }
     }
     (out, open)
 }
@@ -96,7 +116,7 @@ pub fn asks(meta: &Value, p: &Product) -> Vec<Value> {
     let values = |v: &Value| -> Vec<String> { v.as_array().into_iter().flatten().map(|v| if v.is_object() { text(&v["inputValue"]) } else { text(v) }).filter(|v| !v.is_empty()).collect() };
     let of = |a: &&Value| open.contains(&text(&a["attributeTypeName"]));
     let ask = |a: &Value| json!({ "name": text(&a["attributeTypeName"]), "values": if a["inputType"] == "SELECT" { values(&a["inputValues"]) } else { vec![] }, "units": values(&a["usableUnits"]), "group": text(&a["groupNumber"]) });
-    required(meta).into_iter().filter(of).map(ask).collect()
+    choices(meta, true).into_iter().filter(of).map(ask).collect()
 }
 
 /// The notices the law wants, with what will be written unless the seller changes it.
@@ -110,6 +130,32 @@ pub fn notice_asks(meta: &Value, p: &Product, seller: &Seller) -> Vec<Value> {
         json!({ "name": name, "value": notice_value(&name, &blank, seller) })
     };
     kinds.iter().map(|k| json!({ "kind": text(&k["noticeCategoryName"]), "rows": k["noticeCategoryDetailNames"].as_array().into_iter().flatten().map(row).collect::<Vec<_>>() })).collect()
+}
+
+pub fn cert_asks(meta: &Value) -> Vec<Value> {
+    let known: Vec<&Value> = meta["certifications"].as_array().into_iter().flatten().filter(|c| c["certificationType"] != UNCERTIFIED).collect();
+    let row = |c: &&Value| json!({ "id": text(&c["certificationType"]), "name": text(&c["name"]), "code": c["dataType"] == "CODE" });
+    let must = known.iter().any(|c| c["required"] == "MANDATORY");
+    if known.is_empty() { vec![] } else { vec![json!({ "kind": "coupang", "must": must, "known": known.iter().map(row).collect::<Vec<_>>() })] }
+}
+
+fn certificate(meta: &Value, p: &Product) -> Out<Value> {
+    let asks = cert_asks(meta).pop().unwrap_or_default();
+    let row = |kind: &str, code: &str| json!([{ "certificationType": kind, "certificationCode": code }]);
+    let cert = p.body.certs.get("coupang").cloned().unwrap_or_default();
+    match (cert, asks["known"].as_array().into_iter().flatten()) {
+        (Cert { kind, .. }, _) if kind == "none" => Ok(row(UNCERTIFIED, "")),
+        (Cert { kind, code }, mut known) => match known.find(|k| k["id"] == kind.as_str()) {
+            Some(k) if k["code"] == true && code.trim().is_empty() => Err(user("error.need_cert")),
+            Some(_) => Ok(row(&kind, code.trim())),
+            None if asks["must"] == true => Err(user("error.need_cert")),
+            None => Ok(row(UNCERTIFIED, "")),
+        },
+    }
+}
+
+fn tags(p: &Product) -> Vec<String> {
+    p.body.words().into_iter().filter(|t| t.chars().count() <= TAG_MAX).collect()
 }
 
 /// The detail page as Coupang keeps it, the same for every option.
@@ -128,6 +174,7 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
     }
     let images: Vec<Value> = pictures.main.iter().take(IMAGES_MAX).enumerate().map(|(n, u)| json!({ "imageOrder": n, "imageType": if n == 0 { "REPRESENTATION" } else { "DETAIL" }, "vendorPath": u })).collect();
     let (notices, contents, base) = (notices(meta, p, seller), contents(p, pictures), p.price_at("coupang"));
+    let (certificate, tags, days) = (certificate(meta, p)?, tags(p), seller.ship_days.unwrap_or(DAYS).max(1));
     let one = |n: usize, option: Option<&Choice>| -> Out<Value> {
         let price = base + option.map_or(0, |o| o.cextra.unwrap_or(o.extra));
         let (attributes, open) = attributes(meta, p, option);
@@ -135,11 +182,11 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
             return Err(user("error.need_attr"));
         }
         Ok(json!({
-            "itemName": option.map_or(p.name.as_str(), |o| o.name.trim()), "originalPrice": price, "salePrice": price, "maximumBuyCount": option.map_or(b.stock, |o| o.stock),
-            "maximumBuyForPerson": 0, "maximumBuyForPersonPeriod": 1, "outboundShippingTimeDay": DAYS, "unitCount": 1, "adultOnly": "EVERYONE", "taxType": "TAX",
+            "itemName": option.map_or(p.name.clone(), Choice::full), "originalPrice": price, "salePrice": price, "maximumBuyCount": option.map_or(b.stock, |o| o.stock),
+            "maximumBuyForPerson": 0, "maximumBuyForPersonPeriod": 1, "outboundShippingTimeDay": days, "unitCount": 1, "adultOnly": "EVERYONE", "taxType": "TAX",
             "parallelImported": "NOT_PARALLEL_IMPORTED", "overseasPurchased": "NOT_OVERSEAS_PURCHASED", "pccNeeded": false,
             "externalVendorSku": format!("{}-{n}", p.code()), "emptyBarcode": true, "emptyBarcodeReason": "상품확인불가_바코드없음사유",
-            "certifications": [{ "certificationType": "NOT_REQUIRED", "certificationCode": "" }], "searchTags": [],
+            "certifications": certificate, "searchTags": tags,
             "images": images, "notices": notices, "attributes": attributes, "contents": contents, "offerCondition": "NEW", "offerDescription": "",
         }))
     };
@@ -158,10 +205,12 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
     let number = |s: &str| s.parse::<i64>().map_or(json!(s), |n| json!(n));
     let ship = seller.place(store, "ship")?;
     let mut out = json!({
-        "displayCategoryCode": number(category), "sellerProductName": p.name, "displayProductName": p.name, "generalProductName": p.name, "brand": "", "manufacture": p.body.maker.trim(),
+        "displayCategoryCode": number(category), "sellerProductName": p.name, "displayProductName": p.name, "generalProductName": p.name, "brand": UNBRANDED, "manufacture": p.body.maker.trim(),
         "vendorId": c.vendor, "vendorUserId": wing_id, "saleStartedAt": Local::now().format("%Y-%m-%dT00:00:00").to_string(), "saleEndedAt": "2099-01-01T23:59:59",
         "deliveryMethod": "SEQUENCIAL", "deliveryCompanyCode": seller.courier, "deliveryChargeType": if fee == 0 { "FREE" } else if over.is_some() { "CONDITIONAL_FREE" } else { "NOT_FREE" },
-        "deliveryCharge": fee, "freeShipOverAmount": over.unwrap_or(0), "deliveryChargeOnReturn": back, "returnCharge": back, "remoteAreaDeliverable": "N", "unionDeliveryType": "UNION_DELIVERY",
+        "deliveryCharge": fee, "freeShipOverAmount": over.unwrap_or(0),
+        // The first delivery is charged on a return only when it was free: https://developers.coupang.com/attachments/360054636091-d76aeed8.pdf
+        "deliveryChargeOnReturn": if fee == 0 { back } else { 0 }, "returnCharge": back, "remoteAreaDeliverable": "N", "unionDeliveryType": "UNION_DELIVERY",
         "outboundShippingPlaceCode": number(&ship), "requested": true, "requiredDocuments": [], "extraInfoMessage": "", "bundleInfo": { "bundleType": "SINGLE" },
         "items": items(&meta, p, seller, pictures)?,
     });
@@ -175,8 +224,13 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
 pub type Change = (String, &'static str, i64);
 
 /// The new form under the product's old number: each option keeps the number Coupang gave it. With it, what the seller changed since `sent`.
-pub fn again(live: &Value, mut new: Value, now: &Numbers, sent: &Numbers) -> (Value, Vec<Change>) {
+pub fn again(live: &Value, mut new: Value, p: &Product, sent: &Numbers) -> (Value, Vec<Change>) {
+    let now = &Numbers::of(p, "coupang");
     new["sellerProductId"] = live["sellerProductId"].clone();
+    // The brand is only ever set at Coupang.
+    for k in ["brand", "brandId"].into_iter().filter(|k| !text(&live[*k]).is_empty()) {
+        new[k] = live[k].clone();
+    }
     let old = live["items"].as_array().cloned().unwrap_or_default();
     let mut items = new["items"].as_array().cloned().unwrap_or_default();
     let mut of: Vec<Option<usize>> = items.iter().map(|i| old.iter().position(|o| o["itemName"] == i["itemName"])).collect();
@@ -208,6 +262,14 @@ pub fn again(live: &Value, mut new: Value, now: &Numbers, sent: &Numbers) -> (Va
             if !o[k].is_null() {
                 item[k] = o[k].clone();
             }
+        }
+        if let Some(old) = o["searchTags"].as_array() {
+            let old: Vec<String> = old.iter().map(text).collect();
+            item["searchTags"] = if now.tags == sent.tags { json!(old) } else { json!(super::merged(&old, &tags(p), &sent.tags, TAGS_MAX)) };
+        }
+        // Not answered here: one named at Coupang stays.
+        if o["certifications"].is_array() && p.body.certs.get("coupang").is_none_or(|c| c.kind.is_empty()) {
+            item["certifications"] = o["certifications"].clone();
         }
         let (name, was) = (key(now, item), key(sent, o));
         let id = text(&o["vendorItemId"]);

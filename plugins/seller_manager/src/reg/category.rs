@@ -96,16 +96,19 @@ pub fn search(app: &App, args: &Value) -> Rpc {
     })())
 }
 
-/// What Coupang still asks about this product in its category.
 pub fn asks(app: &App, args: &Value) -> Rpc {
     let (p, seller) = {
         let c = app.db()?;
         (super::one(&c, n(args, "id"))?, super::Seller::load(&c)?)
     };
     told((|| {
-        let Some(category) = p.body.cats.get("coupang").filter(|c| !c.id.is_empty()) else { return Ok(json!({ "ok": true, "attrs": [], "notices": [] })) };
-        let Shop::Coupang(c) = stores::open(app, n(args, "store"))?.1 else { return Err(crate::rpc::user("error.failed").into()) };
+        let (store, shop) = stores::open(app, n(args, "store"))?;
+        let Some(category) = p.body.cats.get(&store.market).filter(|c| !c.id.is_empty()) else { return Ok(json!({ "ok": true, "attrs": [], "notices": [], "certs": [] })) };
+        let c = match shop {
+            Shop::Coupang(c) => c,
+            Shop::Naver(naver) => return Ok(json!({ "ok": true, "certs": super::naver::cert_asks(&naver.category(&category.id)?) })),
+        };
         let meta = c.meta(&category.id)?;
-        Ok(json!({ "ok": true, "attrs": super::coupang::asks(&meta, &p), "notices": super::coupang::notice_asks(&meta, &p, &seller) }))
+        Ok(json!({ "ok": true, "attrs": super::coupang::asks(&meta, &p), "notices": super::coupang::notice_asks(&meta, &p, &seller), "certs": super::coupang::cert_asks(&meta) }))
     })())
 }

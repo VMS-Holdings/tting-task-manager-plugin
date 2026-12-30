@@ -23,6 +23,8 @@ struct Sums {
     goods: i64,
     ship: i64,
     ads: i64,
+    unknown: i64,
+    guessed: bool,
 }
 
 impl Sums {
@@ -31,7 +33,7 @@ impl Sums {
     }
 
     fn json(&self) -> Value {
-        json!({ "sales": self.sales, "fee": self.fee, "goods": self.goods, "ship": self.ship, "ads": self.ads, "left": self.left() })
+        json!({ "sales": self.sales, "fee": self.fee, "goods": self.goods, "ship": self.ship, "ads": self.ads, "left": self.left(), "unknown": self.unknown, "guessed": self.guessed })
     }
 }
 
@@ -105,7 +107,6 @@ pub fn read(app: &App, args: &Value) -> Rpc {
     let connected = stores::all(&c)?;
     let mut by: BTreeMap<i64, Sums> = connected.iter().map(|s| (s.id, Sums::default())).collect();
     let mut items: BTreeMap<i64, (i64, Sums)> = BTreeMap::new();
-    let (mut unknown, mut guessed) = (0, vec![]);
     let sql = "SELECT o.store_id, o.market, o.goods_id, o.qty, o.amount, o.ship_paid, o.fee, g.cost, g.ship_cost FROM orders o LEFT JOIN goods g ON g.id = o.goods_id WHERE o.state <> 'gone' AND o.day >= ?1 AND o.day < ?2";
     let rows = db::all(&c, sql, [from.to_string(), to.to_string()], |r| {
         Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, i64>(4)?, r.get::<_, i64>(5)?, r.get::<_, Option<i64>>(6)?, r.get::<_, Option<i64>>(7)?, r.get::<_, Option<i64>>(8)?))
@@ -113,20 +114,14 @@ pub fn read(app: &App, args: &Value) -> Rpc {
     for (store, market, goods, qty, amount, ship_paid, fee, cost, ship_cost) in rows {
         let line = Sums {
             sales: amount,
-            fee: fee.unwrap_or_else(|| {
-                if !guessed.contains(&market) {
-                    guessed.push(market.clone());
-                }
-                (amount as f64 * seller.fee(&market) / 100.0).round() as i64
-            }),
+            fee: fee.unwrap_or_else(|| (amount as f64 * seller.fee(&market) / 100.0).round() as i64),
             goods: cost.unwrap_or(0) * qty,
             // What the buyer paid for delivery comes back off it.
             ship: ship_cost.unwrap_or(0) - ship_paid,
             ads: 0,
+            unknown: i64::from(cost.is_none()),
+            guessed: fee.is_none(),
         };
-        if cost.is_none() {
-            unknown += 1;
-        }
         let entry = items.entry(goods).or_default();
         entry.0 += qty;
         for sums in [by.entry(store).or_default(), &mut entry.1] {
@@ -134,6 +129,8 @@ pub fn read(app: &App, args: &Value) -> Rpc {
             sums.fee += line.fee;
             sums.goods += line.goods;
             sums.ship += line.ship;
+            sums.unknown += line.unknown;
+            sums.guessed |= line.guessed;
         }
     }
     let last = to.min(today() + Days::new(1));
@@ -155,7 +152,7 @@ pub fn read(app: &App, args: &Value) -> Rpc {
     list.sort_by_key(|i| std::cmp::Reverse(n(i, "left")));
     Ok(json!({
         "month": from.format("%Y-%m").to_string(), "from": from.to_string(), "to": (last - Days::new(1)).max(from).to_string(), "stores": by_store(&c, &by)?,
-        "items": list, "unknown": unknown, "guessed": guessed, "fees": { "naver": seller.fee("naver"), "coupang": seller.fee("coupang") },
+        "items": list, "fees": { "naver": seller.fee("naver"), "coupang": seller.fee("coupang") },
         "ads_gaps": gaps, "daily": daily.iter().map(|(store, (amount, _))| (store.to_string(), json!(amount))).collect::<serde_json::Map<_, _>>(),
     }))
 }

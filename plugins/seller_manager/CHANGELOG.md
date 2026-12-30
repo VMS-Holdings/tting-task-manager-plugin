@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3
+
+- See the money of every store together, of one store, or of the stores you pick.
+- Options can be made from two things at once, such as color and size. Write the values and the list is made for you.
+- Every form of Naver option can be moved to Coupang. What cannot be moved is said before you start.
+- Search words go to both marketplaces, and can be suggested for you.
+- Certificates are asked for in categories that need them.
+- Say how many days an order takes to leave, as Coupang shows its buyers.
+- Sending a product again changes only what you changed here. Options, stock and search words set at the store stay, and a change that cannot be sent is said instead of being dropped.
+- Return fees at Coupang are no longer counted twice when delivery is paid.
+- When Coupang turns a product down, you see which option is wrong and why.
+
 ## 0.1.2
 
 - Several stores of one marketplace are kept apart: each Coupang store has its own WING ID and its own ads reports, and each Naver store its own daily ads.

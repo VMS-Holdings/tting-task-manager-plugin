@@ -15,8 +15,25 @@ pub fn sign(secret: &str, date: &str, method: &str, path: &str, query: &str) -> 
     mac.finalize().into_bytes().iter().map(|b| format!("{b:02x}")).collect()
 }
 
+fn told(v: &Value, message: &str) -> String {
+    let message = message.trim_start_matches("[]").trim_start_matches(['.', ' ']);
+    let mut rows: Vec<String> = vec![];
+    for a in v["errorItems"].as_array().into_iter().flatten().flat_map(|i| i["itemAttributes"].as_array().into_iter().flatten()) {
+        let row = format!("{}: {}", text(&a["attributeTypeName"]), text(&a["message"]));
+        if !rows.contains(&row) {
+            rows.push(row);
+        }
+    }
+    if rows.is_empty() {
+        rows.push(text(&v["details"]));
+    }
+    std::iter::once(message.to_string()).chain(rows).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 fn trouble(r: &Resp) -> Trouble {
-    let words = text(&r.json()["message"]);
+    let v = r.json();
+    let v = if v["data"]["code"] == "ERROR" { &v["data"] } else { &v };
+    let words = text(&v["message"]);
     if let Some(t) = common(r, &words) {
         return t;
     }
@@ -41,7 +58,7 @@ fn trouble(r: &Resp) -> Trouble {
     } else {
         Why::Market
     };
-    Trouble::new(why, &words)
+    Trouble::new(why, &told(v, &words))
 }
 
 fn read(r: Resp) -> Result<Value, Trouble> {
@@ -49,7 +66,7 @@ fn read(r: Resp) -> Result<Value, Trouble> {
     if (200..=299).contains(&r.status) && v.is_null() {
         return Err(Trouble { maybe: true, ..trouble(&r) });
     }
-    if !(200..=299).contains(&r.status) || v["code"] == "ERROR" { Err(trouble(&r)) } else { Ok(v) }
+    if !(200..=299).contains(&r.status) || v["code"] == "ERROR" || v["data"]["code"] == "ERROR" { Err(trouble(&r)) } else { Ok(v) }
 }
 
 fn places(v: &Value, code: &str) -> Vec<Place> {
@@ -133,7 +150,8 @@ impl<'a> Coupang<'a> {
     /// The new product's number.
     pub fn create(&self, body: &Value) -> Result<String, Trouble> {
         let v = self.send("POST", &format!("{SELLER}/seller-products"), "", Some(body))?;
-        Some(text(&v["data"])).filter(|n| !n.is_empty()).ok_or_else(|| Trouble { maybe: true, ..Trouble::new(Why::Market, "") })
+        // Coupang's own example has the number one level deeper than its description.
+        [&v["data"], &v["data"]["data"]].into_iter().map(text).find(|n| !n.is_empty()).ok_or_else(|| Trouble { maybe: true, ..Trouble::new(Why::Market, "") })
     }
 
     pub fn update(&self, body: &Value) -> Result<Value, Trouble> {

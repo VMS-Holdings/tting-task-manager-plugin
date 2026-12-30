@@ -42,7 +42,8 @@
     "more": "Show more",
     "prev": "Previous",
     "next": "Next",
-    "no_drop": "Files cannot be dropped on this screen."
+    "no_drop": "Files cannot be dropped on this screen.",
+    "day_unit": "days"
   },
   "stores": {
     "add": "Add store",
@@ -253,7 +254,11 @@
     "no_ads": "No dates and ad costs were found in it.",
     "need_courier": "Choose a courier.",
     "need_tracking": "Check the tracking number.",
-    "order_moved": "This order is no longer waiting."
+    "order_moved": "This order is no longer waiting.",
+    "need_base_option": "Naver needs one option with no extra amount that is in stock.",
+    "need_cert": "Answer what the marketplace asks about certification.",
+    "store_options": "The options at the store are set up differently, so the options changed here cannot be sent. Change them at the store. If you undo them here, the rest can be sent.",
+    "option_gone": "An option you changed here is no longer at the store. It was renamed or removed there. Use the same name here, or remove it."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -360,6 +365,8 @@
     "ads_done": "{store} ads from {from} to {to}: {amount}",
     "ads_whose": "Choose whose report it is",
     "ads_none": "Connect a Coupang store to add its ads report.",
+    "look_at": "Stores to look at",
+    "all_stores": "All",
     "gone": "Disconnected",
     "naver_ads": "{store} ads a day",
     "naver_ads_none": "Not counted yet",
@@ -394,7 +401,19 @@
     "search": "Search categories",
     "no_hits": "No categories with that name.",
     "asks_failed": "Could not read what Coupang asks for",
-    "unit": "units: {units}"
+    "unit": "units: {units}",
+    "option_same": "Option names that differ",
+    "base_option": "An option with no extra amount",
+    "base_option_note": "Naver wants at least one option that costs nothing extra and is in stock.",
+    "ship_days": "Days to ship, for Coupang",
+    "cert_coupang": "Certification",
+    "cert_KC_CERTIFICATION": "KC certification",
+    "cert_CHILD_CERTIFICATION": "Children's product certification",
+    "cert_GREEN_PRODUCTS": "Eco-friendly certification",
+    "cert_CHEMICAL_CERTIFICATION": "Household chemical report or approval",
+    "cert_none": "Not subject to it",
+    "cert_code": "Certification number",
+    "cert_note": "It is written on the product, its box or its certificate."
   },
   "move": {
     "partly": "Not every Coupang product could be checked",
@@ -424,7 +443,10 @@
     "send": "{n, plural, one {List # on Coupang} other {List # on Coupang}}",
     "sending": "Listing on Coupang",
     "sent": "{n, plural, one {# listed on Coupang} other {# listed on Coupang}}",
-    "stays": "Your products at Naver stay as they are. You get a notice when Coupang approves."
+    "stays": "Your products at Naver stay as they are. You get a notice when Coupang approves.",
+    "out_extra": "Add-on products are not moved",
+    "out_text": "Options that buyers write in are not moved",
+    "out_stock": "Naver has no stock for each option, so every option gets the whole stock"
   },
   "page": {
     "unread": "The words in this photo could not be read.",
@@ -632,7 +654,27 @@
     "swap_go": "{n, plural, =0 {Choose a store} one {Replace it} other {Replace on # stores}}",
     "swapping": "Replacing",
     "swapped": "The detail page was sent",
-    "only_page": "Only the detail page changes. Price, options and stock stay."
+    "only_page": "Only the detail page changes. Price, options and stock stay.",
+    "option_title2": "And by (optional)",
+    "option_title2_eg": "e.g. Size",
+    "option_values": "Values, separated by commas",
+    "option_values_eg": "White, Black",
+    "option_values2_eg": "S, M, L",
+    "option_one": "Add one row",
+    "mix": "{n, plural, one {Make # option} other {Make # options}}",
+    "mix_none": "Make options",
+    "mix_title": "Make the options again?",
+    "mix_body": "{n, plural, one {# option that is not among these values is removed.} other {# options that are not among these values are removed.}}",
+    "mix_go": "Make again",
+    "tags": "Search words",
+    "tags_eg": "laundry basket, storage",
+    "tags_ai": "Suggest with AI",
+    "tags_finding": "Finding",
+    "tags_note": "Up to {n}, separated by commas. Spaces and marks are left out when they are sent.",
+    "tags_full": "There are {n} already. Delete one first.",
+    "far_title": "Naver may refuse some option prices",
+    "far_note": "The extra amount is large for this price: {names}. You can still send it.",
+    "mix_first": "Make the list from the options you wrote first."
   },
   "courier": {
     "cj": "CJ Logistics",

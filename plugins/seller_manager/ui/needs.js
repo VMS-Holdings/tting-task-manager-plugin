@@ -8,11 +8,16 @@ const isOnly = (s) => STATE.stores.filter((x) => x.market === s.market).length <
 /** In a sentence: the marketplace, or the store when there are several there. */
 const calledStore = (s) => isOnly(s) ? t(s.market === 'naver' ? 'market.naver_short' : 'market.coupang') : s.name
 const working = (market) => STATE.stores.filter((s) => s.state === 'ok' && (!market || s.market === market))
+const SHIP_DAYS = 2
+const isPair = (p) => p.body.options.some((o) => o.name2?.trim())
+const optionName = (o) => [o.name, o.name2 ?? ''].map((n) => n.trim()).filter(Boolean).join(' / ')
+const isThere = (p, store) => p.listings.some((l) => l.store === store.id && ['ok', 'wait'].includes(l.state))
 /** 0 when the seller emptied the box. A product without its own price at Coupang goes there at the usual one. */
 const priceAt = (p, market) => market !== 'coupang' ? p.body.price : p.emptied ? 0 : p.body.cprice > 0 ? p.body.cprice : p.body.price
 const basicsLeft = (p) => [
   [!p.name.trim(), 'reg.name'], [!(p.body.price > 0), 'reg.price'], [!p.body.origin?.trim(), 'reg.origin'], [!p.body.photos.length, 'reg.photos'],
-  [!p.body.options.length && !(p.body.stock > 0), 'reg.stock'], [p.body.options.some((o) => !o.name.trim()), 'reg.option_name'],
+  [!p.body.options.length && !(p.body.stock > 0), 'reg.stock'], [p.body.options.some((o) => !o.name.trim() || (isPair(p) && !o.name2?.trim())), 'reg.option_name'],
+  [new Set(p.body.options.map(optionName)).size < p.body.options.length, 'need.option_same'],
 ].filter((x) => x[0]).map((x) => t(x[1]))
 
 let sellerTimer = 0
@@ -31,7 +36,8 @@ function sellerNeeds(stores) {
     field(t('need.courier'), pickBox(SELLER.courier, courierOptions(t('common.choose')), set('courier', touched), { 'data-k': 'need-courier', label: t('need.courier') })),
     field(t('need.ship_fee'), numberBox(SELLER.ship_fee, set('ship_fee', touched), { label: t('need.ship_fee'), 'data-k': 'need-fee' })),
     field(t('need.free_over'), numberBox(SELLER.free_over, set('free_over', touched), { label: t('need.free_over'), 'data-k': 'need-free' }), { note: t('common.optional') }),
-    field(t('need.back_fee'), numberBox(SELLER.back_fee, set('back_fee', touched), { label: t('need.back_fee'), 'data-k': 'need-back' }))) })
+    field(t('need.back_fee'), numberBox(SELLER.back_fee, set('back_fee', touched), { label: t('need.back_fee'), 'data-k': 'need-back' })),
+    has('coupang') && field(t('need.ship_days'), numberBox(SELLER.ship_days ?? SHIP_DAYS, set('ship_days', touched), { unit: 'common.day_unit', label: t('need.ship_days'), 'data-k': 'need-days' }))) })
   for (const s of stores.filter((x) => x.market === 'coupang')) {
     const put = (touched) => (v) => { SELLER.wing_ids[s.id] = v; keepSeller(); touched() }, label = t('need.wing')
     out.push({ key: 'wing-' + s.id, title: label, note: isOnly(s) ? null : s.name, done: () => !!SELLER.wing_ids[s.id]?.trim(), body: (touched) => [textBox(SELLER.wing_ids[s.id] ?? '', put(touched), { label: isOnly(s) ? label : `${s.name} ${label}`, 'data-k': 'need-wing-' + s.id }), h('p', { class: 'sub' }, t('need.wing_note'))] })
@@ -44,26 +50,32 @@ function sellerNeeds(stores) {
   return out
 }
 
-/** Answers that belong to this product: its category and what Coupang asks there. `save` keeps the product. */
+/** Answers that belong to this product: its category and what the marketplace asks there. `save` keeps the product. */
 function productNeeds(p, stores, save) {
   const out = []
   for (const market of [...new Set(stores.map((s) => s.market))]) {
     const store = stores.find((s) => s.market === market), look = (p.look ??= {})[market] ??= { found: null, q: '', hits: null }
-    const now = () => p.body.cats[market]
+    const now = () => p.body.cats[market], asks = p.asks?.[market]
+    const again = () => { (p.asks ??= {})[market] = null; draw(); loadAsks(p, store).then(draw) }
     out.push({ key: 'cat-' + market, title: t('need.category'), note: t('market.' + market), done: () => !!now()?.id, body: (touched) => {
       const offered = [...(look.found ?? []), ...(look.hits ?? [])].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
       if (now()?.id && !offered.some((c) => c.id === now().id)) offered.unshift({ ...now(), path: now().path || t('need.category_same') })
-      const choose = (id) => { p.body.cats[market] = offered.find((c) => c.id === id); save(); touched(); if (market === 'coupang') { p.asks = null; draw(); loadAsks(p, store).then(draw) } }
+      const choose = (id) => { for (const [k, c] of Object.entries(p.body.certs)) if (c.kind === 'none' && (k === 'coupang') === (market === 'coupang')) delete p.body.certs[k]; p.body.cats[market] = offered.find((c) => c.id === id); save(); touched(); again() }
       return [look.found === null ? h('p', { class: 'sub going' }, spin(), t('need.guessing')) : look.why && h('p', { class: 'sub' }, look.why),
         offered.length > 0 && radios(`cat-${market}-${p.id}`, now()?.id, offered.map((c) => [c.id, c.path, look.found?.[0]?.id === c.id && t('need.guessed')]), choose),
         h('form', { class: 'find', onsubmit: (e) => { e.preventDefault(); findCategory(p, store, look) } },
           textBox(look.q, (v) => { look.q = v }, { label: t('need.search'), placeholder: t('need.search'), 'data-k': `find-${market}-${p.id}` }), h('button', { class: 'btn', type: 'submit' }, look.busy ? spin() : svg('search'), t('common.search'))),
         look.hits?.length === 0 && h('p', { class: 'sub' }, t('need.no_hits'))]
     } })
-    if (market !== 'coupang') continue
-    if (now()?.id && !p.asks) out.push({ key: 'asks', title: t('need.asks_reading'), note: t('market.coupang'), done: () => false, body: () => spin() })
-    if (p.asks?.trouble) out.push({ key: 'asks', title: t('need.asks_failed'), note: t('market.coupang'), done: () => false, body: () => [h('p', { class: 'sub' }, p.asks.trouble), btn(t('common.retry'), () => { p.asks = null; draw(); loadAsks(p, store).then(draw) })] })
-    const attrs = p.asks?.attrs ?? []
+    const fresh = stores.some((s) => s.market === market && !isThere(p, s))
+    if (market === 'coupang' || fresh) for (const c of asks?.certs ?? []) if (c.must || c.known.some((k) => k.code)) out.push(certNeed(p, market, c, save))
+    if (market !== 'coupang') {
+      if (fresh && p.body.options.length && !p.body.options.some((o) => !o.extra && o.stock > 0)) out.push({ key: 'base', title: t('need.base_option'), note: t('market.' + market), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.base_option_note')), btn(t('need.write'), () => p.saving().then(() => edit(p.id), tell))] })
+      continue
+    }
+    if (now()?.id && !asks) out.push({ key: 'asks', title: t('need.asks_reading'), note: t('market.coupang'), done: () => false, body: () => spin() })
+    if (asks?.trouble) out.push({ key: 'asks', title: t('need.asks_failed'), note: t('market.coupang'), done: () => false, body: () => [h('p', { class: 'sub' }, asks.trouble), btn(t('common.retry'), again)] })
+    const attrs = asks?.attrs ?? []
     for (const a of attrs) {
       const same = (x) => a.group && a.group !== 'NONE' && x.group === a.group
       const set = (touched) => (v) => { p.body.attrs[a.name] = v; save(); touched() }
@@ -73,6 +85,13 @@ function productNeeds(p, stores, save) {
     }
   }
   return out
+}
+function certNeed(p, market, { kind, must, known }, save) {
+  const now = () => p.body.certs[kind] ?? { kind: '', code: '' }, of = (id) => known.find((k) => k.id === id), title = t('need.cert_' + kind)
+  const put = (v) => { p.body.certs[kind] = { ...now(), ...v }; save() }
+  return { key: 'cert-' + kind, title, note: t('market.' + market), done: () => { const c = now(); return c.kind === 'none' || (of(c.kind) ? !of(c.kind).code || !!c.code.trim() : !must) }, body: (touched) => [
+    pickBox(of(now().kind) || now().kind === 'none' || must ? now().kind : 'none', [...(must ? [['', t('common.choose')]] : []), ['none', t('need.cert_none')], ...known.map((k) => [k.id, k.name])], (v) => { put({ kind: v }); draw() }, { label: title, 'data-k': `cert-${p.id}-${kind}` }),
+    of(now().kind)?.code && [textBox(now().code, (v) => { put({ code: v }); touched() }, { label: t('need.cert_code'), placeholder: t('need.cert_code'), maxlength: 60, 'data-k': `code-${p.id}-${kind}` }), h('p', { class: 'sub' }, t('need.cert_note'))]] }
 }
 async function findCategory(p, store, look) {
   if (look.busy || !look.q.trim()) return
@@ -90,7 +109,7 @@ async function loadGuesses(p, stores) {
   for (const s of one) Object.assign(p.look[s.market] ??= { q: '', hits: null }, { found: null, of: p.name })
   if (!one.length) return
   let r = {}
-  const product = { name: p.name, options: p.body.options.map((o) => o.name), description: p.body.desc.slice(0, 600), naver_category: p.body.cats.naver?.path }
+  const product = { name: p.name, options: p.body.options.map(optionName), description: p.body.desc.slice(0, 600), naver_category: p.body.cats.naver?.path }
   try { r = await job('reg.guess', { product, stores: one.map((s) => s.id) }) } catch (e) { r.why = errorText(e) }
   for (const s of one) {
     const got = r[s.id]
@@ -98,7 +117,7 @@ async function loadGuesses(p, stores) {
   }
 }
 async function loadAsks(p, store) {
-  const at = p.body.cats.coupang?.id, failed = (trouble) => ({ attrs: [], notices: [], trouble })
+  const at = p.body.cats[store.market]?.id, failed = (trouble) => ({ attrs: [], notices: [], certs: [], trouble })
   if (!at) return
   let asks
   try {
@@ -106,7 +125,7 @@ async function loadAsks(p, store) {
     const r = await job('reg.asks', { id: p.id, store: store.id })
     asks = r.ok ? r : failed(whyText(r.trouble, store.name).join(' '))
   } catch (e) { asks = failed(errorText(e)) }
-  if (p.body.cats.coupang?.id === at) p.asks = asks
+  if (p.body.cats[store.market]?.id === at) (p.asks ??= {})[store.market] = asks
 }
 const leftIn = (needs) => needs.filter((n) => !n.done()).length
 

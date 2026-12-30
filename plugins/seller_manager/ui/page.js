@@ -55,7 +55,7 @@ async function makeOne() {
       if (b.how === 'naver') { say(t('move.reading')); const p = await bringNaver(b.naver.store, b.naver.rows.find((r) => r.no === b.no)); b.product = p.id }
       if (b.how !== 'photos') { product = await call('reg.get', { id: b.product }); photos = product.body.photos.slice(0, PAGE_PHOTOS) }
       say(t('page.making'))
-      const about = product && { name: product.name, options: product.body.options.map((o) => o.name), description: product.body.desc, origin: product.body.origin }
+      const about = product && { name: product.name, options: product.body.options.map(optionName), description: product.body.desc, origin: product.body.origin }
       const r = await job('page.write', { product: about, say: b.say, photos })
       id = (await call('page.save', { name: product?.name || r.name, kind: 'page', product: product?.id ?? null, body: { photos, sections: r.sections } })).id
     }

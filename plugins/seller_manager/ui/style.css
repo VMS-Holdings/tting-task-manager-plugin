@@ -209,7 +209,10 @@ td.r.num { white-space: nowrap; }
 .opt { border-top: 1px solid var(--line); }
 .opt li { display: grid; grid-template-columns: minmax(0, 1fr) 132px 108px 32px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .opt .h { padding: 6px 0; font-size: 12px; color: var(--ink2); }
-.opt .h span:nth-child(n+2) { text-align: end; padding-inline-end: 12px; }
+.opt .h .r { text-align: end; padding-inline-end: 12px; }
+.opt.pair li { grid-template-columns: repeat(2, minmax(0, 1fr)) 132px 108px 32px; }
+.mix { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.mix .btn { grid-column: 2; justify-self: start; }
 .picked { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dest { border-top: 1px solid var(--line); }
 .dest label { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -302,6 +305,12 @@ td.r.num { white-space: nowrap; }
 .feed { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .feed select.t { width: 140px; height: 32px; font-size: 13px; }
 .paste { display: grid; gap: 8px; justify-items: end; margin-bottom: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 220px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; background: none; font-size: 13px; text-align: start; }
+.chips button:hover { background: var(--hover); }
+.chips button[aria-pressed=true] { border-color: var(--ink); background: var(--selected); font-weight: 600; }
+.chips button > span:last-child { overflow-wrap: anywhere; }
+.chips .tile { flex: none; width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
 .wide { overflow-x: auto; }
 .ladder { max-width: 760px; }
 .ladder:has(th:nth-child(5)) { max-width: none; }
@@ -336,6 +345,8 @@ td.r.num { white-space: nowrap; }
   .list th.r, .list td.r { padding-inline-end: 12px; }
   .cmp :is(th, td):first-child { width: 88px; }
   .opt li { grid-template-columns: minmax(0, 1fr) 96px 84px 32px; }
+  .opt.pair li { grid-template-columns: repeat(2, minmax(0, 1fr)) 96px 84px 32px; }
+  .mix { grid-template-columns: 120px minmax(0, 1fr); }
   .maker { grid-template-columns: minmax(0, 1fr) 240px; }
   .trs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .insp.in { grid-column: 1 / -1; }

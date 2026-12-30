@@ -1,7 +1,7 @@
 // 상품 등록: the list, one product, and sending it to the stores.
 let SELLER = null
 const REG = { list: null, filter: 'all', p: null, scope: null, res: {}, grab: null, live: {} }
-const blankBody = () => ({ photos: [], price: 0, cprice: 0, stock: 100, origin: '', maker: '', option_name: '', options: [], desc: '', html: '', page: { id: 0, photos: [] }, stores: working().map((s) => s.id), cats: {}, attrs: {}, notice_kind: '', notices: {}, source: {}, cost: {} })
+const blankBody = () => ({ photos: [], price: 0, cprice: 0, stock: 100, origin: '', maker: '', option_name: '', option_name2: '', options: [], tags: [], desc: '', html: '', page: { id: 0, photos: [] }, stores: working().map((s) => s.id), cats: {}, attrs: {}, certs: {}, notice_kind: '', notices: {}, source: {}, cost: {} })
 
 async function loadProducts() {
   const r = await call('reg.list')
@@ -134,7 +134,7 @@ async function useItem() {
   i.busy = false
   if (!isAt('register.item')) return
   const made = await edit(0, { name: i.title.slice(0, 100), body: {
-    photos, price: i.naver, cprice: i.coupang === i.naver ? 0 : i.coupang, option_name: i.option_name, options: i.options.map((o) => ({ name: o.name, extra: each(o), stock: 100 })),
+    photos, price: i.naver, cprice: i.coupang === i.naver ? 0 : i.coupang, option_name: i.option_name, option_name2: i.option_name2 ?? '', options: i.options.map((o) => ({ name: o.name, name2: o.name2 ?? '', extra: each(o), stock: 100 })),
     source: { url: i.url, name: i.name, supplier: i.url ? new URL(i.url).hostname.replace(/^(www|detail|item|m)\./, '') : '' }, cost: { goods: i.goods + i.abroad, ship: i.home },
   } })
   if (made) REG.p.touch()
@@ -183,15 +183,55 @@ function photoRow(p) {
     icoBtn('x', t('reg.photo_drop', { n: n + 1 }), () => { list.splice(n, 1); p.touch(); draw() }))),
   list.length < PHOTO_MAX && h('button', { class: 'add', type: 'button', disabled: p.adding, 'data-k': 'photo-add', onclick: async () => { const f = await chooseFiles(PICTURES, true); if (f.length) takePhotos(() => keepFiles(f)) } }, p.adding ? spin() : svg('upload'), t('reg.photo_add')))
 }
+/** A comma inside a number with its unit, as in 1,000ml, parts nothing. */
+const splitWords = (s) => [...new Set(s.split(/(?<!\d),|,(?!\d{3}[^\d\s,])|[，、\n]/).map((w) => w.trim()).filter(Boolean))]
+const valuesOf = (p) => ['name', 'name2'].map((k) => [...new Set(p.body.options.map((o) => (o[k] ?? '').trim()).filter(Boolean))].join(', '))
+const combos = ([one, two]) => { const [a, b] = [one, two].map(splitWords); return a.flatMap((name) => b.length ? b.map((name2) => ({ name, name2 })) : [{ name, name2: '' }]) }
+/** The written values make a list other than the one below. */
+const canMake = (p) => { const made = combos(p.mix ?? valuesOf(p)), has = (o) => p.body.options.some((x) => x.name.trim() === o.name && (x.name2 ?? '').trim() === o.name2); return made.length > 0 && !(made.length === p.body.options.length && made.every(has)) }
+const unmade = (p) => !!p.mix && p.mix.join('|') !== valuesOf(p).join('|') && canMake(p)
+async function makeCombos(p) {
+  const b = p.body, made = combos(p.mix ?? valuesOf(p))
+  if (made.length > OPTION_MAX) return toast(t('error.many_options'), 'info')
+  const names = new Set(made.map(optionName)), lost = b.options.filter((o) => optionName(o) && !names.has(optionName(o)))
+  if (lost.length && !await confirmAsk(t('reg.mix_title'), t('reg.mix_body', { n: lost.length }), t('reg.mix_go'))) return
+  b.options = made.map((o) => ({ extra: 0, stock: 100, ...b.options.find((x) => optionName(x) === optionName(o)), ...o }))
+  p.mix = null
+  p.touch(); draw()
+}
 function optionRows(p) {
-  const o = p.body.options
-  const add = () => { o.push({ name: '', extra: 0, stock: 100 }); p.touch(); draw(); document.querySelector(`[data-k="o-${o.length - 1}"]`)?.focus() }
-  return h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'lab' }, t('reg.options'), h('em', {}, t('common.optional'))), o.length < OPTION_MAX && btn(t('reg.option_add'), add, 'ghost', { icon: 'plus' })),
-    o.length > 0 && [field(t('reg.option_title'), textBox(p.body.option_name, (v) => { p.body.option_name = v; p.touch() }, { id: 'p-oname', placeholder: t('reg.option_title_eg'), maxlength: 25 }), { id: 'p-oname' }),
-      h('ul', { class: 'opt' }, h('li', { class: 'h', 'aria-hidden': 'true' }, h('span', {}, t('reg.option_name')), h('span', {}, t('reg.extra')), h('span', {}, t('reg.stock')), h('span', {})),
-        o.map((x, n) => h('li', {}, textBox(x.name, (v) => { x.name = v; p.touch() }, { label: t('reg.option_name'), 'data-k': 'o-' + n, maxlength: 25 }),
-          numberBox(x.extra, (v) => { x.extra = v ?? 0; delete x.cextra; p.touch() }, { label: `${x.name} ${t('reg.extra')}`, 'data-k': 'oe-' + n }), numberBox(x.stock, (v) => { x.stock = v ?? 0; p.touch() }, { unit: 'common.piece_unit', 'data-k': 'os-' + n, label: `${x.name} ${t('reg.stock')}` }),
-          icoBtn('x', t('reg.option_drop', { name: x.name || n + 1 }), () => { o.splice(n, 1); p.touch(); draw() }))))])
+  const b = p.body, o = b.options, pair = isPair(p), changed = (n = o.length) => { p.mix = null; p.touch(); draw(); document.querySelector(`[data-k="o-${n}"]`)?.focus() }
+  if (!o.length && !p.mix) return h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'lab' }, t('reg.options'), h('em', {}, t('common.optional'))), btn(t('reg.option_add'), () => { p.mix = ['', '']; draw(); byId('p-oname')?.focus() }, 'ghost', { icon: 'plus' })))
+  const mix = () => p.mix ??= valuesOf(p), label = () => { const n = combos(mix()).length; return n ? t('reg.mix', { n }) : t('reg.mix_none') }
+  const live = () => { const go = byId('p-mix'); if (go) { go.disabled = !canMake(p); go.replaceChildren(label()) } }
+  const base = (n) => { const k = ['option_name', 'option_name2'][n], id = ['p-oname', 'p-oname2'][n], title = t(['reg.option_title', 'reg.option_title2'][n])
+    return [textBox(b[k], (v) => { b[k] = v; p.touch() }, { id, label: title, placeholder: t(['reg.option_title_eg', 'reg.option_title2_eg'][n]), maxlength: 25 }),
+      textBox((p.mix ?? valuesOf(p))[n], (v) => { mix()[n] = v; live() }, { label: `${title} ${t('reg.option_values')}`, placeholder: t(['reg.option_values_eg', 'reg.option_values2_eg'][n]), 'data-k': 'mix-' + n })] }
+  const cell = (x, k, n) => textBox(x[k], (v) => { x[k] = v; p.mix = null; p.touch(); valuesOf(p).forEach((words, i) => { const box = document.querySelector(`[data-k="mix-${i}"]`); if (box) box.value = words }); live() }, { label: b[k === 'name' ? 'option_name' : 'option_name2'] || t('reg.option_name'), 'data-k': (k === 'name' ? 'o-' : 'oo-') + n, maxlength: 25 })
+  return h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'lab' }, t('reg.options'), h('em', {}, t('common.optional'))), o.length < OPTION_MAX && btn(t('reg.option_one'), () => { o.push({ name: '', name2: '', extra: 0, stock: 100 }); changed(o.length - 1) }, 'ghost', { icon: 'plus' })),
+    h('div', { class: 'mix' }, h('span', { class: 'sub' }, t('reg.option_title')), h('span', { class: 'sub' }, t('reg.option_values')), base(0), base(1), btn(label(), () => makeCombos(p), '', { id: 'p-mix', disabled: !canMake(p) })),
+    o.length > 0 && h('ul', { class: 'opt' + (pair ? ' pair' : '') }, h('li', { class: 'h', 'aria-hidden': 'true' }, h('span', {}, b.option_name || t('reg.option_name')), pair && h('span', {}, b.option_name2 || t('reg.option_name')), h('span', { class: 'r' }, t('reg.extra')), h('span', { class: 'r' }, t('reg.stock')), h('span', {})),
+      o.map((x, n) => h('li', {}, cell(x, 'name', n), pair && cell(x, 'name2', n),
+        numberBox(x.extra, (v) => { x.extra = v ?? 0; delete x.cextra; p.touch() }, { label: `${optionName(x)} ${t('reg.extra')}`, 'data-k': 'oe-' + n }), numberBox(x.stock, (v) => { x.stock = v ?? 0; p.touch() }, { unit: 'common.piece_unit', 'data-k': 'os-' + n, label: `${optionName(x)} ${t('reg.stock')}` }),
+        icoBtn('x', t('reg.option_drop', { name: optionName(x) || n + 1 }), () => { o.splice(n, 1); changed() })))))
+}
+const TAG_MAX = 10
+function tagRow(p) {
+  const b = p.body
+  const find = async () => {
+    if (!p.name.trim()) return toast(t('error.need_name'), 'info')
+    if (b.tags.length >= TAG_MAX) return toast(t('reg.tags_full', { n: TAG_MAX }), 'info')
+    p.tagging = true; draw()
+    try {
+      const r = await job('reg.tags', { product: { name: p.name, options: b.options.map(optionName), description: b.desc.slice(0, 600), category: b.cats.naver?.path } })
+      // It may have been opened again meanwhile.
+      p.body.tags = [...new Set([...p.body.tags, ...r.tags])].slice(0, TAG_MAX)
+      p.touch()
+    } catch (e) { toast(errorText(e), 'error') }
+    p.tagging = false; draw()
+  }
+  return h('div', { class: 'field' }, h('div', { class: 'row' }, h('label', { class: 'lab', for: 'p-tags' }, t('reg.tags'), h('em', {}, t('common.optional'))), btn(t(p.tagging ? 'reg.tags_finding' : 'reg.tags_ai'), find, 'ghost', { icon: 'sparkles', disabled: p.tagging })),
+    textBox(b.tags.join(', '), (v) => { b.tags = splitWords(v); p.touch() }, { id: 'p-tags', placeholder: t('reg.tags_eg'), disabled: p.tagging }), h('p', { class: 'sub' }, t('reg.tags_note', { n: TAG_MAX })))
 }
 async function draftWords() {
   const p = REG.p
@@ -199,7 +239,7 @@ async function draftWords() {
   if (p.body.desc.trim() && !await confirmAsk(t('reg.draft_title'), t('reg.draft_body'), t('reg.draft_go'))) return
   p.drafting = true; draw()
   try {
-    const r = await job('reg.draft', { product: { name: p.name, options: p.body.options.map((o) => o.name), origin: p.body.origin, maker: p.body.maker, supplier_name: p.body.source?.name, notes: p.body.desc } })
+    const r = await job('reg.draft', { product: { name: p.name, options: p.body.options.map(optionName), origin: p.body.origin, maker: p.body.maker, supplier_name: p.body.source?.name, notes: p.body.desc } })
     p.body.desc = r.text
     p.touch()
   } catch (e) { toast(errorText(e), 'error') }
@@ -224,7 +264,7 @@ async function dropProduct() {
 }
 function regEdit() {
   const p = REG.p, b = p.body, set = (k) => (v) => { b[k] = v; p.touch() }, there = p.listings.filter((l) => ['ok', 'wait'].includes(l.state))
-  const review = () => { const to = b.stores.filter(storeOf); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
+  const review = () => { if (unmade(p)) { byId('p-mix')?.focus(); return toast(t('reg.mix_first'), 'info') } const to = b.stores.filter(storeOf); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
   return [head(t('reg.write'), { back: () => go('register', 'list'), side: (p.id || p.dirty) && btn(t('common.delete'), dropProduct, 'ghost') }), h('div', { class: 'body' }, h('div', { class: 'edit' },
     p.listings.filter((l) => l.words && storeOf(l.store)).map((l) => notice('bad', t(l.state === 'ok' ? 'reg.kept_title' : 'reg.bad_title', { store: storeOf(l.store).name }), t('why.words', { market: t('market.' + l.market), words: l.words }))),
     h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.photos'), h('em', {}, t('reg.photos_note', { n: PHOTO_MAX }))), photoRow(p)),
@@ -232,6 +272,7 @@ function regEdit() {
     h('div', { class: 'two' }, field(t('reg.price'), numberBox(b.price || null, (v) => { b.price = v ?? 0; p.touch() }, { id: 'p-price' }), { id: 'p-price' }), !b.options.length && field(t('reg.stock'), numberBox(b.stock, (v) => { b.stock = v ?? 0; p.touch() }, { id: 'p-stock', unit: 'common.piece_unit' }), { id: 'p-stock' })),
     h('div', { class: 'two' }, field(t('reg.origin'), textBox(b.origin, set('origin'), { id: 'p-origin', placeholder: t('reg.origin_eg') }), { id: 'p-origin' }), field(t('reg.maker'), textBox(b.maker, set('maker'), { id: 'p-maker' }), { id: 'p-maker', note: t('common.optional') })),
     optionRows(p),
+    tagRow(p),
     there.length > 0 && h('p', { class: 'sub' }, t('reg.stock_note')),
     h('div', { class: 'field' }, h('div', { class: 'row' }, h('label', { class: 'lab', for: 'p-desc' }, t('reg.desc')), h('div', { class: 'acts' }, btn(t(p.drafting ? 'reg.drafting' : 'reg.draft'), draftWords, 'ghost', { icon: 'sparkles', disabled: p.drafting }), !b.page.photos.length && btn(t('reg.make_page'), makePage, '', { icon: 'layout-template' }))),
       h('textarea', { class: 't', id: 'p-desc', value: b.desc, disabled: p.drafting, oninput: (e) => set('desc')(e.target.value) }),
@@ -250,12 +291,17 @@ async function openReview(scope) {
   if (REG.p !== p || UI.tab !== 'register') return
   REG.scope = scope
   Object.assign(p, { emptied: false, agreed: { price: b.price, cprice: b.cprice } })
-  p.asks = null
+  p.asks = {}
   go('register', 'review')
   const stores = scope.map(storeOf).filter(Boolean), again = () => { if (REG.p === p && isAt('register.review')) draw() }
-  const naver = working('naver')[0], coupang = stores.find((s) => s.market === 'coupang')
+  const naver = working('naver')[0], ask = ['naver', 'coupang'].map((m) => stores.find((s) => s.market === m)).filter(Boolean)
   const learn = !SELLER.tel && !SELLER.courier && naver ? job('reg.learn', { store: naver.id }).then((r) => { if (r.ok) for (const [k, v] of Object.entries(r.seller)) if (v != null && v !== '' && (SELLER[k] == null || SELLER[k] === '')) SELLER[k] = v; keepSeller() }).catch(() => {}) : null
-  await Promise.all([learn?.then(again), loadGuesses(p, stores).then(again), coupang && loadAsks(p, coupang).then(again)])
+  await Promise.all([learn?.then(again), loadGuesses(p, stores).then(again), ...ask.map((s) => loadAsks(p, s).then(again))])
+}
+/** Options priced further from the product than Naver usually takes. https://support.cafe24.com/hc/ko/articles/7556285062809 */
+const farOptions = (b) => {
+  const [low, high] = b.price < 2000 ? [0, 1] : b.price < 10000 ? [-0.5, 1] : [-0.5, 0.5]
+  return b.options.filter((o) => o.extra < b.price * low || o.extra > b.price * high)
 }
 const reviewNeeds = () => {
   const stores = REG.scope.map(storeOf).filter(Boolean), basics = basicsLeft(REG.p).filter((x) => x !== t('reg.price'))
@@ -288,13 +334,14 @@ function regReview() {
   const price = (s) => s === stores.find((x) => x.market === s.market) ? numberBox(priceAt(p, s.market) || null, (v) => setPrice(s.market, v), { label: `${s.name} ${t('reg.price')}`, 'data-k': 'price-' + s.market }) : h('span', { class: 'num', id: 'price-of-' + s.id }, won(priceAt(p, s.market)))
   const place = (what) => (s) => { const list = s.places[what] ?? [], key = `${s.id}.${what}`; return list.length > 1 ? pickBox(SELLER.places[key] ?? list[0].code, list.map((x) => [x.code, x.name || x.address]), (v) => { SELLER.places[key] = v; keepSeller() }, { label: `${s.name} ${t('stores.' + what)}` }) : list[0]?.name || list[0]?.address || '-' }
   const fee = () => SELLER.ship_fee == null ? '-' : SELLER.ship_fee === 0 ? t('reg.free') : won(SELLER.ship_fee), left = count()
-  const kinds = p.asks?.notices ?? [], kind = kinds.find((k) => k.kind === b.notice_kind) ?? kinds[0]
+  const kinds = p.asks?.coupang?.notices ?? [], kind = kinds.find((k) => k.kind === b.notice_kind) ?? kinds[0]
   return [head(t(stores.length > 1 ? 'reg.review' : 'reg.review_one', { store: stores[0]?.name }), { back: () => go('register', 'edit') }), h('div', { class: 'body' },
     h('section', { class: 'need' }, h('h3', { id: 'need-n', 'aria-live': 'polite' }, left ? t('need.n', { n: left }) : t('need.all')), h('div', { id: 'need-price' }, priceNeed()), needs.map((n) => needItem(n, touched))),
     h('section', { class: 'rest' }, h('h3', { class: 'sec' }, t('reg.as_is')), h('table', { class: 'cmp' }, h('thead', {}, h('tr', {}, h('th', {}), stores.map((s) => h('th', {}, marketName(s.market, s.name))))), h('tbody', {},
       row(t('reg.name'), () => p.name), row(t('reg.price'), price),
-      b.options.length > 0 && row(t('reg.options'), (s) => b.options.slice(0, 6).map((o) => { const x = s.market === 'coupang' ? o.cextra ?? o.extra : o.extra; return o.name + (x ? ` ${x > 0 ? '+' : ''}${won(x)}` : '') }).join(', ') + (b.options.length > 6 ? ` ${t('reg.more', { n: b.options.length - 6 })}` : '')),
+      b.options.length > 0 && row(t('reg.options'), (s) => b.options.slice(0, 6).map((o) => { const x = s.market === 'coupang' ? o.cextra ?? o.extra : o.extra; return optionName(o) + (x ? ` ${x > 0 ? '+' : ''}${won(x)}` : '') }).join(', ') + (b.options.length > 6 ? ` ${t('reg.more', { n: b.options.length - 6 })}` : '')),
       row(t('need.ship_fee'), fee), row(t('stores.ship'), place('ship')), row(t('stores.back'), place('back')), row(t('reg.origin'), () => b.origin)))),
+    stores.some((s) => s.market === 'naver') && farOptions(b).length > 0 && notice('w', t('reg.far_title'), t('reg.far_note', { names: farOptions(b).map(optionName).slice(0, 3).join(', ') })),
     kind && h('details', { class: 'laws' }, h('summary', {}, t('reg.notices')), h('p', { class: 'sub' }, t('reg.notices_note')),
       kinds.length > 1 && field(t('reg.notice_kind'), pickBox(kind.kind, kinds.map((k) => [k.kind, k.kind]), (v) => { b.notice_kind = v; p.touch(); draw() }, { label: t('reg.notice_kind'), 'data-k': 'kind' })),
       kind.rows.map((r) => field(r.name, textBox(b.notices[r.name], (v) => { b.notices[r.name] = v; p.touch() }, { label: r.name, 'data-k': 'nt-' + r.name, placeholder: r.value }))))),

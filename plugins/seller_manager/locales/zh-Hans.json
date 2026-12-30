@@ -42,7 +42,8 @@
     "more": "查看更多",
     "prev": "上一页",
     "next": "下一页",
-    "no_drop": "此页面无法拖放文件。"
+    "no_drop": "此页面无法拖放文件。",
+    "day_unit": "天"
   },
   "stores": {
     "add": "添加店铺",
@@ -253,7 +254,11 @@
     "no_ads": "未找到日期和广告费。",
     "need_courier": "请选择快递公司。",
     "need_tracking": "请检查运单号。",
-    "order_moved": "此订单已不在等待状态。"
+    "order_moved": "此订单已不在等待状态。",
+    "need_base_option": "在 Naver 上架需要一个加价为 0 且有库存的选项。",
+    "need_cert": "请填写平台要求的认证信息。",
+    "store_options": "店铺中的选项结构不同，因此无法发送在此更改的选项。请在店铺中更改选项。撤销此处的选项更改后，其余内容可以发送。",
+    "option_gone": "您在此更改的选项已不在店铺中，可能已在店铺中改名或删除。请在此使用相同的名称，或将其删除。"
   },
   "sell": {
     "one_box": "在 Coupang 为同一箱，需一并选择",
@@ -360,6 +365,8 @@
     "ads_done": "已填入 {store} {from}至{to}的广告费 {amount}",
     "ads_whose": "请选择这是哪个店铺的报告",
     "ads_none": "连接 Coupang 后即可添加广告报告。",
+    "look_at": "要查看的店铺",
+    "all_stores": "全部",
     "gone": "已断开",
     "naver_ads": "{store} 每日广告费",
     "naver_ads_none": "尚未计入",
@@ -394,7 +401,19 @@
     "search": "按类目名称查找",
     "no_hits": "没有该名称的类目。",
     "asks_failed": "无法读取 Coupang 要求填写的项目",
-    "unit": "单位：{units}"
+    "unit": "单位：{units}",
+    "option_same": "互不相同的选项名称",
+    "base_option": "无加价的选项",
+    "base_option_note": "Naver 要求至少有一个加价为 0 且有库存的选项。",
+    "ship_days": "Coupang 发货所需天数",
+    "cert_coupang": "认证",
+    "cert_KC_CERTIFICATION": "KC 认证",
+    "cert_CHILD_CERTIFICATION": "儿童产品认证",
+    "cert_GREEN_PRODUCTS": "环保认证",
+    "cert_CHEMICAL_CERTIFICATION": "日用化学品申报或批准",
+    "cert_none": "不属于认证对象",
+    "cert_code": "认证编号",
+    "cert_note": "标注在产品、包装盒或证书上。"
   },
   "move": {
     "partly": "未能确认全部 Coupang 商品",
@@ -424,7 +443,10 @@
     "send": "上架{n, plural, other {#}}件到 Coupang",
     "sending": "正在上架到 Coupang",
     "sent": "已上架{n, plural, other {#}}件到 Coupang",
-    "stays": "Naver 上的商品保持不变。Coupang 批准后会通知您。"
+    "stays": "Naver 上的商品保持不变。Coupang 批准后会通知您。",
+    "out_extra": "附加商品不会迁移",
+    "out_text": "买家自行填写的选项不会迁移",
+    "out_stock": "Naver 没有各选项库存，因此每个选项都填入了商品总库存"
   },
   "page": {
     "unread": "未能读取此照片中的文字。",
@@ -632,7 +654,27 @@
     "swap_go": "{n, plural, =0 {请选择要替换的店铺} other {在 # 个店铺替换}}",
     "swapping": "替换中",
     "swapped": "详情页已发送",
-    "only_page": "只替换详情页，价格、选项和库存不变"
+    "only_page": "只替换详情页，价格、选项和库存不变",
+    "option_title2": "第二个选择依据（可选）",
+    "option_title2_eg": "例如：尺码",
+    "option_values": "可选值，用逗号分隔",
+    "option_values_eg": "白色, 黑色",
+    "option_values2_eg": "S, M, L",
+    "option_one": "添加一行",
+    "mix": "生成 {n, plural, other {#}} 个选项",
+    "mix_none": "生成选项",
+    "mix_title": "要重新生成选项吗？",
+    "mix_body": "不在这些值中的 {n, plural, other {#}} 个选项会从列表中移除。",
+    "mix_go": "重新生成",
+    "tags": "搜索词",
+    "tags_eg": "洗衣篮, 收纳盒",
+    "tags_ai": "AI 推荐",
+    "tags_finding": "查找中",
+    "tags_note": "用逗号分隔，最多 {n} 个。发送时会去掉空格和符号。",
+    "tags_full": "已有 {n} 个。请先删除一个。",
+    "far_title": "部分选项金额可能被 Naver 拒绝",
+    "far_note": "与售价相比，加价过大：{names}。仍可直接发送。",
+    "mix_first": "请先用填写的选项生成列表。"
   },
   "courier": {
     "cj": "CJ Logistics",

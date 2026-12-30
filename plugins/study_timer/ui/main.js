@@ -2,7 +2,7 @@
 /** What the server says. */
 let S = null
 /** What only the screen knows. */
-const U = { tab: 'timer', days: 14, open: new Set(), pick: null, allSubjects: false, wrote: null, active: true }
+const U = { tab: 'timer', days: 14, open: new Set(), pick: null, allSubjects: false, wrote: null, subjects: false, active: true }
 let turn = 0
 
 function build() {
@@ -37,7 +37,26 @@ function draw() {
   })
   syncWrite()
   drawSubjects()
+  tellPlace()
 }
+/** The two tabs are places, and the subjects over them. The rest that opens at the side is a dialog. */
+const placeOf = () => G ? `${U.tab}/subjects` : U.tab
+let leading = 0
+/** Told where a tab is drawn and where the side opens and closes, but not of what is passed on the way to where the app leads. */
+function tellPlace() { if (!leading) markPlace(placeOf()) }
+onPlace(async (at) => {
+  const [tab, over] = at.split('/'), to = tab === 'stats' ? tab : 'timer', subjects = over === 'subjects'
+  if (!S) return void Object.assign(U, { tab: to, subjects })
+  leading++
+  shutPop()
+  await closePanel()
+  if (!P) {
+    showTab(to)
+    if (subjects) openSubjects()
+  }
+  leading--
+  markPlace(placeOf())
+})
 async function clearSample() {
   const { subjects, entries, mine } = S.sample
   if (!await confirmAsk(t('sample.clear_title'), t('sample.clear_body', { subjects, entries }) + (mine ? ' ' + t('sample.clear_keeps', { mine }) : ''), t('sample.clear'), true)) return
@@ -54,7 +73,7 @@ async function load() {
   const begin = !S
   S = s
   setClock(s.now)
-  if (begin) { build(); put('failed'); tick() }
+  if (begin) { build(); put('failed'); tick(); if (U.subjects) openSubjects() }
   // What was thrown away cannot come back once something else is being timed.
   if (S.running && sayTag === 'discard') unsay()
   draw()
@@ -117,6 +136,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'tick') peek()
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 // WebKit does not focus a pressed button, and the panel has to know where to go back to.
 addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }) }, true)

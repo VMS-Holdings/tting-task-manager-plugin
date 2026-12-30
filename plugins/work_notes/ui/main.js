@@ -37,12 +37,57 @@ async function load() {
   }
   if (S.empty) U.place = 'list'
   if (begin || U.reading === 'away') resume(begin)
+  if (begin) await openLed()
   draw()
   byId('app').hidden = false
   if (!begin) return
   drawComposer()
   if (S.empty && !U.preview) box.focus()
 }
+// ---------- where the person is, for the back and forward of the app ----------
+const LISTS = ['notes', 'tasks', 'trash']
+const listNow = () => U.place === 'trash' ? 'trash' : S.view.tab
+/** The list, and the note at its side. A new note is no place before it is saved, and what is looked for never is. */
+const placeOf = () => listNow() + (N?.id ? `/note-${N.id}` : '')
+let leading = 0
+/** Told wherever the list is drawn, but not of what is passed on the way to where the app leads. */
+function tellPlace() { if (S && !leading) markPlace(placeOf()) }
+onPlace(async (at) => {
+  const [first, over] = at.split('/'), note = Number(/^note-(\d+)$/.exec(over)?.[1]) || null
+  // Without a list it is the tab of the last time, which is saved.
+  const list = LISTS.includes(first) ? first : null
+  if (!S) { U.place = list === 'trash' ? 'trash' : 'list'; U.led = { list, note }; return }
+  leading++
+  // A box that is being written in keeps the list from being drawn.
+  if (byId('main').contains(document.activeElement)) document.activeElement.blur()
+  await closePop()
+  if (!P && (note && N?.id === note || await leavePanel())) {
+    if (N?.id !== note) shutPanel()
+    if (!at || list !== listNow()) await showList(list ?? S.view.tab)
+    if (note && !S.empty) await openNote(note)
+  }
+  leading--
+  tellPlace()
+})
+async function showList(list) {
+  U.menu = null
+  clearFinder()
+  if (list === 'trash') return openTrash()
+  U.place = 'list'
+  U.limit = 200
+  await setView((v) => { v.tab = list })
+}
+/** The place the app gave before anything was read. */
+async function openLed() {
+  const { list, note } = U.led ?? {}
+  U.led = null
+  if (S.empty) return
+  leading++
+  if (list && list !== listNow()) await setView((v) => { v.tab = list })
+  if (note) await openNote(note)
+  leading--
+}
+
 /** Goes on with what was being written. A reading begun before this screen opened is waited for. */
 function resume(begin) {
   const d = S.draft ?? {}
@@ -89,8 +134,10 @@ addEventListener('message', (e) => {
     setTheme(m)
     U.active = m.active !== false
     if (S) drawPreview()
+    placeFrom(m)
     load()
   }
+  if (m.kind === 'route') placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.[0]) fromApp(m.items[0])

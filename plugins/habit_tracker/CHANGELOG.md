@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Write what you did in one line, several things at once if you like. AI splits it by habit with the day and the amount, and you check it before it is saved. When the AI does not answer, simple rules split it instead.

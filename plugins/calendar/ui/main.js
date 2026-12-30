@@ -42,7 +42,18 @@ function draw() {
   drawLists()
   drawOthers()
   drawGrid()
+  markPlace(placeOf())
 }
+/** The month and the week are places. A day, an event and the text open as dialogs over them. */
+const placeOf = () => S.view
+onPlace(async (at) => {
+  const view = ['month', 'week'].includes(at) ? at : null
+  if (!S) { U.view = view; return }
+  await closePanel()
+  if (P) return markPlace(placeOf())
+  U.view = view ?? S.view
+  begin()
+})
 
 /** An answer to an older question never replaces a newer one. */
 async function load() {
@@ -188,8 +199,10 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
+    placeFrom(m)
     begin()
   }
+  if (m.kind === 'route') placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; back() }

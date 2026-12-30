@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- Picking another dashboard while you edit one now saves your changes first and then opens the one you picked. Before, the name and cards of the first one stayed on the screen, and what you changed next was saved to it. When saving fails, the edit stays open.
+- An alert that the app opens directly is listed once instead of twice, and an open alert from before the chosen period no longer closes by itself.
+
 ## 0.4.1
 
 - Inquiries written in Japanese or Chinese now get a reply draft when your documents hold the answer. Before, the documents were found but the draft was always dropped, because these languages put no spaces between words.

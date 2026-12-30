@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "paper": {
+      "title": "One report per student",
+      "body": "A month of attendance, test scores and your comments on a single page. Save it as an image and send it to parents."
+    },
+    "write": {
+      "title": "Write comments",
+      "body": "AI drafts a comment for each student from their attendance and scores. You just read and polish."
+    },
+    "check": {
+      "title": "Use the sheet you already have",
+      "body": "Every school has its own marks, like ○, △ and ×. AI suggests what they mean, and you confirm and import."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Drop an attendance or score file in ‘Import’",
+      "body": "It reads Excel and CSV files. You can also copy a table and paste it."
+    },
+    "check": {
+      "title": "Confirm what AI suggests, then import",
+      "body": "Marks it isn’t sure about show ‘Confirm’. If the meaning is wrong, change it right there."
+    },
+    "finish": {
+      "title": "Polish the comments and press ‘Finish’",
+      "body": "Then press ‘Save all’ to get one image per student in a single zip file."
+    }
+  },
+  "flow": {
+    "from": {
+      "files": {
+        "title": "Attendance and score sheets",
+        "body": "Excel, CSV or a copied table"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Match columns and marks"
+      },
+      "count": {
+        "title": "Count attendance and class averages"
+      },
+      "draft": {
+        "title": "Draft a comment for each student"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "One page per student",
+        "body": "Records stay on this computer"
+      }
+    }
+  }
+}

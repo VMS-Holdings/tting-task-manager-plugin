@@ -123,7 +123,7 @@ function drawOthers() {
         gone && h('button', { type: 'button', class: 'link under', 'data-f': 'get' + o.id, onclick: () => post({ kind: 'go', route: { screen: 'plugins', key: o.id } }) }, t('other.none')),
         waiting && h('span', { class: 'hint under' }, t('other.waiting')),
         !waiting && o.shown && o.status === 'failed' && h('span', { class: 'under failed' }, t('other.failed'), link(t('other.retry'), () => retry(o.id), { 'data-f': 'retry' + o.id })),
-        o.shown && o.partial && h('span', { class: 'hint under' }, t('other.partial')))
+        o.shown && o.partial && h('span', { class: 'hint under' }, t(o.id === 'content_calendar' ? 'other.partial_posts' : 'other.partial')))
     }),
   ])
 }

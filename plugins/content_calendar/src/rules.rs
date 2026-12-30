@@ -105,6 +105,12 @@ pub fn whole(parts: &[String]) -> String {
     parts.join("\n\n")
 }
 
+/// Whether the service has this box for the kind.
+pub fn has_field(service: &Value, kind_id: &str, id: &str) -> bool {
+    let field = service["extra"].as_array().into_iter().flatten().find(|f| f["id"] == id);
+    field.is_some_and(|f| f["kinds"].as_array().is_none_or(|k| k.contains(&kind(service, kind_id)["id"])))
+}
+
 /// Why this cannot go on the schedule: `(problem.<key>, number)`. `files` are the kinds of the attached files, in order.
 pub fn problems(service: &Value, kind_id: &str, parts: &[String], extra: &Map<String, Value>, files: &[&str]) -> Vec<(String, usize)> {
     let mut found: Vec<(String, usize)> = vec![];

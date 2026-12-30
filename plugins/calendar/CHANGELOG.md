@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Posts you planned in Content calendar now show on the calendar at the time they are to go up, in this computer's time zone. A post for several channels at the same time is shown once, with its channels. Click one to open Content calendar. It can be turned off.
+- Posts already up, drafts without a time and ideas are left out. A draft with a time is marked as a draft. When Content calendar is not installed, the rest of the calendar works as before.
+- When you ask for a look at the next 7 days, the titles of these posts, or the first words of those without a title, go to the AI model too, with their dates and times. The channels do not. Turn Content calendar off to leave them out.
+- Several dates of one place on the same day are now in the order of their times.
+
 ## 0.1.2
 
 - Application deadlines, tests, interviews and results from Job applications, and the due dates of money clients owe you from Quotes and Invoices, now show on the calendar. Click one to open where it came from. Each can be turned off.

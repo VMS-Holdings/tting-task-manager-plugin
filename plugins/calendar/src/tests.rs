@@ -431,6 +431,12 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
             { "id": "4-1", "name": "가나상사", "date": "2027-01-02", "amount": 1_200_000, "currency": "KRW" },
             { "id": "5-1", "name": "금액 없음", "date": "2027-01-02", "amount": null, "currency": "KRW" },
         ] }),
+        ("host.plugins.call", "share.dates", "content_calendar") => json!({ "more": args["from"] == "2026-12-31T00:00:00Z", "dates": [
+            { "id": "11", "at": "2027-01-01T12:30:00Z", "draft": false, "title": "겨울 메뉴", "channels": ["Instagram", "X"] },
+            { "id": "12", "at": "2027-01-01T12:10:00Z", "draft": true, "title": "하루  정리", "channels": [] },
+            { "id": "13", "at": "2027-01-01T12:20:00Z", "draft": false, "title": null, "channels": ["Threads"] },
+            { "id": "14", "at": "내일", "draft": false, "title": "이상한 때", "channels": [] },
+        ] }),
         ("host.model_json", ..) => Value::Null,
         _ => return Err(format!("unexpected {method} {p}")),
     })
@@ -438,7 +444,7 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
 
 fn read_others(app: &App) -> Vec<String> {
     let read = |id: &str| call(app, "others.read", json!({ "id": id, "from": "2026-11-29", "to": "2027-01-02" }))["status"].as_str().unwrap().to_string();
-    ["tasks", "subscriptions", "work_notes", "class_timetable", "job_applications", "quotes_invoices"].into_iter().map(read).collect()
+    ["tasks", "subscriptions", "work_notes", "class_timetable", "job_applications", "quotes_invoices", "content_calendar"].into_iter().map(read).collect()
 }
 
 #[test]
@@ -453,7 +459,7 @@ fn gathers_dates_of_other_places() {
         places(method, p)
     });
     let rev = call(&app, "rev", json!({}))["rev"].clone();
-    assert_eq!(read_others(&app), ["ok"; 6]);
+    assert_eq!(read_others(&app), ["ok"; 7]);
     lock(&months).sort();
     assert_eq!(*lock(&months), ["2026-11", "2026-12", "2027-01"]);
     assert_eq!(call(&app, "others.read", json!({ "id": "tasks" })), json!({ "status": "ok", "changed": false }));
@@ -491,7 +497,7 @@ fn keeps_what_was_read_when_a_place_fails() {
         _ => Ok(json!({ "items": "모양이 다름" })),
     });
     let since = Instant::now();
-    assert_eq!(read_others(&app), ["failed", "none", "failed", "failed", "failed", "failed"]);
+    assert_eq!(read_others(&app), ["failed", "none", "failed", "failed", "failed", "failed", "failed"]);
     assert!(since.elapsed() < Duration::from_millis(1500));
     assert_eq!((of("tasks"), of("subscriptions"), of("work_notes")), (("failed".into(), 2), ("none".into(), 0), ("failed".into(), 1)));
     stand_in(&app, |_, _| panic!("a place that is off is not asked"));
@@ -499,7 +505,7 @@ fn keeps_what_was_read_when_a_place_fails() {
     assert_eq!(call(&app, "others.read", json!({ "id": "tasks" })), json!({ "status": "off", "changed": false }));
     stand_in(&app, |method, p| if method == "host.call" { Ok(Value::Null) } else { Err(format!("plugin {} is not running", p["id"])) });
     call(&app, "show", json!({ "id": "tasks", "on": true }));
-    assert_eq!(read_others(&app), ["ok", "none", "none", "none", "none", "none"]);
+    assert_eq!(read_others(&app), ["ok", "none", "none", "none", "none", "none", "none"]);
 }
 
 #[test]
@@ -527,6 +533,46 @@ fn shows_applications_and_money_to_come() {
     call(&app, "show", json!({ "id": "job_applications", "on": false }));
     let left = call(&app, "state", json!({}));
     assert!(left["items"].as_object().unwrap().keys().all(|k| !k.starts_with("job_applications")));
+}
+
+#[test]
+fn shows_posts_to_go_up_by_the_clock_of_this_computer() {
+    let app = App::test("ko");
+    let asked = Arc::new(Mutex::new(vec![]));
+    let spans = asked.clone();
+    stand_in(&app, move |method, p| {
+        if p["id"] == "content_calendar" {
+            lock(&spans).push(format!("{} {}", p["args"]["from"].as_str().unwrap(), p["args"]["to"].as_str().unwrap()));
+        }
+        places(method, p)
+    });
+    read_others(&app);
+    lock(&asked).sort();
+    assert_eq!(*lock(&asked), ["2026-10-31T00:00:00Z 2026-12-02T00:00:00Z", "2026-11-30T00:00:00Z 2027-01-02T00:00:00Z", "2026-12-31T00:00:00Z 2027-02-02T00:00:00Z"]);
+    let state = call(&app, "state", json!({}));
+    let here = day::wall("2027-01-01T12:30:00Z", &chrono::Local).unwrap();
+    let post = &state["items"]["content_calendar|11"];
+    assert_eq!((&post["start"], &post["at"]), (&json!(day::write(here.date())), &json!(day::write_time(day::minutes(here)))));
+    assert_eq!((&post["title"], &post["kind"], &post["deadline"], &post["place"]), (&json!("겨울 메뉴"), &json!("start"), &json!(false), &json!("Instagram, X")));
+    assert_eq!(post["open"], json!({ "kind": "go", "route": { "screen": "plugin", "key": "content_calendar" } }));
+    let on_the_day: Vec<String> = titles(&state, &day::write(here.date())).into_iter().filter(|t| ["초안 · 하루 정리", "글 없는 게시물", "겨울 메뉴"].contains(&t.as_str())).collect();
+    assert_eq!(on_the_day, ["초안 · 하루 정리", "글 없는 게시물", "겨울 메뉴"], "in the order of their times");
+    assert_eq!((&state["others"][6]["n"], &state["others"][6]["partial"]), (&json!(3), &json!(true)));
+
+    let seen = view(&app, json!({ "from": "2026-12-31", "to": "2027-01-02" }));
+    let told = seen["items"].as_array().unwrap().iter().find(|i| i["key"] == "content_calendar|11").unwrap().clone();
+    assert_eq!((&told["start_time"], &told["place"]), (&post["at"], &json!("Instagram, X")));
+    call(&app, "show", json!({ "id": "content_calendar", "on": false }));
+    assert!(call(&app, "state", json!({}))["items"].as_object().unwrap().keys().all(|k| !k.starts_with("content_calendar")));
+}
+
+#[test]
+fn reads_a_moment_in_any_zone() {
+    let hours = |h: i32| chrono::FixedOffset::east_opt(h * 3600).unwrap();
+    let at = |h: i32| day::wall("2026-12-31T20:00:00Z", &hours(h)).unwrap().to_string();
+    assert_eq!([at(9), at(0), at(-5), at(14)], ["2027-01-01 05:00:00", "2026-12-31 20:00:00", "2026-12-31 15:00:00", "2027-01-01 10:00:00"]);
+    assert_eq!(day::wall("2026-12-31T20:00:00+09:00", &hours(0)).unwrap().to_string(), "2026-12-31 11:00:00");
+    assert_eq!(day::wall("2026-12-31 20:00", &hours(0)), None);
 }
 
 #[test]

@@ -110,14 +110,14 @@ impl Item {
         self.last() > self.start && self.span(self.start).is_none_or(|(a, b)| b - a >= DAY)
     }
 
-    /// Its place in a day: several days, all day, other places without a time, then by the clock.
+    /// Its place in a day: several days, all day, other places without a start and an end, then by the clock.
     fn rank(&self, on: NaiveDate) -> (u8, i64, i64) {
         let place = SOURCES.iter().position(|x| x.id == self.source);
         match (self.time, place) {
             _ if self.long() => (0, day::days(on, self.start), -day::days(self.start, self.last())),
             (Some((from, _)), _) => (3, if self.start < on { 0 } else { from }, 0),
             (None, None) => (1, 0, 0),
-            (None, Some(n)) => (2, n as i64, 0),
+            (None, Some(n)) => (2, n as i64, self.at.unwrap_or(-1)),
         }
     }
 

@@ -19,6 +19,7 @@ mod posts;
 mod rpc;
 mod rules;
 mod sample;
+mod share;
 mod shelf;
 #[cfg(test)]
 mod tests;

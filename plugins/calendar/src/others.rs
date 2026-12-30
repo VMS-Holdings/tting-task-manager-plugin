@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::rpc::{Out, lock};
 use crate::{day, db};
-use chrono::NaiveDate;
+use chrono::{Local, NaiveDate};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -29,13 +29,14 @@ pub struct Source {
 }
 
 /// In the order of the screen.
-pub const SOURCES: [Source; 6] = [
+pub const SOURCES: [Source; 7] = [
     Source { id: "tasks", deadlines: true, home: "the app's own task list", by_month: false, read: tasks },
     Source { id: "subscriptions", deadlines: false, home: "the Subscriptions plugin", by_month: true, read: subscriptions },
     Source { id: "work_notes", deadlines: true, home: "the Work notes plugin", by_month: false, read: work_notes },
     Source { id: "class_timetable", deadlines: true, home: "the Class timetable plugin", by_month: false, read: class_timetable },
     Source { id: "job_applications", deadlines: true, home: "the Job applications plugin", by_month: false, read: job_applications },
     Source { id: "quotes_invoices", deadlines: false, home: "the Quotes and Invoices plugin", by_month: false, read: quotes_invoices },
+    Source { id: "content_calendar", deadlines: false, home: "the Content calendar plugin", by_month: true, read: content_calendar },
 ];
 
 pub fn source(id: &str) -> Option<&'static Source> {
@@ -300,6 +301,23 @@ fn job_applications(ask: &Asker, _: &str) -> Result<Found, String> {
         }
     };
     Ok(Found { dates: list(&answer["dates"], "dates")?.iter().filter_map(row).collect(), partial: false })
+}
+
+fn content_calendar(ask: &Asker, month: &str) -> Result<Found, String> {
+    let first = day::read(&format!("{month}-01")).ok_or("not a month")?;
+    let next = day::in_month(day::month_index(first) + 1, 1).ok_or("not a month")?;
+    // A day more on each side holds the month in every time zone.
+    let edge = |d: NaiveDate, by: i64| format!("{}T00:00:00Z", day::write(day::plus(d, by)));
+    let answer = ask.plugin("content_calendar", "share.dates", json!({ "from": edge(first, -1), "to": edge(next, 1) }))?;
+    let row = |v: &Value| {
+        let at = day::wall(v["at"].as_str()?, &Local)?;
+        let name = words(&v["title"]).unwrap_or_else(|| ask.title("from.untitled", String::new()));
+        let title = if v["draft"] == true { ask.title("from.draft", name) } else { name };
+        let place = v["channels"].as_array().into_iter().flatten().filter_map(words).collect::<Vec<_>>().join(", ");
+        Some(Dated { kind: "start", place, ..Dated::new(source("content_calendar")?, id(&v["id"])?, title, at.date(), Some(day::minutes(at)), None) })
+    };
+    let dates = list(&answer["dates"], "dates")?.iter().filter_map(row).filter(|d| day::write(d.date).starts_with(month)).collect();
+    Ok(Found { dates, partial: answer["more"] == true })
 }
 
 fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {

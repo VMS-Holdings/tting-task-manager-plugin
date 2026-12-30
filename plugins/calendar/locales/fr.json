@@ -104,12 +104,14 @@
     "class_timetable": "Cours",
     "job_applications": "Candidatures",
     "quotes_invoices": "Devis et factures",
+    "content_calendar": "Calendrier de contenu",
     "count": "{n, plural, one {# date} many {# dates} other {# dates}} sur cette période",
     "none": "Installer pour l’afficher ici",
     "failed": "Lecture impossible",
     "retry": "Réessayer",
     "waiting": "Lecture en cours",
-    "partial": "Affichage partiel à cause du filtre de Notes de travail"
+    "partial": "Affichage partiel à cause du filtre de Notes de travail",
+    "partial_posts": "Affichage partiel : il y a trop de publications"
   },
   "grid": {
     "more": "{n, plural, one {# de plus} many {# de plus} other {# de plus}}",
@@ -203,7 +205,9 @@
     "fixed": "Impossible de la modifier ici. Changez-la dans sa source et le calendrier suivra.",
     "prepare_title": "Préparer : {title}",
     "apply": "{name} : date limite",
-    "owes": "{name} : à recevoir"
+    "owes": "{name} : à recevoir",
+    "draft": "Brouillon · {name}",
+    "untitled": "Publication sans texte"
   },
   "write": {
     "title": "Coller un texte",

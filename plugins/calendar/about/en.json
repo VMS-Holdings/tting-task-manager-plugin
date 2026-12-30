@@ -35,7 +35,7 @@
       },
       "others": {
         "title": "Dates from other sources",
-        "body": "Tasks, subscription payments, Work notes, Timetable, applications, money owed. Read only"
+        "body": "Tasks, subscription payments, Work notes, Timetable, applications, money owed, posts. Read only"
       }
     },
     "work": {

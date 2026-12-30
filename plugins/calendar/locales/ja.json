@@ -102,12 +102,14 @@
     "class_timetable": "時間割",
     "job_applications": "応募管理",
     "quotes_invoices": "見積と請求",
+    "content_calendar": "コンテンツカレンダー",
     "count": "この期間に{n, plural, other {#件}}",
     "none": "インストールすると表示されます",
     "failed": "読み込めませんでした",
     "retry": "再試行",
     "waiting": "読み込み中",
-    "partial": "業務ノートの絞り込みにより、一部だけ表示しています"
+    "partial": "業務ノートの絞り込みにより、一部だけ表示しています",
+    "partial_posts": "投稿が多いため、一部だけ表示しています"
   },
   "grid": {
     "more": "{n, plural, other {ほか#件}}",
@@ -196,7 +198,9 @@
     "fixed": "ここでは変更できません。元の画面で変更すると、カレンダーにも反映されます。",
     "prepare_title": "準備：{title}",
     "apply": "{name} 応募締切",
-    "owes": "{name} 入金予定"
+    "owes": "{name} 入金予定",
+    "draft": "下書き · {name}",
+    "untitled": "本文のない投稿"
   },
   "write": {
     "title": "文章から追加",

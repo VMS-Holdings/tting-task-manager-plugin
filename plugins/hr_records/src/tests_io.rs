@@ -860,3 +860,23 @@ fn a_day_without_a_year_is_not_put_a_year_back() {
         assert_eq!(hire(note, date, quote), date, "{note}");
     }
 }
+
+#[test]
+fn other_plugins_get_who_is_employed_and_nothing_private() {
+    let app = App::test("ko");
+    call(&app, "sample.load", json!({}));
+    let given = |app: &App| call(app, "share.staff", json!({}))["people"].as_array().unwrap().clone();
+    assert!(given(&app).is_empty(), "the sample stays here");
+    let team = call(&app, "org.add", json!({ "name": "영업팀", "parent": 1 }))["id"].clone();
+    call(&app, "register", json!({ "rows": [
+        { "kind": "hire", "said": "한서윤", "name": "한서윤", "date": "2026-01-05", "set": { "org": 1 }, "email": "a@example.com", "phone": "010-0000-0000", "memo": "비밀" },
+    ] }));
+    let id = given(&app)[0]["id"].as_str().unwrap().parse::<i64>().unwrap();
+    assert_eq!(given(&app)[0]["dept"], Value::Null, "the company is no department");
+    for row in [json!({ "kind": "change", "date": "2026-06-01", "set": { "org": team } }), json!({ "kind": "leave", "date": "2026-07-01", "leave": "sick", "until": "2026-07-31", "reason": "수술" }), json!({ "kind": "exit", "date": "2027-01-31", "reason": "이직" })] {
+        let mut row = row;
+        (row["person"], row["said"]) = (json!(id), json!("한서윤"));
+        call(&app, "register", json!({ "rows": [row] }));
+    }
+    assert_eq!(given(&app), [json!({ "id": id.to_string(), "name": "한서윤", "dept": "영업팀", "joined": "2026-01-05", "left": "2027-01-31" })]);
+}

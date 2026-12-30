@@ -3,7 +3,7 @@ use crate::host::Host;
 use crate::record::{self, Rec};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, user};
 use crate::text::Texts;
-use crate::{book, day, db, draft, export, form, leave, reader, review, sample, setup, staff, state, tools};
+use crate::{book, day, db, draft, export, form, hr, leave, reader, review, sample, setup, share, staff, state, tools};
 use chrono::NaiveDateTime;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -38,7 +38,8 @@ pub struct App {
 pub const METHODS: &[&str] = &[
     "state", "rev", "record.save", "record.delete", "record.restore", "staff.save", "staff.peek", "staff.delete", "leave.check", "leave.save", "leave.decide", "adjust.save",
     "adjust.delete", "adjust.restore", "holiday.save", "holiday.delete", "seen", "settings.save", "input.save", "read", "read.file", "read.stop", "read.resume", "draft.set",
-    "draft.link", "draft.drop", "draft.clear", "draft.apply", "undo", "review", "export", "sample.load", "sample.clear",
+    "draft.link", "draft.drop", "draft.clear", "draft.apply", "undo", "review", "export", "sample.load", "sample.clear", "hr.read", "hr.take",
+    "share.month_work",
 ];
 
 impl App {
@@ -194,6 +195,9 @@ impl App {
             "export" => export::write(self, args, now),
             "sample.load" => self.write(|c| sample::load(c, &e.texts, &e.lang, now)),
             "sample.clear" => self.clear_sample(),
+            "hr.read" => hr::read(self, now),
+            "hr.take" => self.weigh(args, |c| hr::take(c, args, now)),
+            "share.month_work" => share::month_work(self, args, now),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

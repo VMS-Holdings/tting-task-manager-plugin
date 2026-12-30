@@ -14,6 +14,7 @@ mod private;
 mod reader;
 mod rpc;
 mod sample;
+mod share;
 mod state;
 mod table;
 #[cfg(test)]

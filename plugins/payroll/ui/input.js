@@ -1,7 +1,7 @@
 // Putting the month's records in: the text or the file, the table to check before anything is saved, and the table to type in.
 const TEXT_MAX = 4000, FILE_MAX = 2 * 1024 * 1024, ROWS_FIRST = 60
 /** By month: `open` what the person chose, `text` what they typed. `late` is the last change of a row still on its way. */
-const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), same: false, columns: null, max: ROWS_FIRST, month: '' }
+const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), same: false, columns: null, max: ROWS_FIRST, month: '', work: null, told: null }
 const inputBox = h('textarea', { id: 'input-text', rows: 5, spellcheck: 'false' })
 const inputFile = filePicker('input-file', (f) => openFile(f))
 
@@ -47,7 +47,7 @@ function drawInput() {
   if (!dialogs.length) document.body.classList.toggle('held', cover)
   if (!show('input', on)) return
   const l = S.ledger, d = l.draft, busy = reading()
-  if (Inp.month !== l.month) { Object.assign(Inp, { month: l.month, bad: null, file: null, same: false, columns: null, max: ROWS_FIRST }); for (const x of [Inp.editing, Inp.shut, Inp.rows]) x.clear() }
+  if (Inp.month !== l.month) { askWork(l.month); Object.assign(Inp, { month: l.month, work: null, told: null, bad: null, file: null, same: false, columns: null, max: ROWS_FIRST }); for (const x of [Inp.editing, Inp.shut, Inp.rows]) x.clear() }
   if (inputBox.value !== inputText()) inputBox.value = inputText()
   inputBox.readOnly = busy
   inputBox.placeholder = t('input.placeholder')
@@ -61,7 +61,8 @@ function drawInput() {
 }
 function drawReading() {
   const d = S.ledger.draft, busy = reading(), text = inputText(), over = overText(text), failed = S.jobs.read?.error
-  paint('input-acts', [busy, !!d, !text.trim(), over > 0], () => [
+  paint('input-acts', [busy, !!d, !text.trim(), over > 0, !!Inp.work], () => [
+    Inp.work && btn(t('hours.take'), takeWork, '', { id: 'input-work', disabled: busy }),
     btn([svg('file', 15), t('input.file')], () => inputFile.click(), '', { disabled: busy, title: t('input.file_hint'), 'data-key': 'pick-file' }),
     btn(t('input.hand'), openHand, '', { id: 'input-hand' }), h('span', { class: 'gap' }),
     busy ? btn(t('common.stop'), () => once('stop', () => change('read.stop', { month: S.ledger.month })), '', { id: 'input-stop' }) : btn(t('input.read'), readText, d ? '' : 'accent', { id: 'input-read', disabled: !text.trim() || over > 0 })])
@@ -90,6 +91,34 @@ function readText() {
   Inp.text[S.ledger.month] = text
   Inp.file = null
   return startRead({ text })
+}
+/** Whether the attendance plugin has the month. In the background: the screen does not wait for it. */
+async function askWork(month) {
+  let work = null
+  try { work = await call('hours.read', { month }) } catch (e) { console.error(e) }
+  if (Inp.month !== month) return
+  Inp.work = work
+  if (S.ledger?.month === month && inputOpen()) drawReading()
+}
+const takeWork = () => once('read', async () => {
+  const { month } = S.ledger, el = byId('input-work')
+  if (reading() || !await mayReplace()) return
+  el?.replaceChildren(spin(), t('hours.take'))
+  Object.assign(Inp, { bad: null, file: null, same: false, columns: null, max: ROWS_FIRST })
+  for (const x of [Inp.editing, Inp.shut]) x.clear()
+  Inp.text[month] = ''
+  try {
+    await call('hours.read', { month })
+    await change('hours.take', { month })
+  } catch (e) { Inp.bad = errorText(e); drawReading() } finally { el?.replaceChildren(t('hours.take')) }
+})
+const TOLD = ['leave', 'other_leave', 'absent', 'nights', 'leave_worked', 'missing']
+function drawWork({ until, read_on, people }) {
+  const open = Inp.told ?? people.length <= 5
+  const line = (p) => h('li', {}, h('b', {}, p.name), ' ', [t('hours.worked', { time: `${Math.floor(p.worked / 60)}:${two(p.worked % 60)}` }), ...TOLD.filter((k) => p[k] > 0).map((k) => t('hours.' + k, { n: p[k] }))].join(' · '))
+  return [h('p', { class: 'hint' }, sentences(t('hours.by'), until && t('hours.until', { date: dayText(until) }))), read_on && h('p', { class: 'note' }, t('hr.read_on', { date: dayText(read_on) })),
+    people.length > 0 && [h('button', { type: 'button', class: 'btn quiet small', 'data-key': 'told', 'aria-expanded': String(open), onclick: () => { Inp.told = !open; drawDraft() } }, h('span', { class: 'turn' + (open ? ' on' : '') }, svg('right', 14)), t('hours.told', { n: people.length })),
+      open && h('div', { class: 'told' }, h('p', { class: 'hint' }, t('hours.told_hint')), h('ul', {}, people.map(line)))]]
 }
 async function openFile(f) {
   if (!S.ledger) return
@@ -125,10 +154,11 @@ function drawDraft() {
   if (!d) return Inp.rows.clear()
   const same = d.rows.filter((r) => r.state === 'same' && !Inp.editing.has(r.id)), seen = d.rows.filter((r) => Inp.same || !same.includes(r)), shown = seen.slice(0, Inp.max)
   const columns = d.columns && (Inp.columns ?? !d.rows.length)
-  paint('draft-head', [d.by, d.dropped, d.nothing, d.unread, d.columns, d.choices, columns, d.rows.length], () => [
+  paint('draft-head', [d.by, d.dropped, d.nothing, d.unread, d.columns, d.choices, columns, d.rows.length, d.notes, Inp.told], () => [
     d.rows.length > 0 && h('h3', {}, t('input.check')),
     d.by === 'table' && h('p', { class: 'hint' }, t('input.by_table')),
-    !d.rows.length && h('p', {}, t(d.by === 'table' ? 'input.no_rows' : 'input.nothing')),
+    d.by === 'attendance' && drawWork(d.notes),
+    !d.rows.length && h('p', {}, t(d.by === 'attendance' ? 'hours.nothing' : d.by === 'table' ? 'input.no_rows' : 'input.nothing')),
     d.dropped > 0 && h('p', { class: 'hint' }, t('input.dropped', { n: d.dropped })),
     d.unread?.length > 0 && h('p', { class: 'hint' }, t('input.unread', { names: d.unread.join(', ') })),
     d.columns && [h('button', { type: 'button', class: 'btn quiet small', 'data-key': 'columns', 'aria-expanded': String(columns), onclick: () => { Inp.columns = !columns; drawDraft() } }, h('span', { class: 'turn' + (columns ? ' on' : '') }, svg('right', 14)), t('input.columns')), columns && drawColumns(d)]])

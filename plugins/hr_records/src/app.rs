@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock};
 use crate::text::Texts;
 use crate::words::Say;
-use crate::{db, draft, edit, export, notice, sample, state, tools};
+use crate::{db, draft, edit, export, notice, sample, share, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -70,6 +70,7 @@ pub const METHODS: &[&str] = &[
     "settings.set",
     "sample.load",
     "sample.clear",
+    "share.staff",
 ];
 
 impl App {
@@ -207,6 +208,7 @@ impl App {
             "export" => export::export(self, args),
             "sample.load" => sample::load(self),
             "sample.clear" => sample::clear(self, args),
+            "share.staff" => share::staff(self),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

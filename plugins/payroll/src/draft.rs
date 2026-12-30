@@ -7,7 +7,7 @@ use crate::ledger::{self, Ledger, check_value};
 use crate::rpc::{Fault, Out, Rpc, s, user};
 use crate::say::{Say, hundredths, wire};
 use crate::table::{self, Table, key};
-use crate::{day, db};
+use crate::{day, db, hours};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -37,6 +37,8 @@ pub struct Row {
     pub ask_who: bool,
     /// The value is not in the quote.
     pub ask_value: bool,
+    /// The id of the person in the attendance plugin. A name alone does not say who that is.
+    pub theirs: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -44,7 +46,7 @@ pub struct Row {
 pub struct Draft {
     /// Of one reading.
     pub key: String,
-    /// `model` or `table`.
+    /// `model`, `table` or `attendance`.
     pub by: String,
     pub text: String,
     /// Left out because their quotes are not in the text.
@@ -52,6 +54,8 @@ pub struct Draft {
     pub table: Option<Table>,
     /// What each column of the table is read as.
     pub uses: Vec<String>,
+    /// What the attendance plugin tells besides the rows.
+    pub notes: Value,
     pub rows: Vec<Row>,
 }
 
@@ -193,6 +197,7 @@ fn who(r: &Row, here: &Names, all: &Names) -> (Option<i64>, Vec<i64>, Option<Fix
     }
     let found = here.named(&r.said);
     match found[..] {
+        [p] if !r.theirs.is_empty() => (Some(p.id), vec![p.id], fix("sure_who")),
         [p] => (Some(p.id), vec![], None),
         [] => match all.named(&r.said)[..] {
             [p] => (Some(p.id), vec![], fix("not_here")),
@@ -205,9 +210,9 @@ fn who(r: &Row, here: &Names, all: &Names) -> (Option<i64>, Vec<i64>, Option<Fix
 fn judge<'a>(d: &'a Draft, book: &'a Book, l: &Ledger, e: &Entries) -> Vec<Judged<'a>> {
     let (here, all) = (Names::here(book, l), Names::new(book.staff.iter(), book));
     // A table has several rows for each name.
-    let mut known: BTreeMap<(&str, Option<i64>, bool), (Option<i64>, Vec<i64>, Option<Fix>)> = BTreeMap::new();
+    let mut known: BTreeMap<(&str, &str, Option<i64>, bool), (Option<i64>, Vec<i64>, Option<Fix>)> = BTreeMap::new();
     let one = |row: &'a Row| {
-        let (staff, candidates, mut fix) = known.entry((&row.said, row.staff, row.ask_who)).or_insert_with(|| who(row, &here, &all)).clone();
+        let (staff, candidates, mut fix) = known.entry((&row.said, &row.theirs, row.staff, row.ask_who)).or_insert_with(|| who(row, &here, &all)).clone();
         let item = row.item.and_then(|id| book.item(id)).filter(|i| i.active && i.kind.entered());
         let was = staff.zip(item).and_then(|(p, i)| e.records.get(&(p, i.id))).map_or(0, |r| r.value);
         let mut value = 0;
@@ -311,7 +316,7 @@ pub fn view(book: &Book, l: &Ledger, e: &Entries, sheet: &Sheet, say: &Say) -> V
         })
     };
     json!({
-        "by": d.by, "text": d.text, "dropped": d.dropped, "unread": d.table.as_ref().map(|t| t.unread(&d.uses)).unwrap_or_default(), "nothing": d.rows.is_empty() && ready(&d.uses, d.table.is_some()),
+        "by": d.by, "text": d.text, "notes": d.notes, "dropped": d.dropped, "unread": d.table.as_ref().map(|t| t.unread(&d.uses)).unwrap_or_default(), "nothing": d.rows.is_empty() && ready(&d.uses, d.table.is_some()),
         "choices": columns.is_some().then(|| choices(book)), "columns": columns, "to": to,
         "counts": { "on": rows.iter().filter(|j| j.on).count(), "new": count("new"), "change": count("change"), "same": count("same"), "fix": count("fix") },
         "rows": rows.iter().map(row).collect::<Vec<_>>(),
@@ -430,11 +435,23 @@ pub fn row(c: &Connection, v: &Value) -> Rpc {
     let r = d.rows.iter_mut().find(|r| r.id == id).ok_or_else(|| user("error.no_row"))?;
     if let Some(x) = v.get("staff") {
         r.staff = x.as_i64();
+        let (said, theirs) = (r.said.clone(), r.theirs.clone());
         if r.staff.is_some_and(|id| Names::here(&book, &l).person(id).is_none()) {
             return Err(user("error.not_in_ledger"));
         }
         r.ask_who = false;
+        if let Some(staff) = r.staff.filter(|_| !theirs.is_empty()) {
+            hours::matched(c, &theirs, &said, staff)?;
+            for x in d.rows.iter_mut().filter(|x| !x.theirs.is_empty()) {
+                if x.theirs == theirs {
+                    x.staff = Some(staff);
+                } else if x.staff == Some(staff) {
+                    x.staff = None;
+                }
+            }
+        }
     }
+    let r = d.rows.iter_mut().find(|r| r.id == id).ok_or_else(|| user("error.no_row"))?;
     if let Some(x) = v.get("item") {
         r.item = x.as_i64();
         if r.item.is_some_and(|id| !book.item(id).is_some_and(|i| i.active && i.kind.entered())) {

@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s};
 use crate::say::Say;
 use crate::text::Texts;
-use crate::{day, db, draft, export, item, ledger, reader, review, roster, sample, slip, state, tools};
+use crate::{day, db, draft, export, hours, hr, item, ledger, reader, review, roster, sample, slip, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -39,16 +39,16 @@ pub struct App {
 }
 
 /// What only reads.
-const READS: [&str; 18] = [
+const READS: [&str; 20] = [
     "state", "rev", "basis", "compare", "people", "setup", "estimate", "trial", "ledger.preview", "ledger.reopen_check", "staff.delete_check", "sample.clear_check", "roster.read", "slip", "slip.text", "export", "read.stop",
-    "review.stop",
+    "review.stop", "hr.read", "hours.read",
 ];
 /// What asks the model and goes on by itself.
 const JOBS: [&str; 2] = ["read", "review"];
 /// What changes the storage, each in one transaction. `trial` can run any of them without keeping it.
-const CHANGES: [&str; 27] = [
+const CHANGES: [&str; 30] = [
     "ledger.new", "ledger.save", "ledger.close", "ledger.reopen", "ledger.delete", "record.set", "amount.set", "issue.see", "draft.row", "draft.columns", "draft.apply", "draft.clear", "undo", "review.save", "staff.save", "staff.delete",
-    "terms.save", "terms.delete", "roster.apply", "item.save", "item.delete", "item.order", "rate.save", "rate.delete", "settings.save", "sample.load", "sample.clear",
+    "terms.save", "terms.delete", "roster.apply", "item.save", "item.delete", "item.order", "rate.save", "rate.delete", "settings.save", "sample.load", "sample.clear", "hr.take", "hours.take", "hours.match",
 ];
 
 impl App {
@@ -202,6 +202,9 @@ impl App {
             "settings.save" => book::save_settings(c, v),
             "sample.load" => sample::load(c, &self.say(), day::today()),
             "sample.clear" => sample::clear(c),
+            "hr.take" => hr::take(c, v),
+            "hours.take" => hours::take(c, v, &self.say()),
+            "hours.match" => hours::matched(c, &s(v, "id"), &s(v, "name"), id("staff")),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }
@@ -244,6 +247,8 @@ impl App {
             "setup" => state::setup(self),
             "trial" => self.trial(v),
             "read" => reader::read(self, v),
+            "hr.read" => hr::read(self),
+            "hours.read" => hours::read(self, v),
             "read.stop" => self.stop("read", &month),
             "review" => review::write(self, &month),
             "review.stop" => self.stop("review", &month),

@@ -1,6 +1,6 @@
 {
   "id": "hr_records",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,6 +36,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.staff",
+      "about": "Employees without the sample: `people`, each with id, name, dept (the org they are in today, or were on their last day; null without one), joined (YYYY-MM-DD) and left (the last working day, also a planned one, or null). No contacts, notes, leaves or reasons."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

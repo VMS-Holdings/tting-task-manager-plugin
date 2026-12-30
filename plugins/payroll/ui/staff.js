@@ -5,6 +5,7 @@ const F = { find: '', left: false }
 async function loadStaff() {
   P = await call('people')
   if (U.tab === 'staff') drawStaff()
+  askHr()
 }
 // An empty ledger tab has buttons with the same ids, so this one holds nothing while it is hidden.
 new MutationObserver(() => { if (byId('view-staff').hidden) clear('view-staff') }).observe(byId('view-staff'), { attributes: true, attributeFilter: ['hidden'] })
@@ -56,9 +57,9 @@ const staffStart = () => [
   S.can_sample && btn(t('staff.sample'), loadSample, '', { id: 'load-sample' })]
 let rows = []
 function drawStaff() {
-  repaint('view-staff', [P.people, S.can_sample], () => {
+  repaint('view-staff', [P.people, S.can_sample, HR], () => {
     rows = []
-    if (!P.people.length) return h('div', { class: 'first' }, h('h1', {}, t('staff.empty_title')), h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, staffStart()))
+    if (!P.people.length) return h('div', { class: 'first' }, h('h1', {}, t('staff.empty_title')), h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, HR && btn(t('hr.bring'), openHr, '', { id: 'open-hr' }), staffStart()))
     const cols = ['name', 'dept', 'title', 'joined', 'left', 'base', 'fixed', 'hourly', 'family', 'status'], nums = ['base', 'fixed', 'hourly', 'family']
     const head = { base: t('item.base'), fixed: t('staff.fixed'), hourly: t('staff.hourly'), family: t('staff.family_short'), status: t('staff.status') }
     const cell = { joined: (p) => dayText(p.joined), left: (p) => dayText(p.left), family: (p) => p.family == null ? '' : comma(p.family), status: (p) => p.status === 'here' ? t('staff.here') : tag(t('staff.' + p.status), p.status === 'no_terms' ? 'warn' : ''),
@@ -76,6 +77,7 @@ function drawStaff() {
         check(t('staff.with_left'), F.left, (on) => { F.left = on; sift() }, { id: 'with-left' }),
         h('span', { class: 'hint', id: 'staff-count', role: 'status' }), h('span', { class: 'gap' }),
         btn(t('staff.export'), exportStaff, '', { id: 'export-staff' }), btn(t('staff.paste'), openRoster, '', { id: 'open-roster' }), btn([svg('plus', 15), t('staff.add')], () => openPerson(null), 'accent', { id: 'add-staff' })),
+      hrNote(),
       h('div', { class: 'scroll', id: 'staff-scroll' }, h('table', { class: 'table pin press' },
         h('thead', {}, h('tr', {}, cols.map((k) => h('th', { scope: 'col', class: nums.includes(k) ? 'num' : '' }, head[k] ?? t('common.' + k))))), h('tbody', {}, P.people.map(line)))),
       h('p', { class: 'empty', id: 'staff-none', hidden: true }, t('staff.not_found'))]

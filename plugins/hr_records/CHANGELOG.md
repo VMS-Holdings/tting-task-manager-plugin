@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The Attendance and leave plugin and the Payroll plugin can read your employees: name, team, hire date and last working day. They do not get contacts, notes, leaves, reasons or the sample.
+
 ## 0.1.0
 
 - First version. Write a move once and the employee list and the org chart follow on its date: join, change, leave, return, exit and notes.

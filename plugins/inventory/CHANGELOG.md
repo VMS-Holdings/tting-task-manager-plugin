@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- After you save something new, the back button of the app no longer opens its empty form.
+
 ## 0.1.2
 
-- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.173.
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
 
 ## 0.1.1
 

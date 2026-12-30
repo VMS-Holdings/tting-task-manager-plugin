@@ -134,7 +134,8 @@ export async function openChrome(bin = findChrome()) {
 /** Runs in the page: each thing that can be pressed or filled in, with the name the assistant gets, and whether it can be seen. */
 function audit() {
   const doc = document.getElementById('f').contentDocument, win = doc.defaultView
-  const seen = (e) => { const r = e.getBoundingClientRect(), s = win.getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !e.closest('[aria-hidden="true"],[hidden],[inert]') }
+  // What a shut <details> holds has a size, and no text: `checkVisibility` knows.
+  const seen = (e) => { const r = e.getBoundingClientRect(), s = win.getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && e.checkVisibility() && !e.closest('[aria-hidden="true"],[hidden],[inert]') }
   const text = (e) => (e?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim()
   const words = (s) => /[\p{L}\p{N}]/u.test(s ?? '')
   const name = (e) => {
@@ -169,7 +170,7 @@ function pressTab(n) {
 function pressNext(done) {
   const doc = document.getElementById('f').contentDocument
   const on = (e) => ['selected', 'current', 'pressed'].some((k) => !['false', null].includes(e.getAttribute(`aria-${k}`)))
-  const seen = (e) => e.getBoundingClientRect().width > 1 && !e.disabled && !on(e) && !e.closest('[aria-hidden="true"],[hidden],[inert],[role=tab],nav')
+  const seen = (e) => e.getBoundingClientRect().width > 1 && e.checkVisibility() && !e.disabled && !on(e) && !e.closest('[aria-hidden="true"],[hidden],[inert],[role=tab],nav')
   const row = (e) => !!e.closest('[data-id],li,tr,article,[role=row],[role=listitem],[role=option]')
   const kind = (e) => [e, e.parentElement].map((x) => `${x.tagName} ${x.className}`).join(' in ')
   const all = [...doc.querySelectorAll('button,a[href],[role=button],[role=link],[role=option],[role=row]')].filter((e) => seen(e) && !done.includes(kind(e)))
@@ -177,7 +178,9 @@ function pressNext(done) {
   if (!e) return null
   // The button may be gone from the page once it is pressed.
   const it = { kind: kind(e), name: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'a button' }
-  e.click()
+  // What is drawn as a picture has no `click`.
+  if (e.click) e.click()
+  else e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   return it
 }
 /** What tells two looks apart, or null when they show the same screen: the same tab, and nearly the same lines. Counts and times may have moved on. */
@@ -246,13 +249,33 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
     }
     const look = async () => { await settle(); return page.run(audit) }
     const lead = async (to) => { await page.run((to) => window.lead(to), to); return look() }
-    /** Back to where the person was and forward again, by the app. */
-    const andBack = async (from, now, pressed) => {
+    /** What tells two looks apart. A screen that goes on changing with nobody pressing is told by its tab only. */
+    const differs = async (before, now) => {
+      const text = apart(before, now)
+      if (!text) return null
+      const still = await look()
+      for (let n = 0; n < 3; n++) {
+        await new Promise((r) => setTimeout(r, IDLE_MS))
+        if (apart(still, await look(), 0)) return apart(before, now, 1)
+      }
+      return text
+    }
+    /**
+     * Back to where the person was and forward again, by the app. When a screen is another one, the same way is gone once more:
+     * what was pressed may have changed the data, and what was loading then may be there now.
+     */
+    const andBack = async (from, now, pressed, press) => {
       if (now.at === from.at) return
       went.push(`${from.at || 'the first screen'} → ${now.at}`)
-      const back = apart(from, await lead(from.at))
+      const led = await lead(from.at)
+      const back = apart(from, led) && await differs(await open(from.at), led)
       if (back) add('no_return', `"${pressed}" at "${from.at}" opens "${now.at}", and the app's way back shows another screen: ${back}`)
-      const forth = apart(now, await lead(now.at))
+      if (!apart(now, await lead(now.at))) return
+      await open(from.at)
+      await press()
+      const again = await look(), then = again.at === from.at ? now : again
+      await lead(from.at)
+      const forth = await differs(then, await lead(then.at))
       if (forth) add('no_return', `"${pressed}" at "${from.at}" opens "${now.at}", and the app's way forward shows another screen: ${forth}`)
     }
     /** The plugin opened anew at a place, as after another plugin was on the screen. From here on the person says no: the data has to stay. */
@@ -263,34 +286,40 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
       for (const end = Date.now() + 10_000; Date.now() < end; ) { now = await look().catch(() => null); if (now?.linked && now.text) break }
       return look()
     }
-    const places = new Map([[at.at, at]])
+    const places = new Map([[at.at, { before: at, press: () => {} }]])
     let was = at
     for (let n = 0; tabs && n < Math.min(at.tabs.length, MOST_TABS); n++) {
-      await page.run(pressTab, n)
+      const press = () => page.run(pressTab, n)
+      await press()
       const now = await look()
       note(now, at.tabs[n])
       if (now.at === was.at && now.chosen.join() !== was.chosen.join()) add('no_place', `"${at.tabs[n]}" opens another tab, and the app's back button does not know of it`)
-      await andBack(was, now, at.tabs[n])
-      if (now.at !== was.at) places.set(now.at, now)
+      await andBack(was, now, at.tabs[n], press)
+      if (now.at !== was.at) places.set(now.at, { before: now, press })
       // A menu that was opened stands over the place, and is none.
       was = now.asks ? await open(now.at) : now
     }
     const told = [...places].filter(([to]) => tabs && to).slice(0, MOST_PLACES)
-    for (const [to, before] of told) {
-      const other = apart(before, await open(to))
+    for (const [to, { before, press }] of told) {
+      if (!apart(before, await open(to))) continue
+      await open('')
+      await press()
+      const again = await look()
+      const other = await differs(again.at === to ? again : before, await open(to))
       if (other) add('no_return', `the plugin opened at "${to}" shows another screen than when the person went there: ${other}`)
     }
     const done = []
     for (const [to] of told) {
       for (let n = 0; n < MOST_KINDS; n++) {
         const from = await open(to)
-        const next = await page.run(pressNext, done)
+        const press = ((before) => () => page.run(pressNext, before))([...done])
+        const next = await press()
         if (!next) break
         done.push(next.kind)
         const now = await look()
         // Not a finding: a sample that is removed changes the screen as much. The author reads it.
         if (now.at === from.at && !now.asks && apart(from, now, 0.6)) went.push(`"${next.name}" at ${from.at} changes most of the screen and is no other place`)
-        await andBack(from, now, next.name)
+        await andBack(from, now, next.name, press)
       }
     }
     return [...out.values()]

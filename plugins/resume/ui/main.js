@@ -1,7 +1,7 @@
 // The frame: what is open, moving between tabs, the list, the tab bar, and the windows, menus and saves every part shares.
 let S = null // the last `state`
 let O = null // the open resume, the last `Open`
-const V = { active: true, tab: '', thumbs: new Map(), photos: new Map(), now: {}, files: null, drag: false, experiences: null }
+const V = { active: true, tab: '', thumbs: new Map(), photos: new Map(), now: {}, files: null, drag: false, experiences: null, at: null }
 const TABS = ['contact', 'experience', 'projects', 'education', 'certifications', 'coursework', 'involvement', 'awards', 'publications', 'skills', 'references', 'military', 'agents', 'summary']
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 const section = (kind, doc = O?.doc) => doc?.sections.find((s) => s.kind === kind)
@@ -242,18 +242,20 @@ function drawTab(entry) {
   view.replaceChildren()
   view.className = V.tab === 'finish' ? 'at-finish' : 'edit'
   V.tab === 'finish' ? (closeForm(), Finish.draw(view)) : drawForm(view, entry)
+  markPlace(placeOf())
 }
-async function openResume(id, tab) {
+const shownTab = (tab) => (tab === 'finish' || section(tab)?.shown ? tab : 'contact')
+/** `entry`: as a place names it. */
+async function openResume(id, tab, entry) {
   await run(async () => {
     const open = await call('open', { id })
     turn++
     O = open
     const word = await nowWord(O.doc.about.lang)
     V.now[O.doc.about.lang] = word
-    const last = tab ?? S.view[`tab.${id}`] ?? 'contact'
-    V.tab = last === 'finish' || last === 'contact' || section(last)?.shown ? last : 'contact'
+    V.tab = shownTab(tab ?? S.view[`tab.${id}`])
     drawBar()
-    drawTab()
+    drawTab(entryAt(V.tab, entry))
   })
 }
 function closeEditor() {
@@ -268,6 +270,23 @@ async function goList() {
   draw()
   await refresh()
 }
+/** `list`, `list/3/finish`, `list/3/experience/7`: the resume that is open, its tab, and the entry in it. */
+const placeOf = () => (O ? ['list', O.id, V.tab, FORM[V.tab] && (F?.id ?? 'new')].filter(Boolean).join('/') : 'list')
+/** The entry a place names, null for a new one. Nothing when it is not there any more: the tab opens the one it always does. */
+const entryAt = (kind, name) => (name === 'new' ? null : section(kind)?.entries?.find((e) => e.id === Number(name))?.id)
+async function openPlace(at) {
+  const [, id, tab, entry] = at.split('/')
+  const there = S.list.find((r) => r.id === Number(id))
+  if (!there) return O && goList()
+  if (O?.id === there.id) return go(shownTab(tab), { entry: entryAt(tab, entry) })
+  if (await leave()) await openResume(there.id, tab, entry)
+}
+onPlace(async (at) => {
+  if (!S) { V.at = at; return }
+  for (const l of [...layers]) l.close()
+  await openPlace(at)
+  markPlace(placeOf())
+})
 const nowWord = async (l) => V.now[l] ?? (await call('date.read', { text: 'now', lang: l }).then((r) => r.shown, () => ''))
 
 // ---------- the bar ----------
@@ -474,6 +493,7 @@ function draw() {
   drawBar()
   if (!O) drawList()
   byId('app').hidden = false
+  markPlace(placeOf())
 }
 /** Reads everything again and shows it. The form keeps what is being written. */
 async function refresh() {
@@ -483,6 +503,7 @@ async function refresh() {
     if (mine !== turn) return
     S = s
     if (O && !S.list.some((r) => r.id === O.id)) { closeEditor(); say(t('error.resume_gone'), { error: true }) }
+    if (V.at) { const { at } = V; V.at = null; await openPlace(at); return draw() }
     if (!O) return draw()
     const open = await call('open', { id: O.id })
     if (mine === turn && O) takeOpen(open)
@@ -548,12 +569,13 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     V.active = m.active !== false
-    if (O) { away(); drawBar(); drawTab() } else refresh()
+    if (O) { away(); drawBar(); drawTab(F?.id) } else refresh()
     readExperiences()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files') takeFiles(m.items ?? [])
   if (m.kind === 'active') { V.active = m.active !== false; V.active ? back() : away() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

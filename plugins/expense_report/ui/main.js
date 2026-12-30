@@ -26,7 +26,42 @@ function draw() {
   for (const [name, top, left] of tops) { const e = view.querySelector(`[data-scroll="${name}"]`); if (e) { e.scrollTop = top; e.scrollLeft = left } }
   const again = focus && byId(focus)
   if (again) { again.focus({ preventScroll: true }); try { if (range?.[0] != null) again.setSelectionRange(...range) } catch { /* not a text field */ } }
+  markHere()
 }
+
+// ---------- the place ----------
+/** `reports/3`: the tab and what is open in it. The sheet lines are brought in with fills the screen, so it comes after it: `lines/import/cards/2`. */
+const tabAt = () => [U.tab, { reports: U.report || (U.reviewing && 'review'), policy: U.policy ?? 'categories' }[U.tab]].filter(Boolean).join('/')
+const placeOf = () => [tabAt(), U.sheet?.at()].filter(Boolean).join('/')
+/** While the app leads, only where it ends is told, not what is closed on the way. */
+const markHere = () => { if (!U.led) markPlace(placeOf()) }
+/** Closes the windows over the screen, or over `sheet`, as Escape does. False when the person stays in one. */
+async function closeWindows(sheet) {
+  put('over')
+  for (let w; (w = windows.at(-1)) && !(sheet && w.id === 'window-table');) { await w.ask(); if (windows.includes(w)) return false }
+  return true
+}
+function openTab(at) {
+  const [tab, id] = at.split('/')
+  if (tab === 'policy') { SCREENS.policy.leave(); return openPolicy(id) }
+  if (tab === 'reports' && id !== 'review') return openReport(Number(id) || null)
+  if (tab === 'reports') Object.assign(U, { report: null, reviewing: true })
+  open(TABS.includes(tab) ? tab : TABS[0])
+}
+async function openPlace(at) {
+  const [under, sheet = ''] = at.split('/import/'), [to, step] = sheet.split('/')
+  const same = under === tabAt() && to === U.sheet?.to
+  if (!(await closeWindows(same))) return
+  if (same) return U.sheet.go(step)
+  if (under !== tabAt()) openTab(under)
+  if (['cards', 'expenses'].includes(to)) openTable({ to })
+}
+async function leadTo(at) {
+  U.led = true
+  document.activeElement?.blur()
+  try { await openPlace(at) } finally { U.led = false; markHere() }
+}
+onPlace((at) => { if (S) leadTo(at); else U.at = at })
 
 // ---------- the state ----------
 let turn = 0
@@ -41,6 +76,7 @@ async function load() {
   if (mine !== turn) return
   S = s
   byId('app').hidden = false
+  if (U.at) { const { at } = U; U.at = null; await leadTo(at) }
   draw()
   for (const w of [...windows]) w.saved?.()
 }
@@ -87,6 +123,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
   if (m.kind === 'files' && S) takeFiles(m.items)
+  placeFrom(m)
 })
 /** Files dropped anywhere: receipts are read, tables are brought in. */
 function takeFiles(items) {

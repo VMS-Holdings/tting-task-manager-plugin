@@ -3,8 +3,11 @@ let P = null
 /** WebKit does not focus a button that is pressed, so the way back is remembered here. */
 let pressed = null
 addEventListener('click', (e) => { if (!P) pressed = spot(e.target.closest?.('button')) }, true)
-/** `ready` says whether it can be saved, `dirty` whether something would be lost, `refresh` runs when what is kept has changed. */
-function openPanel({ title, name, body, foot = [], save, enter = false, first, ...p }) {
+/**
+ * `ready` says whether it can be saved, `dirty` whether something would be lost, `refresh` runs when what is kept has changed.
+ * `goal`: the panel shows this goal, so it is a place. The others are dialogs.
+ */
+function openPanel({ title, name, body, foot = [], save, enter = false, first, goal = null, ...p }) {
   const back = P ? P.back : spot(document.activeElement) ?? pressed
   P?.leave?.()
   const me = P = { ready: () => true, dirty: () => false, refresh() {}, ...p, back, saving: false }
@@ -20,6 +23,8 @@ function openPanel({ title, name, body, foot = [], save, enter = false, first, .
   me.paint()
   if (first) first.focus()
   else byId('close').focus()
+  U.goal = goal
+  markPlace(placeOf())
   return me
 }
 async function submitPanel(me) {
@@ -50,6 +55,8 @@ function shutPanel() {
   byId('app').inert = false
   put('panel')
   ;(back && document.querySelector(back) || byId('open-split') || box).focus({ preventScroll: true })
+  U.goal = null
+  markPlace(placeOf())
 }
 /** Saved from a panel: it closes, the screen is read again, and the save can be taken back. */
 async function savedPanel(text, r) {

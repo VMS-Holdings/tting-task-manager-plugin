@@ -97,6 +97,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'files' && m.items?.[0]) takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
   if (m.kind === 'tick') peek()
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeComposer()

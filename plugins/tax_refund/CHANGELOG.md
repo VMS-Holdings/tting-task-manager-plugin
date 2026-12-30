@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. See what you can expect to get back, or still have to pay, in Korean income tax on what you earned in 2026. Paste a payslip or a note of what you spent, or add a TXT or CSV file. AI splits it into jobs, 3.3% income, family and spending. You check the rows and save them together, and can undo.

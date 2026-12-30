@@ -44,8 +44,20 @@ function goTab(v) {
 }
 function drawBody() {
   const el = byId('body')
-  if (S.empty) { el.removeAttribute('role'); return put('body') }
+  if (S.empty) { el.removeAttribute('role'); put('body'); return markPlace(placeOf()) }
   el.setAttribute('role', 'tabpanel')
   el.setAttribute('aria-labelledby', 'tab-' + U.tab)
   U.tab === 'trend' ? drawTrend() : U.bulk ? drawBulk() : drawItems()
+  markPlace(placeOf())
 }
+/** The tab, and `items/bulk` while the values of many items are being written. An item opens in a dialog. */
+const placeOf = () => S.empty ? 'items' : U.tab === 'items' && U.bulk ? 'items/bulk' : U.tab
+onPlace(async (at) => {
+  const trend = at === 'trend', bulk = at === 'items/bulk'
+  if (P) await closePanel()
+  // The new values stay while the other tab is open, and are asked about before the list takes their place.
+  if (P || (!trend && !bulk && U.bulk && !await mayStopBulk())) return markPlace(placeOf())
+  U.tab = trend ? 'trend' : 'items'
+  if (!trend) U.bulk = bulk && (!S || S.items.length) ? U.bulk ?? newBulk() : null
+  if (S) goTab(U.tab)
+})

@@ -46,9 +46,17 @@ function moveTab(e) {
   byId('tab-' + TABS[to]).focus()
 }
 function drawTab() {
-  if (S.empty) return
-  ;({ list: drawList, due: drawDue, review: drawReview })[U.tab]()
+  if (!S.empty) ({ list: drawList, due: drawDue, review: drawReview })[U.tab]()
+  markPlace(placeOf())
 }
+/** The tab is the place. What opens from it is a dialog over it. */
+const placeOf = () => U.tab
+onPlace(async (at) => {
+  if (P) await closePanel()
+  if (P) return markPlace(placeOf())
+  U.tab = TABS.includes(at) ? at : TABS[0]
+  if (S) draw()
+})
 
 // ---------- the list ----------
 /** Made once, so that a redraw does not break what is being typed. */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.173.
+
 ## 0.1.1
 
 - When the Business overview plugin is installed too, it can show the stock of a month and what it cost, to put in there. It gets item names, quantities and purchase prices only, never suppliers, customers, notes, photos or the sample.

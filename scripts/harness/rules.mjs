@@ -7,6 +7,7 @@ export const RULES = {
   unmarked: { seen: 'files', fix: 'say it with aria-selected, aria-pressed, aria-current or aria-checked too' },
   open_secret: { seen: 'files', fix: 'put data-tting-private on it' },
   kit_core: { seen: 'files', fix: 'npm run harness -- sync <id>' },
+  kit_place: { seen: 'files', fix: 'npm run harness -- sync <id>' },
   example_left: { seen: 'files', fix: 'replace it with your own' },
 
   no_start: { seen: 'process', fix: 'see what it writes to stderr: npm run harness -- check <id> --run' },
@@ -30,6 +31,8 @@ export const RULES = {
   screen_error: { seen: 'screen', fix: 'correct the error in the screen' },
   screen_key: { seen: 'screen', fix: 'add the text to locales/, or correct the key' },
   stale: { seen: 'screen', fix: 'give `start` of ui/core.js a `reload` that reads the data and returns the function that draws it' },
+  no_place: { seen: 'screen', fix: 'call `markPlace` of ui/place.js where the screen is drawn, with the place it shows' },
+  no_return: { seen: 'screen', fix: 'draw the place `onPlace` of ui/place.js is given, also when it comes with `init`' },
   unnamed_live: { seen: 'screen', fix: 'give it a text, or aria-label with a $t text' },
   open_secret_live: { seen: 'screen', fix: 'put data-tting-private on it or around it' },
 }

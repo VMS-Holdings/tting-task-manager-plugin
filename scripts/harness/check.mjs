@@ -27,7 +27,7 @@ function bundleFile(at, m) {
 }
 
 /** Runs the plugin itself on an empty storage in a folder that is removed afterwards. */
-export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens } = {}) {
+export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens, went } = {}) {
   const at = mkdtempSync(join(tmpdir(), `harness-${id}-`))
   const [out, data] = [join(at, 'plugin'), join(at, 'data')]
   mkdirSync(out)
@@ -37,7 +37,7 @@ export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle,
     if (bundle) unpack(bundleFile(bundle, readJson(join(dir, 'plugin.json'))), out)
     else { copyFiles(dir, out); await buildServer(dir, out, { locked: true }) }
     p = await startPlugin(out, data)
-    return await processFindings(p, chrome && p.manifest.ui ? (filled, changes) => screenFindings(p, chrome, { tabs: filled, changes, title: filled ? 'with data' : 'empty storage', screens }) : null)
+    return await processFindings(p, chrome && p.manifest.ui ? (filled, changes) => screenFindings(p, chrome, { tabs: filled, changes, title: filled ? 'with data' : 'empty storage', screens, went }) : null)
   } catch (e) {
     return { findings: [{ rule: 'no_start', text: e.message }], answer: null }
   } finally {
@@ -86,9 +86,11 @@ async function eachRun(ids, { bundle, screen = true }, then) {
   try {
     for (const id of ids) {
       const m = manifestOf(join(ROOT, 'plugins'), id)
-      const { findings, answer } = await runFindings(id, { bundle, chrome })
+      const went = []
+      const { findings, answer } = await runFindings(id, { bundle, chrome, went })
       // Without an answer nothing was looked at beyond the start.
       await then(m, [...staticFindings(join(ROOT, 'plugins', id), m), ...findings], answer ? ['files', 'process', ...(chrome && m.ui ? ['screen'] : [])] : ['files', 'process'], answer)
+      if (went.length) console.log(`[places] ${id}: ${[...new Set(went)].join(', ')}`)
     }
   } finally { await chrome?.stop() }
 }

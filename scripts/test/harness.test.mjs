@@ -11,7 +11,7 @@ import { report } from '../harness/check.mjs'
 import { answerFindings, processFindings } from '../harness/contract.mjs'
 import { judge, readDebt, writeDebt } from '../harness/debt.mjs'
 import { portOf, setAttached, stageOf } from '../harness/dev.mjs'
-import { drift, shared } from '../harness/drift.mjs'
+import { drift, shared, sync } from '../harness/drift.mjs'
 import { criteria, evidence, groupsFor, promptOf, roles, score, settle } from '../harness/evaluate.mjs'
 import { makePlugin } from '../harness/new.mjs'
 import { startPlugin } from '../harness/proc.mjs'
@@ -19,7 +19,7 @@ import { RULES, count } from '../harness/rules.mjs'
 import { findChrome, openChrome, screenFindings } from '../harness/screen.mjs'
 import { calledMethods } from '../harness/source.mjs'
 import { copyFiles } from '../harness/stage.mjs'
-import { KIT_CORE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
+import { KIT_CORE, KIT_PLACE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
 import { verifyPlugin } from '../verify-plugin.mjs'
 
 const scratch = (t) => { const d = mkdtempSync(join(tmpdir(), 'harness-test-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d }
@@ -161,6 +161,89 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
     assert.deepEqual(rulesOf(await look(page('', `${add}; ${asks}; setInterval(() => ask('rev'), 300)`), { changes: true })), ['stale'])
     assert.deepEqual(await look(page('', `${add}; ${listens}; setInterval(() => ask('rev'), 300)`), { changes: true }), [])
   } finally { await chrome.stop() }
+})
+
+test('places: the app leads back and forward through a plugin', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
+  // Two tabs, and an item that opens from the list. `broken` is what the plugin forgets.
+  const html = (broken) => `<!doctype html><body><nav id="nav"></nav><main id="main"></main><script src="core.js"></script><script src="place.js"></script><script>
+    const broken = ${JSON.stringify(broken)}
+    const U = { tab: 'list', item: null }
+    const button = (text, onclick, props) => h('button', { onclick, ...props }, text)
+    const go = (tab, item = null) => { Object.assign(U, { tab, item }); draw() }
+    function draw() {
+      put('nav', ['list', 'more'].map((x) => button('Tab ' + x, () => go(x), { 'aria-current': x === U.tab ? 'page' : null })))
+      put('main', U.item ? [h('h1', {}, 'Item ' + 'abc'[U.item]), button('Back', () => go('list'), { class: 'back' })] : U.tab === 'more' ? h('p', {}, 'More') : [0, 1, 2].map((n) => h('p', { 'data-id': n }, button('Open ' + 'abc'[n], () => go('list', n || 1), {}))))
+      if (broken !== 'tells nothing') markPlace(U.item && broken !== 'tells no item' ? U.tab + '/' + U.item : U.tab)
+    }
+    onPlace((at) => { const [tab, item] = at.split('/'); if (broken === 'stays') return; Object.assign(U, { tab: tab || 'list', item: broken === 'loses the item' ? null : item ?? null }); draw() })
+    start({ init(m) { placeFrom(m); draw() }, route: placeFrom })
+  </script></body>`
+  const chrome = await openChrome()
+  const look = async (broken) => {
+    const at = scratch(t)
+    mkdirSync(join(at, 'data'))
+    const files = { 'ui/index.html': html(broken), 'ui/core.js': readFileSync(KIT_CORE, 'utf8'), 'ui/place.js': readFileSync(KIT_PLACE, 'utf8'), 'locales/en.json': '{"name":"X"}' }
+    const p = await startPlugin(fake(join(at, 'plugin'), '', files), join(at, 'data'))
+    const went = []
+    try { return { found: rulesOf(await screenFindings(p, chrome, { went })), went } } finally { p.kill(); await p.exit }
+  }
+  try {
+    const sound = await look('')
+    assert.deepEqual(sound.found, [])
+    assert.deepEqual([...new Set(sound.went)], ['list → more', 'list → list/1'])
+    assert.deepEqual((await look('tells nothing')).found, ['no_place'])
+    assert.deepEqual((await look('stays')).found, ['no_return'])
+    assert.deepEqual((await look('loses the item')).found, ['no_return'])
+    const quiet = await look('tells no item')
+    assert.deepEqual(quiet.found, [])
+    assert.ok(quiet.went.includes('"Open a" at list changes most of the screen and is no other place'), quiet.went.join())
+  } finally { await chrome.stop() }
+})
+
+test('place.js: what it tells the app', () => {
+  const told = []
+  const opened = []
+  const kit = new Function('post', `${readFileSync(KIT_PLACE, 'utf8')}; return { onPlace, placeFrom, markPlace }`)((m) => told.push(`${m.move} ${m.at}`))
+  let now = 'list'
+  kit.onPlace((at) => { opened.push(at); now = at || 'list'; kit.markPlace(now) })
+  const init = (places, at) => kit.placeFrom({ kind: 'init', places, route: at === undefined ? null : { at } })
+  init(undefined)
+  kit.markPlace('list')
+  kit.markPlace('list/1')
+  assert.deepEqual([told, opened], [[], []], 'an app that does not know places hears nothing')
+  init(true, 'list/1')
+  kit.markPlace('list/1')
+  assert.deepEqual([told, opened], [[], []], 'the app opens it where it is')
+  kit.markPlace('list')
+  kit.markPlace('more')
+  kit.markPlace('more')
+  kit.markPlace('moreover')
+  assert.deepEqual(told.splice(0), ['back list', 'push more', 'push moreover'])
+  kit.placeFrom({ kind: 'route', route: { at: 'more' } })
+  assert.deepEqual([told, opened.splice(0)], [[], ['more']], 'where the app has led is not told again')
+  kit.placeFrom({ kind: 'route', route: {} })
+  assert.deepEqual([told.splice(0), opened], [['replace list'], ['']], 'the first screen gets its name')
+  kit.placeFrom({ kind: 'event' })
+  assert.equal(opened.length, 1)
+})
+
+test('sync: place.js for a page that asks for it, core.js for the contract', (t) => {
+  const dir = scratch(t)
+  const page = '<script src="core.js"></script>'
+  put(dir, {
+    'a/plugin.json': '{"id":"a","ui":"ui/index.html"}', 'a/ui/index.html': `${page}<script src="place.js"></script>`, 'a/ui/core.js': 'mine',
+    'b/plugin.json': '{"id":"b","ui":"ui/index.html"}', 'b/ui/index.html': page, 'b/ui/core.js': 'mine',
+    'c/plugin.json': '{"id":"c","ui":"ui/index.html","harness":1}', 'c/ui/index.html': page,
+  })
+  assert.equal(sync(['a', 'c'], { pluginsDir: dir, log() {} }), 0)
+  assert.equal(sync(['b'], { pluginsDir: dir, log() {} }), 1)
+  const text = (f) => readFileSync(join(dir, f), 'utf8')
+  assert.deepEqual([text('a/ui/core.js'), text('b/ui/core.js')], ['mine', 'mine'])
+  assert.equal(text('a/ui/place.js'), readFileSync(KIT_PLACE, 'utf8'))
+  assert.equal(text('c/ui/core.js'), readFileSync(KIT_CORE, 'utf8'))
+  assert.ok(!existsSync(join(dir, 'c/ui/place.js')))
+  put(dir, { 'a/ui/place.js': 'changed' })
+  assert.ok(rulesOf(staticFindings(join(dir, 'a'), { id: 'a' })).includes('kit_place'))
 })
 
 test('a change from outside is drawn around the person', { skip: !findChrome() && 'no Chrome here' }, async (t) => {

@@ -20,20 +20,27 @@ const messages = (dir, lang) => merge(readJson(join(dir, 'locales/en.json')), re
 /** Enough of the app's colors to draw with. */
 const TOKENS = ':root{--bg:#fff;--panel:#fff;--ink:#1c1b1a;--ink2:#5d5a55;--ink3:#8a867f;--line:#dedcd8;--input:#c9c6c0;--hover:#f0efed;--tertiary:#f5f4f2;--ring:#4a78d6;--danger:#b3261e;--shadow-color:#0002}body{font:14px/1.5 system-ui,sans-serif}'
 
-/** The app's side of the frame: a port for the screen, `init`, and answers. The person says yes to every question. */
+/**
+ * The app's side of the frame: a port for the screen, `init`, and answers. The person says yes to every question,
+ * or no with `?no` in the address. `at` is the place
+ * inside the plugin the app has: the plugin tells it with `place`, `lead` is the app's back and forward, and the address opens there.
+ */
 const shell = (src, id, init) => `<!doctype html><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}</style><iframe id="f" src="${src}"></iframe><script>
 const f = document.getElementById('f'), init = ${JSON.stringify(init).replace(/</g, '\\u003c')}
-window.calls = 0; window.asked = []; window.linked = null
+window.calls = 0; window.asked = []; window.linked = null; window.at = decodeURIComponent(location.hash.slice(1))
+const route = () => ({ screen: 'plugin', key: '${id}', ...(window.at && { at: window.at }) })
 let port = null, nonce = null
 const post = (m) => port ? port.postMessage(m) : f.contentWindow.postMessage(m, '*')
 const on = async (m) => {
-  if (m.kind === 'ready') return post(init)
-  if (m.kind === 'confirm') return post({ kind: 'confirm_result', seq: m.seq, ok: true })
+  if (m.kind === 'ready') return post({ ...init, route: route(), places: true })
+  if (m.kind === 'place') { window.at = m.at; return }
+  if (m.kind === 'confirm') return post({ kind: 'confirm_result', seq: m.seq, ok: location.search !== '?no' })
   if (m.kind === 'host') return post({ kind: 'result', seq: m.seq, ok: false, error: { code: 'forbidden', message: 'not available in this check' } })
   if (m.kind !== 'call') return
   window.calls++; window.asked.push(m.method)
   try { const r = await fetch('/rpc', { method: 'POST', body: JSON.stringify({ method: m.method, args: m.args ?? {} }) }); post({ kind: 'result', seq: m.seq, ...(await r.json()) }) } finally { window.calls-- }
 }
+window.lead = (at) => { window.at = at; post({ kind: 'route', route: route() }) }
 window.changed = () => post({ kind: 'event', event: { kind: 'changed', data: { scope: 'plugin:${id}' } } })
 addEventListener('message', (e) => {
   if (e.source !== f.contentWindow) return
@@ -47,7 +54,7 @@ addEventListener('message', (e) => {
   } else if (!port) { window.linked ??= 'window'; on(m) }
 })</script>`
 
-function serve(p, lang) {
+export function serve(p, lang) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://local').pathname
     if (path === '/rpc') {
@@ -62,7 +69,7 @@ function serve(p, lang) {
     }
     if (path === '/') {
       res.setHeader('content-type', TYPES['.html'])
-      res.end(shell(`/ui/${p.manifest.ui}`, p.manifest.id, { kind: 'init', lang, dir: 'ltr', route: null, view: null, active: true, theme: 'light', tokens_css: TOKENS, locale_messages: messages(p.dir, lang), context: null }))
+      res.end(shell(`/ui/${p.manifest.ui}`, p.manifest.id, { kind: 'init', lang, dir: 'ltr', view: null, active: true, theme: 'light', tokens_css: TOKENS, locale_messages: messages(p.dir, lang), context: null }))
       return
     }
     const file = join(p.dir, posix.normalize(decodeURIComponent(path)).replace(/^\/ui\//, ''))
@@ -140,8 +147,9 @@ function audit() {
   const all = [...doc.querySelectorAll(PRESS)].filter(seen)
   const secrets = [...doc.querySelectorAll('input[type=password]')].filter((e) => seen(e) && !e.closest('[data-tting-private]'))
   const tabs = [...doc.querySelectorAll('[role=tab],nav button,nav a[href]')].filter(seen)
+  const chosen = tabs.filter((e) => ['selected', 'current', 'pressed'].some((k) => !['false', null].includes(e.getAttribute(`aria-${k}`)))).map(name)
   return {
-    text: text(doc.body).length, linked: window.linked,
+    text: text(doc.body).length, linked: window.linked, at: window.at, chosen, asks: [...doc.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog],[role=menu],[aria-modal=true]')].some(seen),
     lines: [
       ...(doc.body.innerText ?? '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 120),
       ...all.slice(0, 80).map((e) => `[${e.getAttribute('role') ?? e.tagName.toLowerCase()}${['selected', 'pressed', 'current', 'checked', 'expanded'].filter((k) => !['false', null].includes(e.getAttribute(`aria-${k}`))).map((k) => ` ${k}`).join('')}${e.disabled ? ' disabled' : ''}] ${name(e).slice(0, 100)}`),
@@ -157,14 +165,42 @@ function pressTab(n) {
   if (e && !e.disabled) e.click()
 }
 
+/** Runs in the page: presses the first button outside the tabs of a kind that is not in `done`, those in rows first. Null when there is none. */
+function pressNext(done) {
+  const doc = document.getElementById('f').contentDocument
+  const on = (e) => ['selected', 'current', 'pressed'].some((k) => !['false', null].includes(e.getAttribute(`aria-${k}`)))
+  const seen = (e) => e.getBoundingClientRect().width > 1 && !e.disabled && !on(e) && !e.closest('[aria-hidden="true"],[hidden],[inert],[role=tab],nav')
+  const row = (e) => !!e.closest('[data-id],li,tr,article,[role=row],[role=listitem],[role=option]')
+  const kind = (e) => [e, e.parentElement].map((x) => `${x.tagName} ${x.className}`).join(' in ')
+  const all = [...doc.querySelectorAll('button,a[href],[role=button],[role=link],[role=option],[role=row]')].filter((e) => seen(e) && !done.includes(kind(e)))
+  const e = all.find(row) ?? all[0]
+  e?.click()
+  return e ? { kind: kind(e), name: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'a button' } : null
+}
+/** What tells two looks apart, or null when they show the same screen: the same tab, and nearly the same lines. Counts and times may have moved on. */
+export function apart(before, now, most = 0.15) {
+  if (before.at !== now.at) return `the plugin is at "${now.at}" by itself`
+  const quote = (l) => (l.length ? l.slice(0, 3).map((x) => `"${x.slice(0, 60)}"`).join(', ') : 'nothing')
+  if (before.chosen.join('\n') !== now.chosen.join('\n')) return `${quote(now.chosen)} is chosen, and it was ${quote(before.chosen)}`
+  const [x, y] = [before, now].map((s) => s.lines.map((l) => l.replace(/\d+/g, '0')))
+  const left = [...y]
+  const gone = x.filter((l) => { const i = left.indexOf(l); if (i >= 0) left.splice(i, 1); return i < 0 })
+  return Math.max(gone.length, left.length) <= most * Math.max(x.length, y.length) ? null : `it has ${quote(left)} where ${quote(gone)} was`
+}
+
 const MOST_TABS = 12
+/** How many places are looked into for what opens from them, and how many buttons are pressed there. */
+const MOST_PLACES = 6
+const MOST_KINDS = 8
 /** Longer than a screen usually waits between two looks at its server. */
 const IDLE_MS = 2500
 /**
- * The first screen, and with `tabs` each tab of it. What was drawn goes into `screens`. With `changes`, a tool can change the data:
+ * The first screen, and with `tabs` each tab of it and what opens from there: the app's back and forward have to lead through what
+ * the plugin told the app. What was drawn goes into `screens`, and each way
+ * from one place to another into `went`. With `changes`, a tool can change the data:
  * the screen has to read it again when the app says so.
  */
-export async function screenFindings(p, chrome, { lang = 'en', tabs = true, changes = false, title = '', screens = [] } = {}) {
+export async function screenFindings(p, chrome, { lang = 'en', tabs = true, changes = false, title = '', screens = [], went = [] } = {}) {
   const out = new Map()
   // What needs the app itself fails here and is no fault of the screen.
   const add = (rule, text) => { if (rule !== 'screen_error' || !/not available (outside the app|in this check)/.test(text)) out.set(`${rule} ${text}`, { rule, text }) }
@@ -205,10 +241,53 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
       const then = await page.run(() => window.asked)
       if (!then.some((m) => !always.includes(m))) add('stale', 'a tool can change the data, and the open screen keeps showing what was there before')
     }
+    const look = async () => { await settle(); return page.run(audit) }
+    const lead = async (to) => { await page.run((to) => window.lead(to), to); return look() }
+    /** Back to where the person was and forward again, by the app. */
+    const andBack = async (from, now, pressed) => {
+      if (now.at === from.at) return
+      went.push(`${from.at || 'the first screen'} → ${now.at}`)
+      const back = apart(from, await lead(from.at))
+      if (back) add('no_return', `"${pressed}" at "${from.at}" opens "${now.at}", and the app's way back shows another screen: ${back}`)
+      const forth = apart(now, await lead(now.at))
+      if (forth) add('no_return', `"${pressed}" at "${from.at}" opens "${now.at}", and the app's way forward shows another screen: ${forth}`)
+    }
+    const places = new Map([[at.at, at]])
+    let was = at
     for (let n = 0; tabs && n < Math.min(at.tabs.length, MOST_TABS); n++) {
       await page.run(pressTab, n)
-      await settle()
-      note(await page.run(audit), at.tabs[n])
+      const now = await look()
+      note(now, at.tabs[n])
+      if (now.at === was.at && now.chosen.join() !== was.chosen.join()) add('no_place', `"${at.tabs[n]}" opens another tab, and the app's back button does not know of it`)
+      await andBack(was, now, at.tabs[n])
+      if (now.at !== was.at) places.set(now.at, now)
+      was = now
+    }
+    /** The plugin opened anew at a place, as after another plugin was on the screen. From here on the person says no: the data has to stay. */
+    const open = async (to) => {
+      await page.go('about:blank')
+      await page.go(`${base}/?no#${encodeURIComponent(to)}`)
+      let now
+      for (const end = Date.now() + 10_000; Date.now() < end; ) { now = await look().catch(() => null); if (now?.linked && now.text) break }
+      return look()
+    }
+    const told = [...places].filter(([to]) => tabs && to).slice(0, MOST_PLACES)
+    for (const [to, before] of told) {
+      const other = apart(before, await open(to))
+      if (other) add('no_return', `the plugin opened at "${to}" shows another screen than when the person went there: ${other}`)
+    }
+    const done = []
+    for (const [to] of told) {
+      for (let n = 0; n < MOST_KINDS; n++) {
+        const from = await open(to)
+        const next = await page.run(pressNext, done)
+        if (!next) break
+        done.push(next.kind)
+        const now = await look()
+        // Not a finding: a sample that is removed changes the screen as much. The author reads it.
+        if (now.at === from.at && !now.asks && apart(from, now, 0.6)) went.push(`"${next.name}" at ${from.at} changes most of the screen and is no other place`)
+        await andBack(from, now, next.name)
+      }
     }
     return [...out.values()]
   } finally {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.173.
+
 ## 0.1.0
 
 - First release. Put in the departure, noon and arrival reports of your ships and see how many EU allowances each voyage and each ship needs. UK allowances, the FuelEU balance and penalty, and the CII rating are shown next to them, with an estimate for the end of the year.

@@ -13,6 +13,7 @@ What a plugin is made of. In which order to work, how to try it in the app and t
    | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
    | `src/tools.rs` | replace the actions, each with the methods it `covers`. What cannot be taken back keeps `asks: true` and its card |
    | `ui/core.js` | keep unchanged: messages, texts and elements, the same in every plugin |
+   | `ui/place.js` | with more than one screen: the app's back and forward go through them (see [HARNESS.md](./HARNESS.md#where-the-person-is)) |
    | `ui/parts.js` | your own helpers and icons |
    | `ui/main.js` · `ui/style.css` | replace with your own screen and look. Do not start from another plugin's screen. Use the app's color variables for the base and add your plugin's own colors and inline SVG pictures, each with a light and a dark value |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,

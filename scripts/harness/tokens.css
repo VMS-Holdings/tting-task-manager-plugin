@@ -1,0 +1,87 @@
+/* What the app puts into a plugin's frame: its colors in both themes and the base of a page. From tting-task-manager, src/modules/ui/src. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafaf8;
+  --panel: #ffffff;
+  --sidebar: #eceae8;
+  --tertiary: #f0efed;
+  --ink: #2c2a28;
+  --ink2: #625f5d;
+  --ink3: color-mix(in oklab, var(--ink2) 65%, var(--bg));
+  --line: #e2e0de;
+  --input: #d8d6d4;
+  --ring: #878482;
+  --muted: #e6e4e2;
+  --hover: color-mix(in oklab, var(--ink) 4%, transparent);
+  --selected: color-mix(in oklab, var(--ink) 6%, transparent);
+  --accent: #f54900;
+  --accent-soft: color-mix(in oklab, var(--accent) 15%, var(--bg));
+  --selection: rgba(245, 73, 0, 0.3);
+  --danger: #e7000b;
+  --warn: #906d00;
+  --ok: #00c950;
+  --task-done: #5e6ad2;
+  --folder: #8fb5ea;
+  --folder-front: #b3cff5;
+  --up: #e7000b;
+  --down: #155dfc;
+  --on-accent: #ffffff;
+  --warn-soft: color-mix(in oklab, var(--warn) 12%, var(--bg));
+  --danger-soft: color-mix(in oklab, var(--danger) 10%, var(--bg));
+  --shadow-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  --scrim: color-mix(in srgb, var(--ink) 28%, transparent);
+  --spotlight: color-mix(in srgb, #000000 55%, transparent);
+  --paper: #ffffff;
+  --ansi-red: #c5221f;
+  --ansi-green: #1e7b34;
+  --ansi-yellow: #8a6500;
+  --ansi-blue: #155dfc;
+  --ansi-magenta: #8e3fb8;
+  --ansi-cyan: #0e7490;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151110;
+  --panel: #201e1c;
+  --sidebar: color-mix(in srgb, #2a2827 35%, #151110);
+  --tertiary: #262321;
+  --ink: #eae8e6;
+  --ink2: #a8a5a3;
+  --ink3: color-mix(in oklab, var(--ink2) 65%, var(--bg));
+  --line: #33302e;
+  --input: #3a3735;
+  --ring: #807d7b;
+  --muted: #2a2827;
+  --hover: color-mix(in oklab, var(--ink) 7%, transparent);
+  --selected: color-mix(in oklab, var(--ink) 10%, transparent);
+  --accent: #e07850;
+  --accent-soft: color-mix(in oklab, var(--accent) 15%, var(--bg));
+  --selection: rgba(224, 120, 80, 0.5);
+  --danger: #cc4444;
+  --warn: #e5c07b;
+  --ok: #00c950;
+  --task-done: #8b93e6;
+  --folder: #4f79b3;
+  --folder-front: #6b95cf;
+  --up: #ff6b6b;
+  --down: #6aa3ff;
+  --on-accent: #151110;
+  --warn-soft: color-mix(in oklab, var(--warn) 12%, var(--bg));
+  --danger-soft: color-mix(in oklab, var(--danger) 14%, var(--bg));
+  --shadow-color: color-mix(in srgb, #000000 55%, transparent);
+  --scrim: color-mix(in srgb, #000000 55%, transparent);
+  --spotlight: color-mix(in srgb, #000000 70%, transparent);
+  --paper: #ffffff;
+  --ansi-red: #ff6b6b;
+  --ansi-green: #7ccf8a;
+  --ansi-yellow: #e5c07b;
+  --ansi-blue: #6aa3ff;
+  --ansi-magenta: #c99bf0;
+  --ansi-cyan: #6fc7d4;
+}
+html, body { background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; font-size: 14px; line-height: 1.5; word-break: keep-all; margin: 0; }
+:root:lang(ja) body, :root:lang(zh) body { word-break: normal; }
+* { border-color: var(--line); }
+a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
+code, kbd, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }

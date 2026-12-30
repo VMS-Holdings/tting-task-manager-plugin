@@ -1,7 +1,7 @@
 # Contributing a plugin
 
-What a plugin is made of. In which order to work, how to try it in the app and the contract every plugin keeps are in
-[HARNESS.md](./HARNESS.md).
+What a plugin is made of. In which order to work, how to try it in the app, the contract every plugin keeps and what makes one good
+(design, use, code, speed, its page) are in [HARNESS.md](./HARNESS.md).
 
 1. `npm run harness -- new <id> --apps tting-os` makes `plugins/<id>` from `plugins/hello`, which is written in Rust, and lists what is still
    the example. The folder name equals `id` (`^[a-z][a-z0-9_]{1,40}$`). What to keep and what to replace in it:
@@ -16,7 +16,7 @@ What a plugin is made of. In which order to work, how to try it in the app and t
    | `ui/place.js` | with more than one screen: the app's back and forward go through them (see [HARNESS.md](./HARNESS.md#where-the-person-is)) |
    | `ui/parts.js` | your own helpers and icons |
    | `ui/widget.*` | replace with the widgets your data asks for (see [HARNESS.md](./HARNESS.md#widgets)) |
-   | `ui/main.js` · `ui/style.css` | replace with your own screen and look. Do not start from another plugin's screen. Use the app's color variables for the base and add your plugin's own colors and inline SVG pictures, each with a light and a dark value |
+   | `ui/main.js` · `ui/style.css` | replace with your own screen and look. Do not start from another plugin's screen. Use the app's color variables for the base and add your plugin's own colors and inline SVG pictures, each with a light and a dark value (see [HARNESS.md](./HARNESS.md#design)) |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
    Messages use ICU MessageFormat, for example `{count, plural, one {# file} other {# files}}`.
@@ -72,7 +72,8 @@ What a plugin is made of. In which order to work, how to try it in the app and t
    [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-task-manager/blob/main/apps/src/plugins/window/plugin.json)
    in the tting-task-manager repository.
 9. Give the plugin its page in the app: `about/about.json` lists `screens`, `good`, `steps` and `flow`, with every text as
-   `$t:<key>` from `about/<lang>.json`. `short.title` is the line the video of the page opens with, and the video shows the `steps`. Sample data must be made up: no real company, person or article. See
+   `$t:<key>` from `about/<lang>.json`. `short.title` is the line the video of the page opens with, and the video shows the `steps`.
+   Name every program, account or key a person needs first, and what works without it. Sample data must be made up: no real company, person or article. See
    "The plugin's page" in the [README](./README.md) for the commands.
 10. Bump `version` and write what changed for the person using the plugin under `## <version>` in `CHANGELOG.md`. The app
     shows that text before the person updates. Then run `npm run check`, `npm test` and `npm run harness -- check <id> --run`.

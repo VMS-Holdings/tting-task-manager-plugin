@@ -1,7 +1,7 @@
 name: verify
 
 # Pull requests: script tests, manifest checks, the i18n gate and a build on every target platform for each
-# changed plugin. The linux-x64 bundle is also run and its screen opened, against the contract in HARNESS.md. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
+# changed plugin. The linux-x64 bundle is also run and its screens opened and measured, and the tests and clippy run, against HARNESS.md. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
 on:
   pull_request:
   push:
@@ -120,3 +120,11 @@ jobs:
       - name: Run ${{ matrix.id }} and open its screen
         if: matrix.platform == 'linux-x64'
         run: node scripts/harness.mjs check ${{ matrix.id }} --bundle dist
+      - name: Test ${{ matrix.id }} and look at its code
+        if: matrix.platform == 'linux-x64'
+        env:
+          # The numbers of `lint` in harness/debt.json are what this clippy finds, and a newer one finds more: raise it with a new `debt --all`.
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --no-self-update
+          node scripts/harness.mjs check ${{ matrix.id }} --code

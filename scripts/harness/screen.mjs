@@ -5,7 +5,10 @@ import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { extname, join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { flatten, languages, readJson } from '../lib.mjs'
+import { NARROW, lookAt } from './look.mjs'
+import { quickest } from './proc.mjs'
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
 const CHROMES = {
@@ -17,22 +20,21 @@ export const findChrome = () => [process.env.CHROME, ...(CHROMES[process.platfor
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' ? merge({ ...a[k] }, v) : v; return a }
 const messages = (dir, lang) => merge(readJson(join(dir, 'locales/en.json')), readJson(join(dir, 'locales', `${lang}.json`)))
-/** Enough of the app's colors to draw with. */
-const TOKENS = ':root{--bg:#fff;--panel:#fff;--ink:#1c1b1a;--ink2:#5d5a55;--ink3:#8a867f;--line:#dedcd8;--input:#c9c6c0;--hover:#f0efed;--tertiary:#f5f4f2;--ring:#4a78d6;--danger:#b3261e;--shadow-color:#0002}body{font:14px/1.5 system-ui,sans-serif}'
+const TOKENS = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8')
 
 /**
  * The app's side of the frame: a port for the screen, `init`, and answers. The person says yes to every question,
  * or no with `?no` in the address. `at` is the place
  * inside the plugin the app has: the plugin tells it with `place`, `lead` is the app's back and forward, and the address opens there.
  */
-const shell = (src, id, init, widget) => `<!doctype html><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}${widget ? `iframe{width:${widget.width}px;height:${widget.height}px}` : ''}</style><iframe id="f" src="${src}"></iframe><script>
+const shell = (src, id, init, widget) => `<!doctype html><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}${widget ? `${TOKENS}html,body{background:var(--panel)}iframe{width:${widget.width}px;height:${widget.height}px}` : ''}</style><iframe id="f" src="${src}"></iframe><script>
 const f = document.getElementById('f'), init = ${JSON.stringify(init).replace(/</g, '\\u003c')}
-window.calls = 0; window.asked = []; window.linked = null; window.at = decodeURIComponent(location.hash.slice(1))
+window.calls = 0; window.asked = []; window.linked = null; window.quiet = null; window.at = decodeURIComponent(location.hash.slice(1))
 const route = () => (${widget ? JSON.stringify(widget.route) : `{ screen: 'plugin', key: '${id}', ...(window.at && { at: window.at }) }`})
 let port = null, nonce = null
 const post = (m) => port ? port.postMessage(m) : f.contentWindow.postMessage(m, '*')
 const on = async (m) => {
-  if (m.kind === 'ready') return post({ ...init, route: route(), places: ${!widget} })
+  if (m.kind === 'ready') { waits(performance.now()); return post({ ...init, route: route(), places: ${!widget} }) }
   if (m.kind === 'place') { window.at = m.at; return }
   if (m.kind === 'confirm') return post({ kind: 'confirm_result', seq: m.seq, ok: location.search !== '?no' })
   if (m.kind === 'host') return post({ kind: 'result', seq: m.seq, ok: false, error: { code: 'forbidden', message: 'not available in this check' } })
@@ -40,7 +42,19 @@ const on = async (m) => {
   window.calls++; window.asked.push(m.method)
   try { const r = await fetch('/rpc', { method: 'POST', body: JSON.stringify({ method: m.method, args: m.args ?? {} }) }); post({ kind: 'result', seq: m.seq, ...(await r.json()) }) } finally { window.calls-- }
 }
+/** Measures the time until the first screen stands there with everything it asked for: from then on it asks for nothing for a moment. */
+const waits = (from) => {
+  const drawn = () => (f.contentDocument?.body?.innerText ?? '').trim() && !window.calls
+  let since = null
+  const next = () => requestAnimationFrame((now) => {
+    if (!drawn()) since = null
+    else if (now - (since ??= now) > 300) { window.quiet ??= Math.max(0, Math.round(since - from)); return }
+    next()
+  })
+  next()
+}
 window.lead = (at) => { window.at = at; post({ kind: 'route', route: route() }) }
+window.theme = (theme) => { document.documentElement.dataset.theme = theme; post({ kind: 'theme', theme, tokens_css: init.tokens_css }) }
 window.changed = () => post({ kind: 'event', event: { kind: 'changed', data: { scope: 'plugin:${id}' } } })
 addEventListener('message', (e) => {
   if (e.source !== f.contentWindow) return
@@ -57,16 +71,20 @@ addEventListener('message', (e) => {
 /** What is left for a widget of `w` by `h` cells under its title in tting-os (shell/os/OsWidgets.tsx). */
 export const widgetBox = ({ id, w, h }) => ({ width: w * 148 - 20, height: h * 148 - 62, route: { widget: id, compact: w === 1 && h === 1 } })
 
-export function serve(p, lang, widget) {
+/** `took` gets how long each call of the screen needed and how much came back. With `widget` its page is in the frame, on the card the app draws. */
+export function serve(p, lang, { took = [], widget } = {}) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://local').pathname
     if (path === '/rpc') {
       let body = ''
       req.on('data', (d) => { body += d }).on('end', async () => {
         const { method, args } = JSON.parse(body)
+        const from = performance.now()
         const out = await p.call(method, args, 30_000).then((value) => ({ ok: true, value }), (e) => ({ ok: false, error: { message: e.message } }))
+        const text = JSON.stringify(out)
+        took.push({ method, args, ms: Math.round(performance.now() - from), chars: text.length })
         res.setHeader('content-type', TYPES['.json'])
-        res.end(JSON.stringify(out))
+        res.end(text)
       })
       return
     }
@@ -130,6 +148,9 @@ export async function openChrome(bin = findChrome()) {
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
         return r.result.value
       },
+      size: (width, height) => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
+      /** What is on the page now, as a PNG in base64. */
+      picture: () => cmd('Page.captureScreenshot', { format: 'png' }).then((r) => r.data),
       /** Text and keys as a person gives them. */
       input: (method, params) => cmd(`Input.${method}`, params),
       close: () => send('Target.closeTarget', { targetId }),
@@ -216,9 +237,9 @@ function auditWidget() {
 
 /**
  * Each widget at its size on the desktop, in every language: with an empty storage, and with the sample when it is there. With `changes`
- * it has to read the data again when a tool has changed it.
+ * it has to read the data again when a tool has changed it. How it looks is measured in English, as that of the screen is.
  */
-export async function widgetFindings(p, chrome, { filled = false, changes = false, screens = [] } = {}) {
+export async function widgetFindings(p, chrome, { filled = false, changes = false, screens = [], pictures = null } = {}) {
   const out = new Map()
   const add = (rule, text) => out.set(`${rule} ${text}`, { rule, text })
   const known = new Set(Object.keys(flatten(messages(p.dir, 'en'))))
@@ -226,7 +247,7 @@ export async function widgetFindings(p, chrome, { filled = false, changes = fals
   for (const w of p.manifest.app?.widgets ?? []) {
     for (const lang of languages().required.filter((l) => existsSync(join(p.dir, 'locales', `${l}.json`)))) {
       const at = `the widget "${w.id}" (${lang}, ${filled ? 'with data' : 'empty storage'})`
-      const { base, stop } = await serve(p, lang, w)
+      const { base, stop } = await serve(p, lang, { widget: w })
       const page = await chrome.page((m) => {
         if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; add('screen_error', `the widget "${w.id}": ${(d.exception?.description ?? d.text).split('\n')[0]}`) }
       })
@@ -260,6 +281,12 @@ export async function widgetFindings(p, chrome, { filled = false, changes = fals
           const then = await page.run(() => window.asked)
           if (!then.some((m) => !always.includes(m))) add('stale', `a tool can change the data, and the widget "${w.id}" keeps showing what was there before`)
         }
+        if (lang === 'en') {
+          const { width, height } = widgetBox(w)
+          const picture = async (name) => { if (pictures) pictures.push({ name: `${filled ? 'with data' : 'empty storage'}, ${name}`, lines: (await page.run(audit)).lines, png: await page.picture() }) }
+          // What does not fit is `widget_cut` already.
+          await lookAt(page, (rule, text) => { if (rule !== 'sideways') add(rule, text) }, { width, height, name: `the widget "${w.id}" (${w.w} by ${w.h})`, picture })
+        }
       } finally {
         await page.close().catch(() => {})
         stop()
@@ -270,6 +297,13 @@ export async function widgetFindings(p, chrome, { filled = false, changes = fals
 }
 
 const MOST_TABS = 12
+/** Places opened from the tabs that are looked at too. */
+const MOST_OPENED = 4
+/** What the computer that runs the checks may need, and it is a slow one: the time a person waits before they wonder. */
+export const SLOW_CALL_MS = 1000
+export const SLOW_SCREEN_MS = 3000
+/** Calls an open screen may make in `IDLE_MS` with nobody touching it: twice a second. */
+export const MOST_IDLE = 5
 /** How many places are looked into for what opens from them, and how many buttons are pressed there. */
 const MOST_PLACES = 6
 const MOST_KINDS = 8
@@ -279,13 +313,15 @@ const IDLE_MS = 2500
  * The first screen, and with `tabs` each tab of it and what opens from there: the app's back and forward have to lead through what
  * the plugin told the app. What was drawn goes into `screens`, and each way
  * from one place to another into `went`. With `changes`, a tool can change the data:
- * the screen has to read it again when the app says so.
+ * the screen has to read it again when the app says so. With `look`, how it looks and how long it takes is measured as well: the
+ * numbers go into `measured`, and a picture of each look into `pictures`, when there is one.
  */
-export async function screenFindings(p, chrome, { lang = 'en', tabs = true, changes = false, title = '', screens = [], went = [] } = {}) {
+export async function screenFindings(p, chrome, { lang = 'en', tabs = true, changes = false, title = '', screens = [], went = [], look: looks = false, measured = {}, pictures = null } = {}) {
   const out = new Map()
-  // What needs the app itself fails here and is no fault of the screen.
-  const add = (rule, text) => { if (rule !== 'screen_error' || !/not available (outside the app|in this check)/.test(text)) out.set(`${rule} ${text}`, { rule, text }) }
-  const { base, stop } = await serve(p, lang)
+  // What needs the app itself fails here and is no fault of the screen. `key`: what makes two findings the same one.
+  const add = (rule, text, key = text) => { if ((rule !== 'screen_error' || !/not available (outside the app|in this check)/.test(text)) && !out.has(`${rule} ${key}`)) out.set(`${rule} ${key}`, { rule, text, key }) }
+  const took = []
+  const { base, stop } = await serve(p, lang, { took })
   const page = await chrome.page((m) => {
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; add('screen_error', (d.exception?.description ?? d.text).split('\n')[0]) }
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') add('screen_error', m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').split('\n')[0].slice(0, 200))
@@ -383,6 +419,7 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
       const other = await differs(again.at === to ? again : before, await open(to))
       if (other) add('no_return', `the plugin opened at "${to}" shows another screen than when the person went there: ${other}`)
     }
+    const opened = new Set()
     const done = []
     for (const [to] of told) {
       for (let n = 0; n < MOST_KINDS; n++) {
@@ -394,10 +431,55 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
         const now = await look()
         // Not a finding: a sample that is removed changes the screen as much. The author reads it.
         if (now.at === from.at && !now.asks && apart(from, now, 0.6)) went.push(`"${next.name}" at ${from.at} changes most of the screen and is no other place`)
+        if (now.at !== from.at) opened.add(now.at)
         await andBack(from, now, next.name, press)
       }
     }
+    if (looks) await measureAll([...opened].slice(0, MOST_OPENED))
     return [...out.values()]
+    async function measureAll(opened) {
+      const { width, height } = { width: 1280, height: 800, ...p.manifest.app?.window }
+      const pale = new Map()
+      const picture = async (name) => { if (pictures) pictures.push({ name: [title, name].filter(Boolean).join(', '), lines: (await page.run(audit)).lines, png: await page.picture() }) }
+      const each = (name, focus) => lookAt(page, add, { width: Math.max(width, NARROW), height, name, focus, picture, pale })
+      await page.size(Math.max(width, NARROW), height)
+      const opening = took.length
+      const first = await open('')
+      const stands = async () => {
+        for (const end = Date.now() + 5000; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) { const ms = await page.run(() => window.quiet); if (ms !== null) return ms }
+        return null
+      }
+      let quiet = await stands()
+      if (quiet !== null) quiet = await quickest(quiet, SLOW_SCREEN_MS, async () => { await open(''); return await stands() ?? Infinity })
+      await page.run(() => { window.asked = [] })
+      await new Promise((r) => setTimeout(r, IDLE_MS))
+      const idle = await page.run(() => window.asked)
+      if (idle.length > MOST_IDLE) add('restless', `the open screen asks its server ${idle.length} times in ${IDLE_MS / 1000} s with nobody touching it: ${[...new Set(idle)].join(', ')}`, 'idle')
+      if (quiet > SLOW_SCREEN_MS) add('slow_screen', `the first screen stands there after ${(quiet / 1000).toFixed(1)} s`, 'first')
+      await each(tabs && first.tabs.length ? first.chosen[0] ?? 'the first screen' : 'the first screen', tabs)
+      for (let n = 0; tabs && n < Math.min(first.tabs.length, MOST_TABS); n++) {
+        if (first.chosen.includes(first.tabs[n])) continue
+        await open('')
+        await page.run(pressTab, n)
+        await look()
+        await each(first.tabs[n])
+      }
+      for (const to of opened) { await open(to); await each(to) }
+      const slowest = new Map()
+      // Only opening a place asked for these, so they read and can be asked again. What a call for nothing needs is the computer's share.
+      const now = () => performance.now()
+      const own = async ({ method, args }) => {
+        const from = now()
+        await p.call('harness.nothing').catch(() => {})
+        const between = now()
+        await p.call(method, args, 30_000).catch(() => {})
+        return now() - between - (between - from)
+      }
+      for (const c of took.slice(opening)) if (!(slowest.get(c.method)?.ms >= c.ms)) slowest.set(c.method, c)
+      for (const c of slowest.values()) c.ms = await quickest(c.ms, SLOW_CALL_MS, () => own(c))
+      for (const c of slowest.values()) if (c.ms > SLOW_CALL_MS) add('slow_call', `"${c.method}" takes ${(c.ms / 1000).toFixed(1)} s`, c.method)
+      Object.assign(measured, { [title || 'screen']: { first_screen_ms: quiet, calls_while_idle: idle.length, pale_texts: [...pale.values()].slice(0, 20), slowest_calls: [...slowest.values()].sort((a, b) => b.ms - a.ms).slice(0, 8).map(({ method, ms, chars }) => ({ method, ms, chars })) } })
+    }
   } finally {
     await page.close().catch(() => {})
     stop()

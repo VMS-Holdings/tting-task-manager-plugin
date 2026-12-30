@@ -73,7 +73,7 @@ export function newPlugin(id, options) {
 
 See it in the app while you work:   npm run harness -- dev ${id}
 Write in all seven languages:       locales/*.json "description", and about/*.json
-Pictures of its page:               scripts/about/${id}.mjs
+Pictures and video of its page:     scripts/about/${id}.mjs, then npm run harness -- film ${id} (skill: plugin-short)
 Still the example, to be replaced (CONTRIBUTING.md says with what):
 ${files.map((f) => `  ${f} (${left.filter((x) => x.file === f).length})`).join('\n')}
 

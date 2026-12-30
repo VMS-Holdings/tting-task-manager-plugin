@@ -1,11 +1,8 @@
 //! The plugin's own data: greetings, kept in its SQLite file. The screen and the tools both go through here.
-use crate::db;
-use crate::rpc::Out;
-use crate::text::Texts;
-use rusqlite::{Connection, Row, params};
-use serde_json::{Value, json};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use plugin_kit::rpc::Out;
+use plugin_kit::rusqlite::{self, Connection, Row, params};
+use plugin_kit::serde_json::{Value, json};
+use plugin_kit::{Env, db, now_ms, unique};
 
 pub const NAME_MAX: usize = 40;
 pub const TEXT_MAX: usize = 200;
@@ -34,22 +31,13 @@ impl Greeting {
     }
 }
 
-pub fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
-}
-
-/// Unlike any batch before, in this process or another.
-pub fn batch() -> String {
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    format!("{:x}-{:x}-{}", now_ms(), std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed) + 1)
-}
-
 pub fn clip(s: &str, max: usize) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max).collect()
 }
 
 /// The greeting for one name, with the plugin's settings.
-pub fn words(config: &Value, texts: &Texts, lang: &str, name: &str) -> String {
+pub fn words(env: &Env, name: &str) -> String {
+    let Env { config, texts, lang, .. } = env;
     let greeting = config["greeting"].as_str().map(str::trim).filter(|g| !g.is_empty()).map_or_else(|| texts.t(lang, "greet.default_greeting", &[]), String::from);
     let name = if name.trim().is_empty() { texts.t(lang, "greet.everyone", &[]) } else { name.trim().to_string() };
     let text = texts.t(lang, "greet.text", &[("greeting", greeting), ("name", name)]);
@@ -112,13 +100,13 @@ pub fn undo(c: &Connection, batch: &str) -> Out<usize> {
 }
 
 /// Made-up greetings to look around with. False when they are there already.
-pub fn load_sample(c: &Connection, config: &Value, texts: &Texts, lang: &str) -> Out<bool> {
+pub fn load_sample(c: &Connection, env: &Env) -> Out<bool> {
     if count(c, true)? > 0 {
         return Ok(false);
     }
-    let names = texts.t(lang, "sample.names", &[]);
-    let rows: Vec<(String, String)> = names.split('|').map(|n| (n.trim().to_string(), words(config, texts, lang, n))).collect();
-    add(c, &rows, &batch(), true)?;
+    let names = env.texts.t(&env.lang, "sample.names", &[]);
+    let rows: Vec<(String, String)> = names.split('|').map(|n| (n.trim().to_string(), words(env, n))).collect();
+    add(c, &rows, &unique(), true)?;
     Ok(true)
 }
 

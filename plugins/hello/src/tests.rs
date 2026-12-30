@@ -1,10 +1,13 @@
-use crate::app::App;
-use crate::mcp::Server;
-use crate::rpc::lock;
-use crate::{LANGS, find_app_env, greet, tools};
-use serde_json::{Value, json};
-use std::path::Path;
+use crate::app::This;
+use crate::greet;
+use plugin_kit::mcp::Server;
+use plugin_kit::serde_json::{Value, json};
+use plugin_kit::{App, LANGS, rusqlite};
 use std::sync::Arc;
+
+fn open(lang: &str) -> Arc<App> {
+    App::test(This, env!("CARGO_MANIFEST_DIR"), lang)
+}
 
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -12,7 +15,7 @@ fn call(app: &App, method: &str, args: Value) -> Value {
 
 /// Puts `answer` in place of the app's model.
 fn answers(app: &App, answer: Value) {
-    *lock(&app.host.stand_in) = Some(Arc::new(move |_| Ok(json!({ "value": answer }))));
+    app.host.stand_in(move |_, _| Ok(json!({ "value": answer })));
 }
 
 fn names(app: &App) -> Vec<String> {
@@ -21,14 +24,15 @@ fn names(app: &App) -> Vec<String> {
 
 #[test]
 fn greets_with_defaults_and_settings() {
-    let texts = App::test("en").env().texts;
-    assert_eq!(greet::words(&json!({ "greeting": "" }), &texts, "en", " "), "Hello, everyone!");
-    assert_eq!(greet::words(&json!({ "greeting": "Hi", "loud": true }), &texts, "en", "Ana"), "HI, ANA!");
+    let mut env = open("en").env();
+    assert_eq!(greet::words(&env, " "), "Hello, everyone!");
+    env.config = json!({ "greeting": "Hi", "loud": true });
+    assert_eq!(greet::words(&env, "Ana"), "HI, ANA!");
 }
 
 #[test]
 fn saves_undoes_deletes_and_restores() {
-    let app = App::test("en");
+    let app = open("en");
     let saved = call(&app, "add", json!({ "rows": [{ "name": "Ana", "text": "Hi Ana" }, { "name": "Bo", "text": "" }] }));
     assert_eq!(names(&app), ["Bo", "Ana"]);
     assert_eq!(call(&app, "state", json!({}))["rows"][0]["text"], "Hello, Bo!");
@@ -43,7 +47,7 @@ fn saves_undoes_deletes_and_restores() {
 
 #[test]
 fn keeps_greetings_of_the_first_versions() {
-    let app = App::test("en");
+    let app = open("en");
     let path = app.env().db;
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let old = rusqlite::Connection::open(&path).unwrap();
@@ -55,7 +59,7 @@ fn keeps_greetings_of_the_first_versions() {
 
 #[test]
 fn marks_a_name_the_model_made_up() {
-    let app = App::test("en");
+    let app = open("en");
     answers(&app, json!({ "rows": [{ "name": "Ana", "greeting": "Good luck today, Ana!" }, { "name": "Zed", "greeting": "Hi Zed" }, { "name": "", "greeting": "x" }] }));
     let read = call(&app, "read", json!({ "text": "ana has an exam today" }));
     assert_eq!(read["by"], "model");
@@ -64,7 +68,7 @@ fn marks_a_name_the_model_made_up() {
 
 #[test]
 fn reads_by_simple_rules_without_the_model() {
-    let app = App::test("en");
+    let app = open("en");
     let read = call(&app, "read", json!({ "text": "Ana, Bo\nCy" }));
     assert_eq!((&read["by"], read["rows"].as_array().unwrap().len()), (&json!("rules"), 3));
     assert_eq!(read["rows"][2], json!({ "name": "Cy", "text": "Hello, Cy!", "check": false }));
@@ -74,7 +78,7 @@ fn reads_by_simple_rules_without_the_model() {
 
 #[test]
 fn adds_the_sample_once_and_clears_only_the_sample() {
-    let app = App::test("ko");
+    let app = open("ko");
     call(&app, "add", json!({ "rows": [{ "name": "나" }] }));
     assert_eq!(call(&app, "sample.load", json!({}))["added"], true);
     assert_eq!(call(&app, "sample.load", json!({}))["added"], false);
@@ -85,52 +89,42 @@ fn adds_the_sample_once_and_clears_only_the_sample() {
 
 #[test]
 fn removes_only_what_the_card_showed() {
-    let app = App::test("en");
+    let app = open("en");
     let ids = call(&app, "add", json!({ "rows": [{ "name": "Ana" }, { "name": "Bo" }] }))["ids"].clone();
     let args = json!({ "action": "delete", "ids": ids });
-    assert!(tools::call(&app, "hello_edit", &args, None, false).unwrap_err().1.contains("approval"));
-    let card = tools::card(&app, "hello_edit", &args, "ko").unwrap();
+    assert!(app.tool("hello_edit", &args, None, false).unwrap_err().1.contains("approval"));
+    let card = app.card("hello_edit", &args, "ko").unwrap();
     assert_eq!(card["rows"][0]["value"], "2");
     call(&app, "delete", json!({ "ids": [ids[0]] }));
-    assert!(tools::call(&app, "hello_edit", &args, Some(&card["stamp"]), false).is_err());
+    assert!(app.tool("hello_edit", &args, Some(&card["stamp"]), false).is_err());
     let args = json!({ "action": "delete", "ids": [ids[1]] });
-    let card = tools::card(&app, "hello_edit", &args, "ko").unwrap();
-    tools::call(&app, "hello_edit", &args, Some(&card["stamp"]), false).unwrap();
+    let card = app.card("hello_edit", &args, "ko").unwrap();
+    app.tool("hello_edit", &args, Some(&card["stamp"]), false).unwrap();
     assert!(names(&app).is_empty());
 }
 
 #[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("en");
+fn every_part_of_the_screen_is_declared() {
+    let app = open("en");
+    assert_eq!(app.problems(), Vec::<String>::new());
+    assert_eq!(app.contract()["asks"], json!(["delete", "sample.clear"]));
+}
+
+#[test]
+fn greets_for_an_assistant_outside_the_app() {
+    let app = open("en");
     let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools::list(false)[2]["ask"], json!(["delete", "clear_sample"]));
-    let said = server.call("hello_greet", &json!({ "name": "Ana" }));
-    assert_eq!(said["content"][0]["text"], "Hello, Ana!");
+    assert_eq!(server.call("hello_greet", &json!({ "name": "Ana" }))["content"][0]["text"], "Hello, Ana!");
+    assert_eq!(server.call("hello_greet", &json!({ "name": "Bo", "text": "Good luck today, Bo!" }))["content"][0]["text"], "Good luck today, Bo!");
     call(&app, "sample.load", json!({}));
     assert_eq!(server.call("hello_edit", &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("hello_nothing", &json!({}))["isError"], true);
 }
 
 #[test]
 fn notices_leave_the_plugin_name_to_the_app() {
-    let texts = crate::text::Texts::load(Path::new(env!("CARGO_MANIFEST_DIR")));
+    let texts = open("en").env().texts;
     for lang in LANGS {
         let notice = texts.t(lang, "notice.greeted", &[]);
         assert!(notice.contains("{text}") && !notice.contains(&texts.t(lang, "name", &[])), "{lang}: {notice}");
     }
-}
-
-#[test]
-fn reads_the_variables_of_either_app() {
-    for prefix in ["TTING_TASK_MANAGER_", "TTING_OS_"] {
-        let read = |key: &str| (key == format!("{prefix}PLUGIN_DB")).then(|| prefix.into());
-        assert_eq!(find_app_env("PLUGIN_DB", read).as_deref(), Some(prefix));
-    }
-    let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
-    assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
-    assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
 }

@@ -1,0 +1,144 @@
+use crate::app::{App, Plugin};
+use crate::mcp::Server;
+use crate::rpc::{NOT_FOUND, Out, Rpc};
+use crate::tools::{Act, Asked, Edit, Plan, Tool, done};
+use crate::{db, find_app_env};
+use serde_json::{Value, json};
+use std::sync::Arc;
+
+const SQL: &[&str] = &["CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; CREATE TABLE rows (n INTEGER) STRICT;"];
+const READ: Tool = Tool { name: "t_rows", does: "Counts.", reads: true, props: || json!({}), need: &[], covers: &["state"] };
+const ACTS: &[Act] = &[
+    Act { name: "add", does: "Adds one.", needs: &["n"], asks: false, covers: &["add"] },
+    Act { name: "clear", does: "Removes all.", needs: &[], asks: true, covers: &["clear"] },
+];
+const EDIT: Edit = Edit { name: "t_edit", does: "Changes rows.", props: || json!({ "n": { "type": "integer" } }), acts: ACTS };
+
+struct Small {
+    methods: &'static [&'static str],
+    migrations: &'static [&'static str],
+}
+const GOOD: Small = Small { methods: &["state", "add", "clear", "send", "rev"], migrations: SQL };
+
+fn rows(c: &rusqlite::Connection) -> Out<i64> {
+    Ok(db::count(c, "SELECT count(*) FROM rows", [])?)
+}
+
+impl Plugin for Small {
+    fn id(&self) -> &'static str {
+        "small_one"
+    }
+    fn migrations(&self) -> &'static [&'static str] {
+        self.migrations
+    }
+    fn methods(&self) -> &'static [&'static str] {
+        self.methods
+    }
+    fn call(&self, app: &App, method: &str, _: &Value) -> Rpc {
+        Ok(json!({ "method": method, "rows": rows(&app.db()?)? }))
+    }
+    fn tools(&self) -> &'static [Tool] {
+        &[READ]
+    }
+    fn tool(&self, app: &App, _: &str, _: &Value) -> Rpc {
+        done("Counted.", json!({ "rows": rows(&app.db()?)? }))
+    }
+    fn edits(&self) -> &'static [Edit] {
+        &[EDIT]
+    }
+    fn plan(&self, asked: &Asked) -> Out<Plan> {
+        if asked.action == "add" {
+            let n = asked.args["n"].as_i64();
+            return Ok(Plan::quiet(move |c| {
+                c.execute("INSERT INTO rows VALUES (?1)", [n])?;
+                done("Added.", json!({}))
+            }));
+        }
+        let n = rows(asked.db)?;
+        Ok(Plan::card("Clear".into(), vec![("Rows".into(), n.to_string())], &n, |c| {
+            c.execute("DELETE FROM rows", [])?;
+            done("Cleared.", json!({}))
+        }))
+    }
+    fn left_out(&self) -> &'static [(&'static str, &'static str)] {
+        &[("send", "Only a person sends."), ("rev", "The screen's own check.")]
+    }
+    fn also_asks(&self) -> &'static [&'static str] {
+        &["send"]
+    }
+}
+
+fn small(plugin: Small) -> Arc<App> {
+    App::test(plugin, env!("CARGO_MANIFEST_DIR"), "en")
+}
+
+#[test]
+fn answers_activate_with_the_whole_contract() {
+    let app = small(GOOD);
+    assert_eq!(app.problems(), Vec::<String>::new());
+    let c = app.contract();
+    assert_eq!(c["asks"], json!(["clear", "send"]));
+    assert_eq!(c["left_out"]["rev"], "The screen's own check.");
+    assert_eq!(c["tools"][0]["covers"], json!(["state"]));
+    assert_eq!((&c["tools"][1]["covers"], &c["tools"][1]["ask"]), (&json!(["add", "clear"]), &json!(["clear"])));
+}
+
+#[test]
+fn finds_what_is_not_declared() {
+    let app = small(Small { methods: &["state", "add", "clear", "send", "export"], migrations: &["CREATE TABLE rows (n INTEGER) STRICT;"] });
+    let said = app.problems().join("\n");
+    assert!(said.contains("no tool covers `export`"), "{said}");
+    assert!(said.contains("`rev` is not in methods()"), "{said}");
+    assert!(said.contains("create the table `settings"), "{said}");
+}
+
+#[test]
+fn refuses_a_method_that_is_not_declared() {
+    let app = small(GOOD);
+    assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 0);
+    assert_eq!(app.call("nothing", &json!({})).unwrap_err().0, NOT_FOUND);
+    assert_eq!(app.handle("nothing", &json!({})).unwrap_err().0, NOT_FOUND);
+}
+
+#[test]
+fn runs_only_what_the_card_showed() {
+    let app = small(GOOD);
+    let add = json!({ "action": "add", "n": 1 });
+    let clear = json!({ "action": "clear" });
+    app.tool("t_edit", &add, None, false).unwrap();
+    assert!(app.tool("t_edit", &clear, None, false).unwrap_err().1.contains("approval"));
+    let card = app.card("t_edit", &clear, "en").unwrap();
+    assert_eq!(card["rows"][0], json!({ "label": "Rows", "value": "1" }));
+    app.tool("t_edit", &add, None, false).unwrap();
+    assert!(app.tool("t_edit", &clear, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
+    assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 2);
+    let card = app.card("t_edit", &clear, "en").unwrap();
+    app.tool("t_edit", &clear, Some(&card["stamp"]), false).unwrap();
+    assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 0);
+}
+
+#[test]
+fn gives_nothing_that_asks_outside_the_app() {
+    let server = Server(small(GOOD));
+    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
+    assert_eq!((&init["result"]["protocolVersion"], &init["result"]["serverInfo"]["name"]), (&json!("2024-11-05"), &json!("small-one")));
+    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
+    let listed = server.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
+    let edit = &listed["result"]["tools"][1];
+    assert_eq!(edit["inputSchema"]["properties"]["action"]["enum"], json!(["add"]));
+    assert!(edit["ask"].is_null() && edit["covers"].is_null());
+    assert_eq!(server.call("t_edit", &json!({ "action": "clear" }))["isError"], true);
+    assert_eq!(server.call("t_nothing", &json!({}))["isError"], true);
+    assert_eq!(server.call("t_rows", &json!({}))["content"][0]["text"], "Counted.");
+}
+
+#[test]
+fn reads_the_variables_of_either_app() {
+    for prefix in ["TTING_TASK_MANAGER_", "TTING_OS_"] {
+        let read = |key: &str| (key == format!("{prefix}PLUGIN_DB")).then(|| prefix.into());
+        assert_eq!(find_app_env("PLUGIN_DB", read).as_deref(), Some(prefix));
+    }
+    let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
+    assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
+    assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
+}

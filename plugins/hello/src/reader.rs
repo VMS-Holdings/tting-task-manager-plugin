@@ -1,9 +1,9 @@
 //! Turns what a person writes into rows to check. The model reads it, the code checks what the model said, and simple rules
 //! read it when the model does not answer. Nothing is saved here.
-use crate::app::App;
 use crate::greet::{self, NAME_MAX, TEXT_MAX};
-use crate::rpc::{Out, user};
-use serde_json::{Value, json};
+use plugin_kit::App;
+use plugin_kit::rpc::{Out, user};
+use plugin_kit::serde_json::{Value, json};
 
 pub const TEXT_TOP: usize = 2000;
 const ROWS: usize = 20;
@@ -46,8 +46,9 @@ fn checked(note: &str, answer: &Value) -> Vec<Value> {
 
 /// One name between commas or on each line.
 fn by_rules(app: &App, note: &str) -> Vec<Value> {
+    let env = app.env();
     let parts = note.split(['\n', ',', ';', '、', '，', '；']).map(str::trim).filter(|p| !p.is_empty()).take(ROWS);
-    parts.map(|p| row(p, app.words(p), p.chars().count() > NAME_MAX)).collect()
+    parts.map(|p| row(p, greet::words(&env, p), p.chars().count() > NAME_MAX)).collect()
 }
 
 /// `by` tells the screen who read it: `model` or `rules`.

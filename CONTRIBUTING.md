@@ -1,18 +1,19 @@
 # Contributing a plugin
 
-1. Copy `plugins/hello` to `plugins/<id>` and set `id`, `server.bin` and `platforms` in `plugin.json`.
-   The folder name must equal `id` (`^[a-z][a-z0-9_]{1,40}$`). `hello` is written in Rust: rename the package in
-   `Cargo.toml` and the file name in `build.mjs`, or replace both with your own language's build.
-   What to keep and what to replace in it:
+What a plugin is made of. In which order to work, how to try it in the app and the contract every plugin keeps are in
+[HARNESS.md](./HARNESS.md).
+
+1. `npm run harness -- new <id>` makes `plugins/<id>` from `plugins/hello`, which is written in Rust, and lists what is still
+   the example. The folder name equals `id` (`^[a-z][a-z0-9_]{1,40}$`). What to keep and what to replace in it:
 
    | File | In your plugin |
    |---|---|
-   | `src/host.rs` · `rpc.rs` · `text.rs` · `mcp.rs` · `db.rs` | keep: the app's protocol, texts and storage |
-   | `src/app.rs` | keep the frame, replace the methods in `call` |
+   | `src/app.rs` | keep the frame, replace the methods, `call` and `left_out`. The app's protocol, texts, storage and cards come from `kit/rust` |
    | `src/greet.rs` · `migrations/` | replace with your own data. Your first migration is `0001`: hello has two because it was released before |
    | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
-   | `src/tools.rs` | replace the actions. What cannot be taken back keeps `asks: true` and its card |
-   | `ui/core.js` | keep: messages, texts and elements |
+   | `src/tools.rs` | replace the actions, each with the methods it `covers`. What cannot be taken back keeps `asks: true` and its card |
+   | `ui/core.js` | keep unchanged: messages, texts and elements, the same in every plugin |
+   | `ui/parts.js` | your own helpers and icons |
    | `ui/main.js` · `ui/style.css` | replace with your own screen and look. Do not start from another plugin's screen. Use the app's color variables for the base and add your plugin's own colors and inline SVG pictures, each with a light and a dark value |
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
@@ -22,13 +23,14 @@
 3. Brand names that stay the same in every language go in `locales/_untranslated.json` as a list of keys.
 4. A UI (`ui/`) renders all text from the locale files it receives in the `init` message. Static HTML text fails the gate.
    A plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar, labelled `menu.label`.
+   In tting-os, `app` gives it an icon in the Dock and its own window (see [HARNESS.md](./HARNESS.md#what-the-manifest-says)).
    `menu.section` must be a string (`"tools"`), but it does not choose where the item goes.
 5. If the plugin compiles, add `build.mjs`. It is called as `node build.mjs --platform <platform> --out <dir>` and must
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
    or MCP servers it needs in `requires` (see [Connecting plugins](#connecting-plugins)). Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
 7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
-   tting-os passes the same variables as `TTING_OS_*`, so read both names, as `app_env` in `plugins/hello/src/main.rs` does.
+   tting-os passes the same variables as `TTING_OS_*`, so read both names. `plugin_kit::app_env` does.
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
    file only, in one transaction, and records the number in `PRAGMA user_version`. App data comes only through `host.*`.
    The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_TASK_MANAGER_PLUGIN_DATA`,
@@ -53,10 +55,11 @@
 
    - scopes: `tasks:read`, `tasks:write`, `today:read`, `runs:read`, `chat:read`, `chat:write`, `notes:read`,
      `notes:write`, `memory:read`, `memory:write`, `people:read`, `people:write`, `models:read`, `automations:read`,
-     `automations:write`, `process:read`
+     `automations:write`
    - person-only actions: `app.finish`, `app.delete`, `runs.start`, `outputs.release`, `chat.send`, `note.purge`,
-     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`,
-     `process.end`, `process.slow`
+     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
+   - in tting-task-manager only: `process:read`, and the person-only `process.end` and `process.slow`. tting-os does not start a
+     plugin that names one of them
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
    only from the view. `process.end` and `process.slow` also pass once from the server, while a tool call the person
@@ -67,7 +70,10 @@
    `$t:<key>` from `about/<lang>.json`. Sample data must be made up: no real company, person or article. See
    "The plugin's page" in the [README](./README.md) for the commands.
 10. Bump `version` and write what changed for the person using the plugin under `## <version>` in `CHANGELOG.md`. The app
-    shows that text before the person updates. Then run `npm run check` and `npm test`.
+    shows that text before the person updates. Then run `npm run check`, `npm test` and `npm run harness -- check <id> --run`.
+
+A plugin in another language than Rust can stay out of `kit/rust`: replace `Cargo.toml` and `build.mjs`, and answer the same
+messages. The contract and its checks are the same.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.

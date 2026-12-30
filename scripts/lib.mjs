@@ -35,6 +35,10 @@ export const ICONS = `
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/
+/** The versions of another plugin a plugin works with. */
+export const RANGE_RE = /^\^(\d+)\.(\d+)$/
+/** A call one plugin gives others. */
+export const METHOD_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/
 /** Files and folders a plugin bundle may contain. */
 export const BUNDLE_ALLOW = ['plugin.json', 'bin', 'ui', 'skills', 'locales', 'scripts', 'migrations', 'LICENSE', 'LICENSE.md', 'NOTICE']
 

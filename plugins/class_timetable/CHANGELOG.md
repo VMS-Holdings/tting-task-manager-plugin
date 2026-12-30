@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Says in its manifest what other plugins, such as Calendar, may read from it. Nothing changes on the screen.
+
 ## 0.1.0
 
 - First release. Paste a syllabus, a timetable copied from a school page or an assignment notice, or open a TXT or PDF file. AI finds the classes, assignments and exams, and the plugin turns "Thursday of week 8" into a date. You check the draft before anything goes into the timetable, and can undo it afterwards.

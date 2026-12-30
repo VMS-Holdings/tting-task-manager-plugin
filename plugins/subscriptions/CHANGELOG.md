@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Says in its manifest what other plugins, such as Calendar, may read from it. Nothing changes on the screen.
+
 ## 0.1.0
 
 - First release. Paste a card statement or receipt emails, or add a TXT or CSV file, and AI picks out only the payments that come round again, with the amount, how often and the next payment day. You check the rows and save them together, and can undo. What the AI guessed is marked, and when it does not answer, simple rules look instead.

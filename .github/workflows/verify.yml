@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: node scripts/connections.mjs --check
 
   plugins:
     runs-on: ubuntu-latest

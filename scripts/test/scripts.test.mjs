@@ -8,6 +8,7 @@ import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
 import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
 import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
+import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
@@ -101,6 +102,51 @@ test('verify: the six view slots and every app scope and action of tting-task-ma
     assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /menu\.header/)
     write({ menu: null })
     assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('verify: provides and requires.plugins name their calls', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'provides-'))
+  try {
+    cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
+    const file = join(dir, 'good', 'plugin.json')
+    const base = readJson(file)
+    const errors = (patch) => {
+      writeFileSync(file, JSON.stringify({ ...base, ...patch }))
+      return verifyPlugin(join(dir, 'good'), 'good').join('\n')
+    }
+    assert.equal(errors({ provides: [{ method: 'share.month_total', about: 'One month.' }], requires: { plugins: [{ id: 'other', range: '^0.1', methods: ['state'] }], mcp: [] } }), '')
+    assert.match(errors({ provides: [{ method: 'Bad', about: '' }] }), /provides\[0\]\.method is invalid[^]*provides\[0\]\.about/)
+    assert.match(errors({ provides: [{ method: 'a', about: 'x' }, { method: 'a', about: 'y' }] }), /provides\[1\]\.method is invalid or duplicated/)
+    assert.match(errors({ provides: {} }), /provides must be an array/)
+    assert.match(errors({ requires: { plugins: [{ id: 'other', range: '0.1.0' }], mcp: [] } }), /range must look like[^]*methods must list/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('connections: a call must be provided by a plugin of a fitting version', () => {
+  assert.deepEqual(['0.0.9', '0.1.0', '0.1.12', '0.2.0'].map((v) => inRange(v, '^0.1')), [false, true, true, false])
+  assert.deepEqual(['1.1.9', '1.2.0', '1.9.0', '2.0.0'].map((v) => inRange(v, '^1.2')), [false, true, true, false])
+  const dir = mkdtempSync(join(tmpdir(), 'connections-'))
+  try {
+    const put = (id, m) => {
+      mkdirSync(join(dir, id), { recursive: true })
+      writeFileSync(join(dir, id, 'plugin.json'), JSON.stringify({ id, version: '0.1.0', ...m }))
+    }
+    const asks = (want) => put('reader', { requires: { plugins: [{ id: 'giver', range: '^0.1', methods: ['share.total'], ...want }] } })
+    put('giver', { provides: [{ method: 'share.total', about: 'One | total.' }] })
+    asks({})
+    assert.deepEqual(connectionErrors(dir), [])
+    assert.match(connectionsText(dir), /\| `giver` \| `share\.total` \| One \\\| total\. \| `reader` \|/)
+    asks({ methods: ['entries.delete'] })
+    assert.match(connectionErrors(dir).join(), /does not provide "entries\.delete"/)
+    asks({ range: '^0.2' })
+    assert.match(connectionErrors(dir).join(), /0\.1\.0 is not in \^0\.2/)
+    asks({ id: 'nobody' })
+    assert.match(connectionErrors(dir).join(), /is not a plugin here/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

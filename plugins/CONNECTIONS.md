@@ -8,7 +8,9 @@ in every `plugin.json`. Do not edit by hand.
 | `class_timetable` | `state` | The semester. `items`: id, kind (exam, task, prep), course, title, date, time, end_time, place, done. `courses`: id, name. | `calendar` |
 | `grocery_list` | `share.bought` | Things bought in one `month` (YYYY-MM), without samples. `rows`: id, name, date. | `household_budget` |
 | `household_budget` | `share.month_total` | Income and spending of one `month` (YYYY-MM) without sample entries: month, currency, income, expense, in the smallest unit. | `savings_goals` |
+| `job_applications` | `share.experiences` | Experiences the person wrote down, without the sample: `experiences`, each with id, title, period (free text), body and from (the plugin and id it was taken from, or null). | `resume` |
 | `quotes_invoices` | `share.received` | Money received in one `month` (YYYY-MM) until today, without samples. `rows`: id, name of the client, date, amount after the fee in the smallest unit, currency. | `household_budget` |
+| `resume` | `share.careers` | Jobs of the resumes, without the sample: `careers`, each with id, company, role, start, end (YYYY-MM, YYYY, `now` or as typed), did (plain sentences) and from (the plugin and id it was taken from, or null). A job in copies of one resume comes once. | `job_applications` |
 | `subscriptions` | `state` | The subscriptions and their payments. `month` (YYYY-MM) picks the month of `due.list`: id, name, date, amount in the smallest unit, currency. | `calendar` |
 | `subscriptions` | `share.month_payments` | The payments of one `month` (YYYY-MM), past and coming, without sample subscriptions. `rows`: id, name, date, amount in the smallest unit, currency. | `household_budget` |
 | `work_notes` | `state` | The notes and to-dos. `tasks.rows`: id, text, due, status. `tasks.all` is how many there are. | `calendar` |

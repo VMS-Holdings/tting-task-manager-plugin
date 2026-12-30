@@ -12,7 +12,7 @@ function drawExperiences() {
   const tags = [...new Set(all.flatMap((x) => x.tags))]
   if (U.tag && !tags.includes(U.tag)) U.tag = null
   paint(tagSlot, [tags, U.tag], () => tags.length > 0 && select(U.tag ?? '', [['', t('exp.all_tags')], ...tags.map((x) => [x, x])], (v) => { U.tag = v || null; drawExperienceList() }, { id: 'exp-tag', 'aria-label': t('field.tags') }))
-  paint(expActs, 0, () => [btn(t('exp.many'), manyExperiences, '', { id: 'many-exp' }), btn([svg('plus', 15), t('exp.add')], () => experienceForm(), 'accent', { id: 'add-exp' })])
+  paint(expActs, !!U.careers, () => [U.careers && btn(t('exp.careers'), takeCareers, '', { id: 'take-careers' }), btn(t('exp.many'), manyExperiences, '', { id: 'many-exp' }), btn([svg('plus', 15), t('exp.add')], () => experienceForm(), 'accent', { id: 'add-exp' })])
   drawExperienceList()
 }
 function drawExperienceList() {
@@ -60,6 +60,25 @@ async function experienceForm(x = null) {
     leave: async () => same(read(), was) || confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true),
     body: [note, field('body', body), field('title', title), h('div', { class: 'pair' }, field('period', period), field('tags', tags))],
     foot: [x && btn(t('common.delete'), remove, 'quiet danger', { id: 'delete-exp' }), h('span', { class: 'gap' }), btn(t('common.save'), save, 'accent', { id: 'save-exp' })] })
+}
+
+async function takeCareers() {
+  const { rows, read_on: readOn } = U.careers, here = new Set(S.experiences.filter((x) => x.from?.plugin === 'resume').map((x) => x.from.id)), picked = new Set()
+  const count = () => { go.textContent = t('exp.careers_add', { n: picked.size }); go.disabled = !picked.size || picked.size > 50 }
+  const go = btn('', () => once('careers', async () => {
+    const { ids } = await call('careers.take', { ids: rows.map((x) => x.id).filter((id) => picked.has(id)) })
+    shutSheet()
+    markFreshExp(ids)
+    await load()
+    undoable(t('exp.added', { n: ids.length }), () => call('experience.delete', { ids }))
+  }), 'accent', { id: 'save-careers' })
+  const row = (x) => h('label', { class: 'pick career' }, h('input', { type: 'checkbox', disabled: here.has(x.id), onchange: (e) => { picked[e.target.checked ? 'add' : 'delete'](x.id); count() } }),
+    h('span', { class: 'what' }, h('span', { class: 'line' }, h('b', {}, x.title), here.has(x.id) && h('span', { class: 'tag' }, t('exp.careers_here'))), x.period && h('span', { class: 'hint' }, x.period),
+      h('span', { class: 'cut two' }, x.body), x.cut && h('span', { class: 'hint' }, t('exp.careers_cut'))))
+  count()
+  await openSheet({ id: 'careers-form', title: t('exp.careers'), back: '#take-careers', foot: [h('span', { class: 'gap' }), go],
+    body: [h('p', { class: 'hint' }, t('exp.careers_hint'), readOn && ` ${t('exp.careers_read', { date: dayText(readOn) })}`), h('div', {}, rows.map(row))],
+    leave: async () => !picked.size || confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true) })
 }
 
 async function manyExperiences() {

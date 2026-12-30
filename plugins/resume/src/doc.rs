@@ -112,6 +112,22 @@ pub struct Entry {
     pub f: BTreeMap<String, String>,
     /// Sentences as rich text.
     pub did: Vec<String>,
+    /// The row of another plugin it was taken from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<From>,
+    /// In a copy of a resume: the `exchange::own_id` of the entry it was copied from.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub root: String,
+    /// Made up, and not changed since the sample was copied.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sample: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct From {
+    pub plugin: String,
+    pub id: String,
 }
 
 impl Entry {

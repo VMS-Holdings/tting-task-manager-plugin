@@ -1,6 +1,6 @@
 {
   "id": "resume",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",
@@ -37,8 +37,20 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.careers",
+      "about": "Jobs of the resumes, without the sample: `careers`, each with id, company, role, start, end (YYYY-MM, YYYY, `now` or as typed), did (plain sentences) and from (the plugin and id it was taken from, or null). A job in copies of one resume comes once."
+    }
+  ],
   "requires": {
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "job_applications",
+        "range": "^0.1",
+        "methods": ["share.experiences"]
+      }
+    ],
     "mcp": []
   },
   "permissions": {

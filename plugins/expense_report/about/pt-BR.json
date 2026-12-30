@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Tudo o que foi gasto em uma lista",
+      "body": "Despesas no cartão, em dinheiro e com recibo ficam juntas, e as repetidas ou acima do limite recebem um aviso."
+    },
+    "report": {
+      "title": "Uma revisão que separa o que precisa ser conferido",
+      "body": "O valor acima do limite é calculado na hora, e a IA mostra o que conferir e por quê, com os dados em que se baseia."
+    },
+    "journal": {
+      "title": "Ao aprovar, o lançamento fica pronto",
+      "body": "Cada despesa é separada em débito e crédito, com conta e imposto. As linhas sem código também são indicadas."
+    }
+  },
+  "steps": {
+    "in": {
+      "title": "Adicione os recibos em “Ler recibos”",
+      "body": "A IA lê o fornecedor e o valor e liga o recibo à transação certa do cartão. Você também pode importar o Excel do cartão ou preencher à mão."
+    },
+    "review": {
+      "title": "Envie o relatório de despesas e clique em “Revisão com IA”",
+      "body": "Primeiro aparecem só as despesas a conferir. Quem decide aprovar ou devolver é você."
+    },
+    "out": {
+      "title": "Clique em “Exportar” em “Lançamentos”",
+      "body": "Baixe os lançamentos e o livro de compras em Excel ou CSV."
+    }
+  },
+  "flow": {
+    "from": {
+      "cards": {
+        "title": "Transações do cartão",
+        "body": "Excel ou CSV do seu cartão"
+      },
+      "receipts": {
+        "title": "Recibos",
+        "body": "Fotos, PDF"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler recibos e sugerir categorias"
+      },
+      "rules": {
+        "title": "Calcular limites e conferir a política"
+      },
+      "review": {
+        "title": "Reunir as despesas a conferir e os motivos"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Relatórios de despesas e lançamentos",
+        "body": "PDF, Excel, CSV. Os dados ficam neste computador"
+      }
+    }
+  }
+}

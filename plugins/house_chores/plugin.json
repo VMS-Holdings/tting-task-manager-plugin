@@ -1,0 +1,65 @@
+{
+  "id": "house_chores",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "home",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/house_chores",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu",
+    "header": "own"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "sound",
+      "type": "toggle",
+      "label": "$t:settings.sound",
+      "description": "$t:settings.sound_desc",
+      "default": true
+    }
+  ],
+  "mcp": {
+    "name": "house-chores",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

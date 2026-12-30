@@ -1,0 +1,77 @@
+{
+  "screens": {
+    "day": {
+      "title": "Lo que te toca hoy",
+      "body": "El plan de la semana se arma solo para cada persona. Ves las tareas de hoy y los puntos que llevas."
+    },
+    "rooms": {
+      "title": "Cómo de limpio está cada espacio",
+      "body": "Una barra cuenta desde la última limpieza. Lo más urgente puede ir primero."
+    },
+    "house": {
+      "title": "Quién hizo qué",
+      "body": "Lo hecho queda anotado por día y persona, y los puntos suben en la clasificación."
+    }
+  },
+  "good": {
+    "week": {
+      "title": "Casas con días muy distintos",
+      "body": "Cada persona fija cuánto puede hacer cada día de la semana y el plan se ajusta. También hay días de descanso."
+    },
+    "fair": {
+      "title": "Casas que quieren un reparto justo",
+      "body": "La IA mira qué puede hacer cada persona y cuánto, y propone quién se encarga y por qué. Solo cambia lo que tú eliges."
+    },
+    "kids": {
+      "title": "Casas con peques que ayudan",
+      "body": "Cuando un peque termina algo, otra persona lo confirma y entonces suma puntos."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Describe tu casa en «Crear con texto»",
+      "body": "La IA lo divide en espacios y tareas. Revisa, corrige y crea. También puedes elegir de las sugerencias."
+    },
+    "done": {
+      "title": "Pulsa una tarea y luego «Hecho»",
+      "body": "Cambia de persona arriba a la derecha y toda la casa puede usar el mismo ordenador."
+    },
+    "tell": {
+      "title": "Cuenta los cambios en «Cuéntalo con tus palabras»",
+      "body": "Escribe quién está con mil cosas o quién hizo qué ayer. Primero ves los cambios y solo se aplican los que elijas."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Lo que escribes",
+        "body": "Cómo es la casa, qué ha cambiado"
+      },
+      "done": {
+        "title": "Tareas hechas",
+        "body": "Quién y cuándo"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Dividir el texto en espacios y tareas"
+      },
+      "who": {
+        "title": "Proponer quién hace cada tarea"
+      },
+      "plan": {
+        "title": "Armar el plan de la semana"
+      }
+    },
+    "to": {
+      "day": {
+        "title": "Las tareas de hoy de cada persona",
+        "body": "Se copian como texto para enviarlas a los demás"
+      },
+      "log": {
+        "title": "Registro y clasificación",
+        "body": "Se guardan solo en este ordenador"
+      }
+    }
+  }
+}

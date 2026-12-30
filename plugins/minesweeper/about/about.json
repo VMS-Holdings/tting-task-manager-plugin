@@ -1,0 +1,24 @@
+{
+  "icon": "flag",
+  "screens": [
+    {
+      "image": "board",
+      "title": "$t:screens.board.title",
+      "body": "$t:screens.board.body"
+    },
+    {
+      "image": "skins",
+      "title": "$t:screens.skins.title",
+      "body": "$t:screens.skins.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "board",
+      "title": "$t:steps.board.title",
+      "body": "$t:steps.board.body"
+    }
+  ],
+  "flow": null
+}

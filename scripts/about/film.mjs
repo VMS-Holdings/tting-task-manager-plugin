@@ -171,6 +171,22 @@ export function plan(steps, titles) {
 
 // ---- how it is drawn
 
+/**
+ * A headline cut where its line may be broken. The name of a button in quotes stays whole. In Japanese and Chinese no line begins with a particle,
+ * an ending or a closing mark, nor ends between a number and what it counts or after a word that leans on the next one. The page gets this as text.
+ */
+export function pieces(text, lang) {
+  if (!/^(ja|zh)/.test(lang)) return text.split(/(?<=\s)(?![^‘“「«]*(?:[”」»]|’(?!\p{Script=Latin})))/u)
+  const zh = lang.startsWith('zh'), leans = /^[在和与把将用到从再并就为按对向给被让点每这那几一不有后可先已想做合]$/u
+  const stays = /^(?:(?![「『（《“‘])\p{P}|ー|[ぁ-ん]$|[ぁ-ん]?(?:から|まで|だけ|ずつ|ない|ごとに?|ばいい|おく|つい|ます|ました|ません|です|する|します)$)/u
+  const cut = (t) => /^[「『（《“‘]/u.test(t) ? [t] : t.split(zh ? /(?<=[中里上])(?=点)/ : /(?=ばいい)|(?<=ばいい)/).flatMap((x) => [...new Intl.Segmenter(lang, { granularity: 'word' }).segment(x)].map((w) => w.segment))
+  const joins = (last, w) => stays.test(w) || /\d[かヶ ]?$/.test(last) || (/[ァ-ヶー]$/.test(last) && /^[ァ-ヶ]/.test(w))
+    || (/^\p{Script=Han}$/u.test(w) && (zh ? !leans.test(w) && !/[，、。：；]$/.test(last) : /\p{Script=Han}$/u.test(last))) || (zh && /(?:^|\p{P})\p{Script=Han}$/u.test(last))
+  const out = []
+  for (const w of text.split(/([「『（《“‘][^」』）》”’]*[」』）》”’])/u).flatMap(cut)) { if (out.length && joins(out.at(-1), w)) out[out.length - 1] += w; else if (w) out.push(w) }
+  return out
+}
+
 /** The colour of a plugin that names no `app.tile`. */
 const TILE_OF = {
   money: 'green', schedule: 'blue', study: 'amber', career: 'teal', health: 'rose', home: 'coral', leisure: 'teal', content: 'rose',
@@ -223,10 +239,7 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
   function lines(text, px, width, most, high = Infinity) {
     const id = `${px}|${text}`
     if (cache.has(id)) return cache.get(id)
-    const cjk = /^(ja|zh)/.test(look.lang)
-    // No line begins with a particle, an ending or a closing mark, nor ends after an opening mark or between a number and what it counts.
-    const stays = /^(?:(?![「『（《“‘])\p{P}|ー|[ぁ-ん]$|[ぁ-ん]?(?:から|まで|ます|ました|ません|です|する|します|的|了|吗|吧|着|过)$)/u
-    const words = cjk ? [...new Intl.Segmenter(look.lang, { granularity: 'word' }).segment(text)].reduce((out, { segment: w }) => { if (out.length && (stays.test(w) || /(?:\d[かヶ ]?|[「『（《“‘])$/.test(out.at(-1)))) out[out.length - 1] += w; else out.push(w); return out }, []) : text.split(/(?<=\s)(?![^‘“「«]*(?:[”」»]|’(?!\p{L})))/u)
+    const words = pieces(text, look.lang)
     const fill = (size, max) => { g.font = font(size); const out = ['']; for (const w of words) { if (out.at(-1) && g.measureText((out.at(-1) + w).trimEnd()).width > max) out.push(''); out[out.length - 1] += w } return out.map((l) => l.trim()) }
     let size = px
     const fits = (rows) => rows.length <= most && rows.length * size * 1.28 <= high && rows.every((l) => g.measureText(l).width <= width)
@@ -331,6 +344,7 @@ export async function film(browser, { steps, about, name, icon, manifest, lang, 
   const mix = (hex, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * part + 255 * (1 - part)).toString(16).padStart(2, '0')).join('')}`
   try {
     await page.setContent(`<!doctype html><html lang="${lang}"><canvas width="${SIZE.w}" height="${SIZE.h}"></canvas>`)
+    await page.evaluate(`window.pieces = ${pieces}`)
     await page.evaluate(studio, {
       plan: made, steps: steps.map((s) => ({ w: s.w, h: s.h, last: s.last, states: s.states.map((b) => b.toString('base64')) })),
       words: { name, title: about.short?.title ?? about.good[0]?.title ?? about.screens[0]?.title ?? name, sample: SAMPLE[lang] },

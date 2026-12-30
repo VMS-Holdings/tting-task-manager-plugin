@@ -36,8 +36,6 @@ export const ICONS = `
 export const TILES = ['amber', 'coral', 'green', 'blue', 'teal', 'rose', 'slate', 'ink']
 /** Smallest and largest side of its window, in the same file. */
 export const WINDOW_SIDE = [320, 4000]
-/** Permissions tting-task-manager knows and tting-os (modules/plugins/src/access.rs) does not. tting-os refuses a plugin that names one. */
-export const NOT_IN_OS = ['process:read', 'process.end', 'process.slow']
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/

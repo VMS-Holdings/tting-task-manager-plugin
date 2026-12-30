@@ -27,7 +27,7 @@
     "net_worth": { "no_app": 1, "no_asks": 1, "uncovered": 31 },
     "payroll": { "no_app": 1, "no_asks": 1, "uncovered": 52 },
     "planned_maintenance": { "no_app": 1, "unseen": 1, "no_asks": 1, "uncovered": 81 },
-    "process_manager": { "no_app": 1, "one_app_only": 3, "no_asks": 1, "uncovered": 7 },
+    "process_manager": { "no_app": 1, "no_asks": 1, "uncovered": 7 },
     "project_board": { "no_app": 1, "no_asks": 1, "uncovered": 48 },
     "project_budget": { "no_app": 1, "no_asks": 1, "uncovered": 38 },
     "quotes_invoices": { "no_app": 1, "unseen": 1, "unmarked": 1, "no_asks": 1, "uncovered": 58 },

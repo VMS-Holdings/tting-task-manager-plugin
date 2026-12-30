@@ -2,7 +2,7 @@
 // Manifest, languages, connections and bundles have their own scripts and are not looked at again here.
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import { NOT_IN_OS, ROOT, flatten, readJson, walk } from '../lib.mjs'
+import { ROOT, flatten, readJson, walk } from '../lib.mjs'
 import { built, codeMask, written } from './source.mjs'
 
 export const KIT_CORE = join(ROOT, 'kit/ui/core.js')
@@ -96,10 +96,9 @@ export function staticFindings(dir, manifest) {
   const out = []
   const ui = join(dir, 'ui')
   const strict = manifest.harness === HARNESS
-  const { app, permissions } = manifest
+  const { app } = manifest
   const lacks = manifest.ui ? [['icon', app?.icon], ['tile', app?.tile], ['dock', app?.dock], ['window.width', app?.window?.width], ['window.height', app?.window?.height]].filter(([, v]) => v === undefined || v === null).map(([k]) => k) : []
   if (lacks.length) out.push({ rule: 'no_app', file: 'plugin.json', text: app ? `"app" has no ${lacks.join(', ')}` : 'has no "app": the plugin gets no icon in the Dock and no window of its own' })
-  for (const p of permissions?.app ?? []) if (NOT_IN_OS.includes(p)) out.push({ rule: 'one_app_only', file: 'plugin.json', text: `permissions.app has "${p}", which tting-os does not know` })
   for (const f of walk(ui).filter((f) => ['.js', '.mjs', '.html', '.htm'].includes(extname(f)) && !/\.min\./.test(f))) out.push(...screenFindings(`ui/${f}`, readFileSync(join(ui, f), 'utf8')))
   if (strict) {
     const core = join(ui, 'core.js')

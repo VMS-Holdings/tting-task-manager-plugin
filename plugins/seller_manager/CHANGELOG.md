@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Can be installed on tting-os 0.1.0 and later.
+
 ## 0.1.0
 
 - Connect your Naver Smart Store and Coupang with your own API keys. The keys stay in the app's encrypted storage on this computer.

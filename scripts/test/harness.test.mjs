@@ -136,6 +136,14 @@ test('the process: a sound plugin, and each way to break it', unix, async (t) =>
   }
 })
 
+test('a Chrome that ends says why, at once', { skip: process.platform === 'win32' && 'no shell scripts here' }, async (t) => {
+  const bin = join(scratch(t), 'chrome')
+  writeFileSync(bin, '#!/bin/sh\necho "no space left" >&2\nexit 1\n', { mode: 0o755 })
+  const began = Date.now()
+  await assert.rejects(openChrome(bin), /Chrome did not start: it ended\nno space left/)
+  assert.ok(Date.now() - began < 10_000)
+})
+
 const page = (body, script) => `<!doctype html><body>${body}<script>addEventListener('message', (e) => { if (e.data?.kind === 'init') { ${script} } }); parent.postMessage({ kind: 'ready' }, '*')</script></body>`
 test('the screen, in a browser', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
   const texts = JSON.stringify({ name: 'X', list: { add: 'Add' } })

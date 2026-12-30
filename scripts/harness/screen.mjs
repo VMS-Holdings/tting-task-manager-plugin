@@ -90,12 +90,16 @@ async function clear(home) {
 /** Chrome with nothing of the person's own in it. */
 export async function openChrome(bin = findChrome()) {
   const home = mkdtempSync(join(tmpdir(), 'harness-chrome-'))
-  const child = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--mute-audio', '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' })
-  const ended = new Promise((r) => child.on('close', r))
-  const stop = async () => { child.kill(); await ended; await clear(home) }
+  const child = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--mute-audio', '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  let said = '', gone = false
+  child.stderr.on('data', (d) => { said = (said + d).slice(-1000) })
+  const ended = new Promise((r) => { const end = () => { gone = true; r() }; child.on('exit', end); child.on('error', (e) => { said = e.message; end() }) })
+  // Its helpers may hold the other end of the pipe for a while.
+  const stop = async () => { child.kill(); await ended; child.stderr.destroy(); await clear(home) }
   const portFile = join(home, 'DevToolsActivePort')
-  for (const end = Date.now() + 20_000; !existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n');) {
-    if (Date.now() > end) { await stop(); throw new Error('Chrome did not start') }
+  // The first Chrome of a machine that has just been started reads all of itself from a cold disk, which took over 20 seconds on CI.
+  for (const end = Date.now() + 90_000; !existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n');) {
+    if (gone || Date.now() > end) { const why = gone ? 'it ended' : 'no answer in 90 seconds'; await stop(); throw new Error(`Chrome did not start: ${why}\n${said}`.trim()) }
     await new Promise((r) => setTimeout(r, 100))
   }
   const [port, path] = readFileSync(portFile, 'utf8').split('\n')

@@ -167,10 +167,7 @@ export async function shoot(b, p, s, lang, out) {
     await f.locator('.form button[type=submit]').click()
     await f.getByText(s.stores[1], { exact: true }).waitFor()
   }
-  /** In the narrowest window of the video the lists leave a product's name room for a few letters a line, so the next one is taken. */
-  const roomy = (page) => { if (b.record && page.viewportSize().width < 640) throw new Error('the lists need more room') }
   const list = async (f, page) => {
-    roomy(page)
     await closed(page, {
       'reg.guess': ({ stores }) => Object.fromEntries(stores.map((x) => [x, x === COUPANG ? guess(`c${DRAFT}`, s.paths[1]) : guess(`n${DRAFT}`, s.paths[0])])),
       'reg.asks': () => ({ ok: true, attrs: ASKED.map(([name, value]) => ({ name, values: [value], units: [], group: '' })), notices: [], certs: [] }),
@@ -183,7 +180,6 @@ export async function shoot(b, p, s, lang, out) {
     await f.locator('.mk .state.wait').waitFor()
   }
   const sell = async (f, page) => {
-    roomy(page)
     await closed(page)
     await open(f, 'sell', '.list')
   }

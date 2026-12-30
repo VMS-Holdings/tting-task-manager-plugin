@@ -2,7 +2,7 @@
 use crate::app::App;
 use crate::db;
 use crate::market::naver::Naver;
-use crate::net::Req;
+use crate::net::{Body, Req};
 use crate::rpc::{Bad, Out, Rpc, n, s, user};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -11,10 +11,14 @@ use rusqlite::params;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::time::Duration;
 
 const MAX_BYTES: usize = 10 << 20;
 /// A picture is dropped when nothing has used it for this long.
 const UNUSED: i64 = 24 * 60 * 60;
+const TTING: &str = "https://api.tting.ai/v1/task-manager/photos";
+/// The app may have to renew the sign-in first.
+const TOKEN_WAIT: Duration = Duration::from_secs(40);
 
 pub fn dir(app: &App) -> PathBuf {
     app.data().join("photos")
@@ -97,23 +101,70 @@ pub fn fetch(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "data": data_url(&r.body)? }))
 }
 
-/// The pictures' addresses at Naver, uploading the ones it does not have yet. Coupang only takes addresses, so it gets the same ones.
-pub fn urls(app: &App, naver: &Naver<'_>, ids: &[i64]) -> Result<Vec<String>, Bad> {
+fn addresses(app: &App, column: &str, ids: &[i64], mut upload: impl FnMut(&str, &str, &[u8]) -> Result<String, Bad>) -> Result<Vec<String>, Bad> {
     ids.iter()
         .map(|id| {
-            let kept: Option<String> = db::one(&app.db()?, "SELECT url FROM photos WHERE id = ?1", [id], |r| r.get(0))?;
+            let kept: Option<String> = db::one(&app.db()?, &format!("SELECT {column} FROM photos WHERE id = ?1"), [id], |r| r.get(0))?;
             match kept.ok_or_else(|| user("error.photo_gone"))? {
                 url if !url.is_empty() => Ok(url),
                 _ => {
                     let bytes = read(app, *id)?;
                     let (ext, mime) = kind(&bytes).ok_or_else(|| user("error.photo"))?;
-                    let url = naver.upload(&format!("{id}.{ext}"), mime, &bytes)?;
-                    app.db()?.execute("UPDATE photos SET url = ?2 WHERE id = ?1", params![id, url])?;
+                    let url = upload(&format!("{id}.{ext}"), mime, &bytes)?;
+                    app.db()?.execute(&format!("UPDATE photos SET {column} = ?2 WHERE id = ?1"), params![id, url])?;
                     Ok(url)
                 }
             }
         })
         .collect()
+}
+
+pub fn at_naver(app: &App, naver: &Naver<'_>, ids: &[i64]) -> Result<Vec<String>, Bad> {
+    addresses(app, "url", ids, |name, mime, bytes| Ok(naver.upload(name, mime, bytes)?))
+}
+
+/// Public addresses at tting. They belong to the photo, not to a store, so no store needs another one to be connected.
+pub fn at_tting(app: &App, ids: &[i64]) -> Result<Vec<String>, Bad> {
+    let mut token = None;
+    addresses(app, "public_url", ids, |_, mime, bytes| {
+        if token.is_none() {
+            token = Some(tting_token(app)?);
+        }
+        Ok(publish(app, token.as_deref().unwrap_or_default(), mime, bytes)?)
+    })
+}
+
+/// The tting account this computer is signed in to. The app keeps it fresh, so it is asked for each time and never kept.
+fn tting_token(app: &App) -> Out<String> {
+    let reply = app.host.ask("host.oauth_token", json!({ "provider": "tting" }), TOKEN_WAIT).map_err(|e| user(if e == "not_connected" { "error.need_tting" } else { "error.tting" }))?;
+    reply["access_token"].as_str().filter(|t| !t.is_empty()).map(String::from).ok_or_else(|| user("error.need_tting"))
+}
+
+pub fn tting(app: &App) -> Rpc {
+    Ok(json!({ "signed_in": tting_token(app) != Err(user("error.need_tting")) }))
+}
+
+fn publish(app: &App, token: &str, mime: &str, bytes: &[u8]) -> Out<String> {
+    let ask = |url: String, body: Body| match app.http.send(Req::new("POST", url, body).header("Authorization", format!("Bearer {token}"))) {
+        Ok(r) if matches!(r.status, 200 | 201) => Ok(r.json()),
+        Ok(r) => {
+            eprintln!("photo at tting: {}", r.status);
+            Err(user(match r.status {
+                401 | 403 => "error.need_tting",
+                413 => "error.photo_big",
+                429 => "error.tting_busy",
+                _ => "error.tting",
+            }))
+        }
+        Err(_) => Err(user("error.tting")),
+    };
+    let opened = ask(TTING.into(), Body::Json(json!({ "contentType": mime, "size": bytes.len() })))?;
+    let sent = app.http.send(Req::new("PUT", s(&opened, "uploadUrl"), Body::Bytes(mime.into(), bytes.to_vec())));
+    if !sent.is_ok_and(|r| r.status == 200) {
+        return Err(user("error.tting"));
+    }
+    let url = s(&ask(format!("{TTING}/{}/complete", s(&opened, "fileId")), Body::None)?, "url");
+    if url.starts_with("https://") { Ok(url) } else { Err(user("error.tting")) }
 }
 
 /// Documents name their pictures under `photo` (one) and `photos` (a list).

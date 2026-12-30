@@ -65,7 +65,6 @@ async function lookAll() {
 
 const SELLS = ['on', 'out', 'soon'], LOOK_EVERY = 5 * 60 * 1000
 const canStop = (l) => isListed(l) && SELLS.includes(l.there)
-/** Some of its options still wait here to be sold again. */
 const isPartly = (l) => canStop(l) && l.rest && l.market === 'coupang'
 const canStart = (l) => isListed(l) && (['off', 'held'].includes(l.there) || isPartly(l))
 async function turnSale(p, l, on) {
@@ -94,7 +93,6 @@ function shelf(p) {
   rows.some((l) => l.there === 'gone') && h('p', { class: 'sub' }, t('reg.gone_note')), p.unseen && h('p', { class: 'sub' }, t('reg.unseen')))
 }
 
-// ---------- as a buyer sees it ----------
 const feeText = () => {
   const { ship_fee: fee, free_over: over } = SELLER
   return fee == null ? '-' : fee === 0 ? t('reg.free') : over > 0 ? t('reg.fee_over', { fee: won(fee), over: won(over) }) : won(fee)

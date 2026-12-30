@@ -102,6 +102,8 @@ function regWall() {
 
 const roundUp = (v, unit) => Math.ceil(v / unit) * unit
 const feeOf = (market) => (market === 'naver' ? SELLER.fee_naver : SELLER.fee_coupang) ?? (market === 'naver' ? 6 : 11)
+/** Where this seller sells. Both, before any store is connected. */
+const sellsAt = () => { const at = ['naver', 'coupang'].filter((m) => working(m).length); return at.length ? at : ['naver', 'coupang'] }
 const itemCost = (i) => i.goods + i.abroad + i.home
 const itemKeeps = (i, market) => Math.round(i[market] * (1 - feeOf(market) / 100)) - itemCost(i)
 /** The first price offered: a third of it stays after the fee and the costs. */
@@ -109,12 +111,12 @@ const START_KEEPS = 0.3
 function startItem(item) {
   const goods = item.price && item.rate ? Math.round(item.price * item.rate) : 0
   const i = { ...item, goods, abroad: 0, home: SELLER.ship_fee ?? 3000, title: item.name_ko || item.name }
-  i.naver = goods ? roundUp(itemCost(i) / (1 - feeOf('naver') / 100 - START_KEEPS), 100) : 0
+  i.naver = goods ? roundUp(itemCost(i) / (1 - feeOf(sellsAt()[0]) / 100 - START_KEEPS), 100) : 0
   i.coupang = i.naver
   REG.grab.item = i
   if (item.images?.length) call('photos.fetch', { url: item.images[0] }).then((r) => { i.face = r.data; draw() }, () => {})
 }
-const keepsRows = (i) => ['naver', 'coupang'].map((m) => h('tr', {}, h('td', {}, marketName(m)), h('td', { class: 'r num' }, won(i[m] * feeOf(m) / 100)), h('td', { class: 'r num' }, h('b', { class: itemKeeps(i, m) < 0 ? 'neg' : null }, won(itemKeeps(i, m))))))
+const keepsRows = (i) => sellsAt().map((m) => h('tr', {}, h('td', {}, marketName(m)), h('td', { class: 'r num' }, won(i[m] * feeOf(m) / 100)), h('td', { class: 'r num' }, h('b', { class: itemKeeps(i, m) < 0 ? 'neg' : null }, won(itemKeeps(i, m))))))
 const marketName = (m, name) => h('span', { class: 'mkn' }, tile(m), name ?? t(m === 'naver' ? 'market.naver_short' : 'market.coupang'))
 async function useItem() {
   const i = REG.grab.item
@@ -125,7 +127,7 @@ async function useItem() {
   i.busy = false
   if (!isAt('register.item')) return
   const made = await edit(0, { name: i.title.slice(0, 100), body: {
-    photos, price: i.naver, cprice: i.coupang === i.naver ? 0 : i.coupang, option_name: i.option_name, option_name2: i.option_name2 ?? '', options: i.options.map((o) => ({ name: o.name, name2: o.name2 ?? '', extra: each(o), stock: 100 })),
+    photos, price: i[sellsAt()[0]], cprice: sellsAt().length < 2 || i.coupang === i.naver ? 0 : i.coupang, option_name: i.option_name, option_name2: i.option_name2 ?? '', options: i.options.map((o) => ({ name: o.name, name2: o.name2 ?? '', extra: each(o), stock: 100 })),
     source: { url: i.url, name: i.name, supplier: i.url ? new URL(i.url).hostname.replace(/^(www|detail|item|m)\./, '') : '' }, cost: { goods: i.goods + i.abroad, ship: i.home },
   } })
   if (made) REG.p.touch()
@@ -146,10 +148,10 @@ function regItem() {
         line(t('reg.home'), numberBox(i.home, cost('home'), { label: t('reg.home'), 'data-k': 'g-home' })),
         h('div', { class: 'sum' }, h('dt', {}, t('common.total')), h('dd', { class: 'num', id: 'g-cost' }, won(itemCost(i)))))),
       h('section', {}, h('h3', { class: 'sec' }, t('reg.price_at')), h('div', { class: 'two' },
-        ['naver', 'coupang'].map((m) => field(t('reg.price_' + m), numberBox(i[m], cost(m), { label: t('reg.price_' + m), 'data-k': 'g-' + m })))),
+        sellsAt().map((m) => field(t('reg.price_' + m), numberBox(i[m], cost(m), { label: t('reg.price_' + m), 'data-k': 'g-' + m })))),
       h('table', { class: 'money' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.market')), h('th', { class: 'r' }, t('reg.fee')), h('th', { class: 'r' }, t('reg.keeps')))), h('tbody', { id: 'g-out', 'aria-live': 'polite' }, keepsRows(i))),
-      btn(t('reg.same_keeps'), () => { i.coupang = Math.max(0, roundUp((itemCost(i) + itemKeeps(i, 'naver')) / (1 - feeOf('coupang') / 100), 100)); draw() }))))),
-  foot(h('span', { class: 'fees' }, t('reg.fees'), ['naver', 'coupang'].map((m) => numberBox(feeOf(m), (v) => { answer('fee_' + m, v); live() }, { unit: 'common.percent', label: t('reg.fee_' + m), cls: 'pc', 'data-k': 'fee-' + m, onblur: null, inputmode: 'decimal' }))),
+      sellsAt().length > 1 && btn(t('reg.same_keeps'), () => { i.coupang = Math.max(0, roundUp((itemCost(i) + itemKeeps(i, 'naver')) / (1 - feeOf('coupang') / 100), 100)); draw() }))))),
+  foot(h('span', { class: 'fees' }, t(sellsAt().length > 1 ? 'reg.fees' : 'reg.fee'), sellsAt().map((m) => numberBox(feeOf(m), (v) => { answer('fee_' + m, v); live() }, { unit: 'common.percent', label: t('reg.fee_' + m), cls: 'pc', 'data-k': 'fee-' + m, onblur: null, inputmode: 'decimal' }))),
     bigBtn(t(i.busy ? 'reg.taking' : 'reg.use'), useItem, { busy: i.busy }))]
 }
 
@@ -288,7 +290,7 @@ async function openReview(scope) {
   const stores = scope.map(storeOf).filter(Boolean), again = () => { if (REG.p === p && isAt('register.review')) draw() }
   const naver = working('naver')[0], ask = ['naver', 'coupang'].map((m) => stores.find((s) => s.market === m)).filter(Boolean)
   const learn = !SELLER.tel && !SELLER.courier && naver ? job('reg.learn', { store: naver.id }).then((r) => { if (r.ok) for (const [k, v] of Object.entries(r.seller)) if (v != null && v !== '' && (SELLER[k] == null || SELLER[k] === '')) answer(k, v) }).catch(() => {}) : null
-  await Promise.all([learn?.then(again), loadGuesses(p, stores).then(again), ...ask.map((s) => loadAsks(p, s).then(again))])
+  await Promise.all([learn?.then(again), knowTting().then(again), loadGuesses(p, stores).then(again), ...ask.map((s) => loadAsks(p, s).then(again))])
 }
 /** Options priced further from the product than Naver usually takes. https://support.cafe24.com/hc/ko/articles/7556285062809 */
 const farOptions = (b) => {

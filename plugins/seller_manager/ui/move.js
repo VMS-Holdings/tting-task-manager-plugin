@@ -69,7 +69,7 @@ async function bringChosen() {
   reprice()
   goOn('register.move', 'price')
   const coupang = storeOf(m.to), again = () => { if (MOVE === m && isAt('register.price')) draw() }
-  await Promise.all(m.items.map((p) => Promise.all([loadGuesses(p, [coupang]), loadAsks(p, coupang)]).then(again)))
+  await Promise.all([knowTting().then(again), ...m.items.map((p) => Promise.all([loadGuesses(p, [coupang]), loadAsks(p, coupang)]).then(again))])
 }
 /** Percent on top, then to the nearest `unit` with halves going up. What costs anything never becomes free. */
 const coupangPrice = (price) => price > 0 ? Math.max(MOVE.unit, Math.floor(price * (100 + MOVE.pct) / 100 / MOVE.unit + 0.5) * MOVE.unit) : 0

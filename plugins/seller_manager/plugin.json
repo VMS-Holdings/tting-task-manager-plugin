@@ -14,7 +14,7 @@
   "app": { "icon": "chart-column", "tile": "green", "dock": true, "window": { "width": 1080, "height": 720 } },
   "slots": [],
   "settings": [],
-  "requires": { "plugins": [], "mcp": [] },
+  "requires": { "plugins": [], "mcp": [{ "provider": "tting" }] },
   "permissions": {
     "network": ["*"],
     "filesystem": ["data"],

@@ -63,7 +63,7 @@
     "leave_title": "Desconectar {name}?",
     "leave_body": "As chaves são removidas deste computador. Sua loja em {market} continua igual.",
     "papers_coupang": "Tenha à mão: registro da empresa, declaração de venda a distância e cópia da caderneta bancária. A Coupang libera as chaves após a verificação.",
-    "pictures_coupang": "Para cadastrar na Coupang, conecte também a Naver: as fotos ficam lá. Pedidos e lucro funcionam sem ela."
+    "pictures_coupang": "Para publicar produtos, entre também na tting: suas fotos vão de lá para a Coupang. Pedidos e lucro funcionam sem entrar."
   },
   "state": {
     "ok": "Conectada",
@@ -246,7 +246,6 @@
     "file": "Não foi possível ler o arquivo.",
     "file_big": "O arquivo é grande demais.",
     "sending": "Já está sendo enviado.",
-    "need_naver": "Conecte antes uma loja Naver: a Coupang pega as fotos de lá.",
     "need_photo": "Adicione pelo menos uma foto.",
     "need_name": "Digite o nome do produto.",
     "name_letters": "O nome do produto não pode ter \\ * ? \" < >",
@@ -275,7 +274,10 @@
     "barcode": "Confira o código de barras: 8, 12, 13 ou 14 dígitos.",
     "deleted": "Foi excluído na Coupang. Abra o produto de novo e cadastre como novo.",
     "not_selling": "A Coupang ainda não aprovou: não há venda para parar.",
-    "no_answer": "A loja não respondeu, então não dá para saber se o produto anterior foi mesmo excluído. Tente de novo em instantes."
+    "no_answer": "A loja não respondeu, então não dá para saber se o produto anterior foi mesmo excluído. Tente de novo em instantes.",
+    "need_tting": "Entre na tting nas configurações e tente de novo. As fotos vão de lá para a Coupang.",
+    "tting": "Não foi possível enviar as fotos para a tting, então nada foi enviado à Coupang. Tente de novo em instantes.",
+    "tting_busy": "Muitas fotos foram enviadas em pouco tempo. Tente de novo em 30 minutos."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",
@@ -404,8 +406,6 @@
     "back_fee": "Frete de devolução, um trecho",
     "wing": "ID do Coupang WING",
     "wing_note": "O ID que você usa para entrar no WING. A Coupang o pede em cada produto.",
-    "naver": "Uma loja Naver",
-    "naver_note": "A Coupang só aceita fotos como endereços web, por isso elas vão antes para sua loja Naver.",
     "place_ship": "Endereço de envio",
     "place_back": "Endereço de devolução",
     "place_note": "Cadastre primeiro em {market} e leia de novo.",
@@ -431,7 +431,10 @@
     "cert_none": "Não se aplica",
     "cert_code": "Número da certificação",
     "cert_note": "Está no produto, na caixa ou no certificado.",
-    "tel_note": "Aparece na página do produto. Também será usado nos próximos."
+    "tel_note": "Aparece na página do produto. Também será usado nos próximos.",
+    "tting": "Entrar na tting",
+    "tting_note": "A Coupang só aceita fotos como endereços da web. As fotos vão para a tting, e quem tiver o endereço pode vê-las.",
+    "tting_do": "Ir para o login"
   },
   "move": {
     "partly": "Nem todos os produtos da Coupang puderam ser verificados",

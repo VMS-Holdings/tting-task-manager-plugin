@@ -50,6 +50,7 @@ impl Bench {
                     };
                     Ok(json!({}))
                 }
+                "host.oauth_token" => Ok(json!({ "access_token": "tting-token" })),
                 _ => {
                     lock(&told).push(p.clone());
                     Ok(Value::Null)
@@ -391,6 +392,7 @@ mod work {
         /// Another product with the same code was made and deleted before.
         deleted: bool,
         pictures: usize,
+        at_tting: usize,
         orders: Vec<Value>,
         sheets: Vec<Value>,
         /// One Naver category, and the certificates Coupang knows in its own.
@@ -416,6 +418,16 @@ mod work {
             }
             self.keep(r.method, &path, &body);
             let v = match path.as_str() {
+                "v1/task-manager/photos" => {
+                    self.at_tting += 1;
+                    assert!(r.headers.contains(&("Authorization", "Bearer tting-token".into())));
+                    return (201, json!({ "fileId": format!("f{}", self.at_tting), "uploadUrl": format!("https://s3.example/put/{}", self.at_tting) }));
+                }
+                p if p.starts_with("put/") => {
+                    assert!(r.headers.is_empty() && matches!(&r.body, Body::Bytes(kind, _) if kind == "image/png"), "the upload address gets the photo and no key");
+                    Value::Null
+                }
+                p if p.starts_with("v1/task-manager/photos/") => json!({ "url": format!("https://cdn.tting.ai/v1/files/public/{}", path.split('/').nth(3).unwrap()) }),
                 p if p.ends_with("product-images/upload") => {
                     self.pictures += 1;
                     json!({ "images": [{ "url": format!("https://shop-phinf.pstatic.net/{}.png", self.pictures) }] })
@@ -570,8 +582,63 @@ mod work {
         assert_eq!((&i["itemName"], &i["salePrice"], &i["maximumBuyCount"]), (&json!("그레이"), &json!(21000), &json!(3)));
         assert_eq!(i["attributes"], json!([{ "attributeTypeName": "색상", "attributeValueName": "그레이" }, { "attributeTypeName": "수량", "attributeValueName": "1개" }]));
         assert_eq!(i["notices"].as_array().unwrap().iter().map(|n| n["content"].as_str().unwrap()).collect::<Vec<_>>(), ["캔버스 빨래 바구니", "02-000-0000", crate::reg::SEE_PAGE]);
-        assert_eq!(i["images"][0]["vendorPath"], "https://shop-phinf.pstatic.net/1.png");
-        assert_eq!(lock(&m).count("POST external/v1/product-images/upload"), 1, "one picture goes up once");
+        assert_eq!(i["images"][0]["vendorPath"], "https://cdn.tting.ai/v1/files/public/f1");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        let m = lock(&m);
+        assert_eq!((m.pictures, m.at_tting), (1, 1), "one picture goes up once to each");
+    }
+
+    /// A bench with one store only. Its number is 1.
+    fn alone(keys: Value) -> (Bench, Arc<Mutex<Market>>, i64) {
+        let b = Bench::new();
+        b.call("stores.connect", keys);
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, ..Default::default() }));
+        let m = market.clone();
+        b.answers(move |r| lock(&m).answer(r));
+        for id in ["register", "page", "sell"] {
+            b.call("features.set", json!({ "id": id, "on": true }));
+        }
+        let id = product(&b);
+        b.call("seller.save", json!({ "seller": { "wing_ids": { "1": "wing" } } }));
+        (b, market, id)
+    }
+
+    #[test]
+    fn each_marketplace_works_without_the_other() {
+        for (keys, other) in [(coupang_args(), "external/"), (naver_args(), "v2/providers/")] {
+            let (b, m, id) = alone(keys);
+            assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 }))["ok"], true);
+            let photo = b.call("photos.add", json!({ "data": PIXEL, "w": 1, "h": 1, "thumb": PIXEL }))["id"].clone();
+            let mut body = b.call("reg.get", json!({ "id": id }))["body"].clone();
+            body["page"] = json!({ "id": 0, "photos": [photo] });
+            b.call("reg.save", json!({ "id": id, "name": "캔버스 빨래 바구니", "body": body }));
+            assert_eq!(b.call("reg.swap", json!({ "id": id, "store": 1 }))["ok"], true);
+            for call in ["sell.collect", "sell.orders", "sell.profit"] {
+                b.call(call, json!({}));
+            }
+            let m = lock(&m);
+            assert!(!m.sent.iter().any(|s| s.0.split(' ').nth(1).unwrap().starts_with(other)), "nothing goes to the other one");
+            assert_eq!(m.at_tting, if other == "external/" { 2 } else { 0 });
+        }
+    }
+
+    #[test]
+    fn coupang_waits_for_the_photos_to_have_addresses() {
+        let (b, m, id) = alone(coupang_args());
+        let made = |m: &Arc<Mutex<Market>>| lock(m).sent.iter().any(|s| s.0.ends_with("marketplace/seller-products"));
+        for (path, status, why) in [("task-manager/photos", 401, "need_tting"), ("task-manager/photos", 429, "tting_busy"), ("task-manager/photos", 404, "tting"), ("s3.example", 403, "tting"), ("/complete", 502, "tting")] {
+            lock(&m).next.push((path, status, json!({})));
+            assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user(format!("error.{why}")));
+            assert!(!made(&m), "no product without its photos: {path} {status}");
+        }
+        let with = lock(&b.app.host.stand_in).clone().unwrap();
+        let without = with.clone();
+        *lock(&b.app.host.stand_in) = Some(Arc::new(move |method, p| if method == "host.oauth_token" { Err("not_connected".into()) } else { without(method, p) }));
+        assert_eq!(b.call("photos.tting", json!({}))["signed_in"], false);
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.need_tting"));
+        *lock(&b.app.host.stand_in) = Some(with);
+        assert_eq!(b.call("photos.tting", json!({}))["signed_in"], true);
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 }))["ok"], true);
     }
 
     const VENDOR_ITEM: &str = "PUT v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/";
@@ -1505,7 +1572,7 @@ mod work {
         assert_eq!(after, before);
         assert_eq!(b.call("reg.swap", json!({ "id": id, "store": 2 }))["state"], "wait");
         assert_eq!(lock(&m).coupang_product.as_ref().unwrap()["items"][0]["contents"][0]["contentsType"], "IMAGE_NO_SPACE");
-        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://shop-phinf"));
+        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://cdn.tting.ai/"));
     }
 
     fn naver_order(id: &str, name: &str, goods: &str, status: &str) -> Value {

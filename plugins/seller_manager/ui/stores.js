@@ -121,7 +121,7 @@ const pickScreen = () => [
   head('', { back: STATE.stores.length ? () => go('stores', 'list') : null }),
   h('div', { class: 'body' }, h('div', { class: 'pick' }, h('h2', { tabindex: '-1' }, t('stores.which')),
     h('ul', {}, Object.keys(MARKETS).map((m) => h('li', {}, h('button', { type: 'button', onclick: () => openForm(m) }, tile(m),
-      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`)), m === 'coupang' && [h('span', { class: 'sub' }, t('stores.papers_coupang')), !working('naver').length && h('span', { class: 'sub' }, t('stores.pictures_coupang'))]), svg('chevron-right'))))))),
+      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`)), m === 'coupang' && [h('span', { class: 'sub' }, t('stores.papers_coupang')), h('span', { class: 'sub' }, t('stores.pictures_coupang'))]), svg('chevron-right'))))))),
 ]
 
 function stateOf(s) {

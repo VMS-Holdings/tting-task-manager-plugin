@@ -68,6 +68,7 @@ calls! {
     "photos.thumbs" => photos::thumbs,
     "photos.fetch" => photos::fetch,
     "photos.open" => photos::open,
+    "photos.tting" => |app, _| photos::tting(app),
     "reg.list" => |app, _| reg::list(app),
     "reg.get" => reg::get,
     "reg.save" => reg::save,

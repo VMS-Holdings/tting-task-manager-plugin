@@ -175,7 +175,6 @@ impl<'a> Naver<'a> {
         self.get(&format!("/v2/products/origin-products/{}", super::escaped(no)))
     }
 
-    /// Only SALE and SUSPENSION can be written. Whether it is sold out follows from the count.
     pub fn update(&self, no: &str, body: &Value) -> Result<Value, Trouble> {
         let mut body = body.clone();
         if body["originProduct"]["statusType"] == "OUTOFSTOCK" {

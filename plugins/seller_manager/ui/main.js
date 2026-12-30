@@ -104,6 +104,7 @@ async function reread() {
   if (UI.tab === 'sell' && ['orders', 'ship'].includes(UI.view) && STATE.stores.length && !SELL.busy) await loadOrders().catch(() => {})
   if (UI.tab === 'register' && UI.view === 'list' && REG.list) await loadProducts().catch(() => {})
   if (UI.tab === 'register' && UI.view === 'edit') rereadShelf(REG.p)
+  if (TTING.out && (isAt('register.review') || isAt('register.price')) && await knowTting()) draw()
   if (now() === was) return
   if (UI.view !== 'form' && !typing) draw()
 }
@@ -138,7 +139,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.length && STATE) (DROPS[`${UI.tab}.${UI.view}`] ?? (() => toast(t('common.no_drop'), 'info')))(m.items)
-  if (m.kind === 'active') { UI.active = m.active !== false; refresh() }
+  if (m.kind === 'active') { UI.active = m.active !== false; refresh(); reread() }
 })
 setInterval(reread, 10000)
 post({ kind: 'ready' })

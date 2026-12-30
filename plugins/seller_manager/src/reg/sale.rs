@@ -76,12 +76,10 @@ pub fn hold_naver(naver: &Naver<'_>, no: &str) -> bool {
     (0..TRIES).any(|_| turn_naver(naver, no, false).there == "off")
 }
 
-/// The items Coupang has approved: only those have a number and can be sold.
 pub fn items(live: &Value) -> Vec<String> {
     live["items"].as_array().into_iter().flatten().map(|i| text(&i["vendorItemId"])).filter(|i| !i.is_empty()).collect()
 }
 
-/// Those in `stopped` that sell again are taken out of it.
 pub fn at_coupang(c: &Coupang<'_>, items: &[String], stopped: &mut Vec<String>) -> Result<&'static str, Trouble> {
     let mut there = "off";
     for item in items {
@@ -428,7 +426,6 @@ pub fn look(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "changed": changed, "failed": failed }))
 }
 
-/// Before a product that counts as deleted is made again: the store is asked once more.
 pub fn still_gone(app: &App, product: i64, store: i64) -> Out<()> {
     let rows = due(&app.db()?, "l.product_id = ?1 AND l.store_id = ?2 AND l.there = 'gone'", [product, store])?;
     if ask_all(app, rows)?.1 > 0 { Err(user("error.no_answer")) } else { Ok(()) }

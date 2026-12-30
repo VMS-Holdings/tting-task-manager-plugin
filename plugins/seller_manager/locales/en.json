@@ -63,7 +63,7 @@
     "leave_title": "Disconnect {name}?",
     "leave_body": "The keys are removed from this computer. Your store at {market} stays as it is.",
     "papers_coupang": "Have ready: business registration, mail-order sales report and a bankbook copy. Coupang issues keys to sellers it has verified.",
-    "pictures_coupang": "To list products at Coupang, connect Naver too: the pictures are kept there. Orders and profit work without it."
+    "pictures_coupang": "To list products, sign in to tting too: your photos go to Coupang from there. Orders and profit work without it."
   },
   "state": {
     "ok": "Connected",
@@ -246,7 +246,6 @@
     "file": "The file could not be read.",
     "file_big": "The file is too large.",
     "sending": "It is already being sent.",
-    "need_naver": "Connect a Naver store first: Coupang takes the photos from there.",
     "need_photo": "Add at least one photo.",
     "need_name": "Enter a product name.",
     "name_letters": "A product name cannot have \\ * ? \" < >",
@@ -275,7 +274,10 @@
     "barcode": "Check the barcode. It has 8, 12, 13 or 14 digits.",
     "deleted": "It was deleted at Coupang. Open the product again and list it as a new one.",
     "not_selling": "Coupang has not approved it yet, so there is no sale to stop.",
-    "no_answer": "The store did not answer, so it is not known whether the earlier one is really gone. Try again in a moment."
+    "no_answer": "The store did not answer, so it is not known whether the earlier one is really gone. Try again in a moment.",
+    "need_tting": "Sign in to tting in the settings, then try again. Photos go to Coupang from there.",
+    "tting": "The photos could not be put up at tting, so nothing was sent to Coupang. Try again in a moment.",
+    "tting_busy": "Too many photos went up in a short time. Try again in 30 minutes."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -404,8 +406,6 @@
     "back_fee": "Return fee, one way",
     "wing": "Coupang WING ID",
     "wing_note": "The ID you log in to WING with. Coupang asks for it with every product.",
-    "naver": "A Naver store",
-    "naver_note": "Coupang takes photos only as web addresses, so they are first put on your Naver store.",
     "place_ship": "Ship-from address",
     "place_back": "Return address",
     "place_note": "Register it at {market} first, then read it again.",
@@ -431,7 +431,10 @@
     "cert_none": "Not subject to it",
     "cert_code": "Certification number",
     "cert_note": "It is written on the product, its box or its certificate.",
-    "tel_note": "Buyers see it on the product page. Used for your next products too."
+    "tel_note": "Buyers see it on the product page. Used for your next products too.",
+    "tting": "Sign in to tting",
+    "tting_note": "Coupang takes photos only as web addresses. Your product photos go up to tting, and anyone who has the address can see them.",
+    "tting_do": "Go to sign-in"
   },
   "move": {
     "partly": "Not every Coupang product could be checked",

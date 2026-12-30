@@ -1,9 +1,6 @@
 //! A product in the form Naver takes.
 use super::{Numbers, Product, SEE_PAGE, Seller};
-use crate::app::App;
-use crate::market::naver::Naver;
 use crate::market::text;
-use crate::photos;
 use crate::rpc::{Bad, Out, user};
 use crate::stores::Store;
 use serde_json::{Value, json};
@@ -35,12 +32,12 @@ pub struct Pictures {
     pub page: Vec<String>,
 }
 
-pub fn pictures(app: &App, naver: &Naver<'_>, p: &Product) -> Result<Pictures, Bad> {
+pub fn pictures(p: &Product, at: impl Fn(&[i64]) -> Result<Vec<String>, Bad>) -> Result<Pictures, Bad> {
     if p.body.photos.is_empty() {
         return Err(user("error.need_photo").into());
     }
-    let main = photos::urls(app, naver, &p.body.photos[..p.body.photos.len().min(10)])?;
-    let page = if p.body.page.photos.is_empty() { main.clone() } else { photos::urls(app, naver, &p.body.page.photos)? };
+    let main = at(&p.body.photos[..p.body.photos.len().min(10)])?;
+    let page = if p.body.page.photos.is_empty() { main.clone() } else { at(&p.body.page.photos)? };
     Ok(Pictures { main, page })
 }
 

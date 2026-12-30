@@ -370,7 +370,6 @@ td.r.num { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 
-/* a product at its stores */
 .cell { display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
 .list .cell { flex-wrap: nowrap; }
 .list .cell .icon { width: 28px; height: 28px; margin-block: -4px; }

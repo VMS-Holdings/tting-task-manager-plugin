@@ -1,5 +1,5 @@
 //! Putting a product at a store and changing it there.
-use super::naver::{self, Pictures};
+use super::naver;
 use super::{Numbers, Product, Seller, coupang, sale, seen};
 use crate::app::App;
 use crate::market::coupang::Coupang;
@@ -79,15 +79,6 @@ pub fn end(app: &App, l: &Listing, began: i64) -> Out<()> {
     Ok(())
 }
 
-/// Coupang takes pictures as addresses only, so they are kept at the seller's Naver store. Ones already there need no upload.
-fn pictures_for_coupang(app: &App, p: &Product) -> Result<Pictures, Bad> {
-    let naver = stores::all(&app.db()?)?.into_iter().find(|s| s.market == "naver" && s.state == "ok").ok_or_else(|| user("error.need_naver"))?;
-    match stores::open(app, naver.id)?.1 {
-        Shop::Naver(n) => naver::pictures(app, &n, p),
-        Shop::Coupang(_) => Err(user("error.need_naver").into()),
-    }
-}
-
 /// Refuses to make a product again while an earlier one may still turn up.
 fn settled(l: &Listing) -> Out<()> {
     if l.state == "unsure" && Utc::now().timestamp() - l.sent_at < SETTLE { Err(user("error.just_sent")) } else { Ok(()) }
@@ -133,7 +124,7 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
                 settled(l)?;
                 naver::ready(p, &seller, "naver")?;
             }
-            let pictures = naver::pictures(app, &naver, p)?;
+            let pictures = naver::pictures(p, |ids| photos::at_naver(app, &naver, ids))?;
             if let Some((no, shop_no)) = found {
                 let live = naver.origin(&no)?;
                 naver.update(&no, &naver::changed(&live, p, &pictures, &l.sent)?)?;
@@ -166,7 +157,7 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
             if there.is_none() {
                 settled(l)?;
             }
-            let mut form = coupang::new(&c, p, &seller, &store, &pictures_for_coupang(app, p)?)?;
+            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, |ids| photos::at_tting(app, ids))?)?;
             // Items that have a number were approved before, and sell unless they were stopped.
             let approved = there.as_ref().map(|t| sale::items(&t.1)).unwrap_or_default();
             let asked = there.as_ref().is_some_and(|t| ["심사중", "승인대기중"].contains(&text(&t.1["statusName"]).as_str()));
@@ -274,7 +265,7 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
         let (_, shop) = stores::open(app, store)?;
         match shop {
             Shop::Naver(naver) => {
-                let page = photos::urls(app, &naver, &p.body.page.photos)?;
+                let page = photos::at_naver(app, &naver, &p.body.page.photos)?;
                 let mut live = naver.origin(&l.market_no)?;
                 live["originProduct"]["detailContent"] = json!(naver::detail(&p, &page));
                 naver.update(&l.market_no, &live)?;
@@ -285,7 +276,7 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
                 Ok(Put::new("ok", l.market_no.clone(), l.shop_no.clone(), &l.there))
             }
             Shop::Coupang(c) => {
-                let pictures = pictures_for_coupang(app, &p)?;
+                let pictures = naver::pictures(&p, |ids| photos::at_tting(app, ids))?;
                 let mut live = c.product(&l.market_no)?;
                 for item in live["items"].as_array_mut().into_iter().flatten() {
                     item["contents"] = coupang::contents(&p, &pictures);

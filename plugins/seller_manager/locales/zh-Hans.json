@@ -63,7 +63,7 @@
     "leave_title": "要断开 {name} 吗？",
     "leave_body": "将删除保存在此电脑上的密钥。{market} 上的店铺和商品保持不变。",
     "papers_coupang": "需准备：营业执照、网络销售申报证、存折复印件。通过 Coupang 卖家认证后才能获取密钥。",
-    "pictures_coupang": "要在 Coupang 上架商品，还需连接 Naver，商品图片存放在那里。订单和利润无需 Naver 也可查看。"
+    "pictures_coupang": "要登记商品，还需登录 tting：照片会先上传到 tting，再发送给 Coupang。订单和盈亏无需登录即可查看。"
   },
   "state": {
     "ok": "已连接",
@@ -246,7 +246,6 @@
     "file": "无法读取文件。",
     "file_big": "文件过大。",
     "sending": "正在发送中。",
-    "need_naver": "请先连接 Naver 店铺。Coupang 会从那里获取照片。",
     "need_photo": "请至少添加一张照片。",
     "need_name": "请输入商品名称。",
     "name_letters": "商品名称不能包含 \\ * ? \" < >",
@@ -275,7 +274,10 @@
     "barcode": "请检查条形码数字，应为 8、12、13 或 14 位。",
     "deleted": "该商品已在 Coupang 删除。请重新打开商品并重新上架。",
     "not_selling": "Coupang 尚未审核通过，没有可停止的销售。",
-    "no_answer": "店铺没有回应，无法确认之前的商品是否真的已删除。请稍后重试。"
+    "no_answer": "店铺没有回应，无法确认之前的商品是否真的已删除。请稍后重试。",
+    "need_tting": "请在设置中登录 tting 后重试。发送给 Coupang 的照片会上传到 tting。",
+    "tting": "照片未能上传到 tting，因此没有发送给 Coupang。请稍后重试。",
+    "tting_busy": "短时间内上传的照片过多。请在 30 分钟后重试。"
   },
   "sell": {
     "one_box": "在 Coupang 为同一箱，需一并选择",
@@ -404,8 +406,6 @@
     "back_fee": "退货运费（单程）",
     "wing": "Coupang WING 账号",
     "wing_note": "这是登录 WING 用的账号。Coupang 要求每个商品都填写。",
-    "naver": "Naver 店铺",
-    "naver_note": "Coupang 只接受网址形式的照片，因此需要先上传到您的 Naver 店铺。",
     "place_ship": "发货地",
     "place_back": "退货地",
     "place_note": "请先在 {market} 登记，然后重新读取。",
@@ -431,7 +431,10 @@
     "cert_none": "不属于认证对象",
     "cert_code": "认证编号",
     "cert_note": "标注在产品、包装盒或证书上。",
-    "tel_note": "会公开显示在商品页面，之后的商品也会使用。"
+    "tel_note": "会公开显示在商品页面，之后的商品也会使用。",
+    "tting": "登录 tting",
+    "tting_note": "Coupang 只接受网址形式的照片。因此商品照片会上传到 tting，知道网址的人都可以查看。",
+    "tting_do": "前往登录"
   },
   "move": {
     "partly": "未能确认全部 Coupang 商品",

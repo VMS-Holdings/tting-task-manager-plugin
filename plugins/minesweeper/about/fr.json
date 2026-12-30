@@ -1,5 +1,5 @@
 {
-  "short": { "title": "Le démineur, avec un indice si vous bloquez" },
+  "short": { "title": "Lisez les chiffres, évitez les mines" },
   "screens": {
     "board": {
       "title": "La grille",

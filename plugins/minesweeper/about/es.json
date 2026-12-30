@@ -1,5 +1,5 @@
 {
-  "short": { "title": "Buscaminas, con una pista si te atascas" },
+  "short": { "title": "Lee los números y esquiva las minas" },
   "screens": {
     "board": {
       "title": "El tablero",

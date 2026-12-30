@@ -224,7 +224,9 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
     const id = `${px}|${text}`
     if (cache.has(id)) return cache.get(id)
     const cjk = /^(ja|zh)/.test(look.lang)
-    const words = cjk ? [...new Intl.Segmenter(look.lang, { granularity: 'word' }).segment(text)].map((x) => x.segment).reduce((out, w) => { if (out.length && /^[\p{P}ーぁぃぅぇぉゃゅょっ]/u.test(w) && !/^[「『（《“‘]/.test(w)) out[out.length - 1] += w; else if (out.length && /[「『（《“‘]$/.test(out.at(-1))) out[out.length - 1] += w; else out.push(w); return out }, []) : text.split(/(?<=\s)(?![^‘“「«]*[’”」»])/)
+    // No line begins with a particle, an ending or a closing mark, nor ends after an opening mark or between a number and what it counts.
+    const stays = /^(?:(?![「『（《“‘])\p{P}|ー|[ぁ-ん]$|[ぁ-ん]?(?:から|まで|ます|ました|ません|です|する|します|的|了|吗|吧|着|过)$)/u
+    const words = cjk ? [...new Intl.Segmenter(look.lang, { granularity: 'word' }).segment(text)].reduce((out, { segment: w }) => { if (out.length && (stays.test(w) || /(?:\d[かヶ ]?|[「『（《“‘])$/.test(out.at(-1)))) out[out.length - 1] += w; else out.push(w); return out }, []) : text.split(/(?<=\s)(?![^‘“「«]*(?:[”」»]|’(?!\p{L})))/u)
     const fill = (size, max) => { g.font = font(size); const out = ['']; for (const w of words) { if (out.at(-1) && g.measureText((out.at(-1) + w).trimEnd()).width > max) out.push(''); out[out.length - 1] += w } return out.map((l) => l.trim()) }
     let size = px
     const fits = (rows) => rows.length <= most && rows.length * size * 1.28 <= high && rows.every((l) => g.measureText(l).width <= width)

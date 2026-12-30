@@ -1,5 +1,5 @@
 {
-  "short": { "title": "Minesweeper, with a hint when you’re stuck" },
+  "short": { "title": "Read the numbers, dodge the mines" },
   "screens": {
     "board": {
       "title": "The board",

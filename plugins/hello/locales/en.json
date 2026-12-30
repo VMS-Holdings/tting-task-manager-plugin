@@ -1,6 +1,6 @@
 {
   "name": "Hello",
-  "description": "Write who you want to greet, and AI makes a greeting for each. The example every plugin starts from.",
+  "description": "Write who you want to greet, and AI makes a greeting for each. New plugins are made from this example.",
   "menu": "Hello",
   "settings": {
     "greeting": "Greeting",
@@ -47,8 +47,7 @@
   },
   "widget": {
     "title": "Latest greetings",
-    "empty": "No greetings yet",
-    "count": "{n, plural, one {greeting} other {greetings}}"
+    "empty": "No greetings yet"
   },
   "sample": {
     "names": "Emma|Noah|Olivia|Liam",

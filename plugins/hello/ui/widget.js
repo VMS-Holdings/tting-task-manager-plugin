@@ -1,4 +1,4 @@
-// The card on the desktop of tting-os: the newest greetings, as many as fit. In its smallest size it shows how many there are.
+// The card on the desktop of tting-os: the newest greetings, as many as fit. In its smallest size, who was greeted last.
 // The app draws the title and the card; pressing a line opens the plugin.
 const ROW = 32
 let S = null
@@ -7,7 +7,8 @@ const open = () => post({ kind: 'go', route: { screen: 'plugin', key: 'hello' } 
 
 function draw() {
   if (!S) return
-  if (compact) return put('widget', h('button', { class: 'count', type: 'button', onclick: open }, h('b', {}, comma(S.count)), h('span', {}, t('widget.count', { n: S.count }))))
+  const [last] = S.rows
+  if (compact && last) return put('widget', h('button', { class: 'last', type: 'button', 'data-id': last.id, title: last.text || last.name, onclick: open }, last.name || last.text))
   const rows = S.rows.slice(0, Math.max(1, Math.floor(innerHeight / ROW)))
   put('widget', rows.length
     ? rows.map((g) => h('button', { class: 'row', type: 'button', 'data-id': g.id, title: g.text || g.name, onclick: open }, g.text || g.name))

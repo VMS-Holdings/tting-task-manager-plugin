@@ -1,6 +1,6 @@
 {
   "name": "Bonjour",
-  "description": "Écrivez qui vous voulez saluer, et l’IA prépare un mot pour chacun. C’est l’exemple dont part chaque plugin.",
+  "description": "Écrivez qui vous voulez saluer, et l’IA prépare un mot pour chacun. Les nouveaux plugins se créent à partir de cet exemple.",
   "menu": "Bonjour",
   "settings": {
     "greeting": "Salutation",
@@ -47,8 +47,7 @@
   },
   "widget": {
     "title": "Derniers messages",
-    "empty": "Aucun message pour l’instant",
-    "count": "{n, plural, one {message} many {messages} other {messages}}"
+    "empty": "Aucun message pour l’instant"
   },
   "sample": {
     "names": "Léa|Hugo|Chloé|Louis",

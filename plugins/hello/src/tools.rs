@@ -31,9 +31,9 @@ pub const TOOLS: &[Tool] = &[
     },
     Tool {
         name: LIST,
-        does: "The greetings kept so far, the newest first, at most 100. `sample` marks made-up ones.",
+        does: "The greetings kept so far, the newest first, 100 at a time. `more`: there are older ones. `sample` marks made-up ones.",
         reads: true,
-        props: || json!({}),
+        props: || json!({ "before": { "type": "integer", "description": "Id of the last greeting you have. Gives the ones older than it." } }),
         need: &[],
         covers: &["state"],
     },
@@ -42,9 +42,15 @@ pub const TOOLS: &[Tool] = &[
 pub const EDITS: &[Edit] = &[Edit {
     name: EDIT,
     does: "Changes the greetings.",
-    props: || json!({ "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of greetings, from hello_greetings." } }),
+    props: || {
+        json!({
+            "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of greetings, from hello_greetings." },
+            "text": { "type": "string", "maxLength": TEXT_MAX, "description": "For reword: the whole greeting." },
+        })
+    },
     acts: &[
         Act { name: "delete", does: "Removes 1 to 100 greetings.", needs: &["ids"], asks: true, covers: &["delete"] },
+        Act { name: "reword", does: "Changes the text of one greeting. The answer holds the text it had.", needs: &["ids", "text"], asks: false, covers: &[] },
         Act { name: "load_sample", does: "Adds a few made-up greetings to look around.", needs: &[], asks: false, covers: &["sample.load"] },
         Act { name: "clear_sample", does: "Removes the made-up greetings. The person's own stay.", needs: &[], asks: true, covers: &["sample.clear"] },
     ],
@@ -53,8 +59,14 @@ pub const EDITS: &[Edit] = &[Edit {
 pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
     if name == LIST {
         let c = app.db()?;
-        let rows = greet::list(&c, MOST)?;
-        return done(format!("{} greetings.", rows.len()), json!({ "greetings": rows.iter().map(Greeting::json).collect::<Vec<_>>(), "count": greet::count(&c, false)? }));
+        let before = args["before"].as_i64();
+        if let Some(id) = before && greet::get(&c, id)?.is_none() {
+            return Err(tell(format!("No greeting {id} to look before. Ask again without `before`.")));
+        }
+        let mut rows = greet::list(&c, MOST + 1, before)?;
+        let more = rows.len() > MOST;
+        rows.truncate(MOST);
+        return done(format!("{} greetings.", rows.len()), json!({ "greetings": rows.iter().map(Greeting::json).collect::<Vec<_>>(), "more": more, "count": greet::count(&c, false)? }));
     }
     let name = greet::clip(args["name"].as_str().unwrap_or_default(), NAME_MAX);
     let own = greet::clip(args["text"].as_str().unwrap_or_default(), TEXT_MAX);
@@ -84,6 +96,23 @@ pub fn plan(a: &Asked) -> Out<Plan> {
             }
             let rows = vec![(a.t("card.count", &[]), found.len().to_string()), (a.t("card.which", &[]), lines.join("\n"))];
             Ok(Plan::card(a.t("card.delete", &[]), rows, &found, move |c| done(format!("{} greetings removed.", greet::delete(c, &ids)?.len()), json!({ "removed": ids }))))
+        }
+        "reword" => {
+            let text = greet::clip(a.args["text"].as_str().unwrap_or_default(), TEXT_MAX);
+            let [id] = a.args["ids"].as_array().map(Vec::as_slice).unwrap_or_default() else {
+                return Err(tell("`ids` must hold one id. Nothing was changed."));
+            };
+            let id = id.as_i64().unwrap_or_default();
+            if text.is_empty() {
+                return Err(tell("`text` is empty. Nothing was changed."));
+            }
+            if greet::get(a.db, id)?.is_none() {
+                return Err(tell(format!("No greeting {id}. Nothing was changed. {LIST} gives the ids there are.")));
+            }
+            Ok(Plan::quiet(move |c| {
+                let was = greet::reword(c, id, &text)?.map(|g| g.text);
+                done(text.clone(), json!({ "id": id, "text": text, "was": was }))
+            }))
         }
         "clear_sample" => {
             let n = greet::count(a.db, true)?;

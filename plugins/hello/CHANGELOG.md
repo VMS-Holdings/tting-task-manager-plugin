@@ -3,6 +3,7 @@
 ## 0.5.0
 
 - In tting-os you can put a card with your latest greetings on the desktop. Press a line to open Hello.
+- The assistant can read every greeting you kept, however many there are, and change the words of one.
 
 ## 0.4.0
 

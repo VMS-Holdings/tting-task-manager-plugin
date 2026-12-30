@@ -1,6 +1,6 @@
 {
   "name": "Olá",
-  "description": "Escreva quem você quer cumprimentar e a IA cria uma saudação para cada pessoa. É o exemplo de onde todo plugin começa.",
+  "description": "Escreva quem você quer cumprimentar e a IA cria uma saudação para cada pessoa. Os plugins novos são criados a partir deste exemplo.",
   "menu": "Olá",
   "settings": {
     "greeting": "Saudação",
@@ -47,8 +47,7 @@
   },
   "widget": {
     "title": "Últimas saudações",
-    "empty": "Ainda não há saudações",
-    "count": "{n, plural, one {saudação} many {saudações} other {saudações}}"
+    "empty": "Ainda não há saudações"
   },
   "sample": {
     "names": "Alice|Miguel|Helena|Arthur",

@@ -74,7 +74,7 @@ impl Plugin for This {
 
 fn state(app: &App) -> Rpc {
     let c = app.db()?;
-    let rows: Vec<Value> = greet::list(&c, SHOWN)?.iter().map(greet::Greeting::json).collect();
+    let rows: Vec<Value> = greet::list(&c, SHOWN, None)?.iter().map(greet::Greeting::json).collect();
     Ok(json!({ "rev": db::rev(&c)?, "count": greet::count(&c, false)?, "sample": greet::count(&c, true)?, "rows": rows }))
 }
 

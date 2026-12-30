@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { extname, join, posix } from 'node:path'
-import { flatten, readJson } from '../lib.mjs'
+import { flatten, languages, readJson } from '../lib.mjs'
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
 const CHROMES = {
@@ -25,14 +25,14 @@ const TOKENS = ':root{--bg:#fff;--panel:#fff;--ink:#1c1b1a;--ink2:#5d5a55;--ink3
  * or no with `?no` in the address. `at` is the place
  * inside the plugin the app has: the plugin tells it with `place`, `lead` is the app's back and forward, and the address opens there.
  */
-const shell = (src, id, init) => `<!doctype html><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}</style><iframe id="f" src="${src}"></iframe><script>
+const shell = (src, id, init, widget) => `<!doctype html><meta charset="utf-8"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}${widget ? `iframe{width:${widget.width}px;height:${widget.height}px}` : ''}</style><iframe id="f" src="${src}"></iframe><script>
 const f = document.getElementById('f'), init = ${JSON.stringify(init).replace(/</g, '\\u003c')}
 window.calls = 0; window.asked = []; window.linked = null; window.at = decodeURIComponent(location.hash.slice(1))
-const route = () => ({ screen: 'plugin', key: '${id}', ...(window.at && { at: window.at }) })
+const route = () => (${widget ? JSON.stringify(widget.route) : `{ screen: 'plugin', key: '${id}', ...(window.at && { at: window.at }) }`})
 let port = null, nonce = null
 const post = (m) => port ? port.postMessage(m) : f.contentWindow.postMessage(m, '*')
 const on = async (m) => {
-  if (m.kind === 'ready') return post({ ...init, route: route(), places: true })
+  if (m.kind === 'ready') return post({ ...init, route: route(), places: ${!widget} })
   if (m.kind === 'place') { window.at = m.at; return }
   if (m.kind === 'confirm') return post({ kind: 'confirm_result', seq: m.seq, ok: location.search !== '?no' })
   if (m.kind === 'host') return post({ kind: 'result', seq: m.seq, ok: false, error: { code: 'forbidden', message: 'not available in this check' } })
@@ -54,7 +54,10 @@ addEventListener('message', (e) => {
   } else if (!port) { window.linked ??= 'window'; on(m) }
 })</script>`
 
-export function serve(p, lang) {
+/** What is left for a widget of `w` by `h` cells under its title in tting-os (shell/os/OsWidgets.tsx). */
+export const widgetBox = ({ id, w, h }) => ({ width: w * 148 - 20, height: h * 148 - 62, route: { widget: id, compact: w === 1 && h === 1 } })
+
+export function serve(p, lang, widget) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://local').pathname
     if (path === '/rpc') {
@@ -69,7 +72,7 @@ export function serve(p, lang) {
     }
     if (path === '/') {
       res.setHeader('content-type', TYPES['.html'])
-      res.end(shell(`/ui/${p.manifest.ui}`, p.manifest.id, { kind: 'init', lang, dir: 'ltr', view: null, active: true, theme: 'light', tokens_css: TOKENS, locale_messages: messages(p.dir, lang), context: null }))
+      res.end(shell(`/ui/${widget?.entry ?? p.manifest.ui}`, p.manifest.id, { kind: 'init', lang, dir: 'ltr', view: null, active: true, theme: 'light', tokens_css: TOKENS, locale_messages: messages(p.dir, lang), context: null }, widget && widgetBox(widget)))
       return
     }
     const file = join(p.dir, posix.normalize(decodeURIComponent(path)).replace(/^\/ui\//, ''))
@@ -196,6 +199,74 @@ export function apart(before, now, most = 0.15) {
   const left = [...y]
   const gone = x.filter((l) => { const i = left.indexOf(l); if (i >= 0) left.splice(i, 1); return i < 0 })
   return Math.max(gone.length, left.length) <= most * Math.max(x.length, y.length) ? null : `it has ${quote(left)} where ${quote(gone)} was`
+}
+
+/** Runs in the page: what a widget shows, and what of it is outside its box or cut by an element without a sign of it. */
+function auditWidget() {
+  const doc = document.getElementById('f').contentDocument, win = doc.defaultView, root = doc.documentElement
+  const over = [root.scrollWidth - win.innerWidth, root.scrollHeight - win.innerHeight]
+  const cut = [...doc.body.querySelectorAll('*')].filter((e) => {
+    const s = win.getComputedStyle(e)
+    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())
+    return own && s.display !== 'inline' && s.textOverflow !== 'ellipsis' && !(Number(s.webkitLineClamp) > 0) && s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1
+  }).map((e) => e.innerText.trim().slice(0, 40))
+  const paint = [root, doc.body].map((e) => win.getComputedStyle(e).backgroundColor).find((c) => !/^(transparent|rgba\(.*, 0\))$/.test(c)) ?? null
+  return { over, cut, paint }
+}
+
+/**
+ * Each widget at its size on the desktop, in every language: with an empty storage, and with the sample when it is there. With `changes`
+ * it has to read the data again when a tool has changed it.
+ */
+export async function widgetFindings(p, chrome, { filled = false, changes = false, screens = [] } = {}) {
+  const out = new Map()
+  const add = (rule, text) => out.set(`${rule} ${text}`, { rule, text })
+  const known = new Set(Object.keys(flatten(messages(p.dir, 'en'))))
+  const groups = new Set([...known].filter((k) => k.includes('.')).map((k) => k.split('.')[0]))
+  for (const w of p.manifest.app?.widgets ?? []) {
+    for (const lang of languages().required.filter((l) => existsSync(join(p.dir, 'locales', `${l}.json`)))) {
+      const at = `the widget "${w.id}" (${lang}, ${filled ? 'with data' : 'empty storage'})`
+      const { base, stop } = await serve(p, lang, w)
+      const page = await chrome.page((m) => {
+        if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; add('screen_error', `the widget "${w.id}": ${(d.exception?.description ?? d.text).split('\n')[0]}`) }
+      })
+      const settle = async () => {
+        await new Promise((r) => setTimeout(r, 200))
+        for (const end = Date.now() + 10_000; Date.now() < end && (await page.run(() => window.calls)) > 0;) await new Promise((r) => setTimeout(r, 100))
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      try {
+        await page.go(base)
+        let now
+        for (const end = Date.now() + 6000; Date.now() < end; await settle()) {
+          now = await page.run(audit).catch(() => null)
+          if (now?.linked && now.text) break
+        }
+        if (!now?.text) { add('screen_blank', `${at} draws nothing after \`init\``); continue }
+        await settle()
+        now = await page.run(audit)
+        if (lang === 'en') screens.push({ title: `widget ${w.id}, ${filled ? 'with data' : 'empty storage'}`, lines: now.lines })
+        for (const x of now.unnamed) add('unnamed_live', `${x} in the widget "${w.id}" has no name on the screen`)
+        for (const x of now.keys) if (!known.has(x) && groups.has(x.split('.')[0])) add('screen_key', `${at} shows the key "${x}" in place of a text`)
+        const { over: [right, down], cut, paint } = await page.run(auditWidget)
+        if (right > 1 || down > 1) add('widget_cut', `${at} is ${[right > 1 && `${right} px too wide`, down > 1 && `${down} px too tall`].filter(Boolean).join(' and ')} for ${w.w} by ${w.h}`)
+        for (const x of cut) add('widget_cut', `${at} cuts off "${x}"`)
+        if (paint) add('widget_cut', `the widget "${w.id}" paints a ground of its own (${paint}): leave html and body transparent, the app draws the card`)
+        if (changes && lang === 'en') {
+          await page.run(() => { window.asked = [] })
+          await new Promise((r) => setTimeout(r, IDLE_MS))
+          const always = await page.run(() => { const a = window.asked; window.asked = []; window.changed(); return a })
+          await settle()
+          const then = await page.run(() => window.asked)
+          if (!then.some((m) => !always.includes(m))) add('stale', `a tool can change the data, and the widget "${w.id}" keeps showing what was there before`)
+        }
+      } finally {
+        await page.close().catch(() => {})
+        stop()
+      }
+    }
+  }
+  return [...out.values()]
 }
 
 const MOST_TABS = 12

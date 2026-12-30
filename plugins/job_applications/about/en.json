@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Paste a job post and start your application" },
   "screens": {
     "home": {
       "title": "All your applications on one board",

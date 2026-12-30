@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Écrivez-le une fois, le CV est prêt" },
   "screens": {
     "finish": { "title": "Le PDF est identique à l’écran", "body": "Cliquez sur un texte de la page pour le corriger, puis sur « Ajuster » pour remplir exactement une page." },
     "form": { "title": "En panne ? L’IA écrit la suite", "body": "Rien n’est enregistré tant que vous ne l’ajoutez pas. Un chiffre inconnu reste en blanc, il n’est jamais inventé." },

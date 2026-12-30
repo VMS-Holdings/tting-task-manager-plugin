@@ -44,8 +44,10 @@ pub fn words(env: &Env, name: &str) -> String {
     if config["loud"].as_bool().unwrap_or(false) { text.to_uppercase() } else { text }
 }
 
-pub fn list(c: &Connection, most: usize) -> Out<Vec<Greeting>> {
-    Ok(db::all(c, "SELECT id, name, text, at, sample FROM greetings ORDER BY at DESC, id DESC LIMIT ?1", [most as i64], Greeting::of)?)
+/// The newest first. `before` is the id of a greeting: only the older ones.
+pub fn list(c: &Connection, most: usize, before: Option<i64>) -> Out<Vec<Greeting>> {
+    let sql = "SELECT id, name, text, at, sample FROM greetings WHERE ?2 IS NULL OR (at, id) < (SELECT at, id FROM greetings WHERE id = ?2) ORDER BY at DESC, id DESC LIMIT ?1";
+    Ok(db::all(c, sql, params![most as i64, before], Greeting::of)?)
 }
 
 pub fn get(c: &Connection, id: i64) -> Out<Option<Greeting>> {
@@ -66,6 +68,14 @@ pub fn add(c: &Connection, rows: &[(String, String)], batch: &str, sample: bool)
     }
     db::bump(c)?;
     Ok(ids)
+}
+
+/// Gives back the greeting as it was.
+pub fn reword(c: &Connection, id: i64, text: &str) -> Out<Option<Greeting>> {
+    let was = get(c, id)?;
+    c.execute("UPDATE greetings SET text = ?2 WHERE id = ?1", params![id, text])?;
+    db::bump(c)?;
+    Ok(was)
 }
 
 /// Gives back what is needed to put them back with `restore`.

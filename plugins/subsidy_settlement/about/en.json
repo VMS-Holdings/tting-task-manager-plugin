@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Find missing evidence before you submit" },
   "screens": {
     "check": {
       "title": "See what to fix before the portal",

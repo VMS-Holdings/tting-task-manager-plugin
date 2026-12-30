@@ -1,4 +1,5 @@
 {
+  "short": { "title": "It finds companies and writes the first email" },
   "screens": {
     "today": {
       "title": "Everything up to the reply",

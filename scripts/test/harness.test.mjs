@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { BUNDLE_ALLOW, CATEGORIES, ROOT, readJson, walk } from '../lib.mjs'
 import { report } from '../harness/check.mjs'
-import { answerFindings, processFindings } from '../harness/contract.mjs'
+import { answerFindings, dataFindings, processFindings } from '../harness/contract.mjs'
 import { judge, readDebt, writeDebt } from '../harness/debt.mjs'
 import { portOf, setAttached, stageOf } from '../harness/dev.mjs'
 import { drift, shared, sync } from '../harness/drift.mjs'
@@ -16,7 +16,7 @@ import { criteria, evidence, groupsFor, promptOf, roles, score, settle } from '.
 import { makePlugin } from '../harness/new.mjs'
 import { startPlugin } from '../harness/proc.mjs'
 import { RULES, count } from '../harness/rules.mjs'
-import { findChrome, openChrome, screenFindings } from '../harness/screen.mjs'
+import { findChrome, openChrome, screenFindings, widgetFindings } from '../harness/screen.mjs'
 import { calledMethods } from '../harness/source.mjs'
 import { copyFiles } from '../harness/stage.mjs'
 import { KIT_CORE, KIT_PLACE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
@@ -59,6 +59,13 @@ const SOUND = {
   asks: ['delete'], left_out: { rev: 'The screen asks it to see whether something changed.' },
 }
 const MANIFEST = { id: 'x', provides: [{ method: 'share.total', about: 'x' }] }
+/** The same, as the second version of the contract asks for it. */
+const FULL = {
+  ...SOUND, methods: ['state', 'add', 'delete', 'rev', 'x_list', 'sample.load'], left_out: { ...SOUND.left_out, 'sample.load': 'Fills the screen.' },
+  tools: [{ ...SOUND.tools[0], annotations: { readOnlyHint: true } }, SOUND.tools[1]],
+  data: { a: { reads: ['x_list'], changes: ['x_edit'], why: '' } },
+}
+const FULL_MANIFEST = { id: 'x', provides: [{ method: 'x_list', about: 'x' }] }
 
 test('the answer to activate', () => {
   const found = (change, called) => rulesOf(answerFindings({ ...structuredClone(SOUND), ...change }, MANIFEST, called))
@@ -75,11 +82,29 @@ test('the answer to activate', () => {
   }
 })
 
+test('the data: every table has its tools, and other plugins get a tool', () => {
+  const said = (data, tables = ['a'], m = FULL_MANIFEST, change = {}) => dataFindings({ ...structuredClone(FULL), data, ...change }, m, tables).map((f) => `${f.rule}: ${f.text}`).join('\n')
+  const { a } = FULL.data
+  assert.equal(said({ a }), '')
+  assert.match(said({ a }, ['a', 'b']), /^unreached: the table "b" is not in `data`/)
+  assert.match(said({ a, b: a }), /names "b", which is no table/)
+  assert.equal(said({ a, b: a }, null), '', 'nobody looked into the storage')
+  assert.match(said({ a: { reads: ['x_list'], changes: [] } }), /no tool changes "a"/)
+  assert.equal(said({ a: { reads: ['x_list'], changes: [], why: 'The plugin fills it.' } }), '')
+  assert.match(said({ a: { ...a, reads: ['x_edit'] } }), /"x_edit" can change things/)
+  assert.match(said({ a: { ...a, changes: ['x_list'] } }), /"x_list" only reads/)
+  assert.match(said({ a: { ...a, changes: ['x_gone'] } }), /no tool "x_gone"/)
+  const gives = (method) => ({ provides: [{ method }] })
+  assert.match(said({ a }, ['a'], gives('share.total')), /^not_a_tool: .*no tool of the plugin/)
+  assert.match(said({ a }, ['a'], gives('x_edit')), /which can change things/)
+  assert.match(said({ a }, ['a'], FULL_MANIFEST, { methods: ['state'] }), /`methods` does not name it/)
+})
+
 /** A plugin server in one file. `broken` is what it does wrong. */
 const server = (broken) => `#!/usr/bin/env node
 import { createInterface } from 'node:readline'
 const broken = ${JSON.stringify(broken)}
-const answer = ${JSON.stringify({ ...SOUND, methods: [...SOUND.methods, 'sample.load'], left_out: { ...SOUND.left_out, 'sample.load': 'Fills the screen.' } })}
+const answer = ${JSON.stringify(broken === 'unreached' ? { ...FULL, data: {} } : FULL)}
 const mcp = process.argv[2] === 'mcp'
 if (broken === 'no_start') { console.error('no storage'); process.exit(1) }
 if (broken === 'mcp_down' && mcp) process.exit(1)
@@ -100,7 +125,7 @@ createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.par
 `
 function fake(dir, broken, files = {}) {
   put(dir, {
-    'plugin.json': JSON.stringify({ ...MANIFEST, version: '0.1.0', manifestVersion: 1, server: { bin: 'bin/x.mjs' }, mcp: { name: 'x', args: ['mcp'] }, ...(files['ui/index.html'] && { ui: 'ui/index.html' }) }),
+    'plugin.json': JSON.stringify({ ...FULL_MANIFEST, version: '0.1.0', manifestVersion: 1, server: { bin: 'bin/x.mjs' }, mcp: { name: 'x', args: ['mcp'] }, ...(files['ui/index.html'] && { ui: 'ui/index.html' }) }),
     'bin/x.mjs': server(broken), 'migrations/0001_init.sql': 'CREATE TABLE a (b TEXT) STRICT;', ...files,
   })
   chmodSync(join(dir, 'bin/x.mjs'), 0o755)
@@ -110,23 +135,44 @@ const unix = { skip: process.platform === 'win32' && 'needs a program that start
 
 test('the manifest: an icon and a window for every plugin with a screen', (t) => {
   const dir = scratch(t)
-  const app = { icon: 'coffee', tile: 'teal', dock: true, window: { width: 900, height: 640 } }
-  const found = (m) => rulesOf(staticFindings(dir, { id: 'x', ui: 'ui/index.html', app, ...m }))
+  const app = { icon: 'coffee', tile: 'teal', dock: true, window: { width: 900, height: 640 }, widgets: [{ id: 'now' }] }
+  const found = (m) => rulesOf(staticFindings(dir, { id: 'x', ui: 'ui/index.html', app, apps: { 'tting-os': '0.1.0' }, ...m }))
+  assert.deepEqual(found({}), ['no_short'])
+  put(dir, { 'about/about.json': '{ "steps": [{ "image": "a" }] }' })
+  assert.deepEqual(found({}), ['no_short'])
+  put(dir, { 'about/about.json': '{ "steps": [{ "image": "a" }], "short": { "title": "$t:short.title" } }' })
   assert.deepEqual(found({}), [])
-  assert.deepEqual(found({ app: undefined }), ['no_app'])
+  assert.deepEqual(found({ apps: undefined }), ['no_apps'])
+  assert.deepEqual(found({ apps: { 'tting-task-manager': '0.1.150' } }), ['no_apps'], 'tting-os comes first')
+  assert.deepEqual(found({ app: { ...app, widgets: [] } }), ['no_widget'])
+  assert.deepEqual(found({ app: undefined }), ['no_app', 'no_widget'])
   assert.deepEqual(found({ app: { ...app, window: { width: 900 } } }), ['no_app'])
   assert.deepEqual(found({ app: undefined, ui: null }), [], 'without a screen there is no window')
   const hello = readJson(join(ROOT, 'plugins/hello/plugin.json'))
-  const errors = (change) => { put(join(dir, 'hello'), { 'plugin.json': JSON.stringify({ ...hello, app: { ...hello.app, ...change } }), 'CHANGELOG.md': `## ${hello.version}\n\n- x` }); return verifyPlugin(join(dir, 'hello'), 'hello').join() }
+  const errors = (change, rest) => { put(join(dir, 'hello'), { 'plugin.json': JSON.stringify({ ...hello, ...rest, app: { ...hello.app, ...change } }), 'CHANGELOG.md': `## ${hello.version}\n\n- x`, 'ui/widget.html': '' }); return verifyPlugin(join(dir, 'hello'), 'hello').join() }
   assert.equal(errors({}), '')
   assert.match(errors({ icon: 'teapot' }), /app\.icon/)
   assert.match(errors({ tile: 'pink' }), /app\.tile/)
   assert.match(errors({ dock: 'yes' }), /app\.dock/)
   assert.match(errors({ window: { width: 100, height: 640 } }), /app\.window\.width/)
+  const [widget] = hello.app.widgets
+  const wrong = (change) => errors({ widgets: [{ ...widget, ...change }] })
+  assert.equal(wrong({ id: 'other' }), '')
+  assert.match(errors({ widgets: [widget, widget] }), /widgets\[1\]\.id is invalid or duplicated/)
+  assert.match(errors({ widgets: Array.from({ length: 9 }, (_, i) => ({ ...widget, id: `w${i}` })) }), /takes 8/)
+  assert.match(wrong({ title: 'Latest' }), /title must be/)
+  assert.match(wrong({ entry: 'ui/gone.html' }), /is not there/)
+  assert.match(wrong({ entry: '../x.html' }), /must be a file under ui\//)
+  assert.match(wrong({ w: 5 }), /\.w must be 1 to 4/)
+  assert.match(errors({}, { apps: { 'tting-os': '0.1.0' } }), /minAppVersion must be 99\.0\.0/)
+  assert.equal(errors({}, { apps: { 'tting-os': '0.1.0' }, minAppVersion: '99.0.0' }), '')
+  assert.match(errors({}, { apps: { ...hello.apps, 'tting-task-manager': '0.1.160' } }), /minAppVersion must be 0\.1\.160/)
+  assert.match(errors({}, { apps: { 'tting-cloud': '1.0.0' } }), /not one of tting-os, tting-task-manager/)
+  assert.match(errors({}, { apps: {} }), /must name an app/)
 })
 
 test('the process: a sound plugin, and each way to break it', unix, async (t) => {
-  for (const broken of ['', 'no_start', 'noise', 'mcp_down', 'mcp_asks', 'takes_unknown', 'runs_unasked', 'sample_fails', 'deaf', 'stays']) {
+  for (const broken of ['', 'no_start', 'noise', 'mcp_down', 'mcp_asks', 'takes_unknown', 'runs_unasked', 'sample_fails', 'deaf', 'stays', 'unreached']) {
     const at = scratch(t)
     mkdirSync(join(at, 'data'))
     const p = await startPlugin(fake(join(at, 'plugin'), broken), join(at, 'data'))
@@ -142,6 +188,33 @@ test('a Chrome that ends says why, at once', { skip: process.platform === 'win32
   const began = Date.now()
   await assert.rejects(openChrome(bin), /Chrome did not start: it ended\nno space left/)
   assert.ok(Date.now() - began < 10_000)
+})
+
+test('a widget, at its size in every language', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
+  const screens = []
+  const chrome = await openChrome()
+  const look = async (html, options) => {
+    const at = scratch(t)
+    mkdirSync(join(at, 'data'))
+    const dir = fake(join(at, 'plugin'), '', { 'ui/index.html': page('', ''), 'ui/widget.html': html, 'locales/en.json': JSON.stringify({ list: { add: 'Add' } }), 'locales/fr.json': JSON.stringify({ list: { add: 'Ajouter' } }) })
+    put(dir, { 'plugin.json': JSON.stringify({ ...readJson(join(dir, 'plugin.json')), app: { widgets: [{ id: 'now', title: '$t:list.add', entry: 'ui/widget.html', w: 2, h: 1 }] } }) })
+    const p = await startPlugin(dir, join(at, 'data'))
+    try { return await widgetFindings(p, chrome, { screens, ...options }) } finally { p.kill(); await p.exit }
+  }
+  try {
+    const draw = (html) => page('', `document.body.innerHTML = ${JSON.stringify(html)}`)
+    assert.deepEqual(await look(draw('<button>Add</button>')), [])
+    assert.deepEqual(screens.map((s) => s.title), ['widget now, empty storage'])
+    assert.deepEqual(rulesOf(await look(draw(''))), ['screen_blank'])
+    const wide = await look(draw('<button style="width:400px;height:200px">Add</button>'))
+    assert.deepEqual(rulesOf(wide), ['widget_cut'])
+    assert.ok(wide.some((f) => /\(fr, empty storage\) is \d+ px too wide and \d+ px too tall for 2 by 1/.test(f.text)), JSON.stringify(wide))
+    assert.match((await look(draw('<p style="width:40px;overflow:hidden;white-space:nowrap">A line that does not fit</p>')))[0].text, /cuts off "A line/)
+    assert.deepEqual(await look(draw('<p style="width:40px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A line that does not fit</p>')), [])
+    assert.match((await look(draw('<style>body{background:#fff}</style>Add')))[0].text, /paints a ground of its own/)
+    assert.deepEqual(rulesOf(await look(draw('list.gone'))), ['screen_key'])
+    assert.deepEqual(rulesOf(await look(draw('<button>Add</button>'), { changes: true })), ['stale'])
+  } finally { await chrome.stop() }
 })
 
 const page = (body, script) => `<!doctype html><body>${body}<script>addEventListener('message', (e) => { if (e.data?.kind === 'init') { ${script} } }); parent.postMessage({ kind: 'ready' }, '*')</script></body>`
@@ -353,6 +426,10 @@ test('the debt list: only what is not on it, or more than it says, stops a chang
   assert.equal(out({ id: 'old', harness: 1 }, n('uncovered', 1))[0], true, 'the contract allows no debt')
   assert.equal(out({ id: 'unlisted' }, n('uncovered', 1))[0], true)
   assert.deepEqual(judge({ id: 'old' }, [], seen, debt).over, [])
+  // What the second version asks for: only a plugin that says it keeps it is stopped, and one of the first version is told.
+  assert.equal(out({ id: 'old' }, [...n('uncovered', 3), ...n('no_widget', 1)])[0], false)
+  assert.deepEqual(out({ id: 'x', harness: 1 }, n('no_widget', 1)), [false, '[pass] x\n[note] x: "harness": 2 also asks for no_widget'])
+  assert.equal(out({ id: 'x', harness: 2 }, n('no_widget', 1))[0], true)
   const file = join(scratch(t), 'debt.json')
   writeDebt({ b: { stray: 1, unnamed: 2 }, a: { no_asks: 1 }, done: {} }, file)
   assert.deepEqual(readDebt(file), { a: { no_asks: 1 }, b: { unnamed: 2, stray: 1 } })
@@ -372,10 +449,16 @@ test('the list, the document and the checks name the same rules', () => {
 test('new: a plugin under its own name, and what is left of the example', (t) => {
   const at = scratch(t)
   mkdirSync(join(at, 'about'))
-  const options = { name: 'Tea Notes', category: 'home', pluginsDir: join(at, 'plugins'), aboutDir: join(at, 'about') }
+  const options = { name: 'Tea Notes', category: 'home', apps: 'tting-os', pluginsDir: join(at, 'plugins'), aboutDir: join(at, 'about') }
   const { dir, left } = makePlugin('tea_notes', options)
   const m = readJson(join(dir, 'plugin.json'))
-  assert.deepEqual([m.id, m.version, m.category, m.harness, m.server.bin, m.mcp.name, m.settings.map((s) => s.key)], ['tea_notes', '0.1.0', 'home', 1, 'bin/tea_notes', 'tea-notes', ['model']])
+  assert.deepEqual([m.id, m.version, m.category, m.harness, m.server.bin, m.mcp.name, m.settings.map((s) => s.key)], ['tea_notes', '0.1.0', 'home', 2, 'bin/tea_notes', 'tea-notes', ['model']])
+  assert.deepEqual([m.apps, m.minAppVersion], [{ 'tting-os': '0.1.0' }, '99.0.0'])
+  assert.match(readFileSync(join(dir, 'ui/widget.js'), 'utf8'), /key: 'tea_notes'/)
+  const both = readJson(join(makePlugin('for_both', { ...options, apps: 'tting-task-manager, tting-os' }).dir, 'plugin.json'))
+  assert.deepEqual([both.apps, both.minAppVersion], [readJson(join(ROOT, 'plugins/hello/plugin.json')).apps, both.apps['tting-task-manager']])
+  for (const apps of [undefined, '', 'tting-task-manager', 'tting-os,other']) assert.throws(() => makePlugin('no_app', { ...options, apps }), /say which app/)
+  assert.ok(!existsSync(join(at, 'plugins/no_app')), 'nothing is made before the choice')
   for (const f of walk(dir)) assert.ok(!/\bhello\b|hello_/i.test(readFileSync(join(dir, f), 'utf8').replaceAll('"Hello"', '').replace(/(greeting": "|"en" => "|, ")Hello.*/g, '')) || /^(src\/(tests|greet)\.rs|locales\/)/.test(f), `${f} still says hello`)
   const ko = readJson(join(dir, 'locales/ko.json'))
   assert.deepEqual([ko.name, ko.menu, ko.description], ['Tea Notes', 'Tea Notes', ''])
@@ -397,8 +480,8 @@ test('new: a plugin under its own name, and what is left of the example', (t) =>
   assert.equal(verify().status, 1)
   assert.match(verify().stdout, /example_left/)
   assert.equal(verify('--manifest').status, 0, 'a release does not look at the contract')
-  put(dir, { 'plugin.json': JSON.stringify({ ...m, harness: 2 }) })
-  assert.match(verify('--manifest').stdout, /harness must be 1/)
+  put(dir, { 'plugin.json': JSON.stringify({ ...m, harness: 3 }) })
+  assert.match(verify('--manifest').stdout, /harness must be 1 or 2/)
 })
 
 test('dev: the list the app reads', (t) => {
@@ -413,14 +496,14 @@ test('dev: the list the app reads', (t) => {
   put(home, { 'plugins/dev.json': '{' })
   assert.throws(() => setAttached(home, { add: ['/a'] }), /dev\.json/)
   assert.equal(readFileSync(join(home, 'plugins/dev.json'), 'utf8'), '{', 'a file it cannot read is not written over')
-  const names = ['TTING_TASK_MANAGER_APP_PORT', 'TTING_OS_APP_PORT']
+  const names = ['TTING_OS_APP_PORT', 'TTING_TASK_MANAGER_APP_PORT']
   const before = names.map((n) => process.env[n])
+  t.after(() => names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i] }))
   for (const n of names) delete process.env[n]
   assert.equal(portOf(home), 7990)
   put(home, { 'config.yml': 'lang: ko\nports:\n  memory: 1\n  app: 8123\nother:\n  app: 5\n' })
   assert.equal(portOf(home), 8123)
   for (const n of [...names].reverse()) { process.env[n] = names.indexOf(n) + 1; assert.equal(portOf(home), names.indexOf(n) + 1) }
-  names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i] })
 })
 
 test('dev: attaches, copies what changes and detaches at the end', unix, async (t) => {
@@ -431,7 +514,8 @@ test('dev: attaches, copies what changes and detaches at the end', unix, async (
   mkdirSync(join(at, 'home'))
   t.after(() => rmSync(stageOf(id), { recursive: true, force: true }))
   const code = `import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/harness/dev.mjs')).href)}).then((m) => m.dev([${JSON.stringify(id)}], ${JSON.stringify({ home: join(at, 'home'), pluginsDir: join(at, 'plugins') })})).then((c) => process.exit(c))`
-  const child = spawn(process.execPath, ['-e', code], { env: { ...process.env, TTING_TASK_MANAGER_APP_PORT: '9' } })
+  const child = spawn(process.execPath, ['-e', code], { env: { ...process.env, TTING_OS_APP_PORT: '9' } })
+  t.after(() => child.kill('SIGKILL'))
   let out = ''
   child.stdout.on('data', (d) => { out += d })
   child.stderr.on('data', (d) => { out += d })

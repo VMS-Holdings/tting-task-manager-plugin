@@ -1,4 +1,5 @@
 {
+  "short": { "title": "次の交代計画を AI が作成" },
   "screens": {
     "chart": {
       "title": "誰がいつ乗船し、いつ下船するか",

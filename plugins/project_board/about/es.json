@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Escribe un objetivo y sale el calendario" },
   "screens": {
     "timeline": {
       "title": "Todo el cronograma de un vistazo",

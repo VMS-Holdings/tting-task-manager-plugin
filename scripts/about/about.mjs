@@ -10,7 +10,7 @@ const IMAGE_RE = /^[a-z][a-z0-9-]{0,40}$/
 export const hasAbout = (id, pluginsDir = join(ROOT, 'plugins')) => existsSync(join(pluginsDir, id, 'about', 'about.json'))
 /** Picture names, each taken as <name>-light and <name>-dark. */
 export const images = (about) => ['cover', ...SECTIONS.flatMap((s) => about[s].map((x) => x.image))]
-const texts = (about) => [...SECTIONS.flatMap((s) => about[s]), ...LANES.flatMap((l) => about.flow?.[l] ?? [])].flatMap((x) => [x.title, x.body]).filter((x) => x !== undefined)
+const texts = (about) => [about.short ?? {}, ...SECTIONS.flatMap((s) => about[s]), ...LANES.flatMap((l) => about.flow?.[l] ?? [])].flatMap((x) => [x.title, x.body]).filter((x) => x !== undefined)
 
 /** about.json with every `$t:key` replaced by the text of `lang`. */
 export function aboutOf(id, lang, pluginsDir = join(ROOT, 'plugins')) {

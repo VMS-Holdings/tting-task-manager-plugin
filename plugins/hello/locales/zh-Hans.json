@@ -1,6 +1,6 @@
 {
   "name": "你好",
-  "description": "写下想问候的人，AI 会为每个人写一句问候。这是所有插件的起点示例。",
+  "description": "写下想问候的人，AI 会为每个人写一句问候。新的插件都从这个示例做起。",
   "menu": "你好",
   "settings": {
     "greeting": "问候语",
@@ -44,6 +44,10 @@
     "deleted": "已删除问候",
     "undo": "撤销",
     "delete": "删除给{name}的问候"
+  },
+  "widget": {
+    "title": "最近的问候",
+    "empty": "还没有问候"
   },
   "sample": {
     "names": "小雨|浩然|思琪|子轩",

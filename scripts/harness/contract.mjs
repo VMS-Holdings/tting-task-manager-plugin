@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { walk } from '../lib.mjs'
-import { mcpTools } from './proc.mjs'
+import { mcpTools, tablesOf } from './proc.mjs'
 import { calledMethods } from './source.mjs'
 
 const MAX_TOOLS = 100
@@ -27,6 +27,36 @@ export function screenCalls(dir) {
     for (const p of parts) for (const m of calledMethods(p)) out.add(m)
   }
   return [...out]
+}
+
+/**
+ * Every table the plugin made against `data` of the answer: { "<table>": { reads: [tools], changes: [tools], why? } }.
+ * `tables` is null when nobody could look into the storage.
+ */
+export function dataFindings(answer, manifest, tables) {
+  const out = []
+  const add = (rule, text) => out.push({ rule, text })
+  const tools = new Map((Array.isArray(answer?.tools) ? answer.tools : []).map((t) => [t?.name, t?.annotations?.readOnlyHint === true]))
+  const data = answer?.data && typeof answer.data === 'object' ? answer.data : {}
+  for (const table of tables ?? []) if (!data[table]) add('unreached', `the table "${table}" is not in \`data\`: nobody can tell how the assistant reads and changes it`)
+  for (const [table, d] of Object.entries(data)) {
+    if (tables && !tables.includes(table)) { add('unreached', `\`data\` names "${table}", which is no table of the storage`); continue }
+    const why = typeof d?.why === 'string' && d.why.trim()
+    for (const [kind, reads] of [['reads', true], ['changes', false]]) {
+      const named = Array.isArray(d?.[kind]) ? d[kind] : []
+      if (!named.length && !why) add('unreached', `no tool ${kind} "${table}", and \`why\` gives no reason`)
+      for (const t of named) {
+        if (!tools.has(t)) add('unreached', `"${table}": there is no tool "${t}"`)
+        else if (tools.get(t) !== reads) add('unreached', `"${table}": the tool "${t}" ${reads ? 'can change things, and is named under `reads`' : 'only reads, and is named under `changes`'}`)
+      }
+    }
+  }
+  for (const { method } of manifest.provides ?? []) {
+    if (!tools.has(method)) add('not_a_tool', `provides "${method}", which is no tool of the plugin`)
+    else if (!tools.get(method)) add('not_a_tool', `provides "${method}", which can change things`)
+    else if (!(answer.methods ?? []).includes(method)) add('not_a_tool', `provides "${method}", and \`methods\` does not name it: the app refuses the call`)
+  }
+  return out
 }
 
 /** Judges the answer to `activate`. */
@@ -79,6 +109,7 @@ export async function processFindings(p, look) {
     return { findings: out, answer: null }
   }
   out.push(...answerFindings(answer, p.manifest, screenCalls(p.dir)))
+  out.push(...dataFindings(answer, p.manifest, await tablesOf(p)))
   if (p.manifest.mcp) {
     try {
       const tools = await mcpTools(p)

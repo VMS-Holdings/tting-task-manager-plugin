@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Une note met à jour l’effectif et l’organigramme" },
   "screens": {
     "home": {
       "title": "Organigramme",

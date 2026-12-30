@@ -4,6 +4,10 @@ The way from an idea to a plugin people use, and back again when they report som
 other and behave the same: the app's assistant can see and press every screen, reads and changes the same data as the
 person, and asks before anything that cannot be taken back.
 
+Plugins are made for **tting-os**, and tried and checked there. One whose screen is useful on its own runs in
+**tting-task-manager** too. The two stay separate apps: tting-os has the desktop with widgets, windows and files,
+tting-task-manager has the work with tasks. Which of them a plugin is for is decided [before it is built](#which-app).
+
 What a manifest holds, how texts and permissions work and how plugins ask each other is in [CONTRIBUTING.md](./CONTRIBUTING.md).
 Every command below is `npm run harness -- <command>`; without one it prints them all.
 
@@ -14,34 +18,75 @@ each stage, and the ones that know the field of the plugin's `category`. Use the
 
 | Stage | Do | Over when |
 |---|---|---|
-| Plan | Write down who does which task today, the first case the plugin solves from start to end, and what it leaves out. Read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md) for what other plugins already keep | Someone else can say from it what the first screen shows |
-| Build | `new <id> --name "…" --category …`, then replace the example part by part | `cargo test` passes, `check <id>` is quiet |
-| Try in the app | `dev <id>`: work with the plugin attached to the running app | The first case works by hand, and again by asking the assistant only |
+| Plan | Write down who does which task today, the first case the plugin solves from start to end, and what it leaves out. Read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md) for what other plugins already keep. Then decide [which app](#which-app) it is for, list what it stores, and [which widgets](#widgets) sum that up | Someone else can say from it what the first screen and each widget show |
+| Build | `new <id> --apps … --name "…" --category …`, then replace the example part by part | `cargo test` passes, `check <id>` is quiet |
+| Try in the app | `dev <id>`: work with the plugin attached to tting-os | The first case works by hand, and again by asking the assistant only. Each widget is on the desktop and right at every size |
 | Evaluate | `check <id> --run`, `eval <id>`, then look at each `bad`, `part` and `person` mark yourself | Nothing is `bad`, and what stays `part` has its reason in the pull request |
-| Release | The plugin's page, the notes in `CHANGELOG.md`, `npm run check`, a pull request | A person has looked at it and merged. Merging releases |
+| Release | The plugin's page with its video, the notes in `CHANGELOG.md`, `npm run check`, a pull request | A person has looked at it and merged. Merging releases |
 | Maintain | See [Maintaining](#maintaining) | |
 
 A plugin that takes its shape from an existing service starts with the `create-to-plugin` skill instead of `new`. It copies the
 same example, so the contract and every other stage hold for it too.
 
+## Which app
+
+`new` asks for it with `--apps` and has no default:
+
+| `--apps` | When |
+|---|---|
+| `tting-os` | It needs what only tting-os has: widgets, the desktop, windows, files. A service that is all widgets is one of these, and nothing has to be made for tting-task-manager |
+| `tting-os,tting-task-manager` | Its screen does the whole work on its own, without a widget |
+
+It is written in `plugin.json` as `apps`, with the lowest version of each app, and the apps show it where they list the plugin:
+
+```json
+"apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+"minAppVersion": "0.1.150"
+```
+
+tting-task-manager decides by `minAppVersion`, so it is the same version as in `apps`. In a plugin that is for tting-os only it is
+`99.0.0`, and tting-task-manager does not install it.
+
 ## The contract
 
-`"harness": 1` in `plugin.json` says that a plugin keeps this version of the contract in full. `new` sets it.
+`"harness"` in `plugin.json` says which version of this contract a plugin keeps in full: `2` is what this document asks for, and
+`new` writes it. A plugin with `1` is from before `apps`, widgets, `data` and the video. It is checked by the rules it was made with,
+and `check` only tells what `2` asks for on top. The apps do not read the number: a plugin builds, installs and runs the same with
+either.
 
 ### What the manifest says
 
-- `app` holds the plugin's icon and the size it needs. tting-task-manager shows every plugin on a screen of its own and does not read
-  it. In tting-os it gives the plugin an icon in the Dock and its own window. Every plugin with a screen has it, so that the same
-  bundle works in both:
+- `apps` and `minAppVersion`: see [Which app](#which-app).
+- `app` holds the plugin's icon, the size it needs and its widgets. In tting-os it gives the plugin an icon in the Dock, its own
+  window and what a person can put on the desktop. tting-task-manager shows every plugin on a screen of its own and does not read it.
 
   ```json
-  "app": { "icon": "notebook-pen", "tile": "teal", "dock": true, "window": { "width": 1080, "height": 720 } }
+  "app": {
+    "icon": "notebook-pen", "tile": "teal", "dock": true, "window": { "width": 1080, "height": 720 },
+    "widgets": [{ "id": "due", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
+  }
   ```
 
   `icon` is one of `ICONS` in `scripts/lib.mjs`, `tile` one of `amber` `coral` `green` `blue` `teal` `rose` `slate` `ink`. Choose the
   window size at which the first screen fits without scrolling sideways.
 - `permissions.app` names what the plugin reads and does in the app. `process:read`, `process.end` and `process.slow` are in
   tting-task-manager only: a plugin that names one of them does not start in tting-os.
+
+### Widgets
+
+A widget sums up what the plugin keeps, on the desktop of tting-os. How many there are follows from the data: go through what the
+plugin stores, and for each part write the question a person asks several times a day without wanting to open anything. "What is due
+today?" and "How much is left this month?" are two widgets. A part nobody asks about gets none. Most plugins have one to three;
+the app takes 8.
+
+- `w` and `h` are cells, 1 to 4. The widget gets `148 × w − 20` by `148 × h − 62` pixels under its title, and the person can change
+  the size: draw as many lines as fit, and never a scrollbar.
+- `init` comes with `route: { widget, compact }`. `compact` is the size of one cell: show the one number or word that answers.
+- The app draws the card and the title. Leave `html` and `body` transparent.
+- Pressing something opens the plugin: `post({ kind: 'go', route: { screen: 'plugin', key: '<id>' } })`.
+- Say what an empty storage means, and give `start` a `reload`, so that it follows what the person and the assistant change.
+
+`ui/widget.*` of `plugins/hello` is one to start from.
 
 ### What the server tells the app
 
@@ -52,6 +97,7 @@ The answer to `activate` has, next to `methods` and `tools`:
 | `asks` | The methods a person must allow each time the assistant presses for them on the screen: what cannot be taken back or leaves the computer. `[]` when there are none |
 | `covers`, in each tool | The methods the tool does the work of |
 | `left_out` | `{ "<method>": "<why there is no tool for it>" }` |
+| `data` | `{ "<table>": { "reads": ["<tool>"], "changes": ["<tool>"], "why": "" } }`, every table of the storage |
 
 Every method is in the `covers` of a tool or in `left_out`. A call another plugin asks for (`provides`) needs neither. With
 `kit/rust` you declare `covers` and `asks` where the tool is written, and the answer is put together from that:
@@ -61,6 +107,27 @@ Act { name: "delete", does: "Removes 1 to 100 greetings.", needs: &["ids"], asks
 ```
 
 An action with `asks` shows a card with exactly what will change, and runs only if that is still the same when the person says yes.
+
+### Everything it keeps, through MCP
+
+A plugin keeps its data in its own SQLite file. Nobody else opens that file: the app, its assistant, assistants outside the app and
+other plugins all go through the plugin's MCP tools. So the tools have to reach all of it. For each table `data` names the tools
+that read it and the ones that change it, and `check --run` holds that against the tables there are:
+
+```rust
+fn data(&self) -> &'static [Table] {
+    &[
+        Table { name: "greetings", reads: &["hello_greetings"], changes: &["hello_greet", "hello_edit"], why: "" },
+        Table { name: "seen", reads: &["hello_greetings"], changes: &[], why: "Counted by the plugin itself when a list is opened." },
+    ]
+}
+```
+
+`why` is for a table that no tool reads or changes, and has to be true: a cache, a counter, what a model must not see. "Only on the
+screen" is no reason.
+
+Other plugins get tools as well. Name one that only reads in `gives()` of the server and in `provides` of `plugin.json`
+([Connecting plugins](./CONTRIBUTING.md#connecting-plugins)).
 
 ### What the screen shows the assistant
 
@@ -121,20 +188,23 @@ screen. Pull requests run both, and `npm run check` runs the first on every plug
 
 | Seen in | Rules |
 |---|---|
-| The files | `no_app` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `example_left` |
-| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `stays` · `noise` |
-| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` |
+| The files | `no_app` · `no_apps` · `no_widget` · `no_short` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `example_left` |
+| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `stays` · `noise` · `unreached` (a table without tools) · `not_a_tool` (given to other plugins) |
+| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` · `widget_cut` |
+
+`no_apps`, `no_widget`, `no_short`, `unreached`, `not_a_tool` and `widget_cut` came with version 2 of the contract.
 
 With `--run` the check goes to each tab, presses one button of each kind there, and lets the app lead back and forward each time the
 plugin has told another place. It lists the ways it went under `[places]`, with the presses that changed most of the screen and told
-no place: read them, since only you know which of them is another screen.
+no place: read them, since only you know which of them is another screen. Each widget is drawn at its size in all seven languages,
+empty and with the sample data.
 
 Each finding says how to correct it. A finding that is wrong is a bug of the harness: correct the rule in `scripts/harness/`
 and add the case to `scripts/test/harness.test.mjs`.
 
 Plugins from before the contract are in `harness/debt.json` with what they lack, as a number for each rule. The checks stop a
-change that makes a number larger. After making one smaller, run `debt <id>`. When none is left, add `"harness": 1`: from then on
-the plugin has no debt. `drift` shows how far the common files of each plugin are from the kit.
+change that makes a number larger. After making one smaller, run `debt <id>`. When none is left, add `"harness": 1`, or `2` when it
+keeps the rest too: from then on the plugin has no debt. `drift` shows how far the common files of each plugin are from the kit.
 
 ## Attached to the app
 
@@ -146,11 +216,12 @@ the plugin has no debt. `drift` shows how far the common files of each plugin ar
 ```
 
 The app reads the file while it runs, attaches and detaches the folders, and starts a plugin again when its files change. `<home>`
-is `TTING_HOME`, or `~/.tting`, where tting-task-manager keeps its data; for tting-os give `--home ~/.tting-os`. Work on a home of
-its own (`--home`) when your real data should stay out of it.
+is `TTING_HOME`, or `~/.tting-os`, where tting-os keeps its data. Work on a home of its own (`--home`) when your real data should
+stay out of it. `--home ~/.tting` attaches it to tting-task-manager instead, for a plugin that is for both.
 
 Try both ways in: press through the first case, then ask the assistant for the same thing, once with the plugin's screen open and
-once from another screen. What the assistant could not find on the screen has no name; what it could not do has no tool.
+once from another screen. Put each widget on the desktop, make it small and large, and change something in the plugin while you look
+at it. What the assistant could not find on the screen has no name; what it could not do has no tool.
 
 ## Evaluation
 
@@ -168,7 +239,9 @@ criteria are not compared. A low score does not stop a pull request; the person 
 
 ## Publishing
 
-**As an official plugin.** Open a pull request here. After the merge it is built, signed and listed for everyone.
+**As an official plugin.** Open a pull request here. After the merge it is built, signed and listed for everyone, with the apps it
+is for. Its page opens with a short video of the first case: `scripts/about/make.mjs` films it from the `steps` of the page, and
+the `plugin-short` skill says what makes it worth watching.
 
 **From your own repository.** Fork this one, or make one with the same layout, and add its GitHub address in the app. It may be
 private, and it needs no signature. The app shows where a plugin comes from before it installs it, and keeps one installation for an

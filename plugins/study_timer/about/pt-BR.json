@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Toque em uma matéria e some seu tempo de estudo" },
   "screens": {
     "home": {
       "title": "Escolha uma matéria e o tempo já corre",

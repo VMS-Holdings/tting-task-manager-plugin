@@ -1,0 +1,94 @@
+{
+  "short": { "title": "Veja quanto sobra na Naver e na Coupang" },
+  "screens": {
+    "orders": {
+      "title": "Pedidos",
+      "body": "Os pedidos da Naver e da Coupang chegam em uma só lista. Nela você escolhe o que vai pedir aos fornecedores."
+    },
+    "products": {
+      "title": "Cadastro",
+      "body": "Veja em quais lojas cada produto está e quais ainda estão em análise."
+    },
+    "page": {
+      "title": "Páginas",
+      "body": "Coloque as fotos e o Claude, neste computador, escreve a página. Ajuste e salve como imagem ou use em um produto."
+    },
+    "profit": {
+      "title": "Lucro",
+      "body": "As vendas do mês, descontando comissões, produtos, frete e anúncios, um de cada vez."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Saiba a margem antes de anunciar",
+      "body": "Cole o endereço do produto do fornecedor. Você vê o custo com câmbio e frete e quanto sobra na Naver e na Coupang."
+    },
+    "items": {
+      "title": "Ache os produtos que dão prejuízo",
+      "body": "Veja quanto sobra em cada venda, produto por produto. O prejuízo aparece em vermelho."
+    },
+    "move": {
+      "title": "Leve produtos da Naver para a Coupang",
+      "body": "Escolha os produtos e o percentual a somar no preço. O que está na Naver continua igual."
+    }
+  },
+  "steps": {
+    "connect": {
+      "title": "Conecte suas lojas",
+      "body": "Insira as chaves do Commerce API Center da Naver ou do Coupang WING. Elas ficam só neste computador."
+    },
+    "list": {
+      "title": "Cadastre uma vez, venda nas duas",
+      "body": "O produto é publicado no formato de cada plataforma. A Coupang analisa antes de liberar a venda."
+    },
+    "orders": {
+      "title": "Separe os pedidos por fornecedor",
+      "body": "Copie cada folha como texto ou salve em Excel. Quando receber os códigos de rastreio, envie todos de uma vez."
+    },
+    "profit": {
+      "title": "Confira o que sobra",
+      "body": "Com custos e anúncios preenchidos, você vê o dinheiro que sobra depois das comissões."
+    }
+  },
+  "flow": {
+    "from": {
+      "orders": {
+        "title": "Pedidos das lojas",
+        "body": "Naver, Coupang"
+      },
+      "goods": {
+        "title": "Produtos de fornecedores",
+        "body": "Endereços de produtos, fotos"
+      },
+      "ads": {
+        "title": "Gastos com anúncios",
+        "body": "Relatórios da Coupang, valor diário da Naver"
+      }
+    },
+    "work": {
+      "cost": {
+        "title": "Calcula o custo e o que sobra"
+      },
+      "slips": {
+        "title": "Monta as folhas de pedido por fornecedor"
+      },
+      "page": {
+        "title": "Escreve as páginas"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Naver e Coupang",
+        "body": "Produtos, códigos de rastreio"
+      },
+      "supplier": {
+        "title": "Fornecedores",
+        "body": "Folhas de pedido"
+      },
+      "money": {
+        "title": "Lucro do mês",
+        "body": "Por loja, por produto"
+      }
+    }
+  }
+}

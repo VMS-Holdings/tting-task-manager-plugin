@@ -1,4 +1,5 @@
 {
+  "short": { "title": "每只股票的评级，连同理由" },
   "screens": {
     "main": {
       "title": "美国",

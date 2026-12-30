@@ -7,10 +7,10 @@ import { processFindings } from './contract.mjs'
 import { judge, readDebt, writeDebt } from './debt.mjs'
 import { evalNote } from './evalfile.mjs'
 import { startPlugin } from './proc.mjs'
-import { RULES, count } from './rules.mjs'
-import { findChrome, openChrome, screenFindings } from './screen.mjs'
+import { RULES, asked, count } from './rules.mjs'
+import { findChrome, openChrome, screenFindings, widgetFindings } from './screen.mjs'
 import { PLATFORM, buildServer, copyFiles, unpack } from './stage.mjs'
-import { staticFindings } from './static.mjs'
+import { HARNESS, staticFindings } from './static.mjs'
 
 const SHOWN = 12
 
@@ -37,7 +37,7 @@ export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle,
     if (bundle) unpack(bundleFile(bundle, readJson(join(dir, 'plugin.json'))), out)
     else { copyFiles(dir, out); await buildServer(dir, out, { locked: true }) }
     p = await startPlugin(out, data)
-    return await processFindings(p, chrome && p.manifest.ui ? (filled, changes) => screenFindings(p, chrome, { tabs: filled, changes, title: filled ? 'with data' : 'empty storage', screens, went }) : null)
+    return await processFindings(p, chrome && p.manifest.ui ? (filled, changes) => screenFindings(p, chrome, { tabs: filled, changes, title: filled ? 'with data' : 'empty storage', screens, went }).then(async (found) => [...found, ...await widgetFindings(p, chrome, { filled, changes, screens })]) : null)
   } catch (e) {
     return { findings: [{ rule: 'no_start', text: e.message }], answer: null }
   } finally {
@@ -50,7 +50,7 @@ const place = (f) => (f.file ? `${f.file}${f.line ? `:${f.line}` : ''} ` : '')
 
 /** Prints one plugin. True when it stops the change. */
 export function report(manifest, findings, seen, debt, log = console.log) {
-  const { over, paid, owed } = judge(manifest, findings, seen, debt)
+  const { over, paid, owed, next } = judge(manifest, findings, seen, debt)
   const owes = Object.entries(owed).map(([r, n]) => `${r} ${n}`).join(', ')
   log(`[${over.length ? 'fail' : 'pass'}] ${manifest.id}${owes ? ` (debt: ${owes})` : ''}`)
   for (const { rule, allowed, findings: all } of over) {
@@ -59,6 +59,7 @@ export function report(manifest, findings, seen, debt, log = console.log) {
     if (all.length > SHOWN) log(`    - and ${all.length - SHOWN} more`)
   }
   for (const { rule, from, to } of paid) log(`  ${rule}: ${from} → ${to}. Write it down: npm run harness -- debt ${manifest.id}`)
+  if (next.length && manifest.harness) log(`[note] ${manifest.id}: "harness": ${HARNESS} also asks for ${next.join(', ')}`)
   if (over.length && !manifest.harness && !debt[manifest.id]) log(`  A plugin that started before the contract can be put on the list once: npm run harness -- debt ${manifest.id} --allow-more`)
   return over.length > 0
 }
@@ -113,8 +114,8 @@ export async function pay(ids, { allowMore, screen } = {}) {
     const { over } = judge(m, findings, seen, debt)
     if (over.length && !allowMore) { refused++; console.log(`${m.id}: more than the list says (${over.map((o) => `${o.rule} ${o.allowed} → ${o.findings.length}`).join(', ')}). Fix it, or add --allow-more and say why in the pull request`); return }
     const kept = Object.fromEntries(Object.entries(debt[m.id] ?? {}).filter(([r]) => RULES[r] && !seen.includes(RULES[r].seen)))
-    debt[m.id] = { ...kept, ...count(findings) }
-    console.log(`${m.id}: ${Object.entries(debt[m.id]).map(([r, n]) => `${r} ${n}`).join(', ') || 'nothing left: add "harness": 1 to its plugin.json'}`)
+    debt[m.id] = { ...kept, ...count(findings.filter((f) => asked(m.harness, f.rule))) }
+    console.log(`${m.id}: ${Object.entries(debt[m.id]).map(([r, n]) => `${r} ${n}`).join(', ') || `nothing left: add "harness": 1 to its plugin.json, or ${HARNESS} when it keeps all of the contract`}`)
   })
   writeDebt(debt)
   return refused ? 1 : 0

@@ -30,7 +30,7 @@ export function groupsFor(category, c = criteria(), r = roles()) {
 export function skillsDir(given) {
   const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).stdout?.trim()
   const near = [ROOT, common && dirname(common)].filter(Boolean).map(dirname)
-  const all = given ? [resolve(given)] : [process.env.TTM_APP && join(process.env.TTM_APP, 'skills'), ...near.flatMap((d) => ['tting-task-manager', 'tting-os'].map((n) => join(d, n, 'apps/skills')))].filter(Boolean)
+  const all = given ? [resolve(given)] : [process.env.TTM_APP && join(process.env.TTM_APP, 'skills'), ...near.flatMap((d) => ['tting-os', 'tting-task-manager'].map((n) => join(d, n, 'apps/skills')))].filter(Boolean)
   const found = all.find((d) => existsSync(join(d, 'role-skills')))
   if (!found) throw new Error(`the role skills are not at ${all.join(' or ')}: check out the app next to this repository, or give its apps/skills with --skills`)
   return found

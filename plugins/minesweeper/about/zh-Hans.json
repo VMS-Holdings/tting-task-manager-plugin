@@ -1,4 +1,5 @@
 {
+  "short": { "title": "卡住时有 AI 提示的扫雷" },
   "screens": {
     "board": {
       "title": "雷区",

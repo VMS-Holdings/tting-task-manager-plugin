@@ -1,4 +1,5 @@
 {
+  "short": { "title": "订单消息，直接记进销售账" },
   "screens": {
     "draft": {
       "title": "粘贴即成销售和收款",

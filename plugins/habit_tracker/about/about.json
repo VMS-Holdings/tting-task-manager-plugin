@@ -1,4 +1,5 @@
 {
+  "short": { "title": "$t:short.title" },
   "icon": "circle-check",
   "screens": [
     {

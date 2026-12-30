@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "名前を書くだけで、あいさつが完成"
+  },
   "screens": {
     "greet": {
       "title": "あいさつ",

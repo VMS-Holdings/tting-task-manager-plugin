@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Une paie qui explique chaque montant" },
   "screens": {
     "basis": {
       "title": "Cliquez sur un montant pour voir son calcul",

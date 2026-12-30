@@ -10,7 +10,7 @@ import { staticFindings } from './static.mjs'
 const APP_PORT = 7990
 const SETTLE_MS = 250
 export const stageOf = (id) => join(ROOT, '.cache/dev', id)
-export const homeOf = (given) => resolve(given ?? process.env.TTING_HOME ?? join(homedir(), '.tting'))
+export const homeOf = (given) => resolve(given ?? process.env.TTING_HOME ?? join(homedir(), '.tting-os'))
 const listOf = (home) => join(home, 'plugins/dev.json')
 
 function readList(home) {
@@ -35,7 +35,7 @@ export function setAttached(home, { add = [], remove = [] }) {
 
 /** The port in <home>/config.yml, under `ports:` as `app:`. */
 export function portOf(home) {
-  const set = process.env.TTING_TASK_MANAGER_APP_PORT || process.env.TTING_OS_APP_PORT
+  const set = process.env.TTING_OS_APP_PORT || process.env.TTING_TASK_MANAGER_APP_PORT
   if (set) return Number(set)
   const file = join(home, 'config.yml')
   const block = existsSync(file) ? /^ports:[ \t]*\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*\r?\n)*)/m.exec(readFileSync(file, 'utf8'))?.[1] : null
@@ -58,7 +58,7 @@ export async function dev(ids, { home: given, off, pluginsDir = join(ROOT, 'plug
     return 0
   }
   if (!ids.length) throw new Error('name the plugins: npm run harness -- dev <id…>')
-  if (!existsSync(home)) throw new Error(`${home} is not there: start tting-task-manager once, or give the folder of the app with --home`)
+  if (!existsSync(home)) throw new Error(`${home} is not there: start tting-os once, or give the folder of the app with --home`)
   readList(home)
 
   const say = (id, text) => console.log(`${time()} ${id}: ${text}`)

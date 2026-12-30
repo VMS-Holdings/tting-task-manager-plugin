@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Campo minado, com dica quando você travar" },
   "screens": {
     "board": {
       "title": "O tabuleiro",

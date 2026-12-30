@@ -1,4 +1,5 @@
 {
+  "short": { "title": "막히면 AI 가 힌트를 주는 지뢰찾기" },
   "screens": {
     "board": {
       "title": "지뢰밭",

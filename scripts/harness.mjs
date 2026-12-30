@@ -6,8 +6,8 @@ import { pluginIds } from './lib.mjs'
 
 const HELP = `npm run harness -- <command>
 
-  new <id> [--name "Name"] [--category <category>]
-      Makes plugins/<id> from plugins/hello and lists what is still the example.
+  new <id> --apps tting-os[,tting-task-manager] [--name "Name"] [--category <category>]
+      Makes plugins/<id> from plugins/hello and lists what is still the example. --apps says which app it is for.
   dev <id…> [--home <folder>]
       Builds, attaches to the app and rebuilds as the files change. Ctrl+C detaches. dev --off detaches what a killed run left.
   check [<id…> | --all] [--run] [--bundle <file or folder>] [--no-screen]
@@ -25,7 +25,7 @@ const HELP = `npm run harness -- <command>
 
 const OPTIONS = {
   all: { type: 'boolean' }, run: { type: 'boolean' }, bundle: { type: 'string' }, 'no-screen': { type: 'boolean' }, 'allow-more': { type: 'boolean' },
-  name: { type: 'string' }, category: { type: 'string' }, home: { type: 'string' }, off: { type: 'boolean' },
+  apps: { type: 'string' }, name: { type: 'string' }, category: { type: 'string' }, home: { type: 'string' }, off: { type: 'boolean' },
   model: { type: 'string' }, budget: { type: 'string' }, skills: { type: 'string' }, fresh: { type: 'boolean' }, recount: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
 }
 
@@ -37,7 +37,7 @@ async function main() {
   const some = () => { if (!ids.length && !v.all) throw new Error(`name the plugins, or --all: npm run harness -- ${command} <id…>`); return v.all ? known : ids }
   const one = () => { if (ids.length !== 1) throw new Error(`name one plugin: npm run harness -- ${command} <id>`); return ids[0] }
   switch (command) {
-    case 'new': return (await import('./harness/new.mjs')).newPlugin(one(), { ...(v.name && { name: v.name }), ...(v.category && { category: v.category }) })
+    case 'new': return (await import('./harness/new.mjs')).newPlugin(one(), { apps: v.apps, ...(v.name && { name: v.name }), ...(v.category && { category: v.category }) })
     case 'dev': return (await import('./harness/dev.mjs')).dev(ids, v)
     case 'check': return (await import('./harness/check.mjs')).check(some(), { run: v.run, bundle: v.bundle, screen: !v['no-screen'] })
     case 'eval': return (await import('./harness/evaluate.mjs')).evaluate(one(), v)

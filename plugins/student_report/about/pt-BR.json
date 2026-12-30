@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Adicione as notas e tenha um relatório por aluno" },
   "screens": {
     "paper": {
       "title": "Um relatório por aluno",

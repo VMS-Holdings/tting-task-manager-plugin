@@ -307,5 +307,70 @@
   "ask": "Merci, la page de rendez-vous est très bien. Combien coûte-t-elle par mois ?",
   "draft": "Merci de l’avoir regardée. Elle coûte 25 € par mois et le premier mois est offert. Puis-je vous la présenter en dix minutes cette semaine ?",
   "hand": "J’aimerais en parler au téléphone pour savoir si elle fonctionne avec notre logiciel actuel."
+ },
+ "seller_manager": {
+  "stores": [
+   "Kongsae Maison",
+   "Kongsae Bois"
+  ],
+  "suppliers": [
+   "Atelier Clair de lune",
+   "Grossiste Ruisseau"
+  ],
+  "place": "Entrepôt Kongsae",
+  "origin": "Corée",
+  "goods": [
+   [
+    "Panier à linge en corde de coton",
+    "Ivoire"
+   ],
+   [
+    "Bocaux en verre, lot de 3",
+    ""
+   ],
+   [
+    "Tablier en lin",
+    "Sauge"
+   ],
+   [
+    "Pot en céramique",
+    "Blanc"
+   ],
+   [
+    "Planche à découper en bambou",
+    "Moyenne"
+   ],
+   [
+    "Patère murale en bois",
+    ""
+   ],
+   [
+    "Plateau rond en bois",
+    ""
+   ],
+   [
+    "Boîte à mouchoirs en bois",
+    ""
+   ]
+  ],
+  "buyers": [
+   "Jiwoo",
+   "Orin",
+   "Haneul",
+   "Daon",
+   "Garam",
+   "Ideun",
+   "Eunbyul"
+  ],
+  "paths": [
+   "Maison > Rangement > Boîtes à mouchoirs",
+   "Décoration > Petit rangement > Boîtes à mouchoirs"
+  ],
+  "moved": [
+   "Cuisine > Ustensiles > Planches à découper",
+   "Décoration > Petit rangement > Patères",
+   "Cuisine > Arts de la table > Plateaux"
+  ],
+  "desc": "Boîte à mouchoirs en bois massif. Faites glisser le fond pour la remplir."
  }
 }

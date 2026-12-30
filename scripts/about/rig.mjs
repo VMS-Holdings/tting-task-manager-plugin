@@ -5,10 +5,11 @@ import { createServer } from 'node:http'
 import { extname, join, posix } from 'node:path'
 import { createInterface } from 'node:readline'
 import { ROOT, readJson } from '../lib.mjs'
+import { buildServer, copyFiles } from '../harness/stage.mjs'
 
 export const CACHE = join(ROOT, '.cache', 'about')
-/** A checkout of tting-task-manager: its color tokens and its Playwright are used. */
-export const APP = process.env.TTM_APP ?? join(ROOT, '..', 'tting-task-manager', 'apps')
+/** A checkout of the app: its color tokens, its icons and its Playwright are used. */
+export const APP = process.env.TTM_APP ?? ['tting-os', 'tting-task-manager'].map((n) => join(ROOT, '..', n, 'apps')).find((d) => existsSync(join(d, 'src/apps/desktop/node_modules'))) ?? join(ROOT, '../tting-os/apps')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' }
 const PLATFORM = `macos-${process.arch}`
 /** Where the person of each language has signed in, for the pictures. */
@@ -19,8 +20,19 @@ function tokensCss() {
   return readFileSync(join(ui, 'tokens.css'), 'utf8') + /pluginBaseCss = `([\s\S]*?)`/.exec(readFileSync(join(ui, 'plugin-css.ts'), 'utf8'))[1]
 }
 
+/** Plugins taken from plugins/<id> as they are now, before their version is released. */
+const built = new Map()
+export async function useLocal(id) {
+  const from = join(ROOT, 'plugins', id), dir = join(CACHE, 'plugins', `${id}-local`)
+  rmSync(dir, { recursive: true, force: true })
+  copyFiles(from, dir)
+  await buildServer(from, dir, { locked: true })
+  built.set(id, dir)
+}
+
 /** The released bundle of the version in plugin.json, unpacked once. */
 export function bundle(id) {
+  if (built.has(id)) return built.get(id)
   const { version } = readJson(join(ROOT, 'plugins', id, 'plugin.json'))
   const dir = join(CACHE, 'plugins', `${id}-${version}`)
   if (existsSync(join(dir, 'plugin.json'))) return dir

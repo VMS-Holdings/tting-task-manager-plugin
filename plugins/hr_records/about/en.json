@@ -1,4 +1,5 @@
 {
+  "short": { "title": "One memo updates the staff list and the org chart" },
   "screens": {
     "home": {
       "title": "Org chart",

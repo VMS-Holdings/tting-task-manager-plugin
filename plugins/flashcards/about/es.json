@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Convierte lo que lees en tarjetas de estudio" },
   "screens": {
     "home": {
       "title": "Tarjetas de hoy",

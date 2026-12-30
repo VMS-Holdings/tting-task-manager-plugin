@@ -1,8 +1,8 @@
 name: release
 
 # When plugins change on main: run the i18n gate on every plugin, build only the plugins that pass and
-# have a version without a tag, then rebuild the signed registry. Plugins that fail the gate are left out
-# of the build matrix (no tag, no release) and reported in one "i18n-gate" issue.
+# have a version that is not released yet, then rebuild the signed registry. Plugins that fail the gate are left out
+# of the build matrix (no release) and reported in one "i18n-gate" issue.
 on:
   push:
     branches: [main]
@@ -40,6 +40,8 @@ jobs:
       - name: i18n gate (all plugins)
         run: node scripts/i18n-gate.mjs --all --json > gate.json
       - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/plan-release.mjs gate.json
       - name: Report plugins left out
         if: always()

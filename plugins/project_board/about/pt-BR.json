@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "timeline": {
+      "title": "Todo o cronograma de uma só vez",
+      "body": "As barras mostram quem faz o quê e quando. Arraste uma para mudar as datas, e as tarefas seguintes que se sobrepõem também mudam."
+    },
+    "draft": {
+      "title": "Do objetivo ao plano",
+      "body": "A IA divide o objetivo em tarefas e define a ordem e os responsáveis. As datas pulam os dias de folga."
+    },
+    "fix": {
+      "title": "Reajuste o cronograma",
+      "body": "Se houver atraso, a IA sugere o que reduzir e para quem passar tarefas, e explica por quê. A cada escolha, a data de término é recalculada."
+    }
+  },
+  "steps": {
+    "goal": {
+      "title": "Escreva um objetivo e clique em “Criar plano”",
+      "body": "Informe a data-alvo e as pessoas envolvidas, e o plano se adapta. Você também pode colar uma lista de tarefas."
+    },
+    "draft": {
+      "title": "Ajuste o rascunho e clique em “Começar com este plano”",
+      "body": "Mude responsáveis e dias ali mesmo ou peça os ajustes com suas palavras."
+    },
+    "late": {
+      "title": "Se atrasar, clique em “Reajustar cronograma”",
+      "body": "Só as sugestões escolhidas são aplicadas. Depois, você também pode desfazer."
+    }
+  },
+  "flow": {
+    "from": {
+      "goal": {
+        "title": "Seu objetivo",
+        "body": "Uma frase, uma lista de tarefas ou notas de reunião"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Dividir em tarefas e definir responsáveis"
+      },
+      "dates": {
+        "title": "Definir datas e encontrar atrasos"
+      },
+      "fix": {
+        "title": "Sugerir como cumprir a data-alvo"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Quadro e cronograma",
+        "body": "Os projetos ficam salvos só neste computador"
+      },
+      "share": {
+        "title": "Status e tabela de tarefas",
+        "body": "Copie para o chat ou uma planilha"
+      }
+    }
+  }
+}

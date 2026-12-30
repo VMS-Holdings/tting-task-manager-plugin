@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "timeline": {
+      "title": "See it all on a timeline",
+      "body": "Bars show who does what and when. Drag a bar to change its dates, and later tasks that overlap move along with it."
+    },
+    "draft": {
+      "title": "Write a goal, get a plan",
+      "body": "AI splits your goal into tasks and sets the order and assignees. Dates are placed around your days off."
+    },
+    "fix": {
+      "title": "Adjust schedule",
+      "body": "When things slip, AI suggests what to cut and who could take over, with reasons. The finish date is recalculated with each choice."
+    }
+  },
+  "steps": {
+    "goal": {
+      "title": "Write a goal and click “Create plan”",
+      "body": "Add a target date and the people involved, and the plan is built around them. You can also paste a to-do list you already have."
+    },
+    "draft": {
+      "title": "Edit the draft and click “Start with this plan”",
+      "body": "Change assignees or days right in the draft, or tell AI what to change."
+    },
+    "late": {
+      "title": "Running late? Click “Adjust schedule”",
+      "body": "Only the suggestions you pick are applied. You can undo them afterward."
+    }
+  },
+  "flow": {
+    "from": {
+      "goal": {
+        "title": "Your goal",
+        "body": "A one-line goal, a to-do list or meeting notes"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Split into tasks and assign people"
+      },
+      "dates": {
+        "title": "Set dates and spot delays"
+      },
+      "fix": {
+        "title": "Suggest ways to meet the target date"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Board and timeline",
+        "body": "Projects are stored only on this computer"
+      },
+      "share": {
+        "title": "Status text and task table",
+        "body": "Copy and paste into a chat or spreadsheet"
+      }
+    }
+  }
+}

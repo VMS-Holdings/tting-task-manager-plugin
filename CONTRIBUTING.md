@@ -26,7 +26,7 @@
 5. If the plugin compiles, add `build.mjs`. It is called as `node build.mjs --platform <platform> --out <dir>` and must
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
-   or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
+   or MCP servers it needs in `requires` (see [Connecting plugins](#connecting-plugins)). Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
 7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
    tting-os passes the same variables as `TTING_OS_*`, so read both names, as `app_env` in `plugins/hello/src/main.rs` does.
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
@@ -71,3 +71,47 @@
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.
+
+## Connecting plugins
+
+Each plugin keeps its own SQLite file and cannot open another one's. A plugin that needs something another plugin already
+has asks for it. When you plan or change a plugin, read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md), which lists
+every call plugins give each other, and ask two things: does the person type in something another plugin already keeps,
+and does this plugin keep something others would ask for?
+
+To give something, add a call and name it in `provides`:
+
+```json
+"provides": [{ "method": "share.month_total", "about": "Income and spending of one `month` (YYYY-MM): ..." }]
+```
+
+To ask, name the plugin, the versions and the calls in `requires.plugins`, then call `host.plugins.call { id, method, args }`:
+
+```json
+"requires": { "plugins": [{ "id": "household_budget", "range": "^0.1", "methods": ["share.month_total"] }], "mcp": [] }
+```
+
+`about` says what the arguments are and what comes back, since it is all another author sees. Run
+`npm run connections` after a change; `npm run check` fails when the two sides do not fit or the list is out of date.
+
+The plugin that gives:
+
+- Make a `share.*` call that returns only what is asked for. Do not hand over the `state` of the screen: it changes with the screen.
+  The `state` calls that Calendar reads are older than this rule.
+- Only read in it. A call that adds, changes or deletes never goes into `provides`.
+- Leave sample data out. Send the currency with every amount, in its smallest unit.
+- Leave out what the other side has no use for, above all what is private: a total instead of single entries or one person's pay.
+- What a released call returns only grows. Changing or removing a field needs a new call name.
+
+The plugin that asks:
+
+- Show what came as a suggestion or a view, and say which plugin it came from. It is saved only when the person presses for it.
+- When single rows are taken over, keep the other plugin's id and the row's id, so that the same row is not offered or counted twice.
+- Work without the other plugin. Not installed, turned off or too old is no error: show nothing.
+- Wait 5 seconds at most and never hold up the screen. When no answer comes, show the last one with its date.
+- Do not add up amounts in different currencies.
+- Asking for a new plugin or call changes `requires`, so the app asks the person to agree again at the update. Put a plugin's new connections into one version.
+
+To copy from: `src/budget.rs` of `savings_goals` for one value that is suggested, `share.month_total` in `src/app.rs` of
+`household_budget` for the side that gives, and `src/others.rs` of `calendar` for many places at once.
+Test the answer, no answer, and each way the other plugin can be missing.

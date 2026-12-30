@@ -17,7 +17,7 @@ function drawDay(main) {
   const v = dayView
   v.week.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((n) => {
     const day = addDays(S.today, n)
-    return h('button', { type: 'button', role: 'tab', 'data-day': day, 'data-key': 'day-' + day, 'aria-selected': String(day === U.day), 'aria-label': dateText(day), onclick: () => dayGo(day) }, intl({ weekday: 'short' }).format(asDate(day)), h('b', { class: 'num' }, asDate(day).getDate()))
+    return h('button', { type: 'button', 'data-day': day, 'data-key': 'day-' + day, 'aria-pressed': String(day === U.day), 'aria-label': dateText(day), onclick: () => dayGo(day) }, intl({ weekday: 'short' }).format(asDate(day)), h('b', { class: 'num' }, asDate(day).getDate()))
   }))
   dayPoints(v)
   const adds = free() && S.rooms.length > 0
@@ -41,7 +41,7 @@ function drawDay(main) {
 }
 function buildDay(main) {
   const v = dayView = {
-    week: h('div', { class: 'week', role: 'tablist', 'aria-label': t('tab.day') }),
+    week: h('div', { class: 'week', role: 'group', 'aria-label': t('tab.day') }),
     title: h('span', { class: 'gap' }), gear: h('span', { class: 'slot' }), cheer: h('p', { class: 'cheer' }), fill: h('i'), pct: h('b', { class: 'num' }), of: h('p', { class: 'of' }),
     add: h('div', { class: 'slot' }), tools: h('div', { class: 'tools' }), short: h('div', { class: 'slot' }), lines: h('div', { class: 'lines' }), did: h('details', { class: 'did', open: true }),
   }

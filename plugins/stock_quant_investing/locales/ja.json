@@ -262,6 +262,7 @@
     "contact_title": "SEC に伝えるメールアドレス",
     "contact_body": "米国証券取引委員会（SEC）は、報告書を取得する人に連絡先を添えるよう求めています。メールアドレスはこのコンピューターに保存し、SEC にだけ送ります。",
     "contact_save": "保存",
+    "contact_cancel": "キャンセル",
     "contact_now": "SEC に送るメールアドレス: {email}",
     "contact_edit": "変更",
     "email": "メールアドレス",

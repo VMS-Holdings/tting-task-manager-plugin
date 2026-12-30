@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Check what a subsidized project spent against its approved budget, period and evidence rules, and fix what is missing or entered twice before it goes into the grant portal.

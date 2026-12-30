@@ -20,15 +20,39 @@ function drawWelcome() {
     link(t('welcome.hand'), () => goTab('roster'), { id: 'start-hand' })))
 }
 const welcoming = () => S.empty && !S.form && U.tab === 'reports'
-function drawScreen() {
+async function drawScreen() {
   drawFrame()
-  if (welcoming()) drawWelcome()
-  else SCREENS[U.tab]().draw()
+  drawing++
+  try { await (welcoming() ? drawWelcome() : SCREENS[U.tab]().draw()) } finally { drawing--; marked() }
 }
 function goTab(name) {
   U.tab = name
   drawScreen()
 }
+
+// ---------- the place ----------
+/** `exams/12`: the tab, and what the person opened in it. What a tab opens by itself belongs to the tab. */
+const placeOf = () => [U.tab, SCREENS[U.tab]().inside?.()].filter((x) => x != null).join('/')
+/** Over 0 while a tab is read or the app leads somewhere: what is passed on the way there is no place. */
+let drawing = 0
+const marked = () => { if (!drawing) markPlace(placeOf()) }
+onPlace(async (at) => {
+  const [name, id] = at.split('/')
+  const tab = SCREENS[name] ? name : TABS[0][0]
+  const what = !id ? null : /^\d+$/.test(id) ? Number(id) : id
+  if (!S) { U.tab = tab; return SCREENS[tab]().go?.(what) }
+  drawing++
+  try {
+    document.querySelector('.menu')?.remove()
+    // An open window is left first, as with Esc.
+    for (let top; (top = windows.at(-1));) { await top.close(); if (windows.includes(top)) return }
+    if (await SCREENS[tab]().go?.(what) === false) return
+    U.tab = tab
+    let read
+    keeping(byId('screen'), () => { read = drawScreen() })
+    await read
+  } catch (e) { sayError(e) } finally { drawing--; marked() }
+})
 
 const loadSample = once(async () => { await call('sample.load'); await reload() })
 const clearSample = once(async () => {
@@ -100,5 +124,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && S && m.items?.length) Importer.open({ items: m.items })
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

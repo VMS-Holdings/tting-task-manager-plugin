@@ -36,6 +36,7 @@ function drawSide() {
     byId('tab-' + key).setAttribute('aria-selected', String(tab === key))
     byId('side-' + key).hidden = tab !== key
   }
+  marked()
   if (tab === 'mine') { drawMine(); if (!Mine.rows) findMine(); return }
   const d = draftOf(W.at), q = W.card.questions.find((x) => x.id === W.at), w = writers.get(W.at)
   if (!d.got || !q) return

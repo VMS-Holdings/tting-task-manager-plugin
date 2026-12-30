@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- When you go to another question while adding one, you are asked before what you wrote is lost. It used to be lost without a word.
+
 ## 0.1.2
 
 - The Calendar plugin can show your application deadlines, tests, interviews and results. It gets the company, the name of the date, the day and the time of applications that still go on, not your answers, memos or the sample.

@@ -1,4 +1,6 @@
 // The investors, House trades and paper account tabs. Loaded before index.html's own script, whose helpers it calls later.
+/** To the app: `place.js` and index.html's own script send with it. */
+const post = (msg) => parent.postMessage(msg, '*')
 const desk = (() => {
   const TABS = ['report', 'investors', 'house', 'plan']
   const CURRENCIES = ['USD', 'KRW', 'JPY', 'CNY', 'EUR', 'BRL']
@@ -41,14 +43,34 @@ const desk = (() => {
     if (people.list) renderPeople()
     if (house.data) renderHouse()
     if (plan.account) renderPlan()
+    marked()
   }
 
   function show(id) {
     tab = id
     render()
-    if (id === 'investors' && !people.list) loadPeople()
     if (id === 'house') loadHouse()
     if (id === 'plan') loadPlan()
+    if (id === 'investors') {
+      if (!people.list) return loadPeople()
+      openFirst()
+    }
+  }
+
+  /** The tab, in it the investor that is open, and `contact` over it. The first one, which opens by itself, belongs to the tab. Null: the reports. */
+  function place() {
+    if (tab === 'report') return null
+    if (tab !== 'investors' || !people.contact) return [tab]
+    return [tab, people.cik !== people.list[0].cik && people.cik, people.editing && 'contact']
+  }
+  function lead(id, ...inside) {
+    if (id === 'investors') {
+      const cik = inside.find((x) => /^\d+$/.test(x)) ?? null
+      people.editing = inside.at(-1) === 'contact'
+      if (!people.list || !people.contact) people.cik = cik
+      else if (people.cik !== (cik ?? people.list[0].cik)) pick(cik ?? people.list[0].cik)
+    }
+    return show(TABS.includes(id) ? id : TABS[0])
   }
 
   function tick() {
@@ -63,7 +85,12 @@ const desk = (() => {
     people.list = r.investors
     people.contact = r.contact
     renderPeople()
-    if (people.contact && !people.cik) pick(people.list[0].cik)
+    openFirst()
+  }
+
+  /** The first investor, or the one the app asked for, opens by itself. */
+  function openFirst() {
+    if (people.contact && !people.view && !people.busy && !people.error) pick(people.cik ?? people.list[0].cik)
   }
 
   async function pick(cik) {
@@ -105,6 +132,11 @@ const desk = (() => {
     renderPeople()
   }
 
+  function leaveContact() {
+    Object.assign(people, { editing: false, email: null, contactError: '' })
+    renderPeople()
+  }
+
   function peopleList() {
     const want = people.find.trim().toLowerCase()
     const shown = people.list.filter((p) => !want || `${person(p)} ${p.name}`.toLowerCase().includes(want))
@@ -128,6 +160,7 @@ const desk = (() => {
       el('div', { class: 'row' },
         el('input', { id: 'p-email', type: 'email', autocomplete: 'email', style: 'flex: 0 1 320px', value: people.email ?? people.contact ?? '', placeholder: 'name@example.com', 'aria-label': t('inv.email'), oninput: (e) => { people.email = e.target.value } }),
         el('button', { text: t('inv.contact_save') }),
+        people.contact ? el('button', { type: 'button', class: 'ghost', text: t('inv.contact_cancel'), onclick: leaveContact }) : null,
         people.contact ? el('button', { type: 'button', class: 'ghost', text: t('ui.remove'), onclick: () => saveContact('') }) : null),
       problem(people.contactError))
   }
@@ -169,6 +202,7 @@ const desk = (() => {
   }
 
   function renderPeople() {
+    marked()
     if (!people.contact || people.editing) {
       draw('investors', el('div', { class: 'layout people' }, peopleList(), contactCard()))
       return
@@ -478,5 +512,5 @@ const desk = (() => {
       el('div', { class: 'layout money' }, el('div', { class: 'stack' }, sheet(a), splitCard(a), holdings(a), historyCard(a)), side(a)))
   }
 
-  return { render, tick, show }
+  return { render, tick, show, place, lead }
 })()

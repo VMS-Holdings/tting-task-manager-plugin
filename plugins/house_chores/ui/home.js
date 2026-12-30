@@ -36,7 +36,6 @@ function drawHome(main) {
   v.pane.replaceChildren(...{ log: logPane, review: reviewPane, members: membersPane }[pane]())
 }
 function buildHome(main) {
-  if (homeNarrow()) U.pane = null
   const v = homeView = { top: h('div', { class: 'slot' }), board: h('section', { class: 'board', 'aria-label': t('board.title') }), menu: h('nav', { class: 'menu card', 'aria-label': t('tab.home') }), bar: h('div', { class: 'pane-bar' }), pane: h('div', { class: 'pane' }) }
   v.left = h('div', { class: 'left' }, v.top, v.board, v.menu)
   v.right = h('section', { class: 'right-pane' }, v.bar, v.pane)

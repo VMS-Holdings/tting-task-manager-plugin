@@ -1,6 +1,6 @@
 // The head, the tabs and the state. Everything is drawn from `S` (what is saved) and `U` (what only the screen knows).
 let S = null
-const U = { tab: 'week', week: null, day: null, course: '', kind: '', open: new Set(), applied: null, active: true }
+const U = { tab: 'week', week: null, day: null, course: '', kind: '', open: new Set(), applied: null, active: true, to: null }
 const TABS = ['week', 'items', 'read']
 const SECTION = { week: 'week', items: 'items', read: 'reading' }
 let turn = 0
@@ -39,6 +39,33 @@ function draw() {
   drawPanel()
 }
 
+// ---------- the place ----------
+const PLACE_AT = /^(?:semester-(\d+)\/)?(\w+)(?:\/course-(\d+))?$/
+/** `semester-2/week/course-14`: the semester, the tab, and the course that is open. */
+const placeOf = () => [S.semester && `semester-${S.semester.id}`, U.tab, P?.course && `course-${P.course}`].filter(Boolean).join('/')
+/** Over 0 while the app leads somewhere: what is passed on the way there is no place. */
+let leading = 0
+const marked = () => { if (S && !leading) markPlace(placeOf()) }
+async function goTo(at) {
+  const [, semester, tab, course] = PLACE_AT.exec(at) ?? []
+  leading++
+  try {
+    // An open window is left first, as with Esc.
+    await closePanel()
+    if (P) return
+    U.tab = TABS.includes(tab) ? tab : TABS[0]
+    const other = S.semesters.find((s) => s.id === Number(semester) && s.id !== S.semester?.id)
+    if (other) await selectSemester(other.id)
+    draw()
+    scrollTo(0, 0)
+    if (course) openCourse(Number(course))
+  } finally {
+    leading--
+    marked()
+  }
+}
+onPlace((at) => (S ? goTo(at) : (U.to = at)))
+
 // ---------- the state ----------
 function load(quiet = false) {
   const mine = ++turn
@@ -54,7 +81,10 @@ function load(quiet = false) {
     const was = S
     S = s
     forget()
-    draw()
+    const to = U.to
+    U.to = null
+    if (to) await goTo(to)
+    else draw()
     byId('app').hidden = false
     if (was && U.tab !== 'read') tellRead(was.drafts)
   })()
@@ -109,5 +139,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; back() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

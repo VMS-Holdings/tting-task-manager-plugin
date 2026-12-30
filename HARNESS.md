@@ -278,7 +278,7 @@ Skill: `pr-workflow`.
 | The answer to `activate` and the first screen wait for the disk only. The network, a model and what counts everything come after | *quick_first* · `slow_start` · `slow_screen` |
 | A list reads a part with a limit, through an index. Try it with ten thousand entries | *many_entries* · `slow_call` |
 | What takes longer than a second runs apart from the call, says how far it is, and ends when the person stops it or the app closes | *long_work_apart* · `stays` |
-| With nobody at it, a plugin does nothing. The app tells it when data changed, and a timer stops when the screen is hidden | *quiet_idle* · `restless` |
+| With nobody at it, a plugin does nothing. The app tells it when data changed, and a timer stops when the screen is hidden. What still has to run by itself runs in `tick`, which the app sends every minute, and is done before the answer: anything else a plugin asks the app for counts as use, and the app updates a plugin only after five minutes without use | *quiet_idle* · `restless` |
 
 ### The page and the words
 

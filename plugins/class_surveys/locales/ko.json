@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "{name} 배를 지울까요?",
     "flag_changed": "기국이 바뀌면 법정 증서를 새로 받아야 해요.",
-    "delete_open": "열린 신청도 함께 지워요: {names}"
+    "delete_open": "열린 신청도 들어 있어요: {names}."
   },
   "port": {
     "name": "항구",
@@ -723,6 +723,13 @@
     "mine": "직접 더한 기록",
     "booking": "신청",
     "old": "지금 글",
-    "new": "새 글"
+    "new": "새 글",
+    "n_vessels": "{n, plural, other {배 #척}}",
+    "n_certs": "{n, plural, other {증서 #개}}",
+    "n_items": "{n, plural, other {항목 #건}}",
+    "n_bookings": "{n, plural, other {신청 #건}}",
+    "n_ports": "{n, plural, other {항구 #곳}}",
+    "n_files": "{n, plural, other {파일 #개}}",
+    "gone": "{list}도 함께 지워요."
   }
 }

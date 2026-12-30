@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "Supprimer le navire {name} ?",
     "flag_changed": "En cas de changement d’État du pavillon, les certificats réglementaires doivent être délivrés à nouveau.",
-    "delete_open": "Ces demandes ouvertes seront aussi supprimées : {names}"
+    "delete_open": "Cela comprend des demandes ouvertes : {names}."
   },
   "port": {
     "name": "Port",
@@ -723,6 +723,13 @@
     "mine": "Éléments ajoutés par vous",
     "booking": "Demande",
     "old": "Message actuel",
-    "new": "Nouveau message"
+    "new": "Nouveau message",
+    "n_vessels": "{n, plural, one {# navire} other {# navires}}",
+    "n_certs": "{n, plural, one {# certificat} other {# certificats}}",
+    "n_items": "{n, plural, one {# élément} other {# éléments}}",
+    "n_bookings": "{n, plural, one {# demande} other {# demandes}}",
+    "n_ports": "{n, plural, one {# escale} other {# escales}}",
+    "n_files": "{n, plural, one {# fichier} other {# fichiers}}",
+    "gone": "Supprimé en même temps : {list}."
   }
 }

@@ -293,8 +293,11 @@ function editing(p, record, label, show = (k, v) => shownValue(v)) {
   return f
 }
 const shownValue = (v) => (v == null || v === '' ? t('common.none') : Array.isArray(v) ? v.map((x) => x?.name ? itemTitle(x) : String(x?.text ?? x)).join(', ') : String(v))
-/** What goes with a deletion, without what there is none of. */
-const goesWith = (look, kinds) => kinds.filter((k) => look[k] > 0).map((k) => t(`card.${k}`, { n: comma(look[k]) })).join(' · ')
+/** What goes with a deletion, as a sentence of its own: the app's dialog shows line breaks as spaces. */
+function goesWith(look, kinds) {
+  const list = kinds.filter((k) => look[k] > 0).map((k) => t(`card.n_${k}`, { n: look[k] }))
+  return list.length > 0 && t('card.gone', { list: list.join(/^(ja|zh)/.test(lang) ? '、' : ', ') })
+}
 /** Files are dropped on it or picked. `onfiles` gets what the plugin's folder holds: `[{ path, name, size }]`. */
 function dropZone(words, onfiles, { accept = '' } = {}) {
   const pick = h('input', { type: 'file', multiple: true, accept, hidden: true, onchange: () => { take(pick.files); pick.value = '' } })

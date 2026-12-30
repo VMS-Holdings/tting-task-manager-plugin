@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "船舶「{name}」を削除しますか？",
     "flag_changed": "旗国が変わると、条約証書を新たに取得する必要があります。",
-    "delete_open": "進行中の申込も一緒に削除します：{names}"
+    "delete_open": "進行中の申込も含まれます：{names}。"
   },
   "port": {
     "name": "港",
@@ -723,6 +723,13 @@
     "mine": "自分で追加した記録",
     "booking": "申込",
     "old": "現在の文面",
-    "new": "新しい文面"
+    "new": "新しい文面",
+    "n_vessels": "{n, plural, other {船舶#隻}}",
+    "n_certs": "{n, plural, other {証書#件}}",
+    "n_items": "{n, plural, other {項目#件}}",
+    "n_bookings": "{n, plural, other {申込#件}}",
+    "n_ports": "{n, plural, other {寄港予定#件}}",
+    "n_files": "{n, plural, other {ファイル#件}}",
+    "gone": "{list}も一緒に削除されます。"
   }
 }

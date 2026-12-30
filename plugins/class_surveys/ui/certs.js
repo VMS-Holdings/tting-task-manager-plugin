@@ -333,7 +333,7 @@ const openCert = (id, start = {}) => once(`cert ${id}`, async () => {
   const remove = () => once('look', async () => {
     const more = await call('delete.look', { what: 'cert', id })
     const also = goesWith(more, ['items', 'files'])
-    const body = [also && `${t('card.with')}\n${also}`, data.older.length > 0 && t('certificate.older_stay'), more.open?.length > 0 && t('item.delete_booking', { names: more.open.join(', ') })].filter(Boolean).join('\n')
+    const body = [also, data.older.length > 0 && t('certificate.older_stay'), more.open?.length > 0 && t('item.delete_booking', { names: more.open.join(', ') })].filter(Boolean).join('\n')
     if (await confirmAsk(t('certificate.delete_title', { name: f.base.name }), body, t('common.delete'), true)) { await p.close(true); change(() => call('delete', { what: 'cert', ids: [id] }), t('common.deleted')) }
   })
   p.reread = () => id && !p.dirty && reread()

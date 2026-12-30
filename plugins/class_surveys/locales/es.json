@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "¿Borrar el buque {name}?",
     "flag_changed": "Si cambia el Estado de abanderamiento, hay que volver a obtener los certificados reglamentarios.",
-    "delete_open": "También se borrarán estas solicitudes abiertas: {names}"
+    "delete_open": "Incluye solicitudes abiertas: {names}."
   },
   "port": {
     "name": "Puerto",
@@ -723,6 +723,13 @@
     "mine": "Registros que has añadido",
     "booking": "Solicitud",
     "old": "Mensaje actual",
-    "new": "Mensaje nuevo"
+    "new": "Mensaje nuevo",
+    "n_vessels": "{n, plural, one {# buque} other {# buques}}",
+    "n_certs": "{n, plural, one {# certificado} other {# certificados}}",
+    "n_items": "{n, plural, one {# elemento} other {# elementos}}",
+    "n_bookings": "{n, plural, one {# solicitud} other {# solicitudes}}",
+    "n_ports": "{n, plural, one {# escala} other {# escalas}}",
+    "n_files": "{n, plural, one {# archivo} other {# archivos}}",
+    "gone": "También se borrará: {list}."
   }
 }

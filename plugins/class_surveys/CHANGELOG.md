@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The question before a deletion says what else goes and which open requests it touches in separate sentences.
+- A class society that is only listed, as in "container, B Class, GT 54,120", is filled in and marked for you to check.
+
 ## 0.1.0
 
 - First release. See which vessels are overdue or due for a class survey, an audit or a certificate renewal, and find the surveys and the port that go together in one visit.

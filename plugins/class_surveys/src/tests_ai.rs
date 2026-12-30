@@ -1280,6 +1280,64 @@ fn leaves_nothing_out_silently_with_the_model() {
     assert_eq!(look["unread"], json!(["여수는 미정"]));
 }
 
+#[test]
+fn rules_read_a_ship_from_the_line_of_its_certificate() {
+    let look = read_text(
+        &app(),
+        "M/V Example Nine, container, B Class, GT 54,120. Class certificate No. BC-2210 issued 2022-02-12 expires 2027-02-11.",
+    );
+    assert_eq!(
+        look["rows"][0]["ship"],
+        json!({ "imo": null, "kind": "container", "class": "B Class", "flag": null, "gt": 54120 }),
+        "{look:#}"
+    );
+}
+
+#[test]
+fn a_class_that_is_only_listed_is_found_when_the_model_leaves_it_out() {
+    let app = app();
+    let read = |ship: &str| {
+        answers(
+            &app,
+            json!({ "rows": [with(json!({ "vessel": "Example Nine", "ship_kind": "container", "class": "", "gt": "54,120" }), json!({ "type": "cert",
+                "quotes": ["Load Line Certificate No. EX-1 valid until 15 June 2029"], "kind": "load_line", "form": "full", "number": "EX-1", "expires": "15 June 2029" }))] }),
+        );
+        let text = format!("{ship}\nLoad Line Certificate No. EX-1 valid until 15 June 2029");
+        read_text(&app, &text)["rows"][0].clone()
+    };
+    let row = read("Ship: Example Nine, container, B Class, GT 54,120");
+    assert_eq!(row["ship"]["class"], "B Class", "{row:#}");
+    assert_eq!(whys(&row), [("class", "unsure")]);
+    let row =
+        read("Other Eight, bulk carrier, C Class\nExample Nine, container, B Class, GT 54,120");
+    assert_eq!(row["ship"]["class"], "B Class", "{row:#}");
+    let row = read("Example Nine, container, GT 54,120\nOther Eight, bulk carrier, C Class");
+    assert_eq!(row["ship"]["class"], Value::Null, "{row:#}");
+    for line in [
+        "M/V Example Nine, container, B Class, GT 54,120. Class certificate BC-2210 issued 2022-02-12 expires 2027-02-11.",
+        "Example Nine (container, B Class, GT 54,120) IOPP certificate OP-5 issued 2024-01-10 by C Class, expires 2029-01-09",
+        "Example Nine, container. B Class. GT 54,120. Class certificate BC-1 expires 2027-02-11",
+        "Class certificate BC-1 of Example Nine, container, B Class, GT 54,120, expires 2027-02-11",
+        "IOPP OP-5 of Other Eight, bulk carrier, C Class. Load line LL-1 of Example Nine, container, B Class",
+    ] {
+        let row = read(line);
+        assert_eq!(row["ship"]["class"], "B Class", "{line}");
+        assert_eq!(whys(&row), [("class", "unsure")], "{line}");
+    }
+    for line in [
+        "Example Nine, container, GT 54,120. Class certificate BC-1, C Class, expires 2027-02-11",
+        "Example Nine, container, issued by C Class, GT 54,120. Class certificate BC-1",
+        "Example Nine, container, GT 54,120. Other Eight, bulk carrier, C Class. IOPP certificate OP-5",
+        "IOPP | Example Nine | C Class | 2029-01-09",
+        "Example Nine, container, in class, GT 54,120. Class certificate BC-1",
+    ] {
+        assert_eq!(read(line)["ship"]["class"], Value::Null, "{line}");
+    }
+    let row = read("Ship: Example Nine, container, Ice Class, GT 54,120");
+    assert_eq!(row["ship"]["class"], Value::Null, "{row:#}");
+    assert_eq!(row["check"], false);
+}
+
 // ---------- letters, lists, reasons ----------
 
 fn facts() -> Value {

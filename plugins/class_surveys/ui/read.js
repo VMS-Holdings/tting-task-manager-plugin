@@ -6,8 +6,8 @@ const READ_TYPES = { cert: 't_cert', done: 't_done', port: 't_port', reply: 't_r
 const REPLY = { office: 'office', attend: 'attend', attend_end: 'attend_end', time: 'time', status: 'status' }
 const replyName = (k) => (k === 'status' ? t('table.status') : t(`booking.${REPLY[k]}`))
 /** What the fields named in `why` are called. */
-const WHY_FIELD = { vessel: 'booking.vessel', ship_kind: 'vessel.kind', imo: 'vessel.imo', booking: 'booking.edit', item: 'read.item', done_on: 'read.done_on', port: 'port.name', arrive: 'port.arrive', depart: 'port.depart', office: 'booking.office', attend: 'booking.attend', attend_end: 'booking.attend_end', time: 'booking.time', status: 'table.status' }
-const whyValue = (r, k) => JSON.stringify(k === 'vessel' ? [r.vessel, r.company] : k === 'ship_kind' ? r.ship?.kind : k === 'item' || k === 'done_on' ? r[k] : (r.cert ?? r.port ?? r.reply)?.[k])
+const WHY_FIELD = { vessel: 'booking.vessel', ship_kind: 'vessel.kind', class: 'vessel.class', imo: 'vessel.imo', booking: 'booking.edit', item: 'read.item', done_on: 'read.done_on', port: 'port.name', arrive: 'port.arrive', depart: 'port.depart', office: 'booking.office', attend: 'booking.attend', attend_end: 'booking.attend_end', time: 'booking.time', status: 'table.status' }
+const whyValue = (r, k) => JSON.stringify(k === 'vessel' ? [r.vessel, r.company] : k === 'ship_kind' ? r.ship?.kind : k === 'class' ? r.ship?.class : k === 'item' || k === 'done_on' ? r[k] : (r.cert ?? r.port ?? r.reply)?.[k])
 /** The reasons to look at a row that still stand: what somebody changed was looked at. */
 const whysOf = (x) => (x.r.why ?? []).filter((w) => !w.field || whyValue(x.r, w.field) === whyValue(x.was, w.field))
 const readPanel = () => panels.find((p) => p.el.dataset.panel === 'read')

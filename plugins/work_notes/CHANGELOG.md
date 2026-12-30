@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- In a narrow window the line under the question box no longer breaks after every letter in Japanese.
+
 ## 0.1.3
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

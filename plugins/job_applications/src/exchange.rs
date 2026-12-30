@@ -1,4 +1,4 @@
-//! Experiences other plugins ask for, and the jobs of the Resume plugin. A job is kept only when the person takes it.
+//! Experiences and dates other plugins ask for, and the jobs of the Resume plugin. A job is kept only when the person takes it.
 use crate::app::App;
 use crate::rpc::{Rpc, user};
 use crate::store::{BODY_TOP, Done, NAME_TOP, PERIOD_TOP, Store, list};
@@ -16,6 +16,22 @@ const KEY: &str = "careers";
 pub fn experiences(s: &Store) -> Rpc {
     let own = s.experiences()?.into_iter().filter(|e| !e.sample);
     Ok(json!({ "experiences": own.map(|e| json!({ "id": e.id.to_string(), "title": e.title, "period": e.period, "body": e.body, "from": e.from() })).collect::<Vec<_>>() }))
+}
+
+pub fn dates(s: &Store) -> Rpc {
+    let cards: Vec<_> = s.cards()?.into_iter().filter(|c| !c.sample && !c.over()).collect();
+    let row = |id: String, kind: &str, company: &str, title: Option<&str>, date: &str, time: Option<&str>| {
+        json!({ "id": id, "kind": kind, "company": company, "title": title, "date": date, "time": time })
+    };
+    let deadlines = cards.iter().filter(|c| c.stage == "writing" && c.deadline_kind == "date");
+    let mut dates: Vec<Value> =
+        deadlines.filter_map(|c| Some(row(format!("card-{}", c.id), "deadline", &c.company, None, c.deadline_date.as_deref()?, c.deadline_time.as_deref()))).collect();
+    for e in s.events(None)? {
+        if let Some(c) = cards.iter().find(|c| c.id == e.card_id) {
+            dates.push(row(format!("event-{}", e.id), &e.kind, &c.company, Some(&e.title), &e.date, e.time.as_deref()));
+        }
+    }
+    Ok(json!({ "dates": dates }))
 }
 
 fn clip(text: &str, top: usize) -> (String, bool) {

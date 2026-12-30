@@ -421,6 +421,16 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
                 { "id": 6, "kind": "task", "title": "이상한 때", "course": 1, "date": "2026-12-30", "time": "25:00", "done": false },
             ],
         }),
+        ("host.plugins.call", "share.dates", "job_applications") => json!({ "dates": [
+            { "id": "card-1", "kind": "deadline", "company": "들꽃상점", "title": null, "date": "2026-12-31", "time": "18:00" },
+            { "id": "event-1", "kind": "interview", "company": "새벽식품", "title": "1차 면접", "date": "2027-01-01", "time": "14:00" },
+            { "id": "event-2", "kind": "result", "company": "새벽식품", "title": "서류 발표", "date": "2027-01-01", "time": null },
+            { "id": "event-3", "kind": "other", "company": "새벽식품", "title": null, "date": "2027-01-01", "time": null },
+        ] }),
+        ("host.plugins.call", "share.due", "quotes_invoices") => json!({ "rows": [
+            { "id": "4-1", "name": "가나상사", "date": "2027-01-02", "amount": 1_200_000, "currency": "KRW" },
+            { "id": "5-1", "name": "금액 없음", "date": "2027-01-02", "amount": null, "currency": "KRW" },
+        ] }),
         ("host.model_json", ..) => Value::Null,
         _ => return Err(format!("unexpected {method} {p}")),
     })
@@ -428,7 +438,7 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
 
 fn read_others(app: &App) -> Vec<String> {
     let read = |id: &str| call(app, "others.read", json!({ "id": id, "from": "2026-11-29", "to": "2027-01-02" }))["status"].as_str().unwrap().to_string();
-    ["tasks", "subscriptions", "work_notes", "class_timetable"].into_iter().map(read).collect()
+    ["tasks", "subscriptions", "work_notes", "class_timetable", "job_applications", "quotes_invoices"].into_iter().map(read).collect()
 }
 
 #[test]
@@ -443,14 +453,14 @@ fn gathers_dates_of_other_places() {
         places(method, p)
     });
     let rev = call(&app, "rev", json!({}))["rev"].clone();
-    assert_eq!(read_others(&app), ["ok"; 4]);
+    assert_eq!(read_others(&app), ["ok"; 6]);
     lock(&months).sort();
     assert_eq!(*lock(&months), ["2026-11", "2026-12", "2027-01"]);
     assert_eq!(call(&app, "others.read", json!({ "id": "tasks" })), json!({ "status": "ok", "changed": false }));
     assert_eq!(call(&app, "rev", json!({}))["rev"], rev);
     let state = call(&app, "state", json!({}));
     assert_eq!(titles(&state, "2026-12-30"), ["청소", "무비나무", "통계학 · 복습"]);
-    assert_eq!(titles(&state, "2026-12-31"), ["계획 쓰기", "보고서", "통계학 · 기말시험"]);
+    assert_eq!(titles(&state, "2026-12-31"), ["계획 쓰기", "보고서", "들꽃상점 지원 마감", "통계학 · 기말시험"]);
     let items = &state["items"];
     assert_eq!(items["tasks|task:T-3"]["open"], json!({ "kind": "open_task", "ref": "task:T-3" }));
     assert_eq!(items["work_notes|3"]["open"], json!({ "kind": "go", "route": { "screen": "plugin", "key": "work_notes" } }));
@@ -481,7 +491,7 @@ fn keeps_what_was_read_when_a_place_fails() {
         _ => Ok(json!({ "items": "모양이 다름" })),
     });
     let since = Instant::now();
-    assert_eq!(read_others(&app), ["failed", "none", "failed", "failed"]);
+    assert_eq!(read_others(&app), ["failed", "none", "failed", "failed", "failed", "failed"]);
     assert!(since.elapsed() < Duration::from_millis(1500));
     assert_eq!((of("tasks"), of("subscriptions"), of("work_notes")), (("failed".into(), 2), ("none".into(), 0), ("failed".into(), 1)));
     stand_in(&app, |_, _| panic!("a place that is off is not asked"));
@@ -489,7 +499,47 @@ fn keeps_what_was_read_when_a_place_fails() {
     assert_eq!(call(&app, "others.read", json!({ "id": "tasks" })), json!({ "status": "off", "changed": false }));
     stand_in(&app, |method, p| if method == "host.call" { Ok(Value::Null) } else { Err(format!("plugin {} is not running", p["id"])) });
     call(&app, "show", json!({ "id": "tasks", "on": true }));
-    assert_eq!(read_others(&app), ["ok", "none", "none", "none"]);
+    assert_eq!(read_others(&app), ["ok", "none", "none", "none", "none", "none"]);
+}
+
+#[test]
+fn shows_applications_and_money_to_come() {
+    let app = App::test("ko");
+    stand_in(&app, places);
+    read_others(&app);
+    let state = call(&app, "state", json!({}));
+    let item = |key: &str| state["items"][key].clone();
+    let (deadline, interview, result, owed) = (item("job_applications|card-1"), item("job_applications|event-1"), item("job_applications|event-2"), item("quotes_invoices|4-1"));
+    let of = |i: &Value| (i["title"].clone(), i["kind"].clone(), i["deadline"].clone(), i["at"].clone());
+    assert_eq!(of(&deadline), (json!("들꽃상점 지원 마감"), json!("due"), json!(true), json!("18:00")));
+    assert_eq!(of(&interview), (json!("새벽식품 · 1차 면접"), json!("start"), json!(true), json!("14:00")));
+    assert_eq!(of(&result), (json!("새벽식품 · 서류 발표"), json!("start"), json!(false), Value::Null));
+    assert_eq!(of(&owed), (json!("가나상사 받을 돈"), json!("pay"), json!(false), Value::Null));
+    assert_eq!((&owed["amount"], &owed["currency"]), (&json!(1_200_000), &json!("KRW")));
+    assert_eq!(owed["open"], json!({ "kind": "go", "route": { "screen": "plugin", "key": "quotes_invoices" } }));
+    assert_eq!((&state["others"][4]["n"], &state["others"][5]["n"]), (&json!(3), &json!(1)));
+
+    let seen = view(&app, json!({ "from": "2026-12-31", "to": "2027-01-02" }));
+    let told = |key: &str| seen["items"].as_array().unwrap().iter().find(|i| i["key"] == key).unwrap().clone();
+    assert_eq!((&told("job_applications|card-1")["by"], &told("job_applications|event-1")["start_time"]), (&json!("18:00"), &json!("14:00")));
+    assert_eq!((&told("job_applications|event-1")["by"], &told("quotes_invoices|4-1")["title"]), (&Value::Null, &json!("가나상사 받을 돈")));
+
+    call(&app, "show", json!({ "id": "job_applications", "on": false }));
+    let left = call(&app, "state", json!({}));
+    assert!(left["items"].as_object().unwrap().keys().all(|k| !k.starts_with("job_applications")));
+}
+
+#[test]
+fn a_place_that_is_too_old_is_no_error() {
+    let app = App::test("ko");
+    let why = ["forbidden: job_applications does not provide share.dates", "forbidden: job_applications 0.2.0 is not in range \"^0.1\"", "method not found: share.dates"];
+    for e in why {
+        stand_in(&app, places);
+        read_others(&app);
+        stand_in(&app, move |_, _| Err(e.into()));
+        assert_eq!(call(&app, "others.read", json!({ "id": "job_applications" }))["status"], "none", "{e}");
+        assert_eq!(call(&app, "state", json!({}))["others"][4]["n"], 0);
+    }
 }
 
 #[test]
@@ -737,7 +787,7 @@ fn adds_and_changes_for_the_assistant() {
     assert!(why.contains("events[1]") && why.contains("YYYY-MM-DD") && why.contains("1 (개인), 2 (일), 3 (휴가)"), "{why}");
     assert_eq!(call(&app, "state", json!({}))["own"], 3);
     assert!(refused(&app, json!({ "action": "add", "events": [{ "title": "가", "date": "2027-01-08" }] })).contains("`date`"));
-    assert!(refused(&app, json!({ "action": "add", "events": [{ "title": "가", "start": "2027-01-08", "prepares": "subscriptions|1" }] })).contains("tasks, work_notes, class_timetable"));
+    assert!(refused(&app, json!({ "action": "add", "events": [{ "title": "가", "start": "2027-01-08", "prepares": "subscriptions|1" }] })).contains("tasks, work_notes, class_timetable, job_applications"));
     let ready = edit(&app, json!({ "action": "add", "events": [{ "title": "준비", "start": "2026-12-30", "prepares": "tasks|task:T-3" }] }));
     assert_eq!(ready["added"][0]["prepares"], "tasks|task:T-3");
 

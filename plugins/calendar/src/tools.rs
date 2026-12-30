@@ -122,7 +122,7 @@ pub fn list(outside: bool) -> Vec<Value> {
     let what = if outside {
         "Only the user's own events: dates of other places can be read only inside the app."
     } else {
-        "The user's own events, and the dates of other places that are on: task deadlines, subscription payments, work notes and the class timetable."
+        "The user's own events, and the dates of other places that are on: task deadlines, subscription payments, work notes, the class timetable, application deadlines and interviews, and invoices to be paid by clients."
     };
     vec![
         json!({ "name": VIEW, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({
@@ -149,9 +149,10 @@ fn a_day(args: &Value, k: &str) -> Out<Option<NaiveDate>> {
 }
 
 fn shown(i: &Item) -> Value {
+    let starts = i.kind == "start";
     let mut v = json!({
         "key": i.key, "id": i.id, "from": i.source, "calendar": i.list, "title": i.title, "start": day::write(i.start), "weekday": day::weekday_name(i.start), "end": day::write(i.end),
-        "start_time": i.time.map(|t| day::write_time(t.0)), "end_time": i.time.map(|t| day::write_time(t.1)), "by": i.at.map(day::write_time), "place": i.place,
+        "start_time": i.time.map(|t| t.0).or(i.at.filter(|_| starts)).map(day::write_time), "end_time": i.time.map(|t| day::write_time(t.1)), "by": i.at.filter(|_| !starts).map(day::write_time), "place": i.place,
         "deadline": i.deadline, "repeats": i.repeat, "prepares": i.prepares, "sample": i.sample,
     });
     if let Some(o) = v.as_object_mut() {
@@ -171,7 +172,7 @@ fn view(app: &App, args: &Value, outside: bool) -> Rpc {
     let c = app.db()?;
     let off = others::off(&c)?;
     if !outside {
-        app.others.read_all(&app.host, &off, from, to);
+        app.others.read_all(app, &off, from, to);
     }
     let mut items = app.items(&c, from, to)?;
     items.retain(|i| !outside || i.source == "mine");

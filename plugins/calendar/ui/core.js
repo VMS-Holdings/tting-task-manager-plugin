@@ -104,7 +104,7 @@ function weekdaysText(days) {
 }
 /** `minor` is in the smallest unit of the currency. */
 function money(minor, currency) {
-  const places = currency === 'KRW' || currency === 'JPY' ? 0 : 2
+  const places = ['KRW', 'JPY', 'VND', 'CLP'].includes(currency) ? 0 : 2
   const how = { minimumFractionDigits: places, maximumFractionDigits: places }
   const n = minor / 10 ** places
   if (lang === 'ko' && currency === 'KRW') return `${new Intl.NumberFormat(lang, how).format(n)}원`
@@ -144,6 +144,8 @@ const ICONS = {
   subscriptions: '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
   work_notes: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   class_timetable: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+  job_applications: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  quotes_invoices: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
   file: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
 }
 function svg(name, size = 16) {

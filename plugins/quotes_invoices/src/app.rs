@@ -61,7 +61,7 @@ pub fn token() -> String {
     (0..2).map(|_| format!("{:016x}", RandomState::new().hash_one(now()))).collect()
 }
 
-pub const METHODS: [&str; 59] = [
+pub const METHODS: [&str; 60] = [
     "aging",
     "ai.describe",
     "ai.message",
@@ -116,6 +116,7 @@ pub const METHODS: [&str; 59] = [
     "sample.clear",
     "sample.load",
     "settings.save",
+    "share.due",
     "share.received",
     "statement",
     "tax.delete",
@@ -146,6 +147,7 @@ fn read(x: &Cx, name: &str, args: &Value) -> Option<Rpc> {
         "export" => prints::export(x, args),
         "payments.list" => pays::list(x, args),
         "payment.new" => pays::new(x, args),
+        "share.due" => pays::due(x),
         "share.received" => pays::received(x, args),
         "contact.get" => people::contact_page(x, args),
         "aging" => report::aging(x, args),

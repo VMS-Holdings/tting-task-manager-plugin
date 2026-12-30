@@ -100,6 +100,8 @@
     "subscriptions": "구독 결제일",
     "work_notes": "업무 노트",
     "class_timetable": "시간표",
+    "job_applications": "입사 지원",
+    "quotes_invoices": "견적과 청구",
     "count": "이 기간에 {n, plural, other {#개}}",
     "none": "설치하면 여기에 보여요",
     "failed": "못 읽었어요",
@@ -192,7 +194,9 @@
     "open": "{source}에서 열기",
     "prepare": "준비 시간 넣기",
     "fixed": "여기서는 고칠 수 없어요. 원래 자리에서 고치면 달력도 바뀌어요.",
-    "prepare_title": "{title} 준비"
+    "prepare_title": "{title} 준비",
+    "apply": "{name} 지원 마감",
+    "owes": "{name} 받을 돈"
   },
   "write": {
     "title": "글로 넣기",

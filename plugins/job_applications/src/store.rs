@@ -131,6 +131,10 @@ impl Card {
         self.stage == "missed" || self.stage.ends_with("_fail")
     }
 
+    pub fn over(&self) -> bool {
+        self.stopped() || self.stage == "final_pass"
+    }
+
     /// `company` or `company · role`.
     pub fn name(&self) -> String {
         if self.role.is_empty() { self.company.clone() } else { format!("{} · {}", self.company, self.role) }

@@ -80,6 +80,19 @@ pub fn received(x: &Cx, args: &Value) -> Rpc {
     Ok(json!({ "month": month, "rows": rows }))
 }
 
+/// For other plugins: what is still to come in for each invoice that was sent, by its due date.
+pub fn due(x: &Cx) -> Rpc {
+    let day = x.today.as_str();
+    let mut found = docs::rows(x, "d.kind = 'invoice' AND d.status = 'sent' AND d.sample = 0 AND d.due <> ''", [])?;
+    found.retain(|r| r.unpaid(day));
+    found.sort_by(|a, b| (&a.due, a.id).cmp(&(&b.due, b.id)));
+    let rows: Vec<Value> = found
+        .iter()
+        .map(|r| json!({ "id": r.key(), "name": docs::either(r.label(), &r.number), "date": r.due, "amount": i64::try_from(r.left(day)).ok(), "currency": r.currency }))
+        .collect();
+    Ok(json!({ "rows": rows }))
+}
+
 fn next_no(x: &Cx) -> Out<i64> {
     Ok(count(x.c, "SELECT coalesce(max(no), 0) + 1 FROM payments", [])?)
 }

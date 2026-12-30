@@ -1,0 +1,14 @@
+{
+  "screens": {
+    "board": {
+      "title": "O tabuleiro",
+      "body": "O número diz quantas minas tocam a casa. As minas restantes e o tempo ficam acima; seu melhor tempo, abaixo."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Clique em qualquer casa",
+      "body": "A primeira nunca é uma mina. Onde achar que há uma, coloque uma bandeira com o botão direito ou a tecla F."
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "扫雷",
+  "description": "避开地雷，翻开所有格子。共有三种难度，会保存最佳成绩和没玩完的一局。卡住时可以向 AI 要提示。",
+  "menu": "扫雷",
+  "level": {
+    "label": "难度",
+    "easy": "初级",
+    "medium": "中级",
+    "hard": "高级"
+  },
+  "mode": {
+    "flags": "插旗",
+    "about": "开启后，点击格子会插旗而不是翻开。"
+  },
+  "setup": {
+    "title": "设置",
+    "skin": "皮肤",
+    "close": "关闭"
+  },
+  "skin": {
+    "sea": "大海",
+    "sky": "夜空",
+    "jelly": "果冻",
+    "classic": "经典"
+  },
+  "bar": {
+    "left": "未插旗的地雷：{n}",
+    "time": "用时",
+    "paused": "用时，离开时暂停",
+    "new": "新的一局",
+    "back": "回到上一局"
+  },
+  "board": {
+    "label": "雷区，横 {wide} 格，竖 {high} 格"
+  },
+  "how": {
+    "start": "点击任意格子开始。第一格一定不是地雷。",
+    "play": "右键或按 F 键插旗。旗子插够后，点击数字可一次翻开周围的格子。"
+  },
+  "end": {
+    "won": "你赢了，用时 {time}",
+    "best": "新的最佳成绩",
+    "helped": "和 AI 一起赢了。这一局不计入成绩。",
+    "lost": "踩到地雷了",
+    "wrong": "{n, plural, other {有 # 面旗插错了，所以翻开了地雷}}",
+    "left": "{n, plural, other {还剩 # 个安全的格子}}"
+  },
+  "record": {
+    "best": "最佳成绩",
+    "games": "获胜局数",
+    "won_of": "{played} 局中 {won} 局"
+  },
+  "cell": {
+    "covered": "第 {row} 行第 {col} 列，未翻开",
+    "flag": "第 {row} 行第 {col} 列，旗子",
+    "empty": "第 {row} 行第 {col} 列，周围没有地雷",
+    "number": "第 {row} 行第 {col} 列，周围有{n, plural, other { # 个地雷}}",
+    "mine": "第 {row} 行第 {col} 列，地雷",
+    "boom": "第 {row} 行第 {col} 列，踩到的地雷",
+    "wrong": "第 {row} 行第 {col} 列，插错的旗子"
+  },
+  "error": {
+    "failed": "出了点问题，请重试。",
+    "storage": "无法保存到这台电脑，请重试。",
+    "retry": "重试"
+  }
+}

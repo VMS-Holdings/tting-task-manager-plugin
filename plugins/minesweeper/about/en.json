@@ -1,0 +1,14 @@
+{
+  "screens": {
+    "board": {
+      "title": "The board",
+      "body": "A number tells how many mines touch its cell. Mines left and time are above the board, your best time is below it."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Click any cell",
+      "body": "The first cell is never a mine. Place a flag with a right-click or the F key where you think one is."
+    }
+  }
+}

@@ -1,0 +1,103 @@
+/* The four skins, each with its light and its dark colors. `data-skin` is on the screen and on every sample in the settings. */
+@font-face { font-family: "Mine Fredoka"; src: url("fonts/fredoka.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Mine Outfit"; src: url("fonts/outfit.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Mine Baloo"; src: url("fonts/baloo2.woff2") format("woff2"); font-weight: 800; }
+@font-face { font-family: "Mine VT323"; src: url("fonts/vt323.woff2") format("woff2"); font-weight: 400; }
+[data-skin] { --gap: 0px; --round: 0; --digit: .56; --heavy: 600; --soft: 99px; --gloss: linear-gradient(#0000, #0000); --rise: none; --sink: none; --well: none; }
+
+/* ---------- sea: water that runs back from a beach ---------- */
+[data-skin="sea"] {
+  --page: linear-gradient(#bfeaf2, #8fd6e8 45%, #6cc5e1); --on: #0b3a55; --on2: #104763; --focus: #0b3a55;
+  --quiet: #ffffff80; --quiet-hover: #ffffffb8; --tab: #fff; --tab-ink: #0b3a55; --tab-rise: 0 3px 8px -3px #0b3a5566; --chip: #ffffffb8;
+  --key: #cf4225; --key-ink: #fff; --key-rise: inset 0 -3px 0 #a93216, 0 6px 14px -6px #a3341a;
+  --card: #ffffffd9; --card-ink: #0b3a55; --digits: "Mine Fredoka"; --well-round: calc(var(--cell) * .4); --well: #f8e6bf; --well-ring: 0 0 0 6px #fff, 0 18px 30px -10px #0b3a5580;
+  --top1: #36b4d8; --top2: #45bfe0; --low1: #1668b4; --low2: #1f74c0; --sand: #f8e6bf; --sand2: #f4dfb2; --shore: #fff; --bank: #dfc189; --wave: #ffffff59;
+  --deep: #0c4a80; --bad: #ffd0bd; --boom: #ff9b7d; --mark: #c9391b; --mine: #2f4858; --mine2: #1f3442;
+  --n1: #1459b3; --n2: #13672f; --n3: #b92c14; --n4: #5f34a8; --n5: #874000; --n6: #0b6672; --n7: #33291a; --n8: #665a45;
+}
+[data-theme="dark"] [data-skin="sea"] {
+  --page: radial-gradient(60% 40% at 78% 0, #35568a99, #0000), linear-gradient(#0c1631, #11284a 55%, #17406a); --on: #eaf4ff; --on2: #b5cbe4; --focus: #ffe2a0;
+  --quiet: #ffffff1a; --quiet-hover: #ffffff2e; --tab: #dcebfb; --tab-ink: #10294b; --tab-rise: none; --chip: #ffffff1f;
+  --key: #ff8a65; --key-ink: #35110a; --key-rise: inset 0 -3px 0 #d9623d, 0 6px 14px -6px #000a;
+  --card: #0a142ccc; --card-ink: #eaf4ff; --well: #3b4260; --well-ring: 0 0 0 5px #a9c8e6, 0 18px 30px -10px #000c;
+  --top1: #2f8fb8; --top2: #379ac3; --low1: #15508f; --low2: #1b5a9b; --sand: #3b4260; --sand2: #363c59; --shore: #cfe6f8; --bank: #262b45; --wave: #ffffff40;
+  --deep: #0a2348; --bad: #70404e; --boom: #b3492f; --mark: #ff9a76; --mine: #aebfd6; --mine2: #dfe9f6;
+  --n1: #8fc4ff; --n2: #8ee6a8; --n3: #ffa593; --n4: #d4b8ff; --n5: #ffcf8a; --n6: #86e0ea; --n7: #fff; --n8: #c9cbe0;
+}
+[data-skin="sea"] .cell { --rise: 0 0 0 .6px color-mix(in oklab, var(--cover), var(--tint, #fff) var(--by, 0%)); --open: var(--sand); --cover: color-mix(in oklab, var(--top1), var(--low1) calc(var(--down) * 88%)); }
+[data-skin="sea"] .cell.odd { --open: var(--sand2); --cover: color-mix(in oklab, var(--top2), var(--low2) calc(var(--down) * 88%)); }
+/* Sand lies lowest, the foam of the water over it, the water on top. That holds as long as no covered cell stacks on its own. */
+[data-skin="sea"] .cell:not(.up) { z-index: -2; border-radius: 0; }
+[data-skin="sea"] .up, [data-skin="sea"] .up::before { --r: calc(var(--cell) * .32); border-radius: calc(var(--tl, 0) * var(--r)) calc(var(--tr, 0) * var(--r)) calc(var(--br, 0) * var(--r)) calc(var(--bl, 0) * var(--r)); }
+[data-skin="sea"] .up::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--shore); box-shadow: 0 0 0 calc(var(--cell) * .085) var(--shore), 0 calc(var(--cell) * .13) 0 calc(var(--cell) * .065) var(--bank); pointer-events: none; }
+#app[data-skin="sea"] .up:focus-visible::before { box-shadow: none; }
+[data-skin="sea"] [data-c="#"]::after { content: ""; position: absolute; left: 24%; top: 30%; width: 34%; height: 16%; border-top: max(1.5px, calc(var(--cell) * .05)) solid var(--wave); border-radius: 50%; transform: translateX(calc(var(--any) * var(--cell) * .17)); }
+
+/* ---------- sky: glass over the stars. The night is dark in both themes; the dark one is deeper. ---------- */
+[data-skin="sky"] {
+  --stars: radial-gradient(1.4px 1.4px at 12% 18%, #fff, #0000), radial-gradient(1px 1px at 82% 12%, #fff, #0000), radial-gradient(1.6px 1.6px at 91% 44%, #ffe7b8, #0000), radial-gradient(1px 1px at 6% 62%, #fff, #0000), radial-gradient(1.2px 1.2px at 46% 5%, #cfe0ff, #0000), radial-gradient(1px 1px at 95% 82%, #fff, #0000), radial-gradient(1.4px 1.4px at 4% 88%, #ffd9f2, #0000);
+  --page: var(--stars), radial-gradient(120% 90% at 50% 110%, #7a3b8f 0, #38215f 42%, #120d2e 78%); --on: #efe9ff; --on2: #cabdec; --focus: #ffe9b0;
+  --quiet: #ffffff1a; --quiet-hover: #ffffff30; --tab: #ffffff2e; --tab-ink: #fff; --chip: none; --soft: 11px;
+  --key: #ffd27f; --key-ink: #2a1650; --key-rise: inset 0 2px 0 #fff3cf, 0 8px 22px -8px #ffc96b99;
+  --card: #0d0924cc; --card-ink: #efe9ff; --digits: "Mine Outfit"; --well-round: 12px; --well-ring: none; --gap: 2px; --round: .22;
+  --left: #6f7dff; --right: #ff79b0; --hole: #0d0924b0; --hole0: #0d092466; --rim: #ffffff12;
+  --deep: #1b1040; --bad: #6b2348; --boom: radial-gradient(#fff3c4, #ff8a4a 45%, #b5264d); --mark: #ffc96b; --mine: #ffcf70; --mine2: #ffcf70;
+  --n1: #8fc7ff; --n2: #8df0b4; --n3: #ff9d9d; --n4: #d9b3ff; --n5: #ffd28a; --n6: #7fe3ea; --n7: #fff; --n8: #bdb3dd;
+}
+[data-theme="dark"] [data-skin="sky"] {
+  --page: var(--stars), radial-gradient(120% 90% at 50% 115%, #54276b 0, #251546 42%, #0a071c 78%);
+  --left: #5a67de; --right: #d95f95; --hole: #07051799; --hole0: #07051766;
+}
+[data-skin="sky"] .cell { --cover: color-mix(in oklab, var(--left), var(--right) calc(var(--down) * 56% + var(--over) * 40%)); --open: linear-gradient(var(--hole), var(--hole)); --open-edge: inset 0 0 0 1px var(--rim); --gloss: linear-gradient(150deg, #ffffff4d, #ffffff00 45%); --rise: inset 0 1px 0 #ffffff80, inset 0 -2px 0 #0000002e; --sink: inset 0 2px 4px #0006; }
+[data-skin="sky"] .cell[data-c="0"] { --open: radial-gradient(1.3px 1.3px at calc(30% + var(--any) * 40%) calc(65% - var(--any) * 35%), #ffffffb0, #0000), linear-gradient(var(--hole0), var(--hole0)); --open-edge: none; }
+
+/* ---------- jelly ---------- */
+[data-skin="jelly"] {
+  --page: #fff3f6; --on: #5b2743; --on2: #8a4766; --focus: #7d2450;
+  --quiet: #ffe3eb; --quiet-hover: #ffd6e2; --tab: #ffcfdd; --tab-ink: #7d2450; --chip: none; --soft: 16px;
+  --key: #d62d6c; --key-ink: #fff; --key-rise: inset 0 -4px 0 #ad1c52, inset 0 2px 0 #ff8db4;
+  --card: #ffe0e9; --card-ink: #5b2743; --digits: "Mine Baloo"; --digit: .62; --heavy: 800; --well-round: calc(var(--cell) * .4); --well: #fff; --well-ring: 0 0 0 6px #fff, 0 0 0 8px #ffd6e2, 0 18px 28px -12px #d93c7366; --gap: 2px; --round: .32;
+  --left: #ff9ec0; --right: #86cdff; --down-to: #b18cff; --low: #7a2f86; --hole: #fdf1f5; --shade: 22%; --shine: #ffffffc9; --edge: #ffffffa0;
+  --deep: #8d4a9c; --bad: #ffc9d2; --boom: #ffb199; --mark: #cf2656; --mine: #6b3a7c; --mine2: #8a4f9e;
+  --n1: #1a6cc2; --n2: #167a4a; --n3: #cf2656; --n4: #7340bd; --n5: #a04f00; --n6: #0f7180; --n7: #4a2038; --n8: #7c6070;
+}
+[data-theme="dark"] [data-skin="jelly"] {
+  --page: #251329; --on: #ffe6ef; --on2: #dcb3c8; --focus: #ffd6e2;
+  --quiet: #ffffff14; --quiet-hover: #ffffff26; --tab: #6b2f55; --tab-ink: #ffe6ef;
+  --key: #ff7fab; --key-ink: #3d0a20; --key-rise: inset 0 -4px 0 #d9527f, inset 0 2px 0 #ffb3cc;
+  --card: #45213f; --card-ink: #ffe6ef; --well: #2f1934; --well-ring: 0 0 0 6px #2f1934, 0 0 0 8px #6b2f55, 0 18px 28px -12px #000c;
+  --left: #d9709a; --right: #5a9fd6; --down-to: #8262cf; --low: #2a0f35; --hole: #3b2140; --shade: 34%; --shine: #ffffff8c; --edge: #ffffff59;
+  --deep: #2a0f35; --bad: #7a2c4a; --boom: #b8503d; --mark: #ff9db8; --mine: #d9b3e6; --mine2: #f0d9f7;
+  --n1: #8cc8ff; --n2: #8ce8b4; --n3: #ff9db8; --n4: #d8b4ff; --n5: #ffc98a; --n6: #86e0ea; --n7: #fff; --n8: #cdb3cb;
+}
+[data-skin="jelly"] .cell { --cover: color-mix(in oklab, color-mix(in oklab, var(--left), var(--right) calc(var(--over) * 100%)), var(--down-to) calc(var(--down) * 56%)); --open: var(--hole); --rise: inset 0 calc(var(--cell) * -.13) 0 color-mix(in oklab, var(--cover), var(--low) var(--shade)), inset 0 2px 0 var(--edge); --sink: inset 0 calc(var(--cell) * -.05) 0 color-mix(in oklab, var(--cover), var(--low) 40%); }
+[data-skin="jelly"] .cell[data-c="0"] { --open: radial-gradient(circle, var(--hole) 0 calc(var(--cell) * .15), #0000 calc(var(--cell) * .15 + 1px)); }
+[data-skin="jelly"] .up::after { content: ""; position: absolute; left: 18%; top: 12%; width: 28%; height: 14%; border-radius: 99px; background: var(--shine); transform: rotate(-14deg); }
+
+/* ---------- classic: a window of the nineties. Its grays are the same at night; the desktop behind it is not. ---------- */
+[data-skin="classic"] {
+  --page: #0f7f7c; --on: #fff; --on2: #fff; --focus: #ffe04a; --face: #c3c6c9; --light: #fff; --dim: #7b8084;
+  --bevel: inset -2px -2px 0 #6b7074, inset 2px 2px 0 #fff; --dent: inset 2px 2px 0 #7b8084, inset -2px -2px 0 #fff;
+  --quiet: #c3c6c9; --quiet-hover: #d3d6d8; --tab: #dfe1e3; --tab-ink: #000; --tab-rise: var(--dent); --chip: #1a0503; --soft: 0px;
+  --key: #d2d5d8; --key-ink: #000; --key-rise: var(--dent); --card: #c3c6c9; --card-ink: #000; --digits: "Mine VT323"; --digit: .92; --heavy: 400;
+  --well-round: 0px; --well: #bcbfc3; --well-ring: 0 0 0 3px #7b8084; --deep: #8f9397; --bad: #ff9c94; --boom: #ff4b3e; --mark: #b30000; --mine: #111; --mine2: #111;
+  --n1: #0000d8; --n2: #005508; --n3: #9c0000; --n4: #00007a; --n5: #6e0000; --n6: #00505a; --n7: #000; --n8: #484b4e;
+}
+[data-theme="dark"] [data-skin="classic"] { --page: #0a3f3e; }
+[data-skin="classic"] .cell { --cover: #c9ccd0; --open: #bcbfc3; --open-edge: inset 1px 1px 0 #8b9094; --b: max(2px, calc(var(--cell) * .085)); --rise: inset calc(var(--b) * -1) calc(var(--b) * -1) 0 #7f8488, inset var(--b) var(--b) 0 #fff; --sink: inset 1px 1px 0 #6b7074; }
+#app[data-skin="classic"] #panel { padding: 10px; background: var(--face); box-shadow: var(--bevel), 0 14px 30px -10px #0008; }
+#app[data-skin="classic"] #panel .well { margin: 3px; }
+#app[data-skin="classic"] #bar { padding: 7px; box-shadow: var(--dent); }
+#app[data-skin="classic"] #panel { gap: 8px; }
+#app[data-skin="classic"] :is(.btn, .levels button) { background: var(--quiet); color: #000; font-weight: 500; box-shadow: var(--bevel); }
+#app[data-skin="classic"] :is(.btn, .levels button):hover { background: var(--quiet-hover); }
+#app[data-skin="classic"] :is(.btn, .levels button):is([aria-pressed="true"], :active) { background: var(--tab); box-shadow: var(--dent); font-weight: 700; }
+#app[data-skin="classic"] #new { width: 42px; padding: 0; transform: none; }
+#new svg { width: 30px; height: 30px; }
+#app[data-skin="classic"] .count { min-height: 38px; padding: 0 8px; color: #ff4a3d; font-size: 38px; letter-spacing: 2px; }
+#app[data-skin="classic"] .count svg { display: none; }
+#app[data-skin="classic"] #foot { border-radius: 0; }
+#app[data-skin="classic"] #foot:is([data-state="won"], [data-state="lost"]) { box-shadow: var(--bevel); }
+#app[data-skin="classic"] .tag { border-radius: 0; background: #0a2a8a; color: #fff; }
+.tense, #panel:has([data-c="#"]:active) .calm { display: none; }
+#panel:has([data-c="#"]:active) .tense { display: inline; }

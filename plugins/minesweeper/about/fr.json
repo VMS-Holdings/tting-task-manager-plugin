@@ -1,0 +1,14 @@
+{
+  "screens": {
+    "board": {
+      "title": "La grille",
+      "body": "Le chiffre indique combien de mines touchent la case. Les mines restantes et le temps sont en haut, votre meilleur temps en bas."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Cliquez sur une case",
+      "body": "La première n’est jamais une mine. Là où vous en soupçonnez une, posez un drapeau avec un clic droit ou la touche F."
+    }
+  }
+}

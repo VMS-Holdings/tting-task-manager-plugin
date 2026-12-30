@@ -1,0 +1,14 @@
+{
+  "screens": {
+    "board": {
+      "title": "El tablero",
+      "body": "El número dice cuántas minas tocan esa casilla. Arriba ves las minas que quedan y el tiempo; abajo, tu mejor tiempo."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Haz clic en cualquier casilla",
+      "body": "La primera nunca es una mina. Donde creas que hay una, pon una bandera con clic derecho o la tecla F."
+    }
+  }
+}

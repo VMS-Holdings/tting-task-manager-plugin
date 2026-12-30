@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Qui doit combien de quotas, déjà calculé" },
   "screens": {
     "fleet": {
       "title": "Les quotas dus par vos navires cette année",

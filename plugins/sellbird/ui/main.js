@@ -4,6 +4,8 @@ let T = null
 let tab = 'today'
 let turn = 0
 let active = true
+/** The tab the app opens the plugin at, until Sellbird is on. */
+let asked = null
 const TABS = { today: drawToday, emails: drawEmails, replies: drawReplies, find: drawFind, setup: drawSetup }
 
 function drawHead() {
@@ -26,13 +28,22 @@ async function open(name, at) {
   try { await TABS[name]() } catch (e) { put('view', h('div', { class: 'card' }, h('p', {}, errorText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), () => open(name))))) }
   if (at) byId(at)?.scrollIntoView()
   else scrollTo(0, 0)
+  markPlace(tab)
 }
+/** The app went back or forward, or opens the plugin at a place. A place is a tab. */
+onPlace((at) => {
+  const to = Object.hasOwn(TABS, at) ? at : null
+  if (S?.phase === 'on' && T && !asked) open(to ?? firstTab())
+  else asked = to
+})
 async function dashboard() {
   try { post({ kind: 'open', url: (await call('open')).url }) } catch (e) { sayError(e) }
 }
 async function turnOff() {
   if (await confirmAsk(t('head.turn_off'), t('head.turn_off_ask'), t('head.turn_off'))) await change(() => call('turn_off'))
 }
+
+const firstTab = (or = 'today') => missing().some((k) => k === 'company' || k === 'mail') ? 'setup' : or
 
 /** Reads again where things stand. The open tab is drawn anew only when nobody is typing in it. */
 let loading = null
@@ -51,7 +62,7 @@ async function read() {
   byId('app').hidden = false
   drawHead()
   if (S.phase !== 'on') drawOff()
-  else if (was !== 'on') await open(missing().some((k) => k === 'company' || k === 'mail') ? 'setup' : tab)
+  else if (was !== 'on') { const to = asked; asked = null; await open(to ?? firstTab(tab)) }
   else if (tab === 'today') drawToday()
   if (S.job && !S.job.running) await finished(S.job)
   else if (S.job?.running && job?.step !== S.job.step && tab === 'setup') byId('training')?.replaceWith(drawTrain())
@@ -101,11 +112,14 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     active = m.active !== false
+    // The app says `init` again when the language changes: the open tab stays.
+    if (S?.phase === 'on') asked = tab
     S = null
     load()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { active = m.active !== false; looked = 0; look() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

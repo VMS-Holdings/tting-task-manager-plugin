@@ -1,4 +1,5 @@
 {
+  "short": { "title": "放入收据，就成报销单" },
   "screens": {
     "home": {
       "title": "所有花费汇成一张清单",

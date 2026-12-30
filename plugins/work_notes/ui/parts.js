@@ -4,7 +4,7 @@ let S = null
 /** What only the screen knows. */
 const U = {
   preview: null, reading: null, saving: false, open: false, boxError: '', active: true,
-  query: '', found: null, ask: null, place: 'list', trash: null,
+  query: '', found: null, ask: null, place: 'list', trash: null, led: null,
   menu: null, adding: null, limit: 200, fresh: new Set(), drag: null, down: false, viewing: 0,
 }
 const KINDS = ['meeting', 'log', 'guide', 'memo']

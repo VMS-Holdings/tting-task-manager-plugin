@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Collez un texte, les dates vont dans l’agenda" },
   "screens": {
     "home": {
       "title": "Toutes vos dates sur un mois",

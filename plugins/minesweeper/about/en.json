@@ -1,0 +1,19 @@
+{
+  "short": { "title": "Read the numbers, dodge the mines" },
+  "screens": {
+    "board": {
+      "title": "The board",
+      "body": "A number tells how many mines touch its cell. Mines left and time are above the board, your best time is below it."
+    },
+    "skins": {
+      "title": "Four skins",
+      "body": "Sea, night sky, jelly and classic, each with a light and a dark look. Choose one in Settings: the game goes on as it was."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Click any cell",
+      "body": "The first cell is never a mine. Place a flag with a right-click or the F key where you think one is."
+    }
+  }
+}

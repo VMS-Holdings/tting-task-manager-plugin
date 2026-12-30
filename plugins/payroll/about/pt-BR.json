@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Uma folha de pagamento que explica cada valor" },
   "screens": {
     "basis": {
       "title": "Clique e veja o cálculo",

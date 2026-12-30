@@ -25,6 +25,17 @@ const go = (route) => post({ kind: 'go', route })
 /** A web address in the person's browser. */
 const openUrl = (url) => post({ kind: 'open', url })
 const openTask = (ref) => post({ kind: 'open_task', ref })
+
+// ---------- places, see place.js ----------
+/** An opened item in a place: `metric-<id>`. The one a list opens by itself, its first, has none. */
+const itemPlace = (kind, id, list) => id && id !== list?.[0]?.id ? `${kind}-${encodeURIComponent(id)}` : ''
+/** The id of the item of this kind in a place, '' without one. */
+function itemIn(parts, kind) {
+  const part = parts.find((x) => x.startsWith(kind + '-'))
+  return part ? decodeURIComponent(part.slice(kind.length + 1)) : ''
+}
+/** The id when the list still has it, else the one the list opens by itself. */
+const itemOrFirst = (id, list) => list?.some((x) => x.id === id) ? id : list?.[0]?.id ?? null
 function settle(m) {
   const w = waiting.get(m.seq)
   if (!w) return

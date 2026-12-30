@@ -163,17 +163,24 @@ function memberBox(picked, onpick, { id = null, label = t('common.pick_member'),
 // ---------- dialog ----------
 let openDialog = null
 /**
- * One dialog over the screen. `body(redraw)` gives its fields and is called again by `redraw()`.
- * `save` is `[text, async work]`: the button locks while the work runs and the dialog closes when it gives anything but `false`.
+ * One dialog over the screen. `title()` gives its name. `body(redraw)` gives its fields and is called again by `redraw()`.
+ * `save` is `[the key of its text, async work]`: the button locks while the work runs and the dialog closes when it gives anything but `false`.
  * `dirty()` lists the names of fields changed and not saved: closing asks about them first.
+ * `again()` says in the new language what `body` only puts in its place.
  */
-function dialog({ title, body, save = null, dirty = () => [], wide = false, danger = false, extra = null, onclose = () => {} }) {
+function dialog({ title, body, save = null, dirty = () => [], wide = false, danger = false, extra = null, onclose = () => {}, again = () => {} }) {
   closeDialog(true)
   const back = document.activeElement
-  const top = h('div', { class: 'top' }), content = h('div', { class: 'fields' }), foot = h('footer')
-  const shade = h('div', { class: 'shade' }, h('div', { class: 'dialog' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('header', {}, h('h2', {}, title), icoBtn('x', t('common.close'), () => shut())), top, content, foot))
-  let busy = false
-  const d = { warn: (node) => put(top, node), redraw, shut, save: go, el: shade }
+  const head = h('header'), top = h('div', { class: 'top' }), content = h('div', { class: 'fields' }), foot = h('footer')
+  const box = h('div', { class: 'dialog' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' }, head, top, content, foot), shade = h('div', { class: 'shade' }, box)
+  let busy = false, note = null
+  /** `make` gives what is wrong, and is asked again in another language. */
+  const warn = (make) => { note = make; const node = make?.(); put(top, node); return node }
+  const d = { warn, redraw, shut, save: go, el: shade, again: () => { again(); name(); warn(note); redraw() } }
+  function name() {
+    box.setAttribute('aria-label', title())
+    put(head, h('h2', {}, title()), icoBtn('x', t('common.close'), () => shut()))
+  }
   function redraw() {
     const focus = shade.contains(document.activeElement) ? document.activeElement.id : null
     const from = focus && byId(focus)?.selectionStart, typed = focus && byId(focus).matches('input.num') ? byId(focus).value : null
@@ -183,14 +190,14 @@ function dialog({ title, body, save = null, dirty = () => [], wide = false, dang
     feet()
   }
   function feet() {
-    put(foot, extra, h('span', { class: 'gap' }), btn(t('common.cancel'), () => shut(), '', { disabled: busy }), save && btn([busy && spin(), busy ? t('common.saving') : save[0]], go, danger ? 'bad' : 'go', { id: 'dialog-save', disabled: busy }))
+    put(foot, extra, h('span', { class: 'gap' }), btn(t('common.cancel'), () => shut(), '', { disabled: busy }), save && btn([busy && spin(), busy ? t('common.saving') : t(save[0])], go, danger ? 'bad' : 'go', { id: 'dialog-save', disabled: busy }))
   }
   async function go() {
     if (busy) return
     busy = true
-    put(top)
+    warn(null)
     feet()
-    try { if ((await save[1](d)) !== false && openDialog === d) shut(true) } catch (e) { d.warn(h('p', { class: 'wrong', role: 'alert' }, errorText(e))) }
+    try { if ((await save[1](d)) !== false && openDialog === d) shut(true) } catch (e) { warn(() => h('p', { class: 'wrong', role: 'alert' }, errorText(e))) }
     busy = false
     if (openDialog === d) feet()
   }
@@ -218,6 +225,7 @@ function dialog({ title, body, save = null, dirty = () => [], wide = false, dang
   }
   document.addEventListener('keydown', keys)
   openDialog = d
+  name()
   redraw()
   put('over', shade)
   ;(content.querySelector('input:not([type=checkbox]), select, textarea') ?? byId('dialog-save'))?.focus()

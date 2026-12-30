@@ -361,6 +361,7 @@
         } })
     },
     refresh() { flow?.sync() },
+    typed: () => !!flow?.dirty(),
     guard: () => !flow?.dirty() || askLeave(),
   }
 

@@ -9,9 +9,9 @@ const canRetry = (clash) => !clash.fields?.some((f) => f === 'next' || f === 'st
 
 // ---------- the box at the right ----------
 async function openStint(id) {
-  if (!await closeSide()) return
+  if (!await leaveSide()) return
   let X
-  try { X = await call('stint', { id }) } catch (e) { return sayError(e) }
+  try { X = await call('stint', { id }) } catch (e) { tellPlace(); return sayError(e) }
   const E = { doing: null, busy: false }
   const start = (doing) => {
     Object.assign(E, { doing, errors: {}, clash: null, on: X.on, due: X.due, date: doing === 'on' ? earlier(X.on, S.today) : earlier(X.due, S.today) })
@@ -194,8 +194,8 @@ function openPick(seat) {
     })
   }
   const win = openWin({
-    title: free ? t('board.add') : t(last ? 'pick.title' : 'pick.title_vacant', { rank: rankName(at) }), w: 600, cls: 'pick',
-    dirty: () => JSON.stringify([P.on, P.due, P.person, at.rank, at.seat, at.vessel_id]) !== first,
+    title: () => free ? t('board.add') : t(last ? 'pick.title' : 'pick.title_vacant', { rank: rankName(at) }), w: 600, cls: 'pick',
+    dirty: () => JSON.stringify([P.on, P.due, P.person, at.rank, at.seat, at.vessel_id]) !== first, again: () => { drawPlace(); paint() },
     make: () => ({
       body: [top, !free && h('p', { class: 'hint' }, at.vessel, last && ` · ${t('pick.before', { name: last.name, on: d(last.on) })}`), free && where,
         h('div', { class: 'fields' }, h('div', {}, h('label', {}, onLabel, onBox), underOn), h('div', {}, h('label', {}, h('span', { class: 'hint' }, t('col.due')), dueBox), underDue),

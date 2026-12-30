@@ -30,7 +30,16 @@ function redraw() {
   const back = mark && root.querySelector(`[data-k="${CSS.escape(mark.k)}"]`)
   back?.focus({ preventScroll: true })
   if (back && mark.start != null) try { back.setSelectionRange(mark.start, mark.end) } catch { /* not a text box */ }
+  markPlace(S.tab)
 }
+/**
+ * The app went back or forward, or opens the plugin at a place. A place is a tab: rows are chosen to act on, many at a time, and
+ * go by themselves. An open window is left first, as with Esc.
+ */
+onPlace((at) => {
+  document.querySelectorAll('.scrim header .icon').forEach((x) => x.click())
+  go(Object.hasOwn(SCREENS, at) ? at : 'processes')
+})
 function go(tab) {
   S.tab = tab
   S.still = false
@@ -46,7 +55,7 @@ async function tick(now = false) {
   if (reading) { if (now) timer = setTimeout(() => tick(true), 200); return }
   reading = true
   try {
-    const first = !S.live
+    const first = !S.meta || !S.live
     S.meta ??= await call('base.meta')
     S.live = await call('processes.list')
     const m = S.live.machine
@@ -85,9 +94,10 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     S.active = m.active !== false
-    S.meta = null
     byId('app').hidden = false
-    if (!S.live) byId('app').replaceChildren(h('main', { class: 'wait' }, h('p', { class: 'soft' }, t('common.loading'))))
+    // The app says `init` again when the language changes: what is open stays, in the new language.
+    if (S.live) { redraw(); for (const again of WINDOWS) again() } else byId('app').replaceChildren(h('main', { class: 'wait' }, h('p', { class: 'soft' }, t('common.loading'))))
+    S.meta = null
     tick(true)
   }
   if (m.kind === 'theme') { setTheme(m); paintAll() }
@@ -98,6 +108,7 @@ addEventListener('message', (e) => {
     if (S.active) call('base.meta').then((v) => { S.meta = v; redraw(); tick(true) }).catch(() => tick(true))
     else clearTimeout(timer)
   }
+  placeFrom(m)
 })
 addEventListener('resize', () => paintAll())
 setInterval(() => { if (S.active && S.live && S.tab === 'history') readHistory().catch(() => {}) }, 60000)

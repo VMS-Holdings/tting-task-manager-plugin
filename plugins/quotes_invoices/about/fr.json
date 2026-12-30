@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Le message d’un client devient un devis" },
   "screens": {
     "home": { "title": "L’argent à encaisser d’un coup d’œil", "body": "Une barre de couleur montre qui doit combien et depuis quand. L’IA choisit ce qu’il faut suivre en premier." },
     "invoice": { "title": "Des devis et factures tels qu’ils seront", "body": "Modifiez en voyant le document, puis enregistrez-le en PDF ou imprimez-le." },

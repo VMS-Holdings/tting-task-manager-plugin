@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Cole um texto e as datas vão para o calendário" },
   "screens": {
     "home": {
       "title": "Todas as suas datas em um mês",

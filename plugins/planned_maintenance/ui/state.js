@@ -6,8 +6,12 @@ const U = { at: { tab: 'status', sub: 'now' }, panel: null, windows: [], picked:
 const kept = new Map()
 /** The questions of this drawing that got no answer. */
 const failed = new Set()
-/** The last answer to a question. Asks again when something was saved since, and shows the old one meanwhile. */
-function ask(method, args = {}) {
+/** This drawing still waits for an answer. */
+let unread = false
+/** The answer to a question about what was deleted meanwhile. */
+const isGone = (error) => String(error?.message).includes('error.gone')
+/** The last answer to a question. Asks again when something was saved since, and shows the old one meanwhile. `told`: the one who asks says by itself that it is gone. */
+function ask(method, args = {}, told = false) {
   const key = method + JSON.stringify(args)
   const slot = kept.get(key) ?? {}
   kept.set(key, slot)
@@ -18,9 +22,22 @@ function ask(method, args = {}) {
   if (!slot.asking) {
     slot.asking = true
     const rev = S.rev
-    call(method, args).then((value) => { Object.assign(slot, { value, rev, error: null }); if (method === 'jobs.list') U.leaving = null }, (error) => { Object.assign(slot, { rev, error }); if (slot.value !== undefined) sayError(error) }).finally(() => { slot.asking = false; draw() })
-  }
+    if (slot.value === undefined) unread = true
+    call(method, args).then((value) => { Object.assign(slot, { value, rev, error: null }); if (method === 'jobs.list') U.leaving = null }, (error) => {
+      // Gone stays gone: it is said once, and not after everything that is saved.
+      const known = isGone(error) && (told || isGone(slot.error))
+      Object.assign(slot, { rev, error })
+      if (slot.value !== undefined && !known) sayError(error)
+    }).finally(() => { slot.asking = false; draw() })
+  } else if (slot.value === undefined) unread = true
   return slot.value
+}
+/** `ask` for the one record at the side: `null` when it is gone, also when it was read before. */
+function askSide(method, args) {
+  const value = ask(method, args, true), slot = kept.get(method + JSON.stringify(args))
+  if (!isGone(slot.error)) return value
+  failed.delete(slot)
+  return null
 }
 const shown = new Map()
 /** `ask`, but while a changed question waits, the answer shown before under this name stays on the screen. */

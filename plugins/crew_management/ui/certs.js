@@ -5,6 +5,8 @@ VIEWS.certs = {
   load: () => (C.mode === 'list' ? call('certs', C.filter) : call('stats')),
   draw: (X) => [certBar(), C.mode === 'list' ? h('div', { class: 'part', id: 'cert-rows' }, certTable(X)) : totals(X)],
   set: (o) => { C.mode = o.mode ?? C.mode; if (o.filter) C.filter = { ...C0, ...o.filter } },
+  at: () => [C.mode],
+  to: ([mode]) => ({ mode: mode === 'stats' ? mode : 'list' }),
 }
 const sift = (o) => { Object.assign(C.filter, o); refresh() }
 /** Reads a list again and draws only its rows: a box being typed in is left alone, or a half written syllable breaks. */
@@ -80,13 +82,15 @@ function totals({ rows, people }) {
 // ---------- one certificate, in the side box ----------
 let certTurn = 0
 async function openCert(id) {
-  if (await closeSide()) await showCert(id)
+  if (!await leaveSide()) return
+  await showCert(id)
+  tellPlace()
 }
 async function showCert(id) {
   const mine = ++certTurn, tab = U.tab, open = U.side?.key
   let X
   try { X = await call('cert', { id }) } catch (e) {
-    if (U.side?.cert === id) { U.side = null; drawSide() }
+    if (U.side?.cert === id) { U.side = null; drawSide(); tellPlace() }
     return sayError(e)
   }
   if (mine !== certTurn || U.tab !== tab || U.side?.key !== open) return
@@ -160,7 +164,7 @@ async function openCopy(x) {
     return from?.removeAttribute('aria-busy')
   }
   let body = h('p', { class: 'none busy' }, spin())
-  const win = openWin({ title: x.name, w: 860, cls: 'viewer', make: () => ({ body }) })
+  const win = openWin({ title: () => x.name, w: 860, cls: 'viewer', make: () => ({ body }) })
   try { body = h('img', { src: (await call('copy.read', { id: x.id })).url, alt: x.name }) } catch (e) { body = h('p', { class: 'none' }, errorText(e)) }
   if (!win.closed) win.draw()
 }
@@ -282,7 +286,7 @@ function openCertForm(from = {}, renew = false) {
     drawCopies()
   }
   const win = openWin({
-    title: t(renew ? 'cert.renew_title' : kept ? 'cert.edit' : 'cert.add'), w: 520, dirty: () => changed().length > 0 || F.files.length > 0,
+    title: () => t(renew ? 'cert.renew_title' : kept ? 'cert.edit' : 'cert.add'), w: 520, dirty: () => changed().length > 0 || F.files.length > 0,
     make: () => {
       const contract = isContract(F.type_id)
       const fill = [6, 12, 60].map((n) => btn(n < 12 ? t('cert.months', { n }) : t('cert.years', { n: n / 12 }), () => { F.expires = monthsFrom(F.issued, n); delete F.errors.expires; win.draw() }, 'small', { id: 'cert-fill-' + n, 'data-months': n, disabled: !F.issued }))
@@ -311,7 +315,7 @@ function openCertForm(from = {}, renew = false) {
 // ---------- the filters that do not fit a narrow line ----------
 function openFilters() {
   const win = openWin({
-    title: t('filter.title'), w: 420,
+    title: () => t('filter.title'), w: 420,
     make: () => ({
       body: h('div', { class: 'grid2' }, certPicks('more-').map((box) => { box.addEventListener('change', () => win.draw()); return field(box.getAttribute('aria-label'), box) }), field(t('filter.basis'), basisBox('more-basis'))),
       foot: [btn(t('filter.reset'), () => { for (const k of MORE) C.filter[k] = null; win.draw(); refresh() }, 'quiet', { id: 'more-reset' }), h('span', { class: 'gap' }), btn(t('common.close'), () => win.close(), 'accent', { id: 'more-close' })],
@@ -366,7 +370,7 @@ function openTypes() {
         h('span', { class: 'gap' }), btn(t('common.cancel'), () => edit(null), 'quiet small'), btn([T.busy && spin(), t('common.save')], save, 'accent small', { id: 'type-save', disabled: T.busy }))))
   }
   const win = openWin({
-    title: t('types.title'), w: 600, cls: 'fixed', flat: true, dirty: () => changed().length > 0,
+    title: () => t('types.title'), w: 600, cls: 'fixed', flat: true, dirty: () => changed().length > 0,
     make: () => ({
       body: sheet([{ w: 40, label: t('types.name') }, { w: 25, label: t('types.kind') }, { w: 35, label: t('types.needed') }],
         [S.types.map((x) => T.edit?.id === x.id ? form() : h('tr', { class: 'go', tabindex: 0, 'data-type': x.id, onclick: () => edit(x) }, cutTd('strong', x.name), cutTd('', t('kind.' + x.kind)), cutTd('', t('needed.' + x.needed)))), T.edit && !T.edit.id && form()].flat().filter(Boolean)),
@@ -378,7 +382,7 @@ function openTypes() {
 // ---------- once a day: what runs out ----------
 function alertWindow(A) {
   const win = openWin({
-    title: t('alert.title'), w: 440, cls: 'alert', flat: true, onclose: () => call('alert.seen').catch(() => {}),
+    title: () => t('alert.title'), w: 440, cls: 'alert', flat: true, onclose: () => call('alert.seen').catch(() => {}),
     make: () => ({
       body: [h('p', { class: 'lead' }, A.past ? t('alert.lead_both', { soon: A.soon, past: A.past }) : t('alert.lead', { soon: A.soon })),
         sheet([{ w: 27, label: t('col.name') }, { label: t('col.type') }, { w: 26, label: t('col.expires'), cls: 'mid' }], A.rows.map((c) => h('tr', { class: 'go', tabindex: 0, onclick: async () => { await win.close(true); await go('certs', { mode: 'list', filter: { within: '1' } }); openCert(c.id) } }, cutTd('', c.name), cutTd('', c.type), td('date mid', d(c.expires)))))],

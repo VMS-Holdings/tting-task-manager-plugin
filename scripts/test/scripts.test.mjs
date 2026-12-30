@@ -7,11 +7,13 @@ import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
 import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
-import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
+import { appsOf, buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
-import { groupAssets } from '../publish.mjs'
+import { groupAssets, publishAll } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
+import { namedIn, pieces, plan as schedule, planStep, shared, watched } from '../about/film.mjs'
+import { filesOf, lastOf } from '../about/publish.mjs'
 import { inquiries } from '../about/inquiries.mjs'
 import { packagePlugin } from '../package.mjs'
 import { NOTES_MAX_CHARS, changelogSection, languages, readJson } from '../lib.mjs'
@@ -193,7 +195,7 @@ test('verify: a version without its own changelog text is refused', () => {
   }
 })
 
-test('plan: only passing plugins with an untagged version are built, once per platform', () => {
+test('plan: only passing plugins with a version that is not released are built, once per platform', () => {
   const m = plan({ passed: ['good'], failed: [{ id: 'missing_ko', reasons: [] }] }, () => false, PLUGINS)
   assert.deepEqual(m.include.map((e) => [e.id, e.platform]), [['good', 'any']])
   assert.deepEqual(plan({ passed: ['good'], failed: [] }, () => true, PLUGINS).include, [])
@@ -202,6 +204,41 @@ test('plan: only passing plugins with an untagged version are built, once per pl
 test('publish: assets are grouped by plugin version', () => {
   const g = groupAssets(['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256', 'x/readme.txt'])
   assert.deepEqual(g, [{ id: 'good', version: '0.1.0', files: ['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256'] }])
+})
+
+/** GitHub as `gh` shows it: `broken` says how many times publishing a tag fails, and what it leaves behind */
+function fakeGithub(broken = {}) {
+  const at = {}
+  const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' })
+  const no = { status: 1, stdout: '', stderr: 'HTTP 500' }
+  const gh = ([, verb, tag]) => {
+    if (verb === 'view') return at[tag] ? ok(`${at[tag] === 'draft'}\n`) : { ...no, stderr: 'release not found' }
+    if (verb === 'upload') return ok()
+    const b = broken[tag]
+    if (b?.times > 0) {
+      b.times--
+      at[tag] = b.leaves
+      return no
+    }
+    at[tag] = 'published'
+    return ok()
+  }
+  return { at, gh }
+}
+const release = (tag) => ({ tag, paths: ['a.tar.gz'], create: [] })
+
+test('publish: a release GitHub failed on is tried again, also when it left a draft', async () => {
+  const { at, gh } = fakeGithub({ a: { times: 1 }, b: { times: 2, leaves: 'draft' } })
+  const waits = []
+  assert.deepEqual(await publishAll([release('a'), release('b'), release('c')], gh, async (ms) => waits.push(ms)), [])
+  assert.deepEqual(at, { a: 'published', b: 'published', c: 'published' })
+  assert.deepEqual(waits, [15_000, 15_000, 30_000])
+})
+
+test('publish: one that does not get through is named, and the others still go out', async () => {
+  const { at, gh } = fakeGithub({ a: { times: 9 } })
+  assert.deepEqual(await publishAll([release('a'), release('b')], gh, async () => {}), ['a'])
+  assert.equal(at.b, 'published')
 })
 
 test('registry: lists passing plugins, delists failing or removed ones', () => {
@@ -320,6 +357,21 @@ test('registry: carries the newest introduction that has a pack for every langua
   assert.equal(about.version, 10)
   assert.deepEqual(Object.keys(about.packs).sort(), [...langs.required].sort())
   assert.deepEqual(about.packs['pt-BR'], { url: 'https://github.com/o/r/releases/download/good-about-v10/good-about-pt-BR.tar.gz', sha256: 'b'.repeat(64), size: 10 })
+  const short = (lang) => ({ ...pack(12, lang), name: `good-short-${lang}.mp4`, url: `https://github.com/o/r/releases/download/good-about-v12/good-short-${lang}.mp4` })
+  const film = (langsOf) => build({ ...whole(12), assets: [...whole(12).assets, ...langsOf.map(short)] })
+  assert.equal(about.shorts, undefined)
+  assert.equal(film(['en']).shorts, undefined, 'a video in some languages only is not shown')
+  assert.deepEqual(Object.keys(film(langs.required).shorts).sort(), [...langs.required].sort())
+  assert.ok(film(langs.required).shorts.ko.url.endsWith('/good-short-ko.mp4'))
+})
+
+test('registry: says which app each version runs in', () => {
+  const old = (minAppVersion, ...app) => appsOf({ minAppVersion, permissions: { app } })
+  assert.deepEqual(old('0.1.150', 'tasks:read'), { 'tting-os': '0.1.0', 'tting-task-manager': '0.1.150' })
+  assert.deepEqual(old('0.1.154'), { 'tting-os': '0.1.0', 'tting-task-manager': '0.1.154' })
+  assert.deepEqual(old('0.1.158'), { 'tting-task-manager': '0.1.158' }, 'tting-os does not have what came later')
+  assert.deepEqual(old('0.1.150', 'process:read'), { 'tting-task-manager': '0.1.150' })
+  assert.deepEqual(appsOf({ minAppVersion: '99.0.0', apps: { 'tting-os': '0.1.3' } }), { 'tting-os': '0.1.3' })
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {
@@ -330,4 +382,93 @@ test('package: builds a tar.gz with a matching sha256 file', () => {
     assert.equal(readFileSync(`${r.file}.sha256`, 'utf8').split(/\s+/)[0], r.sha256)
     assert.throws(() => packagePlugin('good', 'windows-x64', { out, pluginsDir: PLUGINS }), /does not target/)
   } finally { rmSync(out, { recursive: true, force: true }) }
+})
+
+const pressed = (key, state, more = {}) => ({ act: 'click', key, x: 100, y: 200, states: [state], ...more })
+const filmed = (events, last) => ({ image: 'step', w: 480, h: 600, states: [], events, last, box: null })
+
+test('video: a step shows its presses in order and ends on its last picture', () => {
+  const p = planStep(filmed([pressed('a', 1), { states: [2] }, pressed('b', 3)], 4))
+  assert.equal(p.acts, 2)
+  assert.deepEqual(p.states.map((s) => s.state), [0, 1, 2, 3, 4])
+  for (const track of [p.states, p.cursor, p.camera, p.presses]) assert.ok(track.every((k, i) => !i || k.t >= track[i - 1].t), 'time only goes forward')
+  assert.ok(p.long >= p.t + 1 && p.long <= 7.5, `${p.long} s`)
+})
+
+test('video: a long step keeps what is done last', () => {
+  const many = Array.from({ length: 12 }, (_, i) => pressed(`k${i}`, i + 1))
+  const p = planStep(filmed(many, 12))
+  assert.ok(p.acts < 12 && p.long <= 7.5, `${p.acts} presses in ${p.long} s`)
+  assert.equal(p.states.at(-1).state, 12)
+  assert.equal(p.states[0].state, 12 - p.acts, 'it begins at the picture before the first press it shows')
+})
+
+test('video: a step does not repeat the presses the step before began with', () => {
+  const one = filmed([pressed('open', 1)], 1), two = filmed([pressed('open', 1), pressed('save', 2)], 2)
+  assert.equal(shared(undefined, one), 0)
+  assert.equal(shared(one, two), 1)
+  // The answer that came by itself was seen in the step before, unless it is all this step shows.
+  const asked = filmed([pressed('ask', 1), { states: [2] }], 2)
+  assert.equal(shared(asked, filmed([pressed('ask', 1), { states: [2] }, { states: [3] }, pressed('save', 4)], 4)), 3)
+  assert.equal(shared(asked, filmed([pressed('ask', 1), { states: [2] }], 2)), 1)
+  assert.equal(shared(asked, filmed([pressed('other', 1)], 1)), 0)
+  const p = schedule([one, two], ['One', 'Two'])
+  assert.deepEqual(p.parts.map((x) => x.acts), [1, 1])
+  assert.equal(p.parts[1].states[0].state, 1)
+  assert.equal(p.parts[1].from, p.parts[0].from + p.parts[0].long)
+  assert.ok(p.long > p.end)
+})
+
+test('video: the cursor goes to the button a title names, and the next step does not press it again', () => {
+  assert.deepEqual(namedIn('‘기록 넣기’에 글을 붙이고 ‘읽기’를 눌러요'), ['읽기', '기록 넣기'])
+  assert.deepEqual(namedIn('See at once which ship’s survey is due'), [])
+  assert.deepEqual(namedIn('Dans « Ajouter », cliquez sur « Lire »'), ['Lire', 'Ajouter'])
+  const one = filmed([{ ...pressed('point Read', 0), point: true, label: 'Read', states: [] }], 0)
+  const two = filmed([{ ...pressed('click #read', 1), label: 'Read' }, { states: [2] }, { ...pressed('click #save', 3), label: 'Save' }], 3)
+  const p = schedule([one, two], ['One', 'Two'])
+  assert.deepEqual(p.parts.map((x) => x.acts), [1, 1])
+  assert.equal(p.parts[1].states[0].state, 2, 'it begins with what was read')
+})
+
+test('video: a line breaks between words, and never inside the name of a button', () => {
+  const whole = (lang, text, ...parts) => { const cut = pieces(text, lang); assert.equal(cut.join(''), text); for (const x of parts) assert.ok(cut.some((w) => w.includes(x)), `${x} is cut: ${cut.join('/')}`) }
+  whole('en', 'See at once which ship’s survey is due', 'ship’s')
+  whole('ko', '사람을 적고 ‘인사말 만들기’를 눌러요', '‘인사말 만들기’를')
+  whole('fr', 'Cliquez sur « Revoir les dates »', '« Revoir les dates »')
+  whole('ja', '船員を追加し、「予定勤務」を塗ります', '「予定勤務」を')
+  whole('ja', '「新しい契約」で契約書をアップロードします', '契約書を')
+  whole('ja', '忘れていたサブスクを見つける', 'サブスクを')
+  whole('ja', '「要対応」を1つずつ片付けます', '1つずつ')
+  whole('zh-Hans', '在“入库”中打开“读取文字”，粘贴文字', '“读取文字”，')
+  whole('zh-Hans', '查看当天的架构图，撰写通知', '架构图，')
+  whole('zh-Hans', '像说话一样写，账就记好了', '写，')
+  assert.ok(!pieces('像说话一样写，账就记好了', 'zh-Hans').some((w) => /，./.test(w)), 'a line may begin after a comma')
+})
+
+test('video: only what a person does on the plugin is noted as a press, on the real parts of the page', async () => {
+  const done = []
+  const part = (name) => ({ name, boundingBox() {}, locator: (x) => part(`${name} ${x?.name ?? x}`), count: async () => 2, click: async () => 'clicked' })
+  const rec = { act: async (t, kind, args) => { done.push([t.name, kind, args]); return t[kind](...args) }, look: async () => { done.push('look') } }
+  const page = watched(part('page'), rec)
+  const row = page.locator('row')
+  assert.equal(await page.locator(row).locator('button').click({ force: true }), 'clicked')
+  assert.equal(await row.count(), 2)
+  assert.deepEqual(done, [['page page row button', 'click', [{ force: true }]], 'look'])
+})
+
+test('video: a step begins with the page its script loaded again', async () => {
+  const p = planStep({ ...filmed([pressed('open', 2)], 2), began: 1 })
+  assert.equal(p.states[0].state, 1)
+  const done = []
+  const page = { locator: () => null, reload: async () => { done.push('reload') } }
+  await watched(page, { begin: async () => { done.push('begin') }, look: async () => { done.push('look') } }).reload()
+  assert.deepEqual(done, ['reload', 'begin'])
+})
+
+test('video: a page is released with a pack and a video of every language', () => {
+  const have = new Set(['x-about-ko.tar.gz', 'x-short-ko.mp4', 'x-short-en.mp4'])
+  const r = filesOf('x', ['ko', 'en'], (f) => have.has(f))
+  assert.deepEqual([r.files.length, r.packs, r.shorts], [4, ['x-about-en.tar.gz'], []])
+  assert.equal(lastOf('x', ['x-about-v2', 'x-about-v10', 'xx-about-v11', 'x-v3']), 10)
+  assert.equal(lastOf('y', ['x-about-v2']), 0)
 })

@@ -26,6 +26,8 @@ pub struct Listing {
     pub wish: String,
     pub words: String,
     pub sent_at: i64,
+    /// When the send that runs now began.
+    began: i64,
     pub checked_at: i64,
     pub sent: Numbers,
 }
@@ -44,6 +46,7 @@ impl Listing {
             wish: r.get("wish")?,
             words: r.get("words")?,
             sent_at: r.get("sent_at")?,
+            began: 0,
             checked_at: r.get("checked_at")?,
             sent: serde_json::from_str(&r.get::<_, String>("sent")?).unwrap_or_default(),
         })
@@ -70,11 +73,11 @@ pub fn begin(app: &App, product: i64, store: i64) -> Out<(Option<Listing>, i64)>
 }
 
 /// One that took so long that it counted as cut off says nothing any more, except the number of a product nobody else found.
-pub fn end(app: &App, l: &Listing, began: i64) -> Out<()> {
+pub fn end(app: &App, l: &Listing, began: i64, arrived: bool) -> Out<()> {
     app.db()?.execute(
         "UPDATE listings SET state = ?3, market_no = ?4, shop_no = ?5, words = ?6, checked_at = ?7, sent_at = ?8, sent = ?9, there = ?10, stopped = ?11, wish = ?12, stopped_before = ?14
-         WHERE product_id = ?1 AND store_id = ?2 AND ((state = 'sending' AND sent_at = ?13) OR (market_no = '' AND ?4 <> ''))",
-        params![l.product, l.store, l.state, l.market_no, l.shop_no, l.words, Utc::now().timestamp(), l.sent_at, json!(l.sent).to_string(), l.there, json!(l.stopped).to_string(), l.wish, began, json!(l.stopped_before).to_string()],
+         WHERE product_id = ?1 AND store_id = ?2 AND ((state = 'sending' AND sent_at = ?13) OR (?15 AND market_no = '' AND ?4 <> ''))",
+        params![l.product, l.store, l.state, l.market_no, l.shop_no, l.words, Utc::now().timestamp(), l.sent_at, json!(l.sent).to_string(), l.there, json!(l.stopped).to_string(), l.wish, began, json!(l.stopped_before).to_string(), arrived],
     )?;
     Ok(())
 }
@@ -157,7 +160,7 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
             if there.is_none() {
                 settled(l)?;
             }
-            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, |ids| photos::at_tting(app, ids))?)?;
+            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, |ids| photos::at_place(app, ids))?)?;
             // Items that have a number were approved before, and sell unless they were stopped.
             let approved = there.as_ref().map(|t| sale::items(&t.1)).unwrap_or_default();
             let asked = there.as_ref().is_some_and(|t| ["심사중", "승인대기중"].contains(&text(&t.1["statusName"]).as_str()));
@@ -184,9 +187,10 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
 }
 
 /// The numbers a new product goes with are kept before it leaves: if its answer is lost, what sells there meanwhile can still be told from them.
+/// A send whose photos took so long that it counted as cut off makes nothing: another may be on its way.
 fn making(app: &App, l: &Listing, now: &Numbers) -> Out<()> {
-    app.db()?.execute("UPDATE listings SET sent = ?3 WHERE product_id = ?1 AND store_id = ?2", params![l.product, l.store, json!(now).to_string()])?;
-    Ok(())
+    let sql = "UPDATE listings SET sent = ?3 WHERE product_id = ?1 AND store_id = ?2 AND state = 'sending' AND sent_at = ?4";
+    if app.db()?.execute(sql, params![l.product, l.store, json!(now).to_string(), l.began])? == 0 { Err(user("error.sending")) } else { Ok(()) }
 }
 
 /// Runs one change of a listing and writes down how it ended. `sent`: the numbers that went along.
@@ -197,6 +201,7 @@ fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, hold: Opti
     let kept = before.unwrap_or_else(|| blank.clone());
     // Deleted at the store: it goes there as a new one.
     let mut l = if kept.there == "gone" { blank } else { kept.clone() };
+    l.began = began;
     match hold {
         Some(true) if l.market_no.is_empty() => l.wish = "hold".into(),
         Some(false) if l.wish == "hold" => l.wish.clear(),
@@ -231,9 +236,9 @@ fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, hold: Opti
         Err(Bad::Ours(_)) => l = kept,
     }
     if first && matches!(result, Err(Bad::Ours(_))) {
-        app.db()?.execute("DELETE FROM listings WHERE product_id = ?1 AND store_id = ?2", [product, store])?;
+        app.db()?.execute("DELETE FROM listings WHERE product_id = ?1 AND store_id = ?2 AND sent_at = ?3 AND market_no = ''", [product, store, began])?;
     } else {
-        end(app, &l, began)?;
+        end(app, &l, began, result.is_ok())?;
     }
     told(result.map(|put| json!({ "ok": true, "state": put.state, "shop_no": put.shop_no, "there": put.there, "selling": put.selling })))
 }
@@ -276,7 +281,7 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
                 Ok(Put::new("ok", l.market_no.clone(), l.shop_no.clone(), &l.there))
             }
             Shop::Coupang(c) => {
-                let page = photos::at_tting(app, &p.body.page.photos)?;
+                let page = photos::at_place(app, &p.body.page.photos)?;
                 let mut live = c.product(&l.market_no)?;
                 for item in live["items"].as_array_mut().into_iter().flatten() {
                     item["contents"] = coupang::contents(&p, &page);

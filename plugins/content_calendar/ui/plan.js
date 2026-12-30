@@ -19,6 +19,7 @@ function drawPlan(root) {
       tab === 'ideas' ? ideasTab() : tab === 'templates' ? templatesTab() : feedsTab())
     for (const x of root.querySelectorAll('[data-scroll]')) if (at.has(x.dataset.scroll)) [x.scrollLeft, x.scrollTop] = at.get(x.dataset.scroll)
   })
+  markHere()
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.picking && !pops.length && !dialogs.length) { P.picking = null; again() } })
 

@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "Escribe un nombre y sale un saludo"
+  },
   "screens": {
     "greet": {
       "title": "Saludos",

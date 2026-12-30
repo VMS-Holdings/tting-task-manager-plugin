@@ -32,12 +32,13 @@ async function mayLeave() {
 }
 /** Screens to work in, not to come back to: a form that was left would open again empty. */
 const PASSING = ['form', 'mail']
-/** Goes to a screen. False when the person chose to stay with unsaved work. */
-async function go(route, { replace = false } = {}) {
+/** Goes to a screen. False when the person chose to stay with unsaved work. `way`: the screens before it, in place of `trail`. */
+async function go(route, { replace = false, way = null } = {}) {
   if (!(await mayLeave())) return false
   leaveGuard = null
   closeMenu()
-  if (!replace && !PASSING.includes(U.route.at)) { trail.push(U.route); if (trail.length > 30) trail.shift() }
+  if (way) retrace(way)
+  else if (!replace && !PASSING.includes(U.route.at)) { trail.push(U.route); if (trail.length > 30) trail.shift() }
   const moved = U.root?.move?.(route)
   U.route = route
   if (!moved) mount()
@@ -59,6 +60,60 @@ function mount() {
   const draw = screens[U.route.at] ?? screens.home
   attempt(() => draw(U.route, root))
 }
+
+// ---------- the same for the app, which keeps it as a path ----------
+// `invoice/12/pay`, `contacts/5/deals`, `aging.invoices/mail.remind.12`: what closes to the screen before it has that one in front.
+const OVER = [...PASSING, 'bank']
+/** Routes as they were last seen, with what stays out of the path: a filter, the words of a search. */
+const seen = new Map()
+const tabOf = (r) => ({ contacts: r.id && CONTACTS.tab, aging: AGING.tab, setup: setupTab })[r.at] || undefined
+const SOURCES = ['id', 'copy_of', 'from_quote', 'contact_id']
+function pathOf(r, before = trail) {
+  const from = SOURCES.find((k) => r[k]), s = r.statement
+  const own = {
+    list: () => [r.kind, r.id, r.id && r.pay && 'pay'], contacts: () => ['contacts', r.id, tabOf(r) !== 'overview' && tabOf(r)], aging: () => [`aging.${AGING.tab}`], setup: () => [`setup.${setupTab}`],
+    form: () => [['form', r.kind, from, r[from]].filter(Boolean).join('.')], mail: () => [(s ? ['mail', r.use, s.contact_id, s.from, s.to, s.currency] : ['mail', r.use, r.doc_id]).filter((x) => x != null).join('.')],
+  }[r.at]?.() ?? [r.at]
+  // A letter about what was just saved closes to that document.
+  const under = !OVER.includes(r.at) ? null : r.saved ? pathOf({ at: 'list', kind: r.use, id: r.doc_id }) : before.length ? pathOf(before.at(-1), before.slice(0, -1)) : null
+  return [under, ...own].filter(Boolean).join('/')
+}
+/** The screens of a path, the one to open last. What it does not know opens the first screen. */
+function routesOf(path) {
+  const out = [], words = path.split('/')
+  for (const [i, word] of words.entries()) {
+    const r = out.at(-1)?.route, [name, a, b, c, d, e] = word.split('.')
+    if (r?.at === 'contacts' && TABS.includes(word)) r.tab = word
+    else if (r && !r.id && /^\d+$/.test(word)) Object.assign(r, { id: Number(word) }, r.at === 'contacts' && { tab: 'overview' })
+    else if (r?.at === 'list' && word === 'pay') r.pay = true
+    else if (name === 'quote' || name === 'invoice') out.push({ route: { at: 'list', kind: name } })
+    else if (name === 'form' && a) out.push({ route: { at: name, kind: a, ...(SOURCES.includes(b) && { [b]: Number(c) }) } })
+    else if (name === 'mail' && b) out.push({ route: { at: name, use: a, ...(a === 'statement' ? { statement: { contact_id: Number(b), from: c, to: d, ...(e && { currency: e }) } } : { doc_id: Number(b) }) } })
+    else if (screens[name] && !['list', 'form', 'mail'].includes(name)) out.push({ route: { at: name, ...(a && { tab: a }) } })
+    else return [{ at: 'home' }]
+    out.at(-1).path = words.slice(0, i + 1).join('/')
+  }
+  return out.map((x) => seen.get(x.path) ?? x.route)
+}
+/** Puts the screens before the open one in place, with the tabs that were open there. */
+function retrace(way) {
+  trail.splice(0, trail.length, ...way)
+  for (const r of way) if (r.tab) ({ contacts: () => { CONTACTS.tab = r.tab }, aging: () => { AGING.tab = r.tab }, setup: () => { setupTab = r.tab } })[r.at]?.()
+}
+let marked = null
+function mark() {
+  const path = pathOf(U.route), { add, ask, read, focus, ...route } = U.route // the first four are for once
+  seen.set(path, { ...route, tab: tabOf(route) })
+  markPlace(path, PASSING.includes(marked?.at)) // a form that was left is not for the back button of the app either
+  marked = U.route
+}
+onPlace(async (path) => {
+  const way = routesOf(path), to = way.pop()
+  if (!S) { U.route = to; return retrace(way) }
+  closeMenu()
+  for (let top; (top = dialogs.at(-1));) { await top.ask(); if (dialogs.includes(top)) return mark() }
+  if (!(await go(to, { way }))) mark()
+})
 
 // ---------- the frame ----------
 const NAV = [['home', 'home'], ['contacts', 'user', 'contact'], ['items', 'box', 'item'], null, ['quote', 'quote', 'quote'], ['invoice', 'invoice', 'invoice'], ['payments', 'pay', 'payment'], null, ['aging', 'aging'], '', ['setup', 'gear']]
@@ -108,6 +163,7 @@ function drawNav() {
   fold.replaceChildren(svg(shut ? 'right' : 'left', 16))
   fold.title = t(shut ? 'nav.unfold' : 'nav.fold')
   fold.setAttribute('aria-label', fold.title)
+  mark()
 }
 /** Looks in the list on the screen, or in the invoices. */
 function drawFind() {
@@ -231,5 +287,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

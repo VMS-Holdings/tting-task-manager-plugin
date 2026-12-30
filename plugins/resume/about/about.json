@@ -1,4 +1,5 @@
 {
+  "short": { "title": "$t:short.title" },
   "icon": "file-text",
   "screens": [
     { "image": "finish", "title": "$t:screens.finish.title", "body": "$t:screens.finish.body" },

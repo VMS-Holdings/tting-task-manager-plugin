@@ -54,6 +54,7 @@ const app = (() => {
     else {
       const v = { todo: cx.viewInbox, now: viewNow, voc: cx.viewVoc, agents: cx.viewAgents, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
       root.replaceChildren(...[bar(v), h('main', {}, top(v), v.body), v.over].flat(Infinity).filter(Boolean))
+      tellPlace()
     }
     if (mark) focusBack(root, mark)
     requestAnimationFrame(() => { board.drawCharts(); window.scrollTo(0, scroll) })
@@ -62,8 +63,10 @@ const app = (() => {
   // ---------- moving between tabs ----------
   const FIRST = { agents: 'people', why: 'analysis', act: 'alerts', doc: 'ask', data: 'connect' }
   const at = { ...FIRST }
+  let turns = 0, begun = false
   function open(tab, sub) {
     const moved = S.tab !== tab
+    turns++
     S.tab = tab
     if (sub) at[tab] = sub
     if (tab === 'act') alerts.S.rules = false
@@ -75,10 +78,11 @@ const app = (() => {
     if (tab === 'doc') docs.open(at.doc)
     if (tab === 'data') data.open(at.data)
     draw()
-    if (moved || tab === 'agents' || tab === 'data') load()
+    if (moved || tab === 'agents' || tab === 'data') return load()
   }
   /** Reads what the open tab shows. */
   async function load() {
+    begun = true
     if (S.today) return board.loadToday()
     if (S.tab === 'todo') await cx.refreshInbox()
     if (S.tab === 'now') await Promise.all([board.refresh(), alerts.refresh(), docs.refresh(), cx.refreshNow()])
@@ -89,6 +93,59 @@ const app = (() => {
     if (S.tab === 'doc') await docs.refresh()
     if (S.tab === 'data') await Promise.all([data.refresh(), ['connect', 'template'].includes(at.data) ? cx.refreshData(at.data) : null])
   }
+
+  // ---------- places ----------
+  const SUBS = { agents: ['people', 'staffing', 'qa'], why: ['analysis', 'records'], act: ['alerts', 'tasks', 'repeat', 'ideas'], doc: ['ask', 'kms'], data: ['connect', 'template', 'sources', 'ontology', 'ai', 'metrics', 'approvals'] }
+  const subOf = () => ({ agents: cx.S.agTab, why: board.S.tab, act: assist.S.tab, doc: docs.S.tab, data: data.S.tab })[S.tab]
+  const inside = () => ({ now: board, why: board, act: S.tab === 'act' && subOf() === 'tasks' ? cx : assist, doc: docs, data })[S.tab] ?? cx
+  /** The tab, its sub tab unless it is the first one, and what is open there. */
+  function placeOf() {
+    const sub = subOf(), part = S.tab === 'act' && alerts.S.rules && alerts.S.ov ? alerts : inside()
+    return [S.tab, sub !== FIRST[S.tab] && sub, ...part.place()].filter(Boolean).join('/')
+  }
+  let leading = 0
+  function tellPlace() {
+    if (leading || S.today) return
+    const place = placeOf()
+    // A question that was sent takes the place of its blank form.
+    markPlace(place, place.startsWith(PLACE.at + '-'))
+  }
+  /** One press that takes more than one step: only where it ends is a place. */
+  async function step(fn) {
+    leading++
+    try { await fn() } finally { leading--; tellPlace() }
+  }
+  /** What lies over the screen closes first, as with Esc. */
+  function closeOver() {
+    board.S.pop = board.S.explain = assist.S.pop = assist.S.dEdit = data.S.drawer = cx.S.peek = null
+    if (data.S.adding) data.closeSource()
+  }
+  async function goTo(place) {
+    const [name, ...rest] = place.split('/'), known = TABS.includes(name)
+    const tab = known ? name : 'todo', parts = known ? rest : []
+    const sub = SUBS[tab]?.includes(parts[0]) ? parts.shift() : FIRST[tab]
+    leading++
+    try {
+      // A box saves its text when it is left.
+      document.activeElement?.blur()
+      closeOver()
+      if (!itemIn(parts, 'ticket')) cx.S.drawer = null
+      const read = S.tab !== tab || sub && sub !== subOf() ? open(tab, sub) : begun ? null : (draw(), load())
+      const mine = ++turns
+      const needs = { now: board.S.ov, why: board.S.ov, act: alerts.S.ov && assist.S.ov, doc: docs.S.ov, data: data.S.ov }
+      if (tab in needs && !needs[tab]) await (read ?? load())
+      if (mine !== turns) return
+      const rules = tab === 'act' && parts[0] === 'rules', answer = docs.S.answer
+      if (tab === 'act') alerts.S.rules = rules
+      await (rules ? alerts : inside()).lead(parts)
+      // The overview shows the same answer.
+      if (answer && !docs.S.answer && answer.question === S.asked) S.asked = ''
+    } finally {
+      leading--
+      draw()
+    }
+  }
+  onPlace(goTo)
 
   // ---------- the first tab ----------
   const hasMetrics = () => !!board.S.ov?.metrics.length
@@ -122,7 +179,7 @@ const app = (() => {
   function viewToCheck() {
     const list = alerts.S.fresh
     if (!list.length) return null
-    const show = (a, start) => { open('act', 'alerts'); assist.pick(a.id, start) }
+    const show = (a, start) => step(() => { open('act', 'alerts'); assist.pick(a.id, start) })
     return [sec(t('to_check'), list.length, list.length > 4 ? btn('ghost sm', t('see_all'), () => open('act', 'alerts')) : null),
       h('div', { class: 'list' }, list.slice(0, 4).map((a) => h('div', { class: 'li' }, dot('danger', t('new_alert')),
         h('div', { class: 'grow' }, h('span', { class: 'b' }, a.title), ' ', h('span', { class: 'muted' }, alerts.watches(a.kind) ? a.text : a.summary[0] ?? '')),
@@ -152,9 +209,11 @@ const app = (() => {
   }
   /** `alert:<id>` opens that alert; a tab's name opens the tab. */
   function useRoute(route) {
+    // The app has opened this by itself: what it shows takes the place of where the app stands.
+    const openRoute = (fn) => { PLACE.led = true; step(fn); return true }
     const tab = String((typeof route === 'object' ? route?.tab : new URLSearchParams(String(route || '').split('?')[1] || '').get('tab')) || '')
-    if (tab.startsWith('alert:')) { open('act', 'alerts'); assist.pick(tab.slice(6)); return true }
-    if (TABS.includes(tab)) { open(tab); return true }
+    if (tab.startsWith('alert:')) return openRoute(() => { open('act', 'alerts'); assist.pick(tab.slice(6)) })
+    if (TABS.includes(tab)) return openRoute(() => { open(tab) })
     return false
   }
   function takeFiles(items) {
@@ -182,9 +241,10 @@ const app = (() => {
       S.active = m.active !== false
       document.body.classList.toggle('today', S.today)
       byId('app').hidden = false
-      if (S.today || !useRoute(m.route)) { draw(); load() }
+      placeFrom(m)
+      if (S.today || !leading && !useRoute(m.route)) { draw(); load() }
     }
-    if (m.kind === 'route') useRoute(m.route)
+    if (m.kind === 'route' && !useRoute(m.route)) placeFrom(m)
     if (m.kind === 'theme') { setTheme(m); requestAnimationFrame(board.redrawAll) }
     if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
     if (m.kind === 'files' && m.items?.length) takeFiles(m.items)
@@ -199,6 +259,6 @@ const app = (() => {
   }, 2500)
   setInterval(refreshQuietly, 60000)
 
-  return { render, open, shows, focus, tab: () => S.tab }
+  return { render, open, step, shows, focus, tab: () => S.tab }
 })()
 post({ kind: 'ready' })

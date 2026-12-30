@@ -92,6 +92,13 @@ SCREENS.asks = (() => {
   function view() {
     const s = S()
     if (s.i && !inletOf(s.i)) s.i = ''
+    if (s.led) {
+      const x = by(L.asks, s.id)
+      s.led = false
+      // One that has left the list since is shown among its own.
+      if (!x) s.id = null
+      else if (!listed(s).includes(x)) Object.assign(s, { step: x.state, kind: '', i: '', q: '', typed: '', buyer: '' })
+    }
     const rows = L.asks.filter((q) => pass(q, s)), list = listed(s)
     const q = list.find((x) => x.id === s.id) ?? list[0]
     const set = (k) => (v) => { s[k] = v; s.id = null; draw() }
@@ -106,7 +113,7 @@ SCREENS.asks = (() => {
         h('div', { class: 'cslist', 'data-scroll': 'cslist' }, list.length ? list.map((x) => h('button', { type: 'button', class: 'csrow' + (x === q ? ' on' : ''), 'aria-pressed': String(x === q), onclick: () => { s.id = x.id; draw() } }, h('div', { class: 'cstop' }, h('b', {}, who(x)), h('span', {}, x.at.startsWith(M.today) ? x.at.slice(11) : x.at.slice(5, 10))), h('div', { class: 'cstext' }, lastSaid(x)), h('div', { class: 'cstag' }, badge(t('kind.' + x.kind)), h('span', { class: 'sub' }, inletName(x.inlet_id))))) : h('div', { class: 'none' }, t('ask.empty'))),
         q ? talk(q) : h('div', { class: 'none' }, t('ask.none_picked')), q ? side(q) : null) : h('div', { class: 'none' }, t('ask.start'), ' ', btn(t('inlets.add'), () => inletPop(null)))]
   }
-  return { needs: ['asks', 'products', 'buyers'], view, preset: (set) => { const s = S(); Object.assign(s, { step: 'new', kind: '', i: '', q: '', typed: '', buyer: '', id: null }, set) } }
+  return { needs: ['asks', 'products', 'buyers'], view, at: () => S().id, to: (id) => { Object.assign(S(), { id, led: !!id }) }, preset: (set) => { const s = S(); Object.assign(s, { step: 'new', kind: '', i: '', q: '', typed: '', buyer: '', id: null }, set) } }
 })()
 
 /** What to do at each mail service before it lets another program in. */

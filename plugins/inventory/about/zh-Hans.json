@@ -1,4 +1,5 @@
 {
+  "short": { "title": "缺货之前就提醒你" },
   "screens": {
     "home": {
       "title": "还剩多少，一目了然",

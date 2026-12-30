@@ -43,19 +43,8 @@ function knowSeller(kept) {
   for (const [k, v] of Object.entries(WRITTEN)) SELLER[k] = v && typeof v === 'object' ? { ...SELLER[k], ...v } : v
 }
 
-/** Coupang takes photos only as addresses, so they go up to the seller's tting account first. */
-const TTING = { out: false }
-async function knowTting() {
-  const was = TTING.out
-  if (STATE.stores.some((s) => s.market === 'coupang')) TTING.out = !(await call('photos.tting').catch(() => ({ signed_in: true }))).signed_in
-  return was !== TTING.out
-}
-
-const ttingNeed = () => ({ key: 'tting', title: t('need.tting'), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.tting_note')), btn(t('need.tting_do'), () => post({ kind: 'go', route: { screen: 'settings', tab: 'account' } }), '', { 'data-k': 'tting' })] })
-const photosNote = (stores) => stores.some((s) => s.market === 'coupang') && !TTING.out && h('p', { class: 'sub' }, t('reg.photos_public'))
-
 /** Answers one seller gives for every product. */
-function sellerNeeds(stores) {
+function sellerNeeds(stores, p) {
   const has = (market) => stores.some((s) => s.market === market), out = []
   const set = (k, touched) => (v) => { answer(k, v); touched() }
   out.push({ key: 'tel', title: t('need.tel'), done: () => !!SELLER.tel.trim(), body: (touched) => [textBox(SELLER.tel, set('tel', touched), { label: t('need.tel'), inputmode: 'tel', placeholder: '02-000-0000', 'data-k': 'need-tel' }), h('p', { class: 'sub' }, t('need.tel_note'))] })
@@ -69,7 +58,7 @@ function sellerNeeds(stores) {
     const put = (touched) => (v) => { answer('wing_ids', v, s.id); touched() }, label = t('need.wing')
     out.push({ key: 'wing-' + s.id, title: label, note: isOnly(s) ? null : s.name, done: () => !!SELLER.wing_ids[s.id]?.trim(), body: (touched) => [textBox(SELLER.wing_ids[s.id] ?? '', put(touched), { label: isOnly(s) ? label : `${s.name} ${label}`, 'data-k': 'need-wing-' + s.id }), h('p', { class: 'sub' }, t('need.wing_note'))] })
   }
-  if (has('coupang') && TTING.out) out.push(ttingNeed())
+  if (has('coupang')) out.push(placeNeed(p))
   for (const s of stores) for (const what of ['ship', 'back']) if (!s.places[what]?.length) {
     out.push({ key: `place-${s.id}-${what}`, title: t('need.place_' + what), note: s.name, done: () => false, body: () => [h('p', { class: 'sub' }, t('need.place_note', { market: t('market.' + s.market) })),
       btn(t('need.place_again'), async () => { await call('stores.check', { id: s.id }).catch(() => {}); await load(); draw() })] })

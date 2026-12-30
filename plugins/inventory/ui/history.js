@@ -160,11 +160,13 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
   const light = () => { for (const n of el.list.querySelectorAll('.h')) n.classList.toggle('on', Number(n.dataset.tx) === H.open) }
 
   // ---------- one record ----------
-  function shut() { opening++; H.open = null; H.tx = null; if (el.detail?.isConnected) { el.pair.classList.remove('open'); light(); drawNone() } }
+  const opened = () => { U.route.args = H.open == null ? { keep: true } : { tx: H.open, keep: true }; markPlace(placeOf()) }
+  function shut() { opening++; H.open = null; H.tx = null; opened(); if (el.detail?.isConnected) { el.pair.classList.remove('open'); light(); drawNone() } }
   const drawNone = () => put(el.detail, h('div', { class: 'empty' }, svg('history', 40, 1.3), h('p', {}, t('history.choose'))))
   async function show(id, version = null, { quiet = false } = {}) {
     const mine = ++opening
     H.open = id
+    opened()
     if (!quiet) { light(); el.pair.classList.add('open') }
     const wait = !quiet && setTimeout(() => { if (mine === opening) put(el.detail, h('div', { class: 'empty' }, spin())) }, 200)
     let tx

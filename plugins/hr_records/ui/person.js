@@ -8,7 +8,7 @@ async function openPerson(id, first) {
   I = { v: {}, bad: {}, ask: false }
   E = null
   openPanel({ kind: 'person', id }, { first, over: U.panel?.kind === 'write' })
-  loadPerson(first)
+  await loadPerson(first)
 }
 async function loadPerson(first) {
   const id = U.panel?.kind === 'person' && U.panel.id

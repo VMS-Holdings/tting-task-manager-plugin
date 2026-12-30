@@ -11,7 +11,8 @@ function fleetParts() {
   if (!tree.rows.length) return h('div', { class: 'page' }, h('div', { class: 'card wide' }, h('div', { class: 'bar' }, fleetSwitch()), h('div', { class: 'welcome' }, svg('wrench', 40), h('h2', {}, t('fleet.none')), h('p', {}, t('fleet.none_hint')), h('div', { class: 'acts' }, btn(t('fleet.add_part'), () => add(null), 'accent', { id: 'first-fleet' }), sheetBtn()))))
   // It opens at the first part that has jobs of its own: `defs` also counts what is below.
   const own = (r) => r.defs - tree.rows.reduce((n, x) => n + (x.parent === r.id ? x.defs : 0), 0)
-  const on = tree.rows.find((r) => r.id === at.part) ?? treeRows(tree.rows, new Set(tree.rows.map((r) => r.id))).find((r) => own(r) > 0) ?? tree.rows[0]
+  const picked = tree.rows.find((r) => r.id === at.part), on = picked ?? treeRows(tree.rows, new Set(tree.rows.map((r) => r.id))).find((r) => own(r) > 0) ?? tree.rows[0]
+  if (!picked) U.opens = on.id
   U.tree = { key: 'fleet', vessel: null, rows: tree.rows, on: on.id, tall: true, find: at.find, label: t('nav.fleet'), clear: () => { at.find = ''; draw() }, pick: (id) => { at.part = id; draw(); keepView() },
     menu: (r, el) => openMenu(el, [['pen', t('act.edit'), () => openWindow({ kind: 'part', id: r.id })], ['wrench', t('fleet.add_job'), () => openWindow({ kind: 'def', component: r.id })], ['trash', t('act.delete'), () => dropPart(r), true]], document.querySelector(`[data-part="${r.id}"]`)),
     end: (r) => r.defs > 0 && h('span', { class: 'note nowrap' }, t('fleet.n_jobs', { n: r.defs })) }

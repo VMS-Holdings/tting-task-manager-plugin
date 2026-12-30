@@ -307,5 +307,70 @@
   "ask": "Gracias, la página de citas tiene buena pinta. ¿Cuánto cuesta al mes?",
   "draft": "Gracias por mirarla. Cuesta 25 € al mes y el primer mes es gratis. ¿Se la enseño en diez minutos esta semana?",
   "hand": "Me gustaría hablar por teléfono para saber si funciona con el programa que usamos ahora."
+ },
+ "seller_manager": {
+  "stores": [
+   "Kongsae Hogar",
+   "Kongsae Madera"
+  ],
+  "suppliers": [
+   "Taller Luna Clara",
+   "Mayorista Arroyo"
+  ],
+  "place": "Almacén Kongsae",
+  "origin": "Corea",
+  "goods": [
+   [
+    "Cesto de ropa de algodón",
+    "Marfil"
+   ],
+   [
+    "Tarros de cristal, juego de 3",
+    ""
+   ],
+   [
+    "Delantal de lino",
+    "Salvia"
+   ],
+   [
+    "Maceta de cerámica",
+    "Blanco"
+   ],
+   [
+    "Tabla de cortar de bambú",
+    "Mediana"
+   ],
+   [
+    "Perchero de madera",
+    ""
+   ],
+   [
+    "Bandeja redonda de madera",
+    ""
+   ],
+   [
+    "Caja de pañuelos de madera",
+    ""
+   ]
+  ],
+  "buyers": [
+   "Jiwoo",
+   "Orin",
+   "Haneul",
+   "Daon",
+   "Garam",
+   "Ideun",
+   "Eunbyul"
+  ],
+  "paths": [
+   "Hogar > Almacenaje > Cajas de pañuelos",
+   "Decoración > Organización > Cajas de pañuelos"
+  ],
+  "moved": [
+   "Cocina > Utensilios > Tablas de cortar",
+   "Decoración > Organización > Percheros",
+   "Cocina > Vajilla > Bandejas"
+  ],
+  "desc": "Caja de pañuelos de madera maciza. Se rellena deslizando la base."
  }
 }

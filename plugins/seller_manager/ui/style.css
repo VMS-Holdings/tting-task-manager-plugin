@@ -76,12 +76,12 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; margin: 0; 
 .acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .won { position: relative; }
-.won input { padding-inline-end: 34px; text-align: end; font-variant-numeric: tabular-nums; }
+.won input { padding-inline-end: calc(20px + var(--unit, 1) * 13px); text-align: end; font-variant-numeric: tabular-nums; }
 .won::after { content: attr(data-unit); position: absolute; inset-inline-end: 12px; top: 0; line-height: 36px; font-size: 13px; color: var(--ink2); pointer-events: none; }
 input.t[type=date] { appearance: none; -webkit-appearance: none; font-variant-numeric: tabular-nums; }
 input.t::-webkit-date-and-time-value { text-align: start; }
 input.t::placeholder { color: var(--ink2); opacity: 1; }
-input.t[aria-invalid] { border-color: var(--danger); }
+input.t[aria-invalid="true"] { border-color: var(--danger); }
 .with { position: relative; }
 .with input { padding-inline-end: 40px; }
 .with .icon { position: absolute; inset-inline-end: 2px; top: 2px; }
@@ -158,6 +158,8 @@ input.t[aria-invalid] { border-color: var(--danger); }
 .off .thumb { opacity: .6; }
 .name { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: start; font-weight: 500; }
 .name > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.list .name { min-width: 120px; }
+.all > span { display: none; }
 label.name { cursor: pointer; }
 .off label.name { cursor: default; }
 .name .sub { font-weight: 400; }
@@ -231,7 +233,7 @@ td.r.num { white-space: nowrap; }
 .money .r { white-space: nowrap; }
 .money .sum td { border-bottom: 0; font-weight: 700; }
 .fees { display: flex; align-items: center; gap: 8px; }
-.fees .won { width: 72px; }
+.fees .won { flex: none; width: 72px; }
 .need { display: grid; gap: 20px; margin-bottom: 28px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .need.slim { margin: 20px 0 28px; }
 .need .item { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -311,12 +313,15 @@ td.r.num { white-space: nowrap; }
 .chips button[aria-pressed=true] { border-color: var(--ink); background: var(--selected); font-weight: 600; }
 .chips button > span:last-child { overflow-wrap: anywhere; }
 .chips .tile { flex: none; width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
-.wide { overflow-x: auto; }
+/* What does not fit is reached by scrolling: a shade at the end says so, and goes away there. */
+.across { overflow-x: auto; background: linear-gradient(to left, var(--bg) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, var(--line), transparent) right / 16px 100% no-repeat scroll; }
 .ladder { max-width: 760px; }
 .ladder:has(th:nth-child(5)) { max-width: none; }
 .ladder :is(th, td):first-child { position: sticky; inset-inline-start: 0; background: var(--bg); }
+.ladder td:first-child { min-width: 56px; }
 .ladder td { padding-block: 12px; }
 .ladder .sum td { border-top: 1px solid var(--ink); font-size: 16px; }
+.block > .mkn { margin-top: 2px; font-size: inherit; }
 .setline { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .setline .won { width: 140px; }
 
@@ -342,10 +347,10 @@ td.r.num { white-space: nowrap; }
   .cols, .cmp + .laws { grid-template-columns: minmax(0, 1fr); }
   .need .item, .goods { grid-template-columns: minmax(0, 1fr); }
   .late, .list .thumb { display: none; }
+  .money th.r, .money td.r { padding-inline: 4px; }
+  .ladder td, .ladder .sum td { font-size: 13px; }
   .list th.r, .list td.r { padding-inline-end: 12px; }
   .cmp :is(th, td):first-child { width: 88px; }
-  .opt li { grid-template-columns: minmax(0, 1fr) 96px 84px 32px; }
-  .opt.pair li { grid-template-columns: repeat(2, minmax(0, 1fr)) 96px 84px 32px; }
   .mix { grid-template-columns: 120px minmax(0, 1fr); }
   .maker { grid-template-columns: minmax(0, 1fr) 240px; }
   .trs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -368,6 +373,29 @@ td.r.num { white-space: nowrap; }
   .store .btn { order: 1; }
   .more { padding-inline-start: 0; }
 }
+@media (max-width: 700px) {
+  .slip .money .r { width: 1%; }
+  .foot, .fees { flex-wrap: wrap; }
+  /* An option takes two lines: its name, then its numbers. */
+  .opt li, .opt.pair li { grid-template-columns: repeat(2, minmax(0, 1fr)) 32px; }
+  .opt li > :first-child { grid-row: 1; }
+  .opt:not(.pair) li > :first-child { grid-column: 1 / 3; }
+  .opt li > :last-child { grid-area: 1 / 3; }
+  /* Rows become cards: the name on its own line, then the rest with the names of their columns. */
+  .list, .list :is(thead, tbody) { display: block; }
+  .list thead tr:not(:has(.ck)), .list th:not(.ck), .list td.late { display: none; }
+  .list tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .list thead tr { padding: 6px 0 10px; }
+  .list tbody tr:has(.ck) { padding-inline-start: 28px; }
+  .list :is(th, td, th.r, td.r) { width: auto; padding: 0; border: 0; text-align: start; }
+  .list tbody .ck { position: absolute; inset-inline-start: 0; top: 15px; }
+  .list td:is([colspan], :has(> .name)) { flex: 1 0 100%; min-width: 0; }
+  .list td[data-label]:not(:has(> .name)) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+  .list td[data-label]:not(:has(> .name, .mkn))::before { content: attr(data-label); font-size: 12px; font-weight: 400; color: var(--ink2); }
+  .list td.do { margin-inline-start: auto; }
+  .all { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .all > span { display: inline; }
+}
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 
 .cell { display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
@@ -383,6 +411,23 @@ td.r.num { white-space: nowrap; }
 .rest > .sub { margin: 8px 0 0; max-width: 560px; }
 .need.plain { margin-bottom: 0; }
 .need.plain .q b { font-weight: 500; }
+.places { width: 100%; border-top: 1px solid var(--line); }
+.place { border-bottom: 1px solid var(--line); }
+.place > label { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; cursor: pointer; }
+.place > label input { margin-top: 3px; }
+.place > label > span { display: grid; gap: 2px; }
+.place.off > label { cursor: default; }
+.place.off b { color: var(--ink2); }
+.inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; padding: 0 0 18px 28px; }
+.inner > :is(.grid, .t, .alert) { width: 100%; }
+.inner .tabs { margin-bottom: 0; }
+.inner .alert .btn { margin-top: 8px; }
+.linked { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.linked .sub { overflow-wrap: anywhere; }
+.addresses { display: grid; gap: 8px; width: 100%; }
+.addresses label { display: grid; grid-template-columns: 40px 88px minmax(0, 1fr); align-items: center; gap: 12px; }
+.minis { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
 .need details { display: grid; gap: 8px; width: 100%; }
 .need details summary { cursor: pointer; }
 .need details .field { margin-top: 8px; }
@@ -409,4 +454,5 @@ td.r.num { white-space: nowrap; }
 @media (max-width: 640px) {
   .mk > li > .acts { grid-column: 2 / -1; }
 }
+@media (max-width: 640px) { .inner { padding-left: 0; } .inner .grid { grid-template-columns: minmax(0, 1fr); } .addresses label { grid-template-columns: 40px minmax(0, 1fr); } .addresses input { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .shop-top { grid-template-columns: minmax(0, 1fr); } .shop { padding: 16px; } }

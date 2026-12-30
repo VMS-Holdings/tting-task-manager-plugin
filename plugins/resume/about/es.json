@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Escríbelo una vez y sale un currículum listo" },
   "screens": {
     "finish": { "title": "El PDF sale tal como lo ves", "body": "Pulsa cualquier texto de la página para corregirlo y usa «Autoajustar» para llenar justo una página." },
     "form": { "title": "¿Te atascas? La IA sigue la frase", "body": "Nada se guarda hasta que lo añades. Si no sabe una cifra, deja un hueco en vez de inventarla." },

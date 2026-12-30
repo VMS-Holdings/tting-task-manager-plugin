@@ -1,4 +1,5 @@
 {
+  "short": { "title": "订阅的博客，变成母语短文" },
   "screens": {
     "list": {
       "title": "列表",

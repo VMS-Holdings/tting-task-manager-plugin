@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- If a job or a part is deleted while it is open at the side, the side now says that it is already deleted. Before, its old details stayed there with buttons that no longer worked, or a "Try again" that could not help.
+
 ## 0.1.0
 
 - First release. Write down once what is done to each part of a ship and how often, and the next date is counted for you: by days, weeks, months or years, running hours, fixed dates, weekdays, the state of a part, a port call or just once. With several cycles, the one that comes first counts.

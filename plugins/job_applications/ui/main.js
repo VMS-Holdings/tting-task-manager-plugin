@@ -2,7 +2,7 @@
 /** What the server says. */
 let S = null
 /** What only the screen knows. */
-const U = { view: 'board', season: null, q: '', stage: 'writing', pasting: false, reading: null, preview: null, pasteError: '', lit: [], tab: 'draft', drafting: null, added: [], fresh: new Set(), freshExp: new Set(), expQ: '', tag: null, trash: null, careers: null, active: true }
+const U = { view: 'board', season: null, q: '', stage: 'writing', pasting: false, reading: null, preview: null, pasteError: '', lit: [], tab: 'draft', drafting: null, added: [], fresh: new Set(), freshExp: new Set(), expQ: '', tag: null, trash: null, careers: null, active: true, to: null }
 let turn = 0
 
 /** What was just added stands out for a moment. */
@@ -22,7 +22,48 @@ function draw() {
   if (U.view === 'exp') drawExperiences()
   if (U.view === 'trash') drawTrash()
   if (U.view === 'write' && W) { drawWrite(); drawAnswer(); drawSide() }
+  marked()
 }
+
+// ---------- the place ----------
+const PLACE_AT = /^(board|exp)(?:\/(trash)|\/write-(\d+)(?:\/(\d+))?(?:\/(mine|new|many))?)?(?:\/card-(\d+))?$/
+/** `board/write-12/34/mine`: the screen, the card with its question, what stands beside or in place of the answer, and at last the card in the drawer. */
+function placeOf() {
+  const w = U.view === 'write' ? W : null
+  const inside = w?.adding ? (w.adding.many ? 'many' : 'new') : w?.at && U.tab === 'mine' && 'mine'
+  return [U.view === 'exp' ? 'exp' : 'board', U.view === 'trash' && 'trash', w && `write-${w.id}`, w?.at, inside, K && `card-${K.id}`].filter(Boolean).join('/')
+}
+/** Over 0 on the way to where the app leads or to what was just saved: what is passed there is no place. */
+let leading = 0
+async function led(work, over = false) {
+  leading++
+  try { await work() } finally { leading--; marked(over) }
+}
+/** The writing screen is there once its question is. `over`: the place before it is finished, and this one stands for it. */
+const marked = (over = false) => { if (S && !leading && (U.view !== 'write' || !W || W.at || W.adding || !W.card.questions.length)) markPlace(placeOf(), over) }
+const goTo = (at) => led(async () => {
+  const [, view = 'board', trash, card, question, inside, opened] = PLACE_AT.exec(at) ?? []
+  // A menu and an open drawer are left first, as with Esc.
+  shutMenu()
+  if (!await closeSheet()) return
+  if (at.replace(/\/card-\d+$/, '') !== placeOf()) {
+    if (!card) { if (!await show(trash ?? view)) return }
+    else {
+      U.tab = inside === 'mine' ? inside : 'draft'
+      if (W?.id === Number(card) && !W.adding && W.card.questions.some((q) => q.id === Number(question))) await openQuestion(Number(question))
+      else await openWrite(Number(card), Number(question))
+      if (!W) { U.view = 'board'; return draw() }
+      if (W.id === Number(card) && !W.adding && ['new', 'many'].includes(inside)) addHere(inside === 'many')
+    }
+  }
+  if (opened) await openCard(Number(opened), W ? null : 'card' + opened)
+})
+onPlace((at) => {
+  if (S) return goTo(at)
+  const [, view = 'board', trash, card] = PLACE_AT.exec(at) ?? []
+  Object.assign(U, { to: at, view: card ? 'write' : trash ?? view })
+})
+
 /** Goes to the board, the experiences or the trash. False: something on the writing screen was not to be lost. */
 async function show(view) {
   const from = W?.id
@@ -53,7 +94,10 @@ async function load() {
   if (bin) U.trash = bin.cards
   if (card && W?.id === writing) syncWrite(card)
   takePaste(begin)
-  draw()
+  const { to } = U
+  U.to = null
+  if (to) led(() => { draw(); return goTo(to) })
+  else draw()
   byId('app').hidden = false
   if (begin) readCareers()
   if (P?.sync) P.sync().catch(sayError)
@@ -123,8 +167,10 @@ addEventListener('message', (e) => {
     setTheme(m)
     U.active = m.active !== false
     if (S && U.preview) drawPreview()
+    placeFrom(m)
     load()
   }
+  if (m.kind === 'route') placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; seen() }

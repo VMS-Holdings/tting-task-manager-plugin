@@ -99,6 +99,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.[0]) m.items.length > 1 ? takeFile('') : takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
   if (m.kind === 'active') { U.active = m.active !== false; U.active ? peek() : leave() }
+  placeFrom(m)
 })
 /** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */
 function keepInPage() {

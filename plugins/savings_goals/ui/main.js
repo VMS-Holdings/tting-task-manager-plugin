@@ -2,7 +2,7 @@
 /** What the server says is kept. */
 let S = null
 /** What only the screen knows. */
-const U = { active: true, open: false, ended: false, next: false, budget: null, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set() }
+const U = { active: true, open: false, ended: false, next: false, budget: null, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set(), goal: null }
 let turn = 0
 
 /** Draws again and puts the focus and the cursor back where they were. */
@@ -23,6 +23,16 @@ const draw = () => redraw(() => {
   drawComposer()
   drawList()
   drawRecords()
+  markPlace(placeOf())
+})
+/** `goals`, and `goals/12` with that goal open at the side. */
+const placeOf = () => U.goal == null ? 'goals' : `goals/${U.goal}`
+onPlace(async (at) => {
+  const id = Number(at.split('/')[1])
+  if (!S) { U.goal = id || null; return }
+  if (goalOf(id)) await openGoal(id)
+  else await closePanel()
+  markPlace(placeOf())
 })
 async function load() {
   const mine = ++turn
@@ -36,13 +46,14 @@ async function load() {
   if (begin) {
     if (s.draft?.text) { box.value = s.draft.text; U.open = true }
     U.preview = s.draft?.preview ?? null
+    if (!goalOf(U.goal)) U.goal = null
   }
   draw()
   if (begin || moved) drawPreview()
   else if (U.preview) sumRows()
   byId('app').hidden = false
   loadRecords()
-  if (begin) { grow(); if (S.empty) box.focus(); readBudget() }
+  if (begin) { grow(); if (S.empty) box.focus(); readBudget(); if (U.goal != null) openGoal(U.goal) }
   P?.refresh()
 }
 function failed(e) {
@@ -101,6 +112,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing) return

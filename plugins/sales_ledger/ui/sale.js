@@ -48,7 +48,7 @@ const { openSale, openBundle } = (() => {
       await load()
       say(t('sale.deleted'))
     })
-    const sheet = openSheet({ id: 'sale', title: `${t('sale.title')} ${got.sale.number}`, wide: true, make, foot, renew: async () => {
+    const sheet = openSheet({ id: 'sale', place: `sale-${id}`, title: `${t('sale.title')} ${got.sale.number}`, wide: true, make, foot, renew: async () => {
       if (!await reread(sheet, read)) return
       sheet.title = `${t('sale.title')} ${got.sale.number}`
       if (topSheet() === sheet) drawSheets()
@@ -60,7 +60,7 @@ const { openSale, openBundle } = (() => {
     let made
     const read = async () => { made = await call('statement', { ids }) }
     try { await read() } catch (e) { return sayError(e) }
-    const sheet = openSheet({ id: 'sale', title: t('sale.bundle'), wide: true, make: () => h('div', { class: 'saleview' }, h('div', { class: 'sheetpaper' }, paperOf(made))), foot: () => [fileOf(ids), textOf(made)],
+    const sheet = openSheet({ id: 'sale', place: `bundle-${ids.join('.')}`, title: t('sale.bundle'), wide: true, make: () => h('div', { class: 'saleview' }, h('div', { class: 'sheetpaper' }, paperOf(made))), foot: () => [fileOf(ids), textOf(made)],
       renew: async () => { if (await reread(sheet, read) && topSheet() === sheet) drawSheets() } })
     byId('sale-file')?.focus({ preventScroll: true })
   }

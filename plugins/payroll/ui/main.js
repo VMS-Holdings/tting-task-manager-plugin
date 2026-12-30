@@ -9,6 +9,7 @@ function drawFrame() {
   put('tabs', TABS.map((k) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-selected': String(U.tab === k), 'aria-controls': 'view-' + k, onclick: () => go(k) }, t('tab.' + k))))
   put('banner', S.sample && h('div', { class: 'banner' }, h('span', {}, t('frame.sample')), btn(t('frame.sample_clear'), clearSample, 'small', { id: 'clear-sample' })))
   for (const k of TABS) show('view-' + k, U.tab === k)
+  mark()
 }
 /** To another tab. */
 async function go(tab) {
@@ -20,6 +21,46 @@ async function go(tab) {
 }
 /** To the ledger of a month. */
 function goLedger(month) { U.month = month; U.tab = 'ledger'; return load() }
+
+// ---------- where the person is, for the app's back and forward ----------
+/** The box for the changes, when it covers the ledger. Beside the table it is a part of it. */
+const covered = () => U.tab === 'ledger' && inputOpen() && covers.matches
+/** `staff/person-5`, `ledger/amount-5-net/amount-5-12`: the tab, and the windows over it from the first opened to the last. */
+const placeOf = () => [U.tab, covered() && 'input', ...dialogs.flatMap((d) => d.place?.() ?? [])].filter(Boolean).join('/')
+const OPENS = {
+  person: (id) => openPerson(id === 'new' ? null : Number(id)), roster: () => openRoster(),
+  amount: (staff, item) => (Bas.d ? moveBasis : openBasis)(Number(staff), Number(item) || item),
+  slip: (id) => { openSlip(); if (V && id) slipTurn([`slip-${id}`]) }, review: () => openReview(),
+}
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (S && !ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => lead(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+async function lead(at) {
+  let [tab, ...parts] = at.split('/')
+  if (!TABS.includes(tab)) tab = 'ledger'
+  const input = parts[0] === 'input'
+  if (input) parts.shift()
+  let kept = 0
+  while (tab === U.tab && dialogs[kept]?.place && dialogs[kept].place().every((p, n) => p === parts[n])) parts = parts.slice(dialogs[kept++].place().length)
+  if (tab === U.tab && dialogs.length === kept + 1 && await dialogs[kept].turn?.(parts)) return
+  while (dialogs.length > kept) {
+    const d = dialogs.at(-1)
+    await d.close()
+    if (dialogs.includes(d)) return
+  }
+  if (covered() && (tab !== 'ledger' || !input)) closeInput()
+  await go(tab)
+  if (tab === 'ledger' && input && !covered()) openInput()
+  for (const [name, ...of] of parts.map((p) => p.split('-'))) {
+    if (!OPENS[name] || !S.ledger && ['amount', 'slip', 'review'].includes(name)) return
+    await OPENS[name](...of)
+  }
+}
 
 const loadSample = () => once('sample', () => change('sample.load'))
 async function clearSample() {
@@ -46,6 +87,7 @@ async function load() {
   put('failed')
   drawFrame()
   byId('app').hidden = false
+  known()
   try { await DRAW[U.tab]() } catch (e) { sayError(e) }
 }
 /** One change, then what is saved is read again. Throws when the change is refused. */
@@ -89,5 +131,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

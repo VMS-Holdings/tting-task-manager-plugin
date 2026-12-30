@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- What you choose to discard when you leave a report is gone. It used to come back the next time you opened the plugin.
+
 ## 0.1.0
 
 - First release. Drop in the attendance sheet and the score table you already keep, and get a one-page report for each student.

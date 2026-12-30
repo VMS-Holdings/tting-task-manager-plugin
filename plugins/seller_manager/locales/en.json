@@ -63,7 +63,7 @@
     "leave_title": "Disconnect {name}?",
     "leave_body": "The keys are removed from this computer. Your store at {market} stays as it is.",
     "papers_coupang": "Have ready: business registration, mail-order sales report and a bankbook copy. Coupang issues keys to sellers it has verified.",
-    "pictures_coupang": "To list products, sign in to tting too: your photos go to Coupang from there. Orders and profit work without it."
+    "pictures_coupang": "When you list products, choose once where their photos go up: your image hosting or a Naver store. Orders and profit work without it."
   },
   "state": {
     "ok": "Connected",
@@ -275,9 +275,18 @@
     "deleted": "It was deleted at Coupang. Open the product again and list it as a new one.",
     "not_selling": "Coupang has not approved it yet, so there is no sale to stop.",
     "no_answer": "The store did not answer, so it is not known whether the earlier one is really gone. Try again in a moment.",
-    "need_tting": "Sign in to tting in the settings, then try again. Photos go to Coupang from there.",
-    "tting": "The photos could not be put up at tting, so nothing was sent to Coupang. Try again in a moment.",
-    "tting_busy": "Too many photos went up in a short time. Try again later."
+    "need_photo_place": "Choose where product photos go up first.",
+    "need_address": "Enter an address for every photo.",
+    "photo_address": "Check the photo addresses. Each must start with http or https and be at most 200 characters.",
+    "host_offline": "The hosting could not be reached. Check the FTP address and try again.",
+    "host_plain": "This hosting does not support encrypted connections. Without encryption, someone on the same network could see the password.",
+    "host_login": "The hosting did not accept the ID or password. Check them and try again.",
+    "host_folder": "The photo folder was not found. Check that it exists at the hosting.",
+    "host_refused": "The hosting could not save the photo. Check that the folder can be written to and has space left.",
+    "host_web": "The test photo went up, but it does not open at the address you wrote. Check the address and the folder.",
+    "host_fields": "Fill in the empty boxes. After changing the FTP address or ID, enter the password again.",
+    "host_address": "Check the address where photos open. Write it like https://img.example.com/goods.",
+    "host_cert": "The hosting's security certificate could not be verified. Check that the FTP address is the one your hosting gave you. If it still fails, paste the photo addresses instead."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -431,10 +440,7 @@
     "cert_none": "Not subject to it",
     "cert_code": "Certification number",
     "cert_note": "It is written on the product, its box or its certificate.",
-    "tel_note": "Buyers see it on the product page. Used for your next products too.",
-    "tting": "Sign in to tting",
-    "tting_note": "Coupang takes photos only as web addresses. Your product photos go up to tting, and anyone who has the address can see them.",
-    "tting_do": "Go to sign-in"
+    "tel_note": "Buyers see it on the product page. Used for your next products too."
   },
   "move": {
     "partly": "Not every Coupang product could be checked",
@@ -665,7 +671,7 @@
     "repair": "Fix it",
     "see": "See it at the store",
     "see_list": "See products",
-    "sum": "{options} options, {photos} photos",
+    "sum": "{options, plural, =0 {} one {# option, } other {# options, }}{photos, plural, one {# photo} other {# photos}}",
     "swap_title": "Replace the detail page",
     "now": "Now",
     "after": "After",
@@ -754,8 +760,7 @@
     "every_body": "Some of them may have been stopped at Coupang on purpose. To start only some, use WING.",
     "stop_later": "Selling stopped. An option still in review may go on sale once it is approved.",
     "not_sure": "Asked the store, but it does not show there yet. Look again in a moment.",
-    "start_rest": "Sell stopped options",
-    "photos_public": "Photos sent to Coupang go up to tting. Anyone who has a photo's address can see it, and it cannot be taken down yet."
+    "start_rest": "Sell stopped options"
   },
   "courier": {
     "cj": "CJ Logistics",
@@ -768,5 +773,50 @@
     "ilyang": "Ilyang",
     "chunil": "Chunil",
     "hapdong": "Hapdong"
+  },
+  "photos": {
+    "title": "Where photos go up",
+    "why": "Coupang takes web addresses instead of photo files. Choose where your photos go up. The next products use the same place.",
+    "host": "My image hosting",
+    "host_note": "When you already use one, such as Cafe24 or Gabia",
+    "naver": "Naver store",
+    "naver_note": "When a Smart Store is connected",
+    "naver_off": "Connect a Naver store to choose this",
+    "naver_how": "Only the photos go up to Naver, and their addresses are used. The product is not listed at Naver.",
+    "link": "Connect hosting",
+    "paste": "Paste addresses",
+    "name": "Hosting name",
+    "name_eg": "Cafe24",
+    "ftp": "FTP address",
+    "user": "FTP ID",
+    "pass": "FTP password",
+    "pass_same": "Leave empty to keep the current one",
+    "dir": "Photo folder",
+    "web": "Address where photos open",
+    "safe": "The password stays in this computer's secret store and is sent only to your hosting.",
+    "check": "Check connection",
+    "checking": "Putting up a test photo",
+    "linked": "{name} connected",
+    "edit": "Edit connection",
+    "leave": "Disconnect",
+    "leave_title": "Disconnect the hosting?",
+    "leave_body": "The kept password is deleted. Photos that went up stay at the hosting.",
+    "gone": "If you delete a photo from the hosting, it may disappear from products on sale too.",
+    "plain": "This connection is not encrypted.",
+    "plain_go": "Connect without encryption",
+    "addresses": "Photo addresses",
+    "paste_how": "If you paste several addresses into one box, they fill the boxes below in order. {now} of {all} entered.",
+    "paste_bad": "This line is not an address Coupang can open: {line}",
+    "paste_ok": "All photo addresses are in",
+    "paste_later": "You enter the addresses for each product when you send it to Coupang.",
+    "none": "Not chosen yet",
+    "change": "Change where photos go up",
+    "change_short": "Change",
+    "change_note": "This applies from the next product you list or change at Coupang.",
+    "where": "Where the photos are",
+    "page_n": "Detail photo {n}",
+    "pasted": "At the addresses you entered",
+    "naver_broken": "Fix the connection of your Naver store to choose this",
+    "paste_more": "Addresses left out because there are no more photos: {n}"
   }
 }

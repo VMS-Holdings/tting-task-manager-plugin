@@ -1,22 +1,40 @@
 {
-  "about": "What npm run harness -- eval asks. `always` groups are asked of every plugin, `field` groups of the categories harness/roles.json gives their skill to. A changed question needs a new `version`: marks of two versions are not compared.",
-  "version": 1,
+  "about": "What npm run harness -- eval asks. `area` is what the marks are added up by, `skill` the role skill of the app that is the measure, `look` the evidence. A skill the app does not have is one of this repository, in `.claude/skills`. `first`: files with most of it come first when not everything fits. `parts`: nothing is left out, the questions are asked again for each part. `always` groups are asked of every plugin, `field` groups of the categories harness/roles.json gives their skill to. A changed question needs a new `version`: marks of two versions are not compared.",
+  "version": 3,
   "always": [
     {
-      "skill": "design-checks", "read": ["references/missing-states.md"], "look": ["screens", "ui", "texts"],
+      "area": "design", "skill": "design-checks", "read": ["references/composition.md", "references/build-rules.md"], "look": ["pictures", "measured", "css"],
+      "criteria": [
+        { "id": "one_thing_first", "weight": 3, "asks": "On each screen, does the eye reach first what the person came for, with one main action that stands out from the others?" },
+        { "id": "content_decides", "weight": 2, "asks": "Does the layout come from what is compared, read or entered here, and not from equal cards and number tiles that would fit any product?" },
+        { "id": "grouped", "weight": 2, "asks": "Are things that belong together closer to each other than to the rest and on shared edges, without a box around every part?" },
+        { "id": "one_family", "weight": 2, "asks": "Do controls of the same kind have the same height, corners and weight on every screen, out of a few sizes and the colors of the app?" },
+        { "id": "color_means", "weight": 2, "asks": "Does each color stand for one thing (the action, a choice, a state, a category) with a word or a mark beside it, and is the accent kept for what matters?" },
+        { "id": "holds_content", "weight": 3, "asks": "With long names, large numbers, one entry, many entries and a narrow window, is nothing covered, pushed out or cut without a way to read it?" },
+        { "id": "both_themes", "weight": 2, "asks": "Is the dark theme as readable as the light one, with lines, pictures, charts and what is chosen still told apart?" },
+        { "id": "nothing_idle", "weight": 1, "asks": "Does every text, icon, badge and line on the screens tell the person something they need there?" }
+      ]
+    },
+    {
+      "area": "use", "skill": "design-checks", "read": ["references/missing-states.md", "references/build-ui.md"], "look": ["pictures", "screens", "ui", "texts"],
       "criteria": [
         { "id": "first_case", "weight": 3, "asks": "Can a person who opens the plugin for the first time tell what to do, and finish the first case from this screen alone?" },
         { "id": "empty_state", "weight": 2, "asks": "Does an empty storage show what will be here and one way to start, not only that there is nothing?" },
         { "id": "waiting", "weight": 2, "asks": "Does everything that waits for a model, the network or a long write show that it is working, and does a second press not run it twice?" },
         { "id": "failure", "weight": 3, "asks": "Does each failure say in the reader's words what happened and what to do next, keeping what the person typed?" },
         { "id": "undo", "weight": 2, "asks": "Can what a person removes or saves on the screen be taken back, and is a question asked first only for what cannot?" },
-        { "id": "button_words", "weight": 1, "asks": "Do the buttons name what happens when pressed, with the same word for the same action everywhere?" }
+        { "id": "button_words", "weight": 1, "asks": "Do the buttons name what happens when pressed, with the same word for the same action everywhere?" },
+        { "id": "shows_result", "weight": 2, "asks": "After something is saved, made or removed, does the screen show the result where the person is looking, and leave their filter, place and scroll position alone?" },
+        { "id": "by_keyboard", "weight": 2, "asks": "Can the first case be done with the keyboard alone: everything reachable and in order, a dialog that Escape closes and that gives the focus back?" },
+        { "id": "why_not", "weight": 1, "asks": "Does what cannot be pressed or chosen now say why, and what makes it possible?" },
+        { "id": "widget_answers", "weight": 2, "asks": "Does each widget answer one question a person asks several times a day, at every size and without opening the plugin, and is there one for each part of the data that has such a question?" }
       ]
     },
     {
-      "skill": "agent-contracts", "read": ["references/act-or-ask.md"], "look": ["contract", "server"],
+      "area": "assistant", "skill": "agent-contracts", "read": ["references/act-or-ask.md"], "look": ["contract", "server"], "first": "Act \\{|asks|card|left_out",
       "criteria": [
         { "id": "reach", "weight": 3, "asks": "Can the assistant do the first case of the plugin from start to end with these tools, without the screen?" },
+        { "id": "reach_all", "weight": 3, "asks": "Can the assistant read, add, change and remove everything the person can on the screen, and is each `why` in `data` true?" },
         { "id": "ask_before_loss", "weight": 3, "asks": "Does every action that cannot be undone or reaches somebody else show a card first, and nothing else?" },
         { "id": "card_says_what", "weight": 2, "asks": "Does each card show exactly what will change (which rows, how many, to whom), so that a person can say no?" },
         { "id": "left_out_true", "weight": 2, "asks": "Is each reason in `left_out` true, and is nothing left out that a person would ask the assistant for?" },
@@ -24,7 +42,7 @@
       ]
     },
     {
-      "skill": "agent-eval", "look": ["server", "ui", "texts"],
+      "area": "ai", "skill": "agent-eval", "look": ["server", "ui", "texts"], "first": "model|prompt|schema|instruction", "parts": true,
       "criteria": [
         { "id": "says_ai", "weight": 2, "asks": "Where a model reads or writes something, does the person know that it did, and what is sent to it?" },
         { "id": "checks_ai", "weight": 3, "asks": "Is what a model returns checked against its source by code, and shown to the person before it is saved?" },
@@ -33,7 +51,7 @@
       ]
     },
     {
-      "skill": "personal-data-review", "look": ["manifest", "migrations", "server", "texts"],
+      "area": "personal data", "skill": "personal-data-review", "look": ["manifest", "screens", "migrations", "server", "texts"], "first": "secret|https?:|http|file|export|log|model",
       "criteria": [
         { "id": "only_needed", "weight": 3, "asks": "Is only what the plugin uses about people stored, with no identification number, health or belief value that it could do without?" },
         { "id": "leaves_computer", "weight": 3, "asks": "Does the person know before anything about a person leaves the computer, and is `permissions` no wider than that?" },
@@ -41,18 +59,61 @@
       ]
     },
     {
-      "skill": "writing", "look": ["texts", "page", "changelog", "server"],
+      "area": "code", "skill": "pr-workflow", "read": ["references/break-tests.md", "references/finding-verdict.md"], "look": ["measured", "migrations", "server", "ui", "tests"], "parts": true,
+      "criteria": [
+        { "id": "errors_kept", "weight": 3, "asks": "Does every failure stay a failure, in the server and on the screen: none swallowed, or turned into an empty list, a zero or a success?" },
+        { "id": "writes_whole", "weight": 3, "asks": "Are changes that belong together written in one transaction, and does the code settle what a second call or a slow answer does to the same data?" },
+        { "id": "input_checked", "weight": 2, "asks": "Is what comes from the screen, the assistant, files and the network checked for length, range and type before it is stored, and bound to SQL as a parameter?" },
+        { "id": "rule_once", "weight": 2, "asks": "Does each rule, limit and calculation stand in one place, with the common work left to kit/ and not copied or worked out a second time?" },
+        { "id": "tests_catch", "weight": 3, "asks": "Would a test fail if the calculation, the date rule or the approval this plugin stands on were changed, on data where the wrong rule gives another result?" },
+        { "id": "old_data", "weight": 2, "asks": "Does what an earlier version stored still open and keep its meaning, through migrations that only add?" },
+        { "id": "reads_well", "weight": 1, "asks": "Do names and comments say what the code does now, in functions short enough to follow, with nothing left that nothing uses?" }
+      ]
+    },
+    {
+      "area": "speed", "skill": "design-checks", "read": ["references/build-rules.md"], "look": ["measured", "migrations", "server", "ui"], "first": "SELECT|LIMIT|setInterval|setTimeout|spawn|http", "parts": true,
+      "criteria": [
+        { "id": "quick_first", "weight": 2, "asks": "Does the first screen draw what is on the disk, without waiting for the network, a model or a count over everything?" },
+        { "id": "many_entries", "weight": 3, "asks": "With ten thousand entries, does a list still read a bounded part through an index, and draw without one query or one whole redraw for each entry?" },
+        { "id": "long_work_apart", "weight": 2, "asks": "Does work that takes more than a second run apart from the calls of the screen, show how far it is, and end when the person stops it or the app closes?" },
+        { "id": "quiet_idle", "weight": 2, "asks": "Does the plugin do nothing while nobody uses it, apart from what its settings promise, with timers that stop when the screen is hidden?" }
+      ]
+    },
+    {
+      "area": "words", "skill": "writing", "read": ["references/habits.md"], "look": ["texts", "page", "changelog", "server"],
       "criteria": [
         { "id": "plain_words", "weight": 2, "asks": "Would a person outside the trade of software understand every text at the first reading?" },
-        { "id": "page_true", "weight": 3, "asks": "Does the plugin do everything its description and its page promise, and do they leave out nothing that decides whether to install it?" },
         { "id": "natural_ko", "weight": 2, "asks": "Do the Korean texts read as if written in Korean, in one register, and not as a translation?" },
-        { "id": "notes_for_person", "weight": 1, "asks": "Do the notes of this version say what changes for the person, not for the author?" }
+        { "id": "notes_for_person", "weight": 1, "asks": "Do the notes of this version say what changes for the person, not for the author?" },
+        { "id": "says_something", "weight": 2, "asks": "Are the texts free of made-up comparisons, praise without a ground and sentences the person can do nothing with?" },
+        { "id": "same_word", "weight": 1, "asks": "Does one thing have one name on the screen, in the settings, on the cards, on the page and in what the assistant is told?" }
+      ]
+    },
+    {
+      "area": "page", "skill": "copy-with-evidence", "look": ["manifest", "page", "texts", "changelog", "contract", "pictures", "server"],
+      "criteria": [
+        { "id": "who_and_what", "weight": 3, "asks": "Do the name and the description say who does which task with it, so that a person can tell from the list alone whether it is for them?" },
+        { "id": "page_true", "weight": 3, "asks": "Does the plugin do everything its description and its page promise, and do they leave out nothing that decides whether to install it?" },
+        { "id": "before_install", "weight": 3, "asks": "Does the page say what a person needs before it works (a program, an account, a key, something to pay for, a country), what works without it, and what leaves the computer?" },
+        { "id": "promise_backed", "weight": 2, "asks": "Has each number, comparison and promise a ground in the plugin, with its condition beside it?" },
+        { "id": "one_case_shown", "weight": 2, "asks": "Do the pictures and steps follow one real case from its start to its result, in the words the screen uses?" },
+        { "id": "limits_said", "weight": 1, "asks": "Does it say what the plugin does not do, where a person would expect that it does?" },
+        { "id": "short_line", "weight": 1, "asks": "Does `short.title` say in the reader's own words what they get, and do the `steps` show the first case from its start to its result?" }
+      ]
+    },
+    {
+      "area": "video", "skill": "plugin-short", "look": ["video", "page"],
+      "criteria": [
+        { "id": "opens_well", "weight": 2, "asks": "Is the first picture worth stopping at in every language: a line that is read at once, in three rows at most and with no word cut, over a screen that is already filled?" },
+        { "id": "result_seen", "weight": 3, "asks": "Does each step show something being done and what came of it inside the picture, and is the last thing seen before the end the result of the first case?" },
+        { "id": "followed_silent", "weight": 2, "asks": "Can a person who sees it once, without sound, follow it: a title that fits what is done under it, letters large enough and no step that looks like the one before?" },
+        { "id": "shows_true", "weight": 2, "asks": "Does the video show nothing but the plugin at work on made-up data, with no failure, no waiting and no real company, person or price in it?" }
       ]
     }
   ],
   "field": [
     {
-      "skill": "metric-analysis", "look": ["server", "ui", "texts", "screens"],
+      "area": "field", "skill": "metric-analysis", "look": ["server", "ui", "texts", "screens"],
       "criteria": [
         { "id": "number_defined", "weight": 3, "asks": "Does each figure say what it counts, over which period and in which unit or currency?" },
         { "id": "sample_apart", "weight": 2, "asks": "Are made-up, excluded and unfinished entries kept out of the totals, or marked?" },
@@ -61,7 +122,7 @@
       ]
     },
     {
-      "skill": "recurring-briefing", "look": ["server", "texts", "screens"],
+      "area": "field", "skill": "recurring-briefing", "look": ["server", "texts", "screens"],
       "criteria": [
         { "id": "date_true", "weight": 3, "asks": "Are dates, time zones and repeats counted right around midnight, month ends and leap days?" },
         { "id": "not_twice", "weight": 2, "asks": "Does each reminder come once, also after the app was closed at that time?" },
@@ -69,7 +130,7 @@
       ]
     },
     {
-      "skill": "writing", "look": ["server", "ui", "texts"],
+      "area": "field", "skill": "writing", "look": ["server", "ui", "texts"],
       "criteria": [
         { "id": "level_fits", "weight": 2, "asks": "Does the material fit the level the person set, and can they correct what is wrong in it?" },
         { "id": "source_kept", "weight": 3, "asks": "Does what is taught or summarised keep the numbers, names and conditions of its source, with a way back to it?" },
@@ -77,7 +138,7 @@
       ]
     },
     {
-      "skill": "work-records", "look": ["server", "ui", "texts"],
+      "area": "field", "skill": "work-records", "look": ["server", "ui", "texts"],
       "criteria": [
         { "id": "record_backs", "weight": 3, "asks": "Does each statement about a person or a deed rest on an entry that is shown, with nothing filled in?" },
         { "id": "who_when", "weight": 2, "asks": "Does each entry keep who and when, and does a correction leave what stood there before?" },
@@ -85,7 +146,7 @@
       ]
     },
     {
-      "skill": "copy-with-evidence", "look": ["server", "ui", "texts"],
+      "area": "field", "skill": "copy-with-evidence", "look": ["server", "ui", "texts"],
       "criteria": [
         { "id": "claim_backed", "weight": 3, "asks": "Does each claim in the content it makes point at the material it came from?" },
         { "id": "no_invention", "weight": 3, "asks": "Are figures, quotes and reviews that are not in the material refused or marked?" },
@@ -93,7 +154,7 @@
       ]
     },
     {
-      "skill": "customer-comms", "look": ["server", "ui", "texts"],
+      "area": "field", "skill": "customer-comms", "look": ["server", "ui", "texts"],
       "criteria": [
         { "id": "answers_asked", "weight": 3, "asks": "Does a drafted answer rest on the order, product or rule it is about, and say so when that is missing?" },
         { "id": "no_promise", "weight": 3, "asks": "Are refunds, dates and discounts never promised by the draft on its own?" },
@@ -101,7 +162,7 @@
       ]
     },
     {
-      "skill": "research-doc-review", "look": ["server", "ui", "texts"],
+      "area": "field", "skill": "research-doc-review", "look": ["server", "ui", "texts"],
       "criteria": [
         { "id": "rule_cited", "weight": 3, "asks": "Does each check name the rule, form or notice it follows, with its date?" },
         { "id": "missing_shown", "weight": 3, "asks": "Does it show what is still missing or does not agree before the person hands a document in?" },
@@ -109,7 +170,7 @@
       ]
     },
     {
-      "skill": "scenario-playback", "look": ["screens", "ui", "contract"],
+      "area": "field", "skill": "scenario-playback", "look": ["screens", "ui", "contract"],
       "criteria": [
         { "id": "next_day", "weight": 2, "asks": "Is there a reason to come back the next day, and does the screen show what changed since?" },
         { "id": "odd_cases", "weight": 2, "asks": "Are the cases next to the first one drawn: one entry, very many, a very long name, a change of mind halfway?" },

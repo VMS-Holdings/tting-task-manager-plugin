@@ -44,9 +44,9 @@ async function goTask(id) {
 }
 
 function drawMain(force) {
-  if (!S || S.empty) return put('main')
-  const what = isFinding() ? foundView() : U.place === 'trash' ? trashView() : listView()
-  paint('main', drawMain, [what], force === true)
+  const what = !S || S.empty ? null : isFinding() ? foundView() : U.place === 'trash' ? trashView() : listView()
+  what ? paint('main', drawMain, [what], force === true) : put('main')
+  tellPlace()
 }
 function listView() {
   const notes = isNotes(), v = viewNow(), all = notes ? S.notes.all : S.tasks.all

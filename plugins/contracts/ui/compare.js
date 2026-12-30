@@ -22,6 +22,8 @@ async function rvRead(id, v) {
 }
 
 let cmpOnly = false
+/** What is compared, with the versions the person picked. */
+let cmpArgs = null
 /** A table comes as words with a tab between cells and a line end between rows. */
 function cmpTable(diff) {
   const rows = [[[]]]
@@ -36,6 +38,7 @@ SCREENS.compare = {
     const last = r.versions.at(-1).n
     args.b ??= last
     args.a ??= r.versions.at(-2)?.n ?? last
+    cmpArgs = args
     return { r, d: await call('reviews.compare', { id: args.id, a: args.a, b: args.b }) }
   },
   draw({ r, d }, args) {

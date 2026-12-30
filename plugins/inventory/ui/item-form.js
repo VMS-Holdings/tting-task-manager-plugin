@@ -249,6 +249,7 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
       if (now && now.rev !== form.item.rev && !form.dirty()) drawForm(root, id)
       else form.sync()
     },
+    typed: () => !!form?.dirty(),
     guard: () => !form?.dirty() || Goods.askLeave(),
   }
 })()
@@ -392,6 +393,7 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
   PAGES.options = {
     draw: (root) => (o.step === 1 ? firstStep : secondStep)(root),
     refresh() {},
+    typed: () => busySaving || dirty(),
     async guard() {
       if (busySaving) return false
       if (dirty() && !await Goods.askLeave()) return false

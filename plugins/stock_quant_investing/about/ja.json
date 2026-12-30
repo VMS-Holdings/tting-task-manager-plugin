@@ -1,4 +1,5 @@
 {
+  "short": { "title": "銘柄ごとに、評価とその理由を表示" },
   "screens": {
     "main": {
       "title": "米国",

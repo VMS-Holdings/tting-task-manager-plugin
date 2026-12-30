@@ -1,24 +1,25 @@
 //! Pictures of products. The screen makes them small enough before it hands them over.
 use crate::app::App;
 use crate::db;
+use crate::hosting;
+use crate::market::Shop;
 use crate::market::naver::Naver;
-use crate::net::{Body, Req};
-use crate::rpc::{Bad, Out, Rpc, n, s, user};
+use crate::net::Req;
+use crate::reg::{PhotoHost, Seller};
+use crate::rpc::{Bad, Fault, Out, Rpc, n, s, user};
+use crate::stores;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
-use rusqlite::params;
+use rusqlite::{Connection, params};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::time::Duration;
 
 const MAX_BYTES: usize = 10 << 20;
 /// A picture is dropped when nothing has used it for this long.
 const UNUSED: i64 = 24 * 60 * 60;
-const TTING: &str = "https://api.tting.ai/v1/task-manager/photos";
-/// The app may have to renew the sign-in first.
-const TOKEN_WAIT: Duration = Duration::from_secs(40);
 
 pub fn dir(app: &App) -> PathBuf {
     app.data().join("photos")
@@ -40,8 +41,16 @@ fn data_url(bytes: &[u8]) -> Out<String> {
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
+pub fn is_picture(bytes: &[u8]) -> bool {
+    kind(bytes).is_some()
+}
+
+pub fn decoded(b64: &str) -> Out<Vec<u8>> {
+    STANDARD.decode(b64).map_err(|_| user("error.photo"))
+}
+
 pub fn bytes_of(url: &str) -> Out<Vec<u8>> {
-    let b = url.split_once("base64,").and_then(|(_, b)| STANDARD.decode(b).ok()).ok_or_else(|| user("error.photo"))?;
+    let b = decoded(url.split_once("base64,").ok_or_else(|| user("error.photo"))?.1)?;
     if b.len() > MAX_BYTES { Err(user("error.photo_big")) } else { Ok(b) }
 }
 
@@ -78,7 +87,7 @@ pub fn get(app: &App, args: &Value) -> Rpc {
 pub fn thumbs(app: &App, args: &Value) -> Rpc {
     let ids: Vec<i64> = args["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
     let c = app.db()?;
-    let rows = ids.iter().filter_map(|id| db::one(&c, "SELECT id, w, h, thumb FROM photos WHERE id = ?1", [id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "w": r.get::<_, i64>(1)?, "h": r.get::<_, i64>(2)?, "thumb": r.get::<_, String>(3)? }))).transpose());
+    let rows = ids.iter().filter_map(|id| db::one(&c, "SELECT id, w, h, thumb, public_url FROM photos WHERE id = ?1", [id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "w": r.get::<_, i64>(1)?, "h": r.get::<_, i64>(2)?, "thumb": r.get::<_, String>(3)?, "address": r.get::<_, String>(4)? }))).transpose());
     Ok(json!({ "photos": rows.collect::<rusqlite::Result<Vec<_>>>()? }))
 }
 
@@ -101,17 +110,17 @@ pub fn fetch(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "data": data_url(&r.body)? }))
 }
 
-fn addresses(app: &App, column: &str, ids: &[i64], mut upload: impl FnMut(&str, &str, &[u8]) -> Result<String, Bad>) -> Result<Vec<String>, Bad> {
+pub fn at_naver(app: &App, naver: &Naver<'_>, ids: &[i64]) -> Result<Vec<String>, Bad> {
     ids.iter()
         .map(|id| {
-            let kept: Option<String> = db::one(&app.db()?, &format!("SELECT {column} FROM photos WHERE id = ?1"), [id], |r| r.get(0))?;
+            let kept: Option<String> = db::one(&app.db()?, "SELECT url FROM photos WHERE id = ?1", [id], |r| r.get(0))?;
             match kept.ok_or_else(|| user("error.photo_gone"))? {
                 url if !url.is_empty() => Ok(url),
                 _ => {
                     let bytes = read(app, *id)?;
                     let (ext, mime) = kind(&bytes).ok_or_else(|| user("error.photo"))?;
-                    let url = upload(&format!("{id}.{ext}"), mime, &bytes)?;
-                    app.db()?.execute(&format!("UPDATE photos SET {column} = ?2 WHERE id = ?1"), params![id, url])?;
+                    let url = naver.upload(&format!("{id}.{ext}"), mime, &bytes)?;
+                    app.db()?.execute("UPDATE photos SET url = ?2 WHERE id = ?1", params![id, url])?;
                     Ok(url)
                 }
             }
@@ -119,52 +128,81 @@ fn addresses(app: &App, column: &str, ids: &[i64], mut upload: impl FnMut(&str, 
         .collect()
 }
 
-pub fn at_naver(app: &App, naver: &Naver<'_>, ids: &[i64]) -> Result<Vec<String>, Bad> {
-    addresses(app, "url", ids, |name, mime, bytes| Ok(naver.upload(name, mime, bytes)?))
-}
-
-/// Public addresses at tting. They belong to the photo, not to a store, so no store needs another one to be connected.
-pub fn at_tting(app: &App, ids: &[i64]) -> Result<Vec<String>, Bad> {
-    let mut token = None;
-    addresses(app, "public_url", ids, |_, mime, bytes| {
-        if token.is_none() {
-            token = Some(tting_token(app)?);
+/// Addresses anyone can open, at the place the seller chose. They belong to the photo, so no other store has to be connected for them.
+pub fn at_place(app: &App, ids: &[i64]) -> Result<Vec<String>, Bad> {
+    let seller = Seller::load(&app.db()?)?;
+    match (seller.photo_place.as_str(), &seller.photo_host) {
+        ("naver", _) => {
+            let store = stores::all(&app.db()?)?.into_iter().find(|s| s.market == "naver" && s.state == "ok").ok_or_else(|| user("error.need_photo_place"))?;
+            match stores::open(app, store.id)?.1 {
+                Shop::Naver(naver) => at_naver(app, &naver, ids),
+                Shop::Coupang(_) => Err(user("error.need_photo_place").into()),
+            }
         }
-        Ok(publish(app, token.as_deref().unwrap_or_default(), mime, bytes)?)
-    })
-}
-
-/// The tting account this computer is signed in to. The app keeps it fresh, so it is asked for each time and never kept.
-fn tting_token(app: &App) -> Out<String> {
-    let reply = app.host.ask("host.oauth_token", json!({ "provider": "tting" }), TOKEN_WAIT).map_err(|e| user(if e == "not_connected" { "error.need_tting" } else { "error.tting" }))?;
-    reply["access_token"].as_str().filter(|t| !t.is_empty()).map(String::from).ok_or_else(|| user("error.need_tting"))
-}
-
-pub fn tting(app: &App) -> Rpc {
-    Ok(json!({ "signed_in": tting_token(app) != Err(user("error.need_tting")) }))
-}
-
-fn publish(app: &App, token: &str, mime: &str, bytes: &[u8]) -> Out<String> {
-    let ask = |url: String, body: Body| match app.http.send(Req::new("POST", url, body).header("Authorization", format!("Bearer {token}"))) {
-        Ok(r) if matches!(r.status, 200 | 201) => Ok(r.json()),
-        Ok(r) => {
-            eprintln!("photo at tting: {}", r.status);
-            Err(user(match r.status {
-                401 | 403 => "error.need_tting",
-                413 => "error.photo_big",
-                429 => "error.tting_busy",
-                _ => "error.tting",
-            }))
-        }
-        Err(_) => Err(user("error.tting")),
-    };
-    let opened = ask(TTING.into(), Body::Json(json!({ "contentType": mime, "size": bytes.len() })))?;
-    let sent = app.http.send(Req::new("PUT", s(&opened, "uploadUrl"), Body::Bytes(mime.into(), bytes.to_vec())));
-    if !sent.is_ok_and(|r| r.status == 200) {
-        return Err(user("error.tting"));
+        ("ftp", Some(host)) => at_host(app, host, ids),
+        ("paste", _) => ids.iter().map(|id| Ok(Some(public_url(app, *id)?).filter(|u| !u.is_empty()).ok_or_else(|| user("error.need_address"))?)).collect(),
+        _ => Err(user("error.need_photo_place").into()),
     }
-    let url = s(&ask(format!("{TTING}/{}/complete", s(&opened, "fileId")), Body::None)?, "url");
-    if url.starts_with("https://") { Ok(url) } else { Err(user("error.tting")) }
+}
+
+fn public_url(app: &App, id: i64) -> Out<String> {
+    db::one(&app.db()?, "SELECT public_url FROM photos WHERE id = ?1", [id], |r| r.get(0))?.ok_or_else(|| user("error.photo_gone"))
+}
+
+fn keep_public(app: &App, id: i64, url: &str) -> Out<()> {
+    app.db()?.execute("UPDATE photos SET public_url = ?2 WHERE id = ?1", params![id, url])?;
+    Ok(())
+}
+
+/// Named by what is in it, so a photo sent twice stays one file and never replaces another.
+fn at_host(app: &App, host: &PhotoHost, ids: &[i64]) -> Result<Vec<String>, Bad> {
+    let (mut urls, mut files, mut fresh) = (vec![], vec![], vec![]);
+    for id in ids {
+        let kept = public_url(app, *id)?;
+        if made_at(host, &kept) {
+            urls.push(kept);
+            continue;
+        }
+        let bytes = read(app, *id)?;
+        let (ext, _) = kind(&bytes).ok_or_else(|| user("error.photo"))?;
+        let sum: String = Sha256::digest(&bytes).iter().take(12).map(|b| format!("{b:02x}")).collect();
+        let name = format!("{sum}.{ext}");
+        let url = format!("{}/{name}", host.web);
+        files.push((name, bytes));
+        fresh.push((*id, url.clone()));
+        urls.push(url);
+    }
+    if !files.is_empty() {
+        app.ftp.put(&hosting::login(app, host)?, &files).map_err(Fault::from)?;
+    }
+    if Seller::load(&app.db()?)?.photo_host.as_ref() == Some(host) {
+        fresh.iter().try_for_each(|(id, url)| keep_public(app, *id, url))?;
+    }
+    Ok(urls)
+}
+
+/// Whether `at_host` gave this address, and not the seller.
+fn made_at(host: &PhotoHost, url: &str) -> bool {
+    url.strip_prefix(&host.web).and_then(|u| u.strip_prefix('/')?.split_once('.')).is_some_and(|(name, _)| name.len() == 24 && name.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Forgets the addresses `at_host` made, so the photos go up again.
+pub fn forget(c: &Connection, host: &PhotoHost) -> Out<()> {
+    let all: Vec<(i64, String)> = db::all(c, "SELECT id, public_url FROM photos WHERE public_url <> ''", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    for (id, _) in all.iter().filter(|(_, url)| made_at(host, url)) {
+        c.execute("UPDATE photos SET public_url = '' WHERE id = ?1", [id])?;
+    }
+    Ok(())
+}
+
+/// Addresses the seller wrote, by photo.
+pub fn paste(app: &App, args: &Value) -> Rpc {
+    let typed: Vec<(i64, &str)> = args["addresses"].as_object().into_iter().flatten().filter_map(|(id, url)| Some((id.parse().ok()?, url.as_str()?))).collect();
+    if typed.iter().any(|(_, url)| !hosting::is_address(url)) {
+        return Err(user("error.photo_address"));
+    }
+    typed.iter().try_for_each(|(id, url)| keep_public(app, *id, url))?;
+    Ok(Value::Null)
 }
 
 /// Documents name their pictures under `photo` (one) and `photos` (a list).

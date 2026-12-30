@@ -1,6 +1,6 @@
 {
   "id": "seller_manager",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",
@@ -14,7 +14,7 @@
   "app": { "icon": "chart-column", "tile": "green", "dock": true, "window": { "width": 1080, "height": 720 } },
   "slots": [],
   "settings": [],
-  "requires": { "plugins": [], "mcp": [{ "provider": "tting" }] },
+  "requires": { "plugins": [], "mcp": [] },
   "permissions": {
     "network": ["*"],
     "filesystem": ["data"],

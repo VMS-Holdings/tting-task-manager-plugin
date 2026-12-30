@@ -4,7 +4,7 @@ const assist = (() => {
   const render = () => app.render('assist')
   const S = {
     tab: 'alerts', ov: null, busy: false, scope: null, pop: null,
-    alertId: null, asking: false, input: { metric: '', question: '' }, rec: null, edit: null, asks: [],
+    alertId: null, auto: null, asking: false, input: { metric: '', question: '' }, rec: null, edit: null, asks: [],
     dsel: null, jstatus: 'pending', jdata: null, dEdit: null, dFields: null, dError: '', objects: null, addingChoice: false,
     ideas: { metric: '', question: '', extra: [] }, ideasRec: null, ideasPast: [], ideasScope: null,
   }
@@ -29,7 +29,10 @@ const assist = (() => {
       if (S.tab === 'alerts') {
         S.asks = (await call('recs', { kind: 'recommend', limit: 100 })).recs.filter((r) => !r.source.alert)
         const list = alerts.S.list ?? []
-        if (!S.alertId && !S.asking && list.length) await pick((list.find((a) => a.status === 'new') ?? list[0]).id)
+        if (!S.alertId && !S.asking && list.length) {
+          S.auto = (list.find((a) => a.status === 'new') ?? list[0]).id
+          await pick(S.auto)
+        }
       }
       if (S.tab === 'repeat') await loadJudgments()
       if (S.tab === 'ideas' && !S.ideasRec) await loadIdeas()
@@ -214,7 +217,7 @@ const assist = (() => {
       h('div', { class: 'row end' }, btn('', t('ui.get_recs'), startRec, { disabled: S.busy || waitingFor(S.rec) })))
   }
   function viewAlerts() {
-    const a = S.alertId ? [...(alerts.S.list ?? []), ...alerts.S.fresh].find((x) => x.id === S.alertId) : null
+    const a = alerts.known(S.alertId)
     let right
     if (S.asking) right = [viewAskForm(), S.rec ? viewRec() : null]
     else if (a) right = [alerts.viewAlert(a), alerts.watches(a.kind) ? viewRec() : null]
@@ -431,18 +434,46 @@ const assist = (() => {
   }
 
   // ---------- the tab ----------
+  let opening = null
   function open(tab) {
     S.tab = tab
     S.pop = null
-    if (tab === 'repeat') { S.jdata = null; loadJudgments(true).then(render) }
-    if (tab === 'ideas') loadIdeas().then(render)
+    if (tab === 'repeat') { S.jdata = null; opening = loadJudgments(true).then(render) }
+    if (tab === 'ideas') opening = loadIdeas().then(render)
     if (tab === 'alerts') watchRec()
     if (tab === 'tasks') cx.refreshTasks()
   }
   /** Asks about a metric from another tab. */
-  function about(metric) {
+  const about = (metric) => app.step(() => {
     app.open('act', 'alerts')
     openAsk(null, { metric, question: '' })
+  })
+  /** What is open on the tab, as the end of its place. */
+  function place() {
+    if (S.tab === 'repeat') return [itemPlace('decision', S.dsel, decisions())]
+    if (S.tab === 'ideas') return [itemPlace('idea', S.ideasRec?.id, S.ideasPast)]
+    if (S.asking) return [S.rec ? itemPlace('ask', S.rec.id) : 'ask']
+    return [S.alertId !== S.auto && itemPlace('alert', S.alertId)]
+  }
+  /** Opens what a place of the tab on the screen names. */
+  async function lead(parts) {
+    if (S.tab === 'repeat') {
+      const id = itemOrFirst(itemIn(parts, 'decision'), decisions())
+      await opening
+      if (id !== S.dsel) { S.dsel = id; S.jdata = null; S.addingChoice = false; await loadJudgments(true) }
+    } else if (S.tab === 'ideas') {
+      await opening
+      const id = itemOrFirst(itemIn(parts, 'idea'), S.ideasPast)
+      if (id && id !== S.ideasRec?.id) { S.ideasRec = S.ideasPast.find((x) => x.id === id); fillIdeas(S.ideasRec) }
+    } else {
+      const alert = itemIn(parts, 'alert'), ask = itemIn(parts, 'ask')
+      if (parts[0] === 'ask') return !S.asking || S.rec ? openAsk(null) : null
+      if (ask && S.asking && S.rec?.id === ask) return
+      const rec = ask && await call('rec', { id: ask }).catch(() => null)
+      if (rec) return openAsk(rec)
+      if (alert && await alerts.find(alert).catch(() => null)) return alert === S.alertId ? null : pick(alert)
+      if (S.asking || S.alertId !== S.auto) { S.asking = false; S.alertId = null; await refresh() }
+    }
   }
   function view() {
     if (!S.ov || !alerts.S.ov) return { body: loading() }
@@ -465,5 +496,5 @@ const assist = (() => {
     render()
   }
   const editing = () => S.edit || S.dEdit || S.pop
-  return { view, open, refresh, pick, about, escape, editing }
+  return { S, view, open, refresh, pick, about, escape, editing, place, lead }
 })()

@@ -74,12 +74,67 @@ async function render(again = false) {
   if (at) putScrolls(at)
   if (focus) byId(focus)?.focus({ preventScroll: true })
   screen.shown?.(page, data, args)
+  markPlace(placeOf())
 }
 const refresh = () => render(true)
 /** Runs a change, then reads everything again. */
 async function run(work) { const out = await act(work); await refresh(); return out }
 /** What the question panel starts with on this screen. */
 const askScope = () => (R.name === 'list' && R.args.folder ? { kind: 'folder', id: R.args.folder } : { kind: 'all' })
+
+// ---------- where the person is, for the app's back and forward ----------
+// `list-12/detail-7/review-5`: a screen and what was opened from it, one after the other. Behind the name is what it shows, or its tab.
+const TABBED = { alerts: [Alerts, 'set', 'sent'], intake: [Intake, 'file', 'write', 'none'], renew: [Renew, 'wait', 'done'], settings: [Sets, ...SET_TABS] }
+/** The app keeps no longer way than 500 letters. */
+const LONGEST = 30
+const shows = ({ name, args }) => (name === 'list' ? args.folder ?? (args.mark ? 'p' + args.mark : args.party != null ? 'p' + partyMark(args.party) : null) : name === 'alerts' ? args.edit ?? args.add : name === 'talk' ? args.chat : args.id) ?? null
+const stepName = (s) => [s.name, shows(s) ?? TABBED[s.name]?.[0].tab].filter((x) => x != null).join('-')
+/** The screens with a way back of their own, and before them the one they came from. */
+function trail(all = [...past, R]) {
+  let from = all.length - 1
+  while (from > 0 && all.length - from < LONGEST && (SCREENS[all[from].name].full || all[from].name === 'rules' || all[from].args.edit || all[from].args.add)) from--
+  return all.slice(from)
+}
+const placeOf = (all) => [...trail(all).map(stepName), !all && R.name === 'review' && RV?.card === 'issue' && rvIssue() && 'issue-' + RV.issue].filter(Boolean).join('/')
+function stepOf(word) {
+  const [, name, what] = /^([a-z]+)(?:-(\w+))?$/.exec(word) ?? []
+  if (!Object.hasOwn(SCREENS, name ?? '')) return null
+  if (TABBED[name]?.slice(1).includes(what)) return { name, args: {}, tab: what }
+  if (what == null) return { name, args: {} }
+  if (name === 'list') return { name, args: what[0] === 'p' ? { mark: what.slice(1) } : { folder: Number(what) } }
+  if (name === 'alerts') return { name, args: Number(what) ? { edit: Number(what) } : { add: what } }
+  if (name === 'compare' && cmpArgs?.id === Number(what)) return { name, args: cmpArgs }
+  return { name, args: { [name === 'talk' ? 'chat' : 'id']: Number(what) } }
+}
+/** Closes what lies over the screen, as Esc does. False when the person stays in it. */
+async function uncover() {
+  closePop(false)
+  for (const box of [...document.querySelectorAll('.drawer, dialog[open]')].reverse()) { await box.shut(false); if (box.isConnected) return false }
+  return true
+}
+let leads = 0
+onPlace(async (at) => {
+  const mine = ++leads, words = at.split('/'), issue = Number(/^issue-(\d+)$/.exec(words.at(-1))?.[1]) || null
+  if (issue) words.pop()
+  let steps = words.map(stepOf)
+  if (steps.includes(null)) steps = [{ name: 'home', args: {} }]
+  const bare = (all) => all.map((s) => [s.name, shows(s)].join('-')).join('/')
+  // Another tab, or another item of the open review: the person has not left the screen.
+  const here = S && bare(steps) === bare(trail())
+  if (S && !((await uncover()) && (here || !SCREENS[R.name].leave || (await SCREENS[R.name].leave())))) return markPlace(placeOf())
+  if (mine !== leads) return
+  for (const s of steps) if (s.tab) TABBED[s.name][0].tab = s.tab
+  if (here && RV && R.name === 'review') return rvLed(issue)
+  if (here) return refresh()
+  // One step back is the plugin's own step back.
+  const last = past.length > 0 && placeOf(past) === at ? past.pop() : null
+  if (!last) past.splice(0, past.length, ...steps.slice(0, -1))
+  const { name, args } = last ?? steps.at(-1)
+  R = { name, args: issue ? { ...args, issue } : args }
+  if (!S) return
+  await render()
+  if (last?.scroll) putScrolls(last.scroll)
+})
 
 // ---------- the frame ----------
 function side(on, args) {
@@ -137,6 +192,8 @@ function setTheme(m) {
 addEventListener('message', (e) => {
   if (e.source !== parent) return
   const m = e.data || {}
+  // First: with `init` it says which screen is drawn.
+  placeFrom(m)
   if (m.kind === 'init') {
     lang = m.lang || 'en'
     messages = m.locale_messages || {}

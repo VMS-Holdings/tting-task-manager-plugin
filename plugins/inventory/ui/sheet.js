@@ -608,6 +608,7 @@ const Sheet = (() => {
   PAGES.sheet = {
     draw,
     refresh() { if (!F?.el) return; marks(); totals(); if (past()) check() },
+    typed: () => !!F?.busy || dirty(),
     async guard() {
       if (F?.busy) return false
       if (!dirty()) return true

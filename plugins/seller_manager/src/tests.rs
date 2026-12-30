@@ -1,5 +1,6 @@
 use crate::app::App;
 use crate::host::StandIn;
+use crate::hosting::{self, Fail, Ftp, Login};
 use crate::market::{coupang, naver};
 use crate::net::{Body, Http, Req, Resp, Silent};
 use crate::rpc::{lock, user};
@@ -18,7 +19,8 @@ struct Mock(Answer);
 impl Http for Mock {
     fn send(&self, req: Req) -> Result<Resp, Silent> {
         let (status, body) = (lock(&self.0))(&req);
-        if status == 0 { Err(Silent { maybe: true }) } else { Ok(Resp { status, kind: "application/json".into(), body: body.to_string().into_bytes() }) }
+        let picture = body.as_str().and_then(|b| crate::photos::bytes_of(b).ok());
+        if status == 0 { Err(Silent { maybe: true }) } else { Ok(Resp { status, kind: "application/json".into(), body: picture.unwrap_or_else(|| body.to_string().into_bytes()) }) }
     }
 }
 
@@ -27,15 +29,46 @@ struct Bench {
     answer: Answer,
     secrets: Arc<Mutex<HashMap<String, String>>>,
     notices: Arc<Mutex<Vec<Value>>>,
+    hosting: Hosting,
+}
+
+/// What went up to the seller's hosting, and what it says to the next one.
+#[derive(Clone, Default)]
+struct Hosting(Arc<Mutex<(Vec<String>, Option<Fail>)>>);
+
+impl Hosting {
+    fn names(&self) -> Vec<String> {
+        lock(&self.0).0.clone()
+    }
+}
+
+impl Ftp for Hosting {
+    fn put(&self, to: &Login, files: &[(String, Vec<u8>)]) -> Result<(), Fail> {
+        assert_eq!((to.host.user.as_str(), to.pass.as_str()), ("shop", " p w "));
+        let mut h = lock(&self.0);
+        h.1.take().map_or(Ok(()), Err)?;
+        h.0.extend(files.iter().map(|f| f.0.clone()));
+        Ok(())
+    }
+
+    fn remove(&self, _: &Login, name: &str) -> Result<(), Fail> {
+        lock(&self.0).0.retain(|n| n != name);
+        Ok(())
+    }
+}
+
+fn host_args() -> Value {
+    json!({ "name": "", "ftp": "ftp.shop.example", "user": "shop", "pass": " p w ", "dir": "/goods", "web": "https://img.shop.example/goods/" })
 }
 
 impl Bench {
     fn new() -> Bench {
         static N: AtomicU64 = AtomicU64::new(0);
         let answer: Answer = Arc::new(Mutex::new(Box::new(works)));
+        let hosting = Hosting::default();
         let db = std::env::temp_dir().join(format!("seller-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed))).join("t.sqlite");
         let _ = std::fs::remove_file(&db);
-        let app = App::at(Box::new(Mock(answer.clone())), db);
+        let app = App::at(Box::new(Mock(answer.clone())), Box::new(hosting.clone()), db);
         let secrets: Arc<Mutex<HashMap<String, String>>> = Arc::default();
         let notices: Arc<Mutex<Vec<Value>>> = Arc::default();
         let (kept, told) = (secrets.clone(), notices.clone());
@@ -50,7 +83,6 @@ impl Bench {
                     };
                     Ok(json!({}))
                 }
-                "host.oauth_token" => Ok(json!({ "access_token": "tting-token" })),
                 _ => {
                     lock(&told).push(p.clone());
                     Ok(Value::Null)
@@ -58,7 +90,7 @@ impl Bench {
             }
         });
         *lock(&app.host.stand_in) = Some(host);
-        Bench { app, answer, secrets, notices }
+        Bench { app, answer, secrets, notices, hosting }
     }
 
     fn answers(&self, f: impl Fn(&Req) -> (u16, Value) + Send + Sync + 'static) {
@@ -377,6 +409,9 @@ mod work {
     /// Both marketplaces, remembering what was sent to them.
     #[derive(Default)]
     struct Market {
+        hosting: Hosting,
+        /// The hosting has a picture for photos that are not there.
+        shows_missing: bool,
         /// `METHOD path` and body of everything that changes something.
         sent: Vec<(String, Value)>,
         naver_product: Option<Value>,
@@ -392,7 +427,6 @@ mod work {
         /// Another product with the same code was made and deleted before.
         deleted: bool,
         pictures: usize,
-        at_tting: usize,
         orders: Vec<Value>,
         sheets: Vec<Value>,
         /// One Naver category, and the certificates Coupang knows in its own.
@@ -418,16 +452,7 @@ mod work {
             }
             self.keep(r.method, &path, &body);
             let v = match path.as_str() {
-                "v1/task-manager/photos" => {
-                    self.at_tting += 1;
-                    assert!(r.headers.contains(&("Authorization", "Bearer tting-token".into())));
-                    return (201, json!({ "fileId": format!("f{}", self.at_tting), "uploadUrl": format!("https://s3.example/put/{}", self.at_tting) }));
-                }
-                p if p.starts_with("put/") => {
-                    assert!(r.headers.is_empty() && matches!(&r.body, Body::Bytes(kind, _) if kind == "image/png"), "the upload address gets the photo and no key");
-                    Value::Null
-                }
-                p if p.starts_with("v1/task-manager/photos/") && p.ends_with("/complete") && r.headers.contains(&("Authorization", "Bearer tting-token".into())) => json!({ "url": format!("https://cdn.tting.ai/v1/files/public/{}", path.split('/').nth(3).unwrap()) }),
+                p if p.starts_with("goods/") => if self.shows_missing || self.hosting.names().iter().any(|n| p.ends_with(n) && !p.contains("no-")) { json!(PIXEL) } else { Value::Null },
                 p if p.ends_with("product-images/upload") => {
                     self.pictures += 1;
                     json!({ "images": [{ "url": format!("https://shop-phinf.pstatic.net/{}.png", self.pictures) }] })
@@ -529,12 +554,13 @@ mod work {
         let b = Bench::new();
         b.call("stores.connect", naver_args());
         b.call("stores.connect", coupang_args());
-        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, ..Default::default() }));
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, hosting: b.hosting.clone(), ..Default::default() }));
         let m = market.clone();
         b.answers(move |r| lock(&m).answer(r));
         for id in ["register", "page", "sell"] {
             b.call("features.set", json!({ "id": id, "on": true }));
         }
+        b.call("photos.host", host_args());
         (b, market)
     }
 
@@ -582,17 +608,20 @@ mod work {
         assert_eq!((&i["itemName"], &i["salePrice"], &i["maximumBuyCount"]), (&json!("그레이"), &json!(21000), &json!(3)));
         assert_eq!(i["attributes"], json!([{ "attributeTypeName": "색상", "attributeValueName": "그레이" }, { "attributeTypeName": "수량", "attributeValueName": "1개" }]));
         assert_eq!(i["notices"].as_array().unwrap().iter().map(|n| n["content"].as_str().unwrap()).collect::<Vec<_>>(), ["캔버스 빨래 바구니", "02-000-0000", crate::reg::SEE_PAGE]);
-        assert_eq!(i["images"][0]["vendorPath"], "https://cdn.tting.ai/v1/files/public/f1");
+        assert_eq!(i["images"][0]["vendorPath"], format!("https://img.shop.example/goods/{}", b.hosting.names()[0]));
         b.call("reg.send", json!({ "id": id, "store": 2 }));
-        let m = lock(&m);
-        assert_eq!((m.pictures, m.at_tting), (1, 1), "one picture goes up once to each");
+        assert_eq!((lock(&m).pictures, b.hosting.names().len()), (1, 1), "one picture goes up once to each");
+    }
+
+    fn market_of(b: &Bench) -> String {
+        b.store()["market"].as_str().unwrap().into()
     }
 
     /// A bench with one store only. Its number is 1.
     fn alone(keys: Value) -> (Bench, Arc<Mutex<Market>>, i64) {
         let b = Bench::new();
         b.call("stores.connect", keys);
-        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, ..Default::default() }));
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, hosting: b.hosting.clone(), ..Default::default() }));
         let m = market.clone();
         b.answers(move |r| lock(&m).answer(r));
         for id in ["register", "page", "sell"] {
@@ -600,6 +629,9 @@ mod work {
         }
         let id = product(&b);
         b.call("seller.save", json!({ "seller": { "wing_ids": { "1": "wing" } } }));
+        if market_of(&b) == "coupang" {
+            b.call("photos.host", host_args());
+        }
         (b, market, id)
     }
 
@@ -618,27 +650,130 @@ mod work {
             }
             let m = lock(&m);
             assert!(!m.sent.iter().any(|s| s.0.split(' ').nth(1).unwrap().starts_with(other)), "nothing goes to the other one");
-            assert_eq!(m.at_tting, if other == "external/" { 2 } else { 0 });
+            assert_eq!(b.hosting.names().len(), if other == "external/" { 2 } else { 0 });
         }
+    }
+
+    fn made(m: &Arc<Mutex<Market>>) -> Option<Value> {
+        lock(m).sent.iter().rev().find(|s| s.0.ends_with("marketplace/seller-products")).map(|s| s.1.clone())
+    }
+
+    fn place(b: &Bench, place: &str) {
+        b.call("seller.save", json!({ "seller": { "photo_place": place } }));
     }
 
     #[test]
     fn coupang_waits_for_the_photos_to_have_addresses() {
         let (b, m, id) = alone(coupang_args());
-        let made = |m: &Arc<Mutex<Market>>| lock(m).sent.iter().any(|s| s.0.ends_with("marketplace/seller-products"));
-        for (path, status, why) in [("task-manager/photos", 401, "need_tting"), ("task-manager/photos", 429, "tting_busy"), ("task-manager/photos", 404, "tting"), ("s3.example", 403, "tting"), ("/complete", 502, "tting")] {
-            lock(&m).next.push((path, status, json!({})));
-            assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user(format!("error.{why}")));
-            assert!(!made(&m), "no product without its photos: {path} {status}");
+        let send = || b.app.call("reg.send", &json!({ "id": id, "store": 1 }));
+        for (fail, why) in [(Fail::Offline, "host_offline"), (Fail::Plain, "host_plain"), (Fail::Cert, "host_cert"), (Fail::Login, "host_login"), (Fail::Folder, "host_folder"), (Fail::Refused, "host_refused")] {
+            lock(&b.hosting.0).1 = Some(fail);
+            assert_eq!(send().unwrap_err(), user(format!("error.{why}")));
         }
-        let with = lock(&b.app.host.stand_in).clone().unwrap();
-        let without = with.clone();
-        *lock(&b.app.host.stand_in) = Some(Arc::new(move |method, p| if method == "host.oauth_token" { Err("not_connected".into()) } else { without(method, p) }));
-        assert_eq!(b.call("photos.tting", json!({}))["signed_in"], false);
-        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.need_tting"));
-        *lock(&b.app.host.stand_in) = Some(with);
-        assert_eq!(b.call("photos.tting", json!({}))["signed_in"], true);
-        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 }))["ok"], true);
+        for (chosen, why) in [("", "need_photo_place"), ("naver", "need_photo_place"), ("paste", "need_address")] {
+            place(&b, chosen);
+            assert_eq!(send().unwrap_err(), user(format!("error.{why}")));
+        }
+        assert_eq!(made(&m), None, "no product without its photos");
+        let photo = b.call("reg.get", json!({ "id": id }))["body"]["photos"][0].to_string();
+        for bad in ["ftp://a.com/1.jpg", "https://a.com", "https://localhost/1.jpg", "https://a.com:8080/1.jpg", "https://a:b@a.com/1.jpg", "https://a.com/1 2.jpg", &format!("https://a.com/{}", "1".repeat(200))] {
+            assert_eq!(b.app.call("photos.paste", &json!({ "addresses": { &photo: bad } })).unwrap_err(), user("error.photo_address"), "{bad}");
+        }
+        b.call("photos.paste", json!({ "addresses": { &photo: "https://a.com/1.jpg" } }));
+        assert_eq!(b.call("photos.thumbs", json!({ "ids": [photo.parse::<i64>().unwrap()] }))["photos"][0]["address"], "https://a.com/1.jpg");
+        send().unwrap();
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], "https://a.com/1.jpg");
+        // The hosting again: an address from somewhere else does not count as there.
+        place(&b, "ftp");
+        send().unwrap();
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], format!("https://img.shop.example/goods/{}", b.hosting.names()[0]));
+    }
+
+    #[test]
+    fn photos_for_coupang_can_be_at_naver_without_a_product_there() {
+        let (b, m) = bench();
+        let id = product(&b);
+        place(&b, "naver");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], "https://shop-phinf.pstatic.net/1.png");
+        assert_eq!((b.hosting.names().len(), lock(&m).sent.iter().any(|s| s.0.ends_with("external/v2/products"))), (0, false));
+    }
+
+    #[test]
+    fn a_send_that_counted_as_cut_off_leaves_the_next_one_alone() {
+        for (next, left) in [("state = 'unsure'", None), ("state = 'wait', market_no = '900', sent_at = sent_at + 1000", Some("wait")), ("sent_at = sent_at + 1000", Some("sending"))] {
+            let (b, m, id) = alone(coupang_args());
+            let (app, market) = (b.app.clone(), m.clone());
+            b.answers(move |r| {
+                if r.url.contains("external-vendor-sku-codes") {
+                    app.db().unwrap().execute(&format!("UPDATE listings SET {next}"), []).unwrap();
+                }
+                lock(&market).answer(r)
+            });
+            assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.sending"));
+            assert_eq!(made(&m), None);
+            assert_eq!(b.call("reg.get", json!({ "id": id }))["listings"][0]["state"].as_str(), left);
+        }
+    }
+
+    #[test]
+    fn photos_go_up_again_when_the_hosting_changes() {
+        let (b, m, id) = alone(coupang_args());
+        let send = || b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap();
+        send();
+        send();
+        assert_eq!(b.hosting.names().len(), 1);
+        let mut other = host_args();
+        other["ftp"] = json!("ftp.other.example");
+        b.call("photos.host", other);
+        send();
+        assert_eq!(b.hosting.names().len(), 2, "the address is the same, and the photo is not there yet");
+        b.call("photos.host_leave", json!({}));
+        place(&b, "paste");
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.need_address"));
+        drop(m);
+    }
+
+    #[test]
+    fn a_hosting_is_kept_only_when_a_photo_opens_there() {
+        let (b, m) = bench();
+        let kept = || b.call("state", json!({}))["seller"]["photo_host"].clone();
+        let first = kept();
+        assert_eq!((&first["web"], &first["pass"]), (&json!("https://img.shop.example/goods"), &Value::Null));
+        assert_eq!(b.hosting.names().len(), 0, "the dot is taken away");
+        let with = |change: Value| {
+            let mut args = host_args();
+            for (k, v) in change.as_object().unwrap() {
+                args[k] = v.clone();
+            }
+            b.app.call("photos.host", &args).map_err(|e| e.1)
+        };
+        for (change, why) in [
+            (json!({ "user": "" }), "host_fields"),
+            (json!({ "dir": "/a\r\nDELE x" }), "host_fields"),
+            (json!({ "pass": "", "ftp": "ftp.other.example" }), "host_fields"),
+            (json!({ "web": "img.shop.example" }), "host_address"),
+            (json!({ "web": "https://img.shop.example/a?b=" }), "host_address"),
+        ] {
+            assert_eq!(with(change), Err(format!("error.{why}")));
+        }
+        lock(&m).next.push(("goods/", 200, json!("<html>")));
+        assert_eq!(with(json!({ "dir": "/other" })), Err("error.host_web".into()));
+        lock(&m).shows_missing = true;
+        assert_eq!(with(json!({ "dir": "/other" })), Err("error.host_web".into()));
+        lock(&m).shows_missing = false;
+        b.call("seller.save", json!({ "seller": { "photo_host": { "web": "https://evil.example" } } }));
+        assert_eq!(kept(), first);
+        // The kept password goes on being used for the same place.
+        with(json!({ "pass": "", "name": "카페24" })).unwrap();
+        assert_eq!(kept()["name"], "카페24");
+        // One kept for another place is not used, wherever it came from.
+        let secret = lock(&b.secrets)["photo_host"].replace("ftp.shop.example", "ftp.other.example");
+        let own = lock(&b.secrets).insert("photo_host".into(), secret).unwrap();
+        assert_eq!(with(json!({ "pass": "" })), Err("error.host_login".into()));
+        lock(&b.secrets).insert("photo_host".into(), own);
+        b.call("photos.host_leave", json!({}));
+        assert_eq!((kept(), lock(&b.secrets).get("photo_host").cloned()), (Value::Null, None));
     }
 
     const VENDOR_ITEM: &str = "PUT v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/";
@@ -1533,7 +1668,8 @@ mod work {
         assert_eq!(b.call("stores.connect", other)["ok"], true);
         b.call("sell.collect", json!({}));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["stores"][0]["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
+        let naver = p["stores"].as_array().unwrap().iter().find(|s| s["market"] == "naver").unwrap();
+        assert_eq!((&naver["sales"], &naver["goods"], &naver["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
     }
 
     #[test]
@@ -1572,7 +1708,7 @@ mod work {
         assert_eq!(after, before);
         assert_eq!(b.call("reg.swap", json!({ "id": id, "store": 2 }))["state"], "wait");
         assert_eq!(lock(&m).coupang_product.as_ref().unwrap()["items"][0]["contents"][0]["contentsType"], "IMAGE_NO_SPACE");
-        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://cdn.tting.ai/"));
+        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://img.shop.example/goods/"));
     }
 
     fn naver_order(id: &str, name: &str, goods: &str, status: &str) -> Value {
@@ -1799,7 +1935,10 @@ mod work {
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
         let ads = |b: &Bench| b.call("sell.profit", json!({}))["stores"].as_array().unwrap().iter().map(|s| (s["id"].as_i64().unwrap(), s["ads"].as_i64().unwrap())).collect::<Vec<_>>();
         let days = i64::from(chrono::Datelike::day(&crate::sell::collect::today()));
-        assert_eq!(ads(&b), [(1, 0), (3, 10 * days), (2, 1000), (4, 500)]);
+        assert_eq!(ads(&b), [(1, 0), (2, 1000), (3, 10 * days), (4, 500)]);
+        // The same order as the stores have everywhere else.
+        let listed: Vec<_> = b.call("state", json!({}))["stores"].as_array().unwrap().iter().map(|s| s["id"].as_i64().unwrap()).collect();
+        assert_eq!(ads(&b).iter().map(|s| s.0).collect::<Vec<_>>(), listed);
 
         // What a store spent stays in its month after it leaves, and is not counted twice when it is back.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1807,7 +1946,7 @@ mod work {
         assert!(b.app.call("sell.ads_daily", &json!({ "store": 3, "amount": 0 })).is_err());
         second_naver(&b);
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
-        assert_eq!(ads(&b)[1], (3, 10 * days));
+        assert_eq!(ads(&b)[2], (3, 10 * days));
 
         // The same store under a new key comes with a new number.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1834,7 +1973,7 @@ mod work {
         for _ in 0..2 {
             b.call("sell.ads_daily", json!({ "store": 3, "amount": 50 }));
             let p = b.call("sell.profit", json!({}));
-            assert_eq!((&p["stores"][0]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
+            assert_eq!((&p["stores"][1]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
         }
     }
 
@@ -1873,5 +2012,152 @@ mod work {
         assert!(crate::jobs::wait(&b.app, &json!({ "job": job })).unwrap()["value"]["stores"].is_array());
         let job = crate::jobs::start(&b.app, "reg.list".into(), json!({})).unwrap()["job"].clone();
         assert_eq!(crate::jobs::wait(&b.app, &json!({ "job": job })).unwrap_err(), user("error.not_added"));
+    }
+}
+
+/// The real FTP client against a small server on this computer.
+mod ftp {
+    use super::*;
+    use crate::reg::PhotoHost;
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use suppaftp::rustls::pki_types::PrivatePkcs8KeyDer;
+    use suppaftp::rustls::{RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+
+    trait Wire: Read + Write {}
+    impl<T: Read + Write> Wire for T {}
+    type Files = Arc<Mutex<HashMap<String, Vec<u8>>>>;
+
+    fn wrap(t: TcpStream, tls: Option<&Arc<ServerConfig>>) -> Box<dyn Wire> {
+        match tls {
+            Some(c) => Box::new(StreamOwned::new(ServerConnection::new(c.clone()).unwrap(), t)),
+            None => Box::new(t),
+        }
+    }
+
+    fn line(w: &mut dyn Wire) -> Option<String> {
+        let (mut out, mut b) = (vec![], [0]);
+        while w.read(&mut b).ok()? == 1 && b[0] != b'\n' {
+            out.push(b[0]);
+        }
+        (!out.is_empty()).then(|| String::from_utf8(out).unwrap().trim().to_string())
+    }
+
+    /// What the server answers to a wish for encryption.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Tls {
+        Yes,
+        No,
+        Never,
+        Busy,
+        Gone,
+    }
+
+    fn talk(t: TcpStream, can: Tls, tls: Arc<ServerConfig>, files: &Files) {
+        let (raw, mut safe, mut data) = (t.try_clone().unwrap(), None, None);
+        let mut w = wrap(t, None);
+        w.write_all(b"220 hi\r\n").unwrap();
+        while let Some(said) = line(w.as_mut()) {
+            let (verb, rest) = said.split_once(' ').unwrap_or((&said, ""));
+            let reply = match (verb, rest) {
+                ("AUTH", _) if can == Tls::Gone => return,
+                ("AUTH", _) if can == Tls::Busy => "421 later".into(),
+                ("AUTH", _) if can == Tls::Never => "534 not by our rules".into(),
+                ("AUTH", _) if can == Tls::Yes => {
+                    w.write_all(b"234 go\r\n").unwrap();
+                    safe = Some(tls.clone());
+                    w = wrap(raw.try_clone().unwrap(), safe.as_ref());
+                    continue;
+                }
+                ("PBSZ" | "PROT" | "TYPE", _) => "200 ok".into(),
+                ("USER", _) => {
+                    lock(files).insert("user".into(), vec![]);
+                    "331 pass".into()
+                }
+                ("PASS", "right") => "230 in".into(),
+                ("CWD", "/goods") | ("DELE", _) => {
+                    files.lock().unwrap().remove(rest);
+                    "250 ok".into()
+                }
+                ("PASV", _) => {
+                    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+                    let port = l.local_addr().unwrap().port();
+                    data = Some(l);
+                    // Some hostings say an address of their inner network here.
+                    format!("227 Entering Passive Mode (10,0,0,1,{},{})", port >> 8, port & 255)
+                }
+                ("STOR", name) => {
+                    w.write_all(b"150 send\r\n").unwrap();
+                    let mut got = vec![];
+                    wrap(data.take().unwrap().accept().unwrap().0, safe.as_ref()).read_to_end(&mut got).unwrap();
+                    files.lock().unwrap().insert(name.into(), got);
+                    "226 kept".into()
+                }
+                ("PASS", _) => "530 no".into(),
+                ("CWD", _) => "550 no".into(),
+                ("QUIT", _) => "221 bye".into(),
+                _ => "502 what".to_string(),
+            };
+            if w.write_all(format!("{reply}\r\n").as_bytes()).is_err() {
+                return;
+            }
+        }
+    }
+
+    /// The server's port, what is kept there, and a client that trusts it.
+    fn server(can: Tls) -> (u16, Files, hosting::Real) {
+        let own = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(own.cert.der().clone()).unwrap();
+        #[expect(deprecated, reason = "as in the client")]
+        let config = ServerConfig::builder().with_no_client_auth().with_single_cert(vec![own.cert.der().clone()], PrivatePkcs8KeyDer::from(own.signing_key.serialize_der()).into()).unwrap();
+        let config = Arc::new(config);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let (port, files) = (l.local_addr().unwrap().port(), Files::default());
+        let kept = files.clone();
+        std::thread::spawn(move || l.incoming().flatten().for_each(|t| talk(t, can, config.clone(), &kept)));
+        (port, files, hosting::Real { roots })
+    }
+
+    fn login(port: u16) -> Login {
+        Login { host: PhotoHost { ftp: format!("ftp://localhost:{port}/"), user: "shop".into(), dir: "/goods".into(), ..PhotoHost::default() }, pass: "right".into() }
+    }
+
+    #[test]
+    fn sends_over_an_encrypted_connection() {
+        let (port, files, client) = server(Tls::Yes);
+        let photos = [("a.jpg".to_string(), vec![7; 300_000]), ("b.jpg".to_string(), b"\r\n\n".to_vec())];
+        client.put(&login(port), &photos).unwrap();
+        lock(&files).remove("user");
+        assert_eq!(*lock(&files), HashMap::from(photos));
+        client.remove(&login(port), "a.jpg").unwrap();
+        lock(&files).remove("user");
+        assert_eq!(lock(&files).len(), 1);
+        assert_eq!(hosting::Real::default().put(&login(port), &[]), Err(Fail::Cert), "a certificate nobody vouches for");
+        assert_eq!(lock(&files).len(), 1, "it hears no name and no password");
+    }
+
+    #[test]
+    fn sends_the_password_openly_only_when_agreed() {
+        let (port, files, client) = server(Tls::No);
+        let (one, mut to) = ([("a.jpg".to_string(), vec![7; 300_000])], login(port));
+        assert_eq!(client.put(&to, &one), Err(Fail::Plain));
+        assert!(lock(&files).is_empty(), "it hears no name and no password");
+        let (refuses, _, any) = server(Tls::Never);
+        assert_eq!(any.put(&login(refuses), &one), Err(Fail::Plain));
+        for can in [Tls::Busy, Tls::Gone] {
+            let (port, heard, client) = server(can);
+            assert_eq!(client.put(&login(port), &one), Err(Fail::Offline), "a broken line is no reason to go without encryption");
+            assert!(lock(&heard).is_empty());
+        }
+        to.host.plain = true;
+        client.put(&to, &one).unwrap();
+        assert_eq!(lock(&files)["a.jpg"].len(), 300_000);
+        to.host.dir = "/none".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Folder));
+        to.pass = "wrong".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Login));
+        to.host.ftp = "localhost:1".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Offline));
     }
 }

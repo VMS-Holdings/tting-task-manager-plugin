@@ -6,7 +6,7 @@ const cx = (() => {
     vocTab: 'types', agTab: 'people', axis: 'q_type', sort: 'surge', channel: '', grain: 'week',
     open: null, list: null, drawer: null, qaDraft: null, setDraft: null, peek: null, busy: '', edit: null,
     tk: null, tkRules: null, tkDraft: null, tkTab: 'rules',
-    box: null, state: 'reply', limit: 100, sel: '', task: null, detail: false,
+    box: null, state: 'reply', limit: 100, sel: '', auto: '', task: null, detail: false,
     agAff: '', agFlag: '', agSort: 'tickets', agDesc: true,
   }
   const CHANNELS = ['chat', 'kakao', 'email', 'phone', 'web', 'other']
@@ -207,11 +207,12 @@ const cx = (() => {
       viewList(),
     ]
   }
+  function pickVoc(k) { S.vocTab = k; S.list = null; S.open = null; reload() }
   function viewVoc() {
     if (!S.ov) return { body: loading() }
     if (!has()) return { body: noData() }
     return {
-      lead: seg(S.vocTab, [['types', t('ui.types')], ['keywords', t('ui.keywords')]], (k) => { S.vocTab = k; S.list = null; S.open = null; reload() }),
+      lead: seg(S.vocTab, [['types', t('ui.types')], ['keywords', t('ui.keywords')]], pickVoc),
       tools: board.periodBar(reload),
       actions: [btn('outline', t('ui.export'), () => exportCsv(false))],
       body: S.vocTab === 'types' ? viewTypes() : viewKeywords(),
@@ -621,7 +622,7 @@ const cx = (() => {
     const r = await load(() => call('inbox', { state, limit: S.limit }))
     if (r && state === S.state) S.box = r
     // On a wide screen the first task is open from the start.
-    if (S.box && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.box.rows[0]?.ticket ?? ''
+    if (S.box && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.auto = S.box.rows[0]?.ticket ?? ''
     await readTask()
   }
   async function readTask() {
@@ -634,7 +635,7 @@ const cx = (() => {
     }
     app.render('cx')
   }
-  function pickTask(id) { S.sel = id; S.detail = true; S.task = S.task?.ticket === id ? S.task : null; app.render('cx'); readTask() }
+  function pickTask(id) { S.sel = id; S.detail = true; S.task = S.task?.ticket === id ? S.task : null; app.render('cx'); return readTask() }
   function pickState(k) { S.state = k; S.sel = ''; S.detail = false; S.task = null; S.limit = 100; S.box = S.box ? { ...S.box, rows: null } : null; app.render('cx'); refreshInbox() }
   function saveTask(patch) {
     const id = S.task.ticket
@@ -826,6 +827,33 @@ const cx = (() => {
     if (tab === 'agents') return refreshAgents()
     if (tab === 'data') return refreshData(data.S.tab)
   }
+  /** As in style.css: the to-do list and its task are two screens. */
+  const narrow = matchMedia('(max-width: 820px)')
+  /** What is open on the tab, as the end of its place. */
+  function place() {
+    const tab = app.tab()
+    if (tab === 'todo') return [S.sel && (narrow.matches ? S.detail : S.sel !== S.auto) && itemPlace('task', S.sel)]
+    return [tab === 'voc' && S.vocTab === 'keywords' && 'keywords', tab === 'act' && S.tkTab === 'list' && 'list', S.drawer && itemPlace('ticket', S.drawer.id)]
+  }
+  /** Opens what a place of the tab on the screen names. */
+  async function lead(parts) {
+    const tab = app.tab()
+    if (tab === 'todo') {
+      const id = itemIn(parts, 'task')
+      if (id) {
+        if (id !== S.sel || !S.detail) await pickTask(id)
+        if (S.task) return
+      }
+      S.detail = false
+      if (S.sel !== S.auto || !S.task) { S.sel = ''; S.task = null; await refreshInbox() }
+      return
+    }
+    if (tab === 'voc' && (S.vocTab === 'keywords') !== parts.includes('keywords')) pickVoc(parts.includes('keywords') ? 'keywords' : 'types')
+    if (tab === 'act') S.tkTab = parts.includes('list') ? 'list' : 'rules'
+    const id = itemIn(parts, 'ticket')
+    if (id && id !== S.drawer?.id) await openTicket(id)
+    if (!id || !S.drawer?.data) S.drawer = null
+  }
   function openAgents(sub) { if (sub) S.agTab = sub; S.list = null }
   function dataSub(sub) {
     if (sub === 'connect') return { body: viewConnect(), over: S.peek ? viewPeek() : null }
@@ -839,5 +867,5 @@ const cx = (() => {
     app.render('cx')
   }
   const editing = () => !!(S.edit || S.peek || S.drawer?.edit || S.tkDraft && app.tab() === 'act')
-  return { S, viewInbox, refreshInbox, replies: () => S.box?.counts.reply ?? 0, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, PARTS }
+  return { S, viewInbox, refreshInbox, replies: () => S.box?.counts.reply ?? 0, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, place, lead, PARTS }
 })()

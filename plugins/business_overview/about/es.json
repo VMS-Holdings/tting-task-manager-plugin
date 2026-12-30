@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Pega tus informes y ve la empresa en una pantalla" },
   "screens": {
     "home": {
       "title": "Los números de tu empresa en una pantalla",

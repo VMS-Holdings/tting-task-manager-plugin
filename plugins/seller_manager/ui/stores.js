@@ -82,7 +82,7 @@ function troubleBox({ code, words, text }) {
 
 function keyField([key, hidden], f) {
   const id = 'k-' + key, label = t(`field.${f.market}.${key}`), empty = f.empty === key
-  const box = h('input', { class: 't', id, type: hidden && !f.shown ? 'password' : 'text', autocomplete: 'off', spellcheck: 'false', value: f.keys[key] ?? '', disabled: f.busy, 'aria-invalid': empty ? 'true' : null, 'aria-describedby': empty ? id + '-e' : null, oninput: (e) => { f.keys[key] = e.target.value } })
+  const box = h('input', { class: 't', id, type: hidden && !f.shown ? 'password' : 'text', 'data-tting-private': hidden || null, autocomplete: 'off', spellcheck: 'false', value: f.keys[key] ?? '', disabled: f.busy, 'aria-invalid': empty ? 'true' : null, 'aria-describedby': empty ? id + '-e' : null, oninput: (e) => { f.keys[key] = e.target.value } })
   const eye = hidden && icoBtn(f.shown ? 'eye-off' : 'eye', t(f.shown ? 'field.hide' : 'field.show', { label }), () => { f.shown = !f.shown; draw(); byId(id).focus() })
   return h('div', { class: 'field' }, h('label', { for: id }, label), h('div', { class: hidden ? 'with' : null }, box, eye), empty && h('p', { class: 'bad', id: id + '-e' }, t('field.empty', { label })))
 }
@@ -151,12 +151,12 @@ function storeRow(s) {
     stateOf(s),
     icoBtn(open ? 'chevron-down' : 'chevron-right', t('stores.details', { name: s.name }), () => { UI.open = open ? null : s.id; draw() }, { 'aria-expanded': String(open), 'aria-controls': open ? id : null, 'data-k': 'open-' + s.id })),
   open && h('dl', { class: 'more', id },
-    [['stores.ship', placeText(s.places.ship)], ['stores.back', placeText(s.places.back)], [`field.${s.market}.${MARKETS[s.market].account}`, s.account], s.key_ends && ['stores.key_ends', dayText(s.key_ends)]]
+    [['stores.ship', placeText(s.places.ship)], ['stores.back', placeText(s.places.back)], [`field.${s.market}.${MARKETS[s.market].account}`, s.account], s.key_ends && ['stores.key_ends', dayText(s.key_ends)], s.market === 'coupang' && ['photos.title', placeName()]]
       .filter(Boolean).map(([k, v]) => [h('dt', {}, t(k)), h('dd', {}, v)]),
-    h('div', { class: 'end' }, s.state === 'ok' && !s.ending && btn(t('stores.fix_keys'), () => openForm(s.market, { ...s, state: 'ok' }), 'ghost'), btn(t('stores.leave'), () => disconnect(s), 'ghost'))))
+    h('div', { class: 'end' }, s.market === 'coupang' && btn(t('photos.change'), () => { closeHost(true); go('stores', 'photos') }, 'ghost', { 'data-k': 'photos-' + s.id }), s.state === 'ok' && !s.ending && btn(t('stores.fix_keys'), () => openForm(s.market, { ...s, state: 'ok' }), 'ghost'), btn(t('stores.leave'), () => disconnect(s), 'ghost'))))
 }
 const listScreen = () => [
   head(t('tab.stores'), { side: h('button', { class: 'btn', type: 'button', onclick: () => go('stores', 'pick') }, svg('plus'), t('stores.add')) }),
   h('div', { class: 'body' }, h('ul', { class: 'stores' }, STATE.stores.map(storeRow))),
 ]
-const storesTab = () => UI.view === 'form' && UI.form ? formScreen() : UI.view === 'pick' || !STATE.stores.length ? pickScreen() : listScreen()
+const storesTab = () => UI.view === 'form' && UI.form ? formScreen() : UI.view === 'pick' || !STATE.stores.length ? pickScreen() : UI.view === 'photos' ? photosScreen() : listScreen()

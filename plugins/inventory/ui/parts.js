@@ -1,6 +1,6 @@
 // Pieces that more than one page uses. `S` is what is saved, as `state` gives it.
 let S = null
-/** Pages by name: { fixed, draw(root, args), refresh(root, args)?, guard()? }. See main.js. */
+/** Pages by name: { fixed, draw(root, args), refresh(root, args)?, typed()?, guard()? }. `typed`: something is not saved yet. See main.js. */
 const PAGES = {}
 
 // ---------- items ----------

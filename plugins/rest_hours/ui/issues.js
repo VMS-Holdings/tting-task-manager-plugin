@@ -36,7 +36,8 @@ SCREENS.issues = (() => {
     }
   }
   const change = () => read().catch(sayError)
-  async function open() {
+  async function open({ tab } = {}) {
+    view.tab = tab ?? view.tab
     const here = new Set(BOOT.crew.map((c) => c.id))
     for (const id of view.crew) if (!here.has(id)) view.crew.delete(id)
     if (!d) put('page', h('p', { class: 'nothing' }, spin()))
@@ -94,6 +95,7 @@ SCREENS.issues = (() => {
           d.detail.length ? (view.tab === 'summary' ? summary() : detail()) : h('div', { class: 'nothing' }, h('span', { class: 't-good' }, svg('check', 40)), h('h2', {}, t('issues.none')))]))
     byId('explain').disabled = byId('save-issues').disabled = !d.people
     byId('with-words').hidden = !kept()?.use
+    tellPlace()
   }
   /** The days without a cause outside the period come into it. */
   function wider() {
@@ -139,7 +141,7 @@ SCREENS.issues = (() => {
     let waiting = true, by = null, failed = false
     const key = (r) => `${r.crew_id}:${r.day.date}`
     const whole = (r) => r.activity && r.action
-    const layer = Form.returnTo(openModal({ id: 'causes', wide: true, title: t('issues.fill_title'), body: [], leave: () => ![...lines.values()].some((r) => r.touched) || Form.mayDrop() }), () => byId('fill-causes') ?? byId('period'))
+    const layer = Form.returnTo(openModal({ id: 'causes', wide: true, title: () => t('issues.fill_title'), body: [], again: () => { for (const r of lines.values()) paint(r); tell(); foot() }, leave: () => ![...lines.values()].some((r) => r.touched) || Form.mayDrop() }), () => byId('fill-causes') ?? byId('period'))
     const state = h('div', { class: 'cause-state', role: 'status' }), list = h('ul', { class: 'cause-rows' })
 
     function pick(r) {
@@ -219,7 +221,7 @@ SCREENS.issues = (() => {
     let mine = kept() ?? { key, text: '', by: null, use: false }, waiting = false
     const text = h('textarea', { id: 'explain-text', rows: 9, maxlength: 4000, 'aria-label': t('issues.explain_title'), oninput: (e) => { mine.text = e.target.value; mine.edited = true; words = mine; foot() } })
     const state = h('div', { role: 'status' })
-    const layer = Form.returnTo(openModal({ id: 'words', title: t('issues.explain_title'), body: [h('p', { class: 'hint num' }, rangeText()), state, text, h('p', { class: 'hint' }, t('issues.explain_hint')), h('p', { class: 'hint' }, t('issues.explain_sent'))] }), () => byId('explain'))
+    const layer = Form.returnTo(openModal({ id: 'words', title: () => t('issues.explain_title'), again: () => { text.setAttribute('aria-label', t('issues.explain_title')); show() }, body: () => [h('p', { class: 'hint num' }, rangeText()), state, text, h('p', { class: 'hint' }, t('issues.explain_hint')), h('p', { class: 'hint' }, t('issues.explain_sent'))] }), () => byId('explain'))
     const foot = () => layer.foot(btn([svg('copy', 14), t('issues.copy')], copy, 'quiet', { disabled: waiting || !mine.text.trim() }), btn([svg('redo', 14), t('issues.again')], write, 'quiet', { id: 'explain-again', disabled: waiting }), h('span', { class: 'gap' }), btn(t('issues.in_file'), use, 'accent', { id: 'explain-use', disabled: waiting || !mine.text.trim() }))
     function show() {
       text.value = mine.text
@@ -258,5 +260,5 @@ SCREENS.issues = (() => {
     mine.text ? show() : write()
   }
 
-  return { open, draw, refresh: open, leave: async () => true }
+  return { open, draw, refresh: open, leave: async () => true, at: () => view.tab === 'detail' ? ['detail'] : [], args: ([tab]) => ({ tab: tab === 'detail' ? tab : 'summary' }) }
 })()

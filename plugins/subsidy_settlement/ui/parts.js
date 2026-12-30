@@ -133,15 +133,15 @@ const openPanels = []
 const backTo = (from) => (from?.isConnected ? from : (from?.dataset?.id && byId('page').querySelector(`[data-id="${CSS.escape(from.dataset.id)}"]`)) || (from?.id && byId(from.id)) || openPanels.at(-1)?.el)
 /**
  * Opens a window at the right. `draw(p)` gives `{ title, marks, tabs, body, foot }` and is called again by `p.redraw()`.
- * `dirty()` true: closing asks first. The focus goes back to where it was.
+ * `dirty()` true: closing asks first. The focus goes back to where it was. `expense()`: the expense it shows and its tab.
  */
-function openPanel({ draw, dirty = () => false, onclose = null, label = '' }) {
+function openPanel({ draw, dirty = () => false, onclose = null, label = '', expense = null }) {
   const from = document.activeElement
   const el = h('aside', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' })
   const veil = h('div', { class: 'veil', onclick: () => p.close() })
   let closing = false
   const p = {
-    el, dirty,
+    el, dirty, expense,
     redraw() {
       if (composing && el.contains(document.activeElement)) return settled(() => el.isConnected && p.redraw())
       const body = el.querySelector('.body')
@@ -154,6 +154,7 @@ function openPanel({ draw, dirty = () => false, onclose = null, label = '' }) {
       const nodes = [h('header', {}, h('h2', { class: 'one' }, title), marks, gap(), tabs, icoBtn('x', t('ui.close'), () => p.close(), { class: 'icon close', id: 'close' })), h('div', { class: 'body' }, inside), foot && h('footer', {}, foot)]
       el.replaceChildren(...nodes.filter(Boolean))
       el.querySelector('.body').scrollTop = top
+      marked()
       if (!at) return
       const next = focus && (el.querySelector(`[data-f="${CSS.escape(focus)}"]`) ?? el.querySelector(`#${CSS.escape(focus)}`))
       ;(next || el).focus({ preventScroll: true })
@@ -168,6 +169,7 @@ function openPanel({ draw, dirty = () => false, onclose = null, label = '' }) {
       veil.remove()
       onclose?.()
       backTo(from)?.focus?.({ preventScroll: true })
+      marked()
       return true
     },
     /** Puts the focus in the field of `path` and brings it in view. */
@@ -184,9 +186,9 @@ function openPanel({ draw, dirty = () => false, onclose = null, label = '' }) {
   if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
   return p
 }
-/** Closes every window, the last one first. False when one of them stays open. */
-async function closePanels() {
-  while (openPanels.length) if (!(await openPanels.at(-1).close())) return false
+/** Closes every window, the last one first, or only those over `below`. False when one of them stays open. */
+async function closePanels(below = undefined) {
+  while (openPanels.at(-1) !== below) if (!(await openPanels.at(-1).close())) return false
   return true
 }
 addEventListener('keydown', (e) => {

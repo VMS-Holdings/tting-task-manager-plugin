@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Every shop’s orders in one place" },
   "screens": {
     "home": {
       "title": "Home",

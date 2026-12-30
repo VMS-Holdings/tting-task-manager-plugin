@@ -1,6 +1,6 @@
 {
   "name": "Hola",
-  "description": "Escribe a quién quieres saludar y la IA prepara un saludo para cada persona. Es el ejemplo del que parte cada plugin.",
+  "description": "Escribe a quién quieres saludar y la IA prepara un saludo para cada persona. Los plugins nuevos se crean a partir de este ejemplo.",
   "menu": "Hola",
   "settings": {
     "greeting": "Saludo",
@@ -44,6 +44,10 @@
     "deleted": "Saludo eliminado",
     "undo": "Deshacer",
     "delete": "Eliminar el saludo a {name}"
+  },
+  "widget": {
+    "title": "Últimos saludos",
+    "empty": "Aún no hay saludos"
   },
   "sample": {
     "names": "Lucía|Mateo|Sofía|Hugo",

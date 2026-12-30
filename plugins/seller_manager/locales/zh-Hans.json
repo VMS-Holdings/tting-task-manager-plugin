@@ -63,7 +63,7 @@
     "leave_title": "要断开 {name} 吗？",
     "leave_body": "将删除保存在此电脑上的密钥。{market} 上的店铺和商品保持不变。",
     "papers_coupang": "需准备：营业执照、网络销售申报证、存折复印件。通过 Coupang 卖家认证后才能获取密钥。",
-    "pictures_coupang": "要登记商品，还需登录 tting：照片会先上传到 tting，再发送给 Coupang。订单和盈亏无需登录即可查看。"
+    "pictures_coupang": "登记商品时，只需选择一次照片的上传位置：图片空间或 Naver 店铺。订单和损益无需选择即可查看。"
   },
   "state": {
     "ok": "已连接",
@@ -275,9 +275,18 @@
     "deleted": "该商品已在 Coupang 删除。请重新打开商品并重新上架。",
     "not_selling": "Coupang 尚未审核通过，没有可停止的销售。",
     "no_answer": "店铺没有回应，无法确认之前的商品是否真的已删除。请稍后重试。",
-    "need_tting": "请在设置中登录 tting 后重试。发送给 Coupang 的照片会上传到 tting。",
-    "tting": "照片未能上传到 tting，因此没有发送给 Coupang。请稍后重试。",
-    "tting_busy": "短时间内上传的照片过多。请过一段时间再试。"
+    "need_photo_place": "请先选择商品照片的上传位置。",
+    "need_address": "请填写所有照片的网址。",
+    "photo_address": "请检查照片网址。必须以 http 或 https 开头，且不超过 200 个字符。",
+    "host_offline": "无法连接到空间。请检查 FTP 地址后重试。",
+    "host_plain": "此空间不支持加密连接。如果不加密，同一网络中的人可能会看到密码。",
+    "host_login": "空间不接受该账号或密码。请检查后重新输入。",
+    "host_folder": "找不到照片文件夹。请确认空间中存在该文件夹。",
+    "host_refused": "空间无法保存照片。请检查文件夹的写入权限和剩余容量。",
+    "host_web": "测试照片已上传，但无法在填写的网址打开。请检查网址和文件夹。",
+    "host_fields": "请填写空白项。如果更改了 FTP 地址或账号，请重新输入密码。",
+    "host_address": "请检查可打开照片的网址，格式如 https://img.example.com/goods。",
+    "host_cert": "无法验证空间的安全证书。请确认 FTP 地址是空间服务商提供的地址。如果仍然失败，请使用“粘贴网址”。"
   },
   "sell": {
     "one_box": "在 Coupang 为同一箱，需一并选择",
@@ -431,10 +440,7 @@
     "cert_none": "不属于认证对象",
     "cert_code": "认证编号",
     "cert_note": "标注在产品、包装盒或证书上。",
-    "tel_note": "会公开显示在商品页面，之后的商品也会使用。",
-    "tting": "登录 tting",
-    "tting_note": "Coupang 只接受网址形式的照片。因此商品照片会上传到 tting，知道网址的人都可以查看。",
-    "tting_do": "前往登录"
+    "tel_note": "会公开显示在商品页面，之后的商品也会使用。"
   },
   "move": {
     "partly": "未能确认全部 Coupang 商品",
@@ -665,7 +671,7 @@
     "repair": "去修改",
     "see": "在店铺中查看",
     "see_list": "查看商品列表",
-    "sum": "{options}个选项，{photos}张照片",
+    "sum": "{options, plural, =0 {} other {#个选项，}}{photos, plural, other {#张照片}}",
     "swap_title": "替换详情页",
     "now": "当前",
     "after": "替换后",
@@ -754,8 +760,7 @@
     "every_body": "其中可能有您在 Coupang 特意停止的选项。如只想销售部分选项，请在 WING 中开启。",
     "stop_later": "已停止销售。审核中的选项通过后可能会开始销售。",
     "not_sure": "已向店铺发出请求，但尚未确认是否生效。请稍后再查看。",
-    "start_rest": "也销售已停止的选项",
-    "photos_public": "发送给 Coupang 的照片会上传到 tting。知道网址的人都可以查看，目前还无法删除已上传的照片。"
+    "start_rest": "也销售已停止的选项"
   },
   "courier": {
     "cj": "CJ Logistics",
@@ -768,5 +773,50 @@
     "ilyang": "Ilyang",
     "chunil": "Chunil",
     "hapdong": "Hapdong"
+  },
+  "photos": {
+    "title": "商品照片的上传位置",
+    "why": "Coupang 接收的是网址，而不是照片文件。请选择照片的上传位置。之后的商品也使用同一位置。",
+    "host": "我的图片空间",
+    "host_note": "已在使用 Cafe24、Gabia 等服务时",
+    "naver": "Naver 店铺",
+    "naver_note": "已连接 Smart Store 时",
+    "naver_off": "连接 Naver 店铺后即可选择",
+    "naver_how": "只将照片上传到 Naver 并使用其网址，不会在 Naver 登记商品。",
+    "link": "连接空间",
+    "paste": "粘贴网址",
+    "name": "空间名称",
+    "name_eg": "Cafe24",
+    "ftp": "FTP 地址",
+    "user": "FTP 账号",
+    "pass": "FTP 密码",
+    "pass_same": "留空则使用当前密码",
+    "dir": "照片文件夹",
+    "web": "可打开照片的网址",
+    "safe": "密码保存在这台电脑的安全存储中，只发送给您的空间。",
+    "check": "检查连接",
+    "checking": "正在上传测试照片",
+    "linked": "{name} 已连接",
+    "edit": "修改连接信息",
+    "leave": "断开连接",
+    "leave_title": "要断开空间连接吗？",
+    "leave_body": "将删除已保存的密码。已上传的照片仍保留在空间中。",
+    "gone": "如果从空间删除照片，在售商品中的照片也可能无法显示。",
+    "plain": "此连接未加密。",
+    "plain_go": "不加密连接",
+    "addresses": "照片网址",
+    "paste_how": "一次粘贴多个网址时，会依次填入下面的输入框。已填写 {now}/{all}。",
+    "paste_bad": "有 Coupang 无法打开的网址：{line}",
+    "paste_ok": "照片网址已全部填写",
+    "paste_later": "将商品发送到 Coupang 时，为每个商品填写网址。",
+    "none": "尚未选择",
+    "change": "更改照片上传位置",
+    "change_short": "更改",
+    "change_note": "从下次在 Coupang 登记或修改的商品开始生效。",
+    "where": "照片所在位置",
+    "page_n": "详情照片 {n}",
+    "pasted": "您填写的网址",
+    "naver_broken": "修复 Naver 店铺的连接后即可选择",
+    "paste_more": "网址多于照片，有 {n} 个未填写"
   }
 }

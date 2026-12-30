@@ -1,8 +1,9 @@
 {
   "id": "hello",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "manifestVersion": 1,
-  "harness": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -12,7 +13,10 @@
   "server": { "bin": "bin/hello", "args": [] },
   "ui": "ui/index.html",
   "menu": { "section": "tools", "label": "$t:menu" },
-  "app": { "icon": "hand", "tile": "amber", "dock": true, "window": { "width": 760, "height": 640 } },
+  "app": {
+    "icon": "hand", "tile": "amber", "dock": true, "window": { "width": 760, "height": 640 },
+    "widgets": [{ "id": "latest", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
+  },
   "slots": [],
   "settings": [
     { "key": "greeting", "type": "text", "label": "$t:settings.greeting", "description": "$t:settings.greeting_desc", "default": "", "maxLength": 40 },

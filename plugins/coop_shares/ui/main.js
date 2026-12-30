@@ -50,6 +50,7 @@ function redraw() {
     if (typed) try { again.setSelectionRange(typed.from, typed.to) } catch { /* no text cursor here */ }
   }
   for (const work of drawn.splice(0)) work()
+  tellPlace()
 }
 
 /** Opens a screen. Asks first when the screen left behind has fields not saved. */
@@ -58,7 +59,7 @@ async function go(screen, args = {}) {
   if (names.length && !(await confirmAsk(t('common.discard_title'), t('common.discard_body', { fields: names.join(', ') }), t('common.discard'), true))) return
   SCREENS[U.screen]?.left?.()
   U.screen = screen
-  U.args = { ...args }
+  U.args = args
   shown = null
   byId('body').scrollTop = 0
   await load()
@@ -88,8 +89,46 @@ async function load() {
     if (errorKey(e) === 'error.gone' && PARENT[U.screen]) { say(errorText(e)); return go(PARENT[U.screen]()) }
     if (shown && S) return sayError(e)
     put('page', h('div', { class: 'card' }, h('p', {}, errorText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), load))))
+    tellPlace()
   }
 }
+
+// ---------- the place in the app's history ----------
+/** `members/7/refunds`, `deposits/bring`, or the screen of the menu. A row that unfolds in its list is no place. */
+function placeOf() {
+  if (U.screen === 'member') return `members/${U.args.id}/${TABS[U.args.tab] ? U.args.tab : 'changes'}`
+  return U.screen === 'bring' ? `${U.args.what}/bring` : U.screen
+}
+/** What a place opens. What is not there is the first screen. */
+function toPlace(at) {
+  const [name, id, tab] = at.split('/')
+  if (id === 'bring' && COLS[name]) return { screen: 'bring', args: { what: name } }
+  if (name === 'members' && Number(id)) return { screen: 'member', args: { id: Number(id), tab } }
+  // With the arguments of the last time these two come back as they were left.
+  if (name === 'deposits') return { screen: name, args: D.args ?? {} }
+  if (name === 'log') return { screen: name, args: L.args ?? {} }
+  return { screen: MENU.includes(name) ? name : 'home', args: {} }
+}
+/** Ways of the app still being gone, one after the other. What is drawn on the way is no place, and neither is the first question. */
+let leads = 0, way = Promise.resolve()
+const tellPlace = () => { if (S?.setup && !leads) markPlace(placeOf()) }
+async function goPlace(at) {
+  const { screen, args } = toPlace(at)
+  if (screen !== 'member' || U.screen !== 'member' || args.id !== U.args.id) return go(screen, args)
+  U.args.tab = args.tab
+  redraw()
+}
+onPlace((at) => {
+  // Before the first look at what is saved the place is only noted. After one that failed it is a new try.
+  if (!S) { Object.assign(U, toPlace(at)); return turn && load() }
+  leads++
+  way = way.then(async () => {
+    // An open dialog is left first, as with Esc. One with something typed asks, and may stay.
+    await closeDialog()
+    if (!openDialog && placeOf() !== at) await goPlace(at)
+  }).catch(sayError).then(() => { leads--; tellPlace() })
+})
+
 /** One change, then everything is read again. Gives what the work gave, or `undefined` when it failed. */
 async function run(work) {
   let out
@@ -137,11 +176,14 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
-    load()
+    placeFrom(m)
+    // It comes again when the language changes: everything is drawn again, after the ways still being gone.
+    way = way.then(load).then(() => openDialog?.again()).catch(sayError)
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
   if (m.kind === 'files') SCREENS[U.screen]?.files?.(m.items)
+  if (m.kind === 'route') placeFrom(m)
 })
 post({ kind: 'ready' })

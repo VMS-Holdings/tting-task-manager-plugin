@@ -2,13 +2,16 @@
 // Manifest, languages, connections and bundles have their own scripts and are not looked at again here.
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import { ROOT, flatten, readJson, walk } from '../lib.mjs'
+import { APPS, ROOT, flatten, readJson, walk } from '../lib.mjs'
+import { asked } from './rules.mjs'
 import { built, codeMask, written } from './source.mjs'
 
 export const KIT_CORE = join(ROOT, 'kit/ui/core.js')
+export const KIT_PLACE = join(ROOT, 'kit/ui/place.js')
 export const EXAMPLE = 'hello'
-/** Declares that a plugin keeps the contract of this version in full. */
-export const HARNESS = 1
+/** The versions of the contract a plugin can say it keeps in full, and the one `new` writes. */
+export const VERSIONS = [1, 2]
+export const HARNESS = VERSIONS.at(-1)
 
 const PRESSABLE = new Set(['button', 'a', 'summary'])
 const FIELD = new Set(['input', 'select', 'textarea'])
@@ -91,15 +94,59 @@ function exampleLeft(dir) {
   return out
 }
 
+/** The dialogs of the browser do not open in the app's frame, and the code goes on as if the person had said no. */
+function dialogFindings(files) {
+  const all = files.map(([, src]) => src).join('\n')
+  const out = []
+  for (const [file, src] of files) {
+    const mask = codeMask(src)
+    for (const m of src.matchAll(/(?<![\w$.])(window\.)?(alert|confirm|prompt)\(/g)) {
+      if (!mask[m.index] || (!m[1] && new RegExp(`\\bfunction ${m[2]}\\b|\\b(const|let|var) ${m[2]}\\b|[,{(]\\s*${m[2]}\\s*[,)}=]`).test(all))) continue
+      out.push({ rule: 'browser_dialog', file, line: src.slice(0, m.index).split('\n').length, text: `calls ${m[2]}() of the browser, which does nothing in the app` })
+    }
+  }
+  return out
+}
+/** Motion in the style sheets. */
+function motionFindings(files) {
+  const plain = files.map(([file, src]) => [file, src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))])
+  const out = []
+  for (const [file, src] of plain) for (const m of src.matchAll(/(?<![\w-])transition(?:-property)?:\s*all\b/g)) out.push({ rule: 'moves_all', file, line: src.slice(0, m.index).split('\n').length, text: 'moves every property that changes, also the ones nobody should see moving' })
+  const moving = plain.find(([, src]) => /(?<![\w-])(animation|transition):\s*(?!none)[^;}]*\d/.test(src))
+  if (moving && !plain.some(([, src]) => src.includes('prefers-reduced-motion'))) out.push({ rule: 'moves_on', file: moving[0], text: 'moves, and has no `@media (prefers-reduced-motion: reduce)`' })
+  return out
+}
+/** What a person has to know before they install a plugin and no text of its page or description says. */
+function pageFindings(dir, manifest) {
+  const about = join(dir, 'about')
+  // From version 2 on `no_short` says the same.
+  if (!existsSync(join(about, 'about.json'))) return manifest.ui && asked(manifest.harness, 'no_short') ? [] : [{ rule: 'no_page', file: 'about/about.json', text: 'is missing: in the app nobody sees what the plugin looks like before they install it' }]
+  const words = [join(about, 'en.json'), join(dir, 'locales/en.json')].filter(existsSync).map((f) => (f.startsWith(about) ? readFileSync(f, 'utf8') : JSON.stringify(readJson(f).description ?? ''))).join(' ').toLowerCase()
+  return (manifest.permissions?.run ?? []).filter((name) => !words.includes(name.toLowerCase())).map((name) => ({ rule: 'untold', file: 'about/en.json', text: `the plugin runs "${name}", and neither its page nor its description says that a person needs it` }))
+}
+const hasTests = (dir, id) => [...walk(join(dir, 'src')), ...walk(join(dir, 'tests')).map((f) => `../tests/${f}`)].some((f) => f.endsWith('.rs') && /#\[(\w+::)*test\]/.test(readFileSync(join(dir, 'src', f), 'utf8')))
+  || walk(join(ROOT, 'scripts/test')).some((f) => f.startsWith(`${id.replaceAll('_', '-')}`) && f.endsWith('.test.mjs'))
+
 /** `{ rule, text, file?, line? }` for each place a plugin's files do not keep the contract. */
 export function staticFindings(dir, manifest) {
   const out = []
   const ui = join(dir, 'ui')
-  const strict = manifest.harness === HARNESS
-  const { app } = manifest
+  const strict = VERSIONS.includes(manifest.harness)
+  const { app, apps } = manifest
   const lacks = manifest.ui ? [['icon', app?.icon], ['tile', app?.tile], ['dock', app?.dock], ['window.width', app?.window?.width], ['window.height', app?.window?.height]].filter(([, v]) => v === undefined || v === null).map(([k]) => k) : []
   if (lacks.length) out.push({ rule: 'no_app', file: 'plugin.json', text: app ? `"app" has no ${lacks.join(', ')}` : 'has no "app": the plugin gets no icon in the Dock and no window of its own' })
-  for (const f of walk(ui).filter((f) => ['.js', '.mjs', '.html', '.htm'].includes(extname(f)) && !/\.min\./.test(f))) out.push(...screenFindings(`ui/${f}`, readFileSync(join(ui, f), 'utf8')))
+  if (!apps?.[APPS[0]]) out.push({ rule: 'no_apps', file: 'plugin.json', text: apps ? `"apps" has no ${APPS[0]}: a plugin is made for it first` : 'has no "apps": nobody can tell which app it is for' })
+  if (manifest.ui && !app?.widgets?.length) out.push({ rule: 'no_widget', file: 'plugin.json', text: '"app" has no "widgets": nothing of it shows on the desktop of tting-os' })
+  const about = join(dir, 'about/about.json')
+  const page = existsSync(about) ? readJson(about) : {}
+  const lacking = [['steps', page.steps?.length], ['short.title', page.short?.title]].filter(([, v]) => !v).map(([k]) => k)
+  if (manifest.ui && lacking.length) out.push({ rule: 'no_short', file: 'about/about.json', text: existsSync(about) ? `has no ${lacking.join(' and no ')}` : 'is missing: the plugin has no page, and no video on it' })
+  const files = (types) => walk(ui).filter((f) => types.includes(extname(f)) && !/\.min\./.test(f)).map((f) => [`ui/${f}`, readFileSync(join(ui, f), 'utf8')])
+  for (const [f, src] of files(['.js', '.mjs', '.html', '.htm'])) out.push(...screenFindings(f, src))
+  out.push(...dialogFindings(files(['.js', '.mjs'])), ...motionFindings(files(['.css', '.html'])), ...pageFindings(dir, manifest))
+  if (existsSync(join(dir, 'src')) && !hasTests(dir, manifest.id)) out.push({ rule: 'no_tests', file: 'src/tests.rs', text: 'the plugin has no test' })
+  const place = join(ui, 'place.js')
+  if (existsSync(place) && readFileSync(place, 'utf8') !== readFileSync(KIT_PLACE, 'utf8')) out.push({ rule: 'kit_place', file: 'ui/place.js', text: 'differs from kit/ui/place.js: copy it again with `npm run harness -- sync <id>`' })
   if (strict) {
     const core = join(ui, 'core.js')
     if (manifest.ui && !existsSync(core)) out.push({ rule: 'kit_core', file: 'ui/core.js', text: 'is missing: copy kit/ui/core.js' })

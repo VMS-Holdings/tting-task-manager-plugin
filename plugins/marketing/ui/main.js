@@ -2,7 +2,7 @@
 /** What the server says is kept. */
 let S = null
 /** What only the screen knows. */
-const U = { tab: 'aim', sort: 'score', active: true, reading: false, posted: false }
+const U = { tab: null, sort: 'score', active: true, reading: false, posted: false }
 let turn = 0
 
 /** Draws again and puts the focus back where it was. */
@@ -26,7 +26,7 @@ async function load() {
   if (mine !== turn) return
   const begin = !S
   S = s
-  if (begin) U.tab = startTab()
+  if (begin) U.tab ??= startTab()
   draw()
   byId('app').hidden = false
   if (begin && S.empty) byId('aim')?.focus()
@@ -107,7 +107,19 @@ function moveTab(e) {
   setTab(TABS[to])
   byId('tab-' + TABS[to]).focus()
 }
-function drawTab() { if (!S.empty) DRAW[U.tab]() }
+function drawTab() {
+  if (S.empty) return
+  DRAW[U.tab]()
+  markPlace(U.tab)
+}
+onPlace(async (at) => {
+  const tab = TABS.includes(at) ? at : null
+  if (!S) { U.tab = tab; return }
+  // An open panel is left first, as with Esc.
+  await closePanel()
+  if (P) return markPlace(U.tab)
+  redraw(() => setTab(tab ?? startTab()))
+})
 
 /** Changes made by the assistant, by Instagram and by the model show up by themselves. */
 let peeking = false
@@ -147,6 +159,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeComposer()

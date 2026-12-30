@@ -241,6 +241,23 @@ pub struct Seller {
     /// Marketplace fees in percent, used until an order says its own.
     pub fee_naver: Option<f64>,
     pub fee_coupang: Option<f64>,
+    /// Where photos go up for a store that takes only addresses: `ftp`, `paste`, `naver`, or empty when nobody chose yet.
+    pub photo_place: String,
+    pub photo_host: Option<PhotoHost>,
+}
+
+/// The seller's own web hosting. Its password is with the app.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PhotoHost {
+    pub name: String,
+    pub ftp: String,
+    pub user: String,
+    pub dir: String,
+    /// What comes before a photo's own name in its address.
+    pub web: String,
+    /// The seller agreed to a connection that is not encrypted.
+    pub plain: bool,
 }
 
 impl Seller {
@@ -270,8 +287,10 @@ pub fn save_seller(app: &App, args: &Value) -> Rpc {
     let mut c = app.db()?;
     let tx = c.transaction()?;
     let mut now = json!(Seller::load(&tx)?);
-    for (k, v) in args["seller"].as_object().into_iter().flatten() {
+    // The hosting is only kept once a photo opened there.
+    for (k, v) in args["seller"].as_object().into_iter().flatten().filter(|(k, _)| *k != "photo_host") {
         match v.as_object() {
+            Some(_) if !now[k].is_object() => return Err(user("error.failed")),
             Some(of) => of.iter().for_each(|(one, v)| now[k][one] = v.clone()),
             None => now[k] = v.clone(),
         }

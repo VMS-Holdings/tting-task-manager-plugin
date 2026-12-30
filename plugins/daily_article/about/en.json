@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Blogs you follow, as short reads in your language" },
   "screens": {
     "list": {
       "title": "List",

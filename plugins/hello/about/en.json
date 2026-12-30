@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "Write a name, get a greeting"
+  },
   "screens": {
     "greet": {
       "title": "Greetings",

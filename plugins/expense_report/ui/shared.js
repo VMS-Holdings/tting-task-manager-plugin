@@ -1,7 +1,7 @@
 // What more than one screen uses: money and dates, the marks and pills, windows, menus and files.
 /** What is saved (`state` of the server) and what only the screen knows. */
 let S = null
-const U = { tab: 'expenses', active: true }
+const U = { tab: 'expenses', active: true, sheet: null, at: null, led: false }
 /** Each tab puts its screen here: { draw(root), leave?() }. */
 const SCREENS = {}
 

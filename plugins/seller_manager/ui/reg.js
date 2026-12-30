@@ -25,7 +25,7 @@ async function readProduct(id, begin = {}) {
     p.listings = listings
     knowSeller(seller)
   } else {
-    p = keeps({ id: 0, name: begin.name ?? '', body: { ...blankBody(), ...begin.body }, listings: [] }, sendProduct)
+    p = keeps({ id: 0, begun: true, name: begin.name ?? '', body: { ...blankBody(), ...begin.body }, listings: [] }, sendProduct)
     if (!SELLER) await loadProducts()
   }
   await knowPhotos([...p.body.photos, ...p.body.page.photos])
@@ -36,6 +36,7 @@ async function sendProduct(p) {
   p.id = r.id
   PRODUCTS.set(p.id, p)
   p.changed_at = r.changed_at
+  tellPlace()
   if (REG.p === p && isAt('register.edit')) swap('foot-note', savedNote())
 }
 /** The product being written is saved before another takes its place. */
@@ -61,9 +62,9 @@ function regList() {
   const rows = REG.list.filter(parts[REG.filter]), filters = Object.keys(parts).map((k) => [k, t('reg.filter_' + k), REG.list.filter(parts[k]).length]).filter((x) => x[2] || x[0] === REG.filter)
   return [head(t('reg.products'), { side: btn(t('reg.make'), make, 'primary', { icon: 'plus' }) }), h('div', { class: 'body' },
     filters.length > 1 && segments(REG.filter, filters, (k) => { REG.filter = k; draw() }),
-    h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), marketsIn(REG.list).map((m) => h('th', {}, t(m === 'naver' ? 'market.naver_short' : 'market.coupang'))), h('th', { class: 'late' }, t('reg.changed')))),
+    listed(h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), marketsIn(REG.list).map((m) => h('th', {}, t(m === 'naver' ? 'market.naver_short' : 'market.coupang'))), h('th', { class: 'late' }, t('reg.changed')))),
       h('tbody', {}, rows.map((x) => h('tr', {}, h('td', {}, h('button', { class: 'name', type: 'button', 'data-k': 'p-' + x.id, onclick: () => edit(x.id) }, thumbSrc(x.thumb), h('span', {}, x.name || t('reg.unnamed')))),
-        h('td', { class: 'r num' }, x.price ? won(onlyCoupang() && x.cprice || x.price) : '-'), marketsIn(REG.list).map((m) => h('td', {}, marketCell(x, m))), h('td', { class: 'late sub' }, shortDay(x.changed_at)))))), unseen)]
+        h('td', { class: 'r num' }, x.price ? won(onlyCoupang() && x.cprice || x.price) : '-'), marketsIn(REG.list).map((m) => h('td', {}, marketCell(x, m))), h('td', { class: 'late sub' }, shortDay(x.changed_at))))))), unseen)]
 }
 
 const rowButton = (icon, title, note, onclick) => h('li', {}, h('button', { type: 'button', onclick }, h('span', { class: 'gi', 'aria-hidden': 'true' }, svg(icon)), h('span', { class: 'who' }, h('strong', {}, title), h('span', { class: 'sub' }, note)), svg('chevron-right')))
@@ -286,13 +287,14 @@ async function openReview(scope) {
   if (REG.p !== p || UI.tab !== 'register') return
   REG.scope = scope
   p.hold ??= p.listings.some((l) => scope.includes(l.store) && isKept(l))
-  Object.assign(p, { emptied: false, agreed: { price: b.price, cprice: b.cprice } })
+  Object.assign(p, { scope, emptied: false, agreed: { price: b.price, cprice: b.cprice } })
   p.asks = {}
+  closeHost()
   go('register', 'review')
   const stores = scope.map(storeOf).filter(Boolean), again = () => { if (REG.p === p && isAt('register.review')) draw() }
   const naver = working('naver')[0], ask = ['naver', 'coupang'].map((m) => stores.find((s) => s.market === m)).filter(Boolean)
   const learn = !SELLER.tel && !SELLER.courier && naver ? job('reg.learn', { store: naver.id }).then((r) => { if (r.ok) for (const [k, v] of Object.entries(r.seller)) if (v != null && v !== '' && (SELLER[k] == null || SELLER[k] === '')) answer(k, v) }).catch(() => {}) : null
-  await Promise.all([learn?.then(again), knowTting().then(again), loadGuesses(p, stores).then(again), ...ask.map((s) => loadAsks(p, s).then(again))])
+  await Promise.all([learn?.then(again), loadGuesses(p, stores).then(again), ...ask.map((s) => loadAsks(p, s).then(again))])
 }
 /** Options priced further from the product than Naver usually takes. https://support.cafe24.com/hc/ko/articles/7556285062809 */
 const farOptions = (b) => {
@@ -301,7 +303,7 @@ const farOptions = (b) => {
 }
 const reviewNeeds = () => {
   const stores = REG.scope.map(storeOf).filter(Boolean), basics = basicsLeft(REG.p).filter((x) => x !== t('reg.price'))
-  return [...(basics.length ? [{ key: 'basics', title: t('need.basics'), done: () => false, body: () => [h('p', { class: 'sub' }, basics.join(', ')), btn(t('need.write'), () => go('register', 'edit'))] }] : []), ...productNeeds(REG.p, stores, REG.p.touch), ...sellerNeeds(stores)]
+  return [...(basics.length ? [{ key: 'basics', title: t('need.basics'), done: () => false, body: () => [h('p', { class: 'sub' }, basics.join(', ')), btn(t('need.write'), () => go('register', 'edit'))] }] : []), ...productNeeds(REG.p, stores, REG.p.touch), ...sellerNeeds(stores, REG.p)]
 }
 const sendLabel = (left) => left ? t('reg.left', { n: left }) : REG.scope.every((id) => isThere(REG.p, { id })) ? t('reg.send_change') : t('reg.send', { n: REG.scope.length })
 function regReview() {
@@ -342,7 +344,7 @@ function regReview() {
       row(t('reg.name'), () => p.name), row(t('reg.price'), price),
       b.options.length > 0 && row(t('reg.options'), (s) => b.options.slice(0, 6).map((o) => { const x = s.market === 'coupang' ? o.cextra ?? o.extra : o.extra; return optionName(o) + (x ? ` ${x > 0 ? '+' : ''}${won(x)}` : '') }).join(', ') + (b.options.length > 6 ? ` ${t('reg.more', { n: b.options.length - 6 })}` : '')),
       row(t('need.ship_fee'), known('fee')), row(t('need.back_fee'), known('back')), row(t('stores.ship'), place('ship')), row(t('stores.back'), place('back')), row(t('reg.origin'), () => b.origin), row(t('need.tel'), known('tel'))))),
-    photosNote(stores), autoValues(p, stores, touched),
+    autoValues(p, stores, touched),
     stores.some((s) => s.market === 'naver') && farOptions(b).length > 0 && notice('w', t('reg.far_title'), t('reg.far_note', { names: farOptions(b).map(optionName).slice(0, 3).join(', ') })),
     kind && h('details', { class: 'laws', open: !!REG.laws, ontoggle: (e) => { REG.laws = e.target.open } }, h('summary', {}, t('reg.notices')), h('p', { class: 'sub' }, t('reg.notices_note')),
       kinds.length > 1 && field(t('reg.notice_kind'), pickBox(kind.kind, kinds.map((k) => [k.kind, k.kind]), (v) => { b.notice_kind = v; p.touch(); draw() }, { label: t('reg.notice_kind'), 'data-k': 'kind' })),
@@ -378,8 +380,8 @@ async function eachStore(method, scope, view) {
   const p = REG.p
   if (p.sending) return toast(t('error.sending'), 'info')
   p.sending = true
-  try { await p.saving(); await flushSeller() } catch (e) { p.sending = false; return tell(e) }
-  const seen = { name: p.name.trim(), body: structuredClone(p.body) }, res = REG.res = { p, method, scope, hold: method === 'reg.send' && p.hold ? scope.filter((id) => canHold(p, id)) : [], done: false, of: Object.fromEntries(scope.map((id) => [id, { state: 'none' }])) }
+  try { await p.saving(); await flushSeller(); await flushAddresses() } catch (e) { p.sending = false; return tell(e) }
+  const seen = { name: p.name.trim(), body: structuredClone(p.body) }, res = REG.res = { p, method, scope, where: placeSent(), atNaver: SELLER.photo_place === 'naver', hold: method === 'reg.send' && p.hold ? scope.filter((id) => canHold(p, id)) : [], done: false, of: Object.fromEntries(scope.map((id) => [id, { state: 'none' }])) }
   go('register', view)
   for (const id of scope) {
     res.of[id] = { state: 'run' }; draw()
@@ -424,7 +426,7 @@ function regResult() {
   }
   const list = () => go('register', 'list')
   return [head(title, { back: res.done ? list : null }), h('div', { class: 'body' }, h('div', { class: 'req' }, h('div', { class: 'what' }, thumbOf(p.body.photos[0], 'big'), h('div', {}, h('h3', {}, p.name), h('p', { class: 'sub' }, isSwap ? t('reg.only_page') : t('reg.sum', { options: p.body.options.length, photos: p.body.photos.length })))),
-    h('ul', { class: 'mk', 'aria-live': 'polite' }, res.scope.filter(storeOf).map(row)), res.done && h('div', { class: 'acts' }, btn(t('reg.see_list'), list))))]
+    h('ul', { class: 'mk', 'aria-live': 'polite' }, res.scope.filter(storeOf).map(row)), res.done && res.scope.some((id) => storeOf(id)?.market === 'coupang' && res.of[id].state !== 'bad') && photosKept(isSwap ? p.body.page.photos : photosOf(p), res.where, res.atNaver), res.done && h('div', { class: 'acts' }, btn(t('reg.see_list'), list))))]
 }
 
 // ---------- a new detail page for a product on sale ----------
@@ -435,8 +437,8 @@ async function openSwap() {
   if (REG.p !== p) return
   p.swap = onSale(p).map((l) => l.store)
   const live = REG.live = {}
+  closeHost()
   go('register', 'swap')
-  knowTting().then((changed) => { if (changed && REG.p === p) draw() })
   await Promise.all([knowPhotos(p.body.page.photos), ...p.body.page.photos.map((id) => fullPhoto(id).catch(() => {}))])
   if (REG.p === p) draw()
   const first = p.swap[0]
@@ -450,12 +452,13 @@ function pagePictures(ids) {
   return ids.map((id) => { const img = h('img', { alt: '' }); fullPhoto(id).then((x) => { img.src = x.src }, () => {}); return img })
 }
 function regSwap() {
-  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id)), noLogin = TTING.out && chosen.some((id) => storeOf(id).market === 'coupang')
+  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id)), need = chosen.some((id) => storeOf(id).market === 'coupang') && placeNeed(p, p.body.page.photos)
+  const touched = () => { const go = byId('swap-go'); if (go) go.disabled = !chosen.length || !!need && !need.done() }
   return [head(t('reg.swap_title'), { back: () => go('register', 'edit') }), h('div', { class: 'body' }, h('div', { class: 'swap' },
     h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.now')), h('div', { class: 'pv' }, REG.live.html != null ? safeFrame(REG.live.html) : REG.live.why ? h('p', { class: 'sub' }, REG.live.why) : spin())),
     h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.after')), h('div', { class: 'pv', tabindex: '0' }, h('div', { class: 'sheet' }, pagePictures(p.body.page.photos))))),
-  h('h3', { class: 'sec' }, t('reg.swap_stores')), h('div', { class: 'dest' }, all.map((l) => { const s = storeOf(l.store); return h('label', {}, checkBox(chosen.includes(s.id), (on) => { p.swap = on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id); draw() }, null, { 'data-k': 'sw-' + s.id }), tile(s.market), h('span', { class: 'who' }, h('strong', {}, s.name), h('span', { class: 'sub' }, t('reg.swap_' + s.market)))) })), noLogin && h('section', { class: 'need slim' }, needItem(ttingNeed(), () => {}))),
-  foot(t('reg.only_page'), bigBtn(t('reg.swap_go', { n: chosen.length }), () => eachStore('reg.swap', chosen, 'result'), { disabled: !chosen.length || noLogin }))]
+  h('h3', { class: 'sec' }, t('reg.swap_stores')), h('div', { class: 'dest' }, all.map((l) => { const s = storeOf(l.store); return h('label', {}, checkBox(chosen.includes(s.id), (on) => { p.swap = on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id); draw() }, null, { 'data-k': 'sw-' + s.id }), tile(s.market), h('span', { class: 'who' }, h('strong', {}, s.name), h('span', { class: 'sub' }, t('reg.swap_' + s.market)))) })), need && h('section', { class: 'need slim' }, needItem(need, touched))),
+  foot(t('reg.only_page'), bigBtn(t('reg.swap_go', { n: chosen.length }), () => eachStore('reg.swap', chosen, 'result'), { id: 'swap-go', disabled: !chosen.length || !!need && !need.done() }))]
 }
 
 const REG_VIEWS = { list: regList, start: regStart, url: regUrl, wall: regWall, item: regItem, edit: regEdit, review: regReview, preview: regPreview, result: regResult, swap: regSwap, move: moveList, price: movePrice, moved: moveDone }

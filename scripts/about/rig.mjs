@@ -5,10 +5,11 @@ import { createServer } from 'node:http'
 import { extname, join, posix } from 'node:path'
 import { createInterface } from 'node:readline'
 import { ROOT, readJson } from '../lib.mjs'
+import { buildServer, copyFiles } from '../harness/stage.mjs'
 
 export const CACHE = join(ROOT, '.cache', 'about')
-/** A checkout of tting-task-manager: its color tokens and its Playwright are used. */
-export const APP = process.env.TTM_APP ?? join(ROOT, '..', 'tting-task-manager', 'apps')
+/** A checkout of the app: its color tokens, its icons and its Playwright are used. */
+export const APP = process.env.TTM_APP ?? ['tting-os', 'tting-task-manager'].map((n) => join(ROOT, '..', n, 'apps')).find((d) => existsSync(join(d, 'src/apps/desktop/node_modules'))) ?? join(ROOT, '../tting-os/apps')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' }
 const PLATFORM = `macos-${process.arch}`
 /** Where the person of each language has signed in, for the pictures. */
@@ -19,8 +20,19 @@ function tokensCss() {
   return readFileSync(join(ui, 'tokens.css'), 'utf8') + /pluginBaseCss = `([\s\S]*?)`/.exec(readFileSync(join(ui, 'plugin-css.ts'), 'utf8'))[1]
 }
 
+/** Plugins taken from plugins/<id> as they are now, before their version is released. */
+const built = new Map()
+export async function useLocal(id) {
+  const from = join(ROOT, 'plugins', id), dir = join(CACHE, 'plugins', `${id}-local`)
+  rmSync(dir, { recursive: true, force: true })
+  copyFiles(from, dir)
+  await buildServer(from, dir, { locked: true })
+  built.set(id, dir)
+}
+
 /** The released bundle of the version in plugin.json, unpacked once. */
 export function bundle(id) {
+  if (built.has(id)) return built.get(id)
   const { version } = readJson(join(ROOT, 'plugins', id, 'plugin.json'))
   const dir = join(CACHE, 'plugins', `${id}-${version}`)
   if (existsSync(join(dir, 'plugin.json'))) return dir
@@ -33,18 +45,25 @@ export function bundle(id) {
   return dir
 }
 
+const answers = new Map()
+/** The same question has the same answer in one run: a step that begins with the presses of the step before shows what that one ended with. */
 function askModel({ system, input, schema, timeout_s: timeout = 120 }) {
-  return new Promise((resolve) => {
+  const key = JSON.stringify([system, input, schema])
+  if (answers.has(key)) return answers.get(key)
+  const answer = new Promise((resolve) => {
     const args = ['-p', '--model', 'claude-haiku-5-5', '--strict-mcp-config', '--setting-sources', '', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', system]
     const p = execFile('claude', args, { cwd: CACHE, maxBuffer: 1 << 26, timeout: timeout * 1000 }, (e, out) => {
       try { resolve({ result: { value: JSON.parse(out).structured_output } }) } catch {
         const message = `model: ${e?.killed ? `no answer in ${timeout} s` : e ? `claude exited with ${e.code}` : 'bad answer'}`
         console.error(`[about] ${message}`)
+        answers.delete(key)
         resolve({ error: { code: -1, message } })
       }
     })
     p.stdin.end(typeof input === 'string' ? input : JSON.stringify(input))
   })
+  answers.set(key, answer)
+  return answer
 }
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' ? merge({ ...a[k] }, v) : v; return a }

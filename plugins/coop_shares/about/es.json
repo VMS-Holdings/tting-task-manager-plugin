@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Averigua de quién es cada ingreso" },
   "screens": {
     "home": {
       "title": "Registro y banco de un vistazo",

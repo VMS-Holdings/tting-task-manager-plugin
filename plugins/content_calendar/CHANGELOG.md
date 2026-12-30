@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - The Calendar plugin can show your scheduled posts and the drafts with a time. It gets the time, the title or the first 60 letters of the text, and the names of the services, not the full text, pictures, account names, ideas or the sample.

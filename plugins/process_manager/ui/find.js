@@ -29,14 +29,14 @@ function viewFiles() {
     f.busy = true
     f.told = ''
     redraw()
-    try { Object.assign(f, { found: await call('files.users', { path: f.path }) }) } catch (e) { f.found = null; f.told = errorText(e) }
+    try { Object.assign(f, { found: await call('files.users', { path: f.path }) }) } catch (e) { f.found = null; f.told = e }
     f.busy = false
     if (S.tab === 'files') redraw()
   }
   const rows = f.found?.rows
   return h('div', { class: 'page' }, h('h1', {}, t('files.title')), h('p', { class: 'soft' }, t('files.text')),
     h('form', { class: 'line', onsubmit: (e) => { e.preventDefault(); find() } }, input('path', f.path, (v) => { f.path = v }, { class: 'grow', placeholder: t('files.hint'), 'aria-label': t('files.path'), spellcheck: 'false' }), h('button', { class: 'btn primary', disabled: f.busy }, f.busy ? spin() : null, t('files.find'))),
-    f.told ? h('p', { class: 'bad' }, f.told) : null,
+    f.told ? h('p', { class: 'bad' }, errorText(f.told)) : null,
     !rows ? null : !rows.length ? h('div', { class: 'empty' }, h('h2', {}, t('files.none')), h('p', {}, t('files.none_text')))
       : h('table', { class: 'list' }, h('tbody', {}, rows.map((r) => h('tr', {}, h('td', {}, h('span', { class: 'cut' }, r.name), h('small', { class: 'cut' }, r.path)), h('td', { class: 'num soft' }, r.pid), h('td', { class: 'end' }, seeBtn(r)))))))
 }

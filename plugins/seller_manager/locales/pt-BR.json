@@ -63,7 +63,7 @@
     "leave_title": "Desconectar {name}?",
     "leave_body": "As chaves são removidas deste computador. Sua loja em {market} continua igual.",
     "papers_coupang": "Tenha à mão: registro da empresa, declaração de venda a distância e cópia da caderneta bancária. A Coupang libera as chaves após a verificação.",
-    "pictures_coupang": "Para publicar produtos, entre também na tting: suas fotos vão de lá para a Coupang. Pedidos e lucro funcionam sem entrar."
+    "pictures_coupang": "Ao publicar produtos, escolha uma vez para onde vão as fotos: sua hospedagem de imagens ou uma loja Naver. Pedidos e lucro funcionam sem isso."
   },
   "state": {
     "ok": "Conectada",
@@ -275,9 +275,18 @@
     "deleted": "Foi excluído na Coupang. Abra o produto de novo e cadastre como novo.",
     "not_selling": "A Coupang ainda não aprovou: não há venda para parar.",
     "no_answer": "A loja não respondeu, então não dá para saber se o produto anterior foi mesmo excluído. Tente de novo em instantes.",
-    "need_tting": "Entre na tting nas configurações e tente de novo. As fotos vão de lá para a Coupang.",
-    "tting": "Não foi possível enviar as fotos para a tting, então nada foi enviado à Coupang. Tente de novo em instantes.",
-    "tting_busy": "Muitas fotos foram enviadas em pouco tempo. Tente de novo mais tarde."
+    "need_photo_place": "Primeiro escolha para onde vão as fotos.",
+    "need_address": "Preencha um endereço para cada foto.",
+    "photo_address": "Confira os endereços. Devem começar com http ou https e ter no máximo 200 caracteres.",
+    "host_offline": "Não foi possível acessar a hospedagem. Confira o endereço FTP e tente de novo.",
+    "host_plain": "Esta hospedagem não aceita conexões criptografadas. Sem criptografia, alguém na mesma rede pode ver a senha.",
+    "host_login": "A hospedagem não aceitou o usuário ou a senha. Confira e tente de novo.",
+    "host_folder": "A pasta de fotos não foi encontrada. Confira se ela existe na hospedagem.",
+    "host_refused": "A hospedagem não conseguiu salvar a foto. Confira a permissão da pasta e o espaço livre.",
+    "host_web": "A foto de teste foi enviada, mas não abre no endereço informado. Confira o endereço e a pasta.",
+    "host_fields": "Preencha os campos vazios. Se mudou o endereço FTP ou o usuário, digite a senha de novo.",
+    "host_address": "Confira o endereço onde as fotos abrem. Escreva assim: https://img.example.com/goods.",
+    "host_cert": "Não foi possível verificar o certificado de segurança da hospedagem. Confira se o endereço FTP é o que a hospedagem informou. Se ainda falhar, use “Colar endereços”."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",
@@ -431,10 +440,7 @@
     "cert_none": "Não se aplica",
     "cert_code": "Número da certificação",
     "cert_note": "Está no produto, na caixa ou no certificado.",
-    "tel_note": "Aparece na página do produto. Também será usado nos próximos.",
-    "tting": "Entrar na tting",
-    "tting_note": "A Coupang só aceita fotos como endereços da web. As fotos vão para a tting, e quem tiver o endereço pode vê-las.",
-    "tting_do": "Ir para o login"
+    "tel_note": "Aparece na página do produto. Também será usado nos próximos."
   },
   "move": {
     "partly": "Nem todos os produtos da Coupang puderam ser verificados",
@@ -665,7 +671,7 @@
     "repair": "Corrigir",
     "see": "Ver na loja",
     "see_list": "Ver produtos",
-    "sum": "Opções: {options}, fotos: {photos}",
+    "sum": "{options, plural, =0 {} one {# opção, } other {# opções, }}{photos, plural, one {# foto} other {# fotos}}",
     "swap_title": "Trocar a página",
     "now": "Agora",
     "after": "Depois",
@@ -754,8 +760,7 @@
     "every_body": "Talvez você tenha pausado algumas de propósito na Coupang. Para ativar só algumas, use o WING.",
     "stop_later": "Venda pausada. Uma opção em análise pode entrar à venda quando for aprovada.",
     "not_sure": "O pedido foi enviado à loja, mas a mudança ainda não aparece. Confira de novo em instantes.",
-    "start_rest": "Vender as opções pausadas",
-    "photos_public": "As fotos enviadas à Coupang vão para a tting. Quem tiver o endereço pode vê-las, e por enquanto não é possível apagá-las."
+    "start_rest": "Vender as opções pausadas"
   },
   "courier": {
     "cj": "CJ Logistics",
@@ -768,5 +773,50 @@
     "ilyang": "Ilyang",
     "chunil": "Chunil",
     "hapdong": "Hapdong"
+  },
+  "photos": {
+    "title": "Para onde vão as fotos",
+    "why": "A Coupang recebe endereços da web, não arquivos de foto. Escolha para onde vão suas fotos. Os próximos produtos usam o mesmo lugar.",
+    "host": "Minha hospedagem de imagens",
+    "host_note": "Se você já usa uma, como Cafe24 ou Gabia",
+    "naver": "Loja Naver",
+    "naver_note": "Se há uma Smart Store conectada",
+    "naver_off": "Conecte uma loja Naver para escolher esta opção",
+    "naver_how": "Só as fotos vão para a Naver, e os endereços delas são usados. O produto não é publicado na Naver.",
+    "link": "Conectar hospedagem",
+    "paste": "Colar endereços",
+    "name": "Nome da hospedagem",
+    "name_eg": "Cafe24",
+    "ftp": "Endereço FTP",
+    "user": "Usuário FTP",
+    "pass": "Senha FTP",
+    "pass_same": "Deixe vazio para manter a atual",
+    "dir": "Pasta de fotos",
+    "web": "Endereço onde as fotos abrem",
+    "safe": "A senha fica no cofre deste computador e só é enviada à sua hospedagem.",
+    "check": "Verificar conexão",
+    "checking": "Enviando uma foto de teste",
+    "linked": "{name} conectada",
+    "edit": "Editar conexão",
+    "leave": "Desconectar",
+    "leave_title": "Desconectar a hospedagem?",
+    "leave_body": "A senha guardada é apagada. As fotos enviadas continuam na hospedagem.",
+    "gone": "Se você apagar uma foto da hospedagem, ela pode sumir dos produtos à venda.",
+    "plain": "Esta conexão não é criptografada.",
+    "plain_go": "Conectar sem criptografia",
+    "addresses": "Endereços das fotos",
+    "paste_how": "Se você colar vários endereços em um campo, os de baixo também são preenchidos em ordem. Preenchidos: {now} de {all}.",
+    "paste_bad": "A Coupang não consegue abrir este endereço: {line}",
+    "paste_ok": "Todos os endereços foram preenchidos",
+    "paste_later": "Você preenche os endereços de cada produto ao enviá-lo à Coupang.",
+    "none": "Ainda não escolhido",
+    "change": "Mudar para onde vão as fotos",
+    "change_short": "Mudar",
+    "change_note": "Vale a partir do próximo produto que você publicar ou alterar na Coupang.",
+    "where": "Onde estão as fotos",
+    "page_n": "Foto de detalhes {n}",
+    "pasted": "Nos endereços que você preencheu",
+    "naver_broken": "Corrija a conexão da sua loja Naver para escolher esta opção",
+    "paste_more": "Endereços não usados porque não há mais fotos: {n}"
   }
 }

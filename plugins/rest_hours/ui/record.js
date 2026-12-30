@@ -1,7 +1,8 @@
 // The month on paper: one line a day, to look at, to save, and to sign by hand.
-async function openRecord(crewId, month) {
+async function openRecord(crewId, month, onclosed) {
   let r = null, turn = 0, busy = null
-  const layer = openModal({ id: 'record', wide: true, title: t('record.title'), body: [h('p', { class: 'hint' }, spin())] })
+  const layer = openModal({ id: 'record', wide: true, title: () => t('record.title'), body: [h('p', { class: 'hint' }, spin())], again: () => { if (r) draw() } }), drop = layer.drop
+  layer.drop = () => { drop(); onclosed() }
   async function show(to) {
     const mine = ++turn
     try {

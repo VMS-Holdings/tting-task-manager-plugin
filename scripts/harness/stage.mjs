@@ -8,7 +8,7 @@ const EXE = process.platform === 'win32' ? '.exe' : ''
 export const PLATFORM = `${{ win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform}-${process.arch}`
 
 /** cargo is not always on PATH: rustup knows where it is. */
-function withCargo() {
+export function withCargo() {
   if (spawnSync('cargo', ['--version']).status === 0) return process.env
   const r = spawnSync('rustup', ['which', 'cargo'], { encoding: 'utf8' })
   if (r.status !== 0) throw new Error('cargo is missing: install a stable Rust toolchain with rustup')

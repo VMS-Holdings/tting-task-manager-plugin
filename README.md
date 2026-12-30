@@ -1,12 +1,13 @@
 # tting-task-manager-plugin
 
-Plugins for [tting-task-manager](https://github.com/VMS-Holdings/tting-task-manager), the local-first AI work desktop app for Windows, macOS and Linux.
+Plugins for tting-os, the desktop with an assistant, and for
+[tting-task-manager](https://github.com/VMS-Holdings/tting-task-manager), the local-first AI work desktop app for Windows, macOS and Linux.
+Every plugin says in `plugin.json` which of the two it is for (`apps`), and tting-os comes first.
 Making one starts with [HARNESS.md](./HARNESS.md): the stages from an idea to maintaining it, and the commands for each.
 
-This is the official plugin repository. From here, tting-task-manager installs only the versions listed in a `registry.json`
+This is the official plugin repository. From here, the apps install only the versions listed in a `registry.json`
 signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). To run plugins from a repository of your own,
-public or private, see [Your own plugin repository](#your-own-plugin-repository). Plugins are tting-task-manager-only; they do
-not run in other apps.
+public or private, see [Your own plugin repository](#your-own-plugin-repository).
 
 ## Seven languages or no release
 
@@ -18,21 +19,30 @@ The i18n gate checks every plugin on each pull request and again before each rel
 a key, a placeholder or a plural form is not built, not tagged and not released, and it is delisted from the registry
 until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 
-## Where a plugin shows up in tting-task-manager
+## Where a plugin shows up
+
+In tting-os:
+
+- Dock and window: `app` in `plugin.json` gives the plugin its own icon in the Dock and its own window.
+- Desktop: `app.widgets` are the summaries a person can put on the desktop.
+
+In tting-task-manager:
 
 - Menu: a plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar. `menu.section` does not
   choose where the item goes. `"menu.header": "own"` leaves out the app's title bar above the screen, for a plugin that
   draws its own header and side menu (`"app"` is the default).
-- List: `category` in `plugin.json` puts the plugin under one heading of the app's Plugins screen. Pick one:
+- Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
+  `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
+
+In both:
+
+- List: the Plugins screen puts each plugin under one heading, `category` in `plugin.json`, and names the apps it runs in. Pick one:
 
   | For | `category` |
   |---|---|
   | A person | `money` · `schedule` (plans and notes) · `study` · `career` (jobs and side work) · `health` · `home` (family and home) · `leisure` · `content` (making content) |
   | A company | `common` (any industry) · `shipping` · `social_enterprise` (and cooperatives) · `manufacturing` · `public_sector` · `education` · `store` |
 
-- tting-os: `app` in `plugin.json` gives the plugin its own icon in the Dock and its own window.
-- Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
-  `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
 - Settings: on the app's Plugins screen, in the plugin's detail.
 
 ## Layout
@@ -42,7 +52,7 @@ languages.json            required languages (same list as the tting-task-manage
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
 plugins/hello/            the example every plugin starts from (Rust): storage, a screen, AI, tools with approval cards, tests
-kit/                      what every plugin does the same way: a Rust crate for the server, core.js for the screen, the build
+kit/                      what every plugin does the same way: a Rust crate for the server, core.js and place.js for the screen, the build
 harness/                  data of the harness: role skills for each stage, evaluation questions, what older plugins still lack
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry, harness (Node 22, no dependencies)
@@ -54,7 +64,7 @@ scripts/                  checks, i18n gate, packaging, publishing, registry, ha
 | Tag | Assets |
 |---|---|
 | `<id>-v<x.y.z>` | `<id>-<ver>-<platform>.tar.gz` and `.sha256` for each platform in `plugin.json` (`windows-x64`, `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, or `any`) |
-| `<id>-about-v<n>` | `<id>-about-<lang>.tar.gz` for each language: the texts and pictures of the plugin's page |
+| `<id>-about-v<n>` | `<id>-about-<lang>.tar.gz` for each language: the texts and pictures of the plugin's page. `<id>-short-<lang>.mp4`: its video |
 | `registry-v<n>` | `registry.json` and `registry.json.minisig` |
 
 Only the signed registry release is marked Latest, because the app finds it that way. Plugin releases are not. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
@@ -82,15 +92,20 @@ updates; pick the new file to replace the old one.
 
 ## The plugin's page
 
-The app shows a page for each plugin: its screens, what it is good for, how to use it (kept as **Onboarding** once it is
-installed) and how it works. The pictures are the released plugin itself, run on made-up sample data in all seven languages,
-light and dark.
+The app shows a page for each plugin: a short video, its screens, what it is good for, how to use it (kept as **Onboarding**
+once it is installed) and how it works. The pictures and the video are the plugin itself, run on made-up sample data in all
+seven languages. Pictures are taken in light and dark.
 
 ```bash
-export TTM_APP=../tting-task-manager/apps        # a checkout of the app, for its color tokens and Playwright; needs cwebp and claude
+export TTM_APP=../tting-os/apps                  # a checkout of the app, for its color tokens and Playwright; needs cwebp, ffmpeg and claude
 node scripts/about/make.mjs <id>                 # --lang ko,en for some languages, --keep to reuse the sample data
+node scripts/about/make.mjs <id> --only video    # or pictures; --local takes plugins/<id> as it is now, before its release
 node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
 ```
+
+The video is 1080 × 1920 without sound. It opens with `short.title` of `about.json` over the plugin's first screen, then does the
+steps of the page one by one. `publish.mjs` refuses a page whose video is missing in any language. How to write the line and
+what to look for before publishing is in the [`plugin-short`](./.claude/skills/plugin-short/SKILL.md) skill.
 
 The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of `ICONS` in
 `scripts/lib.mjs`; `npm run check` refuses any other, because the app would show a puzzle piece.

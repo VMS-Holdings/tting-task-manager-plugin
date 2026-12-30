@@ -15,8 +15,19 @@ function draw() {
   })
   byId('view').dataset.view = empty ? 'empty' : U.view
   if (empty) return drawEmpty()
-  return { home: drawHome, voyages: drawVoyages, data: drawData, statements: drawStatements, annual: drawAnnual }[U.view]()
+  return Promise.resolve({ home: drawHome, voyages: drawVoyages, data: drawData, statements: drawStatements, annual: drawAnnual }[U.view]()).then(() => markPlace(placeOf()))
 }
+/** `ship-2/voyages/2:91`: the ship that is picked, the screen, and what is open in it. */
+const placeOf = () => [U.ship != null ? `ship-${U.ship}` : null, U.view, U.view === 'voyages' ? U.voyage : U.view === 'statements' ? U.statement : U.view === 'data' && U.dataTab !== 'reports' ? U.dataTab : null].filter((x) => x != null).join('/')
+onPlace((at) => {
+  const ship = /^ship-(\d+)\//.exec(at)
+  const [view, what] = at.slice(ship?.[0].length ?? 0).split('/')
+  Object.assign(U, { ship: ship && Number(ship[1]), view: VIEWS.includes(view) ? view : 'home', voyage: null, statement: null, dataTab: 'reports' })
+  if (what && view === 'voyages') U.voyage = what
+  if (what && view === 'statements') U.statement = what === 'new' ? what : Number(what)
+  if (what && view === 'data') U.dataTab = what
+  if (S) draw()
+})
 /** Reads what a screen shows and paints it, unless the person has gone elsewhere meanwhile. */
 async function show(read, paint) {
   const mine = ++turn, key = U.view + (U.ship ?? '')
@@ -129,5 +140,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

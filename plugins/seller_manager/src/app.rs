@@ -3,6 +3,7 @@ use crate::host::Host;
 use crate::net::{self, Http, Real};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, lock, s, user};
 use crate::jobs::{self, Jobs};
+use crate::hosting::{self, Ftp};
 use crate::{db, pages, photos, reg, sell, stores, subs};
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -15,6 +16,7 @@ use std::thread;
 pub struct App {
     pub host: Host,
     pub http: Box<dyn Http>,
+    pub ftp: Box<dyn Ftp>,
     pub jobs: Jobs,
     /// The plugin's own folder and the file with the tables.
     home: Mutex<(PathBuf, PathBuf)>,
@@ -54,7 +56,7 @@ macro_rules! calls {
 }
 
 calls! {
-    "state" => |app, _| Ok(json!({ "stores": stores::list(app)?, "features": subs::list(app)? })),
+    "state" => |app, _| Ok(json!({ "stores": stores::list(app)?, "features": subs::list(app)?, "seller": reg::Seller::load(&app.db()?)? })),
     "ip" => |app, _| Ok(json!({ "ip": net::my_ip(app.http.as_ref()) })),
     "features.set" => subs::set,
     "stores.connect" => stores::connect,
@@ -68,7 +70,9 @@ calls! {
     "photos.thumbs" => photos::thumbs,
     "photos.fetch" => photos::fetch,
     "photos.open" => photos::open,
-    "photos.tting" => |app, _| photos::tting(app),
+    "photos.host" => hosting::connect,
+    "photos.host_leave" => |app, _| hosting::leave(app),
+    "photos.paste" => photos::paste,
     "reg.list" => |app, _| reg::list(app),
     "reg.get" => reg::get,
     "reg.save" => reg::save,
@@ -109,14 +113,25 @@ calls! {
     "sell.ads_daily" => sell::profit::ads_daily,
 }
 
+/// What only the seller does, on the screen.
+fn left_out() -> Value {
+    json!({
+        "photos.host": "It takes the password of the seller's hosting, which only the seller types.",
+        "photos.host_leave": "It deletes that password, and only the seller can give it again.",
+        "photos.paste": "Only the seller knows where these photos are, and writes it while listing a product.",
+        "reg.look": "The screen asks it to follow what the stores changed.",
+        "reg.sale": "It stops or starts sales at a real store, which the seller does by hand.",
+    })
+}
+
 impl App {
-    pub fn new(http: Box<dyn Http>) -> Arc<Self> {
-        Arc::new(App { host: Host::default(), http, jobs: Jobs::default(), home: Mutex::default(), refreshing: AtomicBool::default(), collecting: AtomicBool::default(), sending: AtomicBool::default(), following: AtomicBool::default() })
+    pub fn new(http: Box<dyn Http>, ftp: Box<dyn Ftp>) -> Arc<Self> {
+        Arc::new(App { host: Host::default(), http, ftp, jobs: Jobs::default(), home: Mutex::default(), refreshing: AtomicBool::default(), collecting: AtomicBool::default(), sending: AtomicBool::default(), following: AtomicBool::default() })
     }
 
     #[cfg(test)]
-    pub fn at(http: Box<dyn Http>, db: PathBuf) -> Arc<Self> {
-        let app = App::new(http);
+    pub fn at(http: Box<dyn Http>, ftp: Box<dyn Ftp>, db: PathBuf) -> Arc<Self> {
+        let app = App::new(http, ftp);
         *lock(&app.home) = (db.parent().unwrap().into(), db);
         app
     }
@@ -158,7 +173,7 @@ impl App {
         let data = PathBuf::from(h["data_dir"].as_str().ok_or(Fault(-32602, "host.data_dir is required".into()))?);
         let file = db::db_path(&data, h["db_path"].as_str());
         *lock(&self.home) = (data, file);
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": [] }))
+        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": [], "left_out": left_out() }))
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
@@ -204,7 +219,7 @@ fn response(id: Value, result: Rpc) -> Value {
 
 /// Each request runs on its own thread, so a slow marketplace does not hold up the screen.
 pub fn serve() {
-    let app = App::new(Box::new(Real));
+    let app = App::new(Box::new(Real), Box::new(hosting::Real::default()));
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };

@@ -123,6 +123,7 @@ function flush() {
     try { for (const n of names) painters[n]() } finally { drawing = false }
     recall(at)
     makeRoom(document)
+    mark()
   }
   for (const work of after.splice(0)) work()
 }

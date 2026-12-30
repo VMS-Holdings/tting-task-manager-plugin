@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- The boxes for the mailbox password and the key for checking addresses are now left out of what the app's assistant sees on the screen.
+
 ## 0.1.1
 
 - When the first OpenStreetMap server refuses a search for companies, Sellbird now asks the second one, up to three times with a pause, instead of giving up. Both are run by volunteers, so a search can still fail.

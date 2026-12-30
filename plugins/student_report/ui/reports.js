@@ -20,6 +20,8 @@ const Reports = (() => {
   /** Every picture of a finished report being saved: { id, n, total }. */
   let packing = null
   let started = false
+  /** What the app asked for before anything was read. */
+  let wanted = null
   /** Which opening of a form this is. Late answers for another one are dropped. */
   let showing = 0
   let seen = null
@@ -37,7 +39,8 @@ const Reports = (() => {
   const content = (f) => JSON.stringify([f.class_id, f.name, f.start, f.end, f.with_marks, f.with_scores, f.with_average, f.with_scores ? [...f.exams].sort() : [], f.opinion, f.writer,
     f.students.map((k) => [kidKey(k), k.on, k.phrase, k.opinion, k.files.map((a) => a.id)])])
   const dirty = () => !!form && !done() && content(form) !== saved
-  const keep = () => call('form.keep', { form: dirty() ? form : null }).catch(console.error)
+  const hold = (what) => call('form.keep', { form: what }).catch(console.error)
+  const keep = () => hold(dirty() ? form : null)
   const keepSoon = later(keep, 1000)
   document.addEventListener('visibilitychange', () => { if (document.hidden && dirty()) { keepSoon.stop(); keep() } })
 
@@ -106,7 +109,7 @@ const Reports = (() => {
   async function leave() {
     if (dirty() && !(await confirmAsk(t('report.leave_title'), t('report.leave_body'), t('common.discard'), true))) return false
     keepSoon.stop()
-    keep()
+    hold(null)
     return true
   }
   /** Puts another form on the right. */
@@ -136,11 +139,38 @@ const Reports = (() => {
     await load(id)
     showPane('body')
   })
-  async function load(id, options) {
-    const got = await call('report', { id })
+  async function load(id, options) { shows(await call('report', { id }), options) }
+  function shows(got, options) {
     show(got.form, options)
     take(got)
     sync()
+  }
+  /** The report the person opened, `new` for one not saved yet, null for the list and what is open beside it by itself. */
+  const inside = () => (form && ui?.cols.dataset.show === 'body' ? form.id ?? 'new' : null)
+  /** The way of the app to what `inside` told. False when the person stays with what is not saved. */
+  async function go(id) {
+    if (!started) { wanted = id; return true }
+    if (id == null) {
+      const newest = list.rows[0]?.id
+      if (wide.matches && inside() != null && newest !== form.id) {
+        if (!(await leave())) return false
+        if (newest) await load(newest)
+        else show(null)
+      }
+      showPane('list')
+      return true
+    }
+    if (form && (form.id ?? 'new') === id) { showPane('body'); return true }
+    if (id === 'new') { await start(); return inside() === 'new' }
+    let got
+    try { got = await call('report', { id }) } catch (e) {
+      if (!String(e?.message).includes('error.gone')) throw e
+      return go(null)
+    }
+    if (!(await leave())) return false
+    shows(got)
+    showPane('body')
+    return true
   }
   const start = once(async (part = {}) => {
     if (!(await leave())) return
@@ -507,6 +537,7 @@ const Reports = (() => {
   function showPane(which) {
     if (!ui) return
     ui.cols.dataset.show = which
+    marked()
     if (!wide.matches && which === 'list') byId(`report-${form?.id}`)?.focus({ preventScroll: true })
   }
   /** The scroll of a box goes with its place on the page, so it is kept here while another tab is open. */
@@ -522,7 +553,8 @@ const Reports = (() => {
     const rows = scroller(h('div', { class: 'scroll' }))
     rows.addEventListener('scroll', () => { if (rows.scrollTop + rows.clientHeight > rows.scrollHeight - 300) readMore() })
     const pane = h('div', { class: 'card pane' })
-    const cols = h('div', { class: 'cols', 'data-show': form ? 'body' : 'list' }, h('div', { class: 'card pane' }, rows), pane)
+    // Built again in another language, it shows what it showed.
+    const cols = h('div', { class: 'cols', 'data-show': ui?.cols.dataset.show ?? (form ? 'body' : 'list') }, h('div', { class: 'card pane' }, rows), pane)
     ui = { byClass, byStatus, find, list: rows, cols, pane }
     root = h('div', { class: 'screen reports' }, h('div', { class: 'card filters' }, byClass, byStatus, h('div', { class: 'find' }, svg('search'), find), h('span', { class: 'gap' }), btn(t('report.new'), () => start(), 'main', { id: 'new-report', icon: 'plus' })), cols)
     rootOf = messages
@@ -574,6 +606,7 @@ const Reports = (() => {
   /** Brings every box in line with the form. Boxes that show the same already are left alone. */
   function sync() {
     if (!ui || !form) return
+    marked()
     const locked = done(), exams = material?.exams ?? [], kids = locked ? chosen() : form.students
     zone(ui.notice, notice && [notice.kind], drawNotice)
     const classes = S.classes.map((c) => [String(c.id), c.name])
@@ -802,6 +835,7 @@ const Reports = (() => {
       return readList()
     }
     await readList()
+    if (!form && wanted) await go(wanted)
     if (!form && wide.matches && list.rows.length) await load(list.rows[0].id)
   }
   function draw() {
@@ -812,7 +846,8 @@ const Reports = (() => {
     drawClasses()
     drawList()
     sync()
-    if (!started) { seen = S.rev; begin().catch(sayError) } else if (seen !== S.rev) refresh()
+    if (!started) { seen = S.rev; return begin().catch(sayError) }
+    if (seen !== S.rev) return refresh()
   }
   async function create(part) {
     started = true
@@ -820,5 +855,5 @@ const Reports = (() => {
     await start(part)
     goTab('reports')
   }
-  return { draw, refresh, create, busy: dirty }
+  return { draw, refresh, create, inside, go, busy: dirty }
 })()

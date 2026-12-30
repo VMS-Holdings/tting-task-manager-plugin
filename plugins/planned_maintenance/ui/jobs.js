@@ -28,9 +28,9 @@ const exportFile = (what, args) => run(async () => { const { file } = await call
 
 // ---------- one job ----------
 PANELS.job = (p) => {
-  const j = ask('job.get', { id: p.id })
+  const j = askSide('job.get', { id: p.id })
   const back = p.back && icoBtn('left', t('nav.back'), () => { U.panel = p.back; draw() }, { id: 'panel-back', size: 18 })
-  if (!j) return panel({ id: 'panel-job', title: '', head: h('div', { class: 'job-head' }, back) }, loading())
+  if (!j) return panel({ id: 'panel-job', title: '', head: h('div', { class: 'job-head' }, back) }, j === null ? goneNow() : loading())
   const d = j.definition_data, edit = (part) => () => openWindow({ kind: 'jobset', id: j.id, part })
   return panel({ id: 'panel-job', title: j.name, head: h('div', { class: 'job-head' }, back, rankDot(j.rank, 'big'), h('div', { class: 'main' }, h('h2', {}, j.name), h('p', { class: 'note' }, [j.vessel_name, ...j.path, j.component_name].join(' › ')))) },
     h('div', { class: 'acts' }, btn([svg('check', 15), t('act.complete')], () => openComplete([j]), 'accent', { id: 'job-complete', disabled: j.waiting }), btn([svg('calendar', 14), t('move.title')], () => openWindow({ kind: 'move', jobs: [j] }), '', { id: 'job-move', disabled: j.waiting }), h('span', { class: 'gap' }),

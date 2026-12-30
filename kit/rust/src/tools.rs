@@ -3,7 +3,7 @@
 //! What cannot be taken back, or leaves the computer, shows a card first. The card and the work are one [`Plan`], made again when it
 //! runs: when what it would touch is no longer what the card showed, nothing happens. That check is here and not in the plugins, so
 //! that every plugin keeps it.
-use crate::app::App;
+use crate::app::{App, Table};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -213,6 +213,25 @@ pub(crate) fn asks(app: &App) -> Vec<&'static str> {
     all
 }
 
+/// `data()` against the tables there are and the tools that are declared.
+pub(crate) fn data_problems(app: &App, data: &[&Table], tables: &[String]) -> Vec<String> {
+    let plugin = app.plugin();
+    let reads = |tool: &str| plugin.tools().iter().find(|t| t.name == tool).map(|t| t.reads).or_else(|| plugin.edits().iter().any(|e| e.name == tool).then_some(false));
+    let mut out: Vec<String> = tables.iter().filter(|t| data.iter().all(|d| d.name != *t)).map(|t| format!("data() does not name the table `{t}`")).collect();
+    for d in data {
+        if !tables.iter().any(|t| t == d.name) {
+            out.push(format!("data(): there is no table `{}`", d.name));
+        }
+        for (kind, named, want) in [("reads", d.reads, true), ("changes", d.changes, false)] {
+            if named.is_empty() && d.why.trim().is_empty() {
+                out.push(format!("no tool {kind} `{}`, and `why` gives no reason", d.name));
+            }
+            out.extend(named.iter().filter(|t| reads(t) != Some(want)).map(|t| format!("data(): `{t}` is not a tool that {kind} `{}`", d.name)));
+        }
+    }
+    out
+}
+
 /// What is wrong with the declarations. A plugin's test holds this empty.
 pub(crate) fn problems(app: &App) -> Vec<String> {
     let plugin = app.plugin();
@@ -244,6 +263,11 @@ pub(crate) fn problems(app: &App) -> Vec<String> {
     }
     names.sort_unstable();
     out.extend(names.windows(2).filter(|w| w[0] == w[1]).map(|w| format!("two tools are named `{}`", w[0])));
+    for t in plugin.gives() {
+        if !plugin.tools().iter().any(|x| x.name == *t && x.reads) {
+            out.push(format!("gives(): `{t}` is not a tool that only reads"));
+        }
+    }
     for e in plugin.edits() {
         let props = (e.props)();
         for k in e.acts.iter().flat_map(|a| a.needs) {

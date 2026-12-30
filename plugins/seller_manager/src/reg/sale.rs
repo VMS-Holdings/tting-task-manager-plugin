@@ -216,7 +216,7 @@ pub fn set(app: &App, args: &Value) -> Rpc {
     let (before, began) = begin(app, id, store)?;
     let mut l = before.ok_or_else(|| user("error.not_there"))?;
     let result = turn(app, &mut l, on, args["every"] == true);
-    end(app, &l, began)?;
+    end(app, &l, began, false)?;
     told(result.map(|said| json!({ "ok": true, "state": l.state, "there": l.there, "sure": said.sure, "every": said.every, "later": said.later })))
 }
 
@@ -315,7 +315,7 @@ fn catch_up(app: &App, shop: &Shop<'_>, before: &Listing) -> Result<Listing, Bad
         }
         Ok(())
     })();
-    end(app, &l, began)?;
+    end(app, &l, began, false)?;
     result.map(|()| l)
 }
 

@@ -73,6 +73,7 @@ async function go(name, args = {}, { force = false } = {}) {
   } finally { going = false }
 }
 function drawPage() {
+  U.lang = lang
   const page = PAGES[U.route.name] ?? PAGES.items
   const root = h('div', { class: 'view' })
   drawNav()
@@ -115,7 +116,7 @@ function refreshPage() {
 }
 
 // ---------- the state ----------
-/** Reads what is saved again. The page is drawn anew unless `quiet`. */
+/** Reads what is saved again. The page takes it in unless `quiet`. In another language it is drawn anew, but not over something typed. */
 async function load({ quiet = false } = {}) {
   const mine = ++turn
   let s
@@ -131,7 +132,7 @@ async function load({ quiet = false } = {}) {
   if (first) U.slim = !!S.ui.slim
   byId('app').hidden = false
   drawBanner()
-  if (first) drawPage()
+  if (first || U.lang !== lang && !PAGES[U.route.name]?.typed?.()) drawPage()
   else if (!quiet) refreshPage()
   else drawNav()
 }

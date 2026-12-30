@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- When you change the language of the app, the page that is open here changes with it right away. What you have typed and not saved stays.
+
 ## 0.1.3
 
 - After you save something new, the back button of the app no longer opens its empty form.

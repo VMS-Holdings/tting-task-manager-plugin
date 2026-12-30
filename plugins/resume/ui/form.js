@@ -289,7 +289,7 @@ function drawForm(view, entry) {
     const { entries } = section(kind)
     const kept = entries.find((e) => O.drafts[`${kind}/${e.id}`])
     const has = (id) => entries.some((e) => e.id === id)
-    startForm(kind, has(entry) ? entry : O.drafts[`${kind}/new`] ? null : kept?.id ?? entries[0]?.id ?? null)
+    startForm(kind, entry === null || has(entry) ? entry : O.drafts[`${kind}/new`] ? null : kept?.id ?? entries[0]?.id ?? null)
   } else startForm(kind)
   const root = h('section', { class: 'box form', 'aria-label': tabName(kind) })
   const work = h('div', { class: `work${FORM[kind] ? '' : ' alone'}${peeking ? ' peeking' : ''}` },
@@ -589,6 +589,7 @@ async function discardDraft() {
 function drawHead() {
   const head = byId('fhead')
   if (!head) return
+  markPlace(placeOf())
   byId('unsaved').hidden = !F.dirty
   byId('draft').hidden = !(F.dirty && F.fromDraft)
   const looking = () => switchBox(t('ui.peek'), () => S.view.peek !== false, setPeek, { wrap: { class: 'sw looking' } })

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - When the Job applications plugin is installed too, you can bring experiences you wrote there into the experience section. Pick them and write the company for each. Jobs you already have stay as they are, and Undo takes it back.

@@ -2,7 +2,6 @@
 // `fix` is what the author reads under a finding. HARNESS.md explains the contract itself.
 export const RULES = {
   no_app: { seen: 'files', fix: 'add "app": { "icon", "tile", "dock", "window": { "width", "height" } } to plugin.json, as plugins/hello does' },
-  one_app_only: { seen: 'files', fix: 'leave it out: tting-os does not start a plugin that names a permission it does not know' },
   unnamed: { seen: 'files', fix: 'give it a text, or aria-label with a $t text' },
   unseen: { seen: 'files', fix: 'make it a <button>, or give it a role and a key handler' },
   unmarked: { seen: 'files', fix: 'say it with aria-selected, aria-pressed, aria-current or aria-checked too' },

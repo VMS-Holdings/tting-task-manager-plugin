@@ -108,7 +108,7 @@ function fake(dir, broken, files = {}) {
 }
 const unix = { skip: process.platform === 'win32' && 'needs a program that starts by its first line' }
 
-test('the manifest: an app of its own, with permissions both apps know', (t) => {
+test('the manifest: an icon and a window for every plugin with a screen', (t) => {
   const dir = scratch(t)
   const app = { icon: 'coffee', tile: 'teal', dock: true, window: { width: 900, height: 640 } }
   const found = (m) => rulesOf(staticFindings(dir, { id: 'x', ui: 'ui/index.html', app, ...m }))
@@ -116,7 +116,6 @@ test('the manifest: an app of its own, with permissions both apps know', (t) => 
   assert.deepEqual(found({ app: undefined }), ['no_app'])
   assert.deepEqual(found({ app: { ...app, window: { width: 900 } } }), ['no_app'])
   assert.deepEqual(found({ app: undefined, ui: null }), [], 'without a screen there is no window')
-  assert.deepEqual(found({ permissions: { app: ['tasks:read', 'process:read'] } }), ['one_app_only'])
   const hello = readJson(join(ROOT, 'plugins/hello/plugin.json'))
   const errors = (change) => { put(join(dir, 'hello'), { 'plugin.json': JSON.stringify({ ...hello, app: { ...hello.app, ...change } }), 'CHANGELOG.md': `## ${hello.version}\n\n- x` }); return verifyPlugin(join(dir, 'hello'), 'hello').join() }
   assert.equal(errors({}), '')
@@ -282,12 +281,14 @@ test('dev: the list the app reads', (t) => {
   put(home, { 'plugins/dev.json': '{' })
   assert.throws(() => setAttached(home, { add: ['/a'] }), /dev\.json/)
   assert.equal(readFileSync(join(home, 'plugins/dev.json'), 'utf8'), '{', 'a file it cannot read is not written over')
-  const { TTING_OS_APP_PORT: set } = process.env
-  delete process.env.TTING_OS_APP_PORT
+  const names = ['TTING_TASK_MANAGER_APP_PORT', 'TTING_OS_APP_PORT']
+  const before = names.map((n) => process.env[n])
+  for (const n of names) delete process.env[n]
   assert.equal(portOf(home), 7990)
   put(home, { 'config.yml': 'lang: ko\nports:\n  memory: 1\n  app: 8123\nother:\n  app: 5\n' })
   assert.equal(portOf(home), 8123)
-  if (set) process.env.TTING_OS_APP_PORT = set
+  for (const n of [...names].reverse()) { process.env[n] = names.indexOf(n) + 1; assert.equal(portOf(home), names.indexOf(n) + 1) }
+  names.forEach((n, i) => { if (before[i] === undefined) delete process.env[n]; else process.env[n] = before[i] })
 })
 
 test('dev: attaches, copies what changes and detaches at the end', unix, async (t) => {
@@ -298,7 +299,7 @@ test('dev: attaches, copies what changes and detaches at the end', unix, async (
   mkdirSync(join(at, 'home'))
   t.after(() => rmSync(stageOf(id), { recursive: true, force: true }))
   const code = `import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/harness/dev.mjs')).href)}).then((m) => m.dev([${JSON.stringify(id)}], ${JSON.stringify({ home: join(at, 'home'), pluginsDir: join(at, 'plugins') })})).then((c) => process.exit(c))`
-  const child = spawn(process.execPath, ['-e', code], { env: { ...process.env, TTING_OS_APP_PORT: '9' } })
+  const child = spawn(process.execPath, ['-e', code], { env: { ...process.env, TTING_TASK_MANAGER_APP_PORT: '9' } })
   let out = ''
   child.stdout.on('data', (d) => { out += d })
   child.stderr.on('data', (d) => { out += d })

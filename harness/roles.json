@@ -1,5 +1,5 @@
 {
-  "about": "Which role skills of tting-os (apps/skills/roles, apps/skills/role-skills) help at each stage of a plugin, and which ones know the field of a category. HARNESS.md, \"Stages\", says what each stage ends with.",
+  "about": "Which role skills of the app (apps/skills/roles, apps/skills/role-skills) help at each stage of a plugin, and which ones know the field of a category. HARNESS.md, \"Stages\", says what each stage ends with.",
   "stages": [
     { "stage": "plan", "role": "role-planner", "skills": ["research-doc-review", "scenario-playback", "tech-spec"], "for": "who does which task with it today, the first case it has to solve, what it leaves out" },
     { "stage": "build", "role": "role-developer", "skills": ["tech-spec", "agent-contracts", "pr-workflow"], "for": "storage, calls, tools and what asks a person first" },

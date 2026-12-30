@@ -9,7 +9,7 @@ Every command below is `npm run harness -- <command>`; without one it prints the
 
 ## Stages
 
-A stage is over when what is in the last column is there. `harness/roles.json` names the role skills of tting-os that help at
+A stage is over when what is in the last column is there. `harness/roles.json` names the role skills of the app that help at
 each stage, and the ones that know the field of the plugin's `category`. Use them from the start, not only at the evaluation.
 
 | Stage | Do | Over when |
@@ -30,8 +30,9 @@ same example, so the contract and every other stage hold for it too.
 
 ### What the manifest says
 
-- `app` makes the plugin an app of its own in tting-os, with an icon in the Dock and its own window. Without it, all such plugins
-  share one window. Every plugin with a screen has it:
+- `app` holds the plugin's icon and the size it needs. tting-task-manager shows every plugin on a screen of its own and does not read
+  it. In tting-os it gives the plugin an icon in the Dock and its own window. Every plugin with a screen has it, so that the same
+  bundle works in both:
 
   ```json
   "app": { "icon": "notebook-pen", "tile": "teal", "dock": true, "window": { "width": 1080, "height": 720 } }
@@ -39,8 +40,8 @@ same example, so the contract and every other stage hold for it too.
 
   `icon` is one of `ICONS` in `scripts/lib.mjs`, `tile` one of `amber` `coral` `green` `blue` `teal` `rose` `slate` `ink`. Choose the
   window size at which the first screen fits without scrolling sideways.
-- `permissions.app` names only what both apps know. tting-os does not start a plugin that asks for `process:read`, `process.end` or
-  `process.slow`.
+- `permissions.app` names what the plugin reads and does in the app. `process:read`, `process.end` and `process.slow` are in
+  tting-task-manager only: a plugin that names one of them does not start in tting-os.
 
 ### What the server tells the app
 
@@ -89,7 +90,7 @@ screen. Pull requests run both, and `npm run check` runs the first on every plug
 
 | Seen in | Rules |
 |---|---|
-| The files | `no_app` · `one_app_only` (a permission) · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `example_left` |
+| The files | `no_app` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `example_left` |
 | The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `stays` · `noise` |
 | The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `unnamed_live` · `open_secret_live` |
 
@@ -110,10 +111,11 @@ the plugin has no debt. `drift` shows how far the common files of each plugin ar
 ```
 
 The app reads the file while it runs, attaches and detaches the folders, and starts a plugin again when its files change. `<home>`
-is `TTING_HOME`, or `~/.tting-os`. Work on a home of its own (`--home`) when your real data should stay out of it.
+is `TTING_HOME`, or `~/.tting`, where tting-task-manager keeps its data; for tting-os give `--home ~/.tting-os`. Work on a home of
+its own (`--home`) when your real data should stay out of it.
 
-Try both ways in: press through the first case, then ask the assistant for the same thing in its own window and with the
-plugin's screen open. What the assistant could not find on the screen has no name; what it could not do has no tool.
+Try both ways in: press through the first case, then ask the assistant for the same thing, once with the plugin's screen open and
+once from another screen. What the assistant could not find on the screen has no name; what it could not do has no tool.
 
 ## Evaluation
 
@@ -140,14 +142,17 @@ Plugins** in the app.
 
 ## Maintaining
 
-1. **Report.** A person tells the app's assistant what went wrong. The report goes to the team's Slack with `Plugin: <id> <version>`
-   as its first line. Make an issue here from it, with that line and without the person's own data. For a plugin attached with `dev`
-   or from another repository nothing is sent: the assistant says where to correct it.
+1. **Report.** A person tells the app's assistant what went wrong. In tting-task-manager it first looks through the issues and pull
+   requests of the repository the plugin came from, and says so when the same thing is already being corrected or a newer version has
+   it. Otherwise the report goes to the team's Slack with `Plugin: <id> <version>` as its first line. Make an issue here from it, with
+   that line and without the person's own data. For a plugin from a folder, a file or another repository nothing is sent: the
+   assistant says where to correct it.
 2. **Reproduce** it with made-up data: `dev <id>` on a home of its own.
 3. **Add a test that fails** for that reason, in `src/tests.rs` or `scripts/test/<id>.test.mjs`.
 4. **Correct** the cause. Look for the same cause in other plugins; when it is in the common part, correct `kit/`.
 5. **Check and evaluate again**: `cargo test`, `check <id> --run`, `eval <id>`. No mark goes down.
-6. **Open the pull request with `Closes #<issue>` in its text**, so that the merge closes the issue.
+6. **Open the pull request with `Closes #<issue>` in its text**, so that the merge closes the issue and
+   the assistant finds the correction when someone else reports the same.
 7. **A person looks** at the change in the app and merges. The app takes the new version by itself and shows its notes, so write in
    them what changed for the one who reported it.
 

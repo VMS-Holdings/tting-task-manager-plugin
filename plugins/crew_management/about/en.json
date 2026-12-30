@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "chart": {
+      "title": "Who signs on and off, and when",
+      "body": "Each vessel shows time aboard as bars, rank by rank. Gaps and positions without a relief stand out."
+    },
+    "plan": {
+      "title": "A crew change plan by AI",
+      "body": "For everyone due off soon and every vacant position, AI picks a relief and a date and says why. You can change both."
+    },
+    "certs": {
+      "title": "Certificates about to expire",
+      "body": "Licenses, passports, medicals and contracts are listed by expiry date. Narrow them down by vessel, rank or period."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste your crew list into “Read in”",
+      "body": "Excel tables, emails, and xlsx, csv or pdf files all work. Check the rows, then add them. New here? Start with “Try with sample data”."
+    },
+    "plan": {
+      "title": "Open “Plan changes with AI” and press “Plan”",
+      "body": "Names and contact details are not sent to AI here. Check the reliefs and press “Add to plan” to save."
+    },
+    "notice": {
+      "title": "Save a crew change notice from “Documents”",
+      "body": "One page shows who signs off, who signs on, and which certificates need attention. Open it from your Downloads folder to print."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Crew lists and emails",
+        "body": "Excel, CSV, TXT, text-based PDF, pasted text"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Sort into crew, certificates and time aboard"
+      },
+      "count": {
+        "title": "Check expiry dates, vacancies and overlaps"
+      },
+      "plan": {
+        "title": "Choose reliefs and dates"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Crew change chart and expiry alerts",
+        "body": "Data is stored only on this computer"
+      },
+      "paper": {
+        "title": "Crew change plan and notice",
+        "body": "Saved as files ready to print"
+      }
+    }
+  }
+}

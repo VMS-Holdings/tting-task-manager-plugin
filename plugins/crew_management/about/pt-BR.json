@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "chart": {
+      "title": "Quem embarca, quem desembarca e quando",
+      "body": "Cada navio mostra em barras os períodos a bordo por função. Os intervalos vagos e os substitutos a definir aparecem na hora."
+    },
+    "plan": {
+      "title": "Plano de rendições feito pela IA",
+      "body": "Para cada vaga e cada desembarque próximo, ela sugere um substituto e uma data e explica o motivo. Você pode mudar os dois."
+    },
+    "certs": {
+      "title": "Certificados prestes a vencer",
+      "body": "Certificados de competência, passaportes, exames médicos e contratos por data de vencimento. Filtre por navio, função ou prazo."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole a lista de tripulantes em “Ler e adicionar”",
+      "body": "Vale tabela do Excel, e-mail ou arquivo xlsx, csv ou pdf. Confira as linhas lidas e adicione. Se for a primeira vez, clique em “Testar com um exemplo”."
+    },
+    "plan": {
+      "title": "Em “Planejar rendições com IA”, clique em “Planejar”",
+      "body": "Nesta etapa, nomes e contatos não são enviados à IA. Confira os substitutos e clique em “Adicionar ao plano” para salvar."
+    },
+    "notice": {
+      "title": "Salve o aviso de embarque e desembarque em “Documentos”",
+      "body": "Uma folha reúne quem desembarca, quem embarca e os certificados a verificar. Abra na pasta Downloads para imprimir."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Listas de tripulantes e e-mails",
+        "body": "Excel, CSV, TXT, PDF com texto ou texto colado"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Separar tripulantes, certificados e embarques"
+      },
+      "count": {
+        "title": "Verificar vencimentos, vagas e datas sobrepostas"
+      },
+      "plan": {
+        "title": "Escolher substitutos e datas"
+      }
+    },
+    "to": {
+      "board": {
+        "title": "Gráfico de rendições e alertas de vencimento",
+        "body": "Os dados ficam só neste computador"
+      },
+      "paper": {
+        "title": "Plano de rendições e aviso de embarque e desembarque",
+        "body": "Salvos como arquivos para imprimir"
+      }
+    }
+  }
+}

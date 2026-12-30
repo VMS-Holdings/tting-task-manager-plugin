@@ -1,0 +1,129 @@
+{
+  "name": "선원 관리",
+  "description": "승선과 하선 일정, 교대할 사람, 자격 만료를 한곳에서 챙겨요. AI 가 교대 계획을 짜고, 표나 메일을 읽어 선원과 자격을 채워 줘요.",
+  "menu": "선원 관리",
+  "settings": {
+    "model": "AI 모델",
+    "model_desc": "교대 계획, 읽어서 넣기, 챙길 일, 통지서 문장에 써요. 자동이면 앱이 고른 모델을 써요.",
+    "daily": "하루 한 번 알림",
+    "daily_desc": "만료됐거나 한 달 안에 만료되는 자격, 또는 오늘 교대할 사람이 있으면 아침 9시 뒤에 한 번 알려요.",
+    "months": "보통 승선 기간(개월)",
+    "months_desc": "하선예정일이나 근로계약이 없는 사람의 내릴 날을 어림할 때 써요. 1부터 11까지 적어요."
+  },
+  "tab": { "today": "오늘", "rotation": "교대", "certs": "자격", "people": "선원" },
+  "common": {
+    "close": "닫기", "cancel": "취소", "save": "저장", "edit": "고치기", "delete": "지우기", "undo": "되돌리기", "undone": "되돌렸어요", "saved": "저장했어요", "deleted": "지웠어요",
+    "more": "더 보기", "see_all": "모두 보기", "excel": "엑셀로 내보내기", "look": "확인", "add": "더하기", "remove": "빼기", "none": "없음",
+    "people": "{n, plural, other {#명}}", "days": "{n, plural, other {#일}}", "downloaded": "다운로드 폴더에 {name} 을 저장했어요"
+  },
+  "left": { "never": "만료 없음", "today": "오늘까지", "days": "{n, plural, other {#일 남음}}", "past": "{n, plural, other {#일 지남}}" },
+  "status": { "aboard": "승선 중", "planned": "승선 예정", "idle": "대기" },
+  "aboard": { "yes": "승선 중", "no": "배에 없음", "short": "승선" },
+  "class": { "officer": "사관", "rating": "부원" },
+  "within": { "all": "모든 기간", "past": "이미 만료", "months": "{n, plural, other {#개월 이내}}" },
+  "filter": {
+    "vessel": "배", "vessel_all": "모든 배", "rank": "직책", "year": "연도", "name": "이름", "who": "이름, 선원코드", "type": "자격이름", "within": "기간", "class": "직급", "aboard": "승선 여부", "nation": "국적", "basis": "기준일", "status": "상태",
+    "more": "거르기 {n}", "title": "거르기", "reset": "모두 풀기"
+  },
+  "col": {
+    "no": "번호", "vessel": "승선선박", "rank": "직책", "name": "이름", "agency": "관리사", "on": "승선일", "due": "하선예정일", "next_on": "교대예정일", "next": "후임예정자", "next_agency": "후임 관리사",
+    "off": "하선일", "days": "탄 날수", "follower": "후임", "before": "앞사람", "rest": "쉰 날", "code": "선원코드", "type": "자격이름", "issued": "발급일", "expires": "만료일", "aboard": "승선", "number": "번호", "copies": "증서", "date": "날짜", "move": "발령", "nationality": "국적", "status": "상태"
+  },
+  "rank": {
+    "master": "선장", "officer1": "1등항해사", "officer2": "2등항해사", "officer3": "3등항해사", "engineer_chief": "기관장", "engineer1": "1등기관사", "engineer2": "2등기관사", "engineer3": "3등기관사", "bosun": "갑판장", "ab": "갑판수", "oiler1": "조기장", "oiler": "조기수", "oiler_a": "조기원", "cook": "조리장", "cadet": "실습항해사"
+  },
+  "type": {
+    "license": "해기사면허", "radio": "통신사면허", "passport": "여권", "seaman_book": "선원수첩", "medical": "신체검사", "contract": "근로계약", "safety": "기초안전교육", "rights": "선원 노동·인권 교육", "alcohol": "약물·알코올 검사", "chemical": "화학물질 검사", "appointment": "임명장"
+  },
+  "kind": { "license": "면허", "paper": "증서", "training": "교육", "appointment": "임명장", "contract": "계약" },
+  "needed": { "all": "모두", "officers": "사관만", "none": "없어도 됨" },
+  "check": { "ok": "맞음", "none": "없음", "before": "타기 전 만료", "during": "승선 중 만료" },
+  "today": { "aboard": "승선 중", "rotate": "30일 안 교대", "vacant": "빈 자리", "expiring": "만료됐거나 한 달 안", "alone": "{n, plural, other {후임 없음 #명}}" },
+  "todo": {
+    "title": "챙길 일", "sort": "AI로 정리", "sorting": "정리하는 중", "sorted": "{time}에 AI 가 정리했어요", "by_rules": "날짜가 이른 순이에요", "no_answer": "AI 가 답하지 않아 날짜 순으로 보여 드려요",
+    "nothing": "지금 챙길 일이 없어요.", "vacant": "{n, plural, other {빈 자리가 #곳 있어요. 탈 사람을 정해 보세요.}}", "vacant_new": "{n, plural, other {빈 자리가 #곳 있어요. 선원을 넣고 태워 보세요.}}", "done": "{name} 챙김 표시",
+    "act": { "renew_aboard": "{type} 갱신하거나 교대 앞당기기", "renew_after": "내린 뒤에 {type} 갱신하기", "renew_before": "타기 전에 {type} 갱신하기", "renew": "{type} 갱신하기", "set_next": "후임이 없어요, 다음 사람 정하기", "set_due": "하선예정일부터 정하기" }
+  },
+  "ships": { "title": "승하선 현황", "edit": "배와 정원", "manned": "승선 {n} / 정원 {total}", "vacant": "{n, plural, other {빈 자리 #}}", "no_seats": "정원을 정해 주세요", "next": "다음 교대", "no_next": "정한 교대 없음" },
+  "expiring": { "title": "만료 알림", "nothing": "한 달 안에 만료되는 자격이 없어요." },
+  "upcoming": { "title": "다가오는 교대", "choose": "후임 정하기", "nothing": "정한 교대가 없어요. ‘교대’에서 계획을 짜 보세요." },
+  "first": { "title": "누가 언제 내리고 누가 타는지, 한눈에", "body": "배와 선원을 넣으면 교대와 자격 만료를 챙겨 드려요.", "by_hand": "직접 넣기" },
+  "rotation": { "list": "목록", "chart": "막대표", "past": "지난 교대" },
+  "board": {
+    "empty": "이 배에 탄 사람이 없어요.", "add": "승선 넣기", "vacant": "빈 자리", "set_next": "{rank} 후임 정하기", "set_due": "{name} 하선예정일 정하기", "gap": "{n, plural, other {#일 비어요}}", "late": "{n, plural, other {하선 #일 늦음}}", "papers": "자격을 확인해 주세요",
+    "due_saved": "하선예정일을 저장했어요", "move_next": "교대일도 같은 날로 옮길까요?", "move_next_body": "정해 둔 교대일은 {date}이에요. 하선예정일을 그보다 뒤로 두려면 교대일도 함께 옮겨야 해요.", "move_next_yes": "함께 옮기기", "changed": "다른 곳에서 바뀌어 지금 값으로 되돌렸어요"
+  },
+  "chart": { "all": "모든 자리 보기", "no_next": "후임 없음", "gap": "{n, plural, other {#일 비어 있음}}", "span": "{from}부터 {to}까지", "open": "{from}부터" },
+  "past": { "empty": "지난 교대가 없어요.", "last": "가장 최근 교대: {date} {vessel}, {n, plural, other {#명}}" },
+  "stint": {
+    "aboard": "승선 중", "planned": "승선 예정", "done": "하선", "contract_end": "근로계약 끝", "follower": "후임", "papers": "자격 확인", "person": "선원 보기", "turn_on": "승선 처리", "turn_off": "하선 처리", "clear": "예정 지우기", "cleared": "예정을 지웠어요", "date": "실제 날짜", "turned_on": "승선으로 바꿨어요", "turned_off": "하선으로 바꿨어요", "off_alone": "후임 없이 내리면 이 자리는 빈 자리가 돼요."
+  },
+  "pick": {
+    "due_first": "하선예정일이 없어요. 그 날짜부터 정해 주세요.", "title": "{rank} 후임 정하기", "title_vacant": "{rank} 자리에 탈 사람 정하기", "before": "앞사람 {name}, {on} 승선", "any": "다른 직책도 보기", "nobody": "같은 직책의 대기 선원이 없어요. ‘다른 직책도 보기’를 켜 보세요.", "never": "승선 기록 없음", "save": "후임으로 정하기", "save_vacant": "탈 사람으로 정하기", "force": "그래도 정하기", "saved": "후임을 정했어요", "gap": "{n, plural, other {앞사람이 내린 뒤 #일 비어요.}}", "contract": "계약이 끝나는 {date}로 채우기", "clear": "예정 지우기", "now_aboard": "이미 타고 있어요", "seat": "자리"
+  },
+  "warn": {
+    "none": "{name}: {type} 자격이 없어요.", "before": "{name}: {type} 자격이 타기 전에 만료돼요({date}).", "during": "{name}: {type} 자격이 타는 동안 만료돼요({date}).", "rank": "{name}: 직책이 이 자리와 달라요({rank})."
+  },
+  "plan": {
+    "open": "AI로 교대 계획 짜기", "title": "교대 계획 짜기", "days": "{n, plural, other {앞으로 #일}}", "span": "기간", "make": "짜기", "again": "다시 짜기", "stop": "그만두기", "thinking": "쉰 날과 자격을 견주어 후임을 고르고 있어요", "sent": "선원코드, 직책, 날짜, 자격이름만 AI 에 보내요.", "by_rules": "AI 가 답하지 않아 규칙으로 짰어요.",
+    "about": "곧 내릴 사람과 빈 자리마다 후임을 고르고, 가까운 교대는 한 날로 묶어 드려요. 저장하기 전에 모두 고칠 수 있어요.", "nobody": "이 기간에 내릴 사람도 빈 자리도 없어요.", "check": "날짜와 후임을 확인하고 넣어 주세요.", "include": "{rank} 넣기", "nobody_fits": "후임 없음", "nobody_long": "맞는 대기 선원이 없어요.", "no_due": "{n, plural, =0 {하선예정일 없음} other {하선예정일 없음, 탄 지 #개월}}", "open_seats": "{n, plural, other {후임을 못 찾은 자리 #곳}}", "lacking": "{name} (자격 모자람)", "lacks": "{n, plural, other {같은 직책 #명이 대기 중이지만 자격이 없거나 타기 전에 만료돼요: {types}}}", "save": "{n, plural, other {계획에 넣기 #명}}", "saved": "{n, plural, other {교대 #명을 계획에 넣었어요}}", "changed": "그사이 바뀐 줄이 있어 아무것도 저장하지 않았어요. 표시한 줄을 확인해 주세요."
+  },
+  "why": {
+    "rested": "{n, plural, other {쉰 지 #일로 가장 길고 자격에 문제가 없어요.}}", "first": "승선 기록은 없지만 자격에 문제가 없어요.", "papers": "맞는 사람이 이 사람뿐이지만 {type} 자격이 타는 동안 만료돼요."
+  },
+  "carry": {
+    "title": "교대 하기", "off": "내리는 사람", "on": "타는 사람", "date": "실제 날짜", "do": "{n, plural, other {#명 교대 하기}}", "done": "{n, plural, other {#명이 교대했어요}}", "blocked": "아직 {vessel}에 타고 있어요", "include": "{rank} 교대 하기", "nobody_off": "내리는 사람 없음", "body": "앞사람은 하선, 후임은 승선 중으로 바뀌고 발령사항에 남아요."
+  },
+  "certs": { "list": "목록", "stats": "인원 통계", "empty": "이 기간에 만료되는 자격이 없어요.", "no_match": "고른 조건에 맞는 자격이 없어요.", "widen": "기간 넓히기", "first": "{total}건 가운데 앞의 {n}건이에요. 거르기로 좁혀 보세요." },
+  "stats": { "valid": "유효", "soon": "한 달 안 만료", "past": "만료", "none": "없음", "share": "{n, plural, other {전체 #명 가운데}}" },
+  "cert": {
+    "add": "자격 넣기", "edit": "자격 고치기", "renew": "갱신", "renew_title": "자격 갱신", "history": "지난 갱신", "no_copies": "붙인 사본이 없어요.", "person": "선원", "choose_person": "선원 고르기", "choose_type": "자격 고르기", "fill": "기간으로 채우기", "months": "{n, plural, other {#개월}}", "years": "{n, plural, other {#년}}",
+    "from": "계약 시작", "to": "계약 끝", "attach": "사본 붙이기", "drop": "그림이나 PDF 를 끌어 놓거나 눌러서 고르세요. 하나에 20MB, 10개까지예요.", "sending": "붙이는 중", "delete_ask": "이 자격을 지울까요?", "delete_body": "{n, plural, =0 {되돌리기로 살릴 수 있어요.} other {사본 #개도 함께 지워요. 되돌리기로 살릴 수 있어요.}}", "renewed": "새 자격으로 바꿨어요", "saved": "자격을 저장했어요", "copy_delete": "사본 지우기", "pdf_saved": "PDF 를 다운로드 폴더에 저장했어요. 열어서 확인하세요"
+  },
+  "types": { "title": "자격이름 관리", "name": "자격이름", "kind": "종류", "needed": "꼭 있어야 하는 사람", "add": "자격이름 더하기", "used": "쓰고 있어 지울 수 없어요", "delete_ask": "이 자격이름을 지울까요?" },
+  "alert": { "title": "만료가 다가온 자격", "lead": "{soon, plural, other {한 달 안에 만료 #건}}", "lead_both": "{soon, plural, other {한 달 안에 만료 #건}}, {past, plural, other {이미 만료 #건}}", "see": "자격 화면에서 보기" },
+  "person": {
+    "basic": "기본정보", "certs": "자격사항", "moves": "발령사항", "planned": "예비발령", "copies": "증서사본", "add": "선원 넣기", "new": "새 선원", "back": "목록으로", "nobody": "찾는 선원이 없어요.", "choose": "왼쪽에서 선원을 고르거나 새로 넣어 보세요.", "urgent": "한 달 안에 만료되거나 이미 만료된 자격이 있어요", "code_later": "선원코드는 저장하면 붙어요.",
+    "code": "선원코드", "agency": "관리사", "joined": "입사일", "name": "이름", "name_en": "영어 이름", "rank": "직책", "nationality": "국적", "born": "생년월일", "email": "이메일", "phone": "전화번호", "mobile": "휴대전화", "emergency": "비상연락처", "address": "주소", "address_en": "영어 주소", "note": "비고", "photo": "사진 바꾸기", "photo_remove": "사진 지우기",
+    "no_certs": "넣은 자격이 없어요.", "no_moves": "발령 기록이 없어요.", "no_planned": "예정된 승선이 없어요.", "planned_how": "다음에 탈 배와 날짜를 정하면 여기에 보여요.", "moves_how": "배에 타면 승선과 하선이 여기에 쌓여요.", "used": "승선 중이거나 예정이 있어 지울 수 없어요", "no_copies": "붙인 증서 사본이 없어요.", "delete_ask": "{name} 님을 지울까요?", "delete_body": "{n, plural, =0 {되돌리기로 살릴 수 있어요.} other {자격 #건과 그 사본도 함께 지워요. 되돌리기로 살릴 수 있어요.}}", "saved": "선원 정보를 저장했어요"
+  },
+  "main": { "license": "해기사면허", "radio": "통신사면허", "passport": "여권", "seaman_book": "선원수첩", "medical": "신체검사", "contract": "근로계약기간" },
+  "move": { "on": "승선", "off": "하선" },
+  "vessels": { "title": "배와 정원", "name": "배 이름", "add": "배 넣기", "new": "새 배", "seats": "{n, plural, other {정원 #명}}", "less": "{rank} 줄이기", "more": "{rank} 늘리기", "delete_ask": "{name} 배를 지울까요?", "delete_body": "지난 교대에는 배 이름이 남아요.", "none": "아직 넣은 배가 없어요. 이름을 적고 저장하세요.", "used": "타고 있거나 예정된 사람이 있어 지울 수 없어요", "saved": "배와 정원을 저장했어요" },
+  "read": {
+    "title": "읽어서 넣기", "paste": "엑셀 표, 메일, 메신저 글을 그대로 붙여 넣으세요", "drop": "파일 고르기", "kinds": "xlsx, csv, txt, 글자가 든 pdf 를 끌어 놓아도 돼요.", "sent": "붙인 글은 읽으려고 그대로 AI 모델에 보내요. 표는 머리글과 앞 5줄만 보내요.", "go": "읽기", "reading": "읽는 중", "meanwhile": "다른 화면을 써도 돼요. 다 읽으면 다시 열려요.", "all": "모두 고르기", "stop": "그만두기", "again": "다시 적기", "by_rules": "AI 가 답하지 않아 날짜 꼴과 자격이름으로 읽었어요. 빈 칸을 확인해 주세요.", "nothing": "읽을 수 있는 선원이나 자격이 없어요.",
+    "how": "어떻게", "how_new": "새 선원", "how_add": "더하기", "how_renew": "갱신", "how_same": "이미 있음", "how_twin": "번호 다름", "how_choose": "누구인지 고르기", "include": "{name} 넣기", "check": "확인해 주세요", "new_vessel": "새 배로 더하기", "more": "오른쪽 칸 더 보기", "type_write": "다른 이름 적기", "type_keep": "‘{name}’ 새로 더하기", "new_type": "새 자격이름", "born": "생년월일",
+    "save": "선원 {people}명, 자격 {certs}건 넣기", "saved": "선원 {people}명, 자격 {certs}건을 넣었어요", "left": "{n, plural, other {배를 더하지 않아 승선 #건은 넣지 않았어요: {vessels}}}", "need": "붉은 칸을 고치면 넣을 수 있어요", "count": "{n, plural, other {#줄을 읽었어요. 확인하고 넣어 주세요}}"
+  },
+  "doc": {
+    "menu": "문서", "plan": "교대 계획서", "notice": "승하선 통지서", "vessel": "배", "from": "시작", "to": "끝", "lang": "문서 언어", "company": "회사 이름", "place": "장소", "group": "교대", "text": "안내 문장", "write": "AI로 쓰기", "writing": "쓰는 중", "written_by_rules": "AI 가 답하지 않아 정해 둔 문장을 넣었어요.", "reset": "안내 문장을 바꿀까요?", "reset_body": "교대나 언어를 바꾸면 지금 문장이 기본 문장으로 바뀌어요.", "reset_yes": "바꾸기", "preview": "미리보기", "save": "저장", "empty": "이 기간에 교대가 없어요.", "no_group": "정한 교대가 없어요. 먼저 후임을 정해 주세요.", "saved": "다운로드 폴더에 저장했어요. 브라우저에서 열어 인쇄하세요"
+  },
+  "paper": {
+    "plan": "선원 교대 계획서", "notice": "승하선 통지서", "plan_file": "교대계획서", "notice_file": "승하선통지서", "board_file": "교대목록", "certs_file": "자격목록", "people_file": "선원목록", "vessel": "선박", "span": "기간", "date": "교대일", "place": "장소", "made": "작성일", "company": "회사", "off": "하선자", "on": "승선자", "rank": "직책", "name": "이름", "agency": "관리사", "on_date": "승선일", "due": "하선예정일", "next": "후임", "check": "자격 확인", "papers": "챙길 자격", "papers_none": "확인할 자격이 없습니다.", "sign_company": "회사 담당자", "sign_master": "선장", "bars": "교대 막대표", "nobody": "정하지 않음", "no_papers": "없음",
+    "text": "{vessel}의 선원 교대를 {date}에 진행합니다.\n하선자는 인수인계와 소지품 정리를 교대 전날까지 마쳐 주세요.\n승선자는 여권, 선원수첩과 자격 증서 원본을 지참해 주세요.", "text_place": "교대 장소는 {place}입니다.", "text_papers": "다음 자격은 승선 전에 확인이 필요합니다: {papers}."
+  },
+  "conflict": { "title": "다른 곳에서 바뀌었어요", "gone": "지워졌어요", "gone_body": "적은 글은 복사해 둘 수 있어요.", "now": "지금 값", "reopen": "지금 값으로 다시 열기", "mine": "내가 고친 항목만 저장" },
+  "leave": { "title": "고친 것을 버릴까요?", "body": "저장하지 않은 내용이 사라져요.", "confirm": "버리기" },
+  "sample": {
+    "load": "예시로 둘러보기", "clear": "예시 지우기", "clear_body": "지어낸 배와 선원만 지워요. 직접 넣은 것은 남아요.", "on": "지어낸 배와 선원을 보고 있어요. 실제 배나 사람이 아니에요.", "loaded": "예시를 넣었어요", "cleared": "예시를 지웠어요",
+    "vessel1": "예시 1호", "vessel2": "예시 2호", "agencies": "한결선원|마루마린|누산크루", "copy": "예시 증서",
+    "people": "한도현|서재윤|문태오|배시우|노건후|유한결|임주원|권예준|라이언 사바도|바유 산트리오|조엘 마그탕고이|덴디 쿠수마|라몬 델비소|마크 아바나도|유수프 하킴|파올로 레예스토|신우진|고태경|남기훈|차은성|하준서|민경호|양세훈|표지호|구나빈|헨드라 위조요|제릭 바우티스토|안토 프라보워|로멜 카스티요노|에코 산토사|딤파 라하르조|닐로 가르시아노|베니 수라타|강이안|오세찬|변지후|주하람|리코 만다랑|아구스 위나타|제이 두마게|토노 이라완|노엘 빌랴레알",
+    "past": "진서호|탁민재|육지훈|도영재|선우빈|이반 쿠르니아|카를로 디존|위스누 아리|페드로 살롱가|방현석|길태성|테오 난단|모하 리즈키|엄시현|단테 로블레스|수기 하르타|마민혁|추성재|가스파 린토|옥정우"
+  },
+  "notice": { "daily": "만료됐거나 한 달 안에 만료되는 자격 {certs}건, 오늘 교대 {people}명" },
+  "card": {
+    "carry": "교대 하기", "turn_on": "승선 처리", "turn_off": "하선 처리", "vessel": "배", "date": "날짜", "off": "내리는 사람", "on": "타는 사람", "nobody": "없음",
+    "remove_person": "선원 지우기", "remove_cert": "자격 지우기", "remove_vessel": "배 지우기", "remove_type": "자격이름 지우기", "remove_plan": "예정 지우기", "clear_sample": "예시 지우기", "which": "지울 것", "with": "함께 지워지는 것", "with_text": "자격 {certs}건, 사본 {copies}개", "count": "선원 {people}명, 배 {vessels}척", "more": "{n}건 더"
+  },
+  "bad": {
+    "required": "꼭 있어야 해요.", "name": "이름이나 영어 이름을 적어 주세요.", "date": "날짜를 확인해 주세요.", "future": "오늘보다 뒤일 수 없어요.", "before_on": "승선일보다 이를 수 없어요.", "before_issued": "발급일보다 이를 수 없어요.", "same_name": "같은 이름이 이미 있어요.", "too_long": "너무 길어요. {max}자까지 쓸 수 있어요.",
+    "overlap_person": "{name} 님은 {from}부터 {to}까지 {vessel}에 타요.", "overlap_seat": "이 자리에는 {from}부터 {to}까지 {name} 님이 타요.", "open_end": "정해지지 않은 날", "seat_used": "사람이 있거나 예정된 자리는 줄일 수 없어요.", "type_used": "쓰고 있는 자격이름은 지울 수 없어요.", "person_used": "승선 중이거나 예정이 있는 선원은 지울 수 없어요. 먼저 내리게 하거나 예정을 지워 주세요.", "vessel_used": "타고 있거나 예정된 사람이 있는 배는 지울 수 없어요. 먼저 내리게 하거나 예정을 지워 주세요.", "seat": "이 배에 없는 자리예요.", "copies": "사본은 자격 하나에 10개까지 붙일 수 있어요.", "undo_changed": "그 뒤에 또 바뀌어서 되돌리지 않았어요."
+  },
+  "error": {
+    "nothing": "먼저 글을 붙이거나 파일을 골라 주세요.", "too_long": "글이 너무 길어요. 20,000자까지 읽을 수 있어요.", "too_many": "표가 너무 길어요. 500줄까지 읽을 수 있어요.", "no_text": "글자를 찾지 못했어요. 앱의 대화창에 사진을 올리고 “선원 자격으로 넣어 줘”라고 해 보세요.", "file_kind": "이 파일은 읽을 수 없어요. xlsx, csv, txt, pdf 를 골라 주세요.", "copy_kind": "그림이나 PDF 만 붙일 수 있어요.", "photo_kind": "사진은 png, jpg, gif, webp 그림만 넣을 수 있어요.", "too_big": "파일이 너무 커요. 사본은 20MB, 사진은 5MB 까지예요.", "file_gone": "파일을 찾을 수 없어요.", "gone": "이미 지워졌어요.", "undo_late": "되돌릴 수 있는 시간이 지났어요.",
+    "storage": "이 컴퓨터에 저장하지 못했어요. 다시 해 주세요.", "failed": "잘되지 않았어요. 다시 해 주세요.", "retry": "다시 하기"
+  },
+  "country": {
+    "KR": "대한민국", "PH": "필리핀", "ID": "인도네시아", "MM": "미얀마", "VN": "베트남", "IN": "인도", "CN": "중국", "JP": "일본", "TW": "대만", "BD": "방글라데시", "LK": "스리랑카", "PK": "파키스탄", "TH": "태국", "MY": "말레이시아", "SG": "싱가포르", "KH": "캄보디아", "RU": "러시아", "UA": "우크라이나", "TR": "튀르키예", "GR": "그리스", "HR": "크로아티아", "RO": "루마니아", "BG": "불가리아", "PL": "폴란드", "GE": "조지아", "ME": "몬테네그로", "GB": "영국", "US": "미국", "ES": "스페인", "PT": "포르투갈", "IT": "이탈리아", "FR": "프랑스", "NO": "노르웨이", "NL": "네덜란드", "DE": "독일", "BR": "브라질", "PE": "페루", "MX": "멕시코", "EG": "이집트"
+  }
+}

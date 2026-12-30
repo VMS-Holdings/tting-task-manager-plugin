@@ -144,6 +144,12 @@ fn push(c: &Connection, id: i64, side: &str, part: &str, group: &str, doc: &Doc)
 
 /// Saves `new` over `was`. The same content is no change: nothing is written.
 pub fn commit(c: &Connection, was: &Resume, mut new: Doc, how: &Save) -> Out<bool> {
+    for s in &mut new.sections {
+        let old = was.doc.section(&s.kind).map_or(&[][..], |o| &o.entries);
+        for e in s.entries.iter_mut().filter(|e| e.sample) {
+            e.sample = old.iter().any(|o| o.id == e.id && o.f == e.f && o.did == e.did);
+        }
+    }
     settle(&was.doc, &mut new);
     if bare(&was.doc) == bare(&new) {
         return Ok(false);

@@ -1,7 +1,7 @@
 // The frame: what is open, moving between tabs, the list, the tab bar, and the windows, menus and saves every part shares.
 let S = null // the last `state`
 let O = null // the open resume, the last `Open`
-const V = { active: true, tab: '', thumbs: new Map(), photos: new Map(), now: {}, files: null, drag: false }
+const V = { active: true, tab: '', thumbs: new Map(), photos: new Map(), now: {}, files: null, drag: false, experiences: null }
 const TABS = ['contact', 'experience', 'projects', 'education', 'certifications', 'coursework', 'involvement', 'awards', 'publications', 'skills', 'references', 'military', 'agents', 'summary']
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 const section = (kind, doc = O?.doc) => doc?.sections.find((s) => s.kind === kind)
@@ -500,8 +500,13 @@ async function peek() {
   try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
+async function readExperiences() {
+  try { V.experiences = await call('experiences.read') } catch (e) { console.error(e) }
+  if (O && F?.kind === 'experience') drawSide()
+}
+const back = () => { peek(); readExperiences() }
 const away = () => { if (O && V.tab !== 'finish') flushDraft() }
-document.addEventListener('visibilitychange', () => (document.hidden ? away() : peek()))
+document.addEventListener('visibilitychange', () => (document.hidden ? away() : back()))
 addEventListener('pagehide', away)
 
 // ---------- files ----------
@@ -544,10 +549,11 @@ addEventListener('message', (e) => {
     setTheme(m)
     V.active = m.active !== false
     if (O) { away(); drawBar(); drawTab() } else refresh()
+    readExperiences()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files') takeFiles(m.items ?? [])
-  if (m.kind === 'active') { V.active = m.active !== false; V.active ? peek() : away() }
+  if (m.kind === 'active') { V.active = m.active !== false; V.active ? back() : away() }
 })
 post({ kind: 'ready' })

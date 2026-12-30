@@ -165,7 +165,8 @@
     "import_pages": "No se pueden leer archivos de más de 30 páginas. Copia el texto y pégalo.",
     "import_locked": "El archivo tiene contraseña. Quítala y vuelve a elegirlo, o pega el texto.",
     "import_scan": "Este PDF no tiene texto que se pueda leer. Copia el texto y pégalo.",
-    "import_broken": "El archivo está dañado y no se puede leer. Copia el texto y pégalo."
+    "import_broken": "El archivo está dañado y no se puede leer. Copia el texto y pégalo.",
+    "take": "Esto ya se trajo o ya no existe. Vuelve a elegir."
   },
   "sample": {
     "resume": "Marketing",
@@ -734,6 +735,14 @@
         "skill": "Automatización, hojas de cálculo",
         "did": "Clasifica 200 consultas al día y las pasa a quien corresponde"
       }
+    },
+    "bring": {
+      "open": "Traer de Candidaturas",
+      "hint": "Elige las experiencias que quieres añadir a este currículum y escribe la empresa de cada una. Los trabajos que ya tienes no cambian.",
+      "read": "Leído el {date}, porque ahora no responde.",
+      "here": "Ya añadido",
+      "take": "{n, plural, one {Traer # experiencia} other {Traer # experiencias}}",
+      "done": "{n, plural, one {Se añadió # experiencia} other {Se añadieron # experiencias}}"
     }
   },
   "fin": {

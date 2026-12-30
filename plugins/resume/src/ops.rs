@@ -7,7 +7,7 @@ use crate::paper;
 use crate::rpc::{Out, user};
 use crate::store::{self, Resume, Save};
 use crate::text::Texts;
-use crate::{db, sample};
+use crate::{db, exchange, sample};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -70,6 +70,12 @@ pub fn duplicate(c: &Connection, id: i64, env: &Env) -> Edit<i64> {
     let was = store::load(c, id)?;
     let taken: Vec<String> = store::list(c)?.into_iter().map(|r| r.doc.about.name).collect();
     let mut doc = was.doc;
+    for e in doc.sections.iter_mut().flat_map(|s| &mut s.entries) {
+        if e.root.is_empty() {
+            e.root = exchange::own_id(was.made, was.id, e.id);
+        }
+        e.sample |= was.sample;
+    }
     doc.about.name = copy_name(&doc.about.name, &taken, &env.texts, &env.lang);
     let new = store::add(c, doc, false)?;
     if let Some(jpg) = store::photo(c, id)? {

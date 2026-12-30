@@ -165,7 +165,8 @@
     "import_pages": "Files over 30 pages can't be read. Copy the text and paste it instead.",
     "import_locked": "This file is password protected. Remove the password and choose it again, or paste the text.",
     "import_scan": "This PDF has no readable text. Copy the text and paste it instead.",
-    "import_broken": "The file is damaged and can't be read. Copy the text and paste it instead."
+    "import_broken": "The file is damaged and can't be read. Copy the text and paste it instead.",
+    "take": "This was already brought in or is no longer there. Please pick again."
   },
   "sample": {
     "resume": "Marketing",
@@ -734,6 +735,14 @@
         "skill": "Automation tools, spreadsheets",
         "did": "Sorts 200 inquiries a day by type and routes them to the right person"
       }
+    },
+    "bring": {
+      "open": "Bring from Job applications",
+      "hint": "Pick the experiences to add to this resume, and write the company for each. The jobs you already have stay as they are.",
+      "read": "Read on {date}, since it isn't answering right now.",
+      "here": "Added",
+      "take": "{n, plural, one {Bring # experience} other {Bring # experiences}}",
+      "done": "{n, plural, one {Added # experience} other {Added # experiences}}"
     }
   },
   "fin": {

@@ -5,7 +5,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s as word, user};
 use crate::store::{self, Done, Stop, Store, list};
 use crate::text::Texts;
-use crate::{day, db, posting, sample, tools};
+use crate::{day, db, exchange, posting, sample, tools};
 use chrono::NaiveDateTime;
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
@@ -90,12 +90,12 @@ pub struct App {
     drafting: Slot,
 }
 
-pub const METHODS: [&str; 47] = [
+pub const METHODS: [&str; 50] = [
     "state", "rev", "clock.set", "card.get", "card.add", "cards.save", "cards.undo", "card.update", "card.stage", "card.unstage", "card.trash", "card.restore", "card.copy",
     "trash.list", "trash.purge", "question.add", "question.update", "question.move", "question.delete", "questions.find", "answer.save", "answer.keep", "answer.history",
     "answer.restore", "event.add", "event.update", "event.delete", "event.restore", "experience.add", "experience.split", "experience.update", "experience.append",
     "experience.delete", "experience.restore", "materials", "draft.get", "draft.write", "draft.stop", "draft.use", "draft.unuse", "draft.drop", "read", "read.stop", "read.sample",
-    "paste.save", "sample.load", "sample.clear",
+    "paste.save", "sample.load", "sample.clear", "share.experiences", "careers.read", "careers.take",
 ];
 
 impl App {
@@ -139,6 +139,11 @@ impl App {
     pub fn now(&self) -> NaiveDateTime {
         let set = lock(&self.env).now;
         set.unwrap_or_else(day::now)
+    }
+
+    pub fn now_word(&self) -> String {
+        let e = self.env();
+        e.texts.t(&e.lang, "exp.now", &[])
     }
 
     fn keep(&self) {
@@ -404,6 +409,9 @@ impl App {
             }),
             "experience.delete" => self.write(|s| Ok(json!({ "removed": s.delete_experiences(&all)? }))),
             "experience.restore" => self.write(|s| n(s.restore_experiences(list(args, "removed"))?)),
+            "share.experiences" => self.look(|s| Ok(exchange::experiences(s)?)),
+            "careers.read" => exchange::careers(self),
+            "careers.take" => self.write(|s| Ok(json!({ "ids": exchange::take(s, &self.now_word(), list(args, "ids"))? }))),
             "materials" => self.look(|s| Ok(json!({ "rows": board::materials(s, args["question_id"].as_i64(), &word(args, "q"), MATERIALS)? }))),
             "draft.get" => self.look(|s| board::draft_desk(s, of("question_id"))),
             "draft.write" => self.write_draft(args),

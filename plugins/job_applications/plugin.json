@@ -1,6 +1,6 @@
 {
   "id": "job_applications",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,8 +36,20 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.experiences",
+      "about": "Experiences the person wrote down, without the sample: `experiences`, each with id, title, period (free text), body and from (the plugin and id it was taken from, or null)."
+    }
+  ],
   "requires": {
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "resume",
+        "range": "^0.1",
+        "methods": ["share.careers"]
+      }
+    ],
     "mcp": []
   },
   "permissions": {

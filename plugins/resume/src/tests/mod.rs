@@ -5,6 +5,7 @@ use crate::rpc::lock;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+mod exchange;
 mod imports;
 mod resumes;
 mod suggestions;

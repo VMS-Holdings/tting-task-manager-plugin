@@ -332,6 +332,7 @@ function drawSide() {
   side.replaceChildren(
     h('header', {}, h('span', {}, tabName(kind)), h('button', { class: 'add', id: 'add', type: 'button', 'aria-label': t('ui.add', { section: tabName(kind) }), title: t('ui.add', { section: tabName(kind) }), onclick: addEntry }, svg('plus', 16))),
     h('div', { class: 'rows' }, rows),
+    ...(kind === 'experience' && V.experiences ? [h('div', { class: 'bring' }, btn(t('ui.bring.open'), experiencesWindow, 'small', { id: 'bring' }))] : []),
     ...(['skills', 'references'].includes(kind) ? [] : [h('div', { class: 'sort' }, switchBox(t('ui.by_date'), () => section(kind).by_date, setByDate, { id: 'by-date' }))]))
   drawRow()
   drawLint()

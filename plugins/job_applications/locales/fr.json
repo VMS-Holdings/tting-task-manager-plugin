@@ -433,7 +433,14 @@
     "no_match": "Aucune expérience ne correspond",
     "saved": "Expérience enregistrée",
     "added": "{n, plural, one {# expérience ajoutée} many {# expériences ajoutées} other {# expériences ajoutées}}",
-    "deleted": "Expérience supprimée"
+    "deleted": "Expérience supprimée",
+    "careers": "Importer depuis CV",
+    "careers_hint": "Choisissez les postes du plugin CV à ajouter ici. Vos expériences actuelles ne changent pas.",
+    "careers_read": "Contenu lu le {date}, faute de réponse pour le moment.",
+    "careers_here": "Déjà importé",
+    "careers_cut": "Trop long pour être importé en entier : la fin est laissée de côté.",
+    "careers_add": "{n, plural, one {Importer # poste} other {Importer # postes}}",
+    "now": "Aujourd’hui"
   },
   "trash": {
     "open": "Corbeille",
@@ -508,6 +515,7 @@
     "no_limit": "Cette question n’a pas de limite de longueur.",
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
     "failed": "Cela n’a pas fonctionné. Réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "take": "Cet élément a déjà été importé ou n’existe plus. Choisissez à nouveau."
   }
 }

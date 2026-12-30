@@ -433,7 +433,14 @@
     "no_match": "Nenhuma experiência encontrada",
     "saved": "Experiência salva",
     "added": "{n, plural, one {# experiência adicionada} many {# experiências adicionadas} other {# experiências adicionadas}}",
-    "deleted": "Experiência apagada"
+    "deleted": "Experiência apagada",
+    "careers": "Trazer do Currículo",
+    "careers_hint": "Escolha os empregos do plugin Currículo para adicionar aqui. As experiências que você já tem continuam iguais.",
+    "careers_read": "Lido em {date}, pois não há resposta no momento.",
+    "careers_here": "Já adicionado",
+    "careers_cut": "É longo demais, então a parte final fica de fora.",
+    "careers_add": "{n, plural, one {Trazer # emprego} other {Trazer # empregos}}",
+    "now": "Atual"
   },
   "trash": {
     "open": "Lixeira",
@@ -508,6 +515,7 @@
     "no_limit": "Esta pergunta não tem limite de tamanho.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Algo deu errado. Tente de novo.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "take": "Isto já foi trazido ou não existe mais. Escolha de novo."
   }
 }

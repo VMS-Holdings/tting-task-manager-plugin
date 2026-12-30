@@ -433,7 +433,14 @@
     "no_match": "No matching experiences",
     "saved": "Experience saved",
     "added": "{n, plural, one {Added # experience} other {Added # experiences}}",
-    "deleted": "Experience deleted"
+    "deleted": "Experience deleted",
+    "careers": "Bring from Resume",
+    "careers_hint": "Pick the jobs to add here from the Resume plugin. The experiences you already have stay as they are.",
+    "careers_read": "Read on {date}, since it isn't answering right now.",
+    "careers_here": "Added",
+    "careers_cut": "Too long to bring all of it, so the end is left out.",
+    "careers_add": "{n, plural, one {Bring # job} other {Bring # jobs}}",
+    "now": "Now"
   },
   "trash": {
     "open": "Trash",
@@ -508,6 +515,7 @@
     "no_limit": "This question has no length limit.",
     "storage": "Couldn't save on this computer. Please try again.",
     "failed": "Something went wrong. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "take": "This was already brought in or is no longer there. Please pick again."
   }
 }

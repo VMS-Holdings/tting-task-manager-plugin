@@ -169,6 +169,49 @@ async function reviewWindow(imp, into = null) {
   win.el.querySelector('.dlg-body').scrollTop = 0
 }
 
+// ---------- bringing in experiences ----------
+/** Experiences written down in the Job applications plugin. They have no company, so the person writes it for each one picked. */
+function experiencesWindow() {
+  const { rows, read_on: readOn } = V.experiences
+  const here = new Set(section('experience').entries.filter((e) => e.from?.plugin === 'job_applications').map((e) => e.from.id))
+  const picked = new Map()
+  const count = () => { ok.disabled = !picked.size; ok.textContent = t('ui.bring.take', { n: picked.size }) }
+  const row = (x, i) => {
+    const line = (value = '') => h('input', { class: 'in', value, maxlength: '200', autocomplete: 'off' })
+    const company = line(), role = line(x.title)
+    const must = winField(`bring-company-${i}`, t('ui.f.company'), company, { must: true })
+    const more = h('div', { class: 'two', hidden: true }, must.wrap, winField(`bring-role-${i}`, t('ui.f.role'), role).wrap)
+    const pick = h('button', { class: 'choice', type: 'button', role: 'checkbox', 'aria-checked': 'false', disabled: here.has(x.id), onclick: () => {
+      const on = !picked.has(x.id)
+      on ? picked.set(x.id, { company, role, bad: must.bad }) : picked.delete(x.id)
+      pick.setAttribute('aria-checked', String(on))
+      more.hidden = !on
+      if (on) company.focus()
+      count()
+    } }, h('span', { class: 'check', 'aria-hidden': 'true' }, svg('ok', 12)), h('span', {}, h('b', {}, x.title), here.has(x.id) && [' ', h('span', { class: 'badge' }, t('ui.bring.here'))], x.period && h('small', {}, x.period), h('span', { class: 'story' }, x.body)))
+    return h('div', { class: 'brought' }, pick, more)
+  }
+  const take = async () => {
+    const empty = [...picked.values()].filter((p) => !p.company.value.trim())
+    empty.reverse().forEach((p) => p.bad(t('ui.bad.required')))
+    if (empty.length) return
+    ok.disabled = true
+    await run(async () => {
+      const r = await call('experiences.take', { id: O.id, rows: rows.filter((x) => picked.has(x.id)).map((x) => ({ id: x.id, company: picked.get(x.id).company.value, role: picked.get(x.id).role.value })) })
+      if (!(await apply(r))) return
+      const n = picked.size
+      win.close()
+      if (F?.kind === 'experience' && !F.dirty) await pickEntry(r.id, true)
+      say(t('ui.bring.done', { n }), { act: [t('ui.undo'), () => step('undo')], ms: 8000 })
+    })
+    ok.disabled = false
+  }
+  const ok = btn('', take, 'main', { id: 'bring-take' })
+  count()
+  const win = dialog({ title: t('ui.bring.open'), width: 560, foot: [btn(t('ui.cancel'), () => win.close()), gapEl(), ok],
+    body: h('div', { class: 'stack' }, h('p', { class: 'hint' }, t('ui.bring.hint'), readOn && ` ${t('ui.bring.read', { date: dateOf(readOn) })}`), h('div', { class: 'choices' }, rows.map(row))) })
+}
+
 // ---------- questions ----------
 /** Buttons as answers. Closing the window any other way is the `last` one. */
 function askWindow({ title, body, answers, last, width = 420 }) {

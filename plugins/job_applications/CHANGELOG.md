@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- When the Resume plugin is installed too, you can bring the jobs you wrote there into your experiences. Only the ones you pick come in, and the ones already here are marked.
+- The Resume plugin can read your experiences, so that you can bring them in there. It does not get your applications, answers, tags or the sample.
+
 ## 0.1.0
 
 - Keep every application on one board: what stage it is in, how long is left, and what comes next.

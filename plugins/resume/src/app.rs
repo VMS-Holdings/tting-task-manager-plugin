@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::ops::{self, How, PLAIN};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
-use crate::{ai, chat, dates, db, export, import, lint, paper, show, store, tools};
+use crate::{ai, chat, dates, db, exchange, export, import, lint, paper, show, store, tools};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use rusqlite::Connection;
@@ -32,7 +32,8 @@ pub const METHODS: &[&str] = &[
     "rev", "state", "view.set", "thumbs", "create", "about.save", "duplicate", "delete", "sample.load", "sample.clear", "open", "contact.save", "summary.save",
     "entry.save", "entry.move", "entry.hide", "entry.delete", "section.save", "order.save", "look.save", "fit", "undo", "redo", "draft.put", "draft.drop",
     "date.read", "date.check", "lint", "paper", "templates", "versions", "version.restore", "photo.get", "photo.put", "photo.delete", "export.check", "export",
-    "import.read", "import.save", "ai.next", "ai.many", "ai.rewrite", "ai.summary", "ai.skills", "ai.chat", "ai.apply", "ai.spell",
+    "import.read", "import.save", "ai.next", "ai.many", "ai.rewrite", "ai.summary", "ai.skills", "ai.chat", "ai.apply", "ai.spell", "share.careers", "experiences.read",
+    "experiences.take",
 ];
 
 /// What was typed and not saved, as the form keeps it.
@@ -188,6 +189,10 @@ impl App {
                 Ok((part, None))
             }),
             "entry.delete" => self.form(args, &part, |d| edit::delete_entry(d, &kind, entry).map(|()| (part.clone(), None))),
+            "experiences.take" => {
+                let kept = exchange::kept(&self.db()?)?;
+                self.edit(args, PLAIN, |d| exchange::take(d, &kept, &args["rows"]).map(|new| (format!("experience/{}", new[0]), Some(new[0]))))
+            }
             "section.save" => self.edit(args, PLAIN, |d| {
                 let usual = self.env().texts.t(&d.about.lang, &format!("paper.{kind}"), &[]);
                 edit::save_section(d, &kind, args, &usual).map(|()| (kind.clone(), None))
@@ -277,6 +282,8 @@ impl App {
                 show::before_export(&c, &store::load(&c, id)?)?
             }
             "export" => json!({ "file": export::make(self, id, &s(args, "kind"))? }),
+            "share.careers" => exchange::careers(&self.db()?)?,
+            "experiences.read" => exchange::experiences(self)?,
             _ => return self.edit_call(name, args),
         })
     }

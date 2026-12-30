@@ -36,7 +36,7 @@ function drawNav() {
   put('tabs', tab('items', 'box', 'nav.tab_items'), tab('history', 'history', 'nav.history'), tab('low', 'bell', 'nav.tab_low'), tab('more', 'more', 'nav.more', (e) => menu(e.currentTarget, [
     { text: t('kind.adjust'), icon: 'adjust', run: () => openNav('adjust') }, { text: t('nav.summary'), icon: 'chart', run: () => go('summary') }, '-', ...DATA.map(([n, k]) => ({ text: t(k), icon: 'data', run: () => go(n) })),
   ], { right: true })))
-  markPlace(placeOf())
+  markPlace(placeOf(), U.route.over)
 }
 function drawBanner() {
   put('banner', S.sample && h('div', { class: 'banner' }, h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, { cls: 'small', id: 'clear-sample' })))
@@ -67,7 +67,8 @@ async function go(name, args = {}, { force = false } = {}) {
   try {
     closePop()
     if (!force && !await leave()) return
-    U.route = { name, args }
+    // Without asking is after saving: the form is over.
+    U.route = { name, args, over: force }
     drawPage()
   } finally { going = false }
 }

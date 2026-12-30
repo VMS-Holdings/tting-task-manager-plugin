@@ -97,7 +97,9 @@ start({ init(m) { placeFrom(m); load() }, route: placeFrom })
   sort order, a dialog, a menu and a row that is only marked are none.
 - What opens from a place has it as its beginning: `items`, then `items/42`. The plugin's own back button goes to `items` as always,
   and the app takes that as its way back.
-- Names of screens and ids go in, never what a person wrote.
+- Names of screens and ids go in, never what a person wrote. What is not saved yet has `new` for its id. `items/42` then takes the
+  place of `items/new`, and the way back does not lead to an empty form.
+- A place that is over, such as the questions of a test once its result is shown, gives way with `markPlace(at, true)`.
 - When something not saved stands in the way, ask as the plugin's own buttons do. If the person stays, call `markPlace` again with the
   place that is still open. An open dialog closes first.
 - In an app that does not know places the plugin moves by itself, as before.

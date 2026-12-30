@@ -155,6 +155,8 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
     assert.deepEqual(rulesOf(await look(page('', ''))), ['screen_blank'])
     assert.deepEqual(rulesOf(await look(page('', `${add}; document.body.append('list.gone'); document.body.insertAdjacentHTML('beforeend', '<button id=a><svg width=20 height=20></svg></button><input type=password aria-label=Key>'); setTimeout(() => { throw new Error('late') })`))),
       ['open_secret_live', 'screen_error', 'screen_key', 'unnamed_live'])
+    // What a shut <details> holds has a size, and nobody sees it.
+    assert.deepEqual(await look(page('<details><summary>More</summary><button>Save</button></details>', add)), [])
     // A tool changed something: a screen that only looks at its server now and then does not count as reading it again.
     const asks = "const ask = (method) => parent.postMessage({ kind: 'call', seq: 1, method }, '*')"
     const listens = `${asks}; addEventListener('message', (e) => { if (e.data?.kind === 'event') ask('state') })`
@@ -164,10 +166,11 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
 })
 
 test('places: the app leads back and forward through a plugin', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
-  // Two tabs, and an item that opens from the list. `broken` is what the plugin forgets, or `menus`: it forgets nothing, and has buttons that open a menu or go away.
+  // Two tabs, and an item that opens from the list. `broken` is what the plugin forgets, or it forgets nothing: `menus` has buttons that open a menu or go away, `adds` a drawn one and one that adds to the list and opens what it added, and what `loads` comes in line by line.
   const html = (broken) => `<!doctype html><body><nav id="nav"></nav><main id="main"></main><script src="core.js"></script><script src="place.js"></script><script>
     const broken = ${JSON.stringify(broken)}
     const U = { tab: 'list', item: null }
+    const svgOf = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e }
     const button = (text, onclick, props) => h('button', { onclick, ...props }, text)
     const go = (tab, item = null) => { Object.assign(U, { tab, item }); draw() }
     function draw() {
@@ -183,7 +186,26 @@ test('places: the app leads back and forward through a plugin', { skip: (process
         byId('main').prepend(button('Date', (e) => e.target.replaceWith(h('input', { 'aria-label': 'Date' })), { class: 'date' }))
       }
     }
-    onPlace((at) => { const [tab, item] = at.split('/'); if (broken === 'stays') return; Object.assign(U, { tab: tab || 'list', item: broken === 'loses the item' ? null : item ?? null }); draw() })
+    if (broken === 'adds') {
+      const plain = draw
+      draw = () => {
+        plain()
+        if (U.item) return
+        const dot = svgOf('circle', { r: 9, cx: 9, cy: 9, role: 'button', 'aria-label': 'Dot' })
+        dot.addEventListener('click', () => go('more', 2))
+        const rows = Number(localStorage.rows ?? 0)
+        byId('main').append(...Array.from({ length: rows }, (_, n) => h('p', {}, 'Added ' + 'abcdefgh'[n])))
+        if (U.tab === 'list') byId('main').append(button('Add', () => { localStorage.rows = rows + 4; go('list', 1) }, { class: 'add' }))
+        else { const box = svgOf('svg', { width: 18, height: 18 }); box.append(dot); byId('main').append(box) }
+      }
+    }
+    if (broken.startsWith('loads')) {
+      const plain = draw
+      const lines = () => { localStorage.since ??= Date.now(); return Math.min(60, Math.floor((Date.now() - localStorage.since) / 700)) }
+      draw = () => { plain(); if (U.tab === 'more') byId('main').append(...Array.from({ length: lines() }, (_, n) => h('p', {}, 'Line ' + String.fromCharCode(97 + n % 26).repeat(1 + n / 26)))) }
+      setInterval(() => U.tab === 'more' && draw(), 700)
+    }
+    onPlace((at) => { const [tab, item] = at.split('/'); if (broken.endsWith('stays')) return; Object.assign(U, { tab: tab || 'list', item: broken === 'loses the item' ? null : item ?? null }); draw() })
     start({ init(m) { placeFrom(m); draw() }, route: placeFrom })
   </script></body>`
   const chrome = await openChrome()
@@ -200,6 +222,11 @@ test('places: the app leads back and forward through a plugin', { skip: (process
     assert.deepEqual(sound.found, [])
     assert.deepEqual([...new Set(sound.went)], ['list → more', 'list → list/1'])
     assert.deepEqual((await look('menus')).found, [])
+    const adds = await look('adds')
+    assert.deepEqual(adds.found, [])
+    assert.ok(adds.went.includes('more → more/2'), adds.went.join())
+    assert.deepEqual((await look('loads')).found, [])
+    assert.deepEqual((await look('loads and stays')).found, ['no_return'])
     assert.deepEqual((await look('tells nothing')).found, ['no_place'])
     assert.deepEqual((await look('stays')).found, ['no_return'])
     assert.deepEqual((await look('loses the item')).found, ['no_return'])
@@ -234,6 +261,11 @@ test('place.js: what it tells the app', () => {
   assert.deepEqual([told.splice(0), opened], [['replace list'], ['']], 'the first screen gets its name')
   kit.placeFrom({ kind: 'event' })
   assert.equal(opened.length, 1)
+  told.length = 0
+  for (const at of ['list/new', 'list/new/check', 'list/7', 'list/new', 'list', 'new', 'more', 'newer', 'list/9']) kit.markPlace(at)
+  assert.deepEqual(told.splice(0), ['push list/new', 'push list/new/check', 'replace list/7', 'push list/new', 'back list', 'push new', 'replace more', 'push newer', 'push list/9'], 'what is saved takes the place of the empty form')
+  kit.markPlace('result', true)
+  assert.deepEqual(told, ['replace result'], 'a place that is over')
 })
 
 test('sync: place.js for a page that asks for it, core.js for the contract', (t) => {

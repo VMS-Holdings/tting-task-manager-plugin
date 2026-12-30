@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Register and bank account at a glance",
+      "body": "One screen shows how many members you have, the total share capital and how much of the bank deposits is confirmed."
+    },
+    "deposits": {
+      "title": "When you can’t tell whose money it is",
+      "body": "A deposit that is not an exact match goes on hold, with the reason and possible members. Neither those nor an AI suggestion counts toward a balance until you click it."
+    },
+    "gaps": {
+      "title": "Only the members with a difference",
+      "body": "See how much is off and what to do next. Even when AI does not answer, fixed rules take you all the way through."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Add the member register and bank statement",
+      "body": "Paste a table or drop a CSV or XLSX file. Rows you already added are marked."
+    },
+    "link": {
+      "title": "Choose whose deposit it is",
+      "body": "Click “Link” next to a member. If it covers several people, split the amount."
+    },
+    "moves": {
+      "title": "Check “Movements” and download it",
+      "body": "See how each member’s share capital went up and down over a period. You can also view the register as of a past date."
+    }
+  },
+  "flow": {
+    "from": {
+      "members": {
+        "title": "Member register",
+        "body": "A table with names, dates joined and shares"
+      },
+      "bank": {
+        "title": "Bank statement",
+        "body": "Pasted table or text, CSV, XLSX"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Link only exact matches"
+      },
+      "suggest": {
+        "title": "Suggest who made the other deposits"
+      },
+      "gap": {
+        "title": "Work out each member’s difference"
+      }
+    },
+    "to": {
+      "balance": {
+        "title": "Balance and difference per member",
+        "body": "Suggestions you have not clicked are left out"
+      },
+      "file": {
+        "title": "XLSX file",
+        "body": "Register, movements, deposits on hold, differences"
+      }
+    }
+  }
+}

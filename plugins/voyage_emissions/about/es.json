@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "fleet": {
+      "title": "Los derechos que deben tus buques este año",
+      "body": "Añade los partes de salida, mediodía y llegada y verás los derechos de emisión de la UE que debe cada buque este año, junto con los británicos, FuelEU y CII. La altura de la banda es el porcentaje que se aplica a ese viaje."
+    },
+    "voyage": {
+      "title": "El cálculo de cada viaje, a la vista",
+      "body": "Verás qué factor se aplica a cada combustible y por qué el ámbito de la UE es del 50 %. Las cifras las calcula el código, no la IA."
+    },
+    "statement": {
+      "title": "Una liquidación con la parte del fletador",
+      "body": "Se restan los periodos fuera de alquiler (off-hire) y se aplica el porcentaje acordado. Las cifras quedan como estaban al crearla. Son valores calculados y no sustituyen la verificación acreditada."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega un parte de mediodía desde «Añadir partes»",
+      "body": "El texto, el nombre del buque y su último parte se envían a la IA. Revisa las casillas amarillas y añade el parte. También puedes subir un archivo CSV. Si es tu primera vez, empieza por «Explorar con un ejemplo»."
+    },
+    "fix": {
+      "title": "Resuelve uno a uno los puntos de «Por corregir»",
+      "body": "Señala los partes sin combustible o con un 0 de más en la distancia. Edítalos o, si el valor está bien, pulsa «Es correcto»."
+    },
+    "settle": {
+      "title": "Elige un viaje y una contraparte para crear la liquidación",
+      "body": "Si escribes el precio de los derechos, también verás el importe. Guárdala en HTML o CSV y envíasela tú a la contraparte."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Partes del buque",
+        "body": "Texto de partes de mediodía, archivos CSV, partes escritos a mano"
+      },
+      "charter": {
+        "title": "Condiciones del fletamento",
+        "body": "Contraparte, periodo, porcentaje, off-hire"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer en el texto la hora, la distancia y el combustible"
+      },
+      "count": {
+        "title": "Agrupar en viajes y calcular los derechos"
+      },
+      "check": {
+        "title": "Detectar partes que faltan o que no cuadran"
+      }
+    },
+    "to": {
+      "statement": {
+        "title": "Liquidación por viaje o por periodo",
+        "body": "Lo que paga la contraparte y lo que paga la empresa figuran por separado"
+      },
+      "annual": {
+        "title": "Resumen anual",
+        "body": "Reúne en tablas los datos de IMO DCS y EU MRV. La presentación la haces tú"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+/* The statement and the annual report on paper: white in both themes. It has to work alone, inside an exported file. */
+.paper { --ink: #22201e; --ink2: #5d5a57; --line: #dedbd7; --tertiary: #f5f4f2; --danger: #b3261e; container: paper / inline-size; color-scheme: light; box-sizing: border-box; width: 100%; max-width: 720px; margin: 0 auto; padding: 32px; background: #fff; color: var(--ink); font: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", "Malgun Gothic", "Noto Sans CJK KR", Roboto, sans-serif; overflow-wrap: anywhere; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.paper * { box-sizing: border-box; }
+.paper h1, .paper h2, .paper p { margin: 0; }
+.paper .dim { color: var(--ink2); }
+.paper .n { font-variant-numeric: tabular-nums; }
+.paper .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.paper h1 { font-size: 18px; line-height: 26px; font-weight: 650; }
+.paper h2 { margin: 20px 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; break-after: avoid; }
+.paper .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0; padding: 12px 0; border: solid var(--line); border-width: 1px 0; }
+.paper .who span, .paper .who b { display: block; }
+.paper .who b { font-weight: 600; }
+.paper .who .dim { font-size: 12px; line-height: 18px; }
+.paper table { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; line-height: 18px; }
+.paper thead { display: table-header-group; }
+.paper tr { break-inside: avoid; }
+.paper th, .paper td { height: auto; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: left; vertical-align: top; white-space: normal; }
+.paper th { color: var(--ink2); font-weight: 500; vertical-align: bottom; }
+.paper th:first-child, .paper td:first-child { padding-left: 0; }
+.paper th:last-child, .paper td:last-child { padding-right: 0; }
+.paper th.n, .paper td.n { text-align: right; }
+.paper td.n { white-space: nowrap; overflow-wrap: normal; }
+.paper table + .dim { margin-top: 8px; }
+.paper .dim + p:not(.dim), .paper table + p:not(.dim) { margin-top: 20px; }
+.paper table + table { margin-top: 12px; }
+.paper .sum td { background: none; border-top: 1px solid var(--ink2); font-weight: 600; }
+.paper .due { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 12px 14px; border-left: 4px solid #0f6e84; background: #eef6f7; break-inside: avoid; }
+.paper .due + .due { margin-top: 8px; }
+.paper .due p { min-width: 0; font-weight: 600; }
+.paper .due p .dim { display: block; font-size: 12px; line-height: 18px; font-weight: 400; }
+.paper .due b { flex: none; font-size: 20px; line-height: 28px; font-weight: 650; white-space: nowrap; }
+.paper .foot { position: static; display: block; margin: 24px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink2); font-size: 11px; line-height: 17px; break-inside: avoid; }
+.paper .foot b { color: var(--ink); font-weight: 600; }
+
+/* A container cannot restyle itself, so the narrow layout only touches what is inside. */
+@container paper (max-width: 520px) {
+  .paper .who { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .paper table { font-size: 11px; line-height: 16px; }
+  .paper th, .paper td { padding: 5px 4px; }
+  .paper .due { flex-wrap: wrap; gap: 4px 16px; }
+  .paper .due b { font-size: 18px; }
+}
+@media print {
+  .paper { max-width: none; padding: 0; border: 0; box-shadow: none; }
+}

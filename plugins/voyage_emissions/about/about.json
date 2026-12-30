@@ -1,0 +1,72 @@
+{
+  "icon": "ship",
+  "screens": [
+    {
+      "image": "fleet",
+      "title": "$t:screens.fleet.title",
+      "body": "$t:screens.fleet.body"
+    },
+    {
+      "image": "voyage",
+      "title": "$t:screens.voyage.title",
+      "body": "$t:screens.voyage.body"
+    },
+    {
+      "image": "statement",
+      "title": "$t:screens.statement.title",
+      "body": "$t:screens.statement.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-fix",
+      "title": "$t:steps.fix.title",
+      "body": "$t:steps.fix.body"
+    },
+    {
+      "image": "step-settle",
+      "title": "$t:steps.settle.title",
+      "body": "$t:steps.settle.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.reports.title",
+        "body": "$t:flow.from.reports.body"
+      },
+      {
+        "title": "$t:flow.from.charter.title",
+        "body": "$t:flow.from.charter.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.statement.title",
+        "body": "$t:flow.to.statement.body"
+      },
+      {
+        "title": "$t:flow.to.annual.title",
+        "body": "$t:flow.to.annual.body"
+      }
+    ]
+  }
+}

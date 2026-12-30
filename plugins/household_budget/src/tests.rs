@@ -496,3 +496,16 @@ fn puts_a_deleted_entry_back_as_it_was() {
         assert_eq!((&after["entries"], &after["month"], &after["sample"]), (&before["entries"], &before["month"], &before["sample"]));
     }
 }
+
+#[test]
+fn other_plugins_get_one_month_without_the_sample() {
+    let app = book();
+    let total = |month: &str| call(&app, "share.month_total", json!({ "month": month }));
+    assert_eq!(total("2026-12"), json!({ "month": "2026-12", "currency": "KRW", "income": 3_000_000, "expense": 65_000 }));
+    assert_eq!(total("2026-11")["expense"], 50_000);
+    assert_eq!(total("2026-10"), json!({ "month": "2026-10", "currency": "KRW", "income": 0, "expense": 0 }));
+    call(&app, "sample.load", json!({}));
+    assert!(state(&app, "2026-12")["sample"]["entries"].as_i64().unwrap() > 0);
+    assert_eq!(total("2026-12")["expense"], 65_000);
+    assert!(app.call("share.month_total", &json!({ "month": "12월" })).is_err());
+}

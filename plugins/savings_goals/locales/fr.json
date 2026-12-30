@@ -104,7 +104,10 @@
     "replan": "Revoir les dates",
     "late": "{n, plural, one {# objectif à la date dépassée n’est pas compté} many {# objectifs à la date dépassée ne sont pas comptés} other {# objectifs à la date dépassée ne sont pas comptés}}",
     "saved": "Épargné jusqu’ici",
-    "bar": "Nécessaire par mois : {needed}. Épargne possible par mois : {capacity}"
+    "bar": "Nécessaire par mois : {needed}. Épargne possible par mois : {capacity}",
+    "budget": "Dans votre Budget du foyer, {month} compte {income} de revenus et {expense} de dépenses. Vous pourriez épargner {amount} par mois.",
+    "budget_use": "Prendre ce montant",
+    "budget_read": "Lu le {date}"
   },
   "list": {
     "look": "À voir d’abord",

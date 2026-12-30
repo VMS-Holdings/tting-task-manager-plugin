@@ -104,7 +104,10 @@
     "replan": "Ajustar fechas",
     "late": "{n, plural, one {No se cuenta # meta con la fecha pasada} many {No se cuentan # metas con la fecha pasada} other {No se cuentan # metas con la fecha pasada}}",
     "saved": "Ahorrado hasta ahora",
-    "bar": "Necesario al mes: {needed}. Ahorro posible al mes: {capacity}"
+    "bar": "Necesario al mes: {needed}. Ahorro posible al mes: {capacity}",
+    "budget": "En tu Presupuesto del hogar, en {month} hubo {income} de ingresos y {expense} de gastos. Podrías ahorrar {amount} al mes.",
+    "budget_use": "Usar esta cantidad",
+    "budget_read": "Leído el {date}"
   },
   "list": {
     "look": "Para mirar primero",

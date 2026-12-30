@@ -1,6 +1,6 @@
 {
   "id": "savings_goals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,7 +37,13 @@
     ]
   },
   "requires": {
-    "plugins": [],
+    "plugins": [
+      {
+        "id": "household_budget",
+        "range": "^0.1",
+        "methods": ["share.month_total"]
+      }
+    ],
     "mcp": []
   },
   "permissions": {

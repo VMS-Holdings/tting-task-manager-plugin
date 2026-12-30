@@ -104,7 +104,10 @@
     "replan": "Rework dates",
     "late": "{n, plural, one {# overdue goal is not counted} other {# overdue goals are not counted}}",
     "saved": "Saved so far",
-    "bar": "Needed a month {needed}, what you can save {capacity}"
+    "bar": "Needed a month {needed}, what you can save {capacity}",
+    "budget": "In your Household budget, {month} had {income} of income and {expense} of spending. You could save {amount} a month.",
+    "budget_use": "Use this amount",
+    "budget_read": "Read on {date}"
   },
   "list": {
     "look": "Look at these first",

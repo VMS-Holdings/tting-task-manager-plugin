@@ -104,7 +104,10 @@
     "replan": "期限を組み直す",
     "late": "{n, plural, other {期限を過ぎた目標 #件は入っていません}}",
     "saved": "これまでに貯めたお金",
-    "bar": "毎月必要な金額 {needed}、ひと月に貯められる金額 {capacity}"
+    "bar": "毎月必要な金額 {needed}、ひと月に貯められる金額 {capacity}",
+    "budget": "家計簿では、{month}の収入は {income}、支出は {expense} でした。ひと月に {amount} 貯められそうです。",
+    "budget_use": "この金額に決める",
+    "budget_read": "{date}に読んだ値です"
   },
   "list": {
     "look": "先に見ておくもの",

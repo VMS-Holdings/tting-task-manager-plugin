@@ -38,9 +38,9 @@ pub struct App {
     looking: Mutex<HashSet<String>>,
 }
 
-pub const METHODS: [&str; 18] = [
+pub const METHODS: [&str; 19] = [
     "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "entries.add", "entries.update", "entries.delete", "entries.restore", "entries.undo", "budgets.save",
-    "currency.set", "sample.load", "sample.clear", "look", "last_month",
+    "currency.set", "sample.load", "sample.clear", "look", "last_month", "share.month_total",
 ];
 
 impl App {
@@ -298,6 +298,12 @@ impl App {
             }
             "sample.clear" => self.write(|c| sample::clear(c).map(|_| Value::Null)),
             "look" => self.look(args),
+            "share.month_total" => {
+                let c = self.db()?;
+                let m = self.month(&c, opt(args, "month").as_deref())?;
+                let (income, expense) = m.own();
+                Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": income, "expense": expense }))
+            }
             "last_month" => {
                 let c = self.db()?;
                 Ok(json!(self.month(&c, None)?.last))

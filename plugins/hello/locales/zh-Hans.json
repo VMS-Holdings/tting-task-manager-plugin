@@ -48,7 +48,7 @@
   "widget": {
     "title": "最近的问候",
     "empty": "还没有问候",
-    "count": "{n, plural, other {条问候}}"
+    "count": "{n, plural, other {问候}}"
   },
   "sample": {
     "names": "小雨|浩然|思琪|子轩",

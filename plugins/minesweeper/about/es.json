@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Buscaminas, con una pista si te atascas" },
   "screens": {
     "board": {
       "title": "El tablero",

@@ -1,4 +1,5 @@
 {
+  "short": { "title": "여러 쇼핑몰의 주문을 한곳에서 챙겨요" },
   "screens": {
     "home": {
       "title": "홈",

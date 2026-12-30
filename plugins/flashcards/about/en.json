@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Turn what you read into flashcards" },
   "screens": {
     "home": {
       "title": "Cards due today",

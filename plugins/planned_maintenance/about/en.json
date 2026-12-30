@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Every ship’s next maintenance day, counted for you" },
   "screens": {
     "home": {
       "title": "See what is overdue on each vessel",

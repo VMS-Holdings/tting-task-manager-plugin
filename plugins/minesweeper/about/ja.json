@@ -1,4 +1,5 @@
 {
+  "short": { "title": "行きづまったら AI がヒントをくれるマインスイーパー" },
   "screens": {
     "board": {
       "title": "盤面",

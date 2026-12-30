@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Order messages go straight into your ledger" },
   "screens": {
     "draft": {
       "title": "Paste it and get sales and payments",

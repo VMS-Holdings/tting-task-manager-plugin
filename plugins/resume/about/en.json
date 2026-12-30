@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Write it once, get a polished resume" },
   "screens": {
     "finish": { "title": "What you see is what the PDF gets", "body": "Click any text on the page to edit it, and use “Auto fit” to fill exactly one page." },
     "form": { "title": "Stuck? AI writes the next line", "body": "Nothing is saved until you add it. Numbers AI doesn't know are left blank, never made up." },

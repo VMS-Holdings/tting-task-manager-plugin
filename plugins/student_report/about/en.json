@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Add a score file, get a report for each student" },
   "screens": {
     "paper": {
       "title": "One report per student",

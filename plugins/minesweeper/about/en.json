@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Minesweeper, with a hint when you’re stuck" },
   "screens": {
     "board": {
       "title": "The board",

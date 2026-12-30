@@ -1,4 +1,5 @@
 {
+  "short": { "title": "See whose turn it is today" },
   "screens": {
     "day": {
       "title": "What to do today",

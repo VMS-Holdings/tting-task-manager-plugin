@@ -1,4 +1,5 @@
 {
+  "short": { "title": "As mensagens de pedido vão para o livro de vendas" },
   "screens": {
     "draft": {
       "title": "Cole o texto e saem vendas e recebimentos",

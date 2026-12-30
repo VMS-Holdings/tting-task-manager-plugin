@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Descubra de quem é cada depósito" },
   "screens": {
     "home": {
       "title": "Cadastro e banco em uma só tela",

@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Detecta las consultas que suben y conviértelas en tareas" },
   "screens": {
     "todo": {
       "title": "Pendientes",

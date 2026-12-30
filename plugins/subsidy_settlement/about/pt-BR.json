@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Encontre os comprovantes que faltam antes de enviar" },
   "screens": {
     "check": {
       "title": "O que corrigir antes do portal",

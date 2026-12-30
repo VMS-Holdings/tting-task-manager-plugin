@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "courses": {
+      "title": "Des cours proches de votre travail",
+      "body": "12 cours classés par tâche : e-mails, réunions, rapports, tableaux. Lisez, suivez les étapes, puis essayez vous-même."
+    },
+    "result": {
+      "title": "Une note et des pistes",
+      "body": "L’IA lit l’échange et vous montre vos points forts et ce qu’il faut améliorer, phrases d’exemple à l’appui."
+    },
+    "story": {
+      "title": "Choisissez votre chemin",
+      "body": "Dans un scénario, l’histoire change selon vos choix. Il y a aussi des jeux de rôle, des questions et des cours courts sur le sujet de votre choix."
+    }
+  },
+  "steps": {
+    "try": {
+      "title": "Dans l’exercice, cliquez sur « Essayer ce prompt »",
+      "body": "Rien à copier. Avant de commencer, « Modifier la situation » permet de l’adapter à votre travail."
+    },
+    "chat": {
+      "title": "Discutez avec l’IA, puis cliquez sur « Terminer »",
+      "body": "Selon l’exercice, l’IA joue un interlocuteur difficile ou un assistant qui vous aide."
+    },
+    "submit": {
+      "title": "Dans le résultat, cliquez sur « Rendre cet échange »",
+      "body": "Vous voyez ce qui est réussi, point par point. Vous pouvez aussi rendre un texte ou un fichier."
+    }
+  },
+  "flow": {
+    "from": {
+      "task": {
+        "title": "Un exercice proche de votre travail",
+        "body": "Situation, prompt prêt à l’emploi, points à viser"
+      },
+      "topic": {
+        "title": "Un sujet à travailler",
+        "body": "Une ligne de texte, ou un fichier pour apprendre"
+      }
+    },
+    "work": {
+      "talk": {
+        "title": "Discuter en interlocuteur ou en assistant"
+      },
+      "judge": {
+        "title": "Vérifier chaque point à viser"
+      },
+      "sum": {
+        "title": "Calculer la note et la progression"
+      }
+    },
+    "to": {
+      "score": {
+        "title": "Une note et des pistes",
+        "body": "Échanges et réponses restent sur cet ordinateur"
+      }
+    }
+  }
+}

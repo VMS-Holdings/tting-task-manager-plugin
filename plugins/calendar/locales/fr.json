@@ -102,6 +102,8 @@
     "subscriptions": "Abonnements",
     "work_notes": "Notes de travail",
     "class_timetable": "Cours",
+    "job_applications": "Candidatures",
+    "quotes_invoices": "Devis et factures",
     "count": "{n, plural, one {# date} many {# dates} other {# dates}} sur cette période",
     "none": "Installer pour l’afficher ici",
     "failed": "Lecture impossible",
@@ -199,7 +201,9 @@
     "open": "Ouvrir dans {source}",
     "prepare": "Prévoir du temps",
     "fixed": "Impossible de la modifier ici. Changez-la dans sa source et le calendrier suivra.",
-    "prepare_title": "Préparer : {title}"
+    "prepare_title": "Préparer : {title}",
+    "apply": "{name} : date limite",
+    "owes": "{name} : à recevoir"
   },
   "write": {
     "title": "Coller un texte",

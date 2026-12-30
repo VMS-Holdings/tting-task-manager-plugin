@@ -8,7 +8,7 @@ const mine = (i) => i.source === 'mine'
 /** The time of an item in words, or the days when it has none. */
 function itemTime(i) {
   if (i.start_time) return i.start === i.end ? clocks(i.start_time, i.end_time) : t('when.range', { from: `${shortDay(i.start, null)} ${clock(i.start_time)}`, to: `${shortDay(i.end, null)} ${clock(i.end_time)}` })
-  if (i.at) return t('when.until_time', { time: clock(i.at) })
+  if (i.at) return i.kind === 'start' ? clock(i.at) : t('when.until_time', { time: clock(i.at) })
   return i.start === i.end ? t('grid.all_day') : daysText(i.start, i.end)
 }
 const whole = (i) => [itemTime(i), itemTitle(i), whose(i), i.place].filter(Boolean).join(' · ')
@@ -22,9 +22,9 @@ function openItem(i, day) {
 /** One item on the calendar. `more` are the props of the place it is put in. */
 function bar(b, more = {}, inside = null) {
   const i = S.items[b.key], { class: kind, ...rest } = look(i)
-  const time = i.start_time && !b.before && i.start === i.end && clock(i.start_time)
+  const begins = i.start_time ?? (i.kind === 'start' ? i.at : null), time = begins && !b.before && i.start === i.end && clock(begins)
   return h('button', { type: 'button', ...rest, 'data-key': b.key, title: whole(i), 'aria-label': `${i.start === i.end ? shortDay(i.start) + ' · ' : ''}${whole(i)}`, onclick: () => openItem(i), ...more, class: ['bar', kind, b.before && 'before', b.after && 'after', isFresh(i) && 'fresh', more.class].filter(Boolean).join(' ') },
-    inside ?? [!mine(i) && svg(i.source, 12), h('span', { class: 'cut' }, time && h('span', { class: 'at' }, time), itemTitle(i), i.at && ` ${itemTime(i)}`)])
+    inside ?? [!mine(i) && svg(i.source, 12), h('span', { class: 'cut' }, time && h('span', { class: 'at' }, time), itemTitle(i), i.at && !time && ` ${itemTime(i)}`)])
 }
 
 /** What fits in `slots` lanes: the parts of the bars, and how many are left out of each column. */

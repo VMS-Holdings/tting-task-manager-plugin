@@ -1163,3 +1163,32 @@ fn other_plugins_get_the_money_received_in_one_month_without_the_sample() {
     assert_ne!(month("2026-12")[0]["id"], rows[0]["id"], "the number of a deleted payment is given again, its id is not");
     assert_eq!(fails(&app, "share.received", json!({ "month": "2026-13" })), "bad.date");
 }
+
+#[test]
+fn other_plugins_get_what_is_still_to_come_in() {
+    let app = App::test("ko");
+    let rows = || call(&app, "share.due", json!({}))["rows"].clone();
+    call(&app, "sample.load", json!({}));
+    assert_eq!(rows(), json!([]));
+    call(&app, "sample.clear", json!({}));
+    let who = contact(&app, "가나상사");
+    let doc = |kind: &str, number: &str| json!({ "kind": kind, "number": number, "date": "2026-12-01", "due": "2027-01-04", "contact_id": who, "currency": "USD", "lines": [line("비밀 일", "1", "1000")] });
+    save(&app, &doc("invoice", "초안"));
+    let quote = save(&app, &doc("quote", "견적"))["id"].clone();
+    call(&app, "doc.mark", json!({ "ids": [quote], "to": "sent" }));
+    let sent = |number: &str| {
+        let id = save(&app, &doc("invoice", number))["id"].as_i64().unwrap();
+        call(&app, "doc.mark", json!({ "ids": [id], "to": "sent" }));
+        id
+    };
+    let (part, paid, void, lost) = (sent("일부"), sent("다"), sent("취소"), sent("포기"));
+    pay(&app, part, "2026-12-20", "400");
+    pay(&app, part, "2027-01-03", "100");
+    pay(&app, paid, "2026-12-20", "1000");
+    call(&app, "doc.void", json!({ "id": void, "reason": "잘못 보냄" }));
+    call(&app, "doc.writeoff", json!({ "id": lost, "date": "2026-12-29", "reason": "폐업" }));
+    let found = rows();
+    assert_eq!(found.as_array().unwrap().len(), 1, "{found}");
+    assert_eq!(found[0], json!({ "id": found[0]["id"], "name": "가나상사", "date": "2027-01-04", "amount": 60_000, "currency": "USD" }));
+    assert!(found[0]["id"].as_str().unwrap().starts_with(&format!("{part}-")));
+}

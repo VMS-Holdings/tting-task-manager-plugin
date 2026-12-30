@@ -102,6 +102,8 @@
     "subscriptions": "Suscripciones",
     "work_notes": "Notas de trabajo",
     "class_timetable": "Clases",
+    "job_applications": "Candidaturas",
+    "quotes_invoices": "Presupuestos y facturas",
     "count": "{n, plural, one {# fecha} many {# fechas} other {# fechas}} en este periodo",
     "none": "Instalar para verlo aquí",
     "failed": "No se pudo leer",
@@ -199,7 +201,9 @@
     "open": "Abrir en {source}",
     "prepare": "Reservar tiempo",
     "fixed": "Aquí no se puede editar. Si la cambias en su sitio de origen, el calendario también cambia.",
-    "prepare_title": "Preparar: {title}"
+    "prepare_title": "Preparar: {title}",
+    "apply": "{name}: fin de plazo",
+    "owes": "{name}: por cobrar"
   },
   "write": {
     "title": "Pegar texto",

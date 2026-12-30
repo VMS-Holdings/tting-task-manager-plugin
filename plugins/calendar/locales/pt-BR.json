@@ -102,6 +102,8 @@
     "subscriptions": "Assinaturas",
     "work_notes": "Notas de trabalho",
     "class_timetable": "Aulas",
+    "job_applications": "Candidaturas",
+    "quotes_invoices": "Orçamentos e faturas",
     "count": "{n, plural, one {# data} many {# datas} other {# datas}} neste período",
     "none": "Instalar para ver aqui",
     "failed": "Não deu para ler",
@@ -199,7 +201,9 @@
     "open": "Abrir em {source}",
     "prepare": "Reservar tempo",
     "fixed": "Não dá para editar aqui. Se você mudar na fonte, o calendário também muda.",
-    "prepare_title": "Preparar: {title}"
+    "prepare_title": "Preparar: {title}",
+    "apply": "{name}: prazo final",
+    "owes": "{name}: a receber"
   },
   "write": {
     "title": "Colar texto",

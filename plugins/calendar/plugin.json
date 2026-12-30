@@ -1,6 +1,6 @@
 {
   "id": "calendar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -69,6 +69,16 @@
         "id": "class_timetable",
         "range": "^0.1",
         "methods": ["state"]
+      },
+      {
+        "id": "job_applications",
+        "range": "^0.1",
+        "methods": ["share.dates"]
+      },
+      {
+        "id": "quotes_invoices",
+        "range": "^0.1",
+        "methods": ["share.due"]
       }
     ],
     "mcp": []

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The Calendar plugin can show when the money clients owe you is due. It gets the client's name, the due date and the amount still to come of invoices you sent, not their lines, notes or contact details, and not drafts or the sample.
+
 ## 0.1.1
 
 - Other plugins can read the money you received in a month, with the client's name, day and amount, when they ask for it at installation. Household budget is the first. They cannot read your documents or change anything.

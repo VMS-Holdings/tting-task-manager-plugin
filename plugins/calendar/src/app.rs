@@ -189,7 +189,7 @@ impl App {
         let today = self.now().date();
         let from = args["from"].as_str().and_then(day::read).unwrap_or(today);
         let to = args["to"].as_str().and_then(day::read).unwrap_or(from);
-        let changed = self.others.read(&self.host, source, &[(from, to), look::ahead(today)]);
+        let changed = self.others.read(self, source, &[(from, to), look::ahead(today)]);
         Ok(json!({ "status": self.others.status(source.id), "changed": changed }))
     }
 
@@ -276,7 +276,7 @@ impl App {
         db::put_setting(&c, "look_job", &json!({ "job": job, "at": day::now_ms() }))?;
         let (from, to) = look::ahead(self.now().date());
         let made = others::off(&c).and_then(|off| {
-            self.others.read_all(&self.host, &off, from, to);
+            self.others.read_all(self, &off, from, to);
             look::make(self)
         });
         let out = self.change(|c| {

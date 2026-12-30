@@ -100,6 +100,8 @@
     "subscriptions": "Subscription payments",
     "work_notes": "Work notes",
     "class_timetable": "Timetable",
+    "job_applications": "Job applications",
+    "quotes_invoices": "Quotes and Invoices",
     "count": "{n, plural, one {# date in this period} other {# dates in this period}}",
     "none": "Install it to see its dates",
     "failed": "Couldn’t be read",
@@ -192,7 +194,9 @@
     "open": "Open in {source}",
     "prepare": "Add time to prepare",
     "fixed": "It can’t be changed here. Change it where it came from, and the calendar follows.",
-    "prepare_title": "Prep: {title}"
+    "prepare_title": "Prep: {title}",
+    "apply": "{name} application due",
+    "owes": "{name} owes you"
   },
   "write": {
     "title": "Add from text",

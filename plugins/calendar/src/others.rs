@@ -1,6 +1,6 @@
 //! Dates of the app and of other plugins. They are only read, and only remembered while the plugin runs.
 //! A new place is one row of `SOURCES`, its id in `requires.plugins`, and a function that reads its answer.
-use crate::host::Host;
+use crate::app::App;
 use crate::rpc::{Out, lock};
 use crate::{day, db};
 use chrono::NaiveDate;
@@ -29,11 +29,13 @@ pub struct Source {
 }
 
 /// In the order of the screen.
-pub const SOURCES: [Source; 4] = [
+pub const SOURCES: [Source; 6] = [
     Source { id: "tasks", deadlines: true, home: "the app's own task list", by_month: false, read: tasks },
     Source { id: "subscriptions", deadlines: false, home: "the Subscriptions plugin", by_month: true, read: subscriptions },
     Source { id: "work_notes", deadlines: true, home: "the Work notes plugin", by_month: false, read: work_notes },
     Source { id: "class_timetable", deadlines: true, home: "the Class timetable plugin", by_month: false, read: class_timetable },
+    Source { id: "job_applications", deadlines: true, home: "the Job applications plugin", by_month: false, read: job_applications },
+    Source { id: "quotes_invoices", deadlines: false, home: "the Quotes and Invoices plugin", by_month: false, read: quotes_invoices },
 ];
 
 pub fn source(id: &str) -> Option<&'static Source> {
@@ -53,7 +55,7 @@ pub struct Dated {
     pub title: String,
     pub date: NaiveDate,
     pub time: Option<(i64, i64)>,
-    /// The time of day when there is only one.
+    /// The time of day when there is only one: when it starts for the kind `start`, else until when.
     pub at: Option<i64>,
     pub kind: &'static str,
     pub deadline: bool,
@@ -127,8 +129,8 @@ impl Memory {
     }
 
     /// Reads one place again. Whether anything differs from before.
-    pub fn read(&self, host: &Host, source: &'static Source, ranges: &[(NaiveDate, NaiveDate)]) -> bool {
-        let ask = Asker { host, until: Instant::now() + LIMIT };
+    pub fn read(&self, app: &App, source: &'static Source, ranges: &[(NaiveDate, NaiveDate)]) -> bool {
+        let ask = Asker { app, until: Instant::now() + LIMIT };
         let mut parts: Vec<String> = vec![String::new()];
         if source.by_month {
             parts = ranges.iter().flat_map(|(from, to)| day::months(*from, day::plus(*from, MONTHS).min(*to))).collect();
@@ -164,18 +166,20 @@ impl Memory {
     }
 
     /// Reads every place that is on, at the same time.
-    pub fn read_all(&self, host: &Host, off: &[&str], from: NaiveDate, to: NaiveDate) {
+    pub fn read_all(&self, app: &App, off: &[&str], from: NaiveDate, to: NaiveDate) {
         thread::scope(|scope| {
             for source in SOURCES.iter().filter(|x| !off.contains(&x.id)) {
-                scope.spawn(move || self.read(host, source, &[(from, to)]));
+                scope.spawn(move || self.read(app, source, &[(from, to)]));
             }
         });
     }
 }
 
-/// Not installed, turned off, or an app that cannot ask other plugins.
+/// The words of a refusal when a place is not installed, turned off or too old, or when the app cannot ask other plugins.
+const NOT_THERE: [&str; 6] = ["is not running", "not in the app", "requires.plugins", "is not in range", "does not provide", "method not found"];
+
 fn not_there(e: &str) -> bool {
-    e.contains("is not running") || e.contains("not in the app") || e.trim_end().ends_with("host.plugins.call")
+    NOT_THERE.iter().any(|w| e.contains(w))
 }
 
 /// The places the person turned off.
@@ -185,7 +189,7 @@ pub fn off(c: &Connection) -> Out<Vec<&'static str>> {
 }
 
 struct Asker<'a> {
-    host: &'a Host,
+    app: &'a App,
     until: Instant,
 }
 
@@ -195,11 +199,16 @@ impl Asker<'_> {
     }
 
     fn app(&self, method: &str, args: Value) -> Result<Value, String> {
-        self.host.call(method, args, self.left())
+        self.app.host.call(method, args, self.left())
     }
 
-    fn plugin(&self, id: &str, args: Value) -> Result<Value, String> {
-        self.host.plugin(id, "state", args, self.left())
+    fn plugin(&self, id: &str, method: &str, args: Value) -> Result<Value, String> {
+        self.app.host.plugin(id, method, args, self.left())
+    }
+
+    fn title(&self, key: &str, name: String) -> String {
+        let e = self.app.env();
+        e.texts.t(&e.lang, key, &[("name", name)])
     }
 }
 
@@ -224,6 +233,11 @@ fn date(v: &Value) -> Option<NaiveDate> {
 /// None: not a time at all. Some(None): no time.
 fn time(v: &Value) -> Option<Option<i64>> {
     if v.is_null() { Some(None) } else { day::read_time(v.as_str()?).map(Some) }
+}
+
+fn money(v: &Value) -> Option<(i64, String)> {
+    let currency = v["currency"].as_str().filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()))?;
+    Some((v["amount"].as_i64().filter(|n| *n >= 0)?, currency.into()))
 }
 
 fn tasks(ask: &Asker, _: &str) -> Result<Found, String> {
@@ -253,21 +267,43 @@ fn tasks(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn subscriptions(ask: &Asker, month: &str) -> Result<Found, String> {
-    let answer = ask.plugin("subscriptions", json!({ "month": month }))?;
+    let answer = ask.plugin("subscriptions", "state", json!({ "month": month }))?;
     let row = |v: &Value| {
         let date = date(&v["date"])?;
         // One subscription can be paid several times in a month.
         let key = format!("{}:{}", id(&v["id"])?, day::write(date));
-        let amount = v["amount"].as_i64().filter(|n| *n >= 0)?;
-        let currency = v["currency"].as_str().filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()))?;
-        Some(Dated { amount: Some(amount), currency: Some(currency.into()), ..Dated::new(source("subscriptions")?, key, words(&v["name"])?, date, None, None) })
+        let (amount, currency) = money(v)?;
+        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("subscriptions")?, key, words(&v["name"])?, date, None, None) })
     };
     let dates = list(&answer["due"]["list"], "due.list")?.iter().filter_map(row).filter(|d| day::write(d.date).starts_with(month)).collect();
     Ok(Found { dates, partial: false })
 }
 
+fn quotes_invoices(ask: &Asker, _: &str) -> Result<Found, String> {
+    let answer = ask.plugin("quotes_invoices", "share.due", json!({}))?;
+    let row = |v: &Value| {
+        let (amount, currency) = money(v)?;
+        let title = ask.title("from.owes", words(&v["name"])?);
+        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("quotes_invoices")?, id(&v["id"])?, title, date(&v["date"])?, None, None) })
+    };
+    Ok(Found { dates: list(&answer["rows"], "rows")?.iter().filter_map(row).collect(), partial: false })
+}
+
+fn job_applications(ask: &Asker, _: &str) -> Result<Found, String> {
+    let answer = ask.plugin("job_applications", "share.dates", json!({}))?;
+    let row = |v: &Value| {
+        let company = words(&v["company"])?;
+        let made = |title| Some(Dated::new(source("job_applications")?, id(&v["id"])?, title, date(&v["date"])?, time(&v["time"])?, None));
+        match v["kind"].as_str()? {
+            "deadline" => made(ask.title("from.apply", company)),
+            kind => Some(Dated { kind: "start", deadline: ["test", "interview"].contains(&kind), ..made(format!("{company} · {}", words(&v["title"])?))? }),
+        }
+    };
+    Ok(Found { dates: list(&answer["dates"], "dates")?.iter().filter_map(row).collect(), partial: false })
+}
+
 fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("work_notes", json!({}))?;
+    let answer = ask.plugin("work_notes", "state", json!({}))?;
     let rows = list(&answer["tasks"]["rows"], "tasks.rows")?;
     let row = |v: &Value| {
         let open = v["status"].as_str().is_some_and(|s| s != "done");
@@ -279,7 +315,7 @@ fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn class_timetable(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("class_timetable", json!({}))?;
+    let answer = ask.plugin("class_timetable", "state", json!({}))?;
     let courses = answer["courses"].as_array().map(Vec::as_slice).unwrap_or_default();
     let row = |v: &Value| {
         let kind = v["kind"].as_str().filter(|k| ["exam", "task", "prep"].contains(k))?;

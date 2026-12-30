@@ -111,6 +111,11 @@ impl Row {
         label(&self.name, &self.company)
     }
 
+    /// SQLite gives the id of a deleted document to the next one.
+    pub fn key(&self) -> String {
+        format!("{}-{}", self.id, self.created)
+    }
+
     pub fn money(&self, n: i128) -> String {
         calc::text(n, decimals(&self.currency))
     }

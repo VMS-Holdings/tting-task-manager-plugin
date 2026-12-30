@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Application deadlines, tests, interviews and results from Job applications, and the due dates of money clients owe you from Quotes and Invoices, now show on the calendar. Click one to open where it came from. Each can be turned off.
+- Finished applications, invoices already paid and drafts are left out. When either plugin is not installed, the rest of the calendar works as before.
+- When you ask for a look at the next 7 days, the titles and dates of these go to the AI model too. Amounts do not. Turn a place off to leave it out.
+
 ## 0.1.1
 
 - When you add events from text, a length written anywhere next to an event, such as "(30 min)" or "for 45 minutes", now sets when it ends. Before, most of these became one hour.

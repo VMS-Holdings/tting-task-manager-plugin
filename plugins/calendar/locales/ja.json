@@ -100,6 +100,8 @@
     "subscriptions": "サブスクの支払日",
     "work_notes": "業務ノート",
     "class_timetable": "時間割",
+    "job_applications": "応募管理",
+    "quotes_invoices": "見積と請求",
     "count": "この期間に{n, plural, other {#件}}",
     "none": "インストールすると表示されます",
     "failed": "読み込めませんでした",
@@ -192,7 +194,9 @@
     "open": "{source}で開く",
     "prepare": "準備の時間を追加",
     "fixed": "ここでは変更できません。元の画面で変更すると、カレンダーにも反映されます。",
-    "prepare_title": "準備：{title}"
+    "prepare_title": "準備：{title}",
+    "apply": "{name} 応募締切",
+    "owes": "{name} 入金予定"
   },
   "write": {
     "title": "文章から追加",

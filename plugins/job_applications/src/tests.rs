@@ -1144,3 +1144,25 @@ fn keeps_experiences_of_the_first_version() {
     call(&app, "careers.take", json!({ "ids": ["a"] }));
     assert_eq!(state(&app)["experiences"].as_array().unwrap().len(), 3);
 }
+
+#[test]
+fn other_plugins_get_the_dates_of_applications_that_go_on() {
+    let app = sampled();
+    assert_eq!(call(&app, "share.dates", json!({})), json!({ "dates": [] }));
+    let card = |stage: &str| {
+        let events = json!([{ "title": "면접", "kind": "interview", "date": "2027-01-05", "time": "10:00", "note": "비밀 메모" }]);
+        add(&app, json!({ "company": stage, "stage": stage, "memo": "비밀 메모", "deadline": { "kind": "date", "date": "2027-01-02", "time": "18:00" }, "events": events }))
+    };
+    let ids: Vec<i64> = crate::store::STAGES.into_iter().map(card).collect();
+    add(&app, json!({ "company": "상시", "deadline": { "kind": "always" } }));
+    let dates = || call(&app, "share.dates", json!({}))["dates"].clone();
+    let all = dates();
+    assert_eq!(all[0], json!({ "id": format!("card-{}", ids[0]), "kind": "deadline", "company": "writing", "title": null, "date": "2027-01-02", "time": "18:00" }));
+    assert_eq!((&all[1]["kind"], &all[1]["title"], &all[1]["date"], &all[1]["time"]), (&json!("interview"), &json!("면접"), &json!("2027-01-05"), &json!("10:00")));
+    let mut on = strings(&all, "company");
+    on.sort();
+    assert_eq!(on, ["doc_pass", "first_pass", "second_pass", "submitted", "writing", "writing"]);
+    assert!(!all.to_string().contains("비밀"));
+    call(&app, "card.trash", json!({ "ids": [ids[0]] }));
+    assert_eq!(dates().as_array().unwrap().len(), 4);
+}

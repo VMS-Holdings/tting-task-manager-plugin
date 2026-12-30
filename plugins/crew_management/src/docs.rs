@@ -1,6 +1,6 @@
 //! Papers to print: the plan of changes and the notice of one change. Each is one HTML page that needs nothing else.
 use crate::app::{App, Env};
-use crate::book::{Book, Stint};
+use crate::book::{Book, Person, Stint};
 use crate::cx::Cx;
 use crate::dates::{self, Of};
 use crate::plan::{TIMEOUT, papers_of};
@@ -54,6 +54,10 @@ pub fn shown(d: Day, lang: &str) -> String {
     d.format(form).to_string()
 }
 
+fn called(p: &Person, abroad: bool) -> &str {
+    if abroad && !p.name_en.is_empty() { &p.name_en } else { p.shown() }
+}
+
 impl Page<'_, '_> {
     fn t(&self, key: &str) -> String {
         self.x.env.texts.t(self.lang, &format!("paper.{key}"), &[])
@@ -65,8 +69,7 @@ impl Page<'_, '_> {
         seat_name(&s.rank, s.seat, s.vessel_id.map_or(1, |v| self.book.seats(v, &s.rank)))
     }
     fn name(&self, s: &Stint) -> String {
-        let p = s.person_id.and_then(|p| self.book.person(p)).filter(|p| self.abroad && !p.name_en.is_empty());
-        p.map_or_else(|| s.name.clone(), |p| p.name_en.clone())
+        s.person_id.and_then(|p| self.book.person(p)).map_or_else(|| s.name.clone(), |p| called(p, self.abroad).to_string())
     }
 
     /// The papers of one who boards that are missing or run out.
@@ -175,15 +178,17 @@ svg {{ display: block; width: 100%; height: auto }}
         let v = args["vessel"].as_i64().and_then(|v| self.book.vessel(v)).ok_or_else(|| user("error.gone"))?;
         let from = args["from"].as_str().and_then(day).unwrap_or(self.book.today);
         let to = args["to"].as_str().and_then(day).unwrap_or_else(|| rules::months_on(from, 3)).min(plus(from, SPAN_TOP));
-        // Each change once, by who comes; who leaves with nobody after them stands alone.
+        // Each change once, by who comes; who leaves with nobody after them in these days stands alone.
         let within = |d: Day| d >= from && d <= to;
         let mine = |s: &&Stint| s.vessel_id == Some(v.id);
         let mut changes: Vec<(Day, Option<&Stint>, Option<&Stint>)> = vec![];
         for s in self.book.stints.iter().filter(mine) {
             if s.is("planned") && within(s.on) {
                 changes.push((s.on, self.book.prev(s).filter(|p| !p.is("done")), Some(s)));
-            } else if s.is("aboard") && self.book.next(s).is_none() {
-                changes.extend(self.book.end(s).map(|e| e.max(self.book.today)).filter(|e| within(*e)).map(|e| (e, Some(s), None)));
+            } else if s.is("aboard") {
+                let next = self.book.next(s);
+                let end = self.book.end(s).map(|e| e.max(self.book.today)).filter(|e| within(*e) && !next.is_some_and(|n| within(n.on)));
+                changes.extend(end.map(|e| (e, Some(s), next)));
             }
         }
         changes.sort_by_key(|(d, off, on)| {
@@ -200,7 +205,7 @@ svg {{ display: block; width: 100%; height: auto }}
         for part in changes.chunk_by(|a, b| a.0 == b.0) {
             let rows: Vec<Vec<String>> = part
                 .iter()
-                .map(|(_, off, on)| {
+                .map(|(day, off, on)| {
                     let papers = on.map_or_else(String::new, |s| {
                         let p = self.papers(s);
                         if p.is_empty() { self.x.env.texts.t(self.lang, "check.ok", &[]) } else { p.join(", ") }
@@ -210,7 +215,12 @@ svg {{ display: block; width: 100%; height: auto }}
                         off.map_or_else(String::new, |s| self.name(s)),
                         self.day(off.map(|s| s.on)),
                         self.day(off.and_then(|s| self.book.end(s))),
-                        on.map_or_else(|| self.t("nobody"), |s| self.name(s)),
+                        on.map_or_else(
+                            || self.t("nobody"),
+                            |s| {
+                                if s.on == *day { self.name(s) } else { format!("{} ({})", self.name(s), shown(s.on, self.lang)) }
+                            },
+                        ),
                         on.map_or_else(String::new, |s| s.agency.clone()),
                         papers,
                     ]
@@ -370,7 +380,7 @@ pub fn notice_text(app: &App, args: &Value) -> Rpc {
     let text = match text {
         Some(t) => app.read(|x| {
             let book = Book::load(x)?;
-            Ok(t.lines().map(|l| crate::plan::named(&book, l)).collect::<Option<Vec<_>>>().map(|l| l.join("\n")))
+            Ok(t.lines().map(|l| crate::plan::named(&book, l, |p| called(p, abroad))).collect::<Option<Vec<_>>>().map(|l| l.join("\n")))
         })?,
         None => None,
     };

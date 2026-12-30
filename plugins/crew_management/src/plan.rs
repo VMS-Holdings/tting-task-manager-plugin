@@ -253,13 +253,13 @@ pub fn tongue(lang: &str) -> &str {
 }
 
 /// Names in the place of codes. `None`: it speaks of somebody who is not there.
-pub fn named(book: &Book, text: &str) -> Option<String> {
+pub fn named(book: &Book, text: &str, name: impl Fn(&Person) -> &str) -> Option<String> {
     static CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"P\d{6}").expect("a code"));
     let mut known = true;
     let out = CODE.replace_all(text, |c: &Captures| {
         let p = book.people.iter().find(|p| p.code == c[0]);
         known &= p.is_some();
-        p.map_or_else(String::new, |p| p.shown().to_string())
+        p.map_or_else(String::new, |p| name(p).to_string())
     });
     known.then(|| out.split_whitespace().collect::<Vec<_>>().join(" "))
 }
@@ -284,7 +284,7 @@ pub fn make(app: &App, args: &Value) -> Rpc {
         for r in list(said, "rows") {
             let text = |k: &str| r[k].as_str().unwrap_or_default().trim().to_string();
             let (Some(key), Some(on)) = (keys.get(&text("seat")), day(&text("date"))) else { continue };
-            let reason = named(&book, &text("reason")).filter(|t| t.chars().count() <= REASON).unwrap_or_default();
+            let reason = named(&book, &text("reason"), Person::shown).filter(|t| t.chars().count() <= REASON).unwrap_or_default();
             lines.entry(key.clone()).or_insert(Line { code: text("code"), on, reason });
         }
         Ok(json!({ "by": "model", "days": ask.days, "groups": fill(&book, &ask, Some(&lines)) }))

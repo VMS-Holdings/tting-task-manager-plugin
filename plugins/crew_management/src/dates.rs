@@ -165,14 +165,12 @@ pub fn one(text: &str, of: Of, lang: &str, today: Day) -> Option<Found> {
     Some(all(text, of, lang, today).first().map_or(Found { day: None, sure: false }, |f| f.1))
 }
 
-static TERMS: LazyLock<[Regex; 2]> = LazyLock::new(|| {
-    [
-        Regex::new(
-            r"(?i)(?:^|[^\d])(\d{1,3})\s*-?\s*(?:개월|달|か月|ヶ月|ヵ月|カ月|ケ月|箇月|个月|個月|months?\b|mos?\b|meses\b|mes\b|mois\b|mês\b)",
-        )
-        .expect("months"),
-        Regex::new(r"(?i)(?:^|[^\d])(\d{1,2})\s*-?\s*(?:년|年|years?\b|yrs?\b|años?\b|ans?\b|anos?\b)").expect("years"),
-    ]
+/// Months, years, and years with months right behind them.
+static TERMS: LazyLock<[Regex; 3]> = LazyLock::new(|| {
+    let months = r"(\d{1,3})\s*-?\s*(?:개월|달|か月|ヶ月|ヵ月|カ月|ケ月|箇月|个月|個月|months?\b|mos?\b|meses\b|mes\b|mois\b|mês\b)";
+    let years = r"(?:^|[^\d])(\d{1,2})\s*-?\s*(?:년|年|years?\b|yrs?\b|años?\b|ans?\b|anos?\b)";
+    [format!(r"(?i)(?:^|[^\d]){months}"), format!("(?i){years}"), format!(r"(?i){years}\s*(?:,|&|and\b|y\b|et\b|e\b|과|と|零|又)?\s*{months}")]
+        .map(|r| Regex::new(&r).expect("a term"))
 });
 
 /// A length such as `11개월` or `1 year`, in months. The days in the text are not part of it.
@@ -181,6 +179,8 @@ pub fn term(text: &str, today: Day) -> Option<u32> {
     for (at, _) in all(text, Of::Issued, "en", today).into_iter().rev() {
         rest.replace_range(at, " ");
     }
-    let n = |i: usize| TERMS[i].captures(&rest).and_then(|c| c[1].parse::<u32>().ok());
-    n(0).or_else(|| n(1).map(|y| y * 12)).filter(|m| (1..=360).contains(m))
+    let n = |i: usize, group: usize| TERMS[i].captures(&rest).and_then(|c| c[group].parse::<u32>().ok());
+    // A year or more of months says the same length again.
+    let both = n(2, 1).zip(n(2, 2)).filter(|(_, m)| *m < 12).map(|(y, m)| y * 12 + m);
+    both.or_else(|| n(0, 1)).or_else(|| n(1, 1).map(|y| y * 12)).filter(|m| (1..=360).contains(m))
 }

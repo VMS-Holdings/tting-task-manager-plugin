@@ -195,7 +195,7 @@ fn question(book: &Book, items: &[Value], lang: &str) -> Value {
 
 /// The model's words, unless they leave out the paper or name somebody or a day that is not in the item.
 fn words(book: &Book, text: &str, item: &Value, lang: &str, today: Day) -> Option<String> {
-    let text = named(book, text).filter(|t| !t.is_empty() && t.chars().count() <= TEXT)?;
+    let text = named(book, text, crate::book::Person::shown).filter(|t| !t.is_empty() && t.chars().count() <= TEXT)?;
     if !bare(&text).contains(&bare(item["paper"].as_str().unwrap_or_default())) {
         return None;
     }

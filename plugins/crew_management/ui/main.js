@@ -34,6 +34,9 @@ async function refresh() {
     s = await call('state')
     const before = S
     S = s
+    // What is gone filters nothing.
+    for (const f of [R, C.filter]) if (f.vessel && !s.vessels.some((v) => v.id === f.vessel)) f.vessel = null
+    if (C.filter.type && !s.types.some((x) => x.id === C.filter.type)) C.filter.type = null
     view = await VIEWS[U.tab].load()
     if (mine !== turn) { S = before ?? s; return }
   } catch (e) {

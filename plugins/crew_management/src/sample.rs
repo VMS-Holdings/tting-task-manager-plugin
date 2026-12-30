@@ -366,6 +366,12 @@ pub fn clear(x: &Cx) -> Rpc {
     for id in &ships {
         vessels::remove(x, &book, *id)?;
     }
+    // What the user's own things hang on stays, and is theirs from now on.
+    for tbl in ["people", "vessels", "certs"] {
+        for id in all(x.c, &format!("SELECT id FROM {tbl} WHERE sample = 1"), [], |r| r.get::<_, i64>(0))? {
+            x.set(tbl, id, &[("sample", json!(0))])?;
+        }
+    }
     stints::relink(x)?;
     Ok(json!({ "ok": true, "people": men.len(), "vessels": ships.len() }))
 }

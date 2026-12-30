@@ -5,7 +5,7 @@ use crate::book::{Book, Cert, Person, Stint};
 use crate::cx::Cx;
 use crate::dates::{self, Of};
 use crate::plan::TIMEOUT;
-use crate::rpc::{Bad, Out, Rpc, list, msg, s, user};
+use crate::rpc::{Bad, Fault, Out, Rpc, list, msg, s, user};
 use crate::rules::{self, Day, RANKS, SEATS_TOP, day, iso_or};
 use crate::words::{self, plain};
 use crate::{certs, files, people, stints, vessels};
@@ -87,14 +87,24 @@ fn split(text: &str, by: u8) -> Table {
     read.records().filter_map(Result::ok).map(|r| r.iter().map(clean).collect()).collect()
 }
 
+/// What stands between the cells, by the first lines: a title above the headings has none of it.
+fn delimiter(text: &str) -> u8 {
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).take(HEAD_WITHIN + SEEN).collect();
+    let top = lines.join("\n");
+    let score = |by: &u8| {
+        let table = split(&top, *by);
+        let known = heading(&table).map_or(0, |i| table[i].iter().filter(|c| means(c).is_some()).count());
+        (known, table.iter().filter(|r| r.len() > 1).count(), table.iter().map(Vec::len).sum::<usize>())
+    };
+    b"|\t;,".iter().copied().max_by_key(score).unwrap_or(b',')
+}
+
 /// Text that is a table: copied from a sheet, or the content of a CSV file.
 fn as_table(text: &str) -> Option<Table> {
-    let first = text.lines().find(|l| !l.trim().is_empty())?;
     if text.lines().filter(|l| l.contains('\t')).count() > 1 {
         return Some(split(text, b'\t'));
     }
-    let by = b",;|".iter().copied().max_by_key(|b| first.matches(*b as char).count())?;
-    let table = split(text, by);
+    let table = split(text, delimiter(text));
     (table.len() > 1 && heading(&table).is_some()).then_some(table)
 }
 
@@ -129,9 +139,7 @@ fn source(app: &App, args: &Value) -> Out<Source> {
         return Err(user("error.nothing"));
     }
     if name.ends_with(".csv") || name.ends_with(".tsv") {
-        let first = text.lines().next().unwrap_or_default();
-        let by = b",;\t".iter().copied().max_by_key(|b| first.matches(*b as char).count()).unwrap_or(b',');
-        return Ok(Source::Tables(vec![split(&text, by)]));
+        return Ok(Source::Tables(vec![split(&text, delimiter(&text))]));
     }
     Ok(as_table(&text).map_or(Source::Text(text), |t| Source::Tables(vec![t])))
 }
@@ -564,7 +572,11 @@ fn valued(x: &Cx, book: &Book, raw: &Raw) -> Value {
 pub enum Paper {
     Nothing,
     Same,
+    /// Runs out on the same day as one with another number.
+    Twin(i64),
     Add,
+    /// Runs out before the one that is there.
+    Older(i64),
     Renew(i64),
 }
 
@@ -590,6 +602,24 @@ fn who(v: &Value) -> String {
     v["person_id"].as_i64().map_or_else(|| format!("{}|{}", plain(&name), v["born"].as_str().unwrap_or_default()), |p| p.to_string())
 }
 
+/// Gives a line without a birthday the only one its name has in the file, so that one person stays one.
+fn with_born(rows: &[Value]) -> Vec<Value> {
+    let name = |v: &Value| who(&json!({ "name": v["name"], "name_en": v["name_en"] }));
+    let mut born: HashMap<String, HashSet<Day>> = HashMap::new();
+    for v in rows {
+        if let Some(d) = v["born"].as_str().and_then(day) {
+            born.entry(name(v)).or_default().insert(d);
+        }
+    }
+    let mut rows = rows.to_vec();
+    for v in rows.iter_mut().filter(|v| v["person_id"].is_null() && s(v, "born").trim().is_empty()) {
+        if let Some([d]) = born.get(&name(v)).map(|b| b.iter().collect::<Vec<_>>()).as_deref() {
+            v["born"] = json!(rules::iso(**d));
+        }
+    }
+    rows
+}
+
 fn matches<'b>(book: &'b Book, v: &Value) -> Vec<&'b Person> {
     let code = s(v, "code").trim().to_uppercase();
     if let Some(p) = book.people.iter().find(|p| !code.is_empty() && p.code == code) {
@@ -604,18 +634,21 @@ fn matches<'b>(book: &'b Book, v: &Value) -> Vec<&'b Person> {
 }
 
 /// What this paper is to the ones the person has.
-pub fn paper_of(book: &Book, person: i64, type_id: i64, expires: Option<Day>, number: &str) -> (Paper, bool) {
+pub fn paper_of(book: &Book, person: i64, type_id: i64, expires: Option<Day>, number: &str) -> Paper {
     let have: Vec<&Cert> = book.certs_of(person).filter(|c| c.type_id == type_id).collect();
     let numbered = |c: &Cert| number.is_empty() || c.number.is_empty() || plain(&c.number) == plain(number);
-    if have.iter().any(|c| c.expires == expires && (expires.is_some() || numbered(c))) {
-        return (Paper::Same, false);
+    let there: Vec<&&Cert> = have.iter().filter(|c| c.expires == expires).collect();
+    if there.iter().any(|c| numbered(c)) {
+        return Paper::Same;
+    }
+    if let Some(c) = there.first() {
+        return Paper::Twin(c.id);
     }
     let later = |c: &Cert| c.expires.is_some_and(|e| expires.is_none_or(|n| n > e));
     match book.best(person, type_id) {
-        None => (Paper::Add, false),
-        Some(c) if later(c) => (Paper::Renew(c.id), false),
-        // Older than what is there: it can go in, but nobody asked for it.
-        Some(_) => (Paper::Add, true),
+        None => Paper::Add,
+        Some(c) if later(c) => Paper::Renew(c.id),
+        Some(c) => Paper::Older(c.id),
     }
 }
 
@@ -627,7 +660,8 @@ fn assess(x: &Cx, book: &Book, rows: &[Value]) -> Vec<Row> {
     for v in rows.iter().filter(|v| !s(v, "rank").is_empty()) {
         ranks.entry(who(v)).or_insert_with(|| s(v, "rank"));
     }
-    rows.iter()
+    let mut rows: Vec<Row> = rows
+        .iter()
         .map(|given| {
             let mut v = Value::Object(Map::new());
             let mut bad = Bad::default();
@@ -695,13 +729,12 @@ fn assess(x: &Cx, book: &Book, rows: &[Value]) -> Vec<Row> {
             }
             let number = s(&v, "number");
             let mut paper = Paper::Nothing;
-            let mut old = false;
             if kind.is_some() || !name.is_empty() {
-                (paper, old) = person.zip(kind).map_or((Paper::Add, false), |(p, t)| paper_of(book, p.id, t.id, expires, &number));
+                paper = person.zip(kind).map_or(Paper::Add, |(p, t)| paper_of(book, p.id, t.id, expires, &number));
                 if paper != Paper::Same {
                     certs::check_days(&mut bad, kind.is_some_and(|t| t.kind == "contract"), issued, expires);
                 }
-                if old {
+                if matches!(paper, Paper::Older(_)) {
                     look("expires");
                 }
             } else if issued.is_some() || expires.is_some() || !number.is_empty() {
@@ -747,18 +780,73 @@ fn assess(x: &Cx, book: &Book, rows: &[Value]) -> Vec<Row> {
                 _ if choose => "choose",
                 (None, _) => "new",
                 (_, Paper::Renew(_)) => "renew",
-                (_, Paper::Add) => "add",
-                _ if stay.is_some() => "add",
+                (_, Paper::Add | Paper::Older(_)) => "add",
+                _ if stay.is_some() => {
+                    // Its box is about the stay; the paper is asked about the next time.
+                    paper = Paper::Same;
+                    "add"
+                }
+                (_, Paper::Twin(_)) => "twin",
                 (_, Paper::Same) => "same",
                 _ => "none",
             };
             v["how"] = json!(how);
-            v["pick"] = json!(bad.clear() && ["new", "add", "renew"].contains(&how) && !old);
+            v["pick"] = json!(bad.clear() && ["new", "add", "renew"].contains(&how) && !matches!(paper, Paper::Older(_)));
             v["flags"] = json!(flags);
             v["errors"] = Value::Object(bad.0);
             Row { who: who(&v), v, paper, stay }
         })
-        .collect()
+        .collect();
+    mark_renewed(&mut rows);
+    rows
+}
+
+/// What a paper of a line does when its turn comes.
+#[derive(Clone, Copy)]
+enum Turn {
+    /// What it was read as.
+    Own,
+    Renews(usize),
+    /// Runs out on the same day as the line before, so both count.
+    Beside,
+}
+
+/// The papers of the lines in the order they go in: from the first to run out to the last.
+fn in_turn(rows: &[Row]) -> Vec<(usize, Turn)> {
+    let until = |i: usize| rows[i].v["expires"].as_str().and_then(day);
+    let mut order: Vec<usize> = (0..rows.len()).filter(|i| !matches!(rows[*i].paper, Paper::Nothing | Paper::Same)).collect();
+    order.sort_by_key(|i| (until(*i).is_none(), until(*i)));
+    let mut last: HashMap<(&str, String), usize> = HashMap::new();
+    let mut put: HashSet<(&str, String, Option<Day>, String)> = HashSet::new();
+    let mut turns = vec![];
+    for i in order {
+        let r = &rows[i];
+        let kind = r.v["type_id"].as_i64().map_or_else(|| plain(&s(&r.v, "type")), |t| t.to_string());
+        if !put.insert((&r.who, kind.clone(), until(i), plain(&s(&r.v, "number")))) {
+            continue;
+        }
+        let grows = matches!(r.paper, Paper::Add | Paper::Renew(_));
+        let before = if grows { last.insert((&r.who, kind), i) } else { None };
+        turns.push((i, before.map_or(Turn::Own, |b| if until(b) == until(i) { Turn::Beside } else { Turn::Renews(b) })));
+    }
+    turns
+}
+
+/// Marks the last day of each line that another line would renew.
+fn mark_renewed(rows: &mut [Row]) {
+    let sure = |r: &Row| r.v["how"] != "choose" && r.v["errors"]["expires"].is_null();
+    let renewed: Vec<usize> = in_turn(rows)
+        .into_iter()
+        .filter_map(|(i, turn)| match turn {
+            Turn::Renews(b) if sure(&rows[i]) && sure(&rows[b]) => Some(b),
+            _ => None,
+        })
+        .collect();
+    for i in renewed {
+        if let Some(flags) = rows[i].v["flags"].as_array_mut().filter(|f| !f.contains(&json!("expires"))) {
+            flags.push(json!("expires"));
+        }
+    }
 }
 
 fn known_stay(book: &Book, p: &Person, new: &Stay) -> bool {
@@ -828,7 +916,7 @@ pub fn read(app: &App, args: &Value) -> Rpc {
                 rows.push(v);
             }
         }
-        let rows: Vec<Value> = assess(x, &book, &rows).into_iter().map(|r| r.v).collect();
+        let rows: Vec<Value> = assess(x, &book, &with_born(&rows)).into_iter().map(|r| r.v).collect();
         Ok(json!({ "by": if asked { "model" } else { "rules" }, "n": rows.len(), "rows": rows }))
     })
 }
@@ -838,7 +926,7 @@ pub fn check(x: &Cx, args: &Value) -> Rpc {
     if rows.len() > LINES {
         return Err(user("error.too_many"));
     }
-    Ok(json!({ "rows": assess(x, &Book::load(x)?, rows).into_iter().map(|r| r.v).collect::<Vec<_>>() }))
+    Ok(json!({ "rows": assess(x, &Book::load(x)?, &with_born(rows)).into_iter().map(|r| r.v).collect::<Vec<_>>() }))
 }
 
 /// Puts in every picked line, or nothing when one of them cannot go in.
@@ -847,6 +935,7 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
     if given.len() > LINES {
         return Err(user("error.too_many"));
     }
+    let given = with_born(given);
     let picked: Vec<bool> = given.iter().map(|v| v["pick"] == true).collect();
     if !picked.contains(&true) {
         return Err(user("error.failed"));
@@ -898,9 +987,10 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
         new.insert(r.who.clone(), x.insert("people", &cols)?);
     }
     let mut kinds: HashMap<String, i64> = HashMap::new();
-    let mut put: HashSet<(i64, i64, String, String)> = HashSet::new();
     let mut n = 0;
-    for r in rows.iter().filter(|r| !matches!(r.paper, Paper::Nothing | Paper::Same)) {
+    let mut made: HashMap<usize, i64> = HashMap::new();
+    for (i, turn) in in_turn(&rows) {
+        let r = &rows[i];
         let Some(person) = r.v["person_id"].as_i64().or_else(|| new.get(&r.who).copied()) else { continue };
         let name = s(&r.v, "type");
         let kind = match r.v["type_id"].as_i64().or_else(|| kinds.get(&plain(&name)).copied()) {
@@ -912,17 +1002,15 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
             }
         };
         let number = s(&r.v, "number");
-        if !put.insert((person, kind, r.v["expires"].to_string(), plain(&number))) {
-            continue;
-        }
         n += 1;
         let on = |k: &str| r.v[k].as_str().and_then(day);
-        // The one it renews may have been renewed by the line before.
-        let old = match r.paper {
-            Paper::Renew(id) => Book::load(x)?.certs.into_iter().find(|c| c.id == id && c.replaced_by.is_none()),
+        let old = match (turn, r.paper) {
+            (Turn::Renews(b), _) => made.get(&b).copied(),
+            (Turn::Own, Paper::Renew(id)) => Some(id),
             _ => None,
         };
-        match old {
+        let old = old.map(|id| Ok::<_, Fault>(Book::load(x)?.certs.into_iter().find(|c| c.id == id))).transpose()?.flatten();
+        let new = match old {
             Some(old) => certs::replace(x, &old, on("issued"), on("expires"), &number)?,
             None => x.insert(
                 "certs",
@@ -935,6 +1023,7 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
                 ],
             )?,
         };
+        made.insert(i, new);
     }
 
     let book = Book::load(x)?;
@@ -942,9 +1031,17 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
     let mut made: Vec<(i64, usize)> = vec![];
     let mut done: HashSet<(i64, i64, Day)> = HashSet::new();
     let mut stopped: Vec<(usize, Value)> = vec![];
+    // Stays on ships that nobody asked to add.
+    let mut left: Vec<(&str, String, Day)> = vec![];
     for (i, r) in rows.iter().enumerate() {
         let Some(stay) = &r.stay else { continue };
-        let Some(vessel) = stay.vessel_id.or_else(|| ships.get(&plain(&stay.vessel)).copied()).and_then(|v| book.vessel(v)) else { continue };
+        let Some(vessel) = stay.vessel_id.or_else(|| ships.get(&plain(&stay.vessel)).copied()).and_then(|v| book.vessel(v)) else {
+            let one = (r.who.as_str(), stay.vessel.clone(), stay.on);
+            if !left.contains(&one) {
+                left.push(one);
+            }
+            continue;
+        };
         let Some(p) = r.v["person_id"].as_i64().or_else(|| new.get(&r.who).copied()).and_then(|p| book.person(p)) else { continue };
         if !done.insert((p.id, vessel.id, stay.on)) {
             continue;
@@ -966,6 +1063,13 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
             }
         }
     }
+    let mut names: Vec<String> = vec![];
+    for (_, ship, _) in &left {
+        if !names.iter().any(|n| plain(n) == plain(ship)) {
+            names.push(ship.clone());
+        }
+    }
+    let left = json!({ "n": left.len(), "vessels": names });
     stints::relink(x)?;
     let book = Book::load(x)?;
     stopped.extend(made.iter().filter_map(|(id, i)| Some((*i, stints::clash(&book, *id)?.msg))));
@@ -976,5 +1080,5 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
         }
         return refuse(rows);
     }
-    Ok(json!({ "ok": true, "people": new.len(), "certs": n }))
+    Ok(json!({ "ok": true, "people": new.len(), "certs": n, "left": left }))
 }

@@ -8,6 +8,7 @@ use rusqlite::types::ValueRef;
 use rusqlite::{Connection, params_from_iter};
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -188,10 +189,29 @@ fn entries(c: &Connection, token: &str) -> Out<Vec<Entry>> {
     })?)
 }
 
+/// What hangs on a row: `(table, child, column)`.
+const HANGS: [(&str, &str, &str); 7] = [
+    ("people", "certs", "person_id"),
+    ("people", "stints", "person_id"),
+    ("vessels", "stints", "vessel_id"),
+    ("cert_types", "certs", "type_id"),
+    ("certs", "copies", "cert_id"),
+    ("certs", "certs", "replaced_by"),
+    ("stints", "moves", "stint_id"),
+];
+
+/// Every row is as the change left it, and nothing made since hangs on one that would go.
 fn unchanged(c: &Connection, list: &[Entry]) -> Out<bool> {
+    let ours: HashSet<(&str, i64)> = list.iter().map(|e| (e.tbl.as_str(), e.id)).collect();
     for e in list {
         if rev_of(c, &e.tbl, e.id)? != e.after {
             return Ok(false);
+        }
+        for (_, child, by) in HANGS.iter().filter(|h| e.before.is_none() && h.0 == e.tbl) {
+            let on = all(c, &format!("SELECT id FROM {child} WHERE {by} = ?1"), [e.id], |r| r.get::<_, i64>(0))?;
+            if on.iter().any(|id| !ours.contains(&(*child, *id))) {
+                return Ok(false);
+            }
         }
     }
     Ok(true)

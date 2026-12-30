@@ -36,12 +36,27 @@ pub fn inside(env: &Env, path: &str) -> Out<PathBuf> {
     if ours && !of_db { Ok(real) } else { Err(gone()) }
 }
 
-/// A name any file system takes.
+/// Bytes of a name. File systems take 255, and a copy of the same name gets a number more.
+const NAME_TOP: usize = 240;
+
+/// A name any file system takes, with its ending.
 pub fn clean(name: &str) -> String {
     let kept: String = name.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { ' ' } else { c }).collect();
     let kept = kept.split_whitespace().collect::<Vec<_>>().join(" ");
     let kept = kept.trim_matches(|c| c == '.' || c == ' ');
-    if kept.is_empty() { "file".into() } else { kept.chars().take(120).collect() }
+    if kept.is_empty() {
+        return "file".into();
+    }
+    if kept.len() <= NAME_TOP {
+        return kept.into();
+    }
+    let ending = kept.rfind('.').map_or("", |i| &kept[i..]);
+    let ending = if ending.len() <= 12 { ending } else { "" };
+    let mut end = NAME_TOP - ending.len();
+    while !kept.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}{ending}", kept[..end].trim_end())
 }
 
 // ---------- sent in pieces ----------

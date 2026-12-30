@@ -72,10 +72,10 @@ pub fn list(outside: bool) -> Vec<Value> {
             "inputSchema": schema(json!({ "person": person, "name": text("The name as written at home."), "name_en": text("The name in Latin letters."), "rank": rank, "agency": text("The manning agency."), "nationality": text("A country's name or code."),
                 "joined": clearable("Joined the company."), "born": clearable("Born."), "email": text("Email."), "phone": text("Phone."), "mobile": text("Mobile phone."), "emergency": text("Whom to call in an emergency."), "address": text("Address."),
                 "address_en": text("Address in English."), "note": text("Note.") }), &[]) }),
-        json!({ "name": "crew_save_certificates", "description": "Saves up to 50 papers, all or none. Use it for papers read from a photo in the conversation: copy what is written and leave out what cannot be read. A new paper that lasts longer than the person's paper of the same kind becomes its renewal. A contract needs `issued` (its start) and `expires` (its end).", "annotations": change,
+        json!({ "name": "crew_save_certificates", "description": "Saves up to 50 papers, all or none. Use it for papers read from a photo in the conversation: copy what is written and leave out what cannot be read. A new paper that lasts longer than the person's paper of the same kind becomes its renewal. One that runs out before it, or on the same day with another number, is not saved: `how` says why, and `separate` puts it in all the same. A contract needs `issued` (its start) and `expires` (its end).", "annotations": change,
             "inputSchema": schema(json!({ "certificates": { "type": "array", "minItems": 1, "maxItems": CERTS, "items": schema(json!({
                 "id": whole("A paper to change. Only the given fields change."), "person": person, "type": text("The kind of paper by name, such as Passport or Seaman's book."), "issued": clearable("Issued."), "expires": clearable("Runs out. Without it the paper never does."),
-                "number": text("Its number."), "separate": yes("Add it next to the one there instead of renewing it.") }), &[]) },
+                "number": text("Its number."), "separate": yes("Add it next to the one there instead of renewing it. Only when the person holds both: an old one would show up as run out.") }), &[]) },
                 "new_type": yes("Kinds of paper that are not known yet may be added.") }), &["certificates"]) }),
         json!({ "name": "crew_save_type", "description": "Adds a kind of paper, or changes the given fields of the one in `type`: its name, what kind it is, and who has to have it. To join two kinds, move the papers of one with crew_save_certificates (`id` and `type`), then remove it.", "annotations": change,
             "inputSchema": schema(json!({ "type": text("The kind of paper to change, by name."), "name": text("Its name, or the new one."), "kind": one_of(&KINDS, "What it is. `paper` for a new one when left out."), "needed": one_of(&NEEDED, "Who has to have it. `none` for a new one when left out.") }), &[]) }),
@@ -458,9 +458,19 @@ fn save_certs(app: &App, args: &Value) -> Rpc {
             let mut how = if c["id"].is_i64() { "changed" } else { "added" };
             let mut save = certs::save as fn(&Cx, &Value) -> Rpc;
             if let (true, Some(p), Some(t)) = (how == "added" && c["separate"] != true, f["person_id"].as_i64(), f["type_id"].as_i64()) {
-                match reader::paper_of(&book, p, t, day_of(c, "expires")?, &s(c, "number")).0 {
+                match reader::paper_of(&book, p, t, day_of(c, "expires")?, &s(c, "number")) {
                     Paper::Same => {
                         saved.push(json!({ "id": null, "how": "there already" }));
+                        continue;
+                    }
+                    found @ (Paper::Older(id) | Paper::Twin(id)) => {
+                        let why = if matches!(found, Paper::Twin(_)) {
+                            "Not saved: the paper in `there` runs out on the same day and has another number. If both are held, send it again with `separate: true`."
+                        } else {
+                            "Not saved: the paper in `there` runs out later. To keep this one next to it all the same, send it again with `separate: true`."
+                        };
+                        let there = book.certs.iter().find(|c| c.id == id).map(|c| json!({ "id": c.id, "expires": iso_or(c.expires), "number": c.number }));
+                        saved.push(json!({ "id": null, "how": why, "there": there }));
                         continue;
                     }
                     Paper::Renew(old) => {
@@ -563,6 +573,9 @@ fn make_plan(app: &App, args: &Value) -> Rpc {
                     return Ok(at(i, out));
                 }
             }
+            // The day may have moved who follows too.
+            let book = Book::load(x)?;
+            let (holder, next) = (holder.and_then(|h| book.stint(h.id)), next.and_then(|n| book.stint(n.id)));
             if joins {
                 // What is left out stays as it was planned.
                 let p = if c["person"].is_null() { next.and_then(|n| n.person_id).and_then(|p| book.person(p)) } else { Some(person_of(&book, &c["person"])?) };

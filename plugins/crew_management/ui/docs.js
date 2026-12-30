@@ -42,6 +42,13 @@ async function openDoc(kind) {
   }
   const soon = later(look, 350)
   const set = (o, wait = look) => { Object.assign(F, o); wait() }
+  /** Another change or language is told by another text. */
+  const switchTo = async (key, value) => {
+    if (F.text?.trim() && !await confirmAsk(t('doc.reset'), t('doc.reset_body'), t('doc.reset_yes'), true)) return void (byId('doc-' + key).value = F[key])
+    Object.assign(D, { write: D.write + 1, writing: false, unsaved: false })
+    put2(side)
+    set({ [key]: value, text: null })
+  }
   const write = async () => {
     if (D.writing) { D.write++; D.writing = false; return paint() }
     const mine = ++D.write
@@ -51,9 +58,11 @@ async function openDoc(kind) {
     try {
       const r = await call('doc.notice_text', { vessel, on, place, lang })
       if (mine !== D.write) return
-      F.text = text.value = r.text
-      D.unsaved = true
-      put2(side, r.by === 'rules' && h('p', { class: 'hint amber' }, t('doc.written_by_rules')))
+      const set = r.by === 'rules'
+      text.value = r.text
+      F.text = set ? null : r.text
+      D.unsaved = !set
+      put2(side, set && h('p', { class: 'hint amber' }, t('doc.written_by_rules')))
       look()
     } catch (e) { if (mine !== D.write) return; sayError(e) }
     D.writing = false
@@ -102,9 +111,9 @@ async function openDoc(kind) {
       body: [h('div', { class: 'choices' },
         plan ? [field('doc.vessel', select(F.vessel, S.vessels.map((v) => [v.id, v.name]), (v) => set({ vessel: Number(v) }), { id: 'doc-vessel' })),
           field('doc.from', dateBox(F.from, (v) => set({ from: v }, soon), { id: 'doc-from' })), field('doc.to', dateBox(F.to, (v) => set({ to: v }, soon), { id: 'doc-to' }))]
-          : [field('doc.group', select(F.group, groups.length ? groups.map((g, i) => [i, `${g.vessel} · ${d(g.on)} · ${t('common.people', { n: g.n })}`]) : [['', '–']], (v) => set({ group: Number(v) }), { id: 'doc-group', disabled: nobody })),
+          : [field('doc.group', select(F.group, groups.length ? groups.map((g, i) => [i, `${g.vessel} · ${d(g.on)} · ${t('common.people', { n: g.n })}`]) : [['', '–']], (v) => switchTo('group', Number(v)), { id: 'doc-group', disabled: nobody })),
             field('doc.place', h('input', { id: 'doc-place', maxlength: 100, disabled: nobody, oninput: (e) => set({ place: e.target.value }, soon) }))],
-        field('doc.lang', select(F.lang, DOC_LANGS.map((x) => [x, tongue(x)]), (v) => set({ lang: v }), { id: 'doc-lang', disabled: nobody })),
+        field('doc.lang', select(F.lang, DOC_LANGS.map((x) => [x, tongue(x)]), (v) => switchTo('lang', v), { id: 'doc-lang', disabled: nobody })),
         field('doc.company', h('input', { id: 'doc-company', value: F.company, maxlength: 60, disabled: nobody, oninput: (e) => set({ company: e.target.value }, soon), onchange: (e) => remember(e.target.value.trim()) })),
         !plan && h('div', {}, h('div', { class: 'set' }, h('label', { class: 'hint', for: 'doc-text' }, t('doc.text')), h('span', { class: 'gap' }), writeSlot), text, side)), stage],
       foot,

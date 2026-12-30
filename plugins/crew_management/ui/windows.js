@@ -23,7 +23,7 @@ addEventListener('drop', (e) => { e.preventDefault(); dragging(false); if (S && 
 const READ_KINDS = '.xlsx,.csv,.tsv,.txt,.pdf'
 /** What belongs to the seafarer, and so to every row of the same one. */
 const OF_PERSON = ['name', 'name_en', 'rank', 'nationality', 'agency', 'born', 'vessel', 'on', 'due']
-const HOW = { new: 'sea', add: 'green', renew: 'green', choose: 'amber', same: '', none: '' }
+const HOW = { new: 'sea', add: 'green', renew: 'green', choose: 'amber', twin: '', same: '', none: '' }
 function openRead(files = []) {
   if (U.read) return U.read(files)
   const J = { text: '', file: null, busy: false, by: null, items: null, error: null, saving: false, touched: false, ships: new Map(), docked: false }
@@ -84,8 +84,8 @@ function openRead(files = []) {
 
   // ---------- what was read ----------
   const wrongs = (row) => Object.entries(row.errors ?? {})
-  const fits = (x) => !wrongs(x.row).length && ['new', 'add', 'renew'].includes(x.row.how)
-  const picked = (x) => fits(x) && (x.pick ?? (x.row.pick || x.seen.size > 0))
+  const fits = (x) => !wrongs(x.row).length && ['new', 'add', 'renew', 'twin'].includes(x.row.how)
+  const picked = (x) => fits(x) && (x.pick ?? (x.row.pick || (x.seen.size > 0 && x.row.how !== 'twin')))
   const who = (row) => row.person_id ?? `${(row.name || row.name_en || '').replace(/\s/g, '').toLowerCase()}|${row.born ?? ''}`
   const sameMan = (row) => { const me = who(row); return J.items.filter((x) => who(x.row) === me) }
   const fresh = (row) => !!row.vessel && row.new_vessel
@@ -257,7 +257,8 @@ function openRead(files = []) {
     J.saving = false
     if (!r?.rows && r?.ok !== false && r) {
       await win.close(true)
-      savedLine(t('read.saved', { people: r.people ?? 0, certs: r.certs ?? 0 }), r.undo)
+      const { n, vessels } = r.left
+      savedLine([t('read.saved', { people: r.people, certs: r.certs }), n > 0 && h('div', {}, t('read.left', { n, vessels: vessels.slice(0, 3).join(', ') + (vessels.length > 3 ? ' …' : '') }))], r.undo)
       return refresh()
     }
     if (win.closed) return

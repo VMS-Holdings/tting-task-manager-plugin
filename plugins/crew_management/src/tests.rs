@@ -1351,3 +1351,362 @@ fn a_ship_says_whether_it_can_go() {
     let used = |id: i64| rows(&state, "vessels").iter().find(|s| s["id"] == id).unwrap()["used"].clone();
     assert_eq!([used(v), used(w)], [json!(true), json!(false)]);
 }
+
+// ---------- what a review found ----------
+#[test]
+fn undo_stops_when_something_new_hangs_on_what_it_would_remove() {
+    let app = at(TODAY);
+    let refused = |made: &Value| assert_eq!(fault(&app, "undo", json!({ "token": made["undo"] })), "bad.undo_changed", "{made}");
+    let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }));
+    let v = saved(&app, "vessel.save", json!({ "name": "A" }));
+    let t = saved(&app, "type.save", json!({ "name": "지게차", "kind": "training", "needed": "none" }));
+    let c = saved(&app, "cert.save", json!({ "person_id": p["id"], "type_id": t["id"], "expires": "2027-01-01" }));
+    refused(&p);
+    refused(&t);
+    let copy = saved(&app, "copy.add", json!({ "cert_id": c["id"], "tokens": [send(&app, "a.pdf", b"%PDF-1.7")] }));
+    refused(&c);
+    let s = saved(
+        &app,
+        "stint.add",
+        json!({ "person_id": p["id"], "vessel_id": v["id"], "rank": "master", "seat": 1, "on": "2026-03-01", "force": true }),
+    );
+    refused(&v);
+    assert_eq!(rows(&call(&app, "cert", json!({ "id": c["id"] })), "copies").len(), 1);
+    // From the last to the first, all of it goes.
+    for made in [&s, &copy, &c, &t, &v, &p] {
+        saved(&app, "undo", json!({ "token": made["undo"] }));
+    }
+    assert_eq!(call(&app, "state", json!({}))["empty"], true);
+}
+
+#[test]
+fn the_assistant_moves_the_day_and_who_follows() {
+    let app = at(TODAY);
+    let v = ship(&app, "A");
+    let (p, q) = (person(&app, "가", "master"), person(&app, "나", "master"));
+    let a = aboard(&app, p, v, "master", 1, "2026-03-01", Some("2027-02-01"));
+    let n = next(&app, a, q, "2027-02-01", Some("2027-08-01"));
+    tool(
+        &app,
+        "crew_plan",
+        json!({ "changes": [{ "vessel": v, "rank": "master", "leaves": "2027-02-10", "move_next": true, "due": "2027-08-10" }] }),
+    );
+    assert_eq!(
+        (&stint(&app, a)["due"], &stint(&app, n)["on"], &stint(&app, n)["due"]),
+        (&json!("2027-02-10"), &json!("2027-02-10"), &json!("2027-08-10"))
+    );
+}
+
+#[test]
+fn one_birthday_in_the_file_is_for_every_line_of_that_name() {
+    let count = |born: [&str; 3]| {
+        let app = at(TODAY);
+        let line = |b: &str, kind: &str| format!("홍가나\t선장\t{b}\t{kind}\t2030-01-01\n");
+        let text = format!("이름\t직책\t생년월일\t자격\t만료일\n{}{}{}", line(born[0], "여권"), line(born[1], "신체검사"), line(born[2], "선원수첩"));
+        let read = read(&app, &text)["rows"].clone();
+        let n = saved(&app, "read.save", json!({ "rows": read }))["people"].as_i64().unwrap();
+        assert_eq!(call(&app, "state", json!({}))["counts"]["people"], n);
+        n
+    };
+    assert_eq!(count(["1980-05-05", "", ""]), 1);
+    assert_eq!(count(["", "", "1980-05-05"]), 1);
+    assert_eq!(count(["1980-05-05", "1990-01-01", ""]), 3);
+}
+
+#[test]
+fn of_several_renewals_only_the_last_counts() {
+    for order in [["2027-12-31", "2028-12-31"], ["2028-12-31", "2027-12-31"]] {
+        for had in [true, false] {
+            let app = at(TODAY);
+            let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }))["id"].as_i64().unwrap();
+            if had {
+                cert(&app, p, "medical", "2025-12-31", "2026-12-31");
+            }
+            let text = format!("이름\t직책\t자격\t만료일\n가\t선장\t신체검사\t{}\n가\t선장\t신체검사\t{}\n", order[0], order[1]);
+            let read = read(&app, &text)["rows"].clone();
+            assert_eq!(saved(&app, "read.save", json!({ "rows": read }))["certs"], 2);
+            let now = call(&app, "certs", json!({ "type": type_id(&app, "medical") }));
+            assert_eq!((&now["total"], &now["rows"][0]["expires"]), (&json!(1), &json!("2028-12-31")), "{order:?} {had}");
+            let before = call(&app, "cert", json!({ "id": now["rows"][0]["id"] }))["history"].clone();
+            let before: Vec<&Value> = before.as_array().unwrap().iter().map(|h| &h["expires"]).collect();
+            assert_eq!(before, if had { vec!["2027-12-31", "2026-12-31"] } else { vec!["2027-12-31"] });
+        }
+    }
+}
+
+#[test]
+fn the_assistant_does_not_put_an_old_paper_on_top() {
+    let app = at(TODAY);
+    let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }));
+    cert(&app, p["id"].as_i64().unwrap(), "passport", "2021-01-01", "2031-01-01");
+    let put = |more: Value| {
+        let mut c = json!({ "person": p["code"], "type": "Passport", "expires": "2024-01-01" });
+        c.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        tool(&app, "crew_save_certificates", json!({ "certificates": [c] }))["saved"][0].clone()
+    };
+    let total = || call(&app, "certs", json!({ "type": type_id(&app, "passport") }))["total"].clone();
+    let said = put(json!({}));
+    assert!(said["id"].is_null() && said["there"]["expires"] == "2031-01-01" && said["how"].as_str().unwrap().contains("separate"), "{said}");
+    assert_eq!(total(), 1);
+    assert_eq!(put(json!({ "separate": true }))["how"], "added");
+    assert_eq!(total(), 2);
+}
+
+#[test]
+fn a_paper_removed_from_the_middle_hands_on_its_place() {
+    let app = at(TODAY);
+    let p = person(&app, "가", "master");
+    let renew = |id: &Value, e: &str| saved(&app, "cert.renew", json!({ "id": id, "expires": e }))["id"].clone();
+    let a = json!(cert(&app, p, "safety", "2024-01-01", "2025-01-01"));
+    let b = renew(&a, "2026-01-01");
+    let c = renew(&b, "2027-01-01");
+    let total = || call(&app, "certs", json!({ "type": type_id(&app, "safety") }))["total"].clone();
+    let before = || {
+        let h = call(&app, "cert", json!({ "id": c }))["history"].clone();
+        h.as_array().unwrap().iter().map(|h| h["id"].clone()).collect::<Vec<_>>()
+    };
+    let gone = saved(&app, "cert.delete", json!({ "id": b }));
+    assert_eq!((total(), before()), (json!(1), vec![a.clone()]));
+    saved(&app, "undo", json!({ "token": gone["undo"] }));
+    assert_eq!((total(), before()), (json!(1), vec![b, a]));
+}
+
+#[test]
+fn earlier_papers_go_where_the_renewed_one_goes() {
+    let app = at(TODAY);
+    let (p, q) = (person(&app, "가", "master"), person(&app, "나", "master"));
+    let a = cert(&app, p, "safety", "2024-01-01", "2025-01-01");
+    let b = saved(&app, "cert.renew", json!({ "id": a, "expires": "2026-01-01" }))["id"].clone();
+    let c = saved(&app, "cert.renew", json!({ "id": b, "expires": "2027-01-01" }))["id"].clone();
+    let one = |id: &Value| call(&app, "cert", json!({ "id": id }));
+    let moved = saved(&app, "cert.save", json!({ "id": c, "person_id": q, "type_id": type_id(&app, "rights") }));
+    assert_eq!(one(&c)["history"].as_array().map(Vec::len), Some(2));
+    for id in [&json!(a), &b, &c] {
+        assert_eq!((&one(id)["person_id"], &one(id)["type_id"]), (&json!(q), &json!(type_id(&app, "rights"))));
+    }
+    saved(&app, "undo", json!({ "token": moved["undo"] }));
+    for id in [&json!(a), &b, &c] {
+        assert_eq!((&one(id)["person_id"], &one(id)["type_id"]), (&json!(p), &json!(type_id(&app, "safety"))));
+    }
+}
+
+#[test]
+fn stays_on_a_ship_that_was_not_added_are_told() {
+    let app = at(TODAY);
+    let text = "이름\t직책\t선박\t승선일\t자격\t만료일\n가\t선장\t새 배\t2026-05-01\t여권\t2030-01-01\n가\t선장\t새 배\t2026-05-01\t신체검사\t2027-01-01\n나\t갑판수\t다른 배\t2026-05-01\t여권\t2030-01-01\n";
+    let mut lines = read(&app, text)["rows"].clone();
+    let out = saved(&app, "read.save", json!({ "rows": lines }));
+    assert_eq!((&out["people"], &out["left"]), (&json!(2), &json!({ "n": 2, "vessels": ["새 배", "다른 배"] })));
+    saved(&app, "undo", json!({ "token": out["undo"] }));
+    for r in lines.as_array_mut().unwrap() {
+        r["new_vessel_ok"] = json!(true);
+    }
+    assert_eq!(saved(&app, "read.save", json!({ "rows": lines }))["left"], json!({ "n": 0, "vessels": [] }));
+}
+
+#[test]
+fn a_title_above_the_headings_does_not_choose_the_delimiter() {
+    let app = at(TODAY);
+    for by in [",", ";", "\t", "|"] {
+        for top in ["Crew list 2026\n", "\n", "\n\n", "Crew list, as of today\n", ""] {
+            let text = format!("{top}Name,Rank,Expiry\nKim,Master,2027-01-01\nLee,Bosun,2027-02-01\n")
+                .replace("list,", "list\u{1}")
+                .replace(',', by)
+                .replace('\u{1}', ",");
+            for out in [call(&app, "read", json!({ "token": send(&app, "a.csv", text.as_bytes()) })), read(&app, &text)] {
+                assert_eq!(
+                    (&out["n"], &out["rows"][0]["name"], &out["rows"][0]["rank"]),
+                    (&json!(2), &json!("Kim"), &json!("master")),
+                    "{text:?} {out}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_term_of_years_and_months_is_both() {
+    let term = |t: &str| dates::term(t, d(TODAY));
+    for t in ["1년 6개월", "1년6개월", "1 year 6 months", "1 year and 6 months", "1年6か月", "1 año y 6 meses", "1 an et 6 mois", "1 ano e 6 meses"]
+    {
+        assert_eq!(term(t), Some(18), "{t}");
+    }
+    for t in ["12 months (1 year)", "1년(12개월)", "1 year (12 months)", "1년 12개월"] {
+        assert_eq!(term(t), Some(12), "{t}");
+    }
+    let out =
+        read(&at(TODAY), "이름\t직책\t자격\t발급일\t유효기간\n가\t선장\t신체검사\t2026-01-01\t1년 6개월\n나\t선장\t신체검사\t2026-01-01\t12개월\n");
+    assert_eq!(out["rows"][0]["expires"], "2027-06-30", "{out}");
+}
+
+#[test]
+fn a_paper_with_another_number_can_go_in_beside() {
+    let app = at(TODAY);
+    let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }));
+    let visa = saved(&app, "type.save", json!({ "name": "Visa", "kind": "paper", "needed": "none" }))["id"].clone();
+    saved(&app, "cert.save", json!({ "person_id": p["id"], "type_id": visa, "expires": "2028-01-01", "number": "A1" }));
+    let line = |number: &str| read(&app, &format!("이름\t직책\t자격\t번호\t만료일\n가\t선장\tVisa\t{number}\t2028-01-01\n"))["rows"][0].clone();
+    assert_eq!((&line("a 1")["how"], &line("")["how"]), (&json!("same"), &json!("same")));
+    let mut other = line("B2");
+    assert_eq!((&other["how"], &other["pick"]), (&json!("twin"), &json!(false)));
+    let put = |more: Value| {
+        let mut c = json!({ "person": p["code"], "type": "Visa", "expires": "2028-01-01", "number": "C3" });
+        c.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        tool(&app, "crew_save_certificates", json!({ "certificates": [c] }))["saved"][0].clone()
+    };
+    let total = || call(&app, "certs", json!({ "type": visa }))["total"].clone();
+    let said = put(json!({}));
+    assert!(said["id"].is_null() && said["there"]["number"] == "A1" && said["how"].as_str().unwrap().contains("separate"), "{said}");
+    other["pick"] = json!(true);
+    assert_eq!(saved(&app, "read.save", json!({ "rows": [other] }))["certs"], 1);
+    assert_eq!(total(), 2);
+    assert_eq!(put(json!({ "separate": true }))["how"], "added");
+    assert_eq!(total(), 3);
+}
+
+#[test]
+fn what_stays_after_the_sample_is_no_sample() {
+    let app = sampled(TODAY);
+    let made_up = rows(&call(&app, "people", json!({})), "rows")[1]["id"].as_i64().unwrap();
+    cert(&app, made_up, "appointment", "2026-01-01", "2027-01-01");
+    let mine = person(&app, "가", "ab");
+    saved(&app, "vessel.save", json!({ "id": 2, "seats": { "master": 2 } }));
+    saved(&app, "stint.add", json!({ "person_id": mine, "vessel_id": 2, "rank": "master", "seat": 2, "on": "2026-05-01", "force": true }));
+    let sample = || call(&app, "state", json!({}))["sample"].clone();
+    let before = sample();
+    let out = saved(&app, "sample.clear", json!({}));
+    assert_eq!((sample(), &call(&app, "state", json!({}))["counts"]["people"]), (json!(0), &json!(2)));
+    let left = app.db().unwrap().query_row("SELECT COUNT(*) FROM certs WHERE sample = 1", [], |r| r.get::<_, i64>(0)).unwrap();
+    assert_eq!(left, 0);
+    saved(&app, "undo", json!({ "token": out["undo"] }));
+    assert_eq!(sample(), before);
+    saved(&app, "sample.clear", json!({}));
+    assert_eq!(saved(&app, "sample.load", json!({}))["people"], 42);
+}
+
+#[test]
+fn a_plan_shows_who_leaves_before_the_next_one_joins() {
+    let app = at("2026-12-20");
+    let v = ship(&app, "A");
+    let (p, q) = (person(&app, "내리는이", "master"), person(&app, "타는이", "master"));
+    let a = aboard(&app, p, v, "master", 1, "2026-06-01", Some("2027-03-25"));
+    next(&app, a, q, "2027-04-05", None);
+    let page = |to: &str| {
+        let out = call(&app, "doc.preview", json!({ "kind": "plan", "vessel": v, "from": "2027-01-01", "to": to, "company": "", "lang": "ko" }));
+        let html = out["html"].as_str().unwrap().to_string();
+        (out["empty"].clone(), html.split("<h2>교대 막대표").next().unwrap().to_string())
+    };
+    let (empty, html) = page("2027-03-31");
+    assert_eq!(empty, false);
+    assert!(
+        html.contains("교대일 2027-03-25") && html.contains("내리는이") && html.contains("타는이 (2027-04-05)") && !html.contains("정하지 않음"),
+        "{html}"
+    );
+    let (_, html) = page("2027-04-30");
+    assert_eq!((html.matches("내리는이").count(), html.contains("교대일 2027-04-05")), (1, true), "once");
+}
+
+#[test]
+fn a_notice_abroad_calls_people_as_its_table_does() {
+    let app = at(TODAY);
+    let v = ship(&app, "A");
+    let (p, q) = (person(&app, "가", "master"), person(&app, "홍가나", "master"));
+    let code = saved(&app, "person.save", json!({ "id": q, "name_en": "HONG Gana" }))["code"].clone();
+    let code = code.as_str().map_or_else(|| call(&app, "person", json!({ "id": q }))["code"].as_str().unwrap().to_string(), String::from);
+    let a = aboard(&app, p, v, "master", 1, "2026-03-01", None);
+    next(&app, a, q, "2026-08-01", None);
+    answers(&app, move |_| json!({ "text": format!("{code} joins the ship.") }));
+    let text = |lang: &str| call(&app, "doc.notice_text", json!({ "vessel": v, "on": "2026-08-01", "place": "", "lang": lang }))["text"].clone();
+    assert_eq!([text("en"), text("ko")], ["HONG Gana joins the ship.", "홍가나 joins the ship."]);
+}
+
+#[test]
+fn a_long_name_keeps_its_ending() {
+    use crate::files::clean;
+    for (name, end) in
+        [("가".repeat(125) + ".pdf", ".pdf"), ("a".repeat(400) + ".jpeg", ".jpeg"), ("😀".repeat(100) + ".html", ".html"), ("가".repeat(200), "가")]
+    {
+        let kept = clean(&name);
+        assert!(kept.ends_with(end) && kept.len() <= 240 && kept.len() > 200, "{} {kept}", kept.len());
+    }
+    // What stands after the last dot of a long sentence is no ending.
+    assert!(clean(&format!("a.{}", "가".repeat(200))).len() <= 240);
+    assert_eq!(clean("증서 1.pdf"), "증서 1.pdf");
+    let app = at(TODAY);
+    let c = cert(&app, person(&app, "가", "master"), "safety", "2026-01-01", "2027-01-01");
+    saved(&app, "copy.add", json!({ "cert_id": c, "tokens": [send(&app, &("가".repeat(125) + ".pdf"), b"%PDF-1.7")] }));
+    let copy = call(&app, "cert", json!({ "id": c }))["copies"][0]["id"].clone();
+    let out = call(&app, "copy.export", json!({ "id": copy }));
+    assert!(out["name"].as_str().unwrap().ends_with(".pdf"), "{out}");
+    assert!(app.env().data.join(out["file"].as_str().unwrap()).is_file());
+}
+
+#[test]
+fn a_renewed_paper_of_the_sample_is_the_users_own() {
+    let app = sampled(TODAY);
+    let had = call(&app, "certs", json!({ "type": type_id(&app, "passport") }));
+    let had = rows(&had, "rows");
+    let (one, two) = (&had[0], &had[1]);
+    saved(&app, "cert.renew", json!({ "id": one["id"], "issued": "2026-07-01", "expires": "2041-07-01", "number": "MINE1" }));
+    let code = call(&app, "person", json!({ "id": two["person_id"] }))["code"].clone();
+    let said = tool(
+        &app,
+        "crew_save_certificates",
+        json!({ "certificates": [{ "person": code, "type": "Passport", "expires": "2041-07-02", "number": "MINE2" }] }),
+    );
+    assert_eq!(said["saved"][0]["how"], "renewed", "{said}");
+    let mine = || {
+        let all = call(&app, "certs", json!({}));
+        let mut now: Vec<String> =
+            rows(&all, "rows").iter().filter_map(|c| c["number"].as_str().map(String::from)).filter(|n| n.starts_with("MINE")).collect();
+        now.sort();
+        now
+    };
+    let out = saved(&app, "sample.clear", json!({}));
+    assert_eq!(mine(), ["MINE1", "MINE2"]);
+    let state = call(&app, "state", json!({}));
+    assert_eq!((&state["sample"], &state["counts"]["people"]), (&json!(0), &json!(2)));
+    saved(&app, "undo", json!({ "token": out["undo"] }));
+    assert_eq!((mine().len(), &call(&app, "state", json!({}))["counts"]["people"]), (2, &json!(42)));
+}
+
+#[test]
+fn a_line_that_another_line_renews_asks_to_be_looked_at() {
+    let app = at(TODAY);
+    let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }))["id"].as_i64().unwrap();
+    cert(&app, p, "medical", "2025-12-31", "2026-12-31");
+    let looked = |lines: &[&str]| {
+        let text = format!("이름\t직책\t자격\t번호\t만료일\n{}\n", lines.join("\n"));
+        let all = read(&app, &text);
+        let all = rows(&all, "rows");
+        assert!(all.iter().all(|r| r["pick"] == true), "{all:?}");
+        all.iter().map(|r| r["flags"] == json!(["expires"])).collect::<Vec<_>>()
+    };
+    // There already, in either order, with and without a kind that is known.
+    assert_eq!(looked(&["가\t선장\t비자\tA1\t2027-05-01", "가\t선장\t비자\tB2\t2028-05-01"]), [true, false]);
+    assert_eq!(looked(&["가\t선장\t여권\tB2\t2028-05-01", "가\t선장\t여권\tA1\t2027-05-01"]), [false, true]);
+    assert_eq!(looked(&["가\t선장\t신체검사\tA1\t2027-12-31", "가\t선장\t신체검사\tB2\t2028-12-31"]), [true, false]);
+    // New crew.
+    assert_eq!(looked(&["나\t선장\t비자\tA1\t2027-05-01", "나\t선장\t비자\tB2\t2028-05-01"]), [true, false]);
+    // The same day, another kind, another person.
+    assert_eq!(looked(&["나\t선장\t비자\tA1\t2027-05-01", "나\t선장\t비자\tB2\t2027-05-01"]), [false, false]);
+    assert_eq!(looked(&["나\t선장\t비자\tA1\t2027-05-01", "나\t선장\t여권\tB2\t2028-05-01"]), [false, false]);
+    assert_eq!(looked(&["나\t선장\t비자\tA1\t2027-05-01", "다\t선장\t비자\tB2\t2028-05-01"]), [false, false]);
+    // One that stays a paper of its own is not marked.
+    assert_eq!(looked(&["나\t선장\t비자\tA1\t2027-05-01", "나\t선장\t비자\tB2\t2027-05-01", "나\t선장\t비자\tC3\t2028-05-01"]), [false, true, false]);
+}
+
+#[test]
+fn two_renewals_of_one_day_both_count() {
+    let app = at(TODAY);
+    let p = saved(&app, "person.save", json!({ "name": "가", "rank": "master" }))["id"].as_i64().unwrap();
+    cert(&app, p, "medical", "2025-12-31", "2026-12-31");
+    let text = "이름\t직책\t자격\t번호\t만료일\n가\t선장\t신체검사\tA1\t2027-12-31\n가\t선장\t신체검사\tB2\t2027-12-31\n";
+    let read = read(&app, text)["rows"].clone();
+    saved(&app, "read.save", json!({ "rows": read }));
+    let now = call(&app, "certs", json!({ "type": type_id(&app, "medical") }));
+    let history: Vec<usize> = rows(&now, "rows").iter().map(|c| rows(&call(&app, "cert", json!({ "id": c["id"] })), "history").len()).collect();
+    assert_eq!((history.len(), history.iter().sum::<usize>()), (2, 1));
+    let first = rows(&now, "rows").iter().find(|c| c["number"] == "A1").unwrap();
+    assert_eq!(rows(&call(&app, "cert", json!({ "id": first["id"] })), "history").len(), 1, "the first line renews");
+}

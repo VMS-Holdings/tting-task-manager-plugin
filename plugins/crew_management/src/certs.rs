@@ -43,6 +43,19 @@ pub fn history(book: &Book, c: &Cert) -> Value {
     json!(out)
 }
 
+/// The others in the line of renewals a paper is in.
+fn line_of(book: &Book, id: i64) -> Vec<i64> {
+    let mut line = vec![id];
+    let mut at = 0;
+    while let Some(&one) = line.get(at) {
+        let near = |c: &&Cert| c.replaced_by == Some(one) || book.certs.iter().any(|o| o.id == one && o.replaced_by == Some(c.id));
+        let more: Vec<i64> = book.certs.iter().filter(near).map(|c| c.id).filter(|c| !line.contains(c)).collect();
+        line.extend(more);
+        at += 1;
+    }
+    line.split_off(1)
+}
+
 /// How a person stands with a paper: `na` is for those who need not have it.
 fn standing(book: &Book, p: &Person, t: &CertType, basis: Day) -> &'static str {
     match book.best(p.id, t.id) {
@@ -214,6 +227,11 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
     }
     let id = match id {
         Some(id) => {
+            // Its renewals and the ones before it are one paper, so they stay together.
+            let whose: Vec<(&str, Value)> = cols.iter().filter(|c| matches!(c.0, "person_id" | "type_id")).cloned().collect();
+            for other in if whose.is_empty() { vec![] } else { line_of(&book, id) } {
+                x.set("certs", other, &whose)?;
+            }
             if !cols.is_empty() {
                 x.set("certs", id, &cols)?;
             }
@@ -225,9 +243,8 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
     saved(x, id)
 }
 
-/// A new paper in the place of one of the same kind.
+/// A new paper in the place of one of the same kind. It is the user's, also when the old one is made up.
 pub fn replace(x: &Cx, old: &Cert, issued: Option<Day>, expires: Option<Day>, number: &str) -> Out<i64> {
-    let sample = count(x.c, "SELECT sample FROM certs WHERE id = ?1", [old.id])?;
     let new = x.insert(
         "certs",
         &[
@@ -236,7 +253,6 @@ pub fn replace(x: &Cx, old: &Cert, issued: Option<Day>, expires: Option<Day>, nu
             ("issued", iso_or(issued)),
             ("expires", iso_or(expires)),
             ("number", json!(number)),
-            ("sample", json!(sample)),
         ],
     )?;
     x.set("certs", old.id, &[("replaced_by", json!(new))])?;
@@ -270,9 +286,11 @@ pub fn delete(x: &Cx, args: &Value) -> Rpc {
     if let Some(answer) = x.stale("certs", id, &args["rev"], || one(x, args))? {
         return Ok(answer);
     }
-    // The one it took the place of counts again.
-    for old in Book::load(x)?.certs.iter().filter(|c| c.replaced_by == Some(id)) {
-        x.set("certs", old.id, &[("replaced_by", Value::Null)])?;
+    // The one it took the place of counts again, or goes behind the one that came after.
+    let book = Book::load(x)?;
+    let after = book.certs.iter().find(|c| c.id == id).and_then(|c| c.replaced_by);
+    for old in book.certs.iter().filter(|c| c.replaced_by == Some(id)) {
+        x.set("certs", old.id, &[("replaced_by", json!(after))])?;
     }
     remove(x, id)?;
     Ok(json!({ "ok": true }))

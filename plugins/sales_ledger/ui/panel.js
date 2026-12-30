@@ -5,10 +5,11 @@ const topSheet = () => SHEETS.at(-1)
  * `make(s)` gives the content, `foot(s)` the buttons under it, both from `state`. `submit` runs on Enter and on a submit button.
  * `wide`: room for a table. `guard`: asks before what was typed is dropped (default: when there is a `submit`).
  * `renew` runs when the sheet over it was closed: what it shows may have changed there.
+ * `place`: its part of the place the app keeps for back and forward. A small box to write something new in has none.
  * Typing must not call `redraw`: change the spots that depend on it instead, or a letter being composed is lost.
  */
-function openSheet({ id, title, make, foot = () => null, state = {}, submit = null, wide = false, guard = !!submit, onclose = null, renew = null }) {
-  const sheet = { id, title, make, foot, state, wide, guard, onclose, renew, bad: {}, submit: submit && once(submit), was: JSON.stringify(state), back: keyOf(document.activeElement) ?? keyOf(clicked) }
+function openSheet({ id, title, make, foot = () => null, state = {}, submit = null, wide = false, guard = !!submit, onclose = null, renew = null, place = null }) {
+  const sheet = { id, place, title, make, foot, state, wide, guard, onclose, renew, bad: {}, submit: submit && once(submit), was: JSON.stringify(state), back: keyOf(document.activeElement) ?? keyOf(clicked) }
   SHEETS.push(sheet)
   drawSheets()
   const first = byId('panel').querySelector('[data-first]') ?? byId('panel').querySelector('form input:not([type=checkbox])') ?? byId('sheet-close')
@@ -18,6 +19,7 @@ function openSheet({ id, title, make, foot = () => null, state = {}, submit = nu
 /** Draws the top sheet again, and puts the focus and the place back. */
 function drawSheets() {
   const p = topSheet()
+  mark()
   byId('app').inert = !!p
   if (!p) return put('panel')
   const same = byId('panel').firstChild?.sheet === p

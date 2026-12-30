@@ -142,7 +142,14 @@ const listDraw = (d) => {
   listFill(out[0])
   return out
 }
-SCREENS.list = { load: (args) => listLoad('ok', args), draw: listDraw, shown: () => listPins() }
+/** A party's key is its name, which stays out of the app's history: this stands for it there. */
+const partyMark = (key) => [...key].reduce((n, c) => (Math.imul(n, 31) + c.codePointAt(0)) >>> 0, 7).toString(36)
+async function listParty(args) {
+  const p = args.mark && (await call('parties', {})).rows.find((x) => partyMark(x.key) === args.mark)
+  delete args.mark
+  if (p) Object.assign(args, { party: p.key, party_name: p.name || t('parties.nobody') })
+}
+SCREENS.list = { load: async (args) => { await listParty(args); return listLoad('ok', args) }, draw: listDraw, shown: () => listPins() }
 SCREENS.wait = { load: (args) => listLoad('wait', args), draw: listDraw, shown: () => listPins() }
 
 // ---------- drawing ----------

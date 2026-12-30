@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - The Business overview plugin can ask for a month's sales without tax, as one sum, and for what each customer owed on a day. Items, single sales, payments and contacts are not given, and neither is the sample.

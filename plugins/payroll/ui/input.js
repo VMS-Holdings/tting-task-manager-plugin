@@ -45,6 +45,7 @@ function drawInput() {
   byId('input').classList.toggle('cover', cover)
   for (const id of ['top', 'ledger-bar', 'ledger-top', 'ledger-main', 'ledger-side']) byId(id).inert = cover
   if (!dialogs.length) document.body.classList.toggle('held', cover)
+  mark()
   if (!show('input', on)) return
   const l = S.ledger, d = l.draft, busy = reading()
   if (Inp.month !== l.month) { askWork(l.month); Object.assign(Inp, { month: l.month, work: null, told: null, bad: null, file: null, same: false, columns: null, max: ROWS_FIRST }); for (const x of [Inp.editing, Inp.shut, Inp.rows]) x.clear() }

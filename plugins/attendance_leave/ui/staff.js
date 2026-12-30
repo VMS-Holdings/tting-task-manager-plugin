@@ -47,5 +47,5 @@ function openStaff(s = null) {
     granted, days,
     h('div', { class: 'pair' }, field('starts', t('staff.starts'), timeInput(state, 'starts')), field('ends', t('staff.ends'), timeInput(state, 'ends'))),
     s ? h('p', { class: 'hint' }, t('staff.again')) : field('used', optional(t('staff.used')), input(state, 'used', 'number', { min: 0, max: 365, step: .01, inputmode: 'decimal' }), t('staff.used_hint')),
-  ], { state, submit, first: s ? null : 'name', foot: [s && btn(t('staff.delete'), remove, 'danger quiet', { id: 'delete' }), gap(), saveBtn()] })
+  ], { place: 'staff-' + (s?.id ?? 'new'), state, submit, first: s ? null : 'name', foot: [s && btn(t('staff.delete'), remove, 'danger quiet', { id: 'delete' }), gap(), saveBtn()] })
 }

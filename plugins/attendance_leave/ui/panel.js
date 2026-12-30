@@ -1,9 +1,9 @@
 // The panel at the side, its fields, the question about balances, and what the calendar opens in it.
 let P = null
-/** `state` is what the fields write into: a changed one is asked about before it is dropped. `back` opens what was there before. */
-function openPanel(title, body, { state = null, foot = null, wide = false, submit = null, first = null, back = null } = {}) {
+/** `state` is what the fields write into: a changed one is asked about before it is dropped. `back` opens what was there before. `place` is where the person is with it open; a question has none. */
+function openPanel(title, body, { place = null, state = null, foot = null, wide = false, submit = null, first = null, back = null } = {}) {
   const from = P ? P.from : { el: document.activeElement, at: handle(document.activeElement) }
-  P = { state, was: JSON.stringify(state), from, back }
+  P = { place, state, was: JSON.stringify(state), from, back }
   byId('app').inert = true
   put('say')
   const inner = h(submit ? 'form' : 'div', { class: 'inside', ...(submit && { novalidate: true, oninput: clearBad, onsubmit: (e) => { e.preventDefault(); once('panel', submit) } }) },
@@ -12,6 +12,7 @@ function openPanel(title, body, { state = null, foot = null, wide = false, submi
     h('header', {}, back && icoBtn('back', t('common.close'), closePanel), h('h2', {}, title), icoBtn('x', t('common.close'), () => closePanel(true), { id: 'panel-close' })), inner))
   const at = first && byId('panel').querySelector(`[data-field="${first}"]`)
   ;(at || byId('panel').querySelector('.sheet')).focus()
+  mark()
 }
 async function closePanel(all) {
   if (!P || P.asking) return
@@ -33,6 +34,7 @@ function shutPanel() {
   put('panel')
   const back = from?.el?.isConnected ? from.el : from?.at && document.querySelector(from.at)
   if (back && back !== document.body) back.focus({ preventScroll: true })
+  mark()
 }
 const saveBtn = (text = t('common.save')) => h('button', { type: 'submit', class: 'btn accent', id: 'save' }, text)
 const gap = () => h('span', { class: 'gap' })
@@ -153,7 +155,7 @@ function openDay(staff, day, { first = null, back = null } = {}) {
     h('div', { class: 'pair' }, timeFields(state, { now: day === S.today, guess: !!c?.plan?.next })),
     field('rest', optional(t('record.rest')), input(state, 'rest', 'number', { min: 0, step: 1, inputmode: 'numeric' }), t('record.rest_hint')),
     field('note', optional(t('record.note')), input(state, 'note', 'text', { maxlength: 200 })),
-  ], { state, submit, back, first: first ?? (c?.state === 'no_out' || (c?.came && !c.went) ? 'went' : 'came'), foot: [c?.has && btn(t('record.delete'), remove, 'danger quiet', { id: 'delete' }), gap(), saveBtn()] })
+  ], { place: `${back ? `person-${staff}/` : ''}day-${staff}.${day}`, state, submit, back, first: first ?? (c?.state === 'no_out' || (c?.came && !c.went) ? 'went' : 'came'), foot: [c?.has && btn(t('record.delete'), remove, 'danger quiet', { id: 'delete' }), gap(), saveBtn()] })
 }
 
 // ---------- one month of one person ----------
@@ -176,7 +178,7 @@ function openPerson(staff) {
       w.left != null && h('span', { class: w.left < 0 ? 'bad' : 'hint' }, t(w.left < 0 ? 'person.week_over' : 'person.week_left', { time: hours(w.left) }))))),
     h('div', { class: 'scroll' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, head.map((k) => h('th', { scope: 'col', class: ['day', 'verdict', 'note'].includes(k) ? '' : 'num' }, t('person.' + k))))),
       h('tbody', {}, row.cells.filter((c) => c.state !== 'out' || c.has).map(line)))),
-  ], { wide: true })
+  ], { place: 'person-' + staff, wide: true })
 }
 
 // ---------- a day off for everybody ----------
@@ -192,7 +194,7 @@ function openHoliday(day) {
     say(t('common.saved'))
   }
   openPanel(`${t('month.holiday_title')} · ${dayText(day)}`, [reason('day'), field('name', optional(t('holiday.name')), input(state, 'name', 'text', { maxlength: 40, placeholder: t('holiday.name_hint') }))], {
-    state, submit, first: 'name', foot: [had && btn(t('common.delete'), () => once('panel', () => dropHoliday(had)), 'danger quiet', { id: 'delete' }), gap(), saveBtn(had ? t('common.save') : t('month.holiday_add', { day: plainDay(day) }))] })
+    place: 'holiday-' + day, state, submit, first: 'name', foot: [had && btn(t('common.delete'), () => once('panel', () => dropHoliday(had)), 'danger quiet', { id: 'delete' }), gap(), saveBtn(had ? t('common.save') : t('month.holiday_add', { day: plainDay(day) }))] })
 }
 async function dropHoliday({ day, name }) {
   if (!await changeBalances('holiday.delete', { day })) return

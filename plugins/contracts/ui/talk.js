@@ -38,6 +38,7 @@ function tkPaint() {
   put('tk-side', h('h4', {}, t('draft.talks')), rows.length ? rows.map((c) => h('div', { class: 'tkold' + (c.id === chat?.id ? ' on' : '') }, h('button', { type: 'button', 'aria-current': c.id === chat?.id ? 'true' : null, onclick: () => tkOpen(c.id) }, h('span', { class: 'clip2', title: c.title }, c.title), h('small', {}, when(c.at))), icoBtn('trash', t('draft.talk_delete'), () => tkDelete(c), 's'))) : h('p', { class: 'tiny' }, t('draft.talks_none')))
   tkTurns()
   tkPaper()
+  markPlace(placeOf())
 }
 const tkOpen = (chat) => { if (TK.chat?.id === chat && !TK.live.length) return; go('talk', { chat }, { swap: true }) }
 async function tkDelete(c) {

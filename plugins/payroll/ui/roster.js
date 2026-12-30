@@ -7,7 +7,7 @@ async function openRoster() {
   await once('open-roster', async () => {
     P = await call('people')
     L = { text: '', from: null, as: null, since: null, yearly: false, got: null, columns: false, same: false, shown: 200, error: null }
-    L.dialog = openDialog({ id: 'roster', wide: true, title: t('roster.title'), make: makeRoster, guard: () => !!L.text.trim() || !!L.from, onclose: () => { L = null } })
+    L.dialog = openDialog({ id: 'roster', wide: true, place: () => ['roster'], title: t('roster.title'), make: makeRoster, guard: () => !!L.text.trim() || !!L.from, onclose: () => { L = null } })
   })
 }
 const rosterArgs = () => ({ ...L.from, ...(L.as && { as: L.as }), ...(L.since && { since: L.since }), yearly: L.yearly })

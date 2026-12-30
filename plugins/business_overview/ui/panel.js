@@ -1,9 +1,9 @@
 // The panel at the side: one line, one month, a date or the settings. What is written in it is only in `P` until it is saved.
 let P = null
-/** `now` gives the boxes as they are kept now, null when they were deleted. `mix` puts what was typed over them. */
-function openPanel(title, make, { state, foot, submit, wide = false, typed, now, mix = mixBoxes }) {
+/** `now` gives the boxes as they are kept now, null when they were deleted. `mix` puts what was typed over them. `place`: what of `placeOf` is open in it, for one that shows a thing of its own. */
+function openPanel(title, make, { state, foot, submit, wide = false, typed, now, mix = mixBoxes, place = null }) {
   const back = P?.back ?? keyOf(document.activeElement) ?? keyOf(clicked)
-  P = { title, make, foot, state, wide, typed, now, mix, back, base: structuredClone(state), was: JSON.stringify(state), note: null, gone: false, seen: S.rev, sending: false, bad: {}, submit: once(submit ?? (async () => {})) }
+  P = { title, make, foot, state, wide, typed, now, mix, place, back, base: structuredClone(state), was: JSON.stringify(state), note: null, gone: false, seen: S.rev, sending: false, bad: {}, submit: once(submit ?? (async () => {})) }
   byId('app').inert = true
   // What was said about the last thing would lie over the buttons of this one.
   byId('say').replaceChildren()
@@ -13,6 +13,7 @@ function openPanel(title, make, { state, foot, submit, wide = false, typed, now,
 }
 /** Drawn again only when a line is added or taken away, never while typing. */
 function drawPanel() {
+  mark()
   if (!P) return put('panel')
   const el = document.activeElement, at = keyOf(el), cursor = el?.matches?.('input[type=text], textarea') ? [el.selectionStart, el.selectionEnd] : null, y = byId('panel').querySelector('.fields')?.scrollTop ?? 0
   put('panel', h('div', { class: 'scrim', onclick: closePanel }), h('div', { class: 'sheet' + (P.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': P.title },

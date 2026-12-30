@@ -134,5 +134,5 @@ const write = once(async () => {
   typed.clear()
   await run(() => call('chase.write', { tone: v.tone ?? S.chase?.tone ?? 'soft' }))
 })
-return { draw, enter }
+return { draw, enter, customer: () => v.customer }
 })()

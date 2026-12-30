@@ -90,6 +90,7 @@ screens.setup = (route, root) => {
     tabs.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' })
     leaveGuard = null
     box.replaceChildren(SETUP[setupTab](fill))
+    mark()
   }
   const open = async (k) => {
     if (leaveGuard && !(await leaveGuard())) return

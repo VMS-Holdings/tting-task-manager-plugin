@@ -9,9 +9,11 @@ mod draft;
 mod export;
 mod form;
 mod host;
+mod hr;
 mod issue;
 mod judge;
 mod leave;
+mod link;
 mod mcp;
 mod reader;
 mod record;
@@ -19,11 +21,14 @@ mod review;
 mod rpc;
 mod sample;
 mod setup;
+mod share;
 mod staff;
 mod state;
 mod table;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_others;
 mod text;
 mod tools;
 mod words;

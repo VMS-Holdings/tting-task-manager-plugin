@@ -9,9 +9,12 @@ mod diff;
 mod draft;
 mod export;
 mod host;
+mod hours;
+mod hr;
 mod issue;
 mod item;
 mod ledger;
+mod link;
 mod mcp;
 mod reader;
 mod review;
@@ -25,6 +28,8 @@ mod table;
 mod tax;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_others;
 #[cfg(test)]
 mod tests_read;
 #[cfg(test)]

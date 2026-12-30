@@ -32,6 +32,7 @@ When the user pastes or tells what employees wrote:
 - **Approving, rejecting or canceling leave**: find the request with `attendance_leave_requests`, then `decide_leave`. Do it only when the user asks. When leave is refused for lack of balance or an overlap, say the reason; do not work around it with an adjustment.
 - **Leave used before this plugin, or extra days from the company**: `adjust`.
 - **Someone left**: set their last working day with `save_staff`. `delete_staff` also removes their records, leave and adjustments and cannot be undone.
+- **New people or last days from HR records**: `attendance_leave_from_hr` shows where the staff differ, then `take_hr` with what the user picked. For a `who` row ask which person of `options` it is; never match by the name yourself.
 - **Holidays**: `put_holidays` and `remove_holiday`. They change absences and the days leave takes.
 - **Something that needs no action**: `seen` hides it from the list to check. The totals stay the same.
 

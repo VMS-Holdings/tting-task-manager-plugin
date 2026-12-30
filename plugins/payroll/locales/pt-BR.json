@@ -111,7 +111,7 @@
   "from": {
     "set": "Valor informado diretamente neste mês",
     "hand": "Preenchido à mão neste mês",
-    "quote": "Lido das mensagens",
+    "quote": "Lido das mensagens ou do Ponto",
     "terms": "Condições salariais desde {month}",
     "rates": "Alíquotas desde {month}"
   },
@@ -238,7 +238,9 @@
     "slips_no_terms": "Faltam condições salariais de {names}. Preencha ou desmarque antes de baixar.",
     "export_nobody": "Não há funcionários para exportar.",
     "review_nobody": "A folha não tem funcionários, então não há o que resumir.",
-    "no_review": "Ainda não há resumo. Clique primeiro em “Resumir”."
+    "no_review": "Ainda não há resumo. Clique primeiro em “Resumir”.",
+    "take": "Isto já foi aplicado ou não existe mais. Feche a janela e abra de novo.",
+    "no_attendance": "Não há nada lido do Ponto. Traga de novo."
   },
   "frame": {
     "sample": "Você está vendo dados de exemplo",
@@ -725,7 +727,10 @@
     "day_of": "Dia {n}",
     "pay_next": "Pagar no mês seguinte",
     "prorate": "Cálculo proporcional",
-    "check_times": "Verificar multiplicador"
+    "check_times": "Verificar multiplicador",
+    "title_take_hr": "Trazer do Registro de pessoal",
+    "title_take_attendance": "Trazer do Ponto",
+    "matched": "mesma pessoa do Registro de pessoal (admissão: {day})"
   },
   "slip": {
     "heading": "Holerite de {month}",
@@ -757,5 +762,42 @@
     "same": "O líquido é igual ao do mês passado.",
     "first": "Não há folha do mês passado, por isso nada foi comparado.",
     "left": "Pontos a conferir: {n}."
+  },
+  "hr": {
+    "note": "{n, plural, one {# pessoa está diferente no Registro de pessoal} other {# pessoas estão diferentes no Registro de pessoal}}",
+    "look": "Ver",
+    "title": "Comparar com o Registro de pessoal",
+    "help": "Isto é o que está diferente dos funcionários do plugin Registro de pessoal. Aqui só muda o que você escolher.",
+    "read_on": "Sem resposta no momento, então este é o conteúdo lido em {date}.",
+    "new": "Novo funcionário",
+    "change": "Diferente",
+    "who": "Quem é?",
+    "who_ask": "Já há alguém com o mesmo nome aqui. Quem é?",
+    "pick": "Escolha",
+    "as_new": "Alguém novo que ainda não está aqui",
+    "joined_on": "admissão em {date}",
+    "remember": "Será lembrado como a mesma pessoa.",
+    "all": "Escolher todos os novos e as diferenças",
+    "likely": "{n, plural, one {Associar # pessoa com o mesmo nome e data de admissão} other {Associar # pessoas com o mesmo nome e data de admissão}}",
+    "apply": "{n, plural, one {Aplicar a # pessoa} other {Aplicar a # pessoas}}",
+    "done": "{n, plural, one {Aplicado a # pessoa} other {Aplicado a # pessoas}}",
+    "bring": "Trazer do Registro de pessoal",
+    "terms": "Informe as condições salariais dos novos depois de adicioná-los. Os valores nunca são trocados."
+  },
+  "hours": {
+    "source": "Ponto e férias",
+    "take": "Trazer do Ponto",
+    "by": "Contado pelo plugin Ponto e férias. O tempo a mais em dia útil vai para horas extras; o trabalho em dia de folga, para folgas e feriados.",
+    "until": "Os registros vão até {date}.",
+    "nothing": "Neste mês não há horas extras nem trabalho em dias de folga.",
+    "told": "{n, plural, one {Não incluído: # pessoa} other {Não incluído: # pessoas}}",
+    "told_hint": "Verifique se isso afeta o pagamento. As horas noturnas não são contadas porque o horário das pausas não é registrado.",
+    "worked": "trabalhou {time}",
+    "leave": "{n, plural, one {# dia de férias} other {# dias de férias}}",
+    "other_leave": "{n, plural, one {# dia de outra ausência} other {# dias de outra ausência}}",
+    "absent": "{n, plural, one {# dia de falta} other {# dias de falta}}",
+    "leave_worked": "{n, plural, one {trabalhou em # dia de folga pedida} other {trabalhou em # dias de folga pedida}}",
+    "nights": "{n, plural, one {# dia com trabalho entre 22h e 6h} other {# dias com trabalho entre 22h e 6h}}",
+    "missing": "{n, plural, one {# dia não contado por falta de horário} other {# dias não contados por falta de horário}}"
   }
 }

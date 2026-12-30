@@ -18,6 +18,10 @@ When the user pastes or tells what people wrote about hours, bonuses or deductio
 4. Send everything in one `payroll_records`, each row with its `quote` copied as it is. The default replaces what is there. Use `how` `add` only when the text says it comes on top.
 5. Say what went in and how net pay changed, then what you left out and why, and what is still missing.
 
+## From the attendance to the month
+
+When the user keeps hours in the Attendance and leave plugin: `payroll_from_attendance`, then `take_attendance` of `payroll_edit_ledger`. A person without `staff` is not matched: ask who of `options` it is. Tell what is in `only_told` and is not entered: leave, absence, days with night work and days without a clock time. Do not turn them into hours or won. When `until` is before the end of the month, say so.
+
 ## Questions
 
 - **"How much is this month?", "What does she get?"**: `payroll_ledger`.
@@ -30,6 +34,7 @@ When the user pastes or tells what people wrote about hours, bonuses or deductio
 
 - **Next month**: `payroll_edit_ledger` `new_ledger`. Hours and bonuses of last month come along only when the user asks.
 - **New employees**: `payroll_edit_staff` `add_staff`, then `set_terms` for what they are paid.
+- **Employees from HR records**: `payroll_from_hr` shows where they differ, then `take_hr` with what the user picked. For a `who` row ask which person it is; never match by the name yourself.
 - **A raise or another allowance every month**: `set_terms` with `since`, the first month it counts for. Ask when the month is not clear.
 - **Someone left**: `change_staff` with `left`, the last working day. `delete_staff` is only for a person put in by mistake.
 - **Another amount for one month**, such as an insurance notice that differs: `set_amount`, with the reason in `why`.

@@ -1,11 +1,13 @@
 // The people: when they joined and when they work.
 function drawStaff() {
+  askHr()
   const now = S.staff.filter((s) => !s.gone), gone = S.staff.filter((s) => s.gone)
   paint('staff-bar', [], () => [h('h1', {}, t('tab.staff')), gap(), btn([svg('plus', 15), t('staff.new')], () => openStaff(), 'accent', { id: 'new-staff' })])
   const line = (s) => h('tr', { 'data-person': s.id, class: s.gone ? 'dim' : '', onclick: () => openStaff(s) },
     h('th', { scope: 'row' }, h('button', { type: 'button', class: 'name', 'data-key': 'person' + s.id }, s.name), s.sample && tag(t('common.sample'))),
     h('td', {}, fullDay(s.joined)), h('td', {}, weekdaysText(s.weekdays)), h('td', { class: 'num' }, t('common.to', { from: s.starts, to: s.ends <= s.starts ? `${s.ends} ${t('common.next_day_short')}` : s.ends })), h('td', {}, s.last_day && fullDay(s.last_day)))
-  paint('people', [S.staff, U.gone], () => !S.staff.length ? h('div', { class: 'first' }, h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, sampleBtn())) : [
+  paint('people', [S.staff, U.gone, HR], () => !S.staff.length ? h('div', { class: 'first' }, h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, HR && btn(t('hr.bring'), openHr, 'accent', { id: 'open-hr' }), sampleBtn())) : [
+    hrNote(),
     h('div', { class: 'scroll' }, h('table', { class: 'table press' }, h('thead', {}, h('tr', {}, ['name', 'joined', 'weekdays', 'hours', 'last_day'].map((k) => h('th', { scope: 'col', class: k === 'hours' ? 'num' : '' }, t('staff.' + k))))),
       h('tbody', {}, now.map(line), U.gone && gone.map(line)))),
     gone.length > 0 && btn([h('span', { class: 'turn' + (U.gone ? ' on' : '') }, svg('right', 14)), t('staff.gone', { n: gone.length })], () => { U.gone = !U.gone; drawStaff() }, 'quiet small', { 'data-key': 'gone', 'aria-expanded': String(!!U.gone) })])

@@ -111,7 +111,7 @@
   "from": {
     "set": "Importe puesto a mano este mes",
     "hand": "Valor escrito a mano este mes",
-    "quote": "Valor leído de un mensaje sobre el trabajo",
+    "quote": "Valor leído de un mensaje o de Asistencia",
     "terms": "Condiciones salariales desde {month}",
     "rates": "Tasas desde {month}"
   },
@@ -238,7 +238,9 @@
     "slips_no_terms": "Sin condiciones salariales: {names}. Añádelas o quita a estas personas.",
     "export_nobody": "No hay empleados que exportar.",
     "review_nobody": "La nómina no tiene empleados: no hay nada que repasar.",
-    "no_review": "Aún no hay nada escrito. Pulsa primero «Redactar»."
+    "no_review": "Aún no hay nada escrito. Pulsa primero «Redactar».",
+    "take": "Esto ya se aplicó o ya no existe. Cierra la ventana y vuelve a abrirla.",
+    "no_attendance": "No hay nada leído de Asistencia. Vuelve a traerlo."
   },
   "frame": {
     "sample": "Estás viendo datos de ejemplo",
@@ -725,7 +727,10 @@
     "day_of": "Día {n}",
     "pay_next": "Se paga el mes siguiente",
     "prorate": "Prorrateo por días",
-    "check_times": "Revisión de factores"
+    "check_times": "Revisión de factores",
+    "title_take_hr": "Traer de Registro de personal",
+    "title_take_attendance": "Traer de Asistencia",
+    "matched": "misma persona que en Registro de personal (ingresó: {day})"
   },
   "slip": {
     "heading": "Recibo de nómina de {month}",
@@ -757,5 +762,42 @@
     "same": "El neto a pagar es igual que el mes pasado.",
     "first": "No hay nómina del mes pasado, así que no se ha comparado.",
     "left": "Puntos por revisar: {n}."
+  },
+  "hr": {
+    "note": "{n, plural, one {# persona no coincide con Registro de personal} other {# personas no coinciden con Registro de personal}}",
+    "look": "Ver",
+    "title": "Comparar con Registro de personal",
+    "help": "Esto es lo que no coincide con los empleados del plugin Registro de personal. Aquí solo cambia lo que elijas.",
+    "read_on": "Ahora no hay respuesta, así que se muestra lo leído el {date}.",
+    "new": "Nuevo empleado",
+    "change": "Distinto",
+    "who": "¿Quién es?",
+    "who_ask": "Aquí hay alguien con el mismo nombre. ¿Quién es?",
+    "pick": "Elige",
+    "as_new": "Alguien nuevo que aún no está aquí",
+    "joined_on": "ingresó el {date}",
+    "remember": "Se recordará como la misma persona.",
+    "all": "Elegir todos los nuevos y las diferencias",
+    "likely": "{n, plural, one {Emparejar # persona con el mismo nombre y fecha de ingreso} other {Emparejar # personas con el mismo nombre y fecha de ingreso}}",
+    "apply": "{n, plural, one {Aplicar a # persona} other {Aplicar a # personas}}",
+    "done": "{n, plural, one {Aplicado a # persona} other {Aplicado a # personas}}",
+    "bring": "Traer de Registro de personal",
+    "terms": "Indica las condiciones salariales de los nuevos después de añadirlos. Los importes nunca se intercambian."
+  },
+  "hours": {
+    "source": "Asistencia y vacaciones",
+    "take": "Traer de Asistencia",
+    "by": "Contado por el plugin Asistencia y vacaciones. El tiempo de más en un día laborable va a horas extra; el trabajo en un día libre, a trabajo en festivo.",
+    "until": "Hay registros hasta el {date}.",
+    "nothing": "Este mes no hay horas extra ni trabajo en días libres.",
+    "told": "{n, plural, one {Sin incluir: # persona} other {Sin incluir: # personas}}",
+    "told_hint": "Comprueba tú si afectan al pago. Las horas nocturnas no se cuentan porque no consta a qué hora fueron los descansos.",
+    "worked": "trabajó {time}",
+    "leave": "{n, plural, one {# día de vacaciones} other {# días de vacaciones}}",
+    "other_leave": "{n, plural, one {# día de otra ausencia} other {# días de otra ausencia}}",
+    "absent": "{n, plural, one {# día de falta} other {# días de falta}}",
+    "leave_worked": "{n, plural, one {trabajó # día de permiso} other {trabajó # días de permiso}}",
+    "nights": "{n, plural, one {# día con trabajo entre las 22:00 y las 6:00} other {# días con trabajo entre las 22:00 y las 6:00}}",
+    "missing": "{n, plural, one {# día sin contar por falta de hora} other {# días sin contar por falta de hora}}"
   }
 }

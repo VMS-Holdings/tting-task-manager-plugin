@@ -111,7 +111,7 @@
   "from": {
     "set": "本月直接填写的金额",
     "hand": "本月手动填写的数值",
-    "quote": "从工时消息中读取的数值",
+    "quote": "从工时消息或考勤中读取的数值",
     "terms": "{month}起适用的工资条件",
     "rates": "{month}起适用的费率"
   },
@@ -238,7 +238,9 @@
     "slips_no_terms": "有员工没有工资条件：{names}。请填写条件，或取消选择后再下载。",
     "export_nobody": "没有可导出的员工。",
     "review_nobody": "工资表中没有员工，没有可写的小结。",
-    "no_review": "还没有小结，请先点击“写小结”。"
+    "no_review": "还没有小结，请先点击“写小结”。",
+    "take": "该内容已应用或已不存在。请关闭窗口后重新打开。",
+    "no_attendance": "没有从考勤读取到内容。请重新导入。"
   },
   "frame": {
     "sample": "当前包含示例数据",
@@ -725,7 +727,10 @@
     "day_of": "{n} 日",
     "pay_next": "次月发薪",
     "prorate": "按天折算",
-    "check_times": "倍率检查"
+    "check_times": "倍率检查",
+    "title_take_hr": "从人事记录导入",
+    "title_take_attendance": "从考勤导入",
+    "matched": "与人事记录中为同一人（{day} 入职）"
   },
   "slip": {
     "heading": "{month}工资条",
@@ -757,5 +762,42 @@
     "same": "实发工资与上月相同。",
     "first": "没有上月的工资表，因此未作比较。",
     "left": "有 {n} 项需要确认。"
+  },
+  "hr": {
+    "note": "{n, plural, other {有 # 名员工与人事记录不一致}}",
+    "look": "查看",
+    "title": "与人事记录核对",
+    "help": "这里列出与人事记录插件中员工不一致的地方。只会更改你选中的内容。",
+    "read_on": "目前没有响应，显示的是 {date} 读取的内容。",
+    "new": "新员工",
+    "change": "有变化",
+    "who": "待确认",
+    "who_ask": "这里有同名员工。是哪一位？",
+    "pick": "请选择",
+    "as_new": "尚未录入的新员工",
+    "joined_on": "{date} 入职",
+    "remember": "将记为同一人。",
+    "all": "选择所有新员工和变化",
+    "likely": "{n, plural, other {匹配姓名和入职日期相同的 # 人}}",
+    "apply": "{n, plural, other {应用 # 人}}",
+    "done": "{n, plural, other {已应用 # 人}}",
+    "bring": "从人事记录导入",
+    "terms": "新员工的工资条件请在添加后填写。工资金额不会互相传递。"
+  },
+  "hours": {
+    "source": "考勤与年假",
+    "take": "从考勤导入",
+    "by": "由考勤与年假插件统计。工作日多出的时间计入加班，休息日的工作计入休息日加班。",
+    "until": "记录截至 {date}。",
+    "nothing": "本月没有加班或休息日工作。",
+    "told": "{n, plural, other {未填入的内容 # 人}}",
+    "told_hint": "请自行确认是否影响工资。由于没有记录休息的时刻，夜间时长未统计。",
+    "worked": "工作 {time}",
+    "leave": "{n, plural, other {年假 # 天}}",
+    "other_leave": "{n, plural, other {其他休假 # 天}}",
+    "absent": "{n, plural, other {缺勤 # 天}}",
+    "leave_worked": "{n, plural, other {休假日工作 # 天}}",
+    "nights": "{n, plural, other {有 22:00 至 06:00 工作的日子 # 天}}",
+    "missing": "{n, plural, other {缺少打卡时间而未统计 # 天}}"
   }
 }

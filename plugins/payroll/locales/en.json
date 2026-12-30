@@ -111,7 +111,7 @@
   "from": {
     "set": "Amount set by hand this month",
     "hand": "Value entered by hand this month",
-    "quote": "Value read from a message about work",
+    "quote": "Value read from a message or attendance",
     "terms": "Pay terms in effect from {month}",
     "rates": "Rates in effect from {month}"
   },
@@ -238,7 +238,9 @@
     "slips_no_terms": "No pay terms for: {names}. Add them or leave these people out.",
     "export_nobody": "There are no staff to export.",
     "review_nobody": "There are no staff in this payroll, so there is nothing to review.",
-    "no_review": "Nothing has been written yet. Click “Write review” first."
+    "no_review": "Nothing has been written yet. Click “Write review” first.",
+    "take": "This was applied already or is gone. Close the window and open it again.",
+    "no_attendance": "There is nothing read from attendance. Bring it again."
   },
   "frame": {
     "sample": "You are looking at sample data",
@@ -725,7 +727,10 @@
     "day_of": "Day {n}",
     "pay_next": "Paid the next month",
     "prorate": "Prorate by days",
-    "check_times": "Multiplier check"
+    "check_times": "Multiplier check",
+    "title_take_hr": "Bring from HR records",
+    "title_take_attendance": "Bring from attendance",
+    "matched": "same person as in HR records (joined {day})"
   },
   "slip": {
     "heading": "{month} payslip",
@@ -757,5 +762,42 @@
     "same": "Net pay is the same as last month.",
     "first": "There is no payroll for last month, so nothing was compared.",
     "left": "Things still to check: {n}."
+  },
+  "hr": {
+    "note": "{n, plural, one {# person differs from HR records} other {# people differ from HR records}}",
+    "look": "Take a look",
+    "title": "Compare with HR records",
+    "help": "This is what differs from the employees in the HR records plugin. Only what you pick is changed here.",
+    "read_on": "There is no answer right now, so this is what was read on {date}.",
+    "new": "New employee",
+    "change": "Different",
+    "who": "Who is it?",
+    "who_ask": "Someone here has the same name. Who is it?",
+    "pick": "Choose",
+    "as_new": "Someone new, not here yet",
+    "joined_on": "joined {date}",
+    "remember": "Remembered as the same person.",
+    "all": "Pick all new employees and differences",
+    "likely": "{n, plural, one {Match # person with the same name and hire date} other {Match # people with the same name and hire date}}",
+    "apply": "{n, plural, one {Apply for # person} other {Apply for # people}}",
+    "done": "{n, plural, one {Applied for # person} other {Applied for # people}}",
+    "bring": "Bring from HR records",
+    "terms": "Enter the pay terms of new employees after adding them. Pay amounts are never exchanged."
+  },
+  "hours": {
+    "source": "Attendance and leave",
+    "take": "Bring from attendance",
+    "by": "Counted by the Attendance and leave plugin. Extra time on a workday goes to overtime, work on a day off to holiday work.",
+    "until": "Records go up to {date}.",
+    "nothing": "There is no overtime or work on days off this month.",
+    "told": "{n, plural, one {Not entered: # person} other {Not entered: # people}}",
+    "told_hint": "Check for yourself whether these affect pay. Night hours are not counted, because the time of the breaks is not recorded.",
+    "worked": "worked {time}",
+    "leave": "{n, plural, one {# day of annual leave} other {# days of annual leave}}",
+    "other_leave": "{n, plural, one {# day of other leave} other {# days of other leave}}",
+    "absent": "{n, plural, one {# day absent} other {# days absent}}",
+    "leave_worked": "{n, plural, one {worked on # day of leave} other {worked on # days of leave}}",
+    "nights": "{n, plural, one {# day with work between 22:00 and 06:00} other {# days with work between 22:00 and 06:00}}",
+    "missing": "{n, plural, one {# day with a clock time missing, not counted} other {# days with a clock time missing, not counted}}"
   }
 }

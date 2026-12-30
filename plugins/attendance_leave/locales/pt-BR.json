@@ -501,6 +501,29 @@
     "gone": "Isto já foi apagado.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Não deu certo. Tente de novo.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "take": "Isto já foi aplicado ou não existe mais. Feche a janela e abra de novo."
+  },
+  "hr": {
+    "note": "{n, plural, one {# pessoa está diferente no Registro de pessoal} other {# pessoas estão diferentes no Registro de pessoal}}",
+    "look": "Ver",
+    "title": "Comparar com o Registro de pessoal",
+    "help": "Isto é o que está diferente dos funcionários do plugin Registro de pessoal. Aqui só muda o que você escolher.",
+    "read_on": "Sem resposta no momento, então este é o conteúdo lido em {date}.",
+    "new": "Novo funcionário",
+    "change": "Diferente",
+    "who": "Quem é?",
+    "who_ask": "Já há alguém com o mesmo nome aqui. Quem é?",
+    "pick": "Escolha",
+    "as_new": "Alguém novo que ainda não está aqui",
+    "joined_on": "admissão em {date}",
+    "remember": "Será lembrado como a mesma pessoa.",
+    "all": "Escolher todos os novos e as diferenças",
+    "likely": "{n, plural, one {Associar # pessoa com o mesmo nome e data de admissão} other {Associar # pessoas com o mesmo nome e data de admissão}}",
+    "apply": "{n, plural, one {Aplicar a # pessoa} other {Aplicar a # pessoas}}",
+    "done": "{n, plural, one {Aplicado a # pessoa} other {Aplicado a # pessoas}}",
+    "bring": "Trazer do Registro de pessoal",
+    "hours": "Os novos funcionários entram de segunda a sexta, das 9h às 18h. Se o horário for outro, altere depois.",
+    "call_it": "Nome a usar aqui"
   }
 }

@@ -1,0 +1,27 @@
+[
+  { "key": "c01", "cat": "basics", "art": "basics", "minutes": 25, "units": [
+    { "key": "start", "kind": "read", "group": "start" }, { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 5 },
+    { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "match", "one", "short", "order"] }, { "key": "task2", "kind": "task", "group": "do", "first": "me" }] },
+  { "key": "c02", "cat": "mail", "art": "mail", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "ai" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "many", "one", "order", "blank"] }] },
+  { "key": "c03", "cat": "mail", "art": "thread", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "short", "one", "match", "blank"] }] },
+  { "key": "c04", "cat": "doc", "art": "doc", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 5 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "order", "one", "many", "one"] }] },
+  { "key": "c05", "cat": "meeting", "art": "meeting", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "match", "one", "blank", "one"] }] },
+  { "key": "c06", "cat": "talk", "art": "talk", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "ai" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "many", "one", "short", "one"] }] },
+  { "key": "c07", "cat": "sheet", "art": "sheet", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 5 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "blank", "one", "match", "one"] }] },
+  { "key": "c08", "cat": "sales", "art": "sales", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "ai" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "order", "one", "many", "one"] }] },
+  { "key": "c09", "cat": "sales", "art": "copy", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "many", "one", "short", "one"] }] },
+  { "key": "c10", "cat": "account", "art": "account", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "blank", "one", "order", "one"] }] },
+  { "key": "c11", "cat": "tech", "art": "tech", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 5 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "order", "one", "match", "one"] }] },
+  { "key": "c12", "cat": "safety", "art": "safety", "minutes": 15, "units": [
+    { "key": "read", "kind": "read", "group": "learn" }, { "key": "steps", "kind": "steps", "group": "learn", "steps": 4 }, { "key": "task", "kind": "task", "group": "do", "first": "me" }, { "key": "test", "kind": "test", "group": "do", "q": ["one", "many", "one", "short", "one"] }] }
+]

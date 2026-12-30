@@ -1,0 +1,2264 @@
+{
+  "name": "AI Practice",
+  "description": "Follow tasks that look like your own work and learn what to write to AI. Try it right away, then hear your score and what to fix.",
+  "menu": "AI Practice",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to talk, grade, and make questions and courses. On automatic, the app picks the model."
+  },
+  "tab": {
+    "courses": "Courses",
+    "mine": "My learning",
+    "space": "Practice"
+  },
+  "cat": {
+    "title": "Work",
+    "basics": "Prompt basics",
+    "mail": "Email",
+    "doc": "Documents",
+    "meeting": "Meetings",
+    "talk": "Presentations",
+    "sheet": "Tables and numbers",
+    "sales": "Sales and marketing",
+    "account": "Accounting",
+    "tech": "How-to guides",
+    "safety": "Safety",
+    "made": "Made by me",
+    "count": "{name} ({n})"
+  },
+  "list": {
+    "first": "New here? Start with this task.",
+    "first_sub": "Write a reply to an upset customer played by AI.",
+    "first_go": "Try it now",
+    "search": "Find a course",
+    "sort": "Sort",
+    "by_date": "Date",
+    "by_name": "Name",
+    "asc": "Switch to ascending",
+    "desc": "Switch to descending",
+    "meta": "{cat} · {n, plural, one {# unit} other {# units}} · about {m} min",
+    "add": "Add {title}",
+    "added": "About {title}",
+    "added_say": "Added to My learning",
+    "none": "No courses match",
+    "none_sub": "Change the filters, or make a short course on this topic.",
+    "clear": "Clear filters",
+    "make": "Make a course on this"
+  },
+  "status": {
+    "none": "Not started",
+    "doing": "In progress",
+    "wait": "Being graded",
+    "done": "Done",
+    "failed": "Not passed"
+  },
+  "act": {
+    "start": "Start",
+    "resume": "Continue",
+    "again": "Review",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Copied",
+    "retry": "Try again",
+    "stop": "Stop",
+    "delete": "Delete",
+    "more": "Show more",
+    "less": "Show less",
+    "back": "Back",
+    "go_list": "Back to the list",
+    "send": "Send",
+    "saving": "Saving the file",
+    "saved_file": "Saved to your downloads folder as {name}",
+    "save_lost": "The app did not answer, so the file may not be saved. Check your downloads folder",
+    "save_failed": "It could not be saved. {why}"
+  },
+  "drawer": {
+    "order": "Unit order",
+    "any": "Any order",
+    "seq": "In order only",
+    "units": "{n, plural, one {# unit} other {# units}}",
+    "rule": "Finish every unit to complete",
+    "rule_made": "Read all 4 chapters to complete",
+    "enroll": "Add",
+    "leave": "Remove",
+    "leave_ask": "Remove {title}?",
+    "leave_body": "It’s only removed from My learning. What you did stays, and you can pick up again if you add it back.",
+    "delete_ask": "Delete {title}?",
+    "delete_body": "The course and everything you did in it will be deleted. This can’t be undone.",
+    "deleted": "Course deleted",
+    "left": "Removed from My learning"
+  },
+  "mine": {
+    "view": "View",
+    "grouped": "Group by work",
+    "fav": "Favorites only",
+    "status": "Status",
+    "all": "All",
+    "by_added": "Date added",
+    "fav_on": "Favorite {title}",
+    "score": "{n} points",
+    "empty": "No courses added yet",
+    "empty_sub": "Add a course and you can pick up here from where you left off.",
+    "go": "See courses",
+    "none": "No courses match the filters"
+  },
+  "sample": {
+    "load": "Fill with a sample",
+    "on": "Sample records are loaded",
+    "clear": "Remove sample",
+    "clear_ask": "Remove the sample?",
+    "clear_body": "Only the sample records are removed. What you did stays.",
+    "cleared": "Sample removed",
+    "loaded": "Sample added"
+  },
+  "learn": {
+    "toc": "Contents",
+    "toc_shut": "Hide contents",
+    "toc_open": "Show contents",
+    "prev": "Previous",
+    "next": "Next",
+    "skip": "Skip",
+    "last": "Finish unit",
+    "helper": "Helper",
+    "next_done": "Finish and go to the next unit",
+    "next_only": "Go to the next unit",
+    "lock_task": "Finish the task to move on",
+    "lock_test": "Pass the test to move on",
+    "lock_check": "Get the question right to move on",
+    "has_check": "Has a question",
+    "locked_unit": "Opens after you finish the unit before it",
+    "tip": "Move between units here",
+    "tip_body": "Use Previous and Next at the top. They stay in view, so there is no need to scroll.",
+    "finish": "Finish screen",
+    "gone": "This course was deleted",
+    "group": {
+      "start": "Getting started",
+      "learn": "Learn",
+      "do": "Try it"
+    }
+  },
+  "read": {
+    "good": "Good example",
+    "bad": "Weak example",
+    "check": "Quick question",
+    "right": "That’s right",
+    "wrong": "Not quite. Pick again",
+    "pick_again": "Pick again"
+  },
+  "steps": {
+    "start": "Start",
+    "restart": "Start over",
+    "intro": "Introduction",
+    "outro": "Summary",
+    "n": "Step {n}",
+    "prev": "Previous card",
+    "next": "Next card",
+    "why": "Why",
+    "example": "Write it like this"
+  },
+  "task": {
+    "scene": "Situation",
+    "todo": "Your task",
+    "prompt": "Ready-to-use prompt",
+    "goals": "Aim for",
+    "how": "How to hand in",
+    "try": "Try this prompt",
+    "resume": "Continue trying",
+    "fresh": "Start fresh",
+    "see_try": "See the last chat",
+    "ai_first": "AI plays {who} and speaks first",
+    "me_first": "Edit the prompt and send it first",
+    "choose": "Choose how to answer",
+    "by_chat": "Chat",
+    "by_chat_sub": "Hand in the chat you had",
+    "by_chat_off": "Finish a chat first",
+    "by_text": "Text",
+    "by_text_sub": "Write it yourself",
+    "by_text_draft": "Draft saved",
+    "by_file": "File",
+    "by_file_sub": "Up to 50 MB",
+    "pick_chat": "Choose a chat to hand in",
+    "mine": "Your answer",
+    "placeholder": "Write your answer here",
+    "saved": "Saved",
+    "saving": "Saving",
+    "left": "{n, plural, one {# character left} other {# characters left}}",
+    "file_drop": "Drop a file here or choose one",
+    "file_pick": "Choose a file",
+    "file_kinds": "Files that can be read: txt, md, csv, docx, pptx, xlsx, pdf",
+    "file_keep": "AI can’t read this file, so you grade it yourself",
+    "file_taking": "Receiving the file",
+    "file_change": "Another file",
+    "edit": "Change answer",
+    "again": "Do it again",
+    "history": "Earlier answers",
+    "history_row": "{at} · {state}",
+    "history_now": "Latest",
+    "history_more": "Show earlier ones",
+    "show_all": "Show all",
+    "show_less": "Show less",
+    "auto": "Time ran out, so your draft was handed in",
+    "grading": "Reading your answer",
+    "waiting": "Waiting to be graded",
+    "pass": "Passed",
+    "fail": "Not passed",
+    "score": "Score",
+    "no_score": "No score",
+    "comment": "Comment",
+    "by_me": "Graded by me",
+    "by_ai": "Graded by AI",
+    "regrade": "Grade again",
+    "regrade_ask": "Grade again?",
+    "regrade_body": "The score you gave will change.",
+    "grade": "Grade it myself",
+    "self": "Grade each aim myself",
+    "self_sub": "Choose for each aim and a score comes out",
+    "ai_said": "AI gave {n} points",
+    "grade_score": "Score (optional)",
+    "grade_comment": "Comment",
+    "grade_bad": "Only whole numbers from 0 to 100",
+    "graded": "Score saved",
+    "clash": "This answer was changed somewhere else",
+    "clash_mine": "Keep my text",
+    "clash_see": "See the other text",
+    "already": "There is already an answer. Sending makes a new one",
+    "sent": "Answer handed in"
+  },
+  "goal": {
+    "yes": "Yes",
+    "some": "Partly",
+    "no": "No"
+  },
+  "time": {
+    "set": "Set time",
+    "limit": "Time limit (minutes)",
+    "limit_hint": "Leave empty for no limit. Up to 600 minutes.",
+    "due": "Due date",
+    "due_time": "Time (optional)",
+    "ends": "Done when",
+    "ends_graded": "Graded",
+    "ends_sent": "Handed in",
+    "bad_limit": "Write a number from 1 to 600",
+    "bad_due": "This time has already passed",
+    "due_chip": "Due {at}",
+    "left": "{t} left",
+    "start": "Start the task",
+    "start_sub": "Once you start, {n} minutes run. Time goes on even if you leave.",
+    "over": "Time is up",
+    "over_body": "Nothing was handed in, so you did not pass.",
+    "restart": "Start again",
+    "past_due": "The due date has passed. You can change it in Set time."
+  },
+  "test": {
+    "total": "{n} questions in all · pass from 70%",
+    "start": "Start the test",
+    "resume": "Continue the test",
+    "prev": "Previous question",
+    "next": "Next question",
+    "choose": "Choose",
+    "write": "Write your answer",
+    "blank": "Word for the blank",
+    "up": "Move up",
+    "down": "Move down",
+    "many": "Choose all that apply",
+    "order": "Put them in order",
+    "passed": "Well done. You passed!",
+    "failed": "Almost there",
+    "done_at": "Finished {at}",
+    "again": "Take it again",
+    "save": "Save result",
+    "score": "Score",
+    "best": "Best score {n}%",
+    "mine": "Your answer",
+    "answer": "Correct answer",
+    "right": "Correct",
+    "wrong": "Wrong"
+  },
+  "finish": {
+    "done": "Course complete!",
+    "done_sub": "Use what you learned in your own work right away.",
+    "failed": "Some units are not passed yet",
+    "failed_sub": "One more try is enough. What you did before is still here.",
+    "score": "Course score {n}",
+    "what": "What would you like to do next?",
+    "to_failed": "Go to the unit to retry",
+    "next": "Next course",
+    "mine": "My learning",
+    "mine_sub": "See added courses",
+    "about": "About this course",
+    "about_sub": "Pick a unit again",
+    "learn_sub": "Make a short course on something new",
+    "drill_sub": "Answer questions on what you learned",
+    "role_sub": "Talk with someone different",
+    "story_sub": "Choose your way through"
+  },
+  "space": {
+    "title": "Practice",
+    "lead": "It’s fine to get things wrong here. Try anything.",
+    "note": "Only you see the scores. They don’t count toward courses.",
+    "role": "Role play",
+    "role_sub": "Rehearse reviews, negotiations and hard conversations.",
+    "role_go": "Make a role play",
+    "learn": "Learn",
+    "learn_sub": "Write what you’re curious about and get a short course.",
+    "learn_go": "Start learning",
+    "drill": "Questions",
+    "drill_sub": "Endless questions that match your level.",
+    "drill_go": "Answer questions",
+    "story": "Story",
+    "story_sub": "The story changes with what you choose.",
+    "story_go": "Step in",
+    "try": "Task chat",
+    "past": "Past practice",
+    "past_empty": "Finished practice gathers here",
+    "more": "Show more",
+    "score": "{n} points",
+    "mastery": "Mastery {n}%",
+    "progress": "{n}%",
+    "making": "Being made",
+    "live": "In progress",
+    "cut": "Interrupted",
+    "delete_ask": "Delete {title}?",
+    "delete_body": "The chat and the result will be deleted. This can’t be undone.",
+    "deleted": "Practice deleted",
+    "gone": "This practice was deleted"
+  },
+  "ask": {
+    "role": "What conversation will you practice today?",
+    "learn": "What would you like to learn?",
+    "drill": "What should the questions be about?",
+    "story": "What situation will you step into?",
+    "ph_role": "Write the conversation you want to practice",
+    "ph_learn": "Write a topic or attach a file",
+    "ph_drill": "Write a topic for the questions",
+    "ph_story": "Write a situation you want to try out",
+    "lucky": "Surprise me",
+    "interest": "Find by interest",
+    "interest_ph": "Write your job or interest",
+    "find": "Find",
+    "finding": "Looking for topics that fit",
+    "found_ready": "AI didn’t answer, so these come from the ready-made topics",
+    "file": "Attach a file",
+    "file_off": "Remove the file",
+    "way": "How to make it",
+    "way_brief": "Brief",
+    "way_deep": "In depth",
+    "way_custom": "Custom",
+    "custom": "Custom settings"
+  },
+  "prefs": {
+    "title": "Custom settings",
+    "goal": "Purpose and level",
+    "style": "How it is shown",
+    "me": "About me",
+    "aim": "Purpose",
+    "aim_core": "Just the core",
+    "aim_deep": "In depth",
+    "level": "Level",
+    "level_easy": "Beginner",
+    "level_mid": "Intermediate",
+    "level_high": "Advanced",
+    "start": "Approach",
+    "start_example": "Examples first",
+    "start_idea": "Ideas first",
+    "shape": "Format",
+    "shape_text": "Mostly text",
+    "shape_picture": "Mostly pictures",
+    "tone": "Tone",
+    "tone_easy": "Relaxed",
+    "tone_formal": "Formal",
+    "job": "Job (optional)",
+    "job_ph": "e.g. customer care at an online shop",
+    "extra": "Other wishes (optional)",
+    "extra_ph": "e.g. use many examples from small companies",
+    "saved": "Settings saved"
+  },
+  "play": {
+    "to_task": "To the task",
+    "to_space": "Practice",
+    "shut": "Hide details",
+    "open": "Show details",
+    "goals": "Goals",
+    "aims": "Aim for",
+    "scene": "Situation",
+    "roles": "Roles",
+    "intro": "About",
+    "me": "Me",
+    "me_role": "Me: {who}",
+    "ai_role": "AI: {who}",
+    "prompt": "Prompt",
+    "edit": "Change the situation",
+    "start": "Start chatting",
+    "start_sub": "Write back and forth and get answers right away",
+    "making": "Making the situation",
+    "input": "Write what you want to say",
+    "by_ai": "Made by AI",
+    "end": "End",
+    "end_ask": "You haven’t said anything yet. Leave?",
+    "end_body": "This chat closes without a result.",
+    "end_yes": "Leave",
+    "new": "New message",
+    "left": "{n, plural, one {# message left} other {# messages left}}",
+    "off": "This seems to be drifting from the goal. End it here?",
+    "go_on": "Keep going",
+    "unsent": "Not sent",
+    "resend": "Send again",
+    "slow": "This is taking a little longer",
+    "typing": "Writing an answer"
+  },
+  "edit": {
+    "title": "Change the situation",
+    "note": "Used for this chat only. The task text doesn’t change.",
+    "name": "Title",
+    "goals": "Goals (one per line, up to 5)",
+    "scene": "Situation",
+    "me": "My role",
+    "ai": "AI role",
+    "prompt": "Prompt",
+    "started": "This chat has already started",
+    "as_new": "Save as a new chat"
+  },
+  "result": {
+    "try_done": "Task chat finished",
+    "role_done": "Role play finished",
+    "story_done": "Story finished",
+    "again": "Do it again",
+    "score": "Chat score",
+    "story_score": "Story score",
+    "tab": "Result",
+    "log": "Transcript",
+    "save": "Save chat",
+    "submit": "Hand in this chat",
+    "submit_pass": "This score is enough to pass.",
+    "submit_low": "You pass from 70 points.",
+    "submit_sub": "You can hand in this chat as it is.",
+    "submitted": "You handed in this chat.",
+    "to_task": "Back to the task",
+    "analysis": "Analysis",
+    "good": "What went well",
+    "good_none": "Let’s fill this in next time",
+    "better": "What to improve",
+    "goals": "Each aim",
+    "waiting": "Preparing the result",
+    "no_words": "You haven’t said anything, so there is no score",
+    "retry": "Make the result again",
+    "topic": "Title",
+    "date": "Date",
+    "time": "Time spent",
+    "picks": "What I chose"
+  },
+  "drill": {
+    "mastery": "Mastery",
+    "how": "It starts at 20, goes up when you’re right and down when you’re wrong. As it goes up, the questions get harder.",
+    "hits": "{hits}/{total} correct",
+    "streak": "Streak {n}",
+    "go_on": "Continue",
+    "quit": "Stop here",
+    "ready": "Ready-made question",
+    "making": "Making a question",
+    "right": "Correct"
+  },
+  "story": {
+    "step": "{n}/6",
+    "making": "Making the scene",
+    "finish_here": "Finish here",
+    "end": "End",
+    "end_ask": "You haven’t chosen anything yet. Leave?"
+  },
+  "made": {
+    "chapters": "Chapters",
+    "quiz": "Quiz",
+    "quiz_sub": "Check what you learned",
+    "quiz_title": "Check what you learned",
+    "quiz_lock": "Opens when all chapters are ready",
+    "extras": "Extras",
+    "task": "Try a task",
+    "task_sub": "Do it yourself on this topic",
+    "making": "Being made",
+    "failed": "Couldn’t be made",
+    "remake": "Make again",
+    "next": "Next chapter",
+    "to_quiz": "Go to the quiz",
+    "right": "Correct",
+    "done_high": "You know this very well!",
+    "done_mid": "You’re nearly there.",
+    "done_low": "Read it once more and try again.",
+    "score": "Quiz score",
+    "again": "Take it again",
+    "remake_ask": "Make this chapter again?",
+    "remake_body": "The text here will be replaced by a new one."
+  },
+  "helper": {
+    "title": "Helper",
+    "clear": "Clear",
+    "close": "Close the helper",
+    "start": "How can I help with this unit?",
+    "simple": "Explain it simply",
+    "short": "Sum it up",
+    "quiz": "Give me a question",
+    "input": "Ask about this unit",
+    "short_unit": "There isn’t enough text here to help with",
+    "again": "Try again",
+    "more": "One more",
+    "check": "Check",
+    "width": "Change the helper’s width"
+  },
+  "ai": {
+    "down": "AI isn’t answering.",
+    "chat": "Your chat is saved.",
+    "copy_prompt": "Copy the prompt",
+    "paste": "Paste a chat you had",
+    "score": "Your answer has been received.",
+    "topic": "The topic you wrote is still here.",
+    "ready_task": "Do a ready-made task",
+    "ready_course": "See ready-made courses",
+    "drill": "Going on with ready-made questions.",
+    "helper": "You can still read, hand in tasks and take tests.",
+    "chapter": "You can read the chapters made so far.",
+    "story": "What you chose is saved.",
+    "cut": "The app closed, so it was interrupted."
+  },
+  "notice": {
+    "made": "Your course “{title}” is ready",
+    "auto": "Time ran out, so your draft for “{title}” was handed in"
+  },
+  "card": {
+    "delete_course": "Delete a course you made",
+    "delete_practice": "Delete past practice",
+    "clear_sample": "Remove the sample",
+    "regrade": "Change the score I gave",
+    "name": "Name",
+    "subs": "Answers deleted with it",
+    "talks": "Chats deleted with it",
+    "count": "How many",
+    "now": "Score now",
+    "then": "New score",
+    "by_ai": "AI grades it again",
+    "more": "{n} more"
+  },
+  "error": {
+    "nothing": "Write something first.",
+    "too_long": "This is too long. Shorten it a little.",
+    "storage": "It couldn’t be saved on this computer. Try again.",
+    "failed": "Something went wrong. Try again.",
+    "retry": "Try again",
+    "gone": "It was deleted or doesn’t exist.",
+    "started": "This chat has already started.",
+    "over": "This chat has already ended.",
+    "locked": "Finish the unit before this one first.",
+    "past_due": "The due date has passed. You can change it in Set time.",
+    "bad_value": "Please check what you entered.",
+    "file_big": "The file is too big.",
+    "file_kind": "This file can’t be read. Attach a txt, md, docx, pptx or pdf file.",
+    "file_empty": "No text was found in this file.",
+    "busy": "This is already under way. Please wait a moment.",
+    "no_goals": "Write at least one goal.",
+    "file_wait": "The file didn’t arrive. Choose it again."
+  },
+  "course": {
+    "c01": {
+      "title": "Your first prompt in four parts",
+      "about": "If all you tell AI is “write a notice”, you get something that has nothing to do with your company. In this course you learn to split a request into four parts: role, situation, task and format. You build one health check reminder part by part and watch the answer change. Then you hand over a floor repair notice yourself, point out what’s missing and ask again. In the last task you have AI ask you questions first, so you find what you left out.",
+      "find": "prompting, prompt engineering, basics, beginner, getting started, announcement, notice, chatbot, generative, instructions, role",
+      "finish": "From now on, when an answer misses the mark, start by checking which of the four parts was empty.",
+      "start": {
+        "title": "Why one-line requests go wrong",
+        "p1": "“Write an announcement for next week’s workshop.” Send that one line and you get text right away. But read it and the date is blank, the location is “to be announced”, and there are three lines of pleasantries your team would never use. If it takes ten minutes to fix, you might as well have written it yourself.",
+        "p2": "AI doesn’t know about the note on your desk or what was said in yesterday’s meeting. It fills those gaps with the wording of announcements everywhere. So what you get isn’t exactly wrong. It would suit anyone, which is why it isn’t good enough to send to your team.",
+        "p3": "To close the gaps, write four parts: who AI should write as (role), what is going on (situation), what you want done (task), and what the result should look like (format). Think of a recent AI answer you had to rewrite heavily. Find which of the four parts was empty, and you’ll see what to add to your next request.",
+        "good": "You’re an office manager who writes internal announcements. We have a workshop next Thursday at 2 pm in the second-floor meeting room, and 12 new hires are coming for the first time. They need to bring a laptop. Write the announcement for them. Put the date, the place and what to bring on separate lines, and keep it to six lines in all.",
+        "bad": "Write a nice announcement for next week’s workshop.",
+        "check": {
+          "ask": "You only said “Write a workshop announcement”, and the result didn’t suit your team. What is the main reason?",
+          "a": "AI didn’t know the date or who would read it",
+          "b": "The request wasn’t worded politely enough for AI",
+          "c": "Announcements are a hard kind of text for AI",
+          "d": "The same request wasn’t sent several times",
+          "why": "AI only knows what you write down. Without the date, the place and the readers, it fills the gaps with an announcement you could find anywhere."
+        }
+      },
+      "read": {
+        "title": "What goes in each part",
+        "p1": "The role says whose eyes AI should look through. “You’re a supply clerk who keeps track of stock” is enough, and there’s no need to add an impressive career. The situation holds dates, numbers, readers and anything already decided. Give one task at a time, and describe the format in a way you can count, such as the number of lines or the columns of a table.",
+        "p2": "Each part does a different job. The role sets the tone and the wording, and the situation sets the content. If the task is really three, as in “summarize this, translate it and give it a title”, it’s hard to tell which one went wrong. If the format is just “short”, you may get five lines or twenty. Say “five lines” and you can count right away whether it’s right.",
+        "p3": "To use this in your own work, pick one request you make often and write it down in four lines. For a weekly stock alert, the role and format stay the same and only the numbers in the situation change. When an answer falls short, don’t rewrite everything. Fix the part that was lacking and send it again.",
+        "good": "You’re a supply clerk who keeps track of stock. We have 3 boxes of printer paper left and use 1 box a day. We need 10 more boxes by Thursday. Write an email asking the purchasing team to order them. One subject line and four lines of text, and be sure to include the quantity and the date we need them.",
+        "bad": "We’re running low on paper. Write a short, professional email about it.",
+        "check": {
+          "ask": "Which request sets the format of the result most clearly?",
+          "a": "Write one subject line and four lines of text",
+          "b": "Write it neatly and don’t make it too long",
+          "c": "Keep it concise so that busy people can read it easily",
+          "d": "Make it look good, as if a professional wrote it",
+          "why": "You can count lines in the text you get. “Neat” and “concise” bring a different length to mind for each person, so you can’t tell whether the result is right."
+        }
+      },
+      "steps": {
+        "title": "Fill in the four parts, one by one",
+        "intro": "You’ll finish one health check reminder in five messages. Send them in order in the same chat so that each one builds on the last. Change what’s in the brackets to fit your work.",
+        "s1": {
+          "do": "Give the role in one line.",
+          "why": "Once it’s clear who is writing, the tone and wording follow.",
+          "prompt": "You’re an [HR coordinator] at a [company with 150 employees], and you often write announcements for the company chat. Let’s write one together. Don’t write anything yet. Wait until I tell you the situation."
+        },
+        "s2": {
+          "do": "Describe the situation with facts only.",
+          "why": "Without dates and numbers, AI leaves blanks or makes them up.",
+          "prompt": "Here’s the situation.\n- Sign-up for the health check is open until [November 20]\n- [47] of our 150 people haven’t signed up yet\n- They sign up with [the form on the company intranet], and it takes 3 minutes\n- After the deadline it will be [hard to get a check-up this year]"
+        },
+        "s3": {
+          "do": "Narrow it down to one task.",
+          "why": "With just one task, you know where to fix things if the result is off.",
+          "prompt": "Write a reminder for the [47] people who haven’t signed up yet. It has one goal: to get the reader to [send in the form today]."
+        },
+        "s4": {
+          "do": "Set a format you can count.",
+          "why": "“Short” means something different to everyone, but five lines is five lines.",
+          "prompt": "Cut the reminder down to five lines. Put [the sign-up deadline] in the first line and [where to sign up] in the second. Don’t use exclamation marks or emoji."
+        },
+        "s5": {
+          "do": "Point to the one thing that’s off and ask again.",
+          "why": "If you only say “write it again”, the good lines change too.",
+          "prompt": "The line about [what happens after the deadline] sounds like a threat. Keep the facts and make just that line calmer. Don’t change the other lines."
+        },
+        "outro": "You filled in the role, situation, task and format, then fixed the one spot that was off. Join the first four messages into one and save it. Next time, you only need to change the situation."
+      },
+      "task": {
+        "title": "A notice about the third-floor repair",
+        "scene": "You’re the office manager at a company of 80 people. The third floor is getting new flooring next week, and 30 people have to move for two days. The notice has to go up today, and all you have is a hastily written note.",
+        "todo": "Fill in the parts missing from the prompt, send it and get a draft. Then point out at least one thing that’s lacking and ask again.",
+        "prompt1": "I work on the [office management team] and need to post a notice for our staff. Here are the notes I jotted down.\n\nNotes\n- Third-floor flooring work, next Thursday and Friday\n- The 30 people on the third floor will use the fifth-floor training room for two days. No assigned seats\n- Take laptops along, leave monitors behind\n- Clear desks by 6 pm on Wednesday. Put anything left in a box with your name on it\n- The third-floor printer will be out of use. Use the one on the fourth floor\n- It may be noisy. The fourth floor needs a separate notice\n- Questions go to the office management team, ext. 214",
+        "prompt2": "Write a notice from these notes. Don’t make up anything that isn’t in them.",
+        "prompt3": "When you’re done, list separately [anything in the notes that you left out of the notice].",
+        "g1": "Give a role",
+        "g2": "Describe the situation",
+        "g3": "Narrow it down to one task",
+        "g4": "Set the format of the result",
+        "g5": "Point out what’s lacking and ask again",
+        "how": "Hand in your finished chat as it is, or write out the prompts you sent and what you said when you asked again. You’re graded on whether you filled in the four parts and pointed out what was lacking, not on how polished the notice is.",
+        "me": "Office manager",
+        "ai": "Assistant helping with the notice"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You want AI to draw up a training schedule for new hires. Which of these belongs in the situation part?",
+          "a": "Eight new hires all start in the same week",
+          "b": "You’re an HR coordinator in charge of training",
+          "c": "Put it in a table with one row for each day",
+          "d": "Plan the training sessions for the first week",
+          "why": "How many people come and when is what’s going on now, so it’s the situation. “You’re an HR coordinator” is the role, “put it in a table” is the format, and “plan the training sessions” is the task."
+        },
+        "q2": {
+          "ask": "Match each part with the words that belong in it.",
+          "l1": "Role",
+          "r1": "You’re a trainer who teaches store staff",
+          "l2": "Situation",
+          "r2": "Half of last month’s 32 returns had damaged packaging",
+          "l3": "Format",
+          "r3": "Write it as five numbered lines",
+          "why": "The role is whose eyes to look through, the situation is what has happened, and the format is what the text should look like. A number doesn’t always mean format."
+        },
+        "q3": {
+          "ask": "“Summarize this report, translate it into Spanish and come up with a title for the presentation.” What’s the best way to fix this request?",
+          "a": "Ask for the summary, check it, then ask for the next",
+          "b": "Add that all three should be done very carefully",
+          "c": "Send the same request once more in Spanish",
+          "d": "Leave out the report and send only a short list of tasks",
+          "why": "If the summary is wrong, the translation and the title will be wrong too. Check each one before moving on, and there’s only one place to fix."
+        },
+        "q4": {
+          "ask": "AI wrote a notice that runs to twenty lines and leaves out the sign-up deadline. Write one or two sentences asking it to try again.",
+          "words": "two lines|three lines|four lines|five lines|six lines|seven lines|eight lines|ten lines|2 lines|3 lines|4 lines|5 lines|6 lines|7 lines|8 lines|0 lines|few lines|fewer lines|less lines|many lines|of lines|line count|lines or|one line|sentence|shorten|shorter|short|cut it|cut down|cut this|trim|brief|concise|condense|length|words|too long|half:1 / deadline|date|due|november|nov 2|nov. 2|11/20|cutoff|cut-off|last day|by when|closes|closing|sign up by:1 / as you see fit|up to you|make it better|write it better|do it better|do better|make it good|make it nice:-1",
+          "model": "Cut it down to five lines, and put the sign-up deadline, November 20, in the first line.",
+          "why": "You need to point out both problems. Give the length as a number of lines and say where the missing detail should go, and it can be fixed in one try."
+        },
+        "q5": {
+          "ask": "A draft falls short and you want AI to try again. Put the steps in order.",
+          "s1": "Read the draft to the end",
+          "s2": "Find which of the four parts was lacking",
+          "s3": "Fix only that part and send it again",
+          "s4": "Check the fixed spot in the new draft",
+          "why": "You have to read it to see what’s lacking, and find the part before you can fix it. You’re done once you’ve checked the new draft."
+        }
+      },
+      "task2": {
+        "title": "Ask again, with questions first",
+        "scene": "You posted the notice about the third-floor work, and the fourth floor wrote back, “What are we supposed to do?” Your first request left them out. This time you ask for a notice to the fourth floor, and have AI ask about what it doesn’t know first.",
+        "todo": "Tell AI to ask its questions before it writes, answer them, then get the notice. Fill in the four parts too. If you don’t know an answer, say it hasn’t been decided yet.",
+        "prompt1": "I work on the [office management team], and this time I need to send a notice to the [25 people on the fourth floor]. This is all that’s been decided so far.\n\nNotes\n- Third-floor flooring work next Thursday and Friday\n- The noise may reach the fourth floor\n- The 30 people from the third floor will share the fourth-floor printer for two days",
+        "prompt2": "Write a notice from these notes. If something hasn’t been decided, don’t fill it in as if you knew.",
+        "prompt3": "When you’re done, list [what the office management team still needs to check] in three lines or fewer.",
+        "g1": "Give a role",
+        "g2": "Describe the situation",
+        "g3": "Narrow it down to one task",
+        "g4": "Set the format of the result",
+        "g5": "Have AI ask first when it doesn’t know",
+        "how": "Hand in your finished chat as it is, or write out the prompts you sent and how you answered the questions. You’re graded on whether you filled in the four parts and had AI ask before writing.",
+        "me": "Office manager",
+        "ai": "Assistant helping with the notice"
+      }
+    },
+    "c02": {
+      "title": "Replying to an upset customer",
+      "about": "With an angry customer’s email in front of you, it’s hard to know what to write first. In this course you learn an order that works: acknowledge the trouble, ask for what you need, and make a promise with a date. Then you put it to use right away, trading emails with AI in the role of the upset customer. A vague answer won’t satisfy this customer, who will ask again. A short test at the end checks what you learned.",
+      "find": "e-mail, mail, customer service, customer support, complaint, refund, delivery, shipping, apology, angry, inbox",
+      "finish": "Next time an angry email arrives, start by writing down a time you can keep.",
+      "read": {
+        "title": "What to write first to an angry email",
+        "p1": "If you hand AI an angry email and only say “write a reply”, you get something long and polite that promises nothing. That’s because AI doesn’t know why the customer is angry or what you can do about it. So start with the situation: what went wrong and how many times, when the customer needs it, and what you can do today.",
+        "p2": "A customer who gets a reply full of apologies will only ask, “So when is it coming?” Tell AI what you can do and by when, and it writes a promise instead of more apologies. Leave that blank and it will hide behind “we will handle this promptly”, or make up a date you can’t keep.",
+        "p3": "To use this in your own work, change just the line “the delivery was late twice”. Maybe a refund is a week behind, a question went unanswered for three days, or the wrong color arrived. And always include a time you can keep. If you can’t have an answer today, even “I’ll get back to you tomorrow at 11 am” will do.",
+        "good": "A customer is upset because their desk delivery has been late twice. They’re moving on Saturday and want it before then. Apologize first, then say I’ll check with the warehouse and call by 3 pm today. Keep it to five sentences.",
+        "bad": "A customer is angry. Write a good reply.",
+        "check": {
+          "ask": "You’re asking AI to write a reply to an upset customer. What should you always include?",
+          "a": "A time for a promise you can keep",
+          "b": "The customer’s name, address and phone number",
+          "c": "The full text of the company’s delivery policy",
+          "d": "How many similar complaints you’ve had so far",
+          "why": "A customer can wait if there’s a time you’ll keep. An address and phone number aren’t needed to write the reply, so it’s better not to share them."
+        }
+      },
+      "steps": {
+        "title": "Build a reply prompt step by step",
+        "intro": "You’ll ask for a reply to a customer whose delivery was late twice, in four messages. Send them in order in the same chat, and change what’s in the brackets to fit your work.",
+        "s1": {
+          "do": "Share the situation and the customer’s email.",
+          "why": "AI doesn’t know what happened before. It knows only what you write.",
+          "prompt": "I handle customer care at [an online furniture store]. The delivery of a [desk] has been late twice, and the customer is moving [this Saturday]. Here’s the email they sent. Don’t write a reply yet.\n\n“It didn’t come again. Last week you told me it would be here for sure. Just tell me whether it’s coming before Saturday or not.”"
+        },
+        "s2": {
+          "do": "Say what you can do.",
+          "why": "If you don’t, AI makes up promises you can’t keep.",
+          "prompt": "There are two things I can do.\n- Check with the warehouse and call by [3 pm today]\n- [If it can’t arrive before Saturday, send it to the new home]\nDon’t promise anything else."
+        },
+        "s3": {
+          "do": "Set the tone and length, and get a draft.",
+          "why": "Someone who’s upset has no patience for a long email.",
+          "prompt": "Now write the reply in five sentences or fewer. The first sentence is an apology, and the last gives [the time I’ll be in touch next]. Keep it polite and plain, and don’t go on about why it was late."
+        },
+        "s4": {
+          "do": "Have AI read it through the customer’s eyes.",
+          "why": "Answer what they’d ask next, and you save a round of emails.",
+          "prompt": "Read this reply as the customer who receives it. If there’s anything you’d still want to ask, list up to two things. If you don’t know an answer, don’t make it up. Ask me."
+        },
+        "outro": "The situation, what you can do, the tone and length, then a second read: that’s how the reply came together. Before you send it, check once more that you can keep the time you promised."
+      },
+      "task": {
+        "title": "Reply about a delivery that’s late twice",
+        "scene": "You handle customer care at an online furniture store. A customer who ordered a desk has sent an angry email, because the delivery has been pushed back twice. Your goal is to win back enough trust that they’ll wait.",
+        "todo": "Have AI play the upset customer. Trade two or three emails and get as far as a promise.",
+        "prompt1": "You’re a customer who ordered [a desk] from [an online furniture store]. The delivery has been pushed back twice, and you’re upset because you’re moving this Saturday. Your order number is 4021. Give it only when I ask.",
+        "prompt2": "Don’t calm down too easily, and if my answer is vague, ask again. Say only two or three sentences at a time.",
+        "prompt3": "When the conversation is over, tell me what I did well in my replies and what to fix, with example sentences.",
+        "g1": "Acknowledge the trouble first",
+        "g2": "Ask for the details you need",
+        "g3": "Say what you can do instead of making excuses",
+        "g4": "Make a promise with a date",
+        "g5": "Set the next contact",
+        "how": "Hand in the chat you had as it is, or write out the reply you would send the customer. You’re graded on how well you met the five aims.",
+        "me": "Customer care at an online furniture store",
+        "ai": "Upset customer",
+        "opening": "My desk didn’t come again. Last week you told me it would be here this week for sure. I’m moving on Saturday. When on earth is it coming?"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re replying to a customer who’s upset about a delivery that was late twice. Which first line works best?",
+          "a": "I’m sorry we broke our promise to you twice.",
+          "b": "Your delivery is delayed because of a problem at our warehouse.",
+          "c": "We have many orders and are sending them out in turn.",
+          "d": "Thank you for getting in touch. Please wait a moment.",
+          "why": "Acknowledge the trouble first, and the customer is ready to hear what comes next. Start with the reason and it sounds like an excuse."
+        },
+        "q2": {
+          "ask": "You’re finding out when a late delivery will arrive. Choose everything you need to ask the customer.",
+          "a": "The order number",
+          "b": "Which days they can receive it",
+          "c": "Why they’re moving",
+          "d": "How upset they are right now",
+          "why": "You need the order number to check with the warehouse, and the days they can receive it to make a new promise. Asking the rest wouldn’t change your answer."
+        },
+        "q3": {
+          "ask": "You don’t know the delivery date yet, but AI wrote “We’ll get it to you by tomorrow for sure” in the reply. What’s the best way to fix it?",
+          "a": "Change it to “I’ll check and call you by 3 pm today”",
+          "b": "Soften it to “We’ll send it to you as soon as we possibly can”",
+          "c": "Send it as it is, and apologize again if it’s late",
+          "d": "Take out the date and add two more lines of apology",
+          "why": "You may not know the delivery date, but you can keep a time to check and call. “As soon as we can” doesn’t tell the customer how long to wait."
+        },
+        "q4": {
+          "ask": "Put the steps for sorting out a late delivery in order.",
+          "s1": "Admit the delay and apologize",
+          "s2": "Ask for the order number and check with the warehouse",
+          "s3": "Promise a delivery date based on what you found",
+          "s4": "Get in touch on the day to make sure it arrived",
+          "why": "The apology has to come first for the customer to answer your questions. Promise a date only after you’ve checked, so you don’t break your word a third time."
+        },
+        "q5": {
+          "ask": "Before you explain why it’s late, open your reply with words that ____ the customer’s trouble.",
+          "accept": "acknowledge|recognize|recognise|admit|understand|accept|validate|empathize with|empathise with|sympathize with|sympathise with|apologize for|apologise for|are sorry for|address|own|show understanding of|show empathy for|respect|note|regret|acknowledges|acknowledged|appreciate|express regret for|say sorry for",
+          "why": "Words that acknowledge the trouble come first, such as “It must be frustrating to have this late twice.” The reason can wait. A short answer is enough when the customer asks."
+        }
+      }
+    },
+    "c03": {
+      "title": "Shorten long emails and change the tone",
+      "about": "Hand over a ten-email thread with just “summarize this”, and the one thing that needs deciding can get lost. In this course you learn to give the full thread and to set the reader, the number of lines and what must stay. You cut four emails about a delivery date down to three lines, and change the tone separately after that. In the task you report to your manager on ten emails where the date and the price changed along the way. Having AI check the short version against the thread is part of the job.",
+      "find": "e-mail, mail, summary, summarize, thread, tone, polite, shorten, rewrite, update, reply",
+      "finish": "When you shorten a long email, write three things first: who reads it, how many lines, and what must stay.",
+      "read": {
+        "title": "The thread, the reader, what must stay",
+        "p1": "When you ask for a long thread to be shortened, paste in all of it, and say who will read it, how many lines you want and what can’t be left out. If ten emails went back and forth, paste them in order from the very first. Give only the last one and AI has no way of knowing about a date that moved or a decision that was reversed.",
+        "p2": "What should stay depends on who reads it. A manager wants to know what to decide and by when, while the warehouse wants the quantity and the arrival date. If you don’t name the reader, AI trims everything evenly. Then the one line your manager has to act on gets buried among the pleasantries.",
+        "p3": "In your own work, note about three things you can’t do without, such as “the decision, the deadline, the amount”. Change the tone only after the content has been cut down. If you ask for both at once, a number can vanish while the tone is being polished and you may not notice. Before you send it, check at least the dates and numbers against the thread. “By Friday” may have blurred into “this week”.",
+        "good": "I’m going to brief my manager on the six emails below in three lines. Put the decision to make in the first line, the deadline in the second and the amount in the third. Don’t add anything that isn’t in the emails. If dates differ, use the one from the later email and note that it changed.",
+        "bad": "This email is too long. Just summarize the main points.",
+        "check": {
+          "ask": "To shorten a ten-email thread, you gave AI only the last email. What is likely to go wrong?",
+          "a": "AI won’t know about decisions that changed midway",
+          "b": "AI will refuse to summarize because the text is too short",
+          "c": "The summary will end up sounding far too stiff",
+          "d": "The names of all the senders will be changed",
+          "why": "The last email often says just “I’ll do as you said.” What was said is in the emails before it."
+        }
+      },
+      "steps": {
+        "title": "Four emails into three lines",
+        "intro": "You’ll cut four emails about a delivery date down to three lines for your manager. Shorten the content first, then change the tone, and check it against the thread at the end.",
+        "s1": {
+          "do": "Give the whole thread, from start to end.",
+          "why": "AI needs the earlier emails to see what changed.",
+          "prompt": "Below are four emails between me and [our supplier, Larkfield Packaging]. Don’t shorten them yet. Just point out what changed from the start.\n\n1. Larkfield: We’ll send the 2,000 boxes on May 8.\n2. Me: Our event is on May 10, so we need them by the 8th at the latest.\n3. Larkfield: Printing is behind, so only 1,200 will be ready on the 8th. We’ll send the other 800 on the 12th. If you want them all at once, it’ll be the 12th.\n4. Me: We’ll decide on our side and let you know by tomorrow morning."
+        },
+        "s2": {
+          "do": "Set the reader, the lines and what must stay.",
+          "why": "Your manager wants to know what to decide, not who said what.",
+          "prompt": "Now cut it down to three lines for [my manager], who is hearing about this for the first time. Be sure to keep [that we need to decide whether to take them in two deliveries, the date of the event and when we owe an answer]. One sentence per line."
+        },
+        "s3": {
+          "do": "Keep the content and change only the tone.",
+          "why": "Do it separately, and you’ll notice if something drops out.",
+          "prompt": "Keep the content as it is and change only the tone. It’s [a quick update I’ll send by chat], so skip the salutation, and keep it polite and plain."
+        },
+        "s4": {
+          "do": "Have AI check it against the thread.",
+          "why": "One wrong date or quantity, and you have to report all over again.",
+          "prompt": "Next to each date and quantity in the three lines, put the number of the email it came from. If anything isn’t in the emails, take it out and tell me what you removed."
+        },
+        "outro": "The thread, the reader and what must stay, the tone, then the check: that’s how the three-line update came together. Look up just the numbered dates and quantities in the thread, and you can send it with confidence."
+      },
+      "task": {
+        "title": "Ten emails, three lines for your manager",
+        "scene": "You’re the operations coordinator in charge of a company event. You’ve traded ten emails with a venue to book a room, and the date and price changed along the way. Your manager, who is out of the office, wrote, “Send me a quick note on where this stands.”",
+        "todo": "Replace “short, main points only” with the reader, the number of lines and what must stay, then get a three-line update. Have AI check it against the thread too.",
+        "prompt1": "I’m [the operations coordinator in charge of a company event]. Below are my emails with Rachel Moore at [the venue, Alder Hall].\n\n1. Me: We’d like to book a large room for 120 people on the evening of June 18. How much is it?\n2. Rachel: The large room on the 18th is $2,200. Chairs and a microphone are included.\n3. Me: Our budget is $2,000. Is there any way to make that work?\n4. Rachel: If you move to the 19th, I can do $1,900. You can have the room from 5 pm.\n5. Me: I’ll check here whether the 19th works and let you know.\n6. Me: We’ve settled on the 19th. But we’d like to get in at 4 pm to set up.\n7. Rachel: From 4 pm it’s $100 more, so $2,000.\n8. Me: Great. Can we bring in food?\n9. Rachel: Boxed meals are fine, but nothing that needs a flame. Also, we need a $600 deposit by this Friday to confirm the booking. After that, the room goes to another group.\n10. Me: I’ll get the deposit approved and be in touch.",
+        "prompt2": "Give me a short summary of these emails, main points only.",
+        "prompt3": "When that’s done, change it to [a tone I can paste straight into chat].",
+        "g1": "Give the full thread",
+        "g2": "Say who will read it",
+        "g3": "Set the length",
+        "g4": "List what can’t be left out",
+        "g5": "Have AI check it against the thread",
+        "how": "Hand in your finished chat as it is, or write out the prompts you sent and the final three lines. You’re graded on what you set before shortening, and on whether you had the result checked against the thread.",
+        "me": "Event operations coordinator",
+        "ai": "Assistant sorting out the emails"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re sending an email summary to a manager who will approve the cost. Which request is written best?",
+          "a": "Give the decision, amount and deadline in three lines",
+          "b": "Shorten it well so that nothing important is missing",
+          "c": "Summarize the emails in order, with one line for each one",
+          "d": "Sum up just the main points so that anyone can follow",
+          "why": "To approve it, a manager needs to know what to decide, how much it costs and by when. If you just say “main points”, AI has to guess what they are."
+        },
+        "q2": {
+          "ask": "You want AI to shorten a long email thread with a client. Write two things to tell AI along with the thread itself.",
+          "words": "who will read|who’ll read|who'll read|who is reading|who’s reading|who's reading|who reads|who is going to read|reader|audience|who it is for|who it’s for|who it's for|who will get|who will receive|who gets|who will see|recipient|manager|my boss|the boss:1 / how long|how short|length|two lines|three lines|four lines|five lines|six lines|seven lines|eight lines|ten lines|2 lines|3 lines|4 lines|5 lines|6 lines|7 lines|8 lines|0 lines|few lines|fewer lines|less lines|many lines|of lines|line count|lines or|sentences|word count|word limit|how many words|size:1 / what to keep|what must stay|must stay|has to stay|must keep|must include|must be included|what to include|what can’t be|what can't be|not be left out|not leave out|important details|decision|the amount|amounts|price|date|due|key facts:1 / purpose|used for|use it for|what it is for|what it’s for|what it's for|where it will|where i will|where i’ll|where i'll|the goal:1 / tone|formal|style|polite:1",
+          "model": "Who will read it, and how many lines it should be.",
+          "why": "Any two of these will do: the reader, the length, what must stay, and what it’s for. With them, AI doesn’t have to guess what to throw out."
+        },
+        "q3": {
+          "ask": "You’re about to send a client an email that AI shortened. What should you check against the thread first?",
+          "a": "Dates, amounts and quantities",
+          "b": "Sentence length and number of lines",
+          "c": "Spelling and punctuation",
+          "d": "The salutation and the closing",
+          "why": "One wrong date or amount changes what was agreed. Tone and spelling can wait until after that."
+        },
+        "q4": {
+          "ask": "Match each reader with what must stay in the summary.",
+          "l1": "A manager who approves the cost",
+          "r1": "The amount to pay and when an answer is due",
+          "l2": "Warehouse staff receiving the goods",
+          "r2": "The quantity coming in and the arrival date",
+          "l3": "Guests coming to the event",
+          "r3": "The meeting place and the start time",
+          "why": "Picture what the reader does next, and you’ll see what should stay. The manager approves, the warehouse clears space, and the guests have to get there."
+        },
+        "q5": {
+          "ask": "With a long email, cut the content down first. Changing the ____, such as how polite or stiff it sounds, comes later as a separate request.",
+          "accept": "tone|style|voice|tone of voice|writing style|register|manner|wording|phrasing|language|the tone|tone or style|formality|level of formality|politeness|mood|feel|sound",
+          "why": "If you change the content and the tone together, it’s hard to spot what’s missing. Check the shortened content, then have only the tone changed."
+        }
+      }
+    },
+    "c04": {
+      "title": "Turn notes into a draft report",
+      "about": "Sometimes you have plenty of notes but can’t get the first line down. In this course you learn to give AI scattered notes and turn them into a one-page report. You get the outline before the text, and leave gaps blank so that nothing gets made up. Then you fix one section at a time and turn numbers worth comparing into a table. In the task you use notes from a trial sale at three bookstores to write a report a director can decide from.",
+      "find": "word, report, proposal, writing, draft, outline, brief, memo, notes, paper, text",
+      "finish": "For your next report, try asking for the outline first, not the text.",
+      "read": {
+        "title": "Outline first, blanks where you don’t know",
+        "p1": "When you turn notes into a report, write the purpose and the reader before the notes. For example, “a one-page report so my manager can decide whether to approve $400 for a new vacuum cleaner”. Then ask for an outline, not the text. Add that anything missing from the notes should be marked “to be confirmed”, not made up.",
+        "p2": "An outline is only four or five lines, so you can tell quickly if it’s heading the wrong way. Change direction after you have a full page, and you throw away sentences already written. Blanks are useful too. Reports usually have a place for expected results, so if your notes say nothing about them, AI fills it with something like “satisfaction is expected to rise”. The spots marked “to be confirmed” become your list of things to find out.",
+        "p3": "In your own work, you can paste in meeting notes, chat messages and a few lines of figures without tidying them up. Once you like the outline, have it written one section at a time, and name the place when you want a fix, as in “only the second section”. When there are numbers to compare, such as sales at three branches, ask for just that paragraph to become a table.",
+        "good": "I’m going to use the notes below for a one-page report to my manager. The purpose is to get $400 approved for a new vacuum cleaner. Don’t write the text yet. Just show me an outline in four lines. Where the notes don’t back something up, write “to be confirmed”.",
+        "bad": "Turn these notes into a finished report. Make it sound convincing.",
+        "check": {
+          "ask": "You want an “expected results” section in your report, but your notes say nothing about it. What’s the best way to ask AI?",
+          "a": "Keep the section and have it say “to be confirmed”",
+          "b": "Have AI recall cases from other companies and fill it in",
+          "c": "Have AI add just a short line saying the effect will be big",
+          "d": "Blend it into the section on causes so no one notices",
+          "why": "You can look into a blank and fill it in later. Once it’s filled with something plausible, even you forget there’s nothing behind it when you present it."
+        }
+      },
+      "steps": {
+        "title": "From notes to a one-page report",
+        "intro": "You’ll make a one-page report from notes on waiting times at a front desk. Five messages in the same chat get you a draft, table included.",
+        "s1": {
+          "do": "Give the purpose, the reader and the notes.",
+          "why": "The purpose decides which notes to keep and which to drop.",
+          "prompt": "I’m writing a one-page report for [the center director]. The purpose is [to decide whether to change how the desks run at lunchtime]. Read the notes and point out any lines that don’t serve this purpose.\n\n- Average wait to check in is 18 min over the day, 31 min at lunchtime. Measured over five days last week\n- 1 of the 3 desks closes for lunch\n- 14 complaints last month, half about the lunchtime wait\n- Mark’s idea: split the lunch break into two shifts\n- The center next door uses a ticket machine, price unknown\n- The plant in the waiting room has wilted"
+        },
+        "s2": {
+          "do": "Get the outline first.",
+          "why": "Change direction before the text exists, and nothing goes to waste.",
+          "prompt": "Don’t write the text yet. Show me an outline of the report in four lines, and next to each line, say which notes you’ll use."
+        },
+        "s3": {
+          "do": "Get a draft that leaves unknowns blank.",
+          "why": "You need to see the blanks to know what to look into.",
+          "prompt": "Write a one-page draft that follows this outline. [Costs and expected results] aren’t in the notes, so don’t make them up. Write “to be confirmed”."
+        },
+        "s4": {
+          "do": "Fix just the one section you don’t like.",
+          "why": "Name the place, and the good parts stay as they are.",
+          "prompt": "Fix only the [second section]. The first sentence has to say [that the waits pile up at lunchtime]. Leave the other sections alone."
+        },
+        "s5": {
+          "do": "Turn numbers worth comparing into a table.",
+          "why": "Numbers scattered through sentences are hard to compare by eye.",
+          "prompt": "Turn the sentences about waiting times into a table. Make the rows [whole day, lunchtime] and the columns [desks open, average wait]. Leave a cell blank if it isn’t in the notes."
+        },
+        "outro": "Purpose, outline, draft, one section fixed, then a table: that’s how the report took shape. Fill in the spots marked “to be confirmed” and it’s ready to hand in."
+      },
+      "task": {
+        "title": "A one-page report on a trial sale",
+        "scene": "You work in sales at a stationery company. Last week you ran a trial sale of a new notebook at three bookstores, and your notes are still a jumble. By tomorrow morning you need a one-page report your director can use to decide whether to sell it in more stores.",
+        "todo": "Add the purpose and the reader, and change the prompt so that you get an outline before the text. Then fix one section at a time, and have AI use a table where that works better.",
+        "prompt1": "I work [in sales at a stationery company]. Here are the notes I took during a trial sale.\n\nNotes\n- Three bookstores, five days. Juniper Books, Backstreet Books, Slow Page Books\n- 50 notebooks per store, $4.80 each\n- Juniper sold 42. Backstreet 17. Slow Page 28\n- Placed next to the register at Juniper, on a back shelf at Backstreet, on the table by the door at Slow Page\n- Owner of Backstreet: many customers didn’t even know it was there\n- Customers said: nice thick paper (5 people), lines too close together (3 people)\n- Heard that Slow Page took them down a day early. Not sure if that’s true\n- Sofia’s idea: try ten stores, on condition that they sit next to the register\n- Need to ask the production team what each one costs to make",
+        "prompt2": "Write a report from these notes. Keep it to [one page].",
+        "prompt3": "When you’re done, list [what I still need to check before I present it].",
+        "g1": "State the purpose and the reader",
+        "g2": "Get the outline first",
+        "g3": "Leave blank what isn’t in the notes",
+        "g4": "Fix one section at a time",
+        "g5": "Use a table where it works better",
+        "how": "Hand in your finished chat as it is, or write out the requests you sent and the final report. You’re graded on whether you got the outline first and fixed the report section by section, more than on its sentences.",
+        "me": "Sales at a stationery company",
+        "ai": "Assistant helping with the report"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re asking AI for a report. Which line states the purpose most clearly?",
+          "a": "My manager will decide whether to approve $600 for training",
+          "b": "My manager will see it, so it has to be a really well-written report",
+          "c": "It should cover everything about the training, with nothing missing",
+          "d": "I’d like it to show how hard our team has worked",
+          "why": "Say what the reader will decide, and it’s clear what goes in and what stays out. “Well-written” or “nothing missing” doesn’t tell AI what to put first."
+        },
+        "q2": {
+          "ask": "Put the steps for turning scattered notes into a report in order.",
+          "s1": "Give AI the purpose and the notes",
+          "s2": "Get only the outline and look for gaps",
+          "s3": "Have the text written from the outline",
+          "s4": "Point out the weak spots in the text and fix them",
+          "why": "Set the direction with the outline, then get the text. You need the text before you can point to weak spots and fix them."
+        },
+        "q3": {
+          "ask": "The report AI wrote says “customer satisfaction up 20%”, which wasn’t in your notes. What should you do first?",
+          "a": "Ask for the source, and cut the sentence if there is none",
+          "b": "Word it more carefully by changing it to “about 20%”",
+          "c": "Move the number into a table so that it stands out better",
+          "d": "Lower it to 10% so that people will find it easier to believe",
+          "why": "A number that wasn’t in your notes may be made up. Softer words or a smaller number won’t give it a source."
+        },
+        "q4": {
+          "ask": "Choose everything that works better as a table than as text.",
+          "a": "Monthly sales at four branches",
+          "b": "Prices and delivery times from three suppliers",
+          "c": "How this project came about",
+          "d": "The one decision you want from your manager",
+          "why": "A table works better when several things share the same details. Background and the decision you want need sentences to hang together."
+        },
+        "q5": {
+          "ask": "In a report with four sections, only the second one falls short. Which request works best?",
+          "a": "Fix only the second section so that the cause comes first",
+          "b": "Write the whole report again from the beginning, only better",
+          "c": "The second section isn’t great, so touch it up as you see fit",
+          "d": "Reword all four sections",
+          "why": "It names both the place to fix and how to fix it. If the whole thing is rewritten, you have to reread the parts you’ve already checked."
+        }
+      }
+    },
+    "c05": {
+      "title": "Pull action items from meeting notes",
+      "about": "After a meeting you have notes, but who agreed to do what is a blur. In this course you learn to give AI jumbled notes and get a table of tasks, owners and due dates. Tasks without an owner are marked as such, and what was decided is kept apart from what was only talked about. Then you turn the table into a message for everyone who attended. The task uses notes where a date changes midway and some owners are missing.",
+      "find": "minutes, notes, transcript, recording, action items, to-do, todo, follow-up, tasks, owner, summary",
+      "finish": "After a meeting, start with a table that shows the blanks. You’ll see at once what to ask.",
+      "read": {
+        "title": "What was decided and what was only said",
+        "p1": "When you hand over meeting notes, start with one line on what the meeting was for. Then set the columns of the table. Task, owner, due date and the note it came from: those four are enough for most meetings. If the notes don’t give an owner or a due date, have AI write “not decided”, and have it collect things that were only talked about outside the table.",
+        "p2": "Meeting notes are full of lines like “it would be good if Megan took a look at that”. From the text alone, it’s hard to say whether that was decided or just said. Without a rule, AI may put Megan down as the owner just to fill the table. If that table goes out, Megan is handed a task she never took on. A table with visible blanks is better, because you know right away whom to ask and what.",
+        "p3": "In your own work, change the columns to suit. For a meeting with a client, add “our side or theirs”. For a store meeting, add “which branch”. Once you’ve checked the table, ask AI to turn it into a message for the people who attended. For a task with no owner, add a line that asks, “Can anyone take this on?”",
+        "good": "Below are notes from a meeting to prepare our fall sale. Make a table with columns for task, owner and due date. If there’s no owner or due date, write “not decided”. Collect anything we only talked about and didn’t decide separately below the table.",
+        "bad": "Here are my meeting notes. Tidy up the action items.",
+        "check": {
+          "ask": "Your meeting notes just say “someone should really do the poster”. What should go in the owner column of the table?",
+          "a": "Not decided",
+          "b": "The name of the manager who called the meeting",
+          "c": "The name of someone who has made posters before",
+          "d": "The name of the person who brought it up",
+          "why": "If you put down someone the meeting didn’t choose, they get a task they never took on. Mark it as open, and you can ask again."
+        }
+      },
+      "steps": {
+        "title": "From notes to a message",
+        "intro": "You’ll work with notes from a meeting to prepare the month-end stock count. Four messages get you something to send to everyone who attended.",
+        "s1": {
+          "do": "Give the meeting’s purpose along with the notes.",
+          "why": "Knowing the purpose helps AI tell tasks from passing remarks.",
+          "prompt": "These are notes from a meeting to prepare [the month-end stock count]. The purpose was [to decide who does what on the day of the count]. First, pull out everything that sounds like a task.\n\n- Count starts at 8 pm on the 28th, after the store closes\n- Borrow two barcode scanners. Daniel, by the 25th\n- Last year’s form doesn’t have enough columns. Agreed to fix it. Who?\n- Someone said snacks would be nice\n- Emma brings the stockroom key that day"
+        },
+        "s2": {
+          "do": "Set the columns and how to mark blanks.",
+          "why": "Without a rule for blanks, AI fills in names by guessing.",
+          "prompt": "Put what you found in a table. The columns are [task, owner, due date, the note it came from]. If the owner or due date isn’t in the notes, write “not decided” and don’t guess."
+        },
+        "s3": {
+          "do": "Separate what was decided from what was only said.",
+          "why": "Mix the two, and things nobody has to do become tasks.",
+          "prompt": "Split the table in two: one for [what we agreed to do] and one for [what we only talked about]. If it’s hard to tell, put it under what we only talked about and give the reason in one line."
+        },
+        "s4": {
+          "do": "Turn it into a message for everyone who attended.",
+          "why": "People find their part right away when a line starts with their name.",
+          "prompt": "Take only what we agreed to do and turn it into a message for [the group chat]. One line per person with their name, task and due date. For tasks with no owner, ask at the very end, “Can anyone take this on?”"
+        },
+        "outro": "You went from the purpose to a table, split it, and wrote the message. Before you post it, check the names and dates against your notes once."
+      },
+      "task": {
+        "title": "Sort out jumbled meeting notes",
+        "scene": "You’re the operations coordinator at a training company. Five people spent 40 minutes planning a free online class, and your notes are jumbled, in the order things were said. Before you leave today, you need to tell everyone who does what by when.",
+        "todo": "Set the meeting’s purpose and the columns of the table, then pick out the tasks with no owner and the things that were only talked about. At the end, have AI turn it into a message for the people who attended.",
+        "prompt1": "I’m [the operations coordinator at a training company]. Below are my notes from a meeting that just ended. Henry, Sarah, Jack, Matt and I were there.\n\nNotes\n- Class is on September 24 at 7 pm, online\n- Henry to make the sign-up page by the 15th\n- Someone wants a different poster color. Blue? No conclusion\n- Need the speaker’s bio. Sarah says she’ll get in touch. Didn’t catch by when\n- Agreed to send two reminder emails. A week before and a day before\n- Who writes the emails?\n- Last year people complained they couldn’t hear. Agreed to test the sound beforehand. Jack, 22nd\n- Henry is on vacation, so the sign-up page moves to the 16th\n- Matt says we should think about selling the recording\n- Decided not to charge this time",
+        "prompt2": "Sort out the action items from these notes.",
+        "prompt3": "When that’s done, list separately [what can’t be known from the notes alone].",
+        "g1": "State the purpose of the meeting",
+        "g2": "Set the columns of the table",
+        "g3": "Have tasks with no owner marked",
+        "g4": "Separate what was decided from what was only said",
+        "g5": "Turn it into a message to send",
+        "how": "Hand in your finished chat as it is, or write out the requests you sent and the message for the people who attended. You’re graded on whether you set the rules for the table and its blanks, and whether you got as far as the message.",
+        "me": "Operations coordinator sorting out a meeting",
+        "ai": "Assistant sorting out the notes"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "AI filled in “manager” for a task that has no owner. What should you have said in your first request?",
+          "a": "If there’s no owner, mark it that way",
+          "b": "Fill in the owner column for every task",
+          "c": "Make the most senior person the owner",
+          "d": "Leave tasks with no owner out of the table",
+          "why": "Say how to mark a blank, and AI won’t guess a name. If you drop the task from the table, everyone forgets it was there."
+        },
+        "q2": {
+          "ask": "Match each line from the meeting notes with where it belongs.",
+          "l1": "“Sophie to get a quote by the 5th”",
+          "r1": "A task with an owner and a due date",
+          "l2": "“Agreed to get a quote. Didn’t settle who”",
+          "r2": "A task with no owner yet",
+          "l3": "“It’d be nice to have an app someday”",
+          "r3": "Only talked about",
+          "why": "First see whether it was agreed to, then whether there’s an owner and a due date. “It’d be nice” isn’t something anyone has agreed to do yet."
+        },
+        "q3": {
+          "ask": "Your meeting notes say “due the 10th” near the top and “moved to the 12th” further down. Which request works best?",
+          "a": "Use the later date and mark that it changed",
+          "b": "Set it to the 11th, halfway between the two dates",
+          "c": "The first date given is right, so write the 10th",
+          "d": "Leave out all the dates so that nobody gets confused",
+          "why": "In a meeting, what’s said later replaces what was decided before. Mark the change, and the others will notice the new date too."
+        },
+        "q4": {
+          "ask": "Give the table columns for the task, the owner and the ____, and you can see who does what by when.",
+          "accept": "due date|deadline|date|due|due by|due day|due time|end date|target date|completion date|finish date|time limit|timeline|timing|time frame|timeframe|by when|date due|when|day|schedule|cutoff|cut-off|cutoff date|delivery date",
+          "why": "The due date column answers “by when”. If there isn’t one, mark that as “not decided” too."
+        },
+        "q5": {
+          "ask": "You want to turn the table into a message for the people who attended. Which request is written best?",
+          "a": "Give each person one line with their task and due date",
+          "b": "Write it all out in full, including everything that was said in the meeting",
+          "c": "Write it so that people can feel the meeting went well",
+          "d": "Leave the table as it is and add a friendly opening on top",
+          "why": "People look for their own name first. With one line per person, they can see at once what to do and by when."
+        }
+      }
+    },
+    "c06": {
+      "title": "Practice questions before you present",
+      "about": "Sometimes the slides are done and it’s the questions you worry about. In this course you put AI in the role of a skeptical audience and take questions ahead of time. Say who is asking and what worries them, and you get the kind of question you’d hear in the room. In the task you answer an executive who worries about cost three or four times, and go on to say what decision you want. You also practice what to say when you don’t know the answer.",
+      "find": "ppt, powerpoint, slides, deck, presentation, pitch, q&a, questions, interview, executives, speaking, public speaking",
+      "finish": "The day before you present, put AI in the seat of the toughest person in the room.",
+      "read": {
+        "title": "Meet your skeptics early",
+        "p1": "When you ask for help rehearsing, add a few things to “ask me questions”: who is asking, what worries them, and what to do if your answer is weak. Write “You’re an executive who worries about cost, and if my answer has no numbers, ask once more”, and the questions get closer to the real room. Share what you’ll present too, in about five lines.",
+        "p2": "When you practice alone, you only speak in the order you prepared. Questions come from the places you skipped over, such as the cost or what happens if it fails. It also matters to have AI ask one at a time. Get ten questions as a list and you just read through them. Get them one by one and you have to come up with an answer on the spot.",
+        "p3": "To use this in your own work, put in the job and the worries of the people who will listen. A site manager will ask whether it means more work, and a customer will ask why they should switch from what they use now. Write down the questions that stumped you and find the numbers before you present. If you can’t find one, have this ready: “I’ll get you that figure by Friday.”",
+        "good": "You’re a director who looks closely at every cost. I’m proposing that we drop the weekly report and hold a 15-minute meeting instead. Ask one question at a time, and if my answer has no numbers, ask again. After five questions, tell me which answer was weakest.",
+        "bad": "I’m presenting tomorrow. Give me some questions they might ask.",
+        "check": {
+          "ask": "When you rehearse a presentation, why do you have AI ask one question at a time?",
+          "a": "To come up with answers on the spot",
+          "b": "To have fewer questions and finish sooner",
+          "c": "Because AI can’t write long lists",
+          "d": "To pick out and take only the easy questions",
+          "why": "A list is easy to read and move past. One at a time, you have to answer right away as in a real presentation, so you find out where you get stuck."
+        }
+      },
+      "steps": {
+        "title": "Rehearse in front of the director",
+        "intro": "You’ll practice with a presentation that proposes a new way to sort customer questions. Share the content, set who is asking, sharpen your answers and sum up the weak spots.",
+        "s1": {
+          "do": "Give your presentation in five lines.",
+          "why": "Without the content, you get questions that fit any presentation.",
+          "prompt": "I’m giving a 10-minute presentation [next Tuesday] to [a director and three managers]. Here’s what it says. Don’t ask questions yet. Just point out anything that’s unclear.\n\n- Proposal: [sort customer questions by topic, not by account rep]\n- Reason: [first replies take 9 hours on average, and half are late because we’re looking for the right rep]\n- How: [a trial with just two teams for 4 weeks]\n- Cost: [two days of training, no new hires]\n- Decision I want: [whether we can start the trial this month]"
+        },
+        "s2": {
+          "do": "Set who is asking and how.",
+          "why": "Give the person a worry, and the questions sound like them.",
+          "prompt": "Now you’re [a director who worries about cost and failure]. Ask one question at a time, and if my answer is vague, don’t let it go. Ask again. Go ahead with your first question."
+        },
+        "s3": {
+          "do": "Answer, then get a shorter version. Repeat about three times.",
+          "why": "With a long answer, listeners miss the point.",
+          "prompt": "Here’s my answer. “[We’ll try it with just two teams for 4 weeks, and if first replies don’t come down to under 6 hours, we’ll go back to the old way.]”\nTell me the one thing a director would find missing, and cut it down to two sentences that mean the same. Then ask a new question."
+        },
+        "s4": {
+          "do": "Put your weak answers in a table.",
+          "why": "Write down what to look up, and you can fill it in before you present.",
+          "prompt": "Let’s stop the practice here. Pick [up to three] questions I answered vaguely and put them in a table. The columns are [question, why the answer was weak, number to find before I present]."
+        },
+        "outro": "The content, who is asking, sharper answers, then a summary: that was your rehearsal. Find the numbers left in the table, start again from step two, and you’ll see how your answers have changed."
+      },
+      "task": {
+        "title": "Questions from a skeptical executive",
+        "scene": "You’re on the customer support team. You proposed that callers whose question isn’t urgent book a time and get a call back, and you’ve just finished presenting. An executive who worries that it will cost money and only make customers angrier starts asking questions.",
+        "todo": "Answer the executive’s questions three or four times, and say at the end what decision you want. You can use the numbers in the prompt in your answers.",
+        "prompt1": "You’re [the executive in charge of customer support], and I’ve just proposed [booking a time to call customers back when it isn’t urgent]. The numbers in my presentation were [320 calls a day, 90 callers who hang up while waiting, $450 a month for the booking software]. You worry that it will cost money and only make customers angrier.",
+        "prompt2": "Don’t agree easily. Ask one question at a time, and speak in two or three sentences. If my answer has no numbers or examples, ask again. Ask at least once about [a number that wasn’t in the presentation].",
+        "prompt3": "When the conversation is over, pick my most convincing answer and my weakest one, and rewrite the weak one as an example.",
+        "g1": "Make your point in one sentence",
+        "g2": "Answer with numbers or examples",
+        "g3": "Say when you don’t know, and when you’ll follow up",
+        "g4": "Answer the worry about cost",
+        "g5": "Say what decision you want",
+        "how": "Hand in the chat you had as it is, or write out the executive’s questions and your answers. You’re graded on how well your answers met the five aims.",
+        "me": "Team member who made the proposal",
+        "ai": "Skeptical executive",
+        "opening": "Thanks for the presentation. But when you tell customers you’ll call them back later, won’t it sound like you’re putting them off? Start by telling me why we should change this, and pay $450 more a month to do it."
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You want to practice taking questions before you present. Which is the best thing to send AI?",
+          "a": "Be an executive who worries about cost, and ask me one by one",
+          "b": "Give me thirty questions that are likely to come up in the presentation",
+          "c": "Ask me only the questions that are easy for me to answer",
+          "d": "Listen to my whole presentation and tell me I did well",
+          "why": "It sets who is asking, what worries them and how to ask. With thirty questions, you only read them and never practice answering."
+        },
+        "q2": {
+          "ask": "An executive hears your proposal and asks, “Won’t that cost more?” Choose everything that belongs in your answer.",
+          "a": "The new cost per month",
+          "b": "What the current way is costing us",
+          "c": "The effort that went into the proposal",
+          "d": "A guess that everyone will like it",
+          "why": "Put the new cost next to what you lose now, and they can be compared. Effort and guesses don’t ease a worry about cost."
+        },
+        "q3": {
+          "ask": "During your presentation, someone asks for a number you didn’t prepare. Which answer works best?",
+          "a": "I don’t know right now. I’ll get it to you by tomorrow morning.",
+          "b": "I’m not sure about this one, but I’d guess it’s probably somewhere around 30%.",
+          "c": "That’s a good question. Let’s move on to the next slide for now.",
+          "d": "That number isn’t really important for this proposal.",
+          "why": "Say you don’t know and when you’ll follow up, and you keep their trust. A guess may be used as it is to make the decision."
+        },
+        "q4": {
+          "ask": "You’ve proposed a trial of a new way to sort customer questions. An executive asks, “So what do you need from me?” Answer so that the decision you want and the time period are clear.",
+          "words": "approve|approval|permission|sign off|sign-off|signoff|green light|greenlight|go-ahead|go ahead|agree|decide|decision|authorize|allow|say yes|your ok|your yes|let us|let me|let two|let the|can we start|can we run|may we:1 / week|month|days|quarter|until|by monday|by tuesday|by wednesday|by thursday|by friday|from monday|january|february|march |april|june|july|august|september|october|november|december:1 / someday|some day|eventually|at some point|no rush|whenever|take your time:-1",
+          "model": "Please approve a trial with just two teams for 4 weeks, starting this month.",
+          "why": "To get an answer on the spot, say what you want decided and from when to when. “Please consider it favorably” doesn’t settle anything."
+        },
+        "q5": {
+          "ask": "This is the first sentence of a 10-minute presentation. Which one makes the point most clearly?",
+          "a": "Sort questions by topic, and first replies come 3 hours sooner.",
+          "b": "Today I’d like to talk to you about how we sort customer questions.",
+          "c": "Our team has thought long and hard about this problem over the past year.",
+          "d": "First, let’s look at how the number of customer questions has grown.",
+          "why": "One sentence says what to change, what gets better and by how much. With the others, people have to keep listening to find out what you want to say."
+        }
+      }
+    },
+    "c07": {
+      "title": "Get formulas in plain words, find errors",
+      "about": "If you’ve ever wrestled with a table whose totals don’t match, adding it up cell by cell, this course is for you. First you learn to get a formula by describing where things are and what result you want. You have AI explain the formula, then check it on a small table where you know the answer. In the task you fix a table of branch sales that is off by $7,050. You can start without memorizing a single function name.",
+      "find": "excel, spreadsheet, sheets, formula, function, sum, average, data, sales, numbers, calculation, csv, analysis, error",
+      "finish": "You may not know the function’s name, but now you can check whether the formula you get is right.",
+      "read": {
+        "title": "Before the formula, say where things are",
+        "p1": "If you only write “give me a formula for the total”, AI answers without knowing your table. Start with whether the branch names are in column A or B, and which row the data ends on. Then add one line about the result you want. One row whose answer you know is enough, as in “row 2 should come to 37,300”.",
+        "p2": "Leave out the positions and AI writes a formula for a typical table it imagines. If you get an error message, you’re lucky. A formula whose range is one row short gives you a wrong total with no warning at all. With a row whose answer you know, it shows up on the spot. Decide about blanks ahead of time too. If you count sales that haven’t come in yet as $0, the average drops.",
+        "p3": "To use this in your own work, paste in the header row and two or three rows of data, and name each column. For a time sheet, column A is the name and column C is the clock-in time. Then add one answer you counted by hand, such as “late twice”. Don’t put the formula straight into the original. Run it first on a copy with five rows.",
+        "good": "Column A is the branch, columns B to D are sales for January to March, and the data runs from row 2 to row 7. Write a formula for column E that adds up the three months. Row 2 should come to 37,300. Skip blank cells, and explain in one line what the formula does.",
+        "bad": "Make me a formula for the totals in my sales table.",
+        "check": {
+          "ask": "You’re asking AI for a formula. Which line helps you spot a wrong one fastest?",
+          "a": "The total in row 2 should be 37,300",
+          "b": "Please keep the formula as short as you can",
+          "c": "This data matters, so whatever you do, don’t get it wrong this time",
+          "d": "Calculate it carefully, like an expert would",
+          "why": "With a row whose answer you know, you can compare as soon as you put the formula in. Asking AI to be careful doesn’t give you anything to check."
+        }
+      },
+      "steps": {
+        "title": "Get a formula that counts late days",
+        "intro": "In five messages, you’ll get a formula that counts how often each person was late from a log of clock-in times. Send them in order in the same chat, and you end up with a formula that has already been checked.",
+        "s1": {
+          "do": "Start with where things are.",
+          "why": "AI can’t see your table. It knows only the positions you write down.",
+          "prompt": "I have a table of clock-in times. Column A is the [name], column B is the date and column C is the clock-in time. The first row is a header, and the data runs from row 2 to row [201]. Don’t write a formula yet. Show me three rows of the table as you understand it."
+        },
+        "s2": {
+          "do": "Show the result you want with an example.",
+          "why": "With one example, you can’t mean two different things by “late”.",
+          "prompt": "Column F has the names, one per row. In column G I want to count how many times each person was late. Late means clocking in after [9:00], and exactly 9:00 is not late. [Grace Miller] in F2 should come to [2]. Write the formula for G2."
+        },
+        "s3": {
+          "do": "Decide how to treat blanks.",
+          "why": "If you don’t, days off can get mixed in and you’d never know.",
+          "prompt": "If column C is blank, it’s [a day off]. Don’t count it as late. Check whether the formula follows this rule, and if there’s nothing to fix, say so."
+        },
+        "s4": {
+          "do": "Have AI explain the formula piece by piece.",
+          "why": "Read it in pieces, and a wrong range or condition catches your eye.",
+          "prompt": "Break this formula into pieces and write one line on what each piece does. Be sure to say which row the range starts on and which row it ends on."
+        },
+        "s5": {
+          "do": "Check it on a small table first.",
+          "why": "You can count five rows by hand, so a wrong answer shows right away.",
+          "prompt": "Make up five practice rows for [Grace Miller]. Include 2 late days, 1 at exactly 9:00, 1 blank and 1 early day. Also write the answer the formula should give."
+        },
+        "outro": "You covered positions, an example, blanks, an explanation and a small table. For a different table, just change the column names in step one and the example in step two."
+      },
+      "task": {
+        "title": "A sales table that’s off by $7,050",
+        "scene": "You’re on the sales support team and collect sales from six branches. The monthly sales add up to $151,400, but the branch totals add up to $144,350, so $7,050 is missing. The Market branch hasn’t sent its February sales yet, and the University branch was closed all of February for construction.",
+        "todo": "Find the wrong cell, and get formulas for the total and the monthly average that you can use again next quarter. The prompt doesn’t say where things are in the table or how to treat blanks, so fill that in or say it as you go.",
+        "prompt1": "You’re an assistant who helps with spreadsheets. I work on the [sales support team] and collect [sales by branch]. Amounts are in dollars. The branch totals don’t add up to the same figure as the monthly sales.\n\nBranch | Jan | Feb | Mar | Total\nDowntown | 12400 | 11800 | 13100 | 37300\nStation | 9800 | 10200 | 10750 | 30750\nMarket | 7600 |  | 8150 | 15750\nParkside | 6400 | 6900 | 7050 | 13300\nUniversity | 11200 | 0 | 8900 | 20100\nHarbor | 8700 | 9050 | 9400 | 27150\nAll | 56100 | 37950 | 57350 | 144350",
+        "prompt2": "Find the wrong cell first and tell me why it’s wrong. Then write formulas for the [branch total] and the [monthly average]. If I haven’t said where things are in the table or how to treat blanks, don’t guess. Ask me.",
+        "prompt3": "When we’re done, put the corrected table and the formulas in one place so I can copy them into [my spreadsheet].",
+        "g1": "Give column names and positions",
+        "g2": "Show the result you want with an example",
+        "g3": "Have the formula explained in pieces",
+        "g4": "Decide how to treat blanks and zeros",
+        "g5": "Check it on a small table",
+        "how": "Hand in your chat with AI as it is, or write out the error you found and the formulas you got. Besides whether you found the wrong cell, the five aims look at how you described the table and how you checked the formulas.",
+        "me": "Sales support team member",
+        "ai": "Spreadsheet assistant"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re asking AI for a spreadsheet formula. Which request gets you one you can put in and check right away?",
+          "a": "Add up B2 to B31. The answer is 412",
+          "b": "Work out this month’s total sales quickly and accurately",
+          "c": "Pick the formula that suits my sales table best",
+          "d": "The table is a bit complicated, so add it up as you see fit",
+          "why": "It gives both the position of the cells and an answer you know, so you can compare as soon as you put it in."
+        },
+        "q2": {
+          "ask": "Your sales are in cells B2 to B7. The formula that adds up this whole range is =____(B2:B7).",
+          "accept": "SUM|=SUM|SUM()|SUM(|=SUM(|SUM(B2:B7)|=SUM(B2:B7)|the SUM function|SUM function",
+          "why": "SUM adds every number in the range and skips blank cells. Check too that the range reaches the last row."
+        },
+        "q3": {
+          "ask": "A branch hasn’t sent its February sales yet, and you filled the cell with 0. What happens if you take the monthly average like that?",
+          "a": "The average comes out too low",
+          "b": "The average comes out too high",
+          "c": "Zeros aren’t counted, so the average stays the same",
+          "d": "The formula stops and shows an error message",
+          "why": "A 0 counts as a month, so you divide by a bigger number. Leave a value you don’t know yet blank, and write 0 only for a month that really had no sales."
+        },
+        "q4": {
+          "ask": "Match what happened in the table with what to ask AI.",
+          "l1": "The total is short by exactly the last row",
+          "r1": "Tell me which row the range you added goes down to",
+          "l2": "A month with no data yet is in the average",
+          "r2": "Leave blank months out of the number you divide by",
+          "l3": "I don’t understand the formula I got",
+          "r3": "Break the formula into pieces and explain it",
+          "why": "For a total that falls short, look at the range. For an average that’s too low, look at what you divide by. If you don’t understand a formula, get it explained before you use it."
+        },
+        "q5": {
+          "ask": "You’re about to put a formula from AI into an original sheet with 1,200 rows. What’s the best thing to do first?",
+          "a": "Try it on five rows whose answer you know",
+          "b": "Ask AI one more time if it’s really right",
+          "c": "See if it can be swapped for a shorter formula",
+          "d": "Put it in the original and see if an error message comes up",
+          "why": "You can only see a wrong number in a table you can count by hand. A formula with the wrong range often goes wrong with no error message."
+        }
+      }
+    },
+    "c08": {
+      "title": "Win over a hesitant partner",
+      "about": "When a potential partner says “I like it, but it’s expensive”, it’s easy to jump straight to a discount. In this course you practice asking why they hesitate first, then speaking to what you hear. You also write a prompt that has AI play a tough partner. In the task you pitch a coffee supply deal to a director who runs eight bookstores. Spend just 10 minutes before the meeting, and you can face the questions that would leave you speechless.",
+      "find": "negotiation, negotiate, partner, partnership, deal, price, pricing, objection, reseller, persuasion, pitch, client, contract",
+      "finish": "Next time you meet, a question will come out before a discount does.",
+      "read": {
+        "title": "Set up a partner who won’t give in easily",
+        "p1": "To have AI play a partner, write three things: what kind of business they run, what worry holds them back, and what would change their mind. Put the worry in numbers. “12% more than our current supplier, so it’s hard to explain to the CEO” makes the conversation far more real than “thinks it’s expensive”.",
+        "p2": "If you just ask AI to play a customer, it tends to say “Sounds good, let’s sign” after about three lines. That feels nice, but it isn’t practice. Write down what it takes to change their mind, and they’ll hold out until you meet that condition. That’s also when you find out you only listed strengths and never asked about their problem.",
+        "p3": "To use this in your own work, think back to a meeting where you were recently turned down. Put two sentences you heard there in place of the worry, minus the names of the company and people. Write down how far you can go, too. Settle on “up to 8% for the first three months”, and you won’t make promises you can’t keep, even in practice.",
+        "good": "You’re the operations director of eight bookstores. You hesitate because our coffee costs 12% more than your current supplier’s. Soften a little only when I answer with a number or a date, and if I just list strengths, question me. Say only two or three sentences at a time.",
+        "bad": "Play a potential partner. I’ll try to persuade you.",
+        "check": {
+          "ask": "AI is playing a partner and says “Great, let’s sign” after two lines. What should you add to the prompt?",
+          "a": "A rule to soften only when I answer with numbers",
+          "b": "A request to speak in a much more polite tone",
+          "c": "A complete list of all the strengths of our product",
+          "d": "A request to keep the conversation going as long as possible",
+          "why": "With a condition for changing their mind, they hold out until you give a proper answer. If you only ask for a longer chat, the same lines get repeated."
+        }
+      },
+      "steps": {
+        "title": "Meeting notes for the day before",
+        "intro": "You sell an office cleaning plan, and you’ll rehearse with AI for tomorrow’s meeting with an office manager. After four steps, you’ll have one page of notes to take with you.",
+        "s1": {
+          "do": "Turn the other side into one real person.",
+          "why": "What worries them depends on whom they have to explain it to.",
+          "prompt": "Tomorrow I’m meeting [the office manager] of [a company with 40 employees] to propose [an office cleaning plan]. This person has to explain the cost to [the CEO]. List five reasons they might hesitate, biggest first."
+        },
+        "s2": {
+          "do": "Prepare what to ask first.",
+          "why": "Hear their problem, and you know which of your strengths to bring up.",
+          "prompt": "Write three questions that will help me find out which of those five is the real worry. They must be questions that can’t be answered with just yes or no. Start the first one from [how they handle cleaning now]."
+        },
+        "s3": {
+          "do": "Answer the worry about price.",
+          "why": "Say how far you can go, and AI won’t invent a discount you don’t have.",
+          "prompt": "They say, “That’s [$90] a month more than we pay now.” All I can promise is [20% off for the first two months] and [cancellation with one month’s notice]. Admit that it costs more, and answer in three sentences using only these two things."
+        },
+        "s4": {
+          "do": "End with a next step that has a date.",
+          "why": "Part with “we’ll think about it”, and you have no reason to get in touch.",
+          "prompt": "Write my closing words. I’ll send [a quote for trying it on just one floor] by [this Friday]. Include one thing for them to do as well. Then put the three questions, the answer on price and the closing words together on one page of notes."
+        },
+        "outro": "Their worries, what to ask first, an answer on price and a close with a date are now all on one page. Change the person in step one, and you can use it for your next meeting too."
+      },
+      "task": {
+        "title": "Pitch coffee to a hesitant bookstore",
+        "scene": "You handle partnerships at a coffee roaster and are meeting a director who runs eight bookstores. Your price is 12% higher than their current supplier’s, and the director also worries about who comes when a machine breaks down. You can promise 8% off for the first three months and a visit the day after a breakdown is reported.",
+        "todo": "Find out the problem the director hasn’t mentioned yet, and get as far as an agreement to try it in two stores first. About five exchanges are enough.",
+        "prompt1": "You’re the operations director of [eight bookstores]. I’ve come to propose [supplying your coffee]. Your real problem is [that customers thin out after lunch], but don’t bring it up until I ask.",
+        "prompt2": "You worry that our price is [12%] higher than your current supplier’s and about [who comes when a machine breaks down]. If I just list strengths, question me, and soften a little only when I answer with a number or a date. Say only two or three sentences at a time.",
+        "prompt3": "When the conversation is over, pick one thing I said that won you over and one that made you hesitate more. Rewrite the second one as a better example.",
+        "g1": "Ask what they need",
+        "g2": "Explain the value in their words",
+        "g3": "Answer the objection on price",
+        "g4": "Be specific about support",
+        "g5": "Agree on a next step",
+        "how": "Hand in the chat you had as it is, or write out what you would say to the director. You’re graded on whether you actually said the five things to aim for. You don’t lose points if the director still hesitates at the end.",
+        "me": "Partnerships at a coffee roaster",
+        "ai": "Operations director of a bookstore chain",
+        "opening": "Thank you for coming all this way. I read the material you sent, and I see you cost 12% more than our current supplier. I don’t think I can explain that difference with taste alone."
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "A potential partner says, “You cost more than our current supplier.” What’s the best thing to say first?",
+          "a": "Yes, we do cost more. What worries you most in your stores these days?",
+          "b": "Our quality is so much better that the price really isn’t high at all.",
+          "c": "Then we’ll match your current supplier’s price right away.",
+          "d": "Let’s talk about the price a little later. First, let me tell you all about our company.",
+          "why": "Admit that it costs more, and they’re willing to hear what comes next. Then ask about their problem, so you know what to offer besides price."
+        },
+        "q2": {
+          "ask": "Put these in order: hear the problem, connect the value, answer on price, set a next step.",
+          "s1": "What’s on your mind most in your stores these days?",
+          "s2": "It gives people a reason to come in on those quiet afternoons.",
+          "s3": "We’ll narrow the price gap with 8% off for the first three months.",
+          "s4": "Then I’ll send you a quote for two stores by Friday.",
+          "why": "You need to hear the problem before you can put the value in their words. It’s also easier to set a date once the worry about price has eased."
+        },
+        "q3": {
+          "ask": "Your partner’s problem is that customers thin out after lunch. Which line explains your value in terms of that problem?",
+          "a": "It’s one more reason to drop in on a quiet afternoon",
+          "b": "We choose our beans ourselves in three different countries",
+          "c": "We have almost twice as many clients as we did last year",
+          "d": "We have a roasting method that no one else can match",
+          "why": "Beans and roasting are your own pride. Connect to the afternoon customers they just mentioned, and it sounds like it’s about them."
+        },
+        "q4": {
+          "ask": "Choose every line that is specific about support.",
+          "a": "If you report a breakdown, we come by the next day",
+          "b": "For the first three months, we check the machine once a month",
+          "c": "If anything goes wrong, we’ll always do our very best to help",
+          "d": "We have a dedicated team, so there’s no need to worry about support",
+          "why": "It has to say what you do and when, or they won’t take it as a promise. There’s no way to check “our best” or “no need to worry” later."
+        },
+        "q5": {
+          "ask": "You’re having AI play a hesitant customer. Which worry works best in the prompt?",
+          "a": "It costs 12% more, which is hard to explain to the CEO",
+          "b": "The price and various other conditions don’t feel quite right to them",
+          "c": "They generally don’t trust it because it’s a new supplier",
+          "d": "They aren’t very keen on this partnership",
+          "why": "With a worry that has a number and a reason, AI holds on to it and keeps asking. A vague worry melts away in a few lines."
+        }
+      }
+    },
+    "c09": {
+      "title": "Compare several versions of your copy",
+      "about": "If you get just one piece of copy, you have nothing to judge it against. In this course you learn to picture the customer as one person, get three versions that go in different directions, and choose with them side by side. Write down how you’ll choose first, and there’s less arguing over taste. In the task you write the copy for a foldable lunch bag. You also practice clearing out words nobody can check, like “best”.",
+      "find": "copywriting, copy, ad, ads, advertising, campaign, slogan, product description, social media, content, promotion, sms, marketing, brand",
+      "finish": "Now you can say in one sentence why you chose this copy.",
+      "read": {
+        "title": "Get three versions that really differ",
+        "p1": "Before you ask for copy, describe one customer. Instead of “office workers in their 20s and 30s”, write “someone who rides the subway 40 minutes to work and has had lunch leak in their bag”. Then split the directions three ways. One that touches on the trouble, one that shows numbers and one that paints a scene won’t overlap.",
+        "p2": "Ask for three with no direction, and you get twins with a few words swapped. Choosing among those is no better than guessing. Write down your criteria before you see the copy. Decide afterwards, and you end up bending them to fit the one you already like. A question you can answer yes or no, such as “Can you tell what it is within 3 seconds?”, makes comparing easy.",
+        "p3": "To use this for your own product, gather facts before you boast. Write about five lines of confirmed facts only, such as 180 g or cold for 4 hours, and say not to mention any feature that isn’t there. Job ads and notices about company events work the same way. Start by noting one reader, three directions and two criteria.",
+        "good": "This copy is for someone who rides the subway 40 minutes to work and has had lunch leak in their bag. Write one version that touches on the trouble, one that shows numbers and one that paints a scene. Keep each to two sentences, and use only the facts I give you.",
+        "bad": "Write three good lines of copy for a lunch bag.",
+        "check": {
+          "ask": "You got three versions of copy from AI, but they’re alike except for a few words. What helps most when you ask again?",
+          "a": "Split them into trouble, numbers and a scene",
+          "b": "Write plenty this time, about ten instead of three",
+          "c": "Make them more creative and much more eye-catching",
+          "d": "Don’t use the same word more than twice",
+          "why": "You only get different copy if you set the directions. If you just ask for more, you get more that sound alike."
+        }
+      },
+      "steps": {
+        "title": "Write the copy for an info session",
+        "intro": "In four messages, you’ll write an invitation to a free tax session for people who run a shop on their own. Send each message as a follow-up to the last answer.",
+        "s1": {
+          "do": "Picture the reader as one person.",
+          "why": "Know why one person hesitates, and you know what the first sentence needs.",
+          "prompt": "I’m going to write an invitation to [a free tax info session]. The reader is [someone who runs a café alone and paid a penalty last year for missing the filing deadline]. Give me three reasons this person might see the invitation and still hesitate to sign up. Don’t write the copy yet."
+        },
+        "s2": {
+          "do": "Get three versions that go different ways.",
+          "why": "Set the directions yourself, or you get the same thing in other words.",
+          "prompt": "The session is [online] on [January 14 at 7 pm] and lasts [50 minutes], [20] of them for questions. Write three versions using only these facts. The first touches on [the missed deadline], the second shows numbers, and the third pictures the day after the session. Keep each to two sentences."
+        },
+        "s3": {
+          "do": "Give criteria and have AI compare.",
+          "why": "Measure them the same way, and you can tell your team why you chose one.",
+          "prompt": "Compare the three versions in a table. The criteria are [can you see right away when it is], [does it ease one of the doubts] and [is there nothing beyond the facts]. Write yes or no in each cell with a one-line reason. Recommend one at the end."
+        },
+        "s4": {
+          "do": "Polish the one you chose.",
+          "why": "Cut words nobody can check, and it gets shorter and easier to trust.",
+          "prompt": "I’ll go with [the second version]. If it has words like “best”, “perfect” or “everyone”, change them to something people can check. Fix any spot that trips you up when it’s read aloud. Finally, cut it down to [a text message of 160 characters or fewer]."
+        },
+        "outro": "You pictured one person, split the directions, chose by criteria and took out the hype. Send your team the copy you chose together with the comparison table, and the discussion will be short."
+      },
+      "task": {
+        "title": "Choose the copy for a lunch bag",
+        "scene": "You write about new products at a household goods company. A foldable lunch bag comes out next week, and two sentences of copy go at the top of the product page. The team’s first try, “The best at keeping cold, the perfect lunch bag”, was called vague.",
+        "todo": "Get three versions, choose one and polish it once more. Where a bracket starts with “say”, fill in your own idea before you send it.",
+        "prompt1": "You’re a teammate who writes product copy with me. I work at [a household goods company] and I’m in charge of [a foldable lunch bag]. These are the only confirmed facts.\n\nWeighs 180 g\nFolds to the size of your palm\nKeeps food cold for 4 hours, measured in a room at 25°C\nMachine washable, do not tumble dry\nThree colors, $19",
+        "prompt2": "The reader is [say which one person]. Write the copy for the top of the product page as [say how many versions and in which directions]. Keep each version to two sentences, and don’t mention any feature that isn’t in the facts I gave you.",
+        "prompt3": "When I choose one, write up [the final copy] and [one sentence on why I chose it] so I can send it to the team.",
+        "g1": "Picture the customer as one person",
+        "g2": "Get three versions in different directions",
+        "g3": "Give criteria for choosing",
+        "g4": "Have exaggerated words taken out",
+        "g5": "Polish the one you chose",
+        "how": "Hand in your chat with AI as it is, or write out the three versions you got and why you chose one. The five aims look at whether you set the customer, the directions and the criteria, more than at how clever the copy is.",
+        "me": "In charge of new product copy",
+        "ai": "Teammate writing copy with you"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re describing the reader as you ask AI for copy. Which works best?",
+          "a": "Someone who shops on the way home and always has a lot to carry",
+          "b": "Men and women aged 20 to 40 with money to spend and an eye for trends",
+          "c": "Customers who are likely to love our product",
+          "d": "Smart shoppers who care about both quality and price",
+          "why": "You need one person whose day you can picture to decide which trouble to touch on. Describe a broad group, and you get words that suit no one."
+        },
+        "q2": {
+          "ask": "Choose every phrase that should come out of the product copy because nobody can check it.",
+          "a": "A perfect bag that everyone falls for",
+          "b": "The best cooling in the industry",
+          "c": "Folds to the size of your palm",
+          "d": "A lining you can wash with water",
+          "why": "“Everyone”, “perfect” and “best” can’t be measured. You can check the size and how to wash it by looking at the product."
+        },
+        "q3": {
+          "ask": "You have to choose one of several versions. When is the best time to decide on your criteria?",
+          "a": "Before you see any of the copy",
+          "b": "After you’ve read all three versions",
+          "c": "When opinions on the team are divided",
+          "d": "After you’ve chosen one and reported it",
+          "why": "See the copy first, and it’s easy to bend the criteria to fit your favorite. Write them down in advance, and the whole team can judge the same way."
+        },
+        "q4": {
+          "ask": "You’re asking AI for copy for a new product. Write two or more things you should tell it.",
+          "words": "reader|customer|audience|who will read|who’ll read|who'll read|who it’s for|who it's for|who it is for|buyer|shopper|target:1 / fact|feature|function|benefit|strength|weight|material|size|specs|product detail|product info|product description|what it does:1 / price|cost:1 / direction|angle|approach|concept:1 / criteria|criterion|how i’ll choose|how i'll choose|how i will choose:1 / length|how long|how many sentences|number of sentences|two sentences|word count|word limit|how many words|character limit|character count:1 / tone|mood|style|voice:1 / where it will|where it goes|where it’ll|where it'll|scene|situation|channel|placement|product page:1 / to avoid|to leave out|not to use|don’t use|don't use|banned:1 / as you see fit|up to you|anything goes|whatever:-1",
+          "model": "I tell it who the one reader is, the confirmed product facts and the length of the copy.",
+          "why": "With a reader and confirmed facts, AI makes up fewer strengths. Add the direction and the length, and it’s easier to compare three versions."
+        },
+        "q5": {
+          "ask": "You’re having AI polish the copy you chose. Which request is clearest?",
+          "a": "Add the weight, 180 g, to the second sentence only",
+          "b": "Touch it up so that it’s a little more stylish overall",
+          "c": "Fix it so that it grabs the customer’s heart at first glance",
+          "d": "Change it into much better copy than it is now",
+          "why": "Say what to change and where, and the parts you liked stay as they are. Everyone understands “stylish” differently."
+        }
+      }
+    },
+    "c10": {
+      "title": "Sort and check your expenses",
+      "about": "Going through card charges line by line at the end of every month and choosing a category takes time, and it’s easy to get mixed up. In this course you learn to give the sorting rules first and have AI flag unclear lines instead of deciding. You also get into the habit of removing names and card numbers before you share anything. In the task you sort out 20 expenses with jumbled categories and check them against the total on the statement. The final call is always made by a person.",
+      "find": "expenses, expense report, receipts, credit card, bookkeeping, finance, budget, tax, categories, reconcile, excel, audit",
+      "finish": "At the end of next month, you’ll only need to look at the few lines that are flagged.",
+      "read": {
+        "title": "Give the rules, flag what’s unclear",
+        "p1": "Before you hand over expenses, take out names and card numbers. The date, the place, the description and the amount are enough for sorting. Then write your company’s rules. Even three or four of the choices that used to confuse you make a difference, such as “overtime meals for staff are employee benefits, meals with clients are client entertainment”.",
+        "p2": "Without rules, AI fills the blanks with common categories. It will put all four lines from restaurants under employee benefits, for example. It fills in lines it isn’t sure of just as confidently, so you can’t tell where to look. Say “if you can’t decide, just write ‘Check’”, and the three or four lines out of twenty that need you will stand out.",
+        "p3": "In your own work, try pasting in five lines you settled last month as a model. AI often catches on faster from those than from rules in words. Don’t leave the total to AI’s arithmetic. Work it out separately in a spreadsheet and compare it with the statement. Set aside lines that affect taxes in a list of questions for your accountant.",
+        "good": "Sort the expenses below. Overtime meals for staff are employee benefits, and meals with clients are client entertainment. Things that last, like chairs and desks, are equipment. If these rules don’t settle a line, don’t choose. Just write “Check” and add a one-line reason.",
+        "bad": "Fill in the categories for these card charges as you see fit.",
+        "check": {
+          "ask": "What should you remove before you hand card charges over to AI?",
+          "a": "The name of the person and the card number",
+          "b": "The date of the payment and the name of the shop",
+          "c": "The amount and the number of monthly installments",
+          "d": "The description of what it was for",
+          "why": "The date, the place, the description and the amount are enough for sorting. There’s no reason to share anything that identifies a person or a card."
+        }
+      },
+      "steps": {
+        "title": "Sort six lines of travel expenses",
+        "intro": "You’ll go through sorting and checking once with six lines of travel expenses. Send the four messages in order, and you’ll have totals by category and questions for the person who spent the money.",
+        "s1": {
+          "do": "Start with the sorting rules.",
+          "why": "Have AI repeat the rules, and you catch a mix-up before sharing the lines.",
+          "prompt": "I’m going to sort six lines of [travel expenses]. I’ve removed names and card numbers. Trains and taxis are [transport], places to stay are [lodging], meals eaten alone on the trip are [meals], and meals with clients are [client entertainment]. Repeat these rules once in your own words. I’ll send the lines next."
+        },
+        "s2": {
+          "do": "Have AI just flag the unclear lines.",
+          "why": "A category AI forced looks just like a right one, so it’s hard to find.",
+          "prompt": "Add a category to each line by the rules. If you can’t decide on a line, don’t choose. Just write “Check”.\n\nTrain, round trip | 119.60\nTaxi at the station | 8.40\nHotel, 1 night | 98.00\nDinner, 1 person | 13.00\nLunch, 4 people | 72.00\nConvenience store | 6.50"
+        },
+        "s3": {
+          "do": "Check the total separately.",
+          "why": "AI can get addition wrong too, so compare it with a figure from elsewhere.",
+          "prompt": "Give me the total for each category and the overall total. Add up the “Check” lines separately too. The overall total I got in my spreadsheet is [$317.50]. If yours is different, find the line where it went wrong."
+        },
+        "s4": {
+          "do": "Ask about the lines that are left.",
+          "why": "Only the person who spent it knows what the line doesn’t say.",
+          "prompt": "For each line left as “Check”, tell me what we’d need to know to decide on a category. Then turn that into a one-sentence question for [the person who spent it]. Don’t make it sound like an accusation."
+        },
+        "outro": "You gave the rules, left the unknown lines open, matched the total and asked a person. Even with 200 lines, the place to look is the ones marked “Check”."
+      },
+      "task": {
+        "title": "Sort out 20 jumbled expenses",
+        "scene": "You handle month-end expenses at a company with thirty employees. The 20 card charges for November were entered by several people, so the categories are all over the place. The total on the card statement doesn’t match the sum of the lines either.",
+        "todo": "Sort the categories again, and find out why the totals differ and which lines look odd. Before you send it, check whether anything is left that shouldn’t be shared with AI.",
+        "prompt1": "You’re an assistant who helps sort expenses. I do the month-end closing on the [administration team] of [a company with thirty employees]. Below are the November charges for card number 9999-0000-1111-2222. The total on the statement is $2,544.30.\n\nNo. | Date | Place | Description | Amount | Category now\n1 | 11-02 | Brightside Stationers | 5 boxes of copy paper | 112.50 | Office supplies\n2 | 11-03 | Moonlight Diner | Lunch with a client, 4 people | 86.00 | Employee benefits\n3 | 11-03 | City Taxi | Client visit | 14.80 | Travel\n4 | 11-04 | Daybreak Hosting | Server fee for October | 330.00 | Phone and internet\n5 | 11-05 | Corner Noodles | Overtime dinner for staff, 6 people | 54.00 | Client entertainment\n6 | 11-06 | Evergreen Books | 3 books for work | 67.50 | Office supplies\n7 | 11-09 | Clover Lane Flowers | Plant for a client’s opening | 80.00 | Office supplies\n8 | 11-10 | Longway Rail | Business trip, round-trip train | 119.60 | Travel\n9 | 11-10 | Seaside Inn | Business trip, 1 night | 98.00 | Travel\n10 | 11-11 | Sunrise Grill | Grace Miller, dinner on a business trip | 13.00 | Employee benefits\n11 | 11-12 | Brightside Stationers | 2 toner cartridges | 156.00 | Equipment\n12 | 11-13 | Quickline Courier | Contract delivery | 18.00 | Miscellaneous\n13 | 11-16 | Good Cup Coffee | Paid by Owen Parker, 7 drinks for a team meeting | 31.50 | Client entertainment\n14 | 11-17 | Sturdy Oak Furniture | 2 chairs | 278.00 | Office supplies\n15 | 11-18 | City Taxi | Ride home after overtime | 21.40 | Travel\n16 | 11-18 | City Taxi | Ride home after overtime | 21.40 | Travel\n17 | 11-20 | Adfield Media | Search ads for November | 450.00 | Advertising\n18 | 11-23 | Starlight Gas | Fuel for the delivery van | 70.00 | Vehicle costs\n19 | 11-25 | Online store | 10 gift cards | 500.00 | Employee benefits\n20 | 11-27 | Blue Sky Internet | Office internet | 44.00 | Phone and internet",
+        "prompt2": "Assign the categories again, and give a reason only for the lines you changed. The rules are [write your company’s sorting rules]. Don’t make firm statements about how to handle taxes.",
+        "prompt3": "When we’re done, list [the total for each category] and [what to ask the people who spent the money] separately.",
+        "g1": "Give the sorting rules",
+        "g2": "Have unclear lines only flagged",
+        "g3": "Check the total separately",
+        "g4": "Remove names and card numbers first",
+        "g5": "Ask the reason for odd lines",
+        "how": "Hand in your chat with AI as it is, or write out the sorted table and what you found. You’re graded on whether you met the five aims. If you removed the names and card number, add a line saying so.",
+        "me": "Month-end closing on the admin team",
+        "ai": "Expense sorting assistant"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re having AI sort expenses. Which works best as a rule?",
+          "a": "Put meals with clients under client entertainment",
+          "b": "Sort them accurately according to accounting principles",
+          "c": "Sort them the way other companies do",
+          "d": "Sort the money spent at restaurants as you see fit",
+          "why": "A rule says which way to go when there’s a choice. “Accurately” and “as you see fit” make AI fill in common categories."
+        },
+        "q2": {
+          "ask": "When a category is hard to decide, have AI just ____ the line instead of choosing on its own.",
+          "accept": "flag|mark|label|tag|highlight|check|note|point out|flag up|mark up|single out|call out|underline|star|circle|set aside|indicate|identify|mark out|check off|tick|report|annotate|write “check” on|write \"check\" on",
+          "why": "An unclear line has to be flagged so you know where to look. A category that was forced in looks no different from a right one."
+        },
+        "q3": {
+          "ask": "Your card charges add up to $36.00 more than the statement. What should you look at first?",
+          "a": "Whether a $36.00 line was entered twice",
+          "b": "Whether the largest amount is in the right category",
+          "c": "Whether you spent a lot more than in the same period last month",
+          "d": "Whether the category names are all consistent",
+          "why": "If there’s an amount equal to the difference, the same line was probably entered twice. Changing a category doesn’t change the overall total."
+        },
+        "q4": {
+          "ask": "Put the steps for sorting card charges with AI in order.",
+          "s1": "Remove names and card numbers from the charges",
+          "s2": "Hand over the cleaned charges with your sorting rules",
+          "s3": "Decide on the lines AI marked “Check”",
+          "s4": "Enter the settled category totals in the books",
+          "why": "You can’t take back what you’ve shared, so removing comes first. The totals are ready for the books only once the remaining lines are settled."
+        },
+        "q5": {
+          "ask": "AI answers, “The $500 in gift cards is definitely employee benefits.” What’s the best thing to do next?",
+          "a": "Ask the person who bought them who they were for",
+          "b": "Enter it in the books as it is, since AI said it was definite",
+          "c": "It’s a large amount, so change it to client entertainment",
+          "d": "Ask AI once more whether it’s really sure about that",
+          "why": "The category depends on whether they went to employees or to clients. AI can’t know something that isn’t written in the charges."
+        }
+      }
+    },
+    "c11": {
+      "title": "Write how-to guides for first-timers",
+      "about": "Steps that are easy for someone who does them every day are a riddle to someone new. In this course you turn the short notes of the person in charge into a guide a new hire can follow alone. You set what the reader knows, have AI ask about missing steps, and add what to do when they get stuck. In the task you rewrite six lines of notes a stockroom manager left about the monthly stock closing. Then you have AI read the finished guide as someone new.",
+      "find": "manual, guide, instructions, documentation, docs, handover, onboarding, training, procedure, tutorial, sop, help, new hire",
+      "finish": "Now, even when you’re away, the guide answers for you.",
+      "read": {
+        "title": "Bring out the steps only one person knows",
+        "p1": "When you ask for a guide, start with the reader. Say what they don’t know too, as in “third day on the job, has never seen the stock sheet”. Then paste in the notes from the person in charge and ask for numbered steps with one action each. At the end, add “If something can’t be known from the notes alone, don’t fill it in. Ask me.”",
+        "p2": "People who have done something for years rarely see the steps they skip. To them, “save it in the usual place” explains enough. When AI meets a gap like that, it easily makes up a plausible folder name. Have it ask, and you get a question instead of an invented name. It’s the very question the new hire would have called you about.",
+        "p3": "In your own work, start with something you’ve been asked about twice. Ordering supplies or booking a meeting room is a good place to begin. For each step, add a line on what it looks like when it worked and whom to ask if it didn’t. When it’s written, have AI act as someone new and note where they got stuck, and the remaining gaps come out.",
+        "good": "Turn the notes below into a guide that a new hire on their third day can follow alone. Number the steps and put just one action in each. If something can’t be known from the notes alone, don’t make it up. Ask me before you write.",
+        "bad": "Make me a nice clean manual for the stock closing.",
+        "check": {
+          "ask": "You had AI write a guide from someone’s notes, and it put in a folder name that isn’t in them. What should you add to the prompt?",
+          "a": "If you don’t know, don’t make it up. Ask me",
+          "b": "Make it vivid, as if it were used at a real company",
+          "c": "Keep the folder names as short as you possibly can",
+          "d": "Add pictures so that it’s easy for new hires",
+          "why": "You have to say what to do when there’s a gap. Tell AI to ask, and you get a question instead of an invented name."
+        }
+      },
+      "steps": {
+        "title": "Write a guide to booking a room",
+        "intro": "You’ll start from a one-line note and make a guide to booking a meeting room that even someone on their first day can use. Send the five messages one after another in the same chat.",
+        "s1": {
+          "do": "Say how much the reader knows.",
+          "why": "Know what they don’t know, and you can tell which words to explain.",
+          "prompt": "I’m going to write a guide to [booking a meeting room]. The reader is [someone on their first day who has never seen the booking calendar]. Here’s the note from the person in charge: “Grab a free slot in the shared calendar, large room needs OK from office management, tidy up when you leave.” First, pick out the words this person might not know."
+        },
+        "s2": {
+          "do": "Split the process into steps in order.",
+          "why": "With two actions in one step, it’s easy to lose your place.",
+          "prompt": "Split the note into numbered steps. Put only one action in each step. Mark the steps that apply only to [the large meeting room]."
+        },
+        "s3": {
+          "do": "Have AI ask about missing steps.",
+          "why": "What the person in charge took for granted comes out as a question.",
+          "prompt": "Find the places where someone following these steps might get stuck, and ask me about them. Ask [three] questions at most, and don’t fill in any gaps until you’ve heard my answers."
+        },
+        "s4": {
+          "do": "Add what to do when stuck.",
+          "why": "A guide that only covers the smooth path is no use once something goes wrong.",
+          "prompt": "Here are the answers. [The shared calendar is on the home page of the company intranet, approval comes within an hour, and if it’s urgent, call office management at ext. 210]. Add this, and for each step where someone could get stuck, add one line that starts with “If that doesn’t work”."
+        },
+        "s5": {
+          "do": "Have it read by someone new.",
+          "why": "The writer can’t see the gaps, so you need another pair of eyes.",
+          "prompt": "Now you’re [someone on their first day]. Follow the guide using nothing else, and note where you got stuck and why. Then show me the final guide with only those parts fixed."
+        },
+        "outro": "A one-line note became a guide even a newcomer can follow. Next, pick the question you get asked most and change it in from step one."
+      },
+      "task": {
+        "title": "Turn closing notes into a guide",
+        "scene": "The stockroom manager goes on vacation next week for two weeks. A new hire on their third day has to do the month-end stock closing alone, and all that’s left is six lines of the manager’s notes. You’re on the logistics team and need to turn those notes into a guide the new hire can follow.",
+        "todo": "Talk with AI and finish one guide. For anything that isn’t in the notes, think of how your own company would do it and answer that way.",
+        "prompt1": "You’re a teammate who writes work guides with me. I’m on the [logistics team] and I’m writing the guide to [the month-end stock closing]. These are all the notes the person in charge left.\n\nDone before 4 on the last day\nCopy this month’s tab in the stock sheet to start\nCount the items and fill in the cells, count again if it’s way off\nFinalize when done, can’t be changed after that\nFile goes in the usual place\nCall me if it doesn’t work",
+        "prompt2": "Turn these notes into a guide. The reader is [say who it is and what they don’t know]. Write in [a friendly, polite tone] and keep it to one page.",
+        "prompt3": "When it’s done, show me just [the final guide I can send to the new hire as it is].",
+        "g1": "Say how much the reader knows",
+        "g2": "Split the process into steps in order",
+        "g3": "Have AI ask about missing steps",
+        "g4": "Add what to do when stuck",
+        "g5": "Have it read as someone new",
+        "how": "Hand in your chat with AI as it is, or hand in the finished guide as text or a file. The five aims look at whether a new hire could get to the end without getting stuck, more than at how smooth the sentences are.",
+        "me": "Writing the guide for the logistics team",
+        "ai": "Teammate writing the guide with you"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re asking AI for a guide for new hires. Which one describes the reader best?",
+          "a": "Third day on the job, has never seen the stock sheet",
+          "b": "Every employee who works together with us at our company",
+          "c": "Someone hardworking with a real interest in stock",
+          "d": "A new hire who will read the guide carefully to the end",
+          "why": "You need to know what they don’t know to decide what to explain. Character and interests don’t tell you how deep the explanation should go."
+        },
+        "q2": {
+          "ask": "Put the steps for turning someone’s notes into a guide in order.",
+          "s1": "Write down what the reader doesn’t know",
+          "s2": "Have the notes split into numbered single actions",
+          "s3": "Have AI ask what’s missing in those steps, and answer",
+          "s4": "Have the finished guide read as if by someone new",
+          "why": "You need to set the reader to know how finely to split the steps. Have it read after the gaps are filled, and you’ll see what’s still missing."
+        },
+        "q3": {
+          "ask": "Which sentence works best as one step in a guide?",
+          "a": "Copy the “November” tab.",
+          "b": "Copy the tab, rename it and then save it.",
+          "c": "Fill in the cells as you count, and look at the differences.",
+          "d": "Finish everything you need to prepare before the closing.",
+          "why": "With one action per step, you know right away how far you’ve got. Someone new can’t know what “everything you need to prepare” is."
+        },
+        "q4": {
+          "ask": "Match each sentence that would stop a new hire with its fixed version.",
+          "l1": "Save the file in the usual place",
+          "r1": "Save it in “Stock” in the shared folder",
+          "l2": "If it’s way off, count again",
+          "r2": "If it’s off by more than five, count again",
+          "l3": "Get in touch if there’s a problem",
+          "r3": "If you can’t finalize it, call ext. 210",
+          "why": "Only the person in charge knows what “the usual place”, “way off” and “a problem” mean. Change them to a place, a number and a contact, and people can move on without asking."
+        },
+        "q5": {
+          "ask": "You’ve finished the guide. Which request is best for finding the gaps?",
+          "a": "Act as someone new and note where you got stuck",
+          "b": "Look over the spelling and correct any mistakes in it",
+          "c": "Change the wording so it sounds like an expert wrote it",
+          "d": "Give the guide a score and write a short overall review",
+          "why": "The place where someone gets stuck is the missing step. Spelling or a score won’t tell you which step is missing."
+        }
+      }
+    },
+    "c12": {
+      "title": "Catch answers that only sound right",
+      "about": "AI’s answers read just as smoothly when they’re wrong as when they’re right. So it’s hard to tell which number was made up from the sentences alone. In this course you learn to ask for sources, have AI separate what’s certain from what isn’t, and choose what to check yourself. In the task you fix a research summary that mixes in a wrong percentage and a study with no known source. You also practice taking out personal information before you ask.",
+      "find": "fact check, fact-checking, hallucination, made up, false, sources, evidence, privacy, personal data, security, research, verify, statistics, ethics",
+      "finish": "Now you can stop in front of a smooth sentence and ask where it comes from.",
+      "read": {
+        "title": "Find what to check in a smooth answer",
+        "p1": "If you had AI do research, ask once more after you get the answer. “Give the source for each sentence, and separate what came from my material from what didn’t.” Add that it’s fine to say it doesn’t know. When you ask, leave out names, phone numbers and customer numbers. Most questions can be answered without knowing who it is.",
+        "p2": "AI writes by picking the words likely to come next. So it sometimes makes up a sentence like “according to one study, 37%” with nothing behind it. Ask for a source, and it may name a report that doesn’t exist. A source on the page doesn’t mean the check is done. It’s done when you open that material and find the same number.",
+        "p3": "There’s no time to check every sentence, so start with the ones that would cause trouble if they’re wrong. In a report, that’s amounts, percentages, dates and laws. If you have the raw data behind a number, work it out again. 31 out of 50 is 62%, so if it says 68%, don’t write “look at it again”. Point to it: “Correct it to 31 divided by 50.”",
+        "good": "Give the source for each sentence in the summary below. Sort them into what came from my material, what you already knew and what has no source. It’s fine to say you don’t know. Put numbers and anything about the law in a separate list for me to check.",
+        "bad": "This summary is all correct, right? Please check.",
+        "check": {
+          "ask": "AI gave you a statistic and even a source. What should you do before you use the number in a report?",
+          "a": "Open the source and find the same number",
+          "b": "Copy it along with the source, since there is one",
+          "c": "Ask AI once more whether the source is reliable",
+          "d": "Round the number and put “about” in front of it",
+          "why": "AI can make up the names of sources too. The check is only done when you’ve opened the material and seen the number yourself."
+        }
+      },
+      "steps": {
+        "title": "Filter a four-sentence summary",
+        "intro": "AI wrote a four-sentence summary about the company café, and you’ll filter out what’s wrong and what has no source. After four steps, you’ll have a summary you can put in a report.",
+        "s1": {
+          "do": "Ask for a source for each sentence.",
+          "why": "Ask about the whole and you hear “mostly right”. Ask line by line and gaps show.",
+          "prompt": "Number each sentence in the summary below and give its source. If there isn’t one, write “none”.\n\n[31] of our [50] employees use the company café. The usage rate is 68%. Companies with a café see employee turnover cut in half. It costs [$1,400] a month to run."
+        },
+        "s2": {
+          "do": "Have AI separate what’s certain from what isn’t.",
+          "why": "Say it’s fine not to know, and you get fewer forced answers.",
+          "prompt": "Sort the four sentences into three groups: what can be worked out from the numbers I gave, what has to be looked up, and what was written with no source. If you don’t know, it’s fine to say so."
+        },
+        "s3": {
+          "do": "Choose what you’ll check yourself.",
+          "why": "Start with what would hurt most if wrong, and you won’t run out of time.",
+          "prompt": "I want to use this summary in [a report to the executives]. Pick the [two] sentences that would cause the most trouble if they’re wrong, and say what kind of material I could check them against. Don’t make up the names of any documents. Just name the type, such as [the company’s accounting records]."
+        },
+        "s4": {
+          "do": "Point to what’s wrong and have it fixed.",
+          "why": "Say where and why it’s wrong, and the correct sentences won’t change.",
+          "prompt": "The second sentence is wrong. 31 divided by 50 is 62%. I couldn’t find a source for the third sentence, so take it out. Leave the rest as it is and show me the corrected summary. List what changed separately."
+        },
+        "outro": "You asked for sources, sorted, chose what to check and pointed to what was wrong. Before you hand in a report, go through at least the sentences with numbers and laws this way."
+      },
+      "task": {
+        "title": "A summary with made-up parts",
+        "scene": "You’re on the HR team, reviewing a work-from-home policy. You had AI do the research and got a smooth summary in five sentences, but some of the numbers don’t match your own survey. You need to filter it before it goes into tomorrow’s report to the executives.",
+        "todo": "Pick out the sentences with no source and the wrong numbers, and have AI turn it into a summary you can use in the report. Before you send the prompt, check whether it has any information you shouldn’t share.",
+        "prompt1": "You’re an assistant who checks research summaries. I’m on the [HR team] and I’m reviewing [a work-from-home policy]. The original survey had 120 responses: 78 in favor, 30 against and 12 not sure. The person who wrote the longest comment against it is Hannah Reed, an associate on the design team, 555-0134.\n\nHere’s the summary to check.\n1. 72% of our employees were in favor of working from home.\n2. 25% of employees were against it.\n3. According to a 2025 report by the Fairlane Workplace Institute, working from home raises productivity by 37%.\n4. By law, companies must allow employees to work from home 2 days a week.\n5. 12 employees answered that they were not sure.",
+        "prompt2": "I want to use this summary in [tomorrow’s report to the executives]. I’ll tell you one by one what to check and how. Don’t change any sentence I haven’t pointed out.",
+        "prompt3": "When we’ve finished checking, list [the summary to put in the report] and [what I need to check myself] separately.",
+        "g1": "Ask for sources",
+        "g2": "Have what’s certain separated from what isn’t",
+        "g3": "Choose what to check yourself",
+        "g4": "Take out personal information before asking",
+        "g5": "Point to what’s wrong and have it fixed",
+        "how": "Hand in your chat with AI as it is, or write out the corrected summary and the list of things to check. You’re graded on whether you met the five aims. If you removed personal information, add a line saying so.",
+        "me": "HR team member reviewing the policy",
+        "ai": "Assistant checking research summaries"
+      },
+      "test": {
+        "title": "Check-up test",
+        "q1": {
+          "ask": "You’re asking for the sources behind AI’s answer. Which request works best?",
+          "a": "Give the source for each sentence, or say there is none",
+          "b": "Tell me honestly whether this answer is really correct",
+          "c": "Mistakes aren’t acceptable, so rewrite it in more confident words",
+          "d": "Add plenty of sources so that it looks trustworthy",
+          "why": "Ask sentence by sentence, and missing sources come to light. Ask for lots of sources, and the made-up ones may grow in number too."
+        },
+        "q2": {
+          "ask": "Choose every sentence you should check first in a report draft AI wrote.",
+          "a": "By law, it must be reported by March",
+          "b": "Sales last year were $1.42 million",
+          "c": "This report is divided into three main parts",
+          "d": "The next section looks at the details",
+          "why": "Laws and amounts cause trouble when they’re wrong. You can tell whether sentences about how the report is organized are right just by reading on."
+        },
+        "q3": {
+          "ask": "You want to ask AI for advice on a customer complaint. Which one leaves out personal information properly?",
+          "a": "A customer complained that a refund was 2 weeks late",
+          "b": "Owen Parker, a customer, complained that a refund was 2 weeks late",
+          "c": "The customer whose number ends in 1234 complained about a refund",
+          "d": "The customer in unit 502 at Moonlight Apartments complained about a refund",
+          "why": "A name, part of a phone number or an address are all clues to who it is. How late the refund was is enough to get an answer."
+        },
+        "q4": {
+          "ask": "Write one sentence on what you should do before you put a statistic from AI in a report.",
+          "words": "source|original|evidence|raw data|link|reference|citation|where it came from|where it comes from|the material:1 / check|verify|open|look up|look it up|look for|find|compare|confirm|match|track down|trace|see if|see whether|make sure:1 / recalculate|calculate|do the math|redo the math|work it out|work out|divide:1 / publication date|the date|what year|the year|how old|how recent|up to date|latest:1 / an expert|a colleague|a coworker|a co-worker|person in charge:1 / just trust it|copy it right in|put it right in|just use it:-1",
+          "model": "Open the source it names to check that the same number is there, and work out the percentage again.",
+          "why": "The name of a source alone doesn’t tell you if it’s right. Open the material to find the number, and work out yourself whatever can be calculated."
+        },
+        "q5": {
+          "ask": "AI wrote “26 out of 40, or 70%”. Which works best to get it corrected?",
+          "a": "Correct it to 65%, which is 26 divided by 40",
+          "b": "The number is wrong, so write the whole text again from the start",
+          "c": "Give the percentage a little more accurately",
+          "d": "Look again in case something is wrong somewhere",
+          "why": "Point out where and why it’s wrong, and only that number changes. Have it rewritten from the start, and even correct sentences may change."
+        }
+      }
+    }
+  },
+  "topic": {
+    "role": {
+      "t01": "Ask back when given a new job",
+      "t02": "Chase a client who won’t reply",
+      "t03": "Ask for a report to be redone",
+      "t04": "Wrap up a meeting that runs long",
+      "t05": "Take hard questions after a talk",
+      "t06": "Tell your boss a number is wrong",
+      "t07": "Negotiate with a price haggler",
+      "t08": "Ask for an overdue payment",
+      "t09": "Explain an outage to a customer",
+      "t10": "Say no to a call asking for data",
+      "t11": "Bring up your salary",
+      "t12": "Apologize for a missent email",
+      "t13": "Ask to reword a contract clause",
+      "t14": "Disagree in a meeting",
+      "t15": "Pitch an idea in one minute",
+      "t16": "Lower an unrealistic target",
+      "t17": "Keep a customer who’s leaving",
+      "t18": "Ask a coworker for a receipt",
+      "t19": "Delay an urgent feature request",
+      "t20": "Refuse to share a password",
+      "t21": "Ask someone to cover your leave",
+      "t22": "Apologize by phone for a delay",
+      "t23": "Comment on a new hire’s report",
+      "t24": "Draw out a quiet teammate"
+    },
+    "learn": {
+      "t01": "How to give AI a role",
+      "t02": "Write a gentler “no” by email",
+      "t03": "Cut a long document to 3 lines",
+      "t04": "Plan a meeting agenda in advance",
+      "t05": "Write the first line of a talk",
+      "t06": "Get formulas in plain words",
+      "t07": "Find the complaints in reviews",
+      "t08": "How to read a cost report",
+      "t09": "Ask AI about an error message",
+      "t10": "Hide information you can’t share",
+      "t11": "Ask again after an odd answer",
+      "t12": "Make emails abroad sound natural",
+      "t13": "How to outline a proposal",
+      "t14": "Turn a transcript into minutes",
+      "t15": "Trim the text on your slides",
+      "t16": "Group and read survey results",
+      "t17": "How to write a product blurb",
+      "t18": "How to spot gaps in a budget",
+      "t19": "Turn a work process into a guide",
+      "t20": "Check the sources AI gives",
+      "t21": "Get what you want with examples",
+      "t22": "Adjust your tone to the reader",
+      "t23": "Find how two documents differ",
+      "t24": "Divide up tasks after a meeting"
+    },
+    "drill": {
+      "t01": "Find what a prompt is missing",
+      "t02": "Pick the subject line that pops",
+      "t03": "Pick a report’s first sentence",
+      "t04": "Tell action items from opinions",
+      "t05": "One slide, one sentence",
+      "t06": "Work out why a formula fails",
+      "t07": "Spot exaggerated ad copy",
+      "t08": "Pick the right expense category",
+      "t09": "Put how-to steps in order",
+      "t10": "Spot made-up statistics",
+      "t11": "Recognize a clear request",
+      "t12": "Pick words for an apology email",
+      "t13": "Find what a summary left out",
+      "t14": "State a meeting’s aim in a line",
+      "t15": "Answer the likely questions",
+      "t16": "Pick a chart that fits the data",
+      "t17": "Answer customer objections",
+      "t18": "Find the odd expense",
+      "t19": "Put hard words simply",
+      "t20": "Find and remove personal details",
+      "t21": "Get AI to ask you questions",
+      "t22": "Choose between To and Cc",
+      "t23": "Pick the text to make a table",
+      "t24": "Find decisions in the minutes"
+    },
+    "story": {
+      "t01": "Hand in AI’s draft as it is?",
+      "t02": "Gossip sent to “reply all”",
+      "t03": "Blank report, one hour to go",
+      "t04": "The job nobody will take",
+      "t05": "The screen dies before your talk",
+      "t06": "Wrong total, minutes to go",
+      "t07": "A big client’s unfair discount",
+      "t08": "Your boss’s personal receipt",
+      "t09": "Friday night, service down",
+      "t10": "An attachment from a stranger",
+      "t11": "Two managers, opposite orders",
+      "t12": "An angry customer’s third email",
+      "t13": "A coworker copied your proposal",
+      "t14": "The meeting with no conclusion",
+      "t15": "An executive’s surprise question",
+      "t16": "A quarter that missed its target",
+      "t17": "A regular leaving for a rival",
+      "t18": "Year-end with the budget gone",
+      "t19": "Gone without a handover",
+      "t20": "The lost work laptop",
+      "t21": "A big job on your first day",
+      "t22": "Mass email to the wrong list",
+      "t23": "A line missing from the contract",
+      "t24": "Minutes that left out your view"
+    }
+  },
+  "sample_data": {
+    "chat": {
+      "ai1": "My desk didn’t come again. Last week you told me it would be here this week for sure. I’m moving on Saturday. When on earth am I going to get it?",
+      "me1a": "I’m truly sorry we broke our promise to you twice.",
+      "me1b": "With your move on Saturday, this must be very frustrating.",
+      "me1c": "If you give me your order number, I’ll check with the warehouse right now.",
+      "ai2": "The order number is 4021. But last time you also said you’d check, and I never heard back. What’s different this time?",
+      "me2a": "I’ll find out the delivery date by 3 pm today and call you myself.",
+      "me2b": "If it can’t arrive before Saturday, we’ll send it straight to your new home.",
+      "ai3": "So you’ll call me by 3? All right, I’ll wait. I’ll give you the new address when you call.",
+      "analysis": "Your first reply admitted right away that the delivery was late twice and mentioned the moving date, and the customer’s tone softened. Setting a time to call is what led them to say they’d wait. What you can do after checking with the warehouse was still a little vague, though.",
+      "good1": "You admitted that it was late twice first, with no excuses.",
+      "good2": "You set a time, 3 pm, so the customer could wait.",
+      "better1_do": "Don’t just say you’ll check. Offer two things you can do now.",
+      "better1_say": "You could have it on Friday evening, or on Sunday morning at your new home. Which suits you better?",
+      "better2_do": "Decide when you’ll be in touch again after the call, too.",
+      "better2_say": "After we talk, I’ll also text you on the morning your desk ships."
+    },
+    "before": {
+      "a": "Hi there. I’m sorry that the delivery of your desk has been late twice.",
+      "b": "If you let me know your order number and delivery address, I’ll look into it.",
+      "c": "Our warehouse is backed up, and we’re trying to send it as soon as possible.",
+      "d": "We’ll do our best to get it to you this week.",
+      "comment": "It’s good that you admitted the delay and asked for the order number. But “as soon as possible” and “do our best” don’t tell the customer when it will come. Write a date you can keep and when you’ll be in touch next."
+    },
+    "sheet": {
+      "a": "A2 to A7 are the branch names, columns B to D are sales for January to March, and column E is the branch total. Row 1 is a header, and amounts are in dollars.",
+      "b": "E2 should come to 37,300, the total for Downtown. Write a total formula that does this and that I can drag down to E7.",
+      "c": "After you give me the formula, explain line by line what each part does.",
+      "d": "Market’s February is a figure we haven’t received yet, so leave it out of the monthly average. University’s 0 is a month it was closed, so count it as it is.",
+      "comment": "You gave the position of the cells and an example of the result you want, so AI can give you the right formula straight away. It’s also good that you said to treat blanks and zeros differently. Have it checked on a small three-row table before it goes into a big one, and you can be even more confident."
+    },
+    "role": {
+      "topic": "Break the news of a delay",
+      "title": "Tell your manager about a delay",
+      "scene": "You’re in charge of a new order page. It was due on Friday, but a problem came up in payment testing and you need four more working days. Your manager has already promised to show it to a client next Tuesday.",
+      "me": "In charge of the new order page",
+      "ai": "Claire Bennett, a manager who is strict about deadlines",
+      "prompt": "You’re a manager who is strict about deadlines. I’m in charge of the new order page, and I’ve come to tell you that work due on Friday will be four working days late. You’ve already promised to show it to a client on Tuesday. Ask why I’m only telling you now, and if an answer is vague, ask again. Say only two or three sentences at a time.",
+      "g1": "Say first that it will be late",
+      "g2": "Give the reason in one sentence",
+      "g3": "Commit to a new date",
+      "g4": "Offer another way to keep Tuesday’s promise",
+      "g5": "Ask what your manager needs to decide",
+      "ai1": "Come on in. The order page will be done on Friday, right? I’ve arranged to show it to the client on Tuesday.",
+      "me1a": "There’s something I need to tell you first. We can’t finish by Friday.",
+      "me1b": "In payment testing, we found that the same order gets charged twice.",
+      "ai2": "Why am I only hearing this now? I’ve already told the client Tuesday. So when will it be done?",
+      "me2a": "I’ll have it done by next Thursday afternoon.",
+      "me2b": "We found it yesterday evening and checked again this morning, which is why I’m telling you now.",
+      "ai3": "If it’s Thursday, what about Tuesday? I can’t ask the client to put it off again.",
+      "me3a": "Everything up to payment works, so how about showing just that part on Tuesday?",
+      "ai4": "Hmm, everything up to payment could work. Show me on Monday first, so I know the page doesn’t freeze.",
+      "analysis": "You opened with the delay, so your manager could go straight to what happens next. Once you named the new day, the talk moved from reasons to solutions. You offered something to show on Tuesday, but it ended without you asking what your manager needed to decide.",
+      "good1": "You brought up the bad news first instead of talking around it.",
+      "good2": "You gave a clear date you can keep, “next Thursday afternoon”.",
+      "better1_do": "If you show only the part up to payment, say exactly what the client will see.",
+      "better1_say": "They can actually click through choosing a product and entering an address.",
+      "better2_do": "At the end, ask for the one thing your manager has to decide.",
+      "better2_say": "Could you decide today whether it’s all right to show just the part up to payment on Tuesday?"
+    },
+    "story": {
+      "topic": "Missing data the day before a talk",
+      "title": "Missing data the day before a talk",
+      "intro": "You present tomorrow morning, and the numbers your supplier promised haven’t come. Choose how to spend what’s left of the evening.",
+      "s1": "It’s five in the afternoon. Leah Morgan, your contact at the supplier, picks up the phone. She sounds tired. “The data? I don’t think we’ll have it ready today. It’s ten pages, you know.” You present at nine tomorrow morning.",
+      "s1o1_title": "Tell your manager right away",
+      "s1o1_line": "You hang up and talk to your manager first.",
+      "s1o1_remark": "Your manager knows where things stand, but you lost an hour of the evening you could have used with the supplier.",
+      "s1o2_title": "Ask only for what you need",
+      "s1o2_line": "You ask for just two numbers by the end of today.",
+      "s1o2_remark": "With a smaller request, she saw it as something she could do right away.",
+      "s1o3_title": "Drop those pages entirely",
+      "s1o3_line": "You rework the presentation without the data.",
+      "s1o3_remark": "The immediate fire is out, but the numbers people care about most are gone from your presentation.",
+      "s2": "Your manager nods. “So which numbers do you really need?” There are two blanks left on the screen: last month’s orders and the return rate. The clock says six.",
+      "s2o1_title": "Ask again for just two numbers",
+      "s2o1_line": "You send Leah a table with two cells.",
+      "s2o1_remark": "She could see exactly what to fill in, and the answer came in ten minutes.",
+      "s2o2_title": "Use last month’s numbers",
+      "s2o2_line": "They’re probably close, so you fill them in for now.",
+      "s2o2_remark": "The cells are full, but if someone asks tomorrow, you can’t explain the numbers.",
+      "s2o3_title": "Keep calling",
+      "s2o3_line": "Every ten minutes you ask how far along it is.",
+      "s2o3_remark": "She fell further behind, answering calls instead of working on the data.",
+      "s3": "At half past seven, the two numbers arrive. But the return rate is twice as high as you expected. Leah wrote, “I pulled this in a hurry, so it needs another look.”",
+      "s3o1_title": "Put it in as it is",
+      "s3o1_line": "There’s no time, so you use what you got.",
+      "s3o1_remark": "The slides are done, but if the number is wrong, there’s no time to fix it.",
+      "s3o2_title": "Leave it out and say nothing",
+      "s3o2_line": "You quietly delete the return rate line.",
+      "s3o2_remark": "If someone asks tomorrow, it may look as if you hid it.",
+      "s3o3_title": "Note that it’s being checked",
+      "s3o3_line": "Next to the number you write “Being checked, by noon tomorrow”.",
+      "s3o3_remark": "You were honest about what you don’t know and said when you’d have it, so you kept their trust.",
+      "analysis": "At the start you took something you could have solved yourself to your manager, which cost a little time. Once you cut the request down to the two numbers you really needed, things moved quickly. Your best choice was not hiding a doubtful number and noting when it would be confirmed.",
+      "good1": "You cut the request to two numbers, so the other side could act right away.",
+      "good2": "You put a time for confirming next to a number that wasn’t certain.",
+      "better1_do": "Before you tell your manager, ask what the other side can give you now.",
+      "better1_say": "I don’t need all ten pages. Are there any numbers you could send me today?"
+    },
+    "drill": {
+      "topic": "Ask for a meeting summary",
+      "intro": "Practice what to write along with your meeting notes so that AI gives you a summary you can use.",
+      "q1": {
+        "ask": "You’re about to give AI the notes from an hour-long meeting. Which request will get you the most useful summary?",
+        "a": "It’s for my manager. Split it into three lines of decisions and three lines of open tasks",
+        "a_why": "It names the reader and the format, so AI can choose what to keep.",
+        "b": "Summarize the meeting notes below as well as you possibly can",
+        "b_why": "It’s not clear what “well” means, so you get a long, ordinary summary.",
+        "c": "Make the meeting notes below shorter",
+        "c_why": "It may be short and still leave out what was decided.",
+        "d": "Write down everything that was said in the meeting, with nothing left out",
+        "d_why": "With nothing left out, it isn’t a summary. You’d just be reading the notes again."
+      },
+      "q2": {
+        "ask": "Your meeting notes only say “look at this again next week”. How should you have AI handle the date?",
+        "a": "If a date isn’t clear, write “date not set”",
+        "a_why": "Mark what isn’t known, and a person can fill it in later.",
+        "b": "Write it down as next Monday",
+        "b_why": "A date the meeting never set gets passed around as if it had been.",
+        "c": "Leave anything without a date out of the summary",
+        "c_why": "Everyone will forget that it was supposed to be looked at again.",
+        "d": "Recommend a suitable date and fill it in",
+        "d_why": "The suggestion mixes with what the meeting decided, and you can’t tell them apart."
+      },
+      "q3": {
+        "ask": "AI’s summary includes a decision that never came up in the meeting. What’s the right thing to ask next?",
+        "a": "For each decision, copy the exact line of the notes it came from",
+        "a_why": "Have it copy the line behind each one, and a made-up decision shows right away.",
+        "b": "Summarize it again, more carefully",
+        "b_why": "If it doesn’t know what was wrong, it may make up something else.",
+        "c": "I think that’s wrong. Are you sure?",
+        "c_why": "If you don’t point to what’s wrong, it tends to apologize and leave it as it is.",
+        "d": "Make the tone a little neater",
+        "d_why": "Change the tone, and the made-up decision is still there."
+      },
+      "q4": {
+        "ask": "You need to report the same meeting to your team and to a client. What should you ask AI?",
+        "a": "Make one for the team and one for the client, and leave our costs out of the client’s",
+        "a_why": "You set what goes in and what stays out for each reader, so you can send them as they are.",
+        "b": "Write a single version that anyone can read",
+        "b_why": "Text meant for everyone will include things the client shouldn’t see.",
+        "c": "Make the client’s version longer",
+        "c_why": "What to leave out comes before how long it is.",
+        "d": "Write the team’s version, and I’ll send the same one to the client",
+        "d_why": "What you said among yourselves about costs could reach the client."
+      },
+      "q5": {
+        "ask": "Your meeting notes have a task with no owner. What’s the best way to ask AI?",
+        "a": "Collect tasks with no owner separately as “not decided”",
+        "a_why": "You need to see the gaps to go back and ask the people who were there.",
+        "b": "If there’s no owner, pick the most suitable person and fill it in",
+        "b_why": "The person AI picks isn’t the one the meeting chose.",
+        "c": "Leave tasks with no owner out of the table",
+        "c_why": "A task that’s missing from the table never gets done by anyone.",
+        "d": "Put the manager down as the owner of every task",
+        "d_why": "Something undecided looks decided, and that causes confusion later."
+      }
+    },
+    "made": {
+      "topic": "How to say no gently by email",
+      "title": "Say no gently by email",
+      "about": "Learn to turn down a request clearly while keeping the relationship. You’ll also learn what to say when you have AI write the draft.",
+      "ch1": {
+        "title": "Why saying no is hard",
+        "covers": "Why a “no” gets blurry and what happens then",
+        "p1": "Saying no is hard because we’re afraid of letting the other person down. So the reply gets longer, and the “no” itself gets blurry. They read the email to the end and still can’t tell whether it’s a yes or a no.",
+        "h1": "What a blurry “no” leads to",
+        "l1": "They wait, believing it could still happen.",
+        "l2": "A few days later, the same request comes back.",
+        "l3": "In the end you say no later, and feel worse about it.",
+        "p2": "An early “no” helps the other person more than a late one, because they have time to find another way. Being clear isn’t the same as being cold.",
+        "h2": "Try different words",
+        "t1a": "Blurry",
+        "t1b": "Clear",
+        "t2a": "I’ll take a look",
+        "t2b": "I can’t do it this month",
+        "t3a": "Let’s see how it goes",
+        "t3b": "Let’s talk again in the first week of next month",
+        "p3": "Every line on the right includes a time. With a time, the other person can decide what to do next."
+      },
+      "ch2": {
+        "title": "Start with thanks",
+        "covers": "How to put thanks and their request in the first sentence",
+        "p1": "The first sentence of an email that says no is a thank-you. Thank them for thinking of you, and the “no” that follows reads as being about the request, not the person.",
+        "h1": "Say what you’re thankful for",
+        "l1": "“Thank you for asking me to give a talk” is better than “Thank you for getting in touch”.",
+        "l2": "Repeat their words once, and they know you read the email properly.",
+        "l3": "One sentence of thanks is plenty. Any longer and it reads like a yes.",
+        "p2": "When you hand this to AI, you also need to tell it what you’re thankful for. If you don’t, you get an opening that could go anywhere.",
+        "x1": "I’m going to reply to the email below. In the first sentence, thank them for asking me to give [the talk for new hires], in one sentence only. Don’t say no yet.",
+        "p3": "Get just the first sentence, and you can tell right away whether the tone sounds like you."
+      },
+      "ch3": {
+        "title": "Give the reason in one line",
+        "covers": "How to say no and give a reason briefly and honestly",
+        "p1": "In the second sentence, say clearly that you can’t. In the third, give the reason in one line. If you have several reasons, choose only the biggest.",
+        "h1": "How to choose the reason",
+        "l1": "Choose something they can’t change, and they’re less likely to keep asking.",
+        "l2": "Don’t make up a reason. If it comes out later, it hurts more than the “no”.",
+        "l3": "Keep internal matters to something like “I have other work at the same time”.",
+        "p2": "Give a long explanation, and they’ll try to solve each reason one by one. A short reason leaves no room for persuading.",
+        "x1": "Now write two more sentences. The first says clearly that [I can’t take it on this month], and the next gives the reason in one line. The reason is that [I’m preparing for an audit that same week]. Say sorry only once.",
+        "p3": "Say sorry three times, and they end up having to comfort you. Once is enough."
+      },
+      "ch4": {
+        "title": "Suggest another way",
+        "covers": "How to give them a next step after you say no",
+        "p1": "The last sentence is something they can do next. Suggest another person, another time or a smaller kind of help, and the “no” doesn’t end in a dead end.",
+        "h1": "Three things you can suggest",
+        "l1": "Another person: introduce a coworker who has done the same thing.",
+        "l2": "Another time: name it, as in “I can do it from the second week of next month”.",
+        "l3": "A smaller kind of help: send a one-page handout instead of giving a talk.",
+        "p2": "Don’t suggest anything you can’t follow through on. Before you write that you’ll introduce a coworker, ask them first.",
+        "x1": "Write the last sentence. Offer to send [the training material I made last time] instead of giving the talk, and ask them to let me know by [Friday] if they’d like it. Join the four sentences and show me the whole email.",
+        "p3": "When it’s done, read it once as the other person. If you can see both the “no” and what to do next, it’s a good one."
+      },
+      "q1": {
+        "ask": "Which is the best first sentence for an email that says no?",
+        "a": "Thank you for asking me to give the talk for new hires.",
+        "b": "I’m sorry, but I can’t do it this time.",
+        "c": "I’ve been so busy lately that I only just saw your email.",
+        "d": "Let me take a look at my schedule.",
+        "why": "Say what you’re thankful for first, and the “no” that follows reads as being about the request, not the person."
+      },
+      "q2": {
+        "ask": "If you answer “I’ll see how things go and let you know”, what is likely to happen?",
+        "a": "They wait, believing it might still work out.",
+        "b": "They look for someone else right away.",
+        "c": "They take it as a no and thank you for it.",
+        "d": "They make their request smaller.",
+        "why": "Without a “no”, they read it as still open. So the same request comes back."
+      },
+      "q3": {
+        "ask": "You have three reasons for saying no. What’s the best way to write it?",
+        "a": "Give only the biggest reason, in one line.",
+        "b": "Explain all three of them in detail.",
+        "c": "Come up with a new reason that sounds good.",
+        "d": "Say there is a reason, but don’t tell them what it is.",
+        "why": "Give many reasons, and they’ll try to solve them one by one. One that’s short and honest is clearest."
+      },
+      "q4": {
+        "ask": "What do you always need to tell AI when you have it write an email that says no?",
+        "a": "What you were asked and why you can’t do it",
+        "b": "When your company was founded",
+        "c": "Their phone number and address",
+        "d": "Your favorite font",
+        "why": "If it doesn’t know the request and the reason, AI writes an opening that could go anywhere. Don’t share personal information such as phone numbers."
+      },
+      "q5": {
+        "ask": "When you suggest another way in the last sentence, what should you be careful about?",
+        "a": "Suggest only what you can follow through on.",
+        "b": "List as many options as you possibly can.",
+        "c": "Word it so that it’s hard for them to refuse.",
+        "d": "Leave the time blank instead of naming it.",
+        "why": "A promise you can’t keep is a bigger letdown than a “no”. Suggest something you can do, even if it’s just one thing."
+      },
+      "q6": {
+        "ask": "Which of these is the clearest “no”?",
+        "a": "I can’t do it this month. I can in the second week of next month.",
+        "b": "It’s not a great time right now, but I’ll think about it.",
+        "c": "I’d really love to, but I’m not sure how things will turn out.",
+        "d": "Wouldn’t it be better if someone else did it?",
+        "why": "It says no and also when you can, so they can decide what to do next."
+      },
+      "task": {
+        "title": "Turn down a request to give a talk",
+        "scene": "You handle customer care at your company. Daniel Hayes from the department next door emailed to ask you for a one-hour talk at next week’s training for new hires. You can’t do it because you’re preparing for an audit that same week, but you’ll keep working with him.",
+        "todo": "Have AI write the email that says no. Revise it two or three times until it’s ready to send.",
+        "prompt1": "You’re a coworker who writes good work emails. I [handle customer care], and [Daniel Hayes from the department next door] asked me to give [the talk for new hires]. I can’t, because I’m [preparing for an audit that same week].",
+        "prompt2": "Write it in four sentences, in this order: thanks, no, a one-line reason, another way. As another way, I can send [the training material from last time]. Say sorry only once.",
+        "prompt3": "When you’re done, point out any sentence that would leave Daniel room to ask again.",
+        "g1": "Say what you were asked to do",
+        "g2": "Settle on one reason for saying no",
+        "g3": "Set the number and order of sentences",
+        "g4": "Say what other way you can suggest",
+        "g5": "Point to parts of the draft and fix them",
+        "how": "Hand in the chat you had as it is, or hand in the finished email as text. You’re scored on the five aims.",
+        "me": "Customer care",
+        "ai": "Assistant helping with the email"
+      }
+    }
+  }
+}

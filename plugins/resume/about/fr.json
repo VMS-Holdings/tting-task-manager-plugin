@@ -1,0 +1,24 @@
+{
+  "screens": {
+    "finish": { "title": "Le PDF est identique à l’écran", "body": "Cliquez sur un texte de la page pour le corriger, puis sur « Ajuster » pour remplir exactement une page." },
+    "form": { "title": "En panne ? L’IA écrit la suite", "body": "Rien n’est enregistré tant que vous ne l’ajoutez pas. Un chiffre inconnu reste en blanc, il n’est jamais inventé." },
+    "templates": { "title": "18 modèles", "body": "Tous s’affichent avec votre contenu. Vous changez de modèle, votre texte ne bouge pas." }
+  },
+  "steps": {
+    "new": { "title": "Cliquez sur « Nouveau CV » et nommez-le", "body": "Vous avez déjà un CV ? Importez-le en PDF ou en Word." },
+    "write": { "title": "Remplissez chaque rubrique et enregistrez", "body": "Ajoutez un à un contact, expérience, formation et compétences. Vous pouvez aussi tout écrire sans IA." },
+    "pdf": { "title": "Dans « Finaliser », choisissez un modèle et téléchargez", "body": "Le fichier PDF ou Word arrive dans votre dossier Téléchargements." }
+  },
+  "flow": {
+    "from": {
+      "career": { "title": "Votre parcours", "body": "À saisir une seule fois" },
+      "old": { "title": "Votre ancien CV", "body": "PDF, Word ou texte collé" }
+    },
+    "work": {
+      "write": { "title": "Rédiger et améliorer les phrases" },
+      "check": { "title": "Repérer mots faibles et chiffres manquants" },
+      "lay": { "title": "Mettre en page selon le modèle" }
+    },
+    "to": { "file": { "title": "CV en PDF ou Word", "body": "Vos données restent sur cet ordinateur" } }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "icon": "file-text",
+  "screens": [
+    { "image": "finish", "title": "$t:screens.finish.title", "body": "$t:screens.finish.body" },
+    { "image": "form", "title": "$t:screens.form.title", "body": "$t:screens.form.body" },
+    { "image": "templates", "title": "$t:screens.templates.title", "body": "$t:screens.templates.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-new", "title": "$t:steps.new.title", "body": "$t:steps.new.body" },
+    { "image": "step-write", "title": "$t:steps.write.title", "body": "$t:steps.write.body" },
+    { "image": "step-pdf", "title": "$t:steps.pdf.title", "body": "$t:steps.pdf.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.career.title", "body": "$t:flow.from.career.body" },
+      { "title": "$t:flow.from.old.title", "body": "$t:flow.from.old.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.write.title", "ai": true },
+      { "title": "$t:flow.work.check.title" },
+      { "title": "$t:flow.work.lay.title" }
+    ],
+    "to": [{ "title": "$t:flow.to.file.title", "body": "$t:flow.to.file.body" }]
+  }
+}

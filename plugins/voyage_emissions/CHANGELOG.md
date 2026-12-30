@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- When you change the language of the app, the filters above the voyages change with it right away.
+
 ## 0.1.2
 
 - After you save something new, the back button of the app no longer opens its empty form.

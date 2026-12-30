@@ -25,7 +25,7 @@ async function readProduct(id, begin = {}) {
     p.listings = listings
     SELLER = seller
   } else {
-    p = keeps({ id: 0, name: begin.name ?? '', body: { ...blankBody(), ...begin.body }, listings: [] }, sendProduct)
+    p = keeps({ id: 0, begun: true, name: begin.name ?? '', body: { ...blankBody(), ...begin.body }, listings: [] }, sendProduct)
     if (!SELLER) await loadProducts()
   }
   await knowPhotos([...p.body.photos, ...p.body.page.photos])
@@ -36,6 +36,7 @@ async function sendProduct(p) {
   p.id = r.id
   PRODUCTS.set(p.id, p)
   p.changed_at = r.changed_at
+  tellPlace()
   if (REG.p === p && isAt('register.edit')) swap('foot-note', savedNote())
 }
 /** The product being written is saved before another takes its place. */
@@ -290,7 +291,7 @@ async function openReview(scope) {
   try { await p.saving() } catch (e) { return tell(e) }
   if (REG.p !== p || UI.tab !== 'register') return
   REG.scope = scope
-  Object.assign(p, { emptied: false, agreed: { price: b.price, cprice: b.cprice } })
+  Object.assign(p, { scope, emptied: false, agreed: { price: b.price, cprice: b.cprice } })
   p.asks = {}
   go('register', 'review')
   const stores = scope.map(storeOf).filter(Boolean), again = () => { if (REG.p === p && isAt('register.review')) draw() }

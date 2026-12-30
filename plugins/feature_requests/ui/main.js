@@ -31,7 +31,24 @@ async function load(always = false) {
     S.failed = errorText(e)
   }
   draw()
+  if (!S.failed) markPlace(placeOf())
 }
+/** `requests`, `requests/42`, `companies/7`, `inbox/texts`: the tab, and what is open in it. */
+const placeOf = () => [S.tab, { inbox: S.inbox.show === 'waiting' ? null : S.inbox.show, requests: S.open.request, companies: S.open.company }[S.tab]].filter((x) => x != null).join('/')
+/** The app went back or forward, or opens the plugin at a place. */
+onPlace((at) => {
+  // A box that saves when it is left is left first. An open window is closed, as with Esc.
+  document.activeElement?.blur()
+  const [tab, one] = at.split('/'), id = Number(one) || null
+  if (TABS.includes(tab)) S.tab = tab
+  else S.tab = !S.meta ? null : S.meta.requests ? 'requests' : 'inbox'
+  S.inbox.show = tab === 'inbox' && ['handled', 'texts'].includes(one) ? one : 'waiting'
+  S.open = { request: tab === 'requests' ? id : null, company: tab === 'companies' ? id : null }
+  S.pop = null
+  S.data = {}
+  SEEN.main = 0
+  if (S.meta) load(true)
+})
 async function tellEnd(id) {
   const x = (await call('inbox.texts').catch(() => [])).find((x) => x.id === id)
   if (x) toast(x.state === 'done' ? foundText(x) : t('texts.' + x.state, { done: x.done, total: x.total }), x.state === 'failed' ? 'error' : 'ok')
@@ -76,6 +93,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'tick') quiet()
   if (m.kind === 'active') { S.active = m.active !== false; quiet() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && S.pop) closePop() })
 setInterval(() => { if (S.meta?.reading || S.data.one?.summary_state === 'busy') quiet() }, 1500)

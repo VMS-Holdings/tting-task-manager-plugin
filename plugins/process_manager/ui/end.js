@@ -31,16 +31,16 @@ function endAsk(name, items) {
         // The search that led to it would leave an empty list.
         if (S.q === S.found) S.q = ''
         redraw()
-        return toast(t('end.done', { name }))
+        return toast(t('end.done', { name: name() }))
       }
       st.left = left.length ? left.map((x) => S.live.rows.find((p) => p.pid === x.pid)).filter(Boolean) : null
-      st.told = [left.length ? t('end.running', { names: names(left) }) : '', no.length ? t('end.denied', { names: names(no) }) : ''].filter(Boolean)
-    } catch (e) { st.told = [errorText(e)] }
+      st.told = [left.length && (() => t('end.running', { names: names(left) })), no.length && (() => t('end.denied', { names: names(no) }))].filter(Boolean)
+    } catch (e) { st.told = [() => errorText(e)] }
     st.busy = ''
     win.again()
   }
-  const win = popup(t('end.title', { name }), () => [
-    ...st.told.map((x) => h('p', { class: 'told' }, x)),
+  const win = popup(() => t('end.title', { name: name() }), () => [
+    ...st.told.map((x) => h('p', { class: 'told' }, x())),
     st.told.length ? null : h('p', {}, t('end.text')),
     more && !st.told.length ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.children, onchange: (e) => { st.children = e.target.checked } }), t('end.children', { n: more })) : null,
     h('p', { class: 'soft' }, t('end.force_text')),
@@ -61,5 +61,5 @@ async function slowSet(items, on) {
     readMore()
   }
   if (!on || !S.more?.slow_sticks) return go()
-  const win = popup(t('slow.title'), () => h('p', {}, t('slow.sticks')), () => [btn(t('common.cancel'), () => win.shut()), btn(t('slow.do'), () => { win.shut(); go() }, 'primary')])
+  const win = popup(() => t('slow.title'), () => h('p', {}, t('slow.sticks')), () => [btn(t('common.cancel'), () => win.shut()), btn(t('slow.do'), () => { win.shut(); go() }, 'primary')])
 }

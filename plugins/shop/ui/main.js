@@ -32,9 +32,10 @@ addEventListener('message', (e) => {
     // The app says `init` again when the language changes: the screens stay as they are.
     const route = JSON.stringify(m.route ?? null), again = UI.route === route
     UI.route = route
+    placeFrom(m)
     if (again || !useRoute(m.route)) { draw(); load() }
   }
-  if (m.kind === 'route') useRoute(m.route)
+  if (m.kind === 'route' && !useRoute(m.route)) placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.length) SCREENS[UI.cur].files ? SCREENS[UI.cur].files(m.items) : toast(t('common.no_drop'), 'info')

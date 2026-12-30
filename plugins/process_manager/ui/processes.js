@@ -161,7 +161,7 @@ function paintTiles(box) {
 const everyPicked = () => [...new Map(pickedRows().flatMap((r) => r.items).map((p) => [p.pid, p])).values()]
 function endPicked() {
   const rows = pickedRows(), items = everyPicked()
-  if (items.some((p) => !p.guarded)) endAsk(rows.length === 1 ? rows[0].label : t('panel.many', { n: rows.length }), items)
+  if (items.some((p) => !p.guarded)) endAsk(() => rows.length === 1 ? rows[0].label : t('panel.many', { n: rows.length }), items)
 }
 let asking = 0
 /** What only one process is asked for: whether it runs slowly, its folder and its ports. */

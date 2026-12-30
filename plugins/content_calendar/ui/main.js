@@ -35,9 +35,9 @@ async function readOnce() {
     if (first) {
       for (const k of LOOK) if (S.look?.[k] != null) U[k] = typeof U[k] === 'object' ? { ...U[k], ...S.look[k] } : S.look[k]
       lookSaved = lookNow()
+      if (atFirst) goPlace(atFirst)
     }
-    U.filter.channels = U.filter.channels.filter((id) => !id || channelOf(id))
-    U.filter.tags = U.filter.tags.filter((id) => !id || tagOf(id))
+    dropLostFilter()
     openTrayForNew()
     await Promise.all([readRange(), readOlder()])
     nextTurn = Math.min(Infinity, ...S.posts.filter((p) => p.at > Date.now() && p.status !== 'posted').map((p) => p.at), ...Range.slots.filter((s) => s.at > Date.now()).map((s) => s.at))
@@ -50,6 +50,10 @@ async function readOnce() {
   }
   draw()
   refreshOpenPost()
+}
+function dropLostFilter() {
+  U.filter.channels = U.filter.channels.filter((id) => !id || channelOf(id))
+  U.filter.tags = U.filter.tags.filter((id) => !id || tagOf(id))
 }
 /** A draft saved without a date would be nowhere on the calendar, so the panel that holds it opens. */
 function openTrayForNew() {
@@ -157,6 +161,54 @@ const newPost = () => { U.menu = false; byId('app').classList.remove('menu-open'
 async function clearSample() {
   if (await confirmAsk(t('banner.clear_title'), t('banner.clear_body'), t('banner.clear'), true)) run(() => call('sample.clear'))
 }
+
+// ---------- the place, for the way back and forward of the app ----------
+/** Where the app opens the plugin, until what is saved is read. */
+let atFirst = ''
+/** How the posts looked at each place when it was last on the screen. */
+const Looked = new Map()
+/** `schedule/list/drafts`, `channel-3/queue`, `view-2`, `plan/feeds/feed-5`: a channel and a saved view are pages of their own. */
+function placeOf() {
+  if (U.area === 'plan') return ['plan', U.plan_tab || 'ideas', U.plan_tab === 'feeds' && (P.at.feed ? `feed-${P.at.feed}` : P.at.group && `group-${P.at.group}`)].filter(Boolean).join('/')
+  const view = S.views.find(sameView), one = oneChannel()
+  return view ? `view-${view.id}` : one ? `channel-${one.id}/${U.list_tab}`
+    : ['schedule', U.sched, U.sched === 'list' && U.list_tab, U.ids && `posts-${U.ids.slice(0, 50).join('.')}`].filter(Boolean).join('/')
+}
+function markHere() {
+  const at = placeOf()
+  if (U.area === 'schedule') Looked.set(at, structuredClone(viewData()))
+  markPlace(at)
+}
+function goPlace(at) {
+  const [area, tab, more, open] = at.split('/'), one = (list, x, or) => list.includes(x) ? x : or
+  const view = S.views.find((v) => at === `view-${v.id}`), channel = S.channels.find((c) => area === `channel-${c.id}`)
+  P.picking = null
+  if (area === 'plan') {
+    const [kind, id] = (more ?? '').split('-')
+    if (tab === 'feeds') Object.assign(P, { at: ['feed', 'group'].includes(kind) ? { [kind]: Number(id) } : {}, items: [] })
+    return Object.assign(U, { area, ids: null, menu: false, plan_tab: one(['ideas', 'templates', 'feeds'], tab, 'ideas') })
+  }
+  // What is no page of a channel or a view is not left narrowed down to the one that was open.
+  Object.assign(U, { area: 'schedule', ids: null, menu: false })
+  if (S.views.some(sameView) || oneChannel()) U.filter = noFilter()
+  Object.assign(U, structuredClone(view?.data ?? Looked.get(at)))
+  if (view) return
+  U.sched = channel ? 'list' : one(['calendar', 'list', 'board'], tab, 'calendar')
+  if (channel) U.filter.channels = [channel.id]
+  if (U.sched === 'list') U.list_tab = one(Object.keys(entries), channel ? tab : more, 'queue')
+  const ids = open?.startsWith('posts-') ? open.slice(6).split('.').map(Number) : []
+  if (ids.some(postOf)) U.ids = ids
+  dropLostFilter()
+}
+onPlace(async (at) => {
+  if (!S) { atFirst = at; return }
+  // What is open over the screen is left first, as with Esc.
+  while (pops.length) closePop()
+  while (dialogs.length) if (!(await dialogs.at(-1).close())) return markPlace(placeOf())
+  goPlace(at)
+  show({})
+  if (U.area === 'plan' && U.plan_tab === 'feeds' && P.feeds) readFeeds()
+})
 
 // ---------- the first look ----------
 const picked = new Set()
@@ -277,6 +329,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && S && m.items?.length) takeFiles(m.items)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 for (const kind of ['dragover', 'drop']) addEventListener(kind, (e) => e.preventDefault())
 post({ kind: 'ready' })

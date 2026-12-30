@@ -1,0 +1,66 @@
+{
+  "screens": {
+    "home": {
+      "title": "Les navires urgents d’un coup d’œil",
+      "body": "Les navires en retard, ceux qui le seront bientôt et ceux qui peuvent déjà passer une visite sont séparés, et le plus urgent vient en premier."
+    },
+    "plan": {
+      "title": "Quoi regrouper, et dans quel port",
+      "body": "Les visites dont les périodes se recoupent sont réunies. Pour chaque escale, comparez celles qui sont possibles et celles qui arrivent à échéance avant. L’IA explique le port conseillé."
+    },
+    "schedule": {
+      "title": "Le calendrier de toute la flotte",
+      "body": "Pour chaque navire, des barres montrent la période de chaque visite. Affichez de 3 à 60 mois."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Dans « Lire et remplir », collez le texte du certificat et cliquez sur « Lire »",
+      "body": "Les fichiers PDF, Excel et CSV conviennent aussi. Pour une photo de certificat, joignez-la dans la discussion de l’application et demandez son ajout."
+    },
+    "check": {
+      "title": "Comparez chaque ligne au texte d’origine, puis enregistrez",
+      "body": "Les lignes marquées « À vérifier » viennent en premier. Corrigez les erreurs sur place."
+    },
+    "letter": {
+      "title": "Sur un navire, ouvrez « Regrouper », cliquez sur « Créer la demande » et préparez le message",
+      "body": "« Rédiger avec l’IA » produit le message destiné au bureau. C’est vous qui l’envoyez."
+    }
+  },
+  "flow": {
+    "from": {
+      "certs": {
+        "title": "Certificats et relevé de classe",
+        "body": "Texte collé, PDF, Excel, CSV"
+      },
+      "ports": {
+        "title": "Escales prévues",
+        "body": "L’e-mail de l’agent, tel quel"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire les certificats et les escales"
+      },
+      "dates": {
+        "title": "Calculer la période de chaque visite"
+      },
+      "choose": {
+        "title": "Choisir le port où regrouper"
+      },
+      "write": {
+        "title": "Rédiger la demande et la liste des préparatifs"
+      }
+    },
+    "to": {
+      "schedule": {
+        "title": "Calendrier et alertes",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "letter": {
+        "title": "Message pour le bureau",
+        "body": "À corriger, copier et envoyer"
+      }
+    }
+  }
+}

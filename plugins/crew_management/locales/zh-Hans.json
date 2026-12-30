@@ -1,0 +1,129 @@
+{
+  "name": "船员管理",
+  "description": "上下船安排、接替人选和证书到期，都在一处管理。AI 帮你制定换班计划，还能从表格或邮件中读取并录入船员和证书。",
+  "menu": "船员管理",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用于换班计划、读取录入、待办事项和通知书文字。选择自动时，使用应用选定的模型。",
+    "daily": "每日提醒一次",
+    "daily_desc": "如有证书已到期或一个月内到期，或当天有人换班，上午 9 点后提醒一次。",
+    "months": "通常在船时间（月）",
+    "months_desc": "没有预计下船日期也没有劳动合同时，用来估算下船日期。请填 1 到 11。"
+  },
+  "tab": { "today": "今天", "rotation": "换班", "certs": "证书", "people": "船员" },
+  "common": {
+    "close": "关闭", "cancel": "取消", "save": "保存", "edit": "编辑", "delete": "删除", "undo": "撤销", "undone": "已撤销", "saved": "已保存", "deleted": "已删除",
+    "more": "更多", "see_all": "查看全部", "excel": "导出到 Excel", "look": "核对", "add": "添加", "remove": "移除", "none": "无",
+    "people": "{n, plural, other {# 人}}", "days": "{n, plural, other {# 天}}", "downloaded": "已将 {name} 保存到“下载”文件夹"
+  },
+  "left": { "never": "长期有效", "today": "今天截止", "days": "{n, plural, other {剩#天}}", "past": "{n, plural, other {已过#天}}" },
+  "status": { "aboard": "在船", "planned": "待上船", "idle": "待派" },
+  "aboard": { "yes": "在船", "no": "不在船", "short": "在船" },
+  "class": { "officer": "高级船员", "rating": "普通船员" },
+  "within": { "all": "全部期限", "past": "已过期", "months": "{n, plural, other {# 个月内}}" },
+  "filter": {
+    "vessel": "船舶", "vessel_all": "全部船舶", "rank": "职务", "year": "年份", "name": "姓名", "who": "姓名、船员编号", "type": "证书名称", "within": "期限", "class": "级别", "aboard": "是否在船", "nation": "国籍", "basis": "基准日", "status": "状态",
+    "more": "筛选 {n}", "title": "筛选", "reset": "全部清除"
+  },
+  "col": {
+    "no": "序号", "vessel": "船名", "rank": "职务", "name": "姓名", "agency": "中介公司", "on": "上船日期", "due": "预计下船", "next_on": "预计换班", "next": "接替人员", "next_agency": "接替方中介",
+    "off": "下船日期", "days": "在船天数", "follower": "接替人", "before": "前任", "rest": "休假天数", "code": "船员编号", "type": "证书名称", "issued": "签发日期", "expires": "有效期至", "aboard": "在船", "number": "编号", "copies": "证书件", "date": "日期", "move": "上下船", "nationality": "国籍", "status": "状态"
+  },
+  "rank": {
+    "master": "船长", "officer1": "大副", "officer2": "二副", "officer3": "三副", "engineer_chief": "轮机长", "engineer1": "大管轮", "engineer2": "二管轮", "engineer3": "三管轮", "bosun": "水手长", "ab": "一级水手", "oiler1": "机工长", "oiler": "机工", "oiler_a": "机工 A", "cook": "大厨", "cadet": "甲板实习生"
+  },
+  "type": {
+    "license": "适任证书", "radio": "无线电操作员证书", "passport": "护照", "seaman_book": "海员证", "medical": "健康证明", "contract": "劳动合同", "safety": "基本安全培训", "rights": "劳动与人权培训", "alcohol": "药物酒精检测", "chemical": "化学品检测", "appointment": "任命书"
+  },
+  "kind": { "license": "适任", "paper": "证件", "training": "培训", "appointment": "任命书", "contract": "合同" },
+  "needed": { "all": "所有人", "officers": "仅高级船员", "none": "非必需" },
+  "check": { "ok": "合格", "none": "缺少", "before": "上船前到期", "during": "在船时到期" },
+  "today": { "aboard": "在船", "rotate": "30 天内换班", "vacant": "空缺", "expiring": "已到期或一个月内到期", "alone": "{n, plural, other {# 人无接替}}" },
+  "todo": {
+    "title": "待办事项", "sort": "AI 整理", "sorting": "整理中", "sorted": "AI 于 {time} 整理", "by_rules": "按日期先后排列", "no_answer": "AI 没有回应，已按日期先后排列",
+    "nothing": "目前没有待办事项。", "vacant": "{n, plural, other {有 # 个空缺岗位。请安排上船人员。}}", "vacant_new": "{n, plural, other {有 # 个空缺岗位。请先添加船员，再安排上船。}}", "done": "将 {name} 标记为已处理",
+    "act": { "renew_aboard": "更新{type}，或提前换班", "renew_after": "下船后更新{type}", "renew_before": "上船前更新{type}", "renew": "更新{type}", "set_next": "还没有接替人，请安排", "set_due": "先确定预计下船日期" }
+  },
+  "ships": { "title": "船舶配员", "edit": "船舶与定员", "manned": "在船 {n} / 定员 {total}", "vacant": "{n, plural, other {空缺 #}}", "no_seats": "请设置定员", "next": "下次换班", "no_next": "暂无换班安排" },
+  "expiring": { "title": "到期提醒", "nothing": "一个月内没有证书到期。" },
+  "upcoming": { "title": "近期换班", "choose": "安排接替人", "nothing": "暂无换班安排。请到“换班”中制定计划。" },
+  "first": { "title": "谁何时下船、由谁接替，一目了然", "body": "录入船舶和船员后，即可掌握换班安排和证书到期情况。", "by_hand": "手动录入" },
+  "rotation": { "list": "列表", "chart": "条形图", "past": "历史换班" },
+  "board": {
+    "empty": "这艘船上目前没有人。", "add": "录入上船人员", "vacant": "空缺", "set_next": "为{rank}安排接替人", "set_due": "设置 {name} 的预计下船日期", "gap": "{n, plural, other {空缺 # 天}}", "late": "{n, plural, other {下船已晚 # 天}}", "papers": "请核对证书",
+    "due_saved": "已保存预计下船日期", "move_next": "换班日期也一起调整吗？", "move_next_body": "换班日期已定为 {date}。如果预计下船日期晚于这一天，换班日期也要一起调整。", "move_next_yes": "一起调整", "changed": "内容已在别处更改，现已恢复为当前值"
+  },
+  "chart": { "all": "显示全部岗位", "no_next": "无接替人", "gap": "{n, plural, other {空缺 # 天}}", "span": "{from} 至 {to}", "open": "{from} 起" },
+  "past": { "empty": "暂无历史换班。", "last": "最近一次换班：{date} {vessel}，{n, plural, other {# 人}}" },
+  "stint": {
+    "aboard": "在船", "planned": "待上船", "done": "已下船", "contract_end": "合同到期", "follower": "接替人", "papers": "证书核对", "person": "查看船员", "turn_on": "办理上船", "turn_off": "办理下船", "clear": "取消安排", "cleared": "已取消安排", "date": "实际日期", "turned_on": "已改为在船", "turned_off": "已改为下船", "off_alone": "如果没有接替人就下船，该岗位将空缺。"
+  },
+  "pick": {
+    "due_first": "还没有预计下船日期，请先确定日期。", "title": "为{rank}安排接替人", "title_vacant": "为{rank}岗位安排人员", "before": "前任 {name}，{on} 上船", "any": "显示其他职务", "nobody": "没有同职务的待派船员。可以勾选“显示其他职务”试试。", "never": "无上船记录", "save": "确定接替人", "save_vacant": "确定人选", "force": "仍然确定", "saved": "已确定接替人", "gap": "{n, plural, other {前任下船后，岗位将空缺 # 天。}}", "contract": "填入合同到期日 {date}", "clear": "取消安排", "now_aboard": "已经在船", "seat": "岗位"
+  },
+  "warn": {
+    "none": "{name}：缺少{type}。", "before": "{name}：{type}在上船前到期（{date}）。", "during": "{name}：{type}在船期间到期（{date}）。", "rank": "{name}：职务与该岗位不符（{rank}）。"
+  },
+  "plan": {
+    "open": "用 AI 制定换班计划", "title": "制定换班计划", "days": "{n, plural, other {未来 # 天}}", "span": "期限", "make": "开始制定", "again": "重新制定", "stop": "停止", "thinking": "正在比较休假天数和证书，挑选接替人", "sent": "只向 AI 发送船员编号、职务、日期和证书名称。", "by_rules": "AI 没有回应，已按固定规则制定。",
+    "about": "为即将下船的人和每个空缺岗位挑选接替人，并把日期相近的换班合并到同一天。保存前都可以修改。", "nobody": "这段时间没有人下船，也没有空缺岗位。", "check": "请核对日期和接替人后再加入。", "include": "包括{rank}", "nobody_fits": "无接替人", "nobody_long": "没有合适的待派船员。", "no_due": "{n, plural, =0 {无预计下船日期} other {无预计下船日期，已在船 # 个月}}", "open_seats": "{n, plural, other {未找到接替人的岗位 # 个}}", "lacking": "{name}（证书不全）", "lacks": "{n, plural, other {同职务有 # 人待派，但以下证书缺少或在上船前到期：{types}}}", "save": "{n, plural, other {加入计划（# 人）}}", "saved": "{n, plural, other {已将 # 人的换班加入计划}}", "changed": "期间有内容被更改，因此没有保存。请核对标出的行。"
+  },
+  "why": {
+    "rested": "{n, plural, other {已休假 # 天，时间最长，证书也没有问题。}}", "first": "没有上船记录，但证书没有问题。", "papers": "只有此人合适，但{type}会在船期间到期。"
+  },
+  "carry": {
+    "title": "执行换班", "off": "下船人员", "on": "上船人员", "date": "实际日期", "do": "{n, plural, other {执行换班（# 人）}}", "done": "{n, plural, other {# 人已完成换班}}", "blocked": "仍在 {vessel} 上", "include": "执行{rank}换班", "nobody_off": "无人下船", "body": "前任改为已下船，接替人改为在船，并记入上下船记录。"
+  },
+  "certs": { "list": "列表", "stats": "人数统计", "empty": "这段时间没有证书到期。", "no_match": "没有符合条件的证书。", "widen": "扩大期限", "first": "共 {total} 项，当前显示前 {n} 项。可用筛选缩小范围。" },
+  "stats": { "valid": "有效", "soon": "一个月内到期", "past": "已过期", "none": "缺少", "share": "{n, plural, other {共 # 人}}" },
+  "cert": {
+    "add": "添加证书", "edit": "编辑证书", "renew": "更新", "renew_title": "更新证书", "history": "历次更新", "no_copies": "没有附上扫描件。", "person": "船员", "choose_person": "选择船员", "choose_type": "选择证书", "fill": "按有效期填写", "months": "{n, plural, other {# 个月}}", "years": "{n, plural, other {# 年}}",
+    "from": "合同开始", "to": "合同结束", "attach": "附上扫描件", "drop": "将图片或 PDF 拖到这里，或点击选择。每个不超过 20MB，最多 10 个。", "sending": "正在添加", "delete_ask": "要删除这份证书吗？", "delete_body": "{n, plural, =0 {可以用“撤销”恢复。} other {# 个扫描件也会一起删除。可以用“撤销”恢复。}}", "renewed": "已更新为新证书", "saved": "已保存证书", "copy_delete": "删除扫描件", "pdf_saved": "PDF 已保存到“下载”文件夹，请打开查看"
+  },
+  "types": { "title": "管理证书名称", "name": "证书名称", "kind": "类别", "needed": "哪些人必备", "add": "添加证书名称", "used": "正在使用，无法删除", "delete_ask": "要删除这个证书名称吗？" },
+  "alert": { "title": "即将到期的证书", "lead": "{soon, plural, other {一个月内到期 # 项}}", "lead_both": "{soon, plural, other {一个月内到期 # 项}}，{past, plural, other {已过期 # 项}}", "see": "在证书页查看" },
+  "person": {
+    "basic": "基本信息", "certs": "证书", "moves": "上下船记录", "planned": "上船安排", "copies": "扫描件", "add": "添加船员", "new": "新船员", "back": "返回列表", "nobody": "没有找到船员。", "choose": "请在左侧选择船员，或添加新船员。", "urgent": "有证书已过期或将在一个月内到期", "code_later": "保存后自动生成船员编号。",
+    "code": "船员编号", "agency": "中介公司", "joined": "入职日期", "name": "姓名", "name_en": "英文姓名", "rank": "职务", "nationality": "国籍", "born": "出生日期", "email": "邮箱", "phone": "电话", "mobile": "手机", "emergency": "紧急联系人", "address": "地址", "address_en": "英文地址", "note": "备注", "photo": "更换照片", "photo_remove": "删除照片",
+    "no_certs": "还没有录入证书。", "no_moves": "没有上下船记录。", "no_planned": "没有上船安排。", "planned_how": "安排下一艘船和日期后，会显示在这里。", "moves_how": "上船后，上下船记录会显示在这里。", "used": "在船或已安排上船，不能删除", "no_copies": "没有附上证书扫描件。", "delete_ask": "要删除 {name} 吗？", "delete_body": "{n, plural, =0 {可以用“撤销”恢复。} other {# 份证书及其扫描件也会一起删除。可以用“撤销”恢复。}}", "saved": "已保存船员信息"
+  },
+  "main": { "license": "适任证书", "radio": "无线电证书", "passport": "护照", "seaman_book": "海员证", "medical": "健康证明", "contract": "合同期限" },
+  "move": { "on": "上船", "off": "下船" },
+  "vessels": { "title": "船舶与定员", "name": "船名", "add": "添加船舶", "new": "新船舶", "seats": "{n, plural, other {定员 # 人}}", "less": "减少{rank}", "more": "增加{rank}", "delete_ask": "要删除 {name} 吗？", "delete_body": "历史换班中会保留船名。", "none": "还没有船舶。请填写船名并保存。", "used": "有人在船或已安排上船，不能删除", "saved": "已保存船舶与定员" },
+  "read": {
+    "title": "读取录入", "paste": "直接粘贴 Excel 表格、邮件或聊天内容", "drop": "选择文件", "kinds": "也可以拖入 xlsx、csv、txt 或带文字的 pdf。", "sent": "粘贴的内容会原样发送给 AI 模型读取。表格只发送表头和前 5 行。", "go": "读取", "reading": "正在读取", "meanwhile": "可以先使用其他页面，读取完成后会再次打开。", "all": "全选", "stop": "停止", "again": "重新填写", "by_rules": "AI 没有回应，已根据日期格式和证书名称读取。请核对空白处。", "nothing": "没有可读取的船员或证书。",
+    "how": "处理方式", "how_new": "新船员", "how_add": "添加", "how_renew": "更新", "how_same": "已存在", "how_choose": "选择对应船员", "include": "包括 {name}", "check": "请核对", "new_vessel": "添加为新船舶", "more": "查看右侧列", "type_write": "输入其他名称", "type_keep": "新增“{name}”", "new_type": "新证书名称", "born": "出生日期",
+    "save": "录入船员 {people} 人、证书 {certs} 项", "saved": "已录入船员 {people} 人、证书 {certs} 项", "need": "改正红框里的内容后才能录入", "count": "{n, plural, other {已读取 # 行，请核对后录入}}"
+  },
+  "doc": {
+    "menu": "文件", "plan": "换班计划书", "notice": "上下船通知书", "vessel": "船舶", "from": "开始", "to": "结束", "lang": "文件语言", "company": "公司名称", "place": "地点", "group": "换班", "text": "通知内容", "write": "用 AI 撰写", "writing": "正在撰写", "written_by_rules": "AI 没有回应，已填入固定文字。", "preview": "预览", "save": "保存", "empty": "这段时间没有换班。", "no_group": "暂无换班安排。请先确定接替人。", "saved": "已保存到“下载”文件夹，请在浏览器中打开并打印"
+  },
+  "paper": {
+    "plan": "船员换班计划书", "notice": "船员上下船通知书", "plan_file": "换班计划书", "notice_file": "上下船通知书", "board_file": "换班列表", "certs_file": "证书列表", "people_file": "船员列表", "vessel": "船舶", "span": "期间", "date": "换班日期", "place": "地点", "made": "编制日期", "company": "公司", "off": "下船人员", "on": "上船人员", "rank": "职务", "name": "姓名", "agency": "中介公司", "on_date": "上船日期", "due": "预计下船日期", "next": "接替人", "check": "证书核对", "papers": "需核对的证书", "papers_none": "没有需要核对的证书。", "sign_company": "公司负责人", "sign_master": "船长", "bars": "换班条形图", "nobody": "待定", "no_papers": "无",
+    "text": "{vessel} 定于 {date} 进行船员换班。\n下船人员请于换班前一日完成工作交接并整理好个人物品。\n上船人员请携带护照、海员证及各类证书原件。", "text_place": "换班地点：{place}。", "text_papers": "以下证书须在上船前核对：{papers}。"
+  },
+  "conflict": { "title": "内容已在别处更改", "gone": "已被删除", "gone_body": "已填写的内容仍可复制。", "now": "当前值", "reopen": "按当前值重新打开", "mine": "只保存我的修改" },
+  "leave": { "title": "要放弃修改吗？", "body": "未保存的内容将会丢失。", "confirm": "放弃" },
+  "sample": {
+    "load": "用示例体验", "clear": "清除示例", "clear_body": "只清除虚构的船舶和船员，自己录入的内容会保留。", "on": "当前显示的是虚构的船舶和船员，并非真实的船或人。", "loaded": "已加入示例", "cleared": "已清除示例",
+    "vessel1": "示例 1 号", "vessel2": "示例 2 号", "agencies": "汉洁船员|马鲁海员|努桑船员", "copy": "示例证书",
+    "people": "韩道贤|徐在允|文泰梧|裴时雨|卢建厚|柳汉洁|林周元|权睿俊|瑞安·萨巴多|巴尤·桑特里奥|乔尔·马格坦戈伊|登迪·库苏马|拉蒙·德尔维索|马克·阿巴纳多|优素福·哈基姆|保罗·雷耶斯托|申宇镇|高泰庆|南基勋|车恩成|河俊瑞|闵京浩|梁世勋|表智浩|具娜彬|亨德拉·维乔约|杰里克·包蒂斯托|安托·普拉博沃|罗梅尔·卡斯蒂约诺|埃科·桑托萨|丁帕·拉哈尔乔|尼洛·加西亚诺|贝尼·苏拉塔|姜理安|吴世灿|卞智厚|朱夏蓝|里科·曼达朗|阿古斯·维纳塔|杰伊·杜马格|托诺·伊拉万|诺埃尔·比利亚雷亚尔",
+    "past": "陈瑞浩|卓敏在|陆智勋|都英宰|鲜于彬|伊万·库尼亚|卡洛·迪宗|维斯努·阿里|佩德罗·萨隆加|方贤硕|吉泰成|特奥·南丹|莫哈·里兹基|严时贤|丹特·罗夫莱斯|苏吉·哈尔塔|马民赫|秋成宰|加斯帕·林托|玉正宇"
+  },
+  "notice": { "daily": "已到期或一个月内到期的证书 {certs} 项，今天换班 {people} 人" },
+  "card": {
+    "carry": "执行换班", "turn_on": "办理上船", "turn_off": "办理下船", "vessel": "船舶", "date": "日期", "off": "下船人员", "on": "上船人员", "nobody": "无",
+    "remove_person": "删除船员", "remove_cert": "删除证书", "remove_vessel": "删除船舶", "remove_type": "删除证书名称", "remove_plan": "取消安排", "clear_sample": "清除示例", "which": "删除对象", "with": "一并删除", "with_text": "证书 {certs} 项，扫描件 {copies} 个", "count": "船员 {people} 人，船舶 {vessels} 艘", "more": "另有 {n} 项"
+  },
+  "bad": {
+    "required": "此项必填。", "name": "请填写姓名或英文姓名。", "date": "请核对日期。", "future": "不能晚于今天。", "before_on": "不能早于上船日期。", "before_issued": "不能早于签发日期。", "same_name": "已有相同的名称。", "too_long": "内容过长，最多 {max} 个字。",
+    "overlap_person": "{name} 在 {from} 至 {to} 期间安排在 {vessel} 上。", "overlap_seat": "该岗位在 {from} 至 {to} 期间由 {name} 担任。", "open_end": "未定日期", "seat_used": "已有人或已有安排的岗位不能减少。", "type_used": "正在使用的证书名称不能删除。", "person_used": "在船或已有上船安排的船员不能删除。请先办理下船或取消安排。", "vessel_used": "有人在船或已有上船安排的船舶不能删除。请先办理下船或取消安排。", "seat": "这艘船没有该岗位。", "copies": "每份证书最多可附 10 个扫描件。", "undo_changed": "之后又有更改，因此没有撤销。"
+  },
+  "error": {
+    "nothing": "请先粘贴内容或选择文件。", "too_long": "内容过长，最多可读取 20,000 个字。", "too_many": "表格过长，最多可读取 500 行。", "no_text": "没有找到文字。可以在应用的对话框中上传照片，并说“把它录入为船员证书”。", "file_kind": "无法读取此文件。请选择 xlsx、csv、txt 或 pdf。", "copy_kind": "只能附上图片或 PDF。", "photo_kind": "照片仅支持 png、jpg、gif、webp 图片。", "too_big": "文件过大。扫描件不超过 20MB，照片不超过 5MB。", "file_gone": "找不到文件。", "gone": "已被删除。", "undo_late": "已超过可撤销的时间。",
+    "storage": "未能保存到这台电脑，请重试。", "failed": "操作未成功，请重试。", "retry": "重试"
+  },
+  "country": {
+    "KR": "韩国", "PH": "菲律宾", "ID": "印度尼西亚", "MM": "缅甸", "VN": "越南", "IN": "印度", "CN": "中国", "JP": "日本", "TW": "台湾", "BD": "孟加拉国", "LK": "斯里兰卡", "PK": "巴基斯坦", "TH": "泰国", "MY": "马来西亚", "SG": "新加坡", "KH": "柬埔寨", "RU": "俄罗斯", "UA": "乌克兰", "TR": "土耳其", "GR": "希腊", "HR": "克罗地亚", "RO": "罗马尼亚", "BG": "保加利亚", "PL": "波兰", "GE": "格鲁吉亚", "ME": "黑山", "GB": "英国", "US": "美国", "ES": "西班牙", "PT": "葡萄牙", "IT": "意大利", "FR": "法国", "NO": "挪威", "NL": "荷兰", "DE": "德国", "BR": "巴西", "PE": "秘鲁", "MX": "墨西哥", "EG": "埃及"
+  }
+}

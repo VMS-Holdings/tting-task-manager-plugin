@@ -1,0 +1,104 @@
+// The frame: tabs, what is loaded, and the talk with the app.
+let turn = 0
+let shown = null
+const later = (work, wait = 250) => { let timer; return (e) => { clearTimeout(timer); timer = setTimeout(() => work(e), wait) } }
+
+function drawTop() {
+  const tab = (key) => h('button', { type: 'button', class: 'tab', role: 'tab', id: 'go-' + key, 'aria-selected': String(U.tab === key), onclick: () => go(key) }, t('tab.' + key))
+  put('top', h('span', { class: 'mark' }, markPicture()), ['today', 'rotation', 'certs', 'people'].map(tab), h('span', { class: 'gap' }),
+    btn([svg('file', 15), t('read.title')], () => openRead(), '', { id: 'read-open' }),
+    icoBtn('more', t('common.more'), (e) => popMenu(e.currentTarget, [
+      [t('vessels.title'), () => openVessels(), { icon: 'ship', id: 'menu-vessels' }],
+      !S?.sample && [t('sample.load'), loadSample, { icon: 'plus', id: 'menu-sample' }],
+      S?.sample > 0 && [t('sample.clear'), clearSample, { icon: 'x', danger: true, id: 'menu-clear' }],
+    ]), { id: 'more', 'aria-haspopup': 'menu' }))
+}
+function draw() {
+  keepFocus(byId('app'), drawAll)
+}
+function drawAll() {
+  drawTop()
+  const scrolled = () => [...document.querySelectorAll('#view .sheet, #view .names, #view .form, #view .day, #view .rows')]
+  const scroll = scrolled().map((x) => [x.scrollLeft, x.scrollTop])
+  const same = U.drawn === U.tab
+  const body = S.empty && U.tab !== 'people' ? firstScreen() : VIEWS[U.tab].draw(shown)
+  put('view', S.sample > 0 && U.tab === 'today' && !S.empty && h('div', { class: 'banner' }, h('span', { class: 'cut' }, t('sample.on')), h('span', { class: 'gap' }), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' })), body)
+  U.drawn = U.tab
+  if (same) scrolled().forEach((x, i) => scroll[i] && x.scrollTo(...scroll[i]))
+}
+/** False when nothing could be read: whoever changed what to show puts it back. */
+async function refresh() {
+  const mine = ++turn
+  let s, view
+  try {
+    s = await call('state')
+    const before = S
+    S = s
+    view = await VIEWS[U.tab].load()
+    if (mine !== turn) { S = before ?? s; return }
+  } catch (e) {
+    byId('app').hidden = false
+    if (shown) return sayError(e), false
+    return put('view', h('div', { class: 'first' }, h('p', {}, errorText(e)), btn(t('error.retry'), refresh)))
+  }
+  shown = view
+  draw()
+  byId('app').hidden = false
+  if (U.side?.reload && !U.side.dirty()) U.side.reload()
+  if (S.alert && !U.alerted) { U.alerted = true; alertWindow(S.alert) }
+}
+async function go(tab, to = {}) {
+  if (!await closeSide()) return
+  if (VIEWS[U.tab].leave && !await VIEWS[U.tab].leave()) return
+  const was = U.tab
+  U.tab = tab
+  VIEWS[tab].set?.(to)
+  if (await refresh() === false) { U.tab = was; draw() }
+}
+/** One change, then what is saved is read again. */
+async function run(work) {
+  try { await work() } catch (e) { sayError(e) }
+  await refresh()
+}
+const undo = (token) => run(async () => { await call('undo', { token }); say(t('common.undone')) })
+const loadSample = () => run(async () => { await call('sample.load'); U.alerted = false })
+async function clearSample() {
+  if (!await confirmAsk(t('sample.clear'), t('sample.clear_body'), t('sample.clear'), true) || !await closeSide()) return
+  run(async () => { const r = await call('sample.clear'); savedLine(t('sample.cleared'), r.undo) })
+}
+/** What the assistant changes shows up by itself. */
+let peeking = false
+async function peek() {
+  if (!S || !U.active || U.editing || document.hidden || peeking) return
+  peeking = true
+  try { const r = await call('rev'); if (r.rev !== S.rev || r.today !== S.today) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
+}
+setInterval(peek, 3000)
+document.addEventListener('visibilitychange', peek)
+addEventListener('resize', later(() => { if (S && U.tab === 'rotation' && R.mode === 'chart') refresh() }, 120))
+
+function setTheme(m) {
+  document.documentElement.dataset.theme = m.theme || 'light'
+  if (!m.tokens_css) return
+  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+  style.textContent = m.tokens_css
+  document.head.prepend(style)
+}
+addEventListener('message', (e) => {
+  if (e.source !== parent) return
+  const m = e.data || {}
+  if (m.kind === 'init') {
+    lang = m.lang || 'en'
+    messages = m.locale_messages || {}
+    document.documentElement.lang = lang
+    document.documentElement.dir = m.dir || 'ltr'
+    document.title = t('name')
+    setTheme(m)
+    U.active = m.active !== false
+    refresh()
+  }
+  if (m.kind === 'theme') setTheme(m)
+  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
+  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+})
+post({ kind: 'ready' })

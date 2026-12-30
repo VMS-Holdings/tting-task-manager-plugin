@@ -1,0 +1,129 @@
+{
+  "name": "Gestión de tripulación",
+  "description": "Lleva en un solo sitio los embarques y desembarques, los relevos y los vencimientos de certificados. La IA planifica los relevos y lee tablas o correos para completar tripulantes y certificados.",
+  "menu": "Tripulación",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Se usa para planificar relevos, leer y añadir datos, ordenar lo que hay por hacer y redactar avisos. En automático, usa el modelo que elige la aplicación.",
+    "daily": "Aviso diario",
+    "daily_desc": "Avisa una vez al día, a partir de las 9:00, si hay certificados vencidos o que vencen en un mes, o relevos previstos para hoy.",
+    "months": "Duración habitual del embarque (meses)",
+    "months_desc": "Sirve para estimar el desembarque de quien no tiene fecha prevista ni contrato de trabajo. Escribe un número del 1 al 11."
+  },
+  "tab": { "today": "Hoy", "rotation": "Relevos", "certs": "Certificados", "people": "Tripulantes" },
+  "common": {
+    "close": "Cerrar", "cancel": "Cancelar", "save": "Guardar", "edit": "Editar", "delete": "Borrar", "undo": "Deshacer", "undone": "Cambio deshecho", "saved": "Guardado", "deleted": "Borrado",
+    "more": "Más", "see_all": "Ver todo", "excel": "Exportar a Excel", "look": "Revisar", "add": "Añadir", "remove": "Quitar", "none": "Vacío",
+    "people": "{n, plural, one {# persona} many {# personas} other {# personas}}", "days": "{n, plural, one {# día} many {# días} other {# días}}", "downloaded": "{name} se ha guardado en la carpeta de descargas"
+  },
+  "left": { "never": "Sin vencimiento", "today": "hoy", "days": "{n, plural, one {en # d} many {en # d} other {en # d}}", "past": "{n, plural, one {hace # d} many {hace # d} other {hace # d}}" },
+  "status": { "aboard": "A bordo", "planned": "Por embarcar", "idle": "En espera" },
+  "aboard": { "yes": "A bordo", "no": "En tierra", "short": "Sí" },
+  "class": { "officer": "Oficiales", "rating": "Marinería" },
+  "within": { "all": "Sin límite", "past": "Ya vencidos", "months": "{n, plural, one {En # mes} many {En # meses} other {En # meses}}" },
+  "filter": {
+    "vessel": "Buque", "vessel_all": "Todos los buques", "rank": "Cargo", "year": "Año", "name": "Nombre", "who": "Nombre o código", "type": "Certificado", "within": "Plazo", "class": "Categoría", "aboard": "¿A bordo?", "nation": "País", "basis": "Fecha de referencia", "status": "Estado",
+    "more": "Filtros {n}", "title": "Filtros", "reset": "Quitar filtros"
+  },
+  "col": {
+    "no": "N.º", "vessel": "Buque", "rank": "Cargo", "name": "Nombre", "agency": "Agencia", "on": "Embarque", "due": "Desemb. prev.", "next_on": "Fecha relevo", "next": "Relevo", "next_agency": "Ag. relevo",
+    "off": "Desembarque", "days": "Días a bordo", "follower": "Relevo", "before": "Saliente", "rest": "Descanso", "code": "Código", "type": "Certificado", "issued": "Expedición", "expires": "Vencimiento", "aboard": "Bordo", "number": "Número", "copies": "Copias", "date": "Fecha", "move": "Movimiento", "nationality": "País", "status": "Estado"
+  },
+  "rank": {
+    "master": "Capitán", "officer1": "Primer oficial", "officer2": "Segundo oficial", "officer3": "Tercer oficial", "engineer_chief": "Jefe de máquinas", "engineer1": "Primer maquinista", "engineer2": "Segundo maquinista", "engineer3": "Tercer maquinista", "bosun": "Contramaestre", "ab": "Marinero", "oiler1": "Primer engrasador", "oiler": "Engrasador", "oiler_a": "Ayudante de engrase", "cook": "Cocinero", "cadet": "Alumno de cubierta"
+  },
+  "type": {
+    "license": "Título de competencia", "radio": "Operador de radio", "passport": "Pasaporte", "seaman_book": "Libreta de embarque", "medical": "Certificado médico", "contract": "Contrato de trabajo", "safety": "Seguridad básica", "rights": "Derechos laborales", "alcohol": "Alcohol y drogas", "chemical": "Prueba química", "appointment": "Nombramiento"
+  },
+  "kind": { "license": "Título", "paper": "Documento", "training": "Formación", "appointment": "Nombramiento", "contract": "Contrato" },
+  "needed": { "all": "Todos", "officers": "Solo oficiales", "none": "Opcional" },
+  "check": { "ok": "En regla", "none": "Falta", "before": "Vence antes", "during": "Vence a bordo" },
+  "today": { "aboard": "A bordo", "rotate": "Relevos en 30 días", "vacant": "Vacantes", "expiring": "Vencidos o en un mes", "alone": "{n, plural, one {# sin relevo} many {# sin relevo} other {# sin relevo}}" },
+  "todo": {
+    "title": "Por hacer", "sort": "Ordenar con IA", "sorting": "Ordenando", "sorted": "Ordenado con IA ({time})", "by_rules": "Por fecha", "no_answer": "La IA no ha respondido. Se muestra por fecha.",
+    "nothing": "No hay nada pendiente.", "vacant": "{n, plural, one {Hay # vacante. Elige quién embarca.} many {Hay # vacantes. Elige quién embarca.} other {Hay # vacantes. Elige quién embarca.}}", "vacant_new": "{n, plural, one {Hay # vacante. Añade tripulantes y embárcalos.} many {Hay # vacantes. Añade tripulantes y embárcalos.} other {Hay # vacantes. Añade tripulantes y embárcalos.}}", "done": "Marcar como hecho: {name}",
+    "act": { "renew_aboard": "{type}: renovar o adelantar el relevo", "renew_after": "{type}: renovar tras el desembarque", "renew_before": "{type}: renovar antes de embarcar", "renew": "{type}: renovar", "set_next": "Sin relevo: elegir quién sigue", "set_due": "Fijar primero la fecha de desembarque" }
+  },
+  "ships": { "title": "Situación a bordo", "edit": "Buques y dotación", "manned": "{n} de {total} a bordo", "vacant": "{n, plural, one {# vacante} many {# vacantes} other {# vacantes}}", "no_seats": "Define la dotación", "next": "Próximo relevo", "no_next": "Sin relevos previstos" },
+  "expiring": { "title": "Próximos vencimientos", "nothing": "Ningún certificado vence en un mes." },
+  "upcoming": { "title": "Próximos relevos", "choose": "Elegir relevo", "nothing": "No hay relevos previstos. Planifícalos en «Relevos»." },
+  "first": { "title": "Quién desembarca, cuándo y quién embarca, de un vistazo", "body": "Añade buques y tripulantes para seguir los relevos y los vencimientos.", "by_hand": "Añadir a mano" },
+  "rotation": { "list": "Lista", "chart": "Gráfico", "past": "Anteriores" },
+  "board": {
+    "empty": "No hay nadie a bordo de este buque.", "add": "Añadir embarque", "vacant": "Vacante", "set_next": "Elegir relevo: {rank}", "set_due": "Fijar desembarque previsto: {name}", "gap": "{n, plural, one {Queda vacante # día} many {Queda vacante # días} other {Queda vacante # días}}", "late": "{n, plural, one {Desembarque con # día de retraso} many {Desembarque con # días de retraso} other {Desembarque con # días de retraso}}", "papers": "Revisa los certificados",
+    "due_saved": "Desembarque previsto guardado", "move_next": "¿Mover también el relevo a ese día?", "move_next_body": "El relevo está previsto para el {date}. Para retrasar más el desembarque, hay que mover también el relevo.", "move_next_yes": "Mover ambos", "changed": "El dato ha cambiado en otra parte. Se muestra el valor actual."
+  },
+  "chart": { "all": "Ver todos los puestos", "no_next": "Sin relevo", "gap": "{n, plural, one {Vacante # día} many {Vacante # días} other {Vacante # días}}", "span": "Del {from} al {to}", "open": "Desde el {from}" },
+  "past": { "empty": "No hay relevos anteriores.", "last": "Último relevo: {date}, {vessel}, {n, plural, one {# persona} many {# personas} other {# personas}}" },
+  "stint": {
+    "aboard": "A bordo", "planned": "Por embarcar", "done": "Finalizado", "contract_end": "Fin del contrato", "follower": "Relevo", "papers": "Certificados", "person": "Ver tripulante", "turn_on": "Embarcar", "turn_off": "Desembarcar", "clear": "Anular embarque", "cleared": "Embarque previsto anulado", "date": "Fecha real", "turned_on": "Embarque registrado", "turned_off": "Desembarque registrado", "off_alone": "Si desembarca sin relevo, el puesto quedará vacante."
+  },
+  "pick": {
+    "due_first": "No tiene fecha de desembarque. Fíjela primero.", "title": "Elegir relevo: {rank}", "title_vacant": "Cubrir vacante: {rank}", "before": "Saliente: {name}, a bordo desde el {on}", "any": "Ver también otros cargos", "nobody": "No hay nadie de este cargo en espera. Prueba a activar «Ver también otros cargos».", "never": "Sin embarques", "save": "Elegir como relevo", "save_vacant": "Asignar al puesto", "force": "Elegir de todos modos", "saved": "Relevo elegido", "gap": "{n, plural, one {El puesto quedará vacante # día tras el desembarque.} many {El puesto quedará vacante # días tras el desembarque.} other {El puesto quedará vacante # días tras el desembarque.}}", "contract": "Usar el fin del contrato, {date}", "clear": "Anular embarque", "now_aboard": "Ya está a bordo", "seat": "Puesto"
+  },
+  "warn": {
+    "none": "{name}: falta «{type}».", "before": "{name}: «{type}» vence antes de embarcar ({date}).", "during": "{name}: «{type}» vence estando a bordo ({date}).", "rank": "{name}: su cargo no es el de este puesto ({rank})."
+  },
+  "plan": {
+    "open": "Planificar relevos con IA", "title": "Planificar relevos", "days": "{n, plural, one {Próximo # día} many {Próximos # días} other {Próximos # días}}", "span": "Periodo", "make": "Planificar", "again": "Rehacer", "stop": "Detener", "thinking": "Comparando descansos y certificados para elegir los relevos", "sent": "A la IA solo se envían códigos, cargos, fechas y tipos de certificado.", "by_rules": "La IA no ha respondido. El plan se ha hecho con reglas.",
+    "about": "Propone un relevo para cada vacante y para quien desembarca pronto, y agrupa en un mismo día los relevos cercanos. Puedes cambiarlo todo antes de guardar.", "nobody": "En este periodo no hay desembarques ni vacantes.", "check": "Revisa las fechas y los relevos antes de añadirlos.", "include": "Incluir: {rank}", "nobody_fits": "Sin relevo", "nobody_long": "No hay nadie en espera que encaje.", "no_due": "{n, plural, =0 {Sin fecha de desembarque} one {Sin fecha de desembarque, # mes a bordo} many {Sin fecha de desembarque, # meses a bordo} other {Sin fecha de desembarque, # meses a bordo}}", "open_seats": "{n, plural, one {Sin relevo: # puesto} many {Sin relevo: # puestos} other {Sin relevo: # puestos}}", "lacking": "{name} (faltan certificados)", "lacks": "{n, plural, one {Hay # persona de este cargo en espera, pero le falta o le vence antes de embarcar: {types}.} many {Hay # personas de este cargo en espera, pero les falta o les vence antes de embarcar: {types}.} other {Hay # personas de este cargo en espera, pero les falta o les vence antes de embarcar: {types}.}}", "save": "{n, plural, one {Añadir al plan (#)} many {Añadir al plan (#)} other {Añadir al plan (#)}}", "saved": "{n, plural, one {# relevo añadido al plan} many {# relevos añadidos al plan} other {# relevos añadidos al plan}}", "changed": "Algunas filas han cambiado mientras tanto y no se ha guardado nada. Revisa las filas marcadas."
+  },
+  "why": {
+    "rested": "{n, plural, one {Es quien más ha descansado (# día) y tiene los certificados en regla.} many {Es quien más ha descansado (# días) y tiene los certificados en regla.} other {Es quien más ha descansado (# días) y tiene los certificados en regla.}}", "first": "No tiene embarques anteriores, pero sus certificados están en regla.", "papers": "Es la única persona que encaja, pero «{type}» vence estando a bordo."
+  },
+  "carry": {
+    "title": "Hacer relevo", "off": "Desembarca", "on": "Embarca", "date": "Fecha real", "do": "{n, plural, one {Hacer # relevo} many {Hacer # relevos} other {Hacer # relevos}}", "done": "{n, plural, one {# relevo hecho} many {# relevos hechos} other {# relevos hechos}}", "blocked": "Sigue a bordo de {vessel}", "include": "Incluir: {rank}", "nobody_off": "Nadie desembarca", "body": "Se registran el desembarque de quien sale y el embarque de su relevo. Quedan anotados en «Movimientos»."
+  },
+  "certs": { "list": "Lista", "stats": "Resumen", "empty": "Ningún certificado vence en este plazo.", "no_match": "Ningún certificado cumple estos filtros.", "widen": "Ampliar plazo", "first": "Se muestran los primeros {n} de {total}. Usa los filtros para acotar la lista." },
+  "stats": { "valid": "Vigente", "soon": "Vence en 1 mes", "past": "Vencido", "none": "Falta", "share": "{n, plural, one {Sobre # persona} many {Sobre # personas} other {Sobre # personas}}" },
+  "cert": {
+    "add": "Añadir certificado", "edit": "Editar certificado", "renew": "Renovar", "renew_title": "Renovar certificado", "history": "Renovaciones anteriores", "no_copies": "No hay copias adjuntas.", "person": "Tripulante", "choose_person": "Elegir tripulante", "choose_type": "Elegir certificado", "fill": "Validez", "months": "{n, plural, one {# mes} many {# meses} other {# meses}}", "years": "{n, plural, one {# año} many {# años} other {# años}}",
+    "from": "Inicio del contrato", "to": "Fin del contrato", "attach": "Adjuntar copia", "drop": "Arrastra imágenes o PDF, o haz clic para elegirlos. Hasta 10 archivos de 20 MB cada uno.", "sending": "Adjuntando", "delete_ask": "¿Borrar este certificado?", "delete_body": "{n, plural, =0 {Puedes recuperarlo con «Deshacer».} one {También se borrará # copia. Puedes recuperarlo todo con «Deshacer».} many {También se borrarán # copias. Puedes recuperarlo todo con «Deshacer».} other {También se borrarán # copias. Puedes recuperarlo todo con «Deshacer».}}", "renewed": "Certificado renovado", "saved": "Certificado guardado", "copy_delete": "Borrar copia", "pdf_saved": "El PDF se ha guardado en la carpeta de descargas. Ábrelo para revisarlo."
+  },
+  "types": { "title": "Tipos de certificado", "name": "Certificado", "kind": "Clase", "needed": "Obligatorio para", "add": "Añadir tipo", "used": "Está en uso y no se puede borrar", "delete_ask": "¿Borrar este tipo de certificado?" },
+  "alert": { "title": "Certificados a punto de vencer", "lead": "{soon, plural, one {# vence en un mes} many {# vencen en un mes} other {# vencen en un mes}}", "lead_both": "{soon, plural, one {# vence en un mes} many {# vencen en un mes} other {# vencen en un mes}}, {past, plural, one {# ya ha vencido} many {# ya han vencido} other {# ya han vencido}}", "see": "Ver en Certificados" },
+  "person": {
+    "basic": "Datos", "certs": "Certificados", "moves": "Movimientos", "planned": "Previstos", "copies": "Copias", "add": "Añadir tripulante", "new": "Tripulante nuevo", "back": "Volver a la lista", "nobody": "No se ha encontrado a nadie.", "choose": "Elige un tripulante a la izquierda o añade uno nuevo.", "urgent": "Tiene certificados vencidos o que vencen en un mes", "code_later": "El código se asigna al guardar.",
+    "code": "Código", "agency": "Agencia", "joined": "Fecha de ingreso", "name": "Nombre", "name_en": "Nombre en inglés", "rank": "Cargo", "nationality": "Nacionalidad", "born": "Nacimiento", "email": "Correo", "phone": "Teléfono", "mobile": "Móvil", "emergency": "Emergencias", "address": "Dirección", "address_en": "Dirección en inglés", "note": "Notas", "photo": "Cambiar foto", "photo_remove": "Borrar foto",
+    "no_certs": "No hay certificados.", "no_moves": "No hay movimientos registrados.", "no_planned": "No hay embarques previstos.", "planned_how": "Elige el próximo buque y la fecha, y aparecerán aquí.", "moves_how": "Aquí verás los embarques y desembarques cuando suba a un buque.", "used": "Está a bordo o por embarcar, así que no se puede borrar", "no_copies": "No hay copias de certificados.", "delete_ask": "¿Borrar a {name}?", "delete_body": "{n, plural, =0 {Puedes recuperar sus datos con «Deshacer».} one {También se borrarán # certificado y sus copias. Puedes recuperarlo todo con «Deshacer».} many {También se borrarán # certificados y sus copias. Puedes recuperarlo todo con «Deshacer».} other {También se borrarán # certificados y sus copias. Puedes recuperarlo todo con «Deshacer».}}", "saved": "Datos del tripulante guardados"
+  },
+  "main": { "license": "Título de competencia", "radio": "Operador de radio", "passport": "Pasaporte", "seaman_book": "Libreta de embarque", "medical": "Certificado médico", "contract": "Vigencia del contrato" },
+  "move": { "on": "Embarque", "off": "Desembarque" },
+  "vessels": { "title": "Buques y dotación", "name": "Nombre del buque", "add": "Añadir buque", "new": "Buque nuevo", "seats": "{n, plural, one {Dotación: # persona} many {Dotación: # personas} other {Dotación: # personas}}", "less": "Reducir: {rank}", "more": "Aumentar: {rank}", "delete_ask": "¿Borrar el buque {name}?", "delete_body": "Su nombre se conserva en los relevos anteriores.", "none": "Todavía no hay buques. Escribe un nombre y guarda.", "used": "Hay personas a bordo o por embarcar, así que no se puede borrar", "saved": "Buque y dotación guardados" },
+  "read": {
+    "title": "Leer y añadir", "paste": "Pega tal cual una tabla de Excel, un correo o un mensaje", "drop": "Elegir archivo", "kinds": "También puedes arrastrar un xlsx, csv, txt o pdf con texto.", "sent": "El texto pegado se envía tal cual al modelo de IA para leerlo. De las tablas solo se envían el encabezado y las 5 primeras filas.", "go": "Leer", "reading": "Leyendo", "meanwhile": "Puedes usar otras pantallas. Esta se abrirá de nuevo al terminar.", "all": "Seleccionar todo", "stop": "Detener", "again": "Volver al texto", "by_rules": "La IA no ha respondido. Se ha leído a partir de los formatos de fecha y los nombres de certificados. Revisa las celdas vacías.", "nothing": "No se han encontrado tripulantes ni certificados.",
+    "how": "Acción", "how_new": "Tripulante nuevo", "how_add": "Añadir", "how_renew": "Renovar", "how_same": "Ya existe", "how_choose": "¿Quién es?", "include": "Incluir: {name}", "check": "Revisa este dato", "new_vessel": "Añadir como buque nuevo", "more": "Ver las columnas de la derecha", "type_write": "Escribir otro nombre", "type_keep": "Añadir «{name}» como nuevo", "new_type": "Tipo nuevo", "born": "Nacimiento",
+    "save": "Añadir (tripulantes: {people}, certificados: {certs})", "saved": "Añadido. Tripulantes: {people}, certificados: {certs}", "need": "Corrige las celdas en rojo para añadir esas filas", "count": "{n, plural, one {# fila leída. Revísala y añádela.} many {# filas leídas. Revísalas y añádelas.} other {# filas leídas. Revísalas y añádelas.}}"
+  },
+  "doc": {
+    "menu": "Documentos", "plan": "Plan de relevos", "notice": "Aviso de embarque y desembarque", "vessel": "Buque", "from": "Desde", "to": "Hasta", "lang": "Idioma del documento", "company": "Empresa", "place": "Lugar", "group": "Relevo", "text": "Mensaje", "write": "Redactar con IA", "writing": "Redactando", "written_by_rules": "La IA no ha respondido. Se ha puesto el texto predefinido.", "preview": "Vista previa", "save": "Guardar", "empty": "No hay relevos en este periodo.", "no_group": "No hay relevos previstos. Elige primero un relevo.", "saved": "Guardado en la carpeta de descargas. Ábrelo en el navegador para imprimirlo."
+  },
+  "paper": {
+    "plan": "Plan de relevo de la tripulación", "notice": "Aviso de embarque y desembarque", "plan_file": "Plan_de_relevos", "notice_file": "Aviso_de_embarque_y_desembarque", "board_file": "Lista_de_relevos", "certs_file": "Lista_de_certificados", "people_file": "Lista_de_tripulantes", "vessel": "Buque", "span": "Periodo", "date": "Fecha del relevo", "place": "Lugar", "made": "Fecha de emisión", "company": "Empresa", "off": "Personal que desembarca", "on": "Personal que embarca", "rank": "Cargo", "name": "Nombre", "agency": "Agencia", "on_date": "Embarque", "due": "Desembarque previsto", "next": "Relevo", "check": "Certificados", "papers": "Certificados por verificar", "papers_none": "No hay certificados por verificar.", "sign_company": "Responsable de la empresa", "sign_master": "Capitán", "bars": "Gráfico de relevos", "nobody": "Por definir", "no_papers": "Ninguno",
+    "text": "El relevo de la tripulación del buque {vessel} se realizará el {date}.\nSi desembarca, complete la entrega de su puesto y recoja sus pertenencias a más tardar el día anterior.\nSi embarca, traiga los originales del pasaporte, la libreta de embarque y los certificados.", "text_place": "El relevo tendrá lugar en: {place}.", "text_papers": "Los siguientes certificados deben verificarse antes del embarque: {papers}."
+  },
+  "conflict": { "title": "Ha cambiado en otra parte", "gone": "Se ha borrado", "gone_body": "Puedes copiar lo que has escrito.", "now": "Valor actual", "reopen": "Abrir con los valores actuales", "mine": "Guardar solo mis cambios" },
+  "leave": { "title": "¿Descartar los cambios?", "body": "Lo que no has guardado se perderá.", "confirm": "Descartar" },
+  "sample": {
+    "load": "Probar con un ejemplo", "clear": "Borrar ejemplo", "clear_body": "Solo se borran los buques y tripulantes inventados. Lo que has añadido tú se conserva.", "on": "Estás viendo buques y tripulantes inventados. No son reales.", "loaded": "Ejemplo añadido", "cleared": "Ejemplo borrado",
+    "vessel1": "Ejemplo 1", "vessel2": "Ejemplo 2", "agencies": "Hangyeol|Marumarin|Nusan Crew", "copy": "Certificado de ejemplo",
+    "people": "Han Dohyun|Seo Jaeyun|Moon Taeoh|Bae Siwoo|Noh Geonhu|Yoo Hangyeol|Lim Juwon|Kwon Yejun|Ryan Sabado|Bayu Santrio|Joel Magtangoy|Dendi Kusuma|Ramon Delviso|Mark Abanado|Yusuf Hakim|Paolo Reyesto|Shin Woojin|Ko Taekyung|Nam Kihoon|Cha Eunsung|Ha Junseo|Min Kyungho|Yang Sehoon|Pyo Jiho|Koo Nabin|Hendra Wijoyo|Jeric Bautisto|Anto Prabowo|Romel Castillono|Eko Santosa|Dimpa Raharjo|Nilo Garciano|Beni Surata|Kang Ian|Oh Sechan|Byun Jihu|Joo Haram|Rico Mandarang|Agus Winata|Jay Dumage|Tono Irawan|Noel Villareal",
+    "past": "Jin Seoho|Tak Minjae|Yook Jihoon|Do Youngjae|Sunwoo Bin|Ivan Kurnia|Carlo Dizon|Wisnu Ari|Pedro Salonga|Bang Hyunseok|Gil Taesung|Teo Nandan|Moha Rizki|Eom Sihyun|Dante Robles|Sugi Harta|Ma Minhyuk|Choo Sungjae|Gaspar Linto|Ok Jungwoo"
+  },
+  "notice": { "daily": "Certificados vencidos o que vencen en un mes: {certs}. Relevos de hoy: {people}." },
+  "card": {
+    "carry": "Hacer relevo", "turn_on": "Embarcar", "turn_off": "Desembarcar", "vessel": "Buque", "date": "Fecha", "off": "Desembarca", "on": "Embarca", "nobody": "Nadie",
+    "remove_person": "Borrar tripulante", "remove_cert": "Borrar certificado", "remove_vessel": "Borrar buque", "remove_type": "Borrar tipo de certificado", "remove_plan": "Anular embarque previsto", "clear_sample": "Borrar ejemplo", "which": "Se borra", "with": "También se borran", "with_text": "Certificados: {certs}, copias: {copies}", "count": "Tripulantes: {people}, buques: {vessels}", "more": "y {n} más"
+  },
+  "bad": {
+    "required": "Es obligatorio.", "name": "Escribe el nombre o el nombre en inglés.", "date": "Revisa la fecha.", "future": "No puede ser posterior a hoy.", "before_on": "No puede ser anterior al embarque.", "before_issued": "No puede ser anterior a la expedición.", "same_name": "Ya existe ese nombre.", "too_long": "Es demasiado largo. El máximo es de {max} caracteres.",
+    "overlap_person": "{name} tiene embarque en {vessel} ({from} – {to}).", "overlap_seat": "{name} ocupa este puesto ({from} – {to}).", "open_end": "sin fecha", "seat_used": "No se puede quitar un puesto ocupado o con un embarque previsto.", "type_used": "No se puede borrar un tipo de certificado en uso.", "person_used": "No se puede borrar a un tripulante a bordo o con un embarque previsto. Regístrale antes el desembarque o anula el embarque.", "vessel_used": "No se puede borrar un buque con personas a bordo o embarques previstos. Registra antes los desembarques o anula los embarques.", "seat": "Ese puesto no existe en este buque.", "copies": "Cada certificado admite hasta 10 copias.", "undo_changed": "No se ha deshecho porque hubo otro cambio después."
+  },
+  "error": {
+    "nothing": "Primero pega un texto o elige un archivo.", "too_long": "El texto es demasiado largo. Se pueden leer hasta 20.000 caracteres.", "too_many": "La tabla es demasiado larga. Se pueden leer hasta 500 filas.", "no_text": "No se ha encontrado texto. Sube la foto al chat de la aplicación y escribe: «Añádelo como certificado de tripulante».", "file_kind": "No se puede leer este archivo. Elige un xlsx, csv, txt o pdf.", "copy_kind": "Solo se pueden adjuntar imágenes o PDF.", "photo_kind": "La foto debe ser png, jpg, gif o webp.", "too_big": "El archivo es demasiado grande. El máximo es de 20 MB para copias y 5 MB para fotos.", "file_gone": "No se encuentra el archivo.", "gone": "Ya se había borrado.", "undo_late": "Ya ha pasado el tiempo para deshacerlo.",
+    "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.", "failed": "No ha funcionado. Inténtalo de nuevo.", "retry": "Reintentar"
+  },
+  "country": {
+    "KR": "Corea del Sur", "PH": "Filipinas", "ID": "Indonesia", "MM": "Myanmar", "VN": "Vietnam", "IN": "India", "CN": "China", "JP": "Japón", "TW": "Taiwán", "BD": "Bangladés", "LK": "Sri Lanka", "PK": "Pakistán", "TH": "Tailandia", "MY": "Malasia", "SG": "Singapur", "KH": "Camboya", "RU": "Rusia", "UA": "Ucrania", "TR": "Turquía", "GR": "Grecia", "HR": "Croacia", "RO": "Rumanía", "BG": "Bulgaria", "PL": "Polonia", "GE": "Georgia", "ME": "Montenegro", "GB": "Reino Unido", "US": "Estados Unidos", "ES": "España", "PT": "Portugal", "IT": "Italia", "FR": "Francia", "NO": "Noruega", "NL": "Países Bajos", "DE": "Alemania", "BR": "Brasil", "PE": "Perú", "MX": "México", "EG": "Egipto"
+  }
+}

@@ -787,11 +787,11 @@
   "hours": {
     "source": "Attendance and leave",
     "take": "Bring from attendance",
-    "by": "Counted by the Attendance and leave plugin. Extra time on a workday goes to overtime, work on a day off to holiday work.",
+    "by": "Counted by the Attendance and leave plugin. Extra time on a workday goes to overtime, work on a day off to holiday work. Saturdays count as holiday work: if your company treats them as overtime, change the item before you apply it.",
     "until": "Records go up to {date}.",
     "nothing": "There is no overtime or work on days off this month.",
     "told": "{n, plural, one {Not entered: # person} other {Not entered: # people}}",
-    "told_hint": "Check for yourself whether these affect pay. Night hours are not counted, because the time of the breaks is not recorded.",
+    "told_hint": "Check for yourself whether these affect pay. Night hours are not counted, because the time of the breaks is not recorded. Hours that pass 40 in a week without passing a day’s plan are not counted either.",
     "worked": "worked {time}",
     "leave": "{n, plural, one {# day of annual leave} other {# days of annual leave}}",
     "other_leave": "{n, plural, one {# day of other leave} other {# days of other leave}}",

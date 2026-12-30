@@ -787,11 +787,11 @@
   "hours": {
     "source": "Présences et congés",
     "take": "Importer des Présences",
-    "by": "Compté par le plugin Présences et congés. Le temps en plus un jour travaillé va aux heures sup. ; le travail un jour de repos, au travail férié.",
+    "by": "Compté par le plugin Présences et congés. Le temps en plus un jour travaillé va aux heures sup. ; le travail un jour de repos, au travail férié. Les samedis comptent comme travail un jour férié : si votre entreprise les traite en heures supplémentaires, changez la rubrique avant d’appliquer.",
     "until": "Les relevés vont jusqu’au {date}.",
     "nothing": "Pas d’heures sup. ni de travail un jour de repos ce mois-ci.",
     "told": "{n, plural, one {Non saisi : # personne} other {Non saisi : # personnes}}",
-    "told_hint": "Vérifiez vous-même si cela change la paie. Les heures de nuit ne sont pas comptées : l’heure des pauses n’est pas notée.",
+    "told_hint": "Vérifiez vous-même si cela change la paie. Les heures de nuit ne sont pas comptées : l’heure des pauses n’est pas notée. Les heures qui dépassent 40 par semaine sans dépasser le prévu du jour ne sont pas comptées non plus.",
     "worked": "travaillé {time}",
     "leave": "{n, plural, one {# jour de congé annuel} other {# jours de congé annuel}}",
     "other_leave": "{n, plural, one {# jour d’autre congé} other {# jours d’autre congé}}",

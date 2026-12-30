@@ -787,11 +787,11 @@
   "hours": {
     "source": "Ponto e férias",
     "take": "Trazer do Ponto",
-    "by": "Contado pelo plugin Ponto e férias. O tempo a mais em dia útil vai para horas extras; o trabalho em dia de folga, para folgas e feriados.",
+    "by": "Contado pelo plugin Ponto e férias. O tempo a mais em dia útil vai para horas extras; o trabalho em dia de folga, para folgas e feriados. Os sábados contam como trabalho em feriado: se a sua empresa os trata como hora extra, mude o item antes de aplicar.",
     "until": "Os registros vão até {date}.",
     "nothing": "Neste mês não há horas extras nem trabalho em dias de folga.",
     "told": "{n, plural, one {Não incluído: # pessoa} other {Não incluído: # pessoas}}",
-    "told_hint": "Verifique se isso afeta o pagamento. As horas noturnas não são contadas porque o horário das pausas não é registrado.",
+    "told_hint": "Verifique se isso afeta o pagamento. As horas noturnas não são contadas porque o horário das pausas não é registrado. Também não contam as horas que passam de 40 na semana sem passar do previsto no dia.",
     "worked": "trabalhou {time}",
     "leave": "{n, plural, one {# dia de férias} other {# dias de férias}}",
     "other_leave": "{n, plural, one {# dia de outra ausência} other {# dias de outra ausência}}",

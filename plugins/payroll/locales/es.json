@@ -787,11 +787,11 @@
   "hours": {
     "source": "Asistencia y vacaciones",
     "take": "Traer de Asistencia",
-    "by": "Contado por el plugin Asistencia y vacaciones. El tiempo de más en un día laborable va a horas extra; el trabajo en un día libre, a trabajo en festivo.",
+    "by": "Contado por el plugin Asistencia y vacaciones. El tiempo de más en un día laborable va a horas extra; el trabajo en un día libre, a trabajo en festivo. Los sábados cuentan como trabajo en festivo: si tu empresa los trata como horas extra, cambia el concepto antes de aplicarlo.",
     "until": "Hay registros hasta el {date}.",
     "nothing": "Este mes no hay horas extra ni trabajo en días libres.",
     "told": "{n, plural, one {Sin incluir: # persona} other {Sin incluir: # personas}}",
-    "told_hint": "Comprueba tú si afectan al pago. Las horas nocturnas no se cuentan porque no consta a qué hora fueron los descansos.",
+    "told_hint": "Comprueba tú si afectan al pago. Las horas nocturnas no se cuentan porque no consta a qué hora fueron los descansos. Tampoco se cuentan las horas que pasan de 40 a la semana sin superar lo previsto en el día.",
     "worked": "trabajó {time}",
     "leave": "{n, plural, one {# día de vacaciones} other {# días de vacaciones}}",
     "other_leave": "{n, plural, one {# día de otra ausencia} other {# días de otra ausencia}}",

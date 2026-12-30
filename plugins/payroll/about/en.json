@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "basis": {
+      "title": "Click an amount to see how it was made",
+      "body": "See the numbers, the formula and the original text behind it. Calculated under Korea’s rules for its four social insurances and income tax."
+    },
+    "check": {
+      "title": "Team chat becomes pay and deductions",
+      "body": "AI finds work hours, awards and deductions and shows them next to the original text. Amounts are calculated by code, not by AI."
+    },
+    "slip": {
+      "title": "Payslips that show the calculation",
+      "body": "Download a file to print or copy it as text. Calculations are for reference. What counts is the insurance billed by the public insurers."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste text into “Add records” and click “Read”",
+      "body": "Your text and the names, departments and titles of staff are sent to AI. Pay amounts are not sent at this step. New here? Click “Try with a sample” first."
+    },
+    "apply": {
+      "title": "Check the rows it found and apply them",
+      "body": "Fill in any row with no hours yourself. Net pay changes as soon as you apply, and you can undo it."
+    },
+    "slip": {
+      "title": "Finalize the payroll and get the payslips",
+      "body": "Choose staff in “Payslips” and download. It does not transfer money, file returns or send email."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Messages about work",
+        "body": "Team chats, emails, notes"
+      },
+      "people": {
+        "title": "Employee list and table of hours",
+        "body": "Tables copied from Excel, CSV. Read without AI"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find hours and amounts in the text"
+      },
+      "count": {
+        "title": "Work out pay, the four social insurances and income tax"
+      },
+      "review": {
+        "title": "Write why pay changed from last month"
+      }
+    },
+    "to": {
+      "ledger": {
+        "title": "Payroll",
+        "body": "Saved only in the plugin’s storage on this computer"
+      },
+      "slip": {
+        "title": "Payslips",
+        "body": "A file to print or copied text. You give them to staff yourself"
+      }
+    }
+  }
+}

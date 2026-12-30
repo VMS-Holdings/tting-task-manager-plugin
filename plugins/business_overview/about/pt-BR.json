@@ -1,0 +1,58 @@
+{
+  "screens": {
+    "home": {
+      "title": "Os números da empresa em uma só tela",
+      "body": "Compare vendas, compras, valores a receber, estoque, despesas com pessoal e resultado operacional com o mês anterior."
+    },
+    "draft": {
+      "title": "Cole e tudo se organiza",
+      "body": "A IA identifica em cada tabela qual é o número e de que mês. Só entra o que você confirmar."
+    },
+    "profit": {
+      "title": "Mês a mês, item a item",
+      "body": "Coloque vários meses lado a lado e veja em qual item o resultado caiu."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cole seus relatórios e clique em “Ler”",
+      "body": "Você pode colar tudo junto: demonstração de resultado, compras, contas a receber e estoque. Arquivos CSV, TSV e TXT também abrem."
+    },
+    "apply": {
+      "title": "Confira os números lidos e clique em “Adicionar”",
+      "body": "Corrija ali mesmo o que estiver errado. Depois também dá para desfazer."
+    },
+    "look": {
+      "title": "Clique em “Analisar o mês”",
+      "body": "Veja por que os números mudaram e até três coisas para resolver primeiro. Você pode adicioná-las às tarefas."
+    }
+  },
+  "flow": {
+    "from": {
+      "reports": {
+        "title": "Relatórios espalhados",
+        "body": "Tabelas copiadas do Excel, mensagens de chat, CSV, TSV, TXT"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Identificar cada número e o mês"
+      },
+      "sum": {
+        "title": "Calcular o resultado e comparar com o mês anterior"
+      },
+      "look": {
+        "title": "Apontar as causas e o que resolver primeiro"
+      }
+    },
+    "to": {
+      "screen": {
+        "title": "Resumo do negócio em uma só tela",
+        "body": "Os dados ficam salvos só neste computador"
+      },
+      "todos": {
+        "title": "Lista de tarefas"
+      }
+    }
+  }
+}

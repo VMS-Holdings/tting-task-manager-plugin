@@ -1,0 +1,68 @@
+{
+  "icon": "layout-dashboard",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "profit",
+      "title": "$t:screens.profit.title",
+      "body": "$t:screens.profit.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-paste",
+      "title": "$t:steps.paste.title",
+      "body": "$t:steps.paste.body"
+    },
+    {
+      "image": "step-apply",
+      "title": "$t:steps.apply.title",
+      "body": "$t:steps.apply.body"
+    },
+    {
+      "image": "step-look",
+      "title": "$t:steps.look.title",
+      "body": "$t:steps.look.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.reports.title",
+        "body": "$t:flow.from.reports.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.look.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.screen.title",
+        "body": "$t:flow.to.screen.body"
+      },
+      {
+        "title": "$t:flow.to.todos.title"
+      }
+    ]
+  }
+}

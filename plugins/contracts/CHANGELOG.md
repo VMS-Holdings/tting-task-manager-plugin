@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Put your contracts in one place: add PDF, picture, Word and text files, many at once, or write one in by hand. AI fills in the other party, the amount, the dates and the renewal terms. Click a value to see the words in the contract it came from, correct it, and confirm.

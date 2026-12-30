@@ -13,6 +13,7 @@ function draw() {
   frame.add.replaceChildren(btn([svg('plus'), t(customers ? 'book.customer_new' : 'book.item_new')], () => customers ? openCustomer() : openItem(), 'accent', { id: customers ? 'customer-new' : 'item-new' }))
   frame.search.hidden = !all.length
   drawList()
+  mark()
 }
 function build() {
   const f = { lang, which: h('div'), add: h('div'), list: h('section', { class: 'card', id: 'book-list' }) }
@@ -162,7 +163,7 @@ function openCustomer({ id = null, name = '' } = {}) {
     if (Object.keys(wrong).some((k) => MORE.includes(k))) showMore(true)
     showBad(wrong)
   }
-  sheet = openSheet({ id: 'customer', title: t(c ? 'book.customer_edit' : 'book.customer_new'), state: s, make, submit: save,
+  sheet = openSheet({ id: 'customer', place: c && `customer-${c.id}`, title: t(c ? 'book.customer_edit' : 'book.customer_new'), state: s, make, submit: save,
     foot: () => [btn(t('act.save'), null, 'accent', { type: 'submit', id: 'customer-save' }), endButtons('customer', c, () => sheet)] })
 }
 
@@ -172,7 +173,7 @@ function openItem({ id = null } = {}) {
   if (id && !i) return sayError(new Error('error.gone'))
   const s = { name: i?.name ?? '', spec: i?.spec ?? '', unit: i?.unit ?? '', price: i?.price ?? null, no_tax: !!i?.no_tax }, was = { ...s }
   const text = (key, extra) => field(key, t('item.' + key), textBox(s, key, extra))
-  const sheet = openSheet({ id: 'item', title: t(i ? 'book.item_edit' : 'book.item_new'), state: s,
+  const sheet = openSheet({ id: 'item', place: i && `item-${i.id}`, title: t(i ? 'book.item_edit' : 'book.item_new'), state: s,
     make: () => [
       text('name', { id: 'item-name', 'data-first': !i }),
       h('div', { class: 'pair' }, text('spec'), text('unit')),
@@ -191,5 +192,5 @@ function openItem({ id = null } = {}) {
       say(t('book.saved'))
     } })
 }
-return { bookView: { draw, enter: () => { v.words = ''; if (frame) frame.search.value = '' } }, openCustomer, openItem }
+return { bookView: { draw, list: () => v.list, enter: ({ list = v.list } = {}) => { Object.assign(v, { list, words: '' }); if (frame) frame.search.value = '' } }, openCustomer, openItem }
 })()

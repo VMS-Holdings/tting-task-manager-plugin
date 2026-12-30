@@ -73,7 +73,7 @@ async function openMonth(month) {
     h('p', { class: 'hint' }, t('top.vat')),
     GROUPS.map((g) => groupBoxes(g, s.groups[g], args)),
     field('people', t('edit.people'), numBox(s, 'people_text', { inputmode: 'numeric' })),
-  ], { state, now, mix: mixMonth, wide: true, typed, foot: () => [
+  ], { state, now, place: `month-${month}`, mix: mixMonth, wide: true, typed, foot: () => [
     !P.gone && (got.lines > 0 || got.receivables || got.stock) && btn(t('edit.delete'), async () => { if (await leaveAsk()) openDelete(month, got) }, 'danger', { id: 'delete' }),
     h('span', { class: 'live' }, t('edit.profit'), ' ', h('b', { id: 'live-profit' }, P.sums ? liveText(P.sums.profit) : '')), gap(), keepBtn()], submit: async () => {
     const mine = P
@@ -165,7 +165,7 @@ function openDelete(month, got) {
     h('p', {}, `${monthName(month)}. ${t('edit.delete_which')}`),
     Object.keys(has).filter((k) => has[k]).map((k) => h('label', { class: 'check big' }, h('input', { type: 'checkbox', checked: s[k], 'data-key': `part-${k}`, onchange: (e) => { s[k] = e.target.checked; byId('delete').disabled = !Object.values(s).some(Boolean) } }),
       h('span', {}, t(k === 'amounts' ? 'edit.amounts' : 'metric.' + k)), h('span', { class: 'hint' }, said[k](), k !== 'amounts' && got[k].sum != null && ` · ${money(got[k].sum)}`))),
-  ], { state, foot: () => [gap(), btn(t('edit.delete_one'), once(async () => {
+  ], { state, place: `month-${month}`, foot: () => [gap(), btn(t('edit.delete_one'), once(async () => {
     if (!await confirmAsk(t('edit.delete_title', { month: monthName(month) }), t('edit.delete_body'), t('edit.delete_one'), true)) return
     await call('month.delete', { month, parts: Object.keys(state).filter((k) => state[k]) })
     shutPanel()

@@ -6,7 +6,7 @@ function openSlip(staff = null) {
   const book = S.ledger
   if (!book) return
   V = { month: book.month, closed: book.closed, lines: book.lines, at: staff ?? book.lines[0]?.staff, picked: new Set(staff == null ? book.lines.map((l) => l.staff) : [staff]), each: false, word: book.word ?? '', kept: book.word ?? '' }
-  V.dialog = openDialog({ id: 'slip', wide: true, title: t('slip_ui.title', { month: monthText(V.month) }), make: makeSlip, onclose: () => { keepWord(); V = null } })
+  V.dialog = openDialog({ id: 'slip', wide: true, title: t('slip_ui.title', { month: monthText(V.month) }), make: makeSlip, place: () => [V.at == null ? 'slip' : `slip-${V.at}`], turn: slipTurn, onclose: () => { keepWord(); V = null } })
   drawPicks()
   drawActs()
   seeSheet(V.at)
@@ -20,6 +20,16 @@ function openSlip(staff = null) {
     drawActs()
     seeSheet(V.at)
   })
+}
+/** Another sheet in the open window. */
+function slipTurn([part, ...more]) {
+  const at = Number(/^slip-(\d+)$/.exec(part)?.[1])
+  if (more.length || !V.lines.some((l) => l.staff === at)) return false
+  V.at = at
+  drawPicks()
+  drawActs()
+  seeSheet(at)
+  return true
 }
 function makeSlip() {
   return {
@@ -52,6 +62,7 @@ function drawPicks() {
       h('input', { type: 'checkbox', checked: V.picked.has(l.staff), 'data-key': 'pick' + l.staff, 'aria-label': t('slip_ui.pick', { name: l.name }), onchange: (e) => { e.target.checked ? V.picked.add(l.staff) : V.picked.delete(l.staff); drawPicks(); drawActs() } }),
       h('button', { type: 'button', 'data-key': 'see' + l.staff, 'aria-current': l.staff === V.at && 'true', onclick: () => { V.at = l.staff; drawPicks(); drawActs(); seeSheet(l.staff) } }, h('b', {}, l.name), h('span', { class: 'hint' }, l.dept), h('span', { class: 'hint num' }, money(l.net)))))))
   byId('slip-list').scrollTop = top
+  mark()
   if (at) byId('slip-who').querySelector(at)?.focus({ preventScroll: true })
 }
 const narrow = () => matchMedia('(max-width: 760px)').matches

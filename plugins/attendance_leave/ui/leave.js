@@ -61,7 +61,7 @@ function openBalance(staff, adding = false) {
     h('h3', {}, t('adjust.title')), b.adjustments.length ? h('ul', { class: 'lines' }, b.adjustments.map((a) => h('li', {}, h('b', { class: 'num' }, (a.sign === 'add' ? '+' : '−') + comma(a.days)), h('div', {}, h('p', {}, a.note || t('adjust.sign_' + a.sign)), h('p', { class: 'hint' }, a.until ? t('common.to', { from: fullDay(a.day), to: fullDay(a.until) }) : fullDay(a.day))),
       icoBtn('trash', t('adjust.delete'), () => remove(a), { 'data-key': 'adjust' + a.id })))) : !adding && h('p', { class: 'empty' }, t('adjust.none')),
     form || btn([svg('plus', 14), t('adjust.add')], () => openBalance(staff, true), 'small', { id: 'new-adjust' }),
-  ], { wide: true, ...(adding && { state, submit, first: 'days', back: () => openBalance(staff), foot: [gap(), btn(t('common.cancel'), closePanel, 'quiet'), saveBtn()] }) })
+  ], { place: `balance-${staff}${adding ? '/add' : ''}`, wide: true, ...(adding && { state, submit, first: 'days', back: () => openBalance(staff), foot: [gap(), btn(t('common.cancel'), closePanel, 'quiet'), saveBtn()] }) })
 }
 /** A choice out of a few, all of them in sight. */
 function choices(name, label, state, options, changed = () => {}) {
@@ -120,7 +120,7 @@ function openLeave(l = null) {
     h('div', { class: 'pair' }, field('from', name, from), toField),
     cost.el,
     field('reason', optional(t('leave.reason')), input(state, 'reason', 'text', { maxlength: 200 })),
-  ], { state, first: 'staff', submit: () => saveLeave(state, false), foot: [gap(), btn(t('leave.approve_now'), () => once('panel', () => saveLeave(state, true)), '', { id: 'save-approve' }), saveBtn(l ? t('common.save') : t('leave.submit'))] })
+  ], { place: 'leave-' + (l?.id ?? 'new'), state, first: 'staff', submit: () => saveLeave(state, false), foot: [gap(), btn(t('leave.approve_now'), () => once('panel', () => saveLeave(state, true)), '', { id: 'save-approve' }), saveBtn(l ? t('common.save') : t('leave.submit'))] })
 }
 /** An absence that was a leave: the day and the person are known. */
 function openAbsence(i) {

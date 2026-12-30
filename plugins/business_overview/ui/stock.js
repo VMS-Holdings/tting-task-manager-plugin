@@ -52,5 +52,5 @@ function openStock(r) {
       field('price', t('table.price'), numBox(s, 'price_text')), field('amount', t('table.amount'), numBox(s, 'amount_text'))),
     h('p', { class: 'hint' }, t('stock.amount_hint')), r?.marks.includes('mismatch') && h('p', { class: 'note' }, t('stock.mismatch')),
     h('label', { class: 'check big' }, h('input', { type: 'checkbox', id: 'not-stock', checked: s.not_stock, onchange: (e) => { s.not_stock = e.target.checked } }), t('stock.not_stock')),
-  ], { state: boxes(), now: r && rowNow('stock', month, () => r, (x) => { r = x; return boxes() }), foot: () => [r && !P.gone && deleteLine('stock.delete', month, r), gap(), keepBtn()], submit: saving('stock.save', (s, p) => ({ month, ...ofRow(r, p), ...s })) })
+  ], { state: boxes(), place: r && `line-${r.id}`, now: r && rowNow('stock', month, () => r, (x) => { r = x; return boxes() }), foot: () => [r && !P.gone && deleteLine('stock.delete', month, r), gap(), keepBtn()], submit: saving('stock.save', (s, p) => ({ month, ...ofRow(r, p), ...s })) })
 }

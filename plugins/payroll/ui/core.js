@@ -217,15 +217,17 @@ const dialogs = []
 /**
  * `make(close)` gives `{ body, foot }`. `side`: at the right edge, the whole screen when it is narrow. `guard()`: true while
  * something typed would be lost, and then closing asks first. Gives back `{ close, draw }`; `draw` makes the inside again.
+ * `place()`: its parts of `placeOf`, for a window that is a screen of its own. `turn(parts)`: goes to others in the same window,
+ * false when it cannot.
  */
-function openDialog({ id, title, make, side = false, wide = false, guard = null, onclose = null }) {
+function openDialog({ id, title, make, side = false, wide = false, guard = null, onclose = null, place = null, turn = null }) {
   dialogs.find((d) => d.id === id)?.close(true)
   const from = document.activeElement
   const inside = h('div', { class: 'dialog-in' }), foot = h('footer', { class: 'dialog-foot' })
   const box = h('section', { class: `dialog${side ? ' side' : ''}${wide ? ' wide' : ''}`, id, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-title', tabindex: '-1' },
     h('header', {}, h('h2', { id: id + '-title' }, title), icoBtn('x', t('common.close'), () => close(), { id: id + '-close' })), inside, foot)
   const back = h('div', { class: `back${side ? ' side' : ''}`, onmousedown: (e) => { if (e.target === back) close() } }, box)
-  const me = { id, close, draw, box }
+  const me = { id, close, draw, box, place, turn }
   let asking = false
   async function close(force = false) {
     if (force !== true && guard?.()) {
@@ -241,6 +243,7 @@ function openDialog({ id, title, make, side = false, wide = false, guard = null,
     back.remove()
     document.body.classList.toggle('held', dialogs.length > 0)
     onclose?.()
+    mark()
     from?.isConnected && from.focus({ preventScroll: true })
   }
   function draw() {
@@ -258,6 +261,7 @@ function openDialog({ id, title, make, side = false, wide = false, guard = null,
   document.body.classList.add('held')
   draw()
   ;(inside.querySelector('[data-first]') ?? box).focus({ preventScroll: true })
+  mark()
   return me
 }
 addEventListener('keydown', (e) => {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.2
 
 - The Calendar plugin can show when the money clients owe you is due. It gets the client's name, the due date and the amount still to come of invoices you sent, not their lines, notes or contact details, and not drafts or the sample.

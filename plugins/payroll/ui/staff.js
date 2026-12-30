@@ -124,7 +124,7 @@ async function openPerson(id) {
     P = await call('people')
     if (id != null && !P.people.some((x) => x.id === id)) throw new Error('error.no_staff')
     M = fillPerson(id)
-    const mine = M.dialog = openDialog({ id: 'person', side: true, wide: true, title: M.p?.name ?? t('staff.add'), make: makePerson, guard: () => setDirty() || infoDirty(), onclose: () => { M = null; clearTimeout(guessTimer) } })
+    const mine = M.dialog = openDialog({ id: 'person', side: true, wide: true, place: () => [`person-${id ?? 'new'}`], title: M.p?.name ?? t('staff.add'), make: makePerson, guard: () => setDirty() || infoDirty(), onclose: () => { M = null; clearTimeout(guessTimer) } })
     follow(mine, async () => {
       const fresh = await call('people')
       if (M?.dialog !== mine || running.has('person') || setDirty() || infoDirty() || M.set.copied) return

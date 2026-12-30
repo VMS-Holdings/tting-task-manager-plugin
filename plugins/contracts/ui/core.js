@@ -261,6 +261,7 @@ function dialog(title, fill, { footer, width = 460, before, cls = '' } = {}) {
   const box = h('dialog', { class: 'win ' + cls, style: `width:${width}px`, 'aria-label': title })
   const close = async (sure = true) => { if (!sure && before && !(await before())) return; box.close(); box.remove(); from?.focus?.() }
   put(box, h('header', {}, h('h2', {}, title), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), () => close(false))), h('div', { class: 'in' }, fill(close)), footer && h('footer', {}, footer(close)))
+  box.shut = close
   box.addEventListener('cancel', (e) => { e.preventDefault(); close(false) })
   document.body.append(box)
   box.showModal()

@@ -104,7 +104,12 @@ SCREENS.review = {
     page.id = 'rv-split'
     return [h('header', { class: 'top', id: 'rv-top' }), h('div', { class: 'seg rvtabs', id: 'rv-tabs' }), page]
   },
-  shown() { rvPaint(); rvEnter() },
+  shown(page, data, args) {
+    const open = rvIssues().find((i) => i.id === args.issue)
+    delete args.issue
+    if (open) rvShow(open.id); else rvPaint()
+    rvEnter()
+  },
   leave: async () => { if (!(await rvFlush())) return false; clearTimeout(RV?.timer); RV = null; return true },
   quiet: () => { rvSoft(); return true },
 }
@@ -222,6 +227,7 @@ function rvPaint() {
   put('rv-tabs', [['paper', t('review.tab_paper')], ['talk', t('review.tab_talk')]].map(([k, x]) => h('button', { type: 'button', 'aria-pressed': String(RV.tab === k), onclick: () => { RV.tab = k; rvPaint() } }, x)))
   byId('rv-split').dataset.tab = RV.tab
   rvPanel()
+  markPlace(placeOf())
 }
 const RV_WIDE = { mode: 6, side: 12, topics: 18, notes: 24, run: 38, judge: 60, check: 78, finish: 90 }
 function rvPanel(scroll = true) {
@@ -355,11 +361,19 @@ function rvListCard() {
 // ---------- one item ----------
 function rvShow(id, look = true) {
   if (RV.issue !== id) { RV.word = null; RV.lost = null }
+  if (RV.card !== 'issue') RV.under = RV.card
   RV.issue = id; RV.card = 'issue'; RV.fold = false; RV.form = null; RV.add = null; RV.check = null
   if (RV.tab === 'paper' && innerWidth < 720) RV.tab = 'talk'
   rvMark()
   rvPaint()
   if (look) rvLook()
+}
+/** The app went to an item of the open review, or out of it to the card the item was opened from. */
+function rvLed(issue) {
+  if (rvIssues().some((i) => i.id === issue)) return rvShow(issue)
+  Object.assign(RV, { card: RV.card === 'issue' ? RV.under ?? 'list' : RV.card, word: null, lost: null, form: null, add: null })
+  rvMark()
+  rvPaint()
 }
 const rvToList = () => { RV.card = 'list'; RV.word = null; RV.lost = null; rvMark(); rvPaint() }
 /** The next open item after this one, or the list of what comes when all are judged. */

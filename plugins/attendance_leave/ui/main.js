@@ -27,6 +27,52 @@ function draw() {
   drawTop()
   for (const k of TABS) show('view-' + k, U.tab === k)
   DRAW[U.tab]()
+  mark()
+}
+
+// ---------- where the person is, for the app's back and forward ----------
+const placeOf = () => [U.tab, P?.place].filter(Boolean).join('/')
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (S && !ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => lead(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+/** What each part of a place opens. A part that is no longer there opens nothing. */
+const OPEN = {
+  person: (id) => openPerson(Number(id)),
+  day: (key) => {
+    const [id, day] = key.split('.'), staff = Number(id)
+    if (cellOf(staff, day)) openDay(staff, day, { back: P && (() => openPerson(staff)) })
+  },
+  holiday: (day) => { if (isDay(day)) openHoliday(day) },
+  balance: (id) => openBalance(Number(id)),
+  add: () => { const id = P?.place?.match(/^balance-(\d+)$/)?.[1]; if (id) openBalance(Number(id), true) },
+  leave: (id) => { const l = S.leaves.find((x) => x.id === Number(id) && x.state === 'pending'); if (l || id === 'new') openLeave(l) },
+  staff: (id) => { const s = staffOf(Number(id)); if (s || id === 'new') openStaff(s) },
+  hr: async () => { HR ??= await call('hr.read'); if (HR) openHr() },
+}
+async function lead(at) {
+  if (U.menu) { U.menu = false; drawBar() }
+  answer?.(false)
+  // What is open and not on the way closes as with Esc, one after the other. The person may choose to stay in it.
+  while (P && !(P.place && `${at}/`.startsWith(`${placeOf()}/`))) {
+    const mine = P
+    await closePanel()
+    if (P === mine) return
+  }
+  const [tab, ...parts] = at.split('/'), there = TABS.includes(tab)
+  if (U.tab !== (there ? tab : TABS[0])) openTab(there ? tab : TABS[0])
+  // What is written on a day is only there with its month.
+  const month = parts.at(-1)?.match(/(\d{4}-\d\d)-\d\d$/)?.[1]
+  if (there && month && month !== S.month) await goMonth(month)
+  for (const part of there ? parts.slice(P ? P.place.split('/').length : 0) : []) {
+    const mine = P, cut = part.indexOf('-')
+    await OPEN[cut < 0 ? part : part.slice(0, cut)]?.(cut < 0 ? '' : part.slice(cut + 1))
+    if (P === mine) return
+  }
 }
 const clearSample = () => once('sample', async () => {
   if (!await confirmAsk(t('sample.clear_ask'), t('sample.clear_body'), t('sample.clear'), true)) return
@@ -55,6 +101,7 @@ async function load() {
   takeText(mine)
   draw()
   byId('app').hidden = false
+  known()
 }
 /** One change, then what is saved is read again. */
 async function run(work) {
@@ -118,5 +165,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

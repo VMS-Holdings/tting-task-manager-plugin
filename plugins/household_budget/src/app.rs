@@ -2,7 +2,7 @@
 use crate::amount::Money;
 use crate::host::Host;
 use crate::ledger::{self, Bad, Entry};
-use crate::month::{ENOUGH, Month};
+use crate::month::{ENOUGH, Month, Own};
 use crate::reader::{self, Ctx};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, opt, s, user};
 use crate::text::Texts;
@@ -38,9 +38,9 @@ pub struct App {
     looking: Mutex<HashSet<String>>,
 }
 
-pub const METHODS: [&str; 21] = [
+pub const METHODS: [&str; 22] = [
     "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "entries.add", "entries.update", "entries.delete", "entries.restore", "entries.undo", "budgets.save",
-    "currency.set", "sample.load", "sample.clear", "look", "last_month", "share.month_total", "offers.read", "offers.mark",
+    "currency.set", "sample.load", "sample.clear", "look", "last_month", "share.month_total", "share.period_total", "offers.read", "offers.mark",
 ];
 
 impl App {
@@ -304,8 +304,15 @@ impl App {
             "share.month_total" => {
                 let c = self.db()?;
                 let m = self.month(&c, opt(args, "month").as_deref())?;
-                let (income, expense) = m.own();
-                Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": income, "expense": expense }))
+                let own = Own::of(&m.entries);
+                Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense }))
+            }
+            "share.period_total" => {
+                let c = self.db()?;
+                let date = |k: &str| day::read(&s(args, k)).ok_or_else(|| user("bad.date"));
+                let (from, to) = (date("from")?, date("to")?);
+                let own = Own::of(&ledger::between(&c, from, to)?);
+                Ok(json!({ "from": day::write(from), "to": day::write(to), "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense, "entries": own.entries }))
             }
             "offers.read" => {
                 let month = self.month(&self.db()?, opt(args, "month").as_deref())?.name;

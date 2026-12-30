@@ -1,6 +1,6 @@
 {
   "id": "household_budget",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -17,7 +17,8 @@
   ],
   "mcp": { "name": "household-budget", "args": ["mcp"] },
   "provides": [
-    { "method": "share.month_total", "about": "Income and spending of one `month` (YYYY-MM) without sample entries: month, currency, income, expense, in the smallest unit." }
+    { "method": "share.month_total", "about": "Income and spending of one `month` (YYYY-MM) without sample entries: month, currency, income, expense, in the smallest unit." },
+    { "method": "share.period_total", "about": "Income and spending of the days `from` to `to` (YYYY-MM-DD, both counted) without sample entries: from, to, currency, income, expense, in the smallest unit, and entries, how many there are. 0 entries: nothing was written down." }
   ],
   "requires": {
     "plugins": [

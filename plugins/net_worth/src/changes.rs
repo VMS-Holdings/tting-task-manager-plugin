@@ -132,7 +132,7 @@ pub struct Changes<'a> {
 }
 
 /// The records to compare: the ones asked for when they are there, else the newest and the last one well before it.
-pub fn pick<'a>(records: &'a [Record], a: Option<NaiveDate>, b: Option<NaiveDate>) -> Out<Option<(&'a Record, &'a Record)>> {
+pub fn pick(records: &[Record], a: Option<NaiveDate>, b: Option<NaiveDate>) -> Out<Option<(&Record, &Record)>> {
     let find = |d: Option<NaiveDate>| d.and_then(|d| records.iter().find(|r| r.date == d));
     let Some(b) = find(b).or(records.last()) else { return Ok(None) };
     if let Some(a) = find(a) {

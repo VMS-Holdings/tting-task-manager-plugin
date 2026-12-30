@@ -40,6 +40,7 @@ function drawTabs() {
 function goTab(v) {
   U.tab = v
   still(() => { drawTabs(); drawBody() })
+  readBudget()
 }
 function drawBody() {
   const el = byId('body')

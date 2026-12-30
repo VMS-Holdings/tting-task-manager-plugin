@@ -137,7 +137,7 @@ pub fn list(outside: bool) -> Vec<Value> {
             "status": one_of(&["open", "closed", "all"], "Default open. Closed items were sold, taken out or paid back."),
         })),
         look(HISTORY, "Net worth, assets, loans and investment gain of each recorded day, the newest first, at most 100.", json!({})),
-        look(CHANGES, "Why the net worth of two recorded days differs, in five parts that add up exactly: `money` put in or taken out, `price` of investments, `fx`, `revalue` of other assets, `filled` in later. Also the items of each part and the facts that stand out.", json!({
+        look(CHANGES, "Why the net worth of two recorded days differs, in five parts that add up exactly: `money` put in or taken out, `price` of investments, `fx`, `revalue` of other assets, `filled` in later. Also the items of each part and the facts that stand out. `household_budget`, when there, is the income and spending the user wrote in the Household budget plugin for the same days, from the day after `from`, and what was `left`. It is not one of the parts and the balances already hold it: never add it to anything. When `left` is not the same as the difference, say only what is written there and do not guess why. `read_on` is the day it was read, when that plugin did not answer now.", json!({
             "from": text("The earlier day, YYYY-MM-DD, one of net_worth_history. Default: the last record 25 days or more before `to`, else the first."), "to": text("The later day. Default: the newest record."),
         })),
         edit(outside),
@@ -165,7 +165,7 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
         SUMMARY => return answers::summary(&ctx, &c),
         ITEMS => return answers::items(&ctx, &c, args),
         HISTORY => return answers::history(&ctx, &c),
-        CHANGES => return answers::changes(&ctx, &c, args),
+        CHANGES => return answers::changes(app, &ctx, &c, args),
         EDIT => {}
         _ => return Err(tell(format!("unknown tool: {name}"))),
     }

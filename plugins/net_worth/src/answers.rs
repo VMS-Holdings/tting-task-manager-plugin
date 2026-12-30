@@ -1,5 +1,5 @@
 //! The tools that only look. Amounts are in the usual notation of their currency, and what is left of a loan is above zero.
-use crate::app::Ctx;
+use crate::app::{App, Ctx};
 use crate::changes::{self, Changes, Fact, Part, ending_soon, old_values};
 use crate::dec::{self, Dec};
 use crate::items::{Item, Kind, same};
@@ -8,7 +8,7 @@ use crate::records::{self, Book};
 use crate::rpc::{Rpc, opt};
 use crate::sums::{self, Sums};
 use crate::tools::{MOST, tell};
-use crate::{day, sample};
+use crate::{budget, day, sample};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -118,7 +118,7 @@ fn fact(f: &Fact, base: &str) -> Value {
     json!({ "fact": f.kind, "amount": f.sum.map(|n| plain(n, base)), "count": f.n, "items": rows, "rates": rates })
 }
 
-pub fn changes(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
+pub fn changes(app: &App, ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
     let book = Book::read(c, &ctx.lang)?;
     let base = &book.rates.base;
     let records = records::all(c, base)?;
@@ -140,8 +140,9 @@ pub fn changes(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
         (!rows.is_empty()).then(|| json!({ "part": p.id(), "amount": plain(ch.sum(p), base), "items": rows }))
     };
     let (from, to) = (day::write(a.date), day::write(b.date));
+    let written = budget::read(app, &ch)?.map(|x| json!({ "from": x.from, "to": x.to, "income": plain(x.income, base), "expense": plain(x.expense, base), "left": plain(x.left(), base), "read_on": x.read_on }));
     done(format!("{from} to {to}: {}.", money::show(ch.diff(), base, &ctx.lang)), json!({
         "from": from, "to": to, "base_currency": base, "net_worth_before": plain(ch.a_net, base), "net_worth_after": plain(ch.b_net, base), "difference": plain(ch.diff(), base),
         "percent": pct(ch.pct()), "parts": Part::ALL.into_iter().filter_map(part).collect::<Vec<_>>(), "facts": ch.facts(&book, ctx.today).iter().map(|f| fact(f, base)).collect::<Vec<_>>(),
-        "sample": sample::count(c)?.0 > 0 }))
+        "household_budget": written, "sample": sample::count(c)?.0 > 0 }))
 }

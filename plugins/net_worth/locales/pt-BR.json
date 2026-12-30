@@ -218,6 +218,16 @@
     "closed": "Encerrado",
     "added": "Novo"
   },
+  "budget": {
+    "title": "Orçamento da casa",
+    "days": "De {from} a {to}",
+    "income": "Receitas",
+    "expense": "Gastos",
+    "left": "Sobrou",
+    "over": "Gasto a mais",
+    "note": "É o que está anotado no seu Orçamento da casa. Não é somado ao seu patrimônio líquido.",
+    "read": "Lido em {date}"
+  },
   "look": {
     "go": "Ver por que mudou",
     "busy": "Analisando",
@@ -225,6 +235,7 @@
     "retry": "Tentar de novo",
     "stop": "Parar",
     "sent": "Só os nomes dos itens e se subiram ou caíram vão para o modelo de IA. Os valores não são enviados.",
+    "sent_budget": "Só os nomes, se subiram ou caíram, e se há mais receitas ou mais gastos no seu Orçamento da casa são enviados a um modelo de IA. Os valores não são enviados.",
     "changed": "Os valores mudaram",
     "no_model": "Calculado sem IA",
     "best": "Maior alta",
@@ -284,6 +295,11 @@
     },
     "stale": {
       "any": "Há valores anotados faz tempo. Atualize-os para ter um patrimônio líquido mais exato."
+    },
+    "budget": {
+      "up": "Seu Orçamento da casa tem mais receitas do que gastos nesses mesmos dias.",
+      "down": "Seu Orçamento da casa tem mais gastos do que receitas nesses mesmos dias.",
+      "same": "Seu Orçamento da casa tem receitas e gastos iguais nesses mesmos dias."
     }
   },
   "panel": {

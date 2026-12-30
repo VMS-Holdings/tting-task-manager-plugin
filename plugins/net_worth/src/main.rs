@@ -4,6 +4,7 @@ mod acts;
 mod amount;
 mod answers;
 mod app;
+mod budget;
 mod changes;
 mod day;
 mod db;

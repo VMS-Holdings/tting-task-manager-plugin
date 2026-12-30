@@ -510,6 +510,19 @@ fn other_plugins_get_one_month_without_the_sample() {
     assert!(app.call("share.month_total", &json!({ "month": "12월" })).is_err());
 }
 
+#[test]
+fn gives_other_plugins_the_sums_between_two_days() {
+    let app = book();
+    let total = |from: &str, to: &str| call(&app, "share.period_total", json!({ "from": from, "to": to }));
+    let of = |from: &str, to: &str, income: i64, expense: i64, entries: i64| json!({ "from": from, "to": to, "currency": "KRW", "income": income, "expense": expense, "entries": entries });
+    assert_eq!(total("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+    assert_eq!(total("2026-11-21", "2026-12-27"), of("2026-11-21", "2026-12-27", 0, 38_500, 2), "both ends count and nothing outside them");
+    assert_eq!(total("2026-10-01", "2026-10-31"), of("2026-10-01", "2026-10-31", 0, 0, 0));
+    call(&app, "sample.load", json!({}));
+    assert_eq!(total("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+    assert_eq!(app.call("share.period_total", &json!({ "from": "2026-12", "to": "2026-12-28" })).unwrap_err().1, "bad.date");
+}
+
 const SUBS: &str = "subscriptions";
 const QUOTES: &str = "quotes_invoices";
 const GROCERY: &str = "grocery_list";

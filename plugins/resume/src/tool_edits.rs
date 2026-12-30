@@ -7,7 +7,7 @@ use crate::ops::{self, PLAIN, title_of};
 use crate::rpc::{Out, Rpc, s};
 use crate::text::Texts;
 use crate::tools::{done, explain, tell};
-use crate::{import, show, store};
+use crate::{exchange, import, show, store};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -135,6 +135,10 @@ fn work(app: &App, c: &Connection, name: &str, args: &Value) -> Edit<Value> {
                 edit::section(d, &kind)?.shown = true;
                 Ok((format!("{kind}/{}", new[0]), new))
             })
+        }
+        "take_experiences" => {
+            let kept = exchange::kept(c)?;
+            change(c, id, "Experiences added.", |d| exchange::take(d, &kept, &args["experiences"]).map(|new| (format!("experience/{}", new[0]), new)))
         }
         "update" => change(c, id, "Entry saved.", |d| {
             known_fields(&kind, &args["f"])?;

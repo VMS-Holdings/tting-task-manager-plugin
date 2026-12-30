@@ -268,6 +268,7 @@ textarea.question:hover { background: var(--hover); } textarea.question:focus { 
 .pick { display: flex; align-items: flex-start; gap: 9px; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; }
 .pick:hover { background: var(--hover); } .pick input { margin-top: 2px; }
 .pick .what { display: grid; }
+.career { padding: 10px 8px; } .career .what { gap: 2px; } .career .cut { white-space: pre-line; } .career .line { display: flex; flex-wrap: wrap; gap: 2px 8px; } .career:has(:disabled) { cursor: default; background: none; } .career:has(:disabled) .what > :not(.line) { opacity: .6; }
 .making, .need { display: grid; gap: 12px; } .making p { display: flex; align-items: center; gap: 8px; } .making .btn { justify-self: start; }
 #draft { display: grid; gap: 12px; }
 .para { display: grid; gap: 6px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }

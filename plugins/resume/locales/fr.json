@@ -165,7 +165,8 @@
     "import_pages": "Les fichiers de plus de 30 pages ne peuvent pas être lus. Copiez le texte et collez-le.",
     "import_locked": "Ce fichier est protégé par un mot de passe. Retirez-le et choisissez à nouveau le fichier, ou collez le texte.",
     "import_scan": "Ce PDF ne contient pas de texte lisible. Copiez le texte et collez-le.",
-    "import_broken": "Le fichier est endommagé et illisible. Copiez le texte et collez-le."
+    "import_broken": "Le fichier est endommagé et illisible. Copiez le texte et collez-le.",
+    "take": "Cet élément a déjà été importé ou n’existe plus. Choisissez à nouveau."
   },
   "sample": {
     "resume": "Marketing",
@@ -734,6 +735,14 @@
         "skill": "Outils d’automatisation, tableurs",
         "did": "Tri de 200 demandes par jour et envoi à la bonne personne"
       }
+    },
+    "bring": {
+      "open": "Importer depuis Candidatures",
+      "hint": "Choisissez les expériences à ajouter à ce CV et indiquez l’entreprise pour chacune. Vos postes actuels ne changent pas.",
+      "read": "Contenu lu le {date}, faute de réponse pour le moment.",
+      "here": "Déjà importé",
+      "take": "{n, plural, one {Importer # expérience} other {Importer # expériences}}",
+      "done": "{n, plural, one {# expérience ajoutée} other {# expériences ajoutées}}"
     }
   },
   "fin": {

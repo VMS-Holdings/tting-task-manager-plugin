@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- When the Job applications plugin is installed too, you can bring experiences you wrote there into the experience section. Pick them and write the company for each. Jobs you already have stay as they are, and Undo takes it back.
+- The Job applications plugin can read the jobs in your resumes, so that you can bring them in there. It does not get your contact details, photo, summary or the sample.
+
 ## 0.1.0
 
 - Write your experience, education and skills once, in simple forms, and get a clean resume as a PDF or a Word file. What you see on the paper is what the PDF looks like.

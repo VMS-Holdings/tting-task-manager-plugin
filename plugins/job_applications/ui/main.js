@@ -2,7 +2,7 @@
 /** What the server says. */
 let S = null
 /** What only the screen knows. */
-const U = { view: 'board', season: null, q: '', stage: 'writing', pasting: false, reading: null, preview: null, pasteError: '', lit: [], tab: 'draft', drafting: null, added: [], fresh: new Set(), freshExp: new Set(), expQ: '', tag: null, trash: null, active: true }
+const U = { view: 'board', season: null, q: '', stage: 'writing', pasting: false, reading: null, preview: null, pasteError: '', lit: [], tab: 'draft', drafting: null, added: [], fresh: new Set(), freshExp: new Set(), expQ: '', tag: null, trash: null, careers: null, active: true }
 let turn = 0
 
 /** What was just added stands out for a moment. */
@@ -55,6 +55,7 @@ async function load() {
   takePaste(begin)
   draw()
   byId('app').hidden = false
+  if (begin) readCareers()
   if (P?.sync) P.sync().catch(sayError)
   if (W?.at && (before?.rev !== s.rev || stable(before?.drafting) !== stable(s.drafting))) await readDraft()
 }
@@ -67,6 +68,11 @@ function failed(e) {
 async function run(work) {
   try { await work() } catch (e) { sayError(e) }
   await load()
+}
+
+async function readCareers() {
+  try { U.careers = await call('careers.read') } catch (e) { console.error(e) }
+  if (U.view === 'exp') drawExperiences()
 }
 
 /** Changes made by the assistant, and a new day, show up by themselves. */
@@ -92,7 +98,7 @@ function rest() {
 }
 function seen() {
   if (document.hidden || !U.active) rest()
-  else if (S) load()
+  else if (S) { load(); readCareers() }
 }
 document.addEventListener('visibilitychange', seen)
 addEventListener('pagehide', rest)

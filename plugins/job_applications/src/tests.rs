@@ -878,9 +878,9 @@ fn offers_everything_but_cards_outside_the_app() {
     let asking = json!(["delete_questions", "delete_events", "delete_experiences", "purge_cards", "clear_sample"]);
     assert_eq!(tools::list(false)[3]["ask"], asking);
     let outside = tools::list(true);
-    assert!(outside.len() == 4 && outside.iter().all(|t| t["ask"].is_null()));
+    assert!(outside.len() == 5 && outside.iter().all(|t| t["ask"].is_null()));
     let actions = outside[3]["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().clone();
-    assert!(actions.len() == 10 && actions.iter().all(|a| !asking.as_array().unwrap().contains(a)));
+    assert!(actions.len() == 11 && actions.iter().all(|a| !asking.as_array().unwrap().contains(a)));
     assert_eq!(server.call(EDIT, &json!({ "action": "load_sample" }))["content"][1]["text"], json!({ "added": 16 }).to_string());
     assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("job_applications_nothing", &json!({}))["isError"], true);
@@ -963,7 +963,7 @@ fn stays_up_on_strange_input() {
     let actions = tools::list(false)[3]["inputSchema"]["properties"]["action"]["enum"].clone();
     for v in &odd {
         for action in actions.as_array().unwrap() {
-            for k in ["cards", "ids", "questions", "events", "experiences", "order", "text", "rev"] {
+            for k in ["cards", "ids", "questions", "events", "experiences", "careers", "order", "text", "rev"] {
                 let args = json!({ "action": action, "card_id": 1, "question_id": 1, "ids": [1], k: v });
                 let _ = tools::call(&app, EDIT, &args, Some(v), false);
                 let _ = tools::card(&app, EDIT, &json!({ "action": action, k: v }), "ko");
@@ -980,7 +980,7 @@ fn stays_up_on_strange_input() {
 #[test]
 fn has_a_text_for_every_error_and_card() {
     let texts = App::test("ko").env().texts;
-    let mut keys: Vec<String> = ["app", "store", "tools", "board"]
+    let mut keys: Vec<String> = ["app", "store", "tools", "board", "exchange"]
         .iter()
         .flat_map(|f| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/{f}.rs"))).unwrap().split('"').map(String::from).collect::<Vec<_>>())
         .filter(|s| ["error.", "card.count", "card.more", "card.sample_"].iter().any(|p| s.starts_with(p)) && !s.contains(['`', ' ']) && s.len() > 6)
@@ -996,7 +996,7 @@ fn speaks_the_app_protocol() {
     let app = App::test("ko");
     let dir = app.env().db.parent().unwrap().to_path_buf();
     let on = app.handle("activate", &json!({ "host": { "data_dir": dir, "lang": "ko", "config": { "model": "x" }, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len(), 4, "x".into()));
+    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len(), 5, "x".into()));
     let alone = App::alone(dir, Path::new(env!("CARGO_MANIFEST_DIR")));
     assert_eq!((alone.env().lang, alone.model()), ("ko".into(), "x".into()));
     for m in METHODS {
@@ -1026,4 +1026,121 @@ fn a_card_knows_when_it_stopped() {
     })
     .unwrap();
     assert!(found.is_some_and(|c| c.stopped() && c.name() == "가"));
+}
+
+/// The app answers with this for the Resume plugin.
+fn resume(app: &App, answer: Result<Value, String>) -> Value {
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
+        assert_eq!(*p, json!({ "id": "resume", "method": "share.careers", "args": {} }));
+        answer.clone()
+    }));
+    call(app, "careers.read", json!({}))
+}
+
+fn job(id: &str, role: &str) -> Value {
+    json!({ "id": id, "company": "들꽃상점", "role": role, "start": "2023-03", "end": "now", "did": ["단골을 늘렸다", "매출을 20% 올렸다"], "from": null })
+}
+
+fn jobs() -> Result<Value, String> {
+    Ok(json!({ "careers": [job("a", "마케터"), job("b", "점장")] }))
+}
+
+#[test]
+fn other_plugins_get_experiences_without_the_sample() {
+    let app = sampled();
+    assert_eq!(call(&app, "share.experiences", json!({})), json!({ "experiences": [] }));
+    let id = call(&app, "experience.add", json!({ "rows": [{ "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "tags": ["협업"] }] }))["ids"][0].clone();
+    asked(&app, "가", "비밀 답");
+    let want = json!({ "id": id.to_string(), "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "from": null });
+    assert_eq!(call(&app, "share.experiences", json!({})), json!({ "experiences": [want] }));
+}
+
+#[test]
+fn takes_only_the_picked_jobs_and_each_once() {
+    let app = App::test("ko");
+    call(&app, "experience.add", json!({ "rows": [{ "title": "내 것", "body": "그대로" }] }));
+    let seen = resume(&app, jobs());
+    assert_eq!(seen["rows"][0], json!({ "id": "a", "title": "들꽃상점 · 마케터", "period": "2023-03 - 현재", "body": "단골을 늘렸다\n매출을 20% 올렸다", "cut": false }));
+    assert_eq!(state(&app)["experiences"].as_array().unwrap().len(), 1, "reading adds nothing");
+    let ids = call(&app, "careers.take", json!({ "ids": ["a"] }))["ids"].clone();
+    let all = state(&app)["experiences"].clone();
+    assert_eq!(strings(&all, "title"), ["들꽃상점 · 마케터", "내 것"]);
+    assert_eq!((&all[0]["from"], &all[1]["from"]), (&json!({ "plugin": "resume", "id": "a" }), &Value::Null));
+    for wrong in [json!(["a"]), json!(["b", "a"]), json!(["b", "b"]), json!(["x"])] {
+        assert_eq!(fails(&app, "careers.take", json!({ "ids": wrong })), "error.take");
+    }
+    let removed = call(&app, "experience.delete", json!({ "ids": ids }))["removed"].clone();
+    call(&app, "experience.restore", json!({ "removed": removed }));
+    assert_eq!(state(&app)["experiences"][0]["from"]["id"], "a", "an undo keeps where it is from");
+    call(&app, "experience.delete", json!({ "ids": ids }));
+    call(&app, "careers.take", json!({ "ids": ["a", "b"] }));
+    assert_eq!(call(&app, "experience.restore", json!({ "removed": removed }))["n"], 0, "taken again meanwhile");
+    assert_eq!(call(&app, "share.experiences", json!({}))["experiences"][0]["from"], json!({ "plugin": "resume", "id": "a" }));
+}
+
+#[test]
+fn does_not_take_its_own_experiences_back() {
+    let app = App::test("ko");
+    let mut mine = job("c", "부스 운영");
+    mine["from"] = json!({ "plugin": "job_applications", "id": "7" });
+    let mut other = job("d", "점장");
+    other["from"] = json!({ "plugin": "somewhere", "id": "7" });
+    assert_eq!(strings(&resume(&app, Ok(json!({ "careers": [mine, other] })))["rows"], "id"), ["d"]);
+    assert_eq!(resume(&app, Ok(json!({ "careers": [mine] }))), Value::Null);
+}
+
+#[test]
+fn says_when_a_job_is_too_long() {
+    let app = App::test("ko");
+    let mut long = job("a", &"긴".repeat(80));
+    long["did"] = json!(vec!["가".repeat(499); 9]);
+    let row = resume(&app, Ok(json!({ "careers": [long] })))["rows"][0].clone();
+    assert_eq!((&row["cut"], row["body"].as_str().unwrap().chars().count()), (&json!(true), 6 * 500 - 1));
+    let mut bare = job("b", "");
+    bare["did"] = json!([]);
+    assert_eq!(resume(&app, Ok(json!({ "careers": [bare, { "id": 3 }, null] })))["rows"][0]["body"], "들꽃상점");
+    call(&app, "careers.take", json!({ "ids": ["b"] }));
+}
+
+#[test]
+fn an_earlier_answer_stands_in_only_while_the_resume_is_there() {
+    let app = App::test("ko");
+    let late = || Err("host.plugins.call timed out".to_string());
+    assert_eq!(resume(&app, late()), Value::Null);
+    resume(&app, jobs());
+    let seen = resume(&app, late());
+    assert_eq!((seen["rows"].as_array().unwrap().len(), &seen["read_on"]), (2, &json!("2026-12-29")));
+    for gone in ["plugin resume is not running", "forbidden: resume does not provide share.careers", "forbidden: resume 0.2.0 is not in range \"^0.1\""] {
+        resume(&app, jobs());
+        assert_eq!(resume(&app, Err(gone.into())), Value::Null, "{gone}");
+        assert_eq!(resume(&app, late()), Value::Null, "nothing is kept after {gone}");
+        assert_eq!(fails(&app, "careers.take", json!({ "ids": ["a"] })), "error.take");
+    }
+}
+
+#[test]
+fn a_tool_takes_jobs_like_the_screen() {
+    let app = App::test("ko");
+    let read = || tools::call(&app, "job_applications_from_resume", &json!({}), None, false).unwrap()["result"].clone();
+    assert_eq!(read(), json!({ "careers": [] }));
+    resume(&app, jobs());
+    assert_eq!(edit(&app, json!({ "action": "take_careers", "careers": ["b"] }))["ids"].as_array().unwrap().len(), 1);
+    assert_eq!((&read()["careers"][0]["taken"], &read()["careers"][1]["taken"]), (&json!(false), &json!(true)));
+    assert!(refused(&app, json!({ "action": "take_careers", "careers": ["b"] })).contains("job_applications_from_resume"));
+}
+
+#[test]
+fn keeps_experiences_of_the_first_version() {
+    let app = App::test("ko");
+    let path = app.env().db;
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let old = rusqlite::Connection::open(&path).unwrap();
+    old.execute_batch(include_str!("../migrations/0001_init.sql")).unwrap();
+    old.execute_batch("PRAGMA user_version = 1; INSERT INTO experiences (title, body, created_at, updated_at) VALUES ('하나', '한 일', '2026-12-01T09:00:00.000', '2026-12-01T09:00:00.000'), ('둘', '또 한 일', '2026-12-02T09:00:00.000', '2026-12-02T09:00:00.000')").unwrap();
+    drop(old);
+    let kept = state(&app)["experiences"].clone();
+    assert_eq!((strings(&kept, "title"), &kept[0]["from"]), (vec!["둘".to_string(), "하나".into()], &Value::Null));
+    resume(&app, jobs());
+    call(&app, "careers.take", json!({ "ids": ["a"] }));
+    assert_eq!(state(&app)["experiences"].as_array().unwrap().len(), 3);
 }

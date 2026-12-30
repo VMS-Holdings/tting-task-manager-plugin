@@ -210,6 +210,9 @@ select.in { appearance: none; padding-right: 34px; background: var(--panel) url(
 .lint .kept li { display: flex; gap: 6px }
 .lint .kept .ico { color: var(--good) }
 .sort { display: flex; margin-top: 6px; padding: 11px 14px 11px 16px; border-top: 1px solid var(--line) }
+.bring { padding: 8px 14px 8px 16px }
+.bring .btn { width: 100% }
+.bring + .sort { margin-top: 0 }
 .sort .sw { flex: 1; font-size: 13px }
 .sort .sw span { flex: 1 }
 .form { min-width: 0; overflow: auto; padding: 12px 24px 0; display: flex; flex-direction: column; container-type: inline-size; scroll-padding-bottom: 74px }
@@ -364,6 +367,10 @@ select.in { appearance: none; padding-right: 34px; background: var(--panel) url(
 .choice:hover { background: var(--hover) }
 .choice[aria-checked=true] { border-color: var(--key); background: var(--key-soft) }
 .choice .check { margin-top: 2px }
+.choice:disabled { background: var(--tertiary); color: var(--ink2) }
+.choice small { display: block; font-size: 12px; color: var(--ink2) }
+.choice .story { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere }
+.brought .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 10px 2px 8px }
 .preview-line { padding: 9px 12px; border-radius: 8px; background: var(--tertiary); overflow-wrap: anywhere; min-height: 40px }
 
 /* the paper beside the form */
@@ -388,6 +395,7 @@ select.in { appearance: none; padding-right: 34px; background: var(--panel) url(
   .work.alone::after { display: none }
   .work > .side, .side > .rows { display: contents }
   .side header, .side .sort { order: 0; background: none; padding-left: 4px; padding-right: 4px; flex: none }
+  .side .bring { order: 99999; padding: 4px 4px 8px }
   .side .sort { order: 100000; border: 0 }
   .side .item, .side .lint, .work .form { order: var(--at) }
   .side .item, .side .lint { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px }

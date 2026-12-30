@@ -1,0 +1,89 @@
+{
+  "icon": "house",
+  "screens": [
+    {
+      "image": "day",
+      "title": "$t:screens.day.title",
+      "body": "$t:screens.day.body"
+    },
+    {
+      "image": "rooms",
+      "title": "$t:screens.rooms.title",
+      "body": "$t:screens.rooms.body"
+    },
+    {
+      "image": "house",
+      "title": "$t:screens.house.title",
+      "body": "$t:screens.house.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-week",
+      "title": "$t:good.week.title",
+      "body": "$t:good.week.body"
+    },
+    {
+      "image": "good-fair",
+      "title": "$t:good.fair.title",
+      "body": "$t:good.fair.body"
+    },
+    {
+      "image": "good-kids",
+      "title": "$t:good.kids.title",
+      "body": "$t:good.kids.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-done",
+      "title": "$t:steps.done.title",
+      "body": "$t:steps.done.body"
+    },
+    {
+      "image": "step-tell",
+      "title": "$t:steps.tell.title",
+      "body": "$t:steps.tell.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      },
+      {
+        "title": "$t:flow.from.done.title",
+        "body": "$t:flow.from.done.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.who.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.plan.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.day.title",
+        "body": "$t:flow.to.day.body"
+      },
+      {
+        "title": "$t:flow.to.log.title",
+        "body": "$t:flow.to.log.body"
+      }
+    ]
+  }
+}

@@ -34,8 +34,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # The contract of HARNESS.md stops pull requests, not releases: one plugin must not hold up the others here.
       - name: Manifest checks
-        run: node scripts/verify-plugin.mjs --all
+        run: node scripts/verify-plugin.mjs --all --manifest
       - name: i18n gate (all plugins)
         run: node scripts/i18n-gate.mjs --all --json > gate.json
       - id: plan

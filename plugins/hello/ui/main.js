@@ -1,6 +1,6 @@
 // The screen: write, check what was read, save, and the list. Everything is drawn from `S` (what is saved) and `U` (what only the screen knows).
 let S = null
-const U = { rows: null, by: null, busy: false, active: true }
+const U = { rows: null, by: null, busy: false, running: false, active: true }
 let turn = 0
 
 // ---------- writing ----------
@@ -88,46 +88,36 @@ async function load() {
   draw()
   byId('app').hidden = false
 }
-/** One change, then what is saved is read again. */
+/** One change at a time, then what is saved is read again. A second press while it runs does nothing. */
 async function run(work) {
+  if (U.running) return
+  U.running = true
   try { await work() } catch (e) { sayError(e) }
   await load()
+  U.running = false
 }
-/** What the assistant changes shows up by itself. */
+/** The app says when its assistant has changed something. An assistant outside the app has nobody to say it, so the screen looks too. */
 let peeking = false
 async function peek() {
   if (!S || !U.active || document.hidden || peeking) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await load() } catch (e) { console.error(e) } finally { peeking = false }
+  try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     drawComposer()
     drawPreview()
     load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  },
+  async reload() {
+    const mine = ++turn
+    const s = await call('state')
+    return () => { if (mine === turn) { S = s; draw() } }
+  },
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

@@ -1,0 +1,11 @@
+[package]
+name = "plugin_kit"
+# Stays 1.0.0: every plugin's Cargo.lock names this version, and plugins are built with --locked.
+version = "1.0.0"
+edition = "2024"
+publish = false
+description = "What every plugin does the same way: the app's protocol, storage, texts, tools with approval cards, the standalone MCP server"
+
+[dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = "1"

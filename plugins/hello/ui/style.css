@@ -40,7 +40,7 @@ input[type=date], input[type=time] { appearance: none; -webkit-appearance: none;
 input::-webkit-date-and-time-value { text-align: left; }
 input.num { text-align: right; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent); }
-[aria-invalid] { border-color: var(--danger) !important; }
+[aria-invalid="true"] { border-color: var(--danger) !important; }
 .spin { width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(1turn); } }
 

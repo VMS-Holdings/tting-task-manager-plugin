@@ -1,0 +1,29 @@
+{
+  "about": "Which role skills of tting-os (apps/skills/roles, apps/skills/role-skills) help at each stage of a plugin, and which ones know the field of a category. HARNESS.md, \"Stages\", says what each stage ends with.",
+  "stages": [
+    { "stage": "plan", "role": "role-planner", "skills": ["research-doc-review", "scenario-playback", "tech-spec"], "for": "who does which task with it today, the first case it has to solve, what it leaves out" },
+    { "stage": "build", "role": "role-developer", "skills": ["tech-spec", "agent-contracts", "pr-workflow"], "for": "storage, calls, tools and what asks a person first" },
+    { "stage": "screen", "role": "role-designer", "skills": ["design-checks", "writing"], "for": "empty, waiting and failing states, the words on buttons, a look of its own" },
+    { "stage": "try", "role": "role-developer", "skills": ["qa-report", "scenario-playback"], "for": "the first case from start to end in the app, by hand and through the assistant" },
+    { "stage": "evaluate", "role": "role-ai", "skills": ["agent-eval", "personal-data-review"], "for": "marks against harness/criteria.json, then a person's own look at them" },
+    { "stage": "release", "role": "role-marketing", "skills": ["copy-with-evidence", "writing"], "for": "the plugin's page, the version notes, the pull request" },
+    { "stage": "maintain", "role": "role-developer", "skills": ["evidence-verdicts", "qa-report", "asis-tobe", "customer-comms"], "for": "a report turned into a failing test, the fix, the answer to who reported it" }
+  ],
+  "categories": {
+    "money": ["metric-analysis"],
+    "schedule": ["recurring-briefing"],
+    "study": ["writing"],
+    "career": ["work-records"],
+    "health": ["metric-analysis"],
+    "home": ["metric-analysis"],
+    "leisure": ["scenario-playback"],
+    "content": ["copy-with-evidence"],
+    "common": ["scenario-playback"],
+    "shipping": ["work-records", "metric-analysis"],
+    "social_enterprise": ["work-records", "metric-analysis"],
+    "manufacturing": ["metric-analysis"],
+    "public_sector": ["research-doc-review"],
+    "education": ["work-records"],
+    "store": ["customer-comms", "metric-analysis"]
+  }
+}

@@ -1,6 +1,6 @@
 //! Standalone stdio MCP server over the plugin's SQLite file, for assistants outside the app. Nobody is there to approve a card,
 //! so it has every tool action except the ones that need one.
-use crate::app::App;
+use crate::app::{App, Plugin};
 use crate::tools;
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
@@ -11,9 +11,15 @@ const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 pub struct Server(pub Arc<App>);
 
+/// The version in `plugin.json`: the one in `Cargo.toml` is not what is released.
+fn version() -> String {
+    let manifest = || serde_json::from_str::<Value>(&std::fs::read_to_string(crate::plugin_dir().join("plugin.json")).ok()?).ok();
+    crate::app_env("PLUGIN_VERSION").or_else(|| manifest()?["version"].as_str().map(String::from)).unwrap_or_else(|| "0.0.0".into())
+}
+
 impl Server {
     pub fn call(&self, name: &str, args: &Value) -> Value {
-        match tools::call(&self.0, name, args, None, true) {
+        match self.0.tool(name, args, None, true) {
             Ok(v) => json!({ "content": [{ "type": "text", "text": v["summary"] }, { "type": "text", "text": v["result"].to_string() }] }),
             Err(e) => json!({ "content": [{ "type": "text", "text": e.1 }], "isError": true }),
         }
@@ -25,11 +31,11 @@ impl Server {
         let result = match method {
             "initialize" => {
                 let asked = msg["params"]["protocolVersion"].as_str().filter(|v| PROTOCOLS.contains(v));
-                let version = crate::app_env("PLUGIN_VERSION").unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
-                json!({ "protocolVersion": asked.unwrap_or(PROTOCOLS[0]), "capabilities": { "tools": { "listChanged": false } }, "serverInfo": { "name": "hello", "version": version } })
+                let name = self.0.plugin().id().replace('_', "-");
+                json!({ "protocolVersion": asked.unwrap_or(PROTOCOLS[0]), "capabilities": { "tools": { "listChanged": false } }, "serverInfo": { "name": name, "version": version() } })
             }
             "ping" => json!({}),
-            "tools/list" => json!({ "tools": tools::list(true) }),
+            "tools/list" => json!({ "tools": tools::list(&self.0, true) }),
             "tools/call" => self.call(msg["params"]["name"].as_str().unwrap_or_default(), &msg["params"]["arguments"]),
             _ => return Some(json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": format!("method not found: {method}") } })),
         };
@@ -37,9 +43,9 @@ impl Server {
     }
 }
 
-pub fn run() {
+pub(crate) fn serve(plugin: impl Plugin) {
     let data = PathBuf::from(crate::app_env("PLUGIN_DATA").unwrap_or_default());
-    let server = Server(App::alone(data, &crate::plugin_dir()));
+    let server = Server(App::alone(plugin, data, &crate::plugin_dir()));
     let mut out = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };

@@ -1,0 +1,376 @@
+// The harness on plugins that are broken on purpose: each check has to see what it is there for, and leave a sound plugin alone.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawn, spawnSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { BUNDLE_ALLOW, CATEGORIES, ROOT, readJson, walk } from '../lib.mjs'
+import { report } from '../harness/check.mjs'
+import { answerFindings, processFindings } from '../harness/contract.mjs'
+import { judge, readDebt, writeDebt } from '../harness/debt.mjs'
+import { portOf, setAttached, stageOf } from '../harness/dev.mjs'
+import { drift, shared } from '../harness/drift.mjs'
+import { criteria, evidence, groupsFor, promptOf, roles, score, settle } from '../harness/evaluate.mjs'
+import { makePlugin } from '../harness/new.mjs'
+import { startPlugin } from '../harness/proc.mjs'
+import { RULES, count } from '../harness/rules.mjs'
+import { findChrome, openChrome, screenFindings } from '../harness/screen.mjs'
+import { calledMethods } from '../harness/source.mjs'
+import { copyFiles } from '../harness/stage.mjs'
+import { KIT_CORE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
+import { verifyPlugin } from '../verify-plugin.mjs'
+
+const scratch = (t) => { const d = mkdtempSync(join(tmpdir(), 'harness-test-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d }
+const put = (dir, files) => { for (const [f, text] of Object.entries(files)) { mkdirSync(join(dir, f, '..'), { recursive: true }); writeFileSync(join(dir, f), text) } }
+const rulesOf = (findings) => [...new Set(findings.map((f) => f.rule))].sort()
+const inSource = (src, name = 'ui/main.js') => rulesOf(sourceFindings(name, src))
+
+test('the files of a screen: what the assistant could not see', () => {
+  assert.deepEqual(inSource("h('button', { class: 'x', onclick: go }, svg('trash'))"), ['unnamed'])
+  assert.deepEqual(inSource("h('span', { class: 'link', onclick: go }, t('more'))"), ['unseen'])
+  assert.deepEqual(inSource("h('button', { class: on ? 'tab on' : 'tab', onclick: go }, t('all'))"), ['unmarked'])
+  assert.deepEqual(inSource("h('input', { type: 'password', 'aria-label': t('key') })"), ['open_secret'])
+  assert.deepEqual(inSource('<button class="x"><svg></svg></button>', 'ui/index.html'), ['unnamed'])
+  assert.deepEqual(inSource('box.innerHTML = `<div onclick="go()">${name}</div>`'), ['unseen'])
+})
+
+test('the files of a screen: what is sound, or cannot be told, is left alone', () => {
+  for (const src of [
+    "h('button', { 'aria-label': t('delete'), onclick: go }, svg('trash'))",
+    "h('button', { onclick: go }, svg('trash'), t('delete'))",
+    "h('button', { class: on ? 'tab on' : 'tab', 'aria-pressed': String(on), onclick: go }, t('all'))",
+    "h('input', { type: 'password', 'aria-label': t('key'), 'data-tting-private': '' })",
+    "h('button', { ...props, onclick: go }, svg('trash'))",
+    "const b = h('button', { onclick: go }, svg('fold')); b.setAttribute('aria-label', t('fold'))",
+    "// h('button', { onclick: go }, svg('trash'))",
+    "h('li', { onclick: go }, h('button', { onclick: go }, t('open')))",
+  ]) assert.deepEqual(inSource(src), [], src)
+  assert.deepEqual(calledMethods("call('state'); call('add', { a: 1 }); call('make.' + x); // call('old')\nother.call('no')"), ['state', 'add'])
+})
+
+const SOUND = {
+  methods: ['state', 'add', 'delete', 'rev', 'share.total'],
+  tools: [
+    { name: 'x_list', description: 'Lists.', inputSchema: { type: 'object' }, covers: ['state'] },
+    { name: 'x_edit', description: 'Edits.', inputSchema: { type: 'object' }, ask: ['delete'], covers: ['add', 'delete'] },
+  ],
+  asks: ['delete'], left_out: { rev: 'The screen asks it to see whether something changed.' },
+}
+const MANIFEST = { id: 'x', provides: [{ method: 'share.total', about: 'x' }] }
+
+test('the answer to activate', () => {
+  const found = (change, called) => rulesOf(answerFindings({ ...structuredClone(SOUND), ...change }, MANIFEST, called))
+  assert.deepEqual(found({}, ['state', 'total']), [])
+  assert.deepEqual(found({ tools: [] }), ['no_tools', 'uncovered'])
+  assert.deepEqual(found({ asks: undefined }), ['no_asks'])
+  assert.deepEqual(found({ left_out: {} }), ['uncovered'])
+  assert.deepEqual(found({ left_out: { rev: ' ' } }), ['uncovered'])
+  assert.deepEqual(found({ asks: ['delete', 'gone'] }), ['stray'])
+  assert.deepEqual(found({ methods: [...SOUND.methods, 'mail.send'], left_out: { ...SOUND.left_out, 'mail.send': 'By hand only.' } }), ['unasked'])
+  assert.deepEqual(found({}, ['nothing']), ['undeclared_call'])
+  for (const wrong of [{ name: 'X-List' }, { name: 'x__list' }, { description: '' }, { inputSchema: {} }, { ask: 'delete' }, { name: 'x_edit' }]) {
+    assert.deepEqual(found({ tools: [{ ...SOUND.tools[0], ...wrong }, SOUND.tools[1]] }), ['bad_tool'], JSON.stringify(wrong))
+  }
+})
+
+/** A plugin server in one file. `broken` is what it does wrong. */
+const server = (broken) => `#!/usr/bin/env node
+import { createInterface } from 'node:readline'
+const broken = ${JSON.stringify(broken)}
+const answer = ${JSON.stringify({ ...SOUND, methods: [...SOUND.methods, 'sample.load'], left_out: { ...SOUND.left_out, 'sample.load': 'Fills the screen.' } })}
+const mcp = process.argv[2] === 'mcp'
+if (broken === 'no_start') { console.error('no storage'); process.exit(1) }
+if (broken === 'mcp_down' && mcp) process.exit(1)
+if (broken === 'noise' && !mcp) console.log('starting')
+const out = (id, v) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, ...v }) + '\\n')
+const no = { error: { code: -32000, message: 'no' } }
+const methods = {
+  initialize: () => ({ result: {} }),
+  'tools/list': () => ({ result: { tools: [{ name: 'x_edit', inputSchema: { properties: { action: { enum: broken === 'mcp_asks' ? ['add', 'delete'] : ['add'] } } } }] } }),
+  activate: () => ({ result: answer }),
+  call: (p) => (broken === 'takes_unknown' || (answer.methods.includes(p.method) && !(broken === 'sample_fails' && p.method === 'sample.load')) ? { result: { rows: [] } } : no),
+  tool: (p) => (broken === 'runs_unasked' && p.name === 'x_edit' ? { result: {} } : no),
+  lang_changed: () => (broken === 'deaf' ? no : { result: null }),
+  config_changed: () => ({ result: null }),
+  dispose: () => { if (broken !== 'stays') process.exit(0); return { result: null } },
+}
+createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); if (m.id != null) out(m.id, methods[m.method]?.(m.params) ?? no) }).on('close', () => process.exit(0))
+`
+function fake(dir, broken, files = {}) {
+  put(dir, {
+    'plugin.json': JSON.stringify({ ...MANIFEST, version: '0.1.0', manifestVersion: 1, server: { bin: 'bin/x.mjs' }, mcp: { name: 'x', args: ['mcp'] }, ...(files['ui/index.html'] && { ui: 'ui/index.html' }) }),
+    'bin/x.mjs': server(broken), 'migrations/0001_init.sql': 'CREATE TABLE a (b TEXT) STRICT;', ...files,
+  })
+  chmodSync(join(dir, 'bin/x.mjs'), 0o755)
+  return dir
+}
+const unix = { skip: process.platform === 'win32' && 'needs a program that starts by its first line' }
+
+test('the manifest: an app of its own, with permissions both apps know', (t) => {
+  const dir = scratch(t)
+  const app = { icon: 'coffee', tile: 'teal', dock: true, window: { width: 900, height: 640 } }
+  const found = (m) => rulesOf(staticFindings(dir, { id: 'x', ui: 'ui/index.html', app, ...m }))
+  assert.deepEqual(found({}), [])
+  assert.deepEqual(found({ app: undefined }), ['no_app'])
+  assert.deepEqual(found({ app: { ...app, window: { width: 900 } } }), ['no_app'])
+  assert.deepEqual(found({ app: undefined, ui: null }), [], 'without a screen there is no window')
+  assert.deepEqual(found({ permissions: { app: ['tasks:read', 'process:read'] } }), ['one_app_only'])
+  const hello = readJson(join(ROOT, 'plugins/hello/plugin.json'))
+  const errors = (change) => { put(join(dir, 'hello'), { 'plugin.json': JSON.stringify({ ...hello, app: { ...hello.app, ...change } }), 'CHANGELOG.md': `## ${hello.version}\n\n- x` }); return verifyPlugin(join(dir, 'hello'), 'hello').join() }
+  assert.equal(errors({}), '')
+  assert.match(errors({ icon: 'teapot' }), /app\.icon/)
+  assert.match(errors({ tile: 'pink' }), /app\.tile/)
+  assert.match(errors({ dock: 'yes' }), /app\.dock/)
+  assert.match(errors({ window: { width: 100, height: 640 } }), /app\.window\.width/)
+})
+
+test('the process: a sound plugin, and each way to break it', unix, async (t) => {
+  for (const broken of ['', 'no_start', 'noise', 'mcp_down', 'mcp_asks', 'takes_unknown', 'runs_unasked', 'sample_fails', 'deaf', 'stays']) {
+    const at = scratch(t)
+    mkdirSync(join(at, 'data'))
+    const p = await startPlugin(fake(join(at, 'plugin'), broken), join(at, 'data'))
+    const { findings } = await processFindings(p)
+    assert.deepEqual(rulesOf(findings), broken ? [broken] : [], broken || 'sound')
+    assert.ok((await Promise.race([p.exit.then(() => true), new Promise((r) => setTimeout(r, 2000, false))])), `${broken || 'sound'} is still running`)
+  }
+})
+
+const page = (body, script) => `<!doctype html><body>${body}<script>addEventListener('message', (e) => { if (e.data?.kind === 'init') { ${script} } }); parent.postMessage({ kind: 'ready' }, '*')</script></body>`
+test('the screen, in a browser', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
+  const texts = JSON.stringify({ name: 'X', list: { add: 'Add' } })
+  const look = async (html, options = {}) => {
+    const at = scratch(t)
+    mkdirSync(join(at, 'data'))
+    const p = await startPlugin(fake(join(at, 'plugin'), '', { 'ui/index.html': html, 'locales/en.json': texts }), join(at, 'data'))
+    try { return await screenFindings(p, chrome, { screens, ...options }) } finally { p.kill(); await p.exit }
+  }
+  const screens = []
+  const chrome = await openChrome()
+  try {
+    const add = "document.body.insertAdjacentHTML('beforeend', '<button aria-pressed=true>Add</button><nav><button>Second</button></nav>')"
+    assert.deepEqual(await look(page('', add)), [])
+    assert.ok(screens[0].lines.includes('[button pressed] Add'), screens[0].lines.join('\n'))
+    assert.equal(screens[1].title, 'Second')
+    assert.deepEqual(rulesOf(await look(page('', ''))), ['screen_blank'])
+    assert.deepEqual(rulesOf(await look(page('', `${add}; document.body.append('list.gone'); document.body.insertAdjacentHTML('beforeend', '<button id=a><svg width=20 height=20></svg></button><input type=password aria-label=Key>'); setTimeout(() => { throw new Error('late') })`))),
+      ['open_secret_live', 'screen_error', 'screen_key', 'unnamed_live'])
+    // A tool changed something: a screen that only looks at its server now and then does not count as reading it again.
+    const asks = "const ask = (method) => parent.postMessage({ kind: 'call', seq: 1, method }, '*')"
+    const listens = `${asks}; addEventListener('message', (e) => { if (e.data?.kind === 'event') ask('state') })`
+    assert.deepEqual(rulesOf(await look(page('', `${add}; ${asks}; setInterval(() => ask('rev'), 300)`), { changes: true })), ['stale'])
+    assert.deepEqual(await look(page('', `${add}; ${listens}; setInterval(() => ask('rev'), 300)`), { changes: true }), [])
+  } finally { await chrome.stop() }
+})
+
+test('a change from outside is drawn around the person', { skip: !findChrome() && 'no Chrome here' }, async (t) => {
+  const dir = scratch(t)
+  put(dir, {
+    'core.js': readFileSync(KIT_CORE, 'utf8'),
+    'index.html': `<!doctype html><div id="list" style="height:100px;overflow:auto"></div><script src="core.js"></script><script>
+      let rows = 5, reads = 0
+      const draw = () => put('list', Array.from({ length: rows }, (_, i) => rows - i).map((n) => h('div', { 'data-id': n, style: 'height:60px' }, h('input', { 'aria-label': 'Row ' + n, value: rows + ' rows' }))))
+      start({ init: draw, async reload() { reads++; await new Promise((r) => setTimeout(r, 200)); return () => { rows++; draw() } } })
+    </script>`,
+  })
+  const chrome = await openChrome()
+  try {
+    const p = await chrome.page(() => {})
+    await p.go(pathToFileURL(join(dir, 'index.html')).href)
+    const until = async (what, fn) => { for (const end = Date.now() + 10_000; !(await p.run(fn).catch(() => false)); await new Promise((r) => setTimeout(r, 50))) assert.ok(Date.now() < end, what) }
+    await until('loaded', () => document.readyState === 'complete' && typeof refresh === 'function')
+    await p.run(() => postMessage({ kind: 'init', lang: 'en' }, '*'))
+    await until('drawn', () => document.querySelectorAll('input').length === 5)
+    const enter = (id) => p.run((id) => { const e = document.querySelector(`[data-id="${id}"] input`); e.focus(); e.setSelectionRange(1, 1); byId('list').scrollTop = 40 }, id)
+    const change = () => p.run(() => postMessage({ kind: 'event', event: { kind: 'changed', data: { scope: 'plugin:x' } } }, '*'))
+    const now = () => p.run(() => { const e = document.activeElement; return [e.closest('[data-id]')?.dataset.id, e.value, e.selectionStart, byId('list').scrollTop, reads] })
+    await enter(4)
+    await p.input('insertText', { text: 'a' })
+    await change()
+    await until('read', () => reads === 1)
+    await p.input('insertText', { text: 'b' })
+    await until('drawn again', () => rows === 6)
+    assert.deepEqual(await now(), ['4', '5ab rows', 3, 40, 1], 'what is typed while it reads stays too')
+    await enter(3)
+    await change()
+    await until('drawn again', () => rows === 7)
+    assert.deepEqual(await now(), ['3', '7 rows', 1, 40, 2], 'a field nobody typed in shows what is new')
+    await p.input('imeSetComposition', { text: 'ㅎ', selectionStart: 1, selectionEnd: 1 })
+    await change()
+    await change()
+    await until('read', () => reads === 3)
+    await new Promise((r) => setTimeout(r, 500))
+    assert.equal(await p.run(() => rows), 7, 'not in the middle of a character')
+    await p.input('insertText', { text: '한' })
+    await until('both changes are in', () => rows === 9 && reads === 4)
+    assert.deepEqual((await now()).slice(0, 3), ['3', '7한 rows', 2])
+  } finally { await chrome.stop() }
+})
+
+test('the debt list: only what is not on it, or more than it says, stops a change', (t) => {
+  const seen = ['files', 'process']
+  const n = (rule, times) => Array.from({ length: times }, (_, i) => ({ rule, text: `${i}` }))
+  const debt = { old: { uncovered: 3, unnamed_live: 2 } }
+  const out = (m, findings) => { const lines = []; const stops = report(m, findings, seen, debt, (l) => lines.push(l)); return [stops, lines.join('\n')] }
+  assert.equal(out({ id: 'old' }, n('uncovered', 3))[0], false)
+  const [stops, text] = out({ id: 'old' }, n('uncovered', 4))
+  assert.ok(stops && text.includes('allows 3'))
+  assert.equal(out({ id: 'old' }, [...n('uncovered', 3), ...n('stray', 1)])[0], true)
+  assert.match(out({ id: 'old' }, n('uncovered', 1))[1], /uncovered: 3 → 1/)
+  assert.doesNotMatch(out({ id: 'old' }, n('uncovered', 3))[1], /unnamed_live/, 'the screen was not opened')
+  assert.equal(out({ id: 'old', harness: 1 }, n('uncovered', 1))[0], true, 'the contract allows no debt')
+  assert.equal(out({ id: 'unlisted' }, n('uncovered', 1))[0], true)
+  assert.deepEqual(judge({ id: 'old' }, [], seen, debt).over, [])
+  const file = join(scratch(t), 'debt.json')
+  writeDebt({ b: { stray: 1, unnamed: 2 }, a: { no_asks: 1 }, done: {} }, file)
+  assert.deepEqual(readDebt(file), { a: { no_asks: 1 }, b: { unnamed: 2, stray: 1 } })
+  assert.equal(readFileSync(file, 'utf8').split('\n').filter((l) => l.includes('"a"') || l.includes('"b"')).length, 2, 'one plugin to a line')
+  assert.deepEqual(count(n('stray', 2)), { stray: 2 })
+})
+
+test('the list, the document and the checks name the same rules', () => {
+  const doc = readFileSync(join(ROOT, 'HARNESS.md'), 'utf8')
+  for (const rule of Object.keys(RULES)) assert.ok(doc.includes(`\`${rule}\``), `HARNESS.md does not name ${rule}`)
+  for (const [id, owed] of Object.entries(readDebt())) for (const rule of Object.keys(owed)) assert.ok(RULES[rule], `${id}: ${rule}`)
+  const dir = join(ROOT, 'scripts/harness')
+  const used = new Set(readdirSync(dir).flatMap((f) => [...readFileSync(join(dir, f), 'utf8').matchAll(/(?:add\('|push\(\['|rule: ')([a-z_]+)'/g)].map((m) => m[1])))
+  for (const rule of used) assert.ok(RULES[rule], `${rule} is found and not in rules.mjs`)
+})
+
+test('new: a plugin under its own name, and what is left of the example', (t) => {
+  const at = scratch(t)
+  mkdirSync(join(at, 'about'))
+  const options = { name: 'Tea Notes', category: 'home', pluginsDir: join(at, 'plugins'), aboutDir: join(at, 'about') }
+  const { dir, left } = makePlugin('tea_notes', options)
+  const m = readJson(join(dir, 'plugin.json'))
+  assert.deepEqual([m.id, m.version, m.category, m.harness, m.server.bin, m.mcp.name, m.settings.map((s) => s.key)], ['tea_notes', '0.1.0', 'home', 1, 'bin/tea_notes', 'tea-notes', ['model']])
+  for (const f of walk(dir)) assert.ok(!/\bhello\b|hello_/i.test(readFileSync(join(dir, f), 'utf8').replaceAll('"Hello"', '').replace(/(greeting": "|"en" => "|, ")Hello.*/g, '')) || /^(src\/(tests|greet)\.rs|locales\/)/.test(f), `${f} still says hello`)
+  const ko = readJson(join(dir, 'locales/ko.json'))
+  assert.deepEqual([ko.name, ko.menu, ko.description], ['Tea Notes', 'Tea Notes', ''])
+  const names = [...readFileSync(join(dir, 'Cargo.lock'), 'utf8').matchAll(/^name = "(.*)"$/gm)].map((x) => x[1])
+  assert.deepEqual(names, [...names].sort(), 'cargo keeps its lock file in order')
+  assert.ok(names.includes('tea_notes') && !names.includes('hello'))
+  assert.ok(existsSync(join(at, 'about/tea_notes.mjs')))
+  for (const f of ['plugin.json', 'src/greet.rs', 'migrations/0001_greetings.sql', 'skills/greet/SKILL.md', 'locales/en.json', 'about/about.json']) assert.ok(left.some((x) => x.file === f), `${f} is not listed`)
+  // The rule stops it until the example is gone, and the changed common file too.
+  assert.deepEqual(rulesOf(staticFindings(dir, m)), ['example_left'])
+  writeFileSync(join(dir, 'ui/core.js'), `${readFileSync(KIT_CORE, 'utf8')}\n// mine`)
+  assert.ok(rulesOf(staticFindings(dir, m)).includes('kit_core'))
+  assert.throws(() => makePlugin('tea_notes', options), /already there/)
+  assert.throws(() => makePlugin('Tea', options), /must match/)
+  assert.throws(() => makePlugin('hello', options), /not be hello/)
+  assert.throws(() => makePlugin('b_b', { ...options, category: 'tea' }), /--category/)
+
+  const verify = (...args) => spawnSync(process.execPath, [join(ROOT, 'scripts/verify-plugin.mjs'), 'tea_notes', '--plugins', options.pluginsDir, ...args], { encoding: 'utf8' })
+  assert.equal(verify().status, 1)
+  assert.match(verify().stdout, /example_left/)
+  assert.equal(verify('--manifest').status, 0, 'a release does not look at the contract')
+  put(dir, { 'plugin.json': JSON.stringify({ ...m, harness: 2 }) })
+  assert.match(verify('--manifest').stdout, /harness must be 1/)
+})
+
+test('dev: the list the app reads', (t) => {
+  const home = scratch(t)
+  const list = () => readJson(join(home, 'plugins/dev.json'))
+  setAttached(home, { add: ['/a'] })
+  put(home, { 'plugins/dev.json': JSON.stringify({ dirs: ['/theirs', '/a'], note: 'kept' }) })
+  setAttached(home, { add: ['/b'] })
+  assert.deepEqual(list(), { dirs: ['/theirs', '/a', '/b'], note: 'kept' })
+  setAttached(home, { remove: ['/a', '/b'] })
+  assert.deepEqual(list().dirs, ['/theirs'])
+  put(home, { 'plugins/dev.json': '{' })
+  assert.throws(() => setAttached(home, { add: ['/a'] }), /dev\.json/)
+  assert.equal(readFileSync(join(home, 'plugins/dev.json'), 'utf8'), '{', 'a file it cannot read is not written over')
+  const { TTING_OS_APP_PORT: set } = process.env
+  delete process.env.TTING_OS_APP_PORT
+  assert.equal(portOf(home), 7990)
+  put(home, { 'config.yml': 'lang: ko\nports:\n  memory: 1\n  app: 8123\nother:\n  app: 5\n' })
+  assert.equal(portOf(home), 8123)
+  if (set) process.env.TTING_OS_APP_PORT = set
+})
+
+test('dev: attaches, copies what changes and detaches at the end', unix, async (t) => {
+  const at = scratch(t)
+  const id = `harness_test_${process.pid}`
+  const dir = fake(join(at, 'plugins', id), '')
+  put(dir, { 'ui/a.js': 'one', 'EVAL.json': '{}' })
+  mkdirSync(join(at, 'home'))
+  t.after(() => rmSync(stageOf(id), { recursive: true, force: true }))
+  const code = `import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/harness/dev.mjs')).href)}).then((m) => m.dev([${JSON.stringify(id)}], ${JSON.stringify({ home: join(at, 'home'), pluginsDir: join(at, 'plugins') })})).then((c) => process.exit(c))`
+  const child = spawn(process.execPath, ['-e', code], { env: { ...process.env, TTING_OS_APP_PORT: '9' } })
+  let out = ''
+  child.stdout.on('data', (d) => { out += d })
+  child.stderr.on('data', (d) => { out += d })
+  const until = async (what, ok) => { for (const end = Date.now() + 15_000; !ok(); await new Promise((r) => setTimeout(r, 50))) if (Date.now() > end) { child.kill('SIGKILL'); assert.fail(`${what}\n${out}`) } }
+  const dirs = () => { try { return readJson(join(at, 'home/plugins/dev.json')).dirs } catch { return null } }
+  await until('attached', () => out.includes('Watching') && dirs()?.[0] === stageOf(id))
+  assert.match(out, /not running on port 9/)
+  assert.ok(existsSync(join(stageOf(id), 'bin/x.mjs')) && !existsSync(join(stageOf(id), 'EVAL.json')))
+  writeFileSync(join(dir, 'ui/a.js'), 'two')
+  await until('copied', () => readFileSync(join(stageOf(id), 'ui/a.js'), 'utf8') === 'two')
+  rmSync(join(dir, 'ui/a.js'))
+  await until('removed', () => !existsSync(join(stageOf(id), 'ui/a.js')))
+  child.kill('SIGTERM')
+  await new Promise((r) => child.on('close', r))
+  assert.deepEqual(dirs(), [])
+})
+
+test('a bundle, and what is attached, leave the marks out', (t) => {
+  assert.ok(!BUNDLE_ALLOW.includes('EVAL.json'))
+  const at = scratch(t)
+  put(join(at, 'a'), { 'plugin.json': '{}', 'EVAL.json': '{}', 'ui/x.js': '1' })
+  assert.deepEqual(copyFiles(join(at, 'a'), join(at, 'b')).sort(), ['plugin.json', 'ui/x.js'])
+  assert.deepEqual(copyFiles(join(at, 'a'), join(at, 'b')), [], 'nothing changed')
+})
+
+test('drift: how much of a copy is still the text of the kit', () => {
+  assert.equal(shared('a\nb\n', 'b\na'), 100)
+  assert.equal(shared('a\nb\nc\nd', 'a\n  b'), 50)
+  const lines = []
+  drift(['hello'], (l) => lines.push(l))
+  assert.match(lines[1], /^hello\s+yes\s+same\s+kit\s+kit\s+kit\s+kit\s+kit$/)
+})
+
+test('eval: every category has its questions, and each skill is known', () => {
+  const c = criteria(), r = roles()
+  const ids = [...c.always, ...c.field].flatMap((g) => g.criteria.map((x) => x.id))
+  assert.equal(new Set(ids).size, ids.length, 'an id is used twice')
+  assert.deepEqual(Object.keys(r.categories).sort(), [...CATEGORIES].sort())
+  const kinds = Object.keys(evidence(join(ROOT, 'plugins/hello'), readJson(join(ROOT, 'plugins/hello/plugin.json')), { answer: {}, screens: [], findings: [] }))
+  for (const g of [...c.always, ...c.field]) for (const k of g.look) assert.ok(kinds.includes(k), `${g.skill} looks at ${k}`)
+  for (const [category, skills] of Object.entries(r.categories)) assert.equal(groupsFor(category, c, r).length, c.always.length + skills.length, `${category} names a skill without questions`)
+})
+
+test('eval: a mark needs a quote that is there, and code counts', (t) => {
+  const group = { skill: 's', look: ['server'], criteria: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, weight: id === 'a' ? 3 : 1, asks: `${id}?` })) }
+  const seen = { server: [['src/a.rs', 'fn one() {}\nfn   two() {\n}']] }
+  const rows = settle(group, [
+    { id: 'a', mark: 'good', file: 'src/a.rs', quote: 'fn two() {', why: 'x' },
+    { id: 'b', mark: 'bad', file: 'src/a.rs', quote: 'fn three()', why: 'x' },
+    { id: 'c', mark: 'none', file: '', quote: '', why: 'x' },
+    { id: 'd', mark: 'part', file: 'src/a.rs', quote: 'fn one()', why: 'x' },
+  ], seen)
+  assert.deepEqual(rows.map((r) => [r.mark, r.at]), [['good', 'src/a.rs:2'], ['person', ''], ['none', ''], ['part', 'src/a.rs:1'], ['person', '']])
+  assert.match(rows[1].why, /quote is not in/)
+  assert.deepEqual(score(rows), { score: 88, counted: 2, needs_person: 2, not_applicable: 1, checked_by_person: 0 })
+  rows[0].person = 'bad'
+  assert.deepEqual([score(rows).score, score(rows).checked_by_person], [13, 1])
+  assert.equal(score([]).score, null)
+  const at = scratch(t)
+  put(at, { 'role-skills/s/SKILL.md': 'the rules' })
+  const prompt = promptOf(group, at, seen)
+  assert.ok(prompt.includes('the rules') && prompt.includes('- a: a?') && prompt.includes('=== src/a.rs\nfn one()'))
+  assert.throws(() => promptOf({ ...group, skill: 'gone' }, at, seen), /SKILL\.md is not there/)
+})
+
+test('the command says what it can do and refuses what it cannot', () => {
+  const run = (...args) => spawnSync(process.execPath, [join(ROOT, 'scripts/harness.mjs'), ...args], { encoding: 'utf8' })
+  assert.match(run('--help').stdout, /new <id>/)
+  assert.equal(run('--help').status, 0)
+  assert.equal(run().status, 2)
+  assert.match(run('fly').stderr, /no command "fly"/)
+  assert.match(run('check', 'nobody').stderr, /plugins\/nobody is not there/)
+  assert.match(run('check').stderr, /--all/)
+  assert.equal(run('check', 'hello').status, 0)
+})

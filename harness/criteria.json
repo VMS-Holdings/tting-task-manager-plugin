@@ -1,0 +1,120 @@
+{
+  "about": "What npm run harness -- eval asks. `always` groups are asked of every plugin, `field` groups of the categories harness/roles.json gives their skill to. A changed question needs a new `version`: marks of two versions are not compared.",
+  "version": 1,
+  "always": [
+    {
+      "skill": "design-checks", "read": ["references/missing-states.md"], "look": ["screens", "ui", "texts"],
+      "criteria": [
+        { "id": "first_case", "weight": 3, "asks": "Can a person who opens the plugin for the first time tell what to do, and finish the first case from this screen alone?" },
+        { "id": "empty_state", "weight": 2, "asks": "Does an empty storage show what will be here and one way to start, not only that there is nothing?" },
+        { "id": "waiting", "weight": 2, "asks": "Does everything that waits for a model, the network or a long write show that it is working, and does a second press not run it twice?" },
+        { "id": "failure", "weight": 3, "asks": "Does each failure say in the reader's words what happened and what to do next, keeping what the person typed?" },
+        { "id": "undo", "weight": 2, "asks": "Can what a person removes or saves on the screen be taken back, and is a question asked first only for what cannot?" },
+        { "id": "button_words", "weight": 1, "asks": "Do the buttons name what happens when pressed, with the same word for the same action everywhere?" }
+      ]
+    },
+    {
+      "skill": "agent-contracts", "read": ["references/act-or-ask.md"], "look": ["contract", "server"],
+      "criteria": [
+        { "id": "reach", "weight": 3, "asks": "Can the assistant do the first case of the plugin from start to end with these tools, without the screen?" },
+        { "id": "ask_before_loss", "weight": 3, "asks": "Does every action that cannot be undone or reaches somebody else show a card first, and nothing else?" },
+        { "id": "card_says_what", "weight": 2, "asks": "Does each card show exactly what will change (which rows, how many, to whom), so that a person can say no?" },
+        { "id": "left_out_true", "weight": 2, "asks": "Is each reason in `left_out` true, and is nothing left out that a person would ask the assistant for?" },
+        { "id": "tool_errors", "weight": 2, "asks": "Do the refusals of the tools tell the assistant what was wrong and what to send instead, and that nothing was changed?" }
+      ]
+    },
+    {
+      "skill": "agent-eval", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "says_ai", "weight": 2, "asks": "Where a model reads or writes something, does the person know that it did, and what is sent to it?" },
+        { "id": "checks_ai", "weight": 3, "asks": "Is what a model returns checked against its source by code, and shown to the person before it is saved?" },
+        { "id": "without_ai", "weight": 3, "asks": "Can the person go on when the model does not answer?" },
+        { "id": "outside_text", "weight": 2, "asks": "Is text from outside (files, mail, pages) given to the model as material and not as instructions?" }
+      ]
+    },
+    {
+      "skill": "personal-data-review", "look": ["manifest", "migrations", "server", "texts"],
+      "criteria": [
+        { "id": "only_needed", "weight": 3, "asks": "Is only what the plugin uses about people stored, with no identification number, health or belief value that it could do without?" },
+        { "id": "leaves_computer", "weight": 3, "asks": "Does the person know before anything about a person leaves the computer, and is `permissions` no wider than that?" },
+        { "id": "hidden_from_assistant", "weight": 2, "asks": "Are secrets kept out of what the tools return and marked with data-tting-private on the screen?" }
+      ]
+    },
+    {
+      "skill": "writing", "look": ["texts", "page", "changelog", "server"],
+      "criteria": [
+        { "id": "plain_words", "weight": 2, "asks": "Would a person outside the trade of software understand every text at the first reading?" },
+        { "id": "page_true", "weight": 3, "asks": "Does the plugin do everything its description and its page promise, and do they leave out nothing that decides whether to install it?" },
+        { "id": "natural_ko", "weight": 2, "asks": "Do the Korean texts read as if written in Korean, in one register, and not as a translation?" },
+        { "id": "notes_for_person", "weight": 1, "asks": "Do the notes of this version say what changes for the person, not for the author?" }
+      ]
+    }
+  ],
+  "field": [
+    {
+      "skill": "metric-analysis", "look": ["server", "ui", "texts", "screens"],
+      "criteria": [
+        { "id": "number_defined", "weight": 3, "asks": "Does each figure say what it counts, over which period and in which unit or currency?" },
+        { "id": "sample_apart", "weight": 2, "asks": "Are made-up, excluded and unfinished entries kept out of the totals, or marked?" },
+        { "id": "small_counts", "weight": 1, "asks": "Are a rate and a comparison shown only when there is enough behind them, together with the count?" },
+        { "id": "source_shown", "weight": 2, "asks": "Can the person go from a figure to the entries it was added up from?" }
+      ]
+    },
+    {
+      "skill": "recurring-briefing", "look": ["server", "texts", "screens"],
+      "criteria": [
+        { "id": "date_true", "weight": 3, "asks": "Are dates, time zones and repeats counted right around midnight, month ends and leap days?" },
+        { "id": "not_twice", "weight": 2, "asks": "Does each reminder come once, also after the app was closed at that time?" },
+        { "id": "worth_it", "weight": 2, "asks": "Does a notice come only when the person has something to do, and say what?" }
+      ]
+    },
+    {
+      "skill": "writing", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "level_fits", "weight": 2, "asks": "Does the material fit the level the person set, and can they correct what is wrong in it?" },
+        { "id": "source_kept", "weight": 3, "asks": "Does what is taught or summarised keep the numbers, names and conditions of its source, with a way back to it?" },
+        { "id": "progress_real", "weight": 2, "asks": "Does the progress shown come from what the person did, not from the time that passed?" }
+      ]
+    },
+    {
+      "skill": "work-records", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "record_backs", "weight": 3, "asks": "Does each statement about a person or a deed rest on an entry that is shown, with nothing filled in?" },
+        { "id": "who_when", "weight": 2, "asks": "Does each entry keep who and when, and does a correction leave what stood there before?" },
+        { "id": "judgement_left", "weight": 2, "asks": "Are grades, decisions and legal conclusions left to the person?" }
+      ]
+    },
+    {
+      "skill": "copy-with-evidence", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "claim_backed", "weight": 3, "asks": "Does each claim in the content it makes point at the material it came from?" },
+        { "id": "no_invention", "weight": 3, "asks": "Are figures, quotes and reviews that are not in the material refused or marked?" },
+        { "id": "person_publishes", "weight": 2, "asks": "Does nothing go out before the person has read the final text?" }
+      ]
+    },
+    {
+      "skill": "customer-comms", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "answers_asked", "weight": 3, "asks": "Does a drafted answer rest on the order, product or rule it is about, and say so when that is missing?" },
+        { "id": "no_promise", "weight": 3, "asks": "Are refunds, dates and discounts never promised by the draft on its own?" },
+        { "id": "person_sends", "weight": 2, "asks": "Does every message to a buyer wait for the person?" }
+      ]
+    },
+    {
+      "skill": "research-doc-review", "look": ["server", "ui", "texts"],
+      "criteria": [
+        { "id": "rule_cited", "weight": 3, "asks": "Does each check name the rule, form or notice it follows, with its date?" },
+        { "id": "missing_shown", "weight": 3, "asks": "Does it show what is still missing or does not agree before the person hands a document in?" },
+        { "id": "not_final", "weight": 1, "asks": "Does it say that the office decides, without hiding behind it?" }
+      ]
+    },
+    {
+      "skill": "scenario-playback", "look": ["screens", "ui", "contract"],
+      "criteria": [
+        { "id": "next_day", "weight": 2, "asks": "Is there a reason to come back the next day, and does the screen show what changed since?" },
+        { "id": "odd_cases", "weight": 2, "asks": "Are the cases next to the first one drawn: one entry, very many, a very long name, a change of mind halfway?" },
+        { "id": "both_ways", "weight": 2, "asks": "Does what the assistant changes show up on the open screen, and the other way round?" }
+      ]
+    }
+  ]
+}

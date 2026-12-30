@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- The app's assistant can see which buttons are on this screen and press them for you. It asks you each time before it removes something.
+- What the assistant changes shows on the open screen at once. What you are typing stays as it is.
+- The assistant can greet someone in its own words. Pressing Save twice no longer saves twice.
+- In tting-os it has its own icon in the Dock and its own window.
+
 ## 0.3.0
 
 - Write who you want to greet, several people at once if you like, and AI makes a greeting for each. You check the rows and save them together. When the AI does not answer, each name between commas becomes a row.

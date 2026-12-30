@@ -1,6 +1,7 @@
 # tting-task-manager-plugin
 
 Plugins for [tting-task-manager](https://github.com/VMS-Holdings/tting-task-manager), the local-first AI work desktop app for Windows, macOS and Linux.
+Making one starts with [HARNESS.md](./HARNESS.md): the stages from an idea to maintaining it, and the commands for each.
 
 tting-task-manager installs plugins **only** from this repository's GitHub releases, and only the versions listed in a
 `registry.json` signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). Plugins are tting-task-manager-only;
@@ -28,6 +29,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
   | A person | `money` · `schedule` (plans and notes) · `study` · `career` (jobs and side work) · `health` · `home` (family and home) · `leisure` · `content` (making content) |
   | A company | `common` (any industry) · `shipping` · `social_enterprise` (and cooperatives) · `manufacturing` · `public_sector` · `education` · `store` |
 
+- tting-os: `app` in `plugin.json` gives the plugin its own icon in the Dock and its own window.
 - Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
   `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
 - Settings: on the app's Plugins screen, in the plugin's detail.
@@ -39,8 +41,10 @@ languages.json            required languages (same list as the tting-task-manage
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
 plugins/hello/            the example every plugin starts from (Rust): storage, a screen, AI, tools with approval cards, tests
+kit/                      what every plugin does the same way: a Rust crate for the server, core.js for the screen, the build
+harness/                  data of the harness: role skills for each stage, evaluation questions, what older plugins still lack
 registry/public-key.txt   minisign public key of registry.json
-scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
+scripts/                  checks, i18n gate, packaging, publishing, registry, harness (Node 22, no dependencies)
 .github/workflows/        verify · release · registry · secret-scan
 ```
 
@@ -82,7 +86,8 @@ A page can change without a new version of the plugin.
 
 ```bash
 npm test                         # script tests
-npm run check                    # manifest checks and i18n gate for every plugin
+npm run check                    # manifest checks, the contract and i18n gate for every plugin
+npm run harness                  # new, dev, check, eval, drift: see HARNESS.md
 npm run gate -- <id>             # i18n gate for one plugin
 npm run package -- hello --platform macos-arm64   # plugins with build.mjs need their toolchain (hello: Rust)
 npm run registry:dry-run         # needs gh signed in; writes dist/registry/registry.json without publishing

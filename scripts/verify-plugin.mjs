@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // Manifest and file checks for each plugin (tting-task-manager manifest v1, design doc 04 §3).
-// Usage: node scripts/verify-plugin.mjs [--all | <id> ...] [--plugins <dir>]
+// Also checks what the plugin's files show of the contract in HARNESS.md; --manifest leaves that out.
+// Usage: node scripts/verify-plugin.mjs [--all | <id> ...] [--plugins <dir>] [--manifest]
 import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
+import { checkFiles } from './harness/check.mjs'
+import { HARNESS } from './harness/static.mjs'
 import {
-  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ICONS, ID_RE, SETTING_KEY_RE, SEMVER_RE, RANGE_RE, METHOD_RE,
+  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ICONS, TILES, WINDOW_SIDE, ID_RE, SETTING_KEY_RE, SEMVER_RE, RANGE_RE, METHOD_RE,
   NOTES_MAX_CHARS, readJson, pluginIds, releaseNotes, walk, parseArgs, isMain,
 } from './lib.mjs'
 
@@ -41,6 +44,7 @@ export function verifyPlugin(dir, id) {
   if (m.id !== id) errors.push(`id "${m.id}" must equal the folder name "${id}"`)
   if (!SEMVER_RE.test(m.version ?? '')) errors.push('version must be x.y.z')
   if (!SUPPORTED_MANIFEST_VERSIONS.includes(m.manifestVersion)) errors.push(`manifestVersion must be one of ${SUPPORTED_MANIFEST_VERSIONS.join(', ')}`)
+  if (m.harness !== undefined && m.harness !== HARNESS) errors.push(`harness must be ${HARNESS}, the version of the contract in HARNESS.md`)
   if (!SEMVER_RE.test(m.minAppVersion ?? '')) errors.push('minAppVersion must be x.y.z')
   if (typeof m.publisher !== 'string' || !m.publisher.trim()) errors.push('publisher is required')
   if (!CATEGORIES.includes(m.category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`)
@@ -49,6 +53,15 @@ export function verifyPlugin(dir, id) {
   if (m.ui !== null && m.ui !== undefined && !safeRelative(m.ui)) errors.push('ui must be null or a relative path')
   if (m.menu !== null && m.menu !== undefined && (typeof m.menu.section !== 'string' || typeof m.menu.label !== 'string')) errors.push('menu needs section and label')
   if (m.menu?.header !== undefined && !['app', 'own'].includes(m.menu.header)) errors.push('menu.header must be app or own')
+  if (m.app !== null && m.app !== undefined) {
+    if (!ICONS.includes(m.app.icon)) errors.push('app.icon must be one of ICONS in scripts/lib.mjs')
+    if (m.app.tile !== undefined && !TILES.includes(m.app.tile)) errors.push(`app.tile must be one of ${TILES.join(', ')}`)
+    if (m.app.dock !== undefined && typeof m.app.dock !== 'boolean') errors.push('app.dock must be true or false')
+    for (const k of ['width', 'height']) {
+      const n = m.app.window?.[k]
+      if (n !== undefined && !(Number.isInteger(n) && n >= WINDOW_SIDE[0] && n <= WINDOW_SIDE[1])) errors.push(`app.window.${k} must be ${WINDOW_SIDE.join(' to ')}`)
+    }
+  }
   if (m.mcp !== null && m.mcp !== undefined) {
     if (!/^[a-z][a-z0-9-]{1,40}$/.test(m.mcp.name ?? '')) errors.push('mcp.name must be lowercase letters, digits and dashes')
     if (m.mcp.args !== undefined && !Array.isArray(m.mcp.args)) errors.push('mcp.args must be an array')
@@ -136,6 +149,13 @@ if (isMain(import.meta.url)) {
     const errors = verifyPlugin(join(pluginsDir, id), id)
     if (errors.length) { failed++; console.log(`[fail] ${id}`); for (const e of errors) console.log(`  - ${e}`) }
     else console.log(`[pass] ${id}`)
+  }
+  if (!args.manifest) {
+    // Only what stops the change is printed: npm run harness -- check says the rest.
+    for (const id of ids.filter((id) => existsSync(join(pluginsDir, id, 'plugin.json')))) {
+      const lines = []
+      if (checkFiles([id], { pluginsDir, log: (l) => lines.push(l) })) { failed++; console.log(`HARNESS.md, "The contract":\n${lines.join('\n')}`) }
+    }
   }
   if (failed) process.exit(1)
 }

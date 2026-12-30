@@ -1,9 +1,10 @@
 //! The running plugin: what the screen reads and does. `call` is the whole list of what the screen can ask for.
+use crate::budget;
 use crate::changes::{self, Changes};
 use crate::host::Host;
 use crate::look::{self, Key};
 use crate::money::{CURRENCIES, places};
-use crate::records::{self, Book};
+use crate::records::{self, Book, Record};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, opt, s, user};
 use crate::sums::{self, Sums};
 use crate::text::Texts;
@@ -48,9 +49,9 @@ pub struct App {
     runs: AtomicU64,
 }
 
-pub const METHODS: [&str; 30] = [
+pub const METHODS: [&str; 31] = [
     "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "preview.calc", "preview.move", "preview.save", "undo", "item.check", "item.merge", "item.save", "item.trade", "item.close",
-    "item.reopen", "item.delete", "bulk.check", "bulk.save", "rates.save", "currency.set", "record.delete", "look", "look.stop", "hide.set", "sample.load", "sample.clear", "sample.text",
+    "item.reopen", "item.delete", "bulk.check", "bulk.save", "rates.save", "currency.set", "record.delete", "look", "look.stop", "budget.read", "hide.set", "sample.load", "sample.clear", "sample.text",
     "sample.keep",
 ];
 
@@ -125,11 +126,10 @@ impl App {
         let base = &book.rates.base;
         let records = records::all(&c, base)?;
         let sums = book.sums();
-        let date = |k: &str| opt(args, k).and_then(|d| day::read(&d));
         let of = |x: Option<_>| x.map(|(a, b)| Changes::new(&book, a, b));
-        let changes = of(changes::pick(&records, date("a"), date("b"))?);
+        let changes = of(changes::pick(&records, asked(args, "a"), asked(args, "b"))?);
         let delta = of(changes::pick(&records, None, None)?).map(|d| json!({ "from": day::write(d.a.date), "amount": d.diff() }));
-        let look = changes.as_ref().map_or(Ok(Value::Null), |ch| look::kept(&c, ch, &ch.facts(&book, ctx.today)))?;
+        let look = changes.as_ref().map_or(Ok(Value::Null), |ch| look::kept(&c, ch, &ch.facts(&book, ctx.today), budget::kept(&c, ch)?.as_ref()))?;
         let looking = changes.as_ref().is_some_and(|ch| lock(&self.looking).contains_key(&look::key(ch)));
         let shown = |i| sums::shown(i, &sums, &book.rates, &ctx.lang, ctx.today);
         let mut closed: Vec<_> = book.items.iter().filter(|i| !i.open()).collect();
@@ -181,12 +181,24 @@ impl App {
         Ok(json!({ "bytes": bytes? }))
     }
 
+    fn read_budget(&self, args: &Value) -> Rpc {
+        let (book, records) = self.compared()?;
+        let Some((a, b)) = changes::pick(&records, asked(args, "a"), asked(args, "b"))? else { return Ok(Value::Null) };
+        let seen = budget::read(self, &Changes::new(&book, a, b))?;
+        Ok(seen.map_or(Value::Null, |x| json!({ "a": day::write(a.date), "b": day::write(b.date), "budget": x.json() })))
+    }
+
+    fn compared(&self) -> Out<(Book, Vec<Record>)> {
+        let c = self.db()?;
+        let book = Book::read(&c, &self.ctx().lang)?;
+        let records = records::all(&c, &book.rates.base)?;
+        Ok((book, records))
+    }
+
     fn look(&self, args: &Value) -> Rpc {
         let (c, ctx) = (self.db()?, self.ctx());
-        let book = Book::read(&c, &ctx.lang)?;
-        let records = records::all(&c, &book.rates.base)?;
-        let date = |k: &str| opt(args, k).and_then(|d| day::read(&d));
-        let Some((a, b)) = changes::pick(&records, date("a"), date("b"))? else { return Ok(json!({})) };
+        let (book, records) = self.compared()?;
+        let Some((a, b)) = changes::pick(&records, asked(args, "a"), asked(args, "b"))? else { return Ok(json!({})) };
         let changes = Changes::new(&book, a, b);
         let (key, run) = (look::key(&changes), self.runs.fetch_add(1, Ordering::Relaxed));
         {
@@ -272,6 +284,7 @@ impl App {
             }),
             "record.delete" => self.write(|_, c| records::delete(c, &s(args, "date")).map(|_| Value::Null)),
             "look" => self.look(args),
+            "budget.read" => self.read_budget(args),
             "look.stop" => {
                 lock(&self.looking).clear();
                 Ok(Value::Null)
@@ -305,6 +318,10 @@ impl App {
             _ => Err(Fault(NOT_FOUND, format!("method not found: {method}"))),
         }
     }
+}
+
+fn asked(args: &Value, key: &str) -> Option<NaiveDate> {
+    opt(args, key).and_then(|d| day::read(&d))
 }
 
 pub fn ids(args: &Value) -> Vec<i64> {

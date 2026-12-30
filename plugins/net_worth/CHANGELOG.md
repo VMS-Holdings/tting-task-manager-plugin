@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- When the Household budget plugin is installed too, "What changed" also shows the income and spending you wrote there for the same days, and what was left. It never changes your balances or totals. Without that plugin nothing changes.
+- The look at why it changed says in one more line whether more came in or went out by your household budget. Only that is sent to the AI model, not the amounts.
+- The app's AI can use the same numbers when you ask why your net worth changed.
+
 ## 0.1.1
 
 - When the app's AI changes an item while you have it open, the boxes you did not touch take the new values, and saving changes only what you wrote. A box you both changed says so instead of being replaced silently. The same goes for exchange rates.

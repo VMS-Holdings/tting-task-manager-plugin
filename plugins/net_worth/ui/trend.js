@@ -142,9 +142,21 @@ function changeCard() {
     h('div', { class: 'diff' }, h('strong', { class: upDown(c.diff) }, t('change.sum', { date: dayText(c.a), amount: shown(c.diff, { sign: true }) }), c.pct != null && ` (${percent(c.pct, 1, true)})`),
       h('span', { class: 'sub' }, `${shown(c.a_net)} → ${shown(c.b_net)}`)),
     h('div', { class: 'split' },
-      h('div', { class: 'parts' }, c.parts.length ? c.parts.map((p) => partOf(p, top)) : h('p', { class: 'empty' }, t('change.nothing'))),
+      h('div', { class: 'parts' }, c.parts.length ? c.parts.map((p) => partOf(p, top)) : h('p', { class: 'empty' }, t('change.nothing')), fromBudget(c)),
       lookBox()))
 }
+const budgetOf = (c) => c && U.budget?.a === c.a && U.budget.b === c.b ? U.budget.budget : null
+/** What the Household budget plugin has for the same days. It stands under the parts and is none of them. */
+function fromBudget(c) {
+  const b = budgetOf(c)
+  if (!b) return null
+  const row = (name, n, how, cls = '') => h('div', {}, h('dt', {}, name), h('dd', { class: 'num ' + cls }, shown(n, how)))
+  return h('section', { class: 'budget', id: 'budget', 'aria-label': t('budget.title') },
+    h('header', {}, h('b', {}, t('budget.title')), h('span', { class: 'sub' }, t('budget.days', { from: dayText(b.from), to: dayText(b.to) }))),
+    h('dl', {}, row(t('budget.income'), b.income), row(t('budget.expense'), b.expense), row(t(leftKey(b.left)), Math.abs(b.left), {}, upDown(b.left))),
+    h('p', { class: 'hint' }, t('budget.note'), b.read_on && ` ${t('budget.read', { date: dayText(b.read_on) })}`))
+}
+const leftKey = (n) => n < 0 ? 'budget.over' : 'budget.left'
 /** Zero is in the middle: to the right when the net worth grew by it, to the left when it shrank. */
 const swing = (n, top) => h('span', { class: 'swing ' + upDown(n), 'aria-hidden': 'true' }, n !== 0 && h('i', { style: `width:${Math.max(0.8, Math.abs(n) / top * 50)}%` }))
 function partOf(p, top) {

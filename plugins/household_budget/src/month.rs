@@ -33,6 +33,20 @@ fn by_category(entries: &[Entry]) -> HashMap<String, i64> {
     sums
 }
 
+/// The entries that are no samples.
+pub struct Own {
+    pub income: i64,
+    pub expense: i64,
+    pub entries: usize,
+}
+
+impl Own {
+    pub fn of(entries: &[Entry]) -> Self {
+        let own: Vec<&Entry> = entries.iter().filter(|e| !e.sample).collect();
+        Own { income: own.iter().filter(|e| e.kind == "income").map(|e| e.amount).sum(), entries: own.len(), expense: spent(own) }
+    }
+}
+
 pub struct Month {
     pub name: String,
     /// Today's day of the month and the days of the month, when it is this month.
@@ -79,12 +93,6 @@ impl Month {
             budgets: ledger::budgets(c)?,
             entries,
         })
-    }
-
-    /// Income and spending without the sample entries.
-    pub fn own(&self) -> (i64, i64) {
-        let own: Vec<&Entry> = self.entries.iter().filter(|e| !e.sample).collect();
-        (own.iter().filter(|e| e.kind == "income").map(|e| e.amount).sum(), spent(own))
     }
 
     pub fn of(&self, target: &str) -> i64 {

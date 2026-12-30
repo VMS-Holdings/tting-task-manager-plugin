@@ -71,6 +71,10 @@ impl Host {
         Ok(reply["value"].clone())
     }
 
+    pub fn plugin(&self, id: &str, method: &str, args: Value, timeout: Duration) -> Result<Value, String> {
+        self.ask("host.plugins.call", json!({ "id": id, "method": method, "args": args }), timeout)
+    }
+
     pub fn deliver(&self, reply: Value) {
         if let Some(tx) = reply["id"].as_str().and_then(|id| lock(&self.pending).remove(id)) {
             let _ = tx.send(reply);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Other plugins can read what income and spending add up to between two days, when they ask for it at installation. Net worth is the first. They cannot read or change single entries.
+
 ## 0.1.2
 
 - Subscription payments of the month that are not written down yet are shown next to what is left of the budget, when the Subscriptions plugin is installed too. Payments you already wrote are not counted twice, and when it is not clear whether an entry is the same payment, you are asked.

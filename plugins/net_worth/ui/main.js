@@ -4,7 +4,7 @@ let S = null
 /** What only the screen knows. */
 const U = {
   tab: 'items', by: 'kind', only: null, metric: 'net', table: false, a: null, b: null, parts: new Set(), closedOpen: null,
-  open: false, preview: null, reading: null, saving: false, sameOpen: false, bulk: null, looking: null, boxError: null, fresh: new Set(), active: true,
+  open: false, preview: null, reading: null, saving: false, sameOpen: false, bulk: null, budget: null, looking: null, boxError: null, fresh: new Set(), active: true,
 }
 let turn = 0
 
@@ -30,6 +30,7 @@ async function load() {
   if (begin || U.reading === 'away') resume(begin)
   else if (moved && U.preview) calcSoon(0)
   still(draw)
+  readBudget()
   byId('app').hidden = false
   if (!begin) return P?.follow?.()
   drawChart()
@@ -67,7 +68,17 @@ async function peek() {
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
-document.addEventListener('visibilitychange', peek)
+async function readBudget() {
+  if (!S?.changes || U.tab !== 'trend' || !U.active || document.hidden) return
+  const { a, b } = S.changes
+  let seen = null
+  try { seen = await call('budget.read', { a, b }) } catch (e) { console.error(e) }
+  if (S.changes?.a !== a || S.changes.b !== b || JSON.stringify(seen) === JSON.stringify(U.budget)) return
+  U.budget = seen
+  if (U.tab === 'trend') still(drawBody)
+}
+setInterval(readBudget, 60000)
+document.addEventListener('visibilitychange', () => { peek(); readBudget() })
 
 function setTheme(m) {
   document.documentElement.dataset.theme = m.theme || 'light'
@@ -93,7 +104,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.[0]) takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
   if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 /** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */

@@ -218,6 +218,16 @@
     "closed": "Clôturé",
     "added": "Nouveau"
   },
+  "budget": {
+    "title": "Budget du foyer",
+    "days": "Du {from} au {to}",
+    "income": "Revenus",
+    "expense": "Dépenses",
+    "left": "Reste",
+    "over": "Dépensé en trop",
+    "note": "C’est ce qui est noté dans votre Budget du foyer. Rien n’est ajouté à votre patrimoine net.",
+    "read": "Lu le {date}"
+  },
   "look": {
     "go": "Voir pourquoi ça a changé",
     "busy": "Analyse en cours",
@@ -225,6 +235,7 @@
     "retry": "Réessayer",
     "stop": "Arrêter",
     "sent": "Seuls les noms et le sens de variation sont envoyés au modèle d’IA. Les montants ne sont pas envoyés.",
+    "sent_budget": "Seuls les noms, le sens de variation et le plus élevé des revenus ou des dépenses de votre Budget du foyer sont envoyés au modèle d’IA. Les montants ne sont pas envoyés.",
     "changed": "Les valeurs ont changé",
     "no_model": "Calculé sans IA",
     "best": "Plus forte hausse",
@@ -284,6 +295,11 @@
     },
     "stale": {
       "any": "Certaines valeurs datent un peu. Actualisez-les pour un patrimoine net plus juste."
+    },
+    "budget": {
+      "up": "Votre Budget du foyer indique plus de revenus que de dépenses sur ces mêmes jours.",
+      "down": "Votre Budget du foyer indique plus de dépenses que de revenus sur ces mêmes jours.",
+      "same": "Votre Budget du foyer indique autant de revenus que de dépenses sur ces mêmes jours."
     }
   },
   "panel": {

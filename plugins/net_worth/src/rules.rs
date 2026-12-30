@@ -294,7 +294,7 @@ impl Line<'_> {
         if !front.is_empty() {
             return (front, cut);
         }
-        let spans: Vec<Range<usize>> = self.scan.amounts.iter().map(|a| a.at.clone()).chain(self.scan.days.iter().map(|d| d.at.clone())).chain([0..from]).collect();
+        let spans: Vec<Range<usize>> = self.scan.amounts.iter().map(|a| a.at.clone()).chain(self.scan.days.iter().map(|d| d.at.clone())).chain(std::iter::once(0..from)).collect();
         let rest: String = self.text.chars().enumerate().map(|(i, c)| if spans.iter().any(|s| s.contains(&i)) { ' ' } else { c }).collect();
         (clean(&rest), cut)
     }

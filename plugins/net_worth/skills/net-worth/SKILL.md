@@ -12,7 +12,7 @@ description: Keep the user's net worth - what they hold in accounts, investments
 - **Spending and salary do not belong here.** Do not add them. Only what is left in an account counts.
 - **Something the user had all along and only now mentions**: when there are records already, add it with `existing`, so that it does not count as money saved.
 - **"What is my net worth?"**: call `net_worth_summary` and use only its numbers. When items are left out of the total, say which and why.
-- **"Why did it go down?"**: call `net_worth_changes` and use only its numbers. Name the biggest parts first. Do not explain a price with news or guesses. For the course over time, use `net_worth_history`.
+- **"Why did it go down?"**: call `net_worth_changes` and use only its numbers. Name the biggest parts first. Do not explain a price with news or guesses. When `household_budget` is there, add what the user wrote down for those days: income, spending and what was left. Say that it is what the household budget holds. Never add it to the net worth, and when it does not match the change, do not guess where the rest came from or went. For the course over time, use `net_worth_history`.
 - **Old values**: when a value in the answer is old, say from when it is, and offer to update it.
 - **No advice on what to buy, sell or switch to**, and no forecasts. Say what the numbers show and leave the choice to the user.
 - **The same item twice**: `add` leaves out an item with the same name, place, kind and currency and says so. Update the one that is there. Use `allow_duplicate` only when the user really has two.

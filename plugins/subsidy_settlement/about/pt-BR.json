@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "check": {
+      "title": "O que corrigir antes do portal",
+      "body": "Mostra, com o motivo, comprovantes que faltam ou se repetem, despesas fora do período e rubricas estouradas. Aponta o que conferir; quem decide o que é aceito é o órgão concedente."
+    },
+    "draft": {
+      "title": "Cole comprovantes e receba despesas",
+      "body": "A IA transforma o texto de notas fiscais e recibos em rascunhos de despesa. Compare com o original e adicione só o que escolher."
+    },
+    "report": {
+      "title": "Até a prestação de contas",
+      "body": "Suas despesas preenchem o resumo geral, o detalhe por data e o índice de comprovantes. Baixe em Excel para prestar contas."
+    }
+  },
+  "steps": {
+    "rules": {
+      "title": "Preencha projeto e orçamento e confirme os “Critérios”",
+      "body": "Cole as diretrizes e a IA encontra os critérios. Só são conferidos os que você comparar com as diretrizes e marcar com “Confirmar”."
+    },
+    "write": {
+      "title": "Cole o comprovante em “Adicionar por texto” e clique em “Ler”",
+      "body": "Pode colar vários de uma vez. Se forem muitas despesas, use “Lançamento em lote” com um arquivo Excel ou CSV."
+    },
+    "fix": {
+      "title": "Em “Conferência”, clique em “Corrigir” e resolva um a um",
+      "body": "O campo em questão abre na hora, e o número de “A conferir” cai a cada correção. O portal não é acessado: ao terminar, lance as despesas lá você mesmo."
+    }
+  },
+  "flow": {
+    "from": {
+      "terms": {
+        "title": "Orçamento aprovado e diretrizes",
+        "body": "Tabela do orçamento, condições de concessão"
+      },
+      "evidence": {
+        "title": "Despesas e comprovantes",
+        "body": "Texto colado, Excel, CSV, arquivos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Encontra despesas e critérios no texto"
+      },
+      "confirm": {
+        "title": "Você confere e adiciona"
+      },
+      "check": {
+        "title": "Encontra faltas e duplicidades pelos critérios confirmados"
+      }
+    },
+    "to": {
+      "fix": {
+        "title": "Lista do que corrigir",
+        "body": "Mostra o motivo e o campo a corrigir"
+      },
+      "report": {
+        "title": "Prestação de contas",
+        "body": "Os dados ficam só neste computador. Só o texto que você entrega à IA é enviado ao modelo de IA"
+      }
+    }
+  }
+}

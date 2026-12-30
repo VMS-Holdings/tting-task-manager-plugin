@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "check": {
+      "title": "Qué corregir antes de ir al portal",
+      "body": "Muestra, con su motivo, justificantes que faltan o se repiten, gastos fuera del periodo y partidas excedidas. Señala qué revisar; la entidad concedente decide qué se acepta."
+    },
+    "draft": {
+      "title": "Pegue justificantes y obtenga gastos",
+      "body": "La IA convierte el texto de facturas y recibos en borradores de gasto. Compárelos con el original y añada solo los que elija."
+    },
+    "report": {
+      "title": "Hasta la liquidación",
+      "body": "Con sus gastos se rellenan el resumen general, el detalle por fecha y el índice de justificantes. Descárguelos en Excel para la liquidación."
+    }
+  },
+  "steps": {
+    "rules": {
+      "title": "Indique proyecto y presupuesto, y confirme los «Criterios»",
+      "body": "Pegue las bases y la IA buscará los criterios. Solo se revisan los que usted compare con las bases y marque con «Confirmar»."
+    },
+    "write": {
+      "title": "Pegue el justificante en «Añadir con texto» y pulse «Leer»",
+      "body": "Pueden ser varios a la vez. Si tiene muchos gastos, use «Carga masiva» con un archivo de Excel o CSV."
+    },
+    "fix": {
+      "title": "En «Revisión», pulse «Corregir» y resuélvalos uno a uno",
+      "body": "Se abre directamente el campo afectado y la cifra de «Por revisar» baja al corregirlo. No se conecta al portal: cuando termine, registre allí los gastos usted."
+    }
+  },
+  "flow": {
+    "from": {
+      "terms": {
+        "title": "Presupuesto aprobado y bases",
+        "body": "Tabla de presupuesto, condiciones de concesión"
+      },
+      "evidence": {
+        "title": "Gastos y justificantes",
+        "body": "Texto pegado, Excel, CSV, archivos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Busca gastos y criterios en el texto"
+      },
+      "confirm": {
+        "title": "Usted los comprueba y los añade"
+      },
+      "check": {
+        "title": "Busca faltantes y duplicados con los criterios confirmados"
+      }
+    },
+    "to": {
+      "fix": {
+        "title": "Lista de correcciones",
+        "body": "Muestra el motivo y el campo que debe corregir"
+      },
+      "report": {
+        "title": "Liquidación",
+        "body": "Los datos se guardan solo en este equipo. Al modelo de IA solo se envía el texto que usted le confía"
+      }
+    }
+  }
+}

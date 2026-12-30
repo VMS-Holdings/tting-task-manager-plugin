@@ -1,0 +1,72 @@
+{
+  "icon": "file-check",
+  "screens": [
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "draft",
+      "title": "$t:screens.draft.title",
+      "body": "$t:screens.draft.body"
+    },
+    {
+      "image": "report",
+      "title": "$t:screens.report.title",
+      "body": "$t:screens.report.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-rules",
+      "title": "$t:steps.rules.title",
+      "body": "$t:steps.rules.body"
+    },
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-fix",
+      "title": "$t:steps.fix.title",
+      "body": "$t:steps.fix.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.terms.title",
+        "body": "$t:flow.from.terms.body"
+      },
+      {
+        "title": "$t:flow.from.evidence.title",
+        "body": "$t:flow.from.evidence.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.confirm.title"
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.fix.title",
+        "body": "$t:flow.to.fix.body"
+      },
+      {
+        "title": "$t:flow.to.report.title",
+        "body": "$t:flow.to.report.body"
+      }
+    ]
+  }
+}

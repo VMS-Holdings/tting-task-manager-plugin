@@ -1,6 +1,6 @@
 {
   "id": "sales_ledger",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,6 +36,16 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.month_sales",
+      "about": "Sales of one `month` (YYYY-MM) until today in one sum, without the sample: month, currency, until (the last day counted), count (sales and returns; 0: nothing was written down) and supply, in the smallest unit: without tax, with returns taken off on the day of the return."
+    },
+    {
+      "method": "share.receivables",
+      "about": "What customers owed at the end of one `day` (YYYY-MM-DD), without the sample: day, currency and `rows`, the largest first: id, name, balance with tax in the smallest unit (negative: paid ahead) and oldest (day of the oldest sale not paid in full, or null). Customers with a balance of 0 are left out."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The Business overview plugin can ask for a month's sales without tax, as one sum, and for what each customer owed on a day. Items, single sales, payments and contacts are not given, and neither is the sample.
+
 ## 0.1.0
 
 - First release. Paste order messages and deposit alerts, or pick a TXT or CSV file. AI finds the sales and the payments in them and matches your customers and items. You check the draft and put it in the ledger in one step, and can undo.

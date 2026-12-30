@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
 use crate::view::{Say, View};
-use crate::{book, day, db, draft, edit, look, reader, sample, tools};
+use crate::{book, day, db, draft, edit, look, others, reader, sample, tools};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -39,10 +39,10 @@ pub struct App {
     me: Weak<App>,
 }
 
-pub const METHODS: [&str; 31] = [
+pub const METHODS: [&str; 34] = [
     "state", "rev", "clock.set", "draft.save", "read", "read.stop", "draft.update", "draft.drop", "apply", "undo", "month.get", "month.check", "month.save", "month.delete",
     "none.set", "receivable.save", "receivable.delete", "stock.save", "stock.delete", "as_of.set", "item.set", "look", "look.keep", "todo.add", "todo.update", "todo.delete",
-    "settings.save", "summary", "table", "sample.load", "sample.clear",
+    "settings.save", "summary", "table", "sample.load", "sample.clear", "others.read", "others.take", "others.decline",
 ];
 
 fn span(args: &Value) -> i32 {
@@ -132,7 +132,7 @@ impl App {
             }
             Ok(Value::Null)
         })?;
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": &METHODS[..], "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change in one transaction.
@@ -163,7 +163,7 @@ impl App {
         let looks = lock(&self.looks);
         let more = json!({ "rev": db::rev(&c)?, "today": day::write(v.today), "this_month": day::month_of(v.today), "currency": v.money.cur, "places": v.money.places(), "currencies": CURRENCIES,
             "currency_fixed": book::has_amounts(&c)?, "old_days": v.old_days, "empty": v.known.is_empty(), "sample": { "on": on, "own": own }, "todos": edit::todos(&c)?, "look": look::kept(&c, &v)?,
-            "looking": looks.now.contains(&v.month), "look_failed": looks.failed.contains(&v.month), "draft": draft::shown(&v, &c, &draft::kept(&c)?)?,
+            "looking": looks.now.contains(&v.month), "look_failed": looks.failed.contains(&v.month), "draft": draft::shown(&v, &c, &draft::kept(&c)?)?, "others": others::of(&v, &c)?.json(), "from": others::origins(&v, &c)?,
             "undo": if undo.is_null() { Value::Null } else { json!({ "month": undo["month"] }) } });
         for (k, x) in more.as_object().into_iter().flatten() {
             out[k] = x.clone();
@@ -318,6 +318,18 @@ impl App {
                 let c = self.db()?;
                 Ok(json!({ "text": self.view(&c, month)?.table(&c, &s(args, "what"), span(args))? }))
             }
+            "others.read" => {
+                let c = self.db()?;
+                let month = self.view(&c, month)?.month;
+                others::refresh(self, &month)?;
+                Ok(json!({ "month": month, "others": others::of(&self.view(&c, Some(&month))?, &c)?.json() }))
+            }
+            "others.take" => self.change(month, |v, c| others::take(v, c, args)),
+            "others.decline" => self.change(month, |v, c| {
+                others::decline(c, &v.month, &s(args, "list"), args["on"] == true)?;
+                db::bump(c)?;
+                Ok(json!({}))
+            }),
             "sample.load" => self.change(None, |v, c| sample::load(c, &v.say, &v.money, v.today).map(|_| json!({}))),
             "sample.clear" => self.change(None, |v, c| sample::clear(c, &v.money).map(|_| json!({}))),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),

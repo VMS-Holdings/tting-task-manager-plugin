@@ -23,6 +23,7 @@ mod report;
 mod rpc;
 mod sales;
 mod sample;
+mod share;
 mod state;
 mod statement;
 #[cfg(test)]

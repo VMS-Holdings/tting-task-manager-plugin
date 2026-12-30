@@ -22,6 +22,7 @@ mod roster;
 mod rpc;
 mod sample;
 mod say;
+mod share;
 mod slip;
 mod state;
 mod table;

@@ -96,7 +96,8 @@
     "old_days": "Old receivables",
     "days": "{n} days",
     "lines": "Lines: {n}, total {amount}",
-    "more": "{n} more"
+    "more": "{n} more",
+    "take": "Add plugin values to {month}"
   },
   "sample": {
     "sales": "Desks|Chairs|Lamps",
@@ -271,6 +272,38 @@
     "back": "Edit text",
     "fix_first": "Some things need fixing. Check the marked spots."
   },
+  "from": {
+    "title": "Available from other plugins",
+    "plugin": {
+      "sales_ledger": "Sales ledger",
+      "payroll": "Payroll"
+    },
+    "line": {
+      "sales": "Sales (Sales ledger)",
+      "labor": "Pay (Payroll)"
+    },
+    "about": {
+      "sales": "Without tax. Returns are taken off in the month of the return.",
+      "receivables": "Still unpaid, with tax included.",
+      "labor": "Gross pay before tax and insurance are taken off. Costs that are not in Payroll, such as the employer’s share of social insurance, are not included."
+    },
+    "until": "Up to {date}",
+    "own": "You entered a value yourself. Which one should be used?",
+    "none": "You marked this as none this month. Which one should be used?",
+    "keep": "Keep mine",
+    "use": "Use this value",
+    "goes": "These lines will be replaced. Lines you uncheck will stay.",
+    "again": "The value added earlier has changed.",
+    "read_on": "{name} is not answering, so this is what it said on {date}.",
+    "declined": "{n, plural, one {# value where you kept yours} other {# values where you kept yours}}",
+    "why": {
+      "open": "The {month} payroll is not finalized yet. Finalize it in Payroll to add it here.",
+      "one_person": "Only one person was paid in {month}. The total would be that person’s pay, so it is not shown.",
+      "currency": "{name} uses {theirs} and this uses {ours}. Values in another currency are not added."
+    },
+    "came": "From {name}",
+    "came_part": "Partly from {name}"
+  },
   "pl": {
     "span": "Period",
     "span_n": "{n, plural, one {# month} other {# months}}",
@@ -400,6 +433,8 @@
     "busy": "Still reading. Try again when it's done.",
     "storage": "Couldn't save to this computer. Try again.",
     "failed": "Something went wrong. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "others_changed": "The values changed in the meantime. Please check again.",
+    "choose": "Choose which value to use first."
   }
 }

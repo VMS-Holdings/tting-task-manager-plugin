@@ -1,7 +1,8 @@
 //! Which sales the money received has paid. The balance does not depend on this: it only tells whose balance it is.
 use crate::cx::Cx;
 use crate::rpc::{Out, user};
-use crate::{day, db};
+use crate::{day, db, sample};
+use chrono::NaiveDate;
 use rusqlite::params;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -129,14 +130,25 @@ impl Deals {
 
 /// Every customer's book, or one's. `without`: as if this payment had not been made.
 pub fn books(cx: &Cx, only: Option<i64>, without: Option<i64>) -> Out<HashMap<i64, Book>> {
+    read(cx, only, without, None)
+}
+
+/// Every customer's book as it stood at the end of a day, without the sample.
+pub fn books_on(cx: &Cx, on: NaiveDate) -> Out<HashMap<i64, Book>> {
+    read(cx, None, None, Some(on))
+}
+
+fn read(cx: &Cx, only: Option<i64>, without: Option<i64>, on: Option<NaiveDate>) -> Out<HashMap<i64, Book>> {
+    let until = on.map_or("9999".into(), day::write);
+    let (real, own) = if on.is_some() { (format!("{} IS NOT TRUE", sample::GOING), "sample = 0") } else { ("TRUE".into(), "TRUE") };
     let whose = |column: &str| if only.is_some() { format!("{column} = ?1") } else { "?1 IS NULL".into() };
     let mut all: HashMap<i64, Deals> = HashMap::new();
-    let sql = format!("SELECT id, opening, opening_date, term_kind, term_days FROM customers WHERE {}", whose("id"));
+    let sql = format!("SELECT id, opening, opening_date, term_kind, term_days FROM customers WHERE {} AND {own}", whose("id"));
     let mut st = cx.c.prepare_cached(&sql)?;
     let mut rows = st.query([only])?;
     while let Some(r) = rows.next()? {
         let deals = all.entry(r.get(0)?).or_default();
-        let (Some(opening), Some(date)) = (r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?) else { continue };
+        let (Some(opening), Some(date)) = (r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?.filter(|d| *d <= until)) else { continue };
         if opening < 0 {
             deals.coins.push(Coin { date, payment_id: None, to: None, left: -opening });
         } else if opening > 0 {
@@ -144,9 +156,9 @@ pub fn books(cx: &Cx, only: Option<i64>, without: Option<i64>) -> Out<HashMap<i6
             deals.dues.push(Due { kind: "opening", sale_id: None, seq: 0, date, due, total: opening, left: opening, days: 0 });
         }
     }
-    let sql = format!("SELECT customer_id, id, date, seq, due, total, origin_id FROM sales WHERE {} ORDER BY date, seq", whose("customer_id"));
+    let sql = format!("SELECT customer_id, id, date, seq, due, total, origin_id FROM sales WHERE {} AND date <= ?2 AND {real} ORDER BY date, seq", whose("customer_id"));
     let mut st = cx.c.prepare_cached(&sql)?;
-    let mut rows = st.query([only])?;
+    let mut rows = st.query(params![only, until])?;
     while let Some(r) = rows.next()? {
         let (Some(deals), total) = (all.get_mut(&r.get(0)?), r.get::<_, i64>(5)?) else { continue };
         let date = r.get(2)?;
@@ -156,9 +168,9 @@ pub fn books(cx: &Cx, only: Option<i64>, without: Option<i64>) -> Out<HashMap<i6
             deals.coins.push(Coin { date, payment_id: None, to: r.get(6)?, left: -total });
         }
     }
-    let sql = format!("SELECT customer_id, id, date, amount, sale_id FROM payments WHERE {} AND id IS NOT ?2 ORDER BY date, id", whose("customer_id"));
+    let sql = format!("SELECT customer_id, id, date, amount, sale_id FROM payments WHERE {} AND id IS NOT ?2 AND date <= ?3 AND {real} ORDER BY date, id", whose("customer_id"));
     let mut st = cx.c.prepare_cached(&sql)?;
-    let mut rows = st.query(params![only, without])?;
+    let mut rows = st.query(params![only, without, until])?;
     while let Some(r) = rows.next()? {
         let (Some(deals), amount) = (all.get_mut(&r.get(0)?), r.get::<_, i64>(3)?) else { continue };
         let date = r.get(2)?;
@@ -168,7 +180,7 @@ pub fn books(cx: &Cx, only: Option<i64>, without: Option<i64>) -> Out<HashMap<i6
             (deals.back, deals.last_back) = (deals.back - amount, date);
         }
     }
-    let today = day::write(cx.today);
+    let today = day::write(on.unwrap_or(cx.today));
     Ok(all.into_iter().map(|(id, deals)| (id, deals.fill(&today))).collect())
 }
 

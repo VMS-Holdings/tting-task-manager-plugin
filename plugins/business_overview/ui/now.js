@@ -5,9 +5,9 @@ const listOf = (items) => new Intl.ListFormat(lang).format(items)
 const putBtn = (extra) => btn(t('now.put'), openInput, 'small', extra)
 
 function drawNow() {
-  if (S.empty) return put('body', drawFirst())
+  if (S.empty) return put('body', othersCard(), drawFirst())
   put('body',
-    h('div', { class: 'five' }, S.cards.map(metricCard)), bandCard(),
+    h('div', { class: 'five' }, S.cards.map(metricCard)), othersCard(), bandCard(),
     h('div', { class: 'pair' }, signalCard(), h('div', { class: 'stack' }, lookCard(), todoCard())))
 }
 const drawFirst = () => h('section', { class: 'first' },
@@ -56,6 +56,7 @@ function metricCard(c) {
     c.labor_rate != null && t('now.labor_rate', { rate: percent(c.labor_rate) }),
     c.people != null && t('now.people', { n: c.people }),
     c.left_out > 0 && t('now.left_out', { n: c.left_out }),
+    cameFrom(c.id),
   ].filter(Boolean).join(' · ')
   if (c.amount == null) return h('div', { class: 'metric', 'data-card': c.id }, h('span', { class: 'what' }, name), h('strong', { class: 'none' }, t('now.missing')), about && h('span', { class: 'hint' }, about), putBtn({ 'data-key': `put-${c.id}` }), barsOf(name, c.bars))
   const text = money(c.amount)

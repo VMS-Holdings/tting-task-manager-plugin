@@ -5,7 +5,7 @@ use crate::app::App;
 use crate::book::{self, GROUPS, Line, List, NAME_MAX, Owed, PRODUCT_MAX, Stock};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use crate::view::{Say, View};
-use crate::{day, db, edit, look, sample};
+use crate::{day, db, edit, look, others, sample};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -17,6 +17,7 @@ const OWED: &str = "business_overview_receivables";
 const STOCK: &str = "business_overview_stock";
 const TODOS: &str = "business_overview_todos";
 const LOOK: &str = "business_overview_look";
+const FROM: &str = "business_overview_from_plugins";
 const EDIT: &str = "business_overview_edit";
 /// Names on a card, and candidates in an answer.
 const NAMED: usize = 5;
@@ -32,13 +33,14 @@ struct Act {
     asks: bool,
 }
 
-const ACTS: [Act; 15] = [
+const ACTS: [Act; 16] = [
     Act { name: "put_amounts", does: "Puts in one group of a month's amounts, the number of employees, or that the group is not there this month (`none`). When the group is there already, nothing is put in without `merge`: the answer tells what is there.", needs: &["month"], may: &["group", "lines", "none", "people", "merge"], asks: false },
     Act { name: "replace_amounts", does: "Takes the place of all lines of the group in that month.", needs: &["month", "group", "lines"], may: &[], asks: true },
     Act { name: "put_receivables", does: "Puts in what customers owe as of a day. The same rule about `merge`.", needs: &["customers"], may: &["month", "as_of", "merge"], asks: false },
     Act { name: "replace_receivables", does: "Takes the place of all receivables of that month.", needs: &["customers"], may: &["month", "as_of"], asks: true },
     Act { name: "put_stock", does: "Puts in the stock as of a day. The same rule about `merge`.", needs: &["products"], may: &["month", "as_of", "merge"], asks: false },
     Act { name: "replace_stock", does: "Takes the place of the whole stock of that month.", needs: &["products"], may: &["month", "as_of"], asks: true },
+    Act { name: "take_from_plugins", does: "Puts in values that business_overview_from_plugins showed.", needs: &["month", "values"], may: &[], asks: true },
     Act { name: "edit_line", does: "Corrects one line. Give only what changes: `new_name`, `amount`, and for receivables `balance`, `oldest`, for stock `quantity`, `price`.", needs: &["list", "name"], may: &["month", "group", "new_name", "amount", "balance", "oldest", "quantity", "price"], asks: true },
     Act { name: "set_items", does: "Sets safety stock and what is not stock, for every month.", needs: &["items"], may: &[], asks: false },
     Act { name: "delete", does: "Removes lines by `names`, a `group`, a whole `list`, or everything of the month with the list `all`.", needs: &["month", "list"], may: &["group", "names"], asks: true },
@@ -73,6 +75,7 @@ fn props() -> Value {
         "as_of": text("YYYY-MM-DD of the balance, inside the month. Without it, the end of `month` or today."),
         "customers": list(schema(json!({ "name": text("Customer."), "balance": num("What is still owed. Negative when it was paid ahead."), "oldest": text("YYYY-MM-DD of the oldest part that is not paid yet.") }), &["name", "balance"]), "One line for each customer."),
         "products": list(schema(json!({ "name": text("Product."), "quantity": num("Can be negative."), "price": num("Paid for one."), "amount": num("Only when the table has an amount apart from quantity by price."), "safety_stock": num("The least that should be there."), "not_stock": { "type": "boolean", "description": "A service, delivery or anything else that is not kept on a shelf." } }), &["name", "quantity"]), "One line for each product."),
+        "values": list(schema(json!({ "value": { "type": "string", "enum": others::SOURCES.map(|x| x.list) }, "stays": { "type": "array", "items": { "type": "string" }, "description": "Needed when `yours` is not null: names of its lines that stay next to the value. Empty: the value takes the place of all of them. Ask the user which." } }), &["value"]), "Values from other plugins."),
         "list": { "type": "string", "enum": ["amounts", "receivables", "stock", "all"], "description": "`all` only for `delete`." },
         "name": text("Name of the line as it is now."),
         "names": list(json!({ "type": "string" }), "Names of the lines."),
@@ -121,6 +124,7 @@ pub fn list(outside: bool) -> Vec<Value> {
         read(TODOS, "Things to do, the open ones first.", json!({})),
     ];
     if !outside {
+        out.push(read(FROM, "What the user's Sales ledger and Payroll plugins know about a month: sales, receivables and gross pay that are not in it yet or differ. Nothing is put in by looking. `yours`: what the user wrote here instead.", json!({ "month": month })));
         out.push(json!({ "name": LOOK, "description": "Looks at a month with the app's AI model: a summary, the likely reasons, and up to three things to do first. The result stays on the screen too. Can take a minute.", "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]) }));
     }
     out.push(edit);
@@ -691,14 +695,73 @@ fn clear_sample<'a>(v: &'a View, c: &Connection) -> Out<Plan<'a>> {
     Ok(Plan { title: v.say.t("card.clear_sample", &[]), rows, stamp: stamp((&months, own)), work })
 }
 
+const COUNTED: [(&str, &str); 3] = [
+    ("sales", "Without tax, returns taken off."),
+    ("receivables", "With tax, still owed at the end of the day in `until`."),
+    ("labor", "Gross pay before deductions, without costs the payroll does not have, such as the employer's share of social insurance."),
+];
+
+fn from_plugins(app: &App, month: Option<&str>) -> Rpc {
+    let c = app.db()?;
+    let month = app.view(&c, month)?.month;
+    others::refresh(app, &month)?;
+    let v = app.view(&c, Some(&month))?;
+    let found = others::of(&v, &c)?.json();
+    let counted = |list: &Value| COUNTED.iter().find(|x| *list == x.0).map(|x| x.1);
+    let plain = |x: &Value| x.as_i64().map_or(Value::Null, |n| v.money.plain(n));
+    let lines = |rows: &Value| rows.as_array().into_iter().flatten().map(|r| json!({ "name": r["name"], "amount": plain(&r["amount"]) })).collect::<Vec<_>>();
+    let one = |o: &Value| {
+        let yours = (o["asks"] == true).then(|| json!({ "sum": plain(&o["now"]), "lines": lines(&o["own"]), "said_none": o["none"] }));
+        json!({ "value": o["list"], "plugin": o["plugin"], "amount": plain(&o["sum"]), "counted": counted(&o["list"]), "until": o["until"], "customers": (o["list"] == "receivables").then(|| lines(&o["rows"])),
+            "yours": yours, "user_chose_own_value": o["declined"], "no_answer_now_read_on": o["read_on"] })
+    };
+    let values: Vec<Value> = found["offers"].as_array().into_iter().flatten().map(one).collect();
+    done(format!("{} values to put in for {month}.", values.len()), json!({ "month": month, "currency": v.money.cur, "values": values, "not_given": found["notes"] }))
+}
+
+fn take_from_plugins<'a>(v: &View, app: &'a App, c: &Connection, args: &Value) -> Out<Plan<'a>> {
+    let month = month_of(v, args, "month")?.ok_or_else(|| tell("`month` is needed."))?;
+    let lang = v.say.lang.clone();
+    let v = app.view_in(c, Some(&month), &lang)?;
+    let found = others::of(&v, c)?;
+    let (mut rows, mut values) = (vec![], vec![]);
+    for x in many(args, "values", others::SOURCES.len())? {
+        let list = s(x, "value");
+        let offer = found.offers.iter().find(|o| o.source.list == list).ok_or_else(|| tell(format!("There is no `{list}` to put in for {month}. Call {FROM} first.")))?;
+        if offer.asks() && !x["stays"].is_array() {
+            let own: Vec<String> = offer.own.iter().take(30).map(|o| format!("\"{}\" {}", o.name, v.money.plain(o.amount))).collect();
+            let own = if own.is_empty() { "the user said the month has none".into() } else { own.join(", ") };
+            return Err(tell(format!("{month} has `{list}` of the user's own: {own}. Nothing was put in. Ask the user which to use, then name the lines that stay in `stays`.")));
+        }
+        let names: Vec<&str> = x["stays"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let stay = names.iter().map(|n| find(&offer.own, n, |o| &o.name).map(|o| o.key.clone())).collect::<Out<Vec<String>>>()?;
+        let what = book::group(&list).map_or_else(|| v.say.t("metric.receivables", &[]), |g| v.say.group(g));
+        let after = v.money.show(offer.after(&stay));
+        rows.push((format!("{what} ({})", v.say.t(&format!("from.plugin.{}", offer.source.plugin), &[])), offer.now.map_or(after.clone(), |n| format!("{} → {after}", v.money.show(n)))));
+        let gone: Vec<String> = offer.own.iter().filter(|o| o.same_name || !stay.contains(&o.key)).map(|o| o.name.clone()).collect();
+        if !gone.is_empty() {
+            rows.push((v.say.t("card.gone", &[]), named(&v.say, &gone)));
+        }
+        values.push(json!({ "list": list, "stamp": offer.stamp(), "stay": stay }));
+    }
+    let title = v.say.t("card.take", &[("month", v.say.month(&month))]);
+    let mark = stamp(json!(values).to_string());
+    let work: Work = Box::new(move |c| {
+        others::take(&v, c, &json!({ "values": values }))?;
+        done(format!("{} values put into {month}.", values.len()), json!({ "month": month, "values": values.iter().map(|x| &x["list"]).collect::<Vec<_>>() }))
+    });
+    Ok(Plan { title, rows, stamp: mark, work })
+}
+
 /// What an action would do now. The card is in the language of `v`, the one the person reads.
-fn plan<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<(&'static Act, Plan<'a>)> {
+fn plan<'a>(app: &'a App, v: &'a View, c: &Connection, args: &Value) -> Out<(&'static Act, Plan<'a>)> {
     let name = args["action"].as_str().unwrap_or_default();
     let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
     let plan = match act.name {
         "put_amounts" | "replace_amounts" => put_amounts(v, c, args, act.asks)?,
         "put_receivables" | "replace_receivables" => put_owed(v, c, args, act.asks)?,
         "put_stock" | "replace_stock" => put_stock(v, c, args, act.asks)?,
+        "take_from_plugins" => take_from_plugins(v, app, c, args)?,
         "edit_line" => edit_line(v, c, args)?,
         "set_items" => set_items(v, c, args)?,
         "delete" => delete(v, c, args)?,
@@ -760,9 +823,10 @@ fn overview(app: &App, v: &View, c: &Connection) -> Rpc {
         let acts: Vec<Value> = look["acts"].as_array().into_iter().flatten().map(|a| json!({ "title": a["title"], "why": a["why"], "do": a["do"] })).collect();
         json!({ "summary": look["summary"], "acts": acts, "numbers_changed_since": look["old"] })
     };
+    let from: Map<String, Value> = others::origins(v, c)?.as_object().into_iter().flatten().map(|(list, x)| (list.clone(), x["plugin"].clone())).collect();
     let result = json!({ "month": v.month, "in_progress": v.in_progress(), "months_with_data": v.known, "currency": v.money.cur, "metrics": metrics, "profit": profit, "missing": pr["missing"], "people": v.now().people,
         "signals": st["signals"].as_array().into_iter().flatten().map(|s| json!({ "kind": s["kind"], "text": s["text"], "more": s["more"] })).collect::<Vec<_>>(),
-        "last_look": look, "settings": { "currency": v.money.cur, "old_days": v.old_days }, "sample": sample::count(c)?.0 });
+        "from_plugins": from, "last_look": look, "settings": { "currency": v.money.cur, "old_days": v.old_days }, "sample": sample::count(c)?.0 });
     done(if v.known.is_empty() { "There is no data yet.".into() } else { app.summary(c, v)? }, result)
 }
 
@@ -865,13 +929,17 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
             let list = edit::todos(&c)?;
             return done(format!("{} to-dos, {} open.", list.len(), list.iter().filter(|t| t["done"] == false).count()), json!({ "todos": list }));
         }
+        FROM if !outside => {
+            let month = month("month")?;
+            return from_plugins(app, month.as_deref());
+        }
         LOOK if !outside => return look_at(app, &app.view(&c, month("month")?.as_deref())?, &c),
         EDIT => {}
         _ => return Err(tell(format!("unknown tool: {name}"))),
     }
     let tx = c.transaction()?;
     let v = app.view(&tx, None)?;
-    let (act, plan) = plan(&v, &tx, args)?;
+    let (act, plan) = plan(app, &v, &tx, args)?;
     if act.asks && outside {
         return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
     }
@@ -904,7 +972,7 @@ pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     }
     let c = app.db()?;
     let v = app.view_in(&c, None, lang)?;
-    let (_, plan) = plan(&v, &c, args).map_err(|e| worded(app, e))?;
+    let (_, plan) = plan(app, &v, &c, args).map_err(|e| worded(app, e))?;
     let rows: Vec<Value> = plan.rows.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect();
     Ok(json!({ "title": plan.title, "rows": rows, "stamp": plan.stamp }))
 }

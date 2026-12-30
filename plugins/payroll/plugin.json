@@ -1,6 +1,6 @@
 {
   "id": "payroll",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,6 +36,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.month_pay",
+      "about": "What the finalized payroll of one `month` (YYYY-MM, the month worked, not the pay day) came to, without the sample: month, currency (always KRW), state and pay. `pay` is the gross pay of everyone in one sum, before tax and insurance are taken off, without the employer's share of social insurance. It is null unless `state` is closed. The other states: open (not finalized yet), one_person (only one person was paid, so the sum would be that person's pay) and none (no payroll). No names, no single pay, no number of people."
+    }
+  ],
   "requires": {
     "plugins": [
       {

@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "check": {
+      "title": "À corriger avant la saisie sur le portail",
+      "body": "Justificatif absent ou utilisé deux fois, dépense hors période, budget dépassé : chaque point s’affiche avec son motif. L’outil signale ce qui est à vérifier. La prise en charge est décidée par le financeur."
+    },
+    "draft": {
+      "title": "Un justificatif collé devient une dépense",
+      "body": "L’IA transforme le texte d’une facture ou d’un reçu en brouillon de dépense. Comparez-le au texte d’origine, puis n’ajoutez que ce que vous choisissez."
+    },
+    "report": {
+      "title": "Un bilan prêt d’un seul coup",
+      "body": "Vos dépenses remplissent le récapitulatif, le détail par date et l’index des justificatifs. Téléchargez le tout en Excel pour votre bilan."
+    }
+  },
+  "steps": {
+    "rules": {
+      "title": "Indiquez le projet et le budget, puis validez les « Règles »",
+      "body": "Collez le règlement : l’IA y cherche les règles. Seules celles que vous comparez puis validez avec « Valider » servent au contrôle."
+    },
+    "write": {
+      "title": "Dans « Depuis un texte », collez le justificatif et cliquez sur « Lire »",
+      "body": "Vous pouvez en coller plusieurs. Pour un grand nombre de dépenses, passez par « Import groupé » avec un fichier Excel ou CSV."
+    },
+    "fix": {
+      "title": "Dans « Contrôle », cliquez sur « Corriger » et réglez les points un à un",
+      "body": "Le champ concerné s’ouvre directement et le nombre de points à vérifier diminue. L’outil ne se connecte pas au portail : saisissez-y vos dépenses une fois tout corrigé."
+    }
+  },
+  "flow": {
+    "from": {
+      "terms": {
+        "title": "Budget approuvé et règlement",
+        "body": "Tableau du budget, conditions d’octroi"
+      },
+      "evidence": {
+        "title": "Dépenses et justificatifs",
+        "body": "Texte collé, Excel, CSV, fichiers"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Repérer dépenses et règles dans le texte"
+      },
+      "confirm": {
+        "title": "Vérifier et ajouter soi-même"
+      },
+      "check": {
+        "title": "Chercher oublis et doublons avec les règles validées"
+      }
+    },
+    "to": {
+      "fix": {
+        "title": "Liste des corrections",
+        "body": "Avec le motif et le champ à corriger"
+      },
+      "report": {
+        "title": "Bilan",
+        "body": "Vos données restent sur cet ordinateur. Seuls les textes confiés à l’IA sont envoyés au modèle"
+      }
+    }
+  }
+}

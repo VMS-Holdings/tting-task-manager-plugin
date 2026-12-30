@@ -127,6 +127,31 @@
     "last": "Mes pasado: {amount}",
     "saved": "Presupuesto guardado"
   },
+  "planned": {
+    "title": "{n, plural, one {# pago de suscripción sin anotar} many {# pagos de suscripciones sin anotar} other {# pagos de suscripciones sin anotar}}",
+    "left": "Quedarán {amount} después de pagar",
+    "over": "Te pasarás {amount} del presupuesto después de pagar",
+    "unsure": "{n, plural, one {# pago ({amount}) parece ya anotado y no se cuenta. Revísalo en la lista} many {# pagos ({amount}) parecen ya anotados y no se cuentan. Revísalos en la lista} other {# pagos ({amount}) parecen ya anotados y no se cuentan. Revísalos en la lista}}",
+    "written": "{n, plural, one {No se cuenta # pago ya anotado} many {No se cuentan # pagos ya anotados} other {No se cuentan # pagos ya anotados}}"
+  },
+  "offers": {
+    "title": "Para anotar",
+    "panel": "Anotar en el presupuesto",
+    "take": "Anotar",
+    "skip": "Descartar",
+    "skip_all": "{n, plural, one {Descartar todo (#)} many {Descartar todo (#)} other {Descartar todo (#)}}",
+    "skipped": "{n, plural, one {# elemento descartado} many {# elementos descartados} other {# elementos descartados}}",
+    "more": "{n, plural, one {Ver # más} many {Ver # más} other {Ver # más}}",
+    "same": "Es el mismo",
+    "apart": "Es otro",
+    "twin": "¿Es lo mismo que este registro? {entry}",
+    "no_amount": "El importe lo escribes tú",
+    "other": "{n, plural, one {{name}: # elemento en otra moneda no incluido} many {{name}: # elementos en otra moneda no incluidos} other {{name}: # elementos en otra moneda no incluidos}}",
+    "read_on": "{name}: ahora no responde; estos datos son del {date}",
+    "from_subscriptions": "Suscripciones",
+    "from_quotes_invoices": "Presupuestos y facturas",
+    "from_grocery_list": "Lista de la compra"
+  },
   "cats": {
     "title": "Gasto por categoría"
   },
@@ -277,6 +302,7 @@
     "nothing": "Elige qué registros guardar",
     "gone": "Este registro ya se borró",
     "currency": "Esta moneda no está disponible",
-    "currency_fixed": "No se puede cambiar la moneda: ya hay registros o presupuestos"
+    "currency_fixed": "No se puede cambiar la moneda: ya hay registros o presupuestos",
+    "offer_taken": "Esto ya está anotado"
   }
 }

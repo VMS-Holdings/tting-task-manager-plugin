@@ -2,7 +2,7 @@
 /** What the server says about the month on the screen. */
 let S = null
 /** What only the screen knows. */
-const U = { month: null, filter: null, preview: null, reading: null, looking: false, saving: false, boxError: null, fresh: new Set(), active: true }
+const U = { month: null, filter: null, preview: null, reading: null, looking: false, saving: false, boxError: null, fresh: new Set(), active: true, asked: new Set(), allOffers: false }
 let turn = 0
 
 function draw() {
@@ -24,6 +24,7 @@ async function load() {
   draw()
   byId('app').hidden = false
   if (begin) { grow(); if (S.empty) box.focus() }
+  if (!U.asked.has(S.month.month)) readOffers()
 }
 /** Goes on with what was being written. A reading begun before this screen opened is waited for. */
 function resume(begin) {
@@ -54,7 +55,7 @@ async function peek() {
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
-document.addEventListener('visibilitychange', peek)
+document.addEventListener('visibilitychange', () => { peek(); readOffers() })
 
 function setTheme(m) {
   document.documentElement.dataset.theme = m.theme || 'light'
@@ -82,7 +83,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.[0]) takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
   if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  if (m.kind === 'active') { U.active = m.active !== false; peek(); readOffers() }
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeComposer()

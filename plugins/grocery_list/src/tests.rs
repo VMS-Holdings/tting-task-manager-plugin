@@ -1105,3 +1105,26 @@ fn keeps_the_language_for_the_other_process() {
     let other = App::alone(dir, Path::new(env!("CARGO_MANIFEST_DIR")));
     assert_eq!((other.env().lang, other.model(), listed(&other)), ("ko".into(), "m".into(), vec!["우유".to_string()]));
 }
+
+#[test]
+fn other_plugins_get_what_was_bought_in_one_month_without_the_sample() {
+    let app = App::test("ko");
+    let month = |month: &str| call(&app, "share.bought", json!({ "month": month }))["rows"].clone();
+    call(&app, "sample.load", json!({}));
+    assert_eq!(month("2026-12"), json!([]));
+    call(&app, "sample.clear", json!({}));
+    bought(&app, "두부", &["2026-11-30", "2026-12-20"]);
+    call(&app, "add.items", json!({ "items": [{ "name": "우유" }, { "name": "계란" }] }));
+    let milk = find(&app, "우유")["id"].clone();
+    call(&app, "buy", json!({ "ids": [milk] }));
+    call(&app, "bought.hide", json!({}));
+    let rows = month("2026-12");
+    assert_eq!(column(&rows, "name"), ["두부", "우유"], "not what is still to buy");
+    assert_eq!(rows[1], json!({ "id": format!("{milk}:2026-12-29"), "name": "우유", "date": "2026-12-29" }));
+    call(&app, "unbuy", json!({ "id": milk }));
+    assert_eq!(column(&month("2026-12"), "name"), ["두부"]);
+    at(&app, "2026-12-30T09:00");
+    call(&app, "buy", json!({ "ids": [milk] }));
+    assert_eq!(month("2026-12")[1]["id"], format!("{milk}:2026-12-30"), "another purchase");
+    assert_eq!(fails(&app, "share.bought", json!({ "month": "12월" })), "error.failed");
+}

@@ -71,9 +71,9 @@ pub struct App {
     pub reminding: AtomicBool,
 }
 
-pub const METHODS: [&str; 23] = [
+pub const METHODS: [&str; 24] = [
     "state", "rev", "clock.set", "find", "find.stop", "draft.save", "line.take", "file.read", "sum", "subs.save", "subs.undo", "subs.update", "subs.delete", "subs.decide",
-    "subs.undecide", "subs.usage", "review.run", "review.stop", "currency.set", "rates.save", "sample.text", "sample.load", "sample.clear",
+    "subs.undecide", "subs.usage", "review.run", "review.stop", "currency.set", "rates.save", "sample.text", "sample.load", "sample.clear", "share.month_payments",
 ];
 
 impl App {
@@ -374,6 +374,14 @@ impl App {
             "sample.text" => Ok(json!({ "text": sample::text(&self.money(&self.db()?)?, &self.env().texts, self.today()) })),
             "sample.load" => self.write(|c| sample::load(c, &self.money(c)?, &self.env().texts, self.today()).map(|_| Value::Null)),
             "sample.clear" => self.write(|c| Ok(json!({ "n": sample::clear(c)? }))),
+            "share.month_payments" => {
+                let month = s(args, "month");
+                let (first, last) = day::month(&month).ok_or_else(|| user("bad.date"))?;
+                let book = self.book(&self.db()?)?;
+                let row = |p: &subs::Payment| json!({ "id": format!("{}:{}", p.sub.id, day::write(p.date)), "name": p.sub.name, "date": day::write(p.date), "amount": p.sub.amount, "currency": p.sub.currency });
+                let rows: Vec<Value> = book.payments(first, last).iter().filter(|p| !p.sub.sample).map(row).collect();
+                Ok(json!({ "month": month, "rows": rows }))
+            }
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

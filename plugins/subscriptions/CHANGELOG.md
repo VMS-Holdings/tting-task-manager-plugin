@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Other plugins can read one month's payments with name, day and amount, when they ask for it at installation. Household budget is the first. They cannot change anything.
+
 ## 0.1.1
 
 - Says in its manifest what other plugins, such as Calendar, may read from it. Nothing changes on the screen.

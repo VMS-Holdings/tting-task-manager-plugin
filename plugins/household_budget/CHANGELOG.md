@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Subscription payments of the month that are not written down yet are shown next to what is left of the budget, when the Subscriptions plugin is installed too. Payments you already wrote are not counted twice, and when it is not clear whether an entry is the same payment, you are asked.
+- Subscription payments, money received in Quotes and Invoices, and what you bought in Grocery list are offered as entries. Nothing is saved until you press. An offer you put in does not come back unless you undo or delete its entry, and you can clear the ones you do not need.
+- The app's AI can show these offers and put them in when you ask.
+
 ## 0.1.1
 
 - Other plugins can read what one month's income and spending add up to, when they ask for it at installation. Savings goals is the first. They cannot read or change single entries.

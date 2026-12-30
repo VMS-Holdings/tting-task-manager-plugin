@@ -1,6 +1,6 @@
 {
   "id": "quotes_invoices",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "share.received",
+      "about": "Money received in one `month` (YYYY-MM) until today, without samples. `rows`: id, name of the client, date, amount after the fee in the smallest unit, currency."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

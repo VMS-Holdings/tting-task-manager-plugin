@@ -127,6 +127,31 @@
     "last": "지난달 {amount}",
     "saved": "예산을 저장했어요"
   },
+  "planned": {
+    "title": "{n, plural, other {아직 안 적은 구독료 #건}}",
+    "left": "내고 나면 {amount} 남아요",
+    "over": "내고 나면 예산을 {amount} 넘겨요",
+    "unsure": "{n, plural, other {이미 적은 기록 같은 #건({amount})은 뺐어요. 후보에서 확인해 주세요}}",
+    "written": "{n, plural, other {이미 적은 구독료 #건은 뺐어요}}"
+  },
+  "offers": {
+    "title": "가계부에 넣을 후보",
+    "panel": "후보를 기록으로 넣기",
+    "take": "넣기",
+    "skip": "치우기",
+    "skip_all": "{n, plural, other {#건 모두 치우기}}",
+    "skipped": "{n, plural, other {후보 #건을 치웠어요}}",
+    "more": "{n, plural, other {#건 더 보기}}",
+    "same": "같은 거예요",
+    "apart": "달라요",
+    "twin": "이 기록과 같은 건가요? {entry}",
+    "no_amount": "금액은 직접 적어요",
+    "other": "{n, plural, other {{name}: 통화가 다른 #건은 뺐어요}}",
+    "read_on": "{name}: 지금 답이 없어서 {date}에 읽은 내용이에요",
+    "from_subscriptions": "구독 관리",
+    "from_quotes_invoices": "견적과 청구",
+    "from_grocery_list": "장보기 목록"
+  },
   "cats": {
     "title": "분류별 지출"
   },
@@ -277,6 +302,7 @@
     "nothing": "저장할 기록을 골라 주세요",
     "gone": "이미 지워진 기록이에요",
     "currency": "고를 수 없는 통화예요",
-    "currency_fixed": "기록이나 예산이 있어서 통화를 바꿀 수 없어요"
+    "currency_fixed": "기록이나 예산이 있어서 통화를 바꿀 수 없어요",
+    "offer_taken": "이미 넣은 후보예요"
   }
 }

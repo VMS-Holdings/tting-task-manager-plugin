@@ -1008,3 +1008,19 @@ fn finds_the_sample_statement_by_rules_in_every_language() {
         }
     }
 }
+
+#[test]
+fn other_plugins_get_the_payments_of_one_month_without_the_sample() {
+    let app = eight();
+    let month = |app: &App, month: &str| call(app, "share.month_payments", json!({ "month": month }));
+    let january = month(&app, "2027-01");
+    assert_eq!((&january["month"], january["rows"].as_array().unwrap().len()), (&json!("2027-01"), 8));
+    let gym = id(&app, "튼튼헬스");
+    assert_eq!(january["rows"][0], json!({ "id": format!("{gym}:2027-01-01"), "name": "튼튼헬스", "date": "2027-01-01", "amount": 55_000, "currency": "KRW" }));
+    call(&app, "clock.set", json!({ "today": "2027-01-20" }));
+    assert_eq!(month(&app, "2027-01")["rows"], january["rows"], "payments of this month that are past stay");
+    call(&app, "subs.decide", json!({ "ids": [gym], "to": "cancelled" }));
+    assert_eq!(month(&app, "2027-01")["rows"].as_array().unwrap().len(), 7);
+    assert_eq!(month(&tour(), "2027-01")["rows"], json!([]));
+    assert_eq!(fails(&app, "share.month_payments", json!({})), "bad.date");
+}

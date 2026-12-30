@@ -60,6 +60,26 @@ pub fn list(x: &Cx, args: &Value) -> Rpc {
     Ok(json!({ "rows": page, "total": found.len() }))
 }
 
+/// For other plugins: the money of one month that has come in, after the fee, in the smallest unit.
+pub fn received(x: &Cx, args: &Value) -> Rpc {
+    let month = s(args, "month");
+    calc::date(&format!("{month}-01")).ok_or_else(|| user("bad.date"))?;
+    let sql = "SELECT p.id, p.created, p.date, p.amount, p.fee, d.currency, coalesce(c.name, ''), coalesce(c.company, '')
+         FROM payments p JOIN docs d ON d.id = p.doc_id LEFT JOIN contacts c ON c.id = d.contact_id
+         WHERE p.sample = 0 AND d.sample = 0 AND substr(p.date, 1, 7) = ?1 AND p.date <= ?2 ORDER BY p.date, p.id";
+    let found = all(x.c, sql, (&month, &x.today), |r| {
+        let t = |i| r.get::<_, String>(i);
+        let currency = t(5)?;
+        let digits = decimals(&currency);
+        let amount = calc::saved(&t(3)?, digits) - calc::saved(&t(4)?, digits);
+        // SQLite gives the id of a deleted payment to the next one.
+        let id = format!("{}-{}", r.get::<_, i64>(0)?, r.get::<_, i64>(1)?);
+        Ok((amount, json!({ "id": id, "name": label(&t(6)?, &t(7)?), "date": t(2)?, "amount": i64::try_from(amount).ok(), "currency": currency })))
+    })?;
+    let rows: Vec<Value> = found.into_iter().filter(|f| f.0 > 0).map(|f| f.1).collect();
+    Ok(json!({ "month": month, "rows": rows }))
+}
+
 fn next_no(x: &Cx) -> Out<i64> {
     Ok(count(x.c, "SELECT coalesce(max(no), 0) + 1 FROM payments", [])?)
 }

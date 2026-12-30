@@ -1139,3 +1139,27 @@ fn says_what_a_client_would_miss() {
     call(&app, "settings.save", json!({ "settings": { "me": { "name": "윤하늘" } } }));
     assert_eq!((missing(&quote, "quote"), missing(&invoice, "remind")), (json!([]), json!(["bank"])));
 }
+
+#[test]
+fn other_plugins_get_the_money_received_in_one_month_without_the_sample() {
+    let app = App::test("ko");
+    let month = |month: &str| call(&app, "share.received", json!({ "month": month }))["rows"].clone();
+    call(&app, "sample.load", json!({}));
+    assert_eq!(month("2026-12"), json!([]));
+    call(&app, "sample.clear", json!({}));
+    let id = invoice(&app, contact(&app, "가나상사"), "2026-11-01", "2026-12-31", "5000");
+    pay(&app, id, "2026-11-30", "100");
+    pay(&app, id, "2026-12-31", "200");
+    call(&app, "payment.save", json!({ "payment": { "doc_id": id, "date": "2026-12-22", "amount": "1000", "fee": "30" } }));
+    let rows = month("2026-12");
+    assert_eq!(rows.as_array().unwrap().len(), 1, "not what is still to come");
+    let digits = crate::fmt::decimals(rows[0]["currency"].as_str().unwrap());
+    assert_eq!((&rows[0]["name"], &rows[0]["date"], &rows[0]["amount"]), (&json!("가나상사"), &json!("2026-12-22"), &json!(970 * 10i64.pow(digits))));
+    assert_eq!(rows[0].as_object().unwrap().len(), 5);
+    let last = call(&app, "payments.list", json!({ "doc_id": id }))["rows"].as_array().unwrap().iter().find(|p| p["fee"] == "30" || p["fee"] == "30.00").unwrap()["id"].clone();
+    std::thread::sleep(Duration::from_millis(3));
+    call(&app, "payment.delete", json!({ "ids": [last] }));
+    pay(&app, id, "2026-12-23", "400");
+    assert_ne!(month("2026-12")[0]["id"], rows[0]["id"], "the number of a deleted payment is given again, its id is not");
+    assert_eq!(fails(&app, "share.received", json!({ "month": "2026-13" })), "bad.date");
+}

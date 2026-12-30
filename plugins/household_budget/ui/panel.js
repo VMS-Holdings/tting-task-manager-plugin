@@ -69,16 +69,16 @@ function openEntry(from = {}, done) {
     }, 'danger', { id: 'delete' }),
     h('span', { class: 'gap' }), h('button', { class: 'btn accent', type: 'submit', id: 'keep' }, t('panel.save')),
   ]
-  openPanel(t(id ? 'panel.edit' : 'panel.new'), make, { state, foot })
+  openPanel(t(id ? 'panel.edit' : from.from ? 'offers.panel' : 'panel.new'), make, { state, foot })
   P.submit = once(async () => {
     const s = P.state
-    const item = { type: s.type, amount: s.text, date: s.date, time: s.time || null, category: s.category, method: s.method || null, memo: s.memo }
+    const item = { type: s.type, amount: s.text, date: s.date, time: s.time || null, category: s.category, method: s.method || null, memo: s.memo, from: from.from, learn: from.learn }
     const r = id ? await call('entries.update', { id, item }) : await call('entries.add', { items: [item] })
     if (r.wrong) return showBad(Object.fromEntries(r.wrong[0].bad.map((b) => [b.field, b.key])))
     shutPanel()
     done?.()
     await showSaved(r)
-    say(t('panel.saved'))
+    say(t('panel.saved'), from.from ? { ms: 10000, act: [t('check.undo'), () => run(() => call('entries.undo', { batch: r.batch }))] } : {})
   })
 }
 

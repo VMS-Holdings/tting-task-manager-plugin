@@ -6,13 +6,14 @@ use crate::app::App;
 use crate::ledger::{self, Bad, Entry};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, opt, s};
 use crate::text::Texts;
-use crate::{cats, day, sample};
+use crate::{cats, day, offers, sample};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 const MONTH: &str = "household_budget_month";
 const ENTRIES: &str = "household_budget_entries";
+const OFFERS: &str = "household_budget_offers";
 const EDIT: &str = "household_budget_edit";
 const MOST: usize = 100;
 /// Entries named on a card.
@@ -36,10 +37,12 @@ const fn asks(mut a: Act) -> Act {
     a
 }
 
-const ACTS: [Act; 8] = [
+const ACTS: [Act; 10] = [
     act("add", "Adds 1 to 100 entries and gives their ids. An entry that is already there (same day, amount and memo) is left out and named in `already_there`. Paying a credit card bill is not an entry: what was bought with the card is.", &["entries"], &["allow_duplicate"]),
     act("update", "Changes the given fields of one entry.", &["id", "set"], &[]),
     asks(act("delete", "Removes 1 to 100 entries.", &["ids"], &[])),
+    act("take_offer", "Makes an entry of one offer from household_budget_offers, when the user wants it. Give `amount` when the offer has none: ask the user for it. An offer with `may_be` is refused unless the user says it is another thing: then add `allow_duplicate`.", &["offer"], &["amount", "date", "category", "method", "memo", "allow_duplicate"]),
+    act("mark_offers", "Says what becomes of offers without making an entry: `done` when the user does not want them or says `may_be` is the same thing, `apart` when it is not the same, `open` to offer them again.", &["offers", "mark"], &[]),
     act("set_budget", "Sets the budget of a month, the same for every month. Gives the amount before.", &["target", "amount"], &[]),
     asks(act("remove_budget", "Removes one budget.", &["target"], &[])),
     act("set_currency", "Sets the currency. Refused once there is an entry or a budget.", &["currency"], &[]),
@@ -99,7 +102,11 @@ pub fn list(outside: bool) -> Vec<Value> {
         "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of entries, from household_budget_entries." },
         "set": schema(fields(), &[]),
         "target": one_of(&targets, "`total` for the whole month, or an expense category."),
-        "amount": { "type": "number", "exclusiveMinimum": 0, "description": "For a month, in the usual notation of the currency." },
+        "amount": { "type": "number", "exclusiveMinimum": 0, "description": "In the usual notation of the currency. Of a budget: for a month." },
+        "offer": text("The `id` of one offer, from household_budget_offers."),
+        "offers": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": MOST, "description": "The `id`s of offers, from household_budget_offers." },
+        "mark": one_of(&offers::MARKS, "What becomes of them."),
+        "date": fields()["date"], "category": fields()["category"], "method": fields()["method"], "memo": fields()["memo"],
         "currency": one_of(&CURRENCIES, "The currency of every amount."),
     });
     let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
@@ -122,6 +129,8 @@ pub fn list(outside: bool) -> Vec<Value> {
                 "category": one_of(&categories(), "Only this category."), "kind": one_of(&["expense", "income"], "Only this kind."), "text": text("Words in the memo."),
             }), &[]) }),
         edit,
+        json!({ "name": OFFERS, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": text("YYYY-MM. Default: this month.") }), &[]),
+            "description": "What the user's other plugins know of a month that is not in the budget yet. `offers`: subscription payments, money received for invoices and things bought, each a possible entry. `may_be` is an entry that may already be the same thing: ask the user. `planned_subscriptions`: payments of the month not written down yet, and `left_after` is what stays of the total budget once they are paid. Those in `unsure` look like an entry and are in no sum. `put_aside`: offers the user did not want. `read_on`: the plugin did not answer now, and this is from that day. Nothing here is an entry until the user agrees." }),
     ]
 }
 
@@ -215,6 +224,38 @@ fn entries(app: &App, c: &Connection, money: &Money, args: &Value) -> Rpc {
         "result": { "from": day::write(from), "to": day::write(to), "currency": money.cur, "entries": some, "more": more } }))
 }
 
+fn offered(app: &App, c: &Connection, money: &Money, args: &Value) -> Rpc {
+    let m = app.month(c, opt(args, "month").as_deref()).map_err(|_| tell("`month` must be YYYY-MM"))?;
+    offers::refresh(app, &m.name)?;
+    let found = offers::of(c, money, &m, app.today())?;
+    let rows: Vec<Value> = found
+        .rows
+        .iter()
+        .map(|o| {
+            json!({ "id": o.id(), "plugin": o.source.id, "name": o.name, "amount": o.amount.map(|n| money.plain(n)), "entry": o.entry(), "may_be": o.twin.as_ref().map(|e| shown(e, money)) })
+        })
+        .collect();
+    let planned = found.planned.as_ref().map(|p| {
+        json!({ "count": p.count, "amount": money.plain(p.amount), "left_after": p.left.map(|n| money.plain(n)), "already_written": p.written,
+            "unsure": { "count": p.unsure, "amount": money.plain(p.unsure_amount) } })
+    });
+    let aside: Vec<Value> = offers::put_aside(c, &m.name)?.into_iter().map(|(id, _, name)| json!({ "id": id, "name": name })).collect();
+    let sums = found.json();
+    Ok(json!({ "summary": format!("{} offers for {}.", rows.len(), m.name), "result": { "month": m.name, "currency": money.cur, "offers": rows, "planned_subscriptions": planned,
+        "left_out_other_currency": sums["other"], "read_on": sums["late"], "put_aside": aside } }))
+}
+
+/// The offer with this id in any month that was read.
+fn offer(app: &App, c: &Connection, money: &Money, id: &str) -> Out<offers::Offer> {
+    for month in offers::months(c)? {
+        let found = offers::of(c, money, &app.month(c, Some(&month))?, app.today())?;
+        if let Some(o) = found.rows.into_iter().find(|o| o.id() == id) {
+            return Ok(o);
+        }
+    }
+    Err(tell(format!("There is no offer `{id}` now. Take the `id` from {OFFERS}.")))
+}
+
 type Work<'a> = Box<dyn FnOnce(&Connection) -> Rpc + 'a>;
 
 struct Plan<'a> {
@@ -296,6 +337,49 @@ fn plan<'a>(app: &'a App, c: &Connection, act: &Act, args: &'a Value, say: &Say)
                 let left: Vec<Value> = there.iter().map(|e| json!({ "date": e.date, "amount": money.plain(e.amount), "memo": e.memo })).collect();
                 let more = if left.is_empty() { String::new() } else { format!(" {} already there and left out: add them with `allow_duplicate` only when the user says so.", left.len()) };
                 done(format!("{} entries added.{more}", ids.len()), json!({ "ids": ids, "added": added, "already_there": left }))
+            }))
+        }
+        "take_offer" => {
+            let o = offer(app, c, &money, &s(args, "offer"))?;
+            if let Some(e) = o.twin.as_ref().filter(|_| args["allow_duplicate"] != true) {
+                return Err(tell(format!("Entry {} may be the same thing: {} {} {}. Ask the user. If it is, use `mark_offers` with `done`; if not, add `allow_duplicate`.", e.id, e.date, e.memo, money.show(e.amount))));
+            }
+            let mut v = o.entry();
+            v["amount"] = json!(o.amount.map(|n| money.plain(n)));
+            for k in ["amount", "date", "category", "method", "memo"] {
+                if !args[k].is_null() {
+                    v[k] = args[k].clone();
+                }
+            }
+            if v["amount"].is_null() {
+                return Err(tell("This offer has no amount. Ask the user for it and give `amount`."));
+            }
+            let e = read(&v, &money)?;
+            now(Box::new(move |c| {
+                let id = ledger::add(c, &money, std::slice::from_ref(&e), &ledger::batch())?[0];
+                offers::take(c, &o.origin(), id)?;
+                done("Entry added.", json!({ "entry": shown(&Entry { id, ..e }, &money) }))
+            }))
+        }
+        "mark_offers" => {
+            let mark = s(args, "mark");
+            if !offers::MARKS.contains(&mark.as_str()) {
+                return Err(tell(format!("`mark` must be one of: {}", offers::MARKS.join(", "))));
+            }
+            let mut aside = vec![];
+            for month in offers::months(c)? {
+                aside.extend(offers::put_aside(c, &month)?);
+            }
+            let mut from = vec![];
+            for id in args["offers"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                from.push(match aside.iter().find(|x| x.0 == id) {
+                    Some(x) => x.1.clone(),
+                    None => offer(app, c, &money, id)?.origin(),
+                });
+            }
+            now(Box::new(move |c| {
+                offers::mark(c, &from, &mark)?;
+                done(format!("{} offers marked.", from.len()), json!({ "mark": mark }))
             }))
         }
         "update" => {
@@ -408,6 +492,7 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
     match name {
         MONTH => return month(app, &c, &money, args),
         ENTRIES => return entries(app, &c, &money, args),
+        OFFERS => return offered(app, &c, &money, args),
         EDIT => {}
         _ => return Err(tell(format!("unknown tool: {name}"))),
     }

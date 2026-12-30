@@ -695,6 +695,40 @@ mod work {
         assert_eq!(rows(&resend(&b, &m, id).unwrap()), of(&[("베이지", 2), ("카키", 1), ("그린", 7)]));
         rewrite(&b, id, |body| body["options"] = json!([{ "name": "카키", "extra": 0, "stock": 1 }]));
         assert_eq!(rows(&resend(&b, &m, id).unwrap()), of(&[("카키", 1), ("그린", 7)]));
+        rewrite(&b, id, |body| {
+            body["option_name2"] = json!("사이즈");
+            body["options"] = json!([{ "name": "카키", "name2": "S", "extra": 0, "stock": 1 }]);
+        });
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_options"), "the green one is only at the store");
+    }
+
+    #[test]
+    fn a_name_matched_to_the_store_keeps_what_sold_there() {
+        let (b, m, id) = at_naver(combined(&[("샌드", "", 1), ("그레이", "", 3)]));
+        rewrite(&b, id, |body| body["options"][0]["extra"] = json!(500));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.option_gone"));
+        rewrite(&b, id, |body| body["options"][0]["name"] = json!("샌드"));
+        let row = resend(&b, &m, id).unwrap()["detailAttribute"]["optionInfo"]["optionCombinations"][0].clone();
+        assert_eq!((&row["id"], &row["price"], &row["stockQuantity"]), (&json!(1), &json!(500), &json!(1)));
+    }
+
+    #[test]
+    fn one_name_told_apart_goes_as_two() {
+        for old in [true, false] {
+            let (b, m) = bench();
+            let id = product(&b);
+            rewrite(&b, id, |body| body["options"] = json!([{ "name": "빨강 / S", "extra": 0, "stock": 5 }]));
+            b.call("reg.send", json!({ "id": id, "store": 1 }));
+            lock(&m).naver_product.as_mut().unwrap()["originProduct"]["detailAttribute"]["optionInfo"] = combined(&[("빨강 / S", "", 2)]);
+            if old {
+                b.sql("UPDATE listings SET sent = '{\"\":[18900,0],\"빨강 / S\":[0,5]}'");
+            }
+            rewrite(&b, id, |body| body["options"] = json!([{ "name": "빨강", "name2": "S", "extra": 0, "stock": 5 }, { "name": "파랑", "name2": "S", "extra": 0, "stock": 4 }]));
+            let info = resend(&b, &m, id).unwrap()["detailAttribute"]["optionInfo"].clone();
+            let rows: Vec<_> = info["optionCombinations"].as_array().unwrap().iter().map(|r| (r["optionName1"].clone(), r["optionName2"].clone(), r["stockQuantity"].clone())).collect();
+            assert_eq!(rows, [(json!("빨강"), json!("S"), json!(2)), (json!("파랑"), json!("S"), json!(4))]);
+            assert_eq!(info["optionCombinationGroupNames"].as_object().unwrap().len(), 2);
+        }
     }
 
     #[test]
@@ -723,6 +757,9 @@ mod work {
         assert_eq!((&o["stockQuantity"], &o["detailAttribute"]["optionInfo"]), (&json!(7), &simple()));
 
         let standard = json!({ "standardOptionGroups": [{ "groupName": "색상" }], "optionStandards": [{ "optionName1": "화이트", "stockQuantity": 6, "usable": true }] });
+        let (b, m, id) = bring(standard.clone(), json!([]));
+        rewrite(&b, id, |body| body["stock"] = json!(3));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_stock"));
         let (b, m, id) = bring(standard, json!([{ "name": "화이트", "stock": 6 }]));
         rewrite(&b, id, |body| body["options"][0]["stock"] = json!(2));
         let o = resend(&b, &m, id).unwrap();

@@ -258,7 +258,8 @@
     "need_base_option": "Naver needs one option with no extra amount that is in stock.",
     "need_cert": "Answer what the marketplace asks about certification.",
     "store_options": "The options at the store are set up differently, so the options changed here cannot be sent. Change them at the store. If you undo them here, the rest can be sent.",
-    "option_gone": "An option you changed here is no longer at the store. It was renamed or removed there. Use the same name here, or remove it."
+    "option_gone": "An option you changed here is no longer at the store. It was renamed or removed there. Use the same name here, or remove it.",
+    "store_stock": "This product has stock for each option at the store, so the stock written here cannot be sent. Change it at the store. If you put the stock here back, the rest can be sent."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",

@@ -212,11 +212,11 @@ fn merge(o: &mut Value, p: &Product, now: &Numbers, sent: &Numbers) -> Out<()> {
     };
     let total = |rows: &[Value]| rows.iter().filter(|r| r["usable"] != false).filter_map(|r| r["stockQuantity"].as_i64()).sum::<i64>();
     let renamed: Vec<(String, &String)> = now.by.iter().enumerate().filter(|(i, name)| sent.by.get(*i) != Some(*name)).map(|(i, name)| (format!("optionGroupName{}", i + 1), name)).collect();
-    let (names, same) = (now.options(), now.options() == sent.options());
+    let (names, same) = (now.options(), now.options() == sent.options() && now.depth() == sent.depth());
     if names.is_empty() {
         match (plain && (same || !simple), now.stock("") != sent.stock("") || !same) {
             (true, true) => o["stockQuantity"] = json!(p.body.stock),
-            (false, true) => return Err(no_place()),
+            (false, true) => return Err(user("error.store_stock")),
             _ => {}
         }
         return Ok(());
@@ -255,15 +255,28 @@ fn merge(o: &mut Value, p: &Product, now: &Numbers, sent: &Numbers) -> Out<()> {
     if simple || !standard.is_empty() || !(known.is_empty() || together || depth == sent.depth()) {
         return Err(no_place());
     }
+    let new_there = |k: &&Value| !sent.is_empty() && now.stock(&joined(k)).is_none() && sent.stock(&joined(k)).is_none();
+    if !together && known.iter().any(|k| k["usable"] != false && new_there(&k)) {
+        return Err(no_place());
+    }
     let mut new = options(p).unwrap_or_default();
     let mut rows = vec![];
     for own in new["optionCombinations"].as_array().into_iter().flatten() {
         let name = joined(own);
         match known.iter().find(|k| joined(k) == name) {
             Some(k) => {
-                let mut row = k.clone();
-                write(&mut row, &name);
+                let mut row = if together { k.clone() } else { own.clone() };
+                if together {
+                    write(&mut row, &name);
+                } else {
+                    let kept = [("price", now.price(&name) == sent.price(&name)), ("stockQuantity", now.stock(&name) == sent.stock(&name))];
+                    kept.iter().filter(|(_, same)| *same).for_each(|(what, _)| row[*what] = k[*what].clone());
+                }
+                // On sale there and new here: it was renamed to match, so what sold there counts.
                 if !sent.is_empty() && sent.stock(&name).is_none() {
+                    if k["usable"] != false {
+                        row["stockQuantity"] = k["stockQuantity"].clone();
+                    }
                     row["usable"] = json!(true);
                 }
                 rows.push(row);
@@ -273,8 +286,7 @@ fn merge(o: &mut Value, p: &Product, now: &Numbers, sent: &Numbers) -> Out<()> {
             None => rows.push(own.clone()),
         }
     }
-    let added = |k: &&Value| together && !sent.is_empty() && now.stock(&joined(k)).is_none() && sent.stock(&joined(k)).is_none();
-    rows.extend(known.iter().filter(added).cloned());
+    rows.extend(known.iter().filter(|k| together && new_there(k)).cloned());
     if rows.is_empty() {
         return Err(gone());
     }

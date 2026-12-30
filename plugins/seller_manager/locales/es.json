@@ -258,7 +258,8 @@
     "need_base_option": "Naver necesita una opción sin importe adicional y con existencias.",
     "need_cert": "Responde a lo que la plataforma pide sobre la certificación.",
     "store_options": "Las opciones de la tienda están configuradas de otra forma, así que no se pueden enviar las que cambiaste aquí. Cámbialas en la tienda. Si las deshaces aquí, se puede enviar lo demás.",
-    "option_gone": "Una opción que cambiaste aquí ya no está en la tienda: allí se renombró o se eliminó. Ponle aquí el mismo nombre o elimínala."
+    "option_gone": "Una opción que cambiaste aquí ya no está en la tienda: allí se renombró o se eliminó. Ponle aquí el mismo nombre o elimínala.",
+    "store_stock": "Este producto tiene existencias por opción en la tienda, así que no se pueden enviar las que escribiste aquí. Cámbialas en la tienda. Si vuelves a poner aquí las de antes, se puede enviar lo demás."
   },
   "sell": {
     "one_box": "Una sola caja en Coupang: se eligen juntos",

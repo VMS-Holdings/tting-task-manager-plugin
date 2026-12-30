@@ -258,7 +258,8 @@
     "need_base_option": "Naver exige une option sans supplément et en stock.",
     "need_cert": "Répondez aux questions de la place de marché sur la certification.",
     "store_options": "Les options de la boutique sont organisées autrement : celles modifiées ici ne peuvent pas être envoyées. Modifiez-les dans la boutique. Si vous annulez ces changements ici, le reste peut être envoyé.",
-    "option_gone": "Une option modifiée ici n’est plus dans la boutique : elle y a été renommée ou supprimée. Donnez-lui le même nom ici ou supprimez-la."
+    "option_gone": "Une option modifiée ici n’est plus dans la boutique : elle y a été renommée ou supprimée. Donnez-lui le même nom ici ou supprimez-la.",
+    "store_stock": "Dans la boutique, ce produit a un stock par option : celui saisi ici ne peut pas être envoyé. Modifiez-le dans la boutique. Si vous rétablissez le stock ici, le reste peut être envoyé."
   },
   "sell": {
     "one_box": "Un seul colis chez Coupang : choisis ensemble",

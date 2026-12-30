@@ -189,7 +189,7 @@ const valuesOf = (p) => ['name', 'name2'].map((k) => [...new Set(p.body.options.
 const combos = ([one, two]) => { const [a, b] = [one, two].map(splitWords); return a.flatMap((name) => b.length ? b.map((name2) => ({ name, name2 })) : [{ name, name2: '' }]) }
 /** The written values make a list other than the one below. */
 const canMake = (p) => { const made = combos(p.mix ?? valuesOf(p)), has = (o) => p.body.options.some((x) => x.name.trim() === o.name && (x.name2 ?? '').trim() === o.name2); return made.length > 0 && !(made.length === p.body.options.length && made.every(has)) }
-const unmade = (p) => !!p.mix && p.mix.join('|') !== valuesOf(p).join('|') && canMake(p)
+const unmade = (p) => { const words = (mix) => JSON.stringify(mix.map(splitWords)); return !!p.mix && words(p.mix) !== words(valuesOf(p)) && (canMake(p) || splitWords(p.mix[1]).length > 0) }
 async function makeCombos(p) {
   const b = p.body, made = combos(p.mix ?? valuesOf(p))
   if (made.length > OPTION_MAX) return toast(t('error.many_options'), 'info')
@@ -264,7 +264,7 @@ async function dropProduct() {
 }
 function regEdit() {
   const p = REG.p, b = p.body, set = (k) => (v) => { b[k] = v; p.touch() }, there = p.listings.filter((l) => ['ok', 'wait'].includes(l.state))
-  const review = () => { if (unmade(p)) { byId('p-mix')?.focus(); return toast(t('reg.mix_first'), 'info') } const to = b.stores.filter(storeOf); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
+  const review = () => { if (unmade(p)) { (canMake(p) ? byId('p-mix') : document.querySelector('[data-k="mix-0"]'))?.focus(); return toast(t('reg.mix_first'), 'info') } const to = b.stores.filter(storeOf); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
   return [head(t('reg.write'), { back: () => go('register', 'list'), side: (p.id || p.dirty) && btn(t('common.delete'), dropProduct, 'ghost') }), h('div', { class: 'body' }, h('div', { class: 'edit' },
     p.listings.filter((l) => l.words && storeOf(l.store)).map((l) => notice('bad', t(l.state === 'ok' ? 'reg.kept_title' : 'reg.bad_title', { store: storeOf(l.store).name }), t('why.words', { market: t('market.' + l.market), words: l.words }))),
     h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.photos'), h('em', {}, t('reg.photos_note', { n: PHOTO_MAX }))), photoRow(p)),

@@ -258,7 +258,8 @@
     "need_base_option": "O Naver precisa de uma opção sem valor adicional e com estoque.",
     "need_cert": "Responda ao que o marketplace pede sobre a certificação.",
     "store_options": "As opções da loja estão configuradas de outra forma, então as que você mudou aqui não podem ser enviadas. Mude-as na loja. Se você desfizer aqui, o restante pode ser enviado.",
-    "option_gone": "Uma opção que você mudou aqui não está mais na loja: ela foi renomeada ou removida lá. Use o mesmo nome aqui ou remova-a."
+    "option_gone": "Uma opção que você mudou aqui não está mais na loja: ela foi renomeada ou removida lá. Use o mesmo nome aqui ou remova-a.",
+    "store_stock": "Este produto tem estoque por opção na loja, então o que você escreveu aqui não pode ser enviado. Mude-o na loja. Se você voltar o estoque daqui ao que era, o restante pode ser enviado."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",

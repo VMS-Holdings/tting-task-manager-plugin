@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0
+
+- First release. Keep contacts, companies, deals, conversations and to-dos in one place.
+- Deals on a board by stage, with count, total and expected amount. Drag a card to move it, and see which deals have not moved for long.
+- Each record shows its notes, calls, meetings and messages in one timeline. AI sums it up, answers questions about it and suggests what to do next, with the activities it relied on.
+- Paste call notes or a message and AI splits it into records, activities and follow-ups. Nothing is saved until you check it. Everything can also be typed by hand.
+- Lists with search, filters and saved views, import from CSV or XLSX, export to CSV, merging duplicates, trash and change history.
+- The app's AI can look things up and write them down in a conversation. Removing, merging, importing and exporting show a card first.
+- Sample data to look around with, removed in one click.
+- Records are kept on this computer. Only what an AI button needs is sent to the AI model.

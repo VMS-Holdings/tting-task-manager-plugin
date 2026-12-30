@@ -1,0 +1,122 @@
+/* The board, the table, filters and the window for stages, on top of style.css. */
+#results { container-type: inline-size; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+@container (max-width: 880px) { .numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } .numbers > div:nth-child(4) { border-inline-start: 0; } }
+
+/* Views and tools */
+.view { display: inline-flex; align-items: center; flex: none; }
+.view [role=tab] { align-self: stretch; max-width: 240px; touch-action: none; }
+.view.moving { opacity: .55; }
+.tools.two .quick { order: 1; width: 100%; }
+.tools.two .quick .bar-line { display: none; }
+.tools.tight .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tools.tight .end .btn { width: 32px; padding: 0; }
+.tool-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tool-group.quick { flex-wrap: wrap; gap: 4px; }
+.tools:not(.two) .quick { flex: none; }
+.tool-group.end { margin-inline-start: auto; }
+.search { width: 180px; flex: 0 1 auto; }
+.search input { appearance: none; -webkit-appearance: none; }
+#sort { max-width: 220px; }
+.chip-box { display: inline-flex; align-items: center; max-width: 320px; border-radius: 8px; }
+.chip-box .chip { min-width: 0; }
+.chip-box.on { background: var(--brand-soft); color: var(--brand-ink); }
+.chip-box.on .chip { padding-inline-end: 4px; background: none; color: inherit; }
+.chip-box.on .icon { margin-inline-end: 4px; color: inherit; }
+.menu .check, .menu label.item { cursor: pointer; }
+.menu .item > .cut { flex: 1; }
+.menu-find { position: sticky; top: -6px; z-index: 1; margin: -6px -6px 4px; padding: 8px; background: var(--panel); }
+.menu.fields { height: min(320px, 70vh); }
+.menu.columns { width: 300px; max-width: calc(100vw - 16px); }
+.picker-row { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px; border-radius: 6px; background: var(--panel); }
+.picker-row:hover { background: var(--hover); }
+.moving.picker-row, .moving.stage-row { box-shadow: var(--lift); }
+.grip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 26px; color: var(--ink2); cursor: grab; touch-action: none; flex: none; }
+.grip.off { visibility: hidden; }
+
+/* Board */
+.lane { min-width: 0; }
+.lane > header .pill { min-width: 0; }
+.lane li { flex: none; }
+.lane.folded > header .stand { max-height: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane.folded .count { writing-mode: horizontal-tb; }
+.board { user-select: none; -webkit-user-select: none; }
+.card .name { cursor: pointer; }
+.card > .fact { padding-inline-end: 22px; }
+.card .money { padding-inline-end: 22px; overflow-wrap: anywhere; }
+.card.shown { border-color: var(--brand-line); background: var(--face-hover); }
+.card .move { position: absolute; inset-block-start: 38px; inset-inline-end: 8px; opacity: 0; }
+.card:hover .move, .card .move:focus-visible { opacity: 1; }
+.ghost .move, .ghost > input[type=checkbox] { visibility: hidden; }
+.ghost { margin: 0; list-style: none; background: var(--face); transition: none; }
+.ghost.several { box-shadow: 5px 5px 0 -1px var(--face), 5px 5px 0 0 var(--brand-line), var(--lift); }
+.ghost > .badge { position: absolute; inset-block-start: -9px; inset-inline-end: -9px; min-width: 24px; height: 24px; background: var(--brand); color: var(--on-brand); font-size: 12px; }
+body.dragging, body.dragging * { cursor: grabbing !important; }
+
+/* Table */
+.sheet table { width: max-content; min-width: 100%; }
+.sheet th.end .head { flex-direction: row-reverse; }
+.sheet th .by { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; }
+.sheet th .by:hover { color: var(--ink); }
+.sheet th[aria-sort$="ending"] .by { color: var(--brand-ink); }
+.sheet th .head input { margin-inline-end: 9px; }
+.sheet th .icon { opacity: .7; }
+.sheet th.adder { position: sticky; z-index: 3; inset-inline-end: 0; width: 44px; padding: 0 10px; }
+/* WebKit drops the bottom border of some sticky cells. */
+.sheet td.pin { border-bottom: 0; box-shadow: 0 -1px 0 var(--line) inset; }
+.sheet .last-pin, .sheet td.last-pin { box-shadow: 1px 0 0 var(--line), 0 -1px 0 var(--line) inset; }
+.sheet td.end .cell { text-align: end; }
+.sheet .cell { max-width: 260px; }
+.sheet .who { position: relative; max-width: 300px; }
+.sheet .who .peek { position: absolute; inset-inline-end: 0; }
+.sheet td.pin { max-width: 326px; }
+.sheet .who .btn { flex: none; }
+.sheet tr.shown td { background: var(--face-hover); }
+.sheet .cell .pill, .sheet .cell .level { vertical-align: middle; }
+.foot-bar select { width: auto; }
+.foot-bar .export { display: flex; justify-content: flex-end; }
+
+/* Conditions */
+@media (max-width: 900px) { .side.filters { position: absolute; z-index: 30; inset: 0 0 0 auto; max-width: 100%; box-shadow: var(--lift); } }
+.joint { margin: 10px 0; display: flex; align-items: center; gap: 10px; color: var(--ink2); font-size: 12px; font-weight: 600; }
+.joint::before, .joint::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cond-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cond-chips .chip-box { max-width: 100%; }
+.cond-chips .chip { display: block; line-height: 30px; }
+.conds { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.conds > header { display: flex; align-items: center; gap: 2px; }
+.conds > .btn, .add-group { align-self: flex-start; }
+.add-group { margin-top: 12px; }
+.cond { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border-radius: 8px; background: var(--tertiary); }
+.cond-name { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.chooser { display: flex; align-items: center; gap: 6px; height: 32px; font-size: 13px; text-align: start; }
+.span { display: flex; align-items: center; gap: 6px; }
+.span input { flex: 1; }
+
+/* Stages */
+.window.stages { width: min(760px, 100%); }
+.stage-editor { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 20px; }
+.stage-row { padding: 7px 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.stage-line { display: flex; align-items: center; gap: 6px; }
+.stage-line > input { flex: 1; }
+.swatch { justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; flex: none; }
+button.swatch { box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 30%, transparent); }
+.swatches { display: grid; grid-template-columns: repeat(4, 32px); gap: 6px; justify-content: center; }
+.swatches .swatch { width: 32px; height: 32px; }
+.menu.colors { min-width: 0; padding: 10px; }
+.prob { display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 68px; color: var(--ink2); font-size: 13px; flex: none; }
+.prob input { text-align: end; padding: 0 8px !important; }
+.fixed-end { width: 84px; flex: none; }
+.asks { display: block; margin: 3px 0 0 60px; font-size: 12px; font-weight: 500; }
+.stage-row > .bad { display: block; margin-inline-start: 60px; }
+.leave { margin: 8px 0 4px 26px; padding: 10px 12px; border-radius: 8px; background: var(--wait-soft); color: var(--wait); }
+.leave-line { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.leave .field { flex: 1; min-width: 140px; }
+.leave .field > span:first-child { color: inherit; }
+.leave select { color: var(--ink); }
+.ends { margin: 18px 0 4px; }
+.mini { position: sticky; top: 0; align-self: start; }
+.mini-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.mini-lane { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 66px; padding: 6px; border-radius: 6px; background: var(--lane); min-width: 0; }
+.mini-lane .pill { padding: 1px 5px; font-size: 11px; letter-spacing: -.01em; }
+.mini-lane i { width: 100%; height: 9px; border: 1px solid var(--lane-edge); border-radius: 3px; background: var(--face); }
+@media (max-width: 700px) { .stage-editor { grid-template-columns: minmax(0, 1fr); } .mini { display: none; } }

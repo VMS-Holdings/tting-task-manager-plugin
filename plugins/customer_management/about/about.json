@@ -1,0 +1,88 @@
+{
+  "icon": "handshake",
+  "screens": [
+    {
+      "image": "board",
+      "title": "$t:screens.board.title",
+      "body": "$t:screens.board.body"
+    },
+    {
+      "image": "record",
+      "title": "$t:screens.record.title",
+      "body": "$t:screens.record.body"
+    },
+    {
+      "image": "paste",
+      "title": "$t:screens.paste.title",
+      "body": "$t:screens.paste.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-stuck",
+      "title": "$t:good.stuck.title",
+      "body": "$t:good.stuck.body"
+    },
+    {
+      "image": "good-history",
+      "title": "$t:good.history.title",
+      "body": "$t:good.history.body"
+    },
+    {
+      "image": "good-list",
+      "title": "$t:good.list.title",
+      "body": "$t:good.list.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-write",
+      "title": "$t:steps.write.title",
+      "body": "$t:steps.write.body"
+    },
+    {
+      "image": "step-move",
+      "title": "$t:steps.move.title",
+      "body": "$t:steps.move.body"
+    },
+    {
+      "image": "step-today",
+      "title": "$t:steps.today.title",
+      "body": "$t:steps.today.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.talk.title",
+        "body": "$t:flow.from.talk.body"
+      },
+      {
+        "title": "$t:flow.from.sheet.title",
+        "body": "$t:flow.from.sheet.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.split.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.link.title"
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.next.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.board.title",
+        "body": "$t:flow.to.board.body"
+      }
+    ]
+  }
+}

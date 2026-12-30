@@ -45,6 +45,11 @@
     "undo": "Undo",
     "delete": "Delete the greeting to {name}"
   },
+  "widget": {
+    "title": "Latest greetings",
+    "empty": "No greetings yet",
+    "count": "{n, plural, one {greeting} other {greetings}}"
+  },
   "sample": {
     "names": "Emma|Noah|Olivia|Liam",
     "on": "You are looking at sample greetings",

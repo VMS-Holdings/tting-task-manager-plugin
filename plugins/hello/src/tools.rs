@@ -1,15 +1,19 @@
 //! What an assistant can do here: the same data and actions as the screen. What cannot be taken back shows a card first.
 use crate::greet::{self, Greeting, NAME_MAX, TEXT_MAX};
-use plugin_kit::App;
+use plugin_kit::{App, Table};
 use plugin_kit::rpc::{Out, Rpc};
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::tools::{Act, Asked, Edit, Plan, Tool, done, tell};
 
 const GREET: &str = "hello_greet";
 const LIST: &str = "hello_greetings";
+const EDIT: &str = "hello_edit";
 const MOST: usize = 100;
 /// Greetings named on a card.
 const NAMED: usize = 5;
+
+/// Every table, and how the assistant gets at it.
+pub const DATA: &[Table] = &[Table { name: "greetings", reads: &[LIST], changes: &[GREET, EDIT], why: "" }];
 
 pub const TOOLS: &[Tool] = &[
     Tool {
@@ -36,7 +40,7 @@ pub const TOOLS: &[Tool] = &[
 ];
 
 pub const EDITS: &[Edit] = &[Edit {
-    name: "hello_edit",
+    name: EDIT,
     does: "Changes the greetings.",
     props: || json!({ "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of greetings, from hello_greetings." } }),
     acts: &[

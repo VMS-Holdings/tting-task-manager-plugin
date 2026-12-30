@@ -1,0 +1,12 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.row { display: block; width: 100%; height: 32px; margin: 0; padding: 0 12px; border-radius: 6px; line-height: 32px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row:hover, .count:hover { background: var(--hover); }
+.empty { color: var(--ink2); font-size: 13px; }
+.count { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; border-radius: 6px; }
+.count b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.count span { color: var(--ink2); font-size: 12px; }

@@ -45,6 +45,11 @@
     "undo": "되돌리기",
     "delete": "{name} 인사 지우기"
   },
+  "widget": {
+    "title": "최근 인사",
+    "empty": "아직 인사가 없어요",
+    "count": "{n, plural, other {개의 인사}}"
+  },
   "sample": {
     "names": "지우|하늘|서연|도윤",
     "on": "예시 인사를 보고 있어요",

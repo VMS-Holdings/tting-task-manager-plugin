@@ -1,6 +1,6 @@
 {
   "about": "What npm run harness -- eval asks. `always` groups are asked of every plugin, `field` groups of the categories harness/roles.json gives their skill to. A changed question needs a new `version`: marks of two versions are not compared.",
-  "version": 1,
+  "version": 2,
   "always": [
     {
       "skill": "design-checks", "read": ["references/missing-states.md"], "look": ["screens", "ui", "texts"],
@@ -10,13 +10,15 @@
         { "id": "waiting", "weight": 2, "asks": "Does everything that waits for a model, the network or a long write show that it is working, and does a second press not run it twice?" },
         { "id": "failure", "weight": 3, "asks": "Does each failure say in the reader's words what happened and what to do next, keeping what the person typed?" },
         { "id": "undo", "weight": 2, "asks": "Can what a person removes or saves on the screen be taken back, and is a question asked first only for what cannot?" },
-        { "id": "button_words", "weight": 1, "asks": "Do the buttons name what happens when pressed, with the same word for the same action everywhere?" }
+        { "id": "button_words", "weight": 1, "asks": "Do the buttons name what happens when pressed, with the same word for the same action everywhere?" },
+        { "id": "widget_answers", "weight": 2, "asks": "Does each widget answer one question a person asks several times a day, at every size and without opening the plugin, and is there one for each part of the data that has such a question?" }
       ]
     },
     {
       "skill": "agent-contracts", "read": ["references/act-or-ask.md"], "look": ["contract", "server"],
       "criteria": [
         { "id": "reach", "weight": 3, "asks": "Can the assistant do the first case of the plugin from start to end with these tools, without the screen?" },
+        { "id": "reach_all", "weight": 3, "asks": "Can the assistant read, add, change and remove everything the person can on the screen, and is each `why` in `data` true?" },
         { "id": "ask_before_loss", "weight": 3, "asks": "Does every action that cannot be undone or reaches somebody else show a card first, and nothing else?" },
         { "id": "card_says_what", "weight": 2, "asks": "Does each card show exactly what will change (which rows, how many, to whom), so that a person can say no?" },
         { "id": "left_out_true", "weight": 2, "asks": "Is each reason in `left_out` true, and is nothing left out that a person would ask the assistant for?" },
@@ -45,6 +47,7 @@
       "criteria": [
         { "id": "plain_words", "weight": 2, "asks": "Would a person outside the trade of software understand every text at the first reading?" },
         { "id": "page_true", "weight": 3, "asks": "Does the plugin do everything its description and its page promise, and do they leave out nothing that decides whether to install it?" },
+        { "id": "short_line", "weight": 1, "asks": "Does `short.title` say in the reader's own words what they get, and do the `steps` show the first case from its start to its result?" },
         { "id": "natural_ko", "weight": 2, "asks": "Do the Korean texts read as if written in Korean, in one register, and not as a translation?" },
         { "id": "notes_for_person", "weight": 1, "asks": "Do the notes of this version say what changes for the person, not for the author?" }
       ]

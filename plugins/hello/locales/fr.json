@@ -45,6 +45,11 @@
     "undo": "Annuler",
     "delete": "Supprimer la salutation à {name}"
   },
+  "widget": {
+    "title": "Derniers messages",
+    "empty": "Aucun message pour l’instant",
+    "count": "{n, plural, one {message} many {messages} other {messages}}"
+  },
   "sample": {
     "names": "Léa|Hugo|Chloé|Louis",
     "on": "Vous voyez des salutations d’exemple",

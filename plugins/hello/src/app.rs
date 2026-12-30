@@ -4,7 +4,7 @@ use crate::{reader, tools};
 use plugin_kit::rpc::{Out, Rpc, not_found, s, user};
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
-use plugin_kit::{App, Plugin, db};
+use plugin_kit::{App, Plugin, Table, db};
 
 /// Rows on the screen.
 const SHOWN: usize = 200;
@@ -56,6 +56,10 @@ impl Plugin for This {
 
     fn plan(&self, asked: &Asked) -> Out<Plan> {
         tools::plan(asked)
+    }
+
+    fn data(&self) -> &'static [Table] {
+        tools::DATA
     }
 
     fn left_out(&self) -> &'static [(&'static str, &'static str)] {

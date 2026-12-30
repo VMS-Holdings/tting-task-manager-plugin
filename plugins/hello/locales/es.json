@@ -45,6 +45,11 @@
     "undo": "Deshacer",
     "delete": "Eliminar el saludo a {name}"
   },
+  "widget": {
+    "title": "Últimos saludos",
+    "empty": "Aún no hay saludos",
+    "count": "{n, plural, one {saludo} many {saludos} other {saludos}}"
+  },
   "sample": {
     "names": "Lucía|Mateo|Sofía|Hugo",
     "on": "Estás viendo saludos de ejemplo",

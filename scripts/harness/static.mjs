@@ -2,14 +2,15 @@
 // Manifest, languages, connections and bundles have their own scripts and are not looked at again here.
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import { ROOT, flatten, readJson, walk } from '../lib.mjs'
+import { APPS, ROOT, flatten, readJson, walk } from '../lib.mjs'
 import { built, codeMask, written } from './source.mjs'
 
 export const KIT_CORE = join(ROOT, 'kit/ui/core.js')
 export const KIT_PLACE = join(ROOT, 'kit/ui/place.js')
 export const EXAMPLE = 'hello'
-/** Declares that a plugin keeps the contract of this version in full. */
-export const HARNESS = 1
+/** The versions of the contract a plugin can say it keeps in full, and the one `new` writes. */
+export const VERSIONS = [1, 2]
+export const HARNESS = VERSIONS.at(-1)
 
 const PRESSABLE = new Set(['button', 'a', 'summary'])
 const FIELD = new Set(['input', 'select', 'textarea'])
@@ -96,10 +97,16 @@ function exampleLeft(dir) {
 export function staticFindings(dir, manifest) {
   const out = []
   const ui = join(dir, 'ui')
-  const strict = manifest.harness === HARNESS
-  const { app } = manifest
+  const strict = VERSIONS.includes(manifest.harness)
+  const { app, apps } = manifest
   const lacks = manifest.ui ? [['icon', app?.icon], ['tile', app?.tile], ['dock', app?.dock], ['window.width', app?.window?.width], ['window.height', app?.window?.height]].filter(([, v]) => v === undefined || v === null).map(([k]) => k) : []
   if (lacks.length) out.push({ rule: 'no_app', file: 'plugin.json', text: app ? `"app" has no ${lacks.join(', ')}` : 'has no "app": the plugin gets no icon in the Dock and no window of its own' })
+  if (!apps?.[APPS[0]]) out.push({ rule: 'no_apps', file: 'plugin.json', text: apps ? `"apps" has no ${APPS[0]}: a plugin is made for it first` : 'has no "apps": nobody can tell which app it is for' })
+  if (manifest.ui && !app?.widgets?.length) out.push({ rule: 'no_widget', file: 'plugin.json', text: '"app" has no "widgets": nothing of it shows on the desktop of tting-os' })
+  const about = join(dir, 'about/about.json')
+  const page = existsSync(about) ? readJson(about) : {}
+  const lacking = [['steps', page.steps?.length], ['short.title', page.short?.title]].filter(([, v]) => !v).map(([k]) => k)
+  if (manifest.ui && lacking.length) out.push({ rule: 'no_short', file: 'about/about.json', text: existsSync(about) ? `has no ${lacking.join(' and no ')}` : 'is missing: the plugin has no page, and no video on it' })
   for (const f of walk(ui).filter((f) => ['.js', '.mjs', '.html', '.htm'].includes(extname(f)) && !/\.min\./.test(f))) out.push(...screenFindings(`ui/${f}`, readFileSync(join(ui, f), 'utf8')))
   const place = join(ui, 'place.js')
   if (existsSync(place) && readFileSync(place, 'utf8') !== readFileSync(KIT_PLACE, 'utf8')) out.push({ rule: 'kit_place', file: 'ui/place.js', text: 'differs from kit/ui/place.js: copy it again with `npm run harness -- sync <id>`' })

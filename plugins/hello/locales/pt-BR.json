@@ -45,6 +45,11 @@
     "undo": "Desfazer",
     "delete": "Excluir a saudação para {name}"
   },
+  "widget": {
+    "title": "Últimas saudações",
+    "empty": "Ainda não há saudações",
+    "count": "{n, plural, one {saudação} many {saudações} other {saudações}}"
+  },
   "sample": {
     "names": "Alice|Miguel|Helena|Arthur",
     "on": "Você está vendo saudações de exemplo",

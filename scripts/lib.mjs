@@ -36,6 +36,12 @@ export const ICONS = `
 export const TILES = ['amber', 'coral', 'green', 'blue', 'teal', 'rose', 'slate', 'ink']
 /** Smallest and largest side of its window, in the same file. */
 export const WINDOW_SIDE = [320, 4000]
+/** The apps a plugin can be made for. The first one is asked of every plugin. */
+export const APPS = ['tting-os', 'tting-task-manager']
+/** `minAppVersion` is read by tting-task-manager alone. No version of it is this high, so a plugin that is not for it stays out. */
+export const NOT_FOR_TASK_MANAGER = '99.0.0'
+/** Widgets on the desktop of tting-os: cells of 148 px with 12 px between them, 1 to 4 each way. */
+export const WIDGET = { most: 8, side: [1, 4], id: /^[a-z][a-z0-9_]{0,40}$/ }
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/

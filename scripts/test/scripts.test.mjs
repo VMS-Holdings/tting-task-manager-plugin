@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
 import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
-import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
+import { appsOf, buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
@@ -320,6 +320,21 @@ test('registry: carries the newest introduction that has a pack for every langua
   assert.equal(about.version, 10)
   assert.deepEqual(Object.keys(about.packs).sort(), [...langs.required].sort())
   assert.deepEqual(about.packs['pt-BR'], { url: 'https://github.com/o/r/releases/download/good-about-v10/good-about-pt-BR.tar.gz', sha256: 'b'.repeat(64), size: 10 })
+  const short = (lang) => ({ ...pack(12, lang), name: `good-short-${lang}.mp4`, url: `https://github.com/o/r/releases/download/good-about-v12/good-short-${lang}.mp4` })
+  const film = (langsOf) => build({ ...whole(12), assets: [...whole(12).assets, ...langsOf.map(short)] })
+  assert.equal(about.shorts, undefined)
+  assert.equal(film(['en']).shorts, undefined, 'a video in some languages only is not shown')
+  assert.deepEqual(Object.keys(film(langs.required).shorts).sort(), [...langs.required].sort())
+  assert.ok(film(langs.required).shorts.ko.url.endsWith('/good-short-ko.mp4'))
+})
+
+test('registry: says which app each version runs in', () => {
+  const old = (minAppVersion, ...app) => appsOf({ minAppVersion, permissions: { app } })
+  assert.deepEqual(old('0.1.150', 'tasks:read'), { 'tting-os': '0.1.0', 'tting-task-manager': '0.1.150' })
+  assert.deepEqual(old('0.1.154'), { 'tting-os': '0.1.0', 'tting-task-manager': '0.1.154' })
+  assert.deepEqual(old('0.1.158'), { 'tting-task-manager': '0.1.158' }, 'tting-os does not have what came later')
+  assert.deepEqual(old('0.1.150', 'process:read'), { 'tting-task-manager': '0.1.150' })
+  assert.deepEqual(appsOf({ minAppVersion: '99.0.0', apps: { 'tting-os': '0.1.3' } }), { 'tting-os': '0.1.3' })
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {

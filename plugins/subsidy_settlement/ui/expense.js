@@ -450,7 +450,9 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
     settleLive()
     return out
   }
+  const turn = (to = 'body') => { tab = to; p.redraw(); p.el.querySelector('.body').scrollTop = 0 }
   const p = openPanel({
+    expense: () => (x.id ? { id: x.id, tab } : null),
     dirty: () => !gone && dirty(),
     onclose: () => { clearTimeout(timer); suggest.job.stop?.() },
     draw() {
@@ -460,7 +462,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
       const marks = x.id ? h('span', { class: 'pills' }, statePill(x.state, x.cancelled)) : []
       if (gone) return { title, marks, body: note('stop', t('panel.gone'), 'bad'), foot: feet }
       if (sides) return { title, marks, body: sidesTable(sides), foot: feet }
-      const pages = x.id && tabs(tab, [['body', t('panel.tab_body'), 'tab-body'], ['review', t('panel.tab_review'), 'tab-review'], ['history', t('panel.tab_history'), 'tab-history']], (v) => { tab = v; p.redraw(); p.el.querySelector('.body').scrollTop = 0 }, { role: 'tab', label: title })
+      const pages = x.id && tabs(tab, [['body', t('panel.tab_body'), 'tab-body'], ['review', t('panel.tab_review'), 'tab-review'], ['history', t('panel.tab_history'), 'tab-history']], turn, { role: 'tab', label: title })
       return { title, marks, tabs: pages, body: tab === 'review' ? reviewTab(reviews) : tab === 'history' ? historyTab(history, budget) : bodyTab(), foot: tab === 'body' ? [sums, feet] : null }
     },
   })
@@ -471,6 +473,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
     if (tab !== 'body' || (open && !folds[open])) { tab = 'body'; if (open) folds[open] = true; p.redraw() }
     return focusOn(path)
   }
+  p.turn = turn
   p.onload = p.onoutside = () => reread()
   await preview()
   if (focus) p.focus(focus)

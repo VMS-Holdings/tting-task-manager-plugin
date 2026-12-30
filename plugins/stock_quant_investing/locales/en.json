@@ -262,6 +262,7 @@
     "contact_title": "Your email for the SEC",
     "contact_body": "The US Securities and Exchange Commission (SEC) asks everyone who downloads reports to give a contact address with each request. Your email is kept on this computer and sent only to the SEC.",
     "contact_save": "Save",
+    "contact_cancel": "Cancel",
     "contact_now": "Email sent to the SEC: {email}",
     "contact_edit": "Change",
     "email": "Email",

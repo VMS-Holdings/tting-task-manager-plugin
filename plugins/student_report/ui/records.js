@@ -293,8 +293,14 @@ const Exams = (() => {
     : !my.rows ? [h('div', { class: 'blank' }, spin())]
     : my.rows.length ? [h('div', { class: 'scroll', 'data-scroll': 'exams' }, my.rows.map(row))]
     : [h('div', { class: 'blank' }, my.class_id || my.kind ? [t('exam.empty_match'), btn(t('common.clear_filter'), () => { my.class_id = null; my.kind = ''; draw() }, 'small')] : t('exam.empty'))]
+  const inside = () => (my.show === 'body' ? my.id : null)
+  /** The way of the app to an exam. With none the newest opens by itself again. */
+  function go(id) {
+    if (id || inside()) Object.assign(my, { id, exam: my.id === id ? my.exam : null, show: id ? 'body' : 'list' })
+  }
   function paint() {
     cols.dataset.show = my.show
+    marked()
     keeping(left, () => fill(left, ...drawList()))
     const e = my.exam?.id === my.id && my.exam
     if (right.dataset.shown !== String(my.id)) fill(right)
@@ -448,7 +454,7 @@ const Exams = (() => {
     const shut = cover(box, () => close())
     if (!d.id) byId('x-name').focus()
   }
-  return { draw, refresh }
+  return { draw, refresh, inside, go }
 })()
 
 const Roster = (() => {
@@ -561,8 +567,14 @@ const Roster = (() => {
       : my.rows.length ? [h('div', { class: 'scroll', 'data-scroll': 'students' }, my.rows.map(student))]
       : [h('div', { class: 'blank' }, t('roster.no_students'))])))
   }
+  const inside = () => (my.show === 'body' ? my.class_id : null)
+  /** The way of the app to a class. With none the first one is shown again. */
+  function go(id) {
+    if (id || inside()) Object.assign(my, { class_id: id, naming: null, editing: null, names: my.class_id === id ? my.names : '', show: id ? 'body' : 'list' })
+  }
   function paint() {
     cols.dataset.show = my.show
+    marked()
     paintClasses()
     if (!picked()) return fill(right, h('div', { class: 'blank' }, t('roster.empty')))
     head = h('div', { class: 'bar' })
@@ -593,5 +605,5 @@ const Roster = (() => {
     if (S.classes.some((c) => c.id === id)) Object.assign(my, { class_id: id, names: my.class_id === id ? my.names : '', editing: null, naming: null, show: 'body' })
     goTab('roster')
   }
-  return { draw, refresh, show }
+  return { draw, refresh, show, inside, go }
 })()

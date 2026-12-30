@@ -262,6 +262,7 @@
     "contact_title": "Votre e-mail pour la SEC",
     "contact_body": "L’autorité boursière américaine (SEC) demande une adresse de contact à toute personne qui télécharge des rapports. Votre e-mail reste sur cet ordinateur et n’est envoyé qu’à la SEC.",
     "contact_save": "Enregistrer",
+    "contact_cancel": "Annuler",
     "contact_now": "E-mail envoyé à la SEC : {email}",
     "contact_edit": "Modifier",
     "email": "Adresse e-mail",

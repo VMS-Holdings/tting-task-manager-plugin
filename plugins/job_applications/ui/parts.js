@@ -155,6 +155,7 @@ function shutSheet() {
   byId('app').inert = false
   put('panel')
   if (back) document.querySelector(back)?.focus({ preventScroll: true })
+  marked()
 }
 
 // ---------- the clipboard ----------

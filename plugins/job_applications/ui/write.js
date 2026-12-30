@@ -122,9 +122,14 @@ function leaveQuestion() {
   W.keep?.flush()
   saveAnswer(w, 'leave').then(() => { if (W?.at !== w.id && w.state === 'saved') writers.delete(w.id) })
 }
+const sureToLeave = async () => !W.adding?.written() || confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true)
+/** To a question by its tab. */
+async function turnTo(id, focus) {
+  if (await sureToLeave() && W?.card.questions.some((q) => q.id === id)) await openQuestion(id, focus)
+}
 /** False: something in a form was not to be lost. */
 async function leaveWrite() {
-  if (W.adding?.written() && !await confirmAsk(t('common.discard_title'), t('common.discard_body'), t('common.discard'), true)) return false
+  if (!await sureToLeave()) return false
   leaveQuestion()
   W = null
   put('write')
@@ -144,15 +149,16 @@ function drawWrite() {
   drawTabs()
 }
 function drawTabs() {
+  marked()
   const list = W.card.questions
   const states = list.map((q) => { const w = writers.get(q.id); return w ? statusOf(w.text, q) : q.status })
   paint('questions', [list.map((q) => q.id), states, W.at, !!W.adding], () => list.length > 0 && [
     h('div', { class: 'qtabs', role: 'tablist', onkeydown: (e) => {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], n = list.findIndex((q) => q.id === W.at) + by
-      if (by && list[n]) { e.preventDefault(); openQuestion(list[n].id, false).then(() => byId('questions').querySelector('[aria-selected=true]')?.focus()) }
+      if (by && list[n]) { e.preventDefault(); turnTo(list[n].id, false).then(() => byId('questions').querySelector('[aria-selected=true]')?.focus()) }
     } }, list.map((q, n) => {
       const on = q.id === W.at && !W.adding
-      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => openQuestion(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
+      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => turnTo(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
         on && icoBtn('dots', t('write.menu', { n: n + 1 }), (e) => questionMenu(e.currentTarget, q, n), { id: 'question-menu', 'aria-haspopup': 'menu' }))
     })),
     !W.adding && btn([svg('plus', 14), t('panel.add_question')], () => addHere(false), 'small quiet', { id: 'add-question' })])
@@ -181,8 +187,8 @@ function addHere(many) {
   leaveQuestion()
   const before = W.at
   const back = () => openQuestion(before ?? W.card.questions[0]?.id ?? null)
-  const form = questionForm(W.id, { many, cancel: back, ongone: (gone) => { W.gone = gone; drawCardNote() }, done: async (ids) => { W.adding = null; await load(); if (W) openQuestion(ids[0]) } })
-  W.adding = form.mine
+  const form = questionForm(W.id, { many, cancel: back, ongone: (gone) => { W.gone = gone; drawCardNote() }, done: (ids) => led(async () => { W.adding = null; await load(); if (W) openQuestion(ids[0]) }, true) })
+  W.adding = { ...form.mine, many }
   W.keep = null
   put('editor', h('div', { class: 'addhere' }, h('h2', {}, t(many ? 'panel.paste_questions' : 'panel.add_question')), form))
   put('side')

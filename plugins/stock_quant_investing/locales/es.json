@@ -262,6 +262,7 @@
     "contact_title": "Su correo para la SEC",
     "contact_body": "La Comisión de Bolsa y Valores de EE. UU. (SEC) pide una dirección de contacto a quien descarga informes. Su correo se guarda en este equipo y solo se envía a la SEC.",
     "contact_save": "Guardar",
+    "contact_cancel": "Cancelar",
     "contact_now": "Correo enviado a la SEC: {email}",
     "contact_edit": "Cambiar",
     "email": "Correo electrónico",

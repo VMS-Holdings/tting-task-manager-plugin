@@ -1,0 +1,942 @@
+{
+  "name": "Currículo",
+  "description": "Preencha sua experiência e formação uma vez, escolha um modelo e baixe o currículo em PDF ou Word.",
+  "menu": "Currículo",
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Usado para escrever e revisar frases. No automático, vale o modelo escolhido pelo app."
+  },
+  "section": {
+    "contact": "Dados",
+    "summary": "Resumo",
+    "experience": "Experiência",
+    "projects": "Projetos",
+    "education": "Formação",
+    "certifications": "Certificados",
+    "coursework": "Disciplinas",
+    "involvement": "Atividades",
+    "awards": "Prêmios",
+    "publications": "Publicações",
+    "skills": "Habilidades",
+    "references": "Referências",
+    "military": "Militar",
+    "agents": "Agentes de IA"
+  },
+  "paper": {
+    "summary": "Resumo",
+    "experience": "Experiência profissional",
+    "projects": "Projetos",
+    "education": "Formação",
+    "certifications": "Certificados",
+    "coursework": "Disciplinas",
+    "involvement": "Atividades",
+    "awards": "Prêmios",
+    "publications": "Publicações",
+    "skills": "Habilidades",
+    "references": "Referências",
+    "military": "Serviço militar",
+    "agents": "Agentes de IA",
+    "minor": "Formação complementar: {v}",
+    "gpa": "Média: {v}",
+    "personal": "Pessoal",
+    "work": "Profissional"
+  },
+  "level": {
+    "0": "Estágio",
+    "1": "Primeiro emprego",
+    "2": "Assistente",
+    "3": "Júnior",
+    "4": "Pleno, sênior",
+    "5": "Diretoria",
+    "6": "Alta liderança"
+  },
+  "lang": {
+    "en": "English",
+    "ja": "日本語",
+    "zh-Hans": "简体中文",
+    "ko": "한국어",
+    "es": "Español",
+    "fr": "Français",
+    "pt-BR": "Português (Brasil)"
+  },
+  "font": {
+    "serif": "Serifa",
+    "sans": "Sem serifa",
+    "classic": "Serifa clássica",
+    "round": "Arredondada",
+    "hand": "Manuscrita",
+    "typewriter": "Datilografada",
+    "mono": "Monoespaçada"
+  },
+  "template": {
+    "basic": {
+      "name": "Básico",
+      "about": "Sóbrio, com linha abaixo dos títulos"
+    },
+    "neat": {
+      "name": "Limpo",
+      "about": "Como o Básico, em preto e sem serifa"
+    },
+    "formal": {
+      "name": "Formal",
+      "about": "Empresa primeiro e títulos centralizados"
+    },
+    "academic": {
+      "name": "Acadêmico",
+      "about": "Conteúdo recuado, como em um artigo"
+    },
+    "center": {
+      "name": "Central",
+      "about": "Tudo centralizado, até os títulos"
+    },
+    "blue": {
+      "name": "Nome azul",
+      "about": "Nome e cargos em azul"
+    },
+    "black": {
+      "name": "Nome preto",
+      "about": "À esquerda, em preto e sem serifa"
+    },
+    "book": {
+      "name": "Livro",
+      "about": "À esquerda, com serifa clássica"
+    },
+    "green": {
+      "name": "Nome verde",
+      "about": "Nome e cargos em verde"
+    },
+    "navy": {
+      "name": "Nome marinho",
+      "about": "À esquerda, com serifa azul-marinho"
+    },
+    "compact": {
+      "name": "Uma linha",
+      "about": "Cargo, empresa e período na mesma linha"
+    },
+    "compact_sans": {
+      "name": "Uma linha sem serifa",
+      "about": "Em uma linha, em preto e sem serifa"
+    },
+    "compact_band": {
+      "name": "Uma linha com tarja",
+      "about": "Em uma linha, com títulos em tarja"
+    },
+    "stripe": {
+      "name": "Faixa",
+      "about": "Nome grande e faixa grossa no topo"
+    },
+    "band": {
+      "name": "Tarja",
+      "about": "Títulos sobre uma tarja colorida"
+    },
+    "columns": {
+      "name": "Duas colunas",
+      "about": "Cargo à esquerda, atividades à direita"
+    },
+    "columns_orange": {
+      "name": "Duas colunas laranja",
+      "about": "Duas colunas com nome em laranja"
+    },
+    "typewriter": {
+      "name": "Datilografado",
+      "about": "Em uma linha, como em máquina de escrever"
+    }
+  },
+  "group": {
+    "simple": "Simples",
+    "clear": "Marcantes",
+    "compact": "Compactos",
+    "creative": "Criativos"
+  },
+  "error": {
+    "storage": "Não deu para salvar neste computador. Tente de novo.",
+    "failed": "Algo deu errado. Tente de novo.",
+    "retry": "Tentar de novo",
+    "resume_gone": "Este currículo foi apagado.",
+    "sorted": "A ordem por data está ligada, então não dá para mover.",
+    "version_gone": "Esta versão não existe mais.",
+    "photo": "Não dá para usar esta foto. Escolha outra.",
+    "too_long": "O texto está longo demais. Encurte e tente de novo.",
+    "too_many_pages": "Passou de 10 páginas e não dá para gerar o arquivo. Reduza o conteúdo.",
+    "export": "Não deu para gerar o arquivo. Tente de novo.",
+    "import_empty": "Não há texto para ler. Cole o texto do currículo.",
+    "import_type": "Só dá para ler arquivos PDF e Word (.docx).",
+    "import_size": "O arquivo tem mais de 10 MB. Copie o texto e cole aqui.",
+    "import_pages": "Não dá para ler arquivos com mais de 30 páginas. Copie o texto e cole aqui.",
+    "import_locked": "O arquivo tem senha. Remova a senha e escolha de novo ou cole o texto.",
+    "import_scan": "Não dá para ler o texto deste PDF. Copie o texto e cole aqui.",
+    "import_broken": "O arquivo está corrompido e não pôde ser lido. Copie o texto e cole aqui."
+  },
+  "sample": {
+    "resume": "Marketing",
+    "contact": {
+      "name": "Caio Valadares",
+      "email": "caio.valadares@example.com",
+      "phone": "(11) 90000-0000",
+      "linkedin": "caio-valadares-example",
+      "title": "Gerente de marketing",
+      "country": "Brasil",
+      "state": "SP",
+      "city": "São Paulo"
+    },
+    "summary": "Profissional de marketing com 7 anos em vendas online e relacionamento com clientes em marcas de utilidades domésticas. Forte em recompra, com hipóteses baseadas em números e confirmadas em pequenos testes.",
+    "job1": {
+      "role": "Gerente de marketing",
+      "company": "Casa Florimato",
+      "place": "São Paulo",
+      "did1": "Elevei a fatia de clientes recorrentes de 18% para 31%, com vendas de R$ 9,6 milhões no ano",
+      "did2": "Planejei e lancei em 6 semanas a campanha de primeira compra que trouxe 30 mil cadastros",
+      "did3": "Dividi as tarefas de 4 analistas e implantei uma reunião semanal de resultados",
+      "did4": "Defini o mix de cada estação com 1.200 pesquisas e reduzi as devoluções em 3,1 pontos"
+    },
+    "job2": {
+      "role": "Analista de marketing",
+      "did1": "Ampliei a base da newsletter de 4 mil para 26 mil assinantes",
+      "did2": "Refiz 12 páginas de produto e multipliquei a conversão por 1,8",
+      "did3": "Assumi os anúncios sem agência e economizei R$ 25 mil por mês"
+    },
+    "job3": {
+      "role": "Assistente de e-commerce",
+      "company": "Esquina Miudezas do Vale",
+      "place": "Campinas",
+      "did1": "Cadastrei 450 produtos em 3 marketplaces e conferi o estoque 2 vezes por dia",
+      "did2": "Reduzi o tempo de resposta aos clientes de 9 para 2 horas",
+      "did3": "Mudei a ordem da embalagem e elevei os envios de 80 para 130 por dia"
+    },
+    "project": {
+      "title": "Lojas de bairro na internet",
+      "org": "Voluntários de fim de semana",
+      "did1": "Produzi fotos e textos de 14 lojas e acompanhei cada uma até o primeiro pedido online",
+      "did2": "Criei um guia de 8 páginas para os donos atualizarem a loja sozinhos"
+    },
+    "school": {
+      "degree": "Bacharelado em Administração",
+      "school": "Universidade Vale das Araras",
+      "place": "Belo Horizonte",
+      "minor": "Estatística",
+      "gpa": "8,4/10"
+    },
+    "cert": {
+      "name": "Leitura de Dados de Vendas, nível 2",
+      "issuer": "Instituto Vale das Araras",
+      "did1": "Uso no dia a dia para organizar e interpretar pesquisas e vendas"
+    },
+    "skill1": "Ferramentas: análise web, planilhas, edição de design, gestão de clientes",
+    "skill2": "Trabalho: segmentação de clientes, testes, gestão de orçamento, redação",
+    "skill3": "Idiomas: inglês (reuniões de trabalho), espanhol (básico)"
+  },
+  "page_mark": "Página {n}",
+  "srv": {
+    "copy": "{name} (cópia)",
+    "copy_n": "{name} (cópia {n})",
+    "import_name": "Currículo de {name}",
+    "import_noname": "Currículo importado"
+  },
+  "why": {
+    "edit": "Antes de editar",
+    "template": "Antes de trocar o modelo",
+    "pdf": "PDF baixado",
+    "docx": "Word baixado",
+    "import": "Antes de substituir pelo importado",
+    "apply": "Antes das mudanças da IA",
+    "restore": "Antes de restaurar uma versão"
+  },
+  "lint": {
+    "few": "O ideal é ter 3 frases ou mais",
+    "many": "Há muitas frases. Tente deixar só as mais importantes",
+    "numbers": "Poucas frases mostram resultados em números",
+    "short": "Há frases curtas",
+    "long": "Há frases com mais de três linhas",
+    "capital": "Há frases que começam com minúscula",
+    "period": "Algumas frases têm ponto final e outras não",
+    "weak": "Há palavras que enfraquecem o que você fez",
+    "pronoun": "Não precisa de palavras como “eu” e “meu”",
+    "cliche": "Há clichês. Troque por algo que você realizou",
+    "passive": "Fica mais claro dizer o que você fez",
+    "filler": "Há palavras que não fazem falta",
+    "same_start": "Três ou mais frases começam igual",
+    "date_none": "Falta a data de início",
+    "date_bad": "Há uma data que não deu para entender",
+    "date_late": "O início está depois do fim"
+  },
+  "card": {
+    "count": "Quantidade",
+    "which": "O que será apagado",
+    "more": "e mais {n}",
+    "section": "Seção",
+    "resume": "Currículo",
+    "edited": "Última edição",
+    "entries": "Itens preenchidos",
+    "note": "Observação",
+    "undoable": "Dá para recuperar com Desfazer",
+    "no_undo": "Não dá para desfazer",
+    "delete_entries": "Apagar itens",
+    "delete": "Apagar currículo",
+    "clear_photo": "Apagar foto",
+    "clear_sample": "Apagar exemplo"
+  },
+  "ui": {
+    "new": "Novo currículo",
+    "import": "Importar um currículo",
+    "try_sample": "Ver um exemplo",
+    "empty": "Preencha sua experiência uma vez e troque de modelo quando quiser",
+    "make_card": "Criar currículo",
+    "drop_hint": "Você também pode arrastar um PDF ou Word",
+    "sample": "Exemplo",
+    "sample_on": "Você está vendo um exemplo",
+    "clear_sample": "Apagar exemplo",
+    "clear_ask": "Apagar o exemplo?",
+    "clear_body": "O que você mudou no exemplo também será apagado, e não dá para desfazer.",
+    "sort": "Ordenar",
+    "sort_edited": "Edição",
+    "sort_made": "Criação",
+    "sort_name": "Nome",
+    "as_grid": "Ver em grade",
+    "as_rows": "Ver em lista",
+    "col_name": "Nome",
+    "col_target": "Vaga desejada",
+    "col_made": "Criação",
+    "col_edited": "Edição",
+    "edited": "Editado {when}",
+    "now": "agora",
+    "open": "Abrir: {name}",
+    "more": "Mais: {name}",
+    "settings": "Configurações",
+    "duplicate": "Duplicar",
+    "duplicated": "Duplicado: {name}",
+    "pdf": "Baixar PDF",
+    "docx": "Baixar Word",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "undone": "Desfeito",
+    "redone": "Refeito",
+    "versions": "Versões",
+    "delete": "Apagar",
+    "delete_ask": "Apagar o currículo? ({name})",
+    "delete_body": "O texto, a foto e as versões anteriores serão apagados, e não dá para desfazer.",
+    "back": "Voltar à lista",
+    "finish": "Finalizar",
+    "sections": "Seções",
+    "more_sections": "Mostrar ou ocultar seções",
+    "academic": "Acadêmico",
+    "others": "Outros",
+    "peek": "Ver prévia",
+    "save": "Salvar",
+    "saved": "Salvo",
+    "unsaved": "Não salvo",
+    "draft": "Este texto ainda não foi salvo",
+    "discard": "Descartar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "stop": "Parar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "required": "Obrigatório",
+    "on": "Sim",
+    "off": "Não",
+    "up_to": "(até {n})",
+    "chip_ph": "Digite e tecle Enter",
+    "chip_off": "Remover: {name}",
+    "add": "Adicionar: {section}",
+    "nothing": "Vazio",
+    "hidden": "Oculto",
+    "hide": "Ocultar do currículo",
+    "hide_note": "O texto continua salvo e só some da página e do arquivo",
+    "delete_entry": "Apagar item",
+    "entry_ask": "Apagar este item?",
+    "entry_deleted": "Item apagado",
+    "by_date": "Ordem por data",
+    "sorted": "Do mais recente ao mais antigo",
+    "sorted_same": "Já estava do mais recente ao mais antigo",
+    "sort_off": "Desligar",
+    "cannot_move": "A ordem por data está ligada, então não dá para mover",
+    "move": "Mover: {name}",
+    "move_tip": "Arraste ou use Alt+↑/↓",
+    "lint_good": "Pontos certos: {n}",
+    "lint_at": "Frase {n}",
+    "tip_did": "Conte o que você fez e o que mudou com isso",
+    "tip_note": "Escreva a relação com a vaga que você quer",
+    "tip_summary": "Comece pelo seu ponto mais forte",
+    "about_on": "Descrever empresa",
+    "now_work": "Atual",
+    "now_on": "Em andamento",
+    "start": "Início",
+    "end": "Fim",
+    "date_ph": "março de 2023",
+    "date_odd": "Não parece uma data. Vai aparecer como você escreveu.",
+    "date_late": "O início está depois do fim.",
+    "show_on_paper": "Mostrar",
+    "title_note": "O cargo só aparece em modelos com espaço para ele, como Faixa e Duas colunas.",
+    "photo": "Foto",
+    "photo_add": "Pôr foto",
+    "photo_change": "Trocar",
+    "bad_mail": "Confira se o e-mail está certo.",
+    "bad_url": "O endereço tem um espaço.",
+    "relation_personal": "Pessoal",
+    "relation_work": "Profissional",
+    "bad": {
+      "required": "Preencha para salvar.",
+      "long": "Limite passado em {n} caracteres. Encurte o texto.",
+      "long_at": "Na frase {at}, limite passado em {n} caracteres. Encurte o texto.",
+      "many": "O limite aqui é {n}."
+    },
+    "cal": {
+      "month": "Escolher o mês",
+      "year": "Escolher o ano",
+      "before": "Anterior",
+      "after": "Próximo",
+      "only": "Só o ano {y}"
+    },
+    "fmt": {
+      "bar": "Formatar texto",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "under": "Sublinhado",
+      "link": "Link",
+      "set_link": "Inserir link",
+      "bad_link": "Este endereço não serve como link."
+    },
+    "leave": {
+      "head": "Há texto não salvo",
+      "body": "Quer salvar antes de sair? Se descartar, volta o último texto salvo.",
+      "drop": "Descartar e sair",
+      "stay": "Continuar aqui"
+    },
+    "gone": {
+      "head": "Este item foi apagado",
+      "body": "Ele foi apagado em outro lugar enquanto você escrevia. Seu texto ainda está aqui.",
+      "new": "Salvar como novo",
+      "drop": "Descartar"
+    },
+    "clash": {
+      "head": "Isto já foi alterado em outro lugar",
+      "body": "Mostramos só o que está diferente. Qual texto você quer usar?",
+      "theirs": "O outro texto",
+      "mine": "Meu texto",
+      "none": "Vazio",
+      "keep_mine": "Salvar o meu",
+      "use_theirs": "Usar o outro",
+      "back": "Voltar"
+    },
+    "make": {
+      "head": "Criar currículo",
+      "go": "Criar",
+      "name": "Nome do currículo",
+      "name_ph": "Luana Pacheco - Analista de marketing",
+      "name_need": "Dê um nome ao currículo.",
+      "level": "Nível",
+      "lang": "Idioma",
+      "lang_note": "Idioma do currículo. As datas e os títulos das seções saem nele.",
+      "lang_change": "As datas e os títulos das seções mudam para este idioma. Seu texto não é traduzido.",
+      "target": "Vaga desejada",
+      "target_note": "Ligado, a IA destaca o que combina com a vaga ao escrever.",
+      "title": "Cargo",
+      "company": "Empresa",
+      "post": "Anúncio da vaga",
+      "post_ph": "Cole as atividades e os requisitos do anúncio"
+    },
+    "imp": {
+      "pick": "Escolher arquivo",
+      "drop": "PDF ou Word (.docx), até 10 MB. Você também pode arrastar para cá",
+      "or": "ou",
+      "paste": "Colar o texto do currículo",
+      "paste_ph": "Cole aqui o texto do currículo",
+      "sends": "Para preencher os campos, todo o texto lido é enviado à IA.",
+      "read": "Ler",
+      "reading": "Lendo e preenchendo os campos",
+      "review": "Conferir o currículo lido",
+      "raw": "Texto lido",
+      "cut": "O texto é longo. Só os primeiros 40.000 caracteres foram lidos.",
+      "check": "Conferir",
+      "by_model": "A IA preencheu os campos. O que está marcado com “Conferir” não aparece no original. Confira sem falta.",
+      "by_rules": "Os campos foram preenchidos por regras. Confira com atenção.",
+      "left": "Texto que sobrou",
+      "left_note": "Não deu para saber o campo certo. Copie para os campos acima o que precisar.",
+      "leave_out": "Tirar este item",
+      "where": "Onde colocar?",
+      "as_new": "Criar um novo currículo",
+      "as_this": "Substituir este currículo",
+      "need": "Preencha os campos vazios: {fields}",
+      "go": "Criar assim"
+    },
+    "ai": {
+      "write": "Sugerir frase",
+      "finish": "Completar",
+      "rewrite": "Reescrever",
+      "again": "Outra",
+      "take": "Inserir",
+      "drop": "Apagar",
+      "use": "Usar esta",
+      "refuse": "Recusar",
+      "more": "Outras formas",
+      "blanks": "Deixar espaço para números",
+      "blanks_note": "Os números ficam em branco, como [__]",
+      "many": "Receber 15 frases",
+      "many_note": "Para quando faltam ideias",
+      "writing": "Escrevendo",
+      "rewriting": "Reescrevendo",
+      "ask": "O que mudar?",
+      "ask_ph": "Mais curto (opcional)",
+      "failed": "A IA não conseguiu responder agora. Você pode escrever por conta própria.",
+      "retry": "Tentar de novo",
+      "lost": "O texto mudou e não dá para inserir",
+      "need_role": "Preencha o cargo para a IA ajudar",
+      "need_title": "Preencha o título para a IA ajudar",
+      "need_degree": "Preencha o curso para a IA ajudar",
+      "need_name": "Preencha o nome para a IA ajudar",
+      "need_rank": "Preencha o posto para a IA ajudar"
+    },
+    "many": {
+      "go": "Receber frases",
+      "take": "Inserir ({n})"
+    },
+    "sum": {
+      "head": "Escrever o resumo com IA",
+      "title": "Cargo em destaque",
+      "from": "Do currículo",
+      "skills": "Habilidades",
+      "write": "Escrever resumo",
+      "use": "Usar este"
+    },
+    "skills": {
+      "find": "Buscar habilidades",
+      "hint": "Um grupo por linha. O que vem antes de “:” sai em negrito.",
+      "group": "Grupo",
+      "tools": "Ferramentas",
+      "languages": "Idiomas",
+      "work": "Trabalho",
+      "together": "Colaboração",
+      "own": "Escrever",
+      "own_ph": "Nome do grupo",
+      "did": "O que você já fez",
+      "did_ph": "gestão de anúncios, atendimento",
+      "look": "Ver opções",
+      "looking": "Buscando",
+      "none": "Não há mais sugestões. Tente descrever de outro jeito o que você já fez.",
+      "line": "Como vai ficar",
+      "line_none": "As opções que você escolher aparecem aqui",
+      "added": "Adicionado em uma nova linha"
+    },
+    "f": {
+      "name": "Nome",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "linkedin": "LinkedIn",
+      "website": "Site",
+      "title": "Título, cargo",
+      "country": "País",
+      "state": "Estado",
+      "city": "Cidade",
+      "role": "Cargo",
+      "company": "Empresa",
+      "start": "Início",
+      "end": "Fim",
+      "place": "Local",
+      "about": "Sobre a empresa",
+      "did": "O que fez",
+      "org": "Organização",
+      "url": "Endereço",
+      "degree": "Curso e grau",
+      "school": "Instituição",
+      "year": "Ano",
+      "minor": "Formação complementar",
+      "gpa": "Média",
+      "issuer": "Emissor",
+      "skill": "Habilidade usada",
+      "type": "Tipo",
+      "venue": "Publicado em",
+      "text": "Habilidades",
+      "relation": "Relação",
+      "rank": "Posto ou função",
+      "branch": "Força"
+    },
+    "q": {
+      "summary": "Um <b>resumo</b> sobre você",
+      "contact": {
+        "name": "<b>Nome</b>",
+        "email": "<b>E-mail</b>",
+        "phone": "<b>Telefone</b>",
+        "linkedin": "Endereço do <b>LinkedIn</b>",
+        "website": "<b>Site</b> ou link para mostrar",
+        "title": "<b>Cargo</b>",
+        "country": "<b>País</b>",
+        "state": "<b>Estado</b>",
+        "city": "<b>Cidade</b>"
+      },
+      "experience": {
+        "role": "Qual era o seu <b>cargo</b>?",
+        "company": "Em qual <b>empresa</b> você trabalhou?",
+        "dates": "<b>Quando</b> você trabalhou lá?",
+        "place": "<b>Onde</b> ficava?",
+        "about": "Como é essa <b>empresa</b>?",
+        "did": "<b>O que</b> você fez?"
+      },
+      "projects": {
+        "title": "Qual é o <b>título</b> do projeto?",
+        "org": "Em qual <b>organização</b> foi?",
+        "dates": "<b>Quando</b> foi?",
+        "url": "Tem um <b>endereço</b> para ver?",
+        "did": "<b>O que</b> você fez?"
+      },
+      "education": {
+        "degree": "Qual é o seu <b>curso e grau</b>?",
+        "school": "Em qual <b>instituição</b> você estudou?",
+        "place": "<b>Onde</b> fica a instituição?",
+        "year": "<b>Quando</b> você se formou?",
+        "minor": "Tem <b>formação complementar</b>?",
+        "gpa": "Qual foi a sua <b>média</b>?",
+        "did": "Quer <b>acrescentar</b> algo?"
+      },
+      "certifications": {
+        "name": "Qual é o nome do <b>certificado</b>?",
+        "issuer": "<b>Quem</b> emitiu?",
+        "year": "<b>Quando</b> você recebeu?",
+        "did": "<b>Como</b> ele combina com a vaga?"
+      },
+      "coursework": {
+        "name": "Qual é o nome da <b>disciplina</b>?",
+        "school": "<b>Onde</b> você cursou?",
+        "year": "<b>Quando</b> você cursou?",
+        "skill": "Qual <b>habilidade</b> você usou?",
+        "did": "<b>Como</b> você usou essa habilidade?"
+      },
+      "involvement": {
+        "role": "Qual era o seu <b>papel</b>?",
+        "org": "Em qual <b>organização</b> foi?",
+        "dates": "<b>Quando</b> foi?",
+        "place": "<b>Onde</b> foi?",
+        "did": "<b>O que</b> você fez?"
+      },
+      "awards": {
+        "name": "Qual é o nome do <b>prêmio</b>?",
+        "issuer": "<b>Quem</b> concedeu?",
+        "year": "<b>Quando</b> você recebeu?",
+        "did": "<b>Por que</b> você recebeu?"
+      },
+      "publications": {
+        "type": "Qual é o <b>tipo</b> de texto?",
+        "title": "Qual é o <b>título</b>?",
+        "venue": "<b>Onde</b> foi publicado?",
+        "year": "<b>Quando</b> saiu?",
+        "did": "Quer <b>acrescentar</b> algo?"
+      },
+      "skills": {
+        "text": "Quais são as suas <b>habilidades</b>?"
+      },
+      "references": {
+        "name": "Qual é o <b>nome</b> da pessoa?",
+        "phone": "Qual é o <b>telefone</b>?",
+        "email": "Qual é o <b>e-mail</b>?",
+        "relation": "Qual é a <b>relação</b> de vocês?",
+        "company": "Em qual <b>empresa</b> trabalha?",
+        "title": "Qual é o <b>cargo</b>?"
+      },
+      "military": {
+        "rank": "Qual era o seu <b>posto ou função</b>?",
+        "branch": "Em qual <b>força</b> você serviu?",
+        "dates": "<b>Quando</b> você serviu?",
+        "place": "<b>Onde</b> você serviu?",
+        "did": "<b>O que</b> você fez?"
+      },
+      "agents": {
+        "name": "Qual é o nome do <b>agente de IA</b>?",
+        "year": "<b>Quando</b> você criou?",
+        "skill": "Com quais <b>habilidades</b> você criou?",
+        "did": "<b>O que</b> ele faz?"
+      }
+    },
+    "ph": {
+      "summary": "Profissional de marketing com experiência em vendas online e relacionamento com clientes",
+      "contact": {
+        "name": "Luana Pacheco",
+        "email": "luana@example.com",
+        "phone": "(19) 90000-0000",
+        "linkedin": "luana-pacheco",
+        "website": "https://example.com",
+        "title": "Analista de marketing",
+        "country": "Brasil",
+        "state": "SP",
+        "city": "Campinas"
+      },
+      "experience": {
+        "role": "Analista de marketing",
+        "company": "Casa Florimato",
+        "place": "São Paulo",
+        "about": "Loja online de utilidades domésticas",
+        "did": "Planejei a campanha de primeira compra que trouxe 30 mil cadastros"
+      },
+      "projects": {
+        "title": "Lojas de bairro na internet",
+        "org": "Voluntários de fim de semana",
+        "url": "https://example.com",
+        "did": "Produzi fotos e textos de 14 lojas"
+      },
+      "education": {
+        "degree": "Bacharelado em Administração",
+        "school": "Universidade Vale das Araras",
+        "place": "Belo Horizonte",
+        "year": "2018",
+        "minor": "Estatística",
+        "gpa": "8,4/10",
+        "did": "Bolsa por mérito acadêmico em 4 semestres"
+      },
+      "certifications": {
+        "name": "Leitura de Dados de Vendas, nível 2",
+        "issuer": "Instituto Vale das Araras",
+        "year": "2021",
+        "did": "Uso no dia a dia para organizar e interpretar vendas"
+      },
+      "coursework": {
+        "name": "Métodos de pesquisa do consumidor",
+        "school": "Universidade Vale das Araras",
+        "year": "2017",
+        "skill": "Criação de questionários",
+        "did": "Reuni 300 respostas e escrevi um relatório sobre o comércio do bairro"
+      },
+      "involvement": {
+        "role": "Organização",
+        "org": "Clube de leitura do bairro",
+        "place": "Campinas",
+        "did": "Organizei encontros mensais e ampliei o grupo de 12 para 40 pessoas"
+      },
+      "awards": {
+        "name": "Equipe do Ano",
+        "issuer": "Casa Florimato",
+        "year": "2022",
+        "did": "Equipe com o maior aumento na taxa de recompra"
+      },
+      "publications": {
+        "type": "Artigo",
+        "title": "Lojas de bairro a caminho da internet",
+        "venue": "Estudos do Pequeno Comércio",
+        "year": "2023",
+        "did": "Registro de 14 lojas acompanhadas por seis meses"
+      },
+      "skills": {
+        "text": "Ferramentas: análise web, planilhas, edição de design"
+      },
+      "references": {
+        "name": "Marina Tavares",
+        "phone": "(11) 90000-0000",
+        "email": "marina@example.com",
+        "company": "Casa Florimato",
+        "title": "Diretora de marketing"
+      },
+      "military": {
+        "rank": "Cabo",
+        "branch": "Exército",
+        "place": "Curitiba",
+        "did": "Controlei o estoque de suprimentos com 0 erro nas inspeções trimestrais"
+      },
+      "agents": {
+        "name": "Assistente de triagem",
+        "year": "2025",
+        "skill": "Automação, planilhas",
+        "did": "Separa 200 mensagens por dia por assunto e encaminha a quem resolve"
+      }
+    }
+  },
+  "fin": {
+    "fit": "Autoajuste",
+    "fit_one": "Ajustado em uma página",
+    "fit_two": "Ajustado em duas páginas",
+    "fit_over": "O conteúdo passa de uma página. Corte algumas frases para caber.",
+    "templates": "Modelos",
+    "order": "Ordem",
+    "agent": "Pedir à IA",
+    "pdf": "Baixar PDF",
+    "export_more": "Baixar em outro formato",
+    "docx": "Baixar Word",
+    "docx_note": "As quebras de linha podem mudar um pouco no Word",
+    "undo": "Desfazer",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "stop": "Parar",
+    "saved": "Salvo {when}",
+    "look": "Formato",
+    "icons": "Ícones de contato",
+    "photo": "Foto",
+    "photo_show": "Mostrar foto",
+    "photo_hide": "Tirar foto",
+    "photo_change": "Trocar foto",
+    "font": "Fonte",
+    "size": "Tamanho da letra",
+    "size_less": "Diminuir letra",
+    "size_more": "Aumentar letra",
+    "line": "Entrelinha",
+    "gap": "Entre seções",
+    "indent": "Recuo",
+    "rule": "Divisórias",
+    "paper": "Papel",
+    "zoom": "Zoom",
+    "zoom_fit": "Ajustar",
+    "zoom_percent": "{n}%",
+    "zoom_type": "Digitar (%)",
+    "ink": "Cor do texto",
+    "accent": "Destaque",
+    "pages": "Ver páginas",
+    "promo": "Unir promoções",
+    "spell": "Ortografia",
+    "color": {
+      "indigo": "Índigo",
+      "blue": "Azul",
+      "green": "Verde",
+      "mint": "Menta",
+      "red": "Vermelho",
+      "rose": "Rosa",
+      "pink": "Pink",
+      "purple": "Roxo",
+      "orange": "Laranja",
+      "amber": "Âmbar",
+      "navy": "Marinho",
+      "black": "Preto"
+    },
+    "empty": "Preencha seus dados ou sua experiência e o currículo aparece aqui",
+    "empty_go": "Preencher",
+    "over": "Passou de 10 páginas. Só as 10 primeiras aparecem",
+    "edit": "Editar: {name}",
+    "move": "Mudar a ordem: {name}",
+    "sorted": "A ordem por data está ligada, então não dá para mover.",
+    "sort_off": "Desligar",
+    "need": "Este campo não pode ficar vazio, então o texto anterior voltou. ({name})",
+    "did_full": "Cada item aceita até 20 frases",
+    "order_title": "Ordem no currículo",
+    "order_up": "Subir",
+    "order_down": "Descer",
+    "order_up_of": "Subir: {name}",
+    "order_down_of": "Descer: {name}",
+    "order_reset": "Ordem padrão",
+    "field": {
+      "section": "Título da seção",
+      "contact_name": "Nome",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "linkedin": "LinkedIn",
+      "website": "Site",
+      "contact_title": "Cargo",
+      "references_title": "Cargo",
+      "place": "Local",
+      "country": "País",
+      "state": "Estado",
+      "city": "Cidade",
+      "summary_text": "Resumo",
+      "role": "Cargo",
+      "company": "Empresa",
+      "about": "Sobre a empresa",
+      "dates": "Período",
+      "year": "Ano",
+      "did": "Frase",
+      "title": "Título",
+      "org": "Organização",
+      "url": "Endereço",
+      "degree": "Curso e grau",
+      "school": "Instituição",
+      "coursework_school": "Onde cursou",
+      "minor": "Formação complementar",
+      "gpa": "Média",
+      "name": "Nome",
+      "issuer": "Emissor",
+      "skill": "Habilidade",
+      "type": "Tipo",
+      "venue": "Publicado em",
+      "skills_text": "Habilidades",
+      "relation": "Relação",
+      "rank": "Posto ou função",
+      "branch": "Força"
+    },
+    "tpl": {
+      "groups": "Tipos de modelo",
+      "all": "Todos",
+      "starred": "Favoritos",
+      "recent": "Recentes",
+      "now": "Em uso",
+      "star": "Favoritar: {name}",
+      "sample": "Você ainda não preencheu nada, então mostramos um texto de exemplo.",
+      "no_starred": "Você ainda não tem favoritos. Toque no marcador de um modelo de que gostar.",
+      "no_recent": "Você ainda não trocou de modelo."
+    },
+    "pic": {
+      "choose": "Escolher foto",
+      "rules": "JPG ou PNG, até 10 MB. Você também pode arrastar para cá.",
+      "stage": "Recortar foto. Use as setas para mover e + e - para o zoom",
+      "zoom": "Ampliar",
+      "hint": "Arraste para mover e use o controle ou a roda do mouse para o zoom. Só a parte clara entra no currículo.",
+      "other": "Outra foto",
+      "use": "Usar",
+      "delete": "Apagar foto",
+      "delete_ask": "Apagar a foto?",
+      "delete_body": "Uma foto apagada não volta com Desfazer.",
+      "bad_size": "A foto tem mais de 10 MB. Escolha uma menor.",
+      "bad_type": "Só dá para usar fotos JPG ou PNG.",
+      "bad_small": "A foto é pequena demais. Escolha uma com mais de 100 pixels no lado menor.",
+      "bad_file": "Não deu para abrir a foto. Escolha outra.",
+      "bad_drop": "Não deu para receber a foto aqui. Use “Escolher foto”."
+    },
+    "versions": "Versões",
+    "version": {
+      "restore": "Voltar a esta versão",
+      "done": "Versão anterior restaurada",
+      "none": "Ainda não há versões. Uma é guardada quando você começa a editar e outra quando baixa um arquivo."
+    },
+    "ask": {
+      "field": "Pedido para a IA",
+      "example": "O que você quer mudar?",
+      "send": "Enviar",
+      "keys": "Shift+Enter quebra a linha",
+      "intro": "Diga o que quer mudar e a IA mostra as sugestões. Nada entra no currículo até você clicar em Aplicar.",
+      "idea_one": "Deixe as frases da experiência mais curtas",
+      "idea_two": "Ajuste o resumo para destacar que já conduzi reuniões",
+      "idea_three": "Cuidei do estoque de uma transportadora por 3 anos, desde 2019. Inclua na experiência",
+      "busy": "Procurando o que mudar",
+      "nothing": "Não encontrei nada para mudar.",
+      "failed": "A resposta não chegou. O que você escreveu continua abaixo."
+    },
+    "card": {
+      "count": "{n, plural, one {# mudança} many {# mudanças} other {# mudanças}}",
+      "all": "Aplicar tudo",
+      "yes": "Aplicar",
+      "no": "Recusar",
+      "done": "Aplicado",
+      "dropped": "Recusado",
+      "stale": "O texto mudou e não dá para aplicar",
+      "again": "Gerar de novo"
+    },
+    "spelling": {
+      "busy": "Procurando erros",
+      "count": "{n, plural, one {# ponto a corrigir} many {# pontos a corrigir} other {# pontos a corrigir}}",
+      "done": "Tudo conferido",
+      "none": "Nada a corrigir",
+      "failed": "Não dá para verificar agora",
+      "fix": "Corrigir",
+      "keep": "Manter",
+      "fixed": "Corrigido",
+      "kept": "Mantido"
+    },
+    "check": {
+      "title": "Confira antes de baixar",
+      "intro": "Ainda faltam algumas partes. Clique para ir até elas.",
+      "name": "O nome está vazio",
+      "blank": "Há espaços em branco para preencher",
+      "draft": "Há texto não salvo",
+      "missing": "Alguns caracteres não aparecem no arquivo",
+      "over": "Com mais de 10 páginas não dá para gerar o arquivo. Reduza o conteúdo.",
+      "back": "Voltar e preencher",
+      "anyway": "Baixar assim"
+    }
+  },
+  "kept": {
+    "count": "Boa quantidade de frases",
+    "numbers": "Mostra resultados com números",
+    "short": "Nenhuma frase curta demais",
+    "long": "Cada frase cabe em três linhas",
+    "capital": "As frases começam com maiúscula",
+    "period": "Os pontos finais estão iguais",
+    "weak": "Verbos fortes",
+    "pronoun": "Sem palavras como eu ou meu",
+    "cliche": "Sem frases feitas",
+    "passive": "Diz o que você fez",
+    "filler": "Sem palavras de enchimento",
+    "same_start": "As frases começam de formas diferentes",
+    "date": "As datas estão certas"
+  }
+}

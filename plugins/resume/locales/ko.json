@@ -1,0 +1,942 @@
+{
+  "name": "이력서",
+  "description": "경력과 학력을 한 번 적으면 양식에 맞춰 이력서를 만들고, PDF 와 워드 파일로 받아요.",
+  "menu": "이력서",
+  "settings": {
+    "model": "AI 모델",
+    "model_desc": "문장을 쓰고 다듬을 때 써요. 자동이면 앱이 고른 모델을 써요."
+  },
+  "section": {
+    "contact": "인적 사항",
+    "summary": "요약",
+    "experience": "경력",
+    "projects": "프로젝트",
+    "education": "학력",
+    "certifications": "자격증",
+    "coursework": "수업",
+    "involvement": "활동",
+    "awards": "수상",
+    "publications": "출판",
+    "skills": "기술",
+    "references": "추천인",
+    "military": "병역",
+    "agents": "AI 에이전트"
+  },
+  "paper": {
+    "summary": "요약",
+    "experience": "경력",
+    "projects": "프로젝트",
+    "education": "학력",
+    "certifications": "자격증",
+    "coursework": "수업",
+    "involvement": "활동",
+    "awards": "수상",
+    "publications": "출판",
+    "skills": "기술",
+    "references": "추천인",
+    "military": "병역",
+    "agents": "AI 에이전트",
+    "minor": "부전공 {v}",
+    "gpa": "학점 {v}",
+    "personal": "개인",
+    "work": "업무"
+  },
+  "level": {
+    "0": "인턴",
+    "1": "신입",
+    "2": "사원",
+    "3": "주니어",
+    "4": "중간, 시니어",
+    "5": "디렉터",
+    "6": "임원"
+  },
+  "lang": {
+    "en": "English",
+    "ja": "日本語",
+    "zh-Hans": "简体中文",
+    "ko": "한국어",
+    "es": "Español",
+    "fr": "Français",
+    "pt-BR": "Português (Brasil)"
+  },
+  "font": {
+    "serif": "명조",
+    "sans": "고딕",
+    "classic": "고전 명조",
+    "round": "둥근 고딕",
+    "hand": "손글씨",
+    "typewriter": "타자기",
+    "mono": "고정폭 고딕"
+  },
+  "template": {
+    "basic": {
+      "name": "기본",
+      "about": "제목 아래에 줄이 있는 단정한 양식"
+    },
+    "neat": {
+      "name": "단정",
+      "about": "기본과 같은 배치에 검은 고딕"
+    },
+    "formal": {
+      "name": "격식",
+      "about": "회사가 먼저 나오고 제목은 가운데"
+    },
+    "academic": {
+      "name": "학술",
+      "about": "내용을 들여 쓴 논문 모양"
+    },
+    "center": {
+      "name": "가운데 고딕",
+      "about": "제목까지 가운데로 모은 고딕"
+    },
+    "blue": {
+      "name": "파랑 이름",
+      "about": "이름과 역할을 파란색으로"
+    },
+    "black": {
+      "name": "먹 이름",
+      "about": "왼쪽으로 붙인 검은 고딕"
+    },
+    "book": {
+      "name": "책",
+      "about": "왼쪽으로 붙인 고전 명조"
+    },
+    "green": {
+      "name": "초록 이름",
+      "about": "이름과 역할을 초록색으로"
+    },
+    "navy": {
+      "name": "남색 이름",
+      "about": "왼쪽으로 붙인 남색 명조"
+    },
+    "compact": {
+      "name": "한 줄",
+      "about": "역할과 회사, 기간을 한 줄에"
+    },
+    "compact_sans": {
+      "name": "한 줄 고딕",
+      "about": "한 줄 배치에 검은 고딕"
+    },
+    "compact_band": {
+      "name": "한 줄 띠",
+      "about": "한 줄 배치에 제목 띠"
+    },
+    "stripe": {
+      "name": "색 띠",
+      "about": "큰 이름과 종이 위 굵은 띠"
+    },
+    "band": {
+      "name": "제목 띠",
+      "about": "제목을 색 띠에 얹은 양식"
+    },
+    "columns": {
+      "name": "두 단",
+      "about": "왼쪽에 역할, 오른쪽에 한 일"
+    },
+    "columns_orange": {
+      "name": "두 단 주황",
+      "about": "두 단 배치에 주황색 이름"
+    },
+    "typewriter": {
+      "name": "타자기",
+      "about": "타자기로 친 것 같은 한 줄 배치"
+    }
+  },
+  "group": {
+    "simple": "단순",
+    "clear": "또렷",
+    "compact": "촘촘",
+    "creative": "개성"
+  },
+  "error": {
+    "storage": "이 컴퓨터에 저장하지 못했어요. 다시 해 주세요.",
+    "failed": "잘되지 않았어요. 다시 해 주세요.",
+    "retry": "다시 하기",
+    "resume_gone": "이 이력서는 지워졌어요.",
+    "sorted": "날짜순 정렬이 켜져 있어 순서를 바꿀 수 없어요.",
+    "version_gone": "이 지난 판은 없어졌어요.",
+    "photo": "이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요.",
+    "too_long": "글이 너무 길어요. 줄여서 다시 해 주세요.",
+    "too_many_pages": "10쪽이 넘어 파일을 만들 수 없어요. 내용을 줄여 주세요.",
+    "export": "파일을 만들지 못했어요. 다시 해 주세요.",
+    "import_empty": "읽을 글이 없어요. 이력서 글을 붙여 넣어 주세요.",
+    "import_type": "PDF 와 워드(.docx) 파일만 읽을 수 있어요.",
+    "import_size": "파일이 10MB 보다 커요. 글을 복사해 붙여 넣어 주세요.",
+    "import_pages": "30쪽이 넘는 파일은 읽을 수 없어요. 글을 복사해 붙여 넣어 주세요.",
+    "import_locked": "암호가 걸린 파일이에요. 암호를 풀고 다시 고르거나 글을 붙여 넣어 주세요.",
+    "import_scan": "글자를 읽을 수 없는 PDF 예요. 글을 복사해 붙여 넣어 주세요.",
+    "import_broken": "파일이 깨져 읽지 못했어요. 글을 복사해 붙여 넣어 주세요."
+  },
+  "sample": {
+    "resume": "마케팅 지원서",
+    "contact": {
+      "name": "한도윤",
+      "email": "doyun.han@example.com",
+      "phone": "010-0000-0000",
+      "linkedin": "doyun-han-example",
+      "title": "마케팅 팀장",
+      "country": "대한민국",
+      "state": "서울",
+      "city": "마포구"
+    },
+    "summary": "생활용품 브랜드에서 7년간 온라인 판매와 고객 관리를 맡아 온 마케터. 재구매 고객을 늘리는 일에 강하며, 숫자로 가설을 세우고 작은 실험으로 확인하는 방식으로 일함.",
+    "job1": {
+      "role": "마케팅 팀장",
+      "company": "들꽃상점",
+      "place": "서울",
+      "did1": "재구매 고객 비율을 18%에서 31%로 높여 연 매출 24억 원 달성",
+      "did2": "신규 회원 3만 명을 모은 첫 구매 이벤트를 기획하고 6주 만에 출시",
+      "did3": "마케터 4명의 업무를 나누고 매주 결과를 돌아보는 회의를 정착",
+      "did4": "계절마다 바뀌는 상품 구성을 고객 설문 1,200건으로 정해 반품률 3.1%p 감소"
+    },
+    "job2": {
+      "role": "마케터",
+      "did1": "뉴스레터 구독자를 4천 명에서 2만 6천 명으로 확대",
+      "did2": "상품 상세 화면 12종을 고쳐 구매 전환율 1.8배 개선",
+      "did3": "광고 대행사 없이 직접 운영해 광고비 월 700만 원 절감"
+    },
+    "job3": {
+      "role": "온라인 판매 담당",
+      "company": "모퉁이 잡화",
+      "place": "수원",
+      "did1": "오픈마켓 3곳에 상품 450개를 등록하고 재고를 하루 2번 맞춤",
+      "did2": "고객 문의 답변 시간을 9시간에서 2시간으로 단축",
+      "did3": "포장 순서를 바꿔 하루 출고량을 80건에서 130건으로 확대"
+    },
+    "project": {
+      "title": "동네 가게 온라인 입점 돕기",
+      "org": "주말 봉사 모임",
+      "did1": "가게 14곳의 상품 사진과 소개 글을 만들어 첫 온라인 주문까지 지원",
+      "did2": "사장님이 혼자 고칠 수 있게 8쪽짜리 안내서 제작"
+    },
+    "school": {
+      "degree": "경영학 학사",
+      "school": "한빛가람대학교",
+      "place": "대전",
+      "minor": "통계학",
+      "gpa": "3.8/4.5"
+    },
+    "cert": {
+      "name": "데이터 분석 실무 2급",
+      "issuer": "한빛자격원",
+      "did1": "설문과 판매 기록을 직접 정리하고 읽는 데 활용"
+    },
+    "skill1": "도구: 웹 분석, 스프레드시트, 디자인 편집, 고객 관리 도구",
+    "skill2": "업무: 고객 나누기, 실험 설계, 예산 관리, 글쓰기",
+    "skill3": "언어: 영어(업무 회의), 일본어(기초)"
+  },
+  "page_mark": "{n}쪽",
+  "srv": {
+    "copy": "{name} 복사본",
+    "copy_n": "{name} 복사본 {n}",
+    "import_name": "{name} 이력서",
+    "import_noname": "불러온 이력서"
+  },
+  "why": {
+    "edit": "고치기 전",
+    "template": "양식 바꾸기 전",
+    "pdf": "PDF 받음",
+    "docx": "워드 받음",
+    "import": "불러와 바꾸기 전",
+    "apply": "AI 가 고치기 전",
+    "restore": "지난 판으로 되돌리기 전"
+  },
+  "lint": {
+    "few": "한 일을 3개 이상 적으면 좋아요",
+    "many": "한 일이 많아요. 중요한 것만 남겨 보세요",
+    "numbers": "숫자로 보여 줄 수 있는 문장이 적어요",
+    "short": "짧은 문장이 있어요",
+    "long": "세 줄이 넘는 문장이 있어요",
+    "capital": "소문자로 시작하는 문장이 있어요",
+    "period": "마침표가 있는 문장과 없는 문장이 섞였어요",
+    "weak": "무엇을 해냈는지 약하게 들리는 말이 있어요",
+    "pronoun": "나를 가리키는 말은 빼도 돼요",
+    "cliche": "누구나 쓰는 말이 있어요. 해낸 일로 바꿔 보세요",
+    "passive": "내가 한 일로 바꿔 쓰면 더 또렷해요",
+    "filler": "빼도 뜻이 같은 말이 있어요",
+    "same_start": "같은 말로 시작하는 문장이 셋 이상이에요",
+    "date_none": "시작한 때가 비어 있어요",
+    "date_bad": "읽지 못한 날짜가 있어요",
+    "date_late": "시작한 때가 끝난 때보다 늦어요"
+  },
+  "card": {
+    "count": "수",
+    "which": "지울 것",
+    "more": "외 {n}개",
+    "section": "구역",
+    "resume": "이력서",
+    "edited": "마지막으로 고친 때",
+    "entries": "적은 항목",
+    "note": "알아둘 점",
+    "undoable": "되돌리기로 돌아와요",
+    "no_undo": "지우면 되돌릴 수 없어요",
+    "delete_entries": "항목 지우기",
+    "delete": "이력서 지우기",
+    "clear_photo": "사진 지우기",
+    "clear_sample": "예시 지우기"
+  },
+  "ui": {
+    "new": "새 이력서",
+    "import": "있는 이력서 불러오기",
+    "try_sample": "예시로 둘러보기",
+    "empty": "경력을 한 번 적으면 양식은 몇 번이든 바꿀 수 있어요",
+    "make_card": "새 이력서 만들기",
+    "drop_hint": "PDF 나 워드 파일을 끌어다 놓아도 돼요",
+    "sample": "예시",
+    "sample_on": "예시를 보고 있어요",
+    "clear_sample": "예시 지우기",
+    "clear_ask": "예시를 지울까요?",
+    "clear_body": "예시에 고쳐 적은 글도 함께 없어지고 되돌릴 수 없어요.",
+    "sort": "정렬",
+    "sort_edited": "고친 때",
+    "sort_made": "만든 때",
+    "sort_name": "이름",
+    "as_grid": "격자로 보기",
+    "as_rows": "줄로 보기",
+    "col_name": "이름",
+    "col_target": "지원할 자리",
+    "col_made": "만든 때",
+    "col_edited": "고친 때",
+    "edited": "{when} 고침",
+    "now": "방금",
+    "open": "열기: {name}",
+    "more": "더 보기: {name}",
+    "settings": "이력서 설정",
+    "duplicate": "복제",
+    "duplicated": "복제했어요: {name}",
+    "pdf": "PDF 받기",
+    "docx": "워드 받기",
+    "undo": "되돌리기",
+    "redo": "다시 하기",
+    "undone": "되돌렸어요",
+    "redone": "다시 했어요",
+    "versions": "지난 판",
+    "delete": "지우기",
+    "delete_ask": "이력서를 지울까요? ({name})",
+    "delete_body": "적은 글과 사진, 지난 판이 모두 없어지고 되돌릴 수 없어요.",
+    "back": "목록으로",
+    "finish": "마무리",
+    "sections": "구역",
+    "more_sections": "구역 켜고 끄기",
+    "academic": "학술",
+    "others": "그 밖",
+    "peek": "종이 같이 보기",
+    "save": "저장",
+    "saved": "저장됨",
+    "unsaved": "저장 안 됨",
+    "draft": "저장하지 않은 글이에요",
+    "discard": "버리기",
+    "cancel": "취소",
+    "close": "닫기",
+    "stop": "그만두기",
+    "copy": "복사",
+    "copied": "복사했어요",
+    "required": "꼭 적어야 해요",
+    "on": "켬",
+    "off": "끔",
+    "up_to": "({n}개까지)",
+    "chip_ph": "적고 Enter",
+    "chip_off": "빼기: {name}",
+    "add": "더하기: {section}",
+    "nothing": "내용 없음",
+    "hidden": "숨김",
+    "hide": "종이에서 숨기기",
+    "hide_note": "적은 글은 남고 종이와 파일에서만 빠져요",
+    "delete_entry": "항목 지우기",
+    "entry_ask": "이 항목을 지울까요?",
+    "entry_deleted": "항목을 지웠어요",
+    "by_date": "날짜순 정렬",
+    "sorted": "늦은 날짜부터 놓았어요",
+    "sorted_same": "이미 늦은 날짜부터 놓여 있어요",
+    "sort_off": "정렬 끄기",
+    "cannot_move": "날짜순 정렬이 켜져 있어 순서를 바꿀 수 없어요",
+    "move": "옮기기: {name}",
+    "move_tip": "끌거나 Alt+↑/↓ 로 옮겨요",
+    "lint_good": "지킨 것 {n}개",
+    "lint_at": "{n}번째 문장",
+    "tip_did": "무엇을 했고 무엇이 달라졌는지 함께 적어요",
+    "tip_note": "지원할 자리와 이어지는 점을 적어요",
+    "tip_summary": "가장 내세울 일 하나를 첫 문장에 적어요",
+    "about_on": "회사 소개 넣기",
+    "now_work": "지금 하는 일",
+    "now_on": "아직 하고 있어요",
+    "start": "시작한 때",
+    "end": "끝난 때",
+    "date_ph": "2023년 3월",
+    "date_odd": "날짜로 읽지 못했어요. 적은 그대로 나와요.",
+    "date_late": "시작한 때가 끝난 때보다 늦어요.",
+    "show_on_paper": "이력서에 보이기",
+    "title_note": "직함은 색 띠나 두 단처럼 그 자리가 있는 양식에서만 나와요.",
+    "photo": "사진",
+    "photo_add": "사진 넣기",
+    "photo_change": "바꾸기",
+    "bad_mail": "이메일이 맞는지 봐 주세요.",
+    "bad_url": "주소에 빈칸이 있어요.",
+    "relation_personal": "개인",
+    "relation_work": "업무",
+    "bad": {
+      "required": "꼭 적어야 저장돼요.",
+      "long": "{n}자가 넘었어요. 줄여 주세요.",
+      "long_at": "{at}번째 문장이 {n}자 넘었어요. 줄여 주세요.",
+      "many": "{n}개까지 적을 수 있어요."
+    },
+    "cal": {
+      "month": "달 고르기",
+      "year": "해 고르기",
+      "before": "앞으로",
+      "after": "뒤로",
+      "only": "{y}년만 넣기"
+    },
+    "fmt": {
+      "bar": "글 꾸미기",
+      "bold": "굵게",
+      "italic": "기울임",
+      "under": "밑줄",
+      "link": "링크",
+      "set_link": "링크 넣기",
+      "bad_link": "링크로 쓸 수 없는 주소예요."
+    },
+    "leave": {
+      "head": "저장하지 않은 글이 있어요",
+      "body": "저장하고 갈까요? 버리면 마지막으로 저장한 글로 돌아가요.",
+      "drop": "버리고 가기",
+      "stay": "계속 쓰기"
+    },
+    "gone": {
+      "head": "이 항목은 지워졌어요",
+      "body": "적는 동안 다른 곳에서 지웠어요. 적은 글은 아직 남아 있어요.",
+      "new": "새 항목으로 저장",
+      "drop": "버리기"
+    },
+    "clash": {
+      "head": "다른 곳에서 먼저 고쳤어요",
+      "body": "글이 다른 곳만 보여 드려요. 어느 글로 할까요?",
+      "theirs": "저쪽 글",
+      "mine": "내 글",
+      "none": "비어 있음",
+      "keep_mine": "내 글로 저장",
+      "use_theirs": "저쪽 글 쓰기",
+      "back": "돌아가기"
+    },
+    "make": {
+      "head": "이력서 만들기",
+      "go": "만들기",
+      "name": "이력서 이름",
+      "name_ph": "김하늘 - 마케터",
+      "name_need": "이력서 이름을 적어 주세요.",
+      "level": "경력 수준",
+      "lang": "언어",
+      "lang_note": "이력서에 쓸 언어예요. 날짜와 구역 제목이 이 언어로 나와요.",
+      "lang_change": "날짜와 구역 제목이 이 언어로 바뀌어요. 적은 글은 옮기지 않아요.",
+      "target": "지원할 자리",
+      "target_note": "켜면 AI 가 문장을 쓸 때 그 자리에 맞는 일을 앞세워요.",
+      "title": "직함",
+      "company": "회사",
+      "post": "공고 글",
+      "post_ph": "공고에 적힌 하는 일과 자격을 붙여 넣어요"
+    },
+    "imp": {
+      "pick": "파일 고르기",
+      "drop": "PDF 나 워드(.docx), 10MB 까지. 여기에 끌어다 놓아도 돼요",
+      "or": "또는",
+      "paste": "이력서 글 붙여 넣기",
+      "paste_ph": "이력서 글을 붙여 넣어요",
+      "sends": "칸에 나눌 때 읽은 글 전체를 AI 에 보내요.",
+      "read": "읽기",
+      "reading": "읽고 칸에 나누고 있어요",
+      "review": "읽은 이력서 확인",
+      "raw": "읽은 글",
+      "cut": "글이 길어 앞에서 40,000자까지만 읽었어요.",
+      "check": "확인",
+      "by_model": "AI 가 칸에 나눴어요. 「확인」이 붙은 곳은 원래 글에 없으니 꼭 봐 주세요.",
+      "by_rules": "규칙으로 나눴어요. 꼼꼼히 봐 주세요.",
+      "left": "못 넣은 글",
+      "left_note": "어느 칸인지 알 수 없었어요. 필요한 글은 위 칸에 옮겨 적어 주세요.",
+      "leave_out": "이 항목 빼기",
+      "where": "어디에 넣을까요?",
+      "as_new": "새 이력서로 만들기",
+      "as_this": "이 이력서를 바꾸기",
+      "need": "비어 있는 칸을 채워 주세요: {fields}",
+      "go": "이대로 만들기"
+    },
+    "ai": {
+      "write": "문장 제안",
+      "finish": "이어 쓰기",
+      "rewrite": "다시 쓰기",
+      "again": "다시",
+      "take": "넣기",
+      "drop": "지우기",
+      "use": "이걸로",
+      "refuse": "물리기",
+      "more": "다르게 쓰기",
+      "blanks": "숫자 자리를 넣어 쓰기",
+      "blanks_note": "숫자가 들어갈 곳을 [__] 로 비워 둬요",
+      "many": "문장 15개 받기",
+      "many_note": "무슨 일을 적을지 떠오르지 않을 때",
+      "writing": "쓰고 있어요",
+      "rewriting": "다시 쓰고 있어요",
+      "ask": "어떻게 고칠까요?",
+      "ask_ph": "더 짧게 (비워도 돼요)",
+      "failed": "지금은 AI 가 답하지 못했어요. 직접 적어도 돼요.",
+      "retry": "다시 해 보기",
+      "lost": "글이 바뀌어 넣을 수 없어요",
+      "need_role": "역할을 적으면 AI 가 도와줘요",
+      "need_title": "제목을 적으면 AI 가 도와줘요",
+      "need_degree": "학위를 적으면 AI 가 도와줘요",
+      "need_name": "이름을 적으면 AI 가 도와줘요",
+      "need_rank": "계급을 적으면 AI 가 도와줘요"
+    },
+    "many": {
+      "go": "문장 받기",
+      "take": "{n}개 넣기"
+    },
+    "sum": {
+      "head": "AI 로 요약 쓰기",
+      "title": "내세울 직함",
+      "from": "이력서에서",
+      "skills": "기술",
+      "write": "요약 쓰기",
+      "use": "이걸로 바꾸기"
+    },
+    "skills": {
+      "find": "기술 찾기",
+      "hint": "한 줄에 한 묶음씩. 「:」 앞은 굵게 나와요.",
+      "group": "분류",
+      "tools": "도구",
+      "languages": "언어",
+      "work": "업무 기술",
+      "together": "협업",
+      "own": "직접 적기",
+      "own_ph": "분류 이름",
+      "did": "해 본 일",
+      "did_ph": "광고 운영, 고객 상담",
+      "look": "후보 보기",
+      "looking": "찾고 있어요",
+      "none": "더 떠오르는 기술이 없어요. 해 본 일을 다르게 적어 보세요.",
+      "line": "만들어질 줄",
+      "line_none": "후보를 누르면 여기에 모여요",
+      "added": "새 줄로 넣었어요"
+    },
+    "f": {
+      "name": "이름",
+      "email": "이메일",
+      "phone": "전화",
+      "linkedin": "LinkedIn",
+      "website": "웹사이트",
+      "title": "제목, 직함",
+      "country": "나라",
+      "state": "주, 도",
+      "city": "도시",
+      "role": "역할",
+      "company": "회사",
+      "start": "시작한 때",
+      "end": "끝난 때",
+      "place": "장소",
+      "about": "회사 소개",
+      "did": "한 일",
+      "org": "단체",
+      "url": "주소",
+      "degree": "학위와 전공",
+      "school": "학교, 들은 곳",
+      "year": "해",
+      "minor": "부전공",
+      "gpa": "학점",
+      "issuer": "준 곳",
+      "skill": "쓴 기술",
+      "type": "종류",
+      "venue": "실린 곳",
+      "text": "기술",
+      "relation": "관계",
+      "rank": "계급이나 직책",
+      "branch": "군"
+    },
+    "q": {
+      "summary": "나를 소개하는 <b>요약</b>",
+      "contact": {
+        "name": "<b>이름</b>",
+        "email": "<b>이메일</b>",
+        "phone": "<b>전화번호</b>",
+        "linkedin": "<b>LinkedIn</b> 주소",
+        "website": "<b>웹사이트</b>나 보여 줄 링크",
+        "title": "<b>직함</b>",
+        "country": "<b>나라</b>",
+        "state": "<b>주, 도</b>",
+        "city": "<b>도시</b>"
+      },
+      "experience": {
+        "role": "회사에서 맡은 <b>역할</b>은 무엇이었나요?",
+        "company": "어느 <b>회사</b>에서 일했나요?",
+        "dates": "<b>언제</b> 일했나요?",
+        "place": "<b>어디</b>에 있었나요?",
+        "about": "어떤 <b>회사</b>인가요?",
+        "did": "<b>무슨 일</b>을 했나요?"
+      },
+      "projects": {
+        "title": "프로젝트의 <b>제목</b>은 무엇인가요?",
+        "org": "어느 <b>단체</b>에서 했나요?",
+        "dates": "<b>언제</b> 했나요?",
+        "url": "볼 수 있는 <b>주소</b>가 있나요?",
+        "did": "<b>무슨 일</b>을 했나요?"
+      },
+      "education": {
+        "degree": "<b>학위와 전공</b>은 무엇인가요?",
+        "school": "어느 <b>학교</b>에서 받았나요?",
+        "place": "학교는 <b>어디</b>에 있나요?",
+        "year": "<b>언제</b> 졸업했나요?",
+        "minor": "<b>부전공</b>이 있나요?",
+        "gpa": "<b>학점</b>은 얼마인가요?",
+        "did": "<b>덧붙일 말</b>이 있나요?"
+      },
+      "certifications": {
+        "name": "<b>자격증</b>의 이름은 무엇인가요?",
+        "issuer": "<b>어디</b>에서 받았나요?",
+        "year": "<b>언제</b> 받았나요?",
+        "did": "지원할 자리에 <b>어떤 점</b>이 맞나요?"
+      },
+      "coursework": {
+        "name": "<b>수업</b>의 이름은 무엇인가요?",
+        "school": "<b>어디</b>에서 들었나요?",
+        "year": "<b>언제</b> 들었나요?",
+        "skill": "어떤 <b>기술</b>을 썼나요?",
+        "did": "그 기술을 <b>어떻게</b> 썼나요?"
+      },
+      "involvement": {
+        "role": "맡은 <b>역할</b>은 무엇이었나요?",
+        "org": "어느 <b>단체</b>에서 했나요?",
+        "dates": "<b>언제</b> 했나요?",
+        "place": "<b>어디</b>에서 했나요?",
+        "did": "<b>무슨 일</b>을 했나요?"
+      },
+      "awards": {
+        "name": "<b>상</b>의 이름은 무엇인가요?",
+        "issuer": "<b>어디</b>에서 받았나요?",
+        "year": "<b>언제</b> 받았나요?",
+        "did": "<b>무엇으로</b> 받았나요?"
+      },
+      "publications": {
+        "type": "어떤 <b>종류</b>의 글인가요?",
+        "title": "<b>제목</b>은 무엇인가요?",
+        "venue": "<b>어디</b>에 실렸나요?",
+        "year": "<b>언제</b> 나왔나요?",
+        "did": "<b>덧붙일 말</b>이 있나요?"
+      },
+      "skills": {
+        "text": "어떤 <b>기술</b>이 있나요?"
+      },
+      "references": {
+        "name": "추천인의 <b>이름</b>은 무엇인가요?",
+        "phone": "<b>전화번호</b>는 무엇인가요?",
+        "email": "<b>이메일</b>은 무엇인가요?",
+        "relation": "어떤 <b>관계</b>인가요?",
+        "company": "어느 <b>회사</b>에서 일하나요?",
+        "title": "<b>직함</b>은 무엇인가요?"
+      },
+      "military": {
+        "rank": "<b>계급이나 직책</b>은 무엇이었나요?",
+        "branch": "어느 <b>군</b>에 있었나요?",
+        "dates": "<b>언제</b> 복무했나요?",
+        "place": "<b>어디</b>에서 복무했나요?",
+        "did": "<b>무슨 일</b>을 했나요?"
+      },
+      "agents": {
+        "name": "<b>AI 에이전트</b>의 이름은 무엇인가요?",
+        "year": "<b>언제</b> 만들었나요?",
+        "skill": "어떤 <b>기술</b>로 만들었나요?",
+        "did": "<b>무슨 일</b>을 해 주나요?"
+      }
+    },
+    "ph": {
+      "summary": "생활용품 브랜드에서 온라인 판매와 고객 관리를 맡아 온 마케터",
+      "contact": {
+        "name": "김하늘",
+        "email": "haneul@example.com",
+        "phone": "010-0000-0000",
+        "linkedin": "haneul-kim",
+        "website": "https://example.com",
+        "title": "마케터",
+        "country": "대한민국",
+        "state": "경기도",
+        "city": "수원"
+      },
+      "experience": {
+        "role": "마케터",
+        "company": "들꽃상점",
+        "place": "서울",
+        "about": "생활용품을 온라인으로 파는 회사",
+        "did": "첫 구매 이벤트를 기획해 신규 회원 3만 명 확보"
+      },
+      "projects": {
+        "title": "동네 가게 온라인 입점 돕기",
+        "org": "주말 봉사 모임",
+        "url": "https://example.com",
+        "did": "가게 14곳의 상품 사진과 소개 글 제작"
+      },
+      "education": {
+        "degree": "경영학 학사",
+        "school": "한빛가람대학교",
+        "place": "대전",
+        "year": "2018",
+        "minor": "통계학",
+        "gpa": "3.8/4.5",
+        "did": "성적 우수 장학금 4회"
+      },
+      "certifications": {
+        "name": "데이터 분석 실무 2급",
+        "issuer": "한빛자격원",
+        "year": "2021",
+        "did": "판매 기록을 직접 정리하고 읽는 데 활용"
+      },
+      "coursework": {
+        "name": "소비자 조사 방법",
+        "school": "한빛가람대학교",
+        "year": "2017",
+        "skill": "설문 설계",
+        "did": "설문 300건을 모아 동네 상권 보고서 작성"
+      },
+      "involvement": {
+        "role": "운영진",
+        "org": "동네 책 모임",
+        "place": "수원",
+        "did": "매달 모임을 열어 회원을 12명에서 40명으로 확대"
+      },
+      "awards": {
+        "name": "올해의 팀",
+        "issuer": "들꽃상점",
+        "year": "2022",
+        "did": "재구매율을 가장 많이 높인 팀으로 선정"
+      },
+      "publications": {
+        "type": "논문",
+        "title": "동네 가게의 온라인 전환",
+        "venue": "작은 가게 연구",
+        "year": "2023",
+        "did": "가게 14곳을 반년 동안 살핀 기록"
+      },
+      "skills": {
+        "text": "도구: 웹 분석, 스프레드시트, 디자인 편집"
+      },
+      "references": {
+        "name": "이바다",
+        "phone": "010-0000-0000",
+        "email": "bada@example.com",
+        "company": "들꽃상점",
+        "title": "마케팅 본부장"
+      },
+      "military": {
+        "rank": "병장",
+        "branch": "육군",
+        "place": "강원도",
+        "did": "보급품 재고를 맡아 분기 점검에서 오차 0건 기록"
+      },
+      "agents": {
+        "name": "문의 정리 도우미",
+        "year": "2025",
+        "skill": "자동화 도구, 표 계산",
+        "did": "하루 200건의 문의를 종류별로 나눠 담당자에게 전달"
+      }
+    }
+  },
+  "fin": {
+    "fit": "자동 맞춤",
+    "fit_one": "한 쪽에 맞췄어요",
+    "fit_two": "두 쪽에 맞췄어요",
+    "fit_over": "내용이 한 쪽을 넘어요. 문장을 줄이면 맞출 수 있어요.",
+    "templates": "양식",
+    "order": "순서",
+    "agent": "AI 에게 맡기기",
+    "pdf": "PDF 받기",
+    "export_more": "다른 파일로 받기",
+    "docx": "워드 받기",
+    "docx_note": "줄이 바뀌는 자리는 워드에서 조금 다를 수 있어요",
+    "undo": "되돌리기",
+    "close": "닫기",
+    "cancel": "취소",
+    "stop": "그만두기",
+    "saved": "{when} 저장됨",
+    "look": "서식",
+    "icons": "연락처 아이콘",
+    "photo": "증명사진",
+    "photo_show": "사진 보이기",
+    "photo_hide": "사진 빼기",
+    "photo_change": "사진 바꾸기",
+    "font": "글꼴",
+    "size": "글자 크기",
+    "size_less": "글자 작게",
+    "size_more": "글자 크게",
+    "line": "줄 간격",
+    "gap": "구역 간격",
+    "indent": "들여쓰기",
+    "rule": "나눔선",
+    "paper": "용지",
+    "zoom": "배율",
+    "zoom_fit": "폭에 맞춤",
+    "zoom_percent": "{n}%",
+    "zoom_type": "직접 적기 (%)",
+    "ink": "본문색",
+    "accent": "강조색",
+    "pages": "쪽으로 보기",
+    "promo": "승진 묶기",
+    "spell": "맞춤법 확인",
+    "color": {
+      "indigo": "남보라",
+      "blue": "파랑",
+      "green": "초록",
+      "mint": "연두",
+      "red": "빨강",
+      "rose": "분홍",
+      "pink": "진분홍",
+      "purple": "보라",
+      "orange": "주황",
+      "amber": "귤색",
+      "navy": "남색",
+      "black": "검정"
+    },
+    "empty": "인적 사항이나 경력을 적으면 여기에 이력서가 나와요",
+    "empty_go": "경력 적기",
+    "over": "10쪽이 넘어서 10쪽까지만 보여요",
+    "edit": "고치기: {name}",
+    "move": "순서 바꾸기: {name}",
+    "sorted": "날짜순 정렬이 켜져 있어서 순서를 바꿀 수 없어요.",
+    "sort_off": "정렬 끄기",
+    "need": "비워 둘 수 없어서 원래 글로 돌려놨어요. ({name})",
+    "did_full": "한 항목에는 문장을 20개까지 적을 수 있어요",
+    "order_title": "종이에 놓이는 순서",
+    "order_up": "위로",
+    "order_down": "아래로",
+    "order_up_of": "위로: {name}",
+    "order_down_of": "아래로: {name}",
+    "order_reset": "기본 순서로",
+    "field": {
+      "section": "구역 제목",
+      "contact_name": "이름",
+      "email": "이메일",
+      "phone": "전화",
+      "linkedin": "LinkedIn",
+      "website": "웹사이트",
+      "contact_title": "직함",
+      "references_title": "직함",
+      "place": "장소",
+      "country": "나라",
+      "state": "주/도",
+      "city": "도시",
+      "summary_text": "요약",
+      "role": "역할",
+      "company": "회사",
+      "about": "회사 소개",
+      "dates": "기간",
+      "year": "해",
+      "did": "문장",
+      "title": "제목",
+      "org": "단체",
+      "url": "주소",
+      "degree": "학위와 전공",
+      "school": "학교",
+      "coursework_school": "들은 곳",
+      "minor": "부전공",
+      "gpa": "학점",
+      "name": "이름",
+      "issuer": "준 곳",
+      "skill": "기술",
+      "type": "종류",
+      "venue": "실린 곳",
+      "skills_text": "기술",
+      "relation": "관계",
+      "rank": "계급이나 직책",
+      "branch": "군"
+    },
+    "tpl": {
+      "groups": "양식 분류",
+      "all": "전체",
+      "starred": "담아 둔 것",
+      "recent": "최근",
+      "now": "지금",
+      "star": "담아 두기: {name}",
+      "sample": "아직 적은 내용이 없어서 예시 글로 보여 드려요.",
+      "no_starred": "아직 담아 둔 양식이 없어요. 마음에 드는 양식의 책갈피를 눌러 보세요.",
+      "no_recent": "아직 바꿔 본 양식이 없어요."
+    },
+    "pic": {
+      "choose": "사진 고르기",
+      "rules": "JPG 나 PNG, 10MB 까지. 여기에 끌어다 놓아도 돼요.",
+      "stage": "사진 자르기. 화살표로 옮기고 + 와 - 로 확대해요",
+      "zoom": "확대",
+      "hint": "끌어서 옮기고, 밀대나 휠로 확대해요. 밝은 자리만 이력서에 들어가요.",
+      "other": "다른 사진",
+      "use": "쓰기",
+      "delete": "사진 지우기",
+      "delete_ask": "사진을 지울까요?",
+      "delete_body": "지운 사진은 되돌리기로 돌아오지 않아요.",
+      "bad_size": "10MB 보다 큰 사진이에요. 작은 사진을 골라 주세요.",
+      "bad_type": "JPG 나 PNG 사진만 쓸 수 있어요.",
+      "bad_small": "사진이 너무 작아요. 짧은 쪽이 100픽셀보다 큰 사진을 골라 주세요.",
+      "bad_file": "사진을 열지 못했어요. 다른 사진을 골라 주세요.",
+      "bad_drop": "여기서는 받을 수 없었어요. 「사진 고르기」로 골라 주세요."
+    },
+    "versions": "지난 판",
+    "version": {
+      "restore": "이 판으로 되돌리기",
+      "done": "지난 판으로 되돌렸어요",
+      "none": "아직 지난 판이 없어요. 고치기 시작할 때와 파일을 받을 때 하나씩 남아요."
+    },
+    "ask": {
+      "field": "AI 에게 할 말",
+      "example": "어디를 어떻게 고칠까요?",
+      "send": "보내기",
+      "keys": "Shift+Enter 로 줄바꿈",
+      "intro": "고치고 싶은 것을 말하면 바꿀 곳을 찾아 보여 드려요. 넣기를 눌러야 이력서에 들어가요.",
+      "idea_one": "경력 문장을 더 짧게 다듬어 줘",
+      "idea_two": "회의를 이끈 경험이 드러나게 요약을 고쳐 줘",
+      "idea_three": "2019년부터 3년 동안 물류 회사에서 재고를 봤어요. 경력에 넣어 줘",
+      "busy": "고칠 곳을 찾고 있어요",
+      "nothing": "바꿀 곳을 찾지 못했어요.",
+      "failed": "답을 받지 못했어요. 적은 말은 아래에 그대로 있어요."
+    },
+    "card": {
+      "count": "{n, plural, other {바꿀 곳 #개}}",
+      "all": "모두 넣기",
+      "yes": "넣기",
+      "no": "물리기",
+      "done": "넣었어요",
+      "dropped": "물렸어요",
+      "stale": "글이 바뀌어 넣을 수 없어요",
+      "again": "다시 만들기"
+    },
+    "spelling": {
+      "busy": "틀린 곳을 찾고 있어요",
+      "count": "{n, plural, other {고칠 곳이 #개 있어요}}",
+      "done": "모두 확인했어요",
+      "none": "고칠 곳이 없어요",
+      "failed": "지금은 확인할 수 없어요",
+      "fix": "고치기",
+      "keep": "그대로",
+      "fixed": "고쳤어요",
+      "kept": "그대로 뒀어요"
+    },
+    "check": {
+      "title": "받기 전에 확인해 주세요",
+      "intro": "아직 채우지 않은 곳이 있어요. 누르면 그 자리로 가요.",
+      "name": "이름이 비어 있어요",
+      "blank": "빈칸이 남아 있어요",
+      "draft": "저장하지 않은 글이 있어요",
+      "missing": "파일에 나오지 않는 글자가 있어요",
+      "over": "10쪽이 넘으면 파일로 만들 수 없어요. 내용을 줄여 주세요.",
+      "back": "돌아가서 채우기",
+      "anyway": "그대로 받기"
+    }
+  },
+  "kept": {
+    "count": "문장 수가 알맞아요",
+    "numbers": "숫자로 보여 줘요",
+    "short": "너무 짧은 문장이 없어요",
+    "long": "세 줄 안에 들어와요",
+    "capital": "대문자로 시작해요",
+    "period": "마침표를 고르게 썼어요",
+    "weak": "또렷한 동사로 써요",
+    "pronoun": "나를 가리키는 말이 없어요",
+    "cliche": "뻔한 말이 없어요",
+    "passive": "내가 한 일로 써요",
+    "filler": "군더더기가 없어요",
+    "same_start": "시작하는 말이 겹치지 않아요",
+    "date": "기간이 맞아요"
+  }
+}

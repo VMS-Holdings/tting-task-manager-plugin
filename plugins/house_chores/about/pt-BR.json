@@ -1,0 +1,77 @@
+{
+  "screens": {
+    "day": {
+      "title": "O que você faz hoje",
+      "body": "A agenda da semana se monta sozinha para cada pessoa. Você vê as tarefas de hoje e os pontos que já fez."
+    },
+    "rooms": {
+      "title": "Como está a limpeza de cada cômodo",
+      "body": "Uma barra conta desde a última limpeza. O mais urgente pode vir primeiro."
+    },
+    "house": {
+      "title": "Quem fez o quê",
+      "body": "O que foi feito fica anotado por dia e por pessoa, e os pontos somam no placar."
+    }
+  },
+  "good": {
+    "week": {
+      "title": "Casas em que cada dia é de um jeito",
+      "body": "Cada pessoa define quanto faz em cada dia da semana e a agenda se ajusta. Também dá para ter dias de descanso."
+    },
+    "fair": {
+      "title": "Casas que querem uma divisão justa",
+      "body": "A IA olha o que cada pessoa pode fazer e quanto, e sugere quem cuida e por quê. Só muda o que você escolher."
+    },
+    "kids": {
+      "title": "Casas em que as crianças ajudam",
+      "body": "Quando uma criança termina uma tarefa, outra pessoa confirma e aí os pontos entram."
+    }
+  },
+  "steps": {
+    "write": {
+      "title": "Descreva a casa em “Criar por texto”",
+      "body": "A IA divide em cômodos e tarefas. Confira, corrija e crie. Você também pode escolher das sugestões."
+    },
+    "done": {
+      "title": "Toque em uma tarefa e depois em “Feito”",
+      "body": "Troque de pessoa no canto superior direito e a casa toda pode usar o mesmo computador."
+    },
+    "tell": {
+      "title": "Escreva as novidades em “Conte o que mudou”",
+      "body": "Diga quem está sem tempo ou quem fez o quê ontem. Você vê as mudanças antes, e só entram as que escolher."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "O que você escreve",
+        "body": "Como é a casa, o que mudou"
+      },
+      "done": {
+        "title": "Tarefas feitas",
+        "body": "Quem fez e quando"
+      }
+    },
+    "work": {
+      "split": {
+        "title": "Dividir o texto em cômodos e tarefas"
+      },
+      "who": {
+        "title": "Sugerir quem cuida do quê"
+      },
+      "plan": {
+        "title": "Montar a agenda da semana"
+      }
+    },
+    "to": {
+      "day": {
+        "title": "As tarefas de hoje de cada pessoa",
+        "body": "Dá para copiar como texto e enviar para a casa"
+      },
+      "log": {
+        "title": "Histórico e placar",
+        "body": "Ficam salvos só neste computador"
+      }
+    }
+  }
+}

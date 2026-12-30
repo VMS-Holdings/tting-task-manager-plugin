@@ -1,0 +1,74 @@
+{
+  "icon": "hand-coins",
+  "screens": [
+    {
+      "image": "report",
+      "title": "$t:screens.report.title",
+      "body": "$t:screens.report.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "orders",
+      "title": "$t:screens.orders.title",
+      "body": "$t:screens.orders.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-paste",
+      "title": "$t:steps.paste.title",
+      "body": "$t:steps.paste.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-ask",
+      "title": "$t:steps.ask.title",
+      "body": "$t:steps.ask.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.books.title",
+        "body": "$t:flow.from.books.body"
+      },
+      {
+        "title": "$t:flow.from.order.title"
+      },
+      {
+        "title": "$t:flow.from.change.title"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.left.title",
+        "body": "$t:flow.to.left.body"
+      },
+      {
+        "title": "$t:flow.to.file.title",
+        "body": "$t:flow.to.file.body"
+      }
+    ]
+  }
+}

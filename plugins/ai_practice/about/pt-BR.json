@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "courses": {
+      "title": "Cursos parecidos com o seu trabalho",
+      "body": "São 12 cursos por área, como e-mail, reuniões, relatórios e tabelas. Leia, siga os passos e pratique."
+    },
+    "result": {
+      "title": "Sua nota e o que melhorar",
+      "body": "A IA lê a conversa e mostra os pontos fortes e o que melhorar, com frases de exemplo."
+    },
+    "story": {
+      "title": "Escolha o seu caminho",
+      "body": "Nas histórias, tudo muda conforme suas escolhas. Há também simulações, questões e cursos curtos sobre o tema que você quiser."
+    }
+  },
+  "steps": {
+    "try": {
+      "title": "Na tarefa, clique em ‘Testar este prompt’",
+      "body": "Não é preciso copiar nada. Antes de começar, use ‘Editar situação’ para adaptar ao seu trabalho."
+    },
+    "chat": {
+      "title": "Converse com a IA e clique em ‘Encerrar’",
+      "body": "Conforme a tarefa, a IA faz o papel de uma pessoa difícil ou de um assistente que ajuda no trabalho."
+    },
+    "submit": {
+      "title": "No resultado, clique em ‘Entregar esta conversa’",
+      "body": "Você vê como se saiu em cada item. Também pode entregar em texto ou arquivo."
+    }
+  },
+  "flow": {
+    "from": {
+      "task": {
+        "title": "Tarefa parecida com o seu trabalho",
+        "body": "Situação, prompt pronto e o que buscar"
+      },
+      "topic": {
+        "title": "Tema que você quer treinar",
+        "body": "Uma linha de texto ou, em Aprender, um arquivo"
+      }
+    },
+    "work": {
+      "talk": {
+        "title": "Conversar no papel de alguém ou de assistente"
+      },
+      "judge": {
+        "title": "Avaliar cada item do que buscar"
+      },
+      "sum": {
+        "title": "Calcular nota e progresso"
+      }
+    },
+    "to": {
+      "score": {
+        "title": "Nota e o que melhorar",
+        "body": "Conversas e respostas ficam só neste computador"
+      }
+    }
+  }
+}

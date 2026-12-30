@@ -1,0 +1,24 @@
+{
+  "screens": {
+    "finish": { "title": "O PDF sai igual ao que você vê", "body": "Clique no texto da página para editar e use “Autoajuste” para preencher bem uma página." },
+    "form": { "title": "Travou? A IA sugere a próxima frase", "body": "Nada é salvo antes de você inserir. Números que ela não sabe ficam em branco, nunca inventados." },
+    "templates": { "title": "18 modelos", "body": "Todos já aparecem com o seu conteúdo. Trocar de modelo não muda o que você escreveu." }
+  },
+  "steps": {
+    "new": { "title": "Clique em “Novo currículo” e dê um nome", "body": "Se já tem um currículo, você pode importar o PDF ou o Word." },
+    "write": { "title": "Preencha cada seção e salve", "body": "Dados, experiência, formação e habilidades, uma por vez. Dá para escrever tudo sem IA." },
+    "pdf": { "title": "Em “Finalizar”, escolha o modelo e baixe", "body": "O PDF ou o Word vai para a pasta Downloads." }
+  },
+  "flow": {
+    "from": {
+      "career": { "title": "Sua experiência e formação", "body": "Você preenche uma vez só" },
+      "old": { "title": "Seu currículo antigo", "body": "PDF, Word ou texto colado" }
+    },
+    "work": {
+      "write": { "title": "Escrever e melhorar as frases" },
+      "check": { "title": "Apontar palavras fracas e números que faltam" },
+      "lay": { "title": "Montar a página no modelo" }
+    },
+    "to": { "file": { "title": "Currículo em PDF ou Word", "body": "Os dados ficam só neste computador" } }
+  }
+}

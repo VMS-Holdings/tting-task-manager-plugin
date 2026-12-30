@@ -1,0 +1,942 @@
+{
+  "name": "简历",
+  "description": "经历和学历只需填写一次，即可套用模板生成简历，并导出为 PDF 或 Word 文件。",
+  "menu": "简历",
+  "settings": {
+    "model": "AI 模型",
+    "model_desc": "用于撰写和润色语句。设为自动时，使用应用选择的模型。"
+  },
+  "section": {
+    "contact": "个人信息",
+    "summary": "简介",
+    "experience": "工作",
+    "projects": "项目",
+    "education": "教育",
+    "certifications": "证书",
+    "coursework": "课程",
+    "involvement": "活动",
+    "awards": "获奖",
+    "publications": "发表",
+    "skills": "技能",
+    "references": "推荐人",
+    "military": "服役",
+    "agents": "AI 智能体"
+  },
+  "paper": {
+    "summary": "个人简介",
+    "experience": "工作经历",
+    "projects": "项目经历",
+    "education": "教育背景",
+    "certifications": "资格证书",
+    "coursework": "相关课程",
+    "involvement": "活动经历",
+    "awards": "获奖经历",
+    "publications": "发表成果",
+    "skills": "技能",
+    "references": "推荐人",
+    "military": "服役经历",
+    "agents": "AI 智能体",
+    "minor": "辅修 {v}",
+    "gpa": "绩点 {v}",
+    "personal": "私人关系",
+    "work": "工作关系"
+  },
+  "level": {
+    "0": "实习生",
+    "1": "应届生",
+    "2": "助理",
+    "3": "初级",
+    "4": "中级、高级",
+    "5": "总监",
+    "6": "高管"
+  },
+  "lang": {
+    "en": "English",
+    "ja": "日本語",
+    "zh-Hans": "简体中文",
+    "ko": "한국어",
+    "es": "Español",
+    "fr": "Français",
+    "pt-BR": "Português (Brasil)"
+  },
+  "font": {
+    "serif": "宋体",
+    "sans": "黑体",
+    "classic": "古典宋体",
+    "round": "圆黑体",
+    "hand": "手写体",
+    "typewriter": "打字机",
+    "mono": "等宽黑体"
+  },
+  "template": {
+    "basic": {
+      "name": "基础",
+      "about": "标题下带横线的端正版式"
+    },
+    "neat": {
+      "name": "素净",
+      "about": "布局同基础，黑色黑体"
+    },
+    "formal": {
+      "name": "正式",
+      "about": "公司在前，标题居中"
+    },
+    "academic": {
+      "name": "学术",
+      "about": "内容缩进的论文样式"
+    },
+    "center": {
+      "name": "居中黑体",
+      "about": "连标题也居中的黑体"
+    },
+    "blue": {
+      "name": "蓝色姓名",
+      "about": "姓名和职位用蓝色"
+    },
+    "black": {
+      "name": "墨色姓名",
+      "about": "左对齐的黑色黑体"
+    },
+    "book": {
+      "name": "书籍",
+      "about": "左对齐的古典宋体"
+    },
+    "green": {
+      "name": "绿色姓名",
+      "about": "姓名和职位用绿色"
+    },
+    "navy": {
+      "name": "藏青姓名",
+      "about": "左对齐的藏青宋体"
+    },
+    "compact": {
+      "name": "单行",
+      "about": "职位、公司和时间排成一行"
+    },
+    "compact_sans": {
+      "name": "单行黑体",
+      "about": "单行布局，黑色黑体"
+    },
+    "compact_band": {
+      "name": "单行色带",
+      "about": "单行布局，标题带底色"
+    },
+    "stripe": {
+      "name": "顶部色条",
+      "about": "大号姓名，页顶一条粗色带"
+    },
+    "band": {
+      "name": "标题色带",
+      "about": "标题放在色带上"
+    },
+    "columns": {
+      "name": "双栏",
+      "about": "左侧职位，右侧工作内容"
+    },
+    "columns_orange": {
+      "name": "双栏橙色",
+      "about": "双栏布局，橙色姓名"
+    },
+    "typewriter": {
+      "name": "打字机",
+      "about": "像打字机敲出来的单行布局"
+    }
+  },
+  "group": {
+    "simple": "简约",
+    "clear": "清晰",
+    "compact": "紧凑",
+    "creative": "个性"
+  },
+  "error": {
+    "storage": "没能保存到这台电脑，请重试。",
+    "failed": "出了点问题，请重试。",
+    "retry": "重试",
+    "resume_gone": "这份简历已被删除。",
+    "sorted": "已开启按日期排序，无法调整顺序。",
+    "version_gone": "这个历史版本已不存在。",
+    "photo": "这张照片无法使用，请换一张。",
+    "too_long": "内容太长，请缩短后重试。",
+    "too_many_pages": "超过 10 页，无法生成文件，请精简内容。",
+    "export": "没能生成文件，请重试。",
+    "import_empty": "没有可读取的文字，请粘贴简历内容。",
+    "import_type": "只能读取 PDF 和 Word（.docx）文件。",
+    "import_size": "文件超过 10MB，请复制文字后粘贴。",
+    "import_pages": "无法读取超过 30 页的文件，请复制文字后粘贴。",
+    "import_locked": "文件有密码保护。请解除密码后重新选择，或直接粘贴文字。",
+    "import_scan": "这份 PDF 无法识别文字，请复制文字后粘贴。",
+    "import_broken": "文件已损坏，无法读取，请复制文字后粘贴。"
+  },
+  "sample": {
+    "resume": "市场岗位",
+    "contact": {
+      "name": "林知远",
+      "email": "zhiyuan.lin@example.com",
+      "phone": "130-0000-0000",
+      "linkedin": "zhiyuan-lin-example",
+      "title": "市场经理",
+      "country": "中国",
+      "state": "浙江省",
+      "city": "杭州市"
+    },
+    "summary": "拥有7年家居日用品牌线上销售与客户运营经验的市场营销人员。擅长提升老客户复购，习惯从数据出发提出假设，再通过小规模实验加以验证，以此推动日常工作。",
+    "job1": {
+      "role": "市场经理",
+      "company": "野穗里日用",
+      "place": "杭州",
+      "did1": "将复购客户占比从18%提升至31%，实现年销售额1200万元",
+      "did2": "策划首单优惠活动并在6周内上线，吸引新会员3万人",
+      "did3": "明确4名市场专员的分工，建立每周复盘会议机制",
+      "did4": "依据1200份客户问卷调整各季商品组合，退货率下降3.1个百分点"
+    },
+    "job2": {
+      "role": "市场专员",
+      "did1": "将邮件资讯订阅用户从4000人扩大至2.6万人",
+      "did2": "改版12款商品详情页，购买转化率提升至原来的1.8倍",
+      "did3": "不经代理公司自主投放广告，每月节省广告费3.5万元"
+    },
+    "job3": {
+      "role": "电商运营专员",
+      "company": "弯角巷杂货",
+      "place": "宁波",
+      "did1": "在3家电商平台上架450款商品，每天核对库存2次",
+      "did2": "将客户咨询回复时间从9小时缩短至2小时",
+      "did3": "优化打包流程，日发货量从80单提升至130单"
+    },
+    "project": {
+      "title": "社区小店线上开店计划",
+      "org": "周末志愿小组",
+      "did1": "制作14家小店的商品照片与介绍文案，陪同完成首笔线上订单",
+      "did2": "编写8页操作手册，方便店主独立修改商品信息"
+    },
+    "school": {
+      "degree": "工商管理学士",
+      "school": "云屿江大学",
+      "place": "南京",
+      "minor": "统计学",
+      "gpa": "3.4/4.0"
+    },
+    "cert": {
+      "name": "销售数据解读二级",
+      "issuer": "云屿江职业认证中心",
+      "did1": "用于独立整理和解读问卷与销售数据"
+    },
+    "skill1": "工具：网站分析、电子表格、设计编辑、客户管理系统",
+    "skill2": "业务：客户分层、实验设计、预算管理、文案写作",
+    "skill3": "语言：英语（工作会议）、日语（入门）"
+  },
+  "page_mark": "第 {n} 页",
+  "srv": {
+    "copy": "{name} 副本",
+    "copy_n": "{name} 副本 {n}",
+    "import_name": "{name}的简历",
+    "import_noname": "导入的简历"
+  },
+  "why": {
+    "edit": "修改前",
+    "template": "更换模板前",
+    "pdf": "导出 PDF",
+    "docx": "导出 Word",
+    "import": "导入替换前",
+    "apply": "AI 修改前",
+    "restore": "恢复历史版本前"
+  },
+  "lint": {
+    "few": "建议写 3 条以上工作内容",
+    "many": "内容偏多，试着只留重点",
+    "numbers": "能用数字说明的语句偏少",
+    "short": "有的语句太短",
+    "long": "有的语句超过三行",
+    "capital": "有的语句以小写字母开头",
+    "period": "有的语句有句号，有的没有",
+    "weak": "有的用词不能突出你的成果",
+    "pronoun": "指代自己的词可以省略",
+    "cliche": "有套话，试着换成具体成果",
+    "passive": "改成主动表达会更清楚",
+    "filler": "有的词删掉也不影响意思",
+    "same_start": "有三条以上语句开头相同",
+    "date_none": "没有填写开始时间",
+    "date_bad": "有无法识别的日期",
+    "date_late": "开始时间晚于结束时间"
+  },
+  "card": {
+    "count": "数量",
+    "which": "要删除的内容",
+    "more": "另外 {n} 项",
+    "section": "模块",
+    "resume": "简历",
+    "edited": "上次修改",
+    "entries": "已填条目",
+    "note": "注意",
+    "undoable": "可通过撤销恢复",
+    "no_undo": "删除后无法恢复",
+    "delete_entries": "删除条目",
+    "delete": "删除简历",
+    "clear_photo": "删除照片",
+    "clear_sample": "删除示例"
+  },
+  "ui": {
+    "new": "新建简历",
+    "import": "导入已有简历",
+    "try_sample": "用示例看看",
+    "empty": "经历只需填写一次，模板可以随时更换",
+    "make_card": "新建一份简历",
+    "drop_hint": "也可以把 PDF 或 Word 文件拖到这里",
+    "sample": "示例",
+    "sample_on": "正在查看示例",
+    "clear_sample": "删除示例",
+    "clear_ask": "要删除示例吗？",
+    "clear_body": "你在示例中修改的内容也会一并删除，且无法恢复。",
+    "sort": "排序",
+    "sort_edited": "修改时间",
+    "sort_made": "创建时间",
+    "sort_name": "名称",
+    "as_grid": "网格视图",
+    "as_rows": "列表视图",
+    "col_name": "名称",
+    "col_target": "目标职位",
+    "col_made": "创建时间",
+    "col_edited": "修改时间",
+    "edited": "{when}修改",
+    "now": "刚刚",
+    "open": "打开：{name}",
+    "more": "更多：{name}",
+    "settings": "简历设置",
+    "duplicate": "复制一份",
+    "duplicated": "已复制：{name}",
+    "pdf": "导出 PDF",
+    "docx": "导出 Word",
+    "undo": "撤销",
+    "redo": "重做",
+    "undone": "已撤销",
+    "redone": "已重做",
+    "versions": "历史版本",
+    "delete": "删除",
+    "delete_ask": "要删除这份简历吗？（{name}）",
+    "delete_body": "填写的内容、照片和历史版本都会删除，且无法恢复。",
+    "back": "返回列表",
+    "finish": "排版",
+    "sections": "模块",
+    "more_sections": "显示或隐藏模块",
+    "academic": "学术",
+    "others": "其他",
+    "peek": "同时预览",
+    "save": "保存",
+    "saved": "已保存",
+    "unsaved": "未保存",
+    "draft": "这些内容尚未保存",
+    "discard": "放弃",
+    "cancel": "取消",
+    "close": "关闭",
+    "stop": "停止",
+    "copy": "复制",
+    "copied": "已复制",
+    "required": "必填",
+    "on": "开",
+    "off": "关",
+    "up_to": "（最多 {n} 个）",
+    "chip_ph": "输入后按 Enter",
+    "chip_off": "移除：{name}",
+    "add": "添加：{section}",
+    "nothing": "暂无内容",
+    "hidden": "已隐藏",
+    "hide": "在简历中隐藏",
+    "hide_note": "内容会保留，只是不出现在页面和文件中",
+    "delete_entry": "删除条目",
+    "entry_ask": "要删除这个条目吗？",
+    "entry_deleted": "已删除条目",
+    "by_date": "按日期排序",
+    "sorted": "已按日期从近到远排列",
+    "sorted_same": "已经是从近到远的顺序",
+    "sort_off": "关闭排序",
+    "cannot_move": "已开启按日期排序，无法调整顺序",
+    "move": "移动：{name}",
+    "move_tip": "拖动或按 Alt+↑/↓ 移动",
+    "lint_good": "{n} 项达标",
+    "lint_at": "第 {n} 条",
+    "tip_did": "写清楚做了什么、带来了什么变化",
+    "tip_note": "写写它和目标职位的联系",
+    "tip_summary": "第一句就写最突出的优势",
+    "about_on": "添加公司介绍",
+    "now_work": "目前在职",
+    "now_on": "仍在进行",
+    "start": "开始时间",
+    "end": "结束时间",
+    "date_ph": "2023年3月",
+    "date_odd": "无法识别为日期，将按原文显示。",
+    "date_late": "开始时间晚于结束时间。",
+    "show_on_paper": "在简历中显示",
+    "title_note": "头衔只在「顶部色条」「双栏」等留有位置的模板中显示。",
+    "photo": "照片",
+    "photo_add": "添加照片",
+    "photo_change": "更换",
+    "bad_mail": "请检查邮箱是否正确。",
+    "bad_url": "网址中有空格。",
+    "relation_personal": "私人",
+    "relation_work": "工作",
+    "bad": {
+      "required": "填写后才能保存。",
+      "long": "超出 {n} 个字，请缩短。",
+      "long_at": "第 {at} 条超出 {n} 个字，请缩短。",
+      "many": "最多可以填写 {n} 个。"
+    },
+    "cal": {
+      "month": "选择月份",
+      "year": "选择年份",
+      "before": "往前",
+      "after": "往后",
+      "only": "只填 {y} 年"
+    },
+    "fmt": {
+      "bar": "文字样式",
+      "bold": "加粗",
+      "italic": "斜体",
+      "under": "下划线",
+      "link": "链接",
+      "set_link": "添加链接",
+      "bad_link": "这个网址不能用作链接。"
+    },
+    "leave": {
+      "head": "有内容尚未保存",
+      "body": "要保存后再离开吗？放弃后会回到上次保存的内容。",
+      "drop": "放弃并离开",
+      "stay": "继续编辑"
+    },
+    "gone": {
+      "head": "这个条目已被删除",
+      "body": "你编辑时，它在别处被删除了。你写的内容还在。",
+      "new": "存为新条目",
+      "drop": "放弃"
+    },
+    "clash": {
+      "head": "别处已先做了修改",
+      "body": "这里只显示不同的部分。要用哪一个？",
+      "theirs": "别处的内容",
+      "mine": "我的内容",
+      "none": "空",
+      "keep_mine": "保存我的内容",
+      "use_theirs": "使用别处的内容",
+      "back": "返回"
+    },
+    "make": {
+      "head": "新建简历",
+      "go": "创建",
+      "name": "简历名称",
+      "name_ph": "苏晴川 - 市场专员",
+      "name_need": "请填写简历名称。",
+      "level": "资历",
+      "lang": "语言",
+      "lang_note": "简历使用的语言。日期和模块标题会用这种语言显示。",
+      "lang_change": "日期和模块标题会改为这种语言，已写的内容不会翻译。",
+      "target": "目标职位",
+      "target_note": "开启后，AI 写句子时会优先突出与该职位相关的经历。",
+      "title": "职位",
+      "company": "公司",
+      "post": "招聘信息",
+      "post_ph": "粘贴招聘信息中的工作内容和任职要求"
+    },
+    "imp": {
+      "pick": "选择文件",
+      "drop": "PDF 或 Word（.docx），不超过 10MB。也可以拖到这里",
+      "or": "或",
+      "paste": "粘贴简历内容",
+      "paste_ph": "在这里粘贴简历内容",
+      "sends": "分栏填写时，会把读取到的全部文字发送给 AI。",
+      "read": "读取",
+      "reading": "正在读取并分栏填写",
+      "review": "核对读取的简历",
+      "raw": "读取的原文",
+      "cut": "内容较长，只读取了前 40,000 个字。",
+      "check": "待核对",
+      "by_model": "AI 已分栏填写。标有「待核对」的内容不在原文中，请务必检查。",
+      "by_rules": "已按规则分栏填写，请仔细检查。",
+      "left": "未归类的内容",
+      "left_note": "无法判断属于哪一栏。需要的内容请自行填到上面。",
+      "leave_out": "不要这个条目",
+      "where": "放到哪里？",
+      "as_new": "新建一份简历",
+      "as_this": "替换这份简历",
+      "need": "请填写空着的栏目：{fields}",
+      "go": "确认创建"
+    },
+    "ai": {
+      "write": "推荐语句",
+      "finish": "续写",
+      "rewrite": "改写",
+      "again": "换一个",
+      "take": "插入",
+      "drop": "删除",
+      "use": "用这个",
+      "refuse": "不采用",
+      "more": "其他写法",
+      "blanks": "给数字留空",
+      "blanks_note": "需要填数字的地方用 [__] 留空",
+      "many": "获取 15 条语句",
+      "many_note": "想不出写什么时可以试试",
+      "writing": "正在写",
+      "rewriting": "正在改写",
+      "ask": "想怎么改？",
+      "ask_ph": "再短一点（可不填）",
+      "failed": "AI 暂时无法回应，你也可以自己写。",
+      "retry": "再试一次",
+      "lost": "内容已变动，无法插入",
+      "need_role": "填写职位后 AI 可以帮你写",
+      "need_title": "填写标题后 AI 可以帮你写",
+      "need_degree": "填写学位后 AI 可以帮你写",
+      "need_name": "填写名称后 AI 可以帮你写",
+      "need_rank": "填写军衔后 AI 可以帮你写"
+    },
+    "many": {
+      "go": "获取语句",
+      "take": "插入 {n} 条"
+    },
+    "sum": {
+      "head": "用 AI 写简介",
+      "title": "主打头衔",
+      "from": "从简历中选",
+      "skills": "技能",
+      "write": "写简介",
+      "use": "换成这个"
+    },
+    "skills": {
+      "find": "查找技能",
+      "hint": "每行一组，「：」前的文字会加粗。",
+      "group": "分类",
+      "tools": "工具",
+      "languages": "语言",
+      "work": "业务技能",
+      "together": "协作",
+      "own": "自己填写",
+      "own_ph": "分类名称",
+      "did": "做过的事",
+      "did_ph": "广告投放、客户咨询",
+      "look": "查看候选",
+      "looking": "正在查找",
+      "none": "没有更多候选了，试着换个说法描述做过的事。",
+      "line": "生成的内容",
+      "line_none": "点选候选后会汇总到这里",
+      "added": "已添加为新的一行"
+    },
+    "f": {
+      "name": "姓名、名称",
+      "email": "邮箱",
+      "phone": "电话",
+      "linkedin": "LinkedIn",
+      "website": "网站",
+      "title": "标题、职位",
+      "country": "国家",
+      "state": "省份",
+      "city": "城市",
+      "role": "职位",
+      "company": "公司",
+      "start": "开始时间",
+      "end": "结束时间",
+      "place": "地点",
+      "about": "公司介绍",
+      "did": "工作内容",
+      "org": "组织",
+      "url": "网址",
+      "degree": "学位和专业",
+      "school": "学校、机构",
+      "year": "年份",
+      "minor": "辅修",
+      "gpa": "绩点",
+      "issuer": "颁发机构",
+      "skill": "所用技能",
+      "type": "类型",
+      "venue": "发表处",
+      "text": "技能",
+      "relation": "关系",
+      "rank": "军衔或职务",
+      "branch": "军种"
+    },
+    "q": {
+      "summary": "介绍自己的<b>简介</b>",
+      "contact": {
+        "name": "<b>姓名</b>",
+        "email": "<b>邮箱</b>",
+        "phone": "<b>电话号码</b>",
+        "linkedin": "<b>LinkedIn</b> 主页",
+        "website": "<b>网站</b>或想展示的链接",
+        "title": "<b>头衔</b>",
+        "country": "<b>国家</b>",
+        "state": "<b>省份</b>",
+        "city": "<b>城市</b>"
+      },
+      "experience": {
+        "role": "你在公司担任什么<b>职位</b>？",
+        "company": "你在哪家<b>公司</b>工作？",
+        "dates": "你<b>什么时候</b>在那里工作？",
+        "place": "工作地点在<b>哪里</b>？",
+        "about": "这是一家怎样的<b>公司</b>？",
+        "did": "你做了<b>哪些工作</b>？"
+      },
+      "projects": {
+        "title": "项目的<b>标题</b>是什么？",
+        "org": "在哪个<b>组织</b>做的？",
+        "dates": "<b>什么时候</b>做的？",
+        "url": "有可以查看的<b>网址</b>吗？",
+        "did": "你做了<b>哪些事</b>？"
+      },
+      "education": {
+        "degree": "你的<b>学位和专业</b>是什么？",
+        "school": "在哪所<b>学校</b>获得的？",
+        "place": "学校在<b>哪里</b>？",
+        "year": "<b>什么时候</b>毕业？",
+        "minor": "有<b>辅修专业</b>吗？",
+        "gpa": "<b>绩点</b>是多少？",
+        "did": "还有想<b>补充</b>的吗？"
+      },
+      "certifications": {
+        "name": "<b>证书</b>名称是什么？",
+        "issuer": "由<b>哪里</b>颁发？",
+        "year": "<b>什么时候</b>取得的？",
+        "did": "它<b>哪一点</b>适合目标职位？"
+      },
+      "coursework": {
+        "name": "<b>课程</b>名称是什么？",
+        "school": "在<b>哪里</b>上的？",
+        "year": "<b>什么时候</b>上的？",
+        "skill": "用到了什么<b>技能</b>？",
+        "did": "你是<b>怎样</b>运用这项技能的？"
+      },
+      "involvement": {
+        "role": "你担任什么<b>角色</b>？",
+        "org": "在哪个<b>组织</b>参加的？",
+        "dates": "<b>什么时候</b>参加的？",
+        "place": "在<b>哪里</b>参加的？",
+        "did": "你做了<b>哪些事</b>？"
+      },
+      "awards": {
+        "name": "<b>奖项</b>名称是什么？",
+        "issuer": "由<b>哪里</b>颁发？",
+        "year": "<b>什么时候</b>获得的？",
+        "did": "<b>因为什么</b>获奖？"
+      },
+      "publications": {
+        "type": "是什么<b>类型</b>的作品？",
+        "title": "<b>标题</b>是什么？",
+        "venue": "发表在<b>哪里</b>？",
+        "year": "<b>什么时候</b>发表的？",
+        "did": "还有想<b>补充</b>的吗？"
+      },
+      "skills": {
+        "text": "你有哪些<b>技能</b>？"
+      },
+      "references": {
+        "name": "推荐人的<b>姓名</b>是什么？",
+        "phone": "<b>电话号码</b>是多少？",
+        "email": "<b>邮箱</b>是什么？",
+        "relation": "你们是什么<b>关系</b>？",
+        "company": "在哪家<b>公司</b>工作？",
+        "title": "<b>职位</b>是什么？"
+      },
+      "military": {
+        "rank": "你的<b>军衔或职务</b>是什么？",
+        "branch": "你在哪个<b>军种</b>？",
+        "dates": "<b>什么时候</b>服役？",
+        "place": "在<b>哪里</b>服役？",
+        "did": "你做了<b>哪些工作</b>？"
+      },
+      "agents": {
+        "name": "<b>AI 智能体</b>叫什么名字？",
+        "year": "<b>什么时候</b>做的？",
+        "skill": "用什么<b>技能</b>做的？",
+        "did": "它能做<b>哪些事</b>？"
+      }
+    },
+    "ph": {
+      "summary": "在家居日用品牌从事线上销售与客户运营的市场营销人员",
+      "contact": {
+        "name": "苏晴川",
+        "email": "qingchuan@example.com",
+        "phone": "130-0000-0000",
+        "linkedin": "qingchuan-su",
+        "website": "https://example.com",
+        "title": "市场专员",
+        "country": "中国",
+        "state": "江苏省",
+        "city": "苏州市"
+      },
+      "experience": {
+        "role": "市场专员",
+        "company": "野穗里日用",
+        "place": "杭州",
+        "about": "在线销售家居日用品的公司",
+        "did": "策划首单优惠活动，吸引新会员3万人"
+      },
+      "projects": {
+        "title": "社区小店线上开店计划",
+        "org": "周末志愿小组",
+        "url": "https://example.com",
+        "did": "制作14家小店的商品照片与介绍文案"
+      },
+      "education": {
+        "degree": "工商管理学士",
+        "school": "云屿江大学",
+        "place": "南京",
+        "year": "2018",
+        "minor": "统计学",
+        "gpa": "3.4/4.0",
+        "did": "4次获得优秀学生奖学金"
+      },
+      "certifications": {
+        "name": "销售数据解读二级",
+        "issuer": "云屿江职业认证中心",
+        "year": "2021",
+        "did": "用于独立整理和解读销售数据"
+      },
+      "coursework": {
+        "name": "消费者调研方法",
+        "school": "云屿江大学",
+        "year": "2017",
+        "skill": "问卷设计",
+        "did": "收集300份问卷，完成社区商圈报告"
+      },
+      "involvement": {
+        "role": "组织者",
+        "org": "社区读书会",
+        "place": "苏州",
+        "did": "每月组织活动，成员从12人增加到40人"
+      },
+      "awards": {
+        "name": "年度团队",
+        "issuer": "野穗里日用",
+        "year": "2022",
+        "did": "因复购率提升幅度最大而获选"
+      },
+      "publications": {
+        "type": "论文",
+        "title": "社区小店的线上转型",
+        "venue": "小店研究",
+        "year": "2023",
+        "did": "对14家小店为期半年的观察记录"
+      },
+      "skills": {
+        "text": "工具：网站分析、电子表格、设计编辑"
+      },
+      "references": {
+        "name": "江望舒",
+        "phone": "130-0000-0000",
+        "email": "wangshu@example.com",
+        "company": "野穗里日用",
+        "title": "市场总监"
+      },
+      "military": {
+        "rank": "班长",
+        "branch": "陆军",
+        "place": "山东省",
+        "did": "管理补给品库存，季度检查实现零差错"
+      },
+      "agents": {
+        "name": "咨询整理助手",
+        "year": "2025",
+        "skill": "自动化工具、电子表格",
+        "did": "每天将200条咨询分类并转给对应人员"
+      }
+    }
+  },
+  "fin": {
+    "fit": "自动适配",
+    "fit_one": "已调整为一页",
+    "fit_two": "已调整为两页",
+    "fit_over": "内容超过一页，精简语句后即可适配。",
+    "templates": "模板",
+    "order": "顺序",
+    "agent": "交给 AI",
+    "pdf": "导出 PDF",
+    "export_more": "导出其他格式",
+    "docx": "导出 Word",
+    "docx_note": "换行位置在 Word 中可能略有不同",
+    "undo": "撤销",
+    "close": "关闭",
+    "cancel": "取消",
+    "stop": "停止",
+    "saved": "{when}保存",
+    "look": "格式",
+    "icons": "联系方式图标",
+    "photo": "证件照",
+    "photo_show": "显示照片",
+    "photo_hide": "隐藏照片",
+    "photo_change": "更换照片",
+    "font": "字体",
+    "size": "字号",
+    "size_less": "减小字号",
+    "size_more": "增大字号",
+    "line": "行距",
+    "gap": "模块间距",
+    "indent": "缩进",
+    "rule": "分隔线",
+    "paper": "纸张",
+    "zoom": "缩放",
+    "zoom_fit": "适合宽度",
+    "zoom_percent": "{n}%",
+    "zoom_type": "自定义 (%)",
+    "ink": "正文颜色",
+    "accent": "强调色",
+    "pages": "分页显示",
+    "promo": "合并晋升",
+    "spell": "检查错别字",
+    "color": {
+      "indigo": "靛蓝",
+      "blue": "蓝色",
+      "green": "绿色",
+      "mint": "浅绿",
+      "red": "红色",
+      "rose": "粉色",
+      "pink": "玫红",
+      "purple": "紫色",
+      "orange": "橙色",
+      "amber": "橘黄",
+      "navy": "藏青",
+      "black": "黑色"
+    },
+    "empty": "填写个人信息或工作经历后，简历会显示在这里",
+    "empty_go": "填写经历",
+    "over": "已超过 10 页，仅显示前 10 页",
+    "edit": "编辑：{name}",
+    "move": "调整顺序：{name}",
+    "sorted": "已开启按日期排序，无法调整顺序。",
+    "sort_off": "关闭排序",
+    "need": "此处不能为空，已恢复原内容。（{name}）",
+    "did_full": "每个条目最多可写 20 条语句",
+    "order_title": "在简历中的顺序",
+    "order_up": "上移",
+    "order_down": "下移",
+    "order_up_of": "上移：{name}",
+    "order_down_of": "下移：{name}",
+    "order_reset": "恢复默认顺序",
+    "field": {
+      "section": "模块标题",
+      "contact_name": "姓名",
+      "email": "邮箱",
+      "phone": "电话",
+      "linkedin": "LinkedIn",
+      "website": "网站",
+      "contact_title": "头衔",
+      "references_title": "职位",
+      "place": "地点",
+      "country": "国家",
+      "state": "省份",
+      "city": "城市",
+      "summary_text": "简介",
+      "role": "职位",
+      "company": "公司",
+      "about": "公司介绍",
+      "dates": "时间",
+      "year": "年份",
+      "did": "语句",
+      "title": "标题",
+      "org": "组织",
+      "url": "网址",
+      "degree": "学位和专业",
+      "school": "学校",
+      "coursework_school": "授课机构",
+      "minor": "辅修",
+      "gpa": "绩点",
+      "name": "名称",
+      "issuer": "颁发机构",
+      "skill": "技能",
+      "type": "类型",
+      "venue": "发表处",
+      "skills_text": "技能",
+      "relation": "关系",
+      "rank": "军衔或职务",
+      "branch": "军种"
+    },
+    "tpl": {
+      "groups": "模板分类",
+      "all": "全部",
+      "starred": "已收藏",
+      "recent": "最近",
+      "now": "当前",
+      "star": "收藏：{name}",
+      "sample": "你还没有填写内容，先用示例文字展示。",
+      "no_starred": "还没有收藏的模板。看到喜欢的，点一下书签试试。",
+      "no_recent": "还没有换过模板。"
+    },
+    "pic": {
+      "choose": "选择照片",
+      "rules": "JPG 或 PNG，不超过 10MB。也可以拖到这里。",
+      "stage": "裁剪照片。用方向键移动，用 + 和 - 缩放",
+      "zoom": "放大",
+      "hint": "拖动可移动，用滑块或滚轮缩放。只有明亮的部分会放入简历。",
+      "other": "换一张",
+      "use": "使用",
+      "delete": "删除照片",
+      "delete_ask": "要删除照片吗？",
+      "delete_body": "删除的照片无法通过撤销恢复。",
+      "bad_size": "照片超过 10MB，请选择更小的照片。",
+      "bad_type": "只能使用 JPG 或 PNG 照片。",
+      "bad_small": "照片太小，请选择短边大于 100 像素的照片。",
+      "bad_file": "无法打开照片，请换一张。",
+      "bad_drop": "这里无法接收照片，请点「选择照片」。"
+    },
+    "versions": "历史版本",
+    "version": {
+      "restore": "恢复到此版本",
+      "done": "已恢复到历史版本",
+      "none": "还没有历史版本。开始修改和导出文件时，会各保留一个。"
+    },
+    "ask": {
+      "field": "给 AI 的话",
+      "example": "想改哪里、怎么改？",
+      "send": "发送",
+      "keys": "Shift+Enter 换行",
+      "intro": "说说想改什么，AI 会找出要改的地方给你看。点「采用」后才会写入简历。",
+      "idea_one": "把工作经历写得更简短",
+      "idea_two": "修改简介，突出主持会议的经验",
+      "idea_three": "我从2019年起在物流公司管了3年库存，帮我加到工作经历里",
+      "busy": "正在找要改的地方",
+      "nothing": "没有找到要改的地方。",
+      "failed": "没有收到回复。你写的内容还在下面。"
+    },
+    "card": {
+      "count": "{n, plural, other {# 处修改}}",
+      "all": "全部采用",
+      "yes": "采用",
+      "no": "不采用",
+      "done": "已采用",
+      "dropped": "未采用",
+      "stale": "内容已变动，无法采用",
+      "again": "重新生成"
+    },
+    "spelling": {
+      "busy": "正在查找错误",
+      "count": "{n, plural, other {有 # 处需要修改}}",
+      "done": "已全部检查",
+      "none": "没有需要修改的地方",
+      "failed": "暂时无法检查",
+      "fix": "修改",
+      "keep": "保留",
+      "fixed": "已修改",
+      "kept": "已保留"
+    },
+    "check": {
+      "title": "导出前请确认",
+      "intro": "还有没填完的地方，点一下即可跳转。",
+      "name": "姓名为空",
+      "blank": "还有空格没有填",
+      "draft": "有内容尚未保存",
+      "missing": "有的字符无法在文件中显示",
+      "over": "超过 10 页无法生成文件，请精简内容。",
+      "back": "返回填写",
+      "anyway": "直接导出"
+    }
+  },
+  "kept": {
+    "count": "句子数量合适",
+    "numbers": "用数字说明成果",
+    "short": "没有太短的句子",
+    "long": "每句都在三行以内",
+    "capital": "以大写字母开头",
+    "period": "句号用法一致",
+    "weak": "动词有力",
+    "pronoun": "没有“我”之类的词",
+    "cliche": "没有套话",
+    "passive": "写的是自己做的事",
+    "filler": "没有多余的词",
+    "same_start": "开头不重复",
+    "date": "时间没有问题"
+  }
+}

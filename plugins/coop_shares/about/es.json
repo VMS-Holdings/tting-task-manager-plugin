@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Registro y banco de un vistazo",
+      "body": "En una sola pantalla: cuántos socios hay, el capital social total y qué parte de los ingresos del banco está confirmada."
+    },
+    "deposits": {
+      "title": "Cuando no sabes de quién es el dinero",
+      "body": "Los ingresos que no encajan quedan pendientes, con el motivo y los candidatos. Ni los candidatos ni las propuestas de la IA entran en el saldo hasta que pulsas."
+    },
+    "gaps": {
+      "title": "Solo los socios con diferencias",
+      "body": "Verás cuánto falta o sobra y cuál es el siguiente paso. Aunque la IA no responda, puedes cuadrarlo todo con las reglas fijas."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Importa el registro y el extracto del banco",
+      "body": "Pega una tabla o suelta un archivo CSV o XLSX. Las filas que ya tenías aparecen señaladas."
+    },
+    "link": {
+      "title": "Elige de quién es cada ingreso pendiente",
+      "body": "Pulsa «Vincular» junto al candidato. Si es de varias personas, reparte el importe."
+    },
+    "moves": {
+      "title": "Mira «Variaciones» y descárgalo",
+      "body": "Verás cuánto subió y bajó el capital de cada socio en el periodo. También puedes ver el registro de una fecha pasada."
+    }
+  },
+  "flow": {
+    "from": {
+      "members": {
+        "title": "Registro de socios",
+        "body": "Tabla con nombre, fecha de alta y participaciones"
+      },
+      "bank": {
+        "title": "Extracto del banco",
+        "body": "Tabla o texto pegado, CSV o XLSX"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Vincular solo los ingresos que encajan"
+      },
+      "suggest": {
+        "title": "Proponer de quién son los demás ingresos"
+      },
+      "gap": {
+        "title": "Calcular la diferencia de cada socio"
+      }
+    },
+    "to": {
+      "balance": {
+        "title": "Saldo y diferencia por socio",
+        "body": "Las propuestas que no aceptas no cuentan"
+      },
+      "file": {
+        "title": "Archivo XLSX",
+        "body": "Registro, variaciones, ingresos pendientes y diferencias"
+      }
+    }
+  }
+}

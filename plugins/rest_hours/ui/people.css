@@ -1,0 +1,68 @@
+/* Crew, violations and rules */
+.panel-head { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.calm td { color: var(--ink2); }
+.amount { display: grid; grid-template-columns: minmax(60px, 1fr) auto; align-items: center; gap: 8px; } .amount i { height: 8px; border-radius: 2px; background: var(--bad); } .amount .num { min-width: 82px; }
+.day-col { width: 200px; } .future td { opacity: .7; }
+#crew-list tbody tr:not(.fold-row), #issues-result tbody tr { cursor: pointer; }
+#issues-result > * + * { margin-top: 10px; }
+.field > .bad:empty, .field > .hint:empty { display: none; }
+
+#causes, #words, #rule-form, #rule-apply, #rule-detail { max-height: calc(100vh - 32px); }
+
+/* Crew */
+.crew-find { position: relative; display: flex; align-items: center; } .crew-find .ico { position: absolute; left: 9px; color: var(--ink2); pointer-events: none; } .crew-find input { width: 240px; padding-left: 32px; }
+.crew-table td { padding-top: 9px; padding-bottom: 9px; }
+.crew-watch { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fold-row td { padding: 0; } .fold-row:hover { background: none !important; }
+.crew-fold { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 0 8px; border: 0; background: none; color: var(--ink2); font-weight: 550; } .crew-fold:hover:not(:disabled) { background: var(--hover); } .crew-fold:disabled { cursor: default; }
+.crew-form, .rule-form { display: grid; gap: 12px; }
+.crew-two, .crew-who { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 10px; } .crew-who { grid-template-columns: 2fr 1fr; }
+.crew-rank { display: grid; gap: 6px; } .crew-rank > * { width: 100%; }
+.crew-head { padding-top: 12px; border-top: 1px solid var(--line); }
+.crew-jobs { display: grid; gap: 8px; }
+.crew-job { display: flex; align-items: flex-start; gap: 2px; padding: 9px 6px 9px 12px; border: 1px solid var(--line); border-left: 4px solid var(--tick); border-radius: 6px; } .crew-job.on { border-left-color: var(--work); }
+.crew-job > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.crew-edit { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--work); border-radius: 6px; }
+
+/* Violations */
+.several { position: relative; }
+.several-open { font-weight: inherit; padding: 0 10px; } .several-open > span:first-child { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.several-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 8; display: grid; justify-items: start; min-width: 190px; max-width: 280px; max-height: 340px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow-color); overflow-y: auto; }
+.several-pop .tick { width: 100%; padding: 6px 8px; border-radius: 5px; overflow-wrap: anywhere; } .several-pop .tick:hover { background: var(--hover); }
+.several-pop .btn { justify-self: stretch; justify-content: flex-start; }
+.issues-tools input[type=date] { width: 134px; }
+.more-row { display: flex; justify-content: center; padding: 8px; }
+#with-words { margin-left: 2px; }
+.cause-state { display: grid; gap: 6px; } .cause-state .banner { min-height: 40px; padding: 4px 6px 4px 12px; }
+#words .banner { min-height: 40px; }
+.cause-rows { display: grid; }
+.cause-row { display: grid; grid-template-columns: 104px minmax(0, 260px) minmax(0, 1fr); gap: 8px 18px; padding: 12px 0 12px 12px; border-top: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--ex); } .cause-row.done { box-shadow: inset 4px 0 0 var(--good); }
+.cause-day { display: grid; align-content: start; overflow-wrap: anywhere; } .cause-day b { font-size: 14px; }
+.cause-what, .cause-why { display: grid; align-content: start; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.cause-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .cause-pick input { grid-column: 1 / -1; }
+.cause-near { gap: 5px; }
+#explain-text { width: 100%; }
+
+/* Rules */
+.ship-box { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: start; gap: 4px 12px; padding: 8px 14px 10px; } #ship-clash { grid-column: 1 / -1; } #ship-clash:empty { display: none; }
+.use-box { padding: 4px 14px; }
+.use-ship { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 40px; } .use-name { font-size: 15px; color: var(--work-ink); }
+.use-ranks { padding: 4px 0; border-top: 1px solid var(--line); } .use-ranks li { min-height: 32px; border-top: 1px solid var(--line); }
+.use-what { display: grid; gap: 8px; min-height: 44px; } .use-what > .banner { padding: 6px 12px; } .use-change { display: flex; align-items: baseline; gap: 10px; } .use-change b { font-size: 18px; }
+.rule-head { margin-top: 14px; }
+.rule-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
+.rule-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px 6px; } .rule-card.on { padding-top: 8px; border-top: 3px solid var(--work); }
+.rule-card h3 { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.rule-lines { display: grid; gap: 5px; } .rule-lines > div { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px 10px; } .rule-lines dt { color: var(--ink2); font-size: 12px; line-height: 19px; } .rule-lines dd { text-align: right; font-weight: 600; } .rule-lines dd.hint { font-weight: 400; line-height: 19px; }
+.rule-flips { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.rule-foot { gap: 2px; }
+.rule-tips { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--work-soft); }
+.rule-numbers { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 10px 14px; }
+.rule-number { display: grid; align-content: start; gap: 5px; }
+.hours { display: flex; align-items: center; gap: 6px; } .hours input { width: 90px; }
+
+@media (max-width: 900px) {
+  .day-col { width: 130px; }
+  .ship-box { grid-template-columns: 1fr 1fr; } .ship-box > :first-child { grid-column: 1 / -1; }
+  .cause-row { grid-template-columns: 96px minmax(0, 1fr); } .cause-why { grid-column: 1 / -1; }
+}

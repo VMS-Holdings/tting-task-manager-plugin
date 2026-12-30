@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Cadastro e banco em uma só tela",
+      "body": "Veja juntos o número de cooperados, o capital social total e quanto dos depósitos no banco já foi confirmado."
+    },
+    "deposits": {
+      "title": "Quando você não sabe de quem é o dinheiro",
+      "body": "Os depósitos que não batem ficam pendentes, com o motivo e os candidatos. Nem os candidatos nem as sugestões da IA entram no saldo antes do seu clique."
+    },
+    "gaps": {
+      "title": "Só os cooperados com diferença",
+      "body": "Você vê de quanto é a diferença e qual é o próximo passo. Mesmo que a IA não responda, dá para fechar tudo com as regras fixas."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Importe o cadastro e o extrato bancário",
+      "body": "Cole uma tabela ou solte um arquivo CSV ou XLSX. As linhas que você já importou aparecem marcadas."
+    },
+    "link": {
+      "title": "Escolha de quem é cada depósito pendente",
+      "body": "Clique em “Vincular” ao lado do candidato. Se for de várias pessoas, divida o valor."
+    },
+    "moves": {
+      "title": "Veja “Movimentação” e baixe o arquivo",
+      "body": "Mostra quanto o capital de cada cooperado subiu e desceu no período. Também dá para ver o cadastro de uma data passada."
+    }
+  },
+  "flow": {
+    "from": {
+      "members": {
+        "title": "Cadastro de cooperados",
+        "body": "Tabela com nome, data de admissão e quotas-partes"
+      },
+      "bank": {
+        "title": "Extrato bancário",
+        "body": "Tabela ou texto colado, CSV ou XLSX"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Vincular só os depósitos que batem"
+      },
+      "suggest": {
+        "title": "Sugerir de quem são os outros depósitos"
+      },
+      "gap": {
+        "title": "Calcular a diferença de cada cooperado"
+      }
+    },
+    "to": {
+      "balance": {
+        "title": "Saldo e diferença por cooperado",
+        "body": "Sugestões sem o seu clique não contam"
+      },
+      "file": {
+        "title": "Arquivo XLSX",
+        "body": "Cadastro, movimentação, depósitos pendentes e diferenças"
+      }
+    }
+  }
+}

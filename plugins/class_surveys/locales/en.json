@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "Delete the ship {name}?",
     "flag_changed": "When the flag state changes, statutory certificates must be issued again.",
-    "delete_open": "Open requests are deleted too: {names}"
+    "delete_open": "That includes open requests: {names}."
   },
   "port": {
     "name": "Port",
@@ -723,6 +723,13 @@
     "mine": "Records you added",
     "booking": "Request",
     "old": "Current letter",
-    "new": "New letter"
+    "new": "New letter",
+    "n_vessels": "{n, plural, one {# ship} other {# ships}}",
+    "n_certs": "{n, plural, one {# certificate} other {# certificates}}",
+    "n_items": "{n, plural, one {# item} other {# items}}",
+    "n_bookings": "{n, plural, one {# request} other {# requests}}",
+    "n_ports": "{n, plural, one {# port call} other {# port calls}}",
+    "n_files": "{n, plural, one {# file} other {# files}}",
+    "gone": "Also deleted: {list}."
   }
 }

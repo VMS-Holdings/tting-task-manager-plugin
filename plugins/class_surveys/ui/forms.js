@@ -75,7 +75,7 @@ async function removeVessel(v, p = null) {
   const look = await call('delete.look', { what: 'vessel', id: v.id }).catch(sayError)
   if (!look) return
   const also = goesWith(look, ['certs', 'items', 'bookings', 'ports', 'files'])
-  const body = [also && `${t('card.with')}\n${also}`, look.open.length && t('vessel.delete_open', { names: look.open.join(', ') })].filter(Boolean).join('\n')
+  const body = [also, look.open.length && t('vessel.delete_open', { names: look.open.join(', ') })].filter(Boolean).join('\n')
   if (!(await confirmAsk(t('vessel.delete_title', { name: v.name }), body, t('common.delete'), true))) return
   const out = await call('delete', { what: 'vessel', ids: [v.id] }).catch(sayError)
   if (!out) return

@@ -994,7 +994,14 @@ impl Ctx {
         if kind.is_some_and(|k| !ship_kinds(&lower(text)).contains(k)) {
             flag(row, "ship_kind", "unsure");
         }
-        json!({ "kind": kind, "class": said("class"), "flag": said("flag"), "gt": said("gt").and_then(|v| tons(&v)) })
+        let class = said("class").or_else(|| {
+            // The model leaves out a society that is only listed, as in `container, B Class, GT 54,120`.
+            let name = row["new_vessel"].as_str()?;
+            let found = self.ship_by_rules(doc, name)["class"].as_str()?.to_string();
+            flag(row, "class", "unsure");
+            Some(found)
+        });
+        json!({ "kind": kind, "class": class, "flag": said("flag"), "gt": said("gt").and_then(|v| tons(&v)) })
     }
 }
 
@@ -1179,23 +1186,17 @@ impl Ctx {
             if let Some((n, _)) = self.ship_in(line).filter(|s| !s.0.is_empty()) {
                 on = name_key(&n).starts_with(&name_key(name));
             }
-            if !on || !mentions(line).is_empty() {
+            // Without a label the name speaks for its own line only.
+            let named = lower(line).find(&lower(name));
+            if !on && named.is_none() {
                 continue;
             }
+            let line = about_ship(line, named.unwrap_or(0));
             let low = lower(line);
             kind = kind.or(ship_kinds(&low).first().copied());
             class = class
                 .or_else(|| labelled(line, &low, CLASS).map(|c| clip(c, 60)))
-                .or_else(|| {
-                    let cell = |c: &&str| {
-                        let low = lower(c);
-                        (low.ends_with(" class") || low.ends_with("선급") || low.ends_with("船級"))
-                            && c.chars().count() <= 40
-                            && !c.contains(|c: char| c.is_ascii_digit() || c == ':')
-                    };
-                    let mut cells = line.split([',', '\t', '|', ';', '/']).map(str::trim);
-                    cells.find(cell).map(String::from)
-                });
+                .or_else(|| listed_class(line));
             gt = gt.or_else(|| {
                 let whole = |at: usize, w: &str| {
                     let letter = |c: Option<char>| c.is_some_and(char::is_alphabetic);
@@ -1221,6 +1222,52 @@ impl Ctx {
         }
         json!({ "kind": kind, "class": class, "flag": null, "gt": gt })
     }
+}
+
+/// The part of a line that speaks of the ship: a certificate brings its own issuer, type and numbers.
+fn about_ship(line: &str, name: usize) -> &str {
+    let certs = mentions(line);
+    let Some(first) = certs.first() else {
+        return line;
+    };
+    let end = certs
+        .iter()
+        .find(|m| m.0 >= name)
+        .map_or(line.len(), |m| m.0);
+    let part = &line[name..end];
+    // Behind a certificate it may be the row of a table, where a society is the issuer.
+    if first.0 < name && ship_kinds(&lower(part)).is_empty() {
+        return "";
+    }
+    part
+}
+
+/// A class society that stands alone between commas, as in `container, B Class, GT 54,120`.
+fn listed_class(text: &str) -> Option<String> {
+    const OTHER: &[&str] = &["ice class", "in class", "out of class", "dp class"];
+    let text = [". ", " - ", " – "]
+        .iter()
+        .fold(text.to_string(), |t, w| t.replace(w, ","));
+    let mut typed = false;
+    for cell in text.split([',', '\t', '|', ';', '/', '(', ')', '，', '、', '。']) {
+        let cell = cell.trim().trim_end_matches('.');
+        let low = lower(cell);
+        // A second type of ship is another ship.
+        if !ship_kinds(&low).is_empty() && std::mem::replace(&mut typed, true) {
+            return None;
+        }
+        if (low.ends_with(" class") || low.ends_with("선급") || low.ends_with("船級"))
+            && cell.chars().count() <= 40
+            && !has(&low, OTHER)
+            && !has(&low, ISSUED)
+            && !has(&low, ISSUER)
+            && !low.starts_with("by ")
+            && !cell.contains(|c: char| c.is_ascii_digit() || c == ':')
+        {
+            return Some(cell.to_string());
+        }
+    }
+    None
 }
 
 /// How certificates are called. Longer names that hold a shorter one come first; capitals are short names and count only as whole words.

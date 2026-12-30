@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "删除船舶“{name}”吗？",
     "flag_changed": "更换船旗国后，需要重新办理法定证书。",
-    "delete_open": "未完成的申请也会一并删除：{names}"
+    "delete_open": "其中包括未完成的申请：{names}。"
   },
   "port": {
     "name": "港口",
@@ -723,6 +723,13 @@
     "mine": "自己添加的记录",
     "booking": "申请",
     "old": "当前函件",
-    "new": "新函件"
+    "new": "新函件",
+    "n_vessels": "{n, plural, other {# 艘船}}",
+    "n_certs": "{n, plural, other {# 份证书}}",
+    "n_items": "{n, plural, other {# 个项目}}",
+    "n_bookings": "{n, plural, other {# 份申请}}",
+    "n_ports": "{n, plural, other {# 个挂靠港}}",
+    "n_files": "{n, plural, other {# 个文件}}",
+    "gone": "还会一并删除：{list}。"
   }
 }

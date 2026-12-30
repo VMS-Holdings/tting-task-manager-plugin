@@ -308,7 +308,7 @@
     "gt_label": "{n} GT",
     "delete_title": "Excluir o navio {name}?",
     "flag_changed": "Se o Estado da bandeira mudar, os certificados estatutários precisam ser emitidos de novo.",
-    "delete_open": "Estes pedidos abertos também serão excluídos: {names}"
+    "delete_open": "Isso inclui pedidos abertos: {names}."
   },
   "port": {
     "name": "Porto",
@@ -723,6 +723,13 @@
     "mine": "Registros que você adicionou",
     "booking": "Pedido",
     "old": "Mensagem atual",
-    "new": "Mensagem nova"
+    "new": "Mensagem nova",
+    "n_vessels": "{n, plural, one {# navio} other {# navios}}",
+    "n_certs": "{n, plural, one {# certificado} other {# certificados}}",
+    "n_items": "{n, plural, one {# item} other {# itens}}",
+    "n_bookings": "{n, plural, one {# pedido} other {# pedidos}}",
+    "n_ports": "{n, plural, one {# escala} other {# escalas}}",
+    "n_files": "{n, plural, one {# arquivo} other {# arquivos}}",
+    "gone": "Também será excluído: {list}."
   }
 }

@@ -86,7 +86,7 @@ pub fn come(c: &Connection, store: i64) -> Out<()> {
     Ok(())
 }
 
-/// Connected stores, then the ones that left but sold or spent something, Naver before Coupang.
+/// Connected stores in the order they were connected, as everywhere else, then the ones that left but sold or spent something.
 fn by_store(c: &Connection, by: &BTreeMap<i64, Sums>) -> Out<Vec<Value>> {
     let mut out = vec![];
     for (id, sums) in by {
@@ -96,7 +96,7 @@ fn by_store(c: &Connection, by: &BTreeMap<i64, Sums>) -> Out<Vec<Value>> {
         (v["id"], v["market"], v["name"], v["gone"]) = (json!(id), json!(market), json!(name), json!(left));
         out.push(v);
     }
-    out.sort_by_key(|v| (v["gone"] == true, v["market"] != "naver", n(v, "id")));
+    out.sort_by_key(|v| (v["gone"] == true, n(v, "id")));
     Ok(out)
 }
 

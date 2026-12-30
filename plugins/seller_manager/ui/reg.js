@@ -71,9 +71,9 @@ function regList() {
   const rows = REG.list.filter(parts[REG.filter]), filters = Object.keys(parts).map((k) => [k, t('reg.filter_' + k), REG.list.filter(parts[k]).length]).filter((x) => x[2] || x[0] === REG.filter)
   return [head(t('reg.products'), { side: btn(t('reg.make'), make, 'primary', { icon: 'plus' }) }), h('div', { class: 'body' },
     filters.length > 1 && segments(REG.filter, filters, (k) => { REG.filter = k; draw() }),
-    h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), h('th', {}, t('market.naver_short')), h('th', {}, t('market.coupang')), h('th', { class: 'late' }, t('reg.changed')))),
+    listed(h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), h('th', {}, t('market.naver_short')), h('th', {}, t('market.coupang')), h('th', { class: 'late' }, t('reg.changed')))),
       h('tbody', {}, rows.map((x) => h('tr', {}, h('td', {}, h('button', { class: 'name', type: 'button', 'data-k': 'p-' + x.id, onclick: () => edit(x.id) }, thumbSrc(x.thumb), h('span', {}, x.name || t('reg.unnamed')))),
-        h('td', { class: 'r num' }, x.price ? won(x.price) : '-'), h('td', {}, marketCell(x, 'naver')), h('td', {}, marketCell(x, 'coupang')), h('td', { class: 'late sub' }, shortDay(x.changed_at)))))))]
+        h('td', { class: 'r num' }, x.price ? won(x.price) : '-'), h('td', {}, marketCell(x, 'naver')), h('td', {}, marketCell(x, 'coupang')), h('td', { class: 'late sub' }, shortDay(x.changed_at))))))))]
 }
 
 const rowButton = (icon, title, note, onclick) => h('li', {}, h('button', { type: 'button', onclick }, h('span', { class: 'gi', 'aria-hidden': 'true' }, svg(icon)), h('span', { class: 'who' }, h('strong', {}, title), h('span', { class: 'sub' }, note)), svg('chevron-right')))

@@ -111,7 +111,7 @@
   "from": {
     "set": "Montant saisi à la main ce mois-ci",
     "hand": "Valeur saisie à la main ce mois-ci",
-    "quote": "Valeur lue dans un message sur le travail",
+    "quote": "Valeur lue dans un message ou les Présences",
     "terms": "Conditions de paie en vigueur dès {month}",
     "rates": "Taux en vigueur dès {month}"
   },
@@ -238,7 +238,9 @@
     "slips_no_terms": "Sans conditions de paie : {names}. Ajoutez-les ou décochez ces personnes.",
     "export_nobody": "Aucun salarié à exporter.",
     "review_nobody": "Cette paie n’a aucun salarié : rien à passer en revue.",
-    "no_review": "Rien n’est encore rédigé. Cliquez d’abord sur « Rédiger »."
+    "no_review": "Rien n’est encore rédigé. Cliquez d’abord sur « Rédiger ».",
+    "take": "Déjà appliqué ou disparu. Fermez la fenêtre et rouvrez-la.",
+    "no_attendance": "Rien n’a été lu dans les Présences. Importez à nouveau."
   },
   "frame": {
     "sample": "Vous regardez des données d’exemple",
@@ -725,7 +727,10 @@
     "day_of": "Le {n}",
     "pay_next": "Payé le mois suivant",
     "prorate": "Calcul au prorata",
-    "check_times": "Contrôle des coefficients"
+    "check_times": "Contrôle des coefficients",
+    "title_take_hr": "Importer du Suivi du personnel",
+    "title_take_attendance": "Importer des Présences",
+    "matched": "même personne que dans le Suivi du personnel (entrée : {day})"
   },
   "slip": {
     "heading": "Bulletin de paie, {month}",
@@ -757,5 +762,42 @@
     "same": "Le net à payer est le même que le mois dernier.",
     "first": "Pas de paie du mois dernier : aucune comparaison n’a été faite.",
     "left": "Points à vérifier : {n}."
+  },
+  "hr": {
+    "note": "{n, plural, one {# personne diffère du Suivi du personnel} other {# personnes diffèrent du Suivi du personnel}}",
+    "look": "Voir",
+    "title": "Comparer au Suivi du personnel",
+    "help": "Voici ce qui diffère des salariés du plugin Suivi du personnel. Seul ce que vous choisissez est modifié ici.",
+    "read_on": "Pas de réponse pour l’instant : voici ce qui a été lu le {date}.",
+    "new": "Nouveau salarié",
+    "change": "Différent",
+    "who": "À préciser",
+    "who_ask": "Quelqu’un porte déjà ce nom ici. Qui est-ce ?",
+    "pick": "Choisir",
+    "as_new": "Une nouvelle personne, pas encore ici",
+    "joined_on": "entrée le {date}",
+    "remember": "Sera retenu comme la même personne.",
+    "all": "Choisir tous les nouveaux et les différences",
+    "likely": "{n, plural, one {Associer # personne au même nom et à la même date d’entrée} other {Associer # personnes au même nom et à la même date d’entrée}}",
+    "apply": "{n, plural, one {Appliquer à # personne} other {Appliquer à # personnes}}",
+    "done": "{n, plural, one {Appliqué à # personne} other {Appliqué à # personnes}}",
+    "bring": "Importer du Suivi du personnel",
+    "terms": "Saisissez les conditions de paie des nouveaux après les avoir ajoutés. Les montants ne sont jamais échangés."
+  },
+  "hours": {
+    "source": "Présences et congés",
+    "take": "Importer des Présences",
+    "by": "Compté par le plugin Présences et congés. Le temps en plus un jour travaillé va aux heures sup. ; le travail un jour de repos, au travail férié. Les samedis comptent comme travail un jour férié : si votre entreprise les traite en heures supplémentaires, changez la rubrique avant d’appliquer.",
+    "until": "Les relevés vont jusqu’au {date}.",
+    "nothing": "Pas d’heures sup. ni de travail un jour de repos ce mois-ci.",
+    "told": "{n, plural, one {Non saisi : # personne} other {Non saisi : # personnes}}",
+    "told_hint": "Vérifiez vous-même si cela change la paie. Les heures de nuit ne sont pas comptées : l’heure des pauses n’est pas notée. Les heures qui dépassent 40 par semaine sans dépasser le prévu du jour ne sont pas comptées non plus.",
+    "worked": "travaillé {time}",
+    "leave": "{n, plural, one {# jour de congé annuel} other {# jours de congé annuel}}",
+    "other_leave": "{n, plural, one {# jour d’autre congé} other {# jours d’autre congé}}",
+    "absent": "{n, plural, one {# jour d’absence} other {# jours d’absence}}",
+    "leave_worked": "{n, plural, one {travaillé # jour de congé} other {travaillé # jours de congé}}",
+    "nights": "{n, plural, one {# jour avec travail entre 22 h et 6 h} other {# jours avec travail entre 22 h et 6 h}}",
+    "missing": "{n, plural, one {# jour non compté, heure manquante} other {# jours non comptés, heure manquante}}"
   }
 }

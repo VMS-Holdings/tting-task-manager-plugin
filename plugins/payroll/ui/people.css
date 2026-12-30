@@ -126,3 +126,9 @@
   #slip-page .calc-way { flex: 1 0 100%; width: 100%; padding: 0; }
   #slip-page .calc-way:empty, #slip-page .value:empty { display: none; }
 }
+
+/* Next to HR records */
+.hr-note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; }
+#hr-likely { white-space: normal; text-align: left; }
+.hr li { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.hr-name { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; overflow-wrap: anywhere; }

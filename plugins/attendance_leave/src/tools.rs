@@ -10,7 +10,7 @@ use crate::judge::{self, Month, cell};
 use crate::record::{self, Rec, Records};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use crate::text::Texts;
-use crate::{day, issue, leave, review, sample, setup, staff, state, words};
+use crate::{day, hr, issue, leave, review, sample, setup, staff, state, words};
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -24,6 +24,7 @@ const ACCRUAL: &str = "attendance_leave_accrual";
 const REQUESTS: &str = "attendance_leave_requests";
 const SETUP: &str = "attendance_leave_setup";
 const TIDY: &str = "attendance_leave_tidy";
+const FROM_HR: &str = "attendance_leave_from_hr";
 const EDIT: &str = "attendance_leave_edit";
 
 /// Days of one look at the records.
@@ -50,7 +51,7 @@ const fn asks(name: &'static str, does: &'static str, needs: &'static [&'static 
     Act { name, does, needs, may, asks: true }
 }
 
-const ACTS: [Act; 16] = [
+const ACTS: [Act; 17] = [
     act("put_records", "Writes when people came and left. Only empty fields are filled: a day that already has another value is left as it is and named in `conflicts`.", &["records"], &[]),
     asks("replace_records", "Writes over what a day already has, only when the user wants the kept value changed. Fields that are left out stay.", &["records"], &[]),
     asks("delete_record", "Removes the record of one person and day.", &["staff", "day"], &[]),
@@ -60,6 +61,7 @@ const ACTS: [Act; 16] = [
     act("adjust", "Corrects someone's annual leave: `add` gives days, `used` counts days as used before this plugin.", &["staff", "sign", "days"], &["day", "until", "note"]),
     asks("delete_adjustment", "Removes one correction.", &["id"], &[]),
     act("save_staff", "Adds a person (`name` and `joined`), or changes the given fields of the one in `staff`. Counts and annual leave follow at once, for past days too. Returns whose days left changed.", &[], &["staff", "name", "joined", "last_day", "weekdays", "starts", "ends", "used"]),
+    act("take_hr", "Takes over what the user picked from attendance_leave_from_hr, 1 to 100 people. New staff work Monday to Friday, 09:00 to 18:00, until save_staff changes that. Returns whose days left changed.", &["people"], &[]),
     asks("delete_staff", "Removes a person with all records, leaves and corrections. For someone who left the company, set `last_day` with save_staff instead.", &["staff"], &[]),
     act("put_holidays", "Adds days off for everyone, or renames them. Returns whose days left changed.", &["holidays"], &[]),
     act("remove_holiday", "Makes a day off a normal day again. Returns whose days left changed.", &["day"], &[]),
@@ -111,6 +113,11 @@ fn all_fields() -> Value {
         "name": text("At most 40 characters, not the name of another person."), "joined": text("First day at the company, YYYY-MM-DD."), "last_day": { "type": ["string", "null"], "description": "Last day at the company, or null." },
         "weekdays": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 }, "description": "1 is Monday, 7 is Sunday. Default: 1 to 5." }, "starts": text("HH:MM, default 09:00."), "ends": text("HH:MM, default 18:00."),
         "used": { "type": "number", "description": "For a new person: days of annual leave used before." },
+        "people": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(json!({
+            "id": text("`id` of a person from attendance_leave_from_hr."), "staff": { "type": ["integer", "string"], "description": "`staff` of the row or of the option the user says it is, or `new` for someone not on the staff yet. Never choose between `options` yourself." },
+            "fields": { "type": "array", "items": { "type": "string", "enum": ["joined", "last_day"] }, "description": "What to take over from `changes`. Leave it out for `new`, or to only remember who it is." },
+            "name": text("For `new`: another name when someone has this one already. Default: `called`."),
+        }), &["id", "staff"]) },
         "holidays": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(json!({ "day": text("YYYY-MM-DD"), "name": text("At most 40 characters.") }), &["day"]) },
         "issue": text("`id` of an issue from attendance_leave_month."), "on": { "type": "boolean", "description": "True hides it." },
         "basis": { "type": "string", "enum": ["joined", "fiscal", "none"], "description": "Annual leave by the first day, by the calendar year, or only by corrections." },
@@ -137,6 +144,7 @@ pub fn list(outside: bool) -> Vec<Value> {
         look(REQUESTS, "Requests for leave with their `id`, days, reason and state. Those that wait come first, then the latest.",
             json!({ "staff": who, "state": { "type": "string", "enum": ["pending", "approved", "rejected", "cancelled"] }, "from": text("Only leave on or after this day, YYYY-MM-DD."), "to": text("Only leave on or before this day, YYYY-MM-DD.") }), &[]),
         look(SETUP, "The staff with their first day, workdays and hours, the days off, the rules, and whether the made-up sample is in (`sample`).", json!({}), &[]),
+        look(FROM_HR, "Where the staff here differ from the employees of the HR records plugin: `new` is not here yet, `change` has another first or last day, `who` has the same name as the people in `options` and only the user knows which of them it is, or that it is someone new. Empty when nothing differs or that plugin is not there. `read_on`: it did not answer now, this is from that day.", json!({}), &[]),
     ];
     if !outside {
         out.push(json!({ "name": TIDY, "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]),
@@ -234,6 +242,7 @@ fn reason(key: &str, vars: &Value) -> String {
         "error.gone" => "it is not there (any more)".into(),
         "error.has_staff" => "there is staff already, so the sample was not added".into(),
         "error.storage" => "it could not be saved on this computer".into(),
+        "error.take" => "a row was taken over already, is gone, or has no such field or option. Look with attendance_leave_from_hr again".into(),
         "error.busy" => "a text is being read now. Try again when it is done".into(),
         "error.failed" => "it did not work. Check the arguments, or try again later".into(),
         other => other.into(),
@@ -364,6 +373,13 @@ fn setup_of(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
     let b = Book::load(&c)?;
     let staff = b.staff.iter().map(|s| staff::json(&c, &b, s, now)).collect::<Out<Vec<Value>>>()?;
     done(format!("{} on the staff.", count(staff.len(), "person").replace("persons", "people")), json!({ "staff": staff, "holidays": state::holidays(&b), "settings": b.rules.json(), "sample": sample::there(&c)? }))
+}
+
+fn from_hr(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
+    known_fields(args, &[], FROM_HR)?;
+    let v = hr::read(app, now)?;
+    let rows = v["rows"].as_array().cloned().unwrap_or_default();
+    done(format!("{} differ from HR records.", count(rows.len(), "person").replace("persons", "people")), json!({ "people": rows, "same": v["same"], "read_on": v["read_on"] }))
 }
 
 fn tidy(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
@@ -512,6 +528,14 @@ fn change(app: &App, act: &Act, c: &Connection, args: &Value, now: NaiveDateTime
             let note = e.texts.t(&e.lang, "sample.used_note", &[]);
             let (out, changes) = weighed(c, &v, |c, v| staff::save(c, v, now, &note))?;
             done(if old.is_some() { "Person changed." } else { "Person added." }, json!({ "id": out["id"], "days_left_changed": changes }))
+        }
+        "take_hr" => {
+            let picked = a_list(args, "people")?.iter().map(|p| {
+                known_fields(p, &["id", "staff", "fields", "name"], "a person")?;
+                Ok(json!({ "id": p["id"], "as": p["staff"], "fields": p["fields"], "name": p["name"] }))
+            });
+            let (out, changes) = weighed(c, &json!({ "rows": picked.collect::<Out<Vec<_>>>()? }), |c, v| hr::take(c, v, now))?;
+            done(format!("{} added, {} changed.", out["added"], out["changed"]), json!({ "matched": out["matched"], "days_left_changed": changes }))
         }
         "put_holidays" => {
             let (out, changes) = weighed(c, &json!({ "rows": a_list(args, "holidays")? }), |c, v| setup::save_holidays(c, v, now, &e.lang))?;
@@ -773,6 +797,7 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, out
         ACCRUAL => accrue(app, args, now),
         REQUESTS => requests(app, args),
         SETUP => setup_of(app, args, now),
+        FROM_HR => from_hr(app, args, now),
         TIDY if !outside => tidy(app, args, now),
         EDIT => edit(app, args, stamp, outside, now),
         _ => Err(tell(format!("unknown tool: {name}"))),

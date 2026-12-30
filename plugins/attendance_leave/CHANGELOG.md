@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- When the HR records plugin is installed too, the Staff tab shows who is new there and whose hire date or last working day differs. Only what you pick is changed. When a name is here already, you say who it is, once.
+- The Payroll plugin can read a month: working time, overtime, work on days off, and days of leave and absence. It does not get reasons, notes, names of leaves, clock times or the sample.
+
 ## 0.1.0
 
 - First release. Paste messages or emails from employees and AI finds the clock-in and clock-out times and the leave requests in them. You check each row next to the words it came from, and nothing changes until you apply it. Applying can be undone.

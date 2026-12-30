@@ -189,8 +189,17 @@ pub struct Records {
 
 impl Records {
     pub fn load(c: &Connection, from: NaiveDate, to: NaiveDate) -> Out<Self> {
-        let rows = db::all(c, &format!("SELECT {COLUMNS} FROM records WHERE day BETWEEN ?1 AND ?2"), (day::write(from), day::write(to)), Rec::row)?;
-        let spans = db::all(c, "SELECT min(day), max(day) FROM records GROUP BY substr(day, 1, 7)", [], |r| Ok((date_at(r, 0)?, date_at(r, 1)?)))?;
+        Self::read(c, from, to, true)
+    }
+
+    /// Without the sample.
+    pub fn own(c: &Connection, from: NaiveDate, to: NaiveDate) -> Out<Self> {
+        Self::read(c, from, to, false)
+    }
+
+    fn read(c: &Connection, from: NaiveDate, to: NaiveDate, sample: bool) -> Out<Self> {
+        let rows = db::all(c, &format!("SELECT {COLUMNS} FROM records WHERE day BETWEEN ?1 AND ?2 AND sample <= ?3"), (day::write(from), day::write(to), sample), Rec::row)?;
+        let spans = db::all(c, "SELECT min(day), max(day) FROM records WHERE sample <= ?1 GROUP BY substr(day, 1, 7)", [sample], |r| Ok((date_at(r, 0)?, date_at(r, 1)?)))?;
         Ok(Records { by: rows.into_iter().map(|r| ((r.staff, r.day), r)).collect(), spans: spans.into_iter().map(|s| (day::month_index(s.0), s)).collect() })
     }
 

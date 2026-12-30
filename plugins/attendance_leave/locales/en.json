@@ -501,6 +501,29 @@
     "gone": "This has already been deleted.",
     "storage": "Couldn’t save to this computer. Try again.",
     "failed": "Something went wrong. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "take": "This was applied already or is gone. Close the window and open it again."
+  },
+  "hr": {
+    "note": "{n, plural, one {# person differs from HR records} other {# people differ from HR records}}",
+    "look": "Take a look",
+    "title": "Compare with HR records",
+    "help": "This is what differs from the employees in the HR records plugin. Only what you pick is changed here.",
+    "read_on": "There is no answer right now, so this is what was read on {date}.",
+    "new": "New employee",
+    "change": "Different",
+    "who": "Who is it?",
+    "who_ask": "Someone here has the same name. Who is it?",
+    "pick": "Choose",
+    "as_new": "Someone new, not here yet",
+    "joined_on": "joined {date}",
+    "remember": "Remembered as the same person.",
+    "all": "Pick all new employees and differences",
+    "likely": "{n, plural, one {Match # person with the same name and hire date} other {Match # people with the same name and hire date}}",
+    "apply": "{n, plural, one {Apply for # person} other {Apply for # people}}",
+    "done": "{n, plural, one {Applied for # person} other {Applied for # people}}",
+    "bring": "Bring from HR records",
+    "hours": "New employees are added with Monday to Friday, 09:00 to 18:00. Change it afterwards if they work other hours.",
+    "call_it": "Name to use here"
   }
 }

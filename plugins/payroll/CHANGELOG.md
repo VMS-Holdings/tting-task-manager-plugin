@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- When the HR records plugin is installed too, the Staff tab shows who is new there and whose department, hire date or last working day differs. Only what you pick is changed. When a name is here already, you say who it is, once.
+- When the Attendance and leave plugin is installed too, you can bring its overtime and work on days off into the month as rows to check. Leave, absence and days with night work are shown next to them, but not entered.
+- Pay amounts are not given to either plugin, and a finalized payroll stays as it is.
+
 ## 0.1.0
 
 - First release. Turn your employee list into this month's payroll: earnings, deductions and net pay for each person, calculated again as you type. It follows Korean rules only: the four social insurances and income tax, in won.

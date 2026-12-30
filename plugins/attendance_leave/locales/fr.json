@@ -501,6 +501,29 @@
     "gone": "Cet élément est déjà supprimé.",
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
     "failed": "Cela n’a pas marché. Réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "take": "Déjà appliqué ou disparu. Fermez la fenêtre et rouvrez-la."
+  },
+  "hr": {
+    "note": "{n, plural, one {# personne diffère du Suivi du personnel} other {# personnes diffèrent du Suivi du personnel}}",
+    "look": "Voir",
+    "title": "Comparer au Suivi du personnel",
+    "help": "Voici ce qui diffère des salariés du plugin Suivi du personnel. Seul ce que vous choisissez est modifié ici.",
+    "read_on": "Pas de réponse pour l’instant : voici ce qui a été lu le {date}.",
+    "new": "Nouveau salarié",
+    "change": "Différent",
+    "who": "À préciser",
+    "who_ask": "Quelqu’un porte déjà ce nom ici. Qui est-ce ?",
+    "pick": "Choisir",
+    "as_new": "Une nouvelle personne, pas encore ici",
+    "joined_on": "entrée le {date}",
+    "remember": "Sera retenu comme la même personne.",
+    "all": "Choisir tous les nouveaux et les différences",
+    "likely": "{n, plural, one {Associer # personne au même nom et à la même date d’entrée} other {Associer # personnes au même nom et à la même date d’entrée}}",
+    "apply": "{n, plural, one {Appliquer à # personne} other {Appliquer à # personnes}}",
+    "done": "{n, plural, one {Appliqué à # personne} other {Appliqué à # personnes}}",
+    "bring": "Importer du Suivi du personnel",
+    "hours": "Les nouveaux salariés sont ajoutés du lundi au vendredi, de 9 h à 18 h. Modifiez ensuite si leurs horaires diffèrent.",
+    "call_it": "Nom à utiliser ici"
   }
 }

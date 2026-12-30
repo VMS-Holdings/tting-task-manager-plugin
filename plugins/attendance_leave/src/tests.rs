@@ -21,32 +21,32 @@ fn at(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()
 }
 
-fn app_on(lang: &str, now: &str) -> Arc<App> {
+pub fn app_on(lang: &str, now: &str) -> Arc<App> {
     let app = App::test(lang);
     *lock(&app.clock) = Some(at(now));
     app
 }
 
 /// The day the examples of the plan are worked out for.
-fn today() -> Arc<App> {
+pub fn today() -> Arc<App> {
     app_on("ko", "2026-12-29 13:50")
 }
 
-fn with_sample() -> Arc<App> {
+pub fn with_sample() -> Arc<App> {
     let app = today();
     call(&app, "sample.load", json!({}));
     app
 }
 
-fn call(app: &Arc<App>, method: &str, args: Value) -> Value {
+pub fn call(app: &Arc<App>, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
 }
 
-fn fails(app: &Arc<App>, method: &str, args: Value) -> String {
+pub fn fails(app: &Arc<App>, method: &str, args: Value) -> String {
     app.call(method, &args).expect_err(method).1
 }
 
-fn state(app: &Arc<App>) -> Value {
+pub fn state(app: &Arc<App>) -> Value {
     call(app, "state", json!({}))
 }
 
@@ -58,7 +58,7 @@ fn named<'a>(rows: &'a Value, name: &str) -> &'a Value {
     rows.as_array().unwrap().iter().find(|r| r["name"] == name).unwrap_or_else(|| panic!("no {name}"))
 }
 
-fn id_of(app: &Arc<App>, name: &str) -> i64 {
+pub fn id_of(app: &Arc<App>, name: &str) -> i64 {
     named(&state(app)["staff"], name)["id"].as_i64().unwrap()
 }
 
@@ -67,11 +67,11 @@ fn cell(app: &Arc<App>, name: &str, on: &str) -> Value {
     list(named(&s["rows"], name), "cells").iter().find(|c| c["day"] == on).unwrap().clone()
 }
 
-fn person(app: &Arc<App>, name: &str, joined: &str) -> i64 {
+pub fn person(app: &Arc<App>, name: &str, joined: &str) -> i64 {
     call(app, "staff.save", json!({ "name": name, "joined": joined, "weekdays": [1, 2, 3, 4, 5], "starts": "09:00", "ends": "18:00" }))["id"].as_i64().unwrap()
 }
 
-fn record(app: &Arc<App>, staff: i64, on: &str, came: &str, went: &str) {
+pub fn record(app: &Arc<App>, staff: i64, on: &str, came: &str, went: &str) {
     assert_eq!(call(app, "record.save", json!({ "staff": staff, "day": on, "came": came, "went": went, "next": false, "rest": null, "note": null })), json!({ "ok": true }));
 }
 
@@ -1258,9 +1258,9 @@ fn offers_everything_but_cards_and_the_model_outside_the_app() {
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let (inside, outside) = (tools::list(false), tools::list(true));
-    assert_eq!((inside.len(), outside.len()), (8, 7));
+    assert_eq!((inside.len(), outside.len()), (9, 8));
     assert!(outside.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(inside[7]["ask"], json!(["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]));
+    assert_eq!(inside[8]["ask"], json!(["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]));
     assert!(!server.call("attendance_leave_month", &json!({}))["content"][0]["text"].as_str().unwrap().is_empty());
     assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("attendance_leave_tidy", &json!({}))["isError"], true);

@@ -28,6 +28,7 @@ fn others(app: &App, sales: Answer, owed: Answer, pay: Answer) -> Value {
         (Some("sales_ledger"), Some("share.month_sales")) => sales.clone(),
         (Some("sales_ledger"), Some("share.receivables")) => owed.clone(),
         (Some("payroll"), Some("share.month_pay")) => pay.clone(),
+        (Some("inventory"), Some("share.stock")) => gone(),
         _ => panic!("{p}"),
     }));
     call(app, "others.read", json!({ "month": M }))["others"].clone()
@@ -241,7 +242,129 @@ fn a_kept_file_of_the_first_version_goes_on() {
     drop(old);
     let c = db::open(&path).unwrap();
     let sum = || book::month(&c, M).unwrap().sum(book::SALES);
-    assert_eq!((db::count(&c, "PRAGMA user_version", []).unwrap(), sum()), (2, Some(500)));
+    assert_eq!((db::count(&c, "PRAGMA user_version", []).unwrap(), sum()), (3, Some(500)));
     book::restore(&c, &db::setting(&c, "undo").unwrap()["before"]).unwrap();
     assert_eq!(sum(), Some(300), "what the first version kept to undo still goes back");
+    book::restore(&c, &json!({ "items": [], "months": { "2026-11": { "taken": [["2026-11", "sales", "의자", "sales_ledger", "", 300]] } } })).unwrap();
+    assert_eq!(db::count(&c, "SELECT amount FROM taken WHERE qty IS NULL", []).unwrap(), 300, "and so does what 0.1.1 kept");
+}
+
+/// Only the inventory answers.
+fn stocked(app: &App, answer: Answer) -> Value {
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| if p["id"] == "inventory" {
+        assert_eq!((&p["method"], &p["args"]), (&json!("share.stock"), &json!({ "day": "2026-11-30" })), "the last day of a month that is over");
+        answer.clone()
+    } else { gone() }));
+    call(app, "others.read", json!({ "month": M }))["others"].clone()
+}
+
+fn goods(items: Value, unknown: i64) -> Answer {
+    Ok(json!({ "day": "2026-11-30", "currency": null, "items": items, "unknown": unknown }))
+}
+
+fn thing(id: i64, name: &str, stock: Value, price: Value, amount: Value) -> Value {
+    json!({ "id": id, "name": name, "detail": "", "sku": format!("S-{id}"), "stock": stock, "price": price, "amount": amount })
+}
+
+fn shelf() -> Value {
+    json!([thing(1, "머그컵", json!(10), json!(3000), json!(30_000)), thing(2, "접시", json!(4), json!(null), json!(null)), thing(3, "쟁반", json!(-2), json!(5000), json!(-10_000)), thing(4, "원두", json!(0.1234), json!(100_000), json!(12_340))])
+}
+
+fn stock_rows(app: &App) -> Vec<(String, i64, Option<i64>)> {
+    book::month(&app.db().unwrap(), M).unwrap().stock.iter().flat_map(|l| &l.rows).map(|r| (r.name.clone(), r.qty, r.amount())).collect()
+}
+
+#[test]
+fn stock_comes_with_what_does_not_count() {
+    let app = App::test("ko", TODAY);
+    let o = offer(&stocked(&app, goods(shelf(), 1)), "stock");
+    assert_eq!((&o["sum"], &o["until"], &o["left"], &o["no_currency"], &o["asks"]), (&json!(42_340), &json!("2026-11-30"), &json!(1), &json!(true), &json!(false)));
+    let outs: Vec<&Value> = o["rows"].as_array().unwrap().iter().map(|r| &r["out"]).collect();
+    assert_eq!(outs, [&json!(null), &json!("no_price"), &json!("negative"), &json!(null)]);
+    assert_eq!((&o["rows"][1]["amount"], stock_rows(&app).len()), (&json!(null), 0), "without a price it is not 0, and nothing is in yet");
+    take(&app, "stock", json!([]));
+    let s = state(&app);
+    assert_eq!((&s["stock"]["sum"], &s["stock"]["as_of"], &s["from"]["stock"]["all"], &s["others"]["offers"]), (&json!(42_340), &json!("2026-11-30"), &json!(true), &json!([])));
+    assert_eq!(stock_rows(&app)[3], ("원두".into(), 123, Some(12_340)));
+    assert!(s["stock"]["rows"].as_array().unwrap().iter().all(|r| !r["marks"].to_string().contains("mismatch")), "{}", s["stock"]["rows"]);
+    call(&app, "undo", json!({}));
+    assert_eq!((stock_rows(&app).len(), &state(&app)["from"]), (0, &json!({})));
+}
+
+#[test]
+fn stock_of_the_persons_own_is_asked_about() {
+    let app = App::test("ko", TODAY);
+    for (name, qty, price) in [("머그 컵", "8", "3000"), ("포장 상자", "100", "50")] {
+        call(&app, "stock.save", json!({ "month": M, "name": name, "qty_text": qty, "price_text": price, "amount_text": "", "safety_text": "" }));
+    }
+    let o = offer(&stocked(&app, goods(shelf(), 0)), "stock");
+    assert_eq!((&o["asks"], &o["now"], &o["own"][0]["same_name"], &o["own"][1]["same_name"]), (&json!(true), &json!(29_000), &json!(true), &json!(false)));
+    let bare = json!({ "month": M, "values": [{ "list": "stock", "stamp": o["stamp"] }] });
+    assert_eq!((fails(&app, "others.take", bare), stock_rows(&app).len()), ("error.choose".into(), 2));
+    take(&app, "stock", json!([o["own"][1]["key"]]));
+    assert_eq!((stock_rows(&app).len(), &state(&app)["stock"]["sum"], &state(&app)["from"]["stock"]["all"]), (5, &json!(47_340), &json!(false)));
+
+    call(&app, "month.delete", json!({ "month": M, "parts": ["amounts"] }));
+    let row = state(&app)["stock"]["rows"].as_array().unwrap().iter().find(|r| r["name"] == "접시").unwrap().clone();
+    assert_eq!(state(&app)["others"]["offers"], json!([]), "its marks stay when only the amounts go");
+    call(&app, "stock.save", json!({ "month": M, "id": row["id"], "name": "접시", "qty_text": "6", "price_text": "", "amount_text": "", "safety_text": "" }));
+    let o = offer(&state(&app)["others"], "stock");
+    let own: Vec<&Value> = o["own"].as_array().unwrap().iter().map(|r| &r["name"]).collect();
+    assert_eq!((&o["again"], own), (&json!(true), vec![&json!("포장 상자"), &json!("접시")]), "a quantity corrected by hand is the person's own, also without a price");
+}
+
+#[test]
+fn stock_says_when_it_cannot_all_come() {
+    let app = App::test("ko", TODAY);
+    let many = |n: i64| goods((0..n).map(|i| thing(i, &format!("품목 {i}"), json!(1), json!(10), json!(10))).collect(), 0);
+    let o = offer(&stocked(&app, many(2000)), "stock");
+    assert_eq!((&o["sum"], o["rows"].as_array().unwrap().len(), &o["left"]), (&json!(20_000), 2000, &json!(0)));
+    let note = |seen: Value| { let n = &seen["notes"][0]; (seen["offers"].clone(), n["why"].clone(), n["n"].clone()) };
+    assert_eq!(note(stocked(&app, many(2001))), (json!([]), json!("many"), json!(2001)));
+    assert_eq!(note(stocked(&app, goods(json!([]), 3))), (json!([]), json!("left"), json!(3)));
+    assert_eq!(stocked(&app, goods(json!([]), 0)), json!({ "offers": [], "notes": [] }));
+    let o = offer(&stocked(&app, goods(json!([thing(1, "컵", json!(1), json!(10), json!(10)), thing(2, "금괴", json!(900_000_000), json!(900_000_000), json!(8.1e17))]), 1)), "stock");
+    assert_eq!((&o["sum"], &o["left"]), (&json!(10), &json!(2)), "a number that is too large is told, not dropped");
+    let dollars = Ok(json!({ "day": "2026-11-30", "currency": "USD", "items": shelf(), "unknown": 0 }));
+    assert_eq!(stocked(&app, dollars)["notes"][0]["why"], "currency");
+}
+
+#[test]
+fn products_of_one_name_stay_apart() {
+    let app = App::test("ko", TODAY);
+    let named = |id: i64, name: &str, detail: &str, sku: &str| json!({ "id": id, "name": name, "detail": detail, "sku": sku, "stock": 1, "price": 10, "amount": 10 });
+    let long = "가".repeat(200);
+    let all = json!([named(1, "티셔츠", "S", "A"), named(2, "티셔츠", "M", "B"), named(3, "티셔츠", "M", "C"), named(4, "모자", "", "H-1"), named(5, "모 자", "", "H-2"), named(6, "모자", "", "H2"), named(7, &long, "", "L-1"), named(8, &long, "", "L-2")]);
+    let o = offer(&stocked(&app, goods(all, 0)), "stock");
+    let names: Vec<&str> = o["rows"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()).collect();
+    assert_eq!(names[..6], ["티셔츠 (S)", "티셔츠 (M)", "티셔츠 (M, C)", "모자", "모 자 (H-2)", "모자 (6)"]);
+    assert!(names[7].ends_with("(L-2)") && names[7].chars().count() == book::PRODUCT_MAX);
+    assert_eq!((&o["sum"], &o["left"]), (&json!(80), &json!(0)));
+}
+
+#[test]
+fn stock_works_on_without_the_inventory() {
+    let app = App::test("ko", TODAY);
+    let nothing = json!({ "offers": [], "notes": [] });
+    for why in ["plugin inventory is not running", "forbidden: inventory 0.2.0 is not in range \"^0.1\"", "forbidden: inventory does not provide share.stock", "method not found: share.stock"] {
+        stocked(&app, goods(shelf(), 0));
+        assert_eq!(offer(&stocked(&app, Err(LATE.into())), "stock")["read_on"], json!(TODAY));
+        assert_eq!(stocked(&app, Err(why.into())), nothing, "{why}");
+    }
+    let mut today = goods(shelf(), 0).unwrap();
+    today["day"] = json!(TODAY);
+    assert_eq!(stocked(&app, Ok(today)), nothing, "today's stock is not that of November");
+}
+
+#[test]
+fn an_assistant_puts_the_stock_in() {
+    let app = App::test("ko", TODAY);
+    stocked(&app, goods(shelf(), 1));
+    let seen = tools::call(&app, "business_overview_from_plugins", &json!({ "month": M }), None, false).unwrap()["result"]["values"][0].clone();
+    assert_eq!((&seen["value"], &seen["amount"], &seen["products_not_read"], &seen["products"][1]), (&json!("stock"), &json!(42_340), &json!(1), &json!({ "name": "접시", "quantity": 4.0, "amount": null, "left_out": "no_price" })));
+    let args = json!({ "action": "take_from_plugins", "month": M, "values": [{ "value": "stock" }] });
+    let card = tools::card(&app, "business_overview_edit", &args, "ko").unwrap();
+    assert!(card["rows"].to_string().contains("재고 (재고 관리)"), "{card}");
+    tools::call(&app, "business_overview_edit", &args, Some(&card["stamp"]), false).unwrap();
+    assert_eq!(stock_rows(&app).len(), 4);
 }

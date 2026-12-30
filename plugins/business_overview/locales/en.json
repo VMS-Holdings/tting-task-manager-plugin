@@ -276,7 +276,8 @@
     "title": "Available from other plugins",
     "plugin": {
       "sales_ledger": "Sales ledger",
-      "payroll": "Payroll"
+      "payroll": "Payroll",
+      "inventory": "Inventory"
     },
     "line": {
       "sales": "Sales (Sales ledger)",
@@ -285,8 +286,10 @@
     "about": {
       "sales": "Without tax. Returns are taken off in the month of the return.",
       "receivables": "Still unpaid, with tax included.",
-      "labor": "Gross pay before tax and insurance are taken off. Costs that are not in Payroll, such as the employer’s share of social insurance, are not included."
+      "labor": "Gross pay before tax and insurance are taken off. Costs that are not in Payroll, such as the employer’s share of social insurance, are not included.",
+      "stock": "Quantity × the purchase price in Inventory. A past month shows the stock of its last day."
     },
+    "no_currency": "{name} has no currency. Purchase prices were read as {ours}.",
     "until": "Up to {date}",
     "own": "You entered a value yourself. Which one should be used?",
     "none": "You marked this as none this month. Which one should be used?",
@@ -299,7 +302,9 @@
     "why": {
       "open": "The {month} payroll is not finalized yet. Finalize it in Payroll to add it here.",
       "one_person": "Only one person was paid in {month}. The total would be that person’s pay, so it is not shown.",
-      "currency": "{name} uses {theirs} and this uses {ours}. Values in another currency are not added."
+      "currency": "{name} uses {theirs} and this uses {ours}. Values in another currency are not added.",
+      "many": "{name} has {n} products. A month holds up to {most}, so they are not brought in.",
+      "left": "{n, plural, one {# product was not brought in: its quantity on this day is unknown or a number is too large.} other {# products were not brought in: their quantity on this day is unknown or a number is too large.}}"
     },
     "came": "From {name}",
     "came_part": "Partly from {name}"

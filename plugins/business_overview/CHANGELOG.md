@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- When the Inventory plugin is installed too, the stock of the month is shown here to put in: each product's quantity and its amount at the purchase price. For a past month it is the stock of the last day, not today's.
+- Products without a purchase price and those below zero are listed but not added up, and it says how many. Stock you wrote yourself stays until you choose.
+
 ## 0.1.1
 
 - When the Sales ledger plugin is installed too, the month's sales and what each customer owes are shown here to put in. When the Payroll plugin is installed too, so is the total pay of a finalized month.

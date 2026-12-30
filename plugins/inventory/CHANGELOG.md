@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- When the Business overview plugin is installed too, it can show the stock of a month and what it cost, to put in there. It gets item names, quantities and purchase prices only, never suppliers, customers, notes, photos or the sample.
+
 ## 0.1.0
 
 - Keep items, record what comes in and goes out, and see what is running low.

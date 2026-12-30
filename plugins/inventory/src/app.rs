@@ -43,14 +43,14 @@ pub struct App {
     env: Mutex<Env>,
 }
 
-pub const METHODS: [&str; 51] = [
+pub const METHODS: [&str; 52] = [
     "state", "rev", "photos", "item.get", "item.save", "item.codes", "items.delete", "items.restore",
     "items.deleted", "item.log", "items.bulk_set", "items.add_many", "attrs.save", "attrs.order", "attrs.delete", "partner.save",
     "partners.delete", "partners.restore", "files.add", "file.data", "file.save", "tx.list", "tx.get", "tx.check",
     "tx.save", "tx.delete", "tx.revert", "drafts.list", "draft.save", "drafts.delete", "drafts.finish", "summary",
     "safety.save", "safety.suggest", "alarm.save", "alarm.test", "read.text", "import.read", "import.map", "import.check",
     "import.apply", "import.template", "fill.suggest", "fill.apply", "export", "export.pdf", "ui.save", "sample.load",
-    "sample.info", "sample.clear", "share.items",
+    "sample.info", "sample.clear", "share.items", "share.stock",
 ];
 
 impl App {
@@ -205,6 +205,7 @@ impl App {
             "sample.info" => self.read(sample::info),
             "sample.clear" => self.write(sample::clear),
             "share.items" => self.read(|cx| share::items(cx, a)),
+            "share.stock" => self.read(|cx| share::stock(cx, a)),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

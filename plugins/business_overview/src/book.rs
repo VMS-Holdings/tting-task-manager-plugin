@@ -384,7 +384,7 @@ pub fn delete_month(c: &Connection, m: &str, parts: &[String]) -> Out<()> {
                 for t in ["lines", "nones", "people"] {
                     c.execute(&format!("DELETE FROM {t} WHERE month = ?1"), [m])?;
                 }
-                c.execute("DELETE FROM taken WHERE month = ?1 AND list <> 'receivables'", [m])?;
+                c.execute("DELETE FROM taken WHERE month = ?1 AND list NOT IN ('receivables', 'stock')", [m])?;
             }
             "receivables" | "stock" => {
                 c.execute(&format!("DELETE FROM {p} WHERE month = ?1"), [m])?;
@@ -420,11 +420,14 @@ fn dump(c: &Connection, sql: &str, p: &[&str]) -> Out<Vec<Value>> {
     Ok(rows.map(|r| r.map(Value::Array)).collect::<rusqlite::Result<_>>()?)
 }
 
+/// What an older version kept may have fewer columns: new ones only come at the end.
 fn put_back(c: &Connection, table: &str, rows: &Value) -> Out<()> {
+    let names = db::all(c, "SELECT name FROM pragma_table_info(?1) ORDER BY cid", [table], |r| r.get::<_, String>(0))?;
     for r in rows.as_array().into_iter().flatten().filter_map(Value::as_array) {
+        let columns = names.iter().take(r.len()).map(String::as_str).collect::<Vec<_>>().join(", ");
         let marks = vec!["?"; r.len()].join(", ");
         let cells = r.iter().map(|v| v.as_i64().map(Sql::Integer).or_else(|| v.as_str().map(|s| Sql::Text(s.into()))).unwrap_or(Sql::Null));
-        c.execute(&format!("INSERT OR REPLACE INTO {table} VALUES ({marks})"), rusqlite::params_from_iter(cells))?;
+        c.execute(&format!("INSERT OR REPLACE INTO {table} ({columns}) VALUES ({marks})"), rusqlite::params_from_iter(cells))?;
     }
     Ok(())
 }

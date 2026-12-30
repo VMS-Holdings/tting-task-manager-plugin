@@ -6,7 +6,7 @@ function drawStock() {
   drawList('stock', {
     empty: t('stock.empty'),
     top: [
-      stat(t('stock.total'), x.sum == null ? t('now.missing') : money(x.sum), x.as_of && t('owed.as_of', { date: dayName(x.as_of) }), h('span', { class: 'change' }, change({ ...x, show: 'diff' }))),
+      stat(t('stock.total'), x.sum == null ? t('now.missing') : money(x.sum), x.as_of && t('owed.as_of', { date: dayName(x.as_of) }), h('span', { class: 'change' }, change({ ...x, show: 'diff' })), cameFrom('stock')),
       x.any_safety && wordStat(t('table.safety'), t('stock.low_n', { n: x.low_n })),
       out > 0 && wordStat(t('stock.out'), t('stock.out_n', { n: out }), why),
     ],
@@ -19,7 +19,7 @@ function drawStock() {
         after: aside.length > 0 && h('div', { class: 'aside' }, h('button', { class: 'fold', type: 'button', 'data-key': 'aside', 'aria-expanded': String(U.aside), onclick: () => { U.aside = !U.aside; still(draw) } }, svg(U.aside ? 'down' : 'right'), t('stock.not_stock_n', { n: aside.length })),
           U.aside && h('ul', {}, aside.map((r) => h('li', { 'data-line': r.key }, rowBtn(r, openStock), h('span', { class: 'num' }, quantity(r.qty)), r.amount != null && h('span', { class: 'hint num' }, money(r.amount)))))),
         columns: [
-          { key: 'who', label: t('table.product'), by: (r) => r.name, cell: (r) => rowBtn(r, openStock) },
+          { key: 'who', label: t('table.product'), by: (r) => r.name, cell: (r) => [rowBtn(r, openStock), rowCame('stock', r.key) && h('span', { class: 'hint' }, rowCame('stock', r.key))] },
           { key: 'qty', num: true, label: t('table.qty'), by: (r) => r.qty, cell: (r) => quantity(r.qty) },
           { key: 'safety', num: true, label: t('table.safety'), by: (r) => r.safety, cell: safetyBox },
           { key: 'price', num: true, label: t('table.price'), by: (r) => r.price, cell: (r) => r.price == null ? '–' : money(r.price) },

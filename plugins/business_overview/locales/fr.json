@@ -276,7 +276,8 @@
     "title": "Disponible dans d’autres plugins",
     "plugin": {
       "sales_ledger": "Cahier des ventes",
-      "payroll": "Paie"
+      "payroll": "Paie",
+      "inventory": "Gestion de stock"
     },
     "line": {
       "sales": "Ventes (Cahier des ventes)",
@@ -285,8 +286,10 @@
     "about": {
       "sales": "Hors taxes. Les retours sont déduits le mois du retour.",
       "receivables": "Reste à encaisser, toutes taxes comprises.",
-      "labor": "Total brut avant impôts et cotisations. Les coûts absents de Paie, comme les cotisations patronales, ne sont pas inclus."
+      "labor": "Total brut avant impôts et cotisations. Les coûts absents de Paie, comme les cotisations patronales, ne sont pas inclus.",
+      "stock": "Quantité × prix d’achat de Gestion de stock. Pour un mois passé, c’est le stock du dernier jour."
     },
+    "no_currency": "{name} n’indique pas de devise. Les prix d’achat ont été lus en {ours}.",
     "until": "Jusqu’au {date}",
     "own": "Vous avez déjà saisi une valeur. Laquelle utiliser ?",
     "none": "Vous avez indiqué qu’il n’y en a pas ce mois-ci. Laquelle utiliser ?",
@@ -299,7 +302,9 @@
     "why": {
       "open": "La paie du mois n’est pas encore validée ({month}). Validez-la dans Paie pour l’ajouter ici.",
       "one_person": "Une seule personne a été payée ({month}). Le total serait son salaire, il n’est donc pas affiché.",
-      "currency": "{name} utilise {theirs}, ici c’est {ours}. Les valeurs dans une autre devise ne sont pas ajoutées."
+      "currency": "{name} utilise {theirs}, ici c’est {ours}. Les valeurs dans une autre devise ne sont pas ajoutées.",
+      "many": "{name} contient {n} produits. Un mois en accepte {most} au plus, ils ne sont donc pas repris.",
+      "left": "{n, plural, one {# produit n’a pas été repris : sa quantité ce jour-là est inconnue ou un nombre est trop grand.} other {# produits n’ont pas été repris : leur quantité ce jour-là est inconnue ou un nombre est trop grand.}}"
     },
     "came": "Depuis {name}",
     "came_part": "En partie depuis {name}"

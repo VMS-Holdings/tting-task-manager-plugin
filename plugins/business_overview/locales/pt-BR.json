@@ -276,7 +276,8 @@
     "title": "Disponível em outros plugins",
     "plugin": {
       "sales_ledger": "Livro de vendas",
-      "payroll": "Folha de pagamento"
+      "payroll": "Folha de pagamento",
+      "inventory": "Controle de estoque"
     },
     "line": {
       "sales": "Vendas (Livro de vendas)",
@@ -285,8 +286,10 @@
     "about": {
       "sales": "Sem impostos. As devoluções são descontadas no mês em que foram feitas.",
       "receivables": "Ainda a receber, com impostos incluídos.",
-      "labor": "Total bruto antes de impostos e seguros. Não inclui custos que não estão na Folha de pagamento, como os encargos sociais da empresa."
+      "labor": "Total bruto antes de impostos e seguros. Não inclui custos que não estão na Folha de pagamento, como os encargos sociais da empresa.",
+      "stock": "Quantidade × preço de compra do Controle de estoque. Em um mês passado, é o estoque do último dia."
     },
+    "no_currency": "{name} não informa a moeda. Os preços de compra foram lidos em {ours}.",
     "until": "Até {date}",
     "own": "Você já digitou um valor. Qual deve ser usado?",
     "none": "Você marcou que não há neste mês. Qual deve ser usado?",
@@ -299,7 +302,9 @@
     "why": {
       "open": "A folha de {month} ainda não foi fechada. Feche-a em Folha de pagamento para adicionar aqui.",
       "one_person": "Só uma pessoa foi paga em {month}. O total seria o salário dela, por isso não é mostrado.",
-      "currency": "{name} usa {theirs} e aqui é {ours}. Valores em outra moeda não são adicionados."
+      "currency": "{name} usa {theirs} e aqui é {ours}. Valores em outra moeda não são adicionados.",
+      "many": "{name} tem {n} produtos. Um mês comporta até {most}, por isso eles não são trazidos.",
+      "left": "{n, plural, one {# produto não foi trazido: a quantidade nesse dia é desconhecida ou um número é grande demais.} other {# produtos não foram trazidos: a quantidade nesse dia é desconhecida ou um número é grande demais.}}"
     },
     "came": "De {name}",
     "came_part": "Em parte, de {name}"

@@ -114,3 +114,78 @@ fn says_whether_the_open_record_still_fits() {
     let has = |filter: Value| call(&app, "tx.list", json!({ "filter": filter, "has": tx }))["has"].clone();
     assert_eq!((has(json!({})), has(json!({ "kinds": ["out"] }))), (json!(true), json!(false)));
 }
+
+fn day_ago(days: i64) -> String {
+    clock::day(clock::now() - days * DAY).to_string()
+}
+
+fn on(app: &App, days: i64) -> Value {
+    call(app, "share.stock", json!({ "day": day_ago(days) }))
+}
+
+fn told(got: &Value) -> Vec<(&str, &Value, &Value, &Value)> {
+    got["items"].as_array().unwrap().iter().map(|i| (i["name"].as_str().unwrap(), &i["stock"], &i["price"], &i["amount"])).collect()
+}
+
+#[test]
+fn gives_quantities_and_amounts_without_the_rest() {
+    let app = App::test("ko");
+    let id = goods(&app, "나무 의자", json!({ "sku": "CH-1", "buy": 7700.5, "sell": 9900, "initial": 0.7 }));
+    let desk = goods(&app, "가죽 책상", json!({ "sku": "DK-1", "buy": 100 }));
+    goods(&app, "연필", json!({ "sku": "P-1", "initial": 3 }));
+    call(&app, "tx.save", with(sheet("out", desk, json!(2)), json!({ "over_ok": true, "memo": "비밀" })));
+    let one = |id: i64, name: &str, sku: &str, stock: Value, price: Value, amount: Value| json!({ "id": id, "name": name, "detail": "", "sku": sku, "stock": stock, "price": price, "amount": amount });
+    let all = json!([one(desk, "가죽 책상", "DK-1", json!(-2), json!(100), json!(-200)), one(id, "나무 의자", "CH-1", json!(0.7), json!(7700.5), json!(5390.35)), one(desk + 1, "연필", "P-1", json!(3), json!(null), json!(null))]);
+    assert_eq!(on(&app, 0), json!({ "day": day_ago(0), "currency": null, "items": all, "unknown": 0 }));
+    assert_eq!(wrong(&app, "share.stock", json!({})), "bad.date");
+}
+
+#[test]
+fn gives_every_item_however_many() {
+    let app = App::test("ko");
+    app.quietly(clock::now(), |cx| {
+        for n in 0..1200 {
+            crate::items::save(cx, &json!({ "name": format!("품목 {n}"), "buy": 10, "initial": 1 }))?;
+        }
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(on(&app, 0)["items"].as_array().unwrap().len(), 1200);
+}
+
+#[test]
+fn a_past_day_has_the_stock_and_the_price_of_then() {
+    let app = App::test("ko");
+    let ago = |days: i64| clock::now() - days * DAY;
+    let save = |days: i64, args: Value| at(&app, ago(days), |cx| crate::items::save(cx, &args))["id"].as_i64().unwrap();
+    let cup = save(40, json!({ "name": "컵", "buy": 1000, "initial": 5 }));
+    let bowl = save(40, json!({ "name": "그릇", "initial": 2 }));
+    let gone = save(40, json!({ "name": "접시", "buy": 10, "initial": 1 }));
+    save(5, json!({ "name": "새 컵", "buy": 10, "initial": 9 }));
+    record(&app, "in", cup, json!(20));
+    at(&app, ago(3), |cx| crate::items::save(cx, &json!({ "id": cup, "name": "컵", "buy": 1200 })));
+    at(&app, ago(2), |cx| crate::items::save(cx, &json!({ "id": cup, "name": "컵", "buy": 1500 })));
+    at(&app, ago(2), |cx| crate::items::save(cx, &json!({ "id": bowl, "name": "그릇", "buy": 300 })));
+    call(&app, "items.delete", json!({ "ids": [gone] }));
+    let then = on(&app, 10);
+    assert_eq!(told(&then), [("그릇", &json!(2), &json!(300), &json!(600)), ("접시", &json!(1), &json!(10), &json!(10)), ("컵", &json!(5), &json!(1000), &json!(5000))]);
+    assert_eq!(told(&on(&app, 0)).iter().map(|x| (x.0, x.1.clone())).collect::<Vec<_>>(), [("그릇", json!(2)), ("새 컵", json!(9)), ("컵", json!(25))]);
+    assert_eq!(on(&app, 60)["items"], json!([]));
+}
+
+#[test]
+fn says_how_many_have_no_stock_that_can_be_told() {
+    let app = App::test("ko");
+    let back = |id: i64| call(&app, "tx.save", with(sheet("in", id, json!(4)), json!({ "at": clock::now() - 20 * DAY })));
+    let (counted, whole) = (item(&app, "컵", json!(9)), item(&app, "그릇", json!(0)));
+    [counted, whole].into_iter().for_each(|id| _ = back(id));
+    let then = on(&app, 10);
+    assert_eq!((told(&then), &then["unknown"]), (vec![("그릇", &json!(4), &json!(null), &json!(null))], &json!(1)));
+}
+
+#[test]
+fn keeps_the_sample_out_of_the_stock() {
+    let app = App::test("ko");
+    call(&app, "sample.load", json!({}));
+    assert_eq!((&on(&app, 0)["items"], &on(&app, 0)["unknown"]), (&json!([]), &json!(0)));
+}

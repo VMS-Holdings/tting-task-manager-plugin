@@ -1,6 +1,6 @@
 {
   "id": "business_overview",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -38,6 +38,11 @@
   },
   "requires": {
     "plugins": [
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": ["share.stock"]
+      },
       {
         "id": "payroll",
         "range": "^0.1",

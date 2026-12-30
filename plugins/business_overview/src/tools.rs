@@ -124,7 +124,7 @@ pub fn list(outside: bool) -> Vec<Value> {
         read(TODOS, "Things to do, the open ones first.", json!({})),
     ];
     if !outside {
-        out.push(read(FROM, "What the user's Sales ledger and Payroll plugins know about a month: sales, receivables and gross pay that are not in it yet or differ. Nothing is put in by looking. `yours`: what the user wrote here instead.", json!({ "month": month })));
+        out.push(read(FROM, "What the user's Sales ledger, Payroll and Inventory plugins know about a month: sales, receivables, gross pay and stock that are not in it yet or differ. Nothing is put in by looking. `yours`: what the user wrote here instead.", json!({ "month": month })));
         out.push(json!({ "name": LOOK, "description": "Looks at a month with the app's AI model: a summary, the likely reasons, and up to three things to do first. The result stays on the screen too. Can take a minute.", "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]) }));
     }
     out.push(edit);
@@ -695,10 +695,11 @@ fn clear_sample<'a>(v: &'a View, c: &Connection) -> Out<Plan<'a>> {
     Ok(Plan { title: v.say.t("card.clear_sample", &[]), rows, stamp: stamp((&months, own)), work })
 }
 
-const COUNTED: [(&str, &str); 3] = [
+const COUNTED: [(&str, &str); 4] = [
     ("sales", "Without tax, returns taken off."),
     ("receivables", "With tax, still owed at the end of the day in `until`."),
     ("labor", "Gross pay before deductions, without costs the payroll does not have, such as the employer's share of social insurance."),
+    ("stock", "Quantity by purchase price at the end of the day in `until`. Products marked in `left_out` are not in the amount. The inventory has no currency: the prices are read as the one here."),
 ];
 
 fn from_plugins(app: &App, month: Option<&str>) -> Rpc {
@@ -710,9 +711,15 @@ fn from_plugins(app: &App, month: Option<&str>) -> Rpc {
     let counted = |list: &Value| COUNTED.iter().find(|x| *list == x.0).map(|x| x.1);
     let plain = |x: &Value| x.as_i64().map_or(Value::Null, |n| v.money.plain(n));
     let lines = |rows: &Value| rows.as_array().into_iter().flatten().map(|r| json!({ "name": r["name"], "amount": plain(&r["amount"]) })).collect::<Vec<_>>();
+    let goods = |rows: &Value| {
+        let one = |r: &Value| json!({ "name": r["name"], "quantity": r["qty"].as_i64().map(|q| q as f64 / 1000.0), "amount": plain(&r["amount"]), "left_out": r["out"] });
+        rows.as_array().into_iter().flatten().map(one).collect::<Vec<_>>()
+    };
     let one = |o: &Value| {
+        let stock = o["list"] == "stock";
         let yours = (o["asks"] == true).then(|| json!({ "sum": plain(&o["now"]), "lines": lines(&o["own"]), "said_none": o["none"] }));
         json!({ "value": o["list"], "plugin": o["plugin"], "amount": plain(&o["sum"]), "counted": counted(&o["list"]), "until": o["until"], "customers": (o["list"] == "receivables").then(|| lines(&o["rows"])),
+            "products": stock.then(|| goods(&o["rows"])), "products_not_read": stock.then(|| &o["left"]),
             "yours": yours, "user_chose_own_value": o["declined"], "no_answer_now_read_on": o["read_on"] })
     };
     let values: Vec<Value> = found["offers"].as_array().into_iter().flatten().map(one).collect();
@@ -729,13 +736,13 @@ fn take_from_plugins<'a>(v: &View, app: &'a App, c: &Connection, args: &Value) -
         let list = s(x, "value");
         let offer = found.offers.iter().find(|o| o.source.list == list).ok_or_else(|| tell(format!("There is no `{list}` to put in for {month}. Call {FROM} first.")))?;
         if offer.asks() && !x["stays"].is_array() {
-            let own: Vec<String> = offer.own.iter().take(30).map(|o| format!("\"{}\" {}", o.name, v.money.plain(o.amount))).collect();
+            let own: Vec<String> = offer.own.iter().take(30).map(|o| format!("\"{}\" {}", o.name, o.amount.map_or(Value::Null, |n| v.money.plain(n)))).collect();
             let own = if own.is_empty() { "the user said the month has none".into() } else { own.join(", ") };
             return Err(tell(format!("{month} has `{list}` of the user's own: {own}. Nothing was put in. Ask the user which to use, then name the lines that stay in `stays`.")));
         }
         let names: Vec<&str> = x["stays"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         let stay = names.iter().map(|n| find(&offer.own, n, |o| &o.name).map(|o| o.key.clone())).collect::<Out<Vec<String>>>()?;
-        let what = book::group(&list).map_or_else(|| v.say.t("metric.receivables", &[]), |g| v.say.group(g));
+        let what = book::group(&list).map_or_else(|| v.say.t(&format!("metric.{list}"), &[]), |g| v.say.group(g));
         let after = v.money.show(offer.after(&stay));
         rows.push((format!("{what} ({})", v.say.t(&format!("from.plugin.{}", offer.source.plugin), &[])), offer.now.map_or(after.clone(), |n| format!("{} → {after}", v.money.show(n)))));
         let gone: Vec<String> = offer.own.iter().filter(|o| o.same_name || !stay.contains(&o.key)).map(|o| o.name.clone()).collect();

@@ -101,7 +101,7 @@ function movePrice() {
     unlike.map(([k, of]) => notice('w', t('move.out_' + k), of.map((p) => p.name).join(', '))),
     h('div', { class: 'rule' }, h('span', {}, t('move.rule_1')), numberBox(m.pct, (v) => { m.pct = v ?? 0; live() }, { unit: 'common.percent', label: t('move.pct'), cls: 'pc', 'data-k': 'mv-pct' }), h('span', {}, t('move.rule_2')), pickBox(m.unit, [1000, 100].map((u) => [u, won(u)]), (v) => { m.unit = Number(v); live() }, { label: t('move.unit'), 'data-k': 'mv-unit' }), h('span', {}, t('move.rule_3'))),
     h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('market.naver_short')), h('th', { class: 'r' }, t('market.coupang')), h('th', { class: 'r' }, t('move.diff')))), h('tbody', { id: 'mv-out', 'aria-live': 'polite' }, priceRows())),
-    h('section', { class: 'need slim' }, h('h3', { id: 'need-n', 'aria-live': 'polite' }, left ? t('need.n', { n: left }) : t('need.all')), needs.map((n) => needItem(n, touched)))),
+    h('section', { class: 'need slim' }, h('h3', { id: 'need-n', 'aria-live': 'polite' }, left ? t('need.n', { n: left }) : t('need.all')), needs.map((n) => needItem(n, touched))), photosNote([storeOf(m.to)])),
   foot(left ? '' : t('reg.real'), bigBtn(label(left), sendMoved, { id: 'send', disabled: left > 0 }))]
 }
 async function sendMoved() {

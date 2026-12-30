@@ -61,9 +61,9 @@ function regList() {
   const rows = REG.list.filter(parts[REG.filter]), filters = Object.keys(parts).map((k) => [k, t('reg.filter_' + k), REG.list.filter(parts[k]).length]).filter((x) => x[2] || x[0] === REG.filter)
   return [head(t('reg.products'), { side: btn(t('reg.make'), make, 'primary', { icon: 'plus' }) }), h('div', { class: 'body' },
     filters.length > 1 && segments(REG.filter, filters, (k) => { REG.filter = k; draw() }),
-    h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), h('th', {}, t('market.naver_short')), h('th', {}, t('market.coupang')), h('th', { class: 'late' }, t('reg.changed')))),
+    h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('reg.price')), marketsIn(REG.list).map((m) => h('th', {}, t(m === 'naver' ? 'market.naver_short' : 'market.coupang'))), h('th', { class: 'late' }, t('reg.changed')))),
       h('tbody', {}, rows.map((x) => h('tr', {}, h('td', {}, h('button', { class: 'name', type: 'button', 'data-k': 'p-' + x.id, onclick: () => edit(x.id) }, thumbSrc(x.thumb), h('span', {}, x.name || t('reg.unnamed')))),
-        h('td', { class: 'r num' }, x.price ? won(x.price) : '-'), h('td', {}, marketCell(x, 'naver')), h('td', {}, marketCell(x, 'coupang')), h('td', { class: 'late sub' }, shortDay(x.changed_at)))))), unseen)]
+        h('td', { class: 'r num' }, x.price ? won(onlyCoupang() && x.cprice || x.price) : '-'), marketsIn(REG.list).map((m) => h('td', {}, marketCell(x, m))), h('td', { class: 'late sub' }, shortDay(x.changed_at)))))), unseen)]
 }
 
 const rowButton = (icon, title, note, onclick) => h('li', {}, h('button', { type: 'button', onclick }, h('span', { class: 'gi', 'aria-hidden': 'true' }, svg(icon)), h('span', { class: 'who' }, h('strong', {}, title), h('span', { class: 'sub' }, note)), svg('chevron-right')))
@@ -103,7 +103,9 @@ function regWall() {
 const roundUp = (v, unit) => Math.ceil(v / unit) * unit
 const feeOf = (market) => (market === 'naver' ? SELLER.fee_naver : SELLER.fee_coupang) ?? (market === 'naver' ? 6 : 11)
 /** Where this seller sells. Both, before any store is connected. */
-const sellsAt = () => { const at = ['naver', 'coupang'].filter((m) => working(m).length); return at.length ? at : ['naver', 'coupang'] }
+const sellsAt = () => { const at = ['naver', 'coupang'].filter((m) => STATE.stores.some((s) => s.market === m)); return at.length ? at : ['naver', 'coupang'] }
+const onlyCoupang = () => sellsAt().join() === 'coupang'
+const marketsIn = (list) => ['naver', 'coupang'].filter((m) => sellsAt().includes(m) || list.some((x) => x.listings.some((l) => l.market === m)))
 const itemCost = (i) => i.goods + i.abroad + i.home
 const itemKeeps = (i, market) => Math.round(i[market] * (1 - feeOf(market) / 100)) - itemCost(i)
 /** The first price offered: a third of it stays after the fee and the costs. */
@@ -263,7 +265,7 @@ function regEdit() {
     h('div', { id: 'shelf' }, shelf(p)),
     h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.photos'), h('em', {}, t('reg.photos_note', { n: PHOTO_MAX }))), photoRow(p)),
     field(t('reg.name'), textBox(p.name, (v) => { p.name = v; p.touch() }, { id: 'p-name', maxlength: 100 }), { id: 'p-name' }),
-    h('div', { class: 'two' }, field(t('reg.price'), numberBox(b.price || null, (v) => { b.price = v ?? 0; p.touch() }, { id: 'p-price' }), { id: 'p-price' }), !b.options.length && field(t('reg.stock'), numberBox(b.stock, (v) => { b.stock = v ?? 0; p.touch() }, { id: 'p-stock', unit: 'common.piece_unit' }), { id: 'p-stock' })),
+    h('div', { class: 'two' }, field(t('reg.price'), numberBox((onlyCoupang() ? priceAt(p, 'coupang') : b.price) || null, (v) => { b.price = v ?? 0; if (onlyCoupang()) b.cprice = 0; p.touch() }, { id: 'p-price' }), { id: 'p-price' }), !b.options.length && field(t('reg.stock'), numberBox(b.stock, (v) => { b.stock = v ?? 0; p.touch() }, { id: 'p-stock', unit: 'common.piece_unit' }), { id: 'p-stock' })),
     h('div', { class: 'two' }, field(t('reg.origin'), textBox(b.origin, set('origin'), { id: 'p-origin', placeholder: t('reg.origin_eg') }), { id: 'p-origin' }), field(t('reg.maker'), textBox(b.maker, set('maker'), { id: 'p-maker' }), { id: 'p-maker', note: t('common.optional') })),
     optionRows(p),
     tagRow(p),
@@ -315,7 +317,8 @@ function regReview() {
   const row = (label, cell) => h('tr', {}, h('td', {}, label), stores.map((s) => h('td', {}, cell(s))))
   const setPrice = (market, v) => {
     const coupang = stores.some((s) => s.market === 'coupang')
-    if (market === 'coupang') {
+    if (onlyCoupang()) Object.assign(b, { price: v ?? 0, cprice: 0 })
+    else if (market === 'coupang') {
       p.emptied = !v
       b.cprice = v || p.agreed.cprice
     } else {
@@ -339,7 +342,7 @@ function regReview() {
       row(t('reg.name'), () => p.name), row(t('reg.price'), price),
       b.options.length > 0 && row(t('reg.options'), (s) => b.options.slice(0, 6).map((o) => { const x = s.market === 'coupang' ? o.cextra ?? o.extra : o.extra; return optionName(o) + (x ? ` ${x > 0 ? '+' : ''}${won(x)}` : '') }).join(', ') + (b.options.length > 6 ? ` ${t('reg.more', { n: b.options.length - 6 })}` : '')),
       row(t('need.ship_fee'), known('fee')), row(t('need.back_fee'), known('back')), row(t('stores.ship'), place('ship')), row(t('stores.back'), place('back')), row(t('reg.origin'), () => b.origin), row(t('need.tel'), known('tel'))))),
-    autoValues(p, stores, touched),
+    photosNote(stores), autoValues(p, stores, touched),
     stores.some((s) => s.market === 'naver') && farOptions(b).length > 0 && notice('w', t('reg.far_title'), t('reg.far_note', { names: farOptions(b).map(optionName).slice(0, 3).join(', ') })),
     kind && h('details', { class: 'laws', open: !!REG.laws, ontoggle: (e) => { REG.laws = e.target.open } }, h('summary', {}, t('reg.notices')), h('p', { class: 'sub' }, t('reg.notices_note')),
       kinds.length > 1 && field(t('reg.notice_kind'), pickBox(kind.kind, kinds.map((k) => [k.kind, k.kind]), (v) => { b.notice_kind = v; p.touch(); draw() }, { label: t('reg.notice_kind'), 'data-k': 'kind' })),
@@ -433,6 +436,7 @@ async function openSwap() {
   p.swap = onSale(p).map((l) => l.store)
   const live = REG.live = {}
   go('register', 'swap')
+  knowTting().then((changed) => { if (changed && REG.p === p) draw() })
   await Promise.all([knowPhotos(p.body.page.photos), ...p.body.page.photos.map((id) => fullPhoto(id).catch(() => {}))])
   if (REG.p === p) draw()
   const first = p.swap[0]
@@ -446,12 +450,12 @@ function pagePictures(ids) {
   return ids.map((id) => { const img = h('img', { alt: '' }); fullPhoto(id).then((x) => { img.src = x.src }, () => {}); return img })
 }
 function regSwap() {
-  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id))
+  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id)), noLogin = TTING.out && chosen.some((id) => storeOf(id).market === 'coupang')
   return [head(t('reg.swap_title'), { back: () => go('register', 'edit') }), h('div', { class: 'body' }, h('div', { class: 'swap' },
     h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.now')), h('div', { class: 'pv' }, REG.live.html != null ? safeFrame(REG.live.html) : REG.live.why ? h('p', { class: 'sub' }, REG.live.why) : spin())),
     h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.after')), h('div', { class: 'pv', tabindex: '0' }, h('div', { class: 'sheet' }, pagePictures(p.body.page.photos))))),
-  h('h3', { class: 'sec' }, t('reg.swap_stores')), h('div', { class: 'dest' }, all.map((l) => { const s = storeOf(l.store); return h('label', {}, checkBox(chosen.includes(s.id), (on) => { p.swap = on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id); draw() }, null, { 'data-k': 'sw-' + s.id }), tile(s.market), h('span', { class: 'who' }, h('strong', {}, s.name), h('span', { class: 'sub' }, t('reg.swap_' + s.market)))) }))),
-  foot(t('reg.only_page'), bigBtn(t('reg.swap_go', { n: chosen.length }), () => eachStore('reg.swap', chosen, 'result'), { disabled: !chosen.length }))]
+  h('h3', { class: 'sec' }, t('reg.swap_stores')), h('div', { class: 'dest' }, all.map((l) => { const s = storeOf(l.store); return h('label', {}, checkBox(chosen.includes(s.id), (on) => { p.swap = on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id); draw() }, null, { 'data-k': 'sw-' + s.id }), tile(s.market), h('span', { class: 'who' }, h('strong', {}, s.name), h('span', { class: 'sub' }, t('reg.swap_' + s.market)))) })), noLogin && h('section', { class: 'need slim' }, needItem(ttingNeed(), () => {}))),
+  foot(t('reg.only_page'), bigBtn(t('reg.swap_go', { n: chosen.length }), () => eachStore('reg.swap', chosen, 'result'), { disabled: !chosen.length || noLogin }))]
 }
 
 const REG_VIEWS = { list: regList, start: regStart, url: regUrl, wall: regWall, item: regItem, edit: regEdit, review: regReview, preview: regPreview, result: regResult, swap: regSwap, move: moveList, price: movePrice, moved: moveDone }

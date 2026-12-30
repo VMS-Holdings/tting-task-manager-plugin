@@ -277,7 +277,7 @@
     "no_answer": "店铺没有回应，无法确认之前的商品是否真的已删除。请稍后重试。",
     "need_tting": "请在设置中登录 tting 后重试。发送给 Coupang 的照片会上传到 tting。",
     "tting": "照片未能上传到 tting，因此没有发送给 Coupang。请稍后重试。",
-    "tting_busy": "短时间内上传的照片过多。请在 30 分钟后重试。"
+    "tting_busy": "短时间内上传的照片过多。请过一段时间再试。"
   },
   "sell": {
     "one_box": "在 Coupang 为同一箱，需一并选择",
@@ -754,7 +754,8 @@
     "every_body": "其中可能有您在 Coupang 特意停止的选项。如只想销售部分选项，请在 WING 中开启。",
     "stop_later": "已停止销售。审核中的选项通过后可能会开始销售。",
     "not_sure": "已向店铺发出请求，但尚未确认是否生效。请稍后再查看。",
-    "start_rest": "也销售已停止的选项"
+    "start_rest": "也销售已停止的选项",
+    "photos_public": "发送给 Coupang 的照片会上传到 tting。知道网址的人都可以查看，目前还无法删除已上传的照片。"
   },
   "courier": {
     "cj": "CJ Logistics",

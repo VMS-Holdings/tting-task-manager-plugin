@@ -427,7 +427,7 @@ mod work {
                     assert!(r.headers.is_empty() && matches!(&r.body, Body::Bytes(kind, _) if kind == "image/png"), "the upload address gets the photo and no key");
                     Value::Null
                 }
-                p if p.starts_with("v1/task-manager/photos/") => json!({ "url": format!("https://cdn.tting.ai/v1/files/public/{}", path.split('/').nth(3).unwrap()) }),
+                p if p.starts_with("v1/task-manager/photos/") && p.ends_with("/complete") && r.headers.contains(&("Authorization", "Bearer tting-token".into())) => json!({ "url": format!("https://cdn.tting.ai/v1/files/public/{}", path.split('/').nth(3).unwrap()) }),
                 p if p.ends_with("product-images/upload") => {
                     self.pictures += 1;
                     json!({ "images": [{ "url": format!("https://shop-phinf.pstatic.net/{}.png", self.pictures) }] })

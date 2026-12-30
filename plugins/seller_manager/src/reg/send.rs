@@ -276,10 +276,10 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
                 Ok(Put::new("ok", l.market_no.clone(), l.shop_no.clone(), &l.there))
             }
             Shop::Coupang(c) => {
-                let pictures = naver::pictures(&p, |ids| photos::at_tting(app, ids))?;
+                let page = photos::at_tting(app, &p.body.page.photos)?;
                 let mut live = c.product(&l.market_no)?;
                 for item in live["items"].as_array_mut().into_iter().flatten() {
-                    item["contents"] = coupang::contents(&p, &pictures);
+                    item["contents"] = coupang::contents(&p, &page);
                 }
                 let held = sale::items(&live).is_empty() && text(&live["statusName"]) == "임시저장";
                 live["requested"] = json!(!held);

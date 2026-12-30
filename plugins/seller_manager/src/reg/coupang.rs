@@ -159,11 +159,11 @@ fn tags(p: &Product) -> Vec<String> {
 }
 
 /// The detail page as Coupang keeps it, the same for every option.
-pub fn contents(p: &Product, pictures: &Pictures) -> Value {
+pub fn contents(p: &Product, page: &[String]) -> Value {
     if p.body.page.photos.is_empty() {
-        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, &pictures.page), "detailType": "TEXT" }] }]);
+        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, page), "detailType": "TEXT" }] }]);
     }
-    let pictures = pictures.page.iter().map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
+    let pictures = page.iter().map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
     json!(pictures.collect::<Vec<_>>())
 }
 
@@ -180,7 +180,7 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
         return Err(user("error.many_options"));
     }
     let images: Vec<Value> = pictures.main.iter().take(IMAGES_MAX).enumerate().map(|(n, u)| json!({ "imageOrder": n, "imageType": if n == 0 { "REPRESENTATION" } else { "DETAIL" }, "vendorPath": u })).collect();
-    let (notices, contents, base) = (notices(meta, p, seller), contents(p, pictures), p.price_at("coupang"));
+    let (notices, contents, base) = (notices(meta, p, seller), contents(p, &pictures.page), p.price_at("coupang"));
     let (certificate, tags, days) = (certificate(meta, p)?, tags(p), seller.ship_days.unwrap_or(DAYS).max(1));
     let one = |n: usize, option: Option<&Choice>| -> Out<Value> {
         let price = base + option.map_or(0, |o| o.cextra.unwrap_or(o.extra));

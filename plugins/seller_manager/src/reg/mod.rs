@@ -302,7 +302,7 @@ fn thumb(c: &Connection, photo: Option<&i64>) -> Out<String> {
 pub fn list(app: &App) -> Rpc {
     let c = app.db()?;
     let rows = db::all(&c, "SELECT * FROM products ORDER BY changed_at DESC, id DESC", [], Product::of)?;
-    let products = rows.iter().map(|p| Ok(json!({ "id": p.id, "name": p.name, "price": p.body.price, "changed_at": p.changed_at, "thumb": thumb(&c, p.body.photos.first())?, "listings": listings(&c, p.id)? })));
+    let products = rows.iter().map(|p| Ok(json!({ "id": p.id, "name": p.name, "price": p.body.price, "cprice": p.body.cprice, "changed_at": p.changed_at, "thumb": thumb(&c, p.body.photos.first())?, "listings": listings(&c, p.id)? })));
     Ok(json!({ "products": products.collect::<Out<Vec<_>>>()?, "seller": Seller::load(&c)? }))
 }
 

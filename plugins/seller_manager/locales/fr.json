@@ -277,7 +277,7 @@
     "no_answer": "La boutique n’a pas répondu : impossible de savoir si l’ancien produit a vraiment été supprimé. Réessayez dans un instant.",
     "need_tting": "Connectez-vous à tting dans les réglages, puis réessayez. Les photos partent de là vers Coupang.",
     "tting": "Les photos n’ont pas pu être mises en ligne sur tting ; rien n’a été envoyé à Coupang. Réessayez dans un instant.",
-    "tting_busy": "Trop de photos ont été mises en ligne en peu de temps. Réessayez dans 30 minutes."
+    "tting_busy": "Trop de photos ont été mises en ligne en peu de temps. Réessayez plus tard."
   },
   "sell": {
     "one_box": "Un seul colis chez Coupang : choisis ensemble",
@@ -754,7 +754,8 @@
     "every_body": "Vous en avez peut-être arrêté certaines exprès sur Coupang. Pour n’en relancer que certaines, passez par WING.",
     "stop_later": "Vente arrêtée. Une option en cours d’examen peut être mise en vente une fois approuvée.",
     "not_sure": "La demande a été envoyée, mais le changement n’apparaît pas encore. Vérifiez à nouveau dans un instant.",
-    "start_rest": "Vendre les options arrêtées"
+    "start_rest": "Vendre les options arrêtées",
+    "photos_public": "Les photos envoyées à Coupang sont mises en ligne sur tting. Toute personne ayant l’adresse peut les voir, et elles ne peuvent pas encore être supprimées."
   },
   "courier": {
     "cj": "CJ Logistics",

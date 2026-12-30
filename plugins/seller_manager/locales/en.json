@@ -277,7 +277,7 @@
     "no_answer": "The store did not answer, so it is not known whether the earlier one is really gone. Try again in a moment.",
     "need_tting": "Sign in to tting in the settings, then try again. Photos go to Coupang from there.",
     "tting": "The photos could not be put up at tting, so nothing was sent to Coupang. Try again in a moment.",
-    "tting_busy": "Too many photos went up in a short time. Try again in 30 minutes."
+    "tting_busy": "Too many photos went up in a short time. Try again later."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -754,7 +754,8 @@
     "every_body": "Some of them may have been stopped at Coupang on purpose. To start only some, use WING.",
     "stop_later": "Selling stopped. An option still in review may go on sale once it is approved.",
     "not_sure": "Asked the store, but it does not show there yet. Look again in a moment.",
-    "start_rest": "Sell stopped options"
+    "start_rest": "Sell stopped options",
+    "photos_public": "Photos sent to Coupang go up to tting. Anyone who has a photo's address can see it, and it cannot be taken down yet."
   },
   "courier": {
     "cj": "CJ Logistics",

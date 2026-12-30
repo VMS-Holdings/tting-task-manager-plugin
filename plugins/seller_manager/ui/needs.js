@@ -51,6 +51,9 @@ async function knowTting() {
   return was !== TTING.out
 }
 
+const ttingNeed = () => ({ key: 'tting', title: t('need.tting'), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.tting_note')), btn(t('need.tting_do'), () => post({ kind: 'go', route: { screen: 'settings', tab: 'account' } }), '', { 'data-k': 'tting' })] })
+const photosNote = (stores) => stores.some((s) => s.market === 'coupang') && !TTING.out && h('p', { class: 'sub' }, t('reg.photos_public'))
+
 /** Answers one seller gives for every product. */
 function sellerNeeds(stores) {
   const has = (market) => stores.some((s) => s.market === market), out = []
@@ -66,7 +69,7 @@ function sellerNeeds(stores) {
     const put = (touched) => (v) => { answer('wing_ids', v, s.id); touched() }, label = t('need.wing')
     out.push({ key: 'wing-' + s.id, title: label, note: isOnly(s) ? null : s.name, done: () => !!SELLER.wing_ids[s.id]?.trim(), body: (touched) => [textBox(SELLER.wing_ids[s.id] ?? '', put(touched), { label: isOnly(s) ? label : `${s.name} ${label}`, 'data-k': 'need-wing-' + s.id }), h('p', { class: 'sub' }, t('need.wing_note'))] })
   }
-  if (has('coupang') && TTING.out) out.push({ key: 'tting', title: t('need.tting'), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.tting_note')), btn(t('need.tting_do'), () => post({ kind: 'go', route: { screen: 'settings', tab: 'account' } }), '', { 'data-k': 'tting' })] })
+  if (has('coupang') && TTING.out) out.push(ttingNeed())
   for (const s of stores) for (const what of ['ship', 'back']) if (!s.places[what]?.length) {
     out.push({ key: `place-${s.id}-${what}`, title: t('need.place_' + what), note: s.name, done: () => false, body: () => [h('p', { class: 'sub' }, t('need.place_note', { market: t('market.' + s.market) })),
       btn(t('need.place_again'), async () => { await call('stores.check', { id: s.id }).catch(() => {}); await load(); draw() })] })

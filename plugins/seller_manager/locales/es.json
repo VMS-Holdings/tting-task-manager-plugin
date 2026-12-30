@@ -277,7 +277,7 @@
     "no_answer": "La tienda no respondió, así que no se sabe si el producto anterior se eliminó de verdad. Inténtalo de nuevo en un momento.",
     "need_tting": "Inicia sesión en tting en los ajustes y vuelve a intentarlo. Las fotos llegan a Coupang desde allí.",
     "tting": "No se pudieron subir las fotos a tting, así que no se envió nada a Coupang. Inténtalo de nuevo en un momento.",
-    "tting_busy": "Se subieron demasiadas fotos en poco tiempo. Inténtalo de nuevo en 30 minutos."
+    "tting_busy": "Se subieron demasiadas fotos en poco tiempo. Inténtalo de nuevo más tarde."
   },
   "sell": {
     "one_box": "Una sola caja en Coupang: se eligen juntos",
@@ -754,7 +754,8 @@
     "every_body": "Puede que hayas detenido alguna a propósito en Coupang. Para activar solo algunas, usa WING.",
     "stop_later": "Venta detenida. Una opción en revisión puede salir a la venta cuando se apruebe.",
     "not_sure": "Se pidió a la tienda, pero aún no se ve el cambio. Vuelve a mirar en un momento.",
-    "start_rest": "Vender las opciones detenidas"
+    "start_rest": "Vender las opciones detenidas",
+    "photos_public": "Las fotos que se envían a Coupang se suben a tting. Cualquiera que tenga la dirección puede verlas y por ahora no se pueden borrar."
   },
   "courier": {
     "cj": "CJ Logistics",

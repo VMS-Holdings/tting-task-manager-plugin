@@ -277,7 +277,7 @@
     "no_answer": "A loja não respondeu, então não dá para saber se o produto anterior foi mesmo excluído. Tente de novo em instantes.",
     "need_tting": "Entre na tting nas configurações e tente de novo. As fotos vão de lá para a Coupang.",
     "tting": "Não foi possível enviar as fotos para a tting, então nada foi enviado à Coupang. Tente de novo em instantes.",
-    "tting_busy": "Muitas fotos foram enviadas em pouco tempo. Tente de novo em 30 minutos."
+    "tting_busy": "Muitas fotos foram enviadas em pouco tempo. Tente de novo mais tarde."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",
@@ -754,7 +754,8 @@
     "every_body": "Talvez você tenha pausado algumas de propósito na Coupang. Para ativar só algumas, use o WING.",
     "stop_later": "Venda pausada. Uma opção em análise pode entrar à venda quando for aprovada.",
     "not_sure": "O pedido foi enviado à loja, mas a mudança ainda não aparece. Confira de novo em instantes.",
-    "start_rest": "Vender as opções pausadas"
+    "start_rest": "Vender as opções pausadas",
+    "photos_public": "As fotos enviadas à Coupang vão para a tting. Quem tiver o endereço pode vê-las, e por enquanto não é possível apagá-las."
   },
   "courier": {
     "cj": "CJ Logistics",

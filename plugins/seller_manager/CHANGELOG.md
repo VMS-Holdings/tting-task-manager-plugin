@@ -9,7 +9,7 @@
 - Open the product page at the store from the list and from the product.
 - See and change what is sent along: tax, delivery to Jeju and remote islands, and barcodes.
 - Connecting a store explains each step of getting the keys and what Coupang needs beforehand.
-- List products at Coupang without a Naver store. Your photos go up to your tting account, which you sign in to in the settings, and Coupang takes them from there.
+- List products at Coupang without a Naver store. Your photos go up to your tting account, which you sign in to in the settings, and Coupang takes them from there. Anyone who has a photo's address can see it.
 - Write your WING ID when you connect Coupang.
 - The check before listing shows the delivery fee you just wrote, and says that the service phone number is public.
 - A product deleted at the store can be listed again as a new one.

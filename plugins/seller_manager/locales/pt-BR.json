@@ -61,7 +61,9 @@
     "fix_keys": "Inserir novas chaves",
     "leave": "Desconectar",
     "leave_title": "Desconectar {name}?",
-    "leave_body": "As chaves são removidas deste computador. Sua loja em {market} continua igual."
+    "leave_body": "As chaves são removidas deste computador. Sua loja em {market} continua igual.",
+    "papers_coupang": "Tenha à mão: registro da empresa, declaração de venda a distância e cópia da caderneta bancária. A Coupang libera as chaves após a verificação.",
+    "pictures_coupang": "Para cadastrar na Coupang, conecte também a Naver: as fotos ficam lá. Pedidos e lucro funcionam sem ela."
   },
   "state": {
     "ok": "Conectada",
@@ -92,7 +94,15 @@
     "again": "Verificar de novo",
     "new_keys": "As chaves também mudaram",
     "done": "Conectada",
-    "safe": "As chaves ficam criptografadas neste computador e só são enviadas ao marketplace."
+    "safe": "As chaves ficam criptografadas neste computador e só são enviadas ao marketplace.",
+    "naver_1_1": "Use a conta dona da loja. Na primeira vez, clique em “계정생성” para criar a conta de desenvolvedor; o nome é livre.",
+    "naver_2_1": "Clique em “애플리케이션 등록하기”. Nome e descrição são livres.",
+    "naver_2_2": "Nos grupos de API, adicione todos os que aparecerem. “상품” e “주문 판매자” são obrigatórios.",
+    "naver_3_1": "Os dois ficam na página do aplicativo registrado. Clique em “보기” ao lado do segredo e copie. Ele começa com $2a$.",
+    "coupang_1_1": "Se a verificação ainda não terminou, envie antes os documentos no WING.",
+    "coupang_2_1": "Clique no seu usuário no alto à direita e abra “추가판매정보” ou “판매자정보”.",
+    "coupang_2_2": "No modo de conexão, escolha “자체개발(직접입력)”. O nome e a URL podem ser os da sua loja.",
+    "coupang_3_1": "Uma chave nova pode levar cerca de um dia para funcionar."
   },
   "field": {
     "name": "Nome da loja",
@@ -111,7 +121,8 @@
     "issued_note": "As chaves da Coupang expiram em 180 dias. Avisamos antes.",
     "show": "Mostrar {label}",
     "hide": "Ocultar {label}",
-    "empty": "Preencha este campo: {label}"
+    "empty": "Preencha este campo: {label}",
+    "wing_note": "O usuário com que você entra no WING. É preciso para cadastrar produtos e pode ficar para depois."
   },
   "why": {
     "words": "Resposta de {market}: {words}",
@@ -206,7 +217,8 @@
     "ended": "A chave de {name} já passou da validade. Emita uma nova.",
     "approved": "A Coupang aprovou {name}",
     "returned": "A Coupang devolveu {name}. Veja o que corrigir.",
-    "orders": "{n, plural, one {# pedido novo} other {# pedidos novos}}"
+    "orders": "{n, plural, one {# pedido novo} other {# pedidos novos}}",
+    "selling": "{name} está à venda na loja, embora tenha sido definido para não vender. Confira."
   },
   "error": {
     "failed": "Algo deu errado. Tente de novo.",
@@ -259,7 +271,11 @@
     "need_cert": "Responda ao que o marketplace pede sobre a certificação.",
     "store_options": "As opções da loja estão configuradas de outra forma, então as que você mudou aqui não podem ser enviadas. Mude-as na loja. Se você desfizer aqui, o restante pode ser enviado.",
     "option_gone": "Uma opção que você mudou aqui não está mais na loja: ela foi renomeada ou removida lá. Use o mesmo nome aqui ou remova-a.",
-    "store_stock": "Este produto tem estoque por opção na loja, então o que você escreveu aqui não pode ser enviado. Mude-o na loja. Se você voltar o estoque daqui ao que era, o restante pode ser enviado."
+    "store_stock": "Este produto tem estoque por opção na loja, então o que você escreveu aqui não pode ser enviado. Mude-o na loja. Se você voltar o estoque daqui ao que era, o restante pode ser enviado.",
+    "barcode": "Confira o código de barras: 8, 12, 13 ou 14 dígitos.",
+    "deleted": "Foi excluído na Coupang. Abra o produto de novo e cadastre como novo.",
+    "not_selling": "A Coupang ainda não aprovou: não há venda para parar.",
+    "no_answer": "A loja não respondeu, então não dá para saber se o produto anterior foi mesmo excluído. Tente de novo em instantes."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",
@@ -414,7 +430,8 @@
     "cert_CHEMICAL_CERTIFICATION": "Registro ou aprovação de produto químico doméstico",
     "cert_none": "Não se aplica",
     "cert_code": "Número da certificação",
-    "cert_note": "Está no produto, na caixa ou no certificado."
+    "cert_note": "Está no produto, na caixa ou no certificado.",
+    "tel_note": "Aparece na página do produto. Também será usado nos próximos."
   },
   "move": {
     "partly": "Nem todos os produtos da Coupang puderam ser verificados",
@@ -675,7 +692,66 @@
     "tags_full": "Já há {n}. Exclua uma primeiro.",
     "far_title": "O Naver pode recusar o preço de algumas opções",
     "far_note": "O valor adicional é alto para este preço: {names}. Você ainda pode enviar.",
-    "mix_first": "Primeiro crie a lista com as opções que você escreveu."
+    "mix_first": "Primeiro crie a lista com as opções que você escreveu.",
+    "st_on": "À venda",
+    "st_off": "Venda parada",
+    "st_out": "Esgotado",
+    "st_soon": "Aguardando venda",
+    "st_ended": "Venda encerrada",
+    "st_banned": "Venda proibida",
+    "st_held": "Só salvo",
+    "st_gone": "Excluído na loja",
+    "see_at": "Ver {name} em {store}",
+    "at_stores": "Nas suas lojas agora",
+    "stop": "Parar a venda",
+    "start": "Voltar a vender",
+    "ask": "Pedir aprovação",
+    "stop_title": "Parar a venda em {store}?",
+    "stop_body": "Ninguém poderá comprar até você voltar a vender. Os pedidos já feitos continuam.",
+    "stop_done": "Venda parada",
+    "start_title": "Voltar a vender em {store}?",
+    "start_body": "Já poderá ser comprado.",
+    "start_done": "À venda de novo",
+    "ask_title": "Pedir aprovação em {store}?",
+    "ask_body": "Entra à venda assim que a Coupang aprovar.",
+    "ask_done": "Aprovação pedida",
+    "gone_note": "Um produto excluído na loja entra como novo se você o cadastrar de novo.",
+    "unseen": "Uma loja não respondeu, então isto pode não ser o estado atual.",
+    "fee_over": "{fee}, grátis a partir de {over}",
+    "preview": "Pré-visualizar",
+    "preview_note": "É mais ou menos o que o comprador vê. Na loja a disposição muda um pouco.",
+    "tel_open": "Aparece na página",
+    "auto": "Também é enviado",
+    "auto_same": "Como está na loja",
+    "tax": "Imposto",
+    "taxed": "Tributado",
+    "tax_free": "Isento",
+    "remote": "Jeju e ilhas remotas",
+    "remote_no": "Não entrega",
+    "remote_yes": "Entrega",
+    "import": "Importação paralela",
+    "import_no": "Não",
+    "import_note": "A Coupang pede os documentos de importação: cadastre no WING.",
+    "barcode": "Código de barras",
+    "barcode_n": "{n} de {all} preenchidos",
+    "barcode_none": "Nenhum",
+    "barcode_note": "Vazio, o produto novo é enviado sem código.",
+    "when": "Quando começar a vender",
+    "when_sell": "Vender já",
+    "when_hold": "Cadastrar e vender depois",
+    "hold_naver": "A Naver só aceita produto novo à venda, então a venda é parada logo depois. Pode aparecer por alguns segundos.",
+    "hold_coupang": "Na Coupang fica só salvo. Peça a aprovação no produto quando estiver pronto.",
+    "r_off": "Cadastrado, sem vender",
+    "r_selling": "Cadastrado, mas à venda",
+    "selling_note": "A venda não parou: já dá para comprar.",
+    "held_note": "Para vender, peça a aprovação no produto.",
+    "auto_mixed": "As lojas que já têm o produto não mudam. As novas recebem “{value}”.",
+    "maybe_note": "A resposta se perdeu, então ele pode estar à venda agora. A venda será pausada assim que ele for encontrado na loja.",
+    "every_title": "{n, plural, one {Vender # opção de novo?} other {Vender todas as # opções de novo?}}",
+    "every_body": "Talvez você tenha pausado algumas de propósito na Coupang. Para ativar só algumas, use o WING.",
+    "stop_later": "Venda pausada. Uma opção em análise pode entrar à venda quando for aprovada.",
+    "not_sure": "O pedido foi enviado à loja, mas a mudança ainda não aparece. Confira de novo em instantes.",
+    "start_rest": "Vender as opções pausadas"
   },
   "courier": {
     "cj": "CJ Logistics",

@@ -61,7 +61,9 @@
     "fix_keys": "Enter new keys",
     "leave": "Disconnect",
     "leave_title": "Disconnect {name}?",
-    "leave_body": "The keys are removed from this computer. Your store at {market} stays as it is."
+    "leave_body": "The keys are removed from this computer. Your store at {market} stays as it is.",
+    "papers_coupang": "Have ready: business registration, mail-order sales report and a bankbook copy. Coupang issues keys to sellers it has verified.",
+    "pictures_coupang": "To list products at Coupang, connect Naver too: the pictures are kept there. Orders and profit work without it."
   },
   "state": {
     "ok": "Connected",
@@ -92,7 +94,15 @@
     "again": "Check again",
     "new_keys": "The keys changed too",
     "done": "Connected",
-    "safe": "The keys are kept in the app's encrypted storage on this computer and sent only to the marketplace."
+    "safe": "The keys are kept in the app's encrypted storage on this computer and sent only to the marketplace.",
+    "naver_1_1": "Use the account that owns the store. The first time, press “계정생성” to make a developer account; any name will do.",
+    "naver_2_1": "Press “애플리케이션 등록하기”. The name and description can be anything.",
+    "naver_2_2": "Under API groups, add every one you see. “상품” and “주문 판매자” must be there.",
+    "naver_3_1": "Both are on the page of the application you registered. Press “보기” next to the secret, then copy it. It starts with $2a$.",
+    "coupang_1_1": "If the seller check is not finished yet, hand in the papers in WING first.",
+    "coupang_2_1": "Press your name at the top right and open “추가판매정보” or “판매자정보”.",
+    "coupang_2_2": "For how to connect, choose “자체개발(직접입력)”. The company name and URL can be your own store’s.",
+    "coupang_3_1": "A new key may take about a day before it works."
   },
   "field": {
     "name": "Store name",
@@ -111,7 +121,8 @@
     "issued_note": "Coupang keys end after 180 days. You get a notice before that.",
     "show": "Show {label}",
     "hide": "Hide {label}",
-    "empty": "Enter this: {label}"
+    "empty": "Enter this: {label}",
+    "wing_note": "The name you sign in to WING with. Listing products needs it, and you can write it later."
   },
   "why": {
     "words": "What {market} said: {words}",
@@ -206,7 +217,8 @@
     "ended": "The key of {name} is past its end date. Issue a new one.",
     "approved": "Coupang approved {name}",
     "returned": "Coupang sent back {name}. See what to fix.",
-    "orders": "{n, plural, one {# new order} other {# new orders}}"
+    "orders": "{n, plural, one {# new order} other {# new orders}}",
+    "selling": "{name} is on sale at the store, although it was set not to sell. Check it."
   },
   "error": {
     "failed": "Something went wrong. Try again.",
@@ -259,7 +271,11 @@
     "need_cert": "Answer what the marketplace asks about certification.",
     "store_options": "The options at the store are set up differently, so the options changed here cannot be sent. Change them at the store. If you undo them here, the rest can be sent.",
     "option_gone": "An option you changed here is no longer at the store. It was renamed or removed there. Use the same name here, or remove it.",
-    "store_stock": "This product has stock for each option at the store, so the stock written here cannot be sent. Change it at the store. If you put the stock here back, the rest can be sent."
+    "store_stock": "This product has stock for each option at the store, so the stock written here cannot be sent. Change it at the store. If you put the stock here back, the rest can be sent.",
+    "barcode": "Check the barcode. It has 8, 12, 13 or 14 digits.",
+    "deleted": "It was deleted at Coupang. Open the product again and list it as a new one.",
+    "not_selling": "Coupang has not approved it yet, so there is no sale to stop.",
+    "no_answer": "The store did not answer, so it is not known whether the earlier one is really gone. Try again in a moment."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -414,7 +430,8 @@
     "cert_CHEMICAL_CERTIFICATION": "Household chemical report or approval",
     "cert_none": "Not subject to it",
     "cert_code": "Certification number",
-    "cert_note": "It is written on the product, its box or its certificate."
+    "cert_note": "It is written on the product, its box or its certificate.",
+    "tel_note": "Buyers see it on the product page. Used for your next products too."
   },
   "move": {
     "partly": "Not every Coupang product could be checked",
@@ -675,7 +692,66 @@
     "tags_full": "There are {n} already. Delete one first.",
     "far_title": "Naver may refuse some option prices",
     "far_note": "The extra amount is large for this price: {names}. You can still send it.",
-    "mix_first": "Make the list from the options you wrote first."
+    "mix_first": "Make the list from the options you wrote first.",
+    "st_on": "On sale",
+    "st_off": "Selling stopped",
+    "st_out": "Sold out",
+    "st_soon": "Waiting to go on sale",
+    "st_ended": "Sale ended",
+    "st_banned": "Selling not allowed",
+    "st_held": "Saved only",
+    "st_gone": "Deleted at the store",
+    "see_at": "See {name} at {store}",
+    "at_stores": "At your stores now",
+    "stop": "Stop selling",
+    "start": "Sell again",
+    "ask": "Ask for approval",
+    "stop_title": "Stop selling at {store}?",
+    "stop_body": "Buyers cannot order it until you sell it again. Orders already placed stay.",
+    "stop_done": "Selling stopped",
+    "start_title": "Sell it again at {store}?",
+    "start_body": "Buyers can order it right away.",
+    "start_done": "On sale again",
+    "ask_title": "Ask Coupang to approve it at {store}?",
+    "ask_body": "It goes on sale once Coupang approves it.",
+    "ask_done": "Asked for approval",
+    "gone_note": "A product deleted at the store goes there as a new one when you list it again.",
+    "unseen": "A store did not answer, so this may not be how it is now.",
+    "fee_over": "{fee}, free from {over}",
+    "preview": "Preview",
+    "preview_note": "This is roughly what buyers see. The layout at the store is a little different.",
+    "tel_open": "Shown on the product page",
+    "auto": "Also sent",
+    "auto_same": "As it is at the store",
+    "tax": "Tax",
+    "taxed": "Taxed",
+    "tax_free": "Tax-free",
+    "remote": "Jeju and remote islands",
+    "remote_no": "Not delivered",
+    "remote_yes": "Delivered",
+    "import": "Parallel import",
+    "import_no": "No",
+    "import_note": "Coupang wants the import papers for these, so list them in WING.",
+    "barcode": "Barcode",
+    "barcode_n": "{n} of {all} filled in",
+    "barcode_none": "None",
+    "barcode_note": "Left empty, a new product is sent as one without a barcode.",
+    "when": "When to start selling",
+    "when_sell": "Sell right away",
+    "when_hold": "List it, start selling later",
+    "hold_naver": "Naver takes new products only as on sale, so it is stopped right after. Buyers may see it for a few seconds.",
+    "hold_coupang": "At Coupang it is only saved. Ask for approval from the product when you are ready.",
+    "r_off": "Listed, not on sale",
+    "r_selling": "Listed, but on sale",
+    "selling_note": "The store did not stop selling it, so buyers can order it now.",
+    "held_note": "Ask for approval from the product when you want to sell it.",
+    "auto_mixed": "A store that has it already stays as it is. A new one gets “{value}”.",
+    "maybe_note": "The answer was lost, so buyers may be able to order it now. It is stopped as soon as it is found at the store.",
+    "every_title": "{n, plural, one {Sell # option again?} other {Sell all # options again?}}",
+    "every_body": "Some of them may have been stopped at Coupang on purpose. To start only some, use WING.",
+    "stop_later": "Selling stopped. An option still in review may go on sale once it is approved.",
+    "not_sure": "Asked the store, but it does not show there yet. Look again in a moment.",
+    "start_rest": "Sell stopped options"
   },
   "courier": {
     "cj": "CJ Logistics",

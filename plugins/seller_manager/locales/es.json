@@ -61,7 +61,9 @@
     "fix_keys": "Introducir claves nuevas",
     "leave": "Desconectar",
     "leave_title": "¿Desconectar {name}?",
-    "leave_body": "Las claves se borran de este ordenador. Tu tienda en {market} no cambia."
+    "leave_body": "Las claves se borran de este ordenador. Tu tienda en {market} no cambia.",
+    "papers_coupang": "Ten a mano: registro de empresa, declaración de venta a distancia y copia de la libreta bancaria. Coupang da las claves tras verificarte.",
+    "pictures_coupang": "Para publicar en Coupang conecta también Naver: las fotos se guardan allí. Los pedidos y beneficios funcionan sin él."
   },
   "state": {
     "ok": "Conectada",
@@ -92,7 +94,15 @@
     "again": "Comprobar de nuevo",
     "new_keys": "Las claves también cambiaron",
     "done": "Conectada",
-    "safe": "Las claves se guardan cifradas en este ordenador y solo se envían a la plataforma."
+    "safe": "Las claves se guardan cifradas en este ordenador y solo se envían a la plataforma.",
+    "naver_1_1": "Entra con la cuenta dueña de la tienda. La primera vez, pulsa «계정생성» para crear una cuenta de desarrollo; el nombre es libre.",
+    "naver_2_1": "Pulsa «애플리케이션 등록하기». El nombre y la descripción son libres.",
+    "naver_2_2": "En los grupos de API, añade todos los que veas. «상품» y «주문 판매자» son imprescindibles.",
+    "naver_3_1": "Ambos están en la página de la aplicación registrada. Pulsa «보기» junto al secreto y cópialo. Empieza por $2a$.",
+    "coupang_1_1": "Si aún no te verificaron, entrega antes los papeles en WING.",
+    "coupang_2_1": "Pulsa tu usuario arriba a la derecha y abre «추가판매정보» o «판매자정보».",
+    "coupang_2_2": "En el modo de conexión elige «자체개발(직접입력)». El nombre y la URL pueden ser los de tu tienda.",
+    "coupang_3_1": "Una clave nueva puede tardar cerca de un día en funcionar."
   },
   "field": {
     "name": "Nombre de la tienda",
@@ -111,7 +121,8 @@
     "issued_note": "Las claves de Coupang caducan a los 180 días. Te avisamos antes.",
     "show": "Mostrar {label}",
     "hide": "Ocultar {label}",
-    "empty": "Rellena este campo: {label}"
+    "empty": "Rellena este campo: {label}",
+    "wing_note": "El usuario con el que entras en WING. Hace falta para publicar y puedes ponerlo después."
   },
   "why": {
     "words": "Respuesta de {market}: {words}",
@@ -206,7 +217,8 @@
     "ended": "La clave de {name} ya superó su fecha de caducidad. Emite una nueva.",
     "approved": "Coupang aprobó {name}",
     "returned": "Coupang devolvió {name}. Mira qué corregir.",
-    "orders": "{n, plural, one {# pedido nuevo} other {# pedidos nuevos}}"
+    "orders": "{n, plural, one {# pedido nuevo} other {# pedidos nuevos}}",
+    "selling": "{name} está a la venta en la tienda, aunque se indicó no venderlo. Revísalo."
   },
   "error": {
     "failed": "Algo salió mal. Inténtalo de nuevo.",
@@ -259,7 +271,11 @@
     "need_cert": "Responde a lo que la plataforma pide sobre la certificación.",
     "store_options": "Las opciones de la tienda están configuradas de otra forma, así que no se pueden enviar las que cambiaste aquí. Cámbialas en la tienda. Si las deshaces aquí, se puede enviar lo demás.",
     "option_gone": "Una opción que cambiaste aquí ya no está en la tienda: allí se renombró o se eliminó. Ponle aquí el mismo nombre o elimínala.",
-    "store_stock": "Este producto tiene existencias por opción en la tienda, así que no se pueden enviar las que escribiste aquí. Cámbialas en la tienda. Si vuelves a poner aquí las de antes, se puede enviar lo demás."
+    "store_stock": "Este producto tiene existencias por opción en la tienda, así que no se pueden enviar las que escribiste aquí. Cámbialas en la tienda. Si vuelves a poner aquí las de antes, se puede enviar lo demás.",
+    "barcode": "Revisa el código de barras: tiene 8, 12, 13 o 14 dígitos.",
+    "deleted": "Se eliminó en Coupang. Abre el producto otra vez y publícalo como nuevo.",
+    "not_selling": "Coupang aún no lo aprobó: no hay venta que detener.",
+    "no_answer": "La tienda no respondió, así que no se sabe si el producto anterior se eliminó de verdad. Inténtalo de nuevo en un momento."
   },
   "sell": {
     "one_box": "Una sola caja en Coupang: se eligen juntos",
@@ -414,7 +430,8 @@
     "cert_CHEMICAL_CERTIFICATION": "Declaración o aprobación de producto químico doméstico",
     "cert_none": "No le corresponde",
     "cert_code": "Número de certificación",
-    "cert_note": "Figura en el producto, la caja o el certificado."
+    "cert_note": "Figura en el producto, la caja o el certificado.",
+    "tel_note": "Se muestra en la página del producto. Se usará también en los siguientes."
   },
   "move": {
     "partly": "No se pudieron comprobar todos los productos de Coupang",
@@ -675,7 +692,66 @@
     "tags_full": "Ya hay {n}. Borra una primero.",
     "far_title": "Naver podría rechazar el precio de algunas opciones",
     "far_note": "El importe adicional es alto para este precio: {names}. Aun así puedes enviarlo.",
-    "mix_first": "Primero crea la lista con las opciones que escribiste."
+    "mix_first": "Primero crea la lista con las opciones que escribiste.",
+    "st_on": "En venta",
+    "st_off": "Venta detenida",
+    "st_out": "Agotado",
+    "st_soon": "En espera de venta",
+    "st_ended": "Venta terminada",
+    "st_banned": "Venta prohibida",
+    "st_held": "Solo guardado",
+    "st_gone": "Eliminado en la tienda",
+    "see_at": "Ver {name} en {store}",
+    "at_stores": "En tus tiendas ahora",
+    "stop": "Detener la venta",
+    "start": "Volver a vender",
+    "ask": "Pedir aprobación",
+    "stop_title": "¿Detener la venta en {store}?",
+    "stop_body": "Nadie podrá pedirlo hasta que vuelvas a venderlo. Los pedidos ya hechos se mantienen.",
+    "stop_done": "Venta detenida",
+    "start_title": "¿Volver a venderlo en {store}?",
+    "start_body": "Se podrá pedir enseguida.",
+    "start_done": "De nuevo en venta",
+    "ask_title": "¿Pedir la aprobación en {store}?",
+    "ask_body": "Se pondrá en venta en cuanto Coupang lo apruebe.",
+    "ask_done": "Aprobación pedida",
+    "gone_note": "Un producto eliminado en la tienda se publicará como nuevo si lo vuelves a publicar.",
+    "unseen": "Una tienda no respondió, así que puede no ser el estado actual.",
+    "fee_over": "{fee}, gratis desde {over}",
+    "preview": "Vista previa",
+    "preview_note": "Es más o menos lo que verá quien compra. En la tienda la disposición cambia un poco.",
+    "tel_open": "Visible en la página",
+    "auto": "También se envía",
+    "auto_same": "Como está en la tienda",
+    "tax": "Impuesto",
+    "taxed": "Con impuesto",
+    "tax_free": "Exento",
+    "remote": "Jeju e islas remotas",
+    "remote_no": "Sin entrega",
+    "remote_yes": "Con entrega",
+    "import": "Importación paralela",
+    "import_no": "No",
+    "import_note": "Coupang pide los papeles de importación: publícalos en WING.",
+    "barcode": "Código de barras",
+    "barcode_n": "{n} de {all} rellenados",
+    "barcode_none": "Ninguno",
+    "barcode_note": "Si lo dejas vacío, un producto nuevo se envía sin código.",
+    "when": "Cuándo empezar a vender",
+    "when_sell": "Vender enseguida",
+    "when_hold": "Publicar y vender más tarde",
+    "hold_naver": "Naver solo acepta productos nuevos en venta, así que se detiene justo después. Puede verse unos segundos.",
+    "hold_coupang": "En Coupang solo se guarda. Pide la aprobación desde el producto cuando quieras.",
+    "r_off": "Publicado, sin vender",
+    "r_selling": "Publicado, pero en venta",
+    "selling_note": "No se pudo detener la venta: ahora se puede pedir.",
+    "held_note": "Cuando quieras venderlo, pide la aprobación desde el producto.",
+    "auto_mixed": "Las tiendas que ya lo tienen no cambian. A las nuevas se envía «{value}».",
+    "maybe_note": "No llegó la respuesta, así que quizá esté a la venta ahora. Se detendrá en cuanto aparezca en la tienda.",
+    "every_title": "{n, plural, one {¿Vender de nuevo # opción?} other {¿Vender de nuevo las # opciones?}}",
+    "every_body": "Puede que hayas detenido alguna a propósito en Coupang. Para activar solo algunas, usa WING.",
+    "stop_later": "Venta detenida. Una opción en revisión puede salir a la venta cuando se apruebe.",
+    "not_sure": "Se pidió a la tienda, pero aún no se ve el cambio. Vuelve a mirar en un momento.",
+    "start_rest": "Vender las opciones detenidas"
   },
   "courier": {
     "cj": "CJ Logistics",

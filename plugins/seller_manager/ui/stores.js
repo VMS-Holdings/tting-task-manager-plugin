@@ -14,7 +14,7 @@ function openForm(market, fix = null) {
   UI.form = {
     market, fix, keep, busy: false, shown: false,
     trouble: fix && fix.state !== 'ok' ? { code: fix.state, words: fix.words } : null,
-    name: fix?.name ?? '', issued: today(), keys: fix ? { [MARKETS[market].account]: fix.account } : {},
+    name: fix?.name ?? '', issued: today(), wing: '', keys: fix ? { [MARKETS[market].account]: fix.account } : {},
   }
   go('stores', 'form')
   loadIp()
@@ -46,9 +46,10 @@ async function submit() {
   }
   Object.assign(f, { busy: true, trouble: null, empty: null })
   draw()
-  const keys = { market: f.market, name: f.name.trim() || (f.market === 'coupang' ? t('market.coupang') : ''), keys: f.keys, issued: f.issued }
+  const keys = { market: f.market, name: f.name.trim() || (f.market === 'coupang' ? t('market.coupang') : ''), keys: f.keys, issued: f.issued, wing_id: f.wing }
   try {
     const r = f.keep ? await call('stores.check', { id: f.fix.id }) : f.fix ? await call('stores.rekey', { ...keys, id: f.fix.id }) : await call('stores.connect', keys)
+    if (r.ok && f.wing.trim() && SELLER) SELLER.wing_ids[r.id] = f.wing.trim()
     if (UI.form !== f) {
       if (r.ok) toast(t('connect.done'))
       await load()
@@ -88,7 +89,7 @@ function keyField([key, hidden], f) {
 
 function formScreen() {
   const f = UI.form, { site, fields } = MARKETS[f.market], market = t('market.' + f.market)
-  const step = (n, extra) => h('li', { class: n === 2 && f.trouble?.code === 'ip' ? 'hot' : null }, h('span', { class: 'n num', 'aria-hidden': 'true' }, n), h('div', { class: 'c' }, h('strong', {}, t(`connect.${f.market}_${n}`)), extra))
+  const step = (n, extra) => h('li', { class: n === 2 && f.trouble?.code === 'ip' ? 'hot' : null }, h('span', { class: 'n num', 'aria-hidden': 'true' }, n), h('div', { class: 'c' }, h('strong', {}, t(`connect.${f.market}_${n}`)), extra, h('ul', { class: 'how' }, [1, 2, 3, 4].map((i) => `connect.${f.market}_${n}_${i}`).filter((k) => typeof raw(k) === 'string').map((k) => h('li', {}, t(k))))))
   const word = f.busy ? 'connect.going' : f.trouble ? 'connect.again' : 'connect.go'
   return [
     head(f.fix ? t('connect.fix', { name: f.fix.name }) : t('connect.title', { market }), { back: () => go('stores', STATE.stores.length && f.fix ? 'list' : 'pick') }),
@@ -106,6 +107,9 @@ function formScreen() {
           f.market === 'coupang' && h('div', { class: 'field' }, h('label', { for: 'k-issued' }, t('field.issued')),
             h('input', { class: 't', id: 'k-issued', type: 'date', max: today(), value: f.issued, disabled: f.busy, onchange: (e) => { f.issued = e.target.value } }),
             h('p', { class: 'sub' }, t('field.issued_note'))),
+          f.market === 'coupang' && !f.fix && h('div', { class: 'field' }, h('label', { for: 'k-wing' }, t('need.wing'), h('em', {}, t('common.optional'))),
+            h('input', { class: 't', id: 'k-wing', autocomplete: 'off', spellcheck: 'false', value: f.wing, disabled: f.busy, oninput: (e) => { f.wing = e.target.value } }),
+            h('p', { class: 'sub' }, t('field.wing_note'))),
         ],
         h('button', { class: 'btn primary lg', type: 'submit', disabled: f.busy, 'aria-busy': f.busy ? 'true' : null }, f.busy && spin(), t(word)),
         f.keep && btn(t('connect.new_keys'), () => { f.keep = false; f.trouble = null; draw(); byId('k-' + fields[0][0]).focus() }, 'ghost'),
@@ -117,7 +121,7 @@ const pickScreen = () => [
   head('', { back: STATE.stores.length ? () => go('stores', 'list') : null }),
   h('div', { class: 'body' }, h('div', { class: 'pick' }, h('h2', { tabindex: '-1' }, t('stores.which')),
     h('ul', {}, Object.keys(MARKETS).map((m) => h('li', {}, h('button', { type: 'button', onclick: () => openForm(m) }, tile(m),
-      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`))), svg('chevron-right'))))))),
+      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`)), m === 'coupang' && [h('span', { class: 'sub' }, t('stores.papers_coupang')), !working('naver').length && h('span', { class: 'sub' }, t('stores.pictures_coupang'))]), svg('chevron-right'))))))),
 ]
 
 function stateOf(s) {

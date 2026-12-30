@@ -11,7 +11,7 @@ const working = (market) => STATE.stores.filter((s) => s.state === 'ok' && (!mar
 const SHIP_DAYS = 2
 const isPair = (p) => p.body.options.some((o) => o.name2?.trim())
 const optionName = (o) => [o.name, o.name2 ?? ''].map((n) => n.trim()).filter(Boolean).join(' / ')
-const isThere = (p, store) => p.listings.some((l) => l.store === store.id && ['ok', 'wait'].includes(l.state))
+const isThere = (p, store) => p.listings.some((l) => l.store === store.id && isListed(l))
 /** 0 when the seller emptied the box. A product without its own price at Coupang goes there at the usual one. */
 const priceAt = (p, market) => market !== 'coupang' ? p.body.price : p.emptied ? 0 : p.body.cprice > 0 ? p.body.cprice : p.body.price
 const basicsLeft = (p) => [
@@ -20,18 +20,34 @@ const basicsLeft = (p) => [
   [new Set(p.body.options.map(optionName)).size < p.body.options.length, 'need.option_same'],
 ].filter((x) => x[0]).map((x) => t(x[1]))
 
-let sellerTimer = 0
-function keepSeller() {
+/** Answers written here and not kept yet. Only these are sent, so what another window wrote stays. */
+const WRITTEN = {}
+let sellerTimer = 0, sellerSent = Promise.resolve()
+function answer(k, v, of) {
+  if (of == null) SELLER[k] = WRITTEN[k] = v
+  else SELLER[k][of] = (WRITTEN[k] ??= {})[of] = v
   clearTimeout(sellerTimer)
-  sellerTimer = setTimeout(() => call('seller.save', { seller: SELLER }).catch((e) => toast(errorText(e), 'error')), 500)
+  sellerTimer = setTimeout(() => flushSeller().catch((e) => toast(errorText(e), 'error')), 500)
 }
-async function flushSeller() { clearTimeout(sellerTimer); await call('seller.save', { seller: SELLER }) }
+function flushSeller() {
+  clearTimeout(sellerTimer)
+  return sellerSent = sellerSent.catch(() => {}).then(async () => {
+    const seller = structuredClone(WRITTEN)
+    if (!Object.keys(seller).length) return
+    await call('seller.save', { seller })
+    for (const k in seller) if (JSON.stringify(seller[k]) === JSON.stringify(WRITTEN[k])) delete WRITTEN[k]
+  })
+}
+function knowSeller(kept) {
+  SELLER = kept
+  for (const [k, v] of Object.entries(WRITTEN)) SELLER[k] = v && typeof v === 'object' ? { ...SELLER[k], ...v } : v
+}
 
 /** Answers one seller gives for every product. */
 function sellerNeeds(stores) {
   const has = (market) => stores.some((s) => s.market === market), out = []
-  const set = (k, touched) => (v) => { SELLER[k] = v; keepSeller(); touched() }
-  out.push({ key: 'tel', title: t('need.tel'), done: () => !!SELLER.tel.trim(), body: (touched) => [textBox(SELLER.tel, set('tel', touched), { label: t('need.tel'), inputmode: 'tel', placeholder: '02-000-0000', 'data-k': 'need-tel' }), h('p', { class: 'sub' }, t('need.kept'))] })
+  const set = (k, touched) => (v) => { answer(k, v); touched() }
+  out.push({ key: 'tel', title: t('need.tel'), done: () => !!SELLER.tel.trim(), body: (touched) => [textBox(SELLER.tel, set('tel', touched), { label: t('need.tel'), inputmode: 'tel', placeholder: '02-000-0000', 'data-k': 'need-tel' }), h('p', { class: 'sub' }, t('need.tel_note'))] })
   out.push({ key: 'ship', title: t('need.ship'), done: () => !!SELLER.courier && SELLER.ship_fee != null && SELLER.back_fee != null, body: (touched) => h('div', { class: 'grid' },
     field(t('need.courier'), pickBox(SELLER.courier, courierOptions(t('common.choose')), set('courier', touched), { 'data-k': 'need-courier', label: t('need.courier') })),
     field(t('need.ship_fee'), numberBox(SELLER.ship_fee, set('ship_fee', touched), { label: t('need.ship_fee'), 'data-k': 'need-fee' })),
@@ -39,7 +55,7 @@ function sellerNeeds(stores) {
     field(t('need.back_fee'), numberBox(SELLER.back_fee, set('back_fee', touched), { label: t('need.back_fee'), 'data-k': 'need-back' })),
     has('coupang') && field(t('need.ship_days'), numberBox(SELLER.ship_days ?? SHIP_DAYS, set('ship_days', touched), { unit: 'common.day_unit', label: t('need.ship_days'), 'data-k': 'need-days' }))) })
   for (const s of stores.filter((x) => x.market === 'coupang')) {
-    const put = (touched) => (v) => { SELLER.wing_ids[s.id] = v; keepSeller(); touched() }, label = t('need.wing')
+    const put = (touched) => (v) => { answer('wing_ids', v, s.id); touched() }, label = t('need.wing')
     out.push({ key: 'wing-' + s.id, title: label, note: isOnly(s) ? null : s.name, done: () => !!SELLER.wing_ids[s.id]?.trim(), body: (touched) => [textBox(SELLER.wing_ids[s.id] ?? '', put(touched), { label: isOnly(s) ? label : `${s.name} ${label}`, 'data-k': 'need-wing-' + s.id }), h('p', { class: 'sub' }, t('need.wing_note'))] })
   }
   if (has('coupang') && !working('naver').length) out.push({ key: 'naver', title: t('need.naver'), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.naver_note')), btn(t('stores.add'), () => openForm('naver'))] })

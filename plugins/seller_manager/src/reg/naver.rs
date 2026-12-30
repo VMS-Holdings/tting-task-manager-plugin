@@ -173,6 +173,9 @@ pub fn new(p: &Product, seller: &Seller, store: &Store, pictures: &Pictures, cat
     if let Some(o) = options(p) {
         detail_attribute["optionInfo"] = o;
     }
+    if b.tax_free == Some(true) {
+        detail_attribute["taxType"] = json!("DUTYFREE");
+    }
     if let Some(t) = tags(p) {
         detail_attribute["seoInfo"] = json!({ "sellerTags": t });
     }
@@ -316,6 +319,9 @@ pub fn changed(live: &Value, p: &Product, pictures: &Pictures, sent: &Numbers) -
         o["salePrice"] = json!(super::list::price_for(o, p.body.price));
     }
     o["name"] = json!(p.name);
+    if let Some(free) = now.tax.filter(|_| now.tax != sent.tax) {
+        o["detailAttribute"]["taxType"] = json!(if free { "DUTYFREE" } else { "TAX" });
+    }
     o["images"] = images(&pictures.main);
     if !p.body.page.photos.is_empty() || p.body.html.is_empty() {
         o["detailContent"] = json!(detail(p, &pictures.page));

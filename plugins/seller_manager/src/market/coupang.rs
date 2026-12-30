@@ -170,13 +170,13 @@ impl<'a> Coupang<'a> {
         Ok(rows.iter().filter(|r| text(&r["statusName"]).contains("반려") || text(&r["status"]).contains("DENIED")).map(|r| text(&r["comment"])).find(|c| !c.is_empty()).unwrap_or_default())
     }
 
-    /// A code nobody sent is answered with a refusal.
-    pub fn by_code(&self, code: &str) -> Result<Option<String>, Trouble> {
+    /// Every product that was sent with this code, deleted ones too. A code nobody sent is answered with a refusal.
+    pub fn by_code(&self, code: &str) -> Result<Vec<String>, Trouble> {
         let v = match self.send("GET", &format!("{SELLER}/seller-products/external-vendor-sku-codes/{}", super::escaped(code)), "", None) {
-            Err(t) if t.why == Why::Refused => return Ok(None),
+            Err(t) if t.why == Why::Refused => return Ok(vec![]),
             answer => answer?,
         };
-        Ok(v["data"].as_array().and_then(|a| a.first()).map(|p| text(&p["sellerProductId"])).filter(|n| !n.is_empty()))
+        Ok(v["data"].as_array().into_iter().flatten().map(|p| text(&p["sellerProductId"])).filter(|n| !n.is_empty()).collect())
     }
 
     /// Names of the seller's products here, up to a thousand, and whether those are all.
@@ -197,6 +197,21 @@ impl<'a> Coupang<'a> {
     /// `what`: `prices` or `quantities`. A price or a count changes at once, without Coupang's approval.
     pub fn set_item(&self, item: &str, what: &str, value: i64) -> Result<Value, Trouble> {
         self.send("PUT", &format!("{SELLER}/vendor-items/{}/{what}/{value}", super::escaped(item)), "", None)
+    }
+
+    /// Stops or resumes selling one item. https://developers.coupang.com/ko/api/products/resume-sales-of-each-item-of-a-product?market=KR
+    pub fn sell_item(&self, item: &str, on: bool) -> Result<Value, Trouble> {
+        self.send("PUT", &format!("{SELLER}/vendor-items/{}/sales/{}", super::escaped(item), if on { "resume" } else { "stop" }), "", None)
+    }
+
+    pub fn stock_of(&self, item: &str) -> Result<(bool, i64), Trouble> {
+        let v = self.send("GET", &format!("{SELLER}/vendor-items/{}/inventories", super::escaped(item)), "", None)?;
+        let on = v["data"]["onSale"].as_bool().ok_or_else(|| Trouble::new(Why::Market, ""))?;
+        Ok((on, v["data"]["amountInStock"].as_i64().unwrap_or(0)))
+    }
+
+    pub fn ask_approval(&self, no: &str) -> Result<Value, Trouble> {
+        self.send("PUT", &format!("{SELLER}/seller-products/{}/approvals", super::escaped(no)), "", None)
     }
 
     pub fn order_path(&self, rest: &str) -> String {

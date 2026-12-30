@@ -21,8 +21,8 @@ async function bringNaver(store, row) {
   const r = await job('reg.naver_item', { store, no: row.no })
   if (!r.ok) throw new Error(whyText(r.trouble, storeOf(store).name).join(' '))
   const photos = await keepUrls(r.images.slice(0, PHOTO_MAX))
-  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
-  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no } })
+  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tax_free: r.tax_free, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
+  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no, there: r.there } })
   return Object.assign(await readProduct(id), { leftOut: r.left_out })
 }
 
@@ -81,7 +81,7 @@ function reprice() {
     if (prices() !== was) p.touch()
   }
 }
-const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
+const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name, b.tax_free && h('span', { class: 'sub' }, ` ${t('reg.tax_free')}`)))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
 const moveNeeds = () => {
   const store = storeOf(MOVE.to)
   return [...MOVE.items.flatMap((p) => {

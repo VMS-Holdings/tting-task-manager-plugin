@@ -368,7 +368,7 @@ fn reads_this_computers_address() {
 
 mod work {
     use super::*;
-    use crate::reg::send::follow;
+    use crate::reg::sale::follow;
     use crate::sell::collect;
 
     const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -381,6 +381,15 @@ mod work {
         naver_product: Option<Value>,
         coupang_product: Option<Value>,
         status: &'static str,
+        /// Coupang's items whose selling was stopped, and what is left of each.
+        stopped: Vec<String>,
+        left: i64,
+        /// Naver answers yes to a new status without taking it.
+        deaf: bool,
+        /// Coupang approved it once, whatever it says now.
+        approved: bool,
+        /// Another product with the same code was made and deleted before.
+        deleted: bool,
         pictures: usize,
         orders: Vec<Value>,
         sheets: Vec<Value>,
@@ -413,9 +422,18 @@ mod work {
                 },
                 "external/v2/products" => json!({ "originProductNo": 11, "smartstoreChannelProductNo": 22 }),
                 "external/v1/categories/500" => self.category.clone(),
-                "external/v2/products/origin-products/11" => self.naver_product.clone().unwrap(),
+                "external/v2/products/origin-products/11" => match &self.naver_product {
+                    Some(p) => p.clone(),
+                    None => return (404, json!({ "code": "NOT_FOUND", "message": "상품이 없습니다" })),
+                },
+                "external/v1/products/origin-products/11/change-status" => {
+                    if !self.deaf {
+                        self.naver_product.as_mut().unwrap()["originProduct"]["statusType"] = body["statusType"].clone();
+                    }
+                    json!({ "originProductNo": 11 })
+                }
                 "external/v1/products/search" => {
-                    let there = self.naver_product.as_ref().map(|p| json!({ "originProductNo": 11, "channelProducts": [{ "channelProductNo": 22, "name": p["originProduct"]["name"], "sellerManagementCode": p["originProduct"]["detailAttribute"]["sellerCodeInfo"]["sellerManagementCode"] }] }));
+                    let there = self.naver_product.as_ref().map(|p| json!({ "originProductNo": 11, "channelProducts": [{ "channelProductNo": 22, "statusType": p["originProduct"]["statusType"], "name": p["originProduct"]["name"], "sellerManagementCode": p["originProduct"]["detailAttribute"]["sellerCodeInfo"]["sellerManagementCode"] }] }));
                     json!({ "contents": there.into_iter().collect::<Vec<_>>(), "totalElements": 1 })
                 }
                 p if p.ends_with("last-changed-statuses") => json!({ "data": { "lastChangeStatuses": self.orders.iter().map(|o| json!({ "productOrderId": o["productOrder"]["productOrderId"] })).collect::<Vec<_>>() } }),
@@ -433,10 +451,12 @@ mod work {
                     "certifications": self.certs
                 } }),
                 p if p.contains("external-vendor-sku-codes") => match &self.coupang_product {
+                    _ if self.deleted => json!({ "code": "SUCCESS", "data": [{ "sellerProductId": 32 }, { "sellerProductId": 33 }] }),
                     Some(_) => json!({ "code": "SUCCESS", "data": [{ "sellerProductId": 33 }] }),
                     None => return (400, json!({ "code": "ERROR", "message": "not found" })),
                 },
                 p if p.ends_with("seller-products/33/histories") => json!({ "code": "SUCCESS", "data": [{ "status": "승인반려", "statusName": "승인반려", "comment": "대표 사진에 글자가 있어요" }] }),
+                p if p.ends_with("seller-products/32") => json!({ "code": "SUCCESS", "data": { "sellerProductId": 32, "statusName": "상품삭제" } }),
                 p if p.ends_with("seller-products/33") => {
                     let mut v = self.coupang_product.clone().unwrap();
                     v["sellerProductId"] = json!(33);
@@ -444,12 +464,26 @@ mod work {
                     v["productId"] = json!(44);
                     for (n, i) in v["items"].as_array_mut().unwrap().iter_mut().enumerate() {
                         i["sellerProductItemId"] = json!(500 + n);
-                        i["vendorItemId"] = if self.status == "승인완료" { json!(700 + n) } else { Value::Null };
+                        i["vendorItemId"] = if self.approved || self.status == "승인완료" { json!(700 + n) } else { Value::Null };
                     }
                     json!({ "code": "SUCCESS", "data": v })
                 }
                 p if p.ends_with("/seller-products") => json!({ "code": "SUCCESS", "data": 33 }),
-                p if p.contains("/vendor-items/") => json!({ "code": "SUCCESS" }),
+                p if p.ends_with("/approvals") => {
+                    self.status = "승인대기중";
+                    json!({ "code": "SUCCESS", "data": 33 })
+                }
+                p if p.contains("/vendor-items/") => {
+                    let mut rest = p.split("/vendor-items/").nth(1).unwrap().splitn(2, '/');
+                    let (item, what) = (rest.next().unwrap().to_string(), rest.next().unwrap());
+                    match what {
+                        "inventories" => return (200, json!({ "code": "SUCCESS", "data": { "onSale": !self.stopped.contains(&item), "amountInStock": self.left } })),
+                        "sales/stop" => self.stopped.push(item),
+                        "sales/resume" => self.stopped.retain(|i| *i != item),
+                        _ => {}
+                    }
+                    json!({ "code": "SUCCESS" })
+                }
                 p if p.ends_with("/ordersheets") => {
                     let want = r.url.split("status=").nth(1).unwrap().split('&').next().unwrap();
                     json!({ "code": 200, "data": self.sheets.iter().filter(|s| s["status"] == want).collect::<Vec<_>>(), "nextToken": "" })
@@ -462,7 +496,7 @@ mod work {
         }
 
         fn keep(&mut self, method: &str, path: &str, body: &Value) {
-            if path == "external/v2/products" || (method == "PUT" && path.contains("origin-products")) {
+            if path == "external/v2/products" || (method == "PUT" && path.contains("origin-products") && !path.ends_with("change-status")) {
                 self.naver_product = Some(body.clone());
             }
             if path.ends_with("/seller-products") && method != "GET" {
@@ -483,7 +517,7 @@ mod work {
         let b = Bench::new();
         b.call("stores.connect", naver_args());
         b.call("stores.connect", coupang_args());
-        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), ..Default::default() }));
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, ..Default::default() }));
         let m = market.clone();
         b.answers(move |r| lock(&m).answer(r));
         for id in ["register", "page", "sell"] {
@@ -521,7 +555,7 @@ mod work {
     fn puts_a_product_at_both_marketplaces() {
         let (b, m) = bench();
         let id = product(&b);
-        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 })), json!({ "ok": true, "state": "ok", "shop_no": "22" }));
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 })), json!({ "ok": true, "state": "ok", "shop_no": "22", "there": "on", "selling": false }));
         assert_eq!(b.call("reg.send", json!({ "id": id, "store": 2 }))["state"], "wait");
         let n = lock(&m).body("external/v2/products")["originProduct"].clone();
         assert_eq!((&n["salePrice"], &n["stockQuantity"], &n["leafCategoryId"]), (&json!(18900), &json!(8), &json!("500")));
@@ -538,6 +572,366 @@ mod work {
         assert_eq!(i["notices"].as_array().unwrap().iter().map(|n| n["content"].as_str().unwrap()).collect::<Vec<_>>(), ["캔버스 빨래 바구니", "02-000-0000", crate::reg::SEE_PAGE]);
         assert_eq!(i["images"][0]["vendorPath"], "https://shop-phinf.pstatic.net/1.png");
         assert_eq!(lock(&m).count("POST external/v1/product-images/upload"), 1, "one picture goes up once");
+    }
+
+    const VENDOR_ITEM: &str = "PUT v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/";
+
+    fn turn(b: &Bench, id: i64, store: i64, on: bool) -> Value {
+        b.call("reg.sale", json!({ "id": id, "store": store, "on": on }))
+    }
+
+    #[test]
+    fn goes_to_the_stores_without_being_sold_yet() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let send = |store| b.call("reg.send", json!({ "id": id, "store": store, "hold": true }));
+        assert_eq!((send(1)["there"].clone(), send(2)["there"].clone()), (json!("off"), json!("held")));
+        assert_eq!(lock(&m).body("change-status"), json!({ "statusType": "SUSPENSION" }));
+        assert_eq!(lock(&m).body("marketplace/seller-products")["requested"], false);
+        lock(&m).status = "임시저장";
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["there"]), (&json!("off"), &json!("held")));
+        // Changed and sent again it still waits for the seller, and a new detail page does not start it either.
+        assert_eq!(send(2)["there"], "held");
+        assert_eq!((turn(&b, id, 1, true)["there"].clone(), turn(&b, id, 2, true)["state"].clone()), (json!("on"), json!("wait")));
+        assert_eq!(lock(&m).count("PUT v2/providers/seller_api/apis/api/v1/marketplace/seller-products/33/approvals"), 1);
+        // One that sells already is not held back.
+        send(1);
+        assert_eq!(state(&b, id, 1)["there"], "on");
+    }
+
+    #[test]
+    fn says_so_when_a_new_product_could_not_be_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).deaf = true;
+        let r = b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&r["ok"], &r["there"], &r["selling"]), (&json!(true), &json!("on"), &json!(true)));
+        assert_eq!(turn(&b, id, 1, false)["trouble"]["code"], "refused");
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["state"]), (&json!("on"), &json!("ok")));
+    }
+
+    #[test]
+    fn a_new_product_whose_answer_was_lost_is_found_and_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("external/v2/products", 0, json!({})));
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["wish"]), (&json!("unsure"), &json!("hold")));
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        let l = state(&b, id, 1);
+        assert_eq!((&l["state"], &l["there"], &l["wish"], &l["shop_no"]), (&json!("ok"), &json!("off"), &json!("off"), &json!("22")));
+        assert_eq!(lock(&m).count("PUT external/v1/products/origin-products/11/change-status"), 1);
+        assert!(lock(&b.notices).is_empty());
+        // Cut off after Naver took it, and Naver does not stop it: the seller is told.
+        b.sql("UPDATE listings SET state = 'sending', sent_at = sent_at - 1000, market_no = '', wish = 'hold', there = '', checked_at = 0");
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!("SALE");
+        lock(&m).deaf = true;
+        follow(&b.app).unwrap();
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["wish"]), (&json!("on"), &json!("hold")));
+        assert_eq!(lock(&b.notices)[0]["key"], "notice.selling");
+        lock(&m).deaf = false;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "off");
+    }
+
+    #[test]
+    fn a_new_page_does_not_forget_that_it_must_not_be_sold() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).deaf = true;
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["page"] = json!({ "id": 0, "photos": p["body"]["photos"] });
+        b.call("reg.save", p);
+        b.call("reg.swap", json!({ "id": id, "store": 1 }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["wish"]), (&json!("on"), &json!("hold")));
+        lock(&m).deaf = false;
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        assert_eq!(state(&b, id, 1)["there"], "off");
+    }
+
+    #[test]
+    fn what_sold_before_a_lost_product_was_found_is_not_undone() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("external/v2/products", 0, json!({})));
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.look", json!({ "id": id }));
+        {
+            let mut m = lock(&m);
+            let o = &mut m.naver_product.as_mut().unwrap()["originProduct"];
+            o["detailAttribute"]["optionInfo"]["optionCombinations"][0]["stockQuantity"] = json!(1);
+            o["salePrice"] = json!(17000);
+        }
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        let o = lock(&m).naver_product.clone().unwrap()["originProduct"].clone();
+        assert_eq!((&o["detailAttribute"]["optionInfo"]["optionCombinations"][0]["stockQuantity"], &o["salePrice"]), (&json!(1), &json!(17000)));
+    }
+
+    #[test]
+    fn a_deleted_product_made_again_is_found_even_days_later() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        lock(&m).naver_product = None;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "gone");
+        // Asked for once more, then made.
+        lock(&m).next = vec![("external/v2/products", 404, json!({ "code": "NOT_FOUND" })), ("external/v2/products", 0, json!({}))];
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"], &state(&b, id, 1)["shop_no"]), (&json!("unsure"), &json!(""), &json!("")));
+        b.sql("UPDATE listings SET checked_at = 0, sent_at = sent_at - 900000");
+        follow(&b.app).unwrap();
+        assert_eq!((&state(&b, id, 1)["there"], &lock(&m).naver_product.as_ref().unwrap()["originProduct"]["statusType"]), (&json!("off"), &json!("SUSPENSION")));
+    }
+
+    #[test]
+    fn an_option_approved_after_a_stop_is_told_and_the_stopped_ones_are_remembered() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        (lock(&m).status, lock(&m).approved) = ("승인완료", true);
+        b.call("reg.look", json!({ "id": id }));
+        turn(&b, id, 2, false);
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["options"].as_array_mut().unwrap().push(json!({ "name": "블랙", "extra": 0, "stock": 4 }));
+        b.call("reg.save", p);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&b.notices).clear();
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(lock(&b.notices).iter().map(|n| n["key"].clone()).collect::<Vec<_>>(), ["notice.selling"]);
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["rest"]), (&json!("on"), &json!(true)));
+        turn(&b, id, 2, false);
+        assert_eq!(lock(&m).stopped.len(), 3);
+        assert_eq!(turn(&b, id, 2, true)["every"], 3, "the seller may have stopped some of them meanwhile");
+        b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+        assert!(lock(&m).stopped.is_empty());
+        assert_eq!(state(&b, id, 1)["rest"], false);
+    }
+
+    #[test]
+    fn an_option_the_seller_stopped_at_coupang_does_not_start_unasked() {
+        for looked in [true, false] {
+            let (b, m) = bench();
+            let id = product(&b);
+            b.call("reg.send", json!({ "id": id, "store": 2 }));
+            lock(&m).status = "승인완료";
+            b.call("reg.look", json!({ "id": id }));
+            turn(&b, id, 2, false);
+            lock(&m).stopped = vec!["700".into()];
+            if looked {
+                b.call("reg.look", json!({ "id": id }));
+            }
+            turn(&b, id, 2, false);
+            let r = turn(&b, id, 2, true);
+            assert_eq!((&r["every"], &r["there"]), (&json!(2), &json!("off")));
+            assert_eq!(lock(&m).stopped.len(), 2, "nothing starts before the seller answers");
+            // One of them does not start: it can still be started from here.
+            lock(&m).next.push(("/701/sales/resume", 400, json!({ "code": "ERROR", "message": "실패" })));
+            b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+            let l = state(&b, id, 1);
+            assert_eq!((&l["there"], &l["rest"], &l["wish"]), (&json!("on"), &json!(true), &json!("")));
+            turn(&b, id, 2, true);
+            assert!(lock(&m).stopped.is_empty());
+        }
+    }
+
+    #[test]
+    fn asks_before_it_starts_options_the_seller_may_have_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).status = "승인완료";
+        b.call("reg.look", json!({ "id": id }));
+        let moved = |m: &Market| m.sent.iter().filter(|s| s.0.starts_with(VENDOR_ITEM)).count();
+        // Stopped here, started again at Coupang, then stopped there one by one: what was remembered no longer holds.
+        turn(&b, id, 2, false);
+        lock(&m).stopped.clear();
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["wish"], "");
+        lock(&m).stopped = vec!["700".into(), "701".into()];
+        b.call("reg.look", json!({ "id": id }));
+        let before = moved(&lock(&m));
+        let r = turn(&b, id, 2, true);
+        assert_eq!((&r["every"], &r["there"], moved(&lock(&m))), (&json!(2), &json!("off"), before));
+        let r = b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+        assert_eq!((&r["sure"], &r["there"], moved(&lock(&m))), (&json!(true), &json!("on"), before + 2));
+        // The first option stops, the second does not: trying again stops the rest, and both start together.
+        lock(&m).next.push(("/701/sales/stop", 400, json!({ "code": "ERROR", "message": "실패" })));
+        assert_eq!(turn(&b, id, 2, false)["ok"], false);
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        turn(&b, id, 2, true);
+        assert!(lock(&m).stopped.is_empty());
+    }
+
+    #[test]
+    fn a_product_sent_back_while_it_sells_is_not_called_unsold() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        (lock(&m).approved, lock(&m).status) = (true, "승인반려");
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("bad"), &json!("on")));
+        let r = b.call("reg.send", json!({ "id": id, "store": 2, "hold": true }));
+        assert_eq!((&r["state"], &r["there"], &r["selling"], &lock(&m).body("marketplace/seller-products")["requested"]), (&json!("wait"), &json!("on"), &json!(true), &json!(true)));
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        assert_eq!(state(&b, id, 1)["state"], "bad", "stopping it does not make it approved");
+    }
+
+    #[test]
+    fn a_kept_product_starts_only_when_the_seller_asks() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2, "hold": true }));
+        lock(&m).status = "임시저장";
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["page"] = json!({ "id": 0, "photos": p["body"]["photos"] });
+        b.call("reg.save", p);
+        let r = b.call("reg.swap", json!({ "id": id, "store": 2 }));
+        assert_eq!((&r["there"], &lock(&m).body("marketplace/seller-products")["requested"]), (&json!("held"), &json!(false)));
+        // Asked for long after it was kept: Coupang may still call it kept for a moment.
+        b.sql("UPDATE listings SET sent_at = 1");
+        turn(&b, id, 2, true);
+        lock(&m).status = "임시저장";
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("wait"), &json!("")));
+    }
+
+    #[test]
+    fn a_deleted_product_does_not_hide_the_one_made_after_it() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let made = |m: &Market| m.count("POST v2/providers/seller_api/apis/api/v1/marketplace/seller-products");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).deleted = true;
+        b.sql("UPDATE listings SET state = 'unsure', market_no = '', sent_at = sent_at - 1000");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), 1);
+        // It counted as deleted under other keys: it is asked for once more before another is made.
+        b.sql("UPDATE listings SET there = 'gone'");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), 1);
+        b.sql("UPDATE listings SET there = 'gone'");
+        lock(&m).next.push(("seller-products/33", 503, json!({})));
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.no_answer"));
+    }
+
+    #[test]
+    fn an_answer_written_elsewhere_is_not_undone() {
+        let (b, _) = bench();
+        let id = product(&b);
+        b.call("seller.save", json!({ "seller": { "wing_ids": { "9": "other" } } }));
+        b.call("seller.save", json!({ "seller": { "ship_days": 2 } }));
+        let s = b.call("reg.get", json!({ "id": id }))["seller"].clone();
+        assert_eq!((&s["tel"], &s["ship_days"], &s["wing_ids"]), (&json!("02-000-0000"), &json!(2), &json!({ "2": "wing", "9": "other" })));
+    }
+
+    #[test]
+    fn starts_only_the_options_it_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(turn_error(&b, id, 2), user("error.not_selling"));
+        assert_eq!(state(&b, id, 1)["state"], "wait", "a refused try changes nothing");
+        lock(&m).status = "승인완료";
+        lock(&m).stopped = vec!["701".into()];
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("ok"), &json!("on")));
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        assert_eq!(turn(&b, id, 2, true)["there"], "on");
+        let sent: Vec<String> = lock(&m).sent.iter().filter_map(|s| s.0.strip_prefix(VENDOR_ITEM).map(String::from)).collect();
+        assert_eq!(sent, ["700/sales/stop", "700/sales/resume"], "the seller had stopped 701 at Coupang");
+        lock(&m).next.push(("/700/sales/stop", 400, json!({ "code": "ERROR", "message": "판매중지에 실패했습니다" })));
+        let r = turn(&b, id, 2, false);
+        assert_eq!((&r["trouble"]["words"], &state(&b, id, 1)["there"]), (&json!("판매중지에 실패했습니다"), &json!("on")));
+        lock(&m).left = 0;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "out");
+    }
+
+    fn turn_error(b: &Bench, id: i64, store: i64) -> crate::rpc::Fault {
+        b.app.call("reg.sale", &json!({ "id": id, "store": store, "on": false })).unwrap_err()
+    }
+
+    #[test]
+    fn what_was_stopped_or_deleted_at_a_store_is_seen_here() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!("SUSPENSION");
+        assert_eq!(b.call("reg.look", json!({})), json!({ "changed": 0, "failed": 0 }), "asked about a moment ago");
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        assert_eq!(state(&b, id, 1)["there"], "off");
+        // A store that does not answer says nothing about its products.
+        lock(&m).next.push(("origin-products/11", 503, json!({})));
+        assert_eq!(b.call("reg.look", json!({ "id": id }))["failed"], 1);
+        assert_eq!(state(&b, id, 1)["there"], "off");
+        (lock(&m).naver_product, lock(&m).status) = (None, "상품삭제");
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["there"]), (&json!("gone"), &json!("gone")));
+        assert_eq!(turn_error(&b, id, 1), user("error.not_there"));
+        // Sent again, each becomes a new product.
+        let made = |m: &Market| (m.count("POST external/v2/products"), m.count("POST v2/providers/seller_api/apis/api/v1/marketplace/seller-products"));
+        assert_eq!(made(&lock(&m)), (1, 1));
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), (2, 2));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["state"]), (&json!("on"), &json!("wait")));
+    }
+
+    #[test]
+    fn coupang_gets_the_answers_it_would_otherwise_be_given_for_the_seller() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let send = |store| b.call("reg.send", json!({ "id": id, "store": store }));
+        send(2);
+        let plain = lock(&m).body("marketplace/seller-products");
+        assert_eq!((&plain["remoteAreaDeliverable"], &plain["items"][0]["taxType"], &plain["items"][0]["emptyBarcode"]), (&json!("N"), &json!("TAX"), &json!(true)));
+        // Set at Coupang and not answered here: it stays.
+        {
+            let mut m = lock(&m);
+            let live = m.coupang_product.as_mut().unwrap();
+            live["remoteAreaDeliverable"] = json!("Y");
+            for (k, v) in [("taxType", json!("FREE")), ("barcode", json!("8801234567893")), ("emptyBarcode", json!(false)), ("parallelImported", json!("PARALLEL_IMPORTED"))] {
+                live["items"][0][k] = v;
+            }
+        }
+        send(2);
+        let kept = lock(&m).body("marketplace/seller-products");
+        let i = &kept["items"][0];
+        assert_eq!((&kept["remoteAreaDeliverable"], &i["taxType"], &i["barcode"], &i["emptyBarcode"], &i["parallelImported"]), (&json!("Y"), &json!("FREE"), &json!("8801234567893"), &json!(false), &json!("PARALLEL_IMPORTED")));
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["seller"]["remote"] = json!(false);
+        b.call("seller.save", json!({ "seller": p["seller"] }));
+        p["body"]["tax_free"] = json!(true);
+        p["body"]["options"][1]["barcode"] = json!("8801234567890");
+        b.call("reg.save", p.clone());
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.barcode"));
+        p["body"]["options"][1]["barcode"] = json!("036000291452");
+        b.call("reg.save", p);
+        send(2);
+        let said = lock(&m).body("marketplace/seller-products");
+        assert_eq!((&said["remoteAreaDeliverable"], &said["items"][1]["taxType"], &said["items"][1]["barcode"], &said["items"][1]["emptyBarcode"]), (&json!("N"), &json!("FREE"), &json!("036000291452"), &json!(false)));
+        send(1);
+        assert_eq!(lock(&m).body("external/v2/products")["originProduct"]["detailAttribute"]["taxType"], "DUTYFREE");
+    }
+
+    #[test]
+    fn a_sold_out_product_is_written_as_one_on_sale() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        for (there, sent) in [("OUTOFSTOCK", "SALE"), ("SUSPENSION", "SUSPENSION")] {
+            lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!(there);
+            b.call("reg.send", json!({ "id": id, "store": 1 }));
+            assert_eq!(lock(&m).body("origin-products/11")["originProduct"]["statusType"], sent);
+        }
     }
 
     #[test]

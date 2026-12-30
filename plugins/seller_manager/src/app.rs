@@ -21,6 +21,7 @@ pub struct App {
     refreshing: AtomicBool,
     collecting: AtomicBool,
     sending: AtomicBool,
+    following: AtomicBool,
 }
 
 /// Work of one kind runs once at a time.
@@ -79,6 +80,8 @@ calls! {
     "reg.categories" => reg::category::search,
     "reg.asks" => reg::category::asks,
     "reg.send" => reg::send::send,
+    "reg.sale" => reg::sale::set,
+    "reg.look" => reg::sale::look,
     "reg.swap" => reg::send::swap,
     "reg.live" => reg::send::live,
     "reg.naver_products" => reg::list::naver_products,
@@ -107,7 +110,7 @@ calls! {
 
 impl App {
     pub fn new(http: Box<dyn Http>) -> Arc<Self> {
-        Arc::new(App { host: Host::default(), http, jobs: Jobs::default(), home: Mutex::default(), refreshing: AtomicBool::default(), collecting: AtomicBool::default(), sending: AtomicBool::default() })
+        Arc::new(App { host: Host::default(), http, jobs: Jobs::default(), home: Mutex::default(), refreshing: AtomicBool::default(), collecting: AtomicBool::default(), sending: AtomicBool::default(), following: AtomicBool::default() })
     }
 
     #[cfg(test)]
@@ -146,6 +149,10 @@ impl App {
         Busy::begin(&self.sending)
     }
 
+    pub fn following(&self) -> Option<Busy<'_>> {
+        Busy::begin(&self.following)
+    }
+
     fn activate(&self, h: &Value) -> Rpc {
         let data = PathBuf::from(h["data_dir"].as_str().ok_or(Fault(-32602, "host.data_dir is required".into()))?);
         let file = db::db_path(&data, h["db_path"].as_str());
@@ -161,7 +168,7 @@ impl App {
 
     /// What goes on while no screen is open.
     fn tick(&self) {
-        let done = [stores::refresh(self, true).map(|_| ()), reg::send::follow(self), sell::collect::run(self, false, true).map(|_| ()), sell::forget(self), photos::sweep(self)];
+        let done = [stores::refresh(self, true).map(|_| ()), reg::sale::follow(self), sell::collect::run(self, false, true).map(|_| ()), sell::forget(self), photos::sweep(self)];
         for f in done.into_iter().filter_map(Result::err) {
             eprintln!("tick: {}", f.1);
         }

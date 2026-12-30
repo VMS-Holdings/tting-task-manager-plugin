@@ -160,15 +160,32 @@ impl<'a> Naver<'a> {
     pub fn by_code(&self, code: &str) -> Result<Option<(String, String)>, Trouble> {
         let v = self.post("/v1/products/search", &json!({ "page": 1, "size": 10, "orderType": "NO", "searchKeywordType": "SELLER_CODE", "sellerManagementCode": code }))?;
         let rows = v["contents"].as_array().ok_or_else(|| Trouble::new(Why::Market, ""))?;
-        let hit = rows.iter().find(|r| r["channelProducts"].as_array().is_some_and(|c| c.iter().any(|c| c["sellerManagementCode"] == code)));
+        let hit = rows.iter().find(|r| r["channelProducts"].as_array().is_some_and(|c| c.iter().any(|c| c["sellerManagementCode"] == code && c["statusType"] != "DELETE")));
         Ok(hit.map(|r| (text(&r["originProductNo"]), text(&r["channelProducts"][0]["channelProductNo"]))))
+    }
+
+    pub fn found(&self, no: &str) -> Result<Option<Value>, Trouble> {
+        let number = no.parse::<i64>().map_or(json!(no), |n| json!(n));
+        let v = self.post("/v1/products/search", &json!({ "page": 1, "size": 10, "orderType": "NO", "searchKeywordType": "PRODUCT_NO", "originProductNos": [number] }))?;
+        let rows = v["contents"].as_array().ok_or_else(|| Trouble::new(Why::Market, ""))?;
+        Ok(rows.iter().find(|r| text(&r["originProductNo"]) == no).map(|r| r["channelProducts"][0].clone()))
     }
 
     pub fn origin(&self, no: &str) -> Result<Value, Trouble> {
         self.get(&format!("/v2/products/origin-products/{}", super::escaped(no)))
     }
 
+    /// Only SALE and SUSPENSION can be written. Whether it is sold out follows from the count.
     pub fn update(&self, no: &str, body: &Value) -> Result<Value, Trouble> {
-        self.put(&format!("/v2/products/origin-products/{}", super::escaped(no)), body)
+        let mut body = body.clone();
+        if body["originProduct"]["statusType"] == "OUTOFSTOCK" {
+            body["originProduct"]["statusType"] = json!("SALE");
+        }
+        self.put(&format!("/v2/products/origin-products/{}", super::escaped(no)), &body)
+    }
+
+    /// `SALE` or `SUSPENSION`. https://github.com/commerce-api-naver/commerce-api/discussions/4102
+    pub fn set_status(&self, no: &str, status: &str) -> Result<Value, Trouble> {
+        self.put(&format!("/v1/products/origin-products/{}/change-status", super::escaped(no)), &json!({ "statusType": status }))
     }
 }

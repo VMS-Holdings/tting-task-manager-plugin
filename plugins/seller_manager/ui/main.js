@@ -3,7 +3,7 @@ let STATE = null
 const UI = { tab: 'stores', view: 'list', form: null, open: null, ip: { state: 'wait' }, active: true, failed: null }
 const TABS = { stores: ['store', storesTab], register: ['package', registerTab], page: ['layout-template', pageTab], sell: ['chart-column', sellTab], add: ['plus', addTab] }
 /** What a screen reads when it opens. */
-const READS = { 'register.list': () => afterSaving(REG.p, loadProducts), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
+const READS = { 'register.list': () => afterSaving(REG.p, loadProducts).then(() => { lookAll() }), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
 /** Where files dropped on the window go. */
 const DROPS = {
   'register.edit': (items) => takePhotos(() => keepDropped(items)),
@@ -19,7 +19,7 @@ async function readMoney() { await Promise.all([loadOrders(), loadMoney()]) }
 
 const isAt = (at) => `${UI.tab}.${UI.view}` === at
 /** Views of one product or page, which are left when it is deleted. */
-const OF_ONE = { register: ['edit', 'review', 'result', 'swap'], page: ['edit', 'words'] }
+const OF_ONE = { register: ['edit', 'review', 'preview', 'result', 'swap'], page: ['edit', 'words'] }
 
 /** One line above a tab's body. `side` stands at its end. */
 const head = (title, { back = null, side = null } = {}) => h('div', { class: 'head' },
@@ -98,10 +98,12 @@ async function refresh() {
 /** What another window or the background check changed. A half-filled form is left alone. */
 async function reread() {
   if (!UI.active || !STATE) return
-  const now = () => JSON.stringify([STATE, SELL.data]), was = now()
+  const now = () => JSON.stringify([STATE, SELL.data, REG.list]), was = now()
   await load()
   const typing = document.activeElement?.matches('input.t, textarea, select')
   if (UI.tab === 'sell' && ['orders', 'ship'].includes(UI.view) && STATE.stores.length && !SELL.busy) await loadOrders().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'list' && REG.list) await loadProducts().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'edit') rereadShelf(REG.p)
   if (now() === was) return
   if (UI.view !== 'form' && !typing) draw()
 }

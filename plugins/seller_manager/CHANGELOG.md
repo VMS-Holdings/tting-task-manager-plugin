@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.4
+
+- See what each store says of a product: on sale, stopped, sold out, waiting, or deleted. The list and the product follow changes made at the store.
+- Stop selling a product and sell it again without leaving the app. At Coupang the options stopped here start again, and you are asked before any other does.
+- List a product now and start selling later. Naver products are stopped right after they are listed, and Coupang products are saved without asking for approval.
+- Preview a product the way buyers see it before you list it.
+- Open the product page at the store from the list and from the product.
+- See and change what is sent along: tax, delivery to Jeju and remote islands, and barcodes.
+- Connecting a store explains each step of getting the keys, what Coupang needs beforehand, and why Naver is needed to list products at Coupang.
+- Write your WING ID when you connect Coupang.
+- The check before listing shows the delivery fee you just wrote, and says that the service phone number is public.
+- A product deleted at the store can be listed again as a new one.
+
 ## 0.1.3
 
 - See the money of every store together, of one store, or of the stores you pick.

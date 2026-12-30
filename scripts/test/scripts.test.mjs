@@ -12,6 +12,8 @@ import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
+import { plan as schedule, planStep, shared, watched } from '../about/film.mjs'
+import { filesOf, lastOf } from '../about/publish.mjs'
 import { inquiries } from '../about/inquiries.mjs'
 import { packagePlugin } from '../package.mjs'
 import { NOTES_MAX_CHARS, changelogSection, languages, readJson } from '../lib.mjs'
@@ -345,4 +347,53 @@ test('package: builds a tar.gz with a matching sha256 file', () => {
     assert.equal(readFileSync(`${r.file}.sha256`, 'utf8').split(/\s+/)[0], r.sha256)
     assert.throws(() => packagePlugin('good', 'windows-x64', { out, pluginsDir: PLUGINS }), /does not target/)
   } finally { rmSync(out, { recursive: true, force: true }) }
+})
+
+const pressed = (key, state, more = {}) => ({ act: 'click', key, x: 100, y: 200, states: [state], ...more })
+const filmed = (events, last) => ({ image: 'step', w: 480, h: 600, states: [], events, last, box: null })
+
+test('video: a step shows its presses in order and ends on its last picture', () => {
+  const p = planStep(filmed([pressed('a', 1), { states: [2] }, pressed('b', 3)], 4))
+  assert.equal(p.acts, 2)
+  assert.deepEqual(p.states.map((s) => s.state), [0, 1, 2, 3, 4])
+  for (const track of [p.states, p.cursor, p.camera, p.presses]) assert.ok(track.every((k, i) => !i || k.t >= track[i - 1].t), 'time only goes forward')
+  assert.ok(p.long >= p.t + 1 && p.long <= 7.5, `${p.long} s`)
+})
+
+test('video: a long step keeps what is done last', () => {
+  const many = Array.from({ length: 12 }, (_, i) => pressed(`k${i}`, i + 1))
+  const p = planStep(filmed(many, 12))
+  assert.ok(p.acts < 12 && p.long <= 7.5, `${p.acts} presses in ${p.long} s`)
+  assert.equal(p.states.at(-1).state, 12)
+  assert.equal(p.states[0].state, 12 - p.acts, 'it begins at the picture before the first press it shows')
+})
+
+test('video: a step does not repeat the presses the step before began with', () => {
+  const one = filmed([pressed('open', 1)], 1), two = filmed([pressed('open', 1), pressed('save', 2)], 2)
+  assert.equal(shared(undefined, one), 0)
+  assert.equal(shared(one, two), 1)
+  const p = schedule([one, two], ['One', 'Two'])
+  assert.deepEqual(p.parts.map((x) => x.acts), [1, 1])
+  assert.equal(p.parts[1].states[0].state, 1)
+  assert.equal(p.parts[1].from, p.parts[0].from + p.parts[0].long)
+  assert.ok(p.long > p.end)
+})
+
+test('video: only what a person does on the plugin is noted as a press, on the real parts of the page', async () => {
+  const done = []
+  const part = (name) => ({ name, boundingBox() {}, locator: (x) => part(`${name} ${x?.name ?? x}`), count: async () => 2, click: async () => 'clicked' })
+  const rec = { act: async (t, kind, args) => { done.push([t.name, kind, args]); return t[kind](...args) }, look: async () => { done.push('look') } }
+  const page = watched(part('page'), rec)
+  const row = page.locator('row')
+  assert.equal(await page.locator(row).locator('button').click({ force: true }), 'clicked')
+  assert.equal(await row.count(), 2)
+  assert.deepEqual(done, [['page page row button', 'click', [{ force: true }]], 'look'])
+})
+
+test('video: a page is released with a pack and a video of every language', () => {
+  const have = new Set(['x-about-ko.tar.gz', 'x-short-ko.mp4', 'x-short-en.mp4'])
+  const r = filesOf('x', ['ko', 'en'], (f) => have.has(f))
+  assert.deepEqual([r.files.length, r.packs, r.shorts], [4, ['x-about-en.tar.gz'], []])
+  assert.equal(lastOf('x', ['x-about-v2', 'x-about-v10', 'xx-about-v11', 'x-v3']), 10)
+  assert.equal(lastOf('y', ['x-about-v2']), 0)
 })

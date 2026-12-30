@@ -47,19 +47,25 @@ jobs:
         run: |
           set -euo pipefail
           all() { for d in plugins/*/; do d="${d%/}"; d="${d#plugins/}"; if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done; }
+          there() { cut -d/ -f2 | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs; }
           kit=true
           if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
              || git diff --name-only "$BASE" HEAD | grep -qx 'languages.json'; then
             ids="$(all | xargs)"
+            build="$ids"
           else
             git diff --name-only "$BASE" HEAD | grep '^kit/' > /dev/null || kit=false
             # A change to the kit is a change to every plugin built on it.
-            ids="$( { git diff --name-only "$BASE" HEAD -- plugins/ | cut -d/ -f2; if [ "$kit" = true ]; then { grep -l 'kit/rust' plugins/*/Cargo.toml || true; } | cut -d/ -f2; fi; } \
-              | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
+            on_kit() { if [ "$kit" = true ]; then grep -l 'kit/rust' plugins/*/Cargo.toml || true; fi; }
+            ids="$( { git diff --name-only "$BASE" HEAD -- plugins/; on_kit; } | there)"
+            # The page of a plugin and its marks are not in the bundle, so they need no build.
+            build="$( { git diff --name-only "$BASE" HEAD -- plugins/ ':(exclude,glob)plugins/*/about/**' ':(exclude,glob)plugins/*/EVAL.json'; on_kit; } | there)"
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "kit=$kit" >> "$GITHUB_OUTPUT"
           echo "checking: ${ids:-none}"
+          echo "building: ${build:-none}"
       - name: Manifest checks
         if: steps.changed.outputs.ids != ''
         env:
@@ -76,9 +82,9 @@ jobs:
           node scripts/i18n-gate.mjs "${ids[@]}"
       - name: Build plan (every target platform)
         id: plan
-        if: steps.changed.outputs.ids != ''
+        if: steps.changed.outputs.build != ''
         env:
-          IDS: ${{ steps.changed.outputs.ids }}
+          IDS: ${{ steps.changed.outputs.build }}
         run: |
           read -ra ids <<< "$IDS"
           node scripts/i18n-gate.mjs "${ids[@]}" --json > gate.json

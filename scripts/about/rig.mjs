@@ -9,7 +9,7 @@ import { buildServer, copyFiles } from '../harness/stage.mjs'
 
 export const CACHE = join(ROOT, '.cache', 'about')
 /** A checkout of the app: its color tokens, its icons and its Playwright are used. */
-export const APP = process.env.TTM_APP ?? ['tting-os', 'tting-task-manager'].map((n) => join(ROOT, '..', n, 'apps')).find((d) => existsSync(d)) ?? join(ROOT, '../tting-os/apps')
+export const APP = process.env.TTM_APP ?? ['tting-os', 'tting-task-manager'].map((n) => join(ROOT, '..', n, 'apps')).find((d) => existsSync(join(d, 'src/apps/desktop/node_modules'))) ?? join(ROOT, '../tting-os/apps')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' }
 const PLATFORM = `macos-${process.arch}`
 /** Where the person of each language has signed in, for the pictures. */

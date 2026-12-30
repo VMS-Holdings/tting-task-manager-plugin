@@ -92,15 +92,20 @@ updates; pick the new file to replace the old one.
 
 ## The plugin's page
 
-The app shows a page for each plugin: its screens, what it is good for, how to use it (kept as **Onboarding** once it is
-installed) and how it works. The pictures are the released plugin itself, run on made-up sample data in all seven languages,
-light and dark.
+The app shows a page for each plugin: a short video, its screens, what it is good for, how to use it (kept as **Onboarding**
+once it is installed) and how it works. The pictures and the video are the plugin itself, run on made-up sample data in all
+seven languages. Pictures are taken in light and dark.
 
 ```bash
-export TTM_APP=../tting-task-manager/apps        # a checkout of the app, for its color tokens and Playwright; needs cwebp and claude
+export TTM_APP=../tting-os/apps                  # a checkout of the app, for its color tokens and Playwright; needs cwebp, ffmpeg and claude
 node scripts/about/make.mjs <id>                 # --lang ko,en for some languages, --keep to reuse the sample data
+node scripts/about/make.mjs <id> --only video    # or pictures; --local takes plugins/<id> as it is now, before its release
 node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
 ```
+
+The video is 1080 × 1920 without sound. It opens with `short.title` of `about.json` over the plugin's first screen, then does the
+steps of the page one by one. `publish.mjs` refuses a page whose video is missing in any language. How to write the line and
+what to look for before publishing is in the [`plugin-short`](./.claude/skills/plugin-short/SKILL.md) skill.
 
 The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of `ICONS` in
 `scripts/lib.mjs`; `npm run check` refuses any other, because the app would show a puzzle piece.

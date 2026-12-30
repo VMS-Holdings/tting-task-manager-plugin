@@ -45,18 +45,25 @@ export function bundle(id) {
   return dir
 }
 
+const answers = new Map()
+/** The same question has the same answer in one run: a step that begins with the presses of the step before shows what that one ended with. */
 function askModel({ system, input, schema, timeout_s: timeout = 120 }) {
-  return new Promise((resolve) => {
+  const key = JSON.stringify([system, input, schema])
+  if (answers.has(key)) return answers.get(key)
+  const answer = new Promise((resolve) => {
     const args = ['-p', '--model', 'claude-haiku-5-5', '--strict-mcp-config', '--setting-sources', '', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', system]
     const p = execFile('claude', args, { cwd: CACHE, maxBuffer: 1 << 26, timeout: timeout * 1000 }, (e, out) => {
       try { resolve({ result: { value: JSON.parse(out).structured_output } }) } catch {
         const message = `model: ${e?.killed ? `no answer in ${timeout} s` : e ? `claude exited with ${e.code}` : 'bad answer'}`
         console.error(`[about] ${message}`)
+        answers.delete(key)
         resolve({ error: { code: -1, message } })
       }
     })
     p.stdin.end(typeof input === 'string' ? input : JSON.stringify(input))
   })
+  answers.set(key, answer)
+  return answer
 }
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' ? merge({ ...a[k] }, v) : v; return a }

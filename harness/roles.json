@@ -2,11 +2,12 @@
   "about": "Which role skills of the app (apps/skills/roles, apps/skills/role-skills) help at each stage of a plugin, and which ones know the field of a category. HARNESS.md, \"Stages\", says what each stage ends with.",
   "stages": [
     { "stage": "plan", "role": "role-planner", "skills": ["research-doc-review", "scenario-playback", "tech-spec"], "for": "who does which task with it today, the first case it has to solve, what it leaves out, which app it is for, what it stores and the widgets that sum it up" },
-    { "stage": "build", "role": "role-developer", "skills": ["tech-spec", "agent-contracts", "pr-workflow"], "for": "storage, calls, tools and what asks a person first" },
-    { "stage": "screen", "role": "role-designer", "skills": ["design-checks", "writing"], "for": "empty, waiting and failing states, the words on buttons, a look of its own" },
+    { "stage": "build", "role": "role-developer", "skills": ["tech-spec", "agent-contracts", "pr-workflow"], "for": "storage, calls, tools and what asks a person first, failures that stay failures, tests that fail when the rule is changed" },
+    { "stage": "screen", "role": "role-designer", "skills": ["design-checks", "writing"], "for": "a layout that comes from the content, empty, waiting and failing states, both themes and a narrow window, the words on buttons, widgets that say one thing each" },
     { "stage": "try", "role": "role-developer", "skills": ["qa-report", "scenario-playback"], "for": "the first case from start to end in the app, by hand and through the assistant" },
-    { "stage": "evaluate", "role": "role-ai", "skills": ["agent-eval", "personal-data-review"], "for": "marks against harness/criteria.json, then a person's own look at them" },
-    { "stage": "release", "role": "role-marketing", "skills": ["copy-with-evidence", "writing"], "for": "the plugin's page, the version notes, the pull request" },
+    { "stage": "show", "role": "role-marketing", "skills": ["copy-with-evidence", "writing"], "for": "a page that says what a person needs and gets, the version notes, and with plugin-short of this repository the video" },
+    { "stage": "evaluate", "role": "role-ai", "skills": ["design-checks", "pr-workflow", "agent-eval", "personal-data-review"], "for": "marks against harness/criteria.json, then an own look at each place they name" },
+    { "stage": "release", "role": "role-developer", "skills": ["pr-workflow"], "for": "the pull request: what changed, what was run, the reason for each mark that stays `part`" },
     { "stage": "maintain", "role": "role-developer", "skills": ["evidence-verdicts", "qa-report", "asis-tobe", "customer-comms"], "for": "a report turned into a failing test, the fix, the answer to who reported it" }
   ],
   "categories": {

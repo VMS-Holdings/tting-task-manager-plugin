@@ -148,8 +148,15 @@ export function planStep(step, skip = 0, from = null) {
   return { states, cursor, camera, presses, acts: acts.length, changed: [first, step.last], box: step.box, t, long: Math.max(STEP_LEAST_S, t + HOLD_S) }
 }
 
-/** How many events at the start of a step are the ones the step before began with too. */
-export const shared = (before, step) => { let n = 0; while (before && n < step.events.length && n < before.events.length && step.events[n].act && step.events[n].key === before.events[n].key) n++; return n }
+/** How many events at the start of a step the step before has shown: the same presses, and what the screen did by itself after them. */
+export const shared = (before, step) => {
+  const acts = (s) => s?.events.flatMap((e, at) => (e.act ? [{ key: e.key, at }] : [])) ?? []
+  const x = acts(before), y = acts(step)
+  let n = 0
+  while (n < x.length && n < y.length && x[n].key === y[n].key) n++
+  // With no press after them, what the screen did by itself is what this step is about.
+  return n ? y[n]?.at ?? y[n - 1].at + 1 : 0
+}
 
 /** Everything in seconds. The video opens with the line of the page over the plugin as it is when it is opened: that is the picture before it plays. */
 export function plan(steps, titles) {

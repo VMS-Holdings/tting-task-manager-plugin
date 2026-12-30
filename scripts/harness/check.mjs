@@ -1,8 +1,9 @@
 // `check` and `debt`: runs the rules of the contract on plugins and says what stops a change.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { ROOT, readJson } from '../lib.mjs'
+import { codeFindings } from './code.mjs'
 import { processFindings } from './contract.mjs'
 import { judge, readDebt, writeDebt } from './debt.mjs'
 import { evalNote } from './evalfile.mjs'
@@ -26,18 +27,28 @@ function bundleFile(at, m) {
   throw new Error(`${at} has no ${name(PLATFORM)}`)
 }
 
-/** Runs the plugin itself on an empty storage in a folder that is removed afterwards. */
-export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens, went } = {}) {
+/**
+ * Runs the plugin itself on an empty storage in a folder that is removed afterwards. `filled`: a folder with a storage of made-up data to
+ * start from instead, for a plugin that cannot load a sample by itself. It is copied.
+ */
+export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens, went, measured = {}, pictures, filled } = {}) {
   const at = mkdtempSync(join(tmpdir(), `harness-${id}-`))
   const [out, data] = [join(at, 'plugin'), join(at, 'data')]
   mkdirSync(out)
-  mkdirSync(data)
+  if (filled) cpSync(resolve(filled), data, { recursive: true })
+  else mkdirSync(data)
   let p
   try {
     if (bundle) unpack(bundleFile(bundle, readJson(join(dir, 'plugin.json'))), out)
     else { copyFiles(dir, out); await buildServer(dir, out, { locked: true }) }
     p = await startPlugin(out, data)
-    return await processFindings(p, chrome && p.manifest.ui ? (filled, changes) => screenFindings(p, chrome, { tabs: filled, changes, title: filled ? 'with data' : 'empty storage', screens, went }).then(async (found) => [...found, ...await widgetFindings(p, chrome, { filled, changes, screens })]) : null)
+    const look = async (tabs, changes, title) => [
+      ...await screenFindings(p, chrome, { tabs, changes, title, screens, went, look: true, measured, pictures }),
+      ...await widgetFindings(p, chrome, { filled: tabs, changes, screens, pictures }),
+    ]
+    const r = await processFindings(p, chrome && p.manifest.ui ? look : null, !!filled)
+    measured.start_ms = r.start
+    return r
   } catch (e) {
     return { findings: [{ rule: 'no_start', text: e.message }], answer: null }
   } finally {
@@ -80,7 +91,7 @@ export function checkFiles(ids, { pluginsDir = join(ROOT, 'plugins'), debt = rea
   return failed
 }
 
-async function eachRun(ids, { bundle, screen = true }, then) {
+async function eachRun(ids, { bundle, screen = true, code = !bundle, filled }, then) {
   const bin = screen && findChrome()
   if (screen && !bin) console.log('No Chrome on this computer: the screens are not opened. Set CHROME to its program to open them.')
   const chrome = bin ? await openChrome(bin) : null
@@ -88,27 +99,35 @@ async function eachRun(ids, { bundle, screen = true }, then) {
     for (const id of ids) {
       const m = manifestOf(join(ROOT, 'plugins'), id)
       const went = []
-      const { findings, answer } = await runFindings(id, { bundle, chrome, went })
+      const { findings, answer } = await runFindings(id, { bundle, chrome, went, filled })
       // Without an answer nothing was looked at beyond the start.
-      await then(m, [...staticFindings(join(ROOT, 'plugins', id), m), ...findings], answer ? ['files', 'process', ...(chrome && m.ui ? ['screen'] : [])] : ['files', 'process'], answer)
+      const seen = answer ? ['files', 'process', ...(chrome && m.ui ? ['screen'] : [])] : ['files', 'process']
+      if (code && answer) { findings.push(...(await codeFindings(join(ROOT, 'plugins', id))).findings); seen.push('code') }
+      await then(m, [...staticFindings(join(ROOT, 'plugins', id), m), ...findings], seen, answer)
       if (went.length) console.log(`[places] ${id}: ${[...new Set(went)].join(', ')}`)
     }
   } finally { await chrome?.stop() }
 }
 
-export async function check(ids, { run, bundle, screen, debt = readDebt() } = {}) {
+/** `run` builds and opens it, `code` is only its tests and clippy, `bundle` runs what was packaged. */
+export async function check(ids, { run, bundle, screen, code, data, debt = readDebt() } = {}) {
   let failed = 0
-  if (!run && !bundle) failed = checkFiles(ids, { debt })
-  else await eachRun(ids, { bundle, screen }, (m, findings, seen) => { if (report(m, findings, seen, debt)) failed++ })
+  if (run || bundle) await eachRun(ids, { bundle, screen, filled: data, ...(code === false && { code }) }, (m, findings, seen) => { if (report(m, findings, seen, debt)) failed++ })
+  else if (code) {
+    for (const id of ids) {
+      const dir = join(ROOT, 'plugins', id), m = manifestOf(join(ROOT, 'plugins'), id)
+      if (report(m, [...staticFindings(dir, m), ...(await codeFindings(dir)).findings], ['files', 'code'], debt)) failed++
+    }
+  } else failed = checkFiles(ids, { debt })
   for (const id of ids) { const note = evalNote(id); if (note) console.log(`[note] ${id}: ${note}`) }
   return failed ? 1 : 0
 }
 
 /** Writes the numbers of today. More than the list says goes in only with `allowMore`. */
-export async function pay(ids, { allowMore, screen } = {}) {
+export async function pay(ids, { allowMore, screen, code } = {}) {
   const debt = readDebt()
   let refused = 0
-  await eachRun(ids, { screen }, (m, findings, seen, answer) => {
+  await eachRun(ids, { screen, ...(code === false && { code }) }, (m, findings, seen, answer) => {
     if (m.harness) { delete debt[m.id]; console.log(`${m.id}: keeps the contract, no debt`); return }
     if (!answer) { refused++; console.log(`${m.id}: did not start, nothing written\n  ${findings.find((f) => f.rule === 'no_start').text}`); return }
     const { over } = judge(m, findings, seen, debt)

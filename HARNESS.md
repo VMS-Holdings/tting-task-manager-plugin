@@ -19,10 +19,11 @@ each stage, and the ones that know the field of the plugin's `category`. Use the
 | Stage | Do | Over when |
 |---|---|---|
 | Plan | Write down who does which task today, the first case the plugin solves from start to end, and what it leaves out. Read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md) for what other plugins already keep. Then decide [which app](#which-app) it is for, list what it stores, and [which widgets](#widgets) sum that up | Someone else can say from it what the first screen and each widget show |
-| Build | `new <id> --apps … --name "…" --category …`, then replace the example part by part | `cargo test` passes, `check <id>` is quiet |
+| Build | `new <id> --apps … --name "…" --category …`, then replace the example part by part, along [A good plugin](#a-good-plugin) | `check <id> --code` is quiet: the files, the tests and clippy |
 | Try in the app | `dev <id>`: work with the plugin attached to tting-os | The first case works by hand, and again by asking the assistant only. Each widget is on the desktop and right at every size |
+| Show | The page, the notes in `CHANGELOG.md` (see [The page and the words](#the-page-and-the-words)), then `film <id>` with the `plugin-short` skill: [the video](#the-video) of the page | You have looked at the sheet of every language and would stop at the first picture yourself |
 | Evaluate | `check <id> --run`, `eval <id>`, then look at each `bad`, `part` and `person` mark yourself | Nothing is `bad`, and what stays `part` has its reason in the pull request |
-| Release | The plugin's page with its video, the notes in `CHANGELOG.md`, `npm run check`, a pull request | A person has looked at it and merged. Merging releases |
+| Release | `npm run check`, a pull request | A person has looked at it and merged. Merging releases |
 | Maintain | See [Maintaining](#maintaining) | |
 
 A plugin that takes its shape from an existing service starts with the `create-to-plugin` skill instead of `new`. It copies the
@@ -84,7 +85,8 @@ the app takes 8.
 - `init` comes with `route: { widget, compact }`. `compact` is the size of one cell: show the one number or word that answers.
 - The app draws the card and the title. Leave `html` and `body` transparent.
 - Pressing something opens the plugin: `post({ kind: 'go', route: { screen: 'plugin', key: '<id>' } })`.
-- Say what an empty storage means, and give `start` a `reload`, so that it follows what the person and the assistant change.
+- Say what an empty storage means, and give `start` a `reload`, so that it follows what the assistant changes. The app does not tell a
+  widget what the person changes in the plugin's own window: ask a cheap method for it every few seconds.
 
 `ui/widget.*` of `plugins/hello` is one to start from.
 
@@ -183,16 +185,26 @@ and `check --run` on them. When three plugins needed the same helper, move it in
 
 ### The checks
 
-`check` reads the files, `check --run` also runs the plugin on an empty storage, without a model and with a browser that opens its
-screen. Pull requests run both, and `npm run check` runs the first on every plugin.
+`check` reads the files. `check --code` also runs the tests of the plugin and clippy. `check --run` does all of it and runs the plugin on
+an empty storage, without a model and with a browser that opens its screens, empty and with the sample, in both themes, at the size of
+its window and 480 px wide. Pull requests run everything on the plugins they change, and `npm run check` reads the files of every plugin.
 
 | Seen in | Rules |
 |---|---|
-| The files | `no_app` · `no_apps` · `no_widget` · `no_short` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `example_left` |
-| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `stays` · `noise` · `unreached` (a table without tools) · `not_a_tool` (given to other plugins) |
-| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` · `widget_cut` |
+| The files | `no_app` · `no_apps` · `no_widget` · `no_short` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `browser_dialog` · `moves_all` · `moves_on` · `no_page` · `untold` · `no_tests` · `example_left` |
+| The code | `test_fails` · `lint` |
+| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `slow_start` · `stays` · `noise` · `unreached` (a table without tools) · `not_a_tool` (given to other plugins) |
+| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` · `faint` · `sideways` · `small` · `no_focus` · `raw_value` · `slow_call` · `slow_screen` · `restless` · `widget_cut` |
 
 `no_apps`, `no_widget`, `no_short`, `unreached`, `not_a_tool` and `widget_cut` came with version 2 of the contract.
+
+What is measured stops a change only where it is wrong for certain: text with a contrast under 2.5:1, which is paler than any color of the
+app on any of its surfaces; a page wider than its window; a button under 24 px right beside another (a side given in % in its `style` is not
+measured: it is what the bar of a chart says); a call of the screen over 1 second, a start or a first screen over 3; more than 5 calls in
+2.5 seconds with nobody at it. Everything above that is a question of `eval`.
+
+A plugin that has no `sample.load` or a call like it is looked at empty only. Give it a folder with a storage of made-up data:
+`check <id> --run --data <folder>`, and the same for `eval`. The folder is copied, and stays out of the repository.
 
 With `--run` the check goes to each tab, presses one button of each kind there, and lets the app lead back and forward each time the
 plugin has told another place. It lists the ways it went under `[places]`, with the presses that changed most of the screen and told
@@ -205,6 +217,106 @@ and add the case to `scripts/test/harness.test.mjs`.
 Plugins from before the contract are in `harness/debt.json` with what they lack, as a number for each rule. The checks stop a
 change that makes a number larger. After making one smaller, run `debt <id>`. When none is left, add `"harness": 1`, or `2` when it
 keeps the rest too: from then on the plugin has no debt. `drift` shows how far the common files of each plugin are from the kit.
+
+## A good plugin
+
+The contract lets a plugin work with the app. This is what makes it good to look at, to use and to keep. It comes from role skills of
+the app, which also say how to get there: read the ones named at each part before you begin with it. On the right is what notices when a
+line does not hold: a `rule` of `check`, or a *question* of `eval`.
+
+### Design
+
+Skill: `design-checks`.
+
+| What holds | Noticed by |
+|---|---|
+| A widget answers its question at a glance, in the size of one cell too, on the card of either theme | *widget_answers* · `widget_cut` · `faint` |
+| For each screen it is written down, with real content, what a person sees first, what they compare and what they press. The layout follows from that. One action is filled, the others are quieter and still look like buttons | *one_thing_first* · *content_decides* |
+| Titles, lists and buttons share one left edge. What belongs together is closer (8 to 12 px) than the next group (16 to 24 px). A box is only around what is opened, moved or removed by itself | *grouped* |
+| All screens use the same few sizes: text from 12 to 20 px, controls 32, 36 or 40 px high, one corner for each kind of element, a shadow only on what floats. What is pressed has 24 px on each side at least | *one_family* · `small` |
+| Colors are the app's variables: `--ink` and `--ink2` for what is read, `--ink3` only for a hint a person can miss, `--accent` for the main action and what is chosen. A color of your own has a value for each theme. No state is told by its color alone | *color_means* · *both_themes* · `faint` |
+| It holds with a very long name, the largest number, no entry, one and very many, and in a window of 480 px. Text in a row has `min-width: 0` and a limit of lines, and only a table or a board scrolls sideways, in its own box | *holds_content* · `sideways` |
+| Something moves only when the person has to notice it. The property that changes is named, 200 ms are enough, and `prefers-reduced-motion` switches it off | `moves_all` · `moves_on` |
+| Every text, icon, badge and line says something that is needed there. A sentence that explains the screen is none of them | *nothing_idle* |
+
+### Use
+
+Skills: `design-checks`, `scenario-playback`; for a model and for data about people `agent-eval` and `personal-data-review`.
+
+| What holds | Noticed by |
+|---|---|
+| Who opens it for the first time sees what will be here and one way to start, and gets through the first case without help | *first_case* · *empty_state* · `screen_blank` |
+| A press shows something at once. What may take longer than 0.3 s shows that it is working, and a second press does not run it twice | *waiting* |
+| A failure says what happened and what to do next, and what was typed is still there | *failure* · `screen_error` |
+| What can be taken back has an undo and no question. A question comes only before what cannot, with `confirmAsk`: `alert`, `confirm` and `prompt` of the browser do nothing in the app | *undo* · *ask_before_loss* · `browser_dialog` |
+| A button names what happens when it is pressed, with one word for one action everywhere. One that cannot be pressed now says why | *button_words* · *why_not* |
+| The result shows where the person is looking, and their filter, place and scroll position stay | *shows_result* · `stale` |
+| The first case works with the keyboard alone: the focus is always seen, Escape closes a dialog, and the focus goes back to the button that opened it | *by_keyboard* · `no_focus` |
+| Dates, amounts, states and empty values are written as a person writes them | `raw_value` · `screen_key` |
+| The assistant gets through the first case with the tools alone, and reads and changes everything the person can. A card says exactly what will change, and a refusal says what to send instead | *reach* · *reach_all* · `unreached` · *card_says_what* · *tool_errors* · *left_out_true* |
+| The person knows what is sent to a model and what it made. Code checks an answer against its source, the person sees it before it is saved, and without the model they can go on | *says_ai* · *checks_ai* · *without_ai* · *outside_text* |
+| Only what is used about people is stored, and nothing about them leaves the computer before the person knows | *only_needed* · *leaves_computer* · *hidden_from_assistant* · `open_secret` |
+
+### Code
+
+Skill: `pr-workflow`.
+
+| What holds | Noticed by |
+|---|---|
+| A failure stays a failure up to the screen. `unwrap_or_default()` on what the storage or the network answers, or an empty `catch`, turns it into "there is nothing" | *errors_kept* |
+| What belongs together is written in one transaction. It is settled what a second call, and an answer that comes late, do to the same data | *writes_whole* |
+| What comes in from the screen, the assistant, a file or the network is checked for length, range and type where it comes in. Values go into SQL as parameters | *input_checked* |
+| A rule, a limit or a calculation stands in one place, and the screen takes it from the server. What every plugin does is in `kit/` | *rule_once* · `kit_core` |
+| Each calculation, date rule and approval has a test. Change the rule on purpose, see the test fail and put the rule back: a test that still passes does not test it | *tests_catch* · `no_tests` · `test_fails` |
+| A migration only adds, and what the version before stored still opens | *old_data* |
+| `cargo clippy` says nothing. Names and comments say what the code does now, and what nothing uses is gone | *reads_well* · `lint` |
+
+### Speed
+
+| What holds | Noticed by |
+|---|---|
+| The answer to `activate` and the first screen wait for the disk only. The network, a model and what counts everything come after | *quick_first* · `slow_start` · `slow_screen` |
+| A list reads a part with a limit, through an index. Try it with ten thousand entries | *many_entries* · `slow_call` |
+| What takes longer than a second runs apart from the call, says how far it is, and ends when the person stops it or the app closes | *long_work_apart* · `stays` |
+| With nobody at it, a plugin does nothing. The app tells it when data changed, and a timer stops when the screen is hidden | *quiet_idle* · `restless` |
+
+### The page and the words
+
+Skills: `copy-with-evidence`, `writing`.
+
+| What holds | Noticed by |
+|---|---|
+| Name and description say who does which task with it. From the list alone a person can tell whether it is for them | *who_and_what* |
+| The page names what has to be there before it works (every program in `permissions.run`, an account, a key, something to pay for, a country), what works without it, and what leaves the computer | *before_install* · `untold` |
+| Every promise and number has its ground in the plugin and its condition beside it. The page also says what the plugin does not do where a person would expect it | *page_true* · *promise_backed* · *limits_said* |
+| Pictures and steps follow one case with made-up data from its start to its result, in the words of the screen | *one_case_shown* · `no_page` |
+| Someone outside the trade of software understands each text at the first reading. One thing has one name on the screen, in the settings, on the cards and on the page. The Korean texts are written in Korean and not translated | *plain_words* · *same_word* · *natural_ko* · *says_something* |
+| The notes of a version say what changes for the person who uses it | *notes_for_person* |
+
+### The video
+
+Skill: `plugin-short` of this repository.
+
+The page opens with a vertical video of the first case, 25 seconds at most and without sound. It is not edited: `film <id>` does the
+`steps` of the page on the real screen, once for each language, and puts `short.title` in front. So it gets better by changing the
+line, the steps, the sample data or the screen, and it is filmed again when one of them changes.
+
+```bash
+npm run harness -- film <id> --lang ko     # one language, until it is right
+npm run harness -- film <id> --keep        # all seven, on the same sample data
+```
+
+Without `--keep` the sample data is made anew. Leave it out when a step saves something: the next video would begin with it.
+
+| What holds | Noticed by |
+|---|---|
+| The line says what the reader gets, and is read at once over a screen that is already filled, in every language | *short_line* · *opens_well* · `no_short` |
+| The steps go from what the person puts in to the result, and each result is inside the picture | *result_seen* |
+| It is followed without sound: the title fits what is done under it, and no step looks like the one before | *followed_silent* |
+| Everything in it is the plugin at work on made-up data, with no failure and no waiting | *shows_true* |
+
+`film` writes a sheet of every video next to it in `dist/about/<id>/`. Look at each one, then let `eval` look: it gets a picture for each
+second in Korean and English, and the first picture of all seven.
 
 ## Attached to the app
 
@@ -225,12 +337,25 @@ at it. What the assistant could not find on the screen has no name; what it coul
 
 ## Evaluation
 
-`eval <id>` asks the questions in `harness/criteria.json` with the role skills as the measure: five skills for every plugin, and
-the ones of its category. A model marks each question `good`, `part` or `bad` and quotes the place that decides it. Code looks up
-the quote and counts the score. A mark whose quote is not there, and a question the evidence cannot settle, becomes `person`.
+`eval <id>` asks the questions in `harness/criteria.json` with the role skills as the measure. Every plugin gets ten groups, and one or
+two more for the field of its category:
 
-It needs `claude` signed in and a checkout of the app next to this repository (or `--skills <its apps/skills>`). It spends 3 dollars
-at most; set `--budget` and `--model` to change that.
+| Area | What the judge sees |
+|---|---|
+| design | pictures of the screens (empty and with data, light, dark and 480 px wide) and of the widgets, what was measured, the style sheets |
+| use | the same pictures, what can be pressed on each screen, the code of the screen, the texts |
+| assistant · ai · personal data | the tools and their cards, the server, the manifest, the tables, the texts |
+| code | the server, the screen, the tables and the tests, in up to four calls, with the results of the tests and clippy |
+| speed | how long the start, the screens and each call took, the tables, the server and the screen |
+| words · page | the texts, the page, the notes of the version, and for the page the manifest, the tools, the server and the pictures |
+| video | a picture for each second of it, how it begins in every language, the page. Without a video its questions stay open as `person` |
+| field | what the skills of the category ask about |
+
+A model marks each question `good`, `part` or `bad` and quotes the place that decides it. Code looks up the quote and counts the score. A
+mark whose quote is not there, and a question the evidence cannot settle, becomes `person`.
+
+It needs `claude` signed in, Chrome, Rust, and a checkout of the app next to this repository (or `--skills <its apps/skills>`). It spends
+5 dollars at most; set `--budget` and `--model` to change that.
 
 The result is `plugins/<id>/EVAL.json`: version, score, and for each question the mark, the place and the reason. Commit it. It
 stays out of the bundle. A model's marks are a list of places to look at, not a measured quality: go through them, write your own
@@ -240,8 +365,8 @@ criteria are not compared. A low score does not stop a pull request; the person 
 ## Publishing
 
 **As an official plugin.** Open a pull request here. After the merge it is built, signed and listed for everyone, with the apps it
-is for. Its page opens with a short video of the first case: `scripts/about/make.mjs` films it from the `steps` of the page, and
-the `plugin-short` skill says what makes it worth watching.
+is for. Then `node scripts/about/make.mjs <id>` takes the pictures and the video of the released version, and
+`node scripts/about/publish.mjs <id>` puts the page into the app: "The plugin's page" in the [README](./README.md).
 
 **From your own repository.** Fork this one, or make one with the same layout, and add its GitHub address in the app. It may be
 private, and it needs no signature. The app shows where a plugin comes from before it installs it, and keeps one installation for an

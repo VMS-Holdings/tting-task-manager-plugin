@@ -1,25 +1,28 @@
 // The harness on plugins that are broken on purpose: each check has to see what it is there for, and leave a sound plugin alone.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
-import { BUNDLE_ALLOW, CATEGORIES, ROOT, readJson, walk } from '../lib.mjs'
+import { BUNDLE_ALLOW, CATEGORIES, ROOT, languages, readJson, walk } from '../lib.mjs'
 import { report } from '../harness/check.mjs'
-import { answerFindings, dataFindings, processFindings } from '../harness/contract.mjs'
+import { codeFindings, lints } from '../harness/code.mjs'
+import { SLOW_START_MS, answerFindings, dataFindings, processFindings } from '../harness/contract.mjs'
 import { judge, readDebt, writeDebt } from '../harness/debt.mjs'
 import { portOf, setAttached, stageOf } from '../harness/dev.mjs'
 import { drift, shared, sync } from '../harness/drift.mjs'
-import { criteria, evidence, groupsFor, promptOf, roles, score, settle } from '../harness/evaluate.mjs'
+import { choose, criteria, evidence, groupsFor, joined, keyOf, partsOf, promptOf, roles, score, settle, unseen } from '../harness/evaluate.mjs'
+import { FAINT, NARROW, SMALL, styleCounts } from '../harness/look.mjs'
 import { makePlugin } from '../harness/new.mjs'
-import { startPlugin } from '../harness/proc.mjs'
+import { quickest, startPlugin } from '../harness/proc.mjs'
 import { RULES, count } from '../harness/rules.mjs'
-import { findChrome, openChrome, screenFindings, widgetFindings } from '../harness/screen.mjs'
+import { MOST_IDLE, SLOW_CALL_MS, SLOW_SCREEN_MS, findChrome, openChrome, screenFindings, widgetFindings } from '../harness/screen.mjs'
 import { calledMethods } from '../harness/source.mjs'
 import { copyFiles } from '../harness/stage.mjs'
 import { KIT_CORE, KIT_PLACE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
+import { film, outOfDate, videoPictures } from '../harness/video.mjs'
 import { verifyPlugin } from '../verify-plugin.mjs'
 
 const scratch = (t) => { const d = mkdtempSync(join(tmpdir(), 'harness-test-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d }
@@ -48,6 +51,65 @@ test('the files of a screen: what is sound, or cannot be told, is left alone', (
     "h('li', { onclick: go }, h('button', { onclick: go }, t('open')))",
   ]) assert.deepEqual(inSource(src), [], src)
   assert.deepEqual(calledMethods("call('state'); call('add', { a: 1 }); call('make.' + x); // call('old')\nother.call('no')"), ['state', 'add'])
+})
+
+test('the files: dialogs of the browser, motion, the page and the tests', (t) => {
+  const found = (files, m = {}) => {
+    const dir = scratch(t)
+    put(dir, { 'about/about.json': '{}', 'about/en.json': '{"need":"Needs FFmpeg."}', 'locales/en.json': '{"description":"Uses git."}', 'src/tests.rs': '#[test]\nfn a() {}', ...files })
+    return rulesOf(staticFindings(dir, { id: 'x', apps: { 'tting-os': '0.1.0' }, ...m }))
+  }
+  const calm = '@media (prefers-reduced-motion: reduce) { * { animation: none } }'
+  assert.deepEqual(found({}), [])
+  assert.deepEqual(found({ 'ui/a.js': "if (confirm('Sure?')) go()" }), ['browser_dialog'])
+  assert.deepEqual(found({ 'ui/a.js': 'window.alert(1)' }), ['browser_dialog'])
+  assert.deepEqual(found({ 'ui/a.js': "card.confirm(); // alert(1)\nconst x = 'prompt(1)'" }), [])
+  assert.deepEqual(found({ 'ui/a.js': 'const confirm = (x) => ask(x)', 'ui/b.js': 'confirm(1)' }), [], 'one of its own by that name')
+  assert.deepEqual(found({ 'ui/a.css': `.a { transition: all .2s } ${calm}` }), ['moves_all'])
+  assert.deepEqual(found({ 'ui/a.css': '.a { transition: color .2s }' }), ['moves_on'])
+  assert.deepEqual(found({ 'ui/a.css': '.a { transition: color .2s }', 'ui/b.css': calm }), [])
+  assert.deepEqual(found({ 'ui/a.css': '/* transition: all 1s */ .a { transition: none; --transition: all 1s }' }), [])
+  assert.deepEqual(found({}, { permissions: { run: ['ffmpeg', 'git'] } }), [], 'the page says one and the description the other')
+  assert.deepEqual(found({}, { permissions: { run: ['ffmpeg', 'uv'] } }), ['untold'])
+  assert.deepEqual(found({ 'src/tests.rs': 'fn a() {}' }), ['no_tests'])
+  assert.deepEqual(found({ 'src/tests.rs': '', 'tests/a.rs': '#[tokio::test]\nasync fn a() {}' }), [])
+  const bare = scratch(t)
+  assert.deepEqual(rulesOf(staticFindings(bare, { id: 'x', apps: { 'tting-os': '0.1.0' } })), ['no_page'])
+})
+
+test('clippy: once for each place, and only what is the plugin\'s own', () => {
+  const says = (code, file, level = 'warning') => JSON.stringify({ reason: 'compiler-message', message: { level, message: 'text', code: code && { code }, spans: [{ is_primary: true, file_name: file, line_start: 7 }] } })
+  const out = [says('clippy::needless_return', 'src/a.rs'), says('clippy::needless_return', 'src/a.rs'), says('dead_code', 'src/a.rs'), says('clippy::x', '../../kit/rust/src/lib.rs'), says('clippy::x', '/home/me/.cargo/a.rs'), says(null, 'src/a.rs'), says('E0308', 'src\\b.rs', 'error'), '{"reason":"build-finished"}', 'not json'].join('\n')
+  assert.deepEqual(lints(out).map((l) => `${l.lint} ${l.file}:${l.line}`), ['needless_return src/a.rs:7', 'dead_code src/a.rs:7', 'E0308 src/b.rs:7'])
+})
+
+test('the code of a server: its tests, clippy, and what is measured outside the tests', { skip: spawnSync('cargo', ['clippy', '--version']).status !== 0 && 'no clippy here' }, async (t) => {
+  const at = scratch(t)
+  put(at, {
+    'Cargo.toml': '[package]\nname = "harness_probe"\nversion = "0.1.0"\nedition = "2024"\n[workspace]\n',
+    'Cargo.lock': 'version = 4\n\n[[package]]\nname = "harness_probe"\nversion = "0.1.0"\n',
+    'src/main.rs': `fn main() {
+    println!("{}", first("1"));
+}
+fn first(s: &str) -> i32 {
+    return s.parse().unwrap();
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn works() {
+        assert_eq!(super::first("1"), "1".parse().unwrap());
+    }
+    #[test]
+    fn breaks() {
+        assert_eq!(super::first("1"), 2);
+    }
+}
+`,
+  })
+  const { findings, measured } = await codeFindings(at)
+  assert.deepEqual(findings.map((f) => `${f.rule} ${f.line ?? ''} ${f.text.split(':')[0]}`), ['test_fails  tests', 'lint 5 needless_return'])
+  assert.deepEqual(measured, { tests_passed: 1, tests_failed: 1, functions_over_100_lines: [], unwrap_outside_tests: ['src/main.rs:5'], lines: 7, largest_files: ['src/main.rs 7'], sql_put_together: [] })
 })
 
 const SOUND = {
@@ -121,7 +183,9 @@ const methods = {
   config_changed: () => ({ result: null }),
   dispose: () => { if (broken !== 'stays') process.exit(0); return { result: null } },
 }
-createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); if (m.id != null) out(m.id, methods[m.method]?.(m.params) ?? no) }).on('close', () => process.exit(0))
+const late = (m) => (broken === 'slow_start' && m.method === 'activate') || (broken === 'slow' && m.params?.method === 'state') ? 3200 : 0
+const say = (m) => out(m.id, methods[m.method]?.(m.params) ?? no)
+createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); if (m.id == null) return; if (late(m)) setTimeout(say, late(m), m); else say(m) }).on('close', () => process.exit(0))
 `
 function fake(dir, broken, files = {}) {
   put(dir, {
@@ -137,7 +201,8 @@ test('the manifest: an icon and a window for every plugin with a screen', (t) =>
   const dir = scratch(t)
   const app = { icon: 'coffee', tile: 'teal', dock: true, window: { width: 900, height: 640 }, widgets: [{ id: 'now' }] }
   const found = (m) => rulesOf(staticFindings(dir, { id: 'x', ui: 'ui/index.html', app, apps: { 'tting-os': '0.1.0' }, ...m }))
-  assert.deepEqual(found({}), ['no_short'])
+  assert.deepEqual(found({}), ['no_page', 'no_short'])
+  assert.deepEqual(found({ harness: 2, id: 'hello' }), ['kit_core', 'no_short'], 'said once')
   put(dir, { 'about/about.json': '{ "steps": [{ "image": "a" }] }' })
   assert.deepEqual(found({}), ['no_short'])
   put(dir, { 'about/about.json': '{ "steps": [{ "image": "a" }], "short": { "title": "$t:short.title" } }' })
@@ -172,7 +237,7 @@ test('the manifest: an icon and a window for every plugin with a screen', (t) =>
 })
 
 test('the process: a sound plugin, and each way to break it', unix, async (t) => {
-  for (const broken of ['', 'no_start', 'noise', 'mcp_down', 'mcp_asks', 'takes_unknown', 'runs_unasked', 'sample_fails', 'deaf', 'stays', 'unreached']) {
+  for (const broken of ['', 'no_start', 'noise', 'mcp_down', 'mcp_asks', 'takes_unknown', 'runs_unasked', 'sample_fails', 'slow_start', 'deaf', 'stays', 'unreached']) {
     const at = scratch(t)
     mkdirSync(join(at, 'data'))
     const p = await startPlugin(fake(join(at, 'plugin'), broken), join(at, 'data'))
@@ -214,6 +279,12 @@ test('a widget, at its size in every language', { skip: (process.platform === 'w
     assert.match((await look(draw('<style>body{background:#fff}</style>Add')))[0].text, /paints a ground of its own/)
     assert.deepEqual(rulesOf(await look(draw('list.gone'))), ['screen_key'])
     assert.deepEqual(rulesOf(await look(draw('<button>Add</button>'), { changes: true })), ['stale'])
+    const pictures = []
+    const themed = (dark) => page('<button style="border:0;background:none">Add</button>', `addEventListener('message', (e) => { const dark = e.data?.theme === 'dark'; document.documentElement.style.setProperty('--panel', dark ? '#201e1c' : '#fff'); document.querySelector('button').style.color = dark ? '${dark}' : '#2c2a28' })`)
+    assert.deepEqual(await look(themed('#eae8e6'), { filled: true, pictures }), [], 'light on the dark card')
+    assert.deepEqual(pictures.map((p) => p.name), ['with data, the widget "now" (2 by 1), light theme', 'with data, the widget "now" (2 by 1), dark theme'])
+    assert.ok(pictures.every((p) => p.png.startsWith('iVBOR') && p.lines.includes('Add')))
+    assert.match((await look(themed('#2c2a28')))[0].text, /"Add" has a contrast of 1\.\d in the dark theme/)
   } finally { await chrome.stop() }
 })
 
@@ -244,6 +315,74 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
     assert.deepEqual(rulesOf(await look(page('', `${add}; ${asks}; setInterval(() => ask('rev'), 300)`), { changes: true })), ['stale'])
     assert.deepEqual(await look(page('', `${add}; ${listens}; setInterval(() => ask('rev'), 300)`), { changes: true }), [])
   } finally { await chrome.stop() }
+})
+
+test('how a screen looks and how fast it is: what can be measured', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
+  const chrome = await openChrome()
+  const look = async (body, script = '', broken = '') => {
+    const at = scratch(t)
+    mkdirSync(join(at, 'data'))
+    // As in every plugin, the theme comes with `init` and changes while it is open.
+    const html = `<!doctype html><html><head><style id="tokens"></style><style>body { margin: 0; background: var(--bg); color: var(--ink); font: 14px sans-serif }</style></head><body><main></main><script>
+      const ask = (method) => parent.postMessage({ kind: 'call', seq: 1, method }, '*')
+      addEventListener('message', ({ data: m }) => {
+        if (m?.tokens_css) { document.getElementById('tokens').textContent = m.tokens_css; document.documentElement.dataset.theme = m.theme }
+        if (m?.kind === 'init') { document.querySelector('main').innerHTML = ${JSON.stringify(body).replace(/</g, '\\u003c')}; ${script} }
+      })
+      parent.postMessage({ kind: 'ready' }, '*')
+    </script></body></html>`
+    const p = await startPlugin(fake(join(at, 'plugin'), broken, { 'ui/index.html': html, 'locales/en.json': '{"name":"X"}' }), join(at, 'data'))
+    const measured = {}, pictures = []
+    try { return { found: await screenFindings(p, chrome, { look: true, measured, pictures }), measured, pictures } } finally { p.kill(); await p.exit }
+  }
+  try {
+    // Beside each other: what a rule is there for, and what looks like it and is sound.
+    const sound = await look(`
+      <p>Something to read, and <span style="color:var(--ink3)">a hint</span></p>
+      <button disabled style="color:#ddd;background:#fff">Not now</button><span aria-hidden="true" style="color:var(--bg)">x</span>
+      <div style="background-image:linear-gradient(#000,#333)"><span style="color:#fff">On a picture</span></div>
+      <div style="overflow-x:auto"><div style="width:2000px">A table in its own box</div></div>
+      <p><button style="width:14px;height:14px;padding:0" aria-label="Far away"></button></p>
+      <div style="display:flex;height:40px"><button style="width:1%;padding:0;border:0" aria-label="A short voyage"></button><button style="width:1%;padding:0;border:0" aria-label="The next"></button></div>
+      <p><button>Save</button> <a href="#a" style="outline:none;color:inherit" onfocus="this.style.textDecoration='line-through'" onblur="this.style.textDecoration=''">Shows it its own way</a></p>
+      <code>2026-12-31T10:00:00Z</code> <span>31 December, 10:00. Nothing is undefined here.</span>`, "ask('state'); setInterval(() => ask('rev'), 1000)")
+    assert.deepEqual(sound.found, [])
+    assert.deepEqual(sound.pictures.map((x) => x.name), ['the first screen, light theme', 'the first screen, dark theme', 'the first screen, 480 px wide'])
+    assert.ok(sound.pictures.every((x) => Buffer.from(x.png, 'base64').subarray(1, 4).toString() === 'PNG' && x.lines.length))
+    assert.ok(new Set(sound.pictures.map((x) => x.png)).size === 3, 'three looks')
+    assert.deepEqual(sound.measured.screen.pale_texts, ['<span> "a hint" 3.0 light', '<span> "a hint" 3.6 dark'], 'pale, and the app itself has it')
+    assert.ok(Number.isInteger(sound.measured.screen.first_screen_ms) && sound.measured.screen.slowest_calls.some((c) => c.method === 'state'))
+    const tiny = (name) => `<button class="x" style="width:14px;height:14px;padding:0;border:0" aria-label="${name}"></button>`
+    const broken = await look(`
+      <p class="note" style="color:#222">Black in the dark</p><p class="note" style="color:#222">And again</p>
+      <p style="color:var(--ink2);opacity:.4">Hardly there</p>
+      <div class="row" style="width:900px">A row</div>${tiny('One')}${tiny('Two')}
+      <div style="display:grid"><button class="bar" style="width:20%;height:12px;padding:0;border:0" aria-label="A low bar"></button><button class="bar" style="width:20%;height:12px;padding:0;border:0" aria-label="The next"></button></div>
+      <p><button class="flat" style="outline:none">Save</button></p>
+      <p>Last read 2026-12-31T10:00:00Z</p><p>Last read 2026-12-30T09:00:00Z</p><p>undefined</p>`, "setInterval(() => ask('rev'), 200)")
+    assert.deepEqual(broken.found.map((f) => `${f.rule}: ${f.text.replace(/server \d+ times/, 'server N times').replace(/(contrast of \d)\.\d/, '$1')}`).sort(), [
+      'faint: <p class="note"> "Black in the dark" has a contrast of 1 in the dark theme',
+      'faint: <p> "Hardly there" has a contrast of 1 in the light theme',
+      'faint: <p> "Hardly there" has a contrast of 2 in the dark theme',
+      'no_focus: <button class="flat"> "Save" looks the same with the focus on it',
+      'raw_value: the screen shows "Last read 2026-12-31T10:00:00Z"',
+      'raw_value: the screen shows "undefined"',
+      'restless: the open screen asks its server N times in 2.5 s with nobody touching it: rev',
+      'sideways: the first screen is 420 px wider than a window of 480 px: <div class="row">',
+      'small: <button class="bar"> "A low bar" is 256×12 px, right beside "The next"',
+      'small: <button class="x"> "One" is 14×14 px, right beside "Two"',
+    ])
+    const slow = await look('<p>Something to read</p>', "ask('state')", 'slow')
+    assert.deepEqual(rulesOf(slow.found), ['slow_call', 'slow_screen'])
+  } finally { await chrome.stop() }
+})
+
+test('what is slow is measured again, so that a busy computer does not count', async () => {
+  const of = async (first, ...more) => { const left = [...more]; const ms = await quickest(first, 1000, async () => left.shift()); return [ms, left.length] }
+  assert.deepEqual(await of(900, 1), [900, 1], 'quick enough: once')
+  assert.deepEqual(await of(4000, 20.4, 1), [20, 1])
+  assert.deepEqual(await of(4000, 3000, 3500), [3000, 0], 'slow each time')
+  assert.deepEqual(await of(4000, -3, 1), [0, 1])
 })
 
 test('places: the app leads back and forward through a plugin', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
@@ -444,6 +583,13 @@ test('the list, the document and the checks name the same rules', () => {
   const dir = join(ROOT, 'scripts/harness')
   const used = new Set(readdirSync(dir).flatMap((f) => [...readFileSync(join(dir, f), 'utf8').matchAll(/(?:add\('|push\(\['|rule: ')([a-z_]+)'/g)].map((m) => m[1])))
   for (const rule of used) assert.ok(RULES[rule], `${rule} is found and not in rules.mjs`)
+  // "A good plugin" says for each line what notices it. Every question asked of all plugins is there, and no other one.
+  const asked = criteria().always.flatMap((g) => g.criteria.map((c) => c.id)).sort()
+  const rows = doc.split('\n## A good plugin\n')[1].split('\n## ')[0].split('\n').filter((l) => l.startsWith('|')).join('\n')
+  assert.deepEqual([...rows.matchAll(/\*([a-z_]+)\*/g)].map((m) => m[1]).sort(), asked)
+  const plain = doc.replace(/\s+/g, ' ')
+  for (const said of [`contrast under ${FAINT}:1`, `under ${SMALL} px right beside`, `${NARROW} px wide`, `over ${SLOW_CALL_MS / 1000} second,`, `a first screen over ${SLOW_SCREEN_MS / 1000};`, `more than ${MOST_IDLE} calls in`]) assert.ok(plain.includes(said), `HARNESS.md does not say "${said}"`)
+  assert.equal(SLOW_START_MS, SLOW_SCREEN_MS)
 })
 
 test('new: a plugin under its own name, and what is left of the example', (t) => {
@@ -555,12 +701,15 @@ test('eval: every category has its questions, and each skill is known', () => {
   assert.equal(new Set(ids).size, ids.length, 'an id is used twice')
   assert.deepEqual(Object.keys(r.categories).sort(), [...CATEGORIES].sort())
   const kinds = Object.keys(evidence(join(ROOT, 'plugins/hello'), readJson(join(ROOT, 'plugins/hello/plugin.json')), { answer: {}, screens: [], findings: [] }))
-  for (const g of [...c.always, ...c.field]) for (const k of g.look) assert.ok(kinds.includes(k), `${g.skill} looks at ${k}`)
+  for (const g of [...c.always, ...c.field]) {
+    for (const k of g.look) assert.ok(kinds.includes(k), `${g.skill} looks at ${k}`)
+    assert.ok(g.area && (!g.first || new RegExp(g.first)), `${g.skill} has no area`)
+  }
   for (const [category, skills] of Object.entries(r.categories)) assert.equal(groupsFor(category, c, r).length, c.always.length + skills.length, `${category} names a skill without questions`)
 })
 
 test('eval: a mark needs a quote that is there, and code counts', (t) => {
-  const group = { skill: 's', look: ['server'], criteria: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, weight: id === 'a' ? 3 : 1, asks: `${id}?` })) }
+  const group = { area: 'code', skill: 's', look: ['server'], criteria: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, weight: id === 'a' ? 3 : 1, asks: `${id}?` })) }
   const seen = { server: [['src/a.rs', 'fn one() {}\nfn   two() {\n}']] }
   const rows = settle(group, [
     { id: 'a', mark: 'good', file: 'src/a.rs', quote: 'fn two() {', why: 'x' },
@@ -569,7 +718,7 @@ test('eval: a mark needs a quote that is there, and code counts', (t) => {
     { id: 'd', mark: 'part', file: 'src/a.rs', quote: 'fn one()', why: 'x' },
   ], seen)
   assert.deepEqual(rows.map((r) => [r.mark, r.at]), [['good', 'src/a.rs:2'], ['person', ''], ['none', ''], ['part', 'src/a.rs:1'], ['person', '']])
-  assert.match(rows[1].why, /quote is not in/)
+  assert.match(rows[1].why, /quote is not there: src\/a\.rs/)
   assert.deepEqual(score(rows), { score: 88, counted: 2, needs_person: 2, not_applicable: 1, checked_by_person: 0 })
   rows[0].person = 'bad'
   assert.deepEqual([score(rows).score, score(rows).checked_by_person], [13, 1])
@@ -579,6 +728,78 @@ test('eval: a mark needs a quote that is there, and code counts', (t) => {
   const prompt = promptOf(group, at, seen)
   assert.ok(prompt.includes('the rules') && prompt.includes('- a: a?') && prompt.includes('=== src/a.rs\nfn one()'))
   assert.throws(() => promptOf({ ...group, skill: 'gone' }, at, seen), /SKILL\.md is not there/)
+  // A picture has the lines that can be read in it, and a quote from them.
+  const shown = (file, quote) => settle({ ...group, look: ['pictures'], criteria: group.criteria.slice(0, 1) }, [{ id: 'a', mark: 'good', file, quote, why: 'x' }], { pictures: [['the first screen, dark theme', 'Title\nSave\nSaved on this computer\nDec 31, 2026, 2:21 AM', 'AAAA']] })[0]
+  assert.deepEqual([shown('the first screen, dark theme', 'Save').at, shown('the first screen, dark theme', 'Save').area], ['the first screen, dark theme:2', 'code'])
+  assert.equal(shown('the first screen', 'Saved on this computer').at, 'the first screen, dark theme:3', 'the name was shortened, the line is there')
+  assert.equal(shown('the first screen', 'Save').mark, 'person', 'too short to tell where it is from')
+  assert.equal(shown('the first screen, dark theme', 'Dec 30, 2026, 11:05 PM').mark, 'person')
+  const measured = (o) => keyOf(['measured', JSON.stringify(o)])
+  assert.equal(measured({ start_ms: 1 }), measured({ start_ms: 2 }), 'other figures are no reason to ask again')
+  assert.equal(keyOf(['the first screen', 'at 2:21', 'AAAA']), keyOf(['the first screen', 'at 3:45', 'BBBB']), 'a screen is drawn again each time')
+  assert.notEqual(keyOf(['video ko', 'a', 'AAAA', true]), keyOf(['video ko', 'a', 'BBBB', true]), 'a video is another one when it was filmed again')
+  assert.match(promptOf({ ...group, skill: 'plugin-short' }, at, seen), /short\.title/, 'a skill of this repository')
+  const open = unseen(group, 'There is no video.')
+  assert.deepEqual([open.length, score(open)], [5, { score: null, counted: 0, needs_person: 5, not_applicable: 0, checked_by_person: 0 }])
+  assert.ok(open.every((r) => r.why === 'There is no video.'))
+  assert.notEqual(measured({ start_ms: 1 }), measured({ start_ms: 1, 'with data': {} }), 'another case is')
+  assert.equal(shown('the first screen, dark theme', 'Dec 30, 2026, 11:05 AM').at, 'the first screen, dark theme:4', 'a time is another one each time')
+})
+
+test('eval: what does not fit in one call goes into the next, and the answers are put together', () => {
+  const long = (name, lines, word) => [name, `${word}\n${'x'.repeat(99)}\n`.repeat(lines)]
+  const seen = { server: [long('src/a.rs', 900, 'other'), long('src/b.rs', 900, 'SELECT'), ['src/c.rs', 'SELECT']], ui: [['ui/a.js', 'x']] }
+  const one = partsOf({ look: ['server', 'ui'], first: 'SELECT' }, seen)
+  assert.deepEqual(one.map((p) => p.map(([name]) => name)), [['src/b.rs', 'src/c.rs', 'src/a.rs', 'ui/a.js']], 'without `parts` there is one call, with what matters first')
+  const parts = partsOf({ look: ['server', 'ui'], parts: true }, seen)
+  assert.equal(parts.length, 2)
+  const back = (name) => parts.flat().filter(([n]) => n === name).map(([, text]) => text).join('')
+  for (const [name, text] of [...seen.server, ...seen.ui]) assert.equal(back(name), text, `${name} is there whole`)
+  const huge = partsOf({ look: ['server'], parts: true }, { server: [long('src/a.rs', 9000, 'a'), ['src/b.rs', 'last']] })
+  assert.equal(huge.length, 4)
+  assert.equal(huge.at(-1).at(-1)[0], 'src/b.rs')
+
+  const row = (mark, at = '') => ({ id: 'a', mark, at })
+  const of = (...marks) => joined(marks.map((m, i) => [row(m, `${i}`)]))[0]
+  assert.deepEqual([of('person', 'good').mark, of('good', 'part', 'good').at, of('bad', 'good').mark, of('bad', 'person').mark, of('none', 'person').mark, of('none', 'none').mark], ['good', '1', 'part', 'bad', 'person', 'none'])
+})
+
+test('eval: which pictures the judge gets', () => {
+  const of = (title, places) => places.flatMap((p) => ['light theme', 'dark theme', '480 px wide'].map((look) => ({ name: `${title}, ${p}, ${look}` })))
+  const names = (all) => choose(all).map((p) => p.name)
+  const both = names([...of('empty storage', ['A', 'B']), ...of('with data', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])])
+  assert.equal(both.length, 12)
+  assert.equal(new Set(both).size, 12)
+  assert.deepEqual(both.filter((n) => n.startsWith('empty')), ['empty storage, A, light theme'])
+  assert.deepEqual(names(of('empty storage', ['A'])), ['empty storage, A, light theme', 'empty storage, A, 480 px wide', 'empty storage, A, dark theme'], 'without a sample the empty one is all there is')
+  const widgets = of('with data', ['the widget "a" (1 by 1)', 'the widget "b" (2 by 2)'])
+  assert.deepEqual(names([...of('with data', ['A', 'B', 'C', 'D', 'E', 'F', 'G']), ...widgets]).filter((n) => n.includes('widget')), [widgets[0], widgets[3], widgets[1], widgets[4]].map((p) => p.name), 'they come beside the screens and take no place from them')
+  assert.deepEqual(styleCounts('/* gap: 9px */ .a { font-size: 13px; gap: 8px; border-radius: 6px; color: #fff } .b { font-size: 13px; row-gap: 3px; box-shadow: none }'), { font_sizes: ['13px'], font_weights: [], corners: ['6px'], shadows: 0, gaps: ['8px'], own_colors: 1 })
+})
+
+const ffmpeg = (...args) => spawnSync('ffmpeg', ['-v', 'error', ...args], { encoding: 'utf8' })
+test('the video of a page: what is needed to film it, and what the judge sees of it', { skip: ffmpeg('-version').status !== 0 && 'no ffmpeg here' }, (t) => {
+  const at = scratch(t), [dist, pluginsDir] = [join(at, 'dist'), join(at, 'plugins')]
+  const step = (title) => ({ image: 'a', title, body: '$t:body' })
+  put(join(pluginsDir, 'x'), { 'about/about.json': JSON.stringify({ screens: [], good: [], steps: [step('$t:one'), step('$t:two')], flow: null }), 'ui/main.js': '' })
+  assert.throws(() => film('x', { pluginsDir }), /needs "steps" and "short"/)
+  put(join(pluginsDir, 'x'), { 'about/about.json': JSON.stringify({ short: { title: '$t:short.title' }, screens: [], good: [], steps: [step('$t:one'), step('$t:two')], flow: null }) })
+  for (const l of ['ko', 'en', 'fr']) put(join(pluginsDir, 'x'), { [`about/${l}.json`]: JSON.stringify({ short: { title: `line ${l}` }, one: `first ${l}`, two: `second ${l}`, body: '-' }) })
+  assert.throws(() => film('x', { pluginsDir }), /scripts\/about\/x\.mjs is not there/)
+  assert.deepEqual(videoPictures('x', { dist, pluginsDir }), [])
+  assert.equal(outOfDate('x', { dist, pluginsDir }), false, 'what is not there is not old')
+  mkdirSync(join(dist, 'x'), { recursive: true })
+  for (const l of ['ko', 'fr']) assert.equal(ffmpeg('-f', 'lavfi', '-i', 'color=c=red:s=108x192:r=5:d=14', '-pix_fmt', 'yuv420p', join(dist, 'x', `x-short-${l}.mp4`)).stderr, '')
+  const got = videoPictures('x', { dist, pluginsDir })
+  assert.deepEqual(got.map(([name]) => name), ['video ko, from second 0', 'video ko, from second 12', 'first picture of the video in ko, fr'].map((n) => n.replace('ko, fr', languages().required.filter((l) => ['ko', 'fr'].includes(l)).join(', '))))
+  assert.match(got[0][1], /^line ko\nfirst ko\nsecond ko\n.*14\.0 seconds in all/)
+  assert.deepEqual(got[2][1].split('\n').sort(), ['line fr', 'line ko'])
+  const wide = (b64) => Buffer.from(b64, 'base64').readUInt32BE(16)
+  assert.deepEqual(got.map(([, , png]) => wide(png)), [1800, 1800, 600])
+  assert.equal(outOfDate('x', { dist, pluginsDir }), false)
+  const later = new Date(Date.now() + 60_000)
+  utimesSync(join(pluginsDir, 'x/ui/main.js'), later, later)
+  assert.equal(outOfDate('x', { dist, pluginsDir }), true, 'the screen has changed since')
 })
 
 test('the command says what it can do and refuses what it cannot', () => {

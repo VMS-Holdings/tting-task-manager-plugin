@@ -2,7 +2,7 @@
 /** What the server says is kept. */
 let S = null
 /** What only the screen knows. */
-const U = { active: true, open: false, ended: false, next: false, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set() }
+const U = { active: true, open: false, ended: false, next: false, budget: null, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set() }
 let turn = 0
 
 /** Draws again and puts the focus and the cursor back where they were. */
@@ -42,7 +42,7 @@ async function load() {
   else if (U.preview) sumRows()
   byId('app').hidden = false
   loadRecords()
-  if (begin) { grow(); if (S.empty) box.focus() }
+  if (begin) { grow(); if (S.empty) box.focus(); readBudget() }
   P?.refresh()
 }
 function failed(e) {
@@ -67,7 +67,16 @@ async function peek() {
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
-document.addEventListener('visibilitychange', peek)
+async function readBudget() {
+  if (!S || !U.active || document.hidden) return
+  let b = null
+  try { b = await call('budget.read') } catch (e) { console.error(e) }
+  if (JSON.stringify(b) === JSON.stringify(U.budget)) return
+  U.budget = b
+  redraw(drawSum)
+}
+setInterval(readBudget, 60000)
+document.addEventListener('visibilitychange', () => { peek(); readBudget() })
 
 function setTheme(m) {
   document.documentElement.dataset.theme = m.theme || 'light'
@@ -91,7 +100,7 @@ addEventListener('message', (e) => {
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
 })
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing) return

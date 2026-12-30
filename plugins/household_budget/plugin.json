@@ -1,6 +1,6 @@
 {
   "id": "household_budget",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -16,6 +16,9 @@
     { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" }
   ],
   "mcp": { "name": "household-budget", "args": ["mcp"] },
+  "provides": [
+    { "method": "share.month_total", "about": "Income and spending of one `month` (YYYY-MM) without sample entries: month, currency, income, expense, in the smallest unit." }
+  ],
   "requires": { "plugins": [], "mcp": [] },
   "permissions": { "network": [], "filesystem": ["data"], "run": [] },
   "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]

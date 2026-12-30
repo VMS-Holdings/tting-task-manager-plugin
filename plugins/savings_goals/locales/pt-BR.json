@@ -104,7 +104,10 @@
     "replan": "Ajustar prazos",
     "late": "{n, plural, one {# meta com prazo vencido fora da conta} many {# metas com prazo vencido fora da conta} other {# metas com prazo vencido fora da conta}}",
     "saved": "Guardado até agora",
-    "bar": "Necessário por mês: {needed}. Dá para guardar por mês: {capacity}"
+    "bar": "Necessário por mês: {needed}. Dá para guardar por mês: {capacity}",
+    "budget": "No seu Orçamento da casa, {month} teve {income} de receitas e {expense} de gastos. Daria para guardar {amount} por mês.",
+    "budget_use": "Usar este valor",
+    "budget_read": "Lido em {date}"
   },
   "list": {
     "look": "Para ver primeiro",

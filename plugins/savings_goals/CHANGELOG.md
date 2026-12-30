@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- When the Household budget plugin is installed too, what was left last month is suggested as what you can save a month. It is saved only when you press the button. Without that plugin nothing changes.
+
 ## 0.1.0
 
 - First release. Write what you are saving for in your own words, and AI turns it into goals with an amount, a month to reach it by and what you have already. You check them before saving, and see what each one needs this month.

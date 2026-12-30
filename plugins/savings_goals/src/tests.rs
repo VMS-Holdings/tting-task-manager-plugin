@@ -454,3 +454,43 @@ fn reads_the_variables_of_either_app() {
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
 }
+
+/// The app answers with this for the other plugin.
+fn household(app: &App, answer: Result<Value, String>) -> Value {
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
+        assert_eq!(*p, json!({ "id": "household_budget", "method": "share.month_total", "args": { "month": "2026-11" } }));
+        answer.clone()
+    }));
+    call(app, "budget.read", json!({}))
+}
+
+#[test]
+fn last_month_of_the_household_budget_is_only_suggested() {
+    let app = sample();
+    let before = state(&app)["capacity"].clone();
+    let month = |income: i64, expense: i64, cur: &str| Ok(json!({ "month": "2026-11", "currency": cur, "income": income, "expense": expense }));
+    let seen = household(&app, month(3_200_000, 2_450_000, "KRW"));
+    assert_eq!(seen, json!({ "month": "2026-11", "income": 3_200_000, "expense": 2_450_000, "amount": 750_000, "read_on": null }));
+    assert_eq!(state(&app)["capacity"], before, "reading saves nothing");
+    let out = tools::call(&app, "savings_goals_overview", &json!({}), None, false).unwrap();
+    assert_eq!(out["result"]["from_household_budget"]["left"], json!(750_000));
+    for nothing in [month(2_000_000, 2_450_000, "KRW"), month(0, 0, "KRW"), month(3_200_000, 0, "KRW"), month(3_200, 2_450, "USD"), Ok(json!({ "value": 1 }))] {
+        assert_eq!(household(&app, nothing.clone()), Value::Null, "{nothing:?}");
+    }
+}
+
+#[test]
+fn an_earlier_answer_stands_in_only_while_the_plugin_is_there() {
+    let app = sample();
+    let good = || Ok(json!({ "month": "2026-11", "currency": "KRW", "income": 3_200_000, "expense": 2_450_000 }));
+    let late = || Err("host.plugins.call timed out".to_string());
+    assert_eq!(household(&app, late()), Value::Null);
+    household(&app, good());
+    let seen = household(&app, late());
+    assert_eq!((&seen["amount"], &seen["read_on"]), (&json!(750_000), &json!(TODAY)));
+    for gone in ["plugin household_budget is not running", "forbidden: household_budget does not provide share.month_total", "forbidden: household_budget 0.2.0 is not in range \"^0.1\""] {
+        household(&app, good());
+        assert_eq!(household(&app, Err(gone.into())), Value::Null, "{gone}");
+        assert_eq!(household(&app, late()), Value::Null, "nothing is kept after {gone}");
+    }
+}

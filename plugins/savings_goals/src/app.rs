@@ -5,7 +5,7 @@ use crate::host::Host;
 use crate::ledger::{self, Asked};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
-use crate::{day, db, order, reader, replan, sample, split, tools, undo};
+use crate::{budget, day, db, order, reader, replan, sample, split, tools, undo};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -32,9 +32,9 @@ pub struct App {
     reading: AtomicU64,
 }
 
-pub const METHODS: [&str; 32] = [
+pub const METHODS: [&str; 33] = [
     "state", "rev", "read", "read.stop", "read.sum", "draft.save", "goals.add", "goal.preview", "goal.save", "goal.pause", "goal.shift", "goal.end", "goal.reopen", "goal.delete", "goal.records", //
-    "split.plan", "split.save", "money.move", "move.preview", "money.spend", "spend.preview", "money.out", "capacity.set", "currency.set", "replan.run", "replan.calc", "replan.save", //
+    "split.plan", "split.save", "money.move", "move.preview", "money.spend", "spend.preview", "money.out", "budget.read", "capacity.set", "currency.set", "replan.run", "replan.calc", "replan.save", //
     "records", "record.cancel", "undo", "sample.load", "sample.clear",
 ];
 
@@ -117,7 +117,7 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": METHODS[..], "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change in one transaction.
@@ -232,6 +232,7 @@ impl App {
             "money.spend" => self.act(|a| acts::spend(a, args)),
             "spend.preview" => self.look(|_, book| acts::spend_preview(book, args)),
             "money.out" => self.act(|a| acts::take_out(a, args)),
+            "budget.read" => budget::suggestion(self),
             "capacity.set" => self.act(|a| acts::set_capacity(a, args["amount"].as_i64())),
             "currency.set" => self.act(|a| acts::set_currency(a, &s(args, "currency"))),
             "replan.run" => self.replan(args),

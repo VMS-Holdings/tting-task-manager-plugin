@@ -104,7 +104,10 @@
     "replan": "重新安排期限",
     "late": "{n, plural, other {# 个过期的目标未计入}}",
     "saved": "到现在存下的钱",
-    "bar": "每月需要的钱 {needed}，每月能存的钱 {capacity}"
+    "bar": "每月需要的钱 {needed}，每月能存的钱 {capacity}",
+    "budget": "家庭账本里，{month}收入 {income}，支出 {expense}。每月大约能存 {amount}。",
+    "budget_use": "就用这个金额",
+    "budget_read": "{date}读取的数据"
   },
   "list": {
     "look": "先看看这些",

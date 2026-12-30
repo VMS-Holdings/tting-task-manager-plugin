@@ -117,7 +117,7 @@ pub fn list(outside: bool) -> Vec<Value> {
     let ids = |what: &str| json!({ "type": "array", "items": { "type": "integer" }, "description": what });
     vec![
         json!({ "name": OVERVIEW, "annotations": { "readOnlyHint": true },
-            "description": "The user's savings goals and what this month needs. `unassigned` is money set aside but not in any goal yet, `needed_monthly` is what all goals take every month, `capacity` is what the user can save in a month and `short` is how much is missing. Each goal has what it holds, `monthly_need`, `more_this_month` and its `state`. `sample` marks made-up ones. Amounts are in the usual notation of `currency`.",
+            "description": "The user's savings goals and what this month needs. `unassigned` is money set aside but not in any goal yet, `needed_monthly` is what all goals take every month, `capacity` is what the user can save in a month and `short` is how much is missing. Each goal has what it holds, `monthly_need`, `more_this_month` and its `state`. `sample` marks made-up ones. `from_household_budget`, when there, is what was left last month in the Household budget plugin: offer it as `capacity`, and set it only when the user agrees. Amounts are in the usual notation of `currency`.",
             "inputSchema": schema(json!({ "ended": { "type": "boolean", "description": "Also the goals that were ended." } }), &[]) }),
         json!({ "name": HISTORY, "annotations": { "readOnlyHint": true },
             "description": "Records of money that came in, went into goals, moved or was spent, the newest first, at most 100. `more` tells how many are left out: narrow the dates to see them.",
@@ -551,7 +551,15 @@ fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool
     let mut c = app.db()?;
     let book = app.book(&c)?;
     match name {
-        OVERVIEW => return overview(&book, args),
+        OVERVIEW => {
+            let mut out = overview(&book, args)?;
+            let seen = crate::budget::suggestion(app)?;
+            if !seen.is_null() {
+                let plain = |k: &str| json!(book.money.plain(seen[k].as_i64().unwrap_or(0)));
+                out["result"]["from_household_budget"] = json!({ "month": seen["month"], "income": plain("income"), "expense": plain("expense"), "left": plain("amount"), "read_on": seen["read_on"] });
+            }
+            return Ok(out);
+        }
         HISTORY => return history(&c, &book, args),
         PLAN => return work_out(app, &book, args),
         EDIT => {}

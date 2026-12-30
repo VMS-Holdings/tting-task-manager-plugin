@@ -81,6 +81,12 @@ impl Month {
         })
     }
 
+    /// Income and spending without the sample entries.
+    pub fn own(&self) -> (i64, i64) {
+        let own: Vec<&Entry> = self.entries.iter().filter(|e| !e.sample).collect();
+        (own.iter().filter(|e| e.kind == "income").map(|e| e.amount).sum(), spent(own))
+    }
+
     pub fn of(&self, target: &str) -> i64 {
         if target == "total" { self.spend } else { self.cats.iter().find(|x| x.0 == target).map_or(0, |x| x.1) }
     }

@@ -24,10 +24,24 @@ function drawSum() {
     h('div', { class: 'capline' },
       has && h('span', { class: 'cap num' }, t('sum.capacity', { amount: money(S.capacity) })),
       link(t(has ? 'sum.capacity_edit' : 'sum.capacity_set'), editCapacity, { id: 'edit-capacity', 'aria-label': has ? `${t('sum.capacity_label')}: ${t('sum.capacity_edit')}` : null, 'aria-expanded': String(!byId('cap-form').hidden) })),
+    fromBudget(),
     has && h('div', { class: 'verdict' },
       h('span', { class: short ? 'short num' : 'fits' }, short ? t('sum.short', { amount: money(S.short) }) : t('sum.fits')),
       (short || !S.late) && replanBtn(short)),
     S.late > 0 && h('div', { class: 'verdict' }, h('span', { class: 'warned' }, t('sum.late', { n: S.late })), !short && replanBtn(true)))
+}
+/** What was left last month in the Household budget plugin, to take over with one press. */
+function fromBudget() {
+  const b = U.budget
+  if (!b || b.amount === S.capacity) return null
+  return h('div', { class: 'budget' },
+    h('p', { class: 'num' }, t('sum.budget', { month: monthText(b.month), income: money(b.income), expense: money(b.expense), amount: money(b.amount) }), b.read_on && ` ${t('sum.budget_read', { date: dayText(b.read_on) })}`),
+    btn(t('sum.budget_use'), () => once('capacity', async () => {
+      const r = await call('capacity.set', { amount: b.amount })
+      if (!byId('cap-form').hidden) closeCapacity()
+      await load()
+      sayUndo(t('goal.saved'), r)
+    }), 'small', { id: 'budget-use' }))
 }
 const replanBtn = (loud) => S.goals.length > 0 && btn(t('sum.replan'), () => openReplan(), loud ? 'small' : 'small quiet', { id: 'open-replan' })
 /** One piece for each goal, against the money there is for a month. */

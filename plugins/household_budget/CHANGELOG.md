@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Other plugins can read what one month's income and spending add up to, when they ask for it at installation. Savings goals is the first. They cannot read or change single entries.
+
 ## 0.1.0
 
 - First release. Write what you spent the way you would say it, several things at once if you like, or paste a card alert or add a TXT or CSV file. AI splits it into entries with the day, amount, category and way of paying. You check the rows and save them together, and can undo.

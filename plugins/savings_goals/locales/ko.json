@@ -104,7 +104,10 @@
     "replan": "기한 다시 짜기",
     "late": "{n, plural, other {기한이 지난 목표 #개는 빠져 있어요}}",
     "saved": "지금까지 모은 돈",
-    "bar": "달마다 필요한 돈 {needed}, 한 달에 모을 돈 {capacity}"
+    "bar": "달마다 필요한 돈 {needed}, 한 달에 모을 돈 {capacity}",
+    "budget": "가계부에 적힌 {month} 수입은 {income}, 지출은 {expense}이에요. 한 달에 {amount}을 모을 수 있어요.",
+    "budget_use": "이 금액으로 정하기",
+    "budget_read": "{date}에 읽은 값이에요"
   },
   "list": {
     "look": "먼저 볼 것",

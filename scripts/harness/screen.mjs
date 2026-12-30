@@ -174,8 +174,11 @@ function pressNext(done) {
   const kind = (e) => [e, e.parentElement].map((x) => `${x.tagName} ${x.className}`).join(' in ')
   const all = [...doc.querySelectorAll('button,a[href],[role=button],[role=link],[role=option],[role=row]')].filter((e) => seen(e) && !done.includes(kind(e)))
   const e = all.find(row) ?? all[0]
-  e?.click()
-  return e ? { kind: kind(e), name: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'a button' } : null
+  if (!e) return null
+  // The button may be gone from the page once it is pressed.
+  const it = { kind: kind(e), name: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'a button' }
+  e.click()
+  return it
 }
 /** What tells two looks apart, or null when they show the same screen: the same tab, and nearly the same lines. Counts and times may have moved on. */
 export function apart(before, now, most = 0.15) {
@@ -252,6 +255,14 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
       const forth = apart(now, await lead(now.at))
       if (forth) add('no_return', `"${pressed}" at "${from.at}" opens "${now.at}", and the app's way forward shows another screen: ${forth}`)
     }
+    /** The plugin opened anew at a place, as after another plugin was on the screen. From here on the person says no: the data has to stay. */
+    const open = async (to) => {
+      await page.go('about:blank')
+      await page.go(`${base}/?no#${encodeURIComponent(to)}`)
+      let now
+      for (const end = Date.now() + 10_000; Date.now() < end; ) { now = await look().catch(() => null); if (now?.linked && now.text) break }
+      return look()
+    }
     const places = new Map([[at.at, at]])
     let was = at
     for (let n = 0; tabs && n < Math.min(at.tabs.length, MOST_TABS); n++) {
@@ -261,15 +272,8 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
       if (now.at === was.at && now.chosen.join() !== was.chosen.join()) add('no_place', `"${at.tabs[n]}" opens another tab, and the app's back button does not know of it`)
       await andBack(was, now, at.tabs[n])
       if (now.at !== was.at) places.set(now.at, now)
-      was = now
-    }
-    /** The plugin opened anew at a place, as after another plugin was on the screen. From here on the person says no: the data has to stay. */
-    const open = async (to) => {
-      await page.go('about:blank')
-      await page.go(`${base}/?no#${encodeURIComponent(to)}`)
-      let now
-      for (const end = Date.now() + 10_000; Date.now() < end; ) { now = await look().catch(() => null); if (now?.linked && now.text) break }
-      return look()
+      // A menu that was opened stands over the place, and is none.
+      was = now.asks ? await open(now.at) : now
     }
     const told = [...places].filter(([to]) => tabs && to).slice(0, MOST_PLACES)
     for (const [to, before] of told) {

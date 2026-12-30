@@ -164,7 +164,7 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
 })
 
 test('places: the app leads back and forward through a plugin', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
-  // Two tabs, and an item that opens from the list. `broken` is what the plugin forgets.
+  // Two tabs, and an item that opens from the list. `broken` is what the plugin forgets, or `menus`: it forgets nothing, and has buttons that open a menu or go away.
   const html = (broken) => `<!doctype html><body><nav id="nav"></nav><main id="main"></main><script src="core.js"></script><script src="place.js"></script><script>
     const broken = ${JSON.stringify(broken)}
     const U = { tab: 'list', item: null }
@@ -174,6 +174,14 @@ test('places: the app leads back and forward through a plugin', { skip: (process
       put('nav', ['list', 'more'].map((x) => button('Tab ' + x, () => go(x), { 'aria-current': x === U.tab ? 'page' : null })))
       put('main', U.item ? [h('h1', {}, 'Item ' + 'abc'[U.item]), button('Back', () => go('list'), { class: 'back' })] : U.tab === 'more' ? h('p', {}, 'More') : [0, 1, 2].map((n) => h('p', { 'data-id': n }, button('Open ' + 'abc'[n], () => go('list', n || 1), {}))))
       if (broken !== 'tells nothing') markPlace(U.item && broken !== 'tells no item' ? U.tab + '/' + U.item : U.tab)
+    }
+    if (broken === 'menus') {
+      const plain = draw
+      draw = () => {
+        plain()
+        for (const tab of [...byId('nav').children]) tab.after(button('More', () => tab.after(h('div', { role: 'menu' }, ['Edit', 'Pause', 'Shuffle'].map((x) => h('p', {}, x))))))
+        byId('main').prepend(button('Date', (e) => e.target.replaceWith(h('input', { 'aria-label': 'Date' })), { class: 'date' }))
+      }
     }
     onPlace((at) => { const [tab, item] = at.split('/'); if (broken === 'stays') return; Object.assign(U, { tab: tab || 'list', item: broken === 'loses the item' ? null : item ?? null }); draw() })
     start({ init(m) { placeFrom(m); draw() }, route: placeFrom })
@@ -191,6 +199,7 @@ test('places: the app leads back and forward through a plugin', { skip: (process
     const sound = await look('')
     assert.deepEqual(sound.found, [])
     assert.deepEqual([...new Set(sound.went)], ['list → more', 'list → list/1'])
+    assert.deepEqual((await look('menus')).found, [])
     assert.deepEqual((await look('tells nothing')).found, ['no_place'])
     assert.deepEqual((await look('stays')).found, ['no_return'])
     assert.deepEqual((await look('loses the item')).found, ['no_return'])

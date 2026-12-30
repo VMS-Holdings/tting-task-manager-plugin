@@ -1,84 +1,92 @@
 {
-  "short": { "title": "Seus blogs em textos curtos, no seu idioma" },
+  "short": { "title": "Escreva um tema e tenha leitura todo dia" },
   "screens": {
     "list": {
-      "title": "Lista",
-      "body": "Adicione um blog e os novos posts chegam como vídeos curtos."
+      "title": "Artigos",
+      "body": "Até 40 artigos por dia sobre os seus interesses, escolhidos e traduzidos pela IA do app. Seus interesses, os artigos e os nomes dos temas que você mais lê e dos blogs que segue ou removeu vão para o modelo de IA, e isso conta no seu uso de IA."
     },
     "read": {
-      "title": "Leitura",
-      "body": "Leia um resumo e uma versão curta do texto."
+      "title": "Ler",
+      "body": "Leia no seu idioma o que foi escrito em outro. Dos textos muito longos, só o começo é traduzido."
     },
-    "video": {
-      "title": "Vídeo",
-      "body": "Um vídeo vertical com os pontos principais do texto, cena a cena."
+    "shorts": {
+      "title": "Vídeos curtos",
+      "body": "Os 10 primeiros também viram vídeo vertical de um minuto."
+    },
+    "monitor": {
+      "title": "Monitor",
+      "body": "Veja o que você lê e quanto."
     }
   },
   "good": {
-    "read": {
-      "title": "Leitura rápida no seu idioma",
-      "body": "Textos em outros idiomas também são resumidos no seu."
+    "mix": {
+      "title": "Não é sempre a mesma coisa",
+      "body": "Os 40 são escolhidos buscando 10% de novidades, 50% do de sempre e 40% aprofundados."
     },
-    "video": {
-      "title": "Dá para assistir também",
-      "body": "Os pontos principais viram cenas com narração. Cada vídeo tem cerca de 1 minuto."
+    "short": {
+      "title": "Também em vídeo",
+      "body": "Os pontos principais viram cenas. Cada vídeo tem cerca de um minuto. Com o edge-tts instalado também há narração: o roteiro vai para um serviço de voz on-line."
     },
-    "auto": {
-      "title": "Novidades todo dia, sem esforço",
-      "body": "Os novos posts são verificados no horário que você definir. Não precisa visitar blog por blog."
+    "use": {
+      "title": "Blogs que você não lê saem",
+      "body": "Dos blogs encontrados para você, os pouco lidos são retirados e outros novos entram no lugar. Ficam os que você adicionou e os marcados com “Manter sempre”, e dá para trazer de volta os que saíram."
     }
   },
   "steps": {
-    "find": {
-      "title": "Encontre blogs por interesse",
-      "body": "Escreva seus interesses e clique em “Encontrar”. Aparecem os blogs com um feed que abre, e só entram os que você marcar."
+    "ask": {
+      "title": "Escreva o que quer ler",
+      "body": "Diga os temas ou o que você faz. Ele encontra blogs e monta a primeira lista."
     },
-    "add": {
-      "title": "Ou adicione um blog que você já conhece",
-      "body": "Cole o link de um blog ou de um post e clique em “Adicionar”."
+    "filter": {
+      "title": "Refine a lista",
+      "body": "Filtre por não abertos, aprofundados, fonte ou tag."
     },
-    "list": {
-      "title": "Escolha o que quer ver",
-      "body": "Os novos posts chegam todo dia às 7h30. Você pode mudar o horário nas configurações."
+    "read": {
+      "title": "Leia no seu idioma",
+      "body": "Abra um artigo para ver o resumo e a tradução. O original está a um clique."
     },
-    "save": {
-      "title": "Salve o que quiser guardar",
-      "body": "“Salvar” guarda o texto no Vault, e “Salvar vídeo” salva o vídeo como arquivo."
+    "watch": {
+      "title": "Ou assista em um minuto",
+      "body": "Ainda não tem vídeo? Abra o artigo e clique em “Criar vídeo”."
     }
   },
   "flow": {
     "from": {
       "interest": {
         "title": "Seus interesses",
-        "body": "Escolha entre os blogs encontrados"
+        "body": "Temas, seu trabalho, o que desperta curiosidade"
       },
       "blog": {
-        "title": "Endereço do blog",
-        "body": "Blogs com RSS"
-      },
-      "post": {
-        "title": "Link de um post"
+        "title": "Endereço de um blog",
+        "body": "Qualquer blog com RSS"
       }
     },
     "work": {
-      "check": {
-        "title": "Procura novos posts todo dia"
+      "find": {
+        "title": "Encontra blogs e lê os posts novos"
       },
-      "rewrite": {
-        "title": "Reescreve em versão curta no seu idioma"
+      "choose": {
+        "title": "Escolhe até 40 artigos"
+      },
+      "translate": {
+        "title": "Traduz para o seu idioma"
       },
       "film": {
-        "title": "Cria um vídeo com cenas e narração"
+        "title": "Transforma até 10 dos primeiros em vídeo"
       }
     },
     "to": {
-      "text": {
-        "title": "Texto curto",
-        "body": "Salvo no Vault"
+      "list": {
+        "title": "Até 40 artigos",
+        "body": "Todo dia, com o app aberto, os que você abriu dão lugar a novos"
       },
-      "video": {
-        "title": "Vídeo vertical de 1 minuto",
-        "body": "Arquivo MP4"
+      "short": {
+        "title": "10 vídeos de um minuto por dia",
+        "body": "Mude a quantidade nas configurações. Com o ffmpeg instalado, salve em MP4"
+      },
+      "monitor": {
+        "title": "Monitor",
+        "body": "O que você lê define a próxima lista"
       }
     }
   }

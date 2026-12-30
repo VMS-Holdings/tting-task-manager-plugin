@@ -54,7 +54,7 @@ Open the sheet of every language and correct what you find.
 
 | Look for | Correct it in |
 |---|---|
-| The first picture is an empty or loading screen | `seed` of `scripts/about/<id>.mjs`: it needs sample data that fills the first screen |
+| The first picture is an empty or loading screen | `seed` of `scripts/about/<id>.mjs`: it needs sample data that fills the first screen. When the first step has to begin on the empty screen, `opens: 'result'` in its picture opens the video with what that step ends with |
 | A line in three rows, a word cut in two, two texts on top of each other | the text of that language |
 | The result of a step is outside the picture | `clip` of that step's picture |
 | Two steps that look the same, or one where nothing changes | `steps` and its `go` |

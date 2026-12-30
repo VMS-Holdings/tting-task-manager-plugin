@@ -111,28 +111,17 @@
   "question": "¿Qué hacemos por el cliente si su envío se retrasa?"
  },
  "daily_article": {
-  "team": "Diario de un equipo pequeño",
-  "kitchen": "Notas de una cocina experimental",
-  "find": {
-   "interests": "Desarrollo de agentes de IA, artículos recientes",
-   "blogs": [
-    {
-     "title": "Notas de campo sobre agentes",
-     "reason": "Entradas sobre diseño de llamadas a herramientas y evaluación de agentes: encaja con el desarrollo de agentes."
-    },
-    {
-     "title": "Martes de artículos",
-     "reason": "Explica un artículo nuevo cada semana: encaja con los artículos recientes."
-    },
-    {
-     "title": "Laboratorio de modelos pequeños",
-     "reason": "Experimentos de ajuste fino con modelos pequeños: encaja en parte con el desarrollo."
-    },
-    {
-     "title": "Lista diaria de artículos",
-     "reason": "Listas de artículos sobre agentes y modelos de lenguaje: encaja con los artículos recientes."
-    }
-   ]
+  "interests": "Desarrollo de agentes de IA, rendimiento web",
+  "about": {
+   "agent-notes.example": "Notas constantes sobre crear y mantener agentes de IA",
+   "eval-room.example": "Cómo evaluar agentes y prompts, con casos reales",
+   "small-models.example": "Experimentos para elegir, entrenar y usar modelos pequeños",
+   "paint-layout.example": "Busca qué hace lentos el renderizado y la interacción, y lo corrige",
+   "millisecond.example": "Muestra con cifras cómo se aceleraron las páginas",
+   "team-of-six.example": "Cómo trabaja un equipo de producto pequeño",
+   "query-plan.example": "Explica desde dentro por qué una base de datos se volvió lenta",
+   "edge-of-cloud.example": "Repasa caídas y costes en la nube",
+   "design-margin.example": "Cómo se diseñan las pantallas y los textos de un producto"
   }
  },
  "stock_quant_investing": {

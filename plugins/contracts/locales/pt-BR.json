@@ -1,0 +1,2480 @@
+{
+  "name": "Contratos",
+  "description": "Reúna seus contratos em um só lugar e receba avisos das datas de término e dos prazos de aviso prévio. Encontre e corrija cláusulas desfavoráveis e redija novos contratos.",
+  "menu": {
+    "label": "Contratos",
+    "home": "Início",
+    "list": "Todos os contratos",
+    "wait": "A confirmar",
+    "renew": "Renovações",
+    "busy": "Enviando",
+    "folders": "Pastas",
+    "folder_add": "Adicionar pasta",
+    "dates": "Prazos",
+    "cal": "Calendário",
+    "alerts": "Alertas",
+    "parties": "Contrapartes",
+    "papers": "Documentos",
+    "review": "Revisão",
+    "draft": "Rascunhos",
+    "set": "Ajustes",
+    "new": "Novo contrato",
+    "find": "Buscar no texto",
+    "ask": "Perguntar à IA",
+    "fold": "Recolher menu",
+    "unfold": "Expandir menu"
+  },
+  "settings": {
+    "model": "Modelo de IA",
+    "model_desc": "Usado para ler e revisar contratos e escrever rascunhos. No automático, o app escolhe o modelo."
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "add": "Adicionar",
+    "undo": "Desfazer",
+    "again": "Tentar de novo",
+    "stop": "Parar",
+    "back": "Voltar",
+    "exit": "Sair",
+    "more": "Mais",
+    "all": "Tudo",
+    "name": "Nome",
+    "yes": "Sim",
+    "no": "Não",
+    "none": "Sem valor",
+    "no_end": "Sem data de término",
+    "sample": "Exemplo",
+    "up": "Mover para cima",
+    "down": "Mover para baixo",
+    "width": "Largura da coluna",
+    "saved": "Salvo",
+    "deleted": "Excluído",
+    "copied": "Copiado",
+    "kept": "{name} foi salvo na pasta de downloads",
+    "count": "{n, plural, one {# contrato} many {# de contratos} other {# contratos}}",
+    "no_undo": "Esta ação não pode ser desfeita.",
+    "leave": "Sair sem salvar?",
+    "leave_text": "O que você escreveu será perdido.",
+    "leave_ok": "Sair",
+    "clash": "Mudou em outro lugar",
+    "clash_text": "O valor mudou depois que você abriu esta tela. Escolha qual manter.",
+    "clash_now": "Valor atual",
+    "clash_mine": "Seu valor",
+    "clash_take_now": "Manter o atual",
+    "clash_take_mine": "Usar o meu",
+    "ai_note": "Conteúdo criado por IA. A decisão final é sua.",
+    "ai_goes": "O texto do contrato só é enviado à IA do app quando você usa recursos de IA.",
+    "status": {
+      "on": "Em vigor",
+      "ahead": "Não iniciado",
+      "past": "Vencido",
+      "ended": "Encerrado"
+    },
+    "risk": {
+      "high": "Grave",
+      "mid": "Atenção",
+      "low": "Leve",
+      "ask": "A verificar"
+    },
+    "by": {
+      "ai": "Por IA",
+      "rule": "Achado no texto",
+      "me": "Digitado por você",
+      "app": "IA do app",
+      "renew": "Renovações",
+      "auto": "Automático"
+    }
+  },
+  "base": {
+    "folder": "Pasta geral",
+    "type": {
+      "use": "Serviço recorrente",
+      "work": "Prestação de serviços",
+      "nda": "Confidencialidade",
+      "lease": "Locação",
+      "labor": "Trabalho",
+      "supply": "Fornecimento",
+      "loan": "Empréstimo",
+      "etc": "Outro"
+    },
+    "field": {
+      "party": "Contraparte",
+      "signed": "Data de assinatura",
+      "starts": "Data de início",
+      "ends": "Data de término",
+      "amount": "Valor",
+      "auto": "Renovação automática",
+      "notice": "Prazo de aviso prévio",
+      "change_by": "Prazo para avisar mudanças",
+      "name": "Nome do contrato",
+      "folder": "Pasta",
+      "type": "Tipo",
+      "no": "Nº",
+      "created": "Data de cadastro",
+      "status": "Status"
+    },
+    "rule": "Verificar renovação antes do vencimento"
+  },
+  "doc": {
+    "clause": "Cláusula {n} ({title})",
+    "ref": "Cláusula {n}",
+    "gap": "[ {name} ]"
+  },
+  "error": {
+    "open": "Não foi possível abrir",
+    "failed": "Algo deu errado. Tente de novo.",
+    "storage": "Não foi possível salvar neste computador. Tente de novo.",
+    "gone": "Já foi excluído.",
+    "bad_value": "Confira o valor digitado.",
+    "no_ai": "A IA não respondeu. Tente de novo ou escreva você mesmo.",
+    "stopped": "Interrompido.",
+    "lost": "Parou porque o app foi fechado. Tente de novo.",
+    "name_empty": "Digite um nome.",
+    "name_long": "O nome é longo demais.",
+    "name_same": "Esse nome já existe.",
+    "too_many": "Não é possível adicionar mais.",
+    "too_long": "O texto é longo demais.",
+    "date_bad": "Confira a data.",
+    "date_order": "A data de término é anterior à de início.",
+    "amount_bad": "Digite um valor de 0 ou mais.",
+    "basic": "Itens que já vêm no app não podem ser excluídos.",
+    "no_text": "Não há texto legível. Digite ou cole o texto.",
+    "file_kind": "Só é possível enviar arquivos PDF, de imagem, do Word (docx) e de texto.",
+    "file_big": "O arquivo passa de 50 MB.",
+    "file_broken": "O arquivo está danificado ou não pode ser aberto.",
+    "file_locked": "O arquivo está protegido por senha.",
+    "file_empty": "O arquivo está vazio.",
+    "file_read": "Não foi possível ler o arquivo.",
+    "files_full": "Cada contrato aceita até 40 arquivos.",
+    "keep": "Só é possível baixar dentro do app.",
+    "touched": "O texto foi editado depois de confirmado, por isso não dá para desfazer.",
+    "find_short": "Digite pelo menos 2 caracteres.",
+    "new_end": "A nova data de término deve ser posterior à atual.",
+    "settled": "Já foi processado.",
+    "amount_big": "O valor é grande demais. Use até 15 dígitos.",
+    "short_text": "O texto é curto demais. São necessários pelo menos 20 caracteres.",
+    "busy": "Este contrato ainda está sendo lido. Tente de novo daqui a pouco."
+  },
+  "form": {
+    "group": {
+      "trade": "Comercial",
+      "secret": "Confidencialidade",
+      "people": "Pessoal",
+      "lease": "Locação",
+      "money": "Dinheiro"
+    },
+    "g": {
+      "party": "Partes",
+      "info": "Informações protegidas",
+      "term": "Vigência",
+      "breach": "Em caso de violação",
+      "job": "Trabalho e prazo",
+      "money": "Pagamento",
+      "end": "Direitos e rescisão",
+      "goods": "Itens",
+      "deliver": "Entrega e conferência",
+      "thing": "Escritório",
+      "rent": "Caução e aluguel",
+      "care": "Reparos e rescisão",
+      "duty": "Prazo e funções",
+      "time": "Jornada",
+      "wage": "Salário",
+      "loan": "Valor emprestado",
+      "interest": "Juros e pagamento",
+      "service": "Serviço e prazo",
+      "joint": "Ação conjunta"
+    },
+    "f": {
+      "a_name": "Nome da Parte A",
+      "a_rep": "Representante da Parte A",
+      "a_addr": "Endereço da Parte A",
+      "b_name": "Nome da Parte B",
+      "b_rep": "Representante da Parte B",
+      "b_addr": "Endereço da Parte B",
+      "a_kind": "Quem é a Parte A?",
+      "b_kind": "Quem é a Parte B?",
+      "way": "Quem fornece as informações",
+      "purpose": "Finalidade da troca",
+      "kinds": "Informações protegidas",
+      "oral": "Proteger também o que for dito",
+      "oral_days": "Prazo para pôr por escrito",
+      "keep_years": "Sigilo após o término",
+      "remedy": "Em caso de violação",
+      "fine": "Multa",
+      "court": "Foro para disputas",
+      "start": "Data de início",
+      "end": "Data de término",
+      "job": "Trabalho",
+      "result": "Entregáveis",
+      "check_days": "Prazo de conferência",
+      "price": "Preço",
+      "tax": "Impostos",
+      "rate": "Alíquota",
+      "split": "Pagamento",
+      "p1": "Entrada",
+      "p2": "Parcela intermediária",
+      "p3": "Parcela final",
+      "owner": "Direitos sobre os entregáveis",
+      "sub": "Subcontratação",
+      "late": "Por dia de atraso",
+      "stop_days": "Prazo para corrigir",
+      "penalty": "Percentual da multa",
+      "auto": "Renovação automática",
+      "notice_n": "Aviso para encerrar",
+      "items": "Itens",
+      "due": "Data de entrega",
+      "place": "Local",
+      "warranty": "Prazo de garantia",
+      "pay_days": "Pagamento após a conferência",
+      "addr": "Endereço do escritório",
+      "area": "Área",
+      "usage": "Uso",
+      "deposit": "Caução",
+      "rent": "Aluguel mensal",
+      "manage": "Condomínio",
+      "pay_day": "Dia do aluguel",
+      "repair": "Reparos",
+      "restore": "Devolução do imóvel",
+      "quit_n": "Aviso para sair antes",
+      "term": "Prazo do contrato",
+      "duty": "Funções",
+      "work_from": "Início da jornada",
+      "work_to": "Fim da jornada",
+      "rest": "Intervalo",
+      "off": "Dias de folga",
+      "month_hours": "Horas mensais de referência",
+      "base": "Salário-base",
+      "allow": "Adicional fixo",
+      "trial": "Período de experiência",
+      "amount": "Valor do empréstimo",
+      "lend": "Data do empréstimo",
+      "repay": "Data de pagamento",
+      "interest": "Juros",
+      "year_rate": "Taxa anual",
+      "back": "Forma de pagamento",
+      "times": "Número de parcelas",
+      "late_rate": "Taxa anual por atraso",
+      "pledge": "Garantia",
+      "pledge_what": "O que é dado em garantia",
+      "service": "Serviço",
+      "theme": "Ação conjunta",
+      "supply": "Valor sem impostos",
+      "vat": "Impostos",
+      "total": "Total"
+    },
+    "hint": {
+      "penalty": "Se ficar em branco, a cláusula de multa não entra.",
+      "late": "Se ficar em branco, a cláusula de atraso não entra.",
+      "trial": "Deixe em branco se não houver.",
+      "late_rate": "Se ficar em branco, esta cláusula não entra.",
+      "oral_days": "Prazo para registrar por escrito e comunicar o que foi dito em reunião.",
+      "stop_days": "Dá tempo para a parte que descumpriu corrigir a falha.",
+      "month_hours": "Usado para calcular o valor da hora a partir do salário mensal.",
+      "notice_n": "Sem aviso até esse prazo, o contrato se renova sozinho.",
+      "court": "ex.: foro de Porto Alvor"
+    },
+    "o": {
+      "way": {
+        "both": "As duas partes",
+        "one": "Só a Parte A"
+      },
+      "kinds": {
+        "tech": "Materiais técnicos",
+        "client": "Informações de clientes",
+        "price": "Preços e condições comerciais",
+        "plan": "Planos de negócio",
+        "people": "Informações de pessoal"
+      },
+      "oral": {
+        "yes": "Sim",
+        "no": "Só o que for escrito"
+      },
+      "remedy": {
+        "damages": "Só perdas e danos",
+        "penalty": "Multa também"
+      },
+      "tax": {
+        "extra": "À parte",
+        "inside": "Inclusos",
+        "none": "Sem impostos"
+      },
+      "split": {
+        "once": "À vista",
+        "parts": "Em parcelas"
+      },
+      "owner": {
+        "a": "De quem contrata",
+        "b": "De quem executa"
+      },
+      "sub": {
+        "yes": "Com autorização",
+        "no": "Não permitida"
+      },
+      "auto": {
+        "0": "Não",
+        "1": "Sim"
+      },
+      "repair": {
+        "both": "Locador: só os grandes",
+        "a": "Locador: todos",
+        "b": "Locatário: todos"
+      },
+      "restore": {
+        "yes": "No estado original",
+        "no": "Como estiver"
+      },
+      "term": {
+        "open": "Indeterminado",
+        "fixed": "Determinado"
+      },
+      "off": {
+        "mon": "Segunda-feira",
+        "tue": "Terça-feira",
+        "wed": "Quarta-feira",
+        "thu": "Quinta-feira",
+        "fri": "Sexta-feira",
+        "sat": "Sábado",
+        "sun": "Domingo",
+        "holiday": "Feriados"
+      },
+      "a_kind": {
+        "firm": "Empresa",
+        "sole": "Empresário individual",
+        "person": "Pessoa física"
+      },
+      "b_kind": {
+        "firm": "Empresa",
+        "sole": "Empresário individual",
+        "person": "Pessoa física"
+      },
+      "interest": {
+        "yes": "Sim",
+        "no": "Não"
+      },
+      "back": {
+        "once": "De uma vez",
+        "parts": "Em parcelas"
+      },
+      "pledge": {
+        "no": "Não",
+        "yes": "Sim"
+      }
+    },
+    "unit": {
+      "notice_n": "meses",
+      "oral_days": "dias",
+      "keep_years": "anos",
+      "check_days": "dias",
+      "stop_days": "dias",
+      "warranty": "meses",
+      "pay_days": "dias",
+      "area": "m²",
+      "pay_day": "dia",
+      "quit_n": "meses",
+      "rest": "min",
+      "month_hours": "horas",
+      "trial": "meses",
+      "times": "parcelas"
+    },
+    "nda": {
+      "name": "Acordo de confidencialidade",
+      "about": "Protege as informações trocadas",
+      "title": "Acordo de Confidencialidade",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato para proteger as informações trocadas em razão de suas atividades, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente contrato protege as Informações Confidenciais que a Parte A e a Parte B trocarem para a finalidade abaixo e define os limites de seu uso.",
+          "goal": "Finalidade: {purpose}"
+        },
+        "roles": {
+          "t": "Parte Divulgadora e Parte Receptora",
+          "both": "A Parte A e a Parte B poderão fornecer Informações Confidenciais uma à outra. A parte que as fornece é a “Parte Divulgadora” e a que as recebe é a “Parte Receptora”.",
+          "one": "As Informações Confidenciais são fornecidas pela Parte A à Parte B. No presente contrato, a Parte A é a “Parte Divulgadora” e a Parte B é a “Parte Receptora”."
+        },
+        "what": {
+          "t": "Definição de Informações Confidenciais",
+          "p1": "“Informações Confidenciais” são aquelas que a Parte Divulgadora fornecer à Parte Receptora por escrito, em documento eletrônico, por amostras ou por qualquer outro meio, e que estejam identificadas como confidenciais ou que, por sua natureza, devam claramente ser tratadas como tal.",
+          "kinds": "As seguintes informações são consideradas Informações Confidenciais mesmo sem identificação de sigilo: {kinds}.",
+          "oral": "As informações reveladas verbalmente, em reuniões ou em demonstrações são consideradas Informações Confidenciais se forem declaradas confidenciais no momento da revelação ou se, em até {oral_days} dia(s) da revelação, a Parte Divulgadora as resumir por escrito e as comunicar à Parte Receptora.",
+          "no_oral": "As informações reveladas apenas verbalmente e não registradas por escrito não são consideradas Informações Confidenciais."
+        },
+        "except": {
+          "t": "Exceções",
+          "p1": "Não são consideradas Informações Confidenciais aquelas para as quais a Parte Receptora possa comprovar, com documentos, qualquer das situações a seguir.",
+          "l1": "Já eram de seu conhecimento antes de serem fornecidas",
+          "l2": "Tornaram-se públicas sem culpa da Parte Receptora",
+          "l3": "Foram obtidas licitamente de terceiro sem dever de confidencialidade",
+          "l4": "Foram desenvolvidas de forma independente, sem uso das Informações Confidenciais"
+        },
+        "care": {
+          "t": "Obrigações da Parte Receptora",
+          "p1": "A Parte Receptora usará as Informações Confidenciais somente para a finalidade indicada na {ref_purpose}.",
+          "p2": "A Parte Receptora guardará e administrará as Informações Confidenciais com cuidado no mínimo igual ao que dedica às suas próprias informações importantes.",
+          "p3": "A Parte Receptora dará acesso às Informações Confidenciais somente aos administradores e empregados que delas precisem para o trabalho e fará com que eles cumpram as obrigações do presente contrato."
+        },
+        "third": {
+          "t": "Fornecimento a Terceiros",
+          "p1": "A Parte Receptora só poderá fornecer Informações Confidenciais a terceiros com autorização prévia e por escrito da Parte Divulgadora.",
+          "p2": "Se um tribunal ou autoridade competente exigir legalmente a entrega de Informações Confidenciais, a Parte Receptora avisará antes a Parte Divulgadora e entregará somente o necessário."
+        },
+        "leak": {
+          "t": "Comunicação de Vazamento",
+          "p1": "Se a Parte Receptora tomar conhecimento de que houve ou pode haver vazamento de Informações Confidenciais, comunicará imediatamente a Parte Divulgadora e colaborará para reduzir os danos."
+        },
+        "back": {
+          "t": "Devolução e Destruição",
+          "p1": "A pedido da Parte Divulgadora ou ao término do presente contrato, a Parte Receptora devolverá imediatamente as Informações Confidenciais e suas cópias ou as destruirá de modo que não possam ser recuperadas.",
+          "p2": "Se a Parte Divulgadora solicitar, a Parte Receptora confirmará por escrito a destruição das Informações Confidenciais."
+        },
+        "rights": {
+          "t": "Titularidade",
+          "p1": "Todos os direitos sobre as Informações Confidenciais pertencem à Parte Divulgadora. O fornecimento de Informações Confidenciais não implica licença de uso de patentes, marcas ou obras protegidas."
+        },
+        "term": {
+          "t": "Vigência e Duração das Obrigações",
+          "p1": "O presente contrato vigora de {start} a {end}.",
+          "keep": "As obrigações de confidencialidade permanecem por {keep_years} ano(s) após o término do presente contrato."
+        },
+        "damage": {
+          "t": "Responsabilidade por Violação",
+          "p1": "A parte que violar o presente contrato indenizará a outra pelos danos causados.",
+          "fine": "Além da indenização acima, a parte que vazar Informações Confidenciais ou usá-las para outra finalidade pagará à outra multa de {fine}."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao seguinte foro: {court}."
+        }
+      }
+    },
+    "work": {
+      "name": "Contrato de prestação de serviços",
+      "about": "Define o trabalho e o preço",
+      "title": "Contrato de Prestação de Serviços",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato de prestação de serviços, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "f": {
+        "a_name": "Nome do contratante (Parte A)",
+        "b_name": "Nome do contratado (Parte B)"
+      },
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente contrato define as condições em que a Parte A contrata a Parte B para executar e concluir o trabalho a seguir.",
+          "job": "Trabalho: {job}"
+        },
+        "scope": {
+          "t": "Escopo do Trabalho e Entregáveis",
+          "p1": "A Parte B entregará à Parte A o seguinte.",
+          "result": "{result}",
+          "p2": "Para alterar o escopo do trabalho ou os entregáveis, a Parte A e a Parte B negociarão também o preço e o cronograma e formalizarão o acordo por escrito."
+        },
+        "term": {
+          "t": "Vigência",
+          "p1": "A vigência do contrato é de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente contrato será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente contrato termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito."
+        },
+        "pay": {
+          "t": "Preço e Pagamento",
+          "none": "O preço é de {price}.",
+          "extra": "O preço sem impostos é de {supply} e o total, somados os impostos de {vat}, é de {total}.",
+          "inside": "O preço é de {total}, já incluídos impostos de {vat}.",
+          "free": "O preço é de {total}, sem incidência de impostos.",
+          "once": "A Parte A pagará o preço de uma só vez em até 30 dias após a conclusão da conferência prevista na {ref_check}.",
+          "parts": "A Parte A pagará o preço nas seguintes parcelas.",
+          "l1": "Entrada de {p1}: em até 7 dias após a assinatura do contrato",
+          "l2": "Parcela intermediária de {p2}: em até 7 dias após a verificação dos entregáveis intermediários",
+          "l3": "Parcela final de {p3}: em até 30 dias após a conclusão da conferência",
+          "way": "O preço será pago por transferência para a conta bancária indicada pela Parte B."
+        },
+        "check": {
+          "t": "Entrega e Conferência",
+          "p1": "A Parte B entregará os entregáveis à Parte A dentro da vigência do contrato, e a Parte A os conferirá e comunicará o resultado em até {check_days} dia(s) após o recebimento.",
+          "p2": "Se os entregáveis não estiverem de acordo com o combinado, a Parte B os corrigirá e entregará novamente às suas próprias custas.",
+          "p3": "Se a Parte A não comunicar o resultado dentro do prazo, os entregáveis serão considerados aprovados."
+        },
+        "owner": {
+          "t": "Direitos sobre os Entregáveis",
+          "a": "Os direitos autorais patrimoniais e os demais direitos sobre os entregáveis passam à Parte A quando ela tiver pago o preço integralmente.",
+          "b": "Os direitos sobre os entregáveis pertencem à Parte B, e a Parte A poderá usá-los em sua própria atividade sem limite de tempo.",
+          "p2": "Os direitos sobre materiais e ferramentas que a Parte B já possuía antes do presente contrato continuam sendo da Parte B, e a Parte A poderá usá-los na medida necessária para utilizar os entregáveis.",
+          "p3": "A Parte B garantirá que os entregáveis não violem direitos de terceiros e resolverá, sob sua responsabilidade, as controvérsias decorrentes de eventual violação."
+        },
+        "sub": {
+          "t": "Subcontratação",
+          "yes": "A Parte B poderá subcontratar parte do trabalho com autorização prévia e por escrito da Parte A. Mesmo nesse caso, a Parte B responde integralmente perante a Parte A.",
+          "no": "A Parte B não poderá subcontratar o trabalho, no todo ou em parte."
+        },
+        "secret": {
+          "t": "Confidencialidade",
+          "p1": "A Parte A e a Parte B não divulgarão nem usarão para outros fins as informações de negócio da outra parte que conhecerem em razão do presente contrato sem a autorização por escrito dela.",
+          "p2": "Essa obrigação permanece por 3 anos após o término do contrato."
+        },
+        "late": {
+          "t": "Compensação por Atraso",
+          "p1": "Se a Parte B, por culpa própria, não entregar os entregáveis até a data combinada, pagará à Parte A {late} do preço por dia de atraso.",
+          "p2": "A compensação por atraso não ultrapassará 10% do preço, e a Parte A poderá descontá-la do valor a pagar."
+        },
+        "stop": {
+          "t": "Rescisão",
+          "p1": "Se uma parte descumprir o presente contrato, a outra poderá exigir por escrito a correção em até {stop_days} dia(s) e, se ela não ocorrer nesse prazo, poderá rescindir o contrato.",
+          "p2": "Se uma parte pedir falência ou recuperação judicial, ou não puder continuar suas atividades, a outra poderá rescindir o contrato imediatamente.",
+          "p3": "Em caso de rescisão, a Parte B entregará à Parte A os entregáveis produzidos até então, e a Parte A pagará a parte do preço proporcional ao trabalho concluído."
+        },
+        "penalty": {
+          "t": "Multa",
+          "p1": "Se a Parte A ou a Parte B encerrar o contrato antes do prazo sem justo motivo, pagará à outra parte multa de {penalty} do preço restante.",
+          "p2": "A parte que rescindir o contrato nos termos da {ref_stop} por culpa da outra não pagará multa."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "A parte que causar danos à outra por descumprir o presente contrato deverá indenizá-la. Não há responsabilidade quando o descumprimento decorrer de fatos fora de seu controle, como desastres naturais."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    },
+    "supply": {
+      "name": "Contrato de fornecimento",
+      "about": "Define os itens e a entrega",
+      "title": "Contrato de Fornecimento",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato de fornecimento de mercadorias, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "f": {
+        "a_name": "Nome do comprador (Parte A)",
+        "b_name": "Nome do vendedor (Parte B)"
+      },
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente contrato define as condições em que a Parte B fornece mercadorias à Parte A e a Parte A paga por elas."
+        },
+        "goods": {
+          "t": "Mercadorias e Valores",
+          "p1": "O nome, a quantidade e o preço unitário das mercadorias que a Parte B fornecerá constam da tabela a seguir.",
+          "none": "As mercadorias que a Parte B fornecerá são: {items}.",
+          "extra": "O valor sem impostos é de {supply} e o total, somados os impostos de {vat}, é de {total}.",
+          "inside": "O valor total é de {total}, já incluídos impostos de {vat}.",
+          "free": "O valor total é de {total}, sem incidência de impostos."
+        },
+        "term": {
+          "t": "Vigência",
+          "p1": "A vigência do contrato é de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente contrato será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente contrato termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito."
+        },
+        "deliver": {
+          "t": "Entrega",
+          "p1": "A Parte B entregará as mercadorias até {due} no seguinte local: {place}. As despesas de transporte e embalagem são por conta da Parte B.",
+          "p2": "Se surgir algum motivo que dificulte a entrega na data combinada, a Parte B comunicará imediatamente à Parte A o motivo e a data em que poderá entregar."
+        },
+        "check": {
+          "t": "Conferência",
+          "p1": "A Parte A conferirá a quantidade e a qualidade das mercadorias em até {check_days} dia(s) após o recebimento e comunicará o resultado à Parte B.",
+          "p2": "Se faltar quantidade ou a qualidade não for a combinada, a Parte B completará o que faltar ou trocará as mercadorias por novas."
+        },
+        "risk": {
+          "t": "Propriedade e Risco",
+          "p1": "A propriedade das mercadorias e o risco de perda ou dano passam à Parte A quando ela concluir a conferência."
+        },
+        "defect": {
+          "t": "Garantia",
+          "p1": "A Parte B consertará ou trocará por novas, sem custo, as mercadorias em que forem encontrados defeitos em até {warranty} mês(es) após a conclusão da conferência.",
+          "p2": "O parágrafo anterior não se aplica a defeitos causados pelo manuseio inadequado das mercadorias pela Parte A."
+        },
+        "pay": {
+          "t": "Pagamento",
+          "when": "A Parte A pagará o preço em até {pay_days} dia(s) após a conclusão da conferência.",
+          "way": "O preço será pago por transferência para a conta bancária indicada pela Parte B."
+        },
+        "stop": {
+          "t": "Rescisão",
+          "p1": "Se uma parte descumprir o presente contrato, a outra poderá exigir por escrito a correção em até 14 dias e, se ela não ocorrer nesse prazo, poderá rescindir o contrato.",
+          "p2": "Mesmo em caso de rescisão, será pago o preço das mercadorias já entregues e conferidas."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "A parte que causar danos à outra por descumprir o presente contrato deverá indenizá-la. Não há responsabilidade quando o descumprimento decorrer de fatos fora de seu controle."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    },
+    "lease": {
+      "name": "Contrato de locação de escritório",
+      "about": "Define a caução e o aluguel",
+      "title": "Contrato de Locação de Escritório",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato de locação de escritório, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "f": {
+        "a_name": "Nome do locador (Parte A)",
+        "b_name": "Nome do locatário (Parte B)"
+      },
+      "c": {
+        "thing": {
+          "t": "Imóvel",
+          "p1": "A Parte A aluga à Parte B o escritório a seguir, e a Parte B o aceita em locação.",
+          "l1": "Endereço: {addr}",
+          "l2": "Área: {area} m²",
+          "l3": "Uso: {usage}"
+        },
+        "term": {
+          "t": "Prazo da Locação",
+          "p1": "O prazo da locação é de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente contrato será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente contrato termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito.",
+          "hand": "A Parte A entregará o escritório à Parte B em condições de uso no primeiro dia da locação."
+        },
+        "deposit": {
+          "t": "Caução",
+          "p1": "A caução é de {deposit}, e a Parte B a pagará à Parte A até o dia em que receber o escritório.",
+          "p2": "Quando a locação terminar e a Parte B devolver o escritório, a Parte A devolverá imediatamente a caução, descontados os aluguéis em atraso e os valores devidos pela Parte B."
+        },
+        "rent": {
+          "t": "Aluguel e Condomínio",
+          "p1": "O aluguel mensal é de {rent}, e a Parte B o transferirá para a conta bancária indicada pela Parte A até o dia {pay_day} de cada mês.",
+          "manage": "Junto com o aluguel, a Parte B pagará condomínio mensal de {manage}.",
+          "p2": "A Parte B pagará as contas referentes ao seu próprio consumo, como energia, água e telecomunicações."
+        },
+        "usage": {
+          "t": "Uso e Restrições",
+          "p1": "A Parte B usará o escritório somente para o uso indicado na {ref_thing}.",
+          "p2": "Sem autorização por escrito da Parte A, a Parte B não poderá alterar a estrutura do escritório, sublocá-lo nem ceder a locação."
+        },
+        "repair": {
+          "t": "Reparos",
+          "both": "A Parte A fará os grandes reparos, como os da estrutura do prédio, do encanamento e da climatização, e a Parte B fará os pequenos, como a troca de lâmpadas.",
+          "a": "A Parte A fará, às suas próprias custas, os reparos necessários ao uso do escritório.",
+          "b": "A Parte B fará, às suas próprias custas, todos os reparos, exceto os da estrutura do prédio.",
+          "p2": "Os danos causados por culpa de uma parte serão reparados por ela. A Parte B avisará imediatamente a Parte A sobre os reparos que couberem a esta."
+        },
+        "quit": {
+          "t": "Rescisão Antecipada",
+          "p1": "A Parte B poderá rescindir o presente contrato antes do fim do prazo, mediante aviso por escrito com {quit_n} mês(es) de antecedência.",
+          "p2": "Nesse caso, a Parte B pagará o aluguel e o condomínio até a data da rescisão."
+        },
+        "stop": {
+          "t": "Rescisão",
+          "p1": "Se a Parte B atrasar três ou mais aluguéis ou descumprir a {ref_usage}, a Parte A poderá rescindir o contrato após fixar um prazo para a correção.",
+          "p2": "Se a Parte B não puder usar o escritório porque a Parte A não fez os reparos que lhe cabem, a Parte B poderá rescindir o contrato."
+        },
+        "restore": {
+          "t": "Devolução do Escritório",
+          "yes": "Ao fim da locação, a Parte B retirará as instalações que tiver feito e devolverá o escritório no estado em que o recebeu. Não precisará reparar o desgaste do uso normal.",
+          "no": "Ao fim da locação, a Parte B devolverá o escritório no estado em que se encontrar e não precisará retirar as instalações feitas com autorização da Parte A."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "A parte que causar danos à outra por descumprir o presente contrato deverá indenizá-la."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do local do escritório."
+        }
+      }
+    },
+    "labor": {
+      "name": "Contrato de trabalho",
+      "about": "Define o salário e a jornada",
+      "title": "Contrato de Trabalho",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato de trabalho, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\n(assinatura)",
+      "f": {
+        "a_name": "Nome da empresa (Parte A)",
+        "b_name": "Nome do empregado (Parte B)",
+        "start": "Primeiro dia de trabalho",
+        "end": "Último dia de trabalho",
+        "pay_day": "Dia do pagamento"
+      },
+      "c": {
+        "term": {
+          "t": "Prazo do Contrato",
+          "open": "A Parte B começa a trabalhar em {start}, e o contrato tem prazo indeterminado.",
+          "fixed": "O prazo do contrato é de {start} a {end}.",
+          "again": "Para continuar o trabalho após o fim do prazo, a Parte A e a Parte B assinarão um novo contrato por escrito antes que ele termine."
+        },
+        "trial": {
+          "t": "Período de Experiência",
+          "p1": "O período de experiência é de {trial} mês(es) a partir do primeiro dia de trabalho. O salário nesse período é o mesmo definido no presente contrato.",
+          "p2": "A Parte A comunicará à Parte B o resultado da avaliação antes do fim do período de experiência."
+        },
+        "duty": {
+          "t": "Local de Trabalho e Funções",
+          "p1": "O local de trabalho da Parte B é: {place}.",
+          "p2": "As funções da Parte B são as seguintes.",
+          "l1": "{duty}",
+          "p3": "A Parte A consultará previamente a Parte B antes de mudar o local de trabalho ou as funções."
+        },
+        "time": {
+          "t": "Jornada e Intervalo",
+          "p1": "A jornada de trabalho é das {work_from} às {work_to}, com intervalo de {rest} minutos.",
+          "p2": "O trabalho além da jornada definida depende da concordância da Parte B."
+        },
+        "off": {
+          "t": "Folgas e Férias",
+          "p1": "Dias de folga: {off}.",
+          "p2": "As férias anuais são concedidas conforme a legislação aplicável e as normas da empresa."
+        },
+        "wage": {
+          "t": "Salário",
+          "p1": "A Parte A pagará à Parte B salário-base mensal de {base}.",
+          "allow": "Além do salário-base, será pago adicional fixo mensal de {allow}.",
+          "year": "A remuneração anual, somados o salário-base e o adicional fixo, é de {year}.",
+          "way": "O salário será depositado na conta bancária da Parte B no dia {pay_day} de cada mês. Se esse dia não for útil, será pago no dia anterior."
+        },
+        "hourly": {
+          "t": "Horas Extras",
+          "p1": "O valor da hora normal é de {hourly}. Por hora trabalhada além da jornada definida, serão pagos {extra} além do valor da hora normal.",
+          "p2": "O adicional fixo inclui o pagamento de {hours} horas extras por mês, e as que passarem disso serão calculadas e pagas à parte."
+        },
+        "insure": {
+          "t": "Previdência Social",
+          "p1": "A Parte A inscreverá a Parte B nos seguros sociais exigidos pela legislação aplicável e poderá descontar do salário a contribuição que couber à Parte B."
+        },
+        "rules": {
+          "t": "Dedicação e Confidencialidade",
+          "p1": "A Parte B executará seu trabalho com dedicação e cumprirá as normas da empresa.",
+          "p2": "A Parte B não divulgará os segredos da empresa que conhecer no trabalho, nem durante o contrato nem depois dele."
+        },
+        "quit": {
+          "t": "Desligamento e Término do Contrato",
+          "p1": "Para se desligar, a Parte B avisará a Parte A por escrito com 30 dias de antecedência e fará a passagem do seu trabalho.",
+          "p2": "A Parte A não dispensará a Parte B sem justo motivo e, em caso de dispensa, comunicará por escrito o motivo e a data.",
+          "p3": "Ao término do contrato, a Parte A pagará todos os salários e as verbas rescisórias no prazo definido pela legislação aplicável."
+        },
+        "etc": {
+          "t": "Outras Disposições",
+          "p1": "Os casos não previstos no presente contrato seguem a legislação aplicável e as normas da empresa.",
+          "p2": "A Parte A entregará à Parte B uma via do presente contrato."
+        }
+      }
+    },
+    "loan": {
+      "name": "Contrato de empréstimo",
+      "about": "Registra o empréstimo e o pagamento",
+      "title": "Contrato de Empréstimo",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) acordam o seguinte sobre o empréstimo de dinheiro e seu pagamento.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente documento em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name} ({a_kind})\nEndereço: {a_addr}\n(assinatura)\nParte B: {b_name} ({b_kind})\nEndereço: {b_addr}\n(assinatura)",
+      "f": {
+        "a_name": "Nome de quem empresta (Parte A)",
+        "b_name": "Nome de quem recebe (Parte B)"
+      },
+      "c": {
+        "amount": {
+          "t": "Valor do Empréstimo",
+          "p1": "Em {lend}, a Parte A empresta {amount} à Parte B, que recebe esse valor em empréstimo.",
+          "p2": "A Parte A entregará o dinheiro por transferência para a conta bancária indicada pela Parte B, e o comprovante da transferência servirá como prova da entrega."
+        },
+        "use": {
+          "t": "Uso do Dinheiro",
+          "p1": "A Parte B usará o dinheiro emprestado para a finalidade informada à Parte A e não o usará para atividades proibidas por lei."
+        },
+        "interest": {
+          "t": "Juros",
+          "yes": "Incidem sobre o principal juros de {year_rate} ao ano, calculados por dia, da data do empréstimo até a data do pagamento.",
+          "when": "Os juros serão pagos junto com o principal, na data do pagamento.",
+          "no": "A Parte A e a Parte B concordam que não haverá juros sobre este empréstimo."
+        },
+        "repay": {
+          "t": "Data e Forma de Pagamento",
+          "once": "A Parte B pagará o principal de uma só vez até {repay}.",
+          "parts": "A Parte B pagará o principal em {times} parcelas mensais iguais até {repay}.",
+          "way": "A Parte B pagará por transferência para a conta bancária indicada pela Parte A."
+        },
+        "early": {
+          "t": "Pagamento Antecipado",
+          "p1": "A Parte B poderá pagar todo o principal ou parte dele antes da data de pagamento.",
+          "p2": "Sobre o principal pago antecipadamente não incidem juros a partir do dia seguinte ao pagamento."
+        },
+        "late": {
+          "t": "Atraso no Pagamento",
+          "p1": "Se a Parte B não pagar até a data definida, pagará também juros de mora de {late_rate} ao ano sobre o valor em aberto, contados desde o primeiro dia de atraso."
+        },
+        "pledge": {
+          "t": "Garantia",
+          "p1": "Para garantir o pagamento da dívida, a Parte B oferece em garantia o seguinte.",
+          "l1": "{pledge_what}",
+          "p2": "Quando a Parte B quitar a dívida, a Parte A liberará imediatamente a garantia."
+        },
+        "call": {
+          "t": "Vencimento Antecipado",
+          "p1": "Em qualquer das situações a seguir, a Parte A poderá exigir por escrito o pagamento de todo o saldo devedor antes da data de pagamento.",
+          "l1": "A Parte B atrasar duas ou mais parcelas",
+          "l2": "A Parte B pedir falência, insolvência ou recuperação judicial",
+          "l3": "Os bens da Parte B forem penhorados, dificultando o pagamento da dívida"
+        },
+        "hand": {
+          "t": "Cessão de Direitos",
+          "p1": "Nem a Parte A nem a Parte B poderão ceder a terceiros os direitos ou obrigações deste documento sem autorização por escrito da outra parte."
+        },
+        "proof": {
+          "t": "Comprovante de Pagamento",
+          "p1": "Sempre que receber um pagamento, a Parte A dará recibo por escrito à Parte B, se ela pedir. Quando a dívida for quitada, a Parte A devolverá este documento à Parte B."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos neste documento serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    },
+    "use": {
+      "name": "Contrato de serviço recorrente",
+      "about": "Define as condições de um serviço",
+      "title": "Contrato de Serviço Recorrente",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato para o uso de um serviço, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "f": {
+        "a_name": "Nome do cliente (Parte A)",
+        "b_name": "Nome do fornecedor (Parte B)"
+      },
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente contrato define as condições em que a Parte A usa o serviço prestado pela Parte B."
+        },
+        "service": {
+          "t": "Conteúdo do Serviço",
+          "p1": "A Parte B presta à Parte A o seguinte serviço.",
+          "l1": "{service}",
+          "l2": "Orientação de uso e atendimento a falhas",
+          "p2": "A Parte B avisará a Parte A com 30 dias de antecedência antes de mudar qualquer ponto importante do serviço."
+        },
+        "term": {
+          "t": "Vigência",
+          "p1": "O presente contrato vigora de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente contrato será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente contrato termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito."
+        },
+        "pay": {
+          "t": "Valor do Serviço",
+          "p1": "A Parte A pagará à Parte B {price} por ano pelo uso do serviço.",
+          "when": "A Parte A pagará o valor em até {pay_days} dia(s) após o recebimento da fatura.",
+          "way": "O valor será pago por transferência para a conta bancária indicada pela Parte B."
+        },
+        "duty": {
+          "t": "Obrigações da Parte B",
+          "p1": "A Parte B manterá sua infraestrutura para que a Parte A possa usar o serviço sem interrupções e corrigirá imediatamente eventuais falhas.",
+          "p2": "Quando precisar interromper o serviço para manutenção, a Parte B avisará a Parte A com 3 dias de antecedência.",
+          "p3": "Se o serviço ficar fora do ar por um dia ou mais por culpa da Parte B, ela devolverá o valor referente aos dias de interrupção."
+        },
+        "user": {
+          "t": "Obrigações da Parte A",
+          "p1": "A Parte A usará o serviço somente em sua própria atividade e não o revenderá nem o cederá a terceiros.",
+          "p2": "A Parte A é responsável por administrar as contas e senhas necessárias para o acesso."
+        },
+        "data": {
+          "t": "Proteção dos Dados",
+          "p1": "Os direitos sobre os dados que a Parte A inserir no serviço pertencem à Parte A. A Parte B tratará esses dados somente na medida necessária para prestar o serviço.",
+          "p2": "Ao término do contrato, a Parte B permitirá que a Parte A baixe seus dados durante 30 dias e depois os excluirá."
+        },
+        "stop": {
+          "t": "Rescisão",
+          "p1": "Se uma parte descumprir o presente contrato, a outra poderá exigir por escrito a correção em até 14 dias e, se ela não ocorrer nesse prazo, poderá rescindir o contrato."
+        },
+        "penalty": {
+          "t": "Multa",
+          "p1": "Se a Parte A encerrar o contrato antes do prazo sem justo motivo, pagará à Parte B multa de {penalty} do valor restante.",
+          "p2": "Se o contrato for rescindido nos termos da {ref_stop} por culpa da Parte B, não haverá multa."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "A parte que causar danos à outra por descumprir o presente contrato deverá indenizá-la. Não há responsabilidade quando o descumprimento decorrer de fatos fora de seu controle."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    },
+    "joint": {
+      "name": "Acordo de marketing conjunto",
+      "about": "Divide as tarefas de divulgação",
+      "title": "Acordo de Marketing Conjunto",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente acordo para divulgar produtos em conjunto, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente acordo em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "f": {
+        "price": "Contribuição"
+      },
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente acordo define os papéis e os custos para que a Parte A e a Parte B realizem em conjunto a ação a seguir.",
+          "l1": "{theme}"
+        },
+        "role": {
+          "t": "Papéis",
+          "p1": "A Parte A preparará as informações e fotos dos produtos e os itens da campanha e aprovará os textos.",
+          "p2": "A Parte B planejará, produzirá e veiculará a publicidade e administrará a página da campanha.",
+          "p3": "A Parte A e a Parte B indicarão um responsável cada uma e compartilharão o andamento pelo menos uma vez por mês."
+        },
+        "term": {
+          "t": "Vigência",
+          "p1": "A vigência do acordo é de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente acordo será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente acordo termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito."
+        },
+        "cost": {
+          "t": "Custos",
+          "p1": "A Parte A pagará à Parte B {price} para a produção e veiculação da publicidade.",
+          "way": "Os custos serão pagos por transferência para a conta bancária indicada pela Parte B.",
+          "p2": "Gastos acima do valor definido só poderão ser feitos com acordo prévio e por escrito entre a Parte A e a Parte B."
+        },
+        "brand": {
+          "t": "Uso de Nomes e Marcas",
+          "p1": "A Parte A e a Parte B poderão usar o nome e as marcas uma da outra somente para as atividades do presente acordo e com aprovação prévia da outra parte."
+        },
+        "customer": {
+          "t": "Informações de Clientes",
+          "p1": "As informações de clientes coletadas na campanha serão usadas somente para as finalidades e pelo período autorizados pelo cliente e serão excluídas assim que essas finalidades forem cumpridas."
+        },
+        "report": {
+          "t": "Relatório de Resultados",
+          "p1": "Até o dia 10 de cada mês, a Parte B informará à Parte A os resultados da publicidade e os gastos do mês anterior."
+        },
+        "secret": {
+          "t": "Confidencialidade",
+          "p1": "A Parte A e a Parte B não divulgarão as informações de negócio da outra parte que conhecerem em razão do presente acordo sem a autorização dela."
+        },
+        "stop": {
+          "t": "Rescisão",
+          "p1": "Se uma parte descumprir o presente acordo, a outra poderá exigir por escrito a correção em até 14 dias e, se ela não ocorrer nesse prazo, poderá rescindir o acordo.",
+          "p2": "Em caso de rescisão, a Parte B devolverá à Parte A os valores ainda não gastos."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "A parte que causar danos à outra por descumprir o presente acordo deverá indenizá-la."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente acordo e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    },
+    "nda_weak": {
+      "name": "Acordo de confidencialidade",
+      "about": "Protege as informações trocadas",
+      "title": "Acordo de Confidencialidade",
+      "intro": "{a_name} (“Parte A”) e {b_name} (“Parte B”) celebram o presente contrato para proteger as informações fornecidas durante a avaliação de um negócio conjunto, conforme as cláusulas a seguir.",
+      "sign": "Por estarem de acordo, a Parte A e a Parte B assinam o presente contrato em duas vias, ficando cada uma com uma via.\n{today}\nParte A: {a_name}\nEndereço: {a_addr}\nRepresentante: {a_rep} (assinatura)\nParte B: {b_name}\nEndereço: {b_addr}\nRepresentante: {b_rep} (assinatura)",
+      "c": {
+        "purpose": {
+          "t": "Objeto",
+          "p1": "O presente contrato tem por objeto proteger as informações que a Parte A fornecer à Parte B e definir os limites de seu uso."
+        },
+        "what": {
+          "t": "Definição de Informações Confidenciais",
+          "p1": "“Informações Confidenciais” são aquelas que a Parte A fornecer à Parte B por escrito ou em documento eletrônico e identificar como confidenciais.",
+          "oral": "As informações reveladas verbalmente ou em reuniões são consideradas Informações Confidenciais somente se, em até 7 dias da revelação, a Parte A as especificar por escrito e as comunicar à Parte B.",
+          "p3": "As informações que já forem públicas e as que a Parte B desenvolver de forma independente não são consideradas Informações Confidenciais."
+        },
+        "range": {
+          "t": "Limites de Uso",
+          "p1": "A Parte B poderá usar as Informações Confidenciais para avaliar o negócio conjunto e no que mais for necessário à sua própria atividade."
+        },
+        "third": {
+          "t": "Fornecimento a Terceiros",
+          "p1": "A Parte B poderá fornecer Informações Confidenciais a consultores e parceiros quando necessário ao seu trabalho."
+        },
+        "care": {
+          "t": "Dever de Cuidado",
+          "p1": "A Parte B guardará as Informações Confidenciais separadas de outros materiais e permitirá o acesso somente aos administradores e empregados que delas precisem para o trabalho.",
+          "p2": "A Parte B informará o conteúdo do presente contrato aos administradores e empregados que lidarem com as Informações Confidenciais."
+        },
+        "back": {
+          "t": "Devolução e Destruição",
+          "p1": "Se a Parte A solicitar após o término do presente contrato, a Parte B devolverá ou destruirá as Informações Confidenciais e suas cópias."
+        },
+        "term": {
+          "t": "Vigência",
+          "p1": "O presente contrato vigora de {start} a {end}.",
+          "renew": "Se nenhuma das partes comunicar por escrito a intenção de encerrá-lo pelo menos {notice_n} mês(es) antes do fim do prazo, o presente contrato será renovado nas mesmas condições por períodos sucessivos de 1 ano.",
+          "stop": "O presente contrato termina ao fim do prazo. Para continuar, a Parte A e a Parte B firmarão um novo acordo por escrito.",
+          "keep": "As obrigações de confidencialidade permanecem por 1 ano após o término do presente contrato."
+        },
+        "damage": {
+          "t": "Perdas e Danos",
+          "p1": "Se a Parte B causar danos à Parte A por descumprir o presente contrato, a Parte B deverá indenizá-la."
+        },
+        "court": {
+          "t": "Solução de Controvérsias",
+          "p1": "Os casos não previstos no presente contrato e os pontos de sentido pouco claro serão resolvidos de comum acordo entre a Parte A e a Parte B.",
+          "p2": "As controvérsias não resolvidas de comum acordo serão submetidas ao foro do endereço da Parte A."
+        }
+      }
+    }
+  },
+  "sample": {
+    "us": {
+      "name": "Comercial Nerialva Ltda.",
+      "rep": "Clara Montalvão",
+      "addr": "Rua da Alvorada Nova, 24, 6º andar, Porto Alvor"
+    },
+    "p": {
+      "dawn": "Auroreal Software Ltda.",
+      "tower": "Administradora Torre Miralva",
+      "moa": "Estúdio Traçolindo",
+      "onbit": "Lumivela Biotecnologia S.A.",
+      "gaon": "Logística Caminalva",
+      "daon": "Davoran Tecnologia",
+      "ium": "Contato Enlácia",
+      "haru": "Lojas Diarélia",
+      "barun": "Contabilidade Retávia"
+    },
+    "rep": {
+      "dawn": "Igor Campanário",
+      "tower": "Helena Solmar",
+      "moa": "Júlia Arcoverde",
+      "onbit": "Nara Fontalva",
+      "gaon": "Daniel Rochedo",
+      "daon": "Marcos Tavares Lume",
+      "ium": "Raquel Olmedo",
+      "haru": "Sofia Linhares Prado",
+      "barun": "André Cobalto"
+    },
+    "addr": {
+      "dawn": "Avenida das Estrelas, 11, Porto Alvor",
+      "tower": "Rua da Alvorada Nova, 24, térreo, Porto Alvor",
+      "moa": "Rua do Entardecer, 7, Porto Alvor",
+      "onbit": "Estrada do Bosque, 52, Vale Verdejante",
+      "gaon": "Avenida do Cais Novo, 130, Baía Serena",
+      "daon": "Distrito Industrial Pinhal Alto, 88, Pinhal do Rio",
+      "ium": "Rua do Farol, 19, Praia Marola",
+      "haru": "Rua do Luar, 35, Porto Alvor",
+      "barun": "Travessa da Ribeira, 3, Porto Alvor"
+    },
+    "folder": {
+      "sales": "Vendas",
+      "buy": "Compras",
+      "people": "RH e administração"
+    },
+    "f": {
+      "pay_way": "Forma de pagamento",
+      "pay_way_about": "Encontre de que forma o preço é pago.",
+      "months": "Duração (meses)"
+    },
+    "v": {
+      "transfer": "Transferência",
+      "card": "Cartão",
+      "bill": "Nota promissória"
+    },
+    "c": {
+      "cloud": "Contrato de serviços em nuvem - Auroreal Software",
+      "office": "Contrato de locação de escritório - Torre Miralva",
+      "design": "Contrato de design - Estúdio Traçolindo",
+      "nda": "Acordo de confidencialidade - Lumivela Biotecnologia",
+      "logis": "Contrato de logística - Logística Caminalva",
+      "upkeep": "Contrato de manutenção de equipamentos - Davoran Tecnologia",
+      "support": "Contrato de atendimento ao cliente - Contato Enlácia",
+      "gate": "Contrato de controle de acesso - Davoran Tecnologia",
+      "joint": "Acordo de marketing conjunto - Lojas Diarélia",
+      "goods": "Contrato de material de escritório - Estúdio Traçolindo",
+      "nda2": "Acordo de confidencialidade - Auroreal Software",
+      "payroll": "Contrato de folha de pagamento - Contabilidade Retávia",
+      "photo": "Contrato de fotografia de produtos - Lojas Diarélia",
+      "store": "Contrato de armazenagem - Logística Caminalva",
+      "gift": "Contrato de brindes promocionais - Lojas Diarélia"
+    },
+    "a": {
+      "cloud": "Serviço de armazenamento e compartilhamento de documentos em nuvem",
+      "gate": "Serviço de controle de acesso ao escritório",
+      "store": "Serviço de depósito e gestão de entradas e saídas",
+      "office_addr": "Torre Miralva, Rua da Alvorada Nova, 24, 6º andar, Porto Alvor",
+      "office_use": "Escritório",
+      "design_job": "Design da embalagem e do guia de um novo produto",
+      "design_result": "3 arquivos originais de design da embalagem e 1 guia",
+      "logis_job": "Armazenagem, embalagem e entrega de produtos",
+      "logis_result": "Registro diário de saídas e relatório mensal de estoque",
+      "upkeep_job": "Inspeção periódica e conserto dos servidores e equipamentos de rede do escritório",
+      "upkeep_result": "Relatório mensal de inspeção",
+      "support_job": "Atendimento de dúvidas de clientes por telefone e chat",
+      "support_result": "Registro semanal de atendimentos e relatório mensal de satisfação",
+      "payroll_job": "Cálculo dos salários e elaboração dos holerites",
+      "payroll_result": "Folha de pagamento mensal e holerite de cada empregado",
+      "photo_job": "Fotografia e tratamento de imagem de 40 produtos de outono",
+      "photo_result": "5 fotos tratadas por produto",
+      "web_job": "Design do site da marca",
+      "web_result": "12 designs de tela e os arquivos originais",
+      "joint_theme": "Campanha conjunta de descontos de primavera e publicidade on-line",
+      "nda_purpose": "Avaliação do desenvolvimento conjunto de software de gestão",
+      "paper": "Papel sulfite (caixa)",
+      "toner": "Toner para impressora",
+      "bag": "Ecobag com logotipo",
+      "cup": "Copo térmico com logotipo",
+      "goods_place": "escritório da Parte A",
+      "court": "foro de Porto Alvor"
+    },
+    "file": {
+      "addendum": "Aditivo de ampliação de armazenamento",
+      "addendum_label": "Aditivo",
+      "addendum_text": "Aditivo de ampliação de armazenamento\nCláusula 1 (Ampliação)\nA Parte B ampliará o armazenamento da Parte A de 1 TB para 2 TB sem aumentar o preço.\nCláusula 2 (Efeitos)\nOs casos não previstos neste aditivo seguem o contrato de serviço original."
+    },
+    "r": {
+      "give": "Parte A · Fornece as informações",
+      "take": "Parte B · Recebe as informações",
+      "buy": "Parte A · Compra as mercadorias",
+      "sell": "Parte B · Vende as mercadorias",
+      "nda": "É um acordo de confidencialidade em que fornecemos informações à Lumivela Biotecnologia. Algumas cláusulas favorecem quem recebe, e há 5 pontos para conferir.",
+      "supply": "A versão enviada pela Lojas Diarélia muda dois pontos. A garantia ficou mais curta e o pagamento precisa ser feito antes.",
+      "v1": "Primeira versão enviada",
+      "v2": "Prazo de conferência ampliado de 3 para 7 dias",
+      "v3_name": "Contrato de brindes promocionais - Lojas Diarélia (revisado)",
+      "v3": "Versão alterada pela contraparte"
+    },
+    "i": {
+      "oral": {
+        "title": "O que for dito pode ficar sem proteção",
+        "problem": "O que é passado verbalmente ou em reuniões só é protegido se for especificado por escrito em 7 dias. Perdido o prazo, nem informações importantes são tratadas como confidenciais.",
+        "advice": "Proponha proteger também o que for declarado confidencial na hora e ampliar para 30 dias o prazo para pôr por escrito.",
+        "new": "As informações reveladas verbalmente ou em reuniões são consideradas Informações Confidenciais se forem declaradas confidenciais no momento da revelação ou se, em até 30 dias da revelação, a Parte A as especificar por escrito e as comunicar à Parte B."
+      },
+      "keep": {
+        "title": "O sigilo termina em apenas 1 ano",
+        "problem": "Um ano após o fim do contrato, eles podem usar ou divulgar livremente o que receberam. É pouco para proteger materiais técnicos e informações de clientes.",
+        "advice": "Proponha ampliar a duração das obrigações para 3 anos.",
+        "new": "As obrigações de confidencialidade permanecem por 3 anos após o término do presente contrato."
+      },
+      "range": {
+        "title": "O uso permitido é amplo demais",
+        "problem": "A Lumivela Biotecnologia pode usar nossas informações na própria atividade, mesmo sem relação com o negócio conjunto.",
+        "advice": "Limite o uso à avaliação do negócio conjunto.",
+        "new": "A Parte B poderá usar as Informações Confidenciais somente para avaliar o negócio conjunto."
+      },
+      "third": {
+        "title": "Podem repassar a terceiros sem autorização",
+        "problem": "Eles podem repassar as informações a consultores e parceiros sem nos perguntar. Fica difícil saber até onde elas chegaram.",
+        "advice": "Exija autorização prévia por escrito e que quem receber assuma as mesmas obrigações.",
+        "new": "A Parte B poderá fornecer Informações Confidenciais a terceiros somente com autorização prévia e por escrito da Parte A e fará com que esses terceiros assumam as mesmas obrigações do presente contrato."
+      },
+      "leak": {
+        "title": "Não há obrigação de avisar sobre vazamentos",
+        "problem": "Se soubermos tarde de um vazamento, podemos perder a chance de evitar o prejuízo.",
+        "advice": "Inclua uma cláusula que obrigue a avisar imediatamente sobre vazamentos e a colaborar para contê-los.",
+        "new": "Se a Parte B tomar conhecimento de vazamento de Informações Confidenciais, comunicará imediatamente a Parte A e colaborará para reduzir os danos."
+      },
+      "warranty": {
+        "title": "A garantia caiu para 3 meses",
+        "problem": "O prazo passou de 12 para 3 meses. Os brindes são usados evento a evento, então os defeitos podem aparecer mais tarde.",
+        "advice": "Se for difícil manter 12 meses, proponha fechar em 6.",
+        "mine": "Por 12 meses, o que tiver defeito é consertado ou trocado sem custo. A contraparte pode pedir nova mudança.",
+        "theirs": "Passados 3 meses da conferência, os defeitos são resolvidos por nossa conta.",
+        "fresh": "A Parte B consertará ou trocará por novas, sem custo, as mercadorias em que forem encontrados defeitos em até 6 mês(es) após a conclusão da conferência.",
+        "fresh_about": "Você fica protegido por meio ano. Dá para verificar o que for usado nos eventos do primeiro semestre."
+      },
+      "payday": {
+        "title": "É preciso pagar 20 dias antes",
+        "problem": "O prazo de pagamento caiu de 30 para 10 dias após a conferência. Se não combinar com nosso calendário de pagamentos, podemos atrasar.",
+        "advice": "Confira o calendário de pagamentos e proponha 20 dias.",
+        "mine": "Você paga em até 30 dias, como hoje. A contraparte pode pedir nova mudança.",
+        "theirs": "É preciso pagar em até 10 dias após a conferência. Passar disso é descumprir o contrato.",
+        "fresh": "A Parte A pagará o preço em até 20 dia(s) após a conclusão da conferência.",
+        "fresh_about": "Dá mais folga que 10 dias, e a contraparte ainda recebe antes do que recebia."
+      }
+    },
+    "d": {
+      "design": "Contrato de design do site da marca",
+      "nda": "Acordo de confidencialidade com Lojas Diarélia"
+    },
+    "e": {
+      "insurance": "Preparar os documentos para renovar o seguro"
+    }
+  },
+  "srv1": {
+    "others": "Outros",
+    "log": {
+      "added": "Contrato adicionado",
+      "imported": "Adicionado pelo arquivo {name}",
+      "confirmed": "Contrato confirmado",
+      "renamed": "Nome do contrato alterado: {name}",
+      "changed": "{field}, valor alterado: {value}",
+      "cleared": "{field}, valor apagado",
+      "folder": "Movido para a pasta: {name}",
+      "type": "Tipo alterado: {name}",
+      "file_added": "Arquivo adicionado: {name}",
+      "file_removed": "Arquivo excluído: {name}"
+    },
+    "country": {
+      "kr": "Coreia do Sul",
+      "us": "Estados Unidos",
+      "jp": "Japão",
+      "cn": "China",
+      "hk": "Hong Kong",
+      "sg": "Singapura",
+      "vn": "Vietnã",
+      "id": "Indonésia",
+      "ph": "Filipinas",
+      "au": "Austrália",
+      "nz": "Nova Zelândia",
+      "ca": "Canadá",
+      "gb": "Reino Unido",
+      "ie": "Irlanda",
+      "fr": "França",
+      "de": "Alemanha",
+      "es": "Espanha",
+      "pt": "Portugal",
+      "it": "Itália",
+      "nl": "Países Baixos",
+      "be": "Bélgica",
+      "ch": "Suíça",
+      "at": "Áustria",
+      "se": "Suécia",
+      "pl": "Polônia",
+      "br": "Brasil",
+      "mx": "México",
+      "ar": "Argentina",
+      "cl": "Chile",
+      "co": "Colômbia"
+    }
+  },
+  "notice": {
+    "imported": "{n} contratos adicionados.",
+    "imported_1": "{n} contrato adicionado.",
+    "imported_part": "Adicionados: {n}. Não puderam ser lidos: {fail}.",
+    "review_done": "A revisão de {name} terminou. Há {n} pontos para conferir.",
+    "review_fail": "Não foi possível terminar a revisão de {name}. Tente de novo.",
+    "draft_done": "O rascunho está pronto.",
+    "fill_done": "Campo {name} preenchido em {n} contratos.",
+    "review_none": "A revisão de {name} terminou. Nada a mudar foi encontrado.",
+    "review_done_1": "A revisão de {name} terminou. Há {n} ponto para conferir.",
+    "fill_done_1": "Campo {name} preenchido em {n} contrato.",
+    "alert": "As datas de {n} contratos estão chegando. O mais próximo é {name}, {date}",
+    "event": "{name} ({date})",
+    "none": "Nenhum contrato com data próxima",
+    "late": "Você perdeu {n} alertas enquanto o app estava fechado. O mais próximo é {name}, {date}",
+    "works": "Há {n} contratos pendentes em Renovações. O mais urgente é {name}, {date}",
+    "test": "Este é um alerta de teste. {n} contratos correspondem, e o mais próximo é {name}, {date}",
+    "test_event": "Este é um alerta de teste. {name}, {date}",
+    "test_none": "Este é um alerta de teste. Nenhum contrato corresponde",
+    "alert_1": "A data de um contrato está chegando: {name}, {date}",
+    "late_1": "Você perdeu um alerta enquanto o app estava fechado: {name}, {date}",
+    "works_1": "Há um contrato pendente em Renovações: {name}, {date}",
+    "test_1": "Este é um alerta de teste. Um contrato corresponde: {name}, {date}"
+  },
+  "srv2": {
+    "note": {
+      "date": "Confira a data.",
+      "number": "Digite um número.",
+      "least": "Digite {min} ou mais.",
+      "range": "Digite um valor de {min} a {max}.",
+      "order": "É anterior à data de início.",
+      "sum": "A soma agora é {sum}%. Ajuste para 100%."
+    },
+    "items": {
+      "name": "Item",
+      "n": "Quantidade",
+      "price": "Preço unitário",
+      "sum": "Valor",
+      "total": "Total"
+    },
+    "topic": {
+      "nda": {
+        "tech": {
+          "name": "Materiais técnicos",
+          "about": "Projetos, código-fonte, pesquisas"
+        },
+        "client": {
+          "name": "Informações de clientes",
+          "about": "Listas, histórico de negócios"
+        },
+        "price": {
+          "name": "Preços e condições comerciais",
+          "about": "Preços unitários, margens"
+        },
+        "plan": {
+          "name": "Planos de negócio",
+          "about": "Cronogramas, estudos de investimento"
+        },
+        "people": {
+          "name": "Informações de pessoal",
+          "about": "Salários, avaliações"
+        }
+      },
+      "work": {
+        "pay": {
+          "name": "Preço",
+          "about": "Valor e quando é pago"
+        },
+        "rights": {
+          "name": "Direitos sobre os entregáveis",
+          "about": "De quem são e até onde podem ser usados"
+        },
+        "schedule": {
+          "name": "Cronograma",
+          "about": "Entrega, conferência, atrasos"
+        },
+        "duty": {
+          "name": "Alcance da responsabilidade",
+          "about": "Perdas e danos, multa"
+        }
+      },
+      "lease": {
+        "deposit": {
+          "name": "Caução",
+          "about": "Quando e como é devolvida"
+        },
+        "repair": {
+          "name": "Reparos",
+          "about": "Quem faz e quem paga"
+        },
+        "leave": {
+          "name": "Rescisão antecipada",
+          "about": "Condições para sair antes"
+        },
+        "restore": {
+          "name": "Devolução do imóvel",
+          "about": "Até onde é preciso restaurar"
+        }
+      },
+      "etc": {
+        "amount": {
+          "name": "Valor",
+          "about": "Preço e quando é pago"
+        },
+        "term": {
+          "name": "Vigência",
+          "about": "Início, fim, renovação automática"
+        },
+        "duty": {
+          "name": "Responsabilidade",
+          "about": "Perdas e danos, multa"
+        },
+        "end": {
+          "name": "Rescisão",
+          "about": "Quando e como pode ser encerrado"
+        }
+      }
+    },
+    "after": "Depois de {place}",
+    "sum": {
+      "none": "Nada a mudar foi encontrado.",
+      "found": "Pontos para conferir: {n}.",
+      "same": "Nada mudou em relação à versão anterior.",
+      "diff": "Mudanças em relação à versão anterior: {n}."
+    },
+    "pick": "A redação mudou: {place}",
+    "pick_bare": "A redação mudou",
+    "check": {
+      "missing": "{place} se refere a {ref}, mas essa cláusula não existe.",
+      "twice": "{ref} aparece duas vezes.",
+      "jump": "Depois de {from} vem {to}. Falta algum número.",
+      "gap": "{place} ainda tem uma lacuna para preencher.",
+      "gap_bare": "Ainda há uma lacuna para preencher."
+    },
+    "comments": "Comentários para a contraparte",
+    "ours": "Alterações não salvas como versão",
+    "label": "Contrato revisado",
+    "copy": "{title} (cópia)",
+    "scope": "Todos os contratos",
+    "log": {
+      "ai": "A IA leu o contrato. Campos preenchidos: {n}",
+      "rule": "Datas e valores encontrados no texto. Campos preenchidos: {n}"
+    },
+    "say": {
+      "done": "O rascunho está pronto. Confira as lacunas.",
+      "changed": "Alterado como você pediu."
+    },
+    "near": {
+      "nda": "confidencial confidencialidade sigilo sigilosa segredo vazamento divulgar",
+      "work": "serviços freelancer terceiriza design desenvolvimento site consultoria marketing",
+      "supply": "fornecimento fornecedor mercadoria compra pedido produto material",
+      "lease": "aluguel alugar locação escritório imóvel caução inquilino prédio",
+      "labor": "trabalho emprego empregado funcionário contratar salário folha jornada",
+      "loan": "empréstimo emprestar emprestado dívida juros parcelas dinheiro"
+    },
+    "common": {
+      "use": {
+        "users": "Número de usuários",
+        "plan": "Plano",
+        "pay_way": "Forma de cobrança",
+        "support": "Alcance do suporte"
+      },
+      "work": {
+        "result": "Entregáveis",
+        "pay_way": "Forma de pagamento",
+        "due": "Data de entrega",
+        "warranty": "Prazo de garantia"
+      },
+      "nda": {
+        "purpose": "Finalidade do uso",
+        "keep": "Sigilo após o término",
+        "penalty": "Multa"
+      },
+      "lease": {
+        "deposit": "Caução",
+        "rent": "Aluguel mensal",
+        "pay_day": "Dia do pagamento",
+        "area": "Área",
+        "manage": "Condomínio"
+      },
+      "labor": {
+        "job": "Funções",
+        "pay": "Salário-base",
+        "pay_day": "Dia do pagamento",
+        "trial": "Fim do período de experiência"
+      },
+      "supply": {
+        "goods": "Itens",
+        "due": "Data de entrega",
+        "place": "Local de entrega",
+        "warranty": "Prazo de garantia"
+      },
+      "loan": {
+        "rate": "Taxa anual (%)",
+        "back": "Forma de pagamento",
+        "pledge": "Garantia"
+      },
+      "etc": {
+        "manager": "Pessoa responsável",
+        "pay_way": "Forma de pagamento",
+        "penalty": "Multa"
+      }
+    }
+  },
+  "srv3": {
+    "title": {
+      "alert": "{field}: {when}"
+    },
+    "when": {
+      "before": "{n} dias antes",
+      "before_1": "{n} dia antes",
+      "on": "No dia",
+      "after": "{n} dias depois",
+      "after_1": "{n} dia depois",
+      "within": "Em até {n} dias",
+      "within_1": "Em até {n} dia"
+    },
+    "why": {
+      "field": "Foi desativado porque o campo usado foi excluído. Escolha outro campo.",
+      "folder": "Foi desativado porque a pasta usada foi excluída. Escolha outra pasta.",
+      "type": "Foi desativado porque o tipo usado foi excluído. Escolha outro tipo."
+    },
+    "bad": {
+      "time": "Confira o horário.",
+      "points": "Você pode definir de 1 a 5 momentos de alerta.",
+      "same_point": "O mesmo momento aparece duas vezes. Deixe só um.",
+      "all_past": "Todos os dias de alerta já passaram. Mude a data ou os momentos.",
+      "not_confirmed": "Este contrato ainda está a confirmar. Confirme-o primeiro."
+    },
+    "about": {
+      "notice": "O prazo de aviso prévio está chegando. Se você não fizer nada, o contrato será renovado.",
+      "notice_past": "O prazo de aviso prévio já passou. Verifique se o contrato foi renovado.",
+      "end": "A data de término está chegando.",
+      "end_past": "A data de término já passou.",
+      "none": "Nenhum prazo foi registrado."
+    },
+    "rule_gone": "Regra excluída",
+    "renew": {
+      "title": "Renovação do contrato",
+      "year": "Renovação de {n} anos",
+      "year_1": "Renovação de {n} ano",
+      "month": "Renovação de {n} meses",
+      "month_1": "Renovação de {n} mês",
+      "day": "Renovação de {n} dias",
+      "day_1": "Renovação de {n} dia",
+      "body": "Data de término estendida de {old} para {new}",
+      "body_new": "Data de término definida: {new}"
+    },
+    "end": {
+      "title": "Encerrado na data de término",
+      "body": "Contrato encerrado em {date}"
+    },
+    "other": {
+      "title": "Outra ação"
+    },
+    "label": {
+      "renew": "Registro de renovação",
+      "end": "Registro de encerramento",
+      "other": "Registro de processamento"
+    },
+    "log": {
+      "end": "Contrato processado como encerrado",
+      "other": "Renovação pendente concluída como outra ação"
+    }
+  },
+  "card": {
+    "count": "Quantidade",
+    "which": "Aplica-se a",
+    "more": "E mais {n}",
+    "inside": "Contratos contidos",
+    "used": "Contratos com valor",
+    "undo": "Desfazer",
+    "no_undo": "Não é possível",
+    "no_value": "Sem valor",
+    "what": "O que faz",
+    "remove": {
+      "contract": "Excluir contrato",
+      "file": "Excluir arquivo",
+      "folder": "Excluir pasta",
+      "type": "Excluir tipo",
+      "field": "Excluir campo",
+      "alert": "Excluir alerta",
+      "rule": "Excluir regra de renovação",
+      "review": "Excluir revisão",
+      "draft": "Excluir rascunho",
+      "chat": "Excluir conversa",
+      "sample": "Excluir exemplo"
+    },
+    "alert_before": "Alerta antecipado: {field}",
+    "alert_regular": "Alerta periódico: {field}",
+    "settle": "Processar renovações",
+    "end": "Encerrar ({date})",
+    "other": "Outra ação",
+    "notice": "Contraparte",
+    "nobody_told": "Não é avisada da rescisão. Avise você mesmo.",
+    "fill_field": "Preencher todos os vazios",
+    "field": "Campo",
+    "empty": "Contratos sem valor",
+    "kept": "Valores digitados por você",
+    "kept_text": "Não são alterados",
+    "apply_reread": "Usar os valores extraídos de novo",
+    "apply_sort": "Reclassificar contratos",
+    "rule_auto": "Ativar o registro automático de renovações",
+    "rule": "Regra",
+    "rule_auto_text": "Passado o prazo, avança um período na data de término. Só muda o seu registro, e nada é enviado à contraparte.",
+    "reopen": "Desfazer cláusula confirmada",
+    "issue": "Item de revisão",
+    "reopen_text": "O texto volta a como estava antes da decisão e o seu comentário é apagado",
+    "restart": "Recomeçar a revisão",
+    "review": "Revisão",
+    "issues_lost": "Itens de revisão que serão excluídos",
+    "reset": "Voltar ao modelo original",
+    "draft": "Rascunho",
+    "reset_text": "O que você editou à mão será perdido"
+  },
+  "home": {
+    "first": "Deixe seus contratos em um só lugar e não perca nenhuma data de término",
+    "first_text": "Solte um arquivo e a IA encontra e preenche a contraparte, o valor e as datas. Você também pode digitar tudo sem IA.",
+    "first_up": "Enviar contratos",
+    "first_draft": "Escrever rascunho",
+    "first_sample": "Explorar um exemplo",
+    "first_kinds": "Você pode enviar arquivos PDF, do Word, de texto e fotos",
+    "sample_review": "Abrir revisão de exemplo",
+    "both": "{n, plural, one {# renovação} many {# de renovações} other {# renovações}} para processar e {m, plural, one {# contrato} many {# de contratos} other {# contratos}} a confirmar",
+    "works": "{n, plural, one {# renovação} many {# de renovações} other {# renovações}} para processar",
+    "wait": "{n, plural, one {# contrato} many {# de contratos} other {# contratos}} a confirmar",
+    "go_works": "Processar renovações",
+    "go_wait": "Conferir contratos",
+    "all": "Total de contratos",
+    "signed": "Assinados este mês",
+    "ended": "Encerrados este mês",
+    "money": "Valor assinado este mês",
+    "no_money": "Não há valores para somar",
+    "others": "A soma não inclui {n, plural, one {# contrato} many {# de contratos} other {# contratos}} em outras moedas",
+    "folders": "Contratos por pasta",
+    "types": "Contratos por tipo",
+    "months": "Assinaturas por mês",
+    "none": "Ainda não há contratos confirmados",
+    "months_none": "Nenhum contrato assinado nos últimos seis meses",
+    "soon": "Terminam em breve",
+    "soon_all": "Ver {n, plural, one {# contrato} many {os # de contratos} other {os # contratos}}",
+    "soon_none": "Nenhum contrato tem data de término"
+  },
+  "list": {
+    "quick": "Contrato ou contraparte",
+    "all_types": "Todos os tipos",
+    "cols": "Colunas",
+    "cols_reset": "Restaurar colunas",
+    "filter": "Filtro",
+    "filter_n": "Filtro ({n})",
+    "filter_all": "Atende a todas",
+    "filter_any": "Atende a alguma",
+    "filter_how": "Como combinar as condições",
+    "filter_add": "Adicionar condição",
+    "filter_group": "Adicionar grupo",
+    "filter_drop": "Remover condição",
+    "filter_drop_group": "Remover grupo",
+    "filter_field": "Campo",
+    "filter_op": "Comparação",
+    "filter_value": "Valor",
+    "filter_from": "De",
+    "filter_to": "Até",
+    "filter_text": "Texto a buscar",
+    "filter_choose": "Escolher",
+    "filter_gone": "Campo excluído",
+    "filter_order": "O primeiro valor é maior que o segundo.",
+    "filter_apply": "Aplicar",
+    "filter_reset": "Redefinir",
+    "op": {
+      "between": "Entre",
+      "is": "Igual a",
+      "on": "Nesse dia",
+      "after": "Depois de",
+      "before": "Antes de",
+      "from": "A partir do dia",
+      "until": "Até o dia",
+      "empty": "Está vazio",
+      "over": "Maior que",
+      "under": "Menor que",
+      "has": "Contém"
+    },
+    "sort": "Ordem",
+    "sort_n": "Ordem ({n})",
+    "sort_add": "Adicionar ordem",
+    "sort_drop": "Remover ordem",
+    "sort_field": "Ordem {n}: campo",
+    "sort_dir": "Ordem {n}: sentido",
+    "up": "Crescente",
+    "down": "Decrescente",
+    "move": "Arraste para mover",
+    "hide": "Ocultar",
+    "pin_left": "Fixar à esquerda",
+    "pin_right": "Fixar à direita",
+    "unpin": "Desafixar",
+    "prev": "Anterior",
+    "next": "Próxima",
+    "size": "Ver {n}",
+    "size_name": "Itens por página",
+    "party_off": "Remover condição de contraparte",
+    "pick": "Selecionar {name}",
+    "pick_all": "Selecionar tudo",
+    "picked": "{n, plural, one {# selecionado} many {# de selecionados} other {# selecionados}}",
+    "pick_none": "Limpar seleção",
+    "set_type": "Mudar tipo",
+    "move_to": "Mover para pasta",
+    "save": "Baixar",
+    "moved": "{n, plural, one {# contrato movido} many {# de contratos movidos} other {# contratos movidos}} para a pasta {name}",
+    "typed": "{n, plural, one {Tipo de # contrato alterado} many {Tipo de # de contratos alterado} other {Tipo de # contratos alterado}}: {name}",
+    "delete": "Excluir {n, plural, one {# contrato} many {# de contratos} other {# contratos}}?",
+    "delete_one": "Excluir {name}?",
+    "no_files": "Não há arquivos para baixar.",
+    "none": "Ainda não há contratos",
+    "none_text": "Comece enviando um contrato ou digitando só o nome.",
+    "not_found": "Nenhum contrato corresponde",
+    "clear": "Limpar filtros",
+    "wait_none": "Nada a confirmar",
+    "wait_none_text": "Confira aqui os valores dos contratos recém-enviados e confirme.",
+    "state": "Status",
+    "reading": "Lendo",
+    "failed": "Não foi possível ler",
+    "by_hand": "Digitar",
+    "reread": "Extrair de novo com IA",
+    "reread_wait": "Lendo de novo {n, plural, one {# contrato} many {# de contratos} other {# contratos}}",
+    "reread_leave": "Continua mesmo que você feche este painel e faça outra coisa.",
+    "reread_done": "A nova extração terminou",
+    "reread_show": "Ver resultados",
+    "reread_failed": "Os valores atuais não mudaram.",
+    "reread_same": "Nada mudou",
+    "reread_same_n": "{n, plural, one {# outro valor é igual ao atual.} many {# de outros valores são iguais aos atuais.} other {# outros valores são iguais aos atuais.}}",
+    "reread_text": "Selecione só os valores que quer mudar. Os outros ficam como estão.",
+    "reread_all": "Selecionar tudo ({n})",
+    "now": "Valor atual",
+    "new": "Novo valor",
+    "reread_apply": "Mudar {n, plural, one {# valor} many {# de valores} other {# valores}}",
+    "reread_applied": "{n, plural, one {# valor alterado.} many {# de valores alterados.} other {# valores alterados.}}",
+    "skipped": "{n, plural, one {# contrato que mudou nesse meio-tempo foi ignorado.} many {# de contratos que mudaram nesse meio-tempo foram ignorados.} other {# contratos que mudaram nesse meio-tempo foram ignorados.}}"
+  },
+  "detail": {
+    "tab_paper": "Arquivo do contrato",
+    "tab_fields": "Campos",
+    "place": "Local atual",
+    "created": "Cadastro: {date}",
+    "more": "Mais",
+    "review": "Revisar",
+    "review_new": "Nova revisão",
+    "renew": "Processar renovação",
+    "reread": "Extrair todos os campos de novo com IA",
+    "save_files": "Baixar todos os arquivos",
+    "delete": "Excluir contrato",
+    "files": "Arquivos {n}",
+    "no_file": "Ainda não há arquivos",
+    "no_file_text": "Adicione um arquivo ou digite o texto para vê-lo ao lado dos valores. Você também pode preencher só os campos, sem arquivo.",
+    "file_add": "Adicionar arquivo",
+    "pick_file": "Escolher arquivo",
+    "write": "Digitar",
+    "file_more": "Menu de {name}",
+    "file_title": "Título",
+    "file_label": "Etiqueta",
+    "file_label_off": "Remover etiqueta",
+    "label_hint": "ex.: Aditivo",
+    "body": "Texto",
+    "file_delete": "Excluir o arquivo {name}?",
+    "sending": "Enviando {name} ({i}/{n})",
+    "same_file": "O mesmo arquivo está no contrato {name}",
+    "same_file_text": "Adicionar a este contrato mesmo assim?",
+    "no_text": "Este arquivo não tem texto legível. Digite os valores ou cole o texto para usar os recursos de IA.",
+    "paste": "Colar texto",
+    "paste_text": "Cole o texto do contrato. O arquivo original é mantido.",
+    "view_real": "Original",
+    "view_text": "Texto",
+    "page": "Número da página",
+    "page_n": "Página {n}",
+    "page_prev": "Página anterior",
+    "page_next": "Próxima página",
+    "zoom_in": "Ampliar",
+    "zoom_out": "Reduzir",
+    "zoom_none": "Tamanho original",
+    "not_found": "Esse trecho não foi encontrado no texto",
+    "from": "Arquivo: {name}",
+    "wait": "A IA preencheu estes valores. Confira e confirme.",
+    "wait_hand": "Confira os valores e confirme.",
+    "wait_n": "Você tem {n, plural, one {# contrato} many {# de contratos} other {# contratos}} a confirmar.",
+    "confirm": "Confirmar contrato",
+    "confirmed": "Confirmado. Você já conferiu todos os contratos.",
+    "confirmed_next": "Confirmado. Este é o próximo contrato.",
+    "reading": "A IA está lendo o contrato",
+    "reading_text": "Você pode digitar os valores sem esperar.",
+    "fail_text": "Você pode digitar os valores abaixo e confirmar.",
+    "basic": "Campos básicos",
+    "of": "Campos de {name}",
+    "mine": "Seus campos",
+    "name_edit": "Editar nome do contrato",
+    "name_width": "Largura da coluna de nomes",
+    "field_more": "Menu de {name}",
+    "source_of": "Origem do valor de {name}",
+    "doubt": "Este valor permite mais de uma leitura. Confira o texto.",
+    "show": "Ver no texto",
+    "edit_value": "Editar valor",
+    "clear_value": "Limpar valor",
+    "field_edit": "Editar campo",
+    "field_delete": "Excluir campo",
+    "currency": "Moeda",
+    "months_before": "{n, plural, one {# mês} many {# de meses} other {# meses}} antes",
+    "days_before": "{n, plural, one {# dia} many {# de dias} other {# dias}} antes",
+    "notice_n": "Quanto subtrair da data de término",
+    "notice_m": "meses antes",
+    "notice_d": "dias antes",
+    "notice_day": "Por data",
+    "notice_how": "Como informar o prazo de aviso prévio",
+    "notice_auto": "O prazo de aviso prévio só é usado quando a renovação automática é “Sim”.",
+    "gone": "Este contrato já foi excluído",
+    "gone_text": "Ele foi excluído em outro lugar e não foi possível salvar. Você pode copiar o que estava escrevendo.",
+    "copy": "Copiar meu texto",
+    "to_list": "Voltar à lista",
+    "renewals": "{n, plural, one {# registro de renovação} many {# de registros de renovação} other {# registros de renovação}}",
+    "logs": "{n, plural, one {# alteração} many {# de alterações} other {# alterações}}",
+    "field_add": "Adicionar campo",
+    "by_ai": "Preenchido pela IA",
+    "by_me": "Digitado por você",
+    "by_ai_text": "A IA encontra o valor no contrato e preenche.",
+    "by_me_text": "É um campo que você mesmo preenche.",
+    "by_no_text": "Este contrato não tem texto legível, então só é possível adicionar campos que você preenche.",
+    "field_name": "Nome do campo",
+    "kind": "Formato",
+    "about_ai": "O que a IA deve extrair e como?",
+    "about_me": "Descrição",
+    "about_hint": "ex.: dia do pagamento mensal",
+    "options": "Opções",
+    "option_n": "Opção {n}",
+    "option_add": "Adicionar opção",
+    "need_options": "Digite as opções.",
+    "need_try": "Faça primeiro uma extração de teste.",
+    "scope": "Aplicar a",
+    "scope_type": "Tipo {name}",
+    "scope_folder": "Pasta {name} e subpastas",
+    "scope_all": "Todos os contratos",
+    "try": "Testar extração",
+    "try_pick": "Escolher contrato de teste",
+    "try_pick_text": "Escolha um contrato para ver se o valor sai certo.",
+    "trying": "Procurando no contrato",
+    "try_failed": "Você pode adicionar o campo sem testar e digitar os valores.",
+    "try_none": "Não foi encontrado no contrato. Tente uma descrição mais detalhada.",
+    "add_untried": "Adicionar sem testar",
+    "field_added": "Campo {name} adicionado",
+    "fill": "Preencher também {n, plural, one {# outro contrato} many {# de outros contratos} other {# outros contratos}}?",
+    "fill_text": "A IA encontra e preenche {name}. O que você digitou não é alterado. Não dá para desfazer tudo de uma vez.",
+    "fill_go": "Preencher",
+    "filling": "Preenchendo outros contratos. Você pode fazer outra coisa.",
+    "filled": "{n, plural, one {# contrato preenchido.} many {# de contratos preenchidos.} other {# contratos preenchidos.}}",
+    "suggest": "Campos sugeridos pela IA",
+    "suggest_again": "Sugerir outros",
+    "suggesting": "Procurando campos adequados a este contrato",
+    "suggest_failed": "Em vez disso, veja campos comuns neste tipo.",
+    "suggest_none": "Não há mais campos para sugerir.",
+    "short_text": "O texto é curto demais para os recursos de IA. Cole o texto completo ou digite os valores.",
+    "raised": "Adicionado a Renovações porque o prazo está próximo"
+  },
+  "intake": {
+    "title": "Novo contrato",
+    "tab_file": "Enviar arquivos",
+    "tab_write": "Digitar",
+    "tab_none": "Sem arquivo",
+    "drop": "Solte os contratos aqui ou clique para escolher",
+    "drop_more": "Solte mais arquivos ou clique para escolher",
+    "kinds": "Arquivos PDF, do Word (docx), de texto e fotos · 50 MB cada, até 100 por vez",
+    "chosen": "{n, plural, one {# arquivo} many {# de arquivos} other {# arquivos}}",
+    "sending": "Verificando",
+    "clear": "Remover todos",
+    "drop_file": "Remover {name}",
+    "same": "O contrato {name} tem o mesmo arquivo",
+    "skip": "Pular",
+    "still": "Enviar mesmo assim",
+    "too_many": "Você pode enviar até {n} por vez.",
+    "by_ai": "Deixar a IA escolher",
+    "name_ai": "Deixar a IA dar o nome",
+    "name_file": "Usar o nome do arquivo",
+    "check": "Conferir antes de adicionar",
+    "check_text": "Os contratos entram na lista e nos alertas depois que você confere os valores e confirma.",
+    "go": "Enviar",
+    "go_n": "Enviar {n, plural, one {# arquivo} many {# de arquivos} other {# arquivos}}",
+    "none_ready": "Não há arquivos para enviar.",
+    "started": "O cadastro começou. Ele continua mesmo que você mude de tela.",
+    "write_title": "Título",
+    "write_body": "Texto do contrato",
+    "none_text": "Digite só o nome e preencha os valores depois. É adicionado na hora.",
+    "none_go": "Criar contrato",
+    "past": "Histórico de envios",
+    "past_none": "Nenhum arquivo adicionado ainda.",
+    "retry_all": "Tentar de novo os que falharam",
+    "first": "{n, plural, one {{name}} many {{name} e outros (# de arquivos)} other {{name} e outros (# arquivos)}}",
+    "counts": "{pct}% - Adicionados: {ok}, com falha: {fail}, ignorados: {skip} / Total: {total}",
+    "skipped": "Ignorado porque é o mesmo arquivo.",
+    "state_run": "Adicionando",
+    "state_done": "Adicionado",
+    "state_fail": "Com falhas",
+    "state_lost": "Interrompido"
+  },
+  "search": {
+    "title": "Buscar no texto",
+    "placeholder": "Palavra para buscar nos contratos",
+    "clear": "Limpar palavra",
+    "go": "Buscar",
+    "all_folders": "Todas as pastas",
+    "finding": "Buscando nos contratos",
+    "first": "Digite uma palavra e clique em Buscar",
+    "found": "Resultados para “{q}” ({n, plural, one {#} many {#} other {#}})",
+    "none": "Nenhum contrato contém “{q}”",
+    "none_text": "Tente outra palavra ou pergunte à IA pelo sentido."
+  },
+  "cal": {
+    "event": "Evento",
+    "all_folders": "Todas as pastas",
+    "filter": "Filtro",
+    "filter_n": "Filtro ({n})",
+    "fields_n": "Campos de data ({n})",
+    "no_fields": "Escolha os campos de data que quer ver",
+    "prev": "Mês anterior",
+    "next": "Próximo mês",
+    "today": "Hoje",
+    "prev_year": "Ano anterior",
+    "next_year": "Próximo ano",
+    "more": "+{n} mais",
+    "day_n": "{date} ({n})"
+  },
+  "parties": {
+    "find": "Buscar contraparte",
+    "count": "{n, plural, one {# contraparte} many {# de contrapartes} other {# contrapartes}}",
+    "empty": "Ainda não há contrapartes",
+    "empty_text": "As contrapartes que você informar nos contratos aparecem aqui.",
+    "not_found": "Nenhuma contraparte encontrada",
+    "clear": "Limpar busca",
+    "nobody": "Sem contraparte",
+    "name": "Contraparte",
+    "all": "Contratos",
+    "on": "Em vigor",
+    "sum": "Valor total",
+    "next": "Próximo término"
+  },
+  "renew": {
+    "wait_n": "Pendentes: {n}",
+    "done_n": "Processados: {n}",
+    "sort_due": "Por prazo",
+    "sort_new": "Mais recentes",
+    "rules": "Regras",
+    "none": "Nada para processar",
+    "none_text": "Os contratos que atendem às suas regras aparecem aqui.",
+    "next": "O próximo é {name}, em {date}.",
+    "done_none": "Nenhum contrato processado",
+    "done_none_text": "Os contratos renovados ou encerrados ficam aqui.",
+    "picked": "{n, plural, one {# selecionado} many {# de selecionados} other {# selecionados}}",
+    "pick": "Selecionar {name}",
+    "many_renew": "Renovar todos",
+    "many_end": "Encerrar todos",
+    "settle": "Processar",
+    "did_renew": "Renovado",
+    "did_end": "Encerrado",
+    "did_other": "Outra ação",
+    "until": "Até {date}",
+    "failed": "{name}: {why} (não processados: {n})",
+    "already": "Este contrato já foi processado.",
+    "settled": "{n, plural, one {# contrato processado} many {# de contratos processados} other {# contratos processados}}",
+    "changed_many": "Não processados porque a data de término mudou nesse meio-tempo: {n}. Confira de novo.",
+    "changed": "A data de término mudou com esta janela aberta. Recalculamos a nova data: confira e clique mais uma vez.",
+    "ask_renew": "{n, plural, one {Renovar # contrato?} many {Renovar # de contratos?} other {Renovar # contratos?}}",
+    "ask_end": "{n, plural, one {Encerrar # contrato?} many {Encerrar # de contratos?} other {Encerrar # contratos?}}",
+    "ask_renew_text": "Cada data de término avança o mesmo tempo do último período, e a renovação é registrada.",
+    "ask_end_text": "Só muda o seu registro. A contraparte não é avisada.",
+    "ask_other_text": "A data de término não muda e só o registro é salvo.",
+    "ask_one_renew": "Renovar {name}?",
+    "ask_one_end": "Encerrar {name}?",
+    "ask_one_other": "Concluir o processamento de {name}?",
+    "ask_one_renew_text": "A data de término muda de {from} para {to}.",
+    "no_undo": "Depois de processar, não dá para desfazer.",
+    "go_renew": "Renovar",
+    "go_end": "Encerrar",
+    "go_other": "Concluir",
+    "end_title": "Contrato encerrado",
+    "end_body": "Encerrado no vencimento, em {date}",
+    "due": "Prazo: {date}",
+    "no_due": "Sem prazo definido",
+    "thinking": "Lendo o contrato e escrevendo uma opinião",
+    "think": "Pedir opinião da IA",
+    "think_again": "Pedir de novo",
+    "no_opinion": "A decisão é sua. Se quiser, peça uma opinião à IA.",
+    "see": "Ver {place}",
+    "text": "texto do contrato",
+    "way": "O que fazer",
+    "way_renew": "Renovar o contrato",
+    "way_renew_text": "Muda a data de término e registra a renovação",
+    "way_end": "Encerrar o contrato",
+    "way_end_at": "Encerrar no vencimento, em {date}",
+    "way_end_text": "A contraparte não é avisada",
+    "way_other": "Outra ação",
+    "way_other_text": "Mantém a data de término e só salva o registro",
+    "now_end": "Data de término atual",
+    "new_end": "Nova data de término",
+    "notice_lost": "Depois de renovar, informe o novo prazo de aviso prévio nos detalhes do contrato.",
+    "title": "Título do registro",
+    "body": "Conteúdo do registro",
+    "rule_add": "Adicionar regra",
+    "rules_text": "Os contratos que atendem às condições vão para Renovações no momento que você definir.",
+    "rules_none": "Nenhuma regra",
+    "rules_none_text": "Mesmo sem regras, você pode processar a renovação nos detalhes do contrato.",
+    "auto_on": "Passado o prazo, registra a renovação automaticamente",
+    "auto": "Registrar a renovação automaticamente após o prazo",
+    "auto_text": "Avança um período na data de término dos contratos com renovação automática. Só muda o seu registro, e nada é enviado à contraparte.",
+    "auto_ask": "Registrar as renovações automaticamente?",
+    "auto_ok": "Ativar",
+    "rule_on": "Ativar {name}",
+    "rule_is_on": "Regra ativada",
+    "rule_is_off": "Regra desativada",
+    "rule_delete": "Excluir a regra {name}?",
+    "rule_passed": "Fora da lista porque o momento já passou: {n}. Processe nos detalhes do contrato.",
+    "kind": "Categoria",
+    "kind_renew": "Renovação",
+    "kind_do": "Cumprimento",
+    "more": "Mais condições",
+    "when": "Quando deve aparecer?",
+    "due_key": "Prazo de aviso prévio (ou data de término, se não houver)",
+    "about": "Descrição",
+    "about_hint": "A IA lê isto ao escrever a opinião.",
+    "ahead": "Pelos dados de hoje, contratos que vão aparecer nos próximos 90 dias: {n}.",
+    "passed": "Fora da lista porque o momento já passou: {n}.",
+    "rule_late": "Fora da lista porque o momento já passou: {n}",
+    "rule_bring": "Adicionar às pendentes"
+  },
+  "alerts": {
+    "set": "Ajustes",
+    "sent": "Alertas enviados",
+    "add_contract": "Alerta de contrato",
+    "add_event": "Evento sem contrato",
+    "while_open": "Os alertas chegam com o app aberto. Os que caírem com ele fechado chegam juntos quando você abrir.",
+    "none": "Nenhum alerta",
+    "none_text": "Escolha quantos dias antes do término quer ser avisado.",
+    "over": "Eventos passados",
+    "all_types": "Todos os tipos",
+    "folder": "Pasta",
+    "type": "Tipo",
+    "key": "Campo de data",
+    "within": "{n, plural, one {Em até # dia} many {Em até # de dias} other {Em até # dias}}",
+    "n_before": "{n, plural, one {# dia antes} many {# de dias antes} other {# dias antes}}",
+    "n_after": "{n, plural, one {# dia depois} many {# de dias depois} other {# dias depois}}",
+    "on_day": "No dia",
+    "before": "Antes",
+    "on": "No dia",
+    "after": "Depois",
+    "every_week": "Toda semana ({day})",
+    "every_month": "Todo dia {n} do mês",
+    "turn": "Ativar {name}",
+    "is_on": "Alerta ativado",
+    "is_off": "Alerta desativado",
+    "test": "Enviar teste",
+    "tested": "{n, plural, one {Alerta de teste enviado com # contrato} many {Alerta de teste enviado com # de contratos} other {Alerta de teste enviado com # contratos}}",
+    "tested_none": "Teste enviado. Nenhum contrato corresponde agora.",
+    "delete": "Excluir o alerta?",
+    "test_mark": "Teste",
+    "late": "Alerta atrasado",
+    "sent_none": "Nenhum alerta enviado",
+    "nobody": "Nenhum contrato correspondia.",
+    "see_all": "{n, plural, one {Ver # contrato} many {Ver os # de contratos} other {Ver os # contratos}}",
+    "group_day": "Em {n} d",
+    "group_within": "{n, plural, one {Em até # dia} many {Em até # de dias} other {Em até # dias}}",
+    "group_between": "{a} a {b} dias",
+    "bad_name": "Digite o nome do evento",
+    "bad_date": "Escolha uma data",
+    "bad_same": "Há dois momentos iguais. Deixe só um",
+    "bad_time": "Escolha um horário",
+    "bad_within": "Digite 1 dia ou mais",
+    "bad_past": "Todos os momentos de alerta já passaram. Mude a data ou os momentos",
+    "added": "Alerta adicionado",
+    "to_list": "Voltar à lista",
+    "new_contract": "Novo alerta de contrato",
+    "edit_contract": "Editar alerta de contrato",
+    "new_event": "Novo alerta de evento",
+    "edit_event": "Editar alerta de evento",
+    "event_name": "Nome do evento",
+    "event_date": "Data",
+    "how": "Tipo de alerta",
+    "kind_before": "Alerta antecipado",
+    "kind_regular": "Alerta periódico",
+    "kind_before_text": "Avisa nos momentos escolhidos quando a data se aproxima.",
+    "kind_regular_text": "No dia escolhido, avisa de uma vez sobre os contratos com datas próximas.",
+    "points": "Quando",
+    "point_add": "Adicionar momento",
+    "point_drop": "Remover momento",
+    "days": "dias",
+    "days_label": "Número de dias",
+    "side": "Antes, no dia ou depois",
+    "time": "Horário",
+    "every": "Frequência",
+    "week": "Toda semana",
+    "month": "Todo mês",
+    "weekday": "Dia da semana",
+    "monthday": "Data",
+    "nth": "Dia {n}",
+    "within_label": "Dias à frente",
+    "empty_too": "Avisar mesmo sem contratos correspondentes",
+    "to_here": "Chegam como notificações do app neste computador.",
+    "sum_event_first": "Escolha uma data para ver os dias de alerta.",
+    "sum_event": "Dias de alerta: {dates}.",
+    "sum_event_none": "Não há mais dias de alerta.",
+    "sum_past": "Momentos já passados que serão ignorados: {n}.",
+    "sum_before": "Você será avisado sobre os contratos de {folder} ({type}) nestes momentos: {points}.",
+    "sum_regular": "{every}, às {time}, você recebe um só alerta com os contratos de {folder} ({type}) que atendem a isto: “{key}: {within}”."
+  },
+  "ask": {
+    "this": "Este contrato",
+    "placeholder": "Pergunte o que quiser sobre seus contratos",
+    "reading": "Lendo os contratos",
+    "find": "Buscar no texto",
+    "past": "Conversas anteriores",
+    "past_none": "Nenhuma conversa anterior.",
+    "new": "Nova conversa",
+    "scope": "Perguntar sobre",
+    "send": "Enviar",
+    "empty": "As respostas usam só o que está nos seus contratos.",
+    "hint_a": "Resuma as condições de multa",
+    "hint_b": "Quais contratos terminam nos próximos três meses?",
+    "hint_c": "Mostre os contratos com renovação automática",
+    "read_some": "Contratos lidos: os {n} mais próximos de {of}.",
+    "read_all": "{n, plural, one {# contrato lido.} many {# de contratos lidos.} other {# contratos lidos.}}",
+    "cites": "Contratos de base",
+    "gone": "Contrato excluído",
+    "delete": "Excluir esta conversa?"
+  },
+  "set": {
+    "folders": "Pastas",
+    "types": "Tipos",
+    "fields": "Campos",
+    "general": "Geral",
+    "rename": "Renomear",
+    "more": "Mais sobre {name}",
+    "up": "Mover {name} para cima",
+    "down": "Mover {name} para baixo",
+    "child_add": "Adicionar subpasta",
+    "folder_delete": "Excluir a pasta {name}?",
+    "folder_delete_text": "Contratos que irão para {to}: {n}.",
+    "type_add": "Adicionar tipo",
+    "type_delete": "Excluir o tipo {name}?",
+    "type_delete_text": "Contratos que mudarão para {to}: {n}.",
+    "guide": "Guia de classificação para a IA",
+    "guide_folder_text": "Diga à IA em qual pasta colocar os novos contratos.",
+    "guide_type_text": "Diga à IA qual tipo atribuir aos novos contratos.",
+    "guide_none": "Ainda não há nada. Se ficar vazio, a IA escolhe só pelos nomes.",
+    "guide_hint": "Ex.: se o nome do arquivo tiver “terceirização”, o tipo é Prestação de serviços.",
+    "guide_names": "Nomes disponíveis",
+    "try_with": "Contrato de teste",
+    "try": "Testar classificação",
+    "tried": "Resultado",
+    "sort_ask": "Reclassificar os outros contratos também?",
+    "sort_text": "Primeiro você vê o que mudaria. Só mudam os que você selecionar.",
+    "sort_go": "Reclassificar",
+    "sort_title": "Reclassificar tudo",
+    "sort_apply": "Mudar selecionados",
+    "sort_done": "{n, plural, one {# contrato alterado.} many {# de contratos alterados.} other {# contratos alterados.}}",
+    "sort_skipped": "Ignorados porque mudaram nesse meio-tempo: {n}.",
+    "sorting": "Reclassificando os contratos",
+    "sorting_n": "Classificando {a} de {b}",
+    "sort_same": "Nenhum contrato muda.",
+    "sort_now": "Agora",
+    "sort_new": "Novo",
+    "fields_text": "São os dados que você acompanha em cada contrato. A IA preenche ou você escreve.",
+    "fields_none": "Nenhum campo adicionado.",
+    "field_add": "Adicionar campo",
+    "field_edit": "Editar campo",
+    "field_fill": "Preencher vazios com IA",
+    "field_about": "O que extrair e como",
+    "field_fixed": "Formato: {kind}. {by}. O formato e quem preenche não podem ser alterados.",
+    "field_delete": "Excluir o campo {name}?",
+    "field_delete_text": "O valor também será apagado dos contratos que o têm: {n}.",
+    "scope_all": "Todos os contratos",
+    "basic": "Campos básicos",
+    "kind_text": "Texto",
+    "kind_number": "Número",
+    "kind_date": "Data",
+    "kind_choice": "Lista suspensa",
+    "kind_check": "Caixa de seleção",
+    "by_ai": "Preenchido pela IA",
+    "by_me": "Digitado por você",
+    "options": "Opções",
+    "option_n": "Opção {n}",
+    "option_add": "Adicionar opção",
+    "option_gone": "Contratos que usavam uma opção excluída e ficarão sem valor: {n}. Salvar?",
+    "fill_ask": "Preencher {name} em todos os contratos?",
+    "fill_text": "Só os vazios são preenchidos. O que você digitou não é alterado. Não dá para desfazer.",
+    "fill_go": "Preencher",
+    "filling": "Preenchendo em segundo plano. Avisaremos quando terminar.",
+    "filled": "{n, plural, one {# contrato preenchido.} many {# de contratos preenchidos.} other {# contratos preenchidos.}}",
+    "fill_skipped": "Ignorados: {n}.",
+    "currency": "Moeda padrão",
+    "currency_text": "Usada nos novos valores e nos totais do Início.",
+    "country": "País do calendário",
+    "country_none": "Não mostrar feriados",
+    "country_text": "Os nomes dos feriados vêm de dados públicos. Só o ano e o país são enviados.",
+    "sample": "Exemplo",
+    "sample_on": "{n, plural, one {Há # contrato de exemplo. Ao excluí-lo, o que você adicionou continua.} many {Há # de contratos de exemplo. Ao excluí-los, o que você adicionou continua.} other {Há # contratos de exemplo. Ao excluí-los, o que você adicionou continua.}}",
+    "sample_off": "Explore com contratos inventados.",
+    "sample_clear": "Excluir exemplo",
+    "sample_clear_text": "O que você adicionou ou editou continua. Não dá para desfazer.",
+    "sample_load": "Adicionar exemplo"
+  },
+  "review": {
+    "name": "Nome da revisão",
+    "status": "Status",
+    "status_open": "Em andamento",
+    "status_sent": "Aguardando resposta",
+    "status_done": "Concluída",
+    "status_stop": "Interrompida",
+    "col_left": "Itens pendentes",
+    "col_version": "Versão",
+    "col_changed": "Última alteração",
+    "side": "Lado",
+    "side_none": "Ainda não escolhido",
+    "left": "{n, plural, one {#} many {#} other {#}}",
+    "left_none": "Nenhum",
+    "version": "Versão {n}",
+    "none": "Ainda não há contratos revisados",
+    "none_text": "Envie um contrato para encontrar as cláusulas que prejudicam você e definir juntos a nova redação.",
+    "none_up": "Enviar e revisar",
+    "none_here": "Nenhuma revisão com este status",
+    "show_all": "Ver todas",
+    "new": "Nova revisão",
+    "start": "Iniciar revisão",
+    "from_file": "Arquivo",
+    "from_text": "Colar texto",
+    "drop": "Solte um arquivo aqui ou clique para escolher",
+    "drop_other": "Clique para escolher outro arquivo",
+    "drop_kinds": "Arquivos PDF, do Word (docx) e de texto",
+    "paste": "Cole o texto do contrato",
+    "need_file": "Escolha um arquivo.",
+    "need_text": "Digite pelo menos 20 caracteres do contrato.",
+    "reading": "Lendo",
+    "rename": "Renomear",
+    "delete": "Excluir a revisão {name}?",
+    "download": "Baixar",
+    "as_docx": "Arquivo do Word (docx)",
+    "as_txt": "Arquivo de texto (txt)",
+    "compare": "Comparar",
+    "compare_none": "Dá para comparar quando houver duas versões ou mais",
+    "versions": "Versões",
+    "saved": "Salvo",
+    "saving": "Salvando",
+    "not_saved": "Não foi possível salvar",
+    "not_version": "Não salvo como versão",
+    "not_version_text": "Suas alterações estão salvas. Salve como nova versão para poder comparar depois.",
+    "copy_mine": "Copiar meu texto",
+    "tab_paper": "Contrato",
+    "tab_talk": "Revisão",
+    "panel": "Revisão com IA",
+    "talk": "Conversa até aqui",
+    "progress": "Andamento da revisão",
+    "fold": "Recolher",
+    "unfold": "Expandir",
+    "send": "Enviar",
+    "see": "Ver no texto",
+    "back_list": "Voltar aos itens",
+    "start_text": "O contrato está aberto. Diga algumas coisas sobre como revisar.",
+    "start_diff": "Há mudanças em relação à versão anterior. Diga como revisar.",
+    "will_all": "Vou revisar o contrato inteiro desde o início.",
+    "will_diff": "Vou ver só o que mudou desde a versão anterior.",
+    "read_parties": "Partes lidas",
+    "parties": "As duas partes são **{a}** e **{b}**.",
+    "side_ok": "Vou revisar do lado de {name}. Só mais duas perguntas.",
+    "q_mode": "Tipo de revisão",
+    "q_side": "Lado",
+    "q_notes": "Observações",
+    "nothing": "Nada",
+    "answers_again": "Mudar respostas",
+    "best": "Recomendado",
+    "next": "Próximo",
+    "skip": "Pular",
+    "run": "Revisar",
+    "mode_title": "Como quer revisar?",
+    "mode_text": "Não há versão anterior para comparar, então o melhor é uma revisão completa.",
+    "mode_text_diff": "Há uma versão anterior, então dá para ver só as mudanças.",
+    "mode_all": "Revisão completa",
+    "mode_all_text": "Vê todas as cláusulas",
+    "mode_diff": "Só as mudanças",
+    "mode_diff_text": "Vê só as cláusulas que a outra parte mudou",
+    "mode_diff_none": "Ainda não disponível porque só há uma versão",
+    "side_title": "De qual lado devemos revisar?",
+    "side_text": "Você vê primeiro o que prejudica esse lado.",
+    "side_fix": "Corrigir nomes",
+    "side_fix_text": "Corrija se forem diferentes dos nomes do contrato.",
+    "side_unknown": "Não foi possível ler as partes. Digite os nomes.",
+    "party_a": "Nome da Parte A",
+    "party_b": "Nome da Parte B",
+    "topic_nda": "Que informações são trocadas?",
+    "topic_work": "O que importa nestes serviços?",
+    "topic_lease": "O que importa nesta locação?",
+    "topic_etc": "O que importa neste contrato?",
+    "topics_text": "Selecione tudo o que se aplica.",
+    "notes_title": "Há algo a considerar?",
+    "notes_text": "Digite as condições já combinadas ou o que precisa ser mantido.",
+    "notes_hint": "ex.: precisamos receber em até 30 dias",
+    "step_cut": "Cláusulas separadas",
+    "step_terms": "Partes e condições organizadas",
+    "step_unfair": "Cláusulas desfavoráveis encontradas",
+    "step_missing": "Cláusulas ausentes verificadas",
+    "step_risk": "Níveis de risco definidos",
+    "step_cut_now": "Separando as cláusulas",
+    "step_terms_now": "Lendo as partes e as condições",
+    "step_unfair_now": "Procurando cláusulas desfavoráveis",
+    "step_missing_now": "Procurando cláusulas ausentes",
+    "step_risk_now": "Definindo níveis de risco",
+    "fail_title": "Não foi possível terminar a revisão",
+    "fail_text": "Tente de novo ou marque você mesmo o que mudar e siga até o fim.",
+    "paper_same": "O texto não mudou.",
+    "by_hand": "Marcar você mesmo",
+    "found_none": "Nada desfavorável foi encontrado.",
+    "none_title": "Nenhum item encontrado",
+    "hand_title": "Marque você mesmo o que mudar",
+    "hand_text": "Selecione um trecho do contrato e o botão “Adicionar como item” aparece. Quando terminar, salve como nova versão.",
+    "list_title": "Vamos ver os itens em ordem?",
+    "list_done": "Você decidiu todos os itens",
+    "in_order": "Ver em ordem",
+    "go_on": "Continuar",
+    "state_done": "Confirmado",
+    "state_skip": "Pulado",
+    "line_done": "Redação confirmada: {place}",
+    "line_skip": "Item pulado: {place}",
+    "add": "Adicionar item",
+    "add_how": "Primeiro selecione no contrato o texto que quer mudar.",
+    "to_item": "Adicionar como item",
+    "add_title": "Adicionar item de revisão",
+    "add_risk": "Risco",
+    "add_name": "Título",
+    "add_problem": "Qual é o problema?",
+    "add_word": "Nova redação",
+    "suggest": "Mudança sugerida",
+    "add_new": "Inclui isto como nova cláusula",
+    "add_place": "Onde entra: {place}",
+    "no_word": "Ainda não há nova redação. Escreva em “Editar redação”.",
+    "mine": "Adicionado por você",
+    "pick_title": "Qual você quer confirmar?",
+    "pick_mine": "Redação original",
+    "pick_theirs": "Redação da contraparte",
+    "pick_fresh": "Nova sugestão",
+    "pick_cut": "Exclui este texto",
+    "pick_first": "Escolha a redação primeiro",
+    "word": "Editar redação",
+    "skip_item": "Pular",
+    "ok_item": "Confirmar redação",
+    "next_item": "Próximo item",
+    "judge_again": "Decidir de novo",
+    "skipped": "Você pulou este item",
+    "lost": "O contrato mudou e este texto não foi encontrado. Clique no lugar onde ele deve entrar e depois em “Inserir aqui”.",
+    "put_here": "Inserir aqui",
+    "undo_title": "Desfazer a redação confirmada?",
+    "undo_text": "O texto volta a como estava antes da confirmação e o comentário é apagado.",
+    "notes": "Motivo e comentário",
+    "reason": "Motivo",
+    "reason_hint": "Só o seu lado vê.",
+    "comment": "Comentário",
+    "comment_hint": "É para a contraparte. Vai no fim do arquivo do Word.",
+    "say_ask": "Pergunte sobre o contrato ou a revisão",
+    "say_word": "Diga como quer mudar",
+    "ask_wait": "Lendo o contrato e escrevendo a resposta",
+    "quote_gone": "Esse trecho não foi encontrado no contrato.",
+    "word_hint": "ex.: reduza de 30 para 14 dias",
+    "word_hand": "Editar você mesmo",
+    "hand_word": "Digite a nova redação",
+    "word_ok": "Usar esta",
+    "word_empty": "Digite a redação.",
+    "word_wait": "Reescrevendo a sugestão",
+    "word_title": "Mudar a sugestão para esta?",
+    "word_now": "Redação atual",
+    "word_next": "Nova redação",
+    "word_drop": "Não aplicar",
+    "word_take": "Aplicar",
+    "all_judged": "Você decidiu todos os itens",
+    "all_judged_text": "Quer verificar se prazos, valores e números de cláusula combinam entre as cláusulas alteradas?",
+    "check": "Procurar divergências",
+    "check_again": "Procurar de novo",
+    "check_wait": "Verificando se as cláusulas alteradas combinam",
+    "checked": "Cláusulas alteradas verificadas",
+    "check_no_ai": "Não foi possível fazer a verificação com IA. Só os números de cláusula e as lacunas foram conferidos.",
+    "check_found": "{n, plural, one {# divergência encontrada.} many {# de divergências encontradas.} other {# divergências encontradas.}}",
+    "check_none": "Nenhuma divergência.",
+    "check_title": "Confira as divergências",
+    "finish_title": "A revisão terminou. Salvar como nova versão?",
+    "by_rule": "Regra",
+    "see_items": "Ver itens",
+    "save_version": "Salvar nova versão",
+    "save_title": "Salvar como nova versão",
+    "save_text": "A última versão é a {n}. O texto atual será salvo como versão {next}.",
+    "save_left": "{n, plural, one {Falta decidir # item.} many {Falta decidir # de itens.} other {Falta decidir # itens.}}",
+    "ver_name": "Nome do arquivo",
+    "who": "De quem é o documento?",
+    "who_none": "Não se aplica",
+    "who_us": "Nosso",
+    "who_them": "Da contraparte",
+    "memo": "Nota",
+    "memo_hint": "ex.: duração das obrigações ampliada para 3 anos",
+    "saved_title": "Salvo como versão {n}",
+    "saved_sum": "Mudanças aplicadas: {applied} de {found}.",
+    "saved_none": "O texto editado foi salvo como está.",
+    "saved_comments": "{n, plural, one {Há # comentário para a contraparte.} many {Há # de comentários para a contraparte.} other {Há # comentários para a contraparte.}}",
+    "saved_next": "Quando a outra parte enviar o arquivo alterado, adicione como nova versão. Dá para continuar vendo só as mudanças.",
+    "to_sent": "Já enviou para a outra parte?",
+    "to_sent_ok": "Marcar como aguardando resposta",
+    "again_new": "Revisar de novo",
+    "incoming": "Adicionar documento deles",
+    "incoming_ok": "Adicionar como nova versão",
+    "same": "É idêntico à versão anterior. Nada mudou.",
+    "much": "Mais da metade mudou. O melhor é uma revisão completa.",
+    "came": "Adicionado como versão {n}. Dá para ver só as mudanças.",
+    "keep": "Adicionar aos contratos",
+    "kept": "Adicionado aos contratos",
+    "kept_open": "Ver contrato",
+    "comments_copy": "Copiar comentários",
+    "comments_copied": "{n, plural, one {# comentário copiado} many {# de comentários copiados} other {# comentários copiados}}",
+    "comments_none": "Não há comentários.",
+    "restart": "Recomeçar",
+    "restart_title": "Recomeçar a revisão?",
+    "restart_text": "Os itens encontrados e suas decisões são apagados, e tudo volta às perguntas. O texto e as versões não mudam.",
+    "versions_text": "Você pode reabrir as versões salvas ou compará-las entre si.",
+    "latest": "Mais recente",
+    "open": "Abrir",
+    "compare_do": "Comparar",
+    "read_only": "Versões anteriores são somente para leitura.",
+    "old_title": "Baixar a versão {n}?",
+    "old_text": "Há uma versão mais recente, a {n}.",
+    "before": "Antes",
+    "after": "Agora",
+    "places": "{n, plural, one {# mudança} many {# de mudanças} other {# mudanças}}",
+    "places_none": "Nenhuma mudança",
+    "place_go": "Mudança {n} {place}",
+    "only": "Ver só as mudanças",
+    "prev_place": "Anterior",
+    "next_place": "Próxima",
+    "same_two": "É a mesma versão. Escolha duas versões diferentes.",
+    "line_added": "Cláusula nova adicionada: {place}"
+  },
+  "draft": {
+    "say": "Com suas palavras",
+    "say_text": "Descreva o contrato de que precisa e receba um rascunho. O que não se sabe fica em branco.",
+    "say_hint": "ex.: contrato de serviços de design, três meses, R$ 9.000",
+    "say_more": "Descreva o contrato de que precisa ou o que quer mudar",
+    "say_go": "Escrever rascunho",
+    "file": "Arquivo de referência",
+    "file_drop": "Remover arquivo",
+    "example_nda": "Acordo de confidencialidade com um cliente, 2 anos",
+    "example_work": "Contrato de serviços de desenvolvimento de site, três meses, R$ 9.000",
+    "example_lease": "Contrato de locação de escritório, caução de R$ 20.000, aluguel de R$ 1.500",
+    "forms": "Com um modelo",
+    "find": "Buscar modelo",
+    "no_form": "Nenhum modelo corresponde.",
+    "use": "Usar este modelo",
+    "blank": "Documento em branco",
+    "blank_text": "Escreva você mesmo do zero",
+    "blank_ok": "Começar a escrever",
+    "title": "Título",
+    "title_short": "Digite um título com pelo menos 2 caracteres.",
+    "mine": "Meus rascunhos",
+    "rename": "Mudar título",
+    "copy": "Fazer uma cópia",
+    "reset": "Voltar ao modelo",
+    "reset_title": "Voltar ao modelo original?",
+    "reset_text": "O que você editou à mão se perde e o contrato é reescrito com suas respostas. Não dá para desfazer.",
+    "reset_done": "O modelo original foi restaurado",
+    "delete": "Excluir o rascunho {name}?",
+    "review": "Revisar",
+    "keep": "Adicionar aos contratos",
+    "kept": "Adicionado aos contratos",
+    "tab_asks": "Perguntas",
+    "asks_text": "O contrato ao lado muda conforme você responde.",
+    "done": "Tudo preenchido",
+    "gaps": "{n, plural, one {# lacuna} many {# de lacunas} other {# lacunas}}",
+    "gaps_left": "{n, plural, one {Falta # lacuna} many {Faltam # de lacunas} other {Faltam # lacunas}}",
+    "no_gaps": "Sem lacunas",
+    "gap_list": "Lista de lacunas",
+    "by_hand": "Editar à mão",
+    "will_free": "As alterações são salvas na hora",
+    "is_free": "Texto editado à mão",
+    "write_here": "Escreva seu contrato aqui",
+    "free_title": "Descartar o que foi editado à mão?",
+    "free_text": "Ao mudar uma resposta, o contrato é reescrito e o que você editou à mão se perde.",
+    "free_ok": "Reescrever com as respostas",
+    "item_name": "Item",
+    "item_n": "Quantidade",
+    "item_price": "Preço unitário",
+    "item_add": "+ Adicionar item",
+    "item_drop": "Remover item",
+    "items_sum": "Total: {sum}",
+    "talks": "Conversas anteriores",
+    "talks_none": "Ainda não há nada",
+    "talks_show": "Mostrar conversas anteriores",
+    "talks_hide": "Ocultar conversas anteriores",
+    "talk_new": "Nova conversa",
+    "talk_delete": "Excluir conversa",
+    "talk_delete_ask": "Excluir a conversa “{name}”?",
+    "first": "De qual contrato você precisa?",
+    "first_text": "Conte com quem é, para quê, por quanto e até quando. Com o rascunho pronto, dá para continuar mudando com suas palavras.",
+    "other": "Outros",
+    "making": "Escrevendo o rascunho",
+    "making_paper": "Criando o contrato",
+    "paper_here": "O rascunho aparece aqui",
+    "edit": "Editar",
+    "edit_none": "Dá para editar quando o rascunho estiver pronto",
+    "gap_talk": "Diga os valores à IA ou digite você mesmo.",
+    "fail_form": "Seu texto continua aqui. Você também pode escrever com o modelo mais próximo.",
+    "fail_text": "Seu texto continua aqui. Você também pode escolher um modelo e escrever.",
+    "use_form": "Usar {name}",
+    "see_forms": "Escolher modelo"
+  },
+  "edit": {
+    "paper": "Texto do contrato",
+    "empty": "Escreva aqui",
+    "tools": "Ferramentas de edição",
+    "kind": "Estilo do parágrafo",
+    "p": "Parágrafo",
+    "h2": "Título de cláusula",
+    "h1": "Título do documento",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "under": "Sublinhado",
+    "left": "Alinhar à esquerda",
+    "center": "Centralizar",
+    "right": "Alinhar à direita",
+    "justify": "Justificar",
+    "numbers": "Lista numerada",
+    "dots": "Lista com marcadores",
+    "outdent": "Diminuir recuo",
+    "indent": "Aumentar recuo",
+    "table": "Tabela",
+    "table_row": "Adicionar linha abaixo",
+    "table_col": "Adicionar coluna à direita",
+    "table_norow": "Excluir linha",
+    "table_nocol": "Excluir coluna",
+    "table_none": "Excluir tabela",
+    "line": "Linha horizontal",
+    "redo": "Refazer",
+    "preview": "Pré-visualização"
+  }
+}

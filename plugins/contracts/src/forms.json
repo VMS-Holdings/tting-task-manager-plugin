@@ -1,0 +1,494 @@
+{
+  "nda": {
+    "group": "secret",
+    "type": "nda",
+    "hidden": false,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" },
+          { "key": "way", "kind": "radio", "options": ["both", "one"], "default": "both" }
+        ]
+      },
+      {
+        "key": "info",
+        "fields": [
+          { "key": "purpose", "kind": "long" },
+          { "key": "kinds", "kind": "checks", "options": ["tech", "client", "price", "plan", "people"] },
+          { "key": "oral", "kind": "radio", "options": ["yes", "no"], "default": "yes" },
+          { "key": "oral_days", "kind": "number", "min": 1, "max": 365, "default": "30", "when": { "oral": "yes" }, "nest": true }
+        ]
+      },
+      { "key": "term", "fields": [{ "key": "start", "kind": "date" }, { "key": "end", "kind": "date" }, { "key": "keep_years", "kind": "number", "min": 1, "max": 30, "default": "3" }] },
+      {
+        "key": "breach",
+        "fields": [
+          { "key": "remedy", "kind": "radio", "options": ["damages", "penalty"], "default": "damages" },
+          { "key": "fine", "kind": "money", "min": 0, "when": { "remedy": "penalty" }, "nest": true },
+          { "key": "court", "kind": "text" }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }, { "key": "goal", "as": "li" }] },
+      { "key": "roles", "paras": [{ "key": "both", "when": { "way": "both" } }, { "key": "one", "when": { "way": "one" } }] },
+      { "key": "what", "paras": [{ "key": "p1" }, { "key": "kinds" }, { "key": "oral", "when": { "oral": "yes" } }, { "key": "no_oral", "when": { "oral": "no" } }] },
+      { "key": "except", "paras": [{ "key": "p1" }, { "key": "l1", "as": "li" }, { "key": "l2", "as": "li" }, { "key": "l3", "as": "li" }, { "key": "l4", "as": "li" }] },
+      { "key": "care", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "third", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "leak", "paras": [{ "key": "p1" }] },
+      { "key": "back", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "rights", "paras": [{ "key": "p1" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "keep" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }, { "key": "fine", "when": { "remedy": "penalty" } }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "work": {
+    "group": "trade",
+    "type": "work",
+    "hidden": false,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "amount": "total", "auto": "auto", "notice_n": "notice_n" },
+    "calc": "work",
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      {
+        "key": "job",
+        "fields": [
+          { "key": "job", "kind": "long" },
+          { "key": "result", "kind": "long" },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" },
+          { "key": "check_days", "kind": "number", "min": 1, "max": 365, "default": "7" }
+        ]
+      },
+      {
+        "key": "money",
+        "fields": [
+          { "key": "price", "kind": "money", "min": 0 },
+          { "key": "tax", "kind": "radio", "options": ["extra", "inside", "none"], "default": "extra" },
+          { "key": "rate", "kind": "percent", "min": 0, "max": 100, "default": { "ko": "10", "*": "" }, "when": { "tax": ["extra", "inside"] }, "nest": true },
+          { "key": "split", "kind": "radio", "options": ["once", "parts"], "default": "once" },
+          { "key": "p1", "kind": "percent", "min": 0, "max": 100, "default": "30", "when": { "split": "parts" }, "nest": true },
+          { "key": "p2", "kind": "percent", "min": 0, "max": 100, "default": "30", "when": { "split": "parts" }, "nest": true },
+          { "key": "p3", "kind": "percent", "min": 0, "max": 100, "default": "40", "when": { "split": "parts" }, "nest": true }
+        ]
+      },
+      {
+        "key": "end",
+        "fields": [
+          { "key": "owner", "kind": "radio", "options": ["a", "b"], "default": "a" },
+          { "key": "sub", "kind": "radio", "options": ["yes", "no"], "default": "yes" },
+          { "key": "late", "kind": "percent", "min": 0, "max": 100 },
+          { "key": "stop_days", "kind": "number", "min": 1, "max": 365, "default": "14" },
+          { "key": "penalty", "kind": "percent", "min": 0, "max": 100 },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }, { "key": "job", "as": "li" }] },
+      { "key": "scope", "paras": [{ "key": "p1" }, { "key": "result", "as": "li" }, { "key": "p2" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }] },
+      {
+        "key": "pay",
+        "paras": [
+          { "key": "none", "when": { "price": "" } },
+          { "key": "extra", "when": { "price": "*", "tax": "extra" } },
+          { "key": "inside", "when": { "price": "*", "tax": "inside" } },
+          { "key": "free", "when": { "price": "*", "tax": "none" } },
+          { "key": "once", "when": { "split": "once" } },
+          { "key": "parts", "when": { "split": "parts" } },
+          { "key": "l1", "as": "li", "when": { "split": "parts" } },
+          { "key": "l2", "as": "li", "when": { "split": "parts" } },
+          { "key": "l3", "as": "li", "when": { "split": "parts" } },
+          { "key": "way" }
+        ]
+      },
+      { "key": "check", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "owner", "paras": [{ "key": "a", "when": { "owner": "a" } }, { "key": "b", "when": { "owner": "b" } }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "sub", "paras": [{ "key": "yes", "when": { "sub": "yes" } }, { "key": "no", "when": { "sub": "no" } }] },
+      { "key": "secret", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "late", "when": { "late": "*" }, "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "stop", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "penalty", "when": { "penalty": "*" }, "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "supply": {
+    "group": "trade",
+    "type": "supply",
+    "hidden": false,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "amount": "total", "auto": "auto", "notice_n": "notice_n" },
+    "calc": "supply",
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      {
+        "key": "goods",
+        "fields": [
+          { "key": "items", "kind": "items" },
+          { "key": "tax", "kind": "radio", "options": ["extra", "inside", "none"], "default": "extra" },
+          { "key": "rate", "kind": "percent", "min": 0, "max": 100, "default": { "ko": "10", "*": "" }, "when": { "tax": ["extra", "inside"] }, "nest": true }
+        ]
+      },
+      {
+        "key": "deliver",
+        "fields": [
+          { "key": "due", "kind": "date" },
+          { "key": "place", "kind": "text" },
+          { "key": "check_days", "kind": "number", "min": 1, "max": 365, "default": "7" },
+          { "key": "warranty", "kind": "number", "min": 1, "max": 120, "default": "12" }
+        ]
+      },
+      {
+        "key": "money",
+        "fields": [
+          { "key": "pay_days", "kind": "number", "min": 0, "max": 365, "default": "30" },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }] },
+      {
+        "key": "goods",
+        "paras": [
+          { "key": "p1", "when": { "items": "*" } },
+          { "key": "table", "as": "items", "when": { "items": "*" } },
+          { "key": "none", "when": { "items": "" } },
+          { "key": "extra", "when": { "items": "*", "tax": "extra" } },
+          { "key": "inside", "when": { "items": "*", "tax": "inside" } },
+          { "key": "free", "when": { "items": "*", "tax": "none" } }
+        ]
+      },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }] },
+      { "key": "deliver", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "check", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "risk", "paras": [{ "key": "p1" }] },
+      { "key": "defect", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "pay", "paras": [{ "key": "when" }, { "key": "way" }] },
+      { "key": "stop", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "lease": {
+    "group": "lease",
+    "type": "lease",
+    "hidden": false,
+    "maps": { "party": "a_name", "signed": "today", "starts": "start", "ends": "end", "amount": "deposit", "auto": "auto", "notice_n": "notice_n" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      { "key": "thing", "fields": [{ "key": "addr", "kind": "text" }, { "key": "area", "kind": "number", "min": 0, "max": 1000000 }, { "key": "usage", "kind": "text" }] },
+      {
+        "key": "rent",
+        "fields": [
+          { "key": "deposit", "kind": "money", "min": 0 },
+          { "key": "rent", "kind": "money", "min": 0 },
+          { "key": "manage", "kind": "money", "min": 0 },
+          { "key": "pay_day", "kind": "number", "min": 1, "max": 31 },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" }
+        ]
+      },
+      {
+        "key": "care",
+        "fields": [
+          { "key": "repair", "kind": "radio", "options": ["both", "a", "b"], "default": "both" },
+          { "key": "restore", "kind": "radio", "options": ["yes", "no"], "default": "yes" },
+          { "key": "quit_n", "kind": "number", "min": 1, "max": 36, "default": "3" },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "thing", "paras": [{ "key": "p1" }, { "key": "l1", "as": "li" }, { "key": "l2", "as": "li" }, { "key": "l3", "as": "li" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }, { "key": "hand" }] },
+      { "key": "deposit", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "rent", "paras": [{ "key": "p1" }, { "key": "manage", "when": { "manage": "*" } }, { "key": "p2" }] },
+      { "key": "usage", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "repair", "paras": [{ "key": "both", "when": { "repair": "both" } }, { "key": "a", "when": { "repair": "a" } }, { "key": "b", "when": { "repair": "b" } }, { "key": "p2" }] },
+      { "key": "quit", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "stop", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "restore", "paras": [{ "key": "yes", "when": { "restore": "yes" } }, { "key": "no", "when": { "restore": "no" } }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "labor": {
+    "group": "people",
+    "type": "labor",
+    "hidden": false,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "amount": "year" },
+    "calc": "labor",
+    "groups": [
+      {
+        "key": "party",
+        "fields": [{ "key": "a_name", "kind": "text" }, { "key": "a_rep", "kind": "text" }, { "key": "a_addr", "kind": "text" }, { "key": "b_name", "kind": "text" }, { "key": "b_addr", "kind": "text" }]
+      },
+      {
+        "key": "duty",
+        "fields": [
+          { "key": "term", "kind": "radio", "options": ["open", "fixed"], "default": "open" },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date", "when": { "term": "fixed" }, "nest": true },
+          { "key": "place", "kind": "text" },
+          { "key": "duty", "kind": "long" }
+        ]
+      },
+      {
+        "key": "time",
+        "fields": [
+          { "key": "work_from", "kind": "text", "default": "09:00" },
+          { "key": "work_to", "kind": "text", "default": "18:00" },
+          { "key": "rest", "kind": "number", "min": 0, "max": 480, "default": "60" },
+          { "key": "off", "kind": "checks", "options": ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "holiday"], "default": ["sat", "sun", "holiday"] },
+          { "key": "month_hours", "kind": "number", "min": 1, "max": 744, "default": { "ko": "209", "*": "" } }
+        ]
+      },
+      {
+        "key": "wage",
+        "fields": [
+          { "key": "base", "kind": "money", "min": 0 },
+          { "key": "allow", "kind": "money", "min": 0 },
+          { "key": "pay_day", "kind": "number", "min": 1, "max": 31 },
+          { "key": "trial", "kind": "number", "min": 0, "max": 12 }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "term", "paras": [{ "key": "open", "when": { "term": "open" } }, { "key": "fixed", "when": { "term": "fixed" } }, { "key": "again", "when": { "term": "fixed" } }] },
+      { "key": "trial", "when": { "trial": "*" }, "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "duty", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "l1", "as": "li" }, { "key": "p3" }] },
+      { "key": "time", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "off", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "wage", "paras": [{ "key": "p1" }, { "key": "allow", "when": { "allow": "*" } }, { "key": "year", "when": { "base": "*" } }, { "key": "way" }] },
+      { "key": "hourly", "when": { "hourly": "*" }, "paras": [{ "key": "p1" }, { "key": "p2", "when": { "allow": "*" } }] },
+      { "key": "insure", "paras": [{ "key": "p1" }] },
+      { "key": "rules", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "quit", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "etc", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "loan": {
+    "group": "money",
+    "type": "loan",
+    "hidden": false,
+    "maps": { "party": "b_name", "signed": "today", "starts": "lend", "ends": "repay", "amount": "amount" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_kind", "kind": "radio", "options": ["firm", "sole", "person"], "default": "firm" },
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_kind", "kind": "radio", "options": ["firm", "sole", "person"], "default": "firm" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      { "key": "loan", "fields": [{ "key": "amount", "kind": "money", "min": 0 }, { "key": "lend", "kind": "date" }, { "key": "repay", "kind": "date" }] },
+      {
+        "key": "interest",
+        "fields": [
+          { "key": "interest", "kind": "radio", "options": ["yes", "no"], "default": "yes" },
+          { "key": "year_rate", "kind": "percent", "min": 0, "max": 100, "when": { "interest": "yes" }, "nest": true },
+          { "key": "back", "kind": "radio", "options": ["once", "parts"], "default": "once" },
+          { "key": "times", "kind": "number", "min": 2, "max": 600, "when": { "back": "parts" }, "nest": true }
+        ]
+      },
+      {
+        "key": "breach",
+        "fields": [
+          { "key": "late_rate", "kind": "percent", "min": 0, "max": 100 },
+          { "key": "pledge", "kind": "radio", "options": ["no", "yes"], "default": "no" },
+          { "key": "pledge_what", "kind": "text", "when": { "pledge": "yes" }, "nest": true }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "amount", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "use", "paras": [{ "key": "p1" }] },
+      { "key": "interest", "paras": [{ "key": "yes", "when": { "interest": "yes" } }, { "key": "when", "when": { "interest": "yes" } }, { "key": "no", "when": { "interest": "no" } }] },
+      { "key": "repay", "paras": [{ "key": "once", "when": { "back": "once" } }, { "key": "parts", "when": { "back": "parts" } }, { "key": "way" }] },
+      { "key": "early", "paras": [{ "key": "p1" }, { "key": "p2", "when": { "interest": "yes" } }] },
+      { "key": "late", "when": { "late_rate": "*" }, "paras": [{ "key": "p1" }] },
+      { "key": "pledge", "when": { "pledge": "yes" }, "paras": [{ "key": "p1" }, { "key": "l1", "as": "li" }, { "key": "p2" }] },
+      { "key": "call", "paras": [{ "key": "p1" }, { "key": "l1", "as": "li", "when": { "back": "parts" } }, { "key": "l2", "as": "li" }, { "key": "l3", "as": "li" }] },
+      { "key": "hand", "paras": [{ "key": "p1" }] },
+      { "key": "proof", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "use": {
+    "group": "trade",
+    "type": "use",
+    "hidden": true,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "amount": "price", "auto": "auto", "notice_n": "notice_n" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      {
+        "key": "service",
+        "fields": [
+          { "key": "service", "kind": "text" },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      },
+      {
+        "key": "money",
+        "fields": [{ "key": "price", "kind": "money", "min": 0 }, { "key": "pay_days", "kind": "number", "min": 0, "max": 365, "default": "30" }, { "key": "penalty", "kind": "percent", "min": 0, "max": 100 }]
+      }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }] },
+      { "key": "service", "paras": [{ "key": "p1" }, { "key": "l1", "as": "li" }, { "key": "l2", "as": "li" }, { "key": "p2" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }] },
+      { "key": "pay", "paras": [{ "key": "p1" }, { "key": "when" }, { "key": "way" }] },
+      { "key": "duty", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "user", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "data", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "stop", "paras": [{ "key": "p1" }] },
+      { "key": "penalty", "when": { "penalty": "*" }, "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "joint": {
+    "group": "trade",
+    "type": "work",
+    "hidden": true,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "amount": "price", "auto": "auto", "notice_n": "notice_n" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      {
+        "key": "joint",
+        "fields": [
+          { "key": "theme", "kind": "text" },
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      },
+      { "key": "money", "fields": [{ "key": "price", "kind": "money", "min": 0 }] }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }, { "key": "l1", "as": "li" }] },
+      { "key": "role", "paras": [{ "key": "p1" }, { "key": "p2" }, { "key": "p3" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }] },
+      { "key": "cost", "paras": [{ "key": "p1" }, { "key": "way" }, { "key": "p2" }] },
+      { "key": "brand", "paras": [{ "key": "p1" }] },
+      { "key": "customer", "paras": [{ "key": "p1" }] },
+      { "key": "report", "paras": [{ "key": "p1" }] },
+      { "key": "secret", "paras": [{ "key": "p1" }] },
+      { "key": "stop", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  },
+  "nda_weak": {
+    "group": "secret",
+    "type": "nda",
+    "hidden": true,
+    "maps": { "party": "b_name", "signed": "today", "starts": "start", "ends": "end", "auto": "auto", "notice_n": "notice_n" },
+    "groups": [
+      {
+        "key": "party",
+        "fields": [
+          { "key": "a_name", "kind": "text" },
+          { "key": "a_rep", "kind": "text" },
+          { "key": "a_addr", "kind": "text" },
+          { "key": "b_name", "kind": "text" },
+          { "key": "b_rep", "kind": "text" },
+          { "key": "b_addr", "kind": "text" }
+        ]
+      },
+      {
+        "key": "term",
+        "fields": [
+          { "key": "start", "kind": "date" },
+          { "key": "end", "kind": "date" },
+          { "key": "auto", "kind": "radio", "options": ["1", "0"], "default": "0" },
+          { "key": "notice_n", "kind": "number", "min": 1, "max": 36, "default": "1", "when": { "auto": "1" }, "nest": true }
+        ]
+      }
+    ],
+    "clauses": [
+      { "key": "purpose", "paras": [{ "key": "p1" }] },
+      { "key": "what", "paras": [{ "key": "p1" }, { "key": "oral" }, { "key": "p3" }] },
+      { "key": "range", "paras": [{ "key": "p1" }] },
+      { "key": "third", "paras": [{ "key": "p1" }] },
+      { "key": "care", "paras": [{ "key": "p1" }, { "key": "p2" }] },
+      { "key": "back", "paras": [{ "key": "p1" }] },
+      { "key": "term", "paras": [{ "key": "p1" }, { "key": "renew", "when": { "auto": "1" } }, { "key": "stop", "when": { "auto": "0" } }, { "key": "keep" }] },
+      { "key": "damage", "paras": [{ "key": "p1" }] },
+      { "key": "court", "paras": [{ "key": "p1" }, { "key": "p2" }] }
+    ]
+  }
+}

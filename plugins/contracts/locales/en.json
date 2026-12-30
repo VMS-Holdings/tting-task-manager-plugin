@@ -1,0 +1,2480 @@
+{
+  "name": "Contracts",
+  "description": "Keep your contracts in one place and get reminded of end dates and notice deadlines. Find and fix unfavorable clauses, and draft new contracts.",
+  "menu": {
+    "label": "Contracts",
+    "home": "Home",
+    "list": "All contracts",
+    "wait": "To confirm",
+    "renew": "Renewals",
+    "busy": "Uploading",
+    "folders": "Folders",
+    "folder_add": "Add folder",
+    "dates": "Deadlines",
+    "cal": "Calendar",
+    "alerts": "Alerts",
+    "parties": "Counterparties",
+    "papers": "Documents",
+    "review": "Review",
+    "draft": "Drafts",
+    "set": "Settings",
+    "new": "New contract",
+    "find": "Search text",
+    "ask": "Ask AI",
+    "fold": "Collapse menu",
+    "unfold": "Expand menu"
+  },
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to read and review contracts and write drafts. On automatic, the app picks the model."
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "undo": "Undo",
+    "again": "Try again",
+    "stop": "Stop",
+    "back": "Back",
+    "exit": "Leave",
+    "more": "More",
+    "all": "All",
+    "name": "Name",
+    "yes": "Yes",
+    "no": "No",
+    "none": "No value",
+    "no_end": "No end date",
+    "sample": "Sample",
+    "up": "Move up",
+    "down": "Move down",
+    "width": "Column width",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "copied": "Copied",
+    "kept": "Saved {name} to your Downloads folder",
+    "count": "{n, plural, one {# contract} other {# contracts}}",
+    "no_undo": "This can’t be undone.",
+    "leave": "Leave without saving?",
+    "leave_text": "What you entered will be lost.",
+    "leave_ok": "Leave",
+    "clash": "Changed somewhere else",
+    "clash_text": "The value changed after you opened this screen. Choose which one to keep.",
+    "clash_now": "Current value",
+    "clash_mine": "Your value",
+    "clash_take_now": "Keep current",
+    "clash_take_mine": "Use mine",
+    "ai_note": "Made by AI. Please make the final call yourself.",
+    "ai_goes": "Contract text is sent to the app’s AI only when you use AI features.",
+    "status": {
+      "on": "Active",
+      "ahead": "Not started",
+      "past": "Expired",
+      "ended": "Ended"
+    },
+    "risk": {
+      "high": "Critical",
+      "mid": "Caution",
+      "low": "Minor",
+      "ask": "To check"
+    },
+    "by": {
+      "ai": "By AI",
+      "rule": "Found in text",
+      "me": "Entered by hand",
+      "app": "App’s AI",
+      "renew": "Renewals",
+      "auto": "Automatic"
+    }
+  },
+  "base": {
+    "folder": "General folder",
+    "type": {
+      "use": "Subscription",
+      "work": "Services",
+      "nda": "NDA",
+      "lease": "Lease",
+      "labor": "Employment",
+      "supply": "Supply",
+      "loan": "Loan",
+      "etc": "Other"
+    },
+    "field": {
+      "party": "Counterparty",
+      "signed": "Signing date",
+      "starts": "Start date",
+      "ends": "End date",
+      "amount": "Amount",
+      "auto": "Auto-renewal",
+      "notice": "Notice deadline",
+      "change_by": "Change notice deadline",
+      "name": "Contract name",
+      "folder": "Folder",
+      "type": "Type",
+      "no": "No.",
+      "created": "Date added",
+      "status": "Status"
+    },
+    "rule": "Check renewal before expiry"
+  },
+  "doc": {
+    "clause": "Clause {n} ({title})",
+    "ref": "Clause {n}",
+    "gap": "[ {name} ]"
+  },
+  "error": {
+    "open": "Couldn’t open it",
+    "failed": "Something went wrong. Please try again.",
+    "storage": "Couldn’t save to this computer. Please try again.",
+    "gone": "It has already been deleted.",
+    "bad_value": "Please check the value you entered.",
+    "no_ai": "AI didn’t respond. Try again or enter it by hand.",
+    "stopped": "Stopped.",
+    "lost": "It stopped because the app was closed. Please try again.",
+    "name_empty": "Enter a name.",
+    "name_long": "The name is too long.",
+    "name_same": "That name is already in use.",
+    "too_many": "You can’t add any more.",
+    "too_long": "The text is too long.",
+    "date_bad": "Please check the date.",
+    "date_order": "The end date is before the start date.",
+    "amount_bad": "Enter an amount of 0 or more.",
+    "basic": "Built-in items can’t be deleted.",
+    "no_text": "There’s no readable text. Type it in or paste the text.",
+    "file_kind": "Only PDF, image, Word (docx) and text files can be uploaded.",
+    "file_big": "The file is larger than 50 MB.",
+    "file_broken": "The file is damaged or can’t be opened.",
+    "file_locked": "The file is password-protected.",
+    "file_empty": "The file is empty.",
+    "file_read": "Couldn’t read the file.",
+    "files_full": "A contract can have up to 40 files.",
+    "keep": "Downloads only work inside the app.",
+    "touched": "The text was edited after it was confirmed, so this can’t be undone.",
+    "find_short": "Enter at least 2 characters.",
+    "new_end": "The new end date must be later than the current one.",
+    "settled": "It has already been processed.",
+    "amount_big": "That amount is too large. Use up to 15 digits.",
+    "short_text": "The text is too short. It needs at least 20 characters.",
+    "busy": "This contract is still being read. Please try again in a moment."
+  },
+  "form": {
+    "group": {
+      "trade": "Commercial",
+      "secret": "Confidentiality",
+      "people": "HR",
+      "lease": "Lease",
+      "money": "Money"
+    },
+    "g": {
+      "party": "Parties",
+      "info": "Protected information",
+      "term": "Term",
+      "breach": "If breached",
+      "job": "Work and term",
+      "money": "Payment",
+      "end": "Rights and termination",
+      "goods": "Items",
+      "deliver": "Delivery and inspection",
+      "thing": "Office",
+      "rent": "Deposit and rent",
+      "care": "Repairs and termination",
+      "duty": "Term and duties",
+      "time": "Working hours",
+      "wage": "Pay",
+      "loan": "Loan amount",
+      "interest": "Interest and repayment",
+      "service": "Service and term",
+      "joint": "Joint activity"
+    },
+    "f": {
+      "a_name": "Party A name",
+      "a_rep": "Party A representative",
+      "a_addr": "Party A address",
+      "b_name": "Party B name",
+      "b_rep": "Party B representative",
+      "b_addr": "Party B address",
+      "a_kind": "Who is Party A?",
+      "b_kind": "Who is Party B?",
+      "way": "Who discloses",
+      "purpose": "Purpose of the exchange",
+      "kinds": "Protected information",
+      "oral": "Protect spoken information too",
+      "oral_days": "Time to confirm in writing",
+      "keep_years": "Confidentiality after the end",
+      "remedy": "If breached",
+      "fine": "Penalty",
+      "court": "Court for disputes",
+      "start": "Start date",
+      "end": "End date",
+      "job": "Work",
+      "result": "Deliverables",
+      "check_days": "Inspection period",
+      "price": "Fee",
+      "tax": "Sales tax",
+      "rate": "Tax rate",
+      "split": "Payment",
+      "p1": "Down payment",
+      "p2": "Interim payment",
+      "p3": "Final payment",
+      "owner": "Rights to deliverables",
+      "sub": "Subcontracting",
+      "late": "For each day late",
+      "stop_days": "Time to remedy",
+      "penalty": "Penalty rate",
+      "auto": "Auto-renewal",
+      "notice_n": "Notice to end",
+      "items": "Items",
+      "due": "Delivery date",
+      "place": "Place",
+      "warranty": "Warranty period",
+      "pay_days": "Payment after inspection",
+      "addr": "Office address",
+      "area": "Area",
+      "usage": "Use",
+      "deposit": "Security deposit",
+      "rent": "Monthly rent",
+      "manage": "Maintenance fee",
+      "pay_day": "Rent due day",
+      "repair": "Repairs",
+      "restore": "Restoration",
+      "quit_n": "Notice to leave early",
+      "term": "Contract term",
+      "duty": "Duties",
+      "work_from": "Work starts at",
+      "work_to": "Work ends at",
+      "rest": "Break",
+      "off": "Days off",
+      "month_hours": "Standard monthly hours",
+      "base": "Base salary",
+      "allow": "Fixed allowance",
+      "trial": "Probation",
+      "amount": "Loan amount",
+      "lend": "Loan date",
+      "repay": "Repayment date",
+      "interest": "Interest",
+      "year_rate": "Annual rate",
+      "back": "Repayment method",
+      "times": "Number of installments",
+      "late_rate": "Annual late rate",
+      "pledge": "Collateral",
+      "pledge_what": "What is pledged",
+      "service": "Service",
+      "theme": "Joint activity",
+      "supply": "Subtotal",
+      "vat": "Sales tax",
+      "total": "Total"
+    },
+    "hint": {
+      "penalty": "Leave blank to omit the penalty clause.",
+      "late": "Leave blank to omit the late delivery clause.",
+      "trial": "Leave blank if there is none.",
+      "late_rate": "Leave blank to omit this clause.",
+      "oral_days": "How long you have to put what was said in a meeting into writing.",
+      "stop_days": "Gives the party in breach time to put things right.",
+      "month_hours": "Used to work out the hourly rate from monthly pay.",
+      "notice_n": "Without notice by then, the contract renews automatically.",
+      "court": "e.g. the courts of Fairbrook"
+    },
+    "o": {
+      "way": {
+        "both": "Both parties",
+        "one": "Only Party A"
+      },
+      "kinds": {
+        "tech": "Technical materials",
+        "client": "Customer information",
+        "price": "Prices and terms of trade",
+        "plan": "Business plans",
+        "people": "Personnel information"
+      },
+      "oral": {
+        "yes": "Yes",
+        "no": "Written only"
+      },
+      "remedy": {
+        "damages": "Damages only",
+        "penalty": "Penalty too"
+      },
+      "tax": {
+        "extra": "Added",
+        "inside": "Included",
+        "none": "None"
+      },
+      "split": {
+        "once": "In full",
+        "parts": "In parts"
+      },
+      "owner": {
+        "a": "The client",
+        "b": "The contractor"
+      },
+      "sub": {
+        "yes": "With consent",
+        "no": "Not allowed"
+      },
+      "auto": {
+        "0": "No",
+        "1": "Yes"
+      },
+      "repair": {
+        "both": "Landlord: major repairs only",
+        "a": "Landlord: everything",
+        "b": "Tenant: everything"
+      },
+      "restore": {
+        "yes": "Return in original condition",
+        "no": "Return as is"
+      },
+      "term": {
+        "open": "Open-ended",
+        "fixed": "Fixed"
+      },
+      "off": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday",
+        "holiday": "Public holidays"
+      },
+      "a_kind": {
+        "firm": "Company",
+        "sole": "Sole proprietor",
+        "person": "Individual"
+      },
+      "b_kind": {
+        "firm": "Company",
+        "sole": "Sole proprietor",
+        "person": "Individual"
+      },
+      "interest": {
+        "yes": "Yes",
+        "no": "None"
+      },
+      "back": {
+        "once": "In full",
+        "parts": "In installments"
+      },
+      "pledge": {
+        "no": "None",
+        "yes": "Yes"
+      }
+    },
+    "unit": {
+      "notice_n": "months",
+      "oral_days": "days",
+      "keep_years": "years",
+      "check_days": "days",
+      "stop_days": "days",
+      "warranty": "months",
+      "pay_days": "days",
+      "area": "m²",
+      "pay_day": "day",
+      "quit_n": "months",
+      "rest": "min",
+      "month_hours": "hours",
+      "trial": "months",
+      "times": "times"
+    },
+    "nda": {
+      "name": "Non-Disclosure Agreement",
+      "about": "Protects information you exchange",
+      "title": "Non-Disclosure Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement to protect the information they exchange in the course of business, on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "This Agreement protects the Confidential Information that Party A and Party B exchange for the purpose below, and sets the limits within which it may be used.",
+          "goal": "Purpose: {purpose}"
+        },
+        "roles": {
+          "t": "Disclosing and Receiving Parties",
+          "both": "Party A and Party B may each disclose Confidential Information to the other. The party disclosing it is the “Disclosing Party” and the party receiving it is the “Receiving Party”.",
+          "one": "Confidential Information is disclosed by Party A to Party B. In this Agreement, Party A is the “Disclosing Party” and Party B is the “Receiving Party”."
+        },
+        "what": {
+          "t": "Definition of Confidential Information",
+          "p1": "“Confidential Information” means information that the Disclosing Party provides to the Receiving Party in writing, in electronic form, as samples or by any other means, and that is marked as confidential or is by its nature clearly to be treated as confidential.",
+          "kinds": "The following information is Confidential Information even if it is not marked as confidential: {kinds}.",
+          "oral": "Information disclosed orally, in a meeting or by demonstration is Confidential Information if it was stated to be confidential at the time of disclosure, or if the Disclosing Party summarizes it in writing and notifies the Receiving Party within {oral_days} day(s) of the disclosure.",
+          "no_oral": "Information disclosed only orally and not recorded in writing is not Confidential Information."
+        },
+        "except": {
+          "t": "Exclusions",
+          "p1": "Information is not Confidential Information if the Receiving Party can show by its records that any of the following applies.",
+          "l1": "The information was already known to the Receiving Party before it was disclosed",
+          "l2": "The information became publicly known through no fault of the Receiving Party",
+          "l3": "The information was lawfully obtained from a third party under no duty of confidentiality",
+          "l4": "The information was developed independently without use of the Confidential Information"
+        },
+        "care": {
+          "t": "Obligations of the Receiving Party",
+          "p1": "The Receiving Party shall use the Confidential Information only for the purpose stated in {ref_purpose}.",
+          "p2": "The Receiving Party shall store and handle the Confidential Information with at least the same degree of care it uses for its own important information.",
+          "p3": "The Receiving Party shall make the Confidential Information available only to those officers and employees who need it for their work, and shall ensure that they comply with this Agreement."
+        },
+        "third": {
+          "t": "Disclosure to Third Parties",
+          "p1": "The Receiving Party may disclose Confidential Information to a third party only with the prior written consent of the Disclosing Party.",
+          "p2": "If a court or competent authority lawfully requires disclosure of Confidential Information, the Receiving Party shall first notify the Disclosing Party and shall disclose only what is required."
+        },
+        "leak": {
+          "t": "Notice of Unauthorized Disclosure",
+          "p1": "If the Receiving Party becomes aware that Confidential Information has been or may be disclosed without authorization, it shall promptly notify the Disclosing Party and cooperate in limiting the harm."
+        },
+        "back": {
+          "t": "Return and Destruction",
+          "p1": "At the request of the Disclosing Party or when this Agreement ends, the Receiving Party shall promptly return the Confidential Information and all copies, or destroy them so that they cannot be recovered.",
+          "p2": "If the Disclosing Party so requests, the Receiving Party shall confirm the destruction in writing."
+        },
+        "rights": {
+          "t": "Ownership",
+          "p1": "All rights in the Confidential Information belong to the Disclosing Party. Disclosure of Confidential Information does not grant any license to patents, trademarks or copyrighted works."
+        },
+        "term": {
+          "t": "Term and Survival",
+          "p1": "This Agreement is in effect from {start} to {end}.",
+          "keep": "The confidentiality obligations continue for {keep_years} year(s) after this Agreement ends."
+        },
+        "damage": {
+          "t": "Liability for Breach",
+          "p1": "A party that breaches this Agreement shall compensate the other party for the loss caused by the breach.",
+          "fine": "In addition to the damages above, a party that discloses Confidential Information without authorization or uses it for any other purpose shall pay the other party a penalty of {fine}."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to {court}."
+        }
+      }
+    },
+    "work": {
+      "name": "Services Agreement",
+      "about": "Sets out the work and the fee",
+      "title": "Services Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Services Agreement on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "f": {
+        "a_name": "Client (Party A) name",
+        "b_name": "Contractor (Party B) name"
+      },
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "This Agreement sets out the terms on which Party A engages Party B to carry out and complete the following work.",
+          "job": "Work: {job}"
+        },
+        "scope": {
+          "t": "Scope of Work and Deliverables",
+          "p1": "Party B shall deliver the following to Party A.",
+          "result": "{result}",
+          "p2": "Any change to the scope of work or the deliverables requires Party A and Party B to discuss the fee and schedule together and agree in writing."
+        },
+        "term": {
+          "t": "Term",
+          "p1": "The term of this Agreement is from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing."
+        },
+        "pay": {
+          "t": "Fee and Payment",
+          "none": "The fee is {price}.",
+          "extra": "The fee is {supply} before tax, and the total including sales tax of {vat} is {total}.",
+          "inside": "The fee is {total}, which includes sales tax of {vat}.",
+          "free": "The fee is {total}. No sales tax applies.",
+          "once": "Party A shall pay the fee in full within 30 days of completing the inspection under {ref_check}.",
+          "parts": "Party A shall pay the fee in the following parts.",
+          "l1": "Down payment of {p1}: within 7 days of signing this Agreement",
+          "l2": "Interim payment of {p2}: within 7 days of reviewing the interim deliverables",
+          "l3": "Final payment of {p3}: within 30 days of completing the inspection",
+          "way": "The fee shall be paid by transfer to the bank account designated by Party B."
+        },
+        "check": {
+          "t": "Delivery and Inspection",
+          "p1": "Party B shall deliver the deliverables to Party A within the term of this Agreement, and Party A shall inspect them and give notice of the result within {check_days} day(s) of receipt.",
+          "p2": "If the deliverables do not conform to what was agreed, Party B shall correct and redeliver them at its own expense.",
+          "p3": "If Party A does not give notice of the result within that period, the deliverables are deemed accepted."
+        },
+        "owner": {
+          "t": "Rights to the Deliverables",
+          "a": "Copyright and all other rights in the deliverables pass to Party A when Party A has paid the fee in full.",
+          "b": "Rights in the deliverables belong to Party B, and Party A may use the deliverables for its own business without limit of time.",
+          "p2": "Rights in materials and tools that Party B held before this Agreement remain with Party B, and Party A may use them to the extent needed to use the deliverables.",
+          "p3": "Party B shall ensure that the deliverables do not infringe the rights of others, and shall resolve any dispute arising from infringement at its own responsibility."
+        },
+        "sub": {
+          "t": "Subcontracting",
+          "yes": "Party B may subcontract part of the work with the prior written consent of Party A. In that case, Party B remains fully responsible to Party A.",
+          "no": "Party B may not subcontract all or any part of the work."
+        },
+        "secret": {
+          "t": "Confidentiality",
+          "p1": "Party A and Party B shall not disclose the other party’s business information learned through this Agreement, or use it for any other purpose, without the other party’s written consent.",
+          "p2": "This obligation continues for 3 years after this Agreement ends."
+        },
+        "late": {
+          "t": "Late Delivery",
+          "p1": "If Party B fails through its own fault to deliver the deliverables by the agreed date, it shall pay Party A compensation of {late} of the fee for each day of delay.",
+          "p2": "Compensation for delay shall not exceed 10% of the fee, and Party A may deduct it from the fee payable."
+        },
+        "stop": {
+          "t": "Termination",
+          "p1": "If a party breaches this Agreement, the other party may request in writing that the breach be remedied within {stop_days} day(s), and may terminate this Agreement if it is not remedied within that period.",
+          "p2": "If a party files for bankruptcy or reorganization or is no longer able to carry on its business, the other party may terminate this Agreement immediately.",
+          "p3": "On termination, Party B shall hand over to Party A the deliverables produced up to that time, and Party A shall pay the part of the fee that corresponds to the work completed."
+        },
+        "penalty": {
+          "t": "Penalty",
+          "p1": "If Party A or Party B ends this Agreement early without just cause, the party ending it shall pay the other party {penalty} of the remaining fee as a penalty.",
+          "p2": "A party that terminates this Agreement under {ref_stop} because of the other party’s fault does not pay a penalty."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "A party that causes loss to the other party by breaching this Agreement shall compensate for that loss. A party is not liable for a failure to perform caused by events beyond its control, such as natural disasters."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    },
+    "supply": {
+      "name": "Supply Agreement",
+      "about": "Sets out items and delivery",
+      "title": "Supply Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement for the supply of goods on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "f": {
+        "a_name": "Buyer (Party A) name",
+        "b_name": "Seller (Party B) name"
+      },
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "This Agreement sets out the terms on which Party B supplies goods to Party A and Party A pays for them."
+        },
+        "goods": {
+          "t": "Goods and Price",
+          "p1": "The names, quantities and unit prices of the goods to be supplied by Party B are set out in the table below.",
+          "none": "The goods to be supplied by Party B are {items}.",
+          "extra": "The price is {supply} before tax, and the total including sales tax of {vat} is {total}.",
+          "inside": "The total price is {total}, which includes sales tax of {vat}.",
+          "free": "The total price is {total}. No sales tax applies."
+        },
+        "term": {
+          "t": "Term",
+          "p1": "The term of this Agreement is from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing."
+        },
+        "deliver": {
+          "t": "Delivery",
+          "p1": "Party B shall deliver the goods to {place} by {due}. Party B bears the costs of transport and packaging.",
+          "p2": "If delivery by the agreed date becomes difficult, Party B shall promptly notify Party A of the reason and the date on which it can deliver."
+        },
+        "check": {
+          "t": "Inspection",
+          "p1": "Party A shall inspect the quantity and quality of the goods within {check_days} day(s) of receipt and notify Party B of the result.",
+          "p2": "If the quantity is short or the quality is not as agreed, Party B shall make up the shortage or replace the goods with new ones."
+        },
+        "risk": {
+          "t": "Title and Risk",
+          "p1": "Title to the goods and the risk of their loss or damage pass to Party A when Party A completes the inspection."
+        },
+        "defect": {
+          "t": "Warranty",
+          "p1": "Party B shall repair or replace with new goods, free of charge, any goods found to be defective within {warranty} month(s) of completion of the inspection.",
+          "p2": "The preceding paragraph does not apply to defects caused by Party A’s improper handling of the goods."
+        },
+        "pay": {
+          "t": "Payment",
+          "when": "Party A shall pay the price within {pay_days} day(s) of completing the inspection.",
+          "way": "The price shall be paid by transfer to the bank account designated by Party B."
+        },
+        "stop": {
+          "t": "Termination",
+          "p1": "If a party breaches this Agreement, the other party may request in writing that the breach be remedied within 14 days, and may terminate this Agreement if it is not remedied within that period.",
+          "p2": "Termination does not affect payment for goods already delivered and inspected."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "A party that causes loss to the other party by breaching this Agreement shall compensate for that loss. A party is not liable for a failure to perform caused by events beyond its control."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    },
+    "lease": {
+      "name": "Office Lease Agreement",
+      "about": "Sets out the deposit and rent",
+      "title": "Office Lease Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement for the lease of an office on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "f": {
+        "a_name": "Landlord (Party A) name",
+        "b_name": "Tenant (Party B) name"
+      },
+      "c": {
+        "thing": {
+          "t": "Premises",
+          "p1": "Party A leases the following office to Party B, and Party B accepts the lease.",
+          "l1": "Address: {addr}",
+          "l2": "Area: {area} m²",
+          "l3": "Use: {usage}"
+        },
+        "term": {
+          "t": "Lease Term",
+          "p1": "The lease term is from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing.",
+          "hand": "Party A shall hand over the office in usable condition on the first day of the term."
+        },
+        "deposit": {
+          "t": "Security Deposit",
+          "p1": "The security deposit is {deposit}, and Party B shall pay it to Party A by the day the office is handed over.",
+          "p2": "When the lease ends and Party B returns the office, Party A shall promptly refund the security deposit, less any unpaid rent and any amounts owed by Party B."
+        },
+        "rent": {
+          "t": "Rent and Maintenance Fee",
+          "p1": "The monthly rent is {rent}, and Party B shall transfer it to the bank account designated by Party A by day {pay_day} of each month.",
+          "manage": "Party B shall pay a monthly maintenance fee of {manage} together with the rent.",
+          "p2": "Party B shall pay charges based on its own usage, such as electricity, water and telecommunications."
+        },
+        "usage": {
+          "t": "Use and Restrictions",
+          "p1": "Party B shall use the office only for the use stated in {ref_thing}.",
+          "p2": "Without the written consent of Party A, Party B may not alter the structure of the office, sublet it or assign the lease."
+        },
+        "repair": {
+          "t": "Repairs",
+          "both": "Party A shall carry out major repairs, such as those to the building structure, plumbing, heating and cooling, and Party B shall carry out minor repairs, such as replacing light bulbs.",
+          "a": "Party A shall carry out, at its own expense, the repairs needed for the use of the office.",
+          "b": "Party B shall carry out all repairs at its own expense, except those to the building structure.",
+          "p2": "Damage caused by the fault of a party shall be repaired by that party. Party B shall promptly notify Party A of any repair that is Party A’s responsibility."
+        },
+        "quit": {
+          "t": "Early Termination",
+          "p1": "Party B may terminate this Agreement before the end of the term by giving {quit_n} month(s)’ written notice.",
+          "p2": "In that case, Party B shall pay the rent and maintenance fee up to the date of termination."
+        },
+        "stop": {
+          "t": "Termination",
+          "p1": "If Party B is three months or more behind with the rent or breaches {ref_usage}, Party A may terminate this Agreement after setting a period in which to remedy the breach.",
+          "p2": "If Party B is unable to use the office because Party A has not carried out repairs it is responsible for, Party B may terminate this Agreement."
+        },
+        "restore": {
+          "t": "Return of the Premises",
+          "yes": "When the lease ends, Party B shall remove the fixtures it installed and return the office in the condition in which it was leased. Party B need not repair ordinary wear and tear.",
+          "no": "When the lease ends, Party B shall return the office in its condition at that time, and need not remove fixtures installed with Party A’s consent."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "A party that causes loss to the other party by breaching this Agreement shall compensate for that loss."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the location of the office."
+        }
+      }
+    },
+    "labor": {
+      "name": "Employment Contract",
+      "about": "Sets out pay and working hours",
+      "title": "Employment Contract",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this employment contract on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\n(signature)",
+      "f": {
+        "a_name": "Employer (Party A) name",
+        "b_name": "Employee (Party B) name",
+        "start": "First day of work",
+        "end": "Last day of work",
+        "pay_day": "Payday"
+      },
+      "c": {
+        "term": {
+          "t": "Term",
+          "open": "Party B starts work on {start}, and the employment is for an indefinite term.",
+          "fixed": "The term of employment is from {start} to {end}.",
+          "again": "For the employment to continue after the term ends, Party A and Party B shall sign a new written contract before it ends."
+        },
+        "trial": {
+          "t": "Probation",
+          "p1": "The first {trial} month(s) of employment are a probationary period. Pay during probation is the same as the pay set out in this Agreement.",
+          "p2": "Party A shall notify Party B of the result of the assessment before the probationary period ends."
+        },
+        "duty": {
+          "t": "Place of Work and Duties",
+          "p1": "Party B’s place of work is {place}.",
+          "p2": "Party B’s duties are as follows.",
+          "l1": "{duty}",
+          "p3": "Party A shall consult Party B in advance before changing the place of work or the duties."
+        },
+        "time": {
+          "t": "Working Hours and Breaks",
+          "p1": "Working hours are from {work_from} to {work_to}, with a {rest}-minute break in between.",
+          "p2": "Work beyond the agreed hours requires the consent of Party B."
+        },
+        "off": {
+          "t": "Days Off and Leave",
+          "p1": "Days off: {off}.",
+          "p2": "Annual leave is granted in accordance with applicable law and company policy."
+        },
+        "wage": {
+          "t": "Pay",
+          "p1": "Party A shall pay Party B a monthly base salary of {base}.",
+          "allow": "In addition to the base salary, a fixed allowance of {allow} is paid each month.",
+          "year": "Annual pay, including the base salary and the fixed allowance, is {year}.",
+          "way": "Pay is deposited in Party B’s bank account on day {pay_day} of each month. If that day is a day off, it is paid on the preceding day."
+        },
+        "hourly": {
+          "t": "Overtime",
+          "p1": "The regular hourly rate is {hourly}. For each hour worked beyond the agreed hours, {extra} is paid in addition to the regular hourly rate.",
+          "p2": "The fixed allowance includes pay for {hours} hours of overtime per month, and any hours beyond that are calculated and paid separately."
+        },
+        "insure": {
+          "t": "Social Insurance",
+          "p1": "Party A shall enroll Party B in the social insurance required by applicable law, and may deduct Party B’s share of the contributions from pay."
+        },
+        "rules": {
+          "t": "Diligence and Confidentiality",
+          "p1": "Party B shall perform the assigned duties diligently and comply with company policy.",
+          "p2": "Party B shall not disclose company secrets learned at work, either during or after the employment."
+        },
+        "quit": {
+          "t": "Resignation and End of Employment",
+          "p1": "To resign, Party B shall give Party A 30 days’ written notice and hand over the assigned duties.",
+          "p2": "Party A shall not dismiss Party B without just cause, and shall give written notice of the reason and date of any dismissal.",
+          "p3": "When the employment ends, Party A shall pay all outstanding wages and severance within the period required by applicable law."
+        },
+        "etc": {
+          "t": "Other Matters",
+          "p1": "Matters not covered by this Agreement are governed by applicable law and company policy.",
+          "p2": "Party A shall give Party B a copy of this Agreement."
+        }
+      }
+    },
+    "loan": {
+      "name": "Loan Agreement",
+      "about": "Records a loan and its repayment",
+      "title": "Loan Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) agree as follows on the lending and repayment of money.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name} ({a_kind})\nAddress: {a_addr}\n(signature)\nParty B: {b_name} ({b_kind})\nAddress: {b_addr}\n(signature)",
+      "f": {
+        "a_name": "Lender (Party A) name",
+        "b_name": "Borrower (Party B) name"
+      },
+      "c": {
+        "amount": {
+          "t": "Loan Amount",
+          "p1": "On {lend}, Party A lends {amount} to Party B, and Party B borrows it.",
+          "p2": "Party A shall provide the money by transfer to the bank account designated by Party B, and the transfer record is proof that the money was provided."
+        },
+        "use": {
+          "t": "Use of the Loan",
+          "p1": "Party B shall use the loan for the purpose stated to Party A and not for anything prohibited by law."
+        },
+        "interest": {
+          "t": "Interest",
+          "yes": "Interest accrues on the principal at {year_rate} per year, calculated by the number of days from the loan date to the repayment date.",
+          "when": "Interest is paid together with the principal on the repayment date.",
+          "no": "Party A and Party B agree that this loan bears no interest."
+        },
+        "repay": {
+          "t": "Repayment",
+          "once": "Party B shall repay the principal in full by {repay}.",
+          "parts": "Party B shall repay the principal in {times} equal monthly installments by {repay}.",
+          "way": "Party B shall repay by transfer to the bank account designated by Party A."
+        },
+        "early": {
+          "t": "Early Repayment",
+          "p1": "Party B may repay all or part of the principal before the repayment date.",
+          "p2": "No interest accrues on principal repaid early from the day after it is repaid."
+        },
+        "late": {
+          "t": "Late Repayment",
+          "p1": "If Party B does not repay by the agreed date, it shall also pay late interest on the unpaid amount at {late_rate} per year from the first day of delay."
+        },
+        "pledge": {
+          "t": "Collateral",
+          "p1": "To secure repayment of the debt, Party B provides the following as collateral.",
+          "l1": "{pledge_what}",
+          "p2": "When Party B has repaid the debt in full, Party A shall promptly release the collateral."
+        },
+        "call": {
+          "t": "Acceleration",
+          "p1": "In any of the following cases, Party A may demand in writing that the entire outstanding amount be repaid before the repayment date.",
+          "l1": "Party B has missed two or more installments",
+          "l2": "Party B has filed for bankruptcy or reorganization",
+          "l3": "Party B’s property has been seized, making repayment of the debt difficult"
+        },
+        "hand": {
+          "t": "Assignment",
+          "p1": "Neither Party A nor Party B may assign its rights or obligations under this Agreement without the other party’s written consent."
+        },
+        "proof": {
+          "t": "Proof of Repayment",
+          "p1": "Whenever Party A receives a payment, it shall give Party B a written receipt on request. When the debt has been repaid in full, Party A shall return this document to Party B."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this document shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    },
+    "use": {
+      "name": "Service Subscription Agreement",
+      "about": "Sets out the terms of a service",
+      "title": "Service Subscription Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement for the use of a service on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "f": {
+        "a_name": "Customer (Party A) name",
+        "b_name": "Provider (Party B) name"
+      },
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "This Agreement sets out the terms on which Party A uses the service provided by Party B."
+        },
+        "service": {
+          "t": "The Service",
+          "p1": "Party B provides the following service to Party A.",
+          "l1": "{service}",
+          "l2": "User guidance and incident response",
+          "p2": "Party B shall give Party A 30 days’ notice before changing any material part of the service."
+        },
+        "term": {
+          "t": "Term",
+          "p1": "This Agreement is in effect from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing."
+        },
+        "pay": {
+          "t": "Fees",
+          "p1": "Party A shall pay Party B a fee of {price} per year.",
+          "when": "Party A shall pay the fee within {pay_days} day(s) of receiving the invoice.",
+          "way": "The fee shall be paid by transfer to the bank account designated by Party B."
+        },
+        "duty": {
+          "t": "Obligations of Party B",
+          "p1": "Party B shall maintain its facilities so that Party A can use the service without interruption, and shall promptly fix any failure.",
+          "p2": "If the service must be suspended for maintenance, Party B shall notify Party A 3 days in advance.",
+          "p3": "If the service is down for one day or more through Party B’s fault, Party B shall refund the fee for the days it was down."
+        },
+        "user": {
+          "t": "Obligations of Party A",
+          "p1": "Party A shall use the service only for its own business and shall not resell or lend it to others.",
+          "p2": "Party A is responsible for managing the accounts and passwords needed for access."
+        },
+        "data": {
+          "t": "Data Protection",
+          "p1": "Rights in the data Party A enters into the service belong to Party A. Party B shall process that data only to the extent needed to provide the service.",
+          "p2": "When this Agreement ends, Party B shall allow Party A to download its data for 30 days and shall then delete it."
+        },
+        "stop": {
+          "t": "Termination",
+          "p1": "If a party breaches this Agreement, the other party may request in writing that the breach be remedied within 14 days, and may terminate this Agreement if it is not remedied within that period."
+        },
+        "penalty": {
+          "t": "Penalty",
+          "p1": "If Party A ends this Agreement early without just cause, it shall pay Party B {penalty} of the remaining fees as a penalty.",
+          "p2": "No penalty is payable if this Agreement is terminated under {ref_stop} because of Party B’s fault."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "A party that causes loss to the other party by breaching this Agreement shall compensate for that loss. A party is not liable for a failure to perform caused by events beyond its control."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    },
+    "joint": {
+      "name": "Joint Marketing Agreement",
+      "about": "Splits the work of promoting together",
+      "title": "Joint Marketing Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement to promote products together on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "f": {
+        "price": "Contribution"
+      },
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "This Agreement sets out the roles and costs involved when Party A and Party B carry out the following activity together.",
+          "l1": "{theme}"
+        },
+        "role": {
+          "t": "Roles",
+          "p1": "Party A shall prepare product information, photos and items for the campaign, and shall approve the copy.",
+          "p2": "Party B shall plan, produce and run the advertising, and shall operate the campaign page.",
+          "p3": "Party A and Party B shall each appoint one contact person and share progress at least once a month."
+        },
+        "term": {
+          "t": "Term",
+          "p1": "The term of this Agreement is from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing."
+        },
+        "cost": {
+          "t": "Costs",
+          "p1": "Party A shall pay Party B {price} toward the cost of producing and running the advertising.",
+          "way": "Costs shall be paid by transfer to the bank account designated by Party B.",
+          "p2": "Costs above the agreed amount may be incurred only if Party A and Party B have agreed in writing in advance."
+        },
+        "brand": {
+          "t": "Use of Names and Trademarks",
+          "p1": "Party A and Party B may use each other’s names and trademarks only for the activities under this Agreement, and only after obtaining the other party’s approval."
+        },
+        "customer": {
+          "t": "Customer Information",
+          "p1": "Customer information collected through the campaign shall be used only for the purposes and period to which the customer consented, and shall be deleted promptly once those purposes are fulfilled."
+        },
+        "report": {
+          "t": "Reporting Results",
+          "p1": "By the 10th of each month, Party B shall report to Party A the advertising results and costs for the previous month."
+        },
+        "secret": {
+          "t": "Confidentiality",
+          "p1": "Party A and Party B shall not disclose the other party’s business information learned through this Agreement without the other party’s consent."
+        },
+        "stop": {
+          "t": "Termination",
+          "p1": "If a party breaches this Agreement, the other party may request in writing that the breach be remedied within 14 days, and may terminate this Agreement if it is not remedied within that period.",
+          "p2": "On termination, Party B shall refund to Party A any costs not yet spent."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "A party that causes loss to the other party by breaching this Agreement shall compensate for that loss."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    },
+    "nda_weak": {
+      "name": "Non-Disclosure Agreement",
+      "about": "Protects information you exchange",
+      "title": "Non-Disclosure Agreement",
+      "intro": "{a_name} (“Party A”) and {b_name} (“Party B”) enter into this Agreement to protect the information provided while they consider a joint business, on the following terms.",
+      "sign": "To record this Agreement, two copies are made and signed by Party A and Party B, and each party keeps one.\n{today}\nParty A: {a_name}\nAddress: {a_addr}\nRepresentative: {a_rep} (signature)\nParty B: {b_name}\nAddress: {b_addr}\nRepresentative: {b_rep} (signature)",
+      "c": {
+        "purpose": {
+          "t": "Purpose",
+          "p1": "The purpose of this Agreement is to protect the information that Party A provides to Party B and to set the limits of its use."
+        },
+        "what": {
+          "t": "Definition of Confidential Information",
+          "p1": "“Confidential Information” means information that Party A provides to Party B in writing or in electronic form and marks as confidential.",
+          "oral": "Information disclosed orally or in a meeting is Confidential Information only if Party A identifies it in writing and notifies Party B within 7 days of the disclosure.",
+          "p3": "Information that is already publicly known and information developed independently by Party B are not Confidential Information."
+        },
+        "range": {
+          "t": "Permitted Use",
+          "p1": "Party B may use the Confidential Information to consider the joint business and to the extent otherwise needed for Party B’s own business."
+        },
+        "third": {
+          "t": "Disclosure to Third Parties",
+          "p1": "Party B may provide Confidential Information to its advisers and subcontractors where needed for its work."
+        },
+        "care": {
+          "t": "Duty of Care",
+          "p1": "Party B shall keep the Confidential Information separate from other materials and make it available only to those officers and employees who need it for their work.",
+          "p2": "Party B shall inform the officers and employees who handle the Confidential Information of the terms of this Agreement."
+        },
+        "back": {
+          "t": "Return and Destruction",
+          "p1": "If Party A so requests after this Agreement ends, Party B shall return or destroy the Confidential Information and all copies."
+        },
+        "term": {
+          "t": "Term",
+          "p1": "This Agreement is in effect from {start} to {end}.",
+          "renew": "Unless either party gives written notice of its intention to end this Agreement at least {notice_n} month(s) before the term ends, this Agreement is renewed on the same terms for successive periods of 1 year.",
+          "stop": "This Agreement ends when the term ends. To continue, Party A and Party B shall reach a new agreement in writing.",
+          "keep": "The confidentiality obligations survive for 1 year after this Agreement ends."
+        },
+        "damage": {
+          "t": "Damages",
+          "p1": "If Party B causes loss to Party A by breaching this Agreement, Party B shall compensate for that loss."
+        },
+        "court": {
+          "t": "Dispute Resolution",
+          "p1": "Matters not covered by this Agreement and points whose meaning is unclear shall be settled by discussion between Party A and Party B.",
+          "p2": "Disputes that cannot be settled by discussion shall be submitted to the court with jurisdiction over the address of Party A."
+        }
+      }
+    }
+  },
+  "sample": {
+    "us": {
+      "name": "Larkfen Trading, Inc.",
+      "rep": "Claire Whitlow",
+      "addr": "240 Sunrise Hollow Rd, Suite 600, Fairbrook"
+    },
+    "p": {
+      "dawn": "Dawnsoft, Inc.",
+      "tower": "Hartmoor Tower Management",
+      "moa": "Moorline Design Studio",
+      "onbit": "Lumenvale Biotech, Inc.",
+      "gaon": "Stowmere Logistics",
+      "daon": "Tavrik Tech",
+      "ium": "Kindline Contact",
+      "haru": "Daymarrow Commerce",
+      "barun": "Plumrow Accounting"
+    },
+    "rep": {
+      "dawn": "Ethan Corwell",
+      "tower": "Helen Marsden",
+      "moa": "Jamie Alcott",
+      "onbit": "Nora Fenwick",
+      "gaon": "Daniel Hargrove",
+      "daon": "Marcus Tilden",
+      "ium": "Rachel Pembrook",
+      "haru": "Sophie Lindqvist",
+      "barun": "Aaron Whitcombe"
+    },
+    "addr": {
+      "dawn": "11 Starlight Ave, Fairbrook",
+      "tower": "240 Sunrise Hollow Rd, Suite 100, Fairbrook",
+      "moa": "7 Sunset Bend, Fairbrook",
+      "onbit": "52 Forest Glen Way, Greenhaven",
+      "gaon": "130 Harbor Quay Dr, Port Ellery",
+      "daon": "88 Foundry Park Rd, Pinemere",
+      "ium": "19 Lighthouse Rd, Wavecrest",
+      "haru": "35 Moonlight Ln, Fairbrook",
+      "barun": "3 Riverside Row, Fairbrook"
+    },
+    "folder": {
+      "sales": "Sales",
+      "buy": "Purchasing",
+      "people": "HR and Admin"
+    },
+    "f": {
+      "pay_way": "Payment method",
+      "pay_way_about": "Find how payment is made.",
+      "months": "Contract length (months)"
+    },
+    "v": {
+      "transfer": "Bank transfer",
+      "card": "Card",
+      "bill": "Promissory note"
+    },
+    "c": {
+      "cloud": "Cloud Services Agreement - Dawnsoft",
+      "office": "Office Lease Agreement - Hartmoor Tower",
+      "design": "Design Services Agreement - Moorline Design",
+      "nda": "Non-Disclosure Agreement - Lumenvale Biotech",
+      "logis": "Logistics Services Agreement - Stowmere Logistics",
+      "upkeep": "Equipment Maintenance Agreement - Tavrik Tech",
+      "support": "Customer Support Agreement - Kindline Contact",
+      "gate": "Access Control Service Agreement - Tavrik Tech",
+      "joint": "Joint Marketing Agreement - Daymarrow Commerce",
+      "goods": "Office Supplies Agreement - Moorline Design",
+      "nda2": "Non-Disclosure Agreement - Dawnsoft",
+      "payroll": "Payroll Services Agreement - Plumrow Accounting",
+      "photo": "Product Photography Agreement - Daymarrow Commerce",
+      "store": "Warehouse Services Agreement - Stowmere Logistics",
+      "gift": "Promotional Goods Supply Agreement - Daymarrow Commerce"
+    },
+    "a": {
+      "cloud": "Cloud document storage and sharing service",
+      "gate": "Office access control service",
+      "store": "Storage warehouse and inventory handling service",
+      "office_addr": "Hartmoor Tower, 240 Sunrise Hollow Rd, Suite 600, Fairbrook",
+      "office_use": "Office",
+      "design_job": "Design of packaging and a user guide for a new product",
+      "design_result": "3 original packaging design files and 1 user guide",
+      "logis_job": "Product storage, packing and delivery",
+      "logis_result": "Daily shipping records and monthly inventory reports",
+      "upkeep_job": "Regular inspection and repair of office servers and network equipment",
+      "upkeep_result": "Monthly inspection reports",
+      "support_job": "Handling customer inquiries by phone and chat",
+      "support_result": "Weekly support logs and monthly satisfaction reports",
+      "payroll_job": "Payroll calculation and preparation of pay slips",
+      "payroll_result": "Monthly payroll register and a pay slip for each employee",
+      "photo_job": "Photography and retouching of 40 fall products",
+      "photo_result": "5 retouched photos per product",
+      "web_job": "Brand website design",
+      "web_result": "12 screen designs and the original files",
+      "joint_theme": "Joint spring sale and online advertising",
+      "nda_purpose": "Evaluating joint development of business software",
+      "paper": "Copy paper (box)",
+      "toner": "Printer toner",
+      "bag": "Tote bag with logo",
+      "cup": "Tumbler with logo",
+      "goods_place": "Party A’s office",
+      "court": "the courts of Fairbrook"
+    },
+    "file": {
+      "addendum": "Additional Storage Addendum",
+      "addendum_label": "Addendum",
+      "addendum_text": "Additional Storage Addendum\nClause 1 (Additional Storage)\nParty B shall increase Party A’s storage from 1 TB to 2 TB without raising the fee.\nClause 2 (Effect)\nMatters not covered by this Addendum are governed by the original service agreement."
+    },
+    "r": {
+      "give": "Party A · Discloses information",
+      "take": "Party B · Receives information",
+      "buy": "Party A · Buys the goods",
+      "sell": "Party B · Sells the goods",
+      "nda": "This is a non-disclosure agreement in which we share information with Lumenvale Biotech. Some clauses favor the receiving side, and there are 5 points to check.",
+      "supply": "Two things changed in the version Daymarrow Commerce sent back. The warranty is shorter and payment is due sooner.",
+      "v1": "First version sent",
+      "v2": "Inspection period extended from 3 to 7 days",
+      "v3_name": "Promotional Goods Supply Agreement - Daymarrow Commerce (revised)",
+      "v3": "Version edited by the counterparty"
+    },
+    "i": {
+      "oral": {
+        "title": "Spoken information may not be protected",
+        "problem": "Information shared orally or in a meeting is protected only if it is identified in writing within 7 days. Miss the deadline and even important information is not treated as confidential.",
+        "advice": "Ask to also protect information stated to be confidential when disclosed, and to extend the written deadline to 30 days.",
+        "new": "Information disclosed orally or in a meeting is Confidential Information if Party A states that it is confidential at the time of disclosure, or identifies it in writing and notifies Party B within 30 days of the disclosure."
+      },
+      "keep": {
+        "title": "Confidentiality ends after just 1 year",
+        "problem": "One year after the contract ends, they can freely use or share what they received. That is short for technical materials and customer information.",
+        "advice": "Ask to extend the obligations to 3 years.",
+        "new": "The confidentiality obligations survive for 3 years after this Agreement ends."
+      },
+      "range": {
+        "title": "The permitted use is too broad",
+        "problem": "Lumenvale Biotech can use our information for its own business, even where it has nothing to do with the joint business.",
+        "advice": "Limit the use to considering the joint business.",
+        "new": "Party B may use the Confidential Information only to consider the joint business."
+      },
+      "third": {
+        "title": "They can share it without consent",
+        "problem": "They can pass our information to advisers and subcontractors without asking us. It would be hard to know how far it has spread.",
+        "advice": "Require prior written consent, and bind the recipients to the same obligations.",
+        "new": "Party B may provide Confidential Information to a third party only with the prior written consent of Party A, and shall bind that third party to the same obligations as in this Agreement."
+      },
+      "leak": {
+        "title": "No duty to report a leak",
+        "problem": "If we learn of a leak too late, we may miss the chance to prevent harm.",
+        "advice": "Add a clause requiring them to notify us of a leak promptly and help contain it.",
+        "new": "If Party B becomes aware that Confidential Information has been leaked, it shall promptly notify Party A and cooperate in limiting the harm."
+      },
+      "warranty": {
+        "title": "The warranty was cut to 3 months",
+        "problem": "The period went from 12 months to 3. Promotional goods are used event by event, so defects may turn up later.",
+        "advice": "If 12 months is hard to keep, try agreeing on 6.",
+        "mine": "Defects are repaired or replaced free of charge for 12 months. The counterparty may ask to change it again.",
+        "theirs": "Once 3 months have passed after inspection, we pay to fix any defects ourselves.",
+        "fresh": "Party B shall repair or replace with new goods, free of charge, any goods found to be defective within 6 month(s) of completion of the inspection.",
+        "fresh_about": "You are covered for half a year, long enough to check the stock used for first-half events."
+      },
+      "payday": {
+        "title": "Payment is due 20 days sooner",
+        "problem": "The payment deadline went from 30 days after inspection to 10. If that does not fit our payment schedule, we could pay late.",
+        "advice": "Check your payment schedule and suggest 20 days.",
+        "mine": "You pay within 30 days, as now. The counterparty may ask to change it again.",
+        "theirs": "You must pay within 10 days of inspection. Paying later is a breach of contract.",
+        "fresh": "Party A shall pay the price within 20 day(s) of completing the inspection.",
+        "fresh_about": "It gives you more room than 10 days, and the counterparty is still paid sooner than before."
+      }
+    },
+    "d": {
+      "design": "Brand Website Design Services Agreement",
+      "nda": "Non-Disclosure Agreement with Daymarrow Commerce"
+    },
+    "e": {
+      "insurance": "Prepare insurance renewal documents"
+    }
+  },
+  "srv1": {
+    "others": "Other",
+    "log": {
+      "added": "Contract added",
+      "imported": "Added from the file {name}",
+      "confirmed": "Contract confirmed",
+      "renamed": "Contract renamed: {name}",
+      "changed": "{field} changed: {value}",
+      "cleared": "{field} cleared",
+      "folder": "Moved to folder: {name}",
+      "type": "Type changed: {name}",
+      "file_added": "File added: {name}",
+      "file_removed": "File deleted: {name}"
+    },
+    "country": {
+      "kr": "South Korea",
+      "us": "United States",
+      "jp": "Japan",
+      "cn": "China",
+      "hk": "Hong Kong",
+      "sg": "Singapore",
+      "vn": "Vietnam",
+      "id": "Indonesia",
+      "ph": "Philippines",
+      "au": "Australia",
+      "nz": "New Zealand",
+      "ca": "Canada",
+      "gb": "United Kingdom",
+      "ie": "Ireland",
+      "fr": "France",
+      "de": "Germany",
+      "es": "Spain",
+      "pt": "Portugal",
+      "it": "Italy",
+      "nl": "Netherlands",
+      "be": "Belgium",
+      "ch": "Switzerland",
+      "at": "Austria",
+      "se": "Sweden",
+      "pl": "Poland",
+      "br": "Brazil",
+      "mx": "Mexico",
+      "ar": "Argentina",
+      "cl": "Chile",
+      "co": "Colombia"
+    }
+  },
+  "notice": {
+    "imported": "{n} contracts added.",
+    "imported_1": "{n} contract added.",
+    "imported_part": "Added contracts: {n}. Couldn’t be read: {fail}.",
+    "review_done": "Review of {name} finished. There are {n} points to check.",
+    "review_fail": "Couldn’t finish the review of {name}. Please try again.",
+    "draft_done": "Your draft is ready.",
+    "fill_done": "{name} filled in for {n} contracts.",
+    "review_none": "Review of {name} finished. Nothing found to change.",
+    "review_done_1": "Review of {name} finished. There is {n} point to check.",
+    "fill_done_1": "{name} filled in for {n} contract.",
+    "alert": "{n} contracts have dates coming up. The nearest is {name}, {date}",
+    "event": "{name} ({date})",
+    "none": "No contracts have dates coming up",
+    "late": "You missed {n} alerts while the app was closed. The nearest is {name}, {date}",
+    "works": "{n} contracts are waiting in Renewals. The most urgent is {name}, {date}",
+    "test": "This is a test alert. {n} contracts match, and the nearest is {name}, {date}",
+    "test_event": "This is a test alert. {name}, {date}",
+    "test_none": "This is a test alert. No contracts match",
+    "alert_1": "A contract has a date coming up: {name}, {date}",
+    "late_1": "You missed an alert while the app was closed: {name}, {date}",
+    "works_1": "A contract is waiting in Renewals: {name}, {date}",
+    "test_1": "This is a test alert. One contract matches: {name}, {date}"
+  },
+  "srv2": {
+    "note": {
+      "date": "Please check the date.",
+      "number": "Enter a number.",
+      "least": "Enter {min} or more.",
+      "range": "Enter a value from {min} to {max}.",
+      "order": "This is before the start date.",
+      "sum": "The total is now {sum}%. Please make it 100%."
+    },
+    "items": {
+      "name": "Item",
+      "n": "Quantity",
+      "price": "Unit price",
+      "sum": "Amount",
+      "total": "Total"
+    },
+    "topic": {
+      "nda": {
+        "tech": {
+          "name": "Technical materials",
+          "about": "Designs, source code, research"
+        },
+        "client": {
+          "name": "Customer information",
+          "about": "Lists, transaction history"
+        },
+        "price": {
+          "name": "Prices and terms of trade",
+          "about": "Unit prices, margins"
+        },
+        "plan": {
+          "name": "Business plans",
+          "about": "Schedules, investment plans"
+        },
+        "people": {
+          "name": "Personnel information",
+          "about": "Pay, evaluations"
+        }
+      },
+      "work": {
+        "pay": {
+          "name": "Fee",
+          "about": "Amount, when it is paid"
+        },
+        "rights": {
+          "name": "Rights to deliverables",
+          "about": "Who owns them and how they may be used"
+        },
+        "schedule": {
+          "name": "Schedule",
+          "about": "Delivery, inspection, delays"
+        },
+        "duty": {
+          "name": "Scope of liability",
+          "about": "Damages, penalties"
+        }
+      },
+      "lease": {
+        "deposit": {
+          "name": "Security deposit",
+          "about": "When and how it is returned"
+        },
+        "repair": {
+          "name": "Repairs",
+          "about": "Who does them and who pays"
+        },
+        "leave": {
+          "name": "Early termination",
+          "about": "Terms for leaving early"
+        },
+        "restore": {
+          "name": "Restoration",
+          "about": "How much must be restored"
+        }
+      },
+      "etc": {
+        "amount": {
+          "name": "Amount",
+          "about": "Price, when it is paid"
+        },
+        "term": {
+          "name": "Term",
+          "about": "Start, end, auto-renewal"
+        },
+        "duty": {
+          "name": "Liability",
+          "about": "Damages, penalties"
+        },
+        "end": {
+          "name": "Termination",
+          "about": "When and how it can be ended"
+        }
+      }
+    },
+    "after": "After {place}",
+    "sum": {
+      "none": "Nothing found to change.",
+      "found": "Points to check: {n}.",
+      "same": "Nothing changed from the previous version.",
+      "diff": "Changes from the previous version: {n}."
+    },
+    "pick": "The wording of {place} changed",
+    "pick_bare": "The wording changed",
+    "check": {
+      "missing": "{place} refers to {ref}, but there is no such clause.",
+      "twice": "{ref} appears twice.",
+      "jump": "{from} is followed by {to}. A number is missing.",
+      "gap": "{place} still has a blank to fill in.",
+      "gap_bare": "There is still a blank to fill in."
+    },
+    "comments": "Comments for the counterparty",
+    "ours": "Edits not saved as a version",
+    "label": "Reviewed contract",
+    "copy": "{title} (copy)",
+    "scope": "All contracts",
+    "log": {
+      "ai": "AI read the contract and filled in fields: {n}",
+      "rule": "Dates and amounts found in the text, fields filled in: {n}"
+    },
+    "say": {
+      "done": "Your draft is ready. Please check the blanks.",
+      "changed": "Changed as you asked."
+    },
+    "near": {
+      "nda": "nda confidential non-disclosure nondisclosure secret leak privacy",
+      "work": "freelance outsourc design develop website consult marketing contractor",
+      "supply": "supplies supplier goods purchase wholesale material deliver",
+      "lease": "office tenant landlord rental premises building deposit",
+      "labor": "employ hire hiring salary wage payroll staff part-time",
+      "loan": "loan borrow lend repay interest debt money"
+    },
+    "common": {
+      "use": {
+        "users": "Number of users",
+        "plan": "Plan",
+        "pay_way": "Billing method",
+        "support": "Support coverage"
+      },
+      "work": {
+        "result": "Deliverables",
+        "pay_way": "Payment method",
+        "due": "Delivery date",
+        "warranty": "Warranty period"
+      },
+      "nda": {
+        "purpose": "Purpose of use",
+        "keep": "Confidentiality after the end",
+        "penalty": "Penalty"
+      },
+      "lease": {
+        "deposit": "Security deposit",
+        "rent": "Monthly rent",
+        "pay_day": "Payment day",
+        "area": "Area",
+        "manage": "Maintenance fee"
+      },
+      "labor": {
+        "job": "Duties",
+        "pay": "Base salary",
+        "pay_day": "Payday",
+        "trial": "Probation end date"
+      },
+      "supply": {
+        "goods": "Items",
+        "due": "Delivery date",
+        "place": "Delivery place",
+        "warranty": "Warranty period"
+      },
+      "loan": {
+        "rate": "Annual rate (%)",
+        "back": "Repayment method",
+        "pledge": "Collateral"
+      },
+      "etc": {
+        "manager": "Contact person",
+        "pay_way": "Payment method",
+        "penalty": "Penalty"
+      }
+    }
+  },
+  "srv3": {
+    "title": {
+      "alert": "{field}: {when}"
+    },
+    "when": {
+      "before": "{n} days before",
+      "before_1": "{n} day before",
+      "on": "On the day",
+      "after": "{n} days after",
+      "after_1": "{n} day after",
+      "within": "Within {n} days",
+      "within_1": "Within {n} day"
+    },
+    "why": {
+      "field": "Turned off because the field it used was deleted. Choose a field again.",
+      "folder": "Turned off because the folder it used was deleted. Choose a folder again.",
+      "type": "Turned off because the type it used was deleted. Choose a type again."
+    },
+    "bad": {
+      "time": "Please check the time.",
+      "points": "You can set 1 to 5 alert times.",
+      "same_point": "The same alert time is there twice. Merge them into one.",
+      "all_past": "All alert dates have passed. Change the date or the times.",
+      "not_confirmed": "This contract is still waiting to be confirmed. Confirm it first."
+    },
+    "about": {
+      "notice": "The notice deadline is coming up. If you do nothing, the contract renews.",
+      "notice_past": "The notice deadline has passed. Check whether the contract was renewed.",
+      "end": "The end date is coming up.",
+      "end_past": "The end date has passed.",
+      "none": "No deadline is recorded."
+    },
+    "rule_gone": "Deleted rule",
+    "renew": {
+      "title": "Contract renewed",
+      "year": "Renewed for {n} years",
+      "year_1": "Renewed for {n} year",
+      "month": "Renewed for {n} months",
+      "month_1": "Renewed for {n} month",
+      "day": "Renewed for {n} days",
+      "day_1": "Renewed for {n} day",
+      "body": "End date extended from {old} to {new}",
+      "body_new": "End date set to {new}"
+    },
+    "end": {
+      "title": "Ended on the end date",
+      "body": "Contract ended on {date}"
+    },
+    "other": {
+      "title": "Other"
+    },
+    "label": {
+      "renew": "Renewal record",
+      "end": "End record",
+      "other": "Processing record"
+    },
+    "log": {
+      "end": "Contract processed as ended",
+      "other": "Pending renewal closed as Other"
+    }
+  },
+  "card": {
+    "count": "Count",
+    "which": "Applies to",
+    "more": "And {n} more",
+    "inside": "Contracts inside",
+    "used": "Contracts with a value",
+    "undo": "Undo",
+    "no_undo": "Not possible",
+    "no_value": "No value",
+    "what": "What it does",
+    "remove": {
+      "contract": "Delete contract",
+      "file": "Delete file",
+      "folder": "Delete folder",
+      "type": "Delete type",
+      "field": "Delete field",
+      "alert": "Delete alert",
+      "rule": "Delete renewal rule",
+      "review": "Delete review",
+      "draft": "Delete draft",
+      "chat": "Delete chat",
+      "sample": "Delete sample"
+    },
+    "alert_before": "Advance alert: {field}",
+    "alert_regular": "Regular alert: {field}",
+    "settle": "Process renewals",
+    "end": "End ({date})",
+    "other": "Other",
+    "notice": "Counterparty",
+    "nobody_told": "Not notified of the termination. Please notify them yourself.",
+    "fill_field": "Fill in all blanks",
+    "field": "Field",
+    "empty": "Contracts with no value",
+    "kept": "Values entered by hand",
+    "kept_text": "Left alone",
+    "apply_reread": "Use the newly extracted values",
+    "apply_sort": "Sort contracts again",
+    "rule_auto": "Turn on automatic renewal records",
+    "rule": "Rule",
+    "rule_auto_text": "After the deadline, extends the end date by one term. It only updates your records and sends nothing to the counterparty.",
+    "reopen": "Undo confirmed clause",
+    "issue": "Review item",
+    "reopen_text": "Restores the text to how it was before your decision and deletes your comment",
+    "restart": "Start the review over",
+    "review": "Review",
+    "issues_lost": "Review items to be deleted",
+    "reset": "Restore the original template",
+    "draft": "Draft",
+    "reset_text": "Text you edited by hand will be lost"
+  },
+  "home": {
+    "first": "Keep contracts in one place and never miss an end date",
+    "first_text": "Drop in a file and AI finds and fills in the counterparty, amount and dates. You can also enter them yourself without AI.",
+    "first_up": "Upload contracts",
+    "first_draft": "Write a draft",
+    "first_sample": "Explore with a sample",
+    "first_kinds": "You can upload PDF, Word, photo and text files",
+    "sample_review": "Open sample review",
+    "both": "{n, plural, one {# renewal} other {# renewals}} to process and {m, plural, one {# contract} other {# contracts}} to confirm",
+    "works": "{n, plural, one {# renewal} other {# renewals}} to process",
+    "wait": "{n, plural, one {# contract} other {# contracts}} to confirm",
+    "go_works": "Process renewals",
+    "go_wait": "Check contracts",
+    "all": "All contracts",
+    "signed": "Signed this month",
+    "ended": "Ended this month",
+    "money": "Amount signed this month",
+    "no_money": "No amounts to add up",
+    "others": "Total excludes {n, plural, one {# contract} other {# contracts}} in other currencies",
+    "folders": "Contracts by folder",
+    "types": "Contracts by type",
+    "months": "Signed by month",
+    "none": "No confirmed contracts yet",
+    "months_none": "No contracts signed in the last six months",
+    "soon": "Ending soon",
+    "soon_all": "See {n, plural, one {# contract} other {all # contracts}}",
+    "soon_none": "No contracts have an end date"
+  },
+  "list": {
+    "quick": "Contract or counterparty",
+    "all_types": "All types",
+    "cols": "Columns",
+    "cols_reset": "Reset columns",
+    "filter": "Filter",
+    "filter_n": "Filter ({n})",
+    "filter_all": "Match all",
+    "filter_any": "Match any",
+    "filter_how": "How to combine conditions",
+    "filter_add": "Add condition",
+    "filter_group": "Add group",
+    "filter_drop": "Remove condition",
+    "filter_drop_group": "Remove group",
+    "filter_field": "Field",
+    "filter_op": "Comparison",
+    "filter_value": "Value",
+    "filter_from": "From",
+    "filter_to": "To",
+    "filter_text": "Text to find",
+    "filter_choose": "Choose",
+    "filter_gone": "Deleted field",
+    "filter_order": "The first value is greater than the second.",
+    "filter_apply": "Apply",
+    "filter_reset": "Reset",
+    "op": {
+      "between": "Between",
+      "is": "Is",
+      "on": "On",
+      "after": "After",
+      "before": "Before",
+      "from": "On or after",
+      "until": "On or before",
+      "empty": "Is empty",
+      "over": "Greater than",
+      "under": "Less than",
+      "has": "Contains"
+    },
+    "sort": "Sort",
+    "sort_n": "Sort ({n})",
+    "sort_add": "Add sort",
+    "sort_drop": "Remove sort",
+    "sort_field": "Sort {n} field",
+    "sort_dir": "Sort {n} order",
+    "up": "Ascending",
+    "down": "Descending",
+    "move": "Drag to move",
+    "hide": "Hide",
+    "pin_left": "Pin left",
+    "pin_right": "Pin right",
+    "unpin": "Unpin",
+    "prev": "Previous",
+    "next": "Next",
+    "size": "Show {n}",
+    "size_name": "Items per page",
+    "party_off": "Remove counterparty condition",
+    "pick": "Select {name}",
+    "pick_all": "Select all",
+    "picked": "{n, plural, one {# selected} other {# selected}}",
+    "pick_none": "Clear selection",
+    "set_type": "Change type",
+    "move_to": "Move to folder",
+    "save": "Download",
+    "moved": "Moved {n, plural, one {# contract} other {# contracts}} to the folder {name}",
+    "typed": "Changed the type of {n, plural, one {# contract} other {# contracts}}: {name}",
+    "delete": "Delete {n, plural, one {# contract} other {# contracts}}?",
+    "delete_one": "Delete {name}?",
+    "no_files": "There are no files to download.",
+    "none": "No contracts yet",
+    "none_text": "Start by uploading a contract or just entering a name.",
+    "not_found": "No contracts match",
+    "clear": "Clear filters",
+    "wait_none": "Nothing to confirm",
+    "wait_none_text": "Check the values of newly uploaded contracts here, then confirm them.",
+    "state": "Status",
+    "reading": "Reading",
+    "failed": "Couldn’t read",
+    "by_hand": "Enter by hand",
+    "reread": "Extract again with AI",
+    "reread_wait": "Reading {n, plural, one {# contract} other {# contracts}} again",
+    "reread_leave": "It keeps going even if you close this panel and do something else.",
+    "reread_done": "Finished extracting again",
+    "reread_show": "See results",
+    "reread_failed": "The current values haven’t changed.",
+    "reread_same": "Nothing changed",
+    "reread_same_n": "{n, plural, one {# other value is} other {The other # values are}} the same as now.",
+    "reread_text": "Select only the values to change. The rest stay as they are.",
+    "reread_all": "Select all ({n})",
+    "now": "Current value",
+    "new": "New value",
+    "reread_apply": "Change {n, plural, one {# value} other {# values}}",
+    "reread_applied": "{n, plural, one {# value} other {# values}} changed.",
+    "skipped": "Skipped {n, plural, one {# contract} other {# contracts}} that changed in the meantime."
+  },
+  "detail": {
+    "tab_paper": "Contract file",
+    "tab_fields": "Fields",
+    "place": "Current location",
+    "created": "Added {date}",
+    "more": "More",
+    "review": "Review",
+    "review_new": "Start a new review",
+    "renew": "Process renewal",
+    "reread": "Extract all fields again with AI",
+    "save_files": "Download all files",
+    "delete": "Delete contract",
+    "files": "Files {n}",
+    "no_file": "No files yet",
+    "no_file_text": "Add a file or enter the text to see it side by side with the values. You can also fill in fields without a file.",
+    "file_add": "Add file",
+    "pick_file": "Choose file",
+    "write": "Type it in",
+    "file_more": "{name} menu",
+    "file_title": "Title",
+    "file_label": "Label",
+    "file_label_off": "Remove label",
+    "label_hint": "e.g. Addendum",
+    "body": "Text",
+    "file_delete": "Delete the file {name}?",
+    "sending": "Uploading {name} ({i}/{n})",
+    "same_file": "The same file is in the contract {name}",
+    "same_file_text": "Add it to this contract anyway?",
+    "no_text": "This file has no readable text. Enter the values yourself, or paste the text to use AI features.",
+    "paste": "Paste text",
+    "paste_text": "Paste the text of the contract. The original file is kept.",
+    "view_real": "Original",
+    "view_text": "Text",
+    "page": "Page number",
+    "page_n": "Page {n}",
+    "page_prev": "Previous page",
+    "page_next": "Next page",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "zoom_none": "Actual size",
+    "not_found": "Couldn’t find that place in the text",
+    "from": "File: {name}",
+    "wait": "AI filled in these values. Check them, then confirm.",
+    "wait_hand": "Check the values, then confirm.",
+    "wait_n": "You have {n, plural, one {# contract} other {# contracts}} to confirm.",
+    "confirm": "Confirm contract",
+    "confirmed": "Confirmed. You’ve checked every contract.",
+    "confirmed_next": "Confirmed. Here’s the next contract.",
+    "reading": "AI is reading the contract",
+    "reading_text": "You can enter values yourself without waiting.",
+    "fail_text": "You can enter the values below yourself and confirm.",
+    "basic": "Built-in fields",
+    "of": "{name} fields",
+    "mine": "Your fields",
+    "name_edit": "Edit contract name",
+    "name_width": "Field name column width",
+    "field_more": "{name} menu",
+    "source_of": "Source of {name}",
+    "doubt": "This value could be read more than one way. Please check the text.",
+    "show": "Show in text",
+    "edit_value": "Edit value",
+    "clear_value": "Clear value",
+    "field_edit": "Edit field",
+    "field_delete": "Delete field",
+    "currency": "Currency",
+    "months_before": "{n, plural, one {# month} other {# months}} before",
+    "days_before": "{n, plural, one {# day} other {# days}} before",
+    "notice_n": "Amount to subtract from the end date",
+    "notice_m": "months before",
+    "notice_d": "days before",
+    "notice_day": "By date",
+    "notice_how": "How to enter the notice deadline",
+    "notice_auto": "The notice deadline is used only when Auto-renewal is “Yes”.",
+    "gone": "This contract has already been deleted",
+    "gone_text": "It was deleted somewhere else, so your changes couldn’t be saved. You can copy what you were writing.",
+    "copy": "Copy my text",
+    "to_list": "Back to list",
+    "renewals": "{n, plural, one {# renewal record} other {# renewal records}}",
+    "logs": "{n, plural, one {# change} other {# changes}}",
+    "field_add": "Add field",
+    "by_ai": "Filled in by AI",
+    "by_me": "Entered by hand",
+    "by_ai_text": "AI finds the value in the contract and fills it in.",
+    "by_me_text": "A field you fill in yourself.",
+    "by_no_text": "This contract has no readable text, so you can only add fields you fill in yourself.",
+    "field_name": "Field name",
+    "kind": "Format",
+    "about_ai": "What should AI extract, and how?",
+    "about_me": "Description",
+    "about_hint": "e.g. The day the monthly fee is due",
+    "options": "Options",
+    "option_n": "Option {n}",
+    "option_add": "Add option",
+    "need_options": "Enter the options.",
+    "need_try": "Run a test extraction first.",
+    "scope": "Apply to",
+    "scope_type": "{name} type",
+    "scope_folder": "Folder {name} and its subfolders",
+    "scope_all": "All contracts",
+    "try": "Test extraction",
+    "try_pick": "Choose a contract to test",
+    "try_pick_text": "Choose a contract to see whether the value comes out right.",
+    "trying": "Looking in the contract",
+    "try_failed": "You can add the field without testing and enter values yourself.",
+    "try_none": "Not found in the contract. Try a more detailed description.",
+    "add_untried": "Add without testing",
+    "field_added": "Added the field {name}",
+    "fill": "Fill in {n, plural, one {# other contract} other {# other contracts}} too?",
+    "fill_text": "AI finds and fills in {name}. Values entered by hand are left alone. You can’t undo them all at once.",
+    "fill_go": "Fill in",
+    "filling": "Filling in other contracts. You can do something else.",
+    "filled": "Filled in {n, plural, one {# contract} other {# contracts}}.",
+    "suggest": "AI field suggestions",
+    "suggest_again": "Suggest again",
+    "suggesting": "Finding fields that suit this contract",
+    "suggest_failed": "Here are fields often used for this type instead.",
+    "suggest_none": "No more fields to suggest.",
+    "short_text": "The text is too short for AI features. Paste the full text, or enter the values yourself.",
+    "raised": "Added to Renewals because the deadline is close"
+  },
+  "intake": {
+    "title": "New contract",
+    "tab_file": "Upload files",
+    "tab_write": "Type it in",
+    "tab_none": "Without a file",
+    "drop": "Drop contracts here or click to choose",
+    "drop_more": "Drop more files or click to choose",
+    "kinds": "PDF, Word (docx), photo and text files · 50 MB each, up to 100 at a time",
+    "chosen": "{n, plural, one {# file} other {# files}}",
+    "sending": "Checking",
+    "clear": "Remove all",
+    "drop_file": "Remove {name}",
+    "same": "The contract {name} has the same file",
+    "skip": "Skip",
+    "still": "Upload anyway",
+    "too_many": "You can upload up to {n} at a time.",
+    "by_ai": "Let AI choose",
+    "name_ai": "Let AI name it",
+    "name_file": "Use the file name",
+    "check": "Check before adding",
+    "check_text": "Contracts appear in the list and alerts only after you check the values and confirm.",
+    "go": "Upload",
+    "go_n": "Upload {n, plural, one {# file} other {# files}}",
+    "none_ready": "There are no files to upload.",
+    "started": "Started adding. It keeps going even if you leave this screen.",
+    "write_title": "Title",
+    "write_body": "Contract text",
+    "none_text": "Enter just the name now and fill in the values later. It’s added right away.",
+    "none_go": "Create contract",
+    "past": "Upload history",
+    "past_none": "No files added yet.",
+    "retry_all": "Retry all failed",
+    "first": "{n, plural, one {{name}} other {{name} and others (# files)}}",
+    "counts": "{pct}% - Added {ok}, failed {fail}, skipped {skip} / Total {total}",
+    "skipped": "Skipped because it’s the same file.",
+    "state_run": "Adding",
+    "state_done": "Added",
+    "state_fail": "Some failed",
+    "state_lost": "Stopped"
+  },
+  "search": {
+    "title": "Search text",
+    "placeholder": "Word to find in contracts",
+    "clear": "Clear word",
+    "go": "Search",
+    "all_folders": "All folders",
+    "finding": "Searching your contracts",
+    "first": "Enter a word and press Search",
+    "found": "Results for “{q}” ({n, plural, one {#} other {#}})",
+    "none": "No contracts contain “{q}”",
+    "none_text": "Try another word, or ask AI by meaning."
+  },
+  "cal": {
+    "event": "Event",
+    "all_folders": "All folders",
+    "filter": "Filter",
+    "filter_n": "Filter ({n})",
+    "fields_n": "Date fields ({n})",
+    "no_fields": "Choose date fields to show",
+    "prev": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "prev_year": "Previous year",
+    "next_year": "Next year",
+    "more": "+{n} more",
+    "day_n": "{date} ({n})"
+  },
+  "parties": {
+    "find": "Search counterparties",
+    "count": "{n, plural, one {# counterparty} other {# counterparties}}",
+    "empty": "No counterparties yet",
+    "empty_text": "Counterparties you enter in contracts appear here.",
+    "not_found": "No matching counterparties",
+    "clear": "Clear search",
+    "nobody": "No counterparty",
+    "name": "Counterparty",
+    "all": "Contracts",
+    "on": "Active",
+    "sum": "Total amount",
+    "next": "Next end date"
+  },
+  "renew": {
+    "wait_n": "Pending {n}",
+    "done_n": "Done {n}",
+    "sort_due": "By deadline",
+    "sort_new": "Newest",
+    "rules": "Rules",
+    "none": "Nothing to process",
+    "none_text": "Contracts that match your rules appear here.",
+    "next": "Next up: {name} on {date}.",
+    "done_none": "No processed contracts",
+    "done_none_text": "Contracts you renew or end are kept here.",
+    "picked": "{n, plural, one {# selected} other {# selected}}",
+    "pick": "Select {name}",
+    "many_renew": "Renew all",
+    "many_end": "End all",
+    "settle": "Process",
+    "did_renew": "Renewed",
+    "did_end": "Ended",
+    "did_other": "Other",
+    "until": "Until {date}",
+    "failed": "{name}: {why} (Not processed: {n})",
+    "already": "This contract has already been processed.",
+    "settled": "{n, plural, one {# contract processed} other {# contracts processed}}",
+    "changed_many": "Not processed because the end date changed in the meantime: {n}. Please check again.",
+    "changed": "The end date changed while this window was open. The new end date has been recalculated, so check it and press again.",
+    "ask_renew": "{n, plural, one {Renew # contract?} other {Renew # contracts?}}",
+    "ask_end": "{n, plural, one {End # contract?} other {End # contracts?}}",
+    "ask_renew_text": "Each end date moves forward by the length of its last term, and a renewal is recorded.",
+    "ask_end_text": "This only updates your records. The counterparty is not notified.",
+    "ask_other_text": "The end date stays the same and only a record is kept.",
+    "ask_one_renew": "Renew {name}?",
+    "ask_one_end": "End {name}?",
+    "ask_one_other": "Finish processing {name}?",
+    "ask_one_renew_text": "The end date changes from {from} to {to}.",
+    "no_undo": "Processing can’t be undone.",
+    "go_renew": "Renew",
+    "go_end": "End contract",
+    "go_other": "Finish",
+    "end_title": "Contract ended",
+    "end_body": "Ended on expiry, {date}",
+    "due": "Deadline {date}",
+    "no_due": "No deadline set",
+    "thinking": "Reading the contract and writing an opinion",
+    "think": "Get AI opinion",
+    "think_again": "Ask again",
+    "no_opinion": "It’s your decision. You can get an AI opinion if you like.",
+    "see": "See {place}",
+    "text": "contract text",
+    "way": "What to do",
+    "way_renew": "Renew the contract",
+    "way_renew_text": "Changes the end date and records the renewal",
+    "way_end": "End the contract",
+    "way_end_at": "End on expiry, {date}",
+    "way_end_text": "The counterparty is not notified",
+    "way_other": "Something else",
+    "way_other_text": "Keeps the end date and only records it",
+    "now_end": "Current end date",
+    "new_end": "New end date",
+    "notice_lost": "After renewing, enter the new notice deadline in the contract details.",
+    "title": "Record title",
+    "body": "Record details",
+    "rule_add": "Add rule",
+    "rules_text": "Contracts that match the conditions are sent to Renewals at the time you set.",
+    "rules_none": "No rules",
+    "rules_none_text": "Even without rules, you can process a renewal from the contract details.",
+    "auto_on": "Records the renewal automatically after the deadline",
+    "auto": "Record renewals automatically after the deadline",
+    "auto_text": "Extends the end date of auto-renewing contracts by one term. It only updates your records and sends nothing to the counterparty.",
+    "auto_ask": "Record renewals automatically?",
+    "auto_ok": "Turn on",
+    "rule_on": "Turn on {name}",
+    "rule_is_on": "Rule turned on",
+    "rule_is_off": "Rule turned off",
+    "rule_delete": "Delete the rule {name}?",
+    "rule_passed": "Left out because their time has already passed: {n}. Process them from the contract details.",
+    "kind": "Kind",
+    "kind_renew": "Renewal",
+    "kind_do": "Obligation",
+    "more": "More conditions",
+    "when": "When should it come up?",
+    "due_key": "Notice deadline (or end date if none)",
+    "about": "Description",
+    "about_hint": "AI reads this when writing its opinion.",
+    "ahead": "As of now, contracts coming up in the next 90 days: {n}.",
+    "passed": "Left out because their time has already passed: {n}.",
+    "rule_late": "Left out because their time has passed: {n}",
+    "rule_bring": "Add to Renewals"
+  },
+  "alerts": {
+    "set": "Settings",
+    "sent": "Sent alerts",
+    "add_contract": "Contract alert",
+    "add_event": "Event without a contract",
+    "while_open": "Alerts arrive while the app is open. Any missed while it was closed arrive together when you open it.",
+    "none": "No alerts",
+    "none_text": "Choose how many days before the end date to be alerted.",
+    "over": "Past events",
+    "all_types": "All types",
+    "folder": "Folder",
+    "type": "Type",
+    "key": "Date field",
+    "within": "{n, plural, one {Within # day} other {Within # days}}",
+    "n_before": "{n, plural, one {# day before} other {# days before}}",
+    "n_after": "{n, plural, one {# day after} other {# days after}}",
+    "on_day": "On the day",
+    "before": "Before",
+    "on": "On the day",
+    "after": "After",
+    "every_week": "Every {day}",
+    "every_month": "Day {n} of every month",
+    "turn": "Turn on {name}",
+    "is_on": "Alert turned on",
+    "is_off": "Alert turned off",
+    "test": "Send test",
+    "tested": "{n, plural, one {Test alert sent for # contract} other {Test alert sent for # contracts}}",
+    "tested_none": "Test sent. No contracts match right now.",
+    "delete": "Delete this alert?",
+    "test_mark": "Test",
+    "late": "Late alert",
+    "sent_none": "No sent alerts",
+    "nobody": "No contracts matched.",
+    "see_all": "{n, plural, one {See # contract} other {See all # contracts}}",
+    "group_day": "{n}d left",
+    "group_within": "{n, plural, one {Within # day} other {Within # days}}",
+    "group_between": "{a}–{b} days",
+    "bad_name": "Enter an event name",
+    "bad_date": "Choose a date",
+    "bad_same": "Two alert times are the same. Merge them into one",
+    "bad_time": "Choose a time",
+    "bad_within": "Enter 1 day or more",
+    "bad_past": "All alert times have passed. Change the date or the times",
+    "added": "Alert added",
+    "to_list": "Back to list",
+    "new_contract": "New contract alert",
+    "edit_contract": "Edit contract alert",
+    "new_event": "New event alert",
+    "edit_event": "Edit event alert",
+    "event_name": "Event name",
+    "event_date": "Date",
+    "how": "Alert type",
+    "kind_before": "Advance alert",
+    "kind_regular": "Regular alert",
+    "kind_before_text": "Alerts you at the times you set as the date approaches.",
+    "kind_regular_text": "On the day you choose, alerts you to all upcoming contracts at once.",
+    "points": "When",
+    "point_add": "Add time",
+    "point_drop": "Remove time",
+    "days": "days",
+    "days_label": "Number of days",
+    "side": "Before, on the day or after",
+    "time": "Time",
+    "every": "How often",
+    "week": "Weekly",
+    "month": "Monthly",
+    "weekday": "Day of the week",
+    "monthday": "Date",
+    "nth": "Day {n}",
+    "within_label": "Days ahead",
+    "empty_too": "Alert me even if no contracts match",
+    "to_here": "Alerts arrive as app notifications on this computer.",
+    "sum_event_first": "Choose a date to see the alert dates.",
+    "sum_event": "Alert dates: {dates}.",
+    "sum_event_none": "There are no upcoming alert dates.",
+    "sum_past": "Past times skipped: {n}.",
+    "sum_before": "You’ll be alerted to contracts in {folder} ({type}) at these times: {points}.",
+    "sum_regular": "{every} at {time}, you’ll get one alert for contracts in {folder} ({type}) that match this: “{key}: {within}”."
+  },
+  "ask": {
+    "this": "This contract",
+    "placeholder": "Ask anything about your contracts",
+    "reading": "Reading the contracts",
+    "find": "Search text",
+    "past": "Past chats",
+    "past_none": "No past chats.",
+    "new": "New chat",
+    "scope": "Ask about",
+    "send": "Send",
+    "empty": "Answers are based only on what your contracts say.",
+    "hint_a": "Summarize the penalty terms",
+    "hint_b": "Which contracts end within three months?",
+    "hint_c": "Show me the contracts that renew automatically",
+    "read_some": "Contracts read: the {n} closest matches out of {of}.",
+    "read_all": "{n, plural, one {Read # contract.} other {Read # contracts.}}",
+    "cites": "Source contracts",
+    "gone": "Deleted contract",
+    "delete": "Delete this chat?"
+  },
+  "set": {
+    "folders": "Folders",
+    "types": "Types",
+    "fields": "Fields",
+    "general": "General",
+    "rename": "Rename",
+    "more": "More for {name}",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "child_add": "Add subfolder",
+    "folder_delete": "Delete the folder {name}?",
+    "folder_delete_text": "Contracts that will move to {to}: {n}.",
+    "type_add": "Add type",
+    "type_delete": "Delete the type {name}?",
+    "type_delete_text": "Contracts that will change to {to}: {n}.",
+    "guide": "AI sorting guide",
+    "guide_folder_text": "Tell AI which folder new contracts should go in.",
+    "guide_type_text": "Tell AI which type new contracts should be.",
+    "guide_none": "Nothing here yet. If it’s empty, AI goes by the names alone.",
+    "guide_hint": "e.g. If the file name contains “outsourcing”, the type is Services.",
+    "guide_names": "Available names",
+    "try_with": "Contract to test",
+    "try": "Test sorting",
+    "tried": "Result",
+    "sort_ask": "Sort your other contracts again too?",
+    "sort_text": "You’ll see what would change first. Only the ones you select change.",
+    "sort_go": "Sort again",
+    "sort_title": "Sort all again",
+    "sort_apply": "Change selected",
+    "sort_done": "{n, plural, one {# contract changed.} other {# contracts changed.}}",
+    "sort_skipped": "Skipped because they changed in the meantime: {n}.",
+    "sorting": "Sorting contracts again",
+    "sorting_n": "Sorting {a} of {b}",
+    "sort_same": "Nothing would change.",
+    "sort_now": "Now",
+    "sort_new": "New",
+    "fields_text": "Details to track for each contract. Let AI fill them in or enter them yourself.",
+    "fields_none": "No added fields.",
+    "field_add": "Add field",
+    "field_edit": "Edit field",
+    "field_fill": "Fill blanks with AI",
+    "field_about": "What to extract and how",
+    "field_fixed": "Format: {kind}. {by}. The format and who fills it in can’t be changed.",
+    "field_delete": "Delete the field {name}?",
+    "field_delete_text": "Its value will also be removed from contracts that have one: {n}.",
+    "scope_all": "All contracts",
+    "basic": "Built-in fields",
+    "kind_text": "Text",
+    "kind_number": "Number",
+    "kind_date": "Date",
+    "kind_choice": "Dropdown",
+    "kind_check": "Checkbox",
+    "by_ai": "Filled in by AI",
+    "by_me": "Entered by hand",
+    "options": "Options",
+    "option_n": "Option {n}",
+    "option_add": "Add option",
+    "option_gone": "Contracts using a deleted option will have that value cleared: {n}. Save anyway?",
+    "fill_ask": "Fill in {name} for all contracts?",
+    "fill_text": "Only blank ones are filled in. Values entered by hand are left alone. This can’t be undone.",
+    "fill_go": "Fill in",
+    "filling": "Filling in the background. You’ll be told when it’s done.",
+    "filled": "{n, plural, one {# contract filled in.} other {# contracts filled in.}}",
+    "fill_skipped": "Skipped: {n}.",
+    "currency": "Default currency",
+    "currency_text": "Used for new amounts and the totals on Home.",
+    "country": "Calendar country",
+    "country_none": "Don’t show holidays",
+    "country_text": "Holiday names come from public data. Only the year and country are sent.",
+    "sample": "Sample",
+    "sample_on": "{n, plural, one {There is # sample contract. Deleting it keeps what you added yourself.} other {There are # sample contracts. Deleting them keeps what you added yourself.}}",
+    "sample_off": "Look around with made-up contracts.",
+    "sample_clear": "Delete sample",
+    "sample_clear_text": "Anything you added or edited stays. This can’t be undone.",
+    "sample_load": "Add sample"
+  },
+  "review": {
+    "name": "Review name",
+    "status": "Status",
+    "status_open": "In progress",
+    "status_sent": "Awaiting reply",
+    "status_done": "Done",
+    "status_stop": "Stopped",
+    "col_left": "Items left",
+    "col_version": "Version",
+    "col_changed": "Last edited",
+    "side": "Side",
+    "side_none": "Not chosen yet",
+    "left": "{n, plural, one {#} other {#}}",
+    "left_none": "None",
+    "version": "Version {n}",
+    "none": "No contracts reviewed yet",
+    "none_text": "Upload a contract to find clauses that work against you and settle on new wording together.",
+    "none_up": "Upload and review",
+    "none_here": "No reviews with this status",
+    "show_all": "Show all",
+    "new": "New review",
+    "start": "Start review",
+    "from_file": "File",
+    "from_text": "Paste text",
+    "drop": "Drop a file here or click to choose",
+    "drop_other": "Click to choose another file",
+    "drop_kinds": "PDF, Word (docx) and text files",
+    "paste": "Paste the contract text",
+    "need_file": "Choose a file.",
+    "need_text": "Enter at least 20 characters of contract text.",
+    "reading": "Reading",
+    "rename": "Rename",
+    "delete": "Delete the review {name}?",
+    "download": "Download",
+    "as_docx": "Word file (docx)",
+    "as_txt": "Text file (txt)",
+    "compare": "Compare",
+    "compare_none": "You can compare once there are two or more versions",
+    "versions": "Versions",
+    "saved": "Saved",
+    "saving": "Saving",
+    "not_saved": "Couldn’t save",
+    "not_version": "Not saved as a version",
+    "not_version_text": "Your edits are saved. Save them as a new version to compare later.",
+    "copy_mine": "Copy my text",
+    "tab_paper": "Contract",
+    "tab_talk": "Review",
+    "panel": "AI review",
+    "talk": "Conversation so far",
+    "progress": "Review progress",
+    "fold": "Collapse",
+    "unfold": "Expand",
+    "send": "Send",
+    "see": "Show in text",
+    "back_list": "Back to items",
+    "start_text": "The contract is open. Tell me a few things about how to review it.",
+    "start_diff": "Some things changed since the previous version. Tell me how to review them.",
+    "will_all": "I’ll go through the whole contract from the start.",
+    "will_diff": "I’ll look only at what changed since the previous version.",
+    "read_parties": "Read the parties",
+    "parties": "The two parties are **{a}** and **{b}**.",
+    "side_ok": "I’ll review it from the side of {name}. Just two more questions.",
+    "q_mode": "Review type",
+    "q_side": "Side",
+    "q_notes": "Notes",
+    "nothing": "None",
+    "answers_again": "Change answers",
+    "best": "Recommended",
+    "next": "Next",
+    "skip": "Skip",
+    "run": "Review",
+    "mode_title": "How should it be reviewed?",
+    "mode_text": "There’s no previous version to compare, so a full review is best.",
+    "mode_text_diff": "There’s a previous version, so you can look at just the changes.",
+    "mode_all": "Full review",
+    "mode_all_text": "Looks at every clause",
+    "mode_diff": "Changes only",
+    "mode_diff_text": "Looks only at clauses the other side changed",
+    "mode_diff_none": "Not available yet because there’s only one version",
+    "side_title": "Whose side should it be reviewed from?",
+    "side_text": "You’ll hear first about what works against that side.",
+    "side_fix": "Edit names",
+    "side_fix_text": "Correct the names if they differ from the contract.",
+    "side_unknown": "Couldn’t read the parties. Please enter their names.",
+    "party_a": "Party A name",
+    "party_b": "Party B name",
+    "topic_nda": "What information is exchanged?",
+    "topic_work": "What matters in these services?",
+    "topic_lease": "What matters in this lease?",
+    "topic_etc": "What matters in this contract?",
+    "topics_text": "Select all that apply.",
+    "notes_title": "Anything to keep in mind?",
+    "notes_text": "Enter terms already agreed or anything that must be kept.",
+    "notes_hint": "e.g. We must be paid within 30 days",
+    "step_cut": "Split into clauses",
+    "step_terms": "Sorted out the parties and terms",
+    "step_unfair": "Found unfavorable clauses",
+    "step_missing": "Checked for missing clauses",
+    "step_risk": "Set the risk levels",
+    "step_cut_now": "Splitting into clauses",
+    "step_terms_now": "Reading the parties and terms",
+    "step_unfair_now": "Looking for unfavorable clauses",
+    "step_missing_now": "Looking for missing clauses",
+    "step_risk_now": "Setting the risk levels",
+    "fail_title": "Couldn’t finish the review",
+    "fail_text": "Try again, or mark what to change yourself and carry on to the end.",
+    "paper_same": "The text hasn’t changed.",
+    "by_hand": "Mark it yourself",
+    "found_none": "Nothing unfavorable found.",
+    "none_title": "No items found",
+    "hand_title": "Mark what to change yourself",
+    "hand_text": "Select text in the contract and the “Add as item” button appears. When you’re done, save it as a new version.",
+    "list_title": "Go through the items in order?",
+    "list_done": "You’ve decided on every item",
+    "in_order": "Go in order",
+    "go_on": "Continue",
+    "state_done": "Confirmed",
+    "state_skip": "Skipped",
+    "line_done": "Confirmed the wording of {place}",
+    "line_skip": "Skipped the item in {place}",
+    "add": "Add item",
+    "add_how": "First select the text to change in the contract.",
+    "to_item": "Add as item",
+    "add_title": "Add review item",
+    "add_risk": "Risk",
+    "add_name": "Title",
+    "add_problem": "What’s the problem?",
+    "add_word": "New wording",
+    "suggest": "Suggested change",
+    "add_new": "Adds this as a new clause",
+    "add_place": "Goes in: {place}",
+    "no_word": "There’s no new wording yet. Enter it with “Edit wording”.",
+    "mine": "Added by you",
+    "pick_title": "Which one do you want to confirm?",
+    "pick_mine": "Original wording",
+    "pick_theirs": "Counterparty’s wording",
+    "pick_fresh": "New suggestion",
+    "pick_cut": "Deletes this text",
+    "pick_first": "Choose the wording first",
+    "word": "Edit wording",
+    "skip_item": "Skip",
+    "ok_item": "Confirm wording",
+    "next_item": "Next item",
+    "judge_again": "Decide again",
+    "skipped": "You skipped this item",
+    "lost": "The contract changed, so this text can’t be found. Click where it should go, then press “Insert here”.",
+    "put_here": "Insert here",
+    "undo_title": "Undo the confirmed wording?",
+    "undo_text": "The text goes back to how it was before you confirmed, and your comment is deleted.",
+    "notes": "Reason and comment",
+    "reason": "Reason",
+    "reason_hint": "Only your side sees this.",
+    "comment": "Comment",
+    "comment_hint": "This goes to the counterparty. It’s added at the end of the Word file.",
+    "say_ask": "Ask about the contract or the review",
+    "say_word": "Say how to change it",
+    "ask_wait": "Reading the contract and writing an answer",
+    "quote_gone": "Couldn’t find that text in the contract.",
+    "word_hint": "e.g. Make it 14 days instead of 30",
+    "word_hand": "Edit by hand",
+    "hand_word": "Enter the new wording",
+    "word_ok": "Use this",
+    "word_empty": "Enter the wording.",
+    "word_wait": "Rewriting the suggestion",
+    "word_title": "Change the suggestion to this?",
+    "word_now": "Current wording",
+    "word_next": "New wording",
+    "word_drop": "Don’t apply",
+    "word_take": "Apply",
+    "all_judged": "You’ve decided on every item",
+    "all_judged_text": "Check that terms, amounts and clause numbers still agree across the edited clauses?",
+    "check": "Find mismatches",
+    "check_again": "Check again",
+    "check_wait": "Checking that the edited clauses agree",
+    "checked": "Checked that the edited clauses agree",
+    "check_no_ai": "The AI check didn’t run. Only clause numbers and blanks were checked.",
+    "check_found": "{n, plural, one {Found # mismatch.} other {Found # mismatches.}}",
+    "check_none": "No mismatches.",
+    "check_title": "Please check the mismatches",
+    "finish_title": "The review is done. Save it as a new version?",
+    "by_rule": "Rule",
+    "see_items": "See items",
+    "save_version": "Save new version",
+    "save_title": "Save as a new version",
+    "save_text": "The last version is version {n}. The current text will be saved as version {next}.",
+    "save_left": "{n, plural, one {# item is still undecided.} other {# items are still undecided.}}",
+    "ver_name": "File name",
+    "who": "Whose document is this?",
+    "who_none": "Not applicable",
+    "who_us": "Ours",
+    "who_them": "Theirs",
+    "memo": "Note",
+    "memo_hint": "e.g. Survival period changed to 3 years",
+    "saved_title": "Saved as version {n}",
+    "saved_sum": "Changes applied: {applied} of {found} points.",
+    "saved_none": "Your edited text was saved as is.",
+    "saved_comments": "{n, plural, one {There is # comment for the counterparty.} other {There are # comments for the counterparty.}}",
+    "saved_next": "When the other side sends back an edited file, add it as a new version. You can pick up from just the changes.",
+    "to_sent": "Have you sent it to the other side?",
+    "to_sent_ok": "Mark as awaiting reply",
+    "again_new": "Review again",
+    "incoming": "Add their document",
+    "incoming_ok": "Add as new version",
+    "same": "It’s identical to the previous version. Nothing changed.",
+    "much": "More than half has changed. A full review is best.",
+    "came": "Added as version {n}. You can look at just the changes.",
+    "keep": "Add to contracts",
+    "kept": "Added to contracts",
+    "kept_open": "See contract",
+    "comments_copy": "Copy all comments",
+    "comments_copied": "{n, plural, one {# comment copied} other {# comments copied}}",
+    "comments_none": "There are no comments.",
+    "restart": "Start over",
+    "restart_title": "Start the review over?",
+    "restart_text": "The items found and your decisions are deleted, and it starts again from the questions. The text and versions stay the same.",
+    "versions_text": "You can reopen saved versions or compare them with each other.",
+    "latest": "Latest",
+    "open": "Open",
+    "compare_do": "Compare",
+    "read_only": "Previous versions are read-only.",
+    "old_title": "Download version {n}?",
+    "old_text": "There’s a newer version, {n}.",
+    "before": "Before",
+    "after": "After",
+    "places": "{n, plural, one {# change} other {# changes}}",
+    "places_none": "No changes",
+    "place_go": "Change {n} {place}",
+    "only": "Show changes only",
+    "prev_place": "Previous",
+    "next_place": "Next",
+    "same_two": "These are the same version. Choose two different versions.",
+    "line_added": "Added a new clause: {place}"
+  },
+  "draft": {
+    "say": "Describe it",
+    "say_text": "Describe the contract you need and get a draft. Anything unknown is left blank.",
+    "say_hint": "e.g. Design services agreement, three months, $9,000",
+    "say_more": "Describe the contract you need or what to change",
+    "say_go": "Write draft",
+    "file": "Reference file",
+    "file_drop": "Remove file",
+    "example_nda": "Non-disclosure agreement with a client, 2 years",
+    "example_work": "Website development services agreement, three months, $9,000",
+    "example_lease": "Office lease agreement, $20,000 deposit, $1,500 monthly rent",
+    "forms": "Use a template",
+    "find": "Search templates",
+    "no_form": "No matching templates.",
+    "use": "Use this template",
+    "blank": "Blank document",
+    "blank_text": "Write it yourself from scratch",
+    "blank_ok": "Start writing",
+    "title": "Title",
+    "title_short": "Enter a title of at least 2 characters.",
+    "mine": "My drafts",
+    "rename": "Rename",
+    "copy": "Make a copy",
+    "reset": "Restore template",
+    "reset_title": "Restore the original template?",
+    "reset_text": "Text you edited by hand is lost, and the contract is rewritten from your answers. This can’t be undone.",
+    "reset_done": "Restored the original template",
+    "delete": "Delete the draft {name}?",
+    "review": "Review",
+    "keep": "Add to contracts",
+    "kept": "Added to contracts",
+    "tab_asks": "Questions",
+    "asks_text": "The contract alongside changes as you answer.",
+    "done": "All filled in",
+    "gaps": "{n, plural, one {# blank} other {# blanks}}",
+    "gaps_left": "{n, plural, one {# blank left} other {# blanks left}}",
+    "no_gaps": "No blanks",
+    "gap_list": "List of blanks",
+    "by_hand": "Edit by hand",
+    "will_free": "Edits are saved right away",
+    "is_free": "You edited this by hand",
+    "write_here": "Write your contract here",
+    "free_title": "Discard your edits?",
+    "free_text": "Changing an answer rewrites the contract, so text you edited by hand is lost.",
+    "free_ok": "Rewrite from answers",
+    "item_name": "Item",
+    "item_n": "Quantity",
+    "item_price": "Unit price",
+    "item_add": "+ Add item",
+    "item_drop": "Remove item",
+    "items_sum": "Total {sum}",
+    "talks": "Past chats",
+    "talks_none": "Nothing yet",
+    "talks_show": "Show past chats",
+    "talks_hide": "Hide past chats",
+    "talk_new": "New chat",
+    "talk_delete": "Delete chat",
+    "talk_delete_ask": "Delete the chat “{name}”?",
+    "first": "What contract do you need?",
+    "first_text": "Tell us who it’s with, what it’s for, how much and until when. You can keep changing the draft by describing it.",
+    "other": "Other",
+    "making": "Writing your draft",
+    "making_paper": "Creating the contract",
+    "paper_here": "Your draft appears here",
+    "edit": "Edit",
+    "edit_none": "You can edit once the draft is ready",
+    "gap_talk": "Tell AI the values or enter them yourself.",
+    "fail_form": "Your text is still here. You can also write it yourself from the closest template.",
+    "fail_text": "Your text is still here. You can also choose a template and write it yourself.",
+    "use_form": "Use {name}",
+    "see_forms": "Choose a template"
+  },
+  "edit": {
+    "paper": "Contract text",
+    "empty": "Write here",
+    "tools": "Editing tools",
+    "kind": "Paragraph style",
+    "p": "Paragraph",
+    "h2": "Clause heading",
+    "h1": "Document title",
+    "bold": "Bold",
+    "italic": "Italic",
+    "under": "Underline",
+    "left": "Align left",
+    "center": "Align center",
+    "right": "Align right",
+    "justify": "Justify",
+    "numbers": "Numbered list",
+    "dots": "Bulleted list",
+    "outdent": "Decrease indent",
+    "indent": "Increase indent",
+    "table": "Table",
+    "table_row": "Add row below",
+    "table_col": "Add column to the right",
+    "table_norow": "Delete row",
+    "table_nocol": "Delete column",
+    "table_none": "Delete table",
+    "line": "Horizontal line",
+    "redo": "Redo",
+    "preview": "Preview"
+  }
+}

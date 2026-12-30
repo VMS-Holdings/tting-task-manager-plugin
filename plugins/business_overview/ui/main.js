@@ -59,6 +59,7 @@ async function load() {
   still(draw)
   followPanel().catch(sayError)
   byId('app').hidden = false
+  if (O.asked !== S.month) askOthers()
   if (!begin && was === 'reading' && !U.open) {
     if (status() === 'ready') say(t('draft.title'), { ms: 10000, act: [t('top.input'), openInput] })
     if (status() === 'failed') say(t('input.failed'), { error: true, ms: 10000, act: [t('top.input'), openInput] })
@@ -125,7 +126,7 @@ addEventListener('message', (e) => {
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; if (U.active) peek(); else flush() }
+  if (m.kind === 'active') { U.active = m.active !== false; if (U.active) { peek(); askOthers() } else flush() }
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeInput()

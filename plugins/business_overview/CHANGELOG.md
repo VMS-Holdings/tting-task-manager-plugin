@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- When the Sales ledger plugin is installed too, the month's sales and what each customer owes are shown here to put in. When the Payroll plugin is installed too, so is the total pay of a finalized month.
+- Nothing goes in until you press Add. When the month already has numbers of your own, you choose which to use, and see what it was and what it becomes. It can be undone.
+- Each number says which plugin it came from and what is counted in it. Pay comes as one sum, without names or the number of people.
+
 ## 0.1.0
 
 - First release. Paste your profit and loss, purchase, receivables and stock tables, all at once if you like. AI works out which month and what each number is, and only what you check goes in.

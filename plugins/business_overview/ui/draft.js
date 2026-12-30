@@ -239,8 +239,8 @@ const applyDraft = once(async () => {
 const undoBtn = () => btn(t('draft.undo'), undoApply, 'small', { id: 'undo' })
 const undoApply = once(async () => {
   try {
-    const { month } = await call('undo')
-    Object.assign(U, { month, open: true, tab: 'now', applied: false, touched: true })
+    const { month, draft } = await call('undo')
+    Object.assign(U, { month, open: draft, tab: 'now', applied: false, touched: true })
     say(t('draft.undone'))
   } catch (e) { sayError(e) }
   await load()

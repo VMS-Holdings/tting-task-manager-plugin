@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 mod ai;
 mod ledger;
+mod share;
 
 /// The day the examples of the plan are counted from.
 pub const TODAY: &str = "2026-12-29";

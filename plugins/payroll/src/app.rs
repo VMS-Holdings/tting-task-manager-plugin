@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s};
 use crate::say::Say;
 use crate::text::Texts;
-use crate::{day, db, draft, export, hours, hr, item, ledger, reader, review, roster, sample, slip, state, tools};
+use crate::{day, db, draft, export, hours, hr, item, ledger, reader, review, roster, sample, share, slip, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -39,9 +39,9 @@ pub struct App {
 }
 
 /// What only reads.
-const READS: [&str; 20] = [
+const READS: [&str; 21] = [
     "state", "rev", "basis", "compare", "people", "setup", "estimate", "trial", "ledger.preview", "ledger.reopen_check", "staff.delete_check", "sample.clear_check", "roster.read", "slip", "slip.text", "export", "read.stop",
-    "review.stop", "hr.read", "hours.read",
+    "review.stop", "hr.read", "hours.read", "share.month_pay",
 ];
 /// What asks the model and goes on by itself.
 const JOBS: [&str; 2] = ["read", "review"];
@@ -249,6 +249,7 @@ impl App {
             "read" => reader::read(self, v),
             "hr.read" => hr::read(self),
             "hours.read" => hours::read(self, v),
+            "share.month_pay" => share::month_pay(self, v),
             "read.stop" => self.stop("read", &month),
             "review" => review::write(self, &month),
             "review.stop" => self.stop("review", &month),

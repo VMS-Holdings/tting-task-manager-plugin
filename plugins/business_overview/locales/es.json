@@ -96,7 +96,8 @@
     "old_days": "Cobros atrasados",
     "days": "{n} días",
     "lines": "Líneas: {n}, {amount}",
-    "more": "y {n} más"
+    "more": "y {n} más",
+    "take": "Añadir valores de otros plugins: {month}"
   },
   "sample": {
     "sales": "Escritorios|Sillas|Lámparas",
@@ -271,6 +272,38 @@
     "back": "Editar texto",
     "fix_first": "Hay algo que corregir. Mira los puntos marcados."
   },
+  "from": {
+    "title": "Disponible en otros plugins",
+    "plugin": {
+      "sales_ledger": "Libro de ventas",
+      "payroll": "Nómina"
+    },
+    "line": {
+      "sales": "Ventas (Libro de ventas)",
+      "labor": "Sueldos (Nómina)"
+    },
+    "about": {
+      "sales": "Sin IVA. Las devoluciones se restan en el mes en que se hicieron.",
+      "receivables": "Pendiente de cobro, con IVA incluido.",
+      "labor": "Total bruto antes de impuestos y seguros. No incluye los costes que no están en Nómina, como la seguridad social a cargo de la empresa."
+    },
+    "until": "Hasta el {date}",
+    "own": "Ya escribiste un valor. ¿Cuál quieres usar?",
+    "none": "Marcaste que este mes no hay. ¿Cuál quieres usar?",
+    "keep": "Dejar el mío",
+    "use": "Usar este valor",
+    "goes": "Estas líneas se reemplazan. Las que desmarques se quedan.",
+    "again": "El valor que añadiste antes ha cambiado.",
+    "read_on": "{name} no responde. Se muestra lo que se leyó el {date}.",
+    "declined": "{n, plural, one {# valor en el que dejaste el tuyo} other {# valores en los que dejaste el tuyo}}",
+    "why": {
+      "open": "La nómina de {month} aún no está confirmada. Confírmala en Nómina para poder añadirla.",
+      "one_person": "En {month} solo cobró una persona. El total sería su sueldo, así que no se muestra.",
+      "currency": "{name} usa {theirs} y aquí se usa {ours}. No se añaden valores en otra moneda."
+    },
+    "came": "De {name}",
+    "came_part": "En parte, de {name}"
+  },
   "pl": {
     "span": "Periodo",
     "span_n": "{n, plural, one {# mes} other {# meses}}",
@@ -400,6 +433,8 @@
     "busy": "Hay una lectura en marcha. Inténtalo cuando termine.",
     "storage": "No se ha podido guardar en este ordenador. Inténtalo de nuevo.",
     "failed": "Algo ha fallado. Inténtalo de nuevo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "others_changed": "Los valores cambiaron mientras tanto. Revísalos de nuevo.",
+    "choose": "Elige primero qué valor usar."
   }
 }

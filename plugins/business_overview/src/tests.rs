@@ -636,7 +636,7 @@ fn offers_everything_but_cards_outside_the_app() {
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let names = |outside| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
     assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    assert_eq!((names(true).len(), names(false).len()), (6, 7));
+    assert_eq!((names(true).len(), names(false).len()), (6, 8));
     assert!(server.call(EDIT, &json!({ "action": "load_sample" }))["isError"].is_null());
     assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("business_overview_look", &json!({}))["isError"], true);

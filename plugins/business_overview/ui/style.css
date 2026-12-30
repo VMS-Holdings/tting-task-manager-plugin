@@ -211,6 +211,23 @@ i.left { background: var(--ink); }
 .skips .what { flex: 1; min-width: 0; white-space: pre-wrap; tab-size: 4; overflow-wrap: anywhere; }
 .bar.end { position: sticky; bottom: 0; margin: 12px -14px -14px; padding: 10px 14px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; background: var(--panel); }
 
+/* From other plugins */
+.others { margin-top: 10px; }
+.others .cards { margin-top: 6px; }
+.others #others-month { width: auto; }
+.others .title, .others header b { font-weight: 600; }
+.others .part > header > b { display: flex; align-items: center; min-height: 26px; }
+.others .part > .checks, .others .part > .now { margin-left: 0; }
+.others .now b { font-weight: 600; }
+.others .why { margin-top: 8px; font-size: 13px; }
+.others > .fold { margin-top: 8px; color: var(--ink2); font-size: 13px; }
+.others .put { margin-top: 10px; }
+.inner { max-height: 260px; overflow-y: auto; margin-top: 6px; padding: 6px 12px; border-radius: 8px; background: var(--tertiary); font-size: 13px; }
+.inner li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.inner li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.inner label { display: flex; align-items: center; gap: 8px; }
+.goes { margin-top: 8px; }
+
 /* Tables */
 .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .tools .pick { display: inline-flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }

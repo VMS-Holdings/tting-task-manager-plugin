@@ -10,11 +10,14 @@ mod edit;
 mod host;
 mod look;
 mod mcp;
+mod others;
 mod reader;
 mod rpc;
 mod sample;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_others;
 mod text;
 mod tools;
 mod view;

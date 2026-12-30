@@ -230,3 +230,42 @@ fn a_kept_file_of_the_first_version_goes_on() {
     let n = |sql: &str| db::count(&c, sql, []).unwrap();
     assert_eq!((n("PRAGMA user_version"), n("SELECT count(*) FROM staff"), n("SELECT count(*) FROM ledgers WHERE memo = '메모'"), n("SELECT count(*) FROM links")), (2, 1, 1, 0));
 }
+
+#[test]
+fn gives_the_pay_of_a_finalized_month_in_one_sum() {
+    let app = small();
+    let pay = |month: &str| call(&app, "share.month_pay", json!({ "month": month }));
+    let said = |month: &str, state: &str, pay: Value| json!({ "month": month, "currency": "KRW", "state": state, "pay": pay });
+    assert_eq!((pay(M), pay("2026-11")), (said(M, "open", Value::Null), said("2026-11", "none", Value::Null)));
+    call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
+    let sum = sheet(&app, M).totals();
+    assert!(sum.pay > sum.net);
+    assert_eq!(pay(M), said(M, "closed", json!(sum.pay)), "before deductions");
+    call(&app, "ledger.reopen", json!({ "month": M }));
+    assert_eq!(pay(M)["state"], "open");
+    assert_eq!(fails(&app, "share.month_pay", json!({ "month": "12월" })), "bad.month");
+}
+
+#[test]
+fn does_not_give_what_would_be_one_persons_pay() {
+    let app = small();
+    let state = || call(&app, "share.month_pay", json!({ "month": M }));
+    call(&app, "ledger.save", json!({ "month": M, "leave_out": [2] }));
+    call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
+    assert_eq!((&state()["state"], &state()["pay"]), (&json!("one_person"), &Value::Null));
+    call(&app, "ledger.reopen", json!({ "month": M }));
+    call(&app, "ledger.save", json!({ "month": M, "put_back": [2] }));
+    call(&app, "terms.save", json!({ "staff": 2, "since": M, "amounts": { item(&app, "base").to_string(): 0 }, "pension": false, "health": false, "employ": false }));
+    call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
+    assert_eq!((sheet(&app, M).lines.len(), &state()["state"]), (2, &json!("one_person")), "someone paid nothing hides nobody");
+}
+
+#[test]
+fn gives_nothing_of_the_sample() {
+    let app = company("ko");
+    let months = call(&app, "state", json!({}))["months"].clone();
+    for m in months.as_array().unwrap() {
+        let month = m["month"].as_str().or(m.as_str()).unwrap();
+        assert_eq!(call(&app, "share.month_pay", json!({ "month": month }))["state"], "none", "{month}");
+    }
+}

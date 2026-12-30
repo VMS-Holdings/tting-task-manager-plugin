@@ -384,10 +384,12 @@ pub fn delete_month(c: &Connection, m: &str, parts: &[String]) -> Out<()> {
                 for t in ["lines", "nones", "people"] {
                     c.execute(&format!("DELETE FROM {t} WHERE month = ?1"), [m])?;
                 }
+                c.execute("DELETE FROM taken WHERE month = ?1 AND list <> 'receivables'", [m])?;
             }
             "receivables" | "stock" => {
                 c.execute(&format!("DELETE FROM {p} WHERE month = ?1"), [m])?;
                 c.execute("DELETE FROM lists WHERE what = ?1 AND month = ?2", (p, m))?;
+                c.execute("DELETE FROM taken WHERE list = ?1 AND month = ?2", (p, m))?;
             }
             _ => {}
         }
@@ -399,7 +401,7 @@ pub fn delete_month(c: &Connection, m: &str, parts: &[String]) -> Out<()> {
     Ok(())
 }
 
-const KEPT: [&str; 6] = ["lines", "nones", "people", "lists", "receivables", "stock"];
+const KEPT: [&str; 7] = ["lines", "nones", "people", "lists", "receivables", "stock", "taken"];
 
 fn dump(c: &Connection, sql: &str, p: &[&str]) -> Out<Vec<Value>> {
     let mut q = c.prepare(sql)?;

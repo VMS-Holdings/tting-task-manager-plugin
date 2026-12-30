@@ -96,7 +96,8 @@
     "old_days": "Valores atrasados",
     "days": "{n} dias",
     "lines": "Linhas: {n}, {amount}",
-    "more": "e mais {n}"
+    "more": "e mais {n}",
+    "take": "Adicionar valores de outros plugins: {month}"
   },
   "sample": {
     "sales": "Escrivaninhas|Cadeiras|Luminárias",
@@ -271,6 +272,38 @@
     "back": "Editar texto",
     "fix_first": "Há algo a corrigir. Veja os pontos marcados."
   },
+  "from": {
+    "title": "Disponível em outros plugins",
+    "plugin": {
+      "sales_ledger": "Livro de vendas",
+      "payroll": "Folha de pagamento"
+    },
+    "line": {
+      "sales": "Vendas (Livro de vendas)",
+      "labor": "Salários (Folha de pagamento)"
+    },
+    "about": {
+      "sales": "Sem impostos. As devoluções são descontadas no mês em que foram feitas.",
+      "receivables": "Ainda a receber, com impostos incluídos.",
+      "labor": "Total bruto antes de impostos e seguros. Não inclui custos que não estão na Folha de pagamento, como os encargos sociais da empresa."
+    },
+    "until": "Até {date}",
+    "own": "Você já digitou um valor. Qual deve ser usado?",
+    "none": "Você marcou que não há neste mês. Qual deve ser usado?",
+    "keep": "Manter o meu",
+    "use": "Usar este valor",
+    "goes": "Estas linhas serão substituídas. As que você desmarcar ficam.",
+    "again": "O valor adicionado antes mudou.",
+    "read_on": "{name} não está respondendo. Este é o valor lido em {date}.",
+    "declined": "{n, plural, one {# valor em que você manteve o seu} other {# valores em que você manteve o seu}}",
+    "why": {
+      "open": "A folha de {month} ainda não foi fechada. Feche-a em Folha de pagamento para adicionar aqui.",
+      "one_person": "Só uma pessoa foi paga em {month}. O total seria o salário dela, por isso não é mostrado.",
+      "currency": "{name} usa {theirs} e aqui é {ours}. Valores em outra moeda não são adicionados."
+    },
+    "came": "De {name}",
+    "came_part": "Em parte, de {name}"
+  },
   "pl": {
     "span": "Período",
     "span_n": "{n, plural, one {# mês} other {# meses}}",
@@ -400,6 +433,8 @@
     "busy": "Há uma leitura em andamento. Tente de novo quando terminar.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Algo deu errado. Tente de novo.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "others_changed": "Os valores mudaram nesse meio-tempo. Confira de novo.",
+    "choose": "Escolha primeiro qual valor usar."
   }
 }

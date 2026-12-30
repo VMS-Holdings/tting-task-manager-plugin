@@ -452,8 +452,10 @@ pub fn undo(v: &View, c: &Connection) -> Rpc {
     }
     book::restore(c, &u["before"])?;
     book::touch(c, &v.money)?;
-    keep(c, &u["draft"])?;
-    Ok(json!({ "month": u["month"] }))
+    if !u["draft"].is_null() {
+        keep(c, &u["draft"])?;
+    }
+    Ok(json!({ "month": u["month"], "draft": !u["draft"].is_null() }))
 }
 
 /// The boxes hold numbers as the language writes them: they are written again when it changes.

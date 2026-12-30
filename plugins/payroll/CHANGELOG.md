@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The Business overview plugin can ask for the gross pay of a finalized month as one sum. Names, one person's pay and the number of people are not given. A month that is not finalized, or in which only one person was paid, is not given either.
+
 ## 0.1.1
 
 - When the HR records plugin is installed too, the Staff tab shows who is new there and whose department, hire date or last working day differs. Only what you pick is changed. When a name is here already, you say who it is, once.

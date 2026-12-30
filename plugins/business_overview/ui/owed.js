@@ -53,7 +53,7 @@ function drawOwed() {
   drawList('receivables', {
     empty: t('owed.empty'),
     top: [
-      stat(t('owed.total'), x.sum == null ? t('now.missing') : money(x.sum), x.as_of && t('owed.as_of', { date: dayName(x.as_of) }), h('span', { class: 'change' }, change({ ...x, show: 'diff' }))),
+      stat(t('owed.total'), x.sum == null ? t('now.missing') : money(x.sum), x.as_of && t('owed.as_of', { date: dayName(x.as_of) }), h('span', { class: 'change' }, change({ ...x, show: 'diff' })), cameFrom('receivables')),
       stat(t('owed.old'), money(x.old_sum ?? 0), t('owed.old_n', { n: x.old_n, days: S.old_days })),
       x.advance > 0 && stat(t('owed.advance'), money(x.advance)),
     ],
@@ -61,7 +61,7 @@ function drawOwed() {
     table: () => ({
       rows: S.receivables.rows, nobody: t('owed.nobody'),
       columns: [
-        { key: 'who', label: t('table.customer'), by: (r) => r.name, cell: (r) => rowBtn(r, openOwed) },
+        { key: 'who', label: t('table.customer'), by: (r) => r.name, cell: (r) => [rowBtn(r, openOwed), rowCame('receivables', r.key) && h('span', { class: 'hint' }, rowCame('receivables', r.key))] },
         { key: 'balance', num: true, label: t('table.balance'), by: (r) => r.balance, cell: (r) => money(r.balance) },
         { key: 'share', num: true, label: t('table.share'), by: (r) => r.share, cell: (r) => r.share == null ? '–' : percent(r.share) },
         { key: 'diff', num: true, label: t('table.diff'), by: (r) => r.diff, cell: (r) => signed(r.diff, money) },

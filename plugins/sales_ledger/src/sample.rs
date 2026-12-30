@@ -83,7 +83,7 @@ pub fn text(cx: &Cx) -> Rpc {
 }
 
 /// Deals that go with the sample: marked so, of a sample customer, or put in from the sample text.
-const GOING: &str = "(sample = 1 OR customer_id IN (SELECT id FROM customers WHERE sample = 1) OR draft_id IN (SELECT id FROM drafts WHERE sample = 1))";
+pub const GOING: &str = "(sample = 1 OR customer_id IN (SELECT id FROM customers WHERE sample = 1) OR draft_id IN (SELECT id FROM drafts WHERE sample = 1))";
 /// Those a person put in alone.
 const OWN: &str = "sample = 0 AND customer_id IN (SELECT id FROM customers WHERE sample = 1) AND coalesce(draft_id NOT IN (SELECT id FROM drafts WHERE sample = 1), 1)";
 

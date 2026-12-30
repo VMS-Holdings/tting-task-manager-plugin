@@ -77,7 +77,7 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'check', w: 1100, h: 688, go: async (f, page) => { await check(f, page); await bring(f.locator('#preview')) } },
     { name: 'find', w: 1100, h: 688, go: async (f, page) => { await find(f, page); await bring(f.locator('#tab-check')) } },
     { name: 'step-write', w: 1000, h: 625, go: write },
-    { name: 'step-save', w: 1000, h: 625, go: async (f, page) => { await check(f, page); await bring(f.locator('#save'), 'end') } },
+    { name: 'step-save', w: 1000, h: 625, go: async (f, page) => { await check(f, page); await (b.record ? bring(f.locator('#preview')) : bring(f.locator('#save'), 'end')) } },
     { name: 'step-find', w: 1000, h: 625, go: async (f, page) => { await find(f, page); await bring(f.locator('.find-card[data-claim=marriage]')) } },
   ])
   await frameCover(b, out, 'home', 1000)

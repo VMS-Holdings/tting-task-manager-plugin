@@ -164,7 +164,10 @@ label.name { cursor: pointer; }
 .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--tertiary); }
 .ph { display: grid; place-items: center; color: var(--ink2); }
 .mkn { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
-.mkn .tile { width: 20px; height: 20px; border-radius: 5px; font-size: 10px; }
+td > .mkn, th > .mkn { max-width: 168px; white-space: normal; word-break: keep-all; overflow-wrap: break-word; }
+.mkn { min-width: 0; }
+td.r.num { white-space: nowrap; }
+.mkn .tile { flex: none; width: 20px; height: 20px; border-radius: 5px; font-size: 10px; }
 .rows { border-top: 1px solid var(--line); }
 .rows > li { border-bottom: 1px solid var(--line); }
 .rows > li > button, .rows.flat > li > :is(div, form) { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 0; border: 0; background: none; text-align: start; }
@@ -299,7 +302,10 @@ label.name { cursor: pointer; }
 .feed { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .feed select.t { width: 140px; height: 32px; font-size: 13px; }
 .paste { display: grid; gap: 8px; justify-items: end; margin-bottom: 20px; }
+.wide { overflow-x: auto; }
 .ladder { max-width: 760px; }
+.ladder:has(th:nth-child(5)) { max-width: none; }
+.ladder :is(th, td):first-child { position: sticky; inset-inline-start: 0; background: var(--bg); }
 .ladder td { padding-block: 12px; }
 .ladder .sum td { border-top: 1px solid var(--ink); font-size: 16px; }
 .setline { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }

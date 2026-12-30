@@ -488,7 +488,7 @@ mod work {
 
     fn product(b: &Bench) -> i64 {
         let photo = b.call("photos.add", json!({ "data": PIXEL, "w": 1, "h": 1, "thumb": PIXEL }))["id"].clone();
-        b.call("seller.save", json!({ "seller": { "tel": "02-000-0000", "courier": "CJGLS", "ship_fee": 3000, "free_over": 30000, "back_fee": 3000, "wing_id": "wing" } }));
+        b.call("seller.save", json!({ "seller": { "tel": "02-000-0000", "courier": "CJGLS", "ship_fee": 3000, "free_over": 30000, "back_fee": 3000, "wing_ids": { "2": "wing" } } }));
         let body = json!({
             "photos": [photo], "price": 18900, "cprice": 20000, "origin": "중국산", "option_name": "색", "options": [{ "name": "베이지", "extra": 0, "stock": 5 }, { "name": "그레이", "extra": 1000, "stock": 3 }],
             "desc": "두꺼운 <캔버스>예요", "stores": [1, 2], "cats": { "naver": { "id": "500", "path": "가구 > 정리함" }, "coupang": { "id": "600", "path": "홈 > 정리함" } },
@@ -733,7 +733,7 @@ mod work {
         assert_eq!(b.call("stores.connect", other)["ok"], true);
         b.call("sell.collect", json!({}));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!((&p["markets"]["naver"]["sales"], &p["markets"]["naver"]["goods"], &p["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
+        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
     }
 
     #[test]
@@ -957,12 +957,96 @@ mod work {
         let goods = b.call("sell.orders", json!({}))["goods"].clone();
         let cup = goods.as_array().unwrap().iter().find(|g| g["name"] == "컵").unwrap()["id"].clone();
         b.call("sell.goods_save", json!({ "id": cup, "supplier": "머그상사", "cost": 4000, "ship_cost": 3000 }));
-        b.call("sell.ads_daily", json!({ "amount": 0 }));
+        b.call("sell.ads_daily", json!({ "store": 1, "amount": 0 }));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!(p["markets"]["naver"], json!({ "sales": 20000, "fee": 1000, "goods": 8000, "ship": 0, "ads": 0, "left": 11000 }));
+        assert_eq!(p["stores"][0], json!({ "id": 1, "market": "naver", "name": p["stores"][0]["name"], "gone": false, "sales": 20000, "fee": 1000, "goods": 8000, "ship": 0, "ads": 0, "left": 11000 }));
         // Coupang does not tell its fee with the order: 11% is a guess, and is said to be one.
-        assert_eq!((&p["markets"]["coupang"]["fee"], &p["guessed"], &p["unknown"]), (&json!(4180), &json!(["coupang"]), &json!(1)));
+        assert_eq!((&p["stores"][1]["fee"], &p["guessed"], &p["unknown"]), (&json!(4180), &json!(["coupang"]), &json!(1)));
         assert_eq!((&p["items"][0]["qty"], p["items"].as_array().unwrap().len()), (&json!(2), 2));
+    }
+
+    fn second_naver(b: &Bench) {
+        b.call("stores.connect", json!({ "market": "naver", "name": "둘째 네이버", "keys": { "id": "client456", "secret": NAVER_SECRET } }));
+    }
+
+    #[test]
+    fn stores_of_one_marketplace_are_kept_apart() {
+        let (b, m) = bench();
+        second_naver(&b);
+        b.call("stores.connect", json!({ "market": "coupang", "name": "쿠팡점", "keys": { "vendor": "A00099999", "access": "ak2", "secret": "sk2" } }));
+        let names: Vec<_> = b.call("state", json!({}))["stores"].as_array().unwrap().iter().map(|s| s["name"].clone()).collect();
+        assert_eq!((&names[1], &names[3]), (&json!("쿠팡점"), &json!("쿠팡점 2")));
+
+        let id = product(&b);
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 2 }))["state"], "wait");
+        assert_eq!(lock(&m).body("/seller-products")["vendorUserId"], "wing");
+        lock(&m).coupang_product = None;
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 4 })).unwrap_err(), user("error.need_wing"));
+        let mut seller = b.call("reg.list", json!({}))["seller"].clone();
+        seller["wing_ids"]["4"] = json!("second");
+        b.call("seller.save", json!({ "seller": seller }));
+        b.call("reg.send", json!({ "id": id, "store": 4 }));
+        let body = lock(&m).body("/seller-products");
+        assert_eq!((&body["vendorUserId"], &body["vendorId"]), (&json!("second"), &json!("A00099999")));
+
+        let day = |n: u64| (crate::sell::collect::today() - Days::new(n)).format("%Y%m%d").to_string();
+        for (store, won) in [(2, 1000), (4, 500)] {
+            let file = b.app.data().join(format!("{store}.csv"));
+            std::fs::write(&file, format!("날짜,광고비\n{},{won}\n", day(0))).unwrap();
+            b.call("sell.ads_read", json!({ "path": file, "store": store }));
+            assert_eq!(b.app.call("sell.ads_read", &json!({ "path": file, "store": 1 })).unwrap_err(), user("error.gone"));
+        }
+        b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
+        let ads = |b: &Bench| b.call("sell.profit", json!({}))["stores"].as_array().unwrap().iter().map(|s| (s["id"].as_i64().unwrap(), s["ads"].as_i64().unwrap())).collect::<Vec<_>>();
+        let days = i64::from(chrono::Datelike::day(&crate::sell::collect::today()));
+        assert_eq!(ads(&b), [(1, 0), (3, 10 * days), (2, 1000), (4, 500)]);
+
+        // What a store spent stays in its month after it leaves, and is not counted twice when it is back.
+        b.call("stores.remove", json!({ "id": 3 }));
+        assert_eq!(ads(&b).last(), Some(&(3, 10 * days)));
+        assert!(b.app.call("sell.ads_daily", &json!({ "store": 3, "amount": 0 })).is_err());
+        second_naver(&b);
+        b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
+        assert_eq!(ads(&b)[1], (3, 10 * days));
+
+        // The same store under a new key comes with a new number.
+        b.call("stores.remove", json!({ "id": 3 }));
+        b.call("stores.connect", json!({ "market": "naver", "name": "새 키", "keys": { "id": "client789", "secret": NAVER_SECRET } }));
+        b.call("sell.ads_daily", json!({ "store": 5, "amount": 10 }));
+        assert_eq!(ads(&b).iter().filter(|s| s.0 == 3 || s.0 == 5).map(|s| s.1).sum::<i64>(), 10 * days);
+        // And back under the first key.
+        b.call("stores.remove", json!({ "id": 5 }));
+        second_naver(&b);
+        b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
+        assert_eq!(ads(&b).iter().filter(|s| s.0 == 3 || s.0 == 5).map(|s| s.1).sum::<i64>(), 10 * days);
+        // One that was here all along still counts from the start of the month.
+        b.call("sell.ads_daily", json!({ "store": 1, "amount": 10 }));
+        assert_eq!(ads(&b)[0], (1, 10 * days));
+    }
+
+    #[test]
+    fn a_store_that_leaves_takes_no_days_from_the_other() {
+        let (b, _) = bench();
+        second_naver(&b);
+        let days = i64::from(chrono::Datelike::day(&crate::sell::collect::today()));
+        b.call("sell.ads_daily", json!({ "store": 1, "amount": 10 }));
+        b.call("stores.remove", json!({ "id": 1 }));
+        for _ in 0..2 {
+            b.call("sell.ads_daily", json!({ "store": 3, "amount": 50 }));
+            let p = b.call("sell.profit", json!({}));
+            assert_eq!((&p["stores"][0]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
+        }
+    }
+
+    #[test]
+    fn sales_of_a_store_nobody_can_name_are_still_counted() {
+        let (b, m) = bench();
+        lock(&m).orders = vec![naver_order("N1", "이서현", "컵", "PAYED")];
+        b.call("sell.collect", json!({}));
+        b.call("stores.remove", json!({ "id": 1 }));
+        b.sql("DELETE FROM left_stores");
+        let gone = b.call("sell.profit", json!({}))["stores"][1].clone();
+        assert_eq!((&gone["market"], &gone["name"], &gone["sales"]), (&json!("naver"), &json!(""), &json!(10000)));
     }
 
     #[test]

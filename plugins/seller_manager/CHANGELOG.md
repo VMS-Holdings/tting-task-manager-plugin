@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+- Several stores of one marketplace are kept apart: each Coupang store has its own WING ID and its own ads reports, and each Naver store its own daily ads.
+- Orders, tracking numbers and items show which store they came from.
+- What is left of the money is shown for every store, with a total.
+- Two stores of one marketplace no longer get the same name: the second one is numbered.
+- With two or more Coupang stores connected, their WING IDs are asked again once.
+
 ## 0.1.1
 
 - Can be installed on tting-os 0.1.0 and later.

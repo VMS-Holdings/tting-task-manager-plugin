@@ -143,7 +143,7 @@ pub struct Seller {
     pub free_over: Option<i64>,
     /// Sending it back, one way.
     pub back_fee: Option<i64>,
-    pub wing_id: String,
+    pub wing_ids: BTreeMap<String, String>,
     /// Chosen place at the marketplace, by `<store>.ship` and `<store>.back`.
     pub places: BTreeMap<String, String>,
     /// Marketplace fees in percent, used until an order says its own.
@@ -158,6 +158,10 @@ impl Seller {
 
     pub fn fee(&self, market: &str) -> f64 {
         if market == "naver" { self.fee_naver.unwrap_or(6.0) } else { self.fee_coupang.unwrap_or(11.0) }
+    }
+
+    pub fn wing_id(&self, store: i64) -> &str {
+        self.wing_ids.get(&store.to_string()).map_or("", |id| id.trim())
     }
 
     /// The place chosen for this store, or its first one.

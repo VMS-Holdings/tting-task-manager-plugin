@@ -147,7 +147,8 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
 }
 
 pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, pictures: &Pictures) -> Result<Value, Bad> {
-    if seller.wing_id.trim().is_empty() {
+    let wing_id = seller.wing_id(store.id);
+    if wing_id.is_empty() {
         return Err(user("error.need_wing").into());
     }
     let category = &p.body.cats["coupang"].id;
@@ -158,7 +159,7 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
     let ship = seller.place(store, "ship")?;
     let mut out = json!({
         "displayCategoryCode": number(category), "sellerProductName": p.name, "displayProductName": p.name, "generalProductName": p.name, "brand": "", "manufacture": p.body.maker.trim(),
-        "vendorId": c.vendor, "vendorUserId": seller.wing_id.trim(), "saleStartedAt": Local::now().format("%Y-%m-%dT00:00:00").to_string(), "saleEndedAt": "2099-01-01T23:59:59",
+        "vendorId": c.vendor, "vendorUserId": wing_id, "saleStartedAt": Local::now().format("%Y-%m-%dT00:00:00").to_string(), "saleEndedAt": "2099-01-01T23:59:59",
         "deliveryMethod": "SEQUENCIAL", "deliveryCompanyCode": seller.courier, "deliveryChargeType": if fee == 0 { "FREE" } else if over.is_some() { "CONDITIONAL_FREE" } else { "NOT_FREE" },
         "deliveryCharge": fee, "freeShipOverAmount": over.unwrap_or(0), "deliveryChargeOnReturn": back, "returnCharge": back, "remoteAreaDeliverable": "N", "unionDeliveryType": "UNION_DELIVERY",
         "outboundShippingPlaceCode": number(&ship), "requested": true, "requiredDocuments": [], "extraInfoMessage": "", "bundleInfo": { "bundleType": "SINGLE" },

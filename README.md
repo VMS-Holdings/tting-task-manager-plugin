@@ -2,9 +2,10 @@
 
 Plugins for [tting-task-manager](https://github.com/VMS-Holdings/tting-task-manager), the local-first AI work desktop app for Windows, macOS and Linux.
 
-tting-task-manager installs plugins **only** from this repository's GitHub releases, and only the versions listed in a
-`registry.json` signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). Plugins are tting-task-manager-only;
-they do not run in other apps.
+This is the official plugin repository. From here, tting-task-manager installs only the versions listed in a `registry.json`
+signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). To run plugins from a repository of your own,
+public or private, see [Your own plugin repository](#your-own-plugin-repository). Plugins are tting-task-manager-only; they do
+not run in other apps.
 
 ## Seven languages or no release
 
@@ -59,6 +60,21 @@ where the app shows it on the plugin's page. `npm run check` fails when the vers
 
 `registry.json` carries this repository's name on GitHub (`repo` and every bundle URL). An app takes a registry and its
 bundles only when that name is the one in its `plugins.repo` setting.
+
+## Your own plugin repository
+
+The app takes plugins from any GitHub repository added under **Plugins → Add plugins** or **Settings → Plugins**. It needs
+no registry and no signature; the app tells the person where the plugin comes from before installing it.
+
+- Put `plugin.json` in the root or in any folder. Each folder with a `plugin.json` is one plugin.
+- If the plugin runs as it is in the repository, that is enough: raise `version` in `plugin.json` to release an update.
+- If it has to be built, attach `<id>-<x.y.z>-<platform>.tar.gz` (or `.tgz`, `.zip`) to a GitHub release, with the platforms
+  in the table above. `npm run package` makes these files. The tag name does not matter. Drafts and pre-releases
+  are ignored.
+- A private repository is read with the GitHub account connected in the app. That account needs access to the repository.
+
+The app also installs a `.zip`, a `.tar.gz` or a folder that holds a `plugin.json`, picked from the computer. Those get no
+updates; pick the new file to replace the old one.
 
 ## The plugin's page
 

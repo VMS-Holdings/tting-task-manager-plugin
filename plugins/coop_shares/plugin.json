@@ -2,7 +2,7 @@
   "id": "coop_shares",
   "version": "0.1.0",
   "manifestVersion": 1,
-  "minAppVersion": "0.1.150",
+  "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
   "category": "social_enterprise",

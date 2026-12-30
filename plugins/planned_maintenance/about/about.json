@@ -1,0 +1,88 @@
+{
+  "icon": "wrench",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "parts",
+      "title": "$t:screens.parts.title",
+      "body": "$t:screens.parts.body"
+    },
+    {
+      "image": "year",
+      "title": "$t:screens.year.title",
+      "body": "$t:screens.year.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-fleet",
+      "title": "$t:good.fleet.title",
+      "body": "$t:good.fleet.body"
+    },
+    {
+      "image": "good-move",
+      "title": "$t:good.move.title",
+      "body": "$t:good.move.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-start",
+      "title": "$t:steps.start.title",
+      "body": "$t:steps.start.body"
+    },
+    {
+      "image": "step-cycle",
+      "title": "$t:steps.cycle.title",
+      "body": "$t:steps.cycle.body"
+    },
+    {
+      "image": "step-log",
+      "title": "$t:steps.log.title",
+      "body": "$t:steps.log.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.sheet.title",
+        "body": "$t:flow.from.sheet.body"
+      },
+      {
+        "title": "$t:flow.from.log.title",
+        "body": "$t:flow.from.log.body"
+      },
+      {
+        "title": "$t:flow.from.hours.title",
+        "body": "$t:flow.from.hours.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.order.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.jobs.title",
+        "body": "$t:flow.to.jobs.body"
+      },
+      {
+        "title": "$t:flow.to.history.title",
+        "body": "$t:flow.to.history.body"
+      }
+    ]
+  }
+}

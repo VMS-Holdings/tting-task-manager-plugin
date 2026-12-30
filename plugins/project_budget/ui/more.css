@@ -1,0 +1,62 @@
+/* Changes, orders, spending, putting in, search, manage. */
+.tools.tall { height:auto; min-height:46px; padding-top:7px; padding-bottom:7px } .tools.wrap { flex-wrap:wrap; row-gap:6px } .tools.picking { background:var(--act-soft) }
+.tools.dates { height:auto; padding-top:0; padding-bottom:8px; gap:14px } .tools.dates label { display:inline-flex; align-items:center; gap:7px } .tools.dates .in { width:140px; height:28px }
+.strong { color:var(--ink); font-weight:600 }
+.btn.filter { max-width:170px; padding:0 8px; font-weight:500 } .btn.filter .ico { color:var(--ink2) } .btn.filter.set { background:var(--act-soft); border-color:var(--act) }
+
+/* Lists: low rows, one lifted column */
+.list th.l,.list td.l,.check td.l { text-align:left } .list th:first-child,.list td:first-child { padding-left:18px; text-align:left } .list td { color:var(--ink) } .list td.hint { color:var(--ink2) }
+.list tr.on td:first-child { box-shadow:inset 3px 0 var(--act) } .list tbody tr:focus-visible,.check tr:focus-visible { outline-offset:-2px }
+.pair { display:flex; align-items:center; gap:7px; min-width:0 } .pair>.one { flex:0 1 auto; min-width:0 } .pair>.main { font-weight:600; flex:none; max-width:78% } .pair>.main:only-child { max-width:100% } .pair .hint { font-weight:400 }
+.linked { color:var(--open); display:inline-flex; flex:none } .pair>.tag { flex:none }
+.list input[type=checkbox],.check input[type=checkbox],.tick input { width:14px; height:14px; margin:0; accent-color:var(--act); vertical-align:middle }
+.grp td { background:var(--bg); cursor:default } .list tbody tr.grp:hover td:not(.lift) { background:var(--bg) } .list .grp td:first-child { overflow:visible; position:relative } .list .grp td:first-child .pair { position:absolute; left:18px; top:0; height:27px; width:min(52vw,480px) } .grp td.lift { font-weight:700 }
+.more { padding:10px 18px } .blank>.ico { color:var(--act) }
+
+/* The side of a change and of an order, and manage */
+.side>footer { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; border-top:1px solid var(--line) }
+.facts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; margin-bottom:8px; overflow-wrap:anywhere } .reason { margin-bottom:10px; overflow-wrap:anywhere; white-space:pre-wrap }
+.keyed { display:inline-flex; align-items:center; gap:6px }
+.who { display:flex; align-items:baseline; justify-content:space-between; gap:12px } .who>.num { flex:none } .who.big { font-size:15px; font-weight:600; margin-bottom:12px }
+.note.stack { flex-direction:column; align-items:stretch; gap:3px } .note.stack .who { font-weight:400 }
+.step { display:grid; grid-template-columns:minmax(0,1fr) 108px 112px; align-items:stretch } .step>* { padding:3px 8px } .step>:first-child { padding-left:0 } .step .lift { border-bottom:0 } .step.heads { color:var(--ink2); font-size:12px } .step.heads .lift { border-radius:6px 6px 0 0; font-weight:500; padding-top:5px }
+.moved { border-top:1px solid var(--line) } .moved .who { padding:6px 120px 3px 0; position:relative; font-weight:600 } .moved { position:relative } .moved::before { content:""; position:absolute; right:0; top:0; bottom:0; width:112px; background:var(--lift) } .moved>* { position:relative }
+.head-row { display:flex; align-items:center; margin-top:18px } .side h3 { font-size:12px; font-weight:600; color:var(--ink2) } .side .body>h3 { margin:20px 0 7px } .side .body>.head-row:first-child { margin-top:0 } .head-row .btn { margin-right:-6px }
+.names { border-top:1px solid var(--line) } .name-row { display:flex; align-items:center; gap:2px; min-height:30px; border-bottom:1px solid color-mix(in oklab,var(--line) 60%,transparent) } .name-row.still { border:0; gap:10px } .fill { flex:1; min-width:0 }
+.name { flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:29px; border:0; background:none; padding:0 6px; margin-left:-6px; border-radius:6px; text-align:left; font-weight:500 } .name:hover { background:var(--hover) }
+#order-more svg { stroke-width:3.4 } .icon.tiny { width:26px; height:26px } .icon:disabled { opacity:.35; cursor:default; background:none } .flip svg { transform:rotate(180deg) }
+
+/* Putting in */
+.adding>header .seg { flex-wrap:wrap; min-width:0 } .adding>header h2 { flex:none } .dialog footer { flex-wrap:wrap }
+.ways { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px } .ways .ways { margin:0 }
+.adding.dropping::after { content:attr(data-drop); position:absolute; inset:8px; border:2px dashed var(--act); border-radius:9px; background:color-mix(in oklab,var(--act-soft) 92%,transparent); display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:600 } .adding { position:relative }
+.fields .in { font-weight:400 } .in::placeholder { color:var(--ink2); opacity:1 } .in:disabled { background:var(--tertiary); cursor:default; opacity:1 } .w4 { grid-column:span 4 } textarea.in.two { height:52px; padding:6px 9px }
+.fields select.in { padding-right:4px } .below { min-height:24px; padding-top:7px; font-size:12px; color:var(--ink2) } .below .link { text-align:left }
+.effect.bad { background:var(--short-soft) } .effect .ico { color:var(--ink2) } .effect .hint { color:var(--ink2) } .effect b.plain { font-size:13px } .effect.stackable { flex-wrap:wrap; gap:4px 16px }
+.tips { font-size:12px; color:var(--ink2) } .tips .bad { color:var(--short); font-weight:600 }
+.tick { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--ink2); cursor:pointer }
+.lines { display:grid; gap:6px 8px; margin-top:14px; align-items:center } .lines.adjust { grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr) 26px } .lines.move { grid-template-columns:minmax(0,1.6fr) minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,1.2fr) 26px }
+.under { display:flex; align-items:center; gap:8px; margin:6px 0 10px } .under>.btn.quiet:first-child { margin-left:-8px }
+.empty.short { flex:none; padding:44px 20px 52px; gap:12px }
+.adding .note { margin:10px 0 0 } .check-top { display:flex; align-items:center; gap:10px; margin:4px 0 6px; min-height:28px } .home { width:170px; flex:none } .home .in { height:28px }
+.filecard { display:flex; align-items:center; gap:10px; height:56px; padding:0 12px; border:1px solid var(--line); border-radius:9px; background:var(--bg) } .filecard .ico { color:var(--act) }
+.ask-line { font-weight:600; margin:2px 0 10px } .sheets { display:flex; flex-wrap:wrap; gap:8px; padding-bottom:10px } .sheets .btn { max-width:220px }
+.wide { overflow-x:auto; border:1px solid var(--line); border-radius:8px } .columns th { position:static; padding:4px 6px; text-align:left } .columns td { cursor:default; padding:0 9px } .columns tr+tr th { padding:0 9px } .columns .in { height:28px; padding:0 4px; font-size:12px }
+
+/* The check */
+.check td { height:46px } .check tr:not(.grp):not(.editing) td { cursor:pointer } .check .one.guess { padding-bottom:4px; margin-bottom:-4px } .check .pair>.main { font-weight:500 } .check .amount { font-weight:600 } .check .amount .hint { font-weight:400; line-height:1.1 }
+.check .needs .why { color:var(--short) } .check .turn { padding:0 4px; color:var(--ink2) } .check .turn .ico { transition:transform .12s } .check .opened .turn .ico { transform:rotate(180deg) } .check .opened td { border-bottom-color:transparent }
+.check .editing td { height:auto; padding:4px 8px 10px; white-space:normal; overflow:visible; background:var(--bg) } .check .opened td { background:var(--bg) } .check .editing:hover td { background:var(--bg) }
+.off td { opacity:1; color:var(--ink2) } .off td.amount { font-weight:400 }
+.raw { font-size:12px; color:var(--ink2) } .raw summary { cursor:pointer } .raw p { margin-top:4px; padding:7px 9px; border-radius:6px; background:var(--tertiary); color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap }
+.check .grp td { height:auto; padding:8px; white-space:normal } .change-head { display:flex; align-items:center; gap:8px; margin-bottom:4px } .change-head .in { height:28px } .change-head>.tag { flex:none }
+.later { position:absolute; left:16px; bottom:44px; z-index:12; display:flex; align-items:center; gap:10px; min-height:40px; max-width:min(520px,calc(100% - 32px)); padding:5px 6px 5px 13px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 8px 24px var(--shadow-color); animation:drop .16s ease-out }
+
+/* Search */
+.found { height:300px; overflow:auto; margin:8px -8px 0 } .found .none { padding:10px 8px }
+.hit { display:grid; grid-template-columns:76px 78px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-height:30px; padding:0 8px; border:0; border-radius:6px; background:none; text-align:left } .hit:hover { background:var(--hover) } .hit.at { background:var(--act-soft) } .hit .hint.num { text-align:left }
+.versus { margin-bottom:6px } .versus td,.versus th { padding:0 8px; text-align:left } .versus tr { cursor:default } .versus .differs td { background:var(--lift); font-weight:600 } .versus .differs td.hint { font-weight:400 }
+
+@media (min-width:1000px) and (max-width:1240px) { .sided :is(.c-lo,.c-mid,.c-no) { display:none } }
+@media (max-width:860px) { .list :is(.c-mid,.c-no) { display:none } .hit { grid-template-columns:72px 78px minmax(0,1fr) auto } }
+@media (max-width:620px) { .fields>label,.fields>div { grid-column:span 6 } }

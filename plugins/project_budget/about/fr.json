@@ -1,0 +1,65 @@
+{
+  "screens": {
+    "report": {
+      "title": "Le disponible en un coup d’œil",
+      "body": "Les dépenses et les commandes non payées sont déduites du budget. Vous voyez ce qui reste disponible pour chaque poste, et les dépassements en rouge."
+    },
+    "check": {
+      "title": "Collez un relevé, le poste est déjà choisi",
+      "body": "Collez tel quel votre relevé de carte. L’IA sépare chaque dépense et choisit le budget concerné. Seules les lignes que vous validez sont enregistrées."
+    },
+    "orders": {
+      "title": "Les commandes non payées comptent aussi",
+      "body": "Dès que vous ajoutez une commande, son montant est déduit du disponible. À chaque paiement, vous voyez le reste à payer."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cliquez sur « Ajouter » et collez vos données",
+      "body": "Vous pouvez coller un budget, un relevé de carte, un bon de commande ou une modification approuvée. Les fichiers Excel et CSV conviennent aussi."
+    },
+    "check": {
+      "title": "Vérifiez ce qui a été lu, puis enregistrez",
+      "body": "Regardez bien ce qui est souligné d’une vague. Même après l’enregistrement, vous pouvez tout annuler en une fois."
+    },
+    "ask": {
+      "title": "Avant d’acheter, notez l’achat et son montant",
+      "body": "Vous savez tout de suite si le budget suffit ou combien il manque. S’il manque quelque chose, on vous propose un poste d’où le transférer."
+    }
+  },
+  "flow": {
+    "from": {
+      "books": {
+        "title": "Budget et dépenses",
+        "body": "Texte collé, Excel ou CSV"
+      },
+      "order": {
+        "title": "Bons de commande"
+      },
+      "change": {
+        "title": "Modifications approuvées"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire et choisir le poste"
+      },
+      "check": {
+        "title": "Vérifier montants et doublons"
+      },
+      "sum": {
+        "title": "Calculer le disponible"
+      }
+    },
+    "to": {
+      "left": {
+        "title": "Disponible",
+        "body": "Par projet, poste et financement"
+      },
+      "file": {
+        "title": "Suivi en Excel",
+        "body": "Avec commentaire et tableaux"
+      }
+    }
+  }
+}

@@ -119,8 +119,10 @@ const dialog = (o, ...body) => h('div', { class: 'veil', key: o.key ?? o.id, onm
 const panel = (o, ...body) => h('aside', { class: 'panel', id: o.id, key: o.id, 'aria-label': o.title, style: `--w:${o.width ?? 420}px` },
   h('header', {}, o.head ?? h('h2', {}, o.title), icoBtn('x', t('act.close'), closePanel, { size: 18 })), h('div', { class: 'body' }, body), o.foot && h('footer', {}, o.foot))
 const empty = (text, ...acts) => h('div', { class: 'empty' }, h('p', {}, text), acts.length > 0 && h('div', { class: 'acts' }, acts))
+/** What was asked for is deleted: asking again does not bring it back. */
+const goneNow = () => empty(t('window.gone'))
 /** What is asked for is not here yet, or could not be read. */
-const loading = () => (failed.size ? h('div', { class: 'empty', role: 'alert' }, h('p', {}, errorText([...failed][0].error)), h('div', { class: 'acts' }, btn(t('error.retry'), () => { for (const x of failed) x.rev = null; draw() }))) : h('div', { class: 'loading', role: 'status' }, spin(), t('act.loading')))
+const loading = () => (failed.size ? isGone([...failed][0].error) ? goneNow() : h('div', { class: 'empty', role: 'alert' }, h('p', {}, errorText([...failed][0].error)), h('div', { class: 'acts' }, btn(t('error.retry'), () => { for (const x of failed) x.rev = null; draw() }))) : h('div', { class: 'loading', role: 'status' }, spin(), t('act.loading')))
 const count = (n) => h('span', { class: 'n' }, comma(n))
 /** Tabs. `list`: [key, label, count] */
 const tabs = (cls, list, on, go) => h('div', { class: cls, role: 'tablist', onkeydown: stepTabs }, list.map(([k, label, n]) => h('button', { type: 'button', role: 'tab', id: `${cls}-${k}`, tabindex: k === on ? '0' : '-1', 'aria-selected': String(k === on), onclick: () => go(k) }, label, n != null && count(n))))

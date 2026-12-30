@@ -283,8 +283,8 @@ const dropPart = (r) => run(async () => {
 
 // ---------- one part: at the side, its window, copying from another ship ----------
 PANELS.part = (p) => {
-  const x = ask('part.get', { id: p.id })
-  if (!x) return panel({ id: 'panel-part', title: '' }, loading())
+  const x = askSide('part.get', { id: p.id })
+  if (!x) return panel({ id: 'panel-part', title: '' }, x === null ? goneNow() : loading())
   const show = p.show ?? 'part', n = { files: x.files_list.length, comments: x.comment_list.length, changes: x.change_list.length }
   const rows = [['col.condition', h('span', { class: 'with-dot' }, conditionDot(x.condition), t(`condition.${x.condition || 'unknown'}`), x.condition_on && x.condition && h('span', { class: 'note' }, date(x.condition_on)))],
     ['hours.now', x.hours != null && h('span', { class: 'num' }, hours(x.hours), x.per_day != null && h('span', { class: 'note' }, ` · ${t('unit.per_day', { n: x.per_day })}`))],

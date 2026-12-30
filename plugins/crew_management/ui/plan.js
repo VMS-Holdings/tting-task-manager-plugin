@@ -74,7 +74,7 @@ function openPlan() {
   const unfilled = () => { const n = unfilledCount(); return n > 0 && h('details', { class: 'unfilled', id: 'plan-open-seats', open: !Q.fold, ontoggle: (e) => { Q.fold = !e.target.open } }, h('summary', {}, t('plan.open_seats', { n })), groups(true)) }
   const note = () => (Q.changed ? [t('plan.changed'), 'red'] : !Q.busy && Q.plan?.by === 'rules' ? [t('plan.by_rules'), 'amber'] : null)
   const win = openWin({
-    title: t('plan.title'), w: 880, flat: true, cls: 'planner', dirty: () => !!Q.plan && !Q.busy, onclose: () => { turn++ },
+    title: () => t('plan.title'), w: 880, flat: true, cls: 'planner', dirty: () => !!Q.plan && !Q.busy, onclose: () => { turn++ },
     make: () => ({
       bar: [select(Q.vessel ?? '', [['', t('filter.vessel_all')], ...S.vessels.map((v) => [v.id, v.name])], (v) => { Q.vessel = v ? Number(v) : null }, { id: 'plan-vessel', 'aria-label': t('filter.vessel'), disabled: Q.busy }),
         select(Q.days, [30, 60, 90].map((x) => [x, t('plan.days', { n: x })]), (v) => { Q.days = Number(v) }, { id: 'plan-days', 'aria-label': t('plan.span'), disabled: Q.busy }),

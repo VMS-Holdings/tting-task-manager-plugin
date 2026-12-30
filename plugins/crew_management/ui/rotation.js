@@ -6,6 +6,8 @@ VIEWS.rotation = {
       : call('past', { vessel: R.vessel, rank: R.rank, year: R.year, q: R.q })),
   draw: (X) => [rotationBar(), R.mode === 'list' ? boardTable(X) : R.mode === 'chart' ? yearChart(X) : pastTable(X)],
   set: (o) => Object.assign(R, o),
+  at: () => [R.mode],
+  to: ([name]) => { const mode = ['chart', 'past'].includes(name) ? name : 'list'; return { mode, ...(mode !== R.mode && { year: null }) } },
 }
 /** From July on, the bars open one year further, so that today is near the middle and the coming changes are in sight. */
 const chartYear = () => R.year ?? Number(S.today.slice(0, 4)) + (S.today.slice(5) >= '07' ? 1 : 0)

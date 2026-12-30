@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- When you change the language of the app, the windows and forms that are open here change with it. What you typed stays.
+
 ## 0.1.0
 
 - First release. See who is aboard each ship, when they sign off and who follows, as a list or as bars over two years. Vacant seats, gaps, late sign-offs and people who leave with nobody to follow stand out.

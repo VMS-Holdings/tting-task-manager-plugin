@@ -18,7 +18,7 @@ const openNaming = (kind, row = null) => new Promise((done) => {
     made = r.ids?.[0] ?? row?.id ?? null
     w.close()
   }
-  const title = row ? row.name : t(project ? 'top.new_project' : 'manage.add_fund')
+  const title = () => (row ? row.name : t(project ? 'top.new_project' : 'manage.add_fund'))
   const w = openDialog({ title, width: 400, enter: save, closed: () => done(made), dirty: () => v.name !== (row?.name ?? '') || v.start !== (row?.start ?? 1), draw: (_, close) => ({
     body: h('div', { class: 'fields' },
       field(t(`manage.${kind}_name`), h('input', { class: 'in', id: 'name', maxlength: 60, value: v.name, 'data-focus': true, oninput: (e) => { v.name = e.target.value } }), 'w6'),
@@ -29,7 +29,7 @@ const openNaming = (kind, row = null) => new Promise((done) => {
 })
 
 function openManage() {
-  return openSide({ over: true, width: 420, draw: () => ({
+  return openSide({ place: 'manage', over: true, width: 420, draw: () => ({
     title: t('manage.title'),
     body: [
       manageHead(t('manage.projects'), t('manage.add_project'), () => openNaming('project'), 'project-add'),

@@ -1,6 +1,6 @@
 // Pieces every screen shares: names, small pictures, windows, the side box and the menu.
 let S = null
-const U = { tab: 'today', active: true, side: null, wins: [] }
+const U = { tab: 'today', active: true, side: null, wins: [], open: new Set() }
 const VIEWS = {}
 
 // ---------- names ----------
@@ -49,11 +49,11 @@ const seaPicture = () => picture(260, 130, `
 // ---------- windows ----------
 /**
  * One window on top of the others. `make(win)` gives `{ body, foot, bar }` and is called again by `win.draw()`.
- * `dirty()` true asks before the window closes.
+ * `dirty()` true asks before the window closes. `title()` and `make` are asked again when the language changes, then `again()` for what `make` only puts in.
  */
-function openWin({ title, w = 560, cls = '', flat = false, make, dirty = () => false, onclose }) {
+function openWin({ title, w = 560, cls = '', flat = false, make, dirty = () => false, onclose, again }) {
   const back = document.activeElement
-  const box = h('div', { class: 'win ' + cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: -1 })
+  const box = h('div', { class: 'win ' + cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': title(), tabindex: -1 })
   box.style.maxWidth = w + 'px'
   const shade = h('div', { class: 'shade', onmousedown: (e) => { if (e.target === shade) win.close() } }, box)
   const win = {
@@ -61,21 +61,24 @@ function openWin({ title, w = 560, cls = '', flat = false, make, dirty = () => f
     draw() {
       const scroll = box.querySelector('.body')?.scrollTop ?? 0
       const { body, foot, bar } = make(win)
-      keepFocus(box, () => box.replaceChildren(h('header', {}, cls === 'alert' && svg('bell', 18), h('h2', {}, title), icoBtn('x', t('common.close'), () => win.close())),
+      keepFocus(box, () => box.replaceChildren(h('header', {}, cls === 'alert' && svg('bell', 18), h('h2', {}, title()), icoBtn('x', t('common.close'), () => win.close())),
         ...[bar && h('div', { class: 'bar' }, bar), h('div', { class: 'body' + (flat ? ' flat' : '') }, body), foot && h('footer', {}, foot)].filter(Boolean)))
       box.querySelector('.body').scrollTop = scroll
     },
+    again() { box.setAttribute('aria-label', title()); win.draw(); again?.() },
     async close(force = false) {
       if (win.closed || (!force && dirty() && !await leave())) return false
       win.closed = true
       shade.remove()
       U.wins = U.wins.filter((x) => x !== win)
+      U.open.delete(win)
       onclose?.()
       if (back?.isConnected) back.focus()
       return true
     },
   }
   U.wins.push(win)
+  U.open.add(win)
   win.draw()
   byId('wins').append(shade)
   box.focus()
@@ -92,6 +95,7 @@ function drawSide() {
   const side = byId('side')
   side.hidden = !U.side
   if (!U.side) return side.replaceChildren()
+  tellPlace()
   const { title, body, foot } = U.side.make()
   const scroll = side.dataset.key === U.side.key ? side.querySelector('.body')?.scrollTop : 0
   side.dataset.key = U.side.key
@@ -99,6 +103,12 @@ function drawSide() {
   side.querySelector('.body').scrollTop = scroll
 }
 async function closeSide() {
+  const gone = await leaveSide()
+  tellPlace()
+  return gone
+}
+/** The same on the way to something else, which tells its own place. */
+async function leaveSide() {
   if (!U.side) return true
   if (U.side.dirty() && !await leave()) return false
   U.side = null

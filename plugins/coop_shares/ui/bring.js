@@ -3,6 +3,7 @@ const COLS = { members: ['name', 'joined', 'shares', 'no', 'left', 'phone', 'ali
 const NEEDED = { members: ['name', 'joined', 'shares'], deposits: ['date', 'payer', 'in'], refunds: ['date', 'name', 'paid'] }
 const NUMBERS = ['shares', 'in', 'paid']
 const CHUNK = 200
+/** `error` and `note` give their words, so that they follow the language. */
 const freshBring = () => ({ text: '', error: null, busy: null, p: null, day: '', shown: CHUNK, cols: false, edited: false, wait: 0, checking: false, timer: null, note: null })
 let B = freshBring()
 let bringArgs = null
@@ -37,7 +38,7 @@ function source(what) {
   const over = (on) => (e) => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); zone.classList.toggle('over', on) }
   const box = h('div', { class: 'drop', ondragover: over(true), ondragleave: over(false), ondrop: (e) => { over(false)(e); const f = e.dataTransfer?.files[0]; if (f) { e.stopPropagation(); take(f) } } }, area, zone)
   return [box,
-    B.error && h('p', { class: 'wrong bring-error', id: 'bring-error', role: 'alert' }, B.error),
+    B.error && h('p', { class: 'wrong bring-error', id: 'bring-error', role: 'alert' }, B.error()),
     h('div', { class: 'bar' }, btn([B.busy === 'text' && spin(), t(B.busy === 'text' ? 'import.reading' : 'import.read')], () => read({ text: B.text }, 'text'), B.p ? 'line' : 'go', { id: 'read', disabled: !!B.busy }),
       B.busy && B.busy !== 'save' && btn(t('common.stop'), stopReading, '', { id: 'read-stop' }),
       btn(t({ members: 'members.add', deposits: 'deposits.new', refunds: 'refunds.new' }[what]), () => ({ members: openMember, deposits: openDeposit, refunds: () => openRefund({}) })[what](), '', { id: 'one' }),
@@ -46,7 +47,7 @@ function source(what) {
 /** Takes a file: one of the browser, or `{ path, name, size }` of the app. */
 async function take(file) {
   if (B.busy) return
-  if (file.size > 5 * 1024 * 1024) { B.error = t('error.too_big'); return redraw() }
+  if (file.size > 5 * 1024 * 1024) { B.error = () => t('error.too_big'); return redraw() }
   if (file.path) return read({ name: file.name, path: file.path }, 'file')
   const data = await new Promise((done, fail) => {
     const r = new FileReader()
@@ -54,12 +55,12 @@ async function take(file) {
     r.onerror = () => fail(r.error)
     r.readAsDataURL(file)
   }).catch(() => null)
-  if (data == null) { B.error = t('error.failed'); return redraw() }
+  if (data == null) { B.error = () => t('error.failed'); return redraw() }
   return read({ name: file.name, data }, 'file')
 }
 async function read(from, busy) {
   if (B.busy) return
-  if (busy === 'text' && !B.text.trim()) { B.error = t('error.nothing'); redraw(); return byId('text').focus() }
+  if (busy === 'text' && !B.text.trim()) { B.error = () => t('error.nothing'); redraw(); return byId('text').focus() }
   if (B.edited && !(await confirmAsk(t('common.discard_title'), t('common.discard_body', { fields: t(`import.${B.p.what}`) }), t('common.discard'), true))) return
   const mine = B, turn = ++B.wait
   Object.assign(B, { busy, error: null })
@@ -71,7 +72,7 @@ async function read(from, busy) {
     B.shown = CHUNK
   } catch (e) {
     if (B !== mine || B.wait !== turn) return
-    B.error = errorText(e)
+    B.error = () => errorText(e)
   }
   B.busy = null
   redraw()
@@ -112,7 +113,7 @@ function previewHead(p) {
   return [h('div', { class: 'headline' }, h('h2', {}, t('import.found', { n: p.rows.length })), fix > 0 && chip(t('import.fix', { n: fix }), 'bad')),
     notes.map((text) => h('p', { class: p.by === 'rules' ? 'by amber' : 'by' }, p.by !== 'rules' && svg('ai', 14), h('span', {}, text))),
     left.length > 0 && h('p', { class: 'hint' }, left.join(' ')),
-    B.note && h('p', { class: 'wrong', role: 'alert' }, B.note)]
+    B.note && h('p', { class: 'wrong', role: 'alert' }, B.note())]
 }
 function previewFoot(p) {
   const n = p.rows.filter(goesIn).length, saving = B.busy === 'save'
@@ -240,8 +241,8 @@ async function saveRows() {
   try { r = await call('import.save', { what: p.what, rows: p.rows, change_date: B.day || today() }) } catch (e) {
     if (B !== mine) return
     B.busy = null
-    if (errorKey(e) !== 'error.import_changed') { B.note = errorText(e); return redrawEnds() }
-    B.note = t('import.changed')
+    if (errorKey(e) !== 'error.import_changed') { B.note = () => errorText(e); return redrawEnds() }
+    B.note = () => t('import.changed')
     return checkSoon(0)
   }
   if (B !== mine) return

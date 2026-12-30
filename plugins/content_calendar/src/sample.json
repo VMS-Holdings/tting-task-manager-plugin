@@ -1,0 +1,54 @@
+{
+  "channels": [
+    {"key": "ig", "service": "instagram", "name": "sample.channel.ig", "goal": 3, "schedule": {"mon": ["19:00"], "wed": ["19:00"], "fri": ["19:00"]}},
+    {"key": "yt", "service": "youtube", "name": "sample.channel.yt", "goal": 1, "schedule": null},
+    {"key": "th", "service": "threads", "name": "sample.channel.th", "goal": 2, "schedule": {"tue": ["12:30"], "thu": ["12:30"]}}
+  ],
+  "tags": [
+    {"key": "recipe", "name": "sample.tag.recipe", "color": "orange"},
+    {"key": "tip", "name": "sample.tag.tip", "color": "green"},
+    {"key": "class", "name": "sample.tag.class", "color": "pink"},
+    {"key": "ask", "name": "sample.tag.ask", "color": "blue"},
+    {"key": "behind", "name": "sample.tag.behind", "color": "violet"}
+  ],
+  "ideas": [
+    {"key": "flour", "title": "sample.idea.flour.title", "body": "sample.idea.flour.body", "stage": 0, "tags": [], "pic": null},
+    {"key": "no_oven", "title": "sample.idea.no_oven.title", "body": "sample.idea.no_oven.body", "stage": 0, "tags": [], "pic": null},
+    {"key": "cream_cut", "title": "sample.idea.cream_cut.title", "body": "sample.idea.cream_cut.body", "stage": 1, "tags": ["recipe"], "pic": "cake"},
+    {"key": "first_loaves", "title": "sample.idea.first_loaves.title", "body": "sample.idea.first_loaves.body", "stage": 1, "tags": [], "pic": null},
+    {"key": "starter_week", "title": "sample.idea.starter_week.title", "body": "sample.idea.starter_week.body", "stage": 2, "tags": ["recipe", "tip"], "pic": "dough"},
+    {"key": "wet_dough", "title": "sample.idea.wet_dough.title", "body": "sample.idea.wet_dough.body", "stage": 2, "tags": ["tip"], "pic": null},
+    {"key": "class_list", "title": "sample.idea.class_list.title", "body": "sample.idea.class_list.body", "stage": 3, "tags": ["class"], "pic": "table"},
+    {"key": "cookie_box", "title": "sample.idea.cookie_box.title", "body": "sample.idea.cookie_box.body", "stage": 4, "tags": ["recipe", "class"], "pic": "cookies"},
+    {"key": "fold", "title": "sample.idea.fold.title", "body": "sample.idea.fold.body", "stage": 4, "tags": ["recipe"], "pic": null}
+  ],
+  "posts": [
+    {"status": "posted", "day": -21, "time": "19:00", "channels": ["ig"], "text": "sample.post.starter_born.text", "tags": ["behind"], "pic": "dough"},
+    {"status": "posted", "day": -19, "time": "12:30", "channels": ["th"], "text": "sample.post.cold_butter.text", "tags": ["tip"], "pic": null},
+    {"status": "posted", "day": -17, "time": "18:00", "channels": ["yt"], "text": "sample.post.scone.text", "tags": ["recipe"], "pic": "oven", "extra": {"title": "sample.post.scone.title"}},
+    {"status": "posted", "day": -14, "time": "19:00", "channels": ["ig"], "text": "sample.post.cookie_class.text", "tags": ["class", "behind"], "pic": "cookies"},
+    {"status": "posted", "day": -12, "time": "12:30", "channels": ["th"], "text": "sample.post.timer.text", "tags": ["behind"], "pic": null},
+    {"status": "posted", "day": -10, "time": "18:00", "channels": ["yt"], "text": "sample.post.shape.text", "tags": ["tip"], "pic": "loaf", "extra": {"title": "sample.post.shape.title"}},
+    {"status": "posted", "day": -9, "time": "19:00", "channels": ["ig"], "text": "sample.post.sponge.text", "tags": ["tip"], "pic": "cake"},
+    {"status": "posted", "day": -7, "time": "12:30", "channels": ["th"], "text": "sample.post.salt.text", "tags": ["tip"], "pic": null},
+    {"status": "posted", "day": -5, "time": "19:00", "channels": ["ig"], "text": "sample.post.pudding.text", "tags": ["recipe"], "pic": "loaf"},
+    {"status": "posted", "day": -3, "time": "19:00", "channels": ["ig"], "text": "sample.post.bench.text", "tags": ["behind"], "pic": "table"},
+    {"status": "posted", "day": -2, "time": "12:30", "channels": ["th"], "text": "sample.post.flour_ask.text", "tags": ["ask"], "pic": null},
+    {"status": "posted", "day": 0, "time": "06:30", "channels": ["th"], "text": "sample.post.dawn.text", "tags": ["behind"], "pic": null},
+    {"status": "scheduled", "day": 0, "time": "09:00", "channels": ["ig"], "text": "sample.post.cookie_box.text", "tags": ["recipe", "class"], "pic": "cookies", "comment": "sample.post.cookie_box.comment", "idea": "cookie_box", "due": true},
+    {"status": "scheduled", "day": 1, "time": "18:00", "channels": ["yt"], "text": "sample.post.fold.text", "tags": ["recipe"], "pic": "dough", "extra": {"title": "sample.post.fold.title"}, "idea": "fold"},
+    {"status": "scheduled", "day": 2, "time": "19:00", "channels": ["ig"], "text": "sample.post.first_time.text", "tags": ["class"], "pic": "table"},
+    {"status": "scheduled", "day": 3, "time": "12:30", "channels": ["th"], "text": "sample.post.weekly_bake.text", "tags": ["ask"], "pic": null, "repeat": {"every": 1, "unit": "week", "times": 8}},
+    {"status": "draft", "day": 4, "time": "10:00", "channels": ["ig", "th", "yt"], "text": "sample.post.wet_dough.text", "texts": {"th": "sample.post.wet_dough.text_th"}, "tags": ["tip"], "pic": "dough", "extra": {"title": "sample.post.wet_dough.title"}, "idea": "wet_dough"},
+    {"status": "scheduled", "day": 5, "time": "19:00", "channels": ["ig"], "text": "sample.post.class_list.text", "tags": ["class"], "pic": "table", "note": "sample.post.class_list.note", "idea": "class_list"},
+    {"status": "scheduled", "day": 6, "time": "18:00", "channels": ["yt"], "text": "sample.post.crumb.text", "tags": ["recipe"], "pic": "loaf", "extra": {"title": "sample.post.crumb.title"}},
+    {"status": "scheduled", "day": 8, "time": "19:00", "channels": ["ig"], "text": "sample.post.cream_cut.text", "tags": ["recipe"], "pic": "cake"},
+    {"status": "draft", "day": 9, "time": "19:00", "channels": ["ig"], "text": "sample.post.keep_bread.text", "tags": ["tip"], "pic": "loaf"},
+    {"status": "scheduled", "day": 10, "time": "12:30", "channels": ["th"], "text": "sample.post.one_seat.text", "tags": ["class"], "pic": null},
+    {"status": "scheduled", "day": 12, "time": "19:00", "channels": ["ig"], "text": "sample.post.oven_spots.text", "tags": ["tip"], "pic": "oven"},
+    {"status": "draft", "day": -1, "time": "12:30", "channels": ["th"], "text": "sample.post.class_name.text", "tags": ["ask", "class"], "pic": null},
+    {"status": "draft", "day": null, "time": null, "channels": ["ig"], "text": "sample.post.starter_week.text", "tags": ["recipe"], "pic": "dough", "idea": "starter_week"},
+    {"status": "draft", "day": null, "time": null, "channels": ["th"], "text": "sample.post.three_asks.text", "tags": ["ask"], "pic": null},
+    {"status": "draft", "day": null, "time": null, "channels": [], "text": "sample.post.tidy.text", "tags": [], "pic": null}
+  ]
+}

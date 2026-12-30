@@ -43,15 +43,15 @@ function scheduleTab(crewId) {
       lines(0)
       try { const got = await call('schedule.check', { crew_id: crewId, from, week: scheduleOn(s, from)?.week ?? EMPTY_WEEK() }); if (mine === asked) lines(got.kept) } catch (e) { if (mine === asked) sayError(e) }
     }
-    const ok = btn(t('schedule.ask_yes'), () => { layer.drop(); begin(from) }, 'accent', { id: 'schedule-start' })
-    const layer = openModal({ id: 'schedule-ask', title: t('schedule.ask_title'), body: [
+    let ok
+    const layer = openModal({ id: 'schedule-ask', title: () => t('schedule.ask_title'), again: () => look(), body: () => [
       h('label', { class: 'field' }, h('span', {}, t('schedule.from')), h('input', { type: 'date', id: 'schedule-from', value: from, min: first(), max: last(), onchange: (e) => {
         const v = e.target.value
         const bad = !v || v < first() || v > last()
         e.target.toggleAttribute('aria-invalid', bad)
         ok.disabled = bad
         if (!bad) { from = v; look() }
-      } })), words], foot: [btn(t('common.cancel'), () => layer.close()), ok] })
+      } })), words], foot: () => [btn(t('common.cancel'), () => layer.close()), ok = btn(t('schedule.ask_yes'), () => { layer.drop(); begin(from) }, 'accent', { id: 'schedule-start' })] })
     look()
     byId('schedule-from').focus()
   }
@@ -160,6 +160,8 @@ function scheduleTab(crewId) {
       s.past.length > 0 && h('details', { class: 'panel past' }, h('summary', { 'data-key': 'past' }, t('schedule.past', { n: s.past.length })), [...s.past].reverse().map((x) => h('div', { class: 'past-week' }, h('b', {}, period(x)), weekList(x.week))))))
   }
   el.refresh = () => { if (!edit) read().catch(sayError) }
+  /** The language changed. What is being changed is not read again, and only said again. */
+  el.again = () => { if (edit) draw() }
   el.leave = leave
   read().catch((e) => el.replaceChildren(h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)))))
   return el

@@ -233,7 +233,7 @@ function askLeave() {
   return new Promise((done) => {
     let go = false
     const wrong = [...B.draft.values()].some((d) => bad(d.value))
-    const w = openDialog({ title: t('budget.leave_title'), width: 460, closed: () => done(go), draw: () => ({
+    const w = openDialog({ title: () => t('budget.leave_title'), width: 460, closed: () => done(go), draw: () => ({
       body: h('p', {}, wrong ? t('budget.bad_number') : t('budget.leave_body')),
       foot: [btn(t('budget.leave_drop'), () => { go = true; B.draft.clear(); guardDraft(); w.close() }, 'quiet', { id: 'leave-drop' }), h('span', { class: 'gap' }), btn(t('do.cancel'), () => w.close(), '', { id: 'leave-stay' }),
         btn(t('budget.save_n', { n: B.draft.size }), async () => { go = await saveBudget(); w.close() }, 'act', { id: 'leave-save', disabled: wrong, 'data-focus': !wrong })],

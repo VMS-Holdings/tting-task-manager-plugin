@@ -1,5 +1,5 @@
 // The frame: the scope, the tabs, and what is read again after a change.
-let turn = 0
+let turn = 0, settled = 0
 const DRAWN = {}
 
 // ---------- the scope and the tabs ----------
@@ -29,8 +29,7 @@ async function go(tab, extra = null) {
   if (tab !== U.tab) closeSide()
   U.tab = tab
   keep({ tab })
-  await refresh()
-  if (extra) await extra()
+  await through(async () => { await refresh(); if (extra) await extra() })
   return true
 }
 async function scope(next) {
@@ -55,7 +54,7 @@ async function refresh() {
   try {
     const s = await call('state', { project: U.project, year: U.year })
     if (mine !== turn) return
-    if (!S) U.tab = SCREENS[s.ui.tab] ? s.ui.tab : 'report'
+    if (!S) U.tab = leads ? U.tab : SCREENS[s.ui.tab] ? s.ui.tab : 'report'
     // What was kept a moment ago may not be in this answer yet.
     else s.ui = S.ui
     S = s
@@ -64,6 +63,8 @@ async function refresh() {
     data = s.projects.length ? await SCREENS[U.tab].load(s) : null
   } catch (e) {
     if (mine !== turn) return
+    settled = mine
+    queueMicrotask(tellPlace)
     byId('app').hidden = false
     if (S) { drawTop(); drawTabs() }
     if (DRAWN.tab === U.tab) return sayError(e)
@@ -78,6 +79,9 @@ async function refresh() {
   DRAWN.data = data
   redraw()
   await drawSide()
+  if (mine !== turn) return
+  settled = mine
+  tellPlace()
 }
 /** Draws the tab again from what was read last. The scroll, the focus and the caret stay where they are. */
 function redraw() {
@@ -94,6 +98,49 @@ function redraw() {
   if (back && U.active) { back.focus({ preventScroll: true }); if (caret && back.matches('input')) back.setSelectionRange(...caret) }
   if (S.projects.length) SCREENS[U.tab].after?.(DRAWN.data)
 }
+
+// ---------- the place in the app's history ----------
+/** `3/orders/order-42`: the project (0 is all of them), the tab, and what is open at the side. The money coming in is `3/budget/in`. */
+const placeOf = () => [S.project, U.tab, U.tab === 'budget' && B.side === 'in' && 'in', sideNow?.place].filter((x) => x != null && x !== false).join('/')
+/** Moves still being made, and ways of the app gone one after the other. What is drawn on the way is no place. */
+let leads = 0, way = Promise.resolve()
+const tellPlace = () => { if (S && !leads && settled === turn) markPlace(placeOf()) }
+async function through(work) {
+  leads++
+  try { return await work() } finally { leads--; tellPlace() }
+}
+async function goPlace(at) {
+  const [project, name, ...rest] = at.split('/'), here = project !== '' && (!S || project === '0' || !!projectOf(Number(project)))
+  const tab = here && SCREENS[name] ? name : 'report', [kind, id] = here ? rest.at(-1)?.split('-') ?? [] : []
+  const to = { tab, project: here ? Number(project) : U.project }
+  if (S && (tab !== U.tab || to.project !== S.project) && U.guard && !await U.guard()) return
+  closeSide()
+  Object.assign(U, to)
+  if (S) keep({ tab })
+  if (tab === 'budget') Object.assign(B, { side: rest[0] === 'in' ? 'in' : 'out', naming: null })
+  // An order opens over the list it is in.
+  if (kind === 'order') { const o = await call('order', { id: Number(id) }).catch(() => null); if (o) LIST.done = o.shown !== 'open' }
+  await refresh()
+  if (kind === 'change' && tab === 'changes') await openChange(Number(id))
+  if (kind === 'order' && tab === 'orders') await openOrder(Number(id))
+  if (kind === 'manage') await openManage()
+  if (kind === 'cell' && tab === 'report') {
+    // The first letter of a row says what the report was grouped by.
+    const group = { a: 'account', p: 'project', f: 'fund' }[id?.[0]]
+    if (group && group !== by()) { keep({ by: group }); await refresh() }
+    const row = DRAWN.data?.all.rows.find((r) => r.key === id)
+    if (row) await openRow(row)
+  }
+}
+onPlace((at) => {
+  leads++
+  way = way.then(async () => {
+    closePop()
+    // An open window is left first, as with Esc. One with something typed asks, and may stay.
+    for (let n = windows.length; n; n = windows.length) { await windows.at(-1).close(); if (windows.length >= n) return }
+    if (!S || placeOf() !== at) await goPlace(at)
+  }).catch(sayError).then(() => { leads--; tellPlace() })
+})
 
 // ---------- nothing yet ----------
 const BOOK = '<svg width="118" height="84" viewBox="0 0 118 84" fill="none"><rect x="9" y="10" width="100" height="66" rx="7" fill="var(--panel)" stroke="var(--ring)" stroke-width="1.6"/><path d="M9 25h100" stroke="var(--line)" stroke-width="1.6"/><rect x="76" y="11" width="24" height="64" fill="var(--lift)"/><path d="M18 36h30M24 47h26M24 58h20" stroke="var(--ring)" stroke-width="3" stroke-linecap="round"/><path d="M58 36h11M58 47h11M58 58h11" stroke="var(--spent)" stroke-width="3" stroke-linecap="round"/><path d="M82 36h12M82 58h12" stroke="var(--left)" stroke-width="3.4" stroke-linecap="round"/><path d="M82 47h12" stroke="var(--short)" stroke-width="3.4" stroke-linecap="round"/></svg>'
@@ -131,6 +178,13 @@ document.addEventListener('visibilitychange', peek)
 addEventListener('keydown', (e) => { if (e.key === '/' && !windows.length && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && S) { e.preventDefault(); openFind() } })
 
 // ---------- the app ----------
+/** The language changed: the tab, the side and the windows say everything again, where the person is. What was typed stays. */
+async function again() {
+  closePop()
+  await refresh()
+  drawLater()
+  for (const w of windows) w.again()
+}
 function setTheme(m) {
   document.documentElement.dataset.theme = m.theme || 'light'
   if (!m.tokens_css) return
@@ -149,10 +203,13 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
-    refresh()
+    placeFrom(m)
+    // It comes again when the language changes: everything is drawn again, after the ways still being gone.
+    if (S || !leads) way = way.then(again).catch(sayError)
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; if (!U.active) closePop(); peek() }
+  if (m.kind === 'route') placeFrom(m)
 })
 post({ kind: 'ready' })

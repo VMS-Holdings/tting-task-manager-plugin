@@ -28,15 +28,15 @@ async function openChange(member, kind, { shares = null, change = null, start = 
     tellMuch()
   }
   if (back) { f.paid_date ||= f.date; follow() }
-  const dayLabel = t(kind === 'leave' ? 'change.leave_date' : 'change.date')
+  const dayLabel = () => t(kind === 'leave' ? 'change.leave_date' : 'change.date')
   form = recordDialog({
     focus: kind === 'leave' || change ? 'date' : 'shares',
-    title: change ? t('change.edit_title') : t(`change.${kind === 'join' ? 'rejoin' : kind}_title`, { name }), f, ver: change?.ver,
-    fields: [['date', dayLabel], kind !== 'leave' && ['shares', t('change.shares')], back && ['paid', t('change.paid')], back && ['paid_date', t('change.paid_date')], back && free && ['closed', t('refunds.closed')]].filter(Boolean),
+    title: () => (change ? t('change.edit_title') : t(`change.${kind === 'join' ? 'rejoin' : kind}_title`, { name })), f, ver: change?.ver, again: tellMuch,
+    fields: () => [['date', dayLabel()], kind !== 'leave' && ['shares', t('change.shares')], back && ['paid', t('change.paid')], back && ['paid_date', t('change.paid_date')], back && free && ['closed', t('refunds.closed')]].filter(Boolean),
     at: { 'error.date_future': 'date', 'error.date_bad': 'date', 'error.rejoin_early': 'date', 'error.join_late': 'date', 'error.short_shares': kind === 'reduce' ? 'shares' : 'date', 'error.reduce_all': 'shares', 'error.shares_bad': 'shares', 'error.shares_top': 'shares' },
     body: (x) => [
       change && h('p', { class: 'hint' }, `${name} · ${t(`change.${kind}`)}`),
-      x.field('date', dayLabel, x.day('date', { then: () => { if (!back || dayByHand) return; f.paid_date = form.was.paid_date = f.date; const box = byId('v-paid_date'); if (box) { box.value = f.date; box.parentElement.classList.toggle('blank', !f.date) } } }), { need: true }),
+      x.field('date', dayLabel(), x.day('date', { then: () => { if (!back || dayByHand) return; f.paid_date = form.was.paid_date = f.date; const box = byId('v-paid_date'); if (box) { box.value = f.date; box.parentElement.classList.toggle('blank', !f.date) } } }), { need: true }),
       kind === 'leave' ? !change && h('p', { class: 'hint' }, t('change.leave_hint', { shares: one.shares })) : sharesField(x, t('change.shares'), follow),
       back && h('div', { class: 'giveback' },
         x.tick('not_yet', t('change.not_yet'), follow),
@@ -75,8 +75,8 @@ function openFee(member, fee = null, start = {}) {
   const shown = (x) => ({ date: x.date, kind: x.kind, amount: plain(x.amount), note: x.note ?? '' })
   const f = fee ? shown(fee) : { date: today(), kind: 'fee', amount: '', note: '', ...start }
   return recordDialog({
-    title: t(fee ? 'member.fee_edit' : 'member.fee_add'), f, ver: fee?.ver,
-    fields: [['date', t('member.date')], ['kind', t('split.kind'), (v) => t(`split.${v}`)], ['amount', t('member.amount')], ['note', t('split.note')]],
+    title: () => t(fee ? 'member.fee_edit' : 'member.fee_add'), f, ver: fee?.ver,
+    fields: () => [['date', t('member.date')], ['kind', t('split.kind'), (v) => t(`split.${v}`)], ['amount', t('member.amount')], ['note', t('split.note')]],
     at: { 'error.date_future': 'date', 'error.date_bad': 'date', 'error.amount_bad': 'amount', 'error.amount_top': 'amount' },
     body: (x) => [
       h('p', { class: 'hint' }, `${member.name} · ${t('member.fees_apart')}`),

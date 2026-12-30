@@ -10,7 +10,7 @@ function openLog(args = {}) {
   const tooLong = h('p', { class: 'bad', role: 'alert' })
   const reading = h('span', { class: 'num' })
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', hidden: true, onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) take(f) } })
-  const layer = openDrawer({ id: 'log', wide: true, title: t('log.title'), body: [], leave: async () => {
+  const layer = openDrawer({ id: 'log', wide: true, title: () => t('log.title'), body: [], again: () => { text.placeholder = t('log.hint'); text.setAttribute('aria-label', t('log.text')); if (busy()) tick(); check(); draw() }, leave: async () => {
     if (rows?.length && !await confirmAsk(t('log.discard_title'), t('log.discard_body'), t('log.discard_yes'), true)) return false
     stop()
     return true

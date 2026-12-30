@@ -11,10 +11,10 @@ function ruleLimits(r) {
 /** What a rule asks, in a window. The timesheet opens it too. */
 function openRule(rule) {
   if (!rule) return
-  const about = rule.key ? t(`rule.about.${rule.key}`) : rule.about
+  const about = () => rule.key ? t(`rule.about.${rule.key}`) : rule.about
   const line = (name, words) => h('div', {}, h('dt', {}, name), h('dd', { class: 'num' }, words))
   const onOff = (on) => t(on ? 'card.on' : 'card.off')
-  openModal({ id: 'rule-detail', title: ruleName(rule), body: [about && h('p', {}, about), h('p', {}, h('span', { class: 'pill plain' }, t(`rule.basis_${rule.basis}`))),
+  openModal({ id: 'rule-detail', title: () => ruleName(rule), body: () => [about() && h('p', {}, about()), h('p', {}, h('span', { class: 'pill plain' }, t(`rule.basis_${rule.basis}`))),
     h('dl', { class: 'rule-lines' }, ruleLimits(rule).map(([n, w]) => line(n, w)), line('OPA 90', rule.opa ? t('rule.opa_desc', { day: long(rule.opa_day), three: long(rule.opa_three) }) : onOff(false)),
       rule.key === 'stcw' && [line(t('rule.ex_day'), onOff(rule.ex_day)), line(t('rule.ex_week'), onOff(rule.ex_week))]),
     h('ul', { class: 'rule-tips' }, ['tip_any', 'tip_drill', 'tip_ex'].map((k) => h('li', {}, t(`rule.${k}`))))] })
@@ -81,11 +81,12 @@ SCREENS.rules = (() => {
     const ready = () => a.rank !== '' && (remove || a.rule_id) && a.from
     const what = h('div', { class: 'use-what', role: 'status' })
     const taken = new Set(d.ranks.map((r) => r.rank))
-    const who = rank === '' && Form.field(t('crew.rank'), select('', [['', t('sheet.choose_one')], ...BOOT.ranks.filter((r) => !taken.has(r.rank)).map((r) => [r.rank, rankName(r.rank)])], (v) => { a.rank = v; look() }))
-    const which = !remove && Form.field(t('crew.rule'), select(a.rule_id, [...(a.rule_id ? [] : [['', t('sheet.choose_one')]]), ...d.rules.map((r) => [r.id, ruleName(r)])], (v) => { a.rule_id = Number(v) || null; look() }))
-    const from = Form.field(t('rules.from'), h('input', { type: 'date', id: 'apply-from', value: a.from, min: '1990-01-01', max: Form.yearOn(BOOT.today), onchange: (e) => { a.from = e.target.value || null; look() } }))
-    const title = remove ? t('rules.remove_title', { rank: rankName(rank) }) : rank ? t('rules.rank_title', { rank: rankName(rank) }) : t(rank === null ? 'rules.ship_rule' : 'rules.rank_add')
-    const layer = Form.returnTo(openModal({ id: 'rule-apply', title, body: [who, which, from, what] }), () => byId(rank === null ? 'ship-rule' : 'rank-rule'))
+    const who = () => rank === '' && Form.field(t('crew.rank'), select(a.rank, [['', t('sheet.choose_one')], ...BOOT.ranks.filter((r) => !taken.has(r.rank)).map((r) => [r.rank, rankName(r.rank)])], (v) => { a.rank = v; look() }))
+    const which = () => !remove && Form.field(t('crew.rule'), select(a.rule_id, [...(a.rule_id ? [] : [['', t('sheet.choose_one')]]), ...d.rules.map((r) => [r.id, ruleName(r)])], (v) => { a.rule_id = Number(v) || null; look() }))
+    const when = () => from = Form.field(t('rules.from'), h('input', { type: 'date', id: 'apply-from', value: a.from ?? '', min: '1990-01-01', max: Form.yearOn(BOOT.today), onchange: (e) => { a.from = e.target.value || null; look() } }))
+    const title = () => remove ? t('rules.remove_title', { rank: rankName(rank) }) : rank ? t('rules.rank_title', { rank: rankName(rank) }) : t(rank === null ? 'rules.ship_rule' : 'rules.rank_add')
+    let from
+    const layer = Form.returnTo(openModal({ id: 'rule-apply', title, body: () => [who(), which(), when(), what], again: () => look() }), () => byId(rank === null ? 'ship-rule' : 'rank-rule'))
     const foot = (ok) => layer.foot(btn(t('common.cancel'), () => layer.close()), btn(t(remove ? 'rules.remove' : 'rules.apply_yes'), save, 'accent', { id: 'apply-save', disabled: !ok }))
     async function look() {
       const mine = ++turn
@@ -112,7 +113,7 @@ SCREENS.rules = (() => {
       await reload()
     })
     look()
-    ;(who || which || from).control.focus()
+    layer.box.querySelector('.layer-body').querySelector('select, input').focus()
   }
 
   // ---------- the rules ----------
@@ -156,7 +157,7 @@ SCREENS.rules = (() => {
     const copy = (r) => from(r, { name: '', about: '' })
     let f = old ? from(old) : copy(stcw)
     let first = JSON.stringify(f), clash = null, rev = old?.rev, fields = {}
-    const layer = Form.returnTo(openModal({ id: 'rule-form', title: t(old ? 'rules.form_edit' : 'rules.form_new'), body: [], leave: () => JSON.stringify(f) === first || Form.mayDrop() }), () => byId('rule-new'))
+    const layer = Form.returnTo(openModal({ id: 'rule-form', title: () => t(old ? 'rules.form_edit' : 'rules.form_new'), body: [], again: () => { paint(); buttons() }, leave: () => JSON.stringify(f) === first || Form.mayDrop() }), () => byId('rule-new'))
     /** Hours in quarters, as they are typed. */
     function hours(key, label, [a, b]) {
       const input = h('input', { class: 'num', inputmode: 'decimal', value: f[key], maxlength: 8, autocomplete: 'off', disabled: f.free[key], oninput: (e) => { f[key] = e.target.value; el.wrong('') }, onchange: () => check(key) })
@@ -192,7 +193,7 @@ SCREENS.rules = (() => {
       fields = {}
       const name = Form.field(t('rules.name'), h('input', { id: 'rule-name', value: f.name, maxlength: 100, autocomplete: 'off', oninput: (e) => { f.name = e.target.value; name.wrong('') } }))
       const rest = f.basis === 'rest'
-      const nodes = [clash, !old && Form.field(t('rules.copy_from'), select(f.copied ?? stcw.id, [...d.rules.map((r) => [r.id, ruleName(r)]), ['none', t('rules.copy_none')]], (v) => {
+      const nodes = [clash?.(), !old && Form.field(t('rules.copy_from'), select(f.copied ?? stcw.id, [...d.rules.map((r) => [r.id, ruleName(r)]), ['none', t('rules.copy_none')]], (v) => {
         const r = d.rules.find((x) => x.id === Number(v))
         const kept = { name: f.name, about: f.about, copied: v }
         f = r ? { ...from(r), ...kept } : { ...from(stcw), cont: '', day: '', week: '', opa: false, ...kept }
@@ -229,13 +230,14 @@ SCREENS.rules = (() => {
         const key = Form.keyOf(e)
         if (key === 'error.name') return fields.name.wrong(t(key))
         if (key !== 'error.changed') return sayError(e)
-        clash = Form.clash(() => Form.once('rule-see', async () => { layer.drop(); await reload(); const now = d.rules.find((r) => r.id === old.id); if (now) openForm(now) }),
+        clash = () => Form.clash(() => Form.once('rule-see', async () => { layer.drop(); await reload(); const now = d.rules.find((r) => r.id === old.id); if (now) openForm(now) }),
           () => Form.once('rule-mine', async () => { rev = (await call('rules')).rules.find((r) => r.id === old.id)?.rev; clash = null; paint(); await save() }))
         paint()
       }
     })
+    const buttons = () => layer.foot(btn(t('common.cancel'), () => layer.close()), btn(t('common.save'), save, 'accent', { id: 'rule-save' }))
     paint()
-    layer.foot(btn(t('common.cancel'), () => layer.close()), btn(t('common.save'), save, 'accent', { id: 'rule-save' }))
+    buttons()
     byId('rule-name').focus()
   }
 

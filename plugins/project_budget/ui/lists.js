@@ -22,7 +22,7 @@ const sideKey = (key) => ({ 'data-row': key, class: sideNow?.key === key ? 'leaf
 const markRow = (key) => document.querySelectorAll('tr[data-row]').forEach((tr) => tr.classList.toggle('on', tr.dataset.row === key))
 function openRowSide(key, side) {
   markRow(key)
-  return openSide({ key, ...side, closed: () => markRow(null) })
+  return openSide({ key, place: key, ...side, closed: () => markRow(null) })
 }
 const blank = (icon, title, body, ...actions) => h('div', { class: 'empty blank' }, svg(icon, 28), h('h2', {}, title), body && h('p', { class: 'hint' }, body), h('div', { class: 'row' }, actions))
 const cellHere = (x) => cellName(x, { project: !U.project })
@@ -81,7 +81,7 @@ function openApprove(c) {
     busy = false
     if (r && !r.stop) w.close()
   }
-  const w = openDialog({ title: t('changes.approve_title'), width: 460, enter: approve, draw: (_, close) => ({
+  const w = openDialog({ title: () => t('changes.approve_title'), width: 460, enter: approve, draw: (_, close) => ({
     body: [
       h('div', { class: 'who big' }, one(c.title || t('changes.untitled')), h('b', { class: 'num' }, cash(c.up + c.down, { sign: true }))),
       shortNote(c.shorts),

@@ -298,7 +298,7 @@ function openRead(files = []) {
     return { body: [top, rows, names('read-agencies', S.agencies), names('read-vessels', S.vessels.map((v) => v.name)), names('read-types', S.types.map((x) => x.name))], foot }
   }
   const win = openWin({
-    title: t('read.title'), w: 880, cls: 'read', flat: true, dirty: () => (J.items ? J.items.length > 0 : !!J.text.trim() || !!J.file),
+    title: () => t('read.title'), w: 880, cls: 'read', flat: true, dirty: () => (J.items ? J.items.length > 0 : !!J.text.trim() || !!J.file),
     onclose: () => { turn++; asked++; clearTimeout(dockTimer); clearTimeout(checkTimer); watch(false); U.read = null },
     make: (w) => { w.box.style.maxWidth = (J.items ? 1008 : 880) + 'px'; return J.busy ? waiting() : J.docked ? arrived() : J.items ? result() : asking() },
   })
@@ -385,7 +385,7 @@ function openVessels(first = null) {
   }
   start(first ?? S.vessels[0]?.id)
   const win = openWin({
-    title: t('vessels.title'), w: 480, cls: 'fixed', flat: true, dirty: changed,
+    title: () => t('vessels.title'), w: 480, cls: 'fixed', flat: true, dirty: changed,
     make: () => ({
       body: h('div', { class: 'fleet' },
         h('div', { class: 'names' }, S.vessels.map((v) => h('button', { type: 'button', class: 'man pick' + (v.id === V.id ? ' on' : ''), id: 'vessel-' + v.id, 'data-vessel': v.id, 'aria-current': v.id === V.id ? 'true' : null, onclick: () => v.id !== V.id && open(v.id) }, h('span', { class: 'strong cut' }, v.name), h('span', { class: 'hint num' }, t('vessels.seats', { n: v.total })))),

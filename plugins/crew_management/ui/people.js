@@ -10,8 +10,11 @@ VIEWS.people = {
   },
   draw: (X) => h('div', { class: 'folk' + (M.id ? ' one' : '') }, manList(X), h('div', { class: 'right' }, onePerson())),
   leave: leavePerson,
-  set: (o) => { if ('status' in o || o.id) forget(); if ('status' in o) Object.assign(M, { status: o.status, q: '', rank: null, id: null }); if (o.id) Object.assign(M, { id: o.id, tab: o.tab ?? 'basic', q: '', status: null, rank: null }) },
+  set: (o) => { if ('status' in o || o.id) forget(); if ('status' in o) Object.assign(M, { status: o.status, q: '', rank: null, id: null }); if (o.id) Object.assign(M, { id: o.id, tab: o.tab ?? 'basic', q: '', status: null, rank: null }); if ('man' in o) Object.assign(M, { id: o.man, tab: o.tab }, o.man === 'new' && { person: nobody() }) },
+  at: () => (M.id === 'new' ? ['new'] : M.id ? [M.id, M.tab] : []),
+  to: ([id, tab]) => ({ man: id === 'new' ? id : Number(id) || null, tab: TABS.includes(tab) ? tab : 'basic' }),
 }
+const nobody = () => ({ id: null, name: '', name_en: '', rank: '', certs: [] })
 async function readPerson() {
   let p = null
   if (M.id) try { p = await call('person', { id: M.id }) } catch (e) { if (!String(e.message).includes('error.gone')) throw e }
@@ -158,7 +161,7 @@ function savePersonMine() {
 const dropEdit = async () => { if (await leavePerson()) refresh() }
 async function newPerson() {
   if (!await leavePerson()) return
-  Object.assign(M, { id: 'new', person: { id: null, name: '', name_en: '', rank: '', certs: [] } })
+  Object.assign(M, { id: 'new', person: nobody() })
   U.tab === 'people' ? await refresh() : await go('people')
   byId('in-name')?.focus()
 }

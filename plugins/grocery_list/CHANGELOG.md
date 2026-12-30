@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Other plugins can read the names of what you bought and the day, when they ask for it at installation. Household budget is the first. They cannot change anything.
+
 ## 0.1.0
 
 - Write what to buy as it comes to mind. The AI splits a messy note into things and amounts, and turns a dish into its ingredients for the servings you choose. What you have at home is left out, and you check everything before it goes on the list.

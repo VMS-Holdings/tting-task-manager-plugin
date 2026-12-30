@@ -127,6 +127,31 @@
     "last": "Last month {amount}",
     "saved": "Budgets saved"
   },
+  "planned": {
+    "title": "{n, plural, one {# subscription payment not entered yet} other {# subscription payments not entered yet}}",
+    "left": "{amount} left after paying",
+    "over": "{amount} over budget after paying",
+    "unsure": "{n, plural, one {Left out # payment ({amount}) that looks already entered. Please check it in the list} other {Left out # payments ({amount}) that look already entered. Please check them in the list}}",
+    "written": "{n, plural, one {Left out # payment you already entered} other {Left out # payments you already entered}}"
+  },
+  "offers": {
+    "title": "Ready to add",
+    "panel": "Add to the budget",
+    "take": "Add",
+    "skip": "Dismiss",
+    "skip_all": "{n, plural, one {Dismiss all (#)} other {Dismiss all (#)}}",
+    "skipped": "{n, plural, one {Dismissed # item} other {Dismissed # items}}",
+    "more": "{n, plural, one {Show # more} other {Show # more}}",
+    "same": "Same one",
+    "apart": "Different",
+    "twin": "Is this the same as this entry? {entry}",
+    "no_amount": "You enter the amount",
+    "other": "{n, plural, one {{name}: left out # item in another currency} other {{name}: left out # items in another currency}}",
+    "read_on": "{name}: no answer right now, so this is from {date}",
+    "from_subscriptions": "Subscriptions",
+    "from_quotes_invoices": "Quotes and Invoices",
+    "from_grocery_list": "Grocery list"
+  },
   "cats": {
     "title": "Spending by category"
   },
@@ -277,6 +302,7 @@
     "nothing": "Choose entries to save",
     "gone": "This entry was already deleted",
     "currency": "This currency is not available",
-    "currency_fixed": "The currency cannot change: there are entries or budgets"
+    "currency_fixed": "The currency cannot change: there are entries or budgets",
+    "offer_taken": "This one has already been added"
   }
 }

@@ -393,6 +393,16 @@ pub fn hide_bought(ch: &mut Change) -> Out<usize> {
     Ok(n)
 }
 
+/// For other plugins: what was bought in one month. A line bought again after it went back on the list is another purchase.
+pub fn bought_in(x: &Ctx, month: &str) -> Rpc {
+    day::read(&format!("{month}-01")).filter(|_| month.len() == 7).ok_or_else(|| user("error.failed"))?;
+    let rows = db::all(x.c, "SELECT id, name, bought_on FROM items WHERE state = 'bought' AND sample = 0 AND substr(bought_on, 1, 7) = ?1 ORDER BY bought_at, id", [month], |r| {
+        let (id, date) = (r.get::<_, i64>(0)?, r.get::<_, String>(2)?);
+        Ok(json!({ "id": format!("{id}:{date}"), "name": r.get::<_, String>(1)?, "date": date }))
+    })?;
+    Ok(json!({ "month": month, "rows": rows }))
+}
+
 /// Removes every record of buying a thing, for good.
 pub fn forget(x: &Ctx, key: &str) -> Out<(usize, String)> {
     let name = due::name(x, key).unwrap_or_default();

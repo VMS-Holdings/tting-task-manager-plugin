@@ -1,6 +1,6 @@
 {
   "id": "household_budget",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -19,7 +19,14 @@
   "provides": [
     { "method": "share.month_total", "about": "Income and spending of one `month` (YYYY-MM) without sample entries: month, currency, income, expense, in the smallest unit." }
   ],
-  "requires": { "plugins": [], "mcp": [] },
+  "requires": {
+    "plugins": [
+      { "id": "subscriptions", "range": "^0.1", "methods": ["share.month_payments"] },
+      { "id": "quotes_invoices", "range": "^0.1", "methods": ["share.received"] },
+      { "id": "grocery_list", "range": "^0.1", "methods": ["share.bought"] }
+    ],
+    "mcp": []
+  },
   "permissions": { "network": [], "filesystem": ["data"], "run": [] },
   "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
 }

@@ -1,6 +1,6 @@
 {
   "id": "subscriptions",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -40,6 +40,10 @@
     {
       "method": "state",
       "about": "The subscriptions and their payments. `month` (YYYY-MM) picks the month of `due.list`: id, name, date, amount in the smallest unit, currency."
+    },
+    {
+      "method": "share.month_payments",
+      "about": "The payments of one `month` (YYYY-MM), past and coming, without sample subscriptions. `rows`: id, name, date, amount in the smallest unit, currency."
     }
   ],
   "requires": {

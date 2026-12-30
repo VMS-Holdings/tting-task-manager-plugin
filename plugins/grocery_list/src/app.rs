@@ -52,7 +52,7 @@ fn key(args: &Value) -> String {
 pub const METHODS: &[&str] = &[
     "state", "rev", "undo", "draft.save", "sort", "cancel", "preview.save", "preview.line", "preview.put", "preview.discard", "add", "add.items", "suggest",
     "goods", "buy", "unbuy", "item", "edit", "remove", "find", "due.later", "due.never", "due.again", "bought.hide", "bought.forget", "aisles.add",
-    "aisles.rename", "aisles.order", "aisles.delete", "aisles.reset", "sample.load", "sample.clear",
+    "aisles.rename", "aisles.order", "aisles.delete", "aisles.reset", "sample.load", "sample.clear", "share.bought",
 ];
 
 impl App {
@@ -204,6 +204,7 @@ impl App {
             "aisles.reset" => self.write(aisles::reset),
             "sample.load" => self.write(sample::load),
             "sample.clear" => self.write(sample::clear),
+            "share.bought" => self.read(|x| list::bought_in(x, &s(args, "month"))),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

@@ -6,7 +6,7 @@ use crate::month::{ENOUGH, Month};
 use crate::reader::{self, Ctx};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, opt, s, user};
 use crate::text::Texts;
-use crate::{cats, day, db, look, sample, tools};
+use crate::{cats, day, db, look, offers, sample, tools};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -38,9 +38,9 @@ pub struct App {
     looking: Mutex<HashSet<String>>,
 }
 
-pub const METHODS: [&str; 19] = [
+pub const METHODS: [&str; 21] = [
     "state", "rev", "clock.set", "read", "read.stop", "draft.save", "file.read", "entries.add", "entries.update", "entries.delete", "entries.restore", "entries.undo", "budgets.save",
-    "currency.set", "sample.load", "sample.clear", "look", "last_month", "share.month_total",
+    "currency.set", "sample.load", "sample.clear", "look", "last_month", "share.month_total", "offers.read", "offers.mark",
 ];
 
 impl App {
@@ -129,7 +129,7 @@ impl App {
             "rev": db::rev(&c)?, "today": day::write(self.today()), "this_month": day::month_of(self.today()), "currency": money.cur, "places": money.places(),
             "empty": ledger::is_empty(&c)?, "sample": { "entries": entries, "budgets": budgets }, "month": m.json(), "entries": m.entries.iter().map(Entry::json).collect::<Vec<_>>(),
             "look": look::kept(&c, &m)?, "looking": lock(&self.looking).contains(&m.name), "enough": m.spendings() >= ENOUGH, "enough_at": ENOUGH,
-            "draft": draft(&c)?, "expense": cats::EXPENSE, "income": cats::INCOME,
+            "draft": draft(&c)?, "offers": offers::of(&c, &money, &m, self.today())?.json(), "expense": cats::EXPENSE, "income": cats::INCOME,
         }))
     }
 
@@ -185,6 +185,9 @@ impl App {
         let ids = ledger::add(&tx, &money, &entries, &batch)?;
         for (e, _) in entries.iter().zip(rows).filter(|(_, v)| v["learn"] == true) {
             ledger::learn(&tx, e)?;
+        }
+        for (id, v) in ids.iter().zip(rows).filter(|(_, v)| v["from"].is_object()) {
+            offers::take(&tx, &v["from"], *id)?;
         }
         if args["close_draft"] == true {
             db::put_setting(&tx, "draft", &Value::Null)?;
@@ -304,6 +307,13 @@ impl App {
                 let (income, expense) = m.own();
                 Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": income, "expense": expense }))
             }
+            "offers.read" => {
+                let month = self.month(&self.db()?, opt(args, "month").as_deref())?.name;
+                offers::refresh(self, &month)?;
+                let c = self.db()?;
+                Ok(offers::of(&c, &self.money(&c)?, &self.month(&c, Some(&month))?, self.today())?.json())
+            }
+            "offers.mark" => self.write(|c| offers::mark(c, args["offers"].as_array().map_or(&[], Vec::as_slice), &s(args, "mark")).map(|()| Value::Null)),
             "last_month" => {
                 let c = self.db()?;
                 Ok(json!(self.month(&c, None)?.last))

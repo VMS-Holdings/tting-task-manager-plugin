@@ -14,6 +14,7 @@ function drawFirst() {
   put('hero', first && [h('h1', {}, t('first.title')), h('p', { class: 'lead' }, t('first.body'))])
   put('below', first && [
     h('div', { class: 'tries' }, ['a', 'b', 'c'].map((k) => h('button', { class: 'try', type: 'button', disabled: !!U.reading, onclick: () => { setText(t('first.try_' + k)); keepDraft(); box.focus() } }, t('first.try_' + k)))),
+    offersCard(),
     h('div', { class: 'start' },
       h('div', {}, btn(t('first.sample'), () => run(() => call('sample.load')), '', { id: 'sample' }), h('p', { class: 'hint' }, t('first.sample_hint'))),
       h('label', { class: 'currency' }, t('currency.label'), currencySelect(async (v) => { await run(() => call('currency.set', { currency: v })); if (U.preview) { U.preview = null; drawPreview() } }))),
@@ -30,9 +31,9 @@ function drawMonth() {
       icoBtn('left', t('month.before'), () => goMonth(-1), { id: 'before' }), h('h2', {}, monthName(m.month)), icoBtn('right', t('month.after'), () => goMonth(1), { id: 'after' }),
       m.month !== S.this_month && btn(t('month.this'), () => { U.month = null; U.filter = null; load() }, 'small', { id: 'this' })),
     sums(m),
-    h('div', { class: 'cols' }, h('div', { class: 'col' }, budgetCard(m), catCard(m)), h('div', { class: 'col' }, lookCard(), entryList())))
+    h('div', { class: 'cols' }, h('div', { class: 'col' }, budgetCard(m), catCard(m)), h('div', { class: 'col' }, offersCard(), lookCard(), entryList())))
 }
-function goMonth(by) { U.month = monthShift(S.month.month, by); U.filter = null; load() }
+function goMonth(by) { U.month = monthShift(S.month.month, by); U.filter = null; U.allOffers = false; load() }
 
 function sums(m) {
   const c = m.compare
@@ -49,14 +50,16 @@ function sums(m) {
 
 function budgetCard(m) {
   const edit = btn(t('budget.edit'), () => openBudgets(), 'small', { id: 'budgets' })
-  if (!m.bars.length) return h('section', { class: 'card' }, h('header', {}, h('h3', {}, t('budget.title'))), h('p', { class: 'empty' }, t('budget.empty')), edit)
-  return h('section', { class: 'card' }, h('header', {}, h('h3', {}, t('budget.title')), edit), m.bars.map((b) => {
+  if (!m.bars.length) return h('section', { class: 'card' }, h('header', {}, h('h3', {}, t('budget.title'))), h('p', { class: 'empty' }, t('budget.empty')), edit, plannedLine())
+  const alone = !m.bars.some((b) => b.target === 'total')
+  return h('section', { class: 'card' }, h('header', {}, h('h3', {}, t('budget.title')), edit), alone && plannedLine(), m.bars.map((b) => {
     const name = b.target === 'total' ? t('budget.total') : catName(b.target)
     const state = b.over ? t('budget.over', { amount: money(-b.left) }) : t('budget.left', { amount: money(b.left) })
     return h('div', { class: 'budget' + (b.over ? ' over' : '') + (b.target === 'total' ? ' total' : '') },
       h('div', { class: 'line' }, h('span', { class: 'who' }, name), h('span', { class: 'pct' }, percent(b.percent)), h('span', { class: 'state' }, state)),
       h('div', { class: 'track' }, h('div', { class: 'fill', style: `width:${Math.min(100, b.percent)}%` }), m.now && h('i', { class: 'today', style: `left:${m.now.percent}%`, title: t('budget.today') }, b.target === 'total' && h('em', {}, t('budget.today')))),
-      h('div', { class: 'line sub' }, h('span', {}, t('budget.of', { spent: money(b.spent), budget: money(b.budget) })), b.target === 'total' && m.a_day != null && h('span', {}, t('budget.a_day', { amount: money(m.a_day) }))))
+      h('div', { class: 'line sub' }, h('span', {}, t('budget.of', { spent: money(b.spent), budget: money(b.budget) })), b.target === 'total' && m.a_day != null && h('span', {}, t('budget.a_day', { amount: money(m.a_day) }))),
+      b.target === 'total' && plannedLine())
   }))
 }
 

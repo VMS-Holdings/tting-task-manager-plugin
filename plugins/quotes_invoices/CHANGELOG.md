@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Other plugins can read the money you received in a month, with the client's name, day and amount, when they ask for it at installation. Household budget is the first. They cannot read your documents or change anything.
+
 ## 0.1.0
 
 - Write quotes and invoices on a sheet that looks like the paper, turn a quote into an invoice, and save it as a PDF or print it.

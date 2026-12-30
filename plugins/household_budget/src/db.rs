@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin; the plugin applies any still missing.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("../migrations/0001_init.sql"), include_str!("../migrations/0002_offers.sql")];
 
 /// `host.db_path`, else the app's variable, else `<data>/household_budget.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {

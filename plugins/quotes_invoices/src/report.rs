@@ -317,8 +317,11 @@ pub fn unpaid(x: &Cx, args: &Value) -> Rpc {
     Ok(out)
 }
 
+/// The client, the day and the amount of a payment.
+type Paid = (i64, String, String);
+
 /// Facts about open invoices, and payments already written down, to match a bank statement with.
-pub fn for_bank(x: &Cx) -> Out<(Vec<crate::bank::Open>, Vec<(i64, String, String)>)> {
+pub fn for_bank(x: &Cx) -> Out<(Vec<crate::bank::Open>, Vec<Paid>)> {
     let names = all(x.c, "SELECT id, name, company FROM contacts", [], |r| Ok((r.get::<_, i64>(0)?, vec![r.get::<_, String>(1)?, r.get::<_, String>(2)?])))?;
     let open = docs::rows(x, "d.kind = 'invoice' AND d.status = 'sent'", [])?
         .into_iter()

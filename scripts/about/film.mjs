@@ -37,6 +37,7 @@ export function watched(part, rec) {
         const given = args.map(plain)
         if (ACTS.has(k) && typeof t.boundingBox === 'function') return rec.act(t, k, given)
         const r = v.apply(t, given)
+        if (k === 'reload') return r.then(async (x) => { await rec.begin(); return x })
         return typeof r?.then === 'function' ? r.then(async (x) => { await rec.look(); return watched(x, rec) }) : watched(r, rec)
       }
     },
@@ -45,9 +46,12 @@ export function watched(part, rec) {
   return proxy
 }
 
-/** `states`: pictures of the screen. `events`: { act, key, x, y, states } for what the person does, { states } for what the screen did by itself. */
+/**
+ * `states`: pictures of the screen, the first is the plugin as it opens. `events`: { act, key, x, y, states } for what the person does,
+ * { states } for what the screen did by itself. `began`: the picture the step begins with.
+ */
 export function recorder(page) {
-  const rec = { states: [], events: [] }
+  const rec = { states: [], events: [], began: 0 }
   const snap = async () => {
     const shot = await page.screenshot({ type: 'jpeg', quality: 92 })
     if (!rec.states.length || !shot.equals(rec.states.at(-1))) rec.states.push(shot)
@@ -55,6 +59,8 @@ export function recorder(page) {
   }
   const now = () => rec.states.length - 1
   rec.look = async () => { const before = now(); const s = await snap(); if (s !== before) rec.events.push({ states: [s] }) }
+  /** Once the page is there. A script that loads it again is setting up what the step begins with. */
+  rec.begin = async () => { await page.waitForTimeout(1500); rec.began = await snap(); rec.events.length = 0 }
   rec.act = async (target, kind, args) => {
     const one = target.first()
     await one.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {})
@@ -99,12 +105,10 @@ async function once(browser, base, lang, s, { w, h }, narrow) {
       await page.goto(`${base}/?theme=light`)
       const f = page.frameLocator('#f')
       await f.locator('body').waitFor()
-      await page.waitForTimeout(1500)
+      const rec = recorder(page)
+      await rec.begin()
       const over = () => page.evaluate(() => { const e = document.getElementById('f').contentDocument.documentElement; return e.scrollWidth - e.clientWidth })
       if (narrow && await over() > 8) throw new Error('the screen is wider than the window')
-      const rec = recorder(page)
-      await rec.look()
-      rec.events.length = 0
       await s.go?.(watched(f, rec), watched(page, rec))
       await page.waitForTimeout(500)
       await page.evaluate(() => document.getElementById('f').contentDocument.activeElement?.blur())
@@ -118,7 +122,7 @@ async function once(browser, base, lang, s, { w, h }, narrow) {
 export function planStep(step, skip = 0, from = null) {
   const long = (e) => (e.act ? 0.95 : 0.5) + (e.states.length > 2 ? e.states.length * 0.07 : 0)
   let events = step.events.slice(skip)
-  let first = events.length ? step.events.slice(0, step.events.length - events.length).at(-1)?.states.at(-1) ?? 0 : step.last
+  let first = events.length ? step.events.slice(0, step.events.length - events.length).at(-1)?.states.at(-1) ?? step.began ?? 0 : step.last
   // What does not fit is left out from the front: a step is about what is done last.
   while (events.length > 1 && events.reduce((n, e) => n + long(e), 0) > STEP_MOST_S - HOLD_S) { first = events[0].states.at(-1) ?? first; events = events.slice(1) }
   const acts = events.filter((e) => e.act && e.x !== undefined)
@@ -166,7 +170,9 @@ const TILE_OF = {
   common: 'blue', shipping: 'teal', social_enterprise: 'green', manufacturing: 'slate', public_sector: 'blue', education: 'amber', store: 'coral',
 }
 
-const iconPaths = async (name) => (await import(join(APP, `src/apps/desktop/node_modules/lucide-react/dist/esm/icons/${name}.mjs`))).__iconData.node
+/** Names the app draws with another picture of lucide (`ICONS` in its shell/os/icons.ts). */
+const DRAWN_AS = { chart: 'chart-candlestick', table: 'table-2' }
+const iconPaths = async (name) => (await import(join(APP, `src/apps/desktop/node_modules/lucide-react/dist/esm/icons/${DRAWN_AS[name] ?? name}.mjs`))).__iconData.node
 const token = (name) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(readFileSync(join(APP, 'src/modules/ui/src/tokens.css'), 'utf8'))?.[1]
 
 /** Runs in the page: draws any moment of the video on a canvas. */
@@ -206,15 +212,16 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
   }
 
   const cache = new Map()
-  /** Lines of about the same width, broken between words. */
-  function lines(text, px, width, most) {
+  /** Lines of about the same width, broken between words, in letters small enough for `most` lines and `high` pixels. */
+  function lines(text, px, width, most, high = Infinity) {
     const id = `${px}|${text}`
     if (cache.has(id)) return cache.get(id)
     const cjk = /^(ja|zh)/.test(look.lang)
     const words = cjk ? [...new Intl.Segmenter(look.lang, { granularity: 'word' }).segment(text)].map((x) => x.segment).reduce((out, w) => { if (out.length && /^[\p{P}ーぁぃぅぇぉゃゅょっ]/u.test(w) && !/^[「『（《“‘]/.test(w)) out[out.length - 1] += w; else if (out.length && /[「『（《“‘]$/.test(out.at(-1))) out[out.length - 1] += w; else out.push(w); return out }, []) : text.split(/(?<=\s)(?![^‘“「«]*[’”」»])/)
     const fill = (size, max) => { g.font = font(size); const out = ['']; for (const w of words) { if (out.at(-1) && g.measureText((out.at(-1) + w).trimEnd()).width > max) out.push(''); out[out.length - 1] += w } return out.map((l) => l.trim()) }
     let size = px
-    while (size > 34 && (fill(size, width).length > most || fill(size, width).some((l) => (g.font = font(size), g.measureText(l).width > width)))) size -= 2
+    const fits = (rows) => rows.length <= most && rows.length * size * 1.28 <= high && rows.every((l) => g.measureText(l).width <= width)
+    while (size > 34 && !fits(fill(size, width))) size -= 2
     const n = fill(size, width).length
     let lo = width / 2, hi = width
     while (hi - lo > 4) { const mid = (lo + hi) / 2; if (fill(size, mid).length <= n) hi = mid; else lo = mid }
@@ -289,7 +296,7 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
     }
     around()
     if (t < plan.title) {
-      const all = lines(words.title, 104, 900, 3)
+      const all = lines(words.title, 104, 900, 3, 280)
       write(all, 90, 288 + Math.max(0, (270 - all.rows.length * all.size * 1.28) / 2))
       const s = steps[0], whole = { x: s.w / 2, y: 0 }
       return screen({ ...plan.parts[0], step: 0, camera: [{ t: 0, ...whole, sees: SEES.all }, { t: plan.title, ...whole, sees: Math.min(SEES.all, s.w) * 0.96 }], states: [{ t: 0, state: 0, fade: 0 }] }, t, false)

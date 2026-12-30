@@ -390,6 +390,15 @@ test('video: only what a person does on the plugin is noted as a press, on the r
   assert.deepEqual(done, [['page page row button', 'click', [{ force: true }]], 'look'])
 })
 
+test('video: a step begins with the page its script loaded again', async () => {
+  const p = planStep({ ...filmed([pressed('open', 2)], 2), began: 1 })
+  assert.equal(p.states[0].state, 1)
+  const done = []
+  const page = { locator: () => null, reload: async () => { done.push('reload') } }
+  await watched(page, { begin: async () => { done.push('begin') }, look: async () => { done.push('look') } }).reload()
+  assert.deepEqual(done, ['reload', 'begin'])
+})
+
 test('video: a page is released with a pack and a video of every language', () => {
   const have = new Set(['x-about-ko.tar.gz', 'x-short-ko.mp4', 'x-short-en.mp4'])
   const r = filesOf('x', ['ko', 'en'], (f) => have.has(f))

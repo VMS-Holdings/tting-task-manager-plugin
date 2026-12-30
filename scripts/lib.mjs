@@ -18,19 +18,19 @@ export const ICONS = `
   activity alarm-clock archive award baby banknote barcode bed bell bike book book-open bookmark bot box boxes
   briefcase brush bug building building-2 bus cake calculator calendar calendar-check calendar-days camera car
   chart chart-candlestick chart-column chart-line chart-pie check check-check circle-check clapperboard
-  clipboard clipboard-check clipboard-list clock cloud code coffee coins compass contact container cpu credit-
-  card database dog dollar-sign download droplet dumbbell factory file-check file-spreadsheet file-text film
-  flag flame flask-conical folder folder-open footprints fuel gamepad-2 gauge gift globe graduation-cap hammer
-  hand hand-coins handshake hard-hat headphones headset heart heart-pulse history hotel house image inbox key-
-  round landmark languages laptop layers layout-dashboard layout-grid library lightbulb link list list-checks
-  list-todo lock mail map map-pin medal megaphone message-circle message-square mic monitor moon mountain music
-  newspaper notebook notebook-pen package package-check palette pen-line pen-tool percent phone pickaxe piggy-
-  bank pill pin plane plug podcast presentation printer puzzle qr-code receipt recycle refresh-cw repeat ribbon
-  rocket route ruler scale scan scissors scroll-text search send server settings shapes shield shield-check ship
-  shirt shopping-bag shopping-basket shopping-cart smartphone smile sparkles sprout star stethoscope sticky-note
-  store sun table tag target tent terminal thermometer ticket timer train-front trending-up trophy truck
-  umbrella university user user-check users utensils video volume-2 vote wallet warehouse waves wine workflow
-  wrench zap
+  clipboard clipboard-check clipboard-list clock cloud code coffee coins compass contact container cpu
+  credit-card database dog dollar-sign download droplet dumbbell factory file-check file-spreadsheet file-text
+  film flag flame flask-conical folder folder-open footprints fuel gamepad-2 gauge gift globe graduation-cap
+  hammer hand hand-coins handshake hard-hat headphones headset heart heart-pulse history hotel house image inbox
+  key-round landmark languages laptop layers layout-dashboard layout-grid library lightbulb link list
+  list-checks list-todo lock mail map map-pin medal megaphone message-circle message-square mic monitor moon
+  mountain music newspaper notebook notebook-pen package package-check palette pen-line pen-tool percent phone
+  pickaxe piggy-bank pill pin plane plug podcast presentation printer puzzle qr-code receipt recycle refresh-cw
+  repeat ribbon rocket route ruler scale scan scissors scroll-text search send server settings shapes shield
+  shield-check ship shirt shopping-bag shopping-basket shopping-cart smartphone smile sparkles sprout star
+  stethoscope sticky-note store sun table tag target tent terminal thermometer ticket timer train-front
+  trending-up trophy truck umbrella university user user-check users utensils video volume-2 vote wallet
+  warehouse waves wine workflow wrench zap
 `.trim().split(/\s+/)
 /** Colors behind the icon of a plugin that is an app of its own. tting-os modules/plugins/src/manifest.rs APP_TILES. */
 export const TILES = ['amber', 'coral', 'green', 'blue', 'teal', 'rose', 'slate', 'ink']

@@ -19,7 +19,7 @@ const HELP = `npm run harness -- <command>
   drift [<id…>]
       How far the files every plugin has in common have moved away from kit/.
   sync <id…>
-      Copies kit/ui/core.js into the plugin.
+      Copies kit/ui/core.js into the plugin, and kit/ui/place.js when its page has a <script src="place.js">.
   debt [<id…> | --all] [--allow-more]
       Writes what is left to do for plugins from before the contract into harness/debt.json. Runs them like check --run.`
 

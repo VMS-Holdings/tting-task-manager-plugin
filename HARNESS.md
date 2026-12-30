@@ -74,11 +74,40 @@ The app puts a reader into the frame. It sees what a person using a screen reade
 - What cannot be taken back asks first with `confirmAsk`, and its method is in `asks`. When the person has just said yes there, the
   app does not ask a second time.
 
+### Where the person is
+
+The app's back and forward buttons go through the places inside a plugin as well. A plugin with more than one screen has
+`<script src="place.js"></script>` after `core.js`, and `sync` puts the file there:
+
+```js
+// Where the screen is drawn: which place it shows.
+markPlace(U.item ? `items/${U.item}` : U.tab)
+
+// Before `start`: the app went back or forward, or opens the plugin at a place. '' is the first screen.
+onPlace((at) => {
+  const [tab, item] = at.split('/')
+  Object.assign(U, { tab: TABS.includes(tab) ? tab : TABS[0], item: item ?? null })
+  if (S) draw()
+})
+
+start({ init(m) { placeFrom(m); load() }, route: placeFrom })
+```
+
+- A place is what a person would call another screen: a tab, a page, an opened item, also when it opens beside its list. A filter, a
+  sort order, a dialog, a menu and a row that is only marked are none.
+- What opens from a place has it as its beginning: `items`, then `items/42`. The plugin's own back button goes to `items` as always,
+  and the app takes that as its way back.
+- Names of screens and ids go in, never what a person wrote.
+- When something not saved stands in the way, ask as the plugin's own buttons do. If the person stays, call `markPlace` again with the
+  place that is still open. An open dialog closes first.
+- In an app that does not know places the plugin moves by itself, as before.
+
 ### What every plugin has in common
 
 `kit/` holds it once. `kit/rust` is a crate the server depends on by path: the connection to the app, `host.*`, storage, texts,
 tools with their cards, and the MCP server for assistants outside the app. `kit/ui/core.js` is copied into `ui/` unchanged,
-because a bundle holds all its files; keep your own helpers in another file. `kit/build.mjs` compiles for each platform.
+because a bundle holds all its files; keep your own helpers in another file. `kit/ui/place.js` is copied the same way into a plugin
+with more than one screen. `kit/build.mjs` compiles for each platform.
 
 A change to the kit reaches people only with the next version of each plugin. After one, run `sync` on the plugins that use it,
 and `check --run` on them. When three plugins needed the same helper, move it into the kit.
@@ -90,9 +119,13 @@ screen. Pull requests run both, and `npm run check` runs the first on every plug
 
 | Seen in | Rules |
 |---|---|
-| The files | `no_app` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `example_left` |
+| The files | `no_app` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `example_left` |
 | The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `stays` · `noise` |
-| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `unnamed_live` · `open_secret_live` |
+| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` |
+
+With `--run` the check goes to each tab, presses one button of each kind there, and lets the app lead back and forward each time the
+plugin has told another place. It lists the ways it went under `[places]`, with the presses that changed most of the screen and told
+no place: read them, since only you know which of them is another screen.
 
 Each finding says how to correct it. A finding that is wrong is a bug of the harness: correct the rule in `scripts/harness/`
 and add the case to `scripts/test/harness.test.mjs`.

@@ -42,7 +42,7 @@ languages.json            required languages (same list as the tting-task-manage
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
 plugins/hello/            the example every plugin starts from (Rust): storage, a screen, AI, tools with approval cards, tests
-kit/                      what every plugin does the same way: a Rust crate for the server, core.js for the screen, the build
+kit/                      what every plugin does the same way: a Rust crate for the server, core.js and place.js for the screen, the build
 harness/                  data of the harness: role skills for each stage, evaluation questions, what older plugins still lack
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry, harness (Node 22, no dependencies)

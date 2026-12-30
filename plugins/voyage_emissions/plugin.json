@@ -1,0 +1,78 @@
+{
+  "id": "voyage_emissions",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "shipping",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/voyage_emissions",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "company",
+      "type": "text",
+      "label": "$t:settings.company",
+      "description": "$t:settings.company_desc",
+      "default": ""
+    },
+    {
+      "key": "eua_price",
+      "type": "text",
+      "label": "$t:settings.eua_price",
+      "description": "$t:settings.eua_price_desc",
+      "default": ""
+    },
+    {
+      "key": "uka_price",
+      "type": "text",
+      "label": "$t:settings.uka_price",
+      "description": "$t:settings.uka_price_desc",
+      "default": ""
+    },
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "voyage-emissions",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

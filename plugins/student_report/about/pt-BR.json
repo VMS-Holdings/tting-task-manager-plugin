@@ -1,0 +1,55 @@
+{
+  "screens": {
+    "paper": {
+      "title": "Um relatório por aluno",
+      "body": "Um mês de presença, notas e seus comentários em uma só página. Salve como imagem e envie às famílias."
+    },
+    "write": {
+      "title": "Escreva os comentários",
+      "body": "A IA rascunha um comentário para cada aluno com base na presença e nas notas. Você só lê e dá seu toque."
+    },
+    "check": {
+      "title": "Use a lista que você já tem",
+      "body": "Cada escola usa suas próprias marcas, como ○, △ e ×. A IA sugere o que significam; você confirma e importa."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Solte o arquivo de presença ou notas em ‘Importar’",
+      "body": "Lê arquivos Excel e CSV. Você também pode copiar uma tabela e colar."
+    },
+    "check": {
+      "title": "Confirme o que a IA sugere e importe",
+      "body": "As marcas duvidosas mostram ‘Confirmar’. Se o significado estiver errado, mude ali mesmo."
+    },
+    "finish": {
+      "title": "Dê seu toque aos comentários e clique em ‘Concluir’",
+      "body": "Depois clique em ‘Salvar todos’ para ter uma imagem por aluno em um único arquivo zip."
+    }
+  },
+  "flow": {
+    "from": {
+      "files": {
+        "title": "Listas de presença e notas",
+        "body": "Excel, CSV ou uma tabela copiada"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Reconhecer colunas e marcas"
+      },
+      "count": {
+        "title": "Calcular presença e médias da turma"
+      },
+      "draft": {
+        "title": "Rascunhar um comentário por aluno"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Uma página por aluno",
+        "body": "Os registros ficam neste computador"
+      }
+    }
+  }
+}

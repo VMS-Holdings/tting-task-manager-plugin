@@ -1,5 +1,5 @@
 // 판매 관리: orders of every store, order sheets for suppliers, tracking numbers, and what is left of the money.
-const SELL = { data: null, part: 'new', off: new Set(), buy: [], bought: new Set(), picks: {}, goods: null, lost: [], text: null, carrier: 'CJGLS', typed: {}, month: null, money: null, adStore: null }
+const SELL = { data: null, part: 'new', off: new Set(), buy: [], bought: new Set(), picks: {}, goods: null, lost: [], text: null, carrier: 'CJGLS', typed: {}, month: null, money: null, adStore: null, only: new Set() }
 
 async function loadOrders() {
   SELL.data = await call('sell.orders')
@@ -17,7 +17,18 @@ async function sellAct(name, run) {
   return r
 }
 const goodsOf = (o) => SELL.goodsOf.get(o.goods)
-const inPart = (k) => SELL.data.orders.filter((o) => k === 'sent' ? ['sent', 'done'].includes(o.state) : o.state === k)
+/** Stores the seller picked to look at. None picked: all, also the ones that left. */
+const isSeen = (store) => { const on = STATE.stores.filter((s) => SELL.only.has(s.id)); return !on.length || on.some((s) => s.id === store) }
+function pickStore(id) {
+  SELL.only.has(id) ? SELL.only.delete(id) : SELL.only.add(id)
+  if (STATE.stores.every((s) => SELL.only.has(s.id))) SELL.only.clear()
+  draw()
+}
+const storeChips = () => STATE.stores.length > 1 && h('div', { class: 'chips', role: 'group', 'aria-label': t('sell.look_at') },
+  h('button', { type: 'button', 'aria-pressed': String(STATE.stores.every((s) => !SELL.only.has(s.id))), 'data-k': 'see-all', onclick: () => { SELL.only.clear(); draw() } }, t('sell.all_stores')),
+  STATE.stores.map((s) => h('button', { type: 'button', 'aria-pressed': String(SELL.only.has(s.id)), 'data-k': 'see-' + s.id, onclick: () => pickStore(s.id) }, tile(s.market), h('span', {}, s.name))))
+const allIn = (k) => SELL.data.orders.filter((o) => k === 'sent' ? ['sent', 'done'].includes(o.state) : o.state === k)
+const inPart = (k) => allIn(k).filter((o) => isSeen(o.store))
 const chosenOrders = () => inPart('new').filter((o) => !o.claim && !SELL.off.has(o.id))
 /** Coupang takes a whole box at a time, so its lines are chosen together. */
 const sameBox = (o) => inPart('new').filter((x) => !x.claim && (x === o || o.box && x.box === o.box && x.store === o.store))
@@ -33,9 +44,9 @@ function sellOrders() {
   const check = btn(t(SELL.busy === 'collect' ? 'sell.checking' : 'sell.check'), () => sellAct('collect', () => job('sell.collect')), '', { icon: 'refresh-cw', disabled: !!SELL.busy })
   return [head(t('sell.orders'), { side: h('span', { class: 'acts' }, d.read_at && h('span', { class: 'sub' }, t('sell.read_at', { time: clock(d.read_at) })), check) }), h('div', { class: 'body' },
     away && notice('bad', t('sell.trouble', { store: away.name }), whyText(d.trouble.trouble, away.name).join(' '), btn(t('sell.see_store'), () => go('stores'))),
-    segments(part, ['new', 'wait', 'sent'].map((k) => [k, t('sell.part_' + k), inPart(k).length]), (k) => { SELL.part = k; draw() }),
+    segments(part, ['new', 'wait', 'sent'].map((k) => [k, t('sell.part_' + k), inPart(k).length]), (k) => { SELL.part = k; draw() }), storeChips(),
     !list.length ? emptyBox(t('sell.none_' + part), isNew ? t('sell.none_note') : null)
-      : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, isNew && h('th', { class: 'ck' }, checkBox(open.length > 0 && n === open.length, (on) => { SELL.off = new Set(on ? [] : open.map((o) => o.id)); draw() }, t('sell.all'), { 'data-k': 'o-all' })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.qty')), h('th', { class: 'r' }, t('sell.amount')), h('th', {}, t('sell.receiver')), part === 'sent' && h('th', {}, t('sell.tracking')), h('th', {}, t('reg.which_store')))),
+      : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, isNew && h('th', { class: 'ck' }, checkBox(open.length > 0 && n === open.length, (on) => { open.forEach((o) => on ? SELL.off.delete(o.id) : SELL.off.add(o.id)); draw() }, t('sell.all'), { 'data-k': 'o-all' })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.qty')), h('th', { class: 'r' }, t('sell.amount')), h('th', {}, t('sell.receiver')), part === 'sent' && h('th', {}, t('sell.tracking')), h('th', {}, t('reg.which_store')))),
         h('tbody', {}, list.map((o) => h('tr', {}, isNew && h('td', { class: 'ck' }, checkBox(!o.claim && !SELL.off.has(o.id), (on) => { sameBox(o).forEach((x) => on ? SELL.off.delete(x.id) : SELL.off.add(x.id)); draw() }, orderName(o), { id: 'o-' + o.id, disabled: o.claim })),
           h('td', {}, h(isNew ? 'label' : 'span', { class: 'name', for: isNew ? 'o-' + o.id : null }, orderCell(o, isNew && !o.claim && sameBox(o).length > 1 && t('sell.one_box')))), h('td', { class: 'r num' }, comma(o.qty)), h('td', { class: 'r num' }, won(o.amount)), h('td', {}, o.receiver), part === 'sent' && h('td', { class: 'num' }, [courierName(o.carrier), o.tracking].filter(Boolean).join(' ')), h('td', {}, soldAt(o))))))),
   isNew && list.length > 0 && foot('', bigBtn(n ? t('sell.make_slips', { n }) : t('sell.choose'), () => { Object.assign(SELL, { buy: chosenOrders().map((o) => o.id), bought: new Set() }); go('sell', 'buy') }, { disabled: !n }))]
@@ -88,6 +99,8 @@ async function readNumbers(args) {
   if (!r) return
   SELL.lost = r.lost
   if (args.text != null && (r.found || r.before)) SELL.text = r.lost.map((x) => x.line).join('\n') || null
+  const storeOfOrder = new Map(SELL.data.orders.map((o) => [o.id, o.store]))
+  if (r.found && SELL.data.parcels.some((p) => ['ask', 'ready'].includes(p.state) && !isSeen(storeOfOrder.get(p.order)))) SELL.only.clear()
   if (r.found) toast(t('sell.found', { n: r.found }))
   else if (r.before) toast(t('sell.before', { n: r.before }), 'info')
   draw()
@@ -95,7 +108,7 @@ async function readNumbers(args) {
 const pickNumber = (order, keep) => { delete SELL.picks[order]; return sellAct('pick', () => call('sell.number_pick', { order, keep })) }
 function sellShip() {
   if (!SELL.data) return waitingBox(t('sell.ship'))
-  const d = SELL.data, order = new Map(d.orders.map((o) => [o.id, o])), parcels = d.parcels.filter((p) => order.has(p.order)), has = new Set(parcels.map((p) => p.order))
+  const d = SELL.data, order = new Map(d.orders.map((o) => [o.id, o])), parcels = d.parcels.filter((p) => isSeen(order.get(p.order)?.store ?? null) && order.has(p.order)), has = new Set(parcels.map((p) => p.order))
   const asks = parcels.filter((p) => p.state === 'ask'), ready = parcels.filter((p) => p.state === 'ready'), held = parcels.filter((p) => p.state === 'wait'), bare = inPart('wait').filter((o) => !has.has(o.id))
   const go2 = ready.filter((p) => !order.get(p.order).claim), sending = SELL.busy === 'send'
   const send = async () => {
@@ -107,7 +120,7 @@ function sellShip() {
   }
   const put = (o) => async (e) => { e.preventDefault(); const v = SELL.typed[o.id] ?? {}; if (await sellAct('put', () => call('sell.number_put', { order: o.id, carrier: v.carrier ?? SELL.carrier, tracking: v.tracking ?? '' }))) delete SELL.typed[o.id] }
   const note = (p) => [p.words && t('why.words', { market: t('market.' + order.get(p.order).market), words: p.words }), p.numbers.length > 1 && t('sell.first_only', { more: p.numbers.slice(1).map((x) => x.tracking).join(', ') }), p.together && t('sell.together')].filter(Boolean).join(' ')
-  return [head(t('sell.ship')), h('div', { class: 'body' },
+  return [head(t('sell.ship')), h('div', { class: 'body' }, storeChips(),
     h('div', { class: 'feed' }, h('span', {}, t('sell.feed')), h('div', { class: 'acts' }, h('label', { class: 'sub', for: 'usual' }, t('sell.usual')), pickBox(SELL.carrier, courierOptions(), (v) => { SELL.carrier = v }, { id: 'usual' }),
       btn(t('sell.file'), async () => { try { const path = await sendFile(SHEETS); if (path) readNumbers({ path }) } catch (e) { toast(errorText(e), 'error') } }, '', { icon: 'file-spreadsheet', disabled: !!SELL.busy }), btn(t('sell.paste'), () => { SELL.text = SELL.text == null ? '' : null; draw(); byId('nums')?.focus() }, '', { 'aria-expanded': String(SELL.text != null) }))),
     SELL.text != null && h('div', { class: 'paste' }, h('textarea', { class: 't', id: 'nums', 'aria-label': t('sell.paste'), placeholder: t('sell.paste_eg'), value: SELL.text, oninput: (e) => { SELL.text = e.target.value } }), btn(t('sell.read'), () => readNumbers({ text: SELL.text }), 'primary', { disabled: !!SELL.busy })),
@@ -140,18 +153,20 @@ const money = (n, loss = n < 0) => h('td', { class: 'r num' + (loss ? ' neg' : '
 function moneyScreen(view, body) {
   const label = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(new Date((SELL.month ?? thisMonth()) + '-01T00:00'))
   return [head(t('sell.profit_of', { month: label }), { side: h('span', { class: 'acts' }, icoBtn('chevron-left', t('sell.month_before'), () => moveMonth(-1)), icoBtn('chevron-right', t('sell.month_after'), () => moveMonth(1), { disabled: SELL.month === thisMonth() })) }), h('div', { class: 'body' },
-    segments(view, [['profit', t('sell.sum')], ['items', t('sell.by_item')], ['ads', t('sell.ads')]], (v) => go('sell', v)), SELL.money ? body(SELL.money) : spin())]
+    segments(view, [['profit', t('sell.sum')], ['items', t('sell.by_item')], ['ads', t('sell.ads')]], (v) => go('sell', v)), view !== 'ads' && storeChips(), SELL.money ? body(SELL.money) : spin())]
 }
 const sellProfit = () => moneyScreen('profit', (m) => {
-  const row = (label, k, sign) => { const v = m.stores.map((s) => sign * s[k]); return h('tr', { class: k === 'left' ? 'sum' : null }, h('td', {}, label), [v.reduce((a, b) => a + b, 0), ...v].map((n) => money(n, k === 'left' && n < 0))) }
-  return [m.ads_gaps.filter((gap) => storeOf(gap.store)).map((gap) => notice('w', t('sell.gap', { n: gap.days, store: calledStore(storeOf(gap.store)) }), t('sell.gap_days', { from: monthDay(gap.from), to: monthDay(gap.to) }), btn(t('sell.ads_put'), () => { SELL.adStore = gap.store; go('sell', 'ads') }, '', { 'data-k': 'gap-' + gap.store }))),
-    m.unknown > 0 && notice('w', t('sell.unknown', { n: m.unknown }), t('sell.unknown_note'), btn(t('sell.cost_put'), () => go('sell', 'items'))),
-    h('div', { class: 'wide' }, h('table', { class: 'money ladder' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', { class: 'r' }, t('common.total')), m.stores.map((s) => h('th', { class: 'r' }, marketName(s.market, s.name || undefined), s.gone && h('span', { class: 'sub block' }, t('sell.gone')))))), h('tbody', {}, row(t('sell.sales'), 'sales', 1), row(t('sell.fee'), 'fee', -1), row(t('sell.goods'), 'goods', -1), row(t('sell.ship_money'), 'ship', -1), row(t('sell.ads'), 'ads', -1), row(t('sell.left_money'), 'left', 1)))),
-    h('p', { class: 'sub after' }, t('sell.range', { from: monthDay(m.from), to: monthDay(m.to) }), m.guessed.length > 0 && ' ' + t('sell.guessed', { markets: m.guessed.map((x) => `${t(x === 'naver' ? 'market.naver_short' : 'market.coupang')} ${m.fees[x]}%`).join(', ') }))]
+  const seen = m.stores.filter((s) => isSeen(s.id)), many = seen.length > 1, unknown = seen.reduce((a, s) => a + s.unknown, 0), guessed = ['naver', 'coupang'].filter((x) => seen.some((s) => s.market === x && s.guessed))
+  const row = (label, k, sign) => { const v = seen.map((s) => sign * s[k]), sum = many ? [v.reduce((a, b) => a + b, 0)] : []; return h('tr', { class: k === 'left' ? 'sum' : null }, h('td', {}, label), [...sum, ...v].map((n) => money(n, k === 'left' && n < 0))) }
+  return [m.ads_gaps.filter((gap) => storeOf(gap.store) && isSeen(gap.store)).map((gap) => notice('w', t('sell.gap', { n: gap.days, store: calledStore(storeOf(gap.store)) }), t('sell.gap_days', { from: monthDay(gap.from), to: monthDay(gap.to) }), btn(t('sell.ads_put'), () => { SELL.adStore = gap.store; go('sell', 'ads') }, '', { 'data-k': 'gap-' + gap.store }))),
+    unknown > 0 && notice('w', t('sell.unknown', { n: unknown }), t('sell.unknown_note'), btn(t('sell.cost_put'), () => go('sell', 'items'))),
+    h('div', { class: 'wide' }, h('table', { class: 'money ladder' }, h('thead', {}, h('tr', {}, h('th', {}), many && h('th', { class: 'r' }, t('common.total')), seen.map((s) => h('th', { class: 'r' }, marketName(s.market, s.name || undefined), s.gone && h('span', { class: 'sub block' }, t('sell.gone')))))), h('tbody', {}, row(t('sell.sales'), 'sales', 1), row(t('sell.fee'), 'fee', -1), row(t('sell.goods'), 'goods', -1), row(t('sell.ship_money'), 'ship', -1), row(t('sell.ads'), 'ads', -1), row(t('sell.left_money'), 'left', 1)))),
+    h('p', { class: 'sub after' }, t('sell.range', { from: monthDay(m.from), to: monthDay(m.to) }), guessed.length > 0 && ' ' + t('sell.guessed', { markets: guessed.map((x) => `${t(x === 'naver' ? 'market.naver_short' : 'market.coupang')} ${m.fees[x]}%`).join(', ') }))]
 })
+const seenItems = (m) => m.items.filter((x) => isSeen(x.store))
 const storeIn = (m, id) => { const s = m.stores.find((x) => x.id === id); return s && (s.name || t(s.market === 'naver' ? 'market.naver_short' : 'market.coupang')) }
-const sellItems = () => moneyScreen('items', (m) => !m.items.length ? emptyBox(t('sell.no_sales')) : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.sold')), h('th', { class: 'r' }, t('sell.each')), h('th', { class: 'r' }, t('sell.left_money')), h('th', { class: 'do' }))),
-  h('tbody', {}, m.items.map((x) => { const g = SELL.goodsOf?.get(x.goods), blank = g?.cost == null; return [h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbSrc(g?.thumb), h('span', {}, x.name, m.stores.length > 1 && h('span', { class: 'sub block' }, storeIn(m, x.store))))), h('td', { class: 'r num' }, t('common.pieces', { n: x.qty })), blank ? [h('td', { class: 'r sub' }, '-'), h('td', { class: 'r sub' }, t('sell.no_cost'))] : [money(x.each), money(x.left)], h('td', { class: 'do' }, g && btn(t(blank ? 'sell.cost_put' : 'common.edit'), () => openGoods(g), '', { 'data-k': 'gi-' + x.goods }))), SELL.goods?.id === x.goods && h('tr', {}, h('td', { colspan: 5 }, goodsForm(g)))] }))))
+const sellItems = () => moneyScreen('items', (m) => !seenItems(m).length ? emptyBox(t('sell.no_sales')) : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.sold')), h('th', { class: 'r' }, t('sell.each')), h('th', { class: 'r' }, t('sell.left_money')), h('th', { class: 'do' }))),
+  h('tbody', {}, seenItems(m).map((x) => { const g = SELL.goodsOf?.get(x.goods), blank = g?.cost == null; return [h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbSrc(g?.thumb), h('span', {}, x.name, m.stores.length > 1 && h('span', { class: 'sub block' }, storeIn(m, x.store))))), h('td', { class: 'r num' }, t('common.pieces', { n: x.qty })), blank ? [h('td', { class: 'r sub' }, '-'), h('td', { class: 'r sub' }, t('sell.no_cost'))] : [money(x.each), money(x.left)], h('td', { class: 'do' }, g && btn(t(blank ? 'sell.cost_put' : 'common.edit'), () => openGoods(g), '', { 'data-k': 'gi-' + x.goods }))), SELL.goods?.id === x.goods && h('tr', {}, h('td', { colspan: 5 }, goodsForm(g)))] }))))
 const adStores = () => STATE.stores.filter((s) => s.market === 'coupang')
 /** A report does not say whose it is, so with several stores the seller does. */
 const adStore = () => { const list = adStores(); return list.length === 1 ? list[0] : list.find((s) => s.id === SELL.adStore) }
@@ -184,4 +199,4 @@ function dailyLine(s, amount) {
 const SELL_VIEWS = { orders: sellOrders, buy: sellBuy, ship: sellShip, profit: sellProfit, items: sellItems, ads: sellAds }
 const sellTab = () => !STATE.stores.length ? sellNone() : (SELL_VIEWS[UI.view] ?? sellOrders)()
 const SELL_MENU = [['orders', 'sell.orders', ['list', 'orders', 'buy']], ['ship', 'sell.ship_short', ['ship']], ['profit', 'sell.profit', ['profit', 'items', 'ads']]]
-const sellCounts = () => !SELL.data ? {} : { orders: inPart('new').filter((o) => !o.claim).length, ship: SELL.data.parcels.filter((p) => p.state === 'ask').length }
+const sellCounts = () => !SELL.data ? {} : { orders: allIn('new').filter((o) => !o.claim).length, ship: SELL.data.parcels.filter((p) => p.state === 'ask').length }

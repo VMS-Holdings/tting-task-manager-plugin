@@ -42,7 +42,8 @@
     "more": "Voir plus",
     "prev": "Précédent",
     "next": "Suivant",
-    "no_drop": "Impossible de déposer des fichiers sur cet écran."
+    "no_drop": "Impossible de déposer des fichiers sur cet écran.",
+    "day_unit": "jours"
   },
   "stores": {
     "add": "Ajouter une boutique",
@@ -253,7 +254,12 @@
     "no_ads": "Aucune date ni dépense publicitaire trouvée.",
     "need_courier": "Choisissez un transporteur.",
     "need_tracking": "Vérifiez le numéro de suivi.",
-    "order_moved": "Cette commande n'est plus en attente."
+    "order_moved": "Cette commande n'est plus en attente.",
+    "need_base_option": "Naver exige une option sans supplément et en stock.",
+    "need_cert": "Répondez aux questions de la place de marché sur la certification.",
+    "store_options": "Les options de la boutique sont organisées autrement : celles modifiées ici ne peuvent pas être envoyées. Modifiez-les dans la boutique. Si vous annulez ces changements ici, le reste peut être envoyé.",
+    "option_gone": "Une option modifiée ici n’est plus dans la boutique : elle y a été renommée ou supprimée. Donnez-lui le même nom ici ou supprimez-la.",
+    "store_stock": "Dans la boutique, ce produit a un stock par option : celui saisi ici ne peut pas être envoyé. Modifiez-le dans la boutique. Si vous rétablissez le stock ici, le reste peut être envoyé."
   },
   "sell": {
     "one_box": "Un seul colis chez Coupang : choisis ensemble",
@@ -360,6 +366,8 @@
     "ads_done": "Publicité {store} du {from} au {to} : {amount}",
     "ads_whose": "Choisissez la boutique de ce rapport",
     "ads_none": "Connectez Coupang pour ajouter son rapport publicitaire.",
+    "look_at": "Boutiques à afficher",
+    "all_stores": "Toutes",
     "gone": "Déconnectée",
     "naver_ads": "Publicité {store} par jour",
     "naver_ads_none": "Pas encore comptée",
@@ -394,7 +402,19 @@
     "search": "Chercher une catégorie",
     "no_hits": "Aucune catégorie à ce nom.",
     "asks_failed": "Impossible de lire les demandes de Coupang",
-    "unit": "unités : {units}"
+    "unit": "unités : {units}",
+    "option_same": "Des noms d’option différents",
+    "base_option": "Une option sans supplément",
+    "base_option_note": "Naver exige au moins une option sans supplément et en stock.",
+    "ship_days": "Jours avant expédition, pour Coupang",
+    "cert_coupang": "Certification",
+    "cert_KC_CERTIFICATION": "Certification KC",
+    "cert_CHILD_CERTIFICATION": "Certification de produit pour enfants",
+    "cert_GREEN_PRODUCTS": "Certification écologique",
+    "cert_CHEMICAL_CERTIFICATION": "Déclaration ou autorisation de produit chimique ménager",
+    "cert_none": "Non concerné",
+    "cert_code": "Numéro de certification",
+    "cert_note": "Il figure sur le produit, la boîte ou le certificat."
   },
   "move": {
     "partly": "Tous les produits Coupang n'ont pas pu être vérifiés",
@@ -424,7 +444,10 @@
     "send": "{n, plural, one {Publier # sur Coupang} other {Publier # sur Coupang}}",
     "sending": "Mise en vente sur Coupang",
     "sent": "{n, plural, one {# mis en vente sur Coupang} other {# mis en vente sur Coupang}}",
-    "stays": "Vos produits sur Naver ne changent pas. Vous serez prévenu quand Coupang les approuvera."
+    "stays": "Vos produits sur Naver ne changent pas. Vous serez prévenu quand Coupang les approuvera.",
+    "out_extra": "Les produits complémentaires ne sont pas transférés",
+    "out_text": "Les options saisies par l’acheteur ne sont pas transférées",
+    "out_stock": "Naver n’a pas de stock par option : chacune reçoit le stock total"
   },
   "page": {
     "unread": "Le texte de cette photo n'a pas pu être lu.",
@@ -632,7 +655,27 @@
     "swap_go": "{n, plural, =0 {Choisir une boutique} one {Remplacer} other {Remplacer sur # boutiques}}",
     "swapping": "Remplacement",
     "swapped": "La fiche a été envoyée",
-    "only_page": "Seule la fiche change. Le prix, les options et le stock restent les mêmes."
+    "only_page": "Seule la fiche change. Le prix, les options et le stock restent les mêmes.",
+    "option_title2": "Et aussi par (facultatif)",
+    "option_title2_eg": "p. ex. Taille",
+    "option_values": "Valeurs séparées par des virgules",
+    "option_values_eg": "Blanc, Noir",
+    "option_values2_eg": "S, M, L",
+    "option_one": "Ajouter une ligne",
+    "mix": "{n, plural, one {Créer # option} other {Créer # options}}",
+    "mix_none": "Créer les options",
+    "mix_title": "Recréer les options ?",
+    "mix_body": "{n, plural, one {# option absente de ces valeurs sera retirée.} other {# options absentes de ces valeurs seront retirées.}}",
+    "mix_go": "Recréer",
+    "tags": "Mots de recherche",
+    "tags_eg": "panier à linge, rangement",
+    "tags_ai": "Suggérer avec l’IA",
+    "tags_finding": "Recherche",
+    "tags_note": "Jusqu’à {n}, séparés par des virgules. Les espaces et signes sont retirés à l’envoi.",
+    "tags_full": "Il y en a déjà {n}. Supprimez-en un d’abord.",
+    "far_title": "Naver peut refuser le prix de certaines options",
+    "far_note": "Le supplément est élevé pour ce prix : {names}. Vous pouvez tout de même envoyer.",
+    "mix_first": "Créez d’abord la liste à partir des options saisies."
   },
   "courier": {
     "cj": "CJ Logistics",

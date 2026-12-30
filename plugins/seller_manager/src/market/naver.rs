@@ -147,6 +147,10 @@ impl<'a> Naver<'a> {
         Ok(v.as_array().into_iter().flatten().map(|c| (text(&c["id"]), text(&c["wholeCategoryName"]).split('>').map(str::trim).collect::<Vec<_>>().join(" > "))).filter(|c| !c.0.is_empty()).collect())
     }
 
+    pub fn category(&self, id: &str) -> Result<Value, Trouble> {
+        self.get(&format!("/v1/categories/{}", super::escaped(id)))
+    }
+
     /// One page of the store's products, newest first.
     pub fn products(&self, page: i64, size: i64) -> Result<Value, Trouble> {
         self.post("/v1/products/search", &json!({ "page": page, "size": size, "orderType": "NO" }))

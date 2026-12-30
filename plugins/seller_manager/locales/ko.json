@@ -42,7 +42,8 @@
     "more": "더 보기",
     "prev": "이전",
     "next": "다음",
-    "no_drop": "이 화면에는 파일을 놓을 수 없어요."
+    "no_drop": "이 화면에는 파일을 놓을 수 없어요.",
+    "day_unit": "일"
   },
   "stores": {
     "add": "스토어 추가",
@@ -253,7 +254,12 @@
     "no_ads": "날짜와 광고비를 찾지 못했어요.",
     "need_courier": "택배사를 골라 주세요.",
     "need_tracking": "송장번호를 확인해 주세요.",
-    "order_moved": "이 주문은 이제 기다리는 주문이 아니에요."
+    "order_moved": "이 주문은 이제 기다리는 주문이 아니에요.",
+    "need_base_option": "네이버에 올리려면 추가 금액이 0원이고 재고가 있는 옵션이 하나 있어야 해요.",
+    "need_cert": "마켓이 묻는 인증 항목을 채워 주세요.",
+    "store_options": "스토어에 있는 옵션과 구성이 달라서 여기서 바꾼 옵션은 보낼 수 없어요. 옵션은 스토어에서 바꿔 주세요. 여기서 바꾼 옵션을 되돌리면 나머지는 보낼 수 있어요.",
+    "option_gone": "여기서 재고나 금액을 바꾼 옵션이 스토어에 없어요. 스토어에서 이름이 바뀌었거나 지워졌어요. 여기서도 이름을 맞추거나 지워 주세요.",
+    "store_stock": "스토어에 옵션별 재고가 따로 있어서 여기 적은 재고는 보낼 수 없어요. 재고는 스토어에서 바꿔 주세요. 여기 재고를 되돌리면 나머지는 보낼 수 있어요."
   },
   "sell": {
     "one_box": "쿠팡에서 한 상자라 함께 골라요",
@@ -360,6 +366,8 @@
     "ads_done": "{store} 광고비 {amount}을 넣었어요. {from}부터 {to}까지예요.",
     "ads_whose": "어느 스토어의 보고서인지 골라 주세요",
     "ads_none": "쿠팡을 연결하면 광고 보고서를 넣을 수 있어요.",
+    "look_at": "볼 스토어",
+    "all_stores": "전체",
     "gone": "연결 끊음",
     "naver_ads": "{store} 하루 광고비",
     "naver_ads_none": "아직 계산에 넣지 않아요",
@@ -394,7 +402,19 @@
     "search": "카테고리 이름으로 찾기",
     "no_hits": "그 이름의 카테고리가 없어요.",
     "asks_failed": "쿠팡이 묻는 항목을 읽지 못했어요",
-    "unit": "단위: {units}"
+    "unit": "단위: {units}",
+    "option_same": "서로 다른 옵션 이름",
+    "base_option": "추가 금액이 없는 옵션",
+    "base_option_note": "네이버는 추가 금액이 0원이고 재고가 있는 옵션이 하나는 있어야 받아요.",
+    "ship_days": "쿠팡 출고까지 걸리는 날",
+    "cert_coupang": "인증",
+    "cert_KC_CERTIFICATION": "KC 인증",
+    "cert_CHILD_CERTIFICATION": "어린이제품 인증",
+    "cert_GREEN_PRODUCTS": "친환경 인증",
+    "cert_CHEMICAL_CERTIFICATION": "생활화학제품 신고나 승인",
+    "cert_none": "인증 대상이 아니에요",
+    "cert_code": "인증번호",
+    "cert_note": "제품이나 상자, 인증서에 적혀 있어요."
   },
   "move": {
     "partly": "쿠팡 상품을 다 확인하지 못했어요",
@@ -424,7 +444,10 @@
     "send": "쿠팡에 {n, plural, other {#}}개 등록",
     "sending": "쿠팡에 올리는 중",
     "sent": "쿠팡에 {n, plural, other {#}}개 올렸어요",
-    "stays": "네이버에 올린 상품은 그대로 있어요. 쿠팡이 승인하면 알림으로 알려 드려요."
+    "stays": "네이버에 올린 상품은 그대로 있어요. 쿠팡이 승인하면 알림으로 알려 드려요.",
+    "out_extra": "추가상품은 옮기지 않아요",
+    "out_text": "구매자가 직접 적는 옵션은 옮기지 않아요",
+    "out_stock": "네이버에 옵션별 재고가 없어서 옵션마다 상품 재고를 그대로 넣었어요"
   },
   "page": {
     "unread": "이 사진의 글자를 읽지 못했어요.",
@@ -632,7 +655,27 @@
     "swap_go": "{n, plural, =0 {바꿀 스토어를 골라 주세요} other {스토어 #곳에서 바꾸기}}",
     "swapping": "바꾸는 중",
     "swapped": "상세페이지를 보냈어요",
-    "only_page": "상세페이지만 바뀌고 가격, 옵션, 재고는 그대로예요"
+    "only_page": "상세페이지만 바뀌고 가격, 옵션, 재고는 그대로예요",
+    "option_title2": "둘째 기준(선택)",
+    "option_title2_eg": "예: 사이즈",
+    "option_values": "고를 값, 쉼표로 나눠 적기",
+    "option_values_eg": "화이트, 블랙",
+    "option_values2_eg": "S, M, L",
+    "option_one": "한 줄 추가",
+    "mix": "옵션 {n, plural, other {#}}개 만들기",
+    "mix_none": "옵션 만들기",
+    "mix_title": "옵션을 새로 만들까요?",
+    "mix_body": "적은 값에 없는 옵션 {n, plural, other {#}}개가 목록에서 빠져요.",
+    "mix_go": "새로 만들기",
+    "tags": "검색어",
+    "tags_eg": "빨래바구니, 수납함",
+    "tags_ai": "AI로 추천받기",
+    "tags_finding": "찾는 중",
+    "tags_note": "쉼표로 나눠 {n}개까지 적어요. 띄어쓰기와 기호는 빼고 보내요.",
+    "tags_full": "이미 {n}개예요. 하나를 지우고 해 주세요.",
+    "far_title": "네이버가 받지 않을 수 있는 옵션 금액이 있어요",
+    "far_note": "판매가에 비해 추가 금액이 커요: {names}. 이대로 보낼 수는 있어요.",
+    "mix_first": "적은 옵션으로 목록을 먼저 만들어 주세요."
   },
   "courier": {
     "cj": "CJ대한통운",

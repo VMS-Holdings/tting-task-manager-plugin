@@ -21,9 +21,9 @@ async function bringNaver(store, row) {
   const r = await job('reg.naver_item', { store, no: row.no })
   if (!r.ok) throw new Error(whyText(r.trouble, storeOf(store).name).join(' '))
   const photos = await keepUrls(r.images.slice(0, PHOTO_MAX))
-  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, options: r.options, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
+  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
   const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no } })
-  return readProduct(id)
+  return Object.assign(await readProduct(id), { leftOut: r.left_out })
 }
 
 function openMove() {
@@ -95,8 +95,10 @@ function movePrice() {
   const live = () => { reprice(); swap('mv-out', priceRows()) }
   const label = (n) => n ? t('reg.left', { n }) : t('move.send', { n: m.items.length })
   const touched = () => { const n = leftIn(needs), send = byId('send'); swap('need-n', n ? t('need.n', { n }) : t('need.all')); if (send) { send.disabled = n > 0; send.replaceChildren(label(n)) } swap('foot-note', n ? '' : t('reg.real')) }
+  const unlike = ['extra', 'text', 'stock'].map((k) => [k, m.items.filter((p) => p.leftOut?.includes(k))]).filter((x) => x[1].length)
   return [head(t('move.price'), { back: () => go('register', 'move'), side: storePick(m.to, working('coupang'), (id) => { m.to = id; draw() }) }), h('div', { class: 'body' },
     m.lost.length > 0 && notice('w', t('move.lost', { n: m.lost.length }), m.lost.map(([name, why]) => `${name}: ${why}`).join(' ')),
+    unlike.map(([k, of]) => notice('w', t('move.out_' + k), of.map((p) => p.name).join(', '))),
     h('div', { class: 'rule' }, h('span', {}, t('move.rule_1')), numberBox(m.pct, (v) => { m.pct = v ?? 0; live() }, { unit: 'common.percent', label: t('move.pct'), cls: 'pc', 'data-k': 'mv-pct' }), h('span', {}, t('move.rule_2')), pickBox(m.unit, [1000, 100].map((u) => [u, won(u)]), (v) => { m.unit = Number(v); live() }, { label: t('move.unit'), 'data-k': 'mv-unit' }), h('span', {}, t('move.rule_3'))),
     h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('market.naver_short')), h('th', { class: 'r' }, t('market.coupang')), h('th', { class: 'r' }, t('move.diff')))), h('tbody', { id: 'mv-out', 'aria-live': 'polite' }, priceRows())),
     h('section', { class: 'need slim' }, h('h3', { id: 'need-n', 'aria-live': 'polite' }, left ? t('need.n', { n: left }) : t('need.all')), needs.map((n) => needItem(n, touched)))),

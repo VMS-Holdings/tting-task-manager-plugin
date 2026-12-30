@@ -72,6 +72,7 @@ calls! {
     "reg.save" => reg::save,
     "reg.remove" => reg::remove,
     "reg.draft" => reg::draft,
+    "reg.tags" => reg::tags,
     "reg.read_url" => reg::supplier::read_url,
     "reg.read_text" => reg::supplier::read_text,
     "reg.guess" => reg::category::guess,

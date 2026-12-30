@@ -96,10 +96,12 @@ fn put(app: &App, p: &Product, l: &Listing) -> Result<Put, Bad> {
             let pictures = naver::pictures(app, &naver, p)?;
             if let Some((no, shop_no)) = found {
                 let live = naver.origin(&no)?;
-                naver.update(&no, &naver::changed(&live, p, &pictures, &l.sent))?;
+                naver.update(&no, &naver::changed(&live, p, &pictures, &l.sent)?)?;
                 return Ok(("ok", no, shop_no));
             }
-            let v = naver.post("/v2/products", &naver::new(p, &seller, &store, &pictures)?)?;
+            // Certificates can only go with a new product, so it waits until the category says which. Nothing was made yet.
+            let category = naver.category(&p.body.cats["naver"].id).map_err(|t| Trouble { maybe: false, ..t })?;
+            let v = naver.post("/v2/products", &naver::new(p, &seller, &store, &pictures, &category)?)?;
             let no = Some(text(&v["originProductNo"])).filter(|n| !n.is_empty()).ok_or_else(|| Trouble { maybe: true, ..Trouble::new(Why::Market, "") })?;
             Ok(("ok", no, text(&v["smartstoreChannelProductNo"])))
         }
@@ -111,7 +113,7 @@ fn put(app: &App, p: &Product, l: &Listing) -> Result<Put, Bad> {
             }
             let form = coupang::new(&c, p, &seller, &store, &pictures_for_coupang(app, p)?)?;
             let Some(no) = found else { return Ok(("wait", c.create(&form)?, String::new())) };
-            let (form, changes) = coupang::again(&c.product(&no)?, form, &Numbers::of(p, "coupang"), &l.sent);
+            let (form, changes) = coupang::again(&c.product(&no)?, form, p, &l.sent);
             // Once a product is on sale its price and count change by their own calls.
             for (item, what, value) in changes {
                 c.set_item(&item, what, value)?;

@@ -384,6 +384,9 @@ mod work {
         pictures: usize,
         orders: Vec<Value>,
         sheets: Vec<Value>,
+        /// One Naver category, and the certificates Coupang knows in its own.
+        category: Value,
+        certs: Value,
         /// Answers for the next calls whose address has this in it.
         next: Vec<(&'static str, u16, Value)>,
     }
@@ -409,6 +412,7 @@ mod work {
                     json!({ "images": [{ "url": format!("https://shop-phinf.pstatic.net/{}.png", self.pictures) }] })
                 },
                 "external/v2/products" => json!({ "originProductNo": 11, "smartstoreChannelProductNo": 22 }),
+                "external/v1/categories/500" => self.category.clone(),
                 "external/v2/products/origin-products/11" => self.naver_product.clone().unwrap(),
                 "external/v1/products/search" => {
                     let there = self.naver_product.as_ref().map(|p| json!({ "originProductNo": 11, "channelProducts": [{ "channelProductNo": 22, "name": p["originProduct"]["name"], "sellerManagementCode": p["originProduct"]["detailAttribute"]["sellerCodeInfo"]["sellerManagementCode"] }] }));
@@ -422,9 +426,11 @@ mod work {
                     "attributes": [
                         { "attributeTypeName": "색상", "required": "MANDATORY", "exposed": "EXPOSED", "inputType": "INPUT", "groupNumber": "NONE" },
                         { "attributeTypeName": "수량", "required": "MANDATORY", "exposed": "EXPOSED", "groupNumber": "NONE" },
+                        { "attributeTypeName": "사이즈", "required": "OPTIONAL", "exposed": "EXPOSED", "groupNumber": "NONE" },
                         { "attributeTypeName": "무게", "required": "OPTIONAL", "exposed": "NONE", "groupNumber": "NONE" }
                     ],
-                    "noticeCategories": [{ "noticeCategoryName": "기타 재화", "noticeCategoryDetailNames": [{ "noticeCategoryDetailName": "품명 및 모델명", "required": "MANDATORY" }, { "noticeCategoryDetailName": "A/S 책임자와 전화번호", "required": "MANDATORY" }, { "noticeCategoryDetailName": "인증 사항", "required": "MANDATORY" }] }]
+                    "noticeCategories": [{ "noticeCategoryName": "기타 재화", "noticeCategoryDetailNames": [{ "noticeCategoryDetailName": "품명 및 모델명", "required": "MANDATORY" }, { "noticeCategoryDetailName": "A/S 책임자와 전화번호", "required": "MANDATORY" }, { "noticeCategoryDetailName": "인증 사항", "required": "MANDATORY" }] }],
+                    "certifications": self.certs
                 } }),
                 p if p.contains("external-vendor-sku-codes") => match &self.coupang_product {
                     Some(_) => json!({ "code": "SUCCESS", "data": [{ "sellerProductId": 33 }] }),
@@ -477,7 +483,7 @@ mod work {
         let b = Bench::new();
         b.call("stores.connect", naver_args());
         b.call("stores.connect", coupang_args());
-        let market = Arc::new(Mutex::new(Market::default()));
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), ..Default::default() }));
         let m = market.clone();
         b.answers(move |r| lock(&m).answer(r));
         for id in ["register", "page", "sell"] {
@@ -550,6 +556,339 @@ mod work {
         p["body"]["attrs"] = json!({ "색상": "베이지" });
         b.call("reg.save", p);
         assert_eq!((asks()["attrs"][0]["name"].clone(), b.call("reg.send", json!({ "id": id, "store": 2 }))["ok"].clone()), (json!("색상"), json!(true)));
+    }
+
+    /// Changes the product's body as the screen does.
+    fn rewrite(b: &Bench, id: i64, f: impl FnOnce(&mut Value)) {
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        f(&mut p["body"]);
+        b.call("reg.save", p);
+    }
+
+    fn color_and_size(body: &mut Value) {
+        body["option_name"] = json!("컬러");
+        body["option_name2"] = json!("사이즈");
+        body["options"] = json!([
+            { "name": "화이트", "name2": "S", "extra": 0, "stock": 5 }, { "name": "화이트", "name2": "L", "extra": 2000, "stock": 4 }, { "name": "블랙", "name2": "S", "extra": 0, "stock": 3 }
+        ]);
+    }
+
+    #[test]
+    fn buyers_choose_by_color_and_size() {
+        let (b, m) = bench();
+        let id = product(&b);
+        rewrite(&b, id, |body| {
+            color_and_size(body);
+            body["tags"] = json!(["빨래 바구니", "#수납함", "수납함", ""]);
+        });
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        let detail = lock(&m).body("external/v2/products")["originProduct"]["detailAttribute"].clone();
+        assert_eq!(detail["optionInfo"]["optionCombinationGroupNames"], json!({ "optionGroupName1": "컬러", "optionGroupName2": "사이즈" }));
+        assert_eq!(detail["optionInfo"]["optionCombinations"][1], json!({ "optionName1": "화이트", "optionName2": "L", "price": 2000, "stockQuantity": 4, "usable": true }));
+        assert_eq!(detail["seoInfo"]["sellerTags"], json!([{ "text": "빨래바구니" }, { "text": "수납함" }]));
+        let c = lock(&m).body("marketplace/seller-products");
+        let i = &c["items"][1];
+        assert_eq!((&i["itemName"], &i["salePrice"], &i["searchTags"], &i["outboundShippingTimeDay"]), (&json!("화이트 / L"), &json!(22000), &json!(["빨래바구니", "수납함"]), &json!(2)));
+        let attributes = i["attributes"].as_array().unwrap();
+        assert!(attributes.contains(&json!({ "attributeTypeName": "색상", "attributeValueName": "화이트" })), "{attributes:?}");
+        assert!(attributes.contains(&json!({ "attributeTypeName": "사이즈", "attributeValueName": "L", "exposed": "EXPOSED" })), "{attributes:?}");
+        assert_eq!((&c["deliveryChargeOnReturn"], &c["returnCharge"]), (&json!(0), &json!(3000)), "the first delivery was paid for");
+        rewrite(&b, id, |body| body["option_name2"] = json!("크기"));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        let own = lock(&m).body("marketplace/seller-products")["items"][1]["attributes"].clone();
+        assert!(own.as_array().unwrap().iter().any(|a| a["attributeTypeName"] == "사이즈" && a["attributeValueName"] == "L"), "by the category's own word: {own}");
+        rewrite(&b, id, |body| body["option_name"] = json!("소재"));
+        assert_eq!(b.call("reg.asks", json!({ "id": id, "store": 2 }))["attrs"], json!([]), "the only open one takes it");
+        rewrite(&b, id, |body| {
+            body["options"] = json!([{ "name": "L", "extra": 0, "stock": 1 }]);
+            body["option_name"] = json!("사이즈");
+        });
+        assert_eq!(b.call("reg.asks", json!({ "id": id, "store": 2 }))["attrs"][0]["name"], "색상", "a size is no color");
+    }
+
+    #[test]
+    fn options_nobody_changed_here_stay_as_the_store_has_them() {
+        let (b, m) = bench();
+        let id = product(&b);
+        rewrite(&b, id, color_and_size);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        let row = |one: &str, two: &str, usable: bool| json!({ "id": 7, "optionName1": one, "optionName2": two, "price": 0, "stockQuantity": 2, "usable": usable });
+        {
+            let mut m = lock(&m);
+            let o = &mut m.naver_product.as_mut().unwrap()["originProduct"]["detailAttribute"];
+            o["optionInfo"]["optionCustom"] = json!([{ "groupName": "각인", "usable": true }]);
+            let rows = o["optionInfo"]["optionCombinations"].as_array_mut().unwrap();
+            rows.iter_mut().enumerate().for_each(|(n, r)| r["id"] = json!(n + 1));
+            rows[0]["usable"] = json!(false);
+            rows.extend([row("그린", "S", true), row("그린", "L", false)]);
+            o["seoInfo"] = json!({ "sellerTags": [{ "text": "정리함", "code": 3 }] });
+        }
+        let live = lock(&m).naver_product.clone().unwrap();
+        rewrite(&b, id, |body| body["price"] = json!(17000));
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        let sent = |m: &Arc<Mutex<Market>>| lock(m).body("origin-products/11")["originProduct"].clone();
+        assert_eq!(sent(&m)["detailAttribute"], live["originProduct"]["detailAttribute"]);
+        rewrite(&b, id, |body| {
+            body["options"][1]["stock"] = json!(9);
+            body["tags"] = json!(["정리함", "바구니"]);
+        });
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        let o = sent(&m);
+        let info = &o["detailAttribute"]["optionInfo"];
+        let rows: Vec<_> = info["optionCombinations"].as_array().unwrap().iter().map(|r| (r["optionName1"].as_str().unwrap().to_string(), r["stockQuantity"].as_i64().unwrap(), r["usable"].as_bool().unwrap())).collect();
+        let row = |name: &str, stock: i64, on: bool| (name.to_string(), stock, on);
+        assert_eq!(rows, [row("화이트", 5, false), row("화이트", 9, true), row("블랙", 3, true), row("그린", 2, true), row("그린", 2, false)]);
+        assert_eq!(info["optionCustom"][0]["groupName"], "각인");
+        assert_eq!(o["detailAttribute"]["seoInfo"]["sellerTags"], json!([{ "text": "정리함", "code": 3 }, { "text": "바구니" }]));
+    }
+
+    /// A product at Naver whose options are then changed there.
+    fn at_naver(options: Value) -> (Bench, Arc<Mutex<Market>>, i64) {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["detailAttribute"]["optionInfo"] = options;
+        (b, m, id)
+    }
+
+    fn combined(rows: &[(&str, &str, i64)]) -> Value {
+        let rows = rows.iter().enumerate().map(|(n, (one, two, stock))| {
+            let mut row = json!({ "id": n + 1, "optionName1": one, "price": 0, "stockQuantity": stock, "usable": true });
+            if !two.is_empty() {
+                row["optionName2"] = json!(two);
+            }
+            row
+        });
+        json!({ "optionCombinationGroupNames": { "optionGroupName1": "컬러 선택" }, "optionCombinations": rows.collect::<Vec<_>>() })
+    }
+
+    /// Sends to Naver and gives what went there, or why nothing did.
+    fn resend(b: &Bench, m: &Arc<Mutex<Market>>, id: i64) -> Result<Value, crate::rpc::Fault> {
+        b.app.call("reg.send", &json!({ "id": id, "store": 1 })).map(|_| lock(m).body("origin-products/11")["originProduct"].clone())
+    }
+
+    #[test]
+    fn options_made_again_at_the_store_are_not_put_back() {
+        let options = combined(&[("베이지", "S", 4), ("베이지", "L", 6)]);
+        let (b, m, id) = at_naver(options.clone());
+        rewrite(&b, id, |body| body["price"] = json!(17000));
+        let o = resend(&b, &m, id).unwrap();
+        assert_eq!((&o["salePrice"], &o["detailAttribute"]["optionInfo"]), (&json!(17000), &options));
+        rewrite(&b, id, |body| body["options"][0]["stock"] = json!(1));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.option_gone"));
+        rewrite(&b, id, |body| body["options"].as_array_mut().unwrap().push(json!({ "name": "카키", "extra": 0, "stock": 1 })));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_options"));
+        assert_eq!(state(&b, id, 1)["state"], "ok");
+    }
+
+    #[test]
+    fn an_option_swapped_at_the_store_stays_swapped() {
+        let (b, m, id) = at_naver(combined(&[("베이지", "", 5), ("그린", "", 7)]));
+        rewrite(&b, id, |body| body["options"][0]["stock"] = json!(2));
+        let rows = |o: &Value| o["detailAttribute"]["optionInfo"]["optionCombinations"].as_array().unwrap().iter().map(|r| (r["optionName1"].as_str().unwrap().to_string(), r["stockQuantity"].as_i64().unwrap())).collect::<Vec<_>>();
+        let of = |all: &[(&str, i64)]| all.iter().map(|(n, s)| (n.to_string(), *s)).collect::<Vec<_>>();
+        let o = resend(&b, &m, id).unwrap();
+        assert_eq!((rows(&o), &o["stockQuantity"]), (of(&[("베이지", 2), ("그린", 7)]), &json!(9)));
+        assert_eq!(o["detailAttribute"]["optionInfo"]["optionCombinationGroupNames"]["optionGroupName1"], "컬러 선택");
+        rewrite(&b, id, |body| body["options"].as_array_mut().unwrap().push(json!({ "name": "카키", "extra": 0, "stock": 1 })));
+        assert_eq!(rows(&resend(&b, &m, id).unwrap()), of(&[("베이지", 2), ("카키", 1), ("그린", 7)]));
+        rewrite(&b, id, |body| body["options"] = json!([{ "name": "카키", "extra": 0, "stock": 1 }]));
+        assert_eq!(rows(&resend(&b, &m, id).unwrap()), of(&[("카키", 1), ("그린", 7)]));
+        rewrite(&b, id, |body| {
+            body["option_name2"] = json!("사이즈");
+            body["options"] = json!([{ "name": "카키", "name2": "S", "extra": 0, "stock": 1 }]);
+        });
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_options"), "the green one is only at the store");
+    }
+
+    #[test]
+    fn a_name_matched_to_the_store_keeps_what_sold_there() {
+        let (b, m, id) = at_naver(combined(&[("샌드", "", 1), ("그레이", "", 3)]));
+        rewrite(&b, id, |body| body["options"][0]["extra"] = json!(500));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.option_gone"));
+        rewrite(&b, id, |body| body["options"][0]["name"] = json!("샌드"));
+        let row = resend(&b, &m, id).unwrap()["detailAttribute"]["optionInfo"]["optionCombinations"][0].clone();
+        assert_eq!((&row["id"], &row["price"], &row["stockQuantity"]), (&json!(1), &json!(500), &json!(1)));
+    }
+
+    #[test]
+    fn one_name_told_apart_goes_as_two() {
+        for old in [true, false] {
+            let (b, m) = bench();
+            let id = product(&b);
+            rewrite(&b, id, |body| body["options"] = json!([{ "name": "빨강 / S", "extra": 0, "stock": 5 }]));
+            b.call("reg.send", json!({ "id": id, "store": 1 }));
+            lock(&m).naver_product.as_mut().unwrap()["originProduct"]["detailAttribute"]["optionInfo"] = combined(&[("빨강 / S", "", 2)]);
+            if old {
+                b.sql("UPDATE listings SET sent = '{\"\":[18900,0],\"빨강 / S\":[0,5]}'");
+            }
+            rewrite(&b, id, |body| body["options"] = json!([{ "name": "빨강", "name2": "S", "extra": 0, "stock": 5 }, { "name": "파랑", "name2": "S", "extra": 0, "stock": 4 }]));
+            let info = resend(&b, &m, id).unwrap()["detailAttribute"]["optionInfo"].clone();
+            let rows: Vec<_> = info["optionCombinations"].as_array().unwrap().iter().map(|r| (r["optionName1"].clone(), r["optionName2"].clone(), r["stockQuantity"].clone())).collect();
+            assert_eq!(rows, [(json!("빨강"), json!("S"), json!(2)), (json!("파랑"), json!("S"), json!(4))]);
+            assert_eq!(info["optionCombinationGroupNames"].as_object().unwrap().len(), 2);
+        }
+    }
+
+    #[test]
+    fn a_stock_changed_here_reaches_every_form_of_options() {
+        let bring = |info: Value, options: Value| {
+            let (b, m) = bench();
+            let id = product(&b);
+            let mut p = b.call("reg.get", json!({ "id": id }));
+            p["body"]["options"] = options;
+            p["body"]["stock"] = json!(40);
+            lock(&m).naver_product = Some(json!({ "originProduct": { "salePrice": 18900, "stockQuantity": 40, "detailAttribute": { "optionInfo": info } } }));
+            let id = b.call("reg.save", json!({ "name": "티셔츠", "body": p["body"], "listed": { "store": 1, "market_no": "11", "shop_no": "22" } }))["id"].as_i64().unwrap();
+            (b, m, id)
+        };
+        let simple = || json!({ "optionSimple": [{ "groupName": "색상", "name": "화이트", "usable": true }, { "groupName": "색상", "name": "블랙", "usable": true }] });
+        // As 0.1.2 brought it: without its options.
+        let (b, m, id) = bring(simple(), json!([]));
+        rewrite(&b, id, |body| body["stock"] = json!(0));
+        assert_eq!(resend(&b, &m, id).unwrap()["stockQuantity"], 0);
+
+        let (b, m, id) = bring(simple(), json!([{ "name": "화이트", "stock": 40 }, { "name": "블랙", "stock": 40 }]));
+        rewrite(&b, id, |body| body["options"][0]["stock"] = json!(7));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_options"));
+        rewrite(&b, id, |body| body["options"][1]["stock"] = json!(7));
+        let o = resend(&b, &m, id).unwrap();
+        assert_eq!((&o["stockQuantity"], &o["detailAttribute"]["optionInfo"]), (&json!(7), &simple()));
+
+        let standard = json!({ "standardOptionGroups": [{ "groupName": "색상" }], "optionStandards": [{ "optionName1": "화이트", "stockQuantity": 6, "usable": true }] });
+        let (b, m, id) = bring(standard.clone(), json!([]));
+        rewrite(&b, id, |body| body["stock"] = json!(3));
+        assert_eq!(resend(&b, &m, id).unwrap_err(), user("error.store_stock"));
+        let (b, m, id) = bring(standard, json!([{ "name": "화이트", "stock": 6 }]));
+        rewrite(&b, id, |body| body["options"][0]["stock"] = json!(2));
+        let o = resend(&b, &m, id).unwrap();
+        assert_eq!((&o["stockQuantity"], &o["detailAttribute"]["optionInfo"]["optionStandards"][0]["stockQuantity"]), (&json!(2), &json!(2)));
+
+        // Two ways to choose, brought by 0.1.2 as one name, then told apart here.
+        let (b, m, id) = bring(combined(&[("화이트", "S", 3), ("화이트", "L", 4)]), json!([{ "name": "화이트 / S", "stock": 3 }, { "name": "화이트 / L", "stock": 4 }]));
+        b.sql("UPDATE listings SET sent = '{\"\":[18900,40],\"화이트 / S\":[0,3],\"화이트 / L\":[0,4]}'");
+        rewrite(&b, id, |body| body["options"] = json!([{ "name": "화이트", "name2": "S", "stock": 3 }, { "name": "화이트", "name2": "L", "stock": 9 }, { "name": "블랙", "name2": "S", "stock": 1 }]));
+        let rows = resend(&b, &m, id).unwrap()["detailAttribute"]["optionInfo"]["optionCombinations"].clone();
+        assert_eq!((&rows[0]["stockQuantity"], &rows[1]["stockQuantity"], &rows[1]["id"], &rows[2]["optionName1"]), (&json!(3), &json!(9), &json!(2), &json!("블랙")));
+    }
+
+    #[test]
+    fn search_words_from_the_store_stay() {
+        let (b, m, id) = at_naver(Value::Null);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["detailAttribute"]["seoInfo"] = json!({ "sellerTags": [{ "text": "하나", "code": 1 }, { "text": "둘" }] });
+        lock(&m).coupang_product.as_mut().unwrap()["items"][0]["searchTags"] = json!(["하나"]);
+        let words = |b: &Bench, tags: Value| {
+            rewrite(b, id, |body| body["tags"] = tags);
+            b.call("reg.send", json!({ "id": id, "store": 2 }));
+            (resend(b, &m, id).unwrap()["detailAttribute"]["seoInfo"]["sellerTags"].clone(), lock(&m).body("marketplace/seller-products")["items"][0]["searchTags"].clone())
+        };
+        assert_eq!(words(&b, json!(["셋"])), (json!([{ "text": "셋" }, { "text": "하나", "code": 1 }, { "text": "둘" }]), json!(["셋", "하나"])));
+        assert_eq!(words(&b, json!([])), (json!([{ "text": "하나", "code": 1 }, { "text": "둘" }]), json!(["하나"])));
+    }
+
+    #[test]
+    fn a_certificate_is_never_left_out_quietly() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("v1/categories/500", 500, json!({})));
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 }))["ok"], false);
+        assert_eq!((state(&b, id, 1)["state"].clone(), lock(&m).count("POST external/v2/products")), (json!("bad"), 0));
+        lock(&m).certs = json!([{ "certificationType": "KC_CHILD", "name": "어린이제품", "dataType": "CODE" }]);
+        let cert = |answer: Value| {
+            rewrite(&b, id, |body| body["certs"] = answer);
+            b.call("reg.send", json!({ "id": id, "store": 2 }));
+            lock(&m).body("marketplace/seller-products")["items"][0]["certifications"][0]["certificationType"].clone()
+        };
+        assert_eq!(cert(json!({ "coupang": { "kind": "KC_CHILD", "code": "WRONG" } })), "KC_CHILD");
+        assert_eq!(cert(json!({})), "KC_CHILD", "not answered here");
+        assert_eq!(cert(json!({ "coupang": { "kind": "none" } })), "NOT_REQUIRED");
+    }
+
+    #[test]
+    fn reads_coupang_as_its_documents_write() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("/seller-products", 200, json!({ "code": "ERROR", "message": "[]. 유효하지 않은 구매 옵션이 있어요.", "data": null, "details": "길게", "errorItems": [{ "itemAttributes": [{ "attributeTypeName": "총 수량", "message": "필수예요." }] }, { "itemAttributes": [{ "attributeTypeName": "총 수량", "message": "필수예요." }] }] })));
+        lock(&m).next.insert(0, ("external-vendor-sku-codes", 400, json!({ "code": "ERROR", "message": "not found" })));
+        let r = b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!((&r["trouble"]["code"], &r["trouble"]["words"]), (&json!("refused"), &json!("유효하지 않은 구매 옵션이 있어요. 총 수량: 필수예요.")));
+        lock(&m).next.push(("external-vendor-sku-codes", 400, json!({ "code": "ERROR", "message": "not found" })));
+        lock(&m).next.push(("/seller-products", 200, json!({ "code": "200", "message": "", "data": { "code": "SUCCESS", "message": "", "data": 33 } })));
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 2 }))["state"], "wait");
+        lock(&m).coupang_product = Some(json!({ "items": [] }));
+        let brand = || {
+            b.call("reg.send", json!({ "id": id, "store": 2 }));
+            lock(&m).body("marketplace/seller-products")["brand"].clone()
+        };
+        assert_eq!(brand(), "GENERIC");
+        lock(&m).coupang_product.as_mut().unwrap()["brand"] = json!("모모");
+        assert_eq!(brand(), "모모");
+    }
+
+    #[test]
+    fn reads_the_numbers_an_older_version_kept() {
+        let old: crate::reg::Numbers = serde_json::from_str(r#"{"":[18900,0],"그레이":[1000,3]}"#).unwrap();
+        assert_eq!((old.price(""), old.stock("그레이"), old.tags.len()), (Some(18900), Some(3), 0));
+        assert_eq!(serde_json::to_value(&old).unwrap(), json!({ "": [18900, 0], "그레이": [1000, 3] }));
+    }
+
+    #[test]
+    fn brings_every_form_of_naver_options() {
+        let (b, m) = bench();
+        let bring = |info: Value, more: Value| {
+            let mut detail = json!({ "optionInfo": info });
+            detail.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            lock(&m).naver_product = Some(json!({ "originProduct": { "name": "티셔츠", "salePrice": 10000, "stockQuantity": 40, "detailAttribute": detail } }));
+            b.call("reg.naver_item", json!({ "store": 1, "no": "11" }))
+        };
+        let two = bring(
+            json!({ "optionCombinationGroupNames": { "optionGroupName1": "색상", "optionGroupName2": "사이즈" }, "optionCombinations": [{ "optionName1": "화이트", "optionName2": "S", "price": 500, "stockQuantity": 3, "usable": true }], "optionCustom": [{ "groupName": "각인", "usable": true }] }),
+            json!({ "supplementProductInfo": { "supplementProducts": [{ "name": "끈", "usable": true }] }, "seoInfo": { "sellerTags": [{ "text": "반팔" }] } }),
+        );
+        assert_eq!((&two["option_name"], &two["option_name2"]), (&json!("색상"), &json!("사이즈")));
+        assert_eq!(two["options"], json!([{ "name": "화이트", "name2": "S", "extra": 500, "stock": 3 }]));
+        assert_eq!((&two["left_out"], &two["tags"]), (&json!(["extra", "text"]), &json!(["반팔"])));
+        let simple = bring(json!({ "optionSimple": [{ "groupName": "색상", "name": "화이트", "usable": true }, { "groupName": "색상", "name": "블랙", "usable": true }, { "groupName": "사이즈", "name": "S", "usable": true }, { "groupName": "사이즈", "name": "L", "usable": true }] }), json!({}));
+        assert_eq!((simple["options"].as_array().unwrap().len(), &simple["options"][1], &simple["left_out"]), (4, &json!({ "name": "화이트", "name2": "L", "extra": 0, "stock": 40 }), &json!(["stock"])));
+        let standard = bring(json!({ "standardOptionGroups": [{ "groupName": "색상" }], "optionStandards": [{ "optionName1": "화이트", "stockQuantity": 6, "usable": true }] }), json!({}));
+        assert_eq!((&standard["option_name"], &standard["options"]), (&json!("색상"), &json!([{ "name": "화이트", "name2": "", "extra": 0, "stock": 6 }])));
+    }
+
+    #[test]
+    fn naver_wants_an_option_at_the_plain_price() {
+        let (b, m) = bench();
+        let id = product(&b);
+        rewrite(&b, id, |body| body["options"][0]["stock"] = json!(0));
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.need_base_option"));
+        rewrite(&b, id, |body| body["options"][1]["name"] = json!("베이지"));
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.need_option"));
+        assert!(lock(&m).sent.is_empty());
+    }
+
+    #[test]
+    fn asks_for_certificates_and_sends_them() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).category = json!({ "id": "500", "exceptionalCategories": ["KC_CERTIFICATION", "CHILD_CERTIFICATION"], "certificationInfos": [{ "id": 1, "name": "어린이제품 안전인증", "kindTypes": ["CHILD_CERTIFICATION"] }] });
+        lock(&m).certs = json!([{ "certificationType": "NOT_REQUIRED", "name": "인증대상아님", "dataType": "NONE" }, { "certificationType": "KC_CHILD", "name": "어린이제품", "dataType": "CODE", "required": "MANDATORY" }]);
+        let certs = b.call("reg.asks", json!({ "id": id, "store": 1 }))["certs"].clone();
+        assert_eq!((&certs[0]["known"], &certs[1]["known"][0]["id"]), (&json!([]), &json!("1")));
+        let kc = b.call("reg.asks", json!({ "id": id, "store": 2 }))["certs"].clone();
+        assert_eq!(kc, json!([{ "kind": "coupang", "must": true, "known": [{ "id": "KC_CHILD", "name": "어린이제품", "code": true }] }]));
+        for store in [1, 2] {
+            assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": store })).unwrap_err(), user("error.need_cert"));
+        }
+        rewrite(&b, id, |body| body["certs"] = json!({ "KC_CERTIFICATION": { "kind": "none" }, "CHILD_CERTIFICATION": { "kind": "1", "code": " CB1 " }, "coupang": { "kind": "KC_CHILD", "code": "CB1" } }));
+        for store in [1, 2] {
+            assert_eq!(b.call("reg.send", json!({ "id": id, "store": store }))["ok"], true);
+        }
+        let detail = lock(&m).body("external/v2/products")["originProduct"]["detailAttribute"].clone();
+        assert_eq!(detail["certificationTargetExcludeContent"], json!({ "kcCertifiedProductExclusionYn": "TRUE", "childCertifiedProductExclusionYn": false }));
+        assert_eq!(detail["productCertificationInfos"], json!([{ "certificationInfoId": 1, "certificationKindType": "CHILD_CERTIFICATION", "certificationNumber": "CB1" }]));
+        assert_eq!(detail["naverShoppingSearchInfo"]["modelName"], "캔버스 빨래 바구니");
+        assert_eq!(lock(&m).body("marketplace/seller-products")["items"][0]["certifications"], json!([{ "certificationType": "KC_CHILD", "certificationCode": "CB1" }]));
     }
 
     #[test]
@@ -733,7 +1072,7 @@ mod work {
         assert_eq!(b.call("stores.connect", other)["ok"], true);
         b.call("sell.collect", json!({}));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
+        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["stores"][0]["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
     }
 
     #[test]
@@ -959,9 +1298,9 @@ mod work {
         b.call("sell.goods_save", json!({ "id": cup, "supplier": "머그상사", "cost": 4000, "ship_cost": 3000 }));
         b.call("sell.ads_daily", json!({ "store": 1, "amount": 0 }));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!(p["stores"][0], json!({ "id": 1, "market": "naver", "name": p["stores"][0]["name"], "gone": false, "sales": 20000, "fee": 1000, "goods": 8000, "ship": 0, "ads": 0, "left": 11000 }));
+        assert_eq!(p["stores"][0], json!({ "id": 1, "market": "naver", "name": p["stores"][0]["name"], "gone": false, "sales": 20000, "fee": 1000, "goods": 8000, "ship": 0, "ads": 0, "left": 11000, "unknown": 0, "guessed": false }));
         // Coupang does not tell its fee with the order: 11% is a guess, and is said to be one.
-        assert_eq!((&p["stores"][1]["fee"], &p["guessed"], &p["unknown"]), (&json!(4180), &json!(["coupang"]), &json!(1)));
+        assert_eq!((&p["stores"][1]["fee"], &p["stores"][1]["guessed"], &p["stores"][1]["unknown"]), (&json!(4180), &json!(true), &json!(1)));
         assert_eq!((&p["items"][0]["qty"], p["items"].as_array().unwrap().len()), (&json!(2), 2));
     }
 

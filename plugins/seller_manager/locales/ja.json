@@ -42,7 +42,8 @@
     "more": "もっと見る",
     "prev": "前へ",
     "next": "次へ",
-    "no_drop": "この画面にはファイルをドロップできません。"
+    "no_drop": "この画面にはファイルをドロップできません。",
+    "day_unit": "日"
   },
   "stores": {
     "add": "ストアを追加",
@@ -253,7 +254,12 @@
     "no_ads": "日付と広告費が見つかりませんでした。",
     "need_courier": "配送会社を選んでください。",
     "need_tracking": "送り状番号を確認してください。",
-    "order_moved": "この注文はもう待ちの状態ではありません。"
+    "order_moved": "この注文はもう待ちの状態ではありません。",
+    "need_base_option": "NAVER に出品するには、追加金額 0 で在庫のあるオプションが 1 つ必要です。",
+    "need_cert": "マーケットが求める認証の項目を入力してください。",
+    "store_options": "ストアのオプションと構成が違うため、ここで変更したオプションは送信できません。オプションはストアで変更してください。ここでの変更を元に戻すと、残りは送信できます。",
+    "option_gone": "ここで変更したオプションがストアにありません。ストアで名前が変更されたか、削除されています。ここでも同じ名前にするか、削除してください。",
+    "store_stock": "ストアにオプション別の在庫があるため、ここに入力した在庫は送信できません。在庫はストアで変更してください。ここの在庫を元に戻すと、残りは送信できます。"
   },
   "sell": {
     "one_box": "Coupang では一箱のため、まとめて選びます",
@@ -360,6 +366,8 @@
     "ads_done": "{store} の{from}から{to}までの広告費 {amount}を入れました",
     "ads_whose": "どのストアのレポートか選んでください",
     "ads_none": "Coupang をつなぐと広告レポートを追加できます。",
+    "look_at": "表示するストア",
+    "all_stores": "すべて",
     "gone": "接続解除済み",
     "naver_ads": "{store} の 1 日あたり広告費",
     "naver_ads_none": "まだ計算に含めていません",
@@ -394,7 +402,19 @@
     "search": "カテゴリー名で検索",
     "no_hits": "その名前のカテゴリーはありません。",
     "asks_failed": "Coupang が求める項目を読み取れませんでした",
-    "unit": "単位：{units}"
+    "unit": "単位：{units}",
+    "option_same": "重複しないオプション名",
+    "base_option": "追加金額なしのオプション",
+    "base_option_note": "NAVER では、追加金額が 0 で在庫のあるオプションが 1 つ以上必要です。",
+    "ship_days": "Coupang の出荷までの日数",
+    "cert_coupang": "認証",
+    "cert_KC_CERTIFICATION": "KC 認証",
+    "cert_CHILD_CERTIFICATION": "子ども用製品の認証",
+    "cert_GREEN_PRODUCTS": "環境配慮の認証",
+    "cert_CHEMICAL_CERTIFICATION": "生活化学製品の届出・承認",
+    "cert_none": "対象外です",
+    "cert_code": "認証番号",
+    "cert_note": "製品、箱、または認証書に記載されています。"
   },
   "move": {
     "partly": "Coupang の商品をすべて確認できませんでした",
@@ -424,7 +444,10 @@
     "send": "Coupang に{n, plural, other {#}}件出品",
     "sending": "Coupang に出品中",
     "sent": "Coupang に{n, plural, other {#}}件出品しました",
-    "stays": "NAVER に出品した商品はそのまま残ります。Coupang が承認すると通知でお知らせします。"
+    "stays": "NAVER に出品した商品はそのまま残ります。Coupang が承認すると通知でお知らせします。",
+    "out_extra": "追加商品は移行されません",
+    "out_text": "購入者が入力するオプションは移行されません",
+    "out_stock": "NAVER にオプション別の在庫がないため、各オプションに商品全体の在庫を入れました"
   },
   "page": {
     "unread": "この写真の文字を読み取れませんでした。",
@@ -632,7 +655,27 @@
     "swap_go": "{n, plural, =0 {差し替えるストアを選んでください} other {ストア # 件で差し替え}}",
     "swapping": "差し替え中",
     "swapped": "詳細ページを送信しました",
-    "only_page": "詳細ページだけが替わり、価格、オプション、在庫は変わりません"
+    "only_page": "詳細ページだけが替わり、価格、オプション、在庫は変わりません",
+    "option_title2": "2 つ目の基準（任意）",
+    "option_title2_eg": "例: サイズ",
+    "option_values": "選べる値（カンマ区切り）",
+    "option_values_eg": "ホワイト, ブラック",
+    "option_values2_eg": "S, M, L",
+    "option_one": "1 行追加",
+    "mix": "オプションを {n, plural, other {#}} 件作成",
+    "mix_none": "オプションを作成",
+    "mix_title": "オプションを作り直しますか？",
+    "mix_body": "入力した値にないオプション {n, plural, other {#}} 件が一覧から消えます。",
+    "mix_go": "作り直す",
+    "tags": "検索キーワード",
+    "tags_eg": "ランドリーバスケット, 収納",
+    "tags_ai": "AI で提案",
+    "tags_finding": "検索中",
+    "tags_note": "カンマ区切りで {n} 件まで。空白と記号は送信時に取り除かれます。",
+    "tags_full": "すでに {n} 件あります。1 つ削除してください。",
+    "far_title": "NAVER に拒否される可能性のあるオプション金額があります",
+    "far_note": "販売価格に対して追加金額が大きすぎます: {names}。このまま送信もできます。",
+    "mix_first": "入力したオプションから先に一覧を作成してください。"
   },
   "courier": {
     "cj": "CJ Logistics",

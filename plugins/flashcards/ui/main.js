@@ -16,6 +16,7 @@ function draw() {
   drawTop()
   SCREENS[U.view].draw()
   refocus(key)
+  tellPlace()
 }
 function drawBanner() {
   put('banner', S.sample && U.view !== 'study' && h('div', { class: 'banner' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' })))
@@ -50,6 +51,31 @@ async function clearSample() {
     if (U.view === 'deck' && !(await call('state')).decks.some((d) => d.id === U.deck)) await go('decks')
   })
 }
+
+// ---------- where the person is, for the back and forward of the app ----------
+const BATCH = ['today/study', 'today/result']
+function placeOf() {
+  const deck = `decks/${U.deck}`
+  return { study: BATCH[0], result: BATCH[1], deck, make: `${U.from === 'deck' ? deck : U.from}/make` }[U.view] ?? U.view
+}
+function tellPlace() {
+  const at = placeOf()
+  // The questions of a batch and its result are one step: going back to a batch that is over would only lead to the result again.
+  markPlace(at, BATCH.includes(at) && BATCH.includes(PLACE.at))
+}
+onPlace((at) => {
+  // Like the button that stops: not while an answer is on its way.
+  if (sending) return markPlace(placeOf())
+  if (G) closeDialog()
+  const [tab, id] = at.split('/'), last = at.split('/').at(-1), deck = tab === 'decks' && Number(id) || null
+  U.tab = TABS.includes(tab) ? tab : 'today'
+  U.deck = deck ?? U.deck
+  U.from = deck ? 'deck' : U.tab
+  const to = last === 'make' || BATCH.includes(at) ? last : deck ? 'deck' : U.tab
+  if (S) return go(to).then(tellPlace)
+  U.view = to
+  SCREENS[to].open?.()
+})
 
 // ---------- the state ----------
 /** False when nothing could be read. */
@@ -138,8 +164,10 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
+    placeFrom(m)
     load()
   }
+  if (m.kind === 'route') placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }

@@ -1,8 +1,8 @@
 // What is on the screen now, and the messages of the app.
 /** What the server says. */
 let S = null
-/** What only the screen knows. `day` is null while today is shown. */
-const U = { tab: 'today', day: null, pop: null, why: null, open: new Set(), flash: new Set(), cheer: null, active: true, seen: false }
+/** What only the screen knows. `day` is null while today is shown, and `habit` is the one to open when it is read for the first time. */
+const U = { tab: 'today', day: null, pop: null, why: null, open: new Set(), flash: new Set(), cheer: null, habit: null, active: true, seen: false }
 let turn = 0
 
 const TABS = { today: drawToday, week: drawWeek, look: drawLook }
@@ -25,6 +25,7 @@ function draw() {
   first ? byId('view').removeAttribute('role') : byId('view').setAttribute('role', 'tabpanel')
   first ? byId('view').removeAttribute('aria-labelledby') : byId('view').setAttribute('aria-labelledby', `tab-${U.tab}`)
   byId('app').hidden = false
+  tellPlace()
 }
 function redraw() { draw(); drawPanel() }
 function showTab(name) {
@@ -35,6 +36,33 @@ function showTab(name) {
   draw()
   loadTab().catch(sayError)
 }
+/** A tab, and the habit that is open over it. The forms and the window of one day are dialogs. */
+function placeOf() {
+  const tab = S.active ? U.tab : 'today', open = LAYERS.find((layer) => layer.habit)
+  return open ? `${tab}/habit-${open.habit}` : tab
+}
+let leading = 0
+/** Told wherever something is drawn, but not of what is passed on the way to where the app leads. */
+function tellPlace() { if (!leading) markPlace(placeOf()) }
+onPlace(async (at) => {
+  const [tab, over] = at.split('/'), to = Object.hasOwn(TABS, tab) ? tab : 'today', habit = Number(/^habit-(\d+)$/.exec(over)?.[1]) || null
+  if (!S) return void Object.assign(U, { tab: to, habit })
+  leading++
+  shutPop()
+  // One after another, as Escape does it, down to the habit that is asked for.
+  while (LAYERS.length && topLayer().habit !== habit) {
+    const top = topLayer()
+    await closeLayer()
+    if (topLayer() === top) break
+  }
+  if (!LAYERS.length || topLayer().habit === habit) {
+    if (U.tab !== to) showTab(to)
+    if (!LAYERS.length) openKnown(habit)
+  }
+  leading--
+  tellPlace()
+})
+const openKnown = (id) => { if (habitOf(id) || S.archived.some((x) => x.id === id)) openHabit(id) }
 function tabKeys(e) {
   const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
   if (!by) return
@@ -74,7 +102,7 @@ async function clearSample() {
 
 /** Reads what is saved. An answer that a newer question has overtaken is dropped. */
 async function load() {
-  const mine = ++turn
+  const mine = ++turn, first = !S
   let s
   try { s = await call('state', U.day ? { day: U.day } : {}) } catch (e) { return S ? sayError(e) : failed(e) }
   if (mine !== turn) return
@@ -82,6 +110,7 @@ async function load() {
   if (U.day === S.today) U.day = null
   if (U.why && S.day !== U.why.day) U.why = null
   syncText(s.text, mine)
+  if (first) openKnown(U.habit)
   redraw()
   await loadTab().catch(sayError)
 }
@@ -149,6 +178,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 // WebKit does not focus a pressed button, and a panel has to know where to go back to.
 addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }) }, true)

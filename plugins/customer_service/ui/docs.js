@@ -311,6 +311,17 @@ const docs = (() => {
       body: S.tab === 'ask' ? viewAsk() : viewKms(),
     }
   }
+  /** The question that is open, as the end of the tab's place. */
+  const place = () => [S.tab === 'ask' && itemPlace('question', S.answer?.id)]
+  /** Opens what a place of the tab on the screen names. */
+  async function lead(parts) {
+    if (S.tab !== 'ask') return
+    const id = itemIn(parts, 'question')
+    if (id && id !== S.answer?.id) await openQuestion(id)
+    if (!S.answer || id === S.answer.id) return
+    if (S.q === S.answer.question) S.q = ''
+    S.answer = S.sel = null
+  }
   function escape() {
     if (!S.pick) return
     S.pick = null
@@ -318,5 +329,5 @@ const docs = (() => {
   }
   const busy = () => S.ov?.index.running || S.ov?.scopes.some((s) => s.status === 'indexing' || s.status === 'pending') || S.kms?.job?.running
   const editing = () => Object.keys(S.edit).length > 0
-  return { S, view, open, refresh, ask, answerBody, useFiles, escape, busy, editing }
+  return { S, view, open, refresh, ask, answerBody, useFiles, escape, busy, editing, place, lead }
 })()

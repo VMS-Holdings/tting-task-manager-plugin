@@ -467,6 +467,7 @@ const data = (() => {
     S.fixing = {}
     try {
       const p = await call('ai_property', { id })
+      if (S.aiSel !== id) return
       S.aiDraft = JSON.parse(JSON.stringify(p.draft || p))
       S.aiDraft._view = p
       if (S.aiSel !== S.aiLimitFor) { S.aiLimit = 10; S.aiLimitFor = S.aiSel }
@@ -478,7 +479,7 @@ const data = (() => {
   }
   function viewAi() {
     const list = S.ov.ai_properties ?? []
-    if (!S.aiSel && !S.aiDraft && list.length) { setTimeout(() => loadAi(list[0].id), 0) }
+    if (!S.aiSel && !S.aiDraft && list.length) { setTimeout(() => { if (!S.aiSel && !S.aiDraft) loadAi(list[0].id) }, 0) }
     const left = h('div', {},
       list.length ? h('div', { class: 'list' }, list.map((p) => h('button', { class: 'li' + (S.aiSel === p.id ? ' sel' : ''), type: 'button', onclick: () => loadAi(p.id) },
         h('span', { class: 'grow ellipsis' }, p.name), p.pending ? badge(t('ui.pending'), 'accent') : p.running ? badge(t('ui.running'), 'warn') : h('span', { class: 'meta' }, p.object_name))))
@@ -913,10 +914,11 @@ const data = (() => {
   }
 
   // ---------- the tab ----------
+  let opening = null
   function open(k) {
     S.tab = k
     if (!S.ov) return
-    if (k === 'approvals') loadApprovals()
+    if (k === 'approvals') opening = loadApprovals()
     if (k === 'ai' && S.aiSel) loadAi(S.aiSel)
     if (k === 'metrics' && S.mDraft) previewMetric()
   }
@@ -940,6 +942,52 @@ const data = (() => {
         : S.adding && S.ov.sources.length ? drawer(S.editSource ? t('ui.edit_source') : t('ui.add_source'), closeSource, viewAddSource(), sourceButtons()) : null,
     }
   }
+  /** What is open on the tab, as the end of its place. */
+  function place() {
+    if (S.tab === 'sources') return [itemPlace('source', S.srcSel, S.ov?.sources)]
+    if (S.tab === 'ontology') return S.objEdit?.id === '' ? ['new'] : [itemPlace('object', S.objSel, objects()), S.objEdit && 'edit']
+    if (S.tab === 'ai') return [S.aiDraft?.id === '' ? 'new' : itemPlace('ai', S.aiSel, S.ov?.ai_properties)]
+    if (S.tab === 'metrics') return [S.mDraft?.id === '' ? 'new' : itemPlace('metric', S.mSel, S.ov?.metrics)]
+    if (S.tab === 'approvals') return [itemPlace('approval', S.apSel, S.apList)]
+    return []
+  }
+  /** Opens what a place of the tab on the screen names. A new one that is being written stays. */
+  async function lead(parts) {
+    const blank = parts.includes('new')
+    if (S.tab === 'sources') {
+      const id = itemOrFirst(itemIn(parts, 'source'), S.ov?.sources)
+      if (id !== S.srcSel) await selectSource(id)
+    }
+    if (S.tab === 'ontology') {
+      if (blank && S.ov?.sources.length) return S.objEdit?.id === '' ? null : startObject()
+      const id = itemOrFirst(itemIn(parts, 'object'), objects()), edit = parts.includes('edit')
+      if (id !== S.objSel || !edit) S.objEdit = null
+      S.objSel = id
+      if (edit && id && !S.objEdit) S.objEdit = structuredClone(objectById(id))
+    }
+    if (S.tab === 'ai') {
+      if (blank && objects().length) return S.aiDraft?.id === '' ? null : newAi()
+      const id = itemOrFirst(itemIn(parts, 'ai'), S.ov?.ai_properties)
+      if (id && id !== S.aiSel) await loadAi(id)
+      if (!id) S.aiDraft = null
+    }
+    if (S.tab === 'metrics') {
+      if (blank && objects().length) return S.mDraft?.id === '' ? null : newMetric()
+      const id = itemOrFirst(itemIn(parts, 'metric'), S.ov?.metrics)
+      if (id && id !== S.mSel) selectMetric(id)
+      if (!id) S.mDraft = null
+    }
+    if (S.tab === 'approvals') {
+      const id = itemIn(parts, 'approval')
+      await (opening ?? loadApprovals())
+      if (id && !S.apList.some((a) => a.id === id)) {
+        const all = await call('approvals').catch(() => null)
+        S.apStatus = all?.approvals.find((a) => a.id === id)?.status ?? S.apStatus
+        await loadApprovals()
+      }
+      S.apSel = itemOrFirst(id, S.apList)
+    }
+  }
   function escape() {
     if (S.drawer) S.drawer = null
     else if (S.adding) return closeSource()
@@ -947,5 +995,5 @@ const data = (() => {
     render()
   }
   const busy = () => S.ov?.jobs?.length || S.ov?.sources.some((s) => s.status === 'syncing')
-  return { S, view, open, refresh, escape, busy, useFile }
+  return { S, view, open, refresh, escape, closeSource, busy, useFile, place, lead }
 })()

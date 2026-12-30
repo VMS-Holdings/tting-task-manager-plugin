@@ -2,7 +2,7 @@
 function openHabit(id) {
   let data = null, month = null, asked = 0, gone = false
   const layer = {
-    cls: 'sheet wide',
+    cls: 'sheet wide', habit: id,
     draw() {
       if (gone) return { title: t('detail.gone'), body: [h('p', {}, t('detail.gone'))] }
       if (!data) return { title: habitOf(id)?.name ?? t('common.loading'), body: [h('p', { class: 'none-yet' }, spin(), ' ', t('common.loading'))] }

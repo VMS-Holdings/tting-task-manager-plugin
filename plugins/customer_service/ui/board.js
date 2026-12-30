@@ -241,11 +241,16 @@ const board = (() => {
     if (metric && metricOf(metric)) S.an.metric = metricOf(metric).id
     app.open('why', 'analysis')
   }
+  let reads = 0
   async function loadBoard() {
     const d = current()
     if (!d) return
+    const mine = ++reads
     S.boardBusy = true
-    try { S.board = await call('board', { id: d.id, ...periodArgs() }) } catch (e) { S.board = { error: e.message, panels: {} } }
+    const got = await call('board', { id: d.id, ...periodArgs() }).catch((e) => ({ error: e.message, panels: {} }))
+    // Another dashboard or period was asked for since.
+    if (mine !== reads) return
+    S.board = got
     S.boardBusy = false
     render()
   }
@@ -262,7 +267,11 @@ const board = (() => {
       const i = S.ov.dashboards.findIndex((x) => x.id === r.dashboard.id)
       if (i >= 0) S.ov.dashboards[i] = r.dashboard
       return r.dashboard
-    } catch (e) { toast(errorText(e)) }
+    } catch (e) {
+      toast(errorText(e))
+      // Deleted elsewhere: there is nothing left to edit.
+      if (e.message === 'error.not_found') { S.edit = false; refresh() }
+    }
   }
 
   function openPop(kind, e, extra = {}) {
@@ -321,8 +330,11 @@ const board = (() => {
     const versus = S.period.compare === 'none' ? null : h('span', { class: 'meta' }, S.board?.cmp ? t('ui.versus', { range: rangeText(S.board.cmp) }) : t('compare.' + S.period.compare))
     return [h('div', { class: 'sec' }, h('h2', {}, t('ui.metrics')), versus, names ? h('div', { class: 'r' }, names) : null), gridView(d, false)]
   }
-  function switchDash(id) {
-    if (S.edit) commitEdit()
+  let turn = 0
+  /** Shows this dashboard once what is being edited is saved. Of several picked in a row, the last one. */
+  async function switchDash(id) {
+    const mine = ++turn
+    if (S.edit && !(await saveEdit()) || mine !== turn) return
     S.dash = id
     S.board = null
     S.explain = null
@@ -331,6 +343,7 @@ const board = (() => {
     loadBoard()
   }
   async function newDashboard() {
+    if (S.edit && !(await saveEdit())) return
     try {
       const r = await call('new_dashboard', {})
       S.ov.dashboards.push(r.dashboard)
@@ -338,6 +351,7 @@ const board = (() => {
     } catch (e) { toast(errorText(e)) }
   }
   async function duplicateDash(id) {
+    if (S.edit && !(await saveEdit())) return
     try {
       const r = await call('duplicate_dashboard', { id })
       const i = S.ov.dashboards.findIndex((x) => x.id === id)
@@ -569,12 +583,10 @@ const board = (() => {
   function startEdit() { S.edit = true; S.draft = structuredClone(current()); S.undo = []; S.sel = null; S.pop = null; S.explain = null; render() }
   function pushUndo() { S.undo.push(structuredClone(S.draft)); if (S.undo.length > 50) S.undo.shift() }
   function undo() { const d = S.undo.pop(); if (d) { S.draft = d; render() } }
-  async function commitEdit() {
-    const saved = await saveDash(S.draft)
-    if (saved) S.draft = structuredClone(saved)
-  }
+  /** Saves what is being edited. When that fails the edit stays open, so nothing written is lost. */
+  const saveEdit = async () => !!(await saveDash(S.draft)) || !S.edit
   async function finishEdit() {
-    await commitEdit()
+    if (!(await saveEdit())) return
     S.edit = false; S.sel = null; S.pop = null; S.undo = []
     render(); loadBoard()
   }
@@ -831,6 +843,7 @@ const board = (() => {
     if (!r.data) loadRecords()
     else render()
   }
+  function pickObject(id) { Object.assign(R(), { object: id, groups: [[]], columns: null, sort: null, nl: null, view: null, data: null, offset: 0, dirty: false }); initRecords() }
   async function loadFields() {
     try { R().fields = await call('fields', { object: R().object }) } catch (e) { R().fields = { fields: [], object: R().object }; toast(errorText(e)) }
     render()
@@ -879,7 +892,7 @@ const board = (() => {
         : h('div', { class: 'meta', style: 'padding:6px 2px' }, t('ui.no_views')),
       r.view ? h('div', { class: 'stack mt12' }, btn('outline sm', t('ui.new_view'), newView), btn('ghost sm', t('ui.delete_view'), deleteView)) : null)
     const top = h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); applyNl() } },
-      select(r.object, S.ov.objects.map((o) => [o.id, o.name]), (v) => { r.object = v; r.groups = [[]]; r.columns = null; r.sort = null; r.nl = null; r.view = null; r.data = null; r.offset = 0; r.dirty = false; initRecords() }, { style: 'width:120px;flex:none', 'aria-label': t('ui.object') }),
+      select(r.object, S.ov.objects.map((o) => [o.id, o.name]), pickObject, { style: 'width:120px;flex:none', 'aria-label': t('ui.object') }),
       h('input', { class: 'grow', value: r.nlText, placeholder: t('ui.nl_filter'), oninput: (e) => { r.nlText = e.target.value }, 'aria-label': t('ui.nl_filter') }),
       btn('outline', r.nlBusy ? t('ui.applying') : t('ui.apply'), null, { type: 'submit', disabled: r.nlBusy }))
     const box = r.nl ? nlBox() : filterBox()
@@ -1175,6 +1188,35 @@ const board = (() => {
     try { const r = await call('export_panel_csv', { panel: { id: 'a', kind: 'trend', metric: A().metric, metrics: [], prop: '', x: 0, y: 0, w: 6, h: 5, opts: { chart: 'line', by: '' } }, ...periodArgs() }); exportedToast(r.export) } catch (e) { toast(errorText(e)) }
   }
 
+  // ---------- places ----------
+  /** What is open on the tab, as the end of its place. */
+  function place() {
+    if (S.tab === 'board') return [itemPlace('board', S.dash, S.ov?.dashboards), S.edit && 'edit']
+    if (S.tab === 'analysis') return [itemPlace('metric', S.an.metric, S.ov?.metrics)]
+    return [S.rec.view ? itemPlace('view', S.rec.view) : itemPlace('object', S.rec.object, S.ov?.objects)]
+  }
+  /** Opens what a place of the tab on the screen names. */
+  async function lead(parts) {
+    if (S.tab === 'board') {
+      const id = itemOrFirst(itemIn(parts, 'board'), S.ov?.dashboards), edit = parts.includes('edit')
+      turn++
+      // Editing ends as with its own button, which saves.
+      if (S.edit && !(edit && id === S.dash)) { await finishEdit(); if (S.edit) return }
+      if (id !== S.dash) await switchDash(id)
+      if (edit && !S.edit && current()) startEdit()
+    } else if (S.tab === 'analysis') {
+      const id = itemOrFirst(itemIn(parts, 'metric'), S.ov?.metrics)
+      if (id && id !== S.an.metric) { S.an.metric = id; loadAnalysis() }
+    } else {
+      const r = R(), view = itemIn(parts, 'view')
+      if (view && view === r.view) return
+      if (view && !r.views.length) await loadViews()
+      const v = r.views.find((x) => x.id === view), object = itemOrFirst(itemIn(parts, 'object'), S.ov?.objects)
+      if (v) openView(v)
+      else if (object && (r.view || r.object !== object)) pickObject(object)
+    }
+  }
+
   // ---------- Today view ----------
   async function loadToday() {
     try { S.today = await call('today') } catch (e) { S.today = { error: e.message, cards: [] } }
@@ -1232,5 +1274,5 @@ const board = (() => {
   }
   /** Things a timed refresh would throw away. */
   const editing = () => S.edit || S.pop
-  return { S, refresh, open, analyze, ask, askView, chart, chartBox, drawCharts, redrawAll, boardActions, noMetrics, viewBoard, viewWhy, viewExplain, viewToday, loadToday, periodBar, loadBoard, escape, editing }
+  return { S, refresh, open, analyze, ask, askView, chart, chartBox, drawCharts, redrawAll, boardActions, noMetrics, viewBoard, viewWhy, viewExplain, viewToday, loadToday, periodBar, loadBoard, escape, editing, place, lead }
 })()

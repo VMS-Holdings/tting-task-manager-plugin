@@ -1,0 +1,69 @@
+{
+  "icon": "file-check",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "detail",
+      "title": "$t:screens.detail.title",
+      "body": "$t:screens.detail.body"
+    },
+    {
+      "image": "review",
+      "title": "$t:screens.review.title",
+      "body": "$t:screens.review.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-add",
+      "title": "$t:steps.add.title",
+      "body": "$t:steps.add.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-renew",
+      "title": "$t:steps.renew.title",
+      "body": "$t:steps.renew.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.file.title",
+        "body": "$t:flow.from.file.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.dates.title"
+      },
+      {
+        "title": "$t:flow.work.clauses.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.book.title",
+        "body": "$t:flow.to.book.body"
+      },
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      }
+    ]
+  }
+}

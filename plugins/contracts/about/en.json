@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "home": {
+      "title": "Your contracts at a glance",
+      "body": "Contracts ending soon, renewals to process and contracts signed this month, all on one screen."
+    },
+    "detail": {
+      "title": "Every value with its source",
+      "body": "AI fills in the counterparty, amount and dates. Click a value to go to that sentence in the contract."
+    },
+    "review": {
+      "title": "Fix unfavorable clauses",
+      "body": "See why a clause is a problem and get new wording. Confirm it and it goes straight into the contract."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Upload contracts in “New contract”",
+      "body": "Add several PDF, Word or text files at once. You can also type one in."
+    },
+    "check": {
+      "title": "Check the values and click “Confirm contract”",
+      "body": "Fix anything wrong right there. Once confirmed, it appears in the calendar and alerts."
+    },
+    "renew": {
+      "title": "Renew or end contracts in “Renewals”",
+      "body": "Contracts with a deadline coming up gather here. The new end date is already worked out."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Contracts",
+        "body": "PDF, photo, Word and text files, or text you type"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find the counterparty, amount and dates"
+      },
+      "dates": {
+        "title": "Work out end dates and notice deadlines"
+      },
+      "clauses": {
+        "title": "Find unfavorable clauses and suggest wording"
+      }
+    },
+    "to": {
+      "book": {
+        "title": "Contract list and alerts",
+        "body": "Contracts are saved only on this computer"
+      },
+      "paper": {
+        "title": "Revised contract",
+        "body": "Download it as a Word or text file"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "Hola",
-  "description": "Escribe a quién quieres saludar y la IA prepara un saludo para cada persona. Los plugins nuevos se crean a partir de este ejemplo.",
+  "description": "Escribe a quién quieres saludar y la IA prepara un saludo para cada persona. Es un ejemplo para quienes crean plugins.",
   "menu": "Hola",
   "settings": {
     "greeting": "Saludo",
@@ -23,7 +23,8 @@
     "placeholder": "Lucía tiene un examen hoy y Mateo acaba de volver de viaje",
     "sent_to_ai": "Lo que escribes se envía a un modelo de IA para leerlo.",
     "read": "Crear saludos",
-    "reading": "Leyendo"
+    "reading": "Leyendo",
+    "stop": "Parar"
   },
   "check": {
     "title": "{n, plural, one {# saludo. Revísalo y guárdalo} other {# saludos. Revísalos y guárdalos}}",
@@ -32,9 +33,10 @@
     "name": "Nombre",
     "greeting": "Saludo",
     "not_written": "Este nombre no está en lo que escribiste",
-    "leave_out": "Quitar",
     "discard": "Descartar",
+    "discarded": "Saludos descartados",
     "save": "{n, plural, one {Guardar # saludo} other {Guardar # saludos}}",
+    "none": "Marca los saludos que quieras guardar.",
     "nobody": "En este texto no hay nadie a quien saludar."
   },
   "list": {
@@ -43,7 +45,8 @@
     "saved": "{n, plural, one {# saludo guardado} other {# saludos guardados}}",
     "deleted": "Saludo eliminado",
     "undo": "Deshacer",
-    "delete": "Eliminar el saludo a {name}"
+    "delete": "Eliminar el saludo a {name}",
+    "more": "Ver más"
   },
   "widget": {
     "title": "Últimos saludos",
@@ -52,21 +55,21 @@
   "sample": {
     "names": "Lucía|Mateo|Sofía|Hugo",
     "on": "Estás viendo saludos de ejemplo",
-    "clear": "Quitar ejemplo",
+    "clear": "Eliminar ejemplo",
     "load": "Rellenar con un ejemplo"
   },
   "card": {
     "delete": "Eliminar saludos",
-    "clear_sample": "Quitar los saludos de ejemplo",
+    "clear_sample": "Eliminar los saludos de ejemplo",
     "count": "Cantidad",
-    "which": "Cuáles",
-    "more": "{n} más"
+    "which": "Cuáles"
   },
   "error": {
     "nothing": "Escribe algo primero.",
     "too_long": "Es demasiado largo. Caben hasta 2000 caracteres.",
     "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "close": "Cerrar"
   }
 }

@@ -14,11 +14,14 @@ const btn = (text, onclick, cls = '', extra = {}) => h('button', { class: 'btn '
 const icoBtn = (icon, label, onclick, extra = {}) => h('button', { class: 'icon', type: 'button', 'aria-label': label, title: label, onclick, ...extra }, svg(icon))
 
 let sayTimer
-/** A line at the bottom of the screen, with one thing to do about it. */
-function say(text, { error = false, act = null, ms = 4000 } = {}) {
-  clearTimeout(sayTimer)
-  const close = () => put('say')
-  put('say', h('div', { class: 'said' + (error ? ' error' : '') }, h('span', {}, text), act && btn(act[0], () => { close(); act[1]() }, 'plain')))
-  sayTimer = setTimeout(close, ms)
+const unsay = () => { clearTimeout(sayTimer); put('say') }
+/** A line at the bottom of the screen. `act` is one thing to do about it, a text and what it does, and takes the line away itself.
+ * An error stays until the person closes it or goes on, and closing it leads back to where they were. */
+function say(text, { error = false, act = null } = {}) {
+  unsay()
+  const from = document.activeElement
+  put('say', h('div', { class: 'said' }, h('span', {}, text),
+    act && btn(...act), error && icoBtn('x', t('error.close'), () => { unsay(); from.focus() })))
+  if (!error) sayTimer = setTimeout(unsay, act ? 8000 : 4000)
 }
-const sayError = (e) => say(errorText(e), { error: true, ms: 6000 })
+const sayError = (e) => say(errorText(e), { error: true })

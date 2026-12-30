@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- You can stop waiting while AI reads, and go on writing.
+- Greetings you discard can be brought back right after.
+- A deleted greeting comes back with Undo also when another one was saved in between.
+- An error stays on the screen until you close it or go on.
+- The list shows whom each greeting is for, and a long greeting is shown whole while you check it.
+- The list shows 200 greetings at first, and older ones with Show more.
+- When the assistant wants to delete greetings, the card names every one of them, 20 at most.
+- The card on the desktop follows what you write, delete and undo in Hello.
+- With the keyboard, you stay where you were when you check, save, delete or undo.
+
 ## 0.5.2
 
 - The card on the desktop fills by itself when your greetings could not be read right after the app started, and keeps them when you change the language.

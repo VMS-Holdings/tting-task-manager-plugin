@@ -12,7 +12,7 @@ import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
-import { pieces, plan as schedule, planStep, shared, watched } from '../about/film.mjs'
+import { namedIn, pieces, plan as schedule, planStep, shared, watched } from '../about/film.mjs'
 import { filesOf, lastOf } from '../about/publish.mjs'
 import { inquiries } from '../about/inquiries.mjs'
 import { packagePlugin } from '../package.mjs'
@@ -382,6 +382,17 @@ test('video: a step does not repeat the presses the step before began with', () 
   assert.equal(p.parts[1].states[0].state, 1)
   assert.equal(p.parts[1].from, p.parts[0].from + p.parts[0].long)
   assert.ok(p.long > p.end)
+})
+
+test('video: the cursor goes to the button a title names, and the next step does not press it again', () => {
+  assert.deepEqual(namedIn('‘기록 넣기’에 글을 붙이고 ‘읽기’를 눌러요'), ['읽기', '기록 넣기'])
+  assert.deepEqual(namedIn('See at once which ship’s survey is due'), [])
+  assert.deepEqual(namedIn('Dans « Ajouter », cliquez sur « Lire »'), ['Lire', 'Ajouter'])
+  const one = filmed([{ ...pressed('point Read', 0), point: true, label: 'Read', states: [] }], 0)
+  const two = filmed([{ ...pressed('click #read', 1), label: 'Read' }, { states: [2] }, { ...pressed('click #save', 3), label: 'Save' }], 3)
+  const p = schedule([one, two], ['One', 'Two'])
+  assert.deepEqual(p.parts.map((x) => x.acts), [1, 1])
+  assert.equal(p.parts[1].states[0].state, 2, 'it begins with what was read')
 })
 
 test('video: a line breaks between words, and never inside the name of a button', () => {

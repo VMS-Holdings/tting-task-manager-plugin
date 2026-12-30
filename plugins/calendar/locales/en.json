@@ -102,12 +102,14 @@
     "class_timetable": "Timetable",
     "job_applications": "Job applications",
     "quotes_invoices": "Quotes and Invoices",
+    "content_calendar": "Content calendar",
     "count": "{n, plural, one {# date in this period} other {# dates in this period}}",
     "none": "Install it to see its dates",
     "failed": "Couldn’t be read",
     "retry": "Try again",
     "waiting": "Reading",
-    "partial": "Only some are shown because of the filter in Work notes"
+    "partial": "Only some are shown because of the filter in Work notes",
+    "partial_posts": "Only some posts are shown because there are too many"
   },
   "grid": {
     "more": "{n, plural, one {# more} other {# more}}",
@@ -196,7 +198,9 @@
     "fixed": "It can’t be changed here. Change it where it came from, and the calendar follows.",
     "prepare_title": "Prep: {title}",
     "apply": "{name} application due",
-    "owes": "{name} owes you"
+    "owes": "{name} owes you",
+    "draft": "Draft · {name}",
+    "untitled": "Post without text"
   },
   "write": {
     "title": "Add from text",

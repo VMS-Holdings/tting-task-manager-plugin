@@ -5,7 +5,7 @@ use crate::files::Upload;
 use crate::model::Cx;
 use crate::net::Reach;
 use crate::text::Texts;
-use crate::{ask, channels, db, feeds, files, ideas, import, notices, posts, sample, shelf, tools, undo, view, when};
+use crate::{ask, channels, db, feeds, files, ideas, import, notices, posts, sample, share, shelf, tools, undo, view, when};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -40,7 +40,7 @@ pub const METHODS: &[&str] = &[
     "channel.save", "channel.order", "channel.pause", "channel.shuffle", "channel.fit", "channel.lost", "channel.delete", "channel.empty", "times.tips",
     "file.begin", "file.piece", "file.end", "file.take", "file.read", "file.thumb", "file.thumbs", "file.replace", "file.save",
     "feeds", "feed.items", "feed.add", "feed.opml", "feed.refresh", "feed.delete", "feed.group", "feed.group_delete",
-    "ai.ideas", "ai.split", "ai.write", "ai.adapt", "ai.fill", "ai.tags", "plan.apply", "tags.apply", "import.read", "import.apply", "import.example",
+    "ai.ideas", "ai.split", "ai.write", "ai.adapt", "ai.fill", "ai.tags", "plan.apply", "tags.apply", "import.read", "import.apply", "import.example", "share.dates",
 ];
 
 impl App {
@@ -177,6 +177,7 @@ impl App {
             "post.get" => self.read(|cx| view::whole(cx, id)),
             "posts.older" => self.read(|cx| view::older(cx, args)),
             "posts.range" => self.read(|cx| view::range(cx, args)),
+            "share.dates" => self.read(|cx| share::dates(cx, args)),
             "channel.lost" => self.read(|cx| Ok(json!({ "posts": channels::split(cx, id, "")?.0.len() }))),
             "channel.save" if args["dry"] == true => self.preview(|cx| channels::call(cx, name, args)),
             "times.tips" => channels::tips(args),

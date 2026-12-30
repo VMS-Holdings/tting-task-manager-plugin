@@ -122,7 +122,7 @@ pub fn list(outside: bool) -> Vec<Value> {
     let what = if outside {
         "Only the user's own events: dates of other places can be read only inside the app."
     } else {
-        "The user's own events, and the dates of other places that are on: task deadlines, subscription payments, work notes, the class timetable, application deadlines and interviews, and invoices to be paid by clients."
+        "The user's own events, and the dates of other places that are on: task deadlines, subscription payments, work notes, the class timetable, application deadlines and interviews, invoices to be paid by clients, and posts of the content calendar that are still to go up (`place` is their channels)."
     };
     vec![
         json!({ "name": VIEW, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({

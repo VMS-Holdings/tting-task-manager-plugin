@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The Calendar plugin can show your scheduled posts and the drafts with a time. It gets the time, the title or the first 60 letters of the text, and the names of the services, not the full text, pictures, account names, ideas or the sample.
+
 ## 0.1.0
 
 - Collect ideas on a board, move them through your own stages, and turn them into posts.

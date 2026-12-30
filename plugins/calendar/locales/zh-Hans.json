@@ -102,12 +102,14 @@
     "class_timetable": "课程表",
     "job_applications": "求职申请",
     "quotes_invoices": "报价与请款",
+    "content_calendar": "内容日历",
     "count": "此期间有 {n, plural, other {# 个}}",
     "none": "安装后会显示在这里",
     "failed": "读取失败",
     "retry": "重试",
     "waiting": "正在读取",
-    "partial": "由于工作笔记中的筛选，仅显示部分内容"
+    "partial": "由于工作笔记中的筛选，仅显示部分内容",
+    "partial_posts": "内容太多，仅显示一部分"
   },
   "grid": {
     "more": "{n, plural, other {还有 # 个}}",
@@ -196,7 +198,9 @@
     "fixed": "这里无法修改。在原来的位置修改后，日历也会更新。",
     "prepare_title": "准备：{title}",
     "apply": "{name} 申请截止",
-    "owes": "{name} 应收款"
+    "owes": "{name} 应收款",
+    "draft": "草稿 · {name}",
+    "untitled": "无文字的内容"
   },
   "write": {
     "title": "从文字添加",

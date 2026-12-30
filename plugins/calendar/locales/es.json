@@ -104,12 +104,14 @@
     "class_timetable": "Clases",
     "job_applications": "Candidaturas",
     "quotes_invoices": "Presupuestos y facturas",
+    "content_calendar": "Calendario de contenido",
     "count": "{n, plural, one {# fecha} many {# fechas} other {# fechas}} en este periodo",
     "none": "Instalar para verlo aquí",
     "failed": "No se pudo leer",
     "retry": "Reintentar",
     "waiting": "Leyendo",
-    "partial": "Solo se ve una parte por el filtro de Notas de trabajo"
+    "partial": "Solo se ve una parte por el filtro de Notas de trabajo",
+    "partial_posts": "Hay demasiadas publicaciones y solo se ve una parte"
   },
   "grid": {
     "more": "{n, plural, one {# más} many {# más} other {# más}}",
@@ -203,7 +205,9 @@
     "fixed": "Aquí no se puede editar. Si la cambias en su sitio de origen, el calendario también cambia.",
     "prepare_title": "Preparar: {title}",
     "apply": "{name}: fin de plazo",
-    "owes": "{name}: por cobrar"
+    "owes": "{name}: por cobrar",
+    "draft": "Borrador · {name}",
+    "untitled": "Publicación sin texto"
   },
   "write": {
     "title": "Pegar texto",

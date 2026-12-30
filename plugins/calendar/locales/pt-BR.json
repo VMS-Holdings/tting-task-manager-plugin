@@ -104,12 +104,14 @@
     "class_timetable": "Aulas",
     "job_applications": "Candidaturas",
     "quotes_invoices": "Orçamentos e faturas",
+    "content_calendar": "Calendário de conteúdo",
     "count": "{n, plural, one {# data} many {# datas} other {# datas}} neste período",
     "none": "Instalar para ver aqui",
     "failed": "Não deu para ler",
     "retry": "Tentar de novo",
     "waiting": "Lendo",
-    "partial": "Só aparece uma parte por causa do filtro de Notas de trabalho"
+    "partial": "Só aparece uma parte por causa do filtro de Notas de trabalho",
+    "partial_posts": "Só aparece uma parte porque há publicações demais"
   },
   "grid": {
     "more": "{n, plural, one {mais #} many {mais #} other {mais #}}",
@@ -203,7 +205,9 @@
     "fixed": "Não dá para editar aqui. Se você mudar na fonte, o calendário também muda.",
     "prepare_title": "Preparar: {title}",
     "apply": "{name}: prazo final",
-    "owes": "{name}: a receber"
+    "owes": "{name}: a receber",
+    "draft": "Rascunho · {name}",
+    "untitled": "Publicação sem texto"
   },
   "write": {
     "title": "Colar texto",

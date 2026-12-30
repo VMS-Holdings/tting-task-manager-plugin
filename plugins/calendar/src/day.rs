@@ -1,9 +1,14 @@
 //! Days and times of this computer, as `YYYY-MM-DD` and `HH:MM`.
-use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub fn now() -> NaiveDateTime {
     Local::now().naive_local()
+}
+
+/// What the clock in `zone` shows at a moment given as RFC 3339.
+pub fn wall(moment: &str, zone: &impl TimeZone) -> Option<NaiveDateTime> {
+    Some(DateTime::parse_from_rfc3339(moment).ok()?.with_timezone(zone).naive_local())
 }
 
 /// The real clock, for telling how long something has run.

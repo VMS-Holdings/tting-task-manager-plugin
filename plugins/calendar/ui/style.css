@@ -34,6 +34,7 @@ button { cursor: pointer; }
 [data-from=class_timetable] { --c: var(--ansi-red, #c5221f); }
 [data-from=job_applications] { --c: var(--ansi-magenta, #8e3fb8); }
 [data-from=quotes_invoices] { --c: var(--ansi-green, #1e7b34); }
+[data-from=content_calendar] { --c: var(--app-rose, #d0577a); }
 
 /* Buttons and fields */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--input); border-radius: 8px; background: var(--panel); font-weight: 500; line-height: 1.3; }

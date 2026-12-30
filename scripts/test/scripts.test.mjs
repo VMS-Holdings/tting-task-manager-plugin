@@ -12,7 +12,7 @@ import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
-import { plan as schedule, planStep, shared, watched } from '../about/film.mjs'
+import { namedIn, pieces, plan as schedule, planStep, shared, watched } from '../about/film.mjs'
 import { filesOf, lastOf } from '../about/publish.mjs'
 import { inquiries } from '../about/inquiries.mjs'
 import { packagePlugin } from '../package.mjs'
@@ -382,6 +382,32 @@ test('video: a step does not repeat the presses the step before began with', () 
   assert.equal(p.parts[1].states[0].state, 1)
   assert.equal(p.parts[1].from, p.parts[0].from + p.parts[0].long)
   assert.ok(p.long > p.end)
+})
+
+test('video: the cursor goes to the button a title names, and the next step does not press it again', () => {
+  assert.deepEqual(namedIn('‘기록 넣기’에 글을 붙이고 ‘읽기’를 눌러요'), ['읽기', '기록 넣기'])
+  assert.deepEqual(namedIn('See at once which ship’s survey is due'), [])
+  assert.deepEqual(namedIn('Dans « Ajouter », cliquez sur « Lire »'), ['Lire', 'Ajouter'])
+  const one = filmed([{ ...pressed('point Read', 0), point: true, label: 'Read', states: [] }], 0)
+  const two = filmed([{ ...pressed('click #read', 1), label: 'Read' }, { states: [2] }, { ...pressed('click #save', 3), label: 'Save' }], 3)
+  const p = schedule([one, two], ['One', 'Two'])
+  assert.deepEqual(p.parts.map((x) => x.acts), [1, 1])
+  assert.equal(p.parts[1].states[0].state, 2, 'it begins with what was read')
+})
+
+test('video: a line breaks between words, and never inside the name of a button', () => {
+  const whole = (lang, text, ...parts) => { const cut = pieces(text, lang); assert.equal(cut.join(''), text); for (const x of parts) assert.ok(cut.some((w) => w.includes(x)), `${x} is cut: ${cut.join('/')}`) }
+  whole('en', 'See at once which ship’s survey is due', 'ship’s')
+  whole('ko', '사람을 적고 ‘인사말 만들기’를 눌러요', '‘인사말 만들기’를')
+  whole('fr', 'Cliquez sur « Revoir les dates »', '« Revoir les dates »')
+  whole('ja', '船員を追加し、「予定勤務」を塗ります', '「予定勤務」を')
+  whole('ja', '「新しい契約」で契約書をアップロードします', '契約書を')
+  whole('ja', '忘れていたサブスクを見つける', 'サブスクを')
+  whole('ja', '「要対応」を1つずつ片付けます', '1つずつ')
+  whole('zh-Hans', '在“入库”中打开“读取文字”，粘贴文字', '“读取文字”，')
+  whole('zh-Hans', '查看当天的架构图，撰写通知', '架构图，')
+  whole('zh-Hans', '像说话一样写，账就记好了', '写，')
+  assert.ok(!pieces('像说话一样写，账就记好了', 'zh-Hans').some((w) => /，./.test(w)), 'a line may begin after a comma')
 })
 
 test('video: only what a person does on the plugin is noted as a press, on the real parts of the page', async () => {

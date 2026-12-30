@@ -49,11 +49,15 @@ const write = (text) => async (f) => {
   await f.locator('#text').fill(text)
 }
 const checked = (f) => f.locator('#save').waitFor()
+/** Scrolls until `locator` begins 16 px below the top of the screen. */
+const bring = (locator) => locator.evaluate((e) => { e.style.scrollMarginBlock = '16px'; e.scrollIntoView({ block: 'start' }) })
 const trend = async (f) => { await f.locator('#tab-trend').click(); await f.locator('.fact').first().waitFor() }
 
 // The pictures share one server, so it goes through the steps one by one: the draft it keeps is what each page opens with.
 export async function shoot(b, p, s, lang, out) {
   await fresh(p)
+  /** In the narrow window of the video the result is below what the page begins with. */
+  const down = (go, to) => async (f) => { await go(f); if (b.record) await bring(f.locator(to).first()) }
   const { text } = await p.call('sample.text')
   await p.call('draft.save', { text, preview: null })
   await take(b, p.base, lang, out, [
@@ -64,7 +68,7 @@ export async function shoot(b, p, s, lang, out) {
   await p.call('draft.save', { text, preview })
   await take(b, p.base, lang, out, [
     { name: 'check', w: 1100, h: TALL, go: checked, clip: cut(1100, { top: '#preview' }) },
-    { name: 'step-save', w: 1000, h: TALL, go: checked, clip: cut(1000, { top: '#preview', last: '#save' }) },
+    { name: 'step-save', w: 1000, h: TALL, go: down(checked, '#preview'), clip: cut(1000, { top: '#preview', last: '#save' }) },
   ])
 
   const saved = await p.call('preview.save', { preview })
@@ -73,7 +77,7 @@ export async function shoot(b, p, s, lang, out) {
   await take(b, p.base, lang, out, [
     { name: 'home', w: 1100, h: 688, go: (f) => f.locator('#tab-items').waitFor() },
     { name: 'why', w: 1100, h: TALL, go: trend, clip: cut(1100, { top: '#from', above: 72, last: '.look' }) },
-    { name: 'step-why', w: 1000, h: TALL, go: trend, clip: cut(1000, { last: '.look' }) },
+    { name: 'step-why', w: 1000, h: TALL, go: down(trend, '.look'), clip: cut(1000, { last: '.look' }) },
   ])
   await frameCover(b, out, 'home', 1000)
 }

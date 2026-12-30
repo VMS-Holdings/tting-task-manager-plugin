@@ -46,12 +46,17 @@ export function watched(part, rec) {
   return proxy
 }
 
+/** The names in quotes in a title, the last one first: that is what is pressed in the end. */
+export const namedIn = (title) => [...title.matchAll(/[“‘「『«]\s*([^”’」』»]+?)\s*[”’」』»]/gu)].map((m) => m[1]).reverse()
+const PRESSED = 'button, [role="button"], [role="tab"], a, summary, label'
+
 /**
- * `states`: pictures of the screen, the first is the plugin as it opens. `events`: { act, key, x, y, states } for what the person does,
+ * `states`: pictures of the screen, the first is the plugin as it opens. `events`: { act, key, label, x, y, states } for what the person does,
  * { states } for what the screen did by itself. `began`: the picture the step begins with.
  */
 export function recorder(page) {
   const rec = { states: [], events: [], began: 0 }
+  const labelOf = (part) => part.evaluate((el) => (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 80)).catch(() => '')
   const snap = async () => {
     const shot = await page.screenshot({ type: 'jpeg', quality: 92 })
     if (!rec.states.length || !shot.equals(rec.states.at(-1))) rec.states.push(shot)
@@ -66,7 +71,7 @@ export function recorder(page) {
     await one.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {})
     await rec.look()
     const box = await one.boundingBox().catch(() => null)
-    const e = { act: kind, key: `${kind} ${target} ${JSON.stringify(args)}`, states: [], ...(box && { x: box.x + Math.min(box.width / 2, 160), y: box.y + box.height / 2 }) }
+    const e = { act: kind, key: `${kind} ${target} ${JSON.stringify(args)}`, label: await labelOf(one), states: [], ...(box && { x: box.x + Math.min(box.width / 2, 160), y: box.y + box.height / 2 }) }
     const note = async () => { const s = await snap(); if (s !== e.states.at(-1)) e.states.push(s) }
     const text = kind === 'fill' && typeof args[0] === 'string' ? args[0] : ''
     const typed = text.length > 1 && await one.evaluate((el) => el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.getAttribute('type') ?? ''))).catch(() => false)
@@ -79,6 +84,23 @@ export function recorder(page) {
     rec.events.push(e)
     return done
   }
+  /**
+   * A script may stop before the button its title names, since a press would change what the other pictures show. The cursor goes there and
+   * nothing is pressed.
+   */
+  rec.point = async (f, title) => {
+    const free = namedIn(title).filter((name) => !rec.events.some((e) => e.act && e.label === name))
+    for (const name of free) for (const one of (await f.locator(PRESSED).filter({ hasText: name, visible: true }).all()).reverse()) {
+      if (await labelOf(one) !== name || await one.isDisabled().catch(() => true)) continue
+      await one.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {})
+      await rec.look()
+      const box = await one.boundingBox()
+      const onTop = await one.evaluate((el) => { const b = el.getBoundingClientRect(), at = el.ownerDocument.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!at && el.contains(at) })
+      if (!box || !onTop) continue
+      rec.events.push({ act: 'click', point: true, key: `point ${name}`, label: name, x: box.x + Math.min(box.width / 2, 160), y: box.y + box.height / 2, states: [] })
+      return
+    }
+  }
   rec.end = async (box) => { rec.box = box ?? null; rec.last = await snap(); return rec }
   return rec
 }
@@ -86,7 +108,7 @@ export function recorder(page) {
 /** Does the steps of a page in the order of `about.steps`. `shots` is what the plugin's script gives to `take`; pictures of no step are left out. */
 export async function record(browser, base, lang, shots, steps) {
   const out = []
-  for (const s of steps.map((x) => shots.find((shot) => shot.name === x.image)).filter(Boolean)) {
+  for (const s of steps.map((x) => { const shot = shots.find((one) => one.name === x.image); return shot && { ...shot, title: x.title } }).filter(Boolean)) {
     let why = null
     for (const size of WINDOWS) {
       try { out.push(await once(browser, base, lang, s, size ?? { w: s.w ?? 1280, h: s.h ?? 800 }, size !== null)); why = null; break } catch (e) { why = e; console.error(`[short] ${lang} ${s.name}${size ? ` at ${size.w}` : ''}: ${e.message.split('\n')[0]}`) }
@@ -112,6 +134,7 @@ async function once(browser, base, lang, s, { w, h }, narrow) {
       await s.go?.(watched(f, rec), watched(page, rec))
       await page.waitForTimeout(500)
       await page.evaluate(() => document.getElementById('f').contentDocument.activeElement?.blur())
+      await rec.point(f, s.title)
       return { image: s.name, w, h, ...(await rec.end(await s.clip?.(f))) }
     } finally { await context.close() }
 }
@@ -158,11 +181,19 @@ export const shared = (before, step) => {
   return n ? y[n]?.at ?? y[n - 1].at + 1 : 0
 }
 
+/** The step before went to a button without pressing it, and this one does press it: that has been seen too. */
+const seen = (before, step) => {
+  const n = shared(before, step), last = before?.events.at(-1)
+  if (!last?.point || step.events[n]?.label !== last.label) return n
+  const next = step.events.findIndex((e, i) => i > n && e.act)
+  return next < 0 ? n + 1 : next
+}
+
 /** Everything in seconds. The video opens with the line of the page over the plugin as it is when it is opened: that is the picture before it plays. */
 export function plan(steps, titles) {
   let at = TITLE_S
   const parts = steps.map((s, i) => {
-    const p = { ...planStep(s, shared(steps[i - 1], s)), step: i, title: titles[i], from: at }
+    const p = { ...planStep(s, seen(steps[i - 1], s)), step: i, title: titles[i], from: at }
     at += p.long
     return p
   })
@@ -170,6 +201,22 @@ export function plan(steps, titles) {
 }
 
 // ---- how it is drawn
+
+/**
+ * A headline cut where its line may be broken. The name of a button in quotes stays whole. In Japanese and Chinese no line begins with a particle,
+ * an ending or a closing mark, nor ends between a number and what it counts or after a word that leans on the next one. The page gets this as text.
+ */
+export function pieces(text, lang) {
+  if (!/^(ja|zh)/.test(lang)) return text.split(/(?<=\s)(?![^‘“「«]*(?:[”」»]|’(?!\p{Script=Latin})))/u)
+  const zh = lang.startsWith('zh'), leans = /^[在和与把将用到从再并就为按对向给被让点每这那几一不有后可先已想做合]$/u
+  const stays = /^(?:(?![「『（《“‘])\p{P}|ー|[ぁ-ん]$|[ぁ-ん]?(?:から|まで|だけ|ずつ|ない|ごとに?|ばいい|おく|つい|ます|ました|ません|です|する|します)$)/u
+  const cut = (t) => /^[「『（《“‘]/u.test(t) ? [t] : t.split(zh ? /(?<=[中里上])(?=点)/ : /(?=ばいい)|(?<=ばいい)/).flatMap((x) => [...new Intl.Segmenter(lang, { granularity: 'word' }).segment(x)].map((w) => w.segment))
+  const joins = (last, w) => stays.test(w) || /\d[かヶ ]?$/.test(last) || (/[ァ-ヶー]$/.test(last) && /^[ァ-ヶ]/.test(w))
+    || (/^\p{Script=Han}$/u.test(w) && (zh ? !leans.test(w) && !/[，、。：；]$/.test(last) : /\p{Script=Han}$/u.test(last))) || (zh && /(?:^|\p{P})\p{Script=Han}$/u.test(last))
+  const out = []
+  for (const w of text.split(/([「『（《“‘][^」』）》”’]*[」』）》”’])/u).flatMap(cut)) { if (out.length && joins(out.at(-1), w)) out[out.length - 1] += w; else if (w) out.push(w) }
+  return out
+}
 
 /** The colour of a plugin that names no `app.tile`. */
 const TILE_OF = {
@@ -223,8 +270,7 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
   function lines(text, px, width, most, high = Infinity) {
     const id = `${px}|${text}`
     if (cache.has(id)) return cache.get(id)
-    const cjk = /^(ja|zh)/.test(look.lang)
-    const words = cjk ? [...new Intl.Segmenter(look.lang, { granularity: 'word' }).segment(text)].map((x) => x.segment).reduce((out, w) => { if (out.length && /^[\p{P}ーぁぃぅぇぉゃゅょっ]/u.test(w) && !/^[「『（《“‘]/.test(w)) out[out.length - 1] += w; else if (out.length && /[「『（《“‘]$/.test(out.at(-1))) out[out.length - 1] += w; else out.push(w); return out }, []) : text.split(/(?<=\s)(?![^‘“「«]*[’”」»])/)
+    const words = pieces(text, look.lang)
     const fill = (size, max) => { g.font = font(size); const out = ['']; for (const w of words) { if (out.at(-1) && g.measureText((out.at(-1) + w).trimEnd()).width > max) out.push(''); out[out.length - 1] += w } return out.map((l) => l.trim()) }
     let size = px
     const fits = (rows) => rows.length <= most && rows.length * size * 1.28 <= high && rows.every((l) => g.measureText(l).width <= width)
@@ -329,6 +375,7 @@ export async function film(browser, { steps, about, name, icon, manifest, lang, 
   const mix = (hex, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * part + 255 * (1 - part)).toString(16).padStart(2, '0')).join('')}`
   try {
     await page.setContent(`<!doctype html><html lang="${lang}"><canvas width="${SIZE.w}" height="${SIZE.h}"></canvas>`)
+    await page.evaluate(`window.pieces = ${pieces}`)
     await page.evaluate(studio, {
       plan: made, steps: steps.map((s) => ({ w: s.w, h: s.h, last: s.last, states: s.states.map((b) => b.toString('base64')) })),
       words: { name, title: about.short?.title ?? about.good[0]?.title ?? about.screens[0]?.title ?? name, sample: SAMPLE[lang] },

@@ -44,7 +44,8 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'draft', w: 1200, h: 750, go: write },
     { name: 'check', w: 1100, h: 688, go: async (f, page) => { await open({ text: paste.text, open: true, preview: paste.preview })(f, page); await f.locator('#save-cards').waitFor() } },
     { name: 'step-paste', w: 1000, h: 625, go: async (f, page) => { await open({ text: paste.text, open: true })(f, page); await f.locator('#read').waitFor() } },
-    { name: 'step-write', w: 1000, h: 625, go: write },
+    // In the narrow window of the video the draft is below the answer.
+    { name: 'step-write', w: 1000, h: 625, go: async (f, page) => { await write(f, page); if (b.record) await f.locator('#tab-draft').evaluate((e) => { e.style.scrollMarginTop = '16px'; e.scrollIntoView({ block: 'start' }) }) } },
     { name: 'step-move', w: 1000, h: 625, go: home },
   ])
   await frameCover(b, out, 'home', 1000)

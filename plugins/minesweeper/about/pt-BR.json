@@ -1,5 +1,5 @@
 {
-  "short": { "title": "Campo minado, com dica quando você travar" },
+  "short": { "title": "Leia os números e desvie das minas" },
   "screens": {
     "board": {
       "title": "O tabuleiro",

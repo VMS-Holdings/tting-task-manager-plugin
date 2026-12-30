@@ -1,5 +1,5 @@
 {
-  "short": { "title": "막히면 AI 가 힌트를 주는 지뢰찾기" },
+  "short": { "title": "숫자를 읽고 지뢰를 피해 보세요" },
   "screens": {
     "board": {
       "title": "지뢰밭",

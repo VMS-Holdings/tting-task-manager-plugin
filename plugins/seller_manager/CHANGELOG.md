@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+- In a narrow window, orders, products and sales by item are shown as cards, so product names are no longer cut into pieces.
+- The monthly table fits more stores in a narrow window. When it still does not fit, a shade at the edge shows that there is more to scroll to.
+- Stores come in the same order in the monthly table as in the buttons above it.
+- Order sheets for each supplier, and sales by item, show which store each line belongs to.
+- Numbers no longer run into their unit, such as `韩元` or `days`.
+- After listing a product, options are mentioned only when there are any, and one photo is "1 photo".
+- In Japanese, the exchange rate is written with ₩ like every other amount.
+
 ## 0.1.4
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

@@ -645,7 +645,7 @@
     "repair": "去修改",
     "see": "在店铺中查看",
     "see_list": "查看商品列表",
-    "sum": "{options}个选项，{photos}张照片",
+    "sum": "{options, plural, =0 {} other {#个选项，}}{photos, plural, other {#张照片}}",
     "swap_title": "替换详情页",
     "now": "当前",
     "after": "替换后",

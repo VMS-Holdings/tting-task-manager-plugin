@@ -645,7 +645,7 @@
     "repair": "고치기",
     "see": "스토어에서 보기",
     "see_list": "상품 목록 보기",
-    "sum": "옵션 {options}개, 사진 {photos}장",
+    "sum": "{options, plural, =0 {} other {옵션 #개, }}{photos, plural, other {사진 #장}}",
     "swap_title": "상세페이지 바꾸기",
     "now": "지금",
     "after": "바꾼 뒤",

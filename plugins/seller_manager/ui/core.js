@@ -148,10 +148,12 @@ const won = (n) => (Math.round(n) < 0 ? '−' : '') + t('common.won', { n: Math.
 /** Won has no decimals, so any mark in it only groups: `15,000` and `15.000` are the same. A percent is never grouped. */
 const wonOf = (s) => Number(String(s).replace(/(?!^-)\D/g, '')) || 0
 const percentOf = (s) => Number(String(s).replace(',', '.').replace(/[^\d.-]/g, '')) || 0
+/** How wide a unit is, in letters: `韩元` takes more room than `₩`, and so does `jours`. */
+const unitWidth = (unit) => [...unit].reduce((w, c) => w + (c > '\xff' ? 1 : 0.6), 0)
 /** A box for a number, with its unit at the end. */
 function numberBox(value, set, { unit = 'common.won_unit', label, id, cls = '', ...extra } = {}) {
   const read = unit === 'common.percent' ? percentOf : wonOf
-  return h('div', { class: 'won ' + cls, 'data-unit': t(unit) }, h('input', { class: 't', id, inputmode: 'numeric', autocomplete: 'off', 'aria-label': label, value: value == null ? '' : comma(value), ...extra,
+  return h('div', { class: 'won ' + cls, 'data-unit': t(unit), style: `--unit:${unitWidth(t(unit))}` }, h('input', { class: 't', id, inputmode: 'numeric', autocomplete: 'off', 'aria-label': label, value: value == null ? '' : comma(value), ...extra,
     oninput: (e) => set(e.target.value.trim() === '' ? null : read(e.target.value)),
     onblur: (e) => { if (e.target.value.trim()) e.target.value = comma(read(e.target.value)) } }))
 }
@@ -159,6 +161,14 @@ const textBox = (value, set, { id, label, ...extra } = {}) => h('input', { class
 /** `options`: `[value, text]`. */
 const pickBox = (value, options, set, { label, ...extra } = {}) => h('select', { class: 't', 'aria-label': label, onchange: (e) => set(e.target.value), ...extra }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text)))
 const field = (label, body, { id, note, extra } = {}) => h('div', { class: 'field' }, h('div', { class: 'row' }, h(id ? 'label' : 'span', { class: 'lab', for: id }, label, note && h('em', {}, note)), extra), body)
+/** A list. In a narrow window its rows become cards, where each cell says itself what its column is. */
+function listed(table) {
+  const names = [...table.tHead.rows[0].cells].map((c) => c.classList.contains('ck') ? '' : c.textContent)
+  for (const row of table.tBodies[0].rows) if (row.cells.length === names.length) names.forEach((name, i) => { if (name) row.cells[i].dataset.label = name })
+  return table
+}
+/** Chooses every row at once. Its words are seen where the names of the columns are not. */
+const checkAll = (on, set, label, extra) => h('label', { class: 'all' }, checkBox(on, set, label, extra), h('span', {}, label))
 const checkBox = (on, set, label, extra = {}) => h('input', { type: 'checkbox', checked: on, 'aria-label': label, onchange: (e) => set(e.target.checked), ...extra })
 const notice = (kind, title, body, end) => h('div', { class: 'alert ' + kind, role: kind === 'bad' ? 'alert' : null }, svg(kind === 'bad' ? 'circle-alert' : 'triangle-alert'), h('div', {}, h('strong', {}, title), body && h('p', {}, body)), end && h('span', { class: 'push' }, end))
 const foot = (note, ...ends) => h('div', { class: 'foot' }, h('span', { class: 'sub', id: 'foot-note' }, note), h('div', { class: 'acts push' }, ends))

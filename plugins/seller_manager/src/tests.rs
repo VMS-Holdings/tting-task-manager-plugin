@@ -1072,7 +1072,8 @@ mod work {
         assert_eq!(b.call("stores.connect", other)["ok"], true);
         b.call("sell.collect", json!({}));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["stores"][0]["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
+        let naver = p["stores"].as_array().unwrap().iter().find(|s| s["market"] == "naver").unwrap();
+        assert_eq!((&naver["sales"], &naver["goods"], &naver["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
     }
 
     #[test]
@@ -1338,7 +1339,10 @@ mod work {
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
         let ads = |b: &Bench| b.call("sell.profit", json!({}))["stores"].as_array().unwrap().iter().map(|s| (s["id"].as_i64().unwrap(), s["ads"].as_i64().unwrap())).collect::<Vec<_>>();
         let days = i64::from(chrono::Datelike::day(&crate::sell::collect::today()));
-        assert_eq!(ads(&b), [(1, 0), (3, 10 * days), (2, 1000), (4, 500)]);
+        assert_eq!(ads(&b), [(1, 0), (2, 1000), (3, 10 * days), (4, 500)]);
+        // The same order as the stores have everywhere else.
+        let listed: Vec<_> = b.call("state", json!({}))["stores"].as_array().unwrap().iter().map(|s| s["id"].as_i64().unwrap()).collect();
+        assert_eq!(ads(&b).iter().map(|s| s.0).collect::<Vec<_>>(), listed);
 
         // What a store spent stays in its month after it leaves, and is not counted twice when it is back.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1346,7 +1350,7 @@ mod work {
         assert!(b.app.call("sell.ads_daily", &json!({ "store": 3, "amount": 0 })).is_err());
         second_naver(&b);
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
-        assert_eq!(ads(&b)[1], (3, 10 * days));
+        assert_eq!(ads(&b)[2], (3, 10 * days));
 
         // The same store under a new key comes with a new number.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1373,7 +1377,7 @@ mod work {
         for _ in 0..2 {
             b.call("sell.ads_daily", json!({ "store": 3, "amount": 50 }));
             let p = b.call("sell.profit", json!({}));
-            assert_eq!((&p["stores"][0]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
+            assert_eq!((&p["stores"][1]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
         }
     }
 

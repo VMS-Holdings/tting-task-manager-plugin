@@ -645,7 +645,7 @@
     "repair": "Corrigir",
     "see": "Ver na loja",
     "see_list": "Ver produtos",
-    "sum": "Opções: {options}, fotos: {photos}",
+    "sum": "{options, plural, =0 {} one {# opção, } other {# opções, }}{photos, plural, one {# foto} other {# fotos}}",
     "swap_title": "Trocar a página",
     "now": "Agora",
     "after": "Depois",

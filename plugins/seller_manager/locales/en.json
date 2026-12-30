@@ -645,7 +645,7 @@
     "repair": "Fix it",
     "see": "See it at the store",
     "see_list": "See products",
-    "sum": "{options} options, {photos} photos",
+    "sum": "{options, plural, =0 {} one {# option, } other {# options, }}{photos, plural, one {# photo} other {# photos}}",
     "swap_title": "Replace the detail page",
     "now": "Now",
     "after": "After",

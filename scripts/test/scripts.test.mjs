@@ -10,7 +10,7 @@ import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plu
 import { appsOf, buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { connectionErrors, connectionsText, inRange } from '../connections.mjs'
 import { plan } from '../plan-release.mjs'
-import { groupAssets } from '../publish.mjs'
+import { groupAssets, publishAll } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
 import { namedIn, pieces, plan as schedule, planStep, shared, watched } from '../about/film.mjs'
 import { filesOf, lastOf } from '../about/publish.mjs'
@@ -195,7 +195,7 @@ test('verify: a version without its own changelog text is refused', () => {
   }
 })
 
-test('plan: only passing plugins with an untagged version are built, once per platform', () => {
+test('plan: only passing plugins with a version that is not released are built, once per platform', () => {
   const m = plan({ passed: ['good'], failed: [{ id: 'missing_ko', reasons: [] }] }, () => false, PLUGINS)
   assert.deepEqual(m.include.map((e) => [e.id, e.platform]), [['good', 'any']])
   assert.deepEqual(plan({ passed: ['good'], failed: [] }, () => true, PLUGINS).include, [])
@@ -204,6 +204,41 @@ test('plan: only passing plugins with an untagged version are built, once per pl
 test('publish: assets are grouped by plugin version', () => {
   const g = groupAssets(['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256', 'x/readme.txt'])
   assert.deepEqual(g, [{ id: 'good', version: '0.1.0', files: ['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256'] }])
+})
+
+/** GitHub as `gh` shows it: `broken` says how many times publishing a tag fails, and what it leaves behind */
+function fakeGithub(broken = {}) {
+  const at = {}
+  const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' })
+  const no = { status: 1, stdout: '', stderr: 'HTTP 500' }
+  const gh = ([, verb, tag]) => {
+    if (verb === 'view') return at[tag] ? ok(`${at[tag] === 'draft'}\n`) : { ...no, stderr: 'release not found' }
+    if (verb === 'upload') return ok()
+    const b = broken[tag]
+    if (b?.times > 0) {
+      b.times--
+      at[tag] = b.leaves
+      return no
+    }
+    at[tag] = 'published'
+    return ok()
+  }
+  return { at, gh }
+}
+const release = (tag) => ({ tag, paths: ['a.tar.gz'], create: [] })
+
+test('publish: a release GitHub failed on is tried again, also when it left a draft', async () => {
+  const { at, gh } = fakeGithub({ a: { times: 1 }, b: { times: 2, leaves: 'draft' } })
+  const waits = []
+  assert.deepEqual(await publishAll([release('a'), release('b'), release('c')], gh, async (ms) => waits.push(ms)), [])
+  assert.deepEqual(at, { a: 'published', b: 'published', c: 'published' })
+  assert.deepEqual(waits, [15_000, 15_000, 30_000])
+})
+
+test('publish: one that does not get through is named, and the others still go out', async () => {
+  const { at, gh } = fakeGithub({ a: { times: 9 } })
+  assert.deepEqual(await publishAll([release('a'), release('b')], gh, async () => {}), ['a'])
+  assert.equal(at.b, 'published')
 })
 
 test('registry: lists passing plugins, delists failing or removed ones', () => {

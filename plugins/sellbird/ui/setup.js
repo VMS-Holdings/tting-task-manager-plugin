@@ -88,7 +88,7 @@ function drawMail() {
   return form('mail', [
     field(t('mail.kind'), kind), more,
     h('div', { class: 'pair' }, field(t('mail.name'), input('name', m.name)), field(t('mail.address'), input('address', m.address, { type: 'email', placeholder: 'name@example.com' }))),
-    field(t('mail.password'), input('password', '', { type: 'password', autocomplete: 'new-password', placeholder: S.mailbox.has_password ? t('mail.password_kept') : null }), t('mail.password_hint')),
+    field(t('mail.password'), input('password', '', { type: 'password', 'data-tting-private': true, autocomplete: 'new-password', placeholder: S.mailbox.has_password ? t('mail.password_kept') : null }), t('mail.password_hint')),
   ], t('mail.save'), async (v) => {
     for (const k of ['smtp_port', 'imap_port']) if (k in v) v[k] = Number(v[k])
     await call('mailbox.save', v)
@@ -101,7 +101,7 @@ function drawChecker() {
   const show = () => { const [, name, url] = CHECKERS.find(([k]) => k === kind.value); where.replaceChildren(outside(url, t('check.get', { name }))) }
   const kind = select(S.mailbox.checker ?? 'reoon', CHECKERS.map(([k, name]) => [k, name]), show, { name: 'kind' })
   show()
-  return form('check', h('div', { class: 'pair' }, field(t('check.service'), kind), field(t('check.key'), input('key', '', { type: 'password', autocomplete: 'new-password', placeholder: S.mailbox.checker ? t('mail.password_kept') : null }))),
+  return form('check', h('div', { class: 'pair' }, field(t('check.service'), kind), field(t('check.key'), input('key', '', { type: 'password', 'data-tting-private': true, autocomplete: 'new-password', placeholder: S.mailbox.checker ? t('mail.password_kept') : null }))),
     t('check.save'), async (v) => {
       await call('checker.save', v)
       say(t('check.saved'))

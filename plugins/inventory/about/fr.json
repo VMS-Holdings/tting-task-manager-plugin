@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Ce qu’il reste, en un coup d’œil",
+      "body": "Chaque article affiche son stock actuel. Un point rouge signale un stock bas."
+    },
+    "read": {
+      "title": "Collez un bon de livraison",
+      "body": "L’IA trouve les articles et les quantités dans le texte et les reporte. Les lignes douteuses portent la mention « À vérifier »."
+    },
+    "low": {
+      "title": "Soyez prévenu avant la rupture",
+      "body": "Retrouvez ensemble les articles en stock bas et ceux qui le seront bientôt. Une notification arrive aussi à l’heure choisie."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Cliquez sur « Ajouter un article » pour saisir vos produits",
+      "body": "Vous pouvez aussi tout importer depuis un fichier Excel. Pour découvrir d’abord, cliquez sur « Charger l’exemple »."
+    },
+    "read": {
+      "title": "Dans « Entrée », ouvrez « Lire un texte » et collez le texte",
+      "body": "Vérifiez les articles et les quantités, appliquez, puis cliquez sur « Valider » : le stock augmente."
+    },
+    "low": {
+      "title": "Dans « Stock minimum », fixez la quantité à garder pour chaque article",
+      "body": "Cliquez sur « Suggérer » pour obtenir une quantité adaptée aux sorties récentes. L’heure se règle dans « Notifications »."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Texte collé",
+        "body": "Bon de livraison, message de commande"
+      },
+      "sheet": {
+        "title": "Quantités saisies",
+        "body": "À la main, Excel, lecteur de codes-barres"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Trouver les articles et les quantités dans le texte"
+      },
+      "count": {
+        "title": "Calculer le stock restant"
+      },
+      "compare": {
+        "title": "Comparer au stock minimum"
+      }
+    },
+    "to": {
+      "stock": {
+        "title": "Stock actuel et mouvements",
+        "body": "Les données restent sur cet ordinateur"
+      },
+      "alarm": {
+        "title": "Notification de stock bas",
+        "body": "Reçue quand l’app est ouverte"
+      }
+    }
+  }
+}

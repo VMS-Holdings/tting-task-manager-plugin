@@ -1,0 +1,159 @@
+// The frame: what is saved, which page is open, the menu, and the messages of the app.
+const U = { route: { name: 'items', args: {} }, active: true, data: false, slim: false }
+let turn = 0
+
+// ---------- the menu ----------
+const NAV = [
+  ['items', 'box', 'nav.items'], ['in', 'in', 'kind.in'], ['out', 'out', 'kind.out'], ['adjust', 'adjust', 'kind.adjust'], ['history', 'history', 'nav.history'],
+  ['low', 'bell', 'nav.low'], ['summary', 'chart', 'nav.summary'], ['data', 'data', 'nav.data'],
+]
+const DATA = [['table', 'nav.table'], ['attrs', 'nav.attrs'], ['partners', 'nav.partners']]
+/** Which menu line is lit for the page that is open. */
+function lit() {
+  const { name, args } = U.route
+  if (name === 'sheet' || name === 'drafts') return args.tx ? 'history' : args.kind
+  return { item: 'items', 'item-form': 'items', options: 'items', import: args.target === 'safety' ? 'low' : 'items' }[name] ?? name
+}
+/** Opens a menu line. Saved drafts come first when there are some. */
+function openNav(name) {
+  if (KINDS.includes(name)) return go(S.counts.drafts[name] ? 'drafts' : 'sheet', { kind: name })
+  if (name === 'data') {
+    if (U.slim || innerWidth < 720) return go('table')
+    U.data = !U.data
+    return drawNav()
+  }
+  return go(name)
+}
+function drawNav() {
+  const on = lit(), inData = DATA.some(([n]) => n === on), open = U.data || inData
+  const low = S.counts.low > 0 && h('span', { class: 'count num', 'aria-label': t('low.count', { n: S.counts.low }) }, comma(S.counts.low))
+  byId('app').classList.toggle('slim', U.slim)
+  const line = ([name, icon, key]) => h('button', { class: `nav${on === name || (name === 'data' && inData && U.slim) ? ' on' : ''}`, type: 'button', 'data-nav': name, title: U.slim ? t(key) : null, 'aria-label': U.slim ? t(key) : null, 'aria-current': on === name ? 'page' : null, 'aria-expanded': name === 'data' ? String(open) : null, onclick: () => openNav(name) },
+    svg(icon), h('span', { class: 'cut' }, t(key)), name === 'low' && low, name === 'data' && h('span', { class: 'turn ico' }, svg('down', 15)))
+  put('side', h('button', { id: 'fold', type: 'button', 'aria-label': t(U.slim ? 'nav.unfold' : 'nav.fold'), onclick: () => { U.slim = !U.slim; call('ui.save', { key: 'slim', value: U.slim }).catch(console.error); drawNav() } }, svg('left', 14)),
+    NAV.map(line), open && DATA.map(([name, key]) => h('button', { class: `nav child${on === name ? ' on' : ''}`, type: 'button', 'data-nav': name, 'aria-current': on === name ? 'page' : null, onclick: () => go(name) }, h('span', { class: 'cut' }, t(key)))))
+  const tab = (name, icon, key, run) => h('button', { type: 'button', class: (name === 'more' ? !['items', 'in', 'out', 'history', 'low'].includes(on) : on === name) ? 'on' : '', 'data-tab': name, onclick: run ?? (() => openNav(name)) }, svg(icon, 21), t(key), name === 'low' && low && low.cloneNode(true))
+  put('tabs', tab('items', 'box', 'nav.tab_items'), tab('history', 'history', 'nav.history'), tab('low', 'bell', 'nav.tab_low'), tab('more', 'more', 'nav.more', (e) => menu(e.currentTarget, [
+    { text: t('kind.adjust'), icon: 'adjust', run: () => openNav('adjust') }, { text: t('nav.summary'), icon: 'chart', run: () => go('summary') }, '-', ...DATA.map(([n, k]) => ({ text: t(k), icon: 'data', run: () => go(n) })),
+  ], { right: true })))
+}
+function drawBanner() {
+  put('banner', S.sample && h('div', { class: 'banner' }, h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, { cls: 'small', id: 'clear-sample' })))
+}
+async function loadSample() {
+  try { await call('sample.load'); await load(); go('items') } catch (e) { sayError(e) }
+}
+async function clearSample() {
+  try {
+    const { items, txs, kept } = await call('sample.info')
+    if (!await confirmAsk(t('sample.clear_title'), [t('sample.clear_body', { items, txs }), kept > 0 && t('sample.kept', { n: kept })].filter(Boolean).join('\n'), t('sample.clear'), true)) return
+    if (!await leave()) return
+    await call('sample.clear')
+    await load()
+    U.route = { name: 'items', args: {} }
+    drawPage()
+  } catch (e) { sayError(e) }
+}
+
+// ---------- pages ----------
+/** False when the page that is open wants to stay: it asks about what was typed. */
+const leave = async () => !PAGES[U.route.name]?.guard || (await PAGES[U.route.name].guard()) !== false
+let going = false
+/** Opens a page. `force` leaves without asking, after saving. */
+async function go(name, args = {}, { force = false } = {}) {
+  if (going) return
+  going = true
+  try {
+    closePop()
+    if (!force && !await leave()) return
+    U.route = { name, args }
+    drawPage()
+  } finally { going = false }
+}
+function drawPage() {
+  const page = PAGES[U.route.name] ?? PAGES.items
+  const root = h('div', { class: 'view' })
+  drawNav()
+  const box = byId('page')
+  box.className = page.fixed ? 'fixed' : ''
+  put(box, root)
+  box.scrollTop = 0
+  page.draw(root, U.route.args)
+}
+/** What is saved changed while a page is open: the page takes it in without losing what is being typed. */
+function refreshPage() {
+  drawNav()
+  const page = PAGES[U.route.name], root = byId('page').firstElementChild
+  if (!page || !root) return drawPage()
+  if (page.refresh) return page.refresh(root, U.route.args)
+  const top = byId('page').scrollTop
+  put(root)
+  page.draw(root, U.route.args)
+  byId('page').scrollTop = top
+}
+
+// ---------- the state ----------
+/** Reads what is saved again. The page is drawn anew unless `quiet`. */
+async function load({ quiet = false } = {}) {
+  const mine = ++turn
+  let s
+  try { s = await call('state') } catch (e) {
+    byId('app').hidden = false
+    if (S) return sayError(e)
+    return put('page', h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => load())))
+  }
+  if (mine !== turn) return
+  const first = !S
+  S = s
+  S.byId = new Map(S.items.map((i) => [i.id, i]))
+  if (first) U.slim = !!S.ui.slim
+  byId('app').hidden = false
+  drawBanner()
+  if (first) drawPage()
+  else if (!quiet) refreshPage()
+  else drawNav()
+}
+/** One change, then what is saved is read again. Gives what the change answered, or null when it failed. */
+async function run(work) {
+  let out = null
+  try { out = await work() } catch (e) { sayError(e) }
+  await load()
+  return out
+}
+/** What the assistant changes shows up by itself, also in a window that is seen behind another one: there every second time. */
+let peeking = false, beat = 0
+async function peek() {
+  if (!S || document.hidden || !innerWidth || peeking || (!U.active && beat++ % 2)) return
+  peeking = true
+  try { if ((await call('rev')).rev !== S.rev) await load() } catch (e) { console.error(e) } finally { peeking = false }
+}
+setInterval(peek, 2000)
+document.addEventListener('visibilitychange', peek)
+
+// ---------- the app ----------
+function setTheme(m) {
+  document.documentElement.dataset.theme = m.theme || 'light'
+  if (!m.tokens_css) return
+  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+  style.textContent = m.tokens_css
+  document.head.prepend(style)
+}
+addEventListener('message', (e) => {
+  if (e.source !== parent) return
+  const m = e.data || {}
+  if (m.kind === 'init') {
+    lang = m.lang || 'en'
+    messages = m.locale_messages || {}
+    document.documentElement.lang = lang
+    document.documentElement.dir = m.dir || 'ltr'
+    document.title = t('name')
+    setTheme(m)
+    U.active = m.active !== false
+    load()
+  }
+  if (m.kind === 'theme') setTheme(m)
+  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
+  if (m.kind === 'files') document.dispatchEvent(new CustomEvent('appfiles', { detail: m.items }))
+  if (m.kind === 'active') { U.active = m.active !== false; peek() }
+})
+post({ kind: 'ready' })

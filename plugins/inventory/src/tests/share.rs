@@ -1,0 +1,116 @@
+use super::*;
+use crate::tools;
+
+fn goods(app: &App, name: &str, more: Value) -> i64 {
+    call(app, "item.save", with(json!({ "name": name }), more))["id"].as_i64().unwrap()
+}
+
+/// Color and size, in this order after the category and the brand.
+fn attrs(app: &App) -> (String, String) {
+    let add = |name: &str| call(app, "attrs.save", json!({ "name": name, "kind": "text" }))["id"].to_string();
+    (add("색상"), add("사이즈"))
+}
+
+fn give(app: &App, args: Value) -> (i64, Vec<(String, String)>) {
+    let got = call(app, "share.items", args);
+    let one = |i: &Value| (i["name"].as_str().unwrap().to_string(), i["detail"].as_str().unwrap().to_string());
+    (got["total"].as_i64().unwrap(), got["items"].as_array().unwrap().iter().map(one).collect())
+}
+
+#[test]
+fn gives_items_by_name_sku_or_barcode_only() {
+    let app = App::test("ko");
+    assert_eq!(call(&app, "share.items", json!({})), json!({ "total": 0, "items": [] }));
+    let (color, _) = attrs(&app);
+    let id = goods(&app, "나무 의자", json!({ "sku": "CH-1", "barcode": "88001", "buy": 7700, "safety": 3, "initial": 0.7, "values": { color: "검정" } }));
+    let desk = goods(&app, "가죽 책상", json!({ "sku": "DK-1" }));
+    let over = with(sheet("out", desk, json!(2)), json!({ "over_ok": true }));
+    call(&app, "tx.save", over);
+    let rev = call(&app, "rev", json!({}));
+    assert_eq!(
+        call(&app, "share.items", json!({})),
+        json!({ "total": 2, "items": [{ "id": desk, "name": "가죽 책상", "detail": "", "sku": "DK-1", "stock": -2 }, { "id": id, "name": "나무 의자", "detail": "", "sku": "CH-1", "stock": 0.7 }] })
+    );
+    for q in ["의자 나무", "ch-1", "8800", " 의자  CH "] {
+        assert_eq!(give(&app, json!({ "q": q })).0, 1, "{q}");
+    }
+    for q in ["7700", "검정", "의자 DK"] {
+        assert_eq!(give(&app, json!({ "q": q })), (0, vec![]), "{q}");
+    }
+    assert_eq!(give(&app, json!({ "q": format!("의자{}검정", " ".repeat(120)) })).0, 1);
+    assert_eq!(call(&app, "rev", json!({})), rev);
+}
+
+#[test]
+fn gives_as_many_as_asked_within_bounds() {
+    let app = App::test("ko");
+    for n in 0..53 {
+        goods(&app, &format!("품목 {n:02}"), json!({}));
+    }
+    for (limit, most) in [(json!(null), 20), (json!(0), 1), (json!(-5), 1), (json!(1), 1), (json!(50), 50), (json!(51), 50), (json!("many"), 20)] {
+        let (total, items) = give(&app, json!({ "limit": limit }));
+        assert_eq!((total, items.len(), items[0].0.as_str()), (53, most, "품목 00"), "{limit}");
+    }
+}
+
+#[test]
+fn tells_items_of_one_name_apart() {
+    let app = App::test("ko");
+    let (color, size) = attrs(&app);
+    let shirt = |s: &str| goods(&app, "긴팔 티셔츠", json!({ "values": { &color: "옐로우", &size: s } }));
+    let (small, _) = (shirt("S"), shirt("M"));
+    goods(&app, "모자", json!({ "values": { &color: "옐로우" } }));
+    let said = |s: &str, d: &str| (s.to_string(), d.to_string());
+    assert_eq!(give(&app, json!({})).1, [said("긴팔 티셔츠", "S"), said("긴팔 티셔츠", "M"), said("모자", "")]);
+    call(&app, "items.delete", json!({ "ids": [small] }));
+    assert_eq!(give(&app, json!({})), (2, vec![said("긴팔 티셔츠", ""), said("모자", "")]));
+}
+
+#[test]
+fn leaves_the_sample_out_until_it_is_the_persons_own() {
+    let app = App::test("ko");
+    call(&app, "sample.load", json!({}));
+    assert_eq!(give(&app, json!({})), (0, vec![]));
+    let first = call(&app, "state", json!({}))["items"][0].clone();
+    call(&app, "item.save", with(first, json!({ "name": "우리 세제" })));
+    assert_eq!(give(&app, json!({})).1, [("우리 세제".to_string(), String::new())]);
+}
+
+#[test]
+fn cards_tell_items_of_one_name_apart() {
+    let app = App::test("ko");
+    let (color, size) = attrs(&app);
+    let shirt = |s: &str, sku: &str| goods(&app, "긴팔 티셔츠", json!({ "sku": sku, "initial": 5, "values": { &color: "옐로우", &size: s } }));
+    let (small, _) = (shirt("S", "T-1"), shirt("M", "T-2"));
+    let twin = shirt("M", "T-3");
+    let bare = goods(&app, "모자", json!({ "sku": "H-1" }));
+    let value = |name: &str, args: Value, row: usize| tools::card(&app, name, &args, "ko").unwrap()["rows"][row]["value"].clone();
+    let delete = json!({ "action": "delete", "items": [small, twin, bare] });
+    assert_eq!(value("inventory_items", delete.clone(), 1), "긴팔 티셔츠 (옐로우 / S)\n긴팔 티셔츠 (옐로우 / M, T-3)\n모자 (H-1)");
+    assert_eq!(value("inventory_items", delete, 2), "긴팔 티셔츠 (옐로우 / S) 5\n긴팔 티셔츠 (옐로우 / M, T-3) 5\n모자 (H-1) 0");
+    let many = value("inventory_items", json!({ "action": "edit_many", "items": [small, bare], "set": { "buy": 10 } }), 1);
+    assert!(many.as_str().unwrap().starts_with("긴팔 티셔츠 (옐로우 / S) · 구매가: 0 → 10"), "{many}");
+    assert_eq!(value("inventory_record", json!({ "action": "out_over", "lines": [{ "item": small, "quantity": 7 }] }), 0), "긴팔 티셔츠 (옐로우 / S) 5 → -2");
+    let tx = record(&app, "in", twin, json!(3));
+    assert_eq!(value("inventory_fix", json!({ "action": "delete", "id": tx }), 1), "긴팔 티셔츠 (옐로우 / M, T-3) 8 → 5");
+}
+
+#[test]
+fn says_when_a_number_is_too_large() {
+    let app = App::test("ko");
+    let id = goods(&app, "컵", json!({ "sku": "C-1" }));
+    assert_eq!(wrong(&app, "tx.save", sheet("in", id, json!(1_000_000_000_000i64))), "bad.too_big");
+    assert_eq!(wrong(&app, "tx.save", sheet("in", id, json!(0))), "bad.qty");
+    assert_eq!(call(&app, "item.save", json!({ "name": "컵", "buy": 1e12, "safety": -1 }))["errors"], json!({ "buy": "bad.too_big", "safety": "bad.safety" }));
+    let checked = call(&app, "import.check", json!({ "target": "qty", "kind": "in", "rows": [{ "sku": "C-1", "qty": "99999999999999" }, { "sku": "C-1", "qty": "1.23456" }] }));
+    assert_eq!((&checked["rows"][0]["errors"], &checked["rows"][1]["errors"]), (&json!({ "qty": "bad.too_big" }), &json!({ "qty": "bad.qty" })));
+}
+
+#[test]
+fn says_whether_the_open_record_still_fits() {
+    let app = App::test("ko");
+    let id = goods(&app, "컵", json!({}));
+    let tx = record(&app, "in", id, json!(3));
+    let has = |filter: Value| call(&app, "tx.list", json!({ "filter": filter, "has": tx }))["has"].clone();
+    assert_eq!((has(json!({})), has(json!({ "kinds": ["out"] }))), (json!(true), json!(false)));
+}

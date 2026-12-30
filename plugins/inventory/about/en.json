@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "See what’s left at a glance",
+      "body": "Every item shows its stock on hand. Items that are low get a red dot."
+    },
+    "read": {
+      "title": "Paste a delivery note",
+      "body": "AI finds the items and quantities in the text and fills them in. Lines it isn’t sure about are marked “Check”."
+    },
+    "low": {
+      "title": "Know before you run out",
+      "body": "See items that are low and items running low in one place. Alerts come at the times you set."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Press “Add item” to add your goods",
+      "body": "You can also add them all at once from an Excel file. To look around first, press “Add sample data”."
+    },
+    "read": {
+      "title": "In “Stock in”, open “Read text” and paste your text",
+      "body": "Check the items and quantities, apply them, then press “Finish stock in” to add them to your stock."
+    },
+    "low": {
+      "title": "In “Set safety stock”, decide how many of each item to keep",
+      "body": "Press “Suggest” to get a number based on recent stock out. Change alert times in “Alert settings”."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Pasted text",
+        "body": "Delivery notes, order messages"
+      },
+      "sheet": {
+        "title": "Quantities you enter",
+        "body": "By hand, Excel, barcode scanner"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Find items and quantities in the text"
+      },
+      "count": {
+        "title": "Work out what’s left"
+      },
+      "compare": {
+        "title": "Compare with safety stock"
+      }
+    },
+    "to": {
+      "stock": {
+        "title": "Stock on hand and records",
+        "body": "Records are saved only on this computer"
+      },
+      "alarm": {
+        "title": "Low stock alerts",
+        "body": "Sent while the app is open"
+      }
+    }
+  }
+}

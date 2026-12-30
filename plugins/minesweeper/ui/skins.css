@@ -30,7 +30,7 @@
 [data-skin="sea"] .cell:not(.up) { z-index: -2; border-radius: 0; }
 [data-skin="sea"] .up, [data-skin="sea"] .up::before { --r: calc(var(--cell) * .32); border-radius: calc(var(--tl, 0) * var(--r)) calc(var(--tr, 0) * var(--r)) calc(var(--br, 0) * var(--r)) calc(var(--bl, 0) * var(--r)); }
 [data-skin="sea"] .up::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--shore); box-shadow: 0 0 0 calc(var(--cell) * .085) var(--shore), 0 calc(var(--cell) * .13) 0 calc(var(--cell) * .065) var(--bank); pointer-events: none; }
-#app[data-skin="sea"] .up:focus-visible::before { box-shadow: none; }
+#app[data-skin="sea"] .ended .up { animation: none; }
 [data-skin="sea"] [data-c="#"]::after { content: ""; position: absolute; left: 24%; top: 30%; width: 34%; height: 16%; border-top: max(1.5px, calc(var(--cell) * .05)) solid var(--wave); border-radius: 50%; transform: translateX(calc(var(--any) * var(--cell) * .17)); }
 
 /* ---------- sky: glass over the stars. The night is dark in both themes; the dark one is deeper. ---------- */
@@ -85,10 +85,8 @@
 }
 [data-theme="dark"] [data-skin="classic"] { --page: #0a3f3e; }
 [data-skin="classic"] .cell { --cover: #c9ccd0; --open: #bcbfc3; --open-edge: inset 1px 1px 0 #8b9094; --b: max(2px, calc(var(--cell) * .085)); --rise: inset calc(var(--b) * -1) calc(var(--b) * -1) 0 #7f8488, inset var(--b) var(--b) 0 #fff; --sink: inset 1px 1px 0 #6b7074; }
-#app[data-skin="classic"] #panel { padding: 10px; background: var(--face); box-shadow: var(--bevel), 0 14px 30px -10px #0008; }
-#app[data-skin="classic"] #panel .well { margin: 3px; }
-#app[data-skin="classic"] #bar { padding: 7px; box-shadow: var(--dent); }
-#app[data-skin="classic"] #panel { gap: 8px; }
+#app[data-skin="classic"] #panel { gap: 8px; padding: 13px; background: var(--face); box-shadow: var(--bevel), 0 14px 30px -10px #0008; }
+#app[data-skin="classic"] #bar { margin: -3px -3px 3px; padding: 7px; box-shadow: var(--dent); }
 #app[data-skin="classic"] :is(.btn, .levels button) { background: var(--quiet); color: #000; font-weight: 500; box-shadow: var(--bevel); }
 #app[data-skin="classic"] :is(.btn, .levels button):hover { background: var(--quiet-hover); }
 #app[data-skin="classic"] :is(.btn, .levels button):is([aria-pressed="true"], :active) { background: var(--tab); box-shadow: var(--dent); font-weight: 700; }

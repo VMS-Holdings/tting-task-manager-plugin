@@ -44,7 +44,7 @@ function drawTop() {
         t(`level.${l.id}`)))),
     h('div', { class: 'tools' },
       btn([line('flag'), t('mode.flags')], () => { U.flags = !U.flags; drawTop(); byId('mode').focus() }, 'toggle', { id: 'mode', 'aria-pressed': U.flags, title: t('mode.about') }),
-      btn([line('setup', 18)], () => openSetup(S.skin, { choose: (skin) => act(() => ['skin', { skin }]), moved: () => inUse({}) }), 'square', { id: 'setup-open', 'aria-label': t('setup.title'), title: t('setup.title') })))
+      btn([line('setup', 18)], openSetup, 'square', { id: 'setup-open', 'aria-label': t('setup.title'), title: t('setup.title') })))
   byId('panel').classList.toggle('flags', U.flags)
 }
 function drawBar() {
@@ -100,6 +100,7 @@ function show(s, from = null) {
   setClock()
   byId('app').hidden = false
   fit()
+  markSkin()
 }
 
 // ---------- playing ----------
@@ -123,6 +124,7 @@ function act(what, from = null) {
   })
   return line_up
 }
+const chooseSkin = (skin) => act(() => ['skin', { skin }])
 const fresh = (level) => act(() => ['new', { level }])
 const goBack = async (e) => { await act(() => ['back']); if (e.isTrusted) focusCell(GRID.at) }
 const over = () => S.game.state === 'won' || S.game.state === 'lost'

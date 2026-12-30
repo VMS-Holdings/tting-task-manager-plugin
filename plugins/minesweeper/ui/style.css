@@ -48,7 +48,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cell[data-c="W"] { background: var(--bad) padding-box; }
 .cell[data-c="X"] { background: var(--boom) padding-box; }
 .cell.pressed { box-shadow: inset 0 0 0 3px var(--mark); }
-#app .cell:focus-visible { outline-offset: -3px; z-index: 1; }
+#app .cell:focus-visible { outline-offset: -3px; }
+#app .cell:not(.up):focus-visible { z-index: 1; }
 .cell[data-c="1"] { color: var(--n1); } .cell[data-c="2"] { color: var(--n2); } .cell[data-c="3"] { color: var(--n3); } .cell[data-c="4"] { color: var(--n4); }
 .cell[data-c="5"] { color: var(--n5); } .cell[data-c="6"] { color: var(--n6); } .cell[data-c="7"] { color: var(--n7); } .cell[data-c="8"] { color: var(--n8); }
 #board:not([data-state="won"], [data-state="lost"]) .up:hover { --by: 16%; }
@@ -62,7 +63,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pop svg { animation: drop 220ms cubic-bezier(.16, 1, .3, 1) var(--wait, 0ms) backwards; }
 @keyframes drop { from { opacity: 0; transform: translateY(-35%); } }
 .refuse { animation: refuse 260ms ease-in-out; }
-@keyframes refuse { 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-1px); } }
+@keyframes refuse { 0%, 100% { left: 0; } 25% { left: -2px; } 50% { left: 2px; } 75% { left: -1px; } }
 #board.ended[data-state="won"] .cell { animation: cheer 420ms cubic-bezier(.16, 1, .3, 1) calc(var(--far) * 420ms) backwards; }
 @keyframes cheer { 30% { transform: scale(.86); } }
 #panel:has(.ended[data-state="lost"]) { animation: jolt 320ms ease-out; }
@@ -84,7 +85,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #foot dd { font-weight: 700; }
 
 /* The settings look like the app, so that every skin can be seen beside the others. */
-#setup { width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 20px 60px var(--shadow-color); }
+#setup { width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 20px 60px var(--shadow-color); }
+#setup-in { padding: 18px 20px 20px; }
 #setup::backdrop { background: #0006; }
 #setup :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .setup-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -93,7 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.bare:hover { background: var(--muted); }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: 8px; padding: 0; color: var(--ink2); font-size: 13px; font-weight: 500; }
-.skins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.skins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .skin { position: relative; display: block; padding: 4px 4px 0; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
 .skin:hover { border-color: var(--input); }
 .skin:has(:checked) { border-color: var(--ink); }

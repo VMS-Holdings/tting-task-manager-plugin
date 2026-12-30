@@ -19,6 +19,8 @@ const btn = (text, onclick, cls = '', extra = {}) => h('button', { class: 'btn '
 let sayTimer
 function sayError(e) {
   clearTimeout(sayTimer)
+  // An open dialog lies over everything outside of it.
+  if (byId('setup').open) byId('setup').append(byId('say'))
   put('say', h('div', { class: 'said' }, errorText(e)))
   sayTimer = setTimeout(() => put('say'), 6000)
 }

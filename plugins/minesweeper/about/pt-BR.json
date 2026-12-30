@@ -3,6 +3,10 @@
     "board": {
       "title": "O tabuleiro",
       "body": "O número diz quantas minas tocam a casa. As minas restantes e o tempo ficam acima; seu melhor tempo, abaixo."
+    },
+    "skins": {
+      "title": "Quatro visuais",
+      "body": "Mar, céu noturno, gelatina e clássico, cada um em claro e em escuro. Escolha um nas configurações: a partida continua como estava."
     }
   },
   "steps": {

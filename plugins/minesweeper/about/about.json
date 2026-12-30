@@ -5,6 +5,11 @@
       "image": "board",
       "title": "$t:screens.board.title",
       "body": "$t:screens.board.body"
+    },
+    {
+      "image": "skins",
+      "title": "$t:screens.skins.title",
+      "body": "$t:screens.skins.body"
     }
   ],
   "good": [],

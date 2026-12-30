@@ -3,6 +3,10 @@
     "board": {
       "title": "La grille",
       "body": "Le chiffre indique combien de mines touchent la case. Les mines restantes et le temps sont en haut, votre meilleur temps en bas."
+    },
+    "skins": {
+      "title": "Quatre apparences",
+      "body": "Mer, ciel nocturne, gelée et classique, chacune en clair et en sombre. Choisissez-en une dans les réglages : la partie continue telle quelle."
     }
   },
   "steps": {

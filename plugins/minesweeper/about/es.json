@@ -3,6 +3,10 @@
     "board": {
       "title": "El tablero",
       "body": "El número dice cuántas minas tocan esa casilla. Arriba ves las minas que quedan y el tiempo; abajo, tu mejor tiempo."
+    },
+    "skins": {
+      "title": "Cuatro aspectos",
+      "body": "Mar, cielo nocturno, gelatina y clásico, cada uno en claro y en oscuro. Elige uno en Ajustes: la partida sigue como estaba."
     }
   },
   "steps": {

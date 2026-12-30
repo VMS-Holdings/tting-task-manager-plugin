@@ -1,6 +1,6 @@
 {
   "id": "class_timetable",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,6 +36,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "state",
+      "about": "The semester. `items`: id, kind (exam, task, prep), course, title, date, time, end_time, place, done. `courses`: id, name."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

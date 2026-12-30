@@ -8,7 +8,8 @@
     "test": "node --test \"scripts/test/*.test.mjs\"",
     "verify": "node scripts/verify-plugin.mjs --all",
     "gate": "node scripts/i18n-gate.mjs",
-    "check": "node scripts/verify-plugin.mjs --all && node scripts/i18n-gate.mjs --all",
+    "check": "node scripts/verify-plugin.mjs --all && node scripts/i18n-gate.mjs --all && node scripts/connections.mjs --check",
+    "connections": "node scripts/connections.mjs",
     "package": "node scripts/package.mjs",
     "registry:dry-run": "node scripts/build-registry.mjs --dry-run"
   }

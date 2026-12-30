@@ -57,15 +57,18 @@
     "plugins": [
       {
         "id": "subscriptions",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["state"]
       },
       {
         "id": "work_notes",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["state"]
       },
       {
         "id": "class_timetable",
-        "range": "^0.1"
+        "range": "^0.1",
+        "methods": ["state"]
       }
     ],
     "mcp": []

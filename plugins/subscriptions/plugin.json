@@ -1,6 +1,6 @@
 {
   "id": "subscriptions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -36,6 +36,12 @@
       "mcp"
     ]
   },
+  "provides": [
+    {
+      "method": "state",
+      "about": "The subscriptions and their payments. `month` (YYYY-MM) picks the month of `due.list`: id, name, date, amount in the smallest unit, currency."
+    }
+  ],
   "requires": {
     "plugins": [],
     "mcp": []

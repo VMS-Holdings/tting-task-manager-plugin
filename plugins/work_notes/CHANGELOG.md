@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Says in its manifest what other plugins, such as Calendar, may read from it. Nothing changes on the screen.
+
 ## 0.1.1
 
 - After you ask a question, the notes and tasks found below the answer keep up with changes: what was deleted goes away, and new titles, kinds and dates show.

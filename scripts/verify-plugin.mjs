@@ -4,7 +4,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
 import {
-  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ICONS, ID_RE, SETTING_KEY_RE, SEMVER_RE,
+  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ICONS, ID_RE, SETTING_KEY_RE, SEMVER_RE, RANGE_RE, METHOD_RE,
   NOTES_MAX_CHARS, readJson, pluginIds, releaseNotes, walk, parseArgs, isMain,
 } from './lib.mjs'
 
@@ -74,7 +74,20 @@ export function verifyPlugin(dir, id) {
     if (s.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.default ?? '')) errors.push(`${at}: time default must be HH:MM`)
   }
 
-  for (const r of m.requires?.plugins ?? []) if (!ID_RE.test(r.id ?? '')) errors.push(`requires.plugins: invalid id "${r.id}"`)
+  for (const r of m.requires?.plugins ?? []) {
+    if (!ID_RE.test(r.id ?? '')) errors.push(`requires.plugins: invalid id "${r.id}"`)
+    if (!RANGE_RE.test(r.range ?? '')) errors.push(`requires.plugins "${r.id}": range must look like ^0.1`)
+    if (!Array.isArray(r.methods) || !r.methods.length || !r.methods.every((x) => METHOD_RE.test(x))) errors.push(`requires.plugins "${r.id}": methods must list the calls it uses`)
+  }
+  if (m.provides !== undefined && !Array.isArray(m.provides)) errors.push('provides must be an array')
+  else {
+    const given = new Set()
+    for (const [i, p] of (m.provides ?? []).entries()) {
+      if (!METHOD_RE.test(p?.method ?? '') || given.has(p.method)) errors.push(`provides[${i}].method is invalid or duplicated`)
+      if (typeof p?.about !== 'string' || !p.about.trim()) errors.push(`provides[${i}].about must say what the call gives`)
+      given.add(p?.method)
+    }
+  }
   for (const r of m.requires?.mcp ?? []) if (typeof r.provider !== 'string') errors.push('requires.mcp: provider is required')
   if (m.permissions?.network && !Array.isArray(m.permissions.network)) errors.push('permissions.network must be an array of hosts')
   if (m.permissions?.run && !Array.isArray(m.permissions.run)) errors.push('permissions.run must be an array')

@@ -1,0 +1,1214 @@
+{
+  "name": "Content calendar",
+  "description": "Collect and shape ideas, then place posts for every channel on one calendar. AI helps fill the open days.",
+  "menu": "Content calendar",
+  "settings": {
+    "model": "AI model",
+    "model_desc": "Used to come up with ideas and polish posts. On auto, the app’s chosen model is used.",
+    "remind": "Posting reminders",
+    "remind_desc": "Get a reminder when a post on your schedule is due. You do the posting yourself."
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "undo": "Undo",
+    "back": "Back",
+    "done": "OK",
+    "more": "More",
+    "rename": "Rename",
+    "retry": "Try again",
+    "stop": "Stop",
+    "menu": "Menu",
+    "search": "Search",
+    "none": "None",
+    "all": "All",
+    "clear": "Clear all",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "loading": "Loading",
+    "check_this": "Please check this",
+    "name": "Name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "select_all": "Select all",
+    "again": "Regenerate",
+    "apply": "Apply",
+    "actions": "{name} menu"
+  },
+  "undo": {
+    "done": "Undone",
+    "changed": "Posts that changed in the meantime were left as they are"
+  },
+  "when": {
+    "at": "{date}, {time}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "no_date": "No date",
+    "made": "Created {when}",
+    "now": "Now",
+    "set": "Pick date and time",
+    "next": "Next open time",
+    "next_desc": "The earliest open slot in the channel’s posting times",
+    "first": "Front of the queue",
+    "first_desc": "Posts after it move back one slot",
+    "title": "Date and time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "ampm": "AM or PM",
+    "am": "AM",
+    "pm": "PM",
+    "free": "Open times this day",
+    "past": "This time has passed",
+    "pick_day": "Pick a date",
+    "now_desc": "Post it yourself, then mark it as posted",
+    "set_desc": "You’ll get a reminder at that time"
+  },
+  "service": {
+    "x": "X",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "linkedin": "LinkedIn",
+    "google": "Google Business",
+    "pinterest": "Pinterest",
+    "tiktok": "TikTok",
+    "mastodon": "Mastodon",
+    "youtube": "YouTube",
+    "threads": "Threads",
+    "bluesky": "Bluesky",
+    "substack": "Substack"
+  },
+  "color": {
+    "violet": "Violet",
+    "pink": "Pink",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "gray": "Gray",
+    "violet_soft": "Light violet",
+    "pink_soft": "Light pink",
+    "red_soft": "Light red",
+    "orange_soft": "Light orange",
+    "yellow_soft": "Light yellow",
+    "green_soft": "Light green",
+    "teal_soft": "Light teal",
+    "blue_soft": "Light blue",
+    "gray_soft": "Light gray"
+  },
+  "look": {
+    "draft": "Draft",
+    "late": "Overdue",
+    "scheduled": "Scheduled",
+    "due": "Time to post",
+    "posted": "Posted"
+  },
+  "side": {
+    "new_post": "New post",
+    "plan": "Plan",
+    "schedule": "Schedule",
+    "views": "Saved views",
+    "channels": "Channels",
+    "add_channel": "Add channel",
+    "settings": "Display settings",
+    "fold": "Collapse sidebar",
+    "unfold": "Expand sidebar",
+    "goal": "This week {done}/{goal}",
+    "goal_desc": "{done} posted · {left} to come",
+    "upcoming": "{n, plural, one {# upcoming} other {# upcoming}}",
+    "paused": "Paused"
+  },
+  "start": {
+    "title": "Where do you post?",
+    "body": "You get a space for each channel you pick. You can rename them later.",
+    "go": "Get started",
+    "sample": "Explore a sample",
+    "skip": "Skip",
+    "honest": "Nothing connects to your accounts. When it’s time, you get a reminder, copy the text and post it yourself."
+  },
+  "banner": {
+    "text": "You’re looking at a sample",
+    "clear": "Clear sample",
+    "clear_title": "Clear the sample?",
+    "clear_body": "The sample channels, posts and ideas will be deleted. Anything you made stays."
+  },
+  "plan": {
+    "title": "Plan",
+    "ideas": "Ideas",
+    "templates": "Templates",
+    "feeds": "Feeds",
+    "make": "Generate ideas",
+    "split": "Split notes",
+    "new": "New idea",
+    "board": "Board",
+    "gallery": "Gallery",
+    "tags": "Tags",
+    "stages": "Stages",
+    "untagged": "No tags",
+    "none": "Unsorted",
+    "new_stage": "New stage",
+    "stage_name": "Stage name",
+    "stage_left": "Move left",
+    "stage_right": "Move right",
+    "stage_delete": "Delete the “{name}” stage?",
+    "stage_delete_body": "{n, plural, =0 {There are no ideas in this stage.} one {# idea will move to Unsorted.} other {# ideas will move to Unsorted.}}",
+    "empty": "Collect ideas as they come",
+    "empty_body": "Jot them down, shape them stage by stage, and turn them into posts when they’re ready.",
+    "no_match": "No ideas match your filters",
+    "clear_filter": "Clear filters",
+    "posts": "{n, plural, one {# post} other {# posts}}",
+    "to_post": "Turn into post",
+    "move": "Move to stage",
+    "duplicate": "Duplicate",
+    "pick": "Select",
+    "picked": "{n, plural, one {# selected} other {# selected}}",
+    "delete_n": "{n, plural, one {Delete #} other {Delete #}}",
+    "delete_title": "{n, plural, one {Delete # idea?} other {Delete # ideas?}}",
+    "delete_body": "This can’t be undone. Posts made from these ideas stay.",
+    "moved": "Moved to “{stage}”",
+    "untitled": "Untitled",
+    "tag_all": "Suggest tags"
+  },
+  "idea": {
+    "new": "New idea",
+    "edit": "Edit idea",
+    "title": "Title",
+    "title_ph": "Sum it up in one line",
+    "body": "Details",
+    "body_ph": "Write whatever comes to mind: things to prepare, shots to take, lines to use.",
+    "save": "Save",
+    "to_post": "Turn into post",
+    "stage": "Stage",
+    "polish": "Polish with AI",
+    "leave_title": "Discard your changes?",
+    "leave": "Discard",
+    "need": "Add a title or some details",
+    "conflict": "This idea was changed somewhere else",
+    "gone": "This idea was deleted",
+    "conflict_keep": "Save as a new idea"
+  },
+  "ideas": {
+    "title": "Just two questions",
+    "what": "What do you make or do?",
+    "what_ph": "Baking classes in a small neighborhood kitchen",
+    "whom": "Who are you talking to?",
+    "whom_ph": "Neighbors baking bread for the first time",
+    "go": "Generate ideas",
+    "sent": "Your answers and the titles of your recent ideas are sent to the AI model.",
+    "waiting": "Finding ideas that suit you",
+    "waiting_split": "Splitting your notes into ideas",
+    "meanwhile": "Feel free to do something else",
+    "result": "{n, plural, one {Here’s # idea} other {Here are # ideas}}",
+    "stage": "Save to stage",
+    "save": "{n, plural, one {Save #} other {Save #}}",
+    "saved": "{n, plural, one {Saved # idea} other {Saved # ideas}}",
+    "by_rules": "The AI didn’t respond, so these come from the templates. Edit them and save the ones you like.",
+    "split_title": "Paste your notes",
+    "split_ph": "They can be messy. Each idea gets separated and given a title.",
+    "split_go": "Split",
+    "split_sent": "The pasted text and your tag names are sent to the AI model.",
+    "split_rules": "The AI didn’t respond, so each line became an idea. Please check the titles.",
+    "include": "Include “{title}”",
+    "nothing": "There’s nothing to split",
+    "check": "This has numbers or links that aren’t in your notes. Please check",
+    "look": "View"
+  },
+  "templates": {
+    "title": "What would you like to post?",
+    "search": "Search templates",
+    "whom": "For",
+    "cat": "Category",
+    "mine": "My templates",
+    "new": "New template",
+    "edit": "Edit template",
+    "none": "No matching templates",
+    "clear": "Clear filters",
+    "use": "Use template",
+    "to_idea": "Save as idea",
+    "kept": "Saved as an idea",
+    "emoji": "Emoji",
+    "body": "Text",
+    "body_ph": "Leave [ ] where you’ll fill something in",
+    "save_this": "Save as template",
+    "delete_title": "Delete this template?"
+  },
+  "tpl_cat": {
+    "intro": "Introductions",
+    "know": "Share know-how",
+    "happened": "Stories",
+    "ask": "Questions",
+    "news": "News",
+    "behind": "Behind the scenes",
+    "roundup": "Roundups",
+    "season": "Seasons and occasions"
+  },
+  "tpl_whom": {
+    "anyone": "Anyone",
+    "creator": "Creators",
+    "shop": "Small shops",
+    "expert": "Experts"
+  },
+  "feeds": {
+    "add": "Add feed",
+    "address": "By URL",
+    "opml": "From OPML",
+    "explore": "Explore",
+    "url": "Feed or site URL",
+    "group": "Group",
+    "new_group": "New group",
+    "group_name": "Group name",
+    "mine": "My group",
+    "all": "All feeds",
+    "refresh": "Refresh",
+    "refreshing": "Getting new articles",
+    "empty": "Keep your sources in one place",
+    "empty_body": "New articles from blogs and news sites gather here. Save the ones you like as ideas.",
+    "no_items": "No articles yet",
+    "to_idea": "Save as idea",
+    "write": "Write post",
+    "open": "Open original",
+    "added": "Added “{title}”",
+    "opml_done": "{n, plural, one {Added # feed} other {Added # feeds}}",
+    "opml_left": "{n, plural, one {# couldn’t be added} other {# couldn’t be added}}",
+    "failed": "Couldn’t get new articles",
+    "last": "Last updated {when}",
+    "delete_title": "Delete the “{name}” feed?",
+    "group_delete_title": "Delete the “{name}” group?",
+    "group_delete_body": "{n, plural, =0 {There are no feeds in it.} one {The # feed in it will be deleted too.} other {The # feeds in it will be deleted too.}}",
+    "added_already": "Added"
+  },
+  "feed_topic": {
+    "design": "Design",
+    "tech": "Tech",
+    "business": "Business",
+    "food": "Food",
+    "travel": "Travel",
+    "writing": "Writing"
+  },
+  "sched": {
+    "title": "Schedule",
+    "calendar": "Calendar",
+    "list": "List",
+    "board": "Board",
+    "month": "Month",
+    "week": "Week",
+    "prev": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "fill": "Fill open days",
+    "filter": "Filter",
+    "tray": "No date",
+    "zone": "Time zone",
+    "show_slots": "Show open slots",
+    "csv": "Import CSV",
+    "save_view": "Save view",
+    "streak": "{n, plural, one {#-week streak} other {#-week streak}}",
+    "streak_done": "Posted this week",
+    "streak_track": "Post scheduled this week",
+    "streak_risk": "Nothing scheduled this week",
+    "add_on": "Write a post for {date}",
+    "more_n": "{n, plural, one {# more} other {# more}}",
+    "slot": "Write a post for {channel}, {when}",
+    "tip": "Suggested time",
+    "undated": "Drafts with no date",
+    "undated_empty": "No undated drafts",
+    "undated_body": "Posts you save without a date gather here. Drag one to the calendar to give it a date.",
+    "moved": "Moved to {when}",
+    "undated_done": "Date removed",
+    "past": "That time has passed",
+    "posted_fixed": "Posted items can’t be moved",
+    "queue": "Queue",
+    "drafts": "Drafts",
+    "posted": "Posted",
+    "due": "Time to post",
+    "late": "Overdue drafts",
+    "free_slot": "Write for this open time",
+    "queue_empty": "Your queue is empty",
+    "queue_empty_body": "Write a post and give it a date, and it lines up here.",
+    "drafts_empty": "No drafts",
+    "posted_empty": "Nothing posted yet",
+    "posted_empty_body": "After you post, choose “Mark as posted” and it moves here.",
+    "no_match": "No posts match your filters",
+    "group_by": "Group: {by}",
+    "by_look": "Status",
+    "by_tag": "Tag",
+    "by_channel": "Channel",
+    "hidden": "{n, plural, one {Show #} other {Show #}}",
+    "hidden_far": "Posts more than 30 days ahead are hidden",
+    "hidden_old": "Posts older than 30 days are hidden",
+    "no_channel": "No channel",
+    "only_these": "{n, plural, one {Showing only # post} other {Showing only # posts}}",
+    "show_all": "Show all",
+    "swapped": "Order changed"
+  },
+  "post": {
+    "copy": "Copy text",
+    "copied": "Text copied. Once it’s up, choose “Mark as posted”",
+    "copy_part": "Copy post {n}",
+    "copy_comment": "Copy first comment",
+    "posted": "Mark as posted",
+    "posted_done": "Moved to Posted",
+    "posted_next": "Moved to Posted. The next one is {when}",
+    "repeat_ended": "Moved to Posted. The repeat has ended",
+    "unpost": "Mark as not posted",
+    "unposted": "Marked as not posted",
+    "posted_at": "Edit posted time",
+    "duplicate": "Duplicate",
+    "duplicated": "Duplicated as an undated draft",
+    "to_draft": "Move back to drafts",
+    "to_draft_done": "Moved back to drafts",
+    "to_draft_repeat": "The repeat was turned off too",
+    "repeat": "Repeat",
+    "repeat_edit": "Edit repeat",
+    "repeat_stop": "Stop repeating",
+    "next": "Move to next open time",
+    "top": "Move to top",
+    "reschedule": "Reschedule",
+    "set_date": "Pick date and time",
+    "no_date": "Remove date",
+    "delete_title": "{n, plural, one {Delete # post?} other {Delete # posts?}}",
+    "delete_body": "This can’t be undone.",
+    "delete_repeat": "The repeat ends too.",
+    "group": "{n, plural, one {Made with # other post} other {Made with # other posts}}",
+    "add_tag": "Add tag",
+    "notes": "Notes",
+    "notes_n": "{n, plural, one {# note} other {# notes}}",
+    "download": "Download",
+    "empty_text": "No text",
+    "repeat_mark": "Until {until}, {n} left",
+    "sample": "Sample",
+    "scheduled": "Added to schedule for {when}",
+    "scheduled_n": "{n, plural, one {Added # post to schedule} other {Added # posts to schedule}}"
+  },
+  "compose": {
+    "new": "New post",
+    "edit": "Edit post",
+    "tags": "Tags",
+    "templates": "Templates",
+    "ai": "AI",
+    "preview": "Preview",
+    "bigger": "Expand",
+    "smaller": "Shrink",
+    "placeholder": "What do you want to post?",
+    "placeholder_ai": "Stuck? Try AI at the top right",
+    "text_of": "{channel} text",
+    "add_channel": "Add channel",
+    "adapt": "Adapt per channel",
+    "drop": "Drop or choose files",
+    "remove_file": "Remove {name}",
+    "file_left": "Move left",
+    "file_right": "Move right",
+    "file_missing": "File is missing",
+    "file_again": "Attach again",
+    "file_over": "The limit for this channel is {n}. Files after that aren’t used",
+    "file_failed": "{name}: {why}",
+    "sending": "Adding {name}",
+    "files_max": "You can attach up to 10 files",
+    "emoji": "Emoji",
+    "hashtags": "Hashtag groups",
+    "tags_left": "{n, plural, one {# left} other {# left}}",
+    "left": "Characters left: {n}",
+    "thread": "Add to thread",
+    "part": "Post {n}",
+    "part_remove": "Remove post {n}",
+    "split": "Split",
+    "split_done": "{n, plural, one {Split into # post} other {Split into # posts}}",
+    "save_draft": "Save draft",
+    "saved": "Saved",
+    "saving": "Saving",
+    "draft_saved": "Draft saved",
+    "schedule": "Add to schedule",
+    "posted": "Mark as posted",
+    "save": "Save",
+    "back_to_draft": "Save as draft again",
+    "resume_title": "You have an unfinished post",
+    "resume": "Keep writing",
+    "fresh": "Start fresh",
+    "conflict": "This post was changed somewhere else",
+    "conflict_take": "See the new version",
+    "conflict_keep": "Save mine as a new draft",
+    "gone": "This post was deleted",
+    "gone_keep": "Save as new draft",
+    "dropped": "Saved without the channels or tags that were deleted",
+    "leave_title": "Discard your changes?",
+    "leave": "Discard",
+    "twin": "The same post is on {channel} within 24 hours",
+    "tap_channel": "Pick a channel to edit its version separately",
+    "preview_of": "{channel} preview",
+    "preview_none": "Turn on a channel to see how the post will look",
+    "fold_here": "more",
+    "posted_only": "Only tags and notes can be edited once it’s posted"
+  },
+  "problem": {
+    "empty": "Add some text or a file",
+    "too_long": "Too long by {n}",
+    "tags": "Too many hashtags: remove {n}",
+    "media": "Needs a photo or video",
+    "video": "Needs a video",
+    "title": "Add a title",
+    "start": "Set a start date",
+    "end": "Set an end date",
+    "dates": "The end date is before the start date",
+    "url": "Enter a URL that starts with http",
+    "comment": "The first comment is too long",
+    "comment_tags": "Too many hashtags in the first comment: remove {n}",
+    "field": "“{name}” is too long",
+    "button_link": "Enter the URL the button opens",
+    "no_channel": "Pick a channel",
+    "parts": "A thread can have up to 25 posts",
+    "in": "{channel}: {why}"
+  },
+  "kind": {
+    "post": "Post",
+    "reel": "Reel",
+    "story": "Story",
+    "news": "Update",
+    "offer": "Offer",
+    "event": "Event",
+    "short": "Short",
+    "ghost": "Ghost post"
+  },
+  "extra": {
+    "comment": "First comment",
+    "comment_ph": "A good place for hashtags",
+    "music": "Music",
+    "music_ph": "Note the song you’ll use",
+    "products": "Products",
+    "products_ph": "Note the products you’ll tag",
+    "shop_link": "Shop link",
+    "title": "Title",
+    "start": "Start date",
+    "end": "End date",
+    "button": "Button",
+    "button_link": "Button link",
+    "link": "Destination link",
+    "board": "Board",
+    "warning": "Content warning",
+    "category": "Category",
+    "visibility": "Visibility",
+    "license": "License",
+    "notify": "Notify subscribers",
+    "embed": "Allow embedding",
+    "kids": "Made for kids",
+    "topic": "Topic",
+    "location": "Location",
+    "url_ph": "https://"
+  },
+  "option": {
+    "button": {
+      "none": "None",
+      "book": "Book",
+      "order": "Order",
+      "buy": "Buy",
+      "learn": "Learn more",
+      "signup": "Sign up",
+      "call": "Call"
+    },
+    "visibility": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    },
+    "license": {
+      "standard": "Standard",
+      "cc": "Creative Commons"
+    },
+    "category": {
+      "people": "People and blogs",
+      "howto": "How-to and style",
+      "education": "Education",
+      "food": "Food",
+      "travel": "Travel",
+      "entertainment": "Entertainment",
+      "music": "Music",
+      "gaming": "Gaming",
+      "sports": "Sports",
+      "tech": "Science and tech",
+      "news": "News",
+      "film": "Film and animation",
+      "autos": "Autos",
+      "animals": "Pets and animals",
+      "comedy": "Comedy",
+      "nonprofit": "Nonprofits and activism"
+    }
+  },
+  "ai": {
+    "ask": "What should the post say?",
+    "ask_ph": "A short, warm post about our winter bread class",
+    "go": "Write",
+    "sent": "Your text is sent to the AI model.",
+    "rephrase": "Rephrase",
+    "shorter": "Shorten",
+    "longer": "Lengthen",
+    "casual": "Casual",
+    "formal": "Formal",
+    "again": "Rewrite",
+    "from_text": "Work on the current text?",
+    "waiting": "Writing your post",
+    "replace": "Replace",
+    "insert": "Insert below",
+    "replaced": "Text replaced",
+    "failed": "The AI didn’t respond. Your text is unchanged.",
+    "to_templates": "See templates",
+    "check": "This has numbers or links that aren’t in the original. Please check",
+    "over": "Over by {n}",
+    "source": "Based on “{title}”",
+    "adapt_title": "Adapted for each channel",
+    "adapt_waiting": "Adapting the post for each channel",
+    "before": "Current",
+    "after": "Adapted",
+    "adapt_rules": "The AI didn’t respond, so the text was only trimmed to fit.",
+    "adapt_use": "Use for {channel}",
+    "adapted": "{n, plural, one {Updated the text for # channel} other {Updated the text for # channels}}",
+    "tags_title": "Suggested tags",
+    "tags_waiting": "Finding tags that fit",
+    "tags_rules": "The AI didn’t respond, so only items that mention a tag’s name were matched.",
+    "tags_save": "{n, plural, one {Tag #} other {Tag #}}",
+    "tags_done": "{n, plural, one {Tagged # idea} other {Tagged # ideas}}",
+    "tags_none": "No fitting tags found"
+  },
+  "fill": {
+    "title": "Fill open days",
+    "body": "Your undated drafts and ideas get placed into open times. You can look them over before adding.",
+    "weeks": "Period",
+    "weeks_n": "{n, plural, one {# week} other {# weeks}}",
+    "channels": "Channels",
+    "go": "Find a fit",
+    "waiting": "Matching ideas to open times",
+    "by_rules": "The AI didn’t respond, so drafts were placed in order, oldest first.",
+    "save": "{n, plural, one {Add # draft} other {Add # drafts}}",
+    "saved": "{n, plural, one {Added # draft to the calendar} other {Added # drafts to the calendar}}",
+    "skipped": "{n, plural, one {# changed in the meantime and wasn’t added} other {# changed in the meantime and weren’t added}}",
+    "no_slots": "There are no open times. Add posting times to your channels",
+    "no_items": "There are no undated drafts or ideas",
+    "leave_out": "Leave out “{title}”",
+    "time": "Time to use",
+    "idea": "Idea",
+    "draft": "Draft",
+    "sent": "The opening lines of your drafts and ideas are sent to the AI model."
+  },
+  "tag": {
+    "find": "Search tags",
+    "none": "No tags yet",
+    "create": "Create “{name}”",
+    "new": "New tag",
+    "edit": "Edit tag",
+    "manage": "Manage tags",
+    "color": "Color",
+    "save": "Save tag",
+    "delete_title": "Delete the “{name}” tag?",
+    "delete_body": "{n, plural, =0 {Nothing uses this tag.} one {It will be removed from # post or idea. The item itself stays.} other {It will be removed from # posts and ideas. The items themselves stay.}}",
+    "most": "You can add up to 10 tags"
+  },
+  "hashtags": {
+    "title": "Hashtag groups",
+    "new": "New group",
+    "edit": "Edit group",
+    "text": "Hashtags",
+    "text_ph": "#homebaking #bread #weekend",
+    "none": "Group the hashtags you use often",
+    "delete_title": "Delete the “{name}” group?"
+  },
+  "notes": {
+    "title": "Notes",
+    "ph": "Write something to remember later",
+    "add": "Add note",
+    "none": "No notes yet",
+    "delete_title": "Delete this note?"
+  },
+  "repeat": {
+    "title": "Repeat",
+    "every": "Every",
+    "day": "days",
+    "week": "weeks",
+    "month": "months",
+    "times": "Total times",
+    "times_n": "{n, plural, one {# time} other {# times}}",
+    "preview": "Posting dates",
+    "save": "Set repeat",
+    "saved": "Repeat set",
+    "stop_title": "Stop repeating?",
+    "stop_body": "The post on your schedule stays, but no new ones will be created.",
+    "stop": "Stop",
+    "stopped": "Repeat stopped"
+  },
+  "channel": {
+    "new": "Add channel",
+    "edit": "Edit channel",
+    "pick": "Which channel is it?",
+    "name": "Name",
+    "name_ph": "@name",
+    "zone": "Time zone",
+    "schedule": "Posting times",
+    "schedule_desc": "Posts set to “Next open time” go into these times in order.",
+    "add_time": "Add a time on {day}",
+    "remove_time": "Remove {day} {time}",
+    "day_on": "Use {day}",
+    "tips": "Add suggested times",
+    "copy_from": "Copy from another channel",
+    "goal": "Weekly goal",
+    "goal_n": "{n, plural, one {# a week} other {# a week}}",
+    "goal_custom": "Custom",
+    "goal_off": "Off",
+    "fit": "{n, plural, one {Add # time} other {Add # times}}",
+    "fit_desc": "You have fewer posting times than your goal",
+    "moves": "{n, plural, one {The time of # post will change} other {The times of # posts will change}}",
+    "moves_go": "Change",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused. You won’t get reminders for now",
+    "resumed": "Resumed",
+    "paused_mark": "This channel is paused",
+    "shuffle": "Shuffle queue",
+    "shuffled": "{n, plural, one {Shuffled # post} other {Shuffled # posts}}",
+    "times": "Posting times",
+    "up": "Move up",
+    "down": "Move down",
+    "empty_queue": "Clear queue",
+    "empty_drafts": "Clear drafts",
+    "empty_title": "{n, plural, one {Delete # post?} other {Delete # posts?}}",
+    "empty_body": "This can’t be undone. To continue, type “{word}” below.",
+    "empty_word": "clear",
+    "emptied": "{n, plural, one {Deleted # post} other {Deleted # posts}}",
+    "delete_title": "Delete the “{name}” channel?",
+    "delete_body": "{n, plural, =0 {No posts are only on this channel.} one {The # post that’s only on this channel will be deleted too. This can’t be undone.} other {The # posts that are only on this channel will be deleted too. This can’t be undone.}}",
+    "none": "No times"
+  },
+  "filter": {
+    "channels": "Channels",
+    "tags": "Tags",
+    "looks": "Status",
+    "clear": "Clear all",
+    "untagged": "No tags",
+    "none": "No channel"
+  },
+  "view": {
+    "save": "Save view",
+    "name": "View name",
+    "name_ph": "This month’s recipes",
+    "saved": "Added to the sidebar",
+    "update": "Update to current view",
+    "updated": "View updated",
+    "delete_title": "Delete the “{name}” view?",
+    "delete_body": "Your posts stay.",
+    "full": "You can save up to 25 views"
+  },
+  "csv": {
+    "title": "Import CSV",
+    "drop": "Drop or choose a file",
+    "paste": "Or paste a table or plan",
+    "paste_ph": "Text, Image URL, Tags, Posting time, Board name",
+    "example": "Get a sample file",
+    "example_saved": "Saved to your Downloads folder",
+    "read": "Read it",
+    "reading": "Reading the table",
+    "sent": "If the column names aren’t familiar, the contents are sent to the AI model to be read.",
+    "to": "Add to channels",
+    "rows": "{n, plural, one {Read # row} other {Read # rows}}",
+    "left_out": "{n, plural, one {The limit is 100 rows, so # was left out} other {The limit is 100 rows, so # were left out}}",
+    "by_model": "Read by AI. Please check the yellow cells.",
+    "by_rules": "The AI didn’t respond. Choose what each column is.",
+    "col_text": "Text",
+    "col_image": "Image URL",
+    "col_tags": "Tags",
+    "col_when": "Posting time",
+    "col_board": "Board name",
+    "col_channel": "Channel",
+    "col_skip": "Don’t use",
+    "date": "Date",
+    "time": "Time",
+    "state": "Status",
+    "ok": "Ready to add",
+    "as_draft": "Will be a draft",
+    "past": "Time has passed, so it will be a draft",
+    "next_free": "Next open time",
+    "schedule": "Add to schedule",
+    "draft": "Add as drafts",
+    "done": "{n, plural, one {Added # post} other {Added # posts}}",
+    "done_drafts": "{n, plural, one {# is a draft} other {# are drafts}}",
+    "no_image": "{n, plural, one {Couldn’t get # image, so only the text was added} other {Couldn’t get # images, so only the text was added}}",
+    "new_tags": "New tags will be created: {tags}",
+    "include": "Include row {n}",
+    "nothing": "There are no rows to read",
+    "need_channel": "Pick at least one channel",
+    "date_unread": "Couldn’t read the date",
+    "time_unread": "Couldn’t read the time",
+    "same_as_all": "All channels chosen above",
+    "why_date_guess": "The AI guessed this date",
+    "why_date_span": "Set to the first day of the range",
+    "why_time_half": "Check whether it’s AM or PM",
+    "why_channel": "No channel found for “{said}”",
+    "why_text": "Slightly different from the original"
+  },
+  "screen": {
+    "title": "Display settings",
+    "zone": "Time zone",
+    "zone_desc": "This only changes the times you see. Posts stay due at the same moment.",
+    "week_start": "Week starts on",
+    "sunday": "Sunday",
+    "monday": "Monday",
+    "slots": "Show open slots",
+    "slots_desc": "Show open and suggested times as dotted boxes on the calendar.",
+    "sample": "Sample",
+    "keys": "Keyboard shortcuts"
+  },
+  "command": {
+    "title": "What would you like to do?",
+    "ph": "Search posts, ideas, channels and actions",
+    "do": "Actions",
+    "posts": "Posts",
+    "ideas": "Ideas",
+    "channels": "Channels",
+    "none": "Nothing found"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "go_schedule": "Go to Schedule",
+    "go_plan": "Go to Plan",
+    "new_post": "New post",
+    "new_idea": "New idea",
+    "switch": "Switch calendar, list, board",
+    "filter": "Filter",
+    "group": "Group",
+    "help": "Show shortcuts",
+    "command": "Command menu",
+    "schedule": "Add to schedule",
+    "schedule_new": "Add and write another",
+    "in_compose": "While writing"
+  },
+  "notice": {
+    "due": "Time to post on {channel}: {text}",
+    "due_many": "You have {n} posts to put up"
+  },
+  "card": {
+    "delete_posts": "Delete posts",
+    "delete_ideas": "Delete ideas",
+    "delete_stage": "Delete stage",
+    "delete_tag": "Delete tag",
+    "delete_channel": "Delete channel",
+    "delete_note": "Delete note",
+    "delete_template": "Delete template",
+    "delete_hashtags": "Delete hashtag group",
+    "delete_feed": "Delete feed",
+    "delete_feed_group": "Delete feed group",
+    "delete_view": "Delete saved view",
+    "empty_queue": "Clear queue",
+    "empty_drafts": "Clear drafts",
+    "clear_sample": "Clear sample",
+    "import": "Import posts",
+    "schedule": "Change posting times",
+    "shuffle": "Shuffle queue",
+    "count": "Count",
+    "which": "Items",
+    "with_it": "Also deleted",
+    "moves": "Posts with a new time",
+    "channel": "Channel",
+    "how": "Add to",
+    "first": "First rows",
+    "to_schedule": "Schedule",
+    "to_draft": "Drafts",
+    "more": "{n} more",
+    "posts_n": "Posts: {n}",
+    "ideas_n": "Ideas: {n}",
+    "moved_n": "Ideas moving to Unsorted: {n}",
+    "loses_n": "Posts and ideas losing it: {n}",
+    "feeds_n": "Feeds: {n}",
+    "repeat": "The repeat ends too"
+  },
+  "error": {
+    "nothing": "Write something first.",
+    "too_long": "The text is too long.",
+    "storage": "Couldn’t save to this computer. Please try again.",
+    "failed": "That didn’t work. Please try again.",
+    "changed": "This was changed somewhere else, so it wasn’t saved. Check the new version and try again.",
+    "gone": "It’s already been deleted.",
+    "not_ready": "This can’t go on the schedule yet. Fill in what’s missing.",
+    "past": "That time has passed.",
+    "future": "The posted time can’t be in the future.",
+    "no_slot": "There are no open times.",
+    "no_channel": "Pick a channel first.",
+    "fixed_time": "Posts with a time you set yourself can’t be reordered.",
+    "same_name": "That name is already in use.",
+    "need_name": "Enter a name.",
+    "full": "You’ve reached the limit. Delete something you don’t use first.",
+    "zone": "That time zone doesn’t exist.",
+    "ai": "The AI didn’t respond. Try again or write it yourself.",
+    "file_type": "Only PNG, JPG, GIF, WebP, MP4, MOV and WebM files can be attached.",
+    "file_image_big": "Images can be up to 10 MB.",
+    "file_video_big": "Videos can be up to 500 MB.",
+    "file_missing": "The file is missing. Please attach it again.",
+    "file_most": "You can attach up to 10 files.",
+    "address": "Enter a URL that starts with http.",
+    "private_address": "Addresses on this computer or your home or work network can’t be opened.",
+    "no_feed": "No feed was found at this URL.",
+    "same_feed": "You’ve already added this feed.",
+    "network": "Couldn’t get it from the internet. Check the URL and your connection.",
+    "opml": "This isn’t an OPML file.",
+    "repeat": "The interval can be 1 to 30, and the total 2 to 52.",
+    "hashtags_many": "You can add up to 30 hashtags."
+  },
+  "stage": {
+    "todo": "To do",
+    "doing": "In progress",
+    "review": "Review",
+    "done": "Done"
+  },
+  "sample": {
+    "channel": {
+      "ig": "Afternoon Dough",
+      "yt": "Dough Class",
+      "th": "@pm_dough"
+    },
+    "tag": {
+      "recipe": "Recipe",
+      "tip": "Tip",
+      "class": "Class news",
+      "ask": "Question",
+      "behind": "Behind the scenes"
+    },
+    "idea": {
+      "flour": {
+        "title": "How to pick a flour",
+        "body": "Cake, all-purpose, bread. Just check the protein on the back of the bag. Bake one recipe with all three and shoot the slices side by side."
+      },
+      "no_oven": {
+        "title": "Bread without an oven",
+        "body": "Skillet English muffins, rice cooker cake. Three people in class told me they don’t have an oven!"
+      },
+      "cream_cut": {
+        "title": "Clean slices of cream cake",
+        "body": "Dip the knife in warm water, wipe, cut in one go. Shoot the side by the window."
+      },
+      "first_loaves": {
+        "title": "Students’ first loaves",
+        "body": "Only from people who said I can use their photos. No names, just which class it was."
+      },
+      "starter_week": {
+        "title": "7 days of sourdough starter",
+        "body": "One photo a day, same spot, date written next to the jar.\nMust say: don’t toss it when it goes quiet on day 3."
+      },
+      "wet_dough": {
+        "title": "What to do with sticky dough",
+        "body": "Wait 20 minutes before adding flour. Stretch it by hand before and after to compare."
+      },
+      "class_list": {
+        "title": "Next month’s classes",
+        "body": "Double-check days, times and open spots. There’s a new Saturday morning class."
+      },
+      "cookie_box": {
+        "title": "Cookie gift box",
+        "body": "Twelve butter cookies, six chocolate chip. Show how to fold the box too."
+      },
+      "fold": {
+        "title": "Sourdough folds in 1 minute",
+        "body": "Just my hands from above, doing four folds. No talking, captions only."
+      }
+    },
+    "post": {
+      "starter_born": {
+        "text": "The sourdough starter has a name now. Meet Bubbles.\nBreakfast and dinner every day. Next month we start sourdough class together.\n\n#sourdough #sourdoughstarter"
+      },
+      "cold_butter": {
+        "text": "Someone asked why scone butter has to be cold. The spots where butter melts in the oven become the flaky layers. If it melts before that, there’s nowhere for the layers to form."
+      },
+      "scone": {
+        "text": "Don’t knead. Cut and stack. Three times is plenty.\nYou need 2 cups flour, 6 tbsp cold butter and a scant 1/2 cup milk.",
+        "title": "Flaky scone layers in 1 minute"
+      },
+      "cookie_class": {
+        "text": "That’s a wrap on Saturday’s cookie class.\nSix people, one dough, and no two cookies alike. The wonkiest one is my favorite.\n\n#homebaking #cookies #bakingclass"
+      },
+      "timer": {
+        "text": "Took a phone call without setting the timer. Lunch today is a very black loaf of bread."
+      },
+      "shape": {
+        "text": "If your loaf splits on top, check the seam first.\nPinch it shut and put it in the pan seam side down.",
+        "title": "Shape a loaf that won’t burst"
+      },
+      "sponge": {
+        "text": "When a sponge cake sinks, it’s usually the oven door.\nKeep it shut for the first 25 minutes. Peek through the glass if you must.\n\n#cake #spongecake"
+      },
+      "salt": {
+        "text": "You can feel a dough with no salt before you taste it. It goes slack and sticks to everything. If you’re not sure, pinch off a bit and try it."
+      },
+      "pudding": {
+        "text": "Bread pudding from leftover bread.\nThree slices, two eggs, one cup of milk. Soak 30 minutes, then bake until the edges are crisp and the middle is soft.\n\n#breadpudding #leftoverbread"
+      },
+      "bench": {
+        "text": "The workbench, 20 minutes before class.\nSix scales, six bowls, six aprons. The quietest part of the day.\n\n#bakingclass #workbench"
+      },
+      "flour_ask": {
+        "text": "Go look at the bag of flour in your kitchen. How much protein does it say? Reply with the number and I’ll tell you what to bake with it."
+      },
+      "dawn": {
+        "text": "Early morning dough is done. The kitchen is cold, so it gets an extra 30 minutes to rise today."
+      },
+      "cookie_box": {
+        "text": "Packing a cookie gift box.\nTwelve butter cookies, six chocolate chip, and a little card in the space that’s left. I folded the boxes yesterday.\n\n#homebaking #cookiebox",
+        "comment": "#cookiegift #buttercookies #giftwrapping #smallbakery"
+      },
+      "fold": {
+        "text": "Fold the dough once from each of the four sides. Rest 30 minutes, then go again.\nDon’t pull hard. Stop before it tears.",
+        "title": "Sourdough folds in 1 minute"
+      },
+      "first_time": {
+        "text": "Coming to your first class?\nWe have aprons. Tie back long hair, and bring a container to take your bread home.\n\n#bakingclass #beginnerbaker"
+      },
+      "weekly_bake": {
+        "text": "What did you bake this week? Flops count too. I’ll go first: one very black loaf."
+      },
+      "wet_dough": {
+        "text": "Sticky dough? Don’t reach for the flour yet.\nCover it and wait 20 minutes. The flour will soak up the rest of the water. Still sticky? Now add a spoonful.\n\n#dough #breadmaking",
+        "text_th": "Adding flour the moment dough feels sticky gives you dry bread. Cover it and wait 20 minutes instead. It took me 3 years to learn this.",
+        "title": "Sticky dough? Wait 20 minutes"
+      },
+      "class_list": {
+        "text": "Next month’s classes are here.\nBread on Tuesday evenings, scones on Thursday evenings, and a brand-new Saturday morning class. Sign up through the link in bio.\n\n#bakingclass #classschedule",
+        "note": "Check open spots for Saturday again before posting"
+      },
+      "crumb": {
+        "text": "A soft, feathery loaf is won or lost while it cools.\nTake it out of the pan right away, then don’t slice it for an hour.",
+        "title": "How to get a feathery crumb"
+      },
+      "cream_cut": {
+        "text": "Half of a clean cake slice is a warm knife.\nDip it in warm water, wipe it, and cut in one smooth go. Wipe again before every slice.\n\n#creamcake #homebaking"
+      },
+      "keep_bread": {
+        "text": "Keep bread in the freezer, not the fridge.\nSlice it, wrap each piece, and toast it straight from frozen."
+      },
+      "one_seat": {
+        "text": "One spot left in the Saturday morning bread class. First-timers welcome. Last time, four out of six had never baked bread."
+      },
+      "oven_spots": {
+        "text": "Every home oven has hot spots.\nLay out slices of bread and bake for 5 minutes. The ones that brown first show you where.\n\n#oven #bakingtips"
+      },
+      "class_name": {
+        "text": "I’m naming the Saturday morning class. Slow Morning or First Loaf: which do you like better?"
+      },
+      "starter_week": {
+        "text": "7 days of sourdough starter.\nDay 1: nothing. Day 2: a few bubbles. Day 3: quiet again. Don’t throw it out here."
+      },
+      "three_asks": {
+        "text": "The three things I get asked most in class: oven temperature, rising time, and how to store leftover bread."
+      },
+      "tidy": {
+        "text": "The workbench before and after cleanup. Dry brush for the flour first, wet cloth later."
+      }
+    }
+  },
+  "tpl": {
+    "intro_1": {
+      "title": "Nice to meet you",
+      "about": "The first post on a new account",
+      "body": "Hi, I’m [name].\nI’ve been doing [what you do] for [how long].\nHere I’ll be sharing [one thing you’ll post] and [another thing you’ll post].\nI may not post every day, but I’ll be here on [day of the week]."
+    },
+    "intro_2": {
+      "title": "How I got here",
+      "about": "Why you do what you do",
+      "body": "I never planned on [what you do now].\nI was working in [what you did before] when [what changed things] happened.\nThat’s when I realized [what you learned], and I’ve been at it for [how long] since.\nLooking back, what helped most was [an unexpected experience]."
+    },
+    "intro_3": {
+      "title": "Meet our shop",
+      "about": "For customers finding you for the first time",
+      "body": "We’re [shop name] in [neighborhood].\nWe make [what you sell] with [how you do it differently].\nFirst visit? Start with [your recommendation].\nWe’re open [days and hours]. To find us, [one line of directions]."
+    },
+    "intro_4": {
+      "title": "Five things about me",
+      "about": "A light way to introduce yourself",
+      "body": "Five things about me:\n1. [where you live or grew up]\n2. [something you do every day]\n3. [something you’re bad at]\n4. [your latest obsession]\n5. [a fact people don’t believe]\nGot one in common? Tell me in the comments."
+    },
+    "intro_5": {
+      "title": "Who I help",
+      "about": "Who you work with and what you do for them",
+      "body": "I help [people with a certain problem].\nMost of them come to me saying [what you often hear].\nWe start with [your first step], then move on to [your next step].\nI don’t take on [work you turn down].\nQuestions? Reach me at [how to contact you]."
+    },
+    "know_1": {
+      "title": "How to, in three steps",
+      "about": "A quick way to explain one method",
+      "body": "How to [what they want to do] in three steps:\n1. [first step]\n2. [second step]\n3. [third step]\nMost people slip up on step 2 with [common mistake]. Watch for that and the rest is easy."
+    },
+    "know_2": {
+      "title": "That’s a myth",
+      "about": "Clear up a common misunderstanding",
+      "body": "A lot of people believe [common myth].\nIn practice, [what’s really true].\nHere’s why: [reason in one line].\nNext time, try [what to do instead]."
+    },
+    "know_3": {
+      "title": "Tools I use",
+      "about": "Show the gear or apps you rely on",
+      "body": "Three things I use for [what you do]:\n[Tool 1]: [why you use it]\n[Tool 2]: [why you use it]\n[Tool 3]: [why you use it]\nIf you only get one, make it [your pick]. The rest can wait."
+    },
+    "know_4": {
+      "title": "Jargon, made simple",
+      "about": "Explain one term from your field",
+      "body": "I’m often asked what [technical term] means.\nPut simply, it’s [one-line explanation].\nThink of it like [everyday comparison].\nWhen it comes up, the one thing to check is [what to check]."
+    },
+    "know_5": {
+      "title": "Before you start",
+      "about": "A checklist that prevents mistakes",
+      "body": "Before you [task], check these:\n- [thing to check 1]\n- [thing to check 2]\n- [thing to check 3]\nI once skipped [thing to check 2] and ended up with [what happened].\nSave this for the day you need it."
+    },
+    "happened_1": {
+      "title": "How I messed up",
+      "about": "An honest story of a failure",
+      "body": "[When], I tried to [what you were doing] and it went badly wrong.\n[What happened].\nIt turned out the reason was [what you found out later].\nNext time I’m changing just [one thing to change] and trying again."
+    },
+    "happened_2": {
+      "title": "What a customer said",
+      "about": "Share a line that stayed with you",
+      "body": "[When], a customer told me something:\n“[What they said]”\nIt was a day when [what was going on], so it stuck with me.\nBecause of it, I changed [what’s different now]."
+    },
+    "happened_3": {
+      "title": "Before and after",
+      "about": "Show how something changed",
+      "body": "Left: [when you started]. Right: [now].\nAll I did in between was [what you did].\nThe hardest part was [what was hard].\nIt took [how long], and I still have [what’s left] to go."
+    },
+    "happened_4": {
+      "title": "I went to see it",
+      "about": "After an event, a trip or a show",
+      "body": "I just got back from [where you went].\nI went for [what you expected], but what I’ll remember is [the surprise].\nIf you go, don’t forget [good to know].\nI’m already planning to go back to [what you want to do next]."
+    },
+    "happened_5": {
+      "title": "I changed my mind",
+      "about": "Revisit an opinion you used to hold",
+      "body": "I used to tell everyone [what you believed].\nThen [what happened] made me think again.\nThese days I believe [what you think now].\nOf course, for [the exception], the old way still works."
+    },
+    "ask_1": {
+      "title": "This or that?",
+      "about": "One question that’s easy to answer",
+      "body": "[Option 1] or [option 2]: which one, if you could only pick one?\nI’m going with [your pick]. [Reason in one line].\nI’d love to hear from the other side too."
+    },
+    "ask_2": {
+      "title": "Ask me anything",
+      "about": "Gather questions",
+      "body": "Ask me anything about [what you know well].\nIf I’ve run into it in [how long] of [what you do], I’ll answer.\nQuestions in by [when] get an answer in [how you’ll answer].\nTo kick things off, the one I get most is [a common question]."
+    },
+    "ask_3": {
+      "title": "Can you help?",
+      "about": "Borrow some know-how from others",
+      "body": "I’m working on [what you’re trying to do] and I’m stuck at [where you’re stuck].\nI’ve already tried [attempt 1] and [attempt 2].\nHas anyone been through this?\nEven a small hint would help."
+    },
+    "ask_4": {
+      "title": "Fill in the blank",
+      "about": "A post people can answer in one word",
+      "body": "“[Topic] is ____.”\nOne word. What goes in the blank?\nMine is [your answer].\nI’ll share the best ones on [when]."
+    },
+    "ask_5": {
+      "title": "Pick what’s next",
+      "about": "Decide together with your customers",
+      "body": "I’m choosing a new [dish or product] to launch in [when].\n1: [option 1]\n2: [option 2]\n3: [option 3]\nLeave a number in the comments. The winner comes out first, on [launch date]."
+    },
+    "news_1": {
+      "title": "It’s here",
+      "about": "Announce a new product or service",
+      "body": "[New product name] arrives on [release date].\nWe made it with [who it’s for] in mind, and what’s new is [the biggest difference].\nIt’s [price], and you’ll find it at [where to buy].\n[Someone who tried it] called it [their one-line impression]."
+    },
+    "news_2": {
+      "title": "Sign-ups are open",
+      "about": "For classes, meetups and events",
+      "body": "Come join us for [event name].\nWhen: [date and time]\nWhere: [place]\nSpots: [number of people]\nIt’s a great fit for [who it suits].\nSign up at [how to sign up] by [deadline]."
+    },
+    "news_3": {
+      "title": "Closed days and new hours",
+      "about": "When your opening hours change",
+      "body": "We’ll be closed on [date].\nWe’re back on [reopening day] at [opening time].\nNeed something before then? Let us know at [how to order] by [date].\nWe wanted to save you a wasted trip."
+    },
+    "news_4": {
+      "title": "It’s finally out",
+      "about": "The day you launch what you made",
+      "body": "After [how long] of work, [what you made] is out today.\nIt started because I was tired of [the annoyance].\nNow you can [what it lets you do].\nTake a look at [where to see it], and tell me if anything seems off."
+    },
+    "news_5": {
+      "title": "We made it this far",
+      "about": "Celebrate a follower count or milestone",
+      "body": "We just hit [number or time].\nMy first post was about [your first post], and [small number] people saw it.\nA special thank you to [who you’re grateful to].\nNext up: [what you’ll do next]."
+    },
+    "behind_1": {
+      "title": "How it’s made",
+      "about": "Show the process in a clip or photos",
+      "body": "Here’s how [what you make] gets made.\nFirst, [first step]. Then, [second step].\nNow we wait [how long]. It’s the dull part, but you can tell when it’s skipped.\nFinish with [final touch], and that’s it."
+    },
+    "behind_2": {
+      "title": "A day in my life",
+      "about": "Your usual day, hour by hour",
+      "body": "A day in the life of someone who does [what you do].\n[Time] [what you do in the morning]\n[Time] [what you do in the afternoon]\n[Time] [what you do in the evening]\nMy favorite part is [favorite time], because [reason]."
+    },
+    "behind_3": {
+      "title": "What’s in the price",
+      "about": "Explain what your price covers",
+      "body": "People ask why [product] costs [price], so here it is.\n[Materials or prep]: [share or amount]. [Time]: [share or amount].\nI could cut [what you won’t cut], but I’ve decided not to.\nI save on [where you save] instead."
+    },
+    "behind_4": {
+      "title": "The versions I threw out",
+      "about": "Share drafts or designs you didn’t use",
+      "body": "Before [the finished thing], I threw out [how many] versions.\nThe first was [first version]. I dropped it because [why you dropped it].\nThe second was [second version]. So close, but [what bothered you] bugged me.\nBe honest: was one of them better?"
+    },
+    "behind_5": {
+      "title": "My workspace",
+      "about": "Show your studio, desk or kitchen",
+      "body": "This is where I do [what you do].\n[Item 1] sits on the left, and [item 2] is within reach.\nPlease ignore [the mess you didn’t clear].\nWhat I’ve had longest is [item 3], for [how long] now."
+    },
+    "roundup_1": {
+      "title": "This month’s favorites",
+      "about": "Recommend books, videos or reads",
+      "body": "My three favorites from this month:\n[Title 1]: [one-line review]\n[Title 2]: [one-line review]\n[Title 3]: [one-line review]\nShort on time? Start with [your pick]."
+    },
+    "roundup_2": {
+      "title": "Your top picks",
+      "about": "Your most popular posts or products",
+      "body": "What you loved most over [time period]:\n1. [first]\n2. [second]\n3. [third]\nI was sure [your guess] would win. It didn’t.\nMissed any? They’re all at [where to see them]."
+    },
+    "roundup_3": {
+      "title": "Your questions, answered",
+      "about": "Answer the usual questions in one go",
+      "body": "Here are the questions I get most.\nQ. [question 1]\n[answer 1]\nQ. [question 2]\n[answer 2]\nDon’t see yours? Ask in the comments."
+    },
+    "roundup_4": {
+      "title": "My week in review",
+      "about": "A short weekend wrap-up",
+      "body": "My week in three lines.\nWent well: [what went well]\nCould be better: [what didn’t]\nNext week: [one thing to do]\nWhat’s yours?"
+    },
+    "roundup_5": {
+      "title": "Around my neighborhood",
+      "about": "String together a few local spots",
+      "body": "If you’re ever in [neighborhood], here’s my route.\nAt [time], [first place]. Great for [what to do there].\nWalk [how long] and you’ll reach [second place].\nEnd at [third place]. It gets crowded at [time to avoid], so skip that."
+    },
+    "season_1": {
+      "title": "It’s our birthday",
+      "about": "An anniversary for your shop or channel",
+      "body": "[Shop or channel name] turns [age] today.\nOn day one, [a story from the first day].\nOne thing hasn’t changed since: [what stayed the same].\nTo say thanks, we’re offering [what you prepared] for [how long]."
+    },
+    "season_2": {
+      "title": "When the season turns",
+      "about": "What changes with a new season",
+      "body": "I know it’s [season] when [the sign you notice].\nSo this is the time of year I [what you do now].\nLast year it was [last year’s story]. This year, [this year’s plan].\nWhat tells you the season has changed?"
+    },
+    "season_3": {
+      "title": "A little gift guide",
+      "about": "Suggestions before a holiday",
+      "body": "Still looking for a [occasion] gift?\nFor [person 1]: [suggestion 1]\nFor [person 2]: [suggestion 2]\nOn a budget of [amount]: [suggestion 3]\nOrder by [date] and it’ll arrive before [occasion]."
+    },
+    "season_4": {
+      "title": "Looking back on the year",
+      "about": "A year-end wrap-up",
+      "body": "The best thing I did this year was [what you did well].\nWhat I said most was “[what you kept saying]”.\nI quit [what you stopped], and I’m sticking with [what you started].\nThis time next year, I hope I can write [what you want to achieve]."
+    },
+    "season_5": {
+      "title": "Taking a short break",
+      "about": "Announce a holiday or a longer pause",
+      "body": "I’m taking a break from posting [dates].\nI’ll be [what you’ll do].\nIf it’s urgent, leave a message at [how to contact you] and I’ll reply [when].\nWhen I’m back, first up is [what you’ll post next]."
+    }
+  },
+  "need": {
+    "empty": "text",
+    "media": "photo",
+    "video": "video",
+    "url": "link",
+    "parts": "up to 25 parts"
+  }
+}

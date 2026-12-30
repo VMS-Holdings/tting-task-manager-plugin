@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "calendar": {
+      "title": "Quoi publier et quand, dans un seul calendrier",
+      "body": "Réunissez ce qui était éparpillé par canal. Glissez pour changer de jour et repérez tout de suite les créneaux libres."
+    },
+    "compose": {
+      "title": "Écrivez une fois, adaptez à chaque canal",
+      "body": "Pendant la rédaction, vous voyez la limite de caractères et ce qui manque pour chaque canal. L’aperçu montre le rendu final."
+    },
+    "ideas": {
+      "title": "Vos idées sur un tableau",
+      "body": "Faites-les passer par À faire, En cours, À relire et Terminé, puis transformez-les en posts."
+    }
+  },
+  "steps": {
+    "ideas": {
+      "title": "Dans « Trouver des idées », dites ce que vous faites et pour qui",
+      "body": "L’IA propose jusqu’à huit idées. Gardez seulement celles qui vous plaisent."
+    },
+    "fill": {
+      "title": "Essayez « Remplir » pour les créneaux libres",
+      "body": "L’IA place vos brouillons sans date et vos idées dans le calendrier. Retirez ou ajustez, puis ajoutez-les en brouillon."
+    },
+    "post": {
+      "title": "À l’heure dite, copiez le texte et publiez-le vous-même",
+      "body": "Nous vous prévenons quand un post est à publier. Ensuite, cliquez sur « C’est publié » pour le ranger dans Publiés."
+    }
+  },
+  "good": {
+    "many": {
+      "title": "Si vous vous perdez entre vos canaux",
+      "body": "Distinguez d’un coup d’œil les brouillons, les posts au calendrier, ceux à publier et ceux déjà publiés."
+    },
+    "gap": {
+      "title": "Si des semaines passent sans rien publier",
+      "body": "Les créneaux libres entre deux posts sautent aux yeux : vous pouvez les remplir à l’avance."
+    },
+    "notes": {
+      "title": "Si vos idées s’entassent sans devenir des posts",
+      "body": "Parcourez-les avec leurs photos et faites-en des posts sur place."
+    }
+  },
+  "flow": {
+    "from": {
+      "notes": {
+        "title": "Idées et notes",
+        "body": "Phrases notées, articles de vos flux, modèles"
+      },
+      "plan": {
+        "title": "Votre planning actuel",
+        "body": "Un fichier CSV ou un tableau collé"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Trouver et trier des idées"
+      },
+      "adapt": {
+        "title": "Adapter le texte à chaque canal"
+      },
+      "fill": {
+        "title": "Essayer les créneaux libres"
+      },
+      "check": {
+        "title": "Vérifier la longueur et les oublis"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Un calendrier par canal",
+        "body": "Nous vous prévenons à l’heure dite ; c’est vous qui publiez"
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "icon": "megaphone",
+  "screens": [
+    {
+      "image": "calendar",
+      "title": "$t:screens.calendar.title",
+      "body": "$t:screens.calendar.body"
+    },
+    {
+      "image": "compose",
+      "title": "$t:screens.compose.title",
+      "body": "$t:screens.compose.body"
+    },
+    {
+      "image": "ideas",
+      "title": "$t:screens.ideas.title",
+      "body": "$t:screens.ideas.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-many",
+      "title": "$t:good.many.title",
+      "body": "$t:good.many.body"
+    },
+    {
+      "image": "good-gap",
+      "title": "$t:good.gap.title",
+      "body": "$t:good.gap.body"
+    },
+    {
+      "image": "good-notes",
+      "title": "$t:good.notes.title",
+      "body": "$t:good.notes.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-ideas",
+      "title": "$t:steps.ideas.title",
+      "body": "$t:steps.ideas.body"
+    },
+    {
+      "image": "step-fill",
+      "title": "$t:steps.fill.title",
+      "body": "$t:steps.fill.body"
+    },
+    {
+      "image": "step-post",
+      "title": "$t:steps.post.title",
+      "body": "$t:steps.post.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.notes.title",
+        "body": "$t:flow.from.notes.body"
+      },
+      {
+        "title": "$t:flow.from.plan.title",
+        "body": "$t:flow.from.plan.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.ideas.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.adapt.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.fill.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.calendar.title",
+        "body": "$t:flow.to.calendar.body"
+      }
+    ]
+  }
+}

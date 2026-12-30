@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "calendar": {
+      "title": "O que postar e quando, em um só calendário",
+      "body": "Junte o que estava espalhado por canal. Arraste para mudar o dia e veja na hora os horários livres."
+    },
+    "compose": {
+      "title": "Escreva uma vez e adapte a cada canal",
+      "body": "Enquanto você escreve, aparecem o limite de caracteres e o que falta em cada canal. A prévia mostra como vai ficar."
+    },
+    "ideas": {
+      "title": "Suas ideias em um quadro",
+      "body": "Leve cada uma por A fazer, Em andamento, Revisão e Pronto e depois transforme em post."
+    }
+  },
+  "steps": {
+    "ideas": {
+      "title": "Em “Gerar ideias”, diga o que você faz e para quem",
+      "body": "A IA sugere até oito ideias. Guarde só as que você gostar."
+    },
+    "fill": {
+      "title": "Teste “Preencher” nos horários livres",
+      "body": "A IA põe no calendário seus rascunhos sem data e suas ideias. Tire o que não quiser, ajuste os horários e adicione como rascunhos."
+    },
+    "post": {
+      "title": "Na hora, copie o texto e publique você",
+      "body": "A gente avisa quando é hora de postar. Depois, clique em “Já publiquei” e o post vai para Publicados."
+    }
+  },
+  "good": {
+    "many": {
+      "title": "Se você se perde entre tantos canais",
+      "body": "Veja separado, de uma vez, o que é rascunho, o que está no calendário, o que é hora de postar e o que já saiu."
+    },
+    "gap": {
+      "title": "Se passam semanas sem nenhum post",
+      "body": "Os horários livres entre um post e outro ficam à vista, e dá para preencher antes."
+    },
+    "notes": {
+      "title": "Se as ideias se acumulam e não viram post",
+      "body": "Passe os olhos por elas, com fotos, e transforme em post ali mesmo."
+    }
+  },
+  "flow": {
+    "from": {
+      "notes": {
+        "title": "Ideias e notas soltas",
+        "body": "Anotações, artigos dos feeds e modelos"
+      },
+      "plan": {
+        "title": "O plano que você já usava",
+        "body": "Um arquivo CSV ou uma tabela colada"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Gerar e separar ideias"
+      },
+      "adapt": {
+        "title": "Adaptar o texto a cada canal"
+      },
+      "fill": {
+        "title": "Testar nos horários livres"
+      },
+      "check": {
+        "title": "Conferir o tamanho e o que falta"
+      }
+    },
+    "to": {
+      "calendar": {
+        "title": "Um calendário por canal",
+        "body": "A gente avisa na hora, e quem publica é você"
+      }
+    }
+  }
+}

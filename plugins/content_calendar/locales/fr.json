@@ -1,0 +1,1214 @@
+{
+  "name": "Calendrier de contenu",
+  "description": "Rassemblez et affinez vos idées, puis placez vos posts dans un seul calendrier, canal par canal. L’IA vous aide à remplir les jours vides.",
+  "menu": "Calendrier de contenu",
+  "settings": {
+    "model": "Modèle d’IA",
+    "model_desc": "Sert à trouver des idées et à retravailler vos textes. En automatique, l’app choisit le modèle.",
+    "remind": "Rappels de publication",
+    "remind_desc": "Vous prévient quand vient l’heure d’un post du calendrier. C’est vous qui le publiez."
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "undo": "Annuler",
+    "back": "Retour",
+    "done": "OK",
+    "more": "Voir plus",
+    "rename": "Renommer",
+    "retry": "Réessayer",
+    "stop": "Arrêter",
+    "menu": "Menu",
+    "search": "Rechercher",
+    "none": "Aucun",
+    "all": "Tout",
+    "clear": "Tout effacer",
+    "saved": "Enregistré",
+    "deleted": "Supprimé",
+    "loading": "Chargement",
+    "check_this": "À vérifier",
+    "name": "Nom",
+    "copy": "Copier",
+    "copied": "Copié",
+    "select_all": "Tout sélectionner",
+    "again": "Régénérer",
+    "apply": "Appliquer",
+    "actions": "Menu de {name}"
+  },
+  "undo": {
+    "done": "Action annulée",
+    "changed": "Les posts modifiés entre-temps n’ont pas été rétablis"
+  },
+  "when": {
+    "at": "{date} à {time}",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "yesterday": "Hier",
+    "no_date": "Sans date",
+    "made": "Créé : {when}",
+    "now": "Maintenant",
+    "set": "Choisir la date et l’heure",
+    "next": "Prochain créneau",
+    "next_desc": "La première heure libre de l’horaire du canal",
+    "first": "En premier",
+    "first_desc": "Les suivants reculent d’une place",
+    "title": "Date et heure",
+    "hour": "Heures",
+    "minute": "Minutes",
+    "ampm": "Matin ou après-midi",
+    "am": "AM",
+    "pm": "PM",
+    "free": "Créneaux libres ce jour-là",
+    "past": "Cette heure est déjà passée",
+    "pick_day": "Choisir une date",
+    "now_desc": "Publiez-le vous-même, puis cochez-le",
+    "set_desc": "Un rappel arrive à l’heure dite"
+  },
+  "service": {
+    "x": "X",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "linkedin": "LinkedIn",
+    "google": "Google Business",
+    "pinterest": "Pinterest",
+    "tiktok": "TikTok",
+    "mastodon": "Mastodon",
+    "youtube": "YouTube",
+    "threads": "Threads",
+    "bluesky": "Bluesky",
+    "substack": "Substack"
+  },
+  "color": {
+    "violet": "Violet",
+    "pink": "Rose",
+    "red": "Rouge",
+    "orange": "Orange",
+    "yellow": "Jaune",
+    "green": "Vert",
+    "teal": "Turquoise",
+    "blue": "Bleu",
+    "gray": "Gris",
+    "violet_soft": "Violet clair",
+    "pink_soft": "Rose clair",
+    "red_soft": "Rouge clair",
+    "orange_soft": "Orange clair",
+    "yellow_soft": "Jaune clair",
+    "green_soft": "Vert clair",
+    "teal_soft": "Turquoise clair",
+    "blue_soft": "Bleu clair",
+    "gray_soft": "Gris clair"
+  },
+  "look": {
+    "draft": "Brouillon",
+    "late": "En retard",
+    "scheduled": "Au calendrier",
+    "due": "À publier",
+    "posted": "Publié"
+  },
+  "side": {
+    "new_post": "Nouveau post",
+    "plan": "Préparer",
+    "schedule": "Calendrier",
+    "views": "Vues",
+    "channels": "Canaux",
+    "add_channel": "Ajouter un canal",
+    "settings": "Affichage",
+    "fold": "Replier la barre latérale",
+    "unfold": "Déplier la barre latérale",
+    "goal": "Semaine {done}/{goal}",
+    "goal_desc": "Publiés : {done} · Prévus : {left}",
+    "upcoming": "{n, plural, one {# prévu} many {# prévus} other {# prévus}}",
+    "paused": "En pause"
+  },
+  "start": {
+    "title": "Où publiez-vous ?",
+    "body": "Chaque canal choisi aura son espace. Vous pourrez changer les noms plus tard.",
+    "go": "Commencer",
+    "sample": "Voir un exemple",
+    "skip": "Passer",
+    "honest": "Aucune connexion à vos comptes. Nous vous prévenons à l’heure dite ; vous copiez le texte et le publiez vous-même."
+  },
+  "banner": {
+    "text": "Vous regardez un exemple",
+    "clear": "Retirer l’exemple",
+    "clear_title": "Retirer l’exemple ?",
+    "clear_body": "Les canaux, posts et idées d’exemple seront supprimés. Ce que vous avez créé reste."
+  },
+  "plan": {
+    "title": "Préparer",
+    "ideas": "Idées",
+    "templates": "Modèles",
+    "feeds": "Flux",
+    "make": "Trouver des idées",
+    "split": "Trier des notes",
+    "new": "Nouvelle idée",
+    "board": "Tableau",
+    "gallery": "Galerie",
+    "tags": "Tags",
+    "stages": "Étapes",
+    "untagged": "Sans tag",
+    "none": "Sans étape",
+    "new_stage": "Nouvelle étape",
+    "stage_name": "Nom de l’étape",
+    "stage_left": "Déplacer à gauche",
+    "stage_right": "Déplacer à droite",
+    "stage_delete": "Supprimer l’étape « {name} » ?",
+    "stage_delete_body": "{n, plural, =0 {Cette étape ne contient aucune idée.} one {# idée passera dans « Sans étape ».} many {# idées passeront dans « Sans étape ».} other {# idées passeront dans « Sans étape ».}}",
+    "empty": "Rassemblez vos idées ici",
+    "empty_body": "Notez-les, affinez-les étape par étape, puis faites-en des posts.",
+    "no_match": "Aucune idée ne correspond au filtre",
+    "clear_filter": "Effacer le filtre",
+    "posts": "{n, plural, one {# post} many {# posts} other {# posts}}",
+    "to_post": "En faire un post",
+    "move": "Changer d’étape",
+    "duplicate": "Dupliquer",
+    "pick": "Sélectionner",
+    "picked": "{n, plural, one {# sélectionnée} many {# sélectionnées} other {# sélectionnées}}",
+    "delete_n": "{n, plural, one {Supprimer #} many {Supprimer #} other {Supprimer #}}",
+    "delete_title": "{n, plural, one {Supprimer # idée ?} many {Supprimer # idées ?} other {Supprimer # idées ?}}",
+    "delete_body": "Cette action est définitive. Les posts qui en sont issus restent.",
+    "moved": "Déplacé vers « {stage} »",
+    "untitled": "Sans titre",
+    "tag_all": "Taguer avec l’IA"
+  },
+  "idea": {
+    "new": "Nouvelle idée",
+    "edit": "Modifier l’idée",
+    "title": "Titre",
+    "title_ph": "Résumez-la en une ligne",
+    "body": "Contenu",
+    "body_ph": "Notez tout ce qui vient : matériel, plans à filmer, phrases à placer.",
+    "save": "Enregistrer",
+    "to_post": "En faire un post",
+    "stage": "Étape",
+    "polish": "Améliorer avec l’IA",
+    "leave_title": "Abandonner les modifications ?",
+    "leave": "Abandonner",
+    "need": "Saisissez un titre ou un contenu",
+    "conflict": "Cette idée a été modifiée ailleurs",
+    "gone": "Cette idée a été supprimée",
+    "conflict_keep": "Enregistrer comme nouvelle idée"
+  },
+  "ideas": {
+    "title": "Dites-nous deux choses",
+    "what": "Que faites-vous ?",
+    "what_ph": "Des cours de pâtisserie dans une petite cuisine de quartier",
+    "whom": "À qui parlez-vous ?",
+    "whom_ph": "Des voisins qui font leur premier pain",
+    "go": "Trouver des idées",
+    "sent": "Votre texte et les titres de vos idées récentes sont envoyés au modèle d’IA.",
+    "waiting": "Recherche d’idées qui vous ressemblent",
+    "waiting_split": "Répartition de vos notes en idées",
+    "meanwhile": "Vous pouvez faire autre chose en attendant",
+    "result": "{n, plural, one {# idée trouvée} many {# idées trouvées} other {# idées trouvées}}",
+    "stage": "Ranger dans l’étape",
+    "save": "{n, plural, one {Garder #} many {Garder #} other {Garder #}}",
+    "saved": "{n, plural, one {# idée enregistrée} many {# idées enregistrées} other {# idées enregistrées}}",
+    "by_rules": "L’IA n’a pas répondu ; voici des modèles à la place. Adaptez-les avant de les garder.",
+    "split_title": "Collez vos notes",
+    "split_ph": "Même en désordre, ça ira. Chaque idée sera séparée et recevra un titre.",
+    "split_go": "Trier",
+    "split_sent": "Le texte collé et les noms de vos tags sont envoyés au modèle d’IA.",
+    "split_rules": "L’IA n’a pas répondu ; nous avons séparé le texte ligne par ligne. Vérifiez les titres.",
+    "include": "Inclure « {title} »",
+    "nothing": "Aucun texte à trier",
+    "check": "Des chiffres ou des liens ne figuraient pas dans votre texte. Vérifiez-les",
+    "look": "Vue"
+  },
+  "templates": {
+    "title": "Qu’allez-vous publier ?",
+    "search": "Rechercher un modèle",
+    "whom": "Pour qui",
+    "cat": "Catégorie",
+    "mine": "Mes modèles",
+    "new": "Nouveau modèle",
+    "edit": "Modifier le modèle",
+    "none": "Aucun modèle ne correspond",
+    "clear": "Effacer les filtres",
+    "use": "Utiliser",
+    "to_idea": "Garder comme idée",
+    "kept": "Gardé dans vos idées",
+    "emoji": "Emoji",
+    "body": "Texte",
+    "body_ph": "Laissez entre [ ] ce qu’il faudra compléter",
+    "save_this": "Enregistrer comme modèle",
+    "delete_title": "Supprimer ce modèle ?"
+  },
+  "tpl_cat": {
+    "intro": "Se présenter",
+    "know": "Partager un savoir",
+    "happened": "Raconter",
+    "ask": "Poser une question",
+    "news": "Annoncer",
+    "behind": "En coulisses",
+    "roundup": "Faire le point",
+    "season": "Saisons et fêtes"
+  },
+  "tpl_whom": {
+    "anyone": "Tout le monde",
+    "creator": "Créateurs",
+    "shop": "Petits commerces",
+    "expert": "Spécialistes"
+  },
+  "feeds": {
+    "add": "Ajouter un flux",
+    "address": "Avec un lien",
+    "opml": "Avec un fichier OPML",
+    "explore": "Explorer",
+    "url": "Lien du flux ou du site",
+    "group": "Groupe",
+    "new_group": "Nouveau groupe",
+    "group_name": "Nom du groupe",
+    "mine": "Mes groupes",
+    "all": "Tous les flux",
+    "refresh": "Actualiser",
+    "refreshing": "Recherche de nouveautés",
+    "empty": "Réunissez vos sources d’inspiration",
+    "empty_body": "Les nouveautés des blogs et des sites d’info arrivent ici. Gardez comme idée ce qui vous plaît.",
+    "no_items": "Aucun article pour l’instant",
+    "to_idea": "Garder comme idée",
+    "write": "Écrire",
+    "open": "Ouvrir l’original",
+    "added": "Flux ajouté : {title}",
+    "opml_done": "{n, plural, one {# flux ajouté} many {# flux ajoutés} other {# flux ajoutés}}",
+    "opml_left": "{n, plural, one {# n’a pas pu être ajouté} many {# n’ont pas pu être ajoutés} other {# n’ont pas pu être ajoutés}}",
+    "failed": "Impossible de récupérer les nouveautés",
+    "last": "Dernière mise à jour : {when}",
+    "delete_title": "Supprimer le flux « {name} » ?",
+    "group_delete_title": "Supprimer le groupe « {name} » ?",
+    "group_delete_body": "{n, plural, =0 {Il ne contient aucun flux.} one {Le flux qu’il contient sera aussi supprimé.} many {Les # flux qu’il contient seront aussi supprimés.} other {Les # flux qu’il contient seront aussi supprimés.}}",
+    "added_already": "Ajouté"
+  },
+  "feed_topic": {
+    "design": "Design",
+    "tech": "Tech",
+    "business": "Business",
+    "food": "Cuisine",
+    "travel": "Voyage",
+    "writing": "Écriture"
+  },
+  "sched": {
+    "title": "Calendrier",
+    "calendar": "Calendrier",
+    "list": "Liste",
+    "board": "Tableau",
+    "month": "Mois",
+    "week": "Semaine",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "today": "Aujourd’hui",
+    "fill": "Remplir",
+    "filter": "Filtrer",
+    "tray": "Sans date",
+    "zone": "Fuseau horaire",
+    "show_slots": "Voir les créneaux",
+    "csv": "Importer un CSV",
+    "save_view": "Garder la vue",
+    "streak": "{n, plural, one {# semaine de suite} many {# semaines de suite} other {# semaines de suite}}",
+    "streak_done": "Déjà publié cette semaine",
+    "streak_track": "Un post est prévu cette semaine",
+    "streak_risk": "Rien de prévu cette semaine",
+    "add_on": "Nouveau post : {date}",
+    "more_n": "{n, plural, one {# de plus} many {# de plus} other {# de plus}}",
+    "slot": "Nouveau post pour {channel} : {when}",
+    "tip": "Heure conseillée",
+    "undated": "Brouillons sans date",
+    "undated_empty": "Aucun brouillon sans date",
+    "undated_body": "Les posts enregistrés sans date se retrouvent ici. Glissez-les dans le calendrier pour leur en donner une.",
+    "moved": "Nouvelle date : {when}",
+    "undated_done": "Date retirée",
+    "past": "Cette heure est déjà passée",
+    "posted_fixed": "Un post publié ne peut pas être déplacé",
+    "queue": "En attente",
+    "drafts": "Brouillons",
+    "posted": "Publiés",
+    "due": "À publier",
+    "late": "Brouillons en retard",
+    "free_slot": "Créneau libre",
+    "queue_empty": "Aucun post en attente",
+    "queue_empty_body": "Écrivez un post, donnez-lui une date : il prendra sa place ici.",
+    "drafts_empty": "Aucun brouillon",
+    "posted_empty": "Rien de publié pour l’instant",
+    "posted_empty_body": "Après avoir publié un post, cliquez sur « C’est publié » pour le retrouver ici.",
+    "no_match": "Aucun post ne correspond au filtre",
+    "group_by": "Grouper : {by}",
+    "by_look": "État",
+    "by_tag": "Tag",
+    "by_channel": "Canal",
+    "hidden": "{n, plural, one {En voir #} many {En voir #} other {En voir #}}",
+    "hidden_far": "Les posts prévus dans plus de 30 jours sont masqués",
+    "hidden_old": "Les posts de plus de 30 jours sont masqués",
+    "no_channel": "Sans canal",
+    "only_these": "{n, plural, one {# seul post affiché} many {# posts affichés seulement} other {# posts affichés seulement}}",
+    "show_all": "Tout afficher",
+    "swapped": "Ordre modifié"
+  },
+  "post": {
+    "copy": "Copier le texte",
+    "copied": "Texte copié. Une fois en ligne, cliquez sur « C’est publié »",
+    "copy_part": "Copier la partie {n}",
+    "copy_comment": "Copier le premier commentaire",
+    "posted": "C’est publié",
+    "posted_done": "Rangé dans Publiés",
+    "posted_next": "Rangé dans Publiés. Prochain post : {when}",
+    "repeat_ended": "Rangé dans Publiés. La répétition est terminée",
+    "unpost": "Marquer comme non publié",
+    "unposted": "Marqué comme non publié",
+    "posted_at": "Modifier l’heure de publication",
+    "duplicate": "Dupliquer",
+    "duplicated": "Dupliqué en brouillon sans date",
+    "to_draft": "Repasser en brouillon",
+    "to_draft_done": "Repassé en brouillon",
+    "to_draft_repeat": "La répétition est aussi retirée",
+    "repeat": "Répéter",
+    "repeat_edit": "Modifier la répétition",
+    "repeat_stop": "Ne plus répéter",
+    "next": "Au prochain créneau",
+    "top": "En premier",
+    "reschedule": "Changer la date",
+    "set_date": "Choisir la date et l’heure",
+    "no_date": "Retirer la date",
+    "delete_title": "{n, plural, one {Supprimer # post ?} many {Supprimer # posts ?} other {Supprimer # posts ?}}",
+    "delete_body": "Cette action est définitive.",
+    "delete_repeat": "La répétition s’arrête aussi.",
+    "group": "{n, plural, one {# post créé en même temps} many {# posts créés en même temps} other {# posts créés en même temps}}",
+    "add_tag": "Ajouter un tag",
+    "notes": "Notes",
+    "notes_n": "{n, plural, one {# note} many {# notes} other {# notes}}",
+    "download": "Télécharger",
+    "empty_text": "Sans texte",
+    "repeat_mark": "Jusqu’au {until} · Restants : {n}",
+    "sample": "Exemple",
+    "scheduled": "Au calendrier : {when}",
+    "scheduled_n": "{n, plural, one {# post mis au calendrier} many {# posts mis au calendrier} other {# posts mis au calendrier}}"
+  },
+  "compose": {
+    "new": "Nouveau post",
+    "edit": "Modifier le post",
+    "tags": "Tags",
+    "templates": "Modèles",
+    "ai": "IA",
+    "preview": "Aperçu",
+    "bigger": "Agrandir",
+    "smaller": "Réduire",
+    "placeholder": "Que voulez-vous publier ?",
+    "placeholder_ai": "En panne d’inspiration ? Demandez à l’IA, en haut à droite",
+    "text_of": "Texte pour {channel}",
+    "add_channel": "Ajouter un canal",
+    "adapt": "Adapter",
+    "drop": "Glissez ou choisissez des fichiers",
+    "remove_file": "Retirer {name}",
+    "file_left": "Avancer",
+    "file_right": "Reculer",
+    "file_missing": "Le fichier a disparu",
+    "file_again": "Joindre à nouveau",
+    "file_over": "Ce canal accepte {n} fichiers au plus. Seuls les {n} premiers serviront",
+    "file_failed": "{name} : {why}",
+    "sending": "Ajout de {name}",
+    "files_max": "Vous pouvez joindre 10 fichiers au plus",
+    "emoji": "Emoji",
+    "hashtags": "Groupes de hashtags",
+    "tags_left": "{n, plural, one {reste #} many {reste #} other {reste #}}",
+    "left": "Caractères restants : {n}",
+    "thread": "Ajouter au fil",
+    "part": "Partie {n}",
+    "part_remove": "Retirer la partie {n}",
+    "split": "Découper",
+    "split_done": "{n, plural, one {Découpé en # partie} many {Découpé en # parties} other {Découpé en # parties}}",
+    "save_draft": "Garder en brouillon",
+    "saved": "Enregistré",
+    "saving": "Enregistrement",
+    "draft_saved": "Brouillon enregistré",
+    "schedule": "Au calendrier",
+    "posted": "C’est publié",
+    "save": "Enregistrer",
+    "back_to_draft": "Repasser en brouillon",
+    "resume_title": "Vous avez un texte inachevé",
+    "resume": "Reprendre",
+    "fresh": "Repartir de zéro",
+    "conflict": "Ce post a été modifié ailleurs",
+    "conflict_take": "Voir la nouvelle version",
+    "conflict_keep": "Garder la mienne en brouillon",
+    "gone": "Ce post a été supprimé",
+    "gone_keep": "Garder en brouillon",
+    "dropped": "Enregistré sans les canaux ou tags supprimés",
+    "leave_title": "Abandonner les modifications ?",
+    "leave": "Abandonner",
+    "twin": "Un texte identique existe déjà sur {channel} à moins de 24 heures",
+    "tap_channel": "Choisissez un canal pour modifier son texte à part",
+    "preview_of": "Aperçu {channel}",
+    "preview_none": "Activez un canal pour voir le rendu du post",
+    "fold_here": "Voir plus",
+    "posted_only": "Sur un post publié, seuls les tags et les notes sont modifiables"
+  },
+  "problem": {
+    "empty": "Ajoutez du texte ou un fichier",
+    "too_long": "Caractères en trop : {n}",
+    "tags": "Hashtags en trop : {n}",
+    "media": "Il faut une photo ou une vidéo",
+    "video": "Il faut une vidéo",
+    "title": "Saisissez un titre",
+    "start": "Choisissez la date de début",
+    "end": "Choisissez la date de fin",
+    "dates": "La date de fin précède la date de début",
+    "url": "Saisissez un lien qui commence par http",
+    "comment": "Le premier commentaire est trop long",
+    "comment_tags": "Hashtags en trop dans le premier commentaire : {n}",
+    "field": "« {name} » est trop long",
+    "button_link": "Saisissez le lien qu’ouvrira le bouton",
+    "no_channel": "Choisissez un canal",
+    "parts": "Un fil compte 25 parties au plus",
+    "in": "{channel} : {why}"
+  },
+  "kind": {
+    "post": "Post",
+    "reel": "Reel",
+    "story": "Story",
+    "news": "Actu",
+    "offer": "Offre",
+    "event": "Événement",
+    "short": "Short",
+    "ghost": "Éphémère"
+  },
+  "extra": {
+    "comment": "Premier commentaire",
+    "comment_ph": "Vous pouvez aussi y mettre les hashtags",
+    "music": "Musique",
+    "music_ph": "Notez le morceau à utiliser",
+    "products": "Produits",
+    "products_ph": "Notez les produits à associer",
+    "shop_link": "Lien de la boutique",
+    "title": "Titre",
+    "start": "Date de début",
+    "end": "Date de fin",
+    "button": "Bouton",
+    "button_link": "Lien du bouton",
+    "link": "Lien de destination",
+    "board": "Tableau",
+    "warning": "Avertissement",
+    "category": "Catégorie",
+    "visibility": "Visibilité",
+    "license": "Licence",
+    "notify": "Prévenir les abonnés",
+    "embed": "Autoriser l’intégration",
+    "kids": "Conçu pour les enfants",
+    "topic": "Sujet",
+    "location": "Lieu",
+    "url_ph": "https://"
+  },
+  "option": {
+    "button": {
+      "none": "Aucun",
+      "book": "Réserver",
+      "order": "Commander",
+      "buy": "Acheter",
+      "learn": "En savoir plus",
+      "signup": "S’inscrire",
+      "call": "Appeler"
+    },
+    "visibility": {
+      "public": "Public",
+      "unlisted": "Non répertorié",
+      "private": "Privé"
+    },
+    "license": {
+      "standard": "Standard",
+      "cc": "Creative Commons"
+    },
+    "category": {
+      "people": "Gens et blogs",
+      "howto": "Pratique et style",
+      "education": "Éducation",
+      "food": "Cuisine",
+      "travel": "Voyage",
+      "entertainment": "Divertissement",
+      "music": "Musique",
+      "gaming": "Jeux vidéo",
+      "sports": "Sport",
+      "tech": "Science et technologie",
+      "news": "Actualités",
+      "film": "Films et animation",
+      "autos": "Auto et moto",
+      "animals": "Animaux",
+      "comedy": "Humour",
+      "nonprofit": "Associations et engagement"
+    }
+  },
+  "ai": {
+    "ask": "Que voulez-vous écrire ?",
+    "ask_ph": "Un texte court et chaleureux pour annoncer l’atelier pain d’hiver",
+    "go": "Écrire",
+    "sent": "Votre texte est envoyé au modèle d’IA.",
+    "rephrase": "Reformuler",
+    "shorter": "Raccourcir",
+    "longer": "Allonger",
+    "casual": "Décontracté",
+    "formal": "Soutenu",
+    "again": "Autre version",
+    "from_text": "Retoucher le texte actuel ?",
+    "waiting": "Rédaction en cours",
+    "replace": "Remplacer",
+    "insert": "Ajouter dessous",
+    "replaced": "Texte remplacé",
+    "failed": "L’IA n’a pas répondu. Votre texte est intact.",
+    "to_templates": "Voir les modèles",
+    "check": "Des chiffres ou des liens ne figuraient pas dans l’original. Vérifiez-les",
+    "over": "Caractères en trop : {n}",
+    "source": "À partir de « {title} »",
+    "adapt_title": "Textes par canal",
+    "adapt_waiting": "Adaptation du texte à chaque canal",
+    "before": "Actuel",
+    "after": "Adapté",
+    "adapt_rules": "L’IA n’a pas répondu ; le texte a seulement été coupé à la bonne longueur.",
+    "adapt_use": "Utiliser pour {channel}",
+    "adapted": "{n, plural, one {Texte modifié pour # canal} many {Texte modifié pour # canaux} other {Texte modifié pour # canaux}}",
+    "tags_title": "Taguer avec l’IA",
+    "tags_waiting": "Recherche des tags qui conviennent",
+    "tags_rules": "L’IA n’a pas répondu ; seuls les contenus citant le nom d’un tag ont été retenus.",
+    "tags_save": "{n, plural, one {Taguer #} many {Taguer #} other {Taguer #}}",
+    "tags_done": "{n, plural, one {# idée taguée} many {# idées taguées} other {# idées taguées}}",
+    "tags_none": "Aucun tag ne semble convenir"
+  },
+  "fill": {
+    "title": "Remplir les créneaux",
+    "body": "Vos brouillons sans date et vos idées sont placés à titre d’essai dans les créneaux libres. Vous voyez tout avant de valider.",
+    "weeks": "Période",
+    "weeks_n": "{n, plural, one {# semaine} many {# semaines} other {# semaines}}",
+    "channels": "Canaux",
+    "go": "Proposer",
+    "waiting": "Recherche du bon sujet pour chaque créneau",
+    "by_rules": "L’IA n’a pas répondu ; les brouillons sont placés du plus ancien au plus récent.",
+    "save": "{n, plural, one {Ajouter # brouillon} many {Ajouter # brouillons} other {Ajouter # brouillons}}",
+    "saved": "{n, plural, one {# brouillon mis au calendrier} many {# brouillons mis au calendrier} other {# brouillons mis au calendrier}}",
+    "skipped": "{n, plural, one {# a changé entre-temps et n’a pas été ajouté} many {# ont changé entre-temps et n’ont pas été ajoutés} other {# ont changé entre-temps et n’ont pas été ajoutés}}",
+    "no_slots": "Aucun créneau libre. Ajoutez des heures à l’horaire du canal",
+    "no_items": "Aucun brouillon sans date ni idée",
+    "leave_out": "Retirer « {title} »",
+    "time": "Heure",
+    "idea": "Idée",
+    "draft": "Brouillon",
+    "sent": "Le début de vos brouillons et de vos idées est envoyé au modèle d’IA."
+  },
+  "tag": {
+    "find": "Rechercher un tag",
+    "none": "Aucun tag pour l’instant",
+    "create": "Créer « {name} »",
+    "new": "Nouveau tag",
+    "edit": "Modifier le tag",
+    "manage": "Gérer les tags",
+    "color": "Couleur",
+    "save": "Enregistrer le tag",
+    "delete_title": "Supprimer le tag « {name} » ?",
+    "delete_body": "{n, plural, =0 {Aucun post ne l’utilise.} one {Il sera retiré de # post ou idée, qui sera conservé.} many {Il sera retiré de # posts et idées, qui seront conservés.} other {Il sera retiré de # posts et idées, qui seront conservés.}}",
+    "most": "Vous pouvez mettre 10 tags au plus"
+  },
+  "hashtags": {
+    "title": "Groupes de hashtags",
+    "new": "Nouveau groupe",
+    "edit": "Modifier le groupe",
+    "text": "Hashtags",
+    "text_ph": "#faitmaison #paindemie #weekend",
+    "none": "Regroupez les hashtags que vous utilisez souvent",
+    "delete_title": "Supprimer le groupe « {name} » ?"
+  },
+  "notes": {
+    "title": "Notes",
+    "ph": "Un mot à relire plus tard",
+    "add": "Ajouter une note",
+    "none": "Aucune note pour l’instant",
+    "delete_title": "Supprimer cette note ?"
+  },
+  "repeat": {
+    "title": "Répéter",
+    "every": "Intervalle",
+    "day": "jours",
+    "week": "semaines",
+    "month": "mois",
+    "times": "Nombre de fois",
+    "times_n": "{n, plural, one {# fois} many {# fois} other {# fois}}",
+    "preview": "Dates prévues",
+    "save": "Répéter",
+    "saved": "Répétition enregistrée",
+    "stop_title": "Ne plus répéter ?",
+    "stop_body": "Le post déjà au calendrier reste, mais aucun autre ne sera créé.",
+    "stop": "Ne plus répéter",
+    "stopped": "La répétition est arrêtée"
+  },
+  "channel": {
+    "new": "Ajouter un canal",
+    "edit": "Modifier le canal",
+    "pick": "Quel canal ?",
+    "name": "Nom",
+    "name_ph": "@nom",
+    "zone": "Fuseau horaire",
+    "schedule": "Horaire de publication",
+    "schedule_desc": "Avec « Prochain créneau », les posts prennent ces heures dans l’ordre.",
+    "add_time": "Ajouter une heure : {day}",
+    "remove_time": "Retirer l’heure : {day}, {time}",
+    "day_on": "Utiliser ce jour : {day}",
+    "tips": "Heures conseillées",
+    "copy_from": "Copier d’un autre canal",
+    "goal": "Objectif par semaine",
+    "goal_n": "{n, plural, one {# par semaine} many {# par semaine} other {# par semaine}}",
+    "goal_custom": "Autre",
+    "goal_off": "Aucun",
+    "fit": "{n, plural, one {Ajouter # heure} many {Ajouter # heures} other {Ajouter # heures}}",
+    "fit_desc": "L’horaire ne suffit pas pour votre objectif",
+    "moves": "{n, plural, one {L’heure de # post va changer} many {L’heure de # posts va changer} other {L’heure de # posts va changer}}",
+    "moves_go": "Changer",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "paused": "En pause. Vous ne recevrez pas de rappel",
+    "resumed": "Canal réactivé",
+    "paused_mark": "Ce canal est en pause",
+    "shuffle": "Mélanger la file",
+    "shuffled": "{n, plural, one {# post mélangé} many {# posts mélangés} other {# posts mélangés}}",
+    "times": "Horaire",
+    "up": "Monter",
+    "down": "Descendre",
+    "empty_queue": "Vider la file",
+    "empty_drafts": "Vider les brouillons",
+    "empty_title": "{n, plural, one {Supprimer # post ?} many {Supprimer # posts ?} other {Supprimer # posts ?}}",
+    "empty_body": "Cette action est définitive. Pour continuer, écrivez « {word} » ci-dessous.",
+    "empty_word": "vider",
+    "emptied": "{n, plural, one {# post supprimé} many {# posts supprimés} other {# posts supprimés}}",
+    "delete_title": "Supprimer le canal « {name} » ?",
+    "delete_body": "{n, plural, =0 {Aucun post n’est propre à ce canal.} one {# post propre à ce canal sera aussi supprimé. Cette action est définitive.} many {# posts propres à ce canal seront aussi supprimés. Cette action est définitive.} other {# posts propres à ce canal seront aussi supprimés. Cette action est définitive.}}",
+    "none": "Aucune heure"
+  },
+  "filter": {
+    "channels": "Canaux",
+    "tags": "Tags",
+    "looks": "État",
+    "clear": "Tout effacer",
+    "untagged": "Sans tag",
+    "none": "Sans canal"
+  },
+  "view": {
+    "save": "Enregistrer la vue",
+    "name": "Nom de la vue",
+    "name_ph": "Recettes du mois",
+    "saved": "Ajoutée à la barre latérale",
+    "update": "Remplacer par l’affichage actuel",
+    "updated": "Vue mise à jour",
+    "delete_title": "Supprimer la vue « {name} » ?",
+    "delete_body": "Les posts restent.",
+    "full": "Vous pouvez enregistrer 25 vues au plus"
+  },
+  "csv": {
+    "title": "Importer un CSV",
+    "drop": "Glissez ou choisissez un fichier",
+    "paste": "Ou collez un tableau ou un planning",
+    "paste_ph": "Texte, lien de l’image, tags, date et heure, nom du tableau",
+    "example": "Télécharger un exemple",
+    "example_saved": "Enregistré dans Téléchargements",
+    "read": "Lire",
+    "reading": "Lecture du tableau",
+    "sent": "Si les colonnes ne sont pas reconnues, le contenu est envoyé au modèle d’IA pour être lu.",
+    "to": "Canaux",
+    "rows": "{n, plural, one {# ligne lue} many {# lignes lues} other {# lignes lues}}",
+    "left_out": "{n, plural, one {100 lignes au plus : # a été laissée de côté} many {100 lignes au plus : # ont été laissées de côté} other {100 lignes au plus : # ont été laissées de côté}}",
+    "by_model": "Lu par l’IA. Vérifiez les cases jaunes.",
+    "by_rules": "L’IA n’a pas répondu. Indiquez le contenu de chaque colonne.",
+    "col_text": "Texte",
+    "col_image": "Lien de l’image",
+    "col_tags": "Tags",
+    "col_when": "Date et heure",
+    "col_board": "Nom du tableau",
+    "col_channel": "Canal",
+    "col_skip": "Ignorer",
+    "date": "Date",
+    "time": "Heure",
+    "state": "État",
+    "ok": "Prêt à être ajouté",
+    "as_draft": "Ajouté en brouillon",
+    "past": "Heure passée : ajouté en brouillon",
+    "next_free": "Prochain créneau",
+    "schedule": "Au calendrier",
+    "draft": "En brouillon",
+    "done": "{n, plural, one {# post ajouté} many {# posts ajoutés} other {# posts ajoutés}}",
+    "done_drafts": "{n, plural, one {dont # brouillon} many {dont # brouillons} other {dont # brouillons}}",
+    "no_image": "{n, plural, one {# image n’a pas pu être récupérée ; seul le texte a été ajouté} many {# images n’ont pas pu être récupérées ; seul le texte a été ajouté} other {# images n’ont pas pu être récupérées ; seul le texte a été ajouté}}",
+    "new_tags": "Tags qui seront créés : {tags}",
+    "include": "Inclure la ligne {n}",
+    "nothing": "Aucune ligne à lire",
+    "need_channel": "Choisissez au moins un canal",
+    "date_unread": "Date illisible",
+    "time_unread": "Heure illisible",
+    "same_as_all": "Tous les canaux choisis plus haut",
+    "why_date_guess": "Date devinée par l’IA",
+    "why_date_span": "Premier jour de la période",
+    "why_time_half": "Matin ou soir ? À vérifier",
+    "why_channel": "Aucun canal pour « {said} »",
+    "why_text": "Un peu différent de l’original"
+  },
+  "screen": {
+    "title": "Affichage",
+    "zone": "Fuseau horaire",
+    "zone_desc": "Seule l’heure affichée change ; le moment de publier reste le même.",
+    "week_start": "Début de la semaine",
+    "sunday": "Dimanche",
+    "monday": "Lundi",
+    "slots": "Voir les créneaux",
+    "slots_desc": "Affiche en pointillés les heures libres et les heures conseillées.",
+    "sample": "Exemple",
+    "keys": "Raccourcis"
+  },
+  "command": {
+    "title": "Que voulez-vous faire ?",
+    "ph": "Rechercher un post, une idée, un canal, une action",
+    "do": "Actions",
+    "posts": "Posts",
+    "ideas": "Idées",
+    "channels": "Canaux",
+    "none": "Aucun résultat"
+  },
+  "keys": {
+    "title": "Raccourcis clavier",
+    "go_schedule": "Aller au calendrier",
+    "go_plan": "Aller à Préparer",
+    "new_post": "Nouveau post",
+    "new_idea": "Nouvelle idée",
+    "switch": "Calendrier, liste ou tableau",
+    "filter": "Filtrer",
+    "group": "Grouper",
+    "help": "Voir les raccourcis",
+    "command": "Ouvrir les commandes",
+    "schedule": "Au calendrier",
+    "schedule_new": "Au calendrier, puis nouveau post",
+    "in_compose": "Pendant la rédaction"
+  },
+  "notice": {
+    "due": "À publier sur {channel} : {text}",
+    "due_many": "Posts à publier : {n}"
+  },
+  "card": {
+    "delete_posts": "Supprimer des posts",
+    "delete_ideas": "Supprimer des idées",
+    "delete_stage": "Supprimer une étape",
+    "delete_tag": "Supprimer un tag",
+    "delete_channel": "Supprimer un canal",
+    "delete_note": "Supprimer une note",
+    "delete_template": "Supprimer un modèle",
+    "delete_hashtags": "Supprimer un groupe de hashtags",
+    "delete_feed": "Supprimer un flux",
+    "delete_feed_group": "Supprimer un groupe de flux",
+    "delete_view": "Supprimer une vue",
+    "empty_queue": "Vider la file",
+    "empty_drafts": "Vider les brouillons",
+    "clear_sample": "Retirer l’exemple",
+    "import": "Ajouter plusieurs posts",
+    "schedule": "Changer l’horaire de publication",
+    "shuffle": "Mélanger la file",
+    "count": "Nombre",
+    "which": "Éléments",
+    "with_it": "Autres effets",
+    "moves": "Changent d’heure",
+    "channel": "Canal",
+    "how": "Destination",
+    "first": "Premières lignes",
+    "to_schedule": "Calendrier",
+    "to_draft": "Brouillons",
+    "more": "{n} de plus",
+    "posts_n": "Posts : {n}",
+    "ideas_n": "Idées : {n}",
+    "moved_n": "Idées déplacées vers « Sans étape » : {n}",
+    "loses_n": "Posts et idées qui perdent ce tag : {n}",
+    "feeds_n": "Flux : {n}",
+    "repeat": "La répétition s’arrête aussi"
+  },
+  "error": {
+    "nothing": "Écrivez d’abord quelque chose.",
+    "too_long": "Le texte est trop long.",
+    "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
+    "failed": "Quelque chose n’a pas fonctionné. Réessayez.",
+    "changed": "Non enregistré : le contenu a changé ailleurs. Regardez la nouvelle version, puis réessayez.",
+    "gone": "Cet élément a déjà été supprimé.",
+    "not_ready": "Pas encore prêt pour le calendrier. Complétez ce qui manque.",
+    "past": "Cette heure est déjà passée.",
+    "future": "L’heure de publication ne peut pas être dans le futur.",
+    "no_slot": "Aucun créneau libre.",
+    "no_channel": "Choisissez d’abord un canal.",
+    "fixed_time": "Un post à heure fixe ne peut pas changer de place.",
+    "same_name": "Ce nom existe déjà.",
+    "need_name": "Saisissez un nom.",
+    "full": "La limite est atteinte. Supprimez d’abord ce qui ne sert plus.",
+    "zone": "Ce fuseau horaire n’existe pas.",
+    "ai": "L’IA n’a pas répondu. Réessayez ou écrivez vous-même.",
+    "file_type": "Formats acceptés : PNG, JPG, GIF, WebP, MP4, MOV et WebM.",
+    "file_image_big": "Une image peut peser 10 Mo au plus.",
+    "file_video_big": "Une vidéo peut peser 500 Mo au plus.",
+    "file_missing": "Le fichier a disparu. Joignez-le à nouveau.",
+    "file_most": "Vous pouvez joindre 10 fichiers au plus.",
+    "address": "Saisissez un lien qui commence par http.",
+    "private_address": "Les adresses de cet ordinateur ou de votre réseau local ne peuvent pas être ouvertes.",
+    "no_feed": "Aucun flux trouvé à cette adresse.",
+    "same_feed": "Vous avez déjà ajouté ce flux.",
+    "network": "Téléchargement impossible. Vérifiez le lien et votre connexion.",
+    "opml": "Ce n’est pas un fichier OPML.",
+    "repeat": "L’intervalle va de 1 à 30 et le nombre de fois de 2 à 52.",
+    "hashtags_many": "Vous pouvez mettre 30 hashtags au plus."
+  },
+  "stage": {
+    "todo": "À faire",
+    "doing": "En cours",
+    "review": "À relire",
+    "done": "Terminé"
+  },
+  "sample": {
+    "channel": {
+      "ig": "Pâte du dimanche",
+      "yt": "Cours de pâte",
+      "th": "@pate_dimanche"
+    },
+    "tag": {
+      "recipe": "Recettes",
+      "tip": "Astuces",
+      "class": "Ateliers",
+      "ask": "Questions",
+      "behind": "Coulisses"
+    },
+    "idea": {
+      "flour": {
+        "title": "Bien choisir sa farine",
+        "body": "T45, T55, T65 : sur le paquet, regarder surtout le taux de protéines. Cuire la même recette avec les trois et photographier les tranches côte à côte."
+      },
+      "no_oven": {
+        "title": "Du pain sans four",
+        "body": "Muffins anglais à la poêle, gâteau à la cocotte. À l’atelier, trois personnes m’ont dit qu’elles n’avaient pas de four."
+      },
+      "cream_cut": {
+        "title": "Couper net un gâteau à la crème",
+        "body": "Tremper le couteau dans l’eau tiède, l’essuyer, couper d’un seul geste. Photographier la tranche près de la fenêtre."
+      },
+      "first_loaves": {
+        "title": "Les premiers pains des élèves",
+        "body": "Seulement ceux dont j’ai l’accord pour la photo. Pas de nom, juste le numéro de la séance."
+      },
+      "starter_week": {
+        "title": "Mon levain en 7 jours",
+        "body": "Une photo par jour, au même endroit, la date écrite à côté du bocal.\nBien dire de ne pas le jeter s’il se calme au 3e jour."
+      },
+      "wet_dough": {
+        "title": "Que faire si la pâte colle",
+        "body": "Attendre 20 minutes avant d’ajouter de la farine. L’étirer à la main avant et après pour comparer."
+      },
+      "class_list": {
+        "title": "Ateliers du mois prochain",
+        "body": "Revérifier les jours, les heures et les places. Un nouveau groupe ouvre le samedi matin."
+      },
+      "cookie_box": {
+        "title": "Une boîte de biscuits à offrir",
+        "body": "Douze sablés au beurre, six cookies au chocolat. Montrer aussi le pliage de la boîte."
+      },
+      "fold": {
+        "title": "Les rabats du levain en 1 minute",
+        "body": "Filmer d’en haut, juste les mains, quatre rabats. Pas de voix, des sous-titres."
+      }
+    },
+    "post": {
+      "starter_born": {
+        "text": "Mon levain a un nom : Bulle.\nJe le nourris matin et soir. Le mois prochain, c’est avec lui que commencent les ateliers pain au levain.\n\n#levain #painmaison"
+      },
+      "cold_butter": {
+        "text": "On me demande pourquoi le beurre des scones doit être froid. En fondant au four, il laisse la place aux feuillets. S’il fond avant, il n’y a plus de feuillets du tout."
+      },
+      "scone": {
+        "text": "Ne pétrissez pas : coupez, superposez. Trois fois suffisent.\n250 g de farine, 80 g de beurre froid, 100 g de lait.",
+        "title": "Des scones feuilletés en 1 minute"
+      },
+      "cookie_class": {
+        "text": "L’atelier biscuits de samedi est terminé.\nSix personnes, la même pâte, et pas deux biscuits pareils. Mon préféré est le plus tordu.\n\n#biscuits #faitmaison #atelierpatisserie"
+      },
+      "timer": {
+        "text": "J’ai oublié le minuteur et j’ai répondu au téléphone. Au menu ce midi : du pain de mie noir charbon."
+      },
+      "shape": {
+        "text": "Votre pain de mie se fend sur le dessus ? Regardez d’abord la soudure.\nPincez-la bien et posez-la au fond du moule.",
+        "title": "Façonner un pain de mie sans fissure"
+      },
+      "sponge": {
+        "text": "Une génoise qui retombe, c’est presque toujours la porte du four.\nNe l’ouvrez pas avant 25 minutes. Pour les curieux, il y a la vitre.\n\n#genoise #gateau"
+      },
+      "salt": {
+        "text": "Une pâte sans sel, ça se sent dans les mains avant de se sentir en bouche : elle s’affaisse et colle partout. Un doute ? Goûtez-en un petit bout."
+      },
+      "pudding": {
+        "text": "Un pudding avec le reste de pain.\nTrois tranches, deux œufs, une tasse de lait. 30 minutes de repos, puis au four : les bords croustillent, le cœur reste moelleux.\n\n#pudding #antigaspi"
+      },
+      "bench": {
+        "text": "Le plan de travail, 20 minutes avant l’atelier.\nSix balances, six saladiers, six tabliers. C’est le moment le plus calme.\n\n#atelierpatisserie #plandetravail"
+      },
+      "flour_ask": {
+        "text": "Allez voir le paquet de farine dans votre placard. Quel taux de protéines est indiqué ? Donnez-moi le chiffre et je vous dis quoi faire avec."
+      },
+      "dawn": {
+        "text": "Pâte du petit matin terminée. Il fait froid dans la cuisine, alors aujourd’hui je laisse lever 30 minutes de plus."
+      },
+      "cookie_box": {
+        "text": "Composer une boîte de biscuits à offrir.\nDouze sablés au beurre, six cookies au chocolat et, dans le coin qui reste, une petite carte. J’ai plié les boîtes hier.\n\n#faitmaison #boiteabiscuits",
+        "comment": "#sablesaubeurre #cadeaugourmand #emballagecadeau #atelierdequartier"
+      },
+      "fold": {
+        "text": "Rabattez la pâte une fois de chaque côté, quatre en tout. Attendez 30 minutes, puis recommencez.\nNe tirez pas trop fort : arrêtez-vous avant qu’elle se déchire.",
+        "title": "Les rabats du levain en 1 minute"
+      },
+      "first_time": {
+        "text": "Vous venez à votre premier atelier ?\nLe tablier est fourni. Attachez vos cheveux s’ils sont longs et apportez juste une boîte pour repartir avec votre pain.\n\n#atelierpain #courspatisserie"
+      },
+      "weekly_bake": {
+        "text": "Qu’avez-vous fait au four cette semaine ? Les ratés comptent aussi. Je commence : un pain de mie carbonisé."
+      },
+      "wet_dough": {
+        "text": "La pâte colle ? N’ajoutez pas de farine tout de suite.\nCouvrez-la et attendez 20 minutes : la farine finit de boire l’eau. Si elle colle encore, alors une cuillerée.\n\n#pateapain #paindemie",
+        "text_th": "Si vous ajoutez de la farine dès que la pâte colle, le pain sera sec. Couvrez-la et attendez juste 20 minutes. J’ai mis trois ans à l’apprendre.",
+        "title": "Pâte qui colle ? Attendez 20 minutes"
+      },
+      "class_list": {
+        "text": "Le programme du mois prochain est là.\nMardi soir, pain de mie ; jeudi soir, scones ; et un nouveau groupe le samedi matin. Inscription avec le lien du profil.\n\n#atelierpatisserie #courspatisserie",
+        "note": "Avant de publier, revérifier les places du samedi"
+      },
+      "crumb": {
+        "text": "La belle mie filante se joue au refroidissement.\nDémoulez tout de suite et attendez une heure avant de couper.",
+        "title": "Une belle mie filante"
+      },
+      "cream_cut": {
+        "text": "Une tranche nette, c’est surtout un couteau tiède.\nTrempez-le dans l’eau tiède, essuyez, coupez d’un seul geste. Et essuyez entre chaque part.\n\n#gateaualacreme #faitmaison"
+      },
+      "keep_bread": {
+        "text": "Le pain se garde au congélateur, pas au frigo.\nTranchez-le, emballez chaque tranche et passez-la au grille-pain sans la décongeler."
+      },
+      "one_seat": {
+        "text": "Il reste une place à l’atelier pain de mie du samedi matin. Pas besoin d’expérience : la dernière fois, quatre personnes sur six débutaient."
+      },
+      "oven_spots": {
+        "text": "Votre four ne chauffe pas partout pareil.\nTapissez la grille de tranches de pain de mie et laissez 5 minutes. Là où elles dorent en premier, c’est le point chaud.\n\n#four #astucecuisine"
+      },
+      "class_name": {
+        "text": "Je cherche un nom pour le groupe du samedi matin. « Matin tranquille » ou « Premier pain » ? Vous préférez lequel ?"
+      },
+      "starter_week": {
+        "text": "Journal d’un levain, 7 jours.\nJour 1 : rien. Jour 2 : quelques bulles. Jour 3 : plus rien. Surtout, ne le jetez pas maintenant."
+      },
+      "three_asks": {
+        "text": "Les trois questions qu’on me pose le plus en atelier : la température du four, le temps de levée et comment garder le reste de pain."
+      },
+      "tidy": {
+        "text": "Le plan de travail, avant et après rangement. La farine d’abord, à la brosse sèche ; l’éponge humide ensuite."
+      }
+    }
+  },
+  "tpl": {
+    "intro_1": {
+      "title": "Premier bonjour",
+      "about": "Pour ouvrir un nouveau compte",
+      "body": "Bonjour, je m’appelle [prénom].\nJe fais [votre activité] depuis [durée].\nIci, je partagerai [un sujet] et [un autre sujet].\nPas tous les jours, mais chaque [jour de la semaine], promis."
+    },
+    "intro_2": {
+      "title": "Comment j’en suis là",
+      "about": "Pourquoi vous faites ce métier",
+      "body": "Au départ, [votre activité actuelle] n’était pas prévu.\nJe faisais [votre ancienne activité], et puis [le déclic].\nJ’ai compris [ce que vous avez compris], et cela fait [durée] que ça dure.\nCe qui m’a le plus servi, c’est [une expérience inattendue]."
+    },
+    "intro_3": {
+      "title": "Voici notre boutique",
+      "about": "Pour les clients qui arrivent",
+      "body": "Nous sommes [nom de la boutique], à [quartier].\nNous préparons [ce que vous vendez] avec [votre façon de faire].\nPremière visite ? Commencez par [votre conseil].\nOuvert [jours et horaires]. Pour venir : [une ligne d’itinéraire]."
+    },
+    "intro_4": {
+      "title": "Cinq choses sur moi",
+      "about": "Une liste légère pour se présenter",
+      "body": "Cinq choses sur moi :\n1. [où vous vivez ou d’où vous venez]\n2. [ce que vous faites chaque jour]\n3. [ce que vous ne savez pas faire]\n4. [votre passion du moment]\n5. [ce que personne ne croit]\nUn point commun ? Dites-le en commentaire."
+    },
+    "intro_5": {
+      "title": "Qui j’accompagne",
+      "about": "Ce que vous faites, et pour qui",
+      "body": "J’accompagne [les personnes face à un problème précis].\nElles arrivent souvent avec cette phrase : [le souci fréquent].\nNous commençons par [première étape], puis [étape suivante].\nEn revanche, je ne fais pas [ce que vous refusez].\nUne question ? Écrivez-moi par [moyen de contact]."
+    },
+    "know_1": {
+      "title": "En trois étapes",
+      "about": "Pour expliquer vite une méthode",
+      "body": "[Le but], en trois étapes :\n1. [première étape]\n2. [deuxième étape]\n3. [troisième étape]\nÀ l’étape 2, beaucoup font [l’erreur fréquente]. Évitez-la et le reste est facile."
+    },
+    "know_2": {
+      "title": "Non, c’est faux",
+      "about": "Pour corriger une idée reçue",
+      "body": "On entend souvent que [idée reçue].\nEn pratique, [ce qui se passe vraiment].\nLa raison : [explication en une ligne].\nLa prochaine fois, essayez plutôt [ce qu’il faut faire]."
+    },
+    "know_3": {
+      "title": "Mes outils",
+      "about": "Vos objets ou applis de tous les jours",
+      "body": "Pour [votre activité], j’utilise ces trois outils :\n[outil 1] : [pourquoi]\n[outil 2] : [pourquoi]\n[outil 3] : [pourquoi]\nS’il ne fallait en acheter qu’un : [votre choix]. Les autres peuvent attendre."
+    },
+    "know_4": {
+      "title": "En mots simples",
+      "about": "Pour expliquer un terme de métier",
+      "body": "On me demande souvent ce que veut dire [terme technique].\nEn clair : [explication en une ligne].\nC’est un peu comme [comparaison du quotidien].\nQuand vous le croisez, regardez seulement [ce qu’il faut vérifier]."
+    },
+    "know_5": {
+      "title": "Avant de commencer",
+      "about": "Une liste pour éviter les erreurs",
+      "body": "Avant de [la tâche], vérifiez ceci :\n- [point 1]\n- [point 2]\n- [point 3]\nUne fois, j’ai oublié [point 2] et j’ai eu droit à [ce qui est arrivé].\nGardez cette liste pour le jour J."
+    },
+    "happened_1": {
+      "title": "Un beau raté",
+      "about": "Un échec raconté franchement",
+      "body": "[Quand], j’ai voulu [ce que vous tentiez] et c’était complètement raté.\n[Ce qui s’est passé].\nLa cause, comprise trop tard : [la raison].\nLa prochaine fois, je change seulement [une chose] et je recommence."
+    },
+    "happened_2": {
+      "title": "Les mots d’un client",
+      "about": "Une phrase qui vous a marqué",
+      "body": "[Quand], quelqu’un m’a dit :\n« [la phrase] »\nCe jour-là, [la situation], alors je ne l’ai pas oubliée.\nDepuis, j’ai changé [ce qui a changé]."
+    },
+    "happened_3": {
+      "title": "Avant, après",
+      "about": "Pour montrer une évolution",
+      "body": "À gauche, [le début]. À droite, [maintenant].\nEntre les deux, il y a seulement [ce que vous avez fait].\nLe plus dur : [la difficulté].\nIl a fallu [durée], et il reste encore [ce qu’il reste à faire]."
+    },
+    "happened_4": {
+      "title": "J’en reviens",
+      "about": "Après un événement, un voyage, une expo",
+      "body": "Je reviens de [lieu].\nJ’y allais pour [vos attentes], et je retiens surtout [la surprise].\nSi vous y allez, pensez à [un conseil].\nMoi, j’y retournerai pour [votre envie]."
+    },
+    "happened_5": {
+      "title": "J’ai changé d’avis",
+      "about": "Pour revenir sur une opinion",
+      "body": "Avant, je disais partout que [votre ancienne idée].\nDepuis [ce que vous avez vécu], je vois les choses autrement.\nAujourd’hui, je pense plutôt que [votre avis actuel].\nBien sûr, dans le cas de [l’exception], l’ancienne méthode marche aussi."
+    },
+    "ask_1": {
+      "title": "Plutôt l’un ou l’autre ?",
+      "about": "Une question facile à trancher",
+      "body": "[choix 1] ou [choix 2] : s’il fallait n’en garder qu’un ?\nPour moi, c’est [votre choix]. [La raison en une ligne].\nJ’attends aussi les arguments de l’autre camp."
+    },
+    "ask_2": {
+      "title": "Posez vos questions",
+      "about": "Pour recueillir des questions",
+      "body": "Posez-moi vos questions sur [votre domaine].\nJe fais [votre activité] depuis [durée] et je réponds à tout ce que j’ai vécu.\nPour celles reçues avant [date], réponse en [format].\nJe commence par la plus fréquente : [question fréquente]."
+    },
+    "ask_3": {
+      "title": "Besoin d’un coup de main",
+      "about": "Pour demander conseil",
+      "body": "Je travaille sur [votre projet] et je bloque sur [le problème].\nJ’ai déjà essayé [essai 1] et [essai 2].\nÇa vous est déjà arrivé ?\nLe moindre indice m’aiderait."
+    },
+    "ask_4": {
+      "title": "Complétez la phrase",
+      "about": "On répond en un mot",
+      "body": "« [Sujet], pour moi, c’est ____. »\nComplétez avec un seul mot.\nPour moi : [votre réponse].\n[Quand], je publierai les meilleures réponses."
+    },
+    "ask_5": {
+      "title": "Choisissez la suite",
+      "about": "Pour décider avec vos clients",
+      "body": "Nous choisissons [le plat ou produit] qui arrivera en [date].\n1. [candidat 1]\n2. [candidat 2]\n3. [candidat 3]\nLaissez le numéro en commentaire. Le plus demandé sortira en premier, le [jour de sortie]."
+    },
+    "news_1": {
+      "title": "C’est nouveau",
+      "about": "Pour annoncer un produit ou un service",
+      "body": "[Nom du produit] arrive le [date].\nNous l’avons pensé pour [qui], et la vraie différence, c’est [la nouveauté].\nPrix : [prix]. À retrouver chez [où l’acheter].\n[Quelqu’un] l’a déjà essayé : [impression en une ligne]."
+    },
+    "news_2": {
+      "title": "Inscriptions ouvertes",
+      "about": "Atelier, rencontre ou événement",
+      "body": "Venez à [nom de l’événement].\nQuand : [date et heure]\nOù : [lieu]\nPlaces : [nombre]\nC’est pour vous si [à qui ça convient].\nInscription par [comment s’inscrire] jusqu’au [date limite]."
+    },
+    "news_3": {
+      "title": "Fermeture et horaires",
+      "about": "Quand vos horaires changent",
+      "body": "Nous fermons le [date].\nRéouverture le [jour de reprise] à [heure].\nS’il vous faut quelque chose avant, passez commande par [comment commander] jusqu’au [date].\nNous vous prévenons tôt pour vous éviter un déplacement."
+    },
+    "news_4": {
+      "title": "Le voilà enfin",
+      "about": "Le jour où vous dévoilez votre projet",
+      "body": "Après [durée] de travail, je vous présente [votre création].\nTout est parti de [ce qui vous agaçait].\nVous pouvez maintenant [ce que ça permet].\nC’est à voir sur [où le voir]. Si quelque chose cloche, dites-le-moi."
+    },
+    "news_5": {
+      "title": "Déjà là !",
+      "about": "Abonnés, chiffres ou anniversaire",
+      "body": "Nous y sommes : [nombre ou durée] !\nLe premier post parlait de [votre premier sujet] et [petit nombre] personnes l’avaient vu.\nUn merci tout particulier à [qui remercier].\nProchaine étape : [la suite]."
+    },
+    "behind_1": {
+      "title": "La fabrication",
+      "about": "Les étapes en courte vidéo ou en photos",
+      "body": "Voici comment naît [votre produit].\nD’abord [première étape], ensuite [deuxième étape].\nLà, il faut attendre [durée]. C’est long, mais si on saute cette étape, ça se voit.\nPour finir, [la finition], et c’est prêt."
+    },
+    "behind_2": {
+      "title": "Ma journée",
+      "about": "Votre quotidien, heure par heure",
+      "body": "Une journée quand on fait [votre activité] :\n[heure] [le matin]\n[heure] [le midi]\n[heure] [le soir]\nMon moment préféré, c’est [quand], parce que [raison]."
+    },
+    "behind_3": {
+      "title": "D’où vient le prix",
+      "about": "Pour expliquer ce qu’il couvre",
+      "body": "Vous me demandez pourquoi [produit] coûte [prix]. Voici le détail.\n[matières ou préparation] : [part ou montant]\n[temps] : [part ou montant]\nJe pourrais réduire [ce que vous ne réduisez pas], mais je ne le ferai pas.\nJe préfère économiser sur [où vous économisez]."
+    },
+    "behind_4": {
+      "title": "Les versions écartées",
+      "about": "Brouillons et essais jamais montrés",
+      "body": "Avant [le résultat], j’ai écarté [nombre] versions.\nLa première : [première version]. Abandonnée, parce que [raison].\nLa deuxième : [deuxième version]. Presque, mais [le détail] n’allait pas.\nFranchement, laquelle était la meilleure ?"
+    },
+    "behind_5": {
+      "title": "Mon coin de travail",
+      "about": "Atelier, bureau ou cuisine",
+      "body": "C’est ici que je fais [votre activité].\nÀ gauche, [objet 1]. À portée de main, [objet 2].\nFaites comme si vous ne voyiez pas [ce qui traîne].\nLe plus ancien, c’est [objet 3] : il a déjà [durée]."
+    },
+    "roundup_1": {
+      "title": "Vu et lu ce mois-ci",
+      "about": "Pour conseiller livres, vidéos, articles",
+      "body": "Ce mois-ci, j’en retiens trois :\n[titre 1] : [votre avis]\n[titre 2] : [votre avis]\n[titre 3] : [votre avis]\nPas beaucoup de temps ? Commencez par [un titre]."
+    },
+    "roundup_2": {
+      "title": "Vos préférés",
+      "about": "Les posts ou produits les plus appréciés",
+      "body": "Ce que vous avez préféré ces [période] :\n1. [premier]\n2. [deuxième]\n3. [troisième]\nJ’aurais parié sur [votre pronostic]. Raté.\nSi vous avez manqué quelque chose, tout est sur [où le voir]."
+    },
+    "roundup_3": {
+      "title": "Questions fréquentes",
+      "about": "Une réponse pour tout le monde",
+      "body": "Voici ce qu’on me demande le plus.\nQ : [question 1]\n[réponse 1]\nQ : [question 2]\n[réponse 2]\nLa vôtre n’y est pas ? Posez-la en commentaire."
+    },
+    "roundup_4": {
+      "title": "Ma semaine en 3 lignes",
+      "about": "Un petit bilan pour le week-end",
+      "body": "Ma semaine en trois lignes.\nRéussi : [ce qui a marché]\nÀ revoir : [ce qui a moins marché]\nLa semaine prochaine : [une seule chose]\nEt la vôtre ?"
+    },
+    "roundup_5": {
+      "title": "Balade dans le quartier",
+      "about": "Pour conseiller des adresses proches",
+      "body": "Si vous passez à [quartier], voici mon parcours.\nÀ [heure], [première adresse]. À faire : [quoi y faire].\nÀ [durée] à pied, il y a [deuxième adresse].\nPour finir, [troisième adresse]. Évitez [mauvais moment], c’est bondé."
+    },
+    "season_1": {
+      "title": "C’est notre anniversaire",
+      "about": "Pour la boutique ou la chaîne",
+      "body": "Aujourd’hui, [nom de la boutique ou de la chaîne] fête ses [nombre d’années].\nLe premier jour, [souvenir du premier jour].\nUne seule chose n’a pas changé : [ce qui reste].\nPour vous dire merci, [votre attention] pendant [durée]."
+    },
+    "season_2": {
+      "title": "La saison change",
+      "about": "Ce qui change avec elle",
+      "body": "Je sais que [la saison] est là quand [le signe].\nAlors, à cette période, je [ce que vous faites].\nL’an dernier, [souvenir] ; cette année, [votre projet].\nEt vous, à quoi le remarquez-vous ?"
+    },
+    "season_3": {
+      "title": "Des idées cadeaux",
+      "about": "Avant les fêtes et les grandes dates",
+      "body": "Pas encore de cadeau pour [la fête] ? Lisez ceci.\nPour [personne 1] : [idée 1]\nPour [personne 2] : [idée 2]\nAvec un budget d’environ [montant] : [idée 3]\nCommandez avant le [date] pour l’avoir à temps pour [la fête]."
+    },
+    "season_4": {
+      "title": "L’année se termine",
+      "about": "Un bilan de fin d’année",
+      "body": "Ma meilleure décision de l’année : [votre réussite].\nCe que j’ai le plus répété : « [votre phrase] ».\nJ’ai arrêté [ce que vous avez arrêté] et je continue [ce que vous avez commencé].\nDans un an, j’aimerais pouvoir écrire : [votre objectif]."
+    },
+    "season_5": {
+      "title": "Je fais une pause",
+      "about": "Vacances ou longue absence",
+      "body": "Pas de post pendant [période].\nJe pars [ce que vous allez faire].\nPour une urgence, écrivez-moi par [moyen de contact] ; je répondrai [quand].\nÀ mon retour, on commence par [la suite]."
+    }
+  },
+  "need": {
+    "empty": "texte",
+    "media": "photo",
+    "video": "vidéo",
+    "url": "lien",
+    "parts": "25 parties max"
+  }
+}

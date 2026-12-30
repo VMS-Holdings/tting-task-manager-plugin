@@ -1,0 +1,69 @@
+{
+  "icon": "ship",
+  "screens": [
+    {
+      "image": "now",
+      "title": "$t:screens.now.title",
+      "body": "$t:screens.now.body"
+    },
+    {
+      "image": "day",
+      "title": "$t:screens.day.title",
+      "body": "$t:screens.day.body"
+    },
+    {
+      "image": "log",
+      "title": "$t:screens.log.title",
+      "body": "$t:screens.log.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-schedule",
+      "title": "$t:steps.schedule.title",
+      "body": "$t:steps.schedule.body"
+    },
+    {
+      "image": "step-day",
+      "title": "$t:steps.day.title",
+      "body": "$t:steps.day.body"
+    },
+    {
+      "image": "step-issues",
+      "title": "$t:steps.issues.title",
+      "body": "$t:steps.issues.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.schedule.title",
+        "body": "$t:flow.from.schedule.body"
+      },
+      {
+        "title": "$t:flow.from.text.title",
+        "body": "$t:flow.from.text.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.check.title"
+      },
+      {
+        "title": "$t:flow.work.cause.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.record.title",
+        "body": "$t:flow.to.record.body"
+      }
+    ]
+  }
+}

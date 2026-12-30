@@ -1,0 +1,59 @@
+{
+  "screens": {
+    "now": {
+      "title": "See who can still work right now",
+      "body": "One table shows how long each crew member can work and until when they must rest."
+    },
+    "day": {
+      "title": "Violations and causes on one screen",
+      "body": "See the day as a bar, and record the activity and action next to the hours in violation."
+    },
+    "log": {
+      "title": "Or just write it down",
+      "body": "Paste chat messages or a table and AI sorts them into crew, dates and hours. Check them, then save."
+    }
+  },
+  "steps": {
+    "schedule": {
+      "title": "Add crew and paint their schedule",
+      "body": "Paint each weekday once and the daily records fill in by themselves."
+    },
+    "day": {
+      "title": "Drag the bar only on days that differ from the plan",
+      "body": "Edit yesterday and today’s violations are recalculated at once."
+    },
+    "issues": {
+      "title": "Fill in missing causes under Violations",
+      "body": "AI reads that day’s notes and picks the activity. Choose the action and save what you confirm."
+    }
+  },
+  "flow": {
+    "from": {
+      "schedule": {
+        "title": "Weekly schedule",
+        "body": "Watches and day work"
+      },
+      "text": {
+        "title": "Written text",
+        "body": "Chat messages, pasted tables, TXT, CSV"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Sort into crew, dates and hours"
+      },
+      "check": {
+        "title": "Check against 24-hour and 7-day limits"
+      },
+      "cause": {
+        "title": "Pick causes from the notes"
+      }
+    },
+    "to": {
+      "record": {
+        "title": "Monthly record and violation table",
+        "body": "Records are kept only on this computer"
+      }
+    }
+  }
+}

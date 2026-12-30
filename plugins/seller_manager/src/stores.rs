@@ -97,10 +97,14 @@ fn ends(keys: &Keys, args: &Value) -> Out<Option<String>> {
     Ok(issued.checked_add_days(Days::new(COUPANG_KEY_DAYS)).map(|d| d.to_string()))
 }
 
-fn name_of(args: &Value, seen: &Seen, market: &str) -> String {
+/// Two stores of one marketplace never share a name. `own`: the store being named again.
+fn name_of(c: &Connection, own: i64, args: &Value, seen: &Seen, market: &str) -> Out<String> {
     let said = [Some(s(args, "name")), seen.name.clone()].into_iter().flatten().find(|n| !n.is_empty());
     let name = said.unwrap_or_else(|| if market == "naver" { "Naver Smart Store" } else { "Coupang" }.into());
-    name.chars().take(NAME_MAX).collect()
+    let name: String = name.chars().take(NAME_MAX).collect();
+    let used = db::all(c, "SELECT name FROM stores WHERE market = ?1 AND id <> ?2", params![market, own], |r| r.get::<_, String>(0))?;
+    let numbered = (2..).map(|n| format!("{name} {n}"));
+    Ok(std::iter::once(name.clone()).chain(numbered).find(|n| !used.contains(n)).unwrap_or(name))
 }
 
 fn failed(t: &Trouble) -> Rpc {
@@ -128,9 +132,12 @@ pub fn connect(app: &App, args: &Value) -> Rpc {
     let before: Option<(i64, i64)> = db::one(&tx, "DELETE FROM left_stores WHERE market = ?1 AND account = ?2 RETURNING id, turn", [keys.market(), keys.account()], |r| Ok((r.get(0)?, r.get(1)?)))?;
     tx.execute(
         "INSERT INTO stores (id, turn, market, account, name, places, key_ends, checked_at) VALUES (?7, ?8, ?1, ?2, ?3, ?4, ?5, ?6)",
-        params![keys.market(), keys.account(), name_of(args, &seen, keys.market()), places_text(&seen), ends, Utc::now().timestamp(), before.map(|b| b.0), before.map_or(1, |b| b.1 + 1)],
+        params![keys.market(), keys.account(), name_of(&tx, 0, args, &seen, keys.market())?, places_text(&seen), ends, Utc::now().timestamp(), before.map(|b| b.0), before.map_or(1, |b| b.1 + 1)],
     )?;
     let id = tx.last_insert_rowid();
+    if keys.market() == "naver" {
+        crate::sell::profit::come(&tx, id)?;
+    }
     app.host.set_secret(&secret_key(id), Some(&keys.json().to_string()))?;
     if let Err(e) = tx.commit() {
         let _ = app.host.set_secret(&secret_key(id), None);
@@ -155,7 +162,7 @@ pub fn rekey(app: &App, args: &Value) -> Rpc {
     let tx = c.transaction()?;
     let changed = tx.execute(
         "UPDATE stores SET account = ?2, name = ?3, places = CASE WHEN ?4 = '{}' AND account = ?2 THEN places ELSE ?4 END, key_ends = ?5, checked_at = ?6, state = 'ok', words = '', told = NULL, turn = turn + 1 WHERE id = ?1",
-        params![id, keys.account(), name_of(&args, &seen, keys.market()), places_text(&seen), ends, Utc::now().timestamp()],
+        params![id, keys.account(), name_of(&tx, id, &args, &seen, keys.market())?, places_text(&seen), ends, Utc::now().timestamp()],
     )?;
     if changed == 0 {
         return Err(user("error.gone"));
@@ -249,7 +256,8 @@ pub fn remove(app: &App, args: &Value) -> Rpc {
     let id = args["id"].as_i64().unwrap_or_default();
     let mut c = app.db()?;
     let tx = c.transaction()?;
-    tx.execute("INSERT OR REPLACE INTO left_stores (market, account, id, turn) SELECT market, account, id, turn FROM stores WHERE id = ?1", [id])?;
+    crate::sell::profit::leave(&tx, id)?;
+    tx.execute("INSERT OR REPLACE INTO left_stores (market, account, id, turn, name) SELECT market, account, id, turn, name FROM stores WHERE id = ?1", [id])?;
     tx.execute("DELETE FROM stores WHERE id = ?1", [id])?;
     app.host.set_secret(&secret_key(id), None)?;
     tx.commit()?;

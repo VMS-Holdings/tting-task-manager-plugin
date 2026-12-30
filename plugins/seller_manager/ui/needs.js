@@ -4,6 +4,9 @@ const courierOptions = (none) => [...(none ? [['', none]] : []), ...COURIERS.map
 const courierName = (code) => { const c = COURIERS.find((x) => x[0] === code); return c ? t('courier.' + c[1]) : code }
 
 const storeOf = (id) => STATE.stores.find((s) => s.id === id)
+const isOnly = (s) => STATE.stores.filter((x) => x.market === s.market).length < 2
+/** In a sentence: the marketplace, or the store when there are several there. */
+const calledStore = (s) => isOnly(s) ? t(s.market === 'naver' ? 'market.naver_short' : 'market.coupang') : s.name
 const working = (market) => STATE.stores.filter((s) => s.state === 'ok' && (!market || s.market === market))
 /** 0 when the seller emptied the box. A product without its own price at Coupang goes there at the usual one. */
 const priceAt = (p, market) => market !== 'coupang' ? p.body.price : p.emptied ? 0 : p.body.cprice > 0 ? p.body.cprice : p.body.price
@@ -29,7 +32,10 @@ function sellerNeeds(stores) {
     field(t('need.ship_fee'), numberBox(SELLER.ship_fee, set('ship_fee', touched), { label: t('need.ship_fee'), 'data-k': 'need-fee' })),
     field(t('need.free_over'), numberBox(SELLER.free_over, set('free_over', touched), { label: t('need.free_over'), 'data-k': 'need-free' }), { note: t('common.optional') }),
     field(t('need.back_fee'), numberBox(SELLER.back_fee, set('back_fee', touched), { label: t('need.back_fee'), 'data-k': 'need-back' }))) })
-  if (has('coupang')) out.push({ key: 'wing', title: t('need.wing'), done: () => !!SELLER.wing_id.trim(), body: (touched) => [textBox(SELLER.wing_id, set('wing_id', touched), { label: t('need.wing'), 'data-k': 'need-wing' }), h('p', { class: 'sub' }, t('need.wing_note'))] })
+  for (const s of stores.filter((x) => x.market === 'coupang')) {
+    const put = (touched) => (v) => { SELLER.wing_ids[s.id] = v; keepSeller(); touched() }, label = t('need.wing')
+    out.push({ key: 'wing-' + s.id, title: label, note: isOnly(s) ? null : s.name, done: () => !!SELLER.wing_ids[s.id]?.trim(), body: (touched) => [textBox(SELLER.wing_ids[s.id] ?? '', put(touched), { label: isOnly(s) ? label : `${s.name} ${label}`, 'data-k': 'need-wing-' + s.id }), h('p', { class: 'sub' }, t('need.wing_note'))] })
+  }
   if (has('coupang') && !working('naver').length) out.push({ key: 'naver', title: t('need.naver'), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.naver_note')), btn(t('stores.add'), () => openForm('naver'))] })
   for (const s of stores) for (const what of ['ship', 'back']) if (!s.places[what]?.length) {
     out.push({ key: `place-${s.id}-${what}`, title: t('need.place_' + what), note: s.name, done: () => false, body: () => [h('p', { class: 'sub' }, t('need.place_note', { market: t('market.' + s.market) })),

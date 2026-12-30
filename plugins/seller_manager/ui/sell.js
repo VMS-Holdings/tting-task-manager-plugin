@@ -1,5 +1,5 @@
 // 판매 관리: orders of every store, order sheets for suppliers, tracking numbers, and what is left of the money.
-const SELL = { data: null, part: 'new', off: new Set(), buy: [], bought: new Set(), picks: {}, goods: null, lost: [], text: null, carrier: 'CJGLS', typed: {}, month: null, money: null }
+const SELL = { data: null, part: 'new', off: new Set(), buy: [], bought: new Set(), picks: {}, goods: null, lost: [], text: null, carrier: 'CJGLS', typed: {}, month: null, money: null, adStore: null }
 
 async function loadOrders() {
   SELL.data = await call('sell.orders')
@@ -21,6 +21,7 @@ const inPart = (k) => SELL.data.orders.filter((o) => k === 'sent' ? ['sent', 'do
 const chosenOrders = () => inPart('new').filter((o) => !o.claim && !SELL.off.has(o.id))
 /** Coupang takes a whole box at a time, so its lines are chosen together. */
 const sameBox = (o) => inPart('new').filter((x) => !x.claim && (x === o || o.box && x.box === o.box && x.store === o.store))
+const soldAt = (x) => { const s = storeOf(x.store); return s ? marketName(x.market, s.name) : h('span', {}, marketName(x.market), h('span', { class: 'sub block' }, t('sell.gone'))) }
 const orderName = (o) => o.option ? `${o.name}, ${o.option}` : o.name
 const orderCell = (o, extra) => [thumbSrc(goodsOf(o)?.thumb), h('span', {}, orderName(o), o.claim && h('span', { class: 'sub block' }, t('sell.claim')), extra && h('span', { class: 'sub block' }, extra))]
 const waitingBox = (title) => [head(title), h('div', { class: 'body' }, spin())]
@@ -34,9 +35,9 @@ function sellOrders() {
     away && notice('bad', t('sell.trouble', { store: away.name }), whyText(d.trouble.trouble, away.name).join(' '), btn(t('sell.see_store'), () => go('stores'))),
     segments(part, ['new', 'wait', 'sent'].map((k) => [k, t('sell.part_' + k), inPart(k).length]), (k) => { SELL.part = k; draw() }),
     !list.length ? emptyBox(t('sell.none_' + part), isNew ? t('sell.none_note') : null)
-      : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, isNew && h('th', { class: 'ck' }, checkBox(open.length > 0 && n === open.length, (on) => { SELL.off = new Set(on ? [] : open.map((o) => o.id)); draw() }, t('sell.all'), { 'data-k': 'o-all' })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.qty')), h('th', { class: 'r' }, t('sell.amount')), h('th', {}, t('sell.receiver')), part === 'sent' && h('th', {}, t('sell.tracking')), h('th', {}, t('reg.market')))),
+      : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, isNew && h('th', { class: 'ck' }, checkBox(open.length > 0 && n === open.length, (on) => { SELL.off = new Set(on ? [] : open.map((o) => o.id)); draw() }, t('sell.all'), { 'data-k': 'o-all' })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.qty')), h('th', { class: 'r' }, t('sell.amount')), h('th', {}, t('sell.receiver')), part === 'sent' && h('th', {}, t('sell.tracking')), h('th', {}, t('reg.which_store')))),
         h('tbody', {}, list.map((o) => h('tr', {}, isNew && h('td', { class: 'ck' }, checkBox(!o.claim && !SELL.off.has(o.id), (on) => { sameBox(o).forEach((x) => on ? SELL.off.delete(x.id) : SELL.off.add(x.id)); draw() }, orderName(o), { id: 'o-' + o.id, disabled: o.claim })),
-          h('td', {}, h(isNew ? 'label' : 'span', { class: 'name', for: isNew ? 'o-' + o.id : null }, orderCell(o, isNew && !o.claim && sameBox(o).length > 1 && t('sell.one_box')))), h('td', { class: 'r num' }, comma(o.qty)), h('td', { class: 'r num' }, won(o.amount)), h('td', {}, o.receiver), part === 'sent' && h('td', { class: 'num' }, [courierName(o.carrier), o.tracking].filter(Boolean).join(' ')), h('td', {}, marketName(o.market))))))),
+          h('td', {}, h(isNew ? 'label' : 'span', { class: 'name', for: isNew ? 'o-' + o.id : null }, orderCell(o, isNew && !o.claim && sameBox(o).length > 1 && t('sell.one_box')))), h('td', { class: 'r num' }, comma(o.qty)), h('td', { class: 'r num' }, won(o.amount)), h('td', {}, o.receiver), part === 'sent' && h('td', { class: 'num' }, [courierName(o.carrier), o.tracking].filter(Boolean).join(' ')), h('td', {}, soldAt(o))))))),
   isNew && list.length > 0 && foot('', bigBtn(n ? t('sell.make_slips', { n }) : t('sell.choose'), () => { Object.assign(SELL, { buy: chosenOrders().map((o) => o.id), bought: new Set() }); go('sell', 'buy') }, { disabled: !n }))]
 }
 
@@ -113,10 +114,10 @@ function sellShip() {
     SELL.lost.length > 0 && notice('w', t('sell.lost', { n: SELL.lost.length }), [SELL.lost.slice(0, 8).map((x) => x.tracking).join(', '), SELL.lost.some((x) => !x.carrier) && t('sell.lost_courier')].filter(Boolean).join(' '), icoBtn('x', t('common.close'), () => { SELL.lost = []; draw() })),
     asks.length > 0 && h('section', { class: 'need slim' }, h('h3', {}, t('sell.ask')), asks.map((p) => { const o = order.get(p.order); return h('div', { class: 'item' }, h('div', { class: 'q' }, h('b', {}, svg('triangle-alert'), t('sell.two')), h('span', { class: 'sub' }, `${orderName(o)}, ${o.receiver}`)), h('div', { class: 'ask' }, radios('pick-' + p.order, SELL.picks[p.order], [['both', t('sell.both')], ...p.numbers.map((x) => [x.id, t('sell.only', { number: numberText(x) })])], (v) => { SELL.picks[p.order] = v; draw() }),
       btn(t('sell.pick'), () => pickNumber(p.order, SELL.picks[p.order]), '', { disabled: SELL.picks[p.order] == null || !!SELL.busy, 'data-k': 'pick-go-' + p.order }))) })),
-    ready.length > 0 && [h('h3', { class: 'sec' }, t('sell.ready')), h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', {}, t('sell.receiver')), h('th', {}, t('sell.tracking')), h('th', {}, t('reg.market')), h('th', { class: 'do' }))), h('tbody', {}, ready.map((p) => { const o = order.get(p.order); return h('tr', {}, h('td', {}, h('span', { class: 'name' }, orderCell(o, note(p)))), h('td', {}, o.receiver), h('td', { class: 'num' }, numberText(p.numbers[0])), h('td', {}, marketName(o.market)), h('td', { class: 'do' }, icoBtn('x', t('sell.take_number', { name: orderName(o) }), () => pickNumber(o.id, 'none')))) })))],
+    ready.length > 0 && [h('h3', { class: 'sec' }, t('sell.ready')), h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', {}, t('sell.receiver')), h('th', {}, t('sell.tracking')), h('th', {}, t('reg.which_store')), h('th', { class: 'do' }))), h('tbody', {}, ready.map((p) => { const o = order.get(p.order); return h('tr', {}, h('td', {}, h('span', { class: 'name' }, orderCell(o, note(p)))), h('td', {}, o.receiver), h('td', { class: 'num' }, numberText(p.numbers[0])), h('td', {}, soldAt(o)), h('td', { class: 'do' }, icoBtn('x', t('sell.take_number', { name: orderName(o) }), () => pickNumber(o.id, 'none')))) })))],
     (held.length > 0 || bare.length > 0) && [h('h3', { class: 'sec' }, t('sell.waiting')), h('ul', { class: 'rows flat' },
-      held.map((p) => { const o = order.get(p.order); return h('li', {}, h('div', {}, thumbSrc(goodsOf(o)?.thumb), h('span', { class: 'who' }, h('strong', {}, orderName(o)), h('span', { class: 'sub' }, `${o.receiver}, ${numberText(p.numbers[0])}. ${t('sell.wait_rest')}`)), marketName(o.market), p.can_alone && btn(t('sell.alone'), () => pickNumber(o.id, 'alone')), mark('wait', t('sell.part_wait')))) }),
-      bare.map((o) => { const v = SELL.typed[o.id] ??= {}; return h('li', {}, h('form', { onsubmit: put(o) }, thumbSrc(goodsOf(o)?.thumb), h('span', { class: 'who' }, h('strong', {}, orderName(o)), h('span', { class: 'sub' }, o.receiver)), marketName(o.market), pickBox(v.carrier ?? SELL.carrier, courierOptions(), (x) => { v.carrier = x }, { label: t('need.courier'), 'data-k': 'tc-' + o.id }), textBox(v.tracking, (x) => { v.tracking = x }, { label: `${orderName(o)} ${t('sell.tracking')}`, placeholder: t('sell.tracking'), inputmode: 'numeric', 'data-k': 'tn-' + o.id }), h('button', { class: 'btn', type: 'submit', disabled: !!SELL.busy }, t('common.put')))) }))],
+      held.map((p) => { const o = order.get(p.order); return h('li', {}, h('div', {}, thumbSrc(goodsOf(o)?.thumb), h('span', { class: 'who' }, h('strong', {}, orderName(o)), h('span', { class: 'sub' }, `${o.receiver}, ${numberText(p.numbers[0])}. ${t('sell.wait_rest')}`)), soldAt(o), p.can_alone && btn(t('sell.alone'), () => pickNumber(o.id, 'alone')), mark('wait', t('sell.part_wait')))) }),
+      bare.map((o) => { const v = SELL.typed[o.id] ??= {}; return h('li', {}, h('form', { onsubmit: put(o) }, thumbSrc(goodsOf(o)?.thumb), h('span', { class: 'who' }, h('strong', {}, orderName(o)), h('span', { class: 'sub' }, o.receiver)), soldAt(o), pickBox(v.carrier ?? SELL.carrier, courierOptions(), (x) => { v.carrier = x }, { label: t('need.courier'), 'data-k': 'tc-' + o.id }), textBox(v.tracking, (x) => { v.tracking = x }, { label: `${orderName(o)} ${t('sell.tracking')}`, placeholder: t('sell.tracking'), inputmode: 'numeric', 'data-k': 'tn-' + o.id }), h('button', { class: 'btn', type: 'submit', disabled: !!SELL.busy }, t('common.put')))) }))],
     !parcels.length && !bare.length && emptyBox(t('sell.none_ship'), t('sell.none_ship_note'))),
   go2.length > 0 && foot(t('sell.send_note'), bigBtn(t(sending ? 'sell.sending' : 'sell.send', { n: go2.length }), send, { busy: sending, disabled: !!SELL.busy }))]
 }
@@ -142,31 +143,44 @@ function moneyScreen(view, body) {
     segments(view, [['profit', t('sell.sum')], ['items', t('sell.by_item')], ['ads', t('sell.ads')]], (v) => go('sell', v)), SELL.money ? body(SELL.money) : spin())]
 }
 const sellProfit = () => moneyScreen('profit', (m) => {
-  const at = (market, k) => m.markets[market]?.[k] ?? 0
-  const row = (label, k, sign) => { const v = ['naver', 'coupang'].map((x) => sign * at(x, k)); return h('tr', { class: k === 'left' ? 'sum' : null }, h('td', {}, label), [v[0] + v[1], ...v].map((n) => money(n, k === 'left' && n < 0))) }
-  const gap = m.ads_gap
-  return [gap && notice('w', t('sell.gap', { n: gap.days }), t('sell.gap_days', { from: monthDay(gap.from), to: monthDay(gap.to) }), btn(t('sell.ads_put'), () => go('sell', 'ads'))),
+  const row = (label, k, sign) => { const v = m.stores.map((s) => sign * s[k]); return h('tr', { class: k === 'left' ? 'sum' : null }, h('td', {}, label), [v.reduce((a, b) => a + b, 0), ...v].map((n) => money(n, k === 'left' && n < 0))) }
+  return [m.ads_gaps.filter((gap) => storeOf(gap.store)).map((gap) => notice('w', t('sell.gap', { n: gap.days, store: calledStore(storeOf(gap.store)) }), t('sell.gap_days', { from: monthDay(gap.from), to: monthDay(gap.to) }), btn(t('sell.ads_put'), () => { SELL.adStore = gap.store; go('sell', 'ads') }, '', { 'data-k': 'gap-' + gap.store }))),
     m.unknown > 0 && notice('w', t('sell.unknown', { n: m.unknown }), t('sell.unknown_note'), btn(t('sell.cost_put'), () => go('sell', 'items'))),
-    h('table', { class: 'money ladder' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', { class: 'r' }, t('common.total')), h('th', { class: 'r' }, t('market.naver_short')), h('th', { class: 'r' }, t('market.coupang')))), h('tbody', {}, row(t('sell.sales'), 'sales', 1), row(t('sell.fee'), 'fee', -1), row(t('sell.goods'), 'goods', -1), row(t('sell.ship_money'), 'ship', -1), row(t('sell.ads'), 'ads', -1), row(t('sell.left_money'), 'left', 1))),
+    h('div', { class: 'wide' }, h('table', { class: 'money ladder' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', { class: 'r' }, t('common.total')), m.stores.map((s) => h('th', { class: 'r' }, marketName(s.market, s.name || undefined), s.gone && h('span', { class: 'sub block' }, t('sell.gone')))))), h('tbody', {}, row(t('sell.sales'), 'sales', 1), row(t('sell.fee'), 'fee', -1), row(t('sell.goods'), 'goods', -1), row(t('sell.ship_money'), 'ship', -1), row(t('sell.ads'), 'ads', -1), row(t('sell.left_money'), 'left', 1)))),
     h('p', { class: 'sub after' }, t('sell.range', { from: monthDay(m.from), to: monthDay(m.to) }), m.guessed.length > 0 && ' ' + t('sell.guessed', { markets: m.guessed.map((x) => `${t(x === 'naver' ? 'market.naver_short' : 'market.coupang')} ${m.fees[x]}%`).join(', ') }))]
 })
+const storeIn = (m, id) => { const s = m.stores.find((x) => x.id === id); return s && (s.name || t(s.market === 'naver' ? 'market.naver_short' : 'market.coupang')) }
 const sellItems = () => moneyScreen('items', (m) => !m.items.length ? emptyBox(t('sell.no_sales')) : h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('sell.sold')), h('th', { class: 'r' }, t('sell.each')), h('th', { class: 'r' }, t('sell.left_money')), h('th', { class: 'do' }))),
-  h('tbody', {}, m.items.map((x) => { const g = SELL.goodsOf?.get(x.goods), blank = g?.cost == null; return [h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbSrc(g?.thumb), h('span', {}, x.name))), h('td', { class: 'r num' }, t('common.pieces', { n: x.qty })), blank ? [h('td', { class: 'r sub' }, '-'), h('td', { class: 'r sub' }, t('sell.no_cost'))] : [money(x.each), money(x.left)], h('td', { class: 'do' }, g && btn(t(blank ? 'sell.cost_put' : 'common.edit'), () => openGoods(g), '', { 'data-k': 'gi-' + x.goods }))), SELL.goods?.id === x.goods && h('tr', {}, h('td', { colspan: 5 }, goodsForm(g)))] }))))
+  h('tbody', {}, m.items.map((x) => { const g = SELL.goodsOf?.get(x.goods), blank = g?.cost == null; return [h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbSrc(g?.thumb), h('span', {}, x.name, m.stores.length > 1 && h('span', { class: 'sub block' }, storeIn(m, x.store))))), h('td', { class: 'r num' }, t('common.pieces', { n: x.qty })), blank ? [h('td', { class: 'r sub' }, '-'), h('td', { class: 'r sub' }, t('sell.no_cost'))] : [money(x.each), money(x.left)], h('td', { class: 'do' }, g && btn(t(blank ? 'sell.cost_put' : 'common.edit'), () => openGoods(g), '', { 'data-k': 'gi-' + x.goods }))), SELL.goods?.id === x.goods && h('tr', {}, h('td', { colspan: 5 }, goodsForm(g)))] }))))
+const adStores = () => STATE.stores.filter((s) => s.market === 'coupang')
+/** A report does not say whose it is, so with several stores the seller does. */
+const adStore = () => { const list = adStores(); return list.length === 1 ? list[0] : list.find((s) => s.id === SELL.adStore) }
 async function readAds(path) {
-  const r = await sellAct('ads', () => call('sell.ads_read', { path }))
+  const store = adStore()
+  if (!store) return toast(t(adStores().length ? 'sell.ads_whose' : 'sell.ads_none'), 'error')
+  const r = await sellAct('ads', () => call('sell.ads_read', { path, store: store.id }))
   if (!r) return
+  SELL.adStore = null
   await loadMoney().catch(tell)
-  toast(t('sell.ads_done', { from: monthDay(r.from), to: monthDay(r.to), amount: won(r.amount) }))
+  toast(t('sell.ads_done', { store: calledStore(store), from: monthDay(r.from), to: monthDay(r.to), amount: won(r.amount) }))
   draw()
 }
 const sellAds = () => moneyScreen('ads', (m) => {
-  const gap = m.ads_gap, daily = SELL.daily
-  const save = async (e) => { e.preventDefault(); if (await sellAct('daily', () => call('sell.ads_daily', { amount: daily.amount ?? 0 }))) { SELL.daily = null; await loadMoney().catch(tell); draw() } }
-  return h('div', { class: 'edit left' }, h('div', { class: 'field' }, h('h3', { class: 'sec' }, t('sell.report')), h('p', { class: 'sub' }, gap ? t('sell.report_gap', { from: monthDay(gap.from), to: monthDay(gap.to) }) : t('sell.report_note')),
-    h('button', { class: 'drop', type: 'button', 'data-k': 'ads-file', disabled: !!SELL.busy, onclick: async () => { try { const path = await sendFile(SHEETS); if (path) readAds(path) } catch (e) { toast(errorText(e), 'error') } } }, SELL.busy === 'ads' ? spin() : svg('upload'), t('sell.report_pick'), h('span', { class: 'sub' }, t('sell.report_drop')))),
-  h('div', { class: 'setline' }, h('span', { class: 'who' }, h('strong', {}, t('sell.naver_ads')), h('span', { class: 'sub' }, m.naver_daily == null ? t('sell.naver_ads_none') : t('sell.naver_ads_now', { amount: won(m.naver_daily) }))),
-    daily ? h('form', { class: 'acts', onsubmit: save }, numberBox(daily.amount, (v) => { daily.amount = v }, { id: 'ad-daily', label: t('sell.naver_ads') }), h('button', { class: 'btn primary', type: 'submit' }, t('common.save'))) : btn(t(m.naver_daily == null ? 'common.put' : 'common.edit'), () => { SELL.daily = { amount: m.naver_daily }; draw(); byId('ad-daily')?.focus() })))
+  const list = adStores(), store = adStore(), gap = m.ads_gaps.find((g) => g.store === store?.id)
+  const pick = async () => { try { const path = await sendFile(SHEETS); if (path) readAds(path) } catch (e) { toast(errorText(e), 'error') } }
+  return h('div', { class: 'edit left' }, h('div', { class: 'field' }, h('h3', { class: 'sec' }, t('sell.report')),
+    !list.length ? h('p', { class: 'sub' }, t('sell.ads_none')) : [h('p', { class: 'sub' }, gap ? t('sell.report_gap', { from: monthDay(gap.from), to: monthDay(gap.to) }) : t('sell.report_note')),
+      list.length > 1 && pickBox(store?.id ?? '', [['', t('sell.ads_whose')], ...list.map((s) => [s.id, s.name])], (v) => { SELL.adStore = Number(v) || null; draw() }, { label: t('reg.which_store'), 'data-k': 'ads-store', disabled: !!SELL.busy }),
+      h('button', { class: 'drop', type: 'button', 'data-k': 'ads-file', disabled: !!SELL.busy || !store, onclick: pick }, SELL.busy === 'ads' ? spin() : svg('upload'), t('sell.report_pick'), h('span', { class: 'sub' }, t('sell.report_drop')))]),
+  STATE.stores.filter((s) => s.market === 'naver').map((s) => dailyLine(s, m.daily[s.id])))
 })
+function dailyLine(s, amount) {
+  const daily = SELL.daily?.store === s.id && SELL.daily, label = t('sell.naver_ads', { store: calledStore(s) }), id = 'ad-daily-' + s.id
+  const save = async (e) => { e.preventDefault(); if (await sellAct('daily', () => call('sell.ads_daily', { store: s.id, amount: daily.amount ?? 0 }))) { SELL.daily = null; await loadMoney().catch(tell); draw() } }
+  return h('div', { class: 'setline' }, h('span', { class: 'who' }, h('strong', {}, label), h('span', { class: 'sub' }, amount == null ? t('sell.naver_ads_none') : t('sell.naver_ads_now', { amount: won(amount) }))),
+    daily ? h('form', { class: 'acts', onsubmit: save }, numberBox(daily.amount, (v) => { daily.amount = v }, { id, label }), h('button', { class: 'btn primary', type: 'submit' }, t('common.save')))
+      : btn(t(amount == null ? 'common.put' : 'common.edit'), () => { SELL.daily = { store: s.id, amount }; draw(); byId(id)?.focus() }, '', { 'data-k': 'daily-' + s.id }))
+}
 const SELL_VIEWS = { orders: sellOrders, buy: sellBuy, ship: sellShip, profit: sellProfit, items: sellItems, ads: sellAds }
 const sellTab = () => !STATE.stores.length ? sellNone() : (SELL_VIEWS[UI.view] ?? sellOrders)()
 const SELL_MENU = [['orders', 'sell.orders', ['list', 'orders', 'buy']], ['ship', 'sell.ship_short', ['ship']], ['profit', 'sell.profit', ['profit', 'items', 'ads']]]

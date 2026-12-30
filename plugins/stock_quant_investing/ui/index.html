@@ -425,7 +425,7 @@
     const watching = (status?.watchlist ?? []).some((w) => w.ticker === s.ticker)
     const te = s.technical ?? {}, f = s.fundamental ?? {}, fl = s.flows ?? {}, rs = s.rs ?? {}
     const closes = s.closes ?? []
-    const section = (key, ...body) => [el('h3', {}, t('signal.' + key), sigEl(s.signals?.[key])), ...body]
+    const section = (key, ...body) => [el('h3', {}, t('signal.' + key), sigEl(s.signals?.[key])), ...body.filter(Boolean)]
     const kr = stock.meta?.market === 'kr'
     const quantModels = Object.entries(s.quant?.models ?? {})
     box.replaceChildren(

@@ -10,7 +10,7 @@ use crate::judge::{self, Month, cell};
 use crate::record::{self, Rec, Records};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use crate::text::Texts;
-use crate::{day, hr, issue, leave, review, sample, setup, staff, state, words};
+use crate::{day, hr, issue, leave, review, sample, setup, share, staff, state, words};
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -26,6 +26,9 @@ const SETUP: &str = "attendance_leave_setup";
 const TIDY: &str = "attendance_leave_tidy";
 const FROM_HR: &str = "attendance_leave_from_hr";
 const EDIT: &str = "attendance_leave_edit";
+const MONTH_WORK: &str = "attendance_leave_month_work";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [MONTH_WORK];
 
 /// Days of one look at the records.
 const PERIOD: i64 = 92;
@@ -145,6 +148,8 @@ pub fn list(outside: bool) -> Vec<Value> {
             json!({ "staff": who, "state": { "type": "string", "enum": ["pending", "approved", "rejected", "cancelled"] }, "from": text("Only leave on or after this day, YYYY-MM-DD."), "to": text("Only leave on or before this day, YYYY-MM-DD.") }), &[]),
         look(SETUP, "The staff with their first day, workdays and hours, the days off, the rules, and whether the made-up sample is in (`sample`).", json!({}), &[]),
         look(FROM_HR, "Where the staff here differ from the employees of the HR records plugin: `new` is not here yet, `change` has another first or last day, `who` has the same name as the people in `options` and only the user knows which of them it is, or that it is someone new. Empty when nothing differs or that plugin is not there. `read_on`: it did not answer now, this is from that day.", json!({}), &[]),
+        look(MONTH_WORK, "What one calendar month came to for each person, always without the made-up sample: what another plugin works out pay from. `worked` and the `minutes` of `overtime` and `day_off_work` are minutes, day by day; `leave`, `other_leave`, `absent`, `nights`, `leave_worked` and `missing` are days. `leave_worked` and `missing` days are in neither list. `from` is who the person is in the HR records plugin, and `until` the last day with a record. Never turn it into pay. For how the month went, lateness or what is still to look into, use attendance_leave_month.",
+            json!({ "month": text("YYYY-MM.") }), &["month"]),
     ];
     if !outside {
         out.push(json!({ "name": TIDY, "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]),
@@ -300,6 +305,16 @@ fn month(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
     done(said, json!({
         "month": day::write_month(first), "today": day::write(now.date()), "judged_until": r.judged(first, now.date()).map(|x| day::write(x.1)), "sums": rows, "issues": issues, "sample": sample::there(&c)?,
     }))
+}
+
+fn month_work(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
+    known_fields(args, &["month"], MONTH_WORK)?;
+    if args["month"].as_str().and_then(day::read_month).is_none() {
+        return Err(tell("`month` must be YYYY-MM"));
+    }
+    let found = share::month_work(app, args, now)?;
+    let n = found["people"].as_array().map_or(0, Vec::len);
+    done(format!("{} in {}, without the sample.", count(n, "person").replace("persons", "people"), s(&found, "month")), found)
 }
 
 fn records(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
@@ -798,6 +813,7 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, out
         REQUESTS => requests(app, args),
         SETUP => setup_of(app, args, now),
         FROM_HR => from_hr(app, args, now),
+        MONTH_WORK => month_work(app, args, now),
         TIDY if !outside => tidy(app, args, now),
         EDIT => edit(app, args, stamp, outside, now),
         _ => Err(tell(format!("unknown tool: {name}"))),

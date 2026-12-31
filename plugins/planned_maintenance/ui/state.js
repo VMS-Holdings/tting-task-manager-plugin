@@ -8,6 +8,8 @@ const kept = new Map()
 const failed = new Set()
 /** This drawing still waits for an answer. */
 let unread = false
+/** Counts the drawings: an answer the last one asked for is kept until a newer one is there. */
+let drawn = 0
 /** The answer to a question about what was deleted meanwhile. */
 const isGone = (error) => String(error?.message).includes('error.gone')
 /** The last answer to a question. Asks again when something was saved since, and shows the old one meanwhile. `told`: the one who asks says by itself that it is gone. */
@@ -15,6 +17,7 @@ function ask(method, args = {}, told = false) {
   const key = method + JSON.stringify(args)
   const slot = kept.get(key) ?? {}
   kept.set(key, slot)
+  slot.drawn = drawn
   if (slot.rev === S.rev) {
     if (slot.error && slot.value === undefined) failed.add(slot)
     return slot.value
@@ -62,24 +65,67 @@ function askPages(name, method, args) {
   }
   return { ...first, rows: [...rows.values()], waiting: !full, more: first.total > n * PAGE ? () => { if (full) { pages.set(key, n + 1); draw() } } : null }
 }
+/** How many changes of the person are being saved and read again. What comes from outside waits for them. */
+let changing = 0
 /** One change, then what is saved is read again. Answers undefined when it failed. */
 async function run(work, busy = 'work') {
   if (U.busy.has(busy)) return
   U.busy.add(busy)
+  changing++
   draw()
   let out
-  try { out = await work() } catch (e) { sayError(e) }
-  U.busy.delete(busy)
-  await load()
+  try {
+    try { out = await work() } catch (e) { sayError(e) }
+    U.busy.delete(busy)
+    await load()
+  } finally { changing-- }
   return out
 }
-const change = (method, args, busy = `${method}${args?.id ?? ''}`) => run(() => call(method, args), busy)
+/** `call` for what may delete: the person knows what is gone, so what shows it closes without a word, before the next drawing. */
+async function send(method, args) {
+  const out = await call(method, args)
+  if (!/\.(delete|undo|clear)$/.test(method)) return out
+  for (const w of await goneWindows()) { w.dirty = false; closeWindow(w) }
+  const side = { job: 'job.get', part: 'part.get' }[U.panel?.kind]
+  if (side && (await isLost(side, U.panel.id))) closePanel()
+  return out
+}
+const change = (method, args, busy = `${method}${args?.id ?? ''}`) => run(() => send(method, args), busy)
 /** `change` for what has no window of its own: a blocked value, or something changed or deleted meanwhile, is said at the bottom and answers undefined. */
 async function commit(method, args, busy) {
   const out = await change(method, args, busy)
   const why = out?.bad ? badText(out.bad[0]) : out?.conflict ? t('error.changed') : out?.gone ? t('error.gone') : null
   if (why) return say(why, { error: true, ms: 6000 })
   return out
+}
+
+// ---------- what is deleted while a window shows it ----------
+const isLost = (method, id) => call(method, { id }).then(() => false, isGone)
+const ONE = { part: 'part.get', def: 'def.get', completion: 'completion.get', jobset: 'job.get', vessel: 'vessel.get' }
+/** The open windows whose record is gone. Of several jobs in a window only those that are left stay in it. */
+async function goneWindows() {
+  const gone = []
+  for (const w of U.windows) {
+    if (ONE[w.kind]) { if (w.id && (await isLost(ONE[w.kind], w.id))) gone.push(w) }
+    else if (w.kind === 'stay') { if (w.id && !(await call('stay.list', { vessel: w.vessel }).then((r) => r.rows.some((s) => s.id === w.id), (e) => !isGone(e)))) gone.push(w) }
+    else if (['complete', 'move'].includes(w.kind)) {
+      const left = []
+      for (const j of w.jobs) if (!(await isLost('job.get', j.id))) left.push(j)
+      if (!left.length) gone.push(w)
+      else w.jobs = left
+    } else for (const id of [w.kind === 'copy' && w.ship, w.kind === 'sheet' ? w.to !== 'fleet' && w.to : w.kind === 'copy' ? w.to : w.vessel]) if (id && !gone.includes(w) && (await isLost('vessel.get', id))) gone.push(w)
+  }
+  return gone
+}
+/** Somebody else deleted it: a window closes and that is said. One with something typed in it stays, so that it can be copied. */
+function tellGone(list) {
+  for (const w of list) {
+    if (!w.dirty || ['copy', 'hours'].includes(w.kind)) { w.dirty = false; closeWindow(w); say(t('window.gone'), { error: true, ms: 6000 }) }
+    // The text stays, for a ship that the person picks: `null` is not filled in by the window.
+    else if (['log', 'sheet'].includes(w.kind)) { Object.assign(w, { vessel: null, to: null, rows: null, reading: null }); say(t('window.gone'), { error: true, ms: 6000 }) }
+    else if (w.jobs) { w.bad = [{ error: 'error.gone', id: w.jobs[0].id }]; showBad(w) }
+    else { w.gone = true; showBad(w) }
+  }
 }
 
 // ---------- moving around ----------

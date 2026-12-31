@@ -839,7 +839,9 @@
     "clear_sample": "예시 지우기",
     "on": "켬",
     "off": "끔",
-    "no_limit": "제한 없음"
+    "no_limit": "제한 없음",
+    "delete_rank": "직급 지우기",
+    "delete_dept": "부서 지우기"
   },
   "print": {
     "title": "작업 지시서",
@@ -922,5 +924,13 @@
     "not_latest": "가장 늦은 완료만 취소할 수 있어요.",
     "duplicate": "같은 작업이 두 번 들어 있어요.",
     "job": "작업을 골라 주세요."
+  },
+  "widget": {
+    "title": "밀린 정비",
+    "overdue": "밀림",
+    "critical": "중요 밀림",
+    "waiting": "승인 대기",
+    "first": "배를 추가하면 밀린 정비를 여기에 보여 드려요",
+    "first_short": "배 추가하기"
   }
 }

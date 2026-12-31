@@ -28,7 +28,7 @@ const SHIPS = {
 }
 const KINDS = Object.keys(SHIPS)
 const shipPic = (v, size = 28) => {
-  if (v?.photo) return h('img', { class: 'ship', src: v.photo, width: size, height: size, alt: '' })
+  if (v?.photo) return el('img', { class: 'ship', src: v.photo, width: size, height: size, alt: '' })
   const [sky, body] = SHIPS[v?.kind] ?? SHIPS.other
   return picture(`<rect width="40" height="40" fill="${sky}"/><path d="M0 0h40v20L0 30z" fill="#fff" opacity=".14"/>${body}${HULL}`, size, 40, 'ship')
 }
@@ -37,11 +37,11 @@ const vesselName = (v) => (v ? `${String(v.no).padStart(2, '0')}. ${v.name}` : '
 
 // ---------- ranks, numbers, flags ----------
 const rankOf = (id) => S.ranks.find((r) => r.id === id)
-const rankDot = (id, size = '') => { const r = rankOf(id); return h('span', { class: `rank ${size}`.trim(), title: r?.name }, r?.abbr ?? '-') }
+const rankDot = (id, size = '') => { const r = rankOf(id); return el('span', { class: `rank ${size}`.trim(), title: r?.name }, r?.abbr ?? '-') }
 const TONES = ['moved', 'soon', 'overdue', 'critical']
 /** A number in a colored square. `tone`: moved, soon, overdue, critical. */
-const square = (n, tone, onclick, label) => h(onclick ? 'button' : 'span', { class: `sq ${n ? tone : 'zero'}`, type: onclick ? 'button' : null, onclick, title: label, 'aria-label': label && `${label} ${n}` }, n > 999 ? '999+' : comma(n))
-const arrow = (way) => h('span', { class: 'trend', title: way ? t(`status.trend_${way}`) : null }, way && svg(way === 'up' ? 'up_arrow' : 'down_arrow', 12))
+const square = (n, tone, onclick, label) => el(onclick ? 'button' : 'span', { class: `sq ${n ? tone : 'zero'}`, type: onclick ? 'button' : null, onclick, title: label, 'aria-label': label && `${label} ${n}` }, n > 999 ? '999+' : comma(n))
+const arrow = (way) => el('span', { class: 'trend', title: way ? t(`status.trend_${way}`) : null }, way && svg(way === 'up' ? 'up_arrow' : 'down_arrow', 12))
 const FLAG = {
   critical: ['#d92d48', '<path d="M10 4.200 16.200 15H3.800z" fill="#fff"/><path d="M10 8v3.400M10 13.100v.4" stroke="#d92d48" stroke-width="1.500" stroke-linecap="round"/>'],
   class: ['#1f6fb2', '<g fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"><circle cx="10" cy="5.500" r="1.500"/><path d="M10 7v8M7.500 9h5M4.800 11.300c.4 2.300 2.500 3.800 5.200 3.800s4.800-1.500 5.200-3.800"/></g>'],
@@ -50,9 +50,9 @@ const FLAG = {
   approval: ['#4a5460', '<path d="M8.200 9.600C8.800 8 7.300 7.300 7.300 5.800a2.700 2.700 0 0 1 5.400 0c0 1.500-1.500 2.200-.9 3.800l3 .8v2.400H5.200v-2.400z" fill="#fff"/><path d="M5.200 15.200h9.600" stroke="#fff" stroke-width="1.500"/>'],
 }
 const FLAG_KEYS = Object.keys(FLAG)
-const flagPic = (k) => h('span', { class: 'flag', title: t(`flag.${k}`) }, picture(`<rect width="20" height="20" rx="4" fill="${FLAG[k][0]}"/>${FLAG[k][1]}`, 20, 20), h('span', { class: 'only-read' }, t(`flag.${k}`)))
-const flagRow = (flags) => h('span', { class: 'flags' }, FLAG_KEYS.filter((k) => flags[k]).map(flagPic))
-const conditionDot = (c) => (c === 'bad' || c === 'fair' ? h('span', { class: `cond ${c}`, title: t(`condition.${c}`) }) : null)
+const flagPic = (k) => el('span', { class: 'flag', title: t(`flag.${k}`) }, picture(`<rect width="20" height="20" rx="4" fill="${FLAG[k][0]}"/>${FLAG[k][1]}`, 20, 20), el('span', { class: 'only-read' }, t(`flag.${k}`)))
+const flagRow = (flags) => el('span', { class: 'flags' }, FLAG_KEYS.filter((k) => flags[k]).map(flagPic))
+const conditionDot = (c) => (c === 'bad' || c === 'fair' ? el('span', { class: `cond ${c}`, title: t(`condition.${c}`) }) : null)
 
 // ---------- cycles ----------
 function intervalText(i) {
@@ -64,42 +64,42 @@ function intervalText(i) {
   if (i.kind === 'once') return t('interval.once', { on: date(i.on) })
   return t('interval.call')
 }
-const intervalPills = (list) => (list.length ? list.map((i) => h('span', { class: 'pill blue' }, intervalText(i))) : h('span', { class: 'pill' }, t('interval.none')))
-const timePill = (min) => min > 0 && h('span', { class: 'pill' }, svg('clock', 12), took(min))
+const intervalPills = (list) => (list.length ? list.map((i) => el('span', { class: 'pill blue' }, intervalText(i))) : el('span', { class: 'pill' }, t('interval.none')))
+const timePill = (min) => min > 0 && el('span', { class: 'pill' }, svg('clock', 12), took(min))
 
 // ---------- when a job is due ----------
 /** The small line under the date. */
 function dueNote(j) {
-  if (j.waiting) return h('span', { class: 'note done' }, t('due.waiting'))
-  if (j.problem) return h('span', { class: 'note' }, t(`due.${j.problem}`))
-  if (j.state === 'overdue') return h('span', { class: 'note late' }, j.hours_left != null && j.hours_left < 0 ? t('due.hours_over', { n: -j.hours_left }) : t('due.over', { n: -j.days }))
-  if (j.hours_left != null) return h('span', { class: 'note' }, t('due.hours_left', { n: j.hours_left }), j.forecast && ` · ${t('due.forecast')}`)
+  if (j.waiting) return el('span', { class: 'note done' }, t('due.waiting'))
+  if (j.problem) return el('span', { class: 'note' }, t(`due.${j.problem}`))
+  if (j.state === 'overdue') return el('span', { class: 'note late' }, j.hours_left != null && j.hours_left < 0 ? t('due.hours_over', { n: -j.hours_left }) : t('due.over', { n: -j.days }))
+  if (j.hours_left != null) return el('span', { class: 'note' }, t('due.hours_left', { n: j.hours_left }), j.forecast && ` · ${t('due.forecast')}`)
   if (j.days == null) return null
-  return h('span', { class: `note${j.state === 'soon' ? ' soon' : ''}` }, j.days === 0 ? t('due.today') : t('due.left', { n: j.days }))
+  return el('span', { class: `note${j.state === 'soon' ? ' soon' : ''}` }, j.days === 0 ? t('due.today') : t('due.left', { n: j.days }))
 }
-const moveMark = (j) => j.move && h('span', { class: `moved ${j.move}`, title: t(j.move === 'wait' ? 'due.move_waiting' : 'due.moved', { n: j.moves }) }, svg('clock', 13), j.moves > 0 && comma(j.moves))
+const moveMark = (j) => j.move && el('span', { class: `moved ${j.move}`, title: t(j.move === 'wait' ? 'due.move_waiting' : 'due.moved', { n: j.moves }) }, svg('clock', 13), j.moves > 0 && comma(j.moves))
 
 /** The table of jobs. `o.narrow` leaves out columns that do not fit next to a tree. */
 function jobTable(rows, o = {}) {
   const picked = U.picked
   const pick = (id, on) => { on ? picked.add(id) : picked.delete(id); draw() }
   const all = rows.length > 0 && rows.every((j) => picked.has(j.id))
-  return h('table', { class: `jobs${o.narrow ? ' narrow' : ''}` },
-    h('thead', {}, h('tr', {},
-      h('th', { class: 'c-pick' }, h('input', { type: 'checkbox', checked: all, 'aria-label': t('jobs.pick_all'), onchange: (e) => { rows.forEach((j) => (e.target.checked ? picked.add(j.id) : picked.delete(j.id))); draw() } })),
-      h('th', { class: 'c-rank' }, h('span', { class: 'only-read' }, t('col.rank'))),
-      h('th', {}, t('col.job')), h('th', { class: 'c-part' }, t('col.part')), h('th', { class: 'c-due' }, t('col.due')),
-      !o.narrow && h('th', { class: 'c-last' }, t('col.last')), !o.narrow && h('th', { class: 'c-code' }, t('col.class_code')), !o.narrow && h('th', { class: 'c-count' }, t('col.counter')),
-      h('th', { class: 'c-flags' }, t('col.flags')), h('th', { class: 'c-do' }, h('span', { class: 'only-read' }, t('act.complete'))))),
-    h('tbody', {}, rows.map((j) => h('tr', { key: j.id, 'data-job': j.id, class: [j.band, U.panel?.kind === 'job' && U.panel.id === j.id && 'on', U.leaving?.has(j.id) && 'leaving'].filter(Boolean).join(' '), onclick: () => openJob(j.id) },
-      h('td', { class: 'c-pick', onclick: (e) => e.stopPropagation() }, h('input', { type: 'checkbox', checked: picked.has(j.id), 'aria-label': t('jobs.pick', { name: j.name }), onchange: (e) => pick(j.id, e.target.checked) })),
-      h('td', { class: 'c-rank' }, rankDot(j.rank)),
-      h('td', { class: 'c-name' }, h('button', { class: 'name', type: 'button' }, j.name), h('span', { class: 'marks' }, j.checklist > 0 && [svg('list', 12), comma(j.checklist)], j.comments > 0 && [svg('talk', 12), comma(j.comments)], j.files > 0 && [svg('clip', 12), comma(j.files)])),
-      h('td', { class: 'c-part' }, h('span', { class: 'line' }, j.component_name), !o.one && h('span', { class: 'note line' }, j.vessel_name)),
-      h('td', { class: 'c-due num' }, h('span', { class: 'due' }, j.due ? date(j.due) : t('due.none'), moveMark(j)), dueNote(j)),
-      !o.narrow && h('td', { class: 'c-last num' }, date(j.last_on)), !o.narrow && h('td', { class: 'c-code' }, j.class_code), !o.narrow && h('td', { class: 'c-count num' }, j.counter != null && comma(j.counter)),
-      h('td', { class: 'c-flags' }, flagRow(j.flags)),
-      h('td', { class: 'c-do', onclick: (e) => e.stopPropagation() }, h('button', { class: 'round', type: 'button', disabled: j.waiting, 'aria-label': t('jobs.complete_one', { name: j.name }), title: t('act.complete'), onclick: () => openComplete([j]) }, svg('check', 15)))))))
+  return el('table', { class: `jobs${o.narrow ? ' narrow' : ''}` },
+    el('thead', {}, el('tr', {},
+      el('th', { class: 'c-pick' }, el('input', { type: 'checkbox', checked: all, 'aria-label': t('jobs.pick_all'), onchange: (e) => { rows.forEach((j) => (e.target.checked ? picked.add(j.id) : picked.delete(j.id))); draw() } })),
+      el('th', { class: 'c-rank' }, el('span', { class: 'only-read' }, t('col.rank'))),
+      el('th', {}, t('col.job')), el('th', { class: 'c-part' }, t('col.part')), el('th', { class: 'c-due' }, t('col.due')),
+      !o.narrow && el('th', { class: 'c-last' }, t('col.last')), !o.narrow && el('th', { class: 'c-code' }, t('col.class_code')), !o.narrow && el('th', { class: 'c-count' }, t('col.counter')),
+      el('th', { class: 'c-flags' }, t('col.flags')), el('th', { class: 'c-do' }, el('span', { class: 'only-read' }, t('act.complete'))))),
+    el('tbody', {}, rows.map((j) => el('tr', { key: j.id, 'data-job': j.id, class: [j.band, U.panel?.kind === 'job' && U.panel.id === j.id && 'on', U.leaving?.has(j.id) && 'leaving'].filter(Boolean).join(' '), onclick: () => openJob(j.id) },
+      el('td', { class: 'c-pick', onclick: (e) => e.stopPropagation() }, el('input', { type: 'checkbox', checked: picked.has(j.id), 'aria-label': t('jobs.pick', { name: j.name }), onchange: (e) => pick(j.id, e.target.checked) })),
+      el('td', { class: 'c-rank' }, rankDot(j.rank)),
+      el('td', { class: 'c-name' }, el('button', { class: 'name', type: 'button' }, j.name), el('span', { class: 'marks' }, j.checklist > 0 && [svg('list', 12), comma(j.checklist)], j.comments > 0 && [svg('talk', 12), comma(j.comments)], j.files > 0 && [svg('clip', 12), comma(j.files)])),
+      el('td', { class: 'c-part' }, el('span', { class: 'line' }, j.component_name), !o.one && el('span', { class: 'note line' }, j.vessel_name)),
+      el('td', { class: 'c-due num' }, el('span', { class: 'due' }, j.due ? date(j.due) : t('due.none'), moveMark(j)), dueNote(j)),
+      !o.narrow && el('td', { class: 'c-last num' }, date(j.last_on)), !o.narrow && el('td', { class: 'c-code' }, j.class_code), !o.narrow && el('td', { class: 'c-count num' }, j.counter != null && comma(j.counter)),
+      el('td', { class: 'c-flags' }, flagRow(j.flags)),
+      el('td', { class: 'c-do', onclick: (e) => e.stopPropagation() }, el('button', { class: 'round', type: 'button', disabled: j.waiting, 'aria-label': t('jobs.complete_one', { name: j.name }), title: t('act.complete'), onclick: () => openComplete([j]) }, svg('check', 15)))))))
 }
 
 // ---------- windows and panels ----------
@@ -108,24 +108,24 @@ const field = (label, control, { need = false, bad = null, wide = '', hint = nul
   const box = control.matches('input, select, textarea') ? control : control.querySelector('input, select, textarea')
   if (bad) box?.setAttribute('aria-invalid', 'true')
   if (need) box?.setAttribute('aria-required', 'true')
-  return h('label', { class: `field ${wide}`.trim(), key: label }, h('span', { class: 'label' }, label, need && h('b', { class: 'need', 'aria-hidden': 'true' }, ' *')), control, bad ? h('span', { class: 'bad' }, bad) : hint && h('span', { class: 'hint' }, hint))
+  return el('label', { class: `field ${wide}`.trim(), key: label }, el('span', { class: 'label' }, label, need && el('b', { class: 'need', 'aria-hidden': 'true' }, ' *')), control, bad ? el('span', { class: 'bad' }, bad) : hint && el('span', { class: 'hint' }, hint))
 }
 /** A window over the screen. `foot` is drawn at the bottom. */
-const dialog = (o, ...body) => h('div', { class: 'veil', key: o.key ?? o.id, onmousedown: (e) => { if (e.target === e.currentTarget) closeTop() } },
-  h('section', { class: `dialog ${o.class ?? ''}`.trim(), id: o.id, role: 'dialog', tabindex: '-1', 'aria-modal': 'true', 'aria-label': o.title, style: `--w:${o.width ?? 480}px` },
-    h('header', {}, h('h2', {}, o.title), o.head, icoBtn('x', t('act.close'), closeTop, { size: 18 })),
-    o.side, h('div', { class: 'body' }, body), o.foot && h('footer', {}, o.foot)))
+const dialog = (o, ...body) => el('div', { class: 'veil', key: o.key ?? o.id, onmousedown: (e) => { if (e.target === e.currentTarget) closeTop() } },
+  el('section', { class: `dialog ${o.class ?? ''}`.trim(), id: o.id, role: 'dialog', tabindex: '-1', 'aria-modal': 'true', 'aria-label': o.title, style: `--w:${o.width ?? 480}px` },
+    el('header', {}, el('h2', {}, o.title), o.head, icoBtn('x', t('act.close'), closeTop, { size: 18 })),
+    o.side, el('div', { class: 'body' }, body), o.foot && el('footer', {}, o.foot)))
 /** A panel at the right side. */
-const panel = (o, ...body) => h('aside', { class: 'panel', id: o.id, key: o.id, 'aria-label': o.title, style: `--w:${o.width ?? 420}px` },
-  h('header', {}, o.head ?? h('h2', {}, o.title), icoBtn('x', t('act.close'), closePanel, { size: 18 })), h('div', { class: 'body' }, body), o.foot && h('footer', {}, o.foot))
-const empty = (text, ...acts) => h('div', { class: 'empty' }, h('p', {}, text), acts.length > 0 && h('div', { class: 'acts' }, acts))
+const panel = (o, ...body) => el('aside', { class: 'panel', id: o.id, key: o.id, 'aria-label': o.title, style: `--w:${o.width ?? 420}px` },
+  el('header', {}, o.head ?? el('h2', {}, o.title), icoBtn('x', t('act.close'), closePanel, { size: 18 })), el('div', { class: 'body' }, body), o.foot && el('footer', {}, o.foot))
+const empty = (text, ...acts) => el('div', { class: 'empty' }, el('p', {}, text), acts.length > 0 && el('div', { class: 'acts' }, acts))
 /** What was asked for is deleted: asking again does not bring it back. */
 const goneNow = () => empty(t('window.gone'))
 /** What is asked for is not here yet, or could not be read. */
-const loading = () => (failed.size ? isGone([...failed][0].error) ? goneNow() : h('div', { class: 'empty', role: 'alert' }, h('p', {}, errorText([...failed][0].error)), h('div', { class: 'acts' }, btn(t('error.retry'), () => { for (const x of failed) x.rev = null; draw() }))) : h('div', { class: 'loading', role: 'status' }, spin(), t('act.loading')))
-const count = (n) => h('span', { class: 'n' }, comma(n))
+const loading = () => (failed.size ? isGone([...failed][0].error) ? goneNow() : el('div', { class: 'empty', role: 'alert' }, el('p', {}, errorText([...failed][0].error)), el('div', { class: 'acts' }, btn(t('error.retry'), () => { for (const x of failed) x.rev = null; draw() }))) : el('div', { class: 'loading', role: 'status' }, spin(), t('act.loading')))
+const count = (n) => el('span', { class: 'n' }, comma(n))
 /** Tabs. `list`: [key, label, count] */
-const tabs = (cls, list, on, go) => h('div', { class: cls, role: 'tablist', onkeydown: stepTabs }, list.map(([k, label, n]) => h('button', { type: 'button', role: 'tab', id: `${cls}-${k}`, tabindex: k === on ? '0' : '-1', 'aria-selected': String(k === on), onclick: () => go(k) }, label, n != null && count(n))))
+const tabs = (cls, list, on, go) => el('div', { class: cls, role: 'tablist', onkeydown: stepTabs }, list.map(([k, label, n]) => el('button', { type: 'button', role: 'tab', id: `${cls}-${k}`, tabindex: k === on ? '0' : '-1', 'aria-selected': String(k === on), onclick: () => go(k) }, label, n != null && count(n))))
 function stepTabs(e) {
   const step = { ArrowLeft: 'previousElementSibling', ArrowRight: 'nextElementSibling' }[e.key]
   if (!step) return
@@ -159,7 +159,7 @@ const showBad = (w) => { w.look = true; draw() }
 const badOf = (w, name) => { const b = w.bad?.find((x) => x.field === name); return b ? badText(b) : null }
 /** The first thing in a window: `trouble(w, { read: () => call('part.get', { id }), save: (force) => save(w, force), fields: ['name', …] })`. Says what another place changed or deleted, and what was blocked in a field not in `fields`. Hide the save button when `w.gone`. */
 function trouble(w, { read, save, fields = [] }) {
-  if (w.gone) return h('div', { class: 'trouble', role: 'alert', key: 'trouble' }, h('b', {}, t('window.gone')), h('p', {}, t('window.gone_body')), btn([svg('copy', 13), t('act.copy')], () => copyText(Object.values(w.was ? changesOf(w) : w.draft ?? w).filter((v) => typeof v === 'string' && v).join('\n')), 'small'))
+  if (w.gone) return el('div', { class: 'trouble', role: 'alert', key: 'trouble' }, el('b', {}, t('window.gone')), el('p', {}, t('window.gone_body')), btn([svg('copy', 13), t('act.copy')], () => copyText(Object.values(w.was ? changesOf(w) : w.draft ?? w).filter((v) => typeof v === 'string' && v).join('\n')), 'small'))
   if (w.conflict) {
     const c = w.conflict
     // The answer has only the fields sent from here. What another place changed may be among the others.
@@ -169,12 +169,12 @@ function trouble(w, { read, save, fields = [] }) {
       const now = await run(() => read(), 'read')
       if (now) { Object.assign(w, { draft: null, conflict: null, dirty: false }); openDraft(w, now); draw() }
     }
-    return h('div', { class: 'trouble', role: 'alert', key: 'trouble' }, h('b', {}, t('window.changed')), h('p', {}, t('window.changed_body')),
-      changed.length > 0 && h('dl', {}, changed.map((k) => h('div', { key: k }, h('dt', {}, fieldName(k)), h('dd', {}, valueText(k, c.fresh[k]))))),
-      h('div', { class: 'acts' }, btn(t('window.take_new'), take, 'small'), btn(t('window.keep_mine'), () => save(true), 'small')))
+    return el('div', { class: 'trouble', role: 'alert', key: 'trouble' }, el('b', {}, t('window.changed')), el('p', {}, t('window.changed_body')),
+      changed.length > 0 && el('dl', {}, changed.map((k) => el('div', { key: k }, el('dt', {}, fieldName(k)), el('dd', {}, valueText(k, c.fresh[k]))))),
+      el('div', { class: 'acts' }, btn(t('window.take_new'), take, 'small'), btn(t('window.keep_mine'), () => save(true), 'small')))
   }
   const rest = w.bad?.filter((b) => !fields.includes(b.field)) ?? []
-  return rest.length > 0 && h('ul', { class: 'trouble', role: 'alert', key: 'trouble' }, rest.map((b) => h('li', {}, badText(b))))
+  return rest.length > 0 && el('ul', { class: 'trouble', role: 'alert', key: 'trouble' }, rest.map((b) => el('li', {}, badText(b))))
 }
 const FIELD_NAMES = { warn_n: 'warn', warn_unit: 'warn', fleet_id: 'fleet', ord: 'order' }
 const fieldName = (k) => { const key = [`change.${k}`, `change.${FIELD_NAMES[k]}`].find((x) => typeof raw(x) === 'string'); return key ? t(key) : k }
@@ -200,7 +200,7 @@ function valueText(k, v) {
 // ---------- files ----------
 const FILE_MOST = 20 * 1024 * 1024
 const PIECE = 512 * 1024
-const fileSize = (n) => (n >= 1e6 ? `${comma(n / 1e6)} MB` : `${comma(Math.max(1, Math.round(n / 1e3)))} KB`)
+const fileSize = (n) => (n >= 1e6 ? `${tenths(n / 1e6)} MB` : `${comma(Math.max(1, Math.round(n / 1e3)))} KB`)
 /** Asks for files and gives them to `done`. */
 function pickFiles(done, { accept = '', many = true } = {}) {
   const box = byId('pick')
@@ -242,8 +242,8 @@ function fileList(owner, id, list) {
   const busy = U.busy.has(`files-${owner}-${id}`)
   const keep = (f) => run(async () => { if (!(await saveFile((await call('file.get', { id: f.id })).file))) say(t('act.saved_file')) }, `file-${f.id}`)
   const drop = async (f) => { const out = await commit('file.delete', { id: f.id }); if (out) sayUndo(t('files.deleted'), () => commit('file.restore', { removed: out.removed })) }
-  return h('div', { class: 'files' }, list.map((f) => h('div', { key: f.id }, h('button', { class: 'name', type: 'button', title: t('files.save'), onclick: () => keep(f) }, svg('clip', 13), h('span', { class: 'line' }, f.name)), h('span', { class: 'note' }, fileSize(f.size)), icoBtn('x', t('files.delete', { name: f.name }), () => drop(f)))),
-    h('div', { class: 'files-add' }, btn(busy ? [spin(), t('files.sending')] : [svg('plus', 13), t('files.add')], () => pickFiles(add), 'small', { disabled: busy }), h('span', { class: 'hint' }, t('files.drop'))))
+  return el('div', { class: 'files' }, list.map((f) => el('div', { key: f.id }, el('button', { class: 'name', type: 'button', title: t('files.save'), onclick: () => keep(f) }, svg('clip', 13), el('span', { class: 'line' }, f.name)), el('span', { class: 'note' }, fileSize(f.size)), icoBtn('x', t('files.delete', { name: f.name }), () => drop(f)))),
+    el('div', { class: 'files-add' }, btn(busy ? [spin(), t('files.sending')] : [svg('plus', 13), t('files.add')], () => pickFiles(add), 'small', { disabled: busy }), el('span', { class: 'hint' }, t('files.drop'))))
 }
 let dropped = null
 /** Who gets files dropped on the window: the last one drawn, and only of the window on top. */

@@ -1128,3 +1128,24 @@ fn other_plugins_get_what_was_bought_in_one_month_without_the_sample() {
     assert_eq!(month("2026-12")[1]["id"], format!("{milk}:2026-12-30"), "another purchase");
     assert_eq!(fails(&app, "share.bought", json!({ "month": "12월" })), "error.failed");
 }
+
+#[test]
+fn gives_the_same_purchases_through_the_tool() {
+    let app = App::test("ko");
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    call(&app, "sample.load", json!({}));
+    let december = || call(&app, "grocery_list_bought", json!({ "month": "2026-12" }));
+    assert_eq!(december()["result"]["rows"], json!([]));
+    call(&app, "sample.clear", json!({}));
+    bought(&app, "두부", &["2026-11-30", "2026-12-20"]);
+    assert_eq!(december()["result"], call(&app, "share.bought", json!({ "month": "2026-12" })));
+    assert_eq!((column(&december()["result"]["rows"], "name"), &december()["summary"]), (vec!["두부".to_string()], &json!("1 things bought in 2026-12.")));
+    for args in [json!({}), json!({ "month": "12월" })] {
+        assert_eq!(fails(&app, "grocery_list_bought", args), "`month` must be YYYY-MM");
+    }
+}

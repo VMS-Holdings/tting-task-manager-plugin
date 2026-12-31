@@ -131,6 +131,23 @@ screen" is no reason.
 Other plugins get tools as well. Name one that only reads in `gives()` of the server and in `provides` of `plugin.json`
 ([Connecting plugins](./CONTRIBUTING.md#connecting-plugins)).
 
+### One tool for one kind of thing
+
+A tool is about one kind of thing the person keeps. Each kind has a tool that reads it and one that changes it, whose `action` says how:
+add, change, delete. Two kinds never share a tool that changes them, also when their actions have the same names. A plugin for job applications
+keeps four kinds and has four pairs:
+
+| Kind | Reads | Changes |
+|---|---|---|
+| Applications | `job_applications_find` | `job_applications_edit` |
+| Questions and answers | `job_applications_questions` | `job_applications_edit_question` |
+| Dates | `job_applications_events` | `job_applications_edit_event` |
+| Experiences | `job_applications_experiences` | `job_applications_edit_experience` |
+
+- A kind is what a person would call by its own name, not a table: an invoice and its lines are one.
+- What is about no kind has a tool of its own: an overview, an export, the settings, the sample data.
+- `hello` keeps greetings only, so one `hello_edit` is right there. With more kinds, do not add their actions to it.
+
 ### What the screen shows the assistant
 
 The app puts a reader into the frame. It sees what a person using a screen reader gets, so there is no API to call:

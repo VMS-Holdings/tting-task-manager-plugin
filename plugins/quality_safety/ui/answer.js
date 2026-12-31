@@ -28,7 +28,7 @@ const verdictOf = (rec, item) => rec.measured[item.id]?.verdict ?? null
 // ---------- one sitting ----------
 let ANS = null
 function openAnswers(rec, trial) {
-  const a = { id: rec.id, base: rec, trial, at: 0, only: false, tried: false, notes: {}, sample: {}, retry: {}, loading: {}, over: [], failed: new Map(), wrong: new Set(), uploads: new Set(), cards: new Map(), later: new Map(), line: Promise.resolve() }
+  const a = { id: rec.id, base: rec, trial, at: 0, only: false, tried: false, notes: {}, sample: {}, retry: {}, loading: {}, over: [], failed: new Map(), wrong: new Set(), uploads: new Set(), cards: new Map(), later: new Map(), began: new Map(), factsFrom: null, line: Promise.resolve() }
   const left = rec.missing[0] && questions(rec.form).find((q) => q.item.id === rec.missing[0].item)
   a.at = trial ? rec.form.cover?.length ? 0 : 1 : Object.keys(rec.answers).length ? pageAt(rec, left) ?? rec.form.pages.length : 0
   a.head = h('div', { class: 'anshead' }); a.list = h('div', {}); a.foot = h('div', { class: 'ansfoot' }); a.aside = h('aside', { class: 'aside-only outline beside' })
@@ -67,7 +67,7 @@ const sayLost = (why, again) => say(why, { error: true, ms: 12000, act: [t('comm
  * Shows a change at once and keeps it. Changes go one after another. Gives the answer, or null when it was not kept: the card then says why.
  * `windowed`: an open window holds what was typed, so the reason is said there and nothing is left on the card.
  */
-function commit(id, set, method = 'inspection.answer', args = null, { windowed = false } = {}) {
+function commit(id, set, method = 'inspection.answer', args = null, { windowed = false, was } = {}) {
   const a = ANS; const mark = { id, set }; const key = set ? id : `${method}|${id}`
   if (!set) a.failed.delete(key)
   a.over.push(mark)
@@ -77,9 +77,16 @@ function commit(id, set, method = 'inspection.answer', args = null, { windowed =
     const sent = set && { ...a.failed.get(key)?.set, ...set }
     const body = sent ? { set: sent } : args
     try {
-      r = a.trial ? a.trial(method, { item: id, ...body }) : await call(method, { id: a.id, item: id, ...body })
+      r = a.trial ? a.trial(method, { item: id, ...body }) : await call(method, { id: a.id, item: id, ...body, ...(was !== undefined && { was }) })
+      if (r.conflict) {
+        const { item } = questions(r.conflict.form).find((q) => q.item.id === id)
+        const pick = await askWhose([[item.ask, shownAnswer(r.conflict, item) || '–', String(set.value ?? '–')]])
+        if (!pick) throw new Error('common.conflict')
+        TYPED.field = null
+        r = pick === 'mine' ? await call(method, { id: a.id, item: id, ...body }) : { record: r.conflict }
+      }
       if (r.blocked) { why = r.blocked.map(whyText).join(' '); blocked = true; r = null } else a.base = r.record
-    } catch (e) { why = errorText(e) }
+    } catch (e) { why = e.message === 'common.conflict' ? t(e.message) : errorText(e) }
     a.over.splice(a.over.indexOf(mark), 1)
     if (why === null) a.failed.delete(key)
     else if (windowed || (blocked && !set)) { say(why, { error: true, ms: 7000 }); const card = a.cards.get(`q-${id}`); if (card) card.ctrl.shown = null }
@@ -107,17 +114,21 @@ function reply(item, value) {
 }
 /** Sends facts of the first page. Gives why they were not kept, or null. */
 async function sendFacts(a, set) {
-  const save = (more) => call('inspection.edit', { id: a.id, rev: a.base.rev, set, ...more })
+  const from = a.factsFrom ?? a.base
+  a.factsFrom = null
+  const elsewhere = Object.keys(set).some((key) => JSON.stringify(from[key]) !== JSON.stringify(a.base[key]))
+  const save = (more) => call('inspection.edit', { id: a.id, rev: elsewhere ? from.rev : a.base.rev, set, ...more })
   try {
     let r = await save()
     if (r.conflict) {
-      const pick = await askClash(r.conflict, set, a.base)
+      const pick = await askClash(r.conflict, set, from)
       if (pick === 'mine') r = await save({ rev: r.conflict.rev, force: true })
       else if (pick === 'latest') { r = { record: r.conflict }; TYPED.field = null; a.freshFacts = true }
       else return t('common.conflict')
     }
     if (r.blocked) return r.blocked.map(whyText).join(' ')
     if (r.record) a.base = r.record
+    if (a.factsFrom) a.factsFrom = a.base
     return null
   } catch (e) { return errorText(e) }
 }
@@ -141,6 +152,18 @@ function typing(key, what) {
   clearTimeout(later.get(key)?.timer)
   const run = () => { clearTimeout(later.get(key)?.timer); later.delete(key); what() }
   later.set(key, { run, timer: setTimeout(run, 600) })
+}
+const FACTS = ['title', 'at', 'inspector', 'place', 'doc_no', 'note']
+/**
+ * Before `rec`, read anew, is drawn. What is typed stays in its field, but where the text was kept already and another one has come
+ * from elsewhere, the field lets go of it: put back, it would be kept again over the new one.
+ */
+function takeElsewhere(rec) {
+  const a = ANS; const field = document.activeElement; const card = field?.closest('.q')
+  if (!a || a.trial || rec?.id !== a.id || !card || TYPED.composing || a.later.size || a.over.length || a.failed.size || a.wrong.size || a.badFacts) return
+  const differs = (of) => JSON.stringify(of(rec)) !== JSON.stringify(of(a.base))
+  if (card.id === 'q-facts') { if (differs((r) => FACTS.map((key) => r[key]))) { TYPED.field = null; a.freshFacts = true } }
+  else if (field.closest('.ctrl') && differs((r) => r.answers[card.id.slice(2)]?.value)) TYPED.field = null
 }
 /** Lets go of what was typed: something was chosen instead. */
 function dropTyping(key) { clearTimeout(ANS.later.get(key)?.timer); ANS.later.delete(key) }
@@ -248,7 +271,7 @@ function askWhy(title, label, go, what, { danger = false } = {}) {
 
 // ---------- the first page ----------
 function drawFacts(box, rec) {
-  const set = (key) => (v) => typing(`facts-${key}`, () => commitFacts({ [key]: v }))
+  const set = (key) => (v) => { ANS.factsFrom ??= ANS.base; typing(`facts-${key}`, () => commitFacts({ [key]: v })) }
   const now = (key, props) => h('input', { ...props, value: props.value, oninput: (e) => set(key)(e.target.value), onchange: flushTyping })
   if (ANS.freshFacts) { box.shown = null; ANS.freshFacts = false }
   else if (box.contains(document.activeElement) && document.activeElement.matches('input, textarea') && !ANS.badFacts) return
@@ -339,21 +362,31 @@ function actionFrom(item) {
 // ---------- ways to answer ----------
 const OPTION_TONE = (o) => o.flag ? 'red' : o.na ? 'blue' : o.color
 const options = (item, on, onpick) => h('div', { class: `answers${item.options.length <= 3 && item.options.every((o) => o.text.length <= 16) ? ' across' : ''}`, role: 'group', 'aria-label': item.ask }, item.options.map((o) => h('button', { type: 'button', class: `ans ${OPTION_TONE(o)}`, 'aria-pressed': on(o.id), 'data-option': o.id, onclick: () => onpick(o.id) }, o.text)))
-const typed = (item, to) => ({ oninput: (e) => typing(item.id, () => to(e.target.value)), onchange: flushTyping })
+const typed = (item, to) => ({ oninput: (e) => typeOver(item, () => to(e.target.value)), onchange: flushTyping })
+/** Notes which answer is typed over, so that one that comes from elsewhere meanwhile is not lost. */
+function typeOver(item, what) {
+  if (!ANS.began.has(item.id)) ANS.began.set(item.id, answered().answers[item.id]?.value ?? null)
+  typing(item.id, what)
+}
+function commitTyped(item, value) {
+  const was = ANS.began.get(item.id)
+  ANS.began.delete(item.id)
+  return commit(item.id, { value }, 'inspection.answer', null, { was })
+}
 const CONTROLS = {
   choice: (item, a) => options(item, (id) => a.value === id, (id) => reply(item, answered().answers[item.id]?.value === id ? null : id)),
   multi: (item, a) => options(item, (id) => (a.value ?? []).includes(id), (id) => { const had = answered().answers[item.id]?.value ?? []; if (!had.includes(id)) return commit(item.id, { value: [...had, id] }); const now = had.filter((x) => x !== id); reply(item, now.length ? now : null) }),
   check: (item, a) => h('div', { class: 'answers' }, h('button', { type: 'button', class: 'ans green', 'data-option': 'true', 'aria-pressed': !!a.value, onclick: () => reply(item, a.value ? null : true) }, t(a.value ? 'answer.checked' : 'answer.check'))),
   text: (item, a) => {
-    const to = (v) => commit(item.id, { value: v.trim() ? v : null })
+    const to = (v) => commitTyped(item, v.trim() || null)
     if (!item.stock) return h('textarea', { rows: 2, maxlength: 5000, 'aria-label': item.ask, value: a.value ?? '', ...typed(item, to) })
-    const box = suggestBox({ value: a.value ?? '', label: item.ask, oninput: (v) => typing(item.id, () => to(v)), onpick: (v) => { dropTyping(item.id); to(v) }, find: findStock })
+    const box = suggestBox({ value: a.value ?? '', label: item.ask, oninput: (v) => typeOver(item, () => to(v)), onpick: (v) => { dropTyping(item.id); to(v) }, find: findStock })
     box.querySelector('input').addEventListener('change', flushTyping)
     return box
   },
   number: (item, a) => {
     const bad = h('p', { class: 'badline', hidden: true }, t('error.number')); ANS.wrong.delete(item.id)
-    const to = (v) => { const n = readNumber(v); const wrong = v.trim() !== '' && n === null; bad.hidden = !wrong; box.setAttribute('aria-invalid', wrong); isWrong(item.id, wrong); if (!wrong) commit(item.id, { value: n }) }
+    const to = (v) => { const n = readNumber(v); const wrong = v.trim() !== '' && n === null; bad.hidden = !wrong; box.setAttribute('aria-invalid', wrong); isWrong(item.id, wrong); if (!wrong) commitTyped(item, n) }
     const box = h('input', { type: 'text', inputmode: 'decimal', class: 'num', style: 'max-width:200px', 'aria-label': item.ask, value: numberText(a.value), ...typed(item, to) })
     return [box, bad]
   },

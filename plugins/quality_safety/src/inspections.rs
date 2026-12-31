@@ -300,6 +300,10 @@ fn answer(cx: &Cx, args: &Value) -> Rpc {
     if new == old {
         return answer_to(cx, &rec);
     }
+    // `was`: the answer the person began typing over. Another one there now came from elsewhere.
+    if new["value"] != old["value"] && args.get("was").is_some_and(|was| *was != old["value"]) {
+        return Ok(json!({ "conflict": state(cx, &rec)? }));
+    }
     new["at"] = json!(cx.now);
     rec.data["answers"][&id] = new.clone();
     store::save(cx, &mut rec)?;

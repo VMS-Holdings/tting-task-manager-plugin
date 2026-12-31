@@ -7,12 +7,21 @@ use plugin_kit::rpc::{Out, Rpc, s, user};
 use plugin_kit::rusqlite::{self, Connection, Row, params};
 use plugin_kit::serde_json::{Map, Value, json};
 use plugin_kit::{Env, db, unique};
+use std::sync::{Mutex, PoisonError};
 
 pub const TITLE_MAX: usize = 200;
 pub const TEXT_MAX: usize = 5000;
 const FILE_MAX: usize = 20 * 1024 * 1024;
 /// Who did it, when it was the app's assistant.
 pub const ASSISTANT: &str = "@ai";
+
+/// The last connection that closes takes the write-ahead log away, and nobody else can read the storage at that moment. Each request
+/// opens one of its own, so this one stays open as long as the plugin runs.
+static OPEN: Mutex<Option<Connection>> = Mutex::new(None);
+
+pub fn hold(c: Option<Connection>) {
+    *OPEN.lock().unwrap_or_else(PoisonError::into_inner) = c;
+}
 
 /// What a change needs to know: the open transaction, the person's language and who asks.
 pub struct Cx<'a> {
@@ -314,7 +323,7 @@ pub fn file(c: &Connection, id: &str) -> Out<Option<File>> {
     Ok(db::one(c, "SELECT mime, bytes FROM files WHERE id = ?1", [id], |r| Ok(File { mime: r.get(0)?, bytes: r.get(1)? }))?)
 }
 
-pub const SIGNED: &str = "The person who is there has to sign with their own hand on the screen. `quality_safety_get` tells whose signature is missing.";
+pub const SIGNED: &str = "The person who is there has to sign with their own hand on the screen. The tool that reads the record tells whose signature is missing.";
 
 /// Only the person at the screen signs, never a tool.
 pub fn may_sign(cx: &Cx) -> Out<()> {

@@ -24,7 +24,10 @@ start({
   async reload() {
     const mine = ++turn
     const { name, args } = U.at
+    // Answers that are on their way belong to what is read.
+    await ANS?.line
     const [s, data] = await Promise.all([call('state'), SCREENS[name].load(args)])
+    takeElsewhere(data)
     // What the person is typing into a form of the page is theirs: only the menu changes, and saving finds the difference.
     // A `live` screen keeps what is typed apart from what it draws.
     return () => { if (mine !== turn) return; S = s; drawFrame(); if (SCREENS[name].live?.(data) || !SCREENS[name].dirty?.()) { U.data = data; drawPage() } OPEN.panel?.reload?.() }

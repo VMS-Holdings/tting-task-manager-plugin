@@ -4,7 +4,16 @@
   "menu": "Candidaturas",
   "settings": {
     "model": "Modelo de IA",
-    "model_desc": "Usado para ler vagas e escrever rascunhos. No automático, o aplicativo escolhe o modelo."
+    "model_desc": "Usado para ler vagas e escrever rascunhos. No automático, o aplicativo escolhe o modelo.",
+    "widget_company": "Nomes das empresas nos widgets",
+    "widget_company_desc": "Desativado, o widget mostra só o que há e quando, pois outras pessoas podem ver sua área de trabalho."
+  },
+  "widget": {
+    "todo": "Candidaturas: pendências",
+    "stages": "Candidaturas por etapa",
+    "going": "Em andamento",
+    "date": "Data",
+    "empty": "Suas candidaturas aparecem aqui quando você adicionar uma"
   },
   "stage": {
     "writing": "Em preparação",
@@ -484,6 +493,7 @@
     "delete_events": "Apagar eventos",
     "delete_experiences": "Apagar experiências",
     "purge_cards": "Apagar candidaturas de vez",
+    "drop_draft": "Descartar o rascunho",
     "clear_sample": "Apagar exemplo",
     "count": "Quantidade",
     "company": "Empresa",

@@ -46,7 +46,7 @@ fn deadline_due(card: &Card, now: NaiveDateTime) -> Value {
     }
 }
 
-fn event_json(e: &Event, now: NaiveDateTime) -> Value {
+pub fn event_json(e: &Event, now: NaiveDateTime) -> Value {
     let due = due(&e.date, e.time.as_deref(), now);
     json!({ "id": e.id, "rev": e.rev, "card_id": e.card_id, "title": e.title, "kind": e.kind, "date": e.date, "time": e.time, "note": e.note, "past": due["kind"] == "past", "due": due })
 }
@@ -195,7 +195,7 @@ impl Book {
             let left = questions.iter().filter(|q| q.status() != "done").count();
             let row = |kind: &str, due: Value, event: Option<&Event>| {
                 json!({ "type": kind, "card_id": c.id, "company": c.company, "due": due, "left": left, "total": questions.len(),
-                    "title": event.map(|e| &e.title), "event_id": event.map(|e| e.id), "question_id": open.map(|q| q.id) })
+                    "title": event.map(|e| &e.title), "kind": event.map(|e| &e.kind), "event_id": event.map(|e| e.id), "question_id": open.map(|q| q.id) })
             };
             if let Some(at) = self.deadline(c).filter(|_| c.stage == "writing") {
                 let (late, away) = (self.late(c), (at - self.now).num_seconds());
@@ -223,24 +223,49 @@ impl Book {
         let shown = self.filter(season, q);
         json!({
             "total": self.cards.len(), "mine": self.cards.iter().filter(|c| !c.sample).count(), "shown": shown.len(),
+            "going": self.cards.iter().filter(|c| !c.over()).count(),
             "columns": self.sorted(&shown), "rates": rates(&shown), "todo": self.todo(), "seasons": self.seasons(),
         })
     }
+}
+
+fn versions(s: &Store, card: Option<i64>) -> Out<HashMap<i64, i64>> {
+    let of = if card.is_some() { "question_id IN (SELECT id FROM questions WHERE card_id = ?1)" } else { "?1 IS NULL" };
+    let sql = format!("SELECT question_id, count(*) FROM history WHERE {of} GROUP BY question_id");
+    Ok(db::all(s.c, &sql, [card], |r| Ok((r.get(0)?, r.get(1)?)))?.into_iter().collect())
+}
+
+fn question_json(n: usize, q: &Question, company: &str, companies: &[String], kept: &HashMap<i64, i64>) -> Value {
+    json!({ "id": q.id, "rev": q.rev, "card_id": q.card_id, "n": n + 1, "text": q.text, "limit": q.most, "unit": q.unit, "spaces": q.spaces, "answer": q.answer,
+        "count": q.count(&q.answer), "status": q.status(), "over": q.over(&q.answer), "blanks": crate::count::blanks(&q.answer),
+        "others": matching::others(&q.answer, company, companies), "history": kept.get(&q.id).unwrap_or(&0) })
+}
+
+/// Questions of the cards out of the trash that `of` takes, with the names of the company and the role.
+pub fn questions(s: &Store, of: impl Fn(&Card) -> bool) -> Out<Vec<Value>> {
+    let (book, kept) = (Book::read(s)?, versions(s, None)?);
+    let mut all = vec![];
+    for card in book.cards.iter().filter(|c| of(c)) {
+        let companies: Vec<String> = book.cards.iter().filter(|c| c.id != card.id).map(|c| c.company.clone()).collect();
+        for (n, q) in book.questions(card).iter().enumerate() {
+            let mut v = question_json(n, q, &card.company, &companies, &kept);
+            v["company"] = json!(card.company);
+            v["role"] = json!(card.role);
+            all.push(v);
+        }
+    }
+    Ok(all)
+}
+
+pub fn has(e: &Experience, q: &str) -> bool {
+    holds(&format!("{}\n{}\n{}\n{}", e.title, e.period, e.body, e.tags.join(" ")), q)
 }
 
 /// One card with everything of it, in the trash or not.
 pub fn full(s: &Store, id: i64) -> Done<Value> {
     let card = s.card(id)?;
     let companies: Vec<String> = s.cards()?.into_iter().filter(|c| c.id != id).map(|c| c.company).collect();
-    let kept: HashMap<i64, i64> =
-        db::all(s.c, "SELECT question_id, count(*) FROM history WHERE question_id IN (SELECT id FROM questions WHERE card_id = ?1) GROUP BY question_id", [id], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .into_iter()
-            .collect();
-    let question = |(n, q): (usize, &Question)| {
-        json!({ "id": q.id, "rev": q.rev, "card_id": id, "n": n + 1, "text": q.text, "limit": q.most, "unit": q.unit, "spaces": q.spaces, "answer": q.answer,
-            "count": q.count(&q.answer), "status": q.status(), "over": q.over(&q.answer), "blanks": crate::count::blanks(&q.answer),
-            "others": matching::others(&q.answer, &card.company, &companies), "history": kept.get(&q.id).unwrap_or(&0) })
-    };
+    let kept = versions(s, Some(id))?;
     let mut events: Vec<(bool, i64, Value)> = s
         .events(Some(id))?
         .iter()
@@ -259,7 +284,7 @@ pub fn full(s: &Store, id: i64) -> Done<Value> {
     v["source"] = json!(source);
     v["created_on"] = json!(card.created_at.get(..10));
     v["trashed"] = json!(card.trashed_at.is_some());
-    v["questions"] = book.questions(&card).iter().enumerate().map(question).collect();
+    v["questions"] = book.questions(&card).iter().enumerate().map(|(n, q)| question_json(n, q, &card.company, &companies, &kept)).collect();
     v["events"] = events.into_iter().map(|(_, _, v)| v).collect();
     Ok(v)
 }
@@ -337,7 +362,7 @@ impl Near {
 pub fn materials(s: &Store, question: Option<i64>, q: &str, most: usize) -> Done<Vec<Value>> {
     let about = question.map(|id| s.question(id)).transpose()?;
     let near = about.as_ref().map(|(q, card)| Near::to(q, card));
-    let mut experiences: Vec<Experience> = s.experiences()?.into_iter().filter(|e| holds(&format!("{}\n{}\n{}\n{}", e.title, e.period, e.body, e.tags.join(" ")), q)).collect();
+    let mut experiences: Vec<Experience> = s.experiences()?.into_iter().filter(|e| has(e, q)).collect();
     let mut olds = olds(s, about.as_ref().map(|(_, card)| card.id))?;
     olds.retain(|(_, o)| holds(&format!("{}\n{}\n{}", o.company, o.question, o.answer), q));
     if let Some(near) = near {

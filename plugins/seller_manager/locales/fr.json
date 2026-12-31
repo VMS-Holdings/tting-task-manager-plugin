@@ -103,12 +103,18 @@
     "issued_note": "Les valeurs de Coupang durent 180 jours. Vous êtes prévenu avant la fin."
   },
   "why": {
-    "wait": { "title": "Coupang prépare les nouvelles valeurs, les nouvelles commandes ne sont pas encore lisibles" },
-    "new": { "title": "Les nouvelles valeurs ne marchent pas encore", "body": "Coupang met environ un jour à les activer. Saisissez-les de nouveau demain. D’ici là, la connexion actuelle reste en place." },
+    "wait": {
+      "title": "Coupang prépare les nouvelles valeurs, les nouvelles commandes ne sont pas encore lisibles"
+    },
+    "new": {
+      "title": "Les nouvelles valeurs ne marchent pas encore",
+      "body": "Des valeurs renouvelées peuvent mettre jusqu’à 30 minutes, les premières plus d’un jour. Saisissez-les de nouveau ensuite. D’ici là, la connexion actuelle reste en place."
+    },
     "words": "Réponse de {market} : {words}",
     "ip": {
       "title": "{market} ne connaît pas encore cet ordinateur",
-      "body": "Vérifiez que l’adresse ci-dessous est saisie et enregistrée. Si vous venez de le faire, réessayez dans un moment."
+      "body": "Vérifiez que l’adresse ci-dessous est saisie et enregistrée. Si vous venez de le faire, réessayez dans un moment.",
+      "body_coupang": "Vérifiez que l’adresse ci-dessous est saisie et enregistrée. Si vous venez de le faire, Coupang peut mettre jusqu’à 30 minutes à l’accepter."
     },
     "key": {
       "title": "Les valeurs de {market} ne correspondent pas",
@@ -116,7 +122,8 @@
     },
     "secret": {
       "title": "Le secret ne correspond pas",
-      "body": "Copiez-le de nouveau du début à la fin."
+      "body": "Copiez-le de nouveau du début à la fin.",
+      "body_coupang": "Recopiez-le du début à la fin. S’il vient d’être renouvelé, collez-le de nouveau dans 30 minutes."
     },
     "vendor": {
       "title": "Le code vendeur ne correspond pas aux autres valeurs",
@@ -822,6 +829,7 @@
     "resume": "Reprendre à l’étape {n} sur {total}",
     "picture": "Dessin de la page de {market}",
     "follow": "Suivez ce dessin",
+    "real": "Voir les vraies pages dans le guide de {market}",
     "differs": "Mon écran est différent",
     "have": "J’ai déjà les valeurs",
     "naver": {
@@ -882,22 +890,24 @@
       "enter": {
         "title": "Allez sur Coupang WING",
         "do_1": "Cliquez sur votre identifiant en haut à droite",
-        "do_2": "Dans « 판매자정보 » (infos vendeur), allez à « 추가판매정보 » (autres infos)",
-        "help": "Je ne vois pas le menu",
-        "help_body": "Il varie un peu selon le compte. Cliquez sur « 판매자정보 » ou « 추가판매정보 », selon ce qui s’affiche."
+        "do_2": "Cliquez sur « 추가판매정보 » (autres infos)",
+        "help": "Je ne vois pas « 추가판매정보 »",
+        "help_body": "« 판매자정보 » (infos vendeur) convient aussi. Cliquez sur celui qui s’affiche."
       },
       "ask": {
         "title": "Demandez les valeurs",
-        "do_1": "Cliquez sur « API Key 발급 받기 » (obtenir une clé)",
+        "do_1": "Vers le bas, cliquez sur « API Key 발급 받기 » (obtenir une clé)",
         "do_2": "Choisissez « OPEN API » et cliquez sur « 확인 » (OK)",
-        "do_3": "Cliquez sur « 약관 동의 및 Key 발급받기 » (accepter et obtenir)",
+        "do_3": "Cochez toutes les conditions",
+        "do_4": "Cliquez sur « 약관 동의 및 Key 발급받기 » (accepter et obtenir)",
         "help": "Je ne vois pas le bouton",
-        "help_body": "Coupang doit d’abord vous vérifier comme vendeur. Déposez dans WING l’immatriculation, la déclaration de vente à distance et une copie du livret bancaire."
+        "help_body": "Regardez dans « 추가판매정보 » et « 판매자정보 ». S’il n’est dans aucun des deux, Coupang doit d’abord vous vérifier comme vendeur. Déposez dans WING l’immatriculation, la déclaration de vente à distance et une copie du livret bancaire."
       },
       "shop": {
         "title": "Écrivez votre boutique",
         "do_1": "Choisissez « 자체개발(직접입력) » (saisie directe)",
-        "do_2": "Écrivez le nom et l’adresse web de votre boutique",
+        "do_2": "Dans « 업체명 » (société), écrivez le nom de votre boutique",
+        "do_3": "Dans « URL », écrivez votre site. Si vous n’en avez pas, mettez celui-ci",
         "help": "Une autre société est choisie",
         "help_body": "Vous utilisez peut-être son programme. Demandez-lui avant de changer."
       },
@@ -905,31 +915,31 @@
         "title": "Indiquez cet ordinateur à Coupang",
         "do_1": "Mettez cette adresse dans « IP 주소 » (adresse IP)",
         "do_2": "Cliquez sur « 확인 » (OK)",
-        "help": "On me demande de vérifier la valeur",
-        "help_body": "Mettez une seule adresse, sans virgule ni espace."
+        "help": "Je dois mettre d’autres adresses",
+        "help_body": "Séparez-les par des virgules. Vous pouvez en mettre jusqu’à 10."
       },
       "values": {
         "title": "Apportez les valeurs ici",
-        "lead": "Copiez les trois et collez-les.",
+        "lead": "Collez les trois. Sélectionnez le texte avec la souris, puis copiez-le.",
         "help": "Puis-je mettre mon identifiant ?",
         "help_body": "Non. « 업체코드 » (code vendeur) est une autre valeur qui commence par A."
       },
       "moved": {
         "title": "L’adresse de cet ordinateur a changé",
         "lead": "Elle peut changer avec votre accès internet. Donnez la nouvelle à Coupang et la connexion revient.",
-        "do_1": "Dans « 추가판매정보 » (autres infos), cliquez sur « 수정 » (modifier)",
-        "do_2": "Ajoutez cette adresse à « IP 주소 » (adresse IP)",
-        "do_3": "Enregistrez",
+        "do_1": "Dans « 추가판매정보 » (autres infos) ou « 판매자정보 » (infos vendeur), cliquez sur « 수정 » (modifier) à « 연동 정보 » (liaison)",
+        "do_2": "À la fin de « IP 주소 » (adresse IP), tapez une virgule et ajoutez cette adresse",
+        "do_3": "Cliquez sur « 확인 » (OK) ou « 저장 » (enregistrer)",
         "help": "Il n’y a plus de place pour une adresse",
-        "help_body": "Supprimez celle que cet ordinateur utilisait avant et mettez la nouvelle."
+        "help_body": "Vous pouvez en mettre jusqu’à 10. Supprimez celle que cet ordinateur utilisait avant et mettez la nouvelle."
       },
       "renew": {
         "title": "Récupérez les valeurs chez Coupang",
-        "lead": "Si elles ont expiré, demandez-en de nouvelles là-bas.",
         "do_1": "Cliquez sur votre identifiant en haut à droite",
-        "do_2": "Dans « 판매자정보 » (infos vendeur), allez à « 추가판매정보 » (autres infos)",
-        "help": "Je ne vois pas le menu",
-        "help_body": "Il varie un peu selon le compte. Cliquez sur « 판매자정보 » ou « 추가판매정보 », selon ce qui s’affiche."
+        "do_2": "Cliquez sur « 추가판매정보 » (autres infos) ou « 판매자정보 » (infos vendeur)",
+        "do_3": "Si elles ont expiré ou vont expirer, cliquez sur « 재발급 » (renouveler)",
+        "help": "Impossible de cliquer sur « 재발급 »",
+        "help_body": "C’est possible à partir de 14 jours avant la fin. S’il reste du temps, apportez les valeurs affichées. Le renouvellement change la Secret Key : mettez la nouvelle dans les autres programmes qui l’utilisent."
       }
     }
   },
@@ -964,7 +974,7 @@
   },
   "wait": {
     "title": "Coupang prépare la connexion",
-    "body": "De nouvelles valeurs mettent environ un jour à fonctionner. Laissez l’app ouverte, elle vous préviendra dès la connexion.",
+    "body": "Les premières valeurs peuvent mettre plus d’un jour, les valeurs renouvelées jusqu’à 30 minutes. Laissez l’app ouverte, elle vous préviendra dès la connexion.",
     "now": "Vérifier maintenant",
     "still": "Pas encore prêt",
     "retype": "Saisir de nouveau les valeurs"

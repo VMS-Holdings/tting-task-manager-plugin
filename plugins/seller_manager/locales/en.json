@@ -103,12 +103,18 @@
     "issued_note": "Values from Coupang work for 180 days. You are told before they run out."
   },
   "why": {
-    "wait": { "title": "Coupang is getting the new values ready, so new orders cannot be read yet" },
-    "new": { "title": "The new values do not work yet", "body": "Coupang takes about a day to turn them on. Enter them again tomorrow. Until then the connection you have stays." },
+    "wait": {
+      "title": "Coupang is getting the new values ready, so new orders cannot be read yet"
+    },
+    "new": {
+      "title": "The new values do not work yet",
+      "body": "Reissued values can take up to 30 minutes, and first ones more than a day. Enter them again after that. Until then the connection you have stays."
+    },
     "words": "What {market} said: {words}",
     "ip": {
       "title": "{market} does not know this computer yet",
-      "body": "Check that the address below is entered and saved. If you just saved it, try again in a while."
+      "body": "Check that the address below is entered and saved. If you just saved it, try again in a while.",
+      "body_coupang": "Check that the address below is entered and saved. If you just saved it, Coupang can take up to 30 minutes to accept it."
     },
     "key": {
       "title": "The values from {market} do not match",
@@ -116,7 +122,8 @@
     },
     "secret": {
       "title": "The secret does not match",
-      "body": "Copy it again from start to end."
+      "body": "Copy it again from start to end.",
+      "body_coupang": "Copy it again from start to end. If you just had it reissued, paste it again in 30 minutes."
     },
     "vendor": {
       "title": "The vendor code does not match the other values",
@@ -822,6 +829,7 @@
     "resume": "Continue from step {n} of {total}",
     "picture": "A drawing of the {market} page",
     "follow": "Follow this picture",
+    "real": "See the real pages in {market}’s guide",
     "differs": "My screen looks different",
     "have": "I already have the values",
     "naver": {
@@ -882,22 +890,24 @@
       "enter": {
         "title": "Go to Coupang WING",
         "do_1": "Press your ID at the top right",
-        "do_2": "In “판매자정보” (seller info), go to “추가판매정보” (more info)",
-        "help": "I don’t see the menu",
-        "help_body": "It differs a little by account. Press “판매자정보” or “추가판매정보”, whichever you see."
+        "do_2": "Press “추가판매정보” (more info)",
+        "help": "I don’t see “추가판매정보”",
+        "help_body": "“판매자정보” (seller info) works too. Press whichever you see."
       },
       "ask": {
         "title": "Ask for the values",
-        "do_1": "Press “API Key 발급 받기” (get an API key)",
+        "do_1": "Near the bottom, press “API Key 발급 받기” (get an API key)",
         "do_2": "Choose “OPEN API” and press “확인” (OK)",
-        "do_3": "Press “약관 동의 및 Key 발급받기” (agree and get the key)",
+        "do_3": "Tick all the terms",
+        "do_4": "Press “약관 동의 및 Key 발급받기” (agree and get the key)",
         "help": "I don’t see the button",
-        "help_body": "Coupang has to verify you as a seller first. Hand in your business registration, mail-order sales report and a bankbook copy in WING."
+        "help_body": "Look in both “추가판매정보” and “판매자정보”. If it is in neither, Coupang has to verify you as a seller first. Hand in your business registration, mail-order sales report and a bankbook copy in WING."
       },
       "shop": {
         "title": "Write down your store",
         "do_1": "Choose “자체개발(직접입력)” (enter it myself)",
-        "do_2": "Write your store’s name and web address",
+        "do_2": "In “업체명” (company name), write your store’s name",
+        "do_3": "In “URL”, write your website. If you have none, use this one",
         "help": "Another company is chosen",
         "help_body": "You may be using that company’s program. Ask them before you change it."
       },
@@ -905,31 +915,31 @@
         "title": "Tell Coupang about this computer",
         "do_1": "Put this address in “IP 주소” (IP address)",
         "do_2": "Press “확인” (OK)",
-        "help": "It asks me to check the value",
-        "help_body": "Enter one address only, without commas or spaces."
+        "help": "I need other addresses too",
+        "help_body": "Put a comma between them. Up to 10 fit."
       },
       "values": {
         "title": "Bring the values here",
-        "lead": "Copy all three and paste them.",
+        "lead": "Paste all three. Select the text with the mouse, then copy it.",
         "help": "Can I use my sign-in ID?",
         "help_body": "No. “업체코드” (vendor code) is another value that begins with A."
       },
       "moved": {
         "title": "This computer’s address changed",
         "lead": "It can change when your internet does. Give Coupang the new one and you are connected again.",
-        "do_1": "In “추가판매정보” (more info), press “수정” (edit)",
-        "do_2": "Add this address to “IP 주소” (IP address)",
-        "do_3": "Save",
+        "do_1": "In “추가판매정보” (more info) or “판매자정보” (seller info), press “수정” (edit) at “연동 정보” (link info)",
+        "do_2": "At the end of “IP 주소” (IP address), type a comma and add this address",
+        "do_3": "Press “확인” (OK) or “저장” (save)",
         "help": "There is no room for another address",
-        "help_body": "Remove the address this computer used before and put in the new one."
+        "help_body": "Up to 10 fit. Remove the address this computer used before and put in the new one."
       },
       "renew": {
         "title": "Get the values from Coupang",
-        "lead": "If they ran out, issue new ones there.",
         "do_1": "Press your ID at the top right",
-        "do_2": "In “판매자정보” (seller info), go to “추가판매정보” (more info)",
-        "help": "I don’t see the menu",
-        "help_body": "It differs a little by account. Press “판매자정보” or “추가판매정보”, whichever you see."
+        "do_2": "Press “추가판매정보” (more info) or “판매자정보” (seller info)",
+        "do_3": "If they ran out or are about to, press “재발급” (reissue)",
+        "help": "“재발급” cannot be pressed",
+        "help_body": "It works from 14 days before the end. If there is time left, just bring over the values shown now. Reissuing changes the Secret Key, so put the new one in any other program that uses it."
       }
     }
   },
@@ -964,7 +974,7 @@
   },
   "wait": {
     "title": "Coupang is getting ready",
-    "body": "New values take about a day before they work. Keep the app open and you are told once it is connected.",
+    "body": "First values can take more than a day, and reissued ones up to 30 minutes. Keep the app open and you are told once it is connected.",
     "now": "Check again now",
     "still": "Not ready yet",
     "retype": "Enter the values again"

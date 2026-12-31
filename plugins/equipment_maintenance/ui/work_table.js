@@ -30,7 +30,7 @@ function moveColumn(id, at) {
   list.splice(to, 0, id)
   setColumns(list)
 }
-const openHere = (w) => { U.at.work = w.id; openDetail() }
+const openHere = (w) => choose(w.id)
 
 function sortedWorks(found) {
   const by = WORK_COLUMNS[TABLE.sort].by, order = new Intl.Collator(lang, { numeric: true })

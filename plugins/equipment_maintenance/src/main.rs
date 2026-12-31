@@ -2,6 +2,7 @@
 mod ai;
 mod alerts;
 mod app;
+mod args;
 mod art;
 mod assets;
 mod common;

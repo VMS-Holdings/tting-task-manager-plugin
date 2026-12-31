@@ -1772,5 +1772,11 @@
     "col_parent": "Équipement parent",
     "col_at": "Date et heure",
     "col_value": "Valeur"
+  },
+  "widget": {
+    "work": "Interventions à faire",
+    "stopped": "Équipements à l’arrêt",
+    "order": "Pièces à commander",
+    "stopped_none": "Aucun équipement à l’arrêt"
   }
 }

@@ -407,6 +407,9 @@
     "model": "Choose the AI model in the app's plugin settings",
     "saved": "Settings changed"
   },
+  "widget": {
+    "title": "Latest month’s profit"
+  },
   "bad": {
     "name": "Enter a name",
     "long": "The name is too long",

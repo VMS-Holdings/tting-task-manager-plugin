@@ -3,7 +3,7 @@ let P = null
 /** `now` gives the boxes as they are kept now, null when they were deleted. `mix` puts what was typed over them. `place`: what of `placeOf` is open in it, for one that shows a thing of its own. */
 function openPanel(title, make, { state, foot, submit, wide = false, typed, now, mix = mixBoxes, place = null }) {
   const back = P?.back ?? keyOf(document.activeElement) ?? keyOf(clicked)
-  P = { title, make, foot, state, wide, typed, now, mix, place, back, base: structuredClone(state), was: JSON.stringify(state), note: null, gone: false, seen: S.rev, sending: false, bad: {}, submit: once(submit ?? (async () => {})) }
+  P = { title, make, foot, state, wide, typed, now, mix, place, back, base: structuredClone(state), was: JSON.stringify(state), note: null, gone: false, seen: S.rev, bad: {}, submit: once(submit ?? (async () => {})) }
   byId('app').inert = true
   // What was said about the last thing would lie over the buttons of this one.
   byId('say').replaceChildren()
@@ -40,19 +40,16 @@ function mixBoxes(base, mine, now) {
   return { state, clash }
 }
 /** A letter that is still being composed, or half a date, would be lost by drawing. */
-let composing = false
-addEventListener('compositionstart', () => { composing = true })
-addEventListener('compositionend', () => { composing = false })
-const midWord = () => composing || !!document.activeElement?.validity?.badInput
+const midWord = () => !!TYPED.composing || !!document.activeElement?.validity?.badInput
 /** Brings an open panel up to what was changed elsewhere. True when a box that was typed in was changed too. */
 async function followPanel(forced = false) {
   const mine = P, rev = S.rev
-  if (!mine?.now || mine.gone || !forced && (mine.seen === rev || mine.sending || midWord())) return false
+  if (!mine?.now || mine.gone || !forced && (mine.seen === rev || ownWork || midWord())) return false
   const now = await mine.now()
-  if (P !== mine || !forced && (mine.sending || midWord())) return false
+  if (P !== mine || !forced && (ownWork || midWord())) return false
   mine.seen = rev
   if (!now) {
-    if (untouched()) { shutPanel(); say(t('edit.gone_closed')); return false }
+    if (mine.free || untouched()) { shutPanel(); say(t('edit.gone_closed')); return false }
     Object.assign(mine, { gone: true, note: 'edit.gone' })
     drawPanel()
     return false
@@ -60,7 +57,7 @@ async function followPanel(forced = false) {
   const text = JSON.stringify(now)
   if (text === mine.was) return false
   const { state, clash } = mine.mix(mine.base, mine.state, now)
-  Object.assign(mine, { state, base: structuredClone(now), was: text, note: JSON.stringify(state) === text ? null : 'edit.changed', bad: {} })
+  Object.assign(mine, { state, base: structuredClone(now), was: text, note: mine.free || JSON.stringify(state) === text ? null : 'edit.changed', bad: {} })
   drawPanel()
   mine.typed?.()
   return clash
@@ -121,7 +118,7 @@ function showBad(wrong, nameOf = (w) => w.field) {
 const keepBtn = () => h('button', { class: 'btn accent', type: 'submit', id: 'keep' }, t('edit.save'))
 const gap = () => h('span', { class: 'gap' })
 /** Saves, closes and reads the screen again. */
-const saving = (method, args) => async () => {
+const saving = (method, args) => () => doing(async () => {
   const mine = P, r = await sendPanel(method, args)
   if (!r) return
   if (P !== mine) return load()
@@ -129,24 +126,28 @@ const saving = (method, args) => async () => {
   shutPanel()
   await load()
   say(t('edit.saved'))
-}
+})
+/** Deletes what the panel shows, once the person has agreed. */
+const deleting = (method, args, said) => doing(async () => {
+  await call(method, args)
+  shutPanel()
+  await load()
+  say(t(said))
+})
 /** When something changed since the panel was read, it is brought in first. Nothing comes back when a person has to look. */
 async function sendPanel(method, args) {
   const mine = P
-  mine.sending = true
-  try {
-    // It may be changed again while it is read.
-    for (let n = 0; n < 3; n++) {
-      const r = await call(method, args(mine.state, mine))
-      if (!r.stale) return r
-      await load()
-      const clash = await followPanel(true)
-      if (clash) say(t('edit.clash'), { error: true, ms: 6000 })
-      if (clash || P !== mine || mine.gone) return null
-    }
-    say(t('error.failed'), { error: true })
-    return null
-  } finally { mine.sending = false }
+  // It may be changed again while it is read.
+  for (let n = 0; n < 3; n++) {
+    const r = await call(method, args(mine.state, mine))
+    if (!r.stale) return r
+    await load()
+    const clash = await followPanel(true)
+    if (clash) say(t('edit.clash'), { error: true, ms: 6000 })
+    if (clash || P !== mine || mine.gone) return null
+  }
+  say(t('error.failed'), { error: true })
+  return null
 }
 /** Six months one under the other, every value written. */
 function history(title, bars, text) {
@@ -163,7 +164,7 @@ function openSettings() {
       select(s.currency, S.currencies.map((c) => [c, currencyName(c)]), (v) => { s.currency = v }, { id: 'currency', disabled: S.currency_fixed }), S.currency_fixed && h('span', { class: 'hint' }, t('set.currency_fixed'))),
     field('old_days', t('set.old_days'), numBox(s, 'old_days_text'), h('span', { class: 'hint' }, t('set.old_days_hint'))),
     h('p', { class: 'hint' }, t('set.model')),
-  ], { state, now: () => ({ currency: S.currency, old_days_text: String(S.old_days) }), foot: () => [gap(), keepBtn()], submit: async () => {
+  ], { state, now: () => ({ currency: S.currency, old_days_text: String(S.old_days) }), foot: () => [gap(), keepBtn()], submit: () => doing(async () => {
     const mine = P, s = mine.state, changed = (k) => s[k] !== mine.base[k] && { [k]: s[k] }
     const r = await call('settings.save', { ...(!S.currency_fixed && changed('currency')), ...changed('old_days_text') })
     if (P !== mine) return load()
@@ -171,11 +172,11 @@ function openSettings() {
     shutPanel()
     await load()
     say(t('set.saved'))
-  } })
+  }) })
 }
 /** The day a list was counted. */
 function openAsOf(what) {
   const month = S.month
   openPanel(t('owed.change_as_of'), (s) => field('as_of', t('draft.as_of'), dayBox(s, 'date', { min: `${S.month}-01`, max: S.today })),
-    { state: { date: S[what].as_of ?? '' }, now: () => S.month === month && S[what].as_of ? { date: S[what].as_of } : P.base, foot: () => [gap(), keepBtn()], submit: saving('as_of.set', (s) => ({ what, month, date: s.date })) })
+    { state: { date: S[what].as_of ?? '' }, now: () => S.month === month && S[what].as_of ? { date: S[what].as_of } : P.base, foot: () => [gap(), keepBtn()], submit: () => untouched() ? shutPanel() : saving('as_of.set', (s) => ({ what, month, date: s.date }))() })
 }

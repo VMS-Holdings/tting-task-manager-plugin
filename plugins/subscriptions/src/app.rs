@@ -71,9 +71,9 @@ pub struct App {
     pub reminding: AtomicBool,
 }
 
-pub const METHODS: [&str; 24] = [
+pub const METHODS: [&str; 23] = [
     "state", "rev", "clock.set", "find", "find.stop", "draft.save", "line.take", "file.read", "sum", "subs.save", "subs.undo", "subs.update", "subs.delete", "subs.decide",
-    "subs.undecide", "subs.usage", "review.run", "review.stop", "currency.set", "rates.save", "sample.text", "sample.load", "sample.clear", "share.month_payments",
+    "subs.undecide", "subs.usage", "review.run", "review.stop", "currency.set", "rates.save", "sample.text", "sample.load", "sample.clear",
 ];
 
 impl App {
@@ -148,8 +148,10 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!([&METHODS[..], &tools::GIVES[..]].concat()), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     /// One change in one transaction.
@@ -384,7 +386,6 @@ impl App {
             "sample.text" => Ok(json!({ "text": sample::text(&self.money(&self.db()?)?, &self.env().texts, self.today()) })),
             "sample.load" => self.write(|c| sample::load(c, &self.money(c)?, &self.env().texts, self.today()).map(|_| Value::Null)),
             "sample.clear" => self.write(|c| Ok(json!({ "n": sample::clear(c)? }))),
-            "share.month_payments" => self.month_payments(args),
             _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }

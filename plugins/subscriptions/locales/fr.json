@@ -270,7 +270,12 @@
     "deleted": "Abonnement supprimé",
     "leave_title": "Fermer sans enregistrer ?",
     "leave_body": "Vos modifications seront perdues.",
-    "leave": "Fermer"
+    "leave": "Fermer",
+    "clash": "Modifié ailleurs entre-temps : {now}. Si vous enregistrez, votre saisie est conservée",
+    "gone": "Cet abonnement a été supprimé entre-temps.",
+    "none": "vide",
+    "on": "oui",
+    "off": "non"
   },
   "rates": {
     "title": "Devise et taux",
@@ -281,7 +286,8 @@
     "clear_title": "Changer la devise principale ?",
     "clear_body": "Les taux que vous avez indiqués seront effacés.",
     "clear": "Changer",
-    "saved": "Taux enregistrés"
+    "saved": "Taux enregistrés",
+    "moved": "La devise principale a changé entre-temps. Indiquez à nouveau les taux."
   },
   "sample": {
     "on": "Vous regardez un exemple. Vos propres abonnements comptent aussi dans les totaux",
@@ -369,5 +375,10 @@
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
     "failed": "Cela n’a pas marché. Réessayez.",
     "retry": "Réessayer"
+  },
+  "widget": {
+    "month": "Abonnements par mois",
+    "next": "Prochains paiements",
+    "empty": "Pas encore d’abonnement. Appuyez pour commencer."
   }
 }

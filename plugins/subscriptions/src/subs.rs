@@ -14,9 +14,9 @@ pub const USAGES: [&str; 3] = ["often", "sometimes", "rarely"];
 pub const REMINDS: [i64; 6] = [0, 1, 3, 7, 14, 30];
 /// What a person can decide.
 pub const DECISIONS: [&str; 4] = ["keep", "to_cancel", "cancelled", "active"];
-const NAME: usize = 40;
-const NOTE: usize = 200;
-const URL: usize = 1000;
+pub const NAME: usize = 40;
+pub const NOTE: usize = 200;
+pub const URL: usize = 1000;
 /// Of one unit of another currency.
 const TOP_RATE: i64 = 1_000_000_000;
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.5
+
+- In tting-os, Subscriptions has an icon in the Dock, a window of its own and two widgets for the desktop. "Subscriptions a month" shows what goes out a month, and what is due within 7 days. "Next payments" shows what is charged next, when and how much, and marks the ones you decided to cancel. Press one to open the plugin.
+- What the app's AI changes shows on the open screen at once, also while you edit a subscription or the exchange rates. What you typed stays, the other fields follow, and you are told when both changed the same field.
+- The app's AI can now read your exchange rates and which one is missing, and note the day you cancelled something. It says so when something it sends does not fit instead of leaving it out.
+- The app's AI now has separate tools for subscriptions, exchange rates, the main currency and the sample. If an assistant outside the app sets a rate or loads the sample here, it finds that in the new tools. It can no longer change the main currency, since that removes your exchange rates and needs your yes in the app.
+- Calendar needs version 0.2.0 or later, and Household budget 0.1.5 or later, to show the payments kept here.
+- Everything you saved stays as it is.
+
 ## 0.1.4
 
 - The app's AI can list the payments of any one month by day, at the price each subscription has today and with the made-up sample left out.

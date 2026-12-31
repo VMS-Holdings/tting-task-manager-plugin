@@ -3,6 +3,7 @@
 ## 0.1.3
 
 - The app's AI can list all your employees at once with team, hire date and last working day, without the sample.
+- Small links such as Edit have more room to press.
 
 ## 0.1.2
 

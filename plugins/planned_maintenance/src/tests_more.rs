@@ -435,7 +435,7 @@ fn an_approver_sees_what_is_left_of_the_checklist() {
     let s = Ship::new();
     let id = s.call("complete", json!({ "rows": [{ "id": s.drill, "done_on": ago(1), "checks": [true, false] }] }))["saved"][0]["completion"].clone();
     assert_eq!(s.call("overview", json!({}))["approvals"][0]["checks"], json!([1, 2]));
-    let card = s.card("decide", &json!({ "what": "completion", "ids": [id], "how": "approve" })).unwrap();
+    let card = s.card("edit_completion", &json!({ "action": "approve", "ids": [id] })).unwrap();
     assert!(card.to_string().contains("1/2"), "{card:#}");
 }
 
@@ -608,7 +608,7 @@ fn a_job_prints_as_one_safe_page() {
 #[test]
 fn tools_are_described_for_the_app_and_for_others() {
     let (inside, outside) = (tools::list(false), tools::list(true));
-    assert_eq!((inside.len(), outside.len()), (19, 16));
+    assert_eq!((inside.len(), outside.len()), (29, 28), "a file can only be deleted, which needs a card");
     for t in &inside {
         let (name, about) = (t["name"].as_str().unwrap(), t["description"].as_str().unwrap());
         assert!(name.starts_with("planned_maintenance_") && name.len() <= 64 && about.is_ascii(), "{name}");
@@ -617,9 +617,27 @@ fn tools_are_described_for_the_app_and_for_others() {
             assert!(t["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().contains(action), "{name}");
         }
     }
-    assert!(outside.iter().all(|t| t.get("ask").is_none() && !t.to_string().contains("with_card")));
+    assert!(outside.iter().all(|t| t.get("ask").is_none() && t.get("covers").is_none() && !t.to_string().contains("with_card")));
     let sample = outside.iter().find(|t| t["name"] == "planned_maintenance_sample").unwrap();
     assert_eq!(sample["inputSchema"]["properties"]["action"]["enum"], json!(["load"]));
+}
+
+#[test]
+fn the_app_is_told_what_each_method_is_for() {
+    let told = tools::told_to_app();
+    let covered: Vec<&str> = told["tools"].as_array().unwrap().iter().flat_map(|t| t["covers"].as_array().unwrap()).filter_map(Value::as_str).collect();
+    for m in crate::app::METHODS {
+        assert!(covered.contains(&m) != told["left_out"][m].is_string(), "{m}: in one of covers and left_out");
+    }
+    assert!(covered.iter().copied().chain(told["left_out"].as_object().unwrap().keys().map(String::as_str)).all(|m| crate::app::METHODS.contains(&m)));
+    let asks = told["asks"].as_array().unwrap();
+    for m in crate::app::METHODS.iter().filter(|m| m.ends_with(".delete") || ["sample.clear", "completion.undo", "completion.approve", "completion.back", "move.decide"].contains(m)) {
+        assert!(asks.contains(&json!(m)), "{m}");
+    }
+    let s = Ship::new();
+    let c = s.app.db().unwrap();
+    let tables = crate::db::all(&c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    assert!(tables.iter().all(|t| told["data"][t].is_object()) && tables.len() == told["data"].as_object().unwrap().len(), "{tables:?}");
 }
 
 #[test]
@@ -628,13 +646,15 @@ fn every_reading_tool_answers() {
     let done = s.call("complete", json!({ "rows": [{ "id": s.seal, "done_on": ago(2) }] }))["saved"][0]["completion"].clone();
     let def = s.call("job.get", json!({ "id": s.seal }))["definition"].clone();
     for (name, args) in [
-        ("overview", json!({})), ("jobs", json!({ "vessel": s.vessel, "state": "overdue" })), ("job", json!({ "id": s.valve })), ("parts", json!({ "vessel": s.vessel })), ("parts", json!({ "id": s.pump })), ("parts", json!({ "fleet": true })),
+        ("overview", json!({})), ("vessels", json!({})), ("vessels", json!({ "id": s.vessel })), ("settings", json!({})), ("stays", json!({ "vessel": s.vessel })), ("comments", json!({ "vessel": s.vessel })), ("reports", json!({ "what": "overdue", "which": "open" })),
+        ("reports", json!({ "what": "critical" })), ("reports", json!({ "what": "conditions", "condition": "good" })), ("jobs", json!({ "vessel": s.vessel, "state": "overdue" })), ("job", json!({ "id": s.valve })), ("parts", json!({ "vessel": s.vessel })), ("parts", json!({ "id": s.pump })), ("parts", json!({ "fleet": true })),
         ("definitions", json!({ "q": "축봉" })), ("definitions", json!({ "id": def })), ("history", json!({ "from": ago(9) })), ("history", json!({ "id": done })), ("running_hours", json!({ "vessel": s.vessel })), ("running_hours", json!({ "component": s.engine })),
         ("running_hours", json!({ "year": 2026 })), ("year_plan", json!({ "year": 2027 })), ("year_plan", json!({ "year": 2027, "month": 1, "vessel": s.vessel })), ("changes", json!({ "target": "vessel" })),
     ] {
         let out = s.tool(name, args.clone()).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"));
         assert!(out["summary"].as_str().is_some_and(|t| !t.is_empty()) && out["result"].is_object(), "{name}");
     }
+    s.put("a.txt", b"x", 1).unwrap();
     for (name, args) in [("export", json!({ "what": "jobs", "vessel": s.vessel })), ("export", json!({ "what": "job", "id": s.seal }))] {
         let out = s.tool(name, args).unwrap();
         assert!(s.app.env().data.join(out["files"][0].as_str().unwrap()).is_file());
@@ -649,37 +669,42 @@ fn every_writing_tool_works_and_is_marked() {
     let s = Ship::new();
     let run = |name: &str, args: Value| s.tool(name, args.clone()).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"));
     let id = |out: &Value| out["result"]["id"].as_i64().unwrap();
-    run("complete", json!({ "rows": [{ "id": s.seal, "done_on": ago(1), "memo": "끝" }, { "id": s.drill, "done_on": ago(0) }] }));
-    run("log_hours", json!({ "rows": [{ "component": s.engine, "on": ago(10), "hours": 12100 }] }));
-    run("reschedule", json!({ "rows": [{ "id": s.valve, "hours": 12600, "reason": "기항 때" }] }));
-    let ship = id(&run("save", json!({ "vessel": { "name": "시험 둘호" } })));
-    run("save", json!({ "vessel": { "id": ship, "team": "나팀" } }));
-    let part = id(&run("save", json!({ "part": { "vessel": ship, "name": "레이더" } })));
-    run("save", json!({ "definition": { "component": part, "name": "청소", "intervals": [{ "kind": "every", "n": 1, "unit": "month" }] } }));
-    let shared = id(&run("save", json!({ "shared_part": { "name": "레이더" } })));
-    let def = id(&run("save", json!({ "definition": { "component": shared, "name": "밝기 확인" } })));
-    run("apply", json!({ "definition": { "id": def, "vessels": [{ "vessel": ship }, { "vessel": s.vessel, "make": true }] } }));
-    run("apply", json!({ "copy": { "from": s.vessel, "to": ship, "parts": [s.pump] } }));
-    run("apply", json!({ "flags": { "part": s.engine } }));
-    let stay = id(&run("save", json!({ "stay": { "vessel": ship, "kind": "call", "start_on": ago(-3), "end_on": ago(-4) } })));
-    run("save", json!({ "job": { "id": s.seal, "vendor": "시험 업체", "visit_on": ago(-9) } }));
-    let comment = id(&run("save", json!({ "comment": { "job": s.seal, "text": "확인" } })));
-    run("save", json!({ "settings": { "me": "시험 감독" } }));
-    run("save", json!({ "sheet": { "to": "fleet", "rows": [{ "path": ["펌프"], "name": "점검" }] } }));
+    run("edit_completion", json!({ "action": "add", "rows": [{ "id": s.seal, "done_on": ago(1), "memo": "끝" }, { "id": s.drill, "done_on": ago(0) }] }));
+    run("edit_hours", json!({ "action": "add", "rows": [{ "component": s.engine, "on": ago(10), "hours": 12100 }] }));
+    run("edit_move", json!({ "action": "request", "rows": [{ "id": s.valve, "hours": 12600, "reason": "기항 때" }] }));
+    let ship = id(&run("edit_vessel", json!({ "action": "add", "name": "시험 둘호" })));
+    run("edit_vessel", json!({ "action": "update", "id": ship, "team": "나팀" }));
+    let row = s.tool("vessels", json!({ "id": ship })).unwrap()["result"].clone();
+    assert_eq!((&row["name"], &row["team"], &row["photo"]), (&json!("시험 둘호"), &json!("나팀"), &json!(false)));
+    let part = id(&run("edit_part", json!({ "action": "add", "vessel": ship, "name": "레이더" })));
+    run("edit_definition", json!({ "action": "add", "component": part, "name": "청소", "intervals": [{ "kind": "every", "n": 1, "unit": "month" }] }));
+    let shared = id(&run("edit_part", json!({ "action": "add_shared", "name": "레이더" })));
+    let def = id(&run("edit_definition", json!({ "action": "add", "component": shared, "name": "밝기 확인" })));
+    run("edit_definition", json!({ "action": "apply", "id": def, "vessels": [{ "vessel": ship }, { "vessel": s.vessel, "make": true }] }));
+    run("edit_part", json!({ "action": "copy", "from": s.vessel, "to": ship, "parts": [s.pump] }));
+    run("edit_part", json!({ "action": "spread_marks", "id": s.engine }));
+    let stay = id(&run("edit_stay", json!({ "action": "add", "vessel": ship, "kind": "call", "start_on": ago(-3), "end_on": ago(-4) })));
+    run("edit_stay", json!({ "action": "update", "id": stay, "place": "시험항" }));
+    assert_eq!(s.tool("stays", json!({ "vessel": ship })).unwrap()["result"]["rows"][0]["place"], "시험항");
+    run("edit_job", json!({ "action": "update", "id": s.seal, "vendor": "시험 업체", "visit_on": ago(-9) }));
+    let comment = id(&run("edit_comment", json!({ "action": "add", "job": s.seal, "text": "확인" })));
+    run("edit_settings", json!({ "action": "update", "me": "시험 감독" }));
+    run("edit_definition", json!({ "action": "add_sheet", "to": "fleet", "rows": [{ "path": ["펌프"], "name": "점검" }] }));
 
     let now = s.tool("overview", json!({})).unwrap()["result"].clone();
-    let approval = |i: usize| now["approvals"][i]["id"].clone();
     assert_eq!((now["approvals"].as_array().unwrap().len(), now["moves"].as_array().unwrap().len()), (1, 1));
-    s.approved("decide", json!({ "what": "completion", "ids": [approval(0)], "how": "approve" }));
-    s.approved("decide", json!({ "what": "move", "ids": [now["moves"][0]["id"]], "how": "other", "hours": 12700 }));
+    s.approved("edit_completion", json!({ "action": "approve", "ids": [now["approvals"][0]["id"]] }));
+    s.approved("edit_move", json!({ "action": "set_other", "id": now["moves"][0]["id"], "hours": 12700 }));
     let last = s.call("history.list", json!({ "component": s.pump }))["rows"][0]["id"].clone();
-    s.approved("undo_completion", json!({ "id": last }));
+    run("edit_completion", json!({ "action": "update", "id": last, "memo": "고친 메모" }));
+    assert_eq!(s.tool("history", json!({ "id": last })).unwrap()["result"]["memo"], "고친 메모");
+    s.approved("edit_completion", json!({ "action": "undo", "id": last }));
     s.put("a.txt", b"x", 1).unwrap();
-    s.approved("delete", json!({ "what": "file", "id": s.files()[0]["id"], "of": { "part": s.pump } }));
+    s.approved("edit_file", json!({ "action": "delete", "id": s.files()[0]["id"], "part": s.pump }));
     let reading = s.call("hours.get", json!({ "component": s.engine }))["rows"][0]["id"].clone();
-    s.approved("delete", json!({ "what": "hours", "id": reading, "component": s.engine }));
+    s.approved("edit_hours", json!({ "action": "delete", "id": reading, "component": s.engine }));
     for (what, id) in [("comment", comment), ("stay", stay), ("job", s.seal), ("definition", def), ("part", s.boat), ("vessel", ship)] {
-        s.approved("delete", json!({ "what": what, "id": id }));
+        s.approved(&format!("edit_{what}"), json!({ "action": "delete", "id": id }));
     }
 
     let marked = s.call("changes.list", json!({ "limit": 1000 }));
@@ -687,6 +712,53 @@ fn every_writing_tool_works_and_is_marked() {
     for target in ["vessel", "part", "def", "job", "completion", "hours", "stay", "comment", "file", "settings", "move"] {
         assert!(of(target), "{target}");
     }
+}
+
+#[test]
+fn a_part_moves_in_the_tree() {
+    let s = Ship::new();
+    let parent = |id: i64| s.call("part.get", json!({ "id": id }))["parent"].clone();
+    let add = |name: &str| s.tool("edit_part", json!({ "action": "add", "vessel": s.vessel, "name": name, "parent": s.pump })).unwrap()["result"]["id"].as_i64().unwrap();
+    let (one, two) = (add("하나"), add("둘"));
+    s.tool("edit_part", json!({ "action": "move", "id": two, "before": one })).unwrap();
+    assert_eq!(parent(two), s.pump, "without `parent` it stays below the same part");
+    let tree = s.call("parts.tree", json!({ "vessel": s.vessel }));
+    let at = |id: i64| tree["rows"].as_array().unwrap().iter().position(|r| r["id"] == id);
+    assert!(at(two) < at(one));
+    s.tool("edit_part", json!({ "action": "move", "id": two, "parent": null })).unwrap();
+    assert_eq!(parent(two), Value::Null);
+}
+
+#[test]
+fn a_shared_part_takes_only_what_the_screen_gives_it() {
+    let s = Ship::new();
+    let id = s.tool("edit_part", json!({ "action": "add_shared", "name": "레이더" })).unwrap()["result"]["id"].clone();
+    assert!(key(s.tool("edit_part", json!({ "action": "update", "id": id, "maker": "시험" }))).contains("`maker` is not for a shared part"));
+    s.tool("edit_part", json!({ "action": "update", "id": id, "critical": true })).unwrap();
+}
+
+#[test]
+fn ranks_and_departments_change_one_at_a_time() {
+    let s = Ship::new();
+    let now = || s.tool("settings", json!({})).unwrap()["result"].clone();
+    let find = |key: &str, name: &str| now()[key].as_array().unwrap().iter().find(|r| r["name"] == name).cloned().unwrap_or_default();
+    let before = now();
+    s.tool("edit_department", json!({ "action": "add", "name": "시험부" })).unwrap();
+    let dept = find("depts", "시험부")["id"].clone();
+    s.tool("edit_rank", json!({ "action": "add", "name": "시험사", "abbr": "TS", "dept": dept })).unwrap();
+    let rank = find("ranks", "시험사");
+    assert_eq!((&rank["abbr"], &rank["dept"]), (&json!("TS"), &dept));
+    s.tool("edit_rank", json!({ "action": "update", "id": rank["id"], "name": "시험장" })).unwrap();
+    assert_eq!(find("ranks", "시험장")["abbr"], "TS", "what is not given stays");
+    assert!(key(s.tool("edit_rank", json!({ "action": "update", "id": rank["id"], "dept": 999_999 }))).contains("no department"));
+    let gone = json!({ "action": "delete", "id": dept });
+    let card = s.card("edit_department", &gone).unwrap();
+    assert!(card.to_string().contains("시험부") && !card["title"].as_str().unwrap().contains("card."));
+    let blocked = tools::call(&s.app, "planned_maintenance_edit_department", &gone, Some(&card["stamp"]), false);
+    assert!(key(blocked).contains("in use"));
+    s.approved("edit_rank", json!({ "action": "delete", "id": rank["id"] }));
+    s.approved("edit_department", gone);
+    assert_eq!((&now()["ranks"], &now()["depts"]), (&before["ranks"], &before["depts"]));
 }
 
 #[test]
@@ -700,44 +772,49 @@ fn the_sample_tool_loads_and_clears() {
 #[test]
 fn what_needs_a_yes_waits_for_it() {
     let s = Ship::new();
-    let args = json!({ "what": "vessel", "id": s.vessel });
-    assert!(key(s.tool("delete", args.clone())).contains("approve"));
-    let card = s.card("delete", &args).unwrap();
+    let args = json!({ "action": "delete", "id": s.vessel });
+    assert!(key(s.tool("edit_vessel", args.clone())).contains("approve"));
+    let card = s.card("edit_vessel", &args).unwrap();
     assert!(card["title"].as_str().unwrap().contains("배 지우기") && card["rows"].to_string().contains("작업 3개"), "{card:#}");
     s.call("comment.add", json!({ "job": s.seal, "text": "그 사이" }));
     s.call("part.save", json!({ "set": { "vessel": s.vessel, "name": "새 부품" } }));
-    let after = tools::call(&s.app, "planned_maintenance_delete", &args, Some(&card["stamp"]), false);
+    let after = tools::call(&s.app, "planned_maintenance_edit_vessel", &args, Some(&card["stamp"]), false);
     assert!(key(after).contains("changed after"));
     assert_eq!(s.call("state", json!({}))["vessels"].as_array().unwrap().len(), 1);
-    assert!(key(s.app.handle("tool", &json!({ "name": "planned_maintenance_delete", "args": args, "stamp": "ko:0" }))).contains("changed after"));
+    assert!(key(s.app.handle("tool", &json!({ "name": "planned_maintenance_edit_vessel", "args": args, "stamp": "ko:0" }))).contains("changed after"));
 }
 
 #[test]
 fn saving_asks_only_when_much_changes() {
     let s = Ship::new();
-    let set = |v: Value| json!({ "settings": v });
-    s.tool("save", set(json!({ "max_moves": 3, "approve_moves": true }))).unwrap();
+    let set = |mut v: Value, action: &str| {
+        v["action"] = json!(action);
+        v
+    };
+    s.tool("edit_settings", json!({ "action": "update", "max_moves": 3, "approve_moves": true })).unwrap();
     for v in [json!({ "approve_moves": false }), json!({ "max_moves": 9 }), json!({ "max_moves": null })] {
-        assert!(key(s.tool("save", set(v.clone()))).contains("`with_card`"), "{v}");
-        let mut asked = set(v);
-        asked["action"] = json!("with_card");
-        assert!(s.card("save", &asked).unwrap()["rows"][0]["value"].as_str().unwrap().contains(" → "));
-        s.approved("save", asked);
+        assert!(key(s.tool("edit_settings", set(v.clone(), "update"))).contains("`update_with_card`"), "{v}");
+        let asked = set(v, "update_with_card");
+        assert!(s.card("edit_settings", &asked).unwrap()["rows"][0]["value"].as_str().unwrap().contains(" → "));
+        s.approved("edit_settings", asked);
         s.call("settings.save", json!({ "set": { "approve_moves": true, "max_moves": 3 } }));
     }
-    assert!(key(s.card("save", &json!({ "settings": { "me": "나" }, "action": "with_card" }))).contains("no approval"));
+    assert!(key(s.card("edit_settings", &json!({ "me": "나", "action": "update_with_card" }))).contains("no approval"));
+    assert!(key(s.tool("edit_settings", json!({ "action": "update" }))).contains("nothing to save"));
 
     let shared = s.call("part.save", json!({ "set": { "vessel": null, "name": "평형수 펌프" } }))["id"].clone();
     let def = s.call("def.save", json!({ "set": { "component": shared, "name": "소리 듣기", "intervals": [] } }))["id"].clone();
     let other = s.call("vessel.save", json!({ "set": { "name": "시험 둘호" } }))["id"].clone();
-    let rename = json!({ "definition": { "id": def, "name": "소리와 떨림" } });
-    s.tool("apply", json!({ "definition": { "id": def, "vessels": [{ "vessel": s.vessel }] } })).unwrap();
-    s.tool("save", rename.clone()).unwrap();
-    s.tool("apply", json!({ "definition": { "id": def, "vessels": [{ "vessel": other, "make": true }] } })).unwrap();
+    s.tool("edit_definition", json!({ "action": "apply", "id": def, "vessels": [{ "vessel": s.vessel }] })).unwrap();
+    s.tool("edit_definition", json!({ "action": "update", "id": def, "name": "소리와 떨림" })).unwrap();
+    s.tool("edit_definition", json!({ "action": "apply", "id": def, "vessels": [{ "vessel": other, "make": true }] })).unwrap();
     assert_eq!(s.call("def.get", json!({ "id": def }))["jobs"], 2, "the first vessel keeps its job");
-    let again = json!({ "definition": { "id": def, "name": "소리만" } });
-    assert!(key(s.tool("save", again.clone())).contains("`with_card`"));
-    assert!(key(tools::call(&s.app, "planned_maintenance_save", &again, None, true)).contains("inside the app"));
+    let mut again = json!({ "action": "update", "id": def, "name": "소리만" });
+    assert!(key(s.tool("edit_definition", again.clone())).contains("`update_with_card`"));
+    assert!(key(tools::call(&s.app, "planned_maintenance_edit_definition", &again, None, true)).contains("inside the app"));
+    again["action"] = json!("update_with_card");
+    s.approved("edit_definition", again);
+    assert_eq!(s.call("def.get", json!({ "id": def }))["name"], "소리만");
 }
 
 #[test]
@@ -748,15 +825,24 @@ fn applying_to_many_asks() {
     let to = s.call("vessel.save", json!({ "set": { "name": "시험 둘호" } }))["id"].clone();
     let tree = s.call("parts.tree", json!({ "vessel": s.vessel }))["rows"].as_array().unwrap().clone();
     let parts: Vec<&Value> = tree.iter().filter(|p| p["name"].as_str().unwrap().starts_with(['묶', '부'])).map(|p| &p["id"]).collect();
-    let mut args = json!({ "copy": { "from": s.vessel, "to": to, "parts": parts } });
-    assert!(key(s.tool("apply", args.clone())).contains("`with_card`"));
-    args["action"] = json!("with_card");
-    let card = s.card("apply", &args).unwrap();
+    let mut args = json!({ "action": "copy", "from": s.vessel, "to": to, "parts": parts });
+    assert!(key(s.tool("edit_part", args.clone())).contains("`copy_with_card`"));
+    args["action"] = json!("copy_with_card");
+    let card = s.card("edit_part", &args).unwrap();
     assert!(card["rows"].to_string().contains("개 더") && card["rows"].to_string().contains("작업 25개"), "{card:#}");
-    assert_eq!(s.approved("apply", args)["result"]["jobs"], 25);
+    assert_eq!(s.approved("edit_part", args)["result"]["jobs"], 25);
     let top = tree.iter().find(|p| p["name"] == "묶음 25").unwrap()["id"].clone();
     s.call("part.save", json!({ "id": top, "force": true, "set": { "critical": true } }));
-    assert!(key(s.tool("apply", json!({ "flags": { "part": top } }))).contains("`with_card`"));
+    assert!(key(s.tool("edit_part", json!({ "action": "spread_marks", "id": top }))).contains("`spread_marks_with_card`"));
+    assert_eq!(s.approved("edit_part", json!({ "action": "spread_marks_with_card", "id": top }))["result"]["n"], 25);
+
+    let shared = s.call("part.save", json!({ "set": { "vessel": null, "name": "시험 부품" } }))["id"].clone();
+    let def = s.call("def.save", json!({ "set": { "component": shared, "name": "공통 점검", "intervals": [] } }))["id"].clone();
+    let vessels: Vec<Value> = (0..12).map(|i| json!({ "vessel": s.call("vessel.save", json!({ "set": { "name": format!("시험 {i}호") } }))["id"], "make": true })).collect();
+    let mut args = json!({ "action": "apply", "id": def, "vessels": vessels });
+    assert!(key(s.tool("edit_definition", args.clone())).contains("`apply_with_card`"));
+    args["action"] = json!("apply_with_card");
+    assert_eq!(s.approved("edit_definition", args)["result"]["added"], 12);
 }
 
 #[test]
@@ -767,19 +853,26 @@ fn what_is_blocked_is_told_in_english() {
         assert!(text.is_ascii() && !text.contains("error.") && !text.contains("bad."), "{text}");
         text
     };
-    assert!(say("complete", json!({ "rows": [{ "id": s.seal, "done_on": ago(-1) }] })).contains("still to come"));
-    assert!(say("complete", json!({ "rows": [{ "id": s.valve, "done_on": ago(0) }] })).contains("running hours"));
-    assert!(say("log_hours", json!({ "rows": [{ "component": s.engine, "on": ago(1), "hours": 20000 }] })).contains("12240"));
+    assert!(say("edit_completion", json!({ "action": "add", "rows": [{ "id": s.seal, "done_on": ago(-1) }] })).contains("still to come"));
+    assert!(say("edit_completion", json!({ "action": "add", "rows": [{ "id": s.valve, "done_on": ago(0) }] })).contains("running hours"));
+    assert!(say("edit_hours", json!({ "action": "add", "rows": [{ "component": s.engine, "on": ago(1), "hours": 20000 }] })).contains("12240"));
     assert!(say("job", json!({ "id": 999_999 })).contains("no") || !say("job", json!({ "id": 999_999 })).is_empty());
     let rev = s.call("vessel.get", json!({ "id": s.vessel }))["rev"].clone();
     s.call("vessel.save", json!({ "id": s.vessel, "force": true, "set": { "name": "New" } }));
-    assert!(say("save", json!({ "vessel": { "id": s.vessel, "rev": rev, "name": "Old" } })).contains("changed since"));
+    assert!(say("edit_vessel", json!({ "action": "update", "id": s.vessel, "rev": rev, "name": "Old" })).contains("changed since"));
     for (name, args, part) in [
-        ("jobs", json!({ "state": "late" }), "must be one of"), ("jobs", json!({ "ship": 1 }), "not known"), ("job", json!({}), "`id` is missing"), ("complete", json!({ "rows": [] }), "1 to 50"), ("job", json!({ "id": "1" }), "must be integer"),
-        ("complete", json!({ "rows": [{ "id": 1, "done_on": "28 Dec" }] }), "`rows[0].done_on`"), ("save", json!({}), "exactly one"), ("save", json!({ "part": { "name": "x" } }), "`part.vessel` is missing"), ("jobs", json!({ "limit": 500 }), "above 100"),
+        ("jobs", json!({ "state": "late" }), "must be one of"), ("jobs", json!({ "ship": 1 }), "not known"), ("job", json!({}), "`id` is missing"), ("job", json!({ "id": "1" }), "must be integer"), ("jobs", json!({ "limit": 500 }), "above 100"),
+        ("edit_completion", json!({ "action": "add", "rows": [] }), "1 to 50"), ("edit_completion", json!({ "action": "add", "rows": [{ "id": 1, "done_on": "28 Dec" }] }), "`rows[0].done_on`"), ("edit_completion", json!({ "action": "send_back", "id": 1 }), "`reason` is missing"),
+        ("edit_vessel", json!({ "action": "add" }), "`name` is missing"), ("edit_vessel", json!({ "action": "add", "name": "x", "id": 1 }), "`id` is not known"), ("edit_vessel", json!({ "action": "delete", "id": 1, "name": "x" }), "`name` is not known"), ("edit_vessel", json!({ "name": "x" }), "`action` must be one of"),
+        ("edit_part", json!({ "action": "add", "name": "x" }), "`vessel` is missing"), ("edit_definition", json!({ "action": "add", "name": "x" }), "`component` is missing"), ("edit_definition", json!({ "action": "apply", "id": 1 }), "`vessels` is missing"), ("edit_job", json!({ "action": "update", "vendor": "x" }), "`id` is missing"),
+        ("edit_move", json!({ "action": "set_other", "id": 1 }), "either `on` or `hours`"), ("edit_move", json!({ "action": "approve", "id": 1, "on": ago(0) }), "`on` is not known"), ("edit_stay", json!({ "action": "add", "vessel": 1 }), "is missing"), ("edit_hours", json!({ "action": "delete", "id": 1 }), "`component` is missing"),
+        ("edit_comment", json!({ "action": "add", "job": 1 }), "`text` is missing"), ("edit_rank", json!({ "action": "update", "name": "x" }), "`id` is missing"), ("edit_department", json!({ "action": "add", "name": "x", "dept": 1 }), "`dept` is not known"), ("edit_settings", json!({ "action": "update", "theme": 1 }), "not known"),
+        ("reports", json!({ "what": "late" }), "must be one of"), ("export", json!({ "what": "job" }), "`id` is missing"), ("export", json!({ "what": "file", "id": 1 }), "must be one of"),
     ] {
-        assert!(say(name, args.clone()).contains(part), "{name} {args}");
+        let said = say(name, args.clone());
+        assert!(said.contains(part), "{name} {args}: {said}");
     }
+    assert!(key(s.card("edit_file", &json!({ "action": "delete", "id": 1 }))).contains("Give the one of"));
 }
 
 #[test]
@@ -787,13 +880,88 @@ fn others_cannot_do_what_needs_a_yes() {
     let s = Ship::new();
     let server = mcp::Server(s.app.clone());
     let ask = |method: &str, params: Value| server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).unwrap()["result"].clone();
-    assert_eq!(ask("tools/list", json!({}))["tools"].as_array().unwrap().len(), 16);
+    assert_eq!(ask("tools/list", json!({}))["tools"].as_array().unwrap().len(), 28);
     let call = |name: &str, args: Value| ask("tools/call", json!({ "name": format!("planned_maintenance_{name}"), "arguments": args }));
-    for (name, args) in [("delete", json!({ "what": "vessel", "id": s.vessel })), ("decide", json!({ "what": "move", "ids": [1], "how": "approve" })), ("undo_completion", json!({ "id": 1 })), ("sample", json!({ "action": "clear" })), ("save", json!({ "settings": { "approve_moves": false } })),
-        ("save", json!({ "settings": { "approve_moves": false }, "action": "with_card" }))] {
-        assert_eq!(call(name, args)["isError"], true, "{name}");
+    for (name, args) in [("edit_vessel", json!({ "action": "delete", "id": s.vessel })), ("edit_move", json!({ "action": "approve", "id": 1 })), ("edit_completion", json!({ "action": "undo", "id": 1 })), ("sample", json!({ "action": "clear" })),
+        ("edit_settings", json!({ "action": "update", "approve_moves": false })), ("edit_settings", json!({ "action": "update_with_card", "approve_moves": false }))] {
+        let out = call(name, args);
+        assert!(out["isError"] == true && out.to_string().contains("inside the app"), "{name} {out}");
     }
     assert_eq!(s.call("state", json!({}))["settings"]["approve_moves"], true);
     assert!(call("jobs", json!({}))["content"][1]["text"].as_str().unwrap().contains("축봉"));
     assert!(std::path::Path::new(call("export", json!({ "what": "jobs" }))["content"][2]["text"].as_str().unwrap()).is_file());
+}
+
+#[test]
+fn arguments_sent_as_null_change_nothing() {
+    let s = Ship::new();
+    s.tool("edit_part", json!({ "action": "update", "id": s.pump, "location": "기관실", "maker": "지어낸 제작사" })).unwrap();
+    let nulls = json!({ "action": "update", "id": s.pump, "rev": null, "vessel": null, "before": null, "name": "평형수 펌프 2", "critical": null, "location": null, "maker": null, "condition_on": null, "from": null, "parts": null });
+    s.tool("edit_part", nulls).unwrap();
+    let part = s.call("part.get", json!({ "id": s.pump }));
+    assert_eq!((&part["name"], &part["location"], &part["maker"]), (&json!("평형수 펌프 2"), &json!("기관실"), &json!("지어낸 제작사")));
+    assert_eq!(s.tool("jobs", json!({ "vessel": null, "state": null, "q": null, "limit": null, "offset": null })).unwrap()["result"]["total"], 3);
+    // Null means something for a day of the job, but not for deleting it, and the card has to take the call as well.
+    s.card("edit_job", &json!({ "action": "delete", "id": s.seal, "start_on": null, "vendor": null })).unwrap();
+    s.tool("edit_job", json!({ "action": "update", "id": s.seal, "last_on": null, "vendor": null })).unwrap();
+    assert_eq!(s.call("job.get", json!({ "id": s.seal }))["last_on"], Value::Null);
+}
+
+#[test]
+fn a_tool_adds_no_second_rank_in_another_language() {
+    let s = Ship::new();
+    let names = |lang: &str, key: &str| {
+        s.app.handle("lang_changed", &json!({ "lang": lang })).unwrap();
+        s.call("state", json!({}))[key].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    let before = (names("en", "ranks"), names("ko", "ranks"), names("ko", "depts"));
+    for (tool, name) in [("edit_rank", "Master"), ("edit_rank", "선장"), ("edit_department", "engine")] {
+        let said = key(s.tool(tool, json!({ "action": "add", "name": name })));
+        assert!(said.contains("is there already"), "{name}: {said}");
+    }
+    let first = s.call("state", json!({}))["ranks"][0]["id"].clone();
+    s.tool("edit_rank", json!({ "action": "update", "id": first, "abbr": "CAP" })).unwrap();
+    assert_eq!((names("en", "ranks"), names("ko", "ranks"), names("ko", "depts")), before);
+}
+
+#[test]
+fn a_filter_that_does_nothing_is_refused() {
+    let s = Ship::new();
+    for (name, args, word) in [
+        ("export", json!({ "what": "critical", "rank": 1 }), "rank"), ("export", json!({ "what": "jobs", "from": ago(9) }), "from"), ("export", json!({ "what": "hours", "component": s.engine }), "component"),
+        ("export", json!({ "what": "history", "state": "overdue" }), "state"), ("export", json!({ "what": "changes", "id": 1 }), "id"), ("export", json!({ "what": "job", "id": s.seal, "vessel": s.vessel }), "vessel"),
+        ("reports", json!({ "what": "critical", "from": ago(9) }), "from"), ("reports", json!({ "what": "conditions", "which": "open" }), "which"), ("reports", json!({ "what": "overdue", "condition": "bad" }), "condition"),
+        ("parts", json!({ "id": s.pump, "vessel": s.vessel }), "vessel"), ("definitions", json!({ "id": 1, "kind": "hours" }), "kind"), ("history", json!({ "id": 1, "late": true }), "late"),
+        ("running_hours", json!({ "component": s.engine, "year": 2026 }), "year"), ("year_plan", json!({ "year": 2027, "month": 1, "vessel": s.vessel, "team": "가팀" }), "team"),
+        ("jobs", json!({ "tab": "planned", "state": "overdue" }), "tab"), ("export", json!({ "what": "jobs", "tab": "active", "state": "moved" }), "tab"),
+    ] {
+        let said = s.tool(name, args.clone()).map_or_else(|e| e.1, |v| format!("let through: {}", v["summary"]));
+        assert!(said.contains(&format!("`{word}`")) && !said.starts_with("let through"), "{name} {args}: {said}");
+    }
+    for (name, args) in [
+        ("export", json!({ "what": "critical", "vessel": s.vessel, "rank": null })), ("export", json!({ "what": "overdue", "which": "open", "from": ago(90) })), ("export", json!({ "what": "conditions", "condition": "bad" })),
+        ("jobs", json!({ "tab": "active", "state": "overdue" })), ("parts", json!({ "id": s.pump, "fleet": false, "q": "", "limit": 5 })), ("running_hours", json!({ "year": 2026, "vessel": s.vessel })),
+    ] {
+        s.tool(name, args.clone()).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"));
+    }
+}
+
+#[test]
+fn a_list_cut_short_says_how_many_there_are() {
+    let s = Ship::new();
+    for day in (1..=7).rev() {
+        s.call("complete", json!({ "rows": [{ "id": s.seal, "done_on": ago(day) }] }));
+    }
+    let job = s.tool("job", json!({ "id": s.seal })).unwrap();
+    assert_eq!((job["result"]["history"].as_array().unwrap().len(), &job["result"]["history_total"]), (5, &json!(7)));
+    for n in 0..205 {
+        s.call("part.save", json!({ "id": s.pump, "force": true, "set": { "location": format!("선창 {n}") } }));
+    }
+    let part = s.tool("parts", json!({ "id": s.pump })).unwrap()["result"].clone();
+    let all = s.tool("changes", json!({ "component": s.pump, "limit": 1 })).unwrap();
+    assert_eq!((part["change_list"].as_array().unwrap().len(), &part["changes_total"]), (200, &all["result"]["total"]));
+    assert!(all["summary"].as_str().unwrap().starts_with(&format!("{} changes", part["changes_total"])));
+    let rows: Vec<Value> = (0..25).map(|n| json!({ "component": s.engine, "on": ago(-1 - n), "hours": 5 })).collect();
+    let said = key(s.tool("edit_hours", json!({ "action": "add", "rows": rows })));
+    assert!(said.contains("5 more"), "{said}");
 }

@@ -65,6 +65,20 @@ function metricCard(c) {
     h('span', { class: 'change' }, change(c)), about && h('span', { class: 'about' }, about), barsOf(name, c.bars))
 }
 
+/** What a mark of a chart stands for. It is also in the name of the chart. */
+const tipOf = (e) => e.target.closest?.('[data-tip]')
+addEventListener('pointerover', (e) => {
+  const at = tipOf(e), tip = byId('tip')
+  tip.hidden = !at
+  if (!at) return
+  tip.textContent = at.dataset.tip
+  const r = at.getBoundingClientRect(), w = tip.offsetWidth
+  tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`
+  tip.style.top = `${r.top > tip.offsetHeight + 12 ? r.top - tip.offsetHeight - 6 : r.bottom + 6}px`
+})
+document.documentElement.addEventListener('pointerleave', () => { byId('tip').hidden = true })
+addEventListener('scroll', () => { byId('tip').hidden = true }, { passive: true, capture: true })
+
 // ---------- the profit ----------
 const COSTS = ['cogs', 'labor', 'other']
 function bandCard() {
@@ -91,7 +105,7 @@ const setNone = once((group) => run(() => call('none.set', { month: S.month, gro
 // ---------- what to look at ----------
 const signalText = (s) => s.text + (s.more > 0 ? ` ${t('sig.more', { n: s.more })}` : '')
 const signalCard = () => h('section', { class: 'card' }, h('header', {}, h('h2', {}, t('signals.title')), S.signals.length > 0 && h('span', { class: 'count num' }, S.signals.length)),
-  S.signals.length ? h('ul', { class: 'signals' }, S.signals.map((s) => h('li', {}, h('button', { type: 'button', 'data-signal': s.id, onclick: () => goTo(s.to) }, h('span', {}, signalText(s)), svg('right', 14)))))
+  S.signals.length ? h('ul', { class: 'signals' }, S.signals.map((s) => h('li', { 'data-id': s.id }, h('button', { type: 'button', 'data-signal': s.id, onclick: () => goTo(s.to) }, h('span', {}, signalText(s)), svg('right', 14)))))
     : h('p', { class: 'empty' }, t('signals.empty')))
 /** Opens the place a number or a line is about. */
 function goTo({ tab, group, key }) {
@@ -119,7 +133,7 @@ function lookCard() {
     !l && [h('p', { class: 'empty' }, t('look.lead')), h('div', { class: 'bar' }, go(failed ? 'look.retry' : 'look.make', 'accent'))],
     l && [
       l.old && h('p', { class: 'note' }, t('look.old')),
-      h('div', { class: 'said-of' + (l.old ? ' old' : '') }, h('p', { class: 'summary' }, l.summary), h('ol', { class: 'acts' }, l.acts.map((a, n) => h('li', { 'data-act': n },
+      h('div', { class: 'said-of' + (l.old ? ' old' : '') }, h('p', { class: 'summary' }, l.summary), h('ol', { class: 'acts' }, l.acts.map((a, n) => h('li', { 'data-act': n, 'data-id': n },
         h('h3', {}, a.title), h('p', {}, a.why), h('p', { class: 'do' }, h('span', { class: 'hint' }, t('look.do')), ' ', a.do),
         h('div', { class: 'from' }, h('span', { class: 'hint' }, t('look.from')), a.signals.map((s) => link(signalText(s), () => goTo(s.to)))),
         btn(a.kept ? [svg('check', 14), t('look.kept')] : [svg('plus', 14), t('look.keep')], () => run(() => call('look.keep', { month: S.month, n })), 'small', { 'data-keep': n, disabled: a.kept }))))),
@@ -130,7 +144,7 @@ function lookCard() {
 // ---------- the things to do ----------
 function todoCard() {
   const left = S.todos.filter((x) => !x.done), done = S.todos.filter((x) => x.done)
-  const line = (x) => h('li', { class: x.done ? 'done' : '' },
+  const line = (x) => h('li', { class: x.done ? 'done' : '', 'data-id': x.id },
     h('input', { type: 'checkbox', checked: x.done, 'aria-label': t('todo.finish', { title: x.title }), 'data-key': `todo-${x.id}`, onchange: (e) => run(() => call('todo.update', { id: x.id, done: e.target.checked })) }),
     h('div', {}, h('p', {}, x.title), x.body && h('p', { class: 'hint' }, x.body)), icoBtn('edit', `${t('todo.edit')}: ${x.title}`, () => openTodo(x), { 'data-key': `edit-${x.id}` }))
   return h('section', { class: 'card', id: 'todos' }, h('header', {}, h('h2', {}, t('todo.title')), btn([svg('plus', 14), t('todo.add')], () => openTodo(), 'small', { id: 'todo-add' })),
@@ -143,10 +157,6 @@ function openTodo(x) {
     field('title', t('todo.field_title'), textBox(s, 'title', { maxlength: 80 })),
     field('body', t('todo.field_body'), h('textarea', { rows: 5, 'data-key': 'f-body', maxlength: 300, value: s.body, oninput: (e) => { s.body = e.target.value } })),
   ], { state: boxes(), now: x && (() => { const found = S.todos.find((y) => y.id === x.id); x = found ?? x; return found ? boxes() : null }), foot: () => [x && !P.gone && btn(t('todo.delete'), once(async () => {
-    if (!await confirmAsk(t('todo.delete_title'), x.title, t('todo.delete'), true)) return
-    await call('todo.delete', { ids: [x.id] })
-    shutPanel()
-    await load()
-    say(t('todo.deleted'))
+    if (await confirmAsk(t('todo.delete_title'), x.title, t('todo.delete'), true)) await deleting('todo.delete', { ids: [x.id] }, 'todo.deleted')
   }), 'danger', { id: 'delete' }), gap(), keepBtn()], submit: () => saving(x && !P.gone ? 'todo.update' : 'todo.add', (s, p) => ({ ...s, ...(ofRow(x, p) || { month: S.month }) }))() })
 }

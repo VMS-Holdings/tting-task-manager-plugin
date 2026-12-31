@@ -74,11 +74,13 @@ async function follow(at) {
 async function load() {
   const mine = ++turn, at = { text: W.v, draft: D, v: D?.v }
   let s
+  behind = false
   try { s = await call('state', { ...(U.month && { month: U.month }), span: U.span }) } catch (e) {
-    if (mine !== turn) return
-    return S ? sayError(e) : failed(e)
+    if (mine === turn) failed(e)
+    return
   }
   if (mine !== turn) return
+  toldFailure = false
   const begin = !S, was = status()
   S = s
   if (begin) U.open = ['reading', 'ready', 'failed'].includes(status())
@@ -108,55 +110,64 @@ function followDraft(at) {
   adopt(d)
   still(drawDraft)
 }
+/** Something changed and was not read since. */
+let behind = false
+let toldFailure = false
+/** What is on the screen stays, and it is said once that it could not be read again. `peek` tries on. */
 function failed(e) {
+  if (S) {
+    behind = true
+    if (!toldFailure) sayError(e)
+    // The word that a change was saved takes the place of this one.
+    toldFailure = !ownWork
+    return
+  }
   byId('app').hidden = false
   put('body', h('section', { class: 'card blank' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => { put('body'); load() }, '', { id: 'retry' })))
 }
-/** One change, then what the screen shows is read again. */
-async function run(work) {
-  try { await work() } catch (e) { sayError(e) }
+/** Changes the person began here. Until they are over nothing is looked at, so what they delete is not told as gone. */
+let ownWork = 0
+async function doing(work) { ownWork++; try { return await work() } finally { ownWork-- } }
+/** One change, then what the screen shows is read again. A box that was ticked goes back when it was not saved. */
+const run = (work) => doing(async () => {
+  try { await work() } catch (e) { sayError(e); if (S) still(draw) }
   await load()
-}
-/** What the assistant changes, what was read and a new day show up by themselves. */
+})
+/** What the assistant changes, what was read and a new day show up by themselves. `told`: the app says that something changed. */
 let peeking = false
-async function peek() {
-  if (!S || !U.active || document.hidden || peeking || U.saving || W.sending) return
+async function peek(told = false) {
+  behind ||= told
+  if (!S || !U.active || document.hidden || peeking || ownWork || U.saving || W.sending || TYPED.composing) return
   peeking = true
   try {
-    const now = await call('rev')
-    if (now.rev !== S.rev || now.today !== S.today) await load()
+    if (W.unsaved) keepText(0)
+    const now = behind ? null : await call('rev')
+    if (ownWork) return
+    if (!now || now.rev !== S.rev || now.today !== S.today) await load()
     else await followPanel()
-  } catch { /* the next look comes in two seconds */ } finally { peeking = false }
+  } catch (e) { console.error(e) } finally { peeking = false }
 }
-setInterval(peek, 2000)
+setInterval(() => peek(), 2000)
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else peek() })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; if (U.active) { peek(); askOthers() } else flush() }
-  placeFrom(m)
-})
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeInput()
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    // The language may be another one.
+    if (S) still(draw)
+    load()
+    placeFrom(m)
+  },
+  // It draws by itself and keeps what is typed, so nothing is given to core.js to draw.
+  reload: () => peek(true),
+  route: placeFrom,
+  active(m) {
+    U.active = m.active !== false
+    if (!U.active) return flush()
+    peek()
+    askOthers()
+  },
+})

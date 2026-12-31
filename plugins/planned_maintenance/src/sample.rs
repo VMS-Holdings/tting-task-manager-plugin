@@ -50,29 +50,29 @@ enum Every {
     Never,
 }
 
-const fn task(part: usize, every: Every, rank: &'static str, flags: &'static str, minutes: i64, staff: i64, cost: f64, timing: &'static str, past: usize) -> Task {
+const fn task(part: usize, every: Every, (rank, flags): (&'static str, &'static str), (minutes, staff, cost): (i64, i64, f64), timing: &'static str, past: usize) -> Task {
     Task { part, every, rank, flags, minutes, staff, cost, timing, past }
 }
 
 const TASKS: [Task; 18] = [
-    task(ENGINE, Every::Hours(2000.0), "ce", "critical class approval", 480, 3, 900_000.0, "port", 1),
-    task(4, Every::Hours(2000.0), "e2", "critical class", 240, 2, 650_000.0, "port", 1),
-    task(CYLINDER, Every::Done(1, Unit::Month), "e3", "", 90, 2, 120_000.0, "any", 2),
-    task(GEN_1, Every::Hours(500.0), "e3", "", 60, 1, 180_000.0, "any", 2),
-    task(7, Every::MonThu, "e3", "", 15, 1, 0.0, "sea", 3),
-    task(10, Every::Done(3, Unit::Month), "bsn", "", 120, 2, 80_000.0, "port", 1),
-    task(11, Every::Weekly, "o3", "critical class safety approval", 45, 2, 0.0, "any", 4),
-    task(12, Every::Done(6, Unit::Month), "bsn", "class", 180, 3, 240_000.0, "port", 1),
-    task(14, Every::Done(2, Unit::Week), "eto", "", 30, 1, 0.0, "any", 3),
-    task(15, Every::Done(90, Unit::Day), "eto", "critical safety", 60, 1, 30_000.0, "any", 2),
-    task(8, Every::Call, "e2", "", 300, 2, 1_100_000.0, "port", 1),
-    task(GEN_1, Every::Hours(250.0), "e3", "", 40, 1, 60_000.0, "any", 3),
-    task(3, Every::Never, "e2", "", 360, 3, 400_000.0, "port", 0),
-    task(16, Every::Done(30, Unit::Day), "o2", "", 30, 1, 0.0, "sea", 1),
-    task(9, Every::Once, "co", "class", 960, 4, 4_500_000.0, "dock", 0),
-    task(19, Every::Done(2, Unit::Week), "o3", "safety", 20, 1, 0.0, "any", 1),
-    task(18, Every::Done(1, Unit::Month), "e2", "env", 45, 1, 50_000.0, "any", 1),
-    task(17, Every::Yearly, "e3", "class", 90, 1, 150_000.0, "any", 1),
+    task(ENGINE, Every::Hours(2000.0), ("ce", "critical class approval"), (480, 3, 900_000.0), "port", 1),
+    task(4, Every::Hours(2000.0), ("e2", "critical class"), (240, 2, 650_000.0), "port", 1),
+    task(CYLINDER, Every::Done(1, Unit::Month), ("e3", ""), (90, 2, 120_000.0), "any", 2),
+    task(GEN_1, Every::Hours(500.0), ("e3", ""), (60, 1, 180_000.0), "any", 2),
+    task(7, Every::MonThu, ("e3", ""), (15, 1, 0.0), "sea", 3),
+    task(10, Every::Done(3, Unit::Month), ("bsn", ""), (120, 2, 80_000.0), "port", 1),
+    task(11, Every::Weekly, ("o3", "critical class safety approval"), (45, 2, 0.0), "any", 4),
+    task(12, Every::Done(6, Unit::Month), ("bsn", "class"), (180, 3, 240_000.0), "port", 1),
+    task(14, Every::Done(2, Unit::Week), ("eto", ""), (30, 1, 0.0), "any", 3),
+    task(15, Every::Done(90, Unit::Day), ("eto", "critical safety"), (60, 1, 30_000.0), "any", 2),
+    task(8, Every::Call, ("e2", ""), (300, 2, 1_100_000.0), "port", 1),
+    task(GEN_1, Every::Hours(250.0), ("e3", ""), (40, 1, 60_000.0), "any", 3),
+    task(3, Every::Never, ("e2", ""), (360, 3, 400_000.0), "port", 0),
+    task(16, Every::Done(30, Unit::Day), ("o2", ""), (30, 1, 0.0), "sea", 1),
+    task(9, Every::Once, ("co", "class"), (960, 4, 4_500_000.0), "dock", 0),
+    task(19, Every::Done(2, Unit::Week), ("o3", "safety"), (20, 1, 0.0), "any", 1),
+    task(18, Every::Done(1, Unit::Month), ("e2", "env"), (45, 1, 50_000.0), "any", 1),
+    task(17, Every::Yearly, ("e3", "class"), (90, 1, 150_000.0), "any", 1),
 ];
 const SHARED: [usize; 10] = [0, 1, 2, 3, 4, 5, 6, 8, 9, 11];
 
@@ -90,6 +90,14 @@ enum Put {
     Soon,
 }
 use Put::{Due, Late, Moved, Soon, Waiting, Worn};
+
+/// The ship, the task and the part something in the sample is about.
+#[derive(Clone, Copy)]
+struct At {
+    ship: i64,
+    i: usize,
+    part: i64,
+}
 
 struct Ship {
     kind: &'static str,
@@ -353,7 +361,7 @@ impl Make<'_> {
 
     /// One job with what was done before and what is going on with it.
     fn job(&mut self, ship: i64, i: usize, def: i64, part: i64, put: Put, readings: Option<&[Reading]>) -> Out<i64> {
-        let task = &TASKS[i];
+        let (task, at) = (&TASKS[i], At { ship, i, part });
         let past = self.past(task, put, readings);
         let day = |n: i64| plus(self.today, n);
         let created = match (task.every, put) {
@@ -377,7 +385,7 @@ impl Make<'_> {
         let job = self.c.last_insert_rowid();
         for (k, p) in past.iter().enumerate() {
             let approval = if task.flags.contains("approval") { "ok" } else { "none" };
-            let id = self.completion(ship, i, job, part, p, approval, past.get(k + 1), created)?;
+            let id = self.completion(at, job, p, approval, past.get(k + 1), created)?;
             if k == 0 {
                 self.c.execute("INSERT INTO conditions (component, day, condition, completion, at) VALUES (?1,?2,'good',?3,?4)", params![part, p.on.to_string(), id, self.ago(p.on)])?;
             }
@@ -386,21 +394,22 @@ impl Make<'_> {
             Waiting(n) => {
                 let hours = readings.and_then(|r| r.last()).map(|r| r.hours);
                 let due_hours = hours.map(|h| round1(h + (n + 1) as f64 * readings.and_then(calc::per_day).unwrap_or(0.0)));
-                self.completion(ship, i, job, part, &Past { on: day(-1), due: day(n), hours, due_hours }, "wait", None, created)?;
+                self.completion(at, job, &Past { on: day(-1), due: day(n), hours, due_hours }, "wait", None, created)?;
             }
             Moved(from, to, again) => {
-                self.moved(ship, i, job, part, day(from), day(to), 0, true)?;
+                self.moved(at, job, day(from), day(to), 0, true)?;
                 if let Some(again) = again {
-                    self.moved(ship, i, job, part, day(to), day(again), 1, false)?;
+                    self.moved(at, job, day(to), day(again), 1, false)?;
                 }
             }
-            Worn => self.moved(ship, i, job, part, day(-5), day(5), 2, false)?,
+            Worn => self.moved(at, job, day(-5), day(5), 2, false)?,
             _ => {}
         }
         Ok(job)
     }
 
-    fn completion(&self, ship: i64, i: usize, job: i64, part: i64, p: &Past, approval: &str, before: Option<&Past>, created: Date) -> Out<i64> {
+    fn completion(&self, at: At, job: i64, p: &Past, approval: &str, before: Option<&Past>, created: Date) -> Out<i64> {
+        let At { ship, i, part } = at;
         let (task, n) = (&TASKS[i], self.past + job as usize);
         let late = p.on > p.due;
         let memo = if late { self.w.get("memos", if n.is_multiple_of(2) { 5 } else { 13 }) } else if n.is_multiple_of(3) { "" } else { self.w.get("memos", memos(i)[n % 2]) };
@@ -432,12 +441,12 @@ impl Make<'_> {
         )?;
         let id = self.c.last_insert_rowid();
         if approval == "wait" {
-            self.told("completion", id, ship, part, i, who, "completed", Value::Null, json!(p.on))?;
+            self.told(at, ("completion", id), who, "completed", [Value::Null, json!(p.on)])?;
         }
         Ok(id)
     }
 
-    fn moved(&self, ship: i64, i: usize, job: i64, part: i64, from: Date, to: Date, reason: usize, decided: bool) -> Out<()> {
+    fn moved(&self, about: At, job: i64, from: Date, to: Date, reason: usize, decided: bool) -> Out<()> {
         let (by, boss) = (self.w.get("people", reason), self.w.get("people", 4));
         let at = self.now - (3 + reason as i64 + if decided { 144 } else { 0 }) * 3_600_000;
         self.c.execute(
@@ -445,10 +454,10 @@ impl Make<'_> {
             params![job, from.to_string(), to.to_string(), self.w.get("reasons", reason), if decided { "ok" } else { "wait" }, by, at, decided.then_some(boss), decided.then_some(at + 3_600_000)],
         )?;
         let id = self.c.last_insert_rowid();
-        self.told("move", id, ship, part, i, by, "due", json!(from), json!(to))
+        self.told(about, ("move", id), by, "due", [json!(from), json!(to)])
     }
 
-    fn told(&self, target: &str, id: i64, ship: i64, part: i64, i: usize, by: &str, field: &str, was: Value, now: Value) -> Out<()> {
+    fn told(&self, At { ship, i, part }: At, (target, id): (&str, i64), by: &str, field: &str, [was, now]: [Value; 2]) -> Out<()> {
         self.c.execute(
             "INSERT INTO changes (at, by, target, target_id, vessel, component, name, field, was, now, sample) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,1)",
             params![self.now - 3_600_000, by, target, id, ship, part, self.w.get("jobs", i), field, (!was.is_null()).then(|| was.to_string()), now.to_string()],

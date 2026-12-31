@@ -3,99 +3,29 @@
 use crate::app::App;
 use crate::book::{self, Book, Settings, Staff, Terms, squeeze};
 use crate::calc::{self, Line, Sheet, Totals};
+use crate::contract::*;
 use crate::draft::{Names, Row};
 use crate::item::{Item, Kind, Rate};
 use crate::ledger::{self, Ledger};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
+use crate::rpc::{Fault, Out, Rpc, s};
 use crate::say::{Say, wire};
-use crate::{day, diff, hours, hr, issue, item, sample, share, slip, state};
+use crate::{contract, day, diff, draft, hours, hr, issue, item, sample, share, slip, state};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-const LEDGERS: &str = "payroll_ledgers";
-const LEDGER: &str = "payroll_ledger";
-const BASIS: &str = "payroll_basis";
-const COMPARE: &str = "payroll_compare";
-const ISSUES: &str = "payroll_issues";
-const SLIP: &str = "payroll_slip";
-const STAFF: &str = "payroll_staff";
-const SETUP: &str = "payroll_setup";
-const FROM_HR: &str = "payroll_from_hr";
-const FROM_ATTENDANCE: &str = "payroll_from_attendance";
-const RECORDS: &str = "payroll_records";
-const EDIT_LEDGER: &str = "payroll_edit_ledger";
-const EDIT_STAFF: &str = "payroll_edit_staff";
-const EDIT_SETUP: &str = "payroll_edit_setup";
-const MONTH_PAY: &str = "payroll_month_pay";
-/// The tools other plugins may call by name. They only read.
-pub const GIVES: [&str; 1] = [MONTH_PAY];
-
-/// Rows of one call that changes something.
-const MOST: usize = 200;
 /// People in one answer, with their items and with sums only.
 const PAGE: usize = 50;
 const PAGE_SUMS: usize = 200;
 /// People named for one ledger whose pay changes along with something else.
 const NAMED: usize = 30;
 const QUOTE: usize = 300;
+/// People named in an error.
+const HINTS: usize = 20;
 /// What the app shows of a card.
 const CARD_ROWS: usize = 12;
 const ROW_CHARS: usize = 1400;
-
-/// One action of a tool that changes something.
-struct Act {
-    tool: &'static str,
-    name: &'static str,
-    does: &'static str,
-    needs: &'static [&'static str],
-    may: &'static [&'static str],
-    /// A person approves it on a card.
-    asks: bool,
-}
-
-const fn act(tool: &'static str, name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { tool, name, does, needs, may, asks: false }
-}
-
-const fn asks(tool: &'static str, name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { tool, name, does, needs, may, asks: true }
-}
-
-const PUT: Act = asks(RECORDS, "records", "", &["records"], &["month"]);
-const ACTS: [Act; 25] = [
-    act(EDIT_LEDGER, "new_ledger", "Makes the ledger of a month with everyone employed in it. Without `month`, the month after the last ledger. Hours and amounts of the last ledger come along only when asked for.", &[], &["month", "pay_day", "copy_hours", "copy_once"]),
-    act(EDIT_LEDGER, "save_ledger", "Changes the pay day, the memo or the note on the payslips, or puts people back who were left out.", &[], &["month", "pay_day", "memo", "word", "put_back"]),
-    act(EDIT_LEDGER, "pass_issue", "Marks an issue as fine as it is (`missing` hours that are really none, or something the user has looked at), or with `seen` false shows it again. Only when the user says so.", &["issue"], &["month", "seen"]),
-    act(EDIT_LEDGER, "load_sample", "Fills an empty plugin with a made-up company of six to look around.", &[], &[]),
-    asks(EDIT_LEDGER, "leave_out", "Takes people out of one month's ledger.", &["people"], &["month"]),
-    asks(EDIT_LEDGER, "set_amount", "Puts an amount of this month in place of the calculated one, for one person and any item. `amount` null goes back to the calculated amount. Taxes and insurance that depend on it follow.", &["staff", "item", "amount"], &["month", "why"]),
-    asks(EDIT_LEDGER, "take_attendance", "Enters the overtime and holiday work payroll_from_attendance shows, for the people the user picked. It replaces what is there, and remembers who is who.", &["attendance"], &["month"]),
-    asks(EDIT_LEDGER, "close_ledger", "Locks the ledger as it is. The card lists what is still to check. Not possible while someone has no pay terms or a net pay below 0.", &[], &["month"]),
-    asks(EDIT_LEDGER, "reopen_ledger", "Unlocks a closed ledger. It is calculated again with the pay terms and rates of now.", &[], &["month"]),
-    asks(EDIT_LEDGER, "delete_ledger", "Deletes a ledger that is not closed, with its hours and amounts.", &[], &["month"]),
-    asks(EDIT_LEDGER, "clear_sample", "Removes the made-up employees and ledgers. The user's own stay.", &[], &[]),
-    act(EDIT_STAFF, "add_staff", "Adds 1 to 200 employees. Each needs `name` and `joined`. Their pay terms come after with `set_terms`.", &["staff_rows"], &[]),
-    act(EDIT_STAFF, "fill_staff", "Fills in `number`, `dept` or `title` where it is still empty. Refused when there is another value already. `left` changes the pay, so it goes through change_staff.", &["staff_rows"], &[]),
-    asks(EDIT_STAFF, "change_staff", "Changes or empties (null) values that are there.", &["staff_rows"], &[]),
-    asks(EDIT_STAFF, "take_hr", "Takes over what the user picked from payroll_from_hr. New employees need pay terms after that.", &["hr_people"], &[]),
-    asks(EDIT_STAFF, "set_terms", "Sets what employees are paid from a month on: only the given fields change, the rest is as in the terms before. `staff` and `since` go inside each row of `terms`, not beside `action`. Closed ledgers stay as they are. To begin a raise next year, give that month as `since`.", &["terms"], &[]),
-    asks(EDIT_STAFF, "delete_terms", "Removes the terms of one employee that begin in `since`. The ones before count again.", &["staff", "since"], &[]),
-    asks(EDIT_STAFF, "delete_staff", "Deletes an employee with all hours and amounts, only when put in by mistake. Not possible for someone in a closed ledger. For someone who left, give `left` instead.", &["staff"], &[]),
-    asks(EDIT_SETUP, "add_item", "Adds a pay or deduction item.", &["name", "side", "kind"], &["own", "times", "ordinary", "free"]),
-    asks(EDIT_SETUP, "change_item", "Changes the given fields of an item. `active` false stops using it. Insurance and tax cannot be changed.", &["item"], &["name", "own", "times", "ordinary", "free", "active"]),
-    asks(EDIT_SETUP, "delete_item", "Deletes an item that was never used. Otherwise set `active` to false.", &["item"], &[]),
-    asks(EDIT_SETUP, "set_rate", "Sets the employee's share of insurance from a month on. Fields left out stay as they were. It also marks that line as confirmed by the user.", &["since"], &["pension", "health", "care", "employ", "low", "high"]),
-    asks(EDIT_SETUP, "delete_rate", "Removes the rates that begin in `since`.", &["since"], &[]),
-    asks(EDIT_SETUP, "reset_rates", "Puts back the rates the plugin came with.", &[], &[]),
-    asks(EDIT_SETUP, "set_settings", "Changes the settings.", &[], &["company", "pay_on", "pay_next", "prorate", "check_times"]),
-];
-
-/// An error for the assistant, in plain English.
-fn tell(text: impl Into<String>) -> Fault {
-    Fault(USER_ERROR, text.into())
-}
 
 fn done(said: impl Into<String>, result: Value) -> Rpc {
     Ok(json!({ "summary": said.into(), "result": result }))
@@ -114,157 +44,6 @@ fn in_english(app: &App, e: Fault) -> Fault {
 
 fn english(app: &App) -> Say {
     Say { lang: "en".into(), ..app.say() }
-}
-
-// ---------- the list ----------
-
-fn text(about: &str) -> Value {
-    json!({ "type": "string", "description": about })
-}
-
-fn schema(props: Value, need: &[&str]) -> Value {
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
-}
-
-fn whom(about: &str) -> Value {
-    json!({ "type": ["integer", "string"], "description": about })
-}
-
-fn prop(k: &str) -> Value {
-    let flag = |about: &str| json!({ "type": "boolean", "description": about });
-    let pct = |about: &str| json!({ "type": "number", "minimum": 0, "maximum": 50, "description": format!("Percent of {about}.") });
-    let won = |about: &str| json!({ "type": "integer", "minimum": 0, "description": about });
-    let many = |about: &str| json!({ "type": "array", "minItems": 1, "maxItems": MOST, "items": { "type": ["integer", "string"] }, "description": about });
-    match k {
-        "month" => text("YYYY-MM, the month the pay is for. Default: the latest ledger."),
-        "pay_day" => text("YYYY-MM-DD, the day it is paid. For a new ledger the default comes from the settings."),
-        "copy_hours" => flag("Take over last ledger's hours and days."),
-        "copy_once" => flag("Take over last ledger's amounts of one month only, such as bonuses."),
-        "memo" => text("A note for the user only, at most 500 characters. Replaces the one there."),
-        "word" => text("A note on every payslip of the month, at most 200 characters. Replaces the one there."),
-        "put_back" => many("Names or ids of employees who were left out."),
-        "people" => many("Names or ids of employees."),
-        "issue" => text("`id` of an issue from payroll_issues."),
-        "seen" => flag("Default: true."),
-        "staff" => whom("Name or id of an employee."),
-        "item" => whom("Name or id of an item, as in payroll_setup."),
-        "amount" => json!({ "type": ["integer", "null"], "description": "Won. null: back to the calculated amount." }),
-        "why" => text("Why, at most 100 characters."),
-        "since" => text("YYYY-MM, the first month it counts for."),
-        "name" => text("Name of the item, at most 30 characters."),
-        "side" => json!({ "type": "string", "enum": ["pay", "deduct"] }),
-        "kind" => json!({ "type": "string", "enum": ["month", "hours", "days", "once"], "description": "`month`: the same every month, from the pay terms. `hours`, `days`: a unit price times what is entered, only for pay. `once`: an amount entered for one month." }),
-        "own" => flag("For `hours` and `days`: the unit price is set for each person in the pay terms. Otherwise it is the ordinary hourly wage."),
-        "times" => json!({ "type": "number", "description": "For `hours` and `days`: how many times the unit price, 0.01 to 10. Overtime is 1.5." }),
-        "ordinary" => flag("For pay of kind `month`: counts for the ordinary hourly wage."),
-        "free" => json!({ "type": "string", "enum": ["", "meal", "car", "child"], "description": "Free of tax up to a limit as meals, own car or childcare. Empty: taxed." }),
-        "active" => flag("In use."),
-        "pension" => pct("the standard monthly income for national pension"),
-        "health" => pct("the taxable pay for health insurance"),
-        "care" => pct("the taxable pay for long-term care insurance, such as 0.4724"),
-        "employ" => pct("the taxable pay for employment insurance"),
-        "low" => won("Lowest standard monthly income for national pension, in won."),
-        "high" => won("Highest standard monthly income for national pension, in won."),
-        "company" => text("Name of the company, on the payslips."),
-        "pay_on" => json!({ "type": "integer", "minimum": 0, "maximum": 28, "description": "Usual day of the month to pay on. 0: the last day." }),
-        "pay_next" => flag("Paid in the month after."),
-        "prorate" => flag("Monthly pay is paid by the days employed for those who join or leave during the month."),
-        "check_times" => flag("Points out overtime items below 1.5 times. Off for a workplace of fewer than 5."),
-        "staff_rows" => json!({ "type": "array", "minItems": 1, "maxItems": MOST, "description": "One for each employee.", "items": schema(json!({
-            "staff": whom("Name or id of the employee. Not for add_staff."), "name": text("At most 40 characters."), "number": json!({ "type": ["string", "null"], "description": "Employee number, at most 20 characters, not twice." }),
-            "dept": { "type": ["string", "null"] }, "title": { "type": ["string", "null"], "description": "Position, such as Senior." }, "joined": text("First day of work, YYYY-MM-DD."),
-            "left": { "type": ["string", "null"], "description": "Last day of work, YYYY-MM-DD." },
-        }), &[]) }),
-        "attendance" => json!({ "type": "array", "minItems": 1, "maxItems": MOST, "description": "One for each person the user picked.", "items": schema(json!({
-            "id": text("`id` of a person from payroll_from_attendance."), "staff": { "type": "integer", "description": "Id of the employee the user says it is. Needed when the row has no `staff`. Never choose yourself." },
-        }), &["id"]) }),
-        "hr_people" => json!({ "type": "array", "minItems": 1, "maxItems": MOST, "description": "One for each person the user picked.", "items": schema(json!({
-            "id": text("`id` of a person from payroll_from_hr."), "staff": { "type": ["integer", "string"], "description": "`staff` of the row or of the option the user says it is, or `new` for someone who is not an employee here yet. Never choose between `options` yourself." },
-            "fields": { "type": "array", "items": { "type": "string", "enum": ["dept", "joined", "left"] }, "description": "What to take over from `changes`. Leave it out for `new`, or to only remember who it is." },
-        }), &["id", "staff"]) }),
-        "terms" => json!({ "type": "array", "minItems": 1, "maxItems": MOST, "description": "One for each employee.", "items": schema(json!({
-            "staff": prop("staff"), "since": text("YYYY-MM, the first month the terms count for. Default: the earliest ledger that is not closed, or this month."),
-            "amounts": { "type": "object", "additionalProperties": { "type": ["integer", "null"] }, "description": "Won a month by name or id of an item of kind `month`, or the unit price of an item with `own`. Such as {\"기본급\": 3300000}." },
-            "hours": { "type": "number", "description": "Contracted hours a month, 1 to 209. Default 209." }, "day_hours": { "type": "number", "description": "Hours a day. Default 8." },
-            "pension": flag("National pension is taken off."), "health": flag("Health and long-term care insurance are taken off."), "employ": flag("Employment insurance is taken off."),
-            "pension_base": { "type": ["integer", "null"], "description": "Standard monthly income notified for national pension, in won. null: worked out from the monthly pay." },
-            "health_base": { "type": ["integer", "null"], "description": "Monthly pay notified for health insurance, in won. null: the taxable pay of the month." },
-            "family": { "type": "integer", "minimum": 1, "description": "Dependents for income tax with the employee, so at least 1." }, "kids": { "type": "integer", "minimum": 0, "description": "Children of 8 to 20 among them." },
-            "infants": { "type": "integer", "minimum": 0, "description": "Children up to 6 among them." }, "tax": { "type": "integer", "enum": [80, 100, 120], "description": "Percent of the income tax table." },
-        }), &["staff"]) }),
-        "records" => json!({ "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(json!({
-            "staff": prop("staff"), "item": whom("Name or id of an item of kind `hours`, `days` or `once`."),
-            "value": { "type": ["number", "null"], "description": "Hours (at most two decimals), days (in halves) or won, by the kind of the item. null empties it." },
-            "how": { "type": "string", "enum": ["set", "add"], "description": "`set` (default) replaces what is there, `add` adds to it." },
-            "quote": text("The words of the user's message or list this comes from, copied as they are. It is shown with the amount."),
-        }), &["staff", "item", "value"]) }),
-        _ => json!({ "type": "string" }),
-    }
-}
-
-fn props(keys: &[&str]) -> Map<String, Value> {
-    keys.iter().map(|k| (k.to_string(), prop(k))).collect()
-}
-
-fn edit_tool(name: &str, does: &str, outside: bool) -> Option<Value> {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| a.tool == name && (!outside || !a.asks)).collect();
-    let join = |keys: &[&str]| keys.join("`, `");
-    let line = |a: &&Act| {
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs `{}`.", join(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" May have `{}`.", join(a.may)) };
-        format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-    };
-    let mut all = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for a in &acts {
-        all.extend(props(a.needs));
-        all.extend(props(a.may));
-    }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let mut tool = json!({ "name": name, "description": format!("{does}\n{}", acts.iter().map(line).collect::<Vec<_>>().join("\n")), "inputSchema": schema(Value::Object(all), &["action"]),
-        "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
-    if !asking.is_empty() {
-        tool["ask"] = json!(asking);
-    }
-    (!acts.is_empty()).then_some(tool)
-}
-
-/// `outside`: for assistants outside the app, where no card can be shown.
-pub fn list(outside: bool) -> Vec<Value> {
-    let read = |name: &str, does: &str, props: Value, need: &[&str]| json!({ "name": name, "description": does, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, need) });
-    let offset = json!({ "type": "integer", "minimum": 0, "description": "Where to go on, from `next_offset`." });
-    let dept = text("Only this department.");
-    let mut out = vec![
-        read(LEDGERS, "The monthly pay ledgers of the company, the latest first: month, pay day, closed or not, people and sums in won. Pay follows the Korean rules for insurance and income tax. `sample` marks made-up data: tell the user when an answer rests on it.", json!({}), &[]),
-        read(LEDGER, "One month's pay ledger: for each person every pay and deduction item, hours and days, gross pay (`pay`), deductions (`deduct`) and net pay (`net`) in won, with `totals`, and `found_totals` of the people asked for. `by_hand` names items whose amount was put in by hand. Every amount is calculated by the plugin: never work out pay, tax, insurance or sums yourself, use the numbers given here. To see what a change would do, call the tool that changes it: its card shows the result before anything is saved. 50 people at a time, or 200 with `detail` `sums`.",
-            json!({ "month": prop("month"), "dept": dept, "staff": prop("staff"), "detail": { "type": "string", "enum": ["items", "sums"], "description": "`sums`: only the sums of each person." }, "offset": offset }), &[]),
-        read(BASIS, "How amounts of one person were made: the formula with its numbers, where they come from, the words of the message an entry was read from, and last month's amount. Use it to explain an amount. Without `item`, every item that has an amount.",
-            json!({ "month": prop("month"), "staff": prop("staff"), "item": whom("Name or id of an item, or `pay`, `deduct`, `net`, `taxable`.") }), &["staff"]),
-        read(COMPARE, "The month against the one before: sums, and for each person whose pay differs the items before and after and why, the largest difference first. Reasons: `hours` other hours, `once` an amount of one month only, `terms` pay terms changed, `part` paid by days employed, `rates` insurance rates changed, `set` put in by hand, `follow` follows from the taxable pay. `new` was not there last month, `gone` is not there this month. Use it with payroll_issues to write a summary for whoever approves the pay: only these numbers, no made-up reasons.",
-            json!({ "month": prop("month"), "staff": prop("staff"), "offset": offset }), &[]),
-        read(ISSUES, "What to look at before paying: missing pay terms, net pay below 0, hours that were there last month and are not now, large changes, minimum wage, taxed childcare allowance, joining or leaving during the month, low overtime rates, rates to confirm. `blocks`: the ledger cannot be closed with it. `seen`: the user said it is fine. `can_pass`: pass_issue of payroll_edit_ledger can mark it so.", json!({ "month": prop("month") }), &[]),
-        read(SLIP, "The payslip of one person as text to send: each item with its amount and how it was calculated. `draft`: the ledger is not closed, so amounts can still change.", json!({ "month": prop("month"), "staff": prop("staff") }), &["staff"]),
-        read(STAFF, "Employees and what they are paid from now on (`terms`): amounts by item, insurance, dependents. 100 at a time. With `staff`, one person with the terms of every period. Never add up or work out pay from it: use payroll_ledger.",
-            json!({ "find": text("Part of a name, employee number or department."), "staff": prop("staff"), "left": { "type": "boolean", "description": "Also those who left." }, "offset": offset }), &[]),
-        read(FROM_HR, "Where the employees here differ from the HR records plugin: `new` is not here yet, `change` has another department, first or last day, `who` has the same name as the people in `options` and only the user knows which of them it is, or that it is someone new. Empty when nothing differs or that plugin is not there. `read_on`: it did not answer now, this is from that day.", json!({}), &[]),
-        read(FROM_ATTENDANCE, "The month in the Attendance and leave plugin: for each person the overtime and holiday work to enter with take_attendance, and what the ledger has now. A person without `staff` is not matched yet: ask the user which of `options` it is. `only_told` has what is not entered and why it matters: days of leave and absence, `nights` (days with work between 22:00 and 06:00, whose hours are not known because the time of the breaks is not), `leave_worked` (came on a day of leave), `missing` (a clock time is missing, so that day is not counted). Never turn these into hours or won yourself.",
-            json!({ "month": prop("month") }), &[]),
-        read(SETUP, "The pay and deduction items with their ids and kinds, the insurance rates (employee's share, in percent) from each month on, and the settings.", json!({}), &[]),
-        read(MONTH_PAY, "Only the gross pay of everyone in one closed month as one sum in won, always without the made-up sample: what another plugin counts as labor cost. `month` is the month worked. The employer's share of insurance is not in it. `pay` is null unless `state` is `closed`: `open` is not closed yet, `one_person` means only one person was paid, so the sum would be that person's pay, and `none` that there is no payroll. For net pay, deductions, people or a month that is still open, use payroll_ledger.",
-            json!({ "month": text("YYYY-MM.") }), &["month"]),
-    ];
-    if !outside {
-        out.push(json!({ "name": RECORDS, "ask": true, "annotations": { "readOnlyHint": false, "destructiveHint": false }, "inputSchema": schema(json!({ "month": prop("month"), "records": prop("records") }), &["records"]),
-            "description": "Enters hours, days and amounts of one month only (overtime, holiday work, bonuses, other deductions) into a ledger that is not closed. The user sees every value and net pay before and after on a card and approves it. All are saved, or none.
-Read the user's messages yourself and give one row for each entry, with its `quote`:
-- Only what is decided for this month's pay. Nothing of other months, already paid or called off. When a number is missing, ask: never guess it.
-- Several times of the same work for one person (`연장 5시간이랑 3시간`) are the same item: give each its own row with `how` `add`. Never move one to another item. With a total and its parts, only the total. Work on a holiday or day off is holiday work: up to 8 hours a day in one item and the hours beyond in the other. Hours between 22:00 and 06:00 also count as night work, only when that is said.
-- Money in won, in full. What is taken off goes to a deduction item. A changed monthly pay is not entered here but with set_terms of payroll_edit_staff.
-Give the hours, never an amount for them: the plugin calculates the pay." }));
-    }
-    out.extend(edit_tool(EDIT_LEDGER, "Makes, corrects, closes and deletes monthly pay ledgers. Hours and bonuses are entered with payroll_records. The result tells whose net pay changed.", outside));
-    out.extend(edit_tool(EDIT_STAFF, "Adds and changes employees and what they are paid. Resident numbers, bank accounts, addresses, phone numbers and emails are not kept here: never give them. The result tells whose net pay changed in ledgers that are not closed.", outside));
-    out.extend(edit_tool(EDIT_SETUP, "Changes pay and deduction items, insurance rates and settings. Every ledger that is not closed is calculated again; the card shows by how much.", outside));
-    out
 }
 
 // ---------- arguments ----------
@@ -319,7 +98,10 @@ fn person<'a>(book: &'a Book, v: &Value) -> Out<&'a Staff> {
     if found.is_empty() {
         found.extend(said.parse().ok().and_then(|id| book.person(id)));
     }
-    let list = |all: &[&Staff]| all.iter().take(20).map(|p| about(p)).collect::<Vec<_>>().join("; ");
+    let list = |all: &[&Staff]| {
+        let rest = if all.len() > HINTS { format!(" and {} more, {} in all", all.len() - HINTS, all.len()) } else { String::new() };
+        all.iter().take(HINTS).map(|p| about(p)).collect::<Vec<_>>().join("; ") + &rest
+    };
     match found[..] {
         [one] => Ok(one),
         [] => {
@@ -500,7 +282,7 @@ fn issues(app: &App, args: &Value) -> Rpc {
     let row = |i: &issue::Issue| json!({ "id": i.id, "kind": i.kind, "staff": i.staff, "text": i.words(&say), "blocks": i.blocks, "seen": i.seen, "can_pass": i.passes() });
     let left = all.iter().filter(|i| !i.seen).count();
     let said = if l.closed() { format!("The ledger of {} is closed.", l.month) } else { format!("{left} things to check in {}.", l.month) };
-    done(said, json!({ "month": l.month, "closed": l.closed(), "to_check": left, "issues": all.iter().take(MOST).map(row).collect::<Vec<_>>(), "more": all.len().saturating_sub(MOST), "sample": l.sample }))
+    done(said, json!({ "month": l.month, "closed": l.closed(), "to_check": left, "found": all.len(), "issues": all.iter().take(MOST).map(row).collect::<Vec<_>>(), "more": all.len().saturating_sub(MOST), "sample": l.sample }))
 }
 
 fn payslip(app: &App, args: &Value) -> Rpc {
@@ -577,17 +359,23 @@ fn setup(app: &App) -> Rpc {
     done("Items, rates and settings.", json!({ "items": each("items", &item), "rates": each("rates", &rate), "settings": settings, "sample": sample::here(&app.db()?)? }))
 }
 
+/// Said when the other plugin is of a version without the tool that is asked for.
+fn too_old(v: &Value) -> &'static str {
+    if v["old"] == true { " That plugin is too old to ask: the user has to update it." } else { "" }
+}
+
 fn from_hr(app: &App) -> Rpc {
     let v = hr::read(app)?;
     let rows = v["rows"].as_array().cloned().unwrap_or_default();
-    done(format!("{} people differ from HR records.", rows.len()), json!({ "people": rows, "same": v["same"], "read_on": v["read_on"] }))
+    done(format!("{} people differ from HR records.{}", rows.len(), too_old(&v)), json!({ "people": rows, "same": v["same"], "read_on": v["read_on"], "update_needed": v["old"] == true }))
 }
 
 fn from_attendance(app: &App, args: &Value) -> Rpc {
     let month = month_in(&app.db()?, args)?;
     let v = hours::read(app, &json!({ "month": month }))?;
-    if v.is_null() {
-        return done(format!("There is nothing to take for {month}: no attendance, or the ledger is closed."), json!({ "month": month, "people": [] }));
+    if v["people"].as_u64().unwrap_or(0) == 0 {
+        let said = if v.is_null() { format!("There is nothing to take for {month}: no attendance, or the ledger is closed.") } else { format!("Nothing was read for {month}.{}", too_old(&v)) };
+        return done(said, json!({ "month": month, "people": [], "update_needed": v["old"] == true }));
     }
     let c = app.db()?;
     let (book, say, now) = (Book::load(&c)?, app.say(), ledger::entries(&c, &month)?.records);
@@ -604,7 +392,7 @@ fn from_attendance(app: &App, args: &Value) -> Rpc {
         json!({ "id": id, "name": of[0].said, "staff": of[0].staff, "options": options, "entries": of.iter().map(entry).collect::<Vec<_>>() })
     };
     let people: Vec<Value> = by.iter().map(|(id, of)| person((id, of))).collect();
-    done(format!("{} people with extra hours in {month}.", people.len()), json!({ "month": month, "people": people, "only_told": notes["people"], "until": notes["until"], "read_on": v["read_on"] }))
+    done(format!("{} people with extra hours in {month}.{}", people.len(), too_old(&v)), json!({ "month": month, "people": people, "only_told": notes["people"], "until": notes["until"], "read_on": v["read_on"], "update_needed": v["old"] == true }))
 }
 
 // ---------- changing ----------
@@ -801,7 +589,8 @@ fn staff_rows(book: &Book, act: &Act, args: &Value) -> Out<Plan> {
         known_fields(r, &FIELDS, "an employee").map_err(wrong)?;
         let mut v = json!({});
         for k in &FIELDS[1..] {
-            if let Some(x) = r.get(*k) {
+            // Only change_staff can empty a field.
+            if let Some(x) = r.get(*k).filter(|x| !x.is_null() || act.name == "change_staff") {
                 v[*k] = if x.is_null() && *k != "left" { json!("") } else { x.clone() };
             }
         }
@@ -936,6 +725,8 @@ fn plan(app: &App, c: &Connection, act: &Act, args: &Value) -> Out<Plan> {
         "reopen_ledger" => on(&one("ledger.reopen"), &|m| format!("The ledger of {m} is open again.")),
         "delete_ledger" => on(&one("ledger.delete"), &|m| format!("The ledger of {m} was deleted.")),
         "take_attendance" => attendance(app, c, args),
+        "enter_waiting" | "undo_waiting" => waiting(app, c, act, args),
+        "drop_waiting" => on(&|m| draft::left(c, m).map(|(key, _)| vec![step("draft.clear", json!({ "month": m, "key": key }))]).map_err(|e| in_english(app, e)), &|m| format!("What waited to be entered in {m} was thrown away.")),
         "take_hr" => {
             let picked = rows_in(args, "hr_people")?.iter().map(|p| {
                 known_fields(p, &["id", "staff", "fields"], "a person")?;
@@ -959,14 +750,29 @@ fn plan(app: &App, c: &Connection, act: &Act, args: &Value) -> Out<Plan> {
         }
         "add_item" | "change_item" => {
             let mut v = given(args, &["name", "side", "kind", "own", "times", "ordinary", "free", "active"].map(|k| (k, k)));
-            if act.name == "change_item" {
-                v["id"] = json!(item_of(app, &book, &args["item"])?.id);
+            let old = if act.name == "change_item" { Some(item_of(app, &book, &args["item"])?) } else { None };
+            if let Some(i) = old {
+                v["id"] = json!(i.id);
+            }
+            only_its_own(old, args)?;
+            // An English name of what comes with the plugin is that item, whatever language the user reads.
+            let (own, en) = (app.say(), english(app));
+            let named = squeeze(&s(args, "name"));
+            if let Some(i) = book.items.iter().find(|i| !i.code.is_empty() && !named.is_empty() && squeeze(&en.t(&format!("item.{}", i.code), &[])) == named) {
+                match old {
+                    Some(o) if o.id == i.id => v["name"] = json!(own.t(&format!("item.{}", i.code), &[])),
+                    _ => return Err(tell(format!("{} is there already: {} (id {}). Use change_item for it, or ask the user for another name. Nothing was saved.", s(args, "name"), i.shown(&own), i.id))),
+                }
             }
             Ok(plan_of(vec![step("item.save", v)], "The item was saved."))
         }
         "delete_item" => {
             let i = item_of(app, &book, &args["item"])?;
             Ok(plan_of(vec![step("item.delete", json!({ "id": i.id }))], format!("{} was deleted.", i.shown(&app.say()))))
+        }
+        "order_items" => {
+            let ids = args["items"].as_array().into_iter().flatten().map(|x| Ok(item_of(app, &book, x)?.id)).collect::<Out<Vec<_>>>()?;
+            Ok(plan_of(vec![step("item.order", json!({ "ids": ids }))], "The items are in the new order."))
         }
         "set_rate" => Ok(plan_of(vec![step("rate.save", given(args, &["since", "pension", "health", "care", "employ", "low", "high"].map(|k| (k, k))))], "The rates were saved.")),
         "delete_rate" => {
@@ -979,6 +785,34 @@ fn plan(app: &App, c: &Connection, act: &Act, args: &Value) -> Out<Plan> {
         "reset_rates" => Ok(plan_of(vec![step("rate.delete", json!({ "all": true }))], "The rates are the first ones again.")),
         _ => Ok(plan_of(vec![step("settings.save", given(args, &[("company", "company"), ("pay_on", "pay_day"), ("pay_next", "pay_next"), ("prorate", "prorate"), ("check_times", "check_times")]))], "The settings were saved.")),
     }
+}
+
+/// Refuses what an item of this kind has no use for: it would be left aside without a word.
+fn only_its_own(old: Option<&Item>, args: &Value) -> Out<()> {
+    let kind = old.map_or_else(|| s(args, "kind"), |i| i.kind.name().into());
+    let pay = old.map_or(args["side"] != "deduct", |i| i.pay);
+    let timed = kind == "hours" || kind == "days";
+    let given = |k: &str| !args[k].is_null() && args[k] != false && args[k] != "" && args[k] != 1;
+    let no = |k: &str, only: &str| if given(k) { Err(tell(format!("`{k}` is only for {only}. Nothing was saved."))) } else { Ok(()) };
+    if !timed {
+        no("own", "items of kind `hours` or `days`")?;
+        no("times", "items of kind `hours` or `days`")?;
+    }
+    if !pay || kind != "month" {
+        no("ordinary", "pay of kind `month`")?;
+    }
+    if pay { Ok(()) } else { no("free", "pay") }
+}
+
+/// What waits on the screen to be entered, or what was entered from there last. The values go to the card and not to the assistant.
+fn waiting(app: &App, c: &Connection, act: &Act, args: &Value) -> Out<Plan> {
+    let month = month_in(c, args)?;
+    let enters = act.name == "enter_waiting";
+    let (cells, left) = if enters { draft::waiting(c, &month) } else { draft::entered(c, &month) }.map_err(|e| in_english(app, e))?;
+    let cells: Vec<Cell> = cells.into_iter().map(|((staff, item), was, now)| Cell { staff, item, was, now, quotes: vec![], row: 0 }).collect();
+    let said = if enters { format!("{} entries saved in {month}. {left} still wait on the screen.", cells.len()) } else { format!("{} entries taken back in {month}. {left} were changed since and stay.", cells.len()) };
+    let result = json!({ "month": month, if enters { "saved" } else { "taken_back" }: cells.len(), if enters { "still_waiting" } else { "stayed" }: left });
+    Ok(Plan { steps: vec![step(if enters { "draft.apply" } else { "undo" }, json!({ "month": month }))], said, month, cells, result })
 }
 
 fn merge(v: &Value, month: &str) -> Value {
@@ -1240,7 +1074,7 @@ fn parts(c: &Connection, act: &Act, p: &Plan, t: &Trial, say: &Say) -> Out<Vec<P
         if lines.is_empty() { Err(tell("It is already so. Nothing was changed.")) } else { Ok(Part { label: word("card.changes"), lines, cut: false }) }
     };
     Ok(match act.name {
-        "records" | "take_attendance" | "set_amount" => {
+        "records" | "take_attendance" | "set_amount" | "enter_waiting" | "undo_waiting" => {
             let mut out = vec![part(word("card.month"), say.month(&p.month)), changed(cell_lines(act, p, t, say)?)?];
             let why = p.steps.first().map(|x| s(&x.args, "why")).unwrap_or_default();
             if !why.is_empty() {
@@ -1250,6 +1084,7 @@ fn parts(c: &Connection, act: &Act, p: &Plan, t: &Trial, say: &Say) -> Out<Vec<P
             out
         }
         "close_ledger" | "reopen_ledger" | "delete_ledger" => ledger_parts(c, act, p, t, say)?,
+        "drop_waiting" => vec![part(word("card.month"), say.month(&p.month)), part(word("card.waiting"), say.comma(draft::left(c, &p.month)?.1 as i64))],
         "clear_sample" => {
             let n = &t.out[0];
             let count = |k: &str, of: &str| part(word(k), n[of].to_string());
@@ -1351,7 +1186,7 @@ fn stamp(app: &App, c: &Connection, act: &Act, p: &Plan, t: &Trial) -> Out<Strin
 
 /// The action a call names, once its arguments fit it.
 fn act_of(name: &str, args: &Value) -> Out<&'static Act> {
-    let of: Vec<&'static Act> = if name == RECORDS { vec![&PUT] } else { ACTS.iter().filter(|a| a.tool == name).collect() };
+    let of: Vec<&'static Act> = [&PUT].into_iter().chain(&ACTS).filter(|a| a.tool == name).collect();
     let said = args["action"].as_str().unwrap_or_default();
     let act = if name == RECORDS { Some(&PUT) } else { of.iter().find(|a| a.name == said).copied() };
     let act = act.ok_or_else(|| tell(if of.is_empty() { format!("unknown tool: {name}") } else { format!("`action` must be one of: {}", of.iter().map(|a| a.name).collect::<Vec<_>>().join(", ")) }))?;
@@ -1402,6 +1237,7 @@ fn edit(app: &App, act: &Act, args: &Value, given: Option<&Value>, outside: bool
         _ => {}
     }
     tx.commit()?;
+    p.steps.iter().for_each(|x| app.after(x.method));
     done(p.said, result)
 }
 
@@ -1424,7 +1260,7 @@ fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    run(app, name, args, stamp, outside).map_err(|e| in_english(app, e))
+    contract::given(name, args).and_then(|args| run(app, name, &args, stamp, outside)).map_err(|e| in_english(app, e))
 }
 
 fn card_of(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
@@ -1444,5 +1280,5 @@ fn card_of(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    card_of(app, name, args, lang).map_err(|e| in_english(app, e))
+    contract::given(name, args).and_then(|args| card_of(app, name, &args, lang)).map_err(|e| in_english(app, e))
 }

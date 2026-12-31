@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Add your minutes, and the report fills in"
+  },
+  "screens": {
+    "report": {
+      "title": "The annual report, item by item",
+      "body": "Prepare the annual report a certified social enterprise files. Meeting attendance, reinvestment and social service results are counted from your rows; click a number to see its source."
+    },
+    "materials": {
+      "title": "From text to report items",
+      "body": "Paste or upload minutes, financial statements and service results, and AI splits them into rows. Only the rows you choose are saved. Resident numbers, phone numbers and emails are hidden before the text goes to the AI model, but names in the text go with it."
+    },
+    "check": {
+      "title": "What is blank or falls short",
+      "body": "See blanks, things to fix and things to check, with the rule and your current value. It looks only at what you entered, so the agency’s review may differ."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste minutes into “Add material” and have them read",
+      "body": "Press “Read with AI” or “Read without AI” to split the date and attendees by group. For PDF, HWP and photos, copy the text and paste it."
+    },
+    "save": {
+      "title": "Check the rows that were read and save",
+      "body": "Change a group right there. Saving recounts people and meetings."
+    },
+    "check": {
+      "title": "See what is left under “To check”",
+      "body": "Each line takes you to where to fix it. When done, download the documents, then submit and sign yourself in the filing system."
+    }
+  },
+  "flow": {
+    "from": {
+      "material": {
+        "title": "Minutes, financials, results",
+        "body": "Pasted text, TXT, CSV, XLSX, DOCX, HWPX"
+      },
+      "roster": {
+        "title": "Paid employee roster",
+        "body": "Excel or CSV. Names, birth dates and vulnerable group types are not sent to AI"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read material and split it into items"
+      },
+      "count": {
+        "title": "Count people and amounts and compare with the rules"
+      },
+      "write": {
+        "title": "Draft texts and check them"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Report draft and evidence",
+        "body": "Annual report and business plan DOCX; roster and evidence XLSX. Saved on this computer"
+      },
+      "widgets": {
+        "title": "Widgets",
+        "body": "See days to the deadline and what is left on your desktop"
+      }
+    }
+  }
+}

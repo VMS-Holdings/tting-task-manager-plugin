@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
 use crate::view::{Say, View};
-use crate::{book, day, db, draft, edit, look, others, reader, sample, tools};
+use crate::{book, contract, day, db, draft, edit, look, others, reader, sample, tools};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -132,7 +132,11 @@ impl App {
             }
             Ok(Value::Null)
         })?;
-        Ok(json!({ "methods": &METHODS[..], "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = contract::all();
+        for (k, v) in [("methods", json!(&METHODS[..])), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false))] {
+            out[k] = v;
+        }
+        Ok(out)
     }
 
     /// One change in one transaction.
@@ -330,7 +334,7 @@ impl App {
                 db::bump(c)?;
                 Ok(json!({}))
             }),
-            "sample.load" => self.change(None, |v, c| sample::load(c, &v.say, &v.money, v.today).map(|_| json!({}))),
+            "sample.load" => self.change(None, |v, c| sample::load(c, &v.say, &v.money, v.today, true).map(|_| json!({}))),
             "sample.clear" => self.change(None, |v, c| sample::clear(c, &v.money).map(|_| json!({}))),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }

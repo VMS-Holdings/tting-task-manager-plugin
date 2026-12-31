@@ -240,7 +240,12 @@
     "review_nobody": "La nómina no tiene empleados: no hay nada que repasar.",
     "no_review": "Aún no hay nada escrito. Pulsa primero «Redactar».",
     "take": "Esto ya se aplicó o ya no existe. Cierra la ventana y vuelve a abrirla.",
-    "no_attendance": "No hay nada leído de Asistencia. Vuelve a traerlo."
+    "no_attendance": "No hay nada leído de Asistencia. Vuelve a traerlo.",
+    "no_terms": "Las condiciones desde ese mes ya no existen. Cierra la ventana y vuelve a abrirla.",
+    "draft_other": "Las líneas por revisar cambiaron mientras tanto. Mira las de ahora e inténtalo de nuevo.",
+    "read_late": "Las líneas por revisar cambiaron durante la lectura, así que no se añadió lo nuevo. Vuelve a leer el texto si hace falta.",
+    "review_late": "El texto cambió mientras se redactaba otro, así que no se puso el nuevo. Vuelve a redactarlo si hace falta.",
+    "behind": "No se pudo leer lo último, así que se muestra lo leído antes."
   },
   "frame": {
     "sample": "Estás viendo datos de ejemplo",
@@ -730,7 +735,11 @@
     "check_times": "Revisión de factores",
     "title_take_hr": "Traer de Registro de personal",
     "title_take_attendance": "Traer de Asistencia",
-    "matched": "misma persona que en Registro de personal (ingresó: {day})"
+    "matched": "misma persona que en Registro de personal (ingresó: {day})",
+    "title_enter_waiting": "Aplicar las líneas pendientes",
+    "title_drop_waiting": "Vaciar las líneas pendientes",
+    "title_undo_waiting": "Deshacer lo aplicado",
+    "waiting": "Líneas pendientes"
   },
   "slip": {
     "heading": "Recibo de nómina de {month}",
@@ -782,7 +791,8 @@
     "apply": "{n, plural, one {Aplicar a # persona} other {Aplicar a # personas}}",
     "done": "{n, plural, one {Aplicado a # persona} other {Aplicado a # personas}}",
     "bring": "Traer de Registro de personal",
-    "terms": "Indica las condiciones salariales de los nuevos después de añadirlos. Los importes nunca se intercambian."
+    "terms": "Indica las condiciones salariales de los nuevos después de añadirlos. Los importes nunca se intercambian.",
+    "old": "El plugin Registro de personal es antiguo y no se puede leer. Actualízalo."
   },
   "hours": {
     "source": "Asistencia y vacaciones",
@@ -798,6 +808,27 @@
     "absent": "{n, plural, one {# día de falta} other {# días de falta}}",
     "leave_worked": "{n, plural, one {trabajó # día de permiso} other {trabajó # días de permiso}}",
     "nights": "{n, plural, one {# día con trabajo entre las 22:00 y las 6:00} other {# días con trabajo entre las 22:00 y las 6:00}}",
-    "missing": "{n, plural, one {# día sin contar por falta de hora} other {# días sin contar por falta de hora}}"
+    "missing": "{n, plural, one {# día sin contar por falta de hora} other {# días sin contar por falta de hora}}",
+    "old": "El plugin Asistencia y vacaciones es antiguo y no se puede leer. Actualízalo."
+  },
+  "gone": {
+    "ledger": "Se borró la nómina de {month}",
+    "pick": "Elige el mes que quieres ver.",
+    "pick_person": "Elige de quién quieres ver el recibo.",
+    "person": "Ya no está en esta nómina: {name}",
+    "staff": "Se borró a esta persona: {name}",
+    "terms": "Se borraron las condiciones desde {month}. Lo que estabas escribiendo sigue aquí.",
+    "item": "Se borró este concepto: {name}",
+    "closed": "La nómina de {month} se confirmó, así que aquí ya no se puede cambiar.",
+    "reopened": "La nómina de {month} ya se había reabierto.",
+    "hr": "Ya nadie difiere de Registro de personal.",
+    "both": "El mismo dato cambió en otro lugar mientras escribías. Si guardas, queda lo tuyo."
+  },
+  "widget": {
+    "title": "Estado de la nómina",
+    "first": "Añade empleados para ver cómo va la nómina",
+    "no_ledger": "Aún no hay nómina",
+    "to_check": "Por revisar",
+    "sample": "Ejemplo"
   }
 }

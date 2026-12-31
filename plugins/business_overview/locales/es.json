@@ -407,6 +407,9 @@
     "model": "El modelo de IA se elige en los ajustes de plugins de la aplicación",
     "saved": "Ajustes guardados"
   },
+  "widget": {
+    "title": "Resultado del último mes"
+  },
   "bad": {
     "name": "Escribe un nombre",
     "long": "El nombre es demasiado largo",

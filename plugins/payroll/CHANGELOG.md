@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.5
+
+- In tting-os, Payroll has an icon in the Dock, a window of its own and a widget for the desktop. The widget shows the latest month, how many things are left to check and the pay date. It never shows an amount or a name.
+- What the app's AI changes shows on the open screen at once, also under an open window. What you are typing stays. When a payroll, person, item or pay terms you have open is deleted, the screen says so, and it waits for you to choose another instead of moving to one by itself.
+- When the data cannot be read again, what you were looking at stays on the screen with a line that says so.
+- Saving a person, a note or the words for approval sends only what you changed, so what the AI changed next to it stays.
+- When you or the AI change the rows to check or the words for approval while new ones are being written, the late answer no longer replaces them.
+- The app's AI now has separate tools for items, insurance rates, settings and the sample. It can also apply, clear or take back the rows that wait on the screen, after you agree, and change the order of the items.
+- The app's AI says so when something it sends does not fit instead of leaving it out. An item that has the same name in another language is no longer added twice.
+- Attendance and leave and HR records are asked through their new tools. When one of them is too old for that, the last thing it said stays, and you are asked to update it.
+- Business overview needs its new version to get the pay of a month.
+- Everything you saved stays as it is.
+
 ## 0.1.4
 
 - The app's AI can tell the gross pay of a finalized month as one sum, without the sample. When the month is not finalized or only one person was paid, it gets the reason and no amount this way.

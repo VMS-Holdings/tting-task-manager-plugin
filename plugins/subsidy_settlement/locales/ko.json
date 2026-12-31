@@ -500,7 +500,12 @@
     "expenses": "지출",
     "files": "파일",
     "forever": "되돌릴 수 없어요",
-    "warning": "알아 둘 것"
+    "warning": "알아 둘 것",
+    "mark_look": "AI 가 살펴보라고 한 것 판단하기",
+    "clear_import": "일괄 입력 표 비우기",
+    "look_open": "아직 안 봄",
+    "look_fine": "괜찮음",
+    "look_raised": "확인필요로 올림"
   },
   "error": {
     "nothing": "먼저 글을 적어 주세요.",
@@ -1078,5 +1083,12 @@
     "pair_amount": "금액이 같아요.",
     "pair_vendor": "거래처 이름이 있어요.",
     "look_again": "용도와 세목을 한 번 더 살펴보세요."
+  },
+  "widget": {
+    "title": "보조금 사용가능액",
+    "first": "플러그인을 열어 사업을 더해 주세요",
+    "none": "사업 없음",
+    "need": "확인필요 {n}건",
+    "of": "{amount} 중"
   }
 }

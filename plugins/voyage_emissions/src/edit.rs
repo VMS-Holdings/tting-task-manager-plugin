@@ -3,7 +3,7 @@ use crate::book::Book;
 use crate::checks;
 use crate::model::{self, Fuel};
 use crate::parse;
-use crate::ports::{Port, REGIONS};
+use crate::ports::{Port, REGIONS, plain};
 use crate::rpc::{Out, Rpc, s, user};
 use crate::sample::remove_ship;
 use crate::store::{self, Journal, Offhire, Party, Report, Ship, Use};
@@ -735,7 +735,10 @@ pub fn fuel_save(c: &Connection, a: &Value) -> Rpc {
         return Ok(json!({ "ok": true, "id": f.id, "rev": f.rev + 1, "undo": j.close(c)? }));
     }
     let name = w.name("name", &v["name"]);
-    if all.iter().any(|f| f.id != id && crate::ports::plain(&f.name) == crate::ports::plain(&name)) {
+    let is = |x: &str| plain(x) == plain(&name);
+    // Its built-in fuels also go by their ids and by each half of "MGO/MDO". A name kept from an older version stays allowed.
+    let like_built_in = |f: &Fuel| !f.own && (is(&f.id) || f.name.split('/').any(is)) && was.is_none_or(|w| !is(&w.name));
+    if all.iter().any(|f| f.id != id && (is(&f.name) || like_built_in(f))) {
         w.add("name", "taken");
     }
     let class = w.pick("class", &v["class"], &["fossil", "bio", "synth"]);

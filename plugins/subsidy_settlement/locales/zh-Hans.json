@@ -500,7 +500,12 @@
     "expenses": "支出",
     "files": "文件",
     "forever": "无法恢复",
-    "warning": "注意"
+    "warning": "注意",
+    "mark_look": "判断 AI 指出的内容",
+    "clear_import": "清空批量录入表",
+    "look_open": "未判断",
+    "look_fine": "没有问题",
+    "look_raised": "列入待核实"
   },
   "error": {
     "nothing": "请先输入文字。",
@@ -1078,5 +1083,12 @@
     "pair_amount": "金额相同。",
     "pair_vendor": "文件中有收款方名称。",
     "look_again": "请再看一下用途和明细科目。"
+  },
+  "widget": {
+    "title": "补助金可用金额",
+    "first": "打开插件添加项目",
+    "none": "没有项目",
+    "need": "待核实 {n} 项",
+    "of": "共 {amount}"
   }
 }

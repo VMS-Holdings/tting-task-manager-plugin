@@ -56,7 +56,8 @@ function todoCard(todo) {
     GAPS.failed && !GAPS.asking && h('p', { class: 'failed', role: 'status' }, t('gaps.ask_fail')),
     h('ol', { class: 'todo' }, seen.map((r, i) => {
       const [label, run] = act(r) || []
-      return h('li', {}, h('span', { class: 'no' }, comma(i + 1)), h('span', { class: 'what' }, r.text ? [r.text, r.member?.same_name && h('span', { class: 'hint' }, ` ${r.member.name} · ${tellApart(r.member)}`)] : [h('b', {}, r.member?.name), ' ', (r.member?.phone4 || r.member?.same_name) && h('span', { class: 'hint' }, `${tellApart(r.member)} `), r.next && nextText(r.next)]), label && btn(label, run, 'small', { id: `todo-${i}` }))
+      const key = r.deposit_id != null ? `d${r.deposit_id}` : r.member ? `m${r.member.id}` : i
+      return h('li', { 'data-id': key }, h('span', { class: 'no' }, comma(i + 1)), h('span', { class: 'what' }, r.text ? [r.text, r.member?.same_name && h('span', { class: 'hint' }, ` ${r.member.name} · ${tellApart(r.member)}`)] : [h('b', {}, r.member?.name), ' ', (r.member?.phone4 || r.member?.same_name) && h('span', { class: 'hint' }, `${tellApart(r.member)} `), r.next && nextText(r.next)]), label && btn(label, run, 'small', { id: `todo-${key}` }))
     })),
     rows.length > TODO_FIRST && link(GAPS.more ? t('common.shut') : `${t('common.more')} (${comma(rows.length - TODO_FIRST)})`, () => { GAPS.more = !GAPS.more; redraw() }, { id: 'todo-more', class: 'link moreof', 'aria-expanded': String(GAPS.more) }))
 }

@@ -1,0 +1,35 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --made: #0c6b66; --made-bar: #2f9d96; --run: #cb3d00; }
+[data-theme="dark"] { --made: #7fd6cd; --made-bar: #3fa39c; --run: #e07850; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 19px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; transition: background-color .15s; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--run); outline-offset: -2px; }
+ul { list-style: none; margin: 0; padding: 0; }
+small { font-size: 12px; line-height: 16px; color: var(--ink2); }
+#widget { height: 100%; }
+.card { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 100%; height: 100%; padding: 4px 12px 8px; border-radius: 8px; }
+.title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.title.l2 { -webkit-line-clamp: 2; }
+.from { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writing .from { margin-top: -5px; }
+.writing .title { font-weight: 600; }
+@media (min-height: 140px) { .writing .title { -webkit-line-clamp: 3; } }
+.facts { display: flex; justify-content: space-between; gap: 8px; color: var(--made); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.facts > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.facts .time { color: var(--ink); font-variant-numeric: tabular-nums; }
+.runs { color: var(--run); }
+.bar { display: block; flex: none; height: 4px; border-radius: 2px; background: var(--muted); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--made-bar); }
+.small { gap: 3px; }
+.small b { font-size: 16px; line-height: 22px; letter-spacing: -.01em; white-space: nowrap; }
+.small b.words { font-size: 14px; line-height: 18px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.small .bar { margin-top: 4px; }
+.empty { align-items: center; text-align: center; color: var(--ink2); font-size: 13px; }
+.next { display: flex; flex-direction: column; height: 100%; }
+.next ul { flex: 1; min-height: 0; overflow: hidden; }
+.next .card { flex: 1; height: auto; min-height: 0; }
+.idea { display: block; width: 100%; padding: 6px 12px; border-radius: 8px; font-weight: 500; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; height: 34px; padding: 0 12px; border-radius: 0 0 8px 8px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

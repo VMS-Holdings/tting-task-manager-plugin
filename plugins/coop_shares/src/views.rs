@@ -172,8 +172,8 @@ impl<'a> View<'a> {
         let at = day_of(at, self.today)?;
         let book = self.standing(&at);
         let s = book.get(id);
-        let (_, all, _) = book.totals();
-        let over = self.data.currency() == "KRW" && all > 0 && s.shares * 100 > all * 30;
+        // The screen warns of a limit in Korean law.
+        let pct = book.over_thirty(id).filter(|_| self.data.currency() == "KRW");
         let mut held = 0;
         let changes: Vec<Value> = self
             .data
@@ -203,9 +203,13 @@ impl<'a> View<'a> {
         let mut fees: Vec<Value> = by_hand.chain(by_bank).collect();
         fees.sort_by(|a, b| b["date"].as_str().cmp(&a["date"].as_str()));
         Ok(json!({
-            "member": self.member(m, &book, &self.held_for(&at)), "pct": over.then(|| (s.shares * 100 + all - 1) / all), "stake": s.closed - s.paid,
+            "member": self.member(m, &book, &self.held_for(&at)), "pct": pct, "stake": s.closed - s.paid,
             "changes": changes, "first": first, "deposits": deposits, "refunds": self.refunds_of(|r| r.member == id), "fees": fees, "log": log
         }))
+    }
+
+    pub fn over_thirty(&self, id: i64, at: &str) -> Out<Option<i64>> {
+        Ok(self.standing(&day_of(at, self.today)?).over_thirty(id))
     }
 
     // ---------- deposits ----------

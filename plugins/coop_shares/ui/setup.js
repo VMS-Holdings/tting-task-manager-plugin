@@ -30,11 +30,11 @@ SCREENS.first = {
     const now = formNow()
     return h('div', { class: 'first' }, artFirst(), h('h1', {}, t('first.title')), h('p', { class: 'lead' }, t('first.lead')),
       kindPick(now), unitFields(now),
-      h('div', { class: 'starts' }, btn([form.busy === 'start' && spin(), t('first.start')], start, 'go', { id: 'start', disabled: !!form.busy }),
+      h('div', { class: 'starts' }, btn([form.busy === 'start' && spin(), t('first.start')], begin, 'go', { id: 'start', disabled: !!form.busy }),
         S.can_sample && btn([form.busy === 'sample' && spin(), t('first.sample')], loadSample, 'line', { id: 'load-sample', disabled: !!form.busy })))
   },
 }
-async function start() {
+async function begin() {
   const now = formNow()
   form.wrong = unitWrong(now)
   if (form.wrong) { redraw(); return byId('unit').focus() }

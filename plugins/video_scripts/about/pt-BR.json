@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "De um título ao roteiro pronto para gravar"
+  },
+  "screens": {
+    "ideas": {
+      "title": "Tudo o que você quer gravar em um só lugar",
+      "body": "As ideias que você anota e as que a IA sugere viram cartões. Abra um, ajuste o título e comece o roteiro."
+    },
+    "script": {
+      "title": "Peça ajuste só na frase que escolher",
+      "body": "A IA mostra a versão dela ao lado do seu texto atual. Ela só entra no roteiro quando você clica em “Substituir”, e o texto anterior continua guardado."
+    },
+    "swipe": {
+      "title": "Decida uma ideia de cada vez",
+      "body": "Escolha as que quer gravar e descarte as outras. Errou? É só desfazer."
+    }
+  },
+  "good": {
+    "next": {
+      "title": "Quando você não sabe o que gravar",
+      "body": "Descreva o canal ou o que procura e a IA sugere ideias. Ela também pode se inspirar nos títulos recentes de um canal que você acompanha. Ela não procura os vídeos de sucesso no YouTube inteiro."
+    },
+    "facts": {
+      "title": "Quando dá medo de errar um fato",
+      "body": "Anexe textos, arquivos, páginas da web ou artigos da Wikipédia e a IA escreve com base neles. Números que não estão nas fontes nem nas suas respostas ficam marcados. As transcrições de vídeo é você quem cola."
+    },
+    "self": {
+      "title": "Quando você prefere escrever sem IA",
+      "body": "Mesmo que a IA não responda, dá para escrever tudo por conta própria, da ideia ao roteiro, e exportar. O plugin não cria miniaturas nem vídeos e não publica nada."
+    }
+  },
+  "steps": {
+    "title": {
+      "title": "Escreva um título e clique em “Escrever roteiro”",
+      "body": "Você também pode partir de uma ideia já anotada: o título e o tema vão junto."
+    },
+    "outline": {
+      "title": "Monte a estrutura do vídeo com “Criar esboço”",
+      "body": "Cada subtítulo mostra o tempo estimado. Confira o esboço, corrija e depois peça o roteiro à IA ou escreva você."
+    },
+    "prompter": {
+      "title": "Clique em “Teleprompter” para ver o roteiro em letras grandes",
+      "body": "Corrija as frases que soam estranhas e leia com letra grande. O teleprompter só abre dentro desta janela, então aumente o tamanho dela."
+    }
+  },
+  "flow": {
+    "from": {
+      "own": {
+        "title": "Um título e o que você conta do canal",
+        "body": "Se você usar a IA, a descrição do canal, o seu texto e as fontes anexadas vão para o modelo"
+      },
+      "public": {
+        "title": "Material público que você escolhe",
+        "body": "Lê as páginas da web que você indicar e a lista pública de vídeos do canal. À Wikipédia só vão os termos de busca"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Sugerir ideias e títulos"
+      },
+      "write": {
+        "title": "Escrever e ajustar o esboço e o roteiro"
+      },
+      "count": {
+        "title": "Calcular o tempo de leitura"
+      }
+    },
+    "to": {
+      "script": {
+        "title": "Um roteiro para ler na gravação",
+        "body": "Copie ou baixe em Word ou PDF. Ele fica salvo neste computador"
+      },
+      "prompter": {
+        "title": "Teleprompter",
+        "body": "Letras grandes que ocupam a janela do plugin"
+      }
+    }
+  }
+}

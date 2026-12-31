@@ -85,8 +85,8 @@ function recordDialog({ title, f, ver = null, fields, body, check, send, read, a
   async function trouble(e) {
     const key = errorKey(e)
     if (key === 'error.gone') { const anew = ver == null ? null : await add?.(); warn(() => goneNote(anew)); return false }
-    if (at[key]) { heard[at[key]] = e; form.wrong[at[key]] = errorText(e); point(); return false }
-    if (key !== 'error.changed') { warn(() => h('p', { class: 'wrong', role: 'alert' }, errorText(e))); return false }
+    if (at[key]) { heard[at[key]] = e; form.wrong[at[key]] = failText(e); point(); return false }
+    if (key !== 'error.changed') { warn(() => h('p', { class: 'wrong', role: 'alert' }, failText(e))); return false }
     let now
     try { now = await read() } catch (e2) { return trouble(e2) }
     // Fields I did not touch follow what is saved now.
@@ -101,7 +101,7 @@ function recordDialog({ title, f, ver = null, fields, body, check, send, read, a
     return false
   }
   const d = dialog({ title, body: () => body(form), save: ['common.save', save], dirty: () => fields().filter(([k]) => f[k] !== form.was[k]).map(([, label]) => label),
-    again: () => { const now = check(form); for (const k of Object.keys(form.wrong)) form.wrong[k] = heard[k] ? errorText(heard[k]) : now[k] || form.wrong[k]; again() } })
+    again: () => { const now = check(form); for (const k of Object.keys(form.wrong)) form.wrong[k] = heard[k] ? failText(heard[k]) : now[k] || form.wrong[k]; again() } })
   // Pressing beside a field keeps the keys (Esc, Tab) in the dialog.
   d.el.querySelector('.dialog').tabIndex = -1
   if (focus) byId(idOf(focus))?.focus()
@@ -128,7 +128,7 @@ function openMember(member = null, start = {}) {
     const rows = name ? (await call('members.find', { q: f.name.trim() }).catch(() => ({ rows: [] }))).rows : []
     if (mine !== turn) return
     const n = rows.filter((m) => m.id !== id && plainName(m.name) === name).length
-    put(same, n > 0 && t('members.same_name', { n }))
+    fill(same, n > 0 && t('members.same_name', { n }))
   }
   const form = recordDialog({
     title: () => t(member ? 'members.edit' : 'members.add'), f, ver: member?.ver, fields: memberFields, focus: 'name', again: look,
@@ -153,7 +153,7 @@ function openMember(member = null, start = {}) {
 /** Shares with their amount beside, as they are typed. `then` runs at every key. */
 function sharesField(x, label, then = () => {}) {
   const sum = h('b', { class: 'num', id: 'v-worth', 'aria-live': 'polite' }, worth(x.f.shares))
-  const input = x.text('shares', { class: 'num', inputmode: 'numeric', maxlength: 11, oninput: (e) => { x.set('shares', e.target.value); put(sum, worth(x.f.shares)); then() } })
+  const input = x.text('shares', { class: 'num', inputmode: 'numeric', maxlength: 11, oninput: (e) => { x.set('shares', e.target.value); fill(sum, worth(x.f.shares)); then() } })
   return x.field('shares', label, h('div', { class: 'worth' }, input, sum), { need: true })
 }
 async function deleteMember(m) {

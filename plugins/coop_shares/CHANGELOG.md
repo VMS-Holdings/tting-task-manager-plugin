@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- A widget for the desktop of tting-os: deposits on hold, members with a difference and the share capital. In its smallest size it shows the deposits on hold.
+- The assistant has one tool for each kind of record: members, share changes, deposits, refunds, fees, settings and the sample. It still asks you before it links a held deposit, deletes something or changes the settings.
+- The assistant can read what moved in a period, who joined over time, and what part of all shares a member holds.
+- What you saved with an earlier version stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

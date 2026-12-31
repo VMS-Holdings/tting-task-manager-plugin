@@ -1,8 +1,12 @@
 {
   "id": "design_bom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "manifestVersion": 1,
-  "harness": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -25,7 +29,23 @@
     "window": {
       "width": 1200,
       "height": 780
-    }
+    },
+    "widgets": [
+      {
+        "id": "todo",
+        "title": "$t:widget.todo",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      },
+      {
+        "id": "soon",
+        "title": "$t:home.soon",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
   },
   "slots": [],
   "settings": [
@@ -52,7 +72,7 @@
         "id": "inventory",
         "range": "^0.1",
         "methods": [
-          "share.items"
+          "inventory_own_items"
         ]
       },
       {
@@ -81,8 +101,8 @@
   ],
   "provides": [
     {
-      "method": "share.dates",
-      "about": "Days that matter between `from` and `to` (YYYY-MM-DD, both counted), without samples. `dates`, the earliest first, at most 500: id, kind (new_version: first day of a new version; old_version_ends: last day of the old one; lot_due: a lot not finished; reply_due: a supplier has not confirmed yet), date, title (part number and version, or the lot number). `more`: there are others. No supplier or drawing names."
+      "method": "design_bom_dates",
+      "about": "Days that matter between `from` and `to` (YYYY-MM-DD, both counted, both needed), without samples. In `result`: `dates`, the earliest first, at most 500: id, kind (new_version: first day of a new version; old_version_ends: last day of the old one; lot_due: a lot not finished; reply_due: a supplier has not confirmed yet), date, title (part number and version, or the lot number). `more`: there are others. No supplier or drawing names."
     }
   ]
 }

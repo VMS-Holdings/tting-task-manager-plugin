@@ -97,7 +97,7 @@ pub struct App {
     this: Weak<App>,
 }
 
-pub const METHODS: [&str; 76] = ["state", "rev", "sample.load", "sample.clear", "ai_notice.seen", "expense.save", "expense.preview", "expense.split", "expense.bulk", "expense.trash", "expense.restore", "expense.purge", "expense.pair", "expense.suggest", "rate.get", "receipt.add", "receipt.sample", "receipt.answer", "receipt.again", "receipt.drop", "receipt.attach", "receipt.detach", "file.put", "file.get", "file.thumb", "file.save", "table.read", "table.columns", "table.check", "table.save", "line.convert", "line.delete", "report.create", "report.get", "report.save", "report.put", "report.take", "report.delete", "report.check", "report.submit", "report.recall", "report.reopen", "report.approve", "report.return", "report.comment", "report.attach", "report.detach", "review.rules", "review.run", "review.fine", "usage", "category.save", "category.order", "category.delete", "category.csv", "category.csv_read", "category.csv_save", "policy.save", "policy.read", "policy.apply", "rule.save", "rule.delete", "person.save", "person.delete", "wallet.save", "wallet.delete", "field.save", "field.delete", "field.order", "form.save", "form.delete", "settings.save", "journal", "export", "export.done", "pdf.make"];
+pub const METHODS: [&str; 77] = ["state", "overview", "rev", "sample.load", "sample.clear", "ai_notice.seen", "expense.save", "expense.preview", "expense.split", "expense.bulk", "expense.trash", "expense.restore", "expense.purge", "expense.pair", "expense.suggest", "rate.get", "receipt.add", "receipt.sample", "receipt.answer", "receipt.again", "receipt.drop", "receipt.attach", "receipt.detach", "file.put", "file.get", "file.thumb", "file.save", "table.read", "table.columns", "table.check", "table.save", "line.convert", "line.delete", "report.create", "report.get", "report.save", "report.put", "report.take", "report.delete", "report.check", "report.submit", "report.recall", "report.reopen", "report.approve", "report.return", "report.comment", "report.attach", "report.detach", "review.rules", "review.run", "review.fine", "usage", "category.save", "category.order", "category.delete", "category.csv", "category.csv_read", "category.csv_save", "policy.save", "policy.read", "policy.apply", "rule.save", "rule.delete", "person.save", "person.delete", "wallet.save", "wallet.delete", "field.save", "field.delete", "field.order", "form.save", "form.delete", "settings.save", "journal", "export", "export.done", "pdf.make"];
 
 impl App {
     pub fn new(host: Host) -> Arc<Self> {
@@ -175,7 +175,11 @@ impl App {
         self.later(|app| {
             let _ = app.act("rule", |a| receipts::tidy(a).map(|()| Value::Null));
         });
-        Ok(json!({ "methods": METHODS.to_vec(), "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        for (k, v) in [("methods", json!(METHODS.to_vec())), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            told[k] = v;
+        }
+        Ok(told)
     }
 
     /// Reads without holding anyone up.
@@ -283,7 +287,8 @@ impl App {
                 self.holidays(&state);
                 Ok(state)
             }
-            "rev" => self.read(|a| Ok(json!({ "rev": db::rev(a.c)? }))),
+            "overview" => self.read(state::overview),
+            "rev" => self.read(|a| Ok(json!({ "rev": db::rev(a.c)?, "today": a.today }))),
             "sample.load" => {
                 sample::before(self)?;
                 write(sample::load)
@@ -305,7 +310,7 @@ impl App {
             "rate.get" => rates::get(self, args),
             "receipt.add" => receipts::add(self, args),
             "receipt.sample" => receipts::sample(self, args),
-            "receipt.answer" => receipts::answer(self, args),
+            "receipt.answer" => receipts::answer(self, who, args),
             "receipt.again" => receipts::again(self, args),
             "receipt.drop" => write(receipts::forget),
             "receipt.attach" => receipts::attach(self, args),

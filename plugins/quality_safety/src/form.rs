@@ -8,9 +8,9 @@ const ITEMS_MAX: usize = 200;
 const ASK_MAX: usize = 500;
 const HELP_MAX: usize = 1000;
 /// Questions shown by an answer, inside questions shown by an answer.
-const DEPTH_MAX: usize = 3;
-const TYPES: &[&str] = &["choice", "multi", "check", "text", "number", "slider", "date", "signature", "photo", "measure"];
-const COLORS: &[&str] = &["green", "red", "blue", "yellow", "gray"];
+pub const DEPTH_MAX: usize = 3;
+pub const TYPES: &[&str] = &["choice", "multi", "check", "text", "number", "slider", "date", "signature", "photo", "measure"];
+pub const COLORS: &[&str] = &["green", "red", "blue", "yellow", "gray"];
 /// The limits of a measurement from low to high, and the text that names each.
 const LIMITS: [(&str, &str); 5] = [("min", "field.min"), ("low", "field.low"), ("target", "field.goal"), ("high", "field.high"), ("max", "field.max")];
 

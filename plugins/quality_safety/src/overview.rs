@@ -13,6 +13,7 @@ const LIVE: [&str; 4] = ["working", "paused", "expired", "returned"];
 /// A pause longer than this means the app was off.
 const AWAY: i64 = 5 * MINUTE;
 const LAST_LOOK: &str = "last_look";
+const NOTHING_YET: &str = "SELECT NOT EXISTS (SELECT 1 FROM records WHERE kind <> 'person')";
 
 fn rows(cx: &Cx, kind: &str, f: Value) -> Out<Vec<Value>> {
     let page = app::with(cx, "list", &json!({ "kind": kind, "f": f, "limit": 5000 }))?;
@@ -119,13 +120,34 @@ fn tiles(cx: &Cx, days: i64) -> Rpc {
     Ok(json!({ "pass": { "pct": percent(clean, finished), "n": clean, "of": finished }, "handled": { "pct": percent(handled, flags), "n": handled, "of": flags }, "permits": live, "late": late }))
 }
 
+fn jobs_now(cx: &Cx) -> Out<Vec<Value>> {
+    let day = clock::iso(cx.today());
+    let on_now = |r: &Value| r["day"] == day.as_str() && r["status"] != "cancelled" || r["status"] == "working" || r["status"] == "stopped";
+    Ok(rows(cx, "job", json!({}))?.into_iter().filter(on_now).collect())
+}
+
+/// What the widgets show: no names of people and nothing that was written about a problem, since anyone beside the screen reads along.
+fn glance(cx: &Cx) -> Rpc {
+    let todo: Vec<Value> = todo(cx)?.into_iter().map(|t| json!({ "why": t.row["why"], "hot": t.hot, "go": { "kind": t.row["go"]["kind"], "id": t.row["go"]["id"] } })).collect();
+    let own = counted(cx)?;
+    let live = |r: &Value| (!own || r["sample"] != true) && r["status"].as_str().is_some_and(|x| LIVE.contains(&x));
+    let mut permits: Vec<Value> = rows(cx, "permit", json!({}))?.into_iter().filter(live).collect();
+    let turn = |r: &Value| match r["status"].as_str() { Some("expired") => 0, Some("returned") => 2, _ => 1 };
+    permits.sort_by_key(|r| (turn(r), r["end"].as_i64()));
+    let permits: Vec<Value> = permits.iter().map(|r| pick(r, &["id", "no", "type", "zone", "place", "status", "end", "left_ms", "soon", "reading_late"])).collect();
+    let jobs: Vec<Value> = jobs_now(cx)?.iter().map(|r| pick(r, &["id", "title", "status", "stages"])).collect();
+    let empty = db::count(cx.c, NOTHING_YET, [])? > 0;
+    Ok(json!({ "rev": db::rev(cx.c)?, "today": clock::iso(cx.today()), "now": cx.now, "empty": empty, "todo": todo, "permits": permits, "jobs": jobs }))
+}
+
+fn pick(r: &Value, keys: &[&str]) -> Value {
+    Value::Object(keys.iter().map(|k| (k.to_string(), r[*k].clone())).collect())
+}
+
 fn today(cx: &Cx, args: &Value) -> Rpc {
     let days = args["days"].as_i64().filter(|d| [7, 30, 90].contains(d)).unwrap_or(30);
-    let day = clock::iso(cx.today());
-    let pick = |r: &Value, keys: &[&str]| Value::Object(keys.iter().map(|k| (k.to_string(), r[*k].clone())).collect());
     let open: Vec<Value> = rows(cx, "inspection", json!({ "status": "open" }))?.iter().map(|r| pick(r, &["id", "title", "place", "done", "total", "sample"])).collect();
-    let on_now = |r: &&Value| r["day"] == day.as_str() && r["status"] != "cancelled" || r["status"] == "working" || r["status"] == "stopped";
-    let jobs: Vec<Value> = rows(cx, "job", json!({}))?.iter().filter(on_now).map(|r| pick(r, &["id", "title", "place", "status", "stages", "sample"])).collect();
+    let jobs: Vec<Value> = jobs_now(cx)?.iter().map(|r| pick(r, &["id", "title", "place", "status", "stages", "sample"])).collect();
     Ok(json!({ "tiles": tiles(cx, days)?, "todo": todo(cx)?.into_iter().map(|t| t.row).collect::<Vec<_>>(), "open": open, "jobs": jobs }))
 }
 
@@ -154,7 +176,7 @@ fn state(cx: &Cx) -> Rpc {
     let registers: Vec<Value> = store::all(c, "register")?.iter().map(|r| json!({ "id": r.id, "title": r.title, "archived": r.archived, "sample": r.sample })).collect();
     let prefs = store::prefs(c)?;
     let sample = db::count(c, "SELECT EXISTS (SELECT 1 FROM records WHERE sample = 1)", [])? > 0;
-    let empty = db::count(c, "SELECT NOT EXISTS (SELECT 1 FROM records WHERE kind <> 'person')", [])? > 0;
+    let empty = db::count(c, NOTHING_YET, [])? > 0;
     Ok(json!({ "rev": db::rev(c)?, "today": clock::iso(cx.today()), "now": cx.now, "me": prefs["me"], "people": people, "places": used("place"), "equipment": used("equipment"),
         "labels": labels, "categories": used("category"), "zones": used("zone"), "crews": used("team"), "checklists": checklists, "registers": registers, "sample": sample, "empty": empty,
         "nav": nav, "types": permits::types(cx)?, "levels": prefs::levels(cx)?, "prefs": prefs, "lines": [] }))
@@ -164,6 +186,7 @@ pub fn call(cx: &Cx, method: &str, args: &Value) -> Rpc {
     match method {
         "state" => state(cx),
         "today" => today(cx, args),
+        "glance" => glance(cx),
         _ => Err(not_found(method)),
     }
 }

@@ -673,7 +673,9 @@
     "put_back": "Fiches remises à l’état antérieur",
     "undo_note": "Ce qui a été modifié depuis reste tel quel.",
     "export": "Exporter vers un fichier",
-    "export_note": "Un fichier contenant des données clients est créé dans Téléchargements."
+    "export_note": "Un fichier contenant des données clients est créé dans Téléchargements.",
+    "save_file": "Télécharger un fichier",
+    "save_file_note": "Une copie du fichier va dans le dossier des téléchargements."
   },
   "view": {
     "all": "Tout",
@@ -914,7 +916,8 @@
     "move_to": "Étape de destination",
     "move_now": "Déplacer",
     "in_trash": "{n, plural, one {Il reste # affaire dans la corbeille : {name}} many {Il reste # d’affaires dans la corbeille : {name}} other {Il reste # affaires dans la corbeille : {name}}}",
-    "blocked": "{n, plural, one {Suppression impossible, # affaire s’y trouve : {name}} many {Suppression impossible, # d’affaires s’y trouvent : {name}} other {Suppression impossible, # affaires s’y trouvent : {name}}}"
+    "blocked": "{n, plural, one {Suppression impossible, # affaire s’y trouve : {name}} many {Suppression impossible, # d’affaires s’y trouvent : {name}} other {Suppression impossible, # affaires s’y trouvent : {name}}}",
+    "changed": "Les étapes ont changé entre-temps"
   },
   "record": {
     "info": "Infos",
@@ -1475,5 +1478,12 @@
     "no_way_back": "Une fois fusionnées, les fiches ne peuvent plus être séparées",
     "sure": "Fusionner {drop} dans {keep} ?",
     "merged": "Fiches fusionnées"
+  },
+  "widget": {
+    "tasks": "Prochaines tâches",
+    "deals": "Affaires en cours",
+    "urgent": "tâches jusqu’à aujourd’hui",
+    "no_open": "Aucune affaire en cours pour le moment",
+    "stuck": "{n, plural, one {# affaire au point mort} many {# d’affaires au point mort} other {# affaires au point mort}}"
   }
 }

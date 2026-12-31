@@ -270,7 +270,12 @@
     "deleted": "Subscription deleted",
     "leave_title": "Close without saving?",
     "leave_body": "Your changes will be lost.",
-    "leave": "Close"
+    "leave": "Close",
+    "clash": "Changed elsewhere in the meantime: {now}. Saving keeps what you entered here",
+    "gone": "This subscription was deleted in the meantime.",
+    "none": "empty",
+    "on": "on",
+    "off": "off"
   },
   "rates": {
     "title": "Currency and rates",
@@ -281,7 +286,8 @@
     "clear_title": "Change the main currency?",
     "clear_body": "The rates you entered will be cleared.",
     "clear": "Change",
-    "saved": "Rates saved"
+    "saved": "Rates saved",
+    "moved": "The main currency was changed in the meantime. Enter the rates again."
   },
   "sample": {
     "on": "You are looking at sample data. Subscriptions you add are counted together with it",
@@ -369,5 +375,10 @@
     "storage": "Could not save on this computer. Please try again.",
     "failed": "That did not work. Please try again.",
     "retry": "Try again"
+  },
+  "widget": {
+    "month": "Subscriptions a month",
+    "next": "Next payments",
+    "empty": "No subscriptions yet. Press here to paste a card statement."
   }
 }

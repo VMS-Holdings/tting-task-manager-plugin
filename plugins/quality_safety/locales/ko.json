@@ -955,7 +955,9 @@
     "start": "작업 시작",
     "finish": "작업 종료",
     "release": "멈춤 지점 풀기",
+    "cancel_job": "작업 취소",
     "send_back": "점검 돌려보내기",
+    "reopen": "점검 다시 열기",
     "delete_inspections": "점검 삭제",
     "delete_checklists": "체크리스트 삭제",
     "delete_risks": "위험 초안 삭제",
@@ -1051,6 +1053,15 @@
     "go_on": "이어서 점검",
     "jobs": "오늘 작업",
     "jobs_none": "오늘 잡힌 작업이 없어요"
+  },
+  "widget": {
+    "first": "멈춘 작업, 시간이 끝난 허가, 기한 지난 조치가 생기면 여기에 보여요",
+    "permits_none": "지금 살아 있는 허가가 없어요. 발급하면 끝나는 시각이 보여요",
+    "job_stopped": "멈춘 작업",
+    "permit_expired": "시간이 끝난 허가",
+    "reading_late": "측정이 늦은 허가",
+    "approval": "승인을 기다리는 점검",
+    "review": "검토할 위험"
   },
   "inspect": {
     "start": "점검 시작",

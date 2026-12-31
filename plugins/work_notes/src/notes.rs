@@ -106,6 +106,12 @@ impl Book {
         Ok(Book { today, notes, tasks: db::all(c, &sql, [], read_task)? })
     }
 
+    /// The same of what is in the trash, the last one thrown away first.
+    pub fn of_trash(c: &Connection, today: NaiveDate) -> Out<Book> {
+        let sql = format!("SELECT {TASKS} FROM tasks WHERE note_id IN (SELECT id FROM notes WHERE trashed_on IS NOT NULL) ORDER BY id");
+        Ok(Book { today, notes: trashed(c)?, tasks: db::all(c, &sql, [], read_task)? })
+    }
+
     pub fn note(&self, id: Option<i64>) -> Option<&Note> {
         self.notes.iter().find(|n| Some(n.id) == id)
     }
@@ -346,6 +352,26 @@ pub fn check_task(v: &Value, was: Option<&Task>) -> Out<Task> {
     Ok(t)
 }
 
+/// What to write when the person changed what they had `seen` and it is `now` something else. Of a list, only the names they
+/// added or removed change. Any other field takes their value, and the one it replaces is given back, to be told.
+pub fn settle(set: &Value, seen: &Value, now: &Value) -> (Value, Value) {
+    let (mut out, mut theirs) = (set.clone(), json!({}));
+    for (k, new) in set.as_object().into_iter().flatten() {
+        let (Some(seen), now) = (seen.get(k), &now[k]) else { continue };
+        if seen == now || new == now {
+            continue;
+        }
+        if let (Some(new), Some(seen), Some(now)) = (new.as_array(), seen.as_array(), now.as_array()) {
+            let has = |of: &[Value], x: &Value| of.iter().any(|o| o.as_str().map(str::to_lowercase) == x.as_str().map(str::to_lowercase));
+            let kept = now.iter().filter(|x| !has(seen, x) || has(new, x));
+            out[k] = kept.chain(new.iter().filter(|x| !has(seen, x) && !has(now, x))).cloned().collect();
+        } else {
+            theirs[k] = now.clone();
+        }
+    }
+    (out, theirs)
+}
+
 // ---------- writing, inside the caller's transaction ----------
 
 pub fn batch() -> String {
@@ -536,8 +562,16 @@ pub fn restore_tasks(c: &Connection, removed: &[Value]) -> Out<Vec<i64>> {
     Ok(back)
 }
 
-pub fn undo(c: &Connection, batch: &str) -> Out<usize> {
-    let n = c.execute("DELETE FROM tasks WHERE batch = ?1", [batch])? + c.execute("DELETE FROM notes WHERE batch = ?1", [batch])?;
+/// Removes what was saved at one time. A note someone wrote in since goes to the trash, and such a task stays.
+pub fn undo(c: &Connection, batch: &str, today: NaiveDate) -> Out<usize> {
+    let sql = "SELECT id FROM notes n WHERE batch = ?1 AND (updated_at > created_at OR EXISTS (SELECT 1 FROM tasks t WHERE t.note_id = n.id AND (t.batch <> ?1 OR t.updated_at > t.created_at)))";
+    let touched: Vec<i64> = db::all(c, sql, [batch], |r| r.get(0))?;
+    trash(c, &touched, today)?;
+    for id in &touched {
+        c.execute("UPDATE tasks SET batch = '' WHERE note_id = ?1", [id])?;
+        c.execute("UPDATE notes SET batch = '' WHERE id = ?1", [id])?;
+    }
+    let n = c.execute("DELETE FROM tasks WHERE batch = ?1 AND updated_at = created_at", [batch])? + c.execute("DELETE FROM notes WHERE batch = ?1", [batch])?;
     drop_sources(c)?;
     db::bump(c)?;
     Ok(n)

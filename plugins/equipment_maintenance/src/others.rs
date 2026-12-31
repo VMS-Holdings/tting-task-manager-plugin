@@ -2,14 +2,15 @@
 use crate::app;
 use crate::common::{Cx, DAY, HOUR, QTY, day, day_of, id, local, moment, plus, prefs, start_of};
 use chrono::Datelike;
-use plugin_kit::rpc::{Out, Rpc, s, user};
+use plugin_kit::rpc::{Out, Rpc, s};
+use plugin_kit::tools::tell;
 use plugin_kit::rusqlite::params;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{App, db, now_ms};
 use std::collections::HashSet;
 
 const STAFF: (&str, &str) = ("hr_records", "share.staff");
-const STOCK: (&str, &str) = ("inventory", "share.stock");
+const STOCK: (&str, &str) = ("inventory", "inventory_on_day");
 /// The words the app refuses with when the plugin cannot be asked at all, and what a process without an app says. A plugin that was
 /// only stopped and one that was removed are both "not running" to the app: then the last answer stands in for a while.
 const NOT_THERE: [&str; 5] = ["is not installed", "requires.plugins", "is not in range", "does not provide", "not in the app"];
@@ -24,7 +25,9 @@ fn key(id: &Value) -> String {
 /// The answer, or the last one with its date when none came in time. None when the plugin is not there.
 fn asked(app: &App, (plugin, method): (&str, &str), list: &str, args: Value) -> Out<Option<(Value, i64, bool)>> {
     let key = format!("others.{plugin}");
-    let answer = app.host.plugin(plugin, method, args).and_then(|v| if v[list].is_array() { Ok(v) } else { Err(format!("{method} gave no {list}")) });
+    // A tool answers with the data in `result`, a call from before that with the data alone.
+    let bare = |mut v: Value| if v["result"].is_object() { v["result"].take() } else { v };
+    let answer = app.host.plugin(plugin, method, args).map(bare).and_then(|v| if v[list].is_array() { Ok(v) } else { Err(format!("{method} gave no {list}")) });
     match answer {
         Ok(v) => {
             let now = now_ms();
@@ -132,10 +135,10 @@ pub fn take_stock(app: &App, a: &Value) -> Rpc {
 }
 
 // ---------- what this plugin gives ----------
-pub fn share_dates(x: &Cx, a: &Value) -> Rpc {
-    let (Some(from), Some(to)) = (day(&a["from"]), day(&a["to"])) else { return Err(user("error.failed")) };
+pub fn due_dates(x: &Cx, a: &Value) -> Rpc {
+    let (Some(from), Some(to)) = (day(&a["from"]), day(&a["to"])) else { return Err(tell("`from` and `to` must be days as YYYY-MM-DD.")) };
     if to < from || (to - from).num_days() > 365 {
-        return Err(user("error.failed"));
+        return Err(tell("`to` must not be before `from`, and at most 366 days are counted."));
     }
     let sql = "SELECT w.id, w.number, w.title, w.due, w.due_time, a.name FROM works w LEFT JOIN assets a ON a.id = w.asset_id
         WHERE w.deleted IS NULL AND w.sample = 0 AND w.status IN ('open', 'hold', 'doing') AND w.due >= ?1 AND w.due < ?2 ORDER BY w.due, w.id LIMIT ?3";
@@ -149,10 +152,10 @@ pub fn share_dates(x: &Cx, a: &Value) -> Rpc {
     Ok(json!({ "dates": dates, "more": more }))
 }
 
-pub fn share_month_purchases(x: &Cx, a: &Value) -> Rpc {
+pub fn month_purchases(x: &Cx, a: &Value) -> Rpc {
     let month = s(a, "month");
-    let first = day(&json!(format!("{month}-01"))).filter(|_| month.len() == 7).ok_or_else(|| user("error.failed"))?;
-    let next = if first.month() == 12 { first.with_year(first.year() + 1).and_then(|d| d.with_month(1)) } else { first.with_month(first.month() + 1) }.ok_or_else(|| user("error.failed"))?;
+    let first = day(&json!(format!("{month}-01"))).filter(|_| month.len() == 7).ok_or_else(|| tell("`month` must be a month as YYYY-MM."))?;
+    let next = if first.month() == 12 { first.with_year(first.year() + 1).and_then(|d| d.with_month(1)) } else { first.with_month(first.month() + 1) }.ok_or_else(|| tell("`month` must be a month as YYYY-MM."))?;
     let currency = prefs(x)?.currency;
     let (from, to) = (start_of(first), start_of(next));
     let sql = "SELECT i.qty, i.price, r.id FROM receipt_items i JOIN receipts r ON r.id = i.receipt_id JOIN orders o ON o.id = r.order_id WHERE o.sample = 0 AND r.at >= ?1 AND r.at < ?2";

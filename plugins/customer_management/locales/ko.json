@@ -673,7 +673,9 @@
     "put_back": "값을 되돌리는 기록",
     "undo_note": "그 뒤에 고친 것은 그대로 남아요.",
     "export": "파일로 내보내기",
-    "export_note": "고객 정보가 담긴 파일이 다운로드 폴더에 생겨요."
+    "export_note": "고객 정보가 담긴 파일이 다운로드 폴더에 생겨요.",
+    "save_file": "파일 내려받기",
+    "save_file_note": "파일 사본이 다운로드 폴더에 생겨요."
   },
   "view": {
     "all": "전체",
@@ -914,7 +916,8 @@
     "move_to": "옮길 단계",
     "move_now": "지금 옮기기",
     "in_trash": "{n, plural, other {휴지통에 거래 #개가 남아 있어요: {name}}}",
-    "blocked": "{n, plural, other {거래 #개가 있어 지울 수 없어요: {name}}}"
+    "blocked": "{n, plural, other {거래 #개가 있어 지울 수 없어요: {name}}}",
+    "changed": "그사이 단계가 바뀌었어요"
   },
   "record": {
     "info": "정보",
@@ -1475,5 +1478,12 @@
     "no_way_back": "합치면 나눌 수 없어요",
     "sure": "{drop} 기록을 {keep} 기록에 합칠까요?",
     "merged": "합쳤어요"
+  },
+  "widget": {
+    "tasks": "다음 할 일",
+    "deals": "진행 중인 거래",
+    "urgent": "오늘까지 할 일",
+    "no_open": "지금 진행 중인 거래가 없어요",
+    "stuck": "{n, plural, other {오래 멈춘 거래 #개}}"
   }
 }

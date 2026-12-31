@@ -70,6 +70,11 @@ pub struct Filter {
     any: Vec<Vec<Test>>,
 }
 
+/// Whether a condition says enough to narrow anything.
+pub fn is_whole(cx: &Cx, kind: &str, cond: &Value) -> Out<bool> {
+    Ok(Test::read(cx, kind, cond)?.is_some())
+}
+
 impl Filter {
     /// A condition without its value yet is left out. One that no field has is an error.
     pub fn read(cx: &Cx, kind: &str, v: &Value) -> Out<Self> {

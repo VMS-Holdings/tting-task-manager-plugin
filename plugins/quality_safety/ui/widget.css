@@ -1,0 +1,36 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --risk: #ab2622; --risk-soft: #fbe3e1; --warnc: #7a5600; --warnc-soft: #fdf0cc; --run: #1d5f86; }
+[data-theme="dark"] { --risk: #ff9d97; --risk-soft: #421d1b; --warnc: #ecc766; --warnc-soft: #392d10; --run: #8accef; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.sub { color: var(--ink2); }
+.risk { color: var(--risk); }
+.warn { color: var(--warnc); }
+.run { color: var(--run); }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 28px; }
+.name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.value { flex: none; max-width: 64%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.risk.value, .warn.value { font-weight: 600; }
+.count { flex: none; min-width: 24px; padding: 0 7px; border-radius: 9px; text-align: center; }
+.count.risk { background: var(--risk-soft); }
+.count.warn { background: var(--warnc-soft); }
+
+.whole { display: flex; flex-direction: column; align-items: center; justify-content: safe center; height: 100%; text-align: center; }
+.whole > * { flex: none; max-width: 100%; }
+.none span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: var(--ink2); }
+.one strong { font-size: 30px; font-weight: 700; line-height: 36px; }
+.one b { font-weight: 600; }
+.one b, .one .state { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+/* One cell wide. */
+@media (max-width: 199px) {
+  .row { height: auto; min-height: 28px; padding-block: 4px; line-height: 17px; }
+  .row:not(:has(.count)) { display: block; }
+  .name, .value:not(.count) { display: -webkit-box; max-width: none; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; white-space: normal; }
+}

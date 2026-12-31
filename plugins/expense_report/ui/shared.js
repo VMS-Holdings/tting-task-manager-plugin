@@ -1,24 +1,11 @@
-// What more than one screen uses: money and dates, the marks and pills, windows, menus and files.
+// What more than one screen uses: the marks and pills, windows, menus and files.
 /** What is saved (`state` of the server) and what only the screen knows. */
 let S = null
 const U = { tab: 'expenses', active: true, sheet: null, at: null, led: false }
 /** Each tab puts its screen here: { draw(root), leave?() }. */
 const SCREENS = {}
 
-// ---------- money and dates ----------
-const digitsOf = (currency) => S.settings.currencies.find((c) => c.code === currency)?.digits ?? 2
-const baseCurrency = () => S.settings.base_currency
-/** 1234567 -> "1,234,567", or "12,345.67" when the currency has cents. */
-function money(n, currency = baseCurrency()) {
-  if (n == null) return ''
-  const d = digitsOf(currency)
-  return new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n / 10 ** d)
-}
-/** With the sign of its currency, for sums that stand alone. */
-function moneyFull(n, currency = baseCurrency()) {
-  const d = digitsOf(currency)
-  return new Intl.NumberFormat(lang, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format((n ?? 0) / 10 ** d)
-}
+// ---------- what a person types ----------
 /** What a person typed as an integer of the smallest unit; null when it is no number. Full-width digits, commas and signs of money are fine. */
 function readMoney(text, currency = baseCurrency()) {
   let v = String(text ?? '').normalize('NFKC').replace(/[\s\p{Sc}]/gu, '')
@@ -33,12 +20,6 @@ function readMoney(text, currency = baseCurrency()) {
 }
 /** For a field: no commas are lost while it is typed in; it is written again when it is left. */
 const moneyText = (n, currency) => (n == null ? '' : money(n, currency))
-const asDate = (d) => new Date(`${d}T12:00:00Z`)
-const dayFormat = (options) => (d) => (d ? new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...options }).format(asDate(d)) : '')
-const day = (d) => dayFormat({ year: 'numeric', month: '2-digit', day: '2-digit' })(d)
-/** Without the year when it is this one. */
-const shortDay = (d) => (d?.slice(0, 4) === S.today.slice(0, 4) ? dayFormat({ month: '2-digit', day: '2-digit' })(d) : day(d))
-const moment = (ms) => new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms)
 const size = (n) => (n < 1024 * 1024 ? `${comma(Math.max(1, Math.round(n / 1024)))} KB` : `${comma(Math.round(n / 104857.6) / 10)} MB`)
 
 // ---------- finding ----------
@@ -49,10 +30,21 @@ const personOf = (id) => S.people.find((p) => p.id === id)
 const me = () => S.people.find((p) => p.me)
 const lineOf = (id) => S.lines.find((l) => l.id === id)
 
+/** True while fields are taken out of the page to be drawn again. Chrome tells them they were left and changed, and nobody has. */
+let drawing = false
+function replaceIn(box, ...children) {
+  drawing = true
+  try { box.replaceChildren(...children) } finally { drawing = false }
+}
+addEventListener('change', (e) => { if (drawing) e.stopImmediatePropagation() }, true)
+
 // ---------- marks and pills ----------
 const statePill = (state, text = t(`state.${state}`)) => h('span', { class: `state ${state}` }, text)
 /** A text of a table cell on two lines at most. */
 const two = (text) => h('span', { class: 'two' }, text)
+/** The name in a row that opens when it is pressed anywhere: a button for who does not see the row. The row itself takes the keys. */
+const goBtn = (id, name, go) => h('button', { class: 'rowgo', type: 'button', id, tabindex: -1, onclick: go }, name)
+const onRow = (go) => (e) => { if (!e.target.closest('button, input, label, textarea')) go() }
 const tag = (text, cls = '') => h('span', { class: `tag ${cls}` }, text)
 const CARD_COLORS = { personal_corp: '#2f7de1', corp: '#4b5d78', personal_card: '#d9771c', other_card: '#8a63c9', cash: '#24906c' }
 function methodArt(method) {
@@ -133,7 +125,7 @@ function openWindow({ id, width = 900, full = false, draw, leave, closed }) {
       const range = kept ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null
       const top = shade.querySelector('.body')?.scrollTop ?? 0
       const d = draw(w)
-      shade.replaceChildren(h('section', { class: 'window', id, role: 'dialog', 'aria-modal': 'true', 'aria-label': d.label ?? (typeof d.title === 'string' ? d.title : ''), style: full ? null : `max-width:${width}px`, tabindex: -1 },
+      replaceIn(shade, h('section', { class: 'window', id, role: 'dialog', 'aria-modal': 'true', 'aria-label': d.label ?? (typeof d.title === 'string' ? d.title : ''), style: full ? null : `max-width:${width}px`, tabindex: -1 },
         h('header', {}, h('h2', {}, d.title), d.side, icoBtn('x', t('act.close'), () => w.ask(), { style: d.side ? null : 'margin-left:auto' })), d.alerts, h('div', { class: 'body' }, d.body), d.foot && h('footer', {}, d.foot)))
       if (w.drawn) shade.firstChild.style.animation = 'none'
       w.drawn = true
@@ -185,6 +177,17 @@ function askConflict(gone, rows) {
       foot: [h('span', { class: 'gap' }), btn(t('conflict.take_now'), pick('now'), '', { disabled: gone === 'purged' }), (!texts || texts[1]) && btn(t(texts ? texts[1] : 'conflict.keep_mine'), pick('mine'), 'fill')],
     }) })
   })
+}
+
+/**
+ * What a window saves when the same thing changed since it was opened: `mine` with what only changed elsewhere, 'now' when the person
+ * keeps what is saved, null when they go back. `labels` names the fields, `show` writes a value.
+ */
+async function overChanges(was, now, mine, labels, show = (k, v) => v) {
+  const other = was && now ? Object.keys(labels).filter((k) => !same(was[k], now[k])) : []
+  const both = other.filter((k) => !same(mine[k], was[k]) && !same(mine[k], now[k]))
+  const answer = both.length ? await askConflict('', both.map((k) => [labels[k], show(k, now[k]), show(k, mine[k])])) : 'mine'
+  return answer === 'mine' ? { ...mine, ...Object.fromEntries(other.filter((k) => !both.includes(k)).map((k) => [k, now[k]])) } : answer
 }
 
 // ---------- files ----------

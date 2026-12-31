@@ -34,16 +34,22 @@ async function showTasks(ids) {
   await load()
   if (!isNotes() && ids.some((id) => !S.tasks.rows.some((x) => x.id === id))) await setView(clearFilters)
 }
-/** Shows one task in the table. */
+/** Shows one task in the list. When the filters hide it, the filters go. */
 async function goTask(id) {
   clearFinder()
   U.place = 'list'
   freshen({ tasks: [id] })
-  await setView((v) => { v.tab = 'tasks'; v.tasks.layout = 'table'; clearFilters(v) })
-  document.querySelector(`#main [data-task="${id}"]`)?.scrollIntoView({ block: 'center' })
+  const there = () => S.tasks.rows.some((x) => x.id === id)
+  await setView((v) => { v.tab = 'tasks' })
+  if (!there()) await setView(clearFilters)
+  if (!there()) return say(t('error.gone'), { error: true })
+  const row = () => document.querySelector(`#main [data-task="${id}"]`)
+  if (!row()) { U.limit = S.tasks.rows.length; drawMain(true) }
+  row()?.scrollIntoView({ block: 'center' })
 }
 
 function drawMain(force) {
+  if (force === true) leaveLine('main')
   const what = !S || S.empty ? null : isFinding() ? foundView() : U.place === 'trash' ? trashView() : listView()
   what ? paint('main', drawMain, [what], force === true) : put('main')
   tellPlace()
@@ -61,7 +67,7 @@ function listView() {
     !all && !U.adding ? h('div', { class: 'empty' }, h('p', {}, t(notes ? 'list.no_notes' : 'list.no_tasks')), !notes && addButton())
       : !rows.length && !(U.adding && !notes) ? h('div', { class: 'empty' }, h('p', {}, t('filter.none')), clearButton())
       : notes ? (v.layout === 'board' ? noteBoard(rows) : noteTable(rows, v)) : (v.layout === 'board' ? taskBoard(rows) : taskTable(rows, v)),
-    rows.length > U.limit && h('div', { class: 'more' }, btn(t('list.more'), () => { U.limit += 200; drawMain() }, '', { 'data-k': 'more' })),
+    rows.length > U.limit && h('div', { class: 'more' }, btn(t('list.more'), () => { U.limit += 200; drawMain() }, '', { 'data-id': 'more' })),
     all > 0 && footLine(notes, all, rows.length),
   ]
 }
@@ -90,11 +96,11 @@ function filter(id, options, chosen, set, field = id) {
   const label = t(id === 'period' ? 'filter.period' : 'field.' + field)
   const names = options.filter(([v]) => many ? chosen.includes(v) : v === chosen && v !== 'all').map(([, name]) => name)
   const shut = () => { U.menu = null; drawMain(); byId('filter-' + id)?.focus() }
-  return h('div', { class: 'filter', 'data-menu': id, onkeydown: (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); shut() } } },
+  return h('div', { class: 'filter', 'data-menu': id, 'data-id': 'filter-' + id, onkeydown: (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); shut() } } },
     h('button', { type: 'button', class: 'btn small' + (names.length ? ' on' : ''), id: 'filter-' + id, 'aria-expanded': String(open), 'aria-haspopup': 'true', onclick: () => { U.menu = open ? null : id; drawMain(); if (!open) document.querySelector('.menu input')?.focus() } },
       h('span', {}, label), names.length > 0 && h('b', {}, names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '')), svg('chevron', 14)),
     open && h('div', { class: 'menu', role: 'group', 'aria-label': label }, options.length ? options.map(([v, name, n]) => h('label', {},
-      h('input', { type: many ? 'checkbox' : 'radio', name: 'f-' + id, checked: many ? chosen.includes(v) : chosen === v, 'data-k': `f-${id}-${v}`,
+      h('input', { type: many ? 'checkbox' : 'radio', name: 'f-' + id, checked: many ? chosen.includes(v) : chosen === v, 'data-id': `f-${id}-${v}`,
         onchange: (e) => { U.limit = 200; setView(() => set(many ? (e.target.checked ? [...chosen, v] : chosen.filter((x) => x !== v)) : v)) } }),
       h('span', {}, name), n != null && h('span', { class: 'num' }, comma(n)))) : h('p', { class: 'hint' }, t('filter.empty'))))
 }
@@ -124,7 +130,7 @@ function heads(v, cols) {
     const on = v.sort?.by === key, label = t('field.' + key)
     if (key === 'done') return h('th', { class: cls, scope: 'col' }, h('span', { class: 'unseen' }, label))
     return h('th', { class: cls, scope: 'col', 'aria-sort': on ? (v.sort.desc ? 'descending' : 'ascending') : null },
-      h('button', { type: 'button', 'data-k': 'sort-' + key, title: t('list.sort', { name: label }), onclick: () => setView(() => { v.sort = !on ? { by: key, desc: false } : v.sort.desc ? null : { by: key, desc: true } }) }, label, on && svg(v.sort.desc ? 'down' : 'up', 12)))
+      h('button', { type: 'button', 'data-id': 'sort-' + key, title: t('list.sort', { name: label }), onclick: () => setView(() => { v.sort = !on ? { by: key, desc: false } : v.sort.desc ? null : { by: key, desc: true } }) }, label, on && svg(v.sort.desc ? 'down' : 'up', 12)))
   })))
 }
 
@@ -136,31 +142,31 @@ const freshOf = (key) => U.fresh.has(key) ? ' fresh' : ''
 const rowOpens = (id) => (e) => { if (!e.target.closest('select, input, a, button:not(.open)')) openNote(id) }
 function noteTable(rows, v) {
   return h('table', { class: 'list notes' }, heads(v, [['title', 'first'], ['kind', 'wide'], ['date', 'date'], ['people', 'wide'], ['tags', 'wide'], ['tasks', 'wide end']]),
-    h('tbody', {}, ordered(rows, v.sort, NOTE_BY).slice(0, U.limit).map((r) => h('tr', { class: 'opens' + freshOf('n' + r.id) + (N?.id === r.id ? ' now' : ''), 'data-note': r.id, onclick: rowOpens(r.id) },
-      h('td', { class: 'first' }, h('button', { type: 'button', class: 'open', 'data-k': 'n' + r.id }, titleOf(r)), r.summary && h('p', { class: 'sub' }, r.summary),
+    h('tbody', {}, ordered(rows, v.sort, NOTE_BY).slice(0, U.limit).map((r) => h('tr', { class: 'opens' + freshOf('n' + r.id) + (N?.id === r.id ? ' now' : ''), 'data-note': r.id, 'data-id': 'row-n' + r.id, onclick: rowOpens(r.id) },
+      h('td', { class: 'first' }, h('button', { type: 'button', class: 'open', 'data-id': 'n' + r.id }, titleOf(r)), r.summary && h('p', { class: 'sub' }, r.summary),
         h('p', { class: 'under' }, badge('kind', r.kind), dots(r.people.length > 0 && r.people.join(', '), progress(r)), r.tags.map(tagMark))),
       h('td', { class: 'wide' }, badge('kind', r.kind)), h('td', { class: 'date num' }, day(r.date)), h('td', { class: 'wide' }, r.people.join(', ')),
       h('td', { class: 'wide' }, h('div', { class: 'marks' }, r.tags.map(tagMark))), h('td', { class: 'wide end' }, progress(r))))))
 }
 function noteBoard(rows) {
   return board('note', 'kind', KINDS, rows, (r) => [
-    pick('kind', r.kind, (v) => move('note', r.id, v), 'pn' + r.id),
-    h('button', { type: 'button', class: 'open', 'data-k': 'n' + r.id }, titleOf(r)),
+    pick('kind', r.kind, (v, was) => move('note', r.id, v, was), 'pn' + r.id),
+    h('button', { type: 'button', class: 'open', 'data-id': 'n' + r.id }, titleOf(r)),
     h('p', { class: 'sub' }, h('span', { class: 'num' }, day(r.date)), r.tags.map(tagMark))])
 }
 
 // ---------- tasks ----------
 const dueMark = (r) => r.late && h('span', { class: 'late' }, t('filter.late'))
-const ownerOf = (r, key) => inPlace('owner', r.owner, { label: t('field.owner'), key, onsave: (v) => setTask(r.id, { owner: v ?? '' }) })
-const dueOf = (r, key) => inPlace('date', r.due, { label: t('field.due'), key, cls: 'num', onsave: (v) => setTask(r.id, { due: v }) })
-const noteLink = (r, key) => r.note && h('button', { type: 'button', class: 'goto', 'data-k': key, onclick: () => openNote(r.note.id) }, titleOf(r.note))
+const ownerOf = (r, key) => inPlace('owner', r.owner, { label: t('field.owner'), key, onsave: (v, was) => setTask(r.id, { owner: v ?? '' }, { owner: was ?? '' }) })
+const dueOf = (r, key) => inPlace('date', r.due, { label: t('field.due'), key, cls: 'num', onsave: (v, was) => setTask(r.id, { due: v }, { due: was }) })
+const noteLink = (r, key) => r.note && h('button', { type: 'button', class: 'goto', 'data-id': key, onclick: () => openNote(r.note.id) }, titleOf(r.note))
 function taskTable(rows, v) {
   return [h('table', { class: 'list todo' }, heads(v, [['done', 'box'], ['text', 'first'], ['status', 'status'], ['owner', 'wide'], ['due', 'due'], ['note', 'wide']]),
-    h('tbody', {}, ordered(rows, v.sort, TASK_BY).slice(0, U.limit).map((r) => h('tr', { class: r.status + freshOf('t' + r.id), 'data-task': r.id },
-      h('td', { class: 'box' }, doneBox(r, (status) => setTask(r.id, { status }), 'd' + r.id)),
-      h('td', { class: 'first' }, h('button', { type: 'button', class: 'open', 'data-k': 't' + r.id, onclick: () => openTask(r) }, r.text),
+    h('tbody', {}, ordered(rows, v.sort, TASK_BY).slice(0, U.limit).map((r) => h('tr', { class: r.status + freshOf('t' + r.id), 'data-task': r.id, 'data-id': 'row-t' + r.id },
+      h('td', { class: 'box' }, doneBox(r, (status, was) => setTask(r.id, { status }, { status: was }), 'd' + r.id)),
+      h('td', { class: 'first' }, h('button', { type: 'button', class: 'open', 'data-id': 't' + r.id, onclick: () => openTask(r) }, r.text),
         r.owner && h('p', { class: 'under' }, r.owner), r.note && h('p', { class: 'under' }, noteLink(r, 'u' + r.id))),
-      h('td', { class: 'status' }, pick('status', r.status, (status) => setTask(r.id, { status }), 's' + r.id)),
+      h('td', { class: 'status' }, pick('status', r.status, (status, was) => setTask(r.id, { status }, { status: was }), 's' + r.id)),
       h('td', { class: 'wide' }, ownerOf(r, 'o' + r.id)),
       h('td', { class: 'due' }, dueOf(r, 'e' + r.id), dueMark(r)),
       h('td', { class: 'wide' }, noteLink(r, 'l' + r.id)))))), h('div', { class: 'adding' }, U.adding ? addForm() : addButton())]
@@ -176,10 +182,14 @@ function addForm() {
   const shut = () => leaveTask(x, 'new-text', () => { if (U.adding !== x) return; U.adding = null; drawMain(true); byId('add-task')?.focus() })
   const save = () => once('task', async () => {
     if (!x.text.trim()) { say(t('bad.text'), { error: true }); return byId('new-text').focus() }
-    const { ids } = await call('task.add', { items: [{ ...x, text: x.text.trim() }] })
-    U.adding = { text: '', owner: '', due: null }
-    drawMain(true)
-    byId('new-text')?.focus()
+    const next = U.adding = { text: '', owner: '', due: null }
+    const show = () => { drawMain(true); byId('new-text')?.focus() }
+    show()
+    let ids
+    try { ({ ids } = await call('task.add', { items: [{ ...x, text: x.text.trim() }] })) } catch (e) {
+      if (U.adding === next && !next.text) { U.adding = x; show() }
+      throw e
+    }
     await showTasks(ids)
   })
   return h('form', { class: 'add', onsubmit: (e) => { e.preventDefault(); save() }, onkeydown: (e) => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); shut() } else if (e.key === 'Enter' && e.isComposing) e.preventDefault() } }, taskFields(x, 'new'),
@@ -198,13 +208,13 @@ const taskFields = (x, id) => [
 ]
 function taskBoard(rows) {
   return [board('task', 'status', STATUSES, rows, (r) => [
-    pick('status', r.status, (v) => move('task', r.id, v), 'pt' + r.id),
-    h('button', { type: 'button', class: 'open', 'data-k': 't' + r.id, onclick: () => openTask(r) }, r.text),
+    pick('status', r.status, (v, was) => move('task', r.id, v, was), 'pt' + r.id),
+    h('button', { type: 'button', class: 'open', 'data-id': 't' + r.id, onclick: () => openTask(r) }, r.text),
     (r.owner || r.due) && h('p', { class: 'sub' }, dots(r.owner, r.due && h('span', { class: 'num' }, day(r.due, true), ' ', dueMark(r)))), r.note && h('p', { class: 'sub' }, noteLink(r, 'l' + r.id))]), h('div', { class: 'more' }, addButton())]
 }
 
 // ---------- boards ----------
-const move = (what, id, value) => run(() => what === 'note' ? call('note.update', { id, set: { kind: value } }) : call('task.update', { id, set: { status: value } }))
+const move = (what, id, value, was) => { const key = what === 'note' ? 'kind' : 'status'; return run(() => saveFields(what + '.update', id, { [key]: value }, { [key]: was })) }
 function board(what, by, values, rows, inside) {
   const shown = rows.slice(0, U.limit)
   return h('div', { class: 'board of' + values.length }, values.map((value) => {
@@ -212,9 +222,9 @@ function board(what, by, values, rows, inside) {
     const over = (e) => { if (U.drag?.what === what) { e.preventDefault(); col.classList.add('over') } }
     const col = h('section', { class: 'column', 'aria-label': t(`${by}.${value}`), ondragover: over, ondragenter: over,
       ondragleave: (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('over') },
-      ondrop: (e) => { const d = U.drag; if (d?.what !== what) return; e.preventDefault(); col.classList.remove('over'); U.drag = null; if (d.from !== value) move(what, d.id, value); else later() } },
+      ondrop: (e) => { const d = U.drag; if (d?.what !== what) return; e.preventDefault(); col.classList.remove('over'); U.drag = null; if (d.from !== value) move(what, d.id, value, d.from); else later() } },
     h('header', {}, badge(by, value), h('span', { class: 'num' }, comma(rows.filter((r) => r[by] === value).length))),
-    mine.map((r) => h('article', { class: `item ${what === 'task' ? r.status : 'opens'}${freshOf(what[0] + r.id)}${what === 'note' && N?.id === r.id ? ' now' : ''}`, [`data-${what}`]: r.id, draggable: 'true', onclick: what === 'note' ? rowOpens(r.id) : null,
+    mine.map((r) => h('article', { class: `item ${what === 'task' ? r.status : 'opens'}${freshOf(what[0] + r.id)}${what === 'note' && N?.id === r.id ? ' now' : ''}`, [`data-${what}`]: r.id, 'data-id': `row-${what[0]}${r.id}`, draggable: 'true', onclick: what === 'note' ? rowOpens(r.id) : null,
       ondragstart: (e) => { U.drag = { what, id: r.id, from: value }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.title ?? r.text); e.currentTarget.classList.add('moving') },
       ondragend: (e) => { U.drag = null; U.down = false; e.currentTarget.classList.remove('moving'); later() } }, inside(r))),
     !mine.length && h('p', { class: 'hint' }, t('list.none_here')))

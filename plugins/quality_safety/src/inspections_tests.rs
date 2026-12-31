@@ -237,3 +237,17 @@ fn ready_checklists_are_whole() {
         assert_eq!((&a["checklist"], &a["score"]["max"]), (&b["checklist"], &json!(14)));
     });
 }
+
+#[test]
+fn an_answer_typed_over_another_one_is_not_kept_at_once() {
+    at_noon("2026-12-30", |cx| {
+        let id = begin(cx, list(cx, false, json!([{ "id": "t", "ask": "본 것", "type": "text" }])));
+        let put = |set: Value, was: Value| call(cx, "answer", json!({ "id": id, "item": "t", "set": set, "was": was }));
+        assert_eq!(put(json!({ "value": "처음" }), Value::Null)["record"]["answers"]["t"]["value"], "처음");
+        let got = put(json!({ "value": "사람" }), Value::Null);
+        assert_eq!((&got["conflict"]["answers"]["t"]["value"], &rec(cx, id).data["answers"]["t"]["value"]), (&json!("처음"), &json!("처음")));
+        // The same words, and a note beside the answer, take nothing away.
+        assert!(put(json!({ "value": "처음", "note": "메모" }), Value::Null)["record"].is_object());
+        assert_eq!(put(json!({ "value": "사람" }), json!("처음"))["record"]["answers"]["t"]["value"], "사람");
+    });
+}

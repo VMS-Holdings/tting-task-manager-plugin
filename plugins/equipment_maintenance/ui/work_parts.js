@@ -40,7 +40,7 @@ const partForm = (w, p) => openForm({
 
 function overWindow(w, over, again) {
   const release = new Set()
-  const others = (o) => o.others.map((x) => h('label', { class: 'who' }, h('input', { type: 'checkbox', checked: release.has(x.id), onchange: (e) => { e.target.checked ? release.add(x.id) : release.delete(x.id); win.draw() } }), h('span', { class: 'cut gap' }, `#${x.number} ${x.title}`), h('span', { class: 'num sub' }, qty(x.qty, partOf(o.part)?.unit))))
+  const others = (o) => o.others.map((x) => h('label', { class: 'who', 'data-id': 'held' + x.id }, h('input', { type: 'checkbox', checked: release.has(x.id), onchange: (e) => { e.target.checked ? release.add(x.id) : release.delete(x.id); win.draw() } }), h('span', { class: 'cut gap' }, `#${x.number} ${x.title}`), h('span', { class: 'num sub' }, qty(x.qty, partOf(o.part)?.unit))))
   const win = openWindow({
     title: t('work.over_title'), kind: 'dialog', size: 'middle',
     body: () => [h('p', { class: 'sub' }, t('work.over_text')),

@@ -84,6 +84,7 @@
     "move_to": "Mover os eventos para",
     "deleted": "Calendário apagado",
     "last": "É o único calendário e não pode ser apagado.",
+    "gone": "Este calendário já foi apagado",
     "saved": "Calendário salvo"
   },
   "color": {
@@ -110,7 +111,6 @@
     "failed": "Não deu para ler",
     "retry": "Tentar de novo",
     "waiting": "Lendo",
-    "partial": "Só aparece uma parte por causa do filtro de Notas de trabalho",
     "partial_posts": "Só aparece uma parte porque há publicações demais"
   },
   "grid": {
@@ -169,7 +169,8 @@
     "only": "Só este",
     "all": "Todos",
     "back": "Cancelar",
-    "prepares": "Tempo para preparar um prazo"
+    "prepares": "Tempo para preparar um prazo",
+    "clash": "Mudou em outro lugar nesse meio-tempo: {now}. Ao salvar, fica o que você colocou aqui"
   },
   "repeat": {
     "none": "Nunca",
@@ -272,6 +273,13 @@
     "busy_line": "Melhor não marcar mais nada nesse dia.",
     "see_day": "Ver esse dia",
     "stopped": "Análise parada"
+  },
+  "widget": {
+    "next": "A seguir",
+    "month": "Este mês",
+    "empty": "Adicione um evento e ele aparece aqui",
+    "part": "Faltam algumas",
+    "failed": "Não deu para ler algumas datas de outras fontes"
   },
   "card": {
     "delete": "Apagar eventos",

@@ -159,6 +159,19 @@ pub fn view(x: &Cx, course: &str, unit: &str) -> Rpc {
     Ok(json!({ "count": count, "run": run, "result": result }))
 }
 
+/// The tests and the questions of the person's own courses.
+pub fn list(x: &Cx) -> Out<Vec<Value>> {
+    let mut rows = vec![];
+    for key in learn::keys(x)? {
+        let info = learn::info(x, &key)?;
+        for u in info.units.iter().filter(|u| matches!(u.kind.as_str(), "test" | "quiz") && info.enrolled_at.is_some()) {
+            let running = open(x, &key, &u.key)?.is_some();
+            rows.push(json!({ "course": key, "course_title": info.title, "unit": u.key, "kind": u.kind, "status": u.status, "score": u.score.map(num), "open": u.open, "running": running }));
+        }
+    }
+    Ok(rows)
+}
+
 /// The unit follows its tests: the best score counts, and one pass is enough.
 pub fn settle(x: &Cx, course: &str, unit: &str) -> Out<()> {
     let sql = "SELECT max(score), max(pass), count(*), min(sample) FROM tests WHERE course = ?1 AND unit = ?2 AND done_at IS NOT NULL";
@@ -287,4 +300,3 @@ pub fn save(x: &Cx, a: &Value) -> Rpc {
 pub fn units_with_tests(x: &Cx) -> Out<Vec<(String, String)>> {
     Ok(all(x.c, "SELECT DISTINCT course, unit FROM tests WHERE done_at IS NOT NULL", [], |r| Ok((r.get(0)?, r.get(1)?)))?)
 }
-

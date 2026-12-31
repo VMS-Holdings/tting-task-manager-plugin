@@ -1,12 +1,15 @@
 //! ai_practice: courses, tasks and practice for using AI at work. The model plays the other side, grades and writes; without it,
 //! reading, tests, handing in and grading by oneself go on.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
 mod ai;
+mod answers;
 mod app;
 mod calc;
 mod catalog;
 mod db;
 mod files;
+mod fits;
 mod helper;
 mod host;
 mod jobs;
@@ -16,6 +19,7 @@ mod mcp;
 mod practice;
 mod rpc;
 mod sample;
+mod settings;
 mod task;
 mod test;
 #[cfg(test)]

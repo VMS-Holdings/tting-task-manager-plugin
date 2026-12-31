@@ -63,7 +63,7 @@ function drawFirst() {
     h('label', { class: 'currency' }, t('first.currency'), currencySelect(busy))])
 }
 const currencySelect = (disabled) => {
-  const el = select(S.currency, currencyOpts(), async (v) => { if (!await changeCurrency(v)) el.value = S.currency }, { id: 'currency', disabled })
+  const el = select(S.currency, currencyOpts(), async (v) => { if (!await changeCurrency(v)) byId('currency').value = S.currency }, { id: 'currency', disabled })
   return el
 }
 const sampleText = async () => (await call('sample.text')).text
@@ -81,6 +81,8 @@ async function trySample() {
 }
 /** Rates are for the old currency, so they go. The sample text follows the new one as long as nobody changed it. */
 async function changeCurrency(currency, typedRates = false) {
+  // The choice is made. A redraw must not put it back over what the assistant sets later.
+  TYPED.field = null
   if ((typedRates || S.rates.some((r) => r.rate)) && !await confirmAsk(t('rates.clear_title'), t('rates.clear_body'), t('rates.clear'), true)) return false
   let done = false
   await run(async () => {
@@ -245,7 +247,7 @@ function rowOf(r, n) {
   const pick = h('input', { type: 'checkbox', checked: r.on, onchange: (e) => { r.on = e.target.checked; paint(); drawSave(); sumRows(); keepDraft() } })
   const trial = h('input', { type: 'checkbox', checked: r.trial, 'aria-label': t('field.trial'), onchange: (e) => { r.trial = e.target.checked; if (r.bad) delete r.bad.date; paint(); sumRows(); keepDraft() } })
   const why = h('div', { class: 'why' })
-  const el = h('div', { class: 'row', 'data-row': n }, pick,
+  const el = h('div', { class: 'row', 'data-row': n, 'data-id': `row-${n}` }, pick,
     cell('name', null, ['name', input({ maxlength: '40', placeholder: t('field.name') }, 'field.name', r.name ?? '', edit('name', (v) => { r.name = v; r.there = null }))]),
     cell('category', 'category', ['category', select(r.category, S.categories.map((c) => [c, catName(c)]), edit('category', (v) => { r.category = v }), { 'aria-label': t('field.category') })]),
     cell('amount', null,

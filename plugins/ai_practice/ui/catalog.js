@@ -49,10 +49,6 @@ function picker(id, value, options, onpick, { label, empty, last } = {}) {
 
 // ---------- what both lists share ----------
 const startLabel = (c) => t({ none: 'act.start', done: 'act.again' }[c.status] ?? 'act.resume')
-function startUnit(c) {
-  const goOn = c.status === 'none' || c.status === 'done' ? null : c.units.find((u) => u.key === c.last && u.open) ?? c.units.find((u) => u.open && u.status !== 'done')
-  return (goOn ?? c.units[0]).key
-}
 const openUnit = (c, unit) => go({ page: 'learn', course: c.key, unit })
 const openCourse = (c) => openUnit(c, startUnit(c))
 const art = (c) => drawn(picture(c.art, c.shape))

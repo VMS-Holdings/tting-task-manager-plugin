@@ -9,10 +9,27 @@ VIEWS.manage = {
     h('div', { class: 'box' }, h('div', { class: 'scroll' }, MG.at === 'prefs' ? prefsBox() : MG.at === 'causes' ? choicesBox() : MG.at === 'sample' ? sampleBox() : namesBox(MG.at)))),
 }
 const currencyName = (c) => `${c} · ${new Intl.DisplayNames(lang, { type: 'currency' }).of(c)}`
+/** Numbers typed and not saved yet: { text, was }. Without them a screen drawn anew would forget what was typed. */
+const PREFS = {}
+async function keepPref(key) {
+  const typed = PREFS[key]
+  if (!typed || typed.saving) return
+  const n = typed.text === '' ? null : Number(typed.text)
+  typed.saving = true
+  const kept = n === (S.prefs[key] ?? null) || await act(() => call('prefs.save', { [key]: n }))
+  typed.saving = false
+  if (!kept) return
+  if (PREFS[key] === typed) { delete PREFS[key]; TYPED.field = null } else PREFS[key].was = n
+  redraw()
+}
 function prefsBox() {
   const p = S.prefs, save = (x) => act(() => call('prefs.save', x))
   const pick = (id, label, now, options, value, hint) => field(label, h('button', { class: 'input who', type: 'button', id, 'aria-haspopup': 'listbox', onclick: (e) => openMenu(e.currentTarget, options.map((o) => ({ text: o.text, on: o.id === value, act: o.act })), { search: options.length > 8, create: id === 'me' ? async (name) => { const n = await makeName('people', name); await save({ me: n }) } : null }) }, h('span', { class: 'gap cut' }, now || t('common.choose')), svg('down', 14)), { hint })
-  const number = (id, label, key, hint) => field(label, h('input', { class: 'input', id, type: 'number', min: 0, step: 'any', value: p[key] ?? '', onchange: (e) => save({ [key]: e.target.value === '' ? null : Number(e.target.value) }) }), { hint })
+  const number = (id, label, key, hint) => {
+    const typed = PREFS[key], theirs = typed && typed.was !== (p[key] ?? null)
+    const leave = (e) => { if (e.type === 'focusout' || (e.key === 'Enter' && !e.isComposing)) setTimeout(() => { if (e.key || document.activeElement?.id !== id || !document.hasFocus()) keepPref(key) }) }
+    return field(label, h('input', { class: 'input', id, type: 'number', min: 0, step: 'any', value: typed?.text ?? p[key] ?? '', oninput: (e) => { PREFS[key] = { text: e.target.value, was: PREFS[key] ? PREFS[key].was : p[key] ?? null } }, onfocusout: leave, onkeydown: leave }), { hint: theirs ? h('span', { class: 'ambertext', role: 'status' }, `${t('common.changed_meanwhile')} (${num(p[key])})`) : hint })
+  }
   return h('div', { class: 'sec', style: 'display:grid;gap:16px;max-width:560px' },
     pick('me', t('manage.me'), nameOf('people', p.me), [{ id: null, text: t('common.none'), act: () => save({ me: null }) }, ...S.names.people.filter((x) => !x.team).map((x) => ({ id: x.id, text: x.name, act: () => save({ me: x.id }) }))], p.me, t('manage.me_more')),
     pick('currency', t('manage.currency'), currencyName(p.currency), CURRENCIES.map((c) => ({ id: c, text: currencyName(c), act: async () => { if (c !== p.currency && await confirmAsk(t('manage.ask_currency', { name: c }), t('manage.ask_currency_body'), t('manage.change'))) save({ currency: c }) } })), p.currency),
@@ -40,7 +57,7 @@ function choicesBox() {
   const ask = (x) => confirmAsk(t('manage.ask_delete', { name: x.name }), t('manage.ask_choice'), t('common.delete'), true)
   const write = (kind, parent, x = {}) => openForm({ title: t(x.id ? 'manage.edit_named' : 'manage.add_to', { name: x.id ? x.name : t('manage.kind_' + kind) }), kind: 'dialog', need: ['name'], v: { id: x.id, parent, kind, name: x.name ?? '' }, fields: (f) => f.text('name', t('common.name'), { first: true, max: 100 }), save: (v) => call('choice.save', v), done: (out) => { if (kind === 'category') { MG.cause = out.id; redraw() } } })
   return [h('div', { class: 'dhead' }, h('h2', {}, t('manage.causes')), btn([svg('plus', 14), t('manage.kind_category')], () => write('category', null), 'main', { id: 'new' })),
-    h('div', { class: 'filters', style: 'padding-top:12px' }, S.causes.map((c) => h('button', { class: 'chip', type: 'button', 'aria-pressed': c.id === one?.id, onclick: () => { MG.cause = c.id; redraw() } }, c.name))),
+    h('div', { class: 'filters', style: 'padding-top:12px' }, S.causes.map((c) => h('button', { class: 'chip', type: 'button', 'data-id': 'category' + c.id, 'aria-pressed': c.id === one?.id, onclick: () => { MG.cause = c.id; redraw() } }, c.name))),
     one && [h('div', { class: 'who', style: 'padding:0 20px 8px' }, h('h3', { class: 'gap' }, one.name), icoBtn('edit', t('manage.edit_named', { name: one.name }), () => write('category', null, one)), icoBtn('trash', t('manage.delete_named', { name: one.name }), async () => { if (await ask(one)) await act(() => call('choice.delete', { id: one.id })) })),
       h('div', { class: 'choices' }, [['problem', 'problems'], ['failure', 'failures'], ['cause', 'causes'], ['remedy', 'remedies']].map(([kind, key]) => h('div', {}, h('div', { class: 'cap' }, t('manage.kind_' + kind)), h('div', { class: 'lines' }, one[key].map((x) => h('div', { 'data-id': x.id }, h('span', { class: 'gap' }, x.name), icoBtn('edit', t('manage.edit_named', { name: x.name }), () => write(kind, one.id, x), { class: 'icon small' }), icoBtn('trash', t('manage.delete_named', { name: x.name }), async () => { if (await ask(x)) await act(() => call('choice.delete', { id: x.id })) }, { class: 'icon small' }))), h('button', { type: 'button', class: 'link', onclick: () => write(kind, one.id) }, svg('plus', 14), t('common.add'))))))]]
 }

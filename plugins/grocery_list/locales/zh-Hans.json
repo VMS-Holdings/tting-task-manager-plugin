@@ -184,10 +184,15 @@
     "keep_mine": "保存我的",
     "take_theirs": "查看改动后的"
   },
+  "widget": {
+    "list": "要买的",
+    "others": "{n, plural, other {还有 # 件}}"
+  },
   "aisles": {
     "title": "分区",
     "hint": "按你常去的超市调整顺序",
     "name_of": "{name}的名称",
+    "renamed": "期间名称改成了：{name}。按 Enter 保存你写的名称，按 Esc 恢复",
     "drag": "拖动{name}",
     "up": "上移{name}",
     "down": "下移{name}",

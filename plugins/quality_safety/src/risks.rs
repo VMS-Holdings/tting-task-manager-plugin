@@ -7,8 +7,15 @@ use plugin_kit::rpc::{Out, Rpc, not_found, s, user};
 use plugin_kit::serde_json::{Value, json};
 use std::collections::HashMap;
 
-const TYPES: &[&str] = &["remove", "replace", "isolate", "engineer", "admin", "ppe"];
-const GRADES: &[&str] = &["low", "mid", "high"];
+pub const TYPES: &[&str] = &["remove", "replace", "isolate", "engineer", "admin", "ppe"];
+pub const GRADES: &[&str] = &["low", "mid", "high"];
+pub const SIDES: &[&str] = &["prevent", "limit"];
+pub const STATES: &[&str] = &["planned", "active", "stopped"];
+pub const VERIFY: &[&str] = &["direct", "checklist", "document", "none"];
+pub const REVIEWS: &[&str] = &["same", "changed", "raised"];
+pub const RESULTS: &[&str] = &["pass", "part", "fail"];
+/// Months between two reviews.
+pub const CYCLES: &[i64] = &[0, 1, 3, 6, 12];
 /// How many rows one import may hold.
 pub const ROWS_MAX: usize = 500;
 
@@ -79,7 +86,7 @@ fn save_register(cx: &Cx, args: &Value) -> Rpc {
 }
 
 fn cycle(v: &Value) -> Out<i64> {
-    Ok(maybe_whole(v, 0, 12)?.unwrap_or(0)).and_then(|n| if [0, 1, 3, 6, 12].contains(&n) { Ok(n) } else { Err(user("error.invalid")) })
+    Ok(maybe_whole(v, 0, 12)?.unwrap_or(0)).and_then(|n| if CYCLES.contains(&n) { Ok(n) } else { Err(user("error.invalid")) })
 }
 
 fn archive_register(cx: &Cx, args: &Value) -> Rpc {
@@ -335,7 +342,7 @@ fn connect(cx: &Cx, r: &mut Rec, c: &Rec, set: &Value) -> Out<()> {
     let before = at.map_or_else(|| json!({ "control": c.id, "side": "prevent", "key": false, "weight": "mid" }), |n| links[n].clone());
     let mut now = before.clone();
     now["title"] = json!(c.title);
-    put_choice(set, "side", &["prevent", "limit"], &mut now)?;
+    put_choice(set, "side", SIDES, &mut now)?;
     put_choice(set, "weight", GRADES, &mut now)?;
     if has(set, "key") {
         now["key"] = json!(set["key"] == true);
@@ -364,7 +371,7 @@ fn review(cx: &Cx, args: &Value) -> Rpc {
     if r.status != "open" {
         return Ok(blocked(vec![block("block.state", json!({}))]));
     }
-    let result = choice(&args["result"], &["same", "changed", "raised"])?;
+    let result = choice(&args["result"], REVIEWS)?;
     let note = fit(&s(args, "note"), TEXT_MAX)?;
     let line = json!({ "at": cx.now, "by": cx.who, "result": result, "note": note });
     r.data["reviews"].as_array_mut().ok_or_else(|| user("error.invalid"))?.insert(0, line);
@@ -469,8 +476,8 @@ fn save_control(cx: &Cx, args: &Value) -> Rpc {
     put_text(set, "description", TEXT_MAX, &mut data)?;
     put_who(cx, set, "owner", &mut data)?;
     put_choice(set, "type", TYPES, &mut data)?;
-    put_choice(set, "state", &["planned", "active", "stopped"], &mut data)?;
-    put_choice(set, "verify", &["direct", "checklist", "document", "none"], &mut data)?;
+    put_choice(set, "state", STATES, &mut data)?;
+    put_choice(set, "verify", VERIFY, &mut data)?;
     put_choice(set, "evidence", GRADES, &mut data)?;
     if has(set, "every") {
         data["every"] = json!(maybe_whole(&set["every"], 0, 3650)?.unwrap_or(0));
@@ -523,7 +530,7 @@ fn keep_check(cx: &Cx, r: &mut Rec, line: Value) -> Out<()> {
 
 fn check(cx: &Cx, args: &Value) -> Rpc {
     let mut r = asked(cx.c, "control", args)?;
-    let result = choice(&args["result"], &["pass", "part", "fail"])?;
+    let result = choice(&args["result"], RESULTS)?;
     let date = match args["date"].as_str().filter(|d| !d.is_empty()) {
         Some(d) => clock::date(d).ok_or_else(|| user("error.invalid"))?,
         None => cx.today(),

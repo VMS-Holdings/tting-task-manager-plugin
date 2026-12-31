@@ -267,3 +267,33 @@ pub fn state(a: &Act<'_>) -> Rpc {
     }))
 }
 
+
+/// What is waiting to be done, as the widgets and the assistant's first look have it. Every number is one the screens show too.
+pub fn overview(a: &Act<'_>) -> Rpc {
+    let v = View::load(a)?;
+    let d = &v.d;
+    let sum = |state: &str| {
+        let all: Vec<&Expense> = d.expenses.iter().filter(|e| d.state(e) == state).collect();
+        json!({ "count": all.len(), "sum": all.iter().map(|e| e.base).sum::<i64>() })
+    };
+    let reports = reports(a, &v)?;
+    let few = |r: &&Value| json!({ "id": r["id"], "title": r["title"], "submitter": r["submitter"], "total": r["total"], "count": r["expenses"].as_array().map_or(0, Vec::len), "violations": r["violations"], "submitted_on": r["resubmitted_on"].as_str().or(r["submitted_on"].as_str()) });
+    let mut review: Vec<Value> = reports.iter().filter(|r| r["state"] == "review").map(|r| few(&r)).collect();
+    review.sort_by_key(|r| (r["submitted_on"].as_str().unwrap_or_default().to_string(), r["id"].as_i64()));
+    let returned: Vec<Value> = reports.iter().filter(|r| r["state"] == "draft" && !r["returned_on"].is_null()).map(|r| few(&r)).collect();
+    let limits: Vec<Value> = d
+        .categories
+        .iter()
+        .filter(|c| d.is_on(c) && matches!(c.limit_kind.as_str(), "day" | "month"))
+        .map(|c| {
+            let u = v.usage(d.me(), c.id, &d.today, None);
+            json!({ "category": c.id, "name": c.name, "full": d.full_name(c.id), "kind": u["kind"], "limit": u["limit"], "used": u["used"], "left": u["left"], "over": u["over"] })
+        })
+        .collect();
+    let jobs = crate::receipts::jobs(a.c)?;
+    let waiting = jobs.iter().filter(|j| j["state"] == "ask" || j["state"] == "failed").count();
+    let sample = d.expenses.iter().any(|e| e.sample) || d.lines.iter().any(|l| l.sample) || d.reports.iter().any(|r| r.sample);
+    Ok(json!({ "rev": d.rev, "today": d.today, "sample": sample, "settings": settings(d), "empty": d.expenses.is_empty() && d.lines.is_empty() && d.reports.is_empty() && jobs.is_empty(),
+        "expenses": { "loose": sum("loose"), "draft": sum("draft"), "review": sum("review"), "approved": sum("approved") }, "open_lines": lines(d).iter().filter(|l| l["state"] == "open").count(),
+        "receipts_to_answer": waiting, "in_review": review, "returned": returned, "limits": limits }))
+}

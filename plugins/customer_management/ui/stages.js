@@ -7,14 +7,14 @@ function openStages() {
   const open = () => rows.filter((r) => r.kind === 'open')
   const ends = () => ['won', 'lost'].map((kind) => rows.find((r) => r.kind === kind))
   const body = () => [...open(), ...ends()].map(({ id, name, prob, color, required }) => ({ ...(id && { id }), name: String(name).trim(), prob, color, required }))
-  const before = JSON.stringify(body())
+  const opened = body(), before = JSON.stringify(opened)
   const wrong = {}
   let leaving = null
   const inOrder = (keys) => { rows.sort((a, b) => (a.kind !== 'open') - (b.kind !== 'open') || keys.indexOf(a.key) - keys.indexOf(b.key)); win.redraw() }
   const move = (r, way) => { const keys = open().map((x) => x.key); const at = keys.indexOf(r.key); keys.splice(at + way, 0, ...keys.splice(at, 1)); inOrder(keys) }
   const edit = (r, more) => { Object.assign(r, more); delete wrong[r.key]; win.redraw() }
 
-  const save = async () => {
+  const save = async (over = false) => {
     for (const r of rows) {
       const error = !String(r.name).trim() ? 'bad.empty' : r.kind === 'open' && !(Number.isInteger(r.prob) && r.prob >= 0 && r.prob <= 100) ? 'bad.percent' : null
       if (error) wrong[r.key] = error
@@ -23,8 +23,9 @@ function openStages() {
     win.redraw()
     const first = rows.find((r) => wrong[r.key])
     if (first) return byId(`${first.key}-${wrong[first.key] === 'bad.percent' ? 'prob' : 'name'}`).focus()
-    const answer = await run(() => call('stages.save', { stages: body() }))
+    const answer = await run(() => call('stages.save', { stages: body(), ...(!over && { was: opened }) }))
     if (!answer) return
+    if (answer.changed) return say(t('stages.changed'), { error: true, ms: 30_000, acts: [[t('clash.mine'), () => save(true)], [t('clash.theirs'), () => { win.done(); openStages() }]] })
     if (answer.blocked) return say(t('stages.blocked', { name: answer.blocked.name, n: answer.blocked.n }), { error: true })
     if (answer.bad) return say(answer.bad.map((b) => t(b.error)).join(' '), { error: true })
     win.done()
@@ -95,7 +96,7 @@ function openStages() {
       body: h('div', { class: 'stage-editor' },
         h('div', {}, list, btn([svg('plus', 14), t('stages.add')], add, 'quiet small', { id: 'stage-add', disabled: open().length >= MOST_STAGES }), open().length >= MOST_STAGES && h('span', { class: 'hint' }, t('stages.full')), h('h3', { class: 'ends' }, t('stages.ends')), ends().map(row)),
         h('div', { class: 'mini', 'aria-hidden': 'true' }, h('p', { class: 'label' }, t('stages.preview')), h('div', { class: 'mini-board', id: 'stage-picture' }, picture()))),
-      foot: [btn(t('do.save'), save, 'accent', { id: 'stages-save' }), btn(t('do.cancel'), () => win.close(), 'quiet')],
+      foot: [btn(t('do.save'), () => save(), 'accent', { id: 'stages-save' }), btn(t('do.cancel'), () => win.close(), 'quiet')],
     }
   }, { size: 'stages', dirty: () => JSON.stringify(body()) !== before })
 }

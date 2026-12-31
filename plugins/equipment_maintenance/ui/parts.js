@@ -42,40 +42,6 @@ function has(words, ...texts) {
   return words.toLowerCase().split(/\s+/).filter(Boolean).every((w) => all.includes(w))
 }
 
-// ---------- writing numbers and times ----------
-const money = (n) => n == null ? '–' : new Intl.NumberFormat(lang, { style: 'currency', currency: S.prefs.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: Math.max(S.prefs.digits, n % 1 ? 2 : 0) }).format(n)
-const num = (n, most = 4) => n == null ? '–' : new Intl.NumberFormat(lang, { maximumFractionDigits: most }).format(n)
-const qty = (n, unit) => n == null ? '–' : `${num(n, 2)}${unit ? (lang === 'ko' || lang === 'ja' || lang === 'zh-Hans' ? '' : ' ') + unit : ''}`
-const dateOf = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d) }
-const ymd = (d) => { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const sameYear = (d) => d.getFullYear() === new Date().getFullYear()
-/** A day as text: Jan 9, with the year when it is not this one. */
-const dayText = (v) => { if (v == null) return '–'; const d = typeof v === 'string' ? dateOf(v) : new Date(v); return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', ...(sameYear(d) ? {} : { year: 'numeric' }) }).format(d) }
-const timeText = (ms) => new Intl.DateTimeFormat(lang, { timeStyle: 'short' }).format(ms)
-const daysFrom = (v) => Math.round((dateOf(typeof v === 'string' ? v : ymd(v)) - dateOf(ymd(Date.now()))) / 864e5)
-const relative = (n, unit) => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(n, unit)
-/** A moment as text: today 08:12, yesterday 17:00, Jan 2 09:30. */
-const when = (ms) => { if (ms == null) return '–'; const n = daysFrom(ms); return `${Math.abs(n) <= 1 ? relative(n, 'day') : dayText(ms)} ${timeText(ms)}` }
-/** How long ago: 12 minutes ago. */
-function ago(ms) {
-  const min = Math.round((ms - Date.now()) / 6e4)
-  if (min >= 0) return relative(0, 'second')
-  if (min > -60) return relative(min, 'minute')
-  if (Math.abs(min) < 1440) return relative(Math.round(min / 60), 'hour')
-  return Math.abs(min) < 43200 ? relative(Math.round(min / 1440), 'day') : dayText(ms)
-}
-const unitText = (n, unit) => new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: lang === 'ko' || lang === 'ja' || lang === 'zh-Hans' ? 'long' : 'short', maximumFractionDigits: 1 }).format(n)
-/** A length of time: 3 days 4 hr, 50 min. */
-function lasting(ms) {
-  if (ms == null) return '–'
-  const min = Math.round(ms / 6e4)
-  if (min < 60) return unitText(min, 'minute')
-  if (min < 2880) { const m = min % 60; return unitText(Math.floor(min / 60), 'hour') + (m ? ' ' + unitText(m, 'minute') : '') }
-  const hours = Math.round(min / 60) % 24
-  return unitText(Math.floor(Math.round(min / 60) / 24), 'day') + (hours ? ' ' + unitText(hours, 'hour') : '')
-}
-const hours = (n) => n == null ? '–' : unitText(n, 'hour')
-
 // ---------- marks ----------
 const pill = (text, color = '', icon = null) => h('span', { class: 'pill ' + color }, icon && svg(icon, 12), text)
 const dot = (color) => h('span', { class: 'dot ' + color, 'aria-hidden': 'true' })
@@ -89,8 +55,6 @@ const workPill = (s) => pill(t('work_status.' + s), ...WORK_LOOK[s])
 const orderPill = (s) => pill(t('order_status.' + s), ...ORDER_LOOK[s])
 const alertPill = (s) => pill(t('alert_status.' + s), ...ALERT_LOOK[s])
 const riskPill = (r) => pill(t('risk.' + r), RISK_LOOK[r], r === 'high' || r === 'top' ? 'warn' : null)
-/** The state of an asset, or of one line of its record. */
-function stateLook(a) { return a.state === 'up' ? ['green', t('state.up')] : a.state === 'off' ? ['', t('state.off')] : [a.planned ? 'sky' : 'red', t(a.planned ? 'state.planned' : 'state.unplanned')] }
 const statePill = (a, reason = true) => { const [color, text] = stateLook(a); return h('span', { class: 'pill ' + color }, dot(color || 'none'), h('span', { class: 'cut' }, text + (reason && a.reason ? `: ${a.reason}` : ''))) }
 const PRIO = { high: 'red', medium: 'amber', low: 'green', none: 'none' }
 const prio = (p) => h('span', { class: 'prio' }, dot(PRIO[p]), t('priority.' + p))

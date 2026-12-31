@@ -223,16 +223,21 @@ fn sample_in(x: &Cx) -> Out<bool> {
     crate::sample::count(x).map(|n| n > 0)
 }
 
-pub fn state(x: &Cx, _: &Value) -> Rpc {
-    lock(&x.app.seen).state = x.now;
+/// `widget`: a card on the desktop asks. The person is not looking at a course there.
+pub fn state(x: &Cx, a: &Value) -> Rpc {
+    if a["widget"] != true {
+        lock(&x.app.seen).state = x.now;
+    }
     let courses = keys(x)?.iter().map(|k| Ok(info(x, k)?.json(x))).collect::<Out<Vec<Value>>>()?;
     let ui = db::setting(x.c, "ui")?;
     Ok(json!({ "rev": db::rev(x.c)?, "lang": x.env.lang, "now": x.now, "courses": courses, "sample": sample_in(x)?,
         "first": db::count(x.c, "SELECT count(*) FROM subs WHERE sample = 0", [])? == 0, "sessions": crate::practice::total(x, None)?, "ui": if ui.is_object() { ui } else { json!({}) } }))
 }
 
-pub fn rev(x: &Cx, _: &Value) -> Rpc {
-    lock(&x.app.seen).asked = x.now;
+pub fn rev(x: &Cx, a: &Value) -> Rpc {
+    if a["widget"] != true {
+        lock(&x.app.seen).asked = x.now;
+    }
     Ok(json!({ "rev": db::rev(x.c)?, "busy": jobs::any_running(x, "")? }))
 }
 

@@ -499,7 +499,7 @@ fn make(a: &Act<'_>, d: &Data, job: i64, r: &Receipt, unsure: &[&str], rates: &R
     Ok(id)
 }
 
-pub fn answer(app: &App, args: &Value) -> Rpc {
+pub fn answer(app: &App, who: &'static str, args: &Value) -> Rpc {
     let job = args["job"].as_i64().unwrap_or(0);
     let found = app.read(|a| Ok(jobs(a.c)?.into_iter().find(|j| j["id"] == job)))?.ok_or_else(|| user("error.gone"))?;
     if !matches!(found["state"].as_str(), Some("ask" | "failed")) {
@@ -521,7 +521,7 @@ pub fn answer(app: &App, args: &Value) -> Rpc {
     }
     let d = app.read(|a| a.data())?;
     let rates = rates_of(app, &d, &r, target)?;
-    app.act("person", |a| {
+    app.act(who, |a| {
         let d = a.data()?;
         let id = match target {
             Some(t) => give(a, &d, job, t, &r, &rates)?.ok_or_else(|| user("error.need_rate"))?,

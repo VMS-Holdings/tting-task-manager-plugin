@@ -8,7 +8,7 @@ function drawDue() {
     d.months.some((m) => m.sum > 0) && yearChart(d),
     dueList(d),
     d.no_date.length > 0 && h('section', { class: 'part' }, h('h2', {}, t('due.no_date', { n: d.no_date.length })),
-      d.no_date.map((id) => S.subs.find((s) => s.id === id)).filter(Boolean).map((s) => h('div', { class: 'item' }, h('span', { class: 'who' }, s.name), btn(t('due.set_date'), () => openSub(s, { at: 'date' }), 'small', { 'data-act': 'date', 'data-id': s.id })))))
+      d.no_date.map((id) => S.subs.find((s) => s.id === id)).filter(Boolean).map((s) => h('div', { class: 'item', 'data-id': s.id }, h('span', { class: 'who' }, s.name), btn(t('due.set_date'), () => openSub(s, { at: 'date' }), 'small', { 'data-act': 'date' })))))
 }
 
 function yearChart(d) {
@@ -19,7 +19,7 @@ function yearChart(d) {
   return h('section', { class: 'part' }, h('h2', {}, t('due.year')),
     h('p', { class: 'lead' }, peak < 0 ? t('due.same', { amount: money(top) }) : t('due.peak', { month: monthName(d.peak), amount: money(d.months[peak].sum) })),
     h('div', { class: 'chart' }, d.months.map((m, n) => h('button', {
-      class: 'bar' + (n === peak ? ' peak' : ''), type: 'button', 'data-month': m.month, 'aria-pressed': String(n === picked),
+      class: 'bar' + (n === peak ? ' peak' : ''), type: 'button', 'data-id': m.month, 'aria-pressed': String(n === picked),
       'aria-label': t('due.bar', { month: dateText(m.month, { year: 'numeric', month: 'long' }), amount: money(m.sum) }),
       onclick: () => goMonth(n === picked ? null : m.month),
     },
@@ -42,7 +42,7 @@ function dueList(d) {
       d.month && btn(t('due.back'), () => goMonth(null), 'small', { id: 'back30' })),
     d.list.length ? h('ol', { class: 'days' }, [...days].map(([day, list]) => h('li', {}, h('h3', {}, dayText(day, true)), h('div', {}, list.map((x) => {
       const s = S.subs.find((one) => one.id === x.id)
-      return h('button', { class: 'pay', type: 'button', 'data-id': x.id, 'data-date': x.date, onclick: () => s && openSub(s) },
+      return h('button', { class: 'pay', type: 'button', 'data-id': `${x.id}:${x.date}`, onclick: () => s && openSub(s) },
         h('span', { class: 'who' }, x.name, x.after_trial && tag(t('due.after_trial'))),
         h('span', { class: 'much' }, money(x.amount, x.currency)),
         x.currency !== S.currency && h('span', { class: 'month' }, x.base == null ? t('due.no_rate') : money(x.base)))

@@ -208,19 +208,20 @@ pub fn read(app: &App, v: &Value) -> Rpc {
         return Ok(json!({ "started": false }));
     }
     drop(tx);
+    let before = l.draft.clone();
     let long = text.trim().chars().count();
     if long > LETTERS {
         return Err(user_with("bad.text_long", json!({ "n": long - LETTERS })));
     }
     let of = month.clone();
-    if !app.start("read", &month, move |app, token| go(app, &of, &text, token)) {
+    if !app.start("read", &month, move |app, token| go(app, &of, &text, token, &before)) {
         return Err(user("error.read_busy"));
     }
     db::bump(&c)?;
     Ok(json!({ "started": true }))
 }
 
-fn go(app: &App, month: &str, text: &str, token: &str) -> Result<(), String> {
+fn go(app: &App, month: &str, text: &str, token: &str, before: &Value) -> Result<(), String> {
     let asked = || -> Out<Value> {
         let c = app.db()?;
         Ok(input(text, &Book::load(&c)?, &ledger::open(&c, month)?, &app.say()))
@@ -228,7 +229,7 @@ fn go(app: &App, month: &str, text: &str, token: &str) -> Result<(), String> {
     let Some(answer) = ask(app, &asked().map_err(|e| e.1)?, || app.wanted("read", month, token)) else {
         return if app.wanted("read", month, token) { Err("error.read".into()) } else { Ok(()) };
     };
-    keep(app, month, text, token, &answer).map_err(|e| e.1)
+    keep(app, month, text, token, before, &answer).map_err(|e| e.1)
 }
 
 /// Once more when it fails and the answer is still wanted.
@@ -246,13 +247,17 @@ fn ask(app: &App, input: &Value, wanted: impl Fn() -> bool) -> Option<Value> {
     None
 }
 
-/// In place of what was there to check. Not when the person stopped it, or the ledger was closed or deleted since.
-fn keep(app: &App, month: &str, text: &str, token: &str, answer: &Value) -> Out<()> {
+/// In place of `before`, what was there to check when the reading began. Not when the person stopped it, or the ledger was closed
+/// or deleted since.
+fn keep(app: &App, month: &str, text: &str, token: &str, before: &Value, answer: &Value) -> Out<()> {
     let mut c = app.db()?;
     let tx = c.transaction()?;
     let Some(l) = ledger::find(&tx, month)?.filter(|l| !l.closed()) else { return Ok(()) };
     if !app.wanted("read", month, token) {
         return Ok(());
+    }
+    if !l.draft.is_null() && l.draft != *before {
+        return Err(user("error.read_late"));
     }
     let (found, dropped) = rows(answer, text, &Book::load(&tx)?, &l, &app.say());
     draft::keep(&tx, month, &Draft { dropped, ..Draft::new("model", text, found) })?;

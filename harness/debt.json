@@ -11,7 +11,6 @@
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "marketing": { "no_app": 1, "no_asks": 1, "uncovered": 23 },
-    "payroll": { "no_app": 1, "lint": 6, "no_asks": 1, "uncovered": 52 },
     "planned_maintenance": { "no_app": 1, "unseen": 1, "lint": 7, "no_asks": 1, "uncovered": 81 },
     "process_manager": { "no_app": 1, "no_asks": 1, "uncovered": 7 },
     "project_board": { "no_app": 1, "no_asks": 1, "uncovered": 48, "small": 1 },

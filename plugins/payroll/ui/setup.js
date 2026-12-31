@@ -3,14 +3,15 @@ let I = null
 /** What was not taken yet, by box: the text and why. */
 const WRONG = {}
 
-async function loadSetup() {
-  I = await call('setup')
-  if (U.tab === 'setup') drawSetup()
-}
+/** The rows that are drawn: what each is called, by its `data-id`. */
+let named = new Map()
 function drawSetup(again = false) {
   if (U.tab !== 'setup' || !I) return
   if (again) delete painted['view-setup']
-  repaint('view-setup', [I.items, I.rates, I.first, I.settings, WRONG], () => [itemCard('pay'), itemCard('deduct'), rateCard(), settingsCard(), h('p', { class: 'hint', id: 'setup-note' }, t('setup.only_help'))])
+  const typedIn = TYPED.field?.closest?.('#view-setup tr[data-id]')?.dataset.id, was = named
+  named = new Map([...I.items.map((i) => [`item-${i.id}`, i.name]), ...I.rates.map((r) => [`rate-${r.since}`, monthText(r.since)])])
+  drawAround(() => paint('view-setup', [I.items, I.rates, I.first, I.settings, WRONG], () => [itemCard('pay'), itemCard('deduct'), rateCard(), settingsCard(), h('p', { class: 'hint', id: 'setup-note' }, t('setup.only_help'))]))
+  if (typedIn && !named.has(typedIn)) sayGone('gone.item', { name: was.get(typedIn) ?? '' })
 }
 
 // ---------- one change ----------
@@ -19,7 +20,7 @@ let changes = Promise.resolve()
 function keep(key, value, work) {
   changes = changes.then(async () => {
     delete WRONG[key]
-    try { await work() } catch (e) { WRONG[key] = { value, text: errorText(e) } }
+    try { await work() } catch (e) { WRONG[key] = { value, text: failText(e) } }
     drawSetup(true)
   })
   return changes
@@ -33,11 +34,11 @@ async function weigh(method, args) {
 }
 const askMoves = (months) => new Promise((resolve) => {
   let ok = false
-  openDialog({ id: 'moves', title: t('setup.moves'), onclose: () => resolve(ok), make: (close) => ({
+  openDialog({ id: 'moves', title: () => t('setup.moves'), onclose: () => resolve(ok), make: (close) => ({
     body: h('div', { class: 'moves' }, months.map((m) => {
       const by = m.to - m.from
-      return h('section', {}, h('p', {}, by ? t(by > 0 ? 'setup.moved_up' : 'setup.moved_down', { month: monthText(m.month), won: won(Math.abs(by)) }) : t('setup.moved_even', { month: monthText(m.month) })),
-        h('div', { class: 'scroll' }, h('table', { class: 'table pin' }, h('tbody', {}, m.lines.slice(0, 50).map((l) => h('tr', {}, h('th', { scope: 'row' }, l.name), h('td', { class: 'num' }, `${comma(l.from)} → ${comma(l.to)}`), h('td', { class: 'num' }, h('b', {}, signed(l.to - l.from)))))))),
+      return h('section', { 'data-id': m.month }, h('p', {}, by ? t(by > 0 ? 'setup.moved_up' : 'setup.moved_down', { month: monthText(m.month), won: won(Math.abs(by)) }) : t('setup.moved_even', { month: monthText(m.month) })),
+        h('div', { class: 'scroll' }, h('table', { class: 'table pin' }, h('tbody', {}, m.lines.slice(0, 50).map((l) => h('tr', { 'data-id': l.staff }, h('th', { scope: 'row' }, l.name), h('td', { class: 'num' }, `${comma(l.from)} → ${comma(l.to)}`), h('td', { class: 'num' }, h('b', {}, signed(l.to - l.from)))))))),
         m.lines.length > 50 && h('p', { class: 'hint' }, t('setup.more_people', { n: m.lines.length - 50 })))
     })),
     foot: [btn(t('common.cancel'), () => close(), '', { id: 'moves-cancel' }), btn(t('setup.go'), () => { ok = true; close() }, 'accent', { id: 'moves-ok', 'data-first': true })],
@@ -48,11 +49,11 @@ const askMoves = (months) => new Promise((resolve) => {
 function box(key, shown, label, commit, extra = {}) {
   const wrong = WRONG[key]
   const done = (el) => {
-    if (drawing || (wrong ? el.value === wrong.value : el.value === shown)) return
+    if (wrong ? el.value === wrong.value : el.value === shown) return
     if (el.value === shown) { delete WRONG[key]; return drawSetup(true) }
     keep(key, el.value, () => commit(el.value))
   }
-  return [h('input', { type: 'text', id: key, value: wrong?.value ?? shown, 'data-was': wrong?.value ?? shown, autocomplete: 'off', 'aria-label': label, 'aria-invalid': wrong && 'true', ...extra,
+  return [h('input', { type: 'text', id: key, value: wrong?.value ?? shown, autocomplete: 'off', 'aria-label': label, 'aria-invalid': wrong && 'true', ...extra,
     onblur: (e) => done(e.target), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur() } }), wrong && h('span', { class: 'bad', role: 'alert' }, wrong.text)]
 }
 
@@ -73,7 +74,7 @@ function itemRow(i, n, all, pay) {
   const label = (k) => `${i.name} ${t('setup.' + k)}`
   const tick = (k, off = false) => h('td', {}, h('input', { type: 'checkbox', id: id(k), checked: i[k === 'use' ? 'active' : k], disabled: off, 'aria-label': label(k), onchange: (e) => save(k === 'use' ? 'active' : k, e.target.checked) }), whyNot(id(k === 'use' ? 'active' : k)))
   const move = (by) => () => keep(id('order'), null, () => { const ids = all.map((x) => x.id); [ids[n], ids[n + by]] = [ids[n + by], ids[n]]; return change('item.order', { ids }) })
-  return h('tr', { 'data-item': i.id, class: i.active ? '' : 'off' },
+  return h('tr', { 'data-id': `item-${i.id}`, class: i.active ? '' : 'off' },
     h('th', { scope: 'row' }, law ? i.name : box(id('name'), i.name, label('item'), (x) => weigh('item.save', { id: i.id, name: x }), { maxlength: 30 })),
     h('td', {}, t('kind.' + i.kind)),
     pay ? [
@@ -90,9 +91,9 @@ const whyNot = (key) => WRONG[key] && h('span', { class: 'bad', role: 'alert' },
 const dropItem = (i) => once('drop-item', async () => {
   try { await call('trial', { method: 'item.delete', args: { id: i.id } }) } catch (e) {
     if (!/error\.item_used/.test(String(e?.message))) throw e
-    return say(errorText(e), { ms: 8000, act: i.active ? [t('setup.retire'), () => keep(`item-${i.id}-active`, null, () => weigh('item.save', { id: i.id, active: false }))] : null })
+    return say(failText(e), { ms: 8000, act: i.active ? [t('setup.retire'), () => keep(`item-${i.id}-active`, null, () => weigh('item.save', { id: i.id, active: false }))] : null })
   }
-  if (await confirmAsk(t('setup.drop_title', { name: i.name }), t('setup.drop_body'), t('common.delete'), true)) await change('item.delete', { id: i.id })
+  if (await confirmAsk(t('setup.drop_title', { name: i.name }), t('setup.drop_body'), t('common.delete'), true)) await owned(() => change('item.delete', { id: i.id }))
 })
 
 /** A new item or a new line of rates: `st` holds the fields, `save` gives what is wrong by field, or closes. */
@@ -100,9 +101,9 @@ function openForm(id, title, st, make, save) {
   const first = JSON.stringify(st), bad = {}
   const go = () => once(id, async () => {
     for (const k of Object.keys(bad)) delete bad[k]
-    try { if (await save()) return me.close(true) } catch (e) { bad[REASONS[/bad\.([a-z_]+)/.exec(String(e?.message))?.[1]] ?? 'name'] = errorText(e) }
+    try { if (await save()) return me.close(true) } catch (e) { bad[REASONS[/bad\.([a-z_]+)/.exec(String(e?.message))?.[1]] ?? 'name'] = failText(e) }
     me.draw()
-    me.box.querySelector('[aria-invalid]')?.focus()
+    me.box.querySelector('[aria-invalid="true"]')?.focus()
   })
   const text = (k, extra = {}) => h('input', { type: 'text', id: `${id}-${k}`, value: st[k], autocomplete: 'off', 'aria-invalid': bad[k] && 'true', oninput: (e) => { st[k] = e.target.value }, ...extra })
   const me = openDialog({ id, title, guard: () => JSON.stringify(st) !== first, make: (close) => ({
@@ -113,7 +114,7 @@ function openForm(id, title, st, make, save) {
 const REASONS = { item_name: 'name', item_same: 'name', item_kind: 'kind', times: 'times', free: 'free', rate_since: 'since', rate_same: 'since', rate_limits: 'low', rate: 'pension' }
 function openItem(side) {
   const st = { side, name: '', kind: 'month', own: '', times: '1.5', ordinary: false, free: '' }
-  openForm('item', t('setup.add'), st, ({ text, bad, draw }) => {
+  openForm('item', () => t('setup.add'), st, ({ text, bad, draw }) => {
     const pay = st.side === 'pay', timed = pay && ['hours', 'days'].includes(st.kind)
     const pick = (k, list) => select(st[k], list, (v) => { st[k] = v; if (k === 'side' && v === 'deduct' && !['month', 'once'].includes(st.kind)) st.kind = 'month'; draw() }, { id: 'item-' + k })
     return h('div', { class: 'form' },
@@ -143,24 +144,24 @@ function rateCard() {
   return h('section', { class: 'card', id: 'rates' },
     h('header', {}, h('h2', {}, t('setup.rates')), h('span', { class: 'gap' }), !I.first && btn(t('setup.reset'), resetRates, 'small quiet', { id: 'reset-rates' }), btn([svg('plus', 14), t('setup.add_rate')], openRate, 'small', { id: 'add-rate' })),
     h('p', { class: 'hint' }, t('setup.rates_hint', { day: dayText('2026-12-29') })),
-    I.rates.filter((r) => r.check).map((r) => h('div', { class: 'note warn asks' }, h('p', {}, t('setup.employ_check', { month: monthText(r.since) })), btn(t('setup.checked'), () => keep('rate-check', null, () => change('rate.save', { since: r.since, check: false })), 'small', { id: 'rate-checked-' + r.since }))),
+    I.rates.filter((r) => r.check).map((r) => h('div', { class: 'note warn asks', 'data-id': `check-${r.since}` }, h('p', {}, t('setup.employ_check', { month: monthText(r.since) })), btn(t('setup.checked'), () => keep('rate-check', null, () => change('rate.save', { since: r.since, check: false })), 'small', { id: 'rate-checked-' + r.since }))),
     whyNot('rate-check') || null,
     h('div', { class: 'scroll' }, h('table', { class: 'table pin inrow' },
       h('thead', {}, h('tr', {}, ['since', ...SHARES, ...LIMITS].map((k) => h('th', { scope: 'col' }, t('setup.' + k))), h('th', { scope: 'col' }, unseen(t('common.delete'))))),
-      h('tbody', {}, I.rates.map((r, n) => h('tr', { 'data-rate': r.since }, h('th', { scope: 'row' }, monthText(r.since), r.check && h('div', {}, tag(t('setup.unsure'), 'warn'))), [...SHARES, ...LIMITS].map((k) => cell(r, k)),
+      h('tbody', {}, I.rates.map((r, n) => h('tr', { 'data-id': `rate-${r.since}` }, h('th', { scope: 'row' }, monthText(r.since), r.check && h('div', {}, tag(t('setup.unsure'), 'warn'))), [...SHARES, ...LIMITS].map((k) => cell(r, k)),
         h('td', {}, n > 0 && icoBtn('trash', t('setup.drop', { name: monthText(r.since) }), () => dropRate(r), { id: `rate-${r.since}-drop` }))))))))
 }
 const dropRate = (r) => once('drop-rate', async () => {
-  if (await confirmAsk(t('setup.drop_title', { name: sinceText(r.since) }), t('setup.drop_rate_body'), t('common.delete'), true)) await weigh('rate.delete', { since: r.since })
+  if (await confirmAsk(t('setup.drop_title', { name: sinceText(r.since) }), t('setup.drop_rate_body'), t('common.delete'), true)) await owned(() => weigh('rate.delete', { since: r.since }))
 })
 const resetRates = () => once('reset-rates', async () => {
-  if (await confirmAsk(t('setup.reset_title'), t('setup.reset_body'), t('setup.reset'), true)) await weigh('rate.delete', { all: true })
+  if (await confirmAsk(t('setup.reset_title'), t('setup.reset_body'), t('setup.reset'), true)) await owned(() => weigh('rate.delete', { all: true }))
 })
 function openRate() {
   const last = I.rates.at(-1), now = S.today.slice(0, 7)
   const st = { since: monthPlus(last.since > now ? last.since : now, 1) }
   for (const k of [...SHARES, ...LIMITS]) st[k] = shownRate(last, k)
-  openForm('rate', t('setup.add_rate'), st, ({ text, bad }) => [
+  openForm('rate', () => t('setup.add_rate'), st, ({ text, bad }) => [
     monthPick('rate-since', t('setup.since'), st.since, (m) => { st.since = m }, { bad: bad.since }),
     h('div', { class: 'form' }, [...SHARES, ...LIMITS].map((k) => field(t('setup.' + k), SHARES.includes(k) ? pctSign(text(k, { class: 'num', inputmode: 'decimal', maxlength: 7 })) : text(k, { class: 'num', inputmode: 'numeric', maxlength: 13 }), { bad: bad[k] })))],
   () => {

@@ -6,32 +6,46 @@ function openSlip(staff = null) {
   const book = S.ledger
   if (!book) return
   V = { month: book.month, closed: book.closed, lines: book.lines, at: staff ?? book.lines[0]?.staff, picked: new Set(staff == null ? book.lines.map((l) => l.staff) : [staff]), each: false, word: book.word ?? '', kept: book.word ?? '' }
-  V.dialog = openDialog({ id: 'slip', wide: true, title: t('slip_ui.title', { month: monthText(V.month) }), make: makeSlip, place: () => [V.at == null ? 'slip' : `slip-${V.at}`], turn: slipTurn, onclose: () => { keepWord(); V = null } })
+  V.dialog = openDialog({ id: 'slip', wide: true, title: () => t('slip_ui.title', { month: monthText(V.month) }), month: V.month, make: makeSlip, drawn: drawSlip, place: () => [V.at == null ? 'slip' : `slip-${V.at}`], turn: slipTurn, onclose: () => { keepWord(); V = null } })
+  drawSlip()
+  follow(V.dialog, () => {
+    const { closed, lines, word } = S.ledger, was = V.lines.find((l) => l.staff === V.at)
+    const locked = V.closed !== closed, typed = { word: V.word }
+    Object.assign(V, { closed, lines })
+    for (const id of V.picked) if (!lines.some((l) => l.staff === id)) V.picked.delete(id)
+    if (was && !lines.some((l) => l.staff === V.at)) {
+      V.at = null
+      sayGone('gone.person', { name: was.name })
+    }
+    if (locked && closed && V.word.trim() !== V.kept) sayGone('gone.closed', { month: monthText(V.month) })
+    const kept = { word: V.sent?.trim() === word ? word : V.kept }
+    if (merge(typed, kept, { word: word ?? '' })) sayBoth()
+    Object.assign(V, { word: typed.word, kept: kept.word })
+    const el = byId('slip-word')
+    if (locked) V.dialog.draw()
+    else {
+      if (el && el.value !== V.word) el.value = V.word
+      drawSlip()
+    }
+  })
+}
+function drawSlip() {
+  // The first time, before the window is known here.
+  if (!V?.dialog) return
   drawPicks()
   drawActs()
   seeSheet(V.at)
-  follow(V.dialog, () => {
-    if (S.ledger?.month !== V.month) return
-    V.closed = S.ledger.closed
-    V.lines = S.ledger.lines
-    for (const id of V.picked) if (!V.lines.some((l) => l.staff === id)) V.picked.delete(id)
-    if (!V.lines.some((l) => l.staff === V.at)) V.at = V.lines[0]?.staff
-    drawPicks()
-    drawActs()
-    seeSheet(V.at)
-  })
 }
 /** Another sheet in the open window. */
 function slipTurn([part, ...more]) {
   const at = Number(/^slip-(\d+)$/.exec(part)?.[1])
   if (more.length || !V.lines.some((l) => l.staff === at)) return false
   V.at = at
-  drawPicks()
-  drawActs()
-  seeSheet(at)
+  drawSlip()
   return true
 }
 function makeSlip() {
+  V.shown = null
   return {
     body: h('div', { class: 'slips' },
       h('div', { class: 'slip-side' }, h('div', { id: 'slip-who' }),
@@ -46,9 +60,18 @@ let wordQueue = Promise.resolve()
 function keepWord() {
   clearTimeout(wordTimer)
   const v = V
-  if (!v || v.closed || v.word === v.kept) return
-  const word = v.kept = v.word
-  wordQueue = wordQueue.then(() => change('ledger.save', { month: v.month, word })).then(() => V === v && seeSheet(v.at)).catch(sayError)
+  if (!v || v.closed || v.word.trim() === v.kept || v.word === v.sent || !S.months.some((m) => m.month === v.month)) return wordQueue
+  const word = v.sent = v.word
+  return wordQueue = wordQueue.then(async () => {
+    changing++
+    try {
+      await call('ledger.save', { month: v.month, word })
+      // The server cuts what is around it. The box keeps it, since the person may be typing on.
+      v.kept = word.trim()
+      TYPED.saved(byId('slip-word'), word)
+    } finally { changing--; v.sent = null }
+    await load()
+  }).catch(sayError)
 }
 
 // ---------- who ----------
@@ -56,9 +79,9 @@ function drawPicks() {
   const all = V.lines.length > 0 && V.lines.every((l) => V.picked.has(l.staff)), top = byId('slip-list')?.scrollTop ?? 0
   const at = byId('slip-who').contains(document.activeElement) ? handle(document.activeElement) : null
   put('slip-who',
-    h('div', { class: 'slip-one' }, select(V.at, V.lines.map((l) => [l.staff, [l.name, l.dept].filter(Boolean).join(' · ')]), (id) => { if (!all) V.picked = new Set([+id]); V.at = +id; drawPicks(); drawActs(); seeSheet(+id) }, { id: 'slip-choose', 'aria-label': t('slip_ui.see') })),
-    check(t('slip_ui.all', { n: V.lines.length }), all, (on) => { V.picked = new Set(on ? V.lines.map((l) => l.staff) : narrow() ? [V.at] : []); drawPicks(); drawActs() }, { id: 'slip-all' }),
-    h('ul', { id: 'slip-list' }, V.lines.map((l) => h('li', { class: l.staff === V.at ? 'on' : '' },
+    h('div', { class: 'slip-one' }, select(V.at, [...(V.at == null ? [['', t('input.pick')]] : []), ...V.lines.map((l) => [l.staff, [l.name, l.dept].filter(Boolean).join(' · ')])], (id) => { if (!id) return; if (!all) V.picked = new Set([+id]); V.at = +id; drawPicks(); drawActs(); seeSheet(+id) }, { id: 'slip-choose', 'aria-label': t('slip_ui.see') })),
+    check(t('slip_ui.all', { n: V.lines.length }), all, (on) => { V.picked = new Set(on ? V.lines.map((l) => l.staff) : narrow() && V.at != null ? [V.at] : []); drawPicks(); drawActs() }, { id: 'slip-all' }),
+    h('ul', { id: 'slip-list' }, V.lines.map((l) => h('li', { class: l.staff === V.at ? 'on' : '', 'data-id': l.staff },
       h('input', { type: 'checkbox', checked: V.picked.has(l.staff), 'data-key': 'pick' + l.staff, 'aria-label': t('slip_ui.pick', { name: l.name }), onchange: (e) => { e.target.checked ? V.picked.add(l.staff) : V.picked.delete(l.staff); drawPicks(); drawActs() } }),
       h('button', { type: 'button', 'data-key': 'see' + l.staff, 'aria-current': l.staff === V.at && 'true', onclick: () => { V.at = l.staff; drawPicks(); drawActs(); seeSheet(l.staff) } }, h('b', {}, l.name), h('span', { class: 'hint' }, l.dept), h('span', { class: 'hint num' }, money(l.net)))))))
   byId('slip-list').scrollTop = top
@@ -76,14 +99,13 @@ function drawActs() {
     btn(V.busy ? [spin(), t('slip_ui.save', { n })] : t('slip_ui.save', { n }), saveSlips, 'accent', { id: 'slip-save', disabled: !n || V.busy }))
   if (at) byId('slip-acts').querySelector(at)?.focus({ preventScroll: true })
 }
-const copySlip = () => once('slip-copy', async () => { await wordQueue; await copy((await call('slip.text', { month: V.month, staff: V.at })).text) })
+const copySlip = () => once('slip-copy', async () => { const { month, at } = V; await keepWord(); await copy((await call('slip.text', { month, staff: at })).text) })
 const saveSlips = () => once('slip-save', async () => {
   const v = V
-  keepWord()
   v.busy = true
   drawActs()
   try {
-    await wordQueue
+    await keepWord()
     await saveFiles({ what: 'slips', month: v.month, staff: v.lines.map((l) => l.staff).filter((id) => v.picked.has(id)), each: v.each && v.picked.size > 1 })
   } finally {
     v.busy = false
@@ -94,14 +116,20 @@ const saveSlips = () => once('slip-save', async () => {
 // ---------- the sheet ----------
 async function seeSheet(staff) {
   const mine = ++sheetTurn, v = V
-  if (staff == null) return put('slip-page', h('p', { class: 'empty' }, t('slip_ui.nobody')))
+  if (staff == null) return put('slip-page', h('p', { class: 'empty' }, t(v.lines.length ? 'gone.pick_person' : 'slip_ui.nobody')))
   try {
     const s = await call('slip', { month: v.month, staff })
     if (mine !== sheetTurn || V !== v) return
     put('slip-page', sheet(s))
     if (v.shown !== staff) byId('slip-page').parentElement.scrollTop = 0
     v.shown = staff
-  } catch (e) { if (mine === sheetTurn && V === v) put('slip-page', h('p', { class: 'bad' }, errorText(e))) }
+  } catch (e) {
+    if (mine !== sheetTurn || V !== v) return
+    // The sheet of the same person stays.
+    if (v.shown === staff && !isGone(e)) return say(t('error.behind'), { error: true, ms: 6000 })
+    v.shown = null
+    put('slip-page', h('p', { class: 'bad' }, failText(e)))
+  }
 }
 function sheet(s) {
   const facts = [['name', s.name], ['number', s.number], ['dept', s.dept], ['title', s.title], ['joined', dayText(s.joined)]].filter(([, x]) => x).map(([k, x]) => [t('common.' + k), x])

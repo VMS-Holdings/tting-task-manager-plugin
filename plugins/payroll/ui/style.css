@@ -54,7 +54,7 @@ input[type=date], input.time { font-variant-numeric: tabular-nums; }
 input::-webkit-date-and-time-value { text-align: left; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent); }
 input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: none; }
-[aria-invalid] { border-color: var(--bad) !important; }
+[aria-invalid=true] { border-color: var(--bad) !important; }
 .spin { width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(1turn); } }
 .turn { display: inline-flex; transition: transform .12s; }

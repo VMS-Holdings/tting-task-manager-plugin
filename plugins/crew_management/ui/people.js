@@ -1,5 +1,5 @@
 // Seafarers: the list at the left, one person at the right.
-const M = { id: null, tab: 'basic', q: '', status: null, rank: null, person: null, edit: null, base: null, errors: {}, clash: null, busy: false }
+const M = { id: null, tab: 'basic', q: '', status: null, rank: null, person: null, edit: null, base: null, errors: {}, clash: null, busy: false, quiet: false }
 const TABS = ['basic', 'certs', 'moves', 'planned', 'copies']
 VIEWS.people = {
   async load() {
@@ -20,12 +20,14 @@ async function readPerson() {
   if (M.id) try { p = await call('person', { id: M.id }) } catch (e) { if (!String(e.message).includes('error.gone')) throw e }
   // Removed elsewhere while it was being changed: what was typed stays in sight to be copied.
   if (!p && M.edit) { M.clash = { gone: true }; return }
+  if (!p && !M.quiet && M.person?.id === M.id) say(t('error.gone'), { error: true, ms: 6000 })
+  M.quiet = false
   M.person = p
   if (!p) M.id = null
 }
 const findMan = () => call('people', { q: M.q, status: M.status, rank: M.rank })
 function manList(X) {
-  const find = (o) => { Object.assign(M, o); refresh() }
+  const find = (o) => { Object.assign(M, o); reread() }
   return h('div', { class: 'left' },
     h('div', { class: 'tools' },
       h('div', {}, h('input', { type: 'search', id: 'p-q', value: M.q, placeholder: t('filter.who'), 'aria-label': t('filter.who'), oninput: later((e) => { M.q = e.target.value; relist(findMan, 'p-found', manRows) }) }), icoBtn('plus', t('person.add'), () => newPerson(), { id: 'person-add' }), icoBtn('sheet', t('common.excel'), () => exportSheet('people', { q: M.q, status: M.status, rank: M.rank }), { id: 'people-excel' })),
@@ -34,7 +36,7 @@ function manList(X) {
     h('div', { class: 'part', id: 'p-found' }, manRows(X)))
 }
 const manRows = ({ rows, total }) => [
-  h('div', { class: 'names' }, rows.length ? rows.map((p) => h('button', { type: 'button', class: 'man pick' + (p.id === M.id ? ' on' : ''), id: 'man-' + p.id, 'data-man': p.id, 'aria-current': p.id === M.id ? 'true' : null, onclick: () => pickPerson(p.id) },
+  h('div', { class: 'names' }, rows.length ? rows.map((p) => h('button', { type: 'button', class: 'man pick' + (p.id === M.id ? ' on' : ''), id: 'man-' + p.id, 'data-man': p.id, 'data-id': p.id, 'aria-current': p.id === M.id ? 'true' : null, onclick: () => pickPerson(p.id) },
     h('span', { class: 'cut' }, h('span', { class: 'strong' }, p.name || p.name_en), p.urgent && h('span', { class: 'red', title: t('person.urgent') }, ' •')), h('span', { class: 'hint cut' }, [rankFull(p.rank), p.vessel].filter(Boolean).join(' · ')), statusTag(p.status))) : h('p', { class: 'none' }, t('person.nobody'))),
   h('p', { class: 'hint count' }, t('common.people', { n: total }))]
 const facePicture = () => picture(72, 88, '<circle cx="36" cy="36" r="15" fill="var(--hull)"/><path d="M8 88c0-20 11-32 28-32s28 12 28 32z" fill="var(--hull)"/><path d="M20 28q16-15 32 0l-3 4H23z" fill="var(--sea)"/>')
@@ -44,7 +46,7 @@ function onePerson() {
   const fresh = M.id === 'new'
   const tab = { basic: basicTab, certs: certsTab, moves: movesTab, planned: plannedTab, copies: copiesTab }[fresh ? 'basic' : M.tab]
   return [h('div', { class: 'who' }, h('input', { type: 'file', id: 'photo-file', hidden: true, accept: 'image/png,image/jpeg,image/gif,image/webp', onchange: (e) => e.target.files[0] && setPhoto(e.target.files[0]) }), h('button', { type: 'button', class: 'face', id: 'person-photo', disabled: fresh, 'aria-label': t('person.photo'), title: t('person.photo'), onclick: (e) => choosePhoto(e.currentTarget) }, p.photo ? h('img', { src: p.photo, alt: '' }) : facePicture()),
-    h('div', { style: 'flex:1;min-width:0' }, h('button', { class: 'link narrow-only', type: 'button', id: 'person-back', onclick: async () => { if (await leavePerson()) { M.id = null; refresh() } } }, svg('left', 14), t('person.back')), fresh ? [h('h1', { class: 'cut' }, t('person.new')), h('p', { class: 'hint' }, t('person.code_later'))]
+    h('div', { style: 'flex:1;min-width:0' }, h('button', { class: 'link narrow-only', type: 'button', id: 'person-back', onclick: async () => { if (await leavePerson()) { M.id = null; reread() } } }, svg('left', 14), t('person.back')), fresh ? [h('h1', { class: 'cut' }, t('person.new')), h('p', { class: 'hint' }, t('person.code_later'))]
       : [h('h1', { class: 'cut' }, p.name || p.name_en, ' ', h('span', { class: 'hint num' }, p.code)), h('p', { class: 'hint' }, rankFull(p.rank)), h('p', { style: 'margin-top:6px' }, statusTag(p.status), p.vessel && h('span', { class: 'hint' }, ' ' + p.vessel))])),
   !fresh && h('div', { class: 'tabs', role: 'tablist' }, TABS.map((x) => h('button', { type: 'button', role: 'tab', class: 'tab', id: 'tab-' + x, 'aria-selected': String(M.tab === x), onclick: () => toTab(x) }, t('person.' + x)))),
   tab(p)]
@@ -66,12 +68,12 @@ function basicTab(p) {
   const main = (key) => [h('span', { class: 'label' }, t('main.' + key)), h('div', { class: 'box num' }, mainPaper(p, key))]
   const gone = M.clash?.gone
   return [h('div', { class: 'form', onkeydown: enterSaves(savePerson) },
-    M.clash && conflictBox(M.clash, (M.clash.fields ?? []).map((k) => [t('person.' + k), k === 'rank' ? rankFull(M.clash.now?.rank) : k === 'nationality' ? nation(M.clash.now?.nationality) : ['joined', 'born'].includes(k) ? d(M.clash.now?.[k]) : M.clash.now?.[k]]), { reopen: () => { forget(); refresh() }, mine: savePersonMine }),
+    M.clash && conflictBox(M.clash, (M.clash.fields ?? []).map((k) => [t('person.' + k), k === 'rank' ? rankFull(M.clash.now?.rank) : k === 'nationality' ? nation(M.clash.now?.nationality) : ['joined', 'born'].includes(k) ? d(M.clash.now?.[k]) : M.clash.now?.[k]]), { reopen: () => { forget(); reread() }, mine: savePersonMine }),
     h('datalist', { id: 'agencies' }, S.agencies.map((a) => h('option', { value: a }))),
     h('fieldset', {}, FIELDS.map((pair) => pair.map((key) => cell(key))), WIDE.map((key) => cell(key, true))),
     p.id && h('fieldset', { id: 'main-papers' }, ['license', 'seaman_book', 'radio', 'medical', 'passport', 'contract'].map(main)),
     h('fieldset', {}, h('label', { for: 'in-note' }, t('person.note')), h('div', { class: 'box wide' }, h('textarea', { id: 'in-note', rows: 3, maxlength: 2000, oninput: (e) => change({ note: e.target.value }) }, E.note ?? ''), errorLine(M.errors.note)))),
-  h('div', { class: 'foot' }, gone ? btn(t('common.close'), () => { forget(); M.id = null; refresh() })
+  h('div', { class: 'foot' }, gone ? btn(t('common.close'), () => { forget(); M.id = null; reread() })
     : [btn([M.busy && spin(), t('common.save')], savePerson, 'accent', { id: 'person-save', disabled: M.busy || !edited().length }), btn(t('common.cancel'), dropEdit, '', { id: 'person-cancel', disabled: M.busy || (M.id !== 'new' && !edited().length) }), h('span', { class: 'gap' }), p.id && p.status !== 'idle' && h('span', { class: 'hint wraps' }, t('person.used')), p.id && btn(t('common.delete'), () => removePerson(p), 'danger', { id: 'person-delete', disabled: M.busy || p.status !== 'idle' })])]
 }
 function mainPaper(p, key) {
@@ -80,16 +82,16 @@ function mainPaper(p, key) {
   return list.length ? list.map((c) => h('button', { type: 'button', class: 'link num cut', style: 'text-align:left', onclick: () => toTab('certs') }, h('span', { class: urgency(c.left) }, `[${c.type}] ${c.number ?? ''} (${d(c.expires) || t('left.never')})`))) : h('span', { class: 'hint' }, '–')
 }
 const certsTab = (p) => [p.certs.length ? sheet([{ w: 27, label: t('col.type') }, { w: 15, label: t('col.issued') }, { w: 26, label: t('col.expires') }, { w: 17, label: t('col.number') }, { w: 15, label: t('col.copies') }],
-  p.certs.map((c) => h('tr', { class: rowClass(c), tabindex: 0, id: 'row-c' + c.id, 'data-cert': c.id, onclick: (e) => { mark(e.currentTarget); openCert(c.id) } }, cutTd('strong', c.type), td('date', d(c.issued)), td('date', h('span', { class: urgency(c.left) && urgency(c.left) + ' strong' }, d(c.expires)), ' ', h('span', { class: 'hint' }, daysLeft(c.left))), cutTd('', c.number), td('', copyButtons(c.copies))))) : h('div', { class: 'first' }, h('p', {}, t('person.no_certs'))),
+  p.certs.map((c) => h('tr', { class: rowClass(c), tabindex: 0, id: 'row-c' + c.id, 'data-cert': c.id, 'data-id': c.id, onclick: (e) => { mark(e.currentTarget); openCert(c.id) } }, cutTd('strong', c.type, rowBtn(c.type)), td('date', d(c.issued)), td('date', h('span', { class: urgency(c.left) && urgency(c.left) + ' strong' }, d(c.expires)), ' ', h('span', { class: 'hint' }, daysLeft(c.left))), cutTd('', c.number), td('', copyButtons(c.copies))))) : h('div', { class: 'first' }, h('p', {}, t('person.no_certs'))),
 h('div', { class: 'foot' }, btn([svg('plus', 14), t('cert.add')], () => openCertForm({ person_id: p.id, name: p.name || p.name_en }), '', { id: 'person-cert-add' }))]
 const movesTab = (p) => p.moves.length ? sheet([{ w: 20, label: t('col.date') }, { w: 20, label: t('col.move') }, { w: 35, label: t('col.vessel') }, { w: 25, label: t('col.rank') }], p.moves.map((x) => h('tr', {}, td('date', d(x.date)), td('', h('span', { class: 'tag ' + (x.kind === 'on' ? 'sea' : '') }, t('move.' + x.kind))), cutTd('', x.vessel), cutTd('', rankFull(x.rank))))) : noBoarding(p, 'moves')
-const plannedTab = (p) => p.planned.length ? sheet([{ w: 28, label: t('col.vessel') }, { w: 20, label: t('col.rank') }, { w: 17, label: t('col.on') }, { w: 17, label: t('col.due') }, { w: 18, label: t('col.before') }], p.planned.map((x) => h('tr', { class: 'go', tabindex: 0, onclick: () => openStint(x.id) }, cutTd('', x.vessel), cutTd('', rankFull(x.rank)), td('date', d(x.on)), td('date', d(x.due)), cutTd('', x.prev_name)))) : noBoarding(p, 'planned')
+const plannedTab = (p) => p.planned.length ? sheet([{ w: 28, label: t('col.vessel') }, { w: 20, label: t('col.rank') }, { w: 17, label: t('col.on') }, { w: 17, label: t('col.due') }, { w: 18, label: t('col.before') }], p.planned.map((x) => h('tr', { class: 'go', tabindex: 0, 'data-id': x.id, onclick: () => openStint(x.id) }, cutTd('', x.vessel, rowBtn(x.vessel)), cutTd('', rankFull(x.rank)), td('date', d(x.on)), td('date', d(x.due)), cutTd('', x.prev_name)))) : noBoarding(p, 'planned')
 const noBoarding = (p, tab) => h('div', { class: 'first' }, h('p', {}, h('span', { class: 'strong' }, t('person.no_' + tab)), h('br'), t(`person.${tab}_how`)), h('div', { class: 'set' }, S.vessels.some((v) => v.total > 0) ? btn(t('board.add'), () => openBoarding(p, null, tab === 'planned'), '', { id: 'person-board' }) : btn(t('vessels.add'), () => openVessels(), '', { id: 'person-ships' })))
 const copiesTab = (p) => { const all = p.certs.flatMap((c) => c.copies.map((x) => ({ ...x, type: c.type }))); return all.length ? h('div', { class: 'form cards' }, all.map(copyCard)) : h('div', { class: 'first' }, h('p', {}, t('person.no_copies'))) }
 function copyCard(x) {
   const face = h('span', { class: 'sight' }, picture(60, 60, '<rect x="10" y="4" width="38" height="50" rx="3" fill="var(--hull)"/><path d="M18 16h22M18 24h22M18 32h14" stroke="var(--sea)" stroke-width="2.4"/>'))
   if (x.image) smallCopy(x.id).then((src) => src && face.replaceChildren(h('img', { src, alt: '' })))
-  return h('button', { type: 'button', class: 'panel card', 'data-copy': x.id, onclick: () => openCopy(x) }, face, h('span', { class: 'strong cut' }, x.type), h('span', { class: 'hint cut' }, x.name))
+  return h('button', { type: 'button', class: 'panel card', 'data-copy': x.id, 'data-id': x.id, onclick: () => openCopy(x) }, face, h('span', { class: 'strong cut' }, x.type), h('span', { class: 'hint cut' }, x.name))
 }
 const smallCopies = new Map()
 /** A copy can be 20 MB, so only a small drawing of it is kept. Empty when the picture cannot be read. */
@@ -119,7 +121,7 @@ async function leavePerson() {
   return true
 }
 const toTab = async (x) => { if (x !== M.tab && await leavePerson()) { M.tab = x; draw() } }
-const pickPerson = async (id) => { if (id !== M.id && await leavePerson()) { M.id = id; refresh() } }
+const pickPerson = async (id) => { if (id !== M.id && await leavePerson()) { M.id = id; reread() } }
 /** Only the buttons and the box's own error are touched, so that typing is never cut. */
 function change(o) {
   if (!M.edit) { M.base = M.person; M.edit = { ...M.person } }
@@ -147,7 +149,7 @@ async function savePerson() {
   forget()
   if (fresh) M.id = r.id ?? null
   savedLine(t('person.saved'), r.undo)
-  refresh()
+  reread()
 }
 function savePersonMine() {
   const mine = Object.fromEntries(edited().map((k) => [k, M.edit[k]]))
@@ -156,13 +158,13 @@ function savePersonMine() {
   M.clash = null
   if (edited().length) return savePerson()
   forget()
-  refresh()
+  reread()
 }
-const dropEdit = async () => { if (await leavePerson()) refresh() }
+const dropEdit = async () => { if (await leavePerson()) reread() }
 async function newPerson() {
   if (!await leavePerson()) return
   Object.assign(M, { id: 'new', person: nobody() })
-  U.tab === 'people' ? await refresh() : await go('people')
+  U.tab === 'people' ? await reread() : await go('people')
   byId('in-name')?.focus()
 }
 async function removePerson(p) {
@@ -172,7 +174,7 @@ async function removePerson(p) {
     if (r.conflict) say(t('conflict.title'), { error: true })
     else { forget(); M.id = null; savedLine(t('common.deleted'), r.undo) }
   } catch (e) { sayError(e) }
-  refresh()
+  reread()
 }
 function choosePhoto(from) {
   const pick = () => byId('photo-file').click()
@@ -192,5 +194,5 @@ async function setPhoto(file) {
       savedLine(t('person.saved'), r.undo)
     }
   } catch (e) { sayError(e) }
-  refresh()
+  reread()
 }

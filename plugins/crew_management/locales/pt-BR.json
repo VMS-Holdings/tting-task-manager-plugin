@@ -10,6 +10,7 @@
     "months": "Tempo normal a bordo (meses)",
     "months_desc": "Serve para estimar o desembarque de quem não tem data prevista nem contrato de trabalho. Digite um número de 1 a 11."
   },
+  "widget": { "now": "Tripulação: pendências", "next": "Próximas rendições", "expiring": "Certificados a vencer", "vacant": "Vagas abertas", "rotate": "Rendições em 30 dias", "no_change": "Sem rendição", "empty": "Adicione navios e tripulantes para ver aqui o que falta." },
   "tab": { "today": "Hoje", "rotation": "Rendições", "certs": "Certificados", "people": "Tripulantes" },
   "common": {
     "close": "Fechar", "cancel": "Cancelar", "save": "Salvar", "edit": "Editar", "delete": "Apagar", "undo": "Desfazer", "undone": "Alteração desfeita", "saved": "Salvo", "deleted": "Apagado",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "Certificados vencidos ou que vencem em um mês: {certs}. Rendições de hoje: {people}." },
   "card": {
+    "put_aboard": "Adicionar quem já está a bordo", "take_back": "Desfazer rendição", "remove_photo": "Apagar foto", "remove_copy": "Apagar cópia", "of": "Certificado", "check": "Verificar",
     "carry": "Fazer rendição", "turn_on": "Embarcar", "turn_off": "Desembarcar", "vessel": "Navio", "date": "Data", "off": "Desembarca", "on": "Embarca", "nobody": "Ninguém",
     "remove_person": "Apagar tripulante", "remove_cert": "Apagar certificado", "remove_vessel": "Apagar navio", "remove_type": "Apagar tipo de certificado", "remove_plan": "Cancelar embarque previsto", "clear_sample": "Apagar exemplo", "which": "O que será apagado", "with": "Também serão apagados", "with_text": "Certificados: {certs}, cópias: {copies}", "count": "Tripulantes: {people}, navios: {vessels}", "more": "e mais {n}"
   },

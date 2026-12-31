@@ -10,6 +10,7 @@
     "months": "通常の乗船期間（か月）",
     "months_desc": "下船予定日も雇入契約もない人の下船日を見積もるときに使います。1から11までの数字を入力してください。"
   },
+  "widget": { "now": "船員の対応事項", "next": "今後の交代", "expiring": "失効・期限間近の資格", "vacant": "空席", "rotate": "30日以内の交代", "no_change": "交代の予定なし", "empty": "船と船員を登録すると、対応が必要なことがここに表示されます。" },
   "tab": { "today": "今日", "rotation": "交代", "certs": "資格", "people": "船員" },
   "common": {
     "close": "閉じる", "cancel": "キャンセル", "save": "保存", "edit": "編集", "delete": "削除", "undo": "元に戻す", "undone": "元に戻しました", "saved": "保存しました", "deleted": "削除しました",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "期限切れ、または1か月以内に期限が切れる資格{certs}件、今日の交代{people}名" },
   "card": {
+    "put_aboard": "乗船中の船員を追加", "take_back": "交代を元に戻す", "remove_photo": "写真を削除", "remove_copy": "写しを削除", "of": "資格", "check": "確認事項",
     "carry": "交代を実施", "turn_on": "乗船処理", "turn_off": "下船処理", "vessel": "船", "date": "日付", "off": "下船する人", "on": "乗船する人", "nobody": "なし",
     "remove_person": "船員を削除", "remove_cert": "資格を削除", "remove_vessel": "船を削除", "remove_type": "資格名を削除", "remove_plan": "予定を取り消す", "clear_sample": "サンプルを消す", "which": "削除するもの", "with": "一緒に削除されるもの", "with_text": "資格{certs}件、写し{copies}件", "count": "船員{people}名、船{vessels}隻", "more": "ほか{n}件"
   },

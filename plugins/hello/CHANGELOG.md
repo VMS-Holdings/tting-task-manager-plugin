@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- The assistant has a tool of its own for the sample greetings, apart from the one that changes yours.
+
 ## 0.5.0
 
 - In tting-os you can put a card with your latest greetings on the desktop. Press a line to open Hello.

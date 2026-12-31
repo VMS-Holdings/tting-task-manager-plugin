@@ -8,12 +8,13 @@ use plugin_kit::tools::{Act, Asked, Edit, Plan, Tool, done, tell};
 const GREET: &str = "hello_greet";
 const LIST: &str = "hello_greetings";
 const EDIT: &str = "hello_edit";
+const SAMPLE: &str = "hello_sample";
 const MOST: usize = 100;
 /// Greetings named on a card.
 const NAMED: usize = 5;
 
 /// Every table, and how the assistant gets at it.
-pub const DATA: &[Table] = &[Table { name: "greetings", reads: &[LIST], changes: &[GREET, EDIT], why: "" }];
+pub const DATA: &[Table] = &[Table { name: "greetings", reads: &[LIST], changes: &[GREET, EDIT, SAMPLE], why: "" }];
 
 pub const TOOLS: &[Tool] = &[
     Tool {
@@ -39,6 +40,7 @@ pub const TOOLS: &[Tool] = &[
     },
 ];
 
+/// One for each kind of thing that is changed, and one for the sample.
 pub const EDITS: &[Edit] = &[Edit {
     name: EDIT,
     does: "Changes the greetings.",
@@ -51,8 +53,14 @@ pub const EDITS: &[Edit] = &[Edit {
     acts: &[
         Act { name: "delete", does: "Removes 1 to 100 greetings.", needs: &["ids"], asks: true, covers: &["delete"] },
         Act { name: "reword", does: "Changes the text of one greeting. The answer holds the text it had.", needs: &["ids", "text"], asks: false, covers: &[] },
-        Act { name: "load_sample", does: "Adds a few made-up greetings to look around.", needs: &[], asks: false, covers: &["sample.load"] },
-        Act { name: "clear_sample", does: "Removes the made-up greetings. The person's own stay.", needs: &[], asks: true, covers: &["sample.clear"] },
+    ],
+}, Edit {
+    name: SAMPLE,
+    does: "The made-up greetings to look around with.",
+    props: || json!({}),
+    acts: &[
+        Act { name: "load", does: "Adds a few made-up greetings to look around.", needs: &[], asks: false, covers: &["sample.load"] },
+        Act { name: "clear", does: "Removes the made-up greetings. The person's own stay.", needs: &[], asks: true, covers: &["sample.clear"] },
     ],
 }];
 
@@ -81,8 +89,8 @@ pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
 
 /// What an action would do now.
 pub fn plan(a: &Asked) -> Out<Plan> {
-    match a.action {
-        "delete" => {
+    match (a.tool, a.action) {
+        (EDIT, "delete") => {
             let mut ids: Vec<i64> = a.args["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
             ids.sort_unstable();
             ids.dedup();
@@ -97,7 +105,7 @@ pub fn plan(a: &Asked) -> Out<Plan> {
             let rows = vec![(a.t("card.count", &[]), found.len().to_string()), (a.t("card.which", &[]), lines.join("\n"))];
             Ok(Plan::card(a.t("card.delete", &[]), rows, &found, move |c| done(format!("{} greetings removed.", greet::delete(c, &ids)?.len()), json!({ "removed": ids }))))
         }
-        "reword" => {
+        (EDIT, "reword") => {
             let text = greet::clip(a.args["text"].as_str().unwrap_or_default(), TEXT_MAX);
             let [id] = a.args["ids"].as_array().map(Vec::as_slice).unwrap_or_default() else {
                 return Err(tell("`ids` must hold one id. Nothing was changed."));
@@ -114,7 +122,7 @@ pub fn plan(a: &Asked) -> Out<Plan> {
                 done(text.clone(), json!({ "id": id, "text": text, "was": was }))
             }))
         }
-        "clear_sample" => {
+        (SAMPLE, "clear") => {
             let n = greet::count(a.db, true)?;
             if n == 0 {
                 return Err(tell("There is no sample to remove."));

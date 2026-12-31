@@ -135,7 +135,7 @@ fn greets_for_an_assistant_outside_the_app() {
     assert_eq!(server.call("hello_greet", &json!({ "name": "Ana" }))["content"][0]["text"], "Hello, Ana!");
     assert_eq!(server.call("hello_greet", &json!({ "name": "Bo", "text": "Good luck today, Bo!" }))["content"][0]["text"], "Good luck today, Bo!");
     call(&app, "sample.load", json!({}));
-    assert_eq!(server.call("hello_edit", &json!({ "action": "clear_sample" }))["isError"], true);
+    assert_eq!(server.call("hello_sample", &json!({ "action": "clear" }))["isError"], true);
 }
 
 #[test]

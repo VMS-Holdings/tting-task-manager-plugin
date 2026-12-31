@@ -119,7 +119,7 @@ that read it and the ones that change it, and `check --run` holds that against t
 ```rust
 fn data(&self) -> &'static [Table] {
     &[
-        Table { name: "greetings", reads: &["hello_greetings"], changes: &["hello_greet", "hello_edit"], why: "" },
+        Table { name: "greetings", reads: &["hello_greetings"], changes: &["hello_greet", "hello_edit", "hello_sample"], why: "" },
         Table { name: "seen", reads: &["hello_greetings"], changes: &[], why: "Counted by the plugin itself when a list is opened." },
     ]
 }
@@ -146,7 +146,8 @@ keeps four kinds and has four pairs:
 
 - A kind is what a person would call by its own name, not a table: an invoice and its lines are one.
 - What is about no kind has a tool of its own: an overview, an export, the settings, the sample data.
-- `hello` keeps greetings only, so one `hello_edit` is right there. With more kinds, do not add their actions to it.
+- `hello` keeps one kind, so it has one `hello_edit`, and `hello_sample` beside it for the sample. A second kind would get a tool of its own and not
+  more actions in `hello_edit`.
 
 ### What the screen shows the assistant
 

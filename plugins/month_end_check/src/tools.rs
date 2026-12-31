@@ -456,7 +456,6 @@ pub fn plan(this: &This, q: &Asked) -> Out<Plan> {
             return quiet("save", args, "The rows are changed.");
         }
         ("rows", "check") => {
-            let mine = mine;
             return Ok(Plan::quiet(move |c| done("What deleting would do.", see(c, &mine.env, mine.org, &mine.month, "delete.check", &args).map_err(english)?)));
         }
         ("month_import", "preview") => return preview(this, q, mine),

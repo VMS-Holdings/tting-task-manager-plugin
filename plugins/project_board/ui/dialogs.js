@@ -60,7 +60,8 @@ async function addTasks(titles) {
   const d = U.dialog
   if (d.busy) return
   d.busy = true
-  const r = await run(() => call('task.add', { project: S.project.id, rows: titles.map((title) => ({ title, person: d.v.person, start: d.v.start || null, due: d.v.due || null })) }), t('board.added', { n: titles.length }))
+  const sent = { project: S.project.id, rows: titles.map((title) => ({ title, person: d.v.person, start: d.v.start || null, due: d.v.due || null })) }
+  const r = await run(() => call('task.add', sent), t('board.added', { n: titles.length }))
   d.busy = false
   if (!r || U.dialog !== d) return
   d.v.title = ''
@@ -73,7 +74,8 @@ function editBody(d) {
   const v = d.v
   return form(async () => {
     if (!v.name.trim()) return missing('edit-name', 'error.name_needed')
-    const r = await run(() => call('project.set', { id: S.project.id, name: v.name.trim(), goal: v.goal.trim(), ...(v.start && { start: v.start }), due: v.due || null }), t('task.saved'))
+    const sent = { id: S.project.id, name: v.name.trim(), goal: v.goal.trim(), ...(v.start && { start: v.start }), due: v.due || null }
+    const r = await run(() => call('project.set', sent), t('task.saved'))
     if (r) closeDialog(false)
   },
   field(t('project.name'), liveBox({ id: 'edit-name', maxlength: LIMITS.project }, v.name, setV('name'))),
@@ -90,7 +92,8 @@ function peopleBody(d) {
   const set = (method, id, key) => (text) => (text.trim() || key === 'role' ? run(() => call(method, { id, [key]: text.trim() }), t('task.saved')) : paint('shade'))
   const add = (keys, method, args, back) => async () => {
     if (!v[keys[0]].trim()) return missing(back, 'error.name_needed')
-    const r = await run(() => call(method, { project: p.id, ...args() }), t('task.saved'))
+    const sent = { project: p.id, ...args() }
+    const r = await run(() => call(method, sent), t('task.saved'))
     if (!r) return
     for (const k of keys) v[k] = ''
     paint('shade')
@@ -103,7 +106,7 @@ function peopleBody(d) {
   }
   return [
     h('h3', {}, t('project.people')),
-    h('ul', { class: 'editrows' }, p.people.map((x) => h('li', { class: 'personrow' },
+    h('ul', { class: 'editrows' }, p.people.map((x) => h('li', { class: 'personrow', 'data-id': x.id },
       commitBox({ id: 'person-' + x.id, maxlength: LIMITS.person, 'aria-label': t('project.person_name') }, x.name, set('person.set', x.id, 'name')),
       commitBox({ id: 'role-' + x.id, maxlength: LIMITS.role, 'aria-label': `${t('project.role')}, ${x.name}`, placeholder: t('project.role') }, x.role, set('person.set', x.id, 'role')),
       icoBtn('trash', t('project.delete_person', { name: x.name }), drop('person.delete', x, t('project.delete_person', { name: x.name }), 'project.person_body'), { 'data-drop-person': x.id }))),
@@ -112,7 +115,7 @@ function peopleBody(d) {
       liveBox({ id: 'role-new', maxlength: LIMITS.role, 'aria-label': `${t('project.add_person')}, ${t('project.role')}`, placeholder: t('project.role'), onkeydown: onEnter(addPerson) }, v.role, setV('role')),
       icoBtn('plus', t('project.add_person'), once(addPerson), { id: 'person-add', class: 'icon boxed' }))),
     h('h3', {}, t('project.labels')),
-    h('ul', { class: 'editrows' }, p.labels.map((x) => h('li', { class: 'labelrow' },
+    h('ul', { class: 'editrows' }, p.labels.map((x) => h('li', { class: 'labelrow', 'data-id': x.id },
       h('span', { class: 'swatch', 'data-c': x.color, 'aria-hidden': 'true' }),
       select(x.color, colors.map((c, i) => [i, c]), (c) => run(() => call('label.set', { id: x.id, color: Number(c) }), t('task.saved')), { id: 'color-' + x.id, 'aria-label': t('project.color', { name: x.name }) }),
       commitBox({ id: 'label-' + x.id, maxlength: LIMITS.label, 'aria-label': t('project.label_name') }, x.name, set('label.set', x.id, 'name')),
@@ -128,7 +131,8 @@ function stageBody(d) {
   return form(async () => {
     const name = d.v.name.trim()
     if (!name) return missing('stage-name', 'error.name_needed')
-    const r = await run(() => d.stage ? call('stage.set', { id: d.stage.id, name }) : call('stage.add', { project: S.project.id, name, after: d.after.id }), t('task.saved'))
+    const [method, sent] = d.stage ? ['stage.set', { id: d.stage.id, name }] : ['stage.add', { project: S.project.id, name, after: d.after.id }]
+    const r = await run(() => call(method, sent), t('task.saved'))
     if (r) closeDialog(false)
   },
   field(t('stage.name'), liveBox({ id: 'stage-name', maxlength: LIMITS.stage }, d.v.name, setV('name'))),
@@ -136,7 +140,8 @@ function stageBody(d) {
 }
 function stageDeleteBody(d) {
   return form(async () => {
-    const r = await run(() => call('stage.delete', { id: d.stage.id, to: stageOf(d.v.to)?.id }), t('stage.deleted'))
+    const sent = { id: d.stage.id, to: stageOf(d.v.to)?.id }
+    const r = await run(() => call('stage.delete', sent), t('stage.deleted'))
     if (r) closeDialog(false)
   },
   field(t('stage.delete_to'), select(d.v.to, S.project.stages.filter((x) => x.id !== d.stage.id).map((x) => [x.id, x.name]), setV('to'), { id: 'stage-to' })),
@@ -158,7 +163,7 @@ function archiveBody() {
   const p = S.project, list = p.archived
   if (!list.length) return h('p', { class: 'dim' }, t('archive.empty'))
   return [
-    h('ul', { class: 'archived' }, list.map((x) => h('li', {},
+    h('ul', { class: 'archived' }, list.map((x) => h('li', { 'data-id': x.id },
       h('span', { class: 'words' }, h('span', {}, x.title), x.on && h('span', { class: 'hint' }, t('archive.on', { day: dayText(x.on) }))),
       btn(t('archive.restore'), () => run(() => call('task.restore', { ids: [x.id] }), t('archive.restored')), 'small', { 'data-restore': x.id }),
       btn(t('archive.delete'), async () => {

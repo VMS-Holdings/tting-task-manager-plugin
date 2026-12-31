@@ -640,6 +640,7 @@
     "explain_title": "违规说明",
     "explain_hint": "修改后的文字会写入 CSV 文件。",
     "explain_rules": "AI 没有回应，仅根据数字撰写。",
+    "explain_moved": "期间记录有变动。请确认数字是否仍然正确。",
     "copy": "复制",
     "copied": "已复制",
     "again": "重新撰写",
@@ -741,6 +742,8 @@
     "delete_crew": "删除船员",
     "delete_rule": "删除标准",
     "clear_sample": "删除示例",
+    "drop_clock": "放弃已开始的工作",
+    "started": "开始时间",
     "crew": "船员",
     "from": "开始日期",
     "weekdays": "更改的星期",
@@ -803,5 +806,14 @@
   "cause": {
     "both": "活动和措施都选择后即会保存。",
     "saved": "已保存原因"
+  },
+  "gone": {
+    "rule": "该标准已删除或不再使用",
+    "clock": "这段工作已结束或已删除",
+    "causes": "这里的原因都已填写"
+  },
+  "widget": {
+    "title": "现在谁能工作",
+    "first": "添加船员后可看到谁需要休息"
   }
 }

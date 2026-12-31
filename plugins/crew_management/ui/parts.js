@@ -11,8 +11,6 @@ const rankFull = (id) => t('rank.' + id)
 const rankName = (x) => (CJK() ? rankFull(x.rank) : rankOf(x.rank).short) + (x.seats > 1 ? ` ${x.seat}` : '')
 const rankShort = (x) => rankOf(x.rank).short + (x.seats > 1 ? ` ${x.seat}` : '')
 const nation = (v) => (!v ? '' : typeof raw('country.' + v) === 'string' ? t('country.' + v) : v)
-const daysLeft = (n) => (n == null ? t('left.never') : n === 0 ? t('left.today') : n > 0 ? t('left.days', { n }) : t('left.past', { n: -n }))
-const urgency = (n) => (n == null ? '' : n < 0 ? 'red' : n <= 31 ? 'amber' : '')
 const STATUS = { aboard: 'sea', planned: 'green', idle: '' }
 const statusTag = (s) => h('span', { class: 'tag ' + STATUS[s] }, t('status.' + s))
 const LEVEL = { ok: 'green', warn: 'amber', bad: 'red' }
@@ -91,6 +89,21 @@ function openSide(key, make, { dirty = () => false, reload } = {}) {
   U.side = { key, make, dirty, reload }
   drawSide()
 }
+/** What the person did here may take away what is open, and needs no word about it. */
+function ownDoing() {
+  M.quiet = true
+  if (U.side) U.side.quiet = true
+}
+/** What the box shows could not be read again. Removed, it closes, and says so when it was not the person's own doing (`quiet`). */
+function sideLost(side, e) {
+  if (U.side !== side) return
+  const gone = String(e.message).includes('error.gone')
+  if (!gone || !side.quiet) sayError(e)
+  if (!gone) return
+  U.side = null
+  drawSide()
+  tellPlace()
+}
 function drawSide() {
   const side = byId('side')
   side.hidden = !U.side
@@ -136,10 +149,11 @@ function popMenu(anchor, items) {
 addEventListener('mousedown', (e) => { if (popFrom && !byId('pop').contains(e.target) && !popFrom.contains(e.target)) closePop() })
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { popFrom ? (popFrom.focus(), closePop()) : U.wins.length ? U.wins.at(-1).close() : closeSide() }
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.matches?.('tr[tabindex], button.pick')) {
+  const line = e.target.closest?.('button.opens')?.closest('tr') ?? e.target
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && line.matches?.('tr[tabindex], button.pick')) {
     e.preventDefault()
-    const all = [...e.target.parentElement.querySelectorAll('tr[tabindex], button.pick')]
-    all[all.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus()
+    const all = [...line.parentElement.querySelectorAll('tr[tabindex], button.pick')]
+    all[all.indexOf(line) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus()
   }
   if (e.key === 'Enter' && e.target.matches?.('tr[tabindex]')) e.target.click()
   if (e.key === 'Tab' && U.wins.length) {
@@ -177,7 +191,9 @@ function sheet(cols, rows, { cls = '', wide = false } = {}) {
     h('tbody', {}, rows)))
 }
 const td = (cls, ...kids) => h('td', { class: cls }, ...kids)
-const cutTd = (cls, text) => h('td', { class: cls, title: text || null }, text)
+const cutTd = (cls, text, inside = text) => h('td', { class: cls, title: text || null }, inside)
+/** The row takes the click wherever it lands and is itself in the tab order. This one is for who presses buttons only: the assistant, a screen reader. */
+const rowBtn = (text) => h('button', { type: 'button', class: 'opens', tabindex: -1 }, text)
 
 // ---------- what a change answered ----------
 /** `{ key, vars }` of the server as text: its dates and ranks are written for the reader. */
@@ -186,7 +202,10 @@ function told({ key, vars = {} }) {
   return t(key, shown)
 }
 /** The line at the bottom after a saved change, with the way back while there is one. */
-const savedLine = (text, undoToken) => say(text, undoToken ? { act: [t('common.undo'), () => undo(undoToken)], ms: 8000 } : {})
+function savedLine(text, undoToken) {
+  ownDoing()
+  say(text, undoToken ? { act: [t('common.undo'), () => undo(undoToken)], ms: 8000 } : {})
+}
 /** Someone else changed or removed the row while it was open. `shown`: [label, value] of what changed. */
 /** Without `mine` there is only the way back to what is stored. */
 const conflictBox = ({ gone }, shown, { reopen, mine }) => h('div', { class: 'clash', role: 'alert' },

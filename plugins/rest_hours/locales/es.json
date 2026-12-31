@@ -640,6 +640,7 @@
     "explain_title": "Explicación de las infracciones",
     "explain_hint": "El texto que edites se incluirá en la tabla.",
     "explain_rules": "La IA no respondió y el texto solo recoge las cifras.",
+    "explain_moved": "Los registros cambiaron mientras tanto. Comprueba que las cifras sigan siendo correctas.",
     "copy": "Copiar",
     "copied": "Copiado",
     "again": "Volver a redactar",
@@ -741,6 +742,8 @@
     "delete_crew": "Eliminar tripulante",
     "delete_rule": "Eliminar norma",
     "clear_sample": "Quitar ejemplo",
+    "drop_clock": "Descartar trabajo iniciado",
+    "started": "Inicio",
     "crew": "Tripulante",
     "from": "Fecha de inicio",
     "weekdays": "Días que cambian",
@@ -803,5 +806,14 @@
   "cause": {
     "both": "Se guarda al elegir la actividad y la medida.",
     "saved": "Causa guardada"
+  },
+  "gone": {
+    "rule": "Esta norma se eliminó o ya no se usa",
+    "clock": "Este trabajo ya se terminó o se eliminó",
+    "causes": "Las causas de aquí ya están completas"
+  },
+  "widget": {
+    "title": "Quién puede trabajar",
+    "first": "Añade tripulantes para ver quién debe descansar"
   }
 }

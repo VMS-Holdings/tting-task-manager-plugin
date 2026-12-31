@@ -78,7 +78,7 @@ async function once(key, work) {
 }
 /** Files that are only in the plugin's folder yet: they join the certificate when it is saved. */
 function heldFiles(p, files) {
-  return [files.length > 0 && h('ul', { class: 'group' }, files.map((x, i) => h('li', {}, svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)), icoBtn('x', t('certificate.remove_file', { name: x.name }), () => { files.splice(i, 1); p.dirty = true; p.redraw() })))),
+  return [files.length > 0 && h('ul', { class: 'group' }, files.map((x, i) => h('li', { 'data-id': `held-${x.path}` }, svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)), icoBtn('x', t('certificate.remove_file', { name: x.name }), () => { files.splice(i, 1); p.dirty = true; p.redraw() })))),
     dropZone(t('certificate.drop'), (items) => {
       if (files.length + items.length > 20) say(t('bad.file_many'), { error: true })
       files.push(...items.slice(0, 20 - files.length))
@@ -141,7 +141,7 @@ function certList() {
   const rows = V.rows.filter((c) => (!f.state || (c.state === f.state && !c.old)) && (!f.kind || c.kind === f.kind) && (!f.vessel || String(c.vessel ?? 'company') === f.vessel) && (!find || [c.name, c.number, whose(c), c.issuer].some((x) => (x ?? '').toLowerCase().includes(find))))
   const n = rows.filter((c) => f.picked.has(c.id)).length, every = n > 0 && n === rows.length
   const picked = () => V.rows.filter((c) => f.picked.has(c.id)).map((c) => c.id)
-  const row = (c) => h('tr', { 'data-go': c.id, class: c.old ? 'older' : '', onclick: () => openCert(c.id) },
+  const row = (c) => h('tr', { 'data-id': `cert-${c.id}`, 'data-go': c.id, class: c.old ? 'older' : '', onclick: () => openCert(c.id) },
     h('td', { class: 'pick', onclick: (e) => e.stopPropagation() }, h('label', {}, h('input', { type: 'checkbox', id: `pick-${c.id}`, 'aria-label': t('certs.pick_one', { name: `${whose(c)} ${c.name}` }), checked: f.picked.has(c.id), onchange: () => { f.picked.has(c.id) ? f.picked.delete(c.id) : f.picked.add(c.id); fill() } }))),
     h('td', { class: 'side state-cell' }, c.old ? h('span', { class: 'tag' }, t('certs.older')) : stateWord(c.state)),
     h('td', { class: 'main' }, h('button', { type: 'button', class: 'link' }, c.name), ['interim', 'short'].includes(c.form) && [' ', h('span', { class: 'tag' }, t(`form.${c.form}`))]),
@@ -150,7 +150,7 @@ function certList() {
     h('td', { class: `side date ${c.old ? '' : leftClass(c.left)}` }, c.old ? '' : leftText(c.left)),
     h('td', { class: 'rest' }, c.files > 0 && t('certs.files', { n: c.files })))
   return [h('section', { class: 'card' }, rows.length ? h('table', { class: 'folds picks' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('input', { type: 'checkbox', id: 'pick-all', 'aria-label': t('certs.pick_all'), checked: every, indeterminate: n > 0 && !every, onchange: () => { for (const c of rows) every ? f.picked.delete(c.id) : f.picked.add(c.id); fill() } })), ['status', 'cert', 'vessel', 'number', 'issuer', 'expires', 'left', 'files'].map((k) => h('th', { scope: 'col' }, t(`table.${k}`))))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, someBox(n > 0 && !every, { id: 'pick-all', 'aria-label': t('certs.pick_all'), checked: every, onchange: () => { for (const c of rows) every ? f.picked.delete(c.id) : f.picked.add(c.id); fill() } })), ['status', 'cert', 'vessel', 'number', 'issuer', 'expires', 'left', 'files'].map((k) => h('th', { scope: 'col' }, t(`table.${k}`))))),
     h('tbody', {}, rows.map(row)))
     : nothing(t('certs.none'), btn(t('common.clear_filters'), () => { Object.assign(f, { find: '', state: '', kind: '', vessel: '' }); draw() }))),
   f.picked.size > 0 && h('div', { class: 'picked', role: 'group', 'aria-label': t('certs.picked', { n: f.picked.size }) }, h('b', {}, t('certs.picked', { n: f.picked.size })), icoBtn('x', t('certs.unpick'), () => { f.picked.clear(); fill() }, { id: 'unpick' }), h('span', { class: 'gap' }),
@@ -173,7 +173,7 @@ function openBundle(ids) {
         field(t('bundle.subject'), input(f.title, (v) => { f.title = v; p.dirty = true }, { id: 'bundle-subject', maxlength: 120 }), { wide: true })),
       h('section', {}, h('header', { class: 'row' }, h('h3', {}, t('bundle.order'), ' ', h('span', { class: 'hint' }, comma(list.length))), btn(t('bundle.recall'), recall, 'small quiet', { id: 'bundle-recall' })),
         late > 0 && h('p', { class: 'note-line warn' }, svg('warn'), t('bundle.expired', { n: late })),
-        list.length ? h('ol', { class: 'group order' }, list.map((c, i) => h('li', {}, h('span', { class: 'nth' }, comma(i + 1)), h('span', { class: 'grow' }, h('b', {}, c.name), h('span', { class: 'sub' }, whose(c), c.number && ` · ${c.number}`)),
+        list.length ? h('ol', { class: 'group order' }, list.map((c, i) => h('li', { 'data-id': `cert-${c.id}` }, h('span', { class: 'nth' }, comma(i + 1)), h('span', { class: 'grow' }, h('b', {}, c.name), h('span', { class: 'sub' }, whose(c), c.number && ` · ${c.number}`)),
           c.left != null && c.left < 0 && h('span', { class: 't-overdue sub' }, leftText(c.left)), !c.files && h('span', { class: 'tag' }, t('bundle.no_file')),
           h('span', { class: 'tools' }, icoBtn('up', `${t('bundle.up')}: ${c.name}`, () => move(i, -1), { id: `up-${c.id}`, disabled: i === 0 }), icoBtn('down', `${t('bundle.down')}: ${c.name}`, () => move(i, 1), { id: `down-${c.id}`, disabled: i === list.length - 1 }),
             icoBtn('x', t('bundle.remove', { name: c.name }), () => { list.splice(i, 1); p.dirty = true; p.redraw(); p.el.querySelectorAll('.order .tools button:last-child')[Math.min(i, list.length - 1)]?.focus() })))))
@@ -247,21 +247,21 @@ const openCert = (id, start = {}) => once(`cert ${id}`, async () => {
         items.length > 0 && h('section', {}, h('h3', {}, t(id && !look ? 'certificate.items' : 'certificate.preview')), h('ul', { class: 'group items' }, items.map(itemLine)), h('p', { class: 'hint' }, t('common.manual_first'))),
         past.length > 0 && h('section', {}, h('header', { class: 'row' }, h('h3', {}, t('certificate.past')), id && past.some((x) => !x.done_on) && h('span', { class: 'hint' }, t('vessel.norecord', { n: past.filter((x) => !x.done_on).length }))), h('p', { class: 'hint before' }, t('certificate.past_hint')), h('ul', { class: 'group items' }, past.map(pastLine)), f.bad.past && h('p', { class: 'bad' }, t(f.bad.past))),
         h('section', {}, h('h3', {}, t('certificate.files')), id ? [files.length > 0 && h('ul', { class: 'group' }, files.map(fileRow)), files.length < 20 && dropZone(t('certificate.drop'), addFiles)] : heldFiles(p, held), h('p', { class: 'hint after' }, t('certificate.files_limit'))),
-        data.older.length > 0 && h('section', {}, h('h3', {}, t('certificate.older')), h('ul', { class: 'group' }, data.older.map((o) => h('li', {}, link(o.number || o.name, () => openCert(o.id)), h('span', { class: 'date' }, o.issued ? t('plan.period', { from: o.issued, to: o.expires ?? '' }) : o.expires ?? '')))))],
+        data.older.length > 0 && h('section', {}, h('h3', {}, t('certificate.older')), h('ul', { class: 'group' }, data.older.map((o) => h('li', { 'data-id': `cert-${o.id}` }, link(o.number || o.name, () => openCert(o.id)), h('span', { class: 'date' }, o.issued ? t('plan.period', { from: o.issued, to: o.expires ?? '' }) : o.expires ?? '')))))],
       foot: [id && moreButton([!forever && !extend && [t('certificate.extend'), () => { extend = true; p.redraw(); byId('cert-extended')?.focus() }], [t('common.delete'), remove, { danger: true }]]), h('span', { class: 'gap' }),
         btn(t('common.cancel'), () => p.close()), btn(t('common.save'), save, 'fill', { id: 'save-cert' })],
     }
   } }))
   const edit = () => { f = editing(p, record, (k) => LABELS.includes(k) && t(`certificate.${k}`), (k, v) => (k === 'kind' ? t(`cert.${v}`) : k === 'form' ? t(`form.${v ?? 'full'}`) : shownValue(v))); f.now.custom ??= '' }
   edit()
-  const itemLine = (i) => h('li', {}, statePic(i.state, { size: 15, named: true }), h('span', { class: 'grow' }, i.id && !look ? link(i.name, () => openItem(i.id)) : i.name, i.manual && [' ', h('span', { class: 'tag' }, t('item.manual'))], i.recheck && [' ', h('span', { class: 'tag look' }, t('item.recheck'))]),
+  const itemLine = (i) => h('li', { 'data-id': i.id && `item-${i.id}` }, statePic(i.state, { size: 15, named: true }), h('span', { class: 'grow' }, i.id && !look ? link(i.name, () => openItem(i.id)) : i.name, i.manual && [' ', h('span', { class: 'tag' }, t('item.manual'))], i.recheck && [' ', h('span', { class: 'tag look' }, t('item.recheck'))]),
     h('span', { class: 'date' }, i.handled === 'done' ? t('item.done', { date: i.done_on ?? '' }) : i.handled && i.handled !== 'open' ? t(`item.${i.handled}`) : windowLines(i)))
   const pastLine = (x) => {
     x.box ??= boxOf(p, x)
     return h('li', {}, h('span', { class: 'grow' }, x.name, h('div', { class: 'sub date' }, windowLines(x)), x.box.bad.done_on && h('div', { class: 'bad' }, t(x.box.bad.done_on))),
       h('span', { class: 'narrow' }, whenBox(p, x.box, 'done_on', { id: `past-${x.key}`, 'aria-label': `${x.name}: ${t('item.received_on')}`, 'aria-invalid': x.box.bad.done_on ? '' : null })))
   }
-  const fileRow = (x) => h('li', {}, x.image && shots.has(x.id) ? h('button', { type: 'button', class: 'thumb', 'aria-label': t('certificate.see_file', { name: x.name }), title: t('certificate.see_file', { name: x.name }), onclick: () => openShot(x) }, h('img', { alt: '', src: shots.get(x.id) })) : svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)),
+  const fileRow = (x) => h('li', { 'data-id': `file-${x.id}` }, x.image && shots.has(x.id) ? h('button', { type: 'button', class: 'thumb', 'aria-label': t('certificate.see_file', { name: x.name }), title: t('certificate.see_file', { name: x.name }), onclick: () => openShot(x) }, h('img', { alt: '', src: shots.get(x.id) })) : svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)),
     icoBtn('download', `${t('common.download')}: ${x.name}`, () => download(() => call('files.save', { id: x.id }))),
     icoBtn('x', t('certificate.remove_file', { name: x.name }), async () => { await change(() => call('files.delete', { id: x.id }), t('common.deleted')); if (p.dirty) reread() }))
   async function addFiles(items) {
@@ -271,8 +271,8 @@ const openCert = (id, start = {}) => once(`cert ${id}`, async () => {
   async function pictures() {
     for (const x of files) if (x.image && !shots.has(x.id)) try { shots.set(x.id, (await call('files.view', { id: x.id })).data); if (p.up()) p.redraw() } catch (e) { console.warn(e) }
   }
-  async function reread() {
-    try { data = await call('cert', { id }) } catch { return p.close(true) }
+  async function reread(own) {
+    try { data = await call('cert', { id }) } catch (e) { return leavePanel(p, e, own) }
     if (!p.up()) return
     files = data.files
     if (!p.dirty) { record = data.cert; const old = new Map(past.map((x) => [x.key, x])); past = data.past.map((x) => Object.assign(old.get(x.key) ?? {}, x)); extend = !!record.extended; sentCycle = record.cycle ?? null; ownCycle = false; look = null; edit() }
@@ -336,7 +336,7 @@ const openCert = (id, start = {}) => once(`cert ${id}`, async () => {
     const body = [also, data.older.length > 0 && t('certificate.older_stay'), more.open?.length > 0 && t('item.delete_booking', { names: more.open.join(', ') })].filter(Boolean).join('\n')
     if (await confirmAsk(t('certificate.delete_title', { name: f.base.name }), body, t('common.delete'), true)) { await p.close(true); change(() => call('delete', { what: 'cert', ids: [id] }), t('common.deleted')) }
   })
-  p.reread = () => id && !p.dirty && reread()
+  p.reread = (own) => id && !p.dirty && reread(own)
   pictures()
   if (!id) preview()
   if (start.past) setTimeout(() => {

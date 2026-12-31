@@ -33,14 +33,14 @@ function offerView(p, offer) {
         : h('p', { class: 'turns', role: 'status' }, c.was && c.now && h('b', {}, t('fix.before_after', { was: dayText(c.was), now: dayText(c.now) })), c.gap != null && !late && gapChip(c.gap)),
       icoBtn('x', t('fix.close'), () => run(() => call('fix.close', { project: p.id })), { id: 'fix-close' })),
     late ? !offer.stale && h('p', { id: 'fix-late', class: 'failed', role: 'status' }, svg('alert', 15), h('span', {}, t('fix.still_late', { n: c.gap }))) : h('p', {}, offer.summary),
-    h('ul', { class: 'changes' }, offer.changes.map((x) => h('li', { 'data-change': x.n },
+    h('ul', { class: 'changes' }, offer.changes.map((x) => h('li', { 'data-id': x.n },
       h('label', {},
         h('input', { type: 'checkbox', id: 'change-' + x.n, checked: f.on.has(x.n), disabled: offer.stale, 'aria-label': `${t('fix.include')}: ${x.text}`, onchange: (e) => choose(p, x.n, e.target.checked) }),
         h('span', {}, h('b', {}, x.text), h('span', { class: 'hint' }, x.why)))))),
     !offer.stale && [
       c.moved.length > 0 && h('div', {},
         h('button', { type: 'button', class: 'folder', id: 'fix-moves', 'aria-expanded': String(U.moves), onclick: () => { U.moves = !U.moves; paint('view') } }, svg(U.moves ? 'down' : 'right', 15), h('span', {}, t('fix.moves', { n: c.moved.length }))),
-        U.moves && h('ul', { class: 'moves' }, c.moved.map((m) => h('li', {}, h('span', {}, m.title), h('span', { class: 'num' }, h('span', { class: 'dim' }, spanText(...m.from)), ' → ', spanText(...m.to)))))),
+        U.moves && h('ul', { class: 'moves' }, c.moved.map((m) => h('li', { 'data-id': m.id ?? m.title }, h('span', {}, m.title), h('span', { class: 'num' }, h('span', { class: 'dim' }, spanText(...m.from)), ' → ', spanText(...m.to)))))),
       c.people.length > 0 && h('div', { class: 'loads' }, h('span', { class: 'hint' }, t('fix.people')), c.people.map((x) => h('span', { class: 'load' + (x.was === x.now ? '' : ' changed') }, h('span', {}, x.name || t('common.nobody')), h('span', { class: 'num' }, x.was === x.now ? daysText(x.now) : [h('span', { class: 'dim' }, daysText(x.was)), ' → ', h('b', {}, daysText(x.now))])))),
       h('div', { class: 'acts' }, h('span', { class: 'gap' }), btn(t('fix.apply'), () => applyFix(p), 'accent', { id: 'fix-apply' }))])
 }
@@ -49,15 +49,24 @@ async function choose(p, n, on) {
   on ? f.on.add(n) : f.on.delete(n)
   const mine = ++f.turn
   try {
-    const count = await call('fix.count', { project: p.id, on: [...f.on] })
+    const count = await inLine(() => call('fix.count', { project: p.id, on: [...f.on] }))
     if (mine !== f.turn) return
     f.count = count
     paint('view')
   } catch (e) { sayError(e); await load() }
 }
-const startFix = () => run(() => call('fix.start', { project: S.project.id, say: U.fixSay.trim() }))
-const slideDates = () => run(async () => { const r = await call('slide', { project: S.project.id }); if (S.job?.state === 'failed') await call('job.close'); return r }, t('fix.slid'))
-const applyFix = (p) => run(async () => { const r = await call('fix.apply', { project: p.id, on: [...U.fix.on] }); U.moves = false; U.fixSay = ''; return r }, endSaid)
+function startFix() {
+  const sent = { project: S.project.id, say: U.fixSay.trim() }
+  return run(() => call('fix.start', sent))
+}
+function slideDates() {
+  const project = S.project.id
+  return run(async () => { const r = await call('slide', { project }); if (S.job?.state === 'failed') await call('job.close'); return r }, t('fix.slid'))
+}
+function applyFix(p) {
+  const on = [...U.fix.on]
+  return run(async () => { const r = await call('fix.apply', { project: p.id, on }); U.moves = false; U.fixSay = ''; return r }, endSaid)
+}
 const endSaid = ({ was, now }) => !was || !now ? t('fix.applied') : t(was === now ? 'fix.same_end' : 'fix.ended', { was: dayText(was), now: dayText(now) })
 /** From the line under the tabs: the proposal that is there, or a new one right away. */
 async function fixFromBand() {

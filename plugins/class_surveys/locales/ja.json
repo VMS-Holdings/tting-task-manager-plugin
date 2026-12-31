@@ -707,6 +707,7 @@
     "delete_bookings": "申込を削除",
     "delete_ports": "寄港予定を削除",
     "delete_fleets": "船隊グループを削除",
+    "delete_files": "ファイルを削除",
     "clear_sample": "サンプルを削除",
     "replace_letter": "編集した文面を新しい文面に置き換え",
     "which": "削除する対象",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, other {寄港予定#件}}",
     "n_files": "{n, plural, other {ファイル#件}}",
     "gone": "{list}も一緒に削除されます。"
+  },
+  "widget": {
+    "title": "受ける検査",
+    "overdue": "期限超過の検査",
+    "soon": "期限間近の検査",
+    "due": "期間内の検査",
+    "first": "船舶を登録すると、検査がここに表示されます。"
   }
 }

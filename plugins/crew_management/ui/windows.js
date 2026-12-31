@@ -13,7 +13,6 @@ function takeFiles(files) {
   else if (U.side?.drop) U.side.drop(files)
   else openRead(files)
 }
-addEventListener('message', (e) => { if (e.source === parent && e.data?.kind === 'files' && e.data.items?.length && S) takeFiles(e.data.items.map(fromApp)) })
 const dragging = (on) => document.body.classList.toggle('dragging', on)
 addEventListener('dragover', (e) => { e.preventDefault(); dragging(!!e.dataTransfer?.types.includes('Files')) })
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) dragging(false) })
@@ -133,7 +132,7 @@ function openRead(files = []) {
   const draws = (x) => {
     const at = J.items.indexOf(x), { row } = x, look = row.flags.length > 0
     const again = at > 0 && who(J.items[at - 1].row) === who(row)
-    const main = h('tr', { class: [at % 2 ? 'alt' : '', again ? 'again' : '', picked(x) ? '' : 'off'].join(' '), 'data-read': at },
+    const main = h('tr', { class: [at % 2 ? 'alt' : '', again ? 'again' : '', picked(x) ? '' : 'off'].join(' '), 'data-read': at, 'data-id': at },
       h('td', { class: 'stick1' }, h('span', { class: 'tick' }, h('input', { type: 'checkbox', checked: picked(x), disabled: !fits(x), title: fits(x) ? null : wrongs(row).length ? t('read.need') : null, 'aria-label': t('read.include', { name: nameOf(row) }), onchange: (e) => { x.pick = e.target.checked; J.touched = true; drawRow(x); drawFoot() } }),
         look && h('button', { type: 'button', class: 'dot', title: t('read.check'), 'aria-label': t('read.check'), onclick: () => { for (const k of row.flags) x.seen.add(k); row.flags = []; drawRow(x) } }))),
       J.cols.map((c) => (c.key === 'pick' ? null : c.key === 'how' ? howCell(x) : cellOf(x, c))))
@@ -259,7 +258,7 @@ function openRead(files = []) {
       await win.close(true)
       const { n, vessels } = r.left
       savedLine([t('read.saved', { people: r.people, certs: r.certs }), n > 0 && h('div', {}, t('read.left', { n, vessels: vessels.slice(0, 3).join(', ') + (vessels.length > 3 ? ' …' : '') }))], r.undo)
-      return refresh()
+      return reread()
     }
     if (win.closed) return
     if (r?.rows) merge(r.rows)
@@ -352,7 +351,7 @@ function openVessels(first = null) {
     const r = await sent
     if (!r) return showWrong(win)
     savedLine(t('vessels.saved'), r.undo)
-    await refresh()
+    await reread()
     if (win.closed) return
     start(r.id ?? id ?? S.vessels.at(-1)?.id)
     win.draw()
@@ -363,7 +362,7 @@ function openVessels(first = null) {
     const r = await sendChange(V, 'vessel.delete', { id: V.id, rev: V.base.rev })
     if (r) {
       savedLine(t('common.deleted'), r.undo)
-      await refresh()
+      await reread()
       start(S.vessels[0]?.id)
     }
     win.draw()
@@ -391,7 +390,7 @@ function openVessels(first = null) {
         h('div', { class: 'names' }, S.vessels.map((v) => h('button', { type: 'button', class: 'man pick' + (v.id === V.id ? ' on' : ''), id: 'vessel-' + v.id, 'data-vessel': v.id, 'aria-current': v.id === V.id ? 'true' : null, onclick: () => v.id !== V.id && open(v.id) }, h('span', { class: 'strong cut' }, v.name), h('span', { class: 'hint num' }, t('vessels.seats', { n: v.total })))),
           h('button', { type: 'button', class: 'man add' + (V.id ? '' : ' on'), id: 'vessel-new', onclick: () => V.id && open(null) }, h('span', {}, svg('plus', 14), ' ', t('vessels.add')))),
         h('div', { class: 'one', onkeydown: enterSaves(save) },
-          V.clash && conflictBox(V.clash, (V.clash.fields ?? []).map((k) => (k === 'seats' ? [t('vessels.title'), seatsNow(V.clash.now ?? {})] : [t('vessels.name'), V.clash.now?.name])), { reopen: async () => { const { id } = V; await refresh(); start(id); win.draw(); taken() }, mine: mineOnly }),
+          V.clash && conflictBox(V.clash, (V.clash.fields ?? []).map((k) => (k === 'seats' ? [t('vessels.title'), seatsNow(V.clash.now ?? {})] : [t('vessels.name'), V.clash.now?.name])), { reopen: async () => { const { id } = V; await reread(); start(id); win.draw(); taken() }, mine: mineOnly }),
           !S.vessels.length && h('p', { class: 'hint' }, t('vessels.none')),
           field(t('vessels.name'), h('input', { id: 'vessel-name', value: V.edit.name, maxlength: 60, autocomplete: 'off', oninput: (e) => { V.edit.name = e.target.value; byId('vessel-save').disabled = V.busy || !(changed() || !V.id) } }), V.errors.name),
           h('p', { class: 'total' }, t('vessels.seats', { n: Object.values(V.edit.seats).reduce((a, n) => a + n, 0) })), errorLine(V.errors.seats),

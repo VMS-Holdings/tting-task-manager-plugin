@@ -3,10 +3,12 @@ let S = null
 const U = { view: 'home', ship: null, year: null, voyage: null, dataTab: 'reports', statement: null, scheme: 'dcs', active: true }
 const VIEWS = ['home', 'voyages', 'data', 'statements', 'annual']
 let turn = 0
+/** The place whose data stands on the screen. */
+let shown = null
 
 const theShip = () => S.ships.find((s) => s.id === U.ship) ?? null
 function draw() {
-  if (U.ship != null && !theShip()) U.ship = null
+  if (U.ship != null && !theShip()) { U.ship = null; lost = true }
   U.year ??= S.year
   const empty = !S.ships.length
   keeping(() => {
@@ -28,22 +30,27 @@ onPlace((at) => {
   if (what && view === 'data') U.dataTab = what
   if (S) draw()
 })
+const whatShows = () => [placeOf(), U.year, U.scheme].join()
 /** Reads what a screen shows and paints it, unless the person has gone elsewhere meanwhile. */
 async function show(read, paint) {
-  const mine = ++turn, key = U.view + (U.ship ?? '')
+  const mine = ++turn, what = whatShows(), key = U.view + (U.ship ?? '')
   const view = byId('view')
   const slow = setTimeout(() => { if (mine === turn && view.dataset.key !== key) { view.dataset.key = ''; put('view', h('div', { class: 'waits', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => h('div', { class: 'wait' })))) } }, 250)
   let data
   try { data = await read() } catch (e) {
     clearTimeout(slow)
     if (mine !== turn) return
+    // What stands there is older, not wrong: it stays until a reading works.
+    if (view.dataset.key === key && shown === what) return failed(e)
     view.dataset.key = ''
+    behind = true
     return put('view', h('div', { class: 'err', role: 'alert' }, h('span', {}, errorText(e)), h('span', { class: 'gap' }), btn(t('error.retry'), reload)))
   }
   clearTimeout(slow)
   if (mine !== turn) return
   const same = view.dataset.key === key
   view.dataset.key = key
+  shown = whatShows()
   keeping(() => put('view', paint(data)))
   if (!same) view.scrollTop = 0
 }
@@ -96,50 +103,69 @@ async function clearSample() {
 }
 
 // ---------- the state ----------
+/** Something the screen shows was not read since it changed. */
+let behind = false
+let toldFailure = false
+/** Says once that the data could not be read again. `peek` tries on. */
+function failed(e) {
+  behind = true
+  if (!toldFailure) sayError(e)
+  toldFailure = true
+}
 async function reload() {
+  behind = false
   try { S = await call('boot') } catch (e) {
-    if (S) return sayError(e)
+    if (S) return failed(e)
     byId('app').hidden = false
     return put('view', h('div', { class: 'err', role: 'alert' }, h('span', {}, errorText(e)), h('span', { class: 'gap' }), btn(t('error.retry'), reload)))
   }
   if (U.year != null && !S.years.includes(U.year)) U.year = S.year
   byId('app').hidden = false
-  return draw()
+  await draw()
+  if (!behind) toldFailure = false
 }
-/** What the assistant changes shows up by itself. */
+/** Changes the person began here. Until they are over nothing is looked at, so what they delete is not told as gone. */
+let ownWork = 0, works = 0
+async function doing(work) { ownWork++; works++; try { return await work() } finally { ownWork-- } }
+/** What was open is not there any more. Only `peek` tells it: elsewhere the person did it. */
+let lost = false
+/** What the assistant changes shows up by itself. `told`: the app says that something changed. */
 let peeking = false
-async function peek() {
-  if (!S || !U.active || document.hidden || peeking) return
+async function peek(told = false) {
+  behind ||= told
+  if (!S || !U.active || document.hidden || peeking || ownWork || TYPED.composing) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await reload() } catch (e) { console.error(e) } finally { peeking = false }
+  const before = works
+  try {
+    if (!behind && (await call('rev')).rev === S.rev || ownWork) return
+    lost = false
+    await reload()
+    if (behind || works !== before) return
+    const paneGone = await catchUp()
+    if ((lost || paneGone) && works === before) say(t('common.gone'), { error: true, ms: 6000 })
+  } catch (e) { console.error(e) } finally { peeking = false }
 }
-setInterval(peek, 2000)
-document.addEventListener('visibilitychange', peek)
+/** The pane whose record is gone closes. One that holds something typed says so and can add it as new. */
+async function catchUp() {
+  const pane = SIDE, before = works
+  if (!pane?.gone || pane.told || !await pane.gone() || SIDE !== pane || works !== before) return false
+  if (!pane.dirty() || !pane.stay) { pane.close(); return true }
+  pane.told = true
+  pane.stay()
+  return false
+}
+setInterval(() => peek(), 2000)
+document.addEventListener('visibilitychange', () => peek())
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     reload()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+    placeFrom(m)
+  },
+  // It draws by itself and keeps what is typed, so nothing is given to core.js to draw.
+  reload: () => peek(true),
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

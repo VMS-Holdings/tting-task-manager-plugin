@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::ports::{self, Port};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
-use crate::{annual, csv, db, edit, export, mail, paper, reader, sample, store, time, tools, view};
+use crate::{annual, contract, csv, db, edit, export, mail, paper, reader, sample, store, time, tools, view};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -93,7 +93,9 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = contract::all();
+        (told["methods"], told["tick"], told["page"], told["events"]) = (json!(METHODS), json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     /// One change in one transaction.

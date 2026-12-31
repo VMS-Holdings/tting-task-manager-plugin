@@ -1,0 +1,46 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.ico { display: inline-flex; }
+
+.head { display: flex; justify-content: space-between; gap: 10px; height: 18px; margin: 0; padding: 0 12px; color: var(--ink2); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.head > :first-child { flex: none; }
+.head > :first-child::first-letter, .compact > :first-child::first-letter { text-transform: uppercase; }
+.part { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; align-items: center; gap: 8px; }
+.strip { flex: none; width: 4px; height: 15px; margin: 0 4.5px; border-radius: 2px; background: var(--c); }
+.from { flex: none; display: flex; color: var(--c); }
+.what { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.what .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.what .at { flex: none; color: var(--ink2); font-size: 12px; }
+
+.all { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.note span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--ink2); }
+.compact { align-items: center; padding: 0 8px; text-align: center; }
+.compact > * { max-width: 100%; }
+.compact strong { font-size: 26px; font-weight: 700; line-height: 32px; white-space: nowrap; }
+.compact .long { font-size: 17px; line-height: 26px; }
+.compact span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink2); overflow-wrap: anywhere; }
+.compact strong ~ span { font-size: 12.5px; }
+
+.month { padding: 0 8px 4px; }
+.month > .name { flex: none; padding: 0 6px 2px; font-size: 13px; font-weight: 600; }
+.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 18px; grid-auto-rows: minmax(0, 1fr); text-align: center; }
+.weekday { overflow: hidden; color: var(--ink2); font-size: 11px; line-height: 18px; white-space: nowrap; }
+.day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+.day b { min-width: 20px; height: 20px; border-radius: 10px; font-size: 12px; font-weight: 500; line-height: 20px; }
+.outside { color: var(--ink2); }
+.outside .dots { visibility: hidden; }
+.today b { background: var(--today); color: var(--on-accent); font-weight: 700; }
+.dots { display: flex; gap: 2px; height: 6px; }
+@media (max-width: 200px) {
+  .month { padding: 0 2px 2px; } .row, .head { padding: 0 8px; }
+  .strip { margin: 0; } .row:has(.at) .strip { height: 26px; } .row { gap: 6px; }
+  .what { flex-direction: column; align-items: stretch; gap: 0; line-height: 16px; } .what .name { flex: none; }
+  .day b { min-width: 17px; height: 17px; font-size: 11px; line-height: 17px; }
+  .dots { gap: 1px; } .dot { width: 4px; height: 4px; } .dot.other { border-width: 1px; }
+}

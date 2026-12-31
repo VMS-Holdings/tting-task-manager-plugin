@@ -552,6 +552,15 @@
     "busy": "occupé|occupée|pas le temps|pas de temps|pas là|pas libre|pas disponible|pas à la maison|absent|absente|en voyage|en déplacement|malade|examen|examens|en vacances|en congé",
     "strip": "il faut|il faudrait|on doit|nous devons|je dois|s’occupe de|s'occupe de|s’occupe du|s'occupe du|s’occupe des|s'occupe des|se charge de|se charge du|se charge des|un chat|une chatte|un chien|une chienne|le|la|les|un|une|des|du|de|au|aux|à|et|en|deux|trois|quatre|qui|que|ce|on|nous|avons|chaque|tout|tous|toute|toutes|a|ai|ont|est|sont|c’est|c'est|se|fait|faite|faites|font|fais|faut|doit|s’occupe|s'occupe|m’occupe|m'occupe|charge|vais|jamais|encore"
   },
+  "widget": {
+    "today": "Tâches du jour",
+    "rooms": "Propreté des pièces",
+    "today_empty": "Ajoutez des pièces et des tâches pour voir ici celles du jour.",
+    "today_none": "Rien à faire aujourd’hui",
+    "rooms_empty": "Ajoutez des tâches répétées à une pièce pour voir sa propreté.",
+    "left": "{n, plural, one {à faire} many {à faire} other {à faire}}",
+    "others": "{n, plural, one {et # autre} many {et # autres} other {et # autres}}"
+  },
   "approve": {
     "review_yes": "Accepter la tâche faite",
     "review_no": "Refuser la tâche faite",
@@ -574,7 +583,8 @@
     "kept_records": "L’historique et les points",
     "moves": "Les tâches non épinglées peuvent changer de place",
     "waiting": "Validations en attente perdues",
-    "count": "Nombre"
+    "count": "Nombre",
+    "more": "et {n} de plus"
   },
   "error": {
     "name": "Écrivez un nom.",

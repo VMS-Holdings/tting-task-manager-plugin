@@ -117,6 +117,18 @@
     "usual": "Lo habitual",
     "deep": "En profundidad"
   },
+  "genre": {
+    "guide": "Guía práctica",
+    "explainer": "Explicación",
+    "case": "Caso real",
+    "research": "Investigación",
+    "review": "Comparativa",
+    "opinion": "Opinión",
+    "interview": "Entrevista",
+    "news": "Noticias",
+    "story": "Experiencia personal",
+    "roundup": "Recopilación"
+  },
   "scope": {
     "today": "Lista de hoy",
     "earlier": "Anteriores",
@@ -136,6 +148,7 @@
     "scope": "Mostrar",
     "read": "Lectura",
     "bucket": "Tipo",
+    "genre": "Género",
     "source": "Fuente",
     "tag": "Etiquetas",
     "short": "Con short",

@@ -134,7 +134,7 @@ function aboutBox(d, busy) {
   return h('section', { class: 'box' },
     h('div', { class: 'from big' }, logo(blogOf(d), d.url, 'big'), h('div', { class: 'who' }, h('span', { class: 'name' }, blogOf(d)), source?.about && h('span', { class: 'sub' }, source.about))),
     h('div', { class: 'parted' }, h('span', { class: 'tag topic' }, topicName(d.topic)), bucketTag(d.bucket)),
-    d.tags.length > 0 && h('div', { class: 'parted' }, tagRow(d, 8)),
+    d.genres.length + d.tags.length > 0 && h('div', { class: 'parted' }, tagRow(d)),
     source && h('div', { class: 'parted' }, h('button', { type: 'button', class: 'clear', id: 'same-source', onclick: () => { closeArticle(); setFilter({ ...NO_FILTER, source: d.source }) } }, t('detail.same_source'))),
     h('div', { class: 'parted facts num' }, h('span', {}, svg('date', 14), date(d.published_at || d.fetched_at)), d.minutes > 0 && h('span', {}, svg('clock', 14), unit(d.minutes, 'minute')), 'opened' in i && h('span', { class: 'did' }, svg(readIcon(i), 14), readText({ ...i, progress: Math.max(i.progress, D.progress), finished: i.finished || D.progress >= 90 }))),
     h('div', { class: 'parted buttons' },

@@ -56,6 +56,9 @@ impl Source {
 pub struct Judge {
     /// Id in [`Topics`], empty when none fits.
     pub topic: String,
+    /// One or two of [`crate::pick::GENRES`], the main one first.
+    #[serde(default)]
+    pub genres: Vec<String>,
     pub tags: Vec<String>,
     pub depth: u8,
     pub fit: u8,
@@ -232,6 +235,8 @@ pub struct Item {
     pub by_hand: bool,
     #[serde(default)]
     pub topic: String,
+    #[serde(default)]
+    pub genres: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]

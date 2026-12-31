@@ -117,6 +117,18 @@
     "usual": "O de sempre",
     "deep": "Aprofundados"
   },
+  "genre": {
+    "guide": "Guia prático",
+    "explainer": "Explicação",
+    "case": "Estudo de caso",
+    "research": "Pesquisa",
+    "review": "Comparativo",
+    "opinion": "Opinião",
+    "interview": "Entrevista",
+    "news": "Notícias",
+    "story": "Relato pessoal",
+    "roundup": "Coletânea"
+  },
   "scope": {
     "today": "Lista de hoje",
     "earlier": "Anteriores",
@@ -136,6 +148,7 @@
     "scope": "Mostrar",
     "read": "Leitura",
     "bucket": "Tipo",
+    "genre": "Gênero",
     "source": "Fonte",
     "tag": "Tags",
     "short": "Com vídeo",

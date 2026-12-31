@@ -12,6 +12,9 @@
 - 40 articles a day use more of your AI than before. Fewer shorts a day, or another model, use less; both are settings.
 - New screens: articles as cards or a list with topics, tags and filters (not opened, opened, read to the end, kind,
   source, with a short, saved, earlier), shorts, sources, and a monitor.
+- Every article has a genre (how-to, explainer, case study, research, review, opinion, interview, news, personal story or
+  roundup) and up to 5 tags in your language. Press one to see only the articles that have it. Articles from before get
+  theirs too, up to 60 a day.
 - What came on the list last is marked, and a filter shows only that. A search for blogs can be stopped, and a blog you
   removed can be put back right after.
 - In tting-os you can put two cards on the desktop: the articles of the day you have not opened, and how many you read in

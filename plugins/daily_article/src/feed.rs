@@ -29,6 +29,8 @@ const PER_FEED: usize = 12;
 const OLDEST_DAYS: i64 = 365;
 /// Posts judged in one run.
 const JUDGE_AT_MOST: usize = 180;
+/// Articles from before that are judged in one run, the latest first.
+const EARLIER_AT_MOST: usize = 60;
 /// An article nobody opened is on the lists of this many days. A new one leaves the next day, for another new one.
 const STAY_DAYS: i64 = 3;
 /// Posts that turn out to have nothing to read are replaced, so often in one run.
@@ -135,8 +137,21 @@ fn chosen(post: Post, source: Option<&Source>, pick: &Pick, day: &str) -> Item {
         listed_on: Some(day.to_string()),
         bucket: pick.bucket.into(),
         topic: judge.topic,
+        genres: judge.genres,
         tags: judge.tags,
         score: pick.score,
+        ..Default::default()
+    }
+}
+
+/// An article from before articles were judged. It has no post any more, so it is judged from what was made of it.
+fn as_post(i: &Item) -> Post {
+    Post {
+        id: i.id.clone(),
+        source_id: i.source_id.clone(),
+        url: i.url.clone(),
+        title: i.display_title().to_string(),
+        excerpt: i.summary.join(" "),
         ..Default::default()
     }
 }
@@ -694,6 +709,16 @@ impl App {
             .filter(|p| p.judge.is_none())
             .collect();
         wait = pick::in_turn(wait, JUDGE_AT_MOST);
+        let bare = |i: &Item| i.topic.is_empty() && i.genres.is_empty() && i.tags.is_empty();
+        let earlier: Vec<Post> = store
+            .items(usize::MAX >> 1)
+            .iter()
+            .filter(|i| !i.listed && i.status == "ready" && bare(i) && store.post(&i.id).is_none())
+            .take(EARLIER_AT_MOST)
+            .map(as_post)
+            .collect();
+        let earlier_ids: HashSet<String> = earlier.iter().map(|p| p.id.clone()).collect();
+        wait.extend(earlier);
         if wait.is_empty() {
             return;
         }
@@ -713,8 +738,15 @@ impl App {
             );
             match answer {
                 Ok(v) => {
-                    if let Err(e) = store.save_judged(&pick::apply_judge(&batch, &v, &topics)) {
+                    let judged = pick::apply_judge(&batch, &v, &topics);
+                    if let Err(e) = store.save_judged(&judged) {
                         eprintln!("judge: {e}");
+                    }
+                    for p in judged.into_iter().filter(|p| earlier_ids.contains(&p.id)) {
+                        let Some(j) = p.judge else { continue };
+                        let _ = self.update(&p.id, |i| {
+                            (i.topic, i.genres, i.tags) = (j.topic, j.genres, j.tags);
+                        });
                     }
                 }
                 Err(e) => eprintln!("judge: {e}"),
@@ -783,7 +815,7 @@ impl App {
             .filter(|i| i.topic.is_empty() && i.tags.is_empty())
         {
             if let Some(j) = store.post(&i.id).and_then(|p| p.judge) {
-                (i.topic, i.tags) = (j.topic, j.tags);
+                (i.topic, i.genres, i.tags) = (j.topic, j.genres, j.tags);
             }
         }
         self.give_shorts(shorts, &mut listed, &to.reads, &list_day);
@@ -965,6 +997,7 @@ impl App {
                     listed_on: i.listed_on.clone(),
                     bucket: i.bucket.clone(),
                     topic: i.topic.clone(),
+                    genres: i.genres.clone(),
                     tags: i.tags.clone(),
                     score: i.score,
                     saved_at: i.saved_at.clone(),
@@ -1358,7 +1391,7 @@ mod tests {
                     let title = p["title"].as_str().unwrap();
                     let (blog, n) = (num(title, "Blog "), num(title, "post "));
                     let topic = if blog >= 10 { "other".to_string() } else { format!("t{}", blog % 2 + 1) };
-                    json!({ "n": p["n"], "topic": topic, "tags": ["태그", "Rust"], "depth": if n % 3 == 0 { 75 } else { 40 }, "fit": 70 - blog })
+                    json!({ "n": p["n"], "topic": topic, "genres": ["case"], "tags": ["태그", "Rust"], "depth": if n % 3 == 0 { 75 } else { 40 }, "fit": 70 - blog })
                 }).collect();
                 json!({ "posts": posts })
             } else if system.starts_with("You turn ONE") {
@@ -1983,6 +2016,35 @@ mod tests {
             Some("error.research_network")
         );
         assert!(app.store().sources().is_empty() && app.store().listed().is_empty());
+    }
+
+    #[test]
+    fn articles_say_what_sort_they_are_and_so_do_those_from_before() {
+        let (app, _blogs) = onboard("genres");
+        let store = app.store();
+        let told = |i: &Item| i.genres == ["case"] && i.tags == ["태그", "Rust"];
+        assert!(store.listed().iter().all(told));
+
+        let (old, failed) = ("a".repeat(16), "b".repeat(16));
+        for (id, article) in [(&old, "text"), (&failed, "")] {
+            store
+                .save_item(&Item {
+                    id: id.clone(),
+                    status: if article.is_empty() { "failed" } else { "ready" }.into(),
+                    title: "Before".into(),
+                    summary: vec!["One".into()],
+                    article: article.into(),
+                    saved_at: Some(now()),
+                    fetched_at: now(),
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+        daily(&app);
+        let i = store.item(&old).unwrap();
+        assert!(told(&i) && !i.topic.is_empty());
+        assert_eq!((i.listed, i.article.as_str()), (false, "text"));
+        assert!(store.item(&failed).unwrap().genres.is_empty());
     }
 
     /// The article as it was before it was made.

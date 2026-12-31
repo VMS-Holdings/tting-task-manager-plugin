@@ -117,6 +117,18 @@
     "usual": "常看内容",
     "deep": "深度文章"
   },
+  "genre": {
+    "guide": "教程",
+    "explainer": "讲解",
+    "case": "案例",
+    "research": "研究与实验",
+    "review": "对比与评测",
+    "opinion": "观点",
+    "interview": "访谈",
+    "news": "资讯",
+    "story": "亲身经历",
+    "roundup": "合集"
+  },
   "scope": {
     "today": "今日列表",
     "earlier": "往期文章",
@@ -136,6 +148,7 @@
     "scope": "范围",
     "read": "阅读状态",
     "bucket": "类别",
+    "genre": "类型",
     "source": "来源",
     "tag": "标签",
     "short": "有短视频",

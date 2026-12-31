@@ -117,6 +117,18 @@
     "usual": "いつもの記事",
     "deep": "深掘り"
   },
+  "genre": {
+    "guide": "やってみる",
+    "explainer": "解説",
+    "case": "事例",
+    "research": "研究・実験",
+    "review": "比較・レビュー",
+    "opinion": "意見",
+    "interview": "インタビュー",
+    "news": "ニュース",
+    "story": "体験談",
+    "roundup": "まとめ"
+  },
   "scope": {
     "today": "今日の一覧",
     "earlier": "過去の記事",
@@ -136,6 +148,7 @@
     "scope": "範囲",
     "read": "閲覧",
     "bucket": "区分",
+    "genre": "ジャンル",
     "source": "配信元",
     "tag": "タグ",
     "short": "ショートあり",

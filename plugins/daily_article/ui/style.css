@@ -170,6 +170,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .card .tags { margin-top: 10px; }
 .tags button { position: relative; z-index: 1; padding: 2px 0; border: 0; background: none; color: var(--ink2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; text-align: left; }
 .tags button:hover { color: var(--ink); text-decoration: underline; }
+.tags .genre { padding: 0 7px; border: 1px solid var(--input); color: var(--ink); }
+.tags .genre:hover { background: var(--hover); text-decoration: none; }
 .foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .card .foot { margin-top: auto; padding-top: 10px; min-height: 34px; }
 .facts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; color: var(--ink2); font-size: 12px; }

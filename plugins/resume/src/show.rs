@@ -13,6 +13,9 @@ use serde_json::{Map, Value, json};
 /// Longer than this is shown up to here, and no file is made of it.
 pub const PAGES: usize = 10;
 
+/// More than the largest widget has lines for.
+const GLANCED: usize = 14;
+
 /// The groups of skills the screen offers. They are written into the resume, so they are named in its language.
 const GROUPS: [&str; 4] = ["tools", "languages", "work", "together"];
 
@@ -163,6 +166,24 @@ pub fn before_export(c: &Connection, r: &Resume) -> Out<Value> {
     let p = paper::lay(&doc, PAGES);
     Ok(json!({
         "blanks": blanks(&doc), "name_empty": doc.contact.name.is_empty(), "drafts": store::drafts(c, r)?.keys().collect::<Vec<_>>(),
-        "missing": p.missing.iter().map(char::to_string).collect::<Vec<_>>(), "over": p.over,
+        "pages": p.n, "missing": p.missing.iter().map(char::to_string).collect::<Vec<_>>(), "over": p.over,
     }))
+}
+
+/// What is still to do before a file is made of each resume, the last changed first. Counts what `before_export` finds.
+pub fn glance(c: &Connection) -> Out<Value> {
+    let all = store::list(c)?;
+    let rows = all.iter().take(GLANCED).map(|r| {
+        let mut row = json!({ "id": r.id, "name": r.doc.about.name, "sample": r.sample, "empty": !has_words(&r.doc) });
+        let found = before_export(c, r)?;
+        let n = |key: &str| found[key].as_array().map_or(0, Vec::len);
+        for key in ["blanks", "drafts", "missing"] {
+            row[key] = json!(n(key));
+        }
+        for key in ["name_empty", "over", "pages"] {
+            row[key] = found[key].clone();
+        }
+        Ok(row)
+    });
+    Ok(json!({ "rev": db::rev(c)?, "typed": store::typed(c)?, "rows": rows.collect::<Out<Vec<Value>>>()? }))
 }

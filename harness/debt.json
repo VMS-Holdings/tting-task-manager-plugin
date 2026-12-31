@@ -19,7 +19,6 @@
     "project_board": { "no_app": 1, "no_asks": 1, "uncovered": 48, "small": 1 },
     "project_budget": { "no_app": 1, "lint": 32, "no_asks": 1, "uncovered": 38 },
     "rest_hours": { "no_app": 1, "unmarked": 2, "lint": 1, "no_asks": 1, "uncovered": 47, "faint": 1, "sideways": 2 },
-    "resume": { "no_app": 1, "no_asks": 1, "uncovered": 49 },
     "sales_ledger": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 47 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
     "sellbird": { "no_app": 1, "untold": 1, "no_asks": 1, "uncovered": 28 },

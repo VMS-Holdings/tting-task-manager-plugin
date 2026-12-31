@@ -500,7 +500,12 @@
     "expenses": "Gastos",
     "files": "Archivos",
     "forever": "No se puede deshacer",
-    "warning": "Tenga en cuenta"
+    "warning": "Tenga en cuenta",
+    "mark_look": "Valorar lo que señaló la IA",
+    "clear_import": "Vaciar la tabla de entrada masiva",
+    "look_open": "Sin valorar",
+    "look_fine": "Está bien",
+    "look_raised": "Por revisar"
   },
   "error": {
     "nothing": "Escriba primero algún texto.",
@@ -1078,5 +1083,12 @@
     "pair_amount": "Coincide el importe.",
     "pair_vendor": "Aparece el nombre del proveedor.",
     "look_again": "Vuelva a mirar la finalidad y la partida."
+  },
+  "widget": {
+    "title": "Disponible de la subvención",
+    "first": "Abra el complemento para añadir un proyecto",
+    "none": "Sin proyecto",
+    "need": "Por revisar: {n}",
+    "of": "de {amount}"
   }
 }

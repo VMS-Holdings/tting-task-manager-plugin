@@ -500,7 +500,12 @@
     "expenses": "Dépenses",
     "files": "Fichiers",
     "forever": "Action définitive",
-    "warning": "À savoir"
+    "warning": "À savoir",
+    "mark_look": "Juger ce que l’IA a signalé",
+    "clear_import": "Vider le tableau de saisie groupée",
+    "look_open": "Pas encore jugé",
+    "look_fine": "Rien à signaler",
+    "look_raised": "À vérifier"
   },
   "error": {
     "nothing": "Saisissez d’abord un texte.",
@@ -1078,5 +1083,12 @@
     "pair_amount": "Même montant.",
     "pair_vendor": "Le nom du fournisseur y figure.",
     "look_again": "Regardez de nouveau l’objet et le poste."
+  },
+  "widget": {
+    "title": "Subvention disponible",
+    "first": "Ouvrez l’extension pour ajouter un projet",
+    "none": "Aucun projet",
+    "need": "À vérifier : {n}",
+    "of": "sur {amount}"
   }
 }

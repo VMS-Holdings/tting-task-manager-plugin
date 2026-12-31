@@ -1172,5 +1172,9 @@
     "sample_off": "Ajoute un produit fictif avec ordres de modification, lots et fournisseurs pour découvrir l’application.",
     "sample_load": "Ajouter les exemples",
     "model": "Le modèle d’IA se choisit dans les réglages des plugins de l’application."
+  },
+  "widget": {
+    "todo": "Plans et BOM à vérifier",
+    "empty": "Les articles que vous créez apparaîtront ici"
   }
 }

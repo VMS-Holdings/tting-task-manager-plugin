@@ -1,4 +1,5 @@
 {
+  "short": { "title": "See which drawing to build from, and since when" },
   "screens": {
     "home": {
       "title": "Start with what needs attention today",

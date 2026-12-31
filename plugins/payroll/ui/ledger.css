@@ -1,6 +1,6 @@
 /* The ledger tab */
 .was { color: var(--ink2); }
-#ledger-bar select { width: auto; max-width: 100%; font-weight: 600; }
+#ledger-bar select, #ledger-first select { width: auto; max-width: 100%; font-weight: 600; }
 .pay-day { margin: 0 4px; font-variant-numeric: tabular-nums; }
 #ledger-bar .tag { display: inline-flex; align-items: center; gap: 4px; }
 #ledger-bar .btn, .dialog-foot .btn, #draft-foot .btn, #ledger-first .btn { white-space: normal; }

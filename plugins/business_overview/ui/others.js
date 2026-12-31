@@ -46,7 +46,7 @@ function offerPart(o) {
   const p = pickOf(o), name = nameOf(o.list), list = !GROUPS.includes(o.list), stock = o.list === 'stock', key = `other-${o.list}`
   const again = () => still(draw)
   const title = h('span', { class: 'title' }, name)
-  return h('article', { class: 'part', 'data-other': o.list },
+  return h('article', { class: 'part', 'data-other': o.list, 'data-id': o.list },
     h('header', {},
       o.asks ? h('b', {}, title) : h('label', {}, h('input', { type: 'checkbox', checked: p.on, 'data-key': `${key}-on`, 'aria-label': t('draft.include', { name }), onchange: (e) => { p.on = e.target.checked; again() } }), title),
       h('span', { class: 'tag' }, pluginName(o.plugin)),
@@ -64,7 +64,7 @@ function offerPart(o) {
       h('div', { class: 'now' }, h('p', {}, t(o.none ? 'from.none' : 'from.own'), ' ', h('b', {}, p.use === 'theirs' ? t('draft.now', { before: money(o.now), after: money(afterOf(o)) }) : money(o.now))),
         h('div', { class: 'seg', role: 'group', 'aria-label': name }, ['keep', 'theirs'].map((use) => h('button', { type: 'button', 'data-key': `${key}-${use}`, 'aria-pressed': String((p.use ?? (o.declined ? 'keep' : null)) === use), onclick: () => choose(o, use) }, t(use === 'keep' ? 'from.keep' : 'from.use'))))),
       p.use === 'theirs' && o.own.length > 0 && h('div', { class: 'goes' }, h('p', { class: 'hint' }, t('from.goes')),
-        h('ul', { class: 'inner' }, o.own.map((x) => h('li', {}, h('label', {}, h('input', { type: 'checkbox', checked: x.same_name || !p.stay.has(x.key), disabled: x.same_name, 'data-key': `${key}-line-${x.key}`, onchange: (e) => { e.target.checked ? p.stay.delete(x.key) : p.stay.add(x.key); again() } }), x.name), h('span', { class: 'num' }, amountOf(x))))))])
+        h('ul', { class: 'inner' }, o.own.map((x) => h('li', { 'data-id': x.key }, h('label', {}, h('input', { type: 'checkbox', checked: x.same_name || !p.stay.has(x.key), disabled: x.same_name, 'data-key': `${key}-line-${x.key}`, onchange: (e) => { e.target.checked ? p.stay.delete(x.key) : p.stay.add(x.key); again() } }), x.name), h('span', { class: 'num' }, amountOf(x))))))])
 }
 function outOf(rows) {
   const n = (why) => rows.filter((r) => r.out === why).length, all = rows.filter((r) => r.out).length
@@ -79,11 +79,12 @@ const takeOthers = once(async () => {
   const month = S.month, values = S.others.offers.filter(goesIn).map((o) => ({ list: o.list, stamp: o.stamp, ...(o.asks && { stay: [...pickOf(o).stay] }) }))
   O.saving = true
   still(draw)
-  try {
-    await call('others.take', { month, values })
-    U.applied = true
-  } catch (e) { sayError(e) } finally { O.saving = false }
-  await load()
+  await run(async () => {
+    try {
+      await call('others.take', { month, values })
+      U.applied = true
+    } finally { O.saving = false }
+  })
   if (U.applied && S.undo) { scrollTo(0, 0); byId('undo')?.focus({ preventScroll: true }) }
 })
 

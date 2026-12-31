@@ -361,7 +361,8 @@ fn given(c: &Connection, month: &str, say: &Say) -> Out<Given> {
         all.won(&[now.pay - w.pay, now.deduct - w.deduct, now.net - w.net]);
     }
 
-    let (mut people, mut labels): (BTreeMap<usize, (i64, String, Known)>, BTreeMap<i64, usize>) = Default::default();
+    let mut people: BTreeMap<usize, (i64, String, Known)> = BTreeMap::new();
+    let mut labels: BTreeMap<i64, usize> = BTreeMap::new();
     let mark_of = |n: usize| format!("{}{n}", label(&say.lang));
     let mut changed = vec![];
     let moved = prev.as_ref().map(|p| diff::list(&sheet, p)).unwrap_or_default();
@@ -492,6 +493,7 @@ fn checked(g: &Given, a: &Value, say: &Say) -> Option<Value> {
 
 fn work(app: &App, month: &str, token: &str) -> Out<()> {
     let say = app.say();
+    let before = ledger::get(&app.db()?, month)?.review;
     let g = given(&app.db()?, month, &say)?;
     let wanted = || app.wanted("review", month, token);
     let system = SYSTEM.replace("LABEL", &format!("`{}1`", label(&say.lang))) + &format!("\n- Every amount is in South Korean won, whatever the language. Write it like {}.", say.won(1_234_567)) + if say.lang == "ko" { KOREAN } else { "" };
@@ -511,8 +513,15 @@ fn work(app: &App, month: &str, token: &str) -> Out<()> {
     });
     made["mark"] = json!(g.mark);
     made["edited"] = json!(false);
+    let mut c = app.db()?;
+    let tx = c.transaction()?;
     if wanted() {
-        ledger::keep(&app.db()?, month, "review", &made)?;
+        // The person has written in the text meanwhile.
+        if ledger::get(&tx, month)?.review != before {
+            return Err(user("error.review_late"));
+        }
+        ledger::keep(&tx, month, "review", &made)?;
+        tx.commit()?;
     }
     Ok(())
 }

@@ -2,8 +2,8 @@
 const MAX = { chars: 30000, lines: 600 }
 const box = h('textarea', { id: 'paste', rows: '7', spellcheck: 'false' })
 /** `v` counts what was typed, so an answer from before it is not put over it. */
-const W = { v: 0, csv: false, timer: null, flying: null, error: null, sending: false }
-const writing = () => !!(W.timer || W.flying)
+const W = { v: 0, csv: false, timer: null, flying: null, unsaved: false, error: null, sending: false }
+const writing = () => !!(W.timer || W.flying || W.unsaved)
 const status = () => W.sending ? 'reading' : S?.draft?.status ?? 'text'
 
 function keepText(ms = 500) {
@@ -14,7 +14,14 @@ async function saveText() {
   clearTimeout(W.timer)
   W.timer = null
   const mine = W.flying = call('draft.save', { text: box.value, csv: W.csv })
-  try { await mine } catch (e) { sayError(e) } finally { if (W.flying === mine) W.flying = null }
+  try {
+    await mine
+    W.unsaved = false
+  } catch (e) {
+    // Until it is saved, what the server has is older than what is in the box.
+    if (!W.unsaved) sayError(e)
+    W.unsaved = true
+  } finally { if (W.flying === mine) W.flying = null }
 }
 /** What is not saved yet is saved when the screen is left. */
 function flush() {
@@ -26,6 +33,7 @@ async function dropText() {
   clearTimeout(W.timer)
   W.timer = null
   await W.flying?.catch(() => {})
+  W.unsaved = false
 }
 function setText(text, csv) {
   box.value = text

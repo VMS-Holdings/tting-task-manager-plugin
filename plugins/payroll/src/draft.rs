@@ -207,10 +207,13 @@ fn who(r: &Row, here: &Names, all: &Names) -> (Option<i64>, Vec<i64>, Option<Fix
     }
 }
 
+/// Who a row is about, who it may be, and what there is to ask.
+type Found = (Option<i64>, Vec<i64>, Option<Fix>);
+
 fn judge<'a>(d: &'a Draft, book: &'a Book, l: &Ledger, e: &Entries) -> Vec<Judged<'a>> {
     let (here, all) = (Names::here(book, l), Names::new(book.staff.iter(), book));
     // A table has several rows for each name.
-    let mut known: BTreeMap<(&str, &str, Option<i64>, bool), (Option<i64>, Vec<i64>, Option<Fix>)> = BTreeMap::new();
+    let mut known: BTreeMap<_, Found> = BTreeMap::new();
     let one = |row: &'a Row| {
         let (staff, candidates, mut fix) = known.entry((&row.said, &row.theirs, row.staff, row.ask_who)).or_insert_with(|| who(row, &here, &all)).clone();
         let item = row.item.and_then(|id| book.item(id)).filter(|i| i.active && i.kind.entered());
@@ -316,7 +319,7 @@ pub fn view(book: &Book, l: &Ledger, e: &Entries, sheet: &Sheet, say: &Say) -> V
         })
     };
     json!({
-        "by": d.by, "text": d.text, "notes": d.notes, "dropped": d.dropped, "unread": d.table.as_ref().map(|t| t.unread(&d.uses)).unwrap_or_default(), "nothing": d.rows.is_empty() && ready(&d.uses, d.table.is_some()),
+        "key": d.key, "by": d.by, "text": d.text, "notes": d.notes, "dropped": d.dropped, "unread": d.table.as_ref().map(|t| t.unread(&d.uses)).unwrap_or_default(), "nothing": d.rows.is_empty() && ready(&d.uses, d.table.is_some()),
         "choices": columns.is_some().then(|| choices(book)), "columns": columns, "to": to,
         "counts": { "on": rows.iter().filter(|j| j.on).count(), "new": count("new"), "change": count("change"), "same": count("same"), "fix": count("fix") },
         "rows": rows.iter().map(row).collect::<Vec<_>>(),
@@ -426,10 +429,16 @@ fn there(c: &Connection, month: &str) -> Out<(Ledger, Draft)> {
     Ok((l, d))
 }
 
+/// The table the screen shows, named by its `key`: another may have taken its place, with rows of the same ids.
+fn shown_there(c: &Connection, v: &Value) -> Out<(Ledger, Draft)> {
+    let (l, d) = there(c, &s(v, "month"))?;
+    if v["key"].as_str().is_some_and(|k| k != d.key) { Err(user("error.draft_other")) } else { Ok((l, d)) }
+}
+
 /// Saying the same person or value again also answers the question about it.
 pub fn row(c: &Connection, v: &Value) -> Rpc {
     let month = s(v, "month");
-    let (l, mut d) = there(c, &month)?;
+    let (l, mut d) = shown_there(c, v)?;
     let book = Book::load(c)?;
     let id = s(v, "id");
     let r = d.rows.iter_mut().find(|r| r.id == id).ok_or_else(|| user("error.no_row"))?;
@@ -484,18 +493,39 @@ pub fn row(c: &Connection, v: &Value) -> Rpc {
 /// Reads the table again with other columns. What was corrected in the rows until now goes.
 pub fn columns(c: &Connection, v: &Value, say: &Say) -> Rpc {
     let month = s(v, "month");
-    let (l, mut d) = there(c, &month)?;
+    let (l, mut d) = shown_there(c, v)?;
     let book = Book::load(c)?;
     let t = d.table.take().ok_or_else(|| user("error.no_draft"))?;
     t.choose(&mut d.uses, &v["as"], &choices(&book), |u| u != "name");
     let rows = rows_of(&t, &d.uses, &book, &l, &ledger::entries(c, &month)?, say);
-    keep(c, &month, &Draft { table: Some(t), uses: d.uses, ..Draft::new("table", &d.text, rows) })?;
+    keep(c, &month, &Draft { table: Some(t), uses: d.uses, key: d.key, ..Draft::new("table", &d.text, rows) })?;
     Ok(json!({ "ok": true }))
+}
+
+/// Cells by person and item, each with the value it has and the one it would get.
+type Moves = Vec<((i64, i64), Option<i64>, Option<i64>)>;
+
+/// How many rows wait.
+pub fn left(c: &Connection, month: &str) -> Out<usize> {
+    Ok(there(c, month)?.1.rows.len())
+}
+
+/// What `apply` would do, and how many rows would go on waiting.
+pub fn waiting(c: &Connection, month: &str) -> Out<(Moves, usize)> {
+    let (l, d) = there(c, month)?;
+    let (book, e) = (Book::load(c)?, ledger::entries(c, month)?);
+    let rows = judge(&d, &book, &l, &e);
+    let cells = after(&rows, &e)?;
+    if cells.is_empty() {
+        return Err(user("error.nothing_on"));
+    }
+    let moves = cells.into_iter().map(|(at, rec)| (at, e.records.get(&at).map(|r| r.value), rec.map(|r| r.value)));
+    Ok((moves.collect(), rows.iter().filter(|j| !j.on && j.state != "same").count()))
 }
 
 pub fn apply(c: &Connection, v: &Value) -> Rpc {
     let month = s(v, "month");
-    let (l, d) = there(c, &month)?;
+    let (l, d) = shown_there(c, v)?;
     let (book, e) = (Book::load(c)?, ledger::entries(c, &month)?);
     let rows = judge(&d, &book, &l, &e);
     let cells = after(&rows, &e)?;
@@ -515,20 +545,25 @@ pub fn apply(c: &Connection, v: &Value) -> Rpc {
     Ok(json!({ "n": n, "from": from, "to": to }))
 }
 
-pub fn clear(c: &Connection, month: &str) -> Rpc {
-    ledger::open(c, month)?;
-    ledger::keep(c, month, "draft", &Value::Null)?;
+pub fn clear(c: &Connection, v: &Value) -> Rpc {
+    let month = s(v, "month");
+    if !ledger::open(c, &month)?.draft.is_null() {
+        shown_there(c, v)?;
+    }
+    ledger::keep(c, &month, "draft", &Value::Null)?;
     Ok(json!({ "ok": true }))
 }
 
-/// Takes back the cells that are still as they were applied, and puts the rows back to be checked.
-pub fn undo(c: &Connection, month: &str) -> Rpc {
-    let l = ledger::open(c, month)?;
+/// A cell by person and item, with what it held before.
+type Held = ((i64, i64), Option<Rec>);
+
+/// The cells that are still as they were applied, each with what it held before, and how many are not.
+fn applied_still(c: &Connection, l: &Ledger) -> Out<(Vec<Held>, usize)> {
     if l.undo.is_null() {
         return Err(user("error.no_undo"));
     }
-    let now = ledger::entries(c, month)?.records;
-    let (mut n, mut kept) = (0, 0);
+    let now = ledger::entries(c, &l.month)?.records;
+    let (mut still, mut kept) = (vec![], 0);
     for x in l.undo["cells"].as_array().into_iter().flatten() {
         let rec = |k: &str| serde_json::from_value::<Option<Rec>>(x[k].clone()).ok().flatten();
         let at = (x["staff"].as_i64().unwrap_or(0), x["item"].as_i64().unwrap_or(0));
@@ -536,13 +571,24 @@ pub fn undo(c: &Connection, month: &str) -> Rpc {
         if db::count(c, "SELECT count(*) FROM staff WHERE id = ?1", [at.0])? == 0 {
             continue;
         }
-        if now.get(&at) != rec("is").as_ref() {
-            kept += 1;
-            continue;
-        }
-        let was = rec("was");
+        if now.get(&at) == rec("is").as_ref() { still.push((at, rec("was"))) } else { kept += 1 }
+    }
+    Ok((still, kept))
+}
+
+/// What `undo` would do, and how many cells were changed since and stay.
+pub fn entered(c: &Connection, month: &str) -> Out<(Moves, usize)> {
+    let (still, kept) = applied_still(c, &ledger::open(c, month)?)?;
+    let now = ledger::entries(c, month)?.records;
+    Ok((still.into_iter().map(|(at, was)| (at, now.get(&at).map(|r| r.value), was.map(|r| r.value))).collect(), kept))
+}
+
+/// Takes back the cells that are still as they were applied, and puts the rows back to be checked.
+pub fn undo(c: &Connection, month: &str) -> Rpc {
+    let l = ledger::open(c, month)?;
+    let (still, kept) = applied_still(c, &l)?;
+    for (at, was) in &still {
         ledger::put_record(c, month, at.0, at.1, was.as_ref().map(|r| r.value), was.as_ref().map_or(&[], |r| &r.quotes))?;
-        n += 1;
     }
     if let Some(old) = Draft::of(&l.undo["draft"]) {
         match Draft::of(&l.draft) {
@@ -556,5 +602,5 @@ pub fn undo(c: &Connection, month: &str) -> Rpc {
         }
     }
     ledger::keep(c, month, "undo", &Value::Null)?;
-    Ok(json!({ "n": n, "kept": kept }))
+    Ok(json!({ "n": still.len(), "kept": kept }))
 }

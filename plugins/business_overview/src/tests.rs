@@ -1,16 +1,16 @@
 use crate::amount::{Money, Num, Style, key, pct, rate, read, read_qty, signed_pct, typed_qty};
 use crate::app::App;
+use crate::contract::{EDIT_AMOUNTS, EDIT_OWED, EDIT_STOCK, EDIT_TODOS, SAMPLE, SETTINGS};
 use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::view::{self, View};
-use crate::{LANGS, book, day, find_app_env, look, reader, sample, tools};
+use crate::{LANGS, book, contract, day, find_app_env, look, reader, sample, tools};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 const TODAY: &str = "2026-12-29";
 const NOV: &str = "2026-11";
-const EDIT: &str = "business_overview_edit";
 
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -350,7 +350,11 @@ fn merges_replaces_and_takes_back() {
     cards[0]["how"] = json!("keep");
     assert_eq!(app.call("apply", &json!({ "cards": cards })).unwrap_err().1, "error.nothing_on");
     cards[0]["how"] = json!("replace");
-    call(&app, "apply", json!({ "cards": cards }));
+    month(&app, NOV, json!({ "sales": { "책상": 100, "의자": 900 } }));
+    let r = call(&app, "apply", json!({ "cards": cards }));
+    assert_eq!((&r["changed"], &r["draft"]["cards"][0]["now"], &state(&app, NOV)["cards"][0]["amount"]), (&json!(true), &json!({ "n": 2, "sum": 1000 }), &json!(1000)), "it was agreed to replace 300");
+    call(&app, "apply", json!({ "cards": r["draft"]["cards"] }));
+    assert_eq!(state(&app, NOV)["cards"][0]["amount"], 200);
     owe(&app, NOV, "별마루", "100", "");
     assert_eq!(app.call("undo", &json!({})).unwrap_err().1, "error.no_undo");
 }
@@ -545,14 +549,14 @@ fn writes_boxes_again_for_another_language() {
     assert_eq!(before["cards"][0]["sum"], after["cards"][0]["sum"]);
 }
 
-fn tool(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, EDIT, &args, None, false).map_err(|e| e.1)
+fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
+    tools::call(app, name, &args, None, false).map_err(|e| e.1)
 }
 
 /// Shows the card and allows it.
-fn allowed(app: &App, args: Value) -> (Value, Value) {
-    let card = tools::card(app, EDIT, &args, "ko").unwrap_or_else(|e| panic!("{args}: {e:?}"));
-    let out = tools::call(app, EDIT, &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {e:?}"));
+fn allowed(app: &App, name: &str, args: Value) -> (Value, Value) {
+    let card = tools::card(app, name, &args, "ko").unwrap_or_else(|e| panic!("{args}: {e:?}"));
+    let out = tools::call(app, name, &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {e:?}"));
     (card, out)
 }
 
@@ -560,54 +564,54 @@ fn allowed(app: &App, args: Value) -> (Value, Value) {
 fn tools_put_in_and_never_write_over_silently() {
     let app = App::test("ko", TODAY);
     let put = json!({ "action": "put_amounts", "month": NOV, "group": "sales", "lines": [{ "name": "책상", "amount": 1000 }, { "name": "의자", "amount": 500 }], "people": 3 });
-    assert_eq!(tool(&app, put.clone()).unwrap()["result"]["sum"], 1500);
-    assert!(tool(&app, put).unwrap_err().contains("\"책상\" 1000"));
-    tool(&app, json!({ "action": "put_amounts", "month": NOV, "group": "sales", "lines": [{ "name": "의자", "amount": 700 }], "merge": true })).unwrap();
+    assert_eq!(tool(&app, EDIT_AMOUNTS, put.clone()).unwrap()["result"]["sum"], 1500);
+    assert!(tool(&app, EDIT_AMOUNTS, put).unwrap_err().contains("\"책상\" 1000"));
+    tool(&app, EDIT_AMOUNTS, json!({ "action": "put_amounts", "month": NOV, "group": "sales", "lines": [{ "name": "의자", "amount": 700 }], "merge": true })).unwrap();
     assert_eq!(state(&app, NOV)["cards"][0]["amount"], 1700);
     let replace = json!({ "action": "replace_amounts", "month": NOV, "group": "sales", "lines": [{ "name": "의자", "amount": 900 }] });
-    assert!(tool(&app, replace.clone()).unwrap_err().contains("approval"));
-    let (card, _) = allowed(&app, replace);
+    assert!(tool(&app, EDIT_AMOUNTS, replace.clone()).unwrap_err().contains("approval"));
+    let (card, _) = allowed(&app, EDIT_AMOUNTS, replace);
     assert_eq!((&card["title"], &card["rows"][0]["value"], &card["rows"][2]["value"]), (&json!("2026년 11월 매출 바꾸기"), &json!("2줄, 1,700원"), &json!("책상")));
-    tool(&app, json!({ "action": "put_receivables", "month": NOV, "customers": [{ "name": "별마루", "balance": 100, "oldest": "2026-08-01" }] })).unwrap();
-    tool(&app, json!({ "action": "put_stock", "as_of": "2026-11-30", "products": [{ "name": "의자 A", "quantity": 1.5, "price": 100, "safety_stock": 3 }, { "name": "의자 B", "quantity": 2 }] })).unwrap();
+    tool(&app, EDIT_OWED, json!({ "action": "put_receivables", "month": NOV, "customers": [{ "name": "별마루", "balance": 100, "oldest": "2026-08-01" }] })).unwrap();
+    tool(&app, EDIT_STOCK, json!({ "action": "put_stock", "as_of": "2026-11-30", "products": [{ "name": "의자 A", "quantity": 1.5, "price": 100, "safety_stock": 3 }, { "name": "의자 B", "quantity": 2 }] })).unwrap();
     let s = state(&app, NOV);
     assert_eq!((&s["receivables"]["rows"][0]["days"], &s["stock"]["sum"], &s["stock"]["low_n"]), (&json!(121), &json!(150), &json!(1)));
-    let two = tool(&app, json!({ "action": "set_items", "items": [{ "name": "의자", "safety_stock": 1 }] })).unwrap_err();
+    let two = tool(&app, EDIT_STOCK, json!({ "action": "set_items", "items": [{ "name": "의자", "safety_stock": 1 }] })).unwrap_err();
     assert!(two.contains("의자 A") && two.contains("의자 B"), "{two}");
-    let (card, _) = allowed(&app, json!({ "action": "edit_line", "list": "stock", "month": NOV, "name": "의자 B", "price": 50 }));
+    let (card, _) = allowed(&app, EDIT_STOCK, json!({ "action": "edit_line", "month": NOV, "name": "의자 B", "price": 50 }));
     assert_eq!(card["rows"][1]["value"], "- → 50원");
     for bad in [json!({ "month": "2027-01" }), json!({ "month": "11" }), json!({ "lines": [] }), json!({ "group": "x" }), json!({ "lines": [{ "name": "가", "amount": "많이" }] })] {
         let mut args = json!({ "action": "put_amounts", "month": NOV, "group": "cogs", "lines": [{ "name": "가", "amount": 1 }] });
         args.as_object_mut().unwrap().extend(bad.as_object().unwrap().clone());
-        assert!(tool(&app, args.clone()).is_err(), "{args}");
+        assert!(tool(&app, EDIT_AMOUNTS, args.clone()).is_err(), "{args}");
     }
 }
 
 #[test]
 fn does_only_what_the_card_showed() {
     let app = november();
-    let args = json!({ "action": "delete", "month": NOV, "list": "receivables", "names": ["솔방울"] });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    let args = json!({ "action": "delete", "month": NOV, "names": ["솔방울"] });
+    let card = tools::card(&app, EDIT_OWED, &args, "ko").unwrap();
     assert_eq!(card["rows"][1], json!({ "label": "미수금", "value": "1줄, 6,000,000원" }));
-    allowed(&app, json!({ "action": "edit_line", "list": "receivables", "month": NOV, "name": "솔방울 학원", "balance": 1 }));
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
-    allowed(&app, args);
+    allowed(&app, EDIT_OWED, json!({ "action": "edit_line", "month": NOV, "name": "솔방울 학원", "balance": 1 }));
+    assert!(tools::call(&app, EDIT_OWED, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
+    allowed(&app, EDIT_OWED, args);
     assert_eq!(state(&app, NOV)["receivables"]["rows"].as_array().unwrap().len(), 4);
-    allowed(&app, json!({ "action": "delete", "month": NOV, "list": "amounts", "group": "other" }));
+    allowed(&app, EDIT_AMOUNTS, json!({ "action": "delete", "month": NOV, "group": "other" }));
     assert_eq!(state(&app, NOV)["profit"]["missing"], json!(["other"]));
-    allowed(&app, json!({ "action": "delete", "month": NOV, "list": "all" }));
+    allowed(&app, EDIT_AMOUNTS, json!({ "action": "delete_month", "month": NOV }));
     assert_eq!(state(&app, "2026-10")["months"][0], "2026-10");
-    tool(&app, json!({ "action": "add_todos", "todos": [{ "title": "가" }, { "title": "나" }] })).unwrap();
+    tool(&app, EDIT_TODOS, json!({ "action": "add_todos", "todos": [{ "title": "가" }, { "title": "나" }] })).unwrap();
     let ids: Vec<Value> = state(&app, NOV)["todos"].as_array().unwrap().iter().map(|t| t["id"].clone()).collect();
-    tool(&app, json!({ "action": "update_todos", "todos": [{ "id": ids[0], "done": true }] })).unwrap();
+    tool(&app, EDIT_TODOS, json!({ "action": "update_todos", "todos": [{ "id": ids[0], "done": true }] })).unwrap();
     assert_eq!(state(&app, NOV)["todos"][1]["done"], true);
-    allowed(&app, json!({ "action": "delete_todos", "ids": ids }));
-    allowed(&app, json!({ "action": "change_settings", "old_days": 30 }));
-    assert!(tool(&app, json!({ "action": "change_settings", "currency": "USD" })).unwrap_err().contains("KRW"));
-    let (card, _) = allowed(&app, json!({ "action": "clear_sample" }));
+    allowed(&app, EDIT_TODOS, json!({ "action": "delete_todos", "ids": ids }));
+    allowed(&app, SETTINGS, json!({ "action": "change_settings", "old_days": 30 }));
+    assert!(tool(&app, SETTINGS, json!({ "action": "change_settings", "currency": "USD" })).unwrap_err().contains("KRW"));
+    let (card, _) = allowed(&app, SAMPLE, json!({ "action": "clear_sample" }));
     assert_eq!(card["title"], "예시 지우기");
     assert_eq!(state(&app, NOV)["empty"], true);
-    assert!(tool(&app, json!({ "action": "load_sample" })).is_ok());
+    assert!(tool(&app, SAMPLE, json!({ "action": "load_sample" })).is_ok());
 }
 
 #[test]
@@ -634,13 +638,13 @@ fn offers_everything_but_cards_outside_the_app() {
     let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    let names = |outside| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    assert_eq!((names(true).len(), names(false).len()), (6, 8));
-    assert!(server.call(EDIT, &json!({ "action": "load_sample" }))["isError"].is_null());
-    assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
+    let names = |outside| contract::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(contract::list(true).iter().all(|t| t["ask"].is_null()));
+    assert_eq!((names(true).len(), names(false).len()), (10, 14));
+    assert!(server.call(SAMPLE, &json!({ "action": "load_sample" }))["isError"].is_null());
+    assert_eq!(server.call(SAMPLE, &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("business_overview_look", &json!({}))["isError"], true);
-    assert_eq!(server.call(EDIT, &json!({ "action": "load_sample" }))["isError"], true);
+    assert_eq!(server.call(SAMPLE, &json!({ "action": "load_sample" }))["isError"], true);
 }
 
 #[test]
@@ -770,6 +774,10 @@ fn never_saves_over_what_changed_meanwhile() {
     assert_eq!((&stock(&app)["qty_text"], &stock(&app)["safety_text"]), (&json!("25"), &json!("20")));
     call(&app, "stock.save", with(&boxes(&stock(&app), &keys), json!({ "month": NOV, "id": id, "safety_text": "21" })));
     assert_eq!((&stock(&app)["qty_text"], &stock(&app)["safety_text"]), (&json!("25"), &json!("21")));
+
+    let typed = |was: &str| call(&app, "item.set", json!({ "name": "의자", "safety_text": "30", "was_safety": was }));
+    assert_eq!((typed("20"), &stock(&app)["safety_text"]), (json!({ "stale": true }), &json!("21")));
+    assert_eq!((typed("21"), &stock(&app)["safety_text"]), (json!({}), &json!("30")));
 
     let row = state(&app, NOV)["receivables"]["rows"][0].clone();
     let was = boxes(&row, &["name", "balance_text", "oldest"]);

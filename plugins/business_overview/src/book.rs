@@ -376,6 +376,11 @@ pub fn set_item(c: &Connection, name: &str, safety: Option<Option<i64>>, not_sto
     Ok(())
 }
 
+/// Whether the month has what a look is about.
+pub fn to_look_at(c: &Connection, m: &str) -> Out<bool> {
+    Ok(db::count(c, "SELECT EXISTS (SELECT 1 FROM lines WHERE month = ?1) + EXISTS (SELECT 1 FROM lists WHERE month = ?1)", [m])? > 0)
+}
+
 /// `parts`: `amounts`, `receivables`, `stock`.
 pub fn delete_month(c: &Connection, m: &str, parts: &[String]) -> Out<()> {
     for p in parts {
@@ -394,8 +399,7 @@ pub fn delete_month(c: &Connection, m: &str, parts: &[String]) -> Out<()> {
             _ => {}
         }
     }
-    let left = db::count(c, "SELECT EXISTS (SELECT 1 FROM lines WHERE month = ?1) + EXISTS (SELECT 1 FROM lists WHERE month = ?1)", [m])?;
-    if left == 0 {
+    if !to_look_at(c, m)? {
         c.execute("DELETE FROM looks WHERE month = ?1", [m])?;
     }
     Ok(())

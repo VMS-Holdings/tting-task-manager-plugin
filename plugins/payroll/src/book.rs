@@ -289,6 +289,9 @@ pub fn save_terms(c: &Connection, staff: i64, v: &Value) -> Rpc {
     }
     let was = s(v, "was");
     let of = |month: &str| book.terms.get(&staff).and_then(|all| all.iter().find(|t| t.since == month));
+    if !was.is_empty() && of(&was).is_none() {
+        return Err(user("error.no_terms"));
+    }
     if !was.is_empty() && was != since && of(&since).is_some() {
         return Err(user("bad.since_same"));
     }

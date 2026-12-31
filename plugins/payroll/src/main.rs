@@ -3,6 +3,7 @@
 mod app;
 mod book;
 mod calc;
+mod contract;
 mod day;
 mod db;
 mod diff;
@@ -29,6 +30,8 @@ mod table;
 mod tax;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_contract;
 #[cfg(test)]
 mod tests_others;
 #[cfg(test)]

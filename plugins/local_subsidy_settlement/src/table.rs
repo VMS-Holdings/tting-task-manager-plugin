@@ -239,7 +239,7 @@ fn split(text: &str, quotes: bool) -> Out<Option<Vec<Row>>> {
 pub fn rows_of(text: &str) -> Out<Vec<Row>> {
     match split(text, true) {
         Ok(Some(rows)) => Ok(rows),
-        Err(e) if text.matches('"').count() % 2 == 0 => Err(e),
+        Err(e) if text.matches('"').count().is_multiple_of(2) => Err(e),
         _ => Ok(split(text, false)?.unwrap_or_default()),
     }
 }

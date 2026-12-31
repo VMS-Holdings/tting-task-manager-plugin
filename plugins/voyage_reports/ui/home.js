@@ -130,11 +130,13 @@ const sideActs = () => [
   [t('home.add_ship'), openShipNew, 'plus', 'add-ship'], [t('home.receive'), () => go('inbox'), 'inbox', 'receive'],
   [t('home.trash'), () => go('trash'), 'trash', 'trash'], [t('home.templates'), () => go('templates'), 'text', 'templates'],
 ]
-const fleet = () => h('nav', { class: 'fleet', id: 'fleet', 'aria-label': t('home.ship') },
-  h('div', { class: 'ships' }, shipGroups().map(([key, all]) => [h('h2', {}, t(`home.${key}`)), all.map((s) =>
+const sideBtn = ([text, act, icon, id]) => btn(text, act, { icon, id, cls: 'bare' })
+// Only what leads to another place is in a `nav`: adding a ship opens a dialog.
+const fleet = () => h('aside', { class: 'fleet', id: 'fleet' },
+  h('nav', { class: 'ships', 'aria-label': t('home.ship') }, shipGroups().map(([key, all]) => [h('h2', {}, t(`home.${key}`)), all.map((s) =>
     h('button', { class: 'ship', type: 'button', 'data-id': s.id, 'aria-current': s.id === HOME.ship, title: `${s.name}\n${shipLine(s)}`, onclick: () => { if (s.id !== HOME.ship) go(`ship/${s.id}`) } },
       h('b', {}, s.name), s.noon === 'missing' ? h('span', { class: 'late' }, t('home.no_noon')) : h('span'), h('small', {}, shipLine(s))))])),
-  h('div', { class: 'foot' }, sideActs().map(([text, act, icon, id]) => btn(text, act, { icon, id, cls: 'bare' }))))
+  h('div', { class: 'foot' }, sideBtn(sideActs()[0]), h('nav', { 'aria-label': t('c.menu') }, sideActs().slice(1).map(sideBtn))))
 /** The same in a window too narrow for a list beside it. */
 const slimBar = () => h('div', { class: 'slim' },
   h('select', { class: 'f', id: 'ship-pick', 'aria-label': t('home.ship'), onchange: (e) => go(`ship/${e.target.value}`) }, shipGroups().map(([key, all]) => h('optgroup', { label: t(`home.${key}`) }, all.map((s) => h('option', { value: s.id, selected: s.id === HOME.ship }, s.name))))),

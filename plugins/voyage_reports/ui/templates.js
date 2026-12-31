@@ -30,7 +30,7 @@ SCREENS.templates = {
 }
 const tplList = (templates) => {
   const row = (id, name, open) => h('button', { type: 'button', 'data-id': id, 'aria-current': id === TPL.at, title: name, onclick: () => { TPL.at = id; TPL.shown = null; refresh() } }, h('span', {}, name || t('template.new')), open && h('small', {}, t('status.draft')))
-  return h('nav', { id: 'tpl-list', 'aria-label': t('template.title') }, templates.map((x) => row(x.id, (TPL.drafts.get(x.id) ?? x).name, TPL.drafts.has(x.id))), TPL.drafts.has('new') && row('new', TPL.drafts.get('new').name, true),
+  return h('aside', { class: 'side', id: 'tpl-list' }, h('nav', { 'aria-label': t('template.title') }, templates.map((x) => row(x.id, (TPL.drafts.get(x.id) ?? x).name, TPL.drafts.has(x.id))), TPL.drafts.has('new') && row('new', TPL.drafts.get('new').name, true)),
     h('div', { class: 'foot' }, btn(t('template.new'), startNew, { icon: 'plus', cls: 'bare', id: 'tpl-new' }), btn(t('template.from_mail'), openMake, { icon: 'text', cls: 'bare', id: 'tpl-make' })))
 }
 function tplWrite(key, text) {

@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Start with what needs attention today",
+      "body": "Lots running on an old version, suppliers who are late to confirm, and change orders awaiting approval all show up on the first screen."
+    },
+    "item": {
+      "title": "Which version is in use, and from when",
+      "body": "A timeline shows the day the version changes and the lot it starts from, with the BOM and drawings right below."
+    },
+    "board": {
+      "title": "The drawings your suppliers have",
+      "body": "See in one table which version each supplier received and whether they confirmed it."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Import a BOM file",
+      "body": "Add an Excel or CSV file, and AI matches the columns and links rows to items you already have. Check the result, then save."
+    },
+    "change": {
+      "title": "Release a new version with a change order",
+      "body": "Add the items you changed and enter a start date or starting lot. Once approved, A moves up to B."
+    },
+    "send": {
+      "title": "Send it to suppliers and record their replies",
+      "body": "Download the drawing and BOM package and attach it to an email. Paste in the replies you get, and AI records who confirmed what."
+    }
+  },
+  "flow": {
+    "from": {
+      "bom": {
+        "title": "BOM and drawing files",
+        "body": "Excel, CSV, PDF, DXF, images"
+      },
+      "mail": {
+        "title": "Emails and meeting notes",
+        "body": "Change requests, supplier replies"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find and fill in items, dates, and versions"
+      },
+      "version": {
+        "title": "Move versions up with change orders"
+      },
+      "watch": {
+        "title": "Compare lots and suppliers with the new version"
+      }
+    },
+    "to": {
+      "todo": {
+        "title": "To check",
+        "body": "Your data is stored only on this computer"
+      },
+      "pack": {
+        "title": "Package for suppliers",
+        "body": "Drawings, BOM in Excel, summary of changes"
+      }
+    }
+  }
+}

@@ -38,7 +38,7 @@ const Edit = {
     if (!(await this.close())) return
     spot = Fin.paper?.spots.find((s) => spotKey(s) === spotKey(spot))
     if (!spot || !Fin.on) return
-    const e = start(spot)
+    const e = penAt(spot)
     if (!e) return
     this.now = e
     this.step++
@@ -203,6 +203,20 @@ const Edit = {
     if (many) this.spread(e, [richFrom(e.el), ...lines.slice(1)], true)
   },
 
+  /** Somebody else changed the entry the pen is in: what was not written here follows. */
+  follow(e = this.now, shut = false) {
+    // The box of the dates holds on to what it was opened with, until it is shut.
+    if (!e || e.busy || e.asking || (e.pick && !shut)) return
+    const next = penAt({ ...e.spot, part: e.part, field: e.field, n: e.n })
+    if (!next || next.rev === e.rev) return
+    const { body, clear } = merge(JSON.parse(e.kept), e.body, next.body)
+    if (!clear) return e.told === next.rev || (e.told = next.rev, sayClash())
+    const words = e.read(e.body)
+    Object.assign(e, { body, first: next.first, kept: next.kept, rev: next.rev })
+    if (e.field === 'did') e.n = Math.max(0, Math.min(e.n, body.did.length - 1))
+    if (e.el && e.read(body) !== words) { this.fill(e); getSelection().selectAllChildren(e.el); getSelection().collapseToEnd() }
+  },
+
   /** Saves what is written. False when it could not be kept as it is. */
   async store(e) {
     while (e.busy) await e.busy
@@ -283,7 +297,7 @@ const fieldName = ({ part, field }) => {
 }
 
 /** How one place is read, written and saved. */
-function start(spot) {
+function penAt(spot) {
   const { part, field, n } = spot
   const { id, doc } = O
   const kind = kindOf(part)
@@ -304,7 +318,7 @@ function start(spot) {
     e.read = (b) => b.title
     e.write = (b, v) => { b.title = v.trim() }
     e.save = (b) => call('section.save', { id, section: kind, title: b.title })
-    return begin({ title: s.title || (e.caps ? usual.slice(0, 1) + usual.slice(1).toLowerCase() : usual) }, 0, () => 0)
+    return begin({ title: s.title || (e.caps ? usual.slice(0, 1) + usual.slice(1).toLowerCase() : usual) }, s.rev, (d) => section(kind, d)?.rev)
   }
   if (part === 'contact') {
     e.caps = field === 'name' && doc.look.template.startsWith('columns')
@@ -399,6 +413,7 @@ function dateBox(e, kind) {
   const close = popover(anchor, h('div', { class: 'f-dates' }, h('div', {}, all.map((x) => x.el)), warn, now), { onclose: async () => {
     const back = escaped
     if (!back) for (const read of e.reads) await read()
+    Edit.follow(e, true)
     if (Edit.now === e) Edit.close({ back, focus: true })
   } })
   e.shut = close

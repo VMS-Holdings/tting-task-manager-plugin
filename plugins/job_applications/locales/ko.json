@@ -4,7 +4,16 @@
   "menu": "입사 지원",
   "settings": {
     "model": "AI 모델",
-    "model_desc": "공고를 읽고 초안을 쓸 때 써요. 자동이면 앱이 고른 모델을 써요."
+    "model_desc": "공고를 읽고 초안을 쓸 때 써요. 자동이면 앱이 고른 모델을 써요.",
+    "widget_company": "위젯에 회사 이름 보이기",
+    "widget_company_desc": "끄면 위젯에는 무엇이 언제인지만 나와요. 바탕화면은 옆 사람도 볼 수 있어요."
+  },
+  "widget": {
+    "todo": "지원 챙길 것",
+    "stages": "지원 현황",
+    "going": "진행 중",
+    "date": "일정",
+    "empty": "지원한 회사를 넣으면 여기에 보여 드려요"
   },
   "stage": {
     "writing": "작성 중",
@@ -484,6 +493,7 @@
     "delete_events": "일정 지우기",
     "delete_experiences": "경험 지우기",
     "purge_cards": "지원 완전히 지우기",
+    "drop_draft": "초안 버리기",
     "clear_sample": "예시 지우기",
     "count": "개수",
     "company": "회사",

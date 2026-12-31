@@ -49,7 +49,7 @@ function drawTodo() {
 function todoLine(x) {
   const what = x.type === 'event' ? x.title : x.type === 'late' ? t('todo.late') : !x.total ? '' : x.left ? t('todo.left', { n: x.left }) : t('todo.done')
   const open = () => x.type !== 'event' && x.question_id ? openWrite(x.card_id, x.question_id) : openCard(x.card_id)
-  return h('li', { 'data-todo': x.card_id },
+  return h('li', { 'data-id': `${x.type}-${x.event_id ?? x.card_id}`, 'data-todo': x.card_id },
     h('button', { type: 'button', class: 'go', 'data-k': `todo-${x.type}-${x.event_id ?? x.card_id}`, onclick: open }, h('b', {}, x.company), h('span', { class: 'line' }, dueMark(x.due, x.type === 'event'), what && h('span', {}, what))),
     x.type === 'late' && h('span', { class: 'acts' }, btn(t('todo.submitted'), () => moveCard({ id: x.card_id, stage: 'writing' }, 'submitted'), 'small'), btn(t('todo.missed'), () => moveCard({ id: x.card_id, stage: 'writing' }, 'missed'), 'small')))
 }
@@ -65,7 +65,7 @@ const seasonText = (s) => t(s.half === 1 ? 'board.first_half' : 'board.second_ha
 function drawFilters() {
   const bar = byId('filters')
   bar.hidden = !S.total
-  if (!search.isConnected) put(bar, seasonSlot, search, rateSlot)
+  if (!search.isConnected) into(bar, seasonSlot, search, rateSlot)
   search.placeholder = t('board.search')
   search.setAttribute('aria-label', t('board.search'))
   paint(seasonSlot, [S.seasons, U.season], () => select(U.season ?? '', [['', t('board.all_seasons')], ...S.seasons.map((s) => [s.key, `${seasonText(s)} (${comma(s.n)})`])], (v) => { U.season = v || null; U.added = []; load() }, { id: 'season', 'aria-label': t('board.season') }))
@@ -90,7 +90,7 @@ function cardView(c) {
     c.stage !== 'writing' && c.next && h('span', { class: 'next' }, h('span', {}, c.next.title), dueMark(c.next.due, true)),
     stopped && stageBtn(c),
   ].filter(Boolean)
-  return h('article', { class: 'card' + (U.fresh.has(c.id) ? ' fresh' : ''), 'data-card': c.id, onpointerdown: (e) => grab(e, c), onclick: (e) => { if (!e.target.closest('.stage') && !U.dragged) openCard(c.id, 'card' + c.id) } },
+  return h('article', { class: 'card' + (U.fresh.has(c.id) ? ' fresh' : ''), 'data-id': c.id, 'data-card': c.id, onpointerdown: (e) => grab(e, c), onclick: (e) => { if (!e.target.closest('.stage') && !U.dragged) openCard(c.id, 'card' + c.id) } },
     h('div', { class: 'top' }, h('button', { type: 'button', class: 'open', 'data-k': 'card' + c.id }, c.company),
       !stopped && h('button', { type: 'button', class: 'icon stage', 'data-k': 'stage' + c.id, 'aria-haspopup': 'menu', 'aria-label': t('board.change_stage', { company: c.company }), title: t('board.change_stage', { company: c.company }), onclick: (e) => stageMenu(e.currentTarget, c) }, svg('chevron', 14))),
     (c.role || (c.sample && S.mine > 0)) && h('p', { class: 'role' }, c.role, c.sample && S.mine > 0 && h('span', { class: 'tag' }, t('board.sample_card'))),

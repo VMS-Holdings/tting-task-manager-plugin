@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 const PLUGIN: &str = "job_applications";
-const METHOD: &str = "share.experiences";
+const METHOD: &str = "job_applications_own_experiences";
 const ME: &str = "resume";
 /// The words the app refuses with.
 const NOT_THERE: [&str; 4] = ["is not running", "requires.plugins", "is not in range", "does not provide"];
@@ -60,7 +60,7 @@ pub fn experiences(app: &App) -> Rpc {
     let c = app.db()?;
     let (rows, read_on) = match answer {
         Ok(v) => {
-            let rows = rows(&v);
+            let rows = rows(&v["result"]);
             db::put_setting(&c, KEY, &json!({ "experiences": rows, "read_on": store::now() }))?;
             (rows, Value::Null)
         }

@@ -2,6 +2,7 @@ use crate::app::{App, METHODS};
 use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::store::{Card, Store};
+use crate::tools::{EDIT, EDIT_EVENT, EDIT_EXPERIENCE, EDIT_QUESTION, SAMPLE};
 use crate::{LANGS, board, count, day, find_app_env, sample, tools};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -10,7 +11,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const EDIT: &str = "job_applications_edit";
+
+mod assistant;
+mod stored;
 
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -62,12 +65,12 @@ fn sample_card(app: &App, company: &str) -> Value {
     full(app, found["id"].as_i64().unwrap())
 }
 
-fn edit(app: &App, args: Value) -> Value {
-    tools::call(app, EDIT, &args, None, false).unwrap_or_else(|e| panic!("{args}: {e:?}"))["result"].clone()
+fn edit(app: &App, name: &str, args: Value) -> Value {
+    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{args}: {e:?}"))["result"].clone()
 }
 
-fn refused(app: &App, args: Value) -> String {
-    tools::call(app, EDIT, &args, None, false).unwrap_err().1
+fn refused(app: &App, name: &str, args: Value) -> String {
+    tools::call(app, name, &args, None, false).unwrap_err().1
 }
 
 /// Puts `answer` in place of the app's model.
@@ -365,7 +368,7 @@ fn asks_when_an_answer_changed_elsewhere() {
     let (_, q) = asked(&app, "가", "처음");
     let save = |base: &str, text: &str, force: bool| call(&app, "answer.save", json!({ "id": q, "base": base, "text": text, "why": "auto", "force": force }));
     let history = || call(&app, "answer.history", json!({ "id": q }))["rows"].as_array().unwrap().iter().map(|r| format!("{} {}", r["why"].as_str().unwrap(), r["text"].as_str().unwrap())).collect::<Vec<_>>();
-    edit(&app, json!({ "action": "write_answer", "question_id": q, "text": "AI 의 답", "rev": 1 }));
+    edit(&app, EDIT_QUESTION, json!({ "action": "write_answer", "question_id": q, "text": "AI 의 답", "rev": 1 }));
     assert_eq!(history(), ["elsewhere 처음"]);
     assert_eq!(save("처음", "내 답", false), json!({ "conflict": { "answer": "AI 의 답" } }));
     call(&app, "answer.keep", json!({ "id": q, "text": "내 답" }));
@@ -503,9 +506,9 @@ fn asks_before_adding_the_same_application() {
     let same = call(&app, "cards.save", json!({ "cards": cards, "source": "", "allow_same": false }));
     assert_eq!(same, json!({ "same": [{ "n": 2, "id": id, "company": "Acorn 식품", "role": "마케팅" }] }));
     let given = json!([{ "company": "acorn식품", "role": "마케팅" }]);
-    assert_eq!(edit(&app, json!({ "action": "add_cards", "cards": given }))["already_there"][0]["id"], id);
+    assert_eq!(edit(&app, EDIT, json!({ "action": "add", "cards": given }))["already_there"][0]["id"], id);
     assert_eq!(state(&app)["total"], 1);
-    assert_eq!(edit(&app, json!({ "action": "add_cards", "cards": given, "allow_duplicate": true }))["ids"].as_array().unwrap().len(), 1);
+    assert_eq!(edit(&app, EDIT, json!({ "action": "add", "cards": given, "allow_duplicate": true }))["ids"].as_array().unwrap().len(), 1);
     assert_eq!(call(&app, "cards.save", json!({ "cards": cards, "source": "", "allow_same": true }))["ids"].as_array().unwrap().len(), 2);
 }
 
@@ -734,24 +737,24 @@ fn tools_and_screen_do_the_same() {
         };
         assert_eq!(bare(a), bare(b));
     };
-    let (mine, its) = (add(&app, card.clone()), edit(&app, json!({ "action": "add_cards", "cards": [card], "allow_duplicate": true }))["ids"][0].as_i64().unwrap());
+    let (mine, its) = (add(&app, card.clone()), edit(&app, EDIT, json!({ "action": "add", "cards": [card], "allow_duplicate": true }))["ids"][0].as_i64().unwrap());
     let read = |id: i64| tools::call(&app, "job_applications_read", &json!({ "ids": [id] }), None, false).unwrap()["result"]["cards"][0].clone();
     same(&full(&app, mine), &read(its));
     call(&app, "card.update", json!({ "id": mine, "base": { "memo": "메모", "employment": "new" }, "set": { "memo": "둘", "employment": null } }));
-    edit(&app, json!({ "action": "update_cards", "cards": [{ "id": its, "rev": 1, "memo": "둘", "employment": null }] }));
+    edit(&app, EDIT, json!({ "action": "update", "cards": [{ "id": its, "rev": 1, "memo": "둘", "employment": null }] }));
     let q = |id: i64| full(&app, id)["questions"][0]["id"].clone();
     call(&app, "question.update", json!({ "id": q(mine), "base": { "limit": { "limit": 700, "unit": "chars", "spaces": true } }, "set": { "limit": { "limit": 500, "unit": "chars", "spaces": true } } }));
-    edit(&app, json!({ "action": "set_questions", "card_id": its, "questions": [{ "id": q(its), "rev": 1, "limit": 500 }] }));
+    edit(&app, EDIT_QUESTION, json!({ "action": "update", "questions": [{ "id": q(its), "rev": 1, "limit": 500 }] }));
     call(&app, "answer.save", json!({ "id": q(mine), "base": "", "text": "답입니다", "why": "auto" }));
-    edit(&app, json!({ "action": "write_answer", "question_id": q(its), "text": "답입니다" }));
+    edit(&app, EDIT_QUESTION, json!({ "action": "write_answer", "question_id": q(its), "text": "답입니다" }));
     // The screen keeps the text it saves, a tool the text before it.
     assert_eq!((&full(&app, mine)["questions"][0]["history"], &full(&app, its)["questions"][0]["history"]), (&json!(1), &json!(0)));
     call(&app, "answer.keep", json!({ "id": q(its), "text": "답입니다" }));
     call(&app, "event.add", json!({ "card_id": mine, "event": { "title": "면접", "date": "2027-01-20" } }));
-    edit(&app, json!({ "action": "set_events", "card_id": its, "events": [{ "title": "면접", "date": "2027-01-20" }] }));
+    edit(&app, EDIT_EVENT, json!({ "action": "add", "card_id": its, "events": [{ "title": "면접", "date": "2027-01-20" }] }));
     call(&app, "card.stage", json!({ "id": mine, "from": "submitted", "to": "stopped" }));
     let rev = full(&app, its)["rev"].clone();
-    edit(&app, json!({ "action": "update_cards", "cards": [{ "id": its, "rev": rev, "stage": "stopped" }] }));
+    edit(&app, EDIT, json!({ "action": "update", "cards": [{ "id": its, "rev": rev, "stage": "stopped" }] }));
     same(&full(&app, mine), &read(its));
     assert_eq!(read(its)["stage"], "doc_fail");
 
@@ -771,50 +774,52 @@ fn a_tool_changes_nothing_with_an_old_number() {
     let (id, q) = asked(&app, "가", "쓴 답");
     let other = add(&app, json!({ "company": "나" }));
     call(&app, "card.update", json!({ "id": id, "base": { "memo": "" }, "set": { "memo": "사람이 적음" } }));
-    let args = json!({ "action": "update_cards", "cards": [{ "id": other, "rev": 1, "memo": "x" }, { "id": id, "rev": 1, "memo": "x" }] });
-    let out = edit(&app, args);
+    let args = json!({ "action": "update", "cards": [{ "id": other, "rev": 1, "memo": "x" }, { "id": id, "rev": 1, "memo": "x" }] });
+    let out = edit(&app, EDIT, args);
     assert_eq!((&out["changed"], &out["now"][0]["memo"], &out["now"][0]["rev"]), (&json!(false), &json!("사람이 적음"), &json!(2)));
     assert_eq!(full(&app, other)["memo"], "");
-    assert!(refused(&app, json!({ "action": "update_cards", "cards": [{ "id": id, "memo": "x" }] })).contains("needs `rev`"));
-    assert!(refused(&app, json!({ "action": "write_answer", "question_id": q, "text": "새 답" })).contains("needs `rev`"));
-    assert_eq!(edit(&app, json!({ "action": "write_answer", "question_id": q, "text": "새 답", "rev": 9 }))["now"][0]["answer"], "쓴 답");
-    edit(&app, json!({ "action": "write_answer", "question_id": q, "text": "덧붙임", "how": "append" }));
+    assert!(refused(&app, EDIT, json!({ "action": "update", "cards": [{ "id": id, "memo": "x" }] })).contains("needs `rev`"));
+    assert!(refused(&app, EDIT_QUESTION, json!({ "action": "write_answer", "question_id": q, "text": "새 답" })).contains("needs `rev`"));
+    assert_eq!(edit(&app, EDIT_QUESTION, json!({ "action": "write_answer", "question_id": q, "text": "새 답", "rev": 9 }))["now"][0]["answer"], "쓴 답");
+    edit(&app, EDIT_QUESTION, json!({ "action": "write_answer", "question_id": q, "text": "덧붙임", "how": "append" }));
     let now = full(&app, id)["questions"][0].clone();
     assert_eq!((&now["answer"], &now["rev"]), (&json!("쓴 답\n\n덧붙임"), &json!(2)));
-    let read = tools::call(&app, "job_applications_read", &json!({ "ids": [id], "history": true }), None, false).unwrap()["result"]["cards"][0].clone();
+    let read = tools::call(&app, "job_applications_questions", &json!({ "card_ids": [id], "history": true }), None, false).unwrap()["result"].clone();
     let version = &read["questions"][0]["history"][0];
     assert_eq!(version["text"], "쓴 답");
-    edit(&app, json!({ "action": "restore_answer", "question_id": q, "history_id": version["id"], "rev": 2 }));
+    edit(&app, EDIT_QUESTION, json!({ "action": "restore_answer", "question_id": q, "history_id": version["id"], "rev": 2 }));
     assert_eq!(full(&app, id)["questions"][0]["answer"], "쓴 답");
 }
 
 #[test]
 fn a_tool_adds_all_or_none_and_says_what_is_wrong() {
     let app = App::test("ko");
-    let wrong = |args: Value, said: &str| {
-        let text = refused(&app, args);
+    let wrong = |name: &str, args: Value, said: &str| {
+        let text = refused(&app, name, args);
         assert!(text.contains(said) && !text.contains('#') && !text.contains("error."), "{text}");
         assert_eq!(state(&app)["total"], 0);
     };
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가" }, { "role": "나" }] }), "Card 2: `company` is needed. Nothing was changed.");
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가", "questions": [{ "text": "문항", "limit": 0.5 }] }] }), "from 1 to 20000");
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가", "deadline": { "date": "1/8" } }] }), "YYYY-MM-DD");
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가", "salary": 1 }] }), "does not take `salary`");
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가".repeat(61) }] }), "`company` can have at most 60");
-    wrong(json!({ "action": "add_cards", "cards": [{ "company": "가", "stage": "won" }] }), "`stage` must be one of");
-    wrong(json!({ "action": "win" }), "`action` must be one of");
-    wrong(json!({ "action": "trash_cards", "ids": [7] }), "no such item");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가" }, { "role": "나" }] }), "`cards[1]` needs `company`. Nothing was changed.");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가" }, { "company": " " }] }), "Application 2: `company` is needed. Nothing was changed.");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가", "questions": [{ "text": "문항", "limit": 0.5 }] }] }), "`cards[0].questions[0].limit` must be a whole number or null");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가", "deadline": { "date": "1/8" } }] }), "YYYY-MM-DD");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가", "salary": 1 }] }), "does not take `salary`");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가".repeat(61) }] }), "`company` can have at most 60");
+    wrong(EDIT, json!({ "action": "add", "cards": [{ "company": "가", "stage": "won" }] }), "`cards[0].stage` must be one of");
+    wrong(EDIT, json!({ "action": "win" }), "`action` must be one of");
+    wrong(EDIT, json!({ "action": "trash", "ids": [7] }), "no such item");
     let id = add(&app, json!({ "company": "가", "questions": [{ "text": "하나" }, { "text": "둘" }] }));
     let q = full(&app, id)["questions"].clone();
-    assert!(refused(&app, json!({ "action": "set_questions", "card_id": id, "order": [q[0]["id"]] })).contains("every question"));
-    let set = edit(&app, json!({ "action": "set_questions", "card_id": id, "order": [q[1]["id"], q[0]["id"]], "questions": [{ "text": "셋", "limit": 300, "unit": "bytes3" }] }));
+    assert!(refused(&app, EDIT_QUESTION, json!({ "action": "order", "card_id": id, "order": [q[0]["id"]] })).contains("every question"));
+    edit(&app, EDIT_QUESTION, json!({ "action": "order", "card_id": id, "order": [q[1]["id"], q[0]["id"]] }));
+    let set = edit(&app, EDIT_QUESTION, json!({ "action": "add", "card_id": id, "questions": [{ "text": "셋", "limit": 300, "unit": "bytes3" }] }));
     assert_eq!(strings(&set["questions"], "text"), ["둘", "하나", "셋"]);
-    let e = edit(&app, json!({ "action": "save_experiences", "experiences": [{ "body": "한 일" }] }))["experiences"][0].clone();
-    let saved = edit(&app, json!({ "action": "save_experiences", "experiences": [{ "id": e["id"], "rev": e["rev"], "period": "8개월" }] }));
+    let e = edit(&app, EDIT_EXPERIENCE, json!({ "action": "add", "experiences": [{ "body": "한 일" }] }))["experiences"][0].clone();
+    let saved = edit(&app, EDIT_EXPERIENCE, json!({ "action": "update", "experiences": [{ "id": e["id"], "rev": e["rev"], "period": "8개월" }] }));
     assert_eq!((&saved["before"][0]["period"], &saved["experiences"][0]["rev"]), (&json!(""), &json!(2)));
-    edit(&app, json!({ "action": "trash_cards", "ids": [id] }));
-    assert!(refused(&app, json!({ "action": "set_events", "card_id": id, "events": [{ "title": "면접", "date": "2027-01-05" }] })).contains("restore_cards"));
-    edit(&app, json!({ "action": "restore_cards", "ids": [id] }));
+    edit(&app, EDIT, json!({ "action": "trash", "ids": [id] }));
+    assert!(refused(&app, EDIT_EVENT, json!({ "action": "add", "card_id": id, "events": [{ "title": "면접", "date": "2027-01-05" }] })).contains("`restore`"));
+    edit(&app, EDIT, json!({ "action": "restore", "ids": [id] }));
     assert_eq!(state(&app)["total"], 1);
 }
 
@@ -824,67 +829,48 @@ fn removes_only_what_the_card_showed() {
     let (id, q) = asked(&app, "가 상사", "첫 줄\n둘째 줄\n셋째 줄");
     let e = call(&app, "event.add", json!({ "card_id": id, "event": { "title": "면접", "date": "2027-01-05", "time": "14:00" } }))["id"].clone();
     let exps = call(&app, "experience.add", json!({ "rows": (1..=7).map(|n| json!({ "body": format!("일 {n}") })).collect::<Vec<_>>() }))["ids"].clone();
-    let ask = |args: &Value| tools::card(&app, EDIT, args, "ko").unwrap();
-    let run = |args: &Value, stamp: &Value| tools::call(&app, EDIT, args, Some(stamp), false);
-    let questions = json!({ "action": "delete_questions", "ids": [q] });
-    assert!(refused(&app, questions.clone()).contains("approval"));
-    let card = ask(&questions);
+    let ask = |name: &str, args: &Value| tools::card(&app, name, args, "ko").unwrap();
+    let run = |name: &str, args: &Value, stamp: &Value| tools::call(&app, name, args, Some(stamp), false);
+    let questions = json!({ "action": "delete", "ids": [q] });
+    assert!(refused(&app, EDIT_QUESTION, questions.clone()).contains("approval"));
+    let card = ask(EDIT_QUESTION, &questions);
     assert_eq!((&card["title"], strings(&card["rows"], "value")), (&json!("문항 지우기"), vec!["1".to_string(), "가 상사".into(), "지원한 이유".into(), "첫 줄\n둘째 줄 …".into()]));
     call(&app, "answer.save", json!({ "id": q, "base": "첫 줄\n둘째 줄\n셋째 줄", "text": "바뀐 답", "why": "auto" }));
-    assert!(run(&questions, &card["stamp"]).unwrap_err().1.contains("changed after"));
+    assert!(run(EDIT_QUESTION, &questions, &card["stamp"]).unwrap_err().1.contains("changed after"));
     assert_eq!(full(&app, id)["questions"][0]["answer"], "바뀐 답");
-    run(&questions, &ask(&questions)["stamp"]).unwrap();
+    run(EDIT_QUESTION, &questions, &ask(EDIT_QUESTION, &questions)["stamp"]).unwrap();
     assert!(full(&app, id)["questions"].as_array().unwrap().is_empty());
 
-    let events = json!({ "action": "delete_events", "ids": [e] });
-    let card = ask(&events);
+    let events = json!({ "action": "delete", "ids": [e] });
+    let card = ask(EDIT_EVENT, &events);
     assert_eq!(card["rows"][1]["value"], "가 상사 · 면접 · 2027-01-05 14:00");
     call(&app, "event.update", json!({ "id": e, "base": { "time": "14:00" }, "set": { "time": "15:00" } }));
-    assert!(run(&events, &card["stamp"]).is_err());
-    run(&events, &ask(&events)["stamp"]).unwrap();
+    assert!(run(EDIT_EVENT, &events, &card["stamp"]).is_err());
+    run(EDIT_EVENT, &events, &ask(EDIT_EVENT, &events)["stamp"]).unwrap();
 
-    let experiences = json!({ "action": "delete_experiences", "ids": exps });
-    let card = ask(&experiences);
+    let experiences = json!({ "action": "delete", "ids": exps });
+    let card = ask(EDIT_EXPERIENCE, &experiences);
     assert_eq!((&card["rows"][0]["value"], &card["rows"][1]["value"]), (&json!("7"), &json!("일 1\n일 2\n일 3\n일 4\n일 5\n2개 더")));
-    run(&experiences, &card["stamp"]).unwrap();
+    run(EDIT_EXPERIENCE, &experiences, &card["stamp"]).unwrap();
     assert!(state(&app)["experiences"].as_array().unwrap().is_empty());
 
-    let purge = json!({ "action": "purge_cards", "ids": [id] });
+    let purge = json!({ "action": "purge", "ids": [id] });
     assert!(tools::card(&app, EDIT, &purge, "ko").unwrap_err().1.contains("not in the trash"));
     call(&app, "card.trash", json!({ "ids": [id] }));
-    let card = ask(&purge);
+    let card = ask(EDIT, &purge);
     call(&app, "card.restore", json!({ "ids": [id] }));
-    assert!(run(&purge, &card["stamp"]).is_err());
+    assert!(run(EDIT, &purge, &card["stamp"]).is_err());
     call(&app, "card.trash", json!({ "ids": [id] }));
-    run(&purge, &ask(&purge)["stamp"]).unwrap();
+    run(EDIT, &purge, &ask(EDIT, &purge)["stamp"]).unwrap();
     assert_eq!(state(&app)["empty"], true);
 
-    let clear = json!({ "action": "clear_sample" });
-    assert!(tools::card(&app, EDIT, &clear, "ko").is_err());
-    edit(&app, json!({ "action": "load_sample" }));
-    let card = ask(&clear);
+    let clear = json!({ "action": "clear" });
+    assert!(tools::card(&app, SAMPLE, &clear, "ko").is_err());
+    edit(&app, SAMPLE, json!({ "action": "load" }));
+    let card = ask(SAMPLE, &clear);
     assert_eq!(strings(&card["rows"], "value"), ["12", "4"]);
-    run(&clear, &card["stamp"]).unwrap();
+    run(SAMPLE, &clear, &card["stamp"]).unwrap();
     assert_eq!(state(&app)["empty"], true);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("ko");
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    let asking = json!(["delete_questions", "delete_events", "delete_experiences", "purge_cards", "clear_sample"]);
-    assert_eq!(tools::list(false)[3]["ask"], asking);
-    let outside = tools::list(true);
-    assert!(outside.len() == 7 && outside.iter().all(|t| t["ask"].is_null()));
-    let actions = outside[3]["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().clone();
-    assert!(actions.len() == 11 && actions.iter().all(|a| !asking.as_array().unwrap().contains(a)));
-    assert_eq!(server.call(EDIT, &json!({ "action": "load_sample" }))["content"][1]["text"], json!({ "added": 16 }).to_string());
-    assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("job_applications_nothing", &json!({}))["isError"], true);
-    assert_eq!(state(&app)["total"], 12);
 }
 
 #[test]
@@ -901,7 +887,7 @@ fn tells_an_open_screen_of_every_change() {
     raised("card.add");
     call(&app, "answer.save", json!({ "id": q, "base": "", "text": "답", "why": "auto" }));
     raised("answer.save");
-    edit(&app, json!({ "action": "set_events", "card_id": id, "events": [{ "title": "면접", "date": "2027-01-05" }] }));
+    edit(&app, EDIT_EVENT, json!({ "action": "add", "card_id": id, "events": [{ "title": "면접", "date": "2027-01-05" }] }));
     raised("set_events");
     call(&app, "card.stage", json!({ "id": id, "from": "writing", "to": "submitted" }));
     raised("card.stage");
@@ -912,7 +898,7 @@ fn tells_an_open_screen_of_every_change() {
     call(&app, "paste.save", json!({ "text": "글", "open": true, "preview": null }));
     state(&app);
     assert_eq!(rev(), now);
-    assert_eq!(call(&app, "rev", json!({})), json!({ "rev": now, "today": "2026-12-29", "drafting": null, "reading": false }));
+    assert_eq!(call(&app, "rev", json!({})), json!({ "rev": now, "today": "2026-12-29", "drafting": null, "reading": false, "names": false }));
 }
 
 #[test]
@@ -921,7 +907,7 @@ fn stays_quick_with_hundreds_of_cards() {
     app.write(|s: &Store| {
         for n in 0..500 {
             let questions = vec![json!({ "text": "문항", "limit": 700, "answer": "가나다라 ".repeat(130) }); 3];
-            s.add_card(&json!({ "company": format!("회사 {n}"), "questions": questions, "events": [{ "title": "면접", "date": "2027-01-05" }] }))?;
+            s.add_card(&json!({ "company": format!("회사 {n}"), "questions": questions, "events": [{ "title": "면접", "date": "2027-01-05" }] }), None)?;
         }
         Ok(Value::Null)
     })
@@ -960,17 +946,16 @@ fn stays_up_on_strange_input() {
         }
     });
     assert_eq!(count.load(Ordering::Relaxed), METHODS.len() * odd.len());
-    let actions = tools::list(false)[3]["inputSchema"]["properties"]["action"]["enum"].clone();
-    for v in &odd {
-        for action in actions.as_array().unwrap() {
-            for k in ["cards", "ids", "questions", "events", "experiences", "careers", "order", "text", "rev"] {
-                let args = json!({ "action": action, "card_id": 1, "question_id": 1, "ids": [1], k: v });
-                let _ = tools::call(&app, EDIT, &args, Some(v), false);
-                let _ = tools::card(&app, EDIT, &json!({ "action": action, k: v }), "ko");
+    let odd = &odd;
+    for tool in tools::list(false) {
+        let (name, props) = (tool["name"].as_str().unwrap(), tool["inputSchema"]["properties"].as_object().unwrap());
+        let actions = props.get("action").map_or(vec![Value::Null], |a| a["enum"].as_array().unwrap().clone());
+        for (action, k, v) in actions.iter().flat_map(|a| props.keys().flat_map(move |k| odd.iter().map(move |v| (a, k, v)))) {
+            let args = json!({ "action": action, "card_id": 1, "question_id": 1, "ids": [1], "rev": 1, k: v });
+            for args in [args, json!({ "action": action, k: v }), json!({ k: v })] {
+                let _ = tools::call(&app, name, &args, Some(v), false);
+                let _ = tools::card(&app, name, &args, "ko");
             }
-        }
-        for name in ["job_applications_find", "job_applications_read", "job_applications_materials"] {
-            let _ = tools::call(&app, name, &json!({ "text": v, "ids": v, "season": v }), None, false);
         }
     }
     at(&app, "2026-12-29T13:00");
@@ -980,12 +965,11 @@ fn stays_up_on_strange_input() {
 #[test]
 fn has_a_text_for_every_error_and_card() {
     let texts = App::test("ko").env().texts;
-    let mut keys: Vec<String> = ["app", "store", "tools", "board", "exchange"]
+    let mut keys: Vec<String> = ["app", "store", "tools", "acts", "answers", "board", "exchange"]
         .iter()
         .flat_map(|f| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/{f}.rs"))).unwrap().split('"').map(String::from).collect::<Vec<_>>())
-        .filter(|s| ["error.", "card.count", "card.more", "card.sample_"].iter().any(|p| s.starts_with(p)) && !s.contains(['`', ' ']) && s.len() > 6)
+        .filter(|s| ["error.", "card.count", "card.more", "card.sample_", "card.delete_", "card.purge_", "card.drop_", "card.clear_"].iter().any(|p| s.starts_with(p)) && !s.contains(['`', ' ']) && s.len() > 6)
         .collect();
-    keys.extend(tools::list(false)[3]["ask"].as_array().unwrap().iter().map(|a| format!("card.{}", a.as_str().unwrap())));
     keys.extend(crate::store::UNITS.iter().flat_map(|u| [format!("copy.{u}"), format!("copy.of_{u}")]));
     let missing: Vec<&String> = keys.iter().filter(|k| texts.t("ko", k, &[]) == **k).collect();
     assert!(missing.is_empty(), "{missing:?}");
@@ -996,7 +980,7 @@ fn speaks_the_app_protocol() {
     let app = App::test("ko");
     let dir = app.env().db.parent().unwrap().to_path_buf();
     let on = app.handle("activate", &json!({ "host": { "data_dir": dir, "lang": "ko", "config": { "model": "x" }, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len() + tools::GIVES.len(), 7, "x".into()));
+    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len() + tools::GIVES.len(), 14, "x".into()));
     let alone = App::alone(dir, Path::new(env!("CARGO_MANIFEST_DIR")));
     assert_eq!((alone.env().lang, alone.model()), ("ko".into(), "x".into()));
     for m in METHODS {
@@ -1028,11 +1012,21 @@ fn a_card_knows_when_it_stopped() {
     assert!(found.is_some_and(|c| c.stopped() && c.name() == "가"));
 }
 
+/// What a tool that only reads gives.
+fn ask(app: &App, name: &str, args: Value) -> Value {
+    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].clone()
+}
+
+/// What another plugin gets from a tool here.
+fn given(app: &App, name: &str) -> Value {
+    call(app, name, json!({}))["result"].clone()
+}
+
 /// The app answers with this for the Resume plugin.
 fn resume(app: &App, answer: Result<Value, String>) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
-        assert_eq!(*p, json!({ "id": "resume", "method": "share.careers", "args": {} }));
-        answer.clone()
+        assert_eq!(*p, json!({ "id": "resume", "method": "resume_own_careers", "args": {} }));
+        answer.clone().map(|v| json!({ "summary": "2 jobs.", "result": v }))
     }));
     call(app, "careers.read", json!({}))
 }
@@ -1048,11 +1042,11 @@ fn jobs() -> Result<Value, String> {
 #[test]
 fn other_plugins_get_experiences_without_the_sample() {
     let app = sampled();
-    assert_eq!(call(&app, "share.experiences", json!({})), json!({ "experiences": [] }));
+    assert_eq!(given(&app, "job_applications_own_experiences"), json!({ "experiences": [] }));
     let id = call(&app, "experience.add", json!({ "rows": [{ "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "tags": ["협업"] }] }))["ids"][0].clone();
     asked(&app, "가", "비밀 답");
     let want = json!({ "id": id.to_string(), "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "from": null });
-    assert_eq!(call(&app, "share.experiences", json!({})), json!({ "experiences": [want] }));
+    assert_eq!(given(&app, "job_applications_own_experiences"), json!({ "experiences": [want] }));
 }
 
 #[test]
@@ -1075,7 +1069,7 @@ fn takes_only_the_picked_jobs_and_each_once() {
     call(&app, "experience.delete", json!({ "ids": ids }));
     call(&app, "careers.take", json!({ "ids": ["a", "b"] }));
     assert_eq!(call(&app, "experience.restore", json!({ "removed": removed }))["n"], 0, "taken again meanwhile");
-    assert_eq!(call(&app, "share.experiences", json!({}))["experiences"][0]["from"], json!({ "plugin": "resume", "id": "a" }));
+    assert_eq!(given(&app, "job_applications_own_experiences")["experiences"][0]["from"], json!({ "plugin": "resume", "id": "a" }));
 }
 
 #[test]
@@ -1110,7 +1104,7 @@ fn an_earlier_answer_stands_in_only_while_the_resume_is_there() {
     resume(&app, jobs());
     let seen = resume(&app, late());
     assert_eq!((seen["rows"].as_array().unwrap().len(), &seen["read_on"]), (2, &json!("2026-12-29")));
-    for gone in ["plugin resume is not running", "forbidden: resume does not provide share.careers", "forbidden: resume 0.2.0 is not in range \"^0.1\""] {
+    for gone in ["plugin resume is not running", "forbidden: resume does not provide resume_own_careers", "forbidden: resume 0.2.0 is not in range \"^0.1\""] {
         resume(&app, jobs());
         assert_eq!(resume(&app, Err(gone.into())), Value::Null, "{gone}");
         assert_eq!(resume(&app, late()), Value::Null, "nothing is kept after {gone}");
@@ -1124,9 +1118,9 @@ fn a_tool_takes_jobs_like_the_screen() {
     let read = || tools::call(&app, "job_applications_from_resume", &json!({}), None, false).unwrap()["result"].clone();
     assert_eq!(read(), json!({ "careers": [] }));
     resume(&app, jobs());
-    assert_eq!(edit(&app, json!({ "action": "take_careers", "careers": ["b"] }))["ids"].as_array().unwrap().len(), 1);
+    assert_eq!(edit(&app, EDIT_EXPERIENCE, json!({ "action": "take_careers", "careers": ["b"] }))["ids"].as_array().unwrap().len(), 1);
     assert_eq!((&read()["careers"][0]["taken"], &read()["careers"][1]["taken"]), (&json!(false), &json!(true)));
-    assert!(refused(&app, json!({ "action": "take_careers", "careers": ["b"] })).contains("job_applications_from_resume"));
+    assert!(refused(&app, EDIT_EXPERIENCE, json!({ "action": "take_careers", "careers": ["b"] })).contains("job_applications_from_resume"));
 }
 
 #[test]
@@ -1148,14 +1142,14 @@ fn keeps_experiences_of_the_first_version() {
 #[test]
 fn other_plugins_get_the_dates_of_applications_that_go_on() {
     let app = sampled();
-    assert_eq!(call(&app, "share.dates", json!({})), json!({ "dates": [] }));
+    assert_eq!(given(&app, "job_applications_open_dates"), json!({ "dates": [] }));
     let card = |stage: &str| {
         let events = json!([{ "title": "면접", "kind": "interview", "date": "2027-01-05", "time": "10:00", "note": "비밀 메모" }]);
         add(&app, json!({ "company": stage, "stage": stage, "memo": "비밀 메모", "deadline": { "kind": "date", "date": "2027-01-02", "time": "18:00" }, "events": events }))
     };
     let ids: Vec<i64> = crate::store::STAGES.into_iter().map(card).collect();
     add(&app, json!({ "company": "상시", "deadline": { "kind": "always" } }));
-    let dates = || call(&app, "share.dates", json!({}))["dates"].clone();
+    let dates = || given(&app, "job_applications_open_dates")["dates"].clone();
     let all = dates();
     assert_eq!(all[0], json!({ "id": format!("card-{}", ids[0]), "kind": "deadline", "company": "writing", "title": null, "date": "2027-01-02", "time": "18:00" }));
     assert_eq!((&all[1]["kind"], &all[1]["title"], &all[1]["date"], &all[1]["time"]), (&json!("interview"), &json!("면접"), &json!("2027-01-05"), &json!("10:00")));
@@ -1168,16 +1162,19 @@ fn other_plugins_get_the_dates_of_applications_that_go_on() {
 }
 
 #[test]
-fn gives_the_same_through_the_tools() {
+fn other_plugins_find_the_tools_they_ask_for() {
     let app = sampled();
     call(&app, "experience.add", json!({ "rows": [{ "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "tags": ["협업"] }] }));
     add(&app, json!({ "company": "가", "memo": "비밀 메모", "deadline": { "kind": "date", "date": "2027-01-02" } }));
     let on = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    for (name, old, said) in [("job_applications_own_experiences", "share.experiences", "1 experiences."), ("job_applications_open_dates", "share.dates", "1 dates.")] {
+    for (name, said) in [("job_applications_own_experiences", "1 experiences."), ("job_applications_open_dates", "1 dates.")] {
         assert!(tools::GIVES.contains(&name) && on["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
         let tool = on["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
-        assert_eq!(call(&app, name, json!({})), json!({ "summary": said, "result": call(&app, old, json!({})) }));
-        assert!(app.call(name, &json!({ "q": "가" })).unwrap_err().1.contains("takes nothing else, not `q`"));
+        assert_eq!(call(&app, name, json!({}))["summary"], said);
+        assert!(app.call(name, &json!({ "q": "가" })).unwrap_err().1.contains("takes nothing, not `q`"));
+    }
+    for old in ["share.experiences", "share.dates"] {
+        assert_eq!(app.call(old, &json!({})).unwrap_err().0, crate::rpc::NOT_FOUND, "{old}");
     }
 }

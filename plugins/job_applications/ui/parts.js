@@ -1,4 +1,4 @@
-// What several parts of the screen share: days, letters, drawing again, menus, the drawer and the clipboard.
+// What several parts of the screen share: letters, drawing again, menus, the drawer and the clipboard.
 const STAGES = ['writing', 'submitted', 'doc_pass', 'first_pass', 'second_pass', 'final_pass', 'missed', 'doc_fail', 'first_fail', 'second_fail', 'final_fail']
 const COLUMNS = STAGES.slice(0, 6).concat('stopped')
 const EMPLOYMENTS = ['new', 'intern', 'experienced', 'contract']
@@ -9,27 +9,7 @@ const ANSWER_TOP = 20000
 const columnOf = (stage) => COLUMNS.includes(stage) ? stage : 'stopped'
 const narrow = matchMedia('(max-width: 899px)')
 
-// ---------- days ----------
-const shapes = new Map()
-function dates(how) {
-  const key = lang + JSON.stringify(how)
-  if (!shapes.has(key)) shapes.set(key, new Intl.DateTimeFormat(lang, how))
-  return shapes.get(key)
-}
-const dateOf = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d) }
-const isDay = (day) => /^(19[7-9]|2\d\d)\d-\d\d-\d\d$/.test(day ?? '')
-/** The year is said only when it could be taken for another one. */
-const farAway = (day) => Math.abs(dateOf(day) - dateOf(S.today)) > 180 * 86400000 && { year: 'numeric' }
-const dayText = (day) => dates({ month: 'short', day: 'numeric', weekday: 'short', ...farAway(day) }).format(dateOf(day))
-const clock = (time) => dates({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(2024, 0, 1, ...time.split(':').map(Number)))
-const whenText = (day, time) => [dayText(day), time && clock(time)].filter(Boolean).join(' ')
-/** A moment the server wrote, YYYY-MM-DDTHH:MM… of this computer. */
-const momentText = (at) => whenText(at.slice(0, 10), at.slice(11, 16))
-function dueText(due, event = false) {
-  if (['days', 'hours', 'minutes'].includes(due.kind)) return t('due.' + due.kind, { n: due.n })
-  if (['today', 'past'].includes(due.kind)) return t(event ? 'due.event_' + due.kind : 'due.' + due.kind)
-  return t('deadline.' + due.kind)
-}
+// ---------- the time left ----------
 const dueMark = (due, event = false) => h('span', { class: 'due' + (due.hot ? ' hot' : '') }, due.hot && svg('clock', 13), h('span', {}, dueText(due, event)))
 
 // ---------- letters, counted as the server does ----------
@@ -61,6 +41,13 @@ const statusMark = (status) => h('span', { class: 'status ' + status }, status =
 const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x)
 const same = (a, b) => stable(a ?? null) === stable(b ?? null)
 const typedIn = (el) => document.hasFocus() && document.activeElement === el
+/** Another text in a field, with the cursor where it was. */
+function writeInto(el, text) {
+  if (el.value === text) return
+  const at = document.activeElement === el && [el.selectionStart, el.selectionEnd]
+  el.value = text
+  if (at) el.setSelectionRange(...at)
+}
 const isTyping = (root) => document.hasFocus() && root.contains(document.activeElement) && document.activeElement.matches('textarea, input:not([type=checkbox], [type=radio])')
 const FOCUS = ['id', 'data-k']
 function handle(el) {
@@ -77,7 +64,7 @@ function paint(at, shown, make, force = false) {
   root.painted = now
   const focus = root.contains(document.activeElement) ? handle(document.activeElement) : null
   const top = root.scrollTop
-  put(root, make())
+  into(root, make())
   root.scrollTop = top
   if (focus) root.querySelector(focus)?.focus({ preventScroll: true })
 }
@@ -180,7 +167,7 @@ const notice = (text, acts = [], { tone = 'warn', more = null } = {}) => h('div'
 /** The same thing was changed somewhere else. The person chooses which one stays. */
 function clashNotice(theirs, { mine, take }) {
   const root = h('div', {})
-  const draw = (open) => put(root, notice(t('clash.changed'), [[t('clash.keep_mine'), mine, 'keep-mine'], !open && [t('clash.see_theirs'), () => draw(true), 'see-theirs']], {
+  const draw = (open) => into(root, notice(t('clash.changed'), [[t('clash.keep_mine'), mine, 'keep-mine'], !open && [t('clash.see_theirs'), () => draw(true), 'see-theirs']], {
     more: open && h('div', { class: 'theirs' }, h('div', { class: 'words' }, theirs || '-'), btn(t('clash.take_theirs'), take, 'small', { id: 'take-theirs' })) }))
   draw(false)
   return root

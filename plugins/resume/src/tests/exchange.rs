@@ -8,8 +8,8 @@ use std::sync::Arc;
 /// The app answers with this for the Job applications plugin.
 fn applications(app: &App, answer: Result<Value, String>) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
-        assert_eq!(*p, json!({ "id": "job_applications", "method": "share.experiences", "args": {} }));
-        answer.clone()
+        assert_eq!(*p, json!({ "id": "job_applications", "method": "job_applications_own_experiences", "args": {} }));
+        answer.clone().map(|v| json!({ "summary": "", "result": v }))
     }));
     call(app, "experiences.read", json!({}))
 }
@@ -23,7 +23,7 @@ fn stories() -> Result<Value, String> {
 }
 
 fn careers(app: &App) -> Vec<Value> {
-    call(app, "share.careers", json!({}))["careers"].as_array().unwrap().clone()
+    call(app, "resume_own_careers", json!({}))["result"]["careers"].as_array().unwrap().clone()
 }
 
 fn entries(open: &Value) -> Vec<Value> {
@@ -116,7 +116,7 @@ fn an_earlier_answer_stands_in_only_while_the_plugin_is_there() {
     applications(&app, stories());
     let seen = applications(&app, late());
     assert!(seen["rows"].as_array().unwrap().len() == 2 && seen["read_on"].is_i64());
-    for gone in ["plugin job_applications is not running", "forbidden: job_applications does not provide share.experiences", "forbidden: job_applications 0.2.0 is not in range \"^0.1\""] {
+    for gone in ["plugin job_applications is not running", "forbidden: job_applications does not provide job_applications_own_experiences", "forbidden: job_applications 0.2.0 is not in range \"^0.1\""] {
         applications(&app, stories());
         assert_eq!(applications(&app, Err(gone.into())), Value::Null, "{gone}");
         assert_eq!(applications(&app, late()), Value::Null, "nothing is kept after {gone}");
@@ -144,7 +144,7 @@ fn a_tool_takes_experiences_like_the_screen() {
     let read = || tools::call(&app, "resume_from_job_applications", &json!({ "resume": id }), None, false).unwrap()["result"].clone();
     assert_eq!(read(), json!({ "experiences": [] }));
     applications(&app, stories());
-    let take = |company: &str| tools::call(&app, "resume_edit", &json!({ "action": "take_experiences", "resume": id, "experiences": [{ "id": "2", "company": company, "role": "주말 담당" }] }), None, false);
+    let take = |company: &str| tools::call(&app, "resume_edit_entry", &json!({ "action": "take_experiences", "resume": id, "experiences": [{ "id": "2", "company": company, "role": "주말 담당" }] }), None, false);
     assert!(take("").unwrap_err().1.contains("`company`"));
     assert_eq!(take("한빛카페").unwrap()["result"]["entries"].as_array().unwrap().len(), 1);
     assert!(take("한빛카페").unwrap_err().1.contains("resume_from_job_applications"));
@@ -158,7 +158,8 @@ fn gives_the_same_through_the_tool() {
     let id = make(&app, "지원서");
     job(&app, id, "점장", "들꽃상점", "2020.3 ~ 현재", &["<b>매출</b> 3억"]);
     let given = call(&app, "resume_own_careers", json!({}));
-    assert_eq!(given, json!({ "summary": "1 jobs.", "result": call(&app, "share.careers", json!({})) }));
+    assert_eq!((given.as_object().unwrap().len(), &given["summary"]), (2, &json!("1 jobs.")));
+    assert!(app.call("share.careers", &json!({})).is_err(), "the call of earlier versions is gone");
     assert_eq!(given["result"]["careers"][0]["company"], "들꽃상점");
     let on = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
     for name in tools::GIVES {
@@ -166,4 +167,16 @@ fn gives_the_same_through_the_tool() {
         let tool = on["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
     }
+}
+
+/// Version 0.1.3 read the same experiences with another call. What was taken then is not offered again.
+#[test]
+fn what_an_earlier_version_took_is_still_marked() {
+    let app = super::stored::stored();
+    let seen = applications(&app, stories());
+    assert_eq!(seen["rows"].as_array().unwrap().len(), 2);
+    let of = tools::call(&app, "resume_from_job_applications", &json!({ "resume": 1 }), None, false).unwrap()["result"]["experiences"].clone();
+    assert_eq!((&of[0]["id"], &of[0]["taken"], &of[1]["taken"]), (&json!("1"), &json!(true), &json!(false)));
+    let again = app.call("experiences.take", &json!({ "id": 1, "rows": [{ "id": "1", "company": "a" }] }));
+    assert_eq!(again.unwrap_err().1, "error.take");
 }

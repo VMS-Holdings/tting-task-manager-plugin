@@ -44,7 +44,10 @@
     "delete": "Supprimer le semestre",
     "delete_title": "Supprimer le semestre « {name} » ?",
     "delete_body": "{courses, plural, one {# matière} many {# matières} other {# matières}}, {items, plural, one {# élément} many {# éléments} other {# éléments}} et {drafts, plural, one {# texte lu} many {# textes lus} other {# textes lus}} seront supprimés. Cette action est irréversible.",
-    "deleted": "Semestre supprimé"
+    "deleted": "Semestre supprimé",
+    "choose": "Choisissez le semestre à afficher",
+    "switched": "Le semestre affiché est maintenant « {name} ».",
+    "other": "Ce panneau appartient au semestre « {name} »."
   },
   "first": {
     "title": "Collez un syllabus pour remplir votre emploi du temps et vos dates d’examen",
@@ -339,6 +342,8 @@
     "items": "Éléments à supprimer",
     "preps": "Prépa aussi supprimée",
     "text": "Début du texte",
+    "lost": "Ce qui sera perdu",
+    "corrections": "Vos modifications du brouillon",
     "count": "{n} au total",
     "more": "{n} de plus"
   },
@@ -358,6 +363,27 @@
     "undated": "Fixez une échéance pour planifier la prépa",
     "gone": "Cet élément a déjà été supprimé ou modifié. Vérifiez l’écran.",
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
-    "failed": "Un problème est survenu. Réessayez."
+    "failed": "Un problème est survenu. Réessayez.",
+    "behind": "Impossible de lire les changements. L’écran montre ce qu’il y avait il y a un instant."
+  },
+  "gone": {
+    "closed": "« {name} » a été supprimé entre-temps, son panneau a donc été fermé.",
+    "kept": "Supprimé entre-temps. Enregistrer l’ajoute à nouveau avec ce qui est écrit ici.",
+    "semester": "Le semestre que vous regardiez, « {name} », a été supprimé entre-temps.",
+    "no_semester": "Ce semestre a été supprimé entre-temps : impossible d’enregistrer. Votre texte reste ici jusqu’à la fermeture du panneau.",
+    "draft": "Le brouillon a changé entre-temps : votre correction n’a pas été enregistrée.",
+    "edit": "L’horaire que vous corrigiez n’existe plus : il n’a pas été enregistré."
+  },
+  "moved": {
+    "form": "Modifié entre-temps : {fields}. Enregistrer remplace par ce qui est écrit ici.",
+    "value": "{field} : modifié en « {value} » entre-temps",
+    "mine": "Garder ma valeur",
+    "theirs": "Prendre la nouvelle"
+  },
+  "widget": {
+    "title": "Prochain cours",
+    "empty": "Pas encore d’emploi du temps. Appuyez pour en créer un",
+    "none": "Aucun cours dans les 7 jours",
+    "no_due": "Aucune échéance proche"
   }
 }

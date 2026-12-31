@@ -1,6 +1,7 @@
 //! class_timetable: a semester's classes, assignments and exams, filled in from a pasted syllabus.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod app;
+mod contract;
 mod course;
 mod day;
 mod db;

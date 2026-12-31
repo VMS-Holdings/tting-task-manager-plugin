@@ -2,7 +2,6 @@
   "about": "What each plugin still lacks of HARNESS.md. Written by npm run harness -- debt.",
   "plugins": {
     "attendance_leave": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 35 },
-    "class_timetable": { "no_app": 1, "no_asks": 1, "uncovered": 26, "unnamed_live": 1 },
     "customer_service": { "no_app": 1, "unnamed": 21, "unseen": 13, "unmarked": 9, "lint": 4, "no_asks": 1, "uncovered": 175, "unnamed_live": 2, "sideways": 1 },
     "daily_article": { "no_app": 1, "unseen": 1, "untold": 2, "no_asks": 1, "uncovered": 19 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },

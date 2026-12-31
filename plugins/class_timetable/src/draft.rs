@@ -111,17 +111,20 @@ pub fn start(app: &Arc<App>, semester: i64, text: &str, cut: bool) -> Out<i64> {
 
 /// Reads a text again. What was corrected is lost.
 pub fn again(app: &Arc<App>, id: i64) -> Out<i64> {
-    let mut c = app.db()?;
-    let tx = c.transaction()?;
-    let d = form::there(get(&tx, id)?)?;
-    free_to_read(&tx)?;
-    form::there(Some(()).filter(|()| ["ready", "failed"].contains(&d.state.as_str())))?;
-    let run = new_run(id);
-    tx.execute("UPDATE drafts SET state = 'reading', run = ?2, error = NULL, data = NULL WHERE id = ?1", (id, &run))?;
-    db::bump(&tx)?;
-    tx.commit()?;
+    let run = app.write(|c| empty(c, id))?;
     go(app, id, run);
     Ok(id)
+}
+
+/// Makes a draft ready to be read again. `go` starts the reading with the run this gives, once it is saved.
+pub fn empty(c: &Connection, id: i64) -> Out<String> {
+    let d = form::there(get(c, id)?)?;
+    free_to_read(c)?;
+    form::there(Some(()).filter(|()| ["ready", "failed"].contains(&d.state.as_str())))?;
+    let run = new_run(id);
+    c.execute("UPDATE drafts SET state = 'reading', run = ?2, error = NULL, data = NULL WHERE id = ?1", (id, &run))?;
+    db::bump(c)?;
+    Ok(run)
 }
 
 pub fn stop(c: &Connection, id: i64) -> Out<i64> {
@@ -139,7 +142,7 @@ pub fn close_left(c: &Connection) -> Out<()> {
     Ok(())
 }
 
-fn go(app: &Arc<App>, id: i64, run: String) {
+pub fn go(app: &Arc<App>, id: i64, run: String) {
     let app = app.clone();
     thread::spawn(move || {
         let answer = catch_unwind(AssertUnwindSafe(|| look(&app, id))).unwrap_or(Ok(None));
@@ -294,6 +297,11 @@ impl Draft {
 
     pub fn head(&self) -> String {
         head(&self.text)
+    }
+
+    /// The read values as corrected, to tell whether they changed.
+    pub fn kept(&self) -> String {
+        self.data.to_string()
     }
 
     pub fn json(&self, c: &Connection) -> Out<Value> {
@@ -458,14 +466,43 @@ fn ready(c: &Connection, id: i64) -> Out<Draft> {
     form::there(get(c, id)?.filter(|d| d.state == "ready"))
 }
 
+/// The first row or course `args` names that is not there.
+pub fn missing(c: &Connection, id: i64, args: &Value) -> Out<Option<String>> {
+    let d = ready(c, id)?;
+    let courses = course::list(c, d.semester)?;
+    for (k, of) in [("courses", "course"), ("items", "item")] {
+        for v in rows(args, k) {
+            if !rows(&d.data, k).iter().any(|x| x["n"] == v["n"]) {
+                return Ok(Some(format!("{of} n={}", v["n"])));
+            }
+            if of == "item" && !form::empty(&v["course"]) && course_of(&v["course"], rows(&d.data, "courses"), &courses) == Of::None {
+                return Ok(Some(format!("course {}", v["course"])));
+            }
+        }
+    }
+    Ok(None)
+}
+
 pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     let mut d = ready(c, id)?;
+    if missing(c, id, args)?.is_some() {
+        return Err(user("error.gone"));
+    }
     let mut wrong: Vec<Value> = rows(args, "courses").iter().flat_map(|v| unreadable_course(v).into_iter().map(|w| wrong_in("course", &v["n"], &w))).collect();
     wrong.extend(rows(args, "items").iter().flat_map(|v| unreadable_item(v).into_iter().map(|w| wrong_in("item", &v["n"], &w))));
     if !wrong.is_empty() {
         return Ok(json!({ "wrong": wrong }));
     }
     let courses = course::list(c, d.semester)?;
+    let shown = [("course", d.courses(&courses).0, "courses"), ("item", rows(&d.data, "items").to_vec(), "items")];
+    let moved = |(of, now, k): &(&str, Vec<Value>, &str)| -> Vec<Value> {
+        let of_row = |v: &Value| now.iter().find(|x| x["n"] == v["n"]).map(|x| form::moved(x, v)).unwrap_or_default();
+        rows(args, k).iter().flat_map(|v| of_row(v).into_iter().map(|f| json!({ "of": of, "n": v["n"], "field": f }))).collect()
+    };
+    let moved: Vec<Value> = shown.iter().flat_map(moved).collect();
+    if !moved.is_empty() {
+        return Ok(json!({ "moved": moved }));
+    }
     let there = |d: &Value| courses.iter().find(|c| c.is(str_of(d, "name"))).map(|c| c.id);
     for v in rows(args, "courses") {
         if let Some(one) = d.data["courses"].as_array_mut().into_iter().flatten().find(|x| x["n"] == v["n"]) {

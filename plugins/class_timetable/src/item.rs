@@ -298,6 +298,10 @@ pub fn create(c: &Connection, semester: &Semester, rows: &[Value]) -> Rpc {
 
 pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     let was = form::there(get(c, id)?)?;
+    let moved = form::moved(&was.fields(), args);
+    if !moved.is_empty() {
+        return Ok(json!({ "moved": moved }));
+    }
     form::answer(read(&was, args), |i| {
         let i = linked(c, i, args)?;
         let semester = form::there(semester::get(c, i.semester)?)?;

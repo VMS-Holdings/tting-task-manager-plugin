@@ -44,7 +44,10 @@
     "delete": "Excluir semestre",
     "delete_title": "Excluir o semestre “{name}”?",
     "delete_body": "{courses, plural, one {# disciplina} many {# disciplinas} other {# disciplinas}}, {items, plural, one {# atividade} many {# atividades} other {# atividades}} e {drafts, plural, one {# texto lido} many {# textos lidos} other {# textos lidos}} também serão excluídos. Não dá para desfazer.",
-    "deleted": "Semestre excluído"
+    "deleted": "Semestre excluído",
+    "choose": "Escolha o semestre que quer ver",
+    "switched": "O semestre agora é “{name}”.",
+    "other": "Este painel é do semestre “{name}”."
   },
   "first": {
     "title": "Cole o plano de ensino e tenha sua grade e as datas das provas prontas",
@@ -339,6 +342,8 @@
     "items": "Atividades a excluir",
     "preps": "Preparo excluído junto",
     "text": "Início do texto",
+    "lost": "O que se perde",
+    "corrections": "As alterações feitas no rascunho",
     "count": "{n}",
     "more": "mais {n}"
   },
@@ -358,6 +363,27 @@
     "undated": "Defina um prazo para planejar o preparo",
     "gone": "Isso já foi excluído ou alterado. Confira a tela de novo.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
-    "failed": "Algo deu errado. Tente de novo."
+    "failed": "Algo deu errado. Tente de novo.",
+    "behind": "Não foi possível ler o que mudou. A tela mostra o que havia há pouco."
+  },
+  "gone": {
+    "closed": "“{name}” foi excluído nesse meio-tempo, então o painel foi fechado.",
+    "kept": "Foi excluído nesse meio-tempo. Salvar adiciona de novo com o que está escrito aqui.",
+    "semester": "O semestre que você estava vendo, “{name}”, foi excluído nesse meio-tempo.",
+    "no_semester": "Este semestre foi excluído nesse meio-tempo, então não dá para salvar. O que você escreveu fica aqui até fechar o painel.",
+    "draft": "O rascunho mudou nesse meio-tempo, então o que você corrigia não foi salvo.",
+    "edit": "O horário que você corrigia não existe mais, então não foi salvo."
+  },
+  "moved": {
+    "form": "Mudou nesse meio-tempo: {fields}. Salvar coloca o que está escrito aqui.",
+    "value": "{field}: mudou para “{value}” nesse meio-tempo",
+    "mine": "Usar o meu",
+    "theirs": "Usar o novo"
+  },
+  "widget": {
+    "title": "Próxima aula",
+    "empty": "Ainda não há grade. Toque para criar uma",
+    "none": "Sem aulas nos próximos 7 dias",
+    "no_due": "Sem prazos próximos"
   }
 }

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.5.0
+
+- One list of 40 articles a day in place of a growing pile of shorts. It is kept at 40: 10% from sources or topics you
+  have not read, 50% like what you usually open, 40% in depth. Articles you opened, and the ones that had their days,
+  move to Earlier.
+- The first screen asks what you want to read, finds blogs for it, keeps the ones whose feed opens and fills the list.
+  You can still add a blog or one post by its address.
+- The 10 articles at the top of the day become shorts (the number is a setting). The rest are translated only. A short
+  can be made for any other article with one button.
+- 40 articles a day use more of your AI than before. Fewer shorts a day, or another model, use less; both are settings.
+- New screens: articles as cards or a list with topics, tags and filters (not opened, opened, read to the end, kind,
+  source, with a short, saved, earlier), shorts, sources, and a monitor.
+- Every article has a genre (how-to, explainer, case study, research, review, opinion, interview, news, personal story or
+  roundup) and up to 5 tags in your language. Press one to see only the articles that have it. Articles from before get
+  theirs too, up to 60 a day.
+- What came on the list last is marked, and a filter shows only that. A search for blogs can be stopped, and a blog you
+  removed can be put back right after.
+- In tting-os you can put two cards on the desktop: the articles of the day you have not opened, and how many you read in
+  the last 7 days.
+- The app's back and forward buttons go through the screens and the articles you opened.
+- The monitor shows what you opened, how long and how far you read, the make-up of the list against its goal, and how
+  each source and topic is used. All of it is counted and kept on this computer.
+- Sources the plugin found itself and you hardly read are taken off, a few a day at most, and others take their place.
+  It tells you, and the monitor brings any of them back. Sources you added yourself or marked "Always keep" stay.
+- Posts are translated from start to end instead of rewritten short, with their code blocks and the picture of the post
+  on the card. Of a very long one only the first part is translated, and the article says so.
+- The app's AI can read the list of the day, what was read and how sources are used, and can keep, restore or refresh.
+- A note you changed in the vault is left as it is when the article is saved or its video is made again.
+- Articles, shorts and blogs from earlier versions stay. The first list is made the first time the plugin runs. When your
+  own blogs do not fill it, the list asks what you want to read and looks for more.
+- Fixed: a blog could fail to open when its server had closed the connection of the day before.
+- Fixed: some articles showed their title twice.
+- Fixed: when what is stored cannot be read, the screens and the AI say so. They no longer look empty, and nothing is
+  written over it.
+
 ## 0.4.0
 
 - The app's AI can now do what the screen does: add a blog, find blogs by interest and follow the ones you choose, look

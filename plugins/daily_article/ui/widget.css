@@ -1,0 +1,25 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.4; }
+button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+p { margin: 0; }
+#widget { height: 100%; }
+.num { font-variant-numeric: tabular-nums; }
+.sub { color: var(--ink2); font-size: 12px; }
+.row { display: block; width: 100%; height: 46px; padding: 3px 12px; border-radius: 6px; }
+.row > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot { height: 26px; padding: 5px 12px 0; }
+.whole { display: flex; width: 100%; height: 100%; border-radius: 6px; }
+.row:hover, .whole:hover { background: var(--hover); }
+.note { align-items: center; justify-content: center; padding: 0 14px; color: var(--ink2); font-size: 13px; text-align: center; text-wrap: balance; }
+.figure { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.figure b { font-size: 28px; font-weight: 700; line-height: 1.15; }
+.figure span { color: var(--ink2); font-size: 12px; }
+.week { align-items: stretch; gap: 12px; padding: 4px 12px; }
+.week .figure { flex: 0 0 auto; min-width: 64px; }
+.bars { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.day { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.track { display: flex; flex: 1; align-items: flex-end; width: 100%; max-width: 18px; border-radius: 3px; background: var(--tertiary); overflow: hidden; }
+.track i { width: 100%; border-radius: 3px; background: var(--ink3); }
+.day .sub { line-height: 14px; font-size: 11px; }

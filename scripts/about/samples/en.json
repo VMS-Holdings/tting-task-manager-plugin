@@ -111,28 +111,17 @@
   "question": "What do we do for customers when a delivery is late?"
  },
  "daily_article": {
-  "team": "Small Team Journal",
-  "kitchen": "Kitchen Experiments",
-  "find": {
-   "interests": "Building AI agents, new papers",
-   "blogs": [
-    {
-     "title": "Agent Field Notes",
-     "reason": "Posts on tool-call design and agent evals match building agents."
-    },
-    {
-     "title": "Paper Tuesday",
-     "reason": "One new paper explained each week matches new papers."
-    },
-    {
-     "title": "Small Model Lab",
-     "reason": "Fine-tuning experiments on small models partly match building agents."
-    },
-    {
-     "title": "Daily Paper Listing",
-     "reason": "Lists of agent and language-model papers match new papers."
-    }
-   ]
+  "interests": "Building AI agents, front-end performance",
+  "about": {
+   "agent-notes.example": "Regular notes on building and running AI agents",
+   "eval-room.example": "Ways to evaluate agents and prompts, on real cases",
+   "small-models.example": "Experiments with choosing, training and running small models",
+   "paint-layout.example": "Tracks down what makes rendering and interaction slow",
+   "millisecond.example": "Shows with numbers how pages were made faster",
+   "team-of-six.example": "How a small product team works",
+   "query-plan.example": "Explains from the inside why a database got slow",
+   "edge-of-cloud.example": "Looks back at cloud outages and bills",
+   "design-margin.example": "How product screens and their wording are designed"
   }
  },
  "stock_quant_investing": {

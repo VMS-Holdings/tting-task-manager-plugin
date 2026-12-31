@@ -15,7 +15,7 @@ const PLATFORM = `macos-${process.arch}`
 /** Where the person of each language has signed in, for the pictures. */
 const COUNTRY = { en: 'US', ja: 'JP', 'zh-Hans': 'CN', ko: 'KR', es: 'ES', fr: 'FR', 'pt-BR': 'BR' }
 
-function tokensCss() {
+export function tokensCss() {
   const ui = join(APP, 'src/modules/ui/src')
   return readFileSync(join(ui, 'tokens.css'), 'utf8') + /pluginBaseCss = `([\s\S]*?)`/.exec(readFileSync(join(ui, 'plugin-css.ts'), 'utf8'))[1]
 }

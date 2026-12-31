@@ -111,28 +111,17 @@
   "question": "配送延误时,我们会为客户做些什么?"
  },
  "daily_article": {
-  "team": "小团队日志",
-  "kitchen": "厨房实验笔记",
-  "find": {
-   "interests": "AI 智能体开发、最新论文",
-   "blogs": [
-    {
-     "title": "智能体工作笔记",
-     "reason": "工具调用设计和智能体评测的文章较多，符合智能体开发"
-    },
-    {
-     "title": "周二读论文",
-     "reason": "每周讲解一篇新论文，符合最新论文"
-    },
-    {
-     "title": "小模型实验室",
-     "reason": "多为小模型微调实验，与开发兴趣部分相符"
-    },
-    {
-     "title": "每日论文列表",
-     "reason": "列出智能体和语言模型的论文，符合最新论文"
-    }
-   ]
+  "interests": "AI 智能体开发、前端性能",
+  "about": {
+   "agent-notes.example": "持续记录开发和运行 AI 智能体的经验",
+   "eval-room.example": "用真实案例讲解如何评估智能体和提示词",
+   "small-models.example": "记录挑选、训练和使用小模型的实验",
+   "paint-layout.example": "找出渲染和交互变慢的原因并修复",
+   "millisecond.example": "用数据展示网页提速的过程",
+   "team-of-six.example": "介绍小型产品团队的工作方式",
+   "query-plan.example": "从内部机制解释数据库变慢的原因",
+   "edge-of-cloud.example": "复盘云服务的故障和费用",
+   "design-margin.example": "讲解产品界面和文案的设计过程"
   }
  },
  "stock_quant_investing": {

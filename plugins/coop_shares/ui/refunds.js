@@ -23,7 +23,7 @@ function openRefund({ member = null, refund = null, start = {} } = {}) {
   const about = h('div', { class: 'aside', 'aria-live': 'polite' })
   const closed = () => readMoney(f.differs ? f.closed : f.paid)
   function tell() {
-    put(about, known && known.pending > 0 && h('p', { class: 'hint' }, t('refunds.pending', { money: money(known.pending) })),
+    fill(about, known && known.pending > 0 && h('p', { class: 'hint' }, t('refunds.pending', { money: money(known.pending) })),
       known && closed() > Math.max(0, known.confirmed) && h('p', {}, t('refunds.too_much', { money: money(known.confirmed) })))
   }
   async function look() {

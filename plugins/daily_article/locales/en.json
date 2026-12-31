@@ -117,6 +117,18 @@
     "usual": "Your usual",
     "deep": "In depth"
   },
+  "genre": {
+    "guide": "How-to",
+    "explainer": "Explainer",
+    "case": "Case study",
+    "research": "Research",
+    "review": "Review",
+    "opinion": "Opinion",
+    "interview": "Interview",
+    "news": "News",
+    "story": "Personal story",
+    "roundup": "Roundup"
+  },
   "scope": {
     "today": "Today's list",
     "earlier": "Earlier",
@@ -136,6 +148,7 @@
     "scope": "Show",
     "read": "Read",
     "bucket": "Kind",
+    "genre": "Genre",
     "source": "Source",
     "tag": "Tags",
     "short": "With a short",

@@ -39,7 +39,7 @@
     },
     "filter": {
       "title": "Narrow the list",
-      "body": "Filter by not opened, in depth, source or tag."
+      "body": "Filter by not opened, in depth, genre, source or tag."
     },
     "read": {
       "title": "Read it in your language",

@@ -39,7 +39,7 @@
     },
     "filter": {
       "title": "Acota la lista",
-      "body": "Filtra los que están sin abrir o en profundidad, y por fuente o etiqueta."
+      "body": "Filtra los que están sin abrir o en profundidad, y por género, fuente o etiqueta."
     },
     "read": {
       "title": "Léelo en tu idioma",

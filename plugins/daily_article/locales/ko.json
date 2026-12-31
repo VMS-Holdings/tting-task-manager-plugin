@@ -117,6 +117,18 @@
     "usual": "늘 보던 글",
     "deep": "심화 글"
   },
+  "genre": {
+    "guide": "따라 하기",
+    "explainer": "개념 설명",
+    "case": "사례",
+    "research": "연구 · 실험",
+    "review": "비교 · 리뷰",
+    "opinion": "의견",
+    "interview": "인터뷰",
+    "news": "소식",
+    "story": "경험담",
+    "roundup": "모음"
+  },
   "scope": {
     "today": "오늘 목록",
     "earlier": "지난 글",
@@ -136,6 +148,7 @@
     "scope": "범위",
     "read": "조회",
     "bucket": "구분",
+    "genre": "장르",
     "source": "출처",
     "tag": "태그",
     "short": "숏폼 있는 글",

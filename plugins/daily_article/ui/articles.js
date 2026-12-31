@@ -1,5 +1,5 @@
 // The list of the day, the earlier articles, their filters, and the shorts.
-const NO_FILTER = { scope: 'today', topic: null, read: '', bucket: '', source: '', tag: '', added: false, short: false, q: '' }
+const NO_FILTER = { scope: 'today', topic: null, read: '', bucket: '', genre: '', source: '', tag: '', added: false, short: false, q: '' }
 const BUCKETS = ['fresh', 'usual', 'deep']
 const SCOPES = ['today', 'earlier', 'saved']
 const READS = ['unopened', 'opened', 'finished']
@@ -59,7 +59,8 @@ const facts = (i) => h('span', { class: 'facts num' },
   i.minutes > 0 && h('span', { title: t('card.minutes') }, svg('clock', 14), unit(i.minutes, 'minute')),
   i.short_ms > 0 && h('span', { title: t('card.short') }, svg('short', 14), clock(i.short_ms)),
   i.saved && h('span', { title: t('card.saved'), class: 'did' }, svg('save', 14), h('span', { class: 'away' }, t('card.saved'))))
-const tagRow = (i, most = 3) => i.tags.length > 0 && h('div', { class: 'tags' }, i.tags.slice(0, most).map((x) => h('button', { type: 'button', onclick: () => setFilter({ tag: x }) }, `#${x}`)))
+const genreTags = (i) => i.genres.map((x) => h('button', { type: 'button', class: 'tag genre', title: t('filter.genre'), onclick: () => setFilter({ genre: x }) }, t(`genre.${x}`)))
+const tagRow = (i) => i.genres.length + i.tags.length > 0 && h('div', { class: 'tags' }, genreTags(i), i.tags.map((x) => h('button', { type: 'button', onclick: () => setFilter({ tag: x }) }, `#${x}`)))
 /** The name of the blog as its feed gives it, or its address when the source is gone. */
 const blogOf = (i) => S.sources.find((s) => s.id === i.source)?.title || i.site
 const opens = (i, ...inside) => h('button', { type: 'button', class: 'hit', id: `open-${i.id}`, onclick: () => openArticle(i.id) }, ...inside)
@@ -100,12 +101,13 @@ function matches(i) {
   if (F.topic !== null && i.topic !== F.topic) return false
   if (F.read && !readAs[F.read](i)) return false
   if (F.bucket && i.bucket !== F.bucket) return false
+  if (F.genre && !i.genres.includes(F.genre)) return false
   if (F.source && (i.source || i.site) !== F.source) return false
   if (F.tag && !i.tags.includes(F.tag)) return false
   if (F.short && !i.short_ms) return false
   if (F.added && !isAdded(i)) return false
   const words = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const text = words.length ? [i.title, i.site, blogOf(i), ...i.summary, ...i.tags].join(' ').toLowerCase() : ''
+  const text = words.length ? [i.title, i.site, blogOf(i), ...i.summary, ...i.genres.map((x) => t(`genre.${x}`)), ...i.tags].join(' ').toLowerCase() : ''
   return words.every((w) => text.includes(w))
 }
 function setFilter(change) {
@@ -146,6 +148,8 @@ function drawFilters() {
   const one = (name, value) => () => setFilter({ [name]: F[name] === value ? NO_FILTER[name] : value })
   const sources = most(countOf(items, (i) => i.source || i.site))
   const nameOf = (id) => { const i = items.find((x) => (x.source || x.site) === id); return i ? blogOf(i) : id }
+  const genres = most(countOf(items, (i) => i.genres))
+  if (F.genre && !genres.some(([x]) => x === F.genre)) genres.push([F.genre, 0])
   const every = most(countOf(items, (i) => i.tags))
   const shared = every.filter(([, n]) => n > 1)
   const tags = (shared.length > 3 ? shared : every).slice(0, 14)
@@ -157,6 +161,7 @@ function drawFilters() {
     group(t('filter.read'), READS.map((x) => choice(`read-${x}`, F.read === x, t(`read.${x}`), items.filter(readAs[x]).length, one('read', x)))),
     group(t('filter.bucket'), BUCKETS.map((x) => choice(`bucket-${x}`, F.bucket === x, t(`bucket.${x}`), items.filter((i) => i.bucket === x).length, one('bucket', x))),
       choice('short-only', F.short, t('filter.short'), items.filter((i) => i.short_ms > 0).length, () => setFilter({ short: !F.short }))),
+    genres.length > 0 && group(t('filter.genre'), genres.map(([x, n]) => choice(`genre-${x}`, F.genre === x, t(`genre.${x}`), n || null, one('genre', x)))),
     group(t('filter.source'), select(F.source, [['', t('filter.all_sources')], ...sources.map(([id, n]) => [id, `${nameOf(id)} (${comma(n)})`])], (v) => setFilter({ source: v }), { id: 'source-pick', 'aria-label': t('filter.source') })),
     tags.length > 0 && group(t('filter.tag'), tags.map(([x, n]) => choice(`tag-${x}`, F.tag === x, `#${x}`, n || null, one('tag', x)))))
 }
@@ -177,7 +182,7 @@ const sourceName = () => { const i = pool().find((x) => (x.source || x.site) ===
 function drawPicked() {
   const on = [
     F.scope !== 'today' && [t(`scope.${F.scope}`), { scope: 'today' }], F.added && [t('filter.added'), { added: false }], F.read && [t(`read.${F.read}`), { read: '' }], F.bucket && [t(`bucket.${F.bucket}`), { bucket: '' }], F.short && [t('filter.short'), { short: false }],
-    F.source && [sourceName(), { source: '' }], F.tag && [`#${F.tag}`, { tag: '' }], F.q.trim() && [`“${F.q.trim()}”`, { q: '' }],
+    F.genre && [t(`genre.${F.genre}`), { genre: '' }], F.source && [sourceName(), { source: '' }], F.tag && [`#${F.tag}`, { tag: '' }], F.q.trim() && [`“${F.q.trim()}”`, { q: '' }],
   ].filter(Boolean)
   const some = on.length > 0 || F.topic !== null
   fill('picked', on.length > 0 && h('span', { class: 'pill num' }, t('filter.count', { n: on.length })),

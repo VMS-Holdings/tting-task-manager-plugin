@@ -231,7 +231,7 @@ fn reads() -> Vec<Value> {
     vec![
         read(
             RECENT,
-            "Articles made by the tting-task-manager daily article plugin from the user's blogs, translated into the user's language: id, title, short summary, source URL, topic, which part of the list it is (`fresh` new to the user, `usual` what they usually read, `deep` in depth), how far the user read it, whether it has a short and whether it is saved.",
+            "Articles made by the tting-task-manager daily article plugin from the user's blogs, translated into the user's language: id, title, short summary, source URL, topic, genres (what sort of piece it is, such as `guide`, `case` or `opinion`), hashtags, which part of the list it is (`fresh` new to the user, `usual` what they usually read, `deep` in depth), how far the user read it, whether it has a short and whether it is saved.",
             json!({
                 "list": { "type": "string", "enum": ["today", "all"], "description": "`today`: the 40 articles of the day, best first. `all` (default): by time" },
                 "days": { "type": "integer", "minimum": 1, "maximum": DAYS_MOST, "description": "With `all`: look back this many days (default 7)" },
@@ -405,7 +405,7 @@ pub fn read(store: &Store, doing: Value, name: &str, args: &Value) -> Option<Rpc
                 .map(|i| {
                     let topic = topics.list.iter().find(|t| t.id == i.topic).map(|t| t.name.as_str());
                     json!({ "id": i.id, "title": i.display_title(), "summary": i.summary, "url": i.url, "site": i.site, "lang": i.lang,
-                        "published_at": i.published_at, "saved": i.saved_at.is_some(), "error": i.error, "topic": topic, "tags": i.tags,
+                        "published_at": i.published_at, "saved": i.saved_at.is_some(), "error": i.error, "topic": topic, "genres": i.genres, "tags": i.tags,
                         "part": i.bucket, "minutes": i.minutes, "has_short": i.short_ms > 0, "read_percent": reads.get(&i.id).filter(|r| r.opened()).map(|r| r.progress.min(100)) })
                 })
                 .collect();

@@ -150,3 +150,20 @@ fn a_tool_takes_experiences_like_the_screen() {
     assert!(take("한빛카페").unwrap_err().1.contains("resume_from_job_applications"));
     assert_eq!((&read()["experiences"][0]["taken"], &read()["experiences"][1]["taken"]), (&json!(false), &json!(true)));
 }
+
+#[test]
+fn gives_the_same_through_the_tool() {
+    let app = App::test("ko");
+    call(&app, "sample.load", json!({}));
+    let id = make(&app, "지원서");
+    job(&app, id, "점장", "들꽃상점", "2020.3 ~ 현재", &["<b>매출</b> 3억"]);
+    let given = call(&app, "resume_own_careers", json!({}));
+    assert_eq!(given, json!({ "summary": "1 jobs.", "result": call(&app, "share.careers", json!({})) }));
+    assert_eq!(given["result"]["careers"][0]["company"], "들꽃상점");
+    let on = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(on["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = on["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+}

@@ -121,7 +121,8 @@ async function goneWindows() {
 function tellGone(list) {
   for (const w of list) {
     if (!w.dirty || ['copy', 'hours'].includes(w.kind)) { w.dirty = false; closeWindow(w); say(t('window.gone'), { error: true, ms: 6000 }) }
-    else if (['log', 'sheet'].includes(w.kind)) Object.assign(w, { vessel: null, to: null, rows: null })
+    // The text stays, for a ship that the person picks: `null` is not filled in by the window.
+    else if (['log', 'sheet'].includes(w.kind)) { Object.assign(w, { vessel: null, to: null, rows: null, reading: null }); say(t('window.gone'), { error: true, ms: 6000 }) }
     else if (w.jobs) { w.bad = [{ error: 'error.gone', id: w.jobs[0].id }]; showBad(w) }
     else { w.gone = true; showBad(w) }
   }

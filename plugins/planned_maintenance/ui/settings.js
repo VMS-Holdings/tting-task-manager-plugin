@@ -2,10 +2,12 @@
 const CURRENCIES = ['KRW', 'USD', 'EUR', 'JPY', 'CNY', 'GBP', 'SGD', 'NOK', 'DKK', 'HKD', 'BRL', 'INR', 'PHP', 'AUD', 'CAD', 'CHF']
 WINDOWS.settings = (w) => {
   if (!w.dirty && w.rev !== S.rev) w.draft = null
-  // The lists are saved whole: what somebody else added or removed meanwhile is not undone by that.
-  if (w.draft) for (const k of ['ranks', 'depts']) {
-    const lost = w.was[k].filter((x) => !S[k].some((y) => y.id === x.id)), fresh = S[k].filter((x) => !w.was[k].some((y) => y.id === x.id))
-    for (const list of [w.was, w.draft]) list[k] = [...list[k].filter((x) => !lost.some((y) => y.id === x.id)), ...structuredClone(fresh)]
+  // The lists are saved whole: what somebody else added, removed or changed meanwhile is not undone by that.
+  if (w.draft) for (const k of ['ranks', 'depts']) if (w.was[k] !== S[k]) {
+    const at = (list, x) => list.find((y) => y.id === x.id), was = w.was[k], mine = w.draft[k]
+    const both = (now, old, my) => Object.fromEntries(Object.keys(now).map((f) => [f, same(old[f], my[f]) ? now[f] : my[f]]))
+    w.draft[k] = [...S[k].filter((x) => at(mine, x) || !at(was, x)).map((x) => (at(mine, x) ? both(x, at(was, x), at(mine, x)) : { ...x })), ...mine.filter((x) => !(x.id > 0))]
+    w.was[k] = S[k]
   }
   if (!w.draft) openDraft(w, { ...S.settings, rev: S.rev, limit: S.settings.max_moves != null, max_moves: String(S.settings.max_moves ?? 3), ranks: S.ranks, depts: S.depts })
   const d = w.draft, busy = U.busy.has('settings')
@@ -34,20 +36,26 @@ async function saveSettings(w, max, badMax) {
   if (badMax || d.depts.some((x) => !x.name.trim()) || d.ranks.some((x) => !x.name.trim() || !x.abbr.trim())) return showBad(w)
   const { ranks, depts, limit, max_moves, ...rest } = changesOf(w)
   const plain = { ...rest, ...((limit !== undefined || max_moves !== undefined) && { max_moves: d.limit ? max : null }) }
-  const fresh = (x) => typeof x.id === 'string', clean = (x) => ({ ...(!fresh(x) && { id: x.id }), name: x.name.trim() })
+  const clean = (x) => ({ ...(x.id > 0 && { id: x.id }), name: x.name.trim() })
   const step = async (method, args) => { const out = await call(method, args); if (out?.bad) throw Object.assign(new Error('bad'), { bad: out.bad }) }
+  // New rows get their ids at once: when a later step fails, the next save does not add them again.
+  const saveList = async (k, rows, clean) => {
+    await step(`${k}.save`, { rows: rows.map(clean) })
+    const now = (await call('state'))[k], ids = new Map(rows.map((x, i) => [x.id, now[i].id]))
+    rows.forEach((x, i) => { x.id = now[i].id })
+    S[k] = w.was[k] = now
+    return ids
+  }
   const done = await run(async () => {
     try {
       const gone = w.was.depts.filter((x) => !d.depts.some((y) => y.id === x.id))
-      let idOf = (id) => id
       if (depts) {
         // A new rank may belong to a new department, and a department goes only after its ranks: added first, removed last.
-        await step('depts.save', { rows: [...d.depts, ...gone].map(clean) })
-        const now = (await call('state')).depts
-        idOf = (id) => (typeof id === 'string' ? now[d.depts.findIndex((x) => x.id === id)]?.id : id)
+        const ids = await saveList('depts', [...d.depts, ...gone], clean)
+        for (const x of d.ranks) x.dept = ids.get(x.dept) ?? x.dept
       }
-      if (ranks || d.ranks.some((x) => typeof x.dept === 'string')) await step('ranks.save', { rows: d.ranks.map((x) => ({ ...(x.id && { id: x.id }), abbr: x.abbr.trim(), name: x.name.trim(), dept: idOf(x.dept) })) })
-      if (gone.length) await step('depts.save', { rows: d.depts.map((x) => ({ id: idOf(x.id), name: x.name.trim() })) })
+      if (ranks) await saveList('ranks', d.ranks, (x) => ({ ...clean(x), abbr: x.abbr.trim(), dept: x.dept }))
+      if (gone.length) await saveList('depts', d.depts, clean)
       if (Object.keys(plain).length) await step('settings.save', { set: plain })
       return true
     } catch (e) { if (!e.bad) throw e; w.bad = e.bad; showBad(w) }

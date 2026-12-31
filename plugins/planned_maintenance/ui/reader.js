@@ -47,8 +47,8 @@ async function exampleLog(w) {
   draw()
 }
 WINDOWS.log = (w) => {
-  w.vessel ??= U.at.tab === 'vessel' ? U.at.id : S.vessels[0]?.id
-  if (!w.vessel) return dialog({ id: 'log', title: t('log.title'), width: 640 }, empty(t('welcome.body'), btn(t('vessel.add'), () => { closeWindow(w); openWindow({ kind: 'vessel' }) }, 'accent')))
+  if (w.vessel === undefined) w.vessel = U.at.tab === 'vessel' ? U.at.id : S.vessels[0]?.id
+  if (w.vessel === undefined) return dialog({ id: 'log', title: t('log.title'), width: 640 }, empty(t('welcome.body'), btn(t('vessel.add'), () => { closeWindow(w); openWindow({ kind: 'vessel' }) }, 'accent')))
   const on = w.rows?.filter((r) => r.on) ?? [], busy = U.busy.has('log.save')
   const read = () => readAI(w, 'read.log', { vessel: w.vessel, text: w.text }, (out) => Object.assign(w, { by: out.by, choices: out.choices, bad: null, dirty: true, rows: out.rows.map((r) => ({ ...r, on: true, done_hours: String(r.done_hours ?? '') })) }))
   const problem = (r) => (!r.on ? null : r.kind === 'done' && !r.job ? 'bad.job' : Number.isNaN(toNumber(r.done_hours)) ? 'error.number' : null)
@@ -63,9 +63,9 @@ WINDOWS.log = (w) => {
     say(t('log.saved', { n: out.completions + out.readings }))
   }
   return dialog({ id: 'log', title: t('log.title'), width: 640, foot: w.rows?.length > 0 && [el('span', { class: 'gap' }), btn(t('act.cancel'), closeTop), btn([busy && spin(), t('log.save', { n: on.length })], save, 'accent', { id: 'log-save', disabled: busy || !on.length || !!w.reading })] },
-    field(t('col.vessel'), select(w.vessel, S.vessels.map((v) => [v.id, vesselName(v)]), (v) => { stopAI(w); Object.assign(w, { vessel: Number(v), rows: null }); draw() }, { id: 'log-vessel' })),
+    field(t('col.vessel'), select(w.vessel, [...(w.vessel ? [] : [['', '-']]), ...S.vessels.map((v) => [v.id, vesselName(v)])], (v) => { stopAI(w); Object.assign(w, { vessel: Number(v), rows: null }); draw() }, { id: 'log-vessel' }), { bad: !w.vessel && t('window.gone') }),
     el('textarea', { id: 'log-text', class: w.rows ? 'big less' : 'big', maxlength: 12000, value: w.text ?? '', placeholder: t('log.placeholder'), 'aria-label': t('log.label'), oninput: (e) => { w.text = e.target.value; w.dirty = !!w.text.trim(); draw() } }),
-    el('div', { class: 'bar' }, el('span', { class: 'hint' }, t('ai.sent')), el('span', { class: 'gap' }), !w.reading && btn(t('log.example'), () => exampleLog(w), 'plain', { id: 'log-example' }), aiButton(w, t('ai.read'), read, { id: 'log-read', cls: w.rows ? '' : 'accent', disabled: !w.text?.trim() })),
+    el('div', { class: 'bar' }, el('span', { class: 'hint' }, t('ai.sent')), el('span', { class: 'gap' }), !w.reading && w.vessel && btn(t('log.example'), () => exampleLog(w), 'plain', { id: 'log-example' }), aiButton(w, t('ai.read'), read, { id: 'log-read', cls: w.rows ? '' : 'accent', disabled: !w.vessel || !w.text?.trim() })),
     w.rows && (w.rows.length ? [w.by === 'rules' && byRules(t('ai.by_rules')), w.rows.some((r) => r.on && r.check.length) && el('p', { class: 'hint' }, t('ai.check')), w.bad?.some((b) => !b.row) && el('p', { class: 'bad', role: 'alert' }, badText(w.bad.find((b) => !b.row)))] : empty(t('ai.nothing'))),
     w.rows?.map((r, i) => logRow(w, r, i, problem(r))))
 }
@@ -92,14 +92,15 @@ function logRow(w, r, i, problem) {
 const COLUMNS = { path: 'sheet.path', job: 'sheet.job', interval: 'col.interval', rank: 'col.rank', minutes: 'change.minutes', last_on: 'sheet.last_on', description: 'def.description', code: 'col.code' }
 /** `openWindow({ kind: 'sheet', to })`: `to` is a ship's id or 'fleet'. */
 WINDOWS.sheet = (w) => {
-  w.to ??= U.at.tab === 'vessel' ? U.at.id : U.at.tab === 'fleet' || !S.vessels.length ? 'fleet' : S.vessels[0].id
+  if (w.to === undefined) w.to = U.at.tab === 'vessel' ? U.at.id : U.at.tab === 'fleet' || !S.vessels.length ? 'fleet' : S.vessels[0].id
   const on = w.rows?.filter((r) => r.on) ?? [], blank = on.filter((r) => !r.name.trim() || !r.route.trim()).length, busy = U.busy.has('sheet.save')
   const read = (map) => readAI(w, 'read.sheet', { to: w.to, ...(w.file ? { file: w.file } : { text: w.text }), ...(map && { map }) }, (out) => Object.assign(w, { by: out.by, heads: out.heads, map: out.map, more: out.more, bad: null, dirty: true, rows: out.rows.map((r) => ({ ...r, on: !r.exists, route: r.path.join(' > ') })) }), () => byId('sheet-rows')?.scrollIntoView({ block: 'nearest' }))
   const take = async ([f]) => {
     if (!f || !filesFit([f])) return
     try { w.file = f.path ? { name: f.name, path: f.path } : { name: f.name, data: await base64(f) } } catch (e) { return sayError(e) }
     Object.assign(w, { rows: null, heads: null, dirty: true })
-    read()
+    if (w.to) read()
+    else draw()
   }
   onDrop(take)
   const save = async () => {
@@ -112,14 +113,14 @@ WINDOWS.sheet = (w) => {
   }
   const target = (v) => { stopAI(w); Object.assign(w, { to: v === 'fleet' ? v : Number(v), rows: null }); draw() }
   return dialog({ id: 'sheet', title: t('sheet.title'), width: w.rows?.length ? 1160 : 640, foot: w.rows?.length > 0 && [el('span', { class: 'note', id: 'sheet-why', role: 'status' }, !on.length ? t('sheet.need_pick') : blank > 0 && t('sheet.need_name', { n: blank })), el('span', { class: 'gap' }), btn(t('act.cancel'), closeTop), btn([busy && spin(), t('sheet.save', { n: on.length })], save, 'accent', { id: 'sheet-save', disabled: busy || !on.length || !!w.reading || blank > 0 })] },
-    el('div', { class: 'grid2' }, field(t('sheet.target'), select(w.to, [['fleet', t('sheet.to_fleet')], ...S.vessels.map((v) => [v.id, vesselName(v)])], target, { id: 'sheet-to' })),
+    el('div', { class: 'grid2' }, field(t('sheet.target'), select(w.to, [...(w.to ? [] : [['', '-']]), ['fleet', t('sheet.to_fleet')], ...S.vessels.map((v) => [v.id, vesselName(v)])], target, { id: 'sheet-to' }), { bad: !w.to && t('window.gone') }),
       el('div', { class: 'field low' }, el('div', { class: 'acts' }, w.file ? [svg('file', 14), el('span', { class: 'line' }, w.file.name), icoBtn('x', t('files.delete', { name: w.file.name }), () => { stopAI(w); Object.assign(w, { file: null, rows: null, heads: null }); draw() }, { size: 13 })] : btn([svg('file', 14), t('sheet.file')], () => pickFiles(take, { accept: '.csv,.tsv,.txt,.xlsx', many: false }), '', { id: 'sheet-file' })))),
     !w.file && el('textarea', { id: 'sheet-text', class: w.rows ? 'big less' : 'big', maxlength: 12000, value: w.text ?? '', placeholder: t('sheet.placeholder'), 'aria-label': t('sheet.label'), oninput: (e) => { w.text = e.target.value; w.dirty = !!w.text.trim(); draw() } }),
     !w.file && el('p', { class: 'hint' }, t('sheet.file_hint')),
-    el('div', { class: 'bar' }, el('span', { class: 'hint' }, t('ai.sent')), el('span', { class: 'gap' }), !w.reading && !w.file && btn(t('sheet.example'), () => { w.text = t('sheet.example_text'); draw() }, 'plain', { id: 'sheet-example' }), aiButton(w, t('ai.read'), () => read(), { id: 'sheet-read', cls: w.rows ? '' : 'accent', disabled: !w.file && !w.text?.trim() })),
+    el('div', { class: 'bar' }, el('span', { class: 'hint' }, t('ai.sent')), el('span', { class: 'gap' }), !w.reading && !w.file && btn(t('sheet.example'), () => { w.text = t('sheet.example_text'); draw() }, 'plain', { id: 'sheet-example' }), aiButton(w, t('ai.read'), () => read(), { id: 'sheet-read', cls: w.rows ? '' : 'accent', disabled: !w.to || (!w.file && !w.text?.trim()) })),
     w.heads && el('fieldset', { class: 'columns' }, el('legend', {}, t('sheet.columns')), el('p', { class: 'hint' }, t('sheet.columns_hint')),
       el('div', { class: 'grid4' }, Object.entries(COLUMNS).map(([k, label]) => field(t(label), select(w.map?.[k], [['', t('sheet.skip_column')], ...w.heads.map((x, i) => [i, x || String(i + 1)])], (v) => { w.map = { ...w.map, [k]: v === '' ? null : Number(v) }; draw() }, { id: `column-${k}` })))),
-      btn(t('sheet.apply_columns'), () => read(w.map), 'small', { id: 'sheet-columns', disabled: !!w.reading })),
+      btn(t('sheet.apply_columns'), () => read(w.map), 'small', { id: 'sheet-columns', disabled: !!w.reading || !w.to })),
     w.rows && !w.rows.length && empty(t('ai.nothing')),
     w.rows?.length > 0 && [w.by === 'rules' && !w.heads && byRules(t('ai.by_rules')), w.more > 0 && byRules(t('error.sheet_many')), w.rows.some((r) => r.on && r.check.length) && el('p', { class: 'hint' }, t('ai.check')),
       w.bad?.length > 0 && el('ul', { class: 'trouble', role: 'alert' }, w.bad.map((b) => el('li', {}, b.row && el('b', {}, `${b.row.name} `), badText(b)))), sheetTable(w)])

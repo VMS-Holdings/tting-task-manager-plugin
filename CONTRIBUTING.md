@@ -11,7 +11,7 @@ What a plugin is made of. In which order to work, how to try it in the app, the 
    | `src/app.rs` | keep the frame, replace the methods, `call` and `left_out`. The app's protocol, texts, storage and cards come from `kit/rust` |
    | `src/greet.rs` · `migrations/` | replace with your own data. Your first migration is `0001`: hello has two because it was released before |
    | `src/reader.rs` | replace the instructions and the checks. Keep the order: ask the model, check what it said, go on by rules without it |
-   | `src/tools.rs` | replace the actions, each with the methods it `covers`. What cannot be taken back keeps `asks: true` and its card. `DATA` names the tools of every table |
+   | `src/tools.rs` | replace the tools: one that reads and one that changes for [each kind of thing](./HARNESS.md#one-tool-for-one-kind-of-thing), each action with the methods it `covers`. What cannot be taken back keeps `asks: true` and its card. `DATA` names the tools of every table |
    | `ui/core.js` | keep unchanged: messages, texts and elements, the same in every plugin |
    | `ui/place.js` | with more than one screen: the app's back and forward go through them (see [HARNESS.md](./HARNESS.md#where-the-person-is)) |
    | `ui/parts.js` | your own helpers and icons |

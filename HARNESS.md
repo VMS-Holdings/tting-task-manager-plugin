@@ -119,7 +119,7 @@ that read it and the ones that change it, and `check --run` holds that against t
 ```rust
 fn data(&self) -> &'static [Table] {
     &[
-        Table { name: "greetings", reads: &["hello_greetings"], changes: &["hello_greet", "hello_edit"], why: "" },
+        Table { name: "greetings", reads: &["hello_greetings"], changes: &["hello_greet", "hello_edit", "hello_sample"], why: "" },
         Table { name: "seen", reads: &["hello_greetings"], changes: &[], why: "Counted by the plugin itself when a list is opened." },
     ]
 }
@@ -130,6 +130,24 @@ screen" is no reason.
 
 Other plugins get tools as well. Name one that only reads in `gives()` of the server and in `provides` of `plugin.json`
 ([Connecting plugins](./CONTRIBUTING.md#connecting-plugins)).
+
+### One tool for one kind of thing
+
+A tool is about one kind of thing the person keeps. Each kind has a tool that reads it and one that changes it, whose `action` says how:
+add, change, delete. Two kinds never share a tool that changes them, also when their actions have the same names. A plugin for job applications
+keeps four kinds and has four pairs:
+
+| Kind | Reads | Changes |
+|---|---|---|
+| Applications | `job_applications_find` | `job_applications_edit` |
+| Questions and answers | `job_applications_questions` | `job_applications_edit_question` |
+| Dates | `job_applications_events` | `job_applications_edit_event` |
+| Experiences | `job_applications_experiences` | `job_applications_edit_experience` |
+
+- A kind is what a person would call by its own name, not a table: an invoice and its lines are one.
+- What is about no kind has a tool of its own: an overview, an export, the settings, the sample data.
+- `hello` keeps one kind, so it has one `hello_edit`, and `hello_sample` beside it for the sample. A second kind would get a tool of its own and not
+  more actions in `hello_edit`.
 
 ### What the screen shows the assistant
 

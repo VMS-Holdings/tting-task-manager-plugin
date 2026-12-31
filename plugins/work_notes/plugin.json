@@ -1,6 +1,6 @@
 {
   "id": "work_notes",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,10 @@
     ]
   },
   "provides": [
+    {
+      "method": "work_notes_due_tasks",
+      "about": "All of the person's own tasks that have a due date and are not done, the earliest first, without the sample and whatever the screen is filtered by. Takes nothing. In `result`: `tasks`, each with id (a number), text and due (YYYY-MM-DD, may have passed)."
+    },
     {
       "method": "state",
       "about": "The notes and to-dos. `tasks.rows`: id, text, due, status. `tasks.all` is how many there are."

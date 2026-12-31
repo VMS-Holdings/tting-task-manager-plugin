@@ -37,8 +37,6 @@ mod tools;
 mod works;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod tools_tests;
 
 use std::path::{Path, PathBuf};
 

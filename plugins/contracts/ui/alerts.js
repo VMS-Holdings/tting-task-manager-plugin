@@ -25,7 +25,7 @@ SCREENS.alerts = {
   leave: async () => { if (!Alerts.form || JSON.stringify([Alerts.form.kind, Alerts.form.plan]) === Alerts.form.start) return true; const ok = await confirmAsk(t('common.leave'), t('common.leave_text'), t('common.leave_ok'), true); if (ok) Alerts.form = null; return ok },
   draw(d) {
     if (Alerts.form) { const box = h('div', { class: 'body', id: 'alert-form' }); drawAlertForm(box); return [topBar(t('menu.alerts')), box] }
-    const tab = (id, text) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'alerts-' + id, 'aria-selected': String(Alerts.tab === id), onclick: () => { Alerts.tab = id; refresh() } }, text)
+    const tab = (id, text) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'alerts-' + id, 'aria-selected': String(Alerts.tab === id), onclick: () => { Alerts.tab = id; reread() } }, text)
     return [topBar(t('menu.alerts')), h('div', { class: 'body' }, h('div', { class: 'tabs', role: 'tablist', style: 'margin-bottom:14px' }, tab('set', t('alerts.set')), tab('sent', t('alerts.sent'))), Alerts.tab === 'set' ? alertCards(d.rows) : sentList(d.sent))]
   },
 }
@@ -33,12 +33,12 @@ function alertCards(rows) {
   const mine = rows.filter((r) => !Alerts.folder || r.plan.folder === Alerts.folder)
   const live = mine.filter((r) => !r.over), over = mine.filter((r) => r.over)
   const add = (e) => menu(e.currentTarget, [{ icon: 'doc', text: t('alerts.add_contract'), id: 'alert-add-contract', run: () => go('alerts', { add: 'contract' }) }, { icon: 'cal', text: t('alerts.add_event'), id: 'alert-add-event', run: () => go('alerts', { add: 'event' }) }])
-  return [h('div', { class: 'row', style: 'margin-bottom:12px' }, h('div', { style: 'width:220px' }, select(Alerts.folder, [['', t('cal.all_folders')], ...S.folders.map((f) => [f.id, f.name])], (v) => { Alerts.folder = Number(v) || null; refresh() }, { 'aria-label': t('alerts.folder') })), btn(t('common.add'), add, 'main', { id: 'alert-add', icon: 'plus' }), h('span', { class: 'gap' }), h('span', { class: 'tiny' }, t('alerts.while_open'))),
+  return [h('div', { class: 'row', style: 'margin-bottom:12px' }, h('div', { style: 'width:220px' }, select(Alerts.folder, [['', t('cal.all_folders')], ...S.folders.map((f) => [f.id, f.name])], (v) => { Alerts.folder = Number(v) || null; reread() }, { 'aria-label': t('alerts.folder') })), btn(t('common.add'), add, 'main', { id: 'alert-add', icon: 'plus' }), h('span', { class: 'gap' }), h('span', { class: 'tiny' }, t('alerts.while_open'))),
     !mine.length ? empty(t('alerts.none'), t('alerts.none_text')) : h('div', { class: 'cards' }, live.map(alertCard), over.length > 0 && [h('h3', { style: 'margin-top:14px' }, t('alerts.over')), over.map(alertCard)])]
 }
 function alertCard(a) {
   const p = a.plan, event = a.kind === 'event'
-  return h('div', { class: 'card alert' + (a.active && !a.over ? '' : ' offed') },
+  return h('div', { class: 'card alert' + (a.active && !a.over ? '' : ' offed'), 'data-id': a.id },
     h('div', { class: 'gap' }, h('div', { class: 'row' }, event ? pill(t('cal.event'), 'k5') : pill(p.type ? S.types.find((x) => x.id === p.type)?.name ?? t('common.none') : t('alerts.all_types')), a.sample && pill(t('common.sample'), 'ask')),
       h('p', { class: 'aline' }, h('b', {}, event ? p.name : fieldName(p.key)), h('span', {}, event ? p.date : a.kind === 'regular' ? t('alerts.within', { n: Number(p.within) }) : p.points.map(pointWords).join(', ')), a.kind === 'regular' && h('span', {}, everyWords(p)), event && h('span', {}, p.points.map(pointWords).join(', '))),
       !event && h('p', { class: 'tiny' }, p.folder ? S.folders.find((f) => f.id === p.folder)?.name : t('cal.all_folders'), filterCount(p.filter) > 0 && ' · ' + t('cal.filter_n', { n: filterCount(p.filter) })),
@@ -47,24 +47,24 @@ function alertCard(a) {
     btn(t('common.edit'), () => go('alerts', { edit: a.id }), 's', { 'data-alert': a.id }),
     icoBtn('more', t('common.more'), (e) => menu(e.currentTarget, [{ icon: 'bell', text: t('alerts.test'), run: () => testAlert({ id: a.id }) }, { icon: 'trash', text: t('common.delete'), danger: true, run: () => dropAlert(a.id) }], { right: true })))
 }
-const testAlert = async (what) => { const out = await act(() => call('alerts.test', what)); if (out) { say(out.n ? t('alerts.tested', { n: out.n }) : t('alerts.tested_none')); if (!Alerts.form) refresh() } }
+const testAlert = async (what) => { const out = await act(() => call('alerts.test', what)); if (out) { say(out.n ? t('alerts.tested', { n: out.n }) : t('alerts.tested_none')); if (!Alerts.form) reread() } }
 async function dropAlert(id) {
   if (!(await confirmAsk(t('alerts.delete'), t('common.no_undo'), t('common.delete'), true))) return
   if ((await act(() => call('alerts.delete', { id }))) === undefined) return
   const inForm = !!Alerts.form
   Alerts.form = null
   say(t('common.deleted'))
-  inForm ? back('alerts') : refresh()
+  inForm ? back('alerts') : reread()
 }
 function sentList(sent) {
   if (!sent.length) return empty(t('alerts.sent_none'), t('alerts.while_open'))
-  return h('div', { class: 'cards' }, sent.map((s) => h('section', { class: 'card sent' },
+  return h('div', { class: 'cards' }, sent.map((s) => h('section', { class: 'card sent', 'data-id': s.id },
     h('header', {}, svg('bell'), h('b', { class: 'gap' }, s.title), s.test && pill(t('alerts.test_mark'), 'ask'), s.late && pill(t('alerts.late'), 'ask'), h('span', { class: 'tiny num' }, when(s.at))),
     !s.groups.some((g) => g.rows.length) ? h('p', { class: 'sub' }, t('alerts.nobody')) : s.groups.map((g) => {
       const key = s.id + ':' + g.key, all = Alerts.open.has(key)
       return h('div', { class: 'sgroup' }, g.to != null && h('h4', {}, groupName(g), ' ', h('span', { class: 'sub' }, '- ', t('common.count', { n: g.rows.length }))),
         (all ? g.rows : g.rows.slice(0, 5)).map((r) => h('button', { type: 'button', class: 'srow', onclick: () => r.contract && go('detail', { id: r.contract }) }, svg(r.contract ? 'doc' : 'cal', 14), clip(r.name), h('span', { class: 'tiny num' }, r.date))),
-        g.rows.length > 5 && !all && link(t('alerts.see_all', { n: g.rows.length }), () => { Alerts.open.add(key); refresh() }))
+        g.rows.length > 5 && !all && link(t('alerts.see_all', { n: g.rows.length }), () => { Alerts.open.add(key); reread() }))
     }))))
 }
 const groupName = (g) => (g.from === g.to ? t('alerts.group_day', { n: g.to }) : g.from === 0 ? t('alerts.group_within', { n: g.to }) : t('alerts.group_between', { a: g.from, b: g.to }))
@@ -92,8 +92,8 @@ function drawAlertForm(box) {
   const saveBtn = btn(t('common.save'), () => save(), 'main', { id: 'alert-save' }), testBtn = btn(t('alerts.test'), () => testAlert({ kind: f.kind, plan: p }))
   const tell = () => {
     const bad = alertBad(f, look)
-    put(why, bad); saveBtn.disabled = testBtn.disabled = !!bad
-    put(told, sumWords(f, look))
+    putIn(why, bad); saveBtn.disabled = testBtn.disabled = !!bad
+    putIn(told, sumWords(f, look))
   }
   const ahead = async () => { tell(); const mine = ++asking; try { const d = await call('alerts.preview', { kind: f.kind, plan: p }); if (mine === asking) { look = d; tell() } } catch { /* the form says what is missing */ } }
   const redraw = () => { const at = document.activeElement?.id; drawAlertForm(box); if (at) byId(at)?.focus() }
@@ -112,7 +112,7 @@ function drawAlertForm(box) {
     icoBtn('x', t('alerts.point_drop'), () => { p.points.splice(i, 1); redraw() }, 's', { disabled: p.points.length < 2 }))
   const points = () => h('div', { class: 'field' }, h('span', { class: 'lab' }, t('alerts.points')), p.points.map(point), p.points.length < 5 && link('+ ' + t('alerts.point_add'), () => { p.points.push({ ...POINT(), n: [30, 14, 3, 1, 60].find((n) => !p.points.some((x) => x.n === n)) }); redraw() }, { id: 'point-add' }))
   const kind = (k) => h('label', { class: 'row' }, h('input', { type: 'radio', name: 'akind', id: 'kind-' + k, checked: f.kind === k, onchange: () => { f.kind = k; if (k === 'regular') Object.assign(p, { every: p.every ?? 'week', day: p.day ?? 1, time: p.time ?? '09:00', within: p.within ?? 90, empty: p.empty ?? true }); p.points ??= [POINT()]; redraw() } }), t('alerts.kind_' + k))
-  put(box, link('‹ ' + t('alerts.to_list'), () => back('alerts'), { id: 'alert-back' }),
+  putIn(box, link('‹ ' + t('alerts.to_list'), () => back('alerts'), { id: 'alert-back' }),
     h('section', { class: 'card aform' }, h('h2', {}, t(event ? (f.id ? 'alerts.edit_event' : 'alerts.new_event') : f.id ? 'alerts.edit_contract' : 'alerts.new_contract')),
       event ? [h('div', { class: 'pair' }, field(t('alerts.event_name'), h('input', { id: 'event-name', value: p.name, maxlength: 80, oninput: (e) => { p.name = e.target.value; tell() } })), field(t('alerts.event_date'), h('input', { type: 'date', id: 'event-date', value: p.date, oninput: (e) => { p.date = e.target.value; ahead() } }))), points()]
         : [h('div', { class: 'three' }, field(t('alerts.folder'), select(p.folder, [['', t('cal.all_folders')], ...S.folders.map((x) => [x.id, x.name])], (v) => { p.folder = Number(v) || null; ahead() }, { id: 'alert-folder' })), field(t('alerts.type'), select(p.type, [['', t('alerts.all_types')], ...S.types.map((x) => [x.id, x.name])], (v) => { p.type = Number(v) || null; ahead() }, { id: 'alert-type' })), field(t('alerts.key'), select(p.key, dateFields().map((x) => [x.key, x.name]), (v) => { p.key = v; ahead() }, { id: 'alert-key' }))),

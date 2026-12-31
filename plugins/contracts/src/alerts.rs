@@ -153,18 +153,18 @@ fn when(x: &Cx, off: i64) -> String {
 
 fn time(v: &Value) -> Out<String> {
     let text = v.as_str().unwrap_or_default();
-    let t = chrono::NaiveTime::parse_from_str(text, "%H:%M").map_err(|_| user("srv3.bad.time"))?;
+    let t = chrono::NaiveTime::parse_from_str(text, "%H:%M").map_err(|_| user("bad.time"))?;
     Ok(t.format("%H:%M").to_string())
 }
 
 fn points(a: &Value) -> Out<Vec<(i64, String)>> {
     let given = a["points"].as_array().map(Vec::as_slice).unwrap_or_default();
     if !(1..=5).contains(&given.len()) {
-        return Err(user("srv3.bad.points"));
+        return Err(user("bad.points"));
     }
     let out = given.iter().map(|p| Ok((offset(p)?, time(&p["time"])?))).collect::<Out<Vec<_>>>()?;
     if out.iter().collect::<BTreeSet<_>>().len() < out.len() {
-        return Err(user("srv3.bad.same_point"));
+        return Err(user("bad.same_point"));
     }
     Ok(out)
 }
@@ -246,6 +246,9 @@ pub struct Named {
     pub date: NaiveDate,
 }
 
+/// Who is told at each point, in days from the date.
+type ByPoint = BTreeMap<i64, Vec<Named>>;
+
 /// `from` and `to` are the days left, and are not there when the title says enough.
 struct Group {
     key: String,
@@ -296,7 +299,7 @@ fn regular(x: &Cx, a: &Alert, day: NaiveDate, at: i64, every: &[Contract]) -> Ou
     Ok(Fire { alert: Some(a.id), at, marks: vec![format!("a{}:{day}:{}", a.id, s(&a.plan, "time"))], title: title(x, &a.plan, &counted(x, "srv3.when.within", within))?, empty: a.plan["empty"] != false, groups })
 }
 
-fn grouped(x: &Cx, a: &Alert, at: i64, by: BTreeMap<i64, Vec<Named>>, marks: Vec<String>) -> Out<Fire> {
+fn grouped(x: &Cx, a: &Alert, at: i64, by: ByPoint, marks: Vec<String>) -> Out<Fire> {
     let words: Vec<String> = by.keys().map(|off| when(x, *off)).collect();
     let title = if a.kind == "event" { s(&a.plan, "name") } else { title(x, &a.plan, &words.join(", "))? };
     let left = |off: i64| (a.kind != "event" && off <= 0).then_some(-off);
@@ -331,7 +334,7 @@ fn fires(x: &Cx, a: &Alert, from: i64, now: i64, every: &[Contract]) -> Out<Vec<
     } else {
         every.iter().filter(|c| aims(x, &a.plan, c)).filter_map(|c| Some(Named { contract: Some(c.id), name: c.name.clone(), date: date_of(c, key)? })).collect()
     };
-    let mut at: BTreeMap<i64, (BTreeMap<i64, Vec<Named>>, Vec<String>)> = BTreeMap::new();
+    let mut at: BTreeMap<i64, (ByPoint, Vec<String>)> = BTreeMap::new();
     for (off, time) in points(&a.plan).unwrap_or_default() {
         for r in &whom {
             let Some((_, t)) = moment(r.date, off, &time).filter(|(_, t)| (from + 1..=now).contains(t)) else { continue };
@@ -400,7 +403,7 @@ pub fn run(x: &Cx, ticked: Option<i64>, now: i64, every: &[Contract]) -> Out<(bo
 }
 
 /// Each contract at the next point it will be told about.
-fn ahead(x: &Cx, a: &Alert, now: i64, every: &[Contract]) -> Out<(Option<NaiveDate>, BTreeMap<i64, Vec<Named>>)> {
+fn ahead(x: &Cx, a: &Alert, now: i64, every: &[Contract]) -> Out<(Option<NaiveDate>, ByPoint)> {
     let key = a.plan["key"].as_str().unwrap_or_default();
     let all = points(&a.plan)?;
     let (mut by, mut next) = (BTreeMap::<i64, Vec<Named>>::new(), None);
@@ -427,7 +430,7 @@ fn test(x: &Cx, a: &Alert) -> Rpc {
             let (_, by) = ahead(x, a, x.now, &every)?;
             let named = points(&a.plan)?.into_iter().map(|(off, _)| (off, vec![])).collect();
             let title = grouped(x, a, x.now, named, vec![])?.title;
-            let mut real: BTreeMap<i64, Vec<Named>> = BTreeMap::new();
+            let mut real: ByPoint = BTreeMap::new();
             for r in by.into_values().flatten() {
                 real.entry(-dates::left(x.today, r.date)).or_default().push(r);
             }
@@ -517,7 +520,7 @@ fn save(x: &Cx, a: &Value) -> Rpc {
         return Ok(json!({ "conflict": { "now": old.plan } }));
     }
     if new.over(x.now) {
-        return Err(user("srv3.bad.all_past"));
+        return Err(user("bad.all_past"));
     }
     let Some(old) = old else {
         x.c.execute("INSERT INTO alerts (kind, plan, since) VALUES (?1, ?2, ?3)", (&new.kind, new.plan.to_string(), x.now))?;

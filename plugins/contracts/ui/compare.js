@@ -5,7 +5,7 @@ function rvVersions() {
     const all = RV.r.versions
     const one = (v, i) => {
       const down = btn(t('review.download'), () => menu(down, ['docx', 'txt'].map((as) => ({ text: t('review.as_' + as), run: () => rvExport(as, v.n) }))), 's')
-      return h('li', { class: 'ver' }, h('div', { class: 'card' },
+      return h('li', { class: 'ver', 'data-id': v.n }, h('div', { class: 'card' },
         h('div', { class: 'row' }, h('b', {}, t('review.version', { n: v.n })), v.who && pill(t('review.who_' + v.who), v.who === 'us' ? 'navy' : 'mid'), i === all.length - 1 && pill(t('review.latest'), 'good'), h('span', { class: 'gap' }),
           icoBtn('pen', t('review.rename'), async () => { const name = await askName(t('review.rename'), v.name, { max: 80 }); if (name && (await act(() => call('reviews.rename', { id, n: v.n, name }).then(() => true)))) { v.name = name; redraw() } }, 's')),
         h('p', { class: 'words' }, v.name), v.memo && h('p', { class: 'sub words' }, v.memo), v.found > 0 && h('p', { class: 'tiny' }, t('review.saved_sum', { found: v.found, applied: v.applied })), h('p', { class: 'tiny' }, when(v.at)),
@@ -43,7 +43,7 @@ SCREENS.compare = {
   },
   draw({ r, d }, args) {
     let at = 0
-    const pick = (side) => select(String(args[side]), r.versions.map((v) => [String(v.n), t('review.version', { n: v.n })]), (n) => { args[side] = Number(n); refresh() }, { 'aria-label': t(side === 'a' ? 'review.before' : 'review.after'), id: 'cmp-' + side })
+    const pick = (side) => select(String(args[side]), r.versions.map((v) => [String(v.n), t('review.version', { n: v.n })]), (n) => { args[side] = Number(n); reread() }, { 'aria-label': t(side === 'a' ? 'review.before' : 'review.after'), id: 'cmp-' + side })
     const head = (side) => { const v = r.versions.find((x) => x.n === args[side]); return h('div', { class: 'cmphead' }, pick(side), h('span', { class: 'clip', title: v?.name }, v?.name), pill(t(side === 'a' ? 'review.before' : 'review.after'), side === 'a' ? '' : 'good')) }
     const cell = (c, place) => { const tag = { h1: 'h1', h2: 'h2' }[c?.t] ?? 'p'; return h('div', { class: 'cell' + (c ? '' : ' nil') }, place && h('p', { class: 'tiny place' }, place), c && (c.t === 'hr' ? h('hr') : c.t === 'table' ? cmpTable(c.diff) : h(tag, {}, diffView(c.diff)))) }
     const kind = (x) => (!x.left ? 'add' : !x.right ? 'cut' : 'mix')
@@ -62,7 +62,7 @@ SCREENS.compare = {
     const bar = h('div', { class: 'cmpbar', id: 'cmp-bar' })
     const lay = () => {
       const tall = desk.scrollHeight || 1
-      put(bar, rows.filter((e) => e.dataset.n).map((e) => h('button', { type: 'button', class: e.className.replace('cmprow diff', ''), style: `top:${(e.offsetTop / tall) * 100}%;height:${Math.max(1.2, (e.offsetHeight / tall) * 100)}%`, 'aria-label': t('review.place_go', { n: Number(e.dataset.n), place: e.dataset.place ?? '' }), title: e.dataset.place, onclick: () => show(Number(e.dataset.n)) })))
+      putIn(bar, rows.filter((e) => e.dataset.n).map((e) => h('button', { type: 'button', class: e.className.replace('cmprow diff', ''), style: `top:${(e.offsetTop / tall) * 100}%;height:${Math.max(1.2, (e.offsetHeight / tall) * 100)}%`, 'aria-label': t('review.place_go', { n: Number(e.dataset.n), place: e.dataset.place ?? '' }), title: e.dataset.place, onclick: () => show(Number(e.dataset.n)) })))
     }
     this.lay = lay
     this.first = () => show(1)

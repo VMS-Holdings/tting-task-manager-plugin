@@ -4,6 +4,8 @@ use crate::{LANGS, find_app_env, tools};
 use serde_json::json;
 use std::path::Path;
 
+mod stored;
+
 #[test]
 fn offers_only_what_needs_no_card_outside_the_app() {
     let server = Server(App::test("en"));

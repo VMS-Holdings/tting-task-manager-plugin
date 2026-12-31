@@ -30,7 +30,7 @@ function homeFirst() {
     if (await act(() => call('sample.load'))) await go('home', {}, { swap: true })
     else { b.disabled = false; b.querySelector('.spin')?.remove() }
   }
-  put(box, h('div', { class: 'hero' }, homePicture(), h('h2', {}, t('home.first')), h('p', { class: 'sub' }, t('home.first_text')),
+  putIn(box, h('div', { class: 'hero' }, homePicture(), h('h2', {}, t('home.first')), h('p', { class: 'sub' }, t('home.first_text')),
     h('div', { class: 'row' }, btn(t('home.first_up'), () => go('intake'), 'main', { id: 'first-up', icon: 'in' }), btn(t('home.first_draft'), () => go('drafts'), '', { id: 'first-draft', icon: 'pen' }), btn(t('home.first_sample'), sample, '', { id: 'first-sample' })),
     h('p', { class: 'tiny' }, t('home.first_kinds'))))
   return box
@@ -70,7 +70,7 @@ function homeFolders(d) {
   return homePanel(t('home.folders'), null, d.folders.some((f) => f.n) ? h('div', { class: 'bars' }, d.folders.map((f) => h('button', { class: 'bar', type: 'button', title: `${f.name} ${comma(f.n)}`, onclick: () => go('list', f.id ? { folder: f.id, filter: null } : { filter: null }) }, clip(f.name), h('span', { class: 'track' }, h('i', { style: `width:${f.n / most * 100}%` })), h('b', {}, comma(f.n))))) : homeNone(t('home.none')))
 }
 const homeEnds = (d) => homePanel(t('home.soon'), d.soon_total > 0 && link(t('home.soon_all', { n: d.soon_total }), () => go('list', { filter: homeSoon(), sort: [{ key: 'ends', dir: 'up' }] }), { id: 'home-soon-all' }),
-  d.soon.length ? h('table', { class: 'soon' }, h('tbody', {}, d.soon.map((c) => h('tr', { onclick: () => go('detail', { id: c.id }) },
+  d.soon.length ? h('table', { class: 'soon' }, h('tbody', {}, d.soon.map((c) => h('tr', { 'data-id': c.id, onclick: () => go('detail', { id: c.id }) },
     h('td', {}, h('button', { type: 'button', class: 'clip', title: c.name, 'data-contract': c.id, onclick: (e) => { e.stopPropagation(); go('detail', { id: c.id }) } }, c.name)), h('td', { class: 'tiny num date' }, c.ends), h('td', { class: 'left' }, dday(c.dleft)))))) : homeNone(t('home.soon_none')))
 function homeTypes(d) {
   const all = d.types.reduce((n, x) => n + x.n, 0)

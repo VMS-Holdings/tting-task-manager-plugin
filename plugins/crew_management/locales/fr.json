@@ -10,6 +10,7 @@
     "months": "Durée habituelle d’embarquement (mois)",
     "months_desc": "Sert à estimer le débarquement des marins sans date prévue ni contrat de travail. Saisissez un nombre de 1 à 11."
   },
+  "widget": { "now": "Équipage : à suivre", "next": "Prochaines relèves", "expiring": "Certificats à renouveler", "vacant": "Postes vacants", "rotate": "Relèves sous 30 jours", "no_change": "Aucune relève", "empty": "Ajoutez navires et marins pour voir ici ce qui est à suivre." },
   "tab": { "today": "Aujourd’hui", "rotation": "Relèves", "certs": "Certificats", "people": "Marins" },
   "common": {
     "close": "Fermer", "cancel": "Annuler", "save": "Enregistrer", "edit": "Modifier", "delete": "Supprimer", "undo": "Annuler", "undone": "Modification annulée", "saved": "Enregistré", "deleted": "Supprimé",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "Certificats expirés ou expirant dans le mois : {certs}. Relèves du jour : {people}." },
   "card": {
+    "put_aboard": "Ajouter des marins déjà à bord", "take_back": "Annuler la relève", "remove_photo": "Supprimer la photo", "remove_copy": "Supprimer la copie", "of": "Certificat", "check": "À vérifier",
     "carry": "Effectuer la relève", "turn_on": "Embarquer", "turn_off": "Débarquer", "vessel": "Navire", "date": "Date", "off": "Débarque", "on": "Embarque", "nobody": "Aucun",
     "remove_person": "Supprimer un marin", "remove_cert": "Supprimer un certificat", "remove_vessel": "Supprimer un navire", "remove_type": "Supprimer un type de certificat", "remove_plan": "Annuler l’embarquement prévu", "clear_sample": "Effacer l’exemple", "which": "À supprimer", "with": "Supprimés avec", "with_text": "Certificats : {certs}, copies : {copies}", "count": "Marins : {people}, navires : {vessels}", "more": "et {n} de plus"
   },

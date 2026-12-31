@@ -4,7 +4,7 @@ use crate::reader::words;
 use crate::rpc::lock;
 use crate::time;
 use crate::mcp::Server;
-use crate::tools;
+use crate::{app, contract, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -39,9 +39,12 @@ fn short(app: &App, v: &Value) -> Vec<String> {
     v["rows"].as_array().unwrap().iter().map(|r| format!("{}|{}|{}|{}|{}|{}", rank(&r["crew_id"]), r["date"].as_str().unwrap_or("-"), r["spans"], r["mode"].as_str().unwrap(), list(&r["checks"]), r["problem"].as_str().unwrap_or(""))).collect()
 }
 
+/// Language, what was written, and the hours in it: from, to, and whether that is a guess.
+type Said<'a> = (&'a str, &'a str, &'a [(i32, i32, bool)]);
+
 #[test]
 fn hours_as_people_write_them() {
-    let cases: &[(&str, &str, &[(i32, i32, bool)])] = &[
+    let cases: &[Said] = &[
         ("ko", "08-12, 13-17", &[(32, 48, false), (52, 68, false)]),
         ("ko", "08:00-02:00", &[(32, 104, false)]),
         ("ko", "8시부터 5시까지", &[(32, 68, true)]),
@@ -531,41 +534,53 @@ fn writes_files() {
 fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
     tools::call(app, name, &args, None, false).map_err(|e| e.1)
 }
+/// The tool that has this action.
+fn has(args: &Value) -> String {
+    let all = contract::list(false);
+    let found = all.iter().find(|t| t["inputSchema"]["properties"]["action"]["enum"].as_array().is_some_and(|l| l.contains(&args["action"])));
+    found.map_or(contract::EDIT_DAY, |t| t["name"].as_str().unwrap()).to_string()
+}
 fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tool(app, "rest_hours_edit", args)
+    tool(app, &has(&args), args)
 }
 fn card(app: &App, args: &Value) -> Value {
-    tools::card(app, "rest_hours_edit", args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1))
+    tools::card(app, &has(args), args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1))
 }
 /// Shows the card and says yes to it.
 fn agree(app: &App, args: Value) -> Result<Value, String> {
     let c = card(app, &args);
-    tools::call(app, "rest_hours_edit", &args, Some(&c["stamp"]), false).map_err(|e| e.1)
+    tools::call(app, &has(&args), &args, Some(&c["stamp"]), false).map_err(|e| e.1)
 }
 fn values(card: &Value) -> Vec<String> {
     card["rows"].as_array().unwrap().iter().map(|r| format!("{}: {}", r["label"].as_str().unwrap(), r["value"].as_str().unwrap())).collect()
 }
 
-const ASKING: [&str; 8] = ["set_schedule", "change_rule", "apply_rule", "shorten_assignment", "delete_assignment", "delete_crew", "delete_rule", "clear_sample"];
+const ASKING: [&str; 9] = ["delete_crew", "shorten_assignment", "delete_assignment", "drop_clock", "set_schedule", "change_rule", "apply_rule", "delete_rule", "clear_sample"];
+
+fn words(v: &Value) -> Vec<&str> {
+    v.as_array().into_iter().flatten().filter_map(Value::as_str).collect()
+}
 
 #[test]
 fn outside_the_app_nothing_that_needs_a_card() {
     let app = ship("ko");
-    let inside = tools::list(false);
-    let names: Vec<&str> = inside.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["rest_hours_crew", "rest_hours_now", "rest_hours_days", "rest_hours_violations", "rest_hours_try", "rest_hours_record", "rest_hours_edit"]);
-    assert_eq!(inside[6]["ask"], json!(ASKING));
+    let inside = contract::list(false);
+    assert_eq!(inside.iter().flat_map(|t| words(&t["ask"])).collect::<Vec<_>>(), ASKING);
     for t in &inside {
         let props = t["inputSchema"]["properties"].as_object().unwrap();
         assert!(props.values().all(Value::is_object), "{t}");
     }
     let server = Server(app.clone());
     let out = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap()["result"]["tools"].clone();
-    assert!(out[6].get("ask").is_none());
+    // Its one action needs a card.
+    assert!(!out.to_string().contains("\"rest_hours_edit_schedule\""));
+    for t in out.as_array().unwrap() {
+        assert!(t["ask"].is_null() && t["covers"].is_null(), "{t}");
+        assert!(words(&t["inputSchema"]["properties"]["action"]["enum"]).iter().all(|a| !ASKING.contains(a)), "{t}");
+    }
     for a in ASKING {
         assert!(!out.to_string().contains(&format!("`{a}`: ")), "{a}");
-        assert!(!out[6]["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().contains(&json!(a)), "{a}");
-        let said = server.call("rest_hours_edit", &json!({ "action": a }));
+        let said = server.call(&has(&json!({ "action": a })), &json!({ "action": a }));
         assert!(said["isError"] == true && said.to_string().contains("only in a conversation inside the app"), "{a} {said}");
     }
     let said = server.call("rest_hours_record", &json!({ "kind": "violations", "from": "2026-12-01", "to": TODAY }));
@@ -727,7 +742,7 @@ fn a_card_holds_only_for_what_it_showed() {
         assert!((1..=12).contains(&rows.len()) && !c.to_string().contains("card."), "{c}");
         println!("{} {:?}", c["title"], values(&c));
         meanwhile();
-        let e = tools::call(&app, "rest_hours_edit", args, Some(&c["stamp"]), false).unwrap_err().1;
+        let e = tools::call(&app, &has(args), args, Some(&c["stamp"]), false).unwrap_err().1;
         assert!(e.contains("nothing was done"), "{args} {e}");
         assert!(edit(&app, args.clone()).unwrap_err().contains("approval"));
     }
@@ -746,7 +761,7 @@ fn a_schedule_that_breaks_the_rule_names_the_weekday() {
     let app = ship("ko");
     let (id, _) = person(&app, "able_seaman");
     let args = json!({ "action": "set_schedule", "crew_id": id, "week": { "mon": [], "tue": [], "wed": ["00:00-20:00"], "thu": [], "fri": [], "sat": [], "sun": [] } });
-    let e = tools::card(&app, "rest_hours_edit", &args, "ko").unwrap_err().1;
+    let e = tools::card(&app, &has(&args), &args, "ko").unwrap_err().1;
     assert!(e.contains("wed: ") && !e.contains("mon: "), "{e}");
 }
 
@@ -760,4 +775,261 @@ fn the_watch_of_a_read_day_is_the_whole_schedule() {
     let (cook, _) = person(&app, "chief_cook");
     let row = json!({ "crew_id": cook, "date": "2026-12-27", "spans": [[32, 48]], "mode": "replace" });
     assert_eq!(app.call("log.preview", &json!({ "rows": [row] })).unwrap()["rows"][0]["watch"], json!([]));
+}
+
+#[test]
+fn every_method_and_table_is_answered_for() {
+    let told = contract::all();
+    let tools = told["tools"].as_array().unwrap();
+    let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    let covered: Vec<&str> = tools.iter().flat_map(|t| words(&t["covers"])).collect();
+    let left = told["left_out"].as_object().unwrap();
+    for m in app::METHODS {
+        assert!(covered.contains(m) != left.contains_key(*m), "{m}");
+    }
+    assert!(covered.iter().copied().chain(left.keys().map(String::as_str)).all(|m| app::METHODS.contains(&m)));
+    assert_eq!(told["asks"], json!(["assignment.delete", "assignment.save", "clock.drop", "crew.delete", "rule.apply", "rule.delete", "rule.save", "sample.clear", "schedule.save"]));
+    let sql = include_str!("../migrations/0001_init.sql");
+    let tables: Vec<&str> = sql.lines().filter_map(|l| l.strip_prefix("CREATE TABLE ")?.split([' ', '(']).next()).collect();
+    let data = told["data"].as_object().unwrap();
+    assert_eq!(tables.len(), data.len());
+    for t in tables {
+        assert!(words(&data[t]["reads"]).iter().chain(&words(&data[t]["changes"])).all(|n| names.contains(n)), "{t}");
+        assert!(!words(&data[t]["reads"]).is_empty() || data[t]["why"] != "", "{t}");
+    }
+}
+
+#[test]
+fn a_tool_refuses_what_it_does_not_take() {
+    let app = ship("ko");
+    let (id, _) = person(&app, "able_seaman");
+    for (name, args, said) in [
+        ("rest_hours_crew", json!({ "name": "x" }), "takes no `name`"),
+        ("rest_hours_try", json!({ "job": { "date": TODAY, "time": "20:00-22:00", "people": 51 } }), "`job.people` is 51"),
+        ("rest_hours_record", json!({ "kind": "year" }), "must be one of: month, violations"),
+        ("rest_hours_edit_crew", json!({ "action": "delete_rule", "rule_id": 1 }), "must be one of: add_crew"),
+        ("rest_hours_edit_crew", json!({ "action": "update_crew", "crew_id": id, "rank": "#bosun" }), "takes no `rank`"),
+        ("rest_hours_edit_assignment", json!({ "action": "add_assignment", "crew_id": id, "rank": "#bosun" }), "needs `start`"),
+        ("rest_hours_edit_day", json!({ "action": "set_days", "days": [{ "crew_id": id, "date": TODAY, "work": [], "note": "x" }] }), "takes no `note`"),
+        ("rest_hours_edit_schedule", json!({ "action": "set_schedule", "crew_id": id, "week": { "monday": [] } }), "takes no `monday`"),
+        ("rest_hours_edit_rule", json!({ "action": "save_rule", "rule": { "name": "x", "day": "10" } }), "`rule.day` must be of type number"),
+        ("rest_hours_edit_ship", json!({ "action": "set_ship", "call_sign": "x" }), "takes no `call_sign`"),
+        ("rest_hours_sample", json!({ "action": "load_sample", "n": 3 }), "takes no `n`"),
+        ("rest_hours_edit", json!({ "action": "set_days" }), "unknown tool"),
+    ] {
+        let e = tool(&app, name, args).unwrap_err();
+        assert!(e.contains(said), "{name}: {e}");
+    }
+}
+
+#[test]
+fn tools_reach_the_rest_of_the_screen() {
+    let app = ship("ko");
+    let ((sailor, _), (cook, _)) = (person(&app, "able_seaman"), person(&app, "chief_cook"));
+    let all = || tool(&app, "rest_hours_crew", json!({})).unwrap()["result"].clone();
+    let rev = app.call("rev", &json!({})).unwrap();
+    edit(&app, json!({ "action": "show_together", "crew": [sailor, cook] })).unwrap();
+    assert_ne!(app.call("rev", &json!({})).unwrap(), rev);
+    let mut both = vec![sailor, cook];
+    both.sort_unstable();
+    let mut shown: Vec<i64> = all()["shown_together"].as_array().unwrap().iter().filter_map(Value::as_i64).collect();
+    shown.sort_unstable();
+    assert_eq!(shown, both);
+    assert!(edit(&app, json!({ "action": "show_together", "crew": [999] })).is_err());
+    assert_eq!(app.call("team", &json!({})).unwrap()["crew"].as_array().unwrap().len(), 2);
+    edit(&app, json!({ "action": "show_together", "crew": [] })).unwrap();
+    assert_eq!(all()["shown_together"], json!([]));
+
+    let rule = json!({ "name": "근로 기준", "about": "회사", "basis": "work", "day": 14, "split": 9.5, "opa": true, "opa_day": 14.5, "opa_three": 35 });
+    let id = edit(&app, json!({ "action": "save_rule", "rule": rule })).unwrap()["result"]["rule_id"].clone();
+    let of = |id: &Value| all()["rules"].as_array().unwrap().iter().find(|r| r["id"] == *id).unwrap().clone();
+    let r = of(&id);
+    assert_eq!((&r["split"], &r["opa_day"], &r["opa_three"], &r["about"], &r["used_by"], &r["people"]), (&json!(9.5), &json!(14.5), &json!(35.0), &json!("회사"), &json!([]), &json!(0)));
+    let change = json!({ "action": "change_rule", "rule_id": id, "rule": { "split": 9, "opa_day": 14 } });
+    assert!(values(&card(&app, &change)).iter().any(|v| v.contains("9시간 30분 → 9시간") && v.contains("14시간 30분 → 14시간")), "{:?}", values(&card(&app, &change)));
+    agree(&app, change).unwrap();
+    assert_eq!(of(&id)["split"], 9.0);
+    assert!(edit(&app, json!({ "action": "save_rule", "rule": { "name": "휴식", "day": 10, "split": 9 } })).unwrap_err().contains("same as `day`"));
+
+    let one = |args: Value| tool(&app, "rest_hours_try", json!({ "safe": args }));
+    let work = json!([{ "crew_id": sailor, "date": TODAY, "work": ["00:00-24:00"] }]);
+    let safe = tool(&app, "rest_hours_try", json!({ "days": work, "safe": { "crew_id": sailor, "date": TODAY } })).unwrap()["result"]["safe"].clone();
+    let shown = app.call("try.safe", &json!({ "crew_id": sailor, "date": TODAY, "drafts": [{ "crew_id": sailor, "date": TODAY, "spans": [[0, 96]] }] })).unwrap();
+    assert!(!safe["to_rest"].as_array().unwrap().is_empty() && safe["to_rest"].as_array().unwrap().len() == shown["removed"].as_array().unwrap().len(), "{safe} {shown}");
+    assert_eq!(safe["who_could_work_them"].as_array().unwrap().len(), shown["cover"].as_array().unwrap().len());
+    assert!(one(json!({ "crew_id": sailor, "date": "2026-12-29" })).unwrap_err().contains("today and later"));
+}
+
+#[test]
+fn a_clock_goes_only_after_a_card() {
+    let app = ship("ko");
+    let id = hire(&app, "김준호", "#oiler");
+    let drop = json!({ "action": "drop_clock", "crew_id": id });
+    assert!(edit(&app, drop.clone()).unwrap_err().contains("No clock"));
+    edit(&app, json!({ "action": "start_work", "crew_id": id })).unwrap();
+    assert!(edit(&app, drop.clone()).unwrap_err().contains("approval"));
+    assert!(values(&card(&app, &drop)).contains(&"시작한 시각: 2026-12-30 10:00".to_string()));
+    agree(&app, drop.clone()).unwrap();
+    assert!(edit(&app, drop).unwrap_err().contains("No clock"));
+}
+
+#[test]
+fn what_is_empty_is_empty_when_the_tool_says_so() {
+    let app = ship("ko");
+    let (id, _) = person(&app, "able_seaman");
+    let day = || tool(&app, "rest_hours_days", json!({ "crew": [id], "from": TODAY })).unwrap()["result"]["crew"][0]["days"][0].clone();
+    edit(&app, json!({ "action": "set_cause", "crew_id": id, "date": TODAY, "activity": "stores", "measure": "relief" })).unwrap();
+    edit(&app, json!({ "action": "set_days", "days": [{ "crew_id": id, "date": TODAY, "work": ["00:00-24:00"] }] })).unwrap();
+    assert_eq!(day()["reason"]["activity"], "stores");
+    edit(&app, json!({ "action": "set_days", "days": [{ "crew_id": id, "date": TODAY, "work": [] }] })).unwrap();
+    assert!(day().get("reason").is_none(), "{}", day());
+
+    let last = || tool(&app, "rest_hours_now", json!({})).unwrap()["result"]["crew"].as_array().unwrap().iter().find(|r| r["crew_id"] == id).unwrap()["last_7_days"].clone();
+    assert!(last()["work"].is_number());
+    let rule = edit(&app, json!({ "action": "save_rule", "rule": { "name": "하루만", "day": 10 } })).unwrap()["result"]["rule_id"].clone();
+    agree(&app, json!({ "action": "apply_rule", "rule_id": rule })).unwrap();
+    assert!(last()["work"].is_null() && last()["rest"].is_null(), "{}", last());
+}
+
+/// The arguments with null for everything else the tool could take and does not give a meaning to.
+fn with_nulls(args: &Value) -> Value {
+    let all = contract::list(false);
+    let props = all.iter().find(|t| t["name"] == has(args)).unwrap()["inputSchema"]["properties"].clone();
+    let mut out = args.clone();
+    for (k, p) in props.as_object().unwrap() {
+        if out.get(k).is_none() && !p["type"].is_array() {
+            out[k] = Value::Null;
+        }
+    }
+    out
+}
+
+#[test]
+fn null_for_what_is_not_meant_erases_nothing() {
+    let app = ship("ko");
+    let id = edit(&app, json!({ "action": "add_crew", "name": "김준호", "dept": "engine", "rank": "#oiler", "start": "2026-12-01", "end": "2027-03-01", "watch": true, "may_vary": true, "note": "지어낸 메모" })).unwrap()["result"]["crew_id"].clone();
+    let one = || tool(&app, "rest_hours_crew", json!({ "id": id, "query": null })).unwrap()["result"].clone();
+    let a = one()["assignments"][0].clone();
+    edit(&app, with_nulls(&json!({ "action": "update_assignment", "assignment_id": a["id"], "rank": "#fitter" }))).unwrap();
+    let b = one()["assignments"][0].clone();
+    for k in ["start", "end", "watch", "may_vary", "note"] {
+        assert_eq!(a[k], b[k], "{k}");
+    }
+    agree(&app, with_nulls(&json!({ "action": "shorten_assignment", "assignment_id": a["id"], "end": "2027-02-01" }))).unwrap();
+    assert_eq!((&one()["assignments"][0]["start"], &one()["assignments"][0]["note"]), (&a["start"], &a["note"]));
+    edit(&app, with_nulls(&json!({ "action": "update_crew", "crew_id": id, "name": "김준서" }))).unwrap();
+    assert_eq!(one()["dept"], "engine");
+
+    let ship = || tool(&app, "rest_hours_crew", json!({})).unwrap()["result"]["ship"].clone();
+    edit(&app, json!({ "action": "set_ship", "name": "가나다호", "imo": "1234567", "flag": "KR" })).unwrap();
+    edit(&app, with_nulls(&json!({ "action": "set_ship", "flag": "PA" }))).unwrap();
+    assert_eq!(ship(), json!({ "name": "가나다호", "imo": "1234567", "flag": "PA" }));
+
+    let (sailor, _) = person(&app, "able_seaman");
+    agree(&app, json!({ "action": "set_schedule", "crew_id": sailor, "week": { "sat": ["09:00-12:00"], "sun": null }, "from": null, "watch": null })).unwrap();
+    let rule = edit(&app, json!({ "action": "save_rule", "rule": { "name": "우리 기준", "about": "회사", "basis": "work", "day": 12, "opa": true, "opa_day": 14.5 } })).unwrap()["result"]["rule_id"].clone();
+    agree(&app, json!({ "action": "change_rule", "rule_id": rule, "rule": { "day": 13, "name": null, "about": null, "basis": null, "opa": null, "opa_day": null } })).unwrap();
+    let all = tool(&app, "rest_hours_crew", json!({})).unwrap()["result"]["rules"].clone();
+    let r = all.as_array().unwrap().iter().find(|r| r["id"] == rule).unwrap().clone();
+    assert_eq!((&r["name"], &r["about"], &r["basis"], &r["opa"], &r["opa_day"], &r["day"]), (&json!("우리 기준"), &json!("회사"), &json!("work"), &json!(true), &json!(14.5), &json!(13.0)));
+}
+
+#[test]
+fn a_reason_keeps_its_remark_unless_another_is_given() {
+    let app = ship("ko");
+    let (id, _) = person(&app, "able_seaman");
+    let set = |more: Value| {
+        let mut args = json!({ "action": "set_cause", "crew_id": id, "date": TODAY, "activity": "repair", "measure": "comp_rest" });
+        more.as_object().unwrap().iter().for_each(|(k, v)| args[k] = v.clone());
+        edit(&app, args).unwrap();
+        app.call("sheet", &json!({ "crew_id": id, "date": TODAY })).unwrap()["day"]["cause"]["remark"].clone()
+    };
+    assert_eq!(set(json!({ "remark": "지어낸 비고" })), "지어낸 비고");
+    assert_eq!(set(json!({})), "지어낸 비고");
+    assert_eq!(set(json!({ "remark": null })), "지어낸 비고");
+    assert_eq!(set(json!({ "remark": "" })), "");
+}
+
+#[test]
+fn what_comes_with_the_plugin_is_known_by_its_name_in_any_language() {
+    let app = ship("ko");
+    let id = edit(&app, json!({ "action": "add_crew", "name": "김준호", "rank": "Chief Cook", "start": "2026-12-01" })).unwrap()["result"]["crew_id"].clone();
+    let one = || tool(&app, "rest_hours_crew", json!({ "id": id })).unwrap()["result"].clone();
+    assert_eq!(one()["rank"], "#chief_cook");
+    let a = one()["assignments"][0]["id"].clone();
+    edit(&app, json!({ "action": "update_assignment", "assignment_id": a, "rank": "chief_officer" })).unwrap();
+    assert_eq!(one()["rank"], "#chief_officer");
+    let rules = || tool(&app, "rest_hours_crew", json!({})).unwrap()["result"].clone();
+    let rule = rules()["rules"][0]["id"].clone();
+    agree(&app, json!({ "action": "apply_rule", "rule_id": rule, "rank": "Chief Officer" })).unwrap();
+    assert!(rules()["ranks_with_own_rule"].to_string().contains("#chief_officer"), "{}", rules()["ranks_with_own_rule"]);
+
+    // A rank a person typed before stays that rank.
+    let typed = hire(&app, "이서준", "Chief Mate X");
+    edit(&app, json!({ "action": "add_crew", "name": "박도윤", "rank": "Chief Mate X", "start": "2026-12-01" })).unwrap();
+    assert_eq!(tool(&app, "rest_hours_crew", json!({ "id": typed })).unwrap()["result"]["rank"], "Chief Mate X");
+
+    let n = rules()["rules"].as_array().unwrap().len();
+    for lang in ["en", "fr"] {
+        for key in ["stcw", "mlc_work"] {
+            let name = app.env().texts.t(lang, &format!("rule.name.{key}"), &[]);
+            if !name.starts_with("rule.") {
+                let e = edit(&app, json!({ "action": "save_rule", "rule": { "name": name, "day": 10 } })).unwrap_err();
+                assert!(e.contains("comes with"), "{e}");
+            }
+        }
+    }
+    assert_eq!(rules()["rules"].as_array().unwrap().len(), n);
+}
+
+#[test]
+fn a_filter_that_would_not_be_followed_is_refused() {
+    let app = ship("ko");
+    let (id, _) = person(&app, "able_seaman");
+    let of = |name: &str, more: Value| {
+        let mut args = json!({ "from": "2026-12-01", "to": TODAY });
+        more.as_object().unwrap().iter().for_each(|(k, v)| args[k] = v.clone());
+        tool(&app, name, args)
+    };
+    let all = of("rest_hours_violations", json!({})).unwrap()["result"]["people"].as_array().unwrap().len();
+    for rank in ["#able_seaman", "갑판수", "Able seaman"] {
+        let some = of("rest_hours_violations", json!({ "ranks": [rank] })).unwrap()["result"]["people"].clone();
+        assert!(some.as_array().unwrap().len() < all && some[0]["crew_id"] == id, "{rank}: {some}");
+    }
+    for more in [json!({ "ranks": ["#no_such_rank"] }), json!({ "crew": [999] }), json!({ "crew": [null] })] {
+        assert!(of("rest_hours_violations", more.clone()).is_err(), "{more}");
+        let mut file = more.clone();
+        file["kind"] = json!("violations");
+        assert!(of("rest_hours_record", file).is_err(), "{more}");
+    }
+    let e = of("rest_hours_record", json!({ "kind": "violations", "crew_id": id })).unwrap_err();
+    assert!(e.contains("takes no `crew_id`"), "{e}");
+    for more in [json!({ "crew": [id] }), json!({ "from": TODAY }), json!({ "text": "x" })] {
+        let mut args = json!({ "kind": "month", "crew_id": id });
+        more.as_object().unwrap().iter().for_each(|(k, v)| args[k] = v.clone());
+        assert!(tool(&app, "rest_hours_record", args).unwrap_err().contains("takes no"), "{more}");
+    }
+    assert!(tool(&app, "rest_hours_crew", json!({ "id": id, "query": "없는 사람" })).unwrap_err().contains("`query`"));
+    assert!(tool(&app, "rest_hours_try", json!({ "job": { "date": TODAY, "time": "20:00-22:00", "crew": [999] } })).is_err());
+}
+
+#[test]
+fn a_cut_list_says_how_many_there_are() {
+    let app = ship("ko");
+    for i in 0..205 {
+        app.call("crew.save", &json!({ "name": format!("시험 {i}"), "dept": "deck" })).unwrap();
+    }
+    let crew = tool(&app, "rest_hours_crew", json!({})).unwrap();
+    assert_eq!((crew["result"]["crew"].as_array().unwrap().len(), &crew["result"]["count"], &crew["summary"]), (200, &json!(212), &json!("212 seafarers.")));
+
+    let id = edit(&app, json!({ "action": "add_crew", "name": "김준호", "rank": "#oiler", "start": "2026-01-01" })).unwrap()["result"]["crew_id"].clone();
+    let days: Vec<Value> = (0..230).map(|n| json!({ "crew_id": id, "date": time::text(app.now().day - n), "work": ["00:00-20:00"] })).collect();
+    let tried = tool(&app, "rest_hours_try", json!({ "days": days[..60] })).unwrap()["result"]["crew"][0].clone();
+    assert_eq!(tried["bad_days"], json!(tried["violations"].as_array().unwrap().len()));
+    edit(&app, json!({ "action": "set_days", "days": days[..200] })).unwrap();
+    edit(&app, json!({ "action": "set_days", "days": days[200..] })).unwrap();
+    let v = tool(&app, "rest_hours_violations", json!({ "from": "2026-01-02", "to": TODAY, "crew": [id] })).unwrap();
+    let r = &v["result"];
+    assert_eq!((r["days"].as_array().unwrap().len(), &r["days_in_all"]), (200, &r["bad_days"]), "{}", v["summary"]);
+    assert!(r["bad_days"].as_i64().unwrap() >= 230 && v["summary"].as_str().unwrap().contains(&format!("on {} days", r["bad_days"])), "{}", v["summary"]);
 }

@@ -203,7 +203,7 @@ SCREENS.sheet = (() => {
     return [h('div', {}, h('b', { class: ok ? 't-good' : 't-bad' }, ok ? (n.work_until ? t('sheet.can_work', { time: pointText(n.work_until, BOOT.today) }) : t('sheet.can_always')) : t('sheet.must_rest', { time: pointText(n.rest_until, BOOT.today) })), n.exception && h('span', { class: 'pill amber' }, t('now.exception')),
       h('div', { class: 'elapsed' }, h('span', {}, t(n.state === 'work' ? 'sheet.working' : 'sheet.resting')), h('b', { class: 'num', id: 'elapsed' }, elapsed(n.since)),
         n.next_work != null && h('span', { class: 'hint num' }, t('sheet.next_work', { time: longMinutes(n.next_work) })))),
-    h('button', { class: `round big${n.state === 'work' ? ' on' : ''}`, id: 'clock', type: 'button', 'aria-label': word, title: word, onclick: async () => { if (await Saver.save(crewId)) punch({ crew_id: crewId, name: d.crew.name, clock: n.clock, state: n.state }) } }, svg(n.state === 'work' ? 'stop' : 'play', 26))]
+    h('button', { class: `round big${n.state === 'work' ? ' on' : ''}`, id: 'clock', type: 'button', 'aria-pressed': String(n.state === 'work'), 'aria-label': word, title: word, onclick: async () => { const who = { crew_id: crewId, name: d.crew.name, clock: n.clock, state: n.state }; if (await Saver.save(who.crew_id)) punch(who) } }, svg(n.state === 'work' ? 'stop' : 'play', 26))]
   }
   function elapsed(since) {
     const s = since == null ? Infinity : Math.max(0, Math.floor((Date.now() - since) / 1000))
@@ -249,7 +249,7 @@ SCREENS.sheet = (() => {
         (plan || day.edited) && btn([svg('undo', 14), t('bar.revert')], () => reset('days.revert', 'bar.reverted'), 'small quiet', { id: 'revert', disabled: !day.edited || !!locked }), btn([svg('empty', 14), t('bar.clear')], () => reset('days.clear', 'bar.cleared'), 'small quiet', { id: 'clear', disabled: !!locked || !day.work })),
       dayBar(day, { label: t('bar.label', { name: d.crew.name, date: dayWeek(day.date) }), now: day.date === BOOT.today ? BOOT.cell : null, locked, only, onpaint: (spans) => { Nights.painted(crewId, day.date); paint(spans) } }),
       spanList(Nights.shown(crewId, day), { // After the Tab that ended the typing has moved on, or the focus is lost with the old row.
-        onset: (spans) => setTimeout(() => { if (d?.day.date === day.date) setSpans(spans) }), locked: !!locked })]
+        onset: (spans) => { const id = crewId; setTimeout(() => { if (id === crewId && d?.day.date === day.date) setSpans(spans) }) }, locked: !!locked })]
   }
   /** The color changes now, and the server's count comes after it. */
   function paint(spans, into = d.day.into) {
@@ -277,9 +277,9 @@ SCREENS.sheet = (() => {
   }
   /** What is painted is saved first, so that undo comes back to it. */
   async function reset(method, words) {
-    const on = d.day.date
-    if (!await Saver.save(crewId)) return
-    const out = await run(() => call(method, { crew_id: crewId, dates: [on] }))
+    const on = d.day.date, id = crewId
+    if (!await Saver.save(id)) return
+    const out = await run(() => call(method, { crew_id: id, dates: [on] }))
     if (out) sayUndo(t(words), out.batch)
   }
 
@@ -336,7 +336,7 @@ SCREENS.sheet = (() => {
         ...(seen?.days ?? dates.map((date) => ({ date }))).map((x) => h('div', { class: 'fill-day', 'data-day': x.date }, h('span', { class: 'num' }, dayWeek(x.date)), thin(x.before), h('span', { class: 'hint', 'aria-hidden': 'true' }, '→'), thin(x.after),
           h('span', { class: 'row' }, x.spill && h('span', { class: 'pill plain' }, t('fill.spill')), x.new_bad && h('span', { class: 'pill red' }, t('fill.new_bad', { n: 1 })), changed.includes(x.date) && h('span', { class: 'pill amber' }, t('fill.changed_mark'))))))
     }
-    async function save() {
+    const save = () => doing(async () => {
       if (busy || !ready()) return
       clearTimeout(timer)
       asked++
@@ -352,7 +352,7 @@ SCREENS.sheet = (() => {
         await reload()
         sayUndo([t('fill.saved', { n: out.n }), out.new_bad > 0 && t('fill.new_bad', { n: out.new_bad })].filter(Boolean).join(' '), out.batch)
       } catch (e) { wrong(e) } finally { busy = false; if (layers.includes(layer)) foot() }
-    }
+    })
     // The button is changed and never replaced: leaving a field and pressing it are one press.
     const more = h('span', { class: 'pill red', id: 'fill-new-bad', role: 'status', hidden: true }), ok = btn(t('fill.save', { n: dates.length }), save, 'accent', { id: 'fill-save' })
     function foot() {
@@ -362,7 +362,7 @@ SCREENS.sheet = (() => {
       ok.busy = busy
       ok.disabled = busy || !ready()
     }
-    const layer = openModal({ id: 'fill', wide: true, title: () => t(work ? 'fill.title_work' : 'fill.title_rest', { n: dates.length }), leave: () => !typed() || Form.mayDrop(), again: () => { sent = ok.busy = null; drawHours(); look() }, body: () => [
+    const layer = openModal({ id: 'fill', wide: true, title: () => t(work ? 'fill.title_work' : 'fill.title_rest', { n: dates.length }), leave: () => !typed() || Form.mayDrop(), gone: () => !crewOf(id), again: () => { sent = ok.busy = null; drawHours(); look() }, body: () => [
       h('div', { class: 'row', role: 'radiogroup', 'aria-label': t('log.mode') }, work ? [choose('replace', t('fill.replace')), choose('add', t('fill.add'))] : [choose('rest_all', t('fill.all_day')), choose('rest', t('fill.part'))]),
       hours, list], foot: () => [more, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), ok] })
     drawHours()
@@ -379,7 +379,7 @@ SCREENS.sheet = (() => {
     parts = { head: part('div', 'sheet-head'), facts: part('section', 'panel facts'), cal: part('section', 'panel cal'), now: part('section', 'panel now-box'), note: part('div', 'note-row'), issues: part('div', 'issue-box'), why: part('div', 'why-box'), bar: part('section', 'panel bar-panel') }
     parts.day = h('div', { class: 'day-tab' }, h('div', { class: 'two' }, parts.cal, h('div', { class: 'side' }, parts.now, h('section', { class: 'panel day-box' }, parts.note, parts.issues, parts.why))), parts.bar)
     parts.pane = h('div', {})
-    put('page', parts.head, parts.facts, parts.day, parts.pane)
+    redraw('page', parts.head, parts.facts, parts.day, parts.pane)
   }
   /** One part drawn again, and gone when there is nothing to say. */
   function fill(part, kids) {
@@ -397,7 +397,7 @@ SCREENS.sheet = (() => {
   const nothing = (title, body, act, onclick, id) => h('section', { class: 'panel nothing' }, h('h2', {}, title), h('p', {}, body), h('div', { class: 'row' }, btn([svg('plus', 14), act], onclick, 'accent', { id })))
   function draw() {
     if (ROUTE.name !== 'sheet') return
-    if (crewId == null) return put('page', nothing(t('sheet.no_crew'), t('sheet.no_crew_body'), t('now.add_crew'), () => go('crew', { add: true }), 'crew-add'))
+    if (crewId == null) return redraw('page', nothing(t('sheet.no_crew'), t('sheet.no_crew_body'), t('now.add_crew'), () => go('crew', { add: true }), 'crew-add'))
     if (!d) return
     if (!parts?.head.isConnected) build()
     fill(parts.head, head())

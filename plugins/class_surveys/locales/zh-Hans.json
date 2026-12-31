@@ -707,6 +707,7 @@
     "delete_bookings": "删除申请",
     "delete_ports": "删除挂靠港",
     "delete_fleets": "删除船队分组",
+    "delete_files": "删除文件",
     "clear_sample": "清除示例",
     "replace_letter": "用新函件替换修改过的函件",
     "which": "要删除的内容",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, other {# 个挂靠港}}",
     "n_files": "{n, plural, other {# 个文件}}",
     "gone": "还会一并删除：{list}。"
+  },
+  "widget": {
+    "title": "待办检验",
+    "overdue": "已逾期的检验",
+    "soon": "即将到期的检验",
+    "due": "窗口期内的检验",
+    "first": "添加船舶后，检验会显示在这里。"
   }
 }

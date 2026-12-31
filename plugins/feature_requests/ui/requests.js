@@ -9,7 +9,7 @@ function addRequest() {
     const mine = ++st.turn
     const rows = await call('requests.similar', { title: st.title }).catch(() => [])
     if (mine !== st.turn) return
-    near.replaceChildren(...(rows.length ? [h('p', { class: 'soft' }, t('add.similar')), ...rows.map((r) => h('button', { type: 'button', class: 'pickrow', onclick: () => openRequest(r.id) }, h('b', {}, r.title), h('span', { class: 'soft' }, votes(r.votes), ' · ', t('status.' + r.status))))] : []))
+    near.replaceChildren(...(rows.length ? [h('p', { class: 'soft' }, t('add.similar')), ...rows.map((r) => h('button', { type: 'button', class: 'pickrow', 'data-id': 'near' + r.id, onclick: () => openRequest(r.id) }, h('b', {}, r.title), h('span', { class: 'soft' }, votes(r.votes), ' · ', t('status.' + r.status))))] : []))
   }
   const save = async () => {
     if (!st.title.trim()) { toast(t('error.need_title'), 'info'); return focusOn('add-title') }
@@ -40,7 +40,7 @@ function viewList() {
       h('span', { class: 'grow' }), btn([svg('plus', 15), t('add.open')], addRequest, 'primary', { 'data-k': 'add' })),
     !S.data.list ? null : !rows.length ? empty(t('list.none'), '', filtered ? btn(t('list.clear'), () => { Object.assign(f, { status: 'active', area: '', q: '' }); load(true) }) : null)
       : h('table', { class: 'list ranked' }, h('thead', {}, h('tr', {}, h('th', { class: 'no' }, t('list.rank')), h('th', {}, t('request.title')), h('th', { class: 'num' }, t('sort.votes')), h('th', { class: 'num' }, t('list.revenue')), h('th', { class: 'num wide' }, t('priority.must')), h('th', {}, t('request.status')), h('th', { class: 'wide' }, t('request.area')))),
-        h('tbody', {}, rows.map((r) => h('tr', { onclick: (e) => { if (!e.target.closest('select, button')) openRequest(r.id) } },
+        h('tbody', {}, rows.map((r) => h('tr', { 'data-id': 'request' + r.id, onclick: (e) => { if (!e.target.closest('select, button')) openRequest(r.id) } },
           h('td', { class: 'no' }, comma(r.rank)),
           h('td', { class: 'name' }, link(r.title, () => openRequest(r.id), { 'data-k': 'open' + r.id }), f.sort === 'recent' ? h('div', { class: 'soft' }, day(r.last_at ?? r.created_at)) : null),
           num('votes', comma(r.votes)), num('revenue', money(r.revenue), unknown(r.revenue_unknown)), h('td', { class: 'num wide' }, r.must ? comma(r.must) : '-'),
@@ -67,7 +67,7 @@ async function moveEvidence(e, to) {
   const r = await send('requests.move_evidence', { evidence_id: e.id, to })
   if (r) toast(t('evidence.moved', { title: r.title }))
 }
-async function removeEvidence(e) { if (await confirmAsk(t('evidence.remove_ask'), e.quote, t('common.remove'))) await send('requests.remove_evidence', { evidence_id: e.id }) }
+async function removeEvidence(e) { if (await confirmAsk(t('evidence.remove_ask'), e.quote, t('common.remove'), true)) await send('requests.remove_evidence', { evidence_id: e.id }) }
 function viewEvidence(r) {
   return h('section', {}, h('div', { class: 'line' }, h('h2', { class: 'grow' }, t('evidence.title', { n: r.evidence.length })), btn([svg('plus', 15), t('evidence.add')], () => evidenceForm(r), 'small', { 'data-k': 'ev-add' })),
     r.evidence.length ? h('ul', { class: 'evidence' }, r.evidence.map((e, i) => h('li', { class: 'quote', id: 'e' + e.id, tabindex: '-1' }, h('q', {}, e.quote),
@@ -81,7 +81,7 @@ function viewSummary(r) {
   const s = r.summary, busy = r.summary_state === 'busy', enough = r.evidence.length > 1
   const run = () => send('requests.summarize', { id: r.id })
   const number = (id) => r.evidence.findIndex((e) => e.id === id) + 1
-  return h('section', { class: 'summary' },
+  return h('section', { class: 'summary', id: 'summary' },
     h('div', { class: 'line' }, svg('sparkles'), h('h2', { class: 'grow' }, t('summary.title')),
       busy ? h('span', { class: 'line soft', role: 'status' }, spin(), t('summary.busy')) : s && !r.summary_old && r.summary_state !== 'failed' ? null : btn(t(s || r.summary_state ? 'summary.again' : 'summary.run'), run, 'small', { disabled: !enough, 'data-k': 'sum' })),
     r.summary_state === 'failed' ? h('p', { class: 'bad' }, t('summary.failed')) : null,
@@ -102,11 +102,11 @@ function mergeInto(r) {
     try { look = await call('requests.merge_look', { into: into.id, from: r.id }) } catch (e) { return toast(errorText(e), 'error') }
     const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)]
     popup(t('merge.title'), () => [h('dl', {}, line(t('merge.goes'), look.from), line(t('merge.stays'), look.into), line(t('merge.moves'), t('inbox.evidence', { n: look.moves })), line(t('merge.votes'), votes(look.votes)), line(t('merge.revenue'), [money(look.revenue), ' ', unknown(look.revenue_unknown)])), h('p', { class: 'warntext' }, t('merge.no_undo'))],
-      { foot: () => [btn(t('common.cancel'), closePop), workBtn('requests.merge', t('merge.run'), async () => { if (await send('requests.merge', { into: into.id, from: r.id })) { toast(t('merge.done')); openRequest(into.id) } }, 'danger')] })
+      { foot: () => [btn(t('common.cancel'), closePop), workBtn('requests.merge', t('merge.run'), async () => { if (await sendAway('requests.merge', { into: into.id, from: r.id }, () => { S.open.request = into.id })) { toast(t('merge.done')); openRequest(into.id) } }, 'danger')] })
   })
 }
 async function removeRequest(r) {
-  if (await confirmAsk(t('request.remove_ask', { title: r.title }), t('request.remove_text', { n: r.evidence.length }), t('common.remove')) && await call('requests.remove', { id: r.id }).then(() => true, (e) => toast(errorText(e), 'error'))) shutRequest()
+  if (await confirmAsk(t('request.remove_ask', { title: r.title }), t('request.remove_text', { n: r.evidence.length }), t('common.remove'), true) && await call('requests.remove', { id: r.id }).then(() => true, (e) => toast(errorText(e), 'error'))) shutRequest()
 }
 function viewRequest(r) {
   const save = (k) => (v) => send('requests.update', { id: r.id, [k]: v }, 'update-' + k)
@@ -127,6 +127,7 @@ SCREENS.requests = {
     if (S.open.request == null) return { list: await call('requests.list', S.list) }
     try { return { one: await call('requests.get', { id: S.open.request }) } } catch (e) {
       if (!/error\.no_request/.test(e.message)) throw e
+      toast(errorText(e), 'info')
       S.open.request = null
       return { list: await call('requests.list', S.list) }
     }

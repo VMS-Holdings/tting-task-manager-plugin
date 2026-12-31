@@ -48,7 +48,7 @@ function openPlan() {
       const n = r.n ?? chosen().length
       win.close(true)
       savedLine(t('plan.saved', { n }), r.undo)
-      return refresh()
+      return reread()
     }
     for (const x of items()) { x.wrong = r.bad?.[seatKey(x)] ?? null; x.changed = !!r.changed?.includes(seatKey(x)) }
     Q.changed = !!r.changed
@@ -96,7 +96,7 @@ function planRow(x, Q, items, touch) {
   const soon = later(() => recheck(x, touch), 300)
   const change = (o) => { Object.assign(x, { wrong: null, changed: false, checking: true }, o); touch() }
   const day = dateBox(x.on, (v) => { change({ on: v }); soon() }, { disabled: off, 'aria-label': t('col.next_on') })
-  const row = h('div', { class: 'plan', 'data-plan': seatKey(x) }, tick,
+  const row = h('div', { class: 'plan', 'data-plan': seatKey(x), 'data-id': seatKey(x) }, tick,
     h('span', { class: 'strong cut', title: rankFull(x.rank) }, rankName(x)),
     h('span', { class: x.off_due ? 'cut' : '' }, !x.off_name ? h('span', { class: 'tag amber' }, t('board.vacant')) : x.off_due ? [x.off_name, ' ', h('span', { class: 'hint num' }, d(x.off_due))] : [x.off_name, h('br'), h('span', { class: 'hint num' }, t('plan.no_due', { n: monthsSince(x.off_on) }))]),
     day, who, papers, why)

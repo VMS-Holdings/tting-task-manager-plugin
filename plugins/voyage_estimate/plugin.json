@@ -1,0 +1,97 @@
+{
+  "id": "voyage_estimate",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0"
+  },
+  "minAppVersion": "99.0.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "shipping",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/voyage_estimate",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "calculator",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1320,
+      "height": 860
+    },
+    "widgets": [
+      {
+        "id": "open",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "voyage-estimate",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "laytime_demurrage",
+        "range": "^0.1",
+        "methods": [
+          "laytime_results"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "api.frankfurter.dev"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "voyage_estimate_dates",
+      "about": "Coming arrivals and departures of open voyages between two days `from` and `to` (YYYY-MM-DD, at most 366 days): ship, voyage, port, time in UTC and whether it is still planned"
+    }
+  ]
+}

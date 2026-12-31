@@ -84,7 +84,7 @@ function viewPut() {
     go.disabled = !ready()
     measure()
   }
-  return h('section', { class: 'put', ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) takeFile(e.dataTransfer.files[0]) } },
+  return h('section', { class: 'put', id: 'put', ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) takeFile(e.dataTransfer.files[0]) } },
     s.csv ? viewCsv() : area('text', s.text, type, { rows: s.text ? 9 : 4, placeholder: t('put.placeholder'), 'aria-label': t('put.label') }),
     s.more && !s.csv ? h('div', { class: 'fields two' }, field(t('evidence.company'), input('put-company', s.company, (v) => { s.company = v }, { maxlength: 80 })), field(t('evidence.person'), input('put-person', s.person, (v) => { s.person = v }, { maxlength: 60 }))) : null,
     long,
@@ -108,12 +108,12 @@ function foundText(x) {
 }
 function viewReading() {
   const r = S.meta.reading
-  if (r) return h('div', { class: 'note', role: 'status' }, spin(), h('span', { class: 'grow' }, t('reading.now', { n: Math.min(r.done + 1, r.total), total: r.total })), workBtn('inbox.stop', t('reading.stop'), stopReading, 'small', { 'data-k': 'stop' }))
+  if (r) return h('div', { class: 'note', id: 'reading', role: 'status' }, spin(), h('span', { class: 'grow' }, t('reading.now', { n: Math.min(r.done + 1, r.total), total: r.total })), workBtn('inbox.stop', t('reading.stop'), stopReading, 'small', { 'data-k': 'stop' }))
   const x = S.data.texts?.find((x) => x.id === S.inbox.watch) ?? S.data.texts?.[0]
   if (!x) return null
-  if (x.state === 'failed' || x.state === 'stopped') return h('div', { class: 'note' + (x.state === 'failed' ? ' warn' : ''), role: 'status' }, h('span', { class: 'grow' }, t('reading.' + x.state, { done: x.done, total: x.total })), workBtn('inbox.resume', t('reading.resume'), () => resume(x.id), 'small', { 'data-k': 'resume' }))
+  if (x.state === 'failed' || x.state === 'stopped') return h('div', { class: 'note' + (x.state === 'failed' ? ' warn' : ''), id: 'reading', role: 'status' }, h('span', { class: 'grow' }, t('reading.' + x.state, { done: x.done, total: x.total })), workBtn('inbox.resume', t('reading.resume'), () => resume(x.id), 'small', { 'data-k': 'resume' }))
   if (x.id !== S.inbox.watch) return null
-  return h('div', { class: 'note', role: 'status' }, svg('check'), h('span', { class: 'grow' }, foundText(x)), icoBtn('x', t('common.close'), () => { S.inbox.watch = null; draw() }))
+  return h('div', { class: 'note', id: 'reading', role: 'status' }, svg('check'), h('span', { class: 'grow' }, foundText(x)), icoBtn('x', t('common.close'), () => { S.inbox.watch = null; draw() }))
 }
 
 // ---------- the cards ----------
@@ -137,20 +137,20 @@ function viewNotice() {
   const n = S.inbox.notice
   if (!n) return null
   const shut = icoBtn('x', t('common.close'), () => { S.inbox.notice = null; draw() })
-  if (n.kind === 'samples') return h('div', { class: 'note good', role: 'status' }, svg('check'), h('span', { class: 'grow' }, t('samples.added')), btn(t('samples.see'), () => go('requests'), 'small'), shut)
+  if (n.kind === 'samples') return h('div', { class: 'note good', id: 'notice', role: 'status' }, svg('check'), h('span', { class: 'grow' }, t('samples.added')), btn(t('samples.see'), () => go('requests'), 'small'), shut)
   const more = n.changes.length - 3
-  return h('div', { class: 'note good tall', role: 'status' }, svg('check'),
-    h('div', { class: 'grow changes' }, n.changes.slice(0, 3).map((c) => h('div', {}, h('span', {}, changeText(c)), link(t('inbox.see'), () => openRequest(c.id)))), more > 0 ? h('div', { class: 'soft' }, t('inbox.more_changes', { n: more })) : null),
+  return h('div', { class: 'note good tall', id: 'notice', role: 'status' }, svg('check'),
+    h('div', { class: 'grow changes' }, n.changes.slice(0, 3).map((c) => h('div', { 'data-id': 'change' + c.id }, h('span', {}, changeText(c)), link(t('inbox.see'), () => openRequest(c.id)))), more > 0 ? h('div', { class: 'soft' }, t('inbox.more_changes', { n: more })) : null),
     workBtn('inbox.undo', t('inbox.undo'), () => undo(n.ids), 'small', { 'data-k': 'undo' }), shut)
 }
 const attachTo = (card) => pickRequest(t('inbox.attach_other'), { but: card.request?.id, like: card.title || card.evidence[0]?.quote }, async (r) => { closePop(); await send('inbox.attach', { ids: [card.id], to: r.id }) })
 async function asNew(card) { if (await send('inbox.as_new', { ids: [card.id] })) focusOn('title' + card.id) }
 function viewQuote(q, action) {
-  return h('li', { class: 'quote' }, h('q', {}, q.quote), h('div', { class: 'line' }, who(q.person, q.company), priorityBadge(q.priority), h('span', { class: 'grow' }), action))
+  return h('li', { class: 'quote', 'data-id': 'quote' + q.id }, h('q', {}, q.quote), h('div', { class: 'line' }, who(q.person, q.company), priorityBadge(q.priority), h('span', { class: 'grow' }), action))
 }
 function viewCard(card) {
   const fresh = card.kind === 'new'
-  return h('article', { class: 'card' },
+  return h('article', { class: 'card', 'data-id': 'card' + card.id },
     h('div', { class: 'line' }, badge(t(fresh ? 'inbox.new' : 'inbox.join'), fresh ? 'fresh' : 'join'), card.request && isShut(card.request.status) ? badge(t('inbox.shut', { status: t('status.' + card.request.status) }), 'warn') : null, h('span', { class: 'grow' }), h('span', { class: 'soft' }, t('inbox.evidence', { n: card.evidence.length }))),
     fresh ? h('div', { class: 'newtitle' }, keep('title' + card.id, card.title, (title) => send('inbox.edit', { id: card.id, title }, 'title' + card.id), { class: 'h', maxlength: 120, 'aria-label': t('request.title') }),
       keep('area' + card.id, card.area, (area) => send('inbox.edit', { id: card.id, area }, 'area' + card.id), { maxlength: 40, list: 'areas', placeholder: t('request.area'), 'aria-label': t('request.area') }))
@@ -166,15 +166,15 @@ function viewHandled(rows) {
   if (!rows.length) return empty(t('inbox.no_handled'))
   return h('ul', { class: 'rows' }, rows.map((p) => {
     const done = p.state === 'approved'
-    return h('li', {}, badge(t(done ? 'inbox.approved' : 'inbox.discarded'), done ? 'join' : ''), h('div', { class: 'grow' }, h('b', {}, p.request?.title ?? p.title), h('div', { class: 'soft' }, [t(p.kind === 'new' ? 'inbox.new' : 'inbox.join'), t('inbox.evidence', { n: p.evidence.length }), moment(p.at)].join(' · '))),
+    return h('li', { 'data-id': 'handled' + p.id }, badge(t(done ? 'inbox.approved' : 'inbox.discarded'), done ? 'join' : ''), h('div', { class: 'grow' }, h('b', {}, p.request?.title ?? p.title), h('div', { class: 'soft' }, [t(p.kind === 'new' ? 'inbox.new' : 'inbox.join'), t('inbox.evidence', { n: p.evidence.length }), moment(p.at)].join(' · '))),
       done && p.request ? btn(t('inbox.see'), () => openRequest(p.request.id), 'small quiet') : null,
       done ? p.request ? workBtn('inbox.undo', t('inbox.undo'), () => undo([p.id]), 'small') : h('span', { class: 'soft' }, t('error.request_gone')) : workBtn('inbox.restore', t('inbox.restore'), () => send('inbox.restore', { ids: [p.id] }), 'small'))
   }))
 }
-async function removeText(x) { if (await confirmAsk(t('texts.remove_ask'), t('texts.remove_text'), t('common.remove'))) await send('inbox.remove_text', { id: x.id }) }
+async function removeText(x) { if (await confirmAsk(t('texts.remove_ask'), t('texts.remove_text'), t('common.remove'), true)) await send('inbox.remove_text', { id: x.id }) }
 function viewTexts(rows) {
   if (!rows.length) return empty(t('texts.none'))
-  return h('ul', { class: 'rows' }, rows.map((x) => h('li', {}, h('div', { class: 'grow' }, h('b', { class: 'cut' }, x.name || x.head), h('div', { class: 'soft' }, [t('kind.' + x.kind), moment(x.at), x.rows != null && t('csv.rows', { n: x.rows })].filter(Boolean).join(' · ')),
+  return h('ul', { class: 'rows' }, rows.map((x) => h('li', { 'data-id': 'text' + x.id }, h('div', { class: 'grow' }, h('b', { class: 'cut' }, x.name || x.head), h('div', { class: 'soft' }, [t('kind.' + x.kind), moment(x.at), x.rows != null && t('csv.rows', { n: x.rows })].filter(Boolean).join(' · ')),
     h('div', { class: x.state === 'failed' ? 'bad' : 'soft' }, x.state === 'done' ? foundText(x) : t('texts.' + x.state, { done: x.done, total: x.total }))),
     x.state === 'failed' || x.state === 'stopped' ? workBtn('inbox.resume', t('reading.resume'), () => resume(x.id), 'small', { disabled: !!S.meta.reading }) : null,
     btn(t('texts.original'), () => showText(x.id), 'small quiet'), icoBtn('trash', t('common.remove'), () => removeText(x)))))

@@ -22,7 +22,7 @@ Find people with `rest_hours_crew` first: every other tool takes their ids. When
 
 1. Take the person, the day and the hours from what the user said. When a start or an end is missing, ask. Do not guess hours, and do not guess whether "8" is morning or evening when both fit.
 2. Decide between replacing the day and adding to it. "Two more hours" adds. The whole day's hours replace.
-3. Call `rest_hours_edit` with `set_days`, times as `08:00-12:00`. Work past midnight goes on into the next day.
+3. Call `rest_hours_edit_day` with `set_days`, times as `08:00-12:00`. Work past midnight goes on into the next day.
 4. Say what changed and the violations it made or removed. Hours that were really worked are written down even when they break the rules. Never offer other hours to make a record look right.
 5. When the user wants it back, use `undo` with the batch number from the answer. `revert_days` goes back to the schedule and `clear_days` makes the day all rest.
 

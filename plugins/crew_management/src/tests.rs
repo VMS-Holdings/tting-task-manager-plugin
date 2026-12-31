@@ -1073,7 +1073,7 @@ fn sheets_hold_days_as_days_and_text_as_text() {
 #[test]
 fn tools_are_well_formed() {
     let all = tools::list(false);
-    assert_eq!(all.len(), 14);
+    assert_eq!(all.len(), 18);
     for t in &all {
         let name = t["name"].as_str().unwrap();
         assert!(name.starts_with("crew_") && name.len() <= 64 && !name.contains("__"));
@@ -1081,12 +1081,267 @@ fn tools_are_well_formed() {
     }
     let asks = |n: &str| all.iter().find(|t| t["name"] == n).unwrap()["ask"].clone();
     assert_eq!(
-        [asks("crew_carry_out"), asks("crew_remove"), asks("crew_sample"), asks("crew_plan")],
-        [json!(true), json!(true), json!(["clear"]), Value::Null]
+        [asks("crew_edit_rotation"), asks("crew_edit_person"), asks("crew_sample"), asks("crew_edit_todo")],
+        [json!(["add", "change", "sign_on", "sign_off", "take_back", "delete"]), json!(["delete_photo", "delete"]), json!(["clear"]), Value::Null]
     );
     let outside = tools::list(true);
-    assert_eq!(outside.len(), 12);
-    assert!(outside.iter().all(|t| t["ask"].is_null()));
+    assert_eq!(outside.len(), 18, "every tool has an action that needs no card");
+    assert!(outside.iter().all(|t| t["ask"].is_null() && t["covers"].is_null()));
+    assert!(!json!(outside).to_string().contains("copy_id") && !json!(outside).to_string().contains("take_back"));
+}
+
+/// What the screen can do, the assistant can do too, or the contract says why not.
+#[test]
+fn every_method_and_table_is_in_the_contract() {
+    let made = tools::contract();
+    let all = rows(&made, "tools");
+    let covered: HashSet<&str> = all.iter().flat_map(|t| rows(t, "covers")).filter_map(Value::as_str).collect();
+    let left: HashSet<&str> = made["left_out"].as_object().unwrap().keys().map(String::as_str).collect();
+    let methods: HashSet<&str> = crate::app::METHODS.iter().copied().collect();
+    assert_eq!(covered.union(&left).copied().collect::<HashSet<_>>(), methods);
+    assert!(covered.is_disjoint(&left));
+    let asks: HashSet<&str> = rows(&made, "asks").iter().filter_map(Value::as_str).collect();
+    assert!(asks.is_subset(&covered));
+
+    let sql = include_str!("../migrations/0001_init.sql");
+    let tables: HashSet<&str> = sql.split("CREATE TABLE ").skip(1).filter_map(|t| t.split(|c: char| !c.is_alphanumeric() && c != '_').next()).collect();
+    let data = made["data"].as_object().unwrap();
+    assert_eq!(data.keys().map(String::as_str).collect::<HashSet<_>>(), tables);
+    let reads = |name: &Value| all.iter().find(|t| t["name"] == *name).unwrap()["annotations"]["readOnlyHint"].clone();
+    for (table, d) in data {
+        assert!(rows(d, "reads").iter().all(|n| reads(n) == true) && rows(d, "changes").iter().all(|n| reads(n) == false), "{table}");
+        assert!(!rows(d, "changes").is_empty() || !d["why"].as_str().unwrap().is_empty(), "{table}");
+    }
+}
+
+#[test]
+fn a_tool_says_what_it_does_not_take() {
+    let app = sampled(TODAY);
+    let before = call(&app, "rev", json!({}));
+    for (name, args, said) in [
+        ("crew_overview", json!({ "vessel": 1 }), "There is no `vessel`"),
+        ("crew_todos", json!({ "all": true }), "There is no `all`"),
+        ("crew_rotation", json!({ "stint_id": "1" }), "`stint_id` must be of the type integer"),
+        ("crew_rotation", json!({ "stint_id": 1, "vessel": 1 }), "goes alone"),
+        ("crew_certificates", json!({ "types": true }), "There is no `types`"),
+        ("crew_certificates", json!({ "within": "1", "state": "past" }), "either"),
+        ("crew_certificate_types", json!({ "type": "Passport" }), "There is no `type`"),
+        ("crew_people", json!({ "status": "gone" }), "must be one of"),
+        ("crew_vessels", json!({ "vessel": "없는 배" }), "No such ship"),
+        ("crew_candidates", json!({ "vessel": 1, "rank": "master" }), "`on` is missing"),
+        ("crew_suggest_plan", json!({ "plan": true }), "There is no `plan`"),
+        ("crew_document", json!({ "kind": "plan", "vessel": 1, "place": "Busan" }), "takes no `place`"),
+        ("crew_document", json!({ "kind": "copy" }), "`kind` must be one of"),
+        ("crew_edit_todo", json!({ "action": "done", "key": "none" }), "No such item"),
+        ("crew_edit_rotation", json!({ "action": "update", "stint_id": 1, "date": TODAY }), "takes no `date`"),
+        ("crew_edit_rotation", json!({ "action": "plan", "changes": [{ "vessel": 1, "rank": "master", "who": 1 }] }), "no `changes[0].who`"),
+        ("crew_edit_rotation", json!({ "action": "plan", "changes": ["master"] }), "wrong type"),
+        ("crew_edit_certificate", json!({ "action": "add", "id": 1 }), "needs `certificates`"),
+        ("crew_edit_certificate", json!({ "action": "add", "certificates": [{ "person": "P000001", "type": "Forklift", "new_type": true }] }), "new_type"),
+        ("crew_edit_certificate_type", json!({ "action": "remove" }), "`action` must be one of"),
+        ("crew_edit_person", json!({ "action": "add", "name": "가", "rank": "master", "person": 1 }), "takes no `person`"),
+        ("crew_edit_vessel", json!({ "action": "add", "name": "A", "seats": { "cook": 1, "pilot": 1 } }), "no `seats.pilot`"),
+        ("crew_settings", json!({ "action": "save", "company": 5 }), "of the type string"),
+        ("crew_sample", json!({}), "`action` must be one of"),
+    ] {
+        let fault = tool_fault(&app, name, args.clone());
+        assert!(fault.contains(said), "{name} {args}: {fault}");
+    }
+    assert_eq!(call(&app, "rev", json!({})), before);
+}
+
+/// The card, and what the tool does once the person allowed it.
+fn allowed(app: &App, name: &str, args: Value) -> Value {
+    let card = app.handle("tool_card", &json!({ "name": name, "args": args, "lang": "ko" })).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    app.handle("tool", &json!({ "name": name, "args": args, "stamp": card["stamp"] })).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    card
+}
+
+#[test]
+fn the_assistant_puts_people_aboard_and_takes_the_last_change_back() {
+    let app = at(TODAY);
+    let v = ship(&app, "A");
+    person(&app, "가", "master");
+    saved(&app, "person.save", json!({ "name": "나", "rank": "officer1" }));
+    let stays = json!([{ "vessel": "A", "rank": "master", "person": "가", "on": "2026-03-01", "due": "2026-07-07" }, { "vessel": v, "rank": "officer1", "person": "나", "on": "2026-05-01" }]);
+    let card = allowed(&app, "crew_edit_rotation", json!({ "action": "add", "stays": stays }));
+    let papers = card["rows"][1]["value"].as_str().unwrap();
+    assert!(card["rows"][0]["value"].as_str().unwrap().contains("가") && papers.contains("나") && !papers.contains("가: 여권"), "{card}");
+    let seats = tool(&app, "crew_rotation", json!({ "vessel": "A" }));
+    assert_eq!(seats["can_take_back"], Value::Null);
+    let id = rows(&seats, "seats")[0]["stays"][0]["stint_id"].clone();
+
+    let out = tool(&app, "crew_edit_rotation", json!({ "action": "update", "stint_id": id, "on": "2026-03-05", "due": "" }));
+    assert_eq!((&out["on"], &out["due"]), (&json!("2026-03-05"), &Value::Null));
+    let one = tool(&app, "crew_rotation", json!({ "stint_id": id }));
+    assert_eq!((&one["on"], &one["status"], &one["followed_by"]), (&json!("2026-03-05"), &json!("aboard"), &Value::Null));
+
+    person(&app, "다", "master");
+    tool(&app, "crew_edit_rotation", json!({ "action": "plan", "changes": [{ "vessel": "A", "rank": "master", "person": "다", "on": TODAY }] }));
+    allowed(&app, "crew_edit_rotation", json!({ "action": "change", "vessel": "A" }));
+    let after = tool(&app, "crew_rotation", json!({ "vessel": "A", "rank": "master" }));
+    assert_eq!((&after["seats"][0]["stays"][0]["person"], &after["can_take_back"]["date"]), (&json!("다"), &json!(TODAY)));
+    let card = allowed(&app, "crew_edit_rotation", json!({ "action": "take_back" }));
+    assert_eq!((&card["rows"][2]["value"], &card["rows"][3]["value"]), (&json!("가"), &json!("다")));
+    let back = tool(&app, "crew_rotation", json!({ "vessel": "A", "rank": "master" }));
+    assert_eq!((&back["seats"][0]["stays"][0]["person"], &back["can_take_back"]), (&json!("가"), &Value::Null));
+    let args = json!({ "action": "take_back" });
+    assert!(app.handle("tool_card", &json!({ "name": "crew_edit_rotation", "args": args, "lang": "ko" })).unwrap_err().1.contains("no change of crew"));
+}
+
+#[test]
+fn the_assistant_deletes_a_copy_and_a_photo() {
+    let app = at(TODAY);
+    let p = person(&app, "가", "master");
+    let png = b"\x89PNG\r\n\x1a\n0000";
+    let c = rows(&call(&app, "person", json!({ "id": p })), "certs")[0]["id"].clone();
+    saved(&app, "copy.add", json!({ "cert_id": c, "tokens": [send(&app, "a.png", png), send(&app, "b.png", png)] }));
+    saved(&app, "photo.set", json!({ "person_id": p, "token": send(&app, "me.png", png) }));
+
+    let copies = tool(&app, "crew_certificates", json!({ "id": c }))["copies"].clone();
+    assert_eq!((copies.as_array().unwrap().len(), &copies[0]["name"]), (2, &json!("a.png")));
+    let out = call(&app, "copy.export", json!({ "id": copies[0]["id"] }));
+    assert_eq!(std::fs::read(app.env().data.join(out["file"].as_str().unwrap())).unwrap(), png);
+    for outside in [false, true] {
+        assert!(tools::call(&app, "crew_document", &json!({ "kind": "copy" }), None, outside).is_err(), "a scan leaves the plugin only by the hand of the person");
+    }
+    let card = allowed(&app, "crew_edit_certificate", json!({ "action": "delete_copy", "copy_id": copies[0]["id"] }));
+    assert_eq!(card["rows"][0]["value"], "a.png");
+    assert_eq!(rows(&tool(&app, "crew_certificates", json!({ "id": c })), "copies").len(), 1);
+
+    assert_eq!(tool(&app, "crew_people", json!({ "person": p }))["photo"], true);
+    allowed(&app, "crew_edit_person", json!({ "action": "delete_photo", "person": p }));
+    assert_eq!(tool(&app, "crew_people", json!({ "person": p }))["photo"], false);
+}
+
+#[test]
+fn the_assistant_ticks_a_to_do_and_names_the_company() {
+    let app = sampled(TODAY);
+    let list = || tool(&app, "crew_todos", json!({}))["items"].clone();
+    let first = list()[0].clone();
+    assert!(first["done"] == false && first["to_do"].as_str().unwrap().len() > 5 && first["person"].is_string(), "{first}");
+    let find = || list().as_array().unwrap().iter().find(|i| i["key"] == first["key"]).unwrap()["done"].clone();
+    tool(&app, "crew_edit_todo", json!({ "action": "done", "key": first["key"] }));
+    assert_eq!(find(), true);
+    tool(&app, "crew_edit_todo", json!({ "action": "reopen", "key": first["key"] }));
+    assert_eq!(find(), false);
+
+    assert_eq!(tool(&app, "crew_overview", json!({}))["company"], "");
+    tool(&app, "crew_settings", json!({ "action": "save", "company": "Example Shipping" }));
+    assert_eq!(tool(&app, "crew_overview", json!({}))["company"], "Example Shipping");
+}
+
+#[test]
+fn the_assistant_corrects_a_paper_and_a_ship() {
+    let app = at(TODAY);
+    let p = person(&app, "가", "master");
+    let c = rows(&call(&app, "person", json!({ "id": p })), "certs")[0]["id"].clone();
+    tool(&app, "crew_edit_certificate", json!({ "action": "update", "changes": [{ "id": c, "number": "K-1", "expires": "" }] }));
+    let now = tool(&app, "crew_certificates", json!({ "id": c }));
+    assert_eq!((&now["number"], &now["expires"], &now["issued"]), (&json!("K-1"), &Value::Null, &json!("2025-01-01")));
+    allowed(&app, "crew_edit_certificate", json!({ "action": "delete", "id": c }));
+    assert!(tool_fault(&app, "crew_certificates", json!({ "id": c })).contains("already been deleted"));
+
+    let made = tool(&app, "crew_edit_vessel", json!({ "action": "add", "name": "A", "seats": { "ab": 3 } }));
+    tool(&app, "crew_edit_vessel", json!({ "action": "update", "vessel": "A", "name": "B" }));
+    let ships = tool(&app, "crew_vessels", json!({}));
+    assert_eq!((&ships["vessels"][0]["id"], &ships["vessels"][0]["name"], &ships["vessels"][0]["seats"]["ab"]), (&made["id"], &json!("B"), &json!(3)));
+    allowed(&app, "crew_edit_vessel", json!({ "action": "delete", "vessel": "B" }));
+    assert!(rows(&tool(&app, "crew_vessels", json!({})), "vessels").is_empty());
+}
+
+/// Some assistants send every argument there is, with null for those they do not mean.
+#[test]
+fn an_argument_that_is_null_was_not_given() {
+    let app = at(TODAY);
+    let p = person(&app, "가", "master");
+    saved(&app, "person.save", json!({ "id": p, "note": "메모", "born": "1980-01-02" }));
+    tool(&app, "crew_edit_person", json!({ "action": "update", "person": p, "phone": "1", "note": null, "born": null }));
+    let one = tool(&app, "crew_people", json!({ "person": p }));
+    assert_eq!((&one["phone"], &one["note"], &one["born"]), (&json!("1"), &json!("메모"), &json!("1980-01-02")));
+
+    let before = rows(&one, "certs")[0].clone();
+    assert!(before["expires"].is_string());
+    tool(&app, "crew_edit_certificate", json!({ "action": "update", "changes": [{ "id": before["id"], "number": "K-1", "expires": null }] }));
+    let now = tool(&app, "crew_certificates", json!({ "id": before["id"] }));
+    assert_eq!((&now["number"], &now["expires"]), (&json!("K-1"), &before["expires"]));
+}
+
+/// The tools name the built-in kinds in English, the screen in its own language.
+#[test]
+fn a_built_in_kind_keeps_its_name_and_is_not_added_twice() {
+    let app = at(TODAY);
+    let edit = |args: Value| tool(&app, "crew_edit_certificate_type", args);
+    let name = |key: &str| rows(&call(&app, "state", json!({})), "types").iter().find(|t| t["key"] == key).unwrap()["name"].clone();
+    for taken in ["Passport", "passport", "여권", "パスポート"] {
+        assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "add", "name": taken })).contains("already in use"), "{taken}");
+    }
+    assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "update", "type": "Medical", "name": "Passport" })).contains("already in use"));
+    edit(json!({ "action": "update", "type": "passport", "name": "Passport", "needed": "officers" }));
+    assert_eq!(name("passport"), "여권");
+
+    edit(json!({ "action": "update", "type": "Passport", "name": "여권 원본" }));
+    assert_eq!(name("passport"), "여권 원본");
+    edit(json!({ "action": "update", "type": "여권 원본", "name": "Passport" }));
+    assert_eq!(name("passport"), "Passport");
+    edit(json!({ "action": "add", "name": "crane" }));
+    assert_eq!(edit(json!({ "action": "update", "type": "crane", "name": "Crane" }))["name"], "Crane");
+}
+
+#[test]
+fn a_sheet_takes_only_what_narrows_it() {
+    let app = sampled(TODAY);
+    for args in [
+        json!({ "kind": "people", "vessel": 1 }),
+        json!({ "kind": "people", "filters": { "state": "past" } }),
+        json!({ "kind": "board", "filters": { "nation": "KR" } }),
+    ] {
+        assert!(tool_fault(&app, "crew_document", args.clone()).contains("takes no"), "{args}");
+    }
+    for args in [
+        json!({ "kind": "people", "rank": "master", "filters": { "q": "P0" } }),
+        json!({ "kind": "board", "filters": { "vessel": 1, "rank": "ab" } }),
+        json!({ "kind": "certificates", "vessel": 1, "filters": { "within": "3", "class": "officer" } }),
+    ] {
+        tool(&app, "crew_document", args);
+    }
+}
+
+#[test]
+fn a_list_that_is_cut_says_how_long_it_is() {
+    let app = at(TODAY);
+    person(&app, "가", "ab");
+    let c = app.db().unwrap();
+    for i in 0..230 {
+        c.execute("INSERT INTO people (code, name, rank) VALUES (?1, ?1, 'ab')", [format!("Q{i:05}")]).unwrap();
+        let p = c.last_insert_rowid();
+        c.execute("INSERT INTO certs (person_id, type_id, expires) SELECT ?1, id, '2026-07-10' FROM cert_types WHERE key = 'passport'", [p]).unwrap();
+        c.execute("INSERT INTO stints (person_id, person_name, person_code, vessel_name, rank, seat, on_date, off_date, status) VALUES (?1, 'x', 'x', '없는 배', 'ab', 1, '2026-01-01', '2026-02-01', 'done')", [p]).unwrap();
+    }
+    let gone = tool(&app, "crew_rotation", json!({ "from": "2026-01-01" }));
+    assert_eq!((rows(&gone, "seats_gone").len(), &gone["total_seats_gone"]), (200, &json!(230)));
+    let out = tools::call(&app, "crew_todos", &json!({}), None, false).unwrap();
+    assert_eq!((rows(&out["result"], "items").len(), &out["result"]["total"]), (200, &json!(230)));
+    assert!(out["summary"].as_str().unwrap().starts_with("230 "), "{}", out["summary"]);
+}
+
+#[test]
+fn the_rotation_tool_keeps_the_past_of_what_was_deleted() {
+    let app = at(TODAY);
+    let (v, w) = (ship(&app, "A"), ship(&app, "B"));
+    for (name, ship, seat) in [("가", v, 1), ("나", w, 2)] {
+        let id = aboard(&app, person(&app, name, "ab"), ship, "ab", seat, "2026-03-01", None);
+        let rev = stint(&app, id)["rev"].clone();
+        saved(&app, "stint.off", json!({ "id": id, "rev": rev, "date": "2026-06-01" }));
+    }
+    allowed(&app, "crew_edit_vessel", json!({ "action": "delete", "vessel": "A" }));
+    tool(&app, "crew_edit_vessel", json!({ "action": "update", "vessel": "B", "seats": { "ab": 1 } }));
+
+    let gone = tool(&app, "crew_rotation", json!({ "from": "2026-01-01" }));
+    let found: Vec<_> = rows(&gone, "seats_gone").iter().map(|s| (s["person"].as_str().unwrap(), s["vessel"].as_str().unwrap(), s["left_on"].as_str().unwrap())).collect();
+    assert_eq!(found, [("가", "A", "2026-06-01"), ("나", "B", "2026-06-01")]);
+    assert!(rows(&tool(&app, "crew_rotation", json!({})), "seats_gone").is_empty());
+    assert_eq!(rows(&tool(&app, "crew_rotation", json!({ "vessel": "B", "to": TODAY })), "seats_gone").len(), 1);
 }
 
 #[test]
@@ -1107,37 +1362,37 @@ fn tools_read_and_write_what_the_screen_does() {
     assert_eq!((&one["code"], &one["mobile"]), (&json!("P000001"), &json!("")));
     assert_eq!(tool(&app, "crew_candidates", json!({ "vessel": 1, "rank": "officer2", "on": "2026-07-25" }))["total"], 2);
 
-    let code = tool(&app, "crew_save_person", json!({ "name": "홍가나", "rank": "officer3", "nationality": "Philippines" }))["code"].clone();
+    let code = tool(&app, "crew_edit_person", json!({ "action": "add", "name": "홍가나", "rank": "officer3", "nationality": "Philippines" }))["code"].clone();
     assert_eq!(tool(&app, "crew_people", json!({ "person": code }))["nationality"], "PH");
-    assert!(tool_fault(&app, "crew_save_person", json!({ "name": "이름만" })).starts_with("rank: "));
+    assert!(tool_fault(&app, "crew_edit_person", json!({ "action": "add", "name": "이름만" })).contains("needs `rank`"));
     let paper = |expires: &str| {
-        tool(&app, "crew_save_certificates", json!({ "certificates": [{ "person": code, "type": "Passport", "expires": expires }] }))["saved"][0]["how"].clone()
+        tool(&app, "crew_edit_certificate", json!({ "action": "add", "certificates": [{ "person": code, "type": "Passport", "expires": expires }] }))["saved"][0]["how"].clone()
     };
     assert_eq!([paper("2027-01-01"), paper("2027-01-01"), paper("2032-01-01")], ["added", "there already", "renewed"]);
     let two =
-        json!({ "certificates": [{ "person": code, "type": "medical", "expires": "2030-01-01" }, { "person": "없는 사람", "type": "medical" }] });
-    tool_fault(&app, "crew_save_certificates", two);
+        json!({ "action": "add", "certificates": [{ "person": code, "type": "medical", "expires": "2030-01-01" }, { "person": "없는 사람", "type": "medical" }] });
+    tool_fault(&app, "crew_edit_certificate", two);
     assert_eq!(tool(&app, "crew_certificates", json!({ "q": code }))["total"], 1, "all or none");
-    assert!(tool_fault(&app, "crew_save_certificates", json!({ "certificates": [{ "person": code, "type": "Forklift" }] })).contains("Forklift"));
+    assert!(tool_fault(&app, "crew_edit_certificate", json!({ "action": "add", "certificates": [{ "person": code, "type": "Forklift" }] })).contains("Forklift"));
 
-    let plan = tool(&app, "crew_plan", json!({ "plan": true }));
+    let plan = tool(&app, "crew_suggest_plan", json!({}));
     assert_eq!((&plan["saved"], &call(&app, "carry.list", json!({}))["groups"][0]["n"]), (&json!(false), &json!(2)));
     let made = tool(
         &app,
-        "crew_plan",
-        json!({ "changes": [{ "vessel": "예시 2호", "rank": "officer3", "leaves": "2026-08-17", "person": code, "on": "2026-08-17", "due": "2027-02-01" }] }),
+        "crew_edit_rotation",
+        json!({ "action": "plan", "changes": [{ "vessel": "예시 2호", "rank": "officer3", "leaves": "2026-08-17", "person": code, "on": "2026-08-17", "due": "2027-02-01" }] }),
     );
     assert!(rows(&made, "warnings").len() >= 3, "{made}");
     let row = rows(&call(&app, "board", json!({ "vessel": 2, "rank": "officer3" })), "rows")[0].clone();
     assert_eq!((&row["next"]["code"], &row["next"]["on"]), (&code, &json!("2026-08-17")));
-    tool(&app, "crew_plan", json!({ "changes": [{ "vessel": 2, "rank": "officer3", "on": "2026-08-20" }] }));
+    tool(&app, "crew_edit_rotation", json!({ "action": "plan", "changes": [{ "vessel": 2, "rank": "officer3", "on": "2026-08-20" }] }));
     assert_eq!(call(&app, "board", json!({ "vessel": 2, "rank": "officer3" }))["rows"][0]["next"]["due"], "2027-02-01", "what is left out stays");
 
     let out = tools::call(&app, "crew_document", &json!({ "kind": "notice", "vessel": "예시 1호" }), None, false).unwrap();
     assert!(app.env().data.join(out["files"][0].as_str().unwrap()).is_file());
     let out = tools::call(&app, "crew_document", &json!({ "kind": "certificates", "filters": { "type": "Passport" } }), None, true).unwrap();
     assert!(out["files"].is_null() && std::path::Path::new(out["result"]["paths"][0].as_str().unwrap()).is_absolute());
-    assert!(!tool(&app, "crew_save_vessel", json!({ "vessel": 1, "seats": { "ab": 4 } }))["seats"].is_null());
+    assert!(!tool(&app, "crew_edit_vessel", json!({ "action": "update", "vessel": 1, "seats": { "ab": 4 } }))["seats"].is_null());
     assert!(tool_fault(&app, "crew_nothing", json!({})).contains("unknown tool"));
 }
 
@@ -1145,8 +1400,8 @@ fn tools_read_and_write_what_the_screen_does() {
 fn a_card_holds_only_while_nothing_changed() {
     let app = sampled(TODAY);
     let args = json!({ "action": "change", "vessel": "예시 1호" });
-    let card = |args: &Value| app.handle("tool_card", &json!({ "name": "crew_carry_out", "args": args, "lang": "ko" })).unwrap();
-    let run = |stamp: Value| app.handle("tool", &json!({ "name": "crew_carry_out", "args": args, "stamp": stamp }));
+    let card = |args: &Value| app.handle("tool_card", &json!({ "name": "crew_edit_rotation", "args": args, "lang": "ko" })).unwrap();
+    let run = |stamp: Value| app.handle("tool", &json!({ "name": "crew_edit_rotation", "args": args, "stamp": stamp }));
     let first = card(&args);
     assert_eq!((&first["title"], &first["rows"][0]), (&json!("교대 하기"), &json!({ "label": "배", "value": "예시 1호" })));
     assert_eq!(call(&app, "carry.list", json!({}))["groups"][0]["n"], 2, "the card does nothing");
@@ -1158,15 +1413,15 @@ fn a_card_holds_only_while_nothing_changed() {
     assert!(run(first["stamp"].clone()).unwrap_err().1.contains("changed after"));
     run(card(&args)["stamp"].clone()).unwrap();
     assert!(rows(&call(&app, "carry.list", json!({})), "groups").is_empty());
-    assert!(tools::call(&app, "crew_carry_out", &args, None, true).unwrap_err().1.contains("inside the app"));
+    assert!(tools::call(&app, "crew_edit_rotation", &args, None, true).unwrap_err().1.contains("inside the app"));
     // What cannot be done gets no card.
-    let used = json!({ "name": "crew_remove", "args": { "kind": "vessel", "vessel": 1 }, "lang": "ko" });
+    let used = json!({ "name": "crew_edit_vessel", "args": { "action": "delete", "vessel": 1 }, "lang": "ko" });
     assert!(app.handle("tool_card", &used).is_err());
     let idle = rows(&call(&app, "people", json!({ "status": "idle" })), "rows")[0].clone();
-    let args = json!({ "kind": "person", "person": idle["code"] });
-    let card = app.handle("tool_card", &json!({ "name": "crew_remove", "args": args, "lang": "ko" })).unwrap();
+    let args = json!({ "action": "delete", "person": idle["code"] });
+    let card = app.handle("tool_card", &json!({ "name": "crew_edit_person", "args": args, "lang": "ko" })).unwrap();
     assert!(call(&app, "person", json!({ "id": idle["id"] })).is_object());
-    app.handle("tool", &json!({ "name": "crew_remove", "args": args, "stamp": card["stamp"] })).unwrap();
+    app.handle("tool", &json!({ "name": "crew_edit_person", "args": args, "stamp": card["stamp"] })).unwrap();
     assert_eq!(fault(&app, "person", json!({ "id": idle["id"] })), "error.gone");
 }
 
@@ -1176,7 +1431,7 @@ fn the_server_outside_lists_and_calls() {
     let ask = |method: &str, params: Value| {
         server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).unwrap()["result"].clone()
     };
-    assert_eq!(ask("tools/list", json!({}))["tools"].as_array().unwrap().len(), 12);
+    assert_eq!(ask("tools/list", json!({}))["tools"].as_array().unwrap().len(), 18);
     let out = ask("tools/call", json!({ "name": "crew_sample", "arguments": { "action": "clear" } }));
     assert_eq!(out["isError"], true);
     let out = ask("tools/call", json!({ "name": "crew_overview", "arguments": {} }));
@@ -1268,7 +1523,7 @@ fn somebody_of_the_rank_who_lacks_papers_is_shown_but_not_planned() {
     let item = rows(&plan, "groups").iter().flat_map(|g| rows(g, "items")).find(|i| i["rank"] == "officer1").unwrap();
     assert!(item["person_id"].is_null());
     assert_eq!((&item["options"][0]["level"], &item["options"][0]["lacks"]), (&json!("bad"), &json!(["여권", "선원수첩", "신체검사", "근로계약"])));
-    let said = tool(&app, "crew_plan", json!({ "plan": true, "days": 30 })).to_string();
+    let said = tool(&app, "crew_suggest_plan", json!({ "days": 30 })).to_string();
     assert!(said.contains("Passport") && said.contains("P000002"), "{said}");
     // The model is not offered them, and what it says of them is not taken.
     let asked = answers(&app, |p| {
@@ -1322,23 +1577,23 @@ fn common_english_names_are_the_kinds_that_are_there() {
 #[test]
 fn the_assistant_looks_after_the_kinds_of_paper() {
     let app = sampled(TODAY);
-    let list = || tool(&app, "crew_certificates", json!({ "types": true }))["types"].clone();
+    let list = || tool(&app, "crew_certificate_types", json!({}))["types"].clone();
     let find = |name: &str| list().as_array().unwrap().iter().find(|t| t["name"] == name).cloned();
     assert_eq!(find("Passport").unwrap()["used"], true);
-    tool(&app, "crew_save_type", json!({ "name": "Forklift", "kind": "training", "needed": "officers" }));
+    tool(&app, "crew_edit_certificate_type", json!({ "action": "add", "name": "Forklift", "kind": "training", "needed": "officers" }));
     let made = find("Forklift").unwrap();
     assert_eq!((&made["kind"], &made["needed"], &made["used"]), (&json!("training"), &json!("officers"), &json!(false)));
-    tool(&app, "crew_save_type", json!({ "type": "Forklift", "name": "Crane", "needed": "none" }));
+    tool(&app, "crew_edit_certificate_type", json!({ "action": "update", "type": "Forklift", "name": "Crane", "needed": "none" }));
     let now = find("Crane").unwrap();
     assert_eq!((&now["id"], &now["kind"], &now["needed"]), (&made["id"], &json!("training"), &json!("none")));
-    assert!(tool_fault(&app, "crew_save_type", json!({ "type": "Unknown", "needed": "all" })).contains("Crane"));
-    assert!(tool_fault(&app, "crew_save_type", json!({ "name": "Crane" })).starts_with("name: "));
-    let card = |name: &str| app.handle("tool_card", &json!({ "name": "crew_remove", "args": { "kind": "type", "type": name }, "lang": "ko" }));
+    assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "update", "type": "Unknown", "needed": "all" })).contains("Crane"));
+    assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "add", "name": "Crane" })).starts_with("name: "));
+    let card = |name: &str| app.handle("tool_card", &json!({ "name": "crew_edit_certificate_type", "args": { "action": "delete", "type": name }, "lang": "ko" }));
     assert!(card("Passport").is_err(), "in use");
     let shown = card("Crane").unwrap();
     assert_eq!((&shown["title"], &shown["rows"][0]["value"]), (&json!("자격이름 지우기"), &json!("Crane")));
     assert!(find("Crane").is_some());
-    app.handle("tool", &json!({ "name": "crew_remove", "args": { "kind": "type", "type": "Crane" }, "stamp": shown["stamp"] })).unwrap();
+    app.handle("tool", &json!({ "name": "crew_edit_certificate_type", "args": { "action": "delete", "type": "Crane" }, "stamp": shown["stamp"] })).unwrap();
     assert!(find("Crane").is_none());
 }
 
@@ -1388,8 +1643,8 @@ fn the_assistant_moves_the_day_and_who_follows() {
     let n = next(&app, a, q, "2027-02-01", Some("2027-08-01"));
     tool(
         &app,
-        "crew_plan",
-        json!({ "changes": [{ "vessel": v, "rank": "master", "leaves": "2027-02-10", "move_next": true, "due": "2027-08-10" }] }),
+        "crew_edit_rotation",
+        json!({ "action": "plan", "changes": [{ "vessel": v, "rank": "master", "leaves": "2027-02-10", "move_next": true, "due": "2027-08-10" }] }),
     );
     assert_eq!(
         (&stint(&app, a)["due"], &stint(&app, n)["on"], &stint(&app, n)["due"]),
@@ -1442,7 +1697,7 @@ fn the_assistant_does_not_put_an_old_paper_on_top() {
     let put = |more: Value| {
         let mut c = json!({ "person": p["code"], "type": "Passport", "expires": "2024-01-01" });
         c.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-        tool(&app, "crew_save_certificates", json!({ "certificates": [c] }))["saved"][0].clone()
+        tool(&app, "crew_edit_certificate", json!({ "action": "add", "certificates": [c] }))["saved"][0].clone()
     };
     let total = || call(&app, "certs", json!({ "type": type_id(&app, "passport") }))["total"].clone();
     let said = put(json!({}));
@@ -1552,7 +1807,7 @@ fn a_paper_with_another_number_can_go_in_beside() {
     let put = |more: Value| {
         let mut c = json!({ "person": p["code"], "type": "Visa", "expires": "2028-01-01", "number": "C3" });
         c.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-        tool(&app, "crew_save_certificates", json!({ "certificates": [c] }))["saved"][0].clone()
+        tool(&app, "crew_edit_certificate", json!({ "action": "add", "certificates": [c] }))["saved"][0].clone()
     };
     let total = || call(&app, "certs", json!({ "type": visa }))["total"].clone();
     let said = put(json!({}));
@@ -1651,8 +1906,8 @@ fn a_renewed_paper_of_the_sample_is_the_users_own() {
     let code = call(&app, "person", json!({ "id": two["person_id"] }))["code"].clone();
     let said = tool(
         &app,
-        "crew_save_certificates",
-        json!({ "certificates": [{ "person": code, "type": "Passport", "expires": "2041-07-02", "number": "MINE2" }] }),
+        "crew_edit_certificate",
+        json!({ "action": "add", "certificates": [{ "person": code, "type": "Passport", "expires": "2041-07-02", "number": "MINE2" }] }),
     );
     assert_eq!(said["saved"][0]["how"], "renewed", "{said}");
     let mine = || {

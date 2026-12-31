@@ -685,7 +685,7 @@ pub fn chart(x: &Cx, args: &Value) -> Rpc {
 
 // ---------- what is behind ----------
 /// The latest change of crew that can still be taken back.
-fn last_carry(x: &Cx) -> Rpc {
+pub fn last_carry(x: &Cx) -> Rpc {
     let found = all(
         x.c,
         "SELECT m.batch, MAX(m.date), MIN(s.vessel_name), SUM(m.kind = 'on') FROM moves m JOIN stints s ON s.id = m.stint_id WHERE m.batch LIKE ?1 GROUP BY m.batch ORDER BY MAX(m.id) DESC LIMIT 20",

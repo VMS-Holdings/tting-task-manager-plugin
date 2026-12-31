@@ -320,11 +320,11 @@ fn tools_do_what_the_screens_do() {
     let tool = |name: &str, args: Value| -> Out<Value> { tools::call(&app, name, &args, None, false) };
     let list = tool("feature_requests_list", json!({ "sort": "revenue", "limit": 2 })).unwrap();
     assert_eq!((&list["result"]["total"], &list["result"]["rows"][0]["revenue"], &list["result"]["currency"]), (&json!(5), &json!(3_200_000), &json!("KRW")));
-    tool("feature_requests_read_text", json!({ "text": text })).unwrap();
+    tool("edit_feature_request_text", json!({ "action": "add", "text": text })).unwrap();
     settled(&app);
     let inbox = tool("feature_requests_inbox", json!({})).unwrap();
     assert_eq!((inbox["result"]["rows"].as_array().unwrap().len(), &inbox["result"]["latest_text"]["state"]), (3, &json!("done")));
-    assert!(tool("feature_requests_read_text", json!({ "text": text })).unwrap()["summary"].as_str().unwrap().contains("again"));
+    assert!(tool("edit_feature_request_text", json!({ "action": "add", "text": text })).unwrap()["summary"].as_str().unwrap().contains("again"));
     assert!(tool("feature_requests_get", json!({ "id": 999 })).unwrap_err().1.contains("feature_requests_list"));
     assert!(tool("edit_feature_request", json!({ "action": "update", "id": 1, "save": true })).unwrap_err().1.contains("does not take"));
 
@@ -337,8 +337,8 @@ fn tools_do_what_the_screens_do() {
     assert!(tools::call(&app, "edit_feature_request", &args, card.get("stamp"), false).is_err());
     for (tool, args) in [
         ("edit_feature_request", json!({ "action": "delete", "id": into })),
-        ("edit_feature_request", json!({ "action": "delete_evidence", "evidence_id": 1 })),
-        ("edit_feature_request_inbox", json!({ "action": "delete_text", "text_id": 1 })),
+        ("edit_feature_request_evidence", json!({ "action": "delete", "evidence_id": 1 })),
+        ("edit_feature_request_text", json!({ "action": "delete", "text_id": 1 })),
         ("feature_requests_samples", json!({ "action": "remove" })),
     ] {
         let card = tools::card(&app, tool, &args, "fr").unwrap();
@@ -356,7 +356,9 @@ fn outside_the_app_there_is_neither_model_nor_card() {
     let (app, _) = with_samples();
     let list = mcp::handle(&app, &json!({ "id": 1, "method": "tools/list" })).unwrap();
     let all = list["result"]["tools"].as_array().unwrap();
-    assert!(all.iter().all(|t| t["ask"].is_null() && t["name"] != "feature_requests_read_text"));
+    assert!(all.iter().all(|t| t["ask"].is_null() && t["covers"].is_null() && t["name"] != "edit_feature_request_text"));
+    let actions = |name: &str| all.iter().find(|t| t["name"] == name).unwrap()["inputSchema"]["properties"]["action"]["enum"].clone();
+    assert_eq!((actions("edit_feature_request"), actions("edit_feature_request_evidence")), (json!(["create", "update", "save_summary"]), json!(["add", "update", "move"])));
     let ask = |args: Value| mcp::handle(&app, &json!({ "id": 2, "method": "tools/call", "params": args })).unwrap()["result"].clone();
     assert_eq!(ask(json!({ "name": "feature_requests_samples", "arguments": { "action": "remove" } }))["isError"], true);
     assert!(ask(json!({ "name": "feature_requests_list", "arguments": {} }))["content"][1]["text"].as_str().unwrap().contains("엑셀"));
@@ -423,4 +425,89 @@ fn an_approval_is_undone_after_its_request_was_merged() {
     call(&app, "requests.merge", json!({ "into": into, "from": made }));
     call(&app, "inbox.undo", json!({ "ids": [card] }));
     assert_eq!(call(&app, "inbox.list", json!({}))[0]["title"], "사진");
+}
+
+#[test]
+fn every_method_and_every_table_has_its_tool() {
+    let said = tools::contract();
+    let list = said["tools"].as_array().unwrap();
+    let covered: Vec<&str> = list.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    let all: Vec<String> = crate::app::METHODS.iter().flat_map(|(s, m)| m.iter().map(move |m| format!("{s}.{m}"))).collect();
+    for m in &all {
+        assert!(covered.contains(&m.as_str()) != said["left_out"][m].is_string(), "{m} belongs either to a tool or to `left_out`");
+    }
+    assert!(covered.iter().all(|m| all.iter().any(|x| x == m)));
+    assert_eq!(said["asks"], json!(["companies.remove", "inbox.remove_text", "requests.merge", "requests.remove", "requests.remove_evidence", "samples.remove"]));
+
+    let c = App::test().db().unwrap();
+    let tables = crate::db::all(&c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    let data = said["data"].as_object().unwrap();
+    assert!(tables.len() == data.len() && tables.iter().all(|t| data.contains_key(t)), "{tables:?}");
+    let reads = |name: &Value| list.iter().find(|t| t["name"] == *name).unwrap_or_else(|| panic!("no tool {name}"))["annotations"]["readOnlyHint"] == true;
+    for (table, t) in data {
+        let (r, w) = (t["reads"].as_array().unwrap(), t["changes"].as_array().unwrap());
+        assert!(r.iter().all(reads) && !w.iter().any(reads), "{table}");
+        assert!(!(r.is_empty() || w.is_empty()) || t["why"] != "", "{table}");
+    }
+}
+
+#[test]
+fn evidence_and_companies_have_tools_of_their_own() {
+    let (app, _) = with_samples();
+    let tool = |name: &str, args: Value| -> Out<Value> { tools::call(&app, name, &args, None, false).map(|v| v["result"].clone()) };
+    let excel = id_of(&app, "목록을 엑셀로 내보내기");
+    let evidence = || tool("feature_requests_get", json!({ "id": excel })).unwrap()["evidence"].clone();
+    tool("edit_feature_request_evidence", json!({ "action": "add", "request_id": excel, "quote": "표로 받고 싶어요", "person": "나래", "company": "새벽상사" })).unwrap();
+    let new = evidence().as_array().unwrap().iter().find(|e| e["quote"] == "표로 받고 싶어요").unwrap()["id"].clone();
+    tool("edit_feature_request_evidence", json!({ "action": "update", "evidence_id": new, "priority": "must" })).unwrap();
+    assert!(evidence().as_array().unwrap().iter().any(|e| e["id"] == new && e["priority"] == "must" && e["person"] == "나래"));
+    assert!(tool("edit_feature_request_evidence", json!({ "action": "update", "evidence_id": new, "id": 1 })).unwrap_err().1.contains("does not take `id`"));
+    assert!(tool("edit_feature_request", json!({ "action": "delete_evidence", "evidence_id": new })).unwrap_err().1.contains("must be one of"));
+
+    let firm = tool("feature_requests_companies", json!({})).unwrap()["rows"].as_array().unwrap().iter().find(|c| c["name"] == "새벽상사").unwrap()["id"].clone();
+    let one = tool("feature_requests_companies", json!({ "id": firm })).unwrap();
+    assert_eq!((&one["requests"][0]["id"], &one["currency"]), (&json!(excel), &json!("KRW")));
+    assert!(tool("feature_requests_companies", json!({ "id": 999 })).unwrap_err().1.contains("feature_requests_companies"));
+    assert!(tool("feature_requests_companies", json!({ "name": "새벽상사" })).unwrap_err().1.contains("does not take `name`"));
+
+    assert!(tool("edit_feature_request", json!({ "action": "save_summary", "id": excel })).unwrap_err().1.contains("no summary yet"));
+    answers(&app, |_| Ok(json!({ "problem": "표로 못 받아요.", "splits": [], "questions": ["얼마나 자주 쓰나요?"] })));
+    tool("edit_feature_request", json!({ "action": "summarize", "id": excel })).unwrap();
+    tool("edit_feature_request", json!({ "action": "save_summary", "id": excel })).unwrap();
+    assert!(tool("feature_requests_get", json!({ "id": excel })).unwrap()["body"].as_str().unwrap().ends_with("- 얼마나 자주 쓰나요?"));
+}
+
+#[test]
+fn a_file_is_read_by_the_names_of_its_columns() {
+    let app = App::test();
+    let tool = |args: Value| -> Out<Value> { tools::call(&app, "edit_feature_request_text", &args, None, false).map(|v| v["result"].clone()) };
+    let texts = |args: Value| -> Out<Value> { tools::call(&app, "feature_requests_texts", &args, None, false).map(|v| v["result"].clone()) };
+    answers(&app, |_| Ok(json!({ "requests": [found("", "사진 붙이기", json!([{ "quote": "사진을 붙이고 싶어요", "person": "", "company": "", "priority": "", "row": 1 }]))] })));
+    let csv = "하나,둘,셋\n고래물류,유나,사진을 붙이고 싶어요\n종이배건설,태오,사진을 붙이고 싶어요";
+    assert!(tool(json!({ "action": "add", "csv": csv, "columns": { "body": "넷" } })).unwrap_err().1.contains("하나, 둘, 셋"));
+    assert!(tool(json!({ "action": "add", "csv": csv, "person": "유나" })).unwrap_err().1.contains("`person` goes with `text`"));
+    let v = tool(json!({ "action": "add", "csv": csv, "columns": { "body": "셋", "person": "둘", "company": "하나" } })).unwrap();
+    assert_eq!((&v["started"], &v["columns"]), (&json!(true), &json!({ "body": "셋", "person": "둘", "company": "하나" })));
+    settled(&app);
+
+    let all = texts(json!({})).unwrap();
+    let id = all["rows"][0]["id"].clone();
+    let whole = texts(json!({ "id": id })).unwrap();
+    assert_eq!((whole["rows"].as_array().unwrap().len(), &whole["rows"][1]["person"], &whole["next_row"]), (2, &json!("태오"), &Value::Null));
+    assert_eq!(texts(json!({ "id": id, "from_row": 2 })).unwrap()["rows"].as_array().unwrap().len(), 1);
+    assert!(texts(json!({ "id": 999 })).unwrap_err().1.contains("feature_requests_texts"));
+
+    let card = call(&app, "inbox.list", json!({}))[0]["id"].clone();
+    tools::call(&app, "edit_feature_request_inbox", &json!({ "action": "as_new", "ids": [card], "description": "길게 쓴 설명" }), None, false).unwrap();
+    assert_eq!(call(&app, "inbox.list", json!({}))[0]["body"], "길게 쓴 설명");
+}
+
+#[test]
+fn a_widget_hears_of_what_it_shows() {
+    let (app, _) = with_samples();
+    let rev = || call(&app, "base.rev", json!({}));
+    let was = rev();
+    assert_eq!(rev(), was);
+    call(&app, "requests.add_evidence", json!({ "id": id_of(&app, "어두운 화면"), "quote": "눈이 부셔요", "person": "나래" }));
+    assert_ne!(rev(), was);
 }

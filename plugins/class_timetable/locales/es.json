@@ -327,7 +327,8 @@
     "weight": "Escribe un peso de 0 a 100",
     "period": "Un bloque puede durar de 30 a 180 minutos",
     "kind": "Elige un tipo",
-    "color": "Elige un color"
+    "color": "Elige un color",
+    "course": "La asignatura elegida se ha eliminado. Elige de nuevo"
   },
   "card": {
     "undo": "Deshacer lo añadido",

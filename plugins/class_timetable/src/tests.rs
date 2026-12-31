@@ -432,7 +432,7 @@ fn a_semester_goes_with_all_it_holds() {
     assert_eq!(state(&app)["semester"]["id"], second);
     assert_eq!(state(&app)["courses"], json!([]));
     // An item cannot point into another semester.
-    assert_eq!(try_call(&app, "item.create", json!({ "items": [{ "title": "x", "course": c }] })).unwrap_err(), "error.gone");
+    assert_eq!(call(&app, "item.create", json!({ "items": [{ "title": "x", "course": c }] }))["wrong"][0]["key"], "bad.course");
     let listed = state(&app);
     let one = find(&listed["semesters"], "id", first.clone());
     assert_eq!((&one["courses"], &one["items"]), (&json!(1), &json!(1)));

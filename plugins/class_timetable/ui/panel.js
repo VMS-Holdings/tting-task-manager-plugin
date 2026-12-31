@@ -79,7 +79,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && P && !composing(e
 async function sendForm({ create, update, wrap = (x) => x }) {
   const panel = P, { id, argsOf } = P.form
   for (let tries = 0; tries < 3; tries++) {
-    const args = argsOf(P.state), was = argsOf(P.base)
+    const sent = structuredClone(P.state), args = argsOf(sent), was = argsOf(P.base)
     const changed = Object.keys(args).filter((k) => !same(args[k], was[k]))
     const some = (from, keys) => Object.fromEntries(keys.map((k) => [k, from[k]]))
     const fresh = !id || P.gone
@@ -96,7 +96,7 @@ async function sendForm({ create, update, wrap = (x) => x }) {
     if (P !== panel) return r.wrong || r.moved ? null : r
     if (r.wrong) return showWrong(r.wrong), null
     if (!r.moved) {
-      Object.assign(P, { base: structuredClone(P.state), both: [], force: [] })
+      Object.assign(P, { base: sent, both: [], force: [] })
       return r
     }
     await load()
@@ -121,7 +121,7 @@ function rebase(now) {
     if (same(state[k], base[k])) { state[k] = structuredClone(next[k]); continue }
     if (same(next[k], base[k])) continue
     const [value, clash] = form.merge?.[k]?.(base[k], state[k], next[k]) ?? [state[k], !same(next[k], state[k])]
-    state[k] = value
+    state[k] = structuredClone(value)
     if (clash) both.add(k)
   }
   P.base = next
@@ -149,5 +149,6 @@ function keepPanel(told) {
   }
   if (!now) P.gone = true
   else if (f?.id) rebase(now)
-  if (P.state?.course && !courseIn(S, Number(P.state.course))) P.state.course = ''
+  // Its course stays chosen until the person takes another one or none: emptied, it would be saved without one.
+  if (P.state?.course && !courseIn(S, Number(P.state.course))) P.bad.course = { key: 'bad.course', vars: {} }
 }

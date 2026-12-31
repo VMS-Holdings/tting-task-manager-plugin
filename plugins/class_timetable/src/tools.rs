@@ -42,6 +42,7 @@ fn plain_wrong(w: &Value) -> String {
         "bad.weight" => "`weight` must be 0 to 100".into(),
         "bad.period" => "`period_minutes` must be 30 to 180".into(),
         "bad.kind" => "`kind` must be task, exam or prep".into(),
+        "bad.course" => "`course` is not there, or belongs to another semester: courses are in class_timetable_courses".into(),
         _ => format!("`color` must be one of: {}", COLORS.join(", ")),
     };
     let mut place = String::new();

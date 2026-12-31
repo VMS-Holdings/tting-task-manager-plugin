@@ -327,7 +327,8 @@
     "weight": "Use um peso de 0 a 100",
     "period": "A aula deve ter de 30 a 180 minutos",
     "kind": "Escolha o tipo",
-    "color": "Escolha a cor"
+    "color": "Escolha a cor",
+    "course": "A disciplina escolhida foi excluída. Escolha de novo"
   },
   "card": {
     "undo": "Desfazer o que foi adicionado",

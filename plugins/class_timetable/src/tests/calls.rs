@@ -219,3 +219,25 @@ fn what_is_new_goes_into_the_semester_the_person_saw() {
     call(&app, "semester.delete", json!({ "id": seen }));
     assert_eq!(try_call(&app, "course.create", json!({ "semester": seen, "name": "없는 학기" })).unwrap_err(), "error.gone");
 }
+
+#[test]
+fn a_course_that_is_gone_is_told_at_its_field() {
+    let app = spring("2027-03-10 09:00:00");
+    let (math, club) = (course(&app, "모의 수학", &[]), course(&app, "동아리", &[]));
+    let one = item(&app, json!({ "title": "과제", "course": math }));
+    let line = "중간고사 4월 21일, 기말고사 6월 9일";
+    let v = read(&app, line, json!({ "courses": [], "items": [said(json!({ "month": 4, "day": 21, "quote": "중간고사 4월 21일" })), said(json!({ "title": "기말고사", "month": 6, "day": 9, "quote": "기말고사 6월 9일" }))] }));
+    call(&app, "course.delete", json!({ "id": club }));
+    let before = state(&app);
+    let wrong = |place: Value| json!({ "wrong": [form::over(json!({ "field": "course", "key": "bad.course", "vars": {} }), &place)] });
+    assert_eq!(call(&app, "item.update", json!({ "id": one, "title": "새 제목", "course": club })), wrong(json!({})));
+    assert_eq!(call(&app, "item.create", json!({ "items": [{ "title": "하나" }, { "title": "둘", "course": club }] })), wrong(json!({ "index": 1 })));
+    let rows = json!([{ "n": 1, "title": "새 제목" }, { "n": 2, "course": format!("c{club}") }]);
+    assert_eq!(call(&app, "draft.update", json!({ "id": v["id"], "items": rows })), wrong(json!({ "of": "item", "n": 2 })));
+    assert!(tool(&app, ITEM, json!({ "action": "update", "id": one, "set": { "course": club } })).unwrap_err().contains("`course`"));
+    assert!(tool(&app, DRAFT, json!({ "action": "update", "id": v["id"], "items": rows })).unwrap_err().contains(&format!("no course \"c{club}\"")));
+    assert_eq!(state(&app), before);
+    // Only what is itself not there is gone.
+    assert_eq!(try_call(&app, "item.update", json!({ "id": 999, "title": "없는 과제" })).unwrap_err(), "error.gone");
+    assert_eq!(try_call(&app, "draft.update", json!({ "id": v["id"], "items": [{ "n": 9, "title": "없는 줄" }] })).unwrap_err(), "error.gone");
+}

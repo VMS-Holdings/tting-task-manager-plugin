@@ -327,7 +327,8 @@
     "weight": "Saisissez un poids de 0 à 100",
     "period": "Un créneau peut durer de 30 à 180 minutes",
     "kind": "Choisissez un type",
-    "color": "Choisissez une couleur"
+    "color": "Choisissez une couleur",
+    "course": "La matière choisie a été supprimée. Choisissez à nouveau"
   },
   "card": {
     "undo": "Annuler l’ajout",

@@ -199,17 +199,20 @@ pub fn read(base: &Item, args: &Value) -> Checked<Item> {
 }
 
 /// The course and what it prepares for are of the same semester. A preparation without a course takes the one of what it prepares for.
-pub fn linked(c: &Connection, mut i: Item, args: &Value) -> Out<Item> {
+/// A course that is not there is a wrong value: `error.gone` would say that the item itself went.
+pub fn linked(c: &Connection, mut i: Item, args: &Value) -> Out<Checked<Item>> {
     if let Some(of) = i.prep_of {
         let of = form::there(get(c, of)?.filter(|o| o.semester == i.semester && o.kind != "prep" && o.id != i.id))?;
         if i.id == 0 && args.get("course").is_none() {
             i.course = of.course;
         }
     }
-    if let Some(id) = i.course {
-        form::there(course::get(c, id)?.filter(|x| x.semester == i.semester))?;
+    if let Some(id) = i.course
+        && course::get(c, id)?.is_none_or(|x| x.semester != i.semester)
+    {
+        return Ok(Err(vec![Wrong::new("course", "bad.course")]));
     }
-    Ok(i)
+    Ok(Ok(i))
 }
 
 /// Classes a preparation is placed on. It is saved all the same.
@@ -285,8 +288,12 @@ pub fn create(c: &Connection, semester: &Semester, rows: &[Value]) -> Rpc {
     }
     let (mut all, mut wrong) = (vec![], vec![]);
     for (n, args) in rows.iter().enumerate() {
-        match read(&Item::blank(semester.id), args) {
-            Ok(i) => all.push(linked(c, i, args)?),
+        let found = match read(&Item::blank(semester.id), args) {
+            Ok(i) => linked(c, i, args)?,
+            Err(w) => Err(w),
+        };
+        match found {
+            Ok(i) => all.push(i),
             Err(w) => wrong.extend(w.into_iter().map(|w| Wrong { index: Some(n), ..w })),
         }
     }
@@ -302,8 +309,11 @@ pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     if !moved.is_empty() {
         return Ok(json!({ "moved": moved }));
     }
-    form::answer(read(&was, args), |i| {
-        let i = linked(c, i, args)?;
+    let found = match read(&was, args) {
+        Ok(i) => linked(c, i, args)?,
+        Err(w) => Err(w),
+    };
+    form::answer(found, |i| {
         let semester = form::there(semester::get(c, i.semester)?)?;
         save(c, &i)?;
         Ok(json!({ "id": id, "overlaps": overlaps(&[i], &semester, &course::list(c, semester.id)?) }))

@@ -327,7 +327,8 @@
     "weight": "Enter a weight from 0 to 100",
     "period": "A period can be 30 to 180 minutes long",
     "kind": "Choose a type",
-    "color": "Choose a color"
+    "color": "Choose a color",
+    "course": "The course you chose was deleted. Choose again"
   },
   "card": {
     "undo": "Undo what was added",

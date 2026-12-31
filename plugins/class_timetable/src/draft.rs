@@ -466,34 +466,36 @@ fn ready(c: &Connection, id: i64) -> Out<Draft> {
     form::there(get(c, id)?.filter(|d| d.state == "ready"))
 }
 
+/// The first row `args` names that the draft does not have.
+fn missing_row(d: &Draft, args: &Value) -> Option<String> {
+    let lost = |(k, of): (&str, &str)| rows(args, k).iter().find(|v| !rows(&d.data, k).iter().any(|x| x["n"] == v["n"])).map(|v| format!("{of} n={}", v["n"]));
+    [("courses", "course"), ("items", "item")].into_iter().find_map(lost)
+}
+
+fn without_course(d: &Draft, v: &Value, courses: &[Course]) -> bool {
+    !form::empty(&v["course"]) && course_of(&v["course"], rows(&d.data, "courses"), courses) == Of::None
+}
+
 /// The first row or course `args` names that is not there.
 pub fn missing(c: &Connection, id: i64, args: &Value) -> Out<Option<String>> {
     let d = ready(c, id)?;
     let courses = course::list(c, d.semester)?;
-    for (k, of) in [("courses", "course"), ("items", "item")] {
-        for v in rows(args, k) {
-            if !rows(&d.data, k).iter().any(|x| x["n"] == v["n"]) {
-                return Ok(Some(format!("{of} n={}", v["n"])));
-            }
-            if of == "item" && !form::empty(&v["course"]) && course_of(&v["course"], rows(&d.data, "courses"), &courses) == Of::None {
-                return Ok(Some(format!("course {}", v["course"])));
-            }
-        }
-    }
-    Ok(None)
+    Ok(missing_row(&d, args).or_else(|| rows(args, "items").iter().find(|v| without_course(&d, v, &courses)).map(|v| format!("course {}", v["course"]))))
 }
 
 pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     let mut d = ready(c, id)?;
-    if missing(c, id, args)?.is_some() {
+    if missing_row(&d, args).is_some() {
         return Err(user("error.gone"));
     }
+    let courses = course::list(c, d.semester)?;
     let mut wrong: Vec<Value> = rows(args, "courses").iter().flat_map(|v| unreadable_course(v).into_iter().map(|w| wrong_in("course", &v["n"], &w))).collect();
     wrong.extend(rows(args, "items").iter().flat_map(|v| unreadable_item(v).into_iter().map(|w| wrong_in("item", &v["n"], &w))));
+    let gone = rows(args, "items").iter().filter(|v| without_course(&d, v, &courses));
+    wrong.extend(gone.map(|v| wrong_in("item", &v["n"], &Wrong::new("course", "bad.course"))));
     if !wrong.is_empty() {
         return Ok(json!({ "wrong": wrong }));
     }
-    let courses = course::list(c, d.semester)?;
     let shown = [("course", d.courses(&courses).0, "courses"), ("item", rows(&d.data, "items").to_vec(), "items")];
     let moved = |(of, now, k): &(&str, Vec<Value>, &str)| -> Vec<Value> {
         let of_row = |v: &Value| now.iter().find(|x| x["n"] == v["n"]).map(|x| form::moved(x, v)).unwrap_or_default();

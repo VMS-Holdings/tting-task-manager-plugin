@@ -8,7 +8,6 @@
     "content_calendar": { "no_app": 1, "unmarked": 2, "lint": 5, "no_asks": 1, "uncovered": 83 },
     "contracts": { "no_app": 1, "lint": 3, "no_asks": 1, "uncovered": 118 },
     "coop_shares": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
-    "crew_management": { "no_app": 1, "unseen": 7, "no_asks": 1, "uncovered": 55, "sideways": 5, "small": 1 },
     "customer_service": { "no_app": 1, "unnamed": 21, "unseen": 13, "unmarked": 9, "lint": 4, "no_asks": 1, "uncovered": 175, "unnamed_live": 2, "sideways": 1 },
     "daily_article": { "no_app": 1, "unseen": 1, "untold": 2, "no_asks": 1, "uncovered": 19 },
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },

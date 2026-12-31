@@ -6,7 +6,7 @@ const later = (work, wait = 250) => { let timer; return (e) => { clearTimeout(ti
 function drawTop() {
   const tab = (key) => h('button', { type: 'button', class: 'tab', role: 'tab', id: 'go-' + key, 'aria-selected': String(U.tab === key), onclick: () => go(key) }, t('tab.' + key))
   put('top', h('span', { class: 'mark' }, markPicture()), ['today', 'rotation', 'certs', 'people'].map(tab), h('span', { class: 'gap' }),
-    btn([svg('file', 15), t('read.title')], () => openRead(), '', { id: 'read-open' }),
+    btn([svg('file', 15), h('span', {}, t('read.title'))], () => openRead(), '', { id: 'read-open', title: t('read.title'), 'aria-label': t('read.title') }),
     icoBtn('more', t('common.more'), (e) => popMenu(e.currentTarget, [
       [t('vessels.title'), () => openVessels(), { icon: 'ship', id: 'menu-vessels' }],
       !S?.sample && [t('sample.load'), loadSample, { icon: 'plus', id: 'menu-sample' }],
@@ -27,29 +27,43 @@ function drawAll() {
   if (same) scrolled().forEach((x, i) => scroll[i] && x.scrollTo(...scroll[i]))
   tellPlace()
 }
-/** False when nothing could be read: whoever changed what to show puts it back. */
-async function refresh() {
+/** The state the page was drawn from: `S` can be newer while a reading is on its way. */
+let seen = null
+/** Reads what the tab shows and gives what draws it: nothing when another reading has begun meanwhile. */
+async function readPage() {
   const mine = ++turn
-  let s, view
-  try {
-    s = await call('state')
-    const before = S
-    S = s
-    // What is gone filters nothing.
-    for (const f of [R, C.filter]) if (f.vessel && !s.vessels.some((v) => v.id === f.vessel)) f.vessel = null
-    if (C.filter.type && !s.types.some((x) => x.id === C.filter.type)) C.filter.type = null
-    view = await VIEWS[U.tab].load()
-    if (mine !== turn) { S = before ?? s; return }
-  } catch (e) {
+  const s = await call('state')
+  if (mine !== turn) return
+  S = s
+  // What is gone filters nothing.
+  for (const f of [R, C.filter]) if (f.vessel && !s.vessels.some((v) => v.id === f.vessel)) f.vessel = null
+  if (C.filter.type && !s.types.some((x) => x.id === C.filter.type)) C.filter.type = null
+  const view = await VIEWS[U.tab].load()
+  return () => {
+    if (mine !== turn) return
+    shown = view
+    seen = s
+    draw()
     byId('app').hidden = false
-    if (shown) return sayError(e), false
-    return put('view', h('div', { class: 'first' }, h('p', {}, errorText(e)), btn(t('error.retry'), refresh)))
+    if (U.side?.reload && !U.side.dirty()) U.side.reload()
+    // After the drawing, which gives the focus back to where it was.
+    if (s.alert && !U.alerted) { U.alerted = true; setTimeout(() => alertWindow(s.alert)) }
   }
-  shown = view
-  draw()
+}
+/** What cannot be read is said over the page that is there. Without one the page says it. */
+function notRead(e) {
   byId('app').hidden = false
-  if (U.side?.reload && !U.side.dirty()) U.side.reload()
-  if (S.alert && !U.alerted) { U.alerted = true; alertWindow(S.alert) }
+  if (shown && U.drawn === U.tab) return sayError(e)
+  put('view', h('div', { class: 'first' }, h('p', {}, errorText(e)), btn(t('error.retry'), reread)))
+}
+/** After something the person did. False when nothing could be read: whoever changed what to show puts it back. */
+async function reread() {
+  let page
+  try { page = await readPage() } catch (e) {
+    if (shown) return sayError(e), false
+    return notRead(e)
+  }
+  page?.()
 }
 /** False when the person stays, or nothing could be read. */
 async function go(tab, to = {}) {
@@ -58,7 +72,7 @@ async function go(tab, to = {}) {
   const was = U.tab
   U.tab = tab
   VIEWS[tab].set?.(to)
-  if (await refresh() === false) { U.tab = was; draw(); return false }
+  if (await reread() === false) { U.tab = was; draw(); return false }
   return true
 }
 
@@ -88,16 +102,17 @@ onPlace((at) => {
   way = way.then(() => lead(at, first)).catch(sayError).then(() => { leads--; tellPlace() })
 })
 /** The language changed: the page, the box at the right and the windows say everything again, where the person is. What was typed stays. */
-async function again() {
+async function retell() {
   closePop()
-  await refresh()
+  if (await reread() === false) draw()
   drawSide()
   for (const win of U.open) win.again()
 }
 /** One change, then what is saved is read again. */
 async function run(work) {
   try { await work() } catch (e) { sayError(e) }
-  await refresh()
+  ownDoing()
+  await reread()
 }
 const undo = (token) => run(async () => { await call('undo', { token }); say(t('common.undone')) })
 const loadSample = () => run(async () => { await call('sample.load'); U.alerted = false })
@@ -110,36 +125,27 @@ let peeking = false
 async function peek() {
   if (!S || !U.active || U.editing || document.hidden || peeking) return
   peeking = true
-  try { const r = await call('rev'); if (r.rev !== S.rev || r.today !== S.today) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
+  try { const r = await call('rev'); if (r.rev !== seen?.rev || r.today !== seen.today) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 3000)
 document.addEventListener('visibilitychange', peek)
-addEventListener('resize', later(() => { if (S && U.tab === 'rotation' && R.mode === 'chart') refresh() }, 120))
+addEventListener('resize', later(() => { if (S && U.tab === 'rotation' && R.mode === 'chart') reread() }, 120))
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     // It comes again when the language changes.
-    way = way.then(() => S ? again() : refresh()).catch(sayError)
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+    way = way.then(() => S ? retell() : reread()).catch(sayError)
+    placeFrom(m)
+  },
+  route: placeFrom,
+  async reload() {
+    try {
+      const page = await readPage()
+      // A day being chosen in a cell would be lost. The look every three seconds brings the change after it.
+      return () => { if (!U.editing) page?.() }
+    } catch (e) { return () => notRead(e) }
+  },
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { if (S && m.items?.length) takeFiles(m.items.map(fromApp)) },
 })
-post({ kind: 'ready' })

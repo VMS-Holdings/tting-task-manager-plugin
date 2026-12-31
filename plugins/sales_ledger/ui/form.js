@@ -239,15 +239,19 @@ const { openSaleForm } = (() => {
       let both = false
       if (sameLines(st.lines, base.lines)) st.lines = structuredClone(now)
       else if (st.lines.length === base.lines.length && now.length === base.lines.length) now.forEach((l, n) => {
-        const mine = st.lines[n], from = base.lines[n]
-        // How many and how much were typed for the item that stood there.
-        if ((l.item_id !== from.item_id || l.name !== from.name) && !sameLines([mine], [from])) both = true
+        const mine = st.lines[n], from = base.lines[n], other = (a) => a.item_id !== from.item_id || a.name !== from.name
+        // The price that comes back with the item a line came with is the one saved now.
+        if (came.get(mine)?.id === from.item_id) l.item_id ? came.set(mine, { id: l.item_id, price: l.price }) : came.delete(mine)
+        // How many and how much were written for the item that stood there.
+        if ((other(l) || other(mine)) && !sameLines([mine], [from]) && !sameLines([l], [from])) both = true
         else both = merge(mine, from, l) || both
       })
       else both = !sameLines(st.lines, now)
       base.lines = structuredClone(now)
       return both
     }
+    /** How often there was something for the person to look at before saving. */
+    let looks = 0
     async function renew() {
       const now = st.id ? await call('sale.form', { as: 'edit', id: st.id }) : null
       const from = now?.origin_id ?? (st.id ? null : st.origin_id)
@@ -261,30 +265,39 @@ const { openSaleForm } = (() => {
           was = saved
         }
         origin = of?.sale.number
-        const nobody = !!st.customer_id && !customerOf(st.customer_id), loose = st.lines.filter((l) => l.item_id && !itemOf(l.item_id))
+        // The sale just read can have a customer or an item made after `S` was read: those are not gone.
+        const nameOf = (id) => customerOf(id)?.name ?? (id === saved?.sale.customer_id ? saved.sale.customer : null)
+        const nobody = !!st.customer_id && nameOf(st.customer_id) == null
+        const loose = st.lines.filter((l) => l.item_id && !itemOf(l.item_id) && !now?.lines.some((x) => x.item_id === l.item_id))
         if (nobody) Object.assign(st, { customer_id: null, typed: '' })
         for (const l of loose) l.item_id = null
-        if (st.customer_id) st.typed = customerOf(st.customer_id).name
-        if (sheet.base.customer_id) sheet.base.typed = customerOf(sheet.base.customer_id)?.name ?? sheet.base.typed
+        if (st.customer_id) st.typed = nameOf(st.customer_id)
+        if (sheet.base.customer_id) sheet.base.typed = nameOf(sheet.base.customer_id) ?? sheet.base.typed
         if (R?.lines.length !== st.lines.length) R = null
         drawSheets()
         count()
         if (nobody || loose.length) say(t(nobody ? 'gone.picked_customer' : 'gone.picked_item'), { error: true, ms: 8000 })
         else if (both) sayBoth()
-        return both
+        const look = both || nobody || loose.length > 0
+        if (look) looks++
+        return look
       }
     }
 
     async function submit() {
       if (st.id && await renewSheet()) return
+      const seen = looks
+      /** After a question. What was changed elsewhere meanwhile goes in first, or stops the saving. */
+      const stop = async () => !SHEETS.includes(sheet) || (!!st.id && await renewSheet()) || looks !== seen
+      const save = (more) => changing(() => call('sale.save', { ...(st.id ? { id: st.id, ...newIn(bodyOf(st), bodyOf(sheet.base)) } : bodyOf(st)), ...more }))
       const kept = st.lines.filter((l) => !isBlank(l))
       if (kept.length && kept.length < st.lines.length) { st.lines = kept; R = null; drawSheets() }
-      if (was && was.sale.customer_id !== st.customer_id && (was.linked_payments > 0 || was.returns.length || was.sale.origin) && !await confirmAsk(t('form.unlink_title'), t('form.unlink_body'), t('form.unlink'))) return
-      const body = st.id ? { id: st.id, ...newIn(bodyOf(st), bodyOf(sheet.base)) } : bodyOf(st)
-      let out = await changing(() => call('sale.save', body))
+      if (was && was.sale.customer_id !== st.customer_id && (was.linked_payments > 0 || was.returns.length || was.sale.origin)
+        && (!await confirmAsk(t('form.unlink_title'), t('form.unlink_body'), t('form.unlink')) || await stop())) return
+      let out = await save()
       if (out.over) {
-        if (!await confirmAsk(t('form.over_title'), t('form.over_body', { amount: money(out.over) }), t('form.over_save'))) return
-        out = await changing(() => call('sale.save', { ...body, allow_over: true }))
+        if (!await confirmAsk(t('form.over_title'), t('form.over_body', { amount: money(out.over) }), t('form.over_save')) || await stop()) return
+        out = await save({ allow_over: true })
       }
       if (out.wrong) { count(); return showBad(out.wrong) }
       // The sale the form was opened from makes way for the one that was saved.

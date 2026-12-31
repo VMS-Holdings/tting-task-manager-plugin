@@ -131,3 +131,99 @@ test('sales_ledger: another item does not keep the price of the one a line came 
 test('sales_ledger: the file of who owes holds what the search left', () => {
   assert.match(read('ui/receive.js'), /call\('export', \{ what: 'receivables', text: v\.words \}\)/)
 })
+
+/** The sale form while it is open, without a page. `S` is what the screen read last, `server` answers the calls. */
+function form(lines, { S = { customers: [{ id: 1, name: '가게' }], items: [{ id: 1, name: '컵' }, { id: 2, name: '상자' }] }, server = {}, ask = () => true } = {}) {
+  const sent = [], told = []
+  const code = [part('ui/panel.js', 'const same = ', '/** Saving puts in'), part('ui/form.js', 'const clean = ', 'async function openSaleForm'), part('ui/form.js', 'const own = new WeakSet()', 'st.typed ='),
+    part('ui/form.js', 'function pickItem(', 'const items = (n)'), part('ui/form.js', '/** The lines are saved as one list', 'const sheet = openSheet(')].join('\n')
+  const st = { id: 9, customer_id: 1, typed: '가게', lines: structuredClone(lines) }, sheet = { base: structuredClone(st), bad: {} }
+  const made = new Function('st', 'sheet', 'S', 'sent', 'told', 'server', 'ask', `
+    let R = null, was = null, origin = null
+    const at = { lines: st.lines.map(() => ({ qty: {}, unit: {}, price: {}, under() {} })) }, SHEETS = [sheet]
+    const isBlank = () => false, noteBad = () => {}, changed = () => {}, step = () => {}, count = () => {}, drawSheets = () => {}, inBox = String, pricePlaces = () => 6, t = (k) => k, money = String
+    const customerOf = (id) => S.customers.find((c) => c.id === id), itemOf = (id) => S.items.find((i) => i.id === id), say = (k) => told.push(k), sayBoth = () => told.push('both')
+    const call = async (name, args) => { sent.push([name, structuredClone(args)]); return server[name]?.(args) ?? {} }
+    const changing = (f) => f(), topSheet = () => null, load = async () => {}, openSale = () => {}, showBad = () => {}
+    ${code}
+    async function renewSheet() { return (await renew())() }
+    const confirmAsk = async () => ask({ renewSheet })
+    st.lines.forEach(keepPrice)
+    return { mergeLines, renewSheet, submit, pick: (n, item) => pickItem(n, item, null, false, {}, true) }`)(st, sheet, S, sent, told, server, ask)
+  return { ...made, st, sheet, sent, told }
+}
+const cups = (more) => ({ item_id: 1, name: '컵', spec: '', unit: '', qty: 10000, price: 100, by: 'hand', no_tax: false, note: '', ...more })
+const boxes = { id: 2, name: '상자', spec: '', unit: '', no_tax: false }
+
+test('sales_ledger: how many of an item were changed elsewhere does not go to another item chosen here', () => {
+  const f = form([cups()])
+  f.pick(0, boxes)
+  assert.equal(f.mergeLines([cups({ qty: 20000 })]), true)
+  assert.deepEqual([f.st.lines[0].item_id, f.st.lines[0].qty], [2, 10000])
+  // The first line was taken out and a new one added: the places moved.
+  const g = form([cups(), cups({ item_id: 2, name: '상자', qty: 3000 })])
+  g.st.lines = [g.st.lines[1], cups({ item_id: 3, name: '책', qty: 1000 })]
+  assert.equal(g.mergeLines([cups(), cups({ item_id: 2, name: '상자', qty: 5000 })]), true)
+  assert.deepEqual(g.st.lines.map((l) => [l.name, l.qty]), [['상자', 3000], ['책', 1000]])
+})
+
+test('sales_ledger: the price that comes back with an item is the one saved last', () => {
+  const f = form([cups()])
+  f.st.lines[0].note = '급함'
+  assert.equal(f.mergeLines([cups({ price: 120 })]), false)
+  f.pick(0, boxes)
+  f.pick(0, { ...boxes, id: 1, name: '컵' })
+  assert.deepEqual([f.st.lines[0].by, f.st.lines[0].price], ['hand', 120])
+})
+
+test('sales_ledger: an item made after the screen was read is not taken for a deleted one', async () => {
+  const saved = [cups({ item_id: 5, name: '새 물건' })]
+  const server = { 'sale.form': () => ({ id: 9, customer_id: 7, lines: structuredClone(saved) }), 'sale.get': () => ({ sale: { customer_id: 7, customer: '새 가게' } }) }
+  const f = form([cups()], { server })
+  assert.equal(await f.renewSheet(), false)
+  assert.deepEqual([f.st.lines[0].item_id, f.st.customer_id, f.st.typed, f.sheet.base.typed, f.told], [5, 7, '새 가게', '새 가게', []])
+})
+
+test('sales_ledger: a sale is not saved when an item chosen for it is gone', async () => {
+  const server = { 'sale.form': () => ({ id: 9, customer_id: 1, lines: [cups()] }), 'sale.get': () => ({ sale: { customer_id: 1, customer: '가게' }, returns: [] }), 'sale.save': () => ({ id: 9 }) }
+  const f = form([cups()], { server })
+  f.pick(0, { ...boxes, id: 8, name: '없어진 것' })
+  await f.submit()
+  assert.deepEqual([f.told, f.sent.some(([m]) => m === 'sale.save')], [['gone.picked_item'], false])
+  await f.submit()
+  assert.equal(f.sent.at(-1)[1].lines[0].name, '없어진 것')
+})
+
+test('sales_ledger: what was changed elsewhere during the question about the limit is not written over', async () => {
+  let now = [cups(), cups({ item_id: 2, name: '상자' })]
+  const server = { 'sale.form': () => ({ id: 9, customer_id: 1, lines: structuredClone(now) }), 'sale.get': () => ({ sale: { customer_id: 1, customer: '가게' }, returns: [] }), 'sale.save': (a) => a.allow_over ? { id: 9 } : { over: 5 } }
+  const saves = (f) => f.sent.filter(([m]) => m === 'sale.save').map(([, a]) => a.lines.map((l) => l.qty))
+  for (const seen of [true, false]) {
+    now = [cups(), cups({ item_id: 2, name: '상자' })]
+    // With and without the screen reading it by itself while the question is open.
+    const f = form(now, { server, ask: async ({ renewSheet }) => { now = [cups(), cups({ item_id: 2, name: '상자', qty: 7000 })]; if (seen) await renewSheet(); return true } })
+    f.st.lines[0].qty = 11000
+    await f.submit()
+    assert.deepEqual(saves(f), [[11000, 10000], [11000, 7000]])
+  }
+  // The same box: looked at first, also when the screen had read it already.
+  for (const seen of [true, false]) {
+    now = [cups(), cups({ item_id: 2, name: '상자' })]
+    const f = form(now, { server, ask: async ({ renewSheet }) => { now = [cups({ qty: 1000 }), now[1]]; if (seen) await renewSheet(); return true } })
+    f.st.lines[0].qty = 11000
+    await f.submit()
+    assert.deepEqual([saves(f), f.told], [[[11000, 10000]], ['both']])
+  }
+})
+
+test('sales_ledger: a reading of a sheet that a newer one overtook answers as the newer one', async () => {
+  const code = part('ui/panel.js', '/** Brings the top sheet up', '/** A named box')
+  const waits = [], p = { renew: () => new Promise((done) => waits.push(done)) }
+  const renewSheet = new Function('topSheet', 'TYPED', 'drawAround', `${code}\nreturn renewSheet`)(() => p, {}, (f) => f())
+  const first = renewSheet(), second = renewSheet()
+  let shown = 0
+  waits[0](() => { shown += 10; return false })
+  await new Promise((r) => setTimeout(r))
+  waits[1](() => { shown++; return true })
+  assert.deepEqual([await first, await second, shown], [true, true, 1])
+})

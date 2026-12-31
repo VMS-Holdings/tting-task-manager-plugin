@@ -85,18 +85,22 @@ const sayBoth = () => say(t('gone.both'), { error: true, ms: 8000 })
 /** Brings the top sheet up to what is saved now. True when it is not the same sheet any more or the person has something to look at first. */
 async function renewSheet() {
   const p = topSheet()
-  if (!p?.renew) return false
+  return p?.renew ? p.reading = bringUp(p) : false
+}
+async function bringUp(p) {
   const mine = p.turn = (p.turn ?? 0) + 1, here = () => topSheet() === p && p.turn === mine
+  // Only the newest reading is drawn, so an older one has its answer.
+  const passed = () => topSheet() !== p || p.reading
   try {
     const show = await p.renew()
     while (TYPED.composing) await TYPED.composing
-    if (!here()) return topSheet() !== p
+    if (!here()) return passed()
     p.late = p.said = false
     let look = false
     drawAround(() => { look = show() === true }, true)
     return look
   } catch (e) {
-    if (!here()) return topSheet() !== p
+    if (!here()) return passed()
     if (isGone(e)) {
       // The deletion of the person closes it by itself.
       if (U.own) return true

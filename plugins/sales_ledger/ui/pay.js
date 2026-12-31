@@ -111,14 +111,14 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
       // A sale is of one customer: the one saved now does not go with another customer chosen here.
       if (now && s.customer_id !== now.customer_id && s.sale_id === now.sale_id) s.sale_id = null
       linked = found?.sale ?? null
-      const lost = !!s.sale_id && s.sale_id === to && !found, nobody = !!s.customer_id && !customerOf(s.customer_id)
+      const lost = !!s.sale_id && s.sale_id === to && !found, nobody = !!s.customer_id && s.customer_id !== now?.customer_id && !customerOf(s.customer_id)
       if (lost) s.sale_id = null
       if (nobody) Object.assign(s, { customer_id: null, customer: '', sale_id: null })
       drawSheets()
       check(0)
       if (nobody || lost) say(t(nobody ? 'gone.picked_customer' : 'gone.picked_sale'), { error: true, ms: 8000 })
       else if (both) sayBoth()
-      return both
+      return both || nobody || lost
     }
   }
 

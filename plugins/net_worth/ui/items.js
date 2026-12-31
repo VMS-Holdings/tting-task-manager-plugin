@@ -1,7 +1,5 @@
 // The items: what the assets are made of, the list by kind or by place, and the ones that are gone.
 const invested = (i) => i.kind === 'invest'
-/** 30 days ahead is soon. */
-const SOON = 30
 
 function drawItems() {
   const only = U.only && S.mix.some((m) => m.kind === U.only) ? U.only : null
@@ -63,7 +61,7 @@ function itemFacts(i) {
   const left = i.days_left
   return [
     ...[...facts, why].filter(Boolean).map((x) => h('span', {}, x)),
-    left != null && (left < 0 ? h('span', { class: 'warn' }, t('list.passed')) : h('span', { class: left <= SOON ? 'soon' : '' }, t(i.kind === 'loan' ? 'list.days_left_loan' : 'list.days_left', { n: left }))),
+    left != null && h('span', { class: left < 0 ? 'warn' : left <= SOON ? 'soon' : '' }, endText(i)),
     i.old && h('span', { class: 'warn' }, t('list.old', { n: i.age })),
   ]
 }

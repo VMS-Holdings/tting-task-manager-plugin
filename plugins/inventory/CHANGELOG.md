@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.6
 
 - In tting-os, Inventory has an icon in the Dock, a window of its own and two widgets for the desktop. "Running low" shows the items at or near their safety stock, the most urgent first. "Latest stock changes" shows what came in and went out last, and today's totals. Pressing a line opens it here.

@@ -19,7 +19,7 @@ function fleetCard() {
     h('footer', {}, btn(t('home.book'), () => openBooking({}), '', { id: 'book' }), btn(t('home.vessel_list'), () => { clearVesselFilter(); go('vessels') }, 'fill', { id: 'vessel-list' })))
 }
 function firstCard() {
-  const row = (i) => h('li', {}, h('button', { type: 'button', 'data-item': i.id, onclick: () => openItem(i.id) },
+  const row = (i) => h('li', { 'data-id': `item-${i.id}` }, h('button', { type: 'button', 'data-item': i.id, onclick: () => openItem(i.id) },
     statePic(i.state, { named: true }),
     h('span', {}, h('b', {}, whose(i)), h('span', { class: 'sub' }, itemTitle(i), i.booking && [' ', h('span', { class: 'tag sea' }, t(`status.${i.booking.status}`))])),
     h('span', { class: 'when' }, h('span', { class: 'date' }, i.due ?? t('item.no_date')), h('span', { class: `left t-${i.state}` }, leftText(i.left)))))
@@ -44,7 +44,7 @@ function bookingTable(rows, full = false, named = true) {
   const head = [named && 'for', full && 'items', 'office', full && 'port', 'attend', 'status'].filter(Boolean)
   return h('table', { class: `folds${full && named ? '' : ' keep'}` },
     h('thead', {}, h('tr', {}, head.map((k) => h('th', { scope: 'col' }, t(`table.${k}`))))),
-    h('tbody', {}, rows.map((b) => h('tr', { 'data-go': b.id, onclick: () => openBooking({ id: b.id }) },
+    h('tbody', {}, rows.map((b) => h('tr', { 'data-id': `booking-${b.id}`, 'data-go': b.id, onclick: () => openBooking({ id: b.id }) },
       named && h('td', { class: 'main' }, h('button', { type: 'button', class: 'link' }, two(whose(b)))),
       full && h('td', { class: named ? 'rest' : 'main' }, named ? two(b.items.map(itemTitle).join(', ')) : h('button', { type: 'button', class: 'link' }, two(b.items.map(itemTitle).join(', ') || t('common.none')))),
       h('td', { class: 'rest' }, two(b.office)),

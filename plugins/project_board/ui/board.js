@@ -28,7 +28,7 @@ function column(stage, tasks) {
       h('span', { class: 'count num' }, count), h('span', { class: 'upright' }, stage.name))
   }
   const empty = !S.project.tasks.length && stage.kind === 'first'
-  return h('section', { class: 'column', 'data-stage': stage.id, 'aria-label': stage.name },
+  return h('section', { class: 'column', 'data-id': stage.id, 'data-stage': stage.id, 'aria-label': stage.name },
     h('header', {},
       stage.kind === 'last' && svg('check', 14),
       h('h2', { class: 'one', title: stage.name }, stage.name), h('span', { class: 'count num' }, count), h('span', { class: 'gap' }),
@@ -61,7 +61,8 @@ async function addCards(stage, titles) {
   U.adding = { stage: stage.id, text: '' }
   const box = byId('new-in-' + stage.id)
   if (box) box.value = ''
-  const r = await run(() => call('task.add', { project: S.project.id, rows: titles.map((title) => ({ title, stage: stage.id })) }), t('board.added', { n: titles.length }))
+  const project = S.project.id
+  const r = await run(() => call('task.add', { project, rows: titles.map((title) => ({ title, stage: stage.id })) }), t('board.added', { n: titles.length }))
   if (!r && titles.length === 1 && U.adding && !U.adding.text) { U.adding.text = titles[0]; paint('view') }
   whenDrawn(() => { const now = byId('new-in-' + stage.id); now?.focus({ preventScroll: true }); now?.scrollIntoView({ block: 'nearest' }) })
 }
@@ -70,7 +71,7 @@ async function addCards(stage, titles) {
 function card(task) {
   const label = labelOf(task.label), who = personOf(task.person)
   const title = h('button', { type: 'button', class: 'cardtitle', 'data-open': task.id }, task.title)
-  return h('article', { class: 'card' + (task.done ? ' done' : ''), 'data-task': task.id, onpointerdown: (e) => { if (!narrow.matches && !e.target.closest('.icon')) dragCard(e, task) }, onclick: (e) => { if (!e.target.closest('.icon')) openTask(task.id) } },
+  return h('article', { class: 'card' + (task.done ? ' done' : ''), 'data-id': task.id, 'data-task': task.id, onpointerdown: (e) => { if (!narrow.matches && !e.target.closest('.icon')) dragCard(e, task) }, onclick: (e) => { if (!e.target.closest('.icon')) openTask(task.id) } },
     h('div', { class: 'cardtop' }, label ? labelChip(label) : title, h('span', { class: 'gap' }),
       menuBtn('more', t('board.card_menu', { title: task.title }), () => cardItems(task), { id: `card-menu-${task.id}` })),
     label && title,
@@ -113,6 +114,7 @@ function dragCard(e, task) {
     },
     begin() {
       ghost = el.cloneNode(true)
+      ghost.removeAttribute('data-id')
       ghost.removeAttribute('data-task')
       ghost.classList.add('ghost')
       ghost.style.width = r.width + 'px'

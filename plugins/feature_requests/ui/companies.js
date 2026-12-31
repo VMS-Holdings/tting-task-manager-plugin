@@ -23,16 +23,16 @@ function pasteCompanies() {
   popup(t('paste.title'), () => [h('p', { class: 'soft' }, t('paste.hint')), area('paste', st.text, (v) => { st.text = v; look() }, { rows: 8, placeholder: t('paste.example'), 'aria-label': t('paste.title') }), told],
     { foot: () => [btn(t('common.cancel'), closePop), go] })
 }
-async function removeCompany(c) { if (await confirmAsk(t('company.remove_ask', { name: c.name }), t('company.remove_text'), t('common.remove'))) await send('companies.remove', { id: c.id }) }
+async function removeCompany(c) { if (await confirmAsk(t('company.remove_ask', { name: c.name }), t('company.remove_text'), t('common.remove'), true)) await sendAway('companies.remove', { id: c.id }, () => { if (S.open.company === c.id) S.open.company = null }) }
 async function openCompany(id) { S.open.company = S.open.company === id ? null : id; S.data.company = null; await load(true) }
 function viewCompany(c) {
   const d = S.data.company
-  return h('tr', { class: 'inside' }, h('td', { colspan: 5 }, h('div', { class: 'line' }, field(t('company.name'), keep('name' + c.id, c.name, (name) => send('companies.save', { id: c.id, name }, 'name'), { maxlength: 80 })), h('span', { class: 'grow' }), c.requests ? null : btn([svg('trash', 15), t('common.remove')], () => removeCompany(c), 'small')),
-    !d ? h('p', { class: 'soft' }, t('common.loading')) : d.requests.length ? h('ul', { class: 'plain' }, d.requests.map((r) => h('li', {}, link(r.title, () => openRequest(r.id)), h('span', { class: 'soft' }, votes(r.votes)), statusBadge(r.status)))) : h('p', { class: 'soft' }, t('company.no_requests'))))
+  return h('tr', { class: 'inside', 'data-id': 'inside' + c.id }, h('td', { colspan: 5 }, h('div', { class: 'line' }, field(t('company.name'), keep('name' + c.id, c.name, (name) => send('companies.save', { id: c.id, name }, 'name'), { maxlength: 80 })), h('span', { class: 'grow' }), c.requests ? null : btn([svg('trash', 15), t('common.remove')], () => removeCompany(c), 'small')),
+    !d ? h('p', { class: 'soft' }, t('common.loading')) : d.requests.length ? h('ul', { class: 'plain' }, d.requests.map((r) => h('li', { 'data-id': 'asked' + r.id }, link(r.title, () => openRequest(r.id)), h('span', { class: 'soft' }, votes(r.votes)), statusBadge(r.status)))) : h('p', { class: 'soft' }, t('company.no_requests'))))
 }
 SCREENS.companies = {
   load: async () => {
-    const [companies, company] = await Promise.all([call('companies.list'), S.open.company == null ? null : call('companies.get', { id: S.open.company }).catch(() => null)])
+    const [companies, company] = await Promise.all([call('companies.list'), S.open.company == null ? null : call('companies.get', { id: S.open.company }).catch((e) => { toast(errorText(e), 'info'); return null })])
     if (!company) S.open.company = null
     return { companies, company }
   },
@@ -44,7 +44,7 @@ SCREENS.companies = {
     return [
       h('div', { class: 'line bar' }, h('span', { class: 'soft grow' }, t('company.hint')), paste(), add('primary')),
       h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('company.name')), h('th', { class: 'num' }, t('company.revenue', { currency: S.meta.currency })), h('th', { class: 'num' }, t('company.requests')), h('th', { class: 'wide' }, t('company.top')), h('th', {}))),
-        h('tbody', {}, rows.flatMap((c) => [h('tr', { onclick: (e) => { if (!e.target.closest('input, button')) openCompany(c.id) } },
+        h('tbody', {}, rows.flatMap((c) => [h('tr', { 'data-id': 'company' + c.id, onclick: (e) => { if (!e.target.closest('input, button')) openCompany(c.id) } },
           h('td', { class: 'name' }, h('button', { type: 'button', class: 'link', 'aria-expanded': String(S.open.company === c.id), 'data-k': 'co' + c.id, onclick: () => openCompany(c.id) }, svg(S.open.company === c.id ? 'down' : 'right', 14), c.name)),
           h('td', { class: 'num' }, keep('rev' + c.id, c.revenue == null ? '' : money(c.revenue), (revenue) => send('companies.save', { id: c.id, revenue }, 'rev' + c.id), { class: 'money', inputmode: 'decimal', placeholder: t('company.unknown'), 'aria-label': t('company.revenue_of', { name: c.name }), onfocus: (e) => { if (!DRAFT.has('rev' + c.id)) { e.target.value = typedMoney(c.revenue); e.target.select() } } })),
           h('td', { class: 'num' }, comma(c.requests)), h('td', { class: 'wide' }, h('div', { class: 'words long' }, c.top ? link(c.top.title, () => openRequest(c.top.id)) : '-')),

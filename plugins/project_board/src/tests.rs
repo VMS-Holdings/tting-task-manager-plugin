@@ -1,4 +1,4 @@
-use crate::app::App;
+use crate::app::{App, METHODS};
 use crate::ctx::Cal;
 use crate::day::{self, Day, Off, TODAY};
 use crate::layout::{self, Piece};
@@ -562,9 +562,9 @@ fn remembers_what_was_looked_at() {
     assert_eq!((&s["project"], &s["tab"], &s["form"]["start"], &s["tries"][0]["due"], &s["tries"][1]["due"]), (&Value::Null, &json!("board"), &json!("2026-12-29"), &json!(w(20)), &json!(w(30))));
     let (a, b) = (empty(&app), empty(&app));
     assert_eq!(project(&app)["id"], b);
-    let rev = call(&app, "rev", json!({}));
+    let rev = call(&app, "rev", json!({}))["rev"].clone();
     call(&app, "look", json!({ "project": a, "tab": "status" }));
-    assert_eq!((&project(&app)["id"], &state(&app)["tab"], call(&app, "rev", json!({}))), (&json!(a), &json!("status"), rev));
+    assert_eq!((&project(&app)["id"], &state(&app)["tab"], call(&app, "rev", json!({}))), (&json!(a), &json!("status"), json!({ "rev": rev, "today": state(&app)["today"], "seen": a })));
     call(&app, "project.delete", json!({ "id": a }));
     assert_eq!(project(&app)["id"], b);
 }
@@ -714,7 +714,7 @@ fn a_work_left_running_has_failed_when_the_app_starts() {
     assert_eq!(state(&app)["job"]["state"], "running");
     let host = json!({ "host": { "data_dir": path.parent().unwrap(), "db_path": path, "lang": "ko", "config": {}, "dir": dir } });
     let out = app.handle("activate", &host).unwrap();
-    assert_eq!((list(&out["methods"]).len(), list(&out["tools"]).len()), (48, 7));
+    assert_eq!((list(&out["methods"]).len(), list(&out["tools"]).len()), (49, 14));
     assert_eq!(state(&app)["job"]["state"], "failed");
 }
 
@@ -953,9 +953,16 @@ fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
     tools::call(app, &format!("project_board_{name}"), &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
 }
 
-fn approved(app: &App, args: Value) -> Result<Value, String> {
-    let card = tools::card(app, "project_board_edit", &args, "ko").map_err(|e| e.1)?;
-    tools::call(app, "project_board_edit", &args, Some(&card["stamp"]), false).map(|v| v["result"].clone()).map_err(|e| e.1)
+fn card(app: &App, name: &str, args: &Value) -> Result<Value, String> {
+    tools::card(app, &format!("project_board_{name}"), args, "ko").map_err(|e| e.1)
+}
+
+fn stamped(app: &App, name: &str, args: &Value, stamp: &Value) -> Result<Value, String> {
+    tools::call(app, &format!("project_board_{name}"), args, Some(stamp), false).map(|v| v["result"].clone()).map_err(|e| e.1)
+}
+
+fn approved(app: &App, (name, args): &(&str, Value)) -> Result<Value, String> {
+    stamped(app, name, args, &card(app, name, args)?["stamp"])
 }
 
 #[test]
@@ -983,7 +990,7 @@ fn tools_ask_back_when_a_name_fits_several() {
     assert_eq!(tool(&app, "task", json!({ "task": "주문 시험" })).unwrap()["title"], t(10));
     assert!(tool(&app, "task", json!({ "task": "없는 일" })).unwrap_err().starts_with("No task"));
     assert!(tool(&app, "status", json!({ "project": "없는 것" })).unwrap_err().contains("캠핑용품"));
-    let e = tool(&app, "edit", json!({ "action": "add_tasks", "tasks": [{ "title": "x", "person": "아무개" }] })).unwrap_err();
+    let e = tool(&app, "edit_task", json!({ "action": "add", "tasks": [{ "title": "x", "person": "아무개" }] })).unwrap_err();
     assert!(e.contains("서연; 민재"), "{e}");
     assert!(tool(&App::test("ko"), "status", json!({})).unwrap_err().contains("no project yet"));
 }
@@ -992,7 +999,7 @@ fn tools_ask_back_when_a_name_fits_several() {
 fn tools_make_a_project_from_days_and_order() {
     let app = App::test("ko");
     let plan = json!([{ "title": "가", "days": 3, "person": "하린", "label": "기획" }, { "title": "나", "days": 2, "person": "민재", "before": [1] }, { "title": "다", "days": 4, "person": "하린", "before": [1] }, { "title": "라", "days": 1, "person": "하린", "before": [2, 3], "steps": ["하나"] }, { "title": "마", "days": 2, "person": "하린" }]);
-    let make = |plan: Value| tool(&app, "edit", json!({ "action": "create_project", "name": "행사", "due": "2027-01-08", "people": [{ "name": "하린", "role": "디자인" }, { "name": "민재" }], "plan": plan }));
+    let make = |plan: Value| tool(&app, "edit_project", json!({ "action": "create", "name": "행사", "due": "2027-01-08", "people": [{ "name": "하린", "role": "디자인" }, { "name": "민재" }], "plan": plan }));
     let out = make(plan.clone()).unwrap();
     assert_eq!((&out["end"], &out["days_late"], &out["tasks"][4]["start"]), (&json!("2027-01-11"), &json!(1), &json!("2027-01-07")));
     assert_eq!((&project(&app)["name"], list(&task(&app, "라")["checks"]).len(), &project(&app)["people"][0]["role"]), (&json!("행사"), 1, &json!("디자인")));
@@ -1006,31 +1013,31 @@ fn tools_make_a_project_from_days_and_order() {
     wrong[1]["before"] = json!([9]);
     assert!(make(wrong).unwrap_err().contains("`before`"));
     assert_eq!(list(&state(&app)["projects"]).len(), 1);
-    assert_eq!(tool(&app, "edit", json!({ "action": "create_project" })).unwrap_err(), "A name is needed.");
+    assert_eq!(tool(&app, "edit_project", json!({ "action": "create" })).unwrap_err(), "A name is needed.");
 }
 
 #[test]
 fn tools_change_tasks_by_name_and_show_what_moved() {
     let (app, _) = chain();
-    let out = tool(&app, "edit", json!({ "action": "update_tasks", "updates": [{ "task": "A", "due": "2027-01-06", "person": "하린", "add_steps": ["하나", "둘"] }] })).unwrap();
+    let out = tool(&app, "edit_task", json!({ "action": "update", "updates": [{ "task": "A", "due": "2027-01-06", "person": "하린", "add_steps": ["하나", "둘"] }] })).unwrap();
     assert_eq!(out["moved"][1], json!({ "id": id(&app, "B"), "title": "B", "from": ["2027-01-04", "2027-01-05"], "to": ["2027-01-07", "2027-01-08"] }));
     assert_eq!(list(&out["moved"]).len(), 3);
-    tool(&app, "edit", json!({ "action": "update_tasks", "updates": [{ "task": "A", "tick": ["하나"], "remove_steps": ["둘"] }] })).unwrap();
+    tool(&app, "edit_task", json!({ "action": "update", "updates": [{ "task": "A", "tick": ["하나"], "remove_steps": ["둘"] }] })).unwrap();
     assert_eq!((task(&app, "A")["checks"][0]["done"].clone(), list(&task(&app, "A")["checks"]).len()), (json!(true), 1));
-    let out = tool(&app, "edit", json!({ "action": "add_tasks", "tasks": [{ "title": "D", "before": ["C"], "start": "2027-01-04", "due": "2027-01-05" }, { "title": "E", "before": ["D"], "due": "2027-01-04", "stage": "할 일" }] })).unwrap();
+    let out = tool(&app, "edit_task", json!({ "action": "add", "tasks": [{ "title": "D", "before": ["C"], "start": "2027-01-04", "due": "2027-01-05" }, { "title": "E", "before": ["D"], "due": "2027-01-04", "stage": "할 일" }] })).unwrap();
     assert_eq!(list(&out["ids"]).len(), 2);
     is(&app, "D", "2027-01-12", "2027-01-13");
     assert_eq!((task(&app, "E")["before"].clone(), task(&app, "E")["due"].clone()), (json!([id(&app, "D")]), json!("2027-01-14")));
-    tool(&app, "edit", json!({ "action": "undo" })).unwrap();
+    tool(&app, "undo", json!({})).unwrap();
     assert_eq!(list(&project(&app)["tasks"]).len(), 3);
-    assert!(tool(&app, "edit", json!({ "action": "update_tasks", "updates": [{ "task": "A", "before": ["C"] }] })).unwrap_err().contains("\"C\" already waits"));
-    let out = tool(&app, "edit", json!({ "action": "move_tasks", "which": ["B"], "finish": true })).unwrap();
+    assert!(tool(&app, "edit_task", json!({ "action": "update", "updates": [{ "task": "A", "before": ["C"] }] })).unwrap_err().contains("\"C\" already waits"));
+    let out = tool(&app, "edit_task", json!({ "action": "move", "which": ["B"], "finish": true })).unwrap();
     assert_eq!((&out["notes"], &task(&app, "B")["done"]), (&json!(["앞 작업이 아직 안 끝났어요: A"]), &json!(true)));
-    tool(&app, "edit", json!({ "action": "archive_tasks", "which": ["A"] })).unwrap();
+    tool(&app, "edit_task", json!({ "action": "archive", "which": ["A"] })).unwrap();
     assert_eq!(list(&tool(&app, "tasks", json!({ "archived": true })).unwrap()["tasks"]).len(), 1);
-    tool(&app, "edit", json!({ "action": "restore_tasks", "which": ["A"] })).unwrap();
-    let args = json!({ "action": "update_project", "due": "2027-02-01", "people": [{ "name": "민재", "role": "서버" }, { "name": "도윤" }], "labels": [{ "name": "기획", "color": 3 }], "stages": [{ "name": "확인", "new_name": "살피기" }, { "name": "보내기", "after": "살피기" }] });
-    tool(&app, "edit", args).unwrap();
+    tool(&app, "edit_task", json!({ "action": "restore", "which": ["A"] })).unwrap();
+    let args = json!({ "action": "update", "due": "2027-02-01", "people": [{ "name": "민재", "role": "서버" }, { "name": "도윤" }], "labels": [{ "name": "기획", "color": 3 }], "stages": [{ "name": "확인", "new_name": "살피기" }, { "name": "보내기", "after": "살피기" }] });
+    tool(&app, "edit_project", args).unwrap();
     let p = project(&app);
     assert_eq!((&p["people"][1]["role"], list(&p["people"]).len(), &p["labels"][0]["color"], &p["stages"][2]["name"], &p["stages"][3]["name"]), (&json!("서버"), 3, &json!(3), &json!("살피기"), &json!("보내기")));
 }
@@ -1038,50 +1045,209 @@ fn tools_change_tasks_by_name_and_show_what_moved() {
 #[test]
 fn nothing_is_lost_without_a_card() {
     let app = with_sample();
-    tool(&app, "edit", json!({ "action": "archive_tasks", "which": [t(16)] })).unwrap();
+    tool(&app, "edit_task", json!({ "action": "archive", "which": [t(16)] })).unwrap();
     let asking = [
-        json!({ "action": "delete_tasks", "which": [t(16)] }),
-        json!({ "action": "delete_project", "project": "캠핑" }),
-        json!({ "action": "remove_from_project", "remove_people": ["도윤"], "remove_labels": ["운영"] }),
-        json!({ "action": "apply_fixes", "changes": [{ "kind": "days", "task": t(11), "days": 1 }] }),
-        json!({ "action": "set_rest_days", "rest_days": ["sunday"] }),
-        json!({ "action": "clear_sample" }),
+        ("edit_task", json!({ "action": "delete", "which": [t(16)] })),
+        ("edit_project", json!({ "action": "delete", "project": "캠핑" })),
+        ("edit_project", json!({ "action": "remove_parts", "remove_people": ["도윤"], "remove_labels": ["운영"] })),
+        ("edit_fixes", json!({ "action": "apply", "changes": [{ "kind": "days", "task": t(11), "days": 1 }] })),
+        ("edit_settings", json!({ "action": "set_rest_days", "rest_days": ["sunday"] })),
+        ("sample", json!({ "action": "clear" })),
     ];
     let before = state(&app);
     let outside = Server(app.clone());
-    for args in &asking {
-        assert!(tool(&app, "edit", args.clone()).unwrap_err().contains("approval"), "{args}");
-        assert!(tools::call(&app, "project_board_edit", args, Some(&json!("x")), false).unwrap_err().1.contains("changed after"));
-        assert_eq!(outside.call("project_board_edit", args)["isError"], true);
+    for (name, args) in &asking {
+        assert!(tool(&app, name, args.clone()).unwrap_err().contains("approval"), "{args}");
+        assert!(stamped(&app, name, args, &json!("x")).unwrap_err().contains("changed after"));
+        assert_eq!(outside.call(&format!("project_board_{name}"), args)["isError"], true);
     }
     assert_eq!(state(&app), before);
-    assert_eq!(tools::list(false)[6]["ask"], json!(["remove_from_project", "apply_fixes", "delete_tasks", "delete_project", "set_rest_days", "clear_sample"]));
+    let ask: Vec<(Value, Value)> = tools::list(false).iter().filter(|t| !t["ask"].is_null()).map(|t| (t["name"].clone(), t["ask"].clone())).collect();
+    let want = [("edit_project", json!(["remove_parts", "delete"])), ("edit_task", json!(["delete"])), ("edit_fixes", json!(["apply"])), ("edit_draft", json!(["discard"])), ("edit_settings", json!(["set_rest_days"])), ("sample", json!(["clear"]))];
+    assert_eq!(ask, want.map(|(name, acts)| (json!(format!("project_board_{name}")), acts)));
     assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
 
     // The project changed after the card was shown.
-    let card = tools::card(&app, "project_board_edit", &asking[0], "ko").unwrap();
-    assert_eq!((&card["title"], &card["rows"][1]["value"]), (&json!("작업 완전히 지우기"), &json!(t(16))));
+    let shown = card(&app, asking[0].0, &asking[0].1).unwrap();
+    assert_eq!((&shown["title"], &shown["rows"][1]["value"]), (&json!("작업 완전히 지우기"), &json!(t(16))));
     call(&app, "task.set", json!({ "id": nth_id(&app, 15), "note": "바뀜" }));
-    assert!(tools::call(&app, "project_board_edit", &asking[0], Some(&card["stamp"]), false).is_err());
+    assert!(stamped(&app, asking[0].0, &asking[0].1, &shown["stamp"]).is_err());
 
-    approved(&app, asking[0].clone()).unwrap();
+    approved(&app, &asking[0]).unwrap();
     assert_eq!(project(&app)["archived"], json!([]));
-    let card = tools::card(&app, "project_board_edit", &asking[3], "ko").unwrap();
-    let values: Vec<&str> = list(&card["rows"]).iter().map(|r| r["value"].as_str().unwrap()).collect();
+    let shown = card(&app, asking[3].0, &asking[3].1).unwrap();
+    let values: Vec<&str> = list(&shown["rows"]).iter().map(|r| r["value"].as_str().unwrap()).collect();
     assert_eq!(values[1..], ["시험에서 나온 것 고치기: 3일 → 1일", "1월 14일 → 1월 12일 (목표일에 맞아요)", "작업 4개"]);
-    let out = approved(&app, asking[3].clone()).unwrap();
+    let out = approved(&app, &asking[3]).unwrap();
     assert_eq!((&out["end_after"], &out["can_undo"], &project(&app)["status"]["gap"]), (&json!("2027-01-12"), &json!(true), &json!(0)));
-    approved(&app, asking[2].clone()).unwrap();
+    approved(&app, &asking[2]).unwrap();
     assert_eq!((list(&project(&app)["people"]).len(), &nth(&app, 9)["person"], &nth(&app, 14)["label"]), (3, &Value::Null, &Value::Null));
-    let card = tools::card(&app, "project_board_edit", &asking[4], "ko").unwrap();
-    let (was, now) = card["rows"][0]["value"].as_str().unwrap().split_once(" → ").unwrap();
+    let shown = card(&app, asking[4].0, &asking[4].1).unwrap();
+    let (was, now) = shown["rows"][0]["value"].as_str().unwrap().split_once(" → ").unwrap();
     assert!(was.contains(", ") && !now.contains(", ") && !was.contains("date."), "{was} → {now}");
-    approved(&app, asking[4].clone()).unwrap();
+    approved(&app, &asking[4]).unwrap();
     assert_eq!(state(&app)["off"], json!([0]));
-    let card = tools::card(&app, "project_board_edit", &asking[5], "ko").unwrap();
-    assert_eq!((&card["rows"][1]["value"], &card["rows"][2]["value"]), (&json!("작업 15개"), &json!("작업 1개")));
-    approved(&app, asking[5].clone()).unwrap();
+    let shown = card(&app, asking[5].0, &asking[5].1).unwrap();
+    assert_eq!((&shown["rows"][1]["value"], &shown["rows"][2]["value"]), (&json!("작업 15개"), &json!("작업 1개")));
+    approved(&app, &asking[5]).unwrap();
     assert_eq!(state(&app)["project"], Value::Null);
+}
+
+#[test]
+fn every_call_of_the_screen_has_a_tool_or_a_reason() {
+    let app = with_sample();
+    let said = tools::contract();
+    let (all, data) = (list(&said["tools"]), said["data"].as_object().unwrap());
+    let covered = |m: &str| all.iter().flat_map(|t| list(&t["covers"])).any(|c| c == m);
+    for m in METHODS {
+        assert_ne!(covered(m), said["left_out"][m].is_string(), "{m}");
+    }
+    let named = all.iter().flat_map(|t| list(&t["covers"])).chain(list(&said["asks"])).filter_map(Value::as_str).chain(said["left_out"].as_object().unwrap().keys().map(String::as_str));
+    assert_eq!(named.filter(|m| !METHODS.contains(m)).collect::<Vec<_>>(), [""; 0]);
+    assert_eq!(said["asks"], json!(["person.delete", "label.delete", "stage.delete", "project.delete", "task.delete", "archive.empty", "fix.apply", "slide", "draft.discard", "rest.set", "sample.clear"]));
+
+    let c = app.db().unwrap();
+    let mut tables = c.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap();
+    let tables: Vec<String> = tables.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    assert_eq!(data.keys().cloned().collect::<Vec<_>>(), tables);
+    for (table, d) in data {
+        for (key, reads) in [("reads", true), ("changes", false)] {
+            let named = list(&d[key]);
+            assert!(!named.is_empty() && named.iter().all(|n| all.iter().any(|t| t["name"] == *n && t["annotations"]["readOnlyHint"] == reads)), "{table} {key}");
+        }
+    }
+}
+
+#[test]
+fn tools_refuse_what_they_do_not_know() {
+    let app = with_sample();
+    let before = state(&app);
+    let no = |name: &str, args: Value| tool(&app, name, args).unwrap_err();
+    assert!(no("edit_task", json!({ "action": "update", "updates": [{ "task": t(7), "finish": true }] })).contains("`update` does not know `finish` in `updates`. `updates` takes `"));
+    // The arguments of one action are not those of another.
+    assert!(no("edit_task", json!({ "action": "archive", "which": [t(7)], "stage": "끝" })).contains("does not know `stage`"));
+    assert!(no("edit_project", json!({ "action": "update", "name": "새 이름", "tasks": [{ "title": "x" }] })).contains("does not know `tasks`"));
+    assert!(no("undo", json!({ "project": 1 })).contains("takes nothing"));
+    assert!(no("tasks", json!({ "status": "late" })).contains("does not know `status`"));
+    assert!(no("edit_project", json!({ "action": "add_tasks" })).contains("must be one of: create, update, remove_parts, delete"));
+    assert!(no("edit_task", json!({ "action": "move" })).contains("needs `which`"));
+    assert!(no("edit", json!({ "action": "undo" })).contains("unknown tool"));
+    assert_eq!(state(&app), before);
+}
+
+#[test]
+fn tools_reach_every_part_the_screen_changes() {
+    let app = with_sample();
+    let steps = |n: usize| list(&nth(&app, n)["checks"]).iter().map(|c| c["text"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let was = steps(6);
+    tool(&app, "edit_task", json!({ "action": "update", "updates": [{ "task": t(6), "change_steps": [{ "step": was[0], "text": "새 글", "shift": 1 }] }] })).unwrap();
+    assert_eq!(steps(6)[..2], [was[1].clone(), "새 글".to_string()]);
+
+    let done = tools::call(&app, "project_board_edit_project", &json!({ "action": "update", "labels": [{ "name": "개발", "color": 5 }] }), None, false).unwrap();
+    assert_eq!(done["result"]["can_undo"], json!(true));
+    let done = tools::call(&app, "project_board_edit_project", &json!({ "action": "update", "stages": [{ "name": "확인", "folded": true }] }), None, false).unwrap();
+    assert_eq!(done["summary"], "The project was changed.");
+    // Folding does not take away the way back of the change before it.
+    let all = tool(&app, "projects", json!({})).unwrap();
+    assert_eq!((&all["projects"][0]["can_undo"], &all["projects"][0]["late_tasks"]), (&json!(true), &json!(1)));
+    let (s, p) = (tool(&app, "status", json!({})).unwrap(), project(&app));
+    for key in ["stages", "labels"] {
+        for (told, shown) in list(&s[key]).iter().zip(list(&p[key])) {
+            assert_eq!((&told["id"], &told["folded"], &told["color"]), (&shown["id"], &shown["folded"], &shown["color"]));
+        }
+    }
+    assert_eq!((&p["stages"][2]["folded"], &p["labels"][2]["color"]), (&json!(true), &json!(5)));
+}
+
+#[test]
+fn an_end_that_is_not_known_is_null_and_not_zero() {
+    let app = App::test("ko");
+    let first = |app: &App| tool(app, "projects", json!({})).unwrap()["projects"][0].clone();
+    empty(&app);
+    let none = first(&app);
+    assert_eq!((&none["expected_end"], &none["days_late"], &none["late_tasks"]), (&Value::Null, &Value::Null, &json!(0)));
+    tool(&app, "edit_task", json!({ "action": "add", "tasks": [{ "title": "A", "due": "2027-01-06" }] })).unwrap();
+    assert_eq!((&first(&app)["expected_end"], &first(&app)["days_late"]), (&json!("2027-01-06"), &Value::Null));
+    tool(&app, "edit_project", json!({ "action": "update", "due": "2027-01-06" })).unwrap();
+    assert_eq!(first(&app)["days_late"], json!(0));
+    assert_eq!(tool(&app, "status", json!({})).unwrap()["suggested_fixes"], Value::Null);
+}
+
+#[test]
+fn tools_change_the_draft_as_the_screen_does() {
+    let app = App::test("ko");
+    assert_eq!(tool(&app, "draft", json!({})).unwrap()["draft"], Value::Null);
+    assert!(tool(&app, "edit_draft", json!({ "action": "start" })).unwrap_err().contains("no draft"));
+    model(&app, vec![Ok(a_plan())]);
+    start_plan(&app, json!("2027-01-08"));
+    assert_eq!(wait(&app), Value::Null);
+    let told = |app: &App| tool(app, "draft", json!({})).unwrap()["draft"].clone();
+    let (d, shown) = (told(&app), state(&app)["draft"].clone());
+    assert_eq!((&d["end"], &d["days_late"], &d["goal"], &d["people"][0]), (&shown["finish"], &shown["gap"], &json!("행사를 연다"), &json!({ "name": "하린", "role": "디자인" })));
+    for (told, shown) in list(&d["tasks"]).iter().zip(list(&shown["tasks"])) {
+        assert_eq!(["no", "title", "label", "person", "days", "before", "start", "due"].map(|k| &told[k]), ["no", "title", "label", "person", "days", "before", "start", "due"].map(|k| &shown[k]));
+        assert_eq!(told["steps"], shown["checks"]);
+    }
+
+    // Only what is given changes, and what waited for a removed task waits for the ones before it.
+    let edit = |args: Value| tool(&app, "edit_draft", args);
+    let now = edit(json!({ "action": "update", "name": "마을 행사", "remove": [2], "tasks": [{ "no": 3, "days": 6 }, { "title": "정리하기", "person": "민재", "before": [4] }] })).unwrap()["draft"].clone();
+    assert_eq!((&now["name"], &now["tasks"][1]["title"], &now["tasks"][1]["days"], &now["tasks"][1]["steps"]), (&json!("마을 행사"), &json!("발표 준비하기"), &json!(6), &json!(["하나", "둘"])));
+    assert_eq!((&now["tasks"][2]["before"], &now["tasks"][4]["no"], &now["tasks"][4]["before"]), (&json!([1, 3]), &json!(6), &json!([4])));
+    assert_eq!(now, told(&app));
+    for (args, why) in [(json!([{ "no": 2, "days": 1 }]), "No task 2"), (json!([{ "no": 3, "person": "아무개" }]), "not one of its people"), (json!([{ "no": 3, "before": [9] }]), "`before` holds 9"), (json!([{ "no": 3, "days": 30 }]), "1 to 20"), (json!([{ "days": 2 }]), "empty"), (json!([{ "no": 1, "before": [4] }]), "already waits")] {
+        assert!(edit(json!({ "action": "update", "tasks": args })).unwrap_err().contains(why), "{why}");
+    }
+    assert!(edit(json!({ "action": "update" })).unwrap_err().contains("Give `name`"));
+    assert!(edit(json!({ "action": "take_back" })).unwrap_err().contains("nothing to undo"));
+    assert_eq!(told(&app), now);
+
+    let throw = ("edit_draft", json!({ "action": "discard" }));
+    let shown = card(&app, throw.0, &throw.1).unwrap();
+    assert_eq!((&shown["title"], &shown["rows"][0]["value"], &shown["rows"][1]["value"]), (&json!("계획 초안 버리기"), &json!("마을 행사"), &json!("작업 5개")));
+    assert!(edit(throw.1.clone()).unwrap_err().contains("approval"));
+    edit(json!({ "action": "update", "name": "다른 행사" })).unwrap();
+    assert!(stamped(&app, throw.0, &throw.1, &shown["stamp"]).unwrap_err().contains("changed after"));
+    let made = edit(json!({ "action": "start" })).unwrap();
+    assert_eq!((&made["project"]["id"], &told(&app), &project(&app)["name"], list(&project(&app)["tasks"]).len()), (&project(&app)["id"], &Value::Null, &json!("다른 행사"), 5));
+
+    start_plan(&app, Value::Null);
+    wait(&app);
+    approved(&app, &throw).unwrap();
+    assert_eq!(told(&app), Value::Null);
+}
+
+#[test]
+fn tools_tell_apply_and_dismiss_what_the_screen_suggests() {
+    let app = with_sample();
+    suggest(&app, vec![change("days", no(&app, 7), json!({ "days": 4 })), change("person", no(&app, 12), json!({ "person": "하린" })), change("due", 0, json!({ "date": "2027-01-13" }))]);
+    assert_eq!(wait(&app), Value::Null);
+    let told = tool(&app, "status", json!({})).unwrap()["suggested_fixes"].clone();
+    let offer = project(&app)["offer"].clone();
+    assert_eq!((&told["summary"], &told["out_of_date"], &told["end_after"], &told["days_late_after"]), (&offer["summary"], &json!(false), &offer["all"]["now"], &offer["all"]["gap"]));
+    let changes: Vec<Value> = list(&told["changes"]).iter().map(|c| c["change"].clone()).collect();
+    assert_eq!(changes, [json!({ "kind": "days", "task": nth_id(&app, 7), "days": 4 }), json!({ "kind": "person", "task": nth_id(&app, 12), "person": person(&app, "하린") }), json!({ "kind": "due", "date": "2027-01-13" })]);
+    assert_eq!(tool(&app, "try_fixes", json!({ "changes": changes })).unwrap()["end_after"], told["end_after"]);
+
+    let dates = project(&app)["tasks"].clone();
+    tool(&app, "edit_fixes", json!({ "action": "dismiss" })).unwrap();
+    assert_eq!((&project(&app)["offer"], &project(&app)["tasks"]), (&Value::Null, &dates));
+    assert!(tool(&app, "edit_fixes", json!({ "action": "dismiss" })).unwrap_err().contains("Nothing is suggested"));
+    approved(&app, &("edit_fixes", json!({ "action": "apply", "changes": changes }))).unwrap();
+    assert_eq!(project(&app)["status"]["finish"], told["end_after"]);
+}
+
+#[test]
+fn a_line_of_every_project_says_what_its_screen_says() {
+    let app = with_sample();
+    let one = project(&app)["id"].clone();
+    let two = empty(&app);
+    let all = call(&app, "brief", json!({}));
+    assert_eq!((&all["seen"], &all["projects"][1]["id"], &all["projects"][1]["finish"], &all["rev"]), (&json!(two), &json!(two), &Value::Null, &state(&app)["rev"]));
+    call(&app, "look", json!({ "project": one }));
+    let (line, s) = (&all["projects"][0], project(&app)["status"].clone());
+    assert_eq!(["percent", "done", "total", "finish", "gap", "allDone"].map(|k| &line[k]), ["percent", "done", "total", "finish", "gap", "allDone"].map(|k| &s[k]));
+    assert_eq!(line["late"], project(&app)["band"]["late"]);
 }
 
 #[test]
@@ -1148,7 +1314,7 @@ fn leaves_what_was_put_apart_until_its_start_is_changed() {
     assert_eq!(tried(&app, both.clone()), (json!("2027-01-11"), vec![(json!("2026-12-29"), json!("2027-01-05")), (json!("2027-01-06"), json!("2027-01-07")), (json!("2027-01-08"), json!("2027-01-11"))]));
     assert_eq!((&tool(&app, "task", json!({ "task": "다" })).unwrap()["days_apart"], &tool(&app, "task", json!({ "task": "나" })).unwrap()["days_apart"]), (&json!(2), &Value::Null));
     // Applying comes to the same, and sliding or moving by hand still never pulls.
-    let out = approved(&app, json!({ "action": "apply_fixes", "changes": both })).unwrap();
+    let out = approved(&app, &("edit_fixes", json!({ "action": "apply", "changes": both }))).unwrap();
     assert_eq!((&out["end_after"], &project(&app)["status"]["finish"], dates(&app, "다")), (&json!("2027-01-11"), &json!("2027-01-11"), (json!("2027-01-08"), json!("2027-01-11"))));
     call(&app, "task.set", json!({ "id": id(&app, "가"), "due": "2026-12-30" }));
     call(&app, "slide", json!({ "project": p }));
@@ -1218,10 +1384,12 @@ fn speaks_mcp_without_the_actions_that_need_a_card() {
     let first = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26" } })).unwrap();
     assert_eq!(first["result"]["protocolVersion"], "2025-03-26");
     let tools = server.handle(&json!({ "id": 2, "method": "tools/list" })).unwrap()["result"]["tools"].clone();
-    let actions = tools[6]["inputSchema"]["properties"]["action"]["enum"].clone();
-    assert_eq!((list(&tools).len(), list(&actions).len()), (7, 9));
-    assert!(tools[6]["inputSchema"]["properties"]["remove_people"].is_null());
-    let said = server.call("project_board_edit", &json!({ "action": "add_tasks", "tasks": [{ "title": "밖에서" }] }));
+    let names: Vec<&str> = list(&tools).iter().map(|t| t["name"].as_str().unwrap().trim_start_matches("project_board_")).collect();
+    assert_eq!(names, ["projects", "status", "tasks", "task", "try_fixes", "draft", "settings", "edit_project", "edit_task", "edit_fixes", "edit_draft", "sample", "undo"]);
+    assert_eq!(tools[7]["inputSchema"]["properties"]["action"]["enum"], json!(["create", "update"]));
+    assert!(tools[7]["inputSchema"]["properties"]["remove_people"].is_null());
+    assert!(list(&tools).iter().all(|t| t["covers"].is_null() && t["ask"].is_null()));
+    let said = server.call("project_board_edit_task", &json!({ "action": "add", "tasks": [{ "title": "밖에서" }] }));
     assert_eq!(said["content"][0]["text"], "1 tasks were added.");
     assert_eq!(task(&app, "밖에서")["stage"], stage(&app, 0));
 }
@@ -1255,4 +1423,18 @@ fn reads_the_variables_of_either_app() {
     let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
+}
+
+/// Some assistants send every argument there is, with null for those they do not mean.
+#[test]
+fn a_null_empties_only_what_the_schema_lets_it() {
+    let (app, p) = chain();
+    let edit = |v: Value| tool(&app, "edit_task", json!({ "action": "update", "updates": [v] })).unwrap();
+    edit(json!({ "task": "A", "note": "메모", "blocked": "부품", "person": "하린" }));
+    edit(json!({ "task": "A", "title": "가", "note": null, "blocked": null, "done_on": null, "person": null }));
+    let a = task(&app, "가");
+    assert_eq!((&a["note"], &a["blocked"], &a["person"]), (&json!("메모"), &json!("부품"), &Value::Null));
+    tool(&app, "edit_project", json!({ "action": "update", "project": p, "goal": "목표", "start": null, "due": "2027-02-01" })).unwrap();
+    tool(&app, "edit_project", json!({ "action": "update", "project": p, "goal": null, "due": null })).unwrap();
+    assert_eq!((&project(&app)["goal"], &project(&app)["due"]), (&json!("목표"), &Value::Null));
 }

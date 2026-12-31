@@ -24,6 +24,14 @@ pub fn me(c: &Connection, e: &Env) -> Out<String> {
     Ok(if name.is_empty() { e.texts.t(&e.lang, "sample.me", &[]) } else { name })
 }
 
+/// The rank or department that came with the plugin and has this name in any language. A renamed one is no longer that.
+pub fn usual(c: &Connection, e: &Env, table: &str, name: &str) -> Out<Option<i64>> {
+    let group = if table == "ranks" { "rank" } else { "dept" };
+    let rows = db::all(c, &format!("SELECT id, key FROM {table} WHERE key <> '' AND name = ''"), [], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+    let same = |key: &str| crate::LANGS.iter().any(|l| e.texts.t(l, &format!("{group}.{key}"), &[]).to_lowercase() == name.trim().to_lowercase());
+    Ok(rows.into_iter().find(|(_, key)| same(key)).map(|(id, _)| id))
+}
+
 /// What a change is about. `target`: vessel, part, def, job, completion, hours, stay, comment, file, settings or move.
 #[derive(Clone, Default)]
 pub struct About {
@@ -77,7 +85,7 @@ pub fn day(v: &Value) -> Out<Option<Date>> {
 /// A number that is not below zero, or nothing.
 pub fn amount(v: &Value) -> Out<Option<f64>> {
     match v.as_f64() {
-        Some(n) if n >= 0.0 && n <= 1e15 => Ok(Some(n)),
+        Some(n) if (0.0..=1e15).contains(&n) => Ok(Some(n)),
         None if v.is_null() || v == "" => Ok(None),
         _ => Err(user("error.number")),
     }

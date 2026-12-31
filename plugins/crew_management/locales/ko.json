@@ -10,6 +10,7 @@
     "months": "보통 승선 기간(개월)",
     "months_desc": "하선예정일이나 근로계약이 없는 사람의 내릴 날을 어림할 때 써요. 1부터 11까지 적어요."
   },
+  "widget": { "now": "선원 챙길 일", "next": "다가오는 교대", "expiring": "만료·임박 자격", "vacant": "빈 자리", "rotate": "30일 안 교대", "no_change": "정한 교대 없음", "empty": "배와 선원을 넣으면 여기에 챙길 일이 보여요." },
   "tab": { "today": "오늘", "rotation": "교대", "certs": "자격", "people": "선원" },
   "common": {
     "close": "닫기", "cancel": "취소", "save": "저장", "edit": "고치기", "delete": "지우기", "undo": "되돌리기", "undone": "되돌렸어요", "saved": "저장했어요", "deleted": "지웠어요",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "만료됐거나 한 달 안에 만료되는 자격 {certs}건, 오늘 교대 {people}명" },
   "card": {
+    "put_aboard": "이미 타고 있는 사람 넣기", "take_back": "교대 되돌리기", "remove_photo": "사진 지우기", "remove_copy": "사본 지우기", "of": "자격", "check": "확인할 것",
     "carry": "교대 하기", "turn_on": "승선 처리", "turn_off": "하선 처리", "vessel": "배", "date": "날짜", "off": "내리는 사람", "on": "타는 사람", "nobody": "없음",
     "remove_person": "선원 지우기", "remove_cert": "자격 지우기", "remove_vessel": "배 지우기", "remove_type": "자격이름 지우기", "remove_plan": "예정 지우기", "clear_sample": "예시 지우기", "which": "지울 것", "with": "함께 지워지는 것", "with_text": "자격 {certs}건, 사본 {copies}개", "count": "선원 {people}명, 배 {vessels}척", "more": "{n}건 더"
   },

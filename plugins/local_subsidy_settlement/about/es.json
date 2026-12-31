@@ -1,0 +1,62 @@
+{
+  "short": {
+    "title": "Cuadra tu subvención local desde el extracto"
+  },
+  "screens": {
+    "review": {
+      "title": "¿Cuadran el saldo y las cuentas?",
+      "body": "Separa la diferencia en intereses, reembolsos y sin registrar. No necesitas instalar otro programa ni crear una cuenta."
+    },
+    "bank": {
+      "title": "Partida y fondos, línea a línea",
+      "body": "Mira y corrige en cada línea cuánto se gastó de Provincia, Municipio y aporte propio."
+    },
+    "report": {
+      "title": "Informe en el modelo oficial",
+      "body": "Elige el modelo oficial o el que hayas subido y descárgalo en Excel. Si hay fondos nacionales o gestión delegada, comprueba aparte cómo se justifica."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Pega la tabla del banco en «Importar extracto»",
+      "body": "También valen archivos Excel y CSV. Revisa las líneas nuevas y las que ya existen, y añádelas."
+    },
+    "book": {
+      "title": "Asigna partida y fondos y pulsa «Anotar en el libro»",
+      "body": "Puedes hacerlo todo a mano. Solo al pulsar «Rellenar con IA» se envían los movimientos sin definir al modelo de IA, con los números largos ocultos."
+    },
+    "form": {
+      "title": "Elige el modelo y pulsa «Descargar Excel»",
+      "body": "Sube el modelo de tu administración en Excel o CSV, o pega la tabla. Los documentos .hwp y PDF no se leen directamente."
+    }
+  },
+  "flow": {
+    "from": {
+      "bank": {
+        "title": "Extracto bancario",
+        "body": "Excel, CSV, tabla pegada o líneas a mano"
+      },
+      "grant": {
+        "title": "Resolución de concesión",
+        "body": "Texto pegado o importes a mano. De .hwp y PDF, copia el texto"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Sugerir tipo y partida"
+      },
+      "sum": {
+        "title": "Calcular por fondos"
+      },
+      "match": {
+        "title": "Cuadrar con el banco"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Informe en Excel",
+        "body": "No se conecta a sistemas oficiales, ni presenta ni envía dinero"
+      }
+    }
+  }
+}

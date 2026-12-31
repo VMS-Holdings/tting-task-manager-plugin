@@ -1,0 +1,65 @@
+{
+  "short": {
+    "title": "From drawing to unit price in one place"
+  },
+  "screens": {
+    "home": {
+      "title": "Findings and checks on the drawing",
+      "body": "Dimensions and tolerances are highlighted in color on the drawing. Things to look at, such as tight tolerances, are gathered as checks."
+    },
+    "cost": {
+      "title": "Cost and price",
+      "body": "Material and operation lines add up to a cost for each quantity. You set the margin and unit price."
+    },
+    "similar": {
+      "title": "Similar past jobs",
+      "body": "Finds jobs with similar dimensions, material and process, and shows their quoted and actual times."
+    }
+  },
+  "steps": {
+    "found": {
+      "title": "Click a highlight to check a dimension or tolerance",
+      "body": "Upload a PDF or a photo of a drawing. To read drawings that are images, the Claude Code program (`claude`) must be installed and signed in, and the drawing’s images and text are sent to AI. Without it, only the text is read, or rules are used, and you can also enter everything yourself. For drawings that must not be shared, choose “Enter by hand”."
+    },
+    "draft": {
+      "title": "Click “Draft costs”, then “Use draft”",
+      "body": "The draft uses times from similar past jobs and shows which job each came from. Without the app’s AI, you can still draft by rules or enter lines yourself, and work through to the price. Rates and material prices start out blank, so you enter them yourself. If you have no past jobs, you can paste in an old quote table."
+    },
+    "price": {
+      "title": "Set the margin to get a unit price for each quantity",
+      "body": "AI doesn’t suggest a margin or unit price. You set them yourself. The app doesn’t write or send quotes, and it doesn’t read 3D models."
+    }
+  },
+  "flow": {
+    "from": {
+      "drawing": {
+        "title": "Drawings",
+        "body": "PDF, PNG, JPG, WebP, TIFF. You can also start without one"
+      },
+      "history": {
+        "title": "Past jobs",
+        "body": "Confirmed parts, actual times, old quote tables"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find dimensions, tolerances and requirements"
+      },
+      "review": {
+        "title": "Pick out what to check and act on it"
+      },
+      "draft": {
+        "title": "Draft costs from similar jobs"
+      },
+      "sum": {
+        "title": "Calculate cost and unit price by quantity"
+      }
+    },
+    "to": {
+      "price": {
+        "title": "Confirmed unit price",
+        "body": "Kept as a past job for your next quote"
+      }
+    }
+  }
+}

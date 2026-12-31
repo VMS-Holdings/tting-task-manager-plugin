@@ -1,5 +1,6 @@
 //! What the ledger gives other plugins.
 use super::*;
+use crate::tools;
 
 fn month(app: &Arc<App>, month: &str) -> (i64, i64) {
     let v = call(app, "share.month_sales", json!({ "month": month }));
@@ -49,4 +50,37 @@ fn the_sample_is_given_to_nobody() {
     let a = customer(&app, json!({ "name": "달빛 상회" }));
     sell(&app, a, "2026-12-01", json!([line("컵", 1, 10_000)]));
     assert_eq!((month(&app, "2026-12"), owed(&app, TODAY)), ((1, 10_000), json!([["달빛 상회", 11_000, "2026-12-01"]])));
+}
+
+#[test]
+fn gives_the_same_through_the_tools() {
+    let app = ko();
+    call(&app, "sample.load", json!({}));
+    let a = customer(&app, json!({ "name": "달빛 상회" }));
+    sell(&app, a, "2026-12-01", json!([line("컵", 2, 10_000)]));
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for (name, old, args, says) in [
+        ("sales_ledger_month_sales", "share.month_sales", json!({ "month": "2026-12" }), "20,000"),
+        ("sales_ledger_owed_on_day", "share.receivables", json!({ "day": TODAY }), "1 customers"),
+    ] {
+        assert!(tools::GIVES.contains(&name) && given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+        let found = call(&app, name, args.clone());
+        assert_eq!(found["result"], call(&app, old, args), "{name}");
+        assert!(found["summary"].as_str().unwrap().contains(says), "{found}");
+        assert!(fail(&app, name, json!({ "customer": a })).contains("does not take `customer`"), "{name}");
+        assert!(fail(&app, name, json!({})).contains("needs `"), "{name}");
+    }
+    assert_eq!(call(&app, "sales_ledger_owed_on_day", json!({ "day": TODAY }))["result"]["rows"][0]["balance"], 22_000);
+    // A currency with cents tells the smallest unit from the usual one.
+    let us = App::test("en", TODAY);
+    let b = customer(&us, json!({ "name": "Moonlight" }));
+    sell(&us, b, "2026-12-01", json!([line("Cup", 2, 1_250)]));
+    for (name, old, args) in [("sales_ledger_month_sales", "share.month_sales", json!({ "month": "2026-12" })), ("sales_ledger_owed_on_day", "share.receivables", json!({ "day": TODAY }))] {
+        let found = call(&us, name, args.clone())["result"].clone();
+        assert_eq!((&found, &found["currency"]), (&call(&us, old, args), &json!("USD")), "{name}");
+    }
+    assert_eq!(fail(&app, "sales_ledger_month_sales", json!({ "month": "12월" })), "`month` must be YYYY-MM");
+    assert_eq!(fail(&app, "sales_ledger_owed_on_day", json!({ "day": "어제" })), "`day` must be a day as YYYY-MM-DD");
 }

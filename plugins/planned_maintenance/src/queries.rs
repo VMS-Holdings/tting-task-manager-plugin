@@ -271,7 +271,7 @@ pub fn job(app: &App, a: &Value) -> Rpc {
     let more = json!({
         "definition_data": def_row(&b, &b.defs[&j.def], &uses(&b)), "component_data": { "location": p.location, "maker": p.maker, "serial": p.serial, "class_code": p.class_code },
         "start_on": j.start_on, "why": why(&b, j), "next": j.due.on, "vendor": j.vendor, "visit_on": j.visit_on, "visit_days": j.visit_days, "visit_ok": j.visit_ok,
-        "history": report::done_rows(&c, &b, "c.job = ?1", &[&j.id], 5, 0)?, "move_list": moves,
+        "history": report::done_rows(&c, &b, "c.job = ?1", &[&j.id], 5, 0)?, "history_total": count(&c, "SELECT count(*) FROM completions WHERE job = ?1", [j.id])?, "move_list": moves,
         "comment_list": comment_rows(&c, &b, Some(&HashSet::from([j.id])), 0)?, "files_list": file_rows(&c, "definition", j.def)?, "pending": j.pending, "returned": returned,
     });
     row.as_object_mut().zip(more.as_object().cloned()).into_iter().for_each(|(r, m)| r.extend(m));
@@ -336,10 +336,11 @@ pub fn part(app: &App, a: &Value) -> Rpc {
         row
     };
     let some: HashSet<i64> = picked(&b, &json!({ "component": p.id })).iter().map(|j| j.id).collect();
+    let changed = report::changes(app, &json!({ "component": p.id }))?;
     let more = json!({
         "path": b.path(p.id), "location": p.location, "maker": p.maker, "serial": p.serial, "vessel": p.vessel, "hours": b.hours_now(p.id).map(num),
         "per_day": b.counter(p.id).and_then(|c| calc::per_day(b.readings_of(c))).map(num), "files_list": file_rows(&c, "component", p.id)?,
-        "comment_list": comment_rows(&c, &b, Some(&some), 0)?, "change_list": report::changes(app, &json!({ "component": p.id }))?["rows"],
+        "comment_list": comment_rows(&c, &b, Some(&some), 0)?, "change_list": changed["rows"], "changes_total": changed["total"],
     });
     row.as_object_mut().zip(more.as_object().cloned()).into_iter().for_each(|(r, m)| r.extend(m));
     Ok(row)

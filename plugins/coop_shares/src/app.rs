@@ -167,7 +167,12 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut answer = tools::contract();
+        answer["methods"] = json!(METHODS);
+        for later in ["tick", "page", "events"] {
+            answer[later] = json!(false);
+        }
+        Ok(answer)
     }
 
     /// Reads everything once and answers from it.

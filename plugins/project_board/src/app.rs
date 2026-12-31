@@ -33,8 +33,8 @@ pub struct App {
     me: Weak<App>,
 }
 
-pub const METHODS: [&str; 48] = [
-    "state", "rev", "look", "project.add", "project.set", "project.delete", "person.add", "person.set", "person.delete", "label.add", "label.set", "label.delete", "stage.add", "stage.set", "stage.move", "stage.delete", "task.add", "task.set", "task.move", "task.archive", "task.restore", "task.delete", "archive.empty", "check.add", "check.set", "check.move", "check.delete", "shift.preview", "undo", "plan.start", "plan.stop", "job.close", "draft.save", "draft.revise", "draft.back", "draft.discard", "draft.start", "fix.start", "fix.count", "fix.apply", "fix.close", "slide", "band.hide", "sample.load", "sample.clear", "rest.set", "copy.status", "copy.table",
+pub const METHODS: [&str; 49] = [
+    "state", "brief", "rev", "look", "project.add", "project.set", "project.delete", "person.add", "person.set", "person.delete", "label.add", "label.set", "label.delete", "stage.add", "stage.set", "stage.move", "stage.delete", "task.add", "task.set", "task.move", "task.archive", "task.restore", "task.delete", "archive.empty", "check.add", "check.set", "check.move", "check.delete", "shift.preview", "undo", "plan.start", "plan.stop", "job.close", "draft.save", "draft.revise", "draft.back", "draft.discard", "draft.start", "fix.start", "fix.count", "fix.apply", "fix.close", "slide", "band.hide", "sample.load", "sample.clear", "rest.set", "copy.status", "copy.table",
 ];
 
 impl App {
@@ -100,7 +100,9 @@ impl App {
         }
         self.keep();
         self.write(|c| Ok(json!(job::give_up(c)?)))?;
-        Ok(json!({ "methods": METHODS[..], "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = tools::contract();
+        out.as_object_mut().into_iter().for_each(|o| o.extend([("methods".into(), json!(METHODS[..])), ("tick".into(), json!(false)), ("page".into(), json!(false)), ("events".into(), json!(false))]));
+        Ok(out)
     }
 
     pub fn ctx(&self, c: &Connection) -> Out<Ctx> {
@@ -159,16 +161,11 @@ impl App {
         })
     }
 
-    /// Folding is no change of the project: it cannot be undone and does not end the way back.
     fn set_stage(&self, args: &Value) -> Rpc {
         let id = num(args, "id");
         let out = self.edit("stages", &args["id"], true, |b, _, _| if args["name"].is_null() { Ok(()) } else { edit::rename_stage(b, id, &args["name"]) })?;
         if let Some(folded) = args["folded"].as_bool() {
-            self.plain(|c, _| {
-                c.execute("UPDATE stages SET folded = ?2 WHERE id = ?1", (id, folded))?;
-                db::bump(c)?;
-                Ok(vec![])
-            })?;
+            self.plain(|c, _| edit::fold(c, id, folded).map(|()| vec![]))?;
         }
         Ok(out)
     }
@@ -253,11 +250,6 @@ impl App {
         Ok(out)
     }
 
-    /// The draft may not change under the AI that is changing it.
-    fn draft_free(c: &Connection) -> Out<()> {
-        if job::running(c)?.is_some_and(|j| j["kind"] == "revise") { Err(user("error.busy")) } else { Ok(()) }
-    }
-
     fn apply_fix(&self, args: &Value) -> Rpc {
         let mut end = (Value::Null, Value::Null);
         let mut out = self.edit("projects", &args["project"], true, |b, cal, _| {
@@ -277,7 +269,11 @@ impl App {
         let id = num(args, "id");
         match name {
             "state" => self.read(state::all),
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(day::today()) })),
+            "brief" => self.read(state::brief),
+            "rev" => {
+                let c = self.db()?;
+                Ok(json!({ "rev": db::rev(&c)?, "today": day::write(day::today()), "seen": state::seen(&c)? }))
+            }
             "look" => self.write(|c| {
                 state::look(c, args["project"].as_i64(), args["tab"].as_str())?;
                 Ok(json!({}))
@@ -318,32 +314,13 @@ impl App {
             "plan.stop" => self.plain(|c, _| job::clear(c).map(|()| vec![])),
             "job.close" => self.plain(|c, _| job::close(c).map(|()| vec![])),
             "draft.save" => self.write(|c| {
-                Self::draft_free(c)?;
-                let (now, was) = draft::need(c)?;
-                draft::put(c, &now.save(args)?, was.as_ref())?;
+                draft::change(c, |d| d.save(args))?;
                 draft::view(c, &self.ctx(c)?)
             }),
             "draft.revise" => self.revise(args),
-            "draft.back" => self.plain(|c, _| {
-                Self::draft_free(c)?;
-                let was = draft::need(c)?.1.ok_or_else(|| user("error.undo_gone"))?;
-                draft::put(c, &was, None).map(|()| vec![])
-            }),
-            "draft.discard" => self.plain(|c, _| {
-                if Self::draft_free(c).is_err() {
-                    job::clear(c)?;
-                }
-                draft::discard(c).map(|()| vec![])
-            }),
-            "draft.start" => self.plain(|c, ctx| {
-                Self::draft_free(c)?;
-                let b = draft::start(c, ctx, &draft::need(c)?.0)?;
-                draft::discard(c)?;
-                // The goal has become a project: the next one begins on an empty page.
-                db::put_setting(c, "form", &Value::Null)?;
-                state::look(c, Some(b.id), Some("timeline"))?;
-                Ok(vec![b.id])
-            }),
+            "draft.back" => self.plain(|c, _| draft::back(c).map(|()| vec![])),
+            "draft.discard" => self.plain(|c, _| draft::throw(c).map(|()| vec![])),
+            "draft.start" => self.plain(|c, ctx| draft::begin(c, ctx).map(|b| vec![b.id])),
 
             "fix.start" => self.start_fix(args),
             "fix.count" => self.read(|c, ctx| {

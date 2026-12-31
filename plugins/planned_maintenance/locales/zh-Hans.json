@@ -839,7 +839,9 @@
     "clear_sample": "删除示例",
     "on": "开",
     "off": "关",
-    "no_limit": "不限"
+    "no_limit": "不限",
+    "delete_rank": "删除职务",
+    "delete_dept": "删除部门"
   },
   "print": {
     "title": "作业单",
@@ -922,5 +924,13 @@
     "not_latest": "只能撤销最近一次完成。",
     "duplicate": "同一作业出现了两次。",
     "job": "请选择作业。"
+  },
+  "widget": {
+    "title": "逾期保养",
+    "overdue": "逾期",
+    "critical": "关键逾期",
+    "waiting": "等待审批",
+    "first": "添加船舶后，这里会显示逾期的保养",
+    "first_short": "添加船舶"
   }
 }

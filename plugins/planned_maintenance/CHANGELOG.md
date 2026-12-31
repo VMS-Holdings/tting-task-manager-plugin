@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Planned Maintenance has an icon in the Dock, a window of its own and a widget for the desktop. The widget counts the jobs of your fleet that are overdue, the critical ones among them, and what waits for your approval. In its smallest size it shows the most urgent of the three.
+- What the app's AI changes shows on the open screen at once, and what you are typing stays. When it deletes what you have open in a window, the window closes and says so. A window in which you have typed something stays open, so that you can copy it.
+- The app's AI can now also look up vessels, dockings and port calls, comments, reports and the settings, and add, change and delete them one at a time, ranks and departments too. It can move a part in the tree and delete a file after you agree.
+- The app's AI now has separate tools for vessels, parts, definitions, jobs, finished work, new dates, running hours, dockings and port calls, comments, files, ranks, departments and the settings, and says so when something it sends does not fit. An assistant outside the app that used `planned_maintenance_save`, `planned_maintenance_complete`, `planned_maintenance_reschedule`, `planned_maintenance_log_hours` or `planned_maintenance_apply` finds the same work in the new tools.
+- Saving ranks and departments keeps those that somebody else added while the settings were open.
+- Everything you saved stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

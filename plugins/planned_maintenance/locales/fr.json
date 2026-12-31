@@ -839,7 +839,9 @@
     "clear_sample": "Effacer l’exemple",
     "on": "Oui",
     "off": "Non",
-    "no_limit": "Sans limite"
+    "no_limit": "Sans limite",
+    "delete_rank": "Supprimer la fonction",
+    "delete_dept": "Supprimer le service"
   },
   "print": {
     "title": "Ordre de travail",
@@ -922,5 +924,13 @@
     "not_latest": "Seule l’entrée la plus récente peut être annulée.",
     "duplicate": "La même tâche figure deux fois.",
     "job": "Choisissez une tâche."
+  },
+  "widget": {
+    "title": "Maintenance en retard",
+    "overdue": "En retard",
+    "critical": "Critiques en retard",
+    "waiting": "À approuver",
+    "first": "Ajoutez un navire pour voir ici les retards",
+    "first_short": "Ajouter un navire"
   }
 }

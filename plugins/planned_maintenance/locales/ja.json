@@ -839,7 +839,9 @@
     "clear_sample": "サンプルを削除",
     "on": "オン",
     "off": "オフ",
-    "no_limit": "制限なし"
+    "no_limit": "制限なし",
+    "delete_rank": "職位を削除",
+    "delete_dept": "部門を削除"
   },
   "print": {
     "title": "作業指示書",
@@ -922,5 +924,13 @@
     "not_latest": "取り消せるのは最新の完了だけです。",
     "duplicate": "同じ作業が2回入っています。",
     "job": "作業を選んでください。"
+  },
+  "widget": {
+    "title": "遅れている整備",
+    "overdue": "期限超過",
+    "critical": "重要な超過",
+    "waiting": "承認待ち",
+    "first": "船を追加すると、遅れている整備がここに出ます",
+    "first_short": "船を追加"
   }
 }

@@ -311,6 +311,13 @@ fn into_cells(hours: &[Hours]) -> (Spans, Vec<&'static str>) {
     (calc::join(&spans), doubts)
 }
 
+/// Name and rank in cells of their own are one person.
+fn one_person(who: Vec<(Vec<i64>, String)>) -> Vec<(Vec<i64>, String)> {
+    let [(a, said), (b, _)] = who.as_slice() else { return who };
+    let both: Vec<i64> = a.iter().copied().filter(|id| b.contains(id)).collect();
+    if both.is_empty() { who } else { vec![(both, said.clone())] }
+}
+
 impl Desk<'_> {
     pub fn told(&self, cells: &[String]) -> Told {
         let mut out = Told { days: vec![], hours: vec![], more: false };
@@ -418,12 +425,8 @@ impl Desk<'_> {
             if told.hours.is_empty() && who.is_empty() && told.days.is_empty() && i == 0 && cells.len() > 1 {
                 continue;
             }
-            // Name and rank in cells of their own are one person.
-            if cells.len() > 1 && who.len() == 2 {
-                let both: Vec<i64> = who[0].0.iter().copied().filter(|id| who[1].0.contains(id)).collect();
-                if !both.is_empty() {
-                    who = vec![(both, who[0].1.clone())];
-                }
+            if cells.len() > 1 {
+                who = one_person(who);
             }
             let mut row = Row { lines: vec![*n], source: line.trim().into(), spans, add: told.more, ..Row::default() };
             doubts.iter().for_each(|d| row.doubt(d));

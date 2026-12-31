@@ -39,7 +39,7 @@ function source(what) {
   const box = h('div', { class: 'drop', ondragover: over(true), ondragleave: over(false), ondrop: (e) => { over(false)(e); const f = e.dataTransfer?.files[0]; if (f) { e.stopPropagation(); take(f) } } }, area, zone)
   return [box,
     B.error && h('p', { class: 'wrong bring-error', id: 'bring-error', role: 'alert' }, B.error()),
-    h('div', { class: 'bar' }, btn([B.busy === 'text' && spin(), t(B.busy === 'text' ? 'import.reading' : 'import.read')], () => read({ text: B.text }, 'text'), B.p ? 'line' : 'go', { id: 'read', disabled: !!B.busy }),
+    h('div', { class: 'bar' }, btn([B.busy === 'text' && spin(), t(B.busy === 'text' ? 'import.reading' : 'import.read')], () => readTable({ text: B.text }, 'text'), B.p ? 'line' : 'go', { id: 'read', disabled: !!B.busy }),
       B.busy && B.busy !== 'save' && btn(t('common.stop'), stopReading, '', { id: 'read-stop' }),
       btn(t({ members: 'members.add', deposits: 'deposits.new', refunds: 'refunds.new' }[what]), () => ({ members: openMember, deposits: openDeposit, refunds: () => openRefund({}) })[what](), '', { id: 'one' }),
       h('span', { class: 'hint grow' }, t('import.ai_hint')))]
@@ -48,7 +48,7 @@ function source(what) {
 async function take(file) {
   if (B.busy) return
   if (file.size > 5 * 1024 * 1024) { B.error = () => t('error.too_big'); return redraw() }
-  if (file.path) return read({ name: file.name, path: file.path }, 'file')
+  if (file.path) return readTable({ name: file.name, path: file.path }, 'file')
   const data = await new Promise((done, fail) => {
     const r = new FileReader()
     r.onload = () => done(r.result.slice(r.result.indexOf(',') + 1))
@@ -56,9 +56,9 @@ async function take(file) {
     r.readAsDataURL(file)
   }).catch(() => null)
   if (data == null) { B.error = () => t('error.failed'); return redraw() }
-  return read({ name: file.name, data }, 'file')
+  return readTable({ name: file.name, data }, 'file')
 }
-async function read(from, busy) {
+async function readTable(from, busy) {
   if (B.busy) return
   if (busy === 'text' && !B.text.trim()) { B.error = () => t('error.nothing'); redraw(); return byId('text').focus() }
   if (B.edited && !(await confirmAsk(t('common.discard_title'), t('common.discard_body', { fields: t(`import.${B.p.what}`) }), t('common.discard'), true))) return
@@ -72,7 +72,7 @@ async function read(from, busy) {
     B.shown = CHUNK
   } catch (e) {
     if (B !== mine || B.wait !== turn) return
-    B.error = () => errorText(e)
+    B.error = () => failText(e)
   }
   B.busy = null
   redraw()
@@ -155,7 +155,7 @@ async function remap(key, n) {
 function rowLine(r, cols) {
   const bad = Object.entries(r.bad ?? {})
   const says = `says-${r.line}`
-  return h('tr', { 'data-line': r.line, class: r.on ? null : 'off' },
+  return h('tr', { 'data-id': r.line, class: r.on ? null : 'off' },
     h('td', {}, h('input', { type: 'checkbox', id: `on-${r.line}`, checked: r.on, 'aria-label': t('import.include', { line: r.line }), onchange: (e) => { r.on = e.target.checked; B.edited = true; redrawRow(r); redrawEnds() } })),
     cols.map((k) => h('td', { class: `c-${k}` }, h('input', { id: `c-${r.line}-${k}`, class: NUMBERS.includes(k) ? 'num' : null, value: r.cells[k] ?? '', maxlength: 500, autocomplete: 'off', 'aria-label': `${colName(k)} ${r.line}`, 'aria-invalid': r.bad?.[k] && r.on ? 'true' : null, 'aria-describedby': r.bad?.[k] ? says : null, oninput: (e) => { r.cells = { ...r.cells, [k]: e.target.value }; B.edited = true; checkSoon() } }))),
     h('td', { class: 'says', id: says }, r.on && bad.map(([, key]) => h('p', { class: 'wrong' }, t(key))), whoCell(r), r.on && (r.warn ?? []).map((w) => h('p', { class: 'amber' }, t(`import.${w}`))),
@@ -172,7 +172,7 @@ function whoCell(r) {
   return h('div', { class: 'whopick' }, el)
 }
 function redrawRow(r) {
-  const old = document.querySelector(`#rows tr[data-line="${r.line}"]`)
+  const old = document.querySelector(`#rows tr[data-id="${r.line}"]`)
   if (!old) return
   const active = old.contains(document.activeElement) ? document.activeElement : null
   const kept = active && { id: active.id, value: active.value, from: active.selectionStart, to: active.selectionEnd, box: active.type === 'checkbox' }
@@ -241,7 +241,7 @@ async function saveRows() {
   try { r = await call('import.save', { what: p.what, rows: p.rows, change_date: B.day || today() }) } catch (e) {
     if (B !== mine) return
     B.busy = null
-    if (errorKey(e) !== 'error.import_changed') { B.note = () => errorText(e); return redrawEnds() }
+    if (errorKey(e) !== 'error.import_changed') { B.note = () => failText(e); return redrawEnds() }
     B.note = () => t('import.changed')
     return checkSoon(0)
   }

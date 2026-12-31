@@ -27,7 +27,7 @@ function todoPanel(todo, vacant) {
     h('header', {}, h('h2', {}, t('todo.title')), some && h('span', { class: 'hint cut' }, todo.by === 'model' ? t('todo.sorted', { time: clock(todo.at) }) : t('todo.by_rules')), h('span', { class: 'gap' }),
       some && btn([U.sorting ? spin() : svg('spark', 14), t(U.sorting ? 'todo.sorting' : 'todo.sort')], sortTodo, 'small', { id: 'todo-sort', disabled: U.sorting })),
     some
-      ? h('div', { class: 'rows' }, todo.items.map((x) => h('div', { class: 'line go' + (x.done ? ' done' : '') },
+      ? h('div', { class: 'rows' }, todo.items.map((x) => h('div', { class: 'line go' + (x.done ? ' done' : ''), 'data-id': x.key },
         h('input', { type: 'checkbox', checked: x.done, 'aria-label': t('todo.done', { name: x.name }), onchange: (e) => run(() => call('todo.done', { key: x.key, done: e.target.checked })) }),
         h('button', { class: 'open', type: 'button', onclick: () => openTodo(x) },
           h('span', { class: 'tag ' + urgency(x.left) }, x.left == null ? '–' : daysLeft(x.left)),
@@ -40,14 +40,14 @@ const emptySeats = (n) => h('div', { class: 'first' }, h('p', {}, t(S.counts.peo
 const openTodo = (x) => (x.act === 'set_next' ? chooseNext(x.stint_id) : x.cert_id ? openCert(x.cert_id) : openStint(x.stint_id))
 async function sortTodo() {
   U.sorting = true
-  await refresh()
+  await reread()
   try { if ((await call('todo.make')).failed) say(t('todo.no_answer'), { ms: 6000 }) } catch (e) { sayError(e) }
   U.sorting = false
-  await refresh()
+  await reread()
 }
 const shipsPanel = (vessels) => h('section', { class: 'panel ships', id: 'ships' },
   h('header', {}, h('h2', {}, t('ships.title')), h('span', { class: 'gap' }), link(t('ships.edit'), () => openVessels(), { class: 'link', id: 'ships-edit' })),
-  h('div', { class: 'rows' }, vessels.map((v) => h('button', { class: 'line', type: 'button', onclick: () => go('rotation', { mode: 'list', vessel: v.id, rank: null }) },
+  h('div', { class: 'rows' }, vessels.map((v) => h('button', { class: 'line', type: 'button', 'data-id': v.id, onclick: () => go('rotation', { mode: 'list', vessel: v.id, rank: null }) },
     v.total ? shipPicture(v.cells) : null,
     h('span', { class: 'cut', style: 'flex:1' }, h('span', { class: 'strong' }, v.name), h('br'), v.total
       ? h('span', { class: 'hint num' }, t('ships.manned', { n: v.aboard, total: v.total }), v.vacant > 0 && h('span', { class: 'amber strong' }, ' · ' + t('ships.vacant', { n: v.vacant })))
@@ -55,13 +55,13 @@ const shipsPanel = (vessels) => h('section', { class: 'panel ships', id: 'ships'
     h('span', { class: 'hint num', style: 'text-align:right' }, v.next ? [t('ships.next'), h('br'), `${d(v.next.on)} · ${t('common.people', { n: v.next.n })}`] : t('ships.no_next'))))))
 const expiringPanel = (rows) => h('section', { class: 'panel', id: 'expiring' },
   h('header', {}, h('h2', {}, t('expiring.title')), h('span', { class: 'gap' }), link(t('common.see_all'), () => go('certs', { mode: 'list', filter: { within: '1' } }), { class: 'link' })),
-  rows.length ? h('div', { class: 'rows' }, rows.map((c) => h('button', { class: 'line', type: 'button', onclick: () => openCert(c.id) },
+  rows.length ? h('div', { class: 'rows' }, rows.map((c) => h('button', { class: 'line', type: 'button', 'data-id': c.id, onclick: () => openCert(c.id) },
     h('span', { class: 'strong cut', style: 'width:92px;flex:none' }, c.name), h('span', { class: 'cut', style: 'flex:1' }, c.type),
     h('span', { class: 'num strong ' + urgency(c.left), title: d(c.expires) }, daysLeft(c.left))))) : h('p', { class: 'none' }, t('expiring.nothing')))
 /** The planned changes, and between them who leaves with nobody to follow. */
 const upcomingPanel = (groups, alone) => h('section', { class: 'panel grow', id: 'upcoming' },
   h('header', {}, h('h2', {}, t('upcoming.title'))),
-  groups.length + alone.length ? h('div', { class: 'rows' }, [...groups, ...alone.map((g) => ({ ...g, alone: true }))].sort((a, b) => ms(a.on) - ms(b.on)).map((g) => h('div', { class: 'line', style: 'min-height:44px' },
+  groups.length + alone.length ? h('div', { class: 'rows' }, [...groups, ...alone.map((g) => ({ ...g, alone: true }))].sort((a, b) => ms(a.on) - ms(b.on)).map((g) => h('div', { class: 'line', style: 'min-height:44px', 'data-id': `${g.alone ? 'alone' : 'change'}-${g.vessel_id}-${g.on}` },
     h('span', { class: 'cut', style: 'flex:1' }, h('span', { class: 'strong' }, g.vessel), h('br'), h('span', { class: 'hint num' }, `${d(g.on)} · `, g.alone ? h('span', { class: 'amber strong' }, t('today.alone', { n: g.n })) : t('common.people', { n: g.n }), ` · ${daysLeft(g.left)}`)),
     g.alone ? btn(t('upcoming.choose'), () => (g.n > 1 ? go('rotation', { mode: 'list', vessel: g.vessel_id, rank: null }) : chooseNext(g.stint_id)), 'small', { 'data-alone': g.stint_id }) : btn(t('carry.title'), () => openCarry(g), 'small' + (g.left <= 0 ? ' accent' : ''), { 'data-carry': g.vessel_id })))) : h('p', { class: 'none' }, t('upcoming.nothing')))
 
@@ -83,7 +83,7 @@ function openCarry(group) {
       const n = chosen().length
       win.close(true)
       savedLine(t('carry.done', { n }), r.undo)
-      return refresh()
+      return reread()
     }
     G.errors = r.errors ?? {}
     if (r.changed) await catchUp(r.changed)
@@ -104,12 +104,14 @@ function openCarry(group) {
   const row = (x) => {
     const shut = !!x.blocked || x.gone
     const tick = (on) => { x.pick = on; win.draw() }
-    return h('tr', { class: (shut ? 'shut' : 'go') + (x.marked ? ' marked' : ''), 'data-carry-row': x.stint_id, onclick: () => !shut && !G.busy && tick(!x.pick) },
-      td('mid', h('input', { type: 'checkbox', checked: x.pick, disabled: shut || G.busy, 'aria-label': t('carry.include', { rank: rankName(x) }), onclick: (e) => e.stopPropagation(), onchange: (e) => tick(e.target.checked) })),
-      h('td', { title: rankFull(x.rank) }, rankName(x)),
-      td('two', x.off ? [h('div', { class: 'cut strong' }, x.off.name), h('div', { class: 'cut hint num' }, `${t('col.on')} ${d(x.off.on)}`)] : h('span', { class: 'hint' }, t('carry.nobody_off'))),
-      td('mid arrow', svg('right', 14)),
-      td('two', h('div', { class: 'cut strong' }, x.on.name), x.marked ? h('div', { class: 'wrong' }, t('conflict.title')) : x.blocked ? h('div', { class: 'wrong' }, t('carry.blocked', { vessel: x.blocked.vessel ?? x.blocked })) : h('div', { class: 'cut hint num' }, [x.on.agency, x.on.due && `${t('col.due')} ${d(x.on.due)}`].filter(Boolean).join(' · '))))
+    const id = 'carry-' + x.stint_id
+    const cell = (cls, ...kids) => td(cls, h('label', { for: id }, ...kids))
+    return h('tr', { class: (shut ? 'shut' : 'go') + (x.marked ? ' marked' : ''), 'data-carry-row': x.stint_id, 'data-id': x.stint_id },
+      cell('mid', h('input', { type: 'checkbox', id, checked: x.pick, disabled: shut || G.busy, 'aria-label': t('carry.include', { rank: rankName(x) }), onchange: (e) => tick(e.target.checked) })),
+      cell('', h('span', { title: rankFull(x.rank) }, rankName(x))),
+      cell('two', x.off ? [h('div', { class: 'cut strong' }, x.off.name), h('div', { class: 'cut hint num' }, `${t('col.on')} ${d(x.off.on)}`)] : h('span', { class: 'hint' }, t('carry.nobody_off'))),
+      cell('mid arrow', svg('right', 14)),
+      cell('two', h('div', { class: 'cut strong' }, x.on.name), x.marked ? h('div', { class: 'wrong' }, t('conflict.title')) : x.blocked ? h('div', { class: 'wrong' }, t('carry.blocked', { vessel: x.blocked.vessel ?? x.blocked })) : h('div', { class: 'cut hint num' }, [x.on.agency, x.on.due && `${t('col.due')} ${d(x.on.due)}`].filter(Boolean).join(' · '))))
   }
   const win = openWin({
     title: () => t('carry.title'), w: 640, cls: 'carry', dirty: () => G.date !== first || G.items.some((x) => !x.pick && !x.blocked && !x.gone),

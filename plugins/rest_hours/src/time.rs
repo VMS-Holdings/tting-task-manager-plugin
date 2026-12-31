@@ -4,6 +4,7 @@ use chrono::{Datelike, Local, NaiveDate, TimeZone, Timelike};
 /// Days since 1970-01-01.
 pub type Day = i32;
 pub const CELLS: i32 = 96;
+pub const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const EPOCH: i32 = 719_163;
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Veja o que falta e já monte o pedido"
+  },
+  "screens": {
+    "home": {
+      "title": "Primeiro, os pedidos que precisam de você",
+      "body": "Veja no topo quantas cotações são novas, quantas passaram do prazo e quantas entregas atrasaram, e clique para filtrar. Cada linha mostra o que ainda não chegou por completo e o que falta faturar. Só é possível usar uma moeda."
+    },
+    "catalog": {
+      "title": "Cálculo de quanto pedir",
+      "body": "O consumo recente, o estoque atual e o que está para chegar mostram quanto pedir para os próximos dias. Cada quantidade vem com o cálculo explicado. É preciso registrar o consumo para calcular."
+    },
+    "owed": {
+      "title": "Quanto pagar a cada fornecedor",
+      "body": "As faturas confirmadas aparecem separadas por dias de atraso. Dá para salvar em PDF e Excel. O plugin não faz pagamentos. Pague pelo banco e depois registre aqui."
+    }
+  },
+  "good": {
+    "less": {
+      "title": "Quando chega menos do que você pediu",
+      "body": "Só o que chegou entra no estoque e na quantidade a faturar. Escolha receber o restante depois ou dispensá-lo, e o que falta fica anotado à parte."
+    },
+    "items": {
+      "title": "Para ter itens e preços em um só lugar",
+      "body": "Cadastre a quantidade mínima, o preço e o prazo de entrega de cada fornecedor, e o pedido já vem com o preço certo. Dá para incluir tudo de uma vez com uma tabela. Com o plugin de controle de estoque, você traz os itens e o estoque."
+    }
+  },
+  "steps": {
+    "need": {
+      "title": "Veja o que repor e clique em “Criar todos os rascunhos”",
+      "body": "Aparecem os itens que vão ficar abaixo do mínimo e quanto pedir. Cada fornecedor ganha um rascunho de pedido."
+    },
+    "order": {
+      "title": "Confira o rascunho e clique em “Confirmar pedido”",
+      "body": "Você pode mudar quantidades e preços. O e-mail não é enviado sozinho. Mande o PDF e o texto pronto pelo seu e-mail de sempre."
+    },
+    "receive": {
+      "title": "Informe o que chegou e clique em “Concluir recebimento”",
+      "body": "Se faltou algo, você decide se recebe o restante depois. A fatura pode ser criada com as quantidades recebidas."
+    },
+    "owed": {
+      "title": "Veja a quem pagar, quando e quanto",
+      "body": "Ao confirmar a fatura, o vencimento segue a condição de pagamento e o valor entra em A pagar."
+    }
+  },
+  "flow": {
+    "from": {
+      "used": {
+        "title": "Consumo e estoque",
+        "body": "Digite ou inclua por uma tabela. Os dados não vêm sozinhos do seu sistema de vendas."
+      },
+      "paper": {
+        "title": "Faturas, notas de entrega e respostas de fornecedores",
+        "body": "Cole o texto ou solte o arquivo. Fotos e arquivos escaneados não podem ser lidos."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lê itens, quantidades e preços no texto"
+      },
+      "count": {
+        "title": "Calcula quanto pedir e quando pagar"
+      },
+      "match": {
+        "title": "Compara a fatura com o pedido e o que chegou"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Pedido de compra",
+        "body": "Salve em PDF e copie o texto do e-mail."
+      },
+      "owed": {
+        "title": "A pagar",
+        "body": "Os dados ficam só neste computador. O texto e dados como nomes de itens só vão para o modelo de IA quando você clica para ler ou escrever e-mail com IA. Dá para fazer tudo sem IA."
+      }
+    }
+  }
+}

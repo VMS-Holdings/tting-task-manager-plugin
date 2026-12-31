@@ -1,0 +1,36 @@
+[package]
+name = "presentations"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+encoding_rs = "0.8"
+flate2 = "1"
+fontdb = { version = "0.23", default-features = false, features = ["std", "fs", "memmap"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+krilla-svg = "0.8.1"
+memmap2 = "0.9"
+pdf-extract = "0.12.1"
+plugin_kit = { path = "../../kit/rust" }
+regex-lite = "0.1"
+resvg = { version = "0.47", default-features = false, features = ["text", "memmap-fonts", "raster-images"] }
+roxmltree = "0.21"
+rustybuzz = "0.20"
+scraper = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+ureq = { version = "2.12", default-features = false, features = ["tls", "gzip"] }
+url = "2.5"
+zip = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

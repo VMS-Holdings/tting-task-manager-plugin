@@ -306,6 +306,24 @@ pub fn state(c: &Connection, lang: &str, ai: bool, a: &Value) -> Rpc {
         "sample": base.projects.iter().any(|p| p.sample), "ui": if ui.is_object() { ui } else { json!({}) } }))
 }
 
+/// For the widget: what each project can still spend in the year today falls in.
+pub fn brief(c: &Connection, lang: &str) -> Rpc {
+    let base = Base::load(c)?;
+    let mut rows = vec![];
+    for p in &base.projects {
+        let (mut sum, mut short) = (Sums::default(), 0);
+        for (_, v) in cells(c, Some(p.id), this_year(&base, p.id))?.iter().filter(|(k, _)| pays(&base, k)) {
+            sum.add(v);
+            short += i64::from(v.left() < 0);
+        }
+        if (sum.budget(), sum.spent, sum.open) != (0, 0, 0) {
+            rows.push(json!({ "id": p.id, "name": p.name, "budget": sum.budget(), "spent": sum.spent, "open": sum.open, "left": sum.left(), "short": short }));
+        }
+    }
+    let code = currency(c, lang)?;
+    Ok(json!({ "rev": db::rev(c)?, "today": dates::today(), "currency": code, "rows": rows }))
+}
+
 pub fn currency(c: &Connection, lang: &str) -> Out<String> {
     let first = match lang {
         "ko" => "KRW",
@@ -507,13 +525,16 @@ pub fn order_view(c: &Connection, id: i64) -> Rpc {
 
 pub fn spend_list(c: &Connection, a: &Value) -> Rpc {
     let base = Base::load(c)?;
-    let mut all = spends(c, "(?1 IS NULL OR s.project = ?1) AND s.year = ?2", (scope(int(a, "project").unwrap_or(0)), year(a)?))?;
+    // One payment is found wherever it is now, also after its day moved it to another year.
+    let mut all = match id(a, "id") {
+        Some(one) => spends(c, "s.id = ?1", [one])?,
+        None => spends(c, "(?1 IS NULL OR s.project = ?1) AND s.year = ?2", (scope(int(a, "project").unwrap_or(0)), year(a)?))?,
+    };
     let vendors: BTreeSet<String> = all.iter().map(|x| x.vendor.clone()).filter(|v| !v.is_empty()).collect();
     let (from, to, vendor, group) = (s(a, "from"), s(a, "to"), s(a, "vendor"), s(a, "group"));
-    let (account, fund, one) = (id(a, "account"), id(a, "fund"), id(a, "id"));
+    let (account, fund) = (id(a, "account"), id(a, "fund"));
     all.retain(|x| {
-        one.is_none_or(|i| x.id == i)
-            && (from.is_empty() || x.day >= from)
+        (from.is_empty() || x.day >= from)
             && (to.is_empty() || x.day <= to)
             && account.is_none_or(|t| base.within(x.key.account, t))
             && fund.is_none_or(|f| x.key.fund == f)

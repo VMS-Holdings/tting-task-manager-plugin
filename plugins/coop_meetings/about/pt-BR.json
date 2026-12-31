@@ -1,0 +1,67 @@
+{
+  "short": {
+    "title": "Conte os presentes e faça a ata"
+  },
+  "screens": {
+    "home": {
+      "title": "As reuniões de relance",
+      "body": "Veja as reuniões marcadas e passadas e como está a assinatura de cada ata. Os dados incluídos ficam neste computador."
+    },
+    "check": {
+      "title": "Registros repetidos ou duvidosos",
+      "body": "Reúne, com o motivo, procurações de quem veio em pessoa, nomes iguais e procurações sem documento. Quando você decide, o número confirmado muda na hora."
+    },
+    "minutes": {
+      "title": "Minuta da ata",
+      "body": "A presença e o resultado de cada item entram como estão. Dá para concluir sem IA, e onde faltam dados fica uma lacuna em vez de texto inventado."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Cole a lista de cooperados e clique em “Ler”",
+      "body": "Na primeira vez, clique em “Ver um exemplo”. O texto só vai para a IA quando você clica em um botão de IA, como “Separar com IA”, e antes os números de documento e de telefone são apagados. Se você pedir à IA do aplicativo, ela lê os dados necessários para responder."
+    },
+    "decide": {
+      "title": "Resolva os repetidos, por exemplo com “Contar como presencial”",
+      "body": "Uma pessoa decide qual registro vale. A IA não decide números nem presença. O responsável deve conferir se os valores iniciais, como o quórum, batem com o seu estatuto."
+    },
+    "minutes": {
+      "title": "Confira a minuta e clique em “Baixar”",
+      "body": "A ata é finalizada depois que o responsável confirma o quórum e os requisitos de assinatura. Das assinaturas só se anota quem assinou e quando; não têm valor de assinatura eletrônica."
+    }
+  },
+  "flow": {
+    "from": {
+      "roster": {
+        "title": "Lista de cooperados",
+        "body": "Excel, CSV ou tabela copiada"
+      },
+      "proxy": {
+        "title": "Procurações",
+        "body": "Outorgante e procurador"
+      },
+      "attend": {
+        "title": "Lista de presença",
+        "body": "Quem compareceu"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Conferir com a lista"
+      },
+      "decide": {
+        "title": "Uma pessoa decide os casos duvidosos"
+      }
+    },
+    "to": {
+      "results": {
+        "title": "Resultados por item",
+        "body": "Presentes, necessários, aprovado ou rejeitado"
+      },
+      "minutes": {
+        "title": "Minuta da ata",
+        "body": "Baixe ou copie o texto"
+      }
+    }
+  }
+}

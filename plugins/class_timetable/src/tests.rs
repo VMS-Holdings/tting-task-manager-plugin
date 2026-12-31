@@ -1128,7 +1128,7 @@ fn outside_the_app_there_is_no_card_and_no_model() {
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let (inside, outside) = (tools::list(false), tools::list(true));
-    assert_eq!((inside.len(), outside.len()), (11, 10));
+    assert_eq!((inside.len(), outside.len()), (12, 11));
     assert!(outside.iter().all(|t| t["ask"].is_null() && t["name"] != "class_timetable_read_text"));
     let actions = |list: &[Value]| find(&json!(list), "name", ITEM)["inputSchema"]["properties"]["action"]["enum"].clone();
     assert_eq!(actions(&inside), json!(["create", "update", "done", "reopen", "plan", "delete"]));
@@ -1238,4 +1238,45 @@ fn reads_the_variables_of_either_app() {
     let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
+}
+
+/// What the calendar reads from an answer: id, kind, course, title, date, time, end and place of what is open and has a date.
+fn for_calendar(rows: &Value, courses: Option<&Value>) -> Vec<Value> {
+    let course = |v: &Value| courses.map_or_else(|| v["course"].clone(), |all| if v["course"].is_null() { Value::Null } else { find(all, "id", v["course"].clone())["name"].clone() });
+    let open = rows.as_array().unwrap().iter().filter(|v| !v["date"].is_null() && v["done"] != true);
+    let mut out: Vec<Value> = open.map(|v| json!([v["id"], v["kind"], course(v), v["title"], v["date"], v["time"], v["end_time"], v["place"]])).collect();
+    out.sort_by_key(|v| v[0].as_i64());
+    out
+}
+
+#[test]
+fn gives_the_dates_of_the_screen_through_the_tool() {
+    let app = spring("2027-04-20 09:00:00");
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let stats = course(&app, "통계학", &[(1, "10:00", "11:00")]);
+    let exam = item(&app, json!({ "kind": "exam", "title": "기말시험", "course": stats, "date": "2027-06-14", "time": "10:00", "end_time": "12:00", "place": "301호", "scope": "비밀 범위", "memo": "비밀 메모" }));
+    let past = item(&app, json!({ "kind": "exam", "title": "쪽지시험", "course": stats, "date": "2027-04-12" }));
+    let prep = item(&app, json!({ "kind": "prep", "title": "복습", "prep_of": exam, "date": "2027-06-13", "time": "15:00", "end_time": "17:00" }));
+    let whole_day = item(&app, json!({ "title": "독후감", "date": "2027-06-13" }));
+    item(&app, json!({ "title": "언젠가" }));
+    let handed_in = item(&app, json!({ "title": "낸 것", "date": "2027-06-01" }));
+    call(&app, "item.done", json!({ "ids": [handed_in], "done": true }));
+
+    let found = call(&app, "class_timetable_open_dates", json!({}));
+    let dates = &found["result"]["dates"];
+    assert_eq!((all(dates, "id"), &found["summary"]), (vec![json!(past), json!(prep), json!(whole_day), json!(exam)], &json!("4 dates.")));
+    assert_eq!(dates[3], json!({ "id": exam, "kind": "exam", "course": "통계학", "title": "기말시험", "date": "2027-06-14", "time": "10:00", "end_time": "12:00", "place": "301호" }));
+    let screen = state(&app);
+    assert_eq!(for_calendar(dates, None), for_calendar(&screen["items"], Some(&screen["courses"])));
+    assert_eq!(app.call("class_timetable_open_dates", &json!({ "semester": 1 })).unwrap_err().1, "class_timetable_open_dates takes nothing, not `semester`");
+
+    call(&app, "sample.load", json!({}));
+    assert_eq!(call(&app, "class_timetable_open_dates", json!({}))["result"], json!({ "dates": [] }), "the sample stays here");
+    call(&app, "sample.clear", json!({}));
+    assert_eq!(call(&app, "class_timetable_open_dates", json!({})), found);
 }

@@ -2,6 +2,7 @@
 //! writes letters and says why one port is better than another.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod app;
+mod contract;
 mod dates;
 mod db;
 mod export;

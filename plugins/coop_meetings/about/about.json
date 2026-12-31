@@ -1,0 +1,75 @@
+{
+  "short": {
+    "title": "$t:short.title"
+  },
+  "icon": "clipboard-check",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "minutes",
+      "title": "$t:screens.minutes.title",
+      "body": "$t:screens.minutes.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-bring",
+      "title": "$t:steps.bring.title",
+      "body": "$t:steps.bring.body"
+    },
+    {
+      "image": "step-decide",
+      "title": "$t:steps.decide.title",
+      "body": "$t:steps.decide.body"
+    },
+    {
+      "image": "step-minutes",
+      "title": "$t:steps.minutes.title",
+      "body": "$t:steps.minutes.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.roster.title",
+        "body": "$t:flow.from.roster.body"
+      },
+      {
+        "title": "$t:flow.from.proxy.title",
+        "body": "$t:flow.from.proxy.body"
+      },
+      {
+        "title": "$t:flow.from.attend.title",
+        "body": "$t:flow.from.attend.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.match.title"
+      },
+      {
+        "title": "$t:flow.work.decide.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.results.title",
+        "body": "$t:flow.to.results.body"
+      },
+      {
+        "title": "$t:flow.to.minutes.title",
+        "body": "$t:flow.to.minutes.body"
+      }
+    ]
+  }
+}

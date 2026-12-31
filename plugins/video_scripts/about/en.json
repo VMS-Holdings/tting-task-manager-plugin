@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Turn one title into a script to read"
+  },
+  "screens": {
+    "ideas": {
+      "title": "Everything you want to film, in one place",
+      "body": "Ideas you write and ideas from AI gather as cards. Open one to polish the title, then start the script right away."
+    },
+    "script": {
+      "title": "Have AI edit just the lines you select",
+      "body": "See the AI’s edit side by side with your current text. It goes into the script only when you press “Replace”, and the earlier version is kept."
+    },
+    "swipe": {
+      "title": "Swipe through one at a time",
+      "body": "Keep what you want to film and archive the rest. Swiped the wrong way? Just undo it."
+    }
+  },
+  "good": {
+    "next": {
+      "title": "When you’re stuck on what to film next",
+      "body": "Describe your channel or the direction you want, and AI comes up with ideas. You can also model them on recent titles from a channel you like. It doesn’t search all of YouTube for videos that did well."
+    },
+    "facts": {
+      "title": "When you’re worried about getting facts wrong",
+      "body": "Attach text, files, web pages, or encyclopedia articles as sources, and AI writes from them. Numbers that aren’t in your sources or answers are marked. Video transcripts have to be pasted in by you."
+    },
+    "self": {
+      "title": "When you’d rather write without AI",
+      "body": "Even if the AI doesn’t respond, you can write everything from idea to script yourself and export it. It doesn’t make thumbnails or videos, or upload them."
+    }
+  },
+  "steps": {
+    "title": {
+      "title": "Enter a title and press “Write script”",
+      "body": "You can also start from an idea you’ve saved. Its title and topic carry over."
+    },
+    "outline": {
+      "title": "Shape the video with “Create outline”",
+      "body": "Each section gets an estimated time. Review and edit the outline, then have AI write the script or write it yourself."
+    },
+    "prompter": {
+      "title": "Press “Teleprompter” to show the script in large text",
+      "body": "Fix any awkward lines, then read from the large text. The teleprompter opens only inside this window, so make the window bigger."
+    }
+  },
+  "flow": {
+    "from": {
+      "own": {
+        "title": "A title and a bit about your channel",
+        "body": "When you use AI, your channel description, your draft, and attached sources go to the AI model"
+      },
+      "public": {
+        "title": "Public sources you choose",
+        "body": "Reads web pages you add and a channel’s public video list. Only search terms go to the encyclopedia"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Come up with ideas and titles"
+      },
+      "write": {
+        "title": "Write and edit outlines and scripts"
+      },
+      "count": {
+        "title": "Estimate reading time"
+      }
+    },
+    "to": {
+      "script": {
+        "title": "A script to read on camera",
+        "body": "Copy it or download it as Word or PDF. Scripts are saved on this computer"
+      },
+      "prompter": {
+        "title": "Teleprompter",
+        "body": "Large text that fills the plugin window"
+      }
+    }
+  }
+}

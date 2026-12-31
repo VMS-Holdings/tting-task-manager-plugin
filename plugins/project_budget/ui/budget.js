@@ -10,6 +10,7 @@ const amountOf = (key) => { const d = B.draft.get(key); return d ? (bad(d.value)
 const clashes = () => [...B.draft].filter(([key, d]) => d.was !== baseOf(key))
 
 screen('budget', {
+  choice: () => [[B, ['side', 'view']]],
   load: (s) => call('budget', { project: s.project, year: s.year, side: B.side, view: B.view }).then(async (d) => {
     // Cells written on the other side stay in the draft, so what is there now is read too.
     const other = [...B.draft.keys()].some((k) => accountOf(Number(k.split('-')[0]))?.side !== B.side) && B.view === 'base'
@@ -44,9 +45,9 @@ function drawBudget(d) {
 
 // ---------- the tools ----------
 function budgetTools(edit, empty = false) {
-  const view = h('button', { class: 'pick view', id: 'view', type: 'button', 'aria-haspopup': 'listbox', 'aria-label': `${t('budget.view')}: ${t(`budget.view_${B.view}`)}`, onclick: () => openPop(view, VIEWS.map((v) => ({ label: t(`budget.view_${v}`), value: v, on: v === B.view })), (v) => { B.view = v; refresh() }) }, one(t(`budget.view_${B.view}`)), svg('down', 13))
+  const view = h('button', { class: 'pick view', id: 'view', type: 'button', 'aria-haspopup': 'listbox', 'aria-label': `${t('budget.view')}: ${t(`budget.view_${B.view}`)}`, onclick: () => openPop(view, VIEWS.map((v) => ({ label: t(`budget.view_${v}`), value: v, on: v === B.view })), (v) => { B.view = v; readAgain() }) }, one(t(`budget.view_${B.view}`)), svg('down', 13))
   return h('div', { class: 'tools tall' },
-    seg(t('tab.budget'), [['out', t('budget.out'), 'side-out'], ['in', t('budget.in'), 'side-in']], B.side, (v) => { B.side = v; B.naming = null; refresh() }), view,
+    seg(t('tab.budget'), [['out', t('budget.out'), 'side-out'], ['in', t('budget.in'), 'side-in']], B.side, (v) => { B.side = v; B.naming = null; readAgain() }), view,
     !edit && h('span', { class: 'hint' }, t(S.project ? 'budget.view_only' : 'budget.read_only')),
     h('span', { class: 'hint neg', id: 'budget-bad', role: 'status' }), h('span', { class: 'gap' }), !empty && foldButton(),
     btn([svg('plus', 13), t('budget.add_account')], () => nameNew(null), 'small quiet', { id: 'account-add' }),
@@ -76,7 +77,7 @@ function budgetTable(d, rows, edit) {
   const funds = few && !B.all ? used : S.funds
   B.rows = rows
   B.funds = funds
-  const more = few ? link(B.all ? t('budget.fewer_funds') : t('budget.more_funds', { n: S.funds.length - used.length }), () => { B.all = !B.all; redraw() }, { id: 'more-funds' }) : link(t('budget.add_fund'), () => openManage(), { id: 'fund-add' })
+  const more = few ? link(B.all ? t('budget.fewer_funds') : t('budget.more_funds', { n: S.funds.length - used.length }), () => { B.all = !B.all; redraw() }, { id: 'more-funds' }) : link(t('budget.add_fund'), () => openManage(), { id: 'budget-fund-add' })
   const list = [...rows]
   if (B.naming && !B.naming.id) {
     const { parent } = B.naming, at = parent ? list.findLastIndex((a) => underOf(a.id, parent)) : list.length - 1
@@ -84,7 +85,7 @@ function budgetTable(d, rows, edit) {
   }
   const line = (a) => {
     const naming = B.naming && B.naming.id === a.id
-    return h('tr', { class: `${a.leaf ? 'leaf' : 'up'} d${a.depth}`, 'data-account': a.id || null, 'data-depth': a.depth },
+    return h('tr', { class: `${a.leaf ? 'leaf' : 'up'} d${a.depth}`, 'data-id': `account-${a.id}`, 'data-account': a.id || null, 'data-depth': a.depth },
       treeName(a, `b${a.id}`, false, naming ? nameField(a) : one(a.name), a.id > 0 && !naming && rowMenu(a)),
       h('td', { class: 'num lift', 'data-sum': a.id }), funds.map((f) => a.leaf && a.id && edit ? editCell(a, f) : h('td', { class: 'num', 'data-sum': `${a.id}-${f.id}` })), h('td', {}))
   }
@@ -97,7 +98,7 @@ function budgetTable(d, rows, edit) {
 }
 function editCell(a, f) {
   const key = cellKey(a.id, f.id), d = B.draft.get(key)
-  const input = h('input', { class: 'cellin', 'data-cell': key, inputmode: 'decimal', autocomplete: 'off', placeholder: '–', value: d ? d.text : plainMoney(baseOf(key)), 'aria-label': t('budget.cell_label', { account: a.name, fund: f.name }),
+  const input = h('input', { class: 'cellin', id: `cell-${key}`, 'data-cell': key, inputmode: 'decimal', autocomplete: 'off', placeholder: '–', value: d ? d.text : plainMoney(baseOf(key)), 'aria-label': t('budget.cell_label', { account: a.name, fund: f.name }),
     oninput: (e) => { if (!e.isComposing) commas(input, e.inputType); write(input, input.value); addUp() },
     // The first press picks the whole amount, the next one puts the caret.
     onmousedown: (e) => { if (e.button === 0 && document.activeElement !== input) { e.preventDefault(); input.focus() } },
@@ -118,7 +119,7 @@ function mark(td, key) {
 /** Puts a text in a cell of the draft. A cell written back to what it was is not a change. */
 function write(input, text) {
   const key = input.dataset.cell, value = readMoney(text), was = B.draft.get(key)?.was ?? baseOf(key)
-  if (value === was && was === baseOf(key)) B.draft.delete(key)
+  if (value === was && was === baseOf(key)) { B.draft.delete(key); TYPED.saved(input) }
   else B.draft.set(key, { text, value, was })
   mark(input.parentNode, key)
 }
@@ -184,7 +185,7 @@ function walkCells(e) {
   else if (e.key === 'ArrowLeft' && !e.shiftKey && (whole || el.selectionEnd === 0)) to = grid[y][x - 1]
   else if (e.key === 'ArrowRight' && !e.shiftKey && (whole || el.selectionStart === el.value.length)) to = grid[y][x + 1]
   else if (e.key === 'Tab') to = grid.flat()[grid.flat().indexOf(el) + (e.shiftKey ? -1 : 1)]
-  else if (e.key === 'Escape') { if (B.draft.delete(el.dataset.cell)) { e.preventDefault(); el.value = plainMoney(baseOf(el.dataset.cell)); mark(el.parentNode, el.dataset.cell); addUp(); el.select() } return }
+  else if (e.key === 'Escape') { if (B.draft.delete(el.dataset.cell)) { e.preventDefault(); el.value = plainMoney(baseOf(el.dataset.cell)); mark(el.parentNode, el.dataset.cell); addUp(); el.select(); TYPED.saved(el) } return }
   else return
   if (!to) return e.key === 'Enter' || e.key.startsWith('ArrowU') || e.key.startsWith('ArrowD') ? e.preventDefault() : undefined
   e.preventDefault()
@@ -208,16 +209,24 @@ function pasteCells(e) {
 
 // ---------- saving ----------
 const guardDraft = () => { if (B.draft.size) U.guard = askLeave; else if (U.guard === askLeave) U.guard = null }
+/** The cells that were sent are saved. One that was written on meanwhile stays, and now replaces the saved amount. */
+function settleDraft(cells) {
+  for (const { account, fund, amount } of cells) {
+    const key = cellKey(account, fund), d = B.draft.get(key)
+    if (!d || d.value === amount) B.draft.delete(key)
+    else d.was = amount
+  }
+}
 async function saveBudget() {
   if (B.saving || !B.draft.size || [...B.draft.values()].some((d) => bad(d.value))) return false
   const cells = [...B.draft].map(([key, d]) => { const [account, fund] = key.split('-').map(Number); return { account, fund, amount: d.value, was: d.was } })
   B.saving = true
   if (byId('budget-save')) addUp()
-  const r = await commit('budget.save', { project: S.project, year: S.year, cells }, { said: () => { B.draft.clear(); B.saving = false; return t('budget.saved', { n: cells.length }) } })
+  const r = await commit('budget.save', { project: S.project, year: S.year, cells }, { said: () => { settleDraft(cells); B.saving = false; return t('budget.saved', { n: cells.length }) } })
   B.saving = false
   if (r?.stop === 'clash') {
     // The cells that were not written take the new amounts, and the ones that were show both.
-    await refresh()
+    await readAgain()
     for (const c of r.cells) B.base.set(cellKey(c.account, c.fund), c.now)
   }
   if (U.tab === 'budget' && byId('budget-save')) { if (r?.stop) redrawClash(); else addUp() }

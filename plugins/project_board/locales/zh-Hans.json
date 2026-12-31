@@ -403,6 +403,7 @@
     "delete_tasks": "永久删除任务",
     "which": "要删除的任务",
     "delete_project": "删除项目",
+    "discard_draft": "放弃计划草稿",
     "project": "项目",
     "with": "一并删除的任务",
     "rest": "更改休息日",
@@ -410,6 +411,12 @@
     "clear_sample": "删除示例",
     "touched": "你添加或修改的任务",
     "more": "另有 {n} 个"
+  },
+  "widget": {
+    "title": "项目进度",
+    "first": "还没有项目。写下目标，AI 就会制定计划",
+    "none": "还没有项目",
+    "no_tasks": "还没有任务"
   },
   "error": {
     "name_needed": "请输入名称。",

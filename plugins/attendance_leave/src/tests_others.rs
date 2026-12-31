@@ -165,3 +165,25 @@ fn a_kept_file_of_the_first_version_goes_on() {
     let n = |sql: &str| db::count(&c, sql, []).unwrap();
     assert_eq!((n("PRAGMA user_version"), n("SELECT count(*) FROM staff"), n("SELECT went FROM records"), n("SELECT count(*) FROM links")), (2, 1, 1200, 0));
 }
+
+#[test]
+fn gives_the_same_month_through_the_tool() {
+    let app = with_sample();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let month = || call(&app, "attendance_leave_month_work", json!({ "month": "2026-12" }));
+    assert_eq!(month()["result"]["people"], json!([]));
+    let id = person(&app, "한서윤", "2026-01-05");
+    record(&app, id, "2026-12-01", "09:00", "20:00");
+    let found = month();
+    assert_eq!(found["result"], work(&app, "2026-12"));
+    assert_eq!((&found["result"]["people"][0]["overtime"], &found["summary"]), (&json!([{ "day": "2026-12-01", "minutes": 120 }]), &json!("1 person in 2026-12, without the sample.")));
+    for args in [json!({}), json!({ "month": "12월" })] {
+        assert_eq!(fails(&app, "attendance_leave_month_work", args), "`month` must be YYYY-MM");
+    }
+    assert!(fails(&app, "attendance_leave_month_work", json!({ "month": "2026-12", "staff": id })).contains("does not take `staff`"));
+}

@@ -49,7 +49,7 @@ impl Cx<'_> {
     }
 }
 
-enum Way {
+pub enum Way {
     Read,
     Write,
     /// Writes what only the screen itself needs to know, so nobody has to read again.
@@ -57,9 +57,9 @@ enum Way {
 }
 use Way::{Quiet, Read, Write};
 
-type Call = (&'static str, Way, fn(&Cx, &Value) -> Rpc);
+pub type Call = (&'static str, Way, fn(&Cx, &Value) -> Rpc);
 
-const CALLS: [Call; 61] = [
+pub const CALLS: [Call; 62] = [
     ("state", Read, learn::state),
     ("rev", Read, learn::rev),
     ("unit", Read, learn::unit),
@@ -73,6 +73,7 @@ const CALLS: [Call; 61] = [
     ("check", Write, learn::check),
     ("remember", Quiet, learn::remember),
     ("draft.save", Write, task::save_draft),
+    ("tasks", Read, task::list),
     ("task.send", Write, task::send),
     ("task.self", Write, task::grade_self),
     ("task.grade", Write, task::grade),
@@ -224,7 +225,10 @@ impl App {
         self.write(jobs::cut_all)?;
         self.tidy()?;
         let methods: Vec<&str> = CALLS.iter().map(|c| c.0).collect();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!(methods), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     /// Hands in what was being written when the time of a task ran out, and tells the screen of work that takes long.
@@ -240,7 +244,7 @@ impl App {
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
         let (_, way, f) = CALLS.iter().find(|c| c.0 == name).ok_or_else(|| Fault(NOT_FOUND, format!("method not found: {name}")))?;
-        if matches!(name, "rev" | "state" | "unit") {
+        if matches!(name, "rev" | "state" | "unit" | "tasks") {
             self.tidy()?;
         }
         match way {

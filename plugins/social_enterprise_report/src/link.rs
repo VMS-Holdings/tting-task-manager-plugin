@@ -12,30 +12,39 @@ const PEOPLE: &str = "hr_records";
 const SALES: &str = "sales_ledger";
 /// The last answer of the personnel records, in the table `settings`.
 const KEPT: &str = "hr_records";
-/// The words of a refusal when a plugin is not installed, turned off or too old.
-const NOT_THERE: [&str; 5] = ["is not running", "requires.plugins", "is not in range", "does not provide", "method not found"];
+/// The words of a refusal when a plugin is not installed, turned off or of another line of versions.
+const NOT_THERE: [&str; 3] = ["is not running", "requires.plugins", "is not in range"];
+/// The words of a refusal when an update of the other plugin helps: the app's own, and those of a plugin without the tool.
+const TOO_OLD: [&str; 2] = ["does not provide", "method not found"];
 const NAME: usize = 60;
 
-/// `{ none: true }`, or the people with what would be saved of each. `on`: worked there on the last day of the year.
+fn too_old(e: &str) -> bool {
+    TOO_OLD.iter().any(|w| e.contains(w))
+}
+fn nothing(update: bool) -> Value {
+    if update { json!({ "none": true, "update": true }) } else { json!({ "none": true }) }
+}
+
+/// `update`: the other plugin has to be updated first. `{ none: true }`, or the people with what would be saved of each. `on`: worked there on the last day of the year.
 pub fn staff(app: &App, id: i64) -> Rpc {
     let year = store::report(&app.db()?, id)?.year;
-    let answer = app.host.plugin(PEOPLE, "share.staff", json!({})).and_then(|v| read(&v).ok_or_else(|| "not a list of people".to_string()));
-    let (kept, old) = match answer {
+    let answer = app.host.plugin(PEOPLE, "hr_records_own_staff", json!({})).and_then(|v| read(&v["result"]).ok_or_else(|| "not a list of people".to_string()));
+    let (kept, old, update) = match answer {
         Ok(people) => {
             let kept = json!({ "at": now_ms(), "people": people });
             db::put_setting(&app.db()?, KEPT, &kept)?;
-            (kept, false)
+            (kept, false, false)
         }
         Err(e) if NOT_THERE.iter().any(|w| e.contains(w)) => {
             db::put_setting(&app.db()?, KEPT, &Value::Null)?;
-            (Value::Null, false)
+            (Value::Null, false, false)
         }
         Err(e) => {
             eprintln!("{PEOPLE} not read: {e}");
-            (db::setting(&app.db()?, KEPT)?, true)
+            (db::setting(&app.db()?, KEPT)?, true, too_old(&e))
         }
     };
-    let Some(people) = kept["people"].as_array() else { return Ok(json!({ "none": true })) };
+    let Some(people) = kept["people"].as_array() else { return Ok(nothing(update)) };
     let book = store::book(&app.db()?, id)?;
     let rows: Vec<Value> = people
         .iter()
@@ -47,7 +56,7 @@ pub fn staff(app: &App, id: i64) -> Rpc {
             json!({ "outer": p["outer"], "name": p["name"], "joined": p["joined"], "last_day": p["last_day"], "left": data["left"], "there": there, "on": worked && !there })
         })
         .collect();
-    Ok(json!({ "people": rows, "at": kept["at"], "old": old }))
+    Ok(json!({ "people": rows, "at": kept["at"], "old": old, "update": update }))
 }
 
 /// The people of an answer, without what is not used here.
@@ -90,21 +99,22 @@ pub fn add_people(c: &Connection, id: i64, picked: &Value) -> Rpc {
     store::put_lines(c, id, "staff", &new, false)
 }
 
-/// `{ sum }` in won, when all twelve months answered, or `{ none: true }`.
+/// `{ sum }` in won, when all twelve months answered, or `{ none: true }`, with `update` as in `staff`.
 pub fn sales(app: &App, id: i64) -> Rpc {
     let year = store::report(&app.db()?, id)?.year;
     // At the same time, so that all of them together take no longer than one may.
     let months: Vec<Result<Value, String>> = thread::scope(|scope| {
-        let ask = |m: u32| move || app.host.plugin(SALES, "share.month_sales", json!({ "month": format!("{year}-{m:02}") }));
+        let ask = |m: u32| move || app.host.plugin(SALES, "sales_ledger_month_sales", json!({ "month": format!("{year}-{m:02}") }));
         let runs: Vec<_> = (1..=12).map(|m| scope.spawn(ask(m))).collect();
         runs.into_iter().map(|r| r.join().unwrap_or_else(|_| Err("stopped".into()))).collect()
     });
-    Ok(total(year, &months).map_or_else(|| json!({ "none": true }), |sum| json!({ "sum": sum })))
+    let update = months.iter().any(|m| m.as_ref().is_err_and(|e| too_old(e)));
+    Ok(total(year, &months).map_or_else(|| nothing(update), |sum| json!({ "sum": sum })))
 }
 fn total(year: i32, months: &[Result<Value, String>]) -> Option<i64> {
     let (mut sum, mut count) = (0_i64, 0);
     for (i, v) in months.iter().enumerate() {
-        let v = v.as_ref().ok()?;
+        let v = &v.as_ref().ok()?["result"];
         if v["currency"] != "KRW" || v["month"] != format!("{year}-{:02}", i + 1) {
             return None;
         }

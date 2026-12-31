@@ -1052,6 +1052,7 @@
     "book": "Use sales ledger total · {n} KRW",
     "book_same": "Matches the sales ledger total",
     "book_put": "Added the sales ledger total",
+    "book_update": "This version of the sales ledger is too old to read from. Update the sales ledger.",
     "in": "Included: {list}",
     "out": "Excluded: {list}",
     "ratio": "Total income as a % of total labor cost",
@@ -1300,6 +1301,7 @@
     "link_title": "Bring from HR records",
     "link_note": "Only names, hire dates and end dates come over. Enter the rest in the roster.",
     "link_old": "HR records cannot be read now; showing what was read on {date}.",
+    "link_update": "This version of HR records is too old to read from. Update HR records.",
     "link_go": "{n, plural, one {Bring # person} other {Bring # people}}",
     "there": "Already on the roster",
     "added": "{n, plural, one {Added # person.} other {Added # people.}}"

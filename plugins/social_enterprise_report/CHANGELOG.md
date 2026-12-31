@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Staff from HR records and the yearly total from the sales ledger are read through their newer connection. Both need version 0.1.3 or later, and the app asks you to agree to the connection again.
+- When one of them is too old, the staff list or the financial statements say so. Staff read before stay available.
+
 ## 0.1.0
 
 - Prepare the yearly business report of a certified social enterprise, one report for each year. A new one takes over what stays the same from the year before.

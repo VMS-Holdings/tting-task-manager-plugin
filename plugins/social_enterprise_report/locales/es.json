@@ -1052,6 +1052,7 @@
     "book": "Usar el total del libro de ventas · {n} KRW",
     "book_same": "Coincide con el libro de ventas",
     "book_put": "Se puso el total del libro de ventas",
+    "book_update": "La versión del libro de ventas es antigua y no se puede leer. Actualízala.",
     "in": "Incluido: {list}",
     "out": "Excluido: {list}",
     "ratio": "Ingresos totales en % del coste laboral total",
@@ -1300,6 +1301,7 @@
     "link_title": "Traer de los registros de personal",
     "link_note": "Solo llegan nombre, alta y baja. El resto se anota en el registro.",
     "link_old": "Ahora no se pueden leer los registros; se muestra lo leído el {date}.",
+    "link_update": "La versión de los registros de personal es antigua y no se puede leer. Actualízala.",
     "link_go": "{n, plural, one {Traer # persona} many {Traer # personas} other {Traer # personas}}",
     "there": "Ya está en el registro",
     "added": "{n, plural, one {Se añadió # persona.} many {Se añadieron # personas.} other {Se añadieron # personas.}}"

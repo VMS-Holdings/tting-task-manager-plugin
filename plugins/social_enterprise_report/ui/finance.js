@@ -6,9 +6,11 @@ AFTER.finance = async () => {
   if (BOOK[id] && Date.now() - BOOK[id].at < 60_000) return
   BOOK[id] = { ...BOOK[id], at: Date.now() }
   call('link.sales', { id }).then((o) => {
-    const sum = o.none ? null : o.sum
-    if (BOOK[id].sum === sum) return
-    BOOK[id].sum = sum
+    const update = !!o.update
+    // A book that is too old takes nothing away of what it said before.
+    const sum = o.none ? (update ? BOOK[id].sum ?? null : null) : o.sum
+    if (BOOK[id].sum === sum && !!BOOK[id].update === update) return
+    Object.assign(BOOK[id], { sum, update })
     if (U.id === id && U.at === 'finance') draw()
   }, console.error)
 }
@@ -48,7 +50,7 @@ TABS.finance = () => {
   const none = val('finance.no_sheet') === true
   return section('finance', { acts: h('label', { class: 'row hint thousand' }, h('input', { type: 'checkbox', id: 'thousand', checked: U.thousand, onchange: (e) => { U.thousand = e.target.checked; draw() } }), t('fin.thousand')) },
     U.thousand && h('p', { class: 'note', role: 'status' }, t('fin.thousand_on')),
-    moneyBlock('sales', null, moneyCell('finance.sales', salesBook()), moneyCell('finance.public_sales'), moneyAuto('finance.private')),
+    moneyBlock('sales', null, moneyCell('finance.sales', [salesBook(), BOOK[U.id]?.update && h('p', { class: 'hint', id: 'book-update' }, t('fin.book_update'))]), moneyCell('finance.public_sales'), moneyAuto('finance.private')),
     moneyBlock('cost', null, moneyCell('finance.cogs'), moneyCell('finance.goods_cogs'), moneyCell('finance.sga'), moneyCell('finance.staff_cost'), moneyAuto('finance.gross'), moneyAuto('finance.operating')),
     moneyBlock('other', null, moneyCell('finance.other_income'), moneyCell('finance.other_cost'), moneyCell('finance.tax'), moneyAuto('finance.pretax'), moneyAuto('finance.net')),
     moneyBlock('sheet', [clashOf('finance.no_sheet', 'flag'), h('label', { class: 'row hint' }, inputFor('flag', none, (v, el, was) => saveField('finance.no_sheet', v, el, was), { id: 'f-finance.no_sheet', 'data-key': 'finance.no_sheet' }), label('finance.no_sheet'))],

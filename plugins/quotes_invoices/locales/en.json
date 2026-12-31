@@ -298,6 +298,7 @@
     "edit_sent": "Edit a document that was already sent",
     "save_settings": "Change settings",
     "record_payments": "Record payments",
+    "edit_payment": "Change a payment",
     "remove": "Delete for good",
     "void": "Void an invoice",
     "write_off": "Write off a balance",
@@ -330,6 +331,10 @@
     "set_numbers": "Numbering",
     "set_defaults": "Defaults for new documents",
     "set_notify": "Notifications",
+    "set_methods": "Ways to be paid",
+    "set_mail": "Email service",
+    "set_ask_draft_payment": "Ask before marking a draft as sent when I record a payment",
+    "set_simple": "Simple view",
     "kind_document": "Quotes and invoices",
     "kind_payment": "Payments",
     "kind_contact": "Clients",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, one {# day} other {# days}}",
     "unfold": "Show intervals for {name}",
     "unpick": "Remove {name}"
+  },
+  "widget": {
+    "empty": "Write your first quote or invoice, and what is unpaid shows here.",
+    "calm": "Nothing needs attention today."
   }
 }

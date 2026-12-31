@@ -3,10 +3,12 @@ const SETUP_TABS = ['me', 'look', 'tax', 'number', 'defaults', 'notify', 'sample
 const COLORS = { black: '#2b303c', orange: '#c9571a', blue: '#2a5fc7', green: '#1f7a52', red: '#b3282d' }
 let setupTab = 'me'
 
-/** Saves only the part that changed. Gives what is kept now, or null when it was not saved. */
-async function saveSettings(part, { set = null, force = false } = {}) {
+/** The fields of `now` that are not as they were. */
+const differs = (now, was) => Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k])))
+/** Saves only the part that changed. `rev`: of the settings the person was looking at. Gives what is kept now, or null when it was not saved. */
+async function saveSettings(part, { set = null, force = false, rev = S.settings.rev } = {}) {
   let out
-  try { out = await call('settings.save', { settings: { ...part, rev: S.settings.rev }, ...(force ? { force } : {}) }) } catch (e) { sayError(e); return null }
+  try { out = await call('settings.save', { settings: { ...part, rev }, ...(force ? { force } : {}) }) } catch (e) { sayError(e); return null }
   if (out.ok) { S.settings = out.settings; return out.settings }
   if (out.problems) {
     if (set) set.show(out.problems); else say(problemTexts(out.problems).map((p) => p.text).join(' '), { error: true, ms: 6000 })
@@ -21,7 +23,7 @@ async function saveSettings(part, { set = null, force = false } = {}) {
 // ---------- shared windows ----------
 /** How the next document is numbered. Gives the settings when they were saved. */
 function numberDialog(kind) {
-  const n = { ...S.settings.numbers[kind] }, set = fieldSet('number'), { field, el } = set
+  const { rev } = S.settings, n = { ...S.settings.numbers[kind] }, set = fieldSet('number'), { field, el } = set
   const sample = h('p', { class: 'next-number' })
   const paint = () => { parts.hidden = !n.auto; sample.replaceChildren(t('setup.next_is'), ' ', h('b', { class: 'num' }, n.prefix + n.next)) }
   const way = (auto, text, help) => h('label', { class: 'check tall' }, h('input', { type: 'radio', name: 'number-way', checked: n.auto === auto, onchange: () => { n.auto = auto; paint() } }), h('span', {}, h('b', {}, text), h('small', { class: 'dim' }, help)))
@@ -36,8 +38,7 @@ function numberDialog(kind) {
       label: t('act.save'),
       run: async () => {
         if (n.auto && !/^\d+$/.test(n.next)) { set.mark('next', t('setup.next_digits')); el.next.focus(); return false }
-        const now = S.settings.numbers
-        return (await saveSettings({ numbers: { ...now, [kind]: n.auto ? n : { ...now[kind], auto: false } } }, { set })) ?? false
+        return (await saveSettings({ numbers: { [kind]: n.auto ? n : { auto: false } } }, { set, rev })) ?? false
       },
     }, { label: t('act.cancel') }],
   })
@@ -56,7 +57,7 @@ async function taxDialog(tax = null, group = !!tax?.parts.length) {
   }
   const way = (v, text) => h('label', { class: 'check' }, h('input', { type: 'radio', name: 'tax-way', checked: group === v, onchange: () => { group = v; paint() } }), text)
   const one = field('rate', t('setup.tax_rate'), numInput(t('setup.tax_rate'), x.rate, (v) => { x.rate = v }, { empty: !tax, placeholder: '10', wrong: (on) => { bad = on; on ? set.mark('rate', t('bad.number')) : set.clear('rate') } }))
-  const picks = h('div', { class: 'tax-picks' }, single.map((y) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: chosen.has(y.id), onchange: (e) => { if (e.target.checked) chosen.add(y.id); else chosen.delete(y.id); set.clear('parts'); paint() } }), taxLabel(y))))
+  const picks = h('div', { class: 'tax-picks' }, single.map((y) => h('label', { class: 'check', 'data-id': y.id }, h('input', { type: 'checkbox', checked: chosen.has(y.id), onchange: (e) => { if (e.target.checked) chosen.add(y.id); else chosen.delete(y.id); set.clear('parts'); paint() } }), taxLabel(y))))
   const many = field('parts', t('setup.tax_parts'), picks)
   many.append(sum)
   paint()
@@ -99,7 +100,7 @@ screens.setup = (route, root) => {
     box.scrollTop = 0
   }
   // Words being written stay when something else changed.
-  root.refresh = async () => { if (!leaveGuard?.dirty?.()) fill() }
+  root.refresh = () => () => { if (leaveGuard?.dirty?.()) return; TYPED.field = null; fill() }
   root.move = (r) => { if (r.at !== 'setup') return false; if (SETUP_TABS.includes(r.tab)) open(r.tab); return true }
   root.replaceChildren(h('div', { class: 'head' }, h('h1', {}, t('nav.setup'))), tabs, box)
   fill()
@@ -109,7 +110,7 @@ screens.setup = (route, root) => {
 function kept(read, save, content) {
   const start = JSON.stringify(read()), bar = h('div', { class: 'foot' }), dirty = () => JSON.stringify(read()) !== start
   const store = btn(t('act.save'), async () => { store.disabled = true; if (await save()) { leaveGuard = null; await changed(); say(t('say.saved')) } else store.disabled = false }, 'pri', { id: 'setup-save', disabled: true })
-  const back = btn(t('act.undo'), () => { leaveGuard = null; U.root.refresh() }, 'bare', { disabled: true })
+  const back = btn(t('act.undo'), () => { leaveGuard = null; changed() }, 'bare', { disabled: true })
   bar.append(store, back)
   const page = h('div', { class: 'setup-page' }, h('div', { class: 'setup-in' }, content), bar)
   const look = () => { store.disabled = back.disabled = !dirty() }
@@ -139,7 +140,7 @@ function preview() {
 
 const SETUP = {
   me() {
-    const me = { ...S.settings.me }, set = fieldSet('me'), { field } = set, paper = preview()
+    const { rev, me: was, currency: used } = S.settings, me = { ...was }, set = fieldSet('me'), { field } = set, paper = preview()
     let currency = S.settings.currency
     const show = (wait) => paper.show(S.settings.look, me, wait)
     const text = (k, max) => h('input', { type: 'text', value: me[k], maxlength: max, autocomplete: 'off', oninput: (e) => { me[k] = e.target.value; show() } })
@@ -163,7 +164,7 @@ const SETUP = {
     logo.addEventListener('dragleave', over(false))
     logo.addEventListener('drop', (e) => { over(false)(e); take(e.dataTransfer.files[0]) })
     let page = null
-    page = kept(() => [me, currency], () => saveSettings({ me, currency }, { set }), h('div', { class: 'with-preview' },
+    page = kept(() => [me, currency], () => saveSettings({ me: differs(me, was), ...(currency !== used && { currency }) }, { set, rev }), h('div', { class: 'with-preview' },
       h('div', { class: 'fields' },
         h('div', { class: 'field wide' }, h('span', { class: 'name' }, t('setup.logo')), logo),
         field('company', t('contact.company'), text('company', 100)), field('name', t('setup.my_name'), text('name', 100)),
@@ -178,7 +179,7 @@ const SETUP = {
 
   look(redraw) {
     const look = { ...S.settings.look }, paper = preview()
-    const put = async (part, id) => { Object.assign(look, part); paper.show(look, S.settings.me, 0); if (await saveSettings({ look: { ...look } })) { redraw(); byId(id)?.focus() } }
+    const put = async (part, id) => { Object.assign(look, part); paper.show(look, S.settings.me, 0); if (await saveSettings({ look: part })) { redraw(); byId(id)?.focus() } }
     const art = (style) => { const s = h('span', { class: `art ${style}`, 'aria-hidden': 'true', style: `--c:${COLORS[look.color]}` }, h('i'), h('i'), h('i'), h('i')); return s }
     paper.show(look, S.settings.me, 0)
     return h('div', { class: 'setup-page' }, h('div', { class: 'setup-in' }, h('div', { class: 'with-preview' },
@@ -192,7 +193,7 @@ const SETUP = {
 
   tax() {
     const one = S.taxes.filter((x) => !x.parts.length), many = S.taxes.filter((x) => x.parts.length)
-    const line = (x) => h('tr', { class: 'press', 'data-tax': x.id, onclick: () => taxDialog(x) }, h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, x.name)), x.parts.length > 0 && h('small', { class: 'dim cut' }, x.parts.map((id) => S.taxes.find((y) => y.id === id)).filter(Boolean).map(taxLabel).join(' + '))), h('td', { class: 'r num' }, `${plain(x.rate)}%`))
+    const line = (x) => h('tr', { class: 'press', 'data-tax': x.id, 'data-id': x.id, onclick: () => taxDialog(x) }, h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, x.name)), x.parts.length > 0 && h('small', { class: 'dim cut' }, x.parts.map((id) => S.taxes.find((y) => y.id === id)).filter(Boolean).map(taxLabel).join(' + '))), h('td', { class: 'r num' }, `${plain(x.rate)}%`))
     return h('div', { class: 'setup-page' }, h('div', { class: 'setup-in narrow' },
       h('div', { class: 'bar' }, h('p', { class: 'dim gap' }, t('setup.tax_note')), one.length > 1 && btn(t('setup.tax_group'), () => taxDialog(null, true), '', { id: 'new-group' }), btn([svg('plus', 14), t('new.tax')], () => taxDialog(), 'pri', { id: 'new-tax' })),
       S.taxes.length ? h('div', { class: 'box' }, h('table', { class: 'grid' }, h('thead', {}, h('tr', {}, h('th', {}, t('setup.tax_name')), h('th', { class: 'r' }, t('setup.tax_rate')))), h('tbody', {}, [...one, ...many].map(line)))) : h('div', { class: 'empty' }, h('p', {}, t('setup.tax_empty')))))
@@ -204,10 +205,10 @@ const SETUP = {
   },
 
   defaults() {
-    const d = { ...S.settings.defaults }, rest = { mail: S.settings.mail, ask_draft_payment: S.settings.ask_draft_payment }, set = fieldSet('defaults'), { field } = set
+    const { rev, defaults: was, ...set_ } = S.settings, d = { ...was }, rest = { mail: S.settings.mail, ask_draft_payment: S.settings.ask_draft_payment }, set = fieldSet('defaults'), { field } = set
     const area = (k) => h('textarea', { rows: 3, value: d[k], maxlength: 2000, oninput: (e) => { d[k] = e.target.value } })
     const when_ = (v, text, help) => h('label', { class: 'check tall' }, h('input', { type: 'radio', name: 'disc-when', checked: d.disc_after_tax === v, onchange: () => { d.disc_after_tax = v } }), h('span', {}, text, h('small', { class: 'dim' }, help)))
-    return kept(() => [d, rest], () => saveSettings({ defaults: d, ...rest }, { set }), h('div', { class: 'fields narrow' },
+    return kept(() => [d, rest], () => saveSettings({ defaults: differs(d, was), ...differs(rest, set_) }, { set, rev }), h('div', { class: 'fields narrow' },
       field('terms', t('terms.label'), select(d.terms, TERMS.filter((x) => x !== 'custom').map((x) => [x, t(`terms.${x}`)]), (v) => { d.terms = v }), { help: t('setup.terms_help') }),
       field('round_to', t('setup.round'), select(String(d.round_to), [0, 1, 10, 100, 1000].map((n) => [String(n), n ? t('setup.round_to', { n }) : t('setup.round_off')]), (v) => { d.round_to = Number(v) }), { help: t('setup.round_help') }),
       field('note_quote', t('setup.note_quote'), area('note_quote')), field('note_invoice', t('setup.note_invoice'), area('note_invoice')),

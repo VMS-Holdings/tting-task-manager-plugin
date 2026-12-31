@@ -298,6 +298,7 @@
     "edit_sent": "이미 보낸 문서를 고쳐요",
     "save_settings": "설정을 바꿔요",
     "record_payments": "받은 돈을 기록해요",
+    "edit_payment": "입금 기록을 고쳐요",
     "remove": "지우면 되살릴 수 없어요",
     "void": "청구서를 무효로 해요",
     "write_off": "못 받을 돈으로 정리해요",
@@ -330,6 +331,10 @@
     "set_numbers": "번호",
     "set_defaults": "새 문서의 처음 값",
     "set_notify": "알림",
+    "set_methods": "입금 방법",
+    "set_mail": "메일 쓰기 창",
+    "set_ask_draft_payment": "초안에 입금을 적을 때 보냄으로 바꿀지 묻기",
+    "set_simple": "간단히 보기",
     "kind_document": "견적과 청구",
     "kind_payment": "입금",
     "kind_contact": "고객",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, other {#일}}",
     "unfold": "{name} 구간 보기",
     "unpick": "{name} 빼기"
+  },
+  "widget": {
+    "empty": "견적이나 청구를 처음 쓰면 아직 못 받은 돈이 여기에 보여요.",
+    "calm": "오늘은 챙길 것이 없어요."
   }
 }

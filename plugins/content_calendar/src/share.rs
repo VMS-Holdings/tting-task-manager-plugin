@@ -66,6 +66,7 @@ mod tests {
     use crate::app::App;
     use crate::db;
     use crate::tests::{call, channel, clock, draft, fails, said, seoul};
+    use crate::tools::PLANNED;
 
     fn year(app: &App) -> Value {
         call(app, "share.dates", json!({ "from": "2026-12-01T00:00:00Z", "to": "2027-12-01T00:00:00Z" }))
@@ -147,6 +148,24 @@ mod tests {
         call(&app, "post.save", json!({ "id": long, "variants": [said(None, &"가나다 ".repeat(40))], "tags": [], "kept": true, "date": "2027-01-03", "time": "08:00" }));
         let clipped = year(&app)["dates"].as_array().unwrap().last().unwrap()["title"].as_str().unwrap().to_string();
         assert!(clipped.ends_with('…') && clipped.chars().count() <= TITLE, "{clipped}");
+    }
+
+    #[test]
+    fn gives_the_same_through_the_tool() {
+        let app = seoul();
+        let x = channel(&app, "x", "가", json!([]));
+        plan(&app, &[x], "겨울 메뉴", "2027-01-05", "09:00");
+        let host = json!({ "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") });
+        let given = app.handle("activate", &json!({ "host": host })).unwrap();
+        assert!(given["methods"].as_array().unwrap().contains(&json!(PLANNED)));
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == PLANNED).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true);
+        let found = call(&app, PLANNED, json!({ "from": "2026-12-01T00:00:00Z", "to": "2027-12-01T00:00:00Z" }));
+        assert_eq!((&found["result"], &found["result"]["dates"][0]["at"]), (&year(&app), &json!("2027-01-05T00:00:00Z")));
+        assert_eq!(found["summary"], "1 posts. Times are in UTC, the screen is in Asia/Seoul.");
+        for args in [json!({}), json!({ "from": "2026-12-31", "to": "2027-01-01T00:00:00Z" })] {
+            assert!(fails(&app, PLANNED, args).contains("`from"));
+        }
     }
 
     #[test]

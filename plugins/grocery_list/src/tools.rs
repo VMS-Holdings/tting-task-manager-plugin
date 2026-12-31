@@ -4,7 +4,7 @@ use crate::aisles::{self, Aisle};
 use crate::app::App;
 use crate::goods::{AISLES, OTHER};
 use crate::list::{self, By, Edited, New, Patch, Tally};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, user};
+use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s, user};
 use crate::store::{Change, Ctx, DISH_MAX, Item, NAME_MAX, NOTE_MAX, QTY_MAX, clean, letters};
 use crate::{amount, day, due, sample};
 use serde_json::{Map, Value, json};
@@ -12,6 +12,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 const VIEW: &str = "grocery_list_view";
 const EDIT: &str = "grocery_list_edit";
+const BOUGHT: &str = "grocery_list_bought";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [BOUGHT];
 const MOST: usize = 80;
 /// Things named on a card.
 const NAMED: usize = 5;
@@ -116,6 +119,8 @@ pub fn list(outside: bool) -> Vec<Value> {
         json!({ "name": VIEW, "description": view, "annotations": { "readOnlyHint": true },
             "inputSchema": schema(json!({ "name": { "type": "string", "maxLength": NAME_MAX, "description": "One thing to look up." } }), &[]) }),
         edit,
+        json!({ "name": BOUGHT, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": { "type": "string", "description": "YYYY-MM." } }), &["month"]),
+            "description": "Everything bought in one calendar month, in the order it was bought, always without the made-up samples. `rows`: `name`, `date`, and `id`, which names the thing and the day and is not an id for grocery_list_edit. It has no prices or quantities. For what to buy, what runs out, or all days one thing was bought on take grocery_list_view." }),
     ]
 }
 
@@ -550,9 +555,15 @@ fn run(ch: &mut Change, args: &Value, given: Option<&Value>, outside: bool) -> R
     (plan.work)(ch)
 }
 
+fn bought(x: &Ctx, args: &Value) -> Rpc {
+    let found = list::bought_in(x, &s(args, "month")).map_err(|f| if f.1 == "error.failed" { tell("`month` must be YYYY-MM") } else { f })?;
+    done(format!("{} things bought in {}.", found["rows"].as_array().map_or(0, Vec::len), s(&found, "month")), found)
+}
+
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
     let out = match name {
         VIEW => app.read(|x| view(x, args)),
+        BOUGHT => app.read(|x| bought(x, args)),
         EDIT => app.change(|ch| run(ch, args, stamp, outside)),
         _ => Err(tell(format!("unknown tool: {name}"))),
     };

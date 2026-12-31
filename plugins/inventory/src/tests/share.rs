@@ -189,3 +189,24 @@ fn keeps_the_sample_out_of_the_stock() {
     call(&app, "sample.load", json!({}));
     assert_eq!((&on(&app, 0)["items"], &on(&app, 0)["unknown"]), (&json!([]), &json!(0)));
 }
+
+#[test]
+fn gives_the_same_through_the_tools() {
+    let app = App::test("ko");
+    let id = goods(&app, "나무 의자", json!({ "sku": "CH-1", "buy": 7700, "initial": 3 }));
+    goods(&app, "연필", json!({ "sku": "P-1", "initial": 3 }));
+    let given = App::test("en").handle("activate", &json!({ "host": { "data_dir": App::test("en").env().data } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let t = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(t["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let found = call(&app, "inventory_own_items", json!({ "text": "의자" }));
+    assert_eq!(found["result"], call(&app, "share.items", json!({ "q": "의자" })));
+    assert_eq!((&found["result"]["items"][0]["id"], &found["summary"]), (&json!(id), &json!("1 items.")));
+    assert_eq!(call(&app, "inventory_on_day", json!({ "day": day_ago(0) }))["result"], on(&app, 0));
+    assert_eq!(wrong(&app, "inventory_on_day", json!({})), "`day` must be a day as YYYY-MM-DD");
+    assert_eq!(wrong(&app, "inventory_own_items", json!({ "q": "의자" })), "`inventory_own_items` takes `text`, `limit`, not `q`");
+    let schema = |name: &str| given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap()["inputSchema"].clone();
+    assert_eq!((&schema("inventory_on_day")["required"], &schema("inventory_own_items")["properties"]["limit"]["maximum"]), (&json!(["day"]), &json!(50)));
+}

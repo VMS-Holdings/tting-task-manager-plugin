@@ -117,7 +117,24 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep_lang();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+    }
+
+    /// What a person's own entries of a month add up to, without the sample.
+    pub fn month_total(&self, args: &Value) -> Rpc {
+        let c = self.db()?;
+        let m = self.month(&c, opt(args, "month").as_deref())?;
+        let own = Own::of(&m.entries);
+        Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense }))
+    }
+
+    pub fn period_total(&self, args: &Value) -> Rpc {
+        let c = self.db()?;
+        let date = |k: &str| day::read(&s(args, k)).ok_or_else(|| user("bad.date"));
+        let (from, to) = (date("from")?, date("to")?);
+        let own = Own::of(&ledger::between(&c, from, to)?);
+        Ok(json!({ "from": day::write(from), "to": day::write(to), "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense, "entries": own.entries }))
     }
 
     fn state(&self, args: &Value) -> Rpc {
@@ -301,19 +318,8 @@ impl App {
             }
             "sample.clear" => self.write(|c| sample::clear(c).map(|_| Value::Null)),
             "look" => self.look(args),
-            "share.month_total" => {
-                let c = self.db()?;
-                let m = self.month(&c, opt(args, "month").as_deref())?;
-                let own = Own::of(&m.entries);
-                Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense }))
-            }
-            "share.period_total" => {
-                let c = self.db()?;
-                let date = |k: &str| day::read(&s(args, k)).ok_or_else(|| user("bad.date"));
-                let (from, to) = (date("from")?, date("to")?);
-                let own = Own::of(&ledger::between(&c, from, to)?);
-                Ok(json!({ "from": day::write(from), "to": day::write(to), "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense, "entries": own.entries }))
-            }
+            "share.month_total" => self.month_total(args),
+            "share.period_total" => self.period_total(args),
             "offers.read" => {
                 let month = self.month(&self.db()?, opt(args, "month").as_deref())?.name;
                 offers::refresh(self, &month)?;
@@ -325,6 +331,7 @@ impl App {
                 let c = self.db()?;
                 Ok(json!(self.month(&c, None)?.last))
             }
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

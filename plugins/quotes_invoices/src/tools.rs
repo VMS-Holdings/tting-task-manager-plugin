@@ -11,6 +11,8 @@ use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 const PREFIX: &str = "quotes_invoices_";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 2] = ["quotes_invoices_money_due", "quotes_invoices_money_received"];
 const MOST: usize = 100;
 const PAYMENTS: usize = 50;
 /// Things named on a card.
@@ -134,6 +136,20 @@ fn tools() -> Vec<Tool> {
             ),
         ),
         tool("statement", true, no.clone(), "A customer's statement for some days: what was open before, each invoice and payment, and what is open after.", statement_of()),
+        tool(
+            "money_due",
+            true,
+            no.clone(),
+            "A plain list of the invoices that were sent and not paid in full, by the day they are due, without the sample: what another plugin puts on a calendar. `amount` is what is still to come in, a whole number in the smallest unit of `currency` (cents for USD, won for KRW). `name` is the customer, or the number of the invoice when there is none. To tell the user who owes what, with totals and days late, use unpaid.",
+            object(json!({}), &[]),
+        ),
+        tool(
+            "money_received",
+            true,
+            no.clone(),
+            "A plain list of the payments that came in during one month, until today, without the sample: what another plugin counts as income. `amount` is what was left after the fee, a whole number in the smallest unit of `currency` (cents for USD, won for KRW). To look up payments of a customer or an invoice, or with their fee and method, use find with kind payment.",
+            object(json!({ "month": text("YYYY-MM.") }), &["month"]),
+        ),
         tool(
             "save_document",
             false,
@@ -748,11 +764,17 @@ fn add_note(x: &Cx, args: &Value) -> Out<Done> {
 }
 
 fn act(x: &Cx, tool: &str, args: &Value) -> Out<Done> {
+    let count = |v: &Value| v["rows"].as_array().map_or(0, Vec::len);
     match tool {
         "find" => find(x, args),
         "get" => get(x, args),
         "unpaid" => Ok(done("Money still to come in.", report::unpaid(x, args)?)),
         "statement" => Ok(done("The statement.", report::statement(x, args)?)),
+        "money_due" => pays::due(x).map(|v| done(format!("{} invoices still to be paid.", count(&v)), v)),
+        "money_received" => match pays::received(x, args) {
+            Err(e) if e.1 == "bad.date" => Err(tell("`month` must be YYYY-MM")),
+            out => out.map(|v| done(format!("{} payments in {}.", count(&v), s(&v, "month")), v)),
+        },
         "save_document" => save_document(x, args),
         "save_contact" => save_thing(x, args, "contact"),
         "save_item" => save_thing(x, args, "item"),

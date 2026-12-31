@@ -601,3 +601,29 @@ fn tells_when_a_task_is_no_longer_there() {
     call(&app, "task.delete", json!({ "ids": [id] }));
     assert_eq!(app.call("task.get", &json!({ "id": id })).unwrap_err().1, "error.gone");
 }
+
+#[test]
+fn gives_the_tasks_with_a_due_date_through_the_tool() {
+    let app = App::test("ko", TODAY);
+    let note = json!({ "title": "회의", "kind": "meeting", "body": "비밀 본문", "tasks": [{ "text": "견적 받기", "owner": "준호", "due": "2026-12-31" }] });
+    let trashed = json!({ "title": "버린 것", "kind": "memo", "body": "", "tasks": [{ "text": "버린 일", "due": "2026-12-31" }] });
+    call(&app, "note.add", json!({ "note": note }));
+    let gone = call(&app, "note.add", json!({ "note": trashed }))["id"].clone();
+    call(&app, "note.trash", json!({ "ids": [gone] }));
+    call(&app, "task.add", json!({ "items": [{ "text": "늦은 일", "status": "doing", "due": "2026-12-01" }, { "text": "끝난 일", "status": "done", "due": "2026-12-30" }, { "text": "날짜 없음" }] }));
+    let of_state: Vec<Value> = state(&app)["tasks"]["rows"].as_array().unwrap().iter().filter(|t| t["status"] != "done" && !t["due"].is_null())
+        .map(|t| json!({ "id": t["id"], "text": t["text"], "due": t["due"] })).collect();
+    assert_eq!(of_state.iter().map(|t| t["text"].as_str().unwrap()).collect::<Vec<_>>(), ["늦은 일", "견적 받기"]);
+    let want = json!({ "summary": "2 tasks.", "result": { "tasks": of_state } });
+    assert_eq!(call(&app, "work_notes_due_tasks", json!({})), want);
+    call(&app, "sample.load", json!({}));
+    call(&app, "view.set", json!({ "view": { "tasks": { "status": ["done"] } } }));
+    assert_eq!(call(&app, "work_notes_due_tasks", json!({})), want, "neither the sample nor the filter of the screen changes it");
+    assert_eq!(fails(&app, "work_notes_due_tasks", json!({ "due": "late" })), "work_notes_due_tasks takes nothing, not `due`");
+    let on = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(on["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = on["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+}

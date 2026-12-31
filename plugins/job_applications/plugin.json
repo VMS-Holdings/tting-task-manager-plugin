@@ -1,6 +1,6 @@
 {
   "id": "job_applications",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,14 @@
     ]
   },
   "provides": [
+    {
+      "method": "job_applications_own_experiences",
+      "about": "All experiences the person wrote down, without the sample. Takes nothing. In `result`: `experiences`, each with id (text), title, period (free text), body and from (the plugin and id it was taken from, or null)."
+    },
+    {
+      "method": "job_applications_open_dates",
+      "about": "Dates of the applications that still go on, without the sample, days that have passed too. Takes nothing. In `result`: `dates`, each with id (text), kind (deadline, test, interview, result, other), company, title (null for a deadline), date (YYYY-MM-DD) and time (HH:MM or null). A deadline is there only until the application is handed in."
+    },
     {
       "method": "share.experiences",
       "about": "Experiences the person wrote down, without the sample: `experiences`, each with id, title, period (free text), body and from (the plugin and id it was taken from, or null)."

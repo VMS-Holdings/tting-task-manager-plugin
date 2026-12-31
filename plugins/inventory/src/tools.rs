@@ -38,7 +38,12 @@ const FILTER: &[&str] = &["from", "to", "items", "kinds", "partners", "tags", "m
 const FIELDS: &[&str] = &["name", "sku", "barcode", "buy", "sell", "safety", "attributes", "same_barcode_ok"];
 const PARTNER: &[&str] = &["phone", "email", "address", "memo", "same_name_ok"];
 
-const TOOLS: [Tool; 11] = [
+pub const OWN_ITEMS: &str = "inventory_own_items";
+pub const ON_DAY: &str = "inventory_on_day";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 2] = [OWN_ITEMS, ON_DAY];
+
+const TOOLS: [Tool; 13] = [
     Tool {
         name: "inventory_find",
         about: "Finds items with their stock, safety stock and status (low, soon, over, ok). Every word of `text` must be in the name, SKU, barcode, an attribute or a price. One item alone comes with its latest records and what was changed about it. Use it first to turn a name into an id.",
@@ -55,6 +60,8 @@ const TOOLS: [Tool; 11] = [
         reads: true,
     },
     Tool { name: "inventory_summary", about: "For a period, how many of each item came in, went out and were corrected, and the stock at its end. Without days, all time.", acts: &[], takes: &["from", "to", "daily"], reads: true },
+    Tool { name: OWN_ITEMS, about: "The person's own items with their current stock, by name, without the sample: what another plugin picks an item from. Every word of `text` must be in the name, SKU or barcode. At most 50, 20 without `limit`. `total` is how many fit. `detail` tells items of one name apart.", acts: &[], takes: &["text", "limit"], reads: true },
+    Tool { name: ON_DAY, about: "All of the person's own items at the end of one day with what they cost to buy, without the sample. `price` is null when none is written, and `amount` is the stock by the price. `currency` is null, since prices are written without one. `unknown`: how many more items have a stock that cannot be told for that day.", acts: &[], takes: &["day"], reads: true },
     Tool {
         name: "inventory_record",
         about: "Records a change of stock. The answer has the stock before and after for each item and the items that are low now.",
@@ -179,6 +186,7 @@ fn prop(name: &str) -> Value {
         "id" => whole("The id."),
         "ids" => list(json!({ "type": "integer" }), 100, "The ids."),
         "version" => whole("A version of the record."),
+        "day" => text("YYYY-MM-DD."),
         "from" => text("The first day, YYYY-MM-DD."),
         "to" => text("The last day, YYYY-MM-DD."),
         "item" => item,
@@ -255,7 +263,15 @@ fn describe(t: &Tool, outside: bool) -> Value {
     for p in acts.iter().flat_map(|a| a.needs.iter().chain(a.takes)).chain(t.takes) {
         props.entry(p.to_string()).or_insert_with(|| prop(p));
     }
-    let need: &[&str] = if t.acts.is_empty() { &[] } else { &["action"] };
+    let need: &[&str] = match t.name {
+        OWN_ITEMS => {
+            props["limit"]["maximum"] = json!(crate::share::MOST);
+            &[]
+        }
+        ON_DAY => &["day"],
+        _ if t.acts.is_empty() => &[],
+        _ => &["action"],
+    };
     let ask: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
     let mut out = json!({ "name": t.name, "description": about, "inputSchema": schema(Value::Object(props), need), "annotations": { "readOnlyHint": t.reads, "destructiveHint": !ask.is_empty() } });
     if !ask.is_empty() {
@@ -267,6 +283,10 @@ fn describe(t: &Tool, outside: bool) -> Value {
 fn chosen(name: &str, args: &Value) -> Out<(&'static Tool, Option<&'static Act>)> {
     let t = TOOLS.iter().find(|t| t.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
     if t.acts.is_empty() {
+        let stray = args.as_object().into_iter().flatten().map(|(k, _)| k).find(|k| !t.takes.contains(&k.as_str()));
+        if let Some(k) = stray.filter(|_| GIVES.contains(&name)) {
+            return Err(tell(format!("`{name}` takes `{}`, not `{k}`", t.takes.join("`, `"))));
+        }
         return Ok((t, None));
     }
     let action = args["action"].as_str().unwrap_or_default();

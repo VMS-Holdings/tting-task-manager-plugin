@@ -523,6 +523,32 @@ fn gives_other_plugins_the_sums_between_two_days() {
     assert_eq!(app.call("share.period_total", &json!({ "from": "2026-12", "to": "2026-12-28" })).unwrap_err().1, "bad.date");
 }
 
+#[test]
+fn gives_the_same_sums_through_the_tools() {
+    let app = book();
+    call(&app, "sample.load", json!({}));
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko" } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let month = call(&app, "household_budget_month_total", json!({ "month": "2026-12" }));
+    assert_eq!(month["result"], call(&app, "share.month_total", json!({ "month": "2026-12" })));
+    assert_eq!((&month["result"]["expense"], month["summary"].as_str().unwrap().contains("65,000")), (&json!(65_000), true));
+    let days = json!({ "from": "2026-11-20", "to": "2026-12-28" });
+    let period = call(&app, "household_budget_period_total", days.clone());
+    assert_eq!((&period["result"], &period["result"]["entries"]), (&call(&app, "share.period_total", days), &json!(10)));
+    for (name, args, says) in [
+        ("household_budget_month_total", json!({ "month": "12월" }), "`month` must be YYYY-MM"),
+        ("household_budget_period_total", json!({ "from": "2026-12-01" }), "YYYY-MM-DD"),
+        ("household_budget_period_total", json!({ "from": "2026-12-28", "to": "2026-12-01" }), "`from` is after `to`"),
+    ] {
+        let e = app.call(name, &args).unwrap_err().1;
+        assert!(e.contains(says), "{args}: {e}");
+    }
+}
+
 const SUBS: &str = "subscriptions";
 const QUOTES: &str = "quotes_invoices";
 const GROCERY: &str = "grocery_list";

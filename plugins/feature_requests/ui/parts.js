@@ -69,10 +69,9 @@ async function addSamples() {
 async function removeSamples() {
   const n = S.meta.samples
   if (!await confirmAsk(t('samples.remove_ask'), t('samples.remove_text', n), t('samples.remove'), true)) return
-  if (!await send('samples.remove')) return
+  if (!await sendAway('samples.remove', {}, () => { S.open.request = S.open.company = null })) return
   Object.assign(S.inbox, { notice: null, watch: null })
   if (S.inbox.text === S.inbox.sample) S.inbox.text = ''
-  S.open.request = S.open.company = null
   toast(t('samples.removed'))
   await load(true)
 }

@@ -102,7 +102,7 @@ function mergeInto(r) {
     try { look = await call('requests.merge_look', { into: into.id, from: r.id }) } catch (e) { return toast(errorText(e), 'error') }
     const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)]
     popup(t('merge.title'), () => [h('dl', {}, line(t('merge.goes'), look.from), line(t('merge.stays'), look.into), line(t('merge.moves'), t('inbox.evidence', { n: look.moves })), line(t('merge.votes'), votes(look.votes)), line(t('merge.revenue'), [money(look.revenue), ' ', unknown(look.revenue_unknown)])), h('p', { class: 'warntext' }, t('merge.no_undo'))],
-      { foot: () => [btn(t('common.cancel'), closePop), workBtn('requests.merge', t('merge.run'), async () => { if (await send('requests.merge', { into: into.id, from: r.id })) { toast(t('merge.done')); openRequest(into.id) } }, 'danger')] })
+      { foot: () => [btn(t('common.cancel'), closePop), workBtn('requests.merge', t('merge.run'), async () => { if (await sendAway('requests.merge', { into: into.id, from: r.id }, () => { S.open.request = into.id })) { toast(t('merge.done')); openRequest(into.id) } }, 'danger')] })
   })
 }
 async function removeRequest(r) {

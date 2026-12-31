@@ -79,6 +79,8 @@ async function act(key, fn) {
   return r
 }
 const send = (method, args, key = method) => act(key, () => call(method, args))
+/** For what takes away the thing that is open: `leave` runs before the screen is read again, or it would say that the thing is gone. */
+const sendAway = (method, args, leave) => act(method, async () => { const r = await call(method, args); leave(); return r })
 
 // ---------- drawing ----------
 /** While a letter is being composed, a button is held down or a menu is open the screen waits, so none of them is lost. */

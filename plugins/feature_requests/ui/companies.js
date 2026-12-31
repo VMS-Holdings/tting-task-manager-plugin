@@ -23,7 +23,7 @@ function pasteCompanies() {
   popup(t('paste.title'), () => [h('p', { class: 'soft' }, t('paste.hint')), area('paste', st.text, (v) => { st.text = v; look() }, { rows: 8, placeholder: t('paste.example'), 'aria-label': t('paste.title') }), told],
     { foot: () => [btn(t('common.cancel'), closePop), go] })
 }
-async function removeCompany(c) { if (await confirmAsk(t('company.remove_ask', { name: c.name }), t('company.remove_text'), t('common.remove'), true)) await send('companies.remove', { id: c.id }) }
+async function removeCompany(c) { if (await confirmAsk(t('company.remove_ask', { name: c.name }), t('company.remove_text'), t('common.remove'), true)) await sendAway('companies.remove', { id: c.id }, () => { if (S.open.company === c.id) S.open.company = null }) }
 async function openCompany(id) { S.open.company = S.open.company === id ? null : id; S.data.company = null; await load(true) }
 function viewCompany(c) {
   const d = S.data.company

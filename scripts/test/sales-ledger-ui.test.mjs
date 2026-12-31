@@ -11,7 +11,7 @@ const part = (path, from, to) => {
   assert.ok(start >= 0 && end > start, `${path} has no ${from}`)
   return code.slice(start, end)
 }
-const core = (lang, places) => new Function('lang', 'S', 't', `${part('ui/core.js', '// ---------- money', '// ---------- elements')}\nreturn { readNum, sameKey, itemKey, fits }`)(lang, { places }, (k) => k)
+const core = (lang, places) => new Function('lang', 'S', 't', `${part('ui/parts.js', '// ---------- money', '// ---------- elements')}\nreturn { readNum, sameKey, itemKey, fits }`)(lang, { places }, (k) => k)
 
 test('sales_ledger: a decimal typed with the mark of thousands is not taken as another number', () => {
   const nums = (lang, places, texts, at = places) => texts.map((x) => core(lang, places).readNum(x, at))

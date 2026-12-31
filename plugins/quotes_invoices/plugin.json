@@ -1,6 +1,6 @@
 {
   "id": "quotes_invoices",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -38,6 +38,14 @@
     ]
   },
   "provides": [
+    {
+      "method": "quotes_invoices_money_due",
+      "about": "Invoices that were sent and not paid in full, by the day they are due, without the sample. Takes nothing. In `result`: `rows`: id, name (of the client, the number of the invoice when there is none), date (the day it is due, YYYY-MM-DD), amount (still to come, in the smallest unit) and currency."
+    },
+    {
+      "method": "quotes_invoices_money_received",
+      "about": "Money received in one `month` (YYYY-MM) until today, by day, without the sample. In `result`: `month`, and `rows`: id, name (of the client, empty when there is none), date (YYYY-MM-DD), amount (after the fee, in the smallest unit) and currency."
+    },
     {
       "method": "share.due",
       "about": "Invoices that were sent and not paid in full, without samples. `rows`: id, name of the client (the number of the invoice when there is none), date it is due, amount still to come in the smallest unit, currency."

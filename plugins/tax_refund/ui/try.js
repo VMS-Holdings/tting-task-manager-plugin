@@ -93,7 +93,7 @@ function drawTry() {
 function drawTodos() {
   put('todos', head(t('todo.title'), [t('todo.add'), () => openRecord('todo'), 'add-todo']),
     !S.todos.length && h('p', { class: 'empty' }, t('todo.empty')),
-    S.todos.map((r) => h('div', { class: 'todo' + (r.done ? ' done' : ''), 'data-todo': r.id },
+    S.todos.map((r) => h('div', { class: 'todo' + (r.done ? ' done' : ''), 'data-id': r.id },
       h('input', { type: 'checkbox', checked: r.done, 'data-key': 'done-' + r.id, 'aria-label': `${t('field.done')}: ${veil(r.text)}`, onchange: (e) => setDone(r, e.target.checked) }),
       h('button', { type: 'button', class: 'what', 'data-key': 'todo-' + r.id, onclick: () => openRecord('todo', { id: r.id }) }, h('b', {}, veil(r.text)),
         h('span', { class: 'sub' }, r.due && h('span', {}, t('todo.due', { date: dateText(r.due) })), r.late && h('span', { class: 'warn' }, t('todo.late')), r.saves > 0 && h('span', {}, t('todo.saves', { amount: shown(r.saves) })))))))
@@ -112,7 +112,7 @@ function drawDocs() {
     !S.docs.length && h('p', { class: 'empty' }, t('docs.empty')),
     S.docs.map((d) => {
       const name = nameText(d.name), key = `${d.rec}-${d.doc}`
-      return h('label', { class: 'doc' + (d.on ? ' done' : ''), 'data-doc': key }, h('input', { type: 'checkbox', checked: d.on, 'data-key': 'doc-' + key, 'aria-label': t('docs.check', { name: `${name}, ${t('doc.' + d.doc)}` }), onchange: async (e) => {
+      return h('label', { class: 'doc' + (d.on ? ' done' : ''), 'data-id': key }, h('input', { type: 'checkbox', checked: d.on, 'data-key': 'doc-' + key, 'aria-label': t('docs.check', { name: `${name}, ${t('doc.' + d.doc)}` }), onchange: async (e) => {
         try { await call('doc.set', { rec: d.rec, doc: d.doc, on: e.target.checked }) } catch (x) { sayError(x) }
         await load()
       } }), h('span', { class: 'what' }, h('b', {}, t('doc.' + d.doc)), h('span', { class: 'sub' }, name)))

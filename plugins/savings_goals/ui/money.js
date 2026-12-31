@@ -21,7 +21,7 @@ async function openSplit(incoming = false) {
     r.box = amountBox({ label: t('split.amount_for', { name: g.name }), zero: true, change: () => { r.hand = true; notice.textContent = ''; ask() } })
     r.box.wrap.classList.add('bare')
     r.name = h('div', { class: 'what' })
-    r.el = h('div', { class: 'srow', 'data-row': g.id }, r.name, r.box.wrap, h('div', { class: 'fill' }, r.track, r.pct), r.tell)
+    r.el = h('div', { class: 'srow', 'data-row': g.id, 'data-id': g.id }, r.name, r.box.wrap, h('div', { class: 'fill' }, r.track, r.pct), r.tell)
     return r
   }
   const use = (p) => {
@@ -81,7 +81,7 @@ async function openOut() {
   draw()
   const me = openPanel({
     title: t('out.title'), body: [hint, amount.wrap, memo.wrap], save: { id: 'out-save', text: 'out.save' }, first: amount, enter: true,
-    dirty: () => !!(amount.control.value || memo.value), ready: () => !!amount.value, refresh: draw, refused: (e) => { amount.fail(errorText(e)); amount.focus(); load() },
+    dirty: () => !!(amount.control.value || memo.value), ready: () => !!amount.value, refresh: draw, refused: (e) => { amount.fail(faultText(e)); amount.focus(); load() },
     async submit() { await savedPanel(t('out.saved', { amount: money(amount.value) }), await call('money.out', { amount: amount.value, memo: memo.value.trim() })) },
   })
 }
@@ -102,7 +102,7 @@ function openMove(g) {
     sides.replaceChildren()
     return null
   }, (r) => {
-    if (r.bad) amount.fail(errorText({ message: r.bad }))
+    if (r.bad) amount.fail(faultText({ message: r.bad }))
     const pair = (label, v) => v && h('div', { class: 'stat' }, h('dt', {}, t(label)), h('dd', { class: 'num' }, t('move.change', { before: money(v[0]), after: money(v[1]) })))
     const side = (v, s) => h('div', { class: 'side' }, h('h3', {}, nameOf(v)), h('dl', {}, pair('move.held', s.held), pair('move.need', s.need), pair('move.more', s.more)))
     sides.replaceChildren(...(r.bad ? [] : [side(from.value, r.from), side(to.value, r.to)]))
@@ -116,7 +116,7 @@ function openMove(g) {
       for (const x of [from, to]) x.value = x.control.value
       redo()
     },
-    refused: (e) => { amount.fail(errorText(e)); amount.focus(); load() },
+    refused: (e) => { amount.fail(faultText(e)); amount.focus(); load() },
     async submit() { await savedPanel(t('move.saved', { to: nameOf(to.value), amount: money(amount.value) }), await call('money.move', { from: place(from.value), to: place(to.value), amount: amount.value })) },
   })
 }
@@ -139,7 +139,7 @@ function openSpend(goal) {
     line.hidden = done() && then !== 'stay'
   }
   const ask = later(() => amount.value ? call('spend.preview', { id, amount: amount.value }) : (line.textContent = '', null), (r) => {
-    amount.fail(r.bad ? errorText({ message: r.bad }) : null)
+    amount.fail(r.bad ? faultText({ message: r.bad }) : null)
     if (r.again_due && !dueTyped) due.show(r.again_due)
     line.textContent = r.bad ? '' : t('spend.after', { amount: money(r.need) })
   })
@@ -147,7 +147,7 @@ function openSpend(goal) {
     title: t('spend.title'), name: g.name, body: [amount.wrap, held, memo.wrap, choice, due.wrap, line, next], save: { id: 'spend-save', text: 'spend.save' }, first: amount, enter: true, leave: ask.drop,
     dirty: () => touched, ready: () => !!amount.value,
     refresh() { g = goalOf(id) ?? g; if (!touched) amount.show(g.held || null); draw(); ask(); me.paint() },
-    refused: (e) => { amount.fail(errorText(e)); amount.focus(); load() },
+    refused: (e) => { amount.fail(faultText(e)); amount.focus(); load() },
     async submit() {
       const how = done() ? then : 'stay'
       const r = await call('money.spend', { id, amount: amount.value, memo: memo.value.trim(), then: how, ...(how === 'again' && { due: due.value }) })

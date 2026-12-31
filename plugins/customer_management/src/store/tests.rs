@@ -3,6 +3,7 @@ mod changes;
 mod lists;
 mod rules;
 mod sample;
+mod stored;
 mod undo;
 
 use super::{How, Value, json};

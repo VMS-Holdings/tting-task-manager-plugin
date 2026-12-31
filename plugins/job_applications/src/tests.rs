@@ -878,7 +878,7 @@ fn offers_everything_but_cards_outside_the_app() {
     let asking = json!(["delete_questions", "delete_events", "delete_experiences", "purge_cards", "clear_sample"]);
     assert_eq!(tools::list(false)[3]["ask"], asking);
     let outside = tools::list(true);
-    assert!(outside.len() == 5 && outside.iter().all(|t| t["ask"].is_null()));
+    assert!(outside.len() == 7 && outside.iter().all(|t| t["ask"].is_null()));
     let actions = outside[3]["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().clone();
     assert!(actions.len() == 11 && actions.iter().all(|a| !asking.as_array().unwrap().contains(a)));
     assert_eq!(server.call(EDIT, &json!({ "action": "load_sample" }))["content"][1]["text"], json!({ "added": 16 }).to_string());
@@ -996,7 +996,7 @@ fn speaks_the_app_protocol() {
     let app = App::test("ko");
     let dir = app.env().db.parent().unwrap().to_path_buf();
     let on = app.handle("activate", &json!({ "host": { "data_dir": dir, "lang": "ko", "config": { "model": "x" }, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len(), 5, "x".into()));
+    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (METHODS.len() + tools::GIVES.len(), 7, "x".into()));
     let alone = App::alone(dir, Path::new(env!("CARGO_MANIFEST_DIR")));
     assert_eq!((alone.env().lang, alone.model()), ("ko".into(), "x".into()));
     for m in METHODS {
@@ -1165,4 +1165,19 @@ fn other_plugins_get_the_dates_of_applications_that_go_on() {
     assert!(!all.to_string().contains("비밀"));
     call(&app, "card.trash", json!({ "ids": [ids[0]] }));
     assert_eq!(dates().as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn gives_the_same_through_the_tools() {
+    let app = sampled();
+    call(&app, "experience.add", json!({ "rows": [{ "title": "축제 부스", "period": "3학년 봄", "body": "줄을 나눴다", "tags": ["협업"] }] }));
+    add(&app, json!({ "company": "가", "memo": "비밀 메모", "deadline": { "kind": "date", "date": "2027-01-02" } }));
+    let on = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for (name, old, said) in [("job_applications_own_experiences", "share.experiences", "1 experiences."), ("job_applications_open_dates", "share.dates", "1 dates.")] {
+        assert!(tools::GIVES.contains(&name) && on["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = on["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+        assert_eq!(call(&app, name, json!({})), json!({ "summary": said, "result": call(&app, old, json!({})) }));
+        assert!(app.call(name, &json!({ "q": "가" })).unwrap_err().1.contains("takes nothing else, not `q`"));
+    }
 }

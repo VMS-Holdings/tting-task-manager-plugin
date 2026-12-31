@@ -157,8 +157,9 @@ async function deliveryDialog({ supplier, d } = {}) {
 }
 
 // ---------- one delivery ----------
-/** The words for the supplier while they are being written: { id, text }. */
+/** The words for the supplier while they are being written: { id, text, v }. `v` is the delivery they were begun on. */
 let deliveryWords = null
+const writeWords = (d, text) => { deliveryWords = { id: d.id, text, v: deliveryWords?.id === d.id ? deliveryWords.v : d.v } }
 const wordsOf = (d) => deliveryWords?.id === d.id ? deliveryWords.text : d.message
 screen('delivery', {
   nav: 'suppliers',
@@ -180,17 +181,17 @@ screen('delivery', {
         h('div', { class: 'box scroll' }, h('table', { class: 'acks' }, h('thead', {}, h('tr', {}, [t('field.number'), t('field.name'), t('field.rev'), t('pair.opened'), t('pair.latest')].map((x) => h('th', {}, x)))),
           h('tbody', {}, d.lines.map((l) => h('tr', { 'data-id': l.id }, h('td', {}, itemLink(l.item)), h('td', { class: 'wide', title: l.item.name }, l.item.name), h('td', {}, revision(l.rev)), h('td', {}, l.opened || !l.confirmed ? ack(l, 'opened') : h('span', { class: 'dim small' }, t('del.with_confirm'))), h('td', {}, ack(l, 'confirmed'))))))),
         !ready && h('div', { class: 'tools under-box' }, btn(t('sup.paste'), () => readReply({ delivery: d.id }), { cls: 'small', icon: 'ai' }), h('span', { class: 'dim small' }, t('sup.hand_written'))),
-        h('div', { class: 'panel words' }, h('h3', {}, t('del.message'), h('span', { class: 'gap' }), ready && btn(t('change.write_ai'), () => wordsDialog({ kind: 'delivery', id: d.id, use: (text) => { deliveryWords = { id: d.id, text }; redraw() } }), { cls: 'quiet small', icon: 'ai' }), btn(t('common.copy'), () => copyText(byId('delivery-words').value), { cls: 'small', icon: 'copy', id: 'delivery-copy' })),
-          h('textarea', { rows: 13, id: 'delivery-words', 'aria-label': t('del.message'), value: shown, readOnly: !ready, oninput: (e) => { deliveryWords = { id: d.id, text: e.target.value }; byId('words-save').hidden = e.target.value === d.message } }),
+        h('div', { class: 'panel words' }, h('h3', {}, t('del.message'), h('span', { class: 'gap' }), ready && btn(t('change.write_ai'), () => wordsDialog({ kind: 'delivery', id: d.id, use: (text) => { writeWords(d, text); redraw() } }), { cls: 'quiet small', icon: 'ai' }), btn(t('common.copy'), () => copyText(byId('delivery-words').value), { cls: 'small', icon: 'copy', id: 'delivery-copy' })),
+          h('textarea', { rows: 13, id: 'delivery-words', 'aria-label': t('del.message'), value: shown, readOnly: !ready, oninput: (e) => { writeWords(d, e.target.value); byId('words-save').hidden = e.target.value === d.message } }),
           h('div', { class: 'tools', id: 'words-save', hidden: !changed }, h('span', { class: 'dim small' }, t('del.not_saved')), h('span', { class: 'gap' }), btn(t('common.undo'), () => { deliveryWords = null; redraw() }, { cls: 'small' }), btn(t('common.save'), () => saveWords(d), { cls: 'main small', id: 'words-keep' })))),
       h('aside', { class: 'panel board-side' }, h('h3', {}, t('del.about')), h('div', { class: 'kv' }, h('span', {}, t('del.reply_due')), h('b', { class: `num${d.late ? ' red-text' : ''}` }, day(d.reply_due)), h('span', {}, t('nav.changes')), h('span', {}, d.change ? link(d.change.number, () => openChange(d.change.id)) : '-'), h('span', {}, t('field.person')), h('span', {}, d.supplier.person || '-'), h('span', {}, t('field.mail')), h('span', { title: d.supplier.mail }, d.supplier.mail || '-', ' ', d.supplier.mail && icoBtn('copy', t('del.copy_mail'), () => copyText(d.supplier.mail), { size: 13, cls: 'tiny' })), h('span', {}, t('field.phone')), h('span', {}, d.supplier.phone || '-')),
         h('h3', { class: 'later' }, t('del.sends')), d.sends.length ? d.sends.map((s) => h('div', { class: 'feed' }, h('span', { class: 'dot sent' }), h('div', {}, t(`how.${s.how}`), h('div', { class: 'small dim num' }, day(s.day))))) : h('p', { class: 'dim small' }, t('del.not_sent'))))))
   },
 })
-async function saveWords(d, v = d.v) {
+async function saveWords(d, v = deliveryWords?.v ?? d.v) {
   const text = wordsOf(d)
-  const again = async (now) => { try { Object.assign(d, await call('deliveries.get', { id: d.id }), { v: now }); deliveryWords = { id: d.id, text }; saveWords(d, now) } catch (e) { sayError(e) } }
-  if (await act(async () => { const r = await call('deliveries.save', { ...deliveryArgs(d), v, message: text }); if (!r.conflict) { deliveryWords = null; Object.assign(d, { message: text, v: r.v }) } return r }, { again, seen: () => { deliveryWords = null; refresh() } })) { say(t('common.saved')); redraw() }
+  const again = async (now) => { try { Object.assign(d, await call('deliveries.get', { id: d.id }), { v: now }); deliveryWords = { id: d.id, text, v: now }; saveWords(d, now) } catch (e) { sayError(e) } }
+  if (await act(async () => { const r = await call('deliveries.save', { ...deliveryArgs(d), v, message: text }); if (!r.conflict) { deliveryWords = TYPED.field = null; Object.assign(d, { message: text, v: r.v }) } return r }, { again, seen: () => { deliveryWords = null; refresh() } })) { say(t('common.saved')); redraw() }
 }
 async function deleteDelivery(d) {
   if (!await confirmAsk(t('del.delete_title'), t('del.delete_body'), t('common.delete'), true)) return

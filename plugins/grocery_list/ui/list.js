@@ -1,6 +1,5 @@
 // What to buy, in the order of the aisles.
 const aisleName = (id) => S.aisles.find((a) => a.id === id)?.name ?? S.aisles.at(-1)?.name ?? ''
-const what = (x) => [x.name, x.qty].filter(Boolean).join(' ')
 /** Nothing on the list and nothing ever bought: the same as when the sample can be put in. */
 const isFirst = () => S.empty
 

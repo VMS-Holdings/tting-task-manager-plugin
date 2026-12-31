@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The assistant can list your own items with their stock, and tell what the stock of a past day was and what it cost.
+
 ## 0.1.4
 
 - When you change the language of the app, the page that is open here changes with it right away. What you have typed and not saved stays.

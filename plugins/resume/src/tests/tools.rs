@@ -120,7 +120,7 @@ fn offers_everything_but_cards_outside_the_app() {
     assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
     assert_eq!(tools::list(false)[3]["ask"], json!(["delete_entries", "delete", "clear_photo", "clear_sample"]));
     let names: Vec<Value> = tools::list(false).iter().map(|t| t["name"].clone()).collect();
-    assert_eq!(names, ["resume_list", "resume_get", "resume_choices", "resume_edit", "resume_export", "resume_from_job_applications"]);
+    assert_eq!(names, ["resume_list", "resume_get", "resume_choices", "resume_edit", "resume_export", "resume_from_job_applications", "resume_own_careers"]);
     assert!(tools::list(false)[3]["inputSchema"]["properties"].as_object().unwrap().values().all(|v| !v.is_null()));
     let made = server.call("resume_edit", &json!({ "action": "load_sample" }));
     assert!(made["isError"].is_null());

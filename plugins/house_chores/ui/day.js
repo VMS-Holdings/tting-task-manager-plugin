@@ -9,7 +9,6 @@ async function loadDay(next) {
   next.day = await call('day', { day: U.day, all: next.view.all && !limited })
 }
 const dayOfAll = () => S.view.all && free()
-const dayPercent = (n) => new Intl.NumberFormat(lang, { style: 'percent' }).format(n / 100)
 
 function drawDay(main) {
   if (!S.day) return
@@ -72,7 +71,7 @@ function dayPoints(v) {
   v.cheer.textContent = t(!total ? 'day.nothing' : !today ? 'day.cheer_future' : pct >= 100 ? 'day.cheer3' : pct >= 50 ? 'day.cheer2' : pct > 0 ? 'day.cheer1' : 'day.cheer0')
   v.meter.classList.toggle('full', pct >= 100)
   v.fill.style.width = pct + '%'
-  v.pct.textContent = dayPercent(pct)
+  v.pct.textContent = percentText(pct)
   v.of.textContent = total ? t('day.of', { total, done }) : ''
 }
 
@@ -149,7 +148,7 @@ function depotSheet() {
   const dirt = (x) => x.paused ? 1000 : x.clean ?? -1
   const line = (x) => {
     const holder = member(S.day.taken[x.id])
-    return h('label', { class: 'check line' }, h('input', { type: 'checkbox', checked: pick.has(x.id), 'data-pick': x.id, onchange: (e) => { e.target.checked ? pick.add(x.id) : pick.delete(x.id); foot() } }),
+    return h('label', { class: 'check line', 'data-id': 'x' + x.id }, h('input', { type: 'checkbox', checked: pick.has(x.id), 'data-pick': x.id, onchange: (e) => { e.target.checked ? pick.add(x.id) : pick.delete(x.id); foot() } }),
       h('span', { class: 'gap' }, h('span', { class: 'two' }, x.name), h('small', { class: 'more-text sub' }, [dirty && room(x.room)?.name, everyText(x), holder && t('depot.has', { name: holder.name }), !usual(x, to) && t('give.not_usual')].filter(Boolean).join(' · '))),
       holder && faceOf(holder), h('span', { class: 'amount' }, dots(x.effort), x.paused ? h('small', { class: 'sub' }, t('task.paused')) : x.clean != null && h('span', { class: 'bar t-' + toneOf(x.clean), role: 'img', 'aria-label': t('clean.pct', { n: x.clean }) }, h('i', { style: `width:${x.clean}%` }))))
   }
@@ -170,13 +169,22 @@ function depotSheet() {
   if (dayOfAll() && S.members.length > 1) who.append(h('p', { class: 'sub' }, t('depot.who')), peoplePick([to], ([id]) => { to = id; redraw() }, { none: null, one: true }))
   redraw()
   const w = sheet({ title: t('depot.title'), body: [who, h('div', { class: 'find-line' }, find), tops, list], foot: [go] })
+  w.follow = () => { if (!member(to)) return w.close(); redraw() }
 }
 
 // ---------- when to be told ----------
 /** A time is written piece by piece, so it is saved when the hand rests or leaves the field. */
 function timeField(label, value, save) {
   let last = value, rest
-  const commit = () => { clearTimeout(rest); const v = field.value; if (v && v !== last) { last = v; save(v) } }
+  const commit = () => {
+    clearTimeout(rest)
+    const v = field.value
+    if (!v || v === last) return
+    last = v
+    // It is saved, so what comes from elsewhere now may take its place.
+    if (TYPED.field === field) TYPED.field = null
+    save(v)
+  }
   const field = h('input', { type: 'time', value, 'aria-label': label, oninput: () => { clearTimeout(rest); rest = setTimeout(commit, 1200) }, onblur: commit, onkeydown: (e) => { if (e.key === 'Enter') commit() } })
   return field
 }
@@ -188,8 +196,8 @@ function alarmGuess() {
   return now < '23:00' ? `${Number(now.slice(0, 2)) + 1}:00` : '23:59'
 }
 function alarmSheet(target = null) {
-  const daily = h('section', { class: 'alarm-day' }), list = h('div', { class: 'alarm-rows' })
-  const rows = S.day.rows.map((row) => ({ ...row, why: null }))
+  const day = U.day, daily = h('section', { class: 'alarm-day', 'data-id': 'daily' }), list = h('div', { class: 'alarm-rows' })
+  let rows = S.day.rows.map((row) => ({ ...row, why: null }))
   const save = async (work, done) => { try { await work(); say(done) } catch (e) { sayError(e) } await load() }
   let alarm = me().alarm
   const setDaily = (at) => { alarm = at; drawDaily(); save(() => call('member.alarm', { id: S.me, alarm: at }), at ? t('alarm.saved', { time: at }) : t('alarm.cleared')) }
@@ -206,7 +214,7 @@ function alarmSheet(target = null) {
     const x = task(row.task)
     if (!x) return null
     const set = async () => { await setRow(row, alarmGuess()); focusRow(row) }
-    return h('div', { class: 'alarm-row', 'data-row': row.id }, dayOfAll() && S.members.length > 1 && h('span', { class: 'slot', role: 'img', 'aria-label': member(row.member)?.name }, faceOnce(row.member)),
+    return h('div', { class: 'alarm-row', 'data-id': row.id, 'data-row': row.id }, dayOfAll() && S.members.length > 1 && h('span', { class: 'slot', role: 'img', 'aria-label': member(row.member)?.name }, faceOnce(row.member)),
       h('span', { class: 'gap two' }, x.name),
       row.remind ? [timeField(t('alarm.time', { name: x.name }), row.remind, (at) => setRow(row, at)), icoBtn('x', t('alarm.clear', { name: x.name }), async () => { await setRow(row, null); focusRow(row) })]
         : h('button', { class: 'btn small', type: 'button', 'aria-label': t('alarm.time', { name: x.name }), onclick: set }, svg('clock'), t('alarm.set')),
@@ -222,6 +230,25 @@ function alarmSheet(target = null) {
   drawDaily()
   drawRows()
   const w = sheet({ title: t('alarm.title'), foot: [btn(t('common.close'), () => w.close(), 'main-act big')], body: [daily, h('p', { class: 'note-line info' }, svg('bell'), t('alarm.note')), free() && [h('h3', { class: 'alarm-title' }, U.day === S.today ? t('alarm.tasks') : dateText(U.day)), list]] })
+  /** Rows that changed elsewhere are drawn again, all others are left alone: one may hold half a time. */
+  w.follow = () => {
+    const writing = (node) => !!TYPED.field && !!node?.contains(TYPED.field)
+    if (!me()) return w.close()
+    if (me().alarm !== alarm && !writing(daily)) { alarm = me().alarm; drawDaily() }
+    if (U.day !== day) return
+    const was = new Map(rows.map((row) => [row.id, row]))
+    if (rows.length === S.day.rows.length && S.day.rows.every((row) => was.has(row.id))) {
+      for (const row of S.day.rows) {
+        const old = was.get(row.id), node = list.querySelector(`[data-row="${row.id}"]`)
+        if (old.remind === row.remind || writing(node)) continue
+        old.remind = row.remind
+        node?.replaceWith(drawRow(old))
+      }
+    } else if (!writing(list)) {
+      rows = S.day.rows.map((row) => ({ ...row, why: was.get(row.id)?.why ?? null }))
+      drawRows()
+    }
+  }
   if (target) { const at = list.querySelector(`[data-row="${target.id}"]`); at?.classList.add('here'); at?.scrollIntoView({ block: 'nearest' }); focusRow(target) }
 }
 
@@ -240,7 +267,7 @@ async function shareSheet() {
 
 // ---------- how much each weekday takes ----------
 const amountQueue = new Map()
-let amountBusy = false, amountRest
+let amountBusy = false, amountRest = null
 /** One at a time and only the last of each weekday, so a slow answer never brings an older number back. */
 async function saveAmount(id, weekday, points) {
   amountQueue.set(`${id}-${weekday}`, { id, weekday, points })
@@ -254,21 +281,31 @@ async function saveAmount(id, weekday, points) {
   }
   amountBusy = false
   clearTimeout(amountRest)
-  amountRest = setTimeout(load, 1000)
+  amountRest = setTimeout(() => { amountRest = null; load() }, 1000)
 }
 function amountForm(id = S.me) {
-  const points = new Map(S.members.map((m) => [m.id, [...m.points]]))
+  let points = new Map(S.members.map((m) => [m.id, [...m.points]]))
   const rows = h('div', { class: 'amount-rows' }), notes = h('div', { class: 'notes', role: 'status' })
   const note = () => {
     const have = [...points.values()].flat().reduce((a, b) => a + b, 0), short = S.need - have, low = points.get(id).some((n) => n < S.floor)
     notes.replaceChildren(...[short > 0 && h('p', { class: 'note-line' }, t('amount.short', { need: S.need, have, short })), low && h('p', { class: 'note-line low' }, t('amount.floor', { n: S.floor }))].filter(Boolean))
   }
+  let drawn
   const redraw = () => {
-    rows.replaceChildren(...points.get(id).map((n, day) => h('div', { class: 'amount-row' }, h('span', { class: 'day-name' }, weekdayText(day)), amountWheel(day, n, (v) => { points.get(id)[day] = v; saveAmount(id, day, v); note() }))))
+    drawn = points.get(id)
+    rows.replaceChildren(...drawn.map((n, day) => h('div', { class: 'amount-row', 'data-id': day }, h('span', { class: 'day-name' }, weekdayText(day)), amountWheel(day, n, (v) => { points.get(id)[day] = v; saveAmount(id, day, v); note() }))))
     note()
   }
   redraw()
-  panel({ title: t('amount.title'), body: [S.members.length > 1 && peoplePick([id], ([m]) => { id = m; redraw() }, { none: null, one: true }), h('p', { class: 'amount-note' }, t('amount.body')), rows], foot: [notes] })
+  const w = panel({ title: t('amount.title'), body: [S.members.length > 1 && peoplePick([id], ([m]) => { id = m; redraw() }, { none: null, one: true }), h('p', { class: 'amount-note' }, t('amount.body')), rows], foot: [notes] })
+  w.follow = () => {
+    if (!member(id)) return w.close()
+    // What was read before the last number was saved would bring an older one back.
+    if (amountBusy || amountRest) return
+    points = new Map(S.members.map((m) => [m.id, points.has(m.id) && m.points.every((n, day) => n === points.get(m.id)[day]) ? points.get(m.id) : [...m.points]]))
+    if (points.get(id) !== drawn) redraw()
+    else note()
+  }
 }
 /** A strip of numbers that slides sideways; the one in the middle is chosen. */
 function amountWheel(day, value, onchange) {

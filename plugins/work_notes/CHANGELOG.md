@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The assistant can list every task in your notes that has a due date and is not done, whoever is to do it, without the sample.
+
 ## 0.1.4
 
 - In a narrow window the line under the question box no longer breaks after every letter in Japanese.

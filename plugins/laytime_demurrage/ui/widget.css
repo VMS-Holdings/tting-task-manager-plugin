@@ -1,0 +1,19 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root, [data-theme="light"] { --dem: #a8321f; }
+[data-theme="dark"] { --dem: #ff9a85; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; font-variant-numeric: tabular-nums; }
+#widget:has(.one, .empty) { display: grid; align-items: center; }
+.row { display: flex; justify-content: space-between; gap: 10px; width: 100%; height: 40px; padding: 2px 8px; border-radius: 6px; text-align: left; line-height: 18px; }
+.row:hover, .one:hover, button.empty:hover { background: var(--hover); }
+.row > span { display: flex; flex-direction: column; min-width: 0; }
+.row b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row span span { min-height: 18px; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .who { flex: 1; } .row .when { flex: none; max-width: 62%; text-align: right; }
+.row.late .when span, .one.late b { color: var(--dem); font-weight: 600; }
+.one { display: grid; justify-items: center; align-content: center; width: 100%; height: 100%; border-radius: 6px; line-height: 1.25; text-align: center; }
+.one b { font-size: 18px; font-weight: 650; } .one .clock { font-size: 18px; font-weight: 650; }
+.empty { width: 100%; min-height: 32px; margin: 0; padding: 4px 8px; border-radius: 6px; color: var(--ink2); font-size: 13px; text-align: left; }

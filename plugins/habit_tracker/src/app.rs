@@ -105,7 +105,11 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut ready = tools::contract();
+        for (k, v) in [("methods", json!(METHODS)), ("tools", json!(tools::list(false))), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false))] {
+            ready[k] = v;
+        }
+        Ok(ready)
     }
 
     /// One change in one transaction.

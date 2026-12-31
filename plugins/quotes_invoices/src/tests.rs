@@ -1035,7 +1035,7 @@ fn does_only_what_the_card_showed() {
 fn every_tool_is_declared_as_the_app_takes_it() {
     let app = App::test("ko");
     let all = tools::list(false);
-    assert_eq!(all.len(), 17);
+    assert_eq!(all.len(), 19);
     let actions = |t: &Value| t["inputSchema"]["properties"]["action"]["enum"].as_array().cloned().unwrap_or_default();
     for t in &all {
         let name = s(t, "name");
@@ -1062,7 +1062,7 @@ fn offers_everything_but_cards_outside_the_app() {
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let out = tools::list(true);
-    assert_eq!(out.len(), 13);
+    assert_eq!(out.len(), 15);
     assert!(out.iter().all(|t| t["ask"].is_null() && !s(t, "description").contains("card")), "{out:?}");
     assert_eq!(server.call("quotes_invoices_sample", &json!({ "action": "load" }))["isError"], Value::Null);
     let id = call(&app, "docs.list", json!({ "kind": "invoice", "filter": "sent" }))["rows"][0]["id"].clone();
@@ -1093,7 +1093,7 @@ fn starts_with_its_folder_and_pages() {
     let data = app.env().data;
     let host = json!({ "data_dir": data, "db_path": data.join("a.sqlite"), "page_base_url": "http://127.0.0.1:1/plugins/x/", "lang": "fr", "dir": env!("CARGO_MANIFEST_DIR"), "config": { "model": "m" } });
     let out = app.handle("activate", &json!({ "host": host })).unwrap();
-    assert_eq!((&out["tick"], &out["page"], out["tools"].as_array().unwrap().len()), (&json!(true), &json!(true), 17));
+    assert_eq!((&out["tick"], &out["page"], out["tools"].as_array().unwrap().len()), (&json!(true), &json!(true), 19));
     assert_eq!((app.env().page_base.as_str(), app.model().as_str()), ("http://127.0.0.1:1/plugins/x", "m"));
     assert_eq!(call(&app, "boot", json!({}))["settings"]["currency"], "EUR");
 }
@@ -1191,4 +1191,24 @@ fn other_plugins_get_what_is_still_to_come_in() {
     assert_eq!(found.as_array().unwrap().len(), 1, "{found}");
     assert_eq!(found[0], json!({ "id": found[0]["id"], "name": "가나상사", "date": "2027-01-04", "amount": 60_000, "currency": "USD" }));
     assert!(found[0]["id"].as_str().unwrap().starts_with(&format!("{part}-")));
+}
+
+#[test]
+fn gives_the_same_through_the_tools() {
+    let app = App::test("ko");
+    let id = invoice(&app, contact(&app, "가나상사"), "2026-11-01", "2026-12-31", "5000");
+    pay(&app, id, "2026-12-22", "1000");
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for (name, old, args) in [("quotes_invoices_money_due", "share.due", json!({})), ("quotes_invoices_money_received", "share.received", json!({ "month": "2026-12" }))] {
+        assert!(tools::GIVES.contains(&name) && given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let t = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(t["annotations"]["readOnlyHint"], true, "{name}");
+        let found = call(&app, name, args.clone());
+        assert_eq!(found["result"], call(&app, old, args), "{name}");
+        assert_eq!(found["result"]["rows"].as_array().unwrap().len(), 1, "{name}");
+        assert!(found["summary"].as_str().unwrap().starts_with("1 "), "{name}");
+    }
+    for args in [json!({}), json!({ "month": "2026-13" })] {
+        assert_eq!(fails(&app, "quotes_invoices_money_received", args), "`month` must be YYYY-MM");
+    }
 }

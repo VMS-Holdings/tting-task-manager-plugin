@@ -1,40 +1,32 @@
-//! Saving, taking back, the sample and the tools. The sums themselves are tried in `calc_tests` and `claims_tests`.
+//! Saving, taking back and the sample. The sums themselves are tried in `calc_tests` and `claims_tests`.
 use crate::app::App;
-use crate::mcp::Server;
+use crate::fields::{EDIT_INCOME, EDIT_TODO};
 use crate::{day, find_app_env, tools};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::Arc;
 
-const EDIT: &str = "tax_refund_edit";
-
-fn call(app: &App, method: &str, args: Value) -> Value {
+pub fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
 }
-fn fault(app: &App, method: &str, args: Value) -> String {
+pub fn fault(app: &App, method: &str, args: Value) -> String {
     app.call(method, &args).unwrap_err().1
 }
-fn state(app: &App) -> Value {
+pub fn state(app: &App) -> Value {
     call(app, "state", json!({}))
 }
-fn put(app: &App, kind: &str, body: Value) -> Value {
+pub fn put(app: &App, kind: &str, body: Value) -> Value {
     let out = call(app, "record.save", json!({ "kind": kind, "body": body }));
     assert!(out["id"].is_i64(), "{kind}: {out}");
     out
 }
-fn undo(app: &App, out: &Value) -> Value {
+pub fn undo(app: &App, out: &Value) -> Value {
     call(app, "undo", json!({ "token": out["undo"] }))
-}
-fn tool(app: &App, args: Value) -> Value {
-    tools::call(app, EDIT, &args, None, false).unwrap_or_else(|e| panic!("{args}: {e:?}"))["result"].clone()
-}
-fn refused(app: &App, args: Value) -> String {
-    tools::call(app, EDIT, &args, None, false).unwrap_err().1
 }
 fn item(key: &str, kind: &str, value: Value) -> Value {
     json!({ "key": key, "type": kind, "on": true, "lines": [1], "source": "", "guessed": [], "check": [], "computed": [], "value": value })
 }
-fn job() -> Value {
+pub fn job() -> Value {
     json!({ "name": "가나상사", "pay": 40_000_000, "held_kind": "total", "income_tax": 1_500_000 })
 }
 fn sample_text(app: &App) -> String {
@@ -150,10 +142,10 @@ fn says_which_field_is_wrong_and_saves_nothing() {
 fn stops_at_the_most_records() {
     let app = App::test("ko");
     let jobs = |n: usize| Value::from_iter((0..n).map(|n| json!({ "kind": "job", "name": format!("회사 {n}"), "pay": 1 })));
-    tool(&app, json!({ "action": "add", "records": jobs(20) }));
+    tools::call(&app, EDIT_INCOME, &json!({ "action": "add", "records": jobs(20) }), None, false).unwrap();
     assert_eq!(call(&app, "record.save", json!({ "kind": "job", "body": { "name": "하나 더", "pay": 1 } }))["wrong"]["name"], "bad.jobs_full");
     let todos = Value::from_iter((0..50).map(|n| json!({ "text": format!("{n}") })));
-    tool(&app, json!({ "action": "todo_add", "todos": todos }));
+    tools::call(&app, EDIT_TODO, &json!({ "action": "add", "todos": todos }), None, false).unwrap();
     assert_eq!(call(&app, "record.save", json!({ "kind": "todo", "body": { "text": "하나 더" } }))["wrong"]["text"], "bad.todos_full");
     assert_eq!(fault(&app, "todos.keep", json!({ "add": { "irp": 1 } })), "bad.todos_full");
 }
@@ -406,126 +398,6 @@ fn drops_the_answer_of_a_search_that_was_stopped() {
 }
 
 #[test]
-fn a_tool_adds_once_and_names_people_in_the_same_call() {
-    let app = App::test("ko");
-    let records = json!([
-        { "kind": "spend", "category": "medical", "amount": 500_000, "person": "mom" },
-        { "kind": "family", "ref": "mom", "relation": "parent", "birth_year": 1959 },
-        { "kind": "job", "name": "가나상사", "pay": 40_000_000 },
-    ]);
-    let out = tool(&app, json!({ "action": "add", "records": records }));
-    assert_eq!((out["added"].as_array().unwrap().len(), &out["estimate"]["before"]["kind"], &out["estimate"]["after"]["kind"]), (3, &json!("no_income"), &json!("tax_only")));
-    let st = state(&app);
-    assert_eq!(st["spends"][0]["person"], st["family"][0]["id"]);
-    let again = tool(&app, json!({ "action": "add", "records": records }));
-    assert_eq!((again["added"].as_array().unwrap().len(), again["already_there"].as_array().unwrap().len()), (0, 3));
-    tool(&app, json!({ "action": "add", "allow_duplicate": true, "records": [records[2]] }));
-    assert_eq!(state(&app)["jobs"].as_array().unwrap().len(), 2);
-}
-
-#[test]
-fn a_tool_says_what_is_wrong_and_does_all_or_nothing() {
-    let app = App::test("ko");
-    let said = refused(&app, json!({ "action": "add", "records": [{ "kind": "side", "month": 3, "gross": 10 }, { "kind": "spend", "category": "food", "amount": 0 }] }));
-    assert!(said.contains("records[1] `amount` must be a whole number of won, 1 or more") && said.contains("card_credit"), "{said}");
-    assert_eq!(state(&app)["empty"], true);
-    assert!(refused(&app, json!({ "action": "add", "records": [{ "kind": "spend", "category": "rent", "amount": 1, "month": 3 }] })).contains("`month` is not a field of `spend`"));
-    assert!(refused(&app, json!({ "action": "add", "records": [{ "kind": "job", "name": "가".repeat(41), "pay": 1 }] })).contains("at most 40"));
-    assert!(refused(&app, json!({ "action": "fly" })).contains("must be one of: add"));
-    assert!(refused(&app, json!({ "action": "add" })).contains("needs `records`"));
-    assert!(refused(&app, json!({ "action": "answers", "answers": { "no_home": "maybe" } })).contains("yes, no, unknown"));
-    let id = put(&app, "job", job())["id"].clone();
-    let said = refused(&app, json!({ "action": "update", "changes": [{ "id": id, "set": { "pay": 5 } }, { "id": 99, "set": {} }] }));
-    assert!(said.contains("no record 99"), "{said}");
-    assert!(refused(&app, json!({ "action": "update", "changes": [{ "id": id, "v": 7, "set": { "pay": 5 } }] })).contains("changed since you read it"));
-    assert_eq!(state(&app)["jobs"][0]["pay"], 40_000_000);
-    let out = tool(&app, json!({ "action": "update", "changes": [{ "id": id, "v": 1, "set": { "pay": 5, "sme": "youth" }, "docs": { "sme": true } }] }));
-    assert_eq!((&out["changed"][0]["before"]["pay"], &out["changed"][0]["after"]["pay"], &out["changed"][0]["after"]["docs"]), (&json!(40_000_000), &json!(5), &json!(["sme"])));
-}
-
-#[test]
-fn a_tool_changes_answers_the_note_and_things_to_do() {
-    let app = App::test("ko");
-    let out = tool(&app, json!({ "action": "answers", "answers": { "no_home": "yes" } }));
-    assert_eq!(out["changed"]["no_home"], json!({ "before": "unknown", "after": "yes" }));
-    tool(&app, json!({ "action": "note", "text": "하나" }));
-    assert_eq!(tool(&app, json!({ "action": "note", "text": "둘", "append": true }))["text"], "하나\n둘");
-    assert_eq!(tool(&app, json!({ "action": "note", "text": "셋" }))["old_text"], "하나\n둘");
-    let id = tool(&app, json!({ "action": "todo_add", "todos": [{ "text": "IRP", "category": "irp", "amount": 10 }] }))["todos"][0]["id"].clone();
-    let out = tool(&app, json!({ "action": "todo_update", "todos": [{ "id": id, "done": true, "record": true }] }));
-    assert_eq!((&out["todos"][0]["now"]["done"], &out["todos"][0]["spending"]), (&json!(true), &state(&app)["spends"][0]["id"]));
-    assert!(refused(&app, json!({ "action": "todo_update", "todos": [{ "id": out["todos"][0]["spending"], "done": true }] })).contains("thing to do"));
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = App::test("ko");
-    let who = put(&app, "family", json!({ "relation": "parent", "birth_year": 1959 }))["id"].clone();
-    let spend = put(&app, "spend", json!({ "category": "medical", "amount": 1_234_567, "person": who }))["id"].clone();
-    let ask = |ids: Value| json!({ "action": "delete", "ids": ids });
-    assert!(refused(&app, ask(json!([who]))).contains("approval"));
-    let card = tools::card(&app, EDIT, &ask(json!([who])), "ko").unwrap();
-    assert_eq!(card["rows"][1]["value"], "부모 1959년생");
-    assert_eq!(card["rows"][2], json!({ "label": "계산에서 빠질 지출", "value": "1" }));
-    call(&app, "record.save", json!({ "id": who, "body": { "name": "어머니" } }));
-    assert!(tools::call(&app, EDIT, &ask(json!([who])), Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
-    let both = ask(json!([who, spend]));
-    let card = tools::card(&app, EDIT, &both, "ko").unwrap();
-    assert_eq!((&card["rows"][1]["value"], &card["rows"][2]["value"]), (&json!("어머니\n의료비 1,234,567원"), &json!("0")));
-    tools::call(&app, EDIT, &both, Some(&card["stamp"]), false).unwrap();
-    assert_eq!(state(&app)["empty"], true);
-    tool(&app, json!({ "action": "load_sample" }));
-    let clear = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, EDIT, &clear, "ko").unwrap();
-    assert_eq!(card["rows"][0]["value"], "8");
-    tools::call(&app, EDIT, &clear, Some(&card["stamp"]), false).unwrap();
-    assert_eq!(state(&app)["empty"], true);
-    assert!(refused(&app, clear).contains("no sample"));
-}
-
-#[test]
-fn the_tools_read_what_the_screen_shows() {
-    let app = App::test("ko");
-    let read = |name: &str, args: Value| tools::call(&app, name, &args, None, false).unwrap();
-    assert_eq!(read("tax_refund_summary", json!({}))["result"]["estimate"]["kind"], "no_income");
-    call(&app, "sample.load", json!({}));
-    let said = read("tax_refund_summary", json!({}));
-    assert_eq!((&said["result"]["estimate"]["amount"], &said["result"]["sample"]["mixed_in"]), (&json!(408_293), &json!(true)));
-    assert!(said["summary"].as_str().unwrap().contains("estimate") && said["summary"].as_str().unwrap().contains("Made-up"));
-    let all = read("tax_refund_records", json!({}));
-    assert_eq!((&all["result"]["total"], &all["result"]["answers"]["birth_year"]), (&json!(6), &json!(1992)));
-    assert_eq!(read("tax_refund_records", json!({ "category": "insurance" }))["result"]["total"], 1);
-    assert_eq!(read("tax_refund_records", json!({ "kinds": ["job"], "text": "별숲" }))["result"]["total"], 1);
-    let check = read("tax_refund_check", json!({}));
-    let married = check["result"]["deductions"].as_array().unwrap().iter().find(|c| c["key"] == "marriage").unwrap().clone();
-    assert_eq!(married["questions"][0]["options"][0]["tax_refund_edit"], json!({ "action": "answers", "answers": { "married": "this_year" } }));
-    let tried = read("tax_refund_simulate", json!({ "amounts": { "irp": 3_000_000 } }));
-    assert_eq!((&tried["result"]["before"]["amount"], state(&app)["spends"].as_array().unwrap().len()), (&json!(408_293), 5));
-    assert!(tools::call(&app, "tax_refund_simulate", &json!({ "amounts": { "gold": 1 } }), None, false).unwrap_err().1.contains("pension_saving"));
-    // Nothing a person reads is left as a key, a plural form or an open brace.
-    for said in [read("tax_refund_summary", json!({})), check, tried] {
-        let text = said.to_string();
-        assert!(!text.contains("plural") && !text.contains("claim.") && !text.contains("{n"), "{text}");
-    }
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("ko");
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    let names: Vec<Value> = tools::list(true).iter().map(|t| t["name"].clone()).collect();
-    assert_eq!(names, ["tax_refund_summary", "tax_refund_records", "tax_refund_check", "tax_refund_simulate", EDIT]);
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null() && !t.to_string().contains("clear_sample")));
-    assert_eq!(tools::list(false)[4]["ask"], json!(["delete", "clear_sample"]));
-    call(&app, "sample.load", json!({}));
-    assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("tax_refund_nothing", &json!({}))["isError"], true);
-    assert!(server.call("tax_refund_summary", &json!({}))["content"][0]["text"].as_str().unwrap().contains("408,293"));
-}
-
-#[test]
 fn does_not_fall_over_on_odd_input() {
     let app = App::test("ko");
     let odd = [Value::Null, json!([]), json!("x"), json!({ "items": [1, { "type": "spend", "on": true, "value": [] }, { "value": {} }], "ids": "x", "body": 3, "kind": 5, "add": [] }), json!({ "id": i64::MAX, "v": -1, "body": { "pay": i64::MIN, "from": 1e300 }, "n": -1, "rec": {}, "token": 4, "items": {}, "add": { "irp": i64::MAX } })];
@@ -535,7 +407,7 @@ fn does_not_fall_over_on_odd_input() {
         }
     }
     for t in tools::list(false) {
-        for args in odd.iter().chain(&[json!({ "action": "add", "records": [3] }), json!({ "action": "answers", "answers": [] }), json!({ "action": "todo_add", "todos": [null] }), json!({ "action": "update", "changes": ["x"] })]) {
+        for args in odd.iter().chain(&[json!({ "action": "add", "records": [3] }), json!({ "action": "set", "answers": [] }), json!({ "action": "add", "todos": [null] }), json!({ "action": "append", "text": 4 }), json!({ "text": [], "offset": -1 }), json!({ "action": "update", "changes": ["x"] })]) {
             let _ = tools::call(&app, t["name"].as_str().unwrap(), args, None, false);
         }
     }
@@ -604,16 +476,4 @@ fn reads_only_a_text_file_dropped_on_the_screen() {
         assert!(app.call("file.read", &json!({ "path": path })).is_err());
     }
     assert!(app.env().db.exists());
-}
-
-#[test]
-fn the_same_money_under_another_name_is_noticed() {
-    let app = App::test("ko");
-    tool(&app, json!({ "action": "add", "records": [{ "kind": "spend", "category": "rent", "title": "월세 60만원 x 12개월", "amount": 7_200_000 }] }));
-    let seen = call(&app, "preview.look", json!({ "items": [{ "key": "p1", "type": "spend", "on": true, "value": { "category": "rent", "title": "월세", "amount": 7_200_000, "from": 1, "to": 12, "person": 0 } }] }));
-    assert_eq!((&seen["items"][0]["same"], &seen["items"][0]["alike"]), (&json!(true), &json!("월세 60만원 x 12개월")));
-    let again = tool(&app, json!({ "action": "add", "records": [{ "kind": "spend", "category": "rent", "title": "집세", "amount": 7_200_000 }] }));
-    assert_eq!((again["added"].as_array().unwrap().len(), &again["already_there"][0]["name"]), (0, &json!("월세 60만원 x 12개월")));
-    let mine = json!({ "kind": "spend", "category": "rent", "title": "집세", "amount": 7_200_000, "from": 1, "to": 6 });
-    assert_eq!(tool(&app, json!({ "action": "add", "records": [mine] }))["added"].as_array().unwrap().len(), 1);
 }

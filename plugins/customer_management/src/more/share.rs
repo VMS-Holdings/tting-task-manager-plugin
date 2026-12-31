@@ -14,7 +14,6 @@ fn day(args: &Value, key: &str) -> Out<NaiveDate> {
     args[key].as_str().and_then(cx::day).ok_or(Fault(BAD_PARAMS, format!("`{key}` must be a day, YYYY-MM-DD")))
 }
 
-/// `share.dates`.
 pub fn dates(app: &App, args: &Value) -> Rpc {
     let (from, to) = (day(args, "from")?, day(args, "to")?);
     let c = app.db()?;
@@ -68,7 +67,6 @@ fn closes(c: &Connection, from: NaiveDate, to: NaiveDate) -> Out<Vec<Value>> {
     })?)
 }
 
-/// `share.companies`.
 pub fn companies(app: &App, args: &Value) -> Rpc {
     let limit = args["limit"].as_i64().unwrap_or(20).clamp(1, 50) as usize;
     let words: Vec<String> = args["q"].as_str().unwrap_or_default().split_whitespace().map(plain::key).filter(|w| !w.is_empty()).collect();

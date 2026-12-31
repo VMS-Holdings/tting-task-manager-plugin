@@ -43,8 +43,8 @@ function once(work) {
     try { await work(...args) } catch (e) { sayError(e) } finally { busy = false }
   }
 }
-const setBad = (control, slot, key) => {
-  slot.textContent = key ? t(key) : ''
+const setBad = (control, slot, key, vars) => {
+  slot.textContent = key ? t(key, vars) : ''
   slot.hidden = !key
   key ? control.setAttribute('aria-invalid', 'true') : control.removeAttribute('aria-invalid')
 }
@@ -55,7 +55,8 @@ const openItem = once(async (id) => {
   let got
   try { got = await call('item', { id }) } catch (e) { sayError(e); return load() }
   if (P) return
-  let base = got.item, dead = false
+  /** `base`: the thing as the fields were filled from it. `seen`: the last change of it that was looked at. */
+  let base = got.item, seen = base.rev, dead = false
   const F = {
     name: h('input', { type: 'text', id: 'f-name', maxlength: '40', autocomplete: 'off' }),
     qty: h('input', { type: 'text', id: 'f-qty', maxlength: '60', autocomplete: 'off' }),
@@ -80,15 +81,26 @@ const openItem = once(async (id) => {
     dead = true
     tellNow(h('p', {}, t(key)))
     byId('keep').disabled = byId('drop').disabled = true
-    load()
   }
   const showChanged = (item) => {
     const now = [what(item), item.note, item.mark && t('mark.' + item.mark), aisleName(item.aisle)].filter(Boolean).join(' · ')
     tellNow(h('p', {}, h('b', {}, t('panel.changed'))), h('p', {}, t('panel.changed_to', { now })), h('div', { class: 'bar' },
       btn(t('panel.keep_mine'), () => save({ force: true }), 'small', { id: 'keep-mine' }),
-      btn(t('panel.take_theirs'), () => { base = item; fill(); tellNow(); F.name.focus() }, 'small', { id: 'take-theirs' })))
-    byId('keep-mine').focus()
-    load()
+      btn(t('panel.take_theirs'), () => { base = item; seen = item.rev; fill(); tellNow(); F.name.focus() }, 'small', { id: 'take-theirs' })))
+  }
+  /** What changed elsewhere goes into the fields the person has not touched. Where both changed the same one, the person decides. */
+  const follow = () => {
+    if (dead) return
+    const now = S.to_buy.find((x) => x.id === id), edits = mine()
+    if (!now) return over(S.bought.some((x) => x.id === id) ? 'error.bought' : 'error.gone')
+    fillAisles(F.aisle, F.aisle.value)
+    if (now.rev === seen) return
+    seen = now.rev
+    const clash = !notice.hidden || Object.keys(edits).some((k) => now[k] !== base[k] && now[k] !== edits[k])
+    for (const k of FIELDS) if (!(k in edits)) F[k].value = now[k]
+    // The old `rev` stays while the person has not decided, so that saving asks again.
+    base = { ...now, rev: clash ? base.rev : now.rev }
+    if (clash) showChanged(now)
   }
   const save = once(async (how = {}) => {
     const change = mine()
@@ -106,8 +118,8 @@ const openItem = once(async (id) => {
       for (const k of FIELDS) setBad(F[k], bad[k], r.bad[k])
       return FIELDS.map((k) => r.bad[k] && F[k]).find(Boolean)?.focus()
     }
-    if (r.gone || r.bought) return over(r.gone ? 'error.gone' : 'error.bought')
-    if (r.changed) return showChanged(r.changed)
+    if (r.gone || r.bought) { over(r.gone ? 'error.gone' : 'error.bought'); return load() }
+    if (r.changed) { showChanged(r.changed); byId('keep-mine').focus(); return load() }
     U.moved.delete(id)
     shutPanel()
     sayDone([t('said.saved')], r.undo)
@@ -125,7 +137,7 @@ const openItem = once(async (id) => {
   const panel = openPanel({
     title: t('panel.item'), first: '#f-name', submit: () => save(),
     edited: () => !dead && Object.keys(mine()).length > 0,
-    renew: () => { if (!dead) fillAisles(F.aisle, F.aisle.value) },
+    renew: follow,
     body: [notice, base.dish && h('p', { class: 'hint' }, t('panel.for_dish', { dish: base.dish })),
       field('name'), field('qty', t('panel.qty_hint')), field('note'),
       h('div', { class: 'two' }, field('mark'), field('aisle')),
@@ -164,19 +176,23 @@ function openAisles() {
     const now = () => S.aisles.find((a) => a.id === id)
     if (id === 'other') {
       const name = h('span', { class: 'what' })
-      return { el: h('li', { class: 'fixed', 'data-aisle': id }, name, h('span', { class: 'hint' }, t('aisles.fixed'))), show: (a) => { name.textContent = a.name } }
+      return { el: h('li', { class: 'fixed', 'data-id': id }, name, h('span', { class: 'hint' }, t('aisles.fixed'))), show: (a) => { name.textContent = a.name } }
     }
     const input = h('input', { type: 'text', class: 'rename', maxlength: '20', autocomplete: 'off' }), bad = h('span', { class: 'bad', role: 'alert', hidden: true })
     const act = (cls, icon, onclick) => h('button', { class: cls + ' icon', type: 'button', onclick }, svg(icon))
     const grip = act('grip', 'grip'), up = act('up', 'up', () => move(id, -1)), down = act('down', 'down', () => move(id, 1)), del = act('delete', 'trash', () => remove(id))
-    let sent = null
-    const commit = async () => {
+    /** `base`: the name the field was filled with. `clash`: it got another name elsewhere while the person was typing. */
+    let sent = null, base = null, clash = false
+    const fill = (name) => { input.value = base = name; clash = false; setBad(input, bad) }
+    const commit = async (decided = false) => {
       const name = input.value.trim()
-      if (!now() || name === now().name || name === sent) { if (name === now()?.name) { input.value = name; setBad(input, bad) } return }
+      if (!now()) return
+      if (name === now().name) return fill(name)
+      if (name === sent || (clash && !decided)) return
       sent = name
       try {
-        await call('aisles.rename', { id, name })
-        setBad(input, bad)
+        const { changed } = await call('aisles.rename', { id, name, was: now().name })
+        if (!changed) fill(name)
         await load()
       } catch (e) {
         const key = /error\.\w+/.exec(e.message)?.[0]
@@ -184,12 +200,12 @@ function openAisles() {
       }
       sent = null
     }
-    input.addEventListener('blur', commit)
-    input.addEventListener('input', () => setBad(input, bad))
+    input.addEventListener('blur', () => commit())
+    input.addEventListener('input', () => { if (!clash) setBad(input, bad) })
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return
-      if (e.key === 'Enter') { e.preventDefault(); commit() }
-      if (e.key === 'Escape' && input.value !== now()?.name) { e.stopPropagation(); input.value = now()?.name ?? ''; setBad(input, bad) }
+      if (e.key === 'Enter') { e.preventDefault(); commit(true) }
+      if (e.key === 'Escape' && input.value !== now()?.name) { e.stopPropagation(); fill(now()?.name ?? '') }
     })
     grip.addEventListener('keydown', (e) => {
       const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]
@@ -197,9 +213,13 @@ function openAisles() {
     })
     grip.addEventListener('pointerdown', (e) => startDrag(e, id))
     return {
-      el: h('li', { 'data-aisle': id }, grip, h('span', { class: 'cell' }, input, bad), up, down, del), commit,
+      el: h('li', { 'data-id': id }, grip, h('span', { class: 'cell' }, input, bad), up, down, del), commit,
       show(a, i, n) {
-        if (document.activeElement !== input && !input.hasAttribute('aria-invalid')) input.value = a.name
+        if (input.value === (base ?? '') || input.value.trim() === a.name) fill(a.name)
+        else if (a.name !== base) {
+          [base, clash] = [a.name, true]
+          setBad(input, bad, 'aisles.renamed', { name: a.name })
+        }
         for (const [el, key] of [[input, 'name_of'], [grip, 'drag'], [up, 'up'], [down, 'down'], [del, 'delete']]) el.setAttribute('aria-label', t('aisles.' + key, { name: a.name }))
         up.disabled = i === 0
         down.disabled = i === n - 2
@@ -315,12 +335,12 @@ const openPick = once(async () => {
   const list = h('div', { class: 'goods' })
   const plain = (s) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '')
   const draw = () => {
-    const q = plain(find.value), at = document.activeElement?.closest?.('.good')?.dataset.name
+    const q = plain(find.value), at = document.activeElement?.closest?.('.good')?.dataset.id
     const some = groups.map((g) => ({ ...g, items: g.items.filter((x) => !q || [x.name, ...x.words].some((w) => plain(w).includes(q))) })).filter((g) => g.items.length)
     list.replaceChildren(...(some.length ? some.map((g) => h('section', {}, h('h3', {}, aisleName(g.aisle)), h('div', { class: 'chips' }, g.items.map((x) =>
-      h('button', { class: 'good', type: 'button', 'data-name': x.name, 'aria-pressed': String(x.in_list), onclick: () => press(x) }, h('span', { class: 'what' }, x.name), x.in_list && h('span', { class: 'in' }, svg('check', 12), t('pick.in_list'))))))) :
+      h('button', { class: 'good', type: 'button', 'data-id': x.name, 'aria-pressed': String(x.in_list), onclick: () => press(x) }, h('span', { class: 'what' }, x.name), x.in_list && h('span', { class: 'in' }, svg('check', 12), t('pick.in_list'))))))) :
       [h('div', { class: 'empty' }, h('p', {}, t('pick.none')), find.value.trim() && btn(t('pick.as_written'), asWritten, '', { id: 'good-new' }))]))
-    if (at && !document.activeElement?.closest('.good')) [...list.querySelectorAll('.good')].find((el) => el.dataset.name === at)?.focus({ preventScroll: true })
+    if (at && !document.activeElement?.closest('.good')) [...list.querySelectorAll('.good')].find((el) => el.dataset.id === at)?.focus({ preventScroll: true })
   }
   const again = async () => {
     const r = await call('goods')

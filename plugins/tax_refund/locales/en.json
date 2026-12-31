@@ -7,6 +7,12 @@
     "model": "AI model",
     "model_desc": "Used to sort what you paste and to find missed deductions. Auto uses the model the app picks."
   },
+  "widget": {
+    "refund": "2026 tax estimate",
+    "left": "Left to do",
+    "left_empty": "To-dos and papers to get ready will show up here",
+    "left_none": "No to-dos or papers left"
+  },
   "common": {
     "yes": "Yes",
     "no": "No",

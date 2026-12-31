@@ -1,43 +1,86 @@
-//! Views, stages, settings and owners.
-use super::plain::{change, cx, filter, ids, stage, store_run};
+//! Views, stages, owners, settings and the sample.
+use super::plain::{change, cx, filter, ids, sorted, stage, store_run};
 use super::read::{conditions, sorting};
 use crate::fields::{CURRENCY, KINDS, REQUIRABLE};
 use plugin_kit::db;
 use plugin_kit::rpc::Out;
 use plugin_kit::serde_json::{Value, json};
-use plugin_kit::tools::{Act, Asked, Edit, Plan, tell};
+use plugin_kit::tools::{Act, Asked, Edit, Plan, done, tell};
 
-pub const ARRANGE: Edit = Edit {
-    name: "customer_management_arrange",
-    does: "Sets up the customer list: saved views, the stages of a deal, settings and the names of owners. customer_management_setup shows how it is now.",
-    props,
+pub const VIEW: Edit = Edit {
+    name: "customer_management_edit_view",
+    does: "The saved views above the lists of contacts, companies and deals. customer_management_setup lists them.",
+    props: || {
+        json!({
+            "view": { "type": "integer", "description": "Its id." }, "views": { "type": "array", "items": { "type": "integer" }, "maxItems": 100, "description": "All ids of the kind, in order." },
+            "kind": { "type": "string", "enum": KINDS }, "name": { "type": "string" }, "where": conditions(), "sort": sorting(),
+            "columns": { "type": "array", "items": { "type": "string" }, "maxItems": 50, "description": "Fields, in order." }, "pins": { "type": "array", "items": { "type": "string" }, "maxItems": 50, "description": "The columns that stay in place at the left." },
+            "layout": { "type": "string", "enum": ["table", "board"] },
+        })
+    },
     acts: &[
-        Act { name: "view", does: "Saves a view, or changes the one with the id `view`. Every argument but `kind` is optional for a change.", needs: &["view", "kind", "name", "where", "sort", "columns", "layout"], asks: false, covers: &["view.save"] },
-        Act { name: "view_order", does: "Puts the views of a kind in the order of `views`.", needs: &["kind", "views"], asks: false, covers: &["view.order"] },
-        Act { name: "view_remove", does: "Removes a saved view. The records stay.", needs: &["view"], asks: true, covers: &["view.remove"] },
-        Act { name: "stage_add", does: "Adds a stage in front of `before`, or as the last open one.", needs: &["name", "prob", "color", "required", "before"], asks: false, covers: &["stages.save"] },
-        Act { name: "stage_edit", does: "Changes the name, chance, color or required fields of a stage. Won and lost keep their chance.", needs: &["stage", "name", "prob", "color", "required"], asks: false, covers: &[] },
-        Act { name: "stage_order", does: "Puts the open stages in the order of `stages`, all of them by name.", needs: &["stages"], asks: false, covers: &[] },
-        Act { name: "stage_remove", does: "Removes an open stage that has no deals.", needs: &["stage"], asks: true, covers: &[] },
-        Act { name: "settings", does: "Changes the user's own name, the usual closing day of a new deal, or whether contacts are linked by their email domain.", needs: &["me", "close_rule", "auto_link"], asks: false, covers: &["settings.save"] },
-        Act { name: "currency", does: "Changes the currency. The numbers stay as they are.", needs: &["currency"], asks: true, covers: &[] },
-        Act { name: "owner_add", does: "Adds a name to the owners.", needs: &["name"], asks: false, covers: &["owner.add"] },
-        Act { name: "owner_remove", does: "Takes a name off the owners. Records keep it.", needs: &["name"], asks: false, covers: &["owner.remove"] },
+        Act { name: "add", does: "Saves a new view. All but `kind` and `name` is optional.", needs: &["kind", "name", "where", "sort", "columns", "pins", "layout"], asks: false, covers: &["view.save"] },
+        Act { name: "change", does: "Changes what is given of a view.", needs: &["view", "name", "where", "sort", "columns", "pins", "layout"], asks: false, covers: &[] },
+        Act { name: "order", does: "Puts the views of a kind in the order of `views`.", needs: &["kind", "views"], asks: false, covers: &["view.order"] },
+        Act { name: "delete", does: "Deletes a view. The records stay.", needs: &["view"], asks: true, covers: &["view.remove"] },
     ],
 };
 
-fn props() -> Value {
-    let currencies: Vec<&str> = CURRENCY.iter().map(|c| c.0).collect();
-    json!({
-        "view": { "type": "integer" }, "views": { "type": "array", "items": { "type": "integer" } }, "kind": { "type": "string", "enum": KINDS }, "name": { "type": "string" },
-        "where": conditions(), "sort": sorting(), "columns": { "type": "array", "items": { "type": "string" }, "description": "Fields, in order." }, "layout": { "type": "string", "enum": ["table", "board"] },
-        "stage": { "type": "string", "description": "Its name now." }, "stages": { "type": "array", "items": { "type": "string" } }, "before": { "type": "string", "description": "Optional: the name of a stage." },
-        "prob": { "type": "integer", "minimum": 0, "maximum": 100 }, "color": { "type": "integer", "minimum": 1, "maximum": 8, "description": "Optional." },
-        "required": { "type": "array", "items": { "type": "string", "enum": REQUIRABLE }, "description": "Optional: fields a deal needs to come here." },
-        "me": { "type": ["string", "null"] }, "close_rule": { "type": "object", "additionalProperties": false, "required": ["how"], "properties": { "how": { "type": "string", "enum": ["month_end", "next_month_end", "days", "none"] }, "days": { "type": "integer" } } },
-        "auto_link": { "type": "boolean" }, "currency": { "type": "string", "enum": currencies },
-    })
-}
+pub const STAGE: Edit = Edit {
+    name: "customer_management_edit_stage",
+    does: "The stages a deal goes through, the columns of the board. customer_management_setup lists them.",
+    props: || {
+        json!({
+            "stage": { "type": "string", "description": "Its name now." }, "stages": { "type": "array", "items": { "type": "string" }, "maxItems": 20 }, "before": { "type": "string", "description": "Optional: the name of a stage." },
+            "name": { "type": "string" }, "prob": { "type": "integer", "minimum": 0, "maximum": 100, "description": "The chance to win, in percent." }, "color": { "type": "integer", "minimum": 1, "maximum": 8, "description": "Optional." },
+            "required": { "type": "array", "items": { "type": "string", "enum": REQUIRABLE }, "description": "Optional: fields a deal needs to come here." }, "on": { "type": "boolean", "description": "Optional, true without it." },
+        })
+    },
+    acts: &[
+        Act { name: "add", does: "Adds a stage in front of `before`, or as the last open one.", needs: &["name", "prob", "color", "required", "before"], asks: false, covers: &["stages.save"] },
+        Act { name: "change", does: "Changes the name, chance, color or required fields of a stage. Won and lost keep their chance.", needs: &["stage", "name", "prob", "color", "required"], asks: false, covers: &[] },
+        Act { name: "order", does: "Puts the open stages in the order of `stages`, all of them by name.", needs: &["stages"], asks: false, covers: &[] },
+        Act { name: "fold", does: "Folds the column of a stage on the board, or unfolds it with `on` false.", needs: &["stage", "on"], asks: false, covers: &["stage.fold"] },
+        Act { name: "delete", does: "Deletes an open stage that has no deals.", needs: &["stage"], asks: true, covers: &[] },
+    ],
+};
+
+pub const OWNER: Edit = Edit {
+    name: "customer_management_edit_owner",
+    does: "The names a record or to-do can belong to. customer_management_setup lists them.",
+    props: || json!({ "name": { "type": "string" } }),
+    acts: &[
+        Act { name: "add", does: "Adds a name.", needs: &["name"], asks: false, covers: &["owner.add"] },
+        Act { name: "remove", does: "Takes a name off the list. Records keep it.", needs: &["name"], asks: false, covers: &["owner.remove"] },
+    ],
+};
+
+pub const SETTINGS: Edit = Edit {
+    name: "customer_management_settings",
+    does: "The settings of the whole list. customer_management_setup shows them.",
+    props: || {
+        let currencies: Vec<&str> = CURRENCY.iter().map(|c| c.0).collect();
+        json!({
+            "me": { "type": "string", "description": "The user's own name, which new records and to-dos get as their owner." },
+            "close_rule": { "type": "object", "additionalProperties": false, "required": ["how"], "description": "The planned closing day of a new deal.", "properties": { "how": { "type": "string", "enum": ["month_end", "next_month_end", "days", "none"] }, "days": { "type": "integer", "minimum": 0, "maximum": 3650 } } },
+            "auto_link": { "type": "boolean", "description": "Whether a contact is linked with the company of its email domain." }, "currency": { "type": "string", "enum": currencies },
+        })
+    },
+    acts: &[
+        Act { name: "change", does: "Changes what is given. null empties `me`.", needs: &["me", "close_rule", "auto_link"], asks: false, covers: &["settings.save"] },
+        Act { name: "currency", does: "Changes the currency. The numbers stay as they are.", needs: &["currency"], asks: true, covers: &[] },
+    ],
+};
+
+pub const SAMPLE: Edit = Edit {
+    name: "customer_management_sample",
+    does: "The made-up records to look around with.",
+    props: || json!({}),
+    acts: &[
+        Act { name: "load", does: "Adds them.", needs: &[], asks: false, covers: &["sample.load"] },
+        Act { name: "clear", does: "Removes them and what was written on them. The user's own records stay.", needs: &[], asks: true, covers: &["sample.clear"] },
+    ],
+};
 
 /// Those of `keys` that were given.
 fn given(args: &Value, keys: &[&str]) -> Value {
@@ -45,46 +88,100 @@ fn given(args: &Value, keys: &[&str]) -> Value {
 }
 
 pub fn plan(a: &Asked) -> Out<Plan> {
+    match a.tool {
+        t if t == VIEW.name => view(a),
+        t if t == STAGE.name && a.action == "fold" => {
+            let on = a.args["on"] != false;
+            Ok(Plan::quiet(change(a.app, "stage.fold", json!({ "id": stage(a.db, &a.args["stage"])?, "on": on }), if on { "Folded." } else { "Unfolded." })))
+        }
+        t if t == STAGE.name => stages(a),
+        t if t == OWNER.name => owner(a),
+        t if t == SETTINGS.name => settings(a),
+        _ => sample(a),
+    }
+}
+
+fn view(a: &Asked) -> Out<Plan> {
     let (cx, c, args) = (cx(a.app), a.db, a.args);
     let quiet = |method: &'static str, ask: Value, said: &str| Ok(Plan::quiet(change(a.app, method, ask, said)));
+    let its_id = || args["view"].as_i64().ok_or_else(|| tell("`view` must be an id of customer_management_setup. Nothing was changed."));
     match a.action {
-        "view" => {
-            let mut ask = given(args, &["kind", "name", "sort", "columns", "layout"]);
-            if let Some(view) = args["view"].as_i64() {
-                ask["id"] = json!(view);
-                ask["kind"] = json!(view_of(a, view)?.0);
+        "add" | "change" => {
+            let mut ask = given(args, &["kind", "name", "sort", "columns", "pins", "layout"]);
+            if a.action == "change" {
+                let id = its_id()?;
+                (ask["id"], ask["kind"]) = (json!(id), json!(view_of(a, id)?.0));
             }
+            let kind = ask["kind"].as_str().ok_or_else(|| tell("`kind` must be contact, company or deal. Nothing was saved."))?.to_string();
+            sorted(&kind, &args["sort"])?;
             if !args["where"].is_null() {
-                ask["filter"] = filter(&cx, c, ask["kind"].as_str().unwrap_or_default(), &args["where"])?;
+                ask["filter"] = filter(&cx, c, &kind, &args["where"])?;
             }
             quiet("view.save", ask, "Saved the view.")
         }
-        "view_order" => quiet("view.order", json!({ "kind": args["kind"], "ids": ids(&args["views"]) }), "Ordered the views."),
-        "view_remove" => {
-            let view = args["view"].as_i64().ok_or_else(|| tell("`view` must be an id of customer_management_setup."))?;
-            let (kind, name) = view_of(a, view)?;
-            let rows = vec![(a.t("card.view", &[]), name.clone()), (a.t("card.of", &[]), a.t(&format!("kind.{kind}"), &[]))];
-            Ok(Plan::card(a.t("card.view_remove", &[]), rows, &(view, name), change(a.app, "view.remove", json!({ "id": view }), "Removed the view.")))
-        }
-        "stage_add" | "stage_edit" | "stage_order" | "stage_remove" => stages(a),
-        "settings" => {
-            let ask = given(args, &["me", "close_rule", "auto_link"]);
-            if ask == json!({}) {
-                return Err(tell("Give `me`, `close_rule` or `auto_link`."));
+        "order" => {
+            let (kind, ids) = (args["kind"].as_str().unwrap_or_default(), ids(&args["views"]));
+            let there: Vec<i64> = db::all(c, "SELECT id FROM views WHERE kind = ?1", [kind], |r| r.get(0))?;
+            if there.is_empty() || there.len() != ids.len() || there.iter().any(|id| !ids.contains(id)) {
+                return Err(tell(format!("`views` must name every view of the `kind`: {there:?}. Nothing was changed.")));
             }
-            quiet("settings.save", ask, "Changed the settings.")
+            quiet("view.order", json!({ "kind": kind, "ids": ids }), "Ordered the views.")
         }
-        "currency" => {
-            let new = args["currency"].as_str().filter(|n| CURRENCY.iter().any(|c| c.0 == *n)).ok_or_else(|| tell("`currency` must be one of those listed."))?;
-            let now = crate::store::currency(&cx, c);
-            let n = db::count(c, "SELECT count(*) FROM records WHERE amount IS NOT NULL", [])?;
-            let shown = |code: &str| a.t(&format!("opt.currency.{code}"), &[]);
-            let rows = vec![(a.t("card.currency", &[]), format!("{} → {}", shown(&now), shown(new))), (a.t("card.with_amount", &[]), n.to_string()), (a.t("card.note", &[]), a.t("card.currency_note", &[]))];
-            Ok(Plan::card(a.t("card.currency_change", &[]), rows, &(now, new, n), change(a.app, "settings.save", json!({ "currency": new }), "Changed the currency.")))
+        _ => {
+            let id = its_id()?;
+            let (kind, name) = view_of(a, id)?;
+            let rows = vec![(a.t("card.view", &[]), name.clone()), (a.t("card.of", &[]), a.t(&format!("kind.{kind}"), &[]))];
+            Ok(Plan::card(a.t("card.view_remove", &[]), rows, &(id, name), change(a.app, "view.remove", json!({ "id": id }), "Deleted the view.")))
         }
-        "owner_add" => quiet("owner.add", json!({ "name": args["name"] }), "Added the owner."),
-        _ => quiet("owner.remove", json!({ "name": args["name"] }), "Took the name off the owners."),
     }
+}
+
+fn owner(a: &Asked) -> Out<Plan> {
+    let name = a.args["name"].as_str().unwrap_or_default();
+    if a.action == "add" {
+        return Ok(Plan::quiet(change(a.app, "owner.add", json!({ "name": name }), "Added the owner.")));
+    }
+    if db::count(a.db, "SELECT count(*) FROM owners WHERE name = ?1", [name])? == 0 {
+        return Err(tell(format!("There is no owner {name}. Nothing was changed.")));
+    }
+    Ok(Plan::quiet(change(a.app, "owner.remove", json!({ "name": name }), "Took the name off the owners.")))
+}
+
+fn settings(a: &Asked) -> Out<Plan> {
+    let (cx, c, args) = (cx(a.app), a.db, a.args);
+    if a.action == "change" {
+        let ask = given(args, &["me", "close_rule", "auto_link"]);
+        if ask == json!({}) || ask.as_object().into_iter().flatten().any(|(k, v)| k != "me" && v.is_null()) {
+            return Err(tell("Give a value for `me`, `close_rule` or `auto_link`. Nothing was changed."));
+        }
+        return Ok(Plan::quiet(change(a.app, "settings.save", ask, "Changed the settings.")));
+    }
+    let new = args["currency"].as_str().ok_or_else(|| tell("`currency` must be one of those listed. Nothing was changed."))?;
+    let now = crate::store::currency(&cx, c);
+    let n = db::count(c, "SELECT count(*) FROM records WHERE amount IS NOT NULL", [])?;
+    let shown = |code: &str| a.t(&format!("opt.currency.{code}"), &[]);
+    let rows = vec![(a.t("card.currency", &[]), format!("{} → {}", shown(&now), shown(new))), (a.t("card.with_amount", &[]), n.to_string()), (a.t("card.note", &[]), a.t("card.currency_note", &[]))];
+    Ok(Plan::card(a.t("card.currency_change", &[]), rows, &(now, new, n), change(a.app, "settings.save", json!({ "currency": new }), "Changed the currency.")))
+}
+
+fn sample(a: &Asked) -> Out<Plan> {
+    if a.action == "load" {
+        let cx = cx(a.app);
+        return Ok(Plan::quiet(move |c| {
+            let n = store_run(&cx, c, "sample.load", &json!({}))?["added"].clone();
+            db::bump(c)?;
+            done(if n == 0 { "The sample is there already.".into() } else { format!("{n} made-up records added.") }, json!({ "added": n }))
+        }));
+    }
+    let about = store_run(&cx(a.app), a.db, "sample.about", &json!({}))?;
+    if about["n"] == 0 {
+        return Err(tell("There is no sample to remove."));
+    }
+    let mut rows = vec![(a.t("card.count", &[]), about["n"].to_string())];
+    if about["mine"].as_i64() > Some(0) {
+        rows.push((a.t("card.mine", &[]), about["mine"].to_string()));
+    }
+    Ok(Plan::card(a.t("card.sample", &[]), rows, &about.to_string(), change(a.app, "sample.clear", json!({}), "Removed the sample.")))
 }
 
 /// The kind and the name of a view.
@@ -103,17 +200,17 @@ fn stages(a: &Asked) -> Out<Plan> {
     let place = |all: &[Value], id: i64| all.iter().position(|s| s["id"] == id).unwrap_or(0);
     let values = given(args, &["name", "prob", "color", "required"]);
     let said = match a.action {
-        "stage_add" => {
+        "add" => {
             let at = if args["before"].is_null() { all.iter().filter(|s| s["kind"] == "open").count() } else { place(&all, stage(c, &args["before"])?) };
             all.insert(at, values);
             "Added the stage."
         }
-        "stage_edit" => {
+        "change" => {
             let at = place(&all, stage(c, &args["stage"])?);
             values.as_object().into_iter().flatten().for_each(|(k, v)| all[at][k] = v.clone());
             "Changed the stage."
         }
-        "stage_order" => {
+        "order" => {
             let order = args["stages"].as_array().into_iter().flatten().map(|s| stage(c, s)).collect::<Out<Vec<_>>>()?;
             if all.iter().filter(|s| s["kind"] == "open").any(|s| !order.iter().any(|id| s["id"] == *id)) {
                 return Err(tell("`stages` must name every open stage. Nothing was changed."));

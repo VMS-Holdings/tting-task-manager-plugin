@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The assistant can list the jobs of all your resumes at once, each job once, without the sample.
+
 ## 0.1.2
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

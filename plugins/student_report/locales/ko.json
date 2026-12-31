@@ -6,6 +6,23 @@
     "model": "AI 모델",
     "model_desc": "표의 칸을 맞추고 의견 초안을 쓸 때 써요. 자동이면 앱이 고른 모델을 써요."
   },
+  "widget": {
+    "today": "오늘 출결",
+    "drafts": "쓰고 있는 리포트",
+    "no_students": "반과 학생을 넣으면 오늘 출결이 보여요",
+    "not_marked": "아직 안 적었어요",
+    "all_present": "모두 출석",
+    "absent": "{n, plural, other {결석 #명}}",
+    "early": "{n, plural, other {조퇴 #명}}",
+    "marked": "출결 적은 학생",
+    "no_drafts": "쓰고 있는 리포트가 없어요",
+    "blank": "{n, plural, other {의견 #명 남음}}",
+    "unread": "{n, plural, other {안 읽은 초안 #명}}",
+    "ready": "완료만 남음",
+    "to_write": "의견 쓸 학생",
+    "to_read": "읽을 AI 초안",
+    "to_finish": "완료할 리포트"
+  },
   "tab": {
     "reports": "리포트",
     "attendance": "출결",

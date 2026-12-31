@@ -4,7 +4,7 @@ use crate::house::{Desk, House};
 use crate::rpc::{Out, Rpc, s, user};
 use crate::time::{day_of, plus, read_day, start_of, weekday};
 use chrono::{Datelike, NaiveDate};
-use rusqlite::params;
+use rusqlite::{Row, params};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -111,12 +111,20 @@ pub fn waiting(d: &Desk) -> Rpc {
     Ok(json!({ "rooms": rooms.collect::<Vec<_>>() }))
 }
 
-/// Records between two moments, the newest first, for the tools.
-pub fn between(d: &Desk, from: i64, until: i64, member: Option<i64>, most: i64) -> Out<Vec<Value>> {
-    let sql = "SELECT id, task, member, at, points, waiting, task_name, room_name, member_name FROM records
-        WHERE at >= ?1 AND at < ?2 AND (?3 IS NULL OR member = ?3) ORDER BY at DESC, id DESC LIMIT ?4";
-    Ok(db::all(d.c, sql, params![from, until, member, most], |r| {
-        Ok(json!({ "record": r.get::<_, i64>(0)?, "task": r.get::<_, Option<i64>>(1)?, "member": r.get::<_, Option<i64>>(2)?, "day": day_of(r.get(3)?).to_string(),
-            "points": r.get::<_, i64>(4)?, "waiting": r.get::<_, bool>(5)?, "name": r.get::<_, String>(6)?, "room": r.get::<_, String>(7)?, "member_name": r.get::<_, String>(8)? }))
-    })?)
+fn row(r: &Row<'_>) -> rusqlite::Result<Value> {
+    Ok(json!({ "record": r.get::<_, i64>(0)?, "task": r.get::<_, Option<i64>>(1)?, "member": r.get::<_, Option<i64>>(2)?, "day": day_of(r.get(3)?).to_string(),
+        "points": r.get::<_, i64>(4)?, "name": r.get::<_, String>(5)?, "room": r.get::<_, String>(6)?, "member_name": r.get::<_, String>(7)? }))
+}
+
+/// Finished work between two moments, the newest first, for the tools.
+pub fn between(d: &Desk, from: i64, until: i64, member: Option<i64>) -> Out<Vec<Value>> {
+    let sql = "SELECT id, task, member, at, points, task_name, room_name, member_name FROM records
+        WHERE NOT waiting AND at >= ?1 AND at < ?2 AND (?3 IS NULL OR member = ?3) ORDER BY at DESC, id DESC";
+    Ok(db::all(d.c, sql, params![from, until, member], row)?)
+}
+
+/// What waits for a check, however long ago it was done, for the tools.
+pub fn unchecked(d: &Desk, member: Option<i64>) -> Out<Vec<Value>> {
+    let sql = "SELECT id, task, member, at, points, task_name, room_name, member_name FROM records WHERE waiting AND (?1 IS NULL OR member = ?1) ORDER BY at DESC, id DESC";
+    Ok(db::all(d.c, sql, [member], row)?)
 }

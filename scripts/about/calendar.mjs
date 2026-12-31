@@ -53,7 +53,7 @@ export async function shoot(b, p, s, lang, out) {
     await f.locator('#text').evaluate((e) => { e.scrollTop = 0 })
   }
   const found = async (f, page) => { await write(f, page); await f.locator('#read').click(); await f.locator('#rows .found').first().waitFor() }
-  const cards = async (f, page) => { await open(f, page); await f.locator('[data-card]').first().waitFor(); await bring(f.locator('#week-ahead')) }
+  const cards = async (f, page) => { await open(f, page); await f.locator('#week-ahead [data-id]').first().waitFor(); await bring(f.locator('#week-ahead')) }
   await take(b, p.base, lang, out, [
     { name: 'home', w: 1280, h: 800, go: (f, page) => open(f, page, null) },
     { name: 'write', w: 1100, h: 688, go: async (f, page) => { await found(f, page); await bring(f.locator('#rows'), 'start', 56) } },

@@ -1,0 +1,96 @@
+{
+  "short": {
+    "title": "$t:short.title"
+  },
+  "icon": "timer",
+  "screens": [
+    {
+      "image": "time",
+      "title": "$t:screens.time.title",
+      "body": "$t:screens.time.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    },
+    {
+      "image": "paper",
+      "title": "$t:screens.paper.title",
+      "body": "$t:screens.paper.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-running",
+      "title": "$t:good.running.title",
+      "body": "$t:good.running.body"
+    },
+    {
+      "image": "good-cuts",
+      "title": "$t:good.cuts.title",
+      "body": "$t:good.cuts.body"
+    },
+    {
+      "image": "good-estimate",
+      "title": "$t:good.estimate.title",
+      "body": "$t:good.estimate.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-paste",
+      "title": "$t:steps.paste.title",
+      "body": "$t:steps.paste.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    },
+    {
+      "image": "step-sum",
+      "title": "$t:steps.sum.title",
+      "body": "$t:steps.sum.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.log.title",
+        "body": "$t:flow.from.log.body"
+      },
+      {
+        "title": "$t:flow.from.terms.title",
+        "body": "$t:flow.from.terms.body"
+      },
+      {
+        "title": "$t:flow.from.holidays.title",
+        "body": "$t:flow.from.holidays.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.suggest.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      },
+      {
+        "title": "$t:flow.to.share.title",
+        "body": "$t:flow.to.share.body"
+      }
+    ]
+  }
+}

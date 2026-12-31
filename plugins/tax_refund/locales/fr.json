@@ -7,6 +7,12 @@
     "model": "Modèle d’IA",
     "model_desc": "Sert à trier ce que vous collez et à trouver les déductions oubliées. En automatique, l’application choisit le modèle."
   },
+  "widget": {
+    "refund": "Impôt 2026 (estimation)",
+    "left": "Reste à faire",
+    "left_empty": "Vos tâches et les documents à préparer s’afficheront ici",
+    "left_none": "Plus aucune tâche ni aucun document"
+  },
   "common": {
     "yes": "Oui",
     "no": "Non",

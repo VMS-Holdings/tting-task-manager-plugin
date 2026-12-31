@@ -9,6 +9,7 @@ mod ai;
 mod numbers;
 mod planning;
 mod sampled;
+mod stored;
 mod tooled;
 mod work;
 

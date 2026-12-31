@@ -64,9 +64,14 @@ fn deals_in(c: &Connection, stage: i64) -> Out<i64> {
     Ok(db::count(c, "SELECT count(*) FROM records WHERE stage = ?1", [stage])?)
 }
 
+/// `was`: the stages the person had in front of them. When they are others by now, nothing is saved.
 pub fn save(w: &Work, a: &Value) -> Res<Value> {
     let had = stages(w.c)?;
     let Some(rows) = a["stages"].as_array() else { return bad("stages", "bad.empty") };
+    let shown = |s: &Stage| json!({ "id": s.id, "name": s.name, "prob": s.prob, "color": s.color, "required": s.required });
+    if a["was"].is_array() && a["was"] != json!(had.iter().map(shown).collect::<Vec<_>>()) {
+        return stop(json!({ "changed": true }));
+    }
     let of = |row: &Value| int(&row["id"]).and_then(|id| had.iter().find(|s| s.id == id));
     if rows.iter().any(|r| !r["id"].is_null() && of(r).is_none()) {
         return bad("stages", "bad.stage");

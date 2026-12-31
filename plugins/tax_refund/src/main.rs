@@ -32,9 +32,13 @@ mod sample;
 mod simulate;
 mod store;
 #[cfg(test)]
+mod stored_tests;
+#[cfg(test)]
 mod tests;
 mod text;
 mod tools;
+#[cfg(test)]
+mod tools_tests;
 mod who;
 mod y2026;
 

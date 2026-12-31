@@ -52,7 +52,7 @@ fn key(args: &Value) -> String {
 pub const METHODS: &[&str] = &[
     "state", "rev", "undo", "draft.save", "sort", "cancel", "preview.save", "preview.line", "preview.put", "preview.discard", "add", "add.items", "suggest",
     "goods", "buy", "unbuy", "item", "edit", "remove", "find", "due.later", "due.never", "due.again", "bought.hide", "bought.forget", "aisles.add",
-    "aisles.rename", "aisles.order", "aisles.delete", "aisles.reset", "sample.load", "sample.clear", "share.bought",
+    "aisles.rename", "aisles.order", "aisles.delete", "aisles.reset", "sample.load", "sample.clear",
 ];
 
 impl App {
@@ -114,7 +114,12 @@ impl App {
             (e.texts, e.goods) = load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [METHODS, &tools::GIVES[..]].concat();
+        let mut told = tools::contract();
+        for (k, v) in [("methods", json!(methods)), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            told[k] = v;
+        }
+        Ok(told)
     }
 
     pub fn now(&self) -> Now {
@@ -198,13 +203,13 @@ impl App {
             "bought.hide" => self.change(|ch| Ok(json!({ "n": list::hide_bought(ch)?, "undo": null }))),
             "bought.forget" => self.write(|x| list::forget(x, &key(args)).map(|(n, name)| json!({ "n": n, "name": name }))),
             "aisles.add" => self.write(|x| aisles::add(x, &s(args, "name"))),
-            "aisles.rename" => self.write(|x| aisles::rename(x, &s(args, "id"), &s(args, "name"))),
+            "aisles.rename" => self.write(|x| aisles::rename_seen(x, &s(args, "id"), args["was"].as_str(), &s(args, "name"))),
             "aisles.order" => self.write(|x| aisles::reorder(x, &args["ids"])),
             "aisles.delete" => self.write(|x| aisles::delete(x, &s(args, "id"))),
             "aisles.reset" => self.write(aisles::reset),
             "sample.load" => self.write(sample::load),
             "sample.clear" => self.write(sample::clear),
-            "share.bought" => self.read(|x| list::bought_in(x, &s(args, "month"))),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

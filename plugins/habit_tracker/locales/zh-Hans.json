@@ -6,6 +6,13 @@
     "model": "AI 模型",
     "model_desc": "用于读取你写的内容和回顾过去4周。自动则使用应用选择的模型。"
   },
+  "widget": {
+    "today": "今天的习惯",
+    "week": "本周完成率",
+    "left": "{n, plural, other {还剩#项}}",
+    "today_empty": "创建习惯后，这里会显示今天还要做什么",
+    "week_empty": "创建习惯后，这里会显示本周的完成率"
+  },
   "common": {
     "save": "保存",
     "cancel": "取消",

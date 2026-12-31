@@ -16,14 +16,26 @@ function draw() {
   drawTabs()
   drawBody()
 }
+const readState = () => call('state', { ...(U.a && { a: U.a }), ...(U.b && { b: U.b }) })
 async function load() {
   const mine = ++turn
   let s
-  try { s = await call('state', { ...(U.a && { a: U.a }), ...(U.b && { b: U.b }) }) } catch (e) {
+  try { s = await readState() } catch (e) {
     if (mine !== turn) return
     return S ? sayError(e) : failed(e)
   }
   if (mine !== turn) return
+  show(s)
+  return P?.follow?.()
+}
+/** For `start`: the app says that a tool changed something. */
+async function reread() {
+  const mine = ++turn
+  const s = await readState()
+  // The panel follows once the boxes are as the person left them.
+  return () => { if (mine === turn) { show(s); queueMicrotask(() => P?.follow?.()) } }
+}
+function show(s) {
   const begin = !S, moved = S && S.rev !== s.rev
   S = s
   if (S.empty || (begin && !S.items.length)) U.bulk = U.only = null
@@ -32,7 +44,7 @@ async function load() {
   still(draw)
   readBudget()
   byId('app').hidden = false
-  if (!begin) return P?.follow?.()
+  if (!begin) return
   drawChart()
   grow()
   if (S.empty) box.focus({ preventScroll: true })
@@ -80,33 +92,6 @@ async function readBudget() {
 setInterval(readBudget, 60000)
 document.addEventListener('visibilitychange', () => { peek(); readBudget() })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files' && m.items?.[0]) takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
-  if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
-  placeFrom(m)
-})
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 /** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */
 function keepInPage() {
@@ -116,4 +101,14 @@ function keepInPage() {
 let inPageTimer
 new ResizeObserver(() => { keepInPage(); clearTimeout(inPageTimer); inPageTimer = setTimeout(keepInPage, 700) }).observe(byId('app'))
 makeComposer()
-post({ kind: 'ready' })
+start({
+  init(m) { U.active = m.active !== false; placeFrom(m); load() },
+  reload: reread,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek(); readBudget() },
+  tick: peek,
+  files(m) {
+    const [f] = m.items ?? []
+    if (f) takeFile(f.name ?? f.path, async () => new Uint8Array((await call('file.read', { path: f.path })).bytes))
+  },
+})

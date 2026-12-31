@@ -6,6 +6,23 @@
     "model": "Modelo de IA",
     "model_desc": "Reconhece as colunas das tabelas e rascunha os comentários. No automático, vale o modelo escolhido pelo app."
   },
+  "widget": {
+    "today": "Presença de hoje",
+    "drafts": "Relatórios em andamento",
+    "no_students": "Adicione uma turma e os alunos para ver a presença de hoje",
+    "not_marked": "Ainda sem marcar",
+    "all_present": "Todos presentes",
+    "absent": "{n, plural, one {# falta} many {# de faltas} other {# faltas}}",
+    "early": "{n, plural, one {# saiu antes} many {# saíram antes} other {# saíram antes}}",
+    "marked": "alunos marcados",
+    "no_drafts": "Nenhum relatório em andamento",
+    "blank": "{n, plural, one {Falta # comentário} many {Faltam # de comentários} other {Faltam # comentários}}",
+    "unread": "{n, plural, one {# rascunho não lido} many {# de rascunhos não lidos} other {# rascunhos não lidos}}",
+    "ready": "Pronto para concluir",
+    "to_write": "comentários a escrever",
+    "to_read": "rascunhos da IA não lidos",
+    "to_finish": "relatórios a concluir"
+  },
   "tab": {
     "reports": "Relatórios",
     "attendance": "Presença",

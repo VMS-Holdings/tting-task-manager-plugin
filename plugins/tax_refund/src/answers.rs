@@ -1,9 +1,10 @@
 //! What the reading tools say: the state of the screen in words, with the figures of the sums and none of its own.
 use crate::app::{App, Env, with};
-use crate::fields::{MOST, amounts, cats, tell};
+use crate::fields::{EDIT_ANSWERS, MOST, amounts, cats, tell};
 use crate::model::*;
 use crate::rpc::{Rpc, s};
 use crate::text::Texts;
+use crate::tools::edit_for;
 use crate::{day, sample, simulate, store};
 use serde_json::{Value, json};
 
@@ -90,15 +91,13 @@ impl Say {
     /// A question with what to call for each answer.
     fn ask(&self, ask: &Value) -> Value {
         let option = |o: &Value| {
-            let args = &o["call"]["args"];
-            let (call, first) = match (o["call"]["method"].as_str(), o["open"]["id"].as_i64()) {
-                (Some("me.save"), _) => (json!({ "action": "answers", "answers": args["body"] }), None),
-                (Some(_), _) => (json!({ "action": "update", "changes": [{ "id": args["id"], "v": args["v"], "set": args["body"] }] }), None),
-                (None, Some(id)) => (json!({ "action": "update", "changes": [{ "id": id }] }), Some("Ask which record it is about and what to `set`.")),
-                (None, None) => (json!({ "action": "add", "records": [with(json!({ "kind": o["open"]["kind"] }), o["open"]["preset"].clone())] }), Some("Ask for the fields that are missing.")),
+            let (args, method) = (&o["call"]["args"], o["call"]["method"].as_str());
+            let does = match method {
+                Some("me.save") => json!({ "call": { "tool": EDIT_ANSWERS, "args": { "action": "set", "answers": args["body"] } } }),
+                Some(_) => json!({ "call": { "tool": edit_for(&s(args, "kind")), "args": { "action": "update", "changes": [{ "id": args["id"], "v": args["v"], "set": args["body"] }] } } }),
+                None => opened(&o["open"]),
             };
-            let out = json!({ "answer": self.t(o["label"].as_str().unwrap_or_default()), "tax_refund_edit": call });
-            first.map_or(out.clone(), |first| with(out, json!({ "first": first })))
+            with(json!({ "answer": self.t(o["label"].as_str().unwrap_or_default()) }), does)
         };
         json!({ "question": self.note(ask), "options": ask["options"].as_array().into_iter().flatten().map(option).collect::<Vec<_>>() })
     }
@@ -108,12 +107,27 @@ impl Say {
     }
 }
 
+fn opened(open: &Value) -> Value {
+    if open.is_null() {
+        return Value::Null;
+    }
+    let (kind, preset) = (s(open, "kind"), with(json!({}), open["preset"].clone()));
+    let (args, first) = if open["id"].is_i64() {
+        let first = if preset == json!({}) { "Ask which record it is about and what to `set`." } else { "Ask whether the record is the one it is about." };
+        (json!({ "action": "update", "changes": [{ "id": open["id"], "set": preset }] }), first)
+    } else {
+        let record = if kind == "job" { with(json!({ "kind": kind }), preset) } else { preset };
+        (json!({ "action": "add", "records": [record] }), "Ask for the fields that are missing.")
+    };
+    json!({ "call": { "tool": edit_for(&kind), "args": args }, "first": first })
+}
+
 pub fn summary(say: &Say, st: &Value) -> Rpc {
     let r = &st["result"];
     let made_up = st["sample"].as_i64().unwrap_or(0);
     let mixed = if made_up > 0 { " Made-up sample data is mixed in: tell the user." } else { "" };
     let days = say.vars(&format!("date.{}", st["phase"].as_str().unwrap_or("year")), &json!({ "n": st["days_left"] }));
-    let base = json!({ "year": day::YEAR, "today": st["today"], "about": EXPECTED, "sample": { "mixed_in": made_up > 0, "records": made_up }, "calendar": days });
+    let base = json!({ "year": day::YEAR, "today": st["today"], "about": EXPECTED, "sample": { "mixed_in": made_up > 0, "records": made_up }, "amounts_hidden": st["hide"], "calendar": days });
     if r.is_null() {
         return done(format!("No salary or 3.3% income is written yet, so there is no estimate.{mixed}"), with(base, json!({ "estimate": { "kind": "no_income" } })));
     }
@@ -142,47 +156,65 @@ pub fn summary(say: &Say, st: &Value) -> Rpc {
     })))
 }
 
-pub fn records(say: &Say, st: &Value, args: &Value) -> Rpc {
-    let kinds: Vec<&str> = args["kinds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-    let known = ["job", "side", "family", "spend", "todo", "answers", "note"];
-    if let Some(k) = kinds.iter().find(|k| !known.contains(k)) {
-        return Err(tell(format!("`kinds` has `{k}`. It can hold: {}", known.join(", "))));
-    }
+/// The rows of one list of the state that fit, their notes in words. At most `MOST` from `offset` on.
+fn rows(say: &Say, of: Vec<Value>, args: &Value, name: &str) -> Value {
+    let words = s(args, "text").to_lowercase();
+    let named = |r: &Value| words.is_empty() || ["name", "title", "label"].iter().any(|k| r[*k].as_str().is_some_and(|t| t.to_lowercase().contains(&words)));
+    let all: Vec<Value> = of.into_iter().filter(named).map(|mut row| {
+        if !row["note"].is_null() {
+            row["note"] = say.note(&row["note"]);
+        }
+        if row["notes"].is_array() {
+            row["notes"] = say.notes(&row["notes"]);
+        }
+        row
+    }).collect();
+    let (total, from) = (all.len(), args["offset"].as_u64().unwrap_or(0) as usize);
+    let page: Vec<Value> = all.into_iter().skip(from).take(MOST).collect();
+    json!({ "total": total, "more": total.saturating_sub(from + page.len()), name: page })
+}
+
+fn list_of(st: &Value, key: &str) -> Vec<Value> {
+    st[key].as_array().cloned().unwrap_or_default()
+}
+
+fn listed(st: &Value, what: &str, out: Value) -> Rpc {
+    let more = out["more"].as_u64().unwrap_or(0);
+    let on = if more > 0 { format!(" {more} more: ask again with `offset`.") } else { String::new() };
+    done(format!("{} {what}.{on}", out["total"]), with(out, json!({ "sample_records": st["sample"] })))
+}
+
+pub fn incomes(say: &Say, st: &Value, args: &Value) -> Rpc {
+    let of = [("job", "jobs"), ("side", "sides")].iter().flat_map(|(kind, key)| list_of(st, key).into_iter().map(|r| with(json!({ "kind": kind }), r)).collect::<Vec<_>>()).collect();
+    listed(st, "incomes", rows(say, of, args, "incomes"))
+}
+
+pub fn family(say: &Say, st: &Value) -> Rpc {
+    listed(st, "family members", with(rows(say, list_of(st, "family"), &Value::Null, "family"), json!({ "same_person_twice": st["same_people"] })))
+}
+
+pub fn spendings(say: &Say, st: &Value, args: &Value) -> Rpc {
     if let Some(cat) = args["category"].as_str().filter(|c| Cat::read(c).is_none()) {
         return Err(tell(format!("`category` cannot be `{cat}`. It is one of: {}", cats().join(", "))));
     }
-    let words = s(args, "text").to_lowercase();
-    let spend_only = args["category"].is_string() || args["person"].is_i64();
-    let wanted = |k: &str| if spend_only { k == "spend" } else { kinds.is_empty() || kinds.contains(&k) };
-    let named = |r: &Value| words.is_empty() || ["name", "title", "text", "label"].iter().any(|k| r[*k].as_str().is_some_and(|t| t.to_lowercase().contains(&words)));
-    let mut rows = vec![];
-    for (kind, list) in [("job", "jobs"), ("side", "sides"), ("family", "family"), ("spend", "spends"), ("todo", "todos")] {
-        for r in st[list].as_array().into_iter().flatten().filter(|r| wanted(kind) && named(r)) {
-            if (args["category"].is_string() && r["category"] != args["category"]) || (args["person"].is_i64() && r["person"] != args["person"]) {
-                continue;
-            }
-            let mut row = with(json!({ "kind": kind }), r.clone());
-            if !r["note"].is_null() {
-                row["note"] = say.note(&r["note"]);
-            }
-            if r["notes"].is_array() {
-                row["notes"] = say.notes(&r["notes"]);
-            }
-            rows.push(row);
-        }
-    }
-    let (total, from) = (rows.len(), args["offset"].as_u64().unwrap_or(0) as usize);
-    let rows: Vec<Value> = rows.into_iter().skip(from).take(MOST).collect();
-    let more = total.saturating_sub(from + rows.len());
-    let mut out = json!({ "records": rows, "total": total, "more": more, "sample_records": st["sample"], "same_person_twice": st["same_people"],
-        "about": "`gross` of a job is its pay for 2026, `held` its withheld tax (null: the income tax is not written). `counted` is what of a spending counts now and `notes` why not all. `basic` tells whether the basic deduction is taken for a person and `note` why not." });
-    if wanted("answers") && words.is_empty() {
-        out["answers"] = st["me"].clone();
-    }
-    if wanted("note") && (words.is_empty() || named(&st["note"])) {
-        out["note"] = st["note"].clone();
-    }
-    done(format!("{total} records.{}", if more > 0 { format!(" {more} more: call again with `offset` {}.", from + MOST) } else { String::new() }), out)
+    let fits = |r: &Value| ["category", "person"].iter().all(|k| args[*k].is_null() || r[*k] == args[*k]);
+    listed(st, "spendings", rows(say, list_of(st, "spends").into_iter().filter(fits).collect(), args, "spendings"))
+}
+
+pub fn todos(say: &Say, st: &Value) -> Rpc {
+    listed(st, "things to do", rows(say, list_of(st, "todos"), &Value::Null, "todos"))
+}
+
+pub fn about_me(st: &Value) -> Rpc {
+    let mut answers = st["me"].clone();
+    let left = answers["unknown"].take();
+    answers.as_object_mut().map(|m| m.remove("unknown"));
+    done(format!("{left} answers that matter now are missing."), json!({ "answers": answers, "missing": left }))
+}
+
+pub fn note(st: &Value) -> Rpc {
+    let empty = st["note"]["text"] == "";
+    done(if empty { "The note is empty: ask what happened this year." } else { "What the user wrote about this year." }, st["note"].clone())
 }
 
 pub fn check(say: &Say, st: &Value, args: &Value) -> Rpc {
@@ -196,10 +228,10 @@ pub fn check(say: &Say, st: &Value, args: &Value) -> Rpc {
     let cards: Vec<Value> = st["finds"]["cards"].as_array().into_iter().flatten().map(|x| {
         let key = x["claim"].as_str().unwrap_or_default();
         json!({ "card": x["key"], "claim": key, "name": say.t(&format!("claim.{key}.name")), "person": x["person"], "why": x["why"], "ask": x["ask"], "evidence": x["evidence"], "could_save": x["gain"], "needs_amount": x["need_amount"],
-            "done": x["done"], "questions": say.asks(&x["asks"]), "add": if x["open"].is_object() { with(json!({ "kind": x["open"]["kind"] }), x["open"]["preset"].clone()) } else { Value::Null } })
+            "done": x["done"], "questions": say.asks(&x["asks"]), "if_yes": opened(&x["open"]) })
     }).collect();
     let found = if st["finds"].is_null() {
-        json!({ "cards": [], "about": "Not searched yet. The user can press the button on the screen, or read the note with tax_refund_records and compare it with `deductions` yourself." })
+        json!({ "cards": [], "about": "Not searched yet. The user can press the button on the screen, or read tax_refund_note and compare it with `deductions` yourself." })
     } else {
         json!({ "cards": cards, "out_of_date": st["finds"]["stale"] })
     };

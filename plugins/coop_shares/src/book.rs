@@ -123,6 +123,12 @@ impl Book {
         all.fold((0, 0, 0), |(n, shares, book), s| (n + 1, shares + s.shares, book + s.book))
     }
 
+    /// What percent of all shares a member holds, rounded up. Only when it is over 30.
+    pub fn over_thirty(&self, id: i64) -> Option<i64> {
+        let (part, all) = (self.get(id).shares * 100, self.totals().1);
+        (all > 0 && part > all * 30).then(|| (part + all - 1) / all)
+    }
+
     pub fn gap_counts(&self, data: &Data) -> Value {
         let (mut gap, mut pending, mut paying) = (0, 0, 0);
         for m in data.members.values() {

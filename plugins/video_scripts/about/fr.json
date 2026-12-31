@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Un simple titre devient un script à filmer"
+  },
+  "screens": {
+    "ideas": {
+      "title": "Tout ce que vous voulez filmer, au même endroit",
+      "body": "Vos idées et celles de l’IA se rangent en cartes. Ouvrez-en une, retouchez le titre et commencez le script."
+    },
+    "script": {
+      "title": "Faites retoucher seulement la phrase choisie",
+      "body": "L’IA montre sa version à côté de votre texte actuel. Elle n’entre dans le script que si vous cliquez sur « Remplacer », et l’ancien texte est conservé."
+    },
+    "swipe": {
+      "title": "Triez vos idées une par une",
+      "body": "Retenez celles que vous voulez filmer, écartez les autres. Une erreur ? Il suffit d’annuler."
+    }
+  },
+  "good": {
+    "next": {
+      "title": "Si vous ne savez plus quoi filmer",
+      "body": "Décrivez votre chaîne ou la direction voulue, et l’IA propose des idées. Elle peut aussi s’inspirer des titres récents d’une chaîne que vous suivez. Elle ne cherche pas les vidéos à succès dans tout YouTube."
+    },
+    "facts": {
+      "title": "Si vous craignez de dire une erreur",
+      "body": "Joignez des textes, des fichiers, des pages web ou des articles de Wikipédia : l’IA écrit à partir d’eux. Les chiffres absents de vos sources et de vos réponses sont signalés. Les transcriptions de vidéos sont à coller vous-même."
+    },
+    "self": {
+      "title": "Si vous préférez écrire sans IA",
+      "body": "Même si l’IA ne répond pas, vous pouvez tout écrire à la main, de l’idée au script, puis l’exporter. Le plugin ne crée ni miniatures ni vidéos, et ne publie rien."
+    }
+  },
+  "steps": {
+    "title": {
+      "title": "Notez un titre et cliquez sur « Écrire le script »",
+      "body": "Vous pouvez aussi partir d’une idée déjà notée : le titre et le sujet sont repris tels quels."
+    },
+    "outline": {
+      "title": "Posez la structure avec « Créer le plan »",
+      "body": "Chaque intertitre affiche sa durée estimée. Relisez le plan, corrigez-le, puis confiez le script à l’IA ou écrivez-le vous-même."
+    },
+    "prompter": {
+      "title": "Cliquez sur « Prompteur » pour afficher le script en grand",
+      "body": "Corrigez les phrases qui sonnent mal, puis lisez en gros caractères. Le prompteur s’ouvre seulement dans cette fenêtre : pensez à l’agrandir."
+    }
+  },
+  "flow": {
+    "from": {
+      "own": {
+        "title": "Un titre et la description de votre chaîne",
+        "body": "Si vous utilisez l’IA, la description de la chaîne, votre texte et les sources jointes sont envoyés au modèle"
+      },
+      "public": {
+        "title": "Des contenus publics que vous choisissez",
+        "body": "Lit les pages web indiquées et la liste publique des vidéos de la chaîne. Seuls les termes de recherche sont envoyés à Wikipédia"
+      }
+    },
+    "work": {
+      "ideas": {
+        "title": "Trouver des idées et des titres"
+      },
+      "write": {
+        "title": "Écrire et retoucher le plan et le script"
+      },
+      "count": {
+        "title": "Calculer le temps de lecture"
+      }
+    },
+    "to": {
+      "script": {
+        "title": "Un script à lire en filmant",
+        "body": "Copiez-le ou téléchargez-le en Word ou en PDF. Il est enregistré sur cet ordinateur"
+      },
+      "prompter": {
+        "title": "Prompteur",
+        "body": "De gros caractères qui remplissent la fenêtre du plugin"
+      }
+    }
+  }
+}

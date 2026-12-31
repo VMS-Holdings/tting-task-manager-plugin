@@ -285,6 +285,62 @@ fn a_second_date_without_a_label_begins_another_meeting() {
 }
 
 #[test]
+fn a_date_on_the_line_of_the_people_begins_another_meeting() {
+    let app = open();
+    let id = new_report(&app);
+    let read = |second: &str| {
+        let r = rules(&app, id, "minutes", &format!("이사회 회의록\n일시: 2025년 11월 5일\n참석: 대표이사 가온\n{second}"));
+        r["items"].as_array().unwrap().iter().map(|i| {
+            let people: Vec<&str> = i["people"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
+            format!("{} {} {}", i["date"].as_str().unwrap_or("-"), people.join("+"), i["on"])
+        }).collect::<Vec<_>>()
+    };
+    for second in [
+        "운영위원회 회의록\n2025년 12월 3일 오전 10시, 참석: 근로자대표 나래", "2025년 12월 3일 참석: 근로자대표 나래", "2025년 12월 3일 이사회 참석: 근로자대표 나래", "2025년 12월 3일 10:30 참석: 근로자대표 나래",
+        "날짜 2025년 12월 3일, 참석자 근로자대표 나래", "일시: 2025년 12월 3일 10:30, 참석: 근로자대표 나래", "참석자(2025년 12월 3일): 근로자대표 나래", "2025년 12월 3일 이사회 (참석: 근로자대표 나래)", "2025년 12월 3일 이사회 참석자\n근로자대표 나래",
+    ] {
+        assert_eq!(read(second), ["2025-11-05 가온 true", "2025-12-03 나래 true"], "{second}");
+    }
+    assert_eq!(read("안건으로 2025년 12월 3일 나눔 장터를 여는 일을 의논함 참석: 근로자대표 나래")[1], "2025-12-03 나래 false", "a date in a sentence may be no meeting");
+    for same in ["안건: 2025년 12월 3일 나눔 장터에 참석하기로 함", "2025년 12월 3일 미참석: 이사 마루", "2025년 12월 3일 장터 참석자 명단을 확인함", "2025년 12월 3일 참석자 전원 찬성"] {
+        assert_eq!(read(same), ["2025-11-05 가온 true"], "{same}");
+    }
+    assert_eq!(read("배석: 간사 다솜(2024년 3월 1일 위촉)").len(), 1, "the day someone was appointed");
+    assert_eq!(read("2025년 12월 3일, 참석자 나래, 다솜")[1], "2025-12-03 나래+다솜 false");
+    assert_eq!(read("참석: 2025년 12월 3일 근로자대표 나래")[1], "2025-12-03 나래 false");
+    assert_eq!(read("배석: 간사 다솜, 불참: 이사 마루"), ["2025-11-05 가온+다솜 true"]);
+    let r = rules(&app, id, "minutes", "2025년 11월 5일 참석: 대표이사 가온\n일시: 2025년 12월 3일\n참석: 근로자대표 나래");
+    assert_eq!((&r["items"][0]["date"], &r["items"][1]["date"]), (&json!("2025-11-05"), &json!("2025-12-03")));
+    let r = rules(&app, id, "minutes", "이사회 회의록\n일시: 2025년 11월 5일\n참석: 대표이사 가온\n운영위원회 회의록\n2025년 12월 3일 오전 10시, 참석: 근로자대표 나래");
+    assert_eq!((&r["items"][0]["body"]["kind"], &r["items"][1]["body"]["kind"]), (&json!("board"), &json!("other")), "{r:#}");
+}
+
+#[test]
+fn the_number_of_a_note_is_no_amount() {
+    let app = open();
+    let id = new_report(&app);
+    let read = |unit: &str, line: &str| {
+        let i = rules(&app, id, "finance", &format!("손익계산서 (단위: {unit})\n{line}"))["items"][0].clone();
+        (i["account"].as_str().unwrap_or("").to_string(), i["amount"].as_i64().unwrap_or(-1), i["on"] == true)
+    };
+    for (line, account, amount) in [
+        ("매출액 12 310,000 280,000", "매출액", 310_000), ("매출액\t12\t310,000\t280,000", "매출액", 310_000), ("급여 (주석 12) 70,000", "급여", 70_000), ("매출액(주석3) 310,000", "매출액", 310_000),
+        ("매출액 12,13 310,000 280,000", "매출액", 310_000), ("급여 (주석 12, 13) 70", "급여", 70), ("급여 주석 12 70 65", "급여", 70), ("급여(주12) 70,000", "급여", 70_000), ("매출액 12 12,000 9,000", "매출액", 12_000),
+        ("급여 70 65", "급여", 70), ("급여 90 110", "급여", 90), ("매출액 0", "매출액", 0), ("매출액 2000 1900", "매출액", 2000), ("매출액 310 280", "매출액", 310), ("수상한계정 12 310,000 280,000", "수상한계정", 310_000),
+    ] {
+        for (unit, times) in [("천원", 1_000), ("백만원", 1_000_000)] {
+            let (a, n, on) = read(unit, line);
+            assert_eq!((a.as_str(), n, on), (account, amount * times, account != "수상한계정"), "{unit} {line}");
+        }
+    }
+    for (line, amount) in [("매출액 12 310,000", 310_000_000), ("매출액 12 310 280", 310_000), ("급여 12 95 80", 12_000), ("과목 주석 당기 전기\n급여 12 95", 12_000)] {
+        assert_eq!((read("천원", line).1, read("천원", line).2), (amount, false), "{line}");
+    }
+    assert_eq!(read("천원", "과목 주석 당기 전기\n급여 12 95 80"), ("급여".into(), 95_000, true));
+    assert_eq!(read("원", "매출액 12 310,000 280,000"), ("매출액".into(), 310_000, true));
+}
+
+#[test]
 fn a_hidden_number_says_nothing_about_the_role() {
     let app = open();
     let id = new_report(&app);

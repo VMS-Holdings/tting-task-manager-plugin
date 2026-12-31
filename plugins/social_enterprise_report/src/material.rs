@@ -288,7 +288,7 @@ fn money(b: &Book, src: &Source, mut read: Read, account: &str, printed: f64, fi
     let numbers = words::numbers_of(&read.quote);
     let hit = numbers.iter().find(|n| n.tenths == tenths);
     // A model that did apply the unit is right too.
-    let applied = numbers.iter().find(|n| !n.own_unit && unit > 1 && n.tenths.saturating_mul(unit) == tenths);
+    let applied = numbers.iter().filter(|_| hit.is_none()).find(|n| !n.own_unit && unit > 1 && n.tenths.saturating_mul(unit) == tenths);
     read.flag(hit.or(applied).is_none(), "number");
     let times = if applied.is_some() || hit.is_some_and(|n| n.own_unit) { 1 } else { unit };
     let amount = tenths.saturating_mul(times) / 10;
@@ -456,11 +456,14 @@ fn pieces(s: &str) -> Vec<String> {
     }
     out
 }
+const ABSENT: [&str; 4] = ["불참", "결석", "미참석", "위임"];
 /// Who attended, from the words after 「참석:」.
 fn attendees(rest: &str, of: &str) -> Vec<(String, &'static str, &'static str)> {
     let by_label = words::role_of(of);
     let mut out = vec![];
     for piece in pieces(rest) {
+        // 「참석: 가온, 불참: 나래」
+        if piece.contains([':', '：']) && ABSENT.iter().any(|w| piece.trim_start().starts_with(w)) { break }
         let (outside, inside) = piece.split_once(['(', '（']).map_or((piece.as_str(), ""), |(a, z)| (a, z.trim_end_matches([')', '）', ' '])));
         let Some((mut name, mut title)) = words::person(outside) else { continue };
         // 「대표이사(가온)」 has the name in the brackets.
@@ -496,17 +499,21 @@ fn minutes(b: &Book, src: &Source, text: &str) -> Vec<Value> {
     let mut other: Option<(chrono::NaiveDate, bool)> = None;
     let day_of = |line: &str| words::dates(&line.chars().collect::<Vec<_>>(), b.year()).first().map(|d| d.date);
     let headed = text.lines().any(|l| label(l).is_some_and(|(h, r)| is_day(&h) && day_of(r).is_some()));
-    for line in text.lines().map(str::trim) {
-        let labelled = label(line);
-        let dated = day_of(line).filter(|_| !all.is_empty() && !labelled.as_ref().is_some_and(|(h, _)| is_day(h) || attended(h)));
-        let sure = dated.is_some() && stands_alone(line, b.year());
+    for Part { line, labelled, whole, joined, doubt } in text.lines().map(str::trim).flat_map(|l| parted(l, b.year())) {
+        // Beside names a date may be a birthday or an appointment, so there it counts only in the label or right after it.
+        let place = match &labelled {
+            Some((h, rest)) if attended(h) => if starts_with_day(rest, b.year()) { *rest } else { line.split([':', '：', '\t']).next().unwrap_or_default() },
+            _ => line,
+        };
+        let dated = day_of(place).filter(|_| !all.is_empty() && !labelled.as_ref().is_some_and(|(h, _)| is_day(h)));
+        let sure = dated.is_some() && !doubt && (place != line && !place.starts_with(char::is_numeric) || stands_alone(place, b.year()));
         // The names may stand on the lines below the label.
         if let Some(of) = &list {
             let ends = sure || line.is_empty() || labelled.as_ref().is_some_and(|(h, _)| words::role_of(h).is_none()) || line.chars().count() > 60;
             let people = if ends { vec![] } else { attendees(labelled.as_ref().filter(|_| line.contains([':', '：'])).map_or(line, |(_, r)| r), labelled.as_ref().map_or(of, |(h, _)| h)) };
             if !people.is_empty() && let Some(m) = all.last_mut() {
                 m.people.extend(people);
-                m.quote = if m.quote.is_empty() { line.into() } else { format!("{}\n{line}", m.quote) };
+                m.quote = if m.quote.is_empty() { whole.into() } else { format!("{}\n{whole}", m.quote) };
                 continue;
             }
             if ends { list = None }
@@ -519,7 +526,7 @@ fn minutes(b: &Book, src: &Source, text: &str) -> Vec<Value> {
         }
         let dated = match &labelled {
             Some((h, rest)) if is_day(h) => day_of(rest),
-            _ if !headed && all.is_empty() => day_of(line),
+            _ if (!headed || joined) && all.is_empty() => day_of(line),
             _ => None,
         };
         if let Some(date) = dated {
@@ -527,7 +534,7 @@ fn minutes(b: &Book, src: &Source, text: &str) -> Vec<Value> {
             other = None;
         }
         let Some((head, rest)) = labelled else { continue };
-        let absent = ["불참", "결석", "미참석", "위임"].iter().any(|w| head.contains(w));
+        let absent = ABSENT.iter().any(|w| head.contains(w));
         if absent || !attended(&head) && !(all.last().is_some_and(|m| !m.people.is_empty()) && words::role_of(&head).is_some_and(|r| r.0 == "skip")) { continue }
         if all.is_empty() {
             all.push(Found::on(None, body.take(), false));
@@ -540,7 +547,7 @@ fn minutes(b: &Book, src: &Source, text: &str) -> Vec<Value> {
         if people.is_empty() {
             list = Some(head);
         } else {
-            m.quote = if m.quote.is_empty() { line.into() } else { format!("{}\n{line}", m.quote) };
+            m.quote = if m.quote.is_empty() { whole.into() } else { format!("{}\n{whole}", m.quote) };
             m.people.extend(people);
         }
     }
@@ -565,11 +572,49 @@ fn minutes(b: &Book, src: &Source, text: &str) -> Vec<Value> {
 fn attended(label: &str) -> bool {
     ["참석", "출석", "배석", "참여자"].iter().any(|w| label.contains(w))
 }
+fn starts_with_day(text: &str, year: i32) -> bool {
+    words::dates(&text.chars().collect::<Vec<_>>(), year).first().is_some_and(|d| d.at == 0)
+}
+struct Part<'a> {
+    line: &'a str,
+    labelled: Option<(String, &'a str)>,
+    /// The line of the text it is from.
+    whole: &'a str,
+    /// Whether the people follow on the same line.
+    joined: bool,
+    /// The people have no title, so it may be a sentence.
+    doubt: bool,
+}
+/// 「2026년 12월 3일 오전 10시, 참석: 이사 가온」 is read as two lines.
+fn parted(line: &str, year: i32) -> Vec<Part<'_>> {
+    let one = |line, labelled| Part { line, labelled, whole: line, joined: false, doubt: false };
+    let split = || {
+        let day = words::dates(&line.chars().collect::<Vec<_>>(), year).first()?.end;
+        let at = ["참석", "출석", "배석", "참여자"].iter().filter_map(|w| line.find(w)).min()?;
+        let (front, tail) = line.split_at(at);
+        if front.chars().count() < day || front.ends_with(['미', '불']) { return None }
+        let colon = tail.contains([':', '：', '\t']);
+        let labelled = if colon { label(tail).filter(|(h, _)| attended(h))? } else {
+            let word = ["참석자", "출석자", "배석자", "참여자", "참석위원", "참석 위원", "참석이사", "참석 이사"].into_iter().find(|w| tail.starts_with(w))?;
+            let rest = &tail[word.len()..];
+            if rest.starts_with(words::hangul) || ["명단", "명부", "전원"].iter().any(|w| rest.contains(w)) { return None }
+            (word.to_string(), rest.trim())
+        };
+        let people = attendees(labelled.1, "");
+        let doubt = !colon && !people.is_empty() && people.iter().all(|p| p.1 == "ask");
+        let front = front.trim_end_matches(|c: char| !c.is_alphanumeric() && c != ')');
+        // The colon of 「10:30」 ends no label.
+        let head = label(front).filter(|_| !front.starts_with(char::is_numeric));
+        Some(vec![Part { line: front, labelled: head, whole: line, joined: true, doubt }, Part { line: tail, labelled: Some(labelled), whole: line, joined: false, doubt }])
+    };
+    split().unwrap_or_else(|| vec![one(line, label(line))])
+}
 /// Whether the line is only a date, or names the body that met: 「제2차 이사회 (2026년 12월 3일)」.
 fn stands_alone(line: &str, year: i32) -> bool {
     let letters: Vec<char> = line.chars().collect();
     let days = words::dates(&letters, year);
     let rest: String = letters.iter().enumerate().filter(|(i, c)| words::hangul(**c) && !days.iter().any(|d| (d.at..d.end).contains(i))).map(|(_, c)| *c).collect();
+    let rest = ["오전", "오후", "일시", "일자", "날짜"].iter().fold(rest, |r, w| r.replace(w, ""));
     rest.chars().count() <= 2 || rest.chars().count() <= 15 && body_in(line).is_some()
 }
 fn is_day(label: &str) -> bool {
@@ -589,7 +634,10 @@ fn body_in(line: &str) -> Option<String> {
 fn statement(b: &Book, src: &Source, text: &str) -> Vec<Value> {
     let mut out = vec![];
     let mut at = 0;
+    // Whether the table has a column for the numbers of the notes.
+    let mut noted = false;
     for raw in text.lines() {
+        noted |= raw.replace("주 석", "주석").split_once("주석").is_some_and(|(_, z)| z.starts_with(char::is_whitespace) && !z.trim_start().starts_with(|c: char| c.is_ascii_digit()));
         let begins = at;
         at += raw.chars().count() + 1;
         let line = raw.trim();
@@ -598,24 +646,52 @@ fn statement(b: &Book, src: &Source, text: &str) -> Vec<Value> {
         let Some(first) = letters.iter().position(|c| words::hangul(*c)) else { continue };
         let unit = src.unit(begins);
         let numbers = words::numbers(&letters);
-        let Some(n) = numbers.iter().filter(|n| n.at > first && !counts_else(&letters, n)).find(|n| n.long || n.own_unit || unit > 1 || n.tenths == 0) else { continue };
+        let amounts: Vec<&words::Num> = numbers.iter().filter(|n| n.at > first && !counts_else(&letters, n) && !of_note(&letters, n) && (n.long || n.own_unit || unit > 1 || n.tenths == 0)).collect();
+        let Some((i, doubt)) = past_note(&amounts, noted && !numbers.iter().any(|x| of_note(&letters, x))) else { continue };
+        let n = amounts[i];
         let end = letters[first..n.at].iter().rposition(|c| c.is_alphanumeric() || matches!(c, ')')).map_or(n.at, |i| first + i + 1);
         let account: String = letters[first..end].iter().collect::<String>().split(['\t', ':', '：']).next().unwrap_or_default().trim().to_string();
         let cost = in_cost_sheet(&src.text[..begins].iter().collect::<String>());
-        let name = account.split(|c: char| matches!(c, '(' | '（') || c.is_ascii_digit()).next().unwrap_or_default().trim();
+        let name = account.split(|c: char| matches!(c, '(' | '（') || c.is_ascii_digit()).next().unwrap_or_default().trim().trim_end_matches("주석").trim_end_matches(" 주").trim_end();
         // 「급여 (주석 12)」, 「매출액 2026년」 and 「제10기 2026년」 are found by the account they do not name.
         let known = words::account(&account, cost).or_else(|| words::account(name, cost));
         if known.is_none() && (account.chars().count() > 20 || !words::dates(&letters, b.year()).is_empty() || account.contains("단위") || line.contains('년')) { continue }
         if known.as_ref().is_some_and(|k| k.field.is_none()) { continue }
         let quote: String = letters[..n.end].iter().collect();
-        let read = Read { quote, at: begins, flags: vec![] };
+        let mut read = Read { quote, at: begins, flags: vec![] };
+        read.flag(doubt, "number");
         let field = known.as_ref().and_then(|k| k.field);
-        out.push(money(b, src, read, if known.is_some() { name } else { &account }, n.tenths as f64 / 10.0, field, true));
+        out.push(money(b, src, read, if known.is_some() || numbers.iter().any(|x| x.at > first && x.at < n.at) { name } else { &account }, n.tenths as f64 / 10.0, field, true));
         if out.len() >= ITEMS_TOP { break }
     }
     out
 }
 
+/// 「주석 12, 13」 and 「(주3)」: the number of a note.
+fn of_note(letters: &[char], n: &words::Num) -> bool {
+    if n.long || n.own_unit { return false }
+    let mut before: String = letters[..n.at].iter().collect::<String>().trim_end().into();
+    while before.ends_with([',', '·', '~', '-', '.']) {
+        before = before.trim_end_matches([',', '·', '~', '-', '.', ' ']).trim_end_matches(|c: char| c.is_ascii_digit()).trim_end().into();
+    }
+    // 외주 ends with 주 too.
+    before.ends_with("주석") || before.strip_suffix('주').is_some_and(|b| !b.ends_with(words::hangul))
+}
+/// Which of the numbers of a line is the amount, and whether a person should look: the first may be the number of a note.
+fn past_note(amounts: &[&words::Num], noted: bool) -> Option<(usize, bool)> {
+    let small = |n: &words::Num| !n.long && !n.own_unit && (1..1000).contains(&n.tenths);
+    let first = *amounts.first()?;
+    if amounts.len() == 1 || !small(first) { return Some((0, false)) }
+    let lead = amounts.iter().take_while(|n| small(n)).count();
+    let rest = &amounts[lead..];
+    Some(match rest.first() {
+        Some(n) if n.long && rest.len() > 1 => (lead, false),
+        Some(n) if n.tenths.abs() >= first.tenths * 10 || rest.len() > 1 => (lead, true),
+        None if noted && lead > 2 => (1, false),
+        // 「70 65」: this year and the year before.
+        _ => (0, noted || amounts.len() > 2),
+    })
+}
 /// 2026년, 1,200명 and 3회 are no amounts.
 fn counts_else(letters: &[char], n: &words::Num) -> bool {
     let after = letters[n.end..].iter().find(|c| **c != ' ');

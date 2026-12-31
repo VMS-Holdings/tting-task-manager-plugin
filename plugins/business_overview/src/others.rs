@@ -27,9 +27,9 @@ pub struct Source {
 }
 
 pub const SOURCES: [Source; 4] = [
-    Source { list: "sales", plugin: "sales_ledger", method: "share.month_sales" },
-    Source { list: "receivables", plugin: "sales_ledger", method: "share.receivables" },
-    Source { list: "labor", plugin: "payroll", method: "share.month_pay" },
+    Source { list: "sales", plugin: "sales_ledger", method: "sales_ledger_month_sales" },
+    Source { list: "receivables", plugin: "sales_ledger", method: "sales_ledger_owed_on_day" },
+    Source { list: "labor", plugin: "payroll", method: "payroll_month_pay" },
     Source { list: "stock", plugin: "inventory", method: "inventory_on_day" },
 ];
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Business overview has an icon in the Dock, a window of its own and a widget for the desktop. The widget shows the operating profit of the latest month and how many things need attention. In its smallest size it shows the profit.
+- When the app's AI deletes what you have open, its panel closes and says so. If you had typed something, it stays, and you can save it as new.
+- When the data cannot be read again, what you were looking at stays on the screen, and it is tried again by itself.
+- The app's AI can now also delete a month, set the date of the receivables and the stock, turn what it found into to-dos and keep your own number next to the one of another plugin.
+- The app's AI now has separate tools for amounts, receivables, stock, to-dos, values of other plugins, settings and the sample. It says so when something it sends does not fit instead of leaving it out, and a value it leaves blank no longer empties yours. An assistant outside the app that used `business_overview_edit` finds the same actions in the new tools.
+- Sales and receivables now come from Sales ledger 0.1.3 or later, and pay from Payroll 0.1.4 or later. The app asks you to agree to the connection again when it updates. With an older one, what you put in stays and nothing new is offered.
+- Everything you saved stays as it is.
+
 ## 0.1.4
 
 - The stock of a month now comes from Inventory 0.1.5 or later. The app asks you to agree to the connection again when it updates.

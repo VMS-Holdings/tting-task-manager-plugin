@@ -1,6 +1,7 @@
 // The fourth tab: what is in stock, and how much there should be at least.
 const TO_CHECK = ['negative', 'no_price', 'mismatch']
 function drawStock() {
+  for (const key of SAFETY.keys()) if (!S.stock.rows.some((r) => r.key === key)) SAFETY.delete(key)
   const x = S.stock, out = x.out.negative + x.out.no_price + x.out.not_stock
   const why = [['why_negative', x.out.negative], ['why_no_price', x.out.no_price], ['why_not_stock', x.out.not_stock]].filter(([, n]) => n > 0).map(([k, n]) => t('stock.' + k, { n }))
   drawList('stock', {
@@ -17,7 +18,7 @@ function drawStock() {
         rows: shown.filter((r) => !only || r.marks.some((m) => only === 'low' ? m === 'low' : TO_CHECK.includes(m))), nobody: t('stock.nobody'),
         before: !S.stock.any_safety && h('p', { class: 'note' }, t('stock.safety_hint')),
         after: aside.length > 0 && h('div', { class: 'aside' }, h('button', { class: 'fold', type: 'button', 'data-key': 'aside', 'aria-expanded': String(U.aside), onclick: () => { U.aside = !U.aside; still(draw) } }, svg(U.aside ? 'down' : 'right'), t('stock.not_stock_n', { n: aside.length })),
-          U.aside && h('ul', {}, aside.map((r) => h('li', { 'data-line': r.key }, rowBtn(r, openStock), h('span', { class: 'num' }, quantity(r.qty)), r.amount != null && h('span', { class: 'hint num' }, money(r.amount)))))),
+          U.aside && h('ul', {}, aside.map((r) => h('li', { 'data-line': r.key, 'data-id': r.id }, rowBtn(r, openStock), h('span', { class: 'num' }, quantity(r.qty)), r.amount != null && h('span', { class: 'hint num' }, money(r.amount)))))),
         columns: [
           { key: 'who', label: t('table.product'), by: (r) => r.name, cell: (r) => [rowBtn(r, openStock), rowCame('stock', r.key) && h('span', { class: 'hint' }, rowCame('stock', r.key))] },
           { key: 'qty', num: true, label: t('table.qty'), by: (r) => r.qty, cell: (r) => quantity(r.qty) },
@@ -31,18 +32,28 @@ function drawStock() {
     },
   })
 }
-const safetyBox = (r) => h('input', { type: 'text', inputmode: 'decimal', class: 'num', autocomplete: 'off', value: r.safety_text, 'data-safety': r.key, 'data-was': r.safety_text, 'aria-label': t('stock.safety_of', { name: r.name }),
+/** Typed in the table and not saved, by product: it stays in its box, marked, when the table is drawn again. */
+const SAFETY = new Map()
+const safetyBox = (r) => h('input', { type: 'text', inputmode: 'decimal', class: 'num', autocomplete: 'off', value: SAFETY.get(r.key) ?? r.safety_text, 'aria-invalid': SAFETY.has(r.key) ? 'true' : null, 'data-safety': r.key, 'data-was': r.safety_text, 'aria-label': t('stock.safety_of', { name: r.name }),
   oninput: (e) => e.target.removeAttribute('aria-invalid'),
-  onblur: () => { if (U.late) setTimeout(() => { if (U.late) draw() }) },
-  onchange: async (e) => {
-    const el = e.target
-    try {
-      const wrong = (await call('item.set', { name: r.name, safety_text: el.value })).wrong?.[0]
-      if (wrong) { el.setAttribute('aria-invalid', 'true'); return say(t(wrong.key), { error: true }) }
-    } catch (x) { sayError(x) }
-    el.dataset.was = el.value
-    await load()
-  } })
+  onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) keepSafety(r, e.target) },
+  onblur: (e) => { keepSafety(r, e.target); if (U.late) setTimeout(() => { if (U.late) draw() }) } })
+async function keepSafety(r, el) {
+  const text = el.value
+  if (text === r.safety_text) return SAFETY.delete(r.key)
+  if (text === el.dataset.was || el.dataset.sending) return
+  SAFETY.set(r.key, text)
+  el.dataset.sending = '1'
+  try {
+    const { wrong, stale } = await call('item.set', { name: r.name, safety_text: text, was_safety: r.safety_text })
+    if (stale) say(t('edit.clash'), { error: true, ms: 6000 })
+    else if (wrong) say(t(wrong[0].key), { error: true })
+    else if (SAFETY.get(r.key) === text) SAFETY.delete(r.key)
+    if (wrong) return el.setAttribute('aria-invalid', 'true')
+  } catch (e) { el.setAttribute('aria-invalid', 'true'); return sayError(e) } finally { delete el.dataset.sending }
+  el.dataset.was = el.value
+  await load()
+}
 function openStock(r) {
   const month = S.month, boxes = () => ({ name: r?.name ?? '', qty_text: r?.qty_text ?? '', price_text: r?.price_text ?? '', amount_text: r?.amount_text ?? '', safety_text: r?.safety_text ?? '', not_stock: !!r?.not_stock })
   openPanel(t(r ? 'stock.edit' : 'stock.add'), (s) => [

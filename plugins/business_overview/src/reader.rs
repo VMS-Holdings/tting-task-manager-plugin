@@ -206,11 +206,14 @@ struct Total {
     amount: i64,
 }
 
+/// From which table, the name, the amount and the line.
+type Entry = (usize, String, i64, usize);
+
 #[derive(Default)]
 struct Found {
-    /// By month and group: from which table, the name, the amount and the line.
-    amounts: BTreeMap<(String, usize), Vec<(usize, String, i64, usize)>>,
-    unsure: BTreeMap<String, Vec<(usize, String, i64, usize)>>,
+    /// By month and group.
+    amounts: BTreeMap<(String, usize), Vec<Entry>>,
+    unsure: BTreeMap<String, Vec<Entry>>,
     owed: BTreeMap<String, Vec<Value>>,
     stock: BTreeMap<String, Vec<Value>>,
     people: BTreeMap<String, i64>,
@@ -269,10 +272,10 @@ fn with_quantity(said: &Value, rows: &[&Row], mut cols: Vec<Col>, style: Style) 
     }
     let size = |c: &Col| numbers(rows, c.0, style).values().map(|n| i128::from(n.abs())).sum::<i128>();
     let amounts: Vec<usize> = (0..cols.len()).filter(|i| ["value", "amount"].contains(&cols[*i].1.as_str()) && size(&cols[*i]) > 0).collect();
-    if amounts.len() > 1 {
-        if let Some(i) = amounts.into_iter().min_by_key(|i| size(&cols[*i])) {
-            cols[i].1 = "quantity".into();
-        }
+    if amounts.len() > 1
+        && let Some(i) = amounts.into_iter().min_by_key(|i| size(&cols[*i]))
+    {
+        cols[i].1 = "quantity".into();
     }
     cols
 }

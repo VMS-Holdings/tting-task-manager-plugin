@@ -9,7 +9,7 @@ let lastSave = Promise.resolve()
 /** A field of the page that saves itself. What is typed lives in DRAFTS, so drawing the page again loses nothing. */
 function liveField(id, saved, rev, commit, { kind = 'input', oneLine = kind === 'input', ...props } = {}) {
   const d = DRAFTS.get(id)
-  const el = h(kind, { id, ...props, value: d?.value ?? saved, title: d?.wrong || props.title, 'aria-invalid': d?.wrong ? 'true' : null,
+  const el = h(kind, { id, 'data-empty': props.type === 'date' && !(d?.value ?? saved), ...props, value: d?.value ?? saved, title: d?.wrong || props.title, 'aria-invalid': d?.wrong ? 'true' : null,
     oninput: () => DRAFTS.set(id, { rev: DRAFTS.get(id)?.rev ?? rev, value: el.value }),
     onclick: (e) => e.stopPropagation(),
     onblur: () => setTimeout(() => leftField(id, saved, commit)),
@@ -127,8 +127,8 @@ function drawReportList(root) {
     h('div', { class: 'r-sift' },
       h('input', { id: 'report-q', type: 'search', value: f.q, placeholder: t('report.search'), 'aria-label': t('report.search'), oninput: (e) => { if (!e.isComposing) filterReports({ q: e.target.value }) }, oncompositionend: (e) => filterReports({ q: e.target.value }) }),
       h('span', { class: 'r-span' }, h('span', { class: 'hint' }, t('col.submitted_on')),
-        h('input', { id: 'report-from', type: 'date', value: f.from, 'aria-label': t('report.from'), onchange: (e) => filterReports({ from: e.target.value }) }), '~',
-        h('input', { id: 'report-to', type: 'date', value: f.to, 'aria-label': t('report.to'), onchange: (e) => filterReports({ to: e.target.value }) })),
+        dated({ id: 'report-from', value: f.from, 'aria-label': t('report.from'), onchange: (e) => filterReports({ from: e.target.value }) }), '~',
+        dated({ id: 'report-to', value: f.to, 'aria-label': t('report.to'), onchange: (e) => filterReports({ to: e.target.value }) })),
       select(f.who, [['', t('report.anyone')], ...people.map((p) => [p, p])], (who) => filterReports({ who }), { id: 'report-who', 'aria-label': t('col.submitter') }),
       rows.length > 0 && link(t(picked.length === rows.length ? 'put.clear' : 'act.pick_all'), () => { REPORT.picked = new Set(picked.length === rows.length ? [] : rows.map((r) => r.id)); draw() }, { id: 'pick-all-cards', class: 'link r-card-only' }),
       (f.state || f.q || f.from || f.to || f.who) && link(t('act.reset'), resetReports, { id: 'report-reset' })),
@@ -146,9 +146,9 @@ function reportTable(rows) {
       head('submitted_on', t('col.submitted_on')), head('approved_on', t('col.approved_on'), 'less'), head('state', t('col.state')), head('exported_on', t('state.exported'), 'less'))),
     h('tbody', {}, rows.map((r) => {
       const on = REPORT.picked.has(r.id), go = () => openReport(r.id)
-      return h('tr', { tabindex: 0, id: `report-${r.id}`, 'data-report': r.id, class: on ? 'on' : '', 'aria-label': `${r.title}, ${t(`state.${r.state}`)}, ${money(r.total)}`, onclick: go, onkeydown: (e) => { if (e.target === e.currentTarget && e.key === 'Enter') go() } },
+      return h('tr', { tabindex: 0, id: `report-${r.id}`, 'data-report': r.id, class: on ? 'on' : '', 'aria-label': `${r.title}, ${t(`state.${r.state}`)}, ${money(r.total)}`, onclick: onRow(go), onkeydown: (e) => { if (e.target === e.currentTarget && e.key === 'Enter') go() } },
         h('td', { class: `r-c-pick r-edge ${r.state}`, onclick: (e) => e.stopPropagation() }, h('input', { type: 'checkbox', id: `pick-${r.id}`, 'data-pick': r.id, checked: on, 'aria-label': t('act.pick_one', { name: r.title }), onchange: () => { on ? REPORT.picked.delete(r.id) : REPORT.picked.add(r.id); draw() } })),
-        h('td', { class: 'r-c-title' }, h('span', { class: 'shop' }, h('small', { class: 'num' }, reportPeriod(r), r.returned_on && r.state === 'draft' && tag(t('report.returned'), 'bad')), h('b', { title: r.title }, r.title))),
+        h('td', { class: 'r-c-title' }, h('span', { class: 'shop' }, h('small', { class: 'num' }, reportPeriod(r), r.returned_on && r.state === 'draft' && tag(t('report.returned'), 'bad')), goBtn(`report-go-${r.id}`, h('b', { title: r.title }, r.title), go))),
         h('td', { class: 'r-c-bad r' }, r.violations ? h('span', { class: 'redpill', 'aria-label': t('report.bad_n', { n: r.violations }) }, comma(r.violations)) : r.odd ? h('span', { class: 'mark odd', title: t('report.odd_n', { n: r.odd }) }, '?') : h('span', { class: 'hint r-zero' }, '0')),
         h('td', { class: 'r-c-total r money' }, money(r.total)),
         h('td', { class: 'r-c-refund r num less' }, money(r.refund)),
@@ -326,12 +326,12 @@ function reportExpenses(r, rows) {
     h('tbody', {}, rows.map((e, n) => {
       const on = REPORT.rows.has(e.id), go = () => openExpense(e.id, ids)
       const notes = e.notes.map((x) => t(`note.${x}`))
-      return h('tr', { tabindex: 0, id: `row-${e.id}`, 'data-expense': e.id, class: [on && 'on', REPORT.glow.has(e.id) && 'r-glow'].filter(Boolean).join(' '), 'aria-label': `${n + 1}. ${e.shop}, ${money(e.base)}`, onclick: go, onkeydown: (ev) => { if (ev.target === ev.currentTarget && ev.key === 'Enter') go() } },
+      return h('tr', { tabindex: 0, id: `row-${e.id}`, 'data-expense': e.id, class: [on && 'on', REPORT.glow.has(e.id) && 'r-glow'].filter(Boolean).join(' '), 'aria-label': `${n + 1}. ${e.shop}, ${money(e.base)}`, onclick: onRow(go), onkeydown: (ev) => { if (ev.target === ev.currentTarget && ev.key === 'Enter') go() } },
         h('td', { class: 'r-c-mark whole' }, markOf(e, (v) => openRule(e, v))),
         h('td', { class: 'r-c-pick', onclick: (ev) => ev.stopPropagation() }, h('input', { type: 'checkbox', id: `pick-row-${e.id}`, 'data-pick': e.id, checked: on, 'aria-label': t('act.pick_one', { name: e.shop }), onchange: () => { on ? REPORT.rows.delete(e.id) : REPORT.rows.add(e.id); draw() } })),
         h('td', { class: 'r-c-no num' }, n + 1),
         h('td', { class: 'r-c-day num', title: [day(e.date), e.time].filter(Boolean).join(' ') }, shortDay(e.date)),
-        h('td', { class: 'r-c-title' }, h('span', { class: 'shop' }, h('b', { title: e.shop }, e.shop), (e.currency !== baseCurrency() || e.returned) && h('small', { class: 'num', title: e.returned?.reason }, e.returned && tag(t('report.returned'), 'bad'), e.currency !== baseCurrency() && `${e.currency} ${money(e.amount, e.currency)}`))),
+        h('td', { class: 'r-c-title' }, h('span', { class: 'shop' }, goBtn(`row-go-${e.id}`, h('b', { title: e.shop }, e.shop), go), (e.currency !== baseCurrency() || e.returned) && h('small', { class: 'num', title: e.returned?.reason }, e.returned && tag(t('report.returned'), 'bad'), e.currency !== baseCurrency() && `${e.currency} ${money(e.amount, e.currency)}`))),
         h('td', { class: 'r-c-total r whole' }, h('span', { class: 'money' }, money(e.base)), reportRefund(e, locked)),
         h('td', { class: 'r-c-method' }, methodCell(e)),
         h('td', { class: 'r-c-category', title: e.category_name }, e.category_name ? two(e.category_name) : tag(t('report.no_category'), 'odd')),
@@ -362,10 +362,10 @@ function reportFolds(r, rows, d) {
   const notes = groupTexts(rows, (e) => e.notes, (x) => t(`note.${x}`))
   const files = [...new Map(rows.flatMap((e) => e.receipts.map((id) => [id, e])))]
   const badRows = rows.filter((e) => e.violations.length).length
-  const ruleLine = ([text, ids], cls) => h('li', {}, h('button', { class: 'rule', type: 'button', onclick: () => pointAtRows(ids) }, h('span', {}, text), h('span', { class: cls }, comma(ids.length))))
+  const ruleLine = ([text, ids], cls) => h('li', { 'data-id': text }, h('button', { class: 'rule', type: 'button', onclick: () => pointAtRows(ids) }, h('span', {}, text), h('span', { class: cls }, comma(ids.length))))
   return [
     rows.length > 0 && (r.state !== 'approved' || reviewOf(r.id)?.v) && reportFold('review', t('review.name'), reviewSide(r.id), () => reviewBody(r.id)),
-    notes.length > 0 && reportFold('notes', t('col.note'), null, () => h('ul', { class: 'r-notes' }, notes.map(([text, ids]) => h('li', {}, h('button', { class: 'pill', type: 'button', onclick: () => pointAtRows(ids) }, text, h('b', { class: 'num' }, comma(ids.length))))))),
+    notes.length > 0 && reportFold('notes', t('col.note'), null, () => h('ul', { class: 'r-notes' }, notes.map(([text, ids]) => h('li', { 'data-id': text }, h('button', { class: 'pill', type: 'button', onclick: () => pointAtRows(ids) }, text, h('b', { class: 'num' }, comma(ids.length))))))),
     reportFold('rules', t('report.rules'), badRows > 0 && h('span', { class: 'redpill' }, comma(badRows)), () => [
       h('p', { class: 'hint' }, badRows ? t('report.bad_total', { n: badRows }) : t('report.all_good')),
       h('ul', {}, bad.map((g) => ruleLine(g, 'redpill')), odd.map((g) => ruleLine(g, 'redpill odd')))]),
@@ -389,7 +389,7 @@ async function detachFile(r, f) {
 }
 const downloadFile = async (f) => { try { const { file } = await call('file.save', { id: f.id }); await saveFile(file, f.name) } catch (e) { sayError(e) } }
 const reportFiles = (r) => [
-  h('ul', { class: 'r-files' }, r.files.map((f) => h('li', {}, svg('clip', 15), h('span', { class: 'cut', title: f.name }, f.name), h('span', { class: 'hint num' }, size(f.size)), h('span', { class: 'gap' }), icoBtn('save', t('report.download', { name: f.name }), () => downloadFile(f)), r.state !== 'approved' && icoBtn('trash', t('report.detach', { name: f.name }), () => detachFile(r, f))))),
+  h('ul', { class: 'r-files' }, r.files.map((f) => h('li', { 'data-id': f.id }, svg('clip', 15), h('span', { class: 'cut', title: f.name }, f.name), h('span', { class: 'hint num' }, size(f.size)), h('span', { class: 'gap' }), icoBtn('save', t('report.download', { name: f.name }), () => downloadFile(f)), r.state !== 'approved' && icoBtn('trash', t('report.detach', { name: f.name }), () => detachFile(r, f))))),
   r.state !== 'approved' && h('div', { class: 'r-attach' }, fileButton(t('report.attach'), '', (files) => attachFiles(r.id, files), { many: true, cls: 'line small', id: 'attach', icon: 'clip' }), h('span', { class: 'hint' }, t('report.files_hint'))),
 ]
 const whoText = (who) => (raw(`report.by.${who}`) ? t(`report.by.${who}`) : who)
@@ -438,13 +438,13 @@ function openPut(id) {
       title: t('put.title'),
       body: [h('div', { class: 'r-sift' },
         h('input', { id: 'put-q', type: 'search', 'data-first': true, value: f.q, placeholder: t('put.search'), 'aria-label': t('put.search'), oninput: (e) => { f.q = e.target.value; if (!e.isComposing) w.draw() }, oncompositionend: set('q') }),
-        h('span', { class: 'r-span' }, h('input', { id: 'put-from', type: 'date', value: f.from, 'aria-label': t('report.from'), onchange: set('from') }), '~', h('input', { id: 'put-to', type: 'date', value: f.to, 'aria-label': t('report.to'), onchange: set('to') })),
+        h('span', { class: 'r-span' }, dated({ id: 'put-from', value: f.from, 'aria-label': t('report.from'), onchange: set('from') }), '~', dated({ id: 'put-to', value: f.to, 'aria-label': t('report.to'), onchange: set('to') })),
         (f.q || f.from || f.to) && link(t('act.reset'), () => { Object.assign(f, { q: '', from: '', to: '' }); w.draw() })),
       rows.length ? h('table', { class: 'r-put-list' },
         h('colgroup', {}, [34, 44, null, 104, 130, 78].map((x, n) => h('col', { style: x && `width:${x}px`, class: n === 4 ? 'r-slim' : '' }))),
         h('thead', {}, h('tr', {}, h('th', {}, h('input', { type: 'checkbox', id: 'put-all', checked: all, 'aria-label': t('act.pick_all'), onchange: () => { for (const e of rows) all ? picked.delete(e.id) : picked.add(e.id); w.draw() } })), h('th', { 'aria-label': t('col.receipt') }), head('shop'), head('base', 'r'), h('th', { class: 'r-slim' }, t('col.category')), head('date'))),
-        h('tbody', {}, rows.map((e) => h('tr', { class: picked.has(e.id) ? 'on' : '', 'data-expense': e.id, onclick: () => flip(e.id) },
-          h('td', {}, h('input', { type: 'checkbox', id: `put-${e.id}`, 'data-pick': e.id, checked: picked.has(e.id), 'aria-label': t('act.pick_one', { name: e.shop }), onclick: (ev) => ev.stopPropagation(), onchange: () => flip(e.id) })),
+        h('tbody', {}, rows.map((e) => h('tr', { class: picked.has(e.id) ? 'on' : '', 'data-expense': e.id, onclick: (ev) => { if (!ev.target.closest('button, input')) flip(e.id) } },
+          h('td', {}, h('input', { type: 'checkbox', id: `put-${e.id}`, 'data-pick': e.id, checked: picked.has(e.id), 'aria-label': t('act.pick_one', { name: e.shop }), onchange: () => flip(e.id) })),
           h('td', { class: 'whole' }, receiptThumb(e.receipts[0])), h('td', {}, h('span', { class: 'r-putshop' }, markOf(e), h('b', { class: 'cut', title: e.shop }, e.shop))), h('td', { class: 'r money' }, money(e.base)), h('td', { class: 'r-slim' }, two(e.category_name)), h('td', { class: 'num' }, shortDay(e.date))))))
         : h('p', { class: 'r-nothing hint' }, t(loose.length ? 'put.no_match' : 'put.nothing'))],
       foot: [btn(t('put.clear'), () => { picked.clear(); w.draw() }, '', { id: 'put-clear', disabled: !picked.size }), h('span', { class: 'gap' }), picked.size > 0 && h('span', { class: 'num hint' }, money(sumBy([...picked].map(expenseOf), 'base'))), btn(t('act.cancel'), () => w.close()),

@@ -344,7 +344,12 @@
     "delete_rule": "Supprimer la règle de saisie auto",
     "delete_field": "Supprimer le champ de la note",
     "delete_form": "Supprimer le modèle",
-    "delete_card": "Supprimer la carte"
+    "delete_card": "Supprimer la carte",
+    "file": "Fichier",
+    "read": "Contenu lu",
+    "drop_receipt": "Retirer un reçu de la liste",
+    "detach_receipt": "Retirer l’image d’un reçu",
+    "detach_file": "Retirer une pièce jointe"
   },
   "error": {
     "storage": "Enregistrement impossible sur cet ordinateur. Réessayez.",
@@ -1243,5 +1248,22 @@
     "base_currency": "Devise de base",
     "vat_rate": "Taux de TVA",
     "title_form": "Format du titre"
+  },
+  "widget": {
+    "open": "À soumettre",
+    "review": "Notes en attente",
+    "limits": "Plafonds restants",
+    "receipts": "Reçus à vérifier",
+    "lines": "Opérations à convertir",
+    "loose": "Dépenses hors note",
+    "draft": "Notes en brouillon",
+    "count": "{n, plural, one {# dépense} many {# dépenses} other {# dépenses}}",
+    "reports": "{n, plural, one {# note en attente} many {# notes en attente} other {# notes en attente}}",
+    "others": "{n, plural, one {# de plus} many {# de plus} other {# de plus}}",
+    "left": "Reste {amount}",
+    "empty": "Ajoutez des dépenses pour voir ce qu’il reste à soumettre.",
+    "open_none": "Plus rien à soumettre.",
+    "review_none": "Aucune note n’attend d’approbation.",
+    "limits_none": "Aucun plafond journalier ou mensuel dans Politique."
   }
 }

@@ -17,7 +17,7 @@
   "steps": {
     "in": {
       "title": "Añade tus recibos en «Leer recibos»",
-      "body": "La IA lee el comercio y el importe y une el recibo a su movimiento de tarjeta. También puedes importar el Excel de la tarjeta o escribirlo a mano."
+      "body": "La IA lee el comercio y el importe y une el recibo al movimiento de tarjeta que corresponde. Para leer imágenes hace falta tener Claude Code instalado y con la sesión iniciada en este ordenador. Sin él, añade el Excel de tu banco o escríbelo a mano."
     },
     "review": {
       "title": "Envía el informe de gastos y pulsa «Revisión con IA»",

@@ -159,12 +159,19 @@ fn tags(p: &Product) -> Vec<String> {
 }
 
 /// The detail page as Coupang keeps it, the same for every option.
-pub fn contents(p: &Product, pictures: &Pictures) -> Value {
+pub fn contents(p: &Product, page: &[String]) -> Value {
     if p.body.page.photos.is_empty() {
-        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, &pictures.page), "detailType": "TEXT" }] }]);
+        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, page), "detailType": "TEXT" }] }]);
     }
-    let pictures = pictures.page.iter().map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
+    let pictures = page.iter().map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
     json!(pictures.collect::<Vec<_>>())
+}
+
+/// EAN, UPC and GTIN numbers end in a digit made from the others.
+pub fn is_barcode(s: &str) -> bool {
+    let digits: Vec<u32> = s.chars().filter_map(|c| c.to_digit(10)).collect();
+    let sum: u32 = digits.iter().rev().enumerate().map(|(n, d)| if n.is_multiple_of(2) { *d } else { d * 3 }).sum();
+    [8, 12, 13, 14].contains(&s.chars().count()) && digits.len() == s.chars().count() && sum.is_multiple_of(10)
 }
 
 fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out<Vec<Value>> {
@@ -173,7 +180,7 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
         return Err(user("error.many_options"));
     }
     let images: Vec<Value> = pictures.main.iter().take(IMAGES_MAX).enumerate().map(|(n, u)| json!({ "imageOrder": n, "imageType": if n == 0 { "REPRESENTATION" } else { "DETAIL" }, "vendorPath": u })).collect();
-    let (notices, contents, base) = (notices(meta, p, seller), contents(p, pictures), p.price_at("coupang"));
+    let (notices, contents, base) = (notices(meta, p, seller), contents(p, &pictures.page), p.price_at("coupang"));
     let (certificate, tags, days) = (certificate(meta, p)?, tags(p), seller.ship_days.unwrap_or(DAYS).max(1));
     let one = |n: usize, option: Option<&Choice>| -> Out<Value> {
         let price = base + option.map_or(0, |o| o.cextra.unwrap_or(o.extra));
@@ -181,11 +188,15 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
         if !open.is_empty() {
             return Err(user("error.need_attr"));
         }
+        let barcode = option.map_or(&b.barcode, |o| &o.barcode).trim();
+        if !barcode.is_empty() && !is_barcode(barcode) {
+            return Err(user("error.barcode"));
+        }
         Ok(json!({
             "itemName": option.map_or(p.name.clone(), Choice::full), "originalPrice": price, "salePrice": price, "maximumBuyCount": option.map_or(b.stock, |o| o.stock),
-            "maximumBuyForPerson": 0, "maximumBuyForPersonPeriod": 1, "outboundShippingTimeDay": days, "unitCount": 1, "adultOnly": "EVERYONE", "taxType": "TAX",
+            "maximumBuyForPerson": 0, "maximumBuyForPersonPeriod": 1, "outboundShippingTimeDay": days, "unitCount": 1, "adultOnly": "EVERYONE", "taxType": if b.tax_free == Some(true) { "FREE" } else { "TAX" },
             "parallelImported": "NOT_PARALLEL_IMPORTED", "overseasPurchased": "NOT_OVERSEAS_PURCHASED", "pccNeeded": false,
-            "externalVendorSku": format!("{}-{n}", p.code()), "emptyBarcode": true, "emptyBarcodeReason": "상품확인불가_바코드없음사유",
+            "externalVendorSku": format!("{}-{n}", p.code()), "barcode": barcode, "emptyBarcode": barcode.is_empty(), "emptyBarcodeReason": if barcode.is_empty() { "상품확인불가_바코드없음사유" } else { "" },
             "certifications": certificate, "searchTags": tags,
             "images": images, "notices": notices, "attributes": attributes, "contents": contents, "offerCondition": "NEW", "offerDescription": "",
         }))
@@ -210,7 +221,7 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
         "deliveryMethod": "SEQUENCIAL", "deliveryCompanyCode": seller.courier, "deliveryChargeType": if fee == 0 { "FREE" } else if over.is_some() { "CONDITIONAL_FREE" } else { "NOT_FREE" },
         "deliveryCharge": fee, "freeShipOverAmount": over.unwrap_or(0),
         // The first delivery is charged on a return only when it was free: https://developers.coupang.com/attachments/360054636091-d76aeed8.pdf
-        "deliveryChargeOnReturn": if fee == 0 { back } else { 0 }, "returnCharge": back, "remoteAreaDeliverable": "N", "unionDeliveryType": "UNION_DELIVERY",
+        "deliveryChargeOnReturn": if fee == 0 { back } else { 0 }, "returnCharge": back, "remoteAreaDeliverable": if seller.remote == Some(true) { "Y" } else { "N" }, "unionDeliveryType": "UNION_DELIVERY",
         "outboundShippingPlaceCode": number(&ship), "requested": true, "requiredDocuments": [], "extraInfoMessage": "", "bundleInfo": { "bundleType": "SINGLE" },
         "items": items(&meta, p, seller, pictures)?,
     });
@@ -224,12 +235,14 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
 pub type Change = (String, &'static str, i64);
 
 /// The new form under the product's old number: each option keeps the number Coupang gave it. With it, what the seller changed since `sent`.
-pub fn again(live: &Value, mut new: Value, p: &Product, sent: &Numbers) -> (Value, Vec<Change>) {
-    let now = &Numbers::of(p, "coupang");
+pub fn again(live: &Value, mut new: Value, p: &Product, now: &Numbers, sent: &Numbers) -> (Value, Vec<Change>) {
     new["sellerProductId"] = live["sellerProductId"].clone();
     // The brand is only ever set at Coupang.
     for k in ["brand", "brandId"].into_iter().filter(|k| !text(&live[*k]).is_empty()) {
         new[k] = live[k].clone();
+    }
+    if now.remote == sent.remote && live["remoteAreaDeliverable"].is_string() {
+        new["remoteAreaDeliverable"] = live["remoteAreaDeliverable"].clone();
     }
     let old = live["items"].as_array().cloned().unwrap_or_default();
     let mut items = new["items"].as_array().cloned().unwrap_or_default();
@@ -267,11 +280,15 @@ pub fn again(live: &Value, mut new: Value, p: &Product, sent: &Numbers) -> (Valu
             let old: Vec<String> = old.iter().map(text).collect();
             item["searchTags"] = if now.tags == sent.tags { json!(old) } else { json!(super::merged(&old, &tags(p), &sent.tags, TAGS_MAX)) };
         }
-        // Not answered here: one named at Coupang stays.
+        let (name, was) = (key(now, item), key(sent, o));
+        // Not changed here since: what was set at Coupang stays.
+        let kept = [(true, ["parallelImported", "overseasPurchased", "pccNeeded"].as_slice()), (now.tax == sent.tax, &["taxType"]), (now.barcode(&name) == sent.barcode(&was), &["barcode", "emptyBarcode", "emptyBarcodeReason"])];
+        for k in kept.iter().filter(|k| k.0).flat_map(|k| k.1).filter(|k| !o[**k].is_null()) {
+            item[*k] = o[*k].clone();
+        }
         if o["certifications"].is_array() && p.body.certs.get("coupang").is_none_or(|c| c.kind.is_empty()) {
             item["certifications"] = o["certifications"].clone();
         }
-        let (name, was) = (key(now, item), key(sent, o));
         let id = text(&o["vendorItemId"]);
         for (same, what, keys) in [(now.whole(&name) == sent.whole(&was), "prices", ["salePrice", "originalPrice"].as_slice()), (now.stock(&name) == sent.stock(&was), "quantities", &["maximumBuyCount"])] {
             if !same && !id.is_empty() {

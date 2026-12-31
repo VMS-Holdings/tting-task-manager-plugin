@@ -23,6 +23,7 @@ function drawPanel() {
         h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); layer.submit?.() }, onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composing(e)) { e.preventDefault(); layer.submit?.() } } },
           h('div', { class: 'body' }, body), foot && h('footer', {}, foot))))
   }))
+  tellPlace()
 }
 async function closeLayer() {
   const layer = topLayer()

@@ -3,7 +3,7 @@ let STATE = null
 const UI = { tab: 'stores', view: 'list', form: null, open: null, ip: { state: 'wait' }, active: true, failed: null }
 const TABS = { stores: ['store', storesTab], register: ['package', registerTab], page: ['layout-template', pageTab], sell: ['chart-column', sellTab], add: ['plus', addTab] }
 /** What a screen reads when it opens. */
-const READS = { 'register.list': () => afterSaving(REG.p, loadProducts), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
+const READS = { 'register.list': () => afterSaving(REG.p, loadProducts).then(() => { lookAll() }), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
 /** Where files dropped on the window go. */
 const DROPS = {
   'register.edit': (items) => takePhotos(() => keepDropped(items)),
@@ -18,8 +18,17 @@ async function afterSaving(p, read) { try { await p?.saving() } finally { await 
 async function readMoney() { await Promise.all([loadOrders(), loadMoney()]) }
 
 const isAt = (at) => `${UI.tab}.${UI.view}` === at
+/** Where each screen is for the app's back and forward. What opens from a screen has it as its beginning. One store's keys, one product, one page and one feature go by id: `stores/keys-3`, `register/42/review`, `page/7`, `add/sell`. */
+const PLACES = {
+  stores: 'stores.list', 'stores/pick': 'stores.pick', 'stores/photos': 'stores.photos',
+  register: 'register.list', 'register/start': 'register.start', 'register/start/url': 'register.url', 'register/start/url/wall': 'register.wall', 'register/start/url/item': 'register.item',
+  'register/start/move': 'register.move', 'register/start/move/price': 'register.price', 'register/moved': 'register.moved',
+  page: 'page.list', 'page/new': 'page.new',
+  'sell/orders': 'sell.orders', 'sell/orders/buy': 'sell.buy', 'sell/ship': 'sell.ship', 'sell/profit': 'sell.profit', 'sell/items': 'sell.items', 'sell/ads': 'sell.ads',
+  add: 'add.list',
+}
 /** Views of one product or page, which are left when it is deleted. */
-const OF_ONE = { register: ['edit', 'review', 'result', 'swap'], page: ['edit', 'words'] }
+const OF_ONE = { register: ['edit', 'review', 'preview', 'result', 'swap'], page: ['edit', 'words'] }
 
 /** One line above a tab's body. `side` stands at its end. */
 const head = (title, { back = null, side = null } = {}) => h('div', { class: 'head' },
@@ -60,6 +69,54 @@ const nameOf = (el) => el.getAttribute('aria-label') ?? el.textContent
 const twins = (name) => [...document.querySelectorAll('#app button')].filter((b) => nameOf(b) === name)
 const SCROLLS = ['.body', '.paper', '.insp', '.side']
 
+// ---------- the place, for the way back and forward of the app ----------
+function placeOf() {
+  const { tab, view, form: f } = UI, none = !STATE.stores.length
+  if (view === 'form' && f) return f.fix ? `stores/keys-${f.fix.id}` : `stores/${none ? '' : 'pick/'}${f.market}`
+  if (tab === 'stores' && none) return 'stores'
+  if (tab === 'add' && view === 'offer' && OFFER) return `add/${OFFER.id}`
+  if (OF_ONE[tab]?.includes(view)) return [tab, (tab === 'page' ? PG.p : view === 'result' ? REG.res.p : REG.p).id || 'new', tab === 'register' && view !== 'edit' && (view === 'preview' ? 'review/preview' : view)].filter(Boolean).join('/')
+  return Object.keys(PLACES).find((k) => isAt(PLACES[k])) ?? tab
+}
+/** Where the app has led and this window has not gone yet. */
+let goal = null, leading = false
+/** Going there may first save or read something. What is drawn meanwhile is still the screen before. */
+const tellPlace = () => { if (STATE && !leading) markPlace(placeOf()) }
+async function follow() {
+  if (!STATE || leading) return
+  leading = true
+  try { while (goal != null) { const at = goal; goal = null; await goPlace(at) } } finally { leading = false }
+}
+onPlace((at) => { goal = at; follow().then(tellPlace) })
+/** The screens that show what was read or chosen on the way fall back to where that begins. */
+async function goPlace(at) {
+  const [tab, one, step, deep] = at.split('/'), id = Number(one)
+  if (!tabsNow().includes(tab)) return go('stores')
+  if (tab === 'stores') {
+    const store = STATE.stores.find((s) => one === 'keys-' + s.id), market = Object.keys(MARKETS).find((m) => at.endsWith('/' + m))
+    if (store || market) return openForm(store?.market ?? market, store)
+  }
+  if (tab === 'register' && (id || one === 'new')) {
+    const p = REG.p, same = !!p && !p.gone && (id ? p.id === id : p.begun)
+    if (same && { review: p.scope && p.scope === REG.scope, result: REG.res.p === p, swap: p.swap }[step]) return go(tab, deep ?? step)
+    if (same && !id) return go(tab, 'edit')
+    if (!await edit(id) && !REG.p?.dirty) go(tab)
+    return
+  }
+  if (tab === 'page' && id) {
+    if (PG.p?.id === id && !PG.p.gone) return go(tab, PG.p.kind === 'words' ? 'words' : 'edit')
+    if (!await openPage(id)) go(tab)
+    return
+  }
+  if (tab === 'add' && FEATURES[one]) return OFFER?.id === one ? go(tab, 'offer') : openOffer(one)
+  const view = PLACES[at]?.split('.')[1], g = REG.grab, m = MOVE, sent = m?.items.some((p) => p.res)
+  if (['url', 'wall', 'item'].includes(view)) { REG.grab ??= { url: '', text: '' }; return go(tab, view === 'wall' && !g?.why || view === 'item' && !g?.item ? 'url' : view) }
+  if (view === 'moved' || view === 'price' && sent) return go(tab, sent ? 'moved' : 'list')
+  if (view === 'move' || view === 'price') return !m || sent ? openMove() : go(tab, m.items.length && !m.going ? view : 'move')
+  if (view === 'new' && !PG.begin) startPage({})
+  go(tab, view === 'buy' && !SELL.buy.length ? 'orders' : view)
+}
+
 function draw() {
   if (composing) { late = true; return }
   const el = document.activeElement, at = el?.id || el?.dataset?.k, caret = el?.matches?.('input.t, textarea.t') ? [el.selectionStart, el.selectionEnd] : null
@@ -70,6 +127,7 @@ function draw() {
     h('nav', { class: 'side', 'aria-label': t('tab.label') }, tabsNow().map(sideTab)),
     h('main', { class: 'pane' }, TABS[UI.tab][1]()),
   ] : [h('main', { class: 'pane wait' }, UI.failed ? [h('p', {}, UI.failed), btn(t('common.retry'), start)] : spin())]))
+  tellPlace()
   if (was !== now) return
   SCROLLS.forEach((q, n) => { const box = document.querySelector(q); if (box) box.scrollTop = tops[n] })
   const again = at && (byId(at) ?? document.querySelector(`[data-k="${CSS.escape(at)}"]`)) || name && twins(name)[nth]
@@ -82,6 +140,7 @@ function draw() {
 async function load() {
   try {
     STATE = await call('state')
+    knowSeller(STATE.seller)
     UI.failed = null
   } catch (e) {
     UI.failed = errorText(e)
@@ -98,15 +157,18 @@ async function refresh() {
 /** What another window or the background check changed. A half-filled form is left alone. */
 async function reread() {
   if (!UI.active || !STATE) return
-  const now = () => JSON.stringify([STATE, SELL.data]), was = now()
+  const now = () => JSON.stringify([STATE, SELL.data, REG.list]), was = now()
   await load()
   const typing = document.activeElement?.matches('input.t, textarea, select')
   if (UI.tab === 'sell' && ['orders', 'ship'].includes(UI.view) && STATE.stores.length && !SELL.busy) await loadOrders().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'list' && REG.list) await loadProducts().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'edit') rereadShelf(REG.p)
   if (now() === was) return
   if (UI.view !== 'form' && !typing) draw()
 }
 async function start() {
   await load()
+  await follow()
   draw()
   refresh()
 }
@@ -137,6 +199,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files' && m.items?.length && STATE) (DROPS[`${UI.tab}.${UI.view}`] ?? (() => toast(t('common.no_drop'), 'info')))(m.items)
   if (m.kind === 'active') { UI.active = m.active !== false; refresh() }
+  placeFrom(m)
 })
 setInterval(reread, 10000)
 post({ kind: 'ready' })

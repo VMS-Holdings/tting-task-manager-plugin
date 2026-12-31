@@ -102,17 +102,25 @@ const segments = (label, value, options, onpick) => h('div', { class: 'segments'
   options.map(([v, text]) => h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => onpick(v) }, text)))
 
 // ---------- a window over the screen ----------
-/** Shows `view()` in a window. `again()` draws it anew, `shut()` closes it. */
+/** What draws each open window anew. */
+const WINDOWS = new Set()
+/** Shows `view()` in a window under `title()`. `again()` draws it anew, `shut()` closes it. */
 function popup(title, view, foot, w = 460) {
   const from = document.activeElement
-  const body = h('div', { class: 'popbody' }), feet = h('footer')
-  const shut = () => { scrim.remove(); removeEventListener('keydown', key, true); from?.isConnected && from.focus({ preventScroll: true }) }
+  const head = h('header'), body = h('div', { class: 'popbody' }), feet = h('footer')
+  const shut = () => { scrim.remove(); WINDOWS.delete(again); removeEventListener('keydown', key, true); from?.isConnected && from.focus({ preventScroll: true }) }
   const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut() } }
-  const again = () => { body.replaceChildren(...[view()].flat().filter(Boolean)); feet.replaceChildren(...foot()) }
-  const box = h('div', { class: 'pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: `max-width:${w}px` }, h('header', {}, h('h2', {}, title), icoBtn('x', t('common.close'), shut)), body, feet)
+  const again = () => {
+    box.setAttribute('aria-label', title())
+    head.replaceChildren(h('h2', {}, title()), icoBtn('x', t('common.close'), shut))
+    body.replaceChildren(...[view()].flat().filter(Boolean))
+    feet.replaceChildren(...foot())
+  }
+  const box = h('div', { class: 'pop', role: 'dialog', 'aria-modal': 'true', style: `max-width:${w}px` }, head, body, feet)
   const scrim = h('div', { class: 'scrim', onpointerdown: (e) => { if (e.target === e.currentTarget) shut() } }, box)
   addEventListener('keydown', key, true)
   again()
+  WINDOWS.add(again)
   byId('app').append(scrim)
   feet.querySelector('button')?.focus()
   return { again, shut }

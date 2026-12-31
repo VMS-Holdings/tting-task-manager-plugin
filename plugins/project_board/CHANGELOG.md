@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Write a goal, a target date and who is taking part, and AI splits it into tasks with an order, owners, days and checklists. The plugin places the dates around your rest days. You correct the draft in place or by saying what to change, and nothing is created until you start it.

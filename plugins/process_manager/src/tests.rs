@@ -149,6 +149,32 @@ fn paths_are_taken_as_people_paste_them() {
     assert_eq!((p("a/b"), p("~you/a"), p(""), p("C:a")), (None, None, None, None));
 }
 
+/// The app counts what a plugin asks after it answered `tick` as use, and does not update a plugin in use.
+#[test]
+fn the_past_is_written_before_tick_is_answered() {
+    let app = App::test();
+    let at = Arc::new(AtomicU64::new(T));
+    let (clock, reads) = (at.clone(), Arc::new(AtomicU64::new(0)));
+    let asked = reads.clone();
+    *lock(&app.host.stand_in) = Some(Arc::new(move |_, _| {
+        asked.fetch_add(1, Ordering::Relaxed);
+        let at = clock.load(Ordering::Relaxed);
+        Ok(json!({ "at": at, "machine": { "os": "macOS", "cores": [50.0], "mem_total": 16 * GB, "mem_used": 8 * GB }, "items": [item(10, 1, "busy", at - T, false)] }))
+    }));
+    let rows = |after_ms: u64| {
+        at.fetch_add(after_ms, Ordering::Relaxed);
+        app.handle("tick", &json!({})).unwrap();
+        crate::db::count(&app.db().unwrap(), "SELECT count(*) FROM samples", []).unwrap()
+    };
+    // The first look has nothing to compare with, and one 5 seconds later is too soon.
+    assert_eq!([rows(0), rows(5_000), rows(55_000), rows(60_000)], [0, 0, 1, 2]);
+    // The computer slept: no row, and the next minute has one again.
+    assert_eq!([rows(3_600_000), rows(60_000)], [2, 3]);
+    assert_eq!(reads.load(Ordering::Relaxed), 6);
+    let v = app.handle("activate", &json!({ "host": { "data_dir": std::env::temp_dir(), "db_path": app.env().db } })).unwrap();
+    assert_eq!(v["tick"], true);
+}
+
 #[test]
 fn the_past_is_kept_averaged_and_deleted() {
     let app = App::test();

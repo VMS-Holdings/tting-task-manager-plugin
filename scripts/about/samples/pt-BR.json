@@ -307,5 +307,70 @@
   "ask": "Gostei da página de agendamento. Quanto custa por mês?",
   "draft": "Agradeço por olhar. Custa R$ 99 por mês e o primeiro mês é grátis. Posso mostrar a página em dez minutos nesta semana?",
   "hand": "Quero conversar por telefone para saber se funciona com o programa que usamos hoje."
+ },
+ "seller_manager": {
+  "stores": [
+   "Kongsae Casa",
+   "Kongsae Madeira"
+  ],
+  "suppliers": [
+   "Oficina Luar",
+   "Atacado Riacho"
+  ],
+  "place": "Depósito Kongsae",
+  "origin": "Coreia",
+  "goods": [
+   [
+    "Cesto de roupa em corda de algodão",
+    "Marfim"
+   ],
+   [
+    "Potes de vidro, kit com 3",
+    ""
+   ],
+   [
+    "Avental de linho",
+    "Sálvia"
+   ],
+   [
+    "Vaso de cerâmica",
+    "Branco"
+   ],
+   [
+    "Tábua de corte de bambu",
+    "Média"
+   ],
+   [
+    "Gancho de parede de madeira",
+    ""
+   ],
+   [
+    "Bandeja redonda de madeira",
+    ""
+   ],
+   [
+    "Porta-lenços de madeira",
+    ""
+   ]
+  ],
+  "buyers": [
+   "Jiwoo",
+   "Orin",
+   "Haneul",
+   "Daon",
+   "Garam",
+   "Ideun",
+   "Eunbyul"
+  ],
+  "paths": [
+   "Casa > Organização > Porta-lenços",
+   "Decoração > Organizadores > Porta-lenços"
+  ],
+  "moved": [
+   "Cozinha > Utensílios > Tábuas de corte",
+   "Decoração > Organizadores > Ganchos",
+   "Cozinha > Mesa posta > Bandejas"
+  ],
+  "desc": "Porta-lenços de madeira maciça. Deslize a base para repor os lenços."
  }
 }

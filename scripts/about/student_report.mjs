@@ -36,7 +36,11 @@ async function readSample(p, lang) {
 }
 
 const toTop = (locator) => locator.evaluate((e) => { e.style.scrollMarginTop = '16px'; e.scrollIntoView({ block: 'start' }) })
-const answerTo = (page, method) => page.waitForResponse((r) => r.url().endsWith('/rpc') && r.request().postDataJSON().method === method)
+/** Waits for the answers to these methods, in this order. One wait for them all: between two waits an answer would go unseen. */
+const answersTo = (page, ...methods) => page.waitForResponse((r) => {
+  if (r.url().endsWith('/rpc') && r.request().postDataJSON().method === methods[0]) methods.shift()
+  return !methods.length
+})
 
 export async function shoot(b, p, s, lang, out) {
   const [draft, done, read] = [await reportOf(p, 'draft'), await reportOf(p, 'done'), await readSample(p, lang)]
@@ -59,8 +63,7 @@ export async function shoot(b, p, s, lang, out) {
   const check = async (f, page) => {
     await files(f, page)
     // The table shows before the AI has answered, and is read again with what it said.
-    const matched = answerTo(page, 'import.ai').then(() => answerTo(page, 'import.read'))
-    await Promise.all([matched, f.locator('#i-sample').click()])
+    await Promise.all([answersTo(page, 'import.ai', 'import.read'), f.locator('#i-sample').click()])
     await f.locator('#i-save').waitFor()
   }
   await take(b, p.base, lang, out, [

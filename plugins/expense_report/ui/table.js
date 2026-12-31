@@ -395,6 +395,12 @@ const { openTable } = (() => {
       w.draw()
       byId('table-save')?.focus()
     }
+    function again() {
+      if (saving) return
+      step = 1
+      w.draw()
+      check(0)
+    }
     async function save() {
       if (saving) return
       saving = true
@@ -404,8 +410,8 @@ const { openTable } = (() => {
       try { done = await call('table.save', { to, rows: result.sent.map((r) => Object.fromEntries(names.map((c) => [c.name, r.v[c.key] ?? '']))) }) } catch (e) { sayError(e) }
       saving = false
       if (!done) return w.draw()
-      w.close()
       U.tab = to === 'cards' ? 'lines' : 'expenses'
+      w.close()
       await load()
       say([t('table.added', { n: done.added }), done.known > 0 && t('table.skipped', { n: done.known }), done.changed > 0 && t('table.changed', { n: done.changed }), done.trashed > 0 && t('table.trashed', { n: done.trashed })].filter(Boolean).join(' '), { ms: 6000 })
     }
@@ -448,14 +454,15 @@ const { openTable } = (() => {
     }
 
     clear()
+    U.sheet = { to, at: () => `import/${to}${step === 2 ? '/2' : ''}`, go: (n) => (n === '2' ? step === 1 && next() : step === 2 && again()) }
     const w = openWindow({
       id: 'window-table', full: true,
       leave: async () => saving ? false : !lines().length || confirmAsk(t('table.leave_ask'), t('table.leave_body'), t('table.leave'), true),
-      closed: () => { clearTimeout(timer); turn++; checking++ },
-      draw: () => ({
+      closed: () => { clearTimeout(timer); turn++; checking++; U.sheet = null; markHere() },
+      draw: () => (markHere(), {
         title: t('table.title'),
         side: [steps(), step === 1 ? btn([t('table.next'), svg('right', 15)], next, 'fill', { id: 'table-next', disabled: true })
-          : h('div', { class: 't-end' }, btn([svg('left', 15), t('table.back')], () => { step = 1; w.draw(); check(0) }, '', { id: 'table-back', disabled: saving }), btn([saving && spin(), t(result.count > (result.known ?? 0) ? 'table.save_n' : 'table.save', { n: result.count - (result.known ?? 0) })], save, 'fill', { id: 'table-save', disabled: saving }))],
+          : h('div', { class: 't-end' }, btn([svg('left', 15), t('table.back')], again, '', { id: 'table-back', disabled: saving }), btn([saving && spin(), t(result.count > (result.known ?? 0) ? 'table.save_n' : 'table.save', { n: result.count - (result.known ?? 0) })], save, 'fill', { id: 'table-save', disabled: saving }))],
         body: step === 1 ? first() : second(),
       }),
     })

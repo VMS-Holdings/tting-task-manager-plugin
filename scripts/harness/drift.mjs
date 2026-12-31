@@ -1,8 +1,8 @@
-// `drift`: how far the files every plugin has in common have moved away from the ones in kit/. `sync` puts the screen's one back.
+// `drift`: how far the files every plugin has in common have moved away from the ones in kit/. `sync` puts the screen's ones back.
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, readJson } from '../lib.mjs'
-import { KIT_CORE } from './static.mjs'
+import { KIT_CORE, KIT_PLACE } from './static.mjs'
 
 /** The file in a plugin, and the one in the kit. */
 const COMMON = [['ui/core.js', KIT_CORE], ...['rpc', 'host', 'text', 'mcp', 'db'].map((n) => [`src/${n}.rs`, join(ROOT, 'kit/rust/src', `${n}.rs`)])]
@@ -46,15 +46,20 @@ export function drift(ids, log = console.log) {
   return 0
 }
 
-export function sync(ids) {
+/** `place.js` goes to every plugin whose page asks for it, `core.js` only to the ones that keep the contract: the others have their own. */
+export function sync(ids, { pluginsDir = join(ROOT, 'plugins'), log = console.log } = {}) {
   let failed = 0
   for (const id of ids) {
-    const m = readJson(join(ROOT, 'plugins', id, 'plugin.json'))
-    const to = join(ROOT, 'plugins', id, 'ui/core.js')
-    if (!m.harness || !m.ui) { failed++; console.log(`${id}: left alone. Only a plugin with "harness": 1 and a screen uses kit/ui/core.js as it is`); continue }
-    const same = existsSync(to) && readFileSync(to, 'utf8') === readFileSync(KIT_CORE, 'utf8')
-    if (!same) copyFileSync(KIT_CORE, to)
-    console.log(`${id}: ui/core.js ${same ? 'is the one of the kit' : 'copied from the kit'}`)
+    const dir = join(pluginsDir, id)
+    const m = readJson(join(dir, 'plugin.json'))
+    const files = m.ui ? [...(m.harness ? [['core.js', KIT_CORE]] : []), ...(readFileSync(join(dir, m.ui), 'utf8').includes('"place.js"') ? [['place.js', KIT_PLACE]] : [])] : []
+    if (!files.length) { failed++; log(`${id}: left alone. Only a plugin with "harness": 1 and a screen uses kit/ui/core.js as it is, and its page has no place.js`); continue }
+    for (const [name, from] of files) {
+      const to = join(dir, 'ui', name)
+      const same = existsSync(to) && readFileSync(to, 'utf8') === readFileSync(from, 'utf8')
+      if (!same) copyFileSync(from, to)
+      log(`${id}: ui/${name} ${same ? 'is the one of the kit' : 'copied from the kit'}`)
+    }
   }
   return failed ? 1 : 0
 }

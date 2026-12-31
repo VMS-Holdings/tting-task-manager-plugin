@@ -25,6 +25,7 @@ function draw() {
     drawing = false
     const had = document.activeElement
     failed.clear()
+    unread = false
     onDrop(null)
     const none = !S.vessels.length && !['fleet', 'reports'].includes(U.at.tab)
     kids(byId('app'), [
@@ -39,6 +40,7 @@ function draw() {
     focusTop()
     // What was pressed may be gone: the keyboard goes on from the same window or screen.
     if (had !== document.body && !had?.isConnected) (byId('windows').lastElementChild?.querySelector('.dialog') ?? byId('view'))?.focus({ preventScroll: true })
+    tellPlace()
   })
 }
 /** A window that has just come up, or whose fields have just been read, gets the focus in its first field. */
@@ -65,6 +67,66 @@ async function clearSample() {
   if (await commit('sample.clear', {}, 'sample')) go('status')
 }
 
+// ---------- the place in the app's history ----------
+const asideName = (p) => (p.kind === 'job' ? `job-${p.id}` : p.kind === 'part' ? `part-${p.show ?? 'part'}` : p.kind === 'month' ? `month-${p.vessel}-${p.month}` : p.kind)
+const asideNames = (p) => (p ? [...asideNames(p.back), asideName(p)] : [])
+/** The screen, what is chosen on it, and what is open at the side with what it was opened from. What a screen chooses by itself has no name. */
+function placeOf() {
+  const { tab, sub, id, state, part, meter } = U.at, on = []
+  if (tab === 'vessel' && ['jobs', 'parts'].includes(sub)) on.push(state ?? 'overdue')
+  if (tab === 'vessel' && sub === 'parts' && ask('parts.tree', { vessel: id })?.rows.some((r) => r.id === part)) on.push(part)
+  if (tab === 'vessel' && sub === 'hours' && ask('hours.list', { vessel: id })?.rows.slice(1).some((r) => r.component === meter)) on.push(meter)
+  if (tab === 'fleet' && sub === 'parts' && U.tree?.key === 'fleet' && part === U.tree.on && part !== U.opens) on.push(part)
+  return [...(tab === 'vessel' ? ['vessels', id] : [tab]), ...(sub ? [sub] : []), ...on, ...asideNames(U.panel)].join('/')
+}
+/** What the AI answered, by place: going back shows it again and does not ask again. */
+const answers = new Map()
+/** Ways of the app still being gone, one after the other, and the place it opened with before the state is read. */
+let leads = 0, way = Promise.resolve(), opened = null
+/** A screen on the way, or one still waiting for what it shows, is no place yet. */
+function tellPlace() {
+  if (leads || unread) return
+  const at = placeOf()
+  if (['order', 'summary'].includes(U.panel?.kind)) answers.set(at, U.panel)
+  markPlace(at)
+}
+const isThere = (method, id) => call(method, { id }).then(() => true, () => false)
+/** Opens what `at` names, as far as it is still there. */
+async function goPlace(at) {
+  const names = at.split('/'), n = names.findIndex((x) => /^((job|part|month)-|(order|summary)$)/.test(x)), side = n < 0 ? names.length : n
+  const [tab, a, b, c, d] = names.slice(0, side), ship = tab === 'vessels' && vesselOf(Number(a)), same = (x) => x && U.at
+  U.stay = null
+  if (ship) {
+    const part = b === 'parts' && d && (await isThere('part.get', Number(d))) ? Number(d) : null, meter = Number(c) || undefined
+    if (b === 'hours' && meter !== U.at.meter) U.reading = null
+    go('vessel', { ...same(U.at.tab === 'vessel' && U.at.id === ship.id), id: ship.id, sub: SUBS.vessel.includes(b) ? b : 'jobs', ...(VESSEL_STATES.includes(c) && { state: c }), ...(b === 'parts' && { part }), ...(b === 'hours' && { meter }) })
+    if (d && !part) return openAside(null)
+  } else if (tab === 'vessels') { go('vessels'); return openAside(null) }
+  else if (SUBS[tab]?.includes(a) && tab !== 'vessel') go(tab, { ...same(U.at.tab === tab), sub: a, ...(tab === 'fleet' && { part: Number(b) || U.at.part }), ...(tab === 'fleet' && a === 'parts' && !b && { part: null }) })
+  else go('status', { sub: 'now' })
+  let p = null
+  for (let i = side; i < names.length; i++) {
+    const [kind, x, y] = names[i].split('-'), was = answers.get(names.slice(0, i + 1).join('/'))
+    if (was) p = was
+    else if (kind === 'job' && (await isThere('job.get', Number(x)))) p = { kind, id: Number(x), back: p }
+    else if (kind === 'part' && U.at.part && PART_SIDES.includes(x)) p = { kind, id: U.at.part, show: x }
+    else if (kind === 'month' && vesselOf(Number(x)) && Number(y) >= 1 && Number(y) <= 12) p = { kind, vessel: Number(x), month: Number(y) }
+    else break
+  }
+  openAside(p)
+}
+const openAside = (p) => { U.panel = p; draw() }
+function lead(at) {
+  leads++
+  way = way.then(async () => {
+    if (U.menu) shutMenu()
+    // Windows close first, as with Esc. One with something typed in it asks, and may stay.
+    for (let n = U.windows.length; n; n = U.windows.length) { await closeTop(); if (U.windows.length >= n) return }
+    if (placeOf() !== at) await goPlace(at)
+  }).catch(sayError).then(() => { leads--; draw() })
+}
+onPlace((at) => { if (S) lead(at); else opened = at })
+
 // ---------- the state ----------
 let turn = 0
 async function load() {
@@ -76,7 +138,7 @@ async function load() {
     return
   }
   if (mine !== turn) return
-  if (!S && s.view?.at) Object.assign(U, { at: s.view.at, filters: s.view.filters ?? {} })
+  if (!S && s.view?.at) Object.assign(U, { at: opened == null ? s.view.at : U.at, filters: s.view.filters ?? {} })
   if (!['status', 'jobs', 'vessels', 'vessel', 'fleet', 'reports'].includes(U.at.tab)) U.at = { tab: 'status' }
   if (U.at.tab === 'vessel' && !s.vessels.some((v) => v.id === U.at.id)) U.at = { tab: 'vessels' }
   if (SUBS[U.at.tab] && !SUBS[U.at.tab].includes(U.at.sub)) U.at.sub = SUBS[U.at.tab][0]
@@ -87,7 +149,9 @@ async function load() {
   }
   for (const [k, v] of kept) if (!v.asking && v.rev < s.rev - 1) kept.delete(k)
   if (S) forgetFolds(S, s)
+  if (S?.sample && !s.sample) answers.clear()
   S = s
+  if (opened != null) { lead(opened); opened = null }
   draw()
 }
 /** What the assistant changes, and midnight, show up by themselves. A window keeps what is written in it: saving finds what changed. */
@@ -161,5 +225,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
   if (m.kind === 'files') takeFiles(m.items ?? [])
+  placeFrom(m)
 })
 post({ kind: 'ready' })

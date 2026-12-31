@@ -127,9 +127,14 @@ SCREENS.crew = (() => {
   function openNew() {
     const draft = { name: '', dept: 'deck' }, a = { rank: '', start: BOOT.today, end: null, watch: false, may_vary: false, note: '' }
     const first = JSON.stringify([draft, a])
-    const name = nameField(draft, null)
-    const dept = deptField(draft.dept, (v) => { draft.dept = v })
-    const fields = assignmentFields(a, { ondept: (d) => { draft.dept = dept.control.value = d } })
+    let name, dept, fields
+    function form() {
+      name = nameField(draft, null)
+      dept = deptField(draft.dept, (v) => { draft.dept = v })
+      fields = assignmentFields(a, { ondept: (d) => { draft.dept = dept.control.value = d } })
+      const [rank, dates, watch] = fields.nodes
+      return h('form', { class: 'crew-form', onsubmit: (e) => { e.preventDefault(); save() } }, name, rank, dept, dates, watch, h('button', { hidden: true }))
+    }
     const save = () => Form.once('crew-save', async () => {
       const okName = name.wrong(draft.name.trim() ? '' : t('error.name'))
       if (!fields.check([]) || !okName) return layer.box.querySelector('[aria-invalid]')?.focus()
@@ -145,10 +150,8 @@ SCREENS.crew = (() => {
       await go('sheet', { crew_id: out.id, tab: 'schedule' })
       if (out.same_name) say(t('crew.same_name'))
     })
-    const [rank, dates, watch] = fields.nodes
-    const layer = openDrawer({ id: 'crew-panel', title: t('crew.new'), leave: () => JSON.stringify([draft, a]) === first || Form.mayDrop(),
-      body: h('form', { class: 'crew-form', onsubmit: (e) => { e.preventDefault(); save() } }, name, rank, dept, dates, watch, h('button', { hidden: true })),
-      foot: [btn(t('common.cancel'), () => layer.close()), btn(t('common.save'), save, 'accent', { id: 'crew-save' })] })
+    const layer = openDrawer({ id: 'crew-panel', title: () => t('crew.new'), leave: () => JSON.stringify([draft, a]) === first || Form.mayDrop(), body: form,
+      foot: () => [btn(t('common.cancel'), () => layer.close()), btn(t('common.save'), save, 'accent', { id: 'crew-save' })] })
     Form.returnTo(layer, () => byId('crew-add'))
     name.control.focus()
   }
@@ -158,7 +161,7 @@ SCREENS.crew = (() => {
     let p
     try { p = await call('crew', { id }) } catch (e) { sayError(e); return reload() }
     let draft, form = null, clash = null
-    const layer = openDrawer({ id: 'crew-panel', title: p.name, body: [], leave: () => !dirty() || Form.mayDrop() })
+    const layer = openDrawer({ id: 'crew-panel', title: p.name, body: [], again: () => { if (form) form.fields = fieldsOf(); paint() }, leave: () => !dirty() || Form.mayDrop() })
     Form.returnTo(layer, () => document.querySelector(`#crew-list [data-crew="${id}"] .who-link`) ?? byId('crew-add'))
     let read = BOOT.rev
     /** What changed elsewhere, while nothing is being changed here. */
@@ -179,10 +182,11 @@ SCREENS.crew = (() => {
     const dirty = () => draft.name !== p.name || draft.dept !== p.dept || (!!form && JSON.stringify(form.a) !== form.first)
     const fresh = () => { draft = { name: p.name, dept: p.dept } }
 
+    const fieldsOf = () => assignmentFields(form.a, { whole: true, ondept: (d) => { if (form.latest) draft.dept = parts.dept.control.value = d } })
     function edit(a) {
       const latest = !p.assignments.some((o) => o.id !== a.id && o.start > (a.start ?? BOOT.today))
-      form = { a: { ...a }, first: JSON.stringify(a) }
-      form.fields = assignmentFields(form.a, { whole: true, ondept: (d) => { if (latest) draft.dept = parts.dept.control.value = d } })
+      form = { a: { ...a }, first: JSON.stringify(a), latest }
+      form.fields = fieldsOf()
       paint()
       layer.box.querySelector('.crew-edit select')?.focus()
     }
@@ -201,7 +205,7 @@ SCREENS.crew = (() => {
       parts.name = nameField(draft, id)
       parts.dept = deptField(draft.dept, (v) => { draft.dept = v })
       const jobs = [...p.assignments].sort((a, b) => b.start.localeCompare(a.start))
-      layer.body(clash, h('form', { class: 'crew-form', onsubmit: (e) => { e.preventDefault(); save() } }, h('div', { class: 'crew-who' }, parts.name, parts.dept),
+      layer.body(clash?.(), h('form', { class: 'crew-form', onsubmit: (e) => { e.preventDefault(); save() } }, h('div', { class: 'crew-who' }, parts.name, parts.dept),
         h('div', { class: 'row' }, btn([svg('clock', 14), t('crew.to_sheet')], () => leaveTo('day'), 'small'), btn([svg('book', 14), t('crew.to_schedule')], () => leaveTo('schedule'), 'small', { disabled: !p.assignments.length })),
         h('div', { class: 'row crew-head' }, h('h3', {}, t('crew.assignments')), h('span', { class: 'gap' }), !form && btn([svg('plus', 14), t('crew.add_assignment')], start, 'small quiet', { id: 'assignment-add' })),
         form && !form.a.id && h('ul', {}, editor()), jobs.length ? h('ul', { class: 'crew-jobs' }, jobs.map(card)) : !form && h('p', { class: 'hint' }, t('sheet.no_assignment_body')), h('button', { hidden: true })))
@@ -215,7 +219,7 @@ SCREENS.crew = (() => {
     async function again() { p = await call('crew', { id }); clash = null }
     /** What was pressed goes on with the numbers of now, and what the person wrote. */
     const conflict = () => {
-      clash = Form.clash(() => Form.once('crew-save', async () => { await again(); form = null; fresh(); paint() }),
+      clash = () => Form.clash(() => Form.once('crew-save', async () => { await again(); form = null; fresh(); paint() }),
         () => Form.once('crew-mine', async () => {
           await again()
           const now = form?.a.id && p.assignments.find((a) => a.id === form.a.id)

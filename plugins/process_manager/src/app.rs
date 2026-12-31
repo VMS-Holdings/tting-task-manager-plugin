@@ -1,7 +1,7 @@
 //! The running plugin: what every section can reach, and which section answers a call.
 use crate::db;
 use crate::host::Host;
-use crate::look::{self, Seen};
+use crate::look::{self, Seen, Snapshot};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock};
 use crate::text::Texts;
 use crate::{app_env, history, tools};
@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex, Once};
+use std::sync::{Arc, Mutex, Once};
 use std::thread;
 use std::time::Duration;
 
@@ -28,15 +28,16 @@ pub struct App {
     pub seen: Mutex<Option<Arc<Seen>>>,
     /// CPU times milliseconds, and milliseconds, since the past was last written.
     pub cpu: Mutex<(f64, f64)>,
+    /// What the next row of the past compares with.
+    pub minute: Mutex<Option<Snapshot>>,
     recorder: Once,
-    settings: (Mutex<()>, Condvar),
 }
 
 const METHODS: [&str; 7] = ["base.meta", "processes.list", "processes.detail", "ports.list", "files.users", "history.line", "history.at"];
 
 impl App {
     fn with(host: Host, env: Env) -> Arc<Self> {
-        Arc::new(App { host, env: Mutex::new(env), seen: Mutex::default(), cpu: Mutex::default(), recorder: Once::new(), settings: Default::default() })
+        Arc::new(App { host, env: Mutex::new(env), seen: Mutex::default(), cpu: Mutex::default(), minute: Mutex::default(), recorder: Once::new() })
     }
 
     /// For the MCP server: the same data, no app to ask.
@@ -89,11 +90,6 @@ impl App {
         }
     }
 
-    /// Waits, but not past a change of the settings.
-    pub fn nap(&self, time: Duration) {
-        let _ = self.settings.1.wait_timeout(lock(&self.settings.0), time);
-    }
-
     fn meta(&self) -> Rpc {
         let refresh: u64 = self.setting("refresh").and_then(|s| s.parse().ok()).unwrap_or(2);
         Ok(json!({ "refresh": refresh, "days": self.keep_days() }))
@@ -109,8 +105,8 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map(PathBuf::from).unwrap_or_else(crate::plugin_dir));
         }
         self.share();
-        self.recorder.call_once(|| history::start(self.clone()));
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        self.recorder.call_once(|| history::soon(self.clone(), history::FIRST_READ));
+        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
@@ -131,12 +127,16 @@ impl App {
         match method {
             "activate" => self.activate(&p["host"]),
             "call" => self.call(p["method"].as_str().unwrap_or_default(), &p["args"]),
+            "tick" => {
+                history::record(self);
+                Ok(Value::Null)
+            }
             "tool" => tools::call(self, name, &p["args"], p.get("stamp"), false),
             "tool_card" => tools::card(self, name, &p["args"], p["lang"].as_str().unwrap_or("en")),
             "config_changed" => {
                 lock(&self.env).config = p["config"].clone();
                 self.share();
-                self.settings.1.notify_all();
+                history::soon(self.clone(), Duration::ZERO);
                 Ok(Value::Null)
             }
             "lang_changed" => {

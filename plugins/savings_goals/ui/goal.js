@@ -140,7 +140,7 @@ async function openGoal(id, at) {
 
   let gone = false
   const me = openPanel({
-    title: g.name,
+    title: g.name, goal: id,
     body: [lost, top, giving, acts, pausing, h('hr'), goalBoxes(f, f.memo, line), order, recBox, ending], save: { id: 'goal-save', text: 'goal.save' }, enter: true,
     first: at && f[at], dirty: () => SAVED.some(touched), ready: () => !gone, leave: ask.drop,
     refresh() {

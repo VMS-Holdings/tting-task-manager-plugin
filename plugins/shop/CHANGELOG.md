@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.2.0
 
 - The app's AI can now do what the screens do: register suppliers, put products in the pool, change options and stock, list products, change prices, pause sales, join orders, order from suppliers, send tracking numbers, answer inquiries and look after buyers.

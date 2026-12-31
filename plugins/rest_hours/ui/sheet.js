@@ -20,6 +20,10 @@ function keepStop(node, redraw) {
 SCREENS.sheet = (() => {
   let d = null, only = null, sub = 'day', crewId = null, date = null
   let turn = 0
+  /** The day another screen opened, when it is not today. Going from day to day in the calendar leaves it. */
+  let opened = null
+  /** The month on paper is over the page. */
+  let onPaper = false
   /** Painted, and the server has not counted it yet: the old hatching would be wrong. */
   let waiting = false
   /** Days being picked, or null. `anchor` is where a range starts. */
@@ -33,12 +37,23 @@ SCREENS.sheet = (() => {
     const had = crewId
     crewId = args.crew_id ?? (crewOf(crewId) ? crewId : null) ?? (BOOT.crew.find((c) => c.on) ?? BOOT.crew[0])?.id ?? null
     date = args.date ?? date ?? BOOT.today
+    if (args.date) opened = date === BOOT.today ? null : date
     sub = args.tab ?? sub
+    onPaper = !!args.record
     only = null
     if (had !== crewId) picking = null
     parts = pane = null
     if (crewId == null) { d = null; return draw() }
     await read()
+    if (onPaper) await paper()
+  }
+  /** Where the person is in here, and what opens it again. A day that is open already stays the one the calendar went to. */
+  const at = () => crewId == null ? [] : [crewId, sub, sub === 'day' && opened, onPaper && 'record'].filter(Boolean)
+  function args([id, tab, ...rest]) {
+    if (!id) return {}
+    const day = rest.find((x) => /^\d{4}-\d\d-\d\d$/.test(x)) ?? null
+    const same = Number(id) === crewId && day === opened
+    return { crew_id: Number(id), tab: ['schedule', 'recent'].includes(tab) ? tab : 'day', record: rest.includes('record'), ...(!same && tab === 'day' && { date: day ?? BOOT?.today }) }
   }
   /** What changed elsewhere, where the person is. */
   async function refresh() {
@@ -47,6 +62,7 @@ SCREENS.sheet = (() => {
     await read()
     pane?.el.refresh?.()
   }
+  const again = () => pane?.el.again?.()
   /** Read again with what is painted and not saved yet. An answer that a newer paint has passed is thrown away. */
   async function read() {
     const mine = ++turn
@@ -57,6 +73,7 @@ SCREENS.sheet = (() => {
     date = d.date
     only = only && (d.day.issues.find((i) => i.kind === only.kind && i.from === only.from) ?? null)
     draw()
+    if (ROUTE.name === 'sheet') tellPlace()
   }
   async function saved(id, out) {
     if (id !== crewId || !d) return
@@ -97,7 +114,12 @@ SCREENS.sheet = (() => {
     const tab = (id) => h('button', { type: 'button', role: 'tab', id: `sub-${id}`, 'aria-selected': String(sub === id), tabindex: sub === id ? null : '-1', onclick: () => sub !== id && show(id) }, t(`sheet.sub_${id}`))
     return [who(), d.assignment && h('div', { class: 'seg', role: 'tablist', 'aria-label': t('sheet.title') }, tabs.map(tab)), h('span', { class: 'gap' }),
       d.missing.n > 0 && h('button', { class: 'pill red', id: 'missing', type: 'button', onclick: () => move(d.missing.first) }, t('sheet.missing', { n: d.missing.n })), Saver.badge(crewId),
-      d.assignment && btn([svg('book', 15), t('sheet.record')], async () => { if (await Saver.save(crewId)) openRecord(crewId, d.month) }, 'small', { id: 'record-open' })]
+      d.assignment && btn([svg('book', 15), t('sheet.record')], async () => { if (await Saver.save(crewId)) paper() }, 'small', { id: 'record-open' })]
+  }
+  function paper() {
+    onPaper = !!d.assignment
+    tellPlace()
+    if (onPaper) return openRecord(crewId, d.month, () => { onPaper = false; tellPlace() })
   }
   const fact = (name, value) => h('div', {}, h('span', { class: 'hint' }, name), h('div', {}, value))
   function facts() {
@@ -274,6 +296,7 @@ SCREENS.sheet = (() => {
     const choose = (value, label) => h('label', { class: 'tick' }, h('input', { type: 'radio', name: 'fill-mode', id: `fill-${value}`, checked: mode === value, onchange: () => { mode = value; drawHours(); look() } }), label)
     function drawHours() {
       hours.hidden = mode === 'rest_all'
+      hours.replaceChildren(rows, btn([svg('plus', 14), t('bar.add_span')], () => { spans.push([null, null]); drawHours(); look(); rows.lastChild.querySelector('input').focus() }, 'small quiet', { id: 'fill-add-span' }))
       rows.replaceChildren(...spans.map((s, i) => {
         const bad = h('span', { class: 'bad', role: 'alert' }), next = h('span', { class: 'hint num' })
         const tell = () => {
@@ -339,10 +362,9 @@ SCREENS.sheet = (() => {
       ok.busy = busy
       ok.disabled = busy || !ready()
     }
-    hours.append(rows, btn([svg('plus', 14), t('bar.add_span')], () => { spans.push([null, null]); drawHours(); look(); rows.lastChild.querySelector('input').focus() }, 'small quiet', { id: 'fill-add-span' }))
-    const layer = openModal({ id: 'fill', wide: true, title: t(work ? 'fill.title_work' : 'fill.title_rest', { n: dates.length }), leave: () => !typed() || Form.mayDrop(), body: [
+    const layer = openModal({ id: 'fill', wide: true, title: () => t(work ? 'fill.title_work' : 'fill.title_rest', { n: dates.length }), leave: () => !typed() || Form.mayDrop(), again: () => { sent = ok.busy = null; drawHours(); look() }, body: () => [
       h('div', { class: 'row', role: 'radiogroup', 'aria-label': t('log.mode') }, work ? [choose('replace', t('fill.replace')), choose('add', t('fill.add'))] : [choose('rest_all', t('fill.all_day')), choose('rest', t('fill.part'))]),
-      hours, list], foot: [more, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), ok] })
+      hours, list], foot: () => [more, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), ok] })
     drawHours()
     drawList()
     foot()
@@ -397,5 +419,5 @@ SCREENS.sheet = (() => {
     fill(parts.why, causeBox(crewId, d.day, { onsaved: () => reload() }))
     drawBar()
   }
-  return { open, refresh, draw, leave, saved }
+  return { open, refresh, again, draw, leave, saved, at, args }
 })()

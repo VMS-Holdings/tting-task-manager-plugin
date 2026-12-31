@@ -14,11 +14,12 @@ function openAdd({ kind = 'auto', way = 'paste', row = null, text = null } = {})
   PASTE.later = false
   const me = ADD = { kind, way, id: row?.id ?? null, v: blankEntry(kind, row), touched: false, busy: false, shown: null, wants: '', hint: null, orders: [], left: {}, bad: null }
   const win = openDialog({
-    title: t(me.id ? `add.edit_${kind}` : 'add.title'), width: 720,
+    title: () => t(me.id ? `add.edit_${kind}` : 'add.title'), width: 720,
     dirty: () => me.way === 'write' ? me.touched : PASTE.stage === 'check' && PASTE.touched,
     enter: () => me.way === 'write' ? saveEntry() : PASTE.stage === 'check' ? (PASTE.open >= 0 ? openCheck(-1) : saveCheck()) : PASTE.stage !== 'reading' && readPasted(),
     closed: () => { ADD = null; if (PASTE.stage !== 'reading') PASTE.stage = 'text'; drawLater() },
     draw: (redraw, close) => { Object.assign(me, { redraw, close }); return me.way === 'write' ? drawWrite() : drawPaste() },
+    again: () => { win.box.dataset.drop = t('add.drop') },
   })
   win.box.classList.add('adding')
   win.box.dataset.drop = t('add.drop')
@@ -356,7 +357,7 @@ function drawPaste() {
           onpaste: (e) => { const f = e.clipboardData?.files?.[0]; if (f && !e.clipboardData.getData('text')) { e.preventDefault(); takeFile(f) } },
           onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); readPasted() } } }),
       reading ? h('div', { class: 'working' }, spin(), h('div', { class: 'fill' }, h('b', { id: 'reading-now' }, readingText()), h('div', { class: 'hint' }, t('add.reading_bg'))), btn(t('do.stop'), () => { stopReading(); ADD.redraw() }, 'small', { id: 'read-stop' }))
-        : [p.note && softNote(p.note.text, p.note.bad), h('p', { class: 'hint', style: 'margin-top:8px' }, `${t('add.file_hint')} · ${t(S.ai ? 'add.sent' : 'add.not_sent')}`)],
+        : [p.note && softNote(p.note.text(), p.note.bad), h('p', { class: 'hint', style: 'margin-top:8px' }, `${t('add.file_hint')} · ${t(S.ai ? 'add.sent' : 'add.not_sent')}`)],
       file,
     ],
     foot: [btn(t('add.file'), () => file.click(), '', { id: 'file-pick', disabled: reading }), h('span', { class: 'gap' }), btn(t('add.read'), () => readPasted(), 'act', { id: 'read', disabled: reading })],
@@ -364,7 +365,7 @@ function drawPaste() {
 }
 const backBtn = () => btn(t('do.back'), () => { PASTE.stage = 'text'; ADD.redraw() }, 'quiet', { id: 'read-back' })
 const readingText = () => t(PASTE.slow && S.ai && ['auto', 'spend', 'order'].includes(PASTE.kind) ? 'add.reading_pick' : 'add.reading')
-function noteText(key, bad = true) { PASTE.note = { text: t(key), bad }; ADD?.redraw() }
+function noteText(key, bad = true) { PASTE.note = { text: () => t(key), bad }; ADD?.redraw() }
 async function takeFile(file) {
   if (!file || !ADD || PASTE.stage !== 'text') return
   if (!/\.(xlsx|xls|csv|tsv)$/i.test(file.name)) return noteText('error.file_kind')
@@ -394,12 +395,12 @@ async function readPasted(more = {}) {
   p.timer = setTimeout(() => { p.slow = true; const el = byId('reading-now'); if (el && turn === p.turn) el.textContent = readingText() }, 2500)
   ADD.redraw()
   let r = null
-  try { r = await call('read', { kind: p.kind, ...(p.file ? { file: p.file, sheet: p.sheet, columns: p.columns } : { text: p.text, columns: p.columns }), project: S.project, year: S.year }) } catch (e) { if (turn === p.turn) p.note = { text: errorText(e), bad: true } }
+  try { r = await call('read', { kind: p.kind, ...(p.file ? { file: p.file, sheet: p.sheet, columns: p.columns } : { text: p.text, columns: p.columns }), project: S.project, year: S.year }) } catch (e) { if (turn === p.turn) p.note = { text: () => errorText(e), bad: true } }
   if (turn !== p.turn) return
   clearTimeout(p.timer)
   p.stage = 'text'
   if (r?.need) Object.assign(p, { stage: r.need, res: r, columns: r.need === 'columns' ? { ...r.guess } : null })
-  else if (r && !r.rows?.length) p.note = { text: t('check.none'), bad: false }
+  else if (r && !r.rows?.length) p.note = { text: () => t('check.none'), bad: false }
   else if (r) Object.assign(p, { stage: 'check', res: r, rows: r.rows.map((x) => ({ ...x, check: x.check ?? [], path: x.path ?? [] })), heads: (r.heads ?? []).map((x) => ({ ...x })), open: -1, touched: false, failed: null })
   if (ADD?.way === 'paste') { ADD.kind = p.kind; ADD.redraw() } else { p.later = true; drawLater() }
 }
@@ -410,7 +411,7 @@ function drawLater() {
   if (ADD?.way === 'paste' || !(reading || p.later)) return
   const open = () => openAdd({ kind: p.kind, way: 'paste' })
   byId('app').append(h('div', { class: 'later', id: 'later', role: 'status' }, reading ? spin() : svg(p.stage === 'check' ? 'check' : 'warn', 15),
-    h('span', {}, reading ? t('add.reading') : p.stage === 'check' ? t('add.read_done', { n: p.rows.length }) : p.note?.text ?? t('add.read_ask')),
+    h('span', {}, reading ? t('add.reading') : p.stage === 'check' ? t('add.read_done', { n: p.rows.length }) : p.note?.text() ?? t('add.read_ask')),
     btn(t('do.open'), open, 'small', { id: 'later-open' }), reading ? btn(t('do.stop'), stopReading, 'small quiet', { id: 'later-stop' }) : icoBtn('x', t('do.close'), stopReading)))
 }
 const COLUMNS = { day: 'field.day', amount: 'field.amount', vendor: 'field.vendor', what: 'field.what', account: 'field.account', fund: 'field.fund', project: 'field.project', no: 'field.order_no', refund: 'spends.refund' }
@@ -454,7 +455,7 @@ function drawCheck() {
     head: kindSeg(),
     body: [
       said && softNote(t(said, { n })), p.res.cut > 0 && softNote(t('check.cut', { n: p.res.cut })),
-      p.failed && softNote([h('b', {}, t('check.row_failed')), ' ', p.failed], true),
+      p.failed && softNote([h('b', {}, t('check.row_failed')), ' ', p.failed()], true),
       h('div', { class: 'check-top' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'check-all', 'aria-label': t('check.all'), checked: can.length > 0 && can.every((r) => r.on), disabled: !can.length, onchange: (e) => { can.forEach((r) => { r.on = e.target.checked }); p.touched = true; ADD.redraw() } }), t(p.rows.some((r) => r.check.length) ? 'check.title' : 'check.title_ok', { n: p.rows.length })),
         homeless && h('span', { class: 'gap' }), homeless && h('div', { class: 'home' }, projectField(null, (project) => { p.rows.forEach((r) => { if (!r.project) { r.project = project; r.on = r.on || !r.note && !needOf(r) } }); p.touched = true; ADD.redraw() }, { id: 'check-project' }))),
       h('table', { class: 'check', id: 'check' }, cols([['32px'], ['56px'], ['17%'], ['19%'], [''], ['17%'], ['30px']]), h('tbody', {}, p.rows.map((r, i) => {
@@ -540,7 +541,7 @@ async function saveCheck() {
   }
   if (ADD !== me) return
   if (r?.stop === 'row') {
-    p.failed = t(r.error)
+    p.failed = () => t(r.error)
     p.open = p.rows.indexOf(rows[r.row])
   }
   me.redraw()
@@ -583,8 +584,10 @@ function openFind() {
   const pick = async (r) => {
     if (!r) return
     w.close()
-    if (r.year !== S.year || (S.project && r.project !== S.project)) if (!await scope({ year: r.year, project: S.project ? r.project : 0 })) return
-    openEntry(r.kind, r.id)
+    await through(async () => {
+      if (r.year !== S.year || (S.project && r.project !== S.project)) if (!await scope({ year: r.year, project: S.project ? r.project : 0 })) return
+      await openEntry(r.kind, r.id)
+    })
   }
   function show() {
     const KIND = { spend: 'tab.spends', order: 'tab.orders', change: 'tab.changes' }
@@ -609,7 +612,7 @@ function openFind() {
       } catch (e) { if (mine === turn) sayError(e) }
     }, 200)
   }
-  const w = openDialog({ title: t('do.find'), width: 620, closed: () => { turn++; clearTimeout(timer) }, enter: () => pick(rows?.[at]), draw: () => ({
+  const w = openDialog({ title: () => t('do.find'), width: 620, closed: () => { turn++; clearTimeout(timer) }, enter: () => pick(rows?.[at]), again: () => { box.setAttribute('aria-label', t('do.find')); show() }, draw: () => ({
     body: [h('input', { class: 'in', id: 'find-q', value: q, placeholder: t('find.label'), 'aria-label': t('find.label'), autocomplete: 'off', 'data-focus': true, oninput: (e) => type(e.target.value), onkeydown: (e) => {
       if (e.isComposing || !rows?.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return
       e.preventDefault()

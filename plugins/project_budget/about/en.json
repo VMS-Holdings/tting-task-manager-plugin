@@ -1,4 +1,5 @@
 {
+  "short": { "title": "See what each project can still spend" },
   "screens": {
     "report": {
       "title": "See what’s left to spend at a glance",

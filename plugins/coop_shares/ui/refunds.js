@@ -40,8 +40,8 @@ function openRefund({ member = null, refund = null, start = {} } = {}) {
     tell()
   }
   const form = recordDialog({
-    title: t(refund ? 'refunds.edit' : 'refunds.new'), f, ver: refund?.ver, focus: f.member ? 'paid' : null,
-    fields: [['member', t('refunds.member'), (m) => m && `${m.name} · ${tellApart(m)}`], ['date', t('refunds.date')], ['paid', t('refunds.paid')], free && ['closed', t('refunds.closed')], ['note', t('refunds.note')]].filter(Boolean),
+    title: () => t(refund ? 'refunds.edit' : 'refunds.new'), f, ver: refund?.ver, focus: f.member ? 'paid' : null, again: tell,
+    fields: () => [['member', t('refunds.member'), (m) => m && `${m.name} · ${tellApart(m)}`], ['date', t('refunds.date')], ['paid', t('refunds.paid')], free && ['closed', t('refunds.closed')], ['note', t('refunds.note')]].filter(Boolean),
     at: { 'error.member_missing': 'member', 'error.date_future': 'date', 'error.date_bad': 'date', 'error.amount_bad': 'paid', 'error.amount_top': 'paid' },
     body: (x) => [
       x.field('member', t('refunds.member'), memberBox(f.member, (m) => { x.set('member', m); look() }, { id: 'v-member', label: t('refunds.member') }), { need: true }),

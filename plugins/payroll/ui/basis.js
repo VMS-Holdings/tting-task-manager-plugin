@@ -6,10 +6,18 @@ const SUMS = ['net', 'pay', 'deduct', 'taxable']
 async function openBasis(staff, item) {
   Bas.trail = []
   if (!await aimBasis(staff, item)) return
-  Bas.d = openDialog({ id: 'basis', title: '', side: true, make: makeBasis, guard: basisDirty, onclose: () => { Bas.d = null; Bas.turn++ } })
+  Bas.d = openDialog({ id: 'basis', title: '', side: true, make: makeBasis, guard: basisDirty, place: basisPlace, turn: basisTurn, onclose: () => { Bas.d = null; Bas.turn++ } })
   Bas.d.fresh = freshBasis
   basisTitle()
   basisFirst()
+}
+/** Every amount gone through to this one, so its own way back is the app's as well. */
+const basisPlace = () => [...Bas.trail, Bas.at].map((x) => `amount-${x.staff}-${x.item}`)
+async function basisTurn(parts) {
+  const to = Bas.trail.at(-1)
+  if (!to || parts.join() !== basisPlace().slice(0, -1).join()) return false
+  await moveBasis(to.staff, to.item, true)
+  return true
 }
 const askBasis = (at) => call('basis', { month: S.ledger.month, staff: at.staff, item: at.item })
 async function aimBasis(staff, item) {
@@ -30,6 +38,7 @@ async function moveBasis(staff, item, back = false) {
   const from = Bas.at
   if (!await aimBasis(staff, item)) return
   back ? Bas.trail.pop() : Bas.trail.push(from)
+  mark()
   Bas.d.draw()
   basisTitle()
   basisFirst()

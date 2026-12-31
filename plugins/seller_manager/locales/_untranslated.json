@@ -26,7 +26,10 @@
   "need.wing",
   "page.before",
   "page.photo",
+  "photos.name_eg",
+  "photos.user",
   "reg.desc",
+  "reg.import_no",
   "reg.market",
   "reg.option_values2_eg",
   "reg.options",
@@ -34,5 +37,6 @@
   "reg.photo_n",
   "reg.photos",
   "reg.said",
-  "reg.stock"
+  "reg.stock",
+  "reg.sum"
 ]

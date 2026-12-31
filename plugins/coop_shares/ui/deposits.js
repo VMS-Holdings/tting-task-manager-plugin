@@ -33,7 +33,8 @@ SCREENS.deposits = {
         : !d.rows.length ? h('p', { class: 'quiet' }, t('common.none'))
           : [depositTable(d), d.more && !D.member_id && h('div', { class: 'bar middle' }, btn(t('common.more'), () => { D.limit += PAGE; load() }, '', { id: 'more' }))],
   ],
-  left() { D.touched = false },
+  /** Back on it, the same row is open, without what was given up. */
+  left() { openRow(D.open); D.jump = D.open },
   leave() { return D.mode === 'split' && D.touched ? [t('split.open')] : [] },
 }
 
@@ -334,10 +335,10 @@ function applyAll(rows) {
   let remember = true
   const renamed = ({ x, parts }) => parts.length === 1 && parts[0].kind === 'share' && otherName(x, parts[0].member)
   dialog({
-    title: t('deposits.apply_title', { n: all.length }), wide: true,
+    title: () => t('deposits.apply_title', { n: all.length }), wide: true,
     body: () => [h('ul', { class: 'pairs' }, all.map(({ x, parts }) => h('li', {}, h('span', { class: 'num' }, t('deposits.apply_line', { date: x.date, payer: nameOf(x), money: money(x.amount), who: parts.map((p) => partText(p) + (parts.length > 1 ? ` ${money(p.amount)}` : '')).join(', ') }))))),
       all.some(renamed) && h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'apply-remember', checked: remember, onchange: (e) => { remember = e.target.checked } }), h('span', {}, t('cand.remember')))],
-    save: [t('cand.link'), async () => {
+    save: ['cand.link', async () => {
       const r = await call('deposits.resolve', { items: all.map((a) => ({ id: a.x.id, ver: a.x.ver, parts: sendable(a.parts), remember: remember && renamed(a) })) })
       D.picks = new Set(); openRow(null)
       await load()
@@ -366,15 +367,15 @@ function openDeposit(deposit = null) {
   const note = h('p', { class: 'hint amber' })
   const send = async () => {
     wrong = {}
-    if (!now.date) wrong.date = t('bad.date_missing')
-    else if (now.date > today()) wrong.date = t('bad.date_future')
-    if (!now.amount) wrong.amount = t(now.typed ? 'bad.amount' : 'bad.amount_missing')
+    if (!now.date) wrong.date = 'bad.date_missing'
+    else if (now.date > today()) wrong.date = 'bad.date_future'
+    if (!now.amount) wrong.amount = now.typed ? 'bad.amount' : 'bad.amount_missing'
     if (Object.keys(wrong).length) { d.redraw(); byId(wrong.date ? 'dep-date' : 'dep-amount')?.focus(); return false }
     const { typed, ...body } = now
     let r
     try { r = await saveOnce('deposits.save', { ...(id ? { id, ver } : {}), ...body }) } catch (e) {
       const key = errorKey(e)
-      if (key === 'error.gone' && id) { d.warn(goneNote(() => { id = ver = null; d.save() })); return false }
+      if (key === 'error.gone' && id) { d.warn(() => goneNote(() => { id = ver = null; d.save() })); return false }
       if (key !== 'error.changed') throw e
       const saved = await call('deposits.get', { id }), theirs = start(saved), mine = { ...now }, touched = changed()
       was = theirs
@@ -382,7 +383,7 @@ function openDeposit(deposit = null) {
       now = { ...theirs, ...Object.fromEntries(touched.map((k) => [k, mine[k]])) }
       const differs = Object.keys(names).filter((k) => theirs[k] !== mine[k])
       d.redraw()
-      d.warn(staleNote(differs.map((k) => [t(names[k]), show(k, theirs[k]), show(k, mine[k])]), () => d.save(), () => { now = { ...theirs }; d.warn(null); d.redraw() }))
+      d.warn(() => staleNote(differs.map((k) => [t(names[k]), show(k, theirs[k]), show(k, mine[k])]), () => d.save(), () => { now = { ...theirs }; d.warn(null); d.redraw() }))
       return false
     }
     if (!r) return false
@@ -392,17 +393,18 @@ function openDeposit(deposit = null) {
     sayResult(deposit && id ? t('common.saved') : r.state === 'out' ? t('common.saved') : t('import.done_deposits', { n: 1, ok, held: 1 - ok }), r)
   }
   const d = dialog({
-    title: t(deposit ? 'deposits.edit' : 'deposits.new'),
+    title: () => t(deposit ? 'deposits.edit' : 'deposits.new'),
     dirty: () => changed().map((k) => t(names[k])),
     body: () => [
-      h('div', { class: 'beside' }, field(t('deposits.date'), dateBox(now.date, set('date'), { id: 'dep-date' }), { need: true, error: wrong.date }),
+      h('div', { class: 'beside' }, field(t('deposits.date'), dateBox(now.date, set('date'), { id: 'dep-date' }), { need: true, error: wrong.date && t(wrong.date) }),
         field(t('deposits.time'), h('input', { type: 'time', id: 'dep-time', step: now.time.length > 5 ? 1 : null, value: now.time, onchange: (e) => set('time')(e.target.value) }))),
       field(t('deposits.payer'), h('input', { id: 'dep-name', value: now.name, maxlength: 60, autocomplete: 'off', oninput: (e) => set('name')(e.target.value) })),
-      field(t('deposits.amount'), moneyBox(now.amount ?? now.typed, (n, text) => { now.typed = text.trim(); set('amount')(n); put(note, reopens()) }, { id: 'dep-amount' }), { need: true, error: wrong.amount }),
+      field(t('deposits.amount'), moneyBox(now.amount ?? now.typed, (n, text) => { now.typed = text.trim(); set('amount')(n); put(note, reopens()) }, { id: 'dep-amount' }), { need: true, error: wrong.amount && t(wrong.amount) }),
       note,
       field(t('deposits.memo'), h('input', { id: 'dep-memo', value: now.memo, maxlength: 500, oninput: (e) => set('memo')(e.target.value) })),
     ],
-    save: [t('common.save'), send],
+    save: ['common.save', send],
+    again: () => put(note, reopens()),
   })
   // Only a link made by a person is undone by a new amount: an automatic one is looked at again anyway.
   function reopens() { return deposit?.state !== 'held' && deposit?.by === 'person' && now.amount !== was.amount ? t('deposits.edit_reopens') : '' }

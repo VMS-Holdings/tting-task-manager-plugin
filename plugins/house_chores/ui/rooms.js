@@ -4,7 +4,7 @@ const UNIT_DAYS = { day: (n) => n, week: (n) => n * 7, month: (n) => Math.round(
 const daysOf = (x) => x.type === 'repeat' ? UNIT_DAYS[x.unit](x.every) : Infinity
 const isNarrow = () => innerWidth < 760
 /** What this screen keeps between two draws. */
-const rv = { root: null, sorts: null, last: 'inside' }
+const rv = { root: null, sorts: null, last: 'inside', first: null }
 
 const cleanRank = (x) => x.type === 'demand' ? -1 : x.paused ? 101 : x.clean ?? 100
 function sortTasks(list) {
@@ -60,7 +60,7 @@ function drawRooms(main) {
     rv.none.replaceChildren(emptyBox('house', t('rooms.empty'), t('rooms.empty_body'), free() && [btn(t('rooms.first'), () => roomForm(), 'main-act big', { id: 'first-room', 'data-key': 'first-room' }), btn([svg('spark'), t('rooms.bulk')], () => bulkForm(), 'quiet', { id: 'first-bulk', 'data-key': 'first-bulk' })]))
     return
   }
-  if (!room(U.room)) U.room = isNarrow() ? null : (shownRooms()[0] ?? S.rooms[0]).id
+  if (!room(U.room)) U.room = rv.first = isNarrow() ? null : (shownRooms()[0] ?? S.rooms[0]).id
   rv.listBox.hidden = isNarrow() && U.room !== null
   rv.insideBox.hidden = U.room === null
   drawRoomList()

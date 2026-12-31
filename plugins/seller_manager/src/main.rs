@@ -4,6 +4,7 @@ mod ai;
 mod app;
 mod db;
 mod host;
+mod hosting;
 mod jobs;
 mod market;
 mod net;

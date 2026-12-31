@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.2
 
 - The Business overview plugin can ask for the gross pay of a finalized month as one sum. Names, one person's pay and the number of people are not given. A month that is not finalized, or in which only one person was paid, is not given either.

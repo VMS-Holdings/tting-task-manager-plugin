@@ -1,5 +1,6 @@
 use crate::app::App;
 use crate::host::StandIn;
+use crate::hosting::{self, Fail, Ftp, Login};
 use crate::market::{coupang, naver};
 use crate::net::{Body, Http, Req, Resp, Silent};
 use crate::rpc::{lock, user};
@@ -18,7 +19,8 @@ struct Mock(Answer);
 impl Http for Mock {
     fn send(&self, req: Req) -> Result<Resp, Silent> {
         let (status, body) = (lock(&self.0))(&req);
-        if status == 0 { Err(Silent { maybe: true }) } else { Ok(Resp { status, kind: "application/json".into(), body: body.to_string().into_bytes() }) }
+        let picture = body.as_str().and_then(|b| crate::photos::bytes_of(b).ok());
+        if status == 0 { Err(Silent { maybe: true }) } else { Ok(Resp { status, kind: "application/json".into(), body: picture.unwrap_or_else(|| body.to_string().into_bytes()) }) }
     }
 }
 
@@ -27,15 +29,46 @@ struct Bench {
     answer: Answer,
     secrets: Arc<Mutex<HashMap<String, String>>>,
     notices: Arc<Mutex<Vec<Value>>>,
+    hosting: Hosting,
+}
+
+/// What went up to the seller's hosting, and what it says to the next one.
+#[derive(Clone, Default)]
+struct Hosting(Arc<Mutex<(Vec<String>, Option<Fail>)>>);
+
+impl Hosting {
+    fn names(&self) -> Vec<String> {
+        lock(&self.0).0.clone()
+    }
+}
+
+impl Ftp for Hosting {
+    fn put(&self, to: &Login, files: &[(String, Vec<u8>)]) -> Result<(), Fail> {
+        assert_eq!((to.host.user.as_str(), to.pass.as_str()), ("shop", " p w "));
+        let mut h = lock(&self.0);
+        h.1.take().map_or(Ok(()), Err)?;
+        h.0.extend(files.iter().map(|f| f.0.clone()));
+        Ok(())
+    }
+
+    fn remove(&self, _: &Login, name: &str) -> Result<(), Fail> {
+        lock(&self.0).0.retain(|n| n != name);
+        Ok(())
+    }
+}
+
+fn host_args() -> Value {
+    json!({ "name": "", "ftp": "ftp.shop.example", "user": "shop", "pass": " p w ", "dir": "/goods", "web": "https://img.shop.example/goods/" })
 }
 
 impl Bench {
     fn new() -> Bench {
         static N: AtomicU64 = AtomicU64::new(0);
         let answer: Answer = Arc::new(Mutex::new(Box::new(works)));
+        let hosting = Hosting::default();
         let db = std::env::temp_dir().join(format!("seller-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed))).join("t.sqlite");
         let _ = std::fs::remove_file(&db);
-        let app = App::at(Box::new(Mock(answer.clone())), db);
+        let app = App::at(Box::new(Mock(answer.clone())), Box::new(hosting.clone()), db);
         let secrets: Arc<Mutex<HashMap<String, String>>> = Arc::default();
         let notices: Arc<Mutex<Vec<Value>>> = Arc::default();
         let (kept, told) = (secrets.clone(), notices.clone());
@@ -57,7 +90,7 @@ impl Bench {
             }
         });
         *lock(&app.host.stand_in) = Some(host);
-        Bench { app, answer, secrets, notices }
+        Bench { app, answer, secrets, notices, hosting }
     }
 
     fn answers(&self, f: impl Fn(&Req) -> (u16, Value) + Send + Sync + 'static) {
@@ -368,7 +401,7 @@ fn reads_this_computers_address() {
 
 mod work {
     use super::*;
-    use crate::reg::send::follow;
+    use crate::reg::sale::follow;
     use crate::sell::collect;
 
     const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -376,11 +409,23 @@ mod work {
     /// Both marketplaces, remembering what was sent to them.
     #[derive(Default)]
     struct Market {
+        hosting: Hosting,
+        /// The hosting has a picture for photos that are not there.
+        shows_missing: bool,
         /// `METHOD path` and body of everything that changes something.
         sent: Vec<(String, Value)>,
         naver_product: Option<Value>,
         coupang_product: Option<Value>,
         status: &'static str,
+        /// Coupang's items whose selling was stopped, and what is left of each.
+        stopped: Vec<String>,
+        left: i64,
+        /// Naver answers yes to a new status without taking it.
+        deaf: bool,
+        /// Coupang approved it once, whatever it says now.
+        approved: bool,
+        /// Another product with the same code was made and deleted before.
+        deleted: bool,
         pictures: usize,
         orders: Vec<Value>,
         sheets: Vec<Value>,
@@ -407,15 +452,25 @@ mod work {
             }
             self.keep(r.method, &path, &body);
             let v = match path.as_str() {
+                p if p.starts_with("goods/") => if self.shows_missing || self.hosting.names().iter().any(|n| p.ends_with(n) && !p.contains("no-")) { json!(PIXEL) } else { Value::Null },
                 p if p.ends_with("product-images/upload") => {
                     self.pictures += 1;
                     json!({ "images": [{ "url": format!("https://shop-phinf.pstatic.net/{}.png", self.pictures) }] })
                 },
                 "external/v2/products" => json!({ "originProductNo": 11, "smartstoreChannelProductNo": 22 }),
                 "external/v1/categories/500" => self.category.clone(),
-                "external/v2/products/origin-products/11" => self.naver_product.clone().unwrap(),
+                "external/v2/products/origin-products/11" => match &self.naver_product {
+                    Some(p) => p.clone(),
+                    None => return (404, json!({ "code": "NOT_FOUND", "message": "상품이 없습니다" })),
+                },
+                "external/v1/products/origin-products/11/change-status" => {
+                    if !self.deaf {
+                        self.naver_product.as_mut().unwrap()["originProduct"]["statusType"] = body["statusType"].clone();
+                    }
+                    json!({ "originProductNo": 11 })
+                }
                 "external/v1/products/search" => {
-                    let there = self.naver_product.as_ref().map(|p| json!({ "originProductNo": 11, "channelProducts": [{ "channelProductNo": 22, "name": p["originProduct"]["name"], "sellerManagementCode": p["originProduct"]["detailAttribute"]["sellerCodeInfo"]["sellerManagementCode"] }] }));
+                    let there = self.naver_product.as_ref().map(|p| json!({ "originProductNo": 11, "channelProducts": [{ "channelProductNo": 22, "statusType": p["originProduct"]["statusType"], "name": p["originProduct"]["name"], "sellerManagementCode": p["originProduct"]["detailAttribute"]["sellerCodeInfo"]["sellerManagementCode"] }] }));
                     json!({ "contents": there.into_iter().collect::<Vec<_>>(), "totalElements": 1 })
                 }
                 p if p.ends_with("last-changed-statuses") => json!({ "data": { "lastChangeStatuses": self.orders.iter().map(|o| json!({ "productOrderId": o["productOrder"]["productOrderId"] })).collect::<Vec<_>>() } }),
@@ -433,10 +488,12 @@ mod work {
                     "certifications": self.certs
                 } }),
                 p if p.contains("external-vendor-sku-codes") => match &self.coupang_product {
+                    _ if self.deleted => json!({ "code": "SUCCESS", "data": [{ "sellerProductId": 32 }, { "sellerProductId": 33 }] }),
                     Some(_) => json!({ "code": "SUCCESS", "data": [{ "sellerProductId": 33 }] }),
                     None => return (400, json!({ "code": "ERROR", "message": "not found" })),
                 },
                 p if p.ends_with("seller-products/33/histories") => json!({ "code": "SUCCESS", "data": [{ "status": "승인반려", "statusName": "승인반려", "comment": "대표 사진에 글자가 있어요" }] }),
+                p if p.ends_with("seller-products/32") => json!({ "code": "SUCCESS", "data": { "sellerProductId": 32, "statusName": "상품삭제" } }),
                 p if p.ends_with("seller-products/33") => {
                     let mut v = self.coupang_product.clone().unwrap();
                     v["sellerProductId"] = json!(33);
@@ -444,12 +501,26 @@ mod work {
                     v["productId"] = json!(44);
                     for (n, i) in v["items"].as_array_mut().unwrap().iter_mut().enumerate() {
                         i["sellerProductItemId"] = json!(500 + n);
-                        i["vendorItemId"] = if self.status == "승인완료" { json!(700 + n) } else { Value::Null };
+                        i["vendorItemId"] = if self.approved || self.status == "승인완료" { json!(700 + n) } else { Value::Null };
                     }
                     json!({ "code": "SUCCESS", "data": v })
                 }
                 p if p.ends_with("/seller-products") => json!({ "code": "SUCCESS", "data": 33 }),
-                p if p.contains("/vendor-items/") => json!({ "code": "SUCCESS" }),
+                p if p.ends_with("/approvals") => {
+                    self.status = "승인대기중";
+                    json!({ "code": "SUCCESS", "data": 33 })
+                }
+                p if p.contains("/vendor-items/") => {
+                    let mut rest = p.split("/vendor-items/").nth(1).unwrap().splitn(2, '/');
+                    let (item, what) = (rest.next().unwrap().to_string(), rest.next().unwrap());
+                    match what {
+                        "inventories" => return (200, json!({ "code": "SUCCESS", "data": { "onSale": !self.stopped.contains(&item), "amountInStock": self.left } })),
+                        "sales/stop" => self.stopped.push(item),
+                        "sales/resume" => self.stopped.retain(|i| *i != item),
+                        _ => {}
+                    }
+                    json!({ "code": "SUCCESS" })
+                }
                 p if p.ends_with("/ordersheets") => {
                     let want = r.url.split("status=").nth(1).unwrap().split('&').next().unwrap();
                     json!({ "code": 200, "data": self.sheets.iter().filter(|s| s["status"] == want).collect::<Vec<_>>(), "nextToken": "" })
@@ -462,7 +533,7 @@ mod work {
         }
 
         fn keep(&mut self, method: &str, path: &str, body: &Value) {
-            if path == "external/v2/products" || (method == "PUT" && path.contains("origin-products")) {
+            if path == "external/v2/products" || (method == "PUT" && path.contains("origin-products") && !path.ends_with("change-status")) {
                 self.naver_product = Some(body.clone());
             }
             if path.ends_with("/seller-products") && method != "GET" {
@@ -483,12 +554,13 @@ mod work {
         let b = Bench::new();
         b.call("stores.connect", naver_args());
         b.call("stores.connect", coupang_args());
-        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), ..Default::default() }));
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, hosting: b.hosting.clone(), ..Default::default() }));
         let m = market.clone();
         b.answers(move |r| lock(&m).answer(r));
         for id in ["register", "page", "sell"] {
             b.call("features.set", json!({ "id": id, "on": true }));
         }
+        b.call("photos.host", host_args());
         (b, market)
     }
 
@@ -521,7 +593,7 @@ mod work {
     fn puts_a_product_at_both_marketplaces() {
         let (b, m) = bench();
         let id = product(&b);
-        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 })), json!({ "ok": true, "state": "ok", "shop_no": "22" }));
+        assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 })), json!({ "ok": true, "state": "ok", "shop_no": "22", "there": "on", "selling": false }));
         assert_eq!(b.call("reg.send", json!({ "id": id, "store": 2 }))["state"], "wait");
         let n = lock(&m).body("external/v2/products")["originProduct"].clone();
         assert_eq!((&n["salePrice"], &n["stockQuantity"], &n["leafCategoryId"]), (&json!(18900), &json!(8), &json!("500")));
@@ -536,8 +608,532 @@ mod work {
         assert_eq!((&i["itemName"], &i["salePrice"], &i["maximumBuyCount"]), (&json!("그레이"), &json!(21000), &json!(3)));
         assert_eq!(i["attributes"], json!([{ "attributeTypeName": "색상", "attributeValueName": "그레이" }, { "attributeTypeName": "수량", "attributeValueName": "1개" }]));
         assert_eq!(i["notices"].as_array().unwrap().iter().map(|n| n["content"].as_str().unwrap()).collect::<Vec<_>>(), ["캔버스 빨래 바구니", "02-000-0000", crate::reg::SEE_PAGE]);
-        assert_eq!(i["images"][0]["vendorPath"], "https://shop-phinf.pstatic.net/1.png");
-        assert_eq!(lock(&m).count("POST external/v1/product-images/upload"), 1, "one picture goes up once");
+        assert_eq!(i["images"][0]["vendorPath"], format!("https://img.shop.example/goods/{}", b.hosting.names()[0]));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!((lock(&m).pictures, b.hosting.names().len()), (1, 1), "one picture goes up once to each");
+    }
+
+    fn market_of(b: &Bench) -> String {
+        b.store()["market"].as_str().unwrap().into()
+    }
+
+    /// A bench with one store only. Its number is 1.
+    fn alone(keys: Value) -> (Bench, Arc<Mutex<Market>>, i64) {
+        let b = Bench::new();
+        b.call("stores.connect", keys);
+        let market = Arc::new(Mutex::new(Market { category: json!({ "id": "500" }), left: 5, hosting: b.hosting.clone(), ..Default::default() }));
+        let m = market.clone();
+        b.answers(move |r| lock(&m).answer(r));
+        for id in ["register", "page", "sell"] {
+            b.call("features.set", json!({ "id": id, "on": true }));
+        }
+        let id = product(&b);
+        b.call("seller.save", json!({ "seller": { "wing_ids": { "1": "wing" } } }));
+        if market_of(&b) == "coupang" {
+            b.call("photos.host", host_args());
+        }
+        (b, market, id)
+    }
+
+    #[test]
+    fn each_marketplace_works_without_the_other() {
+        for (keys, other) in [(coupang_args(), "external/"), (naver_args(), "v2/providers/")] {
+            let (b, m, id) = alone(keys);
+            assert_eq!(b.call("reg.send", json!({ "id": id, "store": 1 }))["ok"], true);
+            let photo = b.call("photos.add", json!({ "data": PIXEL, "w": 1, "h": 1, "thumb": PIXEL }))["id"].clone();
+            let mut body = b.call("reg.get", json!({ "id": id }))["body"].clone();
+            body["page"] = json!({ "id": 0, "photos": [photo] });
+            b.call("reg.save", json!({ "id": id, "name": "캔버스 빨래 바구니", "body": body }));
+            assert_eq!(b.call("reg.swap", json!({ "id": id, "store": 1 }))["ok"], true);
+            for call in ["sell.collect", "sell.orders", "sell.profit"] {
+                b.call(call, json!({}));
+            }
+            let m = lock(&m);
+            assert!(!m.sent.iter().any(|s| s.0.split(' ').nth(1).unwrap().starts_with(other)), "nothing goes to the other one");
+            assert_eq!(b.hosting.names().len(), if other == "external/" { 2 } else { 0 });
+        }
+    }
+
+    fn made(m: &Arc<Mutex<Market>>) -> Option<Value> {
+        lock(m).sent.iter().rev().find(|s| s.0.ends_with("marketplace/seller-products")).map(|s| s.1.clone())
+    }
+
+    fn place(b: &Bench, place: &str) {
+        b.call("seller.save", json!({ "seller": { "photo_place": place } }));
+    }
+
+    #[test]
+    fn coupang_waits_for_the_photos_to_have_addresses() {
+        let (b, m, id) = alone(coupang_args());
+        let send = || b.app.call("reg.send", &json!({ "id": id, "store": 1 }));
+        for (fail, why) in [(Fail::Offline, "host_offline"), (Fail::Plain, "host_plain"), (Fail::Cert, "host_cert"), (Fail::Login, "host_login"), (Fail::Folder, "host_folder"), (Fail::Refused, "host_refused")] {
+            lock(&b.hosting.0).1 = Some(fail);
+            assert_eq!(send().unwrap_err(), user(format!("error.{why}")));
+        }
+        for (chosen, why) in [("", "need_photo_place"), ("naver", "need_photo_place"), ("paste", "need_address")] {
+            place(&b, chosen);
+            assert_eq!(send().unwrap_err(), user(format!("error.{why}")));
+        }
+        assert_eq!(made(&m), None, "no product without its photos");
+        let photo = b.call("reg.get", json!({ "id": id }))["body"]["photos"][0].to_string();
+        for bad in ["ftp://a.com/1.jpg", "https://a.com", "https://localhost/1.jpg", "https://a.com:8080/1.jpg", "https://a:b@a.com/1.jpg", "https://a.com/1 2.jpg", &format!("https://a.com/{}", "1".repeat(200))] {
+            assert_eq!(b.app.call("photos.paste", &json!({ "addresses": { &photo: bad } })).unwrap_err(), user("error.photo_address"), "{bad}");
+        }
+        b.call("photos.paste", json!({ "addresses": { &photo: "https://a.com/1.jpg" } }));
+        assert_eq!(b.call("photos.thumbs", json!({ "ids": [photo.parse::<i64>().unwrap()] }))["photos"][0]["address"], "https://a.com/1.jpg");
+        send().unwrap();
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], "https://a.com/1.jpg");
+        // The hosting again: an address from somewhere else does not count as there.
+        place(&b, "ftp");
+        send().unwrap();
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], format!("https://img.shop.example/goods/{}", b.hosting.names()[0]));
+    }
+
+    #[test]
+    fn photos_for_coupang_can_be_at_naver_without_a_product_there() {
+        let (b, m) = bench();
+        let id = product(&b);
+        place(&b, "naver");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&m).unwrap()["items"][0]["images"][0]["vendorPath"], "https://shop-phinf.pstatic.net/1.png");
+        assert_eq!((b.hosting.names().len(), lock(&m).sent.iter().any(|s| s.0.ends_with("external/v2/products"))), (0, false));
+    }
+
+    #[test]
+    fn a_send_that_counted_as_cut_off_leaves_the_next_one_alone() {
+        for (next, left) in [("state = 'unsure'", None), ("state = 'wait', market_no = '900', sent_at = sent_at + 1000", Some("wait")), ("sent_at = sent_at + 1000", Some("sending"))] {
+            let (b, m, id) = alone(coupang_args());
+            let (app, market) = (b.app.clone(), m.clone());
+            b.answers(move |r| {
+                if r.url.contains("external-vendor-sku-codes") {
+                    app.db().unwrap().execute(&format!("UPDATE listings SET {next}"), []).unwrap();
+                }
+                lock(&market).answer(r)
+            });
+            assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.sending"));
+            assert_eq!(made(&m), None);
+            assert_eq!(b.call("reg.get", json!({ "id": id }))["listings"][0]["state"].as_str(), left);
+        }
+    }
+
+    #[test]
+    fn photos_go_up_again_when_the_hosting_changes() {
+        let (b, m, id) = alone(coupang_args());
+        let send = || b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap();
+        send();
+        send();
+        assert_eq!(b.hosting.names().len(), 1);
+        let mut other = host_args();
+        other["ftp"] = json!("ftp.other.example");
+        b.call("photos.host", other);
+        send();
+        assert_eq!(b.hosting.names().len(), 2, "the address is the same, and the photo is not there yet");
+        b.call("photos.host_leave", json!({}));
+        place(&b, "paste");
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 1 })).unwrap_err(), user("error.need_address"));
+        drop(m);
+    }
+
+    #[test]
+    fn a_hosting_is_kept_only_when_a_photo_opens_there() {
+        let (b, m) = bench();
+        let kept = || b.call("state", json!({}))["seller"]["photo_host"].clone();
+        let first = kept();
+        assert_eq!((&first["web"], &first["pass"]), (&json!("https://img.shop.example/goods"), &Value::Null));
+        assert_eq!(b.hosting.names().len(), 0, "the dot is taken away");
+        let with = |change: Value| {
+            let mut args = host_args();
+            for (k, v) in change.as_object().unwrap() {
+                args[k] = v.clone();
+            }
+            b.app.call("photos.host", &args).map_err(|e| e.1)
+        };
+        for (change, why) in [
+            (json!({ "user": "" }), "host_fields"),
+            (json!({ "dir": "/a\r\nDELE x" }), "host_fields"),
+            (json!({ "pass": "", "ftp": "ftp.other.example" }), "host_fields"),
+            (json!({ "web": "img.shop.example" }), "host_address"),
+            (json!({ "web": "https://img.shop.example/a?b=" }), "host_address"),
+        ] {
+            assert_eq!(with(change), Err(format!("error.{why}")));
+        }
+        lock(&m).next.push(("goods/", 200, json!("<html>")));
+        assert_eq!(with(json!({ "dir": "/other" })), Err("error.host_web".into()));
+        lock(&m).shows_missing = true;
+        assert_eq!(with(json!({ "dir": "/other" })), Err("error.host_web".into()));
+        lock(&m).shows_missing = false;
+        b.call("seller.save", json!({ "seller": { "photo_host": { "web": "https://evil.example" } } }));
+        assert_eq!(kept(), first);
+        // The kept password goes on being used for the same place.
+        with(json!({ "pass": "", "name": "카페24" })).unwrap();
+        assert_eq!(kept()["name"], "카페24");
+        // One kept for another place is not used, wherever it came from.
+        let secret = lock(&b.secrets)["photo_host"].replace("ftp.shop.example", "ftp.other.example");
+        let own = lock(&b.secrets).insert("photo_host".into(), secret).unwrap();
+        assert_eq!(with(json!({ "pass": "" })), Err("error.host_login".into()));
+        lock(&b.secrets).insert("photo_host".into(), own);
+        b.call("photos.host_leave", json!({}));
+        assert_eq!((kept(), lock(&b.secrets).get("photo_host").cloned()), (Value::Null, None));
+    }
+
+    const VENDOR_ITEM: &str = "PUT v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/";
+
+    fn turn(b: &Bench, id: i64, store: i64, on: bool) -> Value {
+        b.call("reg.sale", json!({ "id": id, "store": store, "on": on }))
+    }
+
+    #[test]
+    fn goes_to_the_stores_without_being_sold_yet() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let send = |store| b.call("reg.send", json!({ "id": id, "store": store, "hold": true }));
+        assert_eq!((send(1)["there"].clone(), send(2)["there"].clone()), (json!("off"), json!("held")));
+        assert_eq!(lock(&m).body("change-status"), json!({ "statusType": "SUSPENSION" }));
+        assert_eq!(lock(&m).body("marketplace/seller-products")["requested"], false);
+        lock(&m).status = "임시저장";
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["there"]), (&json!("off"), &json!("held")));
+        // Changed and sent again it still waits for the seller, and a new detail page does not start it either.
+        assert_eq!(send(2)["there"], "held");
+        assert_eq!((turn(&b, id, 1, true)["there"].clone(), turn(&b, id, 2, true)["state"].clone()), (json!("on"), json!("wait")));
+        assert_eq!(lock(&m).count("PUT v2/providers/seller_api/apis/api/v1/marketplace/seller-products/33/approvals"), 1);
+        // One that sells already is not held back.
+        send(1);
+        assert_eq!(state(&b, id, 1)["there"], "on");
+    }
+
+    #[test]
+    fn says_so_when_a_new_product_could_not_be_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).deaf = true;
+        let r = b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&r["ok"], &r["there"], &r["selling"]), (&json!(true), &json!("on"), &json!(true)));
+        assert_eq!(turn(&b, id, 1, false)["trouble"]["code"], "refused");
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["state"]), (&json!("on"), &json!("ok")));
+    }
+
+    #[test]
+    fn a_new_product_whose_answer_was_lost_is_found_and_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("external/v2/products", 0, json!({})));
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["wish"]), (&json!("unsure"), &json!("hold")));
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        let l = state(&b, id, 1);
+        assert_eq!((&l["state"], &l["there"], &l["wish"], &l["shop_no"]), (&json!("ok"), &json!("off"), &json!("off"), &json!("22")));
+        assert_eq!(lock(&m).count("PUT external/v1/products/origin-products/11/change-status"), 1);
+        assert!(lock(&b.notices).is_empty());
+        // Cut off after Naver took it, and Naver does not stop it: the seller is told.
+        b.sql("UPDATE listings SET state = 'sending', sent_at = sent_at - 1000, market_no = '', wish = 'hold', there = '', checked_at = 0");
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!("SALE");
+        lock(&m).deaf = true;
+        follow(&b.app).unwrap();
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["wish"]), (&json!("on"), &json!("hold")));
+        assert_eq!(lock(&b.notices)[0]["key"], "notice.selling");
+        lock(&m).deaf = false;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "off");
+    }
+
+    #[test]
+    fn a_new_page_does_not_forget_that_it_must_not_be_sold() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).deaf = true;
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["page"] = json!({ "id": 0, "photos": p["body"]["photos"] });
+        b.call("reg.save", p);
+        b.call("reg.swap", json!({ "id": id, "store": 1 }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["wish"]), (&json!("on"), &json!("hold")));
+        lock(&m).deaf = false;
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        assert_eq!(state(&b, id, 1)["there"], "off");
+    }
+
+    #[test]
+    fn what_sold_before_a_lost_product_was_found_is_not_undone() {
+        let (b, m) = bench();
+        let id = product(&b);
+        lock(&m).next.push(("external/v2/products", 0, json!({})));
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.look", json!({ "id": id }));
+        {
+            let mut m = lock(&m);
+            let o = &mut m.naver_product.as_mut().unwrap()["originProduct"];
+            o["detailAttribute"]["optionInfo"]["optionCombinations"][0]["stockQuantity"] = json!(1);
+            o["salePrice"] = json!(17000);
+        }
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        let o = lock(&m).naver_product.clone().unwrap()["originProduct"].clone();
+        assert_eq!((&o["detailAttribute"]["optionInfo"]["optionCombinations"][0]["stockQuantity"], &o["salePrice"]), (&json!(1), &json!(17000)));
+    }
+
+    #[test]
+    fn a_deleted_product_made_again_is_found_even_days_later() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        lock(&m).naver_product = None;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "gone");
+        // Asked for once more, then made.
+        lock(&m).next = vec![("external/v2/products", 404, json!({ "code": "NOT_FOUND" })), ("external/v2/products", 0, json!({}))];
+        b.call("reg.send", json!({ "id": id, "store": 1, "hold": true }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"], &state(&b, id, 1)["shop_no"]), (&json!("unsure"), &json!(""), &json!("")));
+        b.sql("UPDATE listings SET checked_at = 0, sent_at = sent_at - 900000");
+        follow(&b.app).unwrap();
+        assert_eq!((&state(&b, id, 1)["there"], &lock(&m).naver_product.as_ref().unwrap()["originProduct"]["statusType"]), (&json!("off"), &json!("SUSPENSION")));
+    }
+
+    #[test]
+    fn an_option_approved_after_a_stop_is_told_and_the_stopped_ones_are_remembered() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        (lock(&m).status, lock(&m).approved) = ("승인완료", true);
+        b.call("reg.look", json!({ "id": id }));
+        turn(&b, id, 2, false);
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["options"].as_array_mut().unwrap().push(json!({ "name": "블랙", "extra": 0, "stock": 4 }));
+        b.call("reg.save", p);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&b.notices).clear();
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(lock(&b.notices).iter().map(|n| n["key"].clone()).collect::<Vec<_>>(), ["notice.selling"]);
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 1)["rest"]), (&json!("on"), &json!(true)));
+        turn(&b, id, 2, false);
+        assert_eq!(lock(&m).stopped.len(), 3);
+        assert_eq!(turn(&b, id, 2, true)["every"], 3, "the seller may have stopped some of them meanwhile");
+        b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+        assert!(lock(&m).stopped.is_empty());
+        assert_eq!(state(&b, id, 1)["rest"], false);
+    }
+
+    #[test]
+    fn an_option_the_seller_stopped_at_coupang_does_not_start_unasked() {
+        for looked in [true, false] {
+            let (b, m) = bench();
+            let id = product(&b);
+            b.call("reg.send", json!({ "id": id, "store": 2 }));
+            lock(&m).status = "승인완료";
+            b.call("reg.look", json!({ "id": id }));
+            turn(&b, id, 2, false);
+            lock(&m).stopped = vec!["700".into()];
+            if looked {
+                b.call("reg.look", json!({ "id": id }));
+            }
+            turn(&b, id, 2, false);
+            let r = turn(&b, id, 2, true);
+            assert_eq!((&r["every"], &r["there"]), (&json!(2), &json!("off")));
+            assert_eq!(lock(&m).stopped.len(), 2, "nothing starts before the seller answers");
+            // One of them does not start: it can still be started from here.
+            lock(&m).next.push(("/701/sales/resume", 400, json!({ "code": "ERROR", "message": "실패" })));
+            b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+            let l = state(&b, id, 1);
+            assert_eq!((&l["there"], &l["rest"], &l["wish"]), (&json!("on"), &json!(true), &json!("")));
+            turn(&b, id, 2, true);
+            assert!(lock(&m).stopped.is_empty());
+        }
+    }
+
+    #[test]
+    fn asks_before_it_starts_options_the_seller_may_have_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).status = "승인완료";
+        b.call("reg.look", json!({ "id": id }));
+        let moved = |m: &Market| m.sent.iter().filter(|s| s.0.starts_with(VENDOR_ITEM)).count();
+        // Stopped here, started again at Coupang, then stopped there one by one: what was remembered no longer holds.
+        turn(&b, id, 2, false);
+        lock(&m).stopped.clear();
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["wish"], "");
+        lock(&m).stopped = vec!["700".into(), "701".into()];
+        b.call("reg.look", json!({ "id": id }));
+        let before = moved(&lock(&m));
+        let r = turn(&b, id, 2, true);
+        assert_eq!((&r["every"], &r["there"], moved(&lock(&m))), (&json!(2), &json!("off"), before));
+        let r = b.call("reg.sale", json!({ "id": id, "store": 2, "on": true, "every": true }));
+        assert_eq!((&r["sure"], &r["there"], moved(&lock(&m))), (&json!(true), &json!("on"), before + 2));
+        // The first option stops, the second does not: trying again stops the rest, and both start together.
+        lock(&m).next.push(("/701/sales/stop", 400, json!({ "code": "ERROR", "message": "실패" })));
+        assert_eq!(turn(&b, id, 2, false)["ok"], false);
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        turn(&b, id, 2, true);
+        assert!(lock(&m).stopped.is_empty());
+    }
+
+    #[test]
+    fn a_product_sent_back_while_it_sells_is_not_called_unsold() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        (lock(&m).approved, lock(&m).status) = (true, "승인반려");
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("bad"), &json!("on")));
+        let r = b.call("reg.send", json!({ "id": id, "store": 2, "hold": true }));
+        assert_eq!((&r["state"], &r["there"], &r["selling"], &lock(&m).body("marketplace/seller-products")["requested"]), (&json!("wait"), &json!("on"), &json!(true), &json!(true)));
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        assert_eq!(state(&b, id, 1)["state"], "bad", "stopping it does not make it approved");
+    }
+
+    #[test]
+    fn a_kept_product_starts_only_when_the_seller_asks() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2, "hold": true }));
+        lock(&m).status = "임시저장";
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["body"]["page"] = json!({ "id": 0, "photos": p["body"]["photos"] });
+        b.call("reg.save", p);
+        let r = b.call("reg.swap", json!({ "id": id, "store": 2 }));
+        assert_eq!((&r["there"], &lock(&m).body("marketplace/seller-products")["requested"]), (&json!("held"), &json!(false)));
+        // Asked for long after it was kept: Coupang may still call it kept for a moment.
+        b.sql("UPDATE listings SET sent_at = 1");
+        turn(&b, id, 2, true);
+        lock(&m).status = "임시저장";
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("wait"), &json!("")));
+    }
+
+    #[test]
+    fn a_deleted_product_does_not_hide_the_one_made_after_it() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let made = |m: &Market| m.count("POST v2/providers/seller_api/apis/api/v1/marketplace/seller-products");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).deleted = true;
+        b.sql("UPDATE listings SET state = 'unsure', market_no = '', sent_at = sent_at - 1000");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), 1);
+        // It counted as deleted under other keys: it is asked for once more before another is made.
+        b.sql("UPDATE listings SET there = 'gone'");
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), 1);
+        b.sql("UPDATE listings SET there = 'gone'");
+        lock(&m).next.push(("seller-products/33", 503, json!({})));
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.no_answer"));
+    }
+
+    #[test]
+    fn an_answer_written_elsewhere_is_not_undone() {
+        let (b, _) = bench();
+        let id = product(&b);
+        b.call("seller.save", json!({ "seller": { "wing_ids": { "9": "other" } } }));
+        b.call("seller.save", json!({ "seller": { "ship_days": 2 } }));
+        let s = b.call("reg.get", json!({ "id": id }))["seller"].clone();
+        assert_eq!((&s["tel"], &s["ship_days"], &s["wing_ids"]), (&json!("02-000-0000"), &json!(2), &json!({ "2": "wing", "9": "other" })));
+    }
+
+    #[test]
+    fn starts_only_the_options_it_stopped() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(turn_error(&b, id, 2), user("error.not_selling"));
+        assert_eq!(state(&b, id, 1)["state"], "wait", "a refused try changes nothing");
+        lock(&m).status = "승인완료";
+        lock(&m).stopped = vec!["701".into()];
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["state"], &state(&b, id, 1)["there"]), (&json!("ok"), &json!("on")));
+        assert_eq!(turn(&b, id, 2, false)["there"], "off");
+        assert_eq!(turn(&b, id, 2, true)["there"], "on");
+        let sent: Vec<String> = lock(&m).sent.iter().filter_map(|s| s.0.strip_prefix(VENDOR_ITEM).map(String::from)).collect();
+        assert_eq!(sent, ["700/sales/stop", "700/sales/resume"], "the seller had stopped 701 at Coupang");
+        lock(&m).next.push(("/700/sales/stop", 400, json!({ "code": "ERROR", "message": "판매중지에 실패했습니다" })));
+        let r = turn(&b, id, 2, false);
+        assert_eq!((&r["trouble"]["words"], &state(&b, id, 1)["there"]), (&json!("판매중지에 실패했습니다"), &json!("on")));
+        lock(&m).left = 0;
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 1)["there"], "out");
+    }
+
+    fn turn_error(b: &Bench, id: i64, store: i64) -> crate::rpc::Fault {
+        b.app.call("reg.sale", &json!({ "id": id, "store": store, "on": false })).unwrap_err()
+    }
+
+    #[test]
+    fn what_was_stopped_or_deleted_at_a_store_is_seen_here() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!("SUSPENSION");
+        assert_eq!(b.call("reg.look", json!({})), json!({ "changed": 0, "failed": 0 }), "asked about a moment ago");
+        b.sql("UPDATE listings SET checked_at = 0");
+        follow(&b.app).unwrap();
+        assert_eq!(state(&b, id, 1)["there"], "off");
+        // A store that does not answer says nothing about its products.
+        lock(&m).next.push(("origin-products/11", 503, json!({})));
+        assert_eq!(b.call("reg.look", json!({ "id": id }))["failed"], 1);
+        assert_eq!(state(&b, id, 1)["there"], "off");
+        (lock(&m).naver_product, lock(&m).status) = (None, "상품삭제");
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["there"]), (&json!("gone"), &json!("gone")));
+        assert_eq!(turn_error(&b, id, 1), user("error.not_there"));
+        // Sent again, each becomes a new product.
+        let made = |m: &Market| (m.count("POST external/v2/products"), m.count("POST v2/providers/seller_api/apis/api/v1/marketplace/seller-products"));
+        assert_eq!(made(&lock(&m)), (1, 1));
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        assert_eq!(made(&lock(&m)), (2, 2));
+        assert_eq!((&state(&b, id, 1)["there"], &state(&b, id, 2)["state"]), (&json!("on"), &json!("wait")));
+    }
+
+    #[test]
+    fn coupang_gets_the_answers_it_would_otherwise_be_given_for_the_seller() {
+        let (b, m) = bench();
+        let id = product(&b);
+        let send = |store| b.call("reg.send", json!({ "id": id, "store": store }));
+        send(2);
+        let plain = lock(&m).body("marketplace/seller-products");
+        assert_eq!((&plain["remoteAreaDeliverable"], &plain["items"][0]["taxType"], &plain["items"][0]["emptyBarcode"]), (&json!("N"), &json!("TAX"), &json!(true)));
+        // Set at Coupang and not answered here: it stays.
+        {
+            let mut m = lock(&m);
+            let live = m.coupang_product.as_mut().unwrap();
+            live["remoteAreaDeliverable"] = json!("Y");
+            for (k, v) in [("taxType", json!("FREE")), ("barcode", json!("8801234567893")), ("emptyBarcode", json!(false)), ("parallelImported", json!("PARALLEL_IMPORTED"))] {
+                live["items"][0][k] = v;
+            }
+        }
+        send(2);
+        let kept = lock(&m).body("marketplace/seller-products");
+        let i = &kept["items"][0];
+        assert_eq!((&kept["remoteAreaDeliverable"], &i["taxType"], &i["barcode"], &i["emptyBarcode"], &i["parallelImported"]), (&json!("Y"), &json!("FREE"), &json!("8801234567893"), &json!(false), &json!("PARALLEL_IMPORTED")));
+        let mut p = b.call("reg.get", json!({ "id": id }));
+        p["seller"]["remote"] = json!(false);
+        b.call("seller.save", json!({ "seller": p["seller"] }));
+        p["body"]["tax_free"] = json!(true);
+        p["body"]["options"][1]["barcode"] = json!("8801234567890");
+        b.call("reg.save", p.clone());
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.barcode"));
+        p["body"]["options"][1]["barcode"] = json!("036000291452");
+        b.call("reg.save", p);
+        send(2);
+        let said = lock(&m).body("marketplace/seller-products");
+        assert_eq!((&said["remoteAreaDeliverable"], &said["items"][1]["taxType"], &said["items"][1]["barcode"], &said["items"][1]["emptyBarcode"]), (&json!("N"), &json!("FREE"), &json!("036000291452"), &json!(false)));
+        send(1);
+        assert_eq!(lock(&m).body("external/v2/products")["originProduct"]["detailAttribute"]["taxType"], "DUTYFREE");
+    }
+
+    #[test]
+    fn a_sold_out_product_is_written_as_one_on_sale() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        for (there, sent) in [("OUTOFSTOCK", "SALE"), ("SUSPENSION", "SUSPENSION")] {
+            lock(&m).naver_product.as_mut().unwrap()["originProduct"]["statusType"] = json!(there);
+            b.call("reg.send", json!({ "id": id, "store": 1 }));
+            assert_eq!(lock(&m).body("origin-products/11")["originProduct"]["statusType"], sent);
+        }
     }
 
     #[test]
@@ -1072,7 +1668,8 @@ mod work {
         assert_eq!(b.call("stores.connect", other)["ok"], true);
         b.call("sell.collect", json!({}));
         let p = b.call("sell.profit", json!({}));
-        assert_eq!((&p["stores"][0]["sales"], &p["stores"][0]["goods"], &p["stores"][0]["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
+        let naver = p["stores"].as_array().unwrap().iter().find(|s| s["market"] == "naver").unwrap();
+        assert_eq!((&naver["sales"], &naver["goods"], &naver["unknown"]), (&json!(10000), &json!(4000), &json!(0)));
     }
 
     #[test]
@@ -1111,7 +1708,7 @@ mod work {
         assert_eq!(after, before);
         assert_eq!(b.call("reg.swap", json!({ "id": id, "store": 2 }))["state"], "wait");
         assert_eq!(lock(&m).coupang_product.as_ref().unwrap()["items"][0]["contents"][0]["contentsType"], "IMAGE_NO_SPACE");
-        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://shop-phinf"));
+        assert!(b.call("reg.live", json!({ "id": id, "store": 2 }))["html"].as_str().unwrap().starts_with("<img src=\"https://img.shop.example/goods/"));
     }
 
     fn naver_order(id: &str, name: &str, goods: &str, status: &str) -> Value {
@@ -1338,7 +1935,10 @@ mod work {
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
         let ads = |b: &Bench| b.call("sell.profit", json!({}))["stores"].as_array().unwrap().iter().map(|s| (s["id"].as_i64().unwrap(), s["ads"].as_i64().unwrap())).collect::<Vec<_>>();
         let days = i64::from(chrono::Datelike::day(&crate::sell::collect::today()));
-        assert_eq!(ads(&b), [(1, 0), (3, 10 * days), (2, 1000), (4, 500)]);
+        assert_eq!(ads(&b), [(1, 0), (2, 1000), (3, 10 * days), (4, 500)]);
+        // The same order as the stores have everywhere else.
+        let listed: Vec<_> = b.call("state", json!({}))["stores"].as_array().unwrap().iter().map(|s| s["id"].as_i64().unwrap()).collect();
+        assert_eq!(ads(&b).iter().map(|s| s.0).collect::<Vec<_>>(), listed);
 
         // What a store spent stays in its month after it leaves, and is not counted twice when it is back.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1346,7 +1946,7 @@ mod work {
         assert!(b.app.call("sell.ads_daily", &json!({ "store": 3, "amount": 0 })).is_err());
         second_naver(&b);
         b.call("sell.ads_daily", json!({ "store": 3, "amount": 10 }));
-        assert_eq!(ads(&b)[1], (3, 10 * days));
+        assert_eq!(ads(&b)[2], (3, 10 * days));
 
         // The same store under a new key comes with a new number.
         b.call("stores.remove", json!({ "id": 3 }));
@@ -1373,7 +1973,7 @@ mod work {
         for _ in 0..2 {
             b.call("sell.ads_daily", json!({ "store": 3, "amount": 50 }));
             let p = b.call("sell.profit", json!({}));
-            assert_eq!((&p["stores"][0]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
+            assert_eq!((&p["stores"][1]["ads"], &p["stores"][2]["ads"]), (&json!(50 * days), &json!(10 * days)));
         }
     }
 
@@ -1412,5 +2012,152 @@ mod work {
         assert!(crate::jobs::wait(&b.app, &json!({ "job": job })).unwrap()["value"]["stores"].is_array());
         let job = crate::jobs::start(&b.app, "reg.list".into(), json!({})).unwrap()["job"].clone();
         assert_eq!(crate::jobs::wait(&b.app, &json!({ "job": job })).unwrap_err(), user("error.not_added"));
+    }
+}
+
+/// The real FTP client against a small server on this computer.
+mod ftp {
+    use super::*;
+    use crate::reg::PhotoHost;
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use suppaftp::rustls::pki_types::PrivatePkcs8KeyDer;
+    use suppaftp::rustls::{RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+
+    trait Wire: Read + Write {}
+    impl<T: Read + Write> Wire for T {}
+    type Files = Arc<Mutex<HashMap<String, Vec<u8>>>>;
+
+    fn wrap(t: TcpStream, tls: Option<&Arc<ServerConfig>>) -> Box<dyn Wire> {
+        match tls {
+            Some(c) => Box::new(StreamOwned::new(ServerConnection::new(c.clone()).unwrap(), t)),
+            None => Box::new(t),
+        }
+    }
+
+    fn line(w: &mut dyn Wire) -> Option<String> {
+        let (mut out, mut b) = (vec![], [0]);
+        while w.read(&mut b).ok()? == 1 && b[0] != b'\n' {
+            out.push(b[0]);
+        }
+        (!out.is_empty()).then(|| String::from_utf8(out).unwrap().trim().to_string())
+    }
+
+    /// What the server answers to a wish for encryption.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Tls {
+        Yes,
+        No,
+        Never,
+        Busy,
+        Gone,
+    }
+
+    fn talk(t: TcpStream, can: Tls, tls: Arc<ServerConfig>, files: &Files) {
+        let (raw, mut safe, mut data) = (t.try_clone().unwrap(), None, None);
+        let mut w = wrap(t, None);
+        w.write_all(b"220 hi\r\n").unwrap();
+        while let Some(said) = line(w.as_mut()) {
+            let (verb, rest) = said.split_once(' ').unwrap_or((&said, ""));
+            let reply = match (verb, rest) {
+                ("AUTH", _) if can == Tls::Gone => return,
+                ("AUTH", _) if can == Tls::Busy => "421 later".into(),
+                ("AUTH", _) if can == Tls::Never => "534 not by our rules".into(),
+                ("AUTH", _) if can == Tls::Yes => {
+                    w.write_all(b"234 go\r\n").unwrap();
+                    safe = Some(tls.clone());
+                    w = wrap(raw.try_clone().unwrap(), safe.as_ref());
+                    continue;
+                }
+                ("PBSZ" | "PROT" | "TYPE", _) => "200 ok".into(),
+                ("USER", _) => {
+                    lock(files).insert("user".into(), vec![]);
+                    "331 pass".into()
+                }
+                ("PASS", "right") => "230 in".into(),
+                ("CWD", "/goods") | ("DELE", _) => {
+                    files.lock().unwrap().remove(rest);
+                    "250 ok".into()
+                }
+                ("PASV", _) => {
+                    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+                    let port = l.local_addr().unwrap().port();
+                    data = Some(l);
+                    // Some hostings say an address of their inner network here.
+                    format!("227 Entering Passive Mode (10,0,0,1,{},{})", port >> 8, port & 255)
+                }
+                ("STOR", name) => {
+                    w.write_all(b"150 send\r\n").unwrap();
+                    let mut got = vec![];
+                    wrap(data.take().unwrap().accept().unwrap().0, safe.as_ref()).read_to_end(&mut got).unwrap();
+                    files.lock().unwrap().insert(name.into(), got);
+                    "226 kept".into()
+                }
+                ("PASS", _) => "530 no".into(),
+                ("CWD", _) => "550 no".into(),
+                ("QUIT", _) => "221 bye".into(),
+                _ => "502 what".to_string(),
+            };
+            if w.write_all(format!("{reply}\r\n").as_bytes()).is_err() {
+                return;
+            }
+        }
+    }
+
+    /// The server's port, what is kept there, and a client that trusts it.
+    fn server(can: Tls) -> (u16, Files, hosting::Real) {
+        let own = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(own.cert.der().clone()).unwrap();
+        #[expect(deprecated, reason = "as in the client")]
+        let config = ServerConfig::builder().with_no_client_auth().with_single_cert(vec![own.cert.der().clone()], PrivatePkcs8KeyDer::from(own.signing_key.serialize_der()).into()).unwrap();
+        let config = Arc::new(config);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let (port, files) = (l.local_addr().unwrap().port(), Files::default());
+        let kept = files.clone();
+        std::thread::spawn(move || l.incoming().flatten().for_each(|t| talk(t, can, config.clone(), &kept)));
+        (port, files, hosting::Real { roots })
+    }
+
+    fn login(port: u16) -> Login {
+        Login { host: PhotoHost { ftp: format!("ftp://localhost:{port}/"), user: "shop".into(), dir: "/goods".into(), ..PhotoHost::default() }, pass: "right".into() }
+    }
+
+    #[test]
+    fn sends_over_an_encrypted_connection() {
+        let (port, files, client) = server(Tls::Yes);
+        let photos = [("a.jpg".to_string(), vec![7; 300_000]), ("b.jpg".to_string(), b"\r\n\n".to_vec())];
+        client.put(&login(port), &photos).unwrap();
+        lock(&files).remove("user");
+        assert_eq!(*lock(&files), HashMap::from(photos));
+        client.remove(&login(port), "a.jpg").unwrap();
+        lock(&files).remove("user");
+        assert_eq!(lock(&files).len(), 1);
+        assert_eq!(hosting::Real::default().put(&login(port), &[]), Err(Fail::Cert), "a certificate nobody vouches for");
+        assert_eq!(lock(&files).len(), 1, "it hears no name and no password");
+    }
+
+    #[test]
+    fn sends_the_password_openly_only_when_agreed() {
+        let (port, files, client) = server(Tls::No);
+        let (one, mut to) = ([("a.jpg".to_string(), vec![7; 300_000])], login(port));
+        assert_eq!(client.put(&to, &one), Err(Fail::Plain));
+        assert!(lock(&files).is_empty(), "it hears no name and no password");
+        let (refuses, _, any) = server(Tls::Never);
+        assert_eq!(any.put(&login(refuses), &one), Err(Fail::Plain));
+        for can in [Tls::Busy, Tls::Gone] {
+            let (port, heard, client) = server(can);
+            assert_eq!(client.put(&login(port), &one), Err(Fail::Offline), "a broken line is no reason to go without encryption");
+            assert!(lock(&heard).is_empty());
+        }
+        to.host.plain = true;
+        client.put(&to, &one).unwrap();
+        assert_eq!(lock(&files)["a.jpg"].len(), 300_000);
+        to.host.dir = "/none".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Folder));
+        to.pass = "wrong".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Login));
+        to.host.ftp = "localhost:1".into();
+        assert_eq!(client.put(&to, &one), Err(Fail::Offline));
     }
 }

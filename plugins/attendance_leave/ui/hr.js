@@ -50,5 +50,5 @@ function openHr() {
     say(t('hr.done', { n: out.matched }))
   }
   draw()
-  openPanel(t('hr.title'), [h('p', {}, t('hr.help')), read_on && h('p', { class: 'note' }, t('hr.read_on', { date: fullDay(read_on) })), list], { state: picks, submit, foot: [gap(), save] })
+  openPanel(t('hr.title'), [h('p', {}, t('hr.help')), read_on && h('p', { class: 'note' }, t('hr.read_on', { date: fullDay(read_on) })), list], { place: 'hr', state: picks, submit, foot: [gap(), save] })
 }

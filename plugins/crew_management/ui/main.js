@@ -25,6 +25,7 @@ function drawAll() {
   put('view', S.sample > 0 && U.tab === 'today' && !S.empty && h('div', { class: 'banner' }, h('span', { class: 'cut' }, t('sample.on')), h('span', { class: 'gap' }), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' })), body)
   U.drawn = U.tab
   if (same) scrolled().forEach((x, i) => scroll[i] && x.scrollTo(...scroll[i]))
+  tellPlace()
 }
 /** False when nothing could be read: whoever changed what to show puts it back. */
 async function refresh() {
@@ -50,13 +51,48 @@ async function refresh() {
   if (U.side?.reload && !U.side.dirty()) U.side.reload()
   if (S.alert && !U.alerted) { U.alerted = true; alertWindow(S.alert) }
 }
+/** False when the person stays, or nothing could be read. */
 async function go(tab, to = {}) {
-  if (!await closeSide()) return
-  if (VIEWS[U.tab].leave && !await VIEWS[U.tab].leave()) return
+  if (!await leaveSide()) return false
+  if (VIEWS[U.tab].leave && !await VIEWS[U.tab].leave()) return tellPlace(), false
   const was = U.tab
   U.tab = tab
   VIEWS[tab].set?.(to)
-  if (await refresh() === false) { U.tab = was; draw() }
+  if (await refresh() === false) { U.tab = was; draw(); return false }
+  return true
+}
+
+/** `people/3/certs/cert-7`: the page as its view says it, and the box beside it. */
+const pagePlace = () => [U.tab, ...(VIEWS[U.tab].at?.() ?? [])].join('/')
+const placeOf = () => [pagePlace(), U.side?.key.replace(/(?=\d)/, '-')].filter(Boolean).join('/')
+const pageOf = (path) => { const [name, ...rest] = path.split('/'); const tab = Object.hasOwn(VIEWS, name) ? name : 'today'; return [tab, VIEWS[tab].to?.(rest) ?? {}] }
+/** Ways of the app that are still being gone: the screens on the way are no places to tell. */
+let leads = 0, way = Promise.resolve()
+const tellPlace = () => { if (!leads) markPlace(placeOf()) }
+async function lead(at, first) {
+  const [, path, kind, id] = /^(.*?)(?:\/(cert|stint)-(\d+))?$/.exec(at)
+  if (!first) {
+    // An open window is left first, as with Esc.
+    closePop()
+    await U.wins.at(-1)?.close()
+    if (U.wins.length) return
+    if (!await (pagePlace() === path ? leaveSide() : go(...pageOf(path)))) return
+  }
+  if (kind) await (kind === 'cert' ? openCert : openStint)(Number(id))
+}
+onPlace((at) => {
+  const first = !S
+  // The first drawing is on its way and takes what is set here.
+  if (first) { const [tab, to] = pageOf(at); U.tab = tab; VIEWS[tab].set?.(to) }
+  leads++
+  way = way.then(() => lead(at, first)).catch(sayError).then(() => { leads--; tellPlace() })
+})
+/** The language changed: the page, the box at the right and the windows say everything again, where the person is. What was typed stays. */
+async function again() {
+  closePop()
+  await refresh()
+  drawSide()
+  for (const win of U.open) win.again()
 }
 /** One change, then what is saved is read again. */
 async function run(work) {
@@ -98,10 +134,12 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
-    refresh()
+    // It comes again when the language changes.
+    way = way.then(() => S ? again() : refresh()).catch(sayError)
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

@@ -1,4 +1,5 @@
 {
+  "short": { "title": "El mensaje de un cliente se convierte en presupuesto" },
   "screens": {
     "home": { "title": "Lo que te deben, de un vistazo", "body": "Las barras de color muestran quién debe, cuánto y desde hace cuánto, y la IA elige qué atender primero." },
     "invoice": { "title": "Presupuestos y facturas tal como quedan", "body": "Edita viendo la hoja terminada y guárdala en PDF o imprímela." },

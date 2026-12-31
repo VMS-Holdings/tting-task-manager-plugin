@@ -36,7 +36,33 @@ function draw() {
   if (name === 'first') drawFirst(main)
   else SCREENS[name](main)
   if (key) document.querySelector(`#app [data-key="${key}"]`)?.focus({ preventScroll: true })
+  markPlace(placeOf())
 }
+
+/** `rooms/3/search`, `home/members`: the tab and what is open in it. The room that opens by itself belongs to the tab. */
+function placeOf() {
+  if (!me()) return 'first'
+  const inside = U.tab === 'home' ? [U.pane] : U.tab === 'rooms' ? [isNarrow() || U.room !== rv.first ? U.room : null, U.search === null ? null : 'search'] : []
+  return [U.tab, ...inside].filter((x) => x != null).join('/')
+}
+onPlace(async (at) => {
+  // An open window is left first, as with Esc.
+  for (let top; (top = layers.at(-1));) { await top.leave(); if (layers.includes(top)) return markPlace(placeOf()) }
+  const [name, ...inside] = at.split('/')
+  const first = S ? (S.tasks.length ? 'day' : 'rooms') : null
+  const tab = SCREENS[name] ? name : first, was = [U.room, U.pane, U.search].join()
+  Object.assign(U, { tab, open: null, menu: null, search: null })
+  if (tab === 'home') U.pane = inside[0] ?? null
+  if (tab === 'rooms') {
+    U.room = Number(inside.find((x) => /^\d+$/.test(x))) || null
+    if (inside.includes('search')) U.search = ''
+    if (rv.text) rv.text.value = ''
+    rv.last = U.search === null ? 'inside' : 'list'
+  }
+  if (!S) return
+  await load()
+  if (was !== [U.room, U.pane, U.search].join()) for (const box of [rv.inside, homeView?.pane]) if (box) box.scrollTop = 0
+})
 
 function drawFirst(main) {
   if (main.firstChild) return
@@ -140,5 +166,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

@@ -102,7 +102,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
   })
 
   sheet = openSheet({
-    id: 'payment', title: t(id ? 'pay.edit' : 'pay.new'), state: s, submit: save,
+    id: 'payment', place: id && `payment-${id}`, title: t(id ? 'pay.edit' : 'pay.new'), state: s, submit: save,
     make: () => {
       amountBox = moneyBox(s.amount, (n) => { s.amount = n; check() }, { id: 'pay-amount', 'data-first': !!s.customer_id })
       return [

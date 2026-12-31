@@ -36,6 +36,7 @@ function drawNav() {
   put('tabs', tab('items', 'box', 'nav.tab_items'), tab('history', 'history', 'nav.history'), tab('low', 'bell', 'nav.tab_low'), tab('more', 'more', 'nav.more', (e) => menu(e.currentTarget, [
     { text: t('kind.adjust'), icon: 'adjust', run: () => openNav('adjust') }, { text: t('nav.summary'), icon: 'chart', run: () => go('summary') }, '-', ...DATA.map(([n, k]) => ({ text: t(k), icon: 'data', run: () => go(n) })),
   ], { right: true })))
+  markPlace(placeOf(), U.route.over)
 }
 function drawBanner() {
   put('banner', S.sample && h('div', { class: 'banner' }, h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, { cls: 'small', id: 'clear-sample' })))
@@ -66,11 +67,13 @@ async function go(name, args = {}, { force = false } = {}) {
   try {
     closePop()
     if (!force && !await leave()) return
-    U.route = { name, args }
+    // Without asking is after saving: the form is over.
+    U.route = { name, args, over: force }
     drawPage()
   } finally { going = false }
 }
 function drawPage() {
+  U.lang = lang
   const page = PAGES[U.route.name] ?? PAGES.items
   const root = h('div', { class: 'view' })
   drawNav()
@@ -80,6 +83,26 @@ function drawPage() {
   box.scrollTop = 0
   page.draw(root, U.route.args)
 }
+/** `items/item/id-42`, `history/tx-9`: the page under the one it opens from, and what it shows. */
+const UNDER = { item: 'items', 'item-form': 'items', options: 'items', import: 'items' }
+const SHOWS = ['kind', 'target', 'id', 'draft', 'tx', 'item', 'items']
+function placeOf() {
+  const { name, args } = U.route
+  const shown = SHOWS.filter((k) => args[k] != null && args[k] !== '').map((k) => `${k}-${k === 'items' ? args[k].slice(0, 50).join('.') : args[k]}`)
+  return [UNDER[name], name, ...shown].filter(Boolean).join('/')
+}
+onPlace(async (at) => {
+  const parts = at.split('/')
+  const page = parts.findLastIndex((p) => PAGES[p])
+  const name = parts[page] ?? 'items'
+  const read = (k, v) => (k === 'items' ? v.split('.').map(Number) : /^\d+$/.test(v) ? Number(v) : v)
+  const args = Object.fromEntries(parts.slice(page + 1).map((p) => p.split('-')).filter(([k, v]) => v && SHOWS.includes(k)).map(([k, v]) => [k, read(k, v)]))
+  if (!S) { U.route = { name, args }; return }
+  // An open window is left first, as with Esc.
+  await dialogs.at(-1)?.leave()
+  if (!dialogs.length) await go(name, { ...args, keep: true })
+  markPlace(placeOf())
+})
 /** What is saved changed while a page is open: the page takes it in without losing what is being typed. */
 function refreshPage() {
   drawNav()
@@ -93,7 +116,7 @@ function refreshPage() {
 }
 
 // ---------- the state ----------
-/** Reads what is saved again. The page is drawn anew unless `quiet`. */
+/** Reads what is saved again. The page takes it in unless `quiet`. In another language it is drawn anew, but not over something typed. */
 async function load({ quiet = false } = {}) {
   const mine = ++turn
   let s
@@ -109,7 +132,7 @@ async function load({ quiet = false } = {}) {
   if (first) U.slim = !!S.ui.slim
   byId('app').hidden = false
   drawBanner()
-  if (first) drawPage()
+  if (first || U.lang !== lang && !PAGES[U.route.name]?.typed?.()) drawPage()
   else if (!quiet) refreshPage()
   else drawNav()
 }
@@ -155,5 +178,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files') document.dispatchEvent(new CustomEvent('appfiles', { detail: m.items }))
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

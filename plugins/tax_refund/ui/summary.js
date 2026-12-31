@@ -92,9 +92,19 @@ const FRAMES = {
 }
 function drawBody() {
   const el = byId('body')
-  if (S.empty) { framed = null; el.removeAttribute('role'); return put('body') }
+  if (S.empty) { framed = null; el.removeAttribute('role'); put('body'); return markPlace(placeOf()) }
   el.setAttribute('role', 'tabpanel')
   el.setAttribute('aria-labelledby', 'tab-' + U.tab)
   if (framed !== U.tab) { framed = U.tab; put('body', FRAMES[U.tab]()); growNote() }
   ;({ mine: drawMine, check: drawClaims, try: drawTry })[U.tab]()
+  markPlace(placeOf())
 }
+/** The tab is the place. A record opens in a dialog over it. */
+const placeOf = () => S.empty ? TABS[0] : U.tab
+onPlace(async (at) => {
+  const tab = TABS.includes(at) ? at : TABS[0]
+  if (P) await closePanel()
+  if (P) return markPlace(placeOf())
+  if (S) goTab(tab)
+  else U.tab = tab
+})

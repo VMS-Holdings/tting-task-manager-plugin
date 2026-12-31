@@ -11,6 +11,7 @@ async function openPanel(made) {
   ;(byId('panel').querySelector('[data-first]') ?? byId('close')).focus()
 }
 function drawPanel() {
+  marked()
   if (!P) return paint('panel')
   paint('panel', h('div', { class: 'scrim', onclick: closePanel }), h('div', { class: 'sheet' + (P.wide ? ' wide' : ''), 'data-k': P.k, role: 'dialog', 'aria-modal': 'true', 'aria-label': P.title() },
     h('header', {}, h('h2', {}, P.title()), icoBtn('x', t('common.close'), closePanel, { id: 'close' })),

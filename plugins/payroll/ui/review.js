@@ -10,7 +10,7 @@ async function openReview(staff = null) {
   try { data = await call('compare', { month: S.ledger.month }) } catch (e) { return sayError(e) }
   Object.assign(Rev, { data, late: false, same: false, max: 60, who: staff, asked: false, key: reviewKey() })
   takeReview()
-  Rev.d = openDialog({ id: 'review', title: t('review.title'), wide: true, make: makeReview, onclose: () => { saveReview(); Rev.d = null } })
+  Rev.d = openDialog({ id: 'review', title: t('review.title'), wide: true, place: () => ['review'], make: makeReview, onclose: () => { saveReview(); Rev.d = null } })
   Rev.d.fresh = freshReview
   byId('review').querySelector('.aim')?.scrollIntoView({ block: 'center' })
 }

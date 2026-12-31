@@ -1,0 +1,94 @@
+{
+  "short": { "title": "See what you keep from Naver and Coupang" },
+  "screens": {
+    "orders": {
+      "title": "Orders",
+      "body": "Orders from Naver and Coupang arrive in one list. Pick the ones to buy from your suppliers."
+    },
+    "products": {
+      "title": "Listings",
+      "body": "See which stores each product is on, and which ones are still in review."
+    },
+    "page": {
+      "title": "Detail pages",
+      "body": "Add photos and Claude on this computer writes the page. Edit it, then save it as an image or put it in a product."
+    },
+    "profit": {
+      "title": "Profit",
+      "body": "A month of sales with fees, goods, delivery and ads taken off one by one."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Know your margin before you list",
+      "body": "Paste a supplier’s product address. You get the cost with exchange rate and shipping, and what is left at Naver and at Coupang."
+    },
+    "items": {
+      "title": "Spot products that lose money",
+      "body": "See what one sale leaves for every product. Losses are shown in red."
+    },
+    "move": {
+      "title": "Take Naver products to Coupang",
+      "body": "Choose the products and the percentage to add to the price. Your Naver listings stay as they are."
+    }
+  },
+  "steps": {
+    "connect": {
+      "title": "Connect your stores",
+      "body": "Enter the keys from Naver’s Commerce API Center or Coupang WING. They are stored only on this computer."
+    },
+    "list": {
+      "title": "List once, sell on both",
+      "body": "Fill in a product once and it is listed in each marketplace’s format. Coupang reviews it before it goes on sale."
+    },
+    "orders": {
+      "title": "Split orders by supplier",
+      "body": "Copy each order sheet as text or save it to Excel. When tracking numbers come back, send them all at once."
+    },
+    "profit": {
+      "title": "Check what is left",
+      "body": "Enter your costs and ads, and you see the money left after marketplace fees."
+    }
+  },
+  "flow": {
+    "from": {
+      "orders": {
+        "title": "Store orders",
+        "body": "Naver, Coupang"
+      },
+      "goods": {
+        "title": "Supplier products",
+        "body": "Product addresses, photos"
+      },
+      "ads": {
+        "title": "Ad spending",
+        "body": "Coupang ad reports, a daily amount for Naver"
+      }
+    },
+    "work": {
+      "cost": {
+        "title": "Works out costs and what is left"
+      },
+      "slips": {
+        "title": "Makes order sheets by supplier"
+      },
+      "page": {
+        "title": "Writes detail pages"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Naver and Coupang",
+        "body": "Products, tracking numbers"
+      },
+      "supplier": {
+        "title": "Suppliers",
+        "body": "Order sheets"
+      },
+      "money": {
+        "title": "Monthly profit",
+        "body": "By store, by product"
+      }
+    }
+  }
+}

@@ -262,6 +262,7 @@
     "contact_title": "提供给 SEC 的邮箱",
     "contact_body": "美国证券交易委员会（SEC）要求下载报告的人在请求中附上联系方式。您的邮箱保存在这台电脑上，只会发送给 SEC。",
     "contact_save": "保存",
+    "contact_cancel": "取消",
     "contact_now": "发送给 SEC 的邮箱：{email}",
     "contact_edit": "更改",
     "email": "邮箱",

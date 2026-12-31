@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Twelve short courses on using AI at work, from angry emails and meeting notes to spreadsheets and checking facts. Each has something to read, a prompt to follow step by step, a task and a test.

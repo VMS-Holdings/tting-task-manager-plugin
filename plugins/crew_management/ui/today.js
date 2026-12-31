@@ -112,7 +112,7 @@ function openCarry(group) {
       td('two', h('div', { class: 'cut strong' }, x.on.name), x.marked ? h('div', { class: 'wrong' }, t('conflict.title')) : x.blocked ? h('div', { class: 'wrong' }, t('carry.blocked', { vessel: x.blocked.vessel ?? x.blocked })) : h('div', { class: 'cut hint num' }, [x.on.agency, x.on.due && `${t('col.due')} ${d(x.on.due)}`].filter(Boolean).join(' · '))))
   }
   const win = openWin({
-    title: t('carry.title'), w: 640, cls: 'carry', dirty: () => G.date !== first || G.items.some((x) => !x.pick && !x.blocked && !x.gone),
+    title: () => t('carry.title'), w: 640, cls: 'carry', dirty: () => G.date !== first || G.items.some((x) => !x.pick && !x.blocked && !x.gone),
     make: () => ({
       body: [
         G.changed && h('p', { class: 'warned red', role: 'alert' }, svg('alert', 14), t('plan.changed')),

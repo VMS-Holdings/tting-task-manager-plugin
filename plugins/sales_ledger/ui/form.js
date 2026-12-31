@@ -13,11 +13,11 @@ const { openSaleForm } = (() => {
         ?? { id: null, customer_id: customer_id ?? null, date: S.today, tax_mode: S.prefs.tax_mode, due: null, memo: '', origin_id: null, lines: [] }
       if (!st.lines.length) st.lines.push(blank())
       const [origin, was] = await Promise.all([st.origin_id ? call('sale.get', { id: st.origin_id }) : null, st.id ? call('sale.get', { id: st.id }) : null])
-      show(st, origin?.sale.number, was)
+      show(st, origin?.sale.number, was, as ? `form-${as}-${id}` : customer_id ? `form-for-${customer_id}` : 'form')
     } catch (e) { sayError(e) }
   }
 
-  function show(st, origin, was) {
+  function show(st, origin, was, place) {
     /** The last answer of `sale.check`. */
     let R = null, asked = 0, timer = 0
     /** Spots that change while typing: made again with the sheet. */
@@ -246,7 +246,7 @@ const { openSaleForm } = (() => {
       await load()
       openSale(out.id)
     }
-    const sheet = openSheet({ id: 'form', title: t(st.origin_id ? 'form.return' : st.id ? 'form.edit' : 'form.new'), wide: true, state: st, make, foot, submit })
+    const sheet = openSheet({ id: 'form', place, title: t(st.origin_id ? 'form.return' : st.id ? 'form.edit' : 'form.new'), wide: true, state: st, make, foot, submit })
     if (st.customer_id) byId(isBlank(st.lines[0]) ? 'form-line-0-item' : `form-line-0-${st.lines[0].discount ? 'price' : 'qty'}`)?.focus({ preventScroll: true })
     count()
   }

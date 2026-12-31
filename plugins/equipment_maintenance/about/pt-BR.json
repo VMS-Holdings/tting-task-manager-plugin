@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "Da solicitação ao conserto",
+      "body": "Veja a solicitação, aprove e ela vira uma ordem. Compare lado a lado as parecidas e junte tudo em uma só."
+    },
+    "forecast": {
+      "title": "O dia em que a peça acaba",
+      "body": "Com as ordens previstas e o uso de costume, mostra quando a peça vai acabar e até quando dá para pedir."
+    },
+    "alert": {
+      "title": "Valores fora do normal",
+      "body": "Se a temperatura ou a corrente sair da faixa normal, você recebe um aviso, e a IA escreve o que verificar."
+    }
+  },
+  "steps": {
+    "tell": {
+      "title": "Conte o que aconteceu, como você fala",
+      "body": "Toque em “Preencher formulário” e a IA preenche o equipamento, o local e a prioridade. Você também pode escrever tudo."
+    },
+    "approve": {
+      "title": "Aprove a solicitação e crie a ordem",
+      "body": "Defina os responsáveis e o prazo e adicione as peças que serão usadas."
+    },
+    "finish": {
+      "title": "Depois do conserto, toque em “Concluir”",
+      "body": "As peças usadas saem do estoque e tudo fica no histórico do equipamento."
+    }
+  },
+  "flow": {
+    "from": {
+      "request": {
+        "title": "Aviso de falha",
+        "body": "Texto livre, fotos, manuais"
+      },
+      "reading": {
+        "title": "Leituras",
+        "body": "Temperatura, corrente, horas de uso"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Preencher a solicitação"
+      },
+      "count": {
+        "title": "Calcular quando a peça acaba e o tempo entre falhas"
+      },
+      "past": {
+        "title": "Buscar pistas em reparos antigos"
+      }
+    },
+    "to": {
+      "history": {
+        "title": "Histórico de cada equipamento",
+        "body": "Tempo parado, reparos, causas"
+      },
+      "order": {
+        "title": "Pedidos na hora certa",
+        "body": "Data limite e quantidade a pedir"
+      }
+    }
+  }
+}

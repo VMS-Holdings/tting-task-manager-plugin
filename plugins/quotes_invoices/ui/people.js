@@ -216,7 +216,7 @@ screens.contacts = async (route, root) => {
     if (route.tab) { CONTACTS.tab = route.tab; route.tab = undefined }
     const tab = (k) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(CONTACTS.tab === k), onclick: () => { CONTACTS.tab = k; for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === k)); fill() } }, t(`contact.tab_${k}`))
     const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(tab))
-    const fill = () => { box.replaceChildren(); box.className = `scroll contact-${CONTACTS.tab}`; TAB[CONTACTS.tab](c, box, load) }
+    const fill = () => { box.replaceChildren(); box.className = `scroll contact-${CONTACTS.tab}`; TAB[CONTACTS.tab](c, box, load); mark() }
     det.replaceChildren(
       h('div', { class: 'hd' }, icoBtn('left', t('nav.back'), () => go({ at: 'contacts', q: route.q }), { class: 'icon only-narrow' }), h('h1', { class: 'cut' }, label(c)), marks(c), h('span', { class: 'gap' }),
         btn([svg('pen', 14), t('do.edit')], () => contactDialog(S.contacts.find((x) => x.id === c.id) ?? c), '', { 'data-act': 'edit' }),

@@ -58,6 +58,7 @@ function draw(fresh = false) {
     if (held.from != null) try { e?.setSelectionRange(held.from, held.to) } catch { /* not a text field */ }
   }
   PAGES[R.page].after?.(D, fresh)
+  tellPlace()
 }
 addEventListener('compositionstart', () => { app.composing = true })
 addEventListener('compositionend', () => { app.composing = false; if (app.late) { app.late = false; setTimeout(draw) } })
@@ -81,6 +82,49 @@ function over(node = null, close = null) {
   put('over', node && [h('div', { class: 'veil', onclick: () => closeOver?.() }), node])
   if (node) (node.querySelector('[autofocus]') ?? node.querySelector('button, input, textarea'))?.focus()
   else if (openedFrom) { byId(openedFrom)?.focus({ preventScroll: true }); openedFrom = null }
+  tellPlace()
+}
+
+// ---------- where the person is, for the back and forward of the app ----------
+/** The page, after the page its own way back leads to. `D` is read. */
+function pagePlace() {
+  const unit = (r) => `mine/${r.course}/${r.unit}`
+  if (R.page === 'learn') return unit(R)
+  if (R.page === 'finish') return unit({ ...R, unit: 'finish' })
+  if (R.page === 'ask') return `space/ask-${R.kind}`
+  if (R.page === 'session') return `${D.from ? unit(D.from) : 'space'}/session-${R.id}`
+  return R.page
+}
+/** The course that is told about in the drawer is a place too. The windows and the changing of a scene are not. */
+const placeOf = () => pagePlace() + (byId('drawer') ? `/about-${shown.key}` : '')
+let leading = 0
+/** Told wherever something is drawn, but not of what is passed on the way to where the app leads, nor of what is gone. */
+function tellPlace() { if (D && !D.gone && !leading) markPlace(placeOf()) }
+
+const firstPage = () => ({ page: S?.courses.some((c) => c.enrolled) ? 'mine' : 'courses' })
+/** What `go` takes for a place, or null for one that is not there any more. `led`: with the topics that were offered there. */
+function routeOf(place) {
+  const [list, key, unit] = place.split('/'), [, what, id] = /(ask|session)-(\w+)$/.exec(place) ?? []
+  if (what === 'session') return { page: 'session', id: Number(id) }
+  if (what === 'ask') return ['role', 'learn', 'drill', 'story'].includes(id) ? { page: 'ask', kind: id, led: true } : null
+  if (!key) return TABS.some(([page]) => page === list) ? { page: list } : null
+  const c = S?.courses.find((x) => x.key === key)
+  if (unit === 'finish') return ['done', 'failed'].includes(c?.status) ? { page: 'finish', course: key } : null
+  // Opening a unit puts its course among the person's own, so the way back does not open one they took out.
+  return c?.enrolled && c.units.some((u) => u.key === unit) ? { page: 'learn', course: key, unit } : null
+}
+/** Where the app led before the courses were read. */
+let first = ''
+onPlace((at) => { if (R) return leadTo(at); first = at })
+async function leadTo(at) {
+  const [page, about] = at.split('/about-')
+  leading++
+  closeOver?.()
+  if (!at || !D || page !== pagePlace()) await go(routeOf(page) ?? firstPage())
+  if (D?.gone) await go({ page: R.page === 'learn' ? 'courses' : 'space' })
+  if (D && about && course(about)) openDrawer(about)
+  leading--
+  tellPlace()
 }
 
 const TABS = [['courses', 'tab.courses'], ['mine', 'tab.mine'], ['space', 'tab.space']]
@@ -130,10 +174,12 @@ addEventListener('message', async (e) => {
     document.title = t('name')
     setTheme(m)
     app.active = m.active !== false
+    placeFrom(m)
     if (R) return load()
     try { S = await call('state') } catch { /* the page below says it */ }
-    go({ page: S?.courses.some((c) => c.enrolled) ? 'mine' : 'courses' })
+    leadTo(first)
   }
+  if (m.kind === 'route') placeFrom(m)
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { app.active = m.active !== false; peek() }

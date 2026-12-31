@@ -2,6 +2,7 @@
 use crate::app::App;
 use crate::db;
 use crate::market::{Keys, Seen, Shop, Trouble, Why};
+use crate::reg::Seller;
 use crate::rpc::{Bad, Out, Rpc, s, user};
 use chrono::{Days, Local, NaiveDate, Utc};
 use rusqlite::{Connection, Row, params};
@@ -138,6 +139,12 @@ pub fn connect(app: &App, args: &Value) -> Rpc {
     if keys.market() == "naver" {
         crate::sell::profit::come(&tx, id)?;
     }
+    let wing_id = s(args, "wing_id");
+    if keys.market() == "coupang" && !wing_id.is_empty() {
+        let mut seller = Seller::load(&tx)?;
+        seller.wing_ids.insert(id.to_string(), wing_id);
+        db::put_setting(&tx, "seller", &json!(seller).to_string())?;
+    }
     app.host.set_secret(&secret_key(id), Some(&keys.json().to_string()))?;
     if let Err(e) = tx.commit() {
         let _ = app.host.set_secret(&secret_key(id), None);
@@ -167,6 +174,8 @@ pub fn rekey(app: &App, args: &Value) -> Rpc {
     if changed == 0 {
         return Err(user("error.gone"));
     }
+    // The keys before may have been another seller's, who has none of these products.
+    tx.execute("UPDATE listings SET there = '', checked_at = 0 WHERE store_id = ?1 AND there = 'gone'", [id])?;
     app.host.set_secret(&secret_key(id), Some(&keys.json().to_string()))?;
     tx.commit()?;
     Ok(json!({ "ok": true, "id": id }))

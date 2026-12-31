@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { until } from './rig.mjs'
 import { frameCover, take } from './shots.mjs'
 
 const svg = (ground, body) => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${ground}"/>${body}</svg>`).toString('base64')}`
@@ -44,7 +45,8 @@ function open(p) {
 
 export async function seed(p, s) {
   const db = open(p)
-  await p.call('base.fx_read')
+  // The plugin reads the rates itself when it starts, and says it is busy meanwhile.
+  await until(() => p.call('base.fx_read').then(() => true, (e) => { if (e.message !== 'error.busy') throw e }), 'the rates')
   const { base } = await p.call('base.meta')
   const cur = base === 'CNY' ? 'JPY' : 'CNY', home = (v) => Math.round(v * HOME[base] * 100) / 100
   await p.call('base.price_set', { times: 2.6, floor: home(3), unit: { KRW: 100, JPY: 10, CNY: 1 }[base] ?? 0.1 })

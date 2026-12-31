@@ -20,7 +20,7 @@ async function voyRead() {
   return { list, one: picked ?? await one(matchMedia('(min-width: 861px)').matches ? list.rows[0]?.id : null) }
 }
 function drawVoyages() {
-  return document.querySelector('#view > .voy') ? voyRefresh() : show(voyRead, voyPaint)
+  return document.querySelector('#view > .voy')?.dataset.lang === lang ? voyRefresh() : show(voyRead, voyPaint)
 }
 /** Changes everything but the search field: replacing that would break a syllable that is being put together. */
 async function voyRefresh() {
@@ -43,7 +43,7 @@ function voySync(box) {
 }
 function voyPaint(d) {
   if (!d.list.total) return h('div', { class: 'none-yet' }, h('p', {}, t('voyages.empty')), btn(t('top.put'), () => editReport(null, { ship: U.ship }), 'accent'))
-  const box = h('div', { class: 'voy', 'data-open': String(!!U.voyage) }, h('section', { class: 'v-list' }, voyFilters(), voyRows(d)), voyDetail(d.one))
+  const box = h('div', { class: 'voy', 'data-lang': lang, 'data-open': String(!!U.voyage) }, h('section', { class: 'v-list' }, voyFilters(), voyRows(d)), voyDetail(d.one))
   voySync(box)
   return box
 }

@@ -31,6 +31,7 @@ PAGES.fix = {
     if (!latest.some((r) => r.expense_id === Fix.expense)) { Fix.expense = (left[0] ?? done[0]).expense_id; Fix.round = null; Fix.open = false }
     const rounds = items.filter((r) => r.expense_id === Fix.expense).sort((a, b) => b.round - a.round)
     const now = rounds.find((r) => r.id === Fix.round) ?? rounds[0]
+    Fix.shown = now.id
     const [{ expense }, { lines }] = await Promise.all([call('expense', { id: now.expense_id }), call('budget')])
     const list = (title, rows) => rows.length > 0 && [h('h2', { class: 'fix-part' }, title, h('span', { class: 'num' }, ` ${comma(rows.length)}`)), h('ul', {}, rows.map((r) => h('li', {}, fixItem(r, r.expense_id === now.expense_id))))]
     return [head, h('div', { class: 'fix' + (Fix.open ? ' open' : '') }, h('section', { class: 'card fix-list', 'aria-label': t('fix.title') }, list(t('fix.left'), left), list(t('fix.finished'), done)), fixDetail(now, rounds, expense, lines))]
@@ -65,7 +66,7 @@ function fixDetail(r, rounds, e, lines) {
     h('div', { class: 'fix-block' }, h('h3', {}, t('fix.history')), h('div', { class: 'mini' }, h('table', { class: 'table tight cards rounds' },
       h('thead', {}, h('tr', {}, h('th', {}, t('fix.round_name')), h('th', {}, t('fix.date')), h('th', {}, t('fix.state')), h('th', { class: 'r' }, t('fix.disallowed'), h('span', { class: 'unit' }, ` (${t('won')})`)), h('th', {}, t('fix.ours')))),
       h('tbody', {}, rounds.map((x) => h('tr', { class: x.id === r.id && rounds.length > 1 ? 'on' : null },
-        h('td', { class: 'num wide' }, rounds.length > 1 ? link(t('fix.round', { n: x.round }), () => { Fix.round = x.id; drawPage() }, { 'data-id': `round-${x.id}` }) : t('fix.round', { n: x.round })), h('td', { class: 'num second' }, x.date || '–'), h('td', {}, pill(t(`review_state.${x.state}`), x.state === 'requested' ? 'need' : 'fine')), h('td', { class: 'r num second', 'data-l': t('fix.disallowed') }, comma(x.disallowed)), h('td', { class: 'second', 'data-l': t('fix.ours') }, orNone('ours', x.ours)))))))),
+        h('td', { class: 'num wide' }, rounds.length > 1 ? link(t('fix.round', { n: x.round }), () => { Fix.round = x.id; Fix.open = true; drawPage() }, { 'data-id': `round-${x.id}` }) : t('fix.round', { n: x.round })), h('td', { class: 'num second' }, x.date || '–'), h('td', {}, pill(t(`review_state.${x.state}`), x.state === 'requested' ? 'need' : 'fine')), h('td', { class: 'r num second', 'data-l': t('fix.disallowed') }, comma(x.disallowed)), h('td', { class: 'second', 'data-l': t('fix.ours') }, orNone('ours', x.ours)))))))),
     h('div', { class: 'fact-box' }, factList(facts), factList(amounts, ' sums4'), factList(funds)),
     h('div', { class: 'fix-block' }, h('div', { class: 'head tight' }, h('h3', {}, t('fix.content')), gap(), btn(t('ui.edit'), () => openReview(r), 'small plain', { id: 'review-edit' })), h('div', { class: 'asked' }, r.content || t('panel.empty_value'))),
     h('div', { class: 'fix-block' }, h('div', { class: 'head tight' }, h('h3', {}, t('fix.todos')), d.todos.length > 0 && h('span', { class: 'hint num' }, `${d.todos.filter((x) => x.done).length} / ${d.todos.length}`), gap(),

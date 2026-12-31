@@ -1,5 +1,5 @@
 // The frame: menu, project band, which page is open, and reading again when something changed.
-const U = { page: 'check', active: true, tab: {} }
+const U = { page: 'check', active: true, tab: {}, to: null }
 const NAV = ['check', 'spend', 'bulk', 'budget', 'fix', 'report', 'rules']
 let turn = 0
 
@@ -35,20 +35,21 @@ function go(page, arg = null) {
   U.arg = arg
   byId('work').scrollTop = 0
   drawSide()
-  drawPage(true)
+  const drawn = drawPage(true)
   call('view.keep', { view: { page } }).catch(() => {})
+  return drawn
 }
 let painted = 0
 async function drawPage(fresh = false) {
   const mine = ++painted
   const el = byId('page')
-  if (!S.project) return drawStart(el)
+  if (!S.project) return drawStart(el), marked()
   const wait = fresh && setTimeout(() => mine === painted && el.replaceChildren(ghosts(4)), 300)
   try {
     const nodes = await PAGES[U.page].draw()
-    if (mine === painted) settled(() => mine === painted && paint(el, nodes))
+    if (mine === painted) settled(() => { if (mine === painted) paint(el, nodes), marked() })
   } catch (e) {
-    if (mine === painted) el.replaceChildren(note('stop', errorText(e), 'bad', btn(t('ui.retry'), () => drawPage(true), 'small')))
+    if (mine === painted) el.replaceChildren(note('stop', errorText(e), 'bad', btn(t('ui.retry'), () => drawPage(true), 'small'))), marked()
   } finally { clearTimeout(wait) }
 }
 /** Puts new nodes in and leaves the focus and what is being typed where they were. */
@@ -63,6 +64,53 @@ function paint(el, nodes) {
   if (range?.[0] != null) try { next?.setSelectionRange(...range) } catch { /* not a text field */ }
 }
 
+// ---------- the place ----------
+const TABS = { check: ['found', 'list'], budget: ['use', 'changes'], report: REPORTS }
+const PLACE_AT = /^(?:project-(\d+)\/)?(\w+)(?:\/(?!expense-)(\w+))?(?:\/expense-(\d+)(?:\/(\w+))?)?$/
+const pageOf = (at) => at.replace(/\/expense-.*/, '')
+const openedExpense = () => openPanels.find((p) => p.expense?.())
+/** `project-2/report/daily/expense-14/history`: the project, the page with its tab or the request it shows, and the expense that is open. */
+function placeOf() {
+  if (!S.project) return 'start'
+  const { page } = U
+  const inside = TABS[page] ? (TABS[page].includes(U.tab[page]) ? U.tab[page] : TABS[page][0]) : page === 'fix' && Fix.open ? Fix.shown : null
+  const x = openedExpense()?.expense()
+  return [`project-${S.project.id}`, page, inside, x && `expense-${x.id}`, x && x.tab !== 'body' && x.tab].filter(Boolean).join('/')
+}
+/** Over 0 while the app leads somewhere: what is passed on the way there is no place. */
+let leading = 0
+const marked = () => { if (!leading) markPlace(placeOf()) }
+async function goTo(at) {
+  const [, project, page, inside, expense, tab] = PLACE_AT.exec(at) ?? []
+  const stays = painted > 0 && pageOf(at) === pageOf(placeOf())
+  const open = stays ? openedExpense() : null
+  const same = open?.expense().id === Number(expense)
+  leading++
+  try {
+    // Windows close as with Esc. The one an expense was opened from stays.
+    if (!(await closePanels(same ? open : openPanels[openPanels.indexOf(open) - 1]))) return
+    if (same) return open.turn(tab)
+    if (!stays) {
+      U.page = NAV.includes(page) ? page : NAV[0]
+      if (TABS[U.page]) U.tab[U.page] = inside
+      if (U.page === 'fix') Object.assign(Fix, { expense: null, round: null, open: false })
+      const arg = U.page === 'fix' && inside ? { id: Number(inside) } : null
+      const other = S.projects.find((p) => p.id === Number(project) && p.id !== S.project?.id)
+      if (!other) await go(U.page, arg)
+      else {
+        U.arg = arg
+        byId('work').scrollTop = 0
+        await run(() => call('project.open', { id: other.id }))
+      }
+    }
+    if (expense && S.project) await openExpense(Number(expense), { tab })
+  } finally {
+    leading--
+    marked()
+  }
+}
+onPlace((at) => (S ? goTo(at) : (U.to = at)))
+
 async function load(fresh = false) {
   const mine = ++turn
   let s
@@ -76,7 +124,9 @@ async function load(fresh = false) {
   S = s
   drawSide()
   drawBand()
-  await drawPage(fresh)
+  const to = U.to
+  U.to = null
+  await (to ? goTo(to) : drawPage(fresh))
   byId('app').hidden = false
   for (const p of openPanels) p.onload?.()
 }
@@ -136,5 +186,6 @@ addEventListener('message', (e) => {
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'files') dropped(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.6
+
+- See what each store says of a product: on sale, stopped, sold out, waiting, or deleted. The list and the product follow changes made at the store.
+- Stop selling a product and sell it again without leaving the app. At Coupang the options stopped here start again, and you are asked before any other does.
+- List a product now and start selling later. Naver products are stopped right after they are listed, and Coupang products are saved without asking for approval.
+- Preview a product the way buyers see it before you list it.
+- Open the product page at the store from the list and from the product.
+- See and change what is sent along: tax, delivery to Jeju and remote islands, and barcodes.
+- Connecting a store explains each step of getting the keys and what Coupang needs beforehand.
+- List products at Coupang without a Naver store. Choose once where their photos go up: your own image hosting, connected over FTP or by pasting the addresses, or a connected Naver store. The hosting password stays in this computer's secret store.
+- Write your WING ID when you connect Coupang.
+- The check before listing shows the delivery fee you just wrote, and says that the service phone number is public.
+- A product deleted at the store can be listed again as a new one.
+
+## 0.1.5
+
+- In a narrow window, orders, products and sales by item are shown as cards, so product names are no longer cut into pieces.
+- The monthly table fits more stores in a narrow window. When it still does not fit, a shade at the edge shows that there is more to scroll to.
+- Stores come in the same order in the monthly table as in the buttons above it.
+- Order sheets for each supplier, and sales by item, show which store each line belongs to.
+- Numbers no longer run into their unit, such as `韩元` or `days`.
+- After listing a product, options are mentioned only when there are any, and one photo is "1 photo".
+- In Japanese, the exchange rate is written with ₩ like every other amount.
+
+## 0.1.4
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.3
 
 - See the money of every store together, of one store, or of the stores you pick.

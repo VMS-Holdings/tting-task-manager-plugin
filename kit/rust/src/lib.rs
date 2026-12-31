@@ -11,7 +11,7 @@ pub mod rpc;
 pub mod text;
 pub mod tools;
 
-pub use app::{App, Env, Plugin, Wants};
+pub use app::{App, Env, Plugin, Table, Wants};
 pub use rusqlite;
 pub use serde_json;
 

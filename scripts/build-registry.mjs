@@ -7,17 +7,29 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { ROOT, languages, pluginIds, readJson, flatten, releaseNotes, semverCmp, parseArgs, isMain } from './lib.mjs'
+import { APPS, ROOT, languages, pluginIds, readJson, flatten, releaseNotes, semverCmp, parseArgs, isMain } from './lib.mjs'
 import { gate } from './i18n-gate.mjs'
 
 const TAG_RE = /^([a-z][a-z0-9_]{1,40})-v(\d+\.\d+\.\d+)$/
 /** The introduction of a plugin is released apart from its bundles: `<id>-about-v<n>`, one pack per language (scripts/about/). */
 const ABOUT_TAG_RE = /^([a-z][a-z0-9_]{1,40})-about-v(\d+)$/
 const ABOUT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-about-([A-Za-z-]+)\.tar\.gz$/
+/** The video of that page, one per language, in the same release. Apart from the pack, so that the page does not wait for it. */
+const SHORT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-short-([A-Za-z-]+)\.mp4$/
 const ASSET_RE = /^([a-z][a-z0-9_]{1,40})-(\d+\.\d+\.\d+)-([a-z0-9-]+)\.tar\.gz$/
 
 /** Apps up to 0.1.159 print a category they do not know as a raw text key, so they keep an old one and newer apps read `shelf`. */
 const OLD_APP_CATEGORY = 'productivity'
+
+/** tting-os began from this version of tting-task-manager, and runs every plugin that one could. */
+const OS_BEGAN_AT = '0.1.154'
+
+/** The apps a version runs in, with the lowest version of each. A manifest from before `apps` only names one of tting-task-manager. */
+export function appsOf(man) {
+  if (man.apps) return man.apps
+  const own = (man.permissions?.app ?? []).some((p) => /^process[:.]/.test(p))
+  return { ...(!own && semverCmp(man.minAppVersion, OS_BEGAN_AT) <= 0 && { [APPS[0]]: '0.1.0' }), [APPS[1]]: man.minAppVersion }
+}
 
 /** Localized text of a "$t:key" manifest field for every required language. */
 export function localized(pluginDir, value, langs) {
@@ -55,6 +67,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
       version,
       manifestVersion: man.manifestVersion,
       minAppVersion: man.minAppVersion,
+      apps: appsOf(man),
       ...(r.publishedAt ? { releasedAt: r.publishedAt } : {}),
       ...(notes ? { notes } : {}),
       assets,
@@ -67,14 +80,17 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     if (!t) continue
     const [, id, n] = t
     const packs = {}
+    const shorts = {}
     for (const a of r.assets) {
-      const m = ABOUT_ASSET_RE.exec(a.name)
-      if (!m || m[1] !== id || !a.sha256) continue
-      if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
-      packs[m[2]] = { url: a.url, sha256: a.sha256, size: a.size }
+      for (const [re, into] of [[ABOUT_ASSET_RE, packs], [SHORT_ASSET_RE, shorts]]) {
+        const m = re.exec(a.name)
+        if (!m || m[1] !== id || !a.sha256) continue
+        if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
+        into[m[2]] = { url: a.url, sha256: a.sha256, size: a.size }
+      }
     }
-    const complete = langs.required.every((l) => packs[l])
-    if (complete && Number(n) > (aboutById.get(id)?.version ?? 0)) aboutById.set(id, { version: Number(n), packs })
+    const complete = (all) => langs.required.every((l) => all[l])
+    if (complete(packs) && Number(n) > (aboutById.get(id)?.version ?? 0)) aboutById.set(id, { version: Number(n), packs, ...(complete(shorts) && { shorts }) })
   }
 
   const passed = new Set(gateResult.passed)
@@ -133,7 +149,7 @@ function withSha256(repo, releases) {
     for (const r of releases) {
       if (!TAG_RE.test(r.tag) && !ABOUT_TAG_RE.test(r.tag)) continue
       for (const a of r.assets) {
-        if (!a.name.endsWith('.tar.gz')) continue
+        if (!/\.(tar\.gz|mp4)$/.test(a.name)) continue
         if (a.digest?.startsWith('sha256:')) { a.sha256 = a.digest.slice(7); continue }
         const side = r.assets.find((x) => x.name === `${a.name}.sha256`)
         if (!side) continue
@@ -193,6 +209,8 @@ if (isMain(import.meta.url)) {
   const file = join(out, 'registry.json')
   writeFileSync(file, JSON.stringify(registry, null, 2) + '\n')
   for (const d of registry.delisted) console.log(`::warning::${d.id} is delisted (${d.reason})`)
+  const silent = registry.plugins.filter((p) => !p.about?.shorts).map((p) => p.id)
+  if (silent.length) console.log(`::warning::no video on the page of ${silent.join(', ')}: node scripts/about/make.mjs and publish.mjs`)
 
   if (prev.registry && comparable(prev.registry) === comparable(registry)) {
     console.log(`[registry] unchanged since registry-v${prev.serial}; nothing to publish`)

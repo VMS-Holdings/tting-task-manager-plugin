@@ -44,6 +44,17 @@ pub trait Plugin: Send + Sync + 'static {
         &[]
     }
 
+    /// Every table of `migrations/`, with the tools that read and change it. The table `settings` is the kit's own: name it only
+    /// when the plugin keeps something of its own there.
+    fn data(&self) -> &'static [Table] {
+        &[]
+    }
+
+    /// Tools other plugins may call, by the name in `provides` of `plugin.json`. Only tools that read.
+    fn gives(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Methods a person allows each time the assistant presses for one, besides those of actions with a card.
     fn also_asks(&self) -> &'static [&'static str] {
         &[]
@@ -61,6 +72,17 @@ pub trait Plugin: Send + Sync + 'static {
         Ok(Value::Null)
     }
 }
+
+/// One table of the plugin's storage, and how the assistant gets at it.
+pub struct Table {
+    pub name: &'static str,
+    pub reads: &'static [&'static str],
+    pub changes: &'static [&'static str],
+    /// Why no tool reads it, or none changes it. Empty when both are there.
+    pub why: &'static str,
+}
+
+const KIT_TABLE: Table = Table { name: "settings", reads: &[], changes: &[], why: "The language, the settings of plugin.json and a counter of changes. The app keeps the first two." };
 
 /// What else the app sends.
 #[derive(Default, Clone, Copy)]
@@ -177,11 +199,18 @@ impl App {
         Ok(self.contract())
     }
 
+    fn data(&self) -> impl Iterator<Item = &'static Table> {
+        let own = self.plugin.data();
+        own.iter().chain(own.iter().all(|t| t.name != KIT_TABLE.name).then_some(&KIT_TABLE))
+    }
+
     /// The answer to `activate`.
     pub fn contract(&self) -> Value {
         let wants = self.plugin.wants();
         let left_out: Map<String, Value> = self.plugin.left_out().iter().map(|(m, why)| (m.to_string(), json!(why))).collect();
-        json!({ "methods": self.plugin.methods(), "tick": wants.tick, "page": wants.page, "events": wants.events,
+        let data: Map<String, Value> = self.data().map(|t| (t.name.to_string(), json!({ "reads": t.reads, "changes": t.changes, "why": t.why }))).collect();
+        let methods: Vec<&str> = self.plugin.methods().iter().chain(self.plugin.gives()).copied().collect();
+        json!({ "methods": methods, "data": data, "tick": wants.tick, "page": wants.page, "events": wants.events,
             "tools": tools::list(self, false), "asks": tools::asks(self), "left_out": left_out })
     }
 
@@ -194,13 +223,19 @@ impl App {
                 if db::put_setting(&c, "rev", &json!(0)).is_err() {
                     out.push("migrations/ must create the table `settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`".into());
                 }
+                if !self.plugin.data().is_empty() {
+                    out.extend(tools::data_problems(self, &self.data().collect::<Vec<_>>(), &db::tables(&c).unwrap_or_default()));
+                }
             }
         }
         out
     }
 
-    /// What the screen asks for.
+    /// What the screen asks for, and what another plugin asks for: that is a tool, and the answer is the tool's.
     pub fn call(&self, method: &str, args: &Value) -> Rpc {
+        if self.plugin.gives().contains(&method) {
+            return self.tool(method, args, None, true);
+        }
         if !self.plugin.methods().contains(&method) {
             return Err(not_found(method));
         }

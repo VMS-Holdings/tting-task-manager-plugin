@@ -152,6 +152,28 @@ async function clearSample() {
 }
 
 // ---------- moving ----------
+/** `sheet/3/day/2026-12-05`: the tab, and what is open in it as the screen itself says it. */
+const placeOf = () => [ROUTE.name, ...(SCREENS[ROUTE.name].at?.() ?? [])].join('/')
+function routeOf(at) {
+  const [name, ...rest] = at.split('/')
+  const args = SCREENS[name]?.args?.(rest) ?? {}
+  return TABS.includes(name) && (!BOOT || args.crew_id == null || crewOf(args.crew_id)) ? { name, args } : { name: 'now', args: {} }
+}
+/** Ways of the app that are still being gone: the screens on the way are no places to tell. */
+let leads = 0, way = Promise.resolve()
+const tellPlace = () => { if (!leads) markPlace(placeOf()) }
+onPlace((at) => {
+  if (!BOOT) { startAt = at; ROUTE = routeOf(at); return }
+  leads++
+  way = way.then(async () => {
+    // An open window is left first, as with Esc.
+    await layers.at(-1)?.close()
+    const { name, args } = routeOf(at)
+    if (!layers.length && placeOf() !== at) await go(name, args)
+  }).catch(sayError).then(() => { leads--; tellPlace() })
+})
+/** The place the app opened the plugin at, until the first screen is drawn. */
+let startAt = null
 let leaving = false
 /** An answer that comes after the person went to another screen must not be drawn over it. */
 const isOn = (name) => ROUTE.name === name
@@ -179,6 +201,7 @@ async function openScreen() {
   try { await SCREENS[route.name].open(route.args); Saver.seen() } catch (e) {
     if (route === ROUTE) put('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => openScreen())))
   }
+  tellPlace()
 }
 
 // ---------- the data ----------
@@ -191,6 +214,12 @@ async function boot() {
 /** Everything on the screen is read again, where the person is. */
 async function reload({ quiet = false } = {}) {
   try { await boot(); const s = SCREENS[ROUTE.name]; await (s.refresh ?? s.open)({}); Saver.seen() } catch (e) { quiet ? console.warn(e) : sayError(e) }
+}
+/** The language changed: the screen and the windows over it say everything again, where the person is. What is not saved yet stays. */
+async function again() {
+  for (const layer of layers) layer.again()
+  await reload()
+  SCREENS[ROUTE.name].again?.()
 }
 /** One change, then what is saved is read again. What is painted goes first, so that the change sees it. */
 async function run(work) {
@@ -227,10 +256,10 @@ function askEnd(crew_id, started) {
   let date = day(started)
   const bad = h('p', { class: 'bad', role: 'alert' })
   const time = h('input', { class: 'time num', placeholder: '00:00', maxlength: 5, inputmode: 'numeric', 'aria-label': t('clock.ended_at') })
-  const layer = openModal({ id: 'clock-end', title: t('clock.ask_title'),
-    body: [h('p', {}, t('clock.ask_body', { time: `${dayWeek(date)} ${clockOf(started)}` })),
+  const layer = openModal({ id: 'clock-end', title: () => t('clock.ask_title'), again: () => time.setAttribute('aria-label', t('clock.ended_at')),
+    body: () => [h('p', {}, t('clock.ask_body', { time: `${dayWeek(date)} ${clockOf(started)}` })),
       h('div', { class: 'row' }, h('label', { class: 'field' }, h('span', {}, t('common.date')), h('input', { type: 'date', value: date, min: date, max: day(Date.now()), onchange: (e) => { date = e.target.value } })), h('label', { class: 'field' }, h('span', {}, t('clock.ended_at')), time)), bad],
-    foot: [btn([svg('trash', 14), t('clock.drop')], () => finish(async () => { await call('clock.drop', { crew_id }); say(t('clock.drop_done')) }), 'danger'), h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('clock.save'), save, 'accent')] })
+    foot: () => [btn([svg('trash', 14), t('clock.drop')], () => finish(async () => { await call('clock.drop', { crew_id }); say(t('clock.drop_done')) }), 'danger'), h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('clock.save'), save, 'accent')] })
   time.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) save() })
   time.focus()
   async function finish(work) {
@@ -281,6 +310,8 @@ async function begin() {
     return put('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), begin)))
   }
   byId('app').hidden = false
+  // Who was open may be gone since.
+  if (startAt != null) { ROUTE = routeOf(startAt); startAt = null; drawBand() }
   await openScreen()
 }
 addEventListener('message', (e) => {
@@ -294,10 +325,13 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     active = m.active !== false
-    begin()
+    // It comes again when the language changes.
+    if (BOOT) way = way.then(again).catch(sayError)
+    else begin()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { active = m.active !== false; if (active) peek(); else Saver.flush() }
+  placeFrom(m)
 })
 post({ kind: 'ready' })

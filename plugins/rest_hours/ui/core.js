@@ -226,20 +226,31 @@ const sayError = (e) => say(errorText(e), { error: true, ms: 6000 })
 
 // ---------- over the page ----------
 const layers = []
-/** One layer over the page. `leave()` false keeps it open. Focus goes in, stays in, and comes back. */
-function openLayer(kind, { id, title, body, foot, leave, wide = false }) {
+/**
+ * One layer over the page. `leave()` false keeps it open. Focus goes in, stays in, and comes back.
+ * When the language changes, `title`, `body` and `foot` that are functions are asked again, and then `again` is called.
+ */
+function openLayer(kind, { id, title, body, foot, leave, again, wide = false }) {
+  const said = (x) => typeof x === 'function' ? x() : x
   const back = document.activeElement === document.body ? null : document.activeElement
   const backName = back && nameOf(back)
-  const head = h('h2', { id: `${id}-title` }, title)
+  const head = h('h2', { id: `${id}-title` }, said(title)), shut = icoBtn('x', t('common.close'), () => layer.close(), { class: 'icon layer-x' })
   const box = h('section', { class: `${kind}${wide ? ' wide' : ''}`, id, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title`, tabindex: '-1' },
-    h('header', {}, head, h('span', { class: 'gap' }), icoBtn('x', t('common.close'), () => layer.close(), { class: 'icon layer-x' })),
-    h('div', { class: 'layer-body' }, body), foot && h('footer', {}, foot))
+    h('header', {}, head, h('span', { class: 'gap' }), shut),
+    h('div', { class: 'layer-body' }, said(body)), foot && h('footer', {}, said(foot)))
   const shade = h('div', { class: `shade ${kind}-shade`, onpointerdown: (e) => { if (e.target === shade) layer.close() } }, box)
   const layer = {
     id, box,
     body: (...x) => swap(box.querySelector('.layer-body'), ...x),
     foot: (...x) => { let f = box.querySelector(':scope > footer'); if (!f) box.append(f = h('footer')); swap(f, ...x) },
     title: (x) => { head.textContent = x },
+    again() {
+      for (const a of ['title', 'aria-label']) shut.setAttribute(a, t('common.close'))
+      if (typeof title === 'function') layer.title(title())
+      if (typeof body === 'function') layer.body(body())
+      if (typeof foot === 'function') layer.foot(foot())
+      again?.()
+    },
     get open() { return layers.includes(layer) },
     /** Closes without asking. */
     drop() { const i = layers.indexOf(layer); if (i < 0) return; layers.splice(i, 1); shade.remove(); const to = back?.isConnected ? back : back && [...document.querySelectorAll(FOCUSABLE)].find((x) => nameOf(x) === backName); to?.focus({ preventScroll: true }) },

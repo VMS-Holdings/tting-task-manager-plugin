@@ -131,8 +131,41 @@ painters.view = () => {
   const clear = byId('filter-clear')
   if (clear) clear.hidden = !filtering()
   VIEWS[name]()
+  tellPlace()
 }
 const paintAll = () => paint('task', 'banner', 'head', 'band', 'view', 'shade')
+
+// ---------- the place in the app's history ----------
+/** `new`, `3/board`, `3/board/stage-7` when another stage than the first was picked, and `3/timeline/task-42`. */
+function placeOf() {
+  if (inFresh()) return 'new'
+  const stage = U.tab === 'board' && stageOf(U.stage)
+  return [S.project.id, U.tab, stage && !same(stage.id, firstStage().id) && `stage-${stage.id}`, U.task != null && `task-${U.task}`].filter(Boolean).join('/')
+}
+function readPlace(at) {
+  const [project, tab, ...rest] = at.split('/'), of = (k) => rest.find((x) => x.startsWith(k + '-'))?.slice(k.length + 1) ?? null
+  return { fresh: at === 'new', project: Number(project) || null, tab: TABS.includes(tab) ? tab : 'board', stage: of('stage'), task: of('task') }
+}
+/** Ways of the app still being gone, one after the other, and the place the next reading opens. A screen on the way is no place. */
+let leads = 0, way = Promise.resolve(), opened = null
+const tellPlace = () => { if (!leads) markPlace(placeOf()) }
+onPlace((at) => {
+  if (!S) { opened = readPlace(at); return }
+  leads++
+  way = way.then(async () => {
+    closeMenu(false)
+    // An open window is left first, as with Esc. One with something typed asks, and may stay.
+    await closeDialog()
+    if (U.dialog || placeOf() === at) return
+    // A box of the task is kept when it is left.
+    document.activeElement?.leave?.()
+    const screen = () => [inFresh(), S.project?.id, U.tab].join(), was = screen()
+    opened = readPlace(at)
+    await load()
+    opened = null
+    if (screen() !== was) byId('app').scrollTop = 0
+  }).catch(sayError).then(() => { leads--; tellPlace() })
+})
 
 // ---------- the state ----------
 let turn = 0, reading = null
@@ -141,6 +174,8 @@ function load() {
   const mine = ++turn
   return reading = (async () => {
     let s
+    // A project that is gone is not looked at: the one before stays.
+    if (opened?.project) await call('look', { project: opened.project, tab: opened.tab }).catch(() => {})
     try { s = await call('state') } catch (e) {
       if (mine !== turn) return reading
       return S ? sayError(e) : failed(e)
@@ -158,6 +193,13 @@ function take(s) {
     U.tab = TABS.includes(s.tab) ? s.tab : 'board'
     Object.assign(U, { task: null, naming: null, adding: null, stage: null, find: '', byPerson: '', byLabel: '', byDue: '', fix: null, fixSay: '', loose: {} })
     if (U.dialog && U.dialog.kind !== 'rest') U.dialog = null
+  }
+  if (opened) {
+    const { fresh, project, tab, stage, task } = opened, here = same(project, s.project?.id)
+    Object.assign(U, { fresh, task: here ? taskOf(task)?.id ?? null : null, naming: null })
+    if (!fresh) U.tab = here ? tab : 'board'
+    if (!fresh && U.tab === 'board') U.stage = here ? stage : null
+    opened = null
   }
   // What was asked for is done: the draft is another one now.
   if (old?.job?.kind === 'revise' && !s.job && s.draft && JSON.stringify(old.draft) !== JSON.stringify(s.draft)) U.say = ''
@@ -206,11 +248,15 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
-    load()
+    placeFrom(m)
+    // It comes again when the language changes: everything is drawn again, after the ways still being gone.
+    if (S) way = way.then(() => { closeMenu(false); return load() }).catch(sayError)
+    else load()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  if (m.kind === 'route') placeFrom(m)
 })
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || midLetter(e) || !S) return

@@ -9,6 +9,7 @@ function openPanel({ title, body, foot, submit, dirty = () => false, onclose, wi
     h('header', {}, h('h2', {}, title), icoBtn('x', t('common.close'), closePanel, { id: 'close' })),
     h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); submit?.() } }, h('div', { class: 'body' }, body), foot && h('footer', {}, foot))))
   ;(first ?? byId('close')).focus()
+  tellPlace()
 }
 async function closePanel() {
   const mine = P
@@ -29,6 +30,7 @@ function shutPanel() {
   put('panel')
   onclose?.()
   if (back) document.querySelector(back)?.focus()
+  tellPlace()
 }
 const saveBtn = (text = t('common.save')) => h('button', { class: 'btn accent', type: 'submit', id: 'keep' }, text)
 

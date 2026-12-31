@@ -106,6 +106,43 @@ function draw() {
   drawBar()
   const empty = !S.total && !S.company_set && !['certs', 'bookings'].includes(U.tab)
   put('view', empty ? startView() : VIEWS[view()].draw())
+  tellPlace()
+}
+
+// ---------- the place in the app's history ----------
+const tabPlace = (tab) => (tab === 'schedule' && plan0.look === 'list' ? 'schedule/list' : tab)
+/** `schedule/list`, and `certs/42` for a vessel opened from the certificates: its back button goes there too. */
+const placeNow = () => (view() === 'vessel' ? `${tabPlace(U.from ?? 'vessels')}/${U.vessel}` : tabPlace(U.tab))
+/** Ways of the app still being gone, one after the other. A screen on the way is no place. */
+let leads = 0, way = Promise.resolve()
+const tellPlace = () => { if (!leads) markPlace(placeNow()) }
+/** What `at` names. A vessel that is gone gives way to the list when it is read. */
+function readPlace(at) {
+  const [name, ...rest] = at.split('/'), from = TABS.includes(name) ? name : 'home'
+  if (from === 'schedule') plan0.look = rest[0] === 'list' ? rest.shift() : 'bars'
+  const vessel = rest[0] === 'company' ? 'company' : Number(rest[0]) || null
+  return { tab: vessel ? 'vessels' : from, vessel, from }
+}
+/** A menu and a calendar close as with a press beside them. */
+const closeSmall = () => document.body.dispatchEvent(new PointerEvent('pointerdown'))
+onPlace((at) => {
+  if (!S) return Object.assign(U, readPlace(at))
+  leads++
+  way = way.then(async () => {
+    closeSmall()
+    // Then the panels, as with Esc: one with something not saved asks, and may stay.
+    for (const p of [...panels].reverse()) if (!(await p.close())) return
+    if (placeNow() === at) return
+    const { tab, vessel, from } = readPlace(at), going = go(tab, { vessel, back: true })
+    U.from = from
+    await going
+  }).catch(sayError).then(() => { leads--; tellPlace() })
+})
+/** The language changed: the tab and the panels say everything again, where the person is. What was typed stays. */
+async function again() {
+  closeSmall()
+  await load()
+  for (const p of panels) p.redraw()
 }
 /** One change, then what is saved is read again. An `undo` in the answer becomes a button. */
 async function change(work, words = '', quiet = false) {
@@ -160,12 +197,16 @@ addEventListener('message', (e) => {
     document.title = t('name')
     setTheme(m)
     U.active = m.active !== false
+    placeFrom(m)
     drawTop()
-    load()
+    // It comes again when the language changes.
+    if (S) way = way.then(again).catch(sayError)
+    else load()
   }
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'files') droppedByApp(m.items ?? [])
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  if (m.kind === 'route') placeFrom(m)
 })
 post({ kind: 'ready' })

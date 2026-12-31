@@ -1,4 +1,5 @@
 {
+  "short": { "title": "多个店铺的订单，一处管理" },
   "screens": {
     "home": {
       "title": "首页",

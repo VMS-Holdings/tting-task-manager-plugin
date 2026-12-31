@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Pon los recibos y sale el informe de gastos" },
   "screens": {
     "home": {
       "title": "Todo lo gastado, en una lista",

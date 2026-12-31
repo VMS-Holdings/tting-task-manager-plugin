@@ -262,6 +262,7 @@
     "contact_title": "SEC 에 알릴 이메일",
     "contact_body": "미국 증권거래위원회(SEC)는 신고서를 받아 가는 사람에게 연락처를 함께 적도록 합니다. 이메일은 이 컴퓨터에 저장하고 SEC 에만 보냅니다.",
     "contact_save": "저장",
+    "contact_cancel": "취소",
     "contact_now": "SEC 에 보내는 이메일: {email}",
     "contact_edit": "고치기",
     "email": "이메일",

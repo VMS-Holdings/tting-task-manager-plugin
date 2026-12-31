@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Ajoutez les notes, obtenez un bilan par élève" },
   "screens": {
     "paper": {
       "title": "Un bilan d’une page par élève",

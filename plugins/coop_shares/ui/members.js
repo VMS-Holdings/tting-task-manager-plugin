@@ -40,12 +40,15 @@ const rowEnds = (key, label, edit, remove) => h('div', { class: 'ends' },
   remove && btn(t('common.delete'), deleteOnce(remove), 'small bad', { id: `del-${key}`, 'data-delete': key, 'aria-label': `${t('common.delete')}: ${label}` }))
 
 /**
- * A dialog for one record. `f` holds every field as typed (text or yes/no), `fields` are `[key, label, show?]`.
+ * A dialog for one record. `title()` gives its name, `f` holds every field as typed (text or yes/no), `fields()` are `[key, label, show?]`.
  * `check()` gives `{ key: what is wrong }`. `send(ver)` saves, or gives `null` when the person took it back. `read()` gives `{ ver, f }` as saved now.
  * `add` opens a new record from what was typed, when this one is gone. `at` tells which field an error of the server belongs to.
+ * `again()` says in the new language what `body` only puts in its place.
  */
-function recordDialog({ title, f, ver = null, fields, body, check, send, read, add = null, at = {}, done, focus = null }) {
+function recordDialog({ title, f, ver = null, fields, body, check, send, read, add = null, at = {}, done, focus = null, again = () => {} }) {
   const form = { f, was: { ...f }, wrong: {}, ver }
+  /** What the server said about a field, to say it again in another language. */
+  let heard = {}
   const idOf = (key) => `v-${key}`
   form.set = (key, value) => {
     f[key] = value
@@ -64,10 +67,11 @@ function recordDialog({ title, f, ver = null, fields, body, check, send, read, a
   form.moneyWrong = (key) => { const n = readMoney(f[key]); return !f[key].trim() ? t('bad.amount_missing') : n == null ? t('bad.amount') : n > 1e12 * 10 ** digits() ? t('error.amount_top') : null }
   form.countWrong = (key, least = 1) => { const n = readCount(f[key]); return !f[key].trim() ? t('bad.shares_missing') : n == null ? t('bad.shares') : n < least ? t('error.shares_bad') : n > 1e6 ? t('error.shares_top') : null }
 
-  const point = () => { d.redraw(); const first = fields.find(([key]) => form.wrong[key]); byId(first && idOf(first[0]))?.focus() }
-  const warn = (node) => { d.warn(node); node?.scrollIntoView({ block: 'nearest' }); (node?.querySelector('button') ?? d.el.querySelector('.dialog')).focus() }
+  const point = () => { d.redraw(); const first = fields().find(([key]) => form.wrong[key]); byId(first && idOf(first[0]))?.focus() }
+  const warn = (make) => { const node = d.warn(make); node?.scrollIntoView({ block: 'nearest' }); (node?.querySelector('button') ?? d.el.querySelector('.dialog')).focus() }
   const show = (key, value, how) => (how ? how(value) : value)
   async function save() {
+    heard = {}
     form.wrong = Object.fromEntries(Object.entries(check(form)).filter(([, text]) => text))
     d.warn(null)
     if (Object.keys(form.wrong).length) { point(); return false }
@@ -80,23 +84,24 @@ function recordDialog({ title, f, ver = null, fields, body, check, send, read, a
   }
   async function trouble(e) {
     const key = errorKey(e)
-    if (key === 'error.gone') { warn(goneNote(ver == null ? null : await add?.())); return false }
-    if (at[key]) { form.wrong[at[key]] = errorText(e); point(); return false }
-    if (key !== 'error.changed') { warn(h('p', { class: 'wrong', role: 'alert' }, errorText(e))); return false }
+    if (key === 'error.gone') { const anew = ver == null ? null : await add?.(); warn(() => goneNote(anew)); return false }
+    if (at[key]) { heard[at[key]] = e; form.wrong[at[key]] = errorText(e); point(); return false }
+    if (key !== 'error.changed') { warn(() => h('p', { class: 'wrong', role: 'alert' }, errorText(e))); return false }
     let now
     try { now = await read() } catch (e2) { return trouble(e2) }
     // Fields I did not touch follow what is saved now.
-    const mine = fields.filter(([k]) => f[k] !== form.was[k] && f[k] !== now.f[k])
+    const mine = fields().map(([k]) => k).filter((k) => f[k] !== form.was[k] && f[k] !== now.f[k]), own = { ...f }
     for (const k of Object.keys(now.f)) if (f[k] === form.was[k]) f[k] = now.f[k]
     form.was = { ...now.f }
     if (!mine.length) { form.ver = now.ver; return save() }
     d.redraw()
-    warn(staleNote(mine.map(([k, label, how]) => [label, show(k, now.f[k], how), show(k, f[k], how)]),
+    warn(() => staleNote(fields().filter(([k]) => mine.includes(k)).map(([k, label, how]) => [label, show(k, now.f[k], how), show(k, own[k], how)]),
       () => { form.ver = now.ver; d.save() },
-      () => { form.ver = now.ver; for (const [k] of mine) f[k] = now.f[k]; d.redraw(); warn(null) }))
+      () => { form.ver = now.ver; for (const k of mine) f[k] = now.f[k]; d.redraw(); warn(null) }))
     return false
   }
-  const d = dialog({ title, body: () => body(form), save: [t('common.save'), save], dirty: () => fields.filter(([k]) => f[k] !== form.was[k]).map(([, label]) => label) })
+  const d = dialog({ title, body: () => body(form), save: ['common.save', save], dirty: () => fields().filter(([k]) => f[k] !== form.was[k]).map(([, label]) => label),
+    again: () => { const now = check(form); for (const k of Object.keys(form.wrong)) form.wrong[k] = heard[k] ? errorText(heard[k]) : now[k] || form.wrong[k]; again() } })
   // Pressing beside a field keeps the keys (Esc, Tab) in the dialog.
   d.el.querySelector('.dialog').tabIndex = -1
   if (focus) byId(idOf(focus))?.focus()
@@ -126,7 +131,7 @@ function openMember(member = null, start = {}) {
     put(same, n > 0 && t('members.same_name', { n }))
   }
   const form = recordDialog({
-    title: t(member ? 'members.edit' : 'members.add'), f, ver: member?.ver, fields: memberFields(), focus: 'name',
+    title: () => t(member ? 'members.edit' : 'members.add'), f, ver: member?.ver, fields: memberFields, focus: 'name', again: look,
     at: { 'error.no_taken': 'no', 'error.join_late': 'joined', 'error.name_missing': 'name', 'error.joined_missing': 'joined', 'error.shares_bad': 'shares', 'error.shares_top': 'shares', 'error.amount_top': 'shares' },
     body: (x) => [
       h('div', {}, x.field('name', t('members.name'), x.text('name', { maxlength: 60, oninput: (e) => { x.set('name', e.target.value); clearTimeout(timer); timer = setTimeout(look, 250) } }), { need: true }), same),

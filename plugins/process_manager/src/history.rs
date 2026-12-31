@@ -14,7 +14,7 @@ const MINUTE: u64 = 60_000;
 /// A longer gap means the computer slept: an average over it would say nothing.
 const GAP: u64 = 150_000;
 /// The app answers only once it has noted that the plugin runs, which is after `activate` returns.
-const FIRST_READ: Duration = Duration::from_secs(3);
+pub const FIRST_READ: Duration = Duration::from_secs(3);
 const KEEP_EACH: usize = 8;
 /// CPU below this is not worth a row.
 const IDLE: f64 = 0.2;
@@ -26,42 +26,47 @@ pub fn range(name: &str) -> Out<(i64, i64)> {
     RANGES.iter().find(|r| r.0 == name).map(|r| (r.1, r.2)).ok_or(user("error.bad_range"))
 }
 
-/// Starts once and goes on while the plugin runs. It looks at the setting each time, so turning it off needs no restart.
-pub fn start(app: Arc<App>) {
+/// Looks after `wait`, apart from the call. The first look does not wait for the app's `tick`: a row needs two.
+pub fn soon(app: Arc<App>, wait: Duration) {
     thread::spawn(move || {
-        let mut before: Option<Snapshot> = None;
-        app.nap(FIRST_READ);
-        loop {
-            match app.keep_days() {
-                Some(days) => match minute(&app, before.take(), days) {
-                    Ok(now) => before = Some(now),
-                    Err(e) => eprintln!("history: {}", e.1),
-                },
-                None => {
-                    before = None;
-                    if let Err(e) = app.db().and_then(|c| forget(&c, i64::MAX)) {
-                        eprintln!("history: {}", e.1);
-                    }
-                }
-            }
-            app.nap(Duration::from_millis(MINUTE));
-        }
+        thread::sleep(wait);
+        record(&app);
     });
 }
 
-fn minute(app: &App, before: Option<Snapshot>, days: i64) -> Out<Snapshot> {
-    let now = read(app)?;
-    let cpu = app.take_cpu();
-    if let Some(before) = before
-        && (MINUTE / 4..GAP).contains(&now.at.saturating_sub(before.at))
-    {
-        let seen = Seen::between(&before, now);
-        let mut c = app.db()?;
-        keep(&mut c, &seen, cpu)?;
-        forget(&c, (seen.now.at / MINUTE) as i64 - days * 24 * 60)?;
-        return Ok(seen.now);
+/// Once a minute, before `tick` is answered: only what is asked meanwhile does not count as use of the plugin,
+/// and the app updates a plugin when it has not been used for a while.
+pub fn record(app: &App) {
+    let mut before = lock(&app.minute);
+    let done = match app.keep_days() {
+        Some(days) => minute(app, &mut before, days),
+        None => {
+            *before = None;
+            app.db().and_then(|c| forget(&c, i64::MAX))
+        }
+    };
+    if let Err(e) = done {
+        eprintln!("history: {}", e.1);
     }
-    Ok(now)
+}
+
+fn minute(app: &App, before: &mut Option<Snapshot>, days: i64) -> Out<()> {
+    let now = read(app)?;
+    let since = before.as_ref().and_then(|b| now.at.checked_sub(b.at));
+    // Too soon for a row: the next look still compares with the one before.
+    if since.is_some_and(|ms| ms < MINUTE / 4) {
+        return Ok(());
+    }
+    let cpu = app.take_cpu();
+    let Some(was) = before.take().filter(|_| since.is_some_and(|ms| ms < GAP)) else {
+        *before = Some(now);
+        return Ok(());
+    };
+    let seen = Seen::between(&was, now);
+    *before = Some(seen.now.clone());
+    let mut c = app.db()?;
+    keep(&mut c, &seen, cpu)?;
+    forget(&c, (seen.now.at / MINUTE) as i64 - days * 24 * 60)
 }
 
 /// `cpu`: the average of the looks the screen took meanwhile, when there were any.

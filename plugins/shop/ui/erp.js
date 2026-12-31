@@ -267,6 +267,8 @@ function draw() {
   HOLD.wait = false
   const root = byId('app')
   if (!M.base) { root.replaceChildren(viewWait()); return }
+  const sc = SCREENS[UI.cur], ready = (sc.needs ?? []).every((n) => L[n])
+  if (ready && sc.gone?.()) return closeTab(UI.cur)
   const mark = focusMark(root)
   root.querySelectorAll('[data-scroll]').forEach((n) => { SEEN[n.dataset.scroll] = [n.scrollTop, n.scrollLeft] })
   PICTURES.used.clear()
@@ -277,4 +279,18 @@ function draw() {
   root.querySelectorAll('[data-scroll]').forEach((n) => { const v = SEEN[n.dataset.scroll]; if (v) { n.scrollTop = v[0]; n.scrollLeft = v[1] } })
   root.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   if (mark) focusBack(root, mark)
+  if (ready) markPlace(spotNow())
 }
+
+// ---------- the place, for the way back and forward of the app ----------
+/** `orders`, `products/edit/<product>`, `asks/<inquiry>`, `home/part-sell`: the screen, under the one it opens from, and what is open in it. */
+const spotNow = () => { const sc = SCREENS[UI.cur]; return [sc.under, UI.cur, sc.at?.()].filter(Boolean).join('/') }
+onPlace((at) => {
+  const parts = at.split('/'), i = parts.findLastIndex((x) => Object.hasOwn(SCREENS, x)), id = parts[i] ?? 'home'
+  // An open window is left first, as with Esc. Nothing is drawn before the new place is set, or the app would hear of the old one.
+  for (const p of UI.pops.splice(0)) p.onclose?.()
+  SCREENS[id].to?.(parts[i + 1] ?? null)
+  if (M.base) return open(id)
+  if (id !== 'home') UI.tabs.push(id)
+  UI.cur = id
+})

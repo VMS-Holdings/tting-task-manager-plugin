@@ -57,6 +57,13 @@ pub fn count<P: Params>(c: &Connection, sql: &str, p: P) -> rusqlite::Result<i64
     c.prepare_cached(sql)?.query_row(p, |r| r.get(0))
 }
 
+/// The tables of the plugin, without those SQLite and its full-text search keep for themselves.
+pub fn tables(c: &Connection) -> rusqlite::Result<Vec<String>> {
+    let found = all(c, "SELECT name, coalesce(sql, '') FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let search: Vec<String> = found.iter().filter(|(_, sql)| sql.to_uppercase().starts_with("CREATE VIRTUAL")).map(|(name, _)| format!("{name}_")).collect();
+    Ok(found.into_iter().map(|(name, _)| name).filter(|n| !search.iter().any(|s| format!("{n}_").starts_with(s))).collect())
+}
+
 pub fn setting(c: &Connection, key: &str) -> rusqlite::Result<Value> {
     let v: Option<String> = one(c, "SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))?;
     Ok(v.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null))

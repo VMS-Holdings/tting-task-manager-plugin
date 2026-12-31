@@ -253,6 +253,8 @@ const productForm = (() => {
 SCREENS.new = { needs: ['products'], view: () => productForm.view('new', st('new', productForm.blank)), files: (list) => productForm.addPictures(st('new', productForm.blank), list) }
 SCREENS.edit = {
   needs: ['products'], under: 'products', preset: (id) => { ST.edit = { wait: id } },
+  at: () => ST.edit?.wait ?? ST.edit?.id, gone: () => !!ST.edit?.led && !product(ST.edit.wait),
+  to: (id) => { if (SCREENS.edit.at() !== id) ST.edit = { wait: id, led: true } },
   view: () => {
     if (ST.edit?.wait) { const p = product(ST.edit.wait); if (p) ST.edit = productForm.from(p) }
     return ST.edit && !ST.edit.wait ? productForm.view('edit', ST.edit) : h('div', { class: 'none' }, t('error.no_product'))

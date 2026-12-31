@@ -99,8 +99,9 @@ function tools() {
     askForm(), h('span', { class: 'ends' }, foldButton(), btn([svg('save', 14), t('report.export')], openExport, 'small', { id: 'open-export' })))
 }
 const foldKey = (row) => (R.short ? 's' : '') + row.key
+const openRow = (row) => openCell({ project: row.project ?? S.project, account: row.account ?? 0, fund: row.fund ?? 0, key: row.key, funds: row.funds })
 function line(row, cells, over) {
-  const open = () => openCell({ project: row.project ?? S.project, account: row.account ?? 0, fund: row.fund ?? 0, key: row.key, funds: row.funds })
+  const open = () => openRow(row)
   return h('tr', { class: `${row.leaf ? 'leaf' : 'up'} d${row.depth}${over ? ' over' : ''}${sideNow?.key === row.key ? ' on' : ''}`, 'data-key': row.key, 'data-account': row.account, 'data-leaf': !!row.leaf, 'data-depth': row.depth, onclick: (e) => { if (!e.target.closest('.tw')) open() } },
     treeName(row, foldKey(row), !R.short && by() !== 'account' && row.depth === 1, h('button', { class: 'name-btn', type: 'button' }, one(row.name)),
       row.short > 0 && row.left >= 0 && h('span', { class: 'hides', title: t('report.short', { n: row.short }) }, svg('warn', 13))), cells)
@@ -219,7 +220,7 @@ function openCell({ project = S.project, account = 0, fund = 0, key = null, fund
   }
   const sum = (cls, name, amount) => h('div', { class: 'sum' }, h('span', {}, cls && h('span', { class: 'key ' + cls }), name), h('span', { class: 'num' }, amount))
   return openSide({
-    key, closed: () => mark(false),
+    key, place: `cell-${key}`, closed: () => mark(false),
     load: async () => {
       const d = await call('cell', { ...at, year: S.year })
       const exact = at.project && at.fund && accountOf(at.account)?.leaf
@@ -252,7 +253,7 @@ function openFill({ project, account, fund, need, extra = 0 }) {
   let turn = 0, got = null, failed = null, busy = false, saving = false
   const name = cellName({ project, account, fund }), year = S.year
   const change = (lines, reason = '') => ({ project, year, kind: 'move', title: t('fill.change_title', { name: accountOf(account)?.name ?? '' }), reason, lines })
-  const w = openDialog({ title: t('fill.title'), width: 560, closed: () => { turn++ }, draw: (_, close) => ({ body: body(close), foot: foot(close) }) })
+  const w = openDialog({ title: () => t('fill.title'), width: 560, closed: () => { turn++ }, draw: (_, close) => ({ body: body(close), foot: foot(close) }) })
   async function ask() {
     const mine = ++turn
     busy = true; got = failed = null
@@ -298,7 +299,7 @@ function openExport() {
   // The field is made once: an answer that comes while the person writes must not move the caret.
   const text = h('textarea', { class: 'in', id: 'export-text', maxlength: 2000 })
   const state = h('div', {}), rewrite = btn(t('export.rewrite'), write, 'quiet', { id: 'export-rewrite' }), keepIt = btn('', save, 'act', { id: 'export-save' })
-  const w = openDialog({ title: t('export.title'), width: 600, closed: () => { turn++ }, dirty: () => text.value !== before, draw: () => ({
+  const w = openDialog({ title: () => t('export.title'), width: 600, closed: () => { turn++ }, dirty: () => text.value !== before, again: () => { rewrite.textContent = t('export.rewrite'); show() }, draw: () => ({
     body: [h('label', { class: 'hint', for: 'export-text' }, t('export.text')), text, state, h('p', { class: 'hint with' }, svg('file', 14), t('export.sheets'))],
     foot: [rewrite, h('span', { class: 'gap' }), keepIt],
   }) })

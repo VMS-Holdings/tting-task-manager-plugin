@@ -262,6 +262,7 @@
     "contact_title": "Seu e-mail para a SEC",
     "contact_body": "A Comissão de Valores Mobiliários dos EUA (SEC) pede um contato a quem baixa relatórios. Seu e-mail fica neste computador e só é enviado à SEC.",
     "contact_save": "Salvar",
+    "contact_cancel": "Cancelar",
     "contact_now": "E-mail enviado à SEC: {email}",
     "contact_edit": "Alterar",
     "email": "Endereço de e-mail",

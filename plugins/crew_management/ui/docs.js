@@ -19,7 +19,7 @@ async function openDoc(kind) {
     : { kind, vessel: groups[F.group].vessel_id, from: null, to: null, on: groups[F.group].on, place: F.place, company: F.company, lang: F.lang, text: F.text })
 
   const [width, height] = PAGE[kind]
-  const frame = h('iframe', { id: 'doc-frame', title: t('doc.preview'), sandbox: '' })
+  const frame = h('iframe', { id: 'doc-frame', title: t('doc.preview'), sandbox: '' }), byRules = () => h('p', { class: 'hint amber' }, t('doc.written_by_rules'))
   const page = h('div', { class: 'page' }, frame)
   frame.style.width = width + 'px'
   const stage = h('div', { class: 'stage' }), foot = h('div', { class: 'set' }), side = h('div', { class: 'note' }), writeSlot = h('span')
@@ -62,7 +62,7 @@ async function openDoc(kind) {
       text.value = r.text
       F.text = set ? null : r.text
       D.unsaved = !set
-      put2(side, set && h('p', { class: 'hint amber' }, t('doc.written_by_rules')))
+      put2(side, set && byRules())
       look()
     } catch (e) { if (mine !== D.write) return; sayError(e) }
     D.writing = false
@@ -106,13 +106,13 @@ async function openDoc(kind) {
   const resized = later(fit, 80)
   addEventListener('resize', resized)
   const win = openWin({
-    title: t('doc.' + kind), w: 800, cls: plan ? 'paper across' : 'paper', dirty: () => D.unsaved, onclose: () => { D.turn++; D.write++; removeEventListener('resize', resized) },
+    title: () => t('doc.' + kind), w: 800, cls: plan ? 'paper across' : 'paper', dirty: () => D.unsaved, again: () => { frame.title = t('doc.preview'); if (side.firstChild) put2(side, byRules()); paint() }, onclose: () => { D.turn++; D.write++; removeEventListener('resize', resized) },
     make: () => ({
       body: [h('div', { class: 'choices' },
         plan ? [field('doc.vessel', select(F.vessel, S.vessels.map((v) => [v.id, v.name]), (v) => set({ vessel: Number(v) }), { id: 'doc-vessel' })),
           field('doc.from', dateBox(F.from, (v) => set({ from: v }, soon), { id: 'doc-from' })), field('doc.to', dateBox(F.to, (v) => set({ to: v }, soon), { id: 'doc-to' }))]
           : [field('doc.group', select(F.group, groups.length ? groups.map((g, i) => [i, `${g.vessel} · ${d(g.on)} · ${t('common.people', { n: g.n })}`]) : [['', '–']], (v) => switchTo('group', Number(v)), { id: 'doc-group', disabled: nobody })),
-            field('doc.place', h('input', { id: 'doc-place', maxlength: 100, disabled: nobody, oninput: (e) => set({ place: e.target.value }, soon) }))],
+            field('doc.place', h('input', { id: 'doc-place', value: F.place, maxlength: 100, disabled: nobody, oninput: (e) => set({ place: e.target.value }, soon) }))],
         field('doc.lang', select(F.lang, DOC_LANGS.map((x) => [x, tongue(x)]), (v) => switchTo('lang', v), { id: 'doc-lang', disabled: nobody })),
         field('doc.company', h('input', { id: 'doc-company', value: F.company, maxlength: 60, disabled: nobody, oninput: (e) => set({ company: e.target.value }, soon), onchange: (e) => remember(e.target.value.trim()) })),
         !plan && h('div', {}, h('div', { class: 'set' }, h('label', { class: 'hint', for: 'doc-text' }, t('doc.text')), h('span', { class: 'gap' }), writeSlot), text, side)), stage],

@@ -209,6 +209,58 @@ function closePanel() {
   whenDrawn(() => (back && document.querySelector(back) || byId('write')).focus({ preventScroll: true }))
 }
 
+// ---------- where the person is, for the app's back and forward ----------
+/** The panels from the first opened to the one that is seen. A form by hand is one of its own, also inside the panel to write in. */
+function panelsOpen() {
+  const all = []
+  let hand = W.hand
+  for (let p = U.panel; p; p = p.prev) {
+    if (p.kind !== 'write') all.unshift(p.place ?? `${p.kind}-${p.id}`)
+    else { all.unshift(...(hand ? [!hand.only && 'write', hand.place].filter(Boolean) : ['write'])); hand = null }
+  }
+  return all
+}
+/** `chart/org-5/person-12`, `moves/write/hand-exit-12`: the tab, the org beside the chart, the panels. */
+const placeOf = () => [U.tab, U.tab === 'chart' && U.org && `org-${U.org}`, ...panelsOpen()].filter(Boolean).join('/')
+const OPENS = {
+  write: () => openWrite(), person: (id) => openPerson(Number(id)), hand: (kind, ids) => KINDS.includes(kind) && openHand({ kind, people: ids ? ids.split('.').map(Number) : [] }),
+  // The id of a move is a text.
+  notice: (of = '') => openNotice(of.startsWith('b') ? { batch: Number(of.slice(1)) } : { ids: of.split('.') }),
+}
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (S && !ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => lead(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+async function lead(at) {
+  const [to, ...panels] = at.split('/'), tab = TABS.includes(to) ? to : 'chart'
+  const id = Number(/^org-(\d+)$/.exec(panels[0])?.[1]) || null
+  if (id) panels.shift()
+  const shown = tab !== 'chart' ? U.org : org(id) ? id : null, open = panelsOpen()
+  const kept = [...open, null].findIndex((p, n) => !p || p !== panels[n])
+  if ((kept < open.length || shown !== U.org) && !await mayLeave()) return
+  for (let n = kept; n < open.length; n++) {
+    E = null
+    const { only } = W.hand ?? {}, hand = U.panel.kind === 'write' && W.hand
+    if (hand) W.hand = null
+    if (!hand || only) U.panel = U.panel.prev
+  }
+  if (shown !== U.org) Object.assign(U, { org: shown, orgForm: null })
+  if (tab !== U.tab) byId('page').scrollTop = 0
+  U.tab = tab
+  paint('panel', 'top', 'when', 'view')
+  VIEWS[viewName()].load?.()
+  if (U.panel) PANELS[U.panel.kind].load?.()
+  for (const [name, ...of] of panels.slice(kept).map((p) => p.split('-'))) {
+    const had = panelsOpen().length
+    await OPENS[name]?.(...of)
+    if (panelsOpen().length <= had) return
+  }
+}
+
 // ---------- the state ----------
 async function load() {
   const mine = ++turn
@@ -230,6 +282,7 @@ async function load() {
   VIEWS[viewName()].load?.()
   if (U.panel) PANELS[U.panel.kind].load?.()
   else if (S.draft.left) loadDraft()
+  if (begin) known()
 }
 function failed(e) {
   byId('failed')?.remove()
@@ -282,6 +335,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'files' && S && m.items?.[0]) readDropped(m.items[0])
   if (m.kind === 'tick') peek()
   if (m.kind === 'active') { U.active = m.active !== false; peek() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing || !S) return

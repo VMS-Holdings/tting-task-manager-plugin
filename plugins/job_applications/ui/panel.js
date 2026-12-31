@@ -12,6 +12,7 @@ async function openCard(id, back = null, focus = null) {
   if (!ok) return
   K = mine
   buildCard(focus)
+  marked()
 }
 async function leaveCard() {
   const k = K

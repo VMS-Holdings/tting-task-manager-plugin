@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Los pedidos de todas tus tiendas en un solo lugar" },
   "screens": {
     "home": {
       "title": "Inicio",

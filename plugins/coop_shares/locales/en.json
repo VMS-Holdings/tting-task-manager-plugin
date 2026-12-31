@@ -6,6 +6,13 @@
     "model": "AI model",
     "model_desc": "Used to read tables, suggest whose deposit is on hold and list what to do. On automatic, the model chosen in the app is used."
   },
+  "widget": {
+    "title": "To check",
+    "held": "Deposits on hold",
+    "gaps": "Members with a difference",
+    "capital": "Share capital",
+    "first": "Set the price of one share to begin"
+  },
   "nav": {
     "label": "Share Capital Check menu",
     "home": "Overview",

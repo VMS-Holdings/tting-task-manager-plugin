@@ -68,27 +68,33 @@ async function go(screen, args = {}) {
 }
 function setDay(day) { U.at = day === today() ? '' : day; load() }
 
-/** Reads what is saved, then the screen's own data, and draws. */
-async function load() {
+/** Reads what is saved, then the screen's own data. Gives what draws it, or nothing when a later reading has begun. */
+async function read() {
   const mine = ++turn
-  try {
-    const s = await call('state')
-    if (mine !== turn) return
-    S = s
-    if (!S.setup) U.screen = 'first'
-    else if (U.screen === 'first') U.screen = 'home'
-    const data = (await SCREENS[U.screen].load?.(U.args)) ?? {}
+  const s = await call('state')
+  if (mine !== turn) return
+  S = s
+  if (!S.setup) U.screen = 'first'
+  else if (U.screen === 'first') U.screen = 'home'
+  const data = (await SCREENS[U.screen].load?.(U.args)) ?? {}
+  if (mine !== turn) return
+  return () => {
+    // Someone went to another screen between the reading and the drawing.
     if (mine !== turn) return
     shown = data
     byId('app').hidden = false
     redraw()
-  } catch (e) {
+  }
+}
+async function load() {
+  const reading = read(), mine = turn
+  try { (await reading)?.() } catch (e) {
     if (mine !== turn) return
     byId('app').hidden = false
     // The record this screen was about is gone.
-    if (errorKey(e) === 'error.gone' && PARENT[U.screen]) { say(errorText(e)); return go(PARENT[U.screen]()) }
+    if (errorKey(e) === 'error.gone' && PARENT[U.screen]) { say(failText(e)); return go(PARENT[U.screen]()) }
     if (shown && S) return sayError(e)
-    put('page', h('div', { class: 'card' }, h('p', {}, errorText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), load))))
+    put('page', h('div', { class: 'card' }, h('p', {}, failText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), load))))
     tellPlace()
   }
 }
@@ -158,32 +164,15 @@ setInterval(peek, 2000)
 for (const kind of ['dragover', 'drop']) document.addEventListener(kind, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() })
 document.addEventListener('visibilitychange', peek)
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     placeFrom(m)
     // It comes again when the language changes: everything is drawn again, after the ways still being gone.
     way = way.then(load).then(() => openDialog?.again()).catch(sayError)
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  if (m.kind === 'files') SCREENS[U.screen]?.files?.(m.items)
-  if (m.kind === 'route') placeFrom(m)
+  },
+  reload: read,
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { SCREENS[U.screen]?.files?.(m.items) },
+  route: placeFrom,
 })
-post({ kind: 'ready' })

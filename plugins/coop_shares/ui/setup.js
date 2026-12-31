@@ -34,7 +34,7 @@ SCREENS.first = {
         S.can_sample && btn([form.busy === 'sample' && spin(), t('first.sample')], loadSample, 'line', { id: 'load-sample', disabled: !!form.busy })))
   },
 }
-async function start() {
+async function begin() {
   const now = formNow()
   form.wrong = unitWrong(now)
   if (form.wrong) { redraw(); return byId('unit').focus() }

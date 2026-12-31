@@ -118,7 +118,7 @@ async function saveOnce(method, args) {
   try { return await call(method, args) } catch (e) {
     const title = { 'error.same_deposit': 'deposits.again', 'error.same_refund': 'refunds.again' }[errorKey(e)]
     if (!title) throw e
-    return (await confirmAsk(t(title), errorText(e), t('common.add_anyway'))) ? call(method, { ...args, again: true }) : null
+    return (await confirmAsk(t(title), failText(e), t('common.add_anyway'))) ? call(method, { ...args, again: true }) : null
   }
 }
 const who = (m, extra = null) => h('div', { class: 'who' }, h('b', {}, m.name), h('span', {}, tellApart(m), extra))
@@ -136,7 +136,7 @@ function memberBox(picked, onpick, { id = null, label = t('common.pick_member'),
   const shut = () => { list.hidden = true; at = -1; input.setAttribute('aria-expanded', 'false') }
   const pick = (m) => { picked = m; input.value = show(m); shut(); onpick(m) }
   const draw = () => {
-    put(list, found.length ? found.map((m, n) => h('li', { role: 'option', id: `${listId}-${n}`, 'aria-selected': n === at ? 'true' : 'false', onmousedown: (e) => { e.preventDefault(); pick(m) } }, h('b', {}, m.name), h('span', { class: 'hint' }, tellApart(m), m.status === 'out' && ` · ${t('common.left_member')}`))) : h('li', { class: 'hint' }, t('common.nobody')))
+    fill(list, found.length ? found.map((m, n) => h('li', { role: 'option', id: `${listId}-${n}`, 'aria-selected': n === at ? 'true' : 'false', onmousedown: (e) => { e.preventDefault(); pick(m) } }, h('b', {}, m.name), h('span', { class: 'hint' }, tellApart(m), m.status === 'out' && ` · ${t('common.left_member')}`))) : h('li', { class: 'hint' }, t('common.nobody')))
     list.hidden = false
     input.setAttribute('aria-expanded', 'true')
     at >= 0 ? input.setAttribute('aria-activedescendant', `${listId}-${at}`) : input.removeAttribute('aria-activedescendant')
@@ -175,29 +175,29 @@ function dialog({ title, body, save = null, dirty = () => [], wide = false, dang
   const box = h('div', { class: 'dialog' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' }, head, top, content, foot), shade = h('div', { class: 'shade' }, box)
   let busy = false, note = null
   /** `make` gives what is wrong, and is asked again in another language. */
-  const warn = (make) => { note = make; const node = make?.(); put(top, node); return node }
+  const warn = (make) => { note = make; const node = make?.(); fill(top, node); return node }
   const d = { warn, redraw, shut, save: go, el: shade, again: () => { again(); name(); warn(note); redraw() } }
   function name() {
     box.setAttribute('aria-label', title())
-    put(head, h('h2', {}, title()), icoBtn('x', t('common.close'), () => shut()))
+    fill(head, h('h2', {}, title()), icoBtn('x', t('common.close'), () => shut()))
   }
   function redraw() {
     const focus = shade.contains(document.activeElement) ? document.activeElement.id : null
     const from = focus && byId(focus)?.selectionStart, typed = focus && byId(focus).matches('input.num') ? byId(focus).value : null
-    put(content, body(redraw))
+    fill(content, body(redraw))
     if (typed && byId(focus) && !byId(focus).value) byId(focus).value = typed
     if (focus && byId(focus)) { focusAgain(byId(focus)); try { if (from != null) byId(focus).setSelectionRange(from, from) } catch { /* no text cursor here */ } }
     feet()
   }
   function feet() {
-    put(foot, extra, h('span', { class: 'gap' }), btn(t('common.cancel'), () => shut(), '', { disabled: busy }), save && btn([busy && spin(), busy ? t('common.saving') : t(save[0])], go, danger ? 'bad' : 'go', { id: 'dialog-save', disabled: busy }))
+    fill(foot, extra, h('span', { class: 'gap' }), btn(t('common.cancel'), () => shut(), '', { disabled: busy }), save && btn([busy && spin(), busy ? t('common.saving') : t(save[0])], go, danger ? 'bad' : 'go', { id: 'dialog-save', disabled: busy }))
   }
   async function go() {
     if (busy) return
     busy = true
     warn(null)
     feet()
-    try { if ((await save[1](d)) !== false && openDialog === d) shut(true) } catch (e) { warn(() => h('p', { class: 'wrong', role: 'alert' }, errorText(e))) }
+    try { if ((await save[1](d)) !== false && openDialog === d) shut(true) } catch (e) { warn(() => h('p', { class: 'wrong', role: 'alert' }, failText(e))) }
     busy = false
     if (openDialog === d) feet()
   }

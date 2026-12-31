@@ -272,7 +272,7 @@ function splitBox(x) {
   const count = () => {
     const left = x.amount - used().reduce((n, p) => n + (p.amount ?? 0), 0), wrong = splitWrong(x)
     const uneven = used().some((p) => p.kind === 'share' && p.amount && p.amount % S.setup.unit)
-    put(tell, h('b', { class: `left-over ${left < 0 ? 'minus' : left > 0 ? 'plus' : 'even'}` }, left > 0 ? t('split.left', { money: money(left) }) : left < 0 ? t('split.over', { money: money(-left) }) : t('split.even')),
+    fill(tell, h('b', { class: `left-over ${left < 0 ? 'minus' : left > 0 ? 'plus' : 'even'}` }, left > 0 ? t('split.left', { money: money(left) }) : left < 0 ? t('split.over', { money: money(-left) }) : t('split.even')),
       wrong && wrong !== 'sum' && h('span', { class: 'wrong' }, t(wrong)), !wrong && uneven && h('span', { class: 'hint' }, t('split.uneven')))
     save.disabled = !!wrong || D.busy === x.id
   }
@@ -399,12 +399,12 @@ function openDeposit(deposit = null) {
       h('div', { class: 'beside' }, field(t('deposits.date'), dateBox(now.date, set('date'), { id: 'dep-date' }), { need: true, error: wrong.date && t(wrong.date) }),
         field(t('deposits.time'), h('input', { type: 'time', id: 'dep-time', step: now.time.length > 5 ? 1 : null, value: now.time, onchange: (e) => set('time')(e.target.value) }))),
       field(t('deposits.payer'), h('input', { id: 'dep-name', value: now.name, maxlength: 60, autocomplete: 'off', oninput: (e) => set('name')(e.target.value) })),
-      field(t('deposits.amount'), moneyBox(now.amount ?? now.typed, (n, text) => { now.typed = text.trim(); set('amount')(n); put(note, reopens()) }, { id: 'dep-amount' }), { need: true, error: wrong.amount && t(wrong.amount) }),
+      field(t('deposits.amount'), moneyBox(now.amount ?? now.typed, (n, text) => { now.typed = text.trim(); set('amount')(n); fill(note, reopens()) }, { id: 'dep-amount' }), { need: true, error: wrong.amount && t(wrong.amount) }),
       note,
       field(t('deposits.memo'), h('input', { id: 'dep-memo', value: now.memo, maxlength: 500, oninput: (e) => set('memo')(e.target.value) })),
     ],
     save: ['common.save', send],
-    again: () => put(note, reopens()),
+    again: () => fill(note, reopens()),
   })
   // Only a link made by a person is undone by a new amount: an automatic one is looked at again anyway.
   function reopens() { return deposit?.state !== 'held' && deposit?.by === 'person' && now.amount !== was.amount ? t('deposits.edit_reopens') : '' }

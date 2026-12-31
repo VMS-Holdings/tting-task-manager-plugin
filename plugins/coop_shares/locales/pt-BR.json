@@ -6,6 +6,13 @@
     "model": "Modelo de IA",
     "model_desc": "Usado para ler tabelas, sugerir de quem é cada depósito pendente e organizar as tarefas. No automático, o app escolhe o modelo."
   },
+  "widget": {
+    "title": "A conferir",
+    "held": "Depósitos pendentes",
+    "gaps": "Cooperados com diferença",
+    "capital": "Capital social",
+    "first": "Informe o valor da quota-parte para começar"
+  },
   "nav": {
     "label": "Menu do Conferir capital",
     "home": "Resumo",

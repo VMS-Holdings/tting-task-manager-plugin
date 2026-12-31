@@ -1014,46 +1014,51 @@ fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
     tools::call(app, name, &args, None, false).map_err(|e| e.1)
 }
 
-fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tool(app, "coop_shares_edit", args)
+/// `kind` is what the tool changes: `member` is `coop_shares_edit_member`.
+fn edit(app: &App, kind: &str, args: Value) -> Result<Value, String> {
+    tool(app, &named(kind), args)
+}
+
+fn named(kind: &str) -> String {
+    if ["setup", "sample"].contains(&kind) { format!("coop_shares_{kind}") } else { format!("coop_shares_edit_{kind}") }
 }
 
 /// Shows the card and allows it.
-fn approve(app: &App, args: Value) -> (Value, Result<Value, String>) {
-    let card = tools::card(app, "coop_shares_edit", &args, "ko").unwrap();
-    let out = tools::call(app, "coop_shares_edit", &args, Some(&card["stamp"]), false).map_err(|e| e.1);
+fn approve(app: &App, kind: &str, args: Value) -> (Value, Result<Value, String>) {
+    let card = tools::card(app, &named(kind), &args, "ko").unwrap();
+    let out = tools::call(app, &named(kind), &args, Some(&card["stamp"]), false).map_err(|e| e.1);
     (card, out)
 }
 
 #[test]
 fn an_assistant_needs_a_card_for_what_a_person_decides() {
     let app = app();
-    assert!(edit(&app, json!({ "action": "add_deposits", "deposits": [{ "date": TODAY, "payer": "가", "amount": 1 }] })).unwrap_err().contains("setup"));
-    let first = json!({ "action": "setup", "kind": "social", "share_price": 10_000, "currency": "KRW" });
-    assert!(edit(&app, first.clone()).unwrap_err().contains("card"));
-    let (card, out) = approve(&app, first);
+    assert!(edit(&app, "deposit", json!({ "action": "add", "deposits": [{ "date": TODAY, "payer": "가", "amount": 1 }] })).unwrap_err().contains("setup"));
+    let first = json!({ "action": "save", "kind": "social", "share_price": 10_000, "currency": "KRW" });
+    assert!(edit(&app, "setup", first.clone()).unwrap_err().contains("card"));
+    let (card, out) = approve(&app, "setup", first);
     assert_eq!(card["rows"][1], json!({ "label": "1좌 금액", "value": "10,000원" }));
     out.unwrap();
-    let out = edit(&app, json!({ "action": "add_members", "members": [{ "name": "강이든", "joined": "2026-01-02", "shares": 5 }, { "name": "새나리", "joined": "2026-01-02", "shares": 5, "due": "2027-01-01" }] })).unwrap();
+    let out = edit(&app, "member", json!({ "action": "add", "members": [{ "name": "강이든", "joined": "2026-01-02", "shares": 5 }, { "name": "새나리", "joined": "2026-01-02", "shares": 5, "due": "2027-01-01" }] })).unwrap();
     assert_eq!(out["result"]["ids"], json!([1, 2]));
-    let add = json!({ "action": "add_deposits", "deposits": [{ "date": "2026-01-02", "payer": "강이든", "amount": 50_000 }, { "date": "2026-01-03", "payer": "모르는이", "amount": 50_000 }] });
-    let out = edit(&app, add.clone()).unwrap();
+    let add = json!({ "action": "add", "deposits": [{ "date": "2026-01-02", "payer": "강이든", "amount": 50_000 }, { "date": "2026-01-03", "payer": "모르는이", "amount": 50_000 }] });
+    let out = edit(&app, "deposit", add.clone()).unwrap();
     assert_eq!((&out["result"]["held"][0]["reasons"], &out["result"]["skipped_rows"]), (&json!(["unknown"]), &json!([])));
-    assert!(edit(&app, add).unwrap_err().contains("there already"));
+    assert!(edit(&app, "deposit", add).unwrap_err().contains("there already"));
     let id = out["result"]["ids"][1].clone();
-    let link = json!({ "action": "resolve_deposits", "links": [{ "id": id, "parts": [{ "kind": "share", "member": "새나리", "amount": 50_000 }] }] });
-    let card = tools::card(&app, "coop_shares_edit", &link, "ko").unwrap();
+    let link = json!({ "action": "link", "links": [{ "id": id, "parts": [{ "kind": "share", "member": "새나리", "amount": 50_000 }] }] });
+    let card = tools::card(&app, "coop_shares_edit_deposit", &link, "ko").unwrap();
     assert_eq!(card["rows"][1]["value"], "2026-01-03 모르는이 50,000원 → 출자금 새나리 50,000원");
     // The deposit changed after the card was shown.
     let d = dep(&app, id.as_i64().unwrap());
     call(&app, "deposits.save", json!({ "id": id, "ver": d["ver"], "date": "2026-01-04", "time": "", "name": "모르는이", "amount": 50_000, "memo": "" }));
-    let stale = tools::call(&app, "coop_shares_edit", &link, Some(&card["stamp"]), false).unwrap_err().1;
+    let stale = tools::call(&app, "coop_shares_edit_deposit", &link, Some(&card["stamp"]), false).unwrap_err().1;
     assert!(stale.contains("new card") && dep(&app, id.as_i64().unwrap())["state"] == "held");
-    approve(&app, link).1.unwrap();
+    approve(&app, "deposit", link).1.unwrap();
     assert_eq!(dep(&app, id.as_i64().unwrap())["state"], "ok");
     let log = call(&app, "log", json!({ "member_id": 2, "from": "", "to": "", "before": null }));
     assert_eq!((&log["rows"][0]["who"], &log["rows"][0]["act"]), (&json!("assistant"), &json!("deposit_link")));
-    let (card, out) = approve(&app, json!({ "action": "delete_members", "members_to_delete": ["새나리"] }));
+    let (card, out) = approve(&app, "member", json!({ "action": "delete", "who": ["새나리"] }));
     assert_eq!(card["rows"][2]["value"], "보류로 돌아가는 입금 1건, 함께 지워지는 환급과 조합비 0건");
     out.unwrap();
     assert_eq!(call(&app, "state", json!({}))["counts"]["held"], 1);
@@ -1063,20 +1068,20 @@ fn an_assistant_needs_a_card_for_what_a_person_decides() {
 #[test]
 fn an_assistant_does_not_choose_between_two_of_a_name() {
     let (app, who, money) = two_days();
-    let said = edit(&app, json!({ "action": "add_change", "member": "이준호", "kind": "add", "date": TODAY, "shares": 1 })).unwrap_err();
+    let said = edit(&app, "change", json!({ "action": "increase", "member": "이준호", "date": TODAY, "shares": 1 })).unwrap_err();
     assert!(said.contains(&format!("id:{}", who[1])) && said.contains(&format!("id:{}", who[2])), "{said}");
-    edit(&app, json!({ "action": "add_change", "member": format!("id:{}", who[2]), "kind": "add", "date": TODAY, "shares": 1 })).unwrap();
+    edit(&app, "change", json!({ "action": "increase", "member": format!("id:{}", who[2]), "date": TODAY, "shares": 1 })).unwrap();
     assert_eq!(get(&app, who[2], "")["shares"], 6);
-    assert!(edit(&app, json!({ "action": "add_members", "members": [{ "name": "김하늘", "joined": "2026-01-02", "shares": 5 }] })).unwrap_err().contains("new: true"));
-    edit(&app, json!({ "action": "update_record", "record": "deposit", "id": money[4], "set": { "payer": "박서연" } })).unwrap();
+    assert!(edit(&app, "member", json!({ "action": "add", "members": [{ "name": "김하늘", "joined": "2026-01-02", "shares": 5 }] })).unwrap_err().contains("new: true"));
+    edit(&app, "deposit", json!({ "action": "update", "id": money[4], "set": { "payer": "박서연" } })).unwrap();
     assert_eq!(dep(&app, money[4])["parts"][0]["member"]["id"], who[3]);
-    edit(&app, json!({ "action": "update_member", "member": "박서연", "set": { "note": "메모" } })).unwrap();
-    edit(&app, json!({ "action": "leave", "member": "김하늘", "date": TODAY, "refund": { "date": TODAY, "paid": 100_000 } })).unwrap();
+    edit(&app, "member", json!({ "action": "update", "member": "박서연", "set": { "note": "메모" } })).unwrap();
+    edit(&app, "member", json!({ "action": "leave", "member": "김하늘", "date": TODAY, "refund": { "date": TODAY, "paid": 100_000 } })).unwrap();
     assert_eq!(get(&app, who[0], "")["state"], "ok");
-    edit(&app, json!({ "action": "add_refunds", "refunds": [{ "date": TODAY, "member": "박서연", "paid": 10_000 }] })).unwrap();
-    edit(&app, json!({ "action": "add_fees", "fees": [{ "date": TODAY, "member": "박서연", "kind": "annual", "amount": 10_000 }] })).unwrap();
-    edit(&app, json!({ "action": "reopen_deposits", "ids": [money[0]] })).unwrap();
-    approve(&app, json!({ "action": "delete_records", "record": "deposit", "ids": [money[0], money[1]] })).1.unwrap();
+    edit(&app, "refund", json!({ "action": "add", "refunds": [{ "date": TODAY, "member": "박서연", "paid": 10_000 }] })).unwrap();
+    edit(&app, "fee", json!({ "action": "add", "fees": [{ "date": TODAY, "member": "박서연", "kind": "annual", "amount": 10_000 }] })).unwrap();
+    edit(&app, "deposit", json!({ "action": "hold", "ids": [money[0]] })).unwrap();
+    approve(&app, "deposit", json!({ "action": "delete", "ids": [money[0], money[1]] })).1.unwrap();
     proves(&app);
 }
 
@@ -1085,12 +1090,12 @@ fn an_assistant_reads_the_same_figures() {
     let (app, who, _) = two_days();
     let v = tool(&app, "coop_shares_overview", json!({})).unwrap()["result"].clone();
     assert_eq!((&v["members"], &v["check"]["held"]["n"], &v["gaps"]["gap"]), (&json!(4), &json!(4), &json!(3)));
-    let find = |args: Value| tool(&app, "coop_shares_find", args).unwrap()["result"].clone();
-    assert_eq!(find(json!({ "what": "members", "q": "이준호" }))["count"], 2);
-    assert_eq!(find(json!({ "what": "deposits", "state": "held", "member": format!("id:{}", who[3]) }))["count"], 2);
-    assert_eq!(find(json!({ "what": "changes", "member": "최민재" }))["count"], 2);
-    assert_eq!(find(json!({ "what": "refunds" }))["rows"][0]["paid"], 30_000);
-    assert_eq!(find(json!({ "what": "log" }))["rows"].as_array().unwrap().len(), find(json!({ "what": "log" }))["rows"].as_array().unwrap().len());
+    let find = |kind: &str, args: Value| tool(&app, &format!("coop_shares_{kind}"), args).unwrap()["result"].clone();
+    assert_eq!(find("members", json!({ "q": "이준호" }))["count"], 2);
+    assert_eq!(find("deposits", json!({ "state": "held", "member": format!("id:{}", who[3]) }))["count"], 2);
+    assert_eq!(find("changes", json!({ "member": "최민재" }))["count"], 2);
+    assert_eq!(find("refunds", json!({  }))["rows"][0]["paid"], 30_000);
+    assert_eq!(find("log", json!({  }))["rows"].as_array().unwrap().len(), find("log", json!({  }))["rows"].as_array().unwrap().len());
     for what in ["members", "gaps", "moves", "held"] {
         let out = tool(&app, "coop_shares_report", json!({ "what": what, "file": what == "held" })).unwrap();
         assert_eq!(out.get("files").is_some(), what == "held");
@@ -1100,28 +1105,120 @@ fn an_assistant_reads_the_same_figures() {
 #[test]
 fn amounts_for_an_assistant_are_in_the_main_unit() {
     let app = app_on("en", TODAY);
-    approve(&app, json!({ "action": "setup", "kind": "social", "share_price": 12.5, "currency": "USD" })).1.unwrap();
-    edit(&app, json!({ "action": "add_members", "members": [{ "name": "Ana Lee", "joined": "2026-01-02", "shares": 2 }] })).unwrap();
-    edit(&app, json!({ "action": "add_deposits", "deposits": [{ "date": "2026-01-02", "payer": "Ana Lee", "amount": 25 }] })).unwrap();
+    approve(&app, "setup", json!({ "action": "save", "kind": "social", "share_price": 12.5, "currency": "USD" })).1.unwrap();
+    edit(&app, "member", json!({ "action": "add", "members": [{ "name": "Ana Lee", "joined": "2026-01-02", "shares": 2 }] })).unwrap();
+    edit(&app, "deposit", json!({ "action": "add", "deposits": [{ "date": "2026-01-02", "payer": "Ana Lee", "amount": 25 }] })).unwrap();
     assert_eq!(data(&app).deposits[&1].amount, 2_500);
     let v = tool(&app, "coop_shares_overview", json!({})).unwrap()["result"].clone();
     assert_eq!((&v["amount"], &v["check"]["confirmed"], &v["gaps"]["gap"]), (&json!(25.0), &json!(25.0), &json!(0.0)));
-    assert!(edit(&app, json!({ "action": "add_fees", "fees": [{ "date": TODAY, "member": "Ana Lee", "kind": "fee", "amount": 1.234 }] })).unwrap_err().contains("decimals"));
+    assert!(edit(&app, "fee", json!({ "action": "add", "fees": [{ "date": TODAY, "member": "Ana Lee", "kind": "fee", "amount": 1.234 }] })).unwrap_err().contains("decimals"));
 }
 
 #[test]
 fn outside_the_app_nothing_that_needs_a_card() {
     let (app, _, money) = two_days();
     let server = Server(app.clone());
-    let edit = tools::list(true).pop().unwrap();
-    let acts = edit["inputSchema"]["properties"]["action"]["enum"].clone();
-    assert!(!strs(&acts).iter().any(|a| ["setup", "resolve_deposits", "delete_members", "delete_records", "clear_sample"].contains(a)));
-    assert!(edit.get("ask").is_none());
-    let out = server.call("coop_shares_edit", &json!({ "action": "delete_records", "record": "deposit", "ids": [money[0]] }));
+    let asking: Vec<(String, Value)> = tools::list(false).into_iter().filter(|t| t.get("ask").is_some()).map(|t| (t["name"].as_str().unwrap().into(), t["ask"].clone())).collect();
+    assert_eq!(asking.iter().map(|(name, ask)| (name.trim_start_matches("coop_shares_"), strs(ask))).collect::<Vec<_>>(), [
+        ("edit_member", vec!["delete"]), ("edit_change", vec!["delete"]), ("edit_deposit", vec!["link", "delete"]), ("edit_refund", vec!["delete"]), ("edit_fee", vec!["delete"]), ("setup", vec!["save"]), ("sample", vec!["clear"]),
+    ]);
+    for t in tools::list(true) {
+        let ask = asking.iter().find(|(name, _)| t["name"] == **name).map_or(vec![], |(_, ask)| strs(ask));
+        assert!(t.get("ask").is_none() && t.get("covers").is_none());
+        assert!(t["inputSchema"]["properties"]["action"]["enum"].as_array().into_iter().flatten().all(|a| !ask.contains(&a.as_str().unwrap())), "{t}");
+    }
+    assert!(!tools::list(true).iter().any(|t| t["name"] == "coop_shares_setup"));
+    let out = server.call("coop_shares_edit_deposit", &json!({ "action": "delete", "ids": [money[0]] }));
     assert_eq!(out["isError"], true);
     assert_eq!(server.call("coop_shares_overview", &json!({}))["content"].as_array().unwrap().len(), 2);
-    let ask = tools::list(false).pop().unwrap()["ask"].clone();
-    assert_eq!(strs(&ask), ["setup", "resolve_deposits", "delete_members", "delete_records", "clear_sample"]);
+}
+
+/// What `check --run` looks at too, without building the plugin.
+#[test]
+fn every_method_and_every_table_has_its_tool() {
+    let app = app();
+    let c = tools::contract();
+    let all = c["tools"].as_array().unwrap();
+    let covered: Vec<&str> = all.iter().flat_map(|t| strs(&t["covers"])).collect();
+    let left = c["left_out"].as_object().unwrap();
+    for m in crate::app::METHODS {
+        assert!(covered.contains(m) != left.contains_key(*m), "{m}");
+    }
+    assert!(covered.iter().copied().chain(left.keys().map(String::as_str)).chain(strs(&c["asks"])).all(|m| crate::app::METHODS.contains(&m)));
+    assert_eq!(strs(&c["asks"]), ["changes.delete", "deposits.delete", "deposits.resolve", "fees.delete", "members.delete", "refunds.delete", "sample.clear", "setup.save"]);
+    let tables = crate::db::all(&app.db().unwrap(), "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name", [], |r| r.get::<_, String>(0)).unwrap();
+    assert_eq!(c["data"].as_object().unwrap().keys().cloned().collect::<Vec<_>>(), tables);
+    for (table, d) in c["data"].as_object().unwrap() {
+        for (kind, reads) in [("reads", true), ("changes", false)] {
+            assert!(!strs(&d[kind]).is_empty() || !d["why"].as_str().unwrap().is_empty(), "{table} {kind}");
+            for name in strs(&d[kind]) {
+                assert!(all.iter().any(|t| t["name"] == name && t["annotations"]["readOnlyHint"] == reads), "{table} {kind} {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn each_kind_is_corrected_and_deleted_with_its_own_tool() {
+    let (app, who, money) = two_days();
+    let row = |kind: &str, args: Value| tool(&app, &format!("coop_shares_{kind}"), args).unwrap()["result"]["rows"][0].clone();
+    let him = format!("id:{}", who[3]);
+    edit(&app, "change", json!({ "action": "reduce", "member": him, "date": "2026-12-01", "shares": 2, "refund": { "date": "2026-12-02", "paid": 20_000 } })).unwrap();
+    let change = row("changes", json!({ "member": him }));
+    assert_eq!((&change["kind"], &change["shares"]), (&json!("reduce"), &json!(2)));
+    edit(&app, "change", json!({ "action": "update", "id": change["id"], "set": { "shares": 3 } })).unwrap();
+    assert_eq!(get(&app, who[3], "")["shares"], 17);
+    let refund = row("refunds", json!({ "member": him }));
+    edit(&app, "refund", json!({ "action": "update", "id": refund["id"], "set": { "paid": 30_000 } })).unwrap();
+    assert_eq!((&row("refunds", json!({ "member": him }))["paid"], &row("refunds", json!({ "member": him }))["closed"]), (&json!(30_000), &json!(30_000)));
+    edit(&app, "fee", json!({ "action": "add", "fees": [{ "date": TODAY, "member": him, "kind": "fee", "amount": 5_000 }] })).unwrap();
+    let fee = row("fees", json!({ "member": him }));
+    edit(&app, "fee", json!({ "action": "update", "id": fee["id"], "set": { "amount": 7_000, "kind": "annual" } })).unwrap();
+    assert_eq!((&row("fees", json!({}))["amount"], &row("fees", json!({}))["kind"]), (&json!(7_000), &json!("annual")));
+    // An id is looked for among the tool's own kind only, and leaves the others alone.
+    let was = data(&app);
+    for (kind, args) in [("refund", json!({ "action": "delete", "ids": [money[6]] })), ("fee", json!({ "action": "delete", "ids": [money[6]] })), ("change", json!({ "action": "delete", "ids": [999] }))] {
+        assert!(tools::card(&app, &named(kind), &args, "ko").unwrap_err().1.contains("Nothing was deleted"), "{kind}");
+    }
+    for (kind, args, why) in [
+        ("fee", json!({ "action": "update", "id": fee["id"], "set": { "paid": 1 } }), "has no `paid`"),
+        ("fee", json!({ "action": "update", "id": fee["id"], "set": { "kind": "gift" } }), "must be one of: fee, annual"),
+        ("refund", json!({ "action": "add", "refunds": [], "record": "fee" }), "takes no `record`"),
+        ("deposit", json!({ "action": "update", "id": money[0] }), "needs `set`"),
+        ("change", json!({ "action": "leave" }), "must be one of: increase, reduce, update, delete"),
+        ("member", json!({ "action": "update", "member": him, "set": { "shares": 1 } }), "coop_shares_edit_change"),
+    ] {
+        let said = edit(&app, kind, args).unwrap_err();
+        assert!(said.contains(why), "{kind}: {said}");
+    }
+    let left = row("changes", json!({ "member": format!("id:{}", who[4]) }));
+    assert!(edit(&app, "change", json!({ "action": "update", "id": left["id"], "set": { "shares": 1 } })).unwrap_err().contains("all shares"));
+    assert!(tool(&app, "coop_shares_edit", json!({ "action": "leave" })).unwrap_err().contains("unknown tool"));
+    let now = data(&app);
+    assert_eq!((now.members.len(), now.changes.len(), now.deposits.len(), now.refunds.len(), now.fees.len()), (was.members.len(), was.changes.len(), was.deposits.len(), was.refunds.len(), was.fees.len()));
+    for (kind, id) in [("change", &change["id"]), ("refund", &refund["id"]), ("fee", &fee["id"])] {
+        approve(&app, kind, json!({ "action": "delete", "ids": [id] })).1.unwrap();
+    }
+    assert_eq!((get(&app, who[3], "")["shares"].clone(), data(&app).fees.len()), (json!(20), 0));
+    edit(&app, "member", json!({ "action": "rejoin", "member": "최민재", "date": TODAY, "shares": 2 })).unwrap();
+    assert_eq!(get(&app, who[4], "")["shares"], 2);
+    proves(&app);
+}
+
+#[test]
+fn an_assistant_reads_what_the_screens_show() {
+    let (app, who, _) = two_days();
+    let read = |kind: &str, args: Value| tool(&app, &format!("coop_shares_{kind}"), args).unwrap()["result"].clone();
+    let home = call(&app, "home", json!({ "from": "2026-01-01", "to": TODAY, "by": "year" }));
+    let v = read("overview", json!({ "from": "2026-01-01", "by": "year" }));
+    assert_eq!((&v["period"]["shares_down"], &v["period"]["amount_down"], &v["over_time"]["joins"]), (&home["shares_down"], &home["amount_down"], &home["joins"]));
+    let list = call(&app, "members.list", json!({ "status": "in", "joined_from": "2025-01-01", "joined_to": "2025-12-31" }));
+    let v = read("members", json!({ "status": "in", "joined_from": "2025-01-01", "joined_to": "2025-12-31" }));
+    assert_eq!((&v["count"], &v["total"]), (&json!(3), &list["total"]));
+    let one = read("members", json!({ "member": format!("id:{}", who[3]) }));
+    assert_eq!((&one["percent_of_all_shares"], &one["stake"]), (&json!(50), &json!(0)));
+    assert_eq!(read("deposits", json!({}))["total"], json!({ "amount": 515_000 }));
+    assert_eq!(read("refunds", json!({}))["total"], json!({ "paid": 30_000, "closed": 30_000 }));
 }
 
 // ---------- the rest ----------

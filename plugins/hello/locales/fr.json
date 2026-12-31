@@ -1,6 +1,6 @@
 {
   "name": "Bonjour",
-  "description": "Écrivez qui vous voulez saluer, et l’IA prépare un mot pour chacun. Les nouveaux plugins se créent à partir de cet exemple.",
+  "description": "Écrivez qui vous voulez saluer, et l’IA prépare un mot pour chacun. C’est un exemple pour les personnes qui créent des plugins.",
   "menu": "Bonjour",
   "settings": {
     "greeting": "Salutation",
@@ -23,7 +23,8 @@
     "placeholder": "Léa passe un examen aujourd’hui et Hugo rentre de voyage",
     "sent_to_ai": "Ce que vous écrivez est envoyé à un modèle d’IA pour être lu.",
     "read": "Créer les mots",
-    "reading": "Lecture"
+    "reading": "Lecture",
+    "stop": "Arrêter"
   },
   "check": {
     "title": "{n, plural, one {# salutation. Vérifiez et enregistrez} other {# salutations. Vérifiez et enregistrez}}",
@@ -32,9 +33,10 @@
     "name": "Nom",
     "greeting": "Salutation",
     "not_written": "Ce nom n’est pas dans votre texte",
-    "leave_out": "Retirer",
     "discard": "Abandonner",
+    "discarded": "Salutations abandonnées",
     "save": "{n, plural, one {Enregistrer # salutation} other {Enregistrer # salutations}}",
+    "none": "Cochez les salutations à enregistrer.",
     "nobody": "Il n’y a personne à saluer dans ce texte."
   },
   "list": {
@@ -43,7 +45,8 @@
     "saved": "{n, plural, one {# salutation enregistrée} other {# salutations enregistrées}}",
     "deleted": "Salutation supprimée",
     "undo": "Annuler",
-    "delete": "Supprimer la salutation à {name}"
+    "delete": "Supprimer la salutation à {name}",
+    "more": "Afficher plus"
   },
   "widget": {
     "title": "Derniers messages",
@@ -52,21 +55,21 @@
   "sample": {
     "names": "Léa|Hugo|Chloé|Louis",
     "on": "Vous voyez des salutations d’exemple",
-    "clear": "Retirer l’exemple",
+    "clear": "Supprimer l’exemple",
     "load": "Remplir avec un exemple"
   },
   "card": {
     "delete": "Supprimer des salutations",
-    "clear_sample": "Retirer les salutations d’exemple",
+    "clear_sample": "Supprimer les salutations d’exemple",
     "count": "Nombre",
-    "which": "Lesquelles",
-    "more": "{n} de plus"
+    "which": "Lesquelles"
   },
   "error": {
     "nothing": "Écrivez d’abord quelque chose.",
     "too_long": "C’est trop long. 2 000 caractères au maximum.",
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
     "failed": "Un problème est survenu. Réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "close": "Fermer"
   }
 }

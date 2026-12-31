@@ -16,6 +16,11 @@
       "image": "greet",
       "title": "$t:steps.greet.title",
       "body": "$t:steps.greet.body"
+    },
+    {
+      "image": "save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
     }
   ],
   "flow": null

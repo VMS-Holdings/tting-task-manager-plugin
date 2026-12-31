@@ -45,12 +45,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 @keyframes spin { to { transform: rotate(1turn); } }
 
 /* Writing */
-#composer { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
+#head { margin-bottom: 14px; }
+#composer label { display: block; font-weight: 600; }
+#composer { padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
 #composer:focus-within { border-color: var(--ring); }
-#text { display: block; width: 100%; min-height: 72px; padding: 4px; border: 0; background: none; resize: vertical; font-size: 15px; line-height: 1.55; }
+#text { display: block; width: 100%; min-height: 72px; padding: 4px 0; border: 0; background: none; resize: vertical; font-size: 15px; line-height: 1.55; }
 #text:focus-visible { box-shadow: none; }
 #text::placeholder { color: var(--ink2); opacity: 1; }
-.lead { margin: 6px 0 20px; color: var(--ink2); font-size: 15px; }
 .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 8px 10px 8px 14px; border-radius: 10px; background: var(--tertiary); }
 
@@ -61,16 +62,27 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .empty + .btn { margin-top: 12px; }
 .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .row:first-child { border: 0; }
+.row .name { flex: 0 1 120px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .row .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row .who { flex: 0 1 160px; }
-.row .greeting { flex: 1 1 220px; }
+.row .greeting { flex: 1 1 220px; min-width: 0; min-height: 34px; padding: 6px 9px; border: 1px solid var(--input); border-radius: 7px; background-color: var(--panel); line-height: 20px; resize: none; field-sizing: content; }
 .guess { color: var(--ink2) !important; border-style: dashed !important; }
 
 #say { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 20; display: flex; justify-content: center; pointer-events: none; }
 .said { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); min-height: 42px; padding: 5px 8px 5px 16px; border-radius: 10px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px var(--shadow-color); pointer-events: auto; }
 .said > span { padding-right: 8px; }
-.said .btn { min-height: 30px; border-color: color-mix(in oklab, var(--bg) 40%, var(--ink)); background: none; color: inherit; }
-.said .btn:hover { background: color-mix(in oklab, var(--bg) 14%, var(--ink)); }
+.said .btn { min-height: 30px; border-color: color-mix(in oklab, var(--bg) 40%, var(--ink)); background: none; }
+.said .btn, .said .icon { color: inherit; }
+.said .btn:hover, .said .icon:hover { background: color-mix(in oklab, var(--bg) 14%, var(--ink)); }
 
 @media (max-width: 860px) { #app { padding: 16px 16px 72px; } }
+@media (max-width: 560px) {
+  .row:has(.greeting) { flex-wrap: wrap; }
+  .row .who { flex: 1; }
+  .row .greeting { flex-basis: calc(100% - 24px); margin-left: 24px; }
+  #list .row { flex-wrap: wrap; row-gap: 0; }
+  #list .name { flex: 1; }
+  #list .num { margin-left: auto; }
+  #list .what { order: 1; flex-basis: 100%; }
+}
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }

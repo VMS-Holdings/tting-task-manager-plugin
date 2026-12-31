@@ -19,6 +19,8 @@ PAGES.record = {
     const data = await call('record', { id: g.id })
     if (!data.rec) return data
     g.under ??= data.rec.kind
+    // Opened at its place, a record does not know yet which others are in the list.
+    if (g.listed && !g.ids) g.ids = (await PAGES[g.under].load({ page: g.under })).ids
     if (g.tab === 'activity') data.acts = await loadStream(g.id)
     return data
   },

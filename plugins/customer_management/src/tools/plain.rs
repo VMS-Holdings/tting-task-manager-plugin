@@ -49,7 +49,7 @@ fn refusal(cx: &Cx, out: &Value) -> Option<String> {
         return Some(format!("Nothing was changed. {}", each.join(" ")));
     }
     if let Some(missing) = out["missing"].as_array() {
-        let each: Vec<String> = missing.iter().map(|k| name(k)).collect();
+        let each: Vec<String> = missing.iter().map(name).collect();
         return Some(format!("Nothing was changed. This stage needs these fields filled in first: {}. Ask the user, then give them in `values`.", each.join(", ")));
     }
     if out["clash"].is_object() {

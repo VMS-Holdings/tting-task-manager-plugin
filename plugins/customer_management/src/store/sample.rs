@@ -152,7 +152,8 @@ const TALKS: [Talk; 20] = [
 ];
 
 /// Deal, days from today, time, type, priority, repeats every month.
-const TASKS: [(usize, i64, Option<&str>, &str, Option<&str>, bool); 5] = [
+type Task = (usize, i64, Option<&'static str>, &'static str, Option<&'static str>, bool);
+const TASKS: [Task; 5] = [
     (3, -2, None, "email", Some("high"), false),
     (5, 0, None, "call", Some("medium"), false),
     (2, 1, Some("10:00"), "todo", None, false),

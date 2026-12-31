@@ -58,6 +58,7 @@ button:disabled { cursor: default; }
 .icon.small { width: 24px; height: 24px; border-radius: 6px; }
 .icon[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); }
 .link { border: 0; background: none; padding: 0; color: var(--brand-ink); font-weight: 550; text-align: start; text-decoration: none; }
+:is(.sheet, .title .under) .link { min-height: 24px; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .field > span:first-child, .label { color: var(--ink2); font-size: 12px; font-weight: 550; }
@@ -245,7 +246,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .trio b { display: block; font-weight: 600; }
 .part { border-bottom: 1px solid var(--line); }
 .part > header { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 10px 0 16px; }
-.part > header .fold { display: flex; align-items: center; gap: 6px; flex: 1; border: 0; background: none; padding: 0; font-weight: 650; text-align: start; }
+.part > header .fold { min-height: 32px; display: flex; align-items: center; gap: 6px; flex: 1; border: 0; background: none; padding: 0; font-weight: 650; text-align: start; }
 .part > .in { padding: 0 16px 14px; }
 .fact-row { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 5px 8px; border: 0; border-radius: 6px; background: none; text-align: start; }
 button.fact-row:hover { background: var(--hover); }

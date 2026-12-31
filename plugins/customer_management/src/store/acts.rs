@@ -66,7 +66,7 @@ pub fn counts_as_past(line: &Line, now: i64) -> Option<i64> {
     let at = match line.kind.as_str() {
         "auto" => None,
         "task" => line.done_at,
-        _ => Some(line.at).filter(|_| !line.is_off()),
+        _ => (!line.is_off()).then_some(line.at),
     };
     at.filter(|at| *at <= now)
 }

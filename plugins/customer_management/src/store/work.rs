@@ -44,12 +44,15 @@ impl Table {
 
 pub type Key = (Table, i64, i64);
 
+/// The rows seen so far, and each as it was before in the order of the changes.
+type Touched = (HashSet<Key>, Vec<(Key, Value)>);
+
 pub struct Work<'a> {
     pub cx: &'a Cx,
     pub c: &'a Connection,
     pub batch: String,
     log: bool,
-    touched: RefCell<(HashSet<Key>, Vec<(Key, Value)>)>,
+    touched: RefCell<Touched>,
     files: RefCell<Vec<String>>,
 }
 

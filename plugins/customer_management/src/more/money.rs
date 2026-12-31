@@ -193,7 +193,7 @@ impl Reader<'_> {
         if self.peek(0).is_ascii_digit() || NUMERALS.iter().any(|n| n.contains(self.peek(0))) {
             return true;
         }
-        let next = self.t[self.at..].iter().skip_while(|c| **c == ' ').skip_while(|c| c.is_ascii_digit()).next();
+        let next = self.t[self.at..].iter().skip_while(|c| **c == ' ').find(|c| !c.is_ascii_digit());
         self.peek(0) == ' ' && self.peek(1).is_ascii_digit() && next.is_some_and(|n| SMALL.iter().chain(BIG).any(|(c, _)| c == n))
     }
 

@@ -270,10 +270,10 @@ impl<'a> Scan<'a> {
 
     /// A number and what it counts: 3시 반, 5 January, 2 weeks later.
     fn counted(&mut self) -> bool {
-        self.or_back(Self::from_now) || self.or_back(Self::on_day) || self.or_back(Self::at_hour) || self.unit(None) || self.or_back(Self::ranged)
+        self.or_back(Self::away_from_now) || self.or_back(Self::on_day) || self.or_back(Self::at_hour) || self.unit(None) || self.or_back(Self::ranged)
     }
 
-    fn from_now(&mut self) -> bool {
+    fn away_from_now(&mut self) -> bool {
         if let Some(days) = self.take(SPANS) {
             return self.after().is_some_and(|sign| self.away(Unit::Day, days * sign));
         }

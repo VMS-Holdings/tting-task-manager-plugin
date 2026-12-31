@@ -39,6 +39,7 @@ function draw() {
   put('page', empty ? startPage() : page.draw(G, shown.page))
   put('side', SIDE && shown.side && !empty && PANELS[SIDE.name].draw(SIDE, shown.side))
   byId('app').hidden = false
+  markPlace(placeOf(G, SIDE))
 }
 function drawTop() {
   const urgent = S.tasks.late + S.tasks.today
@@ -62,6 +63,10 @@ async function go(page, more = {}, { keep = false } = {}) {
   G = { page, ...more }
   if (page !== 'deal' && page !== 'contact' && page !== 'company') SIDE = null
   else if (SIDE && SIDE.under !== page) SIDE = null
+  return show()
+}
+/** Draws what `G` and `SIDE` say, from its top. */
+async function show() {
   const now = G
   try {
     const drawNow = await read()
@@ -78,6 +83,50 @@ function back() {
 function setSide(name, more = {}) {
   SIDE = name ? { name, under: G.page, ...more } : null
   return reload()
+}
+
+// ---------- places, for the app's back and forward ----------
+const KINDS = ['deal', 'contact', 'company']
+/** A list with its view, and from there an opened record or a preview: 'deal/v3/r12/activity'. A record nobody opened from a list is 'record/12'. */
+function placeOf(g, side) {
+  const list = (kind) => `${kind}/v${viewOf(kind).id}`
+  if (KINDS.includes(g.page)) return side?.name === 'preview' ? `${list(g.page)}/p${side.id}` : list(g.page)
+  if (g.page === 'record') return [g.ids || g.listed ? `${list(g.under)}/r${g.id}` : `record/${g.id}`, g.tab !== 'overview' && g.tab].filter(Boolean).join('/')
+  if (g.page === 'tasks') return `tasks/${TODO.tab}`
+  if (g.page === 'dups') return `dups/${g.kind ?? 'contact'}`
+  return g.page === 'import' && g.what ? `import/${g.what}` : g.page
+}
+/** What a place shows, as `[G, SIDE]`. The view of a list and the tab of the tasks are set here. */
+function readPlace(at) {
+  const [page, one = '', id = '', tab] = at.split('/')
+  const number = Number(id.slice(1))
+  const tabIn = (name) => (['activity', 'files', 'info'].includes(name) ? name : undefined)
+  if (KINDS.includes(page)) {
+    listOf(page).view = Number(one.slice(1)) || null
+    if (number && id[0] === 'r') return [{ page: 'record', id: number, under: page, listed: true, tab: tabIn(tab) }, null]
+    return [{ page }, number ? { name: 'preview', under: page, id: number } : null]
+  }
+  if (page === 'record' && Number(one)) return [{ page, id: Number(one), tab: tabIn(id) }, null]
+  if (page === 'tasks') TODO.tab = TASK_TABS.includes(one) ? one : 'all'
+  if (page === 'dups') return [{ page, kind: one === 'company' ? one : 'contact' }, null]
+  if (page === 'import') return [{ page, what: one || undefined }, null]
+  return [{ page: page in PAGES && page !== 'record' ? page : 'deal' }, null]
+}
+/** The app went back or forward. What is being written in a window is asked about first; the window for a talk stays, as it does everywhere. */
+async function openPlace(at) {
+  for (let top; (top = LAYERS.findLast((l) => !l.node.classList.contains('float')));) {
+    await top.close('escape')
+    if (LAYERS.includes(top)) return markPlace(placeOf(G, SIDE))
+  }
+  const before = TRAIL.findLastIndex((g) => placeOf(g) === at)
+  const [g, side] = readPlace(at)
+  if (before >= 0) G = TRAIL.splice(before)[0]
+  else {
+    if (S && G.page !== g.page) TRAIL.push(G)
+    G = g
+  }
+  SIDE = side
+  if (S) show()
 }
 
 // ---------- changes ----------
@@ -132,11 +181,14 @@ async function peek() {
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
+onPlace(openPlace)
 start({
   init(m) {
+    placeFrom(m)
     active = m.active !== false
     reload()
   },
+  route: placeFrom,
   reload: read,
   active(m) { active = m.active !== false; peek() },
   /** Files dropped onto the window: the app has put them into the data folder. */

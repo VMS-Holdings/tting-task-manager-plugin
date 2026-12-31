@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.0
 
 - Paste a request from an email or a chat, and AI fills in a quote, a delivery note or an invoice. What the text did not say is marked, and nothing is saved until you save it. Without AI, lines with a name, a quantity and a price are still read.

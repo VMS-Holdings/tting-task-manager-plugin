@@ -50,6 +50,9 @@ export function watched(part, rec) {
 export const namedIn = (title) => [...title.matchAll(/[“‘「『«]\s*([^”’」』»]+?)\s*[”’」』»]/gu)].map((m) => m[1]).reverse()
 const PRESSED = 'button, [role="button"], [role="tab"], a, summary, label'
 
+/** `fill` selects what is in a box before it writes the next letters, and a picture can fall in between. */
+const NO_SELECTION = '::selection { background: transparent !important; color: inherit !important }'
+
 /**
  * `states`: pictures of the screen, the first is the plugin as it opens. `events`: { act, key, label, x, y, states } for what the person does,
  * { states } for what the screen did by itself. `began`: the picture the step begins with.
@@ -58,7 +61,7 @@ export function recorder(page) {
   const rec = { states: [], events: [], began: 0 }
   const labelOf = (part) => part.evaluate((el) => (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 80)).catch(() => '')
   const snap = async () => {
-    const shot = await page.screenshot({ type: 'jpeg', quality: 92 })
+    const shot = await page.screenshot({ type: 'jpeg', quality: 92, style: NO_SELECTION })
     if (!rec.states.length || !shot.equals(rec.states.at(-1))) rec.states.push(shot)
     return rec.states.length - 1
   }
@@ -122,6 +125,7 @@ export async function record(browser, base, lang, shots, steps) {
 async function once(browser, base, lang, s, { w, h }, narrow) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, locale: lang, timezoneId: 'Asia/Seoul', colorScheme: 'light' })
     try {
+      await s.before?.(context)
       const page = await context.newPage()
       if (narrow) page.setDefaultTimeout(8000)
       await page.goto(`${base}/?theme=light`)
@@ -135,7 +139,8 @@ async function once(browser, base, lang, s, { w, h }, narrow) {
       await page.waitForTimeout(500)
       await page.evaluate(() => document.getElementById('f').contentDocument.activeElement?.blur())
       await rec.point(f, s.title)
-      return { image: s.name, w, h, ...(await rec.end(await s.clip?.(f))) }
+      await rec.end(await s.clip?.(f))
+      return { image: s.name, w, h, ...rec, opens: s.opens === 'result' ? rec.last : 0 }
     } finally { await context.close() }
 }
 
@@ -189,7 +194,10 @@ const seen = (before, step) => {
   return next < 0 ? n + 1 : next
 }
 
-/** Everything in seconds. The video opens with the line of the page over the plugin as it is when it is opened: that is the picture before it plays. */
+/**
+ * Everything in seconds. The video opens with the line of the page over the plugin as it is when it is opened: that is the picture before it
+ * plays. A first step that begins on an empty screen says `opens: 'result'` in its picture, and the video opens with what the step ends with.
+ */
 export function plan(steps, titles) {
   let at = TITLE_S
   const parts = steps.map((s, i) => {
@@ -352,7 +360,7 @@ async function studio({ plan, steps, words, look, SIZE, CARD, SEES }) {
       const all = lines(words.title, 104, 900, 3, 280)
       write(all, 90, 288 + Math.max(0, (270 - all.rows.length * all.size * 1.28) / 2))
       const s = steps[0], whole = { x: s.w / 2, y: 0 }
-      return screen({ ...plan.parts[0], step: 0, camera: [{ t: 0, ...whole, sees: SEES.all }, { t: plan.title, ...whole, sees: Math.min(SEES.all, s.w) * 0.96 }], states: [{ t: 0, state: 0, fade: 0 }] }, t, false)
+      return screen({ ...plan.parts[0], step: 0, camera: [{ t: 0, ...whole, sees: SEES.all }, { t: plan.title, ...whole, sees: Math.min(SEES.all, s.w) * 0.96 }], states: [{ t: 0, state: s.opens, fade: 0 }] }, t, false)
     }
     const p = plan.parts.findLast((x) => x.from <= t), u = t - p.from, q = ease(u / 0.2)
     screen(p, u)
@@ -377,7 +385,7 @@ export async function film(browser, { steps, about, name, icon, manifest, lang, 
     await page.setContent(`<!doctype html><html lang="${lang}"><canvas width="${SIZE.w}" height="${SIZE.h}"></canvas>`)
     await page.evaluate(`window.pieces = ${pieces}`)
     await page.evaluate(studio, {
-      plan: made, steps: steps.map((s) => ({ w: s.w, h: s.h, last: s.last, states: s.states.map((b) => b.toString('base64')) })),
+      plan: made, steps: steps.map((s) => ({ w: s.w, h: s.h, last: s.last, opens: s.opens ?? 0, states: s.states.map((b) => b.toString('base64')) })),
       words: { name, title: about.short?.title ?? about.good[0]?.title ?? about.screens[0]?.title ?? name, sample: SAMPLE[lang] },
       look: { lang, tile: color, ground: mix(color, 0.16), edge: mix(color, 0.4), ink: '#1c1b1a', ink2: '#5d5a55', icon: await iconPaths(icon), font: '-apple-system, "Helvetica Neue", sans-serif' },
       SIZE, CARD, SEES,

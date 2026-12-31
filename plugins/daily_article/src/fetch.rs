@@ -14,55 +14,177 @@ const LOOKUP_CONNECT: Duration = Duration::from_secs(8);
 const LOOKUP_TOTAL: Duration = Duration::from_secs(15);
 const LOOKUP_REDIRECTS: u32 = 5;
 const AGENT: &str = "Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)";
-const MAX_TEXT: usize = 20_000;
+/// The most of one post that is read and translated.
+const MAX_TEXT: usize = 40_000;
+const TITLE_MAX: usize = 300;
+/// Feed text shorter than this is a teaser, not the post.
 pub const FEED_TEXT_MIN: usize = 800;
+const EXCERPT: usize = 600;
 const FEED_PATHS: [&str; 5] = ["/feed", "/rss.xml", "/atom.xml", "/index.xml", "/feed.xml"];
 const SKIP_ANCESTORS: [&str; 7] = [
     "nav", "aside", "footer", "header", "form", "script", "style",
 ];
 
+/// What a request says about the network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Net {
+    /// Nothing answered.
+    Silent,
+    /// Something answered. It may be a hotspot's sign-in page, or a machine on the same network.
+    Near,
+    /// A host on the open internet answered.
+    Open,
+}
+
+/// Whether the network is down, from what addresses said that were asked together.
+pub fn is_down(asked: &[(&str, Net)]) -> bool {
+    let silent = |(_, net): &&(&str, Net)| *net == Net::Silent;
+    let quiet = asked.iter().filter(silent);
+    !asked.iter().any(|(_, net)| *net == Net::Open)
+        && (quiet.clone().any(|(url, _)| tls(url))
+            || (!asked.is_empty() && quiet.count() == asked.len()))
+}
+
+/// A hotspot can answer for an address without TLS. The blogs of the tests have none.
+fn tls(url: &str) -> bool {
+    url.starts_with("https://") || cfg!(test)
+}
+
 pub struct Page {
     pub url: String,
     pub content_type: String,
     pub body: String,
+    /// It came from an address on the open internet.
+    public: bool,
+}
+
+impl Page {
+    fn net(&self) -> Net {
+        if self.public && tls(&self.url) {
+            Net::Open
+        } else {
+            Net::Near
+        }
+    }
+}
+
+/// Why an address gave no page. `again`: it may give one at the next try.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NoPage {
+    pub why: String,
+    pub net: Net,
+    pub again: bool,
+}
+
+impl NoPage {
+    fn never(why: String, net: Net) -> Self {
+        NoPage {
+            why,
+            net,
+            again: false,
+        }
+    }
+
+    fn from(e: ureq::Error) -> Self {
+        use ureq::ErrorKind::{ConnectionFailed, Dns, Io, ProxyConnect};
+        let why = e.to_string();
+        let silent = match e {
+            ureq::Error::Status(code, resp) => {
+                let page = Page {
+                    url: resp.get_url().to_string(),
+                    content_type: String::new(),
+                    body: String::new(),
+                    public: public(&resp),
+                };
+                return NoPage {
+                    why,
+                    net: page.net(),
+                    again: code == 429 || code >= 500,
+                };
+            }
+            ureq::Error::Transport(t) => {
+                // A name that leads to this network is what a hotspot answers for every host, unless it says so itself.
+                let refused = std::error::Error::source(&t)
+                    .and_then(|s| s.downcast_ref::<io::Error>())
+                    .is_some_and(|s| s.kind() == io::ErrorKind::PermissionDenied);
+                matches!(t.kind(), Dns | ConnectionFailed | Io | ProxyConnect)
+                    && !(refused && t.url().is_none_or(local_name))
+            }
+        };
+        NoPage {
+            why,
+            net: if silent { Net::Silent } else { Net::Near },
+            again: silent,
+        }
+    }
+}
+
+/// The address itself names a machine on this network.
+fn local_name(url: &url::Url) -> bool {
+    match url.host() {
+        Some(url::Host::Domain(d)) => !d.contains('.') || d.ends_with(".local"),
+        _ => true,
+    }
+}
+
+fn public(resp: &ureq::Response) -> bool {
+    is_public(resp.remote_addr().ip()) || (cfg!(test) && resp.has("x-public"))
 }
 
 pub struct Candidate {
     pub id: String,
-    pub source_id: String,
     pub url: String,
     pub title: String,
     pub published: Option<DateTime<Utc>>,
+    pub excerpt: String,
     pub text: Option<String>,
+}
+
+/// What an article page holds.
+#[derive(Default)]
+pub struct Article {
+    pub title: String,
+    pub text: String,
+    /// Address of the picture the page shows for itself.
+    pub image: Option<String>,
+    /// The post goes on after `text`.
+    pub cut: bool,
 }
 
 /// Which hosts a request may reach.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Reach {
-    /// Addresses the model suggested: public hosts only, at every redirect.
+    /// Addresses the model suggested, and the posts of feeds found that way: public hosts only, at every redirect.
     Public,
+    /// Addresses the person gave, which may be on their own network.
+    Any,
     /// The same limits without the address check, for tests that serve pages on this machine.
     #[cfg(test)]
     Local,
 }
 
+/// Connections are not kept: a blog is read once a day, and ureq fails on one the server has reset meanwhile.
+fn builder() -> ureq::AgentBuilder {
+    ureq::AgentBuilder::new()
+        .max_idle_connections(0)
+        .user_agent(AGENT)
+}
+
 fn agent() -> &'static ureq::Agent {
     static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
     AGENT_.get_or_init(|| {
-        ureq::AgentBuilder::new()
+        builder()
             .timeout_connect(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
-            .user_agent(AGENT)
             .build()
     })
 }
 
 fn lookup_builder() -> ureq::AgentBuilder {
-    ureq::AgentBuilder::new()
+    builder()
         .timeout_connect(LOOKUP_CONNECT)
         .timeout(LOOKUP_TOTAL)
         .redirects(LOOKUP_REDIRECTS)
-        .user_agent(AGENT)
 }
 
 fn public_agent() -> &'static ureq::Agent {
@@ -134,44 +256,62 @@ fn public_addrs(netloc: &str) -> io::Result<Vec<SocketAddr>> {
     Ok(addrs)
 }
 
-fn read(resp: ureq::Response, max: u64) -> Result<Page, String> {
+fn read(resp: ureq::Response, max: u64) -> Result<Page, NoPage> {
     let final_url = resp.get_url().to_string();
     let content_type = resp.content_type().to_ascii_lowercase();
+    let public = public(&resp);
     let mut bytes = Vec::new();
     resp.into_reader()
         .take(max)
         .read_to_end(&mut bytes)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| NoPage {
+            why: format!("{final_url}: {e}"),
+            net: Net::Silent,
+            again: true,
+        })?;
     Ok(Page {
         url: final_url,
         content_type,
         body: String::from_utf8_lossy(&bytes).into_owned(),
+        public,
     })
 }
 
-pub fn get(url: &str) -> Result<Page, String> {
-    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
+pub fn get(url: &str) -> Result<Page, NoPage> {
+    let resp = agent().get(url).call().map_err(NoPage::from)?;
     read(resp, MAX_BODY)
 }
 
+/// An address on the web: http or https, with a host.
+pub fn web_address(url: &str) -> Option<url::Url> {
+    url::Url::parse(url)
+        .ok()
+        .filter(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
+}
+
 /// Reads an address the model suggested. Only http and https, public hosts, a short wait and a capped body.
-pub fn get_from(reach: Reach, url: &str) -> Result<Page, String> {
-    let parsed = url::Url::parse(url).map_err(|e| format!("{url}: {e}"))?;
-    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
-        return Err(format!("{url}: not an http address"));
+pub fn get_from(reach: Reach, url: &str) -> Result<Page, NoPage> {
+    if reach == Reach::Any {
+        return get(url);
+    }
+    if web_address(url).is_none() {
+        return Err(NoPage::never(
+            format!("{url}: not an http address"),
+            Net::Near,
+        ));
     }
     let agent = match reach {
-        Reach::Public => public_agent(),
+        Reach::Public | Reach::Any => public_agent(),
         #[cfg(test)]
         Reach::Local => local_agent(),
     };
-    let resp = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    let resp = agent.get(url).call().map_err(NoPage::from)?;
     read(resp, LOOKUP_BODY)
 }
 
 pub fn resolve(base: &str, href: &str) -> Option<String> {
     let url = url::Url::parse(base).ok()?.join(href.trim()).ok()?;
-    matches!(url.scheme(), "http" | "https").then(|| url.to_string())
+    web_address(url.as_str()).map(String::from)
 }
 
 pub fn is_feed(page: &Page) -> bool {
@@ -206,17 +346,23 @@ fn meta(doc: &Html, key: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
+/// A title on one line, cut where nobody reads on. A page can put anything there.
+fn title_of(text: &str) -> String {
+    clip(&squash(text), TITLE_MAX)
+}
+
 pub fn page_title(doc: &Html) -> String {
     meta(doc, "og:title")
+        .map(|t| title_of(&t))
         .or_else(|| {
             doc.select(&sel("title"))
                 .next()
-                .map(|t| squash(&t.text().collect::<String>()))
+                .map(|t| title_of(&t.text().collect::<String>()))
         })
         .or_else(|| {
             doc.select(&sel("h1"))
                 .next()
-                .map(|t| squash(&t.text().collect::<String>()))
+                .map(|t| title_of(&t.text().collect::<String>()))
         })
         .unwrap_or_default()
 }
@@ -225,6 +371,33 @@ fn skipped(el: &ElementRef, blocks: &[&str]) -> bool {
     el.ancestors()
         .filter_map(|n| n.value().as_element())
         .any(|e| SKIP_ANCESTORS.contains(&e.name()) || blocks.contains(&e.name()))
+}
+
+/// The words of an element on one line, with short code in backticks. Not by recursion: a page can be nested deeper
+/// than the stack.
+fn words(el: ElementRef) -> String {
+    let mut out = String::new();
+    let mut left: Vec<_> = el.children().rev().collect();
+    while let Some(node) = left.pop() {
+        if let Some(t) = node.value().as_text() {
+            out.push_str(t);
+        } else if let Some(c) = ElementRef::wrap(node) {
+            match c.value().name() {
+                "script" | "style" | "noscript" => {}
+                "br" => out.push(' '),
+                "code" => {
+                    let code = squash(&c.text().collect::<String>());
+                    if code.is_empty() || code.contains('`') {
+                        out.push_str(&code);
+                    } else {
+                        out.push_str(&format!("`{code}`"));
+                    }
+                }
+                _ => left.extend(c.children().rev()),
+            }
+        }
+    }
+    squash(&out)
 }
 
 fn text_blocks(root: ElementRef) -> Vec<String> {
@@ -242,20 +415,22 @@ fn text_blocks(root: ElementRef) -> Vec<String> {
     let s = sel(&BLOCKS.join(","));
     root.select(&s)
         .filter(|el| !skipped(el, &BLOCKS))
-        .map(|el| {
-            let raw: String = el.text().collect();
-            let t = if el.value().name() == "pre" {
-                raw.trim().to_string()
-            } else {
-                squash(&raw)
-            };
-            match el.value().name() {
-                "h1" | "h2" | "h3" | "h4" => format!("## {t}"),
-                "li" => format!("- {t}"),
-                _ => t,
+        .map(|el| match el.value().name() {
+            "pre" => {
+                let code: String = el.text().collect();
+                let code = code.trim_matches('\n').trim_end();
+                if code.trim().is_empty() || code.contains("```") {
+                    code.to_string()
+                } else {
+                    format!("```\n{code}\n```")
+                }
             }
+            "h1" | "h2" | "h3" | "h4" => format!("## {}", words(el)),
+            "li" => format!("- {}", words(el)),
+            "blockquote" => format!("> {}", words(el)),
+            _ => words(el),
         })
-        .filter(|t| t.trim_start_matches(['#', '-', ' ']).chars().count() > 1)
+        .filter(|t| t.trim_start_matches(['#', '-', '>', ' ']).chars().count() > 1)
         .collect()
 }
 
@@ -263,8 +438,37 @@ fn text_len(blocks: &[String]) -> usize {
     blocks.iter().map(|b| b.chars().count()).sum()
 }
 
+/// Joins blocks up to [`MAX_TEXT`], never inside one, and says whether any were left out.
+fn join(blocks: &[String]) -> (String, bool) {
+    let mut out = String::new();
+    let mut n = 0;
+    for b in blocks {
+        n += b.chars().count() + 2;
+        if n > MAX_TEXT && !out.is_empty() {
+            return (out, true);
+        }
+        if !out.is_empty() {
+            out.push_str("\n\n");
+        }
+        out.push_str(b);
+    }
+    match out.char_indices().nth(MAX_TEXT) {
+        Some((at, _)) => (out[..at].to_string(), true),
+        None => (out, false),
+    }
+}
+
+/// The picture a page gives for itself. Only https: the app's page may not load anything else.
+fn picture(doc: &Html, base: &str) -> Option<String> {
+    ["og:image:secure_url", "og:image", "twitter:image"]
+        .iter()
+        .filter_map(|k| meta(doc, k))
+        .filter_map(|src| resolve(base, &src))
+        .find(|u| u.starts_with("https://") && u.len() < 1000)
+}
+
 /// Main text of an article page: `article`, then `main`, then the element holding the most paragraph text.
-pub fn extract(html: &str) -> (String, String) {
+pub fn extract(html: &str, base: &str) -> Article {
     let doc = Html::parse_document(html);
     let title = page_title(&doc);
     let mut best: Vec<String> = Vec::new();
@@ -298,7 +502,31 @@ pub fn extract(html: &str) -> (String, String) {
             }
         }
     }
-    (title, clip(&best.join("\n\n"), MAX_TEXT))
+    // The page's own title at the top of the text would be read twice.
+    if best
+        .first()
+        .is_some_and(|b| b.starts_with("## ") && same(&b[3..], &title))
+    {
+        best.remove(0);
+    }
+    let (text, cut) = join(&best);
+    Article {
+        title,
+        text,
+        image: picture(&doc, base),
+        cut,
+    }
+}
+
+fn same(a: &str, b: &str) -> bool {
+    let plain = |s: &str| -> String {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    let (a, b) = (plain(a), plain(b));
+    !a.is_empty() && (a == b || b.starts_with(&a))
 }
 
 pub fn html_text(fragment: &str) -> String {
@@ -309,7 +537,7 @@ pub fn html_text(fragment: &str) -> String {
     } else {
         blocks.join("\n\n")
     };
-    clip(&text, MAX_TEXT)
+    join(&[text]).0
 }
 
 fn single_article(doc: &Html) -> bool {
@@ -357,9 +585,7 @@ fn source(url: &str, kind: &str, feed_url: Option<String>, title: String) -> Sou
         feed_url,
         title: if title.is_empty() { domain(url) } else { title },
         added_at: now(),
-        checked_at: None,
-        error: None,
-        latest_at: None,
+        ..Default::default()
     }
 }
 
@@ -381,27 +607,39 @@ pub struct Facts {
     pub posts: Vec<(String, Option<DateTime<Utc>>)>,
 }
 
-pub fn feed_facts(body: &str, base: &str) -> Option<Facts> {
-    let feed = feed_rs::parser::parse(body.as_bytes()).ok()?;
-    let site = feed
-        .links
+/// The page a feed or a post stands for, not the feed itself or a file beside it.
+fn page_link(links: &[feed_rs::model::Link]) -> Option<&feed_rs::model::Link> {
+    links
         .iter()
         .find(|l| l.rel.as_deref().is_none_or(|r| r == "alternate"))
-        .and_then(|l| resolve(base, &l.href));
+}
+
+/// When a post came out, or was changed when that is all the feed says.
+fn dated(entry: &feed_rs::model::Entry) -> Option<DateTime<Utc>> {
+    entry
+        .published
+        .as_ref()
+        .or(entry.updated.as_ref())
+        .and_then(|z| DateTime::from_timestamp(z.timestamp().as_second(), 0))
+}
+
+pub fn feed_facts(body: &str, base: &str) -> Option<Facts> {
+    let feed = feed_rs::parser::parse(body.as_bytes()).ok()?;
+    let site = page_link(&feed.links).and_then(|l| resolve(base, &l.href));
     let mut posts: Vec<(String, Option<DateTime<Utc>>)> = feed
         .entries
         .into_iter()
         .map(|e| {
-            let at = e
-                .published
-                .or(e.updated)
-                .and_then(|z| DateTime::from_timestamp(z.timestamp().as_second(), 0));
-            (e.title.map(|t| squash(&t.content)).unwrap_or_default(), at)
+            let at = dated(&e);
+            (
+                e.title.map(|t| title_of(&t.content)).unwrap_or_default(),
+                at,
+            )
         })
         .collect();
     posts.sort_by_key(|(_, at)| std::cmp::Reverse(*at));
     Some(Facts {
-        title: feed.title.map(|t| squash(&t.content)).unwrap_or_default(),
+        title: feed.title.map(|t| title_of(&t.content)).unwrap_or_default(),
         site,
         posts,
     })
@@ -445,7 +683,7 @@ pub fn find_feed(reach: Reach, url: &str) -> Result<(Page, Facts), Miss> {
 }
 
 pub fn detect(url: &str) -> Result<Source, String> {
-    detect_with(&get, url)
+    detect_with(&|u| get(u).map_err(|e| e.why), url)
 }
 
 /// What an address the person typed is: a blog to follow or one post. `fetch` reads a page.
@@ -496,9 +734,9 @@ fn is_front(page_url: &str, feed: &Page) -> bool {
 /// A page of a blog that is one of the feed's entries, or reads like a dated post.
 fn is_post(url: &str, page: &Page, feed: &Page) -> bool {
     let ids = [url_id(url), url_id(&page.url)];
-    let listed = feed_entries(&feed.body, &feed.url, "")
+    let listed = feed_entries(&feed.body, &feed.url)
         .is_ok_and(|entries| entries.iter().any(|e| ids.contains(&e.id)));
-    listed || (post_path(&page.url) && extract(&page.body).1.chars().count() >= 1500)
+    listed || (post_path(&page.url) && extract(&page.body, &page.url).text.chars().count() >= 1500)
 }
 
 fn post_path(url: &str) -> bool {
@@ -515,14 +753,12 @@ fn post_path(url: &str) -> bool {
     dated || last.ends_with(".html") || (segments.len() >= 2 && last.matches('-').count() >= 2)
 }
 
-pub fn feed_entries(body: &str, base: &str, source_id: &str) -> Result<Vec<Candidate>, String> {
+pub fn feed_entries(body: &str, base: &str) -> Result<Vec<Candidate>, String> {
     let feed = feed_rs::parser::parse(body.as_bytes()).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for entry in feed.entries {
-        let link = entry
-            .links
-            .iter()
-            .find(|l| l.rel.as_deref().is_none_or(|r| r == "alternate"))
+        let published = dated(&entry);
+        let link = page_link(&entry.links)
             .or(entry.links.first())
             .map(|l| l.href.clone())
             .or_else(|| entry.id.starts_with("http").then(|| entry.id.clone()));
@@ -537,12 +773,12 @@ pub fn feed_entries(body: &str, base: &str, source_id: &str) -> Result<Vec<Candi
         let text = html_text(&html);
         out.push(Candidate {
             id: url_id(&url),
-            source_id: source_id.into(),
-            title: entry.title.map(|t| squash(&t.content)).unwrap_or_default(),
-            published: entry
-                .published
-                .or(entry.updated)
-                .and_then(|z| DateTime::from_timestamp(z.timestamp().as_second(), 0)),
+            title: entry
+                .title
+                .map(|t| title_of(&t.content))
+                .unwrap_or_default(),
+            published,
+            excerpt: text.chars().take(EXCERPT).collect(),
             text: (text.chars().count() >= FEED_TEXT_MIN).then_some(text),
             url,
         });
@@ -550,20 +786,28 @@ pub fn feed_entries(body: &str, base: &str, source_id: &str) -> Result<Vec<Candi
     Ok(out)
 }
 
-pub fn candidates(source: &Source) -> Result<Vec<Candidate>, String> {
+/// The posts of a source, and what reading it says about the network.
+pub fn candidates(source: &Source, reach: Reach) -> Result<(Vec<Candidate>, Net), NoPage> {
     match (source.kind.as_str(), &source.feed_url) {
         ("blog", Some(feed)) => {
-            let page = get(feed)?;
-            feed_entries(&page.body, &page.url, &source.id)
+            let page = get_from(reach, feed)?;
+            match feed_entries(&page.body, &page.url) {
+                // No hotspot answers with a feed.
+                Ok(posts) => Ok((posts, if page.public { Net::Open } else { Net::Near })),
+                Err(e) => Err(NoPage::never(e, page.net())),
+            }
         }
-        _ => Ok(vec![Candidate {
-            id: url_id(&source.url),
-            source_id: source.id.clone(),
-            url: source.url.clone(),
-            title: source.title.clone(),
-            published: None,
-            text: None,
-        }]),
+        _ => {
+            let post = Candidate {
+                id: url_id(&source.url),
+                url: source.url.clone(),
+                title: source.title.clone(),
+                published: None,
+                excerpt: String::new(),
+                text: None,
+            };
+            Ok((vec![post], Net::Near))
+        }
     }
 }
 
@@ -579,13 +823,98 @@ mod tests {
 let y = 2;</pre></article><footer><p>Copyright footer text</p></footer></body></html>"#;
 
     #[test]
+    fn a_connection_the_server_reset_does_not_fail_the_next_read() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/feed", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for mut s in listener.incoming().flatten() {
+                std::thread::spawn(move || {
+                    // Closing with a part of the request unread resets the connection.
+                    let _ = s.read(&mut [0; 8]);
+                    let _ = io::Write::write_all(
+                        &mut s,
+                        b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok",
+                    );
+                    std::thread::sleep(Duration::from_millis(100));
+                });
+            }
+        });
+        for reach in [Reach::Any, Reach::Local] {
+            for _ in 0..2 {
+                assert_eq!(get_from(reach, &url).unwrap().body, "ok");
+                std::thread::sleep(Duration::from_millis(250));
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_place_that_does_not_answer_is_silent() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/post", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let _ = s.read(&mut [0; 512]);
+            let _ = io::Write::write_all(
+                &mut s,
+                b"HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+            );
+        });
+        let silent = |reach, url: &str| get_from(reach, url).err().unwrap().net == Net::Silent;
+        assert!(!silent(Reach::Any, &url));
+        // The listener is gone after one answer.
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(silent(Reach::Any, &url));
+        assert!(silent(Reach::Any, "http://no-such-host.invalid/"));
+        assert!(!silent(Reach::Public, &url));
+        assert!(!silent(Reach::Public, "ftp://a.dev/"));
+    }
+
+    #[test]
+    fn a_hotspot_or_a_machine_next_door_is_not_the_internet() {
+        let (gone, open) = (
+            ("https://a.dev/", Net::Silent),
+            ("https://b.dev/", Net::Open),
+        );
+        let near = ("http://c.dev/", Net::Near);
+        assert!(is_down(&[gone, near]) && is_down(&[gone]));
+        assert!(!is_down(&[gone, near, open]) && !is_down(&[near]) && !is_down(&[]));
+        let at = |u: &str| local_name(&url::Url::parse(u).unwrap());
+        assert!(at("http://localhost:3000/x") && at("http://10.0.0.1/") && at("http://nas.local/"));
+        assert!(!at("https://a.dev/"));
+    }
+
+    #[test]
+    fn a_page_nested_without_end_is_read() {
+        let deep = format!("<article><p>{}text</p></article>", "<span>".repeat(30_000));
+        assert_eq!(extract(&deep, "https://a.dev/").text, "text");
+    }
+
+    #[test]
     fn extracts_article_text_without_chrome() {
-        let (title, text) = extract(POST);
-        assert_eq!(title, "Real title");
-        assert!(text.contains("First paragraph"));
-        assert!(text.contains("- Nested item text"));
-        assert!(text.contains("let x = 1;\nlet y = 2;"));
-        assert!(!text.contains("Copyright") && !text.contains("Home About"));
+        let a = extract(POST, "https://blog.dev/2026/post");
+        assert_eq!(a.title, "Real title");
+        assert!(a.text.starts_with("First paragraph"), "{}", a.text);
+        assert!(a.text.contains("- Nested item text"));
+        assert!(a.text.contains("```\nlet x = 1;\nlet y = 2;\n```"));
+        assert!(!a.text.contains("Copyright") && !a.text.contains("Home About"));
+        assert!(!a.cut && a.image.is_none());
+    }
+
+    #[test]
+    fn keeps_short_code_the_picture_and_says_when_a_post_goes_on() {
+        let p = "word ".repeat(1000);
+        let html = format!(
+            r#"<meta property="og:image" content="/cover.png"><article><p>Call <code>a.b()</code> <b>now</b>.</p><blockquote>Said so</blockquote>{}</article>"#,
+            format!("<p>{p}</p>").repeat(12)
+        );
+        let a = extract(&html, "https://a.dev/post");
+        assert!(a.text.starts_with("Call `a.b()` now.\n\n> Said so"));
+        assert_eq!(a.image.as_deref(), Some("https://a.dev/cover.png"));
+        assert!(a.cut && a.text.chars().count() <= MAX_TEXT);
+        // The app's page loads pictures over https only.
+        assert!(extract(&html, "http://a.dev/post").image.is_none());
+        assert!(!join(&["a".into(), "b".into()]).1);
+        assert!(join(&["a".repeat(MAX_TEXT + 1)]).1);
     }
 
     #[test]
@@ -617,6 +946,7 @@ let y = 2;</pre></article><footer><p>Copyright footer text</p></footer></body></
             url: url.into(),
             content_type: content_type.into(),
             body: body.into(),
+            public: true,
         }
     }
 
@@ -740,15 +1070,16 @@ let y = 2;</pre></article><footer><p>Copyright footer text</p></footer></body></
             url: "https://blog.dev/rss".into(),
             content_type: "text/xml".into(),
             body: rss.into(),
+            public: true,
         };
         assert!(is_feed(&page));
-        let items = feed_entries(rss, "https://blog.dev/rss", "s").unwrap();
+        let items = feed_entries(rss, "https://blog.dev/rss").unwrap();
         assert_eq!(items[0].url, "https://blog.dev/one");
         assert!(items[0].published.is_some() && items[0].text.is_none());
         let atom = r#"<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><entry><title>Two</title>
             <link rel="alternate" href="https://a.dev/two"/><updated>2026-12-08T00:00:00Z</updated><id>x</id></entry></feed>"#;
         assert_eq!(
-            feed_entries(atom, "https://a.dev/atom", "s").unwrap()[0].url,
+            feed_entries(atom, "https://a.dev/atom").unwrap()[0].url,
             "https://a.dev/two"
         );
         assert!(resolve("https://a.dev/x", "javascript:alert(1)").is_none());

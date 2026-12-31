@@ -10,7 +10,7 @@ const GROUND = { light: '#f0efed', dark: '#262422' }
 const EDGE = { light: '#dedcd8', dark: '#3a3734' }
 export const launch = () => webkit.launch()
 
-/** shots: [{ name, w, h, go(frame, page), clip(frame) }]. For the video make.mjs gives a browser with `record`, which does the steps itself. */
+/** shots: [{ name, w, h, before(context), go(frame, page), clip(frame) }]. For the video make.mjs gives a browser with `record`, which does the steps itself. */
 export async function take(browser, base, lang, out, shots) {
   if (browser.record) return browser.record(base, shots)
   mkdirSync(out, { recursive: true })
@@ -20,6 +20,7 @@ export async function take(browser, base, lang, out, shots) {
       const w = j.w ?? 1280, h = j.h ?? 800
       const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: lang, timezoneId: 'Asia/Seoul', colorScheme: j.theme })
       try {
+        await j.before?.(context)
         const page = await context.newPage()
         await page.goto(`${base}/?theme=${j.theme}`)
         const f = page.frameLocator('#f')

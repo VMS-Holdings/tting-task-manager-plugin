@@ -6,10 +6,15 @@
   "lang.es",
   "lang.fr",
   "lang.pt_br",
-  "ui.kind_blog",
-  "ui.sources",
-  "ui.kind_article",
+  "tab.articles",
+  "tab.shorts",
+  "tab.sources",
+  "tab.monitor",
+  "filter.source",
+  "filter.tag",
   "settings.voice",
-  "ui.pause",
-  "ui.shorts"
+  "short.pause",
+  "monitor.day",
+  "monitor.state",
+  "monitor.sum"
 ]

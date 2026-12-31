@@ -1,0 +1,15 @@
+[package]
+name = "drawing_quotes"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+plugin_kit = { path = "../../kit/rust" }
+base64 = "0.22"
+regex = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "Uma linha de ideia vira apresentação"
+  },
+  "screens": {
+    "home": {
+      "title": "Suas apresentações em um só lugar",
+      "body": "Reconheça cada uma pela capa e abra. As que ficaram pela metade estão no topo, prontas para continuar."
+    },
+    "outline": {
+      "title": "Primeiro o roteiro, depois os slides",
+      "body": "Revise o que cada slide vai dizer antes de criar. Aqui você também escolhe o tema, a quantidade de texto e as imagens. A IA não faz imagens realistas como fotos, e sim desenhos simples com formas."
+    },
+    "editor": {
+      "title": "Edite direto no slide",
+      "body": "Clique em um texto e mude ali mesmo. Se você pedir uma correção à IA, vê primeiro o resultado, e nada muda até clicar em “Aceitar”."
+    }
+  },
+  "good": {
+    "file": {
+      "title": "Quando você já tem um texto ou documento",
+      "body": "Cole o texto ou traga um arquivo PPTX, DOCX, PDF, TXT ou MD, ou um endereço da web. PDFs escaneados não podem ser lidos."
+    },
+    "plain": {
+      "title": "Quando você prefere não usar IA",
+      "body": "Com um tema, você recebe um roteiro básico; com um texto, ele é dividido pelos títulos e parágrafos. Editar, apresentar e salvar em arquivo também funcionam sem IA."
+    },
+    "export": {
+      "title": "Para enviar ou continuar em outro programa",
+      "body": "Em PPTX, dá para editar textos e tabelas em outros programas de apresentação. Não há link de compartilhamento: é preciso enviar o arquivo."
+    }
+  },
+  "steps": {
+    "topic": {
+      "title": "Escreva o tema e clique em “Criar roteiro”",
+      "body": "Se nenhuma IA estiver conectada, clique em “Criar sem IA”, ao lado. Você recebe um roteiro básico e escreve o conteúdo."
+    },
+    "outline": {
+      "title": "O roteiro mostra o que cada slide vai dizer",
+      "body": "Corrija o texto, mude a ordem e exclua os itens que não precisa."
+    },
+    "make": {
+      "title": "Clique em “Criar slides” e eles são preenchidos um a um",
+      "body": "Se forem muitos, demora mais. Slides com números que você não escreveu recebem uma marca: confira se estão certos."
+    },
+    "show": {
+      "title": "Clique em “Apresentar” e comece",
+      "body": "Avance com a tecla → e termine com Esc. Os slides ocupam a janela do app, então deixe-a antes em tela cheia. Com “Exportar”, você salva em arquivo."
+    }
+  },
+  "flow": {
+    "from": {
+      "words": {
+        "title": "Tema, texto ou documento",
+        "body": "Enviado à IA conectada ao app. Com “Criar sem IA”, nada é enviado"
+      },
+      "page": {
+        "title": "Endereço da web",
+        "body": "Ao adicionar, o app acessa o site e traz o texto"
+      },
+      "photo": {
+        "title": "Fotos encontradas",
+        "body": "Se você escolher “Buscar fotos”, as palavras da busca são enviadas ao Wikimedia Commons"
+      }
+    },
+    "work": {
+      "outline": {
+        "title": "Definir o que cada slide vai dizer"
+      },
+      "write": {
+        "title": "Escrever os textos e fazer os desenhos"
+      },
+      "fit": {
+        "title": "Ajustar o tamanho para o texto caber"
+      }
+    },
+    "to": {
+      "deck": {
+        "title": "Slides editáveis",
+        "body": "Ficam salvos neste computador"
+      },
+      "file": {
+        "title": "Arquivos PDF, PPTX e PNG",
+        "body": "Vão para a pasta de downloads"
+      }
+    }
+  }
+}

@@ -6,6 +6,13 @@
     "model": "Modèle d’IA",
     "model_desc": "Sert à lire les tableaux, à proposer à qui revient chaque versement en attente et à classer les tâches. En automatique, l’application choisit le modèle."
   },
+  "widget": {
+    "title": "À vérifier",
+    "held": "Dépôts en attente",
+    "gaps": "Sociétaires avec écart",
+    "capital": "Capital social",
+    "first": "Indiquez la valeur d’une part pour commencer"
+  },
   "nav": {
     "label": "Menu de Pointage du capital",
     "home": "Vue d’ensemble",

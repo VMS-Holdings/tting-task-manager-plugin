@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "Une idée suffit pour vos diapositives"
+  },
+  "screens": {
+    "home": {
+      "title": "Toutes vos présentations au même endroit",
+      "body": "Repérez-les à leur première diapositive et ouvrez-les. Celles à terminer vous attendent tout en haut."
+    },
+    "outline": {
+      "title": "Le plan avant les diapositives",
+      "body": "Relisez ce que dira chaque diapositive avant de la créer. Choisissez aussi le thème, la quantité de texte et les images. L’IA ne produit pas d’images réalistes comme des photos, mais des dessins simples faits de formes."
+    },
+    "editor": {
+      "title": "Modifiez directement sur la diapositive",
+      "body": "Cliquez sur un texte pour le changer sur place. Si vous demandez une correction à l’IA, vous voyez d’abord le résultat ; rien ne change avant de cliquer sur « Accepter »."
+    }
+  },
+  "good": {
+    "file": {
+      "title": "Vous avez déjà un texte ou un document",
+      "body": "Collez le texte, ou importez un fichier PPTX, DOCX, PDF, TXT ou MD, ou une adresse web. Les PDF numérisés ne sont pas lisibles."
+    },
+    "plain": {
+      "title": "Vous préférez vous passer de l’IA",
+      "body": "Un sujet donne un plan type ; un texte est découpé selon ses titres et ses paragraphes. Modifier, présenter et enregistrer dans un fichier fonctionnent aussi sans IA."
+    },
+    "export": {
+      "title": "Pour envoyer ou continuer ailleurs",
+      "body": "En PPTX, les textes et les tableaux restent modifiables dans d’autres logiciels de présentation. Il n’y a pas de lien de partage : il faut envoyer le fichier."
+    }
+  },
+  "steps": {
+    "topic": {
+      "title": "Saisissez le sujet et cliquez sur « Créer le plan »",
+      "body": "Si aucune IA n’est connectée, cliquez à côté sur « Créer sans IA ». Vous obtenez un plan type et rédigez le contenu vous-même."
+    },
+    "outline": {
+      "title": "Le plan indique ce que dira chaque diapositive",
+      "body": "Corrigez le texte, changez l’ordre et supprimez les points inutiles."
+    },
+    "make": {
+      "title": "Cliquez sur « Créer les diapositives » : elles se remplissent une à une",
+      "body": "S’il y en a beaucoup, cela prend du temps. Les diapositives contenant des chiffres que vous n’avez pas saisis sont signalées : vérifiez-les."
+    },
+    "show": {
+      "title": "Cliquez sur « Présenter » et lancez-vous",
+      "body": "Avancez avec la touche → et terminez avec Échap. Les diapositives remplissent la fenêtre de l’application : passez-la d’abord en plein écran. « Exporter » les enregistre dans un fichier."
+    }
+  },
+  "flow": {
+    "from": {
+      "words": {
+        "title": "Sujet, texte ou document",
+        "body": "Envoyé à l’IA connectée à l’application. Rien n’est envoyé avec « Créer sans IA »"
+      },
+      "page": {
+        "title": "Adresse web",
+        "body": "L’application se connecte au site indiqué et récupère le texte"
+      },
+      "photo": {
+        "title": "Photos trouvées",
+        "body": "Avec « Chercher des photos », les mots recherchés sont envoyés à Wikimedia Commons"
+      }
+    },
+    "work": {
+      "outline": {
+        "title": "Décider ce que dira chaque diapositive"
+      },
+      "write": {
+        "title": "Rédiger les textes et faire les dessins"
+      },
+      "fit": {
+        "title": "Ajuster la taille pour que le texte tienne"
+      }
+    },
+    "to": {
+      "deck": {
+        "title": "Diapositives modifiables",
+        "body": "Enregistrées sur cet ordinateur"
+      },
+      "file": {
+        "title": "Fichiers PDF, PPTX et PNG",
+        "body": "Placés dans le dossier Téléchargements"
+      }
+    }
+  }
+}

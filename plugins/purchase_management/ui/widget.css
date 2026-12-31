@@ -1,0 +1,20 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root, [data-theme="light"] { --late: #c0161f; }
+[data-theme="dark"] { --late: #ff8f8f; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.head, .row { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 0 10px; border-radius: 6px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.head { height: 30px; padding-bottom: 4px; } .head b { font-size: 18px; }
+.row { height: 28px; }
+.row > span, .head > span { flex: none; }
+.row > .name { flex: 0 1 auto; min-width: 40%; } .row > .hint { flex: 0 1 auto; min-width: 0; }
+.row > .name, .row > .hint { overflow: hidden; text-overflow: ellipsis; }
+.row > .gap, .head > .gap { flex: 1; }
+.row:hover, .head:hover, .one:hover { background: var(--hover); }
+.hint, .empty { color: var(--ink2); font-size: 12px; }
+.late { color: var(--late); font-weight: 600; }
+.one { display: grid; align-content: center; justify-items: center; gap: 2px; width: 100%; height: 100%; padding: 0 6px; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.one b { font-size: 18px; line-height: 1.2; } .one .late { font-size: 12px; } .one.empty { font-size: 13px; }

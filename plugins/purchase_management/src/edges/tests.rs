@@ -1,3 +1,4 @@
+use super::papers;
 use crate::app::{This, ask};
 use crate::cx::{Cx, meta};
 use crate::{calc, dates, start, tools};
@@ -381,11 +382,13 @@ fn saved(app: &App, a: Value) -> (String, Vec<u8>) {
     (path.rsplit('/').next().unwrap().to_string(), bytes)
 }
 
-fn words_of(app: &App, bytes: &[u8]) -> String {
-    let folder = app.env().data.join("uploads/again");
-    std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("a.pdf"), bytes).unwrap();
-    let text = super::text::of_upload(app, "again").unwrap();
+/// What stands on the paper of an order, before it is drawn.
+fn on_paper(app: &App, order: &Value) -> String {
+    let (c, env) = (app.db().unwrap(), app.env());
+    let cx = Cx::new(&c, &env, "me");
+    let w = papers::Said::new(&cx, "ko").unwrap();
+    let paper = papers::order_paper(&w, &papers::order_of(&cx, order["id"].as_i64().unwrap()).unwrap()).unwrap();
+    let text = format!("{paper:?}");
     assert!(!text.contains("paper."), "a text is missing: {text}");
     text
 }
@@ -395,15 +398,27 @@ fn a_request_has_no_prices_and_an_order_has() {
     let o = own();
     ok(&o.app, "settings.set", json!({ "key": "company", "value": "바다길 카페" }));
     let draft = ok(&o.app, "orders.create", json!({ "vendor_id": o.vendor, "lines": [{ "item_id": o.beans, "qty": 2_500 }] }))["order"].clone();
-    let (name, bytes) = saved(&o.app, json!({ "what": "order_pdf", "ids": [draft["id"]] }));
-    let text = words_of(&o.app, &bytes);
-    assert_eq!(name, "견적 요청서 P00001.pdf");
+    assert_eq!(saved(&o.app, json!({ "what": "order_pdf", "ids": [draft["id"]] })).0, "견적 요청서 P00001.pdf");
+    let text = on_paper(&o.app, &draft);
     assert!(text.contains("바다길 카페") && text.contains("2.5 kg") && !text.contains("24,000") && !text.contains("60,000"), "{text}");
     ok(&o.app, "orders.confirm", json!({ "ids": [draft["id"]] }));
-    let (name, bytes) = saved(&o.app, json!({ "what": "order_pdf", "ids": [draft["id"]] }));
-    let text = words_of(&o.app, &bytes);
-    assert_eq!(name, "발주서 P00001.pdf");
+    assert_eq!(saved(&o.app, json!({ "what": "order_pdf", "ids": [draft["id"]] })).0, "발주서 P00001.pdf");
+    let text = on_paper(&o.app, &draft);
     assert!(text.contains("24,000") && text.contains("₩60,000") && text.contains("₩66,000") && text.contains("30일 뒤"), "{text}");
+}
+
+// Linux comes with a font for Korean only when somebody has installed one.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_words_of_a_pdf_can_be_read_again() {
+    let o = own();
+    let order = o.order(3, 100);
+    let (_, bytes) = saved(&o.app, json!({ "what": "order_pdf", "ids": [order["id"]] }));
+    let folder = o.app.env().data.join("uploads/again");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("a.pdf"), bytes).unwrap();
+    let text = super::text::of_upload(&o.app, "again").unwrap();
+    assert!(["발주서", "초록 상사", "하우스 원두", "72,000"].iter().all(|t| text.contains(t)), "{text}");
 }
 
 #[test]

@@ -28,7 +28,7 @@ const IN_X: f32 = 6.0;
 const IN_Y: f32 = 5.0;
 const HAIR: f32 = 0.6;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Paper {
     pub lang: String,
     /// Whose paper it is: the name, and lines under it.
@@ -46,11 +46,13 @@ pub struct Paper {
     pub lying: bool,
 }
 
+#[derive(Debug)]
 pub struct Column {
     pub label: String,
     pub number: bool,
 }
 
+#[derive(Debug)]
 pub enum Row {
     /// The texts of the columns, and what stands small under the first.
     Cells(Vec<String>, String),
@@ -414,10 +416,10 @@ fn lay_out(fonts: &Fonts, p: &Paper) -> Printed {
     }
     notes(&mut l, p);
     let many = l.pages.len();
-    for n in 0..many {
+    for (n, page) in l.pages.iter_mut().enumerate() {
         let text = [p.number.clone(), format!("{} / {many}", n + 1)].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ");
         let x = (width - fonts.width(&text, 8.0, false)) / 2.0;
-        l.pages[n].push(Mark::Text { x, y: height - BOTTOM + 24.0, size: 8.0, bold: false, color: QUIET, text });
+        page.push(Mark::Text { x, y: height - BOTTOM + 24.0, size: 8.0, bold: false, color: QUIET, text });
     }
     Printed { width, height, pages: l.pages }
 }

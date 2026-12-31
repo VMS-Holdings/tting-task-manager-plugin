@@ -67,7 +67,7 @@ fn filled(texts: impl IntoIterator<Item = String>) -> Vec<String> {
 }
 
 /// A request for a quote until the order is confirmed: it has no prices.
-fn order_paper(w: &Said, order: &Value) -> Out<Paper> {
+pub fn order_paper(w: &Said, order: &Value) -> Out<Paper> {
     let asks = order["confirmed_at"].is_null();
     let vendor = run(w.cx, "vendors.get", &json!({ "id": order["vendor_id"] }))?["vendor"].take();
     let label = |key: &str| w.t(&format!("paper.{key}"));

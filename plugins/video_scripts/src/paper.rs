@@ -276,9 +276,13 @@ fn may_break(before: &str, after: &str) -> bool {
     blank(before) || ((is_cjk(before) || is_cjk(after)) && !NOT_FIRST.contains(after) && !NOT_LAST.contains(before))
 }
 
+/// How wide a text is at size 1, by language and weight. None when no font has a letter of it.
+type Measure = fn(&str, u16, &str) -> Option<f32>;
+
 /// Text cut into lines no wider than `wide`.
 struct Setter<'a> {
     lang: &'a str,
+    measure: Measure,
     widths: HashMap<(String, bool), f32>,
 }
 
@@ -288,7 +292,7 @@ impl Setter<'_> {
         if let Some(known) = self.widths.get(&key) {
             return Ok(*known);
         }
-        let wide = fonts::width(self.lang, weight(bold), text).ok_or_else(no_font)?;
+        let wide = (self.measure)(self.lang, weight(bold), text).ok_or_else(no_font)?;
         self.widths.insert(key, wide);
         Ok(wide)
     }
@@ -393,8 +397,8 @@ impl Pages<'_> {
     }
 }
 
-fn lay(title: &str, text: &str, headings: bool, lang: &str) -> Out<Vec<Vec<Mark>>> {
-    let mut on = Pages { setter: Setter { lang, widths: HashMap::new() }, pages: vec![vec![]], y: TOP };
+fn lay(title: &str, text: &str, headings: bool, lang: &str, measure: Measure) -> Out<Vec<Vec<Mark>>> {
+    let mut on = Pages { setter: Setter { lang, measure, widths: HashMap::new() }, pages: vec![vec![]], y: TOP };
     let title: String = title.split_whitespace().collect::<Vec<_>>().join(" ");
     if !title.is_empty() {
         on.add(&[(title, false, false)], &Look { size: 20.0, tall: 28.0, before: 0.0, bold: true, grey: BLACK, left: 0.0, room: 0.0 }, None, false)?;
@@ -453,7 +457,7 @@ pub fn pdf(title: &str, text: &str, headings: bool, lang: &str) -> Out<Vec<u8>> 
         return Err(no_font());
     }
     let mut document = Document::new();
-    for page in lay(title, text, headings, lang)? {
+    for page in lay(title, text, headings, lang, fonts::width)? {
         let mut sheet = document.start_page_with(PageSettings::from_wh(A4.0, A4.1).ok_or_else(|| broken("page size"))?);
         let mut on = sheet.surface();
         for mark in &page {
@@ -518,38 +522,52 @@ mod tests {
         page.iter().filter_map(|m| if let Mark::Text { x, y, span, .. } = m { Some((*x, *y, span.0.as_str())) } else { None }).collect()
     }
 
+    /// Widths that are the same on every computer, whatever fonts it has.
+    fn even(_: &str, _: u16, text: &str) -> Option<f32> {
+        Some(text.chars().map(|c| if c.is_ascii() { 0.5 } else { 1.0 }).sum())
+    }
+
     #[test]
     fn long_texts_go_on_to_the_next_page() {
-        if !fonts::any() {
-            return assert_eq!(pdf("a", "b", true, "ko").unwrap_err().1, "error.no_font");
+        // More lines before it each time, so that the heading comes to every place of a page, its foot too.
+        for before in 0..40 {
+            let long = format!("{}## 절\n{}", "줄\n".repeat(before), "달걀을 냉장고에서 꺼내 바로 끓는 물에 넣고 시간을 재요. ".repeat(100));
+            let pages = lay("제목", &long, true, "ko", even).unwrap();
+            assert!(pages.len() > 1);
+            for page in &pages {
+                let texts = drawn(page);
+                assert!(texts.iter().all(|(x, y, _)| *x >= SIDE && *y > TOP && *y < A4.1 - 30.0));
+                let (last, number) = (texts[texts.len() - 2].2, texts[texts.len() - 1].2);
+                assert!(last != "절" && number.ends_with(&format!("/ {}", pages.len())));
+            }
         }
-        let long = format!("## 절\n{}\n\n", "달걀을 냉장고에서 꺼내 바로 끓는 물에 넣고 시간을 재요. ".repeat(12)).repeat(12);
-        let pages = lay("제목", &long, true, "ko").unwrap();
-        assert!(pages.len() > 2);
-        for page in &pages {
-            let texts = drawn(page);
-            assert!(texts.iter().all(|(x, y, _)| *x >= SIDE && *y > TOP && *y < A4.1 - 30.0));
-            let (last, number) = (texts[texts.len() - 2].2, texts[texts.len() - 1].2);
-            assert!(last != "절" && number.ends_with(&format!("/ {}", pages.len())));
+    }
+
+    /// A Linux computer may have fonts and none with Korean letters: such a text is refused, never drawn as boxes.
+    #[test]
+    fn a_pdf_is_made_only_with_fonts_that_have_its_letters() {
+        for (lang, text, word) in [("en", "Boil the eggs for seven minutes. ", "seven"), ("ko", "달걀을 냉장고에서 꺼내요. ", "냉장고")] {
+            let long = text.repeat(400);
+            match (pdf(word, &long, true, lang), fonts::width(lang, 400, text).and(fonts::width(lang, 700, word))) {
+                (Ok(file), Some(_)) => assert!(file.starts_with(b"%PDF") && files::text_of("a.pdf", &file).unwrap().contains(word), "{lang}"),
+                (made, has) => assert_eq!((made.unwrap_err().1.as_str(), has), ("error.no_font", None), "{lang}"),
+            }
         }
-        let file = pdf("제목", &long, true, "ko").unwrap();
-        assert!(file.starts_with(b"%PDF") && files::text_of("a.pdf", &file).unwrap().contains("냉장고"));
         assert_eq!(pdf("a", "\u{10fffd}", true, "ko").unwrap_err().1, "error.no_font");
-        assert!(pdf("", "", true, "en").is_ok());
+        assert_eq!(pdf("", "", true, "en").is_ok(), fonts::any());
     }
 
     #[test]
     fn lines_break_where_people_break_them() {
-        if !fonts::any() {
-            return;
-        }
         let set = |lang: &'static str, text: &str, wide: f32| -> Vec<String> {
-            let lines = Setter { lang, widths: HashMap::new() }.set(&[(text.to_string(), false, false)], 10.0, wide).unwrap();
+            let lines = Setter { lang, measure: even, widths: HashMap::new() }.set(&[(text.to_string(), false, false)], 10.0, wide).unwrap();
             lines.into_iter().map(|l| l.into_iter().map(|s| s.0).collect()).collect()
         };
         assert_eq!(set("ko", "달걀을 삶아요", 35.0), ["달걀을 ", "삶아요"]);
-        let ja = set("ja", "卵を茹でました。「はい」と言いました。", 42.0);
-        assert!(ja.len() > 3 && ja.iter().all(|l| !l.starts_with(['。', '」']) && !l.ends_with('「')), "{ja:?}");
+        for letters in 3..9 {
+            let ja = set("ja", "卵を茹でました。「はい」と言いました。", letters as f32 * 10.0 + 2.0);
+            assert!(ja.len() > 2 && ja.iter().all(|l| !l.starts_with(['。', '」']) && !l.ends_with('「')), "{ja:?}");
+        }
         let url = format!("https://example.com/{}", "a".repeat(80));
         let cut = set("en", &format!("see {url} now"), 100.0);
         assert!(cut.len() > 3 && cut.concat() == format!("see {url} now"));

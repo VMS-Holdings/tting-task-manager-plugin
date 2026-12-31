@@ -1,0 +1,17 @@
+[package]
+name = "laytime_demurrage"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+plugin_kit = { path = "../../kit/rust" }
+base64 = "0.22"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+png = "0.18"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

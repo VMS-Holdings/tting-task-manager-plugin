@@ -245,8 +245,10 @@ fn absolute(base: &str, link: &str) -> String {
     if rules::is_address(&joined) { joined } else { String::new() }
 }
 
-/// The feed at an address or the one the page there names, its own address, and where that led.
-fn fetch(url: &str, reach: Reach) -> Out<([String; 2], Feed)> {
+type Fetched = ([String; 2], Feed);
+
+/// The feed at an address or the one the page there names.
+fn fetch(url: &str, reach: Reach) -> Out<Fetched> {
     let page = net::get(url, BODY_MOST, net::WAIT, reach)?;
     let text = decode(&page);
     let (own, page, mut feed) = match parse(&text) {
@@ -372,7 +374,7 @@ pub fn refresh(app: &App, args: &Value) -> Rpc {
     let list: Vec<(i64, String)> = all.into_iter().filter(|f| args["ids"].is_null() || asked.contains(&f.0)).collect();
     let mut failed = vec![];
     for some in list.chunks(AT_ONCE) {
-        let got: Vec<(i64, Out<([String; 2], Feed)>)> = std::thread::scope(|s| {
+        let got: Vec<(i64, Out<Fetched>)> = std::thread::scope(|s| {
             let jobs: Vec<_> = some.iter().map(|(id, url)| (*id, s.spawn(|| fetch(url, app.reach)))).collect();
             jobs.into_iter().map(|(id, j)| (id, j.join().unwrap_or_else(|_| Err(user("error.failed"))))).collect()
         });
@@ -528,7 +530,7 @@ pub mod tests {
         assert_eq!((&groups[0]["name"], &groups[0]["feeds"][1]["error"]), (&json!("내 묶음"), &json!("error.network")));
         call(&app, "feed.group_delete", json!({ "id": groups[0]["id"] }));
         assert_eq!(call(&app, "feed.items", json!({}))["items"], json!([]));
-        assert_eq!(call(&app, "feed.group", json!({ "name": "new" }))["id"].as_i64().is_some(), true);
+        assert!(call(&app, "feed.group", json!({ "name": "new" }))["id"].is_i64());
     }
 
     /// Reads the real addresses: `cargo test explore -- --ignored`.

@@ -1,5 +1,5 @@
 // How a channel counts, what it asks for, and where a long text is cut. The server checks the same rules again before it schedules.
-const LINK = /https?:\/\/\S+/gi
+const ADDRESS = /https?:\/\/\S+/gi
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u
 const light = (c) => c <= 0x10ff || (c >= 0x2000 && c <= 0x200d) || (c >= 0x2010 && c <= 0x201f) || (c >= 0x2032 && c <= 0x2037)
 const letters = (text) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].map((x) => x.segment)
@@ -13,7 +13,7 @@ function costs(service, text) {
   const out = []
   const plain = (s) => { for (const x of letters(s)) out.push([x, EMOJI.test(x) ? 2 : [...x.normalize('NFC')].reduce((n, c) => n + (light(c.codePointAt(0)) ? 1 : 2), 0)]) }
   let at = 0
-  for (const m of text.matchAll(LINK)) { plain(text.slice(at, m.index)); out.push([m[0], 23]); at = m.index + m[0].length }
+  for (const m of text.matchAll(ADDRESS)) { plain(text.slice(at, m.index)); out.push([m[0], 23]); at = m.index + m[0].length }
   plain(text.slice(at))
   return out
 }

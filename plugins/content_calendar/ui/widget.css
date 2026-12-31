@@ -1,0 +1,38 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch { display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .27); background: var(--c); color: var(--on-channel); }
+.ch svg { width: 68%; height: 68%; }
+.ch.off { background: none; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line); }
+
+.head { display: flex; justify-content: space-between; gap: 10px; height: 20px; margin: 0; padding: 0 12px; color: var(--ink2); font-size: 12px; line-height: 20px; white-space: nowrap; }
+.head .side { flex: none; }
+.row { display: flex; align-items: center; gap: 8px; }
+.what { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.what > .cut { flex: 1; }
+.at { flex: none; color: var(--ink2); font-size: 12px; }
+.due .at { color: var(--due); font-weight: 600; }
+.channel { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.goal { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: color-mix(in oklab, var(--ink) 12%, transparent); overflow: hidden; }
+.goal i { display: block; height: 100%; border-radius: 2px; background: var(--brand); }
+
+.all { display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 100%; }
+.words span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--ink2); }
+.words span + span { -webkit-line-clamp: 2; color: var(--ink); }
+.compact { align-items: center; padding: 0 8px; text-align: center; }
+.compact > * { max-width: 100%; }
+.compact strong { font-size: 28px; font-weight: 700; line-height: 32px; white-space: nowrap; }
+.compact .long { font-size: 18px; line-height: 24px; }
+.compact.due strong { color: var(--due); }
+.compact .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink2); overflow-wrap: anywhere; }
+@media (max-width: 199px) {
+  .row, .head, .words { padding: 0 8px; }
+  .what { flex-direction: column; align-items: stretch; gap: 0; line-height: 16px; }
+  .what > .cut { flex: none; }
+}

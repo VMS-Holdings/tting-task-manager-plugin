@@ -552,6 +552,15 @@
     "busy": "ocupado|ocupada|sin tiempo|no tiene tiempo|no tengo tiempo|no está en casa|no estará en casa|no estoy en casa|no estaré en casa|fuera de casa|de viaje|enfermo|enferma|examen|exámenes|de vacaciones|trabaja hasta tarde|trabajo hasta tarde",
     "strip": "hay que|tenemos que|tengo que|tiene que|tienen que|se encarga del|se encarga de|me encargo de|se ocupa del|se ocupa de|me ocupo de|le toca a|un gato|una gata|un perro|una perra|el|la|los|las|lo|un|una|unos|unas|dos|tres|cuatro|de|del|al|a|en|y|e|que|se|me|nos|le|cada|todo|todos|todas|toca|tocan|encarga|encargan|ocupa|ocupan|hay|tenemos|tengo|somos|es|son|está|he|ha|hemos|hice|hizo|hicimos|hecho|hago|hace|hacemos|hacen|quien|ya|esta"
   },
+  "widget": {
+    "today": "Tareas de hoy",
+    "rooms": "Limpieza de los espacios",
+    "today_empty": "Crea espacios y tareas para ver aquí las de hoy.",
+    "today_none": "Hoy no hay tareas",
+    "rooms_empty": "Añade tareas repetidas a un espacio para ver su limpieza.",
+    "left": "{n, plural, one {pendiente} many {pendientes} other {pendientes}}",
+    "others": "{n, plural, one {y # más} many {y # más} other {y # más}}"
+  },
   "approve": {
     "review_yes": "Aceptar tarea hecha",
     "review_no": "Rechazar tarea hecha",
@@ -574,7 +583,8 @@
     "kept_records": "Los registros y los puntos",
     "moves": "Las tareas sin fijar pueden cambiar de sitio",
     "waiting": "Confirmaciones que se pierden",
-    "count": "Cantidad"
+    "count": "Cantidad",
+    "more": "y {n} más"
   },
   "error": {
     "name": "Escribe un nombre.",

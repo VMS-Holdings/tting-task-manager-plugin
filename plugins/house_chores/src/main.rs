@@ -1,10 +1,13 @@
 //! house_chores: people who live together share out the chores, and see who did what and when.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod clean;
 mod db;
 mod done;
 mod edit;
+mod fits;
 mod host;
 mod house;
 mod log;

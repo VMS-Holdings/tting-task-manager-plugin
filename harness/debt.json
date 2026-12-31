@@ -17,7 +17,6 @@
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
     "flashcards": { "no_app": 1, "no_asks": 1, "uncovered": 33 },
     "grocery_list": { "no_app": 1, "no_asks": 1, "uncovered": 32 },
-    "house_chores": { "no_app": 1, "no_asks": 1, "uncovered": 41 },
     "household_budget": { "no_app": 1, "no_asks": 1, "uncovered": 20, "faint": 2 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "inventory": { "no_app": 1, "unmarked": 2, "no_asks": 1, "uncovered": 50 },

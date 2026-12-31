@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, House chores has an icon in the Dock, a window of its own and two widgets for the desktop. "Today's chores" shows what is left to do today and who does it. "How clean the rooms are" shows the rooms, the dirtiest first. Pressing a line opens the schedule or that room.
+- The app's AI can now read every person, room and task with all their details, see which tasks were taken off a day, find older records and reviews that have been waiting for a long time, and set what the screen shows.
+- When the app's AI sets a reminder or the points of a weekday while you have that window open, the window shows it at once. Your place on a card stays when the list changes.
+- The app's AI says what does not fit instead of leaving it out, and tells what was there before a change.
+- The app's AI now has separate tools for people, rooms, tasks, the schedule, records, screen settings and sample data. An assistant outside the app that used the one tool for changes finds its actions in the new ones.
+- Everything you saved stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

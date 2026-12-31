@@ -71,6 +71,11 @@
     "today": "Hoy",
     "week": "Esta semana"
   },
+  "widget": {
+    "title": "Estudio de hoy",
+    "empty": "Aún no hay sesiones",
+    "live": "En marcha"
+  },
   "list": {
     "title": "Sesiones",
     "add": "Añadir",

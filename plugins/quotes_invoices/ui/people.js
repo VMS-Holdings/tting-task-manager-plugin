@@ -138,7 +138,10 @@ const contactFilter = (at, redraw) => menu(at, ['used', 'hidden', 'all'].map((v)
 screens.contacts = async (route, root) => {
   let shown = null // the customer on the screen, as `contact.get` gave it
   const draw = () => (route.id ? drawSplit() : drawWide())
-  root.refresh = () => { if (route.id) { paintLane(); return load(true) } return drawWide() }
+  root.refresh = async () => {
+    const show = route.id ? await readDetail(true) : drawWide
+    return () => { if (route.id) paintLane(); show() }
+  }
   root.move = (r) => {
     if (r.at !== 'contacts') return false
     const split = !!route.id && !!r.id
@@ -157,7 +160,7 @@ screens.contacts = async (route, root) => {
     return true
   }
   const add = async () => { const c = await contactDialog(null); if (c) go({ at: 'contacts', id: c.id }) }
-  const title = (tag) => h(tag, {}, h('button', { type: 'button', id: 'title', 'aria-haspopup': 'menu', onclick: (e) => contactFilter(e.currentTarget, root.refresh) }, t(`contact.filter_${CONTACTS.filter}`), svg('down', tag === 'h1' ? 16 : 14)))
+  const title = (tag) => h(tag, {}, h('button', { type: 'button', id: 'title', 'aria-haspopup': 'menu', onclick: (e) => contactFilter(e.currentTarget, () => (route.id ? paintLane() : drawWide())) }, t(`contact.filter_${CONTACTS.filter}`), svg('down', tag === 'h1' ? 16 : 14)))
   const searching = () => route.q && h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('span', { class: 'cut' }, route.q), icoBtn('x', t('act.all'), () => go({ at: 'contacts', id: route.id }))))
   const empty = () => (S.contacts.length
     ? h('div', { class: 'empty' }, h('p', {}, t('form.no_match')), h('div', {}, btn(t('act.all'), () => { CONTACTS.filter = 'all'; go({ at: 'contacts' }) })))
@@ -170,7 +173,7 @@ screens.contacts = async (route, root) => {
       h('div', { class: 'head' }, title('h1'), h('span', { class: 'gap' }), btn([svg('plus', 15), t('new.contact')], add, 'pri', { id: 'new' })), searching() || '',
       rows.length ? h('table', { class: 'grid contacts' },
         h('thead', {}, h('tr', {}, th('name', t('col.name')), th('company', t('col.company'), 'hide7'), h('th', {}, t('col.email')), h('th', { class: 'hide7' }, t('col.phone')), th('unpaid', t('col.unpaid'), 'r'))),
-        h('tbody', {}, rows.map((c) => h('tr', { class: 'press', 'data-contact': c.id, onclick: () => go({ at: 'contacts', id: c.id, q: route.q }) },
+        h('tbody', {}, rows.map((c) => h('tr', { class: 'press', 'data-contact': c.id, 'data-id': c.id, onclick: () => go({ at: 'contacts', id: c.id, q: route.q }) },
           h('td', { class: 'wide' }, h('div', { class: 'with-orb' }, initial(c), h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, c.name || c.company)), marks(c))),
           h('td', { class: 'hide7' }, h('span', { class: 'cut' }, c.name ? c.company : '')),
           h('td', {}, h('span', { class: 'cut' }, c.emails.join(', '))),
@@ -191,7 +194,7 @@ screens.contacts = async (route, root) => {
     const rows = shownContacts(route.q), at = lane.querySelector('.rows')?.scrollTop ?? 0
     lane.replaceChildren(...[
       h('div', { class: 'hd' }, title('h2'), h('span', { class: 'gap' }), icoBtn('plus', t('new.contact'), add, { class: 'icon fill', id: 'new' })), searching(),
-      h('div', { class: 'rows' }, rows.map((c) => h('div', { class: 'it slim' + (c.id === route.id ? ' on' : ''), 'data-contact': c.id, onclick: () => go({ at: 'contacts', id: c.id, q: route.q }, { replace: true }) },
+      h('div', { class: 'rows' }, rows.map((c) => h('div', { class: 'it slim' + (c.id === route.id ? ' on' : ''), 'data-contact': c.id, 'data-id': c.id, onclick: () => go({ at: 'contacts', id: c.id, q: route.q }, { replace: true }) },
         h('button', { class: 'who', type: 'button', 'aria-current': c.id === route.id ? 'true' : null }, h('span', { class: 'cut' }, label(c))), marks(c),
         h('p', { class: 'num' }, unpaidText(c) || money('0', c.currency || S.settings.currency))))),
     ].filter(Boolean))
@@ -199,24 +202,30 @@ screens.contacts = async (route, root) => {
     lane.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
   }
   let turn = 0
-  async function load(quiet = false) {
-    const mine = ++turn, id = route.id
-    if (!quiet && shown?.id !== id) det.replaceChildren(grayLines(6))
+  /** Reads the customer and gives what draws them, unless another one was asked for meanwhile. */
+  async function readDetail(quiet = false) {
+    const mine = ++turn, id = route.id, { months } = CONTACTS
+    const now = () => mine === turn && root.isConnected && route.id === id
     try {
-      const c = await call('contact.get', { id })
-      if (mine !== turn || !root.isConnected) return
-      shown = { ...c, id }
-      drawDetail(quiet)
-    } catch (e) { if (mine === turn) det.replaceChildren(failed(e, () => load())) }
+      const c = await call('contact.get', { id, ...(months?.id === id ? { currency: months.currency } : {}) })
+      return () => { if (now()) { shown = { ...c, id }; drawDetail(quiet) } }
+    } catch (e) { return () => { if (now()) { shown = null; det.replaceChildren(failed(e, load)) } } }
+  }
+  async function load() {
+    if (shown?.id !== route.id) det.replaceChildren(grayLines(6))
+    ;(await readDetail())()
   }
   function drawDetail(quiet) {
-    const c = shown, box = h('div', { class: 'contact-body' }), scroll = det.querySelector('.scroll')?.scrollTop
+    const c = shown, scroll = det.querySelector('.scroll')?.scrollTop
+    // The days of a statement are being chosen in fields: they stay, and only what comes from them is read again.
+    const old = quiet && CONTACTS.tab === 'statement' && !route.tab ? det.querySelector('.contact-statement') : null
+    const box = old ?? h('div', { class: 'contact-body' })
     // The words of a note being written outlive a reading of the rest.
     const words = quiet ? det.querySelector('#contact-note')?.value : ''
     if (route.tab) { CONTACTS.tab = route.tab; route.tab = undefined }
     const tab = (k) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(CONTACTS.tab === k), onclick: () => { CONTACTS.tab = k; for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === k)); fill() } }, t(`contact.tab_${k}`))
     const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(tab))
-    const fill = () => { box.replaceChildren(); box.className = `scroll contact-${CONTACTS.tab}`; TAB[CONTACTS.tab](c, box, load); mark() }
+    const fill = () => { box.replaceChildren(); box.className = `scroll contact-${CONTACTS.tab}`; TAB[CONTACTS.tab](c, box); mark() }
     det.replaceChildren(
       h('div', { class: 'hd' }, icoBtn('left', t('nav.back'), () => go({ at: 'contacts', q: route.q }), { class: 'icon only-narrow' }), h('h1', { class: 'cut' }, label(c)), marks(c), h('span', { class: 'gap' }),
         btn([svg('pen', 14), t('do.edit')], () => contactDialog(S.contacts.find((x) => x.id === c.id) ?? c), '', { 'data-act': 'edit' }),
@@ -227,8 +236,9 @@ screens.contacts = async (route, root) => {
           { label: t(c.hidden ? 'contact.use' : 'contact.hide'), act: 'hide', run: () => hide(c) }, { label: t('act.clear'), danger: true, act: 'delete', run: () => remove(c) }], { right: true }), { class: 'icon box', id: 'more', 'aria-haspopup': 'menu' }),
         icoBtn('x', t('act.close'), () => go({ at: 'contacts', q: route.q }), { id: 'close' })),
       tabs, box)
+    if (old) return old.again()
     fill()
-    if (words) byId('contact-note').value = words
+    if (words && byId('contact-note')) byId('contact-note').value = words
     if (quiet && scroll) box.scrollTop = scroll
   }
   async function hide(c) {
@@ -275,17 +285,17 @@ const TAB = {
             : h('p', { class: 'none' }, t('contact.all_paid'))),
         months(c)))
   },
-  notes(c, box, load) {
+  notes(c, box) {
     const area = h('textarea', { id: 'contact-note', rows: 3, maxlength: 1000, placeholder: t('contact.note_hint'), 'aria-label': t('contact.note_hint') })
     const keep = async () => {
       if (!area.value.trim()) return area.focus()
       const ok = await attempt(async () => { await call('note.add', { contact_id: c.id, text: area.value.trim() }); return true })
-      if (ok) { area.value = ''; load(true) }
+      if (ok) { area.value = ''; TYPED.field = null; await changed() }
     }
     box.append(h('div', { class: 'write' }, area, btn(t('contact.note_add'), keep, '', { id: 'note-add' })),
-      h('div', { class: 'past-notes' }, c.history.map((n) => h('div', { class: 'note' + (n.key ? '' : ' mine') },
+      h('div', { class: 'past-notes' }, c.history.map((n) => h('div', { class: 'note' + (n.key ? '' : ' mine'), 'data-id': `note-${n.id}` },
         h('small', {}, when(n.at), n.number && h('span', {}, n.number), n.ai && h('span', { class: 'tag ai' }, 'AI'), h('span', { class: 'gap' }),
-          !n.key && icoBtn('x', t('contact.note_delete'), async () => { if (await confirmAsk(t('contact.note_delete_ask'), t('ask.delete_body'), t('act.clear'), true)) { await attempt(() => call('note.delete', { id: n.id })); load(true) } }, { class: 'icon sm' })),
+          !n.key && icoBtn('x', t('contact.note_delete'), async () => { if (await confirmAsk(t('contact.note_delete_ask'), t('ask.delete_body'), t('act.clear'), true)) { await attempt(() => call('note.delete', { id: n.id })); await changed() } }, { class: 'icon sm' })),
         h('p', {}, n.key ? say_(n.key, n.vars) : n.text))), !c.history.length && h('p', { class: 'dim' }, t('contact.note_none'))))
   },
   deals(c, box) {
@@ -293,12 +303,12 @@ const TAB = {
       h('summary', {}, svg('right', 14), h('h3', {}, t(`nav.${key}`)), h('span', { class: 'dim num' }, comma(rows.length)), h('span', { class: 'gap' }), add && h('button', { class: 'btn sm bare a', type: 'button', onclick: (e) => { e.preventDefault(); add(e.currentTarget) } }, svg('plus', 13), t(key === 'payments' ? 'new.payment' : `new.${key}`))),
       rows.length ? h('table', { class: 'grid num' }, h('thead', {}, h('tr', {}, head)), h('tbody', {}, rows.map(draw))) : h('p', { class: 'none' }, t('contact.nothing')))
     const th = (k, cls) => h('th', { class: cls }, t(`col.${k}`))
-    const doc = (r) => h('tr', { 'data-doc': r.id, onclick: () => go({ at: 'list', kind: r.kind, id: r.id }) }, h('td', { class: 'day hide7' }, dayShort(r.date)), h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, r.number))), h('td', {}, stateTag(r)), h('td', { class: 'day hide10' }, dayShort(r.due)), h('td', { class: 'r' }, money(r.total, r.currency)), r.kind === 'invoice' && h('td', { class: 'r hide7' }, r.balance === '' ? '' : money(r.balance, r.currency)))
+    const doc = (r) => h('tr', { 'data-doc': r.id, 'data-id': `doc-${r.id}`, onclick: () => go({ at: 'list', kind: r.kind, id: r.id }) }, h('td', { class: 'day hide7' }, dayShort(r.date)), h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, r.number))), h('td', {}, stateTag(r)), h('td', { class: 'day hide10' }, dayShort(r.due)), h('td', { class: 'r' }, money(r.total, r.currency)), r.kind === 'invoice' && h('td', { class: 'r hide7' }, r.balance === '' ? '' : money(r.balance, r.currency)))
     box.append(
       group('quote', 'quote', c.quotes, [th('date', 'hide7'), th('number'), th('state'), th('expiry', 'hide10'), th('total', 'r')], doc, () => go({ at: 'form', kind: 'quote', contact_id: c.id })),
       group('invoice', 'invoice', c.invoices, [th('date', 'hide7'), th('number'), th('state'), th('due', 'hide10'), th('total', 'r'), th('balance', 'r hide7')], doc, () => go({ at: 'form', kind: 'invoice', contact_id: c.id })),
       group('payments', 'pay', c.payments, [th('date'), h('th', {}, t('nav.invoice')), th('method', 'hide7'), th('amount', 'r')],
-        (p) => h('tr', { class: 'press', onclick: () => go({ at: 'list', kind: 'invoice', id: p.doc_id }) }, h('td', { class: 'day' }, dayShort(p.date), p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled'))), h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, p.number))), h('td', { class: 'hide7' }, h('span', { class: 'cut' }, methodName(p.method))), h('td', { class: 'r' }, money(p.amount, p.currency))),
+        (p) => h('tr', { class: 'press', 'data-id': `pay-${p.id}`, onclick: () => go({ at: 'list', kind: 'invoice', id: p.doc_id }) }, h('td', { class: 'day' }, dayShort(p.date), p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled'))), h('td', {}, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, p.number))), h('td', { class: 'hide7' }, h('span', { class: 'cut' }, methodName(p.method))), h('td', { class: 'r' }, money(p.amount, p.currency))),
         owedBy(c).length > 0 && ((at) => payFor(c, at))))
   },
   statement: (c, box) => statementTab(c, box),
@@ -308,7 +318,7 @@ const TAB = {
 function months(c) {
   const box = h('section', { class: 'box' })
   const draw = (now) => box.replaceChildren(h('header', {}, h('h3', {}, t('contact.six_months')), h('span', { class: 'gap' }),
-    now.months_currencies.length > 1 && select(now.months_currency, now.months_currencies.map((x) => [x, x]), async (currency) => { const got = await attempt(() => call('contact.get', { id: c.id, currency })); if (got) draw(got) }, { id: 'months-currency', 'aria-label': t('form.currency') }),
+    now.months_currencies.length > 1 && select(now.months_currency, now.months_currencies.map((x) => [x, x]), async (currency) => { CONTACTS.months = { id: c.id, currency }; const got = await attempt(() => call('contact.get', { id: c.id, currency })); if (got) draw(got) }, { id: 'months-currency', 'aria-label': t('form.currency') }),
     h('span', { class: 'key-dot a' }, t('contact.invoiced')), h('span', { class: 'key-dot b' }, t('contact.received'))), monthBars(now))
   draw(c)
   return box
@@ -345,8 +355,9 @@ function spanOf(kind) {
 /** What went back and forth with a customer in a span of days, on paper. */
 function statementTab(c, box) {
   const now = CONTACTS.span ??= { kind: 'month', from: spanOf('month')[0], to: spanOf('month')[1] }
-  let turn = 0, currency
-  const args = () => ({ contact_id: c.id, from: now.from, to: now.to, ...(currency ? { currency } : {}) })
+  let turn = 0
+  if (CONTACTS.money?.id !== c.id) CONTACTS.money = { id: c.id }
+  const args = () => ({ contact_id: c.id, from: now.from, to: now.to, ...(CONTACTS.money.currency ? { currency: CONTACTS.money.currency } : {}) })
   const from = h('input', { type: 'date', value: now.from, 'aria-label': t('statement.from'), max: '9999-12-31', onchange: () => custom() }), to = h('input', { type: 'date', value: now.to, 'aria-label': t('statement.to'), max: '9999-12-31', onchange: () => custom() })
   const span = select(now.kind, SPANS.map((k) => [k, t(`statement.${k}`)]), (k) => {
     now.kind = k
@@ -373,11 +384,12 @@ function statementTab(c, box) {
     try {
       const s = await call('statement', args())
       if (mine !== turn || !box.isConnected) return
-      cur.replaceChildren(s.currencies.length > 1 ? select(s.currency, s.currencies.map((x) => [x, x]), (v) => { currency = v; read() }, { 'aria-label': t('form.currency') }) : '')
+      cur.replaceChildren(s.currencies.length > 1 ? select(s.currency, s.currencies.map((x) => [x, x]), (v) => { CONTACTS.money.currency = v; read() }, { 'aria-label': t('form.currency') }) : '')
       facts.replaceChildren(...[['opening', s.opening], ['invoiced', s.invoiced], ['received', s.received], ['closing', s.closing]].map(([k, v]) => h('div', {}, h('small', {}, t(`statement.${k}`)), h('b', { class: Number(v) < 0 ? 'neg' : null }, money(v, s.currency)))))
       paper.replaceChildren(paperView(s.pages, s.logo))
     } catch (e) { if (mine === turn) paper.replaceChildren(failed(e, read)) }
   }
+  box.again = read
   read()
 }
 
@@ -394,14 +406,14 @@ screens.items = async (route, root) => {
       h('div', { class: 'head' }, h('h1', {}, t('nav.items')), h('span', { class: 'gap' }), btn([svg('plus', 15), t('new.item')], add, 'pri', { id: 'new' })),
       route.q ? h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('span', { class: 'cut' }, route.q), icoBtn('x', t('act.all'), () => go({ at: 'items' })))) : '',
       rows.length ? h('table', { class: 'grid items num' }, h('thead', {}, h('tr', {}, th('name', t('col.name')), th('kind', t('col.kind'), 'hide7'), h('th', { class: 'hide7' }, t('col.unit')), h('th', {}, t('col.description')), th('rate', t('col.rate'), 'r'))),
-        h('tbody', {}, rows.map((i) => h('tr', { class: 'press', 'data-item': i.id, onclick: () => itemDialog(i) },
+        h('tbody', {}, rows.map((i) => h('tr', { class: 'press', 'data-item': i.id, 'data-id': i.id, onclick: () => itemDialog(i) },
           h('td', { class: 'item-name' }, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, i.name)), i.sample && h('span', { class: 'tag' }, t('state.sample'))),
           h('td', { class: 'hide7' }, t(`item.${i.kind}`)), h('td', { class: 'hide7' }, h('span', { class: 'cut' }, i.unit)), h('td', { class: 'wide dim' }, h('span', { class: 'cut' }, i.description)), h('td', { class: 'r' }, money(i.rate, S.settings.currency))))))
         : S.items.length
           ? h('div', { class: 'empty' }, h('p', {}, t('form.no_match')), h('div', {}, btn(t('act.all'), () => go({ at: 'items' }))))
           : h('div', { class: 'empty' }, svg('box', 30), h('p', {}, t('item.empty')), h('div', {}, btn([svg('plus', 14), t('new.item')], add, 'pri')))))
   }
-  root.refresh = draw
+  root.refresh = () => draw
   root.move = (r) => { if (r.at !== 'items') return false; route = r; draw(); if (r.add) add(); return true }
   draw()
   if (route.add) add()

@@ -55,7 +55,7 @@ function barPlot({ key, height, label, bars, chosen = null, press = null, values
   const ticks = steps(0, most, 3).filter((v) => v % 1 === 0 || most < 2)
   const box = plot({ height, label, left: 30, right: 4, top: values ? 18 : 10, draw: (g) => {
     const axis = axisY(g, ticks), wide = (g.right - g.left) / bars.length, w = Math.min(28, wide * .64), each = Math.ceil(bars.length / Math.max(1, Math.floor((g.right - g.left) / 54)))
-    over.replaceChildren(...(press ? bars.map((b, i) => h('button', { type: 'button', 'aria-pressed': chosen === i, 'aria-label': b.name, style: `left:${g.left + wide * i}px;width:${wide}px;top:0;height:${g.bottom}px`, onclick: () => press(i), onpointerenter: () => box.tip(g.left + wide * i, 60, h('b', {}, b.span), b.lines.map((x) => h('div', {}, x))), onpointerleave: () => box.tip() })) : []))
+    over.replaceChildren(...(press ? bars.map((b, i) => h('button', { type: 'button', 'aria-pressed': chosen === i, 'aria-label': b.name, style: `left:${g.left + wide * (i + .5) - Math.max(24, wide) / 2}px;width:${Math.max(24, wide)}px;top:0;height:${g.bottom}px`, onclick: () => press(i), onpointerenter: () => box.tip(g.left + wide * i, 60, h('b', {}, b.span), b.lines.map((x) => h('div', {}, x))), onpointerleave: () => box.tip() })) : []))
     return [axis.nodes, bars.map((b, i) => {
       let y = 0
       const x = g.left + wide * i + (wide - w) / 2, total = b.parts.reduce((n, [v]) => n + v, 0)

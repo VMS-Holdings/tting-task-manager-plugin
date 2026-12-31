@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// Posted ones that come with the state.
 const RECENT: i64 = 100 * DAY;
 const PAGE: i64 = 50;
-const COLORS: [&str; 18] = [
+pub const COLORS: [&str; 18] = [
     "violet", "pink", "red", "orange", "yellow", "green", "teal", "blue", "gray", "violet_soft", "pink_soft", "red_soft", "orange_soft", "yellow_soft", "green_soft", "teal_soft",
     "blue_soft", "gray_soft",
 ];
@@ -275,6 +275,24 @@ fn twins(cx: &Cx, p: &Post) -> Out<Vec<i64>> {
     let near = model::posts(cx, "id <> ?1 AND coalesce(posted_at, at) BETWEEN ?2 AND ?3", (p.id, at - DAY, at + DAY))?;
     let said = |v: &&model::Variant| !v.text().trim().is_empty() && near.iter().any(|q| q.variants.iter().any(|w| w.channel == v.channel && w.parts == v.parts));
     Ok(p.variants.iter().filter(said).filter_map(|v| v.channel).collect())
+}
+
+// ---------- the widgets ----------
+
+/// Posts named to a widget, more than fit on the largest one.
+const GLANCE: i64 = 30;
+
+/// What the desktop asks for: the next posts, and how the week goes on each channel.
+pub fn glance(cx: &Cx) -> Rpc {
+    let next = model::posts(cx, "status = 'scheduled' ORDER BY at, id LIMIT ?1", [GLANCE])?;
+    let mut next = Book::open(cx)?.cards(&next);
+    next.sort_by_key(|p| (p["at"].as_i64(), p["id"].as_i64()));
+    let n = |cond: &str| db::count(cx, &format!("SELECT count(*) FROM posts WHERE {cond}"), []);
+    let due = db::count(cx, "SELECT count(*) FROM posts WHERE status = 'scheduled' AND at <= ?1", [cx.now])?;
+    Ok(json!({
+        "rev": db::rev(cx)?, "today": cx.today(), "tz": cx.tz.name(), "week_start": cx.week_start()?, "started": db::setting(cx, "started")? == true,
+        "next": next, "due": due, "scheduled": n("status = 'scheduled'")?, "drafts": n("status = 'draft'")?, "channels": channels(cx)?, "streak": streak(cx)?,
+    }))
 }
 
 // ---------- open times ----------

@@ -98,7 +98,7 @@
 .cat-fold { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 24px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: var(--ink2); font-size: 11px; } .cat-fold:hover { background: var(--muted); }
 .cat-code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cat-rules { font-size: 12px; }
 .cat-acts { display: flex; align-items: center; width: 128px; justify-content: flex-end; } .cat-none { width: 28px; }
-.arrows { display: inline-flex; opacity: 0; transition: opacity .15s; } .arrows .icon { width: 22px; }
+.arrows { display: inline-flex; opacity: 0; transition: opacity .15s; } .arrows .icon { width: 24px; }
 .cat-row:hover .arrows, .cat-row:focus-within .arrows, .p-item:hover .arrows, .p-item:focus-within .arrows { opacity: 1; }
 @media (hover: none) { .arrows { opacity: 1; } }
 .grip { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink2); cursor: grab; touch-action: none; } .grip:hover { background: var(--muted); } .grip-none { width: 20px; flex: none; }

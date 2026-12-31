@@ -32,8 +32,8 @@ pub const METHODS: &[&str] = &[
     "rev", "state", "view.set", "thumbs", "create", "about.save", "duplicate", "delete", "sample.load", "sample.clear", "open", "contact.save", "summary.save",
     "entry.save", "entry.move", "entry.hide", "entry.delete", "section.save", "order.save", "look.save", "fit", "undo", "redo", "draft.put", "draft.drop",
     "date.read", "date.check", "lint", "paper", "templates", "versions", "version.restore", "photo.get", "photo.put", "photo.delete", "export.check", "export",
-    "import.read", "import.save", "ai.next", "ai.many", "ai.rewrite", "ai.summary", "ai.skills", "ai.chat", "ai.apply", "ai.spell", "share.careers", "experiences.read",
-    "experiences.take",
+    "import.read", "import.save", "ai.next", "ai.many", "ai.rewrite", "ai.summary", "ai.skills", "ai.chat", "ai.apply", "ai.spell", "experiences.read", "experiences.take",
+    "glance",
 ];
 
 /// What was typed and not saved, as the form keeps it.
@@ -105,7 +105,13 @@ impl App {
         }
         self.keep();
         let methods = [METHODS, &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        told["methods"] = json!(methods);
+        told["tools"] = json!(tools::list(false));
+        for no in ["tick", "page", "events"] {
+            told[no] = json!(false);
+        }
+        Ok(told)
     }
 
     /// One change in one transaction.
@@ -148,7 +154,11 @@ impl App {
         let id = number(args, "id");
         let env = self.env();
         Ok(match name {
-            "rev" => json!({ "rev": db::rev(&self.db()?)? }),
+            "rev" => {
+                let c = self.db()?;
+                json!({ "rev": db::rev(&c)?, "typed": store::typed(&c)? })
+            }
+            "glance" => show::glance(&self.db()?)?,
             "state" => show::state(&self.db()?)?,
             "view.set" => self.write(|c| {
                 let mut view = store::view(c)?;
@@ -283,7 +293,6 @@ impl App {
                 show::before_export(&c, &store::load(&c, id)?)?
             }
             "export" => json!({ "file": export::make(self, id, &s(args, "kind"))? }),
-            "share.careers" => exchange::careers(&self.db()?)?,
             "experiences.read" => exchange::experiences(self)?,
             _ => return self.edit_call(name, args),
         })

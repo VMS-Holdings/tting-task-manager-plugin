@@ -353,6 +353,12 @@ pub fn save(cx: &Cx, args: &Value) -> Rpc {
     {
         return Ok(json!({ "already": tx }));
     }
+    if let (Some(d), Some(seen)) = (draft, args["draft_rev"].as_i64())
+        && !yes(args, "force")
+        && db::one(cx.c, "SELECT rev FROM drafts WHERE id = ?1", [d], |r| r.get::<_, i64>(0))?.is_some_and(|rev| rev != seen)
+    {
+        return Ok(json!({ "conflict": "changed" }));
+    }
     let kind = old.as_ref().map_or_else(|| kind_of(args), |o| Ok(o.kind.clone()))?;
     let sheet = sheet(cx, args, &kind, old.as_ref())?;
     let had: Vec<i64> = match id {

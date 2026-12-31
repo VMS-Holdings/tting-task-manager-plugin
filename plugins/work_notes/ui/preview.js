@@ -32,13 +32,13 @@ function drawPreview() {
   const notes = p.notes.length, tasks = p.notes.reduce((n, x) => n + x.tasks.length, p.loose.length)
   put('preview',
     h('header', {}, h('h2', { tabindex: -1 }, t(notes && tasks ? 'made.both' : notes ? 'made.notes' : 'made.tasks', { notes, tasks })), p.by === 'model' && h('p', { class: 'hint' }, t('made.check'))),
-    p.by === 'rules' && h('div', { class: 'note' }, h('span', {}, t('made.no_ai')), btn(t('made.with_ai'), again, 'small', { id: 'with-ai' })),
+    p.by === 'rules' && h('div', { class: 'note' }, h('span', {}, t('made.no_ai')), btn(t('made.with_ai'), readAgain, 'small', { id: 'with-ai' })),
     p.same && h('div', { class: 'note calm' }, h('span', {}, t('made.same')), link(titleOf(p.same), () => openNote(p.same.id))),
     p.notes.map(madeCard),
     p.loose.length > 0 && looseCard(p),
     leftOut(p),
     h('div', { class: 'savebar' },
-      btn(t('made.drop'), dropAll, 'quiet', { id: 'drop-all' }), btn(t('made.back'), backToText, 'quiet', { id: 'back' }), btn(t('made.again'), again, 'quiet', { id: 'again' }),
+      btn(t('made.drop'), dropAll, 'quiet', { id: 'drop-all' }), btn(t('made.back'), backToText, 'quiet', { id: 'back' }), btn(t('made.again'), readAgain, 'quiet', { id: 'again' }),
       h('span', { class: 'gap' }), btn('', saveAll, 'accent', { id: 'save' })))
   growAll(byId('preview'))
   if (source) showSource(source.at, source.lines)
@@ -86,7 +86,7 @@ function madeCard(n, at) {
 function madeBody(n, at) {
   const root = h('div', { class: 'madebody' })
   const read = () => {
-    put(root, n.body.trim() && bodyView(n.body, { links: n.links, onpick: (i) => showSource(at, n.links[i]), extra: (i) => doubt(n.checks.body[i], () => delete n.checks.body[i]) }),
+    fill(root, n.body.trim() && bodyView(n.body, { links: n.links, onpick: (i) => showSource(at, n.links[i]), extra: (i) => doubt(n.checks.body[i], () => delete n.checks.body[i]) }),
       btn([svg('edit', 14), t('made.edit_body')], write, 'small quiet edit'))
   }
   const write = () => {
@@ -98,7 +98,7 @@ function madeBody(n, at) {
       n.checks.body = Object.fromEntries(from.flatMap((i, now) => checks[i] ? [[now, checks[i]]] : []))
       touched()
     } })
-    put(root, el, btn(t('made.edit_done'), () => { read(); root.querySelector('.edit').focus() }, 'small'))
+    fill(root, el, btn(t('made.edit_done'), () => { read(); root.querySelector('.edit').focus() }, 'small'))
     grow(text)
     text.focus()
   }
@@ -170,12 +170,13 @@ function putIn(list, x, line) {
 }
 
 // ---------- the end of it ----------
-async function again() {
+async function readAgain() {
   if (U.preview.touched && !await confirmAsk(t('made.again_title'), t('made.again_body'), t('made.again'))) return
   box.value = U.preview.text
   readText()
 }
-function backToText() {
+async function backToText() {
+  if (U.preview.touched && !await confirmAsk(t('made.back_title'), t('made.again_body'), t('made.back'))) return
   if (!box.value.trim()) box.value = U.preview.text
   U.preview = null
   U.open = true

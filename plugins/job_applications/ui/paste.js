@@ -163,7 +163,7 @@ function drawSave() {
   const b = byId('save-cards')
   if (!b) return
   const n = chosen().length
-  put(b, working.has('save') && spin(), t('preview.save', { n }))
+  into(b, working.has('save') && spin(), t('preview.save', { n }))
   b.disabled = !n || working.has('save')
 }
 
@@ -179,7 +179,7 @@ function madeCard(c, n) {
   const text = (of, key, name, max, mark, more = {}) => on(textBox(of[key], { label: t(name), max, ...more }), (v) => { of[key] = v }, mark)
   const marks = Object.fromEntries(['company', 'role', 'deadline'].map((k) => [k, doubt(c.check, k)]))
   const company = text(c, 'company', 'field.company', 60, marks.company)
-  put(el,
+  into(el,
     h('div', { class: 'made-top', 'data-lines': c.lines?.company ?? '' },
       h('input', { type: 'checkbox', checked: c.on, 'aria-label': t('preview.include', { company: c.company }), onchange: (e) => { c.on = e.target.checked; el.classList.toggle('off', !c.on); touched() } }),
       h('div', { class: 'control strong' }, company, marks.company)),

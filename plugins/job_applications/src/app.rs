@@ -90,12 +90,12 @@ pub struct App {
     drafting: Slot,
 }
 
-pub const METHODS: [&str; 51] = [
+pub const METHODS: [&str; 49] = [
     "state", "rev", "clock.set", "card.get", "card.add", "cards.save", "cards.undo", "card.update", "card.stage", "card.unstage", "card.trash", "card.restore", "card.copy",
     "trash.list", "trash.purge", "question.add", "question.update", "question.move", "question.delete", "questions.find", "answer.save", "answer.keep", "answer.history",
     "answer.restore", "event.add", "event.update", "event.delete", "event.restore", "experience.add", "experience.split", "experience.update", "experience.append",
     "experience.delete", "experience.restore", "materials", "draft.get", "draft.write", "draft.stop", "draft.use", "draft.unuse", "draft.drop", "read", "read.stop", "read.sample",
-    "paste.save", "sample.load", "sample.clear", "share.experiences", "share.dates", "careers.read", "careers.take",
+    "paste.save", "sample.load", "sample.clear", "careers.read", "careers.take",
 ];
 
 impl App {
@@ -136,6 +136,11 @@ impl App {
         lock(&self.env).config["model"].as_str().unwrap_or("auto").to_string()
     }
 
+    /// Whether the widgets, which others can see, name the companies.
+    fn names(&self) -> bool {
+        lock(&self.env).config["widget_company"] == true
+    }
+
     pub fn now(&self) -> NaiveDateTime {
         let set = lock(&self.env).now;
         set.unwrap_or_else(day::now)
@@ -165,7 +170,11 @@ impl App {
         }
         self.keep();
         let methods = [&METHODS[..], &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        for (k, v) in [("methods", json!(methods)), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            told[k] = v;
+        }
+        Ok(told)
     }
 
     /// One change in one transaction. A `Stop` of either kind changes nothing.
@@ -188,7 +197,7 @@ impl App {
     }
 
     /// Removes what has been in the trash too long.
-    fn expire(&self) -> Out<()> {
+    pub fn expire(&self) -> Out<()> {
         let old = |s: &Store| Ok(json!(s.expired()?));
         if self.look(old)? != json!([]) {
             self.write(|s| Ok(json!(s.erase(&s.expired()?)?)))?;
@@ -213,6 +222,7 @@ impl App {
             v["today"] = json!(day::write(s.now.date()));
             v["sample"] = json!({ "cards": cards, "experiences": own });
             v["trash"] = json!(trash);
+            v["names"] = json!(self.names());
             v["experiences"] = experiences.iter().map(store::Experience::json).collect();
             v["paste"] = json!({ "text": paste["text"].as_str().unwrap_or_default(), "open": paste["open"] == true, "preview": paste["preview"], "running": reading });
             v["drafting"] = drafting;
@@ -338,7 +348,7 @@ impl App {
             "state" => self.state(args),
             "rev" => {
                 let (drafting, reading) = (self.drafting(), lock(&self.reading).is_some());
-                Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(self.now().date()), "drafting": drafting, "reading": reading }))
+                Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(self.now().date()), "drafting": drafting, "reading": reading, "names": self.names() }))
             }
             "clock.set" => {
                 let now = args["now"].as_str().map(|s| day::read_moment(s).ok_or_else(|| user("error.date"))).transpose()?;
@@ -346,7 +356,7 @@ impl App {
                 Ok(Value::Null)
             }
             "card.get" => self.look(|s| Ok(json!({ "card": board::full(s, id)? }))),
-            "card.add" => self.write(|s| Ok(json!({ "id": s.add_card(&args["card"])? }))),
+            "card.add" => self.write(|s| Ok(json!({ "id": s.add_card(&args["card"], None)? }))),
             "cards.save" => self.write(|s| {
                 let saved = s.save_cards(list(args, "cards"), args["source"].as_str().unwrap_or_default(), args["allow_same"] == true)?;
                 db::forget(s.c, "paste")?;
@@ -410,8 +420,6 @@ impl App {
             }),
             "experience.delete" => self.write(|s| Ok(json!({ "removed": s.delete_experiences(&all)? }))),
             "experience.restore" => self.write(|s| n(s.restore_experiences(list(args, "removed"))?)),
-            "share.experiences" => self.look(|s| Ok(exchange::experiences(s)?)),
-            "share.dates" => self.look(|s| Ok(exchange::dates(s)?)),
             "careers.read" => exchange::careers(self),
             "careers.take" => self.write(|s| Ok(json!({ "ids": exchange::take(s, &self.now_word(), list(args, "ids"))? }))),
             "materials" => self.look(|s| Ok(json!({ "rows": board::materials(s, args["question_id"].as_i64(), &word(args, "q"), MATERIALS)? }))),

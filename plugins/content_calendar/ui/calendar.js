@@ -49,7 +49,7 @@ const signs = (p) => (p.repeat || p.notes_n > 0) && h('span', { class: 'signs' }
 const wordsOn = (p, cls) => h('span', { class: `${cls}${p.text.trim() ? '' : ' hint'}` }, p.text.trim().replace(/\n\s*\n/g, '\n') || t('post.empty_text'))
 function postCard(p) {
   const look = lookOf(p)
-  const el = h('button', { type: 'button', class: `post ${look}`, 'data-post': p.id, onclick: () => openPost(el, p.id) },
+  const el = h('button', { type: 'button', class: `post ${look}`, 'data-post': p.id, 'data-id': `post-${p.id}`, onclick: () => openPost(el, p.id) },
     h('span', { class: 'post-top' }, headOf(p), h('time', {}, timeShort(p.time)), mark(look)),
     h('span', { class: 'post-body' }, wordsOn(p, 'two'), pictureOn(p)),
     (p.tags.length > 0 || signs(p)) && h('span', { class: 'post-end' }, tagBars(p.tags), signs(p)))
@@ -58,7 +58,7 @@ function postCard(p) {
 const slotCard = (s) => {
   const c = channelOf(s.channel)
   const label = t('sched.slot', { channel: c.name, when: whenText(s.date, s.time) })
-  return h('button', { type: 'button', class: 'slot', 'data-slot': `${s.channel}-${s.date}-${s.time}`, 'aria-label': label, title: s.kind === 'tip' ? `${label} · ${t('sched.tip')}` : label, onclick: () => openCompose({ date: s.date, time: s.time, channels: [s.channel] }) },
+  return h('button', { type: 'button', class: 'slot', 'data-slot': `${s.channel}-${s.date}-${s.time}`, 'data-id': `slot-${s.channel}-${s.date}-${s.time}`, 'aria-label': label, title: s.kind === 'tip' ? `${label} · ${t('sched.tip')}` : label, onclick: () => openCompose({ date: s.date, time: s.time, channels: [s.channel] }) },
     serviceIcon(c.service, 16), h('span', {}, timeShort(s.time)))
 }
 const ghostCard = (g) => {
@@ -131,11 +131,11 @@ function monthGrid(from, to) {
       const all = items.get(date) ?? [], real = all.filter((x) => !x.s)
       let room = DAY_MOST - Math.min(DAY_MOST, real.length), left = DAY_MOST
       const shown = all.filter((x) => x.s ? room-- > 0 : left-- > 0)
-      return h('div', { class: `cell${past ? ' past' : ''}${date.slice(0, 7) !== month ? ' other' : ''}${date === S.today ? ' today' : ''}`, 'data-date': date, 'data-shut': past, role: 'group', 'aria-label': dayLong(date) },
+      return h('div', { class: `cell${past ? ' past' : ''}${date.slice(0, 7) !== month ? ' other' : ''}${date === S.today ? ' today' : ''}`, 'data-date': date, 'data-id': date, 'data-shut': past, role: 'group', 'aria-label': dayLong(date) },
         h('header', {}, h('span', { class: 'day' }, date.endsWith('-01') ? say_(date, { month: 'short', day: 'numeric' }) : String(+date.slice(8)))),
         !past && addButton(date),
         shown.map(cardOf),
-        real.length > DAY_MOST && h('button', { type: 'button', class: 'more', onclick: (e) => openDay(e.currentTarget, date, real) }, t('sched.more_n', { n: real.length - DAY_MOST })))
+        real.length > DAY_MOST && h('button', { type: 'button', class: 'more', 'data-id': `more-${date}`, onclick: (e) => openDay(e.currentTarget, date, real) }, t('sched.more_n', { n: real.length - DAY_MOST })))
     })))
   }
   return [h('div', { class: 'cal-head' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { title: dayName(addDays(from, i), 'long') }, dayName(addDays(from, i))))), h('div', { class: slideTo }, rows)]
@@ -149,7 +149,7 @@ function weekGrid(from, n) {
   const items = calendarItems(), days = Array.from({ length: n }, (_, i) => addDays(from, i)), nowHour = clock().slice(0, 2)
   const cells = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((hour) => days.map((date, i) => {
     const past = date < S.today || (date === S.today && hour < nowHour), now = date === S.today && hour === nowHour
-    return h('div', { class: `hour${i ? '' : ' first'}${past ? ' past' : ''}`, 'data-date': date, 'data-hour': hour, 'data-shut': past || now },
+    return h('div', { class: `hour${i ? '' : ' first'}${past ? ' past' : ''}`, 'data-date': date, 'data-hour': hour, 'data-id': `${date}-${hour}`, 'data-shut': past || now },
       !i && hour % 2 === 0 && hour > 0 && h('span', { class: 'at' }, hourText(hour)),
       (items.get(date) ?? []).filter((x) => x.time.slice(0, 2) === hour).map(cardOf),
       !past && addButton(date, now ? clock() : `${hour}:00`))
@@ -182,7 +182,7 @@ function drawCalendar(root) {
     h('div', { class: 'tools', 'data-fit': true },
       icoBtn('left', t('sched.prev'), () => moveCalendar(-1), { class: 'small', size: 18, id: 'prev' }),
       icoBtn('right', t('sched.next'), () => moveCalendar(1), { class: 'small', size: 18, id: 'next' }),
-      h('button', { type: 'button', class: 'month', id: 'month', title: t('when.pick_day'), onclick: (e) => openJump(e.currentTarget, calDay(), goToDay) }, U.span === 'month' ? monthText(calDay()) : rangeText(from, to)),
+      h('button', { type: 'button', class: 'month', id: 'month', 'data-id': 'month', title: t('when.pick_day'), onclick: (e) => openJump(e.currentTarget, calDay(), goToDay) }, U.span === 'month' ? monthText(calDay()) : rangeText(from, to)),
       btn(t('sched.today'), () => goToDay(S.today), 'small', { id: 'today' }),
       seg(U.span, [['month', t('sched.month')], ['week', t('sched.week')]], (span) => { slideTo = ''; show({ span }) }),
       h('span', { class: 'gap' }),
@@ -212,7 +212,7 @@ function openJump(anchor, day, ok) {
     fill(box.el,
       h('header', {}, icoBtn('left', t('sched.prev'), () => move(-1), { class: 'small', size: 18 }), h('b', { class: 'gap' }, monthText(month)), icoBtn('right', t('sched.next'), () => move(1), { class: 'small', size: 18 })),
       h('div', { class: 'jump-days' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { 'aria-hidden': 'true' }, say_(addDays(start, i), { weekday: 'narrow' }))),
-        Array.from({ length: 42 }, (_, i) => addDays(start, i)).map((d) => h('button', { type: 'button', 'data-day': d, 'aria-label': dayLong(d), class: `${d.slice(0, 7) !== month.slice(0, 7) ? 'other' : ''}${d === S.today ? ' today' : ''}${d === day ? ' on' : ''}`, onclick: () => { closePop(); ok(d) } }, String(+d.slice(8))))))
+        Array.from({ length: 42 }, (_, i) => addDays(start, i)).map((d) => h('button', { type: 'button', 'data-day': d, 'data-id': d, 'aria-pressed': d === day, 'aria-label': dayLong(d), class: `${d.slice(0, 7) !== month.slice(0, 7) ? 'other' : ''}${d === S.today ? ' today' : ''}`, onclick: () => { closePop(); ok(d) } }, String(+d.slice(8))))))
     focus()
   }
   paint()
@@ -228,9 +228,10 @@ function openJump(anchor, day, ok) {
 }
 
 // ---------- drafts without a date ----------
-function bigCard(p, { when = false, lift = true } = {}) {
+/** `col` tells the columns of a board apart, where a post can stand in several. */
+function bigCard(p, { when = false, lift = true, col = '' } = {}) {
   const look = lookOf(p), names = p.channels.map((id) => channelOf(id)?.name).filter(Boolean)
-  const el = h('button', { type: 'button', class: `big-card ${look}`, 'data-post': p.id, onclick: () => openPost(el, p.id) },
+  const el = h('button', { type: 'button', class: `big-card ${look}`, 'data-post': p.id, 'data-id': `${col}post-${p.id}`, onclick: () => openPost(el, p.id) },
     when ? [h('span', { class: 'post-top' }, h('span', { class: 'gap' }, p.date ? t('when.at', { date: relDay(p.date) ?? dayText(p.date), time: timeText(p.time) }) : t('when.no_date')), look === 'late' && mark(look)),
       h('span', { class: 'owner' }, headOf(p), names.length < 2 && h('span', { class: 'cut' }, names[0] ?? t('sched.no_channel')))]
       : h('span', { class: 'post-top' }, headOf(p), h('span', { class: 'gap' }), badge(look)),
@@ -238,7 +239,7 @@ function bigCard(p, { when = false, lift = true } = {}) {
   return lift ? liftable(el, p) : el
 }
 function trayPanel(shown, all) {
-  return h('aside', { class: 'panel', 'data-panel': 'tray', 'aria-label': t('sched.undated') },
+  return h('aside', { class: 'panel', 'data-panel': 'tray', 'data-id': 'panel', 'aria-label': t('sched.undated') },
     h('header', {}, h('span', {}, t('sched.undated')), h('span', { class: 'count' }, comma(shown.length)), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), () => show({ tray: false }))),
     h('div', { class: 'list' }, shown.length ? shown.map((p) => bigCard(p)) : all ? noMatch() : empty('tray', t('sched.undated_empty'), t('sched.undated_body'))))
 }
@@ -276,32 +277,32 @@ async function saveFill() {
   closeFill()
   sayUndo([t('fill.saved', { n: r.n }), r.skipped > 0 && t('fill.skipped', { n: r.skipped })].filter(Boolean).join('. '), r.undo)
 }
-const checkRow = (on, onchange, ...what) => h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: on, onchange }), ...what)
+const checkRow = (id, on, onchange, ...what) => h('label', { class: 'check-row', 'data-id': `check-${id}` }, h('input', { type: 'checkbox', checked: on, onchange }), ...what)
 const flip = (list, id) => list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
 function fillPanel() {
   const n = Fill.items?.filter((x) => x.use).length ?? 0
   const ask = () => [
     h('p', { class: 'hint' }, t('fill.body')),
     h('div', { class: 'labelled' }, h('span', {}, t('fill.weeks')), seg(Fill.weeks, [1, 2, 4].map((w) => [w, t('fill.weeks_n', { n: w })]), (w) => { Fill.weeks = w; draw() })),
-    h('div', { class: 'labelled', role: 'group', 'aria-label': t('fill.channels') }, h('span', {}, t('fill.channels')), S.channels.map((c) => checkRow(Fill.channels.includes(c.id), () => { Fill.channels = flip(Fill.channels, c.id); draw() }, serviceIcon(c.service, 20), h('span', { class: 'cut' }, c.name))),
+    h('div', { class: 'labelled', role: 'group', 'aria-label': t('fill.channels') }, h('span', {}, t('fill.channels')), S.channels.map((c) => checkRow(c.id, Fill.channels.includes(c.id), () => { Fill.channels = flip(Fill.channels, c.id); draw() }, serviceIcon(c.service, 20), h('span', { class: 'cut' }, c.name))),
       !S.channels.length && btn(t('side.add_channel'), () => editChannel(null), 'small', { icon: 'plus' })),
   ]
   const wait = () => [h('p', { role: 'status' }, t('fill.waiting')), h('div', { class: 'waiting', 'aria-hidden': 'true' }, [1, 2, 3].map(() => h('div', { class: 'shimmer' })))]
   const done = () => Fill.empty || !Fill.items.length
     ? empty(Fill.empty === 'slots' ? 'clock' : 'bulb', t(Fill.empty === 'slots' ? 'fill.no_slots' : 'fill.no_items'), null, Fill.empty === 'slots' ? S.channels.length > 0 && btn(t('channel.times'), (e) => S.channels.length > 1 ? menu(e.currentTarget, S.channels.map((c) => ({ label: c.name, dot: serviceIcon(c.service, 18), act: () => editChannel(c.id) }))) : editChannel(S.channels[0].id), '', { icon: 'clock' }) : btn(t('idea.new'), () => openIdea({}), '', { icon: 'plus' }))
     : [Fill.by === 'rules' && h('div', { class: 'note-line' }, svg('warn', 15), t('fill.by_rules')), Fill.items.map(fillRow)]
-  return h('aside', { class: 'panel', 'data-panel': 'fill', 'aria-label': t('fill.title') },
-    h('header', {}, h('span', { class: 'ai-ink' }, svg('wand')), h('span', {}, t('fill.title')), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), closeFill)),
+  return h('aside', { class: 'panel', 'data-panel': 'fill', 'data-id': 'panel', 'aria-label': t('fill.title') },
+    h('header', {}, h('span', { class: 'ai-ink' }, svg('wand')), h('span', {}, t('fill.title')), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), closeFill, { id: 'fill-close' })),
     h('div', { class: `list${Fill.step === 'done' ? '' : ' roomy'}` }, { ask, wait, done }[Fill.step]()),
     h('footer', { class: 'stack' }, Fill.step === 'ask' ? [h('span', { class: 'hint' }, t('fill.sent')), btn(t('fill.go'), askFill, 'accent', { id: 'fill-go', disabled: !Fill.channels.length })]
-      : Fill.step === 'wait' ? h('div', { class: 'flow' }, h('span', { class: 'hint gap' }, t('ideas.meanwhile')), btn(t('common.stop'), () => { Fill.turn++; Fill.step = 'ask'; draw() }, 'small', { icon: 'stop' }))
-        : h('div', { class: 'flow' }, btn(t('common.back'), () => { Fill.step = 'ask'; Fill.items = null; draw() }, 'quiet'), h('span', { class: 'gap' }), Fill.items.length > 0 && btn(t('fill.save', { n }), saveFill, 'accent', { id: 'fill-save', disabled: !n }))))
+      : Fill.step === 'wait' ? h('div', { class: 'flow' }, h('span', { class: 'hint gap' }, t('ideas.meanwhile')), btn(t('common.stop'), () => { Fill.turn++; Fill.step = 'ask'; draw() }, 'small', { icon: 'stop', id: 'fill-stop' }))
+        : h('div', { class: 'flow' }, btn(t('common.back'), () => { Fill.step = 'ask'; Fill.items = null; draw() }, 'quiet', { id: 'fill-back' }), h('span', { class: 'gap' }), Fill.items.length > 0 && btn(t('fill.save', { n }), saveFill, 'accent', { id: 'fill-save', disabled: !n }))))
 }
 function fillRow(x) {
   const c = channelOf(x.channel), taken = (s) => Fill.items.some((o) => o !== x && o.use && o.channel === s.channel && o.date === s.date && o.time === s.time)
   const at = (s) => `${s.date} ${s.time}`
   const times = [{ date: x.date, time: x.time }, ...Fill.free.filter((s) => s.channel === x.channel && at(s) !== at(x) && !taken(s))].sort((a, b) => at(a) < at(b) ? -1 : 1)
-  return h('div', { class: `pick-row${x.use ? '' : ' off'}` },
+  return h('div', { class: `pick-row${x.use ? '' : ' off'}`, 'data-id': `fill-${x.key}` },
     h('input', { type: 'checkbox', checked: x.use, 'aria-label': t('ideas.include', { title: x.title }), onchange: () => { x.use = !x.use; draw() } }),
     h('div', { class: 'fill-what' },
       h('div', { class: 'flow wrap' }, serviceIcon(c.service, 18), h('span', { class: 'hint fill-where' }, c.name), h('span', { class: `badge${x.kind === 'idea' ? '' : ' draft'}` }, svg(x.kind === 'idea' ? 'bulb' : 'draft', 12), t(`fill.${x.kind === 'idea' ? 'idea' : 'draft'}`))),
@@ -358,7 +359,7 @@ function paintPost(p) {
         h('div', { class: 'gap' }, (v?.parts ?? [p.text]).map((text, i, all) => h('div', { class: 'piece' }, h('p', { class: text.trim() ? '' : 'hint' }, text.trim() ? text : t('post.empty_text')), all.length > 1 && icoBtn('copy', t('post.copy_part', { n: i + 1 }), () => copyWords(text), { class: 'small', size: 14 }))),
           comment && h('div', { class: 'piece comment' }, h('p', {}, h('b', {}, `${t('extra.comment')} `), comment), icoBtn('copy', t('post.copy_comment'), () => copyWords(comment), { class: 'small', size: 14 }))),
         files.length ? h('div', { class: 'shots' }, files.map((f) => h('span', { class: `shot${f.kind === 'video' ? ' filmed' : ''}` }, thumb(f.id, f.name), f.kind === 'video' && svg('play', 18), f.missing ? h('span', { class: 'why' }, t('compose.file_missing')) : icoBtn('download', `${t('post.download')}: ${f.name}`, () => downloadFile(f), { class: 'small', size: 14 })))) : !got && pictureOn(p)),
-      h('div', { class: 'tags' }, p.tags.map(tagPill), icoBtn('tag', t('post.add_tag'), (e) => pickTags(e.currentTarget, p.tags, (tags) => run(() => call('post.tags', { id: p.id, tags }))), { class: 'small', size: 14 })),
+      h('div', { class: 'tags' }, p.tags.map(tagPill), icoBtn('tag', t('post.add_tag'), (e) => pickTags(e.currentTarget, p.tags, (tags, id) => retag(p, tags, id)), { class: 'small', size: 14 })),
       (p.repeat || got?.group?.length > 0) && h('div', { class: 'facts' },
         p.repeat && h('span', { class: 'hint' }, svg('repeat', 13), repeatMark(p)),
         got?.group?.length > 0 && link(t('post.group', { n: got.group.length }), () => { close(); showPosts([p.id, ...got.group.map((g) => g.id)]) }))),
@@ -373,6 +374,11 @@ function paintPost(p) {
   box.el.querySelector('section').scrollTop = at
   box.place()
   focus()
+}
+/** Only the tag that was pressed changes: the others may have changed elsewhere since the list was opened. */
+function retag(p, tags, id) {
+  const now = postOf(p.id)?.tags ?? p.tags
+  return run(() => call('post.tags', { id: p.id, tags: tags.includes(id) ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id) }))
 }
 async function downloadFile(f) {
   try { const { file } = await call('file.save', { id: f.id }); if (await saveFile(file)) say(t('csv.example_saved')) } catch (e) { sayError(e) }

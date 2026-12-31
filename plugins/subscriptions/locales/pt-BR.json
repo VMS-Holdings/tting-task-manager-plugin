@@ -270,7 +270,12 @@
     "deleted": "Assinatura apagada",
     "leave_title": "Fechar sem salvar?",
     "leave_body": "As alterações serão perdidas.",
-    "leave": "Fechar"
+    "leave": "Fechar",
+    "clash": "Mudou em outro lugar nesse meio-tempo: {now}. Ao salvar, fica o que você colocou aqui",
+    "gone": "Esta assinatura foi apagada nesse meio-tempo.",
+    "none": "vazio",
+    "on": "sim",
+    "off": "não"
   },
   "rates": {
     "title": "Moeda e câmbio",
@@ -281,7 +286,8 @@
     "clear_title": "Mudar a moeda principal?",
     "clear_body": "O câmbio que você informou será apagado.",
     "clear": "Mudar",
-    "saved": "Câmbio salvo"
+    "saved": "Câmbio salvo",
+    "moved": "A moeda principal mudou nesse meio-tempo. Informe os câmbios de novo."
   },
   "sample": {
     "on": "Você está vendo dados de exemplo. Suas assinaturas também entram nos totais",
@@ -369,5 +375,10 @@
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Não deu certo. Tente de novo.",
     "retry": "Tentar de novo"
+  },
+  "widget": {
+    "month": "Assinaturas por mês",
+    "next": "Próximos pagamentos",
+    "empty": "Ainda não há assinaturas. Toque para começar."
   }
 }

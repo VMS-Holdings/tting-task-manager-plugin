@@ -24,36 +24,48 @@ let nextTurn = Infinity
 
 async function load() {
   if (reading) { readAgain = true; return reading }
-  reading = (async () => { do { readAgain = false; await readOnce() } while (readAgain) })()
+  reading = (async () => {
+    do {
+      readAgain = false
+      try { await read() } catch (e) { return cannotRead(e) }
+      drawRead()
+    } while (readAgain)
+  })()
   try { await reading } finally { reading = null }
 }
-async function readOnce() {
-  try {
-    F ??= await call('static')
-    const first = !S
-    S = await call('state')
-    if (first) {
-      for (const k of LOOK) if (S.look?.[k] != null) U[k] = typeof U[k] === 'object' ? { ...U[k], ...S.look[k] } : S.look[k]
-      lookSaved = lookNow()
-      if (atFirst) goPlace(atFirst)
-    }
-    dropLostFilter()
-    openTrayForNew()
-    await Promise.all([readRange(), readOlder()])
-    nextTurn = Math.min(Infinity, ...S.posts.filter((p) => p.at > Date.now() && p.status !== 'posted').map((p) => p.at), ...Range.slots.filter((s) => s.at > Date.now()).map((s) => s.at))
-  } catch (e) {
-    if (S) return sayError(e)
-    console.error(e)
-    byId('app').hidden = false
-    byId('side').hidden = true
-    return put('main', h('div', { class: 'start' }, empty('warn', errorText(e), null, btn(t('common.retry'), load, 'accent'))))
+async function read() {
+  F ??= await call('static')
+  const first = !S, now = await call('state')
+  // Two readings can be under way. The later answer may be the older one.
+  if (first || now.rev >= S.rev) S = now
+  if (first) {
+    for (const k of LOOK) if (S.look?.[k] != null) U[k] = typeof U[k] === 'object' ? { ...U[k], ...S.look[k] } : S.look[k]
+    lookSaved = lookNow()
+    if (atFirst) goPlace(atFirst)
   }
+  dropLostFilter()
+  openTrayForNew()
+  await Promise.all([readRange(), readOlder()])
+  nextTurn = Math.min(Infinity, ...S.posts.filter((p) => p.at > Date.now() && p.status !== 'posted').map((p) => p.at), ...Range.slots.filter((s) => s.at > Date.now()).map((s) => s.at))
+}
+function cannotRead(e) {
+  if (S) return sayError(e)
+  console.error(e)
+  byId('app').hidden = false
+  byId('side').hidden = true
+  put('main', h('div', { class: 'start' }, empty('warn', errorText(e), null, btn(t('common.retry'), load, 'accent'))))
+}
+function drawRead() {
+  followNaming()
   draw()
   refreshOpenPost()
+  // After the common code has put back what is typed, which would undo what a window takes over here.
+  queueMicrotask(() => { for (const box of [...dialogs, ...pops]) box.follow?.() })
 }
 function dropLostFilter() {
   U.filter.channels = U.filter.channels.filter((id) => !id || channelOf(id))
   U.filter.tags = U.filter.tags.filter((id) => !id || tagOf(id))
+  if (Fill.items) Fill.items = Fill.items.filter((x) => channelOf(x.channel))
 }
 /** A draft saved without a date would be nowhere on the calendar, so the panel that holds it opens. */
 function openTrayForNew() {
@@ -63,7 +75,6 @@ function openTrayForNew() {
   seenUndated = new Set(now)
 }
 
-/** True while the screen is drawn again without the person having done anything. */
 let peeking = false
 let shownHour = null
 async function peek() {
@@ -72,7 +83,7 @@ async function peek() {
   try {
     if (drawLater && !flying) draw()
     const r = await call('rev')
-    if (r.rev !== S.rev || r.today !== S.today || Date.now() >= nextTurn) await load()
+    if (r.rev !== S.rev || r.today !== S.today || Date.now() >= nextTurn) await refresh()
     else if (shownHour !== clock().slice(0, 2) && !flying) draw()
     else placeNow()
   } catch (e) { console.warn(e) } finally { peeking = false }
@@ -106,7 +117,7 @@ function draw() {
   drawLater = false
   shownHour = clock().slice(0, 2)
   const app = byId('app'), same = shownKey === screenKey()
-  const focus = holdFocus(app, peeking), sideScroll = holdScroll(byId('side')), mainScroll = holdScroll(byId('main'))
+  const focus = holdFocus(app), sideScroll = holdScroll(byId('side')), mainScroll = holdScroll(byId('main'))
   app.hidden = false
   byId('side').hidden = !S.started
   app.classList.toggle('starting', !S.started)
@@ -116,7 +127,7 @@ function draw() {
   app.classList.toggle('menu-open', U.menu)
   drawColumn()
   const root = h('div', { class: 'area' })
-  put('main', S.sample && h('div', { class: 'banner' }, h('span', {}, t('banner.text')), btn(t('banner.clear'), clearSample, 'small', { id: 'clear-sample' })), root)
+  fill(byId('main'), S.sample && h('div', { class: 'banner' }, h('span', {}, t('banner.text')), btn(t('banner.clear'), clearSample, 'small', { id: 'clear-sample' })), root)
   if (U.area === 'plan') drawPlan(root)
   else drawSchedule(root)
   fitRows()
@@ -200,11 +211,19 @@ function goPlace(at) {
   if (ids.some(postOf)) U.ids = ids
   dropLostFilter()
 }
+/** Whether what a place is about has been read: a widget can name what is newer than the screen. */
+function isRead(at) {
+  const [area, , , open] = at.split('/'), [kind, id] = area.split('-')
+  if (kind === 'channel') return !!channelOf(+id)
+  if (kind === 'view') return S.views.some((v) => v.id === +id)
+  return !open?.startsWith('posts-') || open.slice(6).split('.').every((id) => postOf(+id))
+}
 onPlace(async (at) => {
   if (!S) { atFirst = at; return }
   // What is open over the screen is left first, as with Esc.
   while (pops.length) closePop()
   while (dialogs.length) if (!(await dialogs.at(-1).close())) return markPlace(placeOf())
+  if (!isRead(at)) await read().catch(sayError)
   goPlace(at)
   show({})
   if (U.area === 'plan' && U.plan_tab === 'feeds' && P.feeds) readFeeds()
@@ -231,31 +250,29 @@ function drawStart() {
 const inOrder = (v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, inOrder(v[k])])) : Array.isArray(v) ? [...v].sort() : v
 const sameView = (v) => U.area === 'schedule' && !U.ids && JSON.stringify(inOrder(viewData())) === JSON.stringify(inOrder({ ...viewData(), ...v.data }))
 function drawColumn() {
-  const nav = (area, icon, on) => h('button', { type: 'button', id: `go-${area}`, title: t(`side.${area}`), 'aria-current': on ? 'page' : null, onclick: () => {
+  const nav = (area, icon, on) => h('button', { type: 'button', id: `go-${area}`, 'data-id': `go-${area}`, title: t(`side.${area}`), 'aria-current': on ? 'page' : null, onclick: () => {
     if (area === 'schedule' && U.filter.channels.length === 1) U.filter.channels = []
     goTo(area)
   } }, svg(icon, 17), h('span', { class: 'label' }, t(`side.${area}`)))
   const view = S.views.find(sameView), one = oneChannel()
   put('side',
-    h('button', { class: 'new', type: 'button', id: 'new-post', title: t('side.new_post'), onclick: newPost }, svg('plus', 17), h('span', { class: 'label' }, t('side.new_post'))),
+    h('button', { class: 'new', type: 'button', id: 'new-post', 'data-id': 'new-post', title: t('side.new_post'), onclick: newPost }, svg('plus', 17), h('span', { class: 'label' }, t('side.new_post'))),
     h('nav', { class: 'nav' }, nav('plan', 'bulb', U.area === 'plan'), nav('schedule', 'calendar', U.area === 'schedule' && !view && !one)),
     h('div', { class: 'side-scroll' },
-      S.views.length > 0 && [h('div', { class: 'nav-title' }, t('side.views')), h('nav', { class: 'nav near' }, S.views.map((v) => h('div', { class: 'nav-row' },
+      S.views.length > 0 && [h('div', { class: 'nav-title' }, t('side.views')), h('nav', { class: 'nav near' }, S.views.map((v) => h('div', { class: 'nav-row', 'data-id': `view-${v.id}` },
         h('button', { type: 'button', title: v.name, 'data-view': v.id, 'aria-current': v === view ? 'page' : null, onclick: () => show({ area: 'schedule', ids: null, menu: false, ...structuredClone(v.data) }) }, svg('bookmark'), h('span', { class: 'who cut' }, v.name)),
         icoBtn('dots', t('common.actions', { name: v.name }), (e) => viewMenu(e.currentTarget, v), { class: 'small', size: 15 }))))],
       h('div', { class: 'nav-title' }, t('side.channels')),
       h('nav', { class: 'nav near' }, S.channels.map((c) => channelRow(c, c === one)),
-        h('button', { type: 'button', class: 'faint', id: 'add-channel', title: t('side.add_channel'), onclick: () => editChannel(null) }, svg('plus'), h('span', { class: 'label' }, t('side.add_channel'))))),
+        h('button', { type: 'button', class: 'faint', id: 'add-channel', 'data-id': 'add-channel', title: t('side.add_channel'), onclick: () => editChannel(null) }, svg('plus'), h('span', { class: 'label' }, t('side.add_channel'))))),
     h('div', { class: 'side-foot' },
       btn(h('span', { class: 'label' }, t('side.settings')), openScreenSettings, 'quiet', { icon: 'settings', id: 'settings', title: t('side.settings') }),
       h('span', { class: 'gap label' }),
       icoBtn(U.folded ? 'unfold' : 'fold', t(U.folded ? 'side.unfold' : 'side.fold'), () => { U.folded = !U.folded; draw() }, { class: 'hide-narrow', id: 'fold' })))
 }
-const goalLine = (c) => t('side.goal_desc', { done: c.week.posted, left: c.week.scheduled })
-const goalBar = (c) => h('i', { class: `goal${c.week.posted >= c.goal ? ' done' : ''}` }, h('i', { style: `width:${Math.min(100, c.week.posted / c.goal * 100)}%` }))
 function channelRow(c, on) {
   const about = [serviceName(c.service), c.name, c.paused && t('channel.paused_mark'), c.goal > 0 && `${t('side.goal', { done: c.week.posted, goal: c.goal })} (${goalLine(c)})`, t('side.upcoming', { n: c.upcoming })].filter(Boolean).join(' · ')
-  const row = h('div', { class: 'nav-row', 'data-row': c.id },
+  const row = h('div', { class: 'nav-row', 'data-row': c.id, 'data-id': `channel-${c.id}` },
     h('button', { type: 'button', 'data-channel': c.id, title: about, 'aria-label': about, 'aria-current': on ? 'page' : null, onclick: () => openChannel(c.id) },
       serviceIcon(c.service, 24, { off: c.paused, label: serviceName(c.service) }),
       h('span', { class: 'who' }, h('span', { class: 'cut own-line' }, c.name), c.goal > 0 && goalBar(c)),
@@ -301,35 +318,21 @@ addEventListener('keydown', (e) => {
 })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
 function takeFiles(items) {
   if (Csv.box) return dropCsv(items)
-  if (dialogs.length && typeof dropFiles === 'function') return dropFiles(items)
+  if (dialogs.length) dropFiles(items)
 }
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files' && S && m.items?.length) takeFiles(m.items)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
-})
 for (const kind of ['dragover', 'drop']) addEventListener(kind, (e) => e.preventDefault())
-post({ kind: 'ready' })
+start({
+  init(m) { U.active = m.active !== false; zoneNames.clear(); placeFrom(m); load() },
+  async reload() {
+    if (!S) return load()
+    await read()
+    // New items of a feed are no change `rev` counts.
+    P.rev = 0
+    return drawRead
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { if (S && m.items?.length) takeFiles(m.items) },
+})

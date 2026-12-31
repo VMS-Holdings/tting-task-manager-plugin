@@ -1,4 +1,4 @@
-use crate::app::App;
+use crate::app::{App, METHODS};
 use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::rules::{self, back_matches, front_key, front_matches, move_box, parts, percent};
@@ -40,7 +40,7 @@ fn place(app: &Arc<App>, card: i64) -> (i64, String) {
 }
 
 fn on(app: &Arc<App>, date: &str) {
-    call(app, "clock.set", json!({ "date": date }));
+    app.set_today(date);
 }
 
 fn one_answer(app: &Arc<App>, card: i64, verdict: &str) -> i64 {
@@ -502,7 +502,7 @@ fn does_not_start_what_needs_the_model_outside_the_app() {
     let app = App::test("en", T);
     let server = Server(app.clone());
     server.call("flashcards_make", &json!({ "text": "a\t1", "split": true }));
-    assert_eq!(server.call("flashcards_make", &json!({ "text": "b", "replace": true }))["isError"], true);
+    assert_eq!(server.call("flashcards_make", &json!({ "text": "b" }))["isError"], true);
     let m = call(&app, "make.state", json!({}));
     assert_eq!((&m["state"], &m["rows"][0]["front"]), (&json!("done"), &json!("a")));
 }
@@ -559,6 +559,53 @@ fn offers_everything_but_cards_outside_the_app() {
     assert_eq!(call(&app, "state", json!({}))["cards"], 13);
     assert_eq!(server.call("flashcards_samples", &json!({ "action": "remove" }))["isError"], true);
     assert_eq!(server.call("flashcards_nothing", &json!({}))["isError"], true);
+}
+
+#[test]
+fn every_part_of_the_screen_is_declared() {
+    let (left_out, data) = (tools::left_out(), tools::data());
+    let all = tools::list(false);
+    let covered: Vec<&str> = all.iter().flat_map(|t| t["covers"].as_array().unwrap()).filter_map(Value::as_str).collect();
+    for m in METHODS {
+        assert_ne!(covered.contains(m), left_out[m].is_string(), "{m} is either covered or left out");
+    }
+    assert!(covered.iter().chain(&tools::asking()).all(|m| METHODS.contains(m)));
+    assert_eq!(tools::asking(), ["make.discard", "decks.delete", "cards.delete", "sample.clear"]);
+    let c = App::test("en", T).db().unwrap();
+    let tables = crate::db::all(&c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    assert!(!tables.is_empty() && tables.iter().all(|t| data[t]["reads"][0].is_string() && data[t]["changes"][0].is_string()));
+}
+
+#[test]
+fn sets_for_an_assistant_what_the_screen_sets() {
+    let app = App::test("en", T);
+    let (d, _) = deck(&app, "word", &[("a", "x")]);
+    tool(&app, "flashcards_make", json!({ "text": "a\t1\nb\t2", "split": true }));
+    let p = tool(&app, "edit_flashcard_proposals", json!({ "action": "set_deck", "deck_id": d }));
+    assert_eq!((&p["deck_id"], &p["proposals"][0]["duplicate"]), (&json!(d), &json!(true)));
+    let p = tool(&app, "edit_flashcard_proposals", json!({ "action": "choose_all", "chosen": false }));
+    assert_eq!(p["proposals"][1]["chosen"], false);
+    assert_eq!(tool(&app, "flashcards_proposals", json!({}))["box"]["text"], "a\t1\nb\t2");
+    tool(&app, "flashcards_study", json!({ "action": "set_options", "direction": "reverse", "method": "flip" }));
+    assert_eq!(tool(&app, "flashcards_today", json!({}))["screen_starts_with"], json!({ "direction": "reverse", "method": "flip" }));
+    tool(&app, "flashcards_study", json!({ "action": "start" }));
+    tool(&app, "flashcards_study", json!({ "action": "end" }));
+    assert_eq!(tool(&app, "flashcards_today", json!({}))["open_round"], Value::Null);
+}
+
+#[test]
+fn drops_only_the_proposals_the_card_showed() {
+    let app = App::test("en", T);
+    let args = json!({ "action": "discard" });
+    tool(&app, "flashcards_make", json!({ "text": "a\t1\nb\t2", "split": true }));
+    assert!(tools::call(&app, "edit_flashcard_proposals", &args, None, false).unwrap_err().1.contains("approval"));
+    let card = tools::card_for(&app, "edit_flashcard_proposals", &args, "ko").unwrap();
+    assert_eq!((&card["title"], &card["rows"][0]["value"]), (&json!("제안 버리기"), &json!("a\nb")));
+    call(&app, "make.update", json!({ "id": 1, "back": "mine" }));
+    assert!(tools::call(&app, "edit_flashcard_proposals", &args, Some(&card["stamp"]), false).is_err());
+    let card = tools::card_for(&app, "edit_flashcard_proposals", &args, "ko").unwrap();
+    tools::call(&app, "edit_flashcard_proposals", &args, Some(&card["stamp"]), false).unwrap();
+    assert_eq!(call(&app, "make.state", json!({}))["rows"], json!([]));
 }
 
 #[test]

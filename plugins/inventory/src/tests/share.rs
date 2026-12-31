@@ -11,8 +11,12 @@ fn attrs(app: &App) -> (String, String) {
     (add("색상"), add("사이즈"))
 }
 
+fn own(app: &App, args: Value) -> Value {
+    call(app, "inventory_own_items", args)["result"].take()
+}
+
 fn give(app: &App, args: Value) -> (i64, Vec<(String, String)>) {
-    let got = call(app, "share.items", args);
+    let got = own(app, args);
     let one = |i: &Value| (i["name"].as_str().unwrap().to_string(), i["detail"].as_str().unwrap().to_string());
     (got["total"].as_i64().unwrap(), got["items"].as_array().unwrap().iter().map(one).collect())
 }
@@ -20,7 +24,7 @@ fn give(app: &App, args: Value) -> (i64, Vec<(String, String)>) {
 #[test]
 fn gives_items_by_name_sku_or_barcode_only() {
     let app = App::test("ko");
-    assert_eq!(call(&app, "share.items", json!({})), json!({ "total": 0, "items": [] }));
+    assert_eq!(own(&app, json!({})), json!({ "total": 0, "items": [] }));
     let (color, _) = attrs(&app);
     let id = goods(&app, "나무 의자", json!({ "sku": "CH-1", "barcode": "88001", "buy": 7700, "safety": 3, "initial": 0.7, "values": { color: "검정" } }));
     let desk = goods(&app, "가죽 책상", json!({ "sku": "DK-1" }));
@@ -28,16 +32,16 @@ fn gives_items_by_name_sku_or_barcode_only() {
     call(&app, "tx.save", over);
     let rev = call(&app, "rev", json!({}));
     assert_eq!(
-        call(&app, "share.items", json!({})),
+        own(&app, json!({})),
         json!({ "total": 2, "items": [{ "id": desk, "name": "가죽 책상", "detail": "", "sku": "DK-1", "stock": -2 }, { "id": id, "name": "나무 의자", "detail": "", "sku": "CH-1", "stock": 0.7 }] })
     );
     for q in ["의자 나무", "ch-1", "8800", " 의자  CH "] {
-        assert_eq!(give(&app, json!({ "q": q })).0, 1, "{q}");
+        assert_eq!(give(&app, json!({ "text": q })).0, 1, "{q}");
     }
     for q in ["7700", "검정", "의자 DK"] {
-        assert_eq!(give(&app, json!({ "q": q })), (0, vec![]), "{q}");
+        assert_eq!(give(&app, json!({ "text": q })), (0, vec![]), "{q}");
     }
-    assert_eq!(give(&app, json!({ "q": format!("의자{}검정", " ".repeat(120)) })).0, 1);
+    assert_eq!(give(&app, json!({ "text": format!("의자{}검정", " ".repeat(120)) })).0, 1);
     assert_eq!(call(&app, "rev", json!({})), rev);
 }
 
@@ -47,10 +51,14 @@ fn gives_as_many_as_asked_within_bounds() {
     for n in 0..53 {
         goods(&app, &format!("품목 {n:02}"), json!({}));
     }
-    for (limit, most) in [(json!(null), 20), (json!(0), 1), (json!(-5), 1), (json!(1), 1), (json!(50), 50), (json!(51), 50), (json!("many"), 20)] {
+    for (limit, most) in [(json!(null), 20), (json!(1), 1), (json!(50), 50)] {
         let (total, items) = give(&app, json!({ "limit": limit }));
         assert_eq!((total, items.len(), items[0].0.as_str()), (53, most, "품목 00"), "{limit}");
     }
+    for limit in [json!(0), json!(51)] {
+        assert_eq!(wrong(&app, "inventory_own_items", json!({ "limit": limit })), "`limit` must be from 1 to 50");
+    }
+    assert_eq!(wrong(&app, "inventory_own_items", json!({ "limit": "20" })), "`limit` must be a whole number");
 }
 
 #[test]
@@ -86,13 +94,13 @@ fn cards_tell_items_of_one_name_apart() {
     let bare = goods(&app, "모자", json!({ "sku": "H-1" }));
     let value = |name: &str, args: Value, row: usize| tools::card(&app, name, &args, "ko").unwrap()["rows"][row]["value"].clone();
     let delete = json!({ "action": "delete", "items": [small, twin, bare] });
-    assert_eq!(value("inventory_items", delete.clone(), 1), "긴팔 티셔츠 (옐로우 / S)\n긴팔 티셔츠 (옐로우 / M, T-3)\n모자 (H-1)");
-    assert_eq!(value("inventory_items", delete, 2), "긴팔 티셔츠 (옐로우 / S) 5\n긴팔 티셔츠 (옐로우 / M, T-3) 5\n모자 (H-1) 0");
-    let many = value("inventory_items", json!({ "action": "edit_many", "items": [small, bare], "set": { "buy": 10 } }), 1);
+    assert_eq!(value("inventory_edit_items", delete.clone(), 1), "긴팔 티셔츠 (옐로우 / S)\n긴팔 티셔츠 (옐로우 / M, T-3)\n모자 (H-1)");
+    assert_eq!(value("inventory_edit_items", delete, 2), "긴팔 티셔츠 (옐로우 / S) 5\n긴팔 티셔츠 (옐로우 / M, T-3) 5\n모자 (H-1) 0");
+    let many = value("inventory_edit_items", json!({ "action": "edit_many", "items": [small, bare], "set": { "buy": 10 } }), 1);
     assert!(many.as_str().unwrap().starts_with("긴팔 티셔츠 (옐로우 / S) · 구매가: 0 → 10"), "{many}");
     assert_eq!(value("inventory_record", json!({ "action": "out_over", "lines": [{ "item": small, "quantity": 7 }] }), 0), "긴팔 티셔츠 (옐로우 / S) 5 → -2");
     let tx = record(&app, "in", twin, json!(3));
-    assert_eq!(value("inventory_fix", json!({ "action": "delete", "id": tx }), 1), "긴팔 티셔츠 (옐로우 / M, T-3) 8 → 5");
+    assert_eq!(value("inventory_record", json!({ "action": "delete", "id": tx }), 1), "긴팔 티셔츠 (옐로우 / M, T-3) 8 → 5");
 }
 
 #[test]
@@ -120,7 +128,7 @@ fn day_ago(days: i64) -> String {
 }
 
 fn on(app: &App, days: i64) -> Value {
-    call(app, "share.stock", json!({ "day": day_ago(days) }))
+    call(app, "inventory_on_day", json!({ "day": day_ago(days) }))["result"].take()
 }
 
 fn told(got: &Value) -> Vec<(&str, &Value, &Value, &Value)> {
@@ -137,7 +145,7 @@ fn gives_quantities_and_amounts_without_the_rest() {
     let one = |id: i64, name: &str, sku: &str, stock: Value, price: Value, amount: Value| json!({ "id": id, "name": name, "detail": "", "sku": sku, "stock": stock, "price": price, "amount": amount });
     let all = json!([one(desk, "가죽 책상", "DK-1", json!(-2), json!(100), json!(-200)), one(id, "나무 의자", "CH-1", json!(0.7), json!(7700.5), json!(5390.35)), one(desk + 1, "연필", "P-1", json!(3), json!(null), json!(null))]);
     assert_eq!(on(&app, 0), json!({ "day": day_ago(0), "currency": null, "items": all, "unknown": 0 }));
-    assert_eq!(wrong(&app, "share.stock", json!({})), "bad.date");
+    assert_eq!(wrong(&app, "inventory_on_day", json!({ "day": "2026-13-01" })), "`day` must be a day as YYYY-MM-DD");
 }
 
 #[test]
@@ -191,22 +199,23 @@ fn keeps_the_sample_out_of_the_stock() {
 }
 
 #[test]
-fn gives_the_same_through_the_tools() {
+fn names_what_it_gives_and_nothing_older() {
     let app = App::test("ko");
     let id = goods(&app, "나무 의자", json!({ "sku": "CH-1", "buy": 7700, "initial": 3 }));
     goods(&app, "연필", json!({ "sku": "P-1", "initial": 3 }));
     let given = App::test("en").handle("activate", &json!({ "host": { "data_dir": App::test("en").env().data } })).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!("../../plugin.json")).unwrap();
+    assert_eq!(manifest["provides"].as_array().unwrap().iter().map(|p| p["method"].as_str().unwrap()).collect::<Vec<_>>(), tools::GIVES);
     for name in tools::GIVES {
         assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
         let t = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(t["annotations"]["readOnlyHint"], true, "{name}");
     }
+    for old in ["share.items", "share.stock"] {
+        assert!(wrong(&app, old, json!({})).contains("not found"));
+    }
     let found = call(&app, "inventory_own_items", json!({ "text": "의자" }));
-    assert_eq!(found["result"], call(&app, "share.items", json!({ "q": "의자" })));
     assert_eq!((&found["result"]["items"][0]["id"], &found["summary"]), (&json!(id), &json!("1 items.")));
-    assert_eq!(call(&app, "inventory_on_day", json!({ "day": day_ago(0) }))["result"], on(&app, 0));
-    assert_eq!(wrong(&app, "inventory_on_day", json!({})), "`day` must be a day as YYYY-MM-DD");
-    assert_eq!(wrong(&app, "inventory_own_items", json!({ "q": "의자" })), "`inventory_own_items` takes `text`, `limit`, not `q`");
-    let schema = |name: &str| given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap()["inputSchema"].clone();
-    assert_eq!((&schema("inventory_on_day")["required"], &schema("inventory_own_items")["properties"]["limit"]["maximum"]), (&json!(["day"]), &json!(50)));
+    assert_eq!(wrong(&app, "inventory_on_day", json!({})), "`inventory_on_day` needs `day`");
+    assert_eq!(wrong(&app, "inventory_own_items", json!({ "q": "의자" })), "`inventory_own_items` does not take `q`. It takes: `limit`, `text`");
 }

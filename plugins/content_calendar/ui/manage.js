@@ -32,7 +32,7 @@ const MONDAY = '2026-01-05'
 const noTimes = () => Array.from({ length: 7 }, () => ({ on: true, times: [] }))
 const timesIn = (schedule) => schedule.reduce((n, d) => n + (d.on ? d.times.length : 0), 0)
 function editChannel(id, serviceId) {
-  const old = id == null ? null : channelOf(id)
+  let old = id == null ? null : channelOf(id)
   if (id != null && !old) return sayError('error.gone')
   const c = old ? structuredClone(old) : { service: serviceId ?? null, name: '', tz: S.tz, schedule: noTimes(), goal: 0 }
   let first = JSON.stringify(c)
@@ -53,6 +53,20 @@ function editChannel(id, serviceId) {
       await load()
       old ? sayUndo(t('common.saved'), r.undo) : say(t('common.saved'))
     } catch (e) { why = errorText(e); box.redraw() } finally { busy = false }
+  }
+  /** Changed elsewhere: what was not touched here follows, and what both changed is told. */
+  const follow = () => {
+    const now = old && channelOf(old.id), was = JSON.parse(first)
+    if (!old || busy || now?.rev === old.rev) return
+    if (!now) { why = t('error.gone'); return box.redraw() }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), parts = ['name', 'tz', 'schedule', 'goal']
+    const both = parts.some((k) => !same(c[k], was[k]) && !same(now[k], was[k]) && !same(c[k], now[k]))
+    for (const k of parts) if (same(c[k], was[k])) c[k] = structuredClone(now[k])
+    first = JSON.stringify({ ...c, ...Object.fromEntries(parts.map((k) => [k, now[k]])) })
+    old = now
+    own = c.goal > 0 && ![1, 3, 5].includes(c.goal)
+    why = both ? t('channel.changed') : null
+    box.redraw()
   }
   const pickService = () => ({
     head: [h('h2', {}, t('channel.new')), h('span', { class: 'gap' }), closeX(box)],
@@ -84,7 +98,7 @@ function editChannel(id, serviceId) {
           h('div', { class: 'labelled' }, h('span', {}, t('channel.zone')), h('button', { type: 'button', class: 'field zone-field', id: 'channel-zone', 'aria-label': `${t('channel.zone')}: ${zoneCity(c.tz)}`, onclick: (e) => openZones(e.currentTarget, c.tz, (z) => change(() => { c.tz = z })) }, h('span', { class: 'cut gap' }, zoneCity(c.tz)), h('span', { class: 'hint' }, zoneAbout(c.tz).off), svg('down', 13)))),
         h('div', { class: 'labelled', role: 'group', 'aria-label': t('channel.goal') }, h('span', {}, t('channel.goal')), h('div', { class: 'flow wrap' },
           seg(own ? 'own' : c.goal, goals, (v) => change(() => { own = v === 'own'; c.goal = own ? c.goal || 2 : v })),
-          own && h('input', { type: 'number', class: 'field few', id: 'goal-own', min: 1, max: 21, value: c.goal, 'aria-label': t('channel.goal'), onchange: (e) => change(() => { c.goal = Math.min(21, Math.max(1, Math.round(+e.target.value) || 1)) }) }),
+          own && h('input', { type: 'number', class: 'field few', id: 'goal-own', min: 1, max: 21, value: c.goal, 'aria-label': t('channel.goal'), oninput: (e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 21) c.goal = n }, onchange: (e) => change(() => { c.goal = Math.min(21, Math.max(1, Math.round(+e.target.value) || 1)) }) }),
           c.goal > have && have > 0 && [h('span', { class: 'hint' }, t('channel.fit_desc')), btn(t('channel.fit', { n: c.goal - have }), () => tips(c.goal - have), 'small', { icon: 'plus' })])),
         h('div', { class: 'labelled', role: 'group', 'aria-label': t('channel.schedule') },
           h('div', { class: 'flow wrap' }, h('b', {}, t('channel.schedule')), h('span', { class: 'gap' }),
@@ -98,6 +112,7 @@ function editChannel(id, serviceId) {
   }
   let box = { redraw() {}, close() {} }
   box = dialog((b) => { box = b; return c.service ? form() : pickService() }, { width: 600, label: t(old ? 'channel.edit' : 'channel.new'), leave: () => JSON.stringify(c) === first || !c.service || confirmAsk(t('compose.leave_title'), '', t('compose.leave'), true) })
+  box.follow = follow
 }
 function channelMenu(anchor, c) {
   const at = S.channels.findIndex((o) => o.id === c.id)
@@ -190,7 +205,7 @@ function pickRowChannels(anchor, r, done) {
   const paint = () => fill(box.el,
     h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(!r.channels.length), onclick: () => set([]) }, svg('grid', 16), h('span', { class: 'gap' }, t('csv.same_as_all')), !r.channels.length && svg('check', 15)),
     h('hr'),
-    S.channels.map((c) => checkRow(r.channels.includes(c.id), () => set(flip(r.channels, c.id)), serviceIcon(c.service, 18), h('span', { class: 'cut' }, c.name))))
+    S.channels.map((c) => checkRow(c.id, r.channels.includes(c.id), () => set(flip(r.channels, c.id)), serviceIcon(c.service, 18), h('span', { class: 'cut' }, c.name))))
   paint()
   box.place()
   box.onclose = () => document.querySelector(`.csv [data-row="${at}"]`)?.focus({ preventScroll: true })
@@ -228,7 +243,7 @@ function drawCsv(box) {
     const seen = (...keys) => { r.check = r.check.filter((k) => !keys.includes(k)); if (keys.includes('time')) r.unread = false }
     const told = (k) => r.check.includes(k) && !(r.unread && ['date', 'time'].includes(k)) && h('p', { class: 'odd-why' }, t(`csv.why_${r.why[k] ?? k}`, { said: r.said?.channel ?? '' }))
     const label = (k) => `${i + 1}. ${t(k)}`
-    return h('tr', { class: r.use ? '' : 'off' },
+    return h('tr', { class: r.use ? '' : 'off', 'data-id': `row-${i}` },
       h('td', {}, h('input', { type: 'checkbox', checked: r.use, 'aria-label': t('csv.include', { n: i + 1 }), onchange: () => { r.use = !r.use; redraw() } })),
       h('td', { class: 'csv-text' }, h('textarea', { class: `field${odd('text')}`, rows: 2, 'aria-label': label('csv.col_text'), onchange: (e) => { r.text = e.target.value; seen('text'); redraw() } }, r.text), told('text')),
       h('td', { class: 'csv-when' }, h('input', { type: 'date', class: `field${odd('date')}`, value: r.date ?? '', 'aria-label': label('csv.date'), onchange: (e) => { r.date = e.target.value || null; if (r.date && !r.time) r.time = '12:00'; seen('date', 'time'); redraw() } }),
@@ -258,7 +273,7 @@ function openScreenSettings() {
   byId('app').classList.remove('menu-open')
   const set = async (change, box) => { await run(() => call('settings.set', change)); box.redraw() }
   const row = (title, about, control) => h('div', { class: 'set-row' }, h('div', { class: 'gap' }, h('b', {}, title), about && h('p', { class: 'hint' }, about)), control)
-  dialog((box) => ({
+  const box = dialog((box) => ({
     head: [h('h2', {}, t('screen.title')), h('span', { class: 'gap' }), closeX(box)],
     body: [
       row(t('screen.zone'), t('screen.zone_desc'), h('button', { type: 'button', class: 'field zone-field', id: 'screen-zone', 'aria-label': `${t('screen.zone')}: ${zoneCity(S.tz)}`, onclick: (e) => openZones(e.currentTarget, S.tz, (tz) => set({ tz }, box)) }, h('span', { class: 'cut gap' }, zoneCity(S.tz)), h('span', { class: 'hint' }, zoneAbout(S.tz).off), svg('down', 13))),
@@ -268,6 +283,7 @@ function openScreenSettings() {
       row(t('screen.keys'), null, btn(t('keys.help'), openKeys, 'small', { icon: 'keyboard' })),
     ],
   }), { width: 520, label: t('screen.title') })
+  box.follow = box.redraw
 }
 
 // ---------- keys ----------

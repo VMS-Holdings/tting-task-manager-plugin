@@ -1,5 +1,7 @@
 //! Quotes and invoices for a person who works alone, and the money still to come in.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod ask;
 mod bank;
@@ -23,6 +25,7 @@ mod sample;
 mod scan;
 mod save;
 mod settings;
+mod shape;
 mod sheet;
 #[cfg(test)]
 mod tests;

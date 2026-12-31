@@ -72,7 +72,8 @@ async function openRead() {
 const careState = { rows: null, day: '', busy: false }
 /** Fills `box` with up to three things to look after; `slim` is the version over the list of invoices. */
 async function drawCare(box, slim = false) {
-  const show = () => { if (box.isConnected || !box.childNodes.length) careRows(box, slim) }
+  const paint = () => careRows(box, slim)
+  const show = () => { if (box.contains(document.activeElement)) drawAround(paint); else if (box.isConnected || !box.childNodes.length) paint() }
   careState.rows ??= []
   show()
   try { careState.rows = (await call('care.list')).rows } catch (e) { return console.error(e) }
@@ -102,7 +103,7 @@ function careRows(box, slim) {
     try { await call('care.hide', { key: r.key }) } catch (e) { sayError(e) }
   }
   const again = h('button', { class: 'icon', type: 'button', 'aria-label': t('home.care_again'), title: t('home.care_again'), disabled: busy, onclick: () => think({ force: true }, redraw) }, busy ? spin() : svg('refresh', 15))
-  const line = (r, i) => h('div', { class: 'row' }, h('span', { class: 'n' }, i + 1),
+  const line = (r, i) => h('div', { class: 'row', 'data-id': `care-${r.key}` }, h('span', { class: 'n' }, i + 1),
     h('button', { class: 'link who', type: 'button', onclick: () => (r.doc_id ? go({ at: 'list', kind: String(r.key).startsWith('quote') ? 'quote' : 'invoice', id: r.doc_id }) : open(r)) }, h('span', { class: 'cut' }, r.title)),
     r.amount && h('span', { class: 'num sum' }, money(r.amount, r.currency)), h('span', { class: 'why', title: r.why }, h('span', { class: 'cut' }, r.why)),
     btn(t(r.act === 'remind' ? 'home.care_remind' : 'act.open'), () => open(r), 'sm'),
@@ -128,9 +129,9 @@ function receivable(a, pick) {
     h('div', { class: 'ages num' + (Object.values(a.buckets).some((v) => num(v, a.currency).length > 13) ? ' tight' : '') }, BUCKETS.map((b, i) => h('div', {}, h('button', { type: 'button', class: Number(a.buckets[b]) ? '' : 'zero', 'data-bucket': b, onclick: () => open(b) },
       h('small', { class: 'st ' + (i ? 'late' : 'blue') }, i === 0 ? t('bucket.current') : i === 1 ? t('bucket.late') : ''), h('b', {}, num(a.buckets[b], a.currency)), h('em', {}, bucketDays(b)))))))
 }
-/** Five documents; `due` shows the day each is due instead of the day it was written. */
-const miniList = (title, rows, none, due = false) => h('section', { class: 'box' }, h('header', {}, h('h3', {}, title)),
-  rows.length ? rows.map((r) => h('button', { class: 'mini num', type: 'button', onclick: () => go({ at: 'list', kind: r.kind, id: r.id }) },
+/** Five documents, each named after the list in `of`; `due` shows the day each is due instead of the day it was written. */
+const miniList = (of, title, rows, none, due = false) => h('section', { class: 'box' }, h('header', {}, h('h3', {}, title)),
+  rows.length ? rows.map((r) => h('button', { class: 'mini num', type: 'button', 'data-id': `${of}-${r.id}`, onclick: () => go({ at: 'list', kind: r.kind, id: r.id }) },
     h('b', { class: 'cut' }, r.contact), h('span', {}, money(r.kind === 'invoice' && r.balance && !['paid', 'written_off'].includes(r.state) ? r.balance : r.total, r.currency)), h('small', { class: 'pair' }, h('span', { class: 'cut' }, r.number), h('span', {}, due ? t('pay.due', { date: dayShort(r.due) }) : dayShort(r.date))), stateTag(r))) : h('p', { class: 'none' }, none))
 
 // ---------- the empty screen ----------
@@ -169,21 +170,29 @@ screens.home = async (route, root) => {
   body.append(page)
   root.append(body)
   let currency = null, turn = 0
-  const draw = async () => {
+  /** Reads the figures of `now` and gives what draws them; null when they were asked for again meanwhile. */
+  const read = async (now = S) => {
     const mine = ++turn
+    const got = now.empty ? null : await call('home', currency ? { currency } : {})
+    return () => { if (mine === turn) paint(got) }
+  }
+  const top = () => {
     banner.replaceChildren(...(S.sample ? [h('div', { class: 'sample' }, h('span', {}, t('sample.on')), h('span', { class: 'gap' }), btn(t('sample.clear'), clearSample, 'bare sm', { id: 'sample-clear' }))] : []))
     ASK.draw()
-    if (S.empty) return rest.replaceChildren(welcome())
-    if (!rest.childNodes.length || rest.querySelector('.first')) rest.replaceChildren(h('section', { class: 'box' }, grayLines(6)))
-    try {
-      const got = await call('home', currency ? { currency } : {})
-      if (mine !== turn) return
-      rest.replaceChildren(receivable(got.aging, (c) => { currency = c; draw() }), care,
-        h('div', { class: 'two' }, miniList(t('home.recent'), got.recent, t('home.recent_none')), miniList(t('home.soon'), got.soon, t('home.soon_none'), true)))
-      drawCare(care)
-    } catch (e) { if (mine === turn) rest.replaceChildren(h('section', { class: 'box' }, failed(e, draw))) }
   }
-  root.refresh = draw
+  const paint = (got) => {
+    top()
+    if (!got) return rest.replaceChildren(welcome())
+    rest.replaceChildren(receivable(got.aging, (c) => { currency = c; draw() }), care,
+      h('div', { class: 'two' }, miniList('recent', t('home.recent'), got.recent, t('home.recent_none')), miniList('soon', t('home.soon'), got.soon, t('home.soon_none'), true)))
+    drawCare(care)
+  }
+  const draw = async () => {
+    top()
+    if (!S.empty && !rest.childNodes.length) rest.replaceChildren(h('section', { class: 'box' }, grayLines(6)))
+    try { (await read())() } catch (e) { rest.replaceChildren(h('section', { class: 'box' }, failed(e, draw))) }
+  }
+  root.refresh = read
   root.ask = () => byId('ask').focus()
   if (route.ask) root.ask()
   await draw()

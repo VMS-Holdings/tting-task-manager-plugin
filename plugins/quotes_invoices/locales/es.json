@@ -298,6 +298,7 @@
     "edit_sent": "Editar un documento ya enviado",
     "save_settings": "Cambiar los ajustes",
     "record_payments": "Registrar cobros",
+    "edit_payment": "Cambiar un cobro",
     "remove": "Eliminar para siempre",
     "void": "Anular una factura",
     "write_off": "Dar un importe por incobrable",
@@ -330,6 +331,10 @@
     "set_numbers": "Numeración",
     "set_defaults": "Valores para documentos nuevos",
     "set_notify": "Avisos",
+    "set_methods": "Formas de cobro",
+    "set_mail": "Servicio de correo",
+    "set_ask_draft_payment": "Preguntar si marco el borrador como enviado al registrar un cobro",
+    "set_simple": "Vista sencilla",
     "kind_document": "Presupuestos y facturas",
     "kind_payment": "Cobros",
     "kind_contact": "Clientes",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, one {# día} many {# días} other {# días}}",
     "unfold": "Ver tramos de {name}",
     "unpick": "Quitar {name}"
+  },
+  "widget": {
+    "empty": "Escribe tu primer presupuesto o factura y aquí verás lo que tienes por cobrar.",
+    "calm": "Hoy no hay nada pendiente de atender."
   }
 }

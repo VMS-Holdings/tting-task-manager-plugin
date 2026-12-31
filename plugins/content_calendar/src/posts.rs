@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashSet};
 
-const NOTE_MOST: usize = 2000;
+pub const NOTE_MOST: usize = 2000;
 
 /// A given day and time. No time is noon, or the next full hour when noon has passed today.
 pub fn read_at(cx: &Cx, date: &Value, time: &Value) -> Out<Option<i64>> {

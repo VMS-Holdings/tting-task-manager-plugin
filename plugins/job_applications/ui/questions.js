@@ -16,7 +16,7 @@ function questionForm(cardId, { many = false, done, cancel, ongone }) {
     drawFound()
   }
   function drawFound() {
-    put(found, rows.map((q, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, q.text, h('span', { class: 'hint' }, limitText(q))), icoBtn('x', t('common.remove'), () => { rows.splice(n, 1); drawFound() }))),
+    into(found, rows.map((q, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, q.text, h('span', { class: 'hint' }, limitText(q))), icoBtn('x', t('common.remove'), () => { rows.splice(n, 1); drawFound() }))),
       !rows.length && text.value.trim() && h('p', { class: 'hint' }, t('panel.none_found')))
     go.textContent = t('panel.found', { n: rows.length })
     go.hidden = !rows.length
@@ -31,7 +31,7 @@ function questionForm(cardId, { many = false, done, cancel, ongone }) {
   }
   text.addEventListener('input', () => { text.removeAttribute('aria-invalid'); grow(text); if (many) { clearTimeout(timer); timer = setTimeout(find, 300) } })
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); cancel() } })
-  put(root, text, many ? found : limit.el, h('div', { class: 'acts' }, go, btn(t('common.cancel'), cancel, 'small quiet')))
+  into(root, text, many ? found : limit.el, h('div', { class: 'acts' }, go, btn(t('common.cancel'), cancel, 'small quiet')))
   if (many) go.hidden = true
   root.mine = { written: () => !!text.value.trim(), text: () => text.value, give: () => ({ questions: many ? rows : [{ text: text.value.trim(), ...limit.read() }] }) }
   return root

@@ -10,12 +10,13 @@ description: Keep the user's subscriptions and other recurring payments - add th
 - **Money spent once** does not belong here. Do not add it.
 - **Already there**: `add` leaves out a subscription with the same name and currency and says so. Use `allow_duplicate` only when the user says it is another one.
 - **"How much do I spend on subscriptions?"**: call `subscriptions_overview` and use only its numbers. Start with the month and the year, then what is due next. When subscriptions are left out because there is no exchange rate, say so.
-- **Correcting or removing**: find it with `subscriptions_list` first, then use its id with `update` or `delete`.
+- **Correcting or removing**: find it with `subscriptions_list` first, then use its id with `update` or `delete` of `subscriptions_edit`.
 - **How much they use it** (`usage`): write it down only when the user said it. Never guess it.
 - **"What could I cancel?"**: use the facts and overlaps in `subscriptions_overview`. Show what a year would save and let the user decide.
-- **Deciding**: use `decide` with `to_cancel` only when the user says they will cancel, and with `cancelled` only when they say they did. Always add that this changes only the list here: the user has to cancel at the service itself. For something they canceled, use `cancelled` and not `delete`, so the money saved stays.
-- **Exchange rates and cancellation addresses**: never make them up. Use `set_rate` and `url` only with what the user gave you, and ask when it is missing.
+- **Deciding**: use `decide` of `subscriptions_edit` with `to_cancel` only when the user says they will cancel, and with `cancelled` only when they say they did. Always add that this changes only the list here: the user has to cancel at the service itself. For something they canceled, use `cancelled` and not `delete`, so the money saved stays. When they say which day they canceled, give it as `cancelled_on`.
+- **Exchange rates and cancellation addresses**: never make them up. `subscriptions_rates` shows which rate is missing. Use `subscriptions_edit_rate` and `url` only with what the user gave you, and ask when it is missing.
+- **Another main currency**: `subscriptions_settings` with `set_currency`. It removes the exchange rates, so ask for the new ones afterwards.
 
-When made-up sample subscriptions are mixed into the numbers, say so in the answer, and offer to remove them with `clear_sample`.
+When made-up sample subscriptions are mixed into the numbers, say so in the answer, and offer to remove them with `clear` of `subscriptions_sample`.
 
-`delete`, `clear_sample` and `set_currency` show a card to the user. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
+`delete`, `clear` and `set_currency` show a card to the user. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.

@@ -95,11 +95,12 @@ struct Put {
     there: String,
     /// It should not be sold yet, but buyers may be able to order it.
     selling: bool,
+    left_tags: Vec<String>,
 }
 
 impl Put {
     fn new(state: &'static str, no: String, shop_no: String, there: &str) -> Put {
-        Put { state, no, shop_no, there: there.into(), selling: false }
+        Put { state, no, shop_no, there: there.into(), selling: false, left_tags: vec![] }
     }
 }
 
@@ -127,7 +128,7 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
                 settled(l)?;
                 naver::ready(p, &seller, "naver")?;
             }
-            let pictures = naver::pictures(p, |ids| photos::at_naver(app, &naver, ids))?;
+            let pictures = naver::pictures(p, &seller, |ids| photos::at_naver(app, &naver, ids))?;
             if let Some((no, shop_no)) = found {
                 let live = naver.origin(&no)?;
                 naver.update(&no, &naver::changed(&live, p, &pictures, &l.sent)?)?;
@@ -160,7 +161,7 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
             if there.is_none() {
                 settled(l)?;
             }
-            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, |ids| photos::at_place(app, ids))?)?;
+            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, &seller, |ids| photos::at_place(app, ids))?)?;
             // Items that have a number were approved before, and sell unless they were stopped.
             let approved = there.as_ref().map(|t| sale::items(&t.1)).unwrap_or_default();
             let asked = there.as_ref().is_some_and(|t| ["심사중", "승인대기중"].contains(&text(&t.1["statusName"]).as_str()));
@@ -168,8 +169,9 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
             form["requested"] = json!(!waits);
             let (state, said) = if waits { ("ok", "held") } else { ("wait", "") };
             let Some((no, live)) = there else {
-                making(app, l, now)?;
-                return Ok(Put::new(state, c.create(&form)?, String::new(), said));
+                let left_tags = coupang::left_tags(&form, now, &Numbers::default());
+                making(app, l, &now.without(&left_tags))?;
+                return Ok(Put { left_tags, ..Put::new(state, c.create(&form)?, String::new(), said) });
             };
             let (form, changes) = coupang::again(&live, form, p, now, &l.sent);
             // Once a product is on sale its price and count change by their own calls.
@@ -177,11 +179,12 @@ fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result
                 c.set_item(&item, what, value)?;
             }
             c.update(&form)?;
+            let left_tags = coupang::left_tags(&form, now, &l.sent);
             if approved.is_empty() {
-                return Ok(Put::new(state, no, String::new(), said));
+                return Ok(Put { left_tags, ..Put::new(state, no, String::new(), said) });
             }
             let there = sale::at_coupang(&c, &approved, &mut vec![]).unwrap_or(if l.there == "off" { "off" } else { "on" });
-            Ok(Put { selling: hold && there != "off", ..Put::new(state, no, text(&live["productId"]), there) })
+            Ok(Put { selling: hold && there != "off", left_tags, ..Put::new(state, no, text(&live["productId"]), there) })
         }
     }
 }
@@ -218,7 +221,7 @@ fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, hold: Opti
     match &result {
         Ok(put) => {
             (l.state, l.market_no, l.shop_no, l.there, l.sent_at) = (put.state.into(), put.no.clone(), put.shop_no.clone(), put.there.clone(), Utc::now().timestamp());
-            l.sent = sent.unwrap_or(l.sent);
+            l.sent = sent.map_or(l.sent, |s| s.without(&put.left_tags));
             if hold.is_some() && l.wish == "hold" && !put.selling {
                 l.wish = if l.there == "off" { "off" } else { "" }.into();
             }
@@ -240,7 +243,7 @@ fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, hold: Opti
     } else {
         end(app, &l, began, result.is_ok())?;
     }
-    told(result.map(|put| json!({ "ok": true, "state": put.state, "shop_no": put.shop_no, "there": put.there, "selling": put.selling })))
+    told(result.map(|put| json!({ "ok": true, "state": put.state, "shop_no": put.shop_no, "there": put.there, "selling": put.selling, "left_tags": put.left_tags })))
 }
 
 pub fn send(app: &App, args: &Value) -> Rpc {
@@ -253,7 +256,9 @@ pub fn send(app: &App, args: &Value) -> Rpc {
     }
     sale::still_gone(app, id, store)?;
     let hold = args["hold"] == true;
-    change(app, id, store, Some(now.clone()), Some(hold), |l| put(app, &p, l, &now, hold))
+    let told = change(app, id, store, Some(now.clone()), Some(hold), |l| put(app, &p, l, &now, hold))?;
+    app.db()?.execute("UPDATE asked SET read_at = 0 WHERE store_id = ?1 AND market_no = (SELECT shop_no FROM listings WHERE product_id = ?2 AND store_id = ?1)", [store, id])?;
+    Ok(told)
 }
 
 /// Gives a product that is already at a store a new detail page, and nothing else.
@@ -266,25 +271,28 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
     if listing(&app.db()?, id, store)?.is_none_or(|l| l.market_no.is_empty() || l.there == "gone") {
         return Err(user("error.not_there"));
     }
+    let notice = Seller::load(&app.db()?)?.notice.photos;
+    let ids = [&p.body.page.photos[..], &notice].concat();
+    let made = |mut urls: Vec<String>| naver::Pictures { notice: urls.split_off(p.body.page.photos.len()), page: urls, main: vec![] };
     change(app, id, store, None, None, |l| {
         let (_, shop) = stores::open(app, store)?;
         match shop {
             Shop::Naver(naver) => {
-                let page = photos::at_naver(app, &naver, &p.body.page.photos)?;
+                let made = made(photos::at_naver(app, &naver, &ids)?);
                 let mut live = naver.origin(&l.market_no)?;
-                live["originProduct"]["detailContent"] = json!(naver::detail(&p, &page));
+                live["originProduct"]["detailContent"] = json!(naver::detail(&p, &made));
                 naver.update(&l.market_no, &live)?;
                 let now = naver.origin(&l.market_no)?;
-                if !page.iter().all(|u| now["originProduct"]["detailContent"].as_str().is_some_and(|d| d.contains(u.as_str()))) {
+                if !made.page.iter().chain(&made.notice).all(|u| now["originProduct"]["detailContent"].as_str().is_some_and(|d| d.contains(u.as_str()))) {
                     return Err(Trouble::new(Why::Refused, "").into());
                 }
                 Ok(Put::new("ok", l.market_no.clone(), l.shop_no.clone(), &l.there))
             }
             Shop::Coupang(c) => {
-                let page = photos::at_place(app, &p.body.page.photos)?;
+                let made = made(photos::at_place(app, &ids)?);
                 let mut live = c.product(&l.market_no)?;
                 for item in live["items"].as_array_mut().into_iter().flatten() {
-                    item["contents"] = coupang::contents(&p, &page);
+                    item["contents"] = coupang::contents(&p, &made);
                 }
                 let held = sale::items(&live).is_empty() && text(&live["statusName"]) == "임시저장";
                 live["requested"] = json!(!held);

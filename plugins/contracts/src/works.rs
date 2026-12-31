@@ -155,7 +155,7 @@ pub fn make(x: &Cx, contract: i64, kind: &str, rule: Option<(i64, String)>, due:
 fn make_by_hand(x: &Cx, contract: i64) -> Rpc {
     let c = contracts::get(x, contract)?;
     if c.state != "ok" {
-        return Err(user("srv3.bad.not_confirmed"));
+        return Err(user("bad.not_confirmed"));
     }
     let id = match waiting_of(x, contract)? {
         Some(id) => id,
@@ -459,6 +459,6 @@ mod tests {
         let app = app("2026-12-01");
         let id = contract(&app, "대기", &[]);
         app.db().unwrap().execute("UPDATE contracts SET state = 'wait'", []).unwrap();
-        assert_eq!(fails(&app, "works.make", json!({ "contract": id })), "srv3.bad.not_confirmed");
+        assert_eq!(fails(&app, "works.make", json!({ "contract": id })), "bad.not_confirmed");
     }
 }

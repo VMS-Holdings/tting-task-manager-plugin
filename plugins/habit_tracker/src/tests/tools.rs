@@ -149,11 +149,38 @@ fn tools_know_what_was_decided_on_the_screen() {
     let app = sample();
     assert_eq!(tool(&app, REVIEW, json!({}))["on_screen"], Value::Null);
     call(&app, "review.run", json!({}));
-    let of = |r: &Value, id: &Value| r["on_screen"]["habits"].as_array().unwrap().iter().find(|x| x["habit_id"] == *id).unwrap().clone();
-    let id = tool(&app, REVIEW, json!({}))["habits"][0]["habit_id"].clone();
-    call(&app, "review.keep", json!({ "habit_id": id }));
-    let r = tool(&app, REVIEW, json!({}));
-    assert_eq!((&of(&r, &id)["left_as_it_is"], &of(&r, &id)["changed"]), (&json!(true), &json!(false)));
+    let left = || {
+        let r = tool(&app, REVIEW, json!({}));
+        r["habits"].as_array().unwrap().iter().map(|x| (x["habit_id"].as_i64().unwrap(), x["change"].clone(), x["left_as_it_is"] == true)).collect::<Vec<_>>()
+    };
+    let before = left();
+    assert!(before.len() == 3 && before.iter().all(|x| !x.2));
+    call(&app, "review.keep", json!({ "habit_id": before[0].0 }));
+    assert_eq!(left().iter().map(|x| x.2).collect::<Vec<_>>(), [true, false, false]);
+    before.iter().for_each(|x| drop(call(&app, "review.keep", json!({ "habit_id": x.0 }))));
+    assert!(left().iter().all(|x| x.2));
+
+    app.set_now("2027-01-05T10:00");
+    let next = left();
+    assert!(next.iter().any(|x| before.iter().any(|y| (y.0, &y.1) == (x.0, &x.1))) && next.iter().all(|x| !x.2), "the same change, from other weeks: {next:?}");
+    app.set_now("2027-01-26T10:00");
+    for (id, day) in [(2, "04"), (2, "11"), (2, "18"), (1, "05"), (1, "06"), (1, "07"), (1, "08")] {
+        press(&app, id, &format!("2027-01-{day}"), "done");
+    }
+    let book = |of: &[(i64, Value, bool)]| of.iter().find(|x| x.0 == 2).cloned();
+    assert_eq!((book(&before).map(|x| x.1), book(&left())), (Some(Value::Null), Some((2, json!({ "kind": "weekly", "n": 1 }), false))));
+    assert_eq!(tool(&app, REVIEW, json!({}))["on_screen"]["to"], "2026-12-27");
+}
+
+#[test]
+fn a_decision_holds_for_the_change_it_was_made_on() {
+    let app = sample();
+    call(&app, "review.run", json!({}));
+    let water = || tool(&app, REVIEW, json!({}))["habits"].as_array().unwrap().iter().find(|x| x["habit_id"] == 1).unwrap().clone();
+    call(&app, "review.keep", json!({ "habit_id": 1 }));
+    assert_eq!((&water()["change"]["goal"], &water()["left_as_it_is"]), (&json!(6), &json!(true)));
+    tool(&app, EDIT, json!({ "action": "update", "habit_id": 1, "set": { "goal": 5 } }));
+    assert_eq!((&water()["change"], &water()["left_as_it_is"]), (&Value::Null, &json!(false)), "another suggestion in the same weeks");
 }
 
 #[test]

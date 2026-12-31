@@ -231,7 +231,7 @@ pub fn list(outside: bool) -> Vec<Value> {
     let looks = [
         look(OVERVIEW, &["state", "habit"], &format!("The user's habits: today's date, the settings of each habit, what is written on `day` and whether it is `todo` that day, `full` (the week's share is done) or `resting`, the streak now and at its best, this week and last week, all of them together, the day a week begins with, the archived ones with their settings, when a habit was put away (`away`, `to` null while it is), and how many are made-up samples (`sample`): tell the user about those. {week} Use only these numbers for streaks and rates, and do not scold for what was missed."), json!({ "day": text("YYYY-MM-DD, today or before. Default today.") })),
         look(HISTORY, &["state", "week", "habit"], &format!("What was written day by day, the latest first, at most 500; `more` tells there were more: ask again with an earlier `to`. Days without a line are empty. Also the weeks of that time. {week}"), json!({ "habit_id": { "type": "integer", "description": "Only this habit. Default: all." }, "from": text("YYYY-MM-DD. Default 27 days before `to`."), "to": text("YYYY-MM-DD, today or before. Default today. At most 366 days in all.") })),
-        look(REVIEW, &["review.get"], "Looks back on the four weeks before this one: what went well, and for at most three habits why they were hard to keep, the notes on days not done, and a `change` that would help with the percent kept `now` and `then`, had it been so. To make a change use habits_edit `update`, only after the user agrees. `drop_day` means `freq` without that weekday. `on_screen`, when there, is the look back the user already has on the screen: do not offer again what is `left_as_it_is` there.", json!({})),
+        look(REVIEW, &["review.get"], "Looks back on the four weeks before this one: what went well, and for at most three habits why they were hard to keep, the notes on days not done, and a `change` that would help with the percent kept `now` and `then`, had it been so. To make a change use habits_edit `update`, only after the user agrees. `drop_day` means `freq` without that weekday. `left_as_it_is`: the user has decided on the screen against this very change for these four weeks, so do not offer it again. `on_screen`, when there, is the look back the user has on the screen, which may be of earlier weeks: see its `from` and `to`.", json!({})),
     ];
     looks.into_iter().chain(EDITS.iter().filter_map(|e| e.json(outside))).collect()
 }
@@ -384,16 +384,26 @@ fn look_back(c: &Connection, ctx: &Ctx) -> Rpc {
     if days < review::NEED {
         return done(format!("Not enough to look back on: something was written on {days} of the last 28 days, and it takes {}.", review::NEED), json!({ "ready": false, "days": days, "need": review::NEED }));
     }
-    let cards: Vec<Value> = review::cards(ctx, &all).iter().map(review::Card::json).collect();
+    let shown = review::get(c, ctx)?["result"].take();
+    let same_weeks = shown["from"] == json!(day::write(from)) && shown["to"] == json!(day::write(to));
+    let left = |card: &Value| same_weeks && shown["cards"].as_array().into_iter().flatten().any(|x| x["kept"] == true && x["habit_id"] == card["habit_id"] && x["change"] == card["change"]);
+    let cards: Vec<Value> = review::cards(ctx, &all)
+        .iter()
+        .map(|x| {
+            let mut card = x.json();
+            card["left_as_it_is"] = json!(left(&card));
+            card
+        })
+        .collect();
     let mut praise = review::praise(ctx, &all);
     praise.as_object_mut().map(|o| o.remove("sentence"));
     done(
         format!("{} habits to talk about.", cards.len()),
-        json!({ "ready": true, "from": day::write(from), "to": day::write(to), "went_well": praise, "habits": cards, "on_screen": on_screen(&review::get(c, ctx)?["result"]) }),
+        json!({ "ready": true, "from": day::write(from), "to": day::write(to), "went_well": praise, "habits": cards, "on_screen": on_screen(&shown) }),
     )
 }
 
-/// What the person has read in the look back on the screen, and what they decided there.
+/// What the person has read in the look back on the screen. It may be of earlier weeks.
 fn on_screen(shown: &Value) -> Value {
     if shown.is_null() {
         return Value::Null;
@@ -401,7 +411,7 @@ fn on_screen(shown: &Value) -> Value {
     let cards = shown["cards"].as_array().into_iter().flatten();
     json!({
         "from": shown["from"], "to": shown["to"], "went_well": shown["praise"]["sentence"],
-        "habits": cards.map(|x| json!({ "habit_id": x["habit_id"], "sentence": x["sentence"], "reason": x["reason"], "changed": x["applied"], "left_as_it_is": x["kept"] })).collect::<Vec<_>>(),
+        "habits": cards.map(|x| json!({ "habit_id": x["habit_id"], "sentence": x["sentence"], "reason": x["reason"], "changed": x["applied"] })).collect::<Vec<_>>(),
     })
 }
 

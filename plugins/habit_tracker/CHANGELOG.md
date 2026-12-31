@@ -4,7 +4,7 @@
 
 - In tting-os, Habit tracker has an icon in the Dock, a window of its own and two widgets for the desktop. "Today’s habits" shows what is still to do today and how far each habit is. "This week’s rate" shows how much of the week you have kept so far, next to last week. Press one to open the plugin.
 - What the app's AI writes down or changes shows on the open screen at once, and what you are typing stays as it is.
-- The app's AI can now read the settings of habits you put away and since when they rest. It also sees which suggestions of the look back you decided to leave, and does not bring them up again.
+- The app's AI can now read the settings of habits you put away and since when they rest. When you press "Keep as is" on a suggestion of the look back, it does not bring that one up again for the same four weeks.
 - The app's AI now has separate tools for habits, daily entries, the first day of the week and the sample. If an assistant outside the app writes entries, sets the first day of the week or loads the sample here, it finds that in the new tools.
 - Everything you saved stays as it is.
 

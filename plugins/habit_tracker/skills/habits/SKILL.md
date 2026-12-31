@@ -25,7 +25,7 @@ When no habit fits, ask whether to make one. Make it with `habits_edit` `add` on
 
 ## Looking back and changing a habit
 
-- When the user asks to look back or why a habit does not stick, call `habits_review`. Say its facts, and what the past four weeks would have been with the change. Do not offer again what is `left_as_it_is` in `on_screen`: the user decided that on the screen.
+- When the user asks to look back or why a habit does not stick, call `habits_review`. Say its facts, and what the past four weeks would have been with the change. Do not offer the change of a habit with `left_as_it_is` true: the user decided against it on the screen. Offer the others, also when `on_screen` shows an older look back.
 - Change a goal or how often with `habits_edit` `update` only after the user agrees to it. Say what it was before.
 - When the user wants to rest, delete nothing: write `skipped` for a day, `archive` the habit for longer. `restore` brings an archived habit back.
 - `habits_settings` `set_week_start` changes the first day of the week, and past weeks are counted again. `habits_sample` `load` works only while there are no habits.

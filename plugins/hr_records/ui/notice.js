@@ -29,9 +29,11 @@ async function followNotice({ gone = true } = {}) {
   let r
   try { r = await call('notice.open', mine.what) } catch (e) { if (!/error\.gone/.test(String(e?.message))) return console.error(e) }
   if (N !== mine) return
-  if (!r?.rows.length && mine.rows.length) {
+  if (!r || (!r.rows.length && mine.rows.length)) {
     clearTimeout(noticeTimer)
     N = null
+    // The person has left it already, while the AI was writing for one.
+    if (U.panel?.kind !== 'notice') return
     dropPanel()
     if (gone) sayError(new Error('error.gone'))
     return

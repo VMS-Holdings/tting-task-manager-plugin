@@ -178,19 +178,23 @@ async function loadMoves(how) {
     const data = await call('moves', { ...movesFilter(), limit: M.limit })
     if (mine !== M.turn) return
     M.data = data
-    followBatch(how)
+    if (M.edit) followBatch(how)
     if (E && !E.inPanel) followTab(how)
     if (U.tab === 'moves') paint('view')
   })
 }
-/** The title and the note that are being changed. */
-function followBatch({ gone = true } = {}) {
-  const e = M.edit, b = e && M.data.batches.find((x) => x.id === e.id)
+/** The title and the note that are being changed. The list may be narrowed down, and by itself it goes back 12 months: then it is asked from all. */
+async function followBatch({ gone = true } = {}) {
+  const e = M.edit, here = (data) => data.batches.find((x) => x.id === e.id)
+  let b = here(M.data)
+  try { b ??= here(await call('moves', { from: '1900-01-01', limit: 1e6 })) } catch (x) { return console.error(x) }
+  if (M.edit !== e) return
   if (b) e.clash = follow(e.was, e.v, batchBoxes(b)) || e.clash
-  else if (e && !M.data.more && !Object.keys(movesFilter()).length) {
+  else {
     M.edit = null
     if (gone) sayError(new Error('error.gone'))
   }
+  if (U.tab === 'moves') paint('view')
 }
 const batchBoxes = (b) => ({ title: b.title, note: b.note ?? '' })
 /** The list may be narrowed down so that the move is not in it: it is asked from the person's history. */

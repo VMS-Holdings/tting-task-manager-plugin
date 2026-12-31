@@ -209,12 +209,14 @@ function dropPanel() {
   const at = document.activeElement
   if ('kept' in at) at.kept = at.value
   if (E?.inPanel) E = null
-  U.panel.prev ? goBack() : closePanel()
+  U.panel.prev ? goBack() : closePanel({ keep: true })
 }
-function closePanel() {
+/** `keep`: nobody was asked, so a move that is being changed in the tab stays. */
+function closePanel({ keep = false } = {}) {
   letGo()
   const back = U.panel?.back
-  W.hand = E = null
+  W.hand = null
+  if (!keep) E = null
   U.panel = null
   paint('panel', 'top', 'view')
   whenDrawn(() => (back && document.querySelector(back) || byId('write')).focus({ preventScroll: true }))

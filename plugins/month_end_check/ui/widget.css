@@ -1,0 +1,23 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root, [data-theme="light"] { --look: #9a4b00; --fit: #1a6a45; }
+[data-theme="dark"] { --look: #f3b566; --fit: #7fd0a2; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.card { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0 12px; border-radius: 6px; line-height: 20px; text-align: left; overflow: hidden; }
+.card:hover { background: var(--hover); }
+.card > * { flex: none; }
+.line { display: flex; align-items: baseline; gap: 8px; height: 28px; line-height: 28px; white-space: nowrap; }
+.left { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--look); font-size: 20px; font-variant-numeric: tabular-nums; }
+.groups { display: flex; gap: 0 10px; height: 24px; overflow: hidden; flex-wrap: wrap; line-height: 24px; font-size: 13px; white-space: nowrap; }
+.sub { color: var(--ink2); font-size: 12px; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { margin: auto 0; color: var(--ink2); font-size: 13px; }
+.done { display: flex; align-items: center; gap: 8px; margin-top: auto; color: var(--fit); font-size: 16px; }
+.done + .sub { margin-bottom: auto; } .done:last-child { margin-bottom: auto; }
+.ico { display: inline-flex; flex: none; }
+.compact { align-items: center; justify-content: center; padding: 0 6px; text-align: center; }
+.compact .big { color: var(--look); font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums; }
+.compact .done { flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.3; }

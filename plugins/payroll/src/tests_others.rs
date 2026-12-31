@@ -269,3 +269,35 @@ fn gives_nothing_of_the_sample() {
         assert_eq!(call(&app, "share.month_pay", json!({ "month": month }))["state"], "none", "{month}");
     }
 }
+
+#[test]
+fn gives_the_same_sum_through_the_tool() {
+    let app = small();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let same = |month: &str, state: &str| {
+        let found = call(&app, "payroll_month_pay", json!({ "month": month }));
+        assert_eq!(found["result"], call(&app, "share.month_pay", json!({ "month": month })));
+        assert_eq!(found["result"]["state"], state);
+        found
+    };
+    same("2026-11", "none");
+    same(M, "open");
+    call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
+    let sum = sheet(&app, M).totals().pay;
+    let closed = same(M, "closed");
+    assert_eq!((&closed["result"]["pay"], &closed["summary"]), (&json!(sum), &json!(format!("Gross pay of 2026-12: {sum} won."))));
+    call(&app, "ledger.reopen", json!({ "month": M }));
+    call(&app, "ledger.save", json!({ "month": M, "leave_out": [2] }));
+    call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
+    let one = same(M, "one_person");
+    assert!(one["result"]["pay"].is_null() && !one.to_string().contains(&sheet(&app, M).totals().pay.to_string()), "{one}");
+    for args in [json!({}), json!({ "month": "12월" })] {
+        assert_eq!(fails(&app, "payroll_month_pay", args), "`month` must be YYYY-MM");
+    }
+    assert!(fails(&app, "payroll_month_pay", json!({ "month": M, "staff": 1 })).contains("does not take `staff`"));
+}

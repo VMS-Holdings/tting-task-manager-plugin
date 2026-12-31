@@ -8,7 +8,7 @@ use crate::item::{Item, Kind, Rate};
 use crate::ledger::{self, Ledger};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use crate::say::{Say, wire};
-use crate::{day, diff, hours, hr, issue, item, sample, slip, state};
+use crate::{day, diff, hours, hr, issue, item, sample, share, slip, state};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -28,6 +28,9 @@ const RECORDS: &str = "payroll_records";
 const EDIT_LEDGER: &str = "payroll_edit_ledger";
 const EDIT_STAFF: &str = "payroll_edit_staff";
 const EDIT_SETUP: &str = "payroll_edit_setup";
+const MONTH_PAY: &str = "payroll_month_pay";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [MONTH_PAY];
 
 /// Rows of one call that changes something.
 const MOST: usize = 200;
@@ -246,6 +249,8 @@ pub fn list(outside: bool) -> Vec<Value> {
         read(FROM_ATTENDANCE, "The month in the Attendance and leave plugin: for each person the overtime and holiday work to enter with take_attendance, and what the ledger has now. A person without `staff` is not matched yet: ask the user which of `options` it is. `only_told` has what is not entered and why it matters: days of leave and absence, `nights` (days with work between 22:00 and 06:00, whose hours are not known because the time of the breaks is not), `leave_worked` (came on a day of leave), `missing` (a clock time is missing, so that day is not counted). Never turn these into hours or won yourself.",
             json!({ "month": prop("month") }), &[]),
         read(SETUP, "The pay and deduction items with their ids and kinds, the insurance rates (employee's share, in percent) from each month on, and the settings.", json!({}), &[]),
+        read(MONTH_PAY, "Only the gross pay of everyone in one closed month as one sum in won, always without the made-up sample: what another plugin counts as labor cost. `month` is the month worked. The employer's share of insurance is not in it. `pay` is null unless `state` is `closed`: `open` is not closed yet, `one_person` means only one person was paid, so the sum would be that person's pay, and `none` that there is no payroll. For net pay, deductions, people or a month that is still open, use payroll_ledger.",
+            json!({ "month": text("YYYY-MM.") }), &["month"]),
     ];
     if !outside {
         out.push(json!({ "name": RECORDS, "ask": true, "annotations": { "readOnlyHint": false, "destructiveHint": false }, "inputSchema": schema(json!({ "month": prop("month"), "records": prop("records") }), &["records"]),
@@ -505,6 +510,18 @@ fn payslip(app: &App, args: &Value) -> Rpc {
     let who = person(&book, &args["staff"])?;
     let v = slip::view(&c, &book, &month, who.id, &say)?;
     done(format!("Payslip of {} for {month}.", who.name), json!({ "month": month, "id": who.id, "name": who.name, "draft": v["closed"] != true, "text": slip::write(&v, &say), "sample": ledger::get(&c, &month)?.sample }))
+}
+
+fn month_pay(app: &App, args: &Value) -> Rpc {
+    let found = share::month_pay(app, args).map_err(|e| if e.1 == "bad.month" { tell("`month` must be YYYY-MM") } else { e })?;
+    let month = s(&found, "month");
+    let said = match found["state"].as_str() {
+        Some("closed") => format!("Gross pay of {month}: {} won.", found["pay"]),
+        Some("open") => format!("The payroll of {month} is not closed yet, so there is no sum."),
+        Some("one_person") => format!("Only one person was paid in {month}, so the sum is not given."),
+        _ => format!("There is no payroll of {month}."),
+    };
+    done(said, found)
 }
 
 fn terms_json(book: &Book, t: &Value, say: &Say) -> Value {
@@ -1401,6 +1418,7 @@ fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool
         FROM_HR => look(&[]).and_then(|()| from_hr(app)),
         FROM_ATTENDANCE => look(&["month"]).and_then(|()| from_attendance(app, args)),
         SETUP => look(&[]).and_then(|()| setup(app)),
+        MONTH_PAY => look(&["month"]).and_then(|()| month_pay(app, args)),
         _ => edit(app, act_of(name, args)?, args, stamp, outside),
     }
 }

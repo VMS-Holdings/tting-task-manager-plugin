@@ -500,7 +500,12 @@
     "expenses": "Despesas",
     "files": "Arquivos",
     "forever": "Não é possível desfazer",
-    "warning": "Atenção"
+    "warning": "Atenção",
+    "mark_look": "Avaliar o que a IA apontou",
+    "clear_import": "Esvaziar a tabela de entrada em massa",
+    "look_open": "Não avaliado",
+    "look_fine": "Tudo certo",
+    "look_raised": "A conferir"
   },
   "error": {
     "nothing": "Escreva algum texto primeiro.",
@@ -1078,5 +1083,12 @@
     "pair_amount": "Mesmo valor.",
     "pair_vendor": "Cita o nome do fornecedor.",
     "look_again": "Olhe de novo a finalidade e a rubrica."
+  },
+  "widget": {
+    "title": "Subvenção disponível",
+    "first": "Abra o plugin para adicionar um projeto",
+    "none": "Nenhum projeto",
+    "need": "A conferir: {n}",
+    "of": "de {amount}"
   }
 }

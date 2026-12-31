@@ -320,7 +320,8 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS.as_slice(), "tick": true, "page": true, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": true, "page": true, "events": false, "tools": tools::list(false) }))
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
@@ -331,6 +332,7 @@ impl App {
             "bank.read" => return ask::bank(self, args),
             "care.think" => return ask::care(self, args),
             "print" => return self.print(args),
+            _ if tools::GIVES.contains(&name) => return tools::call(self, name, args, None, false),
             _ => {}
         }
         let unknown = || Err(Fault(NOT_FOUND, format!("method not found: {name}")));

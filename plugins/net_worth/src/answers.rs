@@ -2,13 +2,13 @@
 use crate::app::{App, Ctx};
 use crate::changes::{self, Changes, Fact, Part, ending_soon, old_values};
 use crate::dec::{self, Dec};
-use crate::items::{Item, Kind, same};
-use crate::money::{self, places};
-use crate::records::{self, Book};
-use crate::rpc::{Rpc, opt};
-use crate::sums::{self, Sums};
+use crate::items::{Item, Kind, Mode, Vals, same};
+use crate::money::{self, CURRENCIES, places};
+use crate::records::{self, Book, Record};
+use crate::rpc::{Out, Rpc, opt};
+use crate::sums::{self, Rates, Sums};
 use crate::tools::{MOST, tell};
-use crate::{budget, day, sample};
+use crate::{budget, day, db, look, sample};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -26,27 +26,31 @@ pub fn done(said: impl Into<String>, result: Value) -> Rpc {
     Ok(json!({ "summary": said.into(), "result": result }))
 }
 
-pub fn item(i: &Item, book: &Book, sums: &Sums, today: NaiveDate) -> Value {
-    let (v, own) = (&i.vals, i.worth());
+/// The numbers of an item now or on a recorded day.
+fn numbers(out: &mut Value, i: &Item, v: &Vals, rates: &Rates) {
     let money = |n: Option<i64>| n.map(|n| plain(n, &i.cur));
+    if i.kind != Kind::Invest {
+        out["amount"] = json!(money(v.amount));
+        return;
+    }
+    out["counted_by"] = json!(if v.mode == Some(Mode::Units) { "qty" } else { "total" });
+    (out["qty"], out["avg_price"], out["price"]) = (pct(v.qty), pct(v.avg), pct(v.price));
+    (out["cost"], out["value"]) = (json!(money(v.cost(i.places()))), json!(money(v.market(i.places()))));
+    out["gain"] = match sums::gain(v, &i.cur, rates) {
+        Ok(g) => json!({ "amount": plain(g.own, &i.cur), "percent": dec::json(g.pct) }),
+        Err(why) => json!(if why == "no_price" { "unknown: no price now, counted with its cost" } else { "unknown: the cost is not known" }),
+    };
+}
+
+pub fn item(i: &Item, book: &Book, sums: &Sums, today: NaiveDate) -> Value {
+    let own = i.worth();
     let base = book.rates.base(own, &i.cur);
     let mut out = json!({ "id": i.id, "kind": i.kind.id(), "name": i.name, "place": i.place, "memo": i.memo, "currency": i.cur });
-    if i.kind == Kind::Invest {
-        let d = |d: Option<Dec>| pct(d);
-        out["counted_by"] = json!(if i.mode() == Some("units") { "qty" } else { "total" });
-        (out["qty"], out["avg_price"], out["price"]) = (d(v.qty), d(v.avg), d(v.price));
-        (out["cost"], out["value"]) = (json!(money(v.cost(i.places()))), json!(money(v.market(i.places()))));
-        out["gain"] = match sums::gain(v, &i.cur, &book.rates) {
-            Ok(g) => json!({ "amount": plain(g.own, &i.cur), "percent": dec::json(g.pct) }),
-            Err(why) => json!(if why == "no_price" { "unknown: no price now, counted with its cost" } else { "unknown: the cost is not known" }),
-        };
-    } else {
-        out["amount"] = json!(money(v.amount));
-    }
+    numbers(&mut out, i, &i.vals, &book.rates);
     (out["rate"], out["end_date"]) = (pct(i.rate), json!(i.end_date.map(day::write)));
     (out["checked_on"], out["checked_days_ago"], out["sample"]) = (json!(day::write(i.checked_on)), json!((today - i.checked_on).num_days()), json!(i.sample));
     if let Some(d) = i.closed_on {
-        (out["closed_on"], out["value_when_closed"]) = (json!(day::write(d)), json!(money(i.closed_value)));
+        (out["closed_on"], out["value_when_closed"]) = (json!(day::write(d)), json!(i.closed_value.map(|n| plain(n, &i.cur))));
     } else {
         out["in_base_currency"] = json!(base.map(|n| plain(n, &book.rates.base)));
         out["percent_of_assets"] = pct(base.filter(|_| i.kind != Kind::Loan).and_then(|b| dec::percent(b, sums.assets, 1)));
@@ -77,7 +81,7 @@ pub fn summary(ctx: &Ctx, c: &Connection) -> Rpc {
     done(format!("Net worth {}.", money::show(s.net(), &base, &ctx.lang)), json!({
         "today": day::write(ctx.today), "base_currency": base, "net_worth": n(s.net()), "assets": n(s.assets), "loans": n(s.loans), "by_kind": by_kind, "by_place": by_place,
         "investment_gain": gain, "monthly_interest": interest, "left_out_of_sums": left_out, "counted_with_cost": at_cost, "old_values": old, "ending_soon": soon, "rates": rates,
-        "items": book.open().count(), "sample": sample::count(c)?.0 > 0 }))
+        "items": book.open().count(), "amounts_hidden": db::setting(c, "hide")? == true, "sample": sample::count(c)?.0 > 0 }))
 }
 
 pub fn items(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
@@ -95,21 +99,54 @@ pub fn items(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
         .filter(|i| kind.is_none_or(|k| k == i.kind) && (status == "all" || (status == "open") == i.open()) && has(&i.place, "place") && has(&i.name, "text"))
         .collect();
     found.sort_by_key(|i| (std::cmp::Reverse(book.rates.base(i.worth(), &i.cur)), i.id));
-    let some: Vec<Value> = found.iter().take(MOST).map(|i| item(i, &book, &sums, ctx.today)).collect();
-    let more = found.len() - some.len();
+    let skip = args["skip"].as_u64().unwrap_or(0) as usize;
+    let some: Vec<Value> = found.iter().skip(skip).take(MOST).map(|i| item(i, &book, &sums, ctx.today)).collect();
+    let more = found.len().saturating_sub(skip + some.len());
     done(format!("{} items{}.", some.len(), if more > 0 { format!(", {more} more left out") } else { String::new() }), json!({ "base_currency": book.rates.base, "items": some, "more": more }))
 }
 
-pub fn history(ctx: &Ctx, c: &Connection) -> Rpc {
+pub fn rates(ctx: &Ctx, c: &Connection) -> Rpc {
+    let book = Book::read(c, &ctx.lang)?;
+    let used = |cur: &str| book.open().filter(|i| i.cur == cur).count();
+    let some = CURRENCIES.into_iter().filter(|cur| *cur != book.rates.base).map(|cur| (cur, book.rates.of.get(cur), used(cur))).filter(|x| x.1.is_some() || x.2 > 0);
+    let all: Vec<Value> = some.map(|(cur, d, n)| json!({ "currency": cur, "rate": pct(d.copied()), "written_on": book.rates_on.get(cur), "items": n })).collect();
+    done(format!("{} foreign currencies.", all.len()), json!({ "base_currency": book.rates.base, "rates": all }))
+}
+
+fn recorded<'a>(d: &str, key: &str, records: &'a [Record]) -> Out<&'a Record> {
+    records.iter().find(|r| day::write(r.date) == d).ok_or_else(|| tell(format!("There is no record of `{key}` {d}. It must be a day of net_worth_history, as YYYY-MM-DD.")))
+}
+
+pub fn history(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
     let book = Book::read(c, &ctx.lang)?;
     let base = &book.rates.base;
     let records = records::all(c, base)?;
-    let one = |r: &records::Record| {
+    let one = |r: &Record| {
         let s = book.sums_of(r);
         json!({ "date": day::write(r.date), "net_worth": plain(s.net(), base), "assets": plain(s.assets, base), "loans": plain(s.loans, base), "investment_gain": s.gain().map(|g| plain(g, base)) })
     };
-    let some: Vec<Value> = records.iter().rev().take(MOST).map(one).collect();
-    done(format!("{} records.", some.len()), json!({ "base_currency": base, "more": records.len() - some.len(), "records": some }))
+    if let Some(d) = opt(args, "date") {
+        let r = recorded(&d, "date", &records)?;
+        let mut record = one(r);
+        record["items"] = r.vals.iter().filter_map(|(id, v)| book.item(*id).map(|i| (i, v))).map(|(i, v)| {
+            let mut out = json!({ "id": i.id, "kind": i.kind.id(), "name": i.name, "place": i.place, "currency": i.cur });
+            numbers(&mut out, i, v, &r.rates);
+            out["in_base_currency"] = json!(r.rates.base(v.worth(i.places()), &i.cur).map(|n| plain(n, base)));
+            out
+        }).collect();
+        record["rates"] = r.rates.of.iter().map(|(cur, d)| json!({ "currency": cur, "rate": dec::json(*d) })).collect();
+        return done(format!("The record of {d}."), json!({ "base_currency": base, "record": record }));
+    }
+    let before = opt(args, "before").map(|d| day::read(&d).ok_or_else(|| tell("`before` must be a day as YYYY-MM-DD"))).transpose()?;
+    let found: Vec<&Record> = records.iter().rev().filter(|r| before.is_none_or(|d| r.date < d)).collect();
+    let some: Vec<Value> = found.iter().take(MOST).map(|r| one(r)).collect();
+    done(format!("{} records.", some.len()), json!({ "base_currency": base, "more": found.len() - some.len(), "records": some }))
+}
+
+/// The explanation the person has on the screen.
+fn on_screen(look: &Value) -> Value {
+    let said: Vec<&Value> = look["cards"].as_array().into_iter().flatten().map(|c| &c["sentence"]).collect();
+    if look.is_null() { Value::Null } else { json!({ "headline": look["headline"], "sentences": said, "outdated": look["changed"] }) }
 }
 
 fn fact(f: &Fact, base: &str) -> Value {
@@ -122,11 +159,7 @@ pub fn changes(app: &App, ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
     let book = Book::read(c, &ctx.lang)?;
     let base = &book.rates.base;
     let records = records::all(c, base)?;
-    let date = |k: &str| {
-        let Some(d) = opt(args, k) else { return Ok(None) };
-        let there = day::read(&d).filter(|d| records.iter().any(|r| r.date == *d));
-        there.map(Some).ok_or_else(|| tell(format!("There is no record of `{k}` {d}. It must be a day of net_worth_history, as YYYY-MM-DD.")))
-    };
+    let date = |k: &str| opt(args, k).map(|d| recorded(&d, k, &records).map(|r| r.date)).transpose();
     let Some((a, b)) = changes::pick(&records, date("from")?, date("to")?)? else {
         return done("There are no two records to compare yet.", json!({ "records": records.len() }));
     };
@@ -140,9 +173,12 @@ pub fn changes(app: &App, ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
         (!rows.is_empty()).then(|| json!({ "part": p.id(), "amount": plain(ch.sum(p), base), "items": rows }))
     };
     let (from, to) = (day::write(a.date), day::write(b.date));
-    let written = budget::read(app, &ch)?.map(|x| json!({ "from": x.from, "to": x.to, "income": plain(x.income, base), "expense": plain(x.expense, base), "left": plain(x.left(), base), "read_on": x.read_on }));
+    let budget = budget::read(app, &ch)?;
+    let facts = ch.facts(&book, ctx.today);
+    let look = look::kept(c, &ch, &facts, budget.as_ref())?;
+    let written = budget.map(|x| json!({ "from": x.from, "to": x.to, "income": plain(x.income, base), "expense": plain(x.expense, base), "left": plain(x.left(), base), "read_on": x.read_on }));
     done(format!("{from} to {to}: {}.", money::show(ch.diff(), base, &ctx.lang)), json!({
         "from": from, "to": to, "base_currency": base, "net_worth_before": plain(ch.a_net, base), "net_worth_after": plain(ch.b_net, base), "difference": plain(ch.diff(), base),
-        "percent": pct(ch.pct()), "parts": Part::ALL.into_iter().filter_map(part).collect::<Vec<_>>(), "facts": ch.facts(&book, ctx.today).iter().map(|f| fact(f, base)).collect::<Vec<_>>(),
-        "household_budget": written, "sample": sample::count(c)?.0 > 0 }))
+        "percent": pct(ch.pct()), "parts": Part::ALL.into_iter().filter_map(part).collect::<Vec<_>>(), "facts": facts.iter().map(|f| fact(f, base)).collect::<Vec<_>>(),
+        "household_budget": written, "on_screen": on_screen(&look), "sample": sample::count(c)?.0 > 0 }))
 }

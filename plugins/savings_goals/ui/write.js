@@ -48,6 +48,7 @@ function drawComposer() {
 }
 
 // ---------- the first screen ----------
+const currencyName = (cur) => { try { return new Intl.DisplayNames(lang, { type: 'currency' }).of(cur) } catch { return cur } }
 function drawFirst() {
   const reading = !!U.reading
   byId('app').classList.toggle('first', S.empty)
@@ -79,7 +80,7 @@ async function readText() {
     U.preview = p
   } catch (e) {
     if (U.reading !== mine) return
-    U.boxError = errorText(e)
+    U.boxError = faultText(e)
   }
   U.reading = null
   drawReading()
@@ -140,7 +141,7 @@ function drawSave() {
   b.textContent = n ? t('check.save', { n }) : t('check.save_only')
   b.disabled = U.saving || (!n && !extras().length)
 }
-function rowOf(r) {
+function rowOf(r, n) {
   const paintMarks = () => {
     for (const k of BOXES) {
       const mark = r.marks?.[k]
@@ -167,7 +168,7 @@ function rowOf(r) {
     drop.title = t('check.leave_out')
     there.replaceChildren(...(r.exists ? [tag(t('check.exists'), 'warn')] : []))
   }
-  const el = h('div', { class: 'item' + (r.on ? '' : ' off') }, on, h('div', { class: 'boxes' }, BOXES.map((k) => f[k].wrap), need), drop, there)
+  const el = h('div', { class: 'item' + (r.on ? '' : ' off'), 'data-id': n }, on, h('div', { class: 'boxes' }, BOXES.map((k) => f[k].wrap), need), drop, there)
   names()
   paintMarks()
   return {

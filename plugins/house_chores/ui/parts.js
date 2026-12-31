@@ -10,13 +10,6 @@ const me = () => member(S.me)
 const free = () => !!me() && me().role !== 'limited'
 const task = (id) => S.tasks.find((x) => x.id === id)
 const room = (id) => S.rooms.find((r) => r.id === id)
-function faceOf(m, cls = '') {
-  const span = h('span', { class: 'face ' + cls, title: m?.name, 'aria-hidden': 'true' })
-  const drawn = /^face:(\d+)$/.exec(m?.photo ?? '')
-  if (m && !drawn) span.append(h('img', { src: m.photo, alt: '' }))
-  else span.innerHTML = face(drawn ? Number(drawn[1]) : 2)
-  return span
-}
 
 // ---------- days ----------
 const asDate = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d) }
@@ -33,10 +26,8 @@ const everyText = (x) => x.type === 'repeat' ? [!(x.days?.length && x.unit === '
 
 // ---------- small parts ----------
 const dots = (n) => h('span', { class: 'dots', role: 'img', 'aria-label': t('effort.n', { n }) }, [1, 2, 3].map((i) => h('i', { class: i <= n && 'on' })))
-const toneOf = (pct) => pct > 50 ? 'green' : pct > 25 ? 'yellow' : 'red'
 const cleanBar = ({ clean, late }) => h('span', { class: 'clean t-' + toneOf(clean) },
-  h('span', { class: 'bar', role: 'img', 'aria-label': t('clean.pct', { n: clean }) }, h('i', { style: `width:${clean}%` })), t('clean.' + (late ? 'late' : toneOf(clean))))
-const okMark = (size = 14) => h('span', { class: 'ok', 'aria-hidden': 'true' }, svg('check', size))
+  h('span', { class: 'bar', role: 'img', 'aria-label': t('clean.pct', { n: clean }) }, h('i', { style: `width:${clean}%` })), toneText(clean, late))
 const emptyBox = (kind, title, body, ...acts) => h('div', { class: 'empty' }, h('span', { class: 'art' }, scene(kind)), h('h3', {}, title), body && h('p', { class: 'sub' }, body), acts)
 const press = (on, text, icon, onclick, extra = {}) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(on), onclick, ...extra }, text, icon && svg(icon))
 
@@ -96,7 +87,7 @@ function swipable(wrap, body, { left, right }) {
  */
 function taskCard(x, { row = null, faces = [], roomName = null, on }) {
   const key = row ? 'p' + row.id : 't' + x.id
-  const wrap = h('article', { class: 'task' + (row ? ' pinned' : ''), 'data-task': x.id, 'data-row': row?.id })
+  const wrap = h('article', { class: 'task' + (row ? ' pinned' : ''), 'data-id': key, 'data-task': x.id, 'data-row': row?.id })
   if (S.members.length > 1 && faces.length) {
     const seen = faces.map(member).filter(Boolean)
     wrap.append(h('span', { class: 'who', role: 'img', 'aria-label': seen.map((m) => m.name).join(', ') }, seen.slice(0, 3).map((m) => faceOf(m)), seen.length > 3 && h('span', { class: 'face more' }, '+' + (seen.length - 3))))
@@ -201,7 +192,7 @@ async function deleteTask(x) {
 
 // ---------- windows over the screen ----------
 const layers = []
-/** `leave` answers whether the window may close (it asks when something was written). */
+/** `leave` answers whether the window may close (it asks when something was written). A window with `follow` takes in what was read again. */
 function openLayer(node, { leave = async () => true, label } = {}) {
   const back = document.activeElement
   const shade = h('div', { class: 'shade', onmousedown: (e) => { if (e.target === shade) w.leave() } }, node)

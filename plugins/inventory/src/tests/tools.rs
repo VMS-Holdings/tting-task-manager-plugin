@@ -118,7 +118,7 @@ fn offers_everything_but_cards_outside_the_app() {
     let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    assert_eq!(tools::list(true).len(), 11);
+    assert_eq!(tools::list(true).len(), 13);
     for (inside, outside) in tools::list(false).iter().zip(tools::list(true)) {
         assert!(outside["ask"].is_null());
         let acts = outside["inputSchema"]["properties"]["action"]["enum"].as_array().cloned().unwrap_or_default();

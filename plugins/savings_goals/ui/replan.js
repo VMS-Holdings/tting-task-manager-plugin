@@ -62,7 +62,7 @@ async function openReplan() {
     else boxed = x.monthly = amountBox({ label: t('replan.monthly_for', { name: r.name }), value: r.monthly[1], zero: true, change: edited })
     boxed.wrap.classList.add('bare')
     x.was = h('span', { class: 'was num' })
-    x.el = h('div', { class: 'plan', 'data-plan': r.id }, x.name, h('div', { class: 'swap' }, x.was, h('span', { class: 'arrow', 'aria-hidden': 'true' }, t('replan.to')), boxed.wrap), x.need, x.why,
+    x.el = h('div', { class: 'plan', 'data-plan': r.id, 'data-id': r.id }, x.name, h('div', { class: 'swap' }, x.was, h('span', { class: 'arrow', 'aria-hidden': 'true' }, t('replan.to')), boxed.wrap), x.need, x.why,
       btn(t('replan.keep'), () => {
         const now = plan.rows.find((y) => y.id === r.id)
         touched.set(r.id, 'keep')

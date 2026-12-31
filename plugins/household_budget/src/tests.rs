@@ -1,5 +1,4 @@
 use crate::app::App;
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::{amount, day, find_app_env, tools};
 use serde_json::{Value, json};
@@ -367,8 +366,12 @@ fn looks_without_the_model_and_not_at_a_few_entries() {
 
 // ---------- the assistant's tools ----------
 
+fn tool(app: &App, name: &str, args: Value) -> Result<Value, String> {
+    tools::call(app, name, &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
+}
+
 fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, "household_budget_edit", &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
+    tool(app, tools::EDIT, args)
 }
 
 #[test]
@@ -388,14 +391,12 @@ fn adds_and_corrects_entries_for_an_assistant() {
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": 1, "category": "coffee" }] }), "food, grocery"),
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": 1.5 }] }), "decimals"),
         (json!({ "action": "add", "entries": [{ "date": TODAY, "amount": -1, "kind": "income" }] }), "only an expense"),
-        (json!({ "action": "set_budget", "target": "salary", "amount": 1 }), "total or one of"),
-        (json!({ "action": "set_currency", "currency": "USD" }), "clear_sample"),
         (json!({ "action": "nope" }), "must be one of"),
     ] {
         let e = edit(&app, args.clone()).unwrap_err();
         assert!(e.contains(says), "{args}: {e}");
     }
-    let r = edit(&app, json!({ "action": "set_budget", "target": "food", "amount": 100_000 })).unwrap();
+    let r = tool(&app, tools::BUDGET, json!({ "action": "set", "target": "food", "amount": 100_000 })).unwrap();
     assert_eq!(r["before"], Value::Null);
     let found = tools::call(&app, "household_budget_entries", &json!({ "text": "점심값", "kind": "expense" }), None, false).unwrap();
     assert_eq!((found["result"]["entries"].as_array().unwrap().len(), &found["result"]["more"]), (1, &json!(0)));
@@ -421,21 +422,6 @@ fn removes_only_what_the_card_showed() {
     call(&app, "entries.update", json!({ "id": bus_id, "item": bus }));
     with(&card["stamp"]).unwrap();
     assert_eq!(state(&app, "2026-12")["entries"].as_array().unwrap().len(), 2);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = book();
-    let server = Server(app);
-    let list = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap();
-    let tools = list["result"]["tools"].as_array().unwrap();
-    assert!(tools.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools[2]["inputSchema"]["properties"]["action"]["enum"], json!(["add", "update", "take_offer", "mark_offers", "set_budget", "set_currency", "load_sample"]));
-    assert_eq!(server.call("household_budget_edit", &json!({ "action": "delete", "ids": [1] }))["isError"], true);
-    assert!(server.call("household_budget_month", &json!({}))["content"][1]["text"].as_str().unwrap().contains("\"spending\":65000"));
-    assert!(server.handle(&json!({ "method": "notifications/initialized" })).is_none());
-    let asking = tools::list(false)[2]["ask"].clone();
-    assert_eq!(asking, json!(["delete", "remove_budget", "clear_sample"]));
 }
 
 #[test]
@@ -497,30 +483,56 @@ fn puts_a_deleted_entry_back_as_it_was() {
     }
 }
 
+/// What a tool gives other plugins, through the call they make.
+fn total(app: &App, name: &str, args: Value) -> Value {
+    call(app, name, args)["result"].clone()
+}
+
 #[test]
 fn other_plugins_get_one_month_without_the_sample() {
     let app = book();
-    let total = |month: &str| call(&app, "share.month_total", json!({ "month": month }));
-    assert_eq!(total("2026-12"), json!({ "month": "2026-12", "currency": "KRW", "income": 3_000_000, "expense": 65_000 }));
-    assert_eq!(total("2026-11")["expense"], 50_000);
-    assert_eq!(total("2026-10"), json!({ "month": "2026-10", "currency": "KRW", "income": 0, "expense": 0 }));
+    let month = |month: &str| total(&app, "household_budget_month_total", json!({ "month": month }));
+    assert_eq!(month("2026-12"), json!({ "month": "2026-12", "currency": "KRW", "income": 3_000_000, "expense": 65_000 }));
+    assert_eq!(month("2026-11")["expense"], 50_000);
+    assert_eq!(month("2026-10"), json!({ "month": "2026-10", "currency": "KRW", "income": 0, "expense": 0 }));
     call(&app, "sample.load", json!({}));
     assert!(state(&app, "2026-12")["sample"]["entries"].as_i64().unwrap() > 0);
-    assert_eq!(total("2026-12")["expense"], 65_000);
-    assert!(app.call("share.month_total", &json!({ "month": "12월" })).is_err());
+    assert_eq!(month("2026-12")["expense"], 65_000);
+    assert!(call(&app, "household_budget_month_total", json!({ "month": "2026-12" }))["summary"].as_str().unwrap().contains("65,000"));
 }
 
 #[test]
 fn gives_other_plugins_the_sums_between_two_days() {
     let app = book();
-    let total = |from: &str, to: &str| call(&app, "share.period_total", json!({ "from": from, "to": to }));
+    let period = |from: &str, to: &str| total(&app, "household_budget_period_total", json!({ "from": from, "to": to }));
     let of = |from: &str, to: &str, income: i64, expense: i64, entries: i64| json!({ "from": from, "to": to, "currency": "KRW", "income": income, "expense": expense, "entries": entries });
-    assert_eq!(total("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
-    assert_eq!(total("2026-11-21", "2026-12-27"), of("2026-11-21", "2026-12-27", 0, 38_500, 2), "both ends count and nothing outside them");
-    assert_eq!(total("2026-10-01", "2026-10-31"), of("2026-10-01", "2026-10-31", 0, 0, 0));
+    assert_eq!(period("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+    assert_eq!(period("2026-11-21", "2026-12-27"), of("2026-11-21", "2026-12-27", 0, 38_500, 2), "both ends count and nothing outside them");
+    assert_eq!(period("2026-10-01", "2026-10-31"), of("2026-10-01", "2026-10-31", 0, 0, 0));
     call(&app, "sample.load", json!({}));
-    assert_eq!(total("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
-    assert_eq!(app.call("share.period_total", &json!({ "from": "2026-12", "to": "2026-12-28" })).unwrap_err().1, "bad.date");
+    assert_eq!(period("2026-11-20", "2026-12-28"), of("2026-11-20", "2026-12-28", 3_000_000, 115_000, 10));
+}
+
+#[test]
+fn names_what_it_gives_and_says_what_does_not_fit() {
+    let app = book();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko" } })).unwrap();
+    let methods = given["methods"].as_array().unwrap();
+    for name in tools::GIVES {
+        assert!(methods.contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    assert!(!methods.iter().any(|m| m.as_str().unwrap().starts_with("share.")));
+    for (name, args, says) in [
+        ("household_budget_month_total", json!({ "month": "12월" }), "`month` must be YYYY-MM"),
+        ("household_budget_period_total", json!({ "from": "2026-12-01" }), "`to` is needed"),
+        ("household_budget_period_total", json!({ "from": "2026-12", "to": "2026-12-28" }), "YYYY-MM-DD"),
+        ("household_budget_period_total", json!({ "from": "2026-12-28", "to": "2026-12-01" }), "`from` is after `to`"),
+    ] {
+        let e = app.call(name, &args).unwrap_err().1;
+        assert!(e.contains(says), "{args}: {e}");
+    }
 }
 
 const SUBS: &str = "subscriptions";
@@ -532,9 +544,11 @@ fn others(app: &App, of: &[(&str, Value)]) {
     let of: Vec<(String, Value)> = of.iter().map(|(id, v)| (id.to_string(), v.clone())).collect();
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
         let id = p["id"].as_str().unwrap();
+        let asked = [(SUBS, "subscriptions_month_payments"), (QUOTES, "quotes_invoices_money_received"), (GROCERY, "grocery_list_bought")];
+        assert!(asked.contains(&(id, p["method"].as_str().unwrap())), "{p}");
         match of.iter().find(|x| x.0 == id).map(|x| &x.1) {
             Some(Value::String(e)) => Err(e.clone()),
-            Some(rows) => Ok(json!({ "month": p["args"]["month"], "rows": rows })),
+            Some(rows) => Ok(json!({ "summary": "", "result": { "month": p["args"]["month"], "rows": rows } })),
             None => Err(format!("plugin {id} is not running")),
         }
     }));
@@ -684,7 +698,7 @@ fn asks_about_income_and_shopping_that_may_be_written() {
 fn the_rest_stays_when_a_plugin_is_missing_or_late() {
     let subs = || (SUBS, json!([due("1:2026-12-10", "무비나무", 17_000)]));
     let quotes = || (QUOTES, json!([{ "id": "4-99", "name": "가나상사", "date": "2026-12-15", "amount": 500_000, "currency": "KRW" }]));
-    for gone in ["plugin quotes_invoices is not running", "forbidden: quotes_invoices does not provide share.received", "forbidden: quotes_invoices 0.2.0 is not in range \"^0.1\"", "method not found: share.received"] {
+    for gone in ["plugin quotes_invoices is not running", "forbidden: quotes_invoices does not provide quotes_invoices_money_received", "forbidden: quotes_invoices 0.2.0 is not in range \"^0.1\"", "method not found: quotes_invoices_money_received"] {
         let app = book();
         others(&app, &[subs(), quotes()]);
         assert_eq!(names(&offers(&app)), ["가나상사", "무비나무"]);
@@ -746,42 +760,26 @@ fn an_assistant_does_what_the_screen_does_with_offers() {
     call(&app, "entries.add", json!({ "items": [item("12-27", "expense", 23_500, "grocery", "card", "별마트")] }));
     everything(&app);
     let read = || tools::call(&app, "household_budget_offers", &json!({}), None, false).unwrap()["result"].clone();
+    let settle = |args: Value| tool(&app, tools::OFFER, args);
     let r = read();
     let id = |name: &str| r["offers"].as_array().unwrap().iter().find(|o| o["name"] == name).unwrap()["id"].clone();
     assert_eq!((&r["planned_subscriptions"]["amount"], id("우유, 계란")), (&json!(25_900), json!("grocery_list|2026-12-27")));
-    let paid = edit(&app, json!({ "action": "take_offer", "offer": id("가나상사") })).unwrap();
+    let paid = settle(json!({ "action": "take", "offer": id("가나상사") })).unwrap();
     assert_eq!((&paid["entry"]["kind"], &paid["entry"]["amount"], &paid["entry"]["category"], &paid["entry"]["memo"]), (&json!("income"), &json!(500_000), &json!("side"), &json!("가나상사")));
-    let shop = json!({ "action": "take_offer", "offer": id("우유, 계란") });
-    assert!(edit(&app, shop.clone()).unwrap_err().contains("may be the same"));
+    let shop = json!({ "action": "take", "offer": id("우유, 계란") });
+    assert!(settle(shop.clone()).unwrap_err().contains("may be the same"));
     let mut apart = shop.clone();
     apart["allow_duplicate"] = json!(true);
-    assert!(edit(&app, apart.clone()).unwrap_err().contains("no amount"));
+    assert!(settle(apart.clone()).unwrap_err().contains("no amount"));
     apart["amount"] = json!(7_000);
-    assert_eq!(edit(&app, apart.clone()).unwrap()["entry"]["memo"], "우유, 계란");
-    assert!(edit(&app, apart).unwrap_err().contains("no offer"));
-    edit(&app, json!({ "action": "mark_offers", "offers": [id("무비나무")], "mark": "done" })).unwrap();
+    assert_eq!(settle(apart.clone()).unwrap()["entry"]["memo"], "우유, 계란");
+    assert!(settle(apart).unwrap_err().contains("no offer"));
+    settle(json!({ "action": "mark", "offers": [id("무비나무")], "mark": "done" })).unwrap();
     let r = read();
     assert_eq!((&r["offers"], &r["put_aside"][0]["name"]), (&json!([]), &json!("무비나무")));
-    edit(&app, json!({ "action": "mark_offers", "offers": [r["put_aside"][0]["id"]], "mark": "open" })).unwrap();
+    settle(json!({ "action": "mark", "offers": [r["put_aside"][0]["id"]], "mark": "open" })).unwrap();
     assert_eq!(read()["offers"][0]["name"], "무비나무");
 }
 
-#[test]
-fn a_file_of_the_first_version_keeps_its_entries() {
-    let dir = std::env::temp_dir().join(format!("household-budget-old-{}", crate::ledger::batch()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("old.sqlite");
-    let old = rusqlite::Connection::open(&file).unwrap();
-    old.execute_batch(include_str!("../migrations/0001_init.sql")).unwrap();
-    old.execute_batch(
-        "INSERT INTO entries (kind, date, amount, category, memo, batch, created_at, updated_at) VALUES ('expense', '2026-12-10', 17000, 'culture', '무비나무', 'b', 1, 1);
-         INSERT INTO budgets (target, amount) VALUES ('total', 100000); PRAGMA user_version = 1;",
-    )
-    .unwrap();
-    drop(old);
-    for _ in 0..2 {
-        let c = crate::db::open(&file).unwrap();
-        let count = |sql: &str| crate::db::count(&c, sql, []).unwrap();
-        assert_eq!((count("PRAGMA user_version"), count("SELECT sum(amount) FROM entries"), count("SELECT amount FROM budgets"), count("SELECT count(*) FROM offers")), (2, 17_000, 100_000, 0));
-    }
-}
+mod assistant;
+mod stored;

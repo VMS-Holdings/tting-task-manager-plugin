@@ -27,10 +27,10 @@ pub struct App {
     pub books: import::Books,
 }
 
-pub const METHODS: [&str; 46] = [
-    "state", "rev", "reports", "report", "material", "report.save", "report.reopen", "report.delete", "paper", "form.keep",
+pub const METHODS: [&str; 48] = [
+    "state", "rev", "reports", "report", "material", "report.save", "report.finish", "report.reopen", "report.delete", "paper", "form.keep",
     "drafts.start", "drafts.poll", "drafts.stop", "summary.write",
-    "day", "mark", "mark.all", "mark.restore", "exams", "exam", "exam.save", "exam.delete",
+    "today", "day", "mark", "mark.all", "mark.restore", "exams", "exam", "exam.save", "exam.delete",
     "students", "class.add", "class.rename", "class.count", "class.delete", "students.add", "student.rename", "student.delete",
     "sample.load", "sample.count", "sample.clear", "file.part", "file.take", "file.out", "out.image", "out.zip",
     "template", "import.open", "import.read", "import.ai", "import.save", "import.list", "import.undo", "import.close",
@@ -92,7 +92,10 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS.to_vec(), "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!(METHODS.to_vec()), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     /// One change in one transaction.
@@ -109,7 +112,7 @@ impl App {
             return Err(Fault(NOT_FOUND, format!("method not found: {name}")));
         }
         match name.split('.').next().unwrap_or_default() {
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)? })),
+            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": store::day_of(store::now()) })),
             "import" | "template" => import::call(self, name, args),
             "drafts" | "summary" => drafts::call(self, name, args),
             "file" | "out" => files::call(self, name, args),

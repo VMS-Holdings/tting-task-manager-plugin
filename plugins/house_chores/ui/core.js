@@ -1,26 +1,143 @@
-// What every part of the screen stands on: the app's messages, texts and elements.
+// What every plugin's screen does the same way: messages with the app, texts and elements. A copy of kit/ui/core.js, which
+// `npm run harness -- check` compares: change it there, and put what is only yours in a file of your own.
 let lang = 'en'
 let messages = {}
-let seq = 0
-const waiting = new Map()
 const byId = (id) => document.getElementById(id)
 
 // ---------- the app ----------
-const post = (msg) => parent.postMessage(msg, '*')
+// WebKit can name the wrong window as the sender of a message, so the app gives each screen a port of its own.
+const LINK = { port: null, heard: false, handlers: null }
+function post(msg) {
+  if (LINK.port) LINK.port.postMessage(msg)
+  else parent.postMessage(msg, '*')
+}
+let seq = 0
+const waiting = new Map()
 function request(kind, body) {
   return new Promise((resolve, reject) => {
     waiting.set(++seq, { resolve, reject })
     post({ kind, seq, ...body })
   })
 }
+/** A method of the plugin's own server. */
 const call = (method, args = {}) => request('call', { method, args })
+/** A method of the app, named in `permissions.app`. */
+const hostCall = (method, args = {}) => request('host', { method, args })
+/** The app's own question. True when the person agrees. */
 const confirmAsk = (title, body, confirm, danger = false) => request('confirm', { title, body, confirm, danger }).catch(() => false)
-function settle(m) {
-  const w = waiting.get(m.seq)
-  if (!w) return
-  waiting.delete(m.seq)
-  if (m.kind === 'confirm_result') w.resolve(!!m.ok)
-  else m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
+/** The app opens the address in the person's browser. */
+const openUrl = (url) => post({ kind: 'open', url })
+
+function setTheme(m) {
+  document.documentElement.dataset.theme = m.theme || 'light'
+  if (!m.tokens_css) return
+  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+  style.textContent = m.tokens_css
+  document.head.prepend(style)
+}
+function receive(m) {
+  const on = LINK.handlers
+  if (m.kind === 'result' || m.kind === 'confirm_result') {
+    const w = waiting.get(m.seq)
+    waiting.delete(m.seq)
+    if (m.kind === 'confirm_result') w?.resolve(!!m.ok)
+    else if (m.ok) w?.resolve(m.value)
+    else w?.reject(new Error(m.error?.message ?? m.error))
+    return
+  }
+  if (m.kind === 'theme') setTheme(m)
+  if (m.kind === 'init') {
+    LINK.heard = true
+    lang = m.lang || 'en'
+    messages = m.locale_messages || {}
+    document.documentElement.lang = lang
+    document.documentElement.dir = m.dir || 'ltr'
+    document.title = t('name')
+    setTheme(m)
+  }
+  if (m.kind === 'event' && m.event?.kind === 'changed' && String(m.event.data?.scope).startsWith('plugin:')) refresh()
+  on[m.kind]?.(m)
+}
+/**
+ * Called once, when the last script has run. `on.init` draws the screen; it runs again when the language changes.
+ * `on.reload` reads the data again and returns the function that draws it. It runs when a tool has changed something.
+ * The others are optional: `active` · `route` · `theme` · `tick` · `context` · `event` · `command` · `files` · `tour`.
+ */
+function start(on) {
+  LINK.handlers = on
+  addEventListener('message', (e) => {
+    if (e.source !== parent) return
+    const m = e.data ?? {}
+    if (m.kind === 'connect' && e.ports[0]) {
+      LINK.port?.close()
+      LINK.port = e.ports[0]
+      LINK.port.onmessage = (ev) => receive(ev.data ?? {})
+      post({ kind: 'ready' })
+    } else if (!LINK.port) receive(m)
+  })
+  const nonce = Math.random().toString(36).slice(2)
+  let left = 40
+  const ask = () => {
+    if (LINK.port || LINK.heard || left-- <= 0) return
+    parent.postMessage({ kind: 'ready', port: true, nonce }, '*')
+    setTimeout(ask, 250)
+  }
+  ask()
+}
+
+// ---------- changes from outside ----------
+/** The field the person has typed in since they entered it, and whether they are in the middle of a character (Korean, Japanese, Chinese). */
+const TYPED = { field: null, composing: null }
+addEventListener('input', (e) => { if (e.isTrusted) TYPED.field = e.target }, true)
+addEventListener('focusout', (e) => { if (e.target.isConnected) TYPED.field = null }, true)
+addEventListener('compositionstart', () => { TYPED.composing = new Promise((r) => addEventListener('compositionend', () => { TYPED.composing = null; setTimeout(r) }, { once: true, capture: true })) }, true)
+
+/** Finds an element again after it was drawn anew: by its place in the nearest element with `data-id` or `id`. */
+function again(el) {
+  const row = el.closest('[data-id]')
+  const box = (row ?? el).closest('[id]')
+  const at = [box && `#${CSS.escape(box.id)}`, row && row !== box && `[data-id="${CSS.escape(row.dataset.id)}"]`].filter(Boolean).join(' ') || 'html'
+  const near = document.querySelector(at)
+  const n = near === el ? -1 : [...near.querySelectorAll(el.tagName)].indexOf(el)
+  return () => { if (el.isConnected) return el; const now = document.querySelector(at); return n < 0 ? now : now?.querySelectorAll(el.tagName)[n] }
+}
+/** Draws and leaves the person where they were: what they typed, the cursor and every scroll position. */
+function drawAround(draw) {
+  const field = document.activeElement
+  const inField = field && field !== document.body
+  const find = inField && again(field)
+  const text = inField && TYPED.field === field && 'value' in field ? field.value : null
+  let range = null
+  try { range = inField && field.selectionStart != null ? [field.selectionStart, field.selectionEnd] : null } catch { /* a field without a cursor */ }
+  const scrolled = [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [again(e), e.scrollLeft, e.scrollTop])
+  draw()
+  const now = find && find()
+  if (now && now !== document.activeElement) now.focus({ preventScroll: true })
+  if (now && text !== null && now.value !== text) {
+    now.value = text
+    now.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  if (now && text !== null) TYPED.field = now
+  if (now && range) try { now.setSelectionRange(...range) } catch { /* the same */ }
+  for (const [el, x, y] of scrolled) el()?.scrollTo({ left: x, top: y, behavior: 'instant' })
+}
+let refreshing = false
+let more = false
+/** Reads the data again without disturbing the person. Changes that come meanwhile are read once more at the end. */
+async function refresh() {
+  const { reload } = LINK.handlers
+  if (!reload) return
+  more = true
+  if (refreshing) return
+  refreshing = true
+  try {
+    while (more) {
+      more = false
+      const draw = await reload()
+      await TYPED.composing
+      if (typeof draw === 'function') drawAround(draw)
+    }
+  } catch (e) { console.error(e) } finally { refreshing = false }
 }
 
 // ---------- texts ----------
@@ -55,6 +172,7 @@ function format(msg, vars) {
   return out
 }
 function t(key, vars = {}) { const m = raw(key); return typeof m === 'string' ? format(m, vars) : key }
+/** The server answers with a locale key such as `error.nothing`. Anything else is not for people: it goes to the console. */
 function errorText(e) {
   const key = /(error|bad)\.[a-z_]+/.exec(String(e?.message ?? e))?.[0]
   if (key && typeof raw(key) === 'string') return t(key)
@@ -63,11 +181,14 @@ function errorText(e) {
 }
 
 // ---------- elements ----------
+/** `h('button', { class: 'x', 'aria-pressed': on, onclick }, …children)`. `aria-*` keeps false: the assistant reads it. */
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag)
   for (const [k, v] of Object.entries(props || {})) {
-    if (v == null || v === false) continue
-    if (k === 'class') node.className = v
+    if (v == null) continue
+    if (k.startsWith('aria-')) node.setAttribute(k, String(v))
+    else if (v === false) continue
+    else if (k === 'class') node.className = v
     else if (k === 'value') node.value = v
     else if (k === 'checked' || k === 'disabled' || k === 'readOnly') node[k] = !!v
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
@@ -76,69 +197,5 @@ function h(tag, props = {}, ...children) {
   for (const c of children.flat(Infinity)) if (c != null && c !== false) node.append(c instanceof Node ? c : String(c))
   return node
 }
-// lucide (ISC)
-const ICONS = {
-  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-  minus: '<path d="M5 12h14"/>',
-  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  left: '<path d="m15 18-6-6 6-6"/>',
-  right: '<path d="m9 18 6-6-6-6"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
-  up: '<path d="m18 15-6-6-6 6"/>',
-  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
-  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-  filter: '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',
-  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
-  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
-  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  user_plus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
-  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-  turns: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
-  pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
-  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
-  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
-  spark: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
-  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
-  swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
-  out: '<path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="m17 17 5 5"/><path d="m22 17-5 5"/>',
-  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
-  must: '<path d="M12 4v10"/><path d="M12 19.5v.01"/>',
-  pen: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
-  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  rooms: '<path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>',
-  day: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
-  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  bars: '<path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-6"/>',
-}
-function svg(name, size = 16) {
-  const span = h('span', { class: 'ico', 'aria-hidden': 'true' })
-  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
-  return span
-}
-const spin = () => h('span', { class: 'spin', 'aria-hidden': 'true' })
-const btn = (text, onclick, cls = '', extra = {}) => h('button', { class: 'btn ' + cls, type: 'button', onclick, ...extra }, text)
-const link = (text, onclick, extra = {}) => h('button', { class: 'link', type: 'button', onclick, ...extra }, text)
-const icoBtn = (icon, label, onclick, extra = {}) => h('button', { class: 'round plain', type: 'button', 'aria-label': label, title: label, onclick, ...extra }, svg(icon))
-const select = (value, options, onchange, extra = {}) => {
-  const el = h('select', { onchange: (e) => onchange(e.target.value), ...extra }, options.map(([v, label]) => h('option', { value: v }, label)))
-  el.value = value ?? ''
-  return el
-}
+/** Replaces what is inside the element with this id. */
 const put = (id, ...children) => byId(id).replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false))
-
-let sayTimer
-/** A line at the bottom of the screen, with one thing to do about it. */
-function say(text, { error = false, act = null, ms = 4000 } = {}) {
-  clearTimeout(sayTimer)
-  const close = () => put('say')
-  put('say', h('div', { class: 'said' + (error ? ' error' : '') }, h('span', {}, text), act && btn(act[0], () => { close(); act[1]() }, 'plain')))
-  sayTimer = setTimeout(close, ms)
-}
-const sayError = (e) => say(errorText(e), { error: true, ms: 6000 })

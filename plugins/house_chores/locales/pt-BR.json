@@ -552,6 +552,15 @@
     "busy": "ocupado|ocupada|sem tempo|não tem tempo|não tenho tempo|não está em casa|não vai estar em casa|não estou em casa|não vou estar em casa|fora de casa|viajando|de viagem|em viagem|doente|prova|provas|de férias|de folga",
     "strip": "tem que|tem de|temos que|temos de|tenho que|tenho de|é preciso|é para|fica com o|fica com a|fica com|é com o|é com a|cuida do|cuida da|cuida de|cuido do|cuido da|um gato|uma gata|um cachorro|uma cachorra|o|a|os|as|um|uma|dois|duas|três|quatro|de|do|da|dos|das|em|no|na|nos|nas|ao|aos|à|às|e|que|feira|feiras|cada|todo|toda|todos|todas|é|são|está|foi|fui|fica|ficam|cuida|cuidam|cuido|faz|fazem|faço|fez|fiz|fizemos|feito|feita|tem|temos|tenho|quem|já"
   },
+  "widget": {
+    "today": "Tarefas de hoje",
+    "rooms": "Limpeza dos cômodos",
+    "today_empty": "Crie cômodos e tarefas para ver aqui as de hoje.",
+    "today_none": "Nada para fazer hoje",
+    "rooms_empty": "Adicione tarefas repetidas a um cômodo para ver a limpeza.",
+    "left": "{n, plural, one {pendente} many {pendentes} other {pendentes}}",
+    "others": "{n, plural, one {e mais #} many {e mais #} other {e mais #}}"
+  },
   "approve": {
     "review_yes": "Aceitar tarefa feita",
     "review_no": "Recusar tarefa feita",
@@ -574,7 +583,8 @@
     "kept_records": "O histórico e os pontos",
     "moves": "As tarefas que não estão fixadas podem mudar de lugar",
     "waiting": "Confirmações pendentes perdidas",
-    "count": "Quantidade"
+    "count": "Quantidade",
+    "more": "e mais {n}"
   },
   "error": {
     "name": "Escreva um nome.",

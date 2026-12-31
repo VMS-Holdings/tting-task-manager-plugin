@@ -1,5 +1,7 @@
 //! student_report: attendance sheets and score files become one report for each student.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod dates;
 mod db;

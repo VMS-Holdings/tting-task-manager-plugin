@@ -1,6 +1,6 @@
 {
   "id": "grocery_list",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,10 @@
     ]
   },
   "provides": [
+    {
+      "method": "grocery_list_bought",
+      "about": "Things bought in one `month` (YYYY-MM, needed), in the order they were bought, without samples. In `result`: `month` and `rows`: id (the thing and the day, `7:2026-12-29`), name, date. There are no prices or quantities."
+    },
     {
       "method": "share.bought",
       "about": "Things bought in one `month` (YYYY-MM), without samples. `rows`: id, name, date."

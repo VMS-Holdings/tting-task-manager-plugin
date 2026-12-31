@@ -136,7 +136,8 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [METHODS, &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     fn set(&self, args: &Value) -> Rpc {
@@ -159,6 +160,9 @@ impl App {
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
+        if tools::GIVES.contains(&name) {
+            return tools::call(self, name, args, None, false);
+        }
         let id = args["id"].as_i64().unwrap_or(0);
         if !METHODS.contains(&name) {
             return Err(Fault(NOT_FOUND, format!("method not found: {name}")));

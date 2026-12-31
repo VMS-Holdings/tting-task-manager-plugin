@@ -7,6 +7,12 @@
     "model": "Modelo de IA",
     "model_desc": "Usado para organizar o que você cola e buscar deduções esquecidas. No automático, usa o modelo que o aplicativo escolhe."
   },
+  "widget": {
+    "refund": "Imposto 2026 (estimativa)",
+    "left": "Falta fazer",
+    "left_empty": "As tarefas e os documentos a separar aparecem aqui",
+    "left_none": "Nenhuma tarefa nem documento pendente"
+  },
   "common": {
     "yes": "Sim",
     "no": "Não",

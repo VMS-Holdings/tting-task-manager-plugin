@@ -1,4 +1,4 @@
-//! What each action of `net_worth_edit` would do. The card and the work are one plan, made again when it runs: when what it would
+//! What each action of the tools that change something would do. The card and the work are one plan, made again when it runs: when what it would
 //! remove is no longer what the card told, nothing is removed.
 use crate::answers::{self, done, plain};
 use crate::app::{Ctx, ids};
@@ -8,7 +8,7 @@ use crate::money::{self, CURRENCIES};
 use crate::records::{self, Book, read_rate};
 use crate::rpc::{Out, Rpc, opt, s};
 use crate::text::Texts;
-use crate::tools::{Act, ITEMS, MOST, fields, tell};
+use crate::tools::{EDIT, EDIT_RATE, EDIT_RECORD, HISTORY, ITEMS, MOST, SAMPLE, SETTINGS, fields, tell};
 use crate::trade::{Op, Side};
 use crate::{day, db, dec, sample, undo};
 use rusqlite::Connection;
@@ -137,58 +137,72 @@ fn shown(ctx: &Ctx, c: &Connection, ids: &[i64]) -> Out<Vec<Value>> {
     Ok(ids.iter().filter_map(|id| book.item(*id)).map(|i| answers::item(i, &book, &sums, ctx.today)).collect())
 }
 
-pub fn plan<'a>(ctx: &'a Ctx, c: &Connection, act: &Act, args: &'a Value, say: &Say) -> Out<Plan<'a>> {
+pub fn plan<'a>(ctx: &'a Ctx, c: &Connection, act: (&str, &str), args: &'a Value, say: &Say) -> Out<Plan<'a>> {
     let book = Book::read(c, &ctx.lang)?;
     let id = args["id"].as_i64().unwrap_or(0);
-    match act.name {
-        "add" => add(ctx, book, args),
-        "update" => update(ctx, book, args),
-        "trade" => trade(ctx, book, args),
-        "close" => {
+    match act {
+        (EDIT, "add") => add(ctx, book, args),
+        (EDIT, "update") => update(ctx, book, args),
+        (EDIT, "trade") => trade(ctx, book, args),
+        (EDIT, "close") => {
             book.item(id).filter(|i| i.open()).ok_or_else(|| tell(missing(&args["id"])))?;
             now(move |c| {
                 edits::close(ctx, c, id)?;
                 done("Item closed. It stays in past records.", json!({ "items": shown(ctx, c, &[id])? }))
             })
         }
-        "reopen" => {
+        (EDIT, "reopen") => {
             book.item(id).filter(|i| !i.open()).ok_or_else(|| tell(format!("There is no closed item {}. Find it with {ITEMS} and `status` closed.", args["id"])))?;
             now(move |c| {
                 edits::reopen(ctx, c, id)?;
                 done("Item opened again.", json!({ "items": shown(ctx, c, &[id])? }))
             })
         }
-        "delete" => delete(ctx, c, &book, args, say),
-        "delete_record" => delete_record(c, &book, args, say),
-        "set_rate" => {
+        (EDIT, "delete") => delete(ctx, c, &book, args, say),
+        (EDIT_RECORD, "delete") => delete_record(c, &book, args, say),
+        (EDIT_RATE, of) => {
             let cur = s(args, "currency");
-            let Some(given) = args.get("rate") else { return Err(tell("`set_rate` needs `rate`: a number above 0, or null to remove it")) };
             if !CURRENCIES.contains(&cur.as_str()) || cur == book.rates.base {
                 return Err(tell(format!("`currency` must be a foreign one of: {}. The base currency is {}.", CURRENCIES.join(", "), book.rates.base)));
             }
-            let text = if given.is_null() { String::new() } else { typed(given, &ctx.lang).filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "-".into()) };
-            let d = read_rate(&text, &book.rates.base, &ctx.lang).map_err(|_| tell("`rate` must be a number above 0, at most 1,000,000, or null"))?;
+            let before = book.rates.of.get(&cur).copied();
+            let d = if of == "remove" {
+                before.ok_or_else(|| tell(format!("There is no rate of {cur} to remove.")))?;
+                None
+            } else {
+                let text = typed(&args["rate"], &ctx.lang).unwrap_or_default();
+                let read = read_rate(&text, &book.rates.base, &ctx.lang).ok().flatten();
+                Some(read.ok_or_else(|| tell("`rate` must be a number above 0, at most 1,000,000"))?)
+            };
             now(move |c| {
-                let before = book.rates.of.get(&cur).copied();
                 edits::set_rate(ctx, c, &book, &cur, d)?;
                 done(if d.is_some() { "Rate set." } else { "Rate removed." }, json!({ "currency": cur, "rate": d.map(dec::json), "before": before.map(dec::json) }))
             })
         }
-        "set_currency" => {
+        (SETTINGS, "set_currency") => {
             let cur = s(args, "currency");
             if !CURRENCIES.contains(&cur.as_str()) {
                 return Err(tell(format!("`currency` must be one of: {}", CURRENCIES.join(", "))));
             }
             now(move |c| {
                 records::set_base(c, &cur)?;
-                done("Base currency set.", json!({ "currency": cur }))
+                let gone: Vec<Value> = book.rates.of.iter().map(|(cur, d)| json!({ "currency": cur, "rate": dec::json(*d) })).collect();
+                done("Base currency set.", json!({ "currency": cur, "before": book.rates.base, "rates_removed": gone }))
             })
         }
-        "load_sample" => now(move |c| {
+        (SETTINGS, "hide_amounts") => {
+            let on = args["on"].as_bool().ok_or_else(|| tell("`on` must be true or false"))?;
+            now(move |c| {
+                db::put_setting(c, "hide", &json!(on))?;
+                db::bump(c)?;
+                done(if on { "Amounts are hidden on the screen." } else { "Amounts are shown on the screen." }, json!({ "amounts_hidden": on }))
+            })
+        }
+        (SAMPLE, "load") => now(move |c| {
             let n = sample::load(ctx, c)?;
             done("Sample items added. They are made up.", json!({ "added": n }))
         }),
-        "clear_sample" => {
+        (SAMPLE, "clear") => {
             let n = sample::count(c)?;
             if n.0 == 0 {
                 return Err(tell("There is no sample to remove."));
@@ -328,7 +342,7 @@ fn delete<'a>(ctx: &'a Ctx, c: &Connection, book: &Book, args: &'a Value, say: &
 fn delete_record<'a>(c: &Connection, book: &Book, args: &'a Value, say: &Say) -> Out<Plan<'a>> {
     let date = s(args, "date");
     let records = records::all(c, &book.rates.base)?;
-    let r = records.iter().find(|r| day::write(r.date) == date).ok_or_else(|| tell(format!("There is no record of {date}. Take the day from net_worth_history.")))?;
+    let r = records.iter().find(|r| day::write(r.date) == date).ok_or_else(|| tell(format!("There is no record of {date}. Take the day from {HISTORY}.")))?;
     if records.last().is_some_and(|x| x.date == r.date) {
         return Err(crate::rpc::user("error.last_record"));
     }

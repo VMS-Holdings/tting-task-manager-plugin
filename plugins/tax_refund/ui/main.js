@@ -27,16 +27,28 @@ async function load(fresh = false) {
     return S ? sayError(e) : failed(e)
   }
   if (mine !== turn) return
+  show(s, fresh)
+  if (P) followPanel()
+}
+/** For `start`: the app says that a tool changed something. */
+async function reread() {
+  const mine = ++turn
+  const s = await call('state')
+  // A note that is saved already is no longer being typed: `drawAround` would put it back over what the tool wrote.
+  if (TYPED.field === noteBox && !noteDirty()) TYPED.field = null
+  // The panel follows once the boxes are as the person left them.
+  return () => { if (mine === turn) { show(s); if (P) queueMicrotask(() => { if (P) followPanel() }) } }
+}
+function show(s, fresh = false) {
   const old = S
   S = s
   if (fresh && old) { const had = new Set(idsOf(old).map((r) => r.id)); U.fresh = new Set(idsOf(s).map((r) => r.id).filter((id) => !had.has(id))) }
-  byId('app').hidden = false
+  byId('app').hidden = byId('composer').hidden = false
   if (!old) resume()
   else if (U.preview && !U.saving && versions(old) !== versions(s)) lookSoon(0)
   still(draw)
   U.fresh = new Set()
   if (!old && S.empty) box.focus({ preventScroll: true })
-  if (P) followPanel()
 }
 /** Reads again and marks what is new for a moment. */
 const loadFresh = () => load(true)
@@ -52,7 +64,7 @@ function resume() {
 function failed(e) {
   byId('app').hidden = false
   byId('composer').hidden = true
-  put('top', h('div', { class: 'failed' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => { put('top'); byId('composer').hidden = false; load() }, '', { id: 'retry' })))
+  put('top', h('div', { class: 'failed' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => { put('top'); load() }, '', { id: 'retry' })))
 }
 
 /** Changes made by the assistant, and a new day, show up by themselves. */
@@ -74,33 +86,6 @@ function leave() {
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : peek())
 addEventListener('pagehide', leave)
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    framed = null
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files' && m.items?.[0]) m.items.length > 1 ? takeFile('') : takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
-  if (m.kind === 'active') { U.active = m.active !== false; U.active ? peek() : leave() }
-  placeFrom(m)
-})
 /** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */
 function keepInPage() {
   const end = Math.max(0, document.documentElement.scrollHeight - innerHeight)
@@ -109,4 +94,14 @@ function keepInPage() {
 let inPageTimer
 new ResizeObserver(() => { keepInPage(); clearTimeout(inPageTimer); inPageTimer = setTimeout(keepInPage, 700) }).observe(byId('app'))
 makeComposer()
-post({ kind: 'ready' })
+start({
+  init(m) { U.active = m.active !== false; framed = null; placeFrom(m); load() },
+  reload: reread,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; U.active ? peek() : leave() },
+  files(m) {
+    const files = m.items ?? []
+    if (!files.length) return
+    files.length > 1 ? takeFile('') : takeFile(files[0].name ?? files[0].path, async () => new Uint8Array((await call('file.read', { path: files[0].path })).bytes))
+  },
+})

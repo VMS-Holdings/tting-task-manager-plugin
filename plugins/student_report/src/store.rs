@@ -223,6 +223,16 @@ pub fn day_marks(c: &Connection, class: i64, day: &str) -> Out<Vec<(i64, String,
     Ok(db::all(c, sql, (class, day), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?)
 }
 
+/// How the attendance of a day stands in every class, by name. `blank`: nothing is recorded yet.
+pub fn today(c: &Connection, day: &str) -> Out<Vec<Value>> {
+    let sql = "SELECT c.id, c.name, COUNT(s.id), COALESCE(SUM(m.state = 'present'), 0), COALESCE(SUM(m.state = 'early'), 0), COALESCE(SUM(m.state = 'absent'), 0)
+        FROM classes c LEFT JOIN students s ON s.class_id = c.id LEFT JOIN marks m ON m.student_id = s.id AND m.day = ?1 GROUP BY c.id ORDER BY c.name, c.id";
+    Ok(db::all(c, sql, [day], |r| {
+        let (all, present, early, absent): (i64, i64, i64, i64) = (r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?);
+        Ok(json!({ "class_id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "all": all, "present": present, "early": early, "absent": absent, "blank": all - present - early - absent }))
+    })?)
+}
+
 fn mark(c: &Connection, args: &Value) -> Rpc {
     let student = args["student_id"].as_i64().unwrap_or(0);
     let day = day_arg(args)?;
@@ -410,6 +420,7 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
     let nothing = |_: ()| json!({});
     let c = app.db()?;
     match name {
+        "today" => Ok(json!({ "rows": today(&c, &day_of(now()))? })),
         "day" => {
             let row = |(id, name, state, tag): (i64, String, String, String)| json!({ "student_id": id, "name": name, "state": state_json(&state), "tag": tag });
             Ok(json!({ "rows": day_marks(&c, class.unwrap_or(0), day_arg(args)?)?.into_iter().map(row).collect::<Vec<_>>() }))

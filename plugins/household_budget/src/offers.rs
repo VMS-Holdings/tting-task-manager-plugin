@@ -26,7 +26,7 @@ pub const MARKS: [&str; 3] = ["done", "apart", "open"];
 
 pub struct Source {
     pub id: &'static str,
-    method: &'static str,
+    pub method: &'static str,
     kind: &'static str,
     category: &'static str,
     pay: Option<&'static str>,
@@ -36,9 +36,9 @@ pub struct Source {
 
 const SUBS: &str = "subscriptions";
 pub const SOURCES: [Source; 3] = [
-    Source { id: SUBS, method: "share.month_payments", kind: "expense", category: "other", pay: None, things: false },
-    Source { id: "quotes_invoices", method: "share.received", kind: "income", category: "side", pay: Some("bank"), things: false },
-    Source { id: "grocery_list", method: "share.bought", kind: "expense", category: "grocery", pay: None, things: true },
+    Source { id: SUBS, method: "subscriptions_month_payments", kind: "expense", category: "other", pay: None, things: false },
+    Source { id: "quotes_invoices", method: "quotes_invoices_money_received", kind: "income", category: "side", pay: Some("bank"), things: false },
+    Source { id: "grocery_list", method: "grocery_list_bought", kind: "expense", category: "grocery", pay: None, things: true },
 ];
 
 #[derive(Clone, Debug)]
@@ -73,7 +73,7 @@ pub fn refresh(app: &App, month: &str) -> Out<()> {
     for (source, answer) in SOURCES.iter().zip(answers) {
         let was = db::setting(&tx, &key(source))?;
         let mut months: BTreeMap<String, Value> = was.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.clone())).collect();
-        let answer = answer.and_then(|v| if v["month"] == month && v["rows"].is_array() { Ok(v["rows"].clone()) } else { Err("not the rows of the month".into()) });
+        let answer = answer.map(|v| v["result"].clone()).and_then(|v| if v["month"] == month && v["rows"].is_array() { Ok(v["rows"].clone()) } else { Err("not the rows of the month".into()) });
         match answer {
             Ok(rows) => {
                 months.insert(month.into(), json!({ "rows": rows, "read_on": day::write(app.today()) }));

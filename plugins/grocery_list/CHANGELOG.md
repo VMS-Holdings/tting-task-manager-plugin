@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The app's AI can tell everything you bought in any one month and on which day, not only the latest things.
+
 ## 0.1.1
 
 - Other plugins can read the names of what you bought and the day, when they ask for it at installation. Household budget is the first. They cannot change anything.

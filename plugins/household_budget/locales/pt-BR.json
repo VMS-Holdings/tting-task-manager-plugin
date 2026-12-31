@@ -304,5 +304,13 @@
     "currency": "Esta moeda não está disponível",
     "currency_fixed": "Não dá para mudar a moeda: já há registros ou orçamentos",
     "offer_taken": "Este item já foi registrado"
+  },
+  "widget": {
+    "month": "Este mês",
+    "budgets": "Orçamento por categoria",
+    "left": "Resta do orçamento",
+    "over": "Acima do orçamento",
+    "empty": "Nada escrito ainda. Toque para escrever o que gastou.",
+    "no_budgets": "Defina um orçamento para uma categoria e veja quanto resta."
   }
 }

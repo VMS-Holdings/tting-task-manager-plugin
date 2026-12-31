@@ -31,7 +31,7 @@ button { cursor: pointer; }
 .btn.danger { color: var(--danger); }
 .icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink2); flex: none; }
 .icon:hover { background: var(--hover); color: var(--ink); }
-.link { border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; white-space: nowrap; font-size: 13px; }
+.link { min-height: 24px; border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; white-space: nowrap; font-size: 13px; }
 .link:hover { text-decoration-color: currentColor; }
 input:not([type=checkbox], [type=radio]), select { width: 100%; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--input); border-radius: 7px; background-color: var(--panel); }
 select { appearance: none; padding-right: 24px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%), linear-gradient(135deg, var(--ink2) 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
@@ -127,7 +127,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .budget.total { padding-bottom: 14px; } .budget.total .who { font-weight: 600; }
 .budget.over .fill { background: var(--danger); }
 .budget.over .state, .budget.over .pct { color: var(--danger); font-weight: 600; }
-.today { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.today { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; }
+.today::before { content: ''; position: absolute; inset: 0; border-radius: 1px; background: var(--ink); }
 .today em { position: absolute; bottom: 14px; right: -1px; color: var(--ink2); font-size: 11px; font-style: normal; line-height: 1; white-space: nowrap; }
 .budget.total .track { margin-top: 18px; }
 .cat { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
@@ -143,7 +144,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .facts .why { font-size: 15px; }
 .facts .nums { margin-top: 3px; color: var(--ink2); font-size: 13px; }
 .facts .btn { margin-top: 8px; }
-.facts.old { opacity: .5; }
+.facts.old .why { color: var(--ink2); }
 
 .offers li { padding: 8px 0; border-top: 1px solid var(--line); }
 .offers li:first-child { border: 0; padding-top: 0; }

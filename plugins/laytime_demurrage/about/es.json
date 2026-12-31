@@ -1,0 +1,84 @@
+{
+  "short": {
+    "title": "Calcula demoras directamente desde el registro del puerto"
+  },
+  "screens": {
+    "time": {
+      "title": "Mira en qué fila empieza la demora",
+      "body": "Aunque sumes dos puertos, la tabla es una sola. Cambia un porcentaje y las horas y el importe se actualizan."
+    },
+    "check": {
+      "title": "Revisa las filas antes de añadirlas",
+      "body": "Las ves junto al original. Las que no aparecen en él o tienen la fecha dudosa quedan sin marcar."
+    },
+    "paper": {
+      "title": "La liquidación para la otra parte",
+      "body": "Guarda en PDF condiciones, horas, tabla e importe. Se crea sin IA."
+    }
+  },
+  "good": {
+    "running": {
+      "title": "Cuando el buque sigue en puerto",
+      "body": "Ves cuándo empezará la demora si no hay más paradas que las ya anotadas."
+    },
+    "cuts": {
+      "title": "Cuando solo importa lo deducido",
+      "body": "Reúne lo descontado por lluvia, averías y días libres como ‘Total − deducido = usado’."
+    },
+    "estimate": {
+      "title": "Para hacer números antes de firmar",
+      "body": "Pon el ritmo real y los festivos y verás los días ahorrados o de exceso y el importe."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pega el texto en ‘Añadir registro’",
+      "body": "El texto y los archivos se envían a un modelo de IA. Fotos y PDF se leen con Claude instalado y con sesión iniciada en este equipo."
+    },
+    "check": {
+      "title": "Pulsa ‘Leer’ y revisa las filas",
+      "body": "Si la IA no responde, el texto se lee con reglas fijas. Las horas también se pueden escribir a mano."
+    },
+    "sum": {
+      "title": "Revisa la tabla y el importe",
+      "body": "Con ritmo, condiciones y tarifa puestos, tiempos e importe se calculan sin IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": {
+        "title": "Registro del puerto",
+        "body": "Texto pegado; archivos de texto, PDF o foto; o a mano"
+      },
+      "terms": {
+        "title": "Contrato",
+        "body": "Ritmo, condiciones de cómputo y tarifas"
+      },
+      "holidays": {
+        "title": "Festivos",
+        "body": "Al cargarlos solo se envían el código de país y el año al servicio de festivos (date.nager.at)"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Separar horas y motivos de parada"
+      },
+      "count": {
+        "title": "Calcular tiempo de plancha e importe"
+      },
+      "suggest": {
+        "title": "Sugerir condiciones y porcentajes desde la cláusula"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Liquidación en PDF",
+        "body": "Los datos se guardan en este equipo. El texto y los archivos que lee la IA van a un modelo de IA"
+      },
+      "share": {
+        "title": "Importe de la liquidación",
+        "body": "Si otro plugin lo pide, le da buque, contraparte e importe"
+      }
+    }
+  }
+}

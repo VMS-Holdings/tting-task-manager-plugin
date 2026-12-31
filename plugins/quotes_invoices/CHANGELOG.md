@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The assistant can list the invoices that are still to be paid by their due day, and the payments that came in during a month, without the sample.
+
 ## 0.1.4
 
 - In a narrow window the title of a new quote or invoice no longer breaks inside a word in Spanish and Portuguese.

@@ -15,6 +15,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 const OVERVIEW: &str = "subscriptions_overview";
 const LIST: &str = "subscriptions_list";
 const EDIT: &str = "subscriptions_edit";
+const MONTH_PAYMENTS: &str = "subscriptions_month_payments";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [MONTH_PAYMENTS];
 const MOST: usize = 60;
 const MOST_DECIDED: usize = 20;
 const MOST_LISTED: usize = 100;
@@ -144,6 +147,8 @@ pub fn list(outside: bool) -> Vec<Value> {
                 "status": one_of(&subs::STATUSES, "Only these. Default: all."), "category": one_of(&cats::ALL, "Only this category."), "text": text("Letters in the name or the note."),
             }), &[]) }),
         edit,
+        json!({ "name": MONTH_PAYMENTS, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": text("YYYY-MM.") }), &["month"]),
+            "description": "Every payment of one calendar month, past and coming, by day, always without the made-up samples and without subscriptions that were cancelled or do not renew. A payment of the past has the price of today too, so it is not proof of what was paid when the price has changed. Nothing is known of payments before the day the user wrote for a subscription. `rows`: `name`, `date`, `amount` as a whole number in the smallest unit of its `currency` (1250 is 12.50 dollars, or 1250 won), and `id`, which names the subscription and the day and is not an id for subscriptions_edit. Do not add up different currencies. For sums, or the next 7 or 30 days, take subscriptions_overview." }),
     ]
 }
 
@@ -302,6 +307,11 @@ fn listed(book: &Book, args: &Value) -> Rpc {
         format!("{} subscriptions{}.", some.len(), if more > 0 { format!(", {more} more left out") } else { String::new() }),
         json!({ "currency": book.money.cur, "subs": some, "more": more }),
     )
+}
+
+fn month_payments(app: &App, args: &Value) -> Rpc {
+    let found = app.month_payments(args).map_err(|f| if f.1 == "bad.date" { tell("`month` must be YYYY-MM") } else { f })?;
+    done(format!("{} payments in {}.", found["rows"].as_array().map_or(0, Vec::len), s(&found, "month")), found)
 }
 
 type Work<'a> = Box<dyn FnOnce(&Connection) -> Rpc + 'a>;
@@ -491,6 +501,7 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
     match name {
         OVERVIEW => return overview(app, &c, &app.book(&c)?),
         LIST => return listed(&app.book(&c)?, args),
+        MONTH_PAYMENTS => return month_payments(app, args),
         EDIT => {}
         _ => return Err(tell(format!("unknown tool: {name}"))),
     }

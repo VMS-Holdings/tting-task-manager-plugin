@@ -149,7 +149,8 @@ impl App {
             sample::first_open(cx)?;
             files::sweep(cx)
         })?;
-        Ok(json!({ "methods": METHODS[..], "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     pub fn call(&self, name: &str, a: &Value) -> Rpc {
@@ -206,6 +207,7 @@ impl App {
             "sample.clear" => self.write(sample::clear),
             "share.items" => self.read(|cx| share::items(cx, a)),
             "share.stock" => self.read(|cx| share::stock(cx, a)),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, a, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

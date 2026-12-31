@@ -6,6 +6,13 @@
     "model": "AI model",
     "model_desc": "Used to read what you write and to look back on the past 4 weeks. Auto uses the model the app picks."
   },
+  "widget": {
+    "today": "Today’s habits",
+    "week": "This week’s rate",
+    "left": "{n, plural, one {# to go} other {# to go}}",
+    "today_empty": "Make a habit and what’s left today shows here",
+    "week_empty": "Make a habit and how much of the week you kept shows here"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",

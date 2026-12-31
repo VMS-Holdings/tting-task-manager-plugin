@@ -6,6 +6,12 @@
     "model": "Modèle d’IA",
     "model_desc": "Sert à trier ce que vous collez et à expliquer ce qui a changé. En automatique, l’application choisit le modèle."
   },
+  "widget": {
+    "net": "Patrimoine net",
+    "due": "Prochaines échéances",
+    "net_empty": "Ajoutez vos éléments : votre patrimoine net s’affichera ici",
+    "due_empty": "Aucun élément n’a d’échéance"
+  },
   "kind": {
     "cash": "Comptes et espèces",
     "invest": "Placements",

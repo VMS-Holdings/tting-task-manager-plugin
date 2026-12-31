@@ -241,6 +241,11 @@ impl Book {
         self.active().map(|g| g.calc.need()).sum()
     }
 
+    /// What this month still takes, with what is in already.
+    pub fn more(&self) -> i64 {
+        self.active().map(|g| g.calc.more()).sum()
+    }
+
     pub fn short(&self) -> Option<i64> {
         self.capacity.map(|cap| self.needed() - cap)
     }
@@ -309,7 +314,7 @@ impl Book {
         Ok(json!({
             "rev": self.rev, "today": day::write(self.today), "month": self.now.to_string(), "currency": self.money.cur, "places": self.money.places(),
             "currencies": crate::amount::CURRENCIES, "currency_free": self.goals.is_empty() && !ledger::any(c)?, "empty": self.goals.is_empty() && !ledger::any(c)?,
-            "capacity": self.capacity, "pool": self.pool, "saved": self.active().map(|g| g.calc.held).sum::<i64>(), "needed": self.needed(), "short": self.short(),
+            "capacity": self.capacity, "pool": self.pool, "saved": self.active().map(|g| g.calc.held).sum::<i64>(), "needed": self.needed(), "more": self.more(), "short": self.short(),
             "late": self.active().filter(|g| g.calc.late()).count(), "sample": sample,
             "goals": self.shown().into_iter().map(|g| self.goal_json(g)).collect::<Vec<_>>(), "ended": self.ended().into_iter().map(Self::ended_json).collect::<Vec<_>>(),
             "records": records, "max_due": self.now.plus(FAR).to_string(),

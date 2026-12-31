@@ -19,7 +19,8 @@ function openAdd({ kind = 'auto', way = 'paste', row = null, text = null } = {})
     enter: () => me.way === 'write' ? saveEntry() : PASTE.stage === 'check' ? (PASTE.open >= 0 ? openCheck(-1) : saveCheck()) : PASTE.stage !== 'reading' && readPasted(),
     closed: () => { ADD = null; if (PASTE.stage !== 'reading') PASTE.stage = 'text'; drawLater() },
     draw: (redraw, close) => { Object.assign(me, { redraw, close }); return me.way === 'write' ? drawWrite() : drawPaste() },
-    again: () => { win.box.dataset.drop = t('add.drop') },
+    still: me.id && (() => isThere(kind, me.id)),
+    retell: () => { win.box.dataset.drop = t('add.drop') },
   })
   win.box.classList.add('adding')
   win.box.dataset.drop = t('add.drop')
@@ -482,7 +483,7 @@ function checkRow(r, i) {
   const account = r.account ? accountOf(r.account)?.name : r.path.at(-1), fund = fundOf(r.fund)?.name ?? r.fund_name
   const fresh = [!r.account && r.path.length > 0 && tag(t('check.new_account'), 'ok'), !r.fund && r.fund_name && tag(t('check.new_fund'), 'ok')]
   const cell = [entry && projectOf(r.project)?.name, account, entry && fund].filter(Boolean).join(' · ') || t('field.pick_account')
-  return h('tr', { 'data-check': i, class: [on ? '' : 'off', PASTE.open === i ? 'opened' : '', need ? 'needs' : ''].filter(Boolean).join(' '), ...rowKeys(() => openCheck(PASTE.open === i ? -1 : i)) },
+  return h('tr', { 'data-id': `check-${i}`, 'data-check': i, class: [on ? '' : 'off', PASTE.open === i ? 'opened' : '', need ? 'needs' : ''].filter(Boolean).join(' '), ...rowKeys(() => openCheck(PASTE.open === i ? -1 : i)) },
     h('td', { class: 'name' }, h('input', { type: 'checkbox', 'aria-label': t('check.include', { name: r.what || r.vendor || account || String(i + 1) }), checked: on, disabled: !!need, onchange: (e) => { r.on = e.target.checked; PASTE.touched = true; syncCheck(i) } })),
     entry ? [h('td', { class: 'num l' }, one(r.day ? shortDay(r.day) : '–', mark('day'))), h('td', {}, one(r.vendor || '–')), h('td', {}, one(r.what || '–')), h('td', {}, h('span', { class: 'pair' }, mixed && tag(t(`add.${r.kind}`)), one(cell, 'main ' + (mark('account') || mark('fund') || mark('project')))), one(why, 'hint why'))]
       : [h('td', { colspan: 3 }, h('span', { class: 'pair' }, mixed && tag(t(`add.${r.kind}`)), one(account || t('field.pick_account'), 'main ' + mark('account')), fresh), one((r.account ? pathOf(r.account) : r.path).slice(0, -1).join(' › ') || '–', 'hint')),
@@ -563,6 +564,8 @@ addEventListener('drop', (e) => {
 })
 
 // ---------- one thing by its number ----------
+const spendRead = (id) => call('spends', { id, project: 0, year: S.year, from: '', to: '', account: 0, fund: 0, vendor: '', group: 'day' }).then((d) => d.groups.flatMap((g) => g.rows).find((r) => r.id === id))
+const isThere = async (kind, id) => !!await (kind === 'spend' ? spendRead(id) : call(kind, { id }))
 /** A spend opens where it is changed; an order and a change open in the side of their tab. */
 async function openEntry(kind, id) {
   try {
@@ -571,8 +574,7 @@ async function openEntry(kind, id) {
       LIST.done = (await call('order', { id })).shown !== 'open'
       return await go('orders', () => openOrder(id))
     }
-    const d = await call('spends', { id, project: S.project, year: S.year, from: '', to: '', account: 0, fund: 0, vendor: '', group: 'day' })
-    const row = d.groups.flatMap((g) => g.rows).find((r) => r.id === id)
+    const row = await spendRead(id)
     row ? openAdd({ kind, way: 'write', row }) : say(t('error.gone'), { error: true })
   } catch (e) { sayError(e) }
 }
@@ -592,7 +594,7 @@ function openFind() {
   function show() {
     const KIND = { spend: 'tab.spends', order: 'tab.orders', change: 'tab.changes' }
     box.replaceChildren(...(!rows ? [h('p', { class: 'hint none' }, t('find.start'))] : !rows.length ? [h('p', { class: 'hint none' }, t('find.none'))] : [
-      ...rows.map((r, n) => h('button', { type: 'button', role: 'option', class: 'hit' + (n === at ? ' at' : ''), 'aria-selected': String(n === at), onclick: () => pick(r) },
+      ...rows.map((r, n) => h('button', { type: 'button', role: 'option', 'data-id': `${r.kind}-${r.id}`, class: 'hit' + (n === at ? ' at' : ''), 'aria-selected': String(n === at), onclick: () => pick(r) },
         h('span', { class: 'hint' }, t(KIND[r.kind])), h('span', { class: 'hint num' }, r.day ? `${r.day.slice(0, 4)}.${shortDay(r.day)}` : '–'), h('span', { class: 'pair' }, one(r.name || r.sub || t(KIND[r.kind]), 'main'), r.sub && one(r.sub, 'hint')), h('b', { class: 'num' }, cash(r.amount)))),
       more > 0 && h('p', { class: 'hint none' }, t('find.more', { n: more }))].filter(Boolean)))
     box.querySelector('.at')?.scrollIntoView({ block: 'nearest' })
@@ -612,7 +614,7 @@ function openFind() {
       } catch (e) { if (mine === turn) sayError(e) }
     }, 200)
   }
-  const w = openDialog({ title: () => t('do.find'), width: 620, closed: () => { turn++; clearTimeout(timer) }, enter: () => pick(rows?.[at]), again: () => { box.setAttribute('aria-label', t('do.find')); show() }, draw: () => ({
+  const w = openDialog({ title: () => t('do.find'), width: 620, closed: () => { turn++; clearTimeout(timer) }, enter: () => pick(rows?.[at]), retell: () => { box.setAttribute('aria-label', t('do.find')); show() }, draw: () => ({
     body: [h('input', { class: 'in', id: 'find-q', value: q, placeholder: t('find.label'), 'aria-label': t('find.label'), autocomplete: 'off', 'data-focus': true, oninput: (e) => type(e.target.value), onkeydown: (e) => {
       if (e.isComposing || !rows?.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return
       e.preventDefault()

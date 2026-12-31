@@ -589,5 +589,11 @@
   "demo": {
     "text": "2026-11-02 Cafés Torvalin 384 000 Café en grains 12 kg\n2026-11-05 Imprimerie Velmonde 1 200 000 Paiement de la banderole\n2026-11-09 Papeterie Nuvelle 46 500 Papier pour photocopies",
     "ask": "Banderole publicitaire 300 000, Fête de quartier"
+  },
+  "widget": {
+    "title": "Disponible par projet",
+    "first": "Ajoutez un budget pour voir ce que chaque projet peut encore dépenser.",
+    "none": "Aucun budget",
+    "of": "sur {amount}"
   }
 }

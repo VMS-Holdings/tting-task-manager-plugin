@@ -589,5 +589,11 @@
   "demo": {
     "text": "2026-11-02 Cafés Torrané 384.000 Café em grãos 12 kg\n2026-11-05 Gráfica Velmira 1.200.000 Pagamento da faixa\n2026-11-09 Papelaria Nuvelim 46.500 Papel sulfite",
     "ask": "Faixa de divulgação 300.000, Festa do bairro"
+  },
+  "widget": {
+    "title": "Disponível por projeto",
+    "first": "Adicione um orçamento para ver quanto cada projeto ainda pode gastar.",
+    "none": "Sem orçamento",
+    "of": "de {amount}"
   }
 }

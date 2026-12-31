@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Resuelve hasta el final cada problema"
+  },
+  "screens": {
+    "answer": {
+      "title": "Inspeccionar",
+      "body": "La puntuación cambia al pulsar cada respuesta y, si una medida sale de tolerancia, te avisa al momento."
+    },
+    "risks": {
+      "title": "Evaluación de riesgos",
+      "body": "El riesgo residual se recalcula según el resultado de verificar las medidas. También puedes ver el porqué de cada puntuación."
+    },
+    "permit": {
+      "title": "Permiso de trabajo",
+      "body": "Controla los puntos de bloqueo, los permisos que coinciden y las horas de medición. Si falta algo, no se emite."
+    }
+  },
+  "steps": {
+    "form": {
+      "title": "Añade tu formulario y pulsa «Crear lista»",
+      "body": "Añade un Excel, CSV, PDF o un texto y la IA lo convierte en preguntas. Las fotos y los PDF escaneados necesitan Claude Code en este ordenador. Sin él, pega el texto."
+    },
+    "answer": {
+      "title": "Escribe lo que has visto y pulsa «Convertir en respuestas»",
+      "body": "La IA convierte tu texto en respuestas y notas de cada pregunta. Las revisas una a una antes de incluirlas."
+    },
+    "finish": {
+      "title": "Termina la inspección y pulsa «Crear acción» en cada problema",
+      "body": "La IA redacta las acciones. Corrígelas y créalas: las vencidas salen primero, y solo se cierran al anotar qué se hizo."
+    }
+  },
+  "flow": {
+    "from": {
+      "site": {
+        "title": "Lo visto en planta",
+        "body": "Respuestas, mediciones, notas y fotos"
+      },
+      "form": {
+        "title": "Tus formularios",
+        "body": "Excel, CSV, PDF y fotos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer formularios y notas y rellenar los puntos"
+      },
+      "score": {
+        "title": "Calcular puntuación, tolerancias y riesgo residual"
+      },
+      "draft": {
+        "title": "Redactar borradores de acciones y riesgos"
+      }
+    },
+    "to": {
+      "closed": {
+        "title": "Acciones con plazo y responsable",
+        "body": "Los registros se guardan solo en este ordenador"
+      },
+      "report": {
+        "title": "Informe de inspección",
+        "body": "PDF, Word y CSV"
+      }
+    }
+  }
+}

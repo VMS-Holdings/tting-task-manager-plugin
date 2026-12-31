@@ -1,0 +1,90 @@
+{
+  "id": "quality_safety",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "manufacturing",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/quality_safety",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "hard-hat",
+    "tile": "amber",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    }
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "quality-safety",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "share.staff"
+        ]
+      },
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": [
+          "share.items"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "share.dates",
+      "about": "Days of this site from the moment `from` until `to` (RFC 3339, `to` not counted), without samples. `dates`, the earliest first: id, kind (action: a corrective action that is still open is due; review: a risk is due for review; acceptance: the acceptance of a risk ends), title, date (YYYY-MM-DD) and time (HH:MM or null). At most 500. `more`: there were more, so the last ones are left out. No names of people, notes or scores."
+    }
+  ]
+}

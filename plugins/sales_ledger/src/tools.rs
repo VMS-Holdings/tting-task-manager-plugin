@@ -7,7 +7,7 @@ use crate::customers::key;
 use crate::cx::Cx;
 use crate::reader::Book;
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, opt, s};
-use crate::{chase, customers, db, desk, draft, items, money, owed, sample};
+use crate::{chase, customers, db, desk, draft, items, money, owed, sample, share};
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
@@ -22,6 +22,10 @@ const BOOK: &str = "sales_ledger_book";
 const DOCUMENT: &str = "sales_ledger_document";
 const CHASE: &str = "sales_ledger_chase";
 const EDIT: &str = "sales_ledger_edit";
+const MONTH_SALES: &str = "sales_ledger_month_sales";
+const OWED: &str = "sales_ledger_owed_on_day";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 2] = [MONTH_SALES, OWED];
 /// Rows of one answer, and entries of one change.
 const MOST: usize = 100;
 /// Entries named on a card.
@@ -249,6 +253,10 @@ pub fn list(outside: bool) -> Vec<Value> {
                 "customer": customer(), "item": item(), "from": from(), "to": to(), "status": status(), "text": text("Part of a name."), "period": period(), "group": one_of(&groups, ""), "split": one_of(&groups, "") }), &["what"], false),
         tool(CHASE, "Whom to ask first for overdue money and a message for each, written by a model or, when that fails, in fixed words. Nothing is sent. Gives the kept messages while they still fit the ledger. May take a minute.",
             json!({ "tone": one_of(&["soft", "firm"], "Default: the one used last, else soft."), "rewrite": yes("Writes them again. Drops messages the user changed: only after the user said so.") }), &[], false),
+        tool(MONTH_SALES, "Only the sales of one calendar month until today as one sum, always without the made-up sample: what another plugin counts as income. `supply` is without tax, with returns taken off on the day of the return, a whole number in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won), unlike the other tools here. With `count` 0 nothing was written down. For rows, other periods or a comparison use sales_ledger_report.",
+            json!({ "month": text("YYYY-MM.") }), &["month"], true),
+        tool(OWED, "What each customer owed at the end of one day, the largest first, always without the made-up sample: what another plugin counts as money to come. `balance` has tax in it and is a whole number in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won), unlike the other tools here. Below zero is money received in advance. `oldest` is the day of the oldest sale not paid in full. For who owes money now and what is overdue use sales_ledger_receivables.",
+            json!({ "day": text("YYYY-MM-DD.") }), &["day"], true),
         edit_tool(outside),
     ]
 }
@@ -551,6 +559,16 @@ fn receivables(cx: &Cx, args: &Value) -> Rpc {
     let rows: Vec<Value> = all.iter().take(MOST).map(|c| json!({ "id": c["id"], "name": c["name"], "balance": c["balance"], "overdue": c["overdue"], "overdue_days": c["overdue_days"], "limit": c["limit"], "last_paid": c["last_paid"], "sample": c["sample"] })).collect();
     let out = json!({ "currency": cx.cur, "receivable": receivable, "overdue": overdue, "prepaid": prepaid, "customers": rows, "more": all.len() - rows.len() });
     answer(format!("{} to receive, {} of it overdue.", cx.show(receivable), cx.show(overdue)), human(cx, &out))
+}
+
+fn month_sales(cx: &Cx, args: &Value) -> Rpc {
+    let found = share::month_sales(cx, args).map_err(|f| if f.1 == "bad.date" { tell("`month` must be YYYY-MM") } else { f })?;
+    answer(format!("Sales of {} without tax: {}.", s(&found, "month"), cx.show(found["supply"].as_i64().unwrap_or(0))), found)
+}
+
+fn owed_on_day(cx: &Cx, args: &Value) -> Rpc {
+    let found = share::receivables(cx, args).map_err(|f| if f.1 == "bad.date" { tell("`day` must be a day as YYYY-MM-DD") } else { f })?;
+    answer(format!("{} customers with a balance at the end of {}.", list_of(&found["rows"]).len(), s(&found, "day")), found)
 }
 
 fn ledger(cx: &Cx, args: &Value) -> Rpc {
@@ -1332,6 +1350,8 @@ fn run(app: &Arc<App>, name: &str, args: &Value, given: Option<&Value>, outside:
         LEDGER => app.read(None, |cx| ledger(cx, args)),
         REPORT => app.read(None, |cx| report(cx, args)),
         BOOK => app.read(None, |cx| book(cx, args)),
+        MONTH_SALES => app.read(None, |cx| month_sales(cx, args)),
+        OWED => app.read(None, |cx| owed_on_day(cx, args)),
         DOCUMENT => app.read(None, |cx| document(cx, args, outside)),
         _ => messages(app, args, PATIENCE),
     }

@@ -158,6 +158,10 @@ The app puts a reader into the frame. It sees what a person using a screen reade
 - `data-tting-private` on an element keeps everything in it from the assistant. Put it on secrets.
 - What a tool changes shows on the open screen at once. The app says so to the screen, and `ui/core.js` calls the `reload` you give
   to `start`: it reads the data and returns the function that draws it. What the person is typing, the cursor and the scroll position stay.
+  Give each repeated row a `data-id`: without one a field is found by its label and the texts beside it, and when that is not certain
+  the typed text is dropped rather than put into another row.
+- A field that saves while the person is still in it says so with `TYPED.saved(field, text)`, with the text that was saved. Without it
+  the old text is put back over what a tool has written since. While the screen is drawn anew, its fields get no `blur` and no `change`.
 - What cannot be taken back asks first with `confirmAsk`, and its method is in `asks`. When the person has just said yes there, the
   app does not ask a second time.
 

@@ -1,0 +1,67 @@
+{
+  "short": {
+    "title": "Comptez les présences, rédigez le PV"
+  },
+  "screens": {
+    "home": {
+      "title": "Les réunions en un coup d’œil",
+      "body": "Voyez les réunions prévues et passées et l’avancement des signatures. Les données saisies restent sur cet ordinateur."
+    },
+    "check": {
+      "title": "Pièces en double ou douteuses",
+      "body": "Rassemble, avec leur motif, les procurations de personnes venues, les homonymes et les procurations sans écrit. Dès que vous tranchez, le total confirmé change."
+    },
+    "minutes": {
+      "title": "Projet de procès-verbal",
+      "body": "Les présences et les résultats sont repris tels quels. Tout peut se faire sans IA, et là où il manque des données, un vide reste au lieu d’un texte inventé."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Collez la liste des sociétaires et cliquez sur « Lire »",
+      "body": "La première fois, cliquez sur « Voir un exemple ». Le texte n’est envoyé à l’IA que si vous cliquez sur un bouton d’IA comme « Découper avec l’IA », après effacement des numéros d’identité et de téléphone. Si vous interrogez l’IA de l’application, elle lit les données nécessaires à sa réponse."
+    },
+    "decide": {
+      "title": "Réglez les doublons, par exemple avec « Compter en personne »",
+      "body": "C’est une personne qui décide quelle pièce admettre. L’IA ne fixe ni les chiffres ni les présences. Le responsable vérifie que les valeurs de départ, comme le quorum, correspondent à vos statuts."
+    },
+    "minutes": {
+      "title": "Relisez le projet et cliquez sur « Télécharger »",
+      "body": "Le procès-verbal est finalisé après confirmation du quorum et des conditions de signature par le responsable. Les signatures sont seulement notées (qui et quand) et ne valent pas signature électronique."
+    }
+  },
+  "flow": {
+    "from": {
+      "roster": {
+        "title": "Liste des sociétaires",
+        "body": "Excel, CSV ou tableau copié"
+      },
+      "proxy": {
+        "title": "Procurations",
+        "body": "Mandant et mandataire"
+      },
+      "attend": {
+        "title": "Feuille de présence",
+        "body": "Les personnes venues"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Rapprocher avec la liste"
+      },
+      "decide": {
+        "title": "Une personne tranche les cas douteux"
+      }
+    },
+    "to": {
+      "results": {
+        "title": "Résultats par point",
+        "body": "Présents, requis, adopté ou rejeté"
+      },
+      "minutes": {
+        "title": "Projet de procès-verbal",
+        "body": "À télécharger ou à copier"
+      }
+    }
+  }
+}

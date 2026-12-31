@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.3
 
 - In tting-os, Grocery list has an icon in the Dock, a window of its own and two widgets for the desktop. "To buy" shows your list in the order of the aisles. "Time to restock" shows what has probably run out and what soon will.

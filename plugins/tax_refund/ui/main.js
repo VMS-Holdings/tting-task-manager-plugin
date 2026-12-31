@@ -34,6 +34,8 @@ async function load(fresh = false) {
 async function reread() {
   const mine = ++turn
   const s = await call('state')
+  // A note that is saved already is no longer being typed: `drawAround` would put it back over what the tool wrote.
+  if (TYPED.field === noteBox && !noteDirty()) TYPED.field = null
   // The panel follows once the boxes are as the person left them.
   return () => { if (mine === turn) { show(s); if (P) queueMicrotask(() => { if (P) followPanel() }) } }
 }

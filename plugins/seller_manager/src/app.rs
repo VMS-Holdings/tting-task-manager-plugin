@@ -56,7 +56,7 @@ macro_rules! calls {
 }
 
 calls! {
-    "state" => |app, _| Ok(json!({ "stores": stores::list(app)?, "features": subs::list(app)?, "seller": reg::Seller::load(&app.db()?)? })),
+    "state" => |app, _| Ok(json!({ "stores": stores::list(app)?, "features": subs::list(app)?, "seller": reg::Seller::load(&app.db()?)?, "steps": stores::steps(app)? })),
     "ip" => |app, _| Ok(json!({ "ip": net::my_ip(app.http.as_ref()) })),
     "features.set" => subs::set,
     "stores.connect" => stores::connect,
@@ -64,6 +64,9 @@ calls! {
     "stores.check" => stores::check,
     "stores.refresh" => |app, _| stores::refresh(app, false),
     "stores.remove" => stores::remove,
+    "stores.rename" => stores::rename,
+    "stores.step" => stores::put_step,
+    "stores.recent" => sell::collect::recent,
     "seller.save" => reg::save_seller,
     "photos.add" => photos::add,
     "photos.get" => photos::get,
@@ -119,6 +122,9 @@ fn left_out() -> Value {
         "photos.host": "It takes the password of the seller's hosting, which only the seller types.",
         "photos.host_leave": "It deletes that password, and only the seller can give it again.",
         "photos.paste": "Only the seller knows where these photos are, and writes it while listing a product.",
+        "stores.rename": "It is the seller's own label for a store.",
+        "stores.step": "It is where the seller stopped on the connecting screen.",
+        "stores.recent": "The connecting screen asks it once, to show that orders can be read.",
         "reg.look": "The screen asks it to follow what the stores changed.",
         "reg.sale": "It stops or starts sales at a real store, which the seller does by hand.",
     })

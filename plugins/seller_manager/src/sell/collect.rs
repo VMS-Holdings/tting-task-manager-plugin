@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 
 const FIRST_DAYS: i64 = 14;
+const RECENT_DAYS: i64 = 7;
 const OVERLAP: i64 = 30;
 /// A change may be told late, so the last hours are read again now and then.
 const DEEP_EVERY: i64 = 6 * 60 * 60;
@@ -266,6 +267,11 @@ fn coupang_missing(app: &App, c: &Coupang<'_>, store: i64, lines: &[Line]) -> Re
     Ok(out)
 }
 
+/// When the orders of a store were last read, or 0.
+fn last_read(c: &Connection, id: i64) -> Out<i64> {
+    Ok(db::setting(c, &format!("orders.{id}.at"))?.and_then(|t| t.parse().ok()).unwrap_or(0))
+}
+
 fn one_store(app: &App, id: i64, forced: bool) -> Result<usize, Bad> {
     let now = Utc::now();
     let (at_key, deep_key) = (format!("orders.{id}.at"), format!("orders.{id}.deep"));
@@ -303,6 +309,20 @@ fn one_store(app: &App, id: i64, forced: bool) -> Result<usize, Bad> {
     Ok(if at == 0 { 0 } else { fresh })
 }
 
+/// How many orders a store got lately. Nothing of them is kept.
+pub fn recent(app: &App, args: &Value) -> Rpc {
+    told((|| {
+        let now = Utc::now();
+        let lines = match stores::open(app, args["id"].as_i64().unwrap_or_default())?.1 {
+            Shop::Naver(n) => naver_orders(&n, now - Duration::days(RECENT_DAYS), now)?,
+            Shop::Coupang(c) => coupang_orders(&c, RECENT_DAYS)?,
+        };
+        let first = (now - Duration::days(RECENT_DAYS)).with_timezone(&korea()).format("%Y-%m-%d").to_string();
+        let orders: HashSet<&str> = lines.iter().filter(|l| l.state != "gone" && l.day >= first).map(|l| l.order_no.as_str()).collect();
+        Ok(json!({ "ok": true, "orders": orders.len() }))
+    })())
+}
+
 /// Reads every store that is due. `quiet`: no screen is open, so new orders are told as a notice.
 pub fn run(app: &App, forced: bool, quiet: bool) -> Rpc {
     if !subs::has(app, "sell")? {
@@ -310,7 +330,10 @@ pub fn run(app: &App, forced: bool, quiet: bool) -> Rpc {
     }
     let Some(_busy) = app.collecting() else { return Ok(Value::Null) };
     let (mut fresh, mut first) = (0, None);
-    for store in stores::all(&app.db()?)? {
+    for store in stores::all(&app.db()?)?.into_iter() {
+        if store.state == "wait" && last_read(&app.db()?, store.id)? == 0 {
+            continue;
+        }
         let trouble = if store.state != "ok" {
             json!({ "code": store.state, "words": "" })
         } else {
@@ -341,7 +364,7 @@ pub fn trouble(c: &Connection) -> Out<Value> {
 
 /// Since when every store has been read.
 pub fn read_at(c: &Connection) -> Out<Option<i64>> {
-    Ok(db::one(c, "SELECT min(coalesce((SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'orders.' || s.id || '.at'), 0)) FROM stores s", [], |r| r.get::<_, Option<i64>>(0))?.flatten().filter(|t| *t > 0))
+    Ok(db::one(c, "SELECT min(coalesce((SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'orders.' || s.id || '.at'), 0)) FROM stores s WHERE s.state <> 'wait'", [], |r| r.get::<_, Option<i64>>(0))?.flatten().filter(|t| *t > 0))
 }
 
 /// Tells the marketplaces these orders are being prepared. Returns the ones each took.

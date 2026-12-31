@@ -260,7 +260,7 @@ async function dropProduct() {
 }
 function regEdit() {
   const p = REG.p, b = p.body, set = (k) => (v) => { b[k] = v; p.touch() }, there = p.listings.filter(isListed)
-  const review = () => { if (unmade(p)) { (canMake(p) ? byId('p-mix') : document.querySelector('[data-k="mix-0"]'))?.focus(); return toast(t('reg.mix_first'), 'info') } const to = b.stores.filter(storeOf); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
+  const review = () => { if (unmade(p)) { (canMake(p) ? byId('p-mix') : document.querySelector('[data-k="mix-0"]'))?.focus(); return toast(t('reg.mix_first'), 'info') } const to = b.stores.filter((id) => (storeOf(id)?.state ?? 'wait') !== 'wait'); to.length ? openReview(to) : toast(t('reg.choose_store'), 'info') }
   return [head(t('reg.write'), { back: () => go('register', 'list'), side: (p.id || p.dirty) && btn(t('common.delete'), dropProduct, 'ghost') }), h('div', { class: 'body' }, h('div', { class: 'edit' },
     p.listings.filter((l) => l.words && l.there !== 'gone' && storeOf(l.store)).map((l) => notice('bad', t(l.state === 'ok' ? 'reg.kept_title' : 'reg.bad_title', { store: storeOf(l.store).name }), t('why.words', { market: t('market.' + l.market), words: l.words }))),
     h('div', { id: 'shelf' }, shelf(p)),
@@ -276,7 +276,7 @@ function regEdit() {
       b.html && !b.page.photos.length && h('p', { class: 'sub' }, t('reg.html_kept')),
       b.page.photos.length > 0 && h('div', { class: 'picked' }, thumbOf(b.page.photos[0]), h('span', { class: 'who' }, h('strong', {}, t('reg.page')), h('span', { class: 'sub' }, t('reg.page_n', { n: b.page.photos.length }))), h('span', { class: 'acts push' },
         btn(t('common.edit'), makePage), there.length > 0 && btn(t('reg.swap'), openSwap), btn(t('common.take_out'), () => { b.page = { id: 0, photos: [] }; p.touch(); draw() }, 'ghost')))),
-    h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.stores')), STATE.stores.length ? h('div', { class: 'dest' }, STATE.stores.map((s) => h('label', {}, checkBox(b.stores.includes(s.id), (on) => { b.stores = on ? [...b.stores, s.id] : b.stores.filter((x) => x !== s.id); p.touch() }, null, { 'data-k': 'st-' + s.id }), tile(s.market), h('span', {}, s.name)))) : notice('w', t('reg.no_store_title'), t('reg.no_store_note'), btn(t('stores.add'), () => go('stores', 'pick')))))),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.stores')), STATE.stores.length ? h('div', { class: 'dest' }, STATE.stores.map((s) => h('label', {}, checkBox(b.stores.includes(s.id) && s.state !== 'wait', (on) => { b.stores = on ? [...b.stores, s.id] : b.stores.filter((x) => x !== s.id); p.touch() }, null, { 'data-k': 'st-' + s.id, disabled: s.state === 'wait' }), tile(s.market), h('span', {}, s.name), s.state === 'wait' && h('span', { class: 'push' }, mark('wait', t('state.wait')))))) : notice('w', t('reg.no_store_title'), t('reg.no_store_note'), btn(t('stores.add'), () => go('stores', 'pick')))))),
   foot(savedNote(), STATE.stores.length > 0 && bigBtn(t('reg.check'), review))]
 }
 

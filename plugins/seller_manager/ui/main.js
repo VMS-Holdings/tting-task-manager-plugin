@@ -18,9 +18,9 @@ async function afterSaving(p, read) { try { await p?.saving() } finally { await 
 async function readMoney() { await Promise.all([loadOrders(), loadMoney()]) }
 
 const isAt = (at) => `${UI.tab}.${UI.view}` === at
-/** Where each screen is for the app's back and forward. What opens from a screen has it as its beginning. One store's keys, one product, one page and one feature go by id: `stores/keys-3`, `register/42/review`, `page/7`, `add/sell`. */
+/** Where each screen is for the app's back and forward. What opens from a screen has it as its beginning. One store's keys, one product, one page and one feature go by id: `stores/keys-3`, and what comes after the first step of connecting opens from it: `stores/naver/2/3`, `register/42/review`, `page/7`, `add/sell`. */
 const PLACES = {
-  stores: 'stores.list', 'stores/pick': 'stores.pick', 'stores/photos': 'stores.photos',
+  stores: 'stores.list', 'stores/pick': 'stores.pick', 'stores/done': 'stores.done', 'stores/photos': 'stores.photos',
   register: 'register.list', 'register/start': 'register.start', 'register/start/url': 'register.url', 'register/start/url/wall': 'register.wall', 'register/start/url/item': 'register.item',
   'register/start/move': 'register.move', 'register/start/move/price': 'register.price', 'register/moved': 'register.moved',
   page: 'page.list', 'page/new': 'page.new',
@@ -67,12 +67,13 @@ addEventListener('compositionend', () => { composing = false; if (late) { late =
 const digits = (s) => Number(s.replace(/\D/g, ''))
 const nameOf = (el) => el.getAttribute('aria-label') ?? el.textContent
 const twins = (name) => [...document.querySelectorAll('#app button')].filter((b) => nameOf(b) === name)
-const SCROLLS = ['.body', '.paper', '.insp', '.side']
+const SCROLLS = ['.body', '.guide', '.paper', '.insp', '.side']
 
 // ---------- the place, for the way back and forward of the app ----------
 function placeOf() {
   const { tab, view, form: f } = UI, none = !STATE.stores.length
-  if (view === 'form' && f) return f.fix ? `stores/keys-${f.fix.id}` : `stores/${none ? '' : 'pick/'}${f.market}`
+  if (view === 'form' && f) return [f.fix ? `stores/keys-${f.fix.id}` : `stores/${none ? '' : 'pick/'}${f.market}`, ...Array.from({ length: f.n }, (_, i) => i + 2)].join('/')
+  if (view === 'done' && joined()) return 'stores/done'
   if (tab === 'stores' && none) return 'stores'
   if (tab === 'add' && view === 'offer' && OFFER) return `add/${OFFER.id}`
   if (OF_ONE[tab]?.includes(view)) return [tab, (tab === 'page' ? PG.p : view === 'result' ? REG.res.p : REG.p).id || 'new', tab === 'register' && view !== 'edit' && (view === 'preview' ? 'review/preview' : view)].filter(Boolean).join('/')
@@ -93,8 +94,10 @@ async function goPlace(at) {
   const [tab, one, step, deep] = at.split('/'), id = Number(one)
   if (!tabsNow().includes(tab)) return go('stores')
   if (tab === 'stores') {
-    const store = STATE.stores.find((s) => one === 'keys-' + s.id), market = Object.keys(MARKETS).find((m) => at.endsWith('/' + m))
-    if (store || market) return openForm(store?.market ?? market, store)
+    const store = STATE.stores.find((s) => one === 'keys-' + s.id), market = Object.keys(MARKETS).find((m) => at.split('/').includes(m)), n = Number(at.split('/').at(-1)) || 1
+    // A store that is done left its steps behind; there is nothing to go on with.
+    if (market && !DRAFTS[market] && n - 1 > (STATE.steps?.[market] ?? 0)) return go('stores', 'pick')
+    if (store || market) return openForm(store?.market ?? market, store, n - 1)
   }
   if (tab === 'register' && (id || one === 'new')) {
     const p = REG.p, same = !!p && !p.gone && (id ? p.id === id : p.begun)

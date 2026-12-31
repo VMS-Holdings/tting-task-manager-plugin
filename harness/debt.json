@@ -33,7 +33,6 @@
     "rest_hours": { "no_app": 1, "unmarked": 2, "lint": 1, "no_asks": 1, "uncovered": 47, "faint": 1, "sideways": 2 },
     "resume": { "no_app": 1, "no_asks": 1, "uncovered": 49 },
     "sales_ledger": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 47 },
-    "savings_goals": { "no_app": 1, "no_asks": 1, "uncovered": 33 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
     "sellbird": { "no_app": 1, "untold": 1, "no_asks": 1, "uncovered": 28 },
     "seller_manager": { "no_tools": 1, "no_asks": 1, "uncovered": 52 },

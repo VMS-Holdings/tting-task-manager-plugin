@@ -1,0 +1,39 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { display: block; width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { display: flex; flex-direction: column; height: 100%; }
+.sub { color: var(--ink2); }
+.warn { color: var(--warn); }
+
+.head { flex: none; }
+.head.alone { flex: 1; min-height: 0; }
+.head > *, .head > .pair { display: block; }
+strong { overflow: hidden; font-size: 26px; font-weight: 700; line-height: 34px; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.said { font-size: 16px; font-weight: 600; line-height: 22px; }
+.said, .none { display: -webkit-box !important; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.none { -webkit-line-clamp: 8; color: var(--ink2); }
+
+.pair { display: flex !important; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pair > * { flex: none; }
+.pair > :first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows { flex: none; padding-top: 6px; }
+.need { height: 28px; line-height: 28px; }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 5px; height: 39px; }
+.goal b { font-weight: 600; }
+.goal .sub { margin-right: 8px; }
+.track { display: block; height: 5px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 12%, transparent); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 3px; background: var(--ansi-blue); }
+.total { padding: 8px 10px 0; }
+
+.compact .head { text-align: center; align-content: center; }
+.compact .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 199px) {
+  .pair:not(.goal > .pair) { display: block !important; }
+  .pair:not(.goal > .pair) > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .need { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; height: 40px; line-height: 17px; }
+}

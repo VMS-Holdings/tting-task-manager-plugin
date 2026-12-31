@@ -344,6 +344,13 @@
     "goals": "Objectifs d’exemple",
     "records": "Lignes à supprimer"
   },
+  "widget": {
+    "month": "Reste à mettre ce mois-ci",
+    "progress": "Avancement des objectifs",
+    "none": "Pas encore d’objectif",
+    "late": "{n, plural, one {# objectif à la date dépassée} many {# objectifs à la date dépassée} other {# objectifs à la date dépassée}}",
+    "late_out": "{n, plural, one {Sans compter # à la date dépassée} many {Sans compter # à la date dépassée} other {Sans compter # à la date dépassée}}"
+  },
   "error": {
     "nothing": "Écrivez d’abord un texte.",
     "too_long": "Le texte est trop long. 2 000 caractères maximum.",

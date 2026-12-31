@@ -83,7 +83,6 @@ function drawNext() {
 }
 
 // ---------- the goals ----------
-const stateText = (g) => t('state.' + g.state, { amount: money(g.state === 'late' ? g.left : g.more) })
 const dueText = (g) => !g.due ? t('list.no_due') : [t('list.due', { month: monthText(g.due) }), g.months_left === 1 ? t('list.this_month') : g.months_left > 1 && t('list.months_left', { n: g.months_left })].filter(Boolean).join(' · ')
 const goalOf = (id) => S.goals.find((g) => g.id === id)
 function drawList() {
@@ -92,7 +91,7 @@ function drawList() {
     groups.map(([k, list]) => h('section', { class: 'group' }, h('h2', {}, t('list.' + k), ' ', h('span', { class: 'count num' }, comma(list.length))), list.map(goalLine))),
     S.ended.length > 0 && h('section', { class: 'group' },
       folder('ended', t('list.ended', { n: S.ended.length }), U.ended, () => { U.ended = !U.ended; draw() }),
-      U.ended && S.ended.map((g) => h('div', { class: 'gone' }, svg(g.kind, 18), h('div', { class: 'what' }, h('span', { class: 'who' }, g.name), h('span', { class: 'sub num' }, t('list.ended_on', { date: dayText(g.ended_on), amount: money(g.ended_held) }))),
+      U.ended && S.ended.map((g) => h('div', { class: 'gone', 'data-id': g.id }, svg(g.kind, 18), h('div', { class: 'what' }, h('span', { class: 'who' }, g.name), h('span', { class: 'sub num' }, t('list.ended_on', { date: dayText(g.ended_on), amount: money(g.ended_held) }))),
         btn(t('list.reopen'), () => change('reopen' + g.id, () => call('goal.reopen', { id: g.id }), () => t('list.reopened', { name: g.name })), 'small', { 'data-reopen': g.id })))))
 }
 function goalLine(g) {
@@ -126,7 +125,7 @@ function recordList(data, open, redrawIt, more) {
   if (!data.groups.length) return h('p', { class: 'empty' }, t('records.empty'))
   return h('div', { class: 'records' }, data.groups.map((b) => {
     const one = b.moves.length === 1, on = open.has(b.batch)
-    return h('div', { class: 'batch' },
+    return h('div', { class: 'batch', 'data-id': b.batch },
       h('span', { class: 'day num' }, dayText(b.day)),
       h('div', { class: 'moves' }, !one && h('button', { class: 'folder', type: 'button', 'data-batch': b.batch, 'aria-expanded': String(on), onclick: () => { on ? open.delete(b.batch) : open.add(b.batch); redraw(redrawIt) } }, svg(on ? 'down' : 'right', 15), t('records.group', { n: b.moves.length, sum: money(b.sum) })),
         (one || on) && b.moves.map(moveLine)),

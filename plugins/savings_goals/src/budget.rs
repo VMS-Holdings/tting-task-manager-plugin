@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 use std::time::Duration as Wait;
 
 const PLUGIN: &str = "household_budget";
-const METHOD: &str = "share.month_total";
+const METHOD: &str = "household_budget_month_total";
 /// The words the app refuses with, and what a process without an app says.
-const NOT_THERE: [&str; 5] = ["is not running", "requires.plugins", "is not in range", "does not provide", "not in the app"];
+const NOT_THERE: [&str; 6] = ["is not running", "requires.plugins", "is not in range", "does not provide", "method not found", "not in the app"];
 const KEY: &str = "budget";
 
 fn last_month(today: NaiveDate) -> String {
@@ -31,7 +31,7 @@ pub fn suggestion(app: &App) -> Rpc {
     let c = app.db()?;
     let (seen, read_on) = match answer {
         Ok(v) => {
-            let seen = sums(&v, &month);
+            let seen = sums(&v["result"], &month);
             db::put_setting(&c, KEY, &seen.as_ref().map_or(Value::Null, |x| json!({ "sums": x, "read_on": day::write(today) })))?;
             (seen, Value::Null)
         }

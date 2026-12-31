@@ -344,6 +344,13 @@
     "goals": "Sample goals",
     "records": "Records to delete"
   },
+  "widget": {
+    "month": "Left to put in this month",
+    "progress": "Goal progress",
+    "none": "No goals yet",
+    "late": "{n, plural, one {# overdue goal} other {# overdue goals}}",
+    "late_out": "{n, plural, one {Not counting # overdue goal} other {Not counting # overdue goals}}"
+  },
   "error": {
     "nothing": "Write something first.",
     "too_long": "This is too long. Up to 2,000 characters fit.",

@@ -39,6 +39,21 @@ async function load() {
   let s
   try { s = await call('state') } catch (e) { return S ? sayError(e) : failed(e) }
   if (mine !== turn) return
+  show(s)
+  P?.refresh()
+}
+/** For `start`: the app says that a tool changed something. */
+async function reread() {
+  const mine = ++turn
+  const s = await call('state')
+  return () => {
+    if (mine !== turn) return
+    show(s)
+    // The panel takes the new values once the boxes are as the person left them.
+    queueMicrotask(() => P?.refresh())
+  }
+}
+function show(s) {
   const begin = !S, moved = !begin && S.currency !== s.currency
   // A goal that was not there before fills up from nothing.
   if (!begin) for (const g of s.goals) if (!S.goals.some((x) => x.id === g.id)) shown.set('list' + g.id, 0)
@@ -53,13 +68,16 @@ async function load() {
   else if (U.preview) sumRows()
   byId('app').hidden = false
   loadRecords()
-  if (begin) { grow(); if (S.empty) box.focus(); readBudget(); if (U.goal != null) openGoal(U.goal) }
-  P?.refresh()
+  if (!begin) return
+  grow()
+  if (S.empty) box.focus()
+  readBudget()
+  if (U.goal != null) openGoal(U.goal)
 }
 function failed(e) {
   byId('app').hidden = false
   byId('composer').hidden = true
-  put('failed', h('p', {}, S ? errorText(e) : t('error.failed')), btn(t('error.retry'), () => { put('failed'); byId('composer').hidden = false; load() }))
+  put('failed', h('p', {}, S ? faultText(e) : t('error.failed')), btn(t('error.retry'), () => { put('failed'); byId('composer').hidden = false; load() }))
 }
 /** One change without a way back, then what is kept is read again. */
 const run = (work, key) => once(key, async () => {
@@ -89,35 +107,15 @@ async function readBudget() {
 setInterval(readBudget, 60000)
 document.addEventListener('visibilitychange', () => { peek(); readBudget() })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
-  placeFrom(m)
-})
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing) return
   if (P) closePanel()
   else if (!byId('cap-form').hidden) closeCapacity()
 })
 makeComposer()
-post({ kind: 'ready' })
+start({
+  init(m) { U.active = m.active !== false; placeFrom(m); load() },
+  reload: reread,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek(); readBudget() },
+})

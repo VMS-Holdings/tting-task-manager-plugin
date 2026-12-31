@@ -1,4 +1,57 @@
 // Boxes with a name above and what is wrong below. Each is made once and then only changed, so typing is never cut off.
+
+// ---------- reading an amount ----------
+/** For an input: the digits as they are written here, without the currency. */
+const typed = (minor) => minor == null ? '' : digits(minor)
+const TOP = 1e12
+const BIG = { 조: 1e12, 兆: 1e12, 억: 1e8, 億: 1e8, 亿: 1e8, 만: 1e4, 万: 1e4, 萬: 1e4 }
+const SMALL = { 천: 1e3, 千: 1e3, 백: 100, 百: 100, 십: 10, 十: 10 }
+/** Digits in the notation of the screen's language. Null when they could mean two things. */
+function readDigits(s) {
+  const parts = new Intl.NumberFormat(lang).formatToParts(1234567.8)
+  const dot = parts.find((p) => p.type === 'decimal').value, group = parts.find((p) => p.type === 'group').value
+  const other = dot === ',' ? '.' : ','
+  if (group !== other) s = s.replaceAll(other, dot)
+  if (!/^[\d.,]*\d[.,]?$/.test(s)) return null
+  const pieces = s.split(dot)
+  let whole = s, part = ''
+  if (pieces.length > 2 && !/^\d{1,3}$/.test(pieces[0])) return null
+  if (pieces.length > 2 && pieces.slice(1).some((x) => x.length !== 3)) return null
+  if (pieces.length === 2 && !(/^[1-9]\d{0,2}$/.test(pieces[0]) && /^\d{3}$/.test(pieces[1]))) [whole, part] = pieces
+  if (part.includes(other)) return null
+  if (S.places && !part && /^\d+[.,]\d{1,2}$/.test(whole)) return null
+  return Number(`${whole.replace(/[.,]/g, '') || 0}.${part || 0}`)
+}
+/** `3만5천`, `1억 2천만`, `30万` */
+function readUnits(s) {
+  let total = 0, section = 0, num = '', after = false
+  for (const c of s) {
+    if (/[\d.,]/.test(c)) { num += c; continue }
+    const unit = BIG[c] ?? SMALL[c]
+    const n = num ? readDigits(num) : null
+    if (!unit || (num && n == null)) return null
+    num = ''
+    if (SMALL[c]) section += (n ?? 1) * unit
+    else { total += (section + (n ?? (section ? 0 : 1))) * unit; section = 0 }
+    after = true
+  }
+  if (!num) return total + section
+  const n = readDigits(num)
+  return n == null || (after && num.length < 2) ? null : total + section + n
+}
+/** What was typed, as `{ value, bad }`. Nothing typed is no value and no error. */
+function readMoney(text, zero) {
+  let s = text.normalize('NFKC').replace(/[\s'’]/g, '').replace(/원|円|元|[₩¥€]|R?\$|KRW|JPY|USD|EUR|CNY|BRL|CN(?=\d)/gi, '')
+  if (!text.trim()) return { value: null, bad: null }
+  let times = 1
+  if (/\d(k|mil)$/i.test(s)) { times = 1000; s = s.replace(/(k|mil)$/i, '') }
+  const n = /^[\d.,]+$/.test(s) ? readDigits(s) : s ? readUnits(s) : null
+  const minor = n == null ? NaN : n * times * 10 ** S.places, value = Math.round(minor)
+  if (!(Math.abs(minor - value) < 1e-3) || value < 0 || (!value && !zero)) return { value: null, bad: 'bad.amount' }
+  return value > TOP ? { value: null, bad: 'bad.amount_top' } : { value, bad: null }
+}
+
+// ---------- the boxes ----------
 let fieldSeq = 0
 function fieldOf({ id, label, control, group, cls = '' }) {
   const n = ++fieldSeq

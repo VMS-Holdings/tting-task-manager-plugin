@@ -344,6 +344,13 @@
     "goals": "見本の目標の数",
     "records": "消える記録の数"
   },
+  "widget": {
+    "month": "今月あと入れるお金",
+    "progress": "目標の達成率",
+    "none": "まだ目標がありません",
+    "late": "{n, plural, other {期限を過ぎた目標 #件}}",
+    "late_out": "{n, plural, other {期限を過ぎた目標 #件を除く}}"
+  },
   "error": {
     "nothing": "先に文章を書いてください。",
     "too_long": "文章が長すぎます。2,000文字まで書けます。",

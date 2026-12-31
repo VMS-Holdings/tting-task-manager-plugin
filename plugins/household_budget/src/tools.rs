@@ -15,6 +15,10 @@ const MONTH: &str = "household_budget_month";
 const ENTRIES: &str = "household_budget_entries";
 const OFFERS: &str = "household_budget_offers";
 const EDIT: &str = "household_budget_edit";
+const MONTH_TOTAL: &str = "household_budget_month_total";
+const PERIOD_TOTAL: &str = "household_budget_period_total";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 2] = [MONTH_TOTAL, PERIOD_TOTAL];
 const MOST: usize = 100;
 /// Entries named on a card.
 const NAMED: usize = 5;
@@ -131,6 +135,11 @@ pub fn list(outside: bool) -> Vec<Value> {
         edit,
         json!({ "name": OFFERS, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": text("YYYY-MM. Default: this month.") }), &[]),
             "description": "What the user's other plugins know of a month that is not in the budget yet. `offers`: subscription payments, money received for invoices and things bought, each a possible entry. `may_be` is an entry that may already be the same thing: ask the user. `planned_subscriptions`: payments of the month not written down yet, and `left_after` is what stays of the total budget once they are paid. Those in `unsure` look like an entry and are in no sum. `put_aside`: offers the user did not want. `read_on`: the plugin did not answer now, and this is from that day. Nothing here is an entry until the user agrees." }),
+        json!({ "name": MONTH_TOTAL, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": text("YYYY-MM. Default: this month.") }), &[]),
+            "description": "Only the sums of one month, always without the made-up sample: `income` and `expense`, whole numbers in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won). Money given back lowers `expense`. For budgets, categories, the forecast or a comparison take household_budget_month." }),
+        json!({ "name": PERIOD_TOTAL, "annotations": { "readOnlyHint": true },
+            "description": "Only the sums of the days from `from` to `to`, both counted, always without the made-up sample: `income` and `expense`, whole numbers in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won), and `entries`, how many there are. With 0 entries nothing was written down for those days. For the entries themselves take household_budget_entries.",
+            "inputSchema": schema(json!({ "from": text("First day, YYYY-MM-DD."), "to": text("Last day, YYYY-MM-DD.") }), &["from", "to"]) }),
     ]
 }
 
@@ -254,6 +263,26 @@ fn offer(app: &App, c: &Connection, money: &Money, id: &str) -> Out<offers::Offe
         }
     }
     Err(tell(format!("There is no offer `{id}` now. Take the `id` from {OFFERS}.")))
+}
+
+/// The sums other plugins get, with a line that says them.
+fn total(money: &Money, days: &str, sums: Value) -> Rpc {
+    let show = |k: &str| money.show(sums[k].as_i64().unwrap_or(0));
+    done(format!("{days}: income {}, spending {}, without sample entries.", show("income"), show("expense")), sums)
+}
+
+fn month_total(app: &App, money: &Money, args: &Value) -> Rpc {
+    let sums = app.month_total(args)?;
+    total(money, &s(&sums, "month"), sums)
+}
+
+fn period_total(app: &App, money: &Money, args: &Value) -> Rpc {
+    let sums = app.period_total(args)?;
+    let (from, to) = (s(&sums, "from"), s(&sums, "to"));
+    if from > to {
+        return Err(tell("`from` is after `to`"));
+    }
+    total(money, &format!("{from} to {to}"), sums)
 }
 
 type Work<'a> = Box<dyn FnOnce(&Connection) -> Rpc + 'a>;
@@ -493,6 +522,8 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
         MONTH => return month(app, &c, &money, args),
         ENTRIES => return entries(app, &c, &money, args),
         OFFERS => return offered(app, &c, &money, args),
+        MONTH_TOTAL => return month_total(app, &money, args),
+        PERIOD_TOTAL => return period_total(app, &money, args),
         EDIT => {}
         _ => return Err(tell(format!("unknown tool: {name}"))),
     }
@@ -517,8 +548,12 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
 
 /// A locale key as words: the screen's own faults can reach a tool too.
 fn plain(app: &App, f: Fault) -> Fault {
-    let key = f.1.strip_prefix("error.").is_some_and(|k| !k.contains(' '));
-    if key { Fault(f.0, app.env().texts.t("en", &f.1, &[])) } else { f }
+    match f.1.as_str() {
+        "bad.month" => tell("`month` must be YYYY-MM"),
+        "bad.date" => tell("`from` and `to` must both be days as YYYY-MM-DD"),
+        key if key.strip_prefix("error.").is_some_and(|k| !k.contains(' ')) => Fault(f.0, app.env().texts.t("en", key, &[])),
+        _ => f,
+    }
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {

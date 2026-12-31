@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The app's AI can tell what your own income and spending add up to in a month or between two days, with the made-up sample left out.
+
 ## 0.1.3
 
 - Other plugins can read what income and spending add up to between two days, when they ask for it at installation. Net worth is the first. They cannot read or change single entries.

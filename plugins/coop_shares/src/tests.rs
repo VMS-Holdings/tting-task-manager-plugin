@@ -1045,11 +1045,15 @@ fn what_an_assistant_did_not_mean_empties_nothing() {
     let before = kept();
     add("member", json!({ "action": "update", "member": "Kim", "set": { "joined": "2026-01-06", "no": null, "phone": null, "note": null, "aliases": null, "due": null } }));
     assert_eq!(kept(), before);
+    // Whoever meant to clear it with null hears that it stayed, and how to.
+    let said = |set: Value| edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": set })).unwrap()["summary"].clone();
+    assert_eq!(said(json!({ "no": "1", "due": null, "note": null })), "Kim was corrected. Left as they were, because null changes nothing: `due`, `note`. An empty text or list clears a field.");
+    assert_eq!(said(json!({ "no": "1" })), "Kim was corrected.");
     for (field, value, says) in [("phone", json!(5678), "`phone` must be text, not 5678"), ("note", json!({ "a": 1 }), "`note` must be text"), ("aliases", json!("Kim Mart"), "`aliases` must be a list")] {
         assert!(edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": { field: value } })).unwrap_err().contains(says), "{field}");
     }
     assert_eq!(kept(), before);
-    assert!(edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": { "note": null } })).unwrap_err().contains("`set` is empty"));
+    assert!(edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": { "note": null } })).unwrap_err().contains("`set` is empty. An empty text or list clears a field, null does not."));
     add("member", json!({ "action": "update", "member": "Kim", "set": { "note": "", "aliases": [] } }));
     assert_eq!((&kept()[1], &kept()[2]), (&json!(""), &json!([])));
     // A new row says so too, in place of losing it.

@@ -808,7 +808,7 @@ fn update_record(w: &mut Work, record: &str, args: &Value) -> Rpc {
     }
     .ok_or_else(gone)?;
     let old = a.clone();
-    let asked = set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty."))?;
+    let asked = set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty. An empty text or list clears a field, null does not."))?;
     for (k, v) in asked {
         if a.get(k).is_none() || (record == "change" && !["date", "shares"].contains(&k.as_str())) {
             return Err(tell(format!("A {record} has no `{k}` to set.")));
@@ -847,7 +847,7 @@ fn update_member(w: &mut Work, id: i64, set: &Value) -> Rpc {
     let m = w.now.members[&id].clone();
     let joined = acts::joined_of(&w.now, id).map(|c| c.date.clone());
     let mut a = json!({ "name": m.name, "no": m.no, "joined": joined, "phone": m.phone4, "aliases": m.aliases, "due": m.due, "note": m.note });
-    for (k, v) in set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty."))? {
+    for (k, v) in set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty. An empty text or list clears a field, null does not."))? {
         if a.get(k).is_none() {
             return Err(tell(format!("A member has no `{k}` to set here.{}", if k == "shares" { " Use coop_shares_edit_change." } else { "" })));
         }
@@ -1154,6 +1154,7 @@ fn plan(w: &Work, tool: &'static Edit, act: &Act, args: &Value, texts: &Texts, l
 }
 
 fn edit(app: &App, tool: &'static Edit, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+    let stayed: Vec<String> = args["set"].as_object().into_iter().flatten().filter(|(_, v)| v.is_null()).map(|(k, _)| format!("`{k}`")).collect();
     let args = &meant_for(tool, args)?;
     let act = act_of(tool, args)?;
     if act.asks && outside {
@@ -1176,6 +1177,9 @@ fn edit(app: &App, tool: &'static Edit, args: &Value, given: Option<&Value>, out
     tx.commit()?;
     let reheld = out["reheld"].as_u64().unwrap_or(0);
     out = json!({ "summary": out["summary"], "result": out["result"] });
+    if !stayed.is_empty() {
+        out["summary"] = json!(format!("{} Left as they were, because null changes nothing: {}. An empty text or list clears a field.", out["summary"].as_str().unwrap_or_default(), stayed.join(", ")));
+    }
     if reheld > 0 {
         out["summary"] = json!(format!("{} {reheld} deposits that had linked by themselves are on hold again.", out["summary"].as_str().unwrap_or_default()));
         out["result"]["back_on_hold"] = json!(reheld);

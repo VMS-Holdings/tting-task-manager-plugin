@@ -1060,6 +1060,22 @@ fn record_of(tool: &str) -> &'static str {
     }
 }
 
+/// What an assistant sent, as `of` tells it: null is what it did not mean, and another kind of value would be read as an empty one, over
+/// what is there.
+fn meant(of: &Value, v: &Value, at: &str) -> Out<Value> {
+    match (&of["type"], v) {
+        (kind, v) if kind == "string" && !v.is_string() => Err(tell(format!("`{at}` must be text, not {v}. Nothing was changed."))),
+        (kind, v) if kind == "array" && !v.is_array() => Err(tell(format!("`{at}` must be a list, not {v}. Nothing was changed."))),
+        (_, Value::Object(o)) => o.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| Ok((k.clone(), meant(&of["properties"][k], v, k)?))).collect::<Out<Map<_, _>>>().map(Value::Object),
+        (_, Value::Array(a)) => a.iter().map(|v| meant(&of["items"], v, at)).collect(),
+        _ => Ok(v.clone()),
+    }
+}
+
+fn meant_for(tool: &Edit, args: &Value) -> Out<Value> {
+    meant(&json!({ "type": "object", "properties": (tool.props)() }), args, "")
+}
+
 /// The action asked for, with everything it needs and nothing it does not take.
 fn act_of(tool: &Edit, args: &Value) -> Out<&'static Act> {
     let name = s(args, "action");
@@ -1138,6 +1154,7 @@ fn plan(w: &Work, tool: &'static Edit, act: &Act, args: &Value, texts: &Texts, l
 }
 
 fn edit(app: &App, tool: &'static Edit, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+    let args = &meant_for(tool, args)?;
     let act = act_of(tool, args)?;
     if act.asks && outside {
         return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
@@ -1201,6 +1218,7 @@ pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside:
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     let tool = edit_tool(name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
+    let args = &meant_for(tool, args)?;
     let act = act_of(tool, args)?;
     let mut c = app.db()?;
     let tx = c.transaction()?;

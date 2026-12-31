@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "Follow every inspection problem to the end"
+  },
   "screens": {
     "answer": {
       "title": "Run an inspection",
@@ -15,15 +18,15 @@
   },
   "steps": {
     "form": {
-      "title": "Turn your own form into a checklist",
+      "title": "Add your own form and press “Create checklist”",
       "body": "Add an Excel, CSV or PDF file, or some text, and AI turns it into questions. Photos and scanned PDFs need Claude Code on this computer. Without it, paste the text instead."
     },
     "answer": {
-      "title": "Start an inspection and tap your answers",
-      "body": "Write down what you saw in your own words, and AI fills in the matching questions."
+      "title": "Write what you saw and press “Turn into answers”",
+      "body": "AI turns your text into answers and notes for the right questions. You check each one before it goes in."
     },
     "finish": {
-      "title": "Finish it, and the problems are gathered for you",
+      "title": "Finish the inspection and press “Create action” for each problem",
       "body": "AI drafts the actions. Edit and create them, and overdue ones come first. An action closes only with a note of what was done."
     }
   },

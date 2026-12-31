@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "Leve cada problema até a solução"
+  },
   "screens": {
     "answer": {
       "title": "Inspecionar",
@@ -15,15 +18,15 @@
   },
   "steps": {
     "form": {
-      "title": "Transforme seu formulário em checklist",
+      "title": "Adicione seu formulário e clique em “Criar checklist”",
       "body": "Adicione um Excel, CSV, PDF ou texto e a IA o transforma em perguntas. Fotos e PDFs digitalizados precisam do Claude Code neste computador. Sem ele, cole o texto."
     },
     "answer": {
-      "title": "Comece uma inspeção e responda",
-      "body": "Escreva o que viu com suas palavras, e a IA preenche as respostas correspondentes."
+      "title": "Escreva o que viu e clique em “Converter em respostas”",
+      "body": "A IA transforma seu texto em respostas e notas das perguntas certas. Você confere cada uma antes de incluir."
     },
     "finish": {
-      "title": "No final, ficam só os problemas",
+      "title": "Conclua a inspeção e clique em “Criar ação” em cada problema",
       "body": "A IA escreve os rascunhos das ações. Corrija e crie: as vencidas aparecem primeiro, e só se concluem com a anotação do que foi feito."
     }
   },

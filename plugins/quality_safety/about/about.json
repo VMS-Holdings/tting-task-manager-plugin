@@ -1,5 +1,8 @@
 {
   "icon": "hard-hat",
+  "short": {
+    "title": "$t:short.title"
+  },
   "screens": [
     {
       "image": "answer",

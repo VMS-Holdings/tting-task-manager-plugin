@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "Resuelve hasta el final cada problema"
+  },
   "screens": {
     "answer": {
       "title": "Inspeccionar",
@@ -15,15 +18,15 @@
   },
   "steps": {
     "form": {
-      "title": "Convierte tu formulario en una lista",
+      "title": "Añade tu formulario y pulsa «Crear lista»",
       "body": "Añade un Excel, CSV, PDF o un texto y la IA lo convierte en preguntas. Las fotos y los PDF escaneados necesitan Claude Code en este ordenador. Sin él, pega el texto."
     },
     "answer": {
-      "title": "Empieza una inspección y pulsa las respuestas",
-      "body": "Escribe lo que has visto con tus palabras y la IA rellena las respuestas que correspondan."
+      "title": "Escribe lo que has visto y pulsa «Convertir en respuestas»",
+      "body": "La IA convierte tu texto en respuestas y notas de cada pregunta. Las revisas una a una antes de incluirlas."
     },
     "finish": {
-      "title": "Al terminar, solo quedan los problemas",
+      "title": "Termina la inspección y pulsa «Crear acción» en cada problema",
       "body": "La IA redacta las acciones. Corrígelas y créalas: las vencidas salen primero, y solo se cierran al anotar qué se hizo."
     }
   },

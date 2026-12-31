@@ -1,15 +1,15 @@
 use super::*;
 use crate::mcp::Server;
-use crate::{find_app_env, tools};
-
-const EDIT: &str = "net_worth_edit";
+use crate::app::METHODS;
+use crate::tools::{EDIT, EDIT_RATE, EDIT_RECORD, SAMPLE, SETTINGS};
+use crate::{db, find_app_env, tools};
 
 fn tool(app: &App, name: &str, args: Value) -> Value {
     tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].clone()
 }
 
-fn refused(app: &App, args: Value) -> String {
-    tools::call(app, EDIT, &args, None, false).unwrap_err().1
+fn refused(app: &App, name: &str, args: Value) -> String {
+    tools::call(app, name, &args, None, false).unwrap_err().1
 }
 
 #[test]
@@ -46,9 +46,9 @@ fn changes_items_as_the_screen_does() {
     let r = tool(&app, EDIT, json!({ "action": "trade", "id": ids[1], "side": "sell", "qty": 10.5 }));
     assert_eq!((&r["closed"], &r["items"][0]["value_when_closed"]), (&json!(true), &json!(840_000)));
     tool(&app, EDIT, json!({ "action": "reopen", "id": ids[1] }));
-    tool(&app, EDIT, json!({ "action": "set_rate", "currency": "USD", "rate": 1400.5 }));
+    tool(&app, EDIT_RATE, json!({ "action": "set", "currency": "USD", "rate": 1400.5 }));
     assert_eq!(state(&app)["sum"]["net"], 1_200_000 + 840_000 + 17_506);
-    tool(&app, EDIT, json!({ "action": "set_rate", "currency": "USD", "rate": null }));
+    tool(&app, EDIT_RATE, json!({ "action": "remove", "currency": "USD" }));
     assert_eq!(tool(&app, "net_worth_summary", json!({}))["left_out_of_sums"][0]["id"], ids[2]);
     call(&app, "clock.set", json!({ "date": "2026-12-31" }));
     tool(&app, EDIT, json!({ "action": "update", "updates": [{ "id": ids[0], "set": { "amount": 1_200_000 } }] }));
@@ -60,28 +60,30 @@ fn says_what_is_wrong_and_changes_nothing() {
     let (app, _) = saved();
     let before = state(&app);
     let stock = id(&app, "별빛전자");
-    for (args, says) in [
-        (json!({ "action": "x" }), "`action` must be one of"),
-        (json!({ "action": "close", "ids": [1] }), "does not take `ids`"),
-        (json!({ "action": "add", "items": [{ "kind": "cash", "name": "a", "amount": 1 }, { "kind": "cash", "name": "b" }] }), "Item 2: `amount` must be 0 or more"),
-        (json!({ "action": "add", "items": [{ "kind": "cash", "name": "b", "amount": 1.5 }] }), "no more decimals"),
-        (json!({ "action": "add", "items": [{ "kind": "loan", "name": "b", "amount": -5 }] }), "`amount` must be 0 or more"),
-        (json!({ "action": "add", "items": [{ "kind": "invest", "name": "b", "amount": 1 }] }), "`amount` is not for an investment"),
-        (json!({ "action": "update", "updates": [{ "id": stock, "set": { "value": 5 } }] }), "worked out from `qty`"),
-        (json!({ "action": "update", "updates": [{ "id": stock, "set": { "kind": "cash" } }] }), "`kind` cannot change"),
-        (json!({ "action": "update", "updates": [{ "id": 999, "set": { "name": "a" } }] }), "no open item 999"),
-        (json!({ "action": "trade", "id": stock, "side": "sell", "qty": 31 }), "only 30 are there to sell"),
-        (json!({ "action": "trade", "id": stock, "side": "buy", "qty": 1 }), "needs `qty` and `price`"),
-        (json!({ "action": "trade", "id": stock, "side": "plus", "amount": 1 }), "takes `buy` or `sell`"),
-        (json!({ "action": "set_rate", "currency": "KRW", "rate": 1 }), "must be a foreign one"),
-        (json!({ "action": "set_rate", "currency": "USD", "rate": 0 }), "above 0"),
-        (json!({ "action": "set_rate", "currency": "USD" }), "needs `rate`"),
-        (json!({ "action": "set_currency", "currency": "USD" }), "cannot change once there is an item"),
-        (json!({ "action": "load_sample" }), "only when there is no item"),
-        (json!({ "action": "delete_record", "date": TODAY }), "newest record"),
+    for (tool, args, says) in [
+        (EDIT, json!({ "action": "x" }), "`action` must be one of"),
+        (EDIT, json!({ "action": "close", "ids": [1] }), "does not take `ids`"),
+        (EDIT, json!({ "action": "add", "items": [{ "kind": "cash", "name": "a", "amount": 1 }, { "kind": "cash", "name": "b" }] }), "Item 2: `amount` must be 0 or more"),
+        (EDIT, json!({ "action": "add", "items": [{ "kind": "cash", "name": "b", "amount": 1.5 }] }), "no more decimals"),
+        (EDIT, json!({ "action": "add", "items": [{ "kind": "loan", "name": "b", "amount": -5 }] }), "`amount` must be 0 or more"),
+        (EDIT, json!({ "action": "add", "items": [{ "kind": "invest", "name": "b", "amount": 1 }] }), "`amount` is not for an investment"),
+        (EDIT, json!({ "action": "update", "updates": [{ "id": stock, "set": { "value": 5 } }] }), "worked out from `qty`"),
+        (EDIT, json!({ "action": "update", "updates": [{ "id": stock, "set": { "kind": "cash" } }] }), "`kind` cannot change"),
+        (EDIT, json!({ "action": "update", "updates": [{ "id": 999, "set": { "name": "a" } }] }), "no open item 999"),
+        (EDIT, json!({ "action": "trade", "id": stock, "side": "sell", "qty": 31 }), "only 30 are there to sell"),
+        (EDIT, json!({ "action": "trade", "id": stock, "side": "buy", "qty": 1 }), "needs `qty` and `price`"),
+        (EDIT, json!({ "action": "trade", "id": stock, "side": "plus", "amount": 1 }), "takes `buy` or `sell`"),
+        (EDIT_RATE, json!({ "action": "set", "currency": "KRW", "rate": 1 }), "must be a foreign one"),
+        (EDIT_RATE, json!({ "action": "set", "currency": "USD", "rate": 0 }), "above 0"),
+        (EDIT_RATE, json!({ "action": "remove", "currency": "EUR" }), "no rate of EUR"),
+        (SETTINGS, json!({ "action": "hide_amounts", "on": "yes" }), "true or false"),
+        (EDIT_RATE, json!({ "action": "set", "currency": "USD" }), "needs `rate`"),
+        (SETTINGS, json!({ "action": "set_currency", "currency": "USD" }), "cannot change once there is an item"),
+        (SAMPLE, json!({ "action": "load" }), "only when there is no item"),
+        (EDIT_RECORD, json!({ "action": "delete", "date": TODAY }), "newest record"),
     ] {
-        let said = refused(&app, args.clone());
-        assert!(said.contains(says), "{args}: {said}");
+        let said = refused(&app, tool, args.clone());
+        assert!(said.contains(says), "{tool} {args}: {said}");
     }
     assert_eq!(state(&app)["items"], before["items"]);
 }
@@ -91,42 +93,94 @@ fn asks_with_a_card_before_removing() {
     let (app, _) = saved();
     let names = ["별빛전자", "입출금통장", "정기예금", "연금펀드", "전세대출", "전세보증금"];
     let args = json!({ "action": "delete", "ids": names.map(|n| id(&app, n)) });
-    assert!(refused(&app, args.clone()).contains("approval"));
+    assert!(refused(&app, EDIT, args.clone()).contains("approval"));
     let card = tools::card(&app, EDIT, &args, "ko").unwrap();
     let rows: Vec<(&str, &str)> = card["rows"].as_array().unwrap().iter().map(|r| (r["label"].as_str().unwrap(), r["value"].as_str().unwrap())).collect();
     assert_eq!((&card["title"], rows[0], rows[2]), (&json!("순자산 항목 지우기"), ("지울 항목", "6개"), ("함께 바뀌는 기록", "5개")));
     assert!(rows[1].1.lines().count() == 6 && rows[1].1.contains("별빛전자 (새벽증권) · 2,145,000원") && rows[1].1.ends_with("외 1개"), "{}", rows[1].1);
-    let with = |args: &Value, stamp: &Value| tools::call(&app, EDIT, args, Some(stamp), false);
+    let with = |tool: &str, args: &Value, stamp: &Value| tools::call(&app, tool, args, Some(stamp), false);
     let bank = |amount: &str| call(&app, "item.save", json!({ "id": id(&app, "입출금통장"), "item": { "name": "입출금통장", "place": "구름은행", "boxes": { "amount": amount } } }));
     bank("1");
-    assert!(with(&args, &card["stamp"]).unwrap_err().1.contains("changed after"));
+    assert!(with(EDIT, &args, &card["stamp"]).unwrap_err().1.contains("changed after"));
     bank("3,250,000");
-    with(&args, &card["stamp"]).unwrap();
+    with(EDIT, &args, &card["stamp"]).unwrap();
     assert_eq!(state(&app)["items"].as_array().unwrap().len(), 3);
 
-    let args = json!({ "action": "delete_record", "date": "2026-08-29" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    let args = json!({ "action": "delete", "date": "2026-08-29" });
+    let card = tools::card(&app, EDIT_RECORD, &args, "ko").unwrap();
     assert_eq!(card["rows"][0], json!({ "label": "날짜", "value": "2026-08-29" }));
-    with(&args, &card["stamp"]).unwrap();
-    let args = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    with(EDIT_RECORD, &args, &card["stamp"]).unwrap();
+    let args = json!({ "action": "clear" });
+    let card = tools::card(&app, SAMPLE, &args, "ko").unwrap();
     assert_eq!((&card["rows"][0]["value"], &card["rows"][1]["value"]), (&json!("3개"), &json!("4개")));
-    with(&args, &card["stamp"]).unwrap();
+    with(SAMPLE, &args, &card["stamp"]).unwrap();
     assert_eq!(state(&app)["empty"], true);
 }
 
 #[test]
 fn offers_everything_but_cards_outside_the_app() {
     let (app, _) = saved();
-    assert_eq!(tools::list(false)[4]["ask"], json!(["delete", "delete_record", "clear_sample"]));
     let server = Server(app);
     let list = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap();
     let tools = list["result"]["tools"].as_array().unwrap();
-    assert!(tools.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools[4]["inputSchema"]["properties"]["action"]["enum"], json!(["add", "update", "trade", "close", "reopen", "set_rate", "set_currency", "load_sample"]));
-    assert_eq!(server.call(EDIT, &json!({ "action": "delete", "ids": [1] }))["isError"], true);
+    assert!(tools.iter().all(|t| t["ask"].is_null() && t["covers"].is_null()));
+    let actions = |name: &str| tools.iter().find(|t| t["name"] == name).map(|t| t["inputSchema"]["properties"]["action"]["enum"].clone());
+    assert_eq!(actions(EDIT), Some(json!(["add", "update", "trade", "close", "reopen"])));
+    assert_eq!((actions(EDIT_RECORD), actions(SAMPLE)), (None, Some(json!(["load"]))));
+    for (tool, args) in [(EDIT, json!({ "action": "delete", "ids": [1] })), (EDIT_RECORD, json!({ "action": "delete", "date": "2026-08-29" })), (SAMPLE, json!({ "action": "clear" }))] {
+        assert_eq!(server.call(tool, &args)["isError"], true, "{tool}");
+    }
     assert!(server.call("net_worth_summary", &json!({}))["content"][1]["text"].as_str().unwrap().contains("\"net_worth\":73410200"));
     assert!(server.handle(&json!({ "method": "notifications/initialized" })).is_none());
+}
+
+#[test]
+fn every_part_of_the_screen_and_the_storage_is_declared() {
+    let (told, list) = (tools::contract(), tools::list(false));
+    let covered: Vec<&str> = list.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    for m in METHODS {
+        assert!(covered.contains(&m) != told["left_out"][m].is_string(), "{m} is either covered or left out");
+    }
+    assert!(covered.iter().copied().chain(told["left_out"].as_object().unwrap().keys().map(String::as_str)).all(|m| METHODS.contains(&m)));
+    assert_eq!(told["asks"], json!(["item.delete", "record.delete", "sample.clear"]));
+    let app = App::test("ko", TODAY);
+    let tables = db::all(&app.db().unwrap(), "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name", [], |r| r.get::<_, String>(0)).unwrap();
+    let mut named: Vec<&String> = told["data"].as_object().unwrap().keys().collect();
+    named.sort();
+    assert_eq!(named, tables.iter().collect::<Vec<_>>());
+}
+
+#[test]
+fn reads_everything_there_is() {
+    let (app, _) = saved();
+    let day = tool(&app, "net_worth_history", json!({ "date": "2026-08-29" }))["record"].clone();
+    let (items, rows) = (day["items"].as_array().unwrap(), state(&app)["records"].clone());
+    assert_eq!((items.len(), &day["net_worth"], &day["rates"]), (8, &rows[0]["net"], &json!([{ "currency": "USD", "rate": 1360 }])));
+    let sum: i64 = items.iter().map(|i| i["in_base_currency"].as_i64().unwrap() * if i["kind"] == "loan" { -1 } else { 1 }).sum();
+    assert_eq!(json!(sum), day["net_worth"]);
+    let older = tool(&app, "net_worth_history", json!({ "before": "2026-10-29" }));
+    assert_eq!((older["records"].as_array().unwrap().len(), &older["records"][0]["date"], &older["more"]), (2, &json!("2026-09-29"), &json!(0)));
+    assert!(tools::call(&app, "net_worth_history", &json!({ "date": "2026-01-01" }), None, false).unwrap_err().1.contains("no record"));
+
+    let names = |args: Value| tool(&app, "net_worth_items", args)["items"].as_array().unwrap().iter().map(|i| i["name"].clone()).collect::<Vec<_>>();
+    assert_eq!(names(json!({ "skip": 7 })), names(json!({}))[7..]);
+
+    call(&app, "item.save", json!({ "item": { "kind": "cash", "name": "엔화", "currency": "JPY", "boxes": { "amount": "1000" } } }));
+    let rates = tool(&app, "net_worth_rates", json!({}))["rates"].clone();
+    assert_eq!(rates, json!([{ "currency": "JPY", "rate": null, "written_on": null, "items": 1 }, { "currency": "USD", "rate": 1400, "written_on": TODAY, "items": 1 }]));
+}
+
+#[test]
+fn settings_are_those_of_the_screen() {
+    let app = App::test("ko", TODAY);
+    let set = |args: Value| tool(&app, SETTINGS, args);
+    tool(&app, EDIT_RATE, json!({ "action": "set", "currency": "USD", "rate": 1400 }));
+    assert_eq!(set(json!({ "action": "set_currency", "currency": "EUR" })), json!({ "currency": "EUR", "before": "KRW", "rates_removed": [{ "currency": "USD", "rate": 1400 }] }));
+    let rev = state(&app)["rev"].clone();
+    set(json!({ "action": "hide_amounts", "on": true }));
+    let s = state(&app);
+    assert!(s["hide"] == true && s["rev"] != rev && s["base"] == "EUR");
+    assert_eq!(tool(&app, "net_worth_summary", json!({}))["amounts_hidden"], true);
 }
 
 #[test]

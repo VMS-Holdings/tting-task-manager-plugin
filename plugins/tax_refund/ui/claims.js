@@ -12,7 +12,7 @@ const pickOption = once(async (o, find) => {
   if (r?.wrong) return say(t(Object.values(r.wrong)[0]), { error: true, ms: 6000 })
   saySaved(t('panel.saved'), r?.undo)
 })
-const askLine = (a, key, find) => h('div', { class: 'ask-line' }, h('p', {}, t(a.key, fill(a.vars))), h('div', { class: 'acts' }, a.options.map((o, i) => optBtn(o, (x) => pickOption(x, find), `${key}-${a.key}-${i}`))))
+const askLine = (a, key, find) => h('div', { class: 'ask-line', 'data-id': `${key}-${a.key}` }, h('p', {}, t(a.key, fill(a.vars))), h('div', { class: 'acts' }, a.options.map((o, i) => optBtn(o, (x) => pickOption(x, find), `${key}-${a.key}-${i}`))))
 
 // ---------- the ones that may have been missed ----------
 let findCount = 0
@@ -55,7 +55,7 @@ function drawFinds() {
     f?.by === 'rules' && h('div', { class: 'note' }, h('span', {}, t('find.by_rules')), btn(t('find.retry'), runFind, 'small', { id: 'find-retry' })),
     f && (f.cards.length ? [left > 0 && h('h3', {}, t('find.title', { n: left })), f.cards.map(findCard)] : h('p', { class: 'empty' }, t('find.none'))),
     S.dismissed.length > 0 && h('div', { class: 'dismissed' }, unfold('dismissed', U.dismissed, t('find.dismissed', { n: S.dismissed.length }), () => { U.dismissed = !U.dismissed; still(drawFinds) }),
-      U.dismissed && h('ul', {}, S.dismissed.map((d, n) => h('li', {}, h('b', {}, t(`claim.${d.claim}.name`)), h('span', { class: 'sub' }, veil(d.text)), link(t('find.restore'), once(async () => { await call('finds.restore', { n }); await load() }), { 'data-key': 'restore-' + n }))))))
+      U.dismissed && h('ul', {}, S.dismissed.map((d, n) => h('li', { 'data-id': `${d.claim}-${d.text}` }, h('b', {}, t(`claim.${d.claim}.name`)), h('span', { class: 'sub' }, veil(d.text)), link(t('find.restore'), once(async () => { await call('finds.restore', { n }); await load() }), { 'data-key': `restore-${d.claim}-${d.text}` }))))))
 }
 function findCard(c) {
   const asking = U.unfolded.has(c.key) && !c.done
@@ -70,7 +70,7 @@ function findCard(c) {
   }
   const no = once(async () => { await call('finds.dismiss', { key: c.key }); await load() })
   const worth = c.gain > 0 ? t('find.gain', { amount: shown(c.gain) }) : c.need_amount ? t('find.need_amount') : c.gain === 0 ? t('find.no_gain') : null
-  return h('article', { class: 'find-card' + (c.done ? ' done' : ''), 'data-claim': c.claim, 'data-key': c.key },
+  return h('article', { class: 'find-card' + (c.done ? ' done' : ''), 'data-claim': c.claim, 'data-key': c.key, 'data-id': c.key },
     h('div', { class: 'what' }, h('h4', {}, t(`claim.${c.claim}.name`), c.person && h('span', { class: 'tag' }, c.person)), h('p', {}, c.why),
       c.evidence.map((e) => h('blockquote', {}, h('span', { class: 'sub' }, t(e.kind === 'spend' ? 'find.from_spend' : 'find.from')), veil(e.text))),
       c.docs.length > 0 && h('p', { class: 'sub' }, `${t('find.docs')}: ${c.docs.map((d) => t('doc.' + d)).join(', ')}`)),
@@ -92,8 +92,8 @@ function drawClaims() {
     STATES.map((s) => by(s).length > 0 && h('section', { class: 'claims ' + s }, h('h2', {}, t('claims.' + s)), by(s).map(claimLine), s === 'on' && h('p', { class: 'hint' }, t('claims.not_sum')))),
     none.length > 0 && h('section', { class: 'claims none' }, h('h2', {}, unfold('more-claims', U.none, t('claims.none'), () => { U.none = !U.none; still(drawClaims) })), U.none && by('none').map(claimLine)))
 }
-function claimLine(c, n) {
-  const key = `${c.key}-${c.person ?? n}`
+function claimLine(c) {
+  const key = c.person == null ? c.key : `${c.key}-${c.ids[0]}`
   const money = (label, amount) => amount != null && h('span', {}, t('claims.' + label, { amount: shown(amount) }))
   const facts = {
     ask: () => [money('amount', c.amount), c.gain > 0 && h('b', {}, t('claims.gain', { amount: shown(c.gain) }))],
@@ -104,7 +104,7 @@ function claimLine(c, n) {
     none: () => [],
   }[c.status]()
   const see = c.ids.length ? () => seeRecord(c.ids) : c.status === 'on' ? () => openRecord('me') : null
-  return h('div', { class: 'claim', 'data-claim-row': c.key },
+  return h('div', { class: 'claim', 'data-id': key },
     h('div', { class: 'what' }, h('h3', {}, t(`claim.${c.key}.name`), c.person && h('span', { class: 'tag' }, c.person)), h('p', { class: 'sub' }, t(`claim.${c.key}.mean`))),
     h('div', { class: 'facts' }, facts, c.notes.map((x) => h('span', { class: c.status === 'no' ? 'reason' : null }, noteText(x)))),
     h('div', { class: 'acts' }, c.try && btn(t('claims.try'), () => goSim(c.try), 'small', { 'data-key': 'try-' + key }), c.status !== 'none' && see && btn(t('claims.see'), see, 'small quiet', { 'data-key': 'see-' + key })),

@@ -41,7 +41,6 @@
     "study_timer": { "no_app": 1, "no_asks": 1, "uncovered": 29 },
     "subscriptions": { "no_app": 1, "no_asks": 1, "uncovered": 22, "mcp_asks": 1 },
     "subsidy_settlement": { "no_app": 1, "no_asks": 1, "uncovered": 74, "small": 2 },
-    "tax_refund": { "no_app": 1, "no_asks": 1, "uncovered": 26 },
     "voyage_emissions": { "no_app": 1, "no_asks": 1, "uncovered": 52 },
     "work_notes": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 27 }
   }

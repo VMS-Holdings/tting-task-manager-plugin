@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.9
+
+- A product has a brand. It goes to both marketplaces, and one you set at the store stays as it is.
+- Coupang gets up to 100 letters of search words. The ones that do not fit are shown while you write and after you send, and go once there is room.
+- For Naver, ask the buyer to write something with the order, such as a name to engrave, and sell add-ons next to the product. Both come along with products brought from Naver.
+- Orders of one product share its cost, whatever the buyer wrote. Add-ons have a cost of their own.
+- Add your notice images once, and they end the detail page of every product you send.
+
 ## 0.1.8
 
 - The pictures beside the Coupang steps follow Coupang's own pages: the same menus, buttons and boxes in the same order. A button under them opens Coupang's guide with the real pages.

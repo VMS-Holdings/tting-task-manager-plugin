@@ -7,6 +7,12 @@
     "model": "Modelo de IA",
     "model_desc": "Se usa para ordenar lo que pegas y buscar deducciones olvidadas. En automático, usa el modelo que elige la aplicación."
   },
+  "widget": {
+    "refund": "Impuestos 2026 (estimación)",
+    "left": "Por hacer",
+    "left_empty": "Aquí verás las tareas y los documentos que tengas que preparar",
+    "left_none": "No quedan tareas ni documentos"
+  },
   "common": {
     "yes": "Sí",
     "no": "No",

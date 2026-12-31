@@ -7,6 +7,7 @@ use crate::model::{self, Expense, Report};
 use crate::receipts;
 use crate::rpc::{Out, Rpc, user};
 use crate::state::View;
+use crate::tools::{done as done_with, tell};
 use crate::{db, money, setup};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -308,4 +309,46 @@ pub fn pdf(app: &App, args: &Value) -> Rpc {
     let env = app.env();
     let bytes = files::pdf(&pages, side("width")?, side("height")?);
     receipts::give_out(&env, &format!("{}_{title}.pdf", env.t("sheet.report", &[])), &bytes)
+}
+
+/// What the `export` tool does: the files the screen makes, all at once, marked as gone out.
+pub fn by_tool(app: &App, args: &Value, outside: bool) -> Rpc {
+    if args["format"] == "pdf" {
+        return Err(tell("A PDF is drawn by the screen. Ask the user to open the report and press its PDF button."));
+    }
+    let what: Vec<Value> = args["what"].as_array().cloned().unwrap_or_default();
+    if let Some(w) = what.iter().filter_map(Value::as_str).find(|w| !["journal", "purchase", "categories"].contains(w)) {
+        return Err(tell(format!("`what` has no \"{w}\". It takes \"journal\", \"purchase\", \"categories\" and ids of forms as numbers.")));
+    }
+    let given: Vec<&Value> = args["files"].as_array().into_iter().flatten().collect();
+    if what.is_empty() && given.is_empty() {
+        return Err(tell("Give `what` or `files`"));
+    }
+    let mut made: Vec<Value> = app.read(|a| given.iter().map(|id| receipts::save_out(a, &json!({ "id": id }))).collect())?;
+    let books: Vec<&Value> = what.iter().filter(|w| *w != "categories").collect();
+    let mut out = json!({ "missing": [], "again": 0 });
+    if !books.is_empty() {
+        let mut asked = args.clone();
+        asked["what"] = json!(books);
+        out = app.act("ai", |a| make(a, &asked))?;
+        let files = out["files"].as_array().cloned().unwrap_or_default();
+        if files.is_empty() {
+            let missing = out["missing"].as_array().map_or(0, Vec::len);
+            return done_with(format!("Nothing was saved: {missing} entries have no category or code. Ask the user, then use leave_missing or keep_missing."), json!({ "missing": out["missing"] }));
+        }
+        app.act("ai", |a| done(a, &out))?;
+        made.extend(files);
+    }
+    if books.len() < what.len() {
+        made.push(setup::category_csv(app)?);
+    }
+    let of = |key: &str| made.iter().filter_map(|f| f[key].as_str()).collect::<Vec<_>>();
+    let mut result = json!({ "names": of("name"), "missing": out["missing"], "exported_before": out["again"] });
+    if outside {
+        let data = app.env().data;
+        result["paths"] = of("file").iter().map(|f| data.join(f).to_string_lossy().into_owned()).collect();
+    }
+    let mut answer = done_with(format!("Saved: {}.", of("name").join(", ")), result)?;
+    answer["files"] = json!(of("file"));
+    Ok(answer)
 }

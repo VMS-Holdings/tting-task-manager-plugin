@@ -158,6 +158,32 @@ pub fn state_of(info: &Info) -> &'static str {
     }
 }
 
+/// What the person asked for when the course was written.
+pub fn wish(x: &Cx, course: &str) -> Rpc {
+    let m = get(x, course)?;
+    let source = match m.file {
+        Some(id) => files::view(x, id)?["name"].take(),
+        None => Value::Null,
+    };
+    Ok(json!({ "topic": m.topic, "person": m.person, "way": m.way, "prefs": m.prefs, "source": source }))
+}
+
+/// A part that is there already: its name, what a card tells of it, and what changes when it does.
+pub fn part(x: &Cx, course: &str, part: &str) -> Out<Option<(String, String)>> {
+    let m = get(x, course)?;
+    Ok(match part {
+        "quiz" => (!m.quiz.is_empty()).then(|| (x.t("made.quiz"), json!([m.quiz, m.picks]).to_string())),
+        "task" => m.task.map(|t| (s(&t, "title"), t.to_string())),
+        n => chapters(x, m.id)?.into_iter().nth(n.parse::<usize>().unwrap_or(1) - 1).and_then(|c| Some((c.title, c.text?))),
+    })
+}
+
+/// How many questions were answered, and of how many.
+pub fn answered(x: &Cx, course: &str) -> Out<(usize, usize)> {
+    let m = get(x, course)?;
+    Ok((m.picks.iter().filter(|p| p.is_u64()).count(), m.quiz.len()))
+}
+
 pub fn chapter(x: &Cx, info: &Info, unit: &str) -> Rpc {
     let n: usize = unit.trim_start_matches("ch").parse().unwrap_or(1);
     let list = chapters(x, id_of(&info.key))?;

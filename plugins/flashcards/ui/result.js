@@ -33,7 +33,7 @@ function answerRow(a) {
   const s = statusOf(a)
   // One key for them all: the button that takes the place of the pressed one gets its focus.
   const pick = (verdict, key, cls) => btn(t('study.' + key), () => setVerdict(a.id, verdict), 'small ' + cls, { 'data-pick': verdict, 'data-key': `${a.id}-pick` })
-  return h('li', { 'data-answer': a.id, 'data-verdict': s },
+  return h('li', { 'data-id': a.id, 'data-verdict': s },
     h('p', { class: 'mark' }, verdictIcon(s), h('strong', {}, verdictText(a))),
     h('div', { class: 'body' },
       h('p', { class: 'asked' }, a.ask), pair(a),

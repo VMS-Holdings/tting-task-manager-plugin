@@ -69,7 +69,7 @@ export async function shoot(b, p, s, lang, out) {
   }
   const list = async (f) => {
     await make(f)
-    await f.locator('[data-proposal]').first().waitFor()
+    await f.locator('.proposals [data-id]').first().waitFor()
     await f.locator('#choose-all').evaluate((e) => { e.style.scrollMarginTop = '72px'; e.scrollIntoView({ block: 'start' }) })
   }
   await take(b, p.base, lang, out, [

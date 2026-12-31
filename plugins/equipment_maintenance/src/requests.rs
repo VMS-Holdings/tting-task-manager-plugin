@@ -314,7 +314,8 @@ fn similar(x: &Cx, only: Option<i64>) -> Out<HashMap<i64, Vec<(i64, f64)>>> {
         Ok(Title { id: r.get(0)?, asset: r.get(2)?, location: r.get(3)?, pending: r.get(4)?, fresh: r.get(5)?, pairs: pairs(&r.get::<_, String>(1)?) })
     })?;
     let parents = assets::parents(x)?;
-    let (mut by_asset, mut by_location): (HashMap<i64, Vec<&Title>>, HashMap<i64, Vec<&Title>>) = Default::default();
+    let mut by_asset: HashMap<i64, Vec<&Title>> = HashMap::new();
+    let mut by_location: HashMap<i64, Vec<&Title>> = HashMap::new();
     for t in all.iter().filter(|t| t.fresh) {
         if let Some(asset) = t.asset {
             by_asset.entry(asset).or_default().push(t);

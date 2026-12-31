@@ -84,7 +84,7 @@ async function openGoal(id, at) {
         assignTyped = false
         await load()
         sayUndo(t('list.filled', { name: g.name, amount: money(amount) }), r)
-      } catch (e) { assign.fail(errorText(e)) }
+      } catch (e) { assign.fail(faultText(e)) }
     })
   }
   assign.control.addEventListener('input', () => { assignTyped = true })

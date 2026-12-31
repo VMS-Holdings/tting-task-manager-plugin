@@ -278,7 +278,9 @@
     "host_web": "The test photo went up, but it does not open at the address you wrote. Check the address and the folder.",
     "host_fields": "Fill in the empty boxes. After changing the FTP address or ID, enter the password again.",
     "host_address": "Check the address where photos open. Write it like https://img.example.com/goods.",
-    "host_cert": "The hosting's security certificate could not be verified. Check that the FTP address is the one your hosting gave you. If it still fails, paste the photo addresses instead."
+    "host_cert": "The hosting's security certificate could not be verified. Check that the FTP address is the one your hosting gave you. If it still fails, paste the photo addresses instead.",
+    "need_extra": "Give every add-on a name of its own.",
+    "extra_gone": "An add-on you changed here is no longer at the store. It was renamed or removed there. Use the same name here, or remove it."
   },
   "sell": {
     "one_box": "One box at Coupang, chosen together",
@@ -752,7 +754,26 @@
     "every_body": "Some of them may have been stopped at Coupang on purpose. To start only some, use WING.",
     "stop_later": "Selling stopped. An option still in review may go on sale once it is approved.",
     "not_sure": "Asked the store, but it does not show there yet. Look again in a moment.",
-    "start_rest": "Sell stopped options"
+    "start_rest": "Sell stopped options",
+    "brand": "Brand",
+    "tags_over": "Left out at Coupang, which takes 20 letters each and 100 in all: {words}",
+    "only_naver": "Only at Naver",
+    "naver_only": "Naver only",
+    "not_coupang": "Coupang gets the product without these.",
+    "left_out": "Left out",
+    "texts": "What the buyer writes",
+    "texts_eg": "e.g. Name to engrave",
+    "extras": "Add-ons",
+    "extra_group": "Group",
+    "extra_eg": "e.g. Gift wrap",
+    "line_drop": "Remove {name}",
+    "guide": "Shared notice images",
+    "guide_all": "used for every product",
+    "guide_note": "They go at the end of the detail page. Products already at a store get them the next time you send them.",
+    "guide_off": "Not on this product: it keeps the detail page it had at Naver.",
+    "guide_n": "Notice image {n}",
+    "guide_drop": "Remove notice image {n}",
+    "guide_max": "You can add up to {n} notice images."
   },
   "courier": {
     "cj": "CJ Logistics",

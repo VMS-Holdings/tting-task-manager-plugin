@@ -261,6 +261,12 @@
     "t5": { "front": "마찰력", "back": "맞닿은 두 면이 서로 미끄러지는 것을 막는 힘", "wrong": "물체가 떨어지는 힘" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "오늘 볼 카드",
+    "left": "{n, plural, other {장 남았어요}}",
+    "done": "오늘은 다 봤어요",
+    "empty": "아직 카드가 없어요. 글을 붙여 넣어 만들어 보세요."
+  },
   "ask": {
     "delete_deck": "단어장 지우기",
     "delete_cards": "카드 지우기",

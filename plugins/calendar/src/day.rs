@@ -2,6 +2,10 @@
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// The days a calendar here holds.
+pub const FIRST: NaiveDate = NaiveDate::from_ymd_opt(2000, 1, 1).expect("a day");
+pub const LAST: NaiveDate = NaiveDate::from_ymd_opt(2099, 12, 31).expect("a day");
+
 pub fn now() -> NaiveDateTime {
     Local::now().naive_local()
 }
@@ -31,7 +35,7 @@ pub fn read_moment(s: &str) -> Option<NaiveDateTime> {
 /// `YYYY-MM-DD` only, in the years a calendar here holds.
 pub fn read(s: &str) -> Option<NaiveDate> {
     let d = NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()?;
-    (s.len() == 10 && (2000..2100).contains(&d.year())).then_some(d)
+    (s.len() == 10 && (FIRST..=LAST).contains(&d)).then_some(d)
 }
 
 pub fn write(d: NaiveDate) -> String {

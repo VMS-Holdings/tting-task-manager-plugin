@@ -50,6 +50,11 @@ pub fn left(c: &Connection, house: &House, day: NaiveDate) -> Out<Vec<Line>> {
     Ok(found)
 }
 
+/// Tasks a person took off a day, so that they do not come back to it by themselves.
+pub fn skipped(c: &Connection, day: NaiveDate) -> Out<Vec<i64>> {
+    Ok(db::all(c, "SELECT task FROM skips WHERE day = ?1 ORDER BY task", [day.to_string()], |r| r.get(0))?)
+}
+
 struct Did {
     record: i64,
     task: Option<i64>,
@@ -152,7 +157,7 @@ fn line(c: &Connection, id: Option<i64>) -> Out<Line> {
     lines(c)?.into_iter().find(|l| Some(l.id) == id).ok_or_else(|| user("error.moved"))
 }
 
-fn line_json(l: &Line) -> Value {
+pub fn line_json(l: &Line) -> Value {
     json!({ "task": l.task, "member": l.member, "day": l.day.to_string(), "pinned": l.pinned, "remind": l.remind })
 }
 

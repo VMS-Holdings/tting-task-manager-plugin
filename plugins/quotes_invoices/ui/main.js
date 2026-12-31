@@ -17,10 +17,17 @@ async function reboot() {
   if (got) S = got
   return S
 }
-/** After the person changed something: `S` and the screen are read again. */
+/** Reads `S` and the screen again and gives the function that draws them. A screen's `refresh` reads and gives the one that draws it. */
+async function reread() {
+  const now = await call('boot'), root = U.root
+  const draw = await root?.refresh?.(now)
+  return () => { S = now; if (root === U.root) draw?.() }
+}
+/** After the person changed something. */
 async function changed() {
-  await reboot()
-  await U.root?.refresh?.()
+  const draw = await attempt(reread)
+  await TYPED.composing
+  if (draw) drawAround(draw)
 }
 
 // ---------- where the person is ----------
@@ -112,7 +119,9 @@ onPlace(async (path) => {
   if (!S) { U.route = to; return retrace(way) }
   closeMenu()
   for (let top; (top = dialogs.at(-1));) { await top.ask(); if (dialogs.includes(top)) return mark() }
-  if (!(await go(to, { way }))) mark()
+  if (!(await go(to, { way }))) return mark()
+  // A widget may lead to something made after the lists here were read.
+  peek()
 })
 
 // ---------- the frame ----------
@@ -239,13 +248,13 @@ addEventListener('keydown', (e) => {
 
 // ---------- reading again ----------
 let peeking = false
-/** What the assistant changed shows up by itself, and so does a new day. */
+/** The app tells what its assistant changed. An assistant outside the app has nobody to tell it, and a new day tells nothing at all. */
 async function peek() {
   if (!S || !U.active || document.hidden || peeking) return
   peeking = true
   try {
     const now = await call('rev')
-    if (now.rev !== S.rev || now.today !== S.today) await changed()
+    if (now.rev !== S.rev || now.today !== S.today) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
@@ -264,29 +273,9 @@ async function openApp() {
 }
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    openApp()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+start({
+  init(m) { placeFrom(m); U.active = m.active !== false; openApp() },
+  reload: () => (S ? reread() : null),
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

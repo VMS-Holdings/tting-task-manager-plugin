@@ -552,6 +552,15 @@
     "busy": "busy|away|out of town|sick|ill|exam|exams|no time|not home|not be home|won't be home|day off|on a trip|on vacation|on holiday|traveling|travelling|working late",
     "strip": "the|a|an|and|or|we|us|our|my|he|she|they|his|her|their|it|is|are|was|has|have|had|do|does|did|done|to|on|at|in|of|for|with|every|each|need|needs|needs to|should|must|please|ll|ve|two|three|there is|there are"
   },
+  "widget": {
+    "today": "Today’s chores",
+    "rooms": "How clean the rooms are",
+    "today_empty": "Add rooms and chores to see today’s here.",
+    "today_none": "Nothing to do today",
+    "rooms_empty": "Add repeating chores to a room to see how clean it is.",
+    "left": "{n, plural, one {chore left} other {chores left}}",
+    "others": "{n, plural, one {and # more} other {and # more}}"
+  },
   "approve": {
     "review_yes": "Accept a finished chore",
     "review_no": "Decline a finished chore",
@@ -574,7 +583,8 @@
     "kept_records": "History and points",
     "moves": "Chores that are not pinned may move",
     "waiting": "Pending checks removed",
-    "count": "Count"
+    "count": "Count",
+    "more": "and {n} more"
   },
   "error": {
     "name": "Please enter a name.",

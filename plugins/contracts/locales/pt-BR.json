@@ -159,6 +159,13 @@
     "short_text": "O texto é curto demais. São necessários pelo menos 20 caracteres.",
     "busy": "Este contrato ainda está sendo lido. Tente de novo daqui a pouco."
   },
+  "bad": {
+    "time": "Confira o horário.",
+    "points": "Você pode definir de 1 a 5 momentos de alerta.",
+    "same_point": "O mesmo momento aparece duas vezes. Deixe só um.",
+    "all_past": "Todos os dias de alerta já passaram. Mude a data ou os momentos.",
+    "not_confirmed": "Este contrato ainda está a confirmar. Confirme-o primeiro."
+  },
   "form": {
     "group": {
       "trade": "Comercial",
@@ -1464,13 +1471,6 @@
       "folder": "Foi desativado porque a pasta usada foi excluída. Escolha outra pasta.",
       "type": "Foi desativado porque o tipo usado foi excluído. Escolha outro tipo."
     },
-    "bad": {
-      "time": "Confira o horário.",
-      "points": "Você pode definir de 1 a 5 momentos de alerta.",
-      "same_point": "O mesmo momento aparece duas vezes. Deixe só um.",
-      "all_past": "Todos os dias de alerta já passaram. Mude a data ou os momentos.",
-      "not_confirmed": "Este contrato ainda está a confirmar. Confirme-o primeiro."
-    },
     "about": {
       "notice": "O prazo de aviso prévio está chegando. Se você não fizer nada, o contrato será renovado.",
       "notice_past": "O prazo de aviso prévio já passou. Verifique se o contrato foi renovado.",
@@ -2476,5 +2476,20 @@
     "line": "Linha horizontal",
     "redo": "Refazer",
     "preview": "Pré-visualização"
+  },
+  "widget": {
+    "todo": "A fazer",
+    "ends": "Terminam em breve",
+    "check": "Conferir contratos lidos",
+    "n": "{n, plural, one {# contrato} many {# contratos} other {# contratos}}",
+    "renew": "Decidir a renovação",
+    "do": "Resolver",
+    "none": "Nada a fazer",
+    "next": "O próximo contrato aparece em {date}",
+    "no_ends": "Nenhum contrato com data de término",
+    "first": "Adicione um contrato para ver o que fazer e quando",
+    "left": "a fazer",
+    "no_type": "Sem tipo",
+    "more": "mais {n, plural, one {#} many {#} other {#}}"
   }
 }

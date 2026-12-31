@@ -60,7 +60,7 @@ function bulkRow(item) {
   input.value = U.bulk.text[id] ?? i.boxes[bulkBox(i)]
   fill(i)
   U.bulk.rows.set(id, fill)
-  return h('label', { class: 'line' }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, boxName(bulkBox(i), i.kind)].filter(Boolean).join(' · '))), on, was, h('span', { class: 'box' }, input, i.currency !== S.base && h('span', { class: 'sub' }, i.currency)), note)
+  return h('label', { class: 'line', 'data-id': id }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, boxName(bulkBox(i), i.kind)].filter(Boolean).join(' · '))), on, was, h('span', { class: 'box' }, input, i.currency !== S.base && h('span', { class: 'sub' }, i.currency)), note)
 }
 function drawBulkSave() {
   const b = byId('bulk-save')

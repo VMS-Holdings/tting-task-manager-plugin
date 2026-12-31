@@ -104,7 +104,8 @@ impl App {
             e.texts = Texts::load(&dir);
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [METHODS, &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change in one transaction.
@@ -296,6 +297,7 @@ impl App {
             "ai.apply" => chat::apply(self, args),
             "ai.spell" => chat::spell(self, args),
             _ if name.starts_with("ai.") => ai::call(self, name, args),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false).map_err(No::from),
             _ => self.read_call(name, args),
         };
         match out {

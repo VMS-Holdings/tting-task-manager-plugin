@@ -36,7 +36,7 @@ function foldBox(name, title, n, body) {
   const open = U.open.has(name)
   return h('section', { class: 'folded', 'data-k': 'fold-' + name }, h('button', { class: 'fold', type: 'button', id: 'fold-' + name, 'aria-expanded': String(open), onclick: () => { open ? U.open.delete(name) : U.open.add(name); draw() } }, svg(open ? 'down' : 'right', 14), title, n != null && h('span', { class: 'hint num' }, comma(n))), open && body())
 }
-const archiveBox = () => foldBox('archive', t('today.box', { n: S.archived_n }), null, () => h('div', { class: 'rows' }, S.archived.map((x) => h('div', { class: 'hrow', 'data-k': `away-${x.id}` },
+const archiveBox = () => foldBox('archive', t('today.box', { n: S.archived_n }), null, () => h('div', { class: 'rows' }, S.archived.map((x) => h('div', { class: 'hrow', 'data-id': x.id },
   face(x), h('div', { class: 'what' }, h('button', { class: 'name', type: 'button', onclick: () => openHabit(x.id) }, x.name), h('p', { class: 'hint num' }, t('today.total', { n: x.total }))),
   btn(t('today.restore'), once(`restore-${x.id}`, () => restore(x)), 'small'), btn(t('today.delete'), once(`delete-${x.id}`, () => removeHabit(x)), 'small danger')))))
 
@@ -50,7 +50,7 @@ function habitRow({ habit, record, streak, week, starts }) {
     record.note && h('span', { class: 'note' }, record.note),
   ].filter(Boolean)
   const step = qty(habit.step, habit)
-  return h('div', { class: 'hrow' + (U.flash.has(id) ? ' flash' : ''), 'data-habit': id },
+  return h('div', { class: 'hrow' + (U.flash.has(id) ? ' flash' : ''), 'data-id': id },
     h('button', { class: 'tick', type: 'button', 'aria-pressed': String(done), 'aria-label': [name, stateText(record), counts && !record.mark && progress(record, habit)].filter(Boolean).join(', '), title: t(done ? 'today.undo_do' : counts ? 'today.fill' : 'today.do', { name }), onclick: single(() => press(id, day, done ? 'clear' : 'done', tickTold)) },
       mark(record, { cls: U.cheer === id ? 'cheer' : '' }), !done && h('span', { class: 'ghost', 'aria-hidden': 'true' }, svg('check', 16))),
     face(habit),

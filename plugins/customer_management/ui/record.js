@@ -156,7 +156,7 @@ function factValue(rec, f) {
 function tiePart(rec, ties, kind, pre, open) {
   const list = ties[kind]
   const add = () => openPicker({ kinds: [kind], not: [rec.id, ...list.map((x) => x.id)], many: true, add: true }, (ids) => tieRecords(rec, ids, true))
-  const row = (x) => h('div', { class: 'tied', 'data-id': x.id }, face(x.kind, x.name), h('div', { class: 'what' },
+  const row = (x) => h('div', { class: 'tied', 'data-id': `tie-${x.id}` }, face(x.kind, x.name), h('div', { class: 'what' },
     h('div', { class: 'tied-name' }, h('button', { class: 'link', type: 'button', onclick: () => openRecord(x.id) }, x.name || t('none')), x.main && kind === 'company' && list.length > 1 && pill(t('record.main'), 'brand')),
     h('div', { class: 'hint' }, kind === 'deal' ? [stageOf(x.stage)?.name, x.amount != null && money(x.amount)].filter(Boolean).join(' · ') : [...new Set([x.sub, x.email])].filter(Boolean).join(' · '))),
   !rec.deleted_at && icoBtn('dots', t('record.tie_menu', { name: x.name }), (e) => menu(e.currentTarget, [

@@ -1,4 +1,4 @@
-// What is on the screen now, and the messages of the app.
+// What is on the screen now, and what the app says.
 /** What the server says. */
 let S = null
 /** What only the screen knows. `day` is null while today is shown, and `habit` is the one to open when it is read for the first time. */
@@ -14,14 +14,14 @@ const habitOf = (id) => rowOf(id)?.habit
 function draw() {
   if (!S) return
   const first = !S.active
-  put('banner', S.sample.habits > 0 && h('div', { class: 'banner' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), single(clearSample), 'small', { id: 'clear-sample' })))
-  put('top', first ? firstScreen() : [summary(), composer(false)])
+  paint('banner', S.sample.habits > 0 && h('div', { class: 'banner' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), single(clearSample), 'small', { id: 'clear-sample' })))
+  paint('top', first ? firstScreen() : [summary(), composer(false)])
   byId('top').className = first ? 'first' : ''
   grow(box)
   drawFound()
-  put('tabs', !first && h('div', { role: 'tablist', class: 'tabs', 'aria-label': t('name'), onkeydown: tabKeys }, Object.keys(TABS).map((name) =>
+  paint('tabs', !first && h('div', { role: 'tablist', class: 'tabs', 'aria-label': t('name'), onkeydown: tabKeys }, Object.keys(TABS).map((name) =>
     h('button', { class: 'tab', type: 'button', role: 'tab', id: `tab-${name}`, 'aria-controls': 'view', 'aria-selected': String(U.tab === name), tabindex: U.tab === name ? 0 : -1, onclick: () => showTab(name) }, t('tab.' + name)))))
-  put('view', first ? S.archived.length > 0 && archiveBox() : TABS[U.tab]())
+  paint('view', first ? S.archived.length > 0 && archiveBox() : TABS[U.tab]())
   first ? byId('view').removeAttribute('role') : byId('view').setAttribute('role', 'tabpanel')
   first ? byId('view').removeAttribute('aria-labelledby') : byId('view').setAttribute('aria-labelledby', `tab-${U.tab}`)
   byId('app').hidden = false
@@ -75,11 +75,11 @@ function firstScreen() {
   return [h('h1', {}, t(none ? 'first.title' : 'first.none_active')), composer(true), h('div', { class: 'bar' }, none && btn(t('first.sample'), once('load-sample', loadSample), '', { id: 'load-sample' }), btn(t('first.by_hand'), () => openEdit(), none ? 'quiet' : '', { id: 'make' }))]
 }
 function summary() {
-  const { d, l, left, rate } = S.total, counts = t('sum.counts', { done: d, lost: l, left })
+  const { rate } = S.total
   return h('section', { id: 'summary' },
     h('div', { class: 'big' }, h('span', { class: 'label' }, t('sum.week')), h('strong', { class: 'num' }, percent(rate)), rate == null && h('span', { class: 'hint' }, t('sum.starting'))),
     h('dl', {}, h('div', {}, h('dt', {}, t('sum.last_week')), h('dd', { class: 'num' }, percent(S.last_rate))), S.longest && h('div', {}, h('dt', {}, t('sum.longest')), h('dd', {}, S.longest.name, ' ', h('b', { class: 'num' }, lasted(S.longest.now, S.longest.per))))),
-    h('div', { class: 'counts' }, h('div', { class: 'parts', 'aria-hidden': 'true' }, [['met', d], ['lost', l], ['left', left]].map(([name, n]) => n > 0 && h('i', { class: name, 'data-k': name, style: `flex-grow: ${n}` }))), h('p', { class: 'hint num' }, counts)))
+    h('div', { class: 'counts' }, weekBar(S.total), h('p', { class: 'hint num' }, countsText(S.total))))
 }
 async function loadSample() {
   const { text } = await call('sample.load')
@@ -100,25 +100,35 @@ async function clearSample() {
   })
 }
 
+const readState = () => call('state', U.day ? { day: U.day } : {})
 /** Reads what is saved. An answer that a newer question has overtaken is dropped. */
 async function load() {
-  const mine = ++turn, first = !S
+  const mine = ++turn
   let s
-  try { s = await call('state', U.day ? { day: U.day } : {}) } catch (e) { return S ? sayError(e) : failed(e) }
+  try { s = await readState() } catch (e) { return S ? sayError(e) : failed(e) }
   if (mine !== turn) return
+  show(s, mine)
+  await loadTab().catch(sayError)
+}
+/** For `start`: the app says that a tool changed something. */
+async function reread() {
+  const mine = ++turn, s = await readState()
+  return () => { if (mine === turn) { show(s, mine); loadTab().catch(sayError) } }
+}
+function show(s, mine) {
+  const first = !S
   S = s
   if (U.day === S.today) U.day = null
   if (U.why && S.day !== U.why.day) U.why = null
   syncText(s.text, mine)
   if (first) openKnown(U.habit)
   redraw()
-  await loadTab().catch(sayError)
 }
 /** What the tab and the open panels read for themselves. */
 const loadTab = () => Promise.all([U.tab === 'week' && S.active > 0 && loadWeek(), U.tab === 'look' && S.active > 0 && loadLook(), ...LAYERS.map((layer) => layer.load?.())])
 function failed(e) {
   byId('app').hidden = false
-  put('view', h('div', { class: 'card' }, h('p', { role: 'alert' }, errorText(e)), h('div', { class: 'bar end' }, btn(t('error.retry'), once('load', load), '', { id: 'retry' }))))
+  paint('view', h('div', { class: 'card' }, h('p', { role: 'alert' }, errorText(e)), h('div', { class: 'bar end' }, btn(t('error.retry'), once('load', load), '', { id: 'retry' }))))
 }
 const doing = new Set()
 /** The button does nothing until its work is over. Its handler is made anew with every drawing, so the name is what counts. */
@@ -154,32 +164,6 @@ setInterval(peek, 2000)
 new IntersectionObserver((seen) => { U.seen = seen.at(-1).isIntersecting }).observe(document.documentElement)
 document.addEventListener('visibilitychange', () => document.hidden ? keepText() : peek())
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    byId('app').setAttribute('aria-label', t('name'))
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
-})
 // WebKit does not focus a pressed button, and a panel has to know where to go back to.
 addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }) }, true)
 for (const kind of ['pointerdown', 'focusin']) addEventListener(kind, (e) => { if (U.pop && !document.querySelector(`[data-k="at-${CSS.escape(U.pop)}"]`)?.contains(e.target)) shutPop() }, true)
@@ -190,4 +174,14 @@ addEventListener('keydown', (e) => {
   else if (U.why && e.target.id === 'why') { U.why = null; draw() }
 })
 addEventListener('resize', () => { if (S) grow(box) })
-post({ kind: 'ready' })
+start({
+  init(m) {
+    byId('app').setAttribute('aria-label', t('name'))
+    U.active = m.active !== false
+    placeFrom(m)
+    load()
+  },
+  reload: reread,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+})

@@ -1,9 +1,12 @@
 // The drawer at the side: a day, an event, a date of another place, or a text to read.
 let P = null
-/** `leave`: may it be closed? `back`: what Escape does first. */
-function openPanel(id, title, body, { foot = null, wide = false, leave = async () => true, first = null, submit = null } = {}) {
+/**
+ * `leave`: may it be closed? `escape`: what Escape does first. `redraw` runs when the screen is drawn. `read` asks the server again when
+ * something was changed, and returns the function that brings it into the panel.
+ */
+function openPanel(id, title, body, { foot = null, wide = false, leave = async () => true, first = null, submit = null, redraw = null, read = null } = {}) {
   const from = P ? P.from : { el: document.activeElement, at: handle(document.activeElement) }
-  P = { id, from, leave, foot: h('footer', {}, foot), escape: null }
+  P = { id, from, leave, redraw, read, foot: h('footer', {}, foot), escape: null }
   byId('app').inert = true
   const inner = h(submit ? 'form' : 'div', { id, class: 'inside', ...(submit && { novalidate: true, oninput: clearBad, onsubmit: (e) => { e.preventDefault(); submit() } }) }, h('div', { class: 'content' }, body), foot && P.foot)
   put('panel', h('div', { class: 'scrim', onclick: closePanel }), h('div', { class: 'sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: -1 },
@@ -30,7 +33,16 @@ function shutPanel() {
 function openDay(day) {
   const d = S.days.find((x) => x.date === day)
   if (!d) return
-  openPanel('day-panel', dayText(day), dayRows(d), { foot: [h('span', { class: 'gap' }), btn([svg('plus', 15), t('day.add')], () => newEvent({ start: day }), 'accent', { id: 'day-add' })] })
+  const shown = () => S.days.find((x) => x.date === day) ?? d
+  const print = (x) => JSON.stringify([x.keys.map((k) => S.items[k]), S.lists])
+  let was = print(d)
+  const redraw = () => {
+    const now = shown()
+    if (now === d || print(now) === was) return
+    was = print(now)
+    byId('day-panel').querySelector('.content').replaceChildren(dayRows(now))
+  }
+  openPanel('day-panel', dayText(day), dayRows(d), { redraw, foot: [h('span', { class: 'gap' }), btn([svg('plus', 15), t('day.add')], () => newEvent({ start: day }), 'accent', { id: 'day-add' })] })
 }
 /** From a card: the day may be outside of what is on the screen. */
 async function seeDay(day) {
@@ -67,25 +79,76 @@ async function openEvent(id, day) {
   eventForm(e, id)
 }
 
+/** The fields of an event that are changed together. */
+const TOGETHER = { title: ['title'], when: ['start', 'end', 'start_time', 'end_time'], repeat: ['repeat'], list: ['list'], place: ['place'], note: ['note'] }
+const together = (e, what) => JSON.stringify(TOGETHER[what].map((k) => e[k]))
+
 /** A repeating event shows the day that was pressed. `all` moves the first day by as much as that day was moved. */
 function eventForm(saved, id = null) {
-  const again = !!saved.repeat, day = again ? saved.day ?? saved.start : saved.start
-  const e = { ...structuredClone(saved), start: day, end: plus(saved.end, daysTo(saved.start, day)) }
-  const was = JSON.stringify(e)
-  const changed = () => JSON.stringify(e) !== was
-  const title = h('input', { id: 'e-title', value: e.title, autocomplete: 'off', placeholder: t('event.title_hint'), 'data-field': 'title', oninput: (ev) => { e.title = ev.target.value } })
-  const repeat = repeatFields(e, { id: 'e-repeat' })
-  const field = (name, control) => h('label', { class: 'field' }, h('span', { class: 'name' }, t('event.' + name)), control, reason(name))
-  const dot = h('i', { class: 'swatch', 'data-color': listOf(e.list)?.color })
+  let again = !!saved.repeat, day = again ? saved.day ?? saved.start : saved.start
+  const onDay = (event) => ({ ...structuredClone(event), start: day, end: plus(event.end, daysTo(event.start, day)) })
+  const e = onDay(saved)
+  let base = structuredClone(e)
+  const touched = (what) => together(e, what) !== together(base, what)
+  const changed = () => Object.keys(TOGETHER).some(touched)
+  const clash = (what) => h('span', { class: 'clash', role: 'status', 'data-clash': what, hidden: true })
+  const field = (name, control) => h('label', { class: 'field' }, h('span', { class: 'name' }, t('event.' + name)), control, reason(name), clash(name))
+  const text = (name, tag, more) => h(tag, { id: 'e-' + name, value: e[name] ?? '', 'data-field': name, oninput: (ev) => { e[name] = ev.target.value }, ...more })
+  const title = text('title', 'input', { autocomplete: 'off', placeholder: t('event.title_hint') })
+  let repeat
+  const makeRepeat = () => (repeat = repeatFields(e, { id: 'e-repeat' })).box
+  const makeWhen = () => whenFields(e, { ids: { all_day: 'e-all-day', start: 'e-start', start_time: 'e-start-time', end: 'e-end', end_time: 'e-end-time' }, onstart: (before) => repeat.follow(before) })
+  const makeList = () => {
+    const dot = h('i', { class: 'swatch', 'data-color': listOf(e.list)?.color })
+    return h('span', { class: 'withdot' }, dot, select(e.list, S.lists.map((l) => [l.id, l.name]), (v) => { e.list = Number(v); dot.dataset.color = listOf(e.list).color }, { id: 'e-list', 'data-field': 'list' }))
+  }
   const body = [
     field('title', title),
     e.prepares && h('p', { class: 'hint prepares' }, svg('prepare', 14), t('event.prepares')),
-    whenFields(e, { ids: { all_day: 'e-all-day', start: 'e-start', start_time: 'e-start-time', end: 'e-end', end_time: 'e-end-time' }, onstart: repeat.follow }),
-    h('div', { class: 'field' }, h('span', { class: 'name' }, t('event.repeat')), repeat.box),
-    field('list', h('span', { class: 'withdot' }, dot, select(e.list, S.lists.map((l) => [l.id, l.name]), (v) => { e.list = Number(v); dot.dataset.color = listOf(e.list).color }, { id: 'e-list', 'data-field': 'list' }))),
-    field('place', h('input', { id: 'e-place', value: e.place ?? '', autocomplete: 'off', 'data-field': 'place', oninput: (ev) => { e.place = ev.target.value } })),
-    field('note', h('textarea', { id: 'e-note', rows: 4, value: e.note ?? '', 'data-field': 'note', oninput: (ev) => { e.note = ev.target.value } })),
+    makeWhen(), clash('when'),
+    h('div', { class: 'field' }, h('span', { class: 'name' }, t('event.repeat')), makeRepeat(), clash('repeat')),
+    field('list', makeList()),
+    field('place', text('place', 'input', { autocomplete: 'off' })),
+    field('note', text('note', 'textarea', { rows: 4 })),
   ]
+  const make = { when: ['div.when', makeWhen], repeat: ['div.repeat', makeRepeat], list: ['.withdot', makeList] }
+  const inWords = { when: (x) => [daysText(x.start, x.end), x.start_time && clocks(x.start_time, x.end_time)].filter(Boolean).join(' · '), repeat: (x) => repeatText(x.repeat, x.start) || t('repeat.none'), list: (x) => listOf(x.list)?.name ?? '' }
+  function renew(what) {
+    const [at, build] = make[what] ?? []
+    if (!at) { byId('e-' + what).value = e[what] ?? ''; return }
+    const focus = document.activeElement.id
+    byId('event-panel').querySelector(at).replaceWith(build())
+    if (focus) byId(focus)?.focus()
+  }
+  /** What was changed elsewhere shows. Where the person has changed the same thing here, theirs stays and the other one is named. */
+  function bring(now) {
+    day = now.repeat && again ? plus(day, daysTo(saved.start, now.start)) : now.start
+    again = !!now.repeat
+    saved = now
+    const fresh = onDay(now)
+    for (const what of Object.keys(TOGETHER)) {
+      if (together(fresh, what) === together(base, what)) continue
+      const other = touched(what) && together(e, what) !== together(fresh, what), line = byId('event-panel').querySelector(`[data-clash="${what}"]`)
+      if (!other) { for (const k of TOGETHER[what]) e[k] = structuredClone(fresh[k]); renew(what) }
+      line.hidden = !other
+      line.textContent = other ? t('event.clash', { now: (inWords[what] ?? ((x) => x[what] || '–'))(fresh) }) : ''
+    }
+    base = fresh
+  }
+  let lists = JSON.stringify(S.lists)
+  async function read() {
+    const now = id && await call('event.get', { id, day }).then((r) => r.event, (err) => { if (/error\.gone/.test(err.message)) return null; throw err })
+    return () => {
+      if (id && !now) {
+        if (!changed()) shutPanel()
+        return say(t('error.gone'), { error: true, ms: 6000 })
+      }
+      if (now) bring(now)
+      if (lists === (lists = JSON.stringify(S.lists))) return
+      if (!listOf(e.list)) e.list = lastList()
+      renew('list')
+    }
+  }
   const usual = () => [id && btn(t('event.delete'), () => again ? ask('which_delete', remove) : remove(), 'danger', { id: 'e-delete' }), h('span', { class: 'gap' }), h('button', { type: 'submit', class: 'btn accent', id: 'e-save' }, t('event.save'))]
   function ask(question, then) {
     const back = () => { P.escape = null; P.foot.replaceChildren(...usual().filter(Boolean)); byId('e-save').focus() }
@@ -127,6 +190,7 @@ function eventForm(saved, id = null) {
   openPanel('event-panel', t(id ? 'event.edit' : 'event.new'), body, {
     foot: usual(), first: title,
     submit: () => id && again ? ask('which_save', save) : save(null),
+    read,
     leave: async () => !changed() || confirmAsk(t('event.leave_ask'), t('event.leave_body'), t('event.leave'), true),
   })
 }

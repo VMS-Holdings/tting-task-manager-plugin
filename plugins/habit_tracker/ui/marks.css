@@ -1,0 +1,16 @@
+/* The shape of a day, the bar of a week and the picture of a habit, on the screen and in the widgets. */
+:root { --good: #3f9a67; }
+[data-theme=dark] { --good: #4daa77; }
+.ico { display: inline-flex; flex: none; }
+.face { flex: none; display: inline-block; width: 24px; font-size: 18px; line-height: 24px; text-align: center; }
+.mark { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1.5px solid var(--ink3); border-radius: 7px; overflow: hidden; }
+.mark .ico { stroke-width: 2.5; } .mark svg { stroke-width: 2.6; }
+.mark.done { border-color: var(--good); background: var(--good); color: var(--panel); }
+.mark.partial { border-color: var(--good); background: linear-gradient(to top, color-mix(in oklab, var(--good) 50%, var(--panel)) var(--part), transparent var(--part)); }
+.mark.missed { border-color: transparent; background: var(--muted); color: var(--ink); }
+.mark.skipped { border-color: transparent; color: var(--ink2); }
+.mark.off { border-color: transparent; } .mark.off::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--ink3); }
+.mark.future { border-style: dashed; opacity: .4; }
+.parts { display: flex; gap: 2px; height: 8px; }
+.parts i { flex-basis: 0; min-width: 5px; border-radius: 2px; }
+.parts .met { background: var(--good); } .parts .lost { background: repeating-linear-gradient(115deg, var(--ink2) 0 2px, transparent 2px 4px); } .parts .left { background: var(--muted); }

@@ -10,5 +10,6 @@ mod tests;
 mod tools;
 
 fn main() {
-    plugin_kit::run(app::This)
+    plugin_kit::run(app::This);
+    more::stopped();
 }

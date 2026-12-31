@@ -137,6 +137,10 @@ PAGES.learn = {
     await saveDraft(box)
     if (box.text !== box.saved) kept.set(box.key, box)
   },
+  /** A file dropped on the window: the app has put it into the plugin's folder already. */
+  files([item]) {
+    if (item && U.way === 'file') taken(() => call('file.take', { path: item.path, name: item.name, use: 'task' }))
+  },
   key(e) {
     if (D?.kind !== 'steps' || e.target.closest('.toc, .helper')) return
     if (e.key === 'ArrowRight') toCard(U.card + 1)
@@ -251,8 +255,6 @@ const send = (kind, what) => once('send', async () => {
 const LAST_MINUTES = 5 * 60000
 const nowOf = (d) => Date.now() + d.skew
 const timeLeft = (d) => Math.max(0, Math.min(d.time.end_at - nowOf(d), d.time.limit ? d.time.limit * 60000 : Infinity))
-const dueAt = (time) => (time.due ? new Date(`${time.due}T${time.due_time || '23:59'}:${time.due_time ? '00' : '59'}`).getTime() : null)
-const dueText = (time) => (time.due_time ? when(dueAt(time)) : day(dueAt(time)))
 const pastDue = (d) => d.time.due && nowOf(d) > dueAt(d.time)
 const running = (d) => d.kind === 'task' && d.task && d.time.started_at && d.time.end_at && !d.time.over
 function showTime() {
@@ -280,7 +282,9 @@ setInterval(endTime, 1000)
 /** The window for the time: a limit, a due date, and when the unit ends. */
 function openTime() {
   const time = D.time
-  const v = { limit: time.limit ? String(time.limit) : '', due: time.due ?? '', due_time: time.due_time ?? '', ends: time.ends }
+  const shown = (at) => ({ limit: at.limit ? String(at.limit) : '', due: at.due ?? '', due_time: at.due_time ?? '', ends: at.ends })
+  const was = shown(time)
+  const v = { ...was }
   const bad = () => ({ limit: v.limit.trim() && !(/^\d{1,3}$/.test(v.limit.trim()) && +v.limit >= 1 && +v.limit <= 600), due: v.due && dueAt(v) < nowOf(D) })
   const check = () => {
     const b = bad()
@@ -294,6 +298,9 @@ function openTime() {
   const ends = h('div')
   const drawEnds = () => ends.replaceChildren(seg(v.ends, [['graded', t('time.ends_graded')], ['sent', t('time.ends_sent')]], (to) => { v.ends = to; drawEnds(); byId(`ends-${to}`).focus() }, t('time.ends'), 'ends'))
   const save = once('time', async () => {
+    // What the assistant set meanwhile stays, unless the person changed the same.
+    const now = shown((await call('unit', here())).time)
+    for (const key of Object.keys(v)) if (v[key] === was[key]) v[key] = now[key]
     if (!await act('task.time', { ...here(), limit: v.limit.trim() ? +v.limit : null, due: v.due || null, due_time: v.due && v.due_time ? v.due_time : null, ends: v.ends })) return
     U.ended = null
     over()
@@ -409,12 +416,6 @@ async function taken(work) {
   draw()
   byId(got.id ? 'answer-send' : 'file-pick')?.focus({ preventScroll: true })
 }
-// A file dropped on the plugin's window: the app has put it into the plugin's folder already.
-addEventListener('message', ({ source, data: m }) => {
-  if (source !== parent || m?.kind !== 'files' || R?.page !== 'learn' || U.way !== 'file' || !m.items?.[0]) return
-  taken(() => call('file.take', { path: m.items[0].path, name: m.items[0].name, use: 'task' }))
-})
-
 // ---------- a task: what was handed in and how it was graded ----------
 const stateOf = (s) => t(!graded(s) ? 'status.wait' : s.pass ? 'task.pass' : 'task.fail')
 function subBox(d) {

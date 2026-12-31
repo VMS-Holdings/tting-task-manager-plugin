@@ -184,10 +184,15 @@
     "keep_mine": "내 것으로 저장",
     "take_theirs": "바뀐 것으로 보기"
   },
+  "widget": {
+    "list": "살 것",
+    "others": "{n, plural, other {#개 더}}"
+  },
   "aisles": {
     "title": "통로",
     "hint": "내가 다니는 가게의 순서로 맞춰 보세요",
     "name_of": "{name} 이름",
+    "renamed": "그 사이 이름이 바뀌었어요: {name}. Enter 를 누르면 적은 이름으로 저장하고, Esc 를 누르면 되돌려요",
     "drag": "{name} 끌어서 옮기기",
     "up": "{name} 위로",
     "down": "{name} 아래로",

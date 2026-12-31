@@ -1,0 +1,36 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --main: #4B57C8; --bad: #C0342B; --track: #E4E5EF; }
+[data-theme="dark"] { --main: #98A1F2; --bad: #F2857B; --track: #45434A; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.sub { color: var(--ink2); font-size: 13px; }
+.soon { color: var(--bad); font-weight: 600; }
+
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 1px 12px; min-height: 42px; padding-block: 2px; }
+.row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name { font-weight: 600; }
+.row .state { text-align: right; font-size: 13px; }
+.row .what { color: var(--ink2); font-size: 12px; }
+.wide { grid-column: 1 / -1; }
+.row .bar { margin-top: 2px; }
+.bar { display: block; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--main); }
+.more { height: 24px; }
+
+.whole { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 100%; padding: 0 8px; text-align: center; }
+.whole > * { flex: none; max-width: 100%; }
+.whole span:not(.bar) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--ink2); font-size: 13px; line-height: 16px; }
+.whole strong { font-size: 24px; line-height: 28px; }
+.whole strong.words { font-size: 15px; line-height: 18px; }
+.whole .bar { width: 80%; }
+.whole.empty span { -webkit-line-clamp: 5; }
+
+@media (max-width: 200px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-inline: 8px; }
+  .more { padding-inline: 8px; }
+  .row > .name, .row > .state { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: left; }
+}

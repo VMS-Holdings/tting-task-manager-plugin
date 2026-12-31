@@ -1772,5 +1772,11 @@
     "col_parent": "上级设备",
     "col_at": "日期和时间",
     "col_value": "数值"
+  },
+  "widget": {
+    "work": "现在要做的工单",
+    "stopped": "停机的设备",
+    "order": "要订购的备件",
+    "stopped_none": "没有停机的设备"
   }
 }

@@ -955,7 +955,9 @@
     "start": "Commencer le travail",
     "finish": "Terminer le travail",
     "release": "Lever le point d’arrêt",
+    "cancel_job": "Annuler le travail",
     "send_back": "Renvoyer l’inspection",
+    "reopen": "Rouvrir l’inspection",
     "delete_inspections": "Supprimer des inspections",
     "delete_checklists": "Supprimer des check-lists",
     "delete_risks": "Supprimer des brouillons de risque",
@@ -1051,6 +1053,15 @@
     "go_on": "Continuer",
     "jobs": "Travaux du jour",
     "jobs_none": "Aucun travail prévu aujourd’hui"
+  },
+  "widget": {
+    "first": "Les travaux arrêtés, les permis expirés et les actions en retard s’affichent ici",
+    "permits_none": "Aucun permis actif pour l’instant. Dès qu’un permis est délivré, son heure de fin s’affiche ici",
+    "job_stopped": "Travaux arrêtés",
+    "permit_expired": "Permis expirés",
+    "reading_late": "Relevés en retard",
+    "approval": "Inspections à approuver",
+    "review": "Risques à revoir"
   },
   "inspect": {
     "start": "Nouvelle inspection",

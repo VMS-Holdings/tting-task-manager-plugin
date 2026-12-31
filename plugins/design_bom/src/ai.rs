@@ -235,15 +235,16 @@ fn text() -> Value {
     json!({ "type": "string" })
 }
 
-/// What of a value does not fit a schema, in English. `enums`: also a word that is not one of those allowed.
-pub fn misfit(v: &Value, schema: &Value, at: &str, enums: bool) -> Option<String> {
+/// What of a value does not fit a schema, in English. `strict` is for what the assistant asks: also a word that is not one of those
+/// allowed, a field nobody knows, and `2.0` for a whole number.
+pub fn misfit(v: &Value, schema: &Value, at: &str, strict: bool) -> Option<String> {
     if let Some(all) = schema["anyOf"].as_array() {
-        let mut why = all.iter().map(|one| misfit(v, one, at, enums));
+        let mut why = all.iter().map(|one| misfit(v, one, at, strict));
         return if why.any(|w| w.is_none()) { None } else { Some(format!("`{at}` has a value of the wrong kind")) };
     }
     let is = |t: &Value| match t.as_str() {
         Some("string") => v.is_string(),
-        Some("integer") => v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|n| n.fract() == 0.0),
+        Some("integer") => v.is_i64() || v.is_u64() || !strict && v.as_f64().is_some_and(|n| n.fract() == 0.0),
         Some("number") => v.is_number(),
         Some("boolean") => v.is_boolean(),
         Some("array") => v.is_array(),
@@ -256,7 +257,7 @@ pub fn misfit(v: &Value, schema: &Value, at: &str, enums: bool) -> Option<String
         let kinds: Vec<&str> = kinds.iter().filter_map(|t| t.as_str()).collect();
         return Some(format!("`{at}` must be {}", kinds.join(" or ")));
     }
-    if let Some(all) = schema["enum"].as_array().filter(|all| enums && !all.contains(v)) {
+    if let Some(all) = schema["enum"].as_array().filter(|all| strict && !all.contains(v)) {
         return Some(format!("`{at}` must be one of {}", all.iter().map(|x| x.as_str().unwrap_or("null")).collect::<Vec<_>>().join(", ")));
     }
     if let (Some(top), Some(text)) = (schema["maxLength"].as_u64(), v.as_str())
@@ -264,8 +265,12 @@ pub fn misfit(v: &Value, schema: &Value, at: &str, enums: bool) -> Option<String
     {
         return Some(format!("`{at}` can have {top} characters at most"));
     }
+    let limit = |k: &str| schema[k].as_i64().zip(v.as_i64());
+    if limit("minimum").is_some_and(|(least, n)| n < least) || limit("maximum").is_some_and(|(most, n)| n > most) {
+        return Some(format!("`{at}` must be {} to {}", schema["minimum"], schema["maximum"]));
+    }
     if let Some(all) = v.as_array() {
-        return all.iter().find_map(|one| misfit(one, &schema["items"], at, enums));
+        return all.iter().find_map(|one| misfit(one, &schema["items"], at, strict));
     }
     let fields = v.as_object().filter(|_| schema["properties"].is_object())?;
     let need = schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str);
@@ -273,8 +278,8 @@ pub fn misfit(v: &Value, schema: &Value, at: &str, enums: bool) -> Option<String
     let must: Vec<&str> = need.collect();
     lacks.or_else(|| {
         fields.iter().filter(|(k, v)| !v.is_null() || must.contains(&k.as_str())).find_map(|(k, v)| match &schema["properties"][k] {
-            Value::Null => enums.then(|| format!("there is no `{k}` here")),
-            one => misfit(v, one, k, enums),
+            Value::Null => strict.then(|| format!("there is no `{k}` here")),
+            one => misfit(v, one, k, strict),
         })
     })
 }

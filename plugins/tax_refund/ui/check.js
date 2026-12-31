@@ -93,7 +93,7 @@ function nextToCheck() {
   goBox(...next)
 }
 function goBox(key, name) {
-  const el = document.querySelector(`#preview .row[data-row="${CSS.escape(key)}"]`)
+  const el = document.querySelector(`#preview .row[data-id="${CSS.escape(key)}"]`)
   const at = el?.querySelector(`[data-box="${name}"]`) ?? el?.querySelector('[data-box]')
   el?.scrollIntoView({ block: 'center' })
   at?.focus({ preventScroll: true })
@@ -155,7 +155,7 @@ function rowOf(r) {
     v.category === 'mortgage' && pick('cap', optsOf('cap'), Number),
   ].filter(Boolean)
   const marks = h('div', { class: 'marks' })
-  const el = h('div', { class: 'row ' + r.type, 'data-row': r.key },
+  const el = h('div', { class: 'row ' + r.type, 'data-id': r.key },
     h('input', { type: 'checkbox', id: `p-${r.key}-on`, checked: r.on, 'aria-label': t('check.include', { name: nameOf(r) }), onchange: (e) => { r.on = e.target.checked; note(); edited() } }),
     h('div', { class: 'cells' }, boxes[r.type]()),
     icoBtn('x', t('check.leave_out', { name: nameOf(r) }), () => { U.preview.items.splice(U.preview.items.indexOf(r), 1); still(drawCheck); edited() }),
@@ -206,7 +206,7 @@ function leftOut(p) {
     goBox(item.key, item.value.category ? 'amount' : 'category')
   })
   return [
-    p.left.length > 0 && h('section', { class: 'left' }, h('h3', {}, t('check.left')), h('ul', {}, p.left.map((x) => h('li', {}, h('span', { class: 'text' }, x.text), h('span', { class: 'sub' }, t('check.' + x.reason)), link(t('check.add_line'), () => add(x), { 'data-key': 'line-' + x.line }))))),
+    p.left.length > 0 && h('section', { class: 'left' }, h('h3', {}, t('check.left')), h('ul', {}, p.left.map((x) => h('li', { 'data-id': `line-${x.line}` }, h('span', { class: 'text' }, x.text), h('span', { class: 'sub' }, t('check.' + x.reason)), link(t('check.add_line'), () => add(x), { 'data-key': 'line-' + x.line }))))),
     p.unread.length > 0 && h('section', { class: 'left' }, h('h3', {}, t('check.unread')), h('ul', {}, p.unread.map((x) => h('li', {}, h('span', { class: 'text' }, x.text), x.refund && h('span', { class: 'sub' }, t('check.refund_line')))))),
   ]
 }

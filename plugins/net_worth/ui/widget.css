@@ -1,0 +1,45 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+span, strong, b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up { color: var(--ansi-green); }
+.down { color: color-mix(in oklab, var(--danger) 82%, var(--ink)); }
+.warn { color: var(--warn); }
+.soon { font-weight: 600; }
+.sub { color: var(--ink2); }
+#widget { height: 100%; }
+
+.all { display: flex; flex-direction: column; justify-content: safe center; height: 100%; }
+.all > * { display: block; flex: none; }
+.net strong { font-size: 26px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; }
+.net > span { font-size: 13px; line-height: 20px; }
+.line { display: flex !important; justify-content: space-between; gap: 12px; }
+:not(.line) + .line { margin-top: 8px; }
+.line > :first-child { flex: none; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; }
+.row > * { max-width: 100%; }
+.row > :last-child { flex: none; font-size: 13px; }
+
+.compact { align-items: center; padding: 0 8px; text-align: center; }
+.compact > * { max-width: 100%; }
+.compact b { font-size: 15px; line-height: 22px; }
+.compact .wrap { font-size: 13px; }
+.compact .wrap, .empty span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.empty span { -webkit-line-clamp: 4; color: var(--ink2); font-size: 13px; }
+
+/* One cell wide: what stood side by side stands in two lines. */
+@media (max-width: 200px) {
+  .net strong { font-size: 19px; line-height: 28px; }
+  .net > .wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-height: 17px; white-space: normal; }
+  .net > .warn { margin-top: 4px; }
+  .line, .row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .line > * { max-width: 100%; line-height: 17px; }
+  .line + .line { margin-top: 4px; }
+  .row { height: auto; padding-block: 5px; }
+  .row > :last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; }
+  .compact strong { font-size: 24px; }
+}

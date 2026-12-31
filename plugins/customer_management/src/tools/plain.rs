@@ -9,7 +9,7 @@ use plugin_kit::{App, db};
 use plugin_kit::rpc::{Fault, Out, Rpc, USER_ERROR};
 use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::{Map, Value, json};
-use plugin_kit::tools::{Asked, done, tell};
+use plugin_kit::tools::{Asked, Plan, done, tell};
 
 /// Records named on a card.
 const NAMED: usize = 5;
@@ -41,7 +41,7 @@ fn refusal(cx: &Cx, out: &Value) -> Option<String> {
     let name = |v: &Value| v.as_str().unwrap_or_default().to_string();
     if out["dup"].is_object() {
         let d = &out["dup"];
-        let place = if d["trashed"] == true { " in the trash. Restore it with customer_management_edit instead" } else { ". Use that record" };
+        let place = if d["trashed"] == true { " in the trash. Restore it with customer_management_edit_trash instead" } else { ". Use that record" };
         return Some(format!("The {} {} (id {}) has this email or domain already{place}. Nothing was changed.", name(&d["kind"]), name(&d["name"]), d["id"]));
     }
     if let Some(bad) = out["bad"].as_array() {
@@ -59,7 +59,7 @@ fn refusal(cx: &Cx, out: &Value) -> Option<String> {
         return Some(format!("Nothing was changed: the stage {} still has {} deals, counting the trash. Move them first.", name(&out["blocked"]["name"]), out["blocked"]["n"]));
     }
     match out["gone"].as_str()? {
-        "trash" => Some("It is in the trash. Nothing was changed. Restore it first with customer_management_edit.".into()),
+        "trash" => Some("It is in the trash. Nothing was changed. Restore it first with customer_management_edit_trash.".into()),
         "merged" => Some(format!("It was merged into the record {}. Nothing was changed.", out["into"])),
         _ => Some("It is not there any more. Nothing was changed.".into()),
     }
@@ -67,7 +67,7 @@ fn refusal(cx: &Cx, out: &Value) -> Option<String> {
 
 /// One living record by its id or name. Several of one name are an error that lists them.
 pub fn record(cx: &Cx, c: &Connection, v: &Value, kinds: &[&str]) -> Out<Value> {
-    if let Some(id) = v.as_i64().or_else(|| v.as_str()?.parse().ok()) {
+    if let Some(id) = v.as_i64() {
         let rec = store::rec(cx, c, id)?.ok_or_else(|| tell(format!("There is no record {id}. customer_management_find gives the ids there are.")))?;
         let kind = rec["kind"].as_str().unwrap_or_default();
         if !kinds.contains(&kind) {
@@ -75,14 +75,14 @@ pub fn record(cx: &Cx, c: &Connection, v: &Value, kinds: &[&str]) -> Out<Value> 
         }
         return Ok(rec);
     }
-    let name = v.as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| tell("A record is given by its id or its name."))?;
+    let name = v.as_str().map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| tell("A record is given by its id as a number, or by its name. Nothing was changed."))?;
     let found = store::run(cx, c, "find", &json!({ "q": name, "kinds": kinds, "limit": 100 }))?;
     let all: Vec<&Value> = KINDS.iter().flat_map(|k| found[*k].as_array().into_iter().flatten()).collect();
     let same: Vec<&Value> = all.iter().filter(|l| plain::key(l["name"].as_str().unwrap_or_default()) == plain::key(name)).copied().collect();
     let best = if same.is_empty() { &all } else { &same };
     match best[..] {
         [one] => Ok(store::rec(cx, c, one["id"].as_i64().unwrap_or(0))?.unwrap_or_default()),
-        [] => Err(tell(format!("Nothing is named {name}. Nothing was changed."))),
+        [] => Err(tell(format!("No {} is named {name}. Nothing was changed. An id is given as a number.", kinds.join(" or ")))),
         _ => {
             let each: Vec<String> = best.iter().take(20).map(|l| format!("id {}: {} {} ({})", l["id"], l["kind"].as_str().unwrap_or_default(), l["name"].as_str().unwrap_or_default(), l["sub"].as_str().unwrap_or_default())).collect();
             Err(tell(format!("{} records fit {name}. Nothing was changed. Ask the user which one, then give its id.\n{}", best.len(), each.join("\n"))))
@@ -125,19 +125,28 @@ pub fn stage(c: &Connection, v: &Value) -> Out<i64> {
 }
 
 /// An amount in whole units, such as 12.5, as the smallest unit.
-pub fn minor(cx: &Cx, c: &Connection, v: &Value) -> Out<Value> {
+fn minor(cx: &Cx, c: &Connection, v: &Value) -> Out<Value> {
     let currency = store::currency(cx, c);
     let scaled = v.as_f64().map(|n| (n * 10_f64.powi(money::decimals(&currency) as i32)).round() as i64);
-    let found = scaled.or_else(|| money::read(v.as_str()?, &currency));
-    found.map(|n| json!(n)).ok_or_else(|| tell(format!("{v} is no amount in {currency}. Give a number in whole units.")))
+    scaled.map(|n| json!(n)).ok_or_else(|| tell(format!("{v} is no amount in {currency}. Give a number in whole units.")))
 }
 
-/// The value of a field in the form it is stored in.
+/// The value of a field in the form it is stored in. A value of another type is refused, not read as one that would fit.
 fn stored(cx: &Cx, c: &Connection, kind: &str, key: &str, v: &Value) -> Out<Value> {
     if v.is_null() {
         return Ok(Value::Null);
     }
-    match fields::get(kind, key).map(|f| f.ty) {
+    let ty = fields::get(kind, key).map(|f| f.ty);
+    let (fits, what) = match ty {
+        Some(Type::Money) => (v.is_number(), "a number in whole units"),
+        Some(Type::Int | Type::Percent) => (v.as_i64().is_some(), "a whole number"),
+        Some(Type::Flag) => (v.is_boolean(), "true or false"),
+        _ => (v.is_string(), "a text"),
+    };
+    if !fits {
+        return Err(tell(format!("`{key}` must be {what}, not {v}. Nothing was changed.")));
+    }
+    match ty {
         Some(Type::Money) => minor(cx, c, v),
         Some(Type::Stage) => Ok(json!(stage(c, v)?)),
         _ => Ok(v.clone()),
@@ -159,20 +168,36 @@ pub fn values(cx: &Cx, c: &Connection, kind: &str, v: &Value) -> Out<Map<String,
 
 /// The conditions of `where`, all of which must hold, as the filter of a view.
 pub fn filter(cx: &Cx, c: &Connection, kind: &str, v: &Value) -> Out<Value> {
-    let one = |cond: &Value| {
-        let mut out = cond.clone();
-        let key = cond["key"].as_str().unwrap_or_default();
-        if fields::get(kind, key).is_some_and(|f| matches!(f.ty, Type::Money | Type::Stage)) {
-            out["value"] = match &cond["value"] {
-                Value::Array(all) => Value::Array(all.iter().map(|x| stored(cx, c, kind, key, x)).collect::<Out<_>>()?),
-                Value::Object(ends) => Value::Object(ends.iter().map(|(k, x)| Ok((k.clone(), stored(cx, c, kind, key, x)?))).collect::<Out<_>>()?),
-                x => stored(cx, c, kind, key, x)?,
-            };
-        }
-        Ok(out)
-    };
-    let quick = v.as_array().into_iter().flatten().map(one).collect::<Out<Vec<_>>>()?;
+    let quick = v.as_array().into_iter().flatten().map(|cond| condition(cx, c, kind, cond)).collect::<Out<Vec<_>>>()?;
     Ok(json!({ "quick": quick, "any": [] }))
+}
+
+/// The screen leaves out a condition that is still being written. An assistant is told, as its answer would hold too much.
+fn condition(cx: &Cx, c: &Connection, kind: &str, cond: &Value) -> Out<Value> {
+    let (key, value, mut out) = (cond["key"].as_str().unwrap_or_default(), &cond["value"], cond.clone());
+    let ty = fields::get(kind, key).map(|f| f.ty).ok_or_else(|| tell(format!("A {kind} has no field `{key}` to look at.")))?;
+    out["value"] = match value {
+        Value::Array(all) => Value::Array(all.iter().map(|x| stored(cx, c, kind, key, x)).collect::<Out<_>>()?),
+        Value::Object(ends) => Value::Object(ends.iter().map(|(k, x)| Ok((k.clone(), stored(cx, c, kind, key, x)?))).collect::<Out<_>>()?),
+        x => stored(cx, c, kind, key, x)?,
+    };
+    if let Type::Choice(all) = ty
+        && let Some(odd) = value.as_array().into_iter().flatten().find(|x| x.as_str().is_none_or(|x| !all.contains(&x)))
+    {
+        return Err(tell(format!("`{key}` is never {odd}. It is one of: {}.", all.join(", "))));
+    }
+    if !store::is_whole(cx, kind, &out).map_err(|e| english(cx, e))? {
+        return Err(tell(format!("`{}` of `{key}` does not work with the value {value}.", cond["op"].as_str().unwrap_or_default())));
+    }
+    Ok(out)
+}
+
+/// Refuses to sort by what is no field.
+pub fn sorted(kind: &str, v: &Value) -> Out<()> {
+    match v.as_array().into_iter().flatten().filter_map(|s| s["key"].as_str()).find(|k| fields::get(kind, k).is_none()) {
+        Some(key) => Err(tell(format!("A {kind} has no field `{key}` to sort by."))),
+        None => Ok(()),
+    }
 }
 
 /// `YYYY-MM-DDTHH:MM` where the person is.
@@ -264,6 +289,16 @@ pub fn value_text(a: &Asked, kind: &str, key: &str, v: &Value) -> String {
     let mut cx = cx(a.app);
     cx.env.lang = a.lang.into();
     if v.is_null() { cx.t("none", &[]) } else { store::value_text(&cx, a.db, kind, key, v) }
+}
+
+/// A new record, named in the answer as it is called then.
+pub fn added(app: &App, said: &'static str, ask: Value) -> Plan {
+    let (cx, work) = (cx(app), change(app, "rec.add", ask, ""));
+    Plan::quiet(move |c| {
+        let out = work(c)?["result"].clone();
+        let rec = record(&cx, c, &out["id"], &KINDS)?;
+        done(format!("{said} {}.", name(&rec)), out)
+    })
 }
 
 /// A change through the store, as the work of a plan. The answer keeps only what the assistant can use next.

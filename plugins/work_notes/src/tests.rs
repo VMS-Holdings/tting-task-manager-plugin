@@ -1,10 +1,13 @@
 use crate::app::App;
 use crate::dates::{self, Day, Mode};
-use crate::mcp::Server;
 use crate::rpc::lock;
-use crate::{LANGS, body, day, find, find_app_env, organize, tools};
+use crate::{LANGS, body, day, find, find_app_env, organize};
 use serde_json::{Value, json};
 use std::sync::Arc;
+
+mod assistant;
+mod stored;
+mod together;
 
 const TODAY: &str = "2026-12-29";
 
@@ -70,7 +73,7 @@ fn reads_the_days_of_the_spec() {
     }
     assert_eq!((read_day("12/28", Mode::Note, "ko"), read_day("1/3", Mode::Note, "ko")), (on("2026-12-28"), on("2027-01-03")));
     for words in ["다음 회의", "다음 회의에서", "조만간", "봄", "나중에", "내년 봄"] {
-        assert_eq!(read_day(words, Mode::Due, "ko"), Day::NoDay, "{words}");
+        assert_eq!(read_day(words, Mode::Due, "ko"), Day::Unnamed, "{words}");
     }
     for words in ["2/30", "2월 30일", "설 전날", "1/5~1/8", "다음 달", "행사 3일 전", "안내일정"] {
         assert_eq!(read_day(words, Mode::Due, "ko"), Day::Unread, "{words}");
@@ -101,7 +104,7 @@ fn reads_the_same_days_in_every_language() {
         assert_eq!((read_day(slash, Mode::Due, lang), read_day("29/12", Mode::Due, lang)), (on("2027-01-08"), on("2026-12-29")), "{lang}");
     }
     for (lang, words) in [("en", "next meeting"), ("ja", "次の会議"), ("zh-Hans", "下次会议"), ("es", "la próxima reunión"), ("fr", "à la prochaine réunion"), ("pt-BR", "na próxima reunião")] {
-        assert_eq!(read_day(words, Mode::Due, lang), Day::NoDay, "{words}");
+        assert_eq!(read_day(words, Mode::Due, lang), Day::Unnamed, "{words}");
     }
     assert_eq!((read_day("por la mañana", Mode::Due, "es"), read_day("mañana por la mañana", Mode::Due, "es")), (Day::Unread, on("2026-12-30")));
     assert_eq!((read_day("sat", Mode::Due, "en"), read_day("next Friday", Mode::Due, "en")), (on("2027-01-02"), on("2027-01-08")));
@@ -234,11 +237,11 @@ fn keeps_links_of_lines_that_stay_and_asks_when_the_body_changed_meanwhile() {
     let id = note_id(&app, "선물세트 준비 회의");
     let was = call(&app, "note.get", json!({ "id": id }))["body"].clone();
     let new = "# 정한 것\n1. 가격은 39,000원\n- 새로 적은 줄\n- 선물세트는 다음 달 첫 주에 연다\n- [ ] 상자 고르기";
-    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": new }, "seen": was }));
+    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": new }, "seen": { "body": was } }));
     assert_eq!((&r["moved"], &r["note"]["links"], &r["note"]["sample"]), (&json!(1), &json!([[], [5], [], [2]]), &json!(false)));
-    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": "내 글" }, "seen": was }));
+    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": "내 글" }, "seen": { "body": was } }));
     assert_eq!((&r["conflict"], r["body"].as_str().unwrap().contains("새로 적은 줄")), (&json!(true), true));
-    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": "내 글" }, "seen": was, "force": true }));
+    let r = call(&app, "note.update", json!({ "id": id, "set": { "body": "내 글" }, "seen": { "body": r["body"] } }));
     assert_eq!((&r["note"]["body"], &r["note"]["links"]), (&json!("내 글"), &json!([[]])));
 }
 
@@ -262,7 +265,8 @@ fn throws_away_and_brings_back() {
     assert_eq!(state(&app)["trash"], 1);
     assert_eq!(fails(&app, "note.get", json!({ "id": memo })), "error.gone");
     assert_eq!(call(&app, "note.purge", json!({ "ids": [meeting] }))["n"], 0);
-    assert_eq!(call(&app, "trash.empty", json!({}))["n"], 1);
+    let left = all(&call(&app, "trash.list", json!({}))["rows"], "id");
+    assert_eq!(call(&app, "note.purge", json!({ "ids": left }))["n"], 1);
 }
 
 #[test]
@@ -461,102 +465,6 @@ fn finds_by_words_when_no_model_answers() {
     assert_eq!(fails(&app, "ask", json!({ "question": " " })), "error.nothing");
     let book = crate::notes::Book::read(&app.db().unwrap(), app.today()).unwrap();
     assert_eq!(find::about(&book, "영수증 다시 보내려면?")[0].title, "영수증 다시 보내는 방법");
-}
-
-// ---------- the assistant's tools ----------
-
-fn edit(app: &App, args: Value) -> Result<Value, String> {
-    tools::call(app, "work_notes_edit", &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
-}
-
-fn tool(app: &App, name: &str, args: Value) -> Value {
-    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name}: {e:?}"))["result"].clone()
-}
-
-#[test]
-fn adds_and_changes_for_an_assistant() {
-    let app = App::test("ko", TODAY);
-    let add = json!({ "action": "add_notes", "source": "회의 가격 결정", "notes": [{ "title": "회의", "kind": "meeting", "body": "- 가격 결정", "tasks": [{ "text": "견적 받기", "owner": "준호", "due": "2026-12-20" }] }] });
-    let r = edit(&app, add.clone()).unwrap();
-    let (id, task) = (r["ids"][0].clone(), r["task_ids"][0].clone());
-    let again = edit(&app, add.clone()).unwrap();
-    assert_eq!((&again["ids"], &again["already_there"]["id"]), (&json!([]), &id));
-    let mut more = add;
-    more["allow_duplicate"] = json!(true);
-    assert_eq!(edit(&app, more).unwrap()["ids"].as_array().unwrap().len(), 1);
-    let r = edit(&app, json!({ "action": "update_note", "id": id, "set": { "title": "가격 회의" }, "append": "끝 문단\n- [ ] 사진 찍기" })).unwrap();
-    assert_eq!((&r["note"]["title"], &r["note"]["body"], &r["before"]["body"]), (&json!("가격 회의"), &json!("- 가격 결정\n끝 문단"), &json!("- 가격 결정")));
-    let r = edit(&app, json!({ "action": "update_tasks", "tasks": [{ "id": task, "status": "done", "due": null }] })).unwrap();
-    assert_eq!(r["before"][0]["due"], "2026-12-20");
-    let read = tool(&app, "work_notes_read", json!({ "ids": [id, 99], "source": true }));
-    assert_eq!((&read["notes"][0]["source"], read["notes"][0]["tasks"].as_array().unwrap().len(), &read["missing"]), (&json!("회의 가격 결정"), 2, &json!([99])));
-    let open = tool(&app, "work_notes_tasks", json!({ "due": "late", "owner": "준호" }));
-    assert_eq!((&open["count"], &open["late"]), (&json!(1), &json!(1)));
-    let found = tool(&app, "work_notes_find", json!({ "text": "견적", "kind": "meeting" }));
-    assert_eq!((found["notes"].as_array().unwrap().len(), &found["notes"][0]["line"], &found["sample"]), (2, &json!("견적 받기 (준호)"), &json!(false)));
-    for (args, says) in [
-        (json!({ "action": "add_notes", "notes": [{ "title": "x", "kind": "plan", "body": "" }] }), "Note 1: `kind` must be one of: meeting, log"),
-        (json!({ "action": "add_notes", "notes": [{ "title": "x", "kind": "memo", "body": "", "owner": "a" }] }), "does not take `owner`"),
-        (json!({ "action": "add_tasks", "tasks": [{ "text": "a" }, { "text": "b", "due": "내일" }] }), "Task 2: `due` must be a real day"),
-        (json!({ "action": "update_tasks", "tasks": [{ "id": 77, "status": "done" }] }), "no such note or task"),
-        (json!({ "action": "update_note", "id": id, "set": { "body": "x" } }), "does not take `body`"),
-        (json!({ "action": "update_note", "id": id }), "needs `set`, `append` or both"),
-        (json!({ "action": "trash_notes", "ids": (0..21).collect::<Vec<_>>() }), "1 to 20"),
-        (json!({ "action": "nope" }), "must be one of"),
-    ] {
-        let e = edit(&app, args.clone()).unwrap_err();
-        assert!(e.contains(says), "{args}: {e}");
-    }
-    assert_eq!(state(&app)["tasks"]["all"], 3);
-}
-
-#[test]
-fn does_only_what_the_card_showed() {
-    let app = sample();
-    let run = |args: &Value, stamp: &Value| tools::call(&app, "work_notes_edit", args, Some(stamp), false);
-    let card = |args: &Value| tools::card(&app, "work_notes_edit", args, "ko").unwrap();
-    let ids: Vec<Value> = all(&state(&app)["tasks"]["rows"], "id").into_iter().take(7).collect();
-    let delete = json!({ "action": "delete_tasks", "ids": ids });
-    assert!(edit(&app, delete.clone()).unwrap_err().contains("approval"));
-    let shown = card(&delete);
-    let lines = shown["rows"][1]["value"].as_str().unwrap().to_string();
-    assert!(shown["rows"][0]["value"] == "7" && lines.starts_with("행사 설문 정리하기 · 서연 · 2026-12-27\n") && lines.ends_with("2개 더"), "{shown}");
-    call(&app, "task.update", json!({ "id": ids[0], "set": { "status": "doing" } }));
-    assert!(run(&delete, &shown["stamp"]).unwrap_err().1.contains("no longer"));
-    run(&delete, &card(&delete)["stamp"]).unwrap();
-    assert_eq!(state(&app)["tasks"]["all"], 1);
-
-    let id = note_id(&app, "영수증 다시 보내는 방법");
-    let replace = json!({ "action": "replace_body", "id": id, "body": "새 본문" });
-    let shown = card(&replace);
-    assert_eq!((&shown["rows"][0]["value"], &shown["rows"][2]["value"]), (&json!("영수증 다시 보내는 방법"), &json!("새 본문")));
-    assert_eq!(shown["rows"][1]["value"].as_str().unwrap().lines().count(), 6);
-    let r = run(&replace, &shown["stamp"]).unwrap();
-    assert!(r["result"]["before"].as_str().unwrap().contains("주문번호 받기"));
-    assert!(run(&replace, &shown["stamp"]).is_err());
-
-    let purge = json!({ "action": "purge_notes", "ids": [id] });
-    assert!(tools::card(&app, "work_notes_edit", &purge, "ko").unwrap_err().1.contains("trash_notes"));
-    edit(&app, json!({ "action": "trash_notes", "ids": [id] })).unwrap();
-    let shown = card(&purge);
-    edit(&app, json!({ "action": "restore_notes", "ids": [id] })).unwrap();
-    assert!(run(&purge, &shown["stamp"]).is_err());
-    let clear = json!({ "action": "clear_sample" });
-    run(&clear, &card(&clear)["stamp"]).unwrap();
-    assert_eq!(state(&app)["notes"]["all"], 1);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let server = Server(sample());
-    let list = server.handle(&json!({ "id": 1, "method": "tools/list" })).unwrap();
-    let offered = list["result"]["tools"].as_array().unwrap();
-    assert!(offered.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(offered[3]["inputSchema"]["properties"]["action"]["enum"], json!(["add_notes", "update_note", "add_tasks", "update_tasks", "trash_notes", "restore_notes", "load_sample"]));
-    assert_eq!(server.call("work_notes_edit", &json!({ "action": "clear_sample" }))["isError"], true);
-    assert!(server.call("work_notes_tasks", &json!({}))["content"][0]["text"].as_str().unwrap().contains("8 tasks, 2 done, 1 late"));
-    assert!(server.handle(&json!({ "method": "notifications/initialized" })).is_none());
-    assert_eq!(tools::list(false)[3]["ask"], json!(["replace_body", "delete_tasks", "purge_notes", "clear_sample"]));
 }
 
 #[test]

@@ -16,6 +16,8 @@ use std::thread;
 const READING_MS: i64 = (organize::TIMEOUT as i64 + 10) * 1000;
 /// Text files only: a larger one holds more than one reading takes.
 const FILE_BYTES: u64 = 256 * 1024;
+/// More tasks than the largest widget has lines for.
+const GLANCE: usize = 24;
 
 #[derive(Default, Clone)]
 pub struct Env {
@@ -34,8 +36,8 @@ pub struct App {
 }
 
 pub const METHODS: [&str; 28] = [
-    "state", "rev", "clock.set", "view.set", "draft.save", "read", "read.stop", "file.read", "save", "undo", "note.get", "note.add", "note.update", "note.trash", "note.restore",
-    "note.purge", "note.copy", "trash.list", "trash.empty", "task.get", "task.add", "task.update", "task.delete", "task.restore", "find", "ask", "sample.load", "sample.clear",
+    "state", "glance", "rev", "clock.set", "view.set", "draft.save", "read", "read.stop", "file.read", "save", "undo", "note.get", "note.add", "note.update", "note.trash", "note.restore",
+    "note.purge", "note.copy", "trash.list", "task.get", "task.add", "task.update", "task.delete", "task.restore", "find", "ask", "sample.load", "sample.clear",
 ];
 
 impl App {
@@ -102,7 +104,12 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        let mut told = json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) });
+        if let (Some(a), Value::Object(b)) = (told.as_object_mut(), tools::contract()) {
+            a.extend(b);
+        }
+        Ok(told)
     }
 
     /// One change in one transaction.
@@ -135,6 +142,18 @@ impl App {
             "tasks": { "all": book.tasks.len(), "open": book.tasks.iter().filter(|t| t.status != "done").count(), "rows": tasks.iter().map(|t| book.task_row(t)).collect::<Vec<_>>(),
                 "sum": book.sum(&tasks) },
             "tags": notes::counted(book.tags()), "people": notes::counted(book.people()), "owners": notes::counted(book.owners()), "trash": trash, "draft": draft(&c)?,
+        }))
+    }
+
+    /// The tasks still to do, whatever the screen is filtered by, for the widget.
+    fn glance(&self) -> Rpc {
+        let (c, today) = (self.db()?, self.today());
+        let book = Book::read(&c, today)?;
+        let open: Vec<&notes::Task> = book.tasks.iter().filter(|t| t.status != "done").collect();
+        let on = day::write(today);
+        Ok(json!({
+            "rev": db::rev(&c)?, "today": on, "tasks": book.tasks.len(), "open": open.len(), "late": open.iter().filter(|t| book.late(t)).count(),
+            "due_today": open.iter().filter(|t| t.due.as_ref() == Some(&on)).count(), "rows": open.iter().take(GLANCE).map(|t| book.task_row(t)).collect::<Vec<_>>(),
         }))
     }
 
@@ -185,15 +204,28 @@ impl App {
     }
 
     fn update_note(&self, args: &Value) -> Rpc {
-        let (id, set) = (args["id"].as_i64().unwrap_or(0), &args["set"]);
+        let id = args["id"].as_i64().unwrap_or(0);
         self.write(|c| {
             let was = notes::open(c, id)?;
-            let seen = args["seen"].as_str().map(body::unix);
-            if !set["body"].is_null() && args["force"] != true && seen.is_some_and(|seen| seen != was.body) {
+            let new = args["set"]["body"].as_str().map(body::unix);
+            if new.is_some_and(|new| new != was.body) && args["seen"]["body"].as_str().map(body::unix).is_some_and(|seen| seen != was.body) {
                 return Ok(json!({ "conflict": true, "body": was.body }));
             }
-            let moved = notes::update(c, id, set, self.today())?;
-            Ok(json!({ "note": notes::whole(c, id, self.today())?, "moved": moved }))
+            let now = json!({ "title": was.title, "kind": was.kind, "date": was.date, "people": was.people, "tags": was.tags, "summary": was.summary });
+            let (set, theirs) = notes::settle(&args["set"], &args["seen"], &now);
+            let moved = notes::update(c, id, &set, self.today())?;
+            Ok(json!({ "note": notes::whole(c, id, self.today())?, "moved": moved, "theirs": theirs }))
+        })
+    }
+
+    fn update_task(&self, args: &Value) -> Rpc {
+        let id = args["id"].as_i64().unwrap_or(0);
+        self.write(|c| {
+            let was = notes::open_task(c, id)?;
+            let now = json!({ "text": was.text, "status": was.status, "owner": was.owner, "due": was.due });
+            let (set, theirs) = notes::settle(&args["set"], &args["seen"], &now);
+            notes::update_task(c, id, &set)?;
+            Ok(json!({ "theirs": theirs }))
         })
     }
 
@@ -202,6 +234,7 @@ impl App {
         let n = |n: usize| json!({ "n": n });
         match name {
             "state" => self.state(),
+            "glance" => self.glance(),
             "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": day::write(today) })),
             "clock.set" => {
                 lock(&self.env).today = day::read(&s(args, "date"));
@@ -229,7 +262,7 @@ impl App {
             "file.read" => self.read_file(args),
             "save" => self.save(args),
             "undo" => self.write(|c| {
-                let undone = notes::undo(c, &s(args, "batch"))?;
+                let undone = notes::undo(c, &s(args, "batch"), today)?;
                 if args["draft"].is_object() {
                     db::put_setting(c, "draft", &json!({ "text": args["draft"]["text"], "preview": args["draft"]["preview"] }))?;
                 }
@@ -252,17 +285,13 @@ impl App {
                 let row = |n: &notes::Note| json!({ "id": n.id, "title": n.title, "kind": n.kind, "trashed_on": n.trashed_on, "left": notes::left(n, today) });
                 Ok(json!({ "rows": notes::trashed(&self.db()?)?.iter().map(row).collect::<Vec<_>>() }))
             }
-            "trash.empty" => self.write(|c| {
-                let all: Vec<i64> = notes::trashed(c)?.iter().map(|n| n.id).collect();
-                notes::purge(c, &all).map(n)
-            }),
             "task.add" => self.write(|c| Ok(json!({ "ids": notes::add_tasks(c, list(args, "items")).map_err(|e| e.1)? }))),
             "task.get" => {
                 let c = self.db()?;
                 let t = notes::open_task(&c, args["id"].as_i64().unwrap_or(0))?;
                 Ok(Book::read(&c, self.today())?.task_row(&t))
             }
-            "task.update" => self.write(|c| notes::update_task(c, args["id"].as_i64().unwrap_or(0), &args["set"]).map(|_| Value::Null)),
+            "task.update" => self.update_task(args),
             "task.delete" => self.write(|c| Ok(json!({ "removed": notes::delete_tasks(c, &ids(args))? }))),
             "task.restore" => self.write(|c| Ok(json!({ "ids": notes::restore_tasks(c, list(args, "removed"))? }))),
             "find" => {
@@ -276,6 +305,7 @@ impl App {
                 self.write(|c| Ok(json!({ "added": sample::load(c, &e.texts, &e.lang, today)? })))
             }
             "sample.clear" => self.write(|c| sample::clear(c).map(|(notes, tasks)| json!({ "notes": notes, "tasks": tasks }))),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

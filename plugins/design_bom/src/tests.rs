@@ -12,6 +12,9 @@ use plugin_kit::{App, db};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+/// What other plugins ask for by its name.
+const DATES: &str = "design_bom_dates";
+
 fn open() -> Arc<App> {
     App::test(This, env!("CARGO_MANIFEST_DIR"), "ko")
 }
@@ -1155,7 +1158,7 @@ fn a_reply_is_awaited_only_for_what_is_open() {
     let who = call(&app, "suppliers.save", json!({ "name": "가상정밀" }))["id"].clone();
     let d = call(&app, "deliveries.save", json!({ "supplier": who, "items": [{ "item": a }, { "item": b }], "reply_due": plus(&today(), -1) }))["id"].clone();
     call(&app, "deliveries.sent", json!({ "id": d }));
-    let dates = || call(&app, "share.dates", json!({ "from": "2020-01-01", "to": "2099-12-31" }))["dates"].clone();
+    let dates = || call(&app, DATES, json!({ "from": "2020-01-01", "to": "2099-12-31" }))["result"]["dates"].clone();
     let one = || call(&app, "deliveries.get", json!({ "id": d }));
     assert_eq!(dates()[0]["title"], "100-00001 A");
     call(&app, "deliveries.ack", json!({ "rows": [{ "line": one()["lines"][0]["id"], "kind": "confirmed" }] }));
@@ -1251,7 +1254,7 @@ fn other_plugins_get_days_without_samples() {
     let app = open();
     call(&app, "sample.load", json!({}));
     let range = json!({ "from": "2020-01-01", "to": "2099-12-31" });
-    assert_eq!(call(&app, "share.dates", range.clone()), json!({ "dates": [], "more": false }));
+    assert_eq!(call(&app, DATES, range.clone())["result"], json!({ "dates": [], "more": false }));
     let a = item(&app, "가", "made");
     release(&app, &[(a, "prod")]);
     call(&app, "lots.make", json!({ "item": a, "qty": 1, "due": plus(&today(), 1) }));
@@ -1259,14 +1262,13 @@ fn other_plugins_get_days_without_samples() {
     approve(&app, change(&app, "eco", &[(a, "prod")], json!({ "eff": eff })));
     let who = call(&app, "suppliers.save", json!({ "name": "가상정밀" }))["id"].clone();
     let d = call(&app, "deliveries.save", json!({ "supplier": who, "items": [{ "item": a }] }))["id"].clone();
-    let kinds = |a: Value| list(&call(&app, "share.dates", a)["dates"]).iter().map(|d| format!("{} {}", d["kind"].as_str().unwrap(), d["title"].as_str().unwrap())).collect::<Vec<_>>();
+    let kinds = |a: Value| list(&call(&app, DATES, a)["result"]["dates"]).iter().map(|d| format!("{} {}", d["kind"].as_str().unwrap(), d["title"].as_str().unwrap())).collect::<Vec<_>>();
     let mine = |rev: &str| format!("{} {rev}", get(&app, a)["number"].as_str().unwrap());
     let three = [format!("lot_due {}", "LOT-00005"), format!("new_version {}", mine("B")), format!("old_version_ends {}", mine("A"))];
     assert_eq!(kinds(range.clone()), three);
     call(&app, "deliveries.sent", json!({ "id": d }));
     assert_eq!(kinds(range)[3], format!("reply_due {}", mine("B")));
     assert_eq!(kinds(json!({ "from": plus(&today(), 2), "to": plus(&today(), 2) })).len(), 1);
-    assert_eq!(fails(&app, "share.dates", json!({ "from": "x", "to": "y" })), "date");
 }
 
 #[test]

@@ -17,7 +17,7 @@
   "steps": {
     "in": {
       "title": "Adicione os recibos em “Ler recibos”",
-      "body": "A IA lê o fornecedor e o valor e liga o recibo à transação certa do cartão. Você também pode importar o Excel do cartão ou preencher à mão."
+      "body": "A IA lê o estabelecimento e o valor e anexa o recibo à transação de cartão correspondente. Para ler imagens, o Claude Code precisa estar instalado e conectado neste computador. Sem ele, adicione o Excel do seu banco ou digite a despesa."
     },
     "review": {
       "title": "Envie o relatório de despesas e clique em “Revisão com IA”",

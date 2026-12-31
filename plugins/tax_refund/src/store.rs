@@ -202,6 +202,12 @@ pub fn save_note(c: &Connection, args: &Value) -> Rpc {
     saved("note", v + 1, tape)
 }
 
+pub fn hide(c: &Connection, on: bool) -> Rpc {
+    db::put_setting(c, "hide", &json!(on))?;
+    db::bump(c)?;
+    Ok(Value::Null)
+}
+
 /// Those that are gone already are passed over.
 pub fn delete(c: &Connection, ids: &[i64]) -> Rpc {
     let mut tape = Tape::new(c);

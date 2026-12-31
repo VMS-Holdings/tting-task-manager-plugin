@@ -217,14 +217,25 @@ pub fn undo(c: &Connection, batch: &str) -> Out<usize> {
 
 // ---------- the categories a person taught ----------
 
-pub fn learn(c: &Connection, e: &Entry) -> Out<()> {
-    if !e.memo.is_empty() {
+pub fn learn(c: &Connection, kind: &str, memo: &str, category: &str) -> Out<()> {
+    if !memo.is_empty() {
         c.execute(
             "INSERT INTO learned (kind, memo, category) VALUES (?1, ?2, ?3) ON CONFLICT (kind, memo) DO UPDATE SET category = excluded.category",
-            (&e.kind, same(&e.memo), &e.category),
+            (kind, same(memo), category),
         )?;
     }
     Ok(())
+}
+
+pub fn forget(c: &Connection, kind: &str, memo: &str) -> Out<()> {
+    c.execute("DELETE FROM learned WHERE kind = ?1 AND memo = ?2", (kind, same(memo)))?;
+    Ok(())
+}
+
+/// Memo, kind and category of everything remembered, by memo.
+pub fn all_learned(c: &Connection) -> Out<Vec<(String, String, String)>> {
+    let all: Vec<(String, String, String)> = db::all(c, "SELECT memo, kind, category FROM learned ORDER BY memo, kind", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+    Ok(all.into_iter().filter(|(_, kind, category)| cats::of(kind).contains(&category.as_str())).collect())
 }
 
 pub fn learned(c: &Connection, kind: &str, memo: &str) -> Out<Option<String>> {
@@ -293,5 +304,8 @@ pub fn set_currency(c: &Connection, cur: &str) -> Out<()> {
         return Err(user("error.currency_fixed"));
     }
     db::put_setting(c, "currency", &json!(cur))?;
+    // Amounts of a waiting preview are in the smallest unit of the currency before.
+    let text = db::setting(c, "draft")?["text"].clone();
+    db::put_setting(c, "draft", &json!({ "text": text }))?;
     Ok(db::bump(c)?)
 }

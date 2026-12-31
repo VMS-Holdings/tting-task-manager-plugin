@@ -2,8 +2,8 @@
 use crate::app::{App, Cx, refused};
 use crate::items::{Shelf, Which, status};
 use crate::rpc::{Fault, Out, Rpc, ids, s, strings, yes};
-use crate::tools::tell;
-use crate::{attrs, clock, db, drafts, export, history, items, num, partners, safety, sample, summary, txs};
+use crate::tools::{ON_DAY, OWN_ITEMS, tell};
+use crate::{attrs, clock, db, drafts, export, history, items, num, partners, safety, sample, share, summary, txs};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -266,6 +266,9 @@ pub fn look(app: &App, cx: &Cx, tool: &str, action: &str, args: &Value) -> Out<D
             let t = &all["total"];
             Ok(Done::new(format!("In {}, out {}, adjusted {}, {} at the end.", t["in"], t["out"], t["adjust"], t["end"]), all))
         }
+        (OWN_ITEMS, _) => share::items(cx, &json!({ "q": args["text"], "limit": args["limit"] })).map(|v| Done::new(format!("{} items.", v["total"]), v)),
+        (ON_DAY, _) if clock::written(&s(args, "day")).is_none() => Err(tell("`day` must be a day as YYYY-MM-DD")),
+        (ON_DAY, _) => share::stock(cx, args).map(|v| Done::new(format!("{} items at the end of {}.", v["items"].as_array().map_or(0, Vec::len), v["day"].as_str().unwrap_or_default()), v)),
         ("inventory_drafts", _) => {
             let list = drafts::list(cx, args)?;
             Ok(Done::new(format!("{} drafts.", list["drafts"].as_array().map_or(0, Vec::len)), list))

@@ -452,7 +452,7 @@ function splitForm(given = null) {
       if (!page.open()) return
       if (!got) { choose(); return byId('split-go').focus() }
       const same = (a, b) => a.length === b.length && a.every((id) => b.includes(id))
-      rows = got.rows.filter((r) => task(r.task)).map((r) => ({ ...r, to: r.to.filter(member), on: true })).filter((r) => !same(r.from, r.to))
+      rows = got.rows.filter((r) => task(r.task)).map((r) => ({ ...r, to: r.to.filter(member), was: task(r.task), on: true })).filter((r) => !same(r.from, r.to))
       review(got.by === 'rules')
     }, 'big', { id: 'split-go', disabled: !n })
     page.show([h('p', { class: 'lead' }, t('split.body')), option('room', given ? t('split.all', { name: room(into)?.name ?? '' }) : t('split.pick_room'), S.tasks.filter((x) => x.room === into).length, (scope === 'room' || !given) && h('div', { class: 'f' }, select(into, S.rooms.map((r) => [r.id, r.name]), (x) => { into = Number(x); scope = 'room'; choose(); byId('scope-place').focus() }, { id: 'scope-place', 'aria-label': t('task.room') }))),
@@ -460,7 +460,7 @@ function splitForm(given = null) {
   }
   /** Who takes turns from now on, and who no longer does. */
   const turnsNote = (r) => {
-    const x = task(r.task), before = x.able.length ? x.able : S.members.map((m) => m.id), after = r.to.length ? r.to : S.members.map((m) => m.id)
+    const x = task(r.task) ?? r.was, before = x.able.length ? x.able : S.members.map((m) => m.id), after = r.to.length ? r.to : S.members.map((m) => m.id)
     const out = before.filter((id) => !after.includes(id)).map((id) => member(id)?.name).filter(Boolean)
     return h('p', { class: 'reason turns-note' }, t('split.turns'), out.length > 0 && h('b', {}, t('split.leaves', { names: out.join(', ') })))
   }
@@ -475,7 +475,7 @@ function splitForm(given = null) {
     apply.focus({ preventScroll: true })
   }
   function drawRow(r) {
-    const x = task(r.task)
+    const x = task(r.task) ?? r.was
     const redraw = (at) => { drawRow(r); r.node.querySelector(`[data-at="${at}"]`)?.focus({ preventScroll: true }) }
     const node = h('section', { class: 'read card' + (r.on ? '' : ' off'), 'aria-label': x.name },
       h('div', { class: 'read-top' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: r.on, 'data-at': 'on', 'aria-label': x.name, onchange: (e) => { r.on = e.target.checked; touched = true; redraw('on'); count() } })),

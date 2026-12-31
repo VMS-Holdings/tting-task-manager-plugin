@@ -2,7 +2,7 @@
 use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s};
 use crate::text::Texts;
-use crate::{ask, db, docs, notes, pays, people, prints, report, sample, save, settings, tools};
+use crate::{answers, ask, db, docs, notes, pays, people, prints, report, sample, save, settings, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -86,6 +86,7 @@ pub const METHODS: [&str; 60] = [
     "doc.paper",
     "doc.reminded",
     "doc.save",
+    "doc.save_sent",
     "doc.unwriteoff",
     "doc.void",
     "doc.writeoff",
@@ -98,6 +99,7 @@ pub const METHODS: [&str; 60] = [
     "file.add",
     "file.remove",
     "file.save",
+    "glance",
     "history",
     "home",
     "item.delete",
@@ -116,8 +118,6 @@ pub const METHODS: [&str; 60] = [
     "sample.clear",
     "sample.load",
     "settings.save",
-    "share.due",
-    "share.received",
     "statement",
     "tax.delete",
     "tax.save",
@@ -134,6 +134,7 @@ fn read(x: &Cx, name: &str, args: &Value) -> Option<Rpc> {
         "boot" => boot(x),
         "rev" => db::rev(x.c).map(|rev| json!({ "rev": rev, "today": x.today })).map_err(Fault::from),
         "home" => report::home(x, args),
+        "glance" => answers::glance(x),
         "care.list" => report::care_list(x, args),
         "docs.list" => docs::list(x, args),
         "doc.get" => docs::get(x, id(args)),
@@ -147,8 +148,6 @@ fn read(x: &Cx, name: &str, args: &Value) -> Option<Rpc> {
         "export" => prints::export(x, args),
         "payments.list" => pays::list(x, args),
         "payment.new" => pays::new(x, args),
-        "share.due" => pays::due(x),
-        "share.received" => pays::received(x, args),
         "contact.get" => people::contact_page(x, args),
         "aging" => report::aging(x, args),
         "statement" => prints::statement(x, args),
@@ -164,7 +163,7 @@ fn read(x: &Cx, name: &str, args: &Value) -> Option<Rpc> {
 fn write(x: &Cx, name: &str, args: &Value) -> Option<Rpc> {
     Some(match name {
         "care.hide" => report::hide_care(x, args),
-        "doc.save" => save::save(x, args),
+        "doc.save" | "doc.save_sent" => save::save(x, args),
         "doc.mark" => save::mark(x, args),
         "undo" => save::undo(x, args),
         "doc.delete" => save::delete(x, args),
@@ -320,7 +319,12 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS.as_slice(), "tick": true, "page": true, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        let mut out = json!({ "methods": methods, "tick": true, "page": true, "events": false, "tools": tools::list(false) });
+        for (k, v) in tools::contract().as_object().into_iter().flatten() {
+            out[k] = v.clone();
+        }
+        Ok(out)
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
@@ -331,6 +335,7 @@ impl App {
             "bank.read" => return ask::bank(self, args),
             "care.think" => return ask::care(self, args),
             "print" => return self.print(args),
+            _ if tools::GIVES.contains(&name) => return tools::call(self, name, args, None, false),
             _ => {}
         }
         let unknown = || Err(Fault(NOT_FOUND, format!("method not found: {name}")));

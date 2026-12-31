@@ -4,8 +4,6 @@ const machines = { mode: 'split', states: [], places: [], levels: [], types: [],
 const sorter = () => { const c = new Intl.Collator(lang, { numeric: true }); return (a, b) => a == null || a === '' ? (b == null || b === '' ? 0 : 1) : b == null || b === '' ? -1 : typeof a === 'number' && typeof b === 'number' ? a - b : c.compare(a, b) }
 const byName = (list) => { const cmp = sorter(); return [...list].sort((a, b) => cmp(a.name, b.name)) }
 const namesOf = (list, ids) => ids.map((id) => nameOf(list, id)).filter(Boolean).join(', ')
-/** A day near today: a word, or without the year within half a year, where it cannot be mistaken. */
-const goodDay = (d) => { if (d == null) return '–'; const n = daysFrom(d); return Math.abs(n) <= 1 ? relative(n, 'day') : Math.abs(n) < 180 ? new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' }).format(typeof d === 'string' ? dateOf(d) : d) : dayText(d) }
 /** Leaves every window and shows a record. */
 async function leaveTo(view, id) { while (WINDOWS.length) if (!(await WINDOWS.at(-1).close())) return; go(view, id) }
 /** The split view and the table. The table has no open record. */
@@ -26,7 +24,7 @@ const trashLines = (v, list, title, restore) => list.length > 0 && [
 function gridBox(kind, cols, rows, v) {
   const [key, way] = v.sort, by = cols.find((c) => c.id === key), cmp = sorter()
   const all = [...rows].sort((a, b) => way * cmp(by.sort(a), by.sort(b)))
-  const open = (x) => { U.at[U.view] = x.id; openDetail() }
+  const open = (x) => choose(x.id)
   const every = all.length > 0 && all.every((x) => v.picks.has(x.id))
   const col = (c, i) => (i ? '' : 'fixed2 ') + (c.right ? 'right' : '')
   return h('div', { class: 'box tablebox' }, h('div', { class: 'scroll', id: 'table' }, h('table', { class: 'tallrows' },
@@ -57,7 +55,7 @@ function barPlot({ key, height, label, bars, chosen = null, press = null, values
   const ticks = steps(0, most, 3).filter((v) => v % 1 === 0 || most < 2)
   const box = plot({ height, label, left: 30, right: 4, top: values ? 18 : 10, draw: (g) => {
     const axis = axisY(g, ticks), wide = (g.right - g.left) / bars.length, w = Math.min(28, wide * .64), each = Math.ceil(bars.length / Math.max(1, Math.floor((g.right - g.left) / 54)))
-    over.replaceChildren(...(press ? bars.map((b, i) => h('button', { type: 'button', 'aria-pressed': chosen === i, 'aria-label': b.name, style: `left:${g.left + wide * i}px;width:${wide}px;top:0;height:${g.bottom}px`, onclick: () => press(i), onpointerenter: () => box.tip(g.left + wide * i, 60, h('b', {}, b.span), b.lines.map((x) => h('div', {}, x))), onpointerleave: () => box.tip() })) : []))
+    over.replaceChildren(...(press ? bars.map((b, i) => h('button', { type: 'button', 'aria-pressed': chosen === i, 'aria-label': b.name, style: `left:${g.left + wide * (i + .5) - Math.max(24, wide) / 2}px;width:${Math.max(24, wide)}px;top:0;height:${g.bottom}px`, onclick: () => press(i), onpointerenter: () => box.tip(g.left + wide * i, 60, h('b', {}, b.span), b.lines.map((x) => h('div', {}, x))), onpointerleave: () => box.tip() })) : []))
     return [axis.nodes, bars.map((b, i) => {
       let y = 0
       const x = g.left + wide * i + (wide - w) / 2, total = b.parts.reduce((n, [v]) => n + v, 0)
@@ -129,7 +127,7 @@ function assetDetail(a) {
   return [
     h('div', { class: 'dhead' }, backBtn(), h('h2', {}, a.name, ' ', sampled(a)), btn([svg('edit', 14), t('common.edit')], () => FORMS.asset(assetValues(a)), '', { id: 'edit' }),
       moreBtn([{ text: t('common.copy'), icon: 'copy', act: () => FORMS.asset({ ...assetValues(a), id: undefined, version: undefined, code: '', serial: '', files: [] }) }, { text: t('assets.labels'), icon: 'qr', act: () => saveLabels([a.id]) }, { text: t('common.delete'), icon: 'trash', danger: true, act: () => deleteAssets([a.id]) }])),
-    h('div', { class: 'tabrow' }, tabs([['glance', t('assets.tab_glance')], ['details', t('assets.tab_details')], ['history', t('assets.tab_history')]], m.tab, (id) => { m.tab = id; redraw() }), gap(),
+    h('div', { class: 'tabrow' }, tabs([['glance', t('assets.tab_glance')], ['details', t('assets.tab_details')], ['history', t('assets.tab_history')]], m.tab, (id) => { m.tab = id; U.auto = false; redraw() }), gap(),
       btn([svg('requests', 14), t('assets.report')], () => FORMS.request({ asset: a.id }), 'small', { id: 'ask-request' }), btn([svg('plus', 14), t('assets.new_work')], () => FORMS.work({ asset: a.id, location: a.location }), 'small line', { id: 'ask-work' })),
     h('div', { class: 'scroll', role: 'tabpanel' }, m.tab === 'glance' ? assetGlance(a) : m.tab === 'details' ? assetFacts(a) : h('div', { class: 'sec' }, storyBox('asset', a))),
   ]
@@ -146,7 +144,7 @@ function assetGlance(a) {
       h('div', { class: 'legend wide' }, share.map(([id, ms, color]) => h('span', {}, dot(color), t('state.' + id), h('b', { class: 'num' }, hours(ms / 36e5))))),
       h('p', { class: 'sub' }, a.since_failure == null ? t('assets.never_failed') : [t('assets.since_failure', { time: hours(Math.round(a.since_failure / 36e5)) }), ' ', a.between == null ? t('assets.between_later') : t('assets.between', { time: hours(Math.round(a.between / 36e5)) })])),
     h('div', { class: 'sec' }, assetPast(a)),
-    a.meters.length > 0 && h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.meters'))), h('div', { class: 'lines' }, a.meters.map((id) => byIdIn(S.meters, id)).filter(Boolean).map((x) => h('button', { type: 'button', onclick: () => go('meters', x.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, x.name), x.last && h('span', { class: 'tiny' }, when(x.last.at))), spark(x.spark, { w: 96, height: 28, color: x.state === 'caught' ? 'var(--red)' : 'var(--blue)' }), h('b', { class: 'num meter-value' }, x.last ? `${num(x.last.value)} ${x.unit}` : '–'), x.state === 'caught' && pill(t('meter_state.caught'), 'red', 'warn'))))),
+    a.meters.length > 0 && h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.meters'))), h('div', { class: 'lines' }, a.meters.map((id) => byIdIn(S.meters, id)).filter(Boolean).map((x) => h('button', { type: 'button', 'data-id': 'meter' + x.id, onclick: () => go('meters', x.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, x.name), x.last && h('span', { class: 'tiny' }, when(x.last.at))), spark(x.spark, { w: 96, height: 28, color: x.state === 'caught' ? 'var(--red)' : 'var(--blue)' }), h('b', { class: 'num meter-value' }, x.last ? `${num(x.last.value)} ${x.unit}` : '–'), x.state === 'caught' && pill(t('meter_state.caught'), 'red', 'warn'))))),
     h('div', { class: 'sec' }, causesBox(a)),
   ]
 }
@@ -170,16 +168,16 @@ function assetPast(a) {
     works.length ? workLines(works, m) : data && h('p', { class: 'sub' }, t('assets.no_works'))]
 }
 /** Works as lines that open them. */
-const workLines = (works, v, more = () => null) => [h('div', { class: 'lines work-lines' }, works.slice(0, v.all ? 200 : 6).map((w) => h('button', { type: 'button', onclick: () => leaveTo('work', w.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, w.title), h('span', { class: 'tiny' }, `#${w.number} · ${dayText(w.created)}`)), more(w), workPill(w.status)))), works.length > 6 && !v.all && linkBtn(t('assets.show_more', { n: works.length - 6 }), () => { v.all = true; redraw() }, { class: 'link sub2 rest' })]
+const workLines = (works, v, more = () => null) => [h('div', { class: 'lines work-lines' }, works.slice(0, v.all ? 200 : 6).map((w) => h('button', { type: 'button', 'data-id': 'work' + w.id, onclick: () => leaveTo('work', w.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, w.title), h('span', { class: 'tiny' }, `#${w.number} · ${dayText(w.created)}`)), more(w), workPill(w.status)))), works.length > 6 && !v.all && linkBtn(t('assets.show_more', { n: works.length - 6 }), () => { v.all = true; redraw() }, { class: 'link sub2 rest' })]
 const pictureOf = (svgText) => { const n = h('div', { class: 'qr', role: 'img', 'aria-label': 'QR' }); n.innerHTML = svgText; return n }
 function assetFacts(a) {
-  const line = (x, end, open, shape = '') => h('button', { type: 'button', onclick: open }, picture(x, shape + ' small'), h('span', { class: 'cut gap' }, x.name), end)
+  const line = (id, x, end, open, shape = '') => h('button', { type: 'button', 'data-id': id, onclick: open }, picture(x, shape + ' small'), h('span', { class: 'cut gap' }, x.name), end)
   return [
     h('div', { class: 'sec' }, h('dl', { class: 'kv' }, kv(t('common.code'), a.code), kv(t('assets.criticality'), levelMark(a)), kv(t('common.location'), nameOf('locations', a.location)), kv(t('assets.maker'), a.maker), kv(t('assets.model'), a.model), kv(t('assets.serial'), a.serial), kv(t('assets.year'), a.year != null && String(a.year)), kv(t('assets.types'), namesOf('asset_types', a.types)), kv(t('common.vendor'), nameOf('vendors', a.vendor)), kv(t('common.assignees'), namesOf('people', a.assignees)), kv(t('assets.parent'), assetLink(a.parent)), kv(t('assets.simple_fixes'), t(a.simple_fixes ? 'assets.on' : 'assets.off')))),
     a.about && h('div', { class: 'sec' }, h('h3', {}, t('common.about')), h('p', { class: 'pre' }, a.about)),
     h('div', { class: 'sec' }, h('h3', {}, t('common.files')), a.files.length ? h('div', { class: 'who wrap' }, fileTiles(a.files)) : h('p', { class: 'sub' }, t('assets.no_files'))),
-    h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.children')), gap(), linkBtn(t('assets.add_child'), () => FORMS.asset({ parent: a.id, location: a.location }))), a.children.length ? h('div', { class: 'lines' }, a.children.map(assetOf).filter(Boolean).map((x) => line(x, statePill(x), () => go('assets', x.id)))) : h('p', { class: 'sub' }, t('assets.no_children'))),
-    h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.parts'))), a.parts.length ? h('div', { class: 'lines' }, a.parts.map(partOf).filter(Boolean).map((p) => line(p, stockMark(p), () => go('parts', p.id), 'soft'))) : h('p', { class: 'sub' }, t('assets.no_parts'))),
+    h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.children')), gap(), linkBtn(t('assets.add_child'), () => FORMS.asset({ parent: a.id, location: a.location }))), a.children.length ? h('div', { class: 'lines' }, a.children.map(assetOf).filter(Boolean).map((x) => line('asset' + x.id, x, statePill(x), () => go('assets', x.id)))) : h('p', { class: 'sub' }, t('assets.no_children'))),
+    h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('assets.parts'))), a.parts.length ? h('div', { class: 'lines' }, a.parts.map(partOf).filter(Boolean).map((p) => line('part' + p.id, p, stockMark(p), () => go('parts', p.id), 'soft'))) : h('p', { class: 'sub' }, t('assets.no_parts'))),
     a.qr && h('div', { class: 'sec' }, h('h3', {}, 'QR'), h('div', { class: 'who' }, pictureOf(a.qr), h('div', { class: 'qr-side' }, h('b', { class: 'num' }, a.code), h('span', { class: 'sub' }, t('assets.qr_text')), btn([svg('out', 14), t('assets.labels')], (e) => busy(e.currentTarget, () => saveLabels([a.id])), 'small')))),
   ]
 }
@@ -268,7 +266,7 @@ function statusLog(id) {
   const win = openWindow({ title: t('assets.state_log'), kind: 'dialog', size: 'wide', body: () => {
     const list = opened('asset')?.id === id ? opened('asset').statuses : []
     return h('div', { class: 'wide-table' }, h('table', {}, h('thead', {}, h('tr', {}, ['common.status', 'assets.start', 'assets.end', 'assets.lasted', 'common.note', 'assets.changed_by'].map((k) => h('th', {}, t(k))), h('th', {}, h('span', { class: 'unseen' }, t('common.delete'))))),
-      h('tbody', {}, list.map((x) => h('tr', { 'data-id': x.id }, h('td', {}, statePill(x)), h('td', { class: 'num' }, when(x.since)), h('td', { class: 'num' }, x.until == null ? t('assets.until_now') : when(x.until)), h('td', { class: 'num' }, lasting(x.ms)), h('td', { class: 'wraps' }, x.note || '–'), h('td', {}, nameOf('people', x.by) || '–'),
+      h('tbody', {}, list.map((x) => h('tr', { 'data-id': 'state' + x.id }, h('td', {}, statePill(x)), h('td', { class: 'num' }, when(x.since)), h('td', { class: 'num' }, x.until == null ? t('assets.until_now') : when(x.until)), h('td', { class: 'num' }, lasting(x.ms)), h('td', { class: 'wraps' }, x.note || '–'), h('td', {}, nameOf('people', x.by) || '–'),
         h('td', {}, icoBtn('trash', list.length < 2 ? t('assets.last_state') : t('assets.delete_state', { when: when(x.since) }), async () => { if (await confirmAsk(t('assets.delete_state_title'), t('assets.delete_state_body'), t('common.delete'), true)) { await act(() => call('asset.status_delete', { id: x.id })); win.draw() } }, { class: 'icon small', disabled: list.length < 2 })))))))
   } })
 }

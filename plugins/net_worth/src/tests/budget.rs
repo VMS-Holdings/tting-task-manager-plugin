@@ -13,7 +13,7 @@ fn two_records() -> Arc<App> {
 }
 
 fn sums(income: i64, expense: i64, entries: i64, cur: &str) -> Answer {
-    Ok(json!({ "from": "2026-11-21", "to": TODAY, "currency": cur, "income": income, "expense": expense, "entries": entries }))
+    Ok(json!({ "summary": "", "result": { "from": "2026-11-21", "to": TODAY, "currency": cur, "income": income, "expense": expense, "entries": entries } }))
 }
 
 fn late() -> Answer {
@@ -26,7 +26,7 @@ fn others(app: &App, budget: Answer, said: Value) -> Arc<std::sync::Mutex<Vec<Va
     let log = asked.clone();
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
         lock(&log).push(p.clone());
-        if p["method"] == "share.period_total" { budget.clone() } else { Ok(json!({ "value": said })) }
+        if p["method"] == "household_budget_period_total" { budget.clone() } else { Ok(json!({ "value": said })) }
     }));
     asked
 }
@@ -43,7 +43,7 @@ fn shows_the_same_days_and_adds_nothing() {
     let asked = others(&app, sums(3_200_000, 2_450_000, 9, "KRW"), Value::Null);
     let seen = call(&app, "budget.read", json!({}));
     assert_eq!(seen, json!({ "a": "2026-11-20", "b": TODAY, "budget": { "from": "2026-11-21", "to": TODAY, "income": 3_200_000, "expense": 2_450_000, "left": 750_000, "read_on": null } }));
-    assert_eq!(*lock(&asked), [json!({ "id": "household_budget", "method": "share.period_total", "args": { "from": "2026-11-21", "to": TODAY } })]);
+    assert_eq!(*lock(&asked), [json!({ "id": "household_budget", "method": "household_budget_period_total", "args": { "from": "2026-11-21", "to": TODAY } })]);
     let after = state(&app);
     for k in ["sum", "mix", "items", "records", "changes"] {
         assert_eq!(after[k], before[k], "{k}");
@@ -79,7 +79,7 @@ fn an_earlier_answer_stands_in_only_while_the_plugin_is_there() {
     let seen = read_budget(&app, late());
     assert_eq!((&seen["left"], &seen["read_on"]), (&json!(750_000), &json!(TODAY)));
     assert_eq!(read_budget(&app, Err("host.plugins.call: not in the app".into())), seen);
-    for gone in ["plugin household_budget is not running", "forbidden: household_budget does not provide share.period_total", "forbidden: household_budget 0.2.0 is not in range \"^0.1\"", "method not found: share.period_total"] {
+    for gone in ["plugin household_budget is not running", "forbidden: household_budget does not provide household_budget_period_total", "forbidden: household_budget 0.2.0 is not in range \"^0.1\"", "method not found: household_budget_period_total"] {
         read_budget(&app, good());
         assert_eq!(read_budget(&app, Err(gone.into())), Value::Null, "{gone}");
         assert_eq!(read_budget(&app, late()), Value::Null, "nothing is kept after {gone}");
@@ -100,8 +100,11 @@ fn a_look_tells_what_is_written_and_no_amounts() {
     assert_eq!((&input["household_budget"], input["facts"].as_array().unwrap().len()), (&json!("more_out"), 1));
     assert!(!sent["input"].as_str().unwrap().contains("450"));
 
+    let told = |app: &App| tools::call(app, "net_worth_changes", &json!({}), None, false).unwrap()["result"]["on_screen"].clone();
+    assert_eq!(told(&app), json!({ "headline": "모은 돈으로 늘었어요", "sentences": ["통장 돈이 늘었어요", "가계부에는 지출이 더 많다고 적혀 있어요"], "outdated": false }));
+
     read_budget(&app, sums(2_000_000, 2_500_000, 10, "KRW"));
-    assert_eq!(state(&app)["look"]["changed"], true);
+    assert_eq!((&state(&app)["look"]["changed"], &told(&app)["outdated"]), (&json!(true), &json!(true)));
 
     let mut numbered = said;
     numbered["household_budget"] = json!("45만원을 더 썼어요");

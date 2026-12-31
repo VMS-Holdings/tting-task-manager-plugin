@@ -6,6 +6,23 @@
     "model": "AI モデル",
     "model_desc": "表の列の読み取りと、所見の下書きに使います。自動の場合は、アプリが選んだモデルを使います。"
   },
+  "widget": {
+    "today": "今日の出欠",
+    "drafts": "作成中のレポート",
+    "no_students": "クラスと生徒を追加すると、今日の出欠が表示されます",
+    "not_marked": "まだ未入力",
+    "all_present": "全員出席",
+    "absent": "{n, plural, other {欠席#人}}",
+    "early": "{n, plural, other {早退#人}}",
+    "marked": "出欠を入力した生徒",
+    "no_drafts": "作成中のレポートはありません",
+    "blank": "{n, plural, other {所見 残り#人}}",
+    "unread": "{n, plural, other {未読の下書き#人}}",
+    "ready": "あとは完了のみ",
+    "to_write": "所見が空の生徒",
+    "to_read": "未読の AI 下書き",
+    "to_finish": "完了待ちのレポート"
+  },
   "tab": {
     "reports": "レポート",
     "attendance": "出欠",

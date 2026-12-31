@@ -22,14 +22,14 @@ SCREENS.intake = {
   },
   shown: () => intakeWatch(),
   // Its own part is read again below; the forms stay as they are written.
-  quiet: () => true,
+  quiet: () => { takeIn(async () => { const d = await call('imports.list'); return () => { Intake.data = d; intakePast(); intakeWatch() } }).catch(console.warn); return true },
   leave: async () => { if (!Intake.body.trim() || await confirmAsk(t('common.leave'), t('common.leave_text'), t('common.leave_ok'), true)) { Intake.body = Intake.name = ''; return true } return false },
   drop: (files) => { Intake.tab = 'file'; intakeTake(files); intakeForm() },
 }
 
 function intakeForm() {
   const tab = (id) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(Intake.tab === id), id: 'intake-' + id, onclick: () => { Intake.tab = id; intakeForm(); byId('intake-' + id).focus() } }, t('intake.tab_' + id))
-  put(Intake.form, h('div', { class: 'seg wideseg', role: 'tablist' }, tab('file'), tab('write'), tab('none')), { file: intakeFiles, write: intakeWrite, none: intakeNone }[Intake.tab]())
+  putIn(Intake.form, h('div', { class: 'seg wideseg', role: 'tablist' }, tab('file'), tab('write'), tab('none')), { file: intakeFiles, write: intakeWrite, none: intakeNone }[Intake.tab]())
   markPlace(placeOf())
 }
 const intakeSet = (name, ...inside) => h('div', { class: 'setrow' }, h('span', { class: 'strong' }, name), h('div', { class: 'setval' }, inside))
@@ -111,13 +111,13 @@ function intakeWatch() {
 function intakePast() {
   const { rows } = Intake.data, retry = (args) => async () => { await act(() => call('imports.retry', args)); intakeRead() }
   const focus = document.activeElement?.id
-  put(Intake.past, h('div', { class: 'pastin' }, h('header', { class: 'row' }, h('h3', { class: 'gap' }, t('intake.past')), rows.some((r) => r.fail > 0 && r.state !== 'run') && btn(t('intake.retry_all'), retry({}), 's quiet', { icon: 'refresh', id: 'retry-all' })),
+  putIn(Intake.past, h('div', { class: 'pastin' }, h('header', { class: 'row' }, h('h3', { class: 'gap' }, t('intake.past')), rows.some((r) => r.fail > 0 && r.state !== 'run') && btn(t('intake.retry_all'), retry({}), 's quiet', { icon: 'refresh', id: 'retry-all' })),
     rows.length ? (Intake.more ? rows : rows.slice(0, 5)).map((r) => {
       const past = r.ok + r.fail + r.skip, open = Intake.open.has(r.id), all = r.files.length > 0
-      return h('section', { class: 'card import' }, h('button', { type: 'button', class: 'importhead', id: 'import-' + r.id, 'aria-expanded': String(open), onclick: () => { Intake.open[open ? 'delete' : 'add'](r.id); intakePast() } }, h('span', { class: 'gap' }, h('span', { class: 'tiny' }, when(r.at)), clip(r.total > 1 ? t('intake.first', { name: r.first, n: r.total }) : r.first, { class: 'strong' }), h('span', { class: 'tiny num' }, t('intake.counts', { pct: r.total ? Math.round(past / r.total * 100) : 100, ok: r.ok, fail: r.fail, skip: r.skip, total: r.total }))),
+      return h('section', { class: 'card import', 'data-id': r.id }, h('button', { type: 'button', class: 'importhead', id: 'import-' + r.id, 'aria-expanded': String(open), onclick: () => { Intake.open[open ? 'delete' : 'add'](r.id); intakePast() } }, h('span', { class: 'gap' }, h('span', { class: 'tiny' }, when(r.at)), clip(r.total > 1 ? t('intake.first', { name: r.first, n: r.total }) : r.first, { class: 'strong' }), h('span', { class: 'tiny num' }, t('intake.counts', { pct: r.total ? Math.round(past / r.total * 100) : 100, ok: r.ok, fail: r.fail, skip: r.skip, total: r.total }))),
         r.state === 'run' ? h('span', { class: 'pill navy' }, spin(), t('intake.state_run')) : pill(t(r.state === 'lost' ? 'intake.state_lost' : r.fail ? 'intake.state_fail' : 'intake.state_done'), r.state === 'lost' || r.fail ? 'mid' : 'good'), h('span', { class: 'chev ico' }, svg('down', 14))),
       r.state === 'run' && h('div', { class: 'meter' }, h('i', { style: `width:${past / Math.max(1, r.total) * 100}%` })),
-      open && all && h('div', { class: 'uplist' }, r.files.map((f) => h('div', { class: 'uprow' }, f.state === 'run' ? spin() : svg(f.state === 'ok' ? 'tick' : f.state === 'fail' ? 'warn' : 'minus', 14), h('div', { class: 'gap' }, f.contract ? h('button', { type: 'button', class: 'link clip', title: f.name, onclick: () => go('detail', { id: f.contract }) }, f.name) : clip(f.name), f.why && h('p', { class: f.state === 'fail' ? 'bad' : 'tiny' }, errorText(f.why)), f.state === 'skip' && !f.why && h('p', { class: 'tiny' }, t('intake.skipped'))),
+      open && all && h('div', { class: 'uplist' }, r.files.map((f) => h('div', { class: 'uprow', 'data-id': f.id }, f.state === 'run' ? spin() : svg(f.state === 'ok' ? 'tick' : f.state === 'fail' ? 'warn' : 'minus', 14), h('div', { class: 'gap' }, f.contract ? h('button', { type: 'button', class: 'link clip', title: f.name, onclick: () => go('detail', { id: f.contract }) }, f.name) : clip(f.name), f.why && h('p', { class: f.state === 'fail' ? 'bad' : 'tiny' }, errorText(f.why)), f.state === 'skip' && !f.why && h('p', { class: 'tiny' }, t('intake.skipped'))),
         f.state === 'fail' && btn(t('common.again'), retry({ id: r.id, file: f.id }), 's'), f.state === 'fail' && f.contract && btn(t('list.by_hand'), () => go('detail', { id: f.contract }), 's')))))
     }) : h('p', { class: 'sub' }, t('intake.past_none')), !Intake.more && rows.length > 5 && link(t('common.more'), () => { Intake.more = true; intakePast() })))
   if (focus?.startsWith('import-')) byId(focus)?.focus({ preventScroll: true })

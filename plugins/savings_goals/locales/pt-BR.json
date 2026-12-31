@@ -344,6 +344,13 @@
     "goals": "Metas de exemplo",
     "records": "Registros a apagar"
   },
+  "widget": {
+    "month": "Falta colocar neste mês",
+    "progress": "Andamento das metas",
+    "none": "Ainda não há metas",
+    "late": "{n, plural, one {# meta com prazo vencido} many {# metas com prazo vencido} other {# metas com prazo vencido}}",
+    "late_out": "{n, plural, one {Sem contar # com prazo vencido} many {Sem contar # com prazo vencido} other {Sem contar # com prazo vencido}}"
+  },
   "error": {
     "nothing": "Escreva algo primeiro.",
     "too_long": "O texto é longo demais. Até 2.000 caracteres.",

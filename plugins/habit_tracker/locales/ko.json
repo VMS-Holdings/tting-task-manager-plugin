@@ -6,6 +6,13 @@
     "model": "AI 모델",
     "model_desc": "적은 글을 읽고 지난 4주를 돌아볼 때 써요. 자동이면 앱이 고른 모델을 써요."
   },
+  "widget": {
+    "today": "오늘 할 습관",
+    "week": "이번 주 달성률",
+    "left": "{n, plural, other {#개 남았어요}}",
+    "today_empty": "습관을 만들면 오늘 할 것이 여기에 보여요",
+    "week_empty": "습관을 만들면 이번 주에 얼마나 지켰는지 여기에 보여요"
+  },
   "common": {
     "save": "저장",
     "cancel": "취소",

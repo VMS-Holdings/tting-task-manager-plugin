@@ -29,9 +29,14 @@ let box, found
 function openWrite() {
   box = h('textarea', { id: 'text', rows: 7, spellcheck: 'false', 'aria-label': t('write.label'), placeholder: t('write.placeholder'), value: W.text, oninput: () => { W.text = box.value; W.error = null; drawBox(); keepDraft() } })
   found = h('div', { id: 'found' })
-  openPanel('write-panel', t('write.title'), [box, h('div', { id: 'tools' }), found], { wide: true, first: box, foot: [], leave: async () => { flushDraft(); return true } })
+  openPanel('write-panel', t('write.title'), [box, h('div', { id: 'tools' }), found], { wide: true, first: box, foot: [], redraw: followLists(), leave: async () => { flushDraft(); return true } })
   drawBox()
   drawFound()
+}
+/** The rows offer the calendars there are, also one that was added while they are checked. */
+function followLists() {
+  let was = JSON.stringify(S.lists)
+  return () => { if (was !== (was = JSON.stringify(S.lists))) drawFound() }
 }
 function drawBox() {
   if (P?.id !== 'write-panel') return
@@ -137,14 +142,14 @@ async function takeFile(file) {
 
 function drawFound() {
   if (P?.id !== 'write-panel') return
-  const p = W.preview
+  const p = W.preview, open = found.querySelector('.missed')?.open
   P.foot.hidden = !p
   if (!p) return found.replaceChildren(...(W.reading ? [h('div', { class: 'wait', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))] : []))
   found.replaceChildren(...[
     h('h3', { role: 'status' }, t(p.rows.length ? 'write.found' : 'write.none', { n: p.rows.length })),
     p.by === 'rules' && h('div', { class: 'note' }, h('span', {}, t('write.by_rules')), btn(t('write.again'), readText, 'small', { id: 'read-again' })),
     h('div', { id: 'rows' }, p.rows.map(foundRow)),
-    p.missed.length > 0 && h('details', { class: 'missed', open: !p.rows.length }, h('summary', {}, t('write.missed', { n: p.missed.length })), h('ul', {}, p.missed.map((line, n) => h('li', {}, h('span', { class: 'text' }, line), btn(t('write.take'), () => take(n), 'small', { 'aria-label': t('write.take_line', { line }) }))))),
+    p.missed.length > 0 && h('details', { class: 'missed', open: open ?? !p.rows.length }, h('summary', {}, t('write.missed', { n: p.missed.length })), h('ul', {}, p.missed.map((line, n) => h('li', { 'data-id': `missed-${n}` }, h('span', { class: 'text' }, line), btn(t('write.take'), () => take(n), 'small', { 'aria-label': t('write.take_line', { line }) }))))),
   ].filter(Boolean))
   drawSave()
 }
@@ -152,9 +157,12 @@ function drawSave() {
   const n = W.preview.rows.filter((r) => r.on).length
   P.foot.replaceChildren(btn(t('write.discard'), discard, 'quiet', { id: 'discard' }), h('span', { class: 'gap' }), btn(t('write.save', { n }), saveRows, 'accent', { id: 'save-rows', disabled: !n }))
 }
+const rowIds = new WeakMap()
+let rowsMade = 0
+const rowId = (r) => { if (!rowIds.has(r)) rowIds.set(r, `row-${++rowsMade}`); return rowIds.get(r) }
 function foundRow(r) {
   const guess = (what) => r.guess?.[what] && h('span', { class: 'tag guess', 'data-guess': what, title: t('write.guess_why') }, t('write.guess'))
-  const row = h('div', { class: 'found' + (r.on ? '' : ' off'), role: 'group', 'aria-label': r.title })
+  const row = h('div', { class: 'found' + (r.on ? '' : ' off'), role: 'group', 'aria-label': r.title, 'data-id': rowId(r) })
   const touched = (what) => {
     if (r.guess?.[what]) { r.guess[what] = false; for (const el of row.querySelectorAll(`[data-guess="${what}"]`)) el.remove() }
     keepDraft()

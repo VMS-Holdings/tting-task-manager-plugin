@@ -1,0 +1,30 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.sub { color: var(--ink2); }
+.late { color: color-mix(in oklab, var(--danger) 82%, var(--ink)); }
+.today { font-weight: 600; }
+
+.head { display: flex; gap: 12px; height: 26px; margin: 0; padding: 0 12px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.head .late { font-weight: 600; } .head > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; align-items: center; gap: 12px; height: 28px; }
+.what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when, .who { flex: none; font-size: 12px; white-space: nowrap; }
+.who { max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.more { height: 24px; font-size: 12px; }
+
+.all { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 0 8px; text-align: center; }
+.all > * { max-width: 100%; }
+.all strong { font-size: 28px; font-weight: 700; line-height: 34px; }
+.all b, .all span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.all b { font-size: 14px; line-height: 18px; } .all span { font-size: 12.5px; }
+.note span { -webkit-line-clamp: 4; color: var(--ink2); }
+@media (max-width: 200px) {
+  .row { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; height: 38px; padding: 0 10px; }
+  .what { flex: none; font-size: 13px; line-height: 18px; } .when { line-height: 15px; }
+  .head, .more { padding: 0 10px; }
+}

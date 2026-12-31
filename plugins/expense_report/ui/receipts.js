@@ -37,7 +37,7 @@ function openReceipts(files) {
       ask: [tag(t('read.ask'), 'odd'), btn(t('read.look'), () => openAsk(j.id), 'small line')],
       failed: [tag(t('read.failed'), 'bad'), link(t('read.again'), () => run(() => call('receipt.again', { job: j.id }))), link(t('read.write'), () => writeJob(j.id))],
     }[j.state]
-    return h('div', { class: 'job', 'data-job': j.id }, h('button', { type: 'button', class: 'thumb-button', 'aria-label': t('viewer.open'), onclick: () => openViewer([j.file], 0) }, receiptThumb(j.file)), h('span', { class: 'shop' }, h('b', { title: jobName(j) }, jobName(j)), h('small', {}, h('span', { class: 'cut', title: sub }, sub))), h('span', { class: 'job-acts' }, acts, j.state !== 'reading' && icoBtn('x', t('read.drop'), () => drop(j.id))))
+    return h('div', { class: 'job', 'data-job': j.id, 'data-id': `job-${j.id}` }, h('button', { type: 'button', class: 'thumb-button', 'aria-label': t('viewer.open'), onclick: () => openViewer([j.file], 0) }, receiptThumb(j.file)), h('span', { class: 'shop' }, h('b', { title: jobName(j) }, jobName(j)), h('small', {}, h('span', { class: 'cut', title: sub }, sub))), h('span', { class: 'job-acts' }, acts, j.state !== 'reading' && icoBtn('x', t('read.drop'), () => drop(j.id))))
   }
   const w = openWindow({ id: 'window-receipts', width: 520, draw: () => ({
     title: t('read.title'),

@@ -1,10 +1,10 @@
-//! What the plugin is made of. `METHODS` is the whole list of what the screen and other plugins can ask for.
+//! What the plugin is made of. `METHODS` is the whole list of what the screen can ask for.
 use crate::cx::{Cx, How};
 use crate::{more, store, tools};
 use plugin_kit::rpc::{Out, Rpc, not_found};
 use plugin_kit::serde_json::Value;
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
-use plugin_kit::{App, Plugin, Wants, db};
+use plugin_kit::{App, Plugin, Table, Wants, db};
 use std::sync::Arc;
 
 pub struct This;
@@ -50,8 +50,12 @@ impl Plugin for This {
         tools::LEFT_OUT
     }
 
-    fn also_asks(&self) -> &'static [&'static str] {
-        tools::ALSO_ASKS
+    fn data(&self) -> &'static [Table] {
+        tools::DATA
+    }
+
+    fn gives(&self) -> &'static [&'static str] {
+        tools::GIVES
     }
 
     fn wants(&self) -> Wants {
@@ -92,5 +96,5 @@ pub const METHODS: &[&str] = &[
     "view.save", "view.order", "view.remove", "stages.save", "stage.fold", "settings.save", "owner.add", "owner.remove", "merge", "not_same",
     "sample.load", "sample.clear",
     "suggest.names", "import.split", "import.map", "import.map_ai", "import.check", "import.run", "export",
-    "ai.paste", "paste.save", "ai.summary", "ai.ask", "ai.next", "ai.mail", "ai.values", "ai.refuse", "share.dates", "share.companies",
+    "ai.paste", "paste.save", "ai.summary", "ai.ask", "ai.next", "ai.mail", "ai.values", "ai.refuse",
 ];

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Two widgets for the desktop of tting-os. "To do" shows the contracts to renew or end and how many wait to be checked. "Ending soon" shows which contracts end next. They show the type of a contract and its day, and no name, party or amount, since others see your desktop too. Press a line to open it.
+- The plugin has its own icon and window in tting-os.
+- The app's AI can now do more here: read again the files that failed, bring up contracts a rule left out, change a line of a contract under review, rename a review or a version, make a draft from a talk, and stop its own work.
+- When the app's AI presses a button for you that deletes something, settles a renewal or undoes a decision of a review, you are asked first.
+- When the app's AI sends something the plugin cannot use, such as a field or a folder that does not exist, it is told so and nothing is saved.
+- What the app's AI changes shows on the open page at once, also behind an open panel. What you are typing stays.
+- When you write a reason or a comment in a review and the AI changes the same one, you are asked which to keep. Before, one of them was lost.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

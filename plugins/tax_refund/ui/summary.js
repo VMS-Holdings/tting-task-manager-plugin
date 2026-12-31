@@ -27,8 +27,6 @@ function bigNumber(r) {
     r.kind === 'tax_only' && r.need_held.map((name) => h('p', { class: 'ask' }, t('sum.need_held', { name }))),
   ]
 }
-/** The bar is what was paid or what is due, whichever is more; its end is what comes back or is left to pay. */
-const share = (r) => h('div', { class: 'share ' + r.kind, 'aria-hidden': 'true' }, h('i', { style: `flex-grow:${Math.min(r.paid, r.tax)}` }), h('b', { style: `flex-grow:${r.amount}` }))
 function remarks(r) {
   const lines = [
     r.feb != null && r.may != null && h('dl', { class: 'two-times' }, [['feb', r.feb], ['may', r.may]].map(([k, n]) => h('div', {}, h('dt', {}, t('sum.' + k)), h('dd', {}, signed(n))))),

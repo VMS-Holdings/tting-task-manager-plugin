@@ -143,7 +143,11 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        for (k, v) in [("methods", json!(METHODS)), ("tick", json!(true)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            told[k] = v;
+        }
+        Ok(told)
     }
 
     /// One change in one transaction, on a plan that is up to date. `by`: who does it, else the one who uses the screen.

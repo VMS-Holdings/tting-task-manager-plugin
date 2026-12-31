@@ -7,6 +7,9 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+mod assistant;
+mod stored;
+
 // ---------- helpers ----------
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -56,6 +59,10 @@ fn pay(app: &App, doc: i64, date: &str, amount: &str) -> Value {
 
 fn get(app: &App, id: i64) -> Value {
     call(app, "doc.get", json!({ "id": id }))
+}
+
+fn received(app: &App, args: Value) -> Result<Value, String> {
+    tools::call(app, "quotes_invoices_money_received", &args, None, false).map(|v| v["result"].clone()).map_err(|e| e.1)
 }
 
 fn list(app: &App, kind: &str, filter: &str) -> Vec<String> {
@@ -943,137 +950,6 @@ fn a_message_knows_its_document() {
     assert_eq!(out["file"], "A_2026-12-01_2026-12-31.pdf");
 }
 
-// ---------- the assistant ----------
-fn tool(app: &App, name: &str, args: Value, stamp: Option<&Value>) -> Result<Value, String> {
-    tools::call(app, &format!("quotes_invoices_{name}"), &args, stamp, false).map(|v| v["result"].clone()).map_err(|e| e.1)
-}
-
-fn card(app: &App, name: &str, args: &Value) -> Value {
-    tools::card(app, &format!("quotes_invoices_{name}"), args, "ko").unwrap_or_else(|e| panic!("{name}: {e:?}"))
-}
-
-/// Allowed on its card.
-fn allowed(app: &App, name: &str, args: Value) -> Value {
-    let stamp = card(app, name, &args)["stamp"].clone();
-    tool(app, name, args, Some(&stamp)).unwrap()
-}
-
-#[test]
-fn an_assistant_works_from_quote_to_payment() {
-    let app = App::test("ko");
-    let who = tool(&app, "save_contact", json!({ "company": "초록지붕" }), None).unwrap()["id"].clone();
-    let quote = tool(&app, "save_document", json!({ "action": "create", "kind": "quote", "contact_id": who, "lines": [{ "name": "로고", "rate": 1200000 }, { "name": "교정", "qty": 2.5, "rate": "4000" }] }), None).unwrap();
-    assert_eq!((&quote["total"], &quote["number"]), (&json!("1210000"), &json!("EST-000001")));
-    let err = tool(&app, "save_document", json!({ "action": "create", "kind": "quote", "lines": [] }), None).unwrap_err();
-    assert!(err.contains("고객을 골라 주세요."), "{err}");
-    let edited = tool(&app, "save_document", json!({ "action": "edit_draft", "id": quote["id"], "rev": quote["rev"], "note": "고맙습니다" }), None).unwrap();
-    assert_eq!((&edited["note"], &edited["total"]), (&json!("고맙습니다"), &json!("1210000")));
-    assert!(tool(&app, "save_document", json!({ "action": "edit_draft", "id": quote["id"], "rev": quote["rev"], "note": "x" }), None).unwrap_err().contains("changed since"));
-    tool(&app, "mark", json!({ "action": "sent", "ids": [quote["id"]] }), None).unwrap();
-    let made = tool(&app, "save_document", json!({ "action": "from_quote", "id": quote["id"], "terms": "net15" }), None).unwrap();
-    assert_eq!((&made["due"], &made["quote"]["id"], &made["total"]), (&json!("2027-01-13"), &quote["id"], &json!("1210000")));
-    assert!(tool(&app, "save_document", json!({ "action": "from_quote", "id": quote["id"] }), None).unwrap_err().contains("already became"));
-    let paid = json!({ "payments": [{ "doc_id": made["id"], "amount": "1000000" }] });
-    assert!(tools::card(&app, "quotes_invoices_record_payments", &paid, "ko").unwrap_err().1.contains("draft"));
-    tool(&app, "mark", json!({ "action": "sent", "ids": [made["id"]] }), None).unwrap();
-    let shown = card(&app, "record_payments", &paid);
-    assert_eq!((&shown["rows"][0]["value"], &shown["rows"][1]["value"]), (&json!("1"), &json!("INV-000001 초록지붕  1,000,000원  2026. 12. 29.")));
-    // Looking at the card wrote nothing down.
-    assert_eq!(get(&app, made["id"].as_i64().unwrap())["paid"], "0");
-    let done = tool(&app, "record_payments", paid.clone(), Some(&shown["stamp"])).unwrap();
-    assert_eq!((&done["payments"][0]["balance"], &done["payments"][0]["state"]), (&json!("210000"), &json!("partial")));
-    assert!(tool(&app, "record_payments", paid, Some(&shown["stamp"])).is_err());
-    let rows = call(&app, "history", json!({ "doc_id": made["id"] }))["rows"].clone();
-    assert!(rows.as_array().unwrap().iter().all(|r| r["ai"] == true));
-    let found = tool(&app, "find", json!({ "kind": "invoice", "state": "unpaid", "query": "초록" }), None).unwrap();
-    assert_eq!((&found["count"], &found["rows"][0]["balance"]), (&json!(1), &json!("210000")));
-    assert_eq!(tool(&app, "unpaid", json!({}), None).unwrap()["sum"]["total"], "210000");
-}
-
-#[test]
-fn does_only_what_the_card_showed() {
-    let app = App::test("ko");
-    let who = contact(&app, "A");
-    let id = invoice(&app, who, "2026-12-01", "2026-12-20", "700");
-    let rev = get(&app, id)["rev"].clone();
-    let edit = json!({ "action": "edit_sent", "id": id, "rev": rev, "lines": [{ "name": "work", "rate": "900" }] });
-    assert!(tool(&app, "save_document", edit.clone(), None).unwrap_err().contains("approval"));
-    let shown = card(&app, "save_document", &edit);
-    assert_eq!((&shown["rows"][1]["value"], &shown["rows"][2]["value"], &shown["rows"][3]["value"]), (&json!("700원"), &json!("900원"), &json!("품목")));
-    pay(&app, id, "2026-12-29", "100");
-    assert!(tool(&app, "save_document", edit.clone(), Some(&shown["stamp"])).unwrap_err().contains("not what the user approved"));
-    assert_eq!(get(&app, id)["total"], "700");
-    allowed(&app, "save_document", edit);
-    assert_eq!(get(&app, id)["balance"], "800");
-
-    let off = json!({ "action": "write_off", "id": id, "reason": "폐업" });
-    assert_eq!(card(&app, "close_invoice", &off)["rows"][2]["value"], "800원");
-    allowed(&app, "close_invoice", off);
-    assert_eq!(get(&app, id)["state"], "paid");
-    allowed(&app, "close_invoice", json!({ "action": "undo_write_off", "id": id }));
-    assert!(tools::card(&app, "quotes_invoices_close_invoice", &json!({ "action": "void", "id": id, "reason": "x" }), "ko").unwrap_err().1.contains("입금 기록이 1건"));
-
-    let gone = json!({ "what": "document", "ids": [id] });
-    assert!(tools::card(&app, "quotes_invoices_remove", &gone, "ko").unwrap_err().1.contains("입금 기록이 있어"));
-    let payment = get(&app, id)["payments"][0]["id"].clone();
-    allowed(&app, "remove", json!({ "what": "payment", "ids": [payment] }));
-    allowed(&app, "remove", gone);
-    assert_eq!(list(&app, "invoice", "all").len(), 0);
-
-    let bank = json!({ "me": { "bank": "나은행 1", "name": "나" } });
-    let shown = card(&app, "save_settings", &bank);
-    assert_eq!((&shown["rows"][0]["value"], &shown["rows"][1]["value"]), (&json!("비어 있음"), &json!("나은행 1")));
-    allowed(&app, "save_settings", bank);
-    assert_eq!(call(&app, "boot", json!({}))["settings"]["me"]["bank"], "나은행 1");
-    tool(&app, "sample", json!({ "action": "load" }), None).unwrap();
-    assert!(tool(&app, "sample", json!({ "action": "clear" }), None).is_err());
-    assert_eq!(card(&app, "sample", &json!({ "action": "clear" }))["rows"][0]["value"], "14");
-    allowed(&app, "sample", json!({ "action": "clear" }));
-}
-
-#[test]
-fn every_tool_is_declared_as_the_app_takes_it() {
-    let app = App::test("ko");
-    let all = tools::list(false);
-    assert_eq!(all.len(), 17);
-    let actions = |t: &Value| t["inputSchema"]["properties"]["action"]["enum"].as_array().cloned().unwrap_or_default();
-    for t in &all {
-        let name = s(t, "name");
-        assert!(name.len() <= 64 && !name.contains("__") && !s(t, "description").is_empty() && t["inputSchema"]["type"] == "object", "{name}");
-        if let Some(asks) = t["ask"].as_array() {
-            assert!(asks.iter().all(|a| actions(t).contains(a)), "{name}");
-        }
-        for a in actions(t) {
-            assert!(s(t, "description").contains(&format!("`{}`", a.as_str().unwrap())), "{name}: {a}");
-        }
-        // Every one of them is wired: a call without arguments fails with a reason or works, but is known.
-        let out = tools::call(&app, &name, &json!({}), None, false);
-        assert!(out.is_ok_and(|v| v["summary"].is_string()) || !tools::call(&app, &name, &json!({}), None, false).unwrap_err().1.contains("unknown"), "{name}");
-    }
-    let file = tools::call(&app, "quotes_invoices_make_file", &json!({ "format": "csv", "what": "quote" }), None, false).unwrap();
-    assert!(file["files"][0].as_str().unwrap().starts_with("out/"));
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("ko");
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    let out = tools::list(true);
-    assert_eq!(out.len(), 13);
-    assert!(out.iter().all(|t| t["ask"].is_null() && !s(t, "description").contains("card")), "{out:?}");
-    assert_eq!(server.call("quotes_invoices_sample", &json!({ "action": "load" }))["isError"], Value::Null);
-    let id = call(&app, "docs.list", json!({ "kind": "invoice", "filter": "sent" }))["rows"][0]["id"].clone();
-    let rev = get(&app, id.as_i64().unwrap())["rev"].clone();
-    for (name, args) in [("sample", json!({ "action": "clear" })), ("remove", json!({ "what": "document", "ids": [id] })), ("save_document", json!({ "action": "edit_sent", "id": id, "rev": rev, "note": "x" })), ("nothing", json!({}))] {
-        assert_eq!(server.call(&format!("quotes_invoices_{name}"), &args)["isError"], true, "{name}");
-    }
-    let made = server.call("quotes_invoices_make_file", &json!({ "format": "csv", "what": "invoice" }));
-    assert!(made["content"][1]["text"].as_str().unwrap().contains("/out/"), "{made}");
-}
-
 // ---------- the app ----------
 #[test]
 fn knows_every_method_it_names() {
@@ -1093,7 +969,7 @@ fn starts_with_its_folder_and_pages() {
     let data = app.env().data;
     let host = json!({ "data_dir": data, "db_path": data.join("a.sqlite"), "page_base_url": "http://127.0.0.1:1/plugins/x/", "lang": "fr", "dir": env!("CARGO_MANIFEST_DIR"), "config": { "model": "m" } });
     let out = app.handle("activate", &json!({ "host": host })).unwrap();
-    assert_eq!((&out["tick"], &out["page"], out["tools"].as_array().unwrap().len()), (&json!(true), &json!(true), 17));
+    assert_eq!((&out["tick"], &out["page"], out["tools"].as_array().unwrap().len()), (&json!(true), &json!(true), 21));
     assert_eq!((app.env().page_base.as_str(), app.model().as_str()), ("http://127.0.0.1:1/plugins/x", "m"));
     assert_eq!(call(&app, "boot", json!({}))["settings"]["currency"], "EUR");
 }
@@ -1143,7 +1019,7 @@ fn says_what_a_client_would_miss() {
 #[test]
 fn other_plugins_get_the_money_received_in_one_month_without_the_sample() {
     let app = App::test("ko");
-    let month = |month: &str| call(&app, "share.received", json!({ "month": month }))["rows"].clone();
+    let month = |month: &str| received(&app, json!({ "month": month })).unwrap()["rows"].clone();
     call(&app, "sample.load", json!({}));
     assert_eq!(month("2026-12"), json!([]));
     call(&app, "sample.clear", json!({}));
@@ -1161,13 +1037,13 @@ fn other_plugins_get_the_money_received_in_one_month_without_the_sample() {
     call(&app, "payment.delete", json!({ "ids": [last] }));
     pay(&app, id, "2026-12-23", "400");
     assert_ne!(month("2026-12")[0]["id"], rows[0]["id"], "the number of a deleted payment is given again, its id is not");
-    assert_eq!(fails(&app, "share.received", json!({ "month": "2026-13" })), "bad.date");
+    assert_eq!(received(&app, json!({ "month": "2026-13" })).unwrap_err(), "`month` must be YYYY-MM");
 }
 
 #[test]
 fn other_plugins_get_what_is_still_to_come_in() {
     let app = App::test("ko");
-    let rows = || call(&app, "share.due", json!({}))["rows"].clone();
+    let rows = || tools::call(&app, "quotes_invoices_money_due", &json!({}), None, false).unwrap()["result"]["rows"].clone();
     call(&app, "sample.load", json!({}));
     assert_eq!(rows(), json!([]));
     call(&app, "sample.clear", json!({}));

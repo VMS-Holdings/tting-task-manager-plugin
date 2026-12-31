@@ -15,7 +15,10 @@ fn partners(app: &Arc<App>, wait: u64, answer: Result<(), &'static str>) {
         assert_eq!(method, "host.plugins.call");
         match params["method"].as_str() {
             Some("customer_management_companies") => Ok(json!({ "summary": "2 companies", "result": { "total": 2, "companies": [{ "id": "c1", "name": "Narae Grain", "from": [] }, { "id": "c2", "name": "narae maritime", "from": [] }] } })),
-            _ => Ok(json!({ "people": [{ "id": 1, "name": "김나래", "dept": "", "joined": "2020-01-01", "left": null }, { "id": 2, "name": "김떠남", "dept": "", "joined": "2020-01-01", "left": "2026-01-01" }] })),
+            Some("hr_records_own_staff") if params["args"] == json!({}) => {
+                Ok(json!({ "summary": "2 people", "result": { "people": [{ "id": 1, "name": "김나래", "dept": "", "joined": "2020-01-01", "left": null }, { "id": 2, "name": "김떠남", "dept": "", "joined": "2020-01-01", "left": "2026-01-01" }] } }))
+            }
+            _ => Err("method not found".into()),
         }
     });
 }

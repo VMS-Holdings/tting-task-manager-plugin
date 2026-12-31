@@ -1,0 +1,31 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "ship",
+  "screens": [
+    { "image": "home", "title": "$t:screens.home.title", "body": "$t:screens.home.body" },
+    { "image": "compare", "title": "$t:screens.compare.title", "body": "$t:screens.compare.body" },
+    { "image": "stock", "title": "$t:screens.stock.title", "body": "$t:screens.stock.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-needs", "title": "$t:steps.needs.title", "body": "$t:steps.needs.body" },
+    { "image": "step-compare", "title": "$t:steps.compare.title", "body": "$t:steps.compare.body" },
+    { "image": "step-order", "title": "$t:steps.order.title", "body": "$t:steps.order.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.stock.title", "body": "$t:flow.from.stock.body" },
+      { "title": "$t:flow.from.text.title", "body": "$t:flow.from.text.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.need.title" },
+      { "title": "$t:flow.work.compare.title" },
+      { "title": "$t:flow.work.letter.title", "ai": true }
+    ],
+    "to": [
+      { "title": "$t:flow.to.order.title", "body": "$t:flow.to.order.body" },
+      { "title": "$t:flow.to.stock.title", "body": "$t:flow.to.stock.body" }
+    ]
+  }
+}

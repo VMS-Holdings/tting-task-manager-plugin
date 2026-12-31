@@ -38,6 +38,15 @@
     "leave_body": "Votre saisie sera perdue.",
     "leave": "Fermer"
   },
+  "edit": {
+    "changed": "Le contenu a changé entre-temps. Votre saisie est conservée, le reste affiche les nouvelles valeurs.",
+    "gone": "Cet élément a été supprimé entre-temps. Enregistrer le remet tel qu’il est écrit ici.",
+    "gone_closed": "L’élément ouvert a été supprimé entre-temps.",
+    "lost": "Cet élément a été supprimé entre-temps et ne peut pas être enregistré. Votre saisie reste ici jusqu’à la fermeture.",
+    "again": "Le contenu a changé entre-temps. Vérifiez-le et appuyez de nouveau sur le bouton.",
+    "settled": "C’est déjà réglé entre-temps.",
+    "staff_gone": "Le salarié choisi a été supprimé entre-temps. Choisissez de nouveau."
+  },
   "unit": {
     "days": "{n, plural, one {# jour} many {# jours} other {# jours}}",
     "count": "{n, plural, one {# cas} many {# cas} other {# cas}}"
@@ -502,7 +511,8 @@
     "storage": "Impossible d’enregistrer sur cet ordinateur. Réessayez.",
     "failed": "Cela n’a pas marché. Réessayez.",
     "retry": "Réessayer",
-    "take": "Déjà appliqué ou disparu. Fermez la fenêtre et rouvrez-la."
+    "take": "Déjà appliqué ou disparu. Fermez la fenêtre et rouvrez-la.",
+    "draft_changed": "Le tableau a changé entre-temps. Vérifiez-le et appliquez-le à nouveau."
   },
   "hr": {
     "note": "{n, plural, one {# personne diffère du Suivi du personnel} other {# personnes diffèrent du Suivi du personnel}}",
@@ -524,6 +534,12 @@
     "done": "{n, plural, one {Appliqué à # personne} other {Appliqué à # personnes}}",
     "bring": "Importer du Suivi du personnel",
     "hours": "Les nouveaux salariés sont ajoutés du lundi au vendredi, de 9 h à 18 h. Modifiez ensuite si leurs horaires diffèrent.",
-    "call_it": "Nom à utiliser ici"
+    "call_it": "Nom à utiliser ici",
+    "old": "Les versions du Suivi du personnel et de ce plugin ne correspondent pas : lecture impossible pour l’instant. Mettez à jour les deux plugins.",
+    "nothing": "Il n’y a rien à importer du Suivi du personnel pour l’instant."
+  },
+  "widget": {
+    "title": "Pointages à vérifier",
+    "pending": "Congés à approuver"
   }
 }

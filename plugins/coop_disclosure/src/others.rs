@@ -9,22 +9,24 @@ use std::time::{Duration, Instant};
 
 const WAIT: Duration = Duration::from_secs(5);
 /// What the app says when the other plugin cannot be asked at all. After anything else the last answer stays, with its day.
-const NOT_THERE: [&str; 6] = ["is not installed", "is not running", "requires.plugins", "is not in range", "does not provide", "not in the app"];
+const NOT_THERE: [&str; 7] = ["is not installed", "is not running", "requires.plugins", "is not in range", "does not provide", "method not found", "not in the app"];
 
 /// None: could not be asked this time. Some(None): there is nothing to offer.
 type Offer = Option<Option<(i64, i64)>>;
 
+/// What is in the `result` of a reading tool of another plugin.
 fn ask(app: &App, until: Instant, plugin: &str, method: &str, args: Value) -> Result<Value, Offer> {
     let left = until.saturating_duration_since(Instant::now());
     if left.is_zero() {
         return Err(None);
     }
-    app.host.ask("host.plugins.call", json!({ "id": plugin, "method": method, "args": args }), left).map_err(|e| NOT_THERE.iter().any(|w| e.contains(w)).then_some(None))
+    let said = app.host.ask("host.plugins.call", json!({ "id": plugin, "method": method, "args": args }), left).map_err(|e| NOT_THERE.iter().any(|w| e.contains(w)).then_some(None))?;
+    Ok(said["result"].clone())
 }
 
 /// How many worked there on the last day of the year, and how many have no first day written down.
 fn staff(app: &App, f: &Filing, until: Instant) -> Offer {
-    let v = match ask(app, until, "hr_records", "share.staff", json!({})) {
+    let v = match ask(app, until, "hr_records", "hr_records_own_staff", json!({})) {
         Ok(v) => v,
         Err(offer) => return offer,
     };
@@ -42,7 +44,7 @@ fn sales(app: &App, f: &Filing, today: &str, until: Instant) -> Offer {
     let (mut sum, mut count) = (0i64, 0i64);
     for n in 0..12 {
         let month = &dates::months(&f.start, n)[..7];
-        let v = match ask(app, until, "sales_ledger", "share.month_sales", json!({ "month": month })) {
+        let v = match ask(app, until, "sales_ledger", "sales_ledger_month_sales", json!({ "month": month })) {
             Ok(v) => v,
             Err(offer) => return offer,
         };

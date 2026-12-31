@@ -11,6 +11,7 @@ use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 const FIELDS: [&str; 14] = ["kind", "staff", "day", "came", "went", "next", "rest", "note", "leave_kind", "label", "from", "to", "reason", "on"];
 
@@ -249,10 +250,21 @@ fn judge(c: &Connection, d: &Draft, b: &Book, now: NaiveDateTime) -> Out<(Vec<Ju
     Ok((rows, j.b.staff.into_iter().filter(|s| s.id < 0).collect()))
 }
 
+/// Changes when what putting the rows in would do changes: the person looked at something else then.
+fn stamp(rows: &[Judged]) -> String {
+    let told = ["id", "kind", "who", "staff", "state", "day", "was", "after", "note", "leave_kind", "label", "from", "to", "days"];
+    let on: Vec<Vec<&Value>> = rows.iter().filter(|j| j.act.is_some()).map(|j| told.iter().filter(|k| **k != "after" || j.row["kind"] == "record").map(|k| &j.row[*k]).collect()).collect();
+    let mut h = DefaultHasher::new();
+    json!(on).to_string().hash(&mut h);
+    format!("{:x}", h.finish())
+}
+
 pub fn json(c: &Connection, b: &Book, now: NaiveDateTime) -> Rpc {
     let Some(d) = load(c)? else { return Ok(Value::Null) };
-    let rows: Vec<Value> = judge(c, &d, b, now)?.0.into_iter().map(|j| j.row).collect();
-    Ok(json!({ "by": d.by, "base": d.base, "sample": d.sample, "dropped": d.dropped, "full": d.full, "rows": rows }))
+    let judged = judge(c, &d, b, now)?.0;
+    let stamp = stamp(&judged);
+    let rows: Vec<Value> = judged.into_iter().map(|j| j.row).collect();
+    Ok(json!({ "stamp": stamp, "by": d.by, "base": d.base, "sample": d.sample, "dropped": d.dropped, "full": d.full, "rows": rows }))
 }
 
 // ---------- correcting ----------
@@ -362,10 +374,14 @@ fn counts(c: &Connection, b: &Book, now: NaiveDateTime) -> Out<Counts> {
     Ok(Counts::of(b, &Records::all(c)?, now))
 }
 
-pub fn apply(c: &Connection, now: NaiveDateTime) -> Rpc {
+/// `stamp`: of the table as the person saw it. When something else would go in by now, nothing does.
+pub fn apply(c: &Connection, v: &Value, now: NaiveDateTime) -> Rpc {
     let d = load(c)?.ok_or(user("error.nothing"))?;
     let b = Book::load(c)?;
     let (rows, new) = judge(c, &d, &b, now)?;
+    if v["stamp"].is_string() && v["stamp"] != json!(stamp(&rows)) {
+        return Err(user("error.draft_changed"));
+    }
     let acts: Vec<Act> = rows.into_iter().filter_map(|j| j.act).collect();
     if acts.is_empty() {
         return Err(user("error.nothing"));

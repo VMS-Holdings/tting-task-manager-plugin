@@ -1,0 +1,69 @@
+{
+  "short": {
+    "title": "Compare cotações lado a lado e faça o pedido"
+  },
+  "screens": {
+    "home": {
+      "title": "O dia em uma só tela",
+      "body": "Entregas atrasadas, aprovações, cotações a escolher e peças em falta, logo na primeira tela."
+    },
+    "compare": {
+      "title": "Cotações lado a lado",
+      "body": "Compare cada linha com frete e moeda igualados. O total mostra se vale um só fornecedor ou dividir."
+    },
+    "stock": {
+      "title": "Estoque de cada navio",
+      "body": "Peças abaixo do mínimo recebem a marca “Estoque baixo”. Os dados ficam neste computador."
+    }
+  },
+  "steps": {
+    "needs": {
+      "title": "Clique em “Requisitar o que falta”",
+      "body": "As quantidades a repor já vêm preenchidas. Confira e crie a requisição de compra."
+    },
+    "compare": {
+      "title": "Com as cotações, clique em “Escolher o mais barato”",
+      "body": "Esta é a tela depois de aprovar a requisição e anotar as cotações. Você pode escolher outros preços."
+    },
+    "order": {
+      "title": "Clique em “Criar pedidos”",
+      "body": "É criado um rascunho de pedido por fornecedor. Baixe o pedido e envie você mesmo por e-mail."
+    }
+  },
+  "flow": {
+    "from": {
+      "stock": {
+        "title": "Estoque por navio",
+        "body": "Digite ou importe de um arquivo xlsx ou csv"
+      },
+      "text": {
+        "title": "Requisições do navio e cotações",
+        "body": "Texto colado ou arquivo. Não lê fotos nem PDF escaneado"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler o texto e preencher os campos (ou faça à mão)"
+      },
+      "need": {
+        "title": "Calcular o que falta"
+      },
+      "compare": {
+        "title": "Comparar cotações e converter moedas pelo câmbio obtido"
+      },
+      "letter": {
+        "title": "Escrever o e-mail; você envia"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Pedido",
+        "body": "Documento para imprimir e csv"
+      },
+      "stock": {
+        "title": "Estoque atualizado",
+        "body": "Ao confirmar o recebimento, o que chegou é somado"
+      }
+    }
+  }
+}

@@ -788,21 +788,30 @@ fn a_business_nobody_placed_is_not_taken() {
 }
 
 // ---------- other plugins ----------
+/// What a reading tool of another plugin answers.
+fn told(result: Value) -> Value {
+    json!({ "summary": "Said.", "result": result })
+}
 fn people() -> Value {
-    json!({ "people": [
+    told(json!({ "people": [
         { "joined": "2020-01-01", "left": null }, { "joined": "2025-12-31", "left": null }, { "joined": "2020-01-01", "left": "2025-12-31" },
         { "joined": "2020-01-01", "left": "2025-12-30" }, { "joined": "2026-01-01", "left": null }, { "joined": "", "left": null },
-    ] })
+    ] }))
 }
 fn month(count: i64, currency: &str) -> Value {
-    json!({ "currency": currency, "count": count, "supply": 1_000 * count })
+    told(json!({ "currency": currency, "count": count, "supply": 1_000 * count }))
 }
 
 #[test]
 fn other_plugins_offer_the_staff_and_the_sales_of_the_year() {
     let app = open();
     let id = add(&app, "social");
-    app.host.stand_in(|_, p| Ok(if p["id"] == "hr_records" { people() } else { month(2, "KRW") }));
+    // The tools refuse an argument they do not know.
+    app.host.stand_in(|_, p| match (p["id"].as_str(), p["method"].as_str()) {
+        (Some("hr_records"), Some("hr_records_own_staff")) if p["args"] == json!({}) => Ok(people()),
+        (Some("sales_ledger"), Some("sales_ledger_month_sales")) if p["args"].as_object().is_some_and(|a| a.len() == 1 && a["month"].is_string()) => Ok(month(2, "KRW")),
+        _ => Err(format!("method not found: {}", p["method"])),
+    });
     let offers = call(&app, "offers", json!({ "id": id }))["offers"].clone();
     assert_eq!(offers[1], json!({ "item": "staff_total", "plugin": "hr_records", "plugin_name": "인사 기록", "value": 3, "more": 1, "day": TODAY }));
     assert_eq!((offers[0]["item"].clone(), offers[0]["value"].clone()), (json!("sales"), json!(24_000)));
@@ -811,8 +820,13 @@ fn other_plugins_offer_the_staff_and_the_sales_of_the_year() {
     set_day(&app, "2026-02-11");
     app.host.stand_in(|_, _| Err("host.plugins.call timed out".into()));
     assert_eq!(call(&app, "offers", json!({ "id": id }))["offers"], offers);
-    app.host.stand_in(|_, p| Err(format!("{} is not installed", p["id"])));
-    assert_eq!(call(&app, "offers", json!({ "id": id }))["offers"], json!([]));
+    // Not there, without the call in its list, or an older version that does not know it.
+    for why in ["hr_records is not installed", "sales_ledger does not provide it", "method not found: sales_ledger_month_sales"] {
+        app.host.stand_in(|_, p| Ok(if p["id"] == "hr_records" { people() } else { month(2, "KRW") }));
+        assert_eq!(call(&app, "offers", json!({ "id": id }))["offers"].as_array().unwrap().len(), 2, "{why}");
+        app.host.stand_in(move |_, _| Err(why.into()));
+        assert_eq!(call(&app, "offers", json!({ "id": id }))["offers"], json!([]), "{why}");
+    }
 }
 
 #[test]

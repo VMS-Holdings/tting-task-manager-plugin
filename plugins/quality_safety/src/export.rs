@@ -17,6 +17,14 @@ fn failed(e: impl std::fmt::Display) -> plugin_kit::rpc::Fault {
     user("error.export")
 }
 
+/// A safety paper with words missing is worse than none, so it is refused when this computer has no letters for it.
+fn drawn(cx: &Cx, title: &str, pages: &[paper::Page]) -> Out<Vec<u8>> {
+    if pdf::unreadable(&cx.env.lang, pages) {
+        return Err(user("error.export_font"));
+    }
+    pdf::write(&cx.env.lang, title, pages).map_err(failed)
+}
+
 /// One record as the screen sees it.
 fn record(cx: &Cx, kind: &str, id: &Value) -> Rpc {
     app::with(cx, "get", &json!({ "kind": kind, "id": id }))
@@ -625,7 +633,7 @@ pub fn call(cx: &Cx, _method: &str, args: &Value) -> Rpc {
         }
         ("tag", _) => {
             let (title, pages) = tag(cx, id)?;
-            return keep(cx, &title, "pdf", &pdf::write(&cx.env.lang, &title, &pages).map_err(failed)?);
+            return keep(cx, &title, "pdf", &drawn(cx, &title, &pages)?);
         }
         ("inspection", _) => inspection(cx, id)?,
         ("meeting", _) => meeting(cx, id)?,
@@ -639,5 +647,5 @@ pub fn call(cx: &Cx, _method: &str, args: &Value) -> Rpc {
         return keep(cx, &title, "docx", &docx::write(&paper.out).map_err(failed)?);
     }
     let pages = paper::pages(&cx.env.lang, &paper.out, &foot);
-    keep(cx, &title, "pdf", &pdf::write(&cx.env.lang, title.trim(), &pages).map_err(failed)?)
+    keep(cx, &title, "pdf", &drawn(cx, title.trim(), &pages)?)
 }

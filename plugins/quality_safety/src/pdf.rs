@@ -56,10 +56,12 @@ fn draw(on: &mut Surface, lang: &str, op: &Op) -> Option<()> {
     Some(())
 }
 
+/// Whether some of the words could not be read in the file, because this computer has no font for them.
+pub fn unreadable(lang: &str, pages: &[Page]) -> bool {
+    pages.iter().flat_map(|p| &p.ops).any(|op| matches!(op, Op::Text { weight, words, .. } if fonts::lacks(lang, *weight, words)))
+}
+
 pub fn write(lang: &str, title: &str, pages: &[Page]) -> Result<Vec<u8>, String> {
-    if !fonts::any() {
-        return Err("no font on this computer".into());
-    }
     let mut document = Document::new();
     for page in pages {
         let mut sheet = document.start_page_with(PageSettings::from_wh(page.size.0, page.size.1).ok_or("page size")?);

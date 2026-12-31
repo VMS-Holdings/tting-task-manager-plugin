@@ -145,6 +145,10 @@ struct Letter {
 }
 
 fn letter(lang: &str, weight: u16, c: char) -> Option<Letter> {
+    #[cfg(test)]
+    if LATIN_ONLY.get() && !c.is_ascii() {
+        return None;
+    }
     type Known = HashMap<(u16, char), Option<Letter>>;
     static KNOWN: LazyLock<Mutex<HashMap<String, Known>>> = LazyLock::new(Mutex::default);
     let mut known = lock(&KNOWN);
@@ -169,7 +173,8 @@ pub struct Run {
 pub fn runs(lang: &str, weight: u16, text: &str) -> Vec<Run> {
     let mut out: Vec<(*const Loaded, Run)> = Vec::new();
     for (at, c) in text.char_indices().filter(|(_, c)| !unseen(*c)) {
-        let Some(l) = letter(lang, weight, c) else { continue };
+        // A sign without a shape still shows that something stood there. A paper that lacks a letter is not made at all.
+        let Some(l) = letter(lang, weight, c).or_else(|| letter(lang, weight, '?')) else { continue };
         if out.last().is_none_or(|(last, _)| !std::ptr::eq(*last, l.from)) {
             out.push((l.from, Run { font: l.from.font.clone(), glyphs: vec![], width: 0.0 }));
         }
@@ -186,8 +191,15 @@ pub fn width(lang: &str, weight: u16, size: f32, text: &str) -> f32 {
     size * text.chars().filter(|c| !unseen(*c)).map(|c| letter(lang, weight, c).map_or_else(|| guess(c), |l| l.wide)).sum::<f32>()
 }
 
-pub fn any() -> bool {
-    !INDEX.is_empty()
+/// Whether a letter or digit of the text is in no font of this computer, as Korean on a Linux without Korean fonts.
+pub fn lacks(lang: &str, weight: u16, text: &str) -> bool {
+    text.chars().any(|c| c.is_alphanumeric() && letter(lang, weight, c).is_none())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Makes this computer one that has only ASCII letters, for the test of what happens there.
+    pub static LATIN_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]
@@ -202,7 +214,7 @@ mod tests {
 
     #[test]
     fn every_letter_of_a_text_is_drawn_once() {
-        if !any() {
+        if lacks("en", 400, "Total 1,234 é ñ ã") {
             return;
         }
         let text = "Total 1,234 é ñ ã";

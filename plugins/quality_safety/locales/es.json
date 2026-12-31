@@ -288,7 +288,8 @@
     "used": "No se puede eliminar porque todavía se usa.",
     "many": "Has superado el máximo que se puede añadir de una vez.",
     "number": "Escribe un número.",
-    "export": "No se ha podido crear el archivo. Inténtalo de nuevo."
+    "export": "No se ha podido crear el archivo. Inténtalo de nuevo.",
+    "export_font": "No se ha creado el PDF porque este ordenador no tiene una fuente para algunas letras. Instala una y vuelve a intentarlo. Los informes de inspección también se pueden guardar en Word."
   },
   "did": {
     "made": "Creado",

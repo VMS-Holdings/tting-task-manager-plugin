@@ -243,24 +243,40 @@ fn a_drawing_signs_one_record_once() {
 
 // ---------- files ----------
 
+/// The PDF of every record. Where this computer has no Korean letters each one has to be refused, never made with words missing.
+#[track_caller]
+fn papers(app: &App, readable: bool) {
+    let papers = ["inspection", "meeting", "job", "permit"].map(|kind| (kind, kind)).into_iter().chain([("tag", "permit")]);
+    for (what, kind) in papers {
+        for r in rows(app, kind) {
+            let made = app.call("export", &json!({ "what": what, "id": r["id"], "as": "pdf" }));
+            if !readable {
+                assert_eq!(made.unwrap_err().1, "error.export_font", "{what}");
+                continue;
+            }
+            let bytes = std::fs::read(app.env().data.join(made.unwrap()["file"].as_str().unwrap())).unwrap();
+            // The letters can be searched, and read again from the file.
+            let plain = |x: &str| x.chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+            assert!(plain(&crate::sheet::pdf_text(&bytes).unwrap()).contains(&plain(r["title"].as_str().unwrap())), "{what}: {}", r["title"]);
+        }
+    }
+}
+
+#[test]
+fn a_paper_is_refused_where_its_letters_have_no_font() {
+    let app = open();
+    call(&app, "sample.load", json!({}));
+    crate::fonts::LATIN_ONLY.set(true);
+    papers(&app, false);
+}
+
 #[test]
 fn every_paper_and_every_list_becomes_a_file() {
     let app = open();
     call(&app, "sample.load", json!({}));
     let bytes = |out: &Value| std::fs::read(app.env().data.join(out["file"].as_str().unwrap())).unwrap();
-    for kind in ["inspection", "meeting", "job", "permit"] {
-        for r in rows(&app, kind) {
-            let pdf = call(&app, "export", json!({ "what": kind, "id": r["id"], "as": "pdf" }));
-            let bytes = bytes(&pdf);
-            assert!(bytes.starts_with(b"%PDF"), "{pdf}");
-            // The letters can be searched, and read again from the file.
-            let plain = |x: &str| x.chars().filter(|c| c.is_alphanumeric()).collect::<String>();
-            assert!(plain(&crate::sheet::pdf_text(&bytes).unwrap()).contains(&plain(r["title"].as_str().unwrap())), "{pdf}");
-        }
-    }
-    for r in rows(&app, "permit") {
-        assert!(bytes(&call(&app, "export", json!({ "what": "tag", "id": r["id"], "as": "pdf" }))).starts_with(b"%PDF"));
-    }
+    // The computers that build for Linux have no Korean fonts.
+    papers(&app, ![400, 600, 700].iter().any(|w| crate::fonts::lacks("ko", *w, "공정 품질 점검")));
     let done = titled(&app, "inspection", "가공동");
     let docx = bytes(&call(&app, "export", json!({ "what": "inspection", "id": done["id"], "as": "docx" })));
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
@@ -458,8 +474,16 @@ fn an_assistant_reads_and_saves_files() {
     let over = tool(&app, "overview", json!({}));
     assert_eq!((over["todo"].as_array().unwrap().len(), over["people"].as_array().unwrap().len()), (6, 7));
     let permit = titled(&app, "permit", "내부 청소");
-    let out = app.tool("quality_safety_export", &json!({ "what": "tag", "id": permit["id"], "as": "pdf" }), None, false).unwrap();
-    assert!(app.env().data.join(out["files"][0].as_str().unwrap()).is_file());
+    // A Word file comes out on every computer; the tag needs the letters of its language.
+    let report = json!({ "what": "inspection", "id": titled(&app, "inspection", "가공동")["id"], "as": "docx" });
+    let tag = json!({ "what": "tag", "id": permit["id"], "as": "pdf" });
+    let has_letters = !crate::fonts::lacks("ko", 600, "폐수조 내부 청소");
+    for (args, made) in [(report, true), (tag, has_letters)] {
+        match app.tool("quality_safety_export", &args, None, false) {
+            Ok(out) => assert!(made && app.env().data.join(out["files"][0].as_str().unwrap()).is_file(), "{args}"),
+            Err(e) => assert!(!made && e.1.contains("no font"), "{args}: {}", e.1),
+        }
+    }
     assert_eq!(tool(&app, "find", json!({ "kind": "packs" }))["rows"].as_array().unwrap().len(), 4);
     assert_eq!(tool(&app, "find", json!({ "kind": "staff" }))["rows"], json!([]));
     assert!(tool(&app, "get", json!({ "kind": "ready", "key": "five" }))["form"].is_object());

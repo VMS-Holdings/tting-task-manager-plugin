@@ -288,7 +288,8 @@
     "used": "This is still in use and can’t be deleted.",
     "many": "That’s more than you can add at once.",
     "number": "Enter a number.",
-    "export": "Couldn’t create the file. Please try again."
+    "export": "Couldn’t create the file. Please try again.",
+    "export_font": "The PDF wasn’t made because this computer has no font for some of the letters. Install one and try again. Inspection reports can also be saved as Word."
   },
   "did": {
     "made": "Created",

@@ -288,7 +288,8 @@
     "used": "Suppression impossible, cet élément est encore utilisé.",
     "many": "Vous dépassez le nombre maximal d’ajouts en une fois.",
     "number": "Saisissez un nombre.",
-    "export": "Impossible de créer le fichier. Réessayez."
+    "export": "Impossible de créer le fichier. Réessayez.",
+    "export_font": "Le PDF n’a pas été créé, car cet ordinateur n’a pas de police pour certaines lettres. Installez-en une et réessayez. Les rapports d’inspection peuvent aussi être enregistrés en Word."
   },
   "did": {
     "made": "Création",

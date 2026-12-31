@@ -288,7 +288,8 @@
     "used": "Não é possível excluir porque ainda está em uso.",
     "many": "Você passou do limite que pode ser adicionado de uma vez.",
     "number": "Digite um número.",
-    "export": "Não foi possível criar o arquivo. Tente de novo."
+    "export": "Não foi possível criar o arquivo. Tente de novo.",
+    "export_font": "O PDF não foi criado porque este computador não tem fonte para algumas letras. Instale uma e tente de novo. Os relatórios de inspeção também podem ser salvos em Word."
   },
   "did": {
     "made": "Criado",

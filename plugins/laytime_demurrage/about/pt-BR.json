@@ -1,0 +1,84 @@
+{
+  "short": {
+    "title": "Calcule a demurrage direto do registro do porto"
+  },
+  "screens": {
+    "time": {
+      "title": "Veja a linha em que a demurrage começa",
+      "body": "Mesmo somando dois portos, a planilha é uma só. Mude um percentual e os horários e o valor se atualizam."
+    },
+    "check": {
+      "title": "Confira as linhas antes de incluir",
+      "body": "Você as vê ao lado do original. As que não estão nele ou têm data duvidosa ficam desmarcadas."
+    },
+    "paper": {
+      "title": "O demonstrativo para a outra parte",
+      "body": "Salve em PDF condições, horários, planilha e valor. Feito sem IA."
+    }
+  },
+  "good": {
+    "running": {
+      "title": "Quando o navio ainda está no porto",
+      "body": "Veja quando a demurrage começa se não houver mais paradas além das já lançadas."
+    },
+    "cuts": {
+      "title": "Para analisar só as deduções",
+      "body": "Junta o que saiu por chuva, avarias e folgas como ‘Total − deduzido = usado’."
+    },
+    "estimate": {
+      "title": "Para estimar antes de fechar contrato",
+      "body": "Informe a prancha real e os feriados para ver os dias economizados ou excedidos e o valor."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Cole o texto em ‘Incluir registro’",
+      "body": "O texto e os arquivos vão para um modelo de IA. Fotos e PDFs são lidos pelo Claude instalado e conectado neste computador."
+    },
+    "check": {
+      "title": "Clique em ‘Ler’ e confira as linhas",
+      "body": "Se a IA não responder, o texto é lido por regras fixas. Os horários também podem ser digitados."
+    },
+    "sum": {
+      "title": "Confira a planilha e o valor",
+      "body": "Com prancha, condição e taxa informadas, tempos e valor são calculados sem IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": {
+        "title": "Registro do porto",
+        "body": "Texto colado; arquivos de texto, PDF ou foto; ou digitado"
+      },
+      "terms": {
+        "title": "Contrato",
+        "body": "Prancha, condição de laytime e taxas"
+      },
+      "holidays": {
+        "title": "Feriados",
+        "body": "Ao carregar, só o código do país e o ano vão para o serviço de feriados (date.nager.at)"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Separar horários e motivos de parada"
+      },
+      "count": {
+        "title": "Calcular laytime e valor"
+      },
+      "suggest": {
+        "title": "Sugerir condições e percentuais pela cláusula"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Demonstrativo em PDF",
+        "body": "Os dados ficam neste computador. Textos e arquivos lidos pela IA vão para um modelo de IA"
+      },
+      "share": {
+        "title": "Valor do acerto",
+        "body": "Se outro plugin pedir, informa navio, contraparte e valor"
+      }
+    }
+  }
+}

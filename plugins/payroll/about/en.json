@@ -1,4 +1,5 @@
 {
+  "short": { "title": "A payroll that shows how each amount was worked out" },
   "screens": {
     "basis": {
       "title": "Click an amount to see how it was made",

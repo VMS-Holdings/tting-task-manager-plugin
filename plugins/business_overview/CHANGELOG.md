@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- When you change the language of the app, the buttons above the receivables and stock lists change with it right away.
+
 ## 0.1.2
 
 - When the Inventory plugin is installed too, the stock of the month is shown here to put in: each product's quantity and its amount at the purchase price. For a past month it is the stock of the last day, not today's.

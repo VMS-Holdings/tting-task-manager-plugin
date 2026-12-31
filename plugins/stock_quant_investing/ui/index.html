@@ -169,6 +169,7 @@
   </section>
 </main>
 <script src="desk.js"></script>
+<script src="place.js"></script>
 <script>
   const SIGNALS = ['technical', 'fundamental', 'quant', 'flows', 'news', 'rs']
   const UV_INSTALL = 'https://docs.astral.sh/uv/getting-started/installation/'
@@ -181,6 +182,7 @@
   let report = null
   let filter = 'all'
   let selected = null
+  let first = null // the stock that opens by itself
   let stock = null
   let paper = null
   let openModel = null
@@ -232,7 +234,7 @@
   function call(method, args = {}) {
     return new Promise((resolve, reject) => {
       waiting.set(++seq, { resolve, reject })
-      parent.postMessage({ kind: 'call', seq, method, args }, '*')
+      post({ kind: 'call', seq, method, args })
     })
   }
 
@@ -281,7 +283,7 @@
   }
 
   function open(url) {
-    if (/^https?:\/\//.test(url)) parent.postMessage({ kind: 'open', url }, '*')
+    if (/^https?:\/\//.test(url)) post({ kind: 'open', url })
   }
 
   function renderStatic() {
@@ -343,6 +345,7 @@
   }
 
   function renderTable() {
+    marked()
     const has = !!report && report.market === market
     $('report').hidden = !has
     $('no-report').hidden = has || !status
@@ -422,7 +425,7 @@
     const watching = (status?.watchlist ?? []).some((w) => w.ticker === s.ticker)
     const te = s.technical ?? {}, f = s.fundamental ?? {}, fl = s.flows ?? {}, rs = s.rs ?? {}
     const closes = s.closes ?? []
-    const section = (key, ...body) => [el('h3', {}, t('signal.' + key), sigEl(s.signals?.[key])), ...body]
+    const section = (key, ...body) => [el('h3', {}, t('signal.' + key), sigEl(s.signals?.[key])), ...body.filter(Boolean)]
     const kr = stock.meta?.market === 'kr'
     const quantModels = Object.entries(s.quant?.models ?? {})
     box.replaceChildren(
@@ -558,8 +561,9 @@
     if (selected && !report?.items?.some((r) => r.ticker === selected)) { selected = null; stock = null }
     if (!selected && report?.items?.length) {
       const top = [...report.items].sort((a, b) => b.composite - a.composite)[0]
-      await select(top.ticker)
-    }
+      first = top.ticker
+      await select(first)
+    } else if (selected && !stock) await select(selected)
     renderTable()
     renderDetail()
   }
@@ -576,6 +580,30 @@
     wasRunning = isRunning
   }
 
+  /** `report/us/AAPL`, `investors/1067983`: the tab, and what is open in it. What opens by itself belongs to the place above it. */
+  const placeOf = () => (desk.place() ?? ['report', market, selected !== first && selected]).filter(Boolean).join('/')
+  /** Over 0 while the app leads somewhere: what is passed on the way there is no place. */
+  let leading = 0
+  const marked = () => { if (!leading) markPlace(placeOf()) }
+  onPlace(async (at) => {
+    const [tab, ...inside] = at.split('/')
+    const [m, ticker] = inside, reports = !tab || tab === 'report'
+    leading++
+    try {
+      if (reports) {
+        if (m !== market) date = ''
+        market = m ?? null
+        selected = ticker ?? null
+        first = stock = null
+      }
+      await desk.lead(tab, ...inside)
+      if (reports && status) { renderStatus(); await loadReport() }
+    } finally {
+      leading--
+      marked()
+    }
+  })
+
   window.addEventListener('message', async (e) => {
     const m = e.data || {}
     if (m.kind === 'init') {
@@ -589,12 +617,20 @@
         style.textContent = m.tokens_css
         document.head.prepend(style)
       }
-      renderStatic()
-      await refresh()
-      document.querySelector('main').hidden = false
-      await loadReport()
+      leading++
+      try {
+        placeFrom(m)
+        renderStatic()
+        await refresh()
+        document.querySelector('main').hidden = false
+        await loadReport()
+      } finally {
+        leading--
+        marked()
+      }
       loadPaper()
     }
+    if (m.kind === 'route') placeFrom(m)
     if (m.kind === 'result' && waiting.has(m.seq)) {
       const w = waiting.get(m.seq)
       waiting.delete(m.seq)
@@ -637,7 +673,7 @@
   })
   setInterval(() => { if (running()) refresh() }, 2000)
 
-  parent.postMessage({ kind: 'ready' }, '*')
+  post({ kind: 'ready' })
 </script>
 </body>
 </html>

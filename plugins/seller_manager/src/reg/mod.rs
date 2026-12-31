@@ -3,6 +3,7 @@ pub mod category;
 pub mod coupang;
 pub mod list;
 pub mod naver;
+pub mod sale;
 pub mod send;
 pub mod supplier;
 
@@ -28,6 +29,7 @@ pub struct Choice {
     /// The same at Coupang, when its price was worked out for each option.
     pub cextra: Option<i64>,
     pub stock: i64,
+    pub barcode: String,
 }
 
 impl Choice {
@@ -68,6 +70,9 @@ pub struct Body {
     /// Coupang's price; 0 is the same one.
     pub cprice: i64,
     pub stock: i64,
+    pub barcode: String,
+    /// `None`: not answered, so taxed when new and as the store has it after that.
+    pub tax_free: Option<bool>,
     pub origin: String,
     pub maker: String,
     pub option_name: String,
@@ -163,13 +168,25 @@ pub struct Numbers {
     pub tags: Vec<String>,
     #[serde(default, rename = "#by", skip_serializing_if = "Vec::is_empty")]
     pub by: Vec<String>,
+    #[serde(default, rename = "#tax", skip_serializing_if = "Option::is_none")]
+    pub tax: Option<bool>,
+    #[serde(default, rename = "#remote", skip_serializing_if = "Option::is_none")]
+    pub remote: Option<bool>,
+    #[serde(default, rename = "#barcodes", skip_serializing_if = "BTreeMap::is_empty")]
+    barcodes: BTreeMap<String, String>,
 }
 
 impl Numbers {
     pub fn of(p: &Product, market: &str) -> Numbers {
         let extra = |o: &Choice| if market == "coupang" { o.cextra.unwrap_or(o.extra) } else { o.extra };
         let options = p.body.options.iter().map(|o| (o.full(), (extra(o), o.stock)));
-        Numbers { of: options.chain([(String::new(), (p.price_at(market), p.body.stock))]).collect(), tags: p.body.words(), by: p.body.by() }
+        let mut barcodes: BTreeMap<String, String> = p.body.options.iter().map(|o| (o.full(), o.barcode.trim().to_string())).chain([(String::new(), p.body.barcode.trim().to_string())]).collect();
+        barcodes.retain(|_, code| !code.is_empty());
+        Numbers { of: options.chain([(String::new(), (p.price_at(market), p.body.stock))]).collect(), tags: p.body.words(), by: p.body.by(), tax: p.body.tax_free, remote: None, barcodes }
+    }
+
+    pub fn barcode(&self, option: &str) -> &str {
+        self.barcodes.get(option).map_or("", String::as_str)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -217,12 +234,30 @@ pub struct Seller {
     pub back_fee: Option<i64>,
     /// Days until an order leaves, as Coupang promises its buyers.
     pub ship_days: Option<i64>,
+    pub remote: Option<bool>,
     pub wing_ids: BTreeMap<String, String>,
     /// Chosen place at the marketplace, by `<store>.ship` and `<store>.back`.
     pub places: BTreeMap<String, String>,
     /// Marketplace fees in percent, used until an order says its own.
     pub fee_naver: Option<f64>,
     pub fee_coupang: Option<f64>,
+    /// Where photos go up for a store that takes only addresses: `ftp`, `paste`, `naver`, or empty when nobody chose yet.
+    pub photo_place: String,
+    pub photo_host: Option<PhotoHost>,
+}
+
+/// The seller's own web hosting. Its password is with the app.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PhotoHost {
+    pub name: String,
+    pub ftp: String,
+    pub user: String,
+    pub dir: String,
+    /// What comes before a photo's own name in its address.
+    pub web: String,
+    /// The seller agreed to a connection that is not encrypted.
+    pub plain: bool,
 }
 
 impl Seller {
@@ -247,9 +282,22 @@ impl Seller {
     }
 }
 
+/// Only the answers that came along change: another window may have written the others.
 pub fn save_seller(app: &App, args: &Value) -> Rpc {
-    let seller: Seller = serde_json::from_value(args["seller"].clone()).map_err(|_| user("error.failed"))?;
-    db::put_setting(&app.db()?, "seller", &json!(seller).to_string())?;
+    let mut c = app.db()?;
+    let tx = c.transaction()?;
+    let mut now = json!(Seller::load(&tx)?);
+    // The hosting is only kept once a photo opened there.
+    for (k, v) in args["seller"].as_object().into_iter().flatten().filter(|(k, _)| *k != "photo_host") {
+        match v.as_object() {
+            Some(_) if !now[k].is_object() => return Err(user("error.failed")),
+            Some(of) => of.iter().for_each(|(one, v)| now[k][one] = v.clone()),
+            None => now[k] = v.clone(),
+        }
+    }
+    let seller: Seller = serde_json::from_value(now).map_err(|_| user("error.failed"))?;
+    db::put_setting(&tx, "seller", &json!(seller).to_string())?;
+    tx.commit()?;
     Ok(Value::Null)
 }
 
@@ -258,7 +306,7 @@ fn listings(c: &Connection, product: i64) -> Out<Vec<Value>> {
     Ok(db::all(c, sql, [product], |r| {
         Ok(json!({
             "store": r.get::<_, i64>("store_id")?, "market": r.get::<_, String>("market")?, "state": r.get::<_, String>("state")?,
-            "shop_no": r.get::<_, String>("shop_no")?, "words": r.get::<_, String>("words")?, "sent_at": r.get::<_, i64>("sent_at")?,
+            "shop_no": r.get::<_, String>("shop_no")?, "there": r.get::<_, String>("there")?, "wish": r.get::<_, String>("wish")?, "rest": r.get::<_, String>("stopped")? != "[]" || r.get::<_, String>("stopped_before")? != "[]", "words": r.get::<_, String>("words")?, "sent_at": r.get::<_, i64>("sent_at")?,
         }))
     })?)
 }
@@ -273,7 +321,7 @@ fn thumb(c: &Connection, photo: Option<&i64>) -> Out<String> {
 pub fn list(app: &App) -> Rpc {
     let c = app.db()?;
     let rows = db::all(&c, "SELECT * FROM products ORDER BY changed_at DESC, id DESC", [], Product::of)?;
-    let products = rows.iter().map(|p| Ok(json!({ "id": p.id, "name": p.name, "price": p.body.price, "changed_at": p.changed_at, "thumb": thumb(&c, p.body.photos.first())?, "listings": listings(&c, p.id)? })));
+    let products = rows.iter().map(|p| Ok(json!({ "id": p.id, "name": p.name, "price": p.body.price, "cprice": p.body.cprice, "changed_at": p.changed_at, "thumb": thumb(&c, p.body.photos.first())?, "listings": listings(&c, p.id)? })));
     Ok(json!({ "products": products.collect::<Out<Vec<_>>>()?, "seller": Seller::load(&c)? }))
 }
 
@@ -309,6 +357,17 @@ pub fn save(app: &App, args: &Value) -> Rpc {
     let listed = &args["listed"];
     let known: Option<i64> = db::one(&tx, "SELECT product_id FROM listings WHERE store_id = ?1 AND market_no = ?2 AND market_no <> ''", params![n(listed, "store"), s(listed, "market_no")], |r| r.get(0))?;
     if let (0, Some(id)) = (n(args, "id"), known) {
+        // An older version did not read the tax.
+        let mut p = one(&tx, id)?;
+        if p.body.tax_free.is_none() && body.tax_free.is_some() {
+            p.body.tax_free = body.tax_free;
+            tx.execute("UPDATE products SET body = ?2 WHERE id = ?1", params![id, json!(p.body).to_string()])?;
+            if let Some(mut l) = send::listing(&tx, id, n(listed, "store"))? {
+                l.sent.tax = body.tax_free;
+                tx.execute("UPDATE listings SET sent = ?3 WHERE product_id = ?1 AND store_id = ?2", params![id, l.store, json!(l.sent).to_string()])?;
+            }
+            tx.commit()?;
+        }
         return Ok(json!({ "id": id, "known": true }));
     }
     let id = match n(args, "id") {
@@ -326,8 +385,8 @@ pub fn save(app: &App, args: &Value) -> Rpc {
     if listed.is_object() {
         let p = Product { id, name, body, made_at: now, changed_at: now };
         tx.execute(
-            "INSERT INTO listings (product_id, store_id, state, market_no, shop_no, sent_at, sent) VALUES (?1, ?2, 'ok', ?3, ?4, ?5, ?6) ON CONFLICT DO NOTHING",
-            params![id, n(listed, "store"), s(listed, "market_no"), s(listed, "shop_no"), now, json!(Numbers::of(&p, "naver")).to_string()],
+            "INSERT INTO listings (product_id, store_id, state, market_no, shop_no, sent_at, sent, there) VALUES (?1, ?2, 'ok', ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING",
+            params![id, n(listed, "store"), s(listed, "market_no"), s(listed, "shop_no"), now, json!(Numbers::of(&p, "naver")).to_string(), s(listed, "there")],
         )?;
     }
     tx.commit()?;

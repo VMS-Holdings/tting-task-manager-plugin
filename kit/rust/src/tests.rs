@@ -1,4 +1,4 @@
-use crate::app::{App, Plugin};
+use crate::app::{App, Plugin, Table};
 use crate::mcp::Server;
 use crate::rpc::{NOT_FOUND, Out, Rpc};
 use crate::tools::{Act, Asked, Edit, Plan, Tool, done};
@@ -14,11 +14,15 @@ const ACTS: &[Act] = &[
 ];
 const EDIT: Edit = Edit { name: "t_edit", does: "Changes rows.", props: || json!({ "n": { "type": "integer" } }), acts: ACTS };
 
+const DATA: &[Table] = &[Table { name: "rows", reads: &["t_rows"], changes: &["t_edit"], why: "" }];
+
 struct Small {
     methods: &'static [&'static str],
     migrations: &'static [&'static str],
+    data: &'static [Table],
+    gives: &'static [&'static str],
 }
-const GOOD: Small = Small { methods: &["state", "add", "clear", "send", "rev"], migrations: SQL };
+const GOOD: Small = Small { methods: &["state", "add", "clear", "send", "rev"], migrations: SQL, data: DATA, gives: &["t_rows"] };
 
 fn rows(c: &rusqlite::Connection) -> Out<i64> {
     Ok(db::count(c, "SELECT count(*) FROM rows", [])?)
@@ -66,6 +70,12 @@ impl Plugin for Small {
     fn also_asks(&self) -> &'static [&'static str] {
         &["send"]
     }
+    fn data(&self) -> &'static [Table] {
+        self.data
+    }
+    fn gives(&self) -> &'static [&'static str] {
+        self.gives
+    }
 }
 
 fn small(plugin: Small) -> Arc<App> {
@@ -81,11 +91,32 @@ fn answers_activate_with_the_whole_contract() {
     assert_eq!(c["left_out"]["rev"], "The screen's own check.");
     assert_eq!(c["tools"][0]["covers"], json!(["state"]));
     assert_eq!((&c["tools"][1]["covers"], &c["tools"][1]["ask"]), (&json!(["add", "clear"]), &json!(["clear"])));
+    assert_eq!(c["data"]["rows"], json!({ "reads": ["t_rows"], "changes": ["t_edit"], "why": "" }));
+    assert!(!c["data"]["settings"]["why"].as_str().unwrap().is_empty(), "the kit's own table has its reason");
+}
+
+#[test]
+fn gives_another_plugin_a_tool() {
+    let app = small(GOOD);
+    assert_eq!(app.contract()["methods"], json!(["state", "add", "clear", "send", "rev", "t_rows"]));
+    assert_eq!(app.handle("call", &json!({ "method": "t_rows", "args": {} })).unwrap(), json!({ "summary": "Counted.", "result": { "rows": 0 } }));
+    let said = small(Small { gives: &["t_edit"], ..GOOD }).problems().join("\n");
+    assert!(said.contains("`t_edit` is not a tool that only reads"), "{said}");
+}
+
+#[test]
+fn finds_data_no_tool_reaches() {
+    let said = |data| small(Small { data, ..GOOD }).problems().join("\n");
+    assert_eq!(said(&[]), "", "a plugin of the first contract declares none");
+    assert!(said(&[Table { name: "gone", reads: &["t_rows"], changes: &["t_edit"], why: "" }]).contains("does not name the table `rows`"));
+    assert!(said(&[Table { name: "rows", reads: &["t_rows"], changes: &[], why: "" }]).contains("no tool changes `rows`"));
+    assert_eq!(said(&[Table { name: "rows", reads: &["t_rows"], changes: &[], why: "Filled by the plugin itself." }]), "");
+    assert!(said(&[Table { name: "rows", reads: &["t_edit"], changes: &["t_edit"], why: "" }]).contains("`t_edit` is not a tool that reads"));
 }
 
 #[test]
 fn finds_what_is_not_declared() {
-    let app = small(Small { methods: &["state", "add", "clear", "send", "export"], migrations: &["CREATE TABLE rows (n INTEGER) STRICT;"] });
+    let app = small(Small { methods: &["state", "add", "clear", "send", "export"], migrations: &["CREATE TABLE rows (n INTEGER) STRICT;"], ..GOOD });
     let said = app.problems().join("\n");
     assert!(said.contains("no tool covers `export`"), "{said}");
     assert!(said.contains("`rev` is not in methods()"), "{said}");

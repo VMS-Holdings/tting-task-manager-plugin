@@ -1,0 +1,94 @@
+{
+  "short": { "title": "Naver 和 Coupang 赚了多少，一看就懂" },
+  "screens": {
+    "orders": {
+      "title": "订单",
+      "body": "Naver 和 Coupang 的订单汇总在一个列表里，要采购的订单也在这里挑选。"
+    },
+    "products": {
+      "title": "商品上架",
+      "body": "每件商品在哪些店铺上架、是否还在审核，一目了然。"
+    },
+    "page": {
+      "title": "详情页",
+      "body": "放入照片，这台电脑上的 Claude 会连文案一起写好。修改后可存为图片，也可放进商品。"
+    },
+    "profit": {
+      "title": "损益",
+      "body": "从一个月的销售额里，依次减去手续费、货款、运费和广告费。"
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "上架前就知道能赚多少",
+      "body": "填入供货商的商品网址，就会按汇率和运费算出成本，并告诉你在 Naver 和 Coupang 各剩多少。"
+    },
+    "items": {
+      "title": "找出越卖越亏的商品",
+      "body": "算出每件商品卖一件剩多少钱，亏本的用红色显示。"
+    },
+    "move": {
+      "title": "把 Naver 商品搬到 Coupang",
+      "body": "选好商品，定下加价比例就行。Naver 上的商品保持不变。"
+    }
+  },
+  "steps": {
+    "connect": {
+      "title": "连接店铺",
+      "body": "填入从 Naver Commerce API 中心或 Coupang WING 拿到的密钥。密钥只保存在这台电脑上。"
+    },
+    "list": {
+      "title": "填一次，两个平台都上架",
+      "body": "同一份内容会按各平台的格式上架。Coupang 审核通过后开始销售。"
+    },
+    "orders": {
+      "title": "按供货商拆成采购单",
+      "body": "复制成文字或存为 Excel，发给供货商。拿到运单号后，一次发送给平台。"
+    },
+    "profit": {
+      "title": "看看剩下多少钱",
+      "body": "填好成本和广告费，就能看到扣掉手续费后真正剩下的钱。"
+    }
+  },
+  "flow": {
+    "from": {
+      "orders": {
+        "title": "店铺订单",
+        "body": "Naver、Coupang"
+      },
+      "goods": {
+        "title": "供货商的商品",
+        "body": "商品网址、照片"
+      },
+      "ads": {
+        "title": "广告费",
+        "body": "Coupang 广告报告、Naver 每日广告费"
+      }
+    },
+    "work": {
+      "cost": {
+        "title": "计算成本和剩余金额"
+      },
+      "slips": {
+        "title": "按供货商拆成采购单"
+      },
+      "page": {
+        "title": "撰写详情页文案"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Naver 和 Coupang",
+        "body": "商品、运单号"
+      },
+      "supplier": {
+        "title": "供货商",
+        "body": "采购单"
+      },
+      "money": {
+        "title": "每月损益",
+        "body": "按店铺、按商品"
+      }
+    }
+  }
+}

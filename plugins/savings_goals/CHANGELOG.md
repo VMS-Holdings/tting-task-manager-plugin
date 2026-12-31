@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - When the Household budget plugin is installed too, what was left last month is suggested as what you can save a month. It is saved only when you press the button. Without that plugin nothing changes.

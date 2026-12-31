@@ -1,0 +1,19 @@
+{
+  "short": { "title": "Leia os números e desvie das minas" },
+  "screens": {
+    "board": {
+      "title": "O tabuleiro",
+      "body": "O número diz quantas minas tocam a casa. As minas restantes e o tempo ficam acima; seu melhor tempo, abaixo."
+    },
+    "skins": {
+      "title": "Quatro visuais",
+      "body": "Mar, céu noturno, gelatina e clássico, cada um em claro e em escuro. Escolha um nas configurações: a partida continua como estava."
+    }
+  },
+  "steps": {
+    "board": {
+      "title": "Clique em qualquer casa",
+      "body": "A primeira nunca é uma mina. Onde achar que há uma, coloque uma bandeira com o botão direito ou a tecla F."
+    }
+  }
+}

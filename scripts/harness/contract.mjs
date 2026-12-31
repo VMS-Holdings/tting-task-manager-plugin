@@ -1,11 +1,14 @@
 // What only a running plugin shows: the answers of its process to the app, against HARNESS.md, "The contract".
-import { readFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { walk } from '../lib.mjs'
-import { mcpTools } from './proc.mjs'
+import { mcpTools, quickest, startPlugin, tablesOf } from './proc.mjs'
 import { calledMethods } from './source.mjs'
 
 const MAX_TOOLS = 100
+/** Every plugin starts with the app. What takes longer is done after the answer. */
+export const SLOW_START_MS = 3000
 /** A method named like this usually cannot be taken back, or leaves the computer. */
 const RISKY = /(^|[._])(delete|remove|send|approve|publish|post|pay|submit|purge|clear|reset|wipe|erase)([._]|$)/
 const LOADS_SAMPLE = /^(sample|samples|demo)[._](load|fill|add|start|on|put)$|^(load|fill|add)[._](sample|samples|demo)$/
@@ -27,6 +30,36 @@ export function screenCalls(dir) {
     for (const p of parts) for (const m of calledMethods(p)) out.add(m)
   }
   return [...out]
+}
+
+/**
+ * Every table the plugin made against `data` of the answer: { "<table>": { reads: [tools], changes: [tools], why? } }.
+ * `tables` is null when nobody could look into the storage.
+ */
+export function dataFindings(answer, manifest, tables) {
+  const out = []
+  const add = (rule, text) => out.push({ rule, text })
+  const tools = new Map((Array.isArray(answer?.tools) ? answer.tools : []).map((t) => [t?.name, t?.annotations?.readOnlyHint === true]))
+  const data = answer?.data && typeof answer.data === 'object' ? answer.data : {}
+  for (const table of tables ?? []) if (!data[table]) add('unreached', `the table "${table}" is not in \`data\`: nobody can tell how the assistant reads and changes it`)
+  for (const [table, d] of Object.entries(data)) {
+    if (tables && !tables.includes(table)) { add('unreached', `\`data\` names "${table}", which is no table of the storage`); continue }
+    const why = typeof d?.why === 'string' && d.why.trim()
+    for (const [kind, reads] of [['reads', true], ['changes', false]]) {
+      const named = Array.isArray(d?.[kind]) ? d[kind] : []
+      if (!named.length && !why) add('unreached', `no tool ${kind} "${table}", and \`why\` gives no reason`)
+      for (const t of named) {
+        if (!tools.has(t)) add('unreached', `"${table}": there is no tool "${t}"`)
+        else if (tools.get(t) !== reads) add('unreached', `"${table}": the tool "${t}" ${reads ? 'can change things, and is named under `reads`' : 'only reads, and is named under `changes`'}`)
+      }
+    }
+  }
+  for (const { method } of manifest.provides ?? []) {
+    if (!tools.has(method)) add('not_a_tool', `provides "${method}", which is no tool of the plugin`)
+    else if (!tools.get(method)) add('not_a_tool', `provides "${method}", which can change things`)
+    else if (!(answer.methods ?? []).includes(method)) add('not_a_tool', `provides "${method}", and \`methods\` does not name it: the app refuses the call`)
+  }
+  return out
 }
 
 /** Judges the answer to `activate`. */
@@ -68,17 +101,37 @@ export function answerFindings(answer, manifest, called = []) {
 
 const fails = (promise) => promise.then(() => false, (e) => (/no answer|process/.test(e.message) ? e.message : true))
 
-/** Starts, asks and stops. `look(filled, changes)` opens the screen, once with an empty storage and once with the sample, when there is a browser. */
-export async function processFindings(p, look) {
+/** The same plugin once more, beside the one that runs, on a copy of its storage: how long its `activate` takes. */
+async function startAgain({ dir, data }) {
+  const at = mkdtempSync(join(tmpdir(), 'harness-start-'))
+  cpSync(data, at, { recursive: true })
+  const p = await startPlugin(dir, at)
+  try {
+    const from = performance.now()
+    await p.activate()
+    return performance.now() - from
+  } finally {
+    p.kill()
+    await p.exit
+    rmSync(at, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}
+
+/** Starts, asks and stops. `look(tabs, changes, title)` opens the screen, once with an empty storage and once with the sample, when there is a browser. `filled`: the storage has data already. */
+export async function processFindings(p, look, filled = false) {
   const out = []
   const add = (rule, text) => out.push({ rule, text })
   let answer
+  const from = performance.now()
   try { answer = await p.activate() } catch (e) {
     add('no_start', `activate: ${e.message}${p.stderr ? `\n${p.stderr.trim().split('\n').slice(-3).join('\n')}` : ''}`)
     p.kill()
     return { findings: out, answer: null }
   }
+  const start = await quickest(performance.now() - from, SLOW_START_MS, () => startAgain(p).catch(() => Infinity))
+  if (start > SLOW_START_MS) add('slow_start', `activate takes ${(start / 1000).toFixed(1)} s`)
   out.push(...answerFindings(answer, p.manifest, screenCalls(p.dir)))
+  out.push(...dataFindings(answer, p.manifest, await tablesOf(p)))
   if (p.manifest.mcp) {
     try {
       const tools = await mcpTools(p)
@@ -99,12 +152,12 @@ export async function processFindings(p, look) {
     if (r !== true) add('takes_unknown', `${what}: ${r || 'answered as if it had worked'}`)
   }
   const seen = []
-  const sample = (answer.methods ?? []).find((m) => LOADS_SAMPLE.test(m))
+  const sample = filled ? null : (answer.methods ?? []).find((m) => LOADS_SAMPLE.test(m))
   const changes = !!p.manifest.harness && (answer.tools ?? []).some((t) => t?.annotations?.readOnlyHint !== true)
-  if (look && sample) seen.push(...await look(false, false))
+  if (look && sample) seen.push(...await look(false, false, 'empty storage'))
   if (sample) { const r = await p.call(sample, {}, 60_000).then(() => null, (e) => e.message); if (r) add('sample_fails', `"${sample}": ${r}`) }
-  if (look) seen.push(...await look(true, changes))
-  out.push(...new Map(seen.map((f) => [`${f.rule} ${f.text}`, f])).values())
+  if (look) seen.push(...await look(true, changes, sample || filled ? 'with data' : 'empty storage'))
+  out.push(...new Map(seen.map((f) => [`${f.rule} ${f.key ?? f.text}`, f])).values())
   // With the sample in, what asks has something to work on.
   for (const t of (answer.tools ?? []).filter((t) => t?.ask)) {
     for (const action of Array.isArray(t.ask) ? t.ask : [null]) {
@@ -120,6 +173,6 @@ export async function processFindings(p, look) {
   const left = await Promise.race([p.exit.then(() => true), new Promise((r) => setTimeout(r, 5000, false))])
   if (!left) { add('stays', 'dispose: the process is still running after 5 s'); p.kill() }
   if (p.noise.length) add('noise', `stdout has text that is not a message of the protocol: ${p.noise[0]}`)
-  return { findings: out, answer }
+  return { findings: out, answer, start }
 }
 

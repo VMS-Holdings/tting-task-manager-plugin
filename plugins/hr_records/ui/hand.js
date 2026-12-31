@@ -5,6 +5,7 @@ async function openHand({ kind = 'change', people = [], date = null, set = {}, p
   const over = U.panel?.kind === 'write' || U.panel?.kind === 'person'
   W.hand = { kind, people: [...people], date: date ?? S.date ?? S.today, set: { ...set }, prefer, now: {}, name: '', info: {}, leave: 'child', until: '', reason: '', title: '', body: '', labels: '', bad: null, only: U.panel?.kind !== 'write' }
   W.hand.was = typedOf(W.hand)
+  W.hand.place = ['hand', kind, people.slice(0, 50).join('.')].filter(Boolean).join('-')
   const first = kind === 'hire' ? '#hand-name' : people.length ? kind === 'change' ? '#hand-org' : '#hand-date' : '#hand-who'
   if (U.panel?.kind === 'write') { paint('panel'); whenDrawn(() => { byId('panel-body').scrollTop = 0; document.querySelector(first)?.focus({ preventScroll: true }) }) }
   else openPanel({ kind: 'write' }, { over, first })

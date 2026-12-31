@@ -21,8 +21,8 @@ async function bringNaver(store, row) {
   const r = await job('reg.naver_item', { store, no: row.no })
   if (!r.ok) throw new Error(whyText(r.trouble, storeOf(store).name).join(' '))
   const photos = await keepUrls(r.images.slice(0, PHOTO_MAX))
-  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
-  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no } })
+  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tax_free: r.tax_free, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
+  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no, there: r.there } })
   return Object.assign(await readProduct(id), { leftOut: r.left_out })
 }
 
@@ -41,9 +41,9 @@ function moveList() {
   return [head(t('move.title'), { back, side: storePick(m.store, working('naver'), (id) => { Object.assign(m, { store: id, rows: [], page: 0, more: false, bad: null, on: new Set() }); moreNaver(m) }, !!m.going) }), h('div', { class: 'body' },
     m.bad && notice('bad', m.bad, null, btn(t('common.retry'), () => moreNaver(m))),
     m.partly && notice('w', t('move.partly'), t('move.partly_note')),
-    m.rows.length > 0 && h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', { class: 'ck' }, checkBox(free.length > 0 && free.slice(0, MOVE_MAX).every((r) => m.on.has(r.no)), (on) => { m.on = new Set(on ? free.slice(0, MOVE_MAX).map((r) => r.no) : []); draw() }, t('move.all'), { 'data-k': 'mv-all', disabled: !!m.going })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('move.naver_price')), h('th', {}, t('market.coupang')))),
+    m.rows.length > 0 && listed(h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', { class: 'ck' }, checkAll(free.length > 0 && free.slice(0, MOVE_MAX).every((r) => m.on.has(r.no)), (on) => { m.on = new Set(on ? free.slice(0, MOVE_MAX).map((r) => r.no) : []); draw() }, t('move.all'), { 'data-k': 'mv-all', disabled: !!m.going })), h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('move.naver_price')), h('th', {}, t('market.coupang')))),
       h('tbody', {}, m.rows.map((r) => h('tr', { class: r.dup ? 'off' : null }, h('td', { class: 'ck' }, checkBox(m.on.has(r.no), (on) => set(r.no, on), r.name, { id: 'mv-' + r.no, disabled: r.dup || !!m.going })), h('td', {}, h('label', { class: 'name', for: 'mv-' + r.no }, thumbSrc(r.image), h('span', {}, r.name))),
-        h('td', { class: 'r num' }, won(r.price), r.off > 0 && h('div', { class: 'sub' }, t('move.off', { price: won(r.off) }))), h('td', {}, r.dup ? mark('ok', t('move.there')) : h('span', { class: 'sub' }, t('reg.st_none'))))))),
+        h('td', { class: 'r num' }, won(r.price), r.off > 0 && h('div', { class: 'sub' }, t('move.off', { price: won(r.off) }))), h('td', {}, r.dup ? mark('ok', t('move.there')) : h('span', { class: 'sub' }, t('reg.st_none')))))))),
     m.busy ? h('p', { class: 'sub going' }, spin(), t('move.reading')) : m.more ? btn(t('common.more'), () => moreNaver(m), 'more-btn') : !m.rows.length && !m.bad && emptyBox(t('move.none'))),
   foot(n > MOVE_MAX ? t('move.max', { n: MOVE_MAX }) : '', bigBtn(m.going ? t('move.bringing', { done: m.going.done, all: n }) : n ? t('move.go_price', { n }) : t('move.choose'), bringChosen, { busy: !!m.going, disabled: !n || n > MOVE_MAX }))]
 }
@@ -67,6 +67,7 @@ async function bringChosen() {
   if (!m.items.length) { toast(m.lost[0]?.[1] ?? t('error.failed'), 'error'); return draw() }
   await knowPhotos(m.items.map((p) => p.body.photos[0])).catch(() => {})
   reprice()
+  closeHost()
   goOn('register.move', 'price')
   const coupang = storeOf(m.to), again = () => { if (MOVE === m && isAt('register.price')) draw() }
   await Promise.all(m.items.map((p) => Promise.all([loadGuesses(p, [coupang]), loadAsks(p, coupang)]).then(again)))
@@ -81,18 +82,18 @@ function reprice() {
     if (prices() !== was) p.touch()
   }
 }
-const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
+const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name, b.tax_free && h('span', { class: 'sub' }, ` ${t('reg.tax_free')}`)))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
 const moveNeeds = () => {
   const store = storeOf(MOVE.to)
   return [...MOVE.items.flatMap((p) => {
     const basics = basicsLeft(p), own = productNeeds(p, [store], p.touch)
     if (basics.length) own.unshift({ key: 'basics', title: t('need.basics'), done: () => false, body: () => [h('p', { class: 'sub' }, basics.join(', ')), btn(t('need.write'), () => p.saving().then(() => edit(p.id), tell))] })
     return own.map((n) => ({ ...n, key: `${p.id}-${n.key}`, note: p.name }))
-  }), ...sellerNeeds([store])]
+  }), ...sellerNeeds([store]), ...(SELLER.photo_place === 'paste' ? MOVE.items.map((p) => addressNeed(p)) : [])]
 }
 function movePrice() {
   const m = MOVE, needs = moveNeeds(), left = leftIn(needs)
-  const live = () => { reprice(); swap('mv-out', priceRows()) }
+  const live = () => { reprice(); swap('mv-out', priceRows()); listed(byId('mv-out').parentNode) }
   const label = (n) => n ? t('reg.left', { n }) : t('move.send', { n: m.items.length })
   const touched = () => { const n = leftIn(needs), send = byId('send'); swap('need-n', n ? t('need.n', { n }) : t('need.all')); if (send) { send.disabled = n > 0; send.replaceChildren(label(n)) } swap('foot-note', n ? '' : t('reg.real')) }
   const unlike = ['extra', 'text', 'stock'].map((k) => [k, m.items.filter((p) => p.leftOut?.includes(k))]).filter((x) => x[1].length)
@@ -100,7 +101,7 @@ function movePrice() {
     m.lost.length > 0 && notice('w', t('move.lost', { n: m.lost.length }), m.lost.map(([name, why]) => `${name}: ${why}`).join(' ')),
     unlike.map(([k, of]) => notice('w', t('move.out_' + k), of.map((p) => p.name).join(', '))),
     h('div', { class: 'rule' }, h('span', {}, t('move.rule_1')), numberBox(m.pct, (v) => { m.pct = v ?? 0; live() }, { unit: 'common.percent', label: t('move.pct'), cls: 'pc', 'data-k': 'mv-pct' }), h('span', {}, t('move.rule_2')), pickBox(m.unit, [1000, 100].map((u) => [u, won(u)]), (v) => { m.unit = Number(v); live() }, { label: t('move.unit'), 'data-k': 'mv-unit' }), h('span', {}, t('move.rule_3'))),
-    h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('market.naver_short')), h('th', { class: 'r' }, t('market.coupang')), h('th', { class: 'r' }, t('move.diff')))), h('tbody', { id: 'mv-out', 'aria-live': 'polite' }, priceRows())),
+    listed(h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('reg.product')), h('th', { class: 'r' }, t('market.naver_short')), h('th', { class: 'r' }, t('market.coupang')), h('th', { class: 'r' }, t('move.diff')))), h('tbody', { id: 'mv-out', 'aria-live': 'polite' }, priceRows()))),
     h('section', { class: 'need slim' }, h('h3', { id: 'need-n', 'aria-live': 'polite' }, left ? t('need.n', { n: left }) : t('need.all')), needs.map((n) => needItem(n, touched)))),
   foot(left ? '' : t('reg.real'), bigBtn(label(left), sendMoved, { id: 'send', disabled: left > 0 }))]
 }
@@ -109,7 +110,7 @@ async function sendMoved() {
   if (m.sending) return
   m.sending = true
   for (const p of m.items) if (!p.body.stores.includes(m.to)) { p.body.stores.push(m.to); p.touch() }
-  try { await flushSeller(); await Promise.all(m.items.map((p) => p.saving())) } catch (e) { m.sending = false; return tell(e) }
+  try { await flushSeller(); await flushAddresses(); await Promise.all(m.items.map((p) => p.saving())) } catch (e) { m.sending = false; return tell(e) }
   m.done = false
   m.items.forEach((p) => Object.assign(p, { res: { state: 'none' }, seen: { name: p.name.trim(), body: structuredClone(p.body) } }))
   go('register', 'moved')

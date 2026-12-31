@@ -43,7 +43,7 @@ pub fn naver_products(app: &App, args: &Value) -> Rpc {
         let c = app.db()?;
         let moved: HashSet<String> = db::all(
             &c,
-            "SELECT a.market_no FROM listings a JOIN listings b ON b.product_id = a.product_id JOIN stores s ON s.id = b.store_id WHERE a.store_id = ?1 AND s.market = 'coupang' AND b.state IN ('ok', 'wait', 'unsure')",
+            "SELECT a.market_no FROM listings a JOIN listings b ON b.product_id = a.product_id JOIN stores s ON s.id = b.store_id WHERE a.store_id = ?1 AND s.market = 'coupang' AND b.state IN ('ok', 'wait', 'unsure') AND b.there <> 'gone'",
             [n(args, "store")],
             |r| r.get(0),
         )?
@@ -150,7 +150,7 @@ pub fn naver_item(app: &App, args: &Value) -> Rpc {
             "ok": true, "name": text(&o["name"]), "price": price_now(o), "stock": stock, "images": images, "html": text(&o["detailContent"]),
             "option_name": if several { "옵션".to_string() } else { groups.first().cloned().unwrap_or_default() }, "option_name2": if two { groups[1].as_str() } else { "" },
             "options": options, "tags": tags, "left_out": left_out, "origin": country,
-            "maker": text(&detail["naverShoppingSearchInfo"]["manufacturerName"]), "category": { "id": text(&o["leafCategoryId"]), "path": "" },
+            "tax_free": detail["taxType"] == "DUTYFREE", "there": super::sale::at_naver(&v), "maker": text(&detail["naverShoppingSearchInfo"]["manufacturerName"]), "category": { "id": text(&o["leafCategoryId"]), "path": "" },
         }))
     })())
 }

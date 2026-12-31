@@ -15,14 +15,14 @@ function pickCurrency(code) {
   redraw()
 }
 const unitFields = (now, hint = null) => h('div', { class: 'unitline' },
-  field(t('first.unit'), inCurrency(now.currency, () => moneyBox(now.unit ?? form.text, (n, text) => { Object.assign(form, { unit: n, text: text.trim() }); if (form.wrong) { form.wrong = null; redraw() } if (S.setup) lockSave() }, { id: 'unit', placeholder: plain(10000 * 10 ** digits()) })), { need: true, hint, error: form.wrong }),
+  field(t('first.unit'), inCurrency(now.currency, () => moneyBox(now.unit ?? form.text, (n, text) => { Object.assign(form, { unit: n, text: text.trim() }); if (form.wrong) { form.wrong = null; redraw() } if (S.setup) lockSave() }, { id: 'unit', placeholder: plain(10000 * 10 ** digits()) })), { need: true, hint, error: form.wrong && t(form.wrong) }),
   field(t('first.currency'), h('select', { id: 'currency', onchange: (e) => pickCurrency(e.target.value) }, CURRENCIES.map((c) => h('option', { value: c, selected: c === now.currency, disabled: S.has_money && DIGITS[c] !== DIGITS[S.setup?.currency ?? c] }, `${c} ${sign(c)}`)))))
 const sign = (c) => new Intl.NumberFormat(lang, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((p) => p.type === 'currency').value
 
-/** `null` when the amount of a share can be used. */
+/** The key of what is wrong, `null` when the amount of a share can be used. */
 function unitWrong(now) {
-  if (now.unit == null || now.unit < 1) return t('bad.unit')
-  return now.unit > 100_000_000 * 10 ** DIGITS[now.currency] ? t('error.unit_range') : null
+  if (now.unit == null || now.unit < 1) return 'bad.unit'
+  return now.unit > 100_000_000 * 10 ** DIGITS[now.currency] ? 'error.unit_range' : null
 }
 
 SCREENS.first = {
@@ -79,8 +79,8 @@ async function saveSetup() {
   let what
   try { what = await call('setup.check', { kind, unit, currency }) } catch (e) { return sayError(e) }
   dialog({
-    title: t('setup.ask_title'),
+    title: () => t('setup.ask_title'),
     body: () => [h('p', {}, t('setup.ask_total', { before: money(what.before), after: inCurrency(currency, () => money(what.after)) })), what.reheld > 0 && h('p', {}, t('setup.ask_reheld', { n: what.reheld }))],
-    save: [t('setup.ask_save'), save],
+    save: ['setup.ask_save', save],
   })
 }

@@ -104,6 +104,24 @@ fn removes_only_what_the_card_showed() {
 }
 
 #[test]
+fn an_assistant_reaches_every_greeting() {
+    let app = open("en");
+    let rows: Vec<Value> = (0..130).map(|n| json!({ "name": format!("P{n}") })).collect();
+    call(&app, "add", json!({ "rows": rows }));
+    let page = |before: Value| app.tool("hello_greetings", &json!({ "before": before }), None, false).unwrap()["result"].clone();
+    let first = page(Value::Null);
+    assert_eq!((first["greetings"].as_array().unwrap().len(), &first["more"]), (100, &json!(true)));
+    let rest = page(first["greetings"][99]["id"].clone());
+    assert_eq!((rest["greetings"].as_array().unwrap().len(), &rest["more"]), (30, &json!(false)));
+    assert!(app.tool("hello_greetings", &json!({ "before": 0 }), None, false).is_err());
+    let id = rest["greetings"][29]["id"].clone();
+    let reword = |ids: Value, text: &str| app.tool("hello_edit", &json!({ "action": "reword", "ids": ids, "text": text }), None, false);
+    assert_eq!(reword(json!([id]), "Good morning, P0!").unwrap()["result"]["was"], "Hello, P0!");
+    assert_eq!(page(first["greetings"][99]["id"].clone())["greetings"][29]["text"], "Good morning, P0!");
+    assert!(reword(json!([id]), " ").is_err() && reword(json!([id, id]), "x").is_err() && reword(json!([0]), "x").is_err());
+}
+
+#[test]
 fn every_part_of_the_screen_is_declared() {
     let app = open("en");
     assert_eq!(app.problems(), Vec::<String>::new());

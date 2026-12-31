@@ -1,4 +1,5 @@
 {
+  "short": { "title": "读过的文章，变成记忆卡片" },
   "screens": {
     "home": {
       "title": "今天要看的卡片",

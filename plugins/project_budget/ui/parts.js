@@ -145,6 +145,7 @@ async function drawSide(first = false) {
   el.querySelector('.body').scrollTop = top
   byId('app').classList.toggle('sided', !mine.over)
   mine.after?.(data)
+  tellPlace()
 }
 function closeSide() {
   const was = sideNow
@@ -152,21 +153,27 @@ function closeSide() {
   put('side-root')
   byId('app').classList.remove('sided')
   was?.closed?.()
+  // Closed on the way to another screen, that screen is told and not this one.
+  queueMicrotask(tellPlace)
 }
 
 // ---------- the window ----------
 const windows = []
-/** `draw(redraw, close)` gives { head, body, foot }. `dirty()` true asks before it closes. `enter()` runs on Enter. */
-function openDialog({ title, draw, dirty = () => false, enter = null, width = 720, closed = null }) {
+/**
+ * `title()` gives its name and `draw(redraw, close)` { head, body, foot }. `dirty()` true asks before it closes. `enter()` runs on Enter.
+ * `again()` says in the new language what was made once and is not drawn by `draw`.
+ */
+function openDialog({ title, draw, dirty = () => false, enter = null, width = 720, closed = null, again = null }) {
   const back = document.activeElement
   const veil = h('div', { class: 'veil', onpointerdown: (e) => { if (e.target === veil) close() } })
-  const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: `width:${width}px` })
+  const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', style: `width:${width}px` })
   if (!windows.length) box.id = 'dialog'
-  const me = { box, close, enter: () => enter?.() }
+  const me = { box, close, enter: () => enter?.(), again: () => { again?.(); redraw() } }
   function redraw() {
     const focus = document.activeElement?.id, top = box.querySelector('.body')?.scrollTop ?? 0
-    const p = draw(redraw, () => close(true))
-    box.replaceChildren(h('header', {}, h('h2', {}, title), p.head, h('span', { class: 'gap' }), icoBtn('x', t('do.close'), () => close(), { id: windows.length > 1 ? null : 'dialog-close' })), h('div', { class: 'body' }, p.body), ...(p.foot ? [h('footer', {}, p.foot)] : []))
+    const p = draw(redraw, () => close(true)), name = title()
+    box.setAttribute('aria-label', name)
+    box.replaceChildren(h('header', {}, h('h2', {}, name), p.head, h('span', { class: 'gap' }), icoBtn('x', t('do.close'), () => close(), { id: box.id ? 'dialog-close' : null })), h('div', { class: 'body' }, p.body), ...(p.foot ? [h('footer', {}, p.foot)] : []))
     box.querySelector('.body').scrollTop = top
     if (focus && box.isConnected) byId(focus)?.focus()
   }
@@ -202,11 +209,11 @@ const undoLine = (batch) => batch && [t('do.undo'), async () => {
   try { const r = await call('undo', { batch }); say(t(r.stop ? 'stop.stale' : 'said.undone')) } catch (e) { sayError(e) }
   await refresh()
 }]
-/** Two columns: what is there now and what the person wrote. `rows`: [[label, now, mine]]. True takes mine. */
+/** Two columns: what is there now and what the person wrote. `rows()`: [[label, now, mine]]. True takes mine. */
 const askConflict = (rows) => new Promise((done) => {
   let mine = false
-  const w = openDialog({ title: t('stop.conflict'), width: 520, closed: () => done(mine), draw: () => ({
-    body: [h('p', { class: 'hint', style: 'margin-bottom:8px' }, t('stop.conflict_body')), h('table', { class: 'versus' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, t('stop.now')), h('th', {}, t('stop.mine')))), h('tbody', {}, rows.map(([label, a, b]) => h('tr', { class: a === b ? null : 'differs' }, h('td', { class: 'hint' }, label), h('td', {}, one(String(a))), h('td', {}, one(String(b)))))))],
+  const w = openDialog({ title: () => t('stop.conflict'), width: 520, closed: () => done(mine), draw: () => ({
+    body: [h('p', { class: 'hint', style: 'margin-bottom:8px' }, t('stop.conflict_body')), h('table', { class: 'versus' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, t('stop.now')), h('th', {}, t('stop.mine')))), h('tbody', {}, rows().map(([label, a, b]) => h('tr', { class: a === b ? null : 'differs' }, h('td', { class: 'hint' }, label), h('td', {}, one(String(a))), h('td', {}, one(String(b)))))))],
     foot: [h('span', { class: 'gap' }), btn(t('stop.take_now'), () => w.close(), '', { id: 'take-now' }), btn(t('stop.take_mine'), () => { mine = true; w.close() }, 'act', { id: 'take-mine' })],
   }) })
 })
@@ -231,7 +238,7 @@ async function commitOnce(method, args, { said = null, versus = null, onNow = nu
   switch (r?.stop) {
     case undefined: break
     case 'conflict':
-      if (versus && await askConflict(versus(r.now))) return again({ rev: r.now.rev })
+      if (versus && await askConflict(() => versus(r.now))) return again({ rev: r.now.rev })
       onNow?.(r.now)
       await refresh()
       return null

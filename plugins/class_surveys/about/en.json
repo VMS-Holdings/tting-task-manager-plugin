@@ -1,4 +1,5 @@
 {
+  "short": { "title": "See at once which ship’s survey is due" },
   "screens": {
     "home": {
       "title": "See at a glance which ship is urgent",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - The Attendance and leave plugin and the Payroll plugin can read your employees: name, team, hire date and last working day. They do not get contacts, notes, leaves, reasons or the sample.

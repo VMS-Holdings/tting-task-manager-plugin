@@ -1,0 +1,67 @@
+{
+  "name": "Campo minado",
+  "description": "Abra todas as casas sem mina, em três tamanhos. Seus melhores tempos e o jogo em andamento ficam salvos, e o assistente pode dar uma dica.",
+  "menu": "Campo minado",
+  "level": {
+    "label": "Dificuldade",
+    "easy": "Fácil",
+    "medium": "Médio",
+    "hard": "Difícil"
+  },
+  "mode": {
+    "flags": "Colocar bandeiras",
+    "about": "Enquanto estiver ativo, um clique coloca uma bandeira em vez de abrir a casa."
+  },
+  "setup": {
+    "title": "Configurações",
+    "skin": "Visual",
+    "close": "Fechar"
+  },
+  "skin": {
+    "sea": "Mar",
+    "sky": "Céu noturno",
+    "jelly": "Gelatina",
+    "classic": "Clássico"
+  },
+  "bar": {
+    "left": "Minas sem bandeira: {n}",
+    "time": "Tempo",
+    "paused": "Tempo, pausado enquanto você está fora",
+    "new": "Novo jogo",
+    "back": "Voltar ao jogo anterior"
+  },
+  "board": {
+    "label": "Tabuleiro de {wide} por {high}"
+  },
+  "how": {
+    "start": "Clique em qualquer casa para começar. A primeira nunca é uma mina.",
+    "play": "Clique com o botão direito ou aperte F para pôr uma bandeira. Com todas as bandeiras no lugar, clique no número para abrir as casas ao redor."
+  },
+  "end": {
+    "won": "Você venceu em {time}",
+    "best": "Novo recorde",
+    "helped": "Você venceu com a ajuda do assistente. Este jogo não conta nos seus recordes.",
+    "lost": "Era uma mina",
+    "wrong": "{n, plural, one {Bandeira errada, uma mina foi aberta} other {# bandeiras erradas, uma mina foi aberta}}",
+    "left": "{n, plural, one {Faltava # casa segura} other {Faltavam # casas seguras}}"
+  },
+  "record": {
+    "best": "Melhor tempo",
+    "games": "Jogos vencidos",
+    "won_of": "{won} de {played}"
+  },
+  "cell": {
+    "covered": "Linha {row}, coluna {col}, fechada",
+    "flag": "Linha {row}, coluna {col}, bandeira",
+    "empty": "Linha {row}, coluna {col}, sem minas ao redor",
+    "number": "Linha {row}, coluna {col}, {n, plural, one {# mina} other {# minas}} ao redor",
+    "mine": "Linha {row}, coluna {col}, mina",
+    "boom": "Linha {row}, coluna {col}, a mina que explodiu",
+    "wrong": "Linha {row}, coluna {col}, bandeira sem mina"
+  },
+  "error": {
+    "failed": "Algo deu errado. Tente de novo.",
+    "storage": "Não foi possível salvar neste computador. Tente de novo.",
+    "retry": "Tentar de novo"
+  }
+}

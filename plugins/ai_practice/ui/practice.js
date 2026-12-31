@@ -6,6 +6,8 @@ const failure = (d) => (d.cut ? t('ai.cut') : t('ai.down'))
 const gone = (e) => /error\.gone/.test(String(e?.message ?? e))
 /** Words typed and not sent, by where they were typed. They outlive the page. */
 const typed = new Map()
+/** The topics that were offered last for each kind: each reading picks others. */
+const offered = new Map()
 
 /** `person` is the job or interest the topic was found for. */
 async function startPractice(kind, topic, person = '') {
@@ -81,7 +83,8 @@ function askView(d, kind, first, failed = null) {
   U.topic ??= first.text
   U.file ??= first.file ?? null
   U.person ??= first.person ?? ''
-  U.chips ??= d.chips ?? []
+  U.chips ??= (R.led && offered.get(kind)) || (d.chips ?? [])
+  offered.set(kind, U.chips)
   const learn = kind === 'learn'
   const ready = () => !U.starting && !U.taking && !!(U.topic.trim() || (learn && U.file))
   const keep = () => typed.set(`ask-${kind}`, { text: U.topic, file: U.file, person: U.person })

@@ -75,6 +75,7 @@ async function openPage(id, back) {
     await knowPhotos([...(p.body.photos ?? []), ...(p.body.shots ?? []).map((s) => s.photo)])
   } catch (e) { tell(e); if (!PG.p?.dirty) return }
   go('page', PG.p.kind === 'words' ? 'words' : 'edit')
+  return true
 }
 async function sendPage(p) {
   p.product = (await call('page.save', { id: p.id, name: p.name, kind: p.kind, product: p.product, body: p.body })).product

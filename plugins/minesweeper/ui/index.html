@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="skins.css">
+</head>
+<body>
+<main id="app" hidden>
+  <div id="top"></div>
+  <div id="panel">
+    <div id="bar"></div>
+    <div id="area" class="well"><div id="board" class="field" role="group"></div></div>
+  </div>
+  <div id="foot" data-state="new"><p id="line" role="status"></p><div id="after"></div><dl id="records"></dl></div>
+</main>
+<dialog id="setup" aria-labelledby="setup-title"><div id="setup-in"></div></dialog>
+<div id="say" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="parts.js"></script>
+<script src="art.js"></script>
+<script src="setup.js"></script>
+<script src="board.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

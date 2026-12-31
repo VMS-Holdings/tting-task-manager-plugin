@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Spot rest-hour violations right away" },
   "screens": {
     "now": {
       "title": "See who can still work right now",

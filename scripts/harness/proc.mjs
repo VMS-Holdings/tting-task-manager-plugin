@@ -9,15 +9,44 @@ import { readJson } from '../lib.mjs'
 const EXE = process.platform === 'win32' ? '.exe' : ''
 export const ACTIVATE_MS = 20_000
 
+/** Null on a Node without SQLite. */
+async function sqliteOf() {
+  const warn = process.emitWarning
+  process.emitWarning = () => {}
+  try { return await import('node:sqlite').catch(() => null) } finally { process.emitWarning = warn }
+}
+
+/** The tables the plugin has in its storage, without those SQLite and its full-text search keep for themselves. Null when it cannot be looked at. */
+export async function tablesOf(p) {
+  const sqlite = await sqliteOf()
+  if (!sqlite || !existsSync(p.db)) return null
+  const c = new sqlite.DatabaseSync(p.db, { readOnly: true })
+  try {
+    const all = c.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()
+    const virtual = all.filter((t) => /^CREATE VIRTUAL/i.test(t.sql ?? '')).map((t) => t.name)
+    return all.map((t) => t.name).filter((name) => !virtual.some((v) => name === v || name.startsWith(`${v}_`)))
+  } finally { c.close() }
+}
+
+/**
+ * `first`, or when that is over `limit` the quickest of two more tries: a computer that is busy with something else is not held against
+ * the plugin.
+ */
+export async function quickest(first, limit, measure) {
+  let best = first
+  for (let n = 0; n < 2 && best > limit; n++) {
+    await new Promise((r) => setTimeout(r, 300))
+    best = Math.min(best, await measure())
+  }
+  return Math.max(0, Math.round(best))
+}
+
 /** Applies `migrations/NNNN_*.sql` like the app, in one transaction. Nothing happens on a Node without SQLite. */
 async function prepareStorage(dir, db) {
   const folder = join(dir, 'migrations')
   const files = existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith('.sql')).sort((a, b) => parseInt(a) - parseInt(b)) : []
   files.forEach((f, i) => { if (parseInt(f) !== i + 1) throw new Error(`migrations/${f} breaks the order 1, 2, 3 …`) })
-  const warn = process.emitWarning
-  process.emitWarning = () => {}
-  const sqlite = await import('node:sqlite').catch(() => null)
-  process.emitWarning = warn
+  const sqlite = await sqliteOf()
   if (!sqlite) return
   const c = new sqlite.DatabaseSync(db)
   try {
@@ -55,7 +84,7 @@ export async function startPlugin(dir, data, { lang = 'en' } = {}) {
     env[`TTING_TASK_MANAGER_${k}`] = v
   }
   const bin = join(dir, m.server.bin) + (existsSync(join(dir, m.server.bin)) ? '' : EXE)
-  const p = { manifest: m, dir, data, env, bin, noise: [], asked: [], stderr: '', ended: false }
+  const p = { manifest: m, dir, data, db, env, bin, noise: [], asked: [], stderr: '', ended: false }
   const child = spawn(bin, m.server.args ?? [], { cwd: dir, env })
   p.exit = new Promise((resolve) => child.on('close', (code) => { p.ended = true; for (const w of waiting.values()) w.reject(new Error(`the process ended (${code})`)); waiting.clear(); resolve(code) }))
   child.on('error', (e) => { p.stderr += e.message })

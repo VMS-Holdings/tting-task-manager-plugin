@@ -1,4 +1,5 @@
 {
+  "short": { "title": "A client’s message becomes a quote" },
   "screens": {
     "home": { "title": "See what you are owed at a glance", "body": "Color bars show who owes how much and for how long, and AI picks what to follow up on first." },
     "invoice": { "title": "Quotes and invoices, just as they will look", "body": "Edit while you see the finished page, then save it as a PDF or print it." },

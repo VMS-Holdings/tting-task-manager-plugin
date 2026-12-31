@@ -73,6 +73,7 @@ function drawSchedule(root) {
   if (U.sched === 'calendar') drawCalendar(root)
   else if (U.sched === 'board') drawBoard(root)
   else drawList(root, one)
+  markHere()
 }
 const moreButton = () => icoBtn('dots', t('common.more'), (e) => menu(e.currentTarget, [
   { label: t('sched.csv'), icon: 'upload', act: openCsv },

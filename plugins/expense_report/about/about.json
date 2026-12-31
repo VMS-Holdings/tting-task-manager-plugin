@@ -1,4 +1,5 @@
 {
+  "short": { "title": "$t:short.title" },
   "icon": "clipboard-check",
   "screens": [
     { "image": "home", "title": "$t:screens.home.title", "body": "$t:screens.home.body" },

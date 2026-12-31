@@ -18,26 +18,30 @@ export const ICONS = `
   activity alarm-clock archive award baby banknote barcode bed bell bike book book-open bookmark bot box boxes
   briefcase brush bug building building-2 bus cake calculator calendar calendar-check calendar-days camera car
   chart chart-candlestick chart-column chart-line chart-pie check check-check circle-check clapperboard
-  clipboard clipboard-check clipboard-list clock cloud code coffee coins compass contact container cpu credit-
-  card database dog dollar-sign download droplet dumbbell factory file-check file-spreadsheet file-text film
-  flag flame flask-conical folder folder-open footprints fuel gamepad-2 gauge gift globe graduation-cap hammer
-  hand hand-coins handshake hard-hat headphones headset heart heart-pulse history hotel house image inbox key-
-  round landmark languages laptop layers layout-dashboard layout-grid library lightbulb link list list-checks
-  list-todo lock mail map map-pin medal megaphone message-circle message-square mic monitor moon mountain music
-  newspaper notebook notebook-pen package package-check palette pen-line pen-tool percent phone pickaxe piggy-
-  bank pill pin plane plug podcast presentation printer puzzle qr-code receipt recycle refresh-cw repeat ribbon
-  rocket route ruler scale scan scissors scroll-text search send server settings shapes shield shield-check ship
-  shirt shopping-bag shopping-basket shopping-cart smartphone smile sparkles sprout star stethoscope sticky-note
-  store sun table tag target tent terminal thermometer ticket timer train-front trending-up trophy truck
-  umbrella university user user-check users utensils video volume-2 vote wallet warehouse waves wine workflow
-  wrench zap
+  clipboard clipboard-check clipboard-list clock cloud code coffee coins compass contact container cpu
+  credit-card database dog dollar-sign download droplet dumbbell factory file-check file-spreadsheet file-text
+  film flag flame flask-conical folder folder-open footprints fuel gamepad-2 gauge gift globe graduation-cap
+  hammer hand hand-coins handshake hard-hat headphones headset heart heart-pulse history hotel house image inbox
+  key-round landmark languages laptop layers layout-dashboard layout-grid library lightbulb link list
+  list-checks list-todo lock mail map map-pin medal megaphone message-circle message-square mic monitor moon
+  mountain music newspaper notebook notebook-pen package package-check palette pen-line pen-tool percent phone
+  pickaxe piggy-bank pill pin plane plug podcast presentation printer puzzle qr-code receipt recycle refresh-cw
+  repeat ribbon rocket route ruler scale scan scissors scroll-text search send server settings shapes shield
+  shield-check ship shirt shopping-bag shopping-basket shopping-cart smartphone smile sparkles sprout star
+  stethoscope sticky-note store sun table tag target tent terminal thermometer ticket timer train-front
+  trending-up trophy truck umbrella university user user-check users utensils video volume-2 vote wallet
+  warehouse waves wine workflow wrench zap
 `.trim().split(/\s+/)
 /** Colors behind the icon of a plugin that is an app of its own. tting-os modules/plugins/src/manifest.rs APP_TILES. */
 export const TILES = ['amber', 'coral', 'green', 'blue', 'teal', 'rose', 'slate', 'ink']
 /** Smallest and largest side of its window, in the same file. */
 export const WINDOW_SIDE = [320, 4000]
-/** Permissions tting-task-manager knows and tting-os (modules/plugins/src/access.rs) does not. tting-os refuses a plugin that names one. */
-export const NOT_IN_OS = ['process:read', 'process.end', 'process.slow']
+/** The apps a plugin can be made for. The first one is asked of every plugin. */
+export const APPS = ['tting-os', 'tting-task-manager']
+/** `minAppVersion` is read by tting-task-manager alone. No version of it is this high, so a plugin that is not for it stays out. */
+export const NOT_FOR_TASK_MANAGER = '99.0.0'
+/** Widgets on the desktop of tting-os: cells of 148 px with 12 px between them, 1 to 4 each way. */
+export const WIDGET = { most: 8, side: [1, 4], id: /^[a-z][a-z0-9_]{0,40}$/ }
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/

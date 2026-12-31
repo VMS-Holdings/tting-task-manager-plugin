@@ -307,5 +307,70 @@
   "ask": "Thanks, the booking page looks good. How much is it a month?",
   "draft": "Thank you for looking. It is $25 a month, and the first month is free. Could I show you around for ten minutes this week?",
   "hand": "I would like to talk on the phone about whether it works with the software we use now."
+ },
+ "seller_manager": {
+  "stores": [
+   "Kongsae Home",
+   "Kongsae Wood"
+  ],
+  "suppliers": [
+   "Moonlit Workshop",
+   "Ripple Wholesale"
+  ],
+  "place": "Kongsae warehouse",
+  "origin": "Korea",
+  "goods": [
+   [
+    "Cotton rope laundry basket",
+    "Ivory"
+   ],
+   [
+    "Glass storage jars, set of 3",
+    ""
+   ],
+   [
+    "Linen apron",
+    "Sage"
+   ],
+   [
+    "Ceramic plant pot",
+    "White"
+   ],
+   [
+    "Bamboo cutting board",
+    "Medium"
+   ],
+   [
+    "Wooden wall hooks",
+    ""
+   ],
+   [
+    "Round wooden tray",
+    ""
+   ],
+   [
+    "Wooden tissue box",
+    ""
+   ]
+  ],
+  "buyers": [
+   "Jiwoo",
+   "Orin",
+   "Haneul",
+   "Daon",
+   "Garam",
+   "Ideun",
+   "Eunbyul"
+  ],
+  "paths": [
+   "Household > Storage > Tissue boxes",
+   "Home decor > Small storage > Tissue boxes"
+  ],
+  "moved": [
+   "Kitchen > Cooking tools > Cutting boards",
+   "Home decor > Small storage > Wall hooks",
+   "Kitchen > Tableware > Trays"
+  ],
+  "desc": "A tissue box made of solid wood. Slide the bottom open to refill it."
  }
 }

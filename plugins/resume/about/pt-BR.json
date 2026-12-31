@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Escreva uma vez e o currículo sai pronto" },
   "screens": {
     "finish": { "title": "O PDF sai igual ao que você vê", "body": "Clique no texto da página para editar e use “Autoajuste” para preencher bem uma página." },
     "form": { "title": "Travou? A IA sugere a próxima frase", "body": "Nada é salvo antes de você inserir. Números que ela não sabe ficam em branco, nunca inventados." },

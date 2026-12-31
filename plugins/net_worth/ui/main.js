@@ -26,7 +26,7 @@ async function load() {
   if (mine !== turn) return
   const begin = !S, moved = S && S.rev !== s.rev
   S = s
-  if (S.empty) U.bulk = U.only = null
+  if (S.empty || (begin && !S.items.length)) U.bulk = U.only = null
   if (begin || U.reading === 'away') resume(begin)
   else if (moved && U.preview) calcSoon(0)
   still(draw)
@@ -105,6 +105,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'files' && m.items?.[0]) takeFile(m.items[0].name ?? m.items[0].path, async () => new Uint8Array((await call('file.read', { path: m.items[0].path })).bytes))
   if (m.kind === 'tick') peek()
   if (m.kind === 'active') { U.active = m.active !== false; peek(); readBudget() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 /** WebKit can stay scrolled past the end, on an empty screen, when the page gets shorter during a smooth scroll. */

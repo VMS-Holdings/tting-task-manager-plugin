@@ -1,7 +1,8 @@
-//! Putting a product at a store, changing it there, and following what the store decides.
-use super::naver::{self, Pictures};
-use super::{Numbers, Product, Seller, coupang, seen};
+//! Putting a product at a store and changing it there.
+use super::naver;
+use super::{Numbers, Product, Seller, coupang, sale, seen};
 use crate::app::App;
+use crate::market::coupang::Coupang;
 use crate::market::{Shop, Trouble, Why, text};
 use crate::rpc::{Bad, Out, Rpc, n, s, told, user};
 use crate::{db, photos, stores};
@@ -9,69 +10,76 @@ use chrono::Utc;
 use rusqlite::{Connection, Row, params};
 use serde_json::{Value, json};
 
-/// A send that has not ended after this long was cut off.
-const CUT_OFF: i64 = 15 * 60;
-const LOOK_EVERY: i64 = 10 * 60;
 /// A marketplace may show a new product only after a while: one whose answer was lost is not made again before this.
 const SETTLE: i64 = 3 * 60;
 
-struct Listing {
-    product: i64,
-    store: i64,
-    state: String,
-    market_no: String,
-    shop_no: String,
-    sent_at: i64,
-    sent: Numbers,
+#[derive(Clone, Default)]
+pub struct Listing {
+    pub product: i64,
+    pub store: i64,
+    pub state: String,
+    pub market_no: String,
+    pub shop_no: String,
+    pub there: String,
+    pub stopped: Vec<String>,
+    pub stopped_before: Vec<String>,
+    pub wish: String,
+    pub words: String,
+    pub sent_at: i64,
+    /// When the send that runs now began.
+    began: i64,
+    pub checked_at: i64,
+    pub sent: Numbers,
 }
 
 impl Listing {
-    fn of(r: &Row<'_>) -> rusqlite::Result<Listing> {
+    pub fn of(r: &Row<'_>) -> rusqlite::Result<Listing> {
         Ok(Listing {
             product: r.get("product_id")?,
             store: r.get("store_id")?,
             state: r.get("state")?,
             market_no: r.get("market_no")?,
             shop_no: r.get("shop_no")?,
+            there: r.get("there")?,
+            stopped: serde_json::from_str(&r.get::<_, String>("stopped")?).unwrap_or_default(),
+            stopped_before: serde_json::from_str(&r.get::<_, String>("stopped_before")?).unwrap_or_default(),
+            wish: r.get("wish")?,
+            words: r.get("words")?,
             sent_at: r.get("sent_at")?,
+            began: 0,
+            checked_at: r.get("checked_at")?,
             sent: serde_json::from_str(&r.get::<_, String>("sent")?).unwrap_or_default(),
         })
     }
 }
 
-fn listing(c: &Connection, product: i64, store: i64) -> Out<Option<Listing>> {
+pub fn listing(c: &Connection, product: i64, store: i64) -> Out<Option<Listing>> {
     Ok(db::one(c, "SELECT * FROM listings WHERE product_id = ?1 AND store_id = ?2", [product, store], Listing::of)?)
 }
 
 /// `sending` is written before anything leaves, so two windows cannot send the same product and a cut-off send is not forgotten.
-fn begin(app: &App, product: i64, store: i64) -> Out<Option<Listing>> {
+pub fn begin(app: &App, product: i64, store: i64) -> Out<(Option<Listing>, i64)> {
+    let now = Utc::now().timestamp();
     let mut c = app.db()?;
     let tx = c.transaction()?;
     let before = listing(&tx, product, store)?;
     let changed = tx.execute(
         "INSERT INTO listings (product_id, store_id, state, sent_at) VALUES (?1, ?2, 'sending', ?3)
          ON CONFLICT (product_id, store_id) DO UPDATE SET state = 'sending', sent_at = excluded.sent_at WHERE state <> 'sending'",
-        params![product, store, Utc::now().timestamp()],
+        params![product, store, now],
     )?;
     tx.commit()?;
-    if changed == 0 { Err(user("error.sending")) } else { Ok(before) }
+    if changed == 0 { Err(user("error.sending")) } else { Ok((before, now)) }
 }
 
-fn end(app: &App, l: &Listing, words: &str) -> Out<()> {
+/// One that took so long that it counted as cut off says nothing any more, except the number of a product nobody else found.
+pub fn end(app: &App, l: &Listing, began: i64, arrived: bool) -> Out<()> {
     app.db()?.execute(
-        "UPDATE listings SET state = ?3, market_no = ?4, shop_no = ?5, words = ?6, checked_at = ?7, sent_at = ?8, sent = ?9 WHERE product_id = ?1 AND store_id = ?2",
-        params![l.product, l.store, l.state, l.market_no, l.shop_no, words, Utc::now().timestamp(), l.sent_at, json!(l.sent).to_string()],
+        "UPDATE listings SET state = ?3, market_no = ?4, shop_no = ?5, words = ?6, checked_at = ?7, sent_at = ?8, sent = ?9, there = ?10, stopped = ?11, wish = ?12, stopped_before = ?14
+         WHERE product_id = ?1 AND store_id = ?2 AND ((state = 'sending' AND sent_at = ?13) OR (?15 AND market_no = '' AND ?4 <> ''))",
+        params![l.product, l.store, l.state, l.market_no, l.shop_no, l.words, Utc::now().timestamp(), l.sent_at, json!(l.sent).to_string(), l.there, json!(l.stopped).to_string(), l.wish, began, json!(l.stopped_before).to_string(), arrived],
     )?;
     Ok(())
-}
-
-/// Coupang takes pictures as addresses only, so they are kept at the seller's Naver store. Ones already there need no upload.
-fn pictures_for_coupang(app: &App, p: &Product) -> Result<Pictures, Bad> {
-    let naver = stores::all(&app.db()?)?.into_iter().find(|s| s.market == "naver" && s.state == "ok").ok_or_else(|| user("error.need_naver"))?;
-    match stores::open(app, naver.id)?.1 {
-        Shop::Naver(n) => naver::pictures(app, &n, p),
-        Shop::Coupang(_) => Err(user("error.need_naver").into()),
-    }
 }
 
 /// Refuses to make a product again while an earlier one may still turn up.
@@ -80,9 +88,35 @@ fn settled(l: &Listing) -> Out<()> {
 }
 
 /// Where the product ended up: `state`, the number for later calls and the one in its address.
-type Put = (&'static str, String, String);
+struct Put {
+    state: &'static str,
+    no: String,
+    shop_no: String,
+    there: String,
+    /// It should not be sold yet, but buyers may be able to order it.
+    selling: bool,
+}
 
-fn put(app: &App, p: &Product, l: &Listing) -> Result<Put, Bad> {
+impl Put {
+    fn new(state: &'static str, no: String, shop_no: String, there: &str) -> Put {
+        Put { state, no, shop_no, there: there.into(), selling: false }
+    }
+}
+
+pub const DELETED: &str = "상품삭제";
+
+pub fn made(c: &Coupang<'_>, code: &str) -> Result<Option<(String, Value)>, Trouble> {
+    for no in c.by_code(&format!("{code}-0"))? {
+        let live = c.product(&no)?;
+        if text(&live["statusName"]) != DELETED {
+            return Ok(Some((no, live)));
+        }
+    }
+    Ok(None)
+}
+
+/// `hold`: it goes there without being sold yet. One that already sells there goes on selling.
+fn put(app: &App, p: &Product, l: &Listing, now: &Numbers, hold: bool) -> Result<Put, Bad> {
     let seller = Seller::load(&app.db()?)?;
     let (store, shop) = stores::open(app, l.store)?;
     match shop {
@@ -93,73 +127,133 @@ fn put(app: &App, p: &Product, l: &Listing) -> Result<Put, Bad> {
                 settled(l)?;
                 naver::ready(p, &seller, "naver")?;
             }
-            let pictures = naver::pictures(app, &naver, p)?;
+            let pictures = naver::pictures(p, |ids| photos::at_naver(app, &naver, ids))?;
             if let Some((no, shop_no)) = found {
                 let live = naver.origin(&no)?;
                 naver.update(&no, &naver::changed(&live, p, &pictures, &l.sent)?)?;
-                return Ok(("ok", no, shop_no));
+                let hold = hold && (l.market_no.is_empty() || l.wish == "hold");
+                let selling = hold && !sale::hold_naver(&naver, &no);
+                let there = if hold && !selling { "off" } else { sale::at_naver(&live) };
+                return Ok(Put { selling, ..Put::new("ok", no, shop_no, there) });
             }
             // Certificates can only go with a new product, so it waits until the category says which. Nothing was made yet.
             let category = naver.category(&p.body.cats["naver"].id).map_err(|t| Trouble { maybe: false, ..t })?;
-            let v = naver.post("/v2/products", &naver::new(p, &seller, &store, &pictures, &category)?)?;
+            let form = naver::new(p, &seller, &store, &pictures, &category)?;
+            making(app, l, now)?;
+            let v = naver.post("/v2/products", &form)?;
             let no = Some(text(&v["originProductNo"])).filter(|n| !n.is_empty()).ok_or_else(|| Trouble { maybe: true, ..Trouble::new(Why::Market, "") })?;
-            Ok(("ok", no, text(&v["smartstoreChannelProductNo"])))
+            let shop_no = text(&v["smartstoreChannelProductNo"]);
+            // Kept at once: if this is cut off, the product is still known and gets stopped.
+            let kept = app.db().and_then(|c| Ok(c.execute("UPDATE listings SET market_no = ?3, shop_no = ?4 WHERE product_id = ?1 AND store_id = ?2 AND market_no = ''", params![l.product, l.store, no, shop_no])?));
+            if let Err(e) = kept {
+                eprintln!("listing: {}", e.1);
+            }
+            let selling = hold && !sale::hold_naver(&naver, &no);
+            Ok(Put { selling, ..Put::new("ok", no, shop_no, if hold && !selling { "off" } else { "on" }) })
         }
         Shop::Coupang(c) => {
             naver::ready(p, &seller, "coupang")?;
-            let found = if l.market_no.is_empty() { c.by_code(&format!("{}-0", p.code()))? } else { Some(l.market_no.clone()) };
-            if found.is_none() {
+            let there = if l.market_no.is_empty() { made(&c, &p.code())? } else { Some((l.market_no.clone(), c.product(&l.market_no)?)) };
+            if there.as_ref().is_some_and(|t| text(&t.1["statusName"]) == DELETED) {
+                return Err(user("error.deleted").into());
+            }
+            if there.is_none() {
                 settled(l)?;
             }
-            let form = coupang::new(&c, p, &seller, &store, &pictures_for_coupang(app, p)?)?;
-            let Some(no) = found else { return Ok(("wait", c.create(&form)?, String::new())) };
-            let (form, changes) = coupang::again(&c.product(&no)?, form, p, &l.sent);
+            let mut form = coupang::new(&c, p, &seller, &store, &naver::pictures(p, |ids| photos::at_place(app, ids))?)?;
+            // Items that have a number were approved before, and sell unless they were stopped.
+            let approved = there.as_ref().map(|t| sale::items(&t.1)).unwrap_or_default();
+            let asked = there.as_ref().is_some_and(|t| ["심사중", "승인대기중"].contains(&text(&t.1["statusName"]).as_str()));
+            let waits = hold && approved.is_empty() && !asked;
+            form["requested"] = json!(!waits);
+            let (state, said) = if waits { ("ok", "held") } else { ("wait", "") };
+            let Some((no, live)) = there else {
+                making(app, l, now)?;
+                return Ok(Put::new(state, c.create(&form)?, String::new(), said));
+            };
+            let (form, changes) = coupang::again(&live, form, p, now, &l.sent);
             // Once a product is on sale its price and count change by their own calls.
             for (item, what, value) in changes {
                 c.set_item(&item, what, value)?;
             }
             c.update(&form)?;
-            Ok(("wait", no, l.shop_no.clone()))
+            if approved.is_empty() {
+                return Ok(Put::new(state, no, String::new(), said));
+            }
+            let there = sale::at_coupang(&c, &approved, &mut vec![]).unwrap_or(if l.there == "off" { "off" } else { "on" });
+            Ok(Put { selling: hold && there != "off", ..Put::new(state, no, text(&live["productId"]), there) })
         }
     }
 }
 
+/// The numbers a new product goes with are kept before it leaves: if its answer is lost, what sells there meanwhile can still be told from them.
+/// A send whose photos took so long that it counted as cut off makes nothing: another may be on its way.
+fn making(app: &App, l: &Listing, now: &Numbers) -> Out<()> {
+    let sql = "UPDATE listings SET sent = ?3 WHERE product_id = ?1 AND store_id = ?2 AND state = 'sending' AND sent_at = ?4";
+    if app.db()?.execute(sql, params![l.product, l.store, json!(now).to_string(), l.began])? == 0 { Err(user("error.sending")) } else { Ok(()) }
+}
+
 /// Runs one change of a listing and writes down how it ended. `sent`: the numbers that went along.
-fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, run: impl FnOnce(&Listing) -> Result<Put, Bad>) -> Rpc {
-    let before = begin(app, product, store)?;
+fn change(app: &App, product: i64, store: i64, sent: Option<Numbers>, hold: Option<bool>, run: impl FnOnce(&Listing) -> Result<Put, Bad>) -> Rpc {
+    let (before, began) = begin(app, product, store)?;
     let first = before.is_none();
-    let mut l = before.unwrap_or(Listing { product, store, state: "bad".into(), market_no: String::new(), shop_no: String::new(), sent_at: 0, sent: Numbers::default() });
+    let blank = Listing { product, store, state: "bad".into(), ..Listing::default() };
+    let kept = before.unwrap_or_else(|| blank.clone());
+    // Deleted at the store: it goes there as a new one.
+    let mut l = if kept.there == "gone" { blank } else { kept.clone() };
+    l.began = began;
+    match hold {
+        Some(true) if l.market_no.is_empty() => l.wish = "hold".into(),
+        Some(false) if l.wish == "hold" => l.wish.clear(),
+        _ => {}
+    }
+    app.db()?.execute(
+        "UPDATE listings SET wish = ?3, market_no = ?4, shop_no = ?5, there = ?6, stopped = ?7, stopped_before = ?8 WHERE product_id = ?1 AND store_id = ?2",
+        params![product, store, l.wish, l.market_no, l.shop_no, l.there, json!(l.stopped).to_string(), json!(l.stopped_before).to_string()],
+    )?;
     let result = run(&l);
-    let mut words = String::new();
+    if !matches!(result, Err(Bad::Ours(_))) {
+        l.words.clear();
+    }
     match &result {
-        Ok((state, no, shop_no)) => {
-            (l.state, l.market_no, l.shop_no, l.sent_at) = (state.to_string(), no.clone(), shop_no.clone(), Utc::now().timestamp());
+        Ok(put) => {
+            (l.state, l.market_no, l.shop_no, l.there, l.sent_at) = (put.state.into(), put.no.clone(), put.shop_no.clone(), put.there.clone(), Utc::now().timestamp());
             l.sent = sent.unwrap_or(l.sent);
+            if hold.is_some() && l.wish == "hold" && !put.selling {
+                l.wish = if l.there == "off" { "off" } else { "" }.into();
+            }
         }
         Err(Bad::Theirs(t)) => {
             l.sent_at = Utc::now().timestamp();
-            words = t.words.clone();
+            l.words = t.words.clone();
             // What is already at the store stays as it was. A new one may have arrived although no answer did.
             if l.market_no.is_empty() {
                 let unsure = t.maybe || (l.state == "unsure" && t.why != Why::Refused);
                 l.state = if unsure { "unsure" } else { "bad" }.into();
+                l.sent = listing(&app.db()?, product, store)?.map_or(l.sent, |kept| kept.sent);
             }
         }
-        Err(Bad::Ours(_)) => {}
+        Err(Bad::Ours(_)) => l = kept,
     }
     if first && matches!(result, Err(Bad::Ours(_))) {
-        app.db()?.execute("DELETE FROM listings WHERE product_id = ?1 AND store_id = ?2", [product, store])?;
+        app.db()?.execute("DELETE FROM listings WHERE product_id = ?1 AND store_id = ?2 AND sent_at = ?3 AND market_no = ''", [product, store, began])?;
     } else {
-        end(app, &l, &words)?;
+        end(app, &l, began, result.is_ok())?;
     }
-    told(result.map(|(state, _, shop_no)| json!({ "ok": true, "state": state, "shop_no": shop_no })))
+    told(result.map(|put| json!({ "ok": true, "state": put.state, "shop_no": put.shop_no, "there": put.there, "selling": put.selling })))
 }
 
 pub fn send(app: &App, args: &Value) -> Rpc {
     let (id, store) = (n(args, "id"), n(args, "store"));
     let p = seen(&app.db()?, args)?;
     let market = stores::one(&app.db()?, store)?.market;
-    change(app, id, store, Some(Numbers::of(&p, &market)), |l| put(app, &p, l))
+    let mut now = Numbers::of(&p, &market);
+    if market == "coupang" {
+        now.remote = Seller::load(&app.db()?)?.remote;
+    }
+    sale::still_gone(app, id, store)?;
+    let hold = args["hold"] == true;
+    change(app, id, store, Some(now.clone()), Some(hold), |l| put(app, &p, l, &now, hold))
 }
 
 /// Gives a product that is already at a store a new detail page, and nothing else.
@@ -169,14 +263,14 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
     if p.body.page.photos.is_empty() {
         return Err(user("error.need_page"));
     }
-    if listing(&app.db()?, id, store)?.is_none_or(|l| l.market_no.is_empty()) {
+    if listing(&app.db()?, id, store)?.is_none_or(|l| l.market_no.is_empty() || l.there == "gone") {
         return Err(user("error.not_there"));
     }
-    change(app, id, store, None, |l| {
+    change(app, id, store, None, None, |l| {
         let (_, shop) = stores::open(app, store)?;
         match shop {
             Shop::Naver(naver) => {
-                let page = photos::urls(app, &naver, &p.body.page.photos)?;
+                let page = photos::at_naver(app, &naver, &p.body.page.photos)?;
                 let mut live = naver.origin(&l.market_no)?;
                 live["originProduct"]["detailContent"] = json!(naver::detail(&p, &page));
                 naver.update(&l.market_no, &live)?;
@@ -184,55 +278,21 @@ pub fn swap(app: &App, args: &Value) -> Rpc {
                 if !page.iter().all(|u| now["originProduct"]["detailContent"].as_str().is_some_and(|d| d.contains(u.as_str()))) {
                     return Err(Trouble::new(Why::Refused, "").into());
                 }
-                Ok(("ok", l.market_no.clone(), l.shop_no.clone()))
+                Ok(Put::new("ok", l.market_no.clone(), l.shop_no.clone(), &l.there))
             }
             Shop::Coupang(c) => {
-                let pictures = pictures_for_coupang(app, &p)?;
+                let page = photos::at_place(app, &p.body.page.photos)?;
                 let mut live = c.product(&l.market_no)?;
                 for item in live["items"].as_array_mut().into_iter().flatten() {
-                    item["contents"] = coupang::contents(&p, &pictures);
+                    item["contents"] = coupang::contents(&p, &page);
                 }
-                live["requested"] = json!(true);
+                let held = sale::items(&live).is_empty() && text(&live["statusName"]) == "임시저장";
+                live["requested"] = json!(!held);
                 c.update(&live)?;
-                Ok(("wait", l.market_no.clone(), l.shop_no.clone()))
+                Ok(Put::new(if held { "ok" } else { "wait" }, l.market_no.clone(), l.shop_no.clone(), if held { "held" } else if l.there == "held" { "" } else { &l.there }))
             }
         }
     })
-}
-
-/// Asks Coupang about products it is still looking at, and settles sends that were cut off.
-pub fn follow(app: &App) -> Out<()> {
-    let now = Utc::now().timestamp();
-    let c = app.db()?;
-    c.execute("UPDATE listings SET state = CASE WHEN market_no = '' THEN 'unsure' ELSE 'ok' END WHERE state = 'sending' AND sent_at < ?1", [now - CUT_OFF])?;
-    let due = db::all(
-        &c,
-        "SELECT l.*, p.name FROM listings l JOIN products p ON p.id = l.product_id JOIN stores s ON s.id = l.store_id
-         WHERE l.state = 'wait' AND l.checked_at < ?1 AND s.market = 'coupang' AND s.state = 'ok'",
-        [now - LOOK_EVERY],
-        |r| Ok((Listing::of(r)?, r.get::<_, String>("name")?)),
-    )?;
-    drop(c);
-    for (mut l, name) in due {
-        let Ok((_, Shop::Coupang(shop))) = stores::open(app, l.store) else { continue };
-        let Ok(live) = shop.product(&l.market_no) else { continue };
-        let mut words = String::new();
-        match text(&live["statusName"]).as_str() {
-            "승인완료" | "부분승인완료" => (l.state, l.shop_no) = ("ok".into(), text(&live["productId"])),
-            "승인반려" => (l.state, words) = ("bad".into(), shop.comment(&l.market_no).unwrap_or_default()),
-            _ => {}
-        }
-        // The seller may have sent it again meanwhile.
-        if listing(&app.db()?, l.product, l.store)?.is_some_and(|x| x.state == "wait") {
-            end(app, &l, &words)?;
-            match l.state.as_str() {
-                "ok" => app.host.tell("notice.approved", json!({ "name": name }), "info"),
-                "bad" => app.host.notify("notice.returned", json!({ "name": name })),
-                _ => {}
-            }
-        }
-    }
-    Ok(())
 }
 
 /// The stores where this product is on sale, with what its detail page shows there now.

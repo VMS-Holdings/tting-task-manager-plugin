@@ -1,0 +1,67 @@
+{
+  "name": "Minesweeper",
+  "description": "Open every cell without a mine, in three sizes. It keeps your best times and the game you left, and the assistant can give you a hint.",
+  "menu": "Minesweeper",
+  "level": {
+    "label": "Difficulty",
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
+  "mode": {
+    "flags": "Place flags",
+    "about": "While this is on, a click places a flag instead of opening the cell."
+  },
+  "setup": {
+    "title": "Settings",
+    "skin": "Skin",
+    "close": "Close"
+  },
+  "skin": {
+    "sea": "Sea",
+    "sky": "Night sky",
+    "jelly": "Jelly",
+    "classic": "Classic"
+  },
+  "bar": {
+    "left": "Mines without a flag: {n}",
+    "time": "Time",
+    "paused": "Time, stopped while you are away",
+    "new": "New game",
+    "back": "Back to the game you left"
+  },
+  "board": {
+    "label": "Board, {wide} by {high}"
+  },
+  "how": {
+    "start": "Click any cell to start. The first one is never a mine.",
+    "play": "Right-click or press F to flag. Click a number to open the cells around it once its flags are placed."
+  },
+  "end": {
+    "won": "You won in {time}",
+    "best": "New best time",
+    "helped": "Won together with the assistant. This game is not counted in your records.",
+    "lost": "That was a mine",
+    "wrong": "{n, plural, one {A flag was wrong, so a mine opened} other {# flags were wrong, so a mine opened}}",
+    "left": "{n, plural, one {# safe cell was left} other {# safe cells were left}}"
+  },
+  "record": {
+    "best": "Best time",
+    "games": "Games won",
+    "won_of": "{won} of {played}"
+  },
+  "cell": {
+    "covered": "Row {row}, column {col}, covered",
+    "flag": "Row {row}, column {col}, flag",
+    "empty": "Row {row}, column {col}, no mines around",
+    "number": "Row {row}, column {col}, {n, plural, one {# mine} other {# mines}} around",
+    "mine": "Row {row}, column {col}, mine",
+    "boom": "Row {row}, column {col}, the mine that went off",
+    "wrong": "Row {row}, column {col}, flag without a mine"
+  },
+  "error": {
+    "failed": "Something went wrong. Try again.",
+    "storage": "It could not be saved on this computer. Try again.",
+    "retry": "Try again"
+  }
+}

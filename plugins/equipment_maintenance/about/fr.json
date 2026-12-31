@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "home": {
+      "title": "De la demande à la réparation",
+      "body": "Lisez la demande, approuvez-la, et elle devient une intervention. Comparez côte à côte les demandes similaires pour n’en garder qu’une."
+    },
+    "forecast": {
+      "title": "La date de rupture des pièces",
+      "body": "Selon les interventions prévues et la consommation habituelle, voyez quand une pièce manquera et quand la commander au plus tard."
+    },
+    "alert": {
+      "title": "Des valeurs inhabituelles",
+      "body": "Si une température ou un courant sort de sa plage habituelle, vous êtes prévenu, et l’IA note ce qu’il faut vérifier."
+    }
+  },
+  "steps": {
+    "tell": {
+      "title": "Racontez ce qui se passe",
+      "body": "Appuyez sur « Remplir le formulaire » : l’IA indique l’équipement, le lieu et la priorité. Vous pouvez aussi tout saisir vous-même."
+    },
+    "approve": {
+      "title": "Approuvez pour créer l’intervention",
+      "body": "Choisissez les responsables et l’échéance, puis ajoutez les pièces à utiliser."
+    },
+    "finish": {
+      "title": "Une fois réparé, appuyez sur « Terminer »",
+      "body": "Les pièces utilisées sortent du stock et l’historique de l’équipement est complété."
+    }
+  },
+  "flow": {
+    "from": {
+      "request": {
+        "title": "Demande de réparation",
+        "body": "Texte libre, photos, notices"
+      },
+      "reading": {
+        "title": "Relevés",
+        "body": "Température, courant, heures"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Remplir la demande"
+      },
+      "count": {
+        "title": "Calculer la date de rupture et le temps entre pannes"
+      },
+      "past": {
+        "title": "Chercher des indices dans les anciennes réparations"
+      }
+    },
+    "to": {
+      "history": {
+        "title": "Un historique par équipement",
+        "body": "Temps d’arrêt, réparations, causes"
+      },
+      "order": {
+        "title": "Des commandes à temps",
+        "body": "Date limite et quantité à commander"
+      }
+    }
+  }
+}

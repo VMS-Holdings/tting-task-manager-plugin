@@ -76,13 +76,13 @@ SCREENS.team = (() => {
   // ---------- who ----------
   function pick() {
     const chosen = new Set(d.crew)
-    let find = ''
+    let typed = '', find = ''
     const count = h('span', { class: 'hint num', role: 'status' })
     const list = h('ul', { class: 'pick-list' })
     const plain = (x) => x.toLowerCase().replace(/\s/g, '')
-    const layer = openModal({ id: 'team-crew', title: t('team.pick'),
-      body: [h('input', { type: 'search', placeholder: t('crew.find'), 'aria-label': t('crew.find'), oninput: (e) => { find = plain(e.target.value); draw() } }), list],
-      foot: [count, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('team.done'), done, 'accent', { id: 'team-done' })] })
+    const layer = openModal({ id: 'team-crew', title: () => t('team.pick'), again: draw,
+      body: () => [h('input', { type: 'search', value: typed, placeholder: t('crew.find'), 'aria-label': t('crew.find'), oninput: (e) => { typed = e.target.value; find = plain(typed); draw() } }), list],
+      foot: () => [count, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('team.done'), done, 'accent', { id: 'team-done' })] })
     function draw() {
       const rows = [...BOOT.crew].sort((a, b) => a.past - b.past).filter((c) => plain(c.name + rankName(c.rank)).includes(find))
       swap(list, rows.length ? rows.map((c) => h('li', {}, h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: chosen.has(c.id), 'data-key': `pick-${c.id}`, onchange: (e) => {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2
+
+- A stock that has no news summary no longer shows the word "null" above its news.
+
+## 0.4.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+- **Investors** opens the first investor by itself also when you looked at **Paper account** before.
+- The form that changes your email for the SEC has a Cancel button, which leaves the email as it was.
+
 ## 0.4.0
 
 - **Investors**: what Warren Buffett, Bill Ackman, Cathie Wood and eleven others hold, from the 13F reports their firms file

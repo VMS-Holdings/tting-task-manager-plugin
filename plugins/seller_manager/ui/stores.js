@@ -14,7 +14,7 @@ function openForm(market, fix = null) {
   UI.form = {
     market, fix, keep, busy: false, shown: false,
     trouble: fix && fix.state !== 'ok' ? { code: fix.state, words: fix.words } : null,
-    name: fix?.name ?? '', issued: today(), keys: fix ? { [MARKETS[market].account]: fix.account } : {},
+    name: fix?.name ?? '', issued: today(), wing: '', keys: fix ? { [MARKETS[market].account]: fix.account } : {},
   }
   go('stores', 'form')
   loadIp()
@@ -46,9 +46,10 @@ async function submit() {
   }
   Object.assign(f, { busy: true, trouble: null, empty: null })
   draw()
-  const keys = { market: f.market, name: f.name.trim() || (f.market === 'coupang' ? t('market.coupang') : ''), keys: f.keys, issued: f.issued }
+  const keys = { market: f.market, name: f.name.trim() || (f.market === 'coupang' ? t('market.coupang') : ''), keys: f.keys, issued: f.issued, wing_id: f.wing }
   try {
     const r = f.keep ? await call('stores.check', { id: f.fix.id }) : f.fix ? await call('stores.rekey', { ...keys, id: f.fix.id }) : await call('stores.connect', keys)
+    if (r.ok && f.wing.trim() && SELLER) SELLER.wing_ids[r.id] = f.wing.trim()
     if (UI.form !== f) {
       if (r.ok) toast(t('connect.done'))
       await load()
@@ -81,14 +82,14 @@ function troubleBox({ code, words, text }) {
 
 function keyField([key, hidden], f) {
   const id = 'k-' + key, label = t(`field.${f.market}.${key}`), empty = f.empty === key
-  const box = h('input', { class: 't', id, type: hidden && !f.shown ? 'password' : 'text', autocomplete: 'off', spellcheck: 'false', value: f.keys[key] ?? '', disabled: f.busy, 'aria-invalid': empty ? 'true' : null, 'aria-describedby': empty ? id + '-e' : null, oninput: (e) => { f.keys[key] = e.target.value } })
+  const box = h('input', { class: 't', id, type: hidden && !f.shown ? 'password' : 'text', 'data-tting-private': hidden || null, autocomplete: 'off', spellcheck: 'false', value: f.keys[key] ?? '', disabled: f.busy, 'aria-invalid': empty ? 'true' : null, 'aria-describedby': empty ? id + '-e' : null, oninput: (e) => { f.keys[key] = e.target.value } })
   const eye = hidden && icoBtn(f.shown ? 'eye-off' : 'eye', t(f.shown ? 'field.hide' : 'field.show', { label }), () => { f.shown = !f.shown; draw(); byId(id).focus() })
   return h('div', { class: 'field' }, h('label', { for: id }, label), h('div', { class: hidden ? 'with' : null }, box, eye), empty && h('p', { class: 'bad', id: id + '-e' }, t('field.empty', { label })))
 }
 
 function formScreen() {
   const f = UI.form, { site, fields } = MARKETS[f.market], market = t('market.' + f.market)
-  const step = (n, extra) => h('li', { class: n === 2 && f.trouble?.code === 'ip' ? 'hot' : null }, h('span', { class: 'n num', 'aria-hidden': 'true' }, n), h('div', { class: 'c' }, h('strong', {}, t(`connect.${f.market}_${n}`)), extra))
+  const step = (n, extra) => h('li', { class: n === 2 && f.trouble?.code === 'ip' ? 'hot' : null }, h('span', { class: 'n num', 'aria-hidden': 'true' }, n), h('div', { class: 'c' }, h('strong', {}, t(`connect.${f.market}_${n}`)), extra, h('ul', { class: 'how' }, [1, 2, 3, 4].map((i) => `connect.${f.market}_${n}_${i}`).filter((k) => typeof raw(k) === 'string').map((k) => h('li', {}, t(k))))))
   const word = f.busy ? 'connect.going' : f.trouble ? 'connect.again' : 'connect.go'
   return [
     head(f.fix ? t('connect.fix', { name: f.fix.name }) : t('connect.title', { market }), { back: () => go('stores', STATE.stores.length && f.fix ? 'list' : 'pick') }),
@@ -106,6 +107,9 @@ function formScreen() {
           f.market === 'coupang' && h('div', { class: 'field' }, h('label', { for: 'k-issued' }, t('field.issued')),
             h('input', { class: 't', id: 'k-issued', type: 'date', max: today(), value: f.issued, disabled: f.busy, onchange: (e) => { f.issued = e.target.value } }),
             h('p', { class: 'sub' }, t('field.issued_note'))),
+          f.market === 'coupang' && !f.fix && h('div', { class: 'field' }, h('label', { for: 'k-wing' }, t('need.wing'), h('em', {}, t('common.optional'))),
+            h('input', { class: 't', id: 'k-wing', autocomplete: 'off', spellcheck: 'false', value: f.wing, disabled: f.busy, oninput: (e) => { f.wing = e.target.value } }),
+            h('p', { class: 'sub' }, t('field.wing_note'))),
         ],
         h('button', { class: 'btn primary lg', type: 'submit', disabled: f.busy, 'aria-busy': f.busy ? 'true' : null }, f.busy && spin(), t(word)),
         f.keep && btn(t('connect.new_keys'), () => { f.keep = false; f.trouble = null; draw(); byId('k-' + fields[0][0]).focus() }, 'ghost'),
@@ -117,7 +121,7 @@ const pickScreen = () => [
   head('', { back: STATE.stores.length ? () => go('stores', 'list') : null }),
   h('div', { class: 'body' }, h('div', { class: 'pick' }, h('h2', { tabindex: '-1' }, t('stores.which')),
     h('ul', {}, Object.keys(MARKETS).map((m) => h('li', {}, h('button', { type: 'button', onclick: () => openForm(m) }, tile(m),
-      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`))), svg('chevron-right'))))))),
+      h('span', { class: 'who' }, h('strong', {}, t('market.' + m)), h('span', { class: 'sub' }, t(`stores.need_${m}`)), m === 'coupang' && [h('span', { class: 'sub' }, t('stores.papers_coupang')), h('span', { class: 'sub' }, t('stores.pictures_coupang'))]), svg('chevron-right'))))))),
 ]
 
 function stateOf(s) {
@@ -147,12 +151,12 @@ function storeRow(s) {
     stateOf(s),
     icoBtn(open ? 'chevron-down' : 'chevron-right', t('stores.details', { name: s.name }), () => { UI.open = open ? null : s.id; draw() }, { 'aria-expanded': String(open), 'aria-controls': open ? id : null, 'data-k': 'open-' + s.id })),
   open && h('dl', { class: 'more', id },
-    [['stores.ship', placeText(s.places.ship)], ['stores.back', placeText(s.places.back)], [`field.${s.market}.${MARKETS[s.market].account}`, s.account], s.key_ends && ['stores.key_ends', dayText(s.key_ends)]]
+    [['stores.ship', placeText(s.places.ship)], ['stores.back', placeText(s.places.back)], [`field.${s.market}.${MARKETS[s.market].account}`, s.account], s.key_ends && ['stores.key_ends', dayText(s.key_ends)], s.market === 'coupang' && ['photos.title', placeName()]]
       .filter(Boolean).map(([k, v]) => [h('dt', {}, t(k)), h('dd', {}, v)]),
-    h('div', { class: 'end' }, s.state === 'ok' && !s.ending && btn(t('stores.fix_keys'), () => openForm(s.market, { ...s, state: 'ok' }), 'ghost'), btn(t('stores.leave'), () => disconnect(s), 'ghost'))))
+    h('div', { class: 'end' }, s.market === 'coupang' && btn(t('photos.change'), () => { closeHost(true); go('stores', 'photos') }, 'ghost', { 'data-k': 'photos-' + s.id }), s.state === 'ok' && !s.ending && btn(t('stores.fix_keys'), () => openForm(s.market, { ...s, state: 'ok' }), 'ghost'), btn(t('stores.leave'), () => disconnect(s), 'ghost'))))
 }
 const listScreen = () => [
   head(t('tab.stores'), { side: h('button', { class: 'btn', type: 'button', onclick: () => go('stores', 'pick') }, svg('plus'), t('stores.add')) }),
   h('div', { class: 'body' }, h('ul', { class: 'stores' }, STATE.stores.map(storeRow))),
 ]
-const storesTab = () => UI.view === 'form' && UI.form ? formScreen() : UI.view === 'pick' || !STATE.stores.length ? pickScreen() : listScreen()
+const storesTab = () => UI.view === 'form' && UI.form ? formScreen() : UI.view === 'pick' || !STATE.stores.length ? pickScreen() : UI.view === 'photos' ? photosScreen() : listScreen()

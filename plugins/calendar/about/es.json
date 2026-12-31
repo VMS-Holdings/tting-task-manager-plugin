@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Pega un texto y las fechas van a tu calendario" },
   "screens": {
     "home": {
       "title": "Todas tus fechas en un mes",

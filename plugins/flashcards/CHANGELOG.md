@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.0
 
 - First release. Paste something you are reading, a word list or two columns from a table. AI picks what is worth memorizing and fills in the front, the back and an example. You check the cards, change or leave out any of them, and put them into a deck.

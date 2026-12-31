@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Mira cuánto le queda por gastar a cada proyecto" },
   "screens": {
     "report": {
       "title": "Lo disponible, de un vistazo",

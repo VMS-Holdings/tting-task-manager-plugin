@@ -4,7 +4,7 @@ use crate::{reader, tools};
 use plugin_kit::rpc::{Out, Rpc, not_found, s, user};
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
-use plugin_kit::{App, Plugin, db};
+use plugin_kit::{App, Plugin, Table, db};
 
 /// Rows on the screen.
 const SHOWN: usize = 200;
@@ -58,6 +58,10 @@ impl Plugin for This {
         tools::plan(asked)
     }
 
+    fn data(&self) -> &'static [Table] {
+        tools::DATA
+    }
+
     fn left_out(&self) -> &'static [(&'static str, &'static str)] {
         &[
             ("rev", "The screen asks it every two seconds to see whether something changed."),
@@ -70,7 +74,7 @@ impl Plugin for This {
 
 fn state(app: &App) -> Rpc {
     let c = app.db()?;
-    let rows: Vec<Value> = greet::list(&c, SHOWN)?.iter().map(greet::Greeting::json).collect();
+    let rows: Vec<Value> = greet::list(&c, SHOWN, None)?.iter().map(greet::Greeting::json).collect();
     Ok(json!({ "rev": db::rev(&c)?, "count": greet::count(&c, false)?, "sample": greet::count(&c, true)?, "rows": rows }))
 }
 

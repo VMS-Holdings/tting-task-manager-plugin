@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.3
 
 - Posts you planned in Content calendar now show on the calendar at the time they are to go up, in this computer's time zone. A post for several channels at the same time is shown once, with its channels. Click one to open Content calendar. It can be turned off.

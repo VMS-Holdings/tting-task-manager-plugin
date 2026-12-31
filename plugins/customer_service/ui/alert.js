@@ -3,7 +3,7 @@ const alerts = (() => {
   const { t, errorText, call } = scope('alert')
   const render = () => app.render('alert')
   const S = {
-    ov: null, busy: false, list: null, fresh: [], range: '30',
+    ov: null, busy: false, list: null, fresh: [], read: null, range: '30',
     rules: false, kind: 'all', edit: null, editError: '', filterOpts: null, preview: null, previewError: '', previewTimer: null, projects: null,
   }
   const KINDS = ['scheduled', 'anomaly', 'threshold', 'report', 'angry', 'keyword_spike', 'combo']
@@ -415,18 +415,17 @@ const alerts = (() => {
       const [shown, fresh] = await Promise.all([call('alerts', { since }), call('alerts', { status: 'new' })])
       S.list = shown.alerts
       S.fresh = fresh.alerts
+      const id = assist.S.alertId
+      if (id && !listed(id)) S.read = await call('alert', { id }).catch(() => null)
     } catch (err) {
       toast(errorText(err))
     }
   }
-  /** The alert with this id, read from the server when the list does not hold it. */
-  async function find(id) {
-    const known = [...(S.list ?? []), ...S.fresh].find((a) => a.id === id)
-    if (known) return known
-    const a = await call('alert', { id })
-    S.list = [a, ...(S.list ?? [])]
-    return a
-  }
+  const listed = (id) => [...(S.list ?? []), ...S.fresh].find((a) => a.id === id)
+  /** The alert with this id when it was read: from the lists, or alone because they do not go back to it. */
+  const known = (id) => listed(id) ?? (S.read?.id === id ? S.read : null)
+  /** The same, read from the server when needed. */
+  const find = async (id) => known(id) ?? (S.read = await call('alert', { id }))
   function viewDeliveries(a) {
     const label = (d) => d.kind === 'app' ? t('dest.app_full') : d.kind === 'slack' ? t('dest.slack') : t('dest.task_named', { title: t('ui.task_title', { rule: a.title }) })
     return h('div', { class: 'list' }, a.deliveries.map((d) => h('div', { class: 'li' },
@@ -466,12 +465,22 @@ const alerts = (() => {
 
   // ---------- rules, shown over the second tab ----------
   function openRules(on = true) { S.rules = on; S.edit = null; render() }
-  async function newRule(metric) {
+  const newRule = (metric) => app.step(async () => {
     app.open('act', 'alerts')
     if (!S.ov) await refresh()
     S.rules = true
     if (metrics().length) openEdit(null, metric)
     else render()
+  })
+  /** The rules, or the one that is open, as the end of the tab's place. */
+  const place = () => ['rules', S.edit && (S.edit.id ? itemPlace('rule', S.edit.id) : 'new')]
+  /** Opens what such a place names. What is being written stays. */
+  function lead(parts) {
+    const id = itemIn(parts, 'rule'), rule = S.ov?.rules.find((r) => r.id === id), blank = parts.includes('new') && metrics().length
+    S.rules = true
+    if (S.edit && (rule || blank) && (S.edit.id || '') === id) return
+    if (rule || blank) openEdit(rule ?? null)
+    else openRules()
   }
   function viewRulesTab() {
     const back = (label, onclick) => btn('ghost sm', '← ' + label, onclick)
@@ -489,5 +498,5 @@ const alerts = (() => {
     if (S.edit) return closeEdit()
     if (S.rules) openRules(false)
   }
-  return { S, refresh, loadAlerts, find, watches, brief, viewAlert, viewRulesTab, openRules, newRule, ackAll, metrics, metricName, escape }
+  return { S, refresh, loadAlerts, known, find, watches, brief, viewAlert, viewRulesTab, openRules, newRule, ackAll, metrics, metricName, escape, place, lead }
 })()

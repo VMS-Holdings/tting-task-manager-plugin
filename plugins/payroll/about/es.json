@@ -1,4 +1,5 @@
 {
+  "short": { "title": "Una nómina que explica cada importe" },
   "screens": {
     "basis": {
       "title": "Pulsa un importe y ve su cálculo",

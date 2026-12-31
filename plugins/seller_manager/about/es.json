@@ -1,0 +1,94 @@
+{
+  "short": { "title": "Mira cuánto te queda de Naver y Coupang" },
+  "screens": {
+    "orders": {
+      "title": "Pedidos",
+      "body": "Los pedidos de Naver y Coupang llegan a una sola lista. Ahí eliges los que vas a encargar a tus proveedores."
+    },
+    "products": {
+      "title": "Publicación",
+      "body": "Ve en qué tiendas está cada producto y cuáles siguen en revisión."
+    },
+    "page": {
+      "title": "Fichas",
+      "body": "Añade fotos y Claude, en este ordenador, escribe la ficha. Retócala y guárdala como imagen o ponla en un producto."
+    },
+    "profit": {
+      "title": "Ganancias",
+      "body": "Las ventas del mes, menos comisiones, productos, envíos y publicidad, paso a paso."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Conoce tu margen antes de publicar",
+      "body": "Pega la dirección del producto de tu proveedor. Verás el coste con cambio y envío, y lo que queda en Naver y en Coupang."
+    },
+    "items": {
+      "title": "Descubre qué productos dan pérdidas",
+      "body": "Calcula lo que deja cada venta, producto por producto. Las pérdidas salen en rojo."
+    },
+    "move": {
+      "title": "Lleva tus productos de Naver a Coupang",
+      "body": "Elige los productos y el porcentaje que quieres sumar al precio. Lo publicado en Naver no cambia."
+    }
+  },
+  "steps": {
+    "connect": {
+      "title": "Conecta tus tiendas",
+      "body": "Introduce las claves del Commerce API Center de Naver o de Coupang WING. Solo se guardan en este ordenador."
+    },
+    "list": {
+      "title": "Publica una vez, vende en las dos",
+      "body": "Rellena el producto una vez y se publica con el formato de cada plataforma. Coupang lo revisa antes de la venta."
+    },
+    "orders": {
+      "title": "Reparte los pedidos por proveedor",
+      "body": "Copia cada hoja como texto o guárdala en Excel. Cuando tengas los números de seguimiento, envíalos todos a la vez."
+    },
+    "profit": {
+      "title": "Comprueba lo que queda",
+      "body": "Con tus costes y tu publicidad, ves el dinero que queda después de las comisiones."
+    }
+  },
+  "flow": {
+    "from": {
+      "orders": {
+        "title": "Pedidos de las tiendas",
+        "body": "Naver, Coupang"
+      },
+      "goods": {
+        "title": "Productos de proveedores",
+        "body": "Direcciones de producto, fotos"
+      },
+      "ads": {
+        "title": "Gasto en publicidad",
+        "body": "Informes de Coupang, importe diario de Naver"
+      }
+    },
+    "work": {
+      "cost": {
+        "title": "Calcula el coste y lo que queda"
+      },
+      "slips": {
+        "title": "Prepara hojas de pedido por proveedor"
+      },
+      "page": {
+        "title": "Escribe las fichas"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Naver y Coupang",
+        "body": "Productos, números de seguimiento"
+      },
+      "supplier": {
+        "title": "Proveedores",
+        "body": "Hojas de pedido"
+      },
+      "money": {
+        "title": "Ganancias del mes",
+        "body": "Por tienda, por producto"
+      }
+    }
+  }
+}

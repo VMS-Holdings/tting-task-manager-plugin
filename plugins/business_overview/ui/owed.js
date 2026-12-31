@@ -1,18 +1,18 @@
 // The third tab, who still has to pay, and what it shares with the stock: numbers on top, a table to look through, one line to correct.
-/** The box to look for a name is made once per tab, so a redraw does not break what is being typed in it. */
+/** The box to look for a name is made once per tab and language, so a redraw does not break what is being typed in it. */
 function drawList(tab, { top, tools, table, empty }) {
   const x = S[tab]
   if (x.as_of == null) return put('body', h('section', { class: 'card blank' }, h('p', {}, empty),
     x.latest && h('p', { class: 'latest' }, h('span', { class: 'hint' }, t('owed.latest', { date: dayName(x.latest.date) })), btn(t('owed.go_latest'), () => goMonth(x.latest.month), 'small', { id: 'go-latest' })),
     h('div', { class: 'bar' }, btn(t('top.input'), openInput, 'accent', { 'data-key': 'put' }), btn(t('first.by_hand'), tools.add, '', { id: 'add' }))))
-  if (byId('rows')?.dataset.tab !== tab) {
+  if (byId('rows')?.dataset.tab !== tab || byId('rows').dataset.lang !== lang) {
     const mine = U.list[tab], label = t(tab === 'stock' ? 'stock.find' : 'owed.find')
     put('body', h('div', { class: 'stats', id: 'stats' }),
       h('div', { class: 'tools' },
         h('input', { type: 'search', id: 'find', placeholder: label, 'aria-label': label, autocomplete: 'off', spellcheck: 'false', value: mine.find, oninput: (e) => { mine.find = e.target.value; drawRows(table()) } }),
         tools.filters?.map(([key, text]) => btn(text, () => { mine.only = mine.only === key ? null : key; still(draw) }, 'toggle', { id: 'only-' + key })),
         gap(), btn([svg('plus', 14), tools.addText], tools.add, '', { id: 'add' }), btn(t('owed.change_as_of'), () => openAsOf(tab), '', { id: 'as-of' }), copyTable(tab)),
-      h('section', { class: 'card flat', id: 'rows', 'data-tab': tab }))
+      h('section', { class: 'card flat', id: 'rows', 'data-tab': tab, 'data-lang': lang }))
   }
   for (const [key] of tools.filters ?? []) byId('only-' + key).setAttribute('aria-pressed', String(U.list[tab].only === key))
   put('stats', top)
@@ -79,7 +79,7 @@ function openOwed(r) {
     field('name', t('table.customer'), textBox(s, 'name', { 'data-first': !r })),
     field('balance', t('table.balance'), numBox(s, 'balance_text')),
     field('oldest', t('table.oldest'), dayBox(s, 'oldest', { max: S.receivables.as_of ?? S.today })),
-  ], { state: boxes(), now: r && rowNow('receivables', month, () => r, (x) => { r = x; return boxes() }), foot: () => [r && !P.gone && deleteLine('receivable.delete', month, r), gap(), keepBtn()], submit: saving('receivable.save', (s, p) => ({ month, ...ofRow(r, p), ...s })) })
+  ], { state: boxes(), place: r && `line-${r.id}`, now: r && rowNow('receivables', month, () => r, (x) => { r = x; return boxes() }), foot: () => [r && !P.gone && deleteLine('receivable.delete', month, r), gap(), keepBtn()], submit: saving('receivable.save', (s, p) => ({ month, ...ofRow(r, p), ...s })) })
 }
 /** The line as it is now. One that was put in again has a new id. */
 const rowNow = (what, month, last, take) => () => {

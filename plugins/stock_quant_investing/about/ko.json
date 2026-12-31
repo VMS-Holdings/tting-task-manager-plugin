@@ -1,4 +1,5 @@
 {
+  "short": { "title": "종목마다 평가와 그 까닭을 보여 줍니다" },
   "screens": {
     "main": {
       "title": "국내",

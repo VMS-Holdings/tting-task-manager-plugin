@@ -30,6 +30,7 @@ SCREENS.intake = {
 function intakeForm() {
   const tab = (id) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(Intake.tab === id), id: 'intake-' + id, onclick: () => { Intake.tab = id; intakeForm(); byId('intake-' + id).focus() } }, t('intake.tab_' + id))
   put(Intake.form, h('div', { class: 'seg wideseg', role: 'tablist' }, tab('file'), tab('write'), tab('none')), { file: intakeFiles, write: intakeWrite, none: intakeNone }[Intake.tab]())
+  markPlace(placeOf())
 }
 const intakeSet = (name, ...inside) => h('div', { class: 'setrow' }, h('span', { class: 'strong' }, name), h('div', { class: 'setval' }, inside))
 const intakeFolder = (ai) => select(ai ? Intake.folder : Intake.folder === 'ai' ? S.folders.find((f) => f.basic)?.id ?? S.folders[0]?.id : Intake.folder, [...(ai ? [['ai', t('intake.by_ai')]] : []), ...S.folders.map((f) => [f.id, f.name])], (v) => { Intake.folder = v === 'ai' ? v : Number(v) }, { id: 'intake-folder', 'aria-label': t('menu.folders') })

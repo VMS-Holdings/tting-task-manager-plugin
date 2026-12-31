@@ -21,6 +21,7 @@ function draw() {
   drawTabs()
   for (const v of Object.keys(VIEWS)) byId('view-' + v).hidden = v !== U.tab
   VIEWS[U.tab].draw()
+  mark()
 }
 /** Opens a tab. `args` go to its `enter`, such as a filter. */
 function goTab(tab, args = {}) {
@@ -28,6 +29,42 @@ function goTab(tab, args = {}) {
   VIEWS[tab].enter?.(args)
   still(draw)
   scrollTo(0, 0)
+}
+
+// ---------- where the person is, for the app's back and forward ----------
+/** The tab and what is open in it: `receive/ledger-5`, `book-items`. */
+const underSheets = () => U.tab === 'receive' && receiveView.customer() ? `receive/ledger-${receiveView.customer()}` : U.tab === 'book' && bookView.list() === 'items' ? 'book-items' : U.tab
+/** The sheets over it come after, from the first opened to the last: `receive/ledger-5/sale-42/form-edit-42`. */
+const placeOf = () => [underSheets(), ...SHEETS.map((p) => p.place).filter(Boolean)].join('/')
+const SHOWS = {
+  sale: (id) => openSale(Number(id)), bundle: (ids) => openBundle(ids.split('.').map(Number)), payment: (id) => openPayment({ id: Number(id) }),
+  form: (as, id) => openSaleForm(as === 'for' ? { customer_id: Number(id) } : as ? { as, id: Number(id) } : {}),
+  customer: (id) => openCustomer({ id: Number(id) }), item: (id) => openItem({ id: Number(id) }), settings: () => openSettings(),
+}
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (!ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => follow(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+async function follow(at) {
+  const parts = at.split('/'), page = parts.splice(0, parts[1]?.startsWith('ledger-') ? 2 : 1).join('/')
+  const same = page === underSheets()
+  const kept = same ? [...SHEETS, null].findIndex((p, n) => !p || p.place !== parts[n]) : 0
+  while (SHEETS.length > kept) {
+    const p = topSheet()
+    await closeSheet()
+    if (topSheet() === p) return
+  }
+  const [tab, , id] = page.split(/[-/]/)
+  if (!same) goTab(VIEWS[tab] ? tab : 'sales', { customer_id: Number(id) || null, list: page === 'book-items' ? 'items' : 'customers' })
+  for (const [name, ...of] of parts.slice(kept).map((p) => p.split('-'))) {
+    const open = SHEETS.length
+    await SHOWS[name]?.(...of)
+    if (SHEETS.length === open) return
+  }
 }
 
 async function load() {
@@ -45,6 +82,7 @@ async function load() {
   if (begin) VIEWS[U.tab].enter?.({})
   still(draw)
   byId('app').hidden = false
+  if (begin) known()
   if (moved) topSheet()?.renew?.()
 }
 /** One change, then what is kept is read again. Gives what the work gave, or undefined when it failed. */
@@ -100,6 +138,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'tick' || m.kind === 'active') peek()
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closeSheet() })
 post({ kind: 'ready' })

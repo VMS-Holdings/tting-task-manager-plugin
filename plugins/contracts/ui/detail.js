@@ -23,11 +23,11 @@ SCREENS.detail = {
     Object.assign(Detail, { left, right, rows: new Map(), edit: null })
     right.style.setProperty('--fname', (Number(detailKept('fname')) || 104) + 'px')
     const page = split(left, right, { key: 'detail' })
-    const tab = (id) => h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(Detail.side === id), 'data-side': id, onclick: () => detailTab(id) }, t('detail.tab_' + id))
+    const tab = (id) => h('button', { class: 'tab', type: 'button', 'aria-pressed': String(Detail.side === id), 'data-side': id, onclick: () => detailTab(id) }, t('detail.tab_' + id))
     page.dataset.side = Detail.side
     detailLeft()
     detailRight()
-    return [detailTop(c), h('div', { class: 'tabs dtabs', role: 'tablist' }, tab('paper'), tab('fields')), page]
+    return [detailTop(c), h('div', { class: 'tabs dtabs' }, tab('paper'), tab('fields')), page]
   },
   shown(page, c, args) {
     if (args.quote) { const q = args.quote; delete args.quote; detailFind(q, Detail.fileId) }
@@ -41,7 +41,7 @@ SCREENS.detail = {
 function detailTab(id) {
   Detail.side = id
   document.querySelector('.split').dataset.side = id
-  document.querySelectorAll('.dtabs .tab').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.side === id)))
+  document.querySelectorAll('.dtabs .tab').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.side === id)))
   if (id === 'paper') detailShowMark()
 }
 /** Work the contract is in, seen to its end. */

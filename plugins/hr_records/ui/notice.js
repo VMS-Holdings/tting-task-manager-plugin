@@ -4,7 +4,7 @@ let N = null
 
 async function openNotice(what) {
   N = null
-  openPanel({ kind: 'notice' }, { over: !!U.panel, first: '#panel-close' })
+  openPanel({ kind: 'notice', place: `notice-${what.batch ? 'b' + what.batch : what.ids.slice(0, 50).join('.')}` }, { over: !!U.panel, first: '#panel-close' })
   try {
     const r = await call('notice.open', what)
     N = { ...r, on: new Set(r.rows.filter((x) => x.on).map((x) => x.id)), tone: r.tone || 'polite', busy: false, touched: !!r.saved }

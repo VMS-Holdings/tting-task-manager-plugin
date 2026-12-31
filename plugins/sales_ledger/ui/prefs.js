@@ -55,7 +55,7 @@ function openSettings() {
     shutSheet()
     say(t('prefs.saved'))
   }
-  sheet = openSheet({ id: 'settings', title: t('tab.settings'), state: s, wide: true, make, submit: save, foot: () => btn(t('act.save'), null, 'accent', { type: 'submit', id: 'prefs-save' }), onclose: () => { clearTimeout(timer); turn++ } })
+  sheet = openSheet({ id: 'settings', place: 'settings', title: t('tab.settings'), state: s, wide: true, make, submit: save, foot: () => btn(t('act.save'), null, 'accent', { type: 'submit', id: 'prefs-save' }), onclose: () => { clearTimeout(timer); turn++ } })
   preview(0)
 }
 return { openSettings }

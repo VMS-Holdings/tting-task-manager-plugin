@@ -13,6 +13,7 @@ function draw() {
   drawInput()
   drawWhen()
   ;({ now: drawNow, profit: drawProfit, receivables: drawOwed, stock: drawStock })[U.tab]()
+  mark()
 }
 function drawBanner() {
   put('banner',
@@ -43,6 +44,32 @@ function goTab(tab) {
 }
 function goMonth(month) { U.month = month; return load() }
 
+// ---------- where the person is, for the app's back and forward ----------
+/** `now/input`, `receivables/line-42`, `profit/month-2026-10`: the tab, whether the box to paste into is open, and what the panel shows. */
+const placeOf = () => [U.tab, U.open && 'input', P?.place].filter(Boolean).join('/')
+/** So many places the app led to are still being opened. Only where that ends is told, not what is passed on the way. */
+let ahead = 0
+const mark = () => { if (!ahead) markPlace(placeOf()) }
+let known, way = new Promise((done) => { known = done })
+onPlace((at) => {
+  ahead++
+  way = way.then(() => follow(at)).catch(sayError).then(() => { ahead--; mark() })
+})
+async function follow(at) {
+  const [to, ...rest] = at.split('/'), tab = TABS.includes(to) ? to : 'now', open = rest[0] === 'input', shown = rest[open ? 1 : 0] ?? null
+  if (P && (P.place !== shown || tab !== U.tab)) await closePanel()
+  if (P) return
+  if (tab !== U.tab || open !== U.open) {
+    if (U.open && !open) flush()
+    Object.assign(U, { tab, open })
+    still(draw)
+  }
+  const [, what, id] = /^(month|line)-([\d-]+)$/.exec(shown) ?? []
+  if (what === 'month') return openMonth(id)
+  const row = what && S[tab]?.rows?.find((r) => r.id === Number(id))
+  if (row) (tab === 'stock' ? openStock : openOwed)(row)
+}
+
 // ---------- the state ----------
 async function load() {
   const mine = ++turn, at = { text: W.v, draft: D, v: D?.v }
@@ -59,6 +86,7 @@ async function load() {
   still(draw)
   followPanel().catch(sayError)
   byId('app').hidden = false
+  if (begin) known()
   if (O.asked !== S.month) askOthers()
   if (!begin && was === 'reading' && !U.open) {
     if (status() === 'ready') say(t('draft.title'), { ms: 10000, act: [t('top.input'), openInput] })
@@ -127,6 +155,7 @@ addEventListener('message', (e) => {
   if (m.kind === 'theme') setTheme(m)
   if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
   if (m.kind === 'active') { U.active = m.active !== false; if (U.active) { peek(); askOthers() } else flush() }
+  placeFrom(m)
 })
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) closePanel() })
 makeInput()

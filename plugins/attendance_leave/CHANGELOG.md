@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.
+
 ## 0.1.1
 
 - When the HR records plugin is installed too, the Staff tab shows who is new there and whose hire date or last working day differs. Only what you pick is changed. When a name is here already, you say who it is, once.

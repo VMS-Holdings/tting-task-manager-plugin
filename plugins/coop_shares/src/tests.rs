@@ -563,6 +563,18 @@ fn a_whole_above_thirty_percent_is_told_only_above_it() {
     assert_eq!((pct(ids[0]), pct(ids[1]), pct(ids[2])), (Value::Null, json!(31), json!(39)));
 }
 
+/// The screen warns of a limit in Korean law. The tool answers a question, so the currency does not matter.
+#[test]
+fn an_assistant_reads_a_part_above_thirty_percent_in_any_currency() {
+    let app = app_on("en", TODAY);
+    approve(&app, "setup", json!({ "action": "save", "kind": "social", "share_price": 12.5, "currency": "USD" })).1.unwrap();
+    edit(&app, "member", json!({ "action": "add", "members": [{ "name": "Ana Lee", "joined": "2026-01-02", "shares": 6 }, { "name": "Bo Kim", "joined": "2026-01-02", "shares": 3 }, { "name": "Cy Roe", "joined": "2026-06-01", "shares": 1 }] })).unwrap();
+    let part = |args: Value| tool(&app, "coop_shares_members", args).unwrap()["result"]["percent_of_all_shares"].clone();
+    assert_eq!((part(json!({ "member": "Ana Lee" })), part(json!({ "member": "Bo Kim" }))), (json!(60), Value::Null));
+    assert_eq!(part(json!({ "member": "Bo Kim", "date": "2026-02-01" })), json!(34));
+    assert_eq!(call(&app, "members.get", json!({ "id": 1, "at": "" }))["pct"], Value::Null);
+}
+
 // ---------- reading days and amounts ----------
 fn how(lang: &'static str) -> How<'static> {
     How { today: "2026-12-30", lang, order: None }

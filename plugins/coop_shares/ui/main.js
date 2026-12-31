@@ -68,36 +68,34 @@ async function go(screen, args = {}) {
 }
 function setDay(day) { U.at = day === today() ? '' : day; load() }
 
-/** Reads what is saved, then the screen's own data. Gives what draws it, or nothing when a later reading has begun. */
+/** Reads what is saved, then the screen's own data. Gives what draws it, or what tells that it could not be read: `refresh` only logs an error. */
 async function read() {
   const mine = ++turn
-  const s = await call('state')
-  if (mine !== turn) return
-  S = s
-  if (!S.setup) U.screen = 'first'
-  else if (U.screen === 'first') U.screen = 'home'
-  const data = (await SCREENS[U.screen].load?.(U.args)) ?? {}
-  if (mine !== turn) return
-  return () => {
-    // Someone went to another screen between the reading and the drawing.
+  // Someone may have gone to another screen since.
+  const unlessLate = (work) => () => (mine === turn ? work() : undefined)
+  try {
+    const s = await call('state')
     if (mine !== turn) return
-    shown = data
-    byId('app').hidden = false
-    redraw()
-  }
+    S = s
+    if (!S.setup) U.screen = 'first'
+    else if (U.screen === 'first') U.screen = 'home'
+    const data = (await SCREENS[U.screen].load?.(U.args)) ?? {}
+    return unlessLate(() => {
+      shown = data
+      byId('app').hidden = false
+      try { redraw() } catch (e) { return unread(e) }
+    })
+  } catch (e) { return unlessLate(() => unread(e)) }
 }
-async function load() {
-  const reading = read(), mine = turn
-  try { (await reading)?.() } catch (e) {
-    if (mine !== turn) return
-    byId('app').hidden = false
-    // The record this screen was about is gone.
-    if (errorKey(e) === 'error.gone' && PARENT[U.screen]) { say(failText(e)); return go(PARENT[U.screen]()) }
-    if (shown && S) return sayError(e)
-    put('page', h('div', { class: 'card' }, h('p', {}, failText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), load))))
-    tellPlace()
-  }
+function unread(e) {
+  byId('app').hidden = false
+  // The record this screen was about is gone.
+  if (errorKey(e) === 'error.gone' && PARENT[U.screen]) { say(failText(e)); return go(PARENT[U.screen]()) }
+  if (shown && S) return sayError(e)
+  put('page', h('div', { class: 'card' }, h('p', {}, failText(e)), h('div', { class: 'bar' }, btn(t('error.retry'), load))))
+  tellPlace()
 }
+async function load() { await (await read())?.() }
 
 // ---------- the place in the app's history ----------
 /** `members/7/refunds`, `deposits/bring`, or the screen of the menu. A row that unfolds in its list is no place. */

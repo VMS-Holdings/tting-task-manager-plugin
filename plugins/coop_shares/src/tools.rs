@@ -583,7 +583,7 @@ fn find(app: &App, what: &str, args: &Value) -> Rpc {
         if let ("members", Some(id)) = (what, member) {
             let one = v.one(id, &s(args, "date"), vec![])?;
             out["stake"] = one["stake"].clone();
-            out["percent_of_all_shares"] = one["pct"].clone();
+            out["percent_of_all_shares"] = json!(v.over_thirty(id, &s(args, "date"))?);
         }
         done(said, told(out, data.digits()))
     })

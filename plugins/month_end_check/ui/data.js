@@ -6,7 +6,7 @@ const kindLocked = (table) => closed() && !MONTHLESS.includes(table)
 
 // ---------- what a table is made of ----------
 const LABELS = { 'members.payer': 'payer_form', 'approvals.kind': 'approval_kind', 'share_entries.kind': 'entry_kind', 'card_payments.cancelled': 'cancelled_amount' }
-const fieldLabel = (table, name) => t(`field.${LABELS[`${table}.${name}`] ?? name}`)
+const labelOf = (table, name) => t(`field.${LABELS[`${table}.${name}`] ?? name}`)
 /** The fields of the form. `half`: two of them stand side by side. `need`: may not be empty. */
 const FORMS = {
   members: [
@@ -250,7 +250,7 @@ function drawRows() {
     d.steps && h('div', { class: 'steps' }, ['waiting', 'review', 'approved', 'linked'].map((k, i) => [i > 0 && svg('right', 14), h('span', {}, t(`value.${k}`), h('b', {}, t('unit.times', { n: d.steps[k] })))])),
     h('div', { class: 'scroll wide', id: 'rows', 'data-kind': U.kind, onkeydown: (e) => arrows(e, '.rowlink', 'ArrowUp', 'ArrowDown') },
       h('table', { 'aria-label': t(`table.${U.kind}`) },
-        h('thead', {}, h('tr', {}, cols.map(([name, , end]) => h('th', { class: end && 'end', scope: 'col' }, name && fieldLabel(U.kind, name))))),
+        h('thead', {}, h('tr', {}, cols.map(([name, , end]) => h('th', { class: end && 'end', scope: 'col' }, name && labelOf(U.kind, name))))),
         U.kind === 'card_payments' ? d.rows.map((g) => cardGroup(g, cols)) : h('tbody', {}, d.rows.map((r) => tableRow(r, cols.map(([, cell, end]) => [cell(r), end])))),
         sumRow(d, cols.length))),
     d.total > 200 && h('nav', { class: 'pages', 'aria-label': t(`table.${U.kind}`) },
@@ -280,7 +280,7 @@ function cardGroup(g, cols) {
     g.shares.map((a) => tableRow(a, line({ code: a.project_name, used_for: a.used_for, approval_no: a.approval_no, allowed: t(`value.${a.allowed}`), amount: comma(a.amount) }), 'part')),
     h('tr', { class: 'part add' }, line({
       code: lockable(kindLocked('allocations'), t('data.allocation_add'), () => openNew(g.code), 'quiet', { 'aria-label': `${g.code} ${t('data.allocation_add')}` }),
-      ...(g.shares.length > 0 && { used_for: h('span', { class: 'hint' }, fieldLabel('card_payments', 'shared')), amount: h('span', { class: 'strong' }, comma(g.shared)) }),
+      ...(g.shares.length > 0 && { used_for: h('span', { class: 'hint' }, labelOf('card_payments', 'shared')), amount: h('span', { class: 'strong' }, comma(g.shared)) }),
     }).map(([c, end]) => h('td', { class: end && 'end' }, c))))
 }
 function sumRow({ sums }, wide) {
@@ -359,7 +359,7 @@ function drawForm() {
       id && !locked && field(t('edit.why'), h('input', { value: EDIT.reason, autocomplete: 'off', oninput: (e) => { EDIT.reason = e.target.value; changed() } })),
       row?.links.length > 0 && [h('h3', {}, t('edit.links')), h('ul', { class: 'linked' }, row.links.map((l) => linkedLine(l, locked)))],
       row?.corrections.length > 0 && [h('h3', {}, t('edit.history')), h('ul', { class: 'fixes' }, row.corrections.map((c) => h('li', {},
-        h('div', {}, t('edit.corrected', { field: fieldLabel(table, c.field), was: shownValue(table, c.field, c.was), now: shownValue(table, c.field, c.now) })),
+        h('div', {}, t('edit.corrected', { field: labelOf(table, c.field), was: shownValue(table, c.field, c.was), now: shownValue(table, c.field, c.now) })),
         h('div', { class: 'hint' }, [c.reason, t(`by.${c.by}`), when(c.at)].filter(Boolean).join(' · ')))))]),
     !gone && h('footer', { class: 'formfoot' }, locked ? lockable(true, t('edit.save'), null, 'go', { id: 'row-save' }) : save, h('span', { class: 'gap' }),
       id && lockable(locked, t('edit.delete'), () => removeRow(table, id, letGo), 'quiet danger', { id: 'row-delete' })))
@@ -374,7 +374,7 @@ function linkedLine(l, locked) {
 function formField(f, locked, changed) {
   const { table, now, errors } = EDIT
   const set = (v) => { now[f.name] = v; if (errors[f.name]) { delete errors[f.name]; el.removeAttribute('aria-invalid'); box.querySelector('.bad')?.remove() } changed() }
-  const label = fieldLabel(table, f.name)
+  const label = labelOf(table, f.name)
   const bad = errors[f.name]
   const extra = { name: f.name, autocomplete: 'off', 'aria-invalid': bad ? true : null, 'aria-required': f.need ? true : null, readOnly: locked }
   const typed = (type) => h('input', { type, value: now[f.name], ...extra, oninput: (e) => { EDIT.unread = { ...EDIT.unread, [f.name]: e.target.validity.badInput }; set(e.target.value) } })
@@ -403,8 +403,8 @@ function conflictBox(table, now, mine, was, useMine, keepNow) {
   const names = FORMS[table].filter((f) => mine[f.name] !== was[f.name])
   const said = (f, v) => (f.type === 'yes' ? t(v ? 'fixed.yes' : 'fixed.no') : f.options ? t(v ? `value.${v}` : 'value.mark_none') : f.type === 'member' ? D.members?.rows.find((m) => String(m.id) === v)?.name ?? v : v || t('unit.empty'))
   if (!now) return h('div', { class: 'clash', role: 'alert' }, h('p', { class: 'strong' }, t('edit.conflict_gone')),
-    btn(t('edit.copy_mine'), () => copyText(FORMS[table].map((f) => `${fieldLabel(table, f.name)}\t${said(f, mine[f.name])}`).join('\n'))))
-  return clash(names.map((f) => [fieldLabel(table, f.name), said(f, fresh[f.name]), said(f, mine[f.name])]), useMine, keepNow)
+    btn(t('edit.copy_mine'), () => copyText(FORMS[table].map((f) => `${labelOf(table, f.name)}\t${said(f, mine[f.name])}`).join('\n'))))
+  return clash(names.map((f) => [labelOf(table, f.name), said(f, fresh[f.name]), said(f, mine[f.name])]), useMine, keepNow)
 }
 const clash = (rows, useMine, keepNow) => h('div', { class: 'clash', role: 'alert' }, h('p', { class: 'strong' }, t('edit.conflict')),
   h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, h('td', {}), h('th', { scope: 'col' }, t('edit.now')), h('th', { scope: 'col' }, t('edit.yours')))),

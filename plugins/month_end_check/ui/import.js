@@ -174,7 +174,7 @@ function onlyOnce(at) {
 const chosenColumns = () => Object.fromEntries(IN.map.columns.filter((c) => c.field && c.field !== 'skip').map((c) => [c.at, c.field]))
 function missingColumns() {
   const have = new Set(Object.values(chosenColumns()))
-  return FILE_NEEDS[IN.map.kind].filter((n) => ![n].flat().some((x) => have.has(x))).map((n) => fieldLabel(IN.map.kind, [n].flat()[0]))
+  return FILE_NEEDS[IN.map.kind].filter((n) => ![n].flat().some((x) => have.has(x))).map((n) => labelOf(IN.map.kind, [n].flat()[0]))
 }
 const checkArgs = () => ({
   token: IN.token, kind: IN.map.kind, sheet: IN.sheet, header: IN.map.header, columns: chosenColumns(), fixes: IN.fixes, over: [...IN.over],
@@ -231,7 +231,7 @@ function previewTable() {
   const head = h('tr', {}, check && h('th', { scope: 'col' }, h('span', { class: 'unseen' }, t('field.status'))), map.columns.map((c) => h('th', { scope: 'col', class: right(c.field) && 'end' },
     h('select', { 'aria-label': c.name || t('import.columns'), id: `column-${c.at}`, onchange: (e) => { Object.assign(c, { field: e.target.value, by: 'me' }); IN.touched.add(c.at); onlyOnce(c.at); checkTable() } },
       h('option', { value: 'skip', selected: !c.field || c.field === 'skip' }, t('import.skip')),
-      map.fields.map((f) => h('option', { value: f, selected: f === c.field }, fieldLabel(map.kind, f)))),
+      map.fields.map((f) => h('option', { value: f, selected: f === c.field }, labelOf(map.kind, f)))),
     h('div', { class: 'given' }, h('span', { class: 'cut' }, c.name || '\u00a0'), c.by === 'ai' && h('span', { class: 'ai' }, svg('spark', 12), t('import.by_ai'))),
     c.field === 'skip' && c.by === 'rule' && h('div', { class: 'given apart' }, t('import.private')))))
   const body = check
@@ -249,7 +249,7 @@ function cellOf(r, name) {
   const fixed = IN.fixes[r.line]?.[name]
   const value = r.values[name] ?? ''
   if (error || fixed != null) return [
-    h('input', { value: fixed ?? value, name, 'aria-invalid': error ? true : null, 'aria-label': `${t('import.header_at', { n: r.line })} ${fieldLabel(IN.map.kind, name)}`, onchange: (e) => { IN.fixes[r.line] = { ...IN.fixes[r.line], [name]: e.target.value }; checkTable() } }),
+    h('input', { value: fixed ?? value, name, 'aria-invalid': error ? true : null, 'aria-label': `${t('import.header_at', { n: r.line })} ${labelOf(IN.map.kind, name)}`, onchange: (e) => { IN.fixes[r.line] = { ...IN.fixes[r.line], [name]: e.target.value }; checkTable() } }),
     error && h('div', { class: 'bad' }, t(`import.bad.${error}`)),
   ]
   const was = r.state === 'changed' ? r.was?.[name] : undefined

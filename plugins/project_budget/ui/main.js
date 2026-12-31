@@ -78,7 +78,7 @@ async function read(outside = false) {
       if (late()) return
       U.project = s.project
       U.year = s.year
-      Object.assign(DRAWN, { data, choice: chosen() })
+      Object.assign(DRAWN, { data, choice: choiceNow() })
       byId('app').hidden = false
       drawTop()
       drawTabs()
@@ -96,7 +96,7 @@ async function read(outside = false) {
   } finally { readings-- }
 }
 /** What the person has chosen on the tab, to go back to when the next choice cannot be read. */
-const chosen = () => [[U, ['project', 'year']], ...SCREENS[U.tab].choice?.() ?? []].map(([of, keys]) => [of, Object.fromEntries(keys.map((k) => [k, of[k]]))])
+const choiceNow = () => [[U, ['project', 'year']], ...SCREENS[U.tab].choice?.() ?? []].map(([of, keys]) => [of, Object.fromEntries(keys.map((k) => [k, of[k]]))])
 /** What was seen stays, with a line that says so. A tab that shows nothing yet says it in its place. */
 function unread(e) {
   const seen = S && DRAWN.tab === U.tab

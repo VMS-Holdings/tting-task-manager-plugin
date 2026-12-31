@@ -8,18 +8,29 @@ A **record** is a contact (a person), a company or a deal. An **activity** is a 
 
 ## Which tool
 
+Reading:
+
 - Looking someone up, lists, filters: `customer_management_find`. It gives at most 50 and the total: say when there are more.
-- One record with its values, links, activities, to-dos, files and change history: `customer_management_read`.
+- One record with its values, links, activities, to-dos, comments, files and change history: `customer_management_read`.
 - "How are sales going?", totals per stage, deals that have not moved: `customer_management_pipeline`. Use only its numbers.
 - "What do I have to do?": `customer_management_tasks` (today, late, coming, done).
+- What is on certain days, for a calendar: `customer_management_dates`. Company names only: `customer_management_companies`.
 - Records that look like the same one: `customer_management_duplicates`.
-- Stages, views, settings, owners, trash: `customer_management_setup`.
-- New records, notes, calls, meetings, messages, to-dos, comments, the sample data: `customer_management_add`.
-- Changing values, moving a deal to a stage, linking and unlinking, finishing a to-do, restoring: `customer_management_edit`.
-- Views, stages, settings and owners: `customer_management_arrange`.
-- Moving to trash, deleting for good, clearing the sample: `customer_management_remove`.
+- Stages, views, settings, owners, the fields of each kind: `customer_management_setup`.
+- What was deleted: `customer_management_trash`.
+
+Changing, one tool for each kind of thing:
+
+- A person: `customer_management_edit_contact`. A company: `customer_management_edit_company`. A deal, also moving it to a stage: `customer_management_edit_deal`. Each adds, changes, links, copies and deletes.
+- A note, call, meeting or message: `customer_management_edit_activity`. A to-do, also finishing it: `customer_management_edit_task`.
+- A comment: `customer_management_edit_comment`. A file: `customer_management_edit_file`.
+- `customer_management_edit_view`, `customer_management_edit_stage`, `customer_management_edit_owner`, and `customer_management_settings` for the user's name, the currency and the closing day.
+- Bringing back from the trash, or deleting for good: `customer_management_edit_trash`.
+- Taking a change back by its `batch`, or one value by a line of the history: `customer_management_undo`.
 - Joining two records, or marking them as not the same: `customer_management_merge`.
-- Taking in a table: `customer_management_import`. Making a CSV file: `customer_management_export`.
+- Taking in a table: `customer_management_import`. Making a CSV file: `customer_management_export`. The sample data: `customer_management_sample`.
+
+Give ids as numbers. A text is always read as a name.
 
 ## Writing things down
 
@@ -32,7 +43,7 @@ A **record** is a contact (a person), a company or a deal. An **activity** is a 
 
 ## Cards
 
-Removing, merging, importing, exporting, changing many records at once, deleting a view or a stage and changing the currency show the user a card. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
+Deleting, merging, importing, exporting, saving a file, changing many records at once, deleting a view or a stage and changing the currency show the user a card. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
 
 ## Care
 

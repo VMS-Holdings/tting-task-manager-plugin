@@ -1,0 +1,38 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+span, strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { color: var(--ink2); font-size: 13px; }
+.late { color: color-mix(in oklab, var(--danger) 82%, var(--ink)); font-size: 13px; }
+.warn { color: var(--warn); font-size: 13px; }
+.two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+
+#widget { height: 100%; }
+.row { justify-content: space-between; height: 32px; }
+.row > :last-child { flex: none; max-width: 64%; }
+.more { margin: 0; padding: 0 12px; color: var(--ink2); font-size: 12px; line-height: 20px; }
+
+.sum { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 56px; }
+.sum > * { max-width: 100%; }
+.sum strong { font-size: 22px; font-weight: 700; line-height: 30px; letter-spacing: -.01em; }
+.sum .sub { line-height: 20px; }
+.stuck { height: 28px; }
+
+.all { flex-direction: column; justify-content: center; gap: 0; height: 100%; text-align: center; }
+.all > * { max-width: 100%; }
+.all strong { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; }
+.all .sub { line-height: 17px; }
+#widget strong.long { font-size: 17px; }
+.words { align-items: flex-start; text-align: start; }
+.words .sub { -webkit-line-clamp: 4; }
+
+/* One cell wide: what stood side by side stands in two lines. */
+.narrow .row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 46px; }
+.narrow .row > * { max-width: 100%; line-height: 18px; }
+.narrow .sum { height: 74px; }
+.narrow .sum strong { font-size: 20px; }
+.narrow .sum .sub { line-height: 17px; }
+.narrow .stuck { height: 42px; }

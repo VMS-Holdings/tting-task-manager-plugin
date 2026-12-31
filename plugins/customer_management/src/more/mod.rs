@@ -9,7 +9,7 @@ pub mod others;
 pub mod paste;
 pub mod plain;
 mod remind;
-mod share;
+pub mod share;
 #[cfg(test)]
 pub mod tests;
 pub mod when;
@@ -21,12 +21,12 @@ use plugin_kit::db;
 use plugin_kit::rpc::{Out, Rpc, not_found};
 use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
 pub const METHODS: &[&str] = &[
     "suggest.names", "import.split", "import.map", "import.map_ai", "import.check", "import.run", "export",
-    "ai.paste", "paste.save", "ai.summary", "ai.ask", "ai.next", "ai.mail", "ai.values", "ai.refuse", "share.dates", "share.companies",
+    "ai.paste", "paste.save", "ai.summary", "ai.ask", "ai.next", "ai.mail", "ai.values", "ai.refuse",
 ];
 
 pub fn run(app: &App, method: &str, args: &Value) -> Rpc {
@@ -46,8 +46,6 @@ pub fn run(app: &App, method: &str, args: &Value) -> Rpc {
         "ai.mail" => ai::mail(app, args),
         "ai.values" => ai::values(app, args),
         "ai.refuse" => ai::refuse(app, args),
-        "share.dates" => share::dates(app, args),
-        "share.companies" => share::companies(app, args),
         _ => Err(not_found(method)),
     }
 }
@@ -66,8 +64,21 @@ pub fn attempt(app: &App, work: impl FnOnce(&Connection) -> Out<Result<Value, Va
     }
 }
 
+/// The last connection that closes takes the write-ahead log away, and nobody else can read the storage at that moment. Each request opens
+/// one of its own, so this one stays open as long as the plugin runs.
+static OPEN: Mutex<Option<Connection>> = Mutex::new(None);
+
+fn hold(c: Option<Connection>) {
+    *OPEN.lock().unwrap_or_else(PoisonError::into_inner) = c;
+}
+
+pub fn stopped() {
+    hold(None);
+}
+
 /// After every start. On a thread, because the app waits for it.
 pub fn started(app: &Arc<App>) {
+    hold(app.db().ok());
     let app = app.clone();
     thread::spawn(move || {
         if let Err(e) = on_time(&app, true) {

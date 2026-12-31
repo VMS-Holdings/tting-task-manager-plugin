@@ -640,6 +640,7 @@
     "explain_title": "违规说明",
     "explain_hint": "修改后的文字会写入 CSV 文件。",
     "explain_rules": "AI 没有回应，仅根据数字撰写。",
+    "explain_moved": "期间记录有变动。请确认数字是否仍然正确。",
     "copy": "复制",
     "copied": "已复制",
     "again": "重新撰写",

@@ -640,6 +640,7 @@
     "explain_title": "Explicación de las infracciones",
     "explain_hint": "El texto que edites se incluirá en la tabla.",
     "explain_rules": "La IA no respondió y el texto solo recoge las cifras.",
+    "explain_moved": "Los registros cambiaron mientras tanto. Comprueba que las cifras sigan siendo correctas.",
     "copy": "Copiar",
     "copied": "Copiado",
     "again": "Volver a redactar",

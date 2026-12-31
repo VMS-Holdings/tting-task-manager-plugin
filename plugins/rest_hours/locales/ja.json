@@ -640,6 +640,7 @@
     "explain_title": "違反の説明",
     "explain_hint": "編集した文章が CSV ファイルに入ります。",
     "explain_rules": "AI が応答しなかったため、数字だけで作成しました。",
+    "explain_moved": "その間に記録が変わりました。数字が合っているか確認してください。",
     "copy": "コピー",
     "copied": "コピーしました",
     "again": "書き直す",

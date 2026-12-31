@@ -640,6 +640,7 @@
     "explain_title": "Explanation of violations",
     "explain_hint": "Your edited text goes into the CSV file.",
     "explain_rules": "AI did not answer, so this was written from the numbers only.",
+    "explain_moved": "The records changed in the meantime. Check that the numbers still fit.",
     "copy": "Copy",
     "copied": "Copied",
     "again": "Rewrite",

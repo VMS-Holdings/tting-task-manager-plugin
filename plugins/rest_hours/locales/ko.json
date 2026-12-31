@@ -640,6 +640,7 @@
     "explain_title": "위반 설명",
     "explain_hint": "고친 글이 표 파일에 들어가요.",
     "explain_rules": "AI 가 답하지 않아 숫자로만 썼어요.",
+    "explain_moved": "그사이 기록이 바뀌었어요. 숫자가 맞는지 확인해 주세요.",
     "copy": "복사",
     "copied": "복사했어요",
     "again": "다시 쓰기",

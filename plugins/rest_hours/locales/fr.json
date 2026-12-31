@@ -640,6 +640,7 @@
     "explain_title": "Explication des infractions",
     "explain_hint": "Le texte modifié figurera dans le tableau.",
     "explain_rules": "L’IA n’a pas répondu ; le texte ne reprend que les chiffres.",
+    "explain_moved": "Les heures ont changé entre-temps. Vérifiez que les chiffres sont toujours justes.",
     "copy": "Copier",
     "copied": "Copié",
     "again": "Réécrire",

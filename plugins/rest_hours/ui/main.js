@@ -288,8 +288,8 @@ document.addEventListener('input', () => { touched = Date.now() }, true)
 function idle() {
   const at = document.activeElement
   if (!BOOT || !active || document.hidden || peeking || leaving || ownWork) return false
-  // A window over the page keeps what is typed in it. The page under it has no hand on it.
-  if (layers.length) return !composing && !Saver.dirty()
+  // A window over the page keeps what is typed in it. Under it only a half typed span is nowhere but in its row.
+  if (layers.length) return !composing && !Saver.dirty() && ![...document.querySelectorAll('.span-row.fresh input')].some((x) => x.value.trim())
   return !Saver.dirty() && !openMenu && !painting() && !document.querySelector('.span-row.fresh')
     && !at?.matches('input:not([type=checkbox], [type=radio]), textarea') && !(at?.matches('select') && Date.now() - touched < 10000)
 }

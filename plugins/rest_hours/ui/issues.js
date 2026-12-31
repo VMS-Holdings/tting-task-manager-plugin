@@ -137,7 +137,7 @@ SCREENS.issues = (() => {
   // ---------- filling in the causes ----------
   function openFill() {
     const args = range()
-    const lines = new Map()
+    const lines = new Map(), left = new Set()
     let waiting = true, by = null, failed = false
     const key = (r) => `${r.crew_id}:${r.day.date}`
     const whole = (r) => r.activity && r.action
@@ -145,7 +145,7 @@ SCREENS.issues = (() => {
       gone: async () => {
         // A day that got its cause elsewhere, or is no violation any more, leaves the list: saving would write over it.
         const now = new Set((await call('violations', args)).detail.filter((r) => r.day.missing).map(key))
-        for (const [k, r] of lines) if (!now.has(k)) { r.el.remove(); lines.delete(k) }
+        for (const [k, r] of lines) if (!now.has(k)) { r.el.remove(); lines.delete(k); left.add(k) }
         if (!lines.size) return 'gone.causes'
         tell()
         foot()
@@ -192,11 +192,14 @@ SCREENS.issues = (() => {
     async function ask() {
       waiting = true
       failed = false
+      left.clear()
       tell()
       try {
         const out = await call('causes.fill', args)
         by = out.by
         for (const got of out.rows) {
+          // It got its cause elsewhere while the notes were being read.
+          if (left.has(key(got))) continue
           const mine = lines.get(key(got))
           if (!mine) { add(got, { activity: got.activity, action: got.action, remark: got.remark ?? '', basis: got.basis ?? [], why: got.why, near: got.near ?? [] }); continue }
           const busy = mine.el.contains(document.activeElement)
@@ -225,21 +228,29 @@ SCREENS.issues = (() => {
 
   // ---------- writing it out ----------
   function openWords() {
-    const args = range(), key = wordsKey()
-    let mine = kept() ?? { key, text: '', by: null, use: false }, waiting = false
+    const args = range()
+    let key = wordsKey(), mine = kept() ?? { key, text: '', by: null, use: false }, waiting = false, old = false
     const text = h('textarea', { id: 'explain-text', rows: 9, maxlength: 4000, 'aria-label': t('issues.explain_title'), oninput: (e) => { mine.text = e.target.value; mine.edited = true; words = mine; foot() } })
     const state = h('div', { role: 'status' })
-    const layer = Form.returnTo(openModal({ id: 'words', title: () => t('issues.explain_title'), again: () => { text.setAttribute('aria-label', t('issues.explain_title')); show() }, body: () => [h('p', { class: 'hint num' }, rangeText()), state, text, h('p', { class: 'hint' }, t('issues.explain_hint')), h('p', { class: 'hint' }, t('issues.explain_sent'))] }), () => byId('explain'))
+    const layer = Form.returnTo(openModal({ id: 'words', title: () => t('issues.explain_title'), again: () => { text.setAttribute('aria-label', t('issues.explain_title')); show() }, live: follow, body: () => [h('p', { class: 'hint num' }, rangeText()), state, text, h('p', { class: 'hint' }, t('issues.explain_hint')), h('p', { class: 'hint' }, t('issues.explain_sent'))] }), () => byId('explain'))
     const foot = () => layer.foot(btn([svg('copy', 14), t('issues.copy')], copy, 'quiet', { disabled: waiting || !mine.text.trim() }), btn([svg('redo', 14), t('issues.again')], write, 'quiet', { id: 'explain-again', disabled: waiting }), h('span', { class: 'gap' }), btn(t('issues.in_file'), use, 'accent', { id: 'explain-use', disabled: waiting || !mine.text.trim() }))
+    /** The numbers changed under the window: the text stays, and the person is told to look at it again. */
+    function follow() {
+      if (key === wordsKey()) return
+      mine.key = key = wordsKey()
+      old = true
+      show()
+    }
     function show() {
       text.value = mine.text
       text.readOnly = waiting
-      state.replaceChildren(...(waiting ? [h('div', { class: 'banner' }, spin(), h('span', {}, t('issues.explain_reading', { n: d.bad_days })))] : mine.by === 'rules' ? [h('div', { class: 'banner warn' }, t('issues.explain_rules'))] : []))
+      state.replaceChildren(...(waiting ? [h('div', { class: 'banner' }, spin(), h('span', {}, t('issues.explain_reading', { n: d.bad_days })))] : [mine.by === 'rules' && h('div', { class: 'banner warn' }, t('issues.explain_rules')), old && h('div', { class: 'banner warn' }, t('issues.explain_moved'))].filter(Boolean)))
       foot()
     }
     async function write() {
       if (mine.edited && mine.text.trim() && !await Form.mayDrop()) return
       waiting = true
+      old = false
       show()
       try {
         const out = await call('explain', args)

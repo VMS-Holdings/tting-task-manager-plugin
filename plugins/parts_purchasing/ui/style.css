@@ -329,8 +329,9 @@ td .name { display: block; max-width: 320px; overflow: hidden; text-overflow: el
 .menu > button:hover, .menu > .check:hover { background: var(--hover); }
 .menu > button.danger { color: var(--late); }
 .menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
-th button.sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0; border: 0; background: none; font-weight: 600; }
+th button.sort { display: inline-flex; align-items: center; gap: 4px; min-width: 24px; min-height: 28px; padding: 0; border: 0; background: none; font-weight: 600; }
 th button.sort:hover { color: var(--ink); }
+th.num button.sort { justify-content: flex-end; }
 th[draggable="true"] { cursor: grab; }
 th.moving { opacity: .5; }
 th.drop { box-shadow: inset 2px 0 0 var(--sea); outline: 1px dashed var(--sea); outline-offset: -3px; }
@@ -346,7 +347,7 @@ th.drop { box-shadow: inset 2px 0 0 var(--sea); outline: 1px dashed var(--sea); 
 .dropzone { display: inline-flex; border-radius: 8px; }
 .dropzone.over { outline: 2px dashed var(--sea); outline-offset: 3px; }
 
-.items td .open.num { font-weight: 400; }
+.items td .open.num { font-weight: 400; text-align: right; }
 .window > footer > .sub { flex: 1 1 0; min-width: 110px; }
 .window > footer > .sub + .gap { display: none; }
 .items td span.num { white-space: nowrap; }

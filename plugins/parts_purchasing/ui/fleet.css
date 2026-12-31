@@ -38,7 +38,7 @@ td.tick, th.tick { width: 36px; padding: 0; }
 .named { display: flex; align-items: center; gap: 4px; margin-left: -4px; }
 .named > .duo { padding-left: 4px; }
 td.what { max-width: 280px; }
-button.open { max-width: 100%; min-height: 20px; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
+button.open { min-width: 24px; max-width: 100%; min-height: 24px; margin: -2px 0; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
 button.open:hover { color: var(--sea); }
 .stock tr.of-ship td { height: 36px; background: var(--tertiary); }
 .stock tr.of-ship .what { padding-left: 38px; }

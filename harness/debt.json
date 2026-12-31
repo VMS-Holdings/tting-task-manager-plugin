@@ -15,7 +15,6 @@
     "expense_report": { "no_app": 1, "unseen": 5, "untold": 1, "lint": 1, "no_asks": 1, "uncovered": 76, "sideways": 7, "small": 1 },
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
     "flashcards": { "no_app": 1, "no_asks": 1, "uncovered": 33 },
-    "grocery_list": { "no_app": 1, "no_asks": 1, "uncovered": 32 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "inventory": { "no_app": 1, "unmarked": 2, "no_asks": 1, "uncovered": 50 },
     "job_applications": { "no_app": 1, "no_asks": 1, "uncovered": 49 },

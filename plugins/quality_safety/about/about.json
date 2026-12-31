@@ -1,0 +1,73 @@
+{
+  "icon": "hard-hat",
+  "screens": [
+    {
+      "image": "answer",
+      "title": "$t:screens.answer.title",
+      "body": "$t:screens.answer.body"
+    },
+    {
+      "image": "risks",
+      "title": "$t:screens.risks.title",
+      "body": "$t:screens.risks.body"
+    },
+    {
+      "image": "permit",
+      "title": "$t:screens.permit.title",
+      "body": "$t:screens.permit.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-form",
+      "title": "$t:steps.form.title",
+      "body": "$t:steps.form.body"
+    },
+    {
+      "image": "step-answer",
+      "title": "$t:steps.answer.title",
+      "body": "$t:steps.answer.body"
+    },
+    {
+      "image": "step-finish",
+      "title": "$t:steps.finish.title",
+      "body": "$t:steps.finish.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.site.title",
+        "body": "$t:flow.from.site.body"
+      },
+      {
+        "title": "$t:flow.from.form.title",
+        "body": "$t:flow.from.form.body"
+      }
+    ],
+    "work": [
+      {
+        "ai": true,
+        "title": "$t:flow.work.read.title"
+      },
+      {
+        "title": "$t:flow.work.score.title"
+      },
+      {
+        "ai": true,
+        "title": "$t:flow.work.draft.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.closed.title",
+        "body": "$t:flow.to.closed.body"
+      },
+      {
+        "title": "$t:flow.to.report.title",
+        "body": "$t:flow.to.report.body"
+      }
+    ]
+  }
+}

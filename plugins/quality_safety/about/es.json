@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "answer": {
+      "title": "Inspeccionar",
+      "body": "La puntuación cambia al pulsar cada respuesta y, si una medida sale de tolerancia, te avisa al momento."
+    },
+    "risks": {
+      "title": "Evaluación de riesgos",
+      "body": "El riesgo residual se recalcula según el resultado de verificar las medidas. También puedes ver el porqué de cada puntuación."
+    },
+    "permit": {
+      "title": "Permiso de trabajo",
+      "body": "Controla los puntos de bloqueo, los permisos que coinciden y las horas de medición. Si falta algo, no se emite."
+    }
+  },
+  "steps": {
+    "form": {
+      "title": "Convierte tu formulario en una lista",
+      "body": "Añade un Excel, CSV, PDF o un texto y la IA lo convierte en preguntas. Las fotos y los PDF escaneados necesitan Claude Code en este ordenador. Sin él, pega el texto."
+    },
+    "answer": {
+      "title": "Empieza una inspección y pulsa las respuestas",
+      "body": "Escribe lo que has visto con tus palabras y la IA rellena las respuestas que correspondan."
+    },
+    "finish": {
+      "title": "Al terminar, solo quedan los problemas",
+      "body": "La IA redacta las acciones. Corrígelas y créalas: las vencidas salen primero, y solo se cierran al anotar qué se hizo."
+    }
+  },
+  "flow": {
+    "from": {
+      "site": {
+        "title": "Lo visto en planta",
+        "body": "Respuestas, mediciones, notas y fotos"
+      },
+      "form": {
+        "title": "Tus formularios",
+        "body": "Excel, CSV, PDF y fotos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer formularios y notas y rellenar los puntos"
+      },
+      "score": {
+        "title": "Calcular puntuación, tolerancias y riesgo residual"
+      },
+      "draft": {
+        "title": "Redactar borradores de acciones y riesgos"
+      }
+    },
+    "to": {
+      "closed": {
+        "title": "Acciones con plazo y responsable",
+        "body": "Los registros se guardan solo en este ordenador"
+      },
+      "report": {
+        "title": "Informe de inspección",
+        "body": "PDF, Word y CSV"
+      }
+    }
+  }
+}

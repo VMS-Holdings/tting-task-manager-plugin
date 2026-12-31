@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "answer": {
+      "title": "Inspecionar",
+      "body": "A pontuação muda assim que você responde e, se uma medida sair da tolerância, o aviso aparece na hora."
+    },
+    "risks": {
+      "title": "Avaliação de riscos",
+      "body": "O risco residual é recalculado conforme o resultado da verificação das medidas. Você também vê o porquê de cada pontuação."
+    },
+    "permit": {
+      "title": "Permissão de trabalho",
+      "body": "Acompanhe os pontos de bloqueio, as permissões simultâneas e os horários de medição. Se faltar algo, a permissão não é emitida."
+    }
+  },
+  "steps": {
+    "form": {
+      "title": "Transforme seu formulário em checklist",
+      "body": "Adicione um Excel, CSV, PDF ou texto e a IA o transforma em perguntas. Fotos e PDFs digitalizados precisam do Claude Code neste computador. Sem ele, cole o texto."
+    },
+    "answer": {
+      "title": "Comece uma inspeção e responda",
+      "body": "Escreva o que viu com suas palavras, e a IA preenche as respostas correspondentes."
+    },
+    "finish": {
+      "title": "No final, ficam só os problemas",
+      "body": "A IA escreve os rascunhos das ações. Corrija e crie: as vencidas aparecem primeiro, e só se concluem com a anotação do que foi feito."
+    }
+  },
+  "flow": {
+    "from": {
+      "site": {
+        "title": "O que você viu no local",
+        "body": "Respostas, medições, observações e fotos"
+      },
+      "form": {
+        "title": "Seus formulários",
+        "body": "Excel, CSV, PDF e fotos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler formulários e observações e preencher os itens"
+      },
+      "score": {
+        "title": "Calcular pontuação, tolerâncias e risco residual"
+      },
+      "draft": {
+        "title": "Escrever rascunhos de ações e riscos"
+      }
+    },
+    "to": {
+      "closed": {
+        "title": "Ações com prazo e responsável",
+        "body": "Os registros ficam salvos só neste computador"
+      },
+      "report": {
+        "title": "Relatório de inspeção",
+        "body": "PDF, Word e CSV"
+      }
+    }
+  }
+}

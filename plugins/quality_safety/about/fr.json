@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "answer": {
+      "title": "Faire une inspection",
+      "body": "Le score change dès que vous répondez, et une mesure hors tolérance est signalée aussitôt."
+    },
+    "risks": {
+      "title": "Évaluation des risques",
+      "body": "Le risque résiduel est recalculé selon la vérification des mesures. Vous voyez aussi d’où vient chaque score."
+    },
+    "permit": {
+      "title": "Permis de travail",
+      "body": "Suivez les points de consignation, les permis simultanés et les heures de relevé. S’il manque quelque chose, le permis n’est pas délivré."
+    }
+  },
+  "steps": {
+    "form": {
+      "title": "Transformez votre formulaire en check-list",
+      "body": "Ajoutez un fichier Excel, CSV, PDF ou du texte : l’IA en fait des questions. Les photos et les PDF scannés nécessitent Claude Code sur cet ordinateur. Sans lui, collez le texte."
+    },
+    "answer": {
+      "title": "Commencez une inspection et répondez",
+      "body": "Décrivez ce que vous avez vu avec vos mots, l’IA remplit les réponses correspondantes."
+    },
+    "finish": {
+      "title": "À la fin, il ne reste que les problèmes",
+      "body": "L’IA rédige les actions. Corrigez-les et créez-les : celles en retard passent en premier, et il faut noter ce qui a été fait pour les clore."
+    }
+  },
+  "flow": {
+    "from": {
+      "site": {
+        "title": "Ce que vous voyez sur le terrain",
+        "body": "Réponses, mesures, notes et photos"
+      },
+      "form": {
+        "title": "Vos formulaires",
+        "body": "Excel, CSV, PDF et photos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire formulaires et notes, puis remplir les points"
+      },
+      "score": {
+        "title": "Calculer score, tolérances et risque résiduel"
+      },
+      "draft": {
+        "title": "Rédiger les brouillons d’actions et de risques"
+      }
+    },
+    "to": {
+      "closed": {
+        "title": "Actions avec échéance et responsable",
+        "body": "Les données restent uniquement sur cet ordinateur"
+      },
+      "report": {
+        "title": "Rapport d’inspection",
+        "body": "PDF, Word et CSV"
+      }
+    }
+  }
+}

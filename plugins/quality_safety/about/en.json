@@ -1,0 +1,63 @@
+{
+  "screens": {
+    "answer": {
+      "title": "Run an inspection",
+      "body": "The score updates as you tap each answer, and a reading outside its spec is flagged on the spot."
+    },
+    "risks": {
+      "title": "Risk assessment",
+      "body": "Residual risk is recalculated from how your control checks turn out. You can also see why a risk has its score."
+    },
+    "permit": {
+      "title": "Permit to work",
+      "body": "Keeps track of isolation points, overlapping permits and reading times. A permit can’t be issued while anything is missing."
+    }
+  },
+  "steps": {
+    "form": {
+      "title": "Turn your own form into a checklist",
+      "body": "Add an Excel, CSV or PDF file, or some text, and AI turns it into questions. Photos and scanned PDFs need Claude Code on this computer. Without it, paste the text instead."
+    },
+    "answer": {
+      "title": "Start an inspection and tap your answers",
+      "body": "Write down what you saw in your own words, and AI fills in the matching questions."
+    },
+    "finish": {
+      "title": "Finish it, and the problems are gathered for you",
+      "body": "AI drafts the actions. Edit and create them, and overdue ones come first. An action closes only with a note of what was done."
+    }
+  },
+  "flow": {
+    "from": {
+      "site": {
+        "title": "What you saw on site",
+        "body": "Answers, readings, notes, photos"
+      },
+      "form": {
+        "title": "Forms you already use",
+        "body": "Excel, CSV, PDF, photos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read forms and notes into the right fields"
+      },
+      "score": {
+        "title": "Work out scores, specs and residual risk"
+      },
+      "draft": {
+        "title": "Draft actions and risks"
+      }
+    },
+    "to": {
+      "closed": {
+        "title": "Actions with a due date and an owner",
+        "body": "Records are stored only on this computer"
+      },
+      "report": {
+        "title": "Inspection report",
+        "body": "PDF, Word, CSV"
+      }
+    }
+  }
+}

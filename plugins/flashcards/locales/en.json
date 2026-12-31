@@ -261,6 +261,12 @@
     "t5": { "front": "friction", "back": "the force that resists two touching surfaces sliding past each other", "wrong": "the force that makes objects fall" },
     "text": "Después de un largo retraso, cancelaron nuestro tren por la nieve. El personal de la estación dio a cada pasajero un vale para un hotel cercano. Tuvimos que hacer cola casi una hora, pero el autobús lanzadera era gratis y el desayuno estaba incluido."
   },
+  "widget": {
+    "title": "Due today",
+    "left": "{n, plural, one {card left} other {cards left}}",
+    "done": "Done for today",
+    "empty": "No cards yet. Paste a text to make some."
+  },
   "ask": {
     "delete_deck": "Delete deck",
     "delete_cards": "Delete cards",

@@ -261,6 +261,12 @@
     "t5": { "front": "fricción", "back": "fuerza que se opone a que dos superficies en contacto se deslicen entre sí", "wrong": "fuerza que hace caer los objetos" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "Para hoy",
+    "left": "{n, plural, one {tarjeta pendiente} many {tarjetas pendientes} other {tarjetas pendientes}}",
+    "done": "Listo por hoy",
+    "empty": "Aún no hay tarjetas. Pega un texto para crearlas."
+  },
   "ask": {
     "delete_deck": "Borrar mazo",
     "delete_cards": "Borrar tarjetas",

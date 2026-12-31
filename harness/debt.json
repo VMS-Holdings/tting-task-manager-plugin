@@ -11,7 +11,6 @@
     "customer_service": { "no_app": 1, "unnamed": 21, "unseen": 13, "unmarked": 9, "lint": 4, "no_asks": 1, "uncovered": 175, "unnamed_live": 2, "sideways": 1 },
     "daily_article": { "no_app": 1, "unseen": 1, "untold": 2, "no_asks": 1, "uncovered": 19 },
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
-    "flashcards": { "no_app": 1, "no_asks": 1, "uncovered": 33 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "inventory": { "no_app": 1, "unmarked": 2, "no_asks": 1, "uncovered": 50 },
     "job_applications": { "no_app": 1, "no_asks": 1, "uncovered": 49 },

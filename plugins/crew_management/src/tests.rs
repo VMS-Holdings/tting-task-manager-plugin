@@ -1131,7 +1131,7 @@ fn a_tool_says_what_it_does_not_take() {
         ("crew_candidates", json!({ "vessel": 1, "rank": "master" }), "`on` is missing"),
         ("crew_suggest_plan", json!({ "plan": true }), "There is no `plan`"),
         ("crew_document", json!({ "kind": "plan", "vessel": 1, "place": "Busan" }), "takes no `place`"),
-        ("crew_document", json!({ "kind": "copy" }), "`copy_id` is missing"),
+        ("crew_document", json!({ "kind": "copy" }), "copy"),
         ("crew_edit_todo", json!({ "action": "done", "key": "none" }), "No such item"),
         ("crew_edit_rotation", json!({ "action": "update", "stint_id": 1, "date": TODAY }), "takes no `date`"),
         ("crew_edit_rotation", json!({ "action": "plan", "changes": [{ "vessel": 1, "rank": "master", "who": 1 }] }), "no `changes[0].who`"),
@@ -1200,9 +1200,11 @@ fn the_assistant_deletes_a_copy_and_a_photo() {
 
     let copies = tool(&app, "crew_certificates", json!({ "id": c }))["copies"].clone();
     assert_eq!((copies.as_array().unwrap().len(), &copies[0]["name"]), (2, &json!("a.png")));
-    let out = tools::call(&app, "crew_document", &json!({ "kind": "copy", "copy_id": copies[0]["id"] }), None, false).unwrap();
-    assert_eq!(std::fs::read(app.env().data.join(out["files"][0].as_str().unwrap())).unwrap(), png);
-    assert!(tools::call(&app, "crew_document", &json!({ "kind": "copy", "copy_id": copies[0]["id"] }), None, true).is_err());
+    let out = saved(&app, "copy.export", json!({ "id": copies[0]["id"] }));
+    assert_eq!(std::fs::read(app.env().data.join(out["file"].as_str().unwrap())).unwrap(), png);
+    for outside in [false, true] {
+        assert!(tools::call(&app, "crew_document", &json!({ "kind": "copy" }), None, outside).is_err(), "a scan leaves the plugin only by the hand of the person");
+    }
     let card = allowed(&app, "crew_edit_certificate", json!({ "action": "delete_copy", "copy_id": copies[0]["id"] }));
     assert_eq!(card["rows"][0]["value"], "a.png");
     assert_eq!(rows(&tool(&app, "crew_certificates", json!({ "id": c })), "copies").len(), 1);

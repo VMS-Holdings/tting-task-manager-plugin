@@ -23,8 +23,8 @@ const CHANGES: usize = 60;
 /// People and ships named on a card.
 const NAMED: usize = 12;
 
-/// What crew_document makes. `copy` stays last: it is not offered outside the app.
-const DOCUMENTS: [&str; 6] = ["plan", "notice", "board", "certificates", "people", "copy"];
+/// What crew_document makes. No `copy`: a scan of a passport leaves the plugin only by the hand of the person.
+const DOCUMENTS: [&str; 5] = ["plan", "notice", "board", "certificates", "people"];
 
 const OVERVIEW: &str = "crew_overview";
 const TODOS: &str = "crew_todos";
@@ -155,14 +155,14 @@ const READS: &[Read] = &[
     },
     Read {
         name: DOCUMENT,
-        does: "Makes a file: a crew change `plan` of one ship or the `notice` of one change as a page to print, the list `board`, `certificates` or `people` as an Excel sheet, or the `copy` that is kept of one paper as the file it was. The app puts it in the downloads folder.",
+        does: "Makes a file: a crew change `plan` of one ship or the `notice` of one change as a page to print, or the list `board`, `certificates` or `people` as an Excel sheet. The app puts it in the downloads folder.",
         props: || {
-            json!({ "kind": one_of(&DOCUMENTS, "What to make."), "copy_id": whole("For `copy`: from `copies` of a paper in crew_certificates."), "vessel": ship(), "from": date("For `plan`: first day. Today when left out."), "to": date("For `plan`: last day. Three months on when left out."),
+            json!({ "kind": one_of(&DOCUMENTS, "What to make."), "vessel": ship(), "from": date("For `plan`: first day. Today when left out."), "to": date("For `plan`: last day. Three months on when left out."),
                 "on": date("For `notice`: the planned day of the change. The nearest when left out."), "place": text("For `notice`: where."), "company": text("The company named on it. The one of crew_settings when left out."), "lang": one_of(&LANGS, "The language of the page. The app's when left out."),
                 "text": text("For `notice`: the message. A set one when left out."), "rank": rank(), "filters": schema(filter_props(), &[]) })
         },
         need: &["kind"],
-        covers: &["doc.preview", "doc.save", "export", "copy.export"],
+        covers: &["doc.preview", "doc.save", "export"],
     },
 ];
 
@@ -434,7 +434,8 @@ const LEFT_OUT: &[(&str, &str)] = &[
     ("upload", "Sends a file in pieces from the person's own computer, chosen on the screen."),
     ("upload.take", "Takes a file the person dropped on the app's window."),
     ("copy.add", "A scan or photo of a paper comes from the person's own computer, chosen on the screen."),
-    ("copy.read", "Draws the picture of a copy on the screen. crew_document hands the same file over with `copy_id`."),
+    ("copy.read", "Draws the picture of a copy on the screen. crew_certificates says which copies there are."),
+    ("copy.export", "Hands over the scan of a passport or another paper as a file. The person takes it out on the screen."),
     ("alert.seen", "Closes the day's window about papers that run out. crew_certificates shows the same papers at any time."),
 ];
 
@@ -529,18 +530,12 @@ fn filter_props() -> Value {
 
 // ---------- what the app is told ----------
 impl Read {
-    fn schema(&self, outside: bool) -> Value {
-        let mut props = (self.props)();
-        // A scan of a passport is handed over only where the user sees it happen.
-        if let (true, DOCUMENT, Some(all)) = (outside, self.name, props.as_object_mut()) {
-            all.remove("copy_id");
-            all["kind"] = one_of(&DOCUMENTS[..5], "What to make.");
-        }
-        schema(props, self.need)
+    fn schema(&self) -> Value {
+        schema((self.props)(), self.need)
     }
 
     fn json(&self, outside: bool) -> Value {
-        let mut out = json!({ "name": self.name, "description": self.does, "annotations": { "readOnlyHint": true }, "inputSchema": self.schema(outside), "covers": self.covers });
+        let mut out = json!({ "name": self.name, "description": self.does, "annotations": { "readOnlyHint": true }, "inputSchema": self.schema(), "covers": self.covers });
         if self.name == DOCUMENT {
             out["annotations"] = json!({ "readOnlyHint": false, "destructiveHint": false });
         }
@@ -1298,7 +1293,6 @@ fn document(app: &App, args: &Value, outside: bool) -> Rpc {
     let takes: &[&str] = match kind.as_str() {
         "plan" => &["vessel", "from", "to", "company", "lang"],
         "notice" => &["vessel", "on", "place", "company", "lang", "text"],
-        "copy" => &["copy_id"],
         _ => &["vessel", "rank", "filters"],
     };
     if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, v)| *k != "kind" && !v.is_null() && !takes.contains(&k.as_str())) {
@@ -1342,13 +1336,7 @@ fn document(app: &App, args: &Value, outside: bool) -> Rpc {
             let what = if kind == "certificates" { "certs" } else { &kind };
             sheet::export(x, &json!({ "what": what, "filters": filters(x, &book, &Value::Object(given))? }))
         }),
-        _ if outside => return Err(tell("A `copy` is handed over only in a conversation inside the app.")),
-        _ => {
-            if args["copy_id"].is_null() {
-                return Err(tell("`copy_id` is missing. crew_certificates lists the `copies` of a paper."));
-            }
-            app.read(|x| certs::export_copy(x, &json!({ "id": args["copy_id"] })))
-        }
+        _ => return Err(tell(format!("`kind` is one of {}.", DOCUMENTS.join(", ")))),
     };
     let made = plainly(app, made)?;
     let (file, name) = (s(&made, "file"), s(&made, "name"));
@@ -1663,7 +1651,7 @@ pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
 }
 
 fn reading(app: &App, tool: &Read, args: &Value, outside: bool) -> Rpc {
-    fits(&tool.schema(false), args, "")?;
+    fits(&tool.schema(), args, "")?;
     match tool.name {
         OVERVIEW => overview(app),
         TODOS => todos(app),

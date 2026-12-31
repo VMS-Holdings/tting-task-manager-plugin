@@ -4,7 +4,7 @@
 
 - Two widgets for the desktop of tting-os. One counts what wants care: certificates that have expired or expire within a month, vacant seats and changes in the next 30 days. The other lists the coming crew changes and who leaves with nobody to follow. In their smallest size they show one number.
 - The assistant has one tool for each kind of record: seafarers, certificates, certificate types, ships, stays and the to-do list. They take the place of `crew_save_person`, `crew_save_certificates`, `crew_save_type`, `crew_save_vessel`, `crew_plan`, `crew_carry_out` and `crew_remove`. It still asks you before it carries out a change of crew or deletes something.
-- The assistant can read the to-do list and tick it off, take the last change of crew back, correct the days of a stay, hand you the copy kept of a certificate, and find past stays on ships you have deleted.
+- The assistant can read the to-do list and tick it off, take the last change of crew back, correct the days of a stay, and find past stays on ships you have deleted.
 - In a narrow window the lists, the filters and the buttons at the top stay inside the window.
 - Rows that open something can be reached and pressed with the keyboard and a screen reader. In the crew change window, a click anywhere on a row ticks it.
 - When something you have open is deleted from a conversation, it closes and says so. When a reading fails, the screen you were on stays.

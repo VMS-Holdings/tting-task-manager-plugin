@@ -65,7 +65,9 @@ const fn paper(at: i64, cell: (usize, usize, usize), amount: i64, what: &'static
 }
 
 /// The orders, each with its payment and whether it is done.
-const ORDERS: [(Paper, Option<(i64, i64, &str)>, bool); 5] = [
+/// The paper, its first payment (days after, amount, note), and whether it is closed.
+type Ordered = (Paper, Option<(i64, i64, &'static str)>, bool);
+const ORDERS: [Ordered; 5] = [
     (paper(46, (CARE, PROGRAM, GIFT), 4_000_000, "tent", "v_tent"), Some((50, 1_500_000, "tent_pay")), false),
     (paper(66, (CARE, PROGRAM, GIFT), 2_500_000, "kit", "v_kit"), None, false),
     (paper(68, (CAFE, MACHINE, GRANT), 6_600_000, "machine", "v_machine"), Some((72, 3_300_000, "machine_pay")), false),

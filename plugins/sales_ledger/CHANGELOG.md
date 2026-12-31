@@ -9,7 +9,7 @@
 - When you or the AI change a message to a late customer while new ones are being written, the late answer no longer replaces it. The app's AI asks you before it writes over messages you changed.
 - The app's AI now has separate tools for sales, payments, customers, items, settings, messages and the sample. It says so when something it sends does not fit instead of leaving it out. An assistant outside the app that used `sales_ledger_edit` finds the same actions in the new tools.
 - The app's AI is told when more than 20 customers are late, or when an item has more past prices than it was given.
-- Business overview and Customer management need their new versions to get sales and receivables from here.
+- Business overview, Customer management and Co-op Disclosure need their new versions to get sales and receivables from here.
 - Everything you saved stays as it is.
 
 ## 0.1.3

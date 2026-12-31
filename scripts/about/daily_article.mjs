@@ -243,7 +243,8 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'shorts', w: 1280, h: 800, go: tab('shorts') },
     { name: 'monitor', w: 1280, h: 800, go: tab('monitor') },
     { name: 'good-mix', w: 1280, h: 1000, go: tab('monitor'), clip: panel('#mix') },
-    { name: 'good-use', w: 1000, h: 1100, go: async (f, page) => { await tab('monitor')(f, page); await scrollTo(f.locator('#usage'), 16) }, clip: async (f) => { const r = await f.locator('#usage').boundingBox(); return { ...r, height: r.width / 1.6 } } },
+    // The last 30 days are what a blog is judged by.
+    { name: 'good-use', w: 1000, h: 1100, go: async (f, page) => { await tab('monitor')(f, page); await f.locator('#range-30').click(); await page.waitForTimeout(700); await scrollTo(f.locator('#usage'), 16) }, clip: async (f) => { const r = await f.locator('#usage').boundingBox(); return { ...r, height: r.width / 1.6 } } },
     { name: 'step-ask', w: 1000, h: 625, before: untouched, go: ask, opens: 'result' },
     { name: 'step-filter', w: 1000, h: 625, go: deep },
     { name: 'step-read', w: 1000, h: 625, go: text },

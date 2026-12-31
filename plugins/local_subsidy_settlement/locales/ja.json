@@ -1,0 +1,117 @@
+{
+  "name": "地方補助金の精算",
+  "description": "通帳の明細を入れると、補助金と自己負担の使った額と残りを分け、通帳残高と合わせてから、自治体の様式で精算報告書を作ります。",
+  "menu": "地方補助金の精算",
+  "settings": { "model": "AIモデル", "model_desc": "通帳の行の入力、交付決定通知書と様式の読み取り、理由の下書きに使います。自動の場合はアプリが選んだモデルを使います。" },
+  "act": {
+    "save": "保存", "saving": "保存中", "close": "閉じる", "cancel": "キャンセル", "undo": "元に戻す", "retry": "やり直し", "delete": "削除", "stop": "停止",
+    "next": "次へ", "more": "もっと見る", "choose": "選択", "up": "上へ", "down": "下へ", "move": "並べ替えと削除", "open": "{name}を開く", "select": "{name}を選択", "excel": "Excelで保存"
+  },
+  "word": { "won": "{n}ウォン", "unit": "(単位: ウォン)", "sum": "合計", "none": "なし", "required": "必須", "suggested": "提案", "date": "日付", "amount": "金額", "percent": "{n}%", "all": "すべて" },
+  "fund": { "label": "財源", "1": "都道府県費", "2": "市区町村費", "3": "自己負担", "subsidy": "補助金" },
+  "kind": {
+    "none": "未定", "grant": "交付金の入金", "own": "自己負担の入金", "spend": "支出", "interest": "利息", "refund": "取消・返金", "vat": "付加価値税の還付",
+    "income": "収益金", "giveback": "返納", "move": "口座間の振替", "unrelated": "事業と無関係"
+  },
+  "pay": { "card": "専用カード", "transfer": "口座振込", "other": "その他" },
+  "account": { "own": "団体の通帳", "escrow": "預託口座", "all": "両方の通帳", "label": "通帳" },
+  "tab": { "bank": "通帳", "review": "残高確認", "report": "精算報告書", "project": "事業情報", "label": "画面" },
+  "top": {
+    "pick": "事業を選択", "new": "新規事業", "sample": "サンプル", "checks": "{n, plural, other {要確認 #件}}", "all_good": "確認する項目はありません", "sample_on": "架空のサンプル事業です。自由に操作してみてください。", "sample_clear": "サンプル削除"
+  },
+  "band": {
+    "national": "国費を含む事業です。国庫補助金は精算手続きが別にあるので、先に確認してください。ここでは地方費と自己負担だけを計算します。",
+    "consign": "民間委託契約です。使用するシステムと精算基準を自治体に確認してください。"
+  },
+  "start": {
+    "title": "通帳から始める補助金の精算", "lead": "通帳の明細を入れると、補助金と自己負担の使った額と残りを自治体の様式にまとめます。",
+    "new": "事業を作成", "sample": "サンプルを見る", "grant": "交付決定通知書から取り込み", "note": "地方補助金の業務を助ける参考ツールです。提出と返納は自治体が指定するシステムで行います。"
+  },
+  "bank": {
+    "import": "通帳明細の取り込み", "add": "1行入力", "book_only": "帳簿のみに記入", "ai": "AIで入力", "ai_note": "未定の行の日付、摘要、取引先、金額と費目名をAIモデルに送ります。長い番号は伏せます。",
+    "ai_running": "{total}行中{done}行を読み取り済み", "ai_done": "{n, plural, other {#行に提案を付けました。確認して反映してください}}", "ai_failed": "{n, plural, other {#行は処理できませんでした。やり直すか、ご自身で選んでください}}", "ai_none": "入力する未定の行はありません",
+    "search": "摘要、内容、取引先", "filter": "絞り込み", "show_all": "全体", "show_todo": "未定", "show_unpaid": "未出金", "show_cancel": "取消",
+    "summary": "{n, plural, other {#行}} · 入金 {in} · 出金 {out}", "category": "費目", "any_category": "すべての費目", "from": "開始日", "to": "終了日", "min": "最小金額", "max": "最大金額", "clear": "条件をクリア", "drop_filter": "{name}の条件を解除",
+    "date": "日付", "memo": "摘要", "in": "入金", "out": "出金", "balance": "残高", "kind_fund": "種類と財源", "pick_all": "すべて選択", "pick_row": "{name}の行を選択",
+    "gap": "ここで残高が{amount}ウォン合いません。抜けや二重の行がないか確認してください", "unpaid": "未出金", "partial": "一部取消", "cancelled": "取消済み", "over": "予算超過", "left": "残り{amount}ウォン",
+    "guess": "提案: {kind}", "yes": "正しい", "pick_spending": "執行を選択", "pick_category": "費目を選択", "guesses": "{n, plural, other {提案 #件}}", "take_all": "提案をすべて反映", "taken": "{n, plural, other {提案#件を反映しました}}",
+    "empty_title": "通帳の明細をここにドラッグしてください", "empty_sub": "ExcelとCSVファイルに対応しています。銀行の画面の表をコピーして貼り付けることもできます。", "choose_file": "ファイル選択", "paste": "貼り付け", "nothing": "条件に合う行はありません",
+    "selected": "{n, plural, other {#行}}", "set_kind": "種類を変更", "set_category": "費目を指定", "only_some": "{total}行のうち{n}行にのみ適用されます", "delete": "削除", "clear_selection": "選択を解除",
+    "deleted": "{n, plural, other {#行を削除しました}}", "deleted_spending": "執行を削除しました", "changed": "{n, plural, other {#行を変更しました}}", "added": "1行を追加しました", "unlinked": "{n, plural, other {紐づいていた執行#件は未出金になりました}}"
+  },
+  "add_line": { "title": "通帳の行を入力", "side": "入金ですか、出金ですか", "balance": "取引後の残高", "optional": "空欄でもかまいません", "ok": "追加" },
+  "side": {
+    "title": "選択した行", "prev": "前の行", "next": "次の行", "kind": "種類", "category": "費目", "choose_category": "費目を選んでください", "no_category": "費目がまだありません", "make_category": "事業情報で費目を作成", "rate": "負担率", "budget": "予算", "spent": "使った額", "left": "残額", "this": "この件",
+    "by_rate": "負担率で配分", "split": "費目を分割", "drop_part": "この組を外す", "part": "{n}組目", "text": "内容", "party": "取引先", "pay": "支払方法", "number": "支出番号", "date": "執行日",
+    "over": "残りの予算を{amount}ウォン超えています。実際に支払った金額であれば、そのまま保存できます。", "remaining": "残り{amount}ウォン", "exceeds": "{amount}ウォン超過", "book": "帳簿に記入", "save": "変更を保存", "booked": "帳簿に記入しました", "saved": "保存しました",
+    "card": "カード代金なら執行を選択", "card_title": "この出金で支払った執行を選択", "card_empty": "未出金の執行はありません。カードで使った分は、先に「帳簿のみに記入」で登録してください。", "card_sum": "選択合計 {sum}ウォン / 出金 {out}ウォン", "card_ok": "この執行と紐づけ", "linked": "執行と紐づけました", "unlink": "通帳の行から外す", "unlinked": "通帳の行から外しました",
+    "denied": "不認定額", "denied_note": "自治体が認めなかった金額です。執行額はそのままで、返納額に加算します。", "opinion": "意見",
+    "refund_of": "どの執行が戻りましたか", "refund_find": "別の執行を探す", "refund_ai": "AIで対応を探す", "refund_ai_note": "この行と執行の日付、内容、取引先、金額をAIモデルに送ります。長い番号は伏せます。", "refund_back": "戻った金額", "refund_left": "この返金の残り {amount}ウォン", "refund_ok": "執行と紐づけ", "refunded": "執行から差し引きました", "refund_none": "金額の合う執行が見つかりませんでした", "can_cancel": "差し引ける金額 {amount}ウォン",
+    "cancel_add": "取消の記録", "cancel_title": "通帳にまだ入金されていない取消の記録", "cancel_date": "取消日", "cancel_waiting": "未入金", "cancel_came": "入金済み", "cancels": "取消", "cancel_saved": "取消を記録しました", "cancel_deleted": "取消を削除しました",
+    "note": "メモ", "unlink_first": "{n, plural, other {この行に紐づく執行#件は削除されず、未出金になります。}}", "unpaid_title": "帳簿のみの執行", "unpaid_new": "通帳から未出金の執行を記録", "unpaid_note": "後で通帳の出金の行と紐づけられます。", "why": "理由: {text}", "drop_guess": "提案を破棄", "by_ai": "AIの提案", "by_rule": "キーワードによる提案"
+  },
+  "why": {
+    "word": "摘要に「{word}」という語があります", "amount": "交付額と同じ金額です", "move": "同じ日に別の通帳に同じ金額があります", "same_amount": "金額が同じです", "same_party": "取引先が同じです", "near_date": "日付が近いです", "sum": "合計が出金額と一致します"
+  },
+  "import": {
+    "title": "通帳明細の取り込み", "file": "ファイル", "drop": "ExcelかCSVファイルをドラッグするか選んでください", "paste": "銀行の画面からコピーした表を貼り付けてください", "account": "どの通帳ですか", "sheet": "シート", "reading": "読み取り中", "columns": "各列の内容が合っているか確認してください",
+    "role": { "none": "使わない", "date": "取引日", "time": "時刻", "memo": "摘要", "party": "相手先", "in": "入金", "out": "出金", "amount": "金額(1列)", "side": "入出金区分", "balance": "残高" },
+    "new": "新しい行", "same": "登録済みの行", "bad": "読めない行", "bad_row": "{row}行目", "year": "年のない日付は{year}年として読み取りました", "ok": "{n, plural, other {#行を追加}}", "nothing": "追加する新しい行はありません", "done": "{n, plural, other {通帳の行を#件追加しました}}", "again": "別のファイル",
+    "limit": "一度に10MB、20,000行まで読み取れます。パスワード付きファイル、HWPとPDF文書は表をコピーして貼り付けてください。"
+  },
+  "review": {
+    "title": "通帳と精算は合っているか", "export": "確認表をExcelで保存", "bank": "通帳残高", "settle": "精算残高", "settle_note": "入金された交付金と自己負担 − 帳簿の執行額", "diff": "差額", "edit_balance": "通帳残高を修正", "balance_title": "通帳残高の入力", "balance_note": "空欄の場合は最後の通帳の行の残高を使います。", "balance_date": "残高の確認日", "from_line": "最終行の残高", "typed": "手入力の残高",
+    "group": { "interest": "利息", "refund": "返金", "unbooked": "未反映の取引", "other": "その他の資金", "unexplained": "説明不能" },
+    "group_note": { "interest": "通帳に入った利息から利子税を引いた額", "refund": "戻ったが、まだ執行から差し引いていない額", "unbooked": "片方にしかない入金と出金、未出金の執行", "other": "期首残高、収益金、返納、事業と無関係の資金", "unexplained": "通帳の行では説明できない額" },
+    "opening": "期首残高", "book": "帳簿に記入", "link": "執行と紐づけ", "even": "一致しています", "only_interest": "利息以外は一致しています", "gap": "{date}の行の前から残高が{amount}ウォンずれ始めます", "gap_go": "その行を表示", "memo": "説明できない差額のメモ", "memo_hint": "分かった理由を書いておいてください",
+    "missing_balance": "通帳残高を入力すると照合できます", "missing_escrow": "預託口座の交付金入金、出金の合計、残高を1行ずつ入力すると照合できます", "missing_lines": "通帳の明細を入れると、ここで精算残高と照合します", "go_bank": "通帳明細を取り込む",
+    "funds": "財源別の実績", "round_note": "比率は小数第1位を四捨五入", "grant": "交付額", "grant_ratio": "純事業費の比率", "spent": "執行額", "spent_ratio": "執行比率", "left": "執行残額",
+    "own_short": "自己負担が計画の比率より少なくなっています。自己負担であと{amount}ウォン使うと比率が合います。", "own_same": "自己負担の比率がわずかに不足していますが、整数では同じです。自治体に確認してください。", "own_fix": "地方費執行の財源を修正", "own_ratio": "比率で再配分", "fund_over": "{fund}を受け取った額より{amount}ウォン多く使いました。",
+    "categories": "費目別の残額", "category": "費目", "budget": "予算", "category_empty": "事業情報で費目と予算を入力すると、費目ごとの残額が表示されます", "expand": "{name}を財源別に表示",
+    "returns": "利息などの返納対象", "return": { "interest_own": "団体の通帳の利息", "interest_escrow": "預託口座の利息", "income": "収益金", "vat": "付加価値税の還付" }, "return_none": "なし", "return_todo": "財源に配分してください", "return_edit": "{name}の配分", "reinvested": "再投資済み", "stale": "{name}の金額が{from}ウォンから{to}ウォンに変わりました。配分し直してください",
+    "back": "返納額", "simple": "残額そのまま", "simple_note": "財源ごとの受取額から使った額を引いた値", "ratio": "比率で再配分", "ratio_note": "使った総額を計画の比率で配分し直して計算した値", "method_note": "自治体によって扱いが異なる場合があります。担当職員に確認してください。", "method_less": "もう一方の方式より{amount}ウォン少なくなります",
+    "item": "区分", "rest": "事業費の残額", "denied": "不認定額", "interest": "利息", "income": "収益金", "vat": "付加価値税の還付", "undecided": "未定", "returned": "返納済み", "to_return": "未返納額", "too_much": "{amount}ウォン多く返納しました", "floor10": "利息の10ウォン未満を切り捨て", "own_part": "自己負担分{amount}ウォンは返納しません", "more_rows": "ほかに{n}件あります。通帳タブで確認できます。", "no_send": "ここでは送金しません。", "due": "報告期限は{date}ごろの目安です。自治体が定めた期限が優先します。", "audit": "補助金が3億ウォン以上のため、精算報告書の検証対象となる可能性があります。同じ年の複数の事業を合わせて10億ウォン以上の場合は、会計監査の基準も確認してください。",
+    "checks": "締め前の確認"
+  },
+  "return": { "title": "{name}の配分", "from_lines": "通帳の行の合計{amount}ウォンを使用", "typed": "手入力", "amount": "配分する金額", "ratio": "比率", "by_ratio": "純事業費の比率で配分", "remaining": "残り{amount}ウォン", "exceeds": "{amount}ウォン超過", "reason": "収益金が生じた理由", "reinvested": "事業に再投資したため、返納するものはありません", "negative": "利子税が利息を上回るため配分できません。通帳の行を確認してください。", "no_grant": "財源別の交付額が空のため、比率で配分できません。手入力してください。", "saved": "配分を保存しました", "deleted": "配分を削除しました" },
+  "check": {
+    "none": "確認する項目はありません", "kind": "種類が未定の通帳の行", "category": "費目と財源が未定の支出", "refund": "元の執行と紐づいていない返金", "unpaid": "未出金の執行", "unexplained": "説明できない差額", "own": "自己負担の執行比率が不足", "over": "予算を超えた費目", "grant_in": "交付金の入金が交付額と違います", "own_in": "自己負担の入金が定めた自己負担額と違います", "reason": "残額があるのに理由が空の費目", "split": "財源に配分していない利息、収益金、返金", "national": "国費の有無が未確認"
+  },
+  "report": {
+    "forms": "様式", "legal": "法定様式", "funds": "財源細分型", "category": "費目別総括型", "own": "自治体の様式", "upload": "様式をアップロード", "own_empty": "自治体から受け取ったExcel様式をアップロードすると、その見出しと列の順番どおりに入力します", "edit_form": "列の対応を修正", "delete_form": "様式を削除", "form_deleted": "様式を削除しました",
+    "checks_left": "{n, plural, other {確認する項目が#件残っています}}", "contents": "表の一覧", "manual": "ご自身で記入する表です", "empty": "通帳の支出を帳簿に記入すると反映されます", "mismatch": "費目の予算の合計が交付額と違います", "mismatch_go": "事業情報で修正",
+    "reason_label": "{category} {fund}の残額理由", "draft": "AI下書き", "drafting": "作成中", "draft_note": "費目名、予算、執行、残額、取消の記録をAIモデルに送ります。", "draft_put": "反映", "draft_drop": "破棄", "draft_failed": "AIが応答しませんでした。ご自身で書くか、選択肢を押してください。", "preset": { "plan": "事業計画の変更", "cancel": "事業の中止", "unused": "支払事由の未発生", "interest": "利息" }, "reason_saved": "保存済み",
+    "making": "作成中"
+  },
+  "form": {
+    "title": "自治体の様式をアップロード", "file": "ExcelかCSVの様式を選ぶか、表を貼り付けてください", "note": "表の構成だけを移します。フォント、色、印影の画像は移しません。", "name": "様式名", "sheet": "シート", "sheets": "対応済みシート", "add_sheet": "シートを追加で対応", "header": "見出し行", "header_from": "見出しの開始行", "header_to": "見出しの終了行", "row_n": "{n}行目", "unit": "1行に何を記入しますか",
+    "unit_spending": "執行ごと", "unit_category": "費目ごと", "unit_fund": "財源ごと", "columns": "列ごとのデータ", "column": "様式の列", "data": "入れるデータ", "preview": "プレビュー", "ai_note": "列名をAIモデルに送って対応させます。", "ai_reading": "AIが列を対応させています", "ai_failed": "AIが応答しないため、列名で対応させました", "save": "この様式を使用", "saved": "様式を保存しました",
+    "map": {
+      "blank": "空欄", "no": "番号", "date": "支出日", "category": "費目", "text": "内容", "party": "取引先", "number": "支出番号", "pay": "支払方法", "fund": "財源名", "total": "金額の合計", "subsidy": "補助金", "f1": "都道府県費", "f2": "市区町村費", "f3": "自己負担", "note": "備考",
+      "budget": "予算", "spent": "執行", "left": "残額", "rate": "執行率", "reason": "残額理由", "name": "財源名", "grant": "交付額", "ratio": "比率", "spent_ratio": "執行比率", "interest": "利息", "back": "返納額"
+    }
+  },
+  "project": {
+    "title": "事業情報", "new_title": "事業の作成", "basic": "基本情報", "name": "事業名", "region": "自治体", "year": "会計年度", "start": "開始日", "end": "終了日", "org": "補助事業者", "national": "国費はありますか", "national_none": "なし", "national_yes": "あり", "national_unknown": "未確認",
+    "contract": "契約の種類", "contract_subsidy": "補助事業", "contract_consign": "民間委託", "escrow": "補助金の受け取り方", "escrow_no": "非預託型: 団体の通帳で受け取る", "escrow_yes": "預託型: 自治体の預託口座に置く",
+    "grants": "財源別の交付額", "bank_in": "通帳入金 {amount}", "categories": "費目別の予算", "category": "費目", "add_category": "費目を追加", "category_name": "費目名", "delete_category": "費目「{name}」を削除", "move_to": "執行の移動先の費目", "move_note": "{n, plural, other {この費目には執行が#件あります。移動先の費目を選んでください。}}", "category_deleted": "費目を削除しました", "category_empty": "交付決定通知書の費目と予算を入力してください。空のままだと、通帳の行を帳簿に記入するときに費目を選べません。", "differs": "交付額と{amount}ウォン違います", "same": "交付額と一致しています",
+    "save": "保存", "saved": "保存しました", "created": "事業を作成しました", "ok": "作成", "delete": "事業を削除", "delete_ask": "事業「{name}」を削除しますか。", "delete_body": "通帳の行{lines}件、執行{spendings}件と理由がすべて削除され、元に戻せません。", "deleted": "事業を削除しました", "sample_ask": "サンプル事業を削除しますか。", "sample_body": "サンプルで変更した内容も消えます。ご自身で作った事業は残ります。", "unsaved_ask": "入力内容を破棄して閉じますか。", "unsaved_body": "保存していない内容は失われます。", "unsaved_ok": "破棄して閉じる"
+  },
+  "grant": {
+    "title": "交付決定通知書から取り込み", "file": "交付決定通知書の本文を貼り付けるか、ファイルを選んでください", "file_note": "txt、xlsx、csv を読み取ります。HWPとPDF文書は本文をコピーして貼り付けてください。", "ai_note": "貼り付けた文章をAIモデルに送って読み取ります。長い番号は伏せます。", "read": "読み取り", "reading": "AIが読み取り中", "failed": "AIが応答しないため、見つかった分だけ入力しました。残りは手入力してください。", "found": "読み取った値", "quote": "原文", "now": "現在の値", "use": "反映", "scaled": "千ウォン → ウォン", "nothing": "読み取れた値がありません。文章を確認するか、手入力してください。", "lump": "補助金{amount}ウォンはどの財源ですか", "ok": "{n, plural, other {選択した#件を反映}}", "done": "交付決定通知書から取り込みました"
+  },
+  "conflict": { "title": "その間に変更されました", "body": "別の場所で先に修正されました。残す値を選んでください。", "field": "項目", "now": "現在の値", "mine": "自分の値", "keep_mine": "自分の値で保存", "see_now": "現在の値を表示", "gone_line": "削除された行です", "gone_spending": "削除された執行です", "gone": "その間に削除されました", "make_new": "新規作成" },
+  "widget": { "left": "返納額", "checks": "要確認", "empty": "事業を作成するとここに表示されます", "due": "報告期限 {date}", "undecided": "まだ計算できません", "all_good": "すべて一致", "n": "{n, plural, other {#項目}}", "extra": "{amount}ウォン返納超過" },
+  "card": { "delete_project": "補助事業の削除", "clear_sample": "サンプル事業の削除", "project": "事業", "lines": "通帳の行", "spendings": "執行", "reasons": "残額理由", "note": "ご注意", "no_undo": "元に戻せません。", "sample_note": "サンプルで変更した内容も消えます。ご自身で作った事業は残ります。" },
+  "sample": {
+    "project": "シニア暮らしの木工教室", "org": "こもれび村協同組合", "region": "星ヶ浜市", "categories": "講師料|材料費|賃借料|広報費|会議費",
+    "spendings": "木工講師料 第1回|木材と工具 第1回|工房の利用料|案内冊子の印刷|木工講師料 第2回|木材と工具 第2回|木工講師料 第3回|報告会の資料と茶菓", "parties": "水森そら 講師|木の実材木店|あおい工房|ひだまり印刷|水森そら 講師|木の実材木店|水森そら 講師|まちかど菓子店",
+    "own_in": "自己負担の入金", "grant_1": "風見野県 補助金", "grant_2": "星ヶ浜市 補助金", "interest": "決算利息", "refund": "木の実材木店 返金", "banner": "横断幕の追加"
+  },
+  "error": {
+    "failed": "うまくいきませんでした。もう一度お試しください。", "storage": "このコンピュータに保存できませんでした。もう一度お試しください。", "no_project": "その事業はありません。", "name": "名前は1文字以上120文字以内で入力してください。", "same_name": "同じ名前の費目があります。", "year": "年度は2000から2100の間で入力してください。", "date": "日付は 2026-04-10 のように入力してください。", "period": "終了日は開始日以降にしてください。", "amount": "金額は0ウォンから999,999,999,999ウォンまで入力できます。", "no_amount": "金額を1ウォン以上入力してください。", "too_long": "文章が長すぎます。{max}文字まで入力できます。",
+    "wrong_side": "入金と出金の向きがこの種類と合いません。", "no_category": "費目を選んでください。", "category_used": "この費目には執行が{n}件あります。移動先の費目を選んでください。", "sum_line": "配分の合計が出金額と{amount}ウォン違います。", "over_line": "この通帳の行の金額を{amount}ウォン超えています。", "over_spending": "この執行の残りの金額を{amount}ウォン超えています。", "sum_split": "配分の合計が金額と{amount}ウォン違います。", "escrow_own": "預託口座の利息は都道府県費と市区町村費にのみ配分します。", "need_reason": "収益金が生じた理由を入力してください。", "escrow_lines": "預託口座に通帳の行があります。行を移すか削除してから変更してください。", "no_rate": "費目の予算と交付額が空のため配分できません。手入力してください。", "nothing": "先に内容を入れてください。",
+    "too_big": "ファイルが大きすぎます。10MBまで読み取れます。", "too_many": "行が多すぎます。一度に20,000行まで読み取れます。", "locked_file": "パスワード付きのファイルは読み取れません。パスワードを解除するか、表をコピーして貼り付けてください。", "unknown_file": "このファイルは読み取れません。ExcelかCSVで保存するか、表をコピーして貼り付けてください。", "no_table": "表が見つかりません。見出し行のある表を入れてください。", "need_columns": "取引日と金額の列を選んでください。", "undo_gone": "元に戻せる時間が過ぎました。", "undo_changed": "その後に変更があるため、元に戻せません。"
+  },
+  "bad": { "date": "日付を読み取れません", "amount": "金額を読み取れません", "both": "入金と出金の両方があります", "neither": "金額がありません" }
+}

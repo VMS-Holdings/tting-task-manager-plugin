@@ -1,0 +1,62 @@
+{
+  "short": {
+    "title": "Feche a subvenção local pelo extrato"
+  },
+  "screens": {
+    "review": {
+      "title": "O saldo bate com as contas?",
+      "body": "A diferença aparece separada em juros, estornos e itens não conciliados. Sem instalar outro programa nem criar conta."
+    },
+    "bank": {
+      "title": "Rubrica e fonte, linha a linha",
+      "body": "Veja e corrija em cada linha quanto foi gasto de Província, Município e contrapartida."
+    },
+    "report": {
+      "title": "Relatório no modelo do governo",
+      "body": "Escolha o modelo oficial ou um enviado e baixe em Excel. Com verba nacional ou gestão terceirizada, confira o procedimento à parte."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Cole a tabela do banco em “Importar extrato”",
+      "body": "Arquivos Excel e CSV também servem. Confira as linhas novas e as já existentes e inclua."
+    },
+    "book": {
+      "title": "Defina rubrica e fonte e toque em “Lançar no livro”",
+      "body": "Dá para fazer tudo à mão. As movimentações indefinidas só vão ao modelo de IA quando você toca em “Preencher com IA”, com os números longos ocultos."
+    },
+    "form": {
+      "title": "Escolha o modelo e toque em “Baixar em Excel”",
+      "body": "Envie o modelo do governo local em Excel ou CSV, ou cole a tabela. Documentos .hwp e PDF não são lidos diretamente."
+    }
+  },
+  "flow": {
+    "from": {
+      "bank": {
+        "title": "Extrato bancário",
+        "body": "Excel, CSV, tabela colada ou linhas digitadas"
+      },
+      "grant": {
+        "title": "Termo de concessão",
+        "body": "Texto colado ou valores digitados. De .hwp e PDF, copie o texto"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Sugerir tipo e rubrica"
+      },
+      "sum": {
+        "title": "Somar por fonte"
+      },
+      "match": {
+        "title": "Conferir com o banco"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Relatório em Excel",
+        "body": "Não acessa sistemas do governo, não envia nem transfere"
+      }
+    }
+  }
+}

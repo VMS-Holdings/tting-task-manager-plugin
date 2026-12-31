@@ -72,5 +72,6 @@ pub fn refused(out: Value) -> Out<Value> {
         let at: Vec<String> = [row, id, field].into_iter().flatten().collect();
         if at.is_empty() { text } else { format!("{}: {text}", at.join(", ")) }
     };
-    Err(tell(format!("Nothing was saved. {}.", rows.iter().take(20).map(line).collect::<Vec<_>>().join("; "))))
+    let more = if rows.len() > 20 { format!(" And {} more.", rows.len() - 20) } else { String::new() };
+    Err(tell(format!("Nothing was saved. {}.{more}", rows.iter().take(20).map(line).collect::<Vec<_>>().join("; "))))
 }

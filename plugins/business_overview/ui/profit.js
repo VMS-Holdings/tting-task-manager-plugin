@@ -4,7 +4,7 @@ const hasAmounts = () => GROUPS.some((g) => S.pl.groups[g].cells.some((c) => c !
 const amountText = (n) => {
   if (!U.thousand) return digits(n)
   const by = 10 ** S.places * 1000, all = Math.round(Math.abs(n) / by)
-  return (n < 0 && all ? '-' : '') + comma(all)
+  return (n < 0 && all ? '-' : '') + grouped(all)
 }
 function drawProfit() {
   if (!hasAmounts()) return put('body', h('section', { class: 'card blank' }, h('p', {}, t('pl.empty')), h('div', { class: 'bar' }, btn(t('top.input'), openInput, 'accent', { 'data-key': 'put' }), btn(t('first.by_hand'), () => openMonth(S.month), '', { id: 'hand-profit' }))))
@@ -30,7 +30,7 @@ function plTable() {
     const x = p.groups[g], open = U.groups.has(g)
     const head = x.rows.length ? h('button', { class: 'fold', type: 'button', 'data-group': g, 'aria-expanded': String(open), title: t('pl.open', { name: nameOf(g) }), onclick: () => { open ? U.groups.delete(g) : U.groups.add(g); still(draw) } }, svg(open ? 'down' : 'right', 14), nameOf(g)) : h('span', { class: 'plain' }, nameOf(g))
     return [h('tr', { class: 'group', 'data-line': g }, h('th', { scope: 'row' }, head, g === 'purchase' && h('span', { class: 'hint' }, t('pl.purchase_note'))), x.cells.map((v, n) => cell(v, n, amountText)), total(x, amountText)),
-      open && x.rows.map((r) => h('tr', { class: 'item', 'data-line': `${g}:${r.key}` }, h('th', { scope: 'row' }, r.name),
+      open && x.rows.map((r) => h('tr', { class: 'item', 'data-line': `${g}:${r.key}`, 'data-id': `${g}:${r.key}` }, h('th', { scope: 'row' }, r.name),
         r.cells.map((v, n) => v == null ? h('td', { class: 'num' + on(n) }, h('span', { class: 'none', 'aria-label': t('pl.missing') }, '–')) : cell(v, n, amountText, r.margin?.[n] != null && h('span', { class: 'hint' }, t('pl.margin', { rate: percent(r.margin[n]) })))),
         h('td', { class: 'num total' }, r.sum == null ? '–' : amountText(r.sum), r.margin_sum != null && h('span', { class: 'hint' }, t('pl.margin', { rate: percent(r.margin_sum) })))))]
   }
@@ -38,7 +38,7 @@ function plTable() {
   return h('table', { class: 'pl' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'plain' }, t('table.item'))), p.months.map((m, n) => h('th', { scope: 'col', class: 'num' + on(n) }, h('button', { type: 'button', 'data-edit-month': m, 'aria-label': t('pl.edit_month', { month: monthName(m) }), title: t('pl.edit_month', { month: monthName(m) }), onclick: () => openMonth(m) }, h('small', {}, n === 0 || m.endsWith('-01') ? m.slice(0, 4) : ''), h('span', {}, shortMonth(m), svg('edit', 12))))), h('th', { scope: 'col', class: 'num total' }, t('pl.total')))),
     h('tbody', {}, group('sales'), group('cogs'), sum('gross'), group('labor'), group('other'), sum('profit'), sum('margin'), sum('labor_rate')),
-    h('tbody', { class: 'apart' }, group('purchase'), h('tr', { 'data-line': 'people' }, h('th', { scope: 'row' }, h('span', { class: 'plain' }, t('metric.people'))), p.people.cells.map((v, n) => cell(v, n, comma)), h('td', { class: 'num total' }))))
+    h('tbody', { class: 'apart' }, group('purchase'), h('tr', { 'data-line': 'people' }, h('th', { scope: 'row' }, h('span', { class: 'plain' }, t('metric.people'))), p.people.cells.map((v, n) => cell(v, n, grouped)), h('td', { class: 'num total' }))))
 }
 
 // ---------- one month ----------
@@ -75,7 +75,7 @@ async function openMonth(month) {
     field('people', t('edit.people'), numBox(s, 'people_text', { inputmode: 'numeric' })),
   ], { state, now, place: `month-${month}`, mix: mixMonth, wide: true, typed, foot: () => [
     !P.gone && (got.lines > 0 || got.receivables || got.stock) && btn(t('edit.delete'), async () => { if (await leaveAsk()) openDelete(month, got) }, 'danger', { id: 'delete' }),
-    h('span', { class: 'live' }, t('edit.profit'), ' ', h('b', { id: 'live-profit' }, P.sums ? liveText(P.sums.profit) : '')), gap(), keepBtn()], submit: async () => {
+    h('span', { class: 'live' }, t('edit.profit'), ' ', h('b', { id: 'live-profit' }, P.sums ? liveText(P.sums.profit) : '')), gap(), keepBtn()], submit: () => doing(async () => {
     const mine = P
     if (JSON.stringify(mine.state) === mine.was) return shutPanel()
     const r = await sendPanel('month.save', (s, p) => ({ ...args(), ...(!p.gone && { was: p.base }) }))
@@ -86,7 +86,7 @@ async function openMonth(month) {
     if (U.tab !== 'profit') U.month = month
     await load()
     say(t('edit.saved'))
-  } })
+  }) })
   countSoon(args, 0)
 }
 /** Line by line, by name. A line that was not changed here follows what it is now, one that was taken out stays out. */
@@ -158,20 +158,18 @@ function countSoon(args, ms = 250) {
   }, ms)
 }
 function openDelete(month, got) {
-  const has = { amounts: got.lines > 0, receivables: !!got.receivables, stock: !!got.stock }
+  const there = () => ({ amounts: got.lines > 0, receivables: !!got.receivables, stock: !!got.stock })
+  let has = there()
   const said = { amounts: () => t('draft.items', { n: got.lines }), receivables: () => t('draft.customers', { n: got.receivables.n }), stock: () => t('draft.products', { n: got.stock.n }) }
-  const state = { ...has }
+  const now = async () => { got = await call('month.get', { month }); has = there(); return Object.values(has).some(Boolean) ? { ...has } : null }
+  const parts = (s) => Object.keys(has).filter((k) => has[k] && s[k])
   openPanel(t('edit.delete'), (s) => [
     h('p', {}, `${monthName(month)}. ${t('edit.delete_which')}`),
-    Object.keys(has).filter((k) => has[k]).map((k) => h('label', { class: 'check big' }, h('input', { type: 'checkbox', checked: s[k], 'data-key': `part-${k}`, onchange: (e) => { s[k] = e.target.checked; byId('delete').disabled = !Object.values(s).some(Boolean) } }),
+    Object.keys(has).filter((k) => has[k]).map((k) => h('label', { class: 'check big' }, h('input', { type: 'checkbox', checked: s[k], 'data-key': `part-${k}`, onchange: (e) => { s[k] = e.target.checked; byId('delete').disabled = !parts(s).length } }),
       h('span', {}, t(k === 'amounts' ? 'edit.amounts' : 'metric.' + k)), h('span', { class: 'hint' }, said[k](), k !== 'amounts' && got[k].sum != null && ` · ${money(got[k].sum)}`))),
-  ], { state, place: `month-${month}`, foot: () => [gap(), btn(t('edit.delete_one'), once(async () => {
-    if (!await confirmAsk(t('edit.delete_title', { month: monthName(month) }), t('edit.delete_body'), t('edit.delete_one'), true)) return
-    await call('month.delete', { month, parts: Object.keys(state).filter((k) => state[k]) })
-    shutPanel()
-    await load()
-    say(t('edit.deleted'))
-  }), 'danger', { id: 'delete' })] })
+  ], { state: { ...has }, now, place: `month-${month}`, foot: (s) => [gap(), btn(t('edit.delete_one'), once(async () => {
+    if (await confirmAsk(t('edit.delete_title', { month: monthName(month) }), t('edit.delete_body'), t('edit.delete_one'), true)) await deleting('month.delete', { month, parts: parts(s) }, 'edit.deleted')
+  }), 'danger', { id: 'delete', disabled: !parts(s).length })] })
   // Choosing what to delete is not something to lose.
   P.free = true
 }

@@ -21,15 +21,15 @@ Every change needs an id. Find it first with a tool that reads. When a name fits
 
 1. Take from the text only what is finished. Leave out what is planned or half done, and say what you left out.
 2. Find each job with `planned_maintenance_jobs`.
-3. Record them together with `planned_maintenance_complete`. When no day is given, ask. A day in the future is refused.
+3. Record them together with one `add` of `planned_maintenance_edit_completion`. When no day is given, ask. A day in the future is refused.
 4. A job counted in running hours needs the meter value of that day. "Took 2 hours" is not a meter value: ask for it.
 5. Say the next due date of each. A job that needs approval waits for it, and its next date is set after that.
 
-A meter value without finished work goes to `planned_maintenance_log_hours`.
+A meter value without finished work goes to `planned_maintenance_edit_hours`.
 
 ## Moving a job
 
-`planned_maintenance_reschedule` with the new day and the reason. Ask for the reason when there is none. The new day cannot be in the past. A job counted only in running hours moves to another meter value. Tell the user whether the date has changed or waits for approval. When the job was moved as often as allowed, say so and do not try another way.
+`planned_maintenance_edit_move` with `request`, the new day and the reason. Ask for the reason when there is none. The new day cannot be in the past. A job counted only in running hours moves to another meter value. Tell the user whether the date has changed or waits for approval. When the job was moved as often as allowed, say so and do not try another way.
 
 **"What should I do first?"**: read the overdue and soon jobs and the port calls and dry docks in the year plan. Order by critical, then class, then days overdue, with one reason each. Move jobs only when the user agrees.
 
@@ -38,8 +38,8 @@ A meter value without finished work goes to `planned_maintenance_log_hours`.
 1. Ask whether it is for one ship or shared by the fleet.
 2. Read `planned_maintenance_parts` and `planned_maintenance_definitions`, so that nothing is entered twice.
 3. Show the user what you read: part, job, cycle, rank. Point out what the sheet does not say, and never fill in a cycle yourself.
-4. After they agree, enter all rows with one `planned_maintenance_save` and `sheet`. It adds the parts that are missing. "2,000 hours or 12 months" is one row with two cycles.
-5. Shared definitions make jobs only when they are applied to ships with `planned_maintenance_apply`. Tell how many jobs were made, and how many parts were skipped because they have no meter.
+4. After they agree, enter all rows with one `add_sheet` of `planned_maintenance_edit_definition`. It adds the parts that are missing. "2,000 hours or 12 months" is one row with two cycles.
+5. Shared definitions make jobs only when they are applied to ships with `apply` of `planned_maintenance_edit_definition`. Tell how many jobs were made, and how many parts were skipped because they have no meter.
 
 ## Before a survey
 
@@ -47,7 +47,7 @@ Read `planned_maintenance_history` for the ship or part and the period, the late
 
 ## Cards
 
-`planned_maintenance_decide`, `planned_maintenance_undo_completion` and `planned_maintenance_delete` always show the user a card. `planned_maintenance_save` does when a shared definition changes several jobs or the rules for moving jobs change, `planned_maintenance_apply` when 20 or more jobs or parts change, and `planned_maintenance_sample` when it removes. When `save` or `apply` answers that approval is needed, call it again the same way with `action`. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
+Every `delete`, `approve`, `send_back` and `undo` of `planned_maintenance_edit_completion`, `approve`, `refuse` and `set_other` of `planned_maintenance_edit_move`, and `clear` of `planned_maintenance_sample` always show the user a card. `planned_maintenance_edit_definition` does when a shared definition changes several jobs, `planned_maintenance_edit_settings` when the rules for moving jobs change, and `apply` of `planned_maintenance_edit_definition` and `copy` and `spread_marks` of `planned_maintenance_edit_part` when 20 or more jobs or parts change. When one of these answers that approval is needed, call it again the same way with the `action` it names. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
 
 - Approve only what the user named. Sending a completion back needs a reason.
 - Only the latest completion of a job can be undone.

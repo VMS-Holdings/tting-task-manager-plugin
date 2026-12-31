@@ -407,6 +407,9 @@
     "model": "Le modèle d’IA se choisit dans les réglages des plugins de l’application",
     "saved": "Réglages enregistrés"
   },
+  "widget": {
+    "title": "Résultat du dernier mois"
+  },
   "bad": {
     "name": "Saisissez un nom",
     "long": "Le nom est trop long",

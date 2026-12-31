@@ -163,12 +163,12 @@ async function newLot({ item, qty = 1, due = '', labels = [], note: memo = '' } 
       return h('tr', { 'data-id': id, class: off ? 'faded' : null }, h('td', { class: 'slim' }, h('input', { type: 'checkbox', checked: !off, disabled: r.none, 'aria-label': `${r.item.number} ${r.item.name} ${revText(r.rev)}`, onchange: (e) => { e.target.checked ? F.off.delete(id) : F.off.add(id); touched = true; w.draw() } })),
         h('td', { class: 'num' }, r.item.number), h('td', { class: 'wide', title: r.item.name }, r.item.name), h('td', {}, r.none ? h('span', { class: 'pill' }, t('lot.no_release')) : revision(r.rev)), h('td', { class: 'right num dim' }, `${amount(r.per)} ${t(`unit.${r.item.unit}`)}`),
         h('td', { class: 'right' }, (r.manual || F.typed[id] != null) && !off && icoBtn('swap', t('lot.auto_again'), () => { delete F.set[id]; delete F.typed[id]; change(); w.draw(); plan() }, { size: 14 }), r.manual && !off && h('span', { class: 'pill' }, t('lot.manual')), ' ',
-          h('input', { type: 'text', inputmode: 'decimal', class: `qty-field${F.typed[id] != null && !off ? ' bad' : ''}`, disabled: off, 'aria-label': `${t('lot.make_qty')}: ${r.item.name} ${revText(r.rev)}`, value: off ? '0' : F.typed[id] ?? F.set[id] ?? r.qty ?? '', onchange: (e) => {
+          h('input', { type: 'text', inputmode: 'decimal', class: `qty-field${F.typed[id] != null && !off ? ' bad' : ''}`, disabled: off, 'aria-label': `${t('lot.make_qty')}: ${r.item.name} ${revText(r.rev)}`, ...onLeave(off ? '0' : F.typed[id] ?? F.set[id] ?? r.qty ?? '', (e) => {
             const qty = decimal(e.target.value)
             change()
             if (qty && /^\d{1,13}(\.\d{1,4})?$/.test(qty)) { F.set[id] = qty; delete F.typed[id] } else { F.typed[id] = e.target.value; say(t('lot.qty_bad'), { error: true }) }
             drawSoon(w.draw); plan()
-          } })))
+          }) })))
     }))))
   if (F.item) plan(); else find()
 }

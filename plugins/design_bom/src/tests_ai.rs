@@ -592,14 +592,14 @@ fn the_stock_is_suggested_and_marks_what_is_here() {
     let kept = asked.clone();
     app.host.stand_in(move |method, p| {
         kept.lock().unwrap().push((method.to_string(), p.clone()));
-        Ok(json!({ "total": 4, "items": [{ "id": 7, "name": "볼트", "detail": "", "sku": "b-1", "stock": 3 }, { "id": "8", "name": "너트", "detail": "M4", "sku": "N".repeat(26) }, { "id": 9, "name": "와셔", "sku": "" }, { "name": "번호 없음" }, 5] }))
+        Ok(json!({ "summary": "4 items.", "result": { "total": 4, "items": [{ "id": 7, "name": "볼트", "detail": "", "sku": "b-1", "stock": 3 }, { "id": "8", "name": "너트", "detail": "M4", "sku": "N".repeat(26) }, { "id": 9, "name": "와셔", "sku": "" }, { "name": "번호 없음" }, 5] } }))
     });
     let rows = call(&app, "ask.stock", json!({ "q": "볼트" }))["rows"].clone();
     assert_eq!(rows.as_array().unwrap().len(), 3);
     assert_eq!((&rows[0]["taken"]["id"], &rows[0]["sku_note"]), (&taken["id"], &json!("used")));
     assert_eq!((&rows[1]["taken"], &rows[1]["sku_note"], &rows[1]["detail"]), (&json!(null), &json!("long"), &json!("M4")));
     assert_eq!(rows[2]["sku_note"], json!(null));
-    assert_eq!(asked.lock().unwrap()[0], ("host.plugins.call".into(), json!({ "id": "inventory", "method": "share.items", "args": { "q": "볼트", "limit": 5 } })));
+    assert_eq!(asked.lock().unwrap()[0], ("host.plugins.call".into(), json!({ "id": "inventory", "method": "inventory_own_items", "args": { "text": "볼트", "limit": 5 } })));
     assert_eq!(call(&app, "ask.stock", json!({ "q": "볼" }))["rows"], json!([]));
     assert_eq!(asked.lock().unwrap().len(), 1);
 }
@@ -620,7 +620,7 @@ fn people_are_suggested_from_the_staff_and_from_before() {
 #[test]
 fn without_the_other_plugins_nothing_breaks() {
     let app = open("ko");
-    for answer in [Err("host.plugins.call timed out".to_string()), Err("not installed".into()), Ok(json!(null)), Ok(json!({ "items": "x", "people": 3 })), Ok(json!([1, 2]))] {
+    for answer in [Err("host.plugins.call timed out".to_string()), Err("not installed".into()), Ok(json!(null)), Ok(json!({ "result": { "items": "x" }, "people": 3 })), Ok(json!([1, 2]))] {
         app.host.stand_in(move |_, _| answer.clone());
         assert_eq!(call(&app, "ask.stock", json!({ "q": "볼트" }))["rows"], json!([]));
         assert_eq!(call(&app, "ask.people", json!({ "q": "박" }))["rows"], json!([]));
@@ -635,7 +635,14 @@ fn every_part_of_the_screen_is_declared() {
     assert_eq!(app.problems(), Vec::<String>::new());
     let want = ["changes.decide", "changes.delete", "changes.reopen", "changes.submit", "changes.withdraw", "deliveries.delete", "effect.set", "items.delete", "items.revert", "lots.delete", "sample.clear", "suppliers.delete"];
     assert_eq!(app.contract()["asks"], json!(want));
-    assert_eq!(app.contract()["tools"].as_array().unwrap().len(), 20);
+    // One that reads and one that changes for each kind, and one each for what is about no kind.
+    let kinds = [("items", "edit_item"), ("items", "edit_bom"), ("items", "edit_drawing"), ("changes", "edit_change"), ("lots", "edit_lot"), ("suppliers", "edit_supplier"), ("deliveries", "edit_delivery")];
+    let mut names: Vec<String> = kinds.iter().flat_map(|(r, w)| [*r, *w]).chain(["overview", "find", "compare", "confirmations", "dates", "export", "settings", "samples"]).map(|n| format!("design_bom_{n}")).collect();
+    names.sort_unstable();
+    names.dedup();
+    let mut there: Vec<String> = app.contract()["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
+    there.sort_unstable();
+    assert_eq!(there, names);
 }
 
 #[test]
@@ -646,59 +653,56 @@ fn every_text_of_a_card_exists() {
     for c in keys.captures_iter(source) {
         assert_ne!(texts.t("ko", &c[1], &[]), c[1], "{}", &c[1]);
     }
-    for what in ["item", "change", "lot", "supplier", "delivery"] {
-        assert_ne!(texts.t("ko", &format!("card.delete_{what}"), &[]), format!("card.delete_{what}"));
-    }
 }
 
 #[test]
 fn an_assistant_designs_a_product_from_start_to_end() {
     let app = open("ko");
-    let cart = tool(&app, "save_item", json!({ "do": "create", "name": "카트", "category": "product" }))["item"]["number"].clone();
-    let bolt = tool(&app, "save_item", json!({ "do": "create", "name": "볼트 M4", "category": "fastener", "other_number": "B-4", "weight": 0.01, "labels": ["강철"] }))["item"].clone();
-    tool(&app, "save_item", json!({ "do": "edit", "item": "b-4", "description": "육각" }));
-    assert_eq!(tool(&app, "read_item", json!({ "item": bolt["number"] }))["item"]["descr"], "육각");
-    let tree = tool(&app, "edit_bom", json!({ "item": cart, "add": [{ "item": "B-4", "qty": 4, "refs": "R1" }] }));
+    let cart = tool(&app, "edit_item", json!({ "action": "add", "name": "카트", "category": "product" }))["item"]["number"].clone();
+    let bolt = tool(&app, "edit_item", json!({ "action": "add", "name": "볼트 M4", "category": "fastener", "other_number": "B-4", "weight": 0.01, "labels": ["강철"] }))["item"].clone();
+    tool(&app, "edit_item", json!({ "action": "update", "item": "b-4", "description": "육각" }));
+    assert_eq!(tool(&app, "items", json!({ "item": bolt["number"] }))["item"]["descr"], "육각");
+    let tree = tool(&app, "edit_bom", json!({ "action": "lines", "item": cart, "add": [{ "item": "B-4", "qty": 4, "refs": "R1" }] }));
     assert_eq!((&tree["rows"][0]["qty"], &tree["rows"][0]["seq"]), (&json!("4"), &json!("1")));
-    tool(&app, "edit_bom", json!({ "item": cart, "change": [{ "item": "볼트 M4", "qty": "6" }] }));
-    let made = tool(&app, "edit_drawings", json!({ "do": "add", "item": cart, "files": [{ "file": { "name": "카트_1.svg", "text": "<svg/>" }, "name": "카트 조립도" }] }));
+    tool(&app, "edit_bom", json!({ "action": "lines", "item": cart, "change": [{ "item": "볼트 M4", "qty": "6" }] }));
+    let made = tool(&app, "edit_drawing", json!({ "action": "add", "item": cart, "files": [{ "file": { "name": "카트_1.svg", "text": "<svg/>" }, "name": "카트 조립도" }] }));
     assert_eq!((&made["drawings"][0]["name"], &made["drawings"][0]["kind"]), (&json!("카트 조립도"), &json!("doc")));
-    tool(&app, "save_supplier", json!({ "name": "한빛정밀" }));
+    tool(&app, "edit_supplier", json!({ "action": "add", "name": "한빛정밀" }));
 
-    let draft = tool(&app, "save_change", json!({ "name": "첫 양산", "items": [{ "item": cart, "status": "prod" }], "with_children": true, "suppliers": ["한빛정밀"], "effect": { "start": "2027-02-01" } }));
+    let draft = tool(&app, "edit_change", json!({ "action": "add", "name": "첫 양산", "items": [{ "item": cart, "status": "prod" }], "with_children": true, "suppliers": ["한빛정밀"], "effect": { "start": "2027-02-01" } }));
     assert_eq!((&draft["number"], draft["lines"].as_array().unwrap().len(), &draft["eff"]["end"]), (&json!("ECO-00001"), 3, &json!("2027-02-01")));
-    assert!(refused(&app, "submit_change", json!({ "action": "submit", "change": "ECO-1" })).contains("error:"));
-    tool(&app, "save_change", json!({ "change": "eco-00001", "items": [{ "item": "B-4", "status": "prod" }], "effect": { "at_once": true } }));
+    assert!(refused(&app, "edit_change", json!({ "action": "submit", "change": "ECO-1" })).contains("error:"));
+    tool(&app, "edit_change", json!({ "action": "update", "change": "eco-00001", "items": [{ "item": "B-4", "status": "prod" }], "effect": { "at_once": true } }));
 
     // The draft goes on changing under the card.
     let args = json!({ "action": "submit", "change": "ECO-00001" });
-    let card = app.card("design_bom_submit_change", &args, "ko").unwrap();
-    tool(&app, "edit_bom", json!({ "item": cart, "change": [{ "item": "B-4", "qty": 8 }] }));
-    assert!(app.tool("design_bom_submit_change", &args, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
-    agreed(&app, "submit_change", args);
-    assert!(refused(&app, "save_item", json!({ "do": "edit", "item": cart, "name": "x" })).contains("ECO-00001"));
+    let card = app.card("design_bom_edit_change", &args, "ko").unwrap();
+    tool(&app, "edit_bom", json!({ "action": "lines", "item": cart, "change": [{ "item": "B-4", "qty": 8 }] }));
+    assert!(app.tool("design_bom_edit_change", &args, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
+    agreed(&app, "edit_change", args);
+    assert!(refused(&app, "edit_item", json!({ "action": "update", "item": cart, "name": "x" })).contains("ECO-00001"));
 
     let args = json!({ "action": "approve", "change": "ECO-00001" });
-    let card = app.card("design_bom_decide_change", &args, "ko").unwrap();
+    let card = app.card("design_bom_edit_change", &args, "ko").unwrap();
     let rows = card["rows"].to_string();
     for part in ["카트: - → A (설계 → 양산)", "볼트 M4: - → A", "카트 조립도", "한빛정밀", "확정한 날부터 바로"] {
         assert!(rows.contains(part), "{part}: {rows}");
     }
-    assert!(app.tool("design_bom_decide_change", &args, None, false).unwrap_err().1.contains("approval"));
-    let done = agreed(&app, "decide_change", args);
+    assert!(app.tool("design_bom_edit_change", &args, None, false).unwrap_err().1.contains("approval"));
+    let done = agreed(&app, "edit_change", args);
     assert_eq!((&done["result"], &done["made"]), (&json!("approved"), &json!(1)));
 
-    let lot = tool(&app, "save_lot", json!({ "item": cart, "quantity": 10, "due": "2027-03-01", "state": "run" }));
+    let lot = tool(&app, "edit_lot", json!({ "action": "add", "item": cart, "quantity": 10, "due": "2027-03-01", "state": "run" }));
     assert_eq!((&lot["number"], &lot["rows"][0]["qty"], &lot["state"]), (&json!("LOT-00001"), &json!("80"), &json!("run")));
-    let ready = tool(&app, "find", json!({ "what": "deliveries", "state": "ready" }))["rows"][0]["id"].clone();
-    assert!(refused(&app, "save_delivery", json!({ "do": "mark_confirmed", "delivery": ready })).contains("not marked as sent"));
-    assert!(tool(&app, "save_delivery", json!({ "do": "message", "delivery": ready }))["text"].as_str().unwrap().contains("카트"));
-    tool(&app, "save_delivery", json!({ "do": "mark_sent", "delivery": ready, "how": "mail" }));
-    let got = tool(&app, "save_delivery", json!({ "do": "mark_confirmed", "delivery": ready, "items": [cart], "person": "김하늘" }));
+    let ready = tool(&app, "deliveries", json!({ "state": "ready" }))["rows"][0]["id"].clone();
+    assert!(refused(&app, "edit_delivery", json!({ "action": "mark_confirmed", "delivery": ready })).contains("not marked as sent"));
+    assert!(tool(&app, "deliveries", json!({ "delivery": ready, "words_in": "ko" }))["words"].as_str().unwrap().contains("카트"));
+    tool(&app, "edit_delivery", json!({ "action": "mark_sent", "delivery": ready, "how": "mail" }));
+    let got = tool(&app, "edit_delivery", json!({ "action": "mark_confirmed", "delivery": ready, "items": [cart], "person": "김하늘" }));
     let confirmed = |d: &Value| d["lines"].as_array().unwrap().iter().filter(|l| l["confirmed"].is_object()).count();
     assert_eq!(confirmed(&got), 1);
-    assert_eq!(confirmed(&tool(&app, "save_delivery", json!({ "do": "take_back", "delivery": ready }))), 0);
-    let history = tool(&app, "read_item", json!({ "item": cart, "show": ["history", "bom", "bom_total", "used_in", "lots"] }));
+    assert_eq!(confirmed(&tool(&app, "edit_delivery", json!({ "action": "take_back", "delivery": ready }))), 0);
+    let history = tool(&app, "items", json!({ "item": cart, "show": ["history", "bom", "bom_total", "used_in", "lots"] }));
     assert!(history["history"]["rows"].as_array().unwrap().iter().any(|h| h["by"] == "ai"));
     tool(&app, "overview", json!({}));
 }
@@ -706,67 +710,67 @@ fn an_assistant_designs_a_product_from_start_to_end() {
 #[test]
 fn a_card_shows_before_and_after_of_the_effect() {
     let t = told("ko");
-    let args = json!({ "action": "set", "item": "BRK-7", "start": "2027-03-01", "end": "2027-03-10", "lot": "LOT-00030" });
-    let rows = t.app.card("design_bom_set_effectivity", &args, "ko").unwrap()["rows"].to_string();
+    let args = json!({ "action": "set_effect", "item": "BRK-7", "start": "2027-03-01", "end": "2027-03-10", "lot": "LOT-00030" });
+    let rows = t.app.card("design_bom_edit_item", &args, "ko").unwrap()["rows"].to_string();
     for part in ["2027-02-01", "2027-02-05", "LOT-00012", "2027-03-01", "2027-03-10", "LOT-00030", "· B"] {
         assert!(rows.contains(part), "{part}: {rows}");
     }
-    let card = t.app.card("design_bom_set_effectivity", &args, "ko").unwrap();
+    let card = t.app.card("design_bom_edit_item", &args, "ko").unwrap();
     call(&t.app, "effect.set", json!({ "item": t.bracket, "start": "2027-02-02", "end": "2027-02-05", "lot": null }));
-    assert!(t.app.tool("design_bom_set_effectivity", &args, Some(&card["stamp"]), false).is_err());
-    agreed(&t.app, "set_effectivity", args);
-    agreed(&t.app, "set_effectivity", json!({ "action": "clear", "item": "BRK-7" }));
-    assert!(refused(&t.app, "set_effectivity", json!({ "action": "clear", "item": "BRK-7" })).contains("already"));
+    assert!(t.app.tool("design_bom_edit_item", &args, Some(&card["stamp"]), false).is_err());
+    agreed(&t.app, "edit_item", args);
+    agreed(&t.app, "edit_item", json!({ "action": "clear_effect", "item": "BRK-7" }));
+    assert!(refused(&t.app, "edit_item", json!({ "action": "clear_effect", "item": "BRK-7" })).contains("already"));
 }
 
 #[test]
 fn a_vote_that_does_not_decide_says_so() {
     let app = open("ko");
     let part = item(&app, "브라켓", "made", "");
-    tool(&app, "save_change", json!({ "name": "셋", "items": [{ "item": part, "status": "proto" }], "approvers": ["박서준", "최예정"], "mode": "majority" }));
-    agreed(&app, "submit_change", json!({ "action": "submit", "change": "ECO-00001" }));
+    tool(&app, "edit_change", json!({ "action": "add", "name": "셋", "items": [{ "item": part, "status": "proto" }], "approvers": ["박서준", "최예정"], "mode": "majority" }));
+    agreed(&app, "edit_change", json!({ "action": "submit", "change": "ECO-00001" }));
     let not_yet = app.t("card.not_yet", &[]);
     let mine = json!({ "action": "approve", "change": "ECO-00001" });
-    assert!(app.card("design_bom_decide_change", &mine, "ko").unwrap()["rows"].to_string().contains(&not_yet));
-    agreed(&app, "decide_change", mine);
-    assert!(refused(&app, "decide_change", json!({ "action": "approve", "change": "ECO-00001", "approver": "없는 사람" })).contains("박서준"));
+    assert!(app.card("design_bom_edit_change", &mine, "ko").unwrap()["rows"].to_string().contains(&not_yet));
+    agreed(&app, "edit_change", mine);
+    assert!(refused(&app, "edit_change", json!({ "action": "approve", "change": "ECO-00001", "approver": "없는 사람" })).contains("박서준"));
     let other = json!({ "action": "approve", "change": "ECO-00001", "approver": "박서준", "memo": "전화로" });
-    assert!(!app.card("design_bom_decide_change", &other, "ko").unwrap()["rows"].to_string().contains(&not_yet));
-    assert_eq!(agreed(&app, "decide_change", other)["result"], "approved");
+    assert!(!app.card("design_bom_edit_change", &other, "ko").unwrap()["rows"].to_string().contains(&not_yet));
+    assert_eq!(agreed(&app, "edit_change", other)["result"], "approved");
 }
 
 #[test]
 fn a_rejected_change_can_be_opened_again_or_withdrawn() {
     let app = open("ko");
     let part = item(&app, "브라켓", "made", "");
-    tool(&app, "save_change", json!({ "name": "하나", "items": [{ "item": part, "status": "proto" }] }));
+    tool(&app, "edit_change", json!({ "action": "add", "name": "하나", "items": [{ "item": part, "status": "proto" }] }));
     let on = |action: &str| json!({ "action": action, "change": "ECO-00001" });
-    agreed(&app, "submit_change", on("submit"));
-    agreed(&app, "decide_change", on("reject"));
-    assert_eq!(agreed(&app, "reopen_change", on("reopen"))["state"], "draft");
-    agreed(&app, "submit_change", on("submit"));
-    assert_eq!(agreed(&app, "reopen_change", on("withdraw"))["result"], "withdrawn");
-    assert!(refused(&app, "reopen_change", on("reopen")).contains("neither"));
+    agreed(&app, "edit_change", on("submit"));
+    agreed(&app, "edit_change", on("reject"));
+    assert_eq!(agreed(&app, "edit_change", on("reopen"))["state"], "draft");
+    agreed(&app, "edit_change", on("submit"));
+    assert_eq!(agreed(&app, "edit_change", on("withdraw"))["result"], "withdrawn");
+    assert!(refused(&app, "edit_change", on("reopen")).contains("neither"));
 }
 
 #[test]
 fn a_name_that_fits_several_items_gives_them_all() {
     let app = open("ko");
     let (one, two) = (item(&app, "브라켓", "made", ""), item(&app, "브라켓", "made", ""));
-    let said = refused(&app, "save_item", json!({ "do": "edit", "item": "브라켓", "name": "x" }));
+    let said = refused(&app, "edit_item", json!({ "action": "update", "item": "브라켓", "name": "x" }));
     assert!(said.contains(&number(&app, one)) && said.contains(&number(&app, two)) && said.contains("Nothing was done"), "{said}");
-    assert!(refused(&app, "read_item", json!({ "item": "브라켙" })).contains("No item"));
-    assert!(refused(&app, "read_item", json!({ "item": "라켓" })).contains(&number(&app, one)));
+    assert!(refused(&app, "items", json!({ "item": "브라켙" })).contains("No item"));
+    assert!(refused(&app, "items", json!({ "item": "라켓" })).contains(&number(&app, one)));
 }
 
 #[test]
 fn errors_reach_the_assistant_as_words() {
     let app = open("ko");
     item(&app, "볼트", "fastener", "B-4");
-    let said = refused(&app, "save_item", json!({ "do": "create", "name": "너트", "category": "fastener", "other_number": "b-4" }));
+    let said = refused(&app, "edit_item", json!({ "action": "add", "name": "너트", "category": "fastener", "other_number": "b-4" }));
     assert!(said.contains("볼트") && !said.contains("error.") && !said.contains('{'), "{said}");
     let part = item(&app, "브라켓", "made", "");
-    assert!(!refused(&app, "edit_bom", json!({ "item": part, "add": [{ "item": "B-4", "qty": 1 }] })).contains("error."));
+    assert!(!refused(&app, "edit_bom", json!({ "action": "lines", "item": part, "add": [{ "item": "B-4", "qty": 1 }] })).contains("error."));
 }
 
 #[test]
@@ -776,11 +780,11 @@ fn a_table_is_imported_once_every_row_is_settled() {
     item(&app, "볼트", "fastener", "");
     let cart = item(&app, "카트", "product", "");
     let table = "이름\t수량\n볼트\t4\n새 바퀴\t두 개";
-    let open = tool(&app, "edit_bom", json!({ "item": cart, "table": table }));
+    let open = tool(&app, "edit_bom", json!({ "action": "import", "item": cart, "table": table }));
     assert_eq!((&open["imported"], open["open"].as_array().unwrap().len()), (&json!(false), 2));
     assert_eq!(call(&app, "bom.tree", json!({ "id": cart }))["rows"], json!([]));
     let answers = json!([{ "line": open["open"][0]["line"], "item": open["open"][0]["choices"][0]["number"] }, { "line": open["open"][1]["line"], "qty": 2 }]);
-    let made = tool(&app, "edit_bom", json!({ "item": cart, "table": table, "rows": answers }));
+    let made = tool(&app, "edit_bom", json!({ "action": "import", "item": cart, "table": table, "rows": answers }));
     assert_eq!((&made["imported"], &made["made"]), (&json!(true), &json!(1)));
     assert_eq!(call(&app, "bom.tree", json!({ "id": cart }))["rows"].as_array().unwrap().len(), 2);
 }
@@ -788,20 +792,20 @@ fn a_table_is_imported_once_every_row_is_settled() {
 #[test]
 fn removing_shows_what_goes_and_is_refused_for_the_rest() {
     let t = told("ko");
-    assert!(refused(&t.app, "delete", json!({ "action": "item", "item": "BRK-7" })).contains("Nothing was done"));
-    assert!(refused(&t.app, "delete", json!({ "action": "supplier", "supplier": "한빛정밀" })).contains("Nothing was done"));
+    assert!(refused(&t.app, "edit_item", json!({ "action": "delete", "item": "BRK-7" })).contains("Nothing was done"));
+    assert!(refused(&t.app, "edit_supplier", json!({ "action": "delete", "supplier": "한빛정밀" })).contains("Nothing was done"));
     let spare = item(&t.app, "여분", "made", "");
-    agreed(&t.app, "delete", json!({ "action": "item", "item": spare }));
-    agreed(&t.app, "delete", json!({ "action": "delivery", "delivery": t.delivery }));
-    tool(&t.app, "save_lot", json!({ "item": "BRK-7", "quantity": 5, "due": "2027-01-10" }));
-    agreed(&t.app, "delete", json!({ "action": "lot", "lot": "LOT-1" }));
-    tool(&t.app, "save_change", json!({ "name": "지울 것" }));
-    agreed(&t.app, "delete", json!({ "action": "change", "change": "ECO-00003" }));
-    assert!(refused(&t.app, "revert_item", json!({ "action": "revert", "item": "BRK-7" })).contains("no edits"));
-    tool(&t.app, "save_item", json!({ "do": "edit", "item": "BRK-7", "weight": "9" }));
+    agreed(&t.app, "edit_item", json!({ "action": "delete", "item": spare }));
+    agreed(&t.app, "edit_delivery", json!({ "action": "delete", "delivery": t.delivery }));
+    tool(&t.app, "edit_lot", json!({ "action": "add", "item": "BRK-7", "quantity": 5, "due": "2027-01-10" }));
+    agreed(&t.app, "edit_lot", json!({ "action": "delete", "lot": "LOT-1" }));
+    tool(&t.app, "edit_change", json!({ "action": "add", "name": "지울 것" }));
+    agreed(&t.app, "edit_change", json!({ "action": "delete", "change": "ECO-00003" }));
+    assert!(refused(&t.app, "edit_item", json!({ "action": "revert", "item": "BRK-7" })).contains("no edits"));
+    tool(&t.app, "edit_item", json!({ "action": "update", "item": "BRK-7", "weight": "9" }));
     let args = json!({ "action": "revert", "item": "BRK-7" });
-    assert!(t.app.card("design_bom_revert_item", &args, "ko").unwrap()["rows"].to_string().contains("9 → 0.45"));
-    agreed(&t.app, "revert_item", args);
+    assert!(t.app.card("design_bom_edit_item", &args, "ko").unwrap()["rows"].to_string().contains("9 → 0.45"));
+    agreed(&t.app, "edit_item", args);
 }
 
 #[test]
@@ -814,13 +818,13 @@ fn files_are_made_for_the_downloads_folder() {
         assert!(t.app.env().data.join(file).is_file(), "{made}");
         assert!(made["summary"].as_str().unwrap().contains(file.rsplit('/').next().unwrap()));
     }
-    let up = json!({ "do": "add", "item": "BRK-7", "files": [{ "file": { "name": "a.svg", "content_base64": "PHN2Zy8+" } }] });
-    let doc = tool(&t.app, "edit_drawings", up)["drawings"][0]["number"].clone();
-    tool(&t.app, "edit_drawings", json!({ "do": "new_file", "drawings": [doc], "file": { "name": "b.svg", "text": "<svg></svg>" }, "memo": "새로" }));
-    tool(&t.app, "edit_drawings", json!({ "do": "restore", "drawings": [doc], "file_number": 1 }));
+    let up = json!({ "action": "add", "item": "BRK-7", "files": [{ "file": { "name": "a.svg", "content_base64": "PHN2Zy8+" } }] });
+    let doc = tool(&t.app, "edit_drawing", up)["drawings"][0]["number"].clone();
+    tool(&t.app, "edit_drawing", json!({ "action": "new_file", "drawings": [doc], "file": { "name": "b.svg", "text": "<svg></svg>" }, "memo": "새로" }));
+    tool(&t.app, "edit_drawing", json!({ "action": "restore", "drawings": [doc], "file_number": 1 }));
     assert_eq!(whole(json!({ "what": "drawing", "item": doc }))["result"]["names"], json!(["a.svg"]));
-    assert!(refused(&t.app, "edit_drawings", json!({ "do": "new_file", "drawings": [doc], "file": { "name": "x", "path": "/etc/hosts" } })).contains("Nothing was done"));
-    tool(&t.app, "edit_drawings", json!({ "do": "unlink", "item": "BRK-7", "drawings": [doc] }));
+    assert!(refused(&t.app, "edit_drawing", json!({ "action": "new_file", "drawings": [doc], "file": { "name": "x", "path": "/etc/hosts" } })).contains("Nothing was done"));
+    tool(&t.app, "edit_drawing", json!({ "action": "unlink", "item": "BRK-7", "drawings": [doc] }));
 }
 
 #[test]
@@ -837,19 +841,19 @@ fn the_sample_can_be_looked_through_and_cleared() {
     assert!(refused(&app, "samples", json!({ "action": "clear" })).contains("no example"));
     tool(&app, "samples", json!({ "action": "load" }));
     for what in ["items", "changes", "lots", "suppliers", "deliveries", "confirmations"] {
-        let rows = tool(&app, "find", json!({ "what": what }))["rows"].clone();
+        let rows = tool(&app, what, json!({}))["rows"].clone();
         assert!(!rows.as_array().unwrap().is_empty(), "{what}");
         if what == "changes" {
-            rows.as_array().unwrap().iter().for_each(|c| drop(tool(&app, "read_change", json!({ "change": c["number"] }))));
+            rows.as_array().unwrap().iter().for_each(|c| drop(tool(&app, "changes", json!({ "change": c["number"] }))));
         }
         if what == "lots" {
-            rows.as_array().unwrap().iter().for_each(|l| drop(tool(&app, "find", json!({ "what": "lots", "ref": l["number"] }))));
+            rows.as_array().unwrap().iter().for_each(|l| drop(tool(&app, "lots", json!({ "lot": l["number"] }))));
         }
     }
-    let open_one = tool(&app, "find", json!({ "what": "changes", "state": "open" }))["rows"][0]["number"].clone();
-    agreed(&app, "decide_change", json!({ "action": "approve", "change": open_one }));
+    let open_one = tool(&app, "changes", json!({ "state": "open" }))["rows"][0]["number"].clone();
+    agreed(&app, "edit_change", json!({ "action": "approve", "change": open_one }));
     agreed(&app, "samples", json!({ "action": "clear" }));
-    assert_eq!(tool(&app, "find", json!({ "what": "items" }))["total"], 0);
+    assert_eq!(tool(&app, "items", json!({}))["total"], 0);
 }
 
 #[test]
@@ -977,21 +981,21 @@ fn a_long_table_is_asked_in_parts_and_counts_what_was_not() {
 fn a_confirmation_of_another_version_is_refused() {
     let t = told("ko");
     call(&t.app, "deliveries.sent", json!({ "id": t.delivery, "how": "mail" }));
-    let mark = |version: &str| json!({ "do": "mark_confirmed", "delivery": t.delivery, "items": [{ "item": "BRK-7", "version": version }] });
-    let said = refused(&t.app, "save_delivery", mark("A"));
+    let mark = |version: &str| json!({ "action": "mark_confirmed", "delivery": t.delivery, "items": [{ "item": "BRK-7", "version": version }] });
+    let said = refused(&t.app, "edit_delivery", mark("A"));
     assert!(said.contains("in version B, not A"), "{said}");
-    assert!(tool(&t.app, "save_delivery", mark("b"))["lines"][0]["confirmed"].is_object());
+    assert!(tool(&t.app, "edit_delivery", mark("b"))["lines"][0]["confirmed"].is_object());
 }
 
 #[test]
 fn a_lot_number_below_one_is_refused() {
     let t = told("ko");
     for lot in [json!(-5), json!("-5"), json!("LOT--5"), json!(0), json!("lot 1.5")] {
-        let args = json!({ "action": "set", "item": "BRK-7", "lot": lot });
-        assert!(t.app.card("design_bom_set_effectivity", &args, "ko").unwrap_err().1.contains("no lot number"), "{lot}");
+        let args = json!({ "action": "set_effect", "item": "BRK-7", "lot": lot });
+        assert!(t.app.card("design_bom_edit_item", &args, "ko").unwrap_err().1.contains("no lot number"), "{lot}");
     }
-    assert!(refused(&t.app, "save_change", json!({ "name": "x", "items": [{ "item": "BRK-7" }], "effect": { "lot": -3 } })).contains("no lot number"));
-    let saved = tool(&t.app, "save_change", json!({ "name": "x", "items": [{ "item": "BRK-7" }], "effect": { "lot": "LOT-00005" } }));
+    assert!(refused(&t.app, "edit_change", json!({ "action": "add", "name": "x", "items": [{ "item": "BRK-7" }], "effect": { "lot": -3 } })).contains("no lot number"));
+    let saved = tool(&t.app, "edit_change", json!({ "action": "add", "name": "x", "items": [{ "item": "BRK-7" }], "effect": { "lot": "LOT-00005" } }));
     assert_eq!(saved["eff"]["lot"], 5);
 }
 
@@ -1001,11 +1005,11 @@ fn a_decimal_comma_is_no_thousand() {
     let cart = item(&app, "카트", "product", "");
     item(&app, "각관", "raw", "P-1");
     let qty = |v: &Value| v["rows"][0]["qty"].clone();
-    assert_eq!(qty(&tool(&app, "edit_bom", json!({ "item": cart, "add": [{ "item": "P-1", "qty": "1,25" }] }))), "1.25");
-    assert_eq!(qty(&tool(&app, "edit_bom", json!({ "item": cart, "change": [{ "item": "P-1", "qty": "1,000" }] }))), "1000");
-    let made = tool(&app, "edit_bom", json!({ "item": cart, "mode": "replace", "table": "품번;수량\nP-1;0,5" }));
+    assert_eq!(qty(&tool(&app, "edit_bom", json!({ "action": "lines", "item": cart, "add": [{ "item": "P-1", "qty": "1,25" }] }))), "1.25");
+    assert_eq!(qty(&tool(&app, "edit_bom", json!({ "action": "lines", "item": cart, "change": [{ "item": "P-1", "qty": "1,000" }] }))), "1000");
+    let made = tool(&app, "edit_bom", json!({ "action": "import", "item": cart, "mode": "replace", "table": "품번;수량\nP-1;0,5" }));
     assert_eq!((&made["put"], &made["bom"][0]["qty"]), (&json!(1), &json!("0.5")));
-    assert_eq!(tool(&app, "save_item", json!({ "do": "edit", "item": "P-1", "weight": "0,5" }))["item"]["id"], call(&app, "items.get", json!({ "id": 2 }))["id"]);
+    assert_eq!(tool(&app, "edit_item", json!({ "action": "update", "item": "P-1", "weight": "0,5" }))["item"]["id"], call(&app, "items.get", json!({ "id": 2 }))["id"]);
     assert_eq!(call(&app, "items.get", json!({ "id": 2 }))["weight"], "0.5");
 }
 
@@ -1014,10 +1018,10 @@ fn rows_inside_a_row_left_out_are_not_lost_in_silence() {
     let app = open("ko");
     let cart = item(&app, "카트", "product", "");
     let table = "단계\t이름\t수량\n1\t조립 A\t1\n2\t부품 a\t1\n2\t부품 b\t1\n1\t부품 c\t1";
-    let ask = |how: &str| tool(&app, "edit_bom", json!({ "item": cart, "table": table, "rows": [{ "line": 1, "do": how }] }));
+    let ask = |how: &str| tool(&app, "edit_bom", json!({ "action": "import", "item": cart, "table": table, "rows": [{ "line": 1, "do": how }] }));
     let got = ask("skip");
     assert_eq!((&got["imported"], got["inside"].as_array().unwrap().len()), (&json!(false), 2));
-    let whole = app.tool("design_bom_edit_bom", &json!({ "item": cart, "table": table, "rows": [{ "line": 1, "do": "skip_all" }] }), None, false).unwrap();
+    let whole = app.tool("design_bom_edit_bom", &json!({ "action": "import", "item": cart, "table": table, "rows": [{ "line": 1, "do": "skip_all" }] }), None, false).unwrap();
     assert!(whole["summary"].as_str().unwrap().starts_with("1 rows put in, 1 items made."), "{whole}");
     assert_eq!(whole["result"]["bom"].as_array().unwrap().len(), 1);
 }
@@ -1029,7 +1033,7 @@ fn an_assembly_that_keeps_its_bom_is_named_after_an_import() {
     call(&app, "items.save", json!({ "id": frame, "bom": [{ "item": bolt, "qty": "2" }] }));
     release(&app, &[bolt, frame], "prod", json!({}), &[]);
     let table = "단계\t품번\t이름\t수량\n1\tF-1\t프레임\t1\n2\t\t새 부품\t3";
-    let whole = app.tool("design_bom_edit_bom", &json!({ "item": cart, "table": table }), None, false).unwrap();
+    let whole = app.tool("design_bom_edit_bom", &json!({ "action": "import", "item": cart, "table": table }), None, false).unwrap();
     let said = whole["summary"].as_str().unwrap();
     assert!(said.starts_with("1 rows put in, 0 items made. 1 rows were not put in") && said.contains("프레임"), "{said}");
 }
@@ -1044,68 +1048,84 @@ fn a_part_in_two_versions_is_named_by_its_version() {
     release(&app, &[bolt], "prod", json!({}), &[]);
     call(&app, "items.save", json!({ "id": cart, "bom": [{ "item": bolt, "qty": "2", "pin": first, "seq": "1" }, { "item": bolt, "qty": "3", "seq": "2" }] }));
     release(&app, &[cart], "prod", json!({}), &[]);
-    let lot = |part: Value| json!({ "item": cart, "quantity": 10, "due": "2027-03-01", "part_quantities": [part] });
-    let said = refused(&app, "save_lot", lot(json!({ "item": "B-1", "quantity": 7 })));
+    let lot = |part: Value| json!({ "action": "add", "item": cart, "quantity": 10, "due": "2027-03-01", "part_quantities": [part] });
+    let said = refused(&app, "edit_lot", lot(json!({ "item": "B-1", "quantity": 7 })));
     assert!(said.contains("version A and B") || said.contains("version B and A"), "{said}");
-    let made = tool(&app, "save_lot", lot(json!({ "item": "B-1", "version": "A", "quantity": 7 })));
+    let made = tool(&app, "edit_lot", lot(json!({ "item": "B-1", "version": "A", "quantity": 7 })));
     let of = |rev: &str| made["rows"].as_array().unwrap().iter().find(|r| r["rev"] == rev).unwrap()["qty"].clone();
     assert_eq!((of("A"), of("B")), (json!("7"), json!("30")));
-    let off = tool(&app, "save_lot", lot(json!({ "item": "B-1", "version": "B", "quantity": 0 })));
+    let off = tool(&app, "edit_lot", lot(json!({ "item": "B-1", "version": "B", "quantity": 0 })));
     assert_eq!(off["rows"].as_array().unwrap().iter().filter(|r| r["qty"] == "0").count(), 1);
 }
 
 #[test]
 fn a_tool_never_says_it_did_what_it_did_not() {
     let t = told("ko");
-    let change = |number: &str| json!({ "do": "edit", "delivery": t.delivery, "change": number });
-    assert_eq!(tool(&t.app, "save_delivery", change("ECO-1"))["change"]["number"], "ECO-00001");
-    assert!(refused(&t.app, "save_delivery", json!({ "do": "edit", "delivery": t.delivery })).contains("Nothing to change"));
-    tool(&t.app, "save_delivery", json!({ "do": "mark_sent", "delivery": t.delivery }));
-    let mark = |more: Value| with(json!({ "do": "mark_confirmed", "delivery": t.delivery }), more);
-    assert!(!refused(&t.app, "save_delivery", mark(json!({ "day": "2026-02-30" }))).contains("error."));
-    assert!(!refused(&t.app, "save_delivery", mark(json!({ "day": "2026-12-01", "time": "25:00" }))).contains("error."));
-    let said = t.app.tool("design_bom_save_delivery", &mark(json!({})), None, false).unwrap()["summary"].as_str().unwrap().to_string();
+    let change = |number: &str| json!({ "action": "update", "delivery": t.delivery, "change": number });
+    assert_eq!(tool(&t.app, "edit_delivery", change("ECO-1"))["change"]["number"], "ECO-00001");
+    assert!(refused(&t.app, "edit_delivery", json!({ "action": "update", "delivery": t.delivery })).contains("Nothing to change"));
+    tool(&t.app, "edit_delivery", json!({ "action": "mark_sent", "delivery": t.delivery }));
+    let mark = |more: Value| with(json!({ "action": "mark_confirmed", "delivery": t.delivery }), more);
+    assert!(!refused(&t.app, "edit_delivery", mark(json!({ "day": "2026-02-30" }))).contains("error."));
+    assert!(!refused(&t.app, "edit_delivery", mark(json!({ "day": "2026-12-01", "time": "25:00" }))).contains("error."));
+    let said = t.app.tool("design_bom_edit_delivery", &mark(json!({})), None, false).unwrap()["summary"].as_str().unwrap().to_string();
     assert!(said.starts_with("1 items marked as confirmed."), "{said}");
-    assert!(refused(&t.app, "save_delivery", mark(json!({}))).contains("already"));
+    assert!(refused(&t.app, "edit_delivery", mark(json!({}))).contains("already"));
 
-    let said = refused(&t.app, "save_change", json!({ "name": "x", "items": [{ "item": "BRK-7", "status": "design", "version": "B2" }] }));
+    let said = refused(&t.app, "edit_change", json!({ "action": "add", "name": "x", "items": [{ "item": "BRK-7", "status": "design", "version": "B2" }] }));
     assert!(said.contains("cannot get the status `design`"), "{said}");
-    assert!(refused(&t.app, "save_change", json!({ "name": "x", "items": [{ "item": "BRK-7", "version": "F" }] })).contains("gets version C"));
-    assert!(refused(&t.app, "save_change", json!({ "name": "x", "kind": "dco", "items": [{ "item": "BRK-7", "status": "old" }] })).contains("document change"));
+    assert!(refused(&t.app, "edit_change", json!({ "action": "add", "name": "x", "items": [{ "item": "BRK-7", "version": "F" }] })).contains("gets version C"));
+    assert!(refused(&t.app, "edit_change", json!({ "action": "add", "name": "x", "kind": "dco", "items": [{ "item": "BRK-7", "status": "old" }] })).contains("document change"));
     assert_eq!(call(&t.app, "changes.list", json!({}))["total"], 2);
 
     let cart = item(&t.app, "카트", "product", "");
-    let mixed = json!({ "item": cart, "table": "품번\t수량\nBRK-7\t1", "add": [{ "item": "BRK-7", "qty": 1 }], "remove": [1] });
-    assert!(refused(&t.app, "edit_bom", mixed).contains("not used by an import"));
+    let mixed = json!({ "action": "import", "item": cart, "table": "품번\t수량\nBRK-7\t1", "add": [{ "item": "BRK-7", "qty": 1 }], "remove": [1] });
+    assert!(refused(&t.app, "edit_bom", mixed).contains("not used by `import`"));
     assert_eq!(call(&t.app, "bom.tree", json!({ "id": cart }))["rows"], json!([]));
 
-    assert!(refused(&t.app, "save_item", json!({ "do": "save_version", "item": cart })).contains("needs `version`"));
-    let kept = tool(&t.app, "save_item", json!({ "do": "save_version", "item": cart, "version": 3 }));
+    assert!(refused(&t.app, "edit_item", json!({ "action": "save_version", "item": cart })).contains("needs `version`"));
+    let kept = tool(&t.app, "edit_item", json!({ "action": "save_version", "item": cart, "version": 3 }));
     assert_eq!(kept["item"]["rev"], "3");
 
     for (args, why) in [(json!({ "end": "2027-01-05" }), ""), (json!({ "start": "2027-01-10", "end": "2027-01-05" }), ""), (json!({ "start": "2027-02-30" }), ""), (json!({ "start": 5 }), "`start` must be string")] {
-        let args = with(json!({ "action": "set", "item": "BRK-7" }), args);
-        let said = t.app.card("design_bom_set_effectivity", &args, "ko").unwrap_err().1;
+        let args = with(json!({ "action": "set_effect", "item": "BRK-7" }), args);
+        let said = t.app.card("design_bom_edit_item", &args, "ko").unwrap_err().1;
         assert!(said.contains(why) && !said.contains("error."), "{said}");
     }
-    let clear = json!({ "action": "clear", "item": "BRK-7", "start": "2027-01-01" });
-    assert!(t.app.card("design_bom_set_effectivity", &clear, "ko").unwrap_err().1.contains("not used by `clear`"));
+    let clear = json!({ "action": "clear_effect", "item": "BRK-7", "start": "2027-01-01" });
+    assert!(t.app.card("design_bom_edit_item", &clear, "ko").unwrap_err().1.contains("not used by `clear_effect`"));
 }
 
 #[test]
 fn arguments_a_tool_would_drop_are_refused() {
     let t = told("ko");
     for (name, args, why) in [
-        ("save_item", json!({ "do": "edit", "item": "BRK-7", "unit": "box" }), "must be one of"),
-        ("save_item", json!({ "do": "edit", "item": "BRK-7", "price": 3 }), "no `price`"),
-        ("save_item", json!({ "do": "copy", "item": "BRK-7", "category": "raw" }), "not used by `copy`"),
-        ("save_supplier", json!({ "supplier": "한빛정밀", "person": "가".repeat(121) }), "120 characters"),
-        ("save_supplier", json!({ "supplier": "한빛정밀" }), "Nothing to save"),
-        ("save_change", json!({ "name": "x", "remove_items": ["BRK-7"] }), "is not in this change"),
-        ("save_change", json!({ "name": "x", "effect": { "at_once": true, "start": "2027-01-01" } }), "at_once"),
-        ("edit_drawings", json!({ "do": "pin", "item": "BRK-7", "drawings": ["BRK-7"] }), "needs `version`"),
-        ("find", json!({ "what": "deliveries", "query": "한빛" }), "not used by `deliveries`"),
-        ("find", json!({ "what": "lots", "state": "draft" }), "is one of wait"),
+        ("edit_item", json!({ "action": "update", "item": "BRK-7", "unit": "box" }), "must be one of"),
+        ("edit_item", json!({ "action": "update", "item": "BRK-7", "price": 3 }), "no `price`"),
+        ("edit_item", json!({ "action": "copy", "item": "BRK-7", "category": "raw" }), "not used by `copy`"),
+        ("edit_supplier", json!({ "action": "update", "supplier": "한빛정밀", "person": "가".repeat(121) }), "120 characters"),
+        ("edit_supplier", json!({ "action": "update", "supplier": "한빛정밀" }), "Nothing to save"),
+        ("edit_change", json!({ "action": "update", "change": "ECO-1", "remove_items": ["BRK-7"] }), "is not a draft"),
+        ("edit_change", json!({ "action": "add", "name": "x", "effect": { "at_once": true, "start": "2027-01-01" } }), "at_once"),
+        ("edit_drawing", json!({ "action": "pin", "item": "BRK-7", "drawings": ["BRK-7"] }), "needs `version`"),
+        ("deliveries", json!({ "query": "한빛" }), "no `query`"),
+        ("lots", json!({ "state": "draft" }), "must be one of wait"),
+        ("items", json!({ "item": "BRK-7", "kind": "part" }), "not used by one item"),
+        ("items", json!({ "query": "브라켓", "show": ["bom"] }), "not used by a list without `item`"),
+        ("deliveries", json!({ "words_in": "ko" }), "not used by a list without `delivery`"),
+        ("confirmations", json!({ "item": "BRK-7", "supplier": "한빛정밀", "limit": 3 }), "not used by an item with a supplier"),
+        ("items", json!({ "limit": 0 }), "must be 1 to 300"),
+        ("items", json!({ "limit": "5" }), "must be integer"),
+        ("lots", json!({ "old_only": "false" }), "must be boolean"),
+        ("edit_lot", json!({ "action": "add", "item": "BRK-7", "quantity": 2.0, "due": "2027-01-10" }), "must be integer"),
+        ("edit_lot", json!({ "action": "update", "lot": 1, "item": "BRK-7" }), "not used by `update`"),
+        ("edit_bom", json!({ "action": "lines", "item": "BRK-7", "add": [{ "item": "BRK-7", "qty": 1, "price": 2 }] }), "no `price`"),
+        ("edit_bom", json!({ "action": "import", "item": "BRK-7" }), "needs a `table` or a `file`"),
+        ("edit_change", json!({ "action": "add", "name": "x", "items": [{ "item": "BRK-7", "state": "prod" }] }), "no `state`"),
+        ("settings", json!({ "action": "set" }), "Nothing to change"),
+        ("dates", json!({ "from": "2027-02-01", "to": "2027-01-01" }), "not after `to`"),
+        ("dates", json!({ "from": "2027-02-30", "to": "2027-03-01" }), "days that exist"),
+        ("dates", json!({ "from": "2027-01-01" }), "`to` is missing"),
         ("export", json!({ "what": "history", "item": "BRK-7", "version": "A" }), "not used by `history`"),
     ] {
         let said = refused(&t.app, name, args);
@@ -1120,4 +1140,53 @@ fn a_kept_text_keeps_its_lines() {
     answers(&app, vec![json!({ "parts": [{ "number": "", "text": "모터 브래킷(100-00001)은 볼트 구멍이 6개예요.\n구동부(800-00001)는 축 하우징(100-00002)이 바뀌었어요. 볼트도 늘었어요." }] })]);
     let text = app.call("ai.words", &json!({ "kind": "change", "id": 3, "lang": "ko" })).unwrap()["text"].as_str().unwrap().to_string();
     assert!(text.contains("6개예요.\n구동부") && text.contains("바뀌었어요. 볼트도"), "{text}");
+}
+
+#[test]
+fn confirmations_and_settings_are_read_and_changed() {
+    let t = told("ko");
+    tool(&t.app, "edit_delivery", json!({ "action": "mark_sent", "delivery": t.delivery }));
+    let waiting = || tool(&t.app, "confirmations", json!({ "supplier": "한빛정밀", "need_only": true }))["rows"].as_array().unwrap().len();
+    assert_eq!(waiting(), 1);
+    tool(&t.app, "edit_supplier", json!({ "action": "update", "supplier": "한빛정밀", "stopped_items": ["BRK-7"] }));
+    assert_eq!(waiting(), 0);
+    let pair = tool(&t.app, "confirmations", json!({ "supplier": "한빛정밀", "item": "BRK-7" }));
+    assert_eq!((&pair["stopped"], &pair["log"][0]["kind"]), (&json!(true), &json!("sent")));
+
+    let set = tool(&t.app, "settings", json!({ "action": "set", "name": "가람" }));
+    assert_eq!((&set["settings"], &set["before"]), (&json!({ "name": "가람", "notify": true }), &json!({ "name": "", "notify": true })));
+    tool(&t.app, "settings", json!({ "action": "set", "notify": false }));
+    assert_eq!(tool(&t.app, "overview", json!({}))["settings"], json!({ "name": "가람", "notify": false }));
+}
+
+/// `stored.sql` is what 0.1.0 wrote: a released product, a lot, a delivery with its answer, a draft and the settings.
+#[test]
+fn what_an_earlier_version_kept_is_still_there() {
+    let app = open("ko");
+    let file = app.env().db;
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let c = plugin_kit::rusqlite::Connection::open(&file).unwrap();
+    c.execute_batch(include_str!("stored.sql")).unwrap();
+    c.pragma_update(None, "user_version", 1).unwrap();
+    drop(c);
+
+    let now = tool(&app, "overview", json!({}));
+    assert_eq!((&now["settings"], &now["next_lot"]), (&json!({ "name": "가람", "notify": false }), &json!("LOT-00002")));
+    let part = tool(&app, "items", json!({ "item": "BRK-7", "show": ["history", "lots"] }));
+    let drawing = tool(&app, "items", json!({ "item": "브라켓 도면", "show": ["files"] }));
+    assert_eq!((&part["item"]["descr"], &part["item"]["rev"], &drawing["files"]["rows"][0]["name"]), (&json!("구멍 6개"), &json!("A"), &json!("a.svg")));
+    let cart = tool(&app, "items", json!({ "item": "카트", "show": ["bom"] }));
+    let bom: Vec<(&Value, &Value)> = cart["bom"]["rows"].as_array().unwrap().iter().map(|r| (&r["qty"], &r["note"])).collect();
+    assert_eq!(bom, [(&json!("4"), &json!("")), (&json!("1.5"), &json!("메모"))]);
+    let lot = tool(&app, "lots", json!({ "lot": "LOT-1" }));
+    assert_eq!((&lot["state"], &lot["qty"], &lot["rows"][1]["qty"]), (&json!("run"), &json!(10), &json!("15")));
+    let sent = tool(&app, "deliveries", json!({ "state": "sent" }))["rows"][0].clone();
+    assert_eq!((&sent["supplier"]["name"], &sent["lines"][0]["confirmed"]["note"]), (&json!("한빛정밀"), &json!("확인했습니다")));
+    let draft = tool(&app, "changes", json!({ "change": "ECO-2" }));
+    assert_eq!((&draft["eff"]["start"], &draft["eff"]["lot"], &draft["approvers"][0]["name"]), (&json!("2027-02-01"), &json!(12), &json!("가람")));
+
+    agreed(&app, "edit_change", json!({ "action": "submit", "change": "ECO-2" }));
+    assert_eq!(agreed(&app, "edit_change", json!({ "action": "approve", "change": "ECO-2" }))["result"], "approved");
+    let differs = tool(&app, "compare", json!({ "versions": [{ "item": "BRK-7", "version": "A" }, { "item": "BRK-7", "version": "B" }] }));
+    assert!(differs["fields"].as_array().unwrap().iter().any(|f| f["key"] == "descr"), "{differs}");
 }

@@ -1172,5 +1172,9 @@
     "sample_off": "Adds a made-up product with change orders, lots, and suppliers to explore.",
     "sample_load": "Add samples",
     "model": "You can choose the AI model in the app's plugin settings."
+  },
+  "widget": {
+    "todo": "Drawings and BOMs to check",
+    "empty": "Items you add will show up here"
   }
 }

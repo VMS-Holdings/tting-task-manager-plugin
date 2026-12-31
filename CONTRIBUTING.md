@@ -126,6 +126,6 @@ The plugin that asks:
 - Do not add up amounts in different currencies.
 - Asking for a new plugin or call changes `requires`, so the app asks the person to agree again at the update. Put a plugin's new connections into one version.
 
-To copy from: `src/budget.rs` of `savings_goals` for one value that is suggested, `share.month_total` in `src/app.rs` of
+To copy from: `src/budget.rs` of `savings_goals` for one value that is suggested, `household_budget_month_total` in `src/tools.rs` of
 `household_budget` for the side that gives, and `src/others.rs` of `calendar` for many places at once.
 Test the answer, no answer, and each way the other plugin can be missing.

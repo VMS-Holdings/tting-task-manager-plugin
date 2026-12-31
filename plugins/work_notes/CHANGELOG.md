@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.6
 
 - In tting-os, Work notes has an icon in the Dock, a window of its own and a widget for the desktop. "Tasks" shows what is still to do with its due date, what is overdue first, and how many are due today. Press a task to open it in the list. What your notes say never shows on the desktop.

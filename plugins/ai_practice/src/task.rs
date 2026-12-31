@@ -80,6 +80,11 @@ fn time(x: &Cx, course: &str, unit: &str) -> Out<Time> {
     Ok(one(x.c, &format!("SELECT {TIME} FROM task_time WHERE course = ?1 AND unit = ?2"), (course, unit), time_row)?.unwrap_or_default())
 }
 
+/// The time of a task as a tool tells it.
+pub fn time_of(x: &Cx, course: &str, unit: &str) -> Rpc {
+    Ok(time(x, course, unit)?.json(x.now))
+}
+
 pub fn set_time(x: &Cx, a: &Value) -> Rpc {
     let (info, unit, _) = task_unit(x, a)?;
     let old = time(x, &info.key, &unit)?;
@@ -162,7 +167,7 @@ pub fn close_over(x: &Cx) -> Out<()> {
 }
 
 // ---------- what is being written ----------
-fn draft(x: &Cx, course: &str, unit: &str) -> Out<(String, i64)> {
+pub fn draft(x: &Cx, course: &str, unit: &str) -> Out<(String, i64)> {
     Ok(one(x.c, "SELECT text, rev FROM drafts WHERE course = ?1 AND unit = ?2", (course, unit), |r| Ok((r.get(0)?, r.get(1)?)))?.unwrap_or_default())
 }
 
@@ -264,6 +269,32 @@ fn subs(x: &Cx, course: &str, unit: &str, before: i64) -> Out<Vec<Value>> {
 pub fn older(x: &Cx, a: &Value) -> Rpc {
     let (info, unit) = here(x, a)?;
     Ok(json!({ "subs": subs(x, &info.key, &unit, a["before"].as_i64().unwrap_or(i64::MAX))? }))
+}
+
+/// One of them with all there is, the words of a file too.
+pub fn one_sub(x: &Cx, id: i64) -> Rpc {
+    let sub = get(x, id)?;
+    let mut v = sub_json(x, &sub)?;
+    (v["course"], v["unit"]) = (json!(sub.course), json!(sub.unit));
+    if let Some(file) = sub.file {
+        v["file"]["text"] = json!(files::text(x, file)?);
+    }
+    Ok(v)
+}
+
+/// The tasks of the person's own courses, with the time they may take.
+pub fn list(x: &Cx, _: &Value) -> Rpc {
+    let mut rows = vec![];
+    for course in learn::keys(x)? {
+        let info = learn::info(x, &course)?;
+        for u in info.units.iter().filter(|u| u.kind == "task" && info.enrolled_at.is_some()) {
+            let task = of(x, &course, &u.key)?;
+            let handed = count(x.c, "SELECT count(*) FROM subs WHERE course = ?1 AND unit = ?2", (&course, &u.key))?;
+            rows.push(json!({ "course": course, "course_title": info.title, "unit": u.key, "title": task.as_ref().map_or(&u.title, |t| &t.title), "ready": task.is_some(), "open": u.open,
+                "status": u.status, "score": u.score.map(calc::num), "time": time(x, &course, &u.key)?.json(x.now), "draft": !draft(x, &course, &u.key)?.0.trim().is_empty(), "handed_in": handed }));
+        }
+    }
+    Ok(json!({ "rev": crate::db::rev(x.c)?, "now": x.now, "rows": rows }))
 }
 
 pub fn view(x: &Cx, info: &Info, unit: &str) -> Rpc {
@@ -466,4 +497,3 @@ pub fn grade_self(x: &Cx, a: &Value) -> Rpc {
 pub fn units_with_subs(x: &Cx) -> Out<Vec<(String, String)>> {
     Ok(all(x.c, "SELECT DISTINCT course, unit FROM subs", [], |r| Ok((r.get(0)?, r.get(1)?)))?)
 }
-

@@ -30,7 +30,7 @@ pub const SOURCES: [Source; 4] = [
     Source { list: "sales", plugin: "sales_ledger", method: "share.month_sales" },
     Source { list: "receivables", plugin: "sales_ledger", method: "share.receivables" },
     Source { list: "labor", plugin: "payroll", method: "share.month_pay" },
-    Source { list: "stock", plugin: "inventory", method: "share.stock" },
+    Source { list: "stock", plugin: "inventory", method: "inventory_on_day" },
 ];
 
 fn slot(source: &Source) -> String {
@@ -51,6 +51,8 @@ pub fn refresh(app: &App, month: &str) -> Out<()> {
         let was = db::setting(&tx, &slot(source))?;
         let mut months: BTreeMap<String, Value> = was.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.clone())).collect();
         let of_month = |v: &Value| v["month"] == month || v["day"].as_str().and_then(day::read).is_some_and(|d| day::month_of(d) == month);
+        // A tool answers with a summary around it, an older call without.
+        let answer = answer.map(|mut v| if v["result"].is_object() { v["result"].take() } else { v });
         match answer.and_then(|v| if of_month(&v) { Ok(v) } else { Err("not of the month".into()) }) {
             Ok(v) => {
                 months.insert(month.into(), json!({ "answer": v, "read_on": day::write(today) }));

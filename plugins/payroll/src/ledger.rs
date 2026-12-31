@@ -313,7 +313,7 @@ pub fn check_value(kind: Kind, pay: bool, v: &Value) -> Out<Option<i64>> {
         _ => {
             let won = n / 100;
             let fine = n % 100 == 0 && won.abs() <= MOST && (won >= 0 || !pay);
-            Some(won).filter(|_| fine).ok_or_else(|| user(if pay || n % 100 != 0 { "bad.amount" } else { "bad.amount_most" }))?
+            fine.then_some(won).ok_or_else(|| user(if pay || n % 100 != 0 { "bad.amount" } else { "bad.amount_most" }))?
         }
     };
     Ok(Some(value).filter(|n| *n != 0))

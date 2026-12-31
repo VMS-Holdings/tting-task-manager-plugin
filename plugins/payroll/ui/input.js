@@ -1,7 +1,7 @@
 // Putting the month's records in: the text or the file, the table to check before anything is saved, and the table to type in.
 const TEXT_MAX = 4000, FILE_MAX = 2 * 1024 * 1024, ROWS_FIRST = 60
 /** By month: `open` what the person chose, `text` what they typed. `late` is the last change of a row still on its way. */
-const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), same: false, columns: null, max: ROWS_FIRST, month: '', work: null, told: null }
+const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), keys: new Set(), same: false, columns: null, max: ROWS_FIRST, month: '', work: null, told: null }
 const inputBox = h('textarea', { id: 'input-text', rows: 5, spellcheck: 'false' })
 const inputFile = filePicker('input-file', (f) => openFile(f))
 
@@ -61,30 +61,36 @@ function drawInput() {
   drawDraft()
 }
 function drawReading() {
-  const d = S.ledger.draft, busy = reading(), text = inputText(), over = overText(text), failed = S.jobs.read?.error
-  paint('input-acts', [busy, !!d, !text.trim(), over > 0, !!Inp.work], () => [
-    Inp.work && btn(t('hours.take'), takeWork, '', { id: 'input-work', disabled: busy }),
+  const { month, draft: d } = S.ledger, busy = reading(), text = inputText(), over = overText(text), failed = S.jobs.read?.error
+  paint('input-acts', [month, busy, !!d, !text.trim(), over > 0, Inp.work?.people > 0], () => [
+    Inp.work?.people > 0 && btn(t('hours.take'), takeWork, '', { id: 'input-work', disabled: busy }),
     btn([svg('file', 15), t('input.file')], () => inputFile.click(), '', { disabled: busy, title: t('input.file_hint'), 'data-key': 'pick-file' }),
     btn(t('input.hand'), openHand, '', { id: 'input-hand' }), h('span', { class: 'gap' }),
-    busy ? btn(t('common.stop'), () => once('stop', () => change('read.stop', { month: S.ledger.month })), '', { id: 'input-stop' }) : btn(t('input.read'), readText, d ? '' : 'accent', { id: 'input-read', disabled: !text.trim() || over > 0 })])
+    busy ? btn(t('common.stop'), () => once('stop', () => change('read.stop', { month })), '', { id: 'input-stop' }) : btn(t('input.read'), readText, d ? '' : 'accent', { id: 'input-read', disabled: !text.trim() || over > 0 })])
   paint('input-state', [busy, failed, over, Inp.bad, !!Inp.file, !text.trim()], () => [
     busy && h('p', { class: 'state' }, spin(), t('input.busy')),
-    !busy && failed && h('p', { class: 'state bad' }, h('span', {}, failed !== 'error.failed' && typeof raw(failed.split('|')[0]) === 'string' ? errorText(failed) : t('input.failed')), btn(t('input.again'), () => Inp.file ? startRead(Inp.file) : readText(), 'small', { id: 'input-again', disabled: !Inp.file && (!text.trim() || over > 0) })),
+    !busy && failed && h('p', { class: 'state bad' }, h('span', {}, jobText(failed, t('input.failed'))), btn(t('input.again'), () => Inp.file ? startRead(Inp.file) : readText(), 'small', { id: 'input-again', disabled: !Inp.file && (!text.trim() || over > 0) })),
     over > 0 && h('p', { class: 'bad' }, t('input.over', { max: TEXT_MAX, n: over })),
     Inp.bad && h('p', { class: 'bad', role: 'alert' }, Inp.bad)])
-  paint('input-hint', 0, () => h('p', { class: 'hint' }, sentences(t('input.to_ai'), t('input.by_code'))))
+  paint('input-hint', !!Inp.work?.old, () => [h('p', { class: 'hint' }, sentences(t('input.to_ai'), t('input.by_code'))), Inp.work?.old && h('p', { class: 'hint', id: 'input-old' }, t('hours.old'))])
 }
 inputBox.addEventListener('input', () => { Inp.text[S.ledger.month] = inputBox.value; Inp.bad = Inp.file = null; drawReading() })
 inputBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); readText() } })
 
+function notRead(month, e) {
+  if (S.ledger?.month !== month) return sayError(e)
+  Inp.bad = failText(e)
+  drawReading()
+}
 /** Reading again replaces the rows that wait, so they are asked about. */
 const mayReplace = async () => !S.ledger.draft?.rows.length || confirmAsk(t('input.replace_title'), t('input.replace_body'), t('input.replace_ok'), true)
 const startRead = (what) => once('read', async () => {
+  const { month } = S.ledger
   if (reading() || !await mayReplace()) return
   Inp.bad = null
   for (const x of [Inp.editing, Inp.shut]) x.clear()
   Object.assign(Inp, { same: false, columns: null, max: ROWS_FIRST })
-  try { await change('read', { month: S.ledger.month, ...what }) } catch (e) { Inp.bad = errorText(e); drawReading() }
+  try { await change('read', { month, ...what }) } catch (e) { notRead(month, e) }
 })
 function readText() {
   const text = inputText()
@@ -109,9 +115,10 @@ const takeWork = () => once('read', async () => {
   for (const x of [Inp.editing, Inp.shut]) x.clear()
   Inp.text[month] = ''
   try {
-    await call('hours.read', { month })
+    const work = await call('hours.read', { month })
+    if (Inp.month === month) Inp.work = work
     await change('hours.take', { month })
-  } catch (e) { Inp.bad = errorText(e); drawReading() } finally { el?.replaceChildren(t('hours.take')) }
+  } catch (e) { notRead(month, e) } finally { el?.replaceChildren(t('hours.take')) }
 })
 const TOLD = ['leave', 'other_leave', 'absent', 'nights', 'leave_worked', 'missing']
 function drawWork({ until, read_on, people }) {
@@ -125,14 +132,16 @@ async function openFile(f) {
   if (!S.ledger) return
   Inp.bad = f.size > FILE_MAX ? t('input.file_big', { n: comma(Math.ceil((f.size - FILE_MAX) / 1024)) }) : null
   if (Inp.bad) return drawReading()
+  const { month } = S.ledger
   let file
   try { file = await readFile(f) } catch (e) { return sayError(e) }
-  const { month, sample_text, draft } = S.ledger
+  if (S.ledger?.month !== month) return
+  const { sample_text, draft } = S.ledger
   // A text that was read already, or the sample, would look like what the file says.
   if ([sample_text, draft?.text].includes(inputText())) Inp.text[month] = ''
   Inp.file = file
   await startRead(file)
-  drawReading()
+  if (S.ledger) drawReading()
 }
 const dropsHere = () => S && U.tab === 'ledger' && !dialogs.length
 addEventListener('dragover', (e) => { if (dropsHere() && e.dataTransfer?.types.includes('Files')) { e.preventDefault(); byId('input')?.classList.add('dropping') } })
@@ -168,7 +177,7 @@ function drawDraft() {
   for (const id of Inp.rows.keys()) if (!d.rows.some((r) => r.id === id)) Inp.rows.delete(id)
   shown.forEach((r, i) => {
     const open = r.state === 'fix' ? !Inp.shut.has(r.id) : Inp.editing.has(r.id)
-    const key = JSON.stringify([lang, r, open]), had = Inp.rows.get(r.id), row = had?.key === key ? had : { key, el: draftRow(r, open) }
+    const key = JSON.stringify([lang, d.key, r, open]), had = Inp.rows.get(r.id), row = had?.key === key ? had : { key, el: draftRow(l, r, open) }
     if (row !== had) { had?.el.replaceWith(row.el); Inp.rows.set(r.id, row) }
     if (list.children[i] !== row.el) list.insertBefore(row.el, list.children[i] ?? null)
   })
@@ -190,16 +199,26 @@ function drawColumns(d) {
   const nameOf = (use) => use === '' ? t('input.unused') : use === 'name' ? t('common.name') : itemOf(Number(use))?.name ?? use
   return h('div', { class: 'columns' }, d.columns.map((c) => h('label', {}, h('span', {}, c.head || t('input.column', { n: c.n + 1 }), c.sample && h('small', {}, c.sample)),
     select(c.as, (d.choices ?? []).map((x) => [x, nameOf(x)]), (v) => {
-      const as = Object.fromEntries(d.columns.map((x) => [x.n, x.n === c.n ? v : x.as]))
       Inp.columns = true
-      sendRow('draft.columns', { as })
+      sendColumn(S.ledger, c.n, v)
     }, { 'data-key': 'col-' + c.n }))))
 }
-/** Changes of rows go one after another, and applying waits for the last. */
-function sendRow(method, args) {
-  const { month } = S.ledger
-  Inp.late = Inp.late.then(() => change(method, { month, ...args })).catch((e) => { sayError(e); Inp.rows.clear(); drawDraft() })
+/** Changes of the table go one after another, and applying waits for the last. */
+function sendLate(job) {
+  Inp.late = Inp.late.then(job).catch((e) => { sayError(e); Inp.rows.clear(); if (S.ledger) drawDraft() })
   return Inp.late
+}
+/** `key`: the table it was pressed in. */
+const sendRow = ({ month, draft: { key } }, args) => sendLate(() => change('draft.row', { month, key, ...args }))
+/** The change of a column before this one had the table read again under a new key. `keys`: the ones the table has had. */
+function sendColumn({ month, draft }, n, use) {
+  if (!Inp.keys.has(draft.key)) Inp.keys = new Set([draft.key])
+  const { keys } = Inp
+  return sendLate(async () => {
+    const now = S.ledger?.month === month && keys.has(S.ledger.draft?.key) ? S.ledger.draft : draft
+    const as = Object.fromEntries(now.columns.map((x) => [x.n, x.n === n ? use : x.as]))
+    keys.add((await change('draft.columns', { month, key: now.key, as })).key)
+  })
 }
 /** Same names are told apart by the department and the number. */
 function peopleOptions(first = []) {
@@ -208,11 +227,11 @@ function peopleOptions(first = []) {
   all.sort((a, b) => first.includes(b.staff) - first.includes(a.staff))
   return all.map((x) => [x.staff, names.get(x.name) > 1 ? `${x.name} (${[x.dept, x.number].filter(Boolean).join(', ')})` : x.name])
 }
-function draftRow(r, open) {
-  const x = r.staff && lineOf(r.staff), i = r.item && itemOf(r.item), set = (patch) => sendRow('draft.row', { id: r.id, ...patch }), fix = r.state === 'fix'
+function draftRow(l, r, open) {
+  const x = r.staff && lineOf(r.staff), i = r.item && itemOf(r.item), set = (patch) => sendRow(l, { id: r.id, ...patch }), fix = r.state === 'fix'
   const toggle = () => { const bag = fix ? Inp.shut : Inp.editing; bag.has(r.id) ? bag.delete(r.id) : bag.add(r.id); drawDraft(); if (!open) byId('draft-rows').querySelector(`[data-key="${CSS.escape(r.id + '-staff')}"]`)?.focus() }
   const next = r.value == null ? null : r.how === 'add' ? Math.round(((r.was ?? 0) + r.value) * 100) / 100 : r.value
-  return h('li', { class: r.state + (r.on || fix ? '' : ' off'), 'data-row': r.id },
+  return h('li', { class: r.state + (r.on || fix ? '' : ' off'), 'data-id': `${l.draft.key}-${r.id}` },
     h('input', { type: 'checkbox', checked: r.on, disabled: fix, 'data-key': r.id + '-on', 'aria-label': t('input.include', { name: x?.name ?? r.said ?? '', item: i?.name ?? '' }), onchange: (e) => set({ on: e.target.checked }) }),
     h('div', { class: 'what' },
       h('p', {}, h('b', {}, x?.name ?? (r.said || t('input.no_name'))), ' ', i?.name ?? h('span', { class: 'bad' }, t('input.no_item')), ' ', tag(t('input.state_' + r.state), { new: 'new', change: 'warn', fix: 'stop' }[r.state])),
@@ -242,47 +261,60 @@ function draftFields(r, i, set) {
     ask && !away && btn(t('input.right'), () => set({ [ask]: r[ask] }), 'small', { 'data-key': r.id + '-right' }))
 }
 async function clearDraft() {
-  if (S.ledger.draft?.rows.length && !await confirmAsk(t('input.clear_title'), t('input.clear_body'), t('input.clear'), true)) return
-  Inp.text[S.ledger.month] = inputText()
-  await once('clear', () => change('draft.clear', { month: S.ledger.month }))
+  const { month, draft: d } = S.ledger, text = inputText()
+  if (!d || d.rows.length && !await confirmAsk(t('input.clear_title'), t('input.clear_body'), t('input.clear'), true)) return
+  Inp.text[month] = text
+  await once('clear', () => change('draft.clear', { month, key: d.key }))
 }
 const applyDraft = () => once('apply', async () => {
+  const { month, draft: { key } } = S.ledger
   await Inp.late
-  const { month } = S.ledger
-  await change('draft.apply', { month })
+  await change('draft.apply', { month, key })
   Lg.hid = ''
+  if (S.ledger?.month !== month) return
   if (!S.ledger.draft) delete Inp.text[month]
   if (!S.ledger.draft || covers.matches) Inp.open[month] = false
   drawLedger()
   byId('applied').scrollIntoView({ block: 'nearest' })
 })
 const undoDraft = () => once('undo', async () => {
-  const { n, kept } = await change('undo', { month: S.ledger.month })
+  const { month } = S.ledger, { n, kept } = await change('undo', { month })
   say(kept ? t('input.undone_kept', { n, kept }) : t('input.undone', { n }), { ms: 6000 })
 })
 
 // ---------- the table to type in ----------
 function openHand() {
-  const { month } = S.ledger, items = entered(), boxes = new Map(), busy = new Set()
-  let q = '', late = Promise.resolve(), waits = 0
+  const { month } = S.ledger, boxes = new Map(), busy = new Set()
+  let q = '', late = Promise.resolve(), waits = 0, shape = '', names = new Map()
   const now = (x, i) => { const v = x.cells[i.id]?.value; return v == null ? '' : i.kind === 'once' ? comma(v) : decimal(v) }
-  const sums = h('p', { class: 'num hand-sums' }), bad = h('p', { class: 'bad', role: 'alert' })
+  const sums = h('p', { class: 'num hand-sums' }), bad = h('p', { class: 'bad', role: 'alert' }), rows = h('tbody')
   function save(x, i, el) {
     const value = i.kind === 'once' ? readMoney(el.value) : readHours(el.value), wrong = (text) => { el.setAttribute('aria-invalid', 'true'); bad.textContent = `${x.name} · ${i.name}: ${text}` }
     if (Number.isNaN(value)) return wrong(t('bad.number_only'))
     waits++
+    changing++
     busy.add(el)
-    late = late.then(() => call('record.set', { month, staff: x.staff, item: i.id, value })).then(() => { el.removeAttribute('aria-invalid'); if (!rows.querySelector('[aria-invalid]')) bad.textContent = '' }, (e) => wrong(errorText(e)))
-      .then(() => { busy.delete(el); return --waits ? null : load() })
+    late = late.then(() => call('record.set', { month, staff: x.staff, item: i.id, value })).then(() => { el.removeAttribute('aria-invalid'); if (!rows.querySelector('[aria-invalid="true"]')) bad.textContent = '' }, (e) => wrong(failText(e)))
+      .then(() => { changing--; busy.delete(el); return --waits ? null : load() })
   }
+  /** The same box each time, so what is typed in it stays when a row or an item comes or goes. */
   const cell = (x, i) => {
-    const el = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'num', value: now(x, i), 'aria-label': `${x.name} ${i.name}`, 'data-key': `hand-${x.staff}-${i.id}` })
-    el.addEventListener('change', () => save(x, i, el))
-    el.addEventListener('focus', () => el.select())
-    boxes.set(el.dataset.key, { el, staff: x.staff, i })
-    return h('td', { class: 'num' }, el)
+    const key = `hand-${x.staff}-${i.id}`
+    if (!boxes.has(key)) {
+      const el = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'num', value: now(x, i), 'aria-label': `${x.name} ${i.name}`, 'data-key': key })
+      el.defaultValue = el.value
+      el.addEventListener('change', () => save(x, i, el))
+      el.addEventListener('focus', () => { if (!TYPED.drawing) el.select() })
+      boxes.set(key, { el, staff: x.staff, i })
+    }
+    return h('td', { class: 'num' }, boxes.get(key).el)
   }
-  const rows = h('tbody', {}, S.ledger.lines.map((x) => h('tr', { 'data-name': x.name.replace(/\s/g, '').toLowerCase() }, h('th', { scope: 'row' }, h('b', {}, x.name), h('small', {}, x.dept)), x.no_terms ? h('td', { colspan: items.length, class: 'hint' }, t('ledger.no_terms')) : items.map((i) => cell(x, i)))))
+  const found = (r) => { r.hidden = !r.dataset.name.includes(q) }
+  function fill() {
+    const items = entered()
+    rows.replaceChildren(...S.ledger.lines.map((x) => h('tr', { 'data-id': x.staff, 'data-name': x.name.replace(/\s/g, '').toLowerCase() }, h('th', { scope: 'row' }, h('b', {}, x.name), h('small', {}, x.dept)), x.no_terms ? h('td', { colspan: items.length, class: 'hint' }, t('ledger.no_terms')) : items.map((i) => cell(x, i)))))
+    for (const r of rows.children) found(r)
+  }
   rows.addEventListener('keydown', (e) => {
     const el = e.target, td = el.closest('td')
     if (e.isComposing || !td) return
@@ -294,21 +326,26 @@ function openHand() {
     e.preventDefault()
     next ? next.focus() : e.key === 'Enter' && el.blur()
   })
-  const find = h('input', { type: 'search', autocomplete: 'off', placeholder: t('ledger.find'), 'aria-label': t('ledger.find'), oninput: (e) => { q = e.target.value.replace(/\s/g, '').toLowerCase(); for (const r of rows.children) r.hidden = !r.dataset.name.includes(q) } })
-  const d = openDialog({ id: 'hand', title: t('input.hand_title', { month: monthText(month) }), wide: true,
+  const find = h('input', { type: 'search', autocomplete: 'off', placeholder: t('ledger.find'), 'aria-label': t('ledger.find'), oninput: (e) => { q = e.target.value.replace(/\s/g, '').toLowerCase(); for (const r of rows.children) found(r) } })
+  const d = openDialog({ id: 'hand', title: () => t('input.hand_title', { month: monthText(month) }), month, wide: true,
     // Leaving the field saves it, so only what could not be saved is asked about.
-    guard: () => { document.activeElement?.blur(); return !!rows.querySelector('[aria-invalid]') },
-    make: (close) => ({
+    guard: () => { document.activeElement?.blur(); return !!rows.querySelector('[aria-invalid="true"]') },
+    make: (close) => (fill(), {
       body: [h('div', { class: 'hand-top' }, S.ledger.lines.length > 8 && find, h('p', { class: 'hint' }, t('input.hand_hint'))), bad,
-        h('div', { class: 'scroll' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('common.name')), items.map((i) => h('th', { scope: 'col', class: 'num' }, i.name, h('small', {}, t('input.unit_' + i.kind)))))), rows))],
+        h('div', { class: 'scroll' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('common.name')), entered().map((i) => h('th', { scope: 'col', class: 'num' }, i.name, h('small', {}, t('input.unit_' + i.kind)))))), rows))],
       foot: [sums, btn(t('common.close'), () => close(), 'accent', { id: 'hand-done' })] }) })
   d.fresh = () => {
-    const l = S.ledger
-    if (l?.month !== month || l.closed) return d.close(true)
+    const l = S.ledger, was = shape, had = names
+    if (l.closed) return overFor(d, 'gone.closed', { month: monthText(month) })
+    names = new Map(l.lines.map((x) => [x.staff, x.name]))
+    const out = [...had].filter(([id]) => !names.has(id)).map(([, name]) => name)
+    if (out.length) sayGone('gone.person', { name: out.join(', ') })
+    shape = JSON.stringify([entered(), l.lines.map((x) => [x.staff, x.name, x.dept, x.no_terms])])
+    if (was && was !== shape) d.draw()
     sums.replaceChildren(...['pay', 'deduct', 'net'].map((k) => h('span', {}, t('total.' + k), ' ', h('b', {}, won(l.totals[k])))))
     for (const { el, staff, i } of boxes.values()) {
       const x = lineOf(staff)
-      if (!x || busy.has(el) || el === document.activeElement && el.value !== el.defaultValue || el.hasAttribute('aria-invalid')) continue
+      if (!x || busy.has(el) || el === document.activeElement && el.value !== el.defaultValue || el.getAttribute('aria-invalid')) continue
       const v = now(x, i)
       if (el.value !== v) el.value = v
       el.defaultValue = v

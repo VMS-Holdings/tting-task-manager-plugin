@@ -11,7 +11,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 
 pub const PLUGIN: &str = "attendance_leave";
-const METHOD: &str = "share.month_work";
+const TOOL: &str = "attendance_leave_month_work";
 const KEY: &str = "attendance";
 /// Holiday work past this many minutes of one day has its own item.
 const LONG: i64 = 480;
@@ -22,15 +22,15 @@ fn list(answer: &Value) -> &[Value] {
     answer["people"].as_array().map_or(&[], Vec::as_slice)
 }
 
-/// Null when there is nothing to read for a ledger that can be filled in.
+/// Null when there is nothing to read for a ledger that can be filled in. With `old` the other plugin has to be updated first.
 pub fn read(app: &App, v: &Value) -> Rpc {
     let month = s(v, "month");
     if ledger::find(&app.db()?, &month)?.is_none_or(|l| l.closed()) {
         return Ok(Value::Null);
     }
-    let Some((seen, read_on)) = hr::ask(app, PLUGIN, METHOD, json!({ "month": month }), KEY)? else { return Ok(Value::Null) };
-    let n = list(&seen).len();
-    Ok(if n == 0 || seen["until"].is_null() { Value::Null } else { json!({ "people": n, "read_on": read_on }) })
+    let Some(seen) = hr::ask(app, PLUGIN, TOOL, json!({ "month": month }), KEY)? else { return Ok(Value::Null) };
+    let n = if seen.answer["until"].is_null() { 0 } else { list(&seen.answer).len() };
+    Ok(if n == 0 && !seen.old { Value::Null } else { json!({ "people": n, "read_on": seen.read_on, "old": seen.old }) })
 }
 
 /// Who it is here, once the person said so: by the id there, or because both are matched to the same person in HR records.

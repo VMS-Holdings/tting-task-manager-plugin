@@ -240,7 +240,12 @@
     "review_nobody": "Cette paie n’a aucun salarié : rien à passer en revue.",
     "no_review": "Rien n’est encore rédigé. Cliquez d’abord sur « Rédiger ».",
     "take": "Déjà appliqué ou disparu. Fermez la fenêtre et rouvrez-la.",
-    "no_attendance": "Rien n’a été lu dans les Présences. Importez à nouveau."
+    "no_attendance": "Rien n’a été lu dans les Présences. Importez à nouveau.",
+    "no_terms": "Les conditions à partir de ce mois n’existent plus. Fermez la fenêtre et rouvrez-la.",
+    "draft_other": "Les lignes à vérifier ont été remplacées entre-temps. Regardez celles affichées et réessayez.",
+    "read_late": "Les lignes à vérifier ont changé pendant la lecture : le nouveau contenu n’a pas été ajouté. Relisez le texte au besoin.",
+    "review_late": "Le texte a changé pendant la rédaction : le nouveau n’a pas été repris. Relancez la rédaction au besoin.",
+    "behind": "Impossible de lire les dernières données : voici ce qui a été lu avant."
   },
   "frame": {
     "sample": "Vous regardez des données d’exemple",
@@ -730,7 +735,11 @@
     "check_times": "Contrôle des coefficients",
     "title_take_hr": "Importer du Suivi du personnel",
     "title_take_attendance": "Importer des Présences",
-    "matched": "même personne que dans le Suivi du personnel (entrée : {day})"
+    "matched": "même personne que dans le Suivi du personnel (entrée : {day})",
+    "title_enter_waiting": "Appliquer les lignes en attente",
+    "title_drop_waiting": "Vider les lignes en attente",
+    "title_undo_waiting": "Annuler ce qui a été appliqué",
+    "waiting": "Lignes en attente"
   },
   "slip": {
     "heading": "Bulletin de paie, {month}",
@@ -782,7 +791,8 @@
     "apply": "{n, plural, one {Appliquer à # personne} other {Appliquer à # personnes}}",
     "done": "{n, plural, one {Appliqué à # personne} other {Appliqué à # personnes}}",
     "bring": "Importer du Suivi du personnel",
-    "terms": "Saisissez les conditions de paie des nouveaux après les avoir ajoutés. Les montants ne sont jamais échangés."
+    "terms": "Saisissez les conditions de paie des nouveaux après les avoir ajoutés. Les montants ne sont jamais échangés.",
+    "old": "Le plugin Suivi du personnel est trop ancien pour être lu. Mettez-le à jour."
   },
   "hours": {
     "source": "Présences et congés",
@@ -798,6 +808,27 @@
     "absent": "{n, plural, one {# jour d’absence} other {# jours d’absence}}",
     "leave_worked": "{n, plural, one {travaillé # jour de congé} other {travaillé # jours de congé}}",
     "nights": "{n, plural, one {# jour avec travail entre 22 h et 6 h} other {# jours avec travail entre 22 h et 6 h}}",
-    "missing": "{n, plural, one {# jour non compté, heure manquante} other {# jours non comptés, heure manquante}}"
+    "missing": "{n, plural, one {# jour non compté, heure manquante} other {# jours non comptés, heure manquante}}",
+    "old": "Le plugin Présences et congés est trop ancien pour être lu. Mettez-le à jour."
+  },
+  "gone": {
+    "ledger": "La paie de {month} a été supprimée",
+    "pick": "Choisissez le mois à afficher.",
+    "pick_person": "Choisissez le salarié dont vous voulez voir le bulletin.",
+    "person": "N’est plus dans cette paie : {name}",
+    "staff": "Ce salarié a été supprimé : {name}",
+    "terms": "Les conditions à partir de {month} ont été supprimées. Votre saisie est toujours là.",
+    "item": "Cet élément a été supprimé : {name}",
+    "closed": "La paie de {month} a été validée : elle ne peut plus être modifiée ici.",
+    "reopened": "La paie de {month} a déjà été rouverte.",
+    "hr": "Plus aucune différence avec le Suivi du personnel.",
+    "both": "La même valeur a changé ailleurs pendant votre saisie. Si vous enregistrez, la vôtre reste."
+  },
+  "widget": {
+    "title": "Avancement de la paie",
+    "first": "Ajoutez des salariés pour suivre la paie",
+    "no_ledger": "Pas encore de paie",
+    "to_check": "À vérifier",
+    "sample": "Exemple"
   }
 }

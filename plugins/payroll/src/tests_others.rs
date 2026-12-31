@@ -2,17 +2,19 @@
 use crate::app::App;
 use crate::rpc::lock;
 use crate::tests::{call, company, fails, item, sheet};
-use crate::{day, db, tools};
+use crate::{contract, day, db, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 const M: &str = "2026-12";
 
-/// The app answers with these for the two plugins.
+/// The tools of the two plugins answer with these.
 fn others(app: &App, hr: Result<Value, String>, work: Result<Value, String>) {
-    *lock(&app.host.stand_in) = Some(Arc::new(move |p| match p["method"].as_str() {
-        Some("share.staff") => hr.clone(),
-        Some("share.month_work") => work.clone(),
+    let said = |v: Value| json!({ "summary": "", "result": v });
+    let (hr, work) = (hr.map(said), work.map(said));
+    *lock(&app.host.stand_in) = Some(Arc::new(move |p| match (p["id"].as_str(), p["method"].as_str()) {
+        (Some("hr_records"), Some("hr_records_own_staff")) => hr.clone(),
+        (Some("attendance_leave"), Some("attendance_leave_month_work")) => work.clone(),
         _ => panic!("{p}"),
     }));
 }
@@ -45,6 +47,10 @@ fn attendance(app: &App, all: &[Value]) -> Value {
 
 fn draft(app: &App) -> Value {
     call(app, "state", json!({ "month": M }))["ledger"]["draft"].clone()
+}
+
+fn month_pay(app: &App, month: &str) -> Value {
+    call(app, "payroll_month_pay", json!({ "month": month }))["result"].clone()
 }
 
 /// Two people of the person's own in a ledger that is open.
@@ -173,7 +179,7 @@ fn works_on_when_the_others_are_not_there_or_late() {
     assert_eq!((read("hr.read"), read("hours.read")), (Value::Null, Value::Null));
     assert_eq!(fails(&app, "hours.take", month.clone()), "error.no_attendance");
     let some = || (Ok(json!({ "people": [them("2", "한서윤", "", "2026-12-14", Value::Null)] })), Ok(json!({ "until": "2026-12-24", "people": [worked("11", "김하늘", json!({}))] })));
-    for why in ["plugin is not running", "forbidden: x does not provide y", "forbidden: x 0.2.0 is not in range \"^0.1\"", "forbidden: requires.plugins"] {
+    for why in ["plugin is not running", "forbidden: x 0.2.0 is not in range \"^0.1\"", "forbidden: requires.plugins"] {
         others(&app, some().0, some().1);
         assert_eq!((&read("hr.read")["read_on"], &read("hours.read")["read_on"]), (&Value::Null, &Value::Null));
         others(&app, late(), late());
@@ -185,6 +191,45 @@ fn works_on_when_the_others_are_not_there_or_late() {
         others(&app, late(), late());
         assert_eq!((read("hr.read"), read("hours.read")), (Value::Null, Value::Null), "nothing is kept after {why}");
     }
+}
+
+#[test]
+fn an_older_plugin_without_the_tool_keeps_what_was_seen_and_says_why() {
+    let app = small();
+    let read = |what: &str, month: &str| call(&app, what, json!({ "month": month }));
+    for why in ["forbidden: x does not provide y", "method not found: y"] {
+        let old = || Err(why.to_string());
+        for key in ["hr", "attendance"] {
+            db::put_setting(&app.db().unwrap(), key, &Value::Null).unwrap();
+        }
+        others(&app, old(), old());
+        assert_eq!((read("hr.read", M), read("hours.read", M)), (Value::Null, Value::Null), "nobody used it: {why}");
+        let over = json!({ "overtime": [{ "day": "2026-12-01", "minutes": 60 }] });
+        others(&app, Ok(json!({ "people": [them("2", "한서윤", "", "2026-12-14", Value::Null)] })), Ok(json!({ "until": "2026-12-24", "people": [worked("11", "김하늘", over)] })));
+        assert_eq!((&read("hr.read", M)["old"], &read("hours.read", M)["old"]), (&json!(false), &json!(false)));
+        others(&app, old(), old());
+        let (hr, work, today) = (read("hr.read", M), read("hours.read", M), json!(day::write(day::today())));
+        assert_eq!((&hr["old"], &hr["read_on"], &hr["rows"][0]["name"]), (&json!(true), &today, &json!("한서윤")), "{why}");
+        assert_eq!((&work["old"], &work["read_on"], &work["people"]), (&json!(true), &today, &json!(1)), "{why}");
+        assert_eq!(read("hours.read", "2026-11"), Value::Null, "no ledger");
+        call(&app, "ledger.new", json!({ "month": "2027-01" }));
+        assert_eq!(read("hours.read", "2027-01"), json!({ "people": 0, "read_on": null, "old": true }), "another month is no answer");
+        call(&app, "ledger.delete", json!({ "month": "2027-01" }));
+        let v = tools::call(&app, "payroll_from_attendance", &json!({}), None, false).unwrap();
+        assert!(v["result"]["update_needed"] == true && v["result"]["people"][0]["id"] == "11" && v["summary"].as_str().unwrap().contains("update"), "{v}");
+        let v = tools::call(&app, "payroll_from_hr", &json!({}), None, false).unwrap();
+        assert!(v["result"]["update_needed"] == true && v["summary"].as_str().unwrap().contains("update"), "{v}");
+    }
+}
+
+#[test]
+fn an_answer_that_is_not_one_is_no_answer() {
+    let app = small();
+    for bad in [json!(null), json!({ "people": [] }), json!({ "summary": "", "result": [] })] {
+        *lock(&app.host.stand_in) = Some(Arc::new(move |_| Ok(bad.clone())));
+        assert_eq!((call(&app, "hr.read", json!({})), call(&app, "hours.read", json!({ "month": M }))), (Value::Null, Value::Null));
+    }
+    assert!(db::setting(&app.db().unwrap(), "hr").unwrap().is_null());
 }
 
 #[test]
@@ -234,7 +279,7 @@ fn a_kept_file_of_the_first_version_goes_on() {
 #[test]
 fn gives_the_pay_of_a_finalized_month_in_one_sum() {
     let app = small();
-    let pay = |month: &str| call(&app, "share.month_pay", json!({ "month": month }));
+    let pay = |month: &str| month_pay(&app, month);
     let said = |month: &str, state: &str, pay: Value| json!({ "month": month, "currency": "KRW", "state": state, "pay": pay });
     assert_eq!((pay(M), pay("2026-11")), (said(M, "open", Value::Null), said("2026-11", "none", Value::Null)));
     call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
@@ -243,13 +288,13 @@ fn gives_the_pay_of_a_finalized_month_in_one_sum() {
     assert_eq!(pay(M), said(M, "closed", json!(sum.pay)), "before deductions");
     call(&app, "ledger.reopen", json!({ "month": M }));
     assert_eq!(pay(M)["state"], "open");
-    assert_eq!(fails(&app, "share.month_pay", json!({ "month": "12월" })), "bad.month");
+    assert_eq!(fails(&app, "share.month_pay", json!({ "month": M })), "method not found: share.month_pay");
 }
 
 #[test]
 fn does_not_give_what_would_be_one_persons_pay() {
     let app = small();
-    let state = || call(&app, "share.month_pay", json!({ "month": M }));
+    let state = || month_pay(&app, M);
     call(&app, "ledger.save", json!({ "month": M, "leave_out": [2] }));
     call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
     assert_eq!((&state()["state"], &state()["pay"]), (&json!("one_person"), &Value::Null));
@@ -266,35 +311,34 @@ fn gives_nothing_of_the_sample() {
     let months = call(&app, "state", json!({}))["months"].clone();
     for m in months.as_array().unwrap() {
         let month = m["month"].as_str().or(m.as_str()).unwrap();
-        assert_eq!(call(&app, "share.month_pay", json!({ "month": month }))["state"], "none", "{month}");
+        assert_eq!(month_pay(&app, month)["state"], "none", "{month}");
     }
 }
 
 #[test]
-fn gives_the_same_sum_through_the_tool() {
+fn gives_the_sum_with_words_and_no_more() {
     let app = small();
     let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    for name in tools::GIVES {
+    for name in contract::GIVES {
         assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
         let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
     }
-    let same = |month: &str, state: &str| {
+    let said = |month: &str, state: &str| {
         let found = call(&app, "payroll_month_pay", json!({ "month": month }));
-        assert_eq!(found["result"], call(&app, "share.month_pay", json!({ "month": month })));
         assert_eq!(found["result"]["state"], state);
         found
     };
-    same("2026-11", "none");
-    same(M, "open");
+    said("2026-11", "none");
+    said(M, "open");
     call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
     let sum = sheet(&app, M).totals().pay;
-    let closed = same(M, "closed");
+    let closed = said(M, "closed");
     assert_eq!((&closed["result"]["pay"], &closed["summary"]), (&json!(sum), &json!(format!("Gross pay of 2026-12: {sum} won."))));
     call(&app, "ledger.reopen", json!({ "month": M }));
     call(&app, "ledger.save", json!({ "month": M, "leave_out": [2] }));
     call(&app, "ledger.close", json!({ "month": M, "anyway": true }));
-    let one = same(M, "one_person");
+    let one = said(M, "one_person");
     assert!(one["result"]["pay"].is_null() && !one.to_string().contains(&sheet(&app, M).totals().pay.to_string()), "{one}");
     for args in [json!({}), json!({ "month": "12월" })] {
         assert_eq!(fails(&app, "payroll_month_pay", args), "`month` must be YYYY-MM");

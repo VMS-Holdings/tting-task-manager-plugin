@@ -240,7 +240,12 @@
     "review_nobody": "There are no staff in this payroll, so there is nothing to review.",
     "no_review": "Nothing has been written yet. Click “Write review” first.",
     "take": "This was applied already or is gone. Close the window and open it again.",
-    "no_attendance": "There is nothing read from attendance. Bring it again."
+    "no_attendance": "There is nothing read from attendance. Bring it again.",
+    "no_terms": "The pay terms from that month are gone. Close the window and open it again.",
+    "draft_other": "The rows to check were replaced meanwhile. Look at the ones shown now and try again.",
+    "read_late": "The rows to check changed while the text was being read, so the new ones were not put in. Read it again if you need to.",
+    "review_late": "The words were changed while new ones were being written, so the new ones were not put in. Write them again if you need to.",
+    "behind": "The latest data could not be read, so this is what was read before."
   },
   "frame": {
     "sample": "You are looking at sample data",
@@ -730,7 +735,11 @@
     "check_times": "Multiplier check",
     "title_take_hr": "Bring from HR records",
     "title_take_attendance": "Bring from attendance",
-    "matched": "same person as in HR records (joined {day})"
+    "matched": "same person as in HR records (joined {day})",
+    "title_enter_waiting": "Apply the waiting rows",
+    "title_drop_waiting": "Clear the waiting rows",
+    "title_undo_waiting": "Undo what was applied",
+    "waiting": "Rows waiting"
   },
   "slip": {
     "heading": "{month} payslip",
@@ -782,7 +791,8 @@
     "apply": "{n, plural, one {Apply for # person} other {Apply for # people}}",
     "done": "{n, plural, one {Applied for # person} other {Applied for # people}}",
     "bring": "Bring from HR records",
-    "terms": "Enter the pay terms of new employees after adding them. Pay amounts are never exchanged."
+    "terms": "Enter the pay terms of new employees after adding them. Pay amounts are never exchanged.",
+    "old": "The HR records plugin is too old to be read. Update it."
   },
   "hours": {
     "source": "Attendance and leave",
@@ -798,6 +808,27 @@
     "absent": "{n, plural, one {# day absent} other {# days absent}}",
     "leave_worked": "{n, plural, one {worked on # day of leave} other {worked on # days of leave}}",
     "nights": "{n, plural, one {# day with work between 22:00 and 06:00} other {# days with work between 22:00 and 06:00}}",
-    "missing": "{n, plural, one {# day with a clock time missing, not counted} other {# days with a clock time missing, not counted}}"
+    "missing": "{n, plural, one {# day with a clock time missing, not counted} other {# days with a clock time missing, not counted}}",
+    "old": "The Attendance and leave plugin is too old to be read. Update it."
+  },
+  "gone": {
+    "ledger": "The payroll for {month} was deleted",
+    "pick": "Choose the month to look at.",
+    "pick_person": "Choose whose payslip to look at.",
+    "person": "No longer in this payroll: {name}",
+    "staff": "This person was deleted: {name}",
+    "terms": "The pay terms from {month} were deleted. Anything you were typing is still here.",
+    "item": "This item was deleted: {name}",
+    "closed": "The payroll for {month} was finalized, so it can’t be changed here.",
+    "reopened": "The payroll for {month} was already reopened.",
+    "hr": "Nobody differs from HR records any more.",
+    "both": "The same value was changed elsewhere while you were typing. If you save, yours stays."
+  },
+  "widget": {
+    "title": "Payroll progress",
+    "first": "Add staff to see how far this month’s payroll is",
+    "no_ledger": "There is no payroll yet",
+    "to_check": "To check",
+    "sample": "Sample"
   }
 }

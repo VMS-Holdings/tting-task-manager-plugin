@@ -7,7 +7,9 @@ async function openRoster() {
   await once('open-roster', async () => {
     P = await call('people')
     L = { text: '', from: null, as: null, since: null, yearly: false, got: null, columns: false, same: false, shown: 200, error: null }
-    L.dialog = openDialog({ id: 'roster', wide: true, place: () => ['roster'], title: t('roster.title'), make: makeRoster, guard: () => !!L.text.trim() || !!L.from, onclose: () => { L = null } })
+    L.dialog = openDialog({ id: 'roster', wide: true, place: () => ['roster'], title: () => t('roster.title'), make: makeRoster, guard: () => !!L.text.trim() || !!L.from, onclose: () => { L = null } })
+    // The list says what each line would change, so it is compared again.
+    follow(L.dialog, () => { if (L.got) readRoster() })
   })
 }
 const rosterArgs = () => ({ ...L.from, ...(L.as && { as: L.as }), ...(L.since && { since: L.since }), yearly: L.yearly })
@@ -23,7 +25,7 @@ const readRoster = (change = {}) => once('roster', async () => {
     if (!got.columns.some((c) => c.as === 'name')) L.columns = true
   } catch (e) {
     if (L !== mine) return
-    Object.assign(L, before, { error: errorText(e) })
+    Object.assign(L, before, { error: failText(e) })
   } finally {
     mine.busy = false
     if (L === mine) L.dialog.draw()
@@ -79,7 +81,7 @@ const STATE_TAG = { new: 'new', change: 'warn', same: '', fix: 'stop' }
 function rosterRows(got) {
   const order = { fix: 0, change: 1, new: 2 }
   const live = got.rows.filter((r) => r.state !== 'same').sort((a, b) => order[a.state] - order[b.state] || a.line - b.line), same = got.rows.filter((r) => r.state === 'same')
-  const row = (r) => h('tr', { 'data-line': r.line }, h('th', { scope: 'row' }, r.name || '-', h('span', { class: 'opt num' }, t('roster.line', { n: r.line }))), h('td', {}, tag(t('roster.' + r.state), STATE_TAG[r.state])),
+  const row = (r) => h('tr', { 'data-id': r.line }, h('th', { scope: 'row' }, r.name || '-', h('span', { class: 'opt num' }, t('roster.line', { n: r.line }))), h('td', {}, tag(t('roster.' + r.state), STATE_TAG[r.state])),
     h('td', { class: 'changes' }, r.fix && h('p', { class: 'bad' }, r.fix),
       r.changes.map((c) => h('span', { class: 'moved' }, h('span', { class: 'opt' }, c.name), ' ', r.state === 'change' && [h('span', { class: 'none' }, told(c.from)), ' → '], h('b', {}, told(c.to))))))
   const list = L.same ? [...live, ...same] : live

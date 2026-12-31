@@ -4,7 +4,7 @@ use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s};
 use crate::say::Say;
 use crate::text::Texts;
-use crate::{day, db, draft, export, hours, hr, item, ledger, reader, review, roster, sample, share, slip, state, tools};
+use crate::{contract, day, db, draft, export, hours, hr, item, ledger, reader, review, roster, sample, slip, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -41,7 +41,7 @@ pub struct App {
 /// What only reads.
 const READS: [&str; 21] = [
     "state", "rev", "basis", "compare", "people", "setup", "estimate", "trial", "ledger.preview", "ledger.reopen_check", "staff.delete_check", "sample.clear_check", "roster.read", "slip", "slip.text", "export", "read.stop",
-    "review.stop", "hr.read", "hours.read", "share.month_pay",
+    "review.stop", "hr.read", "hours.read", "glance",
 ];
 /// What asks the model and goes on by itself.
 const JOBS: [&str; 2] = ["read", "review"];
@@ -139,6 +139,16 @@ impl App {
         Ok(json!({ "ok": true }))
     }
 
+    /// Once a change is saved. An answer still on its way for a ledger that is gone would go into one made anew for that month.
+    pub fn after(&self, change: &str) {
+        if !["ledger.delete", "sample.clear"].contains(&change) {
+            return;
+        }
+        if let Ok(c) = self.db() {
+            lock(&self.jobs).retain(|key, _| key.split_once(':').is_some_and(|(_, month)| !matches!(ledger::find(&c, month), Ok(None))));
+        }
+    }
+
     /// Null, `{ busy: true }` or `{ error }`.
     pub fn job(&self, what: &str, month: Option<&str>) -> Value {
         match lock(&self.jobs).get(&format!("{what}:{}", month.unwrap_or_default())) {
@@ -167,7 +177,10 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": ([&READS[..], &JOBS, &CHANGES, &tools::GIVES].concat()), "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = contract::all();
+        told["methods"] = json!([&READS[..], &JOBS, &CHANGES, &contract::GIVES].concat());
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     /// One change inside the transaction of the caller. The screen, the tools and `trial` all come through here.
@@ -186,7 +199,7 @@ impl App {
             "draft.row" => draft::row(c, v),
             "draft.columns" => draft::columns(c, v, &self.say()),
             "draft.apply" => draft::apply(c, v),
-            "draft.clear" => draft::clear(c, &month),
+            "draft.clear" => draft::clear(c, v),
             "undo" => draft::undo(c, &month),
             "review.save" => review::save(c, v),
             "staff.save" => book::save_staff(c, v, false),
@@ -238,6 +251,7 @@ impl App {
             let tx = c.transaction()?;
             let out = self.change(&tx, name, v)?;
             tx.commit()?;
+            self.after(name);
             return Ok(out);
         }
         match name {
@@ -249,8 +263,8 @@ impl App {
             "read" => reader::read(self, v),
             "hr.read" => hr::read(self),
             "hours.read" => hours::read(self, v),
-            "share.month_pay" => share::month_pay(self, v),
-            _ if tools::GIVES.contains(&name) => tools::call(self, name, v, None, false),
+            "glance" => state::glance(self),
+            _ if contract::GIVES.contains(&name) => tools::call(self, name, v, None, false),
             "read.stop" => self.stop("read", &month),
             "review" => review::write(self, &month),
             "review.stop" => self.stop("review", &month),

@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Clôture : ne voyez que les écarts"
+  },
+  "screens": {
+    "share": {
+      "title": "Même un versement sous un autre nom",
+      "body": "Registre, bulletin et banque sur une même ligne. C’est vous qui validez le rapprochement. Avec l’avis de l’IA, les noms des payeurs, notes et journaux sont envoyés au modèle d’IA choisi dans l’application."
+    },
+    "spend": {
+      "title": "Les ventilations en trop en un coup d’œil",
+      "body": "Compare le paiement réel à ce qui est ventilé par projet. La valeur d’origine reste après correction. L’éligibilité n’est pas jugée."
+    },
+    "close": {
+      "title": "Chaque chiffre jusqu’à sa ligne",
+      "body": "Copiez les chiffres du mois et ouvrez les lignes qui les composent. La clôture les fige et verrouille les données."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Collez le relevé et prévisualisez",
+      "body": "Les fichiers xlsx, xls, csv et tsv sont acceptés. Vous vérifiez avant d’enregistrer. Aucune connexion à la banque ni à la carte."
+    },
+    "link": {
+      "title": "Comparez puis cliquez sur « Rapprocher »",
+      "body": "L’écart qui en résultera s’affiche avant le clic."
+    },
+    "close": {
+      "title": "Vérifiez les chiffres dans « Clôture »",
+      "body": "S’il reste des points, un motif est requis pour clôturer."
+    }
+  },
+  "flow": {
+    "from": {
+      "money": {
+        "title": "Données financières",
+        "body": "Registre, parts, banque, comptes, demandes"
+      },
+      "work": {
+        "title": "Données d’activité",
+        "body": "Carte, ventilation, projets, prestations"
+      }
+    },
+    "work": {
+      "compare": {
+        "title": "Comparer deux sources chaque mois"
+      },
+      "suggest": {
+        "title": "Classer les candidats, lire les journaux"
+      },
+      "close": {
+        "title": "Une personne vérifie et clôture"
+      }
+    },
+    "to": {
+      "list": {
+        "title": "Liste des points à vérifier",
+        "body": "Le conforme n’est que compté"
+      },
+      "figures": {
+        "title": "Chiffres de clôture et texte",
+        "body": "À copier-coller. Rien n’est envoyé ni déposé"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+[package]
+name = "social_enterprise_report"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+plugin_kit = { path = "../../kit/rust" }
+base64 = "0.22"
+calamine = { version = "0.40.0", features = ["chrono"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+csv = "1.4.0"
+encoding_rs = "0.8.44"
+quick-xml = "0.38"
+rust_xlsxwriter = "0.107.0"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

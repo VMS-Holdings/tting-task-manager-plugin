@@ -10,34 +10,46 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 pub const PLUGIN: &str = "hr_records";
-const METHOD: &str = "share.staff";
-/// The words the app refuses with.
-const NOT_THERE: [&str; 4] = ["is not running", "requires.plugins", "is not in range", "does not provide"];
+const TOOL: &str = "hr_records_own_staff";
+/// The words the app refuses with when the plugin is not there, and when it is an older one without the tool.
+const NOT_THERE: [&str; 3] = ["is not running", "requires.plugins", "is not in range"];
+const TOO_OLD: [&str; 2] = ["does not provide", "method not found"];
 const KEY: &str = "hr";
 
-/// What `args` asks of a plugin, or an earlier answer kept under `key` with the day it came. None: the plugin is not there.
-pub fn ask(app: &App, plugin: &str, method: &str, args: Value, key: &str) -> Out<Option<(Value, Value)>> {
-    let answer = app.host.plugin(plugin, method, args.clone(), Duration::from_secs(5));
+/// What a plugin answered.
+pub struct Seen {
+    pub answer: Value,
+    /// The day of an earlier answer that stands in for one that did not come.
+    pub read_on: Value,
+    /// It needs an update before it can be asked again.
+    pub old: bool,
+}
+
+/// What a tool of a plugin says to `args`, or its earlier answer kept under `key`. None: the plugin is not there.
+pub fn ask(app: &App, plugin: &str, tool: &str, args: Value, key: &str) -> Out<Option<Seen>> {
+    let answer = app.host.plugin(plugin, tool, args.clone(), Duration::from_secs(5)).and_then(|mut v| Some(v["result"].take()).filter(Value::is_object).ok_or("no `result` in the answer".into()));
     let c = app.db()?;
-    match answer {
-        Ok(v) => {
-            db::put_setting(&c, key, &json!({ "args": args, "answer": v, "read_on": day::write(day::today()) }))?;
-            Ok(Some((v, Value::Null)))
+    let e = match answer {
+        Ok(answer) => {
+            db::put_setting(&c, key, &json!({ "args": args, "answer": answer, "read_on": day::write(day::today()) }))?;
+            return Ok(Some(Seen { answer, read_on: Value::Null, old: false }));
         }
-        Err(e) if NOT_THERE.iter().any(|w| e.contains(w)) => {
-            db::put_setting(&c, key, &Value::Null)?;
-            Ok(None)
-        }
-        Err(e) => {
-            eprintln!("{plugin} not read: {e}");
-            let mut kept = db::setting(&c, key)?;
-            if kept["args"] == args {
-                kept["late"] = json!(true);
-                db::put_setting(&c, key, &kept)?;
-            }
-            Ok((kept["args"] == args).then(|| (kept["answer"].clone(), kept["read_on"].clone())))
-        }
+        Err(e) => e,
+    };
+    let is = |of: &[&str]| of.iter().any(|w| e.contains(w));
+    if is(&NOT_THERE) {
+        db::put_setting(&c, key, &Value::Null)?;
+        return Ok(None);
     }
+    eprintln!("{plugin} not read: {e}");
+    let (old, mut kept) = (is(&TOO_OLD), db::setting(&c, key)?);
+    if kept["args"] == args {
+        kept["late"] = json!(true);
+        db::put_setting(&c, key, &kept)?;
+        return Ok(Some(Seen { answer: kept["answer"].take(), read_on: kept["read_on"].take(), old }));
+    }
+    // Who took something over before is told why nothing comes any more.
+    Ok((old && !kept.is_null()).then_some(Seen { answer: Value::Null, read_on: Value::Null, old }))
 }
 
 struct Person {
@@ -99,11 +111,12 @@ fn view(c: &Connection, answer: &Value) -> Out<(Vec<Value>, usize)> {
     Ok(compare(&Book::load(c)?, &link::all(c, PLUGIN)?, &people(answer), &ledger::work_month(c)?))
 }
 
-/// Null when nobody differs. `read_on` is there only when an earlier answer stands in for one that did not come.
+/// Null when nobody differs. `read_on` is there only when an earlier answer stands in for one that did not come; `old` when the
+/// other plugin has to be updated first.
 pub fn read(app: &App) -> Rpc {
-    let Some((seen, read_on)) = ask(app, PLUGIN, METHOD, json!({}), KEY)? else { return Ok(Value::Null) };
-    let (rows, same) = view(&app.db()?, &seen)?;
-    Ok(if rows.is_empty() { Value::Null } else { json!({ "rows": rows, "same": same, "read_on": read_on }) })
+    let Some(seen) = ask(app, PLUGIN, TOOL, json!({}), KEY)? else { return Ok(Value::Null) };
+    let (rows, same) = view(&app.db()?, &seen.answer)?;
+    Ok(if rows.is_empty() && !seen.old { Value::Null } else { json!({ "rows": rows, "same": same, "read_on": seen.read_on, "old": seen.old }) })
 }
 
 /// `rows`: the `id` of each picked person, `as` (a staff id, or `new`) and the `fields` to take over.

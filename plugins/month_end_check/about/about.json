@@ -1,0 +1,32 @@
+{
+  "icon": "list-checks",
+  "short": {
+    "title": "$t:short.title"
+  },
+  "screens": [
+    { "image": "share", "title": "$t:screens.share.title", "body": "$t:screens.share.body" },
+    { "image": "spend", "title": "$t:screens.spend.title", "body": "$t:screens.spend.body" },
+    { "image": "close", "title": "$t:screens.close.title", "body": "$t:screens.close.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-import", "title": "$t:steps.import.title", "body": "$t:steps.import.body" },
+    { "image": "step-link", "title": "$t:steps.link.title", "body": "$t:steps.link.body" },
+    { "image": "step-close", "title": "$t:steps.close.title", "body": "$t:steps.close.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.money.title", "body": "$t:flow.from.money.body" },
+      { "title": "$t:flow.from.work.title", "body": "$t:flow.from.work.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.compare.title" },
+      { "title": "$t:flow.work.suggest.title", "ai": true },
+      { "title": "$t:flow.work.close.title" }
+    ],
+    "to": [
+      { "title": "$t:flow.to.list.title", "body": "$t:flow.to.list.body" },
+      { "title": "$t:flow.to.figures.title", "body": "$t:flow.to.figures.body" }
+    ]
+  }
+}

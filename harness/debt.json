@@ -7,7 +7,6 @@
     "daily_article": { "no_app": 1, "unseen": 1, "untold": 2, "no_asks": 1, "uncovered": 19 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "marketing": { "no_app": 1, "no_asks": 1, "uncovered": 23 },
-    "payroll": { "no_app": 1, "lint": 6, "no_asks": 1, "uncovered": 52 },
     "process_manager": { "no_app": 1, "no_asks": 1, "uncovered": 7 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
     "sellbird": { "no_app": 1, "untold": 1, "no_asks": 1, "uncovered": 28 },

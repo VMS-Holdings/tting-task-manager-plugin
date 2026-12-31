@@ -240,7 +240,12 @@
     "review_nobody": "A folha não tem funcionários, então não há o que resumir.",
     "no_review": "Ainda não há resumo. Clique primeiro em “Resumir”.",
     "take": "Isto já foi aplicado ou não existe mais. Feche a janela e abra de novo.",
-    "no_attendance": "Não há nada lido do Ponto. Traga de novo."
+    "no_attendance": "Não há nada lido do Ponto. Traga de novo.",
+    "no_terms": "As condições a partir desse mês não existem mais. Feche a janela e abra de novo.",
+    "draft_other": "A lista de conferência foi trocada nesse meio-tempo. Veja a lista atual e tente de novo.",
+    "read_late": "A lista de conferência mudou durante a leitura, então o novo conteúdo não entrou. Leia de novo se precisar.",
+    "review_late": "O texto mudou enquanto outro era escrito, então o novo não entrou. Escreva de novo se precisar.",
+    "behind": "Não foi possível ler os dados atuais, então este é o conteúdo lido antes."
   },
   "frame": {
     "sample": "Você está vendo dados de exemplo",
@@ -730,7 +735,11 @@
     "check_times": "Verificar multiplicador",
     "title_take_hr": "Trazer do Registro de pessoal",
     "title_take_attendance": "Trazer do Ponto",
-    "matched": "mesma pessoa do Registro de pessoal (admissão: {day})"
+    "matched": "mesma pessoa do Registro de pessoal (admissão: {day})",
+    "title_enter_waiting": "Aplicar as linhas em espera",
+    "title_drop_waiting": "Esvaziar a lista de conferência",
+    "title_undo_waiting": "Desfazer o que foi aplicado",
+    "waiting": "Linhas em espera"
   },
   "slip": {
     "heading": "Holerite de {month}",
@@ -782,7 +791,8 @@
     "apply": "{n, plural, one {Aplicar a # pessoa} other {Aplicar a # pessoas}}",
     "done": "{n, plural, one {Aplicado a # pessoa} other {Aplicado a # pessoas}}",
     "bring": "Trazer do Registro de pessoal",
-    "terms": "Informe as condições salariais dos novos depois de adicioná-los. Os valores nunca são trocados."
+    "terms": "Informe as condições salariais dos novos depois de adicioná-los. Os valores nunca são trocados.",
+    "old": "O plugin Registro de pessoal está desatualizado e não pode ser lido. Atualize-o."
   },
   "hours": {
     "source": "Ponto e férias",
@@ -798,6 +808,27 @@
     "absent": "{n, plural, one {# dia de falta} other {# dias de falta}}",
     "leave_worked": "{n, plural, one {trabalhou em # dia de folga pedida} other {trabalhou em # dias de folga pedida}}",
     "nights": "{n, plural, one {# dia com trabalho entre 22h e 6h} other {# dias com trabalho entre 22h e 6h}}",
-    "missing": "{n, plural, one {# dia não contado por falta de horário} other {# dias não contados por falta de horário}}"
+    "missing": "{n, plural, one {# dia não contado por falta de horário} other {# dias não contados por falta de horário}}",
+    "old": "O plugin Ponto e férias está desatualizado e não pode ser lido. Atualize-o."
+  },
+  "gone": {
+    "ledger": "A folha de {month} foi excluída",
+    "pick": "Escolha o mês que quer ver.",
+    "pick_person": "Escolha de quem quer ver o holerite.",
+    "person": "Não está mais nesta folha: {name}",
+    "staff": "Esta pessoa foi excluída: {name}",
+    "terms": "As condições a partir de {month} foram excluídas. O que você estava digitando continua aqui.",
+    "item": "Este item foi excluído: {name}",
+    "closed": "A folha de {month} foi fechada e não pode ser alterada aqui.",
+    "reopened": "A folha de {month} já foi reaberta.",
+    "hr": "Não há mais diferenças com o Registro de pessoal.",
+    "both": "O mesmo valor mudou em outro lugar enquanto você digitava. Se salvar, fica o seu."
+  },
+  "widget": {
+    "title": "Andamento da folha",
+    "first": "Adicione funcionários para ver o andamento da folha",
+    "no_ledger": "Ainda não há folha",
+    "to_check": "A conferir",
+    "sample": "Exemplo"
   }
 }

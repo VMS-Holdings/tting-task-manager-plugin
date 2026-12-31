@@ -2,40 +2,9 @@
 let P = null
 const F = { find: '', left: false }
 
-async function loadStaff() {
-  P = await call('people')
-  if (U.tab === 'staff') drawStaff()
-  askHr()
-}
 // An empty ledger tab has buttons with the same ids, so this one holds nothing while it is hidden.
 new MutationObserver(() => { if (byId('view-staff').hidden) clear('view-staff') }).observe(byId('view-staff'), { attributes: true, attributeFilter: ['hidden'] })
 
-let drawing = false
-/** `paint`, and what is being typed and how far the tables were moved stay as well. */
-function repaint(id, shown, make) {
-  const place = byId(id), at = document.activeElement
-  const typed = place.contains(at) && at.matches('input[type=text], input[type=search]') && at.value !== at.dataset.was && { at: handle(at), value: at.value, from: at.selectionStart, to: at.selectionEnd }
-  const moved = [...place.querySelectorAll('.scroll')].map((x) => x.scrollLeft)
-  drawing = true
-  const drawn = paint(id, shown, make)
-  drawing = false
-  if (!drawn) return
-  place.querySelectorAll('.scroll').forEach((x, i) => { x.scrollLeft = moved[i] ?? 0 })
-  const next = typed && typed.at && place.querySelector(typed.at)
-  if (!next) return
-  next.value = typed.value
-  next.setSelectionRange(typed.from, typed.to)
-}
-/** While a window is open, `fresh` runs when what is saved has changed. */
-function follow(dialog, fresh) {
-  let rev = S.rev
-  const timer = setInterval(() => {
-    if (!dialogs.includes(dialog)) return clearInterval(timer)
-    if (S.rev === rev) return
-    rev = S.rev
-    fresh()
-  }, 500)
-}
 const sinceText = (month) => t('staff.since', { month: monthText(month) })
 const fold = (id, text, open, onclick) => h('button', { type: 'button', class: 'fold', id, 'aria-expanded': String(open), onclick }, h('span', { class: 'turn' + (open ? ' on' : '') }, svg('right', 14)), text)
 /** A month as two lists: WebKit has no field for one. */
@@ -57,15 +26,15 @@ const staffStart = () => [
   S.can_sample && btn(t('staff.sample'), loadSample, '', { id: 'load-sample' })]
 let rows = []
 function drawStaff() {
-  repaint('view-staff', [P.people, S.can_sample, HR], () => {
+  drawAround(() => paint('view-staff', [P.people, S.can_sample, HR], () => {
     rows = []
-    if (!P.people.length) return h('div', { class: 'first' }, h('h1', {}, t('staff.empty_title')), h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, HR && btn(t('hr.bring'), openHr, '', { id: 'open-hr' }), staffStart()))
+    if (!P.people.length) return h('div', { class: 'first' }, h('h1', {}, t('staff.empty_title')), h('p', {}, t('staff.empty')), h('div', { class: 'acts' }, HR?.rows.length > 0 && btn(t('hr.bring'), openHr, '', { id: 'open-hr' }), staffStart()), HR?.old && h('p', { class: 'hint' }, t('hr.old')))
     const cols = ['name', 'dept', 'title', 'joined', 'left', 'base', 'fixed', 'hourly', 'family', 'status'], nums = ['base', 'fixed', 'hourly', 'family']
     const head = { base: t('item.base'), fixed: t('staff.fixed'), hourly: t('staff.hourly'), family: t('staff.family_short'), status: t('staff.status') }
     const cell = { joined: (p) => dayText(p.joined), left: (p) => dayText(p.left), family: (p) => p.family == null ? '' : comma(p.family), status: (p) => p.status === 'here' ? t('staff.here') : tag(t('staff.' + p.status), p.status === 'no_terms' ? 'warn' : ''),
       dept: (p) => p.dept, title: (p) => p.title }
     const line = (p) => {
-      const tr = h('tr', { 'data-person': p.id, onclick: () => openPerson(p.id) },
+      const tr = h('tr', { 'data-id': p.id, onclick: () => openPerson(p.id) },
         h('th', { scope: 'row' }, h('button', { type: 'button', class: 'staff-name', 'data-key': 'person' + p.id }, p.name), p.number && h('span', { class: 'opt' }, p.number)),
         cols.slice(1).map((k) => h('td', { class: nums.includes(k) ? 'num' : '' }, cell[k] ? cell[k](p) : p[k] == null ? '' : money(p[k]))))
       rows.push({ tr, left: p.status === 'left', text: [p.name, p.number, p.dept].join('\n').toLowerCase() })
@@ -81,7 +50,7 @@ function drawStaff() {
       h('div', { class: 'scroll', id: 'staff-scroll' }, h('table', { class: 'table pin press' },
         h('thead', {}, h('tr', {}, cols.map((k) => h('th', { scope: 'col', class: nums.includes(k) ? 'num' : '' }, head[k] ?? t('common.' + k))))), h('tbody', {}, P.people.map(line)))),
       h('p', { class: 'empty', id: 'staff-none', hidden: true }, t('staff.not_found'))]
-  })
+  }))
   sift()
 }
 function sift() {
@@ -96,7 +65,7 @@ function sift() {
 const exportStaff = () => once('export-staff', async () => { if (await confirmAsk(t('staff.export_title'), t('common.has_pay'), t('staff.export'))) await saveFiles({ what: 'staff' }) })
 
 // ---------- one person ----------
-/** `v`: what is typed about the person. `set`: the terms in the fields, `f` as typed. `bad`: reasons, by field. */
+/** `v`: what is typed about the person, `was` as it is saved. `set`: the terms in the fields, the same way. `bad`: reasons, by field. */
 let M = null
 const INFO = ['name', 'number', 'dept', 'title', 'joined', 'left'], BASES = ['pension_base', 'health_base'], INSURED = ['pension', 'health', 'employ'], RARE = ['hours', 'day_hours', 'health_base', 'tax']
 const bare = (f) => JSON.stringify({ ...f, since: '' })
@@ -105,37 +74,56 @@ function setOf(terms, was) {
   const f = { ...terms, amounts: Object.fromEntries(P.items.map((i) => [i.id, terms.amounts[i.id] ? comma(terms.amounts[i.id]) : ''])) }
   for (const k of BASES) f[k] = typedWon(terms[k])
   for (const k of ['hours', 'day_hours', 'family', 'kids', 'infants', 'tax']) f[k] = decimal(terms[k])
-  return { was, f, first: bare(f), moved: false, copied: false }
+  return { was, f, first: structuredClone(f), moved: false, copied: false }
 }
-const setDirty = () => bare(M.set.f) !== M.set.first || M.set.moved
-const infoDirty = () => JSON.stringify(M.v) !== M.first
+const setDirty = () => bare(M.set.f) !== bare(M.set.first) || M.set.moved
+const infoDirty = () => INFO.some((k) => M.v[k] !== M.was[k])
+const infoOf = (p) => Object.fromEntries(INFO.map((k) => [k, p?.[k] ?? '']))
 /** Rarely changed, so folded away. Open from the start when this person has something else in it. */
 const rareUsed = (terms) => INSURED.some((k) => !terms[k]) || RARE.some((k) => terms[k] !== P.blank[k])
 
 function fillPerson(id, since) {
   const p = P.people.find((x) => x.id === id) ?? null
   const all = p?.terms ?? [], terms = all.find((x) => x.since === since) ?? all.findLast((x) => x.since <= P.month) ?? all[0]
-  const v = Object.fromEntries(INFO.map((k) => [k, p?.[k] ?? '']))
   const first = terms ?? { ...P.blank, since: p?.joined > P.since ? p.joined.slice(0, 7) : P.since }
-  return { id, p, v, first: JSON.stringify(v), set: setOf(first, terms?.since ?? null), bad: {}, more: rareUsed(first) }
+  return { id, p, v: infoOf(p), was: infoOf(p), set: setOf(first, terms?.since ?? null), bad: {}, more: rareUsed(first) }
 }
 async function openPerson(id) {
   await once('open-person', async () => {
     P = await call('people')
     if (id != null && !P.people.some((x) => x.id === id)) throw new Error('error.no_staff')
     M = fillPerson(id)
-    const mine = M.dialog = openDialog({ id: 'person', side: true, wide: true, place: () => [`person-${id ?? 'new'}`], title: M.p?.name ?? t('staff.add'), make: makePerson, guard: () => setDirty() || infoDirty(), onclose: () => { M = null; clearTimeout(guessTimer) } })
-    follow(mine, async () => {
-      const fresh = await call('people')
-      if (M?.dialog !== mine || running.has('person') || setDirty() || infoDirty() || M.set.copied) return
-      P = fresh
-      if (id != null && !P.people.some((x) => x.id === id)) return mine.close(true)
-      M = { ...fillPerson(id, M.set.was), dialog: mine, more: M.more }
-      mine.draw()
-      guess()
-    })
+    const mine = M.dialog = openDialog({ id: 'person', side: true, wide: true, place: () => [`person-${id ?? 'new'}`], title: () => M.p?.name ?? t('staff.add'), make: makePerson, guard: () => setDirty() || infoDirty(), onclose: () => { M = null; clearTimeout(guessTimer) } })
+    follow(mine, () => freshPerson(mine))
     guess()
   })
+}
+/** Somebody else changed something: what is typed here stays, and the rest goes with it. */
+async function freshPerson(mine) {
+  let fresh
+  try { fresh = await call('people') } catch { return say(t('error.behind'), { error: true, ms: 6000 }) }
+  while (running.has('person')) await new Promise((r) => setTimeout(r, 100))
+  if (M?.dialog !== mine) return
+  P = fresh
+  const { id, set } = M, p = P.people.find((x) => x.id === id) ?? null
+  if (id != null && !p) return overFor(mine, 'gone.staff', { name: M.p.name })
+  let both = merge(M.v, M.was, id == null ? M.was : infoOf(p))
+  M.p = p
+  const now = p?.terms.find((x) => x.since === set.was)
+  if (now) both = freshSet(set, setOf(now, set.was).f) || both
+  else if (set.was) {
+    sayGone('gone.terms', { month: monthText(set.was) })
+    // What was typed can still be kept, as terms of their own.
+    if (setDirty()) Object.assign(set, { was: null, copied: true }); else M.set = fillPerson(id).set
+  } else if (p?.terms.length && !set.copied && !setDirty()) M.set = fillPerson(id).set
+  for (const i of P.items) for (const x of [M.set.f, M.set.first]) x.amounts[i.id] ??= ''
+  if (both) sayBoth()
+  mine.draw(true)
+  guess()
+}
+function freshSet(set, { amounts, since, ...now }) {
+  const both = merge(set.f.amounts, set.first.amounts, amounts)
+  return merge(set.f, set.first, now) || both
 }
 
 /** A field of the window. `at` holds the text under `k`; `key` names its reason in `M.bad`. */
@@ -265,34 +253,39 @@ function showBad(bad) {
   M.bad = bad
   M.more ||= RARE.some((k) => bad[k])
   M.dialog.draw()
-  M.dialog.box.querySelector('[aria-invalid]')?.focus()
+  M.dialog.box.querySelector('[aria-invalid="true"]')?.focus()
 }
 const savePerson = () => once('person', async () => {
-  const m = M, bad = {}, args = Object.fromEntries(INFO.map((k) => [k, m.v[k].trim()]))
-  if (!args.name) bad.name = t('bad.name')
-  if (!isDay(args.joined)) bad.joined = t('bad.joined')
+  // Only what was changed here goes, so nothing changed elsewhere meanwhile is put back.
+  const m = M, bad = {}, args = Object.fromEntries(INFO.filter((k) => m.id == null || m.v[k] !== m.was[k]).map((k) => [k, m.v[k].trim()]))
+  if (!m.v.name.trim()) bad.name = t('bad.name')
+  if (!isDay(m.v.joined)) bad.joined = t('bad.joined')
   // A day that is only half typed reads as empty.
   if (byId('p-left').validity.badInput) bad.left = t('bad.left')
   if (setDirty() || m.set.copied) {
     const { out, bad: more } = readTerms(m.set.f)
     if (m.p?.terms.some((x) => x.since === out.since && x.since !== m.set.was)) more.since = t('bad.since_same')
     Object.assign(bad, more)
-    args.terms = { ...out, ...(m.set.was && { was: m.set.was }) }
+    args.terms = m.set.was ? { ...changedTerms(m.set, out), since: out.since, was: m.set.was } : out
   }
   if (Object.keys(bad).length) return showBad(bad)
   try { await change('staff.save', { ...(m.id != null && { id: m.id }), ...args }) } catch (e) {
     const key = /bad\.([a-z_]+)/.exec(String(e?.message))?.[1], at = REASON[key] ?? key
     if (M !== m || !at || !byId('p-' + at) && at !== 'since') throw e
-    return showBad({ [at]: errorText(e) })
+    return showBad({ [at]: failText(e) })
   }
   m.dialog.close(true)
   say(t('common.saved'))
 })
+function changedTerms({ f, first }, out) {
+  const of = (typed, was, all) => Object.fromEntries(Object.entries(all).filter(([k]) => typed[k] !== was[k]))
+  return { ...of(f, first, out), amounts: of(f.amounts, first.amounts, out.amounts) }
+}
 const dropPerson = () => once('person', async () => {
   const m = M, c = await call('staff.delete_check', { id: m.id })
   if (c.closed) return showBad({ left: t('error.staff_closed') })
   if (!await confirmAsk(t('staff.delete_title', { name: c.name }), t('staff.delete_body', { n: c.records }), t('common.delete'), true)) return
-  await change('staff.delete', { id: m.id })
+  await owned(() => change('staff.delete', { id: m.id }))
   m.dialog.close(true)
   say(t('staff.deleted', { name: c.name }))
 })
@@ -302,7 +295,7 @@ const dropTerms = () => once('person', async () => {
   await change('terms.delete', { staff: m.id, since: m.set.was })
   P = await call('people')
   if (M !== m) return
-  Object.assign(m, { ...fillPerson(m.id), v: m.v, first: m.first, dialog: m.dialog })
+  Object.assign(m, { ...fillPerson(m.id), v: m.v, was: m.was, dialog: m.dialog })
   m.dialog.draw()
   guess()
 })

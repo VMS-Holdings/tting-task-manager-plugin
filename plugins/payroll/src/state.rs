@@ -82,6 +82,19 @@ pub fn state(app: &App, v: &Value) -> Rpc {
     }))
 }
 
+/// What the widget shows of the latest ledger. No amount and no name: anyone who passes by sees the desktop.
+pub fn glance(app: &App) -> Rpc {
+    let c = app.db()?;
+    let book = Book::load(&c)?;
+    let ledger = |month: String| -> Rpc {
+        let l = ledger::get(&c, &month)?;
+        let left = if l.closed() { 0 } else { issue::list(&book, &l, &ledger::sheet(&c, &book, &l)?, ledger::before(&c, &book, &month)?.as_ref()).iter().filter(|i| !i.seen).count() };
+        Ok(json!({ "month": month, "pay_day": l.pay_day, "closed": l.closed(), "to_check": left, "sample": l.sample }))
+    };
+    let latest = ledger::pick(&c, "")?.map(ledger).transpose()?;
+    Ok(json!({ "rev": db::rev(&c)?, "ledger": latest, "staff": !book.staff.is_empty() }))
+}
+
 /// Every ledger with its sums, the latest first.
 pub fn months(c: &Connection, book: &Book) -> Out<Vec<Value>> {
     let all = db::all(c, "SELECT month FROM ledgers ORDER BY month DESC", [], |r| r.get::<_, String>(0))?;

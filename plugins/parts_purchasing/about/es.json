@@ -1,0 +1,69 @@
+{
+  "short": {
+    "title": "Compara cotizaciones lado a lado y pide"
+  },
+  "screens": {
+    "home": {
+      "title": "Lo que toca hoy, de un vistazo",
+      "body": "Entregas atrasadas, aprobaciones, cotizaciones por elegir y piezas que faltan, en la primera pantalla."
+    },
+    "compare": {
+      "title": "Cotizaciones lado a lado",
+      "body": "Compara cada línea con flete y moneda igualados. El total muestra si conviene un solo proveedor o repartir."
+    },
+    "stock": {
+      "title": "Stock de cada buque",
+      "body": "Las piezas por debajo del mínimo llevan la marca «Stock bajo». Los datos se quedan en este ordenador."
+    }
+  },
+  "steps": {
+    "needs": {
+      "title": "Pulsa «Solicitar lo que falta»",
+      "body": "Las cantidades por reponer ya vienen puestas. Revísalas y crea la solicitud de compra."
+    },
+    "compare": {
+      "title": "Con las cotizaciones, pulsa «Elegir lo más barato»",
+      "body": "Así se ve tras aprobar la solicitud y anotar las cotizaciones. Puedes elegir otros precios."
+    },
+    "order": {
+      "title": "Pulsa «Crear pedidos»",
+      "body": "Se crea un borrador de pedido por proveedor. Descarga el pedido y envíalo tú desde tu correo."
+    }
+  },
+  "flow": {
+    "from": {
+      "stock": {
+        "title": "Stock por buque",
+        "body": "Escríbelo o impórtalo de un xlsx o csv"
+      },
+      "text": {
+        "title": "Solicitudes del buque y cotizaciones",
+        "body": "Texto pegado o archivo. No lee fotos ni PDF escaneados"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer el texto y rellenar los campos (o hazlo a mano)"
+      },
+      "need": {
+        "title": "Calcular lo que falta"
+      },
+      "compare": {
+        "title": "Comparar cotizaciones y convertir divisas al cambio obtenido"
+      },
+      "letter": {
+        "title": "Redactar el correo; lo envías tú"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Pedido",
+        "body": "Documento para imprimir y csv"
+      },
+      "stock": {
+        "title": "Stock actualizado",
+        "body": "Al confirmar la recepción se suma lo recibido"
+      }
+    }
+  }
+}

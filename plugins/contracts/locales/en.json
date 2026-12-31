@@ -159,6 +159,13 @@
     "short_text": "The text is too short. It needs at least 20 characters.",
     "busy": "This contract is still being read. Please try again in a moment."
   },
+  "bad": {
+    "time": "Please check the time.",
+    "points": "You can set 1 to 5 alert times.",
+    "same_point": "The same alert time is there twice. Merge them into one.",
+    "all_past": "All alert dates have passed. Change the date or the times.",
+    "not_confirmed": "This contract is still waiting to be confirmed. Confirm it first."
+  },
   "form": {
     "group": {
       "trade": "Commercial",
@@ -1464,13 +1471,6 @@
       "folder": "Turned off because the folder it used was deleted. Choose a folder again.",
       "type": "Turned off because the type it used was deleted. Choose a type again."
     },
-    "bad": {
-      "time": "Please check the time.",
-      "points": "You can set 1 to 5 alert times.",
-      "same_point": "The same alert time is there twice. Merge them into one.",
-      "all_past": "All alert dates have passed. Change the date or the times.",
-      "not_confirmed": "This contract is still waiting to be confirmed. Confirm it first."
-    },
     "about": {
       "notice": "The notice deadline is coming up. If you do nothing, the contract renews.",
       "notice_past": "The notice deadline has passed. Check whether the contract was renewed.",
@@ -2476,5 +2476,20 @@
     "line": "Horizontal line",
     "redo": "Redo",
     "preview": "Preview"
+  },
+  "widget": {
+    "todo": "To do",
+    "ends": "Ending soon",
+    "check": "Check contracts that were read",
+    "n": "{n, plural, one {# contract} other {# contracts}}",
+    "renew": "Decide on renewal",
+    "do": "Take care of it",
+    "none": "Nothing to do",
+    "next": "The next contract comes up on {date}",
+    "no_ends": "No contract with an end date",
+    "first": "Add a contract to see what to do and when",
+    "left": "left to do",
+    "no_type": "No type",
+    "more": "{n, plural, one {# more} other {# more}}"
   }
 }

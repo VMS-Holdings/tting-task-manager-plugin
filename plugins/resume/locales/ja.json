@@ -947,5 +947,18 @@
     "filler": "余分な言葉がない",
     "same_start": "書き出しが重なっていない",
     "date": "期間が正しい"
+  },
+  "widget": {
+    "title": "履歴書の仕上げ",
+    "todo": "残り",
+    "ready": "抜けはありません",
+    "pages": "{n, plural, other {#ページ}}",
+    "blanks": "{n, plural, other {空欄 #か所}}",
+    "drafts": "{n, plural, other {未保存の文 #件}}",
+    "no_name": "名前なし",
+    "missing": "出ない文字あり",
+    "over": "10ページ超",
+    "nothing": "まだ空です",
+    "empty": "履歴書はまだありません。押して作れます。"
   }
 }

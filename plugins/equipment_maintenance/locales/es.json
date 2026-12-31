@@ -1772,5 +1772,11 @@
     "col_parent": "Máquina superior",
     "col_at": "Fecha y hora",
     "col_value": "Valor"
+  },
+  "widget": {
+    "work": "Trabajos pendientes",
+    "stopped": "Máquinas paradas",
+    "order": "Repuestos por pedir",
+    "stopped_none": "No hay máquinas paradas"
   }
 }

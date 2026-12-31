@@ -1,14 +1,16 @@
-//! What the assistant can read: an overview, a search and the open times.
+//! What the assistant can read: an overview, a tool for each kind of thing that can be many, and the open times.
 use crate::model::{self, Cx, Post, clip, ids, line};
 use crate::rpc::{Out, Rpc};
-use crate::tools::{done, tell};
+use crate::tools::{TAG, done, tell};
 use crate::view;
-use crate::{db, feeds, posts, rules, share, when};
+use crate::{db, feeds, files, posts, rules, share, when};
 use chrono::Days;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 
 pub const WEEK: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/// States a saved view can be narrowed down to, and how the screen calls them.
+pub const VIEW_STATUS: [(&str, &str); 5] = [("draft", "draft"), ("overdue", "late"), ("scheduled", "scheduled"), ("due", "due"), ("posted", "posted")];
 const MOST: usize = 100;
 
 /// Kinds, limits and extra boxes of every service, for the description of a tool.
@@ -23,7 +25,12 @@ pub fn services_text() -> String {
             out += &format!(", kinds {}", list(&s["kinds"]));
         }
         if s["extra"].is_array() {
-            out += &format!(", extra {}", list(&s["extra"]));
+            let field = |x: &Value| {
+                let options: Vec<&str> = x["options"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+                let name = x["id"].as_str().unwrap_or_default();
+                if options.is_empty() { name.to_string() } else { format!("{name} ({})", options.join(" or ")) }
+            };
+            out += &format!(", extra {}", s["extra"].as_array().into_iter().flatten().map(field).collect::<Vec<_>>().join(", "));
         }
         out
     };
@@ -45,6 +52,11 @@ impl Names {
 
     fn of(&self, tags: &[i64]) -> Vec<&String> {
         tags.iter().filter_map(|t| self.tags.get(t)).collect()
+    }
+
+    /// 0 stands for having no tag, and is an empty name.
+    fn of_view(&self, tags: &[i64]) -> Vec<&str> {
+        tags.iter().filter_map(|t| if *t == 0 { Some("") } else { self.tags.get(t).map(String::as_str) }).collect()
     }
 }
 
@@ -91,6 +103,11 @@ pub fn problems(cx: &Cx, p: &Post) -> Out<Vec<String>> {
     Ok(out)
 }
 
+fn files_json(cx: &Cx, list: &[i64]) -> Out<Vec<Value>> {
+    let rows = files::rows(cx, list)?;
+    Ok(list.iter().filter_map(|id| rows.get(id.to_string())).map(|f| json!({ "name": f["name"], "kind": f["kind"], "missing": f["missing"] })).collect())
+}
+
 pub fn post_json(cx: &Cx, names: &Names, p: &Post, whole: bool) -> Out<Value> {
     let mut out = json!({
         "id": p.id, "rev": p.rev, "status": status(cx, p), "when": at_text(cx, if p.is("posted") { p.posted_at } else { p.at }), "channels": p.channels(),
@@ -104,7 +121,9 @@ pub fn post_json(cx: &Cx, names: &Names, p: &Post, whole: bool) -> Out<Value> {
     }
     if whole {
         out["text"].take();
-        out["variants"] = p.variants.iter().map(|v| json!({ "channel": v.channel, "kind": v.kind, "parts": v.parts, "extra": v.extra, "files": v.files.len() })).collect();
+        let said = |v: &model::Variant| Ok(json!({ "channel": v.channel, "kind": v.kind, "parts": v.parts, "extra": v.extra, "files": files_json(cx, &v.files)? }));
+        out["variants"] = json!(p.variants.iter().map(said).collect::<Out<Vec<_>>>()?);
+        out["made_with"] = json!(db::all(cx, "SELECT id FROM posts WHERE grp = ?1 AND id <> ?2 ORDER BY id", (&p.grp, p.id), |r| r.get::<_, i64>(0))?);
         let notes = db::all(cx, "SELECT id, text FROM notes WHERE post_id = ?1 ORDER BY id", [p.id], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "text": r.get::<_, String>(1)? })))?;
         out["notes"] = json!(notes);
         if !p.is("posted") {
@@ -114,8 +133,18 @@ pub fn post_json(cx: &Cx, names: &Names, p: &Post, whole: bool) -> Out<Value> {
     Ok(out)
 }
 
-fn idea_json(names: &Names, i: &view::Idea, whole: bool) -> Value {
-    json!({ "id": i.id, "rev": i.rev, "title": i.title, "body": clip(&i.body, if whole { usize::MAX } else { 280 }), "stage": i.stage_id, "tags": names.of(&i.tags), "files": i.files.len(), "sample": i.sample })
+fn idea_json(cx: &Cx, names: &Names, made: &HashMap<i64, Vec<i64>>, i: &view::Idea, whole: bool) -> Rpc {
+    let mut out = json!({ "id": i.id, "rev": i.rev, "title": i.title, "body": clip(&i.body, if whole { usize::MAX } else { 280 }), "stage": i.stage_id, "tags": names.of(&i.tags),
+        "posts": made.get(&i.id).cloned().unwrap_or_default(), "sample": i.sample });
+    out["files"] = if whole { json!(files_json(cx, &i.files)?) } else { json!(i.files.len()) };
+    Ok(out)
+}
+
+/// A saved view in the words of the tool that changes it.
+fn view_json(names: &Names, id: i64, name: &str, data: &Value) -> Value {
+    let filter = &data["filter"];
+    let status: Vec<&str> = filter["looks"].as_array().into_iter().flatten().filter_map(|l| VIEW_STATUS.iter().find(|s| *l == s.1).map(|s| s.0)).collect();
+    json!({ "id": id, "name": name, "look": data["sched"].as_str().unwrap_or("calendar"), "channels": ids(&filter["channels"]), "tags": names.of_view(&ids(&filter["tags"])), "status": status })
 }
 
 pub fn overview(cx: &Cx) -> Rpc {
@@ -142,15 +171,19 @@ pub fn overview(cx: &Cx) -> Rpc {
         s["ideas"] = json!(all.iter().filter(|i| s["id"] == json!(i.stage_id)).count());
         s
     }).collect();
-    let kept = |sql: &str, key: &str| db::all(cx, sql, [], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, key: r.get::<_, String>(2)? })));
+    let views = db::all(cx, "SELECT id, name, data FROM views ORDER BY pos, id", [], |r| {
+        Ok(view_json(&names, r.get(0)?, &r.get::<_, String>(1)?, &serde_json::from_str(&r.get::<_, String>(2)?).unwrap_or_default()))
+    })?;
+    let who = db::setting(cx, "who")?;
     let result = json!({
-        "now": at_text(cx, Some(cx.now)), "time_zone": cx.tz.name(), "week_starts": if cx.week_start()? == 1 { "monday" } else { "sunday" },
+        "now": at_text(cx, Some(cx.now)), "sample": crate::sample::is_there(cx)?,
+        "settings": { "time_zone": cx.tz.name(), "week_start": if cx.week_start()? == 1 { "monday" } else { "sunday" }, "show_free_times": db::setting(cx, "show_slots")? != false,
+            "topic": who["what"].as_str().unwrap_or_default(), "audience": who["whom"].as_str().unwrap_or_default() },
         "channels": channels, "stages": stages, "ideas_without_stage": all.iter().filter(|i| i.stage_id.is_none()).count(), "tags": view::tags(cx)?,
         "weeks_in_a_row": view::streak(cx)?, "due": of("due")?, "overdue_drafts": of("overdue")?,
         "counts": { "scheduled": count("scheduled"), "due": count("due"), "drafts_with_a_day": count("draft") + count("overdue"), "drafts_without_a_day": count("undated"), "posted": db::count(cx, "SELECT count(*) FROM posts WHERE status = 'posted'", [])? },
-        "templates": kept("SELECT id, title, body FROM templates ORDER BY id", "body")?, "hashtags": kept("SELECT id, name, text FROM hashtags ORDER BY id", "text")?,
-        "views": db::all(cx, "SELECT id, name FROM views ORDER BY pos", [], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)? })))?,
-        "feed_groups": feeds::list(cx)?["groups"],
+        "hashtags": db::all(cx, "SELECT id, rev, name, text FROM hashtags ORDER BY id", [], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "rev": r.get::<_, i64>(1)?, "name": r.get::<_, String>(2)?, "text": r.get::<_, String>(3)? })))?,
+        "views": views,
     });
     done(format!("{} channels, {} posts due, {} scheduled. It is {} in {}.", channels.len(), count("due"), count("scheduled"), result["now"].as_str().unwrap_or_default(), cx.tz.name()), result)
 }
@@ -161,7 +194,11 @@ fn span(cx: &Cx, args: &Value) -> Out<(Option<i64>, Option<i64>)> {
         Some(d) => when::read_date(d).map(Some).ok_or_else(|| tell(format!("`{k}` must be YYYY-MM-DD"))),
         None => Ok(None),
     };
-    Ok((day("from")?.map(|d| when::instant(d.into(), cx.tz)), day("to")?.map(|d| when::instant((d + Days::new(1)).into(), cx.tz))))
+    let (from, to) = (day("from")?, day("to")?);
+    if from.zip(to).is_some_and(|(from, to)| to < from) {
+        return Err(tell("`to` is before `from`"));
+    }
+    Ok((from.map(|d| when::instant(d.into(), cx.tz)), to.map(|d| when::instant((d + Days::new(1)).into(), cx.tz))))
 }
 
 /// Tags by name. An empty name is for what has none.
@@ -171,79 +208,132 @@ fn asked_tags(cx: &Cx, args: &Value) -> Out<Option<(Vec<i64>, bool)>> {
     Ok(Some((tags(cx, &json!(named))?, named.len() < list.len())))
 }
 
+/// An id that is not there is an error, so that a mistake does not look like "nothing found".
+pub fn there(cx: &Cx, table: &str, what: &str, list: &[i64]) -> Out<()> {
+    let known = model::known(cx, table, list)?;
+    match list.iter().find(|id| !known.contains(id)) {
+        Some(id) => Err(tell(format!("There is no {what} {id}"))),
+        None => Ok(()),
+    }
+}
+
+fn channels_asked(cx: &Cx, args: &Value) -> Out<Vec<i64>> {
+    let asked = ids(&args["in_channels"]);
+    there(cx, "channels", "channel", &asked)?;
+    Ok(asked)
+}
+
 /// The ids of tags by name. A name that is no tag is an error, so that a typing mistake does not make one.
 pub fn tags(cx: &Cx, names: &Value) -> Out<Vec<i64>> {
     let mut out = vec![];
     for name in names.as_array().into_iter().flatten().filter_map(Value::as_str) {
-        out.push(crate::shelf::tag_id(cx, name)?.ok_or_else(|| tell(format!("There is no tag \"{name}\". Make it with content_calendar_setup `save_tag` first.")))?);
+        out.push(crate::shelf::tag_id(cx, name)?.ok_or_else(|| tell(format!("There is no tag \"{name}\". Make it with {TAG} `add` first.")))?);
     }
     Ok(out)
 }
 
-pub fn find(cx: &Cx, args: &Value) -> Rpc {
-    let names = Names::open(cx)?;
+fn has_words(args: &Value) -> impl Fn(&str) -> bool {
     let words: Vec<String> = args["words"].as_str().unwrap_or_default().to_lowercase().split_whitespace().map(String::from).collect();
-    let said = |text: String| {
+    move |text| {
         let low = text.to_lowercase();
         words.iter().all(|w| low.contains(w))
-    };
-    let most = args["limit"].as_u64().unwrap_or(MOST as u64).clamp(1, MOST as u64) as usize;
+    }
+}
+
+fn page<'a, T>(cx: &Cx, args: &Value, what: &str, list: &'a [T]) -> (&'a [T], String, Value) {
+    let most = args["limit"].as_u64().unwrap_or(MOST as u64) as usize;
+    let skip = (args["skip"].as_u64().unwrap_or(0) as usize).min(list.len());
+    let part = &list[skip..list.len().min(skip + most)];
+    let more = list.len() - skip - part.len();
+    (part, format!("{} of {} {what}. Times are in {}.", part.len(), list.len(), cx.tz.name()), json!({ "total": list.len(), "more": more, "time_zone": cx.tz.name() }))
+}
+
+pub fn find_posts(cx: &Cx, args: &Value) -> Rpc {
+    let (names, said) = (Names::open(cx)?, has_words(args));
     let asked = ids(&args["ids"]);
-    let whole = !asked.is_empty();
+    there(cx, "posts", "post", &asked)?;
     let tagged = asked_tags(cx, args)?;
-    let has_tag = |own: &[i64]| tagged.as_ref().is_none_or(|(list, none)| own.iter().any(|t| list.contains(t)) || (*none && own.is_empty()));
-    let what = args["what"].as_str().unwrap_or_default();
-    let (total, rows): (usize, Vec<Value>) = match what {
-        "posts" => {
-            let (from, to) = span(cx, args)?;
-            let (channels, looks) = (ids(&args["in_channels"]), args["status"].as_array().cloned().unwrap_or_default());
-            let mut list = model::posts(cx, "1", [])?;
-            list.retain(|p| {
-                let at = if p.is("posted") { p.posted_at } else { p.at };
-                let look = status(cx, p);
-                let look_ok = looks.is_empty() || looks.iter().any(|l| l == look || (l == "draft" && p.is("draft")) || (l == "scheduled" && p.is("scheduled")));
-                (!whole || asked.contains(&p.id))
-                    && look_ok
-                    && has_tag(&p.tags)
-                    && (channels.is_empty() || p.channels().iter().any(|c| channels.contains(c)))
-                    && from.is_none_or(|f| at.is_some_and(|a| a >= f))
-                    && to.is_none_or(|t| at.is_some_and(|a| a < t))
-                    && said(p.variants.iter().map(|v| v.text() + "\n" + &v.extra.values().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).collect())
-            });
-            list.sort_by_key(|p| (p.is("posted"), p.at.is_none(), if p.is("posted") { p.posted_at.map(|a| -a) } else { p.at }, p.id));
-            (list.len(), list.iter().take(most).map(|p| post_json(cx, &names, p, whole)).collect::<Out<_>>()?)
-        }
-        "ideas" => {
-            let stage = args.get("in_stage");
-            let mut list = view::ideas(cx, "1", [])?;
-            list.retain(|i| (!whole || asked.contains(&i.id)) && stage.is_none_or(|s| *s == json!(i.stage_id)) && has_tag(&i.tags) && said(format!("{}\n{}", i.title, i.body)));
-            (list.len(), list.iter().take(most).map(|i| idea_json(&names, i, whole)).collect())
-        }
-        "templates" => {
-            let own = db::all(cx, "SELECT id, emoji, title, body FROM templates ORDER BY id", [], |r| Ok(json!({ "own": true, "id": r.get::<_, i64>(0)?, "emoji": r.get::<_, String>(1)?, "title": r.get::<_, String>(2)?, "body": r.get::<_, String>(3)? })))?;
-            let text = |id: &Value, k: &str| cx.t(&format!("tpl.{}.{k}", id.as_str().unwrap_or_default()));
-            let given = view::templates();
-            let given = given.as_array().into_iter().flatten().map(|t| json!({ "own": false, "id": t["id"], "emoji": t["emoji"], "title": text(&t["id"], "title"), "body": text(&t["id"], "body"), "about": text(&t["id"], "about") }));
-            let list: Vec<Value> = own.into_iter().chain(given).filter(|t| said(format!("{} {} {}", t["title"], t["body"], t["about"]))).collect();
-            (list.len(), list.into_iter().take(most).collect())
-        }
-        "feed_items" => {
-            let sql = "SELECT i.id, f.title, i.title, i.summary, i.url, i.at FROM feed_items i JOIN feeds f ON f.id = i.feed_id ORDER BY i.at DESC, i.id DESC";
-            let list = db::all(cx, sql, [], |r| {
-                Ok(json!({ "id": r.get::<_, i64>(0)?, "feed": r.get::<_, String>(1)?, "title": r.get::<_, String>(2)?, "summary": r.get::<_, String>(3)?, "url": r.get::<_, String>(4)?, "when": at_text(cx, r.get(5)?) }))
-            })?;
-            let list: Vec<Value> = list.into_iter().filter(|i| said(format!("{} {}", i["title"], i["summary"]))).collect();
-            (list.len(), list.into_iter().take(most).collect())
-        }
-        _ => return Err(tell("`what` must be one of: posts, ideas, templates, feed_items")),
-    };
-    done(format!("{} of {total} {}. Times are in {}.", rows.len(), what.replace('_', " "), cx.tz.name()), json!({ "total": total, "time_zone": cx.tz.name(), what: rows }))
+    let (from, to) = span(cx, args)?;
+    let (channels, looks) = (channels_asked(cx, args)?, args["status"].as_array().cloned().unwrap_or_default());
+    let mut list = model::posts(cx, "1", [])?;
+    list.retain(|p| {
+        let at = if p.is("posted") { p.posted_at } else { p.at };
+        let look = status(cx, p);
+        let look_ok = looks.is_empty() || looks.iter().any(|l| l == look || (l == "draft" && p.is("draft")) || (l == "scheduled" && p.is("scheduled")));
+        (asked.is_empty() || asked.contains(&p.id))
+            && look_ok
+            && tagged.as_ref().is_none_or(|(list, none)| p.tags.iter().any(|t| list.contains(t)) || (*none && p.tags.is_empty()))
+            && (channels.is_empty() || p.channels().iter().any(|c| channels.contains(c)))
+            && from.is_none_or(|f| at.is_some_and(|a| a >= f))
+            && to.is_none_or(|t| at.is_some_and(|a| a < t))
+            && said(&p.variants.iter().map(|v| v.text() + "\n" + &v.extra.values().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).collect::<Vec<_>>().join("\n"))
+    });
+    list.sort_by_key(|p| (p.is("posted"), p.at.is_none(), if p.is("posted") { p.posted_at.map(|a| -a) } else { p.at }, p.id));
+    let (part, line, mut out) = page(cx, args, "posts", &list);
+    out["posts"] = json!(part.iter().map(|p| post_json(cx, &names, p, !asked.is_empty())).collect::<Out<Vec<_>>>()?);
+    done(line, out)
+}
+
+pub fn find_ideas(cx: &Cx, args: &Value) -> Rpc {
+    let (names, said, made) = (Names::open(cx)?, has_words(args), view::made_from(cx)?);
+    let asked = ids(&args["ids"]);
+    there(cx, "ideas", "idea", &asked)?;
+    let tagged = asked_tags(cx, args)?;
+    let stage = args.get("in_stage");
+    there(cx, "stages", "stage", &stage.and_then(Value::as_i64).into_iter().collect::<Vec<_>>())?;
+    let mut list = view::ideas(cx, "1", [])?;
+    list.retain(|i| {
+        (asked.is_empty() || asked.contains(&i.id))
+            && stage.is_none_or(|s| *s == json!(i.stage_id))
+            && tagged.as_ref().is_none_or(|(list, none)| i.tags.iter().any(|t| list.contains(t)) || (*none && i.tags.is_empty()))
+            && said(&format!("{}\n{}", i.title, i.body))
+    });
+    let (part, line, mut out) = page(cx, args, "ideas", &list);
+    out["ideas"] = json!(part.iter().map(|i| idea_json(cx, &names, &made, i, !asked.is_empty())).collect::<Out<Vec<_>>>()?);
+    done(line, out)
+}
+
+pub fn templates(cx: &Cx, args: &Value) -> Rpc {
+    let said = has_words(args);
+    let mut list = db::all(cx, "SELECT id, rev, emoji, title, body FROM templates ORDER BY id", [], |r| {
+        Ok(json!({ "own": true, "id": r.get::<_, i64>(0)?, "rev": r.get::<_, i64>(1)?, "emoji": r.get::<_, String>(2)?, "title": r.get::<_, String>(3)?, "body": r.get::<_, String>(4)? }))
+    })?;
+    let text = |id: &Value, k: &str| cx.t(&format!("tpl.{}.{k}", id.as_str().unwrap_or_default()));
+    let given = view::templates();
+    list.extend(given.as_array().into_iter().flatten().map(|t| json!({ "own": false, "emoji": t["emoji"], "title": text(&t["id"], "title"), "body": text(&t["id"], "body"), "about": text(&t["id"], "about") })));
+    list.retain(|t| said(&["title", "body", "about"].map(|k| t[k].as_str().unwrap_or_default()).join("\n")));
+    let (part, line, mut out) = page(cx, args, "templates", &list);
+    out["templates"] = json!(part);
+    done(line, out)
+}
+
+pub fn feeds(cx: &Cx, args: &Value) -> Rpc {
+    let said = has_words(args);
+    let (feed, group) = (args["feed"].as_i64(), args["group"].as_i64());
+    there(cx, "feeds", "feed", &feed.into_iter().collect::<Vec<_>>())?;
+    there(cx, "feed_groups", "group", &group.into_iter().collect::<Vec<_>>())?;
+    let mut groups = feeds::list(cx)?["groups"].take();
+    for f in groups.as_array_mut().into_iter().flatten().filter_map(|g| g["feeds"].as_array_mut()).flatten() {
+        *f = json!({ "id": f["id"], "title": f["title"], "url": f["url"], "read": at_text(cx, f["fetched"].as_i64()), "failed": !f["error"].is_null() });
+    }
+    let known: Vec<Value> = groups.as_array().into_iter().flatten().filter_map(|g| g["feeds"].as_array()).flatten().map(|f| f["url"].clone()).collect();
+    let topics = feeds::explore();
+    let suggested: Vec<Value> = topics.as_array().into_iter().flatten().flat_map(|t| t["feeds"].as_array().into_iter().flatten().map(|f| json!({ "topic": t["topic"], "title": f["title"], "url": f["url"] })))
+        .filter(|f| !known.contains(&f["url"])).collect();
+    let sql = "SELECT i.id, i.feed_id, i.title, i.summary, i.url, i.at FROM feed_items i JOIN feeds f ON f.id = i.feed_id WHERE (?1 IS NULL OR f.id = ?1) AND (?2 IS NULL OR f.group_id = ?2) ORDER BY i.at DESC, i.id DESC";
+    let mut list = db::all(cx, sql, (feed, group), |r| {
+        Ok(json!({ "id": r.get::<_, i64>(0)?, "feed": r.get::<_, i64>(1)?, "title": r.get::<_, String>(2)?, "summary": r.get::<_, String>(3)?, "url": r.get::<_, String>(4)?, "when": at_text(cx, r.get(5)?) }))
+    })?;
+    list.retain(|i| said(&["title", "summary"].map(|k| i[k].as_str().unwrap_or_default()).join("\n")));
+    let (part, line, mut out) = page(cx, args, "feed items", &list);
+    (out["items"], out["groups"], out["suggested"]) = (json!(part), groups, json!(suggested));
+    done(line, out)
 }
 
 pub fn free_times(cx: &Cx, args: &Value) -> Rpc {
     let (from, to) = span(cx, args)?;
     let from = from.unwrap_or(cx.now);
-    let asked = ids(&args["in_channels"]);
+    let asked = channels_asked(cx, args)?;
     let open = view::open_times(cx, from, to.unwrap_or(from.max(cx.now) + 14 * when::DAY), (!asked.is_empty()).then_some(&asked[..]))?;
     let names: HashMap<i64, String> = model::channels(cx)?.into_iter().map(|c| (c.id, c.name)).collect();
     let rows: Vec<Value> = open.iter().take(MOST).map(|o| json!({ "channel": o.channel, "name": names.get(&o.channel).map(|n| line(n, 60)), "when": at_text(cx, Some(o.at)), "kind": if o.tip { "tip" } else { "slot" } })).collect();

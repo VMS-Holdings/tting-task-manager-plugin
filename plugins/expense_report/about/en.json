@@ -17,7 +17,7 @@
   "steps": {
     "in": {
       "title": "Add receipts in “Read receipts”",
-      "body": "AI reads the merchant and amount and attaches the receipt to the matching card transaction. You can also add your card issuer’s Excel file or type it in."
+      "body": "AI reads the merchant and amount and attaches the receipt to the matching card transaction. Reading pictures needs Claude Code installed and signed in on this computer. Without it, add your card issuer’s Excel file or type it in."
     },
     "review": {
       "title": "Add them to an expense report, submit it, and select “AI review”",

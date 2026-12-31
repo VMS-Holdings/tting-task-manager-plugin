@@ -298,6 +298,7 @@
     "edit_sent": "修改已发送的单据",
     "save_settings": "更改设置",
     "record_payments": "记录收款",
+    "edit_payment": "修改收款记录",
     "remove": "删除后无法恢复",
     "void": "将请款单作废",
     "write_off": "核销为坏账",
@@ -330,6 +331,10 @@
     "set_numbers": "编号",
     "set_defaults": "新单据的默认值",
     "set_notify": "提醒",
+    "set_methods": "收款方式",
+    "set_mail": "写邮件的地方",
+    "set_ask_draft_payment": "给草稿记录收款时，询问是否标为已发送",
+    "set_simple": "简洁视图",
     "kind_document": "报价与请款",
     "kind_payment": "收款",
     "kind_contact": "客户",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, other {#天}}",
     "unfold": "查看 {name} 的区间",
     "unpick": "移除 {name}"
+  },
+  "widget": {
+    "empty": "写下第一份报价单或请款单后，未收款会显示在这里。",
+    "calm": "今天没有待处理的事。"
   }
 }

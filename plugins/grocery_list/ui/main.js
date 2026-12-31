@@ -17,7 +17,8 @@ function draw() {
     drawBought()
   })
   drawCheck()
-  P?.renew?.()
+  // The panel follows once the boxes are as the person left them.
+  queueMicrotask(() => P?.renew?.())
 }
 /** Draws, and gives the focus back to what stands in the same place. `U.focus` names another place to go. */
 function redraw(work) {
@@ -30,15 +31,12 @@ function redraw(work) {
   U.focus = null
   if (to) document.querySelector(to)?.focus({ preventScroll: true })
 }
-const PLACES = ['data-id', 'data-key', 'data-aisle', 'data-row', 'data-dish']
 /** How to find an element again once the screen is drawn anew. */
 function spot(el) {
   if (!el || el === document.body) return null
   if (el.id) return '#' + CSS.escape(el.id)
-  const row = el.closest(PLACES.map((a) => `[${a}]`).join()), home = el.closest('[id]')
-  if (!row || !home) return null
-  const a = PLACES.find((x) => row.hasAttribute(x))
-  return `#${home.id} [${a}="${CSS.escape(row.getAttribute(a))}"] .${el.classList[0]}`
+  const row = el.closest('[data-id]'), home = el.closest('[id]')
+  return row && home ? `#${home.id} [data-id="${CSS.escape(row.dataset.id)}"] .${el.classList[0]}` : null
 }
 /** Where to go when this row leaves the list. */
 function neighbor(row, cls) {
@@ -52,13 +50,25 @@ async function load() {
   const mine = ++turn, mark = D.mark
   let s
   try { s = await call('state') } catch (e) { return S ? sayError(e) : failed(e) }
-  if (mine !== turn || ordering) return
+  // A redraw would cut off a character that is still being put together.
+  await TYPED.composing
+  if (mine === turn && !ordering) takeState(s, mark)
+}
+/** For `start`: a tool changed something. */
+async function reread() {
+  const mine = ++turn, mark = D.mark
+  const s = await call('state')
+  // A text that is saved is nobody's typing any more: the draft of the server may take its place.
+  if (TYPED.field === box && isSavedText()) TYPED.field = null
+  return () => { if (mine === turn && !ordering) takeState(s, mark) }
+}
+function takeState(s, mark) {
   const begin = !S
   S = s
   takeDraft(s.draft ?? { text: '', preview: null }, mark)
   draw()
   if (!begin) return
-  byId('app').hidden = false
+  byId('app').hidden = byId('composer').hidden = false
   grow()
   drawCheck()
   if (isFirst()) box.focus()
@@ -66,7 +76,7 @@ async function load() {
 function failed(e) {
   byId('app').hidden = false
   byId('composer').hidden = true
-  put('list', h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => { byId('composer').hidden = false; put('list'); load() }, '', { id: 'retry' })))
+  put('list', h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => { put('list'); load() }, '', { id: 'retry' })))
 }
 /** One change, then what is saved is read again. */
 async function run(work) {
@@ -124,7 +134,7 @@ async function peek() {
   peeking = true
   try {
     const now = await call('rev')
-    if (now.rev !== S.rev || now.today !== S.today) await load()
+    if (now.rev !== S.rev || now.today !== S.today) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
@@ -136,34 +146,6 @@ function flush() {
 document.addEventListener('visibilitychange', () => document.hidden ? flush() : peek())
 addEventListener('pagehide', flush)
 
-// ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    shutPanel()
-    drawComposer()
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; U.active ? peek() : flush() }
-})
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing) return
   if (M) shutMenu(true)
@@ -175,4 +157,14 @@ addEventListener('click', (e) => {
   if (at && e.detail && document.activeElement !== at) at.focus({ preventScroll: true })
 }, true)
 makeComposer()
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    shutPanel()
+    drawComposer()
+    load()
+  },
+  reload: reread,
+  active(m) { U.active = m.active !== false; U.active ? peek() : flush() },
+  tick: peek,
+})

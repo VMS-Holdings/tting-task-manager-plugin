@@ -221,7 +221,7 @@ async function saveForm() {
     } catch (e) {
       f.pending = true
       sayError(e)
-      if (isGone(e)) { f.dirty = f.pending = false; await refresh() }
+      if (isGone(e)) { f.dirty = f.pending = false; await load() }
       return false
     } finally { if (button.isConnected) button.disabled = false }
   })()
@@ -250,6 +250,27 @@ function showSaved() {
   F.savedTimer = setTimeout(() => { if (b.isConnected) { b.classList.remove('done'); b.replaceChildren(t('ui.save')) } }, 1500)
 }
 
+/**
+ * What somebody else changed since `was` goes into `mine`, field by field. `clear` is false when both changed the same field to
+ * something else: that one stays as it is in `mine`.
+ */
+function merge(was, mine, now) {
+  const body = spare(mine)
+  let clear = true
+  const each = (a, b, c, out) => {
+    for (const k of new Set([...Object.keys(b), ...Object.keys(c)])) {
+      const [x, y, z] = [a?.[k] ?? '', b[k] ?? '', c[k] ?? '']
+      if (['f', 'contact'].includes(k)) each(x, y, z, out[k])
+      else if (alike(x, z) || alike(y, z)) continue
+      else if (alike(x, y)) out[k] = spare(z)
+      else clear = false
+    }
+  }
+  each(was, mine, now, body)
+  return { body, clear }
+}
+const sayClash = () => say(t('ui.clash.head'), { ms: 6000 })
+
 /** The resume was read again. Only what nobody is writing in changes. */
 function updateForm() {
   if (!F) return
@@ -258,13 +279,21 @@ function updateForm() {
   } else {
     const now = bodyOf(F.part)
     const rev = revOf(F.part)
-    if (alike(now, F.was)) { if (!F.fromDraft) F.rev = rev } else if (!F.dirty) { F.was = now; F.rev = rev; refill(now) }
+    if (alike(now, F.was)) { if (!F.fromDraft) F.rev = rev } else if (!F.dirty) { F.was = now; F.rev = rev; refill(now) } else if (F.told !== rev) followForm(now, rev)
     if (!F.dirty && F.id != null) F.lint = O.lint[F.id] ?? null
   }
   drawSide()
   drawHead()
   laterSheets(0)
   F.onopen?.()
+}
+
+/** While there are words not saved. What both changed is settled when the person saves. */
+function followForm(now, rev) {
+  F.told = rev
+  const { body, clear } = merge(F.was, F.body, now)
+  if (clear) { F.was = now; if (!F.fromDraft) F.rev = rev } else sayClash()
+  if (alike(body, F.body)) { if (clear) wrote() } else { refill(body); wrote() }
 }
 
 // ---------- choosing an entry ----------
@@ -344,7 +373,7 @@ function itemRow(e, i) {
   const words = called(kind, on ? F.body.f : O.drafts[`${kind}/${e?.id ?? 'new'}`]?.body?.f ?? e?.f ?? { text: '' })
   const order = 10 + i * 10
   const name = words.front || numbered(kind, i + 1)
-  return h('div', { class: `item${on ? ' on' : ''}${e?.hidden ? ' off' : ''}`, 'data-entry': e?.id ?? 'new', 'data-n': i, style: `--at:${order}` },
+  return h('div', { class: `item${on ? ' on' : ''}${e?.hidden ? ' off' : ''}`, 'data-entry': e?.id ?? 'new', 'data-id': e?.id ?? 'new', 'data-n': i, style: `--at:${order}` },
     e && h('button', { class: 'grip', type: 'button', 'data-do': 'grip', 'aria-label': t('ui.move', { name }), title: t('ui.move_tip'), onpointerdown: (ev) => dragEntry(ev, e), onkeydown: (ev) => moveByKey(ev, e) }, svg('grip', 14)),
     h('button', { class: 'pick', type: 'button', 'data-do': 'pick', 'aria-current': on ? 'true' : null, onclick: () => pickEntry(e?.id ?? null) }, rowWords(kind, words, name, e?.hidden, !on && !!O.drafts[`${kind}/${e?.id ?? 'new'}`])),
     e && icoBtn('dots', t('ui.more', { name }), (ev) => entryMenu(ev.currentTarget, e), { 'data-do': 'more', 'aria-haspopup': 'menu' }))

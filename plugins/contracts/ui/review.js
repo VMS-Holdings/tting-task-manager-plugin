@@ -37,7 +37,7 @@ function rvPaperBox(title, { file, more, send, ok, name = '', nameLabel = t('rev
     return [seg, how === 'file' ? zone : box, field(nameLabel, input), more?.(), h('p', { class: 'tiny' }, t('common.ai_goes')), bad && h('p', { class: 'bad', role: 'alert' }, bad), h('div', { class: 'row end' }, btn(t('common.cancel'), () => close()), go)]
   }
   let shut
-  const redraw = () => put(w.box.querySelector('.in'), paint(shut))
+  const redraw = () => putIn(w.box.querySelector('.in'), paint(shut))
   const w = dialog(title, (close) => { shut = close; return paint(close) }, { width: 540 })
   return w
 }
@@ -56,24 +56,24 @@ SCREENS.reviews = {
     if (!rows.length) return [head, h('div', { class: 'body' }, empty(t('review.none'), t('review.none_text'), btn(t('review.none_up'), () => rvNew(), 'main', { icon: 'in' })))]
     const line = (r) => {
       const more = icoBtn('more', t('common.more'), () => menu(more, [
-        { icon: 'pen', text: t('review.rename'), run: async () => { if (await rvRename(r)) refresh() } },
-        { icon: 'trash', text: t('common.delete'), danger: true, run: async () => { if (await rvDelete(r)) refresh() } }], { right: true }), 's')
-      return h('tr', {},
+        { icon: 'pen', text: t('review.rename'), run: async () => { if (await rvRename(r)) reread() } },
+        { icon: 'trash', text: t('common.delete'), danger: true, run: async () => { if (await rvDelete(r)) reread() } }], { right: true }), 's')
+      return h('tr', { 'data-id': r.id },
         h('td', { class: 'stick' }, h('div', { class: 'name' }, h('button', { type: 'button', 'data-review': r.id, onclick: () => go('review', { id: r.id }) }, clip(r.name)), r.sample && pill(t('common.sample'))), h('p', { class: 'tiny rvsub' }, [t('review.status_' + r.status), t('review.version', { n: r.version }), r.left > 0 && `${t('review.col_left')} ${t('review.left', { n: r.left })}`].filter(Boolean).join(' · '))),
-        h('td', {}, rvStatusPill(r, () => refresh())),
+        h('td', {}, rvStatusPill(r, () => reread())),
         h('td', { class: 'num' }, r.left > 0 ? t('review.left', { n: r.left }) : h('span', { class: 'none' }, t('review.left_none'))),
         h('td', { class: 'sidec' }, r.side ? clip(r.side) : h('span', { class: 'none' }, t('review.side_none'))), h('td', { class: 'num' }, r.version), h('td', { title: when(r.changed) }, iso(new Date(r.changed))), h('td', { class: 'end' }, more))
     }
     return [head,
-      h('div', { class: 'tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': t('review.status') }, ['all', ...Object.keys(RV_STATUS)].map((s) => h('button', { type: 'button', 'aria-pressed': String(rvFilter === s), id: 'rv-' + s, onclick: () => { rvFilter = s; refresh() } }, s === 'all' ? t('common.all') : t('review.status_' + s), ' ', h('span', { class: 'num tiny' }, comma(s === 'all' ? rows.length : rows.filter((r) => r.status === s).length))))), h('span', { class: 'gap' }), btn(t('review.new'), () => rvNew(), 's', { icon: 'plus', id: 'review-new' })),
-      h('div', { class: 'body' }, shown.length ? h('div', { class: 'gridbox' }, h('table', { class: 'grid rvgrid' }, h('thead', {}, h('tr', {}, [t('common.name'), t('review.status'), t('review.col_left'), t('review.side'), t('review.col_version'), t('review.col_changed'), ''].map((x, i) => h('th', { class: ['stick', '', '', 'sidec'][i] || null }, x)))), h('tbody', {}, shown.map(line)))) : empty(t('review.none_here'), '', btn(t('review.show_all'), () => { rvFilter = 'all'; refresh() })))]
+      h('div', { class: 'tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': t('review.status') }, ['all', ...Object.keys(RV_STATUS)].map((s) => h('button', { type: 'button', 'aria-pressed': String(rvFilter === s), id: 'rv-' + s, onclick: () => { rvFilter = s; reread() } }, s === 'all' ? t('common.all') : t('review.status_' + s), ' ', h('span', { class: 'num tiny' }, comma(s === 'all' ? rows.length : rows.filter((r) => r.status === s).length))))), h('span', { class: 'gap' }), btn(t('review.new'), () => rvNew(), 's', { icon: 'plus', id: 'review-new' })),
+      h('div', { class: 'body' }, shown.length ? h('div', { class: 'gridbox' }, h('table', { class: 'grid rvgrid' }, h('thead', {}, h('tr', {}, [t('common.name'), t('review.status'), t('review.col_left'), t('review.side'), t('review.col_version'), t('review.col_changed'), ''].map((x, i) => h('th', { class: ['stick', '', '', 'sidec'][i] || null }, x)))), h('tbody', {}, shown.map(line)))) : empty(t('review.none_here'), '', btn(t('review.show_all'), () => { rvFilter = 'all'; reread() })))]
   },
 }
 
 // ---------- one review ----------
 /** What the open review shows that is not in the data. */
 let RV = null
-const rvStart = (r) => ({ r, id: r.id, card: r.step === 'judge' ? 'list' : 'auto', issue: null, fold: false, word: null, choice: {}, busy: false, turns: [], live: [], ed: null, timer: 0, saving: null, waiting: false, hand: false, lost: null, pick: null, tab: 'talk', job: 0, step: 0, fail: '', saved: null, form: null, add: null })
+const rvStart = (r) => ({ r, id: r.id, card: r.step === 'judge' ? 'list' : 'auto', issue: null, fold: false, word: null, choice: {}, busy: false, turns: [], live: [], ed: null, timer: 0, saving: null, waiting: false, hand: false, lost: null, pick: null, tab: 'talk', job: 0, step: 0, fail: '', saved: null, form: null, add: null, noting: new Set() })
 const rvIssues = () => RV.r.issues
 const rvIssue = () => rvIssues().find((i) => i.id === RV.issue)
 const rvOpen = () => rvIssues().filter((i) => i.state === 'open')
@@ -112,19 +112,16 @@ SCREENS.review = {
   },
   leave: async () => { if (!(await rvFlush())) return false; clearTimeout(RV?.timer); RV = null; return true },
   quiet: () => { rvSoft(); return true },
+  save: () => rvFlush(),
 }
 
 /** Something else changed the data: take it in without touching what the person is doing. */
-let rvSofting = false
 async function rvSoft() {
   const me = RV
-  if (rvSofting || !me || me.busy || me.waiting || me.saving) return
-  rvSofting = true
+  if (!me) return
   try {
-    S = await call('state')
-    const r = await call('reviews.get', { id: me.id })
-    if (rvHere(me) && !me.waiting && !me.busy) rvTakeIn(r)
-  } catch (e) { if (rvHere(me) && /gone/.test(e.message)) { me.waiting = false; sayError(e); back('reviews') } } finally { rvSofting = false }
+    await takeIn(async () => { const r = await call('reviews.get', { id: me.id }); return () => rvTakeIn(r) }, () => !rvHere(me) || me.busy || me.waiting || !!me.saving || me.noting.size > 0)
+  } catch (e) { if (rvHere(me) && /gone/.test(e.message)) { me.waiting = false; sayError(e); back('reviews') } }
 }
 /** Puts a Review that came back on the screen. */
 function rvTakeIn(r, anew = false) {
@@ -193,7 +190,7 @@ const rvWords = (doc) => doc.b.map((b) => (b.rows ? b.rows.map((r) => r.map((c) 
 function rvSavedText(bad = false) {
   const el = byId('rv-saved')
   if (!el) return
-  put(el, bad ? [t('review.not_saved'), ' ', link(t('common.again'), () => rvFlush())] : RV.waiting || RV.saving ? t('review.saving') : RV.r.dirty ? [h('i', { class: 'odot', title: t('review.not_version') }), h('span', { class: 'lbl' }, t('review.not_version'))] : t('review.saved'))
+  putIn(el, bad ? [t('review.not_saved'), ' ', link(t('common.again'), () => rvFlush())] : RV.waiting || RV.saving ? t('review.saving') : RV.r.dirty ? [h('i', { class: 'odot', title: t('review.not_version') }), h('span', { class: 'lbl' }, t('review.not_version'))] : t('review.saved'))
   el.title = !bad && RV.r.dirty ? t('review.not_version_text') : ''
 }
 
@@ -243,7 +240,7 @@ function rvPanel(scroll = true) {
   const hint = t(wording ? 'review.say_word' : 'review.say_ask')
   const text = h('textarea', { rows: 1, id: 'ask-review', maxlength: 2000, 'aria-label': hint, placeholder: hint, value: written, oninput: (e) => { rvGrow(e.target); send.disabled = !e.target.value.trim() }, onkeydown: (e) => { if (entered(e) && !e.shiftKey) { e.preventDefault(); rvSend() } if (e.key === 'Escape' && wording) { e.stopPropagation(); RV.word = null; rvPanel() } } })
   const send = icoBtn('up', t('review.send'), rvSend, 's', { id: 'ask-review-send', disabled: !written.trim() || RV.asking })
-  put(box, h('div', { class: 'steps', role: 'progressbar', 'aria-label': t('review.progress'), 'aria-valuenow': Math.round(wide), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${RV.wide ?? wide}%` })),
+  putIn(box, h('div', { class: 'steps', role: 'progressbar', 'aria-label': t('review.progress'), 'aria-valuenow': Math.round(wide), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: `width:${RV.wide ?? wide}%` })),
     h('div', { class: 'talk', tabindex: 0, 'aria-label': t('review.talk') }, rvTalk()), card, h('div', { class: 'say' }, h('div', { class: 'saybox' + (wording ? ' on' : '') }, text, send)), h('p', { class: 'foot' }, t('common.ai_note')))
   RV.wide = wide
   requestAnimationFrame(() => { const i = box.querySelector('.steps i'); if (i) i.style.width = wide + '%' })
@@ -354,7 +351,7 @@ function rvListCard() {
   const add = btn(t('review.add'), () => rvAdd(), 'quiet left', { icon: 'plus', id: 'issue-add' })
   if (!all.length) return { title: t(RV.hand ? 'review.hand_title' : 'review.none_title'), body: h('p', { class: 'sub' }, t('review.hand_text')), foot: [add, btn(t('review.save_version'), () => rvForm(), RV.hand ? '' : 'main', { id: 'rv-save' })] }
   return { title: t(open.length ? 'review.list_title' : 'review.list_done'), n: `${comma(all.length - open.length)}/${comma(all.length)}`,
-    body: all.map((i) => h('button', { type: 'button', class: 'issue' + (i.state === 'open' ? '' : ' past'), 'data-issue': i.id, onclick: () => rvShow(i.id) }, i.state !== 'open' && h('span', { class: 'ico', role: 'img', 'aria-label': t('review.state_' + i.state) }, svg(i.state === 'done' ? 'tick' : 'minus', 14)), pill(t('common.risk.' + i.risk), i.risk), h('span', {}, i.title))),
+    body: all.map((i) => h('button', { type: 'button', class: 'issue' + (i.state === 'open' ? '' : ' past'), 'data-issue': i.id, 'data-id': i.id, onclick: () => rvShow(i.id) }, i.state !== 'open' && h('span', { class: 'ico', role: 'img', 'aria-label': t('review.state_' + i.state) }, svg(i.state === 'done' ? 'tick' : 'minus', 14)), pill(t('common.risk.' + i.risk), i.risk), h('span', {}, i.title))),
     foot: [add, open.length ? btn(t('review.in_order'), () => rvShow(open[0].id), 'main', { id: 'in-order' }) : btn(t('review.go_on'), () => { RV.card = 'auto'; rvPaint() }, 'main', { id: 'rv-on' })] }
 }
 
@@ -402,10 +399,26 @@ function rvIssueCard(i) {
       : [btn(t('review.word'), () => rvWordStart(i), 'quiet left', { id: 'issue-word', 'aria-pressed': String(!!RV.word), disabled: RV.busy }), btn(t('review.skip_item'), () => rvSkip(i), '', { id: 'issue-skip', disabled: RV.busy }),
         lost ? btn(t('review.put_here'), () => rvConfirm(i, true), 'main', { id: 'issue-here', disabled: RV.busy }) : btn(t('review.ok_item'), () => rvConfirm(i), 'main', { id: 'issue-ok', disabled: !can || RV.busy, title: !can ? t(pick ? 'review.pick_first' : 'review.no_word') : null })] }
 }
+/** Saves by itself. Until that is done the box is in `noting`, so that nothing is drawn over it. */
 function rvNoteBox(i, key) {
-  let timer
-  const save = async () => { clearTimeout(timer); if (i[key] === box.value && !timer) return; timer = 0; i[key] = box.value; await act(() => call('issues.note', { id: i.id, reason: i.reason, comment: i.comment })) }
-  const box = h('textarea', { rows: 2, maxlength: 1000, id: 'note-' + key, value: i[key], oninput: () => { i[key] = box.value; clearTimeout(timer); timer = setTimeout(save, 800) }, onblur: () => { if (timer) save() } })
+  const { noting } = RV
+  let timer = 0, was = i[key]
+  const send = async () => {
+    const text = box.value, out = await call('issues.note', { id: i.id, [key]: text, was })
+    if (!out.conflict) { was = text; return true }
+    const mine = await clash(out.conflict.now, text)
+    was = out.conflict.now
+    if (mine) return send()
+    i[key] = box.value = was
+    return true
+  }
+  const save = async () => {
+    if (!timer) return
+    clearTimeout(timer)
+    timer = 0
+    if (await act(send) && !timer) noting.delete(box)
+  }
+  const box = h('textarea', { rows: 2, maxlength: 1000, id: 'note-' + key, value: i[key], oninput: () => { i[key] = box.value; noting.add(box); clearTimeout(timer); timer = setTimeout(save, 800) }, onblur: save })
   return box
 }
 async function rvConfirm(i, here = false) {
@@ -497,10 +510,10 @@ function rvFloat(p) {
   RV.pick = p
   const box = byId('rv-float'), desk = byId('rv-desk')
   if (!box) return
-  if (!p) return put(box)
+  if (!p) return putIn(box)
   const s = getSelection(), r = s.rangeCount && s.getRangeAt(0).getBoundingClientRect(), d = desk.getBoundingClientRect()
   if (!r || !r.height || !RV.ed.sheet.contains(s.anchorNode)) return
-  if (!box.firstChild) put(box, btn(t('review.to_item'), () => rvAdd(RV.pick), 'main s', { icon: 'plus', id: 'to-item', onmousedown: (e) => e.preventDefault() }))
+  if (!box.firstChild) putIn(box, btn(t('review.to_item'), () => rvAdd(RV.pick), 'main s', { icon: 'plus', id: 'to-item', onmousedown: (e) => e.preventDefault() }))
   const b = box.firstChild.getBoundingClientRect(), over = r.top - d.top > b.height + 14
   box.style.left = Math.max(8, Math.min(r.left - d.left, d.width - b.width - 16)) + desk.scrollLeft + 'px'
   box.style.top = (over ? r.top - b.height - 8 : r.bottom + 8) - d.top + desk.scrollTop + 'px'

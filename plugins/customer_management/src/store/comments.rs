@@ -1,5 +1,7 @@
 //! What is said about an activity.
 use super::{Res, Work, act_change, bad, check, id_of, int, stop};
+use super::text::first_line;
+use plugin_kit::db;
 use plugin_kit::rpc::s;
 use plugin_kit::serde_json::{Value, json};
 
@@ -14,6 +16,13 @@ pub fn save(w: &Work, a: &Value) -> Res<Value> {
         return bad("body", e);
     }
     if let Some(id) = int(&a["id"]) {
+        let now: Option<String> = db::one(w.c, "SELECT body FROM comments WHERE id = ?1", [id], |r| r.get(0))?;
+        if let (Some(was), Some(now)) = (a["was"].as_str(), &now)
+            && was != now
+            && body != *now
+        {
+            return stop(json!({ "clash": { "field": "body", "now": now, "now_text": first_line(now, 80) } }));
+        }
         return match w.c.execute("UPDATE comments SET body = ?2, edited_at = ?3 WHERE id = ?1", (id, body, w.cx.now))? {
             0 => stop(json!({ "gone": "purged" })),
             _ => Ok(json!({ "id": id })),

@@ -120,3 +120,21 @@ pub fn deadlines(items: &[Item], from: NaiveDate, to: NaiveDate, now: NaiveDateT
     of.sort_by(|a, b| (a.start, due_time(a).unwrap_or(DAY), &a.title, &a.key).cmp(&(b.start, due_time(b).unwrap_or(DAY), &b.title, &b.key)));
     of
 }
+
+/// When it is over, as a day and minutes of it. What is due at a time is over a minute after it.
+pub fn over(i: &Item) -> (NaiveDate, i64) {
+    match (i.time, i.at) {
+        (Some((_, end)), _) => (i.end, end),
+        (None, Some(at)) => (i.start, at + 1),
+        (None, None) => (day::plus(i.last(), 1), 0),
+    }
+}
+
+/// What comes next, by the day it is next on. Within a day what has a time comes first, by the clock.
+pub fn ahead(items: &[Item], now: NaiveDateTime) -> Vec<(NaiveDate, &Item)> {
+    let today = now.date();
+    let time = |i: &Item| due_time(i).map_or(DAY, |t| if i.start < today { 0 } else { t });
+    let mut of: Vec<(NaiveDate, &Item)> = items.iter().filter(|i| over(i) > (today, day::minutes(now))).map(|i| (i.start.max(today), i)).collect();
+    of.sort_by(|(x, a), (y, b)| (x, time(a)).cmp(&(y, time(b))).then_with(|| a.order(b, *x)));
+    of
+}

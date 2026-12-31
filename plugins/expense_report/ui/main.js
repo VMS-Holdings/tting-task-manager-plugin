@@ -21,7 +21,7 @@ function draw() {
   const at = view.contains(document.activeElement) ? document.activeElement : null
   const focus = at?.id
   const range = at && 'selectionStart' in at ? [at.selectionStart, at.selectionEnd] : null
-  view.replaceChildren()
+  replaceIn(view)
   SCREENS[U.tab]?.draw(view)
   for (const [name, top, left] of tops) { const e = view.querySelector(`[data-scroll="${name}"]`); if (e) { e.scrollTop = top; e.scrollLeft = left } }
   const again = focus && byId(focus)
@@ -53,6 +53,9 @@ async function openPlace(at) {
   const same = under === tabAt() && to === U.sheet?.to
   if (!(await closeWindows(same))) return
   if (same) return U.sheet.go(step)
+  // A widget can open a report this window has not read yet.
+  const report = Number(/^reports\/(\d+)$/.exec(under)?.[1])
+  if (report && !reportOf(report)) await load()
   if (under !== tabAt()) openTab(under)
   if (['cards', 'expenses'].includes(to)) openTable({ to })
 }
@@ -65,6 +68,14 @@ onPlace((at) => { if (S) leadTo(at); else U.at = at })
 
 // ---------- the state ----------
 let turn = 0
+/** Draws what was read, unless it was read again meanwhile: then what comes next draws. */
+function show(s, mine) {
+  if (mine !== turn) return
+  S = s
+  byId('app').hidden = false
+  draw()
+  for (const w of [...windows]) w.saved?.()
+}
 async function load() {
   const mine = ++turn
   let s
@@ -73,12 +84,8 @@ async function load() {
     byId('app').hidden = false
     return put('view', h('div', { class: 'blank' }, h('h2', {}, errorText(e)), btn(t('error.retry'), load)))
   }
-  if (mine !== turn) return
-  S = s
-  byId('app').hidden = false
-  if (U.at) { const { at } = U; U.at = null; await leadTo(at) }
-  draw()
-  for (const w of [...windows]) w.saved?.()
+  if (mine === turn && U.at) { const { at } = U; U.at = null; S = s; byId('app').hidden = false; await leadTo(at) }
+  show(s, mine)
 }
 /** One change, then what is saved is read again. Gives what the work gave, or undefined when it failed. */
 async function run(work) {
@@ -92,39 +99,11 @@ let peeking = false
 async function peek() {
   if (!S || !U.active || document.hidden || peeking) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await load() } catch (e) { console.error(e) } finally { peeking = false }
+  try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
-// ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    byId('tabs').setAttribute('aria-label', t('tab.label'))
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  if (m.kind === 'files' && S) takeFiles(m.items)
-  placeFrom(m)
-})
 /** Files dropped anywhere: receipts are read, tables are brought in. */
 function takeFiles(items) {
   const top = windows.at(-1)
@@ -136,4 +115,21 @@ function takeFiles(items) {
 }
 addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', async (e) => { e.preventDefault(); if (!S || !e.dataTransfer.files.length) return; try { takeFiles(await Promise.all([...e.dataTransfer.files].map(readFile))) } catch (x) { sayError(x) } })
-post({ kind: 'ready' })
+
+// ---------- the app ----------
+start({
+  init(m) {
+    byId('tabs').setAttribute('aria-label', t('tab.label'))
+    U.active = m.active !== false
+    placeFrom(m)
+    load()
+  },
+  async reload() {
+    const mine = ++turn
+    const s = await call('state')
+    return () => show(s, mine)
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { if (S) takeFiles(m.items) },
+})

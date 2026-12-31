@@ -184,10 +184,15 @@
     "keep_mine": "自分の内容で保存",
     "take_theirs": "変わった内容を見る"
   },
+  "widget": {
+    "list": "買うもの",
+    "others": "{n, plural, other {ほか#点}}"
+  },
   "aisles": {
     "title": "売り場",
     "hint": "いつものお店の順に並べてください",
     "name_of": "{name}の名前",
+    "renamed": "途中で名前が変わりました：{name}。Enterで入力した名前を保存し、Escで元に戻します",
     "drag": "{name}をドラッグして移動",
     "up": "{name}を上へ",
     "down": "{name}を下へ",

@@ -244,7 +244,7 @@ fn when(memo: &Memo, words: Option<String>, given: &str, base: NaiveDate, mode: 
     let Some(words) = words.filter(|w| one_line(&memo.text).contains(&one_line(w))) else { return When { day: None, check: false } };
     match dates::read(&words, base, mode, &memo.lang) {
         Day::On(d) => When { day: Some(d), check: false },
-        Day::NoDay => When { day: None, check: false },
+        Day::Unnamed => When { day: None, check: false },
         Day::Unread => When { day: day::read(given), check: true },
     }
 }

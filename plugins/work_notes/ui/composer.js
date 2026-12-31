@@ -9,8 +9,10 @@ const sizeOf = (text) => [...text].length
 /** What is being written stays when the person goes to another screen. */
 function keepDraft(ms = 500) {
   clearTimeout(keepTimer)
-  keepTimer = setTimeout(() => { if (!U.reading) call('draft.save', { text: box.value, preview: U.preview }).catch(console.error) }, ms)
+  keepTimer = setTimeout(() => { keepTimer = null; if (!U.reading) call('draft.save', { text: box.value, preview: U.preview }).catch(console.error) }, ms)
 }
+/** Leaving the screen does not wait for the pause in the typing. */
+const flushDraft = () => { if (keepTimer) keepDraft(0) }
 function growBox() { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight + 2, 440)}px` }
 function setText(text) { box.value = text; U.boxError = ''; drawComposer() }
 

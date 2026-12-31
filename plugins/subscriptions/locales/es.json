@@ -270,7 +270,12 @@
     "deleted": "Suscripción borrada",
     "leave_title": "¿Cerrar sin guardar?",
     "leave_body": "Se perderán los cambios.",
-    "leave": "Cerrar"
+    "leave": "Cerrar",
+    "clash": "Mientras tanto cambió en otro lugar: {now}. Si guardas, queda lo que has puesto aquí",
+    "gone": "Esta suscripción se borró mientras tanto.",
+    "none": "vacío",
+    "on": "sí",
+    "off": "no"
   },
   "rates": {
     "title": "Moneda y cambio",
@@ -281,7 +286,8 @@
     "clear_title": "¿Cambiar la moneda principal?",
     "clear_body": "Se borrarán los tipos de cambio que escribiste.",
     "clear": "Cambiar",
-    "saved": "Tipos de cambio guardados"
+    "saved": "Tipos de cambio guardados",
+    "moved": "La moneda principal cambió mientras tanto. Vuelve a poner los tipos de cambio."
   },
   "sample": {
     "on": "Estás viendo datos de ejemplo. Tus suscripciones también suman en los totales",
@@ -369,5 +375,10 @@
     "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "widget": {
+    "month": "Suscripciones al mes",
+    "next": "Próximos pagos",
+    "empty": "Aún no hay suscripciones. Pulsa para empezar."
   }
 }

@@ -59,7 +59,7 @@ function drawCheck(fill = false) {
     byId('put').textContent = t('check.put', { n })
     byId('put').disabled = !n || !!U.putting
   }
-  for (const el of at.querySelectorAll('[data-dish]')) showDish(el, dishOf(el.dataset.dish))
+  for (const el of at.querySelectorAll('.meal')) showDish(el, dishOf(el.dataset.id))
   for (const r of p.rows) R.get(r.id).show(r, fill)
 }
 function build(p) {
@@ -72,11 +72,11 @@ function build(p) {
     p.by === 'rules' && h('p', { class: 'warned' }, t('check.by_rules')),
     p.rows.length > 0 && heads,
     written.length > 0 && h('section', {}, h('div', { class: 'grouphead' }, h('h3', {}, t('check.written'))), written.map(row)),
-    p.dishes.map((d) => h('section', { 'data-dish': d.id }, dishHead(d), p.rows.filter((r) => r.dish === d.id && !r.home).map(row))),
+    p.dishes.map((d) => h('section', { class: 'meal', 'data-id': d.id }, dishHead(d), p.rows.filter((r) => r.dish === d.id && !r.home).map(row))),
     home.length > 0 && h('section', {}, h('div', { class: 'grouphead' }, h('h3', {}, t('check.home')), h('span', { class: 'hint' }, t('check.home_hint'))), home.map(row)),
     p.unused.length > 0 && h('section', { class: 'unused' }, folder('unused', t('check.unused', { n: p.unused.length }), !!U.unusedOpen, () => { U.unusedOpen = !U.unusedOpen; drawCheck(); byId('unused').focus() }),
       U.unusedOpen && h('ul', {}, p.unused.map((u) => h('li', {}, h('span', { class: 'what' }, u.text), link(t('check.use_line'), () => useLine(u.n), { 'aria-label': `${t('check.use_line')}: ${u.text}` }))))),
-    h('div', { class: 'bar end' }, btn(t('check.discard'), discard, 'quiet', { id: 'discard' }), btn(t('check.again'), again, '', { id: 'again' }), p.rows.length > 0 && btn('', putPreview, 'accent', { id: 'put' })))
+    h('div', { class: 'bar end' }, btn(t('check.discard'), discard, 'quiet', { id: 'discard' }), btn(t('check.again'), sortAgain, '', { id: 'again' }), p.rows.length > 0 && btn('', putPreview, 'accent', { id: 'put' })))
 }
 const folder = (id, text, open, onclick) => h('button', { class: 'folder', type: 'button', id, 'aria-expanded': String(open), onclick }, svg(open ? 'down' : 'right', 15), text)
 const show = (el, on) => { el.hidden = !on }
@@ -99,7 +99,7 @@ function makeRow(id) {
   mark.addEventListener('change', edited((r, v) => { r.mark = v }, 0))
   const guess = h('span', { class: 'guess' }, t('check.guess'))
   const about = h('p', { class: 'about' }), bad = h('p', { class: 'bad', role: 'alert' })
-  const el = h('div', { class: 'line', 'data-row': id }, on, name, h('span', { class: 'qtybox' }, qty, guess), aisle, mark, note, about, bad)
+  const el = h('div', { class: 'line', 'data-id': id }, on, name, h('span', { class: 'qtybox' }, qty, guess), aisle, mark, note, about, bad)
   el.addEventListener('focusout', () => setTimeout(() => widen(el)))
   return {
     el,
@@ -204,7 +204,7 @@ async function discard() {
     say(t('check.discarded'))
   } catch (e) { sayError(e) }
 }
-async function again() {
+async function sortAgain() {
   const p = U.preview
   if (p.rows.some((r) => r.touched) && !await confirmAsk(t('check.again_title'), t('check.again_body'), t('check.again'))) return
   if (!box.value.trim()) setText(p.text)
@@ -213,7 +213,7 @@ async function again() {
 function showWrong(id, field, key) {
   U.wrong = { id, field, key }
   drawCheck()
-  const control = byId('preview').querySelector(`[data-row="${CSS.escape(id)}"] .${field}`)
+  const control = byId('preview').querySelector(`[data-id="${CSS.escape(id)}"] .${field}`)
   control?.focus()
   control?.scrollIntoView({ block: 'center' })
 }

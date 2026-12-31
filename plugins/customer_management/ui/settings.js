@@ -38,6 +38,8 @@ function settingCurrency(priced) {
   })
   return h('div', { class: 'setting' }, settingName('settings.currency', 'settings.currency_body', 'f-currency'), node)
 }
+/** How many days were set when the person began to write another number. */
+const CLOSE_DAYS = { from: null }
 function settingClose() {
   const { how, days } = S.settings.close_rule
   const node = h('select', { id: 'f-close-rule' }, ['month_end', 'next_month_end', 'days', 'none'].map((x) => h('option', { value: x }, t(`settings.close_${x}`))))
@@ -49,8 +51,19 @@ function settingClose() {
     if (node.value === 'days' && (!/^\d+$/.test(n.value.trim()) || count > 3650)) { bad.textContent = t('settings.close_days_bad'); n.setAttribute('aria-invalid', 'true'); return }
     saveSetting({ close_rule: { how: node.value, days: node.value === 'days' ? count : days ?? 30 } })
   }
+  /** Not `change`: a field that was drawn anew under the person does not send it. */
+  const leave = () => {
+    if (!n.isConnected || CLOSE_DAYS.from == null) return
+    const from = CLOSE_DAYS.from
+    CLOSE_DAYS.from = null
+    if (n.value.trim() === String(days)) return
+    if (from === days) return save()
+    say(t('clash.title', { value: t('days', { n: days }) }), { error: true, ms: 30_000, acts: [[t('clash.mine'), save], [t('clash.theirs'), reload]] })
+  }
   node.addEventListener('change', save)
-  n.addEventListener('change', save)
+  n.addEventListener('input', () => { CLOSE_DAYS.from ??= days })
+  // Drawing the page anew takes the field away and sends `blur` too, while the field still stands there.
+  n.addEventListener('blur', () => setTimeout(leave))
   n.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); n.blur() } })
   const day = closeDefault()
   return h('div', { class: 'setting' }, h('div', { class: 'gap' }, h('label', { class: 'setting-name', for: 'f-close-rule' }, t('settings.close')), h('div', { class: 'hint' }, day ? t('settings.close_now', { day: dayText(day, { near: false }) }) : t('settings.close_empty'))),

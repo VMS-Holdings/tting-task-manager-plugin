@@ -116,8 +116,13 @@ pub fn save(x: &Cx, args: &Value) -> Rpc {
     let asked = &args["settings"];
     let old = load(x)?;
     if let Some(mut refusal) = conflict(x, "settings", asked, Some(&old), args["force"] == true, &FIELDS)? {
-        refusal["conflict"]["current"] = shown(x)?;
-        return Ok(refusal);
+        // Only what is saved now can take back what was changed meanwhile.
+        let both: Vec<Value> = refusal["conflict"]["fields"].as_array().into_iter().flatten().filter(|k| k.as_str().is_some_and(|k| !asked[k].is_null())).cloned().collect();
+        if !both.is_empty() {
+            refusal["conflict"]["fields"] = json!(both);
+            refusal["conflict"]["current"] = shown(x)?;
+            return Ok(refusal);
+        }
     }
     let mut set = old.clone();
     let mut bad = vec![];

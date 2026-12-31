@@ -49,11 +49,11 @@ function pastRow(row) {
     if (!await confirmAsk(t(title, { title: row.title }), t(body), t('act.delete'), true)) return
     if (await act(...(row.course ? ['made.delete', { course: row.course }] : ['session.delete', { ids: [row.id] }]))) say(t(row.course ? 'drawer.deleted' : 'space.deleted'))
   }
-  return h('li', {},
-    h('button', { type: 'button', onclick: open }, h('span', { class: 'kindmark' }, drawn(lineArt(row.kind === 'try' ? 'role' : row.kind, 24))), h('span', {}, h('span', { class: 'sr' }, `${t(`space.${row.kind}`)}: `), row.title)),
+  return h('li', { 'data-id': row.course ?? row.id },
+    h('button', { type: 'button', id: `past-${row.course ?? row.id}`, onclick: open }, h('span', { class: 'kindmark' }, drawn(lineArt(row.kind === 'try' ? 'role' : row.kind, 24))), h('span', {}, h('span', { class: 'sr' }, `${t(`space.${row.kind}`)}: `), row.title)),
     rowState(row),
     h('span', { class: 'small dim day' }, day(row.at)),
-    icoBtn('trash', `${t('act.delete')}: ${row.title}`, remove, { small: true }))
+    icoBtn('trash', `${t('act.delete')}: ${row.title}`, remove, { small: true, id: `past-off-${row.course ?? row.id}` }))
 }
 
 function rowState(row) {
@@ -175,7 +175,7 @@ function topicChips(d, kind, start, lucky) {
       ? h('div', { class: 'chips' }, h('span', { class: 'finding' }, dots(), t('ask.finding')))
       : h('div', { class: 'chips' },
         h('button', { type: 'button', class: 'pill lead', id: 'lucky', disabled: off, onclick: lucky }, svg('dice', 15), t('ask.lucky')),
-        (found?.topics ?? U.chips).map((topic) => h('button', { type: 'button', class: 'pill', disabled: off, onclick: () => start(topic, found?.about ?? '') }, topic)),
+        (found?.topics ?? U.chips).map((topic, i) => h('button', { type: 'button', class: 'pill', id: `topic-${i}`, disabled: off, onclick: () => start(topic, found?.about ?? '') }, topic)),
         h('button', { type: 'button', class: 'pill lead', id: 'interest-open', 'aria-expanded': String(!!U.looking), onclick: () => { U.looking = !U.looking; draw(); byId('interest')?.focus() } }, svg('search', 15), t('ask.interest'))),
     found && found.by !== 'ai' && h('p', { class: 'small dim' }, t('ask.found_ready')),
     U.looking && h('form', { class: 'interest', onsubmit: find },
@@ -303,15 +303,18 @@ function readyStage(d) {
 
 /** What the talk is about can be changed until it starts. What was typed stays when the drawer is shut. */
 function openEdit(d) {
-  const v = U.edit ??= { title: d.title, goals: d.goals.join('\n'), scene: d.scene, me: d.me, ai: d.ai, prompt: d.prompt }
+  const was = { title: d.title, goals: d.goals.join('\n'), scene: d.scene, me: d.me, ai: d.ai, prompt: d.prompt }
+  const { v, from } = U.edit ??= { v: { ...was }, from: was }
   const goals = () => v.goals.split('\n').map((g) => g.trim()).filter(Boolean)
   const args = () => ({ id: d.id, ...v, goals: goals() })
+  /** Only what the person changed, so that what the assistant changed meanwhile stays. */
+  const changed = () => ({ id: d.id, ...Object.fromEntries(Object.entries(args()).filter(([key]) => key !== 'id' && v[key] !== from[key])) })
   const fits = () => goals().length >= 1 && goals().length <= 5 && !!v.title.trim()
   const field = (key, name, max, rows = null) => h('label', { class: 'labeled' }, h('span', {}, t(`edit.${name}`)),
     h(rows ? 'textarea' : 'input', { class: 'field', id: `edit-${key}`, rows, type: rows ? null : 'text', maxlength: max, value: v[key], oninput: (e) => { v[key] = e.target.value; byId('edit-save').disabled = !fits() } }))
   const save = async () => {
     try {
-      const { started } = await call('session.edit', args())
+      const { started } = await call('session.edit', changed())
       if (started) return put('edit-note', strip(t('edit.started'), '', [btn(t('edit.as_new'), copyAsNew, 'main s', { id: 'edit-copy' })]))
       U.edit = null
       over()
@@ -417,10 +420,10 @@ const face = (who) => h('span', { class: 'face' }, svg(who === 'me' ? 'user' : '
 /** One turn of the talk. In a `record` there is nothing to send again. */
 function saying(d, m, record = false) {
   const me = m.who === 'me'
-  return h('div', { class: `said-by${me ? ' me' : ''}` }, face(m.who),
+  return h('div', { class: `said-by${me ? ' me' : ''}`, 'data-id': m.id }, face(m.who),
     h('b', {}, me ? t('play.me') : whoIs(d),
       m.failed && !record && !d.busy && [chip(t('play.unsent'), 'bad'), link(t('play.resend'), () => act('session.retry', { id: d.id }), { class: 'small', id: 'resend' })],
-      !me && icoBtn('copy', t('act.copy'), () => copyText(m.text), { small: true, class: 'copyit' })),
+      !me && icoBtn('copy', t('act.copy'), () => copyText(m.text), { small: true, class: 'copyit', id: m.id && `copy-${m.id}` })),
     h('div', { class: 'words' }, m.blocks?.length ? blocks(m.blocks) : m.text))
 }
 

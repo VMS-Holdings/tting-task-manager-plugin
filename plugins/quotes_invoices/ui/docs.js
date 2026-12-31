@@ -168,7 +168,7 @@ function docLines(d) {
     d.reminders > 0 && line(svg('bell', 15), h('span', { class: 't' }, t('detail.reminded', { n: d.reminders, date: dayShort(d.reminded_on) }))),
     d.payments.length > 0 && paymentFold(d),
     cents(d.writeoff) > 0 && line(svg('ban', 15), h('span', { class: 't' }, t('detail.writeoff_line', { n: money(d.writeoff, d.currency), date: dayShort(d.writeoff_date) }), d.writeoff_reason && h('span', { class: 'dim' }, ` ${d.writeoff_reason}`)), h('span', { class: 'gap' })),
-    d.files.length > 0 && h('div', { class: 'foldline' }, d.files.map((f) => h('button', { type: 'button', title: t('detail.file_save'), onclick: () => slowly(async () => keepFiles(await call('file.save', { id: f.id }))) }, svg('clip', 15), h('span', { class: 't cut' }, f.name), h('span', { class: 'dim small' }, sizeText(f.size)), h('span', { class: 'gap' }), svg('save', 14)))),
+    d.files.length > 0 && h('div', { class: 'foldline' }, d.files.map((f) => h('button', { type: 'button', 'data-id': `file-${f.id}`, title: t('detail.file_save'), onclick: () => slowly(async () => keepFiles(await call('file.save', { id: f.id }))) }, svg('clip', 15), h('span', { class: 't cut' }, f.name), h('span', { class: 'dim small' }, sizeText(f.size)), h('span', { class: 'gap' }), svg('save', 14)))),
   ]
 }
 const sizeText = (n) => (n < 1e6 ? `${comma(Math.max(1, Math.round(n / 1000)))} KB` : `${comma(Math.round(n / 1e5) / 10)} MB`)
@@ -183,7 +183,7 @@ function historyPanel(d, close) {
       rows.replaceChildren(...(got.rows.length ? got.rows.map(one) : [h('p', { class: 'dim' }, t('note.none'))]))
     } catch (e) { rows.replaceChildren(failed(e, read)) }
   }
-  const one = (n) => h('div', { class: 'note' + (n.key ? '' : ' mine') }, h('small', {}, when(n.at), n.ai && h('span', { class: 'tag ai' }, 'AI'), h('span', { class: 'gap' }),
+  const one = (n) => h('div', { class: 'note' + (n.key ? '' : ' mine'), 'data-id': `note-${n.id}` }, h('small', {}, when(n.at), n.ai && h('span', { class: 'tag ai' }, 'AI'), h('span', { class: 'gap' }),
     !n.key && icoBtn('x', t('note.delete'), async () => {
       if (!(await confirmAsk(t('note.delete_ask'), t('ask.delete_body'), t('do.delete'), true))) return
       await attempt(() => call('note.delete', { id: n.id }))
@@ -194,6 +194,7 @@ function historyPanel(d, close) {
     if (!area.value.trim()) return area.focus()
     if ((await attempt(() => call('note.add', { doc_id: d.id, text: area.value }))) === undefined) return
     area.value = ''
+    TYPED.field = null
     read()
     reboot()
   }
@@ -220,25 +221,28 @@ screens.list = (first, root) => {
   const show = (id) => go({ ...route, id, pay: undefined }, { replace: !!route.id })
   const close = () => go({ ...route, id: undefined, pay: undefined }, { replace: true })
 
-  async function load(again = false) {
-    const mine = ++turn
-    const pages = again && rows ? Math.max(1, Math.ceil(rows.length / PAGE)) : 1
-    if (!again) { rows = null; wrong = null; picked.clear(); draw() }
-    try {
-      const got = await Promise.all(Array.from({ length: pages }, (_, i) => call('docs.list', { ...query(), offset: i * PAGE })))
+  /** Reads as many rows as are shown and gives what draws them, unless they were asked for again meanwhile. */
+  async function readRows() {
+    const mine = ++turn, pages = rows ? Math.max(1, Math.ceil(rows.length / PAGE)) : 1
+    const got = await Promise.all(Array.from({ length: pages }, (_, i) => call('docs.list', { ...query(), offset: i * PAGE })))
+    return () => {
       if (mine !== turn) return
       rows = got.flatMap((g) => g.rows)
       ;({ total, strip } = got[0])
       wrong = null
       const ids = new Set(rows.map((r) => r.id))
       for (const id of picked) if (!ids.has(id)) picked.delete(id)
-    } catch (e) {
-      if (mine !== turn) return
-      if (again && rows) return sayError(e)
-      wrong = e
+      draw()
+      lookAfter()
     }
-    draw()
-    if (again) lookAfter()
+  }
+  async function load(again = false) {
+    if (!again) { rows = null; wrong = null; picked.clear(); draw() }
+    try { (await readRows())() } catch (e) {
+      if (rows) return sayError(e)
+      wrong = e
+      draw()
+    }
   }
   async function more() {
     if (reading || !rows || rows.length >= total || scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 900) return
@@ -314,12 +318,12 @@ screens.list = (first, root) => {
   const signs = (r) => [r.expect && h('span', { class: 'ico', title: `${t('detail.expect_line', { date: dayShort(r.expect.date) })} ${r.expect.note}` }, svg('day', 14)), r.files > 0 && h('span', { class: 'ico', title: t('list.has_files', { n: r.files }) }, svg('clip', 14))]
   const state = (r) => [stateTag(r), r.state === 'paid' && cents(r.writeoff) > 0 && h('span', { class: 'tag plain' }, t('state.part_off'))]
   const invoice = kind === 'invoice'
-  const wideRow = (r) => h('tr', { 'data-doc': r.id, class: picked.has(r.id) ? 'on' : '' }, h('td', { class: 'tick' }, tick(r)),
+  const wideRow = (r) => h('tr', { 'data-doc': r.id, 'data-id': r.id, class: picked.has(r.id) ? 'on' : '' }, h('td', { class: 'tick' }, tick(r)),
     h('td', { class: 'hide7 day' }, dayShort(r.date)), h('td', { title: r.number }, h('div', { class: 'no' }, link(h('span', { class: 'cut' }, r.number), () => {}), sampleTag(r))), h('td', { class: 'hide10' }, r.ref && h('span', { class: 'cut', title: r.ref }, r.ref)),
     h('td', { class: 'wide', title: r.contact }, h('span', { class: 'cut' }, r.contact)), h('td', {}, state(r)),
     invoice && h('td', { class: 'day' }, dayShort(r.due), signs(r)), h('td', { class: 'r' }, cell(r.total, r.currency), !invoice && signs(r)),
     invoice && h('td', { class: 'r' }, r.balance === '' ? h('span', { class: 'dim' }, '-') : cents(r.balance) ? h('b', {}, cell(r.balance, r.currency)) : h('span', { class: 'dim' }, cell(r.balance, r.currency))))
-  const laneRow = (r) => h('div', { class: 'it num' + (r.id === route.id ? ' on' : ''), 'data-doc': r.id }, tick(r),
+  const laneRow = (r) => h('div', { role: 'listitem', class: 'it num' + (r.id === route.id ? ' on' : ''), 'data-doc': r.id, 'data-id': r.id }, tick(r),
     h('button', { class: 'who', type: 'button', title: r.contact, 'aria-current': r.id === route.id ? 'true' : null }, h('span', { class: 'cut' }, r.contact)), h('b', {}, cell(r.total, r.currency)),
     h('p', { class: 'pair' }, h('span', { class: 'cut' }, r.number), h('span', {}, dayShort(r.date))), h('div', { class: 'last' }, state(r), signs(r)))
   const onRow = (e) => {
@@ -351,38 +355,45 @@ screens.list = (first, root) => {
           head('date', 'hide7'), head('number'), head('ref', 'hide10'), head('contact', 'wide'), head('state'), invoice && head('due'), head('total'), invoice && head('balance'))), holder))
       root.replaceChildren(scroller)
     } else {
-      holder = h('div', { onclick: onRow }, inside ?? rows.map(laneRow))
+      holder = h('div', { role: 'list', onclick: onRow }, inside ?? rows.map(laneRow))
       scroller = h('div', { class: 'rows', onscroll: more }, holder)
       root.replaceChildren(h('div', { class: 'split' }, h('div', { class: 'lane' }, headSlot, scroller), det))
     }
     drawHead()
-    if (was !== mode) lookAfter()
+    if (was !== mode && rows) lookAfter()
     if (was === mode) scroller.scrollTop = kept
     else if (mode === 'lane') reveal()
   }
   const lookAfter = () => { if (invoice && mode === 'wide' && !filtered()) drawCare(care, true) }
   const reveal = () => holder.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
 
-  async function drawDoc(again = false) {
+  /** Reads the document and gives what draws it, unless another one was asked for meanwhile. */
+  async function readDoc(again = false) {
     const mine = ++docTurn, id = route.id
     const slow = setTimeout(() => { if (!again) det.replaceChildren(grayLines(8)) }, 250)
-    let got, paper
-    try { [got, paper] = await Promise.all([call('doc.get', { id }), call('doc.paper', { id })]) } catch (e) {
-      clearTimeout(slow)
-      if (mine !== docTurn) return
-      doc = panel = null
-      const gone = String(e?.message).includes('error.gone')
-      return det.replaceChildren(h('div', { class: 'fail' }, h('p', {}, errorText(e)), btn(t(gone ? 'nav.back' : 'act.retry'), gone ? close : () => drawDoc(), 'pri')))
-    }
-    clearTimeout(slow)
-    if (mine !== docTurn) return
-    if (got.kind !== kind) return go({ at: 'list', kind: got.kind, id }, { replace: true })
+    try {
+      const [got, paper] = await Promise.all([call('doc.get', { id }), call('doc.paper', { id })])
+      const money = route.pay && paying?.id === id ? await call('payment.new', { doc_id: id }) : null
+      return () => { if (mine === docTurn) paintDoc(got, paper, money, again) }
+    } catch (e) { return () => { if (mine === docTurn) failDoc(e) } } finally { clearTimeout(slow) }
+  }
+  const drawDoc = async () => (await readDoc())()
+  function failDoc(e) {
+    const gone = String(e?.message).includes('error.gone')
+    if (doc?.id === route.id && !gone) return sayError(e)
+    // A payment that was being written has nowhere to go any more.
+    if (gone) leaveGuard = null
+    doc = panel = paying = null
+    det.replaceChildren(h('div', { class: 'fail' }, h('p', {}, errorText(e)), btn(t(gone ? 'nav.back' : 'act.retry'), gone ? close : drawDoc, 'pri')))
+  }
+  function paintDoc(got, paper, money, again) {
+    if (got.kind !== kind) return go({ at: 'list', kind: got.kind, id: got.id }, { replace: true })
     const kept = again ? det.querySelector('.scroll')?.scrollTop ?? 0 : 0
     doc = got
     if (route.pay) {
-      if (paying === id) return
-      paying = id
-      return payPane(det, doc, () => go({ ...route, pay: undefined }, { replace: true }))
+      if (money && paying?.id === got.id) return paying.pane?.update(money)
+      const mine = paying = { id: got.id, pane: null }
+      return payPane(det, doc, () => go({ ...route, pay: undefined }, { replace: true })).then((pane) => { mine.pane = pane })
     }
     const had = panel, at = document.activeElement
     panel = null
@@ -416,7 +427,10 @@ screens.list = (first, root) => {
     if (next.id && (before.id !== next.id || before.pay !== next.pay)) drawDoc()
     return true
   }
-  root.refresh = () => Promise.all([load(true), route.id && drawDoc(true)])
+  root.refresh = async () => {
+    const draws = await Promise.all([readRows(), route.id && readDoc(true)])
+    return () => { for (const show of draws) if (show) show() }
+  }
   root.all = () => rows?.length && pickAll()
   root.esc = () => {
     if (panel) togglePanel()

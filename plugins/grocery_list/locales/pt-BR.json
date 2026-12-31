@@ -184,10 +184,15 @@
     "keep_mine": "Salvar o meu",
     "take_theirs": "Ver o que mudou"
   },
+  "widget": {
+    "list": "A comprar",
+    "others": "{n, plural, one {mais #} many {mais #} other {mais #}}"
+  },
   "aisles": {
     "title": "Seções",
     "hint": "Deixe na ordem do mercado que você frequenta",
     "name_of": "Nome da seção {name}",
+    "renamed": "O nome mudou nesse meio-tempo: {name}. Enter salva o seu, Esc fica com o novo",
     "drag": "Arrastar {name}",
     "up": "Subir {name}",
     "down": "Descer {name}",

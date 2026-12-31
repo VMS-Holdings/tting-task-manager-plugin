@@ -4,7 +4,16 @@
   "menu": "Job applications",
   "settings": {
     "model": "AI model",
-    "model_desc": "Used to read postings and write drafts. Auto uses the model the app picks."
+    "model_desc": "Used to read postings and write drafts. Auto uses the model the app picks.",
+    "widget_company": "Company names on the widgets",
+    "widget_company_desc": "Off, a widget shows only what is due and when, as others may see your desktop."
+  },
+  "widget": {
+    "todo": "Application to-dos",
+    "stages": "Applications by stage",
+    "going": "In progress",
+    "date": "Date",
+    "empty": "Applications will show here once you add one"
   },
   "stage": {
     "writing": "Drafting",
@@ -484,6 +493,7 @@
     "delete_events": "Delete dates",
     "delete_experiences": "Delete experiences",
     "purge_cards": "Permanently delete applications",
+    "drop_draft": "Throw away the draft",
     "clear_sample": "Remove sample",
     "count": "Count",
     "company": "Company",

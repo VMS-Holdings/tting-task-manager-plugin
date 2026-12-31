@@ -2,7 +2,7 @@
 const P = { picking: null, naming: null, adding: false, stage: '', tpl: { find: '', whom: '', cat: '', channel: '' }, feeds: null, items: [], more: false, at: {}, busy: false, asked: 0, rev: 0, kept: new Set(), url: '' }
 const CAT_COLORS = { intro: 'violet', know: 'teal', happened: 'yellow', ask: 'blue', news: 'pink', behind: 'orange', roundup: 'green', season: 'red', mine: 'gray' }
 const planRoot = () => document.querySelector('[data-plan]')
-const again = () => { const root = planRoot(); if (root) { drawPlan(root); fitRows() } }
+const drawPlanAgain = () => { const root = planRoot(); if (root) { drawPlan(root); fitRows() } }
 const ideaOf = (id) => S.ideas.find((x) => x.id === id)
 const stageName = (id) => S.stages.find((x) => x.id === id)?.name ?? t('plan.none')
 const inStage = (id) => S.ideas.filter((x) => (x.stage_id ?? null) === (id ?? null))
@@ -15,13 +15,13 @@ function drawPlan(root) {
   keepCursor(() => {
     fill(root,
       h('div', { class: 'head' }, menuButton(), h('h1', {}, t('plan.title'))),
-      h('div', { class: 'tabs', role: 'tablist' }, ['ideas', 'templates', 'feeds'].map((x) => h('button', { type: 'button', role: 'tab', id: `tab-${x}`, 'data-tab': x, 'aria-selected': String(x === tab), onclick: () => { P.picking = null; U.plan_tab = x; draw() } }, t(`plan.${x}`)))),
+      h('div', { class: 'tabs', role: 'tablist' }, ['ideas', 'templates', 'feeds'].map((x) => h('button', { type: 'button', role: 'tab', id: `tab-${x}`, 'data-id': `tab-${x}`, 'data-tab': x, 'aria-selected': String(x === tab), onclick: () => { P.picking = null; U.plan_tab = x; draw() } }, t(`plan.${x}`)))),
       tab === 'ideas' ? ideasTab() : tab === 'templates' ? templatesTab() : feedsTab())
     for (const x of root.querySelectorAll('[data-scroll]')) if (at.has(x.dataset.scroll)) [x.scrollLeft, x.scrollTop] = at.get(x.dataset.scroll)
   })
   markHere()
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.picking && !pops.length && !dialogs.length) { P.picking = null; again() } })
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.picking && !pops.length && !dialogs.length) { P.picking = null; drawPlanAgain() } })
 
 // ---------- ideas ----------
 /** Tag 0 stands for no tag, stage 0 for no stage. */
@@ -47,7 +47,7 @@ function ideasTab() {
   const tools = h('div', { class: 'tools', 'data-fit': true },
     btn(t('plan.make'), () => openMaker('make'), 'ai', { icon: 'wand', id: 'make-ideas' }),
     btn(t('plan.split'), () => openMaker('split'), 'quiet s1', { icon: 'split', id: 'split-notes', title: t('plan.split') }),
-    (maker?.state === 'wait' || tagger?.state === 'wait') && h('button', { type: 'button', class: 'btn quiet small s2', id: 'ai-busy', title: t('ideas.meanwhile'), onclick: () => maker?.state === 'wait' ? showMaker() : showTagger() }, spin(), t(maker?.state !== 'wait' ? 'ai.tags_waiting' : maker.kind === 'split' ? 'ideas.waiting_split' : 'ideas.waiting')),
+    (maker?.state === 'wait' || tagger?.state === 'wait') && h('button', { type: 'button', class: 'btn quiet small s2', id: 'ai-busy', 'data-id': 'ai-busy', title: t('ideas.meanwhile'), onclick: () => maker?.state === 'wait' ? showMaker() : showTagger() }, spin(), t(maker?.state !== 'wait' ? 'ai.tags_waiting' : maker.kind === 'split' ? 'ideas.waiting_split' : 'ideas.waiting')),
     h('span', { class: 'gap' }),
     gallery && btn(t('plan.stages'), (e) => pickMany(e.currentTarget, t('plan.stages'), [[0, t('plan.none')], ...S.stages.map((x) => [x.id, x.name])], filter.stages, change('stages')), filter.stages.length ? 'on s2' : 'quiet s2', { icon: 'filter', id: 'idea-stages', title: t('plan.stages'), n: filter.stages.length || null, after: 'down' }),
     btn(t('plan.tags'), (e) => pickMany(e.currentTarget, t('plan.tags'), [...S.tags.map((x) => [x.id, x.name, x.color]), [0, t('plan.untagged')]], filter.tags, change('tags'), untagged >= 3 && S.tags.length > 0 && btn(t('plan.tag_all'), openTagger, 'small ai', { icon: 'wand', id: 'tag-all' })), filter.tags.length ? 'on s2' : 'quiet s2', { icon: 'tag', id: 'idea-tags', title: t('plan.tags'), n: filter.tags.length || null, after: 'down' }),
@@ -64,17 +64,17 @@ const noIdeas = () => empty('bulb', t('plan.empty'), t('plan.empty_body'), btn(t
 function board(shown) {
   const column = (stage) => {
     const id = stage?.id ?? null, list = shown.filter((x) => (x.stage_id ?? null) === id)
-    const name = P.naming === id && stage ? nameBox('stage-name', stage.name, (v) => call('stage.save', { id, rev: stage.rev, name: v }), () => { P.naming = null }) : h('span', { class: 'one' }, stage?.name ?? t('plan.none'))
-    return h('section', { class: 'col', 'data-stage': id ?? 0, 'aria-label': stage?.name ?? t('plan.none') },
+    const name = P.naming && P.naming.id === id ? nameBox('stage-name', stage.name, (v) => call('stage.save', { id, rev: P.naming.rev, name: v }), () => { P.naming = null }) : h('span', { class: 'one' }, stage?.name ?? t('plan.none'))
+    return h('section', { class: 'col', 'data-stage': id ?? 0, 'data-id': `col-${id ?? 0}`, 'aria-label': stage?.name ?? t('plan.none') },
       h('header', {}, name, h('span', { class: 'count' }, list.length), h('span', { class: 'gap' }),
         icoBtn('plus', `${t('plan.new')} · ${stage?.name ?? t('plan.none')}`, () => openIdea({ stage_id: id }), { class: 'small', size: 15 }),
         stage && icoBtn('dots', t('common.actions', { name: stage.name }), (e) => stageMenu(e.currentTarget, stage), { class: 'small', size: 15, id: `stage-${id}` })),
       h('div', { class: 'list', 'data-scroll': `stage-${id ?? 0}` }, list.map((x) => ideaCard(x))),
-      h('button', { type: 'button', class: 'new-in', onclick: () => openIdea({ stage_id: id }) }, svg('plus', 15), t('plan.new')))
+      h('button', { type: 'button', class: 'new-in', 'data-id': `new-in-${id ?? 0}`, onclick: () => openIdea({ stage_id: id }) }, svg('plus', 15), t('plan.new')))
   }
   return h('div', { class: 'board', 'data-scroll': 'board' }, column(null), S.stages.map(column),
     P.adding ? h('section', { class: 'col new-col' }, h('header', {}, nameBox('new-stage', '', (v) => call('stage.save', { name: v }), () => { P.adding = false })))
-      : h('button', { type: 'button', class: 'new-stage', id: 'add-stage', onclick: () => { P.adding = true; again(); const box = byId('new-stage'); box?.focus({ preventScroll: true }); const board = box?.closest('.board'); if (board) board.scrollLeft = board.scrollWidth } }, svg('plus', 15), t('plan.new_stage')))
+      : h('button', { type: 'button', class: 'new-stage', id: 'add-stage', 'data-id': 'add-stage', onclick: () => { P.adding = true; drawPlanAgain(); const box = byId('new-stage'); box?.focus({ preventScroll: true }); const board = box?.closest('.board'); if (board) board.scrollLeft = board.scrollWidth } }, svg('plus', 15), t('plan.new_stage')))
 }
 /** A name written in place: Enter keeps it, Esc and an empty name do not. */
 function nameBox(id, value, save, close) {
@@ -82,20 +82,28 @@ function nameBox(id, value, save, close) {
   const end = async (keep, el) => {
     if (done) return
     done = true
-    const v = el.value.trim()
+    const v = el.value.trim(), work = keep && v && v !== value && save(v)
     close()
-    if (keep && v && v !== value) await run(() => save(v)); else again()
+    if (work) await run(() => work); else drawPlanAgain()
   }
-  return h('input', { class: 'field small-field', id, value, maxlength: 40, placeholder: t('plan.stage_name'), 'aria-label': t('plan.stage_name'), onblur: (e) => { if (e.target.isConnected) end(true, e.target) }, onkeydown: (e) => {
+  return h('input', { class: 'field small-field', id, 'data-id': id, value, maxlength: 40, placeholder: t('plan.stage_name'), 'aria-label': t('plan.stage_name'), onblur: (e) => { if (!replacing && e.target.isConnected) end(true, e.target) }, onkeydown: (e) => {
     if (e.isComposing) return
     if (e.key === 'Enter') { e.preventDefault(); end(true, e.target) }
     if (e.key === 'Escape') { e.stopPropagation(); end(false, e.target) }
   } })
 }
+/** The name of a stage changed elsewhere while another one is typed for it: what is typed stays, and saving it is up to the person. */
+function followNaming() {
+  const now = P.naming && S.stages.find((x) => x.id === P.naming.id)
+  if (P.naming && !now) { P.naming = null; return say(t('error.gone'), { error: true }) }
+  if (!now || now.rev === P.naming.rev) return
+  if (now.name !== P.naming.name && byId('stage-name')?.value !== P.naming.name) say(t('plan.stage_changed', { name: now.name }), { error: true, ms: 6000 })
+  Object.assign(P.naming, { name: now.name, rev: now.rev })
+}
 function stageMenu(anchor, stage) {
   const i = S.stages.findIndex((x) => x.id === stage.id)
   menu(anchor, [
-    { label: t('common.rename'), icon: 'edit', act: () => { P.naming = stage.id; again(); const b = byId('stage-name'); b?.focus(); b?.select() } },
+    { label: t('common.rename'), icon: 'edit', act: () => { P.naming = { id: stage.id, name: stage.name, rev: stage.rev }; drawPlanAgain(); const b = byId('stage-name'); b?.focus(); b?.select() } },
     { label: t('plan.stage_left'), icon: 'left', off: i === 0, act: () => run(() => call('stage.move', { id: stage.id, by: -1 })) },
     { label: t('plan.stage_right'), icon: 'right', off: i === S.stages.length - 1, act: () => run(() => call('stage.move', { id: stage.id, by: 1 })) },
     '-', { label: t('common.delete'), icon: 'trash', danger: true, act: async () => {
@@ -109,17 +117,16 @@ function ideaCard(x, gallery = false) {
     if (e.target.closest('.icon, .link')) return
     if (!P.picking) return openIdea({ id: x.id })
     picked ? P.picking.delete(x.id) : P.picking.add(x.id)
-    again()
+    drawPlanAgain()
   }
-  const el = h('article', { class: `idea${picked ? ' picked' : ''}`, 'data-idea': x.id, id: `idea-${x.id}`, tabindex: '0', role: 'button', 'aria-label': x.title || x.body.slice(0, 60) || t('plan.untitled'), onclick: open, onkeydown: (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(e) } } },
+  const el = h('article', { class: `idea${picked ? ' picked' : ''}`, 'data-idea': x.id, id: `idea-${x.id}`, 'data-id': `idea-${x.id}`, tabindex: '0', role: 'button', 'aria-pressed': P.picking ? !!picked : null, 'aria-label': x.title || x.body.slice(0, 60) || t('plan.untitled'), onclick: open, onkeydown: (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(e) } } },
     x.thumb && h('div', { class: 'top-pic' }, thumb(x.thumb), x.video && h('span', { class: 'film' }, svg('play', 18))),
     h('div', {}, x.title && h('h3', { class: 'two' }, x.title), x.body && h('p', { class: 'three' }, x.body), !x.title && !x.body && h('p', {}, t('plan.untitled')),
       x.tags.length > 0 && h('div', { class: 'tags' }, x.tags.map(tagPill)),
       gallery && h('span', { class: 'stage-of' }, svg('board', 12), h('span', { class: 'cut' }, stageName(x.stage_id))),
       x.posts.length > 0 && h('button', { class: 'link small-link', type: 'button', onclick: () => showPosts(x.posts) }, t('plan.posts', { n: x.posts.length }))),
     P.picking ? h('span', { class: 'tick', 'aria-hidden': 'true' }, picked && svg('check', 14)) : icoBtn('dots', t('common.actions', { name: x.title || t('plan.untitled') }), (e) => ideaMenu(e.currentTarget, x), { class: 'small', size: 15, id: `idea-more-${x.id}` }))
-  if (P.picking) el.setAttribute('aria-pressed', String(!!picked))
-  else if (!gallery) draggable(el, { start: () => document.querySelectorAll('.drop-line').forEach((n) => n.remove()), over: (px, py) => {
+  if (!P.picking && !gallery) draggable(el, { start: () => document.querySelectorAll('.drop-line').forEach((n) => n.remove()), over: (px, py) => {
     const col = under(px, py, '.col[data-stage]')
     document.querySelectorAll('.drop-line').forEach((n) => n.remove())
     if (col) { const list = col.querySelector('.list'), next = cardBelow(list, x.id, py); list.insertBefore(h('div', { class: 'drop-line' }), next) }
@@ -144,7 +151,7 @@ function ideaMenu(anchor, x) {
     { label: t('common.edit'), icon: 'open', act: () => openIdea({ id: x.id }) },
     { label: t('plan.move'), icon: 'board', more: () => [null, ...S.stages.map((s) => s.id)].map((id) => ({ label: stageName(id), on: (x.stage_id ?? null) === id, act: () => { if ((x.stage_id ?? null) !== id) moveIdea(x, id, inStage(id)[0]?.id ?? null) } })) },
     { label: t('plan.duplicate'), icon: 'copy', act: () => run(() => call('idea.duplicate', { id: x.id })) },
-    { label: t('plan.pick'), icon: 'done', act: () => { P.picking = new Set([x.id]); again() } },
+    { label: t('plan.pick'), icon: 'done', act: () => { P.picking = new Set([x.id]); drawPlanAgain() } },
     '-', { label: t('common.delete'), icon: 'trash', danger: true, act: () => deleteIdeas([x.id]) }])
 }
 async function deleteIdeas(ids) {
@@ -157,7 +164,7 @@ async function deleteIdeas(ids) {
 function pickBar() {
   for (const id of P.picking) if (!ideaOf(id)) P.picking.delete(id)
   const n = P.picking.size, all = ideasShown().map((x) => x.id)
-  return h('div', { class: 'pick-bar', role: 'toolbar' }, h('b', {}, t('plan.picked', { n })), btn(t('common.select_all'), () => { P.picking = new Set(all); again() }, 'quiet small', { id: 'pick-all' }), h('span', { class: 'gap' }), btn(t('plan.delete_n', { n }), () => deleteIdeas([...P.picking]), 'danger small', { icon: 'trash', id: 'delete-picked', disabled: !n }), icoBtn('x', t('common.close'), () => { P.picking = null; again() }, { class: 'small', id: 'pick-end' }))
+  return h('div', { class: 'pick-bar', role: 'toolbar' }, h('b', {}, t('plan.picked', { n })), btn(t('common.select_all'), () => { P.picking = new Set(all); drawPlanAgain() }, 'quiet small', { id: 'pick-all' }), h('span', { class: 'gap' }), btn(t('plan.delete_n', { n }), () => deleteIdeas([...P.picking]), 'danger small', { icon: 'trash', id: 'delete-picked', disabled: !n }), icoBtn('x', t('common.close'), () => { P.picking = null; drawPlanAgain() }, { class: 'small', id: 'pick-end' }))
 }
 async function ideaToPost(id) {
   try {
@@ -216,6 +223,13 @@ async function openIdea(o = {}) {
       btn(t('idea.to_post'), async () => { const id = await store(); if (id) { await box.close(true); await load(); ideaToPost(id) } }, '', { id: 'idea-post' }), btn(t('idea.save'), save, 'accent', { id: 'idea-save' })],
   }), { width: 720, cls: 'idea-window', label: t(v.id ? 'idea.edit' : 'idea.new'), leave: () => !c.dirty || (blank(v.title) && blank(v.body) && !v.files.length && !v.id) || confirmAsk(t('idea.leave_title'), '', t('idea.leave'), true) })
   box.files = c
+  box.follow = async () => {
+    const now = v.id && ideaOf(v.id)
+    if (!v.id || c.busy || c.conflict || now?.rev === v.rev) return
+    if (now && !c.dirty && !c.sending.length) try { await read(); return whenTyped(all) } catch (e) { console.warn(e) }
+    c.conflict = now ? 'changed' : 'gone'
+    lines()
+  }
   dropZone(box.el, c)
   box.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); save() } })
   all()
@@ -225,7 +239,7 @@ async function openIdea(o = {}) {
 // ---------- ideas from AI. The asking goes on while its window is closed. ----------
 let maker = null
 let tagger = null
-const toolsAgain = () => { if (U.area === 'plan') again() }
+const toolsAgain = () => { if (U.area === 'plan') drawPlanAgain() }
 function openMaker(kind) {
   if (!maker || (maker.kind !== kind && maker.state !== 'wait')) maker = { kind, state: 'ask', what: S.who?.what ?? '', whom: S.who?.whom ?? '', text: maker?.text ?? '', items: [], stage: S.stages[0]?.id ?? null, token: 0 }
   showMaker()
@@ -316,19 +330,19 @@ function templatesFound({ find = '', whom = '', cat = '', channel = '' }) {
 }
 const catName = (cat) => t(cat === 'mine' ? 'templates.mine' : `tpl_cat.${cat}`)
 function templatesTab() {
-  const f = P.tpl, set = (key) => (v) => { f[key] = v; again() }
+  const f = P.tpl, set = (key) => (v) => { f[key] = v; drawPlanAgain() }
   const cats = [...new Set(F.templates.map((x) => x.cat))], whoms = ['anyone', 'creator', 'shop', 'expert']
   const chip = (key, icon, label, options) => btn(f[key] ? options.find(([v]) => v === f[key])?.[1] : label, (e) => menu(e.currentTarget, [['', t('common.all')], ...options].map(([v, text]) => ({ label: text, on: f[key] === v, act: () => set(key)(v) }))), f[key] ? 'on round-btn' : 'round-btn', { icon, after: 'down', id: `tpl-${key}` })
   const found = templatesFound(f)
   const shelf = (cat) => {
     const list = found.filter((x) => x.cat === cat)
-    return list.length > 0 && h('section', { class: 'shelf-of' }, h('h2', {}, catName(cat)), h('div', { class: 'shelf', 'data-scroll': `shelf-${cat}`, tabindex: '-1' }, list.map((x) => h('button', { type: 'button', class: 'tpl', style: `--tc:var(--t-${CAT_COLORS[cat]})`, 'data-template': x.id, onclick: () => showTemplate(x) }, h('span', { class: 'emoji' }, x.emoji), h('span', { class: 'two' }, x.title)))))
+    return list.length > 0 && h('section', { class: 'shelf-of', 'data-id': `shelf-${cat}` }, h('h2', {}, catName(cat)), h('div', { class: 'shelf', 'data-scroll': `shelf-${cat}`, tabindex: '-1' }, list.map((x) => h('button', { type: 'button', class: 'tpl', style: `--tc:var(--t-${CAT_COLORS[cat]})`, 'data-template': x.id, 'data-id': `template-${x.id}`, onclick: () => showTemplate(x) }, h('span', { class: 'emoji' }, x.emoji), h('span', { class: 'two' }, x.title)))))
   }
   const any = found.length > 0
   return h('div', { class: 'body tall-body' }, h('div', { class: 'templates', 'data-scroll': 'templates' },
-    h('div', { class: 'tpl-top' }, h('h2', {}, t('templates.title')), h('div', { class: 'finder' }, svg('search', 17), h('input', { class: 'field', id: 'tpl-find', type: 'search', value: f.find, placeholder: t('templates.search'), 'aria-label': t('templates.search'), oninput: (e) => { f.find = e.target.value; whenTyped(again) } }))),
-    h('div', { class: 'tpl-filters' }, chip('whom', 'user', t('templates.whom'), whoms.map((x) => [x, t(`tpl_whom.${x}`)])), chip('cat', 'grid', t('templates.cat'), ['mine', ...cats].map((x) => [x, catName(x)])), h('span', { class: 'tpl-channels' }, F.services.map((s) => h('button', { type: 'button', id: `tpl-ch-${s.id}`, 'aria-pressed': String(f.channel === s.id), 'aria-label': serviceName(s.id), title: serviceName(s.id), onclick: () => set('channel')(f.channel === s.id ? '' : s.id) }, serviceIcon(s.id, 28, { off: f.channel !== s.id })))), h('span', { class: 'gap' }), btn(t('templates.new'), () => editTemplate(null), 'round-btn', { icon: 'plus', id: 'new-template' })),
-    any ? ['mine', ...cats].map(shelf) : empty('search', t('templates.none'), '', btn(t('templates.clear'), () => { Object.assign(f, { find: '', whom: '', cat: '', channel: '' }); again() }))))
+    h('div', { class: 'tpl-top' }, h('h2', {}, t('templates.title')), h('div', { class: 'finder' }, svg('search', 17), h('input', { class: 'field', id: 'tpl-find', 'data-id': 'tpl-find', type: 'search', value: f.find, placeholder: t('templates.search'), 'aria-label': t('templates.search'), oninput: (e) => { f.find = e.target.value; whenTyped(drawPlanAgain) } }))),
+    h('div', { class: 'tpl-filters' }, chip('whom', 'user', t('templates.whom'), whoms.map((x) => [x, t(`tpl_whom.${x}`)])), chip('cat', 'grid', t('templates.cat'), ['mine', ...cats].map((x) => [x, catName(x)])), h('span', { class: 'tpl-channels' }, F.services.map((s) => h('button', { type: 'button', id: `tpl-ch-${s.id}`, 'data-id': `tpl-ch-${s.id}`, 'aria-pressed': String(f.channel === s.id), 'aria-label': serviceName(s.id), title: serviceName(s.id), onclick: () => set('channel')(f.channel === s.id ? '' : s.id) }, serviceIcon(s.id, 28, { off: f.channel !== s.id })))), h('span', { class: 'gap' }), btn(t('templates.new'), () => editTemplate(null), 'round-btn', { icon: 'plus', id: 'new-template' })),
+    any ? ['mine', ...cats].map(shelf) : empty('search', t('templates.none'), '', btn(t('templates.clear'), () => { Object.assign(f, { find: '', whom: '', cat: '', channel: '' }); drawPlanAgain() }))))
 }
 function showTemplate(x) {
   dialog((box) => ({
@@ -353,17 +367,17 @@ const allFeeds = () => (P.feeds?.groups ?? []).flatMap((g) => g.feeds)
 const feedOf = (id) => allFeeds().find((x) => x.id === id)
 async function readFeeds(refresh = false, ids) {
   P.busy = refresh || !P.feeds
-  again()
+  drawPlanAgain()
   try {
     P.feeds = await call('feeds')
     if (P.at.feed && !feedOf(P.at.feed)) P.at = {}
     if (P.at.group && !P.feeds.groups.some((g) => g.id === P.at.group)) P.at = {}
     await readItems()
-    again()
+    drawPlanAgain()
     if (refresh && allFeeds().length) { await call('feed.refresh', ids ? { ids } : {}); P.feeds = await call('feeds'); await readItems() }
   } catch (e) { P.feeds ??= { groups: [] }; sayError(e) }
   P.busy = false
-  again()
+  drawPlanAgain()
 }
 async function readItems(more = false) {
   const at = P.at, last = P.items.at(-1)
@@ -372,7 +386,7 @@ async function readItems(more = false) {
   P.items = more ? [...P.items, ...r.items.filter((x) => !P.items.some((y) => y.id === x.id))] : r.items
   P.more = r.more
 }
-const showFeed = async (at) => { P.at = at; P.items = []; again(); try { await readItems() } catch (e) { sayError(e) } again() }
+const showFeed = async (at) => { P.at = at; P.items = []; drawPlanAgain(); try { await readItems() } catch (e) { sayError(e) } drawPlanAgain() }
 function feedsTab() {
   // New items are asked for when the tab opens, and what was changed elsewhere is read again.
   if (!P.asked || Date.now() - P.asked > 10 * 60e3) { P.asked = Date.now(); P.rev = S.rev; setTimeout(() => readFeeds(true)) }
@@ -380,24 +394,31 @@ function feedsTab() {
   if (!P.feeds) return h('div', { class: 'body' }, empty('rss', t('common.loading')))
   if (!allFeeds().length) return h('div', { class: 'body tall-body' }, h('div', { class: 'feeds-none', 'data-scroll': 'none' }, empty('rss', t('feeds.empty'), t('feeds.empty_body')), feedAddress(), h('div', { class: 'explore' }, h('h3', {}, t('feeds.explore')), exploreList()), btn(t('feeds.opml'), () => addFeed('opml'), 'quiet', { icon: 'upload' })))
   const here = (at) => (P.at.feed ?? 0) === (at.feed ?? 0) && (P.at.group ?? 0) === (at.group ?? 0)
-  const row = (at, label, cls, ...rest) => h('div', { class: `feed-row ${cls}`, 'aria-current': here(at) ? 'true' : null }, h('button', { type: 'button', title: label, onclick: () => showFeed(at) }, h('span', { class: 'one' }, label)), rest)
+  const row = (at, label, cls, ...rest) => h('div', { class: `feed-row ${cls}`, 'data-id': at.feed ? `feed-${at.feed}` : at.group ? `group-${at.group}` : 'feeds', 'aria-current': here(at) ? 'true' : null }, h('button', { type: 'button', title: label, onclick: () => showFeed(at) }, h('span', { class: 'one' }, label)), rest)
   const feed = feedOf(P.at.feed), failed = feed ? [feed].filter((x) => x.error) : allFeeds().filter((x) => x.error && (!P.at.group || P.feeds.groups.find((g) => g.id === P.at.group)?.feeds.includes(x)))
   const lastAt = (x) => typeof x.fetched === 'string' ? x.fetched : x.fetched ? new Intl.DateTimeFormat(lang, { timeZone: S.tz, month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(x.fetched) : null
   return [h('div', { class: 'tools' }, btn(t('feeds.add'), () => addFeed('address'), '', { icon: 'plus', id: 'add-feed' }), h('span', { class: 'gap' }), P.busy && h('span', { class: 'hint inline-ico', role: 'status' }, spin(), t('feeds.refreshing')), btn(t('feeds.refresh'), () => readFeeds(true), 'quiet', { icon: 'refresh', id: 'refresh-feeds', disabled: P.busy })),
     h('div', { class: 'body' },
       h('nav', { class: 'feed-list', 'data-scroll': 'feeds', 'aria-label': t('plan.feeds') }, row({}, t('feeds.all'), 'top'), P.feeds.groups.map((g) => [row({ group: g.id }, g.name, 'group', icoBtn('dots', t('common.actions', { name: g.name }), (e) => groupMenu(e.currentTarget, g), { class: 'small', size: 14 })),
         g.feeds.map((x) => row({ feed: x.id }, x.title, 'one', x.error && h('span', { class: 'mark late', title: t('feeds.failed'), role: 'img', 'aria-label': t('feeds.failed') }, svg('warn', 12)), icoBtn('dots', t('common.actions', { name: x.title }), (e) => feedMenu(e.currentTarget, x), { class: 'small', size: 14 })))]),
-      btn(t('feeds.new_group'), () => editGroup(null), 'quiet small', { icon: 'plus' })),
-      h('div', { class: 'feed-items', 'data-scroll': 'items' }, failed.map((x) => h('div', { class: 'note-line' }, svg('warn'), h('span', { class: 'gap' }, `${x.title}: ${t('feeds.failed')}`, lastAt(x) && h('small', {}, ' ', t('feeds.last', { when: lastAt(x) }))), btn(t('common.retry'), () => readFeeds(true, [x.id]), 'small', { disabled: P.busy }))),
+      btn(t('feeds.new_group'), () => editGroup(null), 'quiet small', { icon: 'plus', id: 'new-group' })),
+      h('div', { class: 'feed-items', 'data-scroll': 'items' }, failed.map((x) => h('div', { class: 'note-line', 'data-id': `failed-${x.id}` }, svg('warn'), h('span', { class: 'gap' }, `${x.title}: ${t('feeds.failed')}`, lastAt(x) && h('small', {}, ' ', t('feeds.last', { when: lastAt(x) }))), btn(t('common.retry'), () => readFeeds(true, [x.id]), 'small', { disabled: P.busy }))),
         P.items.map(feedItem), !P.items.length && !P.busy && empty('rss', t('feeds.no_items')), !P.items.length && P.busy && h('div', { class: 'waiting' }, [1, 2, 3].map(() => h('div', { class: 'shimmer' }))),
-        P.more && btn(t('common.more'), async () => { try { await readItems(true) } catch (e) { sayError(e) } again() }, 'quiet', { id: 'more-items' })))]
+        P.more && btn(t('common.more'), async () => { try { await readItems(true) } catch (e) { sayError(e) } drawPlanAgain() }, 'quiet', { id: 'more-items' })))]
 }
 function feedItem(x) {
   const kept = P.kept.has(x.id), source = { title: x.title, summary: x.summary, url: x.url }
-  return h('article', { class: 'feed-item' }, h('h3', { class: 'two' }, x.title), x.summary && h('p', { class: 'two' }, x.summary),
+  return h('article', { class: 'feed-item', 'data-id': `item-${x.id}` }, h('h3', { class: 'two' }, x.title), x.summary && h('p', { class: 'two' }, x.summary),
     h('footer', {}, h('span', { class: 'hint gap one' }, [feedOf(x.feed)?.title, x.date && (relDay(x.date) ?? dayText(x.date))].filter(Boolean).join(' · ')),
-      btn(t(kept ? 'templates.kept' : 'feeds.to_idea'), async () => { if (await run(() => call('idea.save', { title: x.title.slice(0, 150), body: [x.summary, x.url].filter(Boolean).join('\n\n'), stage_id: null, tags: [], files: [] }))) { P.kept.add(x.id); again() } }, 'small', { icon: kept ? 'check' : 'bulb', disabled: kept }),
+      btn(t(kept ? 'templates.kept' : 'feeds.to_idea'), async () => { if (await run(() => call('idea.save', { title: x.title.slice(0, 150), body: [x.summary, x.url].filter(Boolean).join('\n\n'), stage_id: null, tags: [], files: [] }))) { P.kept.add(x.id); drawPlanAgain() } }, 'small', { icon: kept ? 'check' : 'bulb', disabled: kept }),
       btn(t('feeds.write'), () => openCompose({ source, side: 'ai' }), 'small', { icon: 'edit' }), icoBtn('open', t('feeds.open'), () => openUrl(x.url), { class: 'small', size: 15 })))
+}
+/** Refuses to write over a name that was changed elsewhere meanwhile. */
+function sameName(now, was) {
+  if (!now) throw new Error('error.gone')
+  if (now.name === was.name) return
+  was.name = now.name
+  throw new Error('error.changed')
 }
 const groupMenu = (anchor, g) => menu(anchor, [{ label: t('common.rename'), icon: 'edit', act: () => editGroup(g) }, '-', { label: t('common.delete'), icon: 'trash', danger: true, act: async () => {
   if (!(await confirmAsk(t('feeds.group_delete_title', { name: g.name }), t('feeds.group_delete_body', { n: g.feeds.length }), t('common.delete'), true))) return
@@ -409,7 +430,7 @@ const feedMenu = (anchor, x) => menu(anchor, [{ label: t('feeds.refresh'), icon:
 } }])
 function editGroup(g, saved) {
   let name = g?.name ?? ''
-  smallForm(t(g ? 'common.rename' : 'feeds.new_group'), () => labelled(t('feeds.group_name'), h('input', { class: 'field', id: 'group-name', value: name, maxlength: 40, 'data-focus': true, oninput: (e) => { name = e.target.value } })), () => call('feed.group', { id: g?.id, name: name.trim() }), { saved: async (r) => { await readFeeds(); saved?.(r.id) } })
+  smallForm(t(g ? 'common.rename' : 'feeds.new_group'), () => labelled(t('feeds.group_name'), h('input', { class: 'field', id: 'group-name', value: name, maxlength: 40, 'data-focus': true, oninput: (e) => { name = e.target.value } })), () => { if (g) sameName(P.feeds.groups.find((x) => x.id === g.id), g); return call('feed.group', { id: g?.id, name: name.trim() }) }, { saved: async (r) => { await readFeeds(); saved?.(r.id) } })
 }
 async function putFeed(url, group) {
   const r = await call('feed.add', { url: url.trim(), group: group ?? P.feeds?.groups[0]?.id ?? null })
@@ -425,13 +446,13 @@ function feedAddress(group, done) {
     try { await putFeed(P.url, group?.()); P.url = ''; input.value = ''; done?.() } catch (e) { fill(why, errorText(e)); input.focus() }
     add.disabled = false; add.querySelector('.spin')?.remove()
   }
-  const input = h('input', { class: 'field', id: 'feed-url', inputmode: 'url', value: P.url, placeholder: t('extra.url_ph'), 'aria-label': t('feeds.url'), 'data-focus': true, oninput: (e) => { P.url = e.target.value; fill(why) }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go() } } })
+  const input = h('input', { class: 'field', id: 'feed-url', 'data-id': 'feed-url', inputmode: 'url', value: P.url, placeholder: t('extra.url_ph'), 'aria-label': t('feeds.url'), 'data-focus': true, oninput: (e) => { P.url = e.target.value; fill(why) }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go() } } })
   const add = btn(t('common.add'), go, 'accent', { id: 'feed-go' })
   return h('div', { class: 'labelled feed-address' }, h('span', {}, t('feeds.url')), h('div', { class: 'inline' }, input, add), why)
 }
-function exploreList(group, drawn = again) {
+function exploreList(group, drawn = drawPlanAgain) {
   const has = new Set(allFeeds().map((x) => x.url))
-  return h('div', { class: 'topics' }, F.explore.map((x) => h('section', {}, h('h4', {}, t(`feed_topic.${x.topic}`)), x.feeds.map((f) => h('div', { class: 'row' }, h('span', { class: 'gap one', title: f.url }, f.title), has.has(f.url) ? h('span', { class: 'hint inline-ico' }, svg('check', 13), t('feeds.added_already')) : btn('', async (e) => {
+  return h('div', { class: 'topics' }, F.explore.map((x) => h('section', {}, h('h4', {}, t(`feed_topic.${x.topic}`)), x.feeds.map((f) => h('div', { class: 'row', 'data-id': f.url }, h('span', { class: 'gap one', title: f.url }, f.title), has.has(f.url) ? h('span', { class: 'hint inline-ico' }, svg('check', 13), t('feeds.added_already')) : btn('', async (e) => {
     const b = e.currentTarget
     b.disabled = true
     try { await putFeed(f.url, group?.()); allFeeds().length || await readFeeds(); has.add(f.url); drawn() } catch (err) { sayError(err); b.disabled = false }

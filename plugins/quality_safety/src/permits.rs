@@ -9,8 +9,8 @@ use plugin_kit::rpc::{Out, Rpc, not_found, s, user};
 use plugin_kit::serde_json::{Value, json};
 
 const HOUR: i64 = 60 * MINUTE;
-const ENERGY: &[&str] = &["electric", "valve", "stored", "machine"];
-const METHODS: &[&str] = &["dead", "tag", "pin", "vent"];
+pub const ENERGY: &[&str] = &["electric", "valve", "stored", "machine"];
+pub const METHODS: &[&str] = &["dead", "tag", "pin", "vent"];
 const FIELDS: &[(&str, &str)] = &[
     ("title", "field.title"), ("type", "field.type"), ("description", "field.description"), ("zone", "field.zone"), ("place", "field.place"),
     ("equipment", "field.equipment"), ("start", "field.start"), ("end", "field.end"), ("holder", "field.holder"), ("crew", "field.crew"),

@@ -5,7 +5,7 @@ const tagSlot = h('div', {}), expActs = h('div', { class: 'acts' })
 
 function drawExperiences() {
   const all = S.experiences, bar = byId('exp-tools')
-  if (!expSearch.isConnected) put(bar, expSearch, tagSlot, h('span', { class: 'gap' }), expActs)
+  if (!expSearch.isConnected) into(bar, expSearch, tagSlot, h('span', { class: 'gap' }), expActs)
   expSearch.hidden = tagSlot.hidden = !all.length
   expSearch.placeholder = t('exp.search')
   expSearch.setAttribute('aria-label', t('exp.search'))
@@ -17,7 +17,7 @@ function drawExperiences() {
 }
 function drawExperienceList() {
   const q = U.expQ, rows = S.experiences.filter((x) => (!U.tag || x.tags.includes(U.tag)) && (!q || [x.title, x.period, x.body, ...x.tags].some((s) => s.toLowerCase().includes(q))))
-  paint('experiences', [rows, S.experiences.length > 0, [...U.freshExp]], () => rows.length ? rows.map((x) => h('article', { class: 'exp' + (U.freshExp.has(x.id) ? ' fresh' : ''), 'data-exp': x.id, onclick: () => experienceForm(x) },
+  paint('experiences', [rows, S.experiences.length > 0, [...U.freshExp]], () => rows.length ? rows.map((x) => h('article', { class: 'exp' + (U.freshExp.has(x.id) ? ' fresh' : ''), 'data-id': x.id, 'data-exp': x.id, onclick: () => experienceForm(x) },
     h('div', { class: 'line' }, h('button', { type: 'button', class: 'open', 'data-k': 'exp' + x.id }, x.title), x.period && h('span', { class: 'hint' }, x.period)),
     h('p', { class: 'cut two' }, x.body), x.tags.length > 0 && h('div', { class: 'tags' }, x.tags.map((s) => h('span', { class: 'tag' }, s)))))
     : S.experiences.length ? h('div', { class: 'none' }, h('p', {}, t('exp.no_match')))
@@ -97,7 +97,7 @@ async function manyExperiences() {
     try { r = await call('experience.split', { text: area.value }) } catch (e) { return sayError(e) }
     if (mine !== turn) return
     ({ rows } = r)
-    put(found, rows.map((x, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, h('b', {}, x.title), h('span', { class: 'hint cut' }, x.body)))))
+    into(found, rows.map((x, n) => h('div', { class: 'found-row' }, h('span', { class: 'n num' }, comma(n + 1)), h('span', { class: 'what' }, h('b', {}, x.title), h('span', { class: 'hint cut' }, x.body)))))
     go.textContent = t('exp.many_add', { n: rows.length })
     go.disabled = !rows.length || rows.length > 50
   }

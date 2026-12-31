@@ -947,5 +947,18 @@
     "filler": "Sem palavras de enchimento",
     "same_start": "As frases começam de formas diferentes",
     "date": "As datas estão certas"
+  },
+  "widget": {
+    "title": "Falta terminar",
+    "todo": "para terminar",
+    "ready": "Não falta nada",
+    "pages": "{n, plural, one {# página} many {# páginas} other {# páginas}}",
+    "blanks": "{n, plural, one {# lacuna} many {# lacunas} other {# lacunas}}",
+    "drafts": "{n, plural, one {# texto não salvo} many {# textos não salvos} other {# textos não salvos}}",
+    "no_name": "Sem nome",
+    "missing": "Letras que não vão aparecer",
+    "over": "Mais de 10 páginas",
+    "nothing": "Ainda vazio",
+    "empty": "Nenhum currículo ainda. Clique para criar um."
   }
 }

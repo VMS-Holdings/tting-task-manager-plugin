@@ -54,7 +54,7 @@ async function show(fresh = false) {
 function paint() {
   if (!NOW.ready) return
   byId('main').className = `at-${NOW.name}`
-  SCREENS[NOW.name].draw(NOW.data, NOW.args)
+  drawAnew(() => SCREENS[NOW.name].draw(NOW.data, NOW.args))
   tellPlace()
 }
 const redraw = () => drawAround(paint)

@@ -10,15 +10,17 @@ Two places hold the work. **Ideas** are topics that move through stages (unsorte
 
 ## Which tool
 
-- **What is going on, what is next**: `content_calendar_overview` gives the channels with their timetables, goals and progress, the stages, the tags, this week, the posts whose time has come and the drafts whose date has passed. Call it first when you need the id of a channel, stage or tag.
-- **Find something**: `content_calendar_find` searches posts, ideas, templates and feed items by words, dates, channel, tag, status or stage. It returns up to 100 and the total. When the total is larger, say so or narrow it down.
+- **What is going on, what is next**: `content_calendar_overview` gives the channels with their timetables, goals and progress, the stages, the tags, the hashtag groups, the saved views, the settings, this week, the posts whose time has come and the drafts whose date has passed. Call it first when you need the id of a channel, stage or tag.
+- **Find something**: `content_calendar_find_posts` and `content_calendar_find_ideas` search by words, tag, date, channel, status or stage. With `ids` they give the whole text, files and notes. Each returns up to 100 and the total. When the total is larger, say so, narrow it down or go on with `skip`.
 - **When could this go?**: `content_calendar_free_times` lists the free times of a period. Offer only times from its result.
-- **Ideas**: `content_calendar_ideas` adds several at once, edits, copies, tags them and moves them to a stage. Look for the same idea before adding.
-- **Posts**: `content_calendar_posts` writes, edits and copies posts, sets or removes a date, uses the next free time or the front of the queue, turns a post back into a draft, makes a post from an idea, repeats a post and keeps notes.
-- **"I posted it"**: `content_calendar_posted` marks a post, takes the mark back or corrects the time. Call it only when the user says they posted it. A time that has passed is not proof.
-- **Channels and the rest**: `content_calendar_setup` handles channels, timetables, weekly goals, pausing, stages, tags, templates, hashtag groups, saved views, feeds, the time zone, the first day of the week and the sample.
+- **Posts**: `content_calendar_edit_post` writes, edits, copies and deletes posts, sets or removes a date, uses the next free time or the front of the queue, lets two waiting posts change places, turns a post back into a draft, makes a post from an idea, repeats a post and keeps notes.
+- **"I posted it"**: `mark_posted` of `content_calendar_edit_post` marks a post, `unmark_posted` takes the mark back and `set_posted_time` corrects the time. Call them only when the user says they posted it. A time that has passed is not proof.
 - **A table or a list of many posts**: `content_calendar_import`, up to 100 rows.
-- **Deleting**: `content_calendar_delete`, also for emptying a queue or the drafts and for clearing the sample.
+- **Ideas**: `content_calendar_edit_idea` adds several at once, edits, copies, tags and deletes them and moves them to a stage. Look for the same idea before adding.
+- **Channels**: `content_calendar_edit_channel` handles names, timetables, weekly goals, pausing, the order, and emptying a queue or the drafts.
+- **Templates**: `content_calendar_templates` reads the user's own and the built-in ones, `content_calendar_edit_template` changes their own.
+- **Feeds**: `content_calendar_feeds` reads the items of blogs and news they follow, `content_calendar_edit_feed` adds, refreshes and removes feeds and their groups.
+- **The rest has a tool each**: `content_calendar_edit_stage`, `content_calendar_edit_tag`, `content_calendar_edit_hashtags`, `content_calendar_edit_view`, `content_calendar_settings` (time zone, first day of the week, open times on the calendar, what the user makes for whom) and `content_calendar_sample`.
 
 ## Dates
 
@@ -36,11 +38,11 @@ Two places hold the work. **Ideas** are topics that move through stages (unsorte
 
 ## Changing what exists
 
-- Read the item first and send the revision number you read. If the tool says it has changed, read it again, look at what is different, and only then try again. Do not overwrite blindly.
+- Read the item first and send the revision number (`rev`) you read. If the tool says it has changed, read it again, look at what is different, and only then try again. Do not overwrite blindly.
 - Putting a post first, shuffling, or changing a timetable or a time zone can move other posts. Tell the user how many moved.
 
 ## Approval cards
 
-Deleting and importing always show a card. So do shuffling a queue and a change of timetable or time zone that moves more than 6 posts. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there. When the tool says things changed after the card was shown, nothing was done. Call it again so that the user sees a new card.
+Deleting, emptying and importing always show a card. So do shuffling a queue and a change of timetable or time zone that moves more than 6 posts (`replace_schedule`). The card is the question: do not ask the same thing in the conversation. When the user says no, stop there. When the tool says things changed after the card was shown, nothing was done. Call it again so that the user sees a new card.
 
 When the sample is loaded, made-up posts are mixed with the user's own. Say so in the answer, and offer to clear it.

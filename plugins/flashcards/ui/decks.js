@@ -8,7 +8,7 @@ function drawDecks() {
     h('div', { class: 'acts' }, add('accent big'), btn(t('tabs.make'), openMake, 'big'))))
   show(h('div', { class: 'title' }, heading(t('decks.title')), h('span', { class: 'gap' }), add('')),
     h('section', { class: 'card' },
-      h('div', { class: 'lines decks' }, S.decks.map((d) => h('button', { class: 'line', type: 'button', 'data-deck': d.id, 'data-key': 'deck-' + d.id, onclick: () => openDeck(d.id) },
+      h('div', { class: 'lines decks' }, S.decks.map((d) => h('button', { class: 'line', type: 'button', 'data-id': d.id, 'data-key': 'deck-' + d.id, onclick: () => openDeck(d.id) },
         h('span', { class: 'what' }, h('b', {}, d.name), h('span', { class: 'sub' }, `${t('kind.' + d.kind)} · ${count(d.cards)}`)),
         h('span', { class: 'fact' }, h('span', { class: 'sub' }, t('decks.due')), h('b', { class: 'num' }, comma(d.due))),
         h('span', { class: 'fact' }, h('span', { class: 'sub' }, t('decks.learned')), h('b', { class: 'num' }, percent(d.learned))),
@@ -65,7 +65,7 @@ function drawDeck() {
 function cardTable() {
   const all = h('input', { type: 'checkbox', id: 'choose-cards', 'aria-label': t('deck.choose_all'), onchange: () => {
     D.chosen = new Set(all.checked ? D.cards.map((c) => c.id) : [])
-    for (const el of deckTable.querySelectorAll('[data-card] input')) el.checked = all.checked
+    for (const el of deckTable.querySelectorAll('[data-id] input')) el.checked = all.checked
     drawPicked()
   } })
   const head = (key, cls) => h('th', { scope: 'col', class: cls }, t('field.' + key))
@@ -76,7 +76,7 @@ function cardTable() {
 }
 function cardRow(c) {
   const on = h('input', { type: 'checkbox', checked: D.chosen.has(c.id), 'data-key': 'card-' + c.id, 'aria-label': t('deck.choose', { front: c.front }), onchange: () => { D.chosen[on.checked ? 'add' : 'delete'](c.id); drawPicked() } })
-  return h('tr', { 'data-card': c.id, onclick: (e) => { if (!e.target.closest('.c-pick') && !String(getSelection())) editCard(c.id) } },
+  return h('tr', { 'data-id': c.id, onclick: (e) => { if (!e.target.closest('.c-pick') && !String(getSelection())) editCard(c.id) } },
     h('td', { class: 'c-pick' }, on), h('td', { class: 'front' }, c.front), h('td', {}, c.back, ' ', aiTag(c.back_ai)), h('td', { class: 'sub' }, c.example, ' ', aiTag(c.example && c.example_ai)),
     h('td', { class: 'c-num num' }, comma(c.box)), h('td', { class: 'c-day num' }, c.due_now ? h('b', {}, t('deck.due_today')) : dayText(c.due, { month: 'short', day: 'numeric' })), h('td', { class: 'c-num num' }, comma(c.wrong)),
     h('td', { class: 'c-pick' }, icoBtn('edit', `${t('deck.edit_card')}: ${c.front}`, () => editCard(c.id), { 'data-key': 'edit-' + c.id })))

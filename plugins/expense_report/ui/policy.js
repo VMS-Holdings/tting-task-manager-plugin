@@ -5,6 +5,12 @@ const { openCategory, openPolicy } = (() => {
   const RULES = ['limit_kind', 'limit', 'from', 'to', 'no_deduct', 'need_others', 'need_memo', 'memo_hint', 'receipt']
   const folded = new Set(kept('folded', []))
   const typed = {}
+  /** What was saved when the person began to type in a field of the page. */
+  const began = {}
+  const typing = (key, saved, text) => { if (!(key in typed)) began[key] = saved; typed[key] = text }
+  const forget = (...keys) => { for (const k of keys) { delete typed[k]; delete began[k] } }
+  /** 'mine' to save what was typed, 'now' to leave what somebody else saved meanwhile, null to go on typing. */
+  const whichStays = (key, now, label, mine) => (key in began && !same(began[key], now) && !same(mine, now) ? askConflict('', [[label, now, mine]]) : 'mine')
   let note = {}
 
   const nameOf = (id) => personOf(id)?.name ?? ''
@@ -305,9 +311,11 @@ const { openCategory, openPolicy } = (() => {
   async function putPolicy(key, value) {
     const show = (v) => changeText(key, v)
     try {
-      const out = await saveOver('policy.save', { rev: S.policy.rev, [key]: value }, (x) => [[t(`policy.${key}`), show(x.now[key] ?? x.now), show(value)]])
+      // Changed under the hand of who was typing: an old `rev` makes the server say what it is now.
+      const rev = key in began && !same(began[key], S.policy[key]) ? 0 : S.policy.rev
+      const out = await saveOver('policy.save', { rev, [key]: value }, (x) => [[t(`policy.${key}`), show(x.now[key] ?? x.now), show(value)]])
       if (!out) return draw()
-      delete typed[key]
+      forget(key)
       note = {}
       await load()
       if (out !== 'now') say(t('said.saved'))
@@ -326,31 +334,31 @@ const { openCategory, openPolicy } = (() => {
     const commit = (text) => {
       if (!(key in typed)) return
       const n = readIt(text)
-      if (n == null) { typed[key] = text; note = { [key]: need }; return draw() }
-      if (v.on && n === v[unit]) { delete typed[key]; note = {}; return draw() }
+      if (n == null) { typing(key, v, text); note = { [key]: need }; return draw() }
+      if (v.on && n === v[unit]) { forget(key); note = {}; return draw() }
       savePolicy(key, value(n))
     }
     const flip = (on) => {
       note = {}
-      if (!on) { delete typed[key]; return v.on ? savePolicy(key, { ...v, on: false }) : draw() }
+      if (!on) { forget(key); return v.on ? savePolicy(key, { ...v, on: false }) : draw() }
       if (!unit) return savePolicy(key, { ...v, on: true })
       if (v[unit] != null) return savePolicy(key, value(v[unit]))
-      typed[key] = ''
+      typing(key, v, '')
       draw()
       byId(`p-${key}`).focus()
     }
     return h('div', { class: 'p-rule' }, h('div', { class: 'p-what' }, h('b', { id: `l-${key}` }, t(`policy.${key}`)), h('p', { class: 'hint' }, t(`policy.${key}_hint`))),
       h('div', { class: 'p-value' }, unit && (v.on || asked) && h('div', { class: 'p-number' },
-        h('input', { type: 'text', inputmode: 'numeric', id: `p-${key}`, class: 'num', value: shown, 'aria-labelledby': `l-${key}`, 'aria-invalid': note[key] ? 'true' : null, oninput: (e) => { typed[key] = e.target.value }, onchange: async (e) => { const text = e.target.value; await released(); commit(text) }, onkeydown: (e) => {
+        h('input', { type: 'text', inputmode: 'numeric', id: `p-${key}`, class: 'num', value: shown, 'aria-labelledby': `l-${key}`, 'aria-invalid': note[key] ? 'true' : null, oninput: (e) => typing(key, v, e.target.value), onblur: async (e) => { if (drawing || !(key in typed) || (typed[key] === '' && !v.on)) return; const text = e.target.value; await released(); commit(text) }, onkeydown: (e) => {
           if (e.key === 'Enter' && asked) { e.preventDefault(); e.target.blur() }
-          if (e.key === 'Escape') { delete typed[key]; note = {}; draw() }
+          if (e.key === 'Escape') { forget(key); note = {}; draw() }
         } }), h('span', { class: 'hint' }, unit === 'days' ? t('policy.days') : baseCurrency())),
       toggle(v.on || asked, t(`policy.${key}`), flip, { id: `on-${key}` })),
       unit === 'days' && v.on && h('label', { class: 'p-week' }, h('input', { type: 'checkbox', id: `week-${key}`, checked: v.weekdays, onchange: (e) => savePolicy(key, { ...v, weekdays: e.target.checked }) }), t('policy.weekdays')),
       note[key] && h('p', { class: 'wrong', role: 'alert' }, note[key]))
   }
   async function saveBooks(set) {
-    if (await run(() => call('settings.save', set).then(() => true))) { delete typed.vat_rate; draw(); say(t('said.saved')) }
+    if (await run(() => call('settings.save', set).then(() => true))) { forget('vat_rate'); draw(); say(t('said.saved')) }
   }
   function common() {
     const s = S.settings
@@ -361,13 +369,16 @@ const { openCategory, openPolicy } = (() => {
         h('div', { class: 'p-rule' }, h('div', { class: 'p-what' }, h('b', { id: 'l-base' }, t('books.currency')), h('p', { class: 'hint' }, t(s.base_locked ? 'error.base_locked' : 'books.currency_hint'))),
           h('div', { class: 'p-value' }, select(s.base_currency, s.currencies.map((c) => [c.code, c.code]), (v) => saveBooks({ base_currency: v }), { id: 'base-currency', 'aria-labelledby': 'l-base', disabled: s.base_locked }))),
         h('div', { class: 'p-rule' }, h('div', { class: 'p-what' }, h('b', { id: 'l-vat' }, t('books.vat')), h('p', { class: 'hint' }, t('books.vat_hint'))),
-          h('div', { class: 'p-value' }, h('div', { class: 'p-number' }, h('input', { type: 'text', inputmode: 'decimal', id: 'vat-rate', class: 'num', value: typed.vat_rate ?? s.vat_rate, 'aria-labelledby': 'l-vat', 'aria-invalid': note.vat_rate ? 'true' : null, oninput: (e) => { typed.vat_rate = e.target.value }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur() }, onchange: async (e) => {
+          h('div', { class: 'p-value' }, h('div', { class: 'p-number' }, h('input', { type: 'text', inputmode: 'decimal', id: 'vat-rate', class: 'num', value: typed.vat_rate ?? s.vat_rate, 'aria-labelledby': 'l-vat', 'aria-invalid': note.vat_rate ? 'true' : null, oninput: (e) => typing('vat_rate', s.vat_rate, e.target.value), onkeydown: (e) => { if (e.key === 'Enter') e.target.blur() }, onblur: async (e) => {
+            if (drawing || !('vat_rate' in typed)) return
             const written = e.target.value
             await released()
             const text = written.normalize('NFKC').replace(',', '.').replace('%', '').trim(), n = Number(text)
             if (!text || !Number.isInteger(n) || n < 0 || n > 50) { note = { vat_rate: t('error.bad_vat_rate') }; return draw() }
             note = {}
-            if (n === s.vat_rate) { delete typed.vat_rate; return draw() }
+            const stays = n === S.settings.vat_rate ? 'now' : await whichStays('vat_rate', S.settings.vat_rate, t('books.vat'), n)
+            if (!stays) return byId('vat-rate')?.focus()
+            if (stays === 'now') { forget('vat_rate'); return draw() }
             saveBooks({ vat_rate: n })
           } }), h('span', { class: 'hint' }, '%'))), note.vat_rate && h('p', { class: 'wrong', role: 'alert' }, note.vat_rate)))]
   }
@@ -398,7 +409,10 @@ const { openCategory, openPolicy } = (() => {
     const save = async () => {
       wrong = !d.shop.trim() ? { shop: t('error.need_shop') } : !d.category && !d.memo.trim() ? { category: t('auto.need_one') } : {}
       if (Object.keys(wrong).length) { w.draw(); return byId(`a-${Object.keys(wrong)[0]}`).focus() }
-      const out = await run(() => call('rule.save', { ...(rule && { id: rule.id }), shop: d.shop.trim(), category: d.category ? Number(d.category) : null, memo: d.memo.trim(), ...(d.existing && { existing: true }) }))
+      const set = await overChanges(rule, S.rules.find((r) => r.id === rule?.id), { shop: d.shop.trim(), category: d.category ? Number(d.category) : null, memo: d.memo.trim() }, { shop: t('col.shop'), category: t('col.category'), memo: t('col.memo') }, (k, v) => (k === 'category' ? categoryOf(v)?.full : v))
+      if (!set) return
+      if (set === 'now') return w.close()
+      const out = await run(() => call('rule.save', { ...(rule && { id: rule.id }), ...set, ...(d.existing && { existing: true }) }))
       if (!out) return
       w.close()
       say(out.filled ? t('auto.filled', { n: out.filled }) : t('said.saved'))
@@ -427,8 +441,8 @@ const { openCategory, openPolicy } = (() => {
   function form() {
     const now = typed.title ?? outward(S.settings.title_form)
     const sample = h('p', { class: 'hint', id: 'title-sample' }, t('fields.title_sample', { title: titleSample(inward(now)) }))
-    const saveIt = btn(t('act.save'), async () => { const text = inward(byId('title-form').value).trim(); if (!text) { note = { title: t('error.need_title') }; return draw() } note = {}; if (await run(() => call('settings.save', { title_form: text }).then(() => true))) { delete typed.title; draw(); say(t('said.saved')) } }, 'line', { id: 'title-save', disabled: now === outward(S.settings.title_form) })
-    const changed = () => { typed.title = input.value; sample.textContent = t('fields.title_sample', { title: titleSample(inward(input.value)) }); saveIt.disabled = input.value === outward(S.settings.title_form) }
+    const saveIt = btn(t('act.save'), async () => { const text = inward(byId('title-form').value).trim(); if (!text) { note = { title: t('error.need_title') }; return draw() } note = {}; const stays = await whichStays('title', S.settings.title_form, t('fields.title'), text); if (!stays) return; if (stays === 'now') { forget('title'); return draw() } if (await run(() => call('settings.save', { title_form: text }).then(() => true))) { forget('title'); draw(); say(t('said.saved')) } }, 'line', { id: 'title-save', disabled: now === outward(S.settings.title_form) })
+    const changed = () => { typing('title', S.settings.title_form, input.value); sample.textContent = t('fields.title_sample', { title: titleSample(inward(input.value)) }); saveIt.disabled = input.value === outward(S.settings.title_form) }
     const input = h('input', { type: 'text', id: 'title-form', maxlength: 200, value: now, 'aria-label': t('fields.title'), 'aria-invalid': note.title ? 'true' : null, oninput: changed, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) saveIt.click() } })
     const rows = S.fields, list = h('ul', { class: 'p-list' })
     let mover
@@ -463,7 +477,11 @@ const { openCategory, openPolicy } = (() => {
       wrong = !d.label.trim() ? { label: t('error.need_name') } : d.kind === 'choice' && !options().length ? { options: t('error.need_options') } : {}
       if (Object.keys(wrong).length) { w.draw(); return byId(`d-${Object.keys(wrong)[0]}`).focus() }
       try {
-        await call('field.save', { ...(f && { id: f.id, rev: f.rev }), label: d.label.trim(), kind: d.kind, required: d.required, hint: d.hint.trim(), options: d.kind === 'choice' ? options() : [], initial: d.required ? '' : d.kind === 'choice' && !options().includes(d.initial) ? '' : d.initial.trim() })
+        const mine = { label: d.label.trim(), kind: d.kind, required: d.required, hint: d.hint.trim(), options: d.kind === 'choice' ? options() : [], initial: d.required ? '' : d.kind === 'choice' && !options().includes(d.initial) ? '' : d.initial.trim() }
+        const set = await overChanges(f, S.fields.find((x) => x.id === f?.id), mine, { label: t('fields.label'), kind: t('fields.kind'), required: t('fields.required'), hint: t('fields.hint_label'), options: t('fields.options'), initial: t('fields.initial') }, (k, v) => (k === 'kind' ? t(`fields.kind_${v}`) : k === 'options' ? v.join(', ') : typeof v === 'boolean' ? yes(v) : v))
+        if (!set) return
+        if (set === 'now') return w.close()
+        await call('field.save', { ...(f && { id: f.id }), ...set })
         await load()
         w.close()
         say(t('said.saved'))
@@ -479,7 +497,7 @@ const { openCategory, openPolicy } = (() => {
         field(t('fields.hint_label'), h('input', { type: 'text', id: 'd-hint', maxlength: 100, value: d.hint, oninput: set('hint') })),
         field(t('fields.required'), h('div', { class: 'row' }, toggle(d.required, t('fields.required'), (v) => { d.required = v; w.draw() }, { id: 'd-required' }), d.required && h('span', { class: 'hint' }, t('error.required_initial')))),
         !d.required && field(t('fields.initial'), d.kind === 'choice' ? select(d.initial, [['', t('act.none')], ...options().map((x) => [x, x])], (v) => { d.initial = v }, { id: 'd-initial' })
-          : d.kind === 'long' ? h('textarea', { id: 'd-initial', maxlength: 1000, value: d.initial, oninput: set('initial') }) : h('input', { type: d.kind === 'date' ? 'date' : 'text', id: 'd-initial', maxlength: 200, value: d.initial, oninput: set('initial') }), { wrong: wrong.initial })),
+          : d.kind === 'long' ? h('textarea', { id: 'd-initial', maxlength: 1000, value: d.initial, oninput: set('initial') }) : d.kind === 'date' ? dated({ id: 'd-initial', value: d.initial, oninput: set('initial') }) : h('input', { type: 'text', id: 'd-initial', maxlength: 200, value: d.initial, oninput: set('initial') }), { wrong: wrong.initial })),
       foot: [h('span', { class: 'gap' }), btn(t('act.cancel'), () => w.ask(), 'bare'), btn(t('act.save'), save, 'fill', { id: 'field-save' })],
     }) })
   }
@@ -491,13 +509,16 @@ const { openCategory, openPolicy } = (() => {
       const name = byId('my-name').value.trim(), team = byId('my-team').value.trim()
       if (!name) { note = { me: t('error.need_name') }; return draw() }
       note = {}
-      if (await savePerson({ id: mine.id, rev: mine.rev, name, team, inside: true })) { delete typed.me; delete typed.team; draw() }
+      const now = me(), was = { name: began.me ?? now.name, team: began.team ?? now.team }
+      const mine = await overChanges(was, now, { name, team }, { name: t('people.name'), team: t('people.team') })
+      if (!mine) return
+      if (mine === 'now' || (await savePerson({ id: now.id, rev: now.rev, ...mine, inside: true }))) { forget('me', 'team'); draw() }
     }
-    const typing = (key) => (e) => { typed[key] = e.target.value; byId('me-save').disabled = false }
+    const typingMe = (key, saved) => (e) => { typing(key, saved, e.target.value); byId('me-save').disabled = false }
     return [head(t('policy.people'), null),
       h('h3', { class: 'p-sub' }, t('people.me')),
-      h('div', { class: 'me-form' }, h('input', { type: 'text', id: 'my-name', maxlength: 40, value: typed.me ?? mine?.name ?? '', 'aria-label': t('people.my_name'), 'aria-invalid': note.me ? 'true' : null, oninput: typing('me'), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) saveMe() } }),
-        h('input', { type: 'text', id: 'my-team', maxlength: 40, value: typed.team ?? mine?.team ?? '', 'aria-label': t('people.team'), placeholder: t('people.team'), oninput: typing('team') }), btn(t('act.save'), saveMe, 'line', { id: 'me-save', disabled: !('me' in typed || 'team' in typed) })),
+      h('div', { class: 'me-form' }, h('input', { type: 'text', id: 'my-name', maxlength: 40, value: typed.me ?? mine?.name ?? '', 'aria-label': t('people.my_name'), 'aria-invalid': note.me ? 'true' : null, oninput: typingMe('me', mine?.name), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) saveMe() } }),
+        h('input', { type: 'text', id: 'my-team', maxlength: 40, value: typed.team ?? mine?.team ?? '', 'aria-label': t('people.team'), placeholder: t('people.team'), oninput: typingMe('team', mine?.team) }), btn(t('act.save'), saveMe, 'line', { id: 'me-save', disabled: !('me' in typed || 'team' in typed) })),
       note.me && h('p', { class: 'wrong', role: 'alert' }, note.me),
       h('div', { class: 'p-subhead' }, h('h3', { class: 'p-sub' }, t('people.list')), btn([svg('plus', 15), t('people.add')], () => personWindow(), 'line', { id: 'person-add' })),
       others.length ? h('ul', { class: 'p-list' }, others.map((p) => h('li', { class: 'p-item' }, h('div', { class: 'p-main one' }, h('b', { class: 'cut' }, p.name), tag(t(p.inside ? 'people.inside' : 'people.outside'), p.inside ? '' : 'odd'), h('span', { class: 'hint cut' }, p.team)),
@@ -524,7 +545,9 @@ const { openCategory, openPolicy } = (() => {
     const save = async () => {
       wrong = d.name.trim() ? '' : t('error.need_name')
       if (wrong) { w.draw(); return byId('n-name').focus() }
-      if (await savePerson({ ...(p && { id: p.id, rev: p.rev }), name: d.name.trim(), team: d.team.trim(), inside: d.inside })) w.close()
+      const set = await overChanges(p, personOf(p?.id), { name: d.name.trim(), team: d.team.trim(), inside: d.inside }, { name: t('people.name'), team: t('people.team'), inside: t('people.side') }, (k, v) => (k === 'inside' ? t(v ? 'people.inside' : 'people.outside') : v))
+      if (!set) return
+      if (set === 'now' || (await savePerson({ ...(p && { id: p.id, rev: p.rev }), ...set }))) w.close()
     }
     const enter = (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) save() }
     const w = openWindow({ id: 'window-person', width: 420, leave: () => JSON.stringify(d) === first || leaveAsk(), draw: () => ({
@@ -541,7 +564,10 @@ const { openCategory, openPolicy } = (() => {
     const save = async () => {
       wrong = !/^\d{4}$/.test(d.last4) ? t('wallet.need_digits') : !c && S.cards.some((x) => x.last4 === d.last4) ? t('wallet.same') : ''
       if (wrong) { w.draw(); return byId('w-last4').focus() }
-      if (await run(() => call('wallet.save', { last4: d.last4, name: d.name.trim(), kind: d.kind, person: d.person ? Number(d.person) : null }).then(() => true))) { w.close(); say(t('said.saved')) }
+      const set = await overChanges(c, S.cards.find((x) => x.last4 === c?.last4), { name: d.name.trim(), kind: d.kind, person: d.person ? Number(d.person) : null }, { name: t('wallet.name'), kind: t('col.card_kind'), person: t('col.person') }, (k, v) => (k === 'kind' ? t(`method.${v}`) : k === 'person' ? nameOf(v) : v))
+      if (!set) return
+      if (set === 'now') return w.close()
+      if (await run(() => call('wallet.save', { last4: d.last4, ...set }).then(() => true))) { w.close(); say(t('said.saved')) }
     }
     const w = openWindow({ id: 'window-wallet', width: 440, leave: () => JSON.stringify(d) === first || leaveAsk(), draw: () => ({
       title: t(c ? 'wallet.edit_title' : 'wallet.add'),
@@ -562,13 +588,13 @@ const { openCategory, openPolicy } = (() => {
       const now = U.policy ?? 'categories'
       const limited = S.categories.find((c) => c.limit_kind !== 'none')
       root.append(h('div', { class: 'policy' },
-        h('nav', { class: 'p-nav', 'aria-label': t('tab.policy') }, h('div', { class: 'p-tabs' }, PARTS.map((k) => h('button', { type: 'button', id: `policy-${k}`, 'aria-current': now === k ? 'page' : null, onclick: () => { for (const x in typed) delete typed[x]; openPolicy(k) } }, t(`policy.${k}`)))),
+        h('nav', { class: 'p-nav', 'aria-label': t('tab.policy') }, h('div', { class: 'p-tabs' }, PARTS.map((k) => h('button', { type: 'button', id: `policy-${k}`, 'aria-current': now === k ? 'page' : null, onclick: () => { forget(...Object.keys(typed)); openPolicy(k) } }, t(`policy.${k}`)))),
           h('div', { class: 'p-more' }, btn([svg('spark', 15), h('span', {}, t('policy.read'))], readPolicy, 'ai', { id: 'policy-read' }), btn(t('policy.usage'), () => openUsage(me()?.id, limited?.id ?? null, S.today), '', { id: 'policy-usage' }))),
         h('div', { class: 'p-page', 'data-scroll': `policy-${now}` }, h('div', { class: 'p-in' }, DRAW[now]()))))
       const chosen = byId(`policy-${now}`), strip = chosen.parentElement
       strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - 20
     },
-    leave() { for (const k in typed) delete typed[k]; note = {} },
+    leave() { forget(...Object.keys(typed)); note = {} },
   }
   return { openCategory, openPolicy }
 })()

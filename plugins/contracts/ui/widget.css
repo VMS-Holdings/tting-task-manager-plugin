@@ -1,0 +1,36 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --hot: #b3261e; --hot-soft: #fbe9e7; --care: #7a5500; --care-soft: #fbf0d3; --mild: #5a5755; --mild-soft: #edebe8; }
+[data-theme="dark"] { --hot: #ff8f86; --hot-soft: #43211e; --care: #ecc570; --care-soft: #3c3018; --mild: #b9b6b3; --mild-soft: #322f2d; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+
+.row { display: flex; align-items: center; gap: 8px; height: 28px; }
+.row b, .sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row b { flex: 0 1 auto; max-width: 60%; font-weight: 600; }
+.sub { flex: 1 1 0; color: var(--ink2); font-size: 13px; }
+.dated b, .row b:nth-last-child(2) { max-width: none; }
+.dated .sub { flex: none; }
+.end { flex: none; margin-left: auto; min-width: 48px; padding: 1px 7px; border-radius: 5px; background: var(--mild-soft); color: var(--mild); font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap; }
+.near { background: var(--care-soft); color: var(--care); }
+.now { background: var(--hot); color: var(--panel); }
+.past { background: var(--hot-soft); color: var(--hot); }
+
+.whole { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; padding: 0 8px; text-align: center; }
+.whole span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; color: var(--ink2); font-size: 13px; line-height: 17px; }
+.whole .tiny { font-size: 12px; }
+.figure strong { font-size: 28px; line-height: 34px; letter-spacing: -0.01em; white-space: nowrap; }
+.figure .long { font-size: 20px; }
+.figure span { -webkit-line-clamp: 2; }
+
+@media (max-width: 199px) {
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 6px; height: 44px; padding: 0 8px; }
+  .row b { grid-column: 1 / -1; }
+  .row b { max-width: none; }
+  .row .sub { font-size: 12px; }
+  .row .end { min-width: 0; padding: 1px 5px; }
+  .row b:only-of-type + .end { grid-column: 2; }
+}

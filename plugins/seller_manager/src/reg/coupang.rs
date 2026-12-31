@@ -13,6 +13,8 @@ const IMAGES_MAX: usize = 10;
 const DAYS: i64 = 2;
 const TAG_MAX: usize = 20;
 const TAGS_MAX: usize = 20;
+/// Letters all search words of a product may have together.
+const TAGS_LETTERS: usize = 100;
 const UNCERTIFIED: &str = "NOT_REQUIRED";
 /// What Coupang wants as the brand of goods without one: https://developers.coupang.com/ko/api/products/product-creation?market=KR
 const UNBRANDED: &str = "GENERIC";
@@ -154,16 +156,36 @@ fn certificate(meta: &Value, p: &Product) -> Out<Value> {
     }
 }
 
-fn tags(p: &Product) -> Vec<String> {
-    p.body.words().into_iter().filter(|t| t.chars().count() <= TAG_MAX).collect()
+/// The words that fit, in the seller's order. Those Coupang has already keep their place.
+fn fitting(words: Vec<String>, there: &[String]) -> Vec<String> {
+    let letters = |w: &String| w.chars().count();
+    let mut used: usize = words.iter().filter(|w| there.contains(w)).map(letters).sum();
+    let mut fits = |w: &String| {
+        let new = if there.contains(w) { 0 } else { letters(w) };
+        let ok = new == 0 || (new <= TAG_MAX && used + new <= TAGS_LETTERS);
+        used += if ok { new } else { 0 };
+        ok
+    };
+    words.into_iter().filter(|w| fits(w)).collect()
+}
+
+/// Words that did not fit. One that went before and was taken away at Coupang is not among them.
+pub fn left_tags(form: &Value, now: &Numbers, sent: &Numbers) -> Vec<String> {
+    let went = |w: &String| form["items"].as_array().into_iter().flatten().flat_map(|i| i["searchTags"].as_array().into_iter().flatten()).any(|t| t == w.as_str());
+    now.tags.iter().filter(|w| !went(w) && !sent.tags.contains(w)).cloned().collect()
+}
+
+/// Coupang takes a brand without spaces and marks.
+fn brand(p: &Product) -> String {
+    Some(p.body.brand.chars().filter(|c| c.is_alphanumeric()).collect::<String>()).filter(|b| !b.is_empty()).unwrap_or_else(|| UNBRANDED.into())
 }
 
 /// The detail page as Coupang keeps it, the same for every option.
-pub fn contents(p: &Product, page: &[String]) -> Value {
+pub fn contents(p: &Product, pictures: &Pictures) -> Value {
     if p.body.page.photos.is_empty() {
-        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, page), "detailType": "TEXT" }] }]);
+        return json!([{ "contentsType": "TEXT", "contentDetails": [{ "content": detail(p, pictures), "detailType": "TEXT" }] }]);
     }
-    let pictures = page.iter().map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
+    let pictures = pictures.page.iter().chain(&pictures.notice).map(|u| json!({ "contentsType": "IMAGE_NO_SPACE", "contentDetails": [{ "content": u, "detailType": "IMAGE" }] }));
     json!(pictures.collect::<Vec<_>>())
 }
 
@@ -180,8 +202,8 @@ fn items(meta: &Value, p: &Product, seller: &Seller, pictures: &Pictures) -> Out
         return Err(user("error.many_options"));
     }
     let images: Vec<Value> = pictures.main.iter().take(IMAGES_MAX).enumerate().map(|(n, u)| json!({ "imageOrder": n, "imageType": if n == 0 { "REPRESENTATION" } else { "DETAIL" }, "vendorPath": u })).collect();
-    let (notices, contents, base) = (notices(meta, p, seller), contents(p, &pictures.page), p.price_at("coupang"));
-    let (certificate, tags, days) = (certificate(meta, p)?, tags(p), seller.ship_days.unwrap_or(DAYS).max(1));
+    let (notices, contents, base) = (notices(meta, p, seller), contents(p, pictures), p.price_at("coupang"));
+    let (certificate, tags, days) = (certificate(meta, p)?, fitting(p.body.words(), &[]), seller.ship_days.unwrap_or(DAYS).max(1));
     let one = |n: usize, option: Option<&Choice>| -> Out<Value> {
         let price = base + option.map_or(0, |o| o.cextra.unwrap_or(o.extra));
         let (attributes, open) = attributes(meta, p, option);
@@ -216,7 +238,7 @@ pub fn new(c: &Coupang<'_>, p: &Product, seller: &Seller, store: &Store, picture
     let number = |s: &str| s.parse::<i64>().map_or(json!(s), |n| json!(n));
     let ship = seller.place(store, "ship")?;
     let mut out = json!({
-        "displayCategoryCode": number(category), "sellerProductName": p.name, "displayProductName": p.name, "generalProductName": p.name, "brand": UNBRANDED, "manufacture": p.body.maker.trim(),
+        "displayCategoryCode": number(category), "sellerProductName": p.name, "displayProductName": p.name, "generalProductName": p.name, "brand": brand(p), "manufacture": p.body.maker.trim(),
         "vendorId": c.vendor, "vendorUserId": wing_id, "saleStartedAt": Local::now().format("%Y-%m-%dT00:00:00").to_string(), "saleEndedAt": "2099-01-01T23:59:59",
         "deliveryMethod": "SEQUENCIAL", "deliveryCompanyCode": seller.courier, "deliveryChargeType": if fee == 0 { "FREE" } else if over.is_some() { "CONDITIONAL_FREE" } else { "NOT_FREE" },
         "deliveryCharge": fee, "freeShipOverAmount": over.unwrap_or(0),
@@ -237,8 +259,7 @@ pub type Change = (String, &'static str, i64);
 /// The new form under the product's old number: each option keeps the number Coupang gave it. With it, what the seller changed since `sent`.
 pub fn again(live: &Value, mut new: Value, p: &Product, now: &Numbers, sent: &Numbers) -> (Value, Vec<Change>) {
     new["sellerProductId"] = live["sellerProductId"].clone();
-    // The brand is only ever set at Coupang.
-    for k in ["brand", "brandId"].into_iter().filter(|k| !text(&live[*k]).is_empty()) {
+    for k in ["brand", "brandId"].into_iter().filter(|k| now.brand == sent.brand && !text(&live[*k]).is_empty()) {
         new[k] = live[k].clone();
     }
     if now.remote == sent.remote && live["remoteAreaDeliverable"].is_string() {
@@ -278,7 +299,7 @@ pub fn again(live: &Value, mut new: Value, p: &Product, now: &Numbers, sent: &Nu
         }
         if let Some(old) = o["searchTags"].as_array() {
             let old: Vec<String> = old.iter().map(text).collect();
-            item["searchTags"] = if now.tags == sent.tags { json!(old) } else { json!(super::merged(&old, &tags(p), &sent.tags, TAGS_MAX)) };
+            item["searchTags"] = if now.tags == sent.tags { json!(old) } else { json!(fitting(super::merged(&old, &p.body.words(), &sent.tags, TAGS_MAX), &old)) };
         }
         let (name, was) = (key(now, item), key(sent, o));
         // Not changed here since: what was set at Coupang stays.

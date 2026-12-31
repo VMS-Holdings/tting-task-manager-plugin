@@ -301,7 +301,7 @@ pub fn currencies(x: &Cx, rows: &[Row], day: &str, asked: &str) -> Out<(String, 
     Ok((shown, found))
 }
 
-fn strip(x: &Cx, args: &Value) -> Rpc {
+pub fn strip(x: &Cx, args: &Value) -> Rpc {
     let day = x.today.as_str();
     let mut rows = rows(x, "d.kind = 'invoice'", [])?;
     if let Some(id) = args["contact_id"].as_i64() {

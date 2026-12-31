@@ -409,8 +409,15 @@ pub fn call(x: &Cx, name: &str, a: &Value) -> Rpc {
         "issues.reopen" => reopen(x, id),
         "issues.note" => {
             let (mut i, r) = owned(x, id)?;
-            i.reason = limited(a, "reason", NOTE)?;
-            i.comment = limited(a, "comment", NOTE)?;
+            for (key, kept) in [("reason", &mut i.reason), ("comment", &mut i.comment)] {
+                if a[key].is_null() {
+                    continue;
+                }
+                if a["was"].as_str().is_some_and(|was| was != kept.as_str()) {
+                    return Ok(json!({ "conflict": { "now": kept } }));
+                }
+                *kept = limited(a, key, NOTE)?;
+            }
             put(x, &i)?;
             review::touch(x, r.id)?;
             Ok(json!({}))

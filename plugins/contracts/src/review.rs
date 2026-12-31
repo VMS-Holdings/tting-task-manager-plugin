@@ -112,9 +112,11 @@ pub fn view(x: &Cx, id: i64) -> Rpc {
     for c in checks.pointer_mut("/rows").and_then(Value::as_array_mut).into_iter().flatten() {
         // The paper may have changed since it was checked.
         let quote = s(c, "quote");
-        c["at"] = json!(if quote.is_empty() { vec![] } else { find(&r.doc, &quote, &s(c, "place")) });
+        let at = if quote.is_empty() { vec![] } else { find(&r.doc, &quote, &s(c, "place")) };
+        c["gone"] = json!(!quote.is_empty() && at.is_empty());
+        c["at"] = json!(at);
         if let Some(c) = c.as_object_mut() {
-            c.retain(|k, _| ["text", "at", "by"].contains(&k.as_str()));
+            c.retain(|k, _| ["text", "at", "by", "gone"].contains(&k.as_str()));
         }
     }
     Ok(json!({ "id": r.id, "name": r.name, "status": r.status, "contract": r.contract, "topic": r.topic, "step": r.step, "mode": s(&r.answers, "mode"), "side": s(&r.answers, "side"), "notes": s(&r.answers, "notes"),
@@ -1089,7 +1091,9 @@ mod tests {
         assert_eq!([11, 12].map(|n| c["doc"]["b"][n]["s"][0]["x"].clone()), ["제5조 (유출 통지)", "을은 유출을 알면 곧바로 갑에게 알린다."]);
         assert_eq!((&c["issues"][1]["place"], &c["issues"][1]["at"][0]["block"], &c["issues"][2]["head"], &c["issues"][2]["place"]), (&json!("제5조"), &json!(11), &json!("제6조 (분쟁 해결)"), &json!("제5조 뒤")));
         assert!(c["issues"][1]["judged"].as_i64().unwrap() >= c["issues"][0]["judged"].as_i64().unwrap() && c["issues"][2]["judged"] == 0);
-        go(&app, "issues.note", json!({ "id": ids[0], "reason": "r", "comment": "30일로 해 주세요" }));
+        go(&app, "issues.note", json!({ "id": ids[0], "reason": "r" }));
+        go(&app, "issues.note", json!({ "id": ids[0], "comment": "30일로 해 주세요", "was": "" }));
+        assert_eq!(go(&app, "issues.note", json!({ "id": ids[0], "comment": "옛 글 위에 쓴 글", "was": "" })), json!({ "conflict": { "now": "30일로 해 주세요" } }));
         assert_eq!(go(&app, "reviews.comments", json!({ "id": id })), json!({ "text": "제2조 2항: 30일로 해 주세요", "n": 1 }));
         let f = go(&app, "reviews.export", json!({ "id": id, "as": "docx" }));
         let bytes = std::fs::read(app.env().data.join(f["files"][0].as_str().unwrap())).unwrap();
@@ -1102,7 +1106,7 @@ mod tests {
 
         let k = wait(&app, &go(&app, "reviews.check", json!({ "id": id })));
         assert_eq!((k["result"]["ai"].clone(), k["result"]["rows"].as_array().unwrap().len(), k["result"]["rows"][0]["by"].clone()), (json!(true), 1, json!("ai")));
-        assert_eq!(k["result"]["rows"][0].as_object().unwrap().len(), 3);
+        assert_eq!(k["result"]["rows"][0].as_object().unwrap().len(), 4);
         assert_eq!(go(&app, "reviews.get", json!({ "id": id }))["step"], "finish");
         assert_eq!(go(&app, "reviews.save", json!({ "id": id, "name": "둘째", "who": "us", "memo": "" })), json!({ "n": 2, "found": 4, "applied": 2 }));
         assert_eq!(go(&app, "reviews.compare", json!({ "id": id, "a": 1, "b": 2 }))["count"], 3);

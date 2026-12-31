@@ -1,7 +1,7 @@
 //! What the example data and the rules must hold. Each part has its own tests beside it.
 use crate::app::{self, This};
 use crate::clock;
-use crate::store::Cx;
+use crate::store::{self, Cx};
 use plugin_kit::App;
 use plugin_kit::serde_json::{Value, json};
 use std::sync::Arc;
@@ -177,22 +177,25 @@ fn a_tool_never_signs_for_anyone() {
     let forged = |crew: Value| {
         let mut m = set.clone();
         m["crew"] = crew;
-        json!({ "action": "save_meeting", "meeting": m, "finish": true })
+        json!({ "action": "save", "set": m, "finish": true })
     };
+    // The method holds too, for whatever a tool would let through.
+    let by_hand = |args: Value| app.write(|c| app::run(c, &app.env(), store::ASSISTANT, "meeting.save", &args)).unwrap_err().1;
     for s in [sign.clone(), drawn(&app), json!({ "file": sign }), json!({ "file": drawn(&app), "at": 1 })] {
-        let why = refused(&app, "job", forged(json!([{ "who": { "name": "윤하람" }, "sign": s }])));
-        assert!(why.contains("sign with their own hand"), "{why}");
+        let args = forged(json!([{ "who": { "name": "윤하람" }, "sign": s }]));
+        assert!(refused(&app, "edit_meeting", args.clone()).contains("There is no `set.crew[0].sign`"));
+        assert!(by_hand(args).contains("sign with their own hand"));
     }
     assert_eq!(rows(&app, "meeting").len(), 1);
     // It does not take one away either, and what it leaves alone stays signed.
-    let kept = tool(&app, "job", json!({ "action": "save_meeting", "id": first["id"], "meeting": { "notes": "안전대 확인", "crew": [{ "who": first["crew"][0]["who"], "sign": null }] } }));
+    let kept = tool(&app, "edit_meeting", json!({ "action": "save", "id": first["id"], "set": { "notes": "안전대 확인", "crew": [{ "who": first["crew"][0]["who"] }] } }));
     assert_eq!(kept["record"]["crew"], first["crew"]);
 
     let form = json!({ "pages": [{ "sections": [{ "items": [{ "id": "s", "ask": "서명", "type": "signature", "must": true }] }] }] });
     let list = call(&app, "checklist.save", json!({ "title": "틀", "form": form }))["record"]["id"].clone();
     let i = call(&app, "inspection.start", json!({ "checklist": list }))["record"]["id"].clone();
     for value in [json!({ "file": sign, "name": "정예린" }), json!({ "file": drawn(&app), "name": "정예린" })] {
-        assert!(refused(&app, "inspection", json!({ "action": "answer", "id": i, "item": "s", "answer": { "value": value } })).contains("sign with their own hand"));
+        assert!(refused(&app, "edit_inspection", json!({ "action": "answer", "id": i, "item": "s", "answer": { "value": value } })).contains("sign with their own hand"));
     }
     for (method, args) in [("job.sign", json!({})), ("inspection.approve", json!({}))] {
         assert!(app.contract()["asks"].is_array() && !crate::tools::EDITS.iter().flat_map(|e| e.acts).any(|a| a.covers.contains(&method)), "{method} {args}");
@@ -323,37 +326,38 @@ fn every_part_of_the_screen_is_declared() {
     let app = open();
     assert_eq!(app.problems(), Vec::<String>::new());
     let asks = app.contract()["asks"].clone();
-    for m in ["permit.issue", "permit.resume", "permit.extend", "permit.close", "permit.cancel", "risk.accept", "job.go", "inspection.sendback", "inspection.delete", "checklist.delete", "risk.delete", "control.delete", "action.delete", "job.delete", "meeting.delete", "sample.clear"] {
+    for m in ["permit.issue", "permit.resume", "permit.extend", "permit.close", "permit.cancel", "risk.accept", "job.go", "inspection.sendback", "inspection.delete", "checklist.delete", "risk.delete", "control.delete", "action.delete", "job.delete", "meeting.delete", "sample.clear", "inspection.reopen"] {
         assert!(asks.as_array().unwrap().contains(&json!(m)), "{m}");
     }
-    assert_eq!(asks.as_array().unwrap().len(), 17);
+    assert_eq!(asks.as_array().unwrap().len(), 18);
 }
 
 #[test]
 fn an_assistant_goes_the_whole_way_of_an_inspection() {
     let app = open();
-    let started = tool(&app, "inspection", json!({ "action": "start", "key": "round" }))["record"].clone();
+    let started = tool(&app, "edit_inspection", json!({ "action": "start", "key": "round" }))["record"].clone();
     let id = &started["id"];
-    tool(&app, "inspection", json!({ "action": "edit", "id": id, "head": { "place": "가공동", "inspector": "박서진" } }));
-    let why = refused(&app, "inspection", json!({ "action": "finish", "id": id }));
+    tool(&app, "edit_inspection", json!({ "action": "edit", "id": id, "head": { "place": "가공동", "inspector": "박서진" } }));
+    let why = refused(&app, "edit_inspection", json!({ "action": "finish", "id": id }));
     assert!(why.starts_with("Nothing was changed.") && why.contains("block.items") && why.contains("`aisle`"), "{why}");
     for m in started["missing"].as_array().unwrap() {
         let value = if m["item"] == "exit" { "n" } else { "y" };
-        tool(&app, "inspection", json!({ "action": "answer", "id": id, "item": m["item"], "answer": { "value": value } }));
+        tool(&app, "edit_inspection", json!({ "action": "answer", "id": id, "item": m["item"], "answer": { "value": value } }));
     }
-    let done = tool(&app, "inspection", json!({ "action": "finish", "id": id }));
+    let done = tool(&app, "edit_inspection", json!({ "action": "finish", "id": id }));
     assert_eq!((&done["flags"][0]["item"], done["record"].get("form")), (&json!("exit"), None));
-    let made = tool(&app, "inspection", json!({ "action": "decide", "id": id, "make": [{ "item": "exit", "title": "상자 치우기", "assignee": "정예린" }] }));
-    let whole = tool(&app, "get", json!({ "kind": "inspection", "id": id }));
+    let made = tool(&app, "edit_inspection", json!({ "action": "decide", "id": id, "make": [{ "item": "exit", "title": "상자 치우기", "assignee": "정예린" }] }));
+    let whole = tool(&app, "inspections", json!({ "id": id }));
+    assert_eq!(whole["actions"][0]["assignee"]["name"], "정예린");
     assert_eq!((&whole["actions"][0]["id"], &whole["history"][0]["who"], &whole["inspector"]["name"]), (&made["made"][0]["id"], &json!("@ai"), &json!("박서진")));
     // The evidence is asked for here as on the screen.
     let action = &made["made"][0]["id"];
-    assert!(refused(&app, "action", json!({ "action": "move", "id": action, "to": "done" })).contains("note"));
+    assert!(refused(&app, "edit_action", json!({ "action": "move", "id": action, "to": "done" })).contains("note"));
     assert_eq!(call(&app, "get", json!({ "kind": "action", "id": action }))["status"], "todo");
-    tool(&app, "action", json!({ "action": "move", "id": action, "to": "done", "note": "치웠어요" }));
-    assert!(refused(&app, "action", json!({ "action": "save", "id": action, "rev": 1, "item": { "title": "x" } })).contains("rev"));
-    assert!(refused(&app, "get", json!({ "kind": "action", "id": 9999 })).contains("error.gone"));
-    assert_eq!(tool(&app, "find", json!({ "kind": "action", "f": { "status": "done" } }))["total"], 1);
+    tool(&app, "edit_action", json!({ "action": "move", "id": action, "to": "done", "note": "치웠어요" }));
+    assert!(refused(&app, "edit_action", json!({ "action": "save", "id": action, "rev": 1, "set": { "title": "x" } })).contains("rev"));
+    assert!(refused(&app, "actions", json!({ "id": 9999 })).contains("error.gone"));
+    assert_eq!(tool(&app, "actions", json!({ "status": "done" }))["total"], 1);
 }
 
 #[test]
@@ -362,31 +366,31 @@ fn the_card_of_a_permit_names_everything_that_is_confirmed() {
     call(&app, "sample.load", json!({}));
     let issuer = json!({ "id": titled(&app, "person", "한도윤")["id"] });
     let asked = titled(&app, "permit", "배관 용접");
-    let args = json!({ "action": "issue_permit", "id": asked["id"], "by": issuer });
-    let why = refused(&app, "authorize", args.clone());
+    let args = json!({ "action": "issue", "id": asked["id"], "by": issuer });
+    let why = refused(&app, "edit_permit", args.clone());
     assert!(why.contains("approval"), "{why}");
-    let card = app.card("quality_safety_authorize", &args, "ko").unwrap();
+    let card = app.card("quality_safety_edit_permit", &args, "ko").unwrap();
     let words = on_card(&card);
     for part in ["EX-P-0004 2호 보일러 배관 용접", "화기", "기계실", "윤하람", "한도윤", "✓ ", "없음"] {
         assert!(words.contains(part), "{part} is not on\n{words}");
     }
     // The holder cannot issue, so no card is shown.
-    let own = json!({ "action": "issue_permit", "id": asked["id"], "by": asked["holder"] });
-    assert!(app.card("quality_safety_authorize", &own, "ko").unwrap_err().1.contains("block.same_person"));
+    let own = json!({ "action": "issue", "id": asked["id"], "by": asked["holder"] });
+    assert!(app.card("quality_safety_edit_permit", &own, "ko").unwrap_err().1.contains("block.same_person"));
     // Changed while the card was open.
     call(&app, "permit.save", json!({ "id": asked["id"], "set": { "notes": "다른 배관이에요" } }));
-    assert!(app.tool("quality_safety_authorize", &args, Some(&card["stamp"]), false).is_err());
+    assert!(app.tool("quality_safety_edit_permit", &args, Some(&card["stamp"]), false).is_err());
     assert_eq!(titled(&app, "permit", "배관 용접")["status"], "asked");
-    let (_, out) = approve(&app, "authorize", args);
+    let (_, out) = approve(&app, "edit_permit", args);
     assert_eq!(out["record"]["status"], "working");
     // Pausing needs no card; resuming does.
-    let paused = tool(&app, "permit", json!({ "action": "pause", "ids": [asked["id"]], "why": "연기가 나요" }));
+    let paused = tool(&app, "edit_permit", json!({ "action": "pause", "ids": [asked["id"]], "why": "연기가 나요" }));
     assert_eq!(paused["n"], 1);
-    let (card, out) = approve(&app, "authorize", json!({ "action": "resume_permit", "id": asked["id"], "by": issuer }));
+    let (card, out) = approve(&app, "edit_permit", json!({ "action": "resume", "id": asked["id"], "by": issuer }));
     assert!(on_card(&card).contains("연기가 나요") && out["record"]["status"] == "working");
     let tank = titled(&app, "permit", "내부 청소");
-    let args = json!({ "action": "extend_permit", "id": tank["id"], "by": tank["issuer"], "end": clock::local(tank["end"].as_i64().unwrap() + 3_600_000).format("%Y-%m-%dT%H:%M").to_string() });
-    let (card, out) = approve(&app, "authorize", args);
+    let args = json!({ "action": "extend", "id": tank["id"], "by": tank["issuer"], "end": clock::local(tank["end"].as_i64().unwrap() + 3_600_000).format("%Y-%m-%dT%H:%M").to_string() });
+    let (card, out) = approve(&app, "edit_permit", args);
     assert!(on_card(&card).contains("V-12 유입 밸브") && out["record"]["extended"] == 1);
 }
 
@@ -395,21 +399,21 @@ fn jobs_and_risks_are_decided_on_cards() {
     let app = open();
     call(&app, "sample.load", json!({}));
     let stopped = titled(&app, "job", "배관 교체");
-    let why = app.card("quality_safety_authorize", &json!({ "action": "start_job", "id": stopped["id"] }), "ko").unwrap_err().1;
+    let why = app.card("quality_safety_edit_job", &json!({ "action": "start", "id": stopped["id"] }), "ko").unwrap_err().1;
     assert!(why.contains("block.check_failed"), "{why}");
-    let job = tool(&app, "job", json!({ "action": "save", "job": { "title": "선반 닦기", "lead": "박서진" } }))["record"].clone();
+    let job = tool(&app, "edit_job", json!({ "action": "save", "set": { "title": "선반 닦기", "lead": "박서진" } }))["record"].clone();
     let answers: Value = Value::Object(job["controls"].as_array().unwrap().iter().map(|c| (c["key"].as_str().unwrap().to_string(), json!(true))).collect());
-    tool(&app, "job", json!({ "action": "check", "id": job["id"], "answers": answers, "differs": false, "by": "박서진" }));
-    let (card, out) = approve(&app, "authorize", json!({ "action": "start_job", "id": job["id"] }));
+    tool(&app, "edit_job", json!({ "action": "check", "id": job["id"], "answers": answers, "differs": false, "by": "박서진" }));
+    let (card, out) = approve(&app, "edit_job", json!({ "action": "start", "id": job["id"] }));
     assert!(on_card(&card).contains("✓ 보호구가 맞다") && out["record"]["status"] == "working");
-    approve(&app, "authorize", json!({ "action": "finish_job", "id": job["id"], "lesson": "걸레는 두 장" }));
-    let next = tool(&app, "find", json!({ "kind": "lessons", "title": "선반 닦기" }));
+    approve(&app, "edit_job", json!({ "action": "finish", "id": job["id"], "lesson": "걸레는 두 장" }));
+    let next = tool(&app, "jobs", json!({ "lessons": { "title": "선반 닦기" } }));
     assert_eq!(next["rows"][0]["text"], "걸레는 두 장");
 
     let risk = titled(&app, "risk", "프레스");
     let until = clock::iso(clock::plus_days(clock::day(plugin_kit::now_ms()), 30));
-    tool(&app, "risk", json!({ "action": "ask_acceptance", "id": risk["id"], "step": "ask", "why": "부품을 기다려요", "by": "한도윤", "until": until }));
-    let (card, out) = approve(&app, "authorize", json!({ "action": "accept_risk", "id": risk["id"] }));
+    tool(&app, "edit_risk", json!({ "action": "ask_acceptance", "id": risk["id"], "step": "ask", "why": "부품을 기다려요", "by": "한도윤", "until": until }));
+    let (card, out) = approve(&app, "edit_risk", json!({ "action": "accept", "id": risk["id"] }));
     let words = on_card(&card);
     assert!(words.contains("부품을 기다려요") && words.contains("한도윤") && words.contains(&until) && words.contains("20 매우 높음"), "{words}");
     assert_eq!((&out["record"]["over"], &out["record"]["accepted_until"]), (&json!(false), &json!(until)));
@@ -420,17 +424,17 @@ fn deleting_says_what_changes_with_it() {
     let app = open();
     call(&app, "sample.load", json!({}));
     let control = titled(&app, "control", "양손");
-    let (card, out) = approve(&app, "delete", json!({ "action": "controls", "ids": [control["id"]] }));
+    let (card, out) = approve(&app, "edit_control", json!({ "action": "delete", "ids": [control["id"]] }));
     let words = on_card(&card);
     assert!(words.contains("EX-CTL-01 양손 조작 장치") && words.contains("EX-RSK-01") && out["n"] == 1, "{words}");
     let open_risk = titled(&app, "risk", "추락");
-    assert!(app.card("quality_safety_delete", &json!({ "action": "risks", "ids": [open_risk["id"]] }), "ko").is_err());
-    assert!(app.card("quality_safety_delete", &json!({ "action": "actions", "ids": [] }), "ko").unwrap_err().1.contains("nothing to delete"));
+    assert!(app.card("quality_safety_edit_risk", &json!({ "action": "delete", "ids": [open_risk["id"]] }), "ko").is_err());
+    assert!(app.card("quality_safety_edit_action", &json!({ "action": "delete", "ids": [] }), "ko").unwrap_err().1.contains("`ids` must be"));
     let round = titled(&app, "inspection", "가공동");
-    assert!(on_card(&approve(&app, "delete", json!({ "action": "inspections", "ids": [round["id"]] })).0).contains("되돌릴 수 없어요"));
+    assert!(on_card(&approve(&app, "edit_inspection", json!({ "action": "delete", "ids": [round["id"]] })).0).contains("되돌릴 수 없어요"));
     let working = titled(&app, "job", "배관 교체");
-    approve(&app, "delete", json!({ "action": "jobs", "ids": [working["id"]] }));
-    let (_, out) = approve(&app, "delete", json!({ "action": "clear_sample" }));
+    approve(&app, "edit_job", json!({ "action": "delete", "ids": [working["id"]] }));
+    let (_, out) = approve(&app, "sample", json!({ "action": "clear" }));
     assert!(out["n"].as_i64().unwrap() > 40);
     assert_eq!(call(&app, "state", json!({}))["empty"], true);
 }
@@ -439,31 +443,31 @@ fn deleting_says_what_changes_with_it() {
 fn a_tool_tells_what_it_did_not_do() {
     let app = open();
     call(&app, "sample.load", json!({}));
-    let why = refused(&app, "permit", json!({ "action": "pause", "ids": [9999], "why": "연기" }));
+    let why = refused(&app, "edit_permit", json!({ "action": "pause", "ids": [9999], "why": "연기" }));
     assert!(why.starts_with("Nothing was changed.") && why.contains("9999"), "{why}");
     let working = rows(&app, "permit").into_iter().find(|p| p["status"] == "working").unwrap();
-    let out = app.tool("quality_safety_permit", &json!({ "action": "pause", "ids": [working["id"], 9999], "why": "연기" }), None, false).unwrap();
+    let out = app.tool("quality_safety_edit_permit", &json!({ "action": "pause", "ids": [working["id"], 9999], "why": "연기" }), None, false).unwrap();
     assert!(out["summary"].as_str().unwrap().contains("9999"), "{out}");
     assert_eq!(out["result"], json!({ "n": 1, "failed": [{ "id": 9999, "no": null, "gone": true }] }));
     for (method, kind) in [("permit.archive", "permit"), ("action.archive", "action"), ("inspection.archive", "inspection"), ("checklist.archive", "checklist")] {
         assert_eq!(call(&app, method, json!({ "ids": [9999] })), json!({ "n": 0, "failed": [{ "id": 9999, "no": null, "gone": true }] }), "{kind}");
-        assert!(refused(&app, kind, json!({ "action": "archive", "ids": [9999] })).contains("9999"));
+        assert!(refused(&app, &format!("edit_{kind}"), json!({ "action": "archive", "ids": [9999] })).contains("9999"));
     }
 
     let risks = rows(&app, "risk");
     let of = |status: &str| risks.iter().find(|r| r["status"] == status).unwrap().clone();
     let (draft, open_one) = (of("draft"), of("open"));
-    let both = json!({ "action": "risks", "ids": [draft["id"], open_one["id"]] });
-    let why = app.card("quality_safety_delete", &both, "ko").unwrap_err().1;
+    let both = json!({ "action": "delete", "ids": [draft["id"], open_one["id"]] });
+    let why = app.card("quality_safety_edit_risk", &both, "ko").unwrap_err().1;
     assert!(why.contains(open_one["no"].as_str().unwrap()) && !why.contains(draft["no"].as_str().unwrap()), "{why}");
     assert_eq!(rows(&app, "risk").len(), risks.len());
     let mixed = call(&app, "risk.delete", json!({ "ids": both["ids"] }));
     assert_eq!((&mixed["n"], &mixed["failed"][0]["no"]), (&json!(1), &open_one["no"]));
 
     let bad = json!({ "title": "추락", "likelihood": 9, "severity": "높음" });
-    let why = refused(&app, "risk", json!({ "action": "add_risks", "rows": [bad] }));
+    let why = refused(&app, "edit_risk", json!({ "action": "add", "rows": [bad] }));
     assert!(why.contains("추락") && why.contains("1 to 5"), "{why}");
-    let out = app.tool("quality_safety_risk", &json!({ "action": "add_risks", "rows": [bad, { "title": "새 위험", "likelihood": 2 }] }), None, false).unwrap();
+    let out = app.tool("quality_safety_edit_risk", &json!({ "action": "add", "rows": [bad, { "title": "새 위험", "likelihood": 2 }] }), None, false).unwrap();
     assert!(out["result"]["n"] == 1 && out["summary"].as_str().unwrap().contains("추락"), "{out}");
 }
 
@@ -484,10 +488,10 @@ fn an_assistant_reads_and_saves_files() {
             Err(e) => assert!(!made && e.1.contains("no font"), "{args}: {}", e.1),
         }
     }
-    assert_eq!(tool(&app, "find", json!({ "kind": "packs" }))["rows"].as_array().unwrap().len(), 4);
-    assert_eq!(tool(&app, "find", json!({ "kind": "staff" }))["rows"], json!([]));
-    assert!(tool(&app, "get", json!({ "kind": "ready", "key": "five" }))["form"].is_object());
-    assert_eq!(tool(&app, "get", json!({ "kind": "again", "id": permit["id"] }))["set"]["type"], "confined");
+    assert_eq!(tool(&app, "risks", json!({ "packs": true }))["rows"].as_array().unwrap().len(), 4);
+    assert_eq!(tool(&app, "people", json!({ "staff": true }))["rows"], json!([]));
+    assert!(tool(&app, "checklists", json!({ "key": "five" }))["form"].is_object());
+    assert_eq!(tool(&app, "permits", json!({ "again": permit["id"] }))["set"]["type"], "confined");
 }
 
 #[test]
@@ -501,4 +505,161 @@ fn what_every_call_takes_is_checked_not_trusted() {
             let _ = app.call(m, args);
         }
     }
+}
+
+/// Two kinds never share a tool that changes them, and what an assistant outside the app cannot do is not offered to it.
+#[test]
+fn each_kind_has_a_tool_that_reads_it_and_one_that_changes_it() {
+    let app = open();
+    call(&app, "sample.load", json!({}));
+    for (many, one) in [("inspections", "inspection"), ("checklists", "checklist"), ("actions", "action"), ("registers", "register"), ("risks", "risk"), ("controls", "control"), ("jobs", "job"), ("meetings", "meeting"), ("permits", "permit"), ("people", "person")] {
+        let page = tool(&app, many, json!({ "limit": 1 }));
+        assert_eq!(page["rows"].as_array().unwrap().len(), 1, "{many}");
+        assert_eq!(page["total"], call(&app, "list", json!({ "kind": one }))["total"], "{many}");
+        let whole = tool(&app, many, json!({ "id": page["rows"][0]["id"] }));
+        assert!(whole["kind"] == one && whole["history"].is_array(), "{many}: {whole}");
+        assert!(refused(&app, &format!("edit_{one}"), json!({ "action": "nothing" })).contains("must be one of: "), "{one}");
+        assert!(refused(&app, many, json!({ "id": 1, "text": "x" })).contains("stands alone"), "{many}");
+        assert!(refused(&app, many, json!({ "nothing": 1 })).contains("There is no `nothing`"), "{many}");
+    }
+    let settings = tool(&app, "settings", json!({}));
+    assert_eq!((&settings["due"]["high"], &settings["types"]["hot"]["max"]), (&json!(3), &json!(8)));
+    tool(&app, "edit_settings", json!({ "action": "save", "set": { "due": { "high": 1 }, "types": { "hot": { "max": 6 } } } }));
+    let settings = tool(&app, "settings", json!({}));
+    assert_eq!((&settings["due"], &settings["types"]["hot"]["max"]), (&json!({ "high": 1, "medium": 7, "low": 14 }), &json!(6)));
+    let over = tool(&app, "risks", json!({ "over": true }));
+    assert!(over["rows"].as_array().unwrap().iter().all(|r| r["over"] == true) && over["total"].as_u64().unwrap() > 0);
+    assert_eq!(tool(&app, "risks", json!({ "status": "draft" }))["total"], over["counts"]["draft"]);
+    assert_eq!(tool(&app, "actions", json!({ "due": "late" }))["total"], over_late(&app));
+}
+
+fn over_late(app: &App) -> Value {
+    json!(rows(app, "action").iter().filter(|r| r["late"] == true).count())
+}
+
+#[test]
+fn nothing_an_assistant_sends_is_dropped_or_bent() {
+    let app = open();
+    call(&app, "sample.load", json!({}));
+    let (job, permit, risk) = (titled(&app, "job", "배관 교체"), titled(&app, "permit", "배관 용접"), titled(&app, "risk", "프레스"));
+    let before = call(&app, "rev", json!({}));
+    for (name, args, why) in [
+        ("edit_action", json!({ "action": "save", "set": { "title": "x", "duedate": "2027-01-01" } }), "There is no `set.duedate`"),
+        ("edit_action", json!({ "action": "save", "set": { "title": "x", "assignee": { "nme": "박서진" } } }), "There is no `set.assignee.nme`"),
+        ("edit_action", json!({ "action": "save", "set": { "title": "x", "assignee": { "id": 9999 } } }), "no person 9999"),
+        ("edit_action", json!({ "action": "save", "set": { "title": "x", "due": "내일" } }), "YYYY-MM-DD"),
+        ("edit_action", json!({ "action": "save", "title": "x" }), "There is no `title`"),
+        ("edit_action", json!({ "action": "move", "to": "done" }), "`id` is missing"),
+        ("edit_action", json!({ "action": "move", "id": "3", "to": "done" }), "a whole number"),
+        ("edit_risk", json!({ "action": "save", "id": risk["id"], "set": { "likelihood": "3" } }), "`set.likelihood` must be"),
+        ("edit_risk", json!({ "action": "save", "id": risk["id"], "set": { "left": 1 } }), "There is no `set.left`"),
+        ("edit_job", json!({ "action": "save", "set": { "title": "x", "risks": [9999] } }), "no risk 9999"),
+        ("edit_job", json!({ "action": "check", "id": job["id"], "answers": { "c999": true }, "differs": false }), "`answers` has no `c999`"),
+        ("edit_job", json!({ "action": "plan", "id": job["id"], "steps": [{ "title": "x", "hold": "true" }] }), "`steps[0].hold` must be true or false"),
+        ("edit_permit", json!({ "action": "request", "id": permit["id"], "set": { "extra": { "wathc": "정예린" } } }), "`set.extra` has no `wathc`"),
+        ("edit_permit", json!({ "action": "pause", "ids": [permit["id"]], "why": "x", "by": "정예린" }), "There is no `by`"),
+        ("edit_permit", json!({ "action": "close", "id": permit["id"], "by": "정예린", "note": "x" }), "`passed` is missing"),
+        ("edit_meeting", json!({ "action": "save", "set": { "crew": [{ "who": "정예린", "sign": "x" }] } }), "There is no `set.crew[0].sign`"),
+        ("edit_checklist", json!({ "action": "save", "title": "x", "form": { "pages": [{ "sections": [{ "items": [{ "ask": "x", "type": "choice", "options": [{ "text": "a", "falg": true }] }] }] }] } }), "There is no `form.pages[0].sections[0].items[0].options[0].falg`"),
+        ("edit_settings", json!({ "action": "save", "set": { "types": { "hott": {} } } }), "There is no `set.types.hott`"),
+        ("inspections", json!({ "status": "finished" }), "must be one of"),
+        ("inspections", json!({ "from": "January" }), "YYYY-MM-DD"),
+        ("export", json!({ "what": "list", "kind": "action", "filter": { "state": "done" } }), "There is no `filter.state`"),
+    ] {
+        let said = refused(&app, name, args.clone());
+        assert!(said.contains(why), "{name} {args}: {said}");
+    }
+    assert_eq!(call(&app, "rev", json!({})), before);
+    // What a tool gives can be sent back to it.
+    for r in rows(&app, "checklist") {
+        let send_back = || {
+            let whole = tool(&app, "checklists", json!({ "id": r["id"] }));
+            tool(&app, "edit_checklist", json!({ "action": "save", "id": r["id"], "title": whole["title"], "form": whole["form"] }));
+            whole["form"].clone()
+        };
+        send_back();
+        assert!(send_back() == send_back(), "{}", r["title"]);
+    }
+    let again = tool(&app, "permits", json!({ "again": permit["id"] }))["set"].clone();
+    tool(&app, "edit_permit", json!({ "action": "request", "set": again }));
+}
+
+#[test]
+fn what_cannot_be_taken_back_shows_a_card() {
+    let app = open();
+    call(&app, "sample.load", json!({}));
+    let job = titled(&app, "job", "배관 교체");
+    assert!(refused(&app, "edit_job", json!({ "action": "cancel", "id": job["id"] })).contains("approval on a card"));
+    let done = rows(&app, "inspection").into_iter().find(|r| r["status"] == "done").unwrap();
+    let args = json!({ "action": "reopen", "id": done["id"] });
+    let approved = call(&app, "get", json!({ "kind": "inspection", "id": done["id"] }))["approval"].is_object();
+    let (card, out) = approve(&app, "edit_inspection", args);
+    assert_eq!((on_card(&card).contains("승인"), &out["record"]["status"]), (approved, &json!("open")));
+    let outside = |name: &str| app.tool(&format!("quality_safety_{name}"), &json!({ "action": "clear" }), None, true).unwrap_err().1;
+    assert!(outside("sample").contains("inside the app"));
+}
+
+#[test]
+fn a_photo_can_be_taken_out_and_a_signature_cannot() {
+    let app = open();
+    let kept = |kind: &str| call(&app, "file.add", json!({ "name": "s.png", "kind": kind, "data": base64::Engine::encode(&base64::prelude::BASE64_STANDARD, PNG) }))["id"].clone();
+    let (photo, sign) = (kept("photo"), kept("sign"));
+    let file = app.tool("quality_safety_export", &json!({ "what": "photo", "photo": photo }), None, false).unwrap()["files"][0].as_str().unwrap().to_string();
+    assert!(file.ends_with(".png") && app.env().data.join(file).is_file());
+    assert!(refused(&app, "export", json!({ "what": "photo", "photo": sign })).contains("error.gone"));
+}
+
+/// A widget is read by whoever stands beside the screen.
+#[test]
+fn a_glance_names_no_people_and_no_problems() {
+    let app = open();
+    assert_eq!(call(&app, "glance", json!({}))["empty"], true);
+    call(&app, "sample.load", json!({}));
+    let (all, today) = (call(&app, "glance", json!({})), call(&app, "today", json!({})));
+    assert_eq!((all["todo"].as_array().unwrap().len(), all["jobs"].as_array().unwrap().len()), (today["todo"].as_array().unwrap().len(), today["jobs"].as_array().unwrap().len()));
+    let same_permits = || (call(&app, "glance", json!({}))["permits"].as_array().unwrap().len(), call(&app, "today", json!({}))["tiles"]["permits"].as_u64().unwrap() as usize);
+    assert_eq!(same_permits(), (3, 3));
+    let words = all.to_string();
+    for p in rows(&app, "person") {
+        assert!(!words.contains(p["title"].as_str().unwrap()), "{}", p["title"]);
+    }
+    for a in rows(&app, "action") {
+        assert!(!words.contains(a["title"].as_str().unwrap()), "{}", a["title"]);
+    }
+    // As on the page of today, the examples count only until there is a record of the person's own.
+    call(&app, "action.save", json!({ "set": { "title": "내 것" } }));
+    assert_eq!(same_permits(), (0, 0));
+}
+
+/// A storage as version 0.1.0 left it: the rows are written by hand and not by the code of today.
+#[test]
+fn what_an_earlier_version_kept_still_opens() {
+    use plugin_kit::rusqlite::{Connection, params};
+    let app = open();
+    let file = app.env().db;
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let c = Connection::open(&file).unwrap();
+    c.execute_batch(include_str!("../migrations/0001_init.sql")).unwrap();
+    c.pragma_update(None, "user_version", 1).unwrap();
+    c.execute("INSERT INTO settings (key, value) VALUES ('prefs', ?1)", [json!({ "me": { "id": 1, "name": "박서진" }, "soon": 30, "types": { "hot": { "max": 6 } } }).to_string()]).unwrap();
+    c.execute("INSERT INTO numbers (kind, last) VALUES ('action', 7)", []).unwrap();
+    let action = json!({ "description": "덮개를 다시 달아요", "type": "repair", "priority": "high", "due": "2026-12-01", "time": "09:30", "assignee": { "id": 1, "name": "박서진" }, "place": "가공동", "labels": ["덮개"], "repeat": null,
+        "need": { "doing": [], "done": ["note"], "cannot": [] }, "series": null, "first": null, "next": null, "closed": null, "effect": null, "feed": [{ "id": "a1", "at": 5, "who": "박서진", "text": "부품을 샀어요", "photos": ["f1"] }], "source": null });
+    for (id, kind, no, title, status, data) in [(1, "person", "", "박서진", "", json!({ "dept": "품질팀", "from": null, "hidden": false })), (2, "action", "AC-0007", "덮개 고치기", "todo", action),
+        (3, "register", "", "공장 등록부", "", json!({ "scope": "", "accept": 2, "cycle": 6 })), (4, "risk", "RSK-01", "끼임", "draft", json!({ "register": 3, "hazard": "", "description": "", "category": "기계", "place": "가공동", "owner": null, "likelihood": 4, "severity": 4, "target": null, "cycle": 6, "counted_from": null, "next_review": null, "reviews": [], "acceptance": null, "closed_why": null, "links": [] }))] {
+        c.execute("INSERT INTO records (id, kind, no, title, status, created, updated, data) VALUES (?1, ?2, ?3, ?4, ?5, 5, 5, ?6)", params![id, kind, no, title, status, data.to_string()]).unwrap();
+    }
+    c.execute("INSERT INTO history (record, at, who, what, field, old, new) VALUES (2, 5, '박서진', 'did.changed', 'field.title', '덮개', '덮개 고치기')", []).unwrap();
+    c.execute("INSERT INTO files (id, kind, name, mime, bytes, at) VALUES ('f1', 'photo', '덮개.png', 'image/png', ?1, 5)", [PNG]).unwrap();
+    drop(c);
+
+    let a = tool(&app, "actions", json!({ "id": 2 }));
+    assert_eq!((&a["no"], &a["due"], &a["assignee"]["name"], &a["feed"][0]["text"], &a["history"][0]["old"]), (&json!("AC-0007"), &json!("2026-12-01"), &json!("박서진"), &json!("부품을 샀어요"), &json!("덮개")));
+    assert_eq!(tool(&app, "risks", json!({ "id": 4 }))["now"]["score"], 16);
+    let settings = tool(&app, "settings", json!({}));
+    assert_eq!((&settings["soon"], &settings["review"], &settings["types"]["hot"]["max"], &settings["me"]["name"]), (&json!(30), &json!(14), &json!(6), &json!("박서진")));
+    assert!(call(&app, "file.get", json!({ "id": "f1" }))["url"].as_str().unwrap().starts_with("data:image/png"));
+    let next = tool(&app, "edit_action", json!({ "action": "save", "set": { "title": "다음 것" } }));
+    assert_eq!(next["record"]["no"], "AC-0008");
+    assert_eq!(call(&app, "glance", json!({}))["todo"][0]["why"], "todo.action_late_who");
 }

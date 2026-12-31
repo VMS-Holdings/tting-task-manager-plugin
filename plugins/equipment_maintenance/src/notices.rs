@@ -2,6 +2,7 @@
 use crate::common::{Cx, HOUR, day_of, prefs};
 use crate::{files, forecast};
 use plugin_kit::rpc::{Out, Rpc, lock};
+use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{App, db, now_ms};
 use std::sync::{Arc, Mutex};
@@ -11,7 +12,16 @@ const SINGLE: usize = 3;
 /// When everything was looked at last.
 static LOOKED: Mutex<i64> = Mutex::new(0);
 
+/// The last connection that closes takes the write-ahead log away, and nobody else can read the storage at that moment. Each request
+/// opens one of its own, so this one stays open as long as the plugin runs.
+static OPEN: Mutex<Option<Connection>> = Mutex::new(None);
+
+pub fn stopped() {
+    *lock(&OPEN) = None;
+}
+
 pub fn started(app: &Arc<App>) {
+    *lock(&OPEN) = app.db().inspect_err(|e| eprintln!("storage: {}", e.1)).ok();
     let app = app.clone();
     std::thread::spawn(move || {
         if let Err(e) = crate::app::ready(&app) {

@@ -1,7 +1,7 @@
 // Every item in one table: sorting, columns, and changes to many items at once.
 /** A head cell that sorts. `state`: { key, down }. */
 Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 'aria-sort': state.key === key ? (state.down ? 'descending' : 'ascending') : 'none' },
-  h('button', { type: 'button', 'data-edit': `sort-${key}`, onclick: () => { Object.assign(state, state.key === key ? { down: !state.down } : { key, down: false }); onsort() } }, label, h('span', { class: `ico goods-dir${state.key === key ? '' : ' off'}` }, svg(state.key === key && state.down ? 'down' : 'up', 13, 2))))
+  h('button', { type: 'button', id: `sort-${key}`, onclick: () => { Object.assign(state, state.key === key ? { down: !state.down } : { key, down: false }); onsort() } }, label, h('span', { class: `ico goods-dir${state.key === key ? '' : ' off'}` }, svg(state.key === key && state.down ? 'down' : 'up', 13, 2))))
 
 ;(() => {
   const T = { find: '', sort: { key: 'name', down: false }, page: 0, picked: new Set(), last: null }
@@ -35,7 +35,7 @@ Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 
     if (c.key === 'stock') return h('td', { class: 'num goods-stay' }, stockOf(item.stock), item.status === 'low' && h('span', { class: 'dot', role: 'img', 'aria-label': t('status.low'), title: t('status.low') }))
     const v = worth(item, c)
     if (c.attr?.kind === 'file' && v) { const f = item.values[c.attr.id]; return h('td', {}, h('button', { class: 'link cut', type: 'button', title: f.name, onclick: () => keepFile(() => call('file.save', { id: f.id })) }, f.name)) }
-    const text = v === '' ? '-' : c.key === 'created' ? ymd(v) : isNumber(c) ? comma(v) : v
+    const text = v === '' ? '-' : c.key === 'created' ? ymd(v) : isNumber(c) ? amount(v) : v
     return h('td', { class: isNumber(c) || c.key === 'created' ? 'num' : '' }, h('span', { class: `cut${v === '' ? ' sub' : ''}`, title: text }, text))
   }
   function pick(e, item, rows) {
@@ -55,15 +55,15 @@ Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 
     const picked = here.filter((i) => T.picked.has(i.id)).length
     const resort = () => { T.page = 0; T.last = null; fill() }
     const turn = (n) => { T.page += n; fill(); box.querySelector('.scroll').scrollTop = 0 }
-    Goods.keep(box, () => put(box, rows.length ? h('div', { class: `scroll goods-table${T.picked.size ? ' picked' : ''}` }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { class: 'pin goods-tick' }, h('input', { type: 'checkbox', 'data-edit': 'all', 'aria-label': t('table.select_page'), checked: here.length > 0 && picked === here.length, indeterminate: picked > 0 && picked < here.length, onchange: (e) => { for (const i of here) e.target.checked ? T.picked.add(i.id) : T.picked.delete(i.id); fill() } })),
+    Goods.keep(box, () => refill(box, rows.length ? h('div', { id: 'table-scroll', class: `scroll goods-table${T.picked.size ? ' picked' : ''}` }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { class: 'pin goods-tick' }, partly(h('input', { type: 'checkbox', id: 'pick-page', 'aria-label': t('table.select_page'), checked: here.length > 0 && picked === here.length, onchange: (e) => { for (const i of here) e.target.checked ? T.picked.add(i.id) : T.picked.delete(i.id); fill() } }), picked > 0 && picked < here.length)),
         Goods.sortCell('name', t('field.name'), T.sort, resort, 'pin goods-name'), cols.map((c) => Goods.sortCell(c.key, c.name, T.sort, resort, `${isNumber(c) || c.key === 'created' ? 'num' : ''}${c.key === 'stock' ? ' goods-stay' : ''}`)))),
-      h('tbody', {}, here.map((i) => h('tr', { class: T.picked.has(i.id) ? 'on' : '' }, h('td', { class: 'pin goods-tick' }, h('input', { type: 'checkbox', 'data-check': i.id, checked: T.picked.has(i.id), 'aria-label': t('table.select', { name: i.name }), onclick: (e) => pick(e, i, rows) })),
+      h('tbody', {}, here.map((i) => h('tr', { class: T.picked.has(i.id) ? 'on' : '', 'data-id': i.id }, h('td', { class: 'pin goods-tick' }, h('input', { type: 'checkbox', 'data-check': i.id, checked: T.picked.has(i.id), 'aria-label': t('table.select', { name: i.name }), onclick: (e) => pick(e, i, rows) })),
         h('td', { class: 'pin goods-name' }, h('span', { class: 'goods-who' }, photo(i, 36), h('button', { class: 'goods-open cut', type: 'button', 'data-edit': i.id, title: i.name, onclick: () => Goods.itemWindow({ id: i.id }) }, i.name))), cols.map((c) => cellOf(i, c)))))))
       : emptyView(null, T.find.trim() ? t('find.none_for', { text: T.find.trim() }) : t('pick.no_items'), T.find.trim() ? [btn(t('find.clear'), () => { T.find = ''; again(); byId('find').focus() })] : [btn(t('item.add'), () => openItemForm(), { icon: 'plus', cls: 'main' }), btn(t('act.import'), () => go('import', { target: 'items' }), { icon: 'sheet' })], { art: !S.items.length }),
-      rows.length > 0 && h('div', { class: 'goods-pager' }, h('label', {}, h('span', { class: 'sub' }, t('table.per_page')), select(String(per), PER.map((n) => [String(n), comma(n)]), (n) => { S.ui.per_page = Number(n); call('ui.save', { key: 'per_page', value: Number(n) }).catch(sayError); T.page = 0; fill() }, { id: 'per-page' })),
+      rows.length > 0 && h('div', { class: 'goods-pager' }, h('label', {}, h('span', { class: 'sub' }, t('table.per_page')), select(String(per), PER.map((n) => [String(n), amount(n)]), (n) => { S.ui.per_page = Number(n); call('ui.save', { key: 'per_page', value: Number(n) }).catch(sayError); T.page = 0; fill() }, { id: 'per-page' })),
         h('span', { class: 'gap' }), h('span', { class: 'num sub' }, t('table.range', { from: start + 1, to: start + here.length, n: rows.length })),
-        icoBtn('left', t('table.previous'), () => turn(-1), { disabled: !T.page, 'data-edit': 'previous' }), icoBtn('right', t('table.next'), () => turn(1), { disabled: start + per >= rows.length, 'data-edit': 'next' }))))
+        icoBtn('left', t('table.previous'), () => turn(-1), { disabled: !T.page, id: 'page-previous' }), icoBtn('right', t('table.next'), () => turn(1), { disabled: start + per >= rows.length, id: 'page-next' }))))
     drawBar()
   }
   /** Stays as it is while the number of picked items does, so an open menu keeps its place. */
@@ -71,11 +71,11 @@ Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 
     const n = T.picked.size
     if (bar.dataset.n === String(n)) return
     bar.dataset.n = n
-    Goods.keep(bar, () => put(bar, n > 0 && h('div', { class: 'floatbar goods-bar', role: 'toolbar', 'aria-label': t('table.picked', { n }) }, h('b', {}, t('table.picked', { n })),
+    Goods.keep(bar, () => refill(bar, n > 0 && h('div', { class: 'floatbar goods-bar', role: 'toolbar', 'aria-label': t('table.picked', { n }) }, h('b', {}, t('table.picked', { n })),
       btn([t('table.edit'), svg('down', 13)], (e) => bulkMenu(e.currentTarget), { icon: 'edit', id: 'bulk-edit', 'aria-haspopup': 'menu' }), btn(t('table.fill'), openFill, { icon: 'spark', id: 'fill' }),
       btn(t('act.excel'), () => excel([...T.picked]), { icon: 'download', id: 'bulk-excel' }), btn(t('act.delete'), Goods.once(removePicked), { icon: 'trash', id: 'bulk-delete' }), icoBtn('x', t('table.unpick'), () => { T.picked.clear(); T.last = null; fill() }))))
   }
-  const again = () => { const root = byId('page').firstElementChild; put(root); PAGES.table.draw(root) }
+  const again = () => { const root = byId('page').firstElementChild; refill(root); PAGES.table.draw(root) }
   const excel = (ids) => keepFile(() => call('export', { what: 'items', ids, columns: ['name', ...shownColumns().map((c) => c.key)] }))
   async function removePicked() {
     const ids = [...T.picked]
@@ -100,7 +100,7 @@ Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 
     draw(root) {
       box = h('div', { class: 'goods-tablebox' })
       bar = h('div', {})
-      put(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('nav.table'), Goods.addButton(() => openItemForm()), btn('', (e) => menu(e.currentTarget, [
+      refill(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('nav.table'), Goods.addButton(() => openItemForm()), btn('', (e) => menu(e.currentTarget, [
         { text: t('import.title_update'), icon: 'sheet', run: () => go('import', { target: 'update' }) }, '-', { text: t('item.trash'), icon: 'trash', run: () => openTrash() },
       ], { right: true }), { icon: 'more', cls: 'square', id: 'table-more', 'aria-label': t('act.more'), 'aria-haspopup': 'menu' })),
         h('div', { class: 'tools' }, finder({ value: T.find, oninput: (text) => { T.find = text; T.page = 0; T.last = null; fill() } }), h('span', { class: 'gap' }), btn(t('act.excel'), () => excel(rowsNow().map((i) => i.id)), { icon: 'download', disabled: !S.items.length, id: 'table-excel' }), btn(t('table.columns'), columnMenu, { icon: 'columns', id: 'columns', 'aria-haspopup': 'menu' })), box, bar)
@@ -173,12 +173,12 @@ Goods.sortCell = (key, label, state, onsort, cls = '') => h('th', { class: cls, 
       }
       counted()
     }
-    const lead = () => put(note, h('p', { class: 'note' }, t('fill.lead')))
-    const byRules = () => put(note, h('p', { class: 'note soon' }, svg('info', 17), t('fill.by_rules')))
+    const lead = () => refill(note, h('p', { class: 'note' }, t('fill.lead')))
+    const byRules = () => refill(note, h('p', { class: 'note soon' }, svg('info', 17), t('fill.by_rules')))
     async function ask() {
       const mine = asking = {}
       const timer = setTimeout(() => { if (asking === mine) { asking = null; byRules() } }, 60000)
-      put(note, h('p', { class: 'note' }, spin(), h('span', {}, t('fill.asking')), h('span', { class: 'gap' }), link(t('act.stop'), () => { asking = null; lead() })))
+      refill(note, h('p', { class: 'note' }, spin(), h('span', {}, t('fill.asking')), h('span', { class: 'gap' }), link(t('act.stop'), () => { asking = null; lead() })))
       const quick = call('fill.suggest', { ids, ai: false }).then((r) => { if (open && !mine.done) take(r.rows) }).catch(console.error)
       try {
         const r = await call('fill.suggest', { ids, ai: true })

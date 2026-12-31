@@ -1772,5 +1772,11 @@
     "col_parent": "Equipamento principal",
     "col_at": "Data e hora",
     "col_value": "Valor"
+  },
+  "widget": {
+    "work": "Ordens a fazer agora",
+    "stopped": "Equipamentos parados",
+    "order": "Peças para pedir",
+    "stopped_none": "Nenhum equipamento parado"
   }
 }

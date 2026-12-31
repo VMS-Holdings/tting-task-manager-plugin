@@ -122,7 +122,7 @@ function drawShares() {
   byId('shares').hidden = !S.shares.length
   put('shares', S.shares.length > 0 && [h('h3', {}, t('list.shares')), S.shares.map((c) => {
     const on = U.cat === c.category
-    return h('button', { class: 'share', type: 'button', 'aria-pressed': String(on), 'data-cat': c.category, onclick: () => { U.cat = on ? '' : c.category; redraw(drawList) } },
+    return h('button', { class: 'share', type: 'button', 'aria-pressed': String(on), 'data-id': c.category, onclick: () => { U.cat = on ? '' : c.category; drawAround(drawList) } },
       h('span', { class: 'line' }, h('span', { class: 'who' }, catName(c.category)), h('span', {}, money(c.month)), h('span', { class: 'pct' }, percent(c.percent))),
       h('span', { class: 'track' }, h('span', { class: 'fill', style: `width:${Math.max(1, c.percent / top * 100)}%` })))
   })])

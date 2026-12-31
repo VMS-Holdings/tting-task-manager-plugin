@@ -108,7 +108,9 @@ function regPreview() {
     h('article', { class: 'shop', lang: 'ko' },
       h('div', { class: 'shop-top' }, h('div', { class: 'shop-face' }, pagePictures(b.photos.slice(0, 1)), b.photos.length > 1 && h('div', { class: 'shop-thumbs' }, b.photos.slice(1).map((id) => thumbOf(id, 'pic')))),
         h('div', { class: 'shop-buy' }, h('h3', {}, p.name), h('strong', { class: 'shop-cost' }, inKorean(priceAt(p, s.market))), h('dl', {},
-          line('배송비', fee == null ? '' : fee === 0 ? '무료' : inKorean(fee) + (SELLER.free_over > 0 ? ` (${inKorean(SELLER.free_over)} 이상 무료)` : '')), line('원산지', b.origin), line('A/S', SELLER.tel)),
-        b.options.length > 0 && h('ul', { class: 'pickings' }, b.options.map((o) => h('li', { class: o.stock > 0 ? null : 'sub' }, h('span', {}, optionName(o)), h('span', {}, [extra(o) ? `${extra(o) > 0 ? '+' : '−'}${inKorean(Math.abs(extra(o)))}` : '', o.stock > 0 ? '' : '품절'].filter(Boolean).join(' '))))))),
-      h('div', { class: 'shop-long' }, b.html && !b.page.photos.length ? safeFrame(b.html) : [pagePictures(b.page.photos.length ? b.page.photos : b.photos), (s.market === 'naver' || !b.page.photos.length) && b.desc.trim() && h('p', {}, b.desc.trim())])))]
+          line('배송비', fee == null ? '' : fee === 0 ? '무료' : inKorean(fee) + (SELLER.free_over > 0 ? ` (${inKorean(SELLER.free_over)} 이상 무료)` : '')), line('브랜드', s.market === 'naver' ? b.brand?.trim() : bare(b.brand ?? '')), line('원산지', b.origin), line('A/S', SELLER.tel)),
+        b.options.length > 0 && h('ul', { class: 'pickings' }, b.options.map((o) => h('li', { class: o.stock > 0 ? null : 'sub' }, h('span', {}, optionName(o)), h('span', {}, [extra(o) ? `${extra(o) > 0 ? '+' : '−'}${inKorean(Math.abs(extra(o)))}` : '', o.stock > 0 ? '' : '품절'].filter(Boolean).join(' '))))),
+        s.market === 'naver' && textsOf(b).map((x) => h('p', { class: 'shop-ask' }, x)),
+        s.market === 'naver' && b.extras?.length > 0 && h('ul', { class: 'pickings' }, b.extras.map((x) => h('li', { class: x.stock > 0 ? null : 'sub' }, h('span', {}, extraName(x)), h('span', {}, [`+${inKorean(x.price)}`, x.stock > 0 ? '' : '품절'].filter(Boolean).join(' '))))))),
+      h('div', { class: 'shop-long' }, b.html && !b.page.photos.length ? safeFrame(b.html) : [pagePictures(b.page.photos.length ? b.page.photos : b.photos), (s.market === 'naver' || !b.page.photos.length) && b.desc.trim() && h('p', {}, b.desc.trim()), pagePictures(guideOf(p))])))]
 }

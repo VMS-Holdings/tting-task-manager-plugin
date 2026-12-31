@@ -130,6 +130,9 @@ pub fn at_naver(app: &App, naver: &Naver<'_>, ids: &[i64]) -> Result<Vec<String>
 
 /// Addresses anyone can open, at the place the seller chose. They belong to the photo, so no other store has to be connected for them.
 pub fn at_place(app: &App, ids: &[i64]) -> Result<Vec<String>, Bad> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
     let seller = Seller::load(&app.db()?)?;
     match (seller.photo_place.as_str(), &seller.photo_host) {
         ("naver", _) => {
@@ -224,6 +227,7 @@ pub fn sweep(app: &App) -> Out<()> {
     for body in db::all(&c, "SELECT body FROM products UNION ALL SELECT body FROM pages", [], |r| r.get::<_, String>(0))? {
         named(&serde_json::from_str(&body).unwrap_or_default(), &mut used);
     }
+    used.extend(Seller::load(&c)?.notice.photos);
     for (id, ext) in db::all(&c, "SELECT id, ext FROM photos WHERE made_at < ?1", [Utc::now().timestamp() - UNUSED], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
         if !used.contains(&id) {
             c.execute("DELETE FROM photos WHERE id = ?1", [id])?;

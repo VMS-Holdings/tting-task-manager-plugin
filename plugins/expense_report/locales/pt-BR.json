@@ -344,7 +344,12 @@
     "delete_rule": "Excluir regra de preenchimento",
     "delete_field": "Excluir campo do relatório",
     "delete_form": "Excluir modelo",
-    "delete_card": "Excluir cartão"
+    "delete_card": "Excluir cartão",
+    "file": "Arquivo",
+    "read": "Dados lidos",
+    "drop_receipt": "Tirar um recibo da lista",
+    "detach_receipt": "Tirar a imagem de um recibo",
+    "detach_file": "Tirar um arquivo anexado"
   },
   "error": {
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
@@ -1243,5 +1248,22 @@
     "base_currency": "Moeda base",
     "vat_rate": "Alíquota",
     "title_form": "Formato do título"
+  },
+  "widget": {
+    "open": "A enviar",
+    "review": "Relatórios pendentes",
+    "limits": "Limite disponível",
+    "receipts": "Recibos a conferir",
+    "lines": "Transações a converter",
+    "loose": "Despesas avulsas",
+    "draft": "Relatórios em rascunho",
+    "count": "{n, plural, one {# despesa} many {# despesas} other {# despesas}}",
+    "reports": "{n, plural, one {# relatório pendente} many {# relatórios pendentes} other {# relatórios pendentes}}",
+    "others": "{n, plural, one {mais #} many {mais #} other {mais #}}",
+    "left": "Restam {amount}",
+    "empty": "Adicione despesas para ver aqui quanto falta enviar.",
+    "open_none": "Não falta enviar nada.",
+    "review_none": "Nenhum relatório aguarda aprovação.",
+    "limits_none": "Não há limite diário ou mensal em Política."
   }
 }

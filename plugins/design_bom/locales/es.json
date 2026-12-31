@@ -1172,5 +1172,9 @@
     "sample_off": "Añade un producto ficticio con órdenes de cambio, lotes y proveedores para explorar.",
     "sample_load": "Añadir ejemplos",
     "model": "El modelo de IA se elige en los ajustes de plugins de la app."
+  },
+  "widget": {
+    "todo": "Planos y BOM por revisar",
+    "empty": "Aquí verás los artículos que crees"
   }
 }

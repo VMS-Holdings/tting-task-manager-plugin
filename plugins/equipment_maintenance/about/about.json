@@ -1,4 +1,7 @@
 {
+  "short": {
+    "title": "$t:short.title"
+  },
   "icon": "factory",
   "screens": [
     {

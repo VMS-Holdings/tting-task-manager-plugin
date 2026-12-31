@@ -6,6 +6,7 @@ use crate::paper::{self, Block, Picture, Tone};
 use crate::pdf;
 use crate::sheet;
 use crate::store::{self, Cx};
+use plugin_kit::db;
 use plugin_kit::rpc::{Out, Rpc, s, user};
 use plugin_kit::serde_json::{Value, json};
 use std::sync::Arc;
@@ -626,6 +627,13 @@ pub fn call(cx: &Cx, _method: &str, args: &Value) -> Rpc {
         ("list", _) => {
             let title = cx.t(&format!("kind.{}", s(args, "kind")), &[]);
             return keep(cx, &title, "csv", &sheet::csv(&list_rows(cx, args)?));
+        }
+        ("photo", _) => {
+            let id = s(args, "photo");
+            let kept: Option<(String, String)> = db::one(cx.c, "SELECT name, mime FROM files WHERE id = ?1 AND kind = 'photo'", [&id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            let ((name, mime), file) = kept.zip(store::file(cx.c, &id)?).ok_or_else(|| user("error.gone"))?;
+            let end = match mime.as_str() { "image/png" => "png", "image/webp" => "webp", _ => "jpg" };
+            return keep(cx, name.rsplit_once('.').map_or(name.as_str(), |(first, _)| first), end, &file.bytes);
         }
         ("form", _) => {
             let csv = kind == "csv";

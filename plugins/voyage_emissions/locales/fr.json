@@ -53,6 +53,7 @@
     "back": "Liste",
     "optional": "facultatif",
     "more": "{n, plural, one {Voir # de plus} many {Voir # de plus} other {Voir # de plus}}",
+    "gone": "Ce que vous aviez ouvert a été supprimé",
     "saved": "Enregistré",
     "deleted": "Supprimé",
     "saved_file": "Enregistré sous {name}",
@@ -761,5 +762,9 @@
     "file_empty": "Aucune ligne à lire.",
     "file_gone": "Choisissez à nouveau le fichier.",
     "undo": "Non annulé, car quelque chose a changé entre-temps."
+  },
+  "widget": {
+    "title": "Quotas carbone",
+    "first": "Ajoutez vos navires pour voir ici combien de quotas UE il leur faut"
   }
 }

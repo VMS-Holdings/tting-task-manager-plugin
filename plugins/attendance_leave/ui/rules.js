@@ -20,10 +20,13 @@ function drawRules() {
     law.hidden = st.basis === 'none'
     const submit = () => doing(async () => {
       const had = JSON.stringify(s), changed = () => { const now = sentOf(R.state), was = sentOf(S.settings); return Object.fromEntries(Object.entries(now).filter(([k]) => now[k] !== was[k])) }
-      const r = await sendSure(() => changeBalances('settings.save', changed()), () => JSON.stringify(S.settings) === had || lookAgain())
+      let saved
+      const r = await sendSure(() => changeBalances('settings.save', saved = changed()), () => JSON.stringify(S.settings) === had || lookAgain())
       if (!r) return
       if (r.bad) return showBad(byId('rules'), r.bad)
-      R.state = null
+      // What was typed since then is not saved yet, and the reading may fail.
+      const now = sentOf(R.state)
+      for (const k in saved) { R.base[k] = saved[k]; if (now[k] === saved[k]) R.state[k] = saved[k] }
       await load()
       say(t('common.saved'))
     })

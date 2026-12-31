@@ -124,12 +124,12 @@ function openLeave(l = null, typed = null) {
     field('reason', optional(t('leave.reason')), input(state, 'reason', 'text', { maxlength: 200 })),
   ], { place: 'leave-' + (l?.id ?? 'new'), state, kept, now, redo: (typed) => openLeave(l && (leaveOf(l.id) ?? l), typed), first: 'staff', submit: () => saveLeave(false, l?.id), foot: [gap(), btn(t('leave.approve_now'), () => once('panel', () => saveLeave(true, l?.id)), '', { id: 'save-approve' }), saveBtn(l ? t('common.save') : t('leave.submit'))] })
 }
-/** An absence that was a leave: the day and the person are known. */
+/** An absence that was a leave: the day and the person are known. In another month it is not known whether it is settled. */
 function openAbsence(i, typed = null) {
   const kept = { staff: i.staff, kind: i.days === .5 ? 'am' : 'annual', label: '', from: i.day, to: i.day, reason: '' }, state = typed ?? { ...kept }, still = () => S.issues.find((x) => x.id === i.id)
   const cost = costLine(state)
   openPanel(t('issue.leave_title'), [h('p', { class: 'facts' }, h('b', {}, i.name), h('span', {}, dayText(i.day))), kindFields(state, cost.ask), cost.el, reason('from'), reason('staff')],
-    { state, kept, now: () => still() ? { shown: still() } : SETTLED, redo: (typed) => openAbsence(still() ?? i, typed), submit: () => saveLeave(true), foot: [gap(), saveBtn(t('issue.leave_go'))] })
+    { state, kept, now: () => still() ? { shown: still() } : i.day.startsWith(S.month) ? SETTLED : null, redo: (typed) => openAbsence(still() ?? i, typed), submit: () => saveLeave(true), foot: [gap(), saveBtn(t('issue.leave_go'))] })
 }
 
 // ---------- deciding ----------

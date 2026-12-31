@@ -304,9 +304,9 @@ async function clearDraft() {
 }
 const applyDraft = () => once('apply', async () => {
   document.activeElement?.blur()
-  if (!await sendLate()) return
-  // What was ticked just before is part of the table that goes in.
-  await lastWork
+  sendLate()
+  // What was typed or ticked just before is part of the table that goes in. When it could not be saved, nothing goes in.
+  while (works.size) if ((await Promise.all(works)).includes(false)) return
   // The server clears the text only when the rows are from it, so it has to know the last one.
   if (I.timer) await saveText()
   await doing(async () => {

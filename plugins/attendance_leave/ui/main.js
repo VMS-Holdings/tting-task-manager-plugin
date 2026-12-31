@@ -125,17 +125,23 @@ function failed(e) {
   paint('failed', [errorText(e)], () => [h('p', {}, errorText(e)), btn(t('error.retry'), load, '', { id: 'retry' })])
 }
 /** Changes the person began here. Until they are over nothing is looked at, so what they delete is not told as gone. */
-let ownWork = 0, lastWork = null
+let ownWork = 0
+/** Those that are not over yet. Each tells whether it went well. */
+const works = new Set()
 function doing(work) {
   ownWork++
   const mine = (async () => { try { return await work() } finally { if (!--ownWork) followPanel() } })()
-  lastWork = mine.catch(() => {})
+  const over = mine.then((well) => well !== false, () => false)
+  works.add(over)
+  over.then(() => works.delete(over))
   return mine
 }
 /** One change, then what is saved is read again. What was ticked or chosen goes back when it was not saved. */
 const run = (work) => doing(async () => {
-  try { await work() } catch (e) { sayError(e); delete painted['draft-links']; draw() }
+  let well = true
+  try { await work() } catch (e) { well = false; sayError(e); delete painted['draft-links']; draw() }
   await load()
+  return well
 })
 
 /** What the assistant changes, a new day and the end of a shift show up by themselves. `told`: the app says that something changed. */

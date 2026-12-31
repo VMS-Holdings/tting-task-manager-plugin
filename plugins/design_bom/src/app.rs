@@ -5,9 +5,21 @@ use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
 use plugin_kit::{App, Env, Plugin, Table, Wants, db};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 pub struct This;
+
+/// The last connection that closes takes the write-ahead log away, and nobody else can read the storage at that moment. Each request
+/// opens one of its own, so this one stays open as long as the plugin runs.
+static OPEN: Mutex<Option<Connection>> = Mutex::new(None);
+
+fn hold(c: Option<Connection>) {
+    *OPEN.lock().unwrap_or_else(PoisonError::into_inner) = c;
+}
+
+pub fn stopped() {
+    hold(None);
+}
 
 /// One request: the storage in its transaction, the texts, the day, and who asks.
 pub struct Cx<'a> {
@@ -203,6 +215,7 @@ impl Plugin for This {
     }
 
     fn started(&self, app: &Arc<App>) {
+        hold(app.db().ok());
         docs::sweep(&app.env());
     }
 

@@ -1,7 +1,9 @@
 use super::*;
 use std::time::Instant;
 
-/// Ten thousand of each: no list takes a second.
+const LIMIT_MS: u128 = if cfg!(debug_assertions) { 5_000 } else { 1_000 };
+
+/// Ten thousand of each: no list takes a second in the build people use.
 #[test]
 fn lists_stay_quick_with_ten_thousand() {
     let shop = Shop::new();
@@ -58,7 +60,7 @@ fn lists_stay_quick_with_ten_thousand() {
         let ms = from.elapsed().as_millis();
         println!("{ms:>5} ms  {method} {args}");
         // Putting ten thousand items into a thousand orders is no list.
-        if ms > 1_000 && method != "need.order" {
+        if ms > LIMIT_MS && method != "need.order" {
             slow.push(method);
         }
     }

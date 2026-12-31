@@ -1,0 +1,107 @@
+{
+  "id": "parts_purchasing",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "shipping",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/parts_purchasing",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "ship",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "todo",
+        "title": "$t:widget.todo",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      },
+      {
+        "id": "low",
+        "title": "$t:widget.low",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "parts-purchasing",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": [
+          "inventory_own_items"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "api.frankfurter.dev"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "parts_purchasing_sent_orders",
+      "about": "Purchase orders that were sent, confirmed or changed by the supplier, by the day of the order from `from` to `to` (YYYY-MM-DD, both needed, both counted, at most 366 days), without samples. `text`: words that are all in the number, the title, the ship, the supplier or a line. In `result`: `more` (there are over 500) and `orders`, at most 500: id, number, date, ship, supplier, currency, freight, packing, discount, extras (name, amount), total, all amounts in the smallest unit of the currency, and `lines`: no, part_number, name, unit, ordered, received (only what was counted and confirmed), returned, price (text with decimals, before the discount of the whole order) and amount."
+    },
+    {
+      "method": "parts_purchasing_due_dates",
+      "about": "Days to keep in purchasing for ships, from `from` to `to` (YYYY-MM-DD, both needed, both counted, at most 366 days), without samples and without what is done. In `result`: `more` and `dates`, the earliest first, at most 500: id (text), kind (reply_due: suppliers answer a quote request until this day; delivery: an order is expected), title (number and ship) and date."
+    }
+  ]
+}

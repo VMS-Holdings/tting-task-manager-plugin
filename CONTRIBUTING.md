@@ -87,7 +87,7 @@ Key files and `.env` files are rejected.
 ## Connecting plugins
 
 Each plugin keeps its own SQLite file and cannot open another one's. A plugin that needs something another plugin already
-has asks for it, and what answers is an MCP tool of the other plugin. When you plan or change a plugin, read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md), which lists
+has asks for it, and what answers is an MCP tool of the other plugin. When you plan or change a plugin, run `npm run connections`, which lists
 every call plugins give each other, and ask two things: does the person type in something another plugin already keeps,
 and does this plugin keep something others would ask for?
 
@@ -106,8 +106,8 @@ To ask, name the plugin, the versions and the calls in `requires.plugins`, then 
 "requires": { "plugins": [{ "id": "household_budget", "range": "^0.1", "methods": ["budget_month_total"] }], "mcp": [] }
 ```
 
-`about` says what the arguments are and what comes back, since it is all another author sees. Run
-`npm run connections` after a change; `npm run check` fails when the two sides do not fit or the list is out of date.
+`about` says what the arguments are and what comes back, since it is all another author sees. `npm run check`
+fails when the two sides do not fit.
 
 The plugin that gives:
 

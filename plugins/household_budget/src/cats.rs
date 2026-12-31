@@ -7,6 +7,10 @@ pub fn of(kind: &str) -> &'static [&'static str] {
     if kind == "income" { &INCOME } else { &EXPENSE }
 }
 
+pub fn kind(category: &str) -> &'static str {
+    if INCOME.contains(&category) { "income" } else { "expense" }
+}
+
 pub fn other(kind: &str) -> &'static str {
     if kind == "income" { "other_income" } else { "other" }
 }

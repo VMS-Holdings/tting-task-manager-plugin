@@ -304,5 +304,13 @@
     "currency": "This currency is not available",
     "currency_fixed": "The currency cannot change: there are entries or budgets",
     "offer_taken": "This one has already been added"
+  },
+  "widget": {
+    "month": "This month",
+    "budgets": "Budgets by category",
+    "left": "Budget left",
+    "over": "Over budget",
+    "empty": "Nothing written yet. Press to write what you spent.",
+    "no_budgets": "Set a budget for a category to see how much of it is left."
   }
 }

@@ -1,0 +1,40 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+
+.all { justify-content: safe center; height: 100%; }
+.all > * { flex: none; }
+.sub { color: var(--ink2); }
+.bad { color: var(--danger); }
+strong { overflow: hidden; font-size: 26px; font-weight: 700; line-height: 31px; letter-spacing: -.01em; white-space: nowrap; }
+.wrap { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow-wrap: anywhere; }
+.wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.track { display: block; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 12%, transparent); overflow: hidden; }
+.all .track { margin: 4px 0 5px; }
+.track i { display: block; height: 100%; border-radius: 3px; background: var(--ansi-green); }
+.over .track i { background: var(--danger); }
+
+.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.pair > * { flex: none; }
+.pair > .wide { flex: 0 1 auto; min-width: 0; }
+span:not(.pair) + .pair { margin-top: 6px; }
+.budget { justify-content: center; gap: 5px; height: 43px; }
+.budget .state { font-weight: 600; }
+.over .state { color: var(--danger); }
+
+.compact .all { align-items: center; text-align: center; }
+.compact .all > * { max-width: 100%; }
+.compact .wrap { -webkit-line-clamp: 4; }
+
+@media (max-width: 199px) {
+  .pair { display: block; }
+  .pair > * { display: block; }
+  .all > .pair > .sub { white-space: normal; }
+  .budget { gap: 3px; height: 58px; }
+}

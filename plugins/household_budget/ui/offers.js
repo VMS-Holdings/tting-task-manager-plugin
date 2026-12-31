@@ -35,11 +35,11 @@ function offersCard() {
 const otherNote = (o, id) => o.other[id] ? [t('offers.other', { name: fromName(id), n: o.other[id] })] : []
 function offerRow(o) {
   const name = o.name || catName(o.category)
-  return h('li', {},
+  return h('li', { 'data-id': `${o.from.plugin}|${o.from.rows[0]}` },
     h('div', { class: 'offer' },
       h('span', { class: 'memo' }, name),
       h('span', { class: 'sub' }, [fromName(o.from.plugin), dayName(o.date)].join(' · ')),
-      h('span', { class: 'num ' + o.type }, o.amount == null ? h('span', { class: 'hint' }, t('offers.no_amount')) : money(o.type === 'expense' ? -o.amount : o.amount, true)),
+      h('span', { class: 'num ' + o.type }, o.amount == null ? h('span', { class: 'hint' }, t('offers.no_amount')) : money(o.type === 'expense' ? -o.amount : o.amount, SIGNED)),
       !o.twin && h('span', { class: 'acts' }, btn(t('offers.take'), () => takeOffer(o), 'small', { 'aria-label': `${t('offers.take')}: ${name}` }), icoBtn('x', `${t('offers.skip')}: ${name}`, () => markOffers([o], 'done')))),
     o.twin && h('div', { class: 'note twin' },
       h('span', {}, t('offers.twin', { entry: [dayName(o.twin.date), o.twin.memo || catName(o.twin.category), money(o.twin.amount)].join(' · ') })),

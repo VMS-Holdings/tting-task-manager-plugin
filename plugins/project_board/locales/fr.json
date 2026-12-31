@@ -403,6 +403,7 @@
     "delete_tasks": "Supprimer définitivement des tâches",
     "which": "Tâches à supprimer",
     "delete_project": "Supprimer le projet",
+    "discard_draft": "Abandonner le brouillon du plan",
     "project": "Projet",
     "with": "Aussi supprimées",
     "rest": "Modifier les jours de repos",
@@ -410,6 +411,12 @@
     "clear_sample": "Supprimer l’exemple",
     "touched": "Ajoutées ou modifiées par vous",
     "more": "{n} de plus"
+  },
+  "widget": {
+    "title": "Avancement des projets",
+    "first": "Aucun projet pour l’instant. Écrivez un objectif et l’IA prépare le plan",
+    "none": "Aucun projet pour l’instant",
+    "no_tasks": "Aucune tâche"
   },
   "error": {
     "name_needed": "Saisissez un nom.",

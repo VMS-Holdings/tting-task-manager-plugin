@@ -10,7 +10,8 @@ function issueList(day, only, onpick) {
   }))
 }
 
-// Causes chosen and not saved yet, by crew and date: a redraw or a look at another day does not lose them.
+// What was chosen of a cause and not saved yet, by crew and date: a redraw or a look at another day does not lose it.
+// Only what differs from the saved one, so that saving leaves alone what the assistant changed meanwhile.
 const causeDrafts = new Map()
 const causeAsking = new Set()
 const causeDraws = new Map()
@@ -25,24 +26,35 @@ function causeBox(crew_id, day, { onsaved, ids = true } = {}) {
   const key = `${crew_id}:${day.date}`
   const box = h('div', { class: 'why', role: 'group', 'aria-label': t('sheet.cause'), 'data-cause': key })
   let saved = day.cause ?? {}
-  const shown = () => causeDrafts.get(key) ?? saved
+  const whole = (c) => !!(c.activity && c.action)
+  const said = (c) => JSON.stringify([c.activity ?? null, c.action ?? null, c.remark ?? ''])
+  // The assistant finished it meanwhile: what was begun here is over.
+  if (whole(saved) && (causeDrafts.get(key)?.from ?? said(saved)) !== said(saved)) causeDrafts.delete(key)
+  const shown = () => ({ ...saved, ...causeDrafts.get(key) })
   const actions = (id) => BOOT.activities.find((a) => a.id === id)?.actions ?? []
 
   function set(patch) {
-    const c = { ...shown(), ...patch }
-    const can = actions(c.activity)
-    if (!can.includes(c.action)) c.action = can.length === 1 ? can[0] : null
+    const c = { from: said(saved), ...causeDrafts.get(key), ...patch }
+    // An action goes with its activity, so the two are kept together.
+    if ('activity' in patch || 'action' in patch) {
+      const now = { ...saved, ...c }, can = actions(now.activity)
+      Object.assign(c, { activity: now.activity, action: can.includes(now.action) ? now.action : can.length === 1 ? can[0] : null })
+    }
     causeDrafts.set(key, c)
     draw()
-    if (c.activity && c.action && !c.wait) save()
+    if (whole(shown()) && !c.wait) save()
   }
   async function save() {
     const c = causeDrafts.get(key)
     if (!c) return
     try {
-      await call('cause.save', { crew_id, date: day.date, activity: c.activity, action: c.action, remark: (c.remark ?? '').trim() })
-      saved = { activity: c.activity, action: c.action, remark: (c.remark ?? '').trim() }
-      if (causeDrafts.get(key) === c) causeDrafts.delete(key)
+      const now = { ...(await call('sheet', { crew_id, date: day.date })).day.cause, ...c }
+      const next = { activity: now.activity, action: now.action, remark: (now.remark ?? '').trim() }
+      await call('cause.save', { crew_id, date: day.date, ...next })
+      saved = next
+      const later = causeDrafts.get(key)
+      if (later === c) causeDrafts.delete(key)
+      else if (later) later.from = said(saved)
       causeDraws.get(key)?.()
       say(t('cause.saved'))
       onsaved?.()
@@ -65,7 +77,7 @@ function causeBox(crew_id, day, { onsaved, ids = true } = {}) {
       // Chosen by hand while the AI was reading: the person's choice stays.
       if (causeDrafts.get(key) === before) {
         const got = r?.activity
-        causeDrafts.set(key, { ...shown(), ...(got && { activity: r.activity, action: r.action ?? null, remark: r.remark ?? '' }), wait: !!got, ai: !!got, basis: got ? r.basis : [], near: r?.near ?? [], none: got ? null : by === 'rules' ? 'issues.fill_rules' : 'sheet.cause_none' })
+        causeDrafts.set(key, { from: said(saved), ...before, ...(got && { activity: r.activity, action: r.action ?? null, remark: r.remark ?? '' }), wait: !!got, ai: !!got, basis: got ? r.basis : [], near: r?.near ?? [], none: got ? null : by === 'rules' ? 'issues.fill_rules' : 'sheet.cause_none' })
       }
     } catch (e) { sayError(e) }
     causeAsking.delete(key)

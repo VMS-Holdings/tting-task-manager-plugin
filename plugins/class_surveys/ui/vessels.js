@@ -22,7 +22,7 @@ function drawVessels() {
       S.company_set && [h('span', { class: 'gap' }), btn([svg('building'), S.company || t('common.company')], () => go('vessels', { vessel: 'company' }), 'small quiet', { id: 'company' })]),
     h('section', { class: 'card' }, rows.length
       ? h('table', { class: 'folds keep' }, h('thead', {}, h('tr', {}, head('state', t('table.status')), head('name', t('table.vessel')), head('kind', t('table.kind')), head('class', t('table.class')), head('next', t('table.next')), head('booked', t('table.booked')))),
-        h('tbody', {}, rows.map((v) => h('tr', { 'data-go': v.id, onclick: () => go('vessels', { vessel: v.id }) },
+        h('tbody', {}, rows.map((v) => h('tr', { 'data-id': `vessel-${v.id}`, 'data-go': v.id, onclick: () => go('vessels', { vessel: v.id }) },
           h('td', { class: 'side' }, stateWord(v.state)),
           h('td', { class: 'main' }, h('button', { type: 'button', class: 'link' }, two(v.name))),
           h('td', { class: 'rest words' }, t(`kind.${v.kind}`)), h('td', { class: 'rest society' }, two(v.class)),
@@ -45,7 +45,7 @@ function drawVessel() {
     h('section', { class: 'card' },
       h('header', {}, h('h2', {}, t('vessel.items')), V.norecord.length > 0 && h('button', { type: 'button', class: 'tag look', id: 'norecord', 'aria-haspopup': V.norecord.length > 1 ? 'menu' : null, onclick: (e) => fillPast(e.currentTarget, V.norecord) }, t('vessel.norecord', { n: V.norecord.reduce((n, x) => n + x.n, 0) }), svg('right', 13)), btn([svg('plus'), t('item.new')], () => openItem(null, { vessel: v.id }), 'small', { id: 'add-item' })),
       items.length ? itemTable(items, false, act, t('item.overdue_note')) : nothing(t('vessel.items_empty')),
-      done.length > 0 && h('details', { id: 'done-items' }, h('summary', {}, t('vessel.done', { n: done.length })), h('ul', { class: 'done-list' }, done.map((i) => h('li', {}, statePic('later', { size: 15 }), link(itemTitle(i), () => openItem(i.id)), h('span', { class: 'date' }, i.handled === 'done' ? t('item.done', { date: i.done_on }) : t(`item.${i.handled}`))))))),
+      done.length > 0 && h('details', { id: 'done-items' }, h('summary', {}, t('vessel.done', { n: done.length })), h('ul', { class: 'done-list' }, done.map((i) => h('li', { 'data-id': `item-${i.id}` }, statePic('later', { size: 15 }), link(itemTitle(i), () => openItem(i.id)), h('span', { class: 'date' }, i.handled === 'done' ? t('item.done', { date: i.done_on }) : t(`item.${i.handled}`))))))),
     h('section', { class: 'card' },
       h('header', {}, h('h2', {}, t('vessel.certs')), btn([svg('plus'), t('vessel.add_cert')], () => openCert(null, { vessel: v.id }), 'small', { id: 'add-cert' })),
       certs.length ? certTable(certs) : nothing(t('vessel.certs_empty'))),
@@ -71,7 +71,7 @@ async function openNewCert(item) {
 function certTable(certs) {
   return h('table', { class: 'folds keep' },
     h('thead', {}, h('tr', {}, ['cert', 'form', 'issued', 'expires', 'files', 'status'].map((k) => h('th', { scope: 'col' }, t(`table.${k}`))))),
-    h('tbody', {}, certs.map((c) => h('tr', { 'data-go': c.id, onclick: () => openCert(c.id) },
+    h('tbody', {}, certs.map((c) => h('tr', { 'data-id': `cert-${c.id}`, 'data-go': c.id, onclick: () => openCert(c.id) },
       h('td', { class: 'main' }, h('button', { type: 'button', class: 'link' }, c.name)),
       h('td', { class: 'rest' }, t(`form.${c.form}`)), h('td', { class: 'rest date' }, c.issued ?? ''),
       h('td', { class: 'side date' }, c.form === 'none' ? t('certs.never') : c.extended ?? c.expires ?? ''),
@@ -111,9 +111,9 @@ const focusPort = (r) => (panels.at(-1)?.el ?? byId('view')).querySelector(`[dat
 
 function portBody(vessel) {
   const cell = (r, k, control) => h('div', { class: `cell ${k}` }, h('span', { class: 'label', 'aria-hidden': 'true' }, t(`port.${k === 'port' ? 'name' : k}`)), control)
-  const words = (r, k) => input(r[k], (v) => { r[k] = v; r.asked = false; delete r.bad[k] }, { 'data-key': `${r.key}-${k}`, maxlength: k === 'port' ? 80 : 200, 'aria-label': t(k === 'port' ? 'port.name' : 'port.note'), 'aria-invalid': !!r.bad[k] })
-  const day = (r, k) => dateBox(r.typed[k] ?? r[k], (d, text) => { if (d === null) { r.bad[k] = 'bad.date'; r.typed[k] = text } else { r[k] = d || null; delete r.bad[k]; delete r.typed[k] } r.asked = false; paintPorts(vessel) }, { 'data-key': `${r.key}-${k}`, 'aria-label': t(`port.${k}`), 'aria-invalid': !!r.bad[k] })
-  const row = (r) => h('div', { class: 'port-item', role: 'group', 'data-row': r.key, onfocusout: () => setTimeout(leavePort, 0, vessel, r), oncalendar: () => setTimeout(leavePort, 0, vessel, r), onkeydown: (e) => { if (e.key === 'Enter' && !composing(e) && e.target.matches('input')) { e.preventDefault(); nextPort(vessel, r, e.target) } } },
+  const words = (r, k) => input(r[k], (v) => { r[k] = v; r.asked = false; delete r.bad[k] }, { 'data-key': `${r.key}-${k}`, maxlength: k === 'port' ? 80 : 200, 'aria-label': t(k === 'port' ? 'port.name' : 'port.note'), 'aria-invalid': r.bad[k] ? 'true' : null })
+  const day = (r, k) => dateBox(r.typed[k] ?? r[k], (d, text) => { if (d === null) { r.bad[k] = 'bad.date'; r.typed[k] = text } else { r[k] = d || null; delete r.bad[k]; delete r.typed[k] } r.asked = false; paintPorts(vessel) }, { 'data-key': `${r.key}-${k}`, 'aria-label': t(`port.${k}`), 'aria-invalid': r.bad[k] ? 'true' : null })
+  const row = (r) => h('div', { class: 'port-item', role: 'group', 'data-id': `port-${r.key}`, 'data-row': r.key, onfocusout: () => setTimeout(leavePort, 0, vessel, r), oncalendar: () => setTimeout(leavePort, 0, vessel, r), onkeydown: (e) => { if (e.key === 'Enter' && !composing(e) && e.target.matches('input')) { e.preventDefault(); nextPort(vessel, r, e.target) } } },
     h('div', { class: 'port-row' }, cell(r, 'port', words(r, 'port')), cell(r, 'arrive', day(r, 'arrive')), cell(r, 'depart', day(r, 'depart')), cell(r, 'note', words(r, 'note')),
       icoBtn('x', t('port.remove', { name: r.port }), () => removePort(vessel, r), { 'data-key': `${r.key}-x`, onmousedown: (e) => e.preventDefault() })),
     Object.values(r.bad).length > 0 && h('p', { class: 'bad', role: 'alert' }, [...new Set(Object.values(r.bad))].map((k) => t(k)).join(' ')),

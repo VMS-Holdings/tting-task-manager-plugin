@@ -10,6 +10,7 @@
     "months": "Duración habitual del embarque (meses)",
     "months_desc": "Sirve para estimar el desembarque de quien no tiene fecha prevista ni contrato de trabajo. Escribe un número del 1 al 11."
   },
+  "widget": { "now": "Tripulación: pendientes", "next": "Próximos relevos", "expiring": "Certificados por vencer", "vacant": "Vacantes", "rotate": "Relevos en 30 días", "no_change": "Sin relevos", "empty": "Añade buques y tripulantes para ver aquí lo pendiente." },
   "tab": { "today": "Hoy", "rotation": "Relevos", "certs": "Certificados", "people": "Tripulantes" },
   "common": {
     "close": "Cerrar", "cancel": "Cancelar", "save": "Guardar", "edit": "Editar", "delete": "Borrar", "undo": "Deshacer", "undone": "Cambio deshecho", "saved": "Guardado", "deleted": "Borrado",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "Certificados vencidos o que vencen en un mes: {certs}. Relevos de hoy: {people}." },
   "card": {
+    "put_aboard": "Añadir personas ya a bordo", "take_back": "Deshacer relevo", "remove_photo": "Borrar foto", "remove_copy": "Borrar copia", "of": "Certificado", "check": "Revisar",
     "carry": "Hacer relevo", "turn_on": "Embarcar", "turn_off": "Desembarcar", "vessel": "Buque", "date": "Fecha", "off": "Desembarca", "on": "Embarca", "nobody": "Nadie",
     "remove_person": "Borrar tripulante", "remove_cert": "Borrar certificado", "remove_vessel": "Borrar buque", "remove_type": "Borrar tipo de certificado", "remove_plan": "Anular embarque previsto", "clear_sample": "Borrar ejemplo", "which": "Se borra", "with": "También se borran", "with_text": "Certificados: {certs}, copias: {copies}", "count": "Tripulantes: {people}, buques: {vessels}", "more": "y {n} más"
   },

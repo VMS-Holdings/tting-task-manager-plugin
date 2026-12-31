@@ -589,5 +589,11 @@
   "demo": {
     "text": "2026-11-02 Bramblewick Coffee Supply 384,000 Coffee beans 12kg\n2026-11-05 Pennyfold Print Shop 1,200,000 Banner payment\n2026-11-09 Quillfern Stationery 46,500 Copy paper",
     "ask": "Promotional banner 300,000, Village Festival"
+  },
+  "widget": {
+    "title": "Left to spend",
+    "first": "Add a budget to see what each project can still spend.",
+    "none": "No budget yet",
+    "of": "of {amount}"
   }
 }

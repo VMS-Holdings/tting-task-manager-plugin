@@ -384,6 +384,12 @@ pub fn rename_stage(b: &mut Board, id: i64, name: &Value) -> Out<()> {
     Ok(())
 }
 
+/// Folding is no change of the project: it cannot be undone and does not end the way back.
+pub fn fold(c: &Connection, id: i64, folded: bool) -> Out<()> {
+    c.execute("UPDATE stages SET folded = ?2 WHERE id = ?1", (id, folded))?;
+    Ok(db::bump(c)?)
+}
+
 pub fn move_stage(b: &mut Board, id: i64, by: i64) -> Out<()> {
     let at = middle(b, id)?;
     let to = at.saturating_add_signed(by.signum() as isize).clamp(1, b.stages.len() - 2);

@@ -16,8 +16,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
 
   let turn = 0, timer, got = null, sheet, amountBox
   const places = h('div', { class: 'opens' }), sum = h('div', { class: 'outcome', 'aria-live': 'polite' })
-  const valuesOf = (x) => ({ customer_id: x.customer_id, date: x.date, amount: typeof x.amount === 'number' && !Number.isNaN(x.amount) ? (x.refund ? -Math.abs(x.amount) : x.amount) : null, method: x.method, sale_id: x.refund ? null : x.sale_id, payer: x.payer, memo: x.memo })
-  const args = () => ({ id, ...valuesOf(s) })
+  const args = (x = s) => ({ id, customer_id: x.customer_id, date: x.date, amount: typeof x.amount === 'number' && !Number.isNaN(x.amount) ? (x.refund ? -Math.abs(x.amount) : x.amount) : null, method: x.method, sale_id: x.refund ? null : x.sale_id, payer: x.payer, memo: x.memo })
 
   function check(wait = 150) {
     clearTimeout(timer)
@@ -87,7 +86,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
 
   async function save() {
     if (Number.isNaN(s.amount)) return showBad({ amount: { key: 'bad.number' } })
-    const out = await run(() => call('payment.save', id ? { id, ...newIn(valuesOf(s), valuesOf(sheet.base)) } : args()))
+    const out = await run(() => call('payment.save', id ? { id, ...newIn(args(), args(sheet.base)) } : args()))
     if (!out || topSheet() !== sheet) return
     if (out.wrong) return showBad(out.wrong)
     shutSheet()

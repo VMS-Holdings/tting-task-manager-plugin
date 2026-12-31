@@ -26,7 +26,7 @@ const draftView = (() => {
   function accept(d) {
     M = d
     unsaved = false
-    shape() === drawn ? patch() : render()
+    shape() === drawn ? patch(true) : render(true)
   }
   /** One at a time, in order. An answer to something older than the last change is dropped. */
   function go(work) {
@@ -45,8 +45,7 @@ const draftView = (() => {
   function send() {
     clearTimeout(timer)
     timer = 0
-    const { field } = TYPED, text = field?.value
-    return go(keep).then(() => { if (field && !unsaved && root.contains(field)) TYPED.saved(field, text) })
+    return go(keep)
   }
   function changed(ms = 200) {
     turns++
@@ -187,12 +186,12 @@ const draftView = (() => {
     reveal(card)
     ;(card.querySelector(level === 'fix' ? '[aria-invalid]' : '.ask') ?? card).focus({ preventScroll: true })
   }
-  function render() {
+  function render(kept) {
     boxes = []
     spots = []
     drawn = shape()
     still(() => root.replaceChildren(...(M.state === 'applied' ? doneView() : checkView()).flat(9).filter(Boolean)))
-    patch()
+    patch(kept)
   }
   function checkView() {
     const unused = new Set(M.unused.map((l) => l.trim()))
@@ -222,8 +221,9 @@ const draftView = (() => {
       h('div', { class: 'acts' }, btn(t('draft.new_text'), once(() => composer.discard(false)), '', { id: 'draft-new' }), btn(t('act.undo'), undo, 'quiet', { id: 'draft-undo' })),
     ]
   }
-  /** Everything that depends on what was typed, but no box a person may be typing in. */
-  function patch() {
+  /** Everything that depends on what was typed, but no box a person may be typing in. `kept`: the server has all of it. */
+  function patch(kept) {
+    if (kept && TYPED.field && root.contains(TYPED.field)) TYPED.saved(TYPED.field)
     for (const s of spots) {
       const v = s.what(), key = JSON.stringify(v)
       if (key === s.was) continue

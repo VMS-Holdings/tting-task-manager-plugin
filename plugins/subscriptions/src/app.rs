@@ -180,7 +180,6 @@ impl App {
         }))
     }
 
-    /// For other plugins: the payments of one month, without the sample.
     pub fn month_payments(&self, args: &Value) -> Rpc {
         let month = s(args, "month");
         let (first, last) = day::month(&month).ok_or_else(|| user("bad.date"))?;

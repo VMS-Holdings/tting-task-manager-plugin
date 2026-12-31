@@ -129,7 +129,6 @@ impl App {
         Ok(json!({ "month": m.name, "currency": self.money(&c)?.cur, "income": own.income, "expense": own.expense }))
     }
 
-    /// The same for the days from `from` to `to`.
     pub fn period_total(&self, args: &Value) -> Rpc {
         let c = self.db()?;
         let date = |k: &str| day::read(&s(args, k)).ok_or_else(|| user("bad.date"));

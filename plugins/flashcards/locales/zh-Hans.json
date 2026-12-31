@@ -261,6 +261,12 @@
     "t5": { "front": "摩擦力", "back": "阻碍两个接触面相对滑动的力", "wrong": "使物体下落的力" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "今天的卡片",
+    "left": "{n, plural, other {张待复习}}",
+    "done": "今天的都看完了",
+    "empty": "还没有卡片。粘贴一段文字来制作吧。"
+  },
   "ask": {
     "delete_deck": "删除单词本",
     "delete_cards": "删除卡片",

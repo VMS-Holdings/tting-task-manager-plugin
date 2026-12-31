@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.5
 
 - In tting-os, Household budget has an icon in the Dock, a window of its own and two widgets for the desktop. "This month" shows what is left of your budget and how much a day fits, or what you spent when you have no budget. "Budgets by category" shows the categories whose budget is used up first.

@@ -35,7 +35,7 @@ const sameBox = (o) => inPart('new').filter((x) => !x.claim && (x === o || o.box
 const soldAt = (x) => { const s = storeOf(x.store); return s ? marketName(x.market, s.name) : h('span', {}, marketName(x.market), h('span', { class: 'sub block' }, t('sell.gone'))) }
 /** Under a thing sold at several stores: where. Two marketplaces may have a store of the same name, so the mark goes along. */
 const whereLine = (market, name) => h('span', { class: 'block sub' }, marketName(market, name || undefined))
-const orderName = (o) => o.option ? `${o.name}, ${o.option}` : o.name
+const orderName = (o) => o.option && o.option !== o.name ? `${o.name}, ${o.option}` : o.name
 const orderCell = (o, extra) => [thumbSrc(goodsOf(o)?.thumb), h('span', {}, orderName(o), o.claim && h('span', { class: 'sub block' }, t('sell.claim')), extra && h('span', { class: 'sub block' }, extra))]
 const waitingBox = (title) => [head(title), h('div', { class: 'body' }, spin())]
 

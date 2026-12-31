@@ -1,0 +1,67 @@
+{
+  "short": {
+    "title": "Count meeting attendance and draft the minutes"
+  },
+  "screens": {
+    "home": {
+      "title": "Meetings at a glance",
+      "body": "Shows upcoming and past meetings and how far the minutes have been signed. What you enter stays on this computer."
+    },
+    "check": {
+      "title": "Duplicate or unclear records",
+      "body": "Proxies from people who came in person, shared names and proxies with nothing in writing are listed with the reason. When a person decides, the confirmed count changes at once."
+    },
+    "minutes": {
+      "title": "Draft minutes",
+      "body": "The attendance numbers and item results go in as they are. You can finish without AI, and where there is no data a blank is left instead of made-up text."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Paste the member list and press 'Read'",
+      "body": "New here? Press 'Explore the sample'. Text is sent to AI only when you press an AI button such as 'Split with AI', with resident registration numbers and phone numbers removed. If you ask the app's AI, it reads the data it needs to answer."
+    },
+    "decide": {
+      "title": "Settle clashes, for example 'Count in person'",
+      "body": "A person decides which record to accept. AI does not decide the numbers or attendance. Have the person in charge check that the starting rule values, such as quorum, match your articles."
+    },
+    "minutes": {
+      "title": "Review the draft minutes and press 'Download'",
+      "body": "The minutes become final only after the person in charge checks the quorum and signing rules. Signatures are only recorded as who and when, with no legal effect of an electronic signature."
+    }
+  },
+  "flow": {
+    "from": {
+      "roster": {
+        "title": "Member list",
+        "body": "Excel, CSV or a copied table"
+      },
+      "proxy": {
+        "title": "Proxy forms",
+        "body": "Who gave a proxy to whom"
+      },
+      "attend": {
+        "title": "Attendance sheet",
+        "body": "Who came"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Match against the member list"
+      },
+      "decide": {
+        "title": "A person settles unclear records"
+      }
+    },
+    "to": {
+      "results": {
+        "title": "Results by item",
+        "body": "Present, needed, passed or not"
+      },
+      "minutes": {
+        "title": "Draft minutes",
+        "body": "Download or copy the text"
+      }
+    }
+  }
+}

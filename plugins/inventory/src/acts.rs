@@ -2,8 +2,9 @@
 use crate::app::{App, Cx, refused};
 use crate::items::{Shelf, Which, status};
 use crate::rpc::{Fault, Out, Rpc, ids, s, strings, yes};
-use crate::tools::{ON_DAY, OWN_ITEMS, tell};
-use crate::{attrs, clock, db, drafts, export, history, items, num, partners, safety, sample, share, summary, txs};
+use crate::shape::tell;
+use crate::tools as t;
+use crate::{attrs, clock, db, drafts, export, files, history, items, num, partners, safety, sample, share, summary, txs};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -11,6 +12,8 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// Things named on a card.
 const NAMED: usize = 5;
+/// Rows in one answer.
+pub const MOST: usize = 200;
 
 #[derive(Default)]
 pub struct Done {
@@ -106,7 +109,7 @@ fn partner_id(cx: &Cx, v: &Value, kind: &str) -> Out<Option<i64>> {
         (_, Some(name)) => partners::named(cx.c, side, name)?,
         _ => None,
     };
-    found.map(Some).ok_or_else(|| tell(format!("No {side} {v}. Nothing was done. See inventory_setup `list`, or add one with `partner_add`.")))
+    found.map(Some).ok_or_else(|| tell(format!("No {side} {v}. Nothing was done. See inventory_partners, or add one with inventory_edit_partners.")))
 }
 
 fn lines(cx: &Cx, args: &Value, kind: &str, may_be_empty: bool) -> Out<Vec<Value>> {
@@ -125,13 +128,12 @@ fn lines(cx: &Cx, args: &Value, kind: &str, may_be_empty: bool) -> Out<Vec<Value
     Ok(out)
 }
 
-/// The values of attributes by their id. Files are kept only on the screen.
 fn values(cx: &Cx, given: &Value) -> Out<Map<String, Value>> {
     let mut out = Map::new();
     for (name, v) in given.as_object().into_iter().flatten() {
-        let a = attrs::find(cx.c, name)?.ok_or_else(|| tell(format!("No attribute \"{name}\". Nothing was done. Add it with inventory_setup `attr_add`.")))?;
-        if a.kind == "file" {
-            return Err(tell(format!("\"{name}\" holds a file, which only the screen can add.")));
+        let a = attrs::find(cx.c, name)?.ok_or_else(|| tell(format!("No attribute \"{name}\". Nothing was done. Add it with inventory_edit_attributes.")))?;
+        if a.kind == "file" && v != "" {
+            return Err(tell(format!("\"{name}\" holds a file, which only the person can add on the screen. An empty text takes it off.")));
         }
         out.insert(a.id.to_string(), v.clone());
     }
@@ -142,6 +144,9 @@ fn fields(cx: &Cx, given: &Value) -> Out<Value> {
     let mut out: Map<String, Value> = ["name", "sku", "barcode", "buy", "sell", "safety", "initial"].iter().filter_map(|k| Some((k.to_string(), given.get(*k)?.clone()))).collect();
     if given.get("attributes").is_some() {
         out.insert("values".into(), Value::Object(values(cx, &given["attributes"])?));
+    }
+    if yes(given, "remove_photo") {
+        out.insert("photo".into(), json!(""));
     }
     Ok(Value::Object(out))
 }
@@ -234,30 +239,19 @@ fn row(cx: &Cx, key: &str, value: impl Into<String>) -> (String, String) {
 
 // ---------- reading ----------
 
-/// Actions of tools that change something which change nothing themselves.
-pub fn only_reads(tool: &str, action: &str) -> bool {
-    tool == "inventory_export" || matches!((tool, action), ("inventory_drafts", "list") | ("inventory_items", "deleted") | ("inventory_safety", "suggest") | ("inventory_setup", "list"))
-}
-
 pub fn look(app: &App, cx: &Cx, tool: &str, action: &str, args: &Value) -> Out<Done> {
-    let most = args["limit"].as_u64().unwrap_or(50).clamp(1, 200) as usize;
-    let done = match (tool, action) {
-        ("inventory_find", _) => find(cx, args, most),
-        ("inventory_low", _) => {
-            let shelf = Shelf::load(cx, Which::Live)?;
-            let groups = safety::groups(&shelf);
+    let done = match tool {
+        t::FIND => find(cx, args),
+        t::LOW => {
+            let groups = safety::groups(&Shelf::load(cx, Which::Live)?);
             let said = groups.iter().map(|(name, rows)| format!("{} {name}", rows.len())).collect::<Vec<_>>().join(", ");
-            Ok(Done::new(format!("{said}."), Value::Object(groups.into_iter().map(|(name, rows)| (name.to_string(), json!(rows))).collect())))
+            let mut all: Map<String, Value> = groups.into_iter().map(|(name, rows)| (name.to_string(), json!(rows))).collect();
+            all.insert("alarm".into(), safety::alarm(cx.c)?);
+            all.insert("sample".into(), json!(sample::there(cx)?));
+            Ok(Done::new(format!("{said}."), Value::Object(all)))
         }
-        ("inventory_history", _) if args["id"].is_i64() => {
-            let t = txs::view(cx, args["id"].as_i64().unwrap_or_default(), args["version"].as_i64())?;
-            Ok(Done::new(format!("Record {} with {} items.", t["id"], t["lines"].as_array().map_or(0, Vec::len)), t))
-        }
-        ("inventory_history", _) => {
-            let list = history::list(cx, &json!({ "filter": filter(cx, args)?, "sort": args["sort"], "limit": most }))?;
-            Ok(Done::new(format!("{} records, {} shown.", list["total"], list["rows"].as_array().map_or(0, Vec::len)), list))
-        }
-        ("inventory_summary", _) => {
+        t::HISTORY => past(cx, args),
+        t::SUMMARY => {
             let (from, to) = span(args)?;
             let mut all = summary::make(cx, &json!({ "from": from, "to": to }))?;
             if !yes(args, "daily") {
@@ -266,18 +260,29 @@ pub fn look(app: &App, cx: &Cx, tool: &str, action: &str, args: &Value) -> Out<D
             let t = &all["total"];
             Ok(Done::new(format!("In {}, out {}, adjusted {}, {} at the end.", t["in"], t["out"], t["adjust"], t["end"]), all))
         }
-        (OWN_ITEMS, _) => share::items(cx, &json!({ "q": args["text"], "limit": args["limit"] })).map(|v| Done::new(format!("{} items.", v["total"]), v)),
-        (ON_DAY, _) if clock::written(&s(args, "day")).is_none() => Err(tell("`day` must be a day as YYYY-MM-DD")),
-        (ON_DAY, _) => share::stock(cx, args).map(|v| Done::new(format!("{} items at the end of {}.", v["items"].as_array().map_or(0, Vec::len), v["day"].as_str().unwrap_or_default()), v)),
-        ("inventory_drafts", _) => {
+        t::OWN_ITEMS => share::items(cx, args).map(|v| Done::new(format!("{} items.", v["total"]), v)),
+        t::ON_DAY => share::stock(cx, args).map(|v| Done::new(format!("{} items at the end of {}.", v["items"].as_array().map_or(0, Vec::len), v["day"].as_str().unwrap_or_default()), v)),
+        t::DRAFTS => {
             let list = drafts::list(cx, args)?;
             Ok(Done::new(format!("{} drafts.", list["drafts"].as_array().map_or(0, Vec::len)), list))
         }
-        ("inventory_items", _) => {
-            let list = items::deleted(cx)?;
-            Ok(Done::new(format!("{} deleted items.", list["items"].as_array().map_or(0, Vec::len)), list))
+        t::ATTRIBUTES => {
+            let mut all = vec![];
+            for a in attrs::list(cx.c)? {
+                all.push(json!({ "id": a.id, "name": a.name, "kind": a.kind, "used": attrs::used(cx.c, a.id)? }));
+            }
+            Ok(Done::new(format!("{} attributes.", all.len()), json!({ "attributes": all })))
         }
-        ("inventory_safety", _) => {
+        t::PARTNERS => {
+            let (text, kind) = (s(args, "text").to_lowercase(), s(args, "partner_kind"));
+            let mut all = partners::list(cx.c)?;
+            all.retain(|p| {
+                let hay = ["name", "phone", "email", "address", "memo"].map(|k| s(p, k)).join("\n").to_lowercase();
+                p["deleted_at"].is_null() != yes(args, "deleted") && (kind.is_empty() || p["kind"] == kind.as_str()) && text.split_whitespace().all(|w| hay.contains(w))
+            });
+            Ok(Done::new(format!("{} partners.", all.len()), json!({ "partners": all })))
+        }
+        t::SUGGEST => {
             let only = item_ids(cx, &args["items"])?;
             let mut all = safety::suggest(app, cx, &json!({ "ai": true }))?;
             if let Some(rows) = all["rows"].as_array_mut() {
@@ -287,14 +292,35 @@ pub fn look(app: &App, cx: &Cx, tool: &str, action: &str, args: &Value) -> Out<D
             }
             Ok(Done::new("Suggested safety stocks: `n`, a week of what went out on average. Nothing was saved. null means nothing to go by.", all))
         }
-        ("inventory_setup", _) => {
-            let attrs: Vec<Value> = attrs::list(cx.c)?.iter().map(|a| json!({ "id": a.id, "name": a.name, "kind": a.kind })).collect();
-            let people = partners::list(cx.c)?;
-            Ok(Done::new(format!("{} attributes, {} partners.", attrs.len(), people.len()), json!({ "attributes": attrs, "partners": people, "alarm": safety::alarm(cx.c)?, "sample": sample::there(cx)? })))
-        }
         _ => take_out(cx, action, args),
     };
     done.map_err(|e| english(cx, e))
+}
+
+/// One thing by its id, so what narrows a list has no meaning beside it.
+fn alone(args: &Value, but: &str) -> Out<Option<i64>> {
+    let Some(id) = args["id"].as_i64() else { return Ok(None) };
+    match args.as_object().into_iter().flatten().find(|(k, _)| *k != "id" && *k != but) {
+        Some((k, _)) => Err(tell(format!("`id` gives one alone. Leave out `{k}`, or leave out `id`"))),
+        None => Ok(Some(id)),
+    }
+}
+
+fn past(cx: &Cx, args: &Value) -> Out<Done> {
+    if let Some(id) = alone(args, "version")? {
+        let t = txs::view(cx, id, args["version"].as_i64())?;
+        return Ok(Done::new(format!("Record {} with {} items.", t["id"], t["lines"].as_array().map_or(0, Vec::len)), t));
+    }
+    if args["version"].is_i64() {
+        return Err(tell("`version` goes with the `id` of a record"));
+    }
+    let mut list = history::list(cx, &json!({ "filter": filter(cx, args)?, "sort": args["sort"], "limit": most(args), "offset": args["skip"] }))?;
+    list.as_object_mut().map(|l| l.remove("has"));
+    Ok(Done::new(format!("{} records, {} shown.", list["total"], list["rows"].as_array().map_or(0, Vec::len)), list))
+}
+
+fn most(args: &Value) -> usize {
+    args["limit"].as_u64().map_or(50, |n| n as usize)
 }
 
 fn filter(cx: &Cx, args: &Value) -> Rpc {
@@ -307,8 +333,11 @@ fn filter(cx: &Cx, args: &Value) -> Rpc {
     Ok(json!({ "from": from, "to": to, "items": items, "kinds": args["kinds"], "partners": args["partners"], "tags": args["tags"], "memo": args["memo_has"], "changed": args["changed"] }))
 }
 
-fn find(cx: &Cx, args: &Value, most: usize) -> Out<Done> {
-    let shelf = Shelf::load(cx, Which::Live)?;
+fn find(cx: &Cx, args: &Value) -> Out<Done> {
+    if let Some(id) = alone(args, "")? {
+        return whole(cx, id);
+    }
+    let shelf = Shelf::load(cx, if yes(args, "deleted") { Which::Deleted } else { Which::Live })?;
     let words: Vec<String> = s(args, "text").to_lowercase().split_whitespace().map(|w| if num::typed(w, false).is_some() { w.replace(',', "") } else { w.to_string() }).collect();
     let state = s(args, "status");
     let fits = |i: &&items::Item| {
@@ -320,20 +349,30 @@ fn find(cx: &Cx, args: &Value, most: usize) -> Out<Done> {
     };
     let found: Vec<&items::Item> = shelf.items.iter().filter(fits).collect();
     if let [one] = found[..] {
-        let mut got = items::get(cx, &json!({ "id": one.id }))?;
-        if let Some(moves) = got["moves"].as_array_mut() {
-            moves.truncate(20);
-        }
-        let mut log = items::log(cx, &json!({ "id": one.id }))?["log"].take();
-        if let Some(l) = log.as_array_mut() {
-            l.truncate(20);
-        }
-        got["log"] = log;
-        got["item"]["attributes"] = named(&shelf, one);
-        return Ok(Done::new(format!("{}: {} in stock.", one.name, num::show(one.stock, num::QTY)), got));
+        return whole(cx, one.id);
     }
-    let brief = |i: &&items::Item| json!({ "id": i.id, "name": i.name, "sku": i.sku, "barcode": i.barcode, "stock": num::qty(i.stock), "safety": num::opt(i.safety), "status": status(i.stock, i.safety), "attributes": named(&shelf, i) });
-    Ok(Done::new(format!("{} items, {} shown.", found.len(), found.len().min(most)), json!({ "total": found.len(), "items": found.iter().take(most).map(brief).collect::<Vec<_>>() })))
+    let brief = |i: &&items::Item| json!({ "id": i.id, "name": i.name, "sku": i.sku, "barcode": i.barcode, "stock": num::qty(i.stock), "safety": num::opt(i.safety), "status": status(i.stock, i.safety), "attributes": named(&shelf, i), "has_photo": !i.photo.is_empty(), "sample": i.sample });
+    let shown: Vec<Value> = found.iter().skip(args["skip"].as_u64().unwrap_or(0) as usize).take(most(args)).map(brief).collect();
+    Ok(Done::new(format!("{} items, {} shown.", found.len(), shown.len()), json!({ "total": found.len(), "items": shown })))
+}
+
+fn whole(cx: &Cx, id: i64) -> Out<Done> {
+    let shelf = Shelf::load(cx, Which::Ids(&[id]))?;
+    let one = shelf.find(id).ok_or_else(|| tell(format!("No item {id}. Find its id with inventory_find.")))?;
+    let mut got = items::get(cx, &json!({ "id": id }))?;
+    if let Some(moves) = got["moves"].as_array_mut() {
+        let more = moves.len() > 20;
+        moves.truncate(20);
+        got["more"] = json!(more);
+    }
+    let mut log = items::log(cx, &json!({ "id": id }))?["log"].take();
+    if let Some(l) = log.as_array_mut() {
+        l.truncate(20);
+    }
+    got["log"] = log;
+    got["item"]["attributes"] = named(&shelf, one);
+    got["item"]["has_photo"] = json!(!one.photo.is_empty());
+    Ok(Done::new(format!("{}: {} in stock.", one.name, num::show(one.stock, num::QTY)), got))
 }
 
 fn named(shelf: &Shelf, i: &items::Item) -> Value {
@@ -341,33 +380,47 @@ fn named(shelf: &Shelf, i: &items::Item) -> Value {
 }
 
 fn take_out(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
-    if action == "tx_pdf" {
-        return Ok(Done::new("A PDF can be made only on the screen: open the record in History, then More and PDF. The action `tx` makes an Excel file of it here.", json!({ "file": null })));
+    let made = |file: Value| Done { file: Some(file.clone()), ..Done::new(format!("Made {}.", s(&file, "name")), json!({ "name": file["name"] })) };
+    if action == "file" {
+        return files::take_out(cx, args).map(made);
     }
     let (from, to) = span(args)?;
-    let mut ask = json!({ "what": action, "id": args["id"], "from": from, "to": to, "daily": yes(args, "daily"), "sort": args["sort"] });
+    let kind = if action == "partners" { &args["partner_kind"] } else { &args["kind"] };
+    let mut ask = json!({ "what": action, "id": args["id"], "from": from, "to": to, "daily": yes(args, "daily"), "sort": args["sort"], "kind": kind });
     if action == "history" {
         ask["filter"] = filter(cx, args)?;
     }
     if action == "items" && args["items"].is_array() {
         ask["ids"] = json!(item_ids(cx, &args["items"])?);
     }
-    let made = export::make(cx, &ask)?;
-    Ok(Done { file: Some(made.clone()), ..Done::new(format!("Made {}.", s(&made, "name")), json!({ "name": made["name"] })) })
+    export::make(cx, &ask).map(made)
 }
 
 // ---------- changing ----------
 
 pub fn work(cx: &Cx, tool: &str, action: &str, args: &Value) -> Out<Done> {
     let done = match tool {
-        "inventory_record" => record(cx, action, args),
-        "inventory_drafts" => draft(cx, action, args),
-        "inventory_fix" => fix(cx, action, args),
-        "inventory_items" => item(cx, action, args),
-        "inventory_safety" => guard(cx, action, args),
-        _ => setup(cx, action, args),
+        t::RECORD if ["edit", "delete", "revert"].contains(&action) => fix(cx, action, args),
+        t::RECORD => record(cx, action, args),
+        t::EDIT_DRAFTS => draft(cx, action, args),
+        t::EDIT_ITEMS => item(cx, action, args),
+        t::EDIT_SAFETY => guard(cx, args),
+        t::EDIT_ATTRIBUTES => attribute(cx, action, args),
+        t::EDIT_PARTNERS => partner(cx, action, args),
+        t::SETTINGS => alarm(cx, args),
+        _ => example(cx, action),
     };
     done.map_err(|e| english(cx, e))
+}
+
+/// Ids that a change would pass over without a word.
+fn all_there(what: &str, asked: &[i64], there: impl Fn(i64) -> Out<bool>) -> Out<()> {
+    for id in asked {
+        if !there(*id)? {
+            return Err(tell(format!("No {what} {id}. Nothing was done.")));
+        }
+    }
+    Ok(())
 }
 
 fn low_now(answer: &Value) -> String {
@@ -378,23 +431,22 @@ fn low_now(answer: &Value) -> String {
 fn record(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
     let over = action == "out_over";
     let kind = if over { "out" } else { action };
-    let mut sheet = json!({ "kind": kind, "at": moment(cx, args)?, "partner": partner_id(cx, &args["partner"], kind)?, "memo": s(args, "memo"), "files": [], "over_ok": over, "lines": lines(cx, args, kind, false)? });
-    if yes(args, "draft") && !over {
-        if kind == "adjust" {
-            let list = lines(cx, args, kind, false)?;
-            let stock = stocks(cx, &list.iter().filter_map(|l| l["item"].as_i64()).collect::<Vec<_>>())?;
-            let seen = |l: &Value| stock.iter().find(|x| l["item"] == x.0).map(|x| num::qty(x.2));
-            sheet["lines"] = list.iter().map(|l| json!({ "item": l["item"], "qty": l["qty"], "seen": seen(l) })).collect();
-        }
-        let saved = accept(cx, drafts::save(cx, &sheet)?)?;
-        return Ok(Done::new("Saved as a draft. The stock did not change.", saved));
-    }
+    let sheet = json!({ "kind": kind, "at": moment(cx, args)?, "partner": partner_id(cx, &args["partner"], kind)?, "memo": s(args, "memo"), "files": [], "over_ok": over, "lines": lines(cx, args, kind, false)? });
     let touched: Vec<i64> = sheet["lines"].as_array().into_iter().flatten().filter_map(|l| l["item"].as_i64()).collect();
     let before = stocks(cx, &touched)?;
     let answer = accept(cx, txs::save(cx, &sheet)?)?;
     let (shown, touches) = moved(cx, &before)?;
     let said = format!("Recorded {} items.{}", answer["n"], low_now(&answer));
     Ok(Done::new(said, answer).card(cx.say("card.over", &[]), vec![row(cx, "stock", few(cx, &shown))], touches))
+}
+
+/// A count remembers the stock it was made against, so that finishing it later can tell when that has moved.
+fn counted(cx: &Cx, kind: &str, mut list: Vec<Value>) -> Out<Vec<Value>> {
+    if kind == "adjust" {
+        let stock = stocks(cx, &list.iter().filter_map(|l| l["item"].as_i64()).collect::<Vec<_>>())?;
+        list.iter_mut().for_each(|l| l["seen"] = json!(stock.iter().find(|x| l["item"] == x.0).map(|x| num::qty(x.2))));
+    }
+    Ok(list)
 }
 
 fn draft(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
@@ -404,12 +456,15 @@ fn draft(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
             None => None,
         };
         let kind = old.as_ref().map_or_else(|| s(args, "kind"), |d| d.kind.clone());
-        if !txs::KINDS.contains(&kind.as_str()) {
+        if kind.is_empty() {
             return Err(tell("`save` needs `kind`: in, out or adjust"));
+        }
+        if args["kind"].is_string() && args["kind"] != kind.as_str() {
+            return Err(tell(format!("Draft {} is of the kind {kind}, which cannot be changed. Nothing was done.", args["id"])));
         }
         let kept: Vec<Value> = old.iter().flat_map(|d| &d.lines).map(|l| json!({ "item": l["item"], "qty": num::opt(l["qty"].as_i64()), "seen": num::opt(l["seen"].as_i64()) })).collect();
         let sheet = json!({
-            "id": args["id"], "kind": kind, "files": old.as_ref().map(|d| &d.files), "lines": if args["lines"].is_array() { lines(cx, args, &kind, true)? } else { kept },
+            "id": args["id"], "kind": kind, "files": old.as_ref().map(|d| &d.files), "lines": if args["lines"].is_array() { counted(cx, &kind, lines(cx, args, &kind, true)?)? } else { kept },
             "at": if args["at"].is_null() { old.as_ref().and_then(|d| d.at) } else { moment(cx, args)? },
             "partner": if args.get("partner").is_none() { old.as_ref().and_then(|d| d.partner) } else { partner_id(cx, &args["partner"], &kind)? },
             "memo": if args["memo"].is_null() { old.as_ref().map(|d| d.memo.clone()).unwrap_or_default() } else { s(args, "memo") },
@@ -420,9 +475,6 @@ fn draft(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
     let mut found = vec![];
     for id in &asked {
         found.push(drafts::get(cx, *id)?.ok_or_else(|| tell(format!("No draft {id}. Nothing was done.")))?);
-    }
-    if found.is_empty() {
-        return Err(tell("`ids` must hold 1 to 100 ids"));
     }
     let touches: Vec<String> = found.iter().map(|d| format!("draft {} {}", d.id, d.rev)).collect();
     if action == "delete" {
@@ -462,13 +514,16 @@ fn fix(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
         _ => {
             let now = txs::view(cx, id, None)?;
             let kept = || now["lines"].as_array().into_iter().flatten().map(|l| json!({ "item": l["item"]["id"], "qty": l["qty"] })).collect();
+            let had: Vec<i64> = now["files"].as_array().into_iter().flatten().filter_map(|f| f["id"].as_i64()).collect();
+            let files = if args["files"].is_array() { ids(args, "files") } else { had.clone() };
+            all_there("file of this record", &files, |f| Ok(had.contains(&f)))?;
             let sheet = json!({
-                "id": id, "over_ok": true, "files": now["files"].as_array().into_iter().flatten().map(|f| f["id"].clone()).collect::<Vec<_>>(),
+                "id": id, "over_ok": true, "files": files,
                 "at": moment(cx, args)?, "partner": if args.get("partner").is_none() { old.partner } else { partner_id(cx, &args["partner"], &old.kind)? },
                 "memo": if args["memo"].is_null() { old.memo.clone() } else { s(args, "memo") }, "lines": new_lines.unwrap_or_else(kept),
             });
             let answer = txs::save(cx, &sheet)?;
-            rows.extend(changes(cx, &old, id)?);
+            rows.extend(changes(cx, &old, id, [&had, &files])?);
             ("card.edit", "The record was changed.", answer)
         }
     };
@@ -479,14 +534,16 @@ fn fix(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
     Ok(Done::new(format!("{said}{}", low_now(&answer)), answer).card(cx.say(title, &[]), rows, touches))
 }
 
-/// Day, partner and note of an edited record, before and after.
-fn changes(cx: &Cx, old: &txs::Row, id: i64) -> Out<Option<(String, String)>> {
+/// Day, partner, note and files of an edited record, before and after.
+fn changes(cx: &Cx, old: &txs::Row, id: i64, of: [&[i64]; 2]) -> Out<Option<(String, String)>> {
     let Some(new) = txs::row(cx.c, id)? else { return Ok(None) };
     let people = partners::references(cx.c)?;
     let none = cx.say("card.none", &[]);
     let who = |p: Option<i64>| p.and_then(|p| people.get(&p)).map_or_else(|| none.clone(), |p| s(p, "name"));
     let note = |m: &str| if m.is_empty() { none.clone() } else { crate::rpc::clip(m, 80) };
-    let pairs = [("date", clock::stamp(old.at), clock::stamp(new.at)), ("partner", who(old.partner), who(new.partner)), ("memo", note(&old.memo), note(&new.memo))];
+    let [had, has] = of.map(|f| files::listed(cx.c, f));
+    let names = |f: Vec<Value>| if f.is_empty() { none.clone() } else { f.iter().map(|f| s(f, "name")).collect::<Vec<_>>().join(", ") };
+    let pairs = [("files", names(had?), names(has?)), ("date", clock::stamp(old.at), clock::stamp(new.at)), ("partner", who(old.partner), who(new.partner)), ("memo", note(&old.memo), note(&new.memo))];
     let lines: Vec<String> = pairs.iter().filter(|(_, a, b)| a != b).map(|(k, a, b)| format!("{}: {a} → {b}", cx.say(&format!("field.{k}"), &[]))).collect();
     Ok((!lines.is_empty()).then(|| row(cx, "change", lines.join("\n"))))
 }
@@ -494,7 +551,7 @@ fn changes(cx: &Cx, old: &txs::Row, id: i64) -> Out<Option<(String, String)>> {
 fn item(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
     match action {
         "add" => {
-            let given = args["new_items"].as_array().filter(|r| !r.is_empty() && r.len() <= 100).ok_or_else(|| tell("`new_items` must hold 1 to 100 items"))?;
+            let given = args["new_items"].as_array().cloned().unwrap_or_default();
             let rows = given.iter().map(|r| fields(cx, r)).collect::<Out<Vec<_>>>()?;
             if !yes(args, "same_barcode_ok") {
                 for r in &rows {
@@ -549,7 +606,15 @@ fn item(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
             let rows = vec![row(cx, "count", names.len().to_string()), row(cx, "what", few(cx, &names)), (cx.say("field.stock", &[]), few(cx, &stock))];
             Ok(Done::new(format!("{} items deleted. They can be restored.", answer["n"]), json!({ "n": answer["n"], "ids": list })).card(cx.say("card.items_delete", &[]), rows, touches))
         }
+        "make_barcodes" => {
+            let list = item_ids(cx, &args["items"])?;
+            let answer = items::bulk_set(cx, &json!({ "ids": list, "field": "barcode_missing" }))?;
+            let shelf = Shelf::load(cx, Which::Ids(&list))?;
+            let now: Vec<Value> = shelf.items.iter().map(|i| json!({ "id": i.id, "name": i.name, "barcode": i.barcode })).collect();
+            Ok(Done::new(format!("{} new barcodes.", answer["n"]), json!({ "n": answer["n"], "items": now })))
+        }
         _ => {
+            all_there("deleted item", &ids(args, "ids"), |id| Ok(items::one(cx, id)?.is_some_and(|i| i.deleted_at.is_some())))?;
             let answer = items::restore(cx, args)?;
             Ok(Done::new(format!("{} items restored.", answer["n"]), answer))
         }
@@ -568,8 +633,8 @@ fn edit_many(cx: &Cx, args: &Value) -> Out<Done> {
     let set = fields(cx, &args["set"])?;
     let mut puts: Vec<(String, Value)> = set.as_object().into_iter().flatten().filter(|(k, _)| ["name", "buy", "sell", "safety"].contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
     puts.extend(set["values"].as_object().into_iter().flatten().map(|(id, v)| (format!("attr:{id}"), v.clone())));
-    if puts.is_empty() || list.is_empty() {
-        return Err(tell("`items` and `set` must not be empty"));
+    if puts.is_empty() {
+        return Err(tell("`set` must not be empty"));
     }
     let before = Shelf::load(cx, Which::Ids(&list))?;
     let named = labels(cx, &before.items.iter().collect::<Vec<_>>())?;
@@ -600,29 +665,39 @@ fn edit_many(cx: &Cx, args: &Value) -> Out<Done> {
     Ok(Done::new(format!("{} items changed.", list.len()), json!({ "n": list.len(), "ids": list })).card(cx.say("card.bulk", &[]), rows, touches))
 }
 
-fn guard(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
-    if action == "alarm" {
-        let times = if args["times"].is_array() { args["times"].clone() } else { safety::alarm(cx.c)?["times"].clone() };
-        let answer = safety::save_alarm(cx, &json!({ "on": args["on"], "times": times }))?;
-        let said = if yes(&answer, "on") { format!("The notice comes at {} while the app is open.", strings(&answer, "times").join(", ")) } else { "The notice is off.".into() };
-        return Ok(Done::new(said, answer));
-    }
-    let given = args["rows"].as_array().filter(|r| !r.is_empty() && r.len() <= 100).ok_or_else(|| tell("`rows` must hold 1 to 100 rows"))?;
+fn guard(cx: &Cx, args: &Value) -> Out<Done> {
+    let given = args["rows"].as_array().cloned().unwrap_or_default();
     let rows = given.iter().map(|r| Ok(json!({ "id": item_id(cx, &r["item"])?, "safety": r["safety"] }))).collect::<Out<Vec<_>>>()?;
-    let list: Vec<i64> = rows.iter().filter_map(|r| r["id"].as_i64()).collect();
+    let list = ids(&json!({ "ids": rows.iter().map(|r| r["id"].clone()).collect::<Vec<_>>() }), "ids");
+    if list.len() < rows.len() {
+        return Err(tell("`rows` names an item twice. Nothing was done."));
+    }
     let answer = accept(cx, safety::save(cx, &json!({ "rows": rows }))?)?;
     let shelf = Shelf::load(cx, Which::Ids(&list))?;
     let now: Vec<Value> = shelf.items.iter().map(|i| json!({ "id": i.id, "name": i.name, "stock": num::qty(i.stock), "safety": num::opt(i.safety), "status": status(i.stock, i.safety) })).collect();
     Ok(Done::new(format!("{} safety stocks saved.", answer["n"]), json!({ "items": now })))
 }
 
-fn setup(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
-    let plain = |said: &str, answer: Value| Ok(Done::new(said, answer));
+fn alarm(cx: &Cx, args: &Value) -> Out<Done> {
+    if let Some(t) = strings(args, "times").iter().find(|t| !safety::is_time(t)) {
+        return Err(tell(format!("`{t}` is no time of the day like 09:00. Nothing was done.")));
+    }
+    let times = if args["times"].is_array() { args["times"].clone() } else { safety::alarm(cx.c)?["times"].clone() };
+    let answer = safety::save_alarm(cx, &json!({ "on": args["on"], "times": times }))?;
+    let said = if yes(&answer, "on") { format!("The notice comes at {} while the app is open.", strings(&answer, "times").join(", ")) } else { "The notice is off.".into() };
+    Ok(Done::new(said, answer))
+}
+
+fn attribute(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
+    let known: Vec<i64> = attrs::list(cx.c)?.iter().map(|a| a.id).collect();
     match action {
-        "attr_add" => plain("Attribute added.", attrs::save(cx, &json!({ "name": args["name"], "kind": args["attr_kind"] }))?),
-        "attr_rename" => plain("Attribute renamed.", attrs::save(cx, args)?),
-        "attr_order" => plain("Attributes put in order.", attrs::order(cx, args)?),
-        "attr_delete" => {
+        "add" => Ok(Done::new("Attribute added.", attrs::save(cx, &json!({ "name": args["name"], "kind": args["attr_kind"] }))?)),
+        "rename" => Ok(Done::new("Attribute renamed.", attrs::save(cx, args)?)),
+        "order" => {
+            all_there("attribute", &ids(args, "ids"), |id| Ok(known.contains(&id)))?;
+            Ok(Done::new("Attributes put in order.", attrs::order(cx, args)?))
+        }
+        _ => {
             let id = args["id"].as_i64().unwrap_or_default();
             let a = attrs::list(cx.c)?.into_iter().find(|a| a.id == id).ok_or_else(|| tell(format!("No attribute {id}.")))?;
             let answer = attrs::delete(cx, args)?;
@@ -630,40 +705,44 @@ fn setup(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
             let touches = vec![format!("attr {id} {} {}", a.name, answer["n"])];
             Ok(Done::new(format!("Deleted the attribute {}.", a.name), answer).card(cx.say("card.attr_delete", &[]), rows, touches))
         }
-        "partner_add" | "partner_edit" => {
-            let mut p = args.clone();
-            p["dup_ok"] = args["same_name_ok"].clone();
-            if action == "partner_add" {
-                p["kind"] = args["partner_kind"].clone();
-                p.as_object_mut().map(|m| m.remove("id"));
-            }
-            plain("Partner saved.", accept(cx, partners::save(cx, &p)?)?)
-        }
-        "partner_delete" => {
-            let mut found = vec![];
-            for id in ids(args, "ids") {
-                found.push(partners::get(cx.c, id)?.filter(|p| p["deleted_at"].is_null()).ok_or_else(|| tell(format!("No partner {id}. Nothing was done.")))?);
-            }
-            let names: Vec<String> = found.iter().map(|p| s(p, "name")).collect();
-            let answer = partners::mark(cx, args, Some(cx.now))?;
-            let rows = vec![row(cx, "count", names.len().to_string()), row(cx, "what", few(cx, &names))];
-            let touches = found.iter().map(|p| format!("partner {} {}", p["id"], p["rev"])).collect();
-            Ok(Done::new(format!("{} partners deleted. They can be restored.", answer["n"]), answer).card(cx.say("card.partner_delete", &[]), rows, touches))
-        }
-        "partner_restore" => plain("Partners restored.", partners::mark(cx, args, None)?),
-        "load_sample" => {
-            let answer = sample::load(cx)?;
-            plain(if yes(&answer, "added") { "Sample data added. It is made up." } else { "The sample data is there already." }, answer)
-        }
-        _ => {
-            if !sample::there(cx)? {
-                return Err(tell("There is no sample data."));
-            }
-            let info = sample::info(cx)?;
-            let answer = sample::clear(cx)?;
-            let what = cx.say("sample.clear_body", &[("items", info["items"].to_string()), ("txs", info["txs"].to_string())]);
-            let kept = if info["kept"] == 0 { cx.say("card.none", &[]) } else { cx.say("sample.kept", &[("n", info["kept"].to_string())]) };
-            Ok(Done::new("Sample data removed.", answer).card(cx.say("card.sample_clear", &[]), vec![row(cx, "what", what), row(cx, "kept", kept)], vec![info.to_string()]))
-        }
     }
+}
+
+fn partner(cx: &Cx, action: &str, args: &Value) -> Out<Done> {
+    if ["add", "edit"].contains(&action) {
+        let mut p = args.clone();
+        p["dup_ok"] = args["same_name_ok"].clone();
+        if args["partner_kind"].is_string() {
+            p["kind"] = args["partner_kind"].clone();
+        }
+        return Ok(Done::new("Partner saved.", accept(cx, partners::save(cx, &p)?)?));
+    }
+    let mut found = vec![];
+    for id in ids(args, "ids") {
+        let what = if action == "restore" { "deleted partner" } else { "partner" };
+        found.push(partners::get(cx.c, id)?.filter(|p| p["deleted_at"].is_null() == (action == "delete")).ok_or_else(|| tell(format!("No {what} {id}. Nothing was done.")))?);
+    }
+    if action == "restore" {
+        return Ok(Done::new("Partners restored.", partners::mark(cx, args, None)?));
+    }
+    let names: Vec<String> = found.iter().map(|p| s(p, "name")).collect();
+    let answer = partners::mark(cx, args, Some(cx.now))?;
+    let rows = vec![row(cx, "count", names.len().to_string()), row(cx, "what", few(cx, &names))];
+    let touches = found.iter().map(|p| format!("partner {} {}", p["id"], p["rev"])).collect();
+    Ok(Done::new(format!("{} partners deleted. They can be restored.", answer["n"]), answer).card(cx.say("card.partner_delete", &[]), rows, touches))
+}
+
+fn example(cx: &Cx, action: &str) -> Out<Done> {
+    if action == "load" {
+        let answer = sample::load(cx)?;
+        return Ok(Done::new(if yes(&answer, "added") { "Sample data added. It is made up." } else { "The sample data is there already." }, answer));
+    }
+    if !sample::there(cx)? {
+        return Err(tell("There is no sample data."));
+    }
+    let info = sample::info(cx)?;
+    let answer = sample::clear(cx)?;
+    let what = cx.say("sample.clear_body", &[("items", info["items"].to_string()), ("txs", info["txs"].to_string())]);
+    let kept = if info["kept"] == 0 { cx.say("card.none", &[]) } else { cx.say("sample.kept", &[("n", info["kept"].to_string())]) };
+    Ok(Done::new("Sample data removed.", answer).card(cx.say("card.sample_clear", &[]), vec![row(cx, "what", what), row(cx, "kept", kept)], vec![info.to_string()]))
 }

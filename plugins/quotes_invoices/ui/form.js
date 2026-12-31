@@ -123,9 +123,30 @@ screens.form = async (route, root) => {
     const kept = id || read ? null : await call('draft.get', { kind }).catch(() => null)
     if (!root.isConnected) return
     drawForm(root, doc, { read, kept: kept?.doc ? kept : null, from_quote, focus: route.focus })
+    root.refresh = readForm
   } catch (e) {
     root.replaceChildren(failed(e, () => screens.form(route, root)))
   }
+}
+
+/** What changed elsewhere: a form nothing was written in follows, else the person is told and what they wrote stays. */
+async function readForm() {
+  const f = form
+  if (!f || f.saving) return null
+  const now = f.doc.id ? await call('doc.edit', { id: f.doc.id }).catch((e) => { if (String(e.message).includes('error.gone')) return null; throw e }) : undefined
+  return () => {
+    if (form !== f || f.saving) return
+    for (const l of f.lines) if (l.el.tax && l.el.tax !== document.activeElement) paintTax(l)
+    paintContact(false)
+    if (now === undefined || now?.rev === f.doc.rev) return
+    if (now && !isDirty() && !f.pasted.trim() && !f.reading) { TYPED.field = null; return drawForm(f.root, now, { kept: f.kept }) }
+    f.newer = now ? 'conflict.title' : 'conflict.gone'
+    paintTops()
+  }
+}
+function loadNewer(f) {
+  call('draft.drop', { kind: f.kind }).catch(() => {})
+  return leaveTo(f, { at: 'form', kind: f.kind, id: f.doc.id })
 }
 
 function drawForm(root, doc, { read = null, kept = null, from_quote = null, focus = null, dirty = false } = {}) {
@@ -273,6 +294,7 @@ function notNumber(key, bad) {
 function paintTops() {
   const f = form
   f.el.tops.replaceChildren(...[
+    f.newer && h('div', { class: 'top-note', id: 'form-newer', role: 'status' }, svg('refresh', 15), h('span', {}, `${t(f.newer)}. ${t(f.newer === 'conflict.gone' ? 'conflict.gone_body' : 'conflict.load_note')}`), h('span', { class: 'gap' }), f.newer !== 'conflict.gone' && btn(t('conflict.load'), () => loadNewer(f), 'sm', { id: 'form-load' })),
     f.kept && h('div', { class: 'top-note' }, svg('undo', 15), h('span', {}, t('form.kept', { when: f.kept.at ? when(f.kept.at) : '' }).trim()), h('span', { class: 'gap' }), btn(t('form.kept_open'), openKept, 'sm', { id: 'kept-open' }), btn(t('form.kept_drop'), dropKept, 'sm bare')),
     f.from_quote && h('div', { class: 'top-note blue' }, svg('quote', 15), h('span', {}, t('form.from_quote'))),
     ...(f.notices ?? []).map((n) => h('div', { class: 'top-note' }, svg('spark', 15), h('span', {}, say_(n.key, n.vars)), h('span', { class: 'gap' }), icoBtn('x', t('act.close'), () => { f.notices = f.notices.filter((x) => x !== n); paintTops() }, { class: 'icon sm' }))),
@@ -514,7 +536,7 @@ function sizeLine(l) {
   if (!description.hidden) grow(description)
 }
 function renumber() {
-  form.lines.forEach((l, i) => { l.node.dataset.line = i; l.node.setAttribute('aria-label', t('form.line_n', { n: i + 1 })) })
+  form.lines.forEach((l, i) => { l.node.dataset.line = l.node.dataset.id = i; l.node.setAttribute('aria-label', t('form.line_n', { n: i + 1 })) })
   wideCells()
 }
 /** The number columns are as wide as the longest number in them. */
@@ -696,7 +718,7 @@ async function addMany(at) {
       const step = (n) => () => { const v = Math.max(1, Number(chosen.get(i.id)) + n); chosen.set(i.id, String(v)); qty.write(String(v)) }
       const steps = h('span', { class: 'steps-n' }, h('button', { class: 'icon sm', type: 'button', 'aria-label': t('form.less'), onclick: step(-1) }, '−'), qty, icoBtn('plus', t('form.moreof'), step(1), { class: 'icon sm' }))
       const put = (v) => { if (v === null) chosen.delete(i.id); else chosen.set(i.id, v); steps.hidden = v === null; if (v) qty.write(v); row.classList.toggle('on', v !== null); paintCount() }
-      const row = h('div', { class: 'many-row' + (chosen.has(i.id) ? ' on' : '') }, h('label', {}, tick, h('span', {}, h('b', { class: 'cut' }, i.name), h('small', { class: 'cut' }, [money(i.rate, S.settings.currency), i.unit].filter(Boolean).join(' / ')))), steps)
+      const row = h('div', { class: 'many-row' + (chosen.has(i.id) ? ' on' : ''), 'data-id': i.id }, h('label', {}, tick, h('span', {}, h('b', { class: 'cut' }, i.name), h('small', { class: 'cut' }, [money(i.rate, S.settings.currency), i.unit].filter(Boolean).join(' / ')))), steps)
       steps.hidden = !chosen.has(i.id)
       return row
     }))
@@ -889,7 +911,7 @@ function filesBox() {
 const fileSize = (n) => (n < 1024 * 1024 ? t('form.kb', { n: Math.max(1, Math.round(n / 1024)) }) : t('form.mb', { n: Math.round(n / 1024 / 102.4) / 10 }))
 function paintFiles() {
   const f = form
-  f.el.files.replaceChildren(...f.doc.files.map((x) => h('div', { class: 'file' }, svg('clip', 14),
+  f.el.files.replaceChildren(...f.doc.files.map((x) => h('div', { class: 'file', 'data-id': `file-${x.id}` }, svg('clip', 14),
     h('button', { class: 'link cut', type: 'button', title: t('form.file_out'), onclick: () => takeOut(x) }, x.name), h('small', { class: 'dim' }, fileSize(x.size)), h('span', { class: 'gap' }),
     icoBtn('x', t('form.file_remove', { name: x.name }), () => dropFile(x), { class: 'icon sm' }))))
   f.el.addFile.disabled = f.doc.files.length >= 3
@@ -1000,7 +1022,8 @@ async function saveForm(then, over = {}) {
   const { doc, lines } = payload(), way = then === 'print' ? (doc.id && doc.status !== 'draft' ? 'keep' : 'draft') : then
   setBusy(true)
   let out
-  try { out = await call('doc.save', { doc, then: way, ...over }) } catch (e) { setBusy(false); return sayError(e) }
+  // A document that was sent has a method of its own: the app asks the person when its assistant presses for it.
+  try { out = await call(doc.id && doc.status !== 'draft' && !over.as_new ? 'doc.save_sent' : 'doc.save', { doc, then: way, ...over }) } catch (e) { setBusy(false); return sayError(e) }
   if (form !== f) return
   setBusy(false)
   if (out.ok) return afterSave(f, out, then)
@@ -1012,10 +1035,10 @@ async function saveForm(then, over = {}) {
   if (!out.conflict) return
   const what = await askConflict(out.conflict)
   if (form !== f) return
-  if (what === 'mine') return saveForm(then, { force: true })
+  if (what === 'mine') { f.doc.status = out.conflict.current.status; return saveForm(then, { force: true }) }
   if (what === 'new') return saveForm(then, { as_new: true })
   if (what === 'leave') return leaveTo(f, { at: 'list', kind: f.kind })
-  if (what === 'load') { call('draft.drop', { kind: f.kind }).catch(() => {}); leaveTo(f, { at: 'form', kind: f.kind, id: f.doc.id }) }
+  if (what === 'load') loadNewer(f)
 }
 /** "2번째 줄 단가" for a cell, the field's own name for the rest. */
 function fieldTitle(key) {

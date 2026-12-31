@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
+## 0.2.0
+
+- In tting-os you can put a card on the desktop that shows how many cards are due today and in which decks. Press it to open Flashcards.
+- In tting-os it has its own icon in the Dock and its own window.
+- The app's assistant can see which buttons are on this screen and press them for you. It asks you each time before it deletes a deck or cards, removes the sample data or discards suggested cards.
+- What the assistant changes shows on the open screen at once. What you are typing stays as it is.
+- The assistant can read the text you pasted, pick the deck for suggested cards, choose all or none of them, end a round and set the direction and the way you answer.
+- When suggested cards are waiting, the assistant no longer makes new ones over them. It drops them only after you approve a card that lists them.
+- In a narrow window the list of cards scrolls in its own box, and the page no longer scrolls sideways.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

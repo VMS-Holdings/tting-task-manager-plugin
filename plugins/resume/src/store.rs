@@ -227,6 +227,11 @@ pub fn drop_draft(c: &Connection, id: i64, part: &str) -> Out<()> {
     Ok(())
 }
 
+/// Changes when something typed is kept or dropped, which `rev` does not tell.
+pub fn typed(c: &Connection) -> Out<String> {
+    Ok(db::one(c, "SELECT count(*) || '/' || coalesce(max(at), 0) FROM drafts", [], |r| r.get(0))?.unwrap_or_default())
+}
+
 /// What was typed and not saved. One of an entry that is gone now stays in the database: an undo may bring the entry back.
 pub fn drafts(c: &Connection, r: &Resume) -> Out<Map<String, Value>> {
     let row = |r: &rusqlite::Row<'_>| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?));

@@ -15,30 +15,36 @@ pub fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// The detail page: pictures made here, or the page it already had, or the plain description.
-pub fn detail(p: &Product, pictures: &[String]) -> String {
-    let words = escape(p.body.desc.trim()).replace('\n', "<br>");
-    let words = if words.is_empty() { String::new() } else { format!("<p style=\"text-align:center;font-size:16px;line-height:1.7\">{words}</p>") };
-    if p.body.page.photos.is_empty() && !p.body.html.is_empty() {
-        return p.body.html.clone();
-    }
-    let pictures: String = pictures.iter().map(|u| format!("<img src=\"{u}\" style=\"display:block;max-width:100%;margin:0 auto\">")).collect();
-    format!("<div style=\"text-align:center\">{pictures}</div>{words}")
+fn shown(pictures: &[String]) -> String {
+    pictures.iter().map(|u| format!("<img src=\"{u}\" style=\"display:block;max-width:100%;margin:0 auto\">")).collect()
 }
 
-/// Addresses for the product's own pictures and for its detail page.
+/// The detail page: pictures made here, or the page it already had, or the plain description.
+pub fn detail(p: &Product, pictures: &Pictures) -> String {
+    let words = escape(p.body.desc.trim()).replace('\n', "<br>");
+    let words = if words.is_empty() { String::new() } else { format!("<p style=\"text-align:center;font-size:16px;line-height:1.7\">{words}</p>") };
+    if !p.body.own_page() {
+        return p.body.html.clone();
+    }
+    let notice = if pictures.notice.is_empty() { String::new() } else { format!("<div style=\"text-align:center\">{}</div>", shown(&pictures.notice)) };
+    format!("<div style=\"text-align:center\">{}</div>{words}{notice}", shown(&pictures.page))
+}
+
+#[derive(Default)]
 pub struct Pictures {
     pub main: Vec<String>,
     pub page: Vec<String>,
+    pub notice: Vec<String>,
 }
 
-pub fn pictures(p: &Product, at: impl Fn(&[i64]) -> Result<Vec<String>, Bad>) -> Result<Pictures, Bad> {
+pub fn pictures(p: &Product, seller: &Seller, at: impl Fn(&[i64]) -> Result<Vec<String>, Bad>) -> Result<Pictures, Bad> {
     if p.body.photos.is_empty() {
         return Err(user("error.need_photo").into());
     }
     let main = at(&p.body.photos[..p.body.photos.len().min(10)])?;
     let page = if p.body.page.photos.is_empty() { main.clone() } else { at(&p.body.page.photos)? };
-    Ok(Pictures { main, page })
+    let notice = if p.body.own_page() { at(&seller.notice.photos)? } else { vec![] };
+    Ok(Pictures { main, page, notice })
 }
 
 /// Answers every product needs, whatever the store.
@@ -53,6 +59,7 @@ pub fn ready(p: &Product, seller: &Seller, market: &str) -> Out<()> {
         (b.options.iter().any(|o| o.name.trim().is_empty() || (b.two() && o.name2.trim().is_empty())) || b.options.iter().map(|o| o.full()).collect::<HashSet<_>>().len() < b.options.len(), "error.need_option"),
         // https://github.com/commerce-api-naver/commerce-api/discussions/2460
         (market == "naver" && !b.options.is_empty() && !b.options.iter().any(|o| o.extra == 0 && o.stock > 0), "error.need_base_option"),
+        (market == "naver" && !told_apart(&b.extras), "error.need_extra"),
         (b.cats.get(market).is_none_or(|c| c.id.is_empty()), "error.need_category"),
         (seller.tel.trim().is_empty(), "error.need_tel"),
         (seller.courier.is_empty() || seller.ship_fee.is_none() || seller.back_fee.is_none(), "error.need_ship"),
@@ -148,6 +155,18 @@ fn certify(detail: &mut Value, category: &Value, p: &Product) -> Out<()> {
     Ok(())
 }
 
+fn text_row(text: &str) -> Value {
+    json!({ "groupName": text, "usable": true })
+}
+
+fn told_apart(extras: &[super::Extra]) -> bool {
+    extras.iter().all(|e| !e.name.trim().is_empty()) && extras.iter().map(super::Extra::full).collect::<HashSet<_>>().len() == extras.len()
+}
+
+fn extra_row(e: &super::Extra) -> Value {
+    json!({ "groupName": e.group(), "name": e.name.trim(), "price": e.price, "stockQuantity": e.stock, "usable": true })
+}
+
 fn tags(p: &Product) -> Option<Value> {
     Some(p.body.words()).filter(|t| !t.is_empty()).map(|t| t.iter().map(|t| json!({ "text": t })).collect())
 }
@@ -170,6 +189,17 @@ pub fn new(p: &Product, seller: &Seller, store: &Store, pictures: &Pictures, cat
     if let Some(o) = options(p) {
         detail_attribute["optionInfo"] = o;
     }
+    let asked = b.asked();
+    if !asked.is_empty() {
+        detail_attribute["optionInfo"]["useStockManagement"] = json!(true);
+        detail_attribute["optionInfo"]["optionCustom"] = asked.iter().map(|t| text_row(t)).collect();
+    }
+    if !b.extras.is_empty() {
+        detail_attribute["supplementProductInfo"] = json!({ "sortType": "CREATE", "supplementProducts": b.extras.iter().map(extra_row).collect::<Vec<_>>() });
+    }
+    if !b.brand.trim().is_empty() {
+        detail_attribute["naverShoppingSearchInfo"] = json!({ "brandName": b.brand.trim(), "catalogMatchingYn": false });
+    }
     if b.tax_free == Some(true) {
         detail_attribute["taxType"] = json!("DUTYFREE");
     }
@@ -180,7 +210,7 @@ pub fn new(p: &Product, seller: &Seller, store: &Store, pictures: &Pictures, cat
     Ok(json!({
         "originProduct": {
             "statusType": "SALE", "saleType": "NEW", "leafCategoryId": b.cats["naver"].id, "name": p.name,
-            "detailContent": detail(p, &pictures.page), "images": images(&pictures.main), "salePrice": b.price, "stockQuantity": stock(p),
+            "detailContent": detail(p, pictures), "images": images(&pictures.main), "salePrice": b.price, "stockQuantity": stock(p),
             "deliveryInfo": delivery(seller, store)?, "detailAttribute": detail_attribute,
         },
         "smartstoreChannelProduct": { "naverShoppingRegistration": true, "channelProductDisplayStatusType": "ON" },
@@ -320,8 +350,8 @@ pub fn changed(live: &Value, p: &Product, pictures: &Pictures, sent: &Numbers) -
         o["detailAttribute"]["taxType"] = json!(if free { "DUTYFREE" } else { "TAX" });
     }
     o["images"] = images(&pictures.main);
-    if !p.body.page.photos.is_empty() || p.body.html.is_empty() {
-        o["detailContent"] = json!(detail(p, &pictures.page));
+    if p.body.own_page() {
+        o["detailContent"] = json!(detail(p, pictures));
     }
     if now.tags != sent.tags {
         let old = o["detailAttribute"]["seoInfo"]["sellerTags"].as_array().cloned().unwrap_or_default();
@@ -330,5 +360,80 @@ pub fn changed(live: &Value, p: &Product, pictures: &Pictures, sent: &Numbers) -
         o["detailAttribute"]["seoInfo"]["sellerTags"] = words.iter().map(tag).collect();
     }
     merge(o, p, &now, sent)?;
+    brand(&mut o["detailAttribute"], &now, sent);
+    texts(&mut o["detailAttribute"], &now, sent);
+    extras(&mut o["detailAttribute"], p, &now, sent)?;
     Ok(out)
+}
+
+/// Naver refuses a brand whose number is another's, so the number goes with the old name. https://github.com/commerce-api-naver/commerce-api/discussions/3703
+fn brand(detail: &mut Value, now: &Numbers, sent: &Numbers) {
+    if now.brand == sent.brand || text(&detail["naverShoppingSearchInfo"]["brandName"]) == now.brand {
+        return;
+    }
+    let info = &mut detail["naverShoppingSearchInfo"];
+    info["brandName"] = json!(now.brand);
+    if let Some(info) = info.as_object_mut() {
+        info.remove("brandId");
+        if now.brand.is_empty() {
+            info.remove("brandName");
+        }
+    }
+}
+
+fn texts(detail: &mut Value, now: &Numbers, sent: &Numbers) {
+    if now.texts == sent.texts {
+        return;
+    }
+    let mut rows = detail["optionInfo"]["optionCustom"].as_array().cloned().unwrap_or_default();
+    let name = |r: &Value| text(&r["groupName"]);
+    rows.retain(|r| now.texts.contains(&name(r)) || !sent.texts.contains(&name(r)));
+    for text in now.texts.iter().filter(|t| !sent.texts.contains(t)) {
+        match rows.iter_mut().find(|r| name(r) == *text) {
+            Some(r) => r["usable"] = json!(true),
+            None => rows.push(text_row(text)),
+        }
+    }
+    if detail["optionInfo"]["useStockManagement"].is_null() {
+        detail["optionInfo"]["useStockManagement"] = json!(true);
+    }
+    detail["optionInfo"]["optionCustom"] = json!(rows);
+}
+
+/// One kept there goes back with its number, a new one without: https://github.com/commerce-api-naver/commerce-api/discussions/2898
+fn extras(detail: &mut Value, p: &Product, now: &Numbers, sent: &Numbers) -> Out<()> {
+    if now.extras == sent.extras {
+        return Ok(());
+    }
+    if !told_apart(&p.body.extras) {
+        return Err(user("error.need_extra"));
+    }
+    let mut rows = detail["supplementProductInfo"]["supplementProducts"].as_array().cloned().unwrap_or_default();
+    let name = |r: &Value| format!("{} / {}", super::Extra::grouped(&text(&r["groupName"])), text(&r["name"]).trim());
+    rows.retain(|r| now.extras.contains_key(&name(r)) || !sent.extras.contains_key(&name(r)));
+    for e in &p.body.extras {
+        let (full, was) = (e.full(), sent.extras.get(&e.full()));
+        if was == Some(&(e.price, e.stock)) {
+            continue;
+        }
+        match rows.iter_mut().find(|r| name(r) == full) {
+            Some(r) => {
+                for (k, new, old) in [("price", e.price, was.map(|w| w.0)), ("stockQuantity", e.stock, was.map(|w| w.1))] {
+                    if old != Some(new) {
+                        r[k] = json!(new);
+                    }
+                }
+                if was.is_none() {
+                    r["usable"] = json!(true);
+                }
+            }
+            None if was.is_some() => return Err(user("error.extra_gone")),
+            None => rows.push(extra_row(e)),
+        }
+    }
+    if detail["supplementProductInfo"]["sortType"].is_null() {
+        detail["supplementProductInfo"]["sortType"] = json!("CREATE");
+    }
+    detail["supplementProductInfo"]["supplementProducts"] = json!(rows);
+    Ok(())
 }

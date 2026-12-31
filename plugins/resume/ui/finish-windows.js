@@ -98,7 +98,7 @@ function openOrder(anchor) {
   const box = h('div', { class: 'f-order' })
   let inside = null
   const shownOnes = () => O.doc.sections.filter((s) => s.shown)
-  const line = (part, name, rows, i, { into, off, small } = {}) => h('div', { class: 'f-ol', 'data-part': part },
+  const line = (part, name, rows, i, { into, off, small } = {}) => h('div', { class: 'f-ol', 'data-part': part, 'data-id': part },
     into ? h('button', { type: 'button', class: 'f-into', onclick: into }, h('span', {}, name), small && h('small', {}, small), svg('right', 14)) : h('span', { class: 'f-into' }, h('span', {}, name), small && h('small', {}, small)),
     ...[['up', -1], ['down', 1]].map(([icon, by]) => h('button', { type: 'button', class: 'icon', 'data-way': icon, title: t(`fin.order_${icon}`), 'aria-label': t(`fin.order_${icon}_of`, { name }), disabled: off || i + by < 0 || i + by >= rows.length, onclick: () => go1(part, rows, i, by, icon) }, svg(icon, 15))))
   async function go1(part, rows, i, by, icon) {

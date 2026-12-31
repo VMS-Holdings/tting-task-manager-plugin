@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- The card on the desktop fills by itself when your greetings could not be read right after the app started, and keeps them when you change the language.
+
 ## 0.5.1
 
 - The assistant has a tool of its own for the sample greetings, apart from the one that changes yours.

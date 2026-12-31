@@ -69,7 +69,7 @@ mod tests {
     use crate::tools::PLANNED;
 
     fn year(app: &App) -> Value {
-        call(app, "share.dates", json!({ "from": "2026-12-01T00:00:00Z", "to": "2027-12-01T00:00:00Z" }))
+        call(app, PLANNED, json!({ "from": "2026-12-01T00:00:00Z", "to": "2027-12-01T00:00:00Z" }))["result"].clone()
     }
 
     fn plan(app: &App, channels: &[i64], text: &str, date: &str, time: &str) -> i64 {
@@ -119,14 +119,14 @@ mod tests {
         let x = call(&app, "channel.save", json!({ "service": "x", "name": "뉴욕", "tz": "America/New_York", "schedule": (0..7).map(|_| json!({ "on": true, "times": ["20:00"] })).collect::<Vec<_>>(), "goal": 0 }))["id"].as_i64().unwrap();
         let id = draft(&app, &[x], "뉴욕 저녁");
         call(&app, "post.schedule", json!({ "id": id, "how": "next" }));
-        let of = |from: &str, to: &str| call(&app, "share.dates", json!({ "from": from, "to": to }))["dates"].as_array().unwrap().iter().map(|r| r["at"].clone()).collect::<Vec<_>>();
+        let of = |from: &str, to: &str| call(&app, PLANNED, json!({ "from": from, "to": to }))["result"]["dates"].as_array().unwrap().iter().map(|r| r["at"].clone()).collect::<Vec<_>>();
         assert_eq!(of("2026-12-31T01:00:00Z", "2026-12-31T01:01:00Z"), ["2026-12-31T01:00:00Z"]);
         assert_eq!(of("2026-12-30T20:00:00-05:00", "2026-12-31T00:00:00-05:00").len(), 1);
         assert!(of("2026-12-30T00:00:00Z", "2026-12-31T01:00:00Z").is_empty(), "the end is not counted");
         call(&app, "settings.set", json!({ "tz": "Europe/Paris" }));
         assert_eq!(of("2026-12-31T00:00:00Z", "2027-01-01T00:00:00Z"), ["2026-12-31T01:00:00Z"]);
         for args in [json!({}), json!({ "from": "2026-12-31", "to": "2027-01-01T00:00:00Z" })] {
-            assert!(fails(&app, "share.dates", args).contains("`from`"));
+            assert!(fails(&app, PLANNED, args).contains("`from`"));
         }
     }
 
@@ -161,7 +161,8 @@ mod tests {
         let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == PLANNED).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true);
         let found = call(&app, PLANNED, json!({ "from": "2026-12-01T00:00:00Z", "to": "2027-12-01T00:00:00Z" }));
-        assert_eq!((&found["result"], &found["result"]["dates"][0]["at"]), (&year(&app), &json!("2027-01-05T00:00:00Z")));
+        assert_eq!(found["result"], json!({ "more": false, "dates": [{ "id": found["result"]["dates"][0]["id"], "at": "2027-01-05T00:00:00Z", "draft": false, "title": "겨울 메뉴", "channels": ["X"] }] }));
+        assert!(app.call("share.dates", &json!({})).is_err_and(|e| e.0 == crate::rpc::NOT_FOUND));
         assert_eq!(found["summary"], "1 posts. Times are in UTC, the screen is in Asia/Seoul.");
         for args in [json!({}), json!({ "from": "2026-12-31", "to": "2027-01-01T00:00:00Z" })] {
             assert!(fails(&app, PLANNED, args).contains("`from"));

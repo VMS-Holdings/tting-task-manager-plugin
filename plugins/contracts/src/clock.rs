@@ -258,7 +258,7 @@ pub mod tests {
         assert!(got.contains(&("notice.event".into(), json!({ "name": "보험 서류", "date": "2099-06-26" }))));
         let past = json!({ "kind": "event", "plan": { "name": "지난 일", "date": "2020-01-01", "points": [{ "n": 0, "side": "on", "time": "09:00" }] } });
         assert_eq!(call(&app, "alerts.preview", past.clone())["past"], json!([0]));
-        assert_eq!(fails(&app, "alerts.save", past), "srv3.bad.all_past");
+        assert_eq!(fails(&app, "alerts.save", past), "bad.all_past");
     }
 
     #[test]
@@ -266,10 +266,10 @@ pub mod tests {
         let app = app("2026-12-01");
         let point = |n: i64, side: &str| json!({ "n": n, "side": side, "time": "9:00" });
         let plan = |points: Vec<Value>| json!({ "kind": "before", "plan": { "folder": null, "type": null, "filter": null, "key": "ends", "points": points } });
-        assert_eq!(fails(&app, "alerts.save", plan(vec![])), "srv3.bad.points");
-        assert_eq!(fails(&app, "alerts.save", plan(vec![point(0, "before"), point(0, "on")])), "srv3.bad.same_point");
+        assert_eq!(fails(&app, "alerts.save", plan(vec![])), "bad.points");
+        assert_eq!(fails(&app, "alerts.save", plan(vec![point(0, "before"), point(0, "on")])), "bad.same_point");
         assert_eq!(fails(&app, "alerts.save", plan(vec![point(181, "before")])), "error.bad_value");
-        assert_eq!(fails(&app, "alerts.save", plan((0..6).map(|n| point(n, "after")).collect())), "srv3.bad.points");
+        assert_eq!(fails(&app, "alerts.save", plan((0..6).map(|n| point(n, "after")).collect())), "bad.points");
         let id = call(&app, "alerts.save", plan(vec![point(3, "on")]))["id"].clone();
         let row = |app: &Arc<App>| call(app, "alerts.list", json!({}))["rows"].as_array().unwrap().last().unwrap().clone();
         assert_eq!(row(&app)["plan"]["points"], json!([{ "n": 3, "side": "before", "time": "09:00" }]));

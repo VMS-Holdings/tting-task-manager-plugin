@@ -1258,9 +1258,9 @@ fn offers_everything_but_cards_and_the_model_outside_the_app() {
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let (inside, outside) = (tools::list(false), tools::list(true));
-    assert_eq!((inside.len(), outside.len()), (9, 8));
+    assert_eq!((inside.len(), outside.len()), (10, 9));
     assert!(outside.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(inside[8]["ask"], json!(["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]));
+    assert_eq!(inside[9]["ask"], json!(["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]));
     assert!(!server.call("attendance_leave_month", &json!({}))["content"][0]["text"].as_str().unwrap().is_empty());
     assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("attendance_leave_tidy", &json!({}))["isError"], true);

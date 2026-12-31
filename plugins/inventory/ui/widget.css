@@ -1,0 +1,34 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.ico { display: inline-flex; flex: none; }
+.sub { color: var(--ink2); font-weight: 400; }
+.low { color: var(--low); } .soon { color: var(--soon); }
+.in { color: var(--in); } .out { color: var(--out); } .adjust { color: var(--adj); }
+
+.head, .row { display: flex; align-items: center; gap: 8px; }
+.head { justify-content: space-between; height: 14px; margin: 0; padding: 0 10px; font-size: 11.5px; font-weight: 600; line-height: 14px; white-space: nowrap; }
+.head > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row { min-height: 24px; }
+.name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.value { flex: none; max-width: 70%; overflow: hidden; font-weight: 600; white-space: nowrap; }
+
+.whole { display: flex; flex-direction: column; align-items: center; justify-content: safe center; height: 100%; text-align: center; }
+.whole > * { flex: none; max-width: 100%; }
+.whole span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow-wrap: anywhere; }
+.whole strong { overflow: hidden; font-size: 30px; font-weight: 700; line-height: 36px; white-space: nowrap; }
+
+/* One cell wide: a long name takes a second line, and a number beside which nothing is left goes under it. */
+@media (max-width: 199px) {
+  button, .head { padding: 0 6px; }
+  .head > .day-sum { display: none; }
+  .row { flex-wrap: wrap; gap: 0 6px; padding-block: 3px; line-height: 16px; }
+  .name { display: -webkit-box; flex-basis: 56px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: normal; }
+  .value { max-width: 100%; margin-left: auto; }
+  .of { display: none; }
+}

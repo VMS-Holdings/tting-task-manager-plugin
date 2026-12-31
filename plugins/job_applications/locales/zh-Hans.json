@@ -4,7 +4,16 @@
   "menu": "求职申请",
   "settings": {
     "model": "AI 模型",
-    "model_desc": "用于读取招聘信息和撰写草稿。自动则使用应用选择的模型。"
+    "model_desc": "用于读取招聘信息和撰写草稿。自动则使用应用选择的模型。",
+    "widget_company": "在小组件中显示公司名称",
+    "widget_company_desc": "关闭时，小组件只显示事项和时间。桌面可能会被旁人看到。"
+  },
+  "widget": {
+    "todo": "求职待办",
+    "stages": "求职进度",
+    "going": "进行中",
+    "date": "日程",
+    "empty": "添加申请后会显示在这里"
   },
   "stage": {
     "writing": "填写中",
@@ -484,6 +493,7 @@
     "delete_events": "删除日程",
     "delete_experiences": "删除经历",
     "purge_cards": "永久删除申请",
+    "drop_draft": "丢弃草稿",
     "clear_sample": "删除示例",
     "count": "数量",
     "company": "公司",

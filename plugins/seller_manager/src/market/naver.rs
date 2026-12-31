@@ -175,6 +175,11 @@ impl<'a> Naver<'a> {
         self.get(&format!("/v2/products/origin-products/{}", super::escaped(no)))
     }
 
+    /// By the number in its address, which is the one an order tells.
+    pub fn at_shop(&self, no: &str) -> Result<Value, Trouble> {
+        self.get(&format!("/v2/products/channel-products/{}", super::escaped(no)))
+    }
+
     pub fn update(&self, no: &str, body: &Value) -> Result<Value, Trouble> {
         let mut body = body.clone();
         if body["originProduct"]["statusType"] == "OUTOFSTOCK" {

@@ -261,6 +261,12 @@
     "t5": { "front": "frottement", "back": "force qui s’oppose au glissement de deux surfaces en contact", "wrong": "force qui fait tomber les objets" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "Pour aujourd’hui",
+    "left": "{n, plural, one {carte restante} many {cartes restantes} other {cartes restantes}}",
+    "done": "Fini pour aujourd’hui",
+    "empty": "Pas encore de cartes. Collez un texte pour en créer."
+  },
   "ask": {
     "delete_deck": "Supprimer le paquet",
     "delete_cards": "Supprimer des cartes",

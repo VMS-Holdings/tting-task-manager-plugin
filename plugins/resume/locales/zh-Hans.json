@@ -947,5 +947,18 @@
     "filler": "没有多余的词",
     "same_start": "开头不重复",
     "date": "时间没有问题"
+  },
+  "widget": {
+    "title": "简历收尾",
+    "todo": "待完成",
+    "ready": "没有遗漏",
+    "pages": "{n, plural, other {# 页}}",
+    "blanks": "{n, plural, other {# 处空白}}",
+    "drafts": "{n, plural, other {# 段未保存}}",
+    "no_name": "没有姓名",
+    "missing": "有无法显示的字",
+    "over": "超过 10 页",
+    "nothing": "还是空的",
+    "empty": "还没有简历。点按即可新建。"
   }
 }

@@ -46,7 +46,7 @@ function filterEditor(filter, onChange) {
   }
   const fresh = (key = 'ends') => ({ key, op: FILTER_OPS[filterField(key).kind][0], value: '', value2: '' })
   const drawn = (focus) => { draw(); tell(); if (focus) byId(focus)?.focus() }
-  const both = (group) => h('button', { type: 'button', class: 'pill navy', 'aria-label': t('list.filter_how'), title: t('list.filter_how'), onclick: (e) => { group.all = !group.all; put(e.currentTarget, t(group.all ? 'list.filter_all' : 'list.filter_any'), svg('sort', 11)); tell() } }, t(group.all ? 'list.filter_all' : 'list.filter_any'), svg('sort', 11))
+  const both = (group) => h('button', { type: 'button', class: 'pill navy', 'aria-label': t('list.filter_how'), title: t('list.filter_how'), onclick: (e) => { group.all = !group.all; putIn(e.currentTarget, t(group.all ? 'list.filter_all' : 'list.filter_any'), svg('sort', 11)); tell() } }, t(group.all ? 'list.filter_all' : 'list.filter_any'), svg('sort', 11))
   function values(c, f) {
     if (c.op === 'empty') return null
     const label = `${f.name} ${t('list.filter_value')}`
@@ -72,7 +72,7 @@ function filterEditor(filter, onChange) {
   const adds = (group, inner) => h('div', { class: 'row fhead' }, group.items.length > 1 && both(group), h('button', { type: 'button', class: 'btn s fadd', onclick: () => { const c = fresh(); group.items.push(c); drawn(idOf(c) + 'k') } }, svg('plus', 13), t('list.filter_add')),
     !inner && h('button', { type: 'button', class: 'btn s quiet', onclick: () => { const c = fresh(); group.items.push({ all: !group.all, items: [c] }); drawn(idOf(c) + 'k') } }, svg('plus', 13), t('list.filter_group')), inner && h('span', { class: 'gap' }), inner && icoBtn('x', t('list.filter_drop_group'), () => { my.items.splice(my.items.indexOf(group), 1); drawn() }, 's'))
   function draw() {
-    put(box, adds(my), h('div', { class: 'flines' }, my.items.map((x) => (x.items ? h('div', { class: 'fgroupbox', 'data-key': idOf(x) }, adds(x, true), h('div', { class: 'flines' }, x.items.map((c) => line(c, x)))) : line(x, my)))))
+    putIn(box, adds(my), h('div', { class: 'flines' }, my.items.map((x) => (x.items ? h('div', { class: 'fgroupbox', 'data-key': idOf(x) }, adds(x, true), h('div', { class: 'flines' }, x.items.map((c) => line(c, x)))) : line(x, my)))))
     filterEach(my).forEach(mark)
     sortable(box.lastChild, (keys) => { const by = (a, b) => keys.indexOf(idOf(a)) - keys.indexOf(idOf(b)); my.items.sort(by); my.items.forEach((x) => x.items?.sort(by)); tell() })
   }
@@ -87,7 +87,7 @@ function filterBox(anchor, filter, onApply) {
   const start = filterCount(filter) ? filter : { all: true, items: [{ key: 'ends', op: 'between', value: '', value2: '' }] }
   const inside = h('div', {}, editor(start))
   ok.disabled = !filterCount(filter)
-  w = pop(anchor, (close) => h('div', { class: 'filterbox' }, inside, h('div', { class: 'row' }, btn(t('common.cancel'), () => close()), ok, h('span', { class: 'gap' }), link(t('list.filter_reset'), () => { put(inside, editor(null)); now = null; ok.disabled = false; w.place() }))), { width: 660 })
+  w = pop(anchor, (close) => h('div', { class: 'filterbox' }, inside, h('div', { class: 'row' }, btn(t('common.cancel'), () => close()), ok, h('span', { class: 'gap' }), link(t('list.filter_reset'), () => { putIn(inside, editor(null)); now = null; ok.disabled = false; w.place() }))), { width: 660 })
 }
 const filterTool = (filter, onApply, extra = {}) => { const n = filterCount(filter); return tool('filter', n ? t('list.filter_n', { n }) : t('list.filter'), (e) => filterBox(e.currentTarget, filter, onApply), { on: n > 0, ...extra }) }
 
@@ -155,35 +155,36 @@ SCREENS.wait = { load: (args) => listLoad('wait', args), draw: listDraw, shown: 
 // ---------- drawing ----------
 function listFill(top = document.querySelector('.page .top')) {
   const d = List.data, m = List.now, look = listLook(), { tools, nav, table, foot } = List.at
-  put(top.querySelector('.count'), t('common.count', { n: d.total }))
+  putIn(top.querySelector('.count'), t('common.count', { n: d.total }))
   const type = S.types.find((x) => x.id === m.type)
-  put(tools, tool('pick', type?.name ?? t('list.all_types'), (e) => menu(e.currentTarget, [{ text: t('list.all_types'), on: !m.type, run: () => { m.type = null; listTurn(1) } }, null, ...S.types.map((x) => ({ text: x.name, on: x.id === m.type, run: () => { m.type = x.id; listTurn(1) } }))]), { on: !!type, id: 'list-type' }),
+  putIn(tools, tool('pick', type?.name ?? t('list.all_types'), (e) => menu(e.currentTarget, [{ text: t('list.all_types'), on: !m.type, run: () => { m.type = null; listTurn(1) } }, null, ...S.types.map((x) => ({ text: x.name, on: x.id === m.type, run: () => { m.type = x.id; listTurn(1) } }))]), { on: !!type, id: 'list-type' }),
     tool('cols', t('list.cols'), (e) => listCols(e.currentTarget), { id: 'list-cols' }), filterTool(m.filter, (f) => { m.filter = f; listTurn(1) }, { id: 'list-filter' }), tool('sort', look.sorted ? t('list.sort_n', { n: look.sort.length }) : t('list.sort'), (e) => listSorts(e.currentTarget), { on: look.sorted, id: 'list-sort' }))
   const pages = Math.max(1, d.pages), turn = (by, cls) => icoBtn(by < 0 ? 'left' : 'right', t(by < 0 ? 'list.prev' : 'list.next'), () => listTurn(m.page + by), cls, { disabled: by < 0 ? m.page <= 1 : m.page >= pages })
   const at = () => h('span', { class: 'tiny num' }, `${comma(m.page)}/${comma(pages)}`)
-  put(nav, turn(-1, 'line s'), at(), turn(1, 'line s'))
+  putIn(nav, turn(-1, 'line s'), at(), turn(1, 'line s'))
   const old = table.querySelector('.gridbox'), scroll = old && [old.scrollLeft, old.scrollTop]
-  put(table, listGrid(d, look))
+  putIn(table, listGrid(d, look))
   if (scroll) [table.firstChild.scrollLeft, table.firstChild.scrollTop] = scroll
-  put(foot, d.total > 0 && [select(look.size, [20, 50, 100].map((n) => [n, t('list.size', { n })]), (n) => { listKeep({ size: Number(n) }); listTurn(1) }, { 'aria-label': t('list.size_name'), id: 'list-size' }), h('div', { class: 'row' }, btn(t('list.prev'), () => listTurn(m.page - 1), 's quiet', { icon: 'left', disabled: m.page <= 1 }), at(), btn([t('list.next'), svg('right', 14)], () => listTurn(m.page + 1), 's quiet', { disabled: m.page >= pages })), h('span')])
+  putIn(foot, d.total > 0 && [select(look.size, [20, 50, 100].map((n) => [n, t('list.size', { n })]), (n) => { listKeep({ size: Number(n) }); listTurn(1) }, { 'aria-label': t('list.size_name'), id: 'list-size' }), h('div', { class: 'row' }, btn(t('list.prev'), () => listTurn(m.page - 1), 's quiet', { icon: 'left', disabled: m.page <= 1 }), at(), btn([t('list.next'), svg('right', 14)], () => listTurn(m.page + 1), 's quiet', { disabled: m.page >= pages })), h('span')])
   listPick()
   if (table.isConnected) listPins()
 }
 function listGrid(d, look) {
   const wait = List.mode === 'wait', m = List.now
   for (const id of List.picked) if (!d.rows.some((r) => r.id === id)) List.picked.delete(id)
-  const every = h('input', { type: 'checkbox', 'aria-label': t('list.pick_all'), checked: d.rows.length > 0 && List.picked.size === d.rows.length, indeterminate: List.picked.size > 0 && List.picked.size < d.rows.length, disabled: !d.rows.length, onchange: (e) => { List.picked = new Set(e.target.checked ? d.rows.map((r) => r.id) : []); listFill() } })
+  const every = h('input', { type: 'checkbox', 'aria-label': t('list.pick_all'), checked: d.rows.length > 0 && List.picked.size === d.rows.length, disabled: !d.rows.length, onchange: (e) => { List.picked = new Set(e.target.checked ? d.rows.map((r) => r.id) : []); listFill() } })
+  every.indeterminate = List.picked.size > 0 && List.picked.size < d.rows.length
   const mark = (key) => { const s = look.sorted && look.sort.find((x) => x.key === key); return s && h('span', { class: 'sorted', title: t(s.dir === 'up' ? 'list.up' : 'list.down') }, s.dir === 'up' ? '↑' : '↓') }
   const head = (f, extra) => h('button', { type: 'button', id: 'col-' + f.key, onclick: (e) => listHead(e.currentTarget, f, look) }, svg(listIcon(f), 14), h('span', { class: 'clip', title: f.name }, f.name), mark(f.key), extra)
   const narrowed = filterCount(m.filter) > 0 || m.type || m.q.trim() || R.args.party != null
-  const clear = () => { Object.assign(m, { filter: null, type: null, q: '', page: 1 }); R.args.party != null ? go('list', { filter: null }) : refresh() }
+  const clear = () => { Object.assign(m, { filter: null, type: null, q: '', page: 1 }); R.args.party != null ? go('list', { filter: null }) : reread() }
   const none = !d.rows.length && h('div', { class: 'listnone' }, narrowed ? [h('h3', {}, t('list.not_found')), btn(t('list.clear'), clear)] : wait ? [seal(44), h('h3', {}, t('list.wait_none')), h('p', { class: 'sub' }, t('list.wait_none_text')), btn(t('menu.new'), () => go('intake', { folder: R.args.folder }), '', { icon: 'plus' })]
     : [seal(44), h('h3', {}, t('list.none')), h('p', { class: 'sub' }, t('list.none_text')), btn(t('menu.new'), () => go('intake', { folder: R.args.folder }), 'main', { icon: 'plus' })])
   const cls = (f) => [(f.kind === 'number' ? 'r' : ''), f.pin && 'stick pin-' + f.pin, f.key === 'ends' && 'keep'].filter(Boolean).join(' ')
   return h('div', { class: 'gridbox' + (none ? ' bare' : '') }, h('table', { class: 'grid', id: 'grid' },
     h('thead', {}, h('tr', {}, h('th', { class: 'stick' }, h('span', { class: 'name' }, every, head(listFields()[0]))), wait && h('th', { class: 'keep' }, t('list.state')), look.cols.map((f) => h('th', { class: cls(f), 'data-col': f.key }, head(f))),
       h('th', { class: 'plus' }, icoBtn('plus', t('detail.field_add'), listNewField, 's', { id: 'list-field-add' })))),
-    h('tbody', {}, d.rows.map((r) => h('tr', { 'aria-selected': String(List.picked.has(r.id)) },
+    h('tbody', {}, d.rows.map((r) => h('tr', { 'data-id': r.id, 'aria-selected': String(List.picked.has(r.id)) },
       h('td', { class: 'stick' }, h('span', { class: 'name' }, h('input', { type: 'checkbox', id: 'pick-' + r.id, checked: List.picked.has(r.id), 'aria-label': t('list.pick', { name: r.name }), onchange: (e) => { List.picked[e.target.checked ? 'add' : 'delete'](r.id); const el = document.activeElement?.id; listFill(); byId(el)?.focus({ preventScroll: true }) } }),
         h('button', { type: 'button', class: 'clip', title: r.name, 'data-contract': r.id, onclick: () => go('detail', { id: r.id }) }, r.name), r.sample && h('span', { class: 'tag' }, t('common.sample')))),
       wait && h('td', { class: 'keep' }, listState(r)), look.cols.map((f) => h('td', { class: cls(f), 'data-col': f.key }, listCell(r, f))), h('td', { class: 'plus' })))),
@@ -233,7 +234,7 @@ function listCols(anchor) {
   const draw = (focus) => {
     const { order, shown } = listLook(), all = listFields()
     const move = (i, by) => { const to = [...order]; [to[i], to[i + by]] = [to[i + by], to[i]]; listKeep({ order: to }); listFill(); draw(order[i] + by) }
-    put(box, h('div', { class: 'colrow' }, h('span'), h('label', { class: 'row1' }, h('input', { type: 'checkbox', checked: true, disabled: true }), t('base.field.name'))),
+    putIn(box, h('div', { class: 'colrow' }, h('span'), h('label', { class: 'row1' }, h('input', { type: 'checkbox', checked: true, disabled: true }), t('base.field.name'))),
       h('div', { class: 'collist' }, order.map((k, i) => { const f = all.find((x) => x.key === k); return h('div', { class: 'colrow', 'data-key': k, draggable: 'true' }, h('span', { class: 'fgrab', 'aria-hidden': 'true' }, svg('drag', 14)),
         h('label', { class: 'row1' }, h('input', { type: 'checkbox', checked: shown.has(k), onchange: (e) => { shown[e.target.checked ? 'add' : 'delete'](k); listKeep({ shown: [...shown] }); listFill() } }), svg(listIcon(f), 14), clip(f.name)),
         icoBtn('up', `${f.name} ${t('common.up')}`, () => move(i, -1), 's', { disabled: i === 0, 'data-go': k + -1 }), icoBtn('low', `${f.name} ${t('common.down')}`, () => move(i, 1), 's', { disabled: i === order.length - 1, 'data-go': k + 1 })) })),
@@ -249,7 +250,7 @@ function listSorts(anchor) {
   let w
   const draw = () => {
     const { sort } = listLook(), all = listFields(), set = (next) => { listSort(next); draw() }
-    put(box, sort.map((s, i) => h('div', { class: 'row1' }, select(s.key, all.filter((f) => f.key === s.key || !sort.some((x) => x.key === f.key)).map((f) => [f.key, f.name]), (key) => set(sort.with(i, { ...s, key })), { 'aria-label': t('list.sort_field', { n: i + 1 }) }),
+    putIn(box, sort.map((s, i) => h('div', { class: 'row1' }, select(s.key, all.filter((f) => f.key === s.key || !sort.some((x) => x.key === f.key)).map((f) => [f.key, f.name]), (key) => set(sort.with(i, { ...s, key })), { 'aria-label': t('list.sort_field', { n: i + 1 }) }),
       select(s.dir, [['up', t('list.up')], ['down', t('list.down')]], (dir) => set(sort.with(i, { ...s, dir })), { 'aria-label': t('list.sort_dir', { n: i + 1 }) }), icoBtn('up', t('common.up'), () => { const n = [...sort]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; set(n) }, 's', { disabled: !i }), icoBtn('x', t('list.sort_drop'), () => set(sort.filter((_, k) => k !== i)), 's', { disabled: sort.length < 2 }))),
     h('div', { class: 'row' }, btn(t('list.sort_add'), () => { const f = all.find((x) => !sort.some((s) => s.key === x.key)); if (f) set([...sort, { key: f.key, dir: 'up' }]) }, 's', { icon: 'plus', disabled: sort.length >= 5 }), h('span', { class: 'gap' }), link(t('list.filter_reset'), () => { List.now.sort = null; listKeep({ sort: null }); listTurn(1); draw() })))
     w?.place()
@@ -257,14 +258,14 @@ function listSorts(anchor) {
   draw()
   w = pop(anchor, () => box, { width: 400 })
 }
-const listNewField = () => { const w = drawer(t('detail.field_add'), (close) => fieldForm({ contract: null, done: async (key) => { await w.close(); if (!key) return; await refresh(); const { shown } = listLook(); listKeep({ shown: [...shown, key] }); listFill() } })) }
+const listNewField = () => { const w = drawer(t('detail.field_add'), (close) => fieldForm({ contract: null, done: async (key) => { await w.close(); if (!key) return; await reread(); const { shown } = listLook(); listKeep({ shown: [...shown, key] }); listFill() } })) }
 
 // ---------- many at once ----------
 function listPick() {
   const ids = [...List.picked]
-  put(List.at.pick, ids.length > 0 && h('div', { class: 'pick' }, h('b', {}, t('list.picked', { n: ids.length })),
+  putIn(List.at.pick, ids.length > 0 && h('div', { class: 'pick' }, h('b', {}, t('list.picked', { n: ids.length })),
     btn(t('list.set_type'), (e) => menu(e.currentTarget, S.types.map((x) => ({ text: x.name, run: () => contractsMove('type', ids, x) }))), 's', { id: 'pick-type' }), btn(t('list.move_to'), (e) => menu(e.currentTarget, S.folders.map((x) => ({ icon: 'box', text: x.name, run: () => contractsMove('move', ids, x) }))), 's', { id: 'pick-move' }),
-    btn(t('list.save'), () => contractsKeep(ids), 's'), btn(t('list.reread'), () => rereadOpen(ids), 's'), btn(t('common.delete'), async () => { if (await contractsDelete(ids)) refresh() }, 's', { id: 'pick-delete' }),
+    btn(t('list.save'), () => contractsKeep(ids), 's'), btn(t('list.reread'), () => rereadOpen(ids), 's'), btn(t('common.delete'), async () => { if (await contractsDelete(ids)) reread() }, 's', { id: 'pick-delete' }),
     icoBtn('x', t('list.pick_none'), () => { List.picked.clear(); listFill() }, 's')))
 }
 /** how: 'move' into a folder or 'type'. Tells it with a way back. */
@@ -272,7 +273,7 @@ async function contractsMove(how, ids, to) {
   const out = await act(() => call('contracts.' + how, { ids, to: to.id }))
   if (!out) return
   List.picked.clear()
-  await refresh()
+  await reread()
   say(t(how === 'move' ? 'list.moved' : 'list.typed', { n: ids.length, name: to.name }), { ms: 7000, act: [t('common.undo'), () => run(() => call('contracts.back', { back: out.back }))] })
 }
 async function contractsDelete(ids, name) {
@@ -317,15 +318,17 @@ function rereadShow(w) {
     const out = await act(() => call('read.apply', { rows: w.rows.filter((_, i) => w.on.has(i)) }))
     if (!out) return
     await w.panel.close()
-    await refresh()
+    await reread()
     say([t('list.reread_applied', { n: out.n }), out.skipped > 0 && t('list.skipped', { n: out.skipped })].filter(Boolean).join(' '))
   }
   w.panel = drawer(t('list.reread'), () => {
     if (w.bad) return h('div', { class: 'sum' }, h('p', { class: 'bad' }, w.bad), h('p', { class: 'sub' }, t('list.reread_failed')), h('div', { class: 'row', style: 'margin-top:10px' }, btn(t('common.again'), () => rereadStart(w), 's'), w.ids.length === 1 && btn(t('list.by_hand'), async () => { await w.panel.close(); if (R.name !== 'detail') go('detail', { id: w.ids[0] }) }, 's')))
     if (!w.rows) return h('div', { class: 'sum' }, wait(t('list.reread_wait', { n: w.ids.length })), w.step?.steps > 1 && h('div', { class: 'meter' }, h('i', { style: `width:${w.step.step / w.step.steps * 100}%` })), h('p', { class: 'tiny' }, t('list.reread_leave')), h('p', { style: 'margin-top:10px' }, btn(t('common.stop'), () => act(() => call('jobs.stop', { id: w.job })), 's')))
     if (!w.rows.length) return h('div', { class: 'empty' }, svg('tick', 28), h('h3', {}, t('list.reread_same')))
-    return [h('p', { class: 'sub' }, t('list.reread_text')), h('label', { class: 'row1 strong' }, h('input', { type: 'checkbox', checked: w.on.size === w.rows.length, indeterminate: w.on.size > 0 && w.on.size < w.rows.length, onchange: (e) => { w.on = new Set(e.target.checked ? w.rows.keys() : []); w.panel.redraw() } }), t('list.reread_all', { n: w.rows.length })),
-      h('div', { class: 'again' }, w.rows.map((r, i) => h('label', { class: 'card' }, h('input', { type: 'checkbox', checked: w.on.has(i), onchange: (e) => { w.on[e.target.checked ? 'add' : 'delete'](i); w.panel.redraw() } }),
+    const every = h('input', { type: 'checkbox', checked: w.on.size === w.rows.length, onchange: (e) => { w.on = new Set(e.target.checked ? w.rows.keys() : []); w.panel.redraw() } })
+    every.indeterminate = w.on.size > 0 && w.on.size < w.rows.length
+    return [h('p', { class: 'sub' }, t('list.reread_text')), h('label', { class: 'row1 strong' }, every, t('list.reread_all', { n: w.rows.length })),
+      h('div', { class: 'again' }, w.rows.map((r, i) => h('label', { class: 'card', 'data-id': i }, h('input', { type: 'checkbox', checked: w.on.has(i), onchange: (e) => { w.on[e.target.checked ? 'add' : 'delete'](i); w.panel.redraw() } }),
         h('span', { class: 'agrow' }, h('span', { class: 'strong' }, r.field), w.ids.length > 1 && clip(r.name, { class: 'tiny' }), h('span', { class: 'nownew' }, h('span', {}, h('small', {}, t('list.now')), tell(r, r.now) || listNoValue()), svg('arrow', 14), h('span', { class: 'new' }, h('small', {}, t('list.new')), tell(r, more(r)))), r.quote && h('span', { class: 'quote clip2', title: r.quote }, r.quote))))),
       w.same > 0 && h('p', { class: 'tiny' }, t('list.reread_same_n', { n: w.same })), h('p', { class: 'tiny' }, t('common.ai_note'))]
   }, { footer: (close) => [btn(t(w.rows || w.bad ? 'common.cancel' : 'common.close'), () => close()), w.rows?.length > 0 && btn(t('list.reread_apply', { n: w.on.size }), apply, 'main', { disabled: !w.on.size, id: 'reread-ok' })] })

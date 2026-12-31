@@ -38,6 +38,30 @@ impl Choice {
     }
 }
 
+/// Something sold next to the product, in a list of its own under `group`.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Extra {
+    pub group: String,
+    pub name: String,
+    pub price: i64,
+    pub stock: i64,
+}
+
+impl Extra {
+    pub fn group(&self) -> &str {
+        Extra::grouped(&self.group)
+    }
+
+    pub fn grouped(group: &str) -> &str {
+        Some(group.trim()).filter(|g| !g.is_empty()).unwrap_or("추가상품")
+    }
+
+    pub fn full(&self) -> String {
+        format!("{} / {}", self.group(), self.name.trim())
+    }
+}
+
 /// `kind`: '' not answered, `none` not needed, else the marketplace's own name for the certificate.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -75,9 +99,13 @@ pub struct Body {
     pub tax_free: Option<bool>,
     pub origin: String,
     pub maker: String,
+    pub brand: String,
     pub option_name: String,
     pub option_name2: String,
     pub options: Vec<Choice>,
+    /// What a buyer is asked to write with the order. Only Naver has these, and `extras`.
+    pub texts: Vec<String>,
+    pub extras: Vec<Extra>,
     pub tags: Vec<String>,
     pub desc: String,
     /// The detail page the product already had at a store.
@@ -115,6 +143,20 @@ impl Body {
         all.into_iter().take(if self.options.is_empty() { 0 } else { 1 + usize::from(self.two()) }).collect()
     }
 
+    pub fn asked(&self) -> Vec<String> {
+        let mut out: Vec<String> = vec![];
+        for text in self.texts.iter().map(|t| t.trim()).filter(|t| !t.is_empty()) {
+            if !out.iter().any(|o| o == text) {
+                out.push(text.into());
+            }
+        }
+        out
+    }
+
+    pub fn own_page(&self) -> bool {
+        self.html.is_empty() || !self.page.photos.is_empty()
+    }
+
     /// Neither marketplace takes marks in a search word.
     pub fn words(&self) -> Vec<String> {
         let mut out: Vec<String> = vec![];
@@ -129,6 +171,7 @@ impl Body {
     }
 }
 
+#[derive(Default)]
 pub struct Product {
     pub id: i64,
     pub name: String,
@@ -174,6 +217,12 @@ pub struct Numbers {
     pub remote: Option<bool>,
     #[serde(default, rename = "#barcodes", skip_serializing_if = "BTreeMap::is_empty")]
     barcodes: BTreeMap<String, String>,
+    #[serde(default, rename = "#brand", skip_serializing_if = "String::is_empty")]
+    pub brand: String,
+    #[serde(default, rename = "#texts", skip_serializing_if = "Vec::is_empty")]
+    pub texts: Vec<String>,
+    #[serde(default, rename = "#extras", skip_serializing_if = "BTreeMap::is_empty")]
+    pub extras: BTreeMap<String, (i64, i64)>,
 }
 
 impl Numbers {
@@ -182,7 +231,22 @@ impl Numbers {
         let options = p.body.options.iter().map(|o| (o.full(), (extra(o), o.stock)));
         let mut barcodes: BTreeMap<String, String> = p.body.options.iter().map(|o| (o.full(), o.barcode.trim().to_string())).chain([(String::new(), p.body.barcode.trim().to_string())]).collect();
         barcodes.retain(|_, code| !code.is_empty());
-        Numbers { of: options.chain([(String::new(), (p.price_at(market), p.body.stock))]).collect(), tags: p.body.words(), by: p.body.by(), tax: p.body.tax_free, remote: None, barcodes }
+        Numbers {
+            of: options.chain([(String::new(), (p.price_at(market), p.body.stock))]).collect(),
+            tags: p.body.words(),
+            by: p.body.by(),
+            tax: p.body.tax_free,
+            remote: None,
+            barcodes,
+            brand: p.body.brand.trim().into(),
+            texts: p.body.asked(),
+            extras: p.body.extras.iter().map(|e| (e.full(), (e.price, e.stock))).collect(),
+        }
+    }
+
+    /// Search words that did not go are not remembered as sent, so they go once there is room.
+    pub fn without(&self, tags: &[String]) -> Numbers {
+        Numbers { tags: self.tags.iter().filter(|w| !tags.contains(w)).cloned().collect(), ..self.clone() }
     }
 
     pub fn barcode(&self, option: &str) -> &str {
@@ -244,6 +308,14 @@ pub struct Seller {
     /// Where photos go up for a store that takes only addresses: `ftp`, `paste`, `naver`, or empty when nobody chose yet.
     pub photo_place: String,
     pub photo_host: Option<PhotoHost>,
+    /// Pictures that end every detail page.
+    pub notice: Notice,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Notice {
+    pub photos: Vec<i64>,
 }
 
 /// The seller's own web hosting. Its password is with the app.
@@ -347,6 +419,30 @@ pub fn seen(c: &Connection, args: &Value) -> Out<Product> {
     Ok(p)
 }
 
+/// What an older version did not read from the store. Says whether there was any.
+fn fill(body: &mut Body, sent: &mut Numbers, read: Body) -> bool {
+    let there = Numbers::of(&Product { body: read.clone(), ..Product::default() }, "naver");
+    let blank = [
+        body.tax_free.is_none() && read.tax_free.is_some(),
+        body.brand.is_empty() && sent.brand.is_empty() && !there.brand.is_empty(),
+        body.texts.is_empty() && sent.texts.is_empty() && !there.texts.is_empty(),
+        body.extras.is_empty() && sent.extras.is_empty() && !there.extras.is_empty(),
+    ];
+    if blank[0] {
+        (body.tax_free, sent.tax) = (read.tax_free, there.tax);
+    }
+    if blank[1] {
+        (body.brand, sent.brand) = (read.brand, there.brand);
+    }
+    if blank[2] {
+        (body.texts, sent.texts) = (read.texts, there.texts);
+    }
+    if blank[3] {
+        (body.extras, sent.extras) = (read.extras, there.extras);
+    }
+    blank.contains(&true)
+}
+
 /// Without `id` it is a new product. `listed`: it is already at this store under these numbers, and one brought here before is kept as it is.
 pub fn save(app: &App, args: &Value) -> Rpc {
     let body = body_of(args)?;
@@ -357,16 +453,13 @@ pub fn save(app: &App, args: &Value) -> Rpc {
     let listed = &args["listed"];
     let known: Option<i64> = db::one(&tx, "SELECT product_id FROM listings WHERE store_id = ?1 AND market_no = ?2 AND market_no <> ''", params![n(listed, "store"), s(listed, "market_no")], |r| r.get(0))?;
     if let (0, Some(id)) = (n(args, "id"), known) {
-        // An older version did not read the tax.
-        let mut p = one(&tx, id)?;
-        if p.body.tax_free.is_none() && body.tax_free.is_some() {
-            p.body.tax_free = body.tax_free;
-            tx.execute("UPDATE products SET body = ?2 WHERE id = ?1", params![id, json!(p.body).to_string()])?;
-            if let Some(mut l) = send::listing(&tx, id, n(listed, "store"))? {
-                l.sent.tax = body.tax_free;
+        if let Some(mut l) = send::listing(&tx, id, n(listed, "store"))? {
+            let mut p = one(&tx, id)?;
+            if fill(&mut p.body, &mut l.sent, body) {
+                tx.execute("UPDATE products SET body = ?2 WHERE id = ?1", params![id, json!(p.body).to_string()])?;
                 tx.execute("UPDATE listings SET sent = ?3 WHERE product_id = ?1 AND store_id = ?2", params![id, l.store, json!(l.sent).to_string()])?;
+                tx.commit()?;
             }
-            tx.commit()?;
         }
         return Ok(json!({ "id": id, "known": true }));
     }

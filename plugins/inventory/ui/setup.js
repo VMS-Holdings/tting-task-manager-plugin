@@ -5,7 +5,7 @@
   let dragging = false
   function openAttr(attr) {
     const name = h('input', { id: 'attr-name', autocomplete: 'off', value: attr?.name ?? '', oninput: () => Goods.fault(node, 'name', null) })
-    let kind = attr?.kind ?? 'text'
+    let kind = attr?.kind ?? 'text', seen = attr?.name
     const pick = select(kind, KINDS_OF.map((k) => [k, t(`attr.kind_${k}`)]), (k) => { kind = k }, { id: 'attr-kind', disabled: !!attr })
     const node = h('div', { class: 'gform', onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.target === name) { e.preventDefault(); submit() } } },
       Goods.field('name', t('attr.name'), name, { id: 'attr-name', must: true }), Goods.field('kind', t('field.kind'), pick, { id: 'attr-kind' }), h('p', { class: 'sub goods-hint' }, t('attr.kind_fixed')))
@@ -13,15 +13,19 @@
       const text = name.value.trim()
       const wrong = !text ? 'bad.attr_empty' : text.length > 50 ? 'bad.attr_long' : null
       if (wrong) return Goods.faults(node, { name: wrong })
-      try { await call('attrs.save', { ...(attr && { id: attr.id }), name: text, kind }) } catch (e) {
+      const send = (extra) => call('attrs.save', { ...(attr && { id: attr.id, seen }), name: text, kind, ...extra }).catch((e) => {
         const key = /\bbad\.attr_[a-z_]+/.exec(String(e.message))?.[0]
-        return key ? Goods.faults(node, { name: key }) : sayError(e)
-      }
+        if (!key) throw e
+        return { errors: { name: key } }
+      })
+      const out = await Goods.settle(send, node)
+      if (!out) return
+      if (out.theirs) { await load(); seen = attrOf(attr.id)?.name; if (seen == null) d.close(); else name.value = seen; return }
       d.close()
       await load()
       say(t('act.saved'))
     })
-    const d = dialog({ title: attr ? attr.name : t('attr.add'), body: [node], keep: () => name.value.trim() === (attr?.name ?? '') || Goods.askLeave(), foot: [btn(t('act.cancel'), () => d.leave()), btn(t('act.save'), submit, { cls: 'main', id: 'save-attr' })] })
+    const d = dialog({ title: attr ? attr.name : t('attr.add'), body: [node], keep: () => name.value.trim() === (seen ?? '') || Goods.askLeave(), foot: [btn(t('act.cancel'), () => d.leave()), btn(t('act.save'), submit, { cls: 'main', id: 'save-attr' })] })
   }
   async function removeAttr(attr) {
     if (!await confirmAsk(t('attr.delete_title', { name: attr.name }), attr.used > 0 ? t('attr.delete_body', { n: attr.used }) : '', t('act.delete'), true)) return
@@ -66,7 +70,7 @@
     draw(root) {
       const list = h('div', { class: 'goods-attrs' })
       const row = (a) => {
-        const line = h('div', { class: 'goods-attr', 'data-attr': a.id }, h('button', { class: 'icon goods-grip', type: 'button', 'data-move': a.id, 'aria-label': t('attr.move', { name: a.name }), title: t('attr.move', { name: a.name }), onpointerdown: (e) => drag(e, line, list), onkeydown: (e) => {
+        const line = h('div', { class: 'goods-attr', 'data-attr': a.id, 'data-id': a.id }, h('button', { class: 'icon goods-grip', type: 'button', 'data-move': a.id, 'aria-label': t('attr.move', { name: a.name }), title: t('attr.move', { name: a.name }), onpointerdown: (e) => drag(e, line, list), onkeydown: (e) => {
           const to = { ArrowUp: line.previousElementSibling, ArrowDown: line.nextElementSibling }[e.key]
           if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
           e.preventDefault()
@@ -78,8 +82,8 @@
         icoBtn('edit', `${t('act.edit')}: ${a.name}`, () => openAttr(a), { size: 17 }), btn(t('act.delete'), Goods.once(() => removeAttr(a)), { cls: 'small', 'aria-label': `${t('act.delete')}: ${a.name}` }))
         return line
       }
-      put(list, S.attrs.map(row))
-      put(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('attr.title')), h('p', { class: 'sub goods-lead' }, t('attr.lead')),
+      refill(list, S.attrs.map(row))
+      refill(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('attr.title')), h('p', { class: 'sub goods-lead' }, t('attr.lead')),
         S.attrs.length > 0 && h('div', { class: 'goods-attr hd' }, h('span'), h('span', {}, t('field.name')), h('span', {}, t('field.kind'))), S.attrs.length > 0 && list, !S.attrs.length && h('p', { class: 'empty' }, t('attr.empty')),
         h('button', { class: 'goods-addline', type: 'button', id: 'add-attr', onclick: () => openAttr(null) }, svg('plus', 17), t('attr.add')))
     },
@@ -108,27 +112,27 @@
     const rows = partnersNow()
     const head = (key, label, cls) => Goods.sortCell(key, label, P.sort, fill, cls)
     Goods.keep(box, () => {
-      if (!rows.length) return put(box, emptyView(null, t('find.none_for', { text: P.find.trim() }), [btn(t('find.clear'), () => { P.find = ''; again(); byId('find').focus() })], { art: false }))
+      if (!rows.length) return refill(box, emptyView(null, t('find.none_for', { text: P.find.trim() }), [btn(t('find.clear'), () => { P.find = ''; again(); byId('find').focus() })], { art: false }))
       const body = h('tbody')
-      put(box, h('div', { class: 'scroll goods-table' }, h('table', {}, h('thead', {}, h('tr', {}, head('name', t('field.name'), 'pin goods-name'), head('kind', t('field.kind'), 'goods-stay'), FIELDS.map((f) => head(f, t(`field.${f}`))), h('th', {}))), body)))
-      put(body, rows.map((p) => h('tr', {}, h('td', { class: 'pin goods-name' }, h('button', { class: 'goods-open cut', type: 'button', 'data-partner': p.id, title: p.name, onclick: () => openPartnerForm({ id: p.id }) }, p.name)), h('td', { class: 'goods-stay' }, h('span', { class: 'pill' }, t(`partner.${p.kind}`))),
+      refill(box, h('div', { class: 'scroll goods-table', id: 'table-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, head('name', t('field.name'), 'pin goods-name'), head('kind', t('field.kind'), 'goods-stay'), FIELDS.map((f) => head(f, t(`field.${f}`))), h('th', {}))), body)))
+      refill(body, rows.map((p) => h('tr', { 'data-id': p.id }, h('td', { class: 'pin goods-name' }, h('button', { class: 'goods-open cut', type: 'button', 'data-partner': p.id, title: p.name, onclick: () => openPartnerForm({ id: p.id }) }, p.name)), h('td', { class: 'goods-stay' }, h('span', { class: 'pill' }, t(`partner.${p.kind}`))),
         FIELDS.map((f) => h('td', {}, h('span', { class: `cut${p[f] ? '' : ' sub'}`, title: p[f] }, p[f] || '-'))), h('td', { class: 'num' }, icoBtn('trash', `${t('act.delete')}: ${p.name}`, Goods.once(() => removePartner(p)), { size: 17 })))))
     })
   }
-  const again = () => { const root = byId('page').firstElementChild; put(root); PAGES.partners.draw(root) }
+  const again = () => { const root = byId('page').firstElementChild; refill(root); PAGES.partners.draw(root) }
   PAGES.partners = {
     fixed: true,
     draw(root) {
       const some = S.partners.some((p) => !p.deleted_at)
       box = some ? h('div', { class: 'goods-tablebox' }) : null
       const add = () => btn(t('partner.add'), () => openPartnerForm({}), { icon: 'plus', cls: 'main', id: 'add-partner' })
-      put(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('partner.title'), some && btn(t('act.excel'), () => keepFile(() => call('export', { what: 'partners' })), { icon: 'download' }), some && add(),
+      refill(root, h('p', { class: 'crumb' }, t('nav.data')), heading(t('partner.title'), some && btn(t('act.excel'), () => keepFile(() => call('export', { what: 'partners' })), { icon: 'download' }), some && add(),
         btn('', (e) => menu(e.currentTarget, [{ text: t('partner.trash'), icon: 'trash', run: openPartnerTrash }], { right: true }), { icon: 'more', cls: 'square', id: 'partner-more', 'aria-label': t('act.more'), 'aria-haspopup': 'menu' })),
         some && h('div', { class: 'tools' }, finder({ value: P.find, hint: t('partner.find'), oninput: (text) => { P.find = text; fill() } })), box ?? emptyView(t('partner.empty_title'), t('partner.empty_body'), [add()]))
       fill()
     },
     refresh(root) {
-      if (!box || !S.partners.some((p) => !p.deleted_at)) { put(root); this.draw(root) } else fill()
+      if (!box || !S.partners.some((p) => !p.deleted_at)) { refill(root); this.draw(root) } else fill()
     },
   }
 
@@ -166,11 +170,11 @@
   }
 
   // ---------- what was deleted ----------
-  const trashLine = (content, at, restore) => h('div', { class: 'goods-gone' }, content, h('span', { class: 'sub num' }, t('item.deleted_at', { at: ymd(at) })), btn(t('act.restore'), Goods.once(restore), { icon: 'undo', cls: 'small' }))
+  const trashLine = (id, content, at, restore) => h('div', { class: 'goods-gone', 'data-id': id }, content, h('span', { class: 'sub num' }, t('item.deleted_at', { at: ymd(at) })), btn(t('act.restore'), Goods.once(restore), { icon: 'undo', cls: 'small' }))
   function openPartnerTrash() {
     const draw = () => {
       const list = S.partners.filter((p) => p.deleted_at).sort((a, b) => b.deleted_at - a.deleted_at)
-      d.draw(list.length ? list.map((p) => trashLine(h('span', { class: 'who' }, h('span', { class: 'cut' }, p.name), h('span', { class: 'sub' }, t(`partner.${p.kind}`))), p.deleted_at, async () => { if (await run(() => call('partners.restore', { ids: [p.id] }))) { say(t('act.saved')); draw() } })) : [h('p', { class: 'empty' }, t('partner.trash_empty'))])
+      d.draw(list.length ? list.map((p) => trashLine(p.id, h('span', { class: 'who' }, h('span', { class: 'cut' }, p.name), h('span', { class: 'sub' }, t(`partner.${p.kind}`))), p.deleted_at, async () => { if (await run(() => call('partners.restore', { ids: [p.id] }))) { say(t('act.saved')); draw() } })) : [h('p', { class: 'empty' }, t('partner.trash_empty'))])
     }
     const d = dialog({ title: t('partner.trash'), cls: 'mid' })
     draw()
@@ -182,7 +186,7 @@
         const { items } = await call('items.deleted')
         const list = h('div')
         d.draw([items.length ? list : h('p', { class: 'empty' }, t('item.trash_empty'))])
-        Goods.grow(list, items, (i) => trashLine(h('span', { class: 'goods-who' }, thing({ ...i, deleted_at: null })), i.deleted_at, async () => { if (await Goods.restore([i.id])) await draw() }), {})
+        Goods.grow(list, items, (i) => trashLine(i.id, h('span', { class: 'goods-who' }, thing({ ...i, deleted_at: null })), i.deleted_at, async () => { if (await Goods.restore([i.id])) await draw() }), {})
       } catch (e) { d.draw([h('p', { class: 'err' }, errorText(e))]) }
     }
     await draw()

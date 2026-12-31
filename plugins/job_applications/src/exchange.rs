@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 pub const PLUGIN: &str = "resume";
-const METHOD: &str = "share.careers";
+const TOOL: &str = "resume_own_careers";
 const ME: &str = "job_applications";
 /// The words the app refuses with.
 const NOT_THERE: [&str; 4] = ["is not running", "requires.plugins", "is not in range", "does not provide"];
@@ -70,7 +70,8 @@ fn rows(answer: &Value, now: &str) -> Vec<Value> {
 
 /// Null when there is nothing to take. `read_on` is there only when an earlier answer stands in for one that did not come.
 pub fn careers(app: &App) -> Rpc {
-    let answer = app.host.plugin(PLUGIN, METHOD, json!({}), Duration::from_secs(5));
+    // A tool answers with a sentence and, in `result`, what was asked for.
+    let answer = app.host.plugin(PLUGIN, TOOL, json!({}), Duration::from_secs(5)).map(|mut v| v["result"].take());
     let c = app.db()?;
     let (seen, read_on) = match answer {
         Ok(v) => {

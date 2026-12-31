@@ -1,6 +1,7 @@
 //! resume: writes a resume once and gives it back as a PDF or a Word file in any of 18 templates.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod ai;
+mod answers;
 mod app;
 mod blanks;
 mod chat;
@@ -21,6 +22,7 @@ mod paper;
 mod rich;
 mod rpc;
 mod sample;
+mod shape;
 mod show;
 mod sift;
 mod store;

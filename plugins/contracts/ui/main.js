@@ -9,6 +9,7 @@
 //   leave: async () => true          may the person go? asked before another screen opens
 //   ask: (data, args) => scope   a full screen that has the question button too
 //   quiet: () => false               true keeps the screen as it is when something else changed the data
+//   save: async () => {}             writes down what waits, before everything is drawn in another language
 // }
 let R = { name: 'home', args: {} }
 const past = []
@@ -18,7 +19,7 @@ let turn = 0
 let thinned = null
 const thin = () => thinned ?? innerWidth < 860
 let wasThin = thin()
-addEventListener('resize', () => { if (thin() !== wasThin && S) refresh() })
+addEventListener('resize', () => { if (thin() !== wasThin && S) reread() })
 
 /** Opens a screen: go('detail', { id: 3 }). `swap` leaves the old one out of the way back. */
 async function go(name, args = {}, { swap = false } = {}) {
@@ -56,29 +57,43 @@ async function render(again = false) {
     if (S && R.name !== 'home') { sayError(e); return back() }
     return put('app', h('main', { class: 'page', style: 'grid-column:1/-1' }, empty(t('error.open'), errorText(e), btn(t('common.again'), () => render(), 'main'))))
   }
-  if (mine !== turn) return
+  if (mine === turn) show(data, again)
+}
+/** Draws the open screen from what was read. A panel over it and the question panel stay. */
+function show(data, again) {
+  const screen = SCREENS[R.name], { args } = R
   const at = again ? scrolls() : null
   const focus = again && document.activeElement?.id
   const page = h('main', { class: 'page', style: screen.full ? 'grid-column:1/-1' : null })
-  put(page, screen.draw(data, args))
+  putIn(page, screen.draw(data, args))
   const asks = screen.ask ? screen.ask(data, args) : !screen.full && !S.first && askScope()
   if (asks) page.append(h('button', { class: 'fab', id: 'ask-open', type: 'button', onclick: () => openAsk(asks) }, svg('spark'), t('menu.ask')))
-  // The question panel stays open from one screen to the next.
   const asking = document.querySelector('.asking'), talked = asking?.querySelector('.talk')?.scrollTop
+  const over = again && document.querySelector('.drawer')
   const app = byId('app')
   wasThin = thin()
   app.className = wasThin ? 'thin' : ''
-  put(app, !screen.full && side(screen.nav ?? R.name, args), page)
+  putIn(app, !screen.full && side(screen.nav ?? R.name, args), page)
   app.hidden = false
   if (asking && asks) { page.append(asking); page.classList.add('with-ask'); asking.querySelector('.talk').scrollTop = talked }
+  if (over) page.append(over)
   if (at) putScrolls(at)
   if (focus) byId(focus)?.focus({ preventScroll: true })
   screen.shown?.(page, data, args)
   markPlace(placeOf())
 }
-const refresh = () => render(true)
+/** Something else changed the data. A screen that is `quiet` takes in what is new by itself. */
+async function reload() {
+  const screen = SCREENS[R.name], mine = turn, still = () => mine === turn && !screen.quiet?.()
+  if (!S || !still()) return null
+  S = await call('state')
+  const data = await screen.load?.(R.args)
+  // Not drawn after all: without `rev`, `peek` sees a difference and reads again.
+  return () => { if (still()) show(data, true); else if (mine === turn) S.rev = null }
+}
+const reread = () => render(true)
 /** Runs a change, then reads everything again. */
-async function run(work) { const out = await act(work); await refresh(); return out }
+async function run(work) { const out = await act(work); await reread(); return out }
 /** What the question panel starts with on this screen. */
 const askScope = () => (R.name === 'list' && R.args.folder ? { kind: 'folder', id: R.args.folder } : { kind: 'all' })
 
@@ -125,7 +140,7 @@ onPlace(async (at) => {
   if (mine !== leads) return
   for (const s of steps) if (s.tab) TABBED[s.name][0].tab = s.tab
   if (here && RV && R.name === 'review') return rvLed(issue)
-  if (here) return refresh()
+  if (here) return reread()
   // One step back is the plugin's own step back.
   const last = past.length > 0 && placeOf(past) === at ? past.pop() : null
   if (!last) past.splice(0, past.length, ...steps.slice(0, -1))
@@ -142,7 +157,7 @@ function side(on, args) {
   const folder = (f) => [nav('folder-' + f.id, 'box', f.name, () => go('list', { folder: f.id }), { n: f.count, soft: true, cls: f.parent ? 'child' : '', lit: on === 'list' && args.folder === f.id }), ...S.folders.filter((x) => x.parent === f.id).map(folder)]
   const busy = S.jobs.some((j) => j.kind === 'import')
   return h('aside', { class: 'side' },
-    h('div', { class: 'brand' }, seal(), h('span', {}, t('name')), icoBtn('side', t(thin() ? 'menu.unfold' : 'menu.fold'), () => { thinned = !thin(); refresh() }, 's')),
+    h('div', { class: 'brand' }, seal(), h('span', {}, t('name')), icoBtn('side', t(thin() ? 'menu.unfold' : 'menu.fold'), () => { thinned = !thin(); reread() }, 's')),
     h('nav', { class: 'menu' },
       nav('home', 'home', t('menu.home'), () => go('home')),
       nav('list', 'doc', t('menu.list'), () => go('list'), { lit: on === 'list' && !args.folder }),
@@ -162,19 +177,33 @@ const topBar = (title, count, ...extra) => h('header', { class: 'top' }, h('h1',
   icoBtn('search', t('menu.find'), () => go('search'), 'line', { id: 'find' }), btn(t('menu.new'), () => go('intake'), 'main', { id: 'new', icon: 'plus' }))
 
 // ---------- what others change ----------
+/** The app tells what its assistant changed. An assistant outside the app, and a new day, are found by looking. */
 let peeking = false
 async function peek() {
   if (!S || !active || document.hidden || peeking) return
   peeking = true
   try {
     const now = await call('rev')
-    const writing = document.activeElement?.matches?.('input:not([type=checkbox], [type=radio]), textarea, [contenteditable]')
-    const covered = popFrom || document.querySelector('dialog[open], .drawer')
-    if (now.rev !== S.rev && !writing && !covered && !SCREENS[R.name].quiet?.()) await refresh()
+    if (now.rev !== S.rev || now.today !== S.today) await refresh()
   } catch (e) { console.warn(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
+let taking = false
+/** For a quiet screen: reads with `work` and draws with what it gives back, unless `busy()`. What is typed is kept in the data of the screen by then. */
+async function takeIn(work, busy = () => false) {
+  const { name } = R
+  if (taking || busy()) return
+  taking = true
+  try {
+    const now = await call('state'), draw = await work()
+    await TYPED.composing
+    if (R.name !== name || busy()) return
+    S = now
+    TYPED.field = null
+    if (draw) drawAround(draw)
+  } finally { taking = false }
+}
 
 /** Files dropped anywhere: a screen may take them itself with `drop`, else they are to be registered. */
 const dropped = async (files) => { if (!files.length) return; if (SCREENS[R.name].drop) return SCREENS[R.name].drop(files); await go('intake', { files }) }
@@ -182,33 +211,17 @@ addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files'
 addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); dropped([...e.dataTransfer.files]) })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  // First: with `init` it says which screen is drawn.
-  placeFrom(m)
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  async init(m) {
+    placeFrom(m)
     active = m.active !== false
-    if (!R.name) R = { name: 'home', args: {} }
-    render()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { active = m.active !== false; peek() }
+    // It comes again with another language.
+    if (S) await SCREENS[R.name].save?.()
+    render(!!S)
+  },
+  reload,
+  route: placeFrom,
+  active(m) { active = m.active !== false; peek() },
   // Files the app took from outside its window: they are in the plugin's folder already.
-  if (m.kind === 'files') dropped(m.items.map(({ path, name }) => ({ path, name })))
+  files: (m) => dropped(m.items.map(({ path, name }) => ({ path, name }))),
 })
-post({ kind: 'ready' })

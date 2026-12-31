@@ -160,6 +160,10 @@ fn good_time(t: &str) -> Option<String> {
     Some(format!("{:02}:{:02}", part(h, 24)?, part(m, 60)?))
 }
 
+pub fn is_time(t: &str) -> bool {
+    good_time(t).is_some()
+}
+
 /// Which times of which days are done with. Days are kept for a while, so a clock that is set back does not send twice.
 type Marks = BTreeMap<String, Vec<String>>;
 
@@ -205,6 +209,9 @@ pub fn save_alarm(cx: &Cx, args: &Value) -> Rpc {
         return Err(user("bad.times_many"));
     }
     let old = alarm(cx.c)?;
+    if args["seen"].is_object() && args["seen"] != old && !yes(args, "force") {
+        return Ok(json!({ "conflict": "changed" }));
+    }
     let had = if yes(&old, "on") { strings(&old, "times") } else { vec![] };
     let new: Vec<String> = times.iter().filter(|t| !had.contains(t)).cloned().collect();
     skip_passed(cx.c, cx.now, &new)?;

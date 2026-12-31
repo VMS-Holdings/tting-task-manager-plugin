@@ -947,5 +947,18 @@
     "filler": "군더더기가 없어요",
     "same_start": "시작하는 말이 겹치지 않아요",
     "date": "기간이 맞아요"
+  },
+  "widget": {
+    "title": "이력서 마무리",
+    "todo": "남은 일",
+    "ready": "빠진 것 없음",
+    "pages": "{n, plural, other {#쪽}}",
+    "blanks": "{n, plural, other {빈칸 #개}}",
+    "drafts": "{n, plural, other {저장 안 한 글 #개}}",
+    "no_name": "이름 없음",
+    "missing": "안 나오는 글자 있음",
+    "over": "10쪽 넘음",
+    "nothing": "아직 비어 있어요",
+    "empty": "이력서가 아직 없어요. 눌러서 만들어 보세요."
   }
 }

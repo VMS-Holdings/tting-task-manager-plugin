@@ -78,18 +78,22 @@ const toggle = (key, fade = 200) => () => setLook({ [key]: !O.doc.look[key] }, u
 
 function numberBox(label, range, read, write) {
   const el = h('input', { class: 'f-num', type: 'text', inputmode: 'decimal', 'aria-label': label, autocomplete: 'off' })
-  const show = () => { if (document.activeElement !== el) el.value = read() }
+  let typed = false
+  const show = () => { if (!typed) el.value = read() }
   const take = () => {
-    const v = nearest(el.value, range)
+    const v = typed ? nearest(el.value, range) : null
+    typed = false
+    if (TYPED.field === el) TYPED.field = null
     if (v != null && el.value !== read()) write(v)
     el.value = read()
   }
+  el.addEventListener('input', (e) => { typed ||= e.isTrusted })
   el.addEventListener('focus', () => el.select())
   el.addEventListener('blur', take)
   el.addEventListener('keydown', (e) => {
     if (e.isComposing) return
     if (e.key === 'Enter') { take(); el.select() }
-    if (e.key === 'Escape') { e.stopPropagation(); el.value = read(); el.blur() }
+    if (e.key === 'Escape') { e.stopPropagation(); typed = false; el.value = read(); el.blur() }
   })
   show()
   return { el, show }
@@ -390,6 +394,7 @@ const Finish = {
     Object.assign(O.doc.look, unsent)
     syncBar()
     foldBar()
+    Edit.follow()
     if (photoMark() !== Fin.photoOf) loadPhoto()
     loadPaper()
     Fin.onchange?.()

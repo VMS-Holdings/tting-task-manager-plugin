@@ -1,6 +1,6 @@
 {
   "id": "attendance_leave",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,10 @@
     ]
   },
   "provides": [
+    {
+      "method": "attendance_leave_month_work",
+      "about": "What one `month` (YYYY-MM, needed) of attendance came to, without the sample. In `result`: `month`, `until` (last day with a record, or null) and `people`, each with id, name, joined, from (the plugin, id and name this person was matched to, or null), worked (minutes), overtime and day_off_work (lists of day and minutes: past the planned hours of a workday, and all work on a day off or holiday), leave, other_leave and absent (days), nights (days with work between 22:00 and 06:00), leave_worked (days of leave with work that is in neither list) and missing (days left out because a clock time is missing). Approved leave only."
+    },
     {
       "method": "share.month_work",
       "about": "What one `month` (YYYY-MM) of attendance came to, without the sample: `until` (last day with a record, or null) and `people`, each with id, name, joined, from (the plugin, id and name this person was matched to, or null), worked (minutes), overtime and day_off_work (lists of day and minutes: past the planned hours of a workday, and all work on a day off or holiday), leave, other_leave and absent (days), nights (days with work between 22:00 and 06:00), leave_worked (days of leave with work that is in neither list) and missing (days left out because a clock time is missing). Approved leave only."

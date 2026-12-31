@@ -166,6 +166,12 @@ pub fn end(c: &Connection) -> Out<()> {
     Ok(db::bump(c)?)
 }
 
+/// What the screen starts a round with.
+pub fn set_options(c: &Connection, direction: &str, method: &str) -> Out<()> {
+    db::put_setting(c, "study", &json!({ "direction": direction, "method": method }))?;
+    Ok(db::bump(c)?)
+}
+
 #[derive(Debug, Clone)]
 pub struct Answer {
     pub id: i64,

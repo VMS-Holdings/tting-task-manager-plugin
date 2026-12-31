@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The app's AI can tell what a month came to for each person in minutes and days, with overtime and work on days off day by day, without the sample.
+
 ## 0.1.2
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

@@ -1,6 +1,6 @@
 {
   "id": "expense_report",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.152" },

@@ -298,6 +298,7 @@
     "edit_sent": "Editar um documento já enviado",
     "save_settings": "Mudar os ajustes",
     "record_payments": "Registrar pagamentos",
+    "edit_payment": "Alterar um pagamento",
     "remove": "Excluir de vez",
     "void": "Anular uma fatura",
     "write_off": "Dar um valor como incobrável",
@@ -330,6 +331,10 @@
     "set_numbers": "Numeração",
     "set_defaults": "Padrões para novos documentos",
     "set_notify": "Avisos",
+    "set_methods": "Formas de recebimento",
+    "set_mail": "Serviço de e-mail",
+    "set_ask_draft_payment": "Perguntar se marco o rascunho como enviado ao registrar um pagamento",
+    "set_simple": "Visão simples",
     "kind_document": "Orçamentos e faturas",
     "kind_payment": "Pagamentos",
     "kind_contact": "Clientes",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, one {# dia} many {# dias} other {# dias}}",
     "unfold": "Ver faixas de {name}",
     "unpick": "Remover {name}"
+  },
+  "widget": {
+    "empty": "Escreva o primeiro orçamento ou fatura, e o valor a receber aparece aqui.",
+    "calm": "Hoje nada precisa de atenção."
   }
 }

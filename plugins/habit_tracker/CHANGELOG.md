@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - In tting-os, Habit tracker has an icon in the Dock, a window of its own and two widgets for the desktop. "Today’s habits" shows what is still to do today and how far each habit is. "This week’s rate" shows how much of the week you have kept so far, next to last week. Press one to open the plugin.

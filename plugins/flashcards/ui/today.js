@@ -49,5 +49,5 @@ function howFields() {
 const numbers = () => h('dl', { class: 'numbers' }, [['tomorrow', comma(S.tomorrow)], ['seen', comma(S.seen)], ['right', percent(S.right)]].map(([k, v]) =>
   h('div', {}, h('dt', {}, t('today.' + k)), h('dd', { class: 'num' }, v))))
 const byDeck = () => h('section', { class: 'card' }, h('h2', {}, t('today.by_deck')), h('div', { class: 'lines' }, S.decks.map((d) =>
-  h('button', { class: 'line', type: 'button', disabled: !d.due, 'data-due-deck': d.id, 'data-key': 'due-' + d.id, onclick: () => startStudy({ source: 'due', deck: d.id }) },
+  h('button', { class: 'line', type: 'button', disabled: !d.due, 'data-id': d.id, 'data-key': 'due-' + d.id, onclick: () => startStudy({ source: 'due', deck: d.id }) },
     h('span', { class: 'what' }, d.name), h('span', { class: d.due ? 'count' : 'sub' }, d.due ? t('today.deck_due', { n: d.due }) : t('today.deck_done')), d.due > 0 && svg('right')))))

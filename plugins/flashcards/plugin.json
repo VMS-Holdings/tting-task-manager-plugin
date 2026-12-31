@@ -1,7 +1,12 @@
 {
   "id": "flashcards",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -13,6 +18,24 @@
     "args": []
   },
   "ui": "ui/index.html",
+  "app": {
+    "icon": "layers",
+    "tile": "coral",
+    "dock": true,
+    "window": {
+      "width": 1040,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "due",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
   "menu": {
     "section": "tools",
     "label": "$t:menu"

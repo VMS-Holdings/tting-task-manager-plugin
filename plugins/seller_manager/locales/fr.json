@@ -278,7 +278,9 @@
     "host_web": "La photo de test est envoyée, mais elle ne s'ouvre pas à l'adresse saisie. Vérifiez l'adresse et le dossier.",
     "host_fields": "Remplissez les champs vides. Si vous avez changé l'adresse FTP ou l'identifiant, ressaisissez le mot de passe.",
     "host_address": "Vérifiez l'adresse où s'ouvrent les photos. Exemple : https://img.example.com/goods.",
-    "host_cert": "Le certificat de sécurité de l'hébergement n'a pas pu être vérifié. Vérifiez que l'adresse FTP est bien celle donnée par l'hébergeur. Si cela échoue encore, utilisez « Coller les adresses »."
+    "host_cert": "Le certificat de sécurité de l'hébergement n'a pas pu être vérifié. Vérifiez que l'adresse FTP est bien celle donnée par l'hébergeur. Si cela échoue encore, utilisez « Coller les adresses ».",
+    "need_extra": "Donnez un nom différent à chaque article en plus.",
+    "extra_gone": "Un article en plus modifié ici n’est plus dans la boutique : il y a été renommé ou supprimé. Donnez-lui le même nom ici ou supprimez-le."
   },
   "sell": {
     "one_box": "Un seul colis chez Coupang : choisis ensemble",
@@ -752,7 +754,26 @@
     "every_body": "Vous en avez peut-être arrêté certaines exprès sur Coupang. Pour n’en relancer que certaines, passez par WING.",
     "stop_later": "Vente arrêtée. Une option en cours d’examen peut être mise en vente une fois approuvée.",
     "not_sure": "La demande a été envoyée, mais le changement n’apparaît pas encore. Vérifiez à nouveau dans un instant.",
-    "start_rest": "Vendre les options arrêtées"
+    "start_rest": "Vendre les options arrêtées",
+    "brand": "Marque",
+    "tags_over": "Non envoyés à Coupang (20 lettres par mot, 100 au total) : {words}",
+    "only_naver": "Uniquement sur Naver",
+    "naver_only": "Naver seulement",
+    "not_coupang": "Le produit va sur Coupang sans ces éléments.",
+    "left_out": "Non inclus",
+    "texts": "Ce que l’acheteur écrit",
+    "texts_eg": "ex. : nom à graver",
+    "extras": "Articles en plus",
+    "extra_group": "Groupe",
+    "extra_eg": "ex. : papier cadeau",
+    "line_drop": "Retirer {name}",
+    "guide": "Images d’information communes",
+    "guide_all": "pour tous les produits",
+    "guide_note": "Elles se placent en bas de la fiche. Les produits déjà en ligne les reçoivent au prochain envoi.",
+    "guide_off": "Pas sur ce produit : il garde la fiche qu’il avait sur Naver.",
+    "guide_n": "Image d’information {n}",
+    "guide_drop": "Retirer l’image d’information {n}",
+    "guide_max": "Vous pouvez ajouter jusqu’à {n} images d’information."
   },
   "courier": {
     "cj": "CJ Logistics",
@@ -827,7 +848,7 @@
     "moved": "C’est changé, reconnecter",
     "of": "Étape {n} sur {total}",
     "resume": "Reprendre à l’étape {n} sur {total}",
-    "picture": "Dessin de la page de {market}",
+    "picture": "Où appuyer sur la page de {market}",
     "follow": "Suivez ce dessin",
     "real": "Voir les vraies pages dans le guide de {market}",
     "differs": "Mon écran est différent",
@@ -835,6 +856,7 @@
     "naver": {
       "enter": {
         "title": "Allez sur Naver",
+        "lead": "Ce n’est pas « API 관리 » du centre Smart Store. Passez par « Ouvrir Naver ».",
         "do_1": "Connectez-vous avec le compte de votre Smart Store",
         "do_2": "Cliquez sur « 커머스API센터 시작하기 » (commencer)",
         "help": "Une autre page s’ouvre après la connexion",
@@ -842,8 +864,9 @@
       },
       "account": {
         "title": "Créez un compte",
-        "do_1": "Cliquez sur « 계정생성 » (créer un compte), puis écrivez un nom et votre e-mail",
-        "do_2": "Entrez le numéro reçu par e-mail et cliquez sur « 가입하기 » (s’inscrire)",
+        "do_1": "Appuyez sur « 계정생성 » (créer un compte)",
+        "do_2": "Remplissez le nom du compte et le contact en dessous",
+        "do_3": "Cochez les conditions et appuyez sur « 가입하기 » (s’inscrire)",
         "skip": "Je ne vois pas « 계정생성 »",
         "help": "Le nom existe déjà",
         "help_body": "Une autre boutique l’utilise. Essayez d’y ajouter un chiffre."
@@ -857,30 +880,33 @@
       },
       "computer": {
         "title": "Indiquez cet ordinateur à Naver",
-        "do_1": "Mettez cette adresse dans « API호출 IP »",
-        "do_2": "Ajoutez tout ce qui s’affiche dans « 전체 API 그룹 » (tous les groupes)",
-        "do_3": "Cliquez sur « 등록 » (enregistrer)",
+        "do_1": "Mettez cette adresse dans « API호출 IP » et appuyez sur « 추가 » (ajouter)",
+        "do_2": "Appuyez sur « 추가 » (ajouter) pour tout ce qui est sous « 전체 API 그룹 » (tous les groupes d’API)",
+        "do_3": "Cochez « 인증 토큰 표준 스펙을 확인하였습니다 » (j’ai lu les règles du jeton)",
+        "do_4": "Appuyez sur « 등록 » (enregistrer)",
         "help": "Il y a déjà une autre adresse",
         "help_body": "Ne la supprimez pas, ajoutez celle-ci à côté. Un autre programme l’utilise peut-être."
       },
       "values": {
         "title": "Apportez les valeurs ici",
-        "lead": "Copiez les deux et collez-les. Pour le secret, cliquez d’abord sur « 보기 » (afficher).",
+        "do_1": "Sélectionnez à la souris le texte de « 애플리케이션 ID » et copiez-le",
+        "do_2": "Pour « 시크릿 » (secret), appuyez sur « 보기 » (afficher), puis sur « 복사 » (copier)",
         "help": "Je ne vois pas les valeurs",
         "help_body": "Ouvrez ce que vous venez d’enregistrer, les deux y sont."
       },
       "moved": {
         "title": "L’adresse de cet ordinateur a changé",
         "lead": "Elle peut changer avec votre accès internet. Donnez la nouvelle à Naver et la connexion revient.",
-        "do_1": "Ouvrez la boutique déjà enregistrée",
-        "do_2": "Ajoutez cette adresse à « API호출 IP »",
-        "do_3": "Enregistrez",
+        "do_1": "Ouvrez dans « 내 스토어 애플리케이션 » ce que vous aviez enregistré",
+        "do_2": "Appuyez sur « 수정 » (modifier)",
+        "do_3": "Mettez cette adresse dans « API호출 IP » et appuyez sur « 추가 » (ajouter)",
+        "do_4": "Enregistrez",
         "help": "Il n’y a plus de place pour une adresse",
         "help_body": "Supprimez celle que cet ordinateur utilisait avant et mettez la nouvelle."
       },
       "renew": {
         "title": "Retrouvez les valeurs sur Naver",
-        "do_1": "Ouvrez la boutique déjà enregistrée",
+        "do_1": "Ouvrez dans « 내 스토어 애플리케이션 » ce que vous aviez enregistré",
         "do_2": "Quand vous voyez « 애플리케이션 ID » et « 시크릿 », continuez",
         "help": "Rien n’est enregistré",
         "help_body": "Vérifiez que vous utilisez le compte avec lequel la boutique a été connectée."
@@ -945,8 +971,6 @@
   },
   "pic": {
     "my_shop": "Ma boutique",
-    "my_mail": "Mon e-mail",
-    "my_code": "Numéro reçu par e-mail",
     "my_url": "Adresse de ma boutique"
   },
   "pick": {

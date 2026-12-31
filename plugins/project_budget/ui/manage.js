@@ -19,7 +19,8 @@ const openNaming = (kind, row = null) => new Promise((done) => {
     w.close()
   }
   const title = () => (row ? row.name : t(project ? 'top.new_project' : 'manage.add_fund'))
-  const w = openDialog({ title, width: 400, enter: save, closed: () => done(made), dirty: () => v.name !== (row?.name ?? '') || v.start !== (row?.start ?? 1), draw: (_, close) => ({
+  const still = row && (async () => (project ? S.projects : S.funds).some((x) => x.id === row.id))
+  const w = openDialog({ title, width: 400, still, enter: save, closed: () => done(made), dirty: () => v.name !== (row?.name ?? '') || v.start !== (row?.start ?? 1), draw: (_, close) => ({
     body: h('div', { class: 'fields' },
       field(t(`manage.${kind}_name`), h('input', { class: 'in', id: 'name', maxlength: 60, value: v.name, 'data-focus': true, oninput: (e) => { v.name = e.target.value } }), 'w6'),
       project && field(t('manage.start'), select(v.start, Array.from({ length: 12 }, (_x, n) => [n + 1, month(n + 1)]), (n) => { v.start = Number(n) }, { class: 'in', id: 'start', disabled: row?.used > 0 }), 'w6'),
@@ -37,7 +38,7 @@ function openManage() {
       manageHead(t('manage.funds'), t('manage.add_fund'), () => openNaming('fund'), 'fund-add'),
       h('div', { class: 'names' }, S.funds.map((f, n) => nameRow('fund', f, n, S.funds.length))),
       h('h3', {}, t('manage.currency')),
-      select(S.currency.code, [...new Set([S.currency.code, ...CURRENCIES])].map((c) => [c, `${c} · ${new Intl.DisplayNames(lang, { type: 'currency' }).of(c)}`]), async (code) => { await commit('currency', { code }); drawSide() }, { class: 'in', id: 'currency', 'aria-label': t('manage.currency') }),
+      select(S.currency.code, [...new Set([S.currency.code, ...CURRENCIES])].map((c) => [c, `${c} · ${new Intl.DisplayNames(lang, { type: 'currency' }).of(c)}`]), async (code) => { TYPED.field = null; await commit('currency', { code }); drawSide() }, { class: 'in', id: 'currency', 'aria-label': t('manage.currency') }),
       h('p', { class: 'hint', style: 'margin-top:5px' }, t('manage.currency_note')),
       h('h3', {}, t('manage.sample')),
       h('div', { class: 'name-row still' }, h('span', { class: 'hint fill' }, t(S.sample ? 'manage.sample_on' : 'manage.sample_off')),
@@ -46,7 +47,7 @@ function openManage() {
   }) })
 }
 const manageHead = (text, add, onadd, id) => h('div', { class: 'head-row' }, h('h3', {}, text), h('span', { class: 'gap' }), btn([svg('plus', 13), add], onadd, 'small quiet', { id }))
-const nameRow = (kind, row, n, all, note = null) => h('div', { class: 'name-row' },
+const nameRow = (kind, row, n, all, note = null) => h('div', { class: 'name-row', 'data-id': `${kind}-${row.id}` },
   h('button', { class: 'name', type: 'button', title: t('do.rename'), onclick: () => openNaming(kind, row) }, one(row.name), note && h('span', { class: 'hint num' }, note), row.sample && tag(t('manage.sample'))),
   icoBtn('down', `${row.name} ${t('do.up')}`, () => commit('place', { kind, id: row.id, dir: -1 }), { class: 'icon tiny flip', disabled: n === 0 }),
   icoBtn('down', `${row.name} ${t('do.down')}`, () => commit('place', { kind, id: row.id, dir: 1 }), { class: 'icon tiny', disabled: n === all - 1 }),

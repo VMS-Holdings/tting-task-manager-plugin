@@ -1099,6 +1099,22 @@ fn a_value_that_was_written_can_be_emptied() {
     let set = |rev: i64, set: Value| call(&app, "operation.change", json!({ "id": id, "rev": rev, "set": set }))["part"]["cost"]["operations"][0].clone();
     set(1, json!({ "min_e4": WON, "area_rate_e4": 5 * WON }));
     assert_eq!(set(2, json!({ "area_rate_e4": 7 * WON }))["amounts"][0]["missing"], "area");
+    // First what was put over it goes, and the value under it is back.
     let l = set(3, json!({ "area_rate_e4": null }));
+    assert_eq!(l["fields"]["area_rate_e4"], json!({ "calc": 5 * WON, "own": null, "at": null }));
+    let l = set(4, json!({ "area_rate_e4": null }));
     assert_eq!((&l["fields"]["area_rate_e4"], &l["amounts"][0]["v"]), (&json!({ "calc": null, "own": null, "at": null }), &json!(1)));
+}
+
+#[test]
+fn taking_a_change_back_gives_the_calculated_value() {
+    let app = open();
+    let p = bracket(&app);
+    let stock = call(&app, "stock.save", json!({ "name": "시험 알루미늄", "density": 2.7, "price_e4": 9000 * WON, "per": "kg" }))["id"].clone();
+    let line = call(&app, "material_line.add", json!({ "part": p["id"], "method": "block", "material_id": stock }));
+    let set = |rev: i64, v: Value| call(&app, "material_line.change", json!({ "id": line["id"], "rev": rev, "set": { "allowance": v } }))["part"]["cost"]["materials"][0].clone();
+    let before = line["part"]["cost"]["materials"][0].clone();
+    assert_ne!(set(1, json!(8))["amounts"], before["amounts"]);
+    let back = set(2, Value::Null);
+    assert_eq!((&back["fields"]["allowance"], &back["amounts"]), (&before["fields"]["allowance"], &before["amounts"]));
 }

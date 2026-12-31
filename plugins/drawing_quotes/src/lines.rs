@@ -555,9 +555,11 @@ fn edit(c: &Connection, l: &mut Line, p: &Part, args: &Value) -> Out<()> {
 }
 
 fn set_field(l: &mut Line, p: &Part, k: &str, v: &Value) -> Out<()> {
+    // Emptying takes back what the person put over a value, and only then the value itself.
     if v.is_null() {
-        l.own.remove(k);
-        l.base.remove(k);
+        if l.own.remove(k).is_none() {
+            l.base.remove(k);
+        }
         return Ok(());
     }
     let v = value(k, v)?;

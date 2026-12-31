@@ -211,11 +211,18 @@ function materialField(part) {
     !shut && s?.state === 'rejected' && h('button', { class: 'link', type: 'button', onclick: () => settleOffer(part, 'material', 'open') }, t('info.offer_again', { v: s.value })),
   ]
 }
+/** The finishes with what is being saved: a second change begins where the first one ends, also before that is answered. */
+let finishes = null
+function editFinishes(part, edit) {
+  const list = edit(finishes?.part === part.id ? finishes.list : U.part.finishes), mine = { part: part.id, list }
+  finishes = mine
+  return change({ finishes: list }).finally(() => { if (finishes === mine) finishes = null })
+}
 function finishField(part) {
   const shut = locked(part), words = ['anodize', 'plating', 'heat', 'paint', 'passivate', 'deburr'].map((w) => t(`word.${w}`))
   const have = part.finishes
-  return h('div', { class: 'chips' }, have.map((f) => h('span', { class: 'tag' }, f, !shut && h('button', { type: 'button', class: 'chip-x', 'aria-label': t('info.remove_finish', { f }), onclick: () => change({ finishes: have.filter((x) => x !== f) }) }, svg('x', 12)))),
-    !shut && suggestField({ label: t('info.finish'), value: '', find: (q) => holding(words.filter((w) => !have.includes(w)), q).map((text) => ({ text })), onpick: (i) => i.text && !have.includes(i.text) && change({ finishes: [...have, i.text] }), extra: { id: 'f-finish', maxlength: 80, placeholder: t(have.length ? 'info.finish_more' : 'info.finish_none') } }))
+  return h('div', { class: 'chips' }, have.map((f) => h('span', { class: 'tag' }, f, !shut && h('button', { type: 'button', class: 'chip-x', 'aria-label': t('info.remove_finish', { f }), onclick: () => editFinishes(part, (now) => now.filter((x) => x !== f)) }, svg('x', 12)))),
+    !shut && suggestField({ label: t('info.finish'), value: '', find: (q) => holding(words.filter((w) => !have.includes(w)), q).map((text) => ({ text })), onpick: (i) => i.text && editFinishes(part, (now) => (now.includes(i.text) ? now : [...now, i.text])), extra: { id: 'f-finish', maxlength: 80, placeholder: t(have.length ? 'info.finish_more' : 'info.finish_none') } }))
 }
 function customerField(part) {
   if (locked(part)) return h('input', { class: 'field', id: 'f-customer', readOnly: true, value: part.customer, 'aria-label': t('info.customer') })
@@ -394,7 +401,9 @@ const ADD_KINDS = { dims: ['dimension'], features: GROUPS.features, needs: GROUP
 const newRow = () => ({ symbol: 'position', tol: '', dia: false, datums: '', mods: '' })
 /** What is in the window that adds: texts as they were typed. null when it is closed. */
 let FORM = null
-function openForm({ finding: f = null, box = null, page = null, file = null }) {
+async function openForm({ finding: f = null, box = null, page = null, file = null }) {
+  // Drawn also when the person stays: the tool that led here is put away.
+  if (!await dropForm()) return draw()
   const text = (n) => (n == null ? '' : num(n, 6))
   if (f) {
     const v = f.value

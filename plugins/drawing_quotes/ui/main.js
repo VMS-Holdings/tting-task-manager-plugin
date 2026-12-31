@@ -166,17 +166,16 @@ function valueOf(key, v) {
   if (['x', 'y', 'z'].includes(key)) return `${len(v, U.part?.unit)} ${U.part?.unit ?? 'mm'}`
   return num(v)
 }
-/** Both values side by side. What the person wrote is kept until they choose. */
+/** Both values side by side. What the person wrote is kept until they choose with a button: closing this leaves the window behind it as it is. */
 function conflictDialog({ rev, now = {} }, again, mine = {}, kept) {
   if (!Object.keys(now).length) { say(t('app.conflict.look'), { error: true, ms: 6000 }); return load() }
   const sent = { ...mine, ...mine.set }
-  let mineWins = false
   const it = dialog({
-    title: t('app.conflict.title'), width: 520, id: 'conflict', onclose: () => { if (!mineWins) kept?.() },
+    title: t('app.conflict.title'), width: 520, id: 'conflict',
     body: () => [h('p', { class: 'hint', style: 'margin-bottom:12px' }, t('app.conflict.body')), h('table', { class: 'prop both' },
       h('tr', {}, h('th', {}), h('th', {}, t('app.conflict.now')), h('th', {}, t('app.conflict.mine'))),
       Object.keys(now).map((k) => h('tr', {}, h('td', { class: 'hint' }, nameOfField(k)), h('td', {}, valueOf(k, now[k])), h('td', {}, valueOf(k, sent[k])))))],
-    foot: () => [h('span', { class: 'gap' }), btn(t('app.conflict.keep'), () => it.close(), '', { id: 'conflict-now' }), again && btn(t('app.conflict.save'), () => { mineWins = true; it.close(); again(rev) }, 'main', { id: 'conflict-mine' })],
+    foot: () => [h('span', { class: 'gap' }), btn(t('app.conflict.keep'), () => { it.close(); kept?.() }, '', { id: 'conflict-now' }), again && btn(t('app.conflict.save'), () => { it.close(); again(rev) }, 'main', { id: 'conflict-mine' })],
   })
   load()
 }
@@ -219,7 +218,13 @@ function draw(instead = false) {
   U.focus = null
   at?.focus()
 }
+/** A cell of the cost is found again by its key: core.js counts the buttons, and there is one more once a value has its arrow back. */
+function keepCell() {
+  const at = document.activeElement, key = at?.closest?.('.cost') && at.dataset.key
+  if (key) queueMicrotask(() => { if (document.activeElement?.dataset?.key !== key && !OVER.length) document.querySelector(`.cost [data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }) })
+}
 function paint(instead = false) {
+  keepCell()
   byId('app').hidden = false
   if (U.failed) return put('app', h('div', { class: 'blank', style: 'grid-row:1/-1' }, h('h2', {}, t('app.not_read')), h('p', { class: 'hint' }, U.failed), btn(t('app.retry'), () => load())))
   put('app', topBar(), body())
@@ -292,6 +297,7 @@ function partMenu(at, part) {
   ].filter((x) => x !== false && x !== undefined))
 }
 async function archive(part, on) {
+  if (U.part?.id === part.id && !await dropForm()) return
   if (!await send('part.archive', { id: part.id, on })) return
   if (on) { settle('parts'); load() } else load()
   say(t(on ? 'part.archived' : 'part.restored', { name: nameOf(part) }), on ? { act: [t('app.undo'), async () => { await send('part.archive', { id: part.id, on: false }); openPart(part.id) }] } : {})

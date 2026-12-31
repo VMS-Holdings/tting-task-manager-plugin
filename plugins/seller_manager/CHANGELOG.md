@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8
+
+- The pictures beside the Coupang steps follow Coupang's own pages: the same menus, buttons and boxes in the same order. A button under them opens Coupang's guide with the real pages.
+- No website? The step has the address Coupang accepts in its place, ready to copy.
+- When this computer's address changes, you are shown where to add it after the ones already there.
+- Renewing Coupang values shows the button to press, and says from when it works.
+- When Coupang does not take a new address or a renewed value yet, you are told it can take up to 30 minutes.
+
 ## 0.1.7
 
 - Connecting a store is one thing to do at a time, beside a picture of the marketplace's own page with the same numbers.

@@ -10,9 +10,10 @@ const WRONG = { naver: { key: 'id', secret: 'secret' }, coupang: { key: 'access'
 const SEEN = {
   login: '로그인', start: '커머스API센터 시작하기', join: '계정생성', join_name: '이름', join_mail: '이메일', join_code: '인증번호', join_go: '가입하기',
   apps: '애플리케이션 등록', app_new: '등록하기', app_name: '애플리케이션 이름', app_about: '설명', app_ip: 'API호출 IP', app_groups: '전체 API 그룹', group_1: '상품', group_2: '주문 판매자', group_all: '모두 추가', app_go: '등록',
-  app_id: '애플리케이션 ID', app_secret: '애플리케이션 시크릿', copy: '복사', show: '보기', edit: '수정', add: '추가', save: '저장', ok: '확인',
-  my_id: '내 아이디', info: '판매자정보', info_more: '추가판매정보', key_go: 'API Key 발급 받기', open_api: 'OPEN API', agree: '약관 동의 및 Key 발급받기', link_info: '연동 정보',
-  linker: '연동업체 선택', own: '자체개발(직접입력)', company: '업체명', url: 'URL', ip: 'IP 주소', vendor: '업체코드', access: 'Access Key', secret: 'Secret Key',
+  app_id: '애플리케이션 ID', app_secret: '애플리케이션 시크릿', copy: '복사', show: '보기', edit: '수정', save: '저장', ok: '확인',
+  menu_1: '상품관리', menu_2: '가격관리', menu_3: '주문/배송', menu_4: '정산', my_id: '내 아이디', info: '판매자정보', account: '계정정보', info_more: '추가판매정보', leave: '로그아웃',
+  keys: 'OPEN API 키 발급', key_go: 'API Key 발급 받기', use: '키의 사용 목적을 골라주세요', open_api: 'OPEN API', agree: '약관 동의 및 Key 발급받기', agree_1: 'API 이용 약관에 동의합니다', agree_2: '카테고리 자동 매칭 서비스 이용에 동의합니다', cancel: '취소',
+  how: '업체 입력 방식', linker: '연동업체 선택', own: '자체개발(직접입력)', company: '업체명', url: 'URL', ip: 'IP 주소', vendor: '업체코드', until: '유효 기간', left: '180일 남음', ending: '7일 남음', again: '재발급', drop: '삭제', access: 'Access Key', secret: 'Secret Key', link_info: '연동 정보',
 }
 const hit = (n, key) => h('span', { class: 'hit' }, h('b', {}, n), SEEN[key])
 const plain = (key) => h('span', { class: 'but' }, SEEN[key])
@@ -25,6 +26,26 @@ const value = (key, text, ...buttons) => cell(-1, key, text, h('span', { class: 
 const ipText = () => UI.ip.ip ?? '…'
 const shop = () => t('pic.my_shop')
 
+/** `at`: the number each thing to press or fill has in this step. */
+const press = (at, key) => at[key] ? hit(at[key], key) : plain(key)
+const choose = (kind, at, key, on) => h('span', { class: 'pickx' }, h('i', { class: kind + (on ? ' on' : '') }), at[key] ? hit(at[key], key) : SEEN[key])
+const popup = (title, body, ...ends) => h('div', { class: 'pop' }, h('strong', {}, SEEN[title]), body, h('div', { class: 'rowx end' }, ends))
+const wingMenu = () => h('div', { class: 'wing' },
+  h('div', { class: 'top' }, h('strong', {}, 'WING'), hit(1, 'my_id')),
+  h('div', { class: 'left' }, ['menu_1', 'menu_2', 'menu_3', 'menu_4'].map((k) => h('span', {}, SEEN[k]))),
+  h('div', { class: 'mid' }, line(80), line(60), line(70)),
+  h('div', { class: 'under-id' }, ['info', 'account'].map((k) => h('span', {}, SEEN[k])), hit(2, 'info_more'), h('span', {}, SEEN.leave)))
+const issue = (at, filled) => popup('keys', [
+  h('div', { class: 'cellx' }, h('span', { class: 'cl' }, SEEN.how), row(choose('radio', at, 'linker'), choose('radio', at, 'own', true))),
+  cell(at.company ?? 0, 'company', shop()), cell(at.url ?? 0, 'url', t('pic.my_url')), h('div', { class: 'tall' }, cell(at.ip ?? 0, 'ip', filled && ipText())),
+], plain('cancel'), press(at, 'ok'))
+const issued = (at, marked) => {
+  const col = (key, ...body) => h('div', { class: marked && ['vendor', 'access', 'secret'].includes(key) ? 'on' : null }, h('span', { class: 'cl' }, SEEN[key]), body)
+  return h('div', { class: 'card' }, h('strong', {}, SEEN.keys),
+    h('div', { class: 'keys' }, col('vendor', 'A0001…'), col('access', '3f2b…'), col('secret', '9c81…'), col('until', SEEN[at.again ? 'ending' : 'left'], press(at, 'again'), plain('drop'))),
+    row(place('link_info'), press(at, 'edit')))
+}
+
 /** `id` names the texts of a step. One step lasts as long as the marketplace shows one page. */
 const STEPS = {
   naver: [
@@ -35,23 +56,29 @@ const STEPS = {
     { id: 'values', paste: true, pic: () => [card(value('app_id', '5aXq…k2Q', 'copy'), value('app_secret', '●●●●●●', 'show', 'copy'))] },
   ],
   coupang: [
-    { id: 'enter', open: true, pic: () => [h('div', { class: 'rowx end' }, hit(1, 'my_id')), card(row(place('info'), hit(2, 'info_more')), line(70), line(52))] },
-    { id: 'ask', pic: () => [row(hit(1, 'key_go')), card(row(hit(2, 'open_api'), plain('ok')), row(hit(3, 'agree')))] },
-    { id: 'shop', pic: () => [card(row(place('linker'), hit(1, 'own')), cell(2, 'company', shop()), cell(0, 'url', t('pic.my_url')), cell(0, 'ip'))] },
-    { id: 'computer', ip: 1, pic: () => [card(cell(0, 'company', shop()), cell(0, 'url', t('pic.my_url')), cell(1, 'ip', ipText()), row(hit(2, 'ok')))] },
-    { id: 'values', paste: true, pic: () => [card(value('vendor', 'A0001…', 'copy'), value('access', '3f2b…', 'copy'), value('secret', '9c81…', 'copy'))] },
+    { id: 'enter', open: true, pic: () => [wingMenu()] },
+    { id: 'ask', pic: () => [
+      card(h('strong', {}, SEEN.keys), line(70), row(hit(1, 'key_go'))),
+      popup('use', [choose('radio', { open_api: 2 }, 'open_api', true), h('span', { class: 'pickx' }, h('i', { class: 'radio' }), line(40))], plain('cancel'), hit(2, 'ok')),
+      popup('agree', [choose('check', { agree_1: 3 }, 'agree_1', true), choose('check', { agree_2: 3 }, 'agree_2', true)], plain('cancel'), hit(4, 'agree')),
+    ] },
+    { id: 'shop', give: { n: 3, text: SITES.coupang }, pic: () => [issue({ own: 1, company: 2, url: 3 })] },
+    { id: 'computer', ip: 1, pic: () => [issue({ ip: 1, ok: 2 }, true)] },
+    { id: 'values', paste: true, pic: () => [issued({}, true)] },
   ],
 }
 /** Only this computer's address has to be registered again. */
 const MOVED = {
   naver: { id: 'moved', open: true, ip: 2, pic: () => [row(h('span', { class: 'hit' }, h('b', {}, 1), shop())), card(cell(2, 'app_ip', ipText()), row(hit(3, 'save')))] },
-  coupang: { id: 'moved', open: true, ip: 2, pic: () => [card(row(place('link_info'), hit(1, 'edit')), cell(2, 'ip', ipText(), h('span', { class: 'ends' }, h('em', {}, SEEN.add))), row(hit(3, 'save')))] },
+  coupang: { id: 'moved', open: true, ip: 2, pic: () => [issued({ edit: 1 }), h('div', { class: 'pop' }, h('div', { class: 'tall' }, cell(2, 'ip', h('span', {}, '198.51.100.7, ', h('strong', {}, ipText())))), h('div', { class: 'rowx end' }, h('span', { class: 'hit' }, h('b', {}, 3), h('span', { class: 'ln blank' }))))] },
 }
 const RENEW = {
   naver: { id: 'renew', open: true, pic: () => [row(h('span', { class: 'hit' }, h('b', {}, 1), shop())), card(cell(2, 'app_id', '5aXq…k2Q'), cell(-1, 'app_secret', '●●●●●●'))] },
-  coupang: { id: 'renew', open: true, pic: () => [h('div', { class: 'rowx end' }, hit(1, 'my_id')), card(row(place('info'), hit(2, 'info_more')), line(70), line(52))] },
+  coupang: { id: 'renew', open: true, pic: () => [wingMenu(), issued({ again: 3 })] },
 }
 const stepsOf = (f) => f.kind === 'move' ? [MOVED[f.market]] : f.kind === 'renew' ? [RENEW[f.market], STEPS[f.market].at(-1)] : STEPS[f.market]
+/** Once Coupang has given the values, an address is put right where the connection is edited, not where it was first asked for. */
+const stepOf = (f) => f.kind === 'new' && f.market === 'coupang' && f.trouble?.code === 'ip' ? MOVED.coupang : stepsOf(f)[f.n]
 const isLast = (f) => f.n === stepsOf(f).length - 1
 
 // ---------- where the seller is ----------
@@ -92,10 +119,11 @@ function ipBox() {
   if (UI.ip.state === 'wait') return [spin(), h('span', { class: 'sub' }, t('connect.ip_wait'))]
   return [h('span', { class: 'sub' }, t('connect.ip_none')), btn(t('common.retry'), loadIp)]
 }
+const giveLine = (text) => { const b = btn(t('guide.copy'), () => copyText(text, () => b.replaceChildren(svg('check'), t('common.copied'))), '', { icon: 'copy', 'data-k': 'copy-text', 'aria-label': `${t('guide.copy')} ${text}` }); return h('span', { class: 'ip' }, h('code', {}, text), b) }
 const ipLine = () => h('span', { class: 'ip', id: 'ip', role: 'status' }, ipBox())
 function drawIp() {
   byId('ip')?.replaceChildren(...ipBox())
-  if (UI.form) byId('pic')?.replaceChildren(...stepsOf(UI.form)[UI.form.n].pic())
+  if (UI.form) byId('pic')?.replaceChildren(...stepOf(UI.form).pic())
 }
 
 // ---------- the values ----------
@@ -219,7 +247,7 @@ function troubleBox(f) {
 
 // ---------- the screens ----------
 function guideScreen() {
-  const f = UI.form, list = stepsOf(f), s = list[f.n], key = `guide.${f.market}.${s.id}`, has = (k) => typeof raw(`${key}.${k}`) === 'string', last = isLast(f), market = t('market.' + f.market)
+  const f = UI.form, list = stepsOf(f), s = stepOf(f), key = `guide.${f.market}.${s.id}`, has = (k) => typeof raw(`${key}.${k}`) === 'string', last = isLast(f), market = t('market.' + f.market)
   const todo = [1, 2, 3, 4].filter((n) => has('do_' + n))
   const opens = s.open && h('button', { class: 'btn lg' + (f.went ? '' : ' primary'), type: 'button', 'data-k': 'open', onclick: () => { f.went = true; openUrl(MARKETS[f.market].site); draw() } }, svg('external-link'), t(`connect.open_${f.market}`))
   const word = f.busy ? 'connect.going' : !last ? 'guide.next' : f.kind === 'move' ? 'guide.moved' : f.trouble ? 'connect.again' : 'connect.go'
@@ -227,8 +255,8 @@ function guideScreen() {
     h('form', { class: 'steps', novalidate: true, onsubmit: (e) => { e.preventDefault(); last ? submit(f) : toStep(f, f.n + 1) } },
       h('div', { class: 'top' }, icoBtn('chevron-left', t('common.back'), () => stepBack(f)), h('span', { class: 'what-for' }, f.fix ? t('connect.fix', { name: f.fix.name }) : t('connect.title', { market })), list.length > 1 && h('span', { class: 'sub push' }, t('guide.of', { n: f.n + 1, total: list.length }))),
       list.length > 1 && h('div', { class: 'pips', 'aria-hidden': 'true' }, list.map((_, i) => h('i', { class: i <= f.n ? 'on' : null }))),
-      h('div', { class: 'now' }, h('h2', { tabindex: '-1' }, t(key + '.title')), has('lead') && h('p', { class: 'tell' }, t(key + '.lead')), f.trouble && troubleBox(f), opens,
-        todo.length > 0 && h('ol', { class: 'todo' }, todo.map((n) => h('li', {}, h('b', {}, n), h('div', {}, h('span', {}, t(`${key}.do_${n}`)), s.ip === n && ipLine())))),
+      h('div', { class: 'now' }, h('h2', { tabindex: '-1' }, t(`guide.${f.market}.${list[f.n].id}.title`)), s === list[f.n] && has('lead') && h('p', { class: 'tell' }, t(key + '.lead')), f.trouble && troubleBox(f), opens,
+        todo.length > 0 && h('ol', { class: 'todo' }, todo.map((n) => h('li', {}, h('b', {}, n), h('div', {}, h('span', {}, t(`${key}.do_${n}`)), s.ip === n && ipLine(), s.give?.n === n && giveLine(s.give.text))))),
         s.paste && pasteStep(f),
         h('button', { class: 'btn lg next' + (s.open && !f.went ? '' : ' primary'), type: 'submit', id: 'next', disabled: f.busy, 'aria-busy': f.busy ? 'true' : null }, f.busy && spin(), t(word)),
         s.skip && btn(t(key + '.skip'), () => toStep(f, f.n + 1), 'ghost'),
@@ -236,7 +264,7 @@ function guideScreen() {
         s.paste && h('p', { class: 'lock' }, svg('key-round', 14), t('connect.safe'))),
       h('div', { class: 'under' }, has('help') && h('details', { class: 'fold' }, h('summary', {}, svg('chevron-right', 14), t('guide.differs')), h('div', {}, h('strong', {}, t(key + '.help')), h('p', {}, t(key + '.help_body')))),
         !last && f.kind !== 'move' && btn(t('guide.have'), () => { f.old = true; toStep(f, list.length - 1) }, 'ghost'))),
-    h('div', { class: 'web', role: 'img', 'aria-label': t('guide.picture', { market }) }, h('div', { class: 'bar' }, h('i'), h('i'), h('i'), h('span', {}, SITES[f.market]), h('strong', {}, t('guide.follow'))), h('div', { class: 'pg', id: 'pic' }, s.pic())))
+    h('div', { class: 'look' }, h('div', { class: 'web', role: 'img', 'aria-label': t('guide.picture', { market }) }, h('div', { class: 'bar' }, h('i'), h('i'), h('i'), h('span', {}, SITES[f.market]), h('strong', {}, t('guide.follow'))), h('div', { class: 'pg', id: 'pic' }, s.pic())), MARKETS[f.market].real && btn(t('guide.real', { market }), () => openUrl(MARKETS[f.market].real), '', { icon: 'external-link', 'data-k': 'real' })))
 }
 
 const demo = () => h('figure', { class: 'demo' }, h('figcaption', {}, t(featureOn('sell') ? 'pick.demo' : 'pick.demo_add', { feature: t('feature.sell.name') }), h('span', { class: 'tag' }, t('pick.eg'))),

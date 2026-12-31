@@ -1,7 +1,8 @@
 // The free tab: connected stores. connect.js has the screens that lead to one.
+/** `real`: the marketplace's own guide, with pictures of its pages. */
 const MARKETS = {
   naver: { letter: 'N', site: 'https://apicenter.commerce.naver.com/', fields: [['id'], ['secret', true]], account: 'id' },
-  coupang: { letter: 'C', site: 'https://wing.coupang.com/', fields: [['vendor'], ['access'], ['secret', true]], account: 'vendor' },
+  coupang: { letter: 'C', site: 'https://wing.coupang.com/', real: 'https://developers.coupang.com/ko/getting-started/issue-open-api-keynew?market=KR', fields: [['vendor'], ['access'], ['secret', true]], account: 'vendor' },
 }
 /** The keys themselves are fine: only this computer's address has to be registered again. */
 const KEEPS_KEYS = ['ip']

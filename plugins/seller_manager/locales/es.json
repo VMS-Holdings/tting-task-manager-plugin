@@ -103,12 +103,18 @@
     "issued_note": "Los datos de Coupang sirven 180 días. Te avisamos antes de que caduquen."
   },
   "why": {
-    "wait": { "title": "Coupang está preparando los datos nuevos y aún no se pueden leer los pedidos" },
-    "new": { "title": "Los datos nuevos aún no funcionan", "body": "Coupang tarda más o menos un día en activarlos. Ponlos otra vez mañana. Hasta entonces sigue la conexión actual." },
+    "wait": {
+      "title": "Coupang está preparando los datos nuevos y aún no se pueden leer los pedidos"
+    },
+    "new": {
+      "title": "Los datos nuevos aún no funcionan",
+      "body": "Los datos renovados pueden tardar hasta 30 minutos, y los primeros más de un día. Ponlos otra vez después. Hasta entonces sigue la conexión actual."
+    },
     "words": "Respuesta de {market}: {words}",
     "ip": {
       "title": "{market} aún no conoce este ordenador",
-      "body": "Mira si la dirección de abajo está puesta y guardada. Si acabas de guardarla, prueba dentro de un rato."
+      "body": "Mira si la dirección de abajo está puesta y guardada. Si acabas de guardarla, prueba dentro de un rato.",
+      "body_coupang": "Mira si la dirección de abajo está puesta y guardada. Si acabas de guardarla, Coupang puede tardar hasta 30 minutos en aceptarla."
     },
     "key": {
       "title": "Los datos de {market} no coinciden",
@@ -116,7 +122,8 @@
     },
     "secret": {
       "title": "El secreto no coincide",
-      "body": "Cópialo de nuevo de principio a fin."
+      "body": "Cópialo de nuevo de principio a fin.",
+      "body_coupang": "Cópialo otra vez de principio a fin. Si lo acabas de renovar, pégalo de nuevo dentro de 30 minutos."
     },
     "vendor": {
       "title": "El código de vendedor no coincide con los otros datos",
@@ -822,6 +829,7 @@
     "resume": "Continuar desde el paso {n} de {total}",
     "picture": "Dibujo de la página de {market}",
     "follow": "Sigue este dibujo",
+    "real": "Ver las pantallas reales en la guía de {market}",
     "differs": "Mi pantalla es distinta",
     "have": "Ya tengo los datos",
     "naver": {
@@ -882,22 +890,24 @@
       "enter": {
         "title": "Entra en Coupang WING",
         "do_1": "Pulsa tu usuario, arriba a la derecha",
-        "do_2": "En «판매자정보» (datos del vendedor), ve a «추가판매정보» (más datos)",
-        "help": "No veo el menú",
-        "help_body": "Cambia un poco según la cuenta. Pulsa «판매자정보» o «추가판매정보», el que veas."
+        "do_2": "Pulsa «추가판매정보» (más datos)",
+        "help": "No veo «추가판매정보»",
+        "help_body": "También vale «판매자정보» (datos del vendedor). Pulsa el que veas."
       },
       "ask": {
         "title": "Pide los datos",
-        "do_1": "Pulsa «API Key 발급 받기» (obtener clave)",
+        "do_1": "Hacia abajo, pulsa «API Key 발급 받기» (obtener clave)",
         "do_2": "Elige «OPEN API» y pulsa «확인» (aceptar)",
-        "do_3": "Pulsa «약관 동의 및 Key 발급받기» (aceptar y obtener)",
+        "do_3": "Marca todas las condiciones",
+        "do_4": "Pulsa «약관 동의 및 Key 발급받기» (aceptar y obtener)",
         "help": "No veo el botón",
-        "help_body": "Coupang tiene que verificarte antes como vendedor. Entrega en WING el registro de empresa, el aviso de venta a distancia y una copia de la libreta bancaria."
+        "help_body": "Mira en «추가판매정보» y en «판매자정보». Si no está en ninguno, Coupang tiene que verificarte antes como vendedor. Entrega en WING el registro de empresa, el aviso de venta a distancia y una copia de la libreta bancaria."
       },
       "shop": {
         "title": "Escribe tu tienda",
         "do_1": "Elige «자체개발(직접입력)» (lo escribo yo)",
-        "do_2": "Escribe el nombre y la dirección web de tu tienda",
+        "do_2": "En «업체명» (empresa), escribe el nombre de tu tienda",
+        "do_3": "En «URL», escribe tu web. Si no tienes, pon esta",
         "help": "Hay otra empresa elegida",
         "help_body": "Puede que uses su programa. Pregúntales antes de cambiarla."
       },
@@ -905,31 +915,31 @@
         "title": "Indica este ordenador a Coupang",
         "do_1": "Pon esta dirección en «IP 주소» (dirección IP)",
         "do_2": "Pulsa «확인» (aceptar)",
-        "help": "Pide revisar el dato",
-        "help_body": "Pon una sola dirección, sin comas ni espacios."
+        "help": "Necesito poner otras direcciones",
+        "help_body": "Sepáralas con comas. Caben hasta 10."
       },
       "values": {
         "title": "Trae los datos aquí",
-        "lead": "Copia los tres y pégalos.",
+        "lead": "Pega los tres. Selecciona el texto con el ratón y cópialo.",
         "help": "¿Sirve mi usuario?",
         "help_body": "No. «업체코드» (código de vendedor) es otro dato que empieza por A."
       },
       "moved": {
         "title": "La dirección de este ordenador cambió",
         "lead": "Puede cambiar cuando cambia tu internet. Da la nueva a Coupang y volverás a estar conectado.",
-        "do_1": "En «추가판매정보» (más datos), pulsa «수정» (editar)",
-        "do_2": "Añade esta dirección a «IP 주소» (dirección IP)",
-        "do_3": "Guarda",
+        "do_1": "En «추가판매정보» (más datos) o «판매자정보» (datos del vendedor), pulsa «수정» (editar) en «연동 정보» (conexión)",
+        "do_2": "Al final de «IP 주소» (dirección IP), escribe una coma y añade esta dirección",
+        "do_3": "Pulsa «확인» (aceptar) o «저장» (guardar)",
         "help": "No cabe otra dirección",
-        "help_body": "Borra la que usaba antes este ordenador y pon la nueva."
+        "help_body": "Caben hasta 10. Borra la que usaba antes este ordenador y pon la nueva."
       },
       "renew": {
         "title": "Trae los datos de Coupang",
-        "lead": "Si caducaron, pide allí otros nuevos.",
         "do_1": "Pulsa tu usuario, arriba a la derecha",
-        "do_2": "En «판매자정보» (datos del vendedor), ve a «추가판매정보» (más datos)",
-        "help": "No veo el menú",
-        "help_body": "Cambia un poco según la cuenta. Pulsa «판매자정보» o «추가판매정보», el que veas."
+        "do_2": "Pulsa «추가판매정보» (más datos) o «판매자정보» (datos del vendedor)",
+        "do_3": "Si caducaron o están por caducar, pulsa «재발급» (renovar)",
+        "help": "No puedo pulsar «재발급»",
+        "help_body": "Funciona desde 14 días antes del final. Si aún queda tiempo, trae los datos que se ven ahora. Al renovar cambia la Secret Key, así que pon la nueva en los otros programas que la usen."
       }
     }
   },
@@ -964,7 +974,7 @@
   },
   "wait": {
     "title": "Coupang lo está preparando",
-    "body": "Los datos nuevos tardan un día en funcionar. Deja la app abierta y te avisará cuando se conecte.",
+    "body": "Los primeros datos pueden tardar más de un día, y los renovados hasta 30 minutos. Deja la app abierta y te avisará cuando se conecte.",
     "now": "Comprobar ahora",
     "still": "Aún no está listo",
     "retype": "Escribir los datos otra vez"

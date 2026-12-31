@@ -166,7 +166,8 @@ input.t[aria-invalid="true"] { border-color: var(--danger); }
 .under .fold p { color: var(--ink2); }
 .under .fold[open] { flex: 1 1 100%; }
 /* A drawing of a page that is always light. */
-.web { align-self: start; margin: 22px; border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; background: #fff; color: #22262b; font-size: 14px; }
+.look { align-self: start; display: grid; justify-items: center; gap: 14px; margin: 22px; }
+.web { width: 100%; border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; background: #fff; color: #22262b; font-size: 14px; }
 .web .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; min-height: 32px; padding: 4px 12px; background: #e9ebee; font-size: 12px; color: #4b525a; }
 .web .bar i { width: 8px; height: 8px; border-radius: 50%; background: #b9bec5; }
 .web .bar span { margin-inline-start: 8px; }
@@ -186,7 +187,27 @@ input.t[aria-invalid="true"] { border-color: var(--danger); }
 .cellx .cv.on { border: 2px solid #1f5fd0; }
 .cellx .ends { display: inline-flex; gap: 6px; margin-inline-start: auto; }
 .cellx em { padding: 2px 8px; border: 1px solid #1f5fd0; border-radius: 5px; font-size: 12px; font-style: normal; font-weight: 600; color: #1f5fd0; }
-.cellx i { padding: 2px 8px; border-radius: 5px; background: #eaf0fb; font-size: 12px; font-style: normal; }
+.web .rowx.end { gap: 8px; }
+.pop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px; border: 1px solid #dde0e4; border-radius: 8px; box-shadow: 0 6px 20px rgb(20 30 45 / 14%); }
+.pickx { display: flex; align-items: center; gap: 8px; }
+.pickx i { width: 16px; height: 16px; border: 1.5px solid #9aa2ab; border-radius: 50%; flex: none; }
+.pickx i.on { border: 5px solid #1f5fd0; }
+.pickx i.check { border-radius: 4px; }
+.pickx i.check.on { border: 0; background: #1f5fd0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.7 2.7L12 5.4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"); }
+.tall .cv { min-height: 64px; align-items: flex-start; }
+.wing { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 190px); border: 1px solid #dde0e4; border-radius: 8px; overflow: hidden; }
+.wing .top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid #dde0e4; }
+.wing .left { display: grid; align-content: start; gap: 12px; padding: 14px 12px; background: #f4f5f7; font-size: 12px; color: #59616a; }
+.wing .mid { display: grid; align-content: start; gap: 14px; padding: 18px 14px; }
+.wing .under-id { display: grid; align-content: start; justify-items: start; gap: 9px; margin: 0 12px 14px 0; padding: 12px; border: 1px solid #dde0e4; border-top: 0; border-radius: 0 0 8px 8px; box-shadow: 0 6px 20px rgb(20 30 45 / 14%); color: #59616a; }
+.wing .hit { color: #22262b; }
+.keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); border: 1px solid #dde0e4; }
+.keys > div { display: grid; align-content: start; justify-items: start; gap: 8px; padding: 10px; border-inline-start: 1px solid #dde0e4; }
+.keys > div:first-child { border-inline-start: 0; }
+.keys .on { outline: 2px solid #1f5fd0; outline-offset: -2px; }
+.keys .cl { font-size: 12px; color: #59616a; }
+.ln.blank { width: 34px; }
+.cellx .cv i { padding: 2px 8px; border-radius: 5px; background: #eaf0fb; font-size: 12px; font-style: normal; }
 .fin { display: grid; justify-items: start; gap: 14px; max-width: 460px; margin: 64px auto 0; }
 .fin > .ico { color: var(--ansi-green); }
 .fin.wait > .ico { color: var(--ansi-blue); }
@@ -430,7 +451,7 @@ td.r.num { white-space: nowrap; }
   .rows .who { flex-basis: calc(100% - 68px); }
   .guide { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .steps { border-inline-end: 0; }
-  .web { margin: 12px 20px 24px; }
+  .look { margin: 12px 20px 24px; }
   .store { flex-wrap: wrap; }
   .store .who { flex-basis: calc(100% - 92px); }
   .store .state { order: 1; margin-inline-start: 48px; }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+- In tting-os, Household budget has an icon in the Dock, a window of its own and two widgets for the desktop. "This month" shows what is left of your budget and how much a day fits, or what you spent when you have no budget. "Budgets by category" shows the categories whose budget is used up first.
+- What the app's AI changes shows on the open screen at once, also while you correct an entry or the budgets. What you are typing stays.
+- The app's AI can now list your budgets next to last month's spending, and read, set and forget the category that is remembered for a memo. It also knows the look at the month you have on the screen, and says so when something it sends does not fit instead of leaving it out.
+- The app's AI now has separate tools for entries, budgets, offers from other plugins, remembered categories, the currency and sample data. If an assistant outside the app sets budgets or the currency, settles offers or loads the sample here, it finds that in the new tools.
+- Offers need Subscriptions 0.1.4, Quotes and Invoices 0.1.5 and Grocery list 0.1.2 or later. What you put in or cleared before does not come back.
+- Net worth and Savings goals need version 0.2.0 or later to read what your entries add up to.
+- Everything you saved stays as it is.
+
 ## 0.1.4
 
 - The app's AI can tell what your own income and spending add up to in a month or between two days, with the made-up sample left out.

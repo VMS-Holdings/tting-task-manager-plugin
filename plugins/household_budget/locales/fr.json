@@ -130,7 +130,7 @@
   "planned": {
     "title": "{n, plural, one {# abonnement pas encore noté} many {# abonnements pas encore notés} other {# abonnements pas encore notés}}",
     "left": "Il restera {amount} après paiement",
-    "over": "Budget dépassé de {amount} après paiement",
+    "over": "Dépassement {amount} après paiement",
     "unsure": "{n, plural, one {# paiement ({amount}) semble déjà noté et n’est pas compté. Vérifiez-le dans la liste} many {# paiements ({amount}) semblent déjà notés et ne sont pas comptés. Vérifiez-les dans la liste} other {# paiements ({amount}) semblent déjà notés et ne sont pas comptés. Vérifiez-les dans la liste}}",
     "written": "{n, plural, one {# paiement déjà noté n’est pas compté} many {# paiements déjà notés ne sont pas comptés} other {# paiements déjà notés ne sont pas comptés}}"
   },
@@ -304,5 +304,13 @@
     "currency": "Cette devise n’est pas disponible",
     "currency_fixed": "Impossible de changer la devise : il y a déjà des lignes ou des budgets",
     "offer_taken": "Cet élément est déjà noté"
+  },
+  "widget": {
+    "month": "Ce mois-ci",
+    "budgets": "Budgets par catégorie",
+    "left": "Reste du budget",
+    "over": "Budget dépassé de",
+    "empty": "Rien d’écrit. Appuyez pour noter une dépense.",
+    "no_budgets": "Fixez un budget par catégorie pour voir ce qu’il reste."
   }
 }

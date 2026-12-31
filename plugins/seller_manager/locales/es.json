@@ -278,7 +278,9 @@
     "host_web": "La foto de prueba se subió, pero no se abre en la dirección que escribiste. Revisa la dirección y la carpeta.",
     "host_fields": "Rellena los campos vacíos. Si cambiaste la dirección FTP o el usuario, escribe la contraseña de nuevo.",
     "host_address": "Revisa la dirección donde se abren las fotos. Escríbela así: https://img.example.com/goods.",
-    "host_cert": "No se pudo verificar el certificado de seguridad del alojamiento. Comprueba que la dirección FTP es la que te dio el alojamiento. Si sigue fallando, usa «Pegar direcciones»."
+    "host_cert": "No se pudo verificar el certificado de seguridad del alojamiento. Comprueba que la dirección FTP es la que te dio el alojamiento. Si sigue fallando, usa «Pegar direcciones».",
+    "need_extra": "Pon un nombre distinto a cada complemento.",
+    "extra_gone": "Un complemento que cambiaste aquí ya no está en la tienda: allí se renombró o se eliminó. Ponle aquí el mismo nombre o elimínalo."
   },
   "sell": {
     "one_box": "Una sola caja en Coupang: se eligen juntos",
@@ -752,7 +754,26 @@
     "every_body": "Puede que hayas detenido alguna a propósito en Coupang. Para activar solo algunas, usa WING.",
     "stop_later": "Venta detenida. Una opción en revisión puede salir a la venta cuando se apruebe.",
     "not_sure": "Se pidió a la tienda, pero aún no se ve el cambio. Vuelve a mirar en un momento.",
-    "start_rest": "Vender las opciones detenidas"
+    "start_rest": "Vender las opciones detenidas",
+    "brand": "Marca",
+    "tags_over": "No van a Coupang, que admite 20 letras por palabra y 100 en total: {words}",
+    "only_naver": "Solo en Naver",
+    "naver_only": "solo Naver",
+    "not_coupang": "En Coupang el producto se publica sin esto.",
+    "left_out": "No se incluye",
+    "texts": "Lo que escribe el comprador",
+    "texts_eg": "p. ej., nombre para grabar",
+    "extras": "Complementos",
+    "extra_group": "Grupo",
+    "extra_eg": "p. ej., papel de regalo",
+    "line_drop": "Quitar {name}",
+    "guide": "Imágenes de aviso comunes",
+    "guide_all": "para todos los productos",
+    "guide_note": "Van al final de la ficha. Los productos ya publicados las reciben la próxima vez que los envíes.",
+    "guide_off": "Este producto no las lleva: conserva la ficha que tenía en Naver.",
+    "guide_n": "Imagen de aviso {n}",
+    "guide_drop": "Quitar la imagen de aviso {n}",
+    "guide_max": "Puedes añadir hasta {n} imágenes de aviso."
   },
   "courier": {
     "cj": "CJ Logistics",

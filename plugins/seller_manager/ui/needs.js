@@ -86,6 +86,7 @@ function productNeeds(p, stores, save) {
     const fresh = stores.some((s) => s.market === market && !isThere(p, s))
     if (market === 'coupang' || fresh) for (const c of asks?.certs ?? []) if (c.must || c.known.some((k) => k.code)) out.push(certNeed(p, market, c, save))
     if (market !== 'coupang') {
+      if (!extrasOk(p.body)) out.push({ key: 'extras', title: t('reg.extras'), note: t('market.' + market), done: () => false, body: () => [h('p', { class: 'sub' }, t('error.need_extra')), btn(t('need.write'), () => p.saving().then(() => edit(p.id), tell))] })
       if (fresh && p.body.options.length && !p.body.options.some((o) => !o.extra && o.stock > 0)) out.push({ key: 'base', title: t('need.base_option'), note: t('market.' + market), done: () => false, body: () => [h('p', { class: 'sub' }, t('need.base_option_note')), btn(t('need.write'), () => p.saving().then(() => edit(p.id), tell))] })
       continue
     }

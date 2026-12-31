@@ -259,10 +259,11 @@ pub fn item_set(v: &View, c: &Connection, args: &Value) -> Rpc {
             None => return wrong("safety", "bad.safety"),
         },
     };
-    // The box in the table sends what it showed, as the panels do.
+    // The box in the table sends what it showed, as the panels do, or what was typed and saved in it just before.
     if let Some(was) = args["was_safety"].as_str() {
-        let now = v.items.get(&amount::key(&name)).and_then(|i| i.safety).map_or(String::new(), |n| amount::show_qty(n, &v.money.lang));
-        if now != was {
+        let now = v.items.get(&amount::key(&name)).and_then(|i| i.safety);
+        let was = if was.trim().is_empty() { Some(None) } else { typed_qty(was, &v.money.lang).map(Some) };
+        if was != Some(now) {
             return read_again();
         }
     }

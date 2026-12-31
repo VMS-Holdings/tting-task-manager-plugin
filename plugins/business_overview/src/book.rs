@@ -378,7 +378,7 @@ pub fn set_item(c: &Connection, name: &str, safety: Option<Option<i64>>, not_sto
 
 /// Whether the month has what a look is about.
 pub fn to_look_at(c: &Connection, m: &str) -> Out<bool> {
-    Ok(db::count(c, "SELECT EXISTS (SELECT 1 FROM lines WHERE month = ?1) + EXISTS (SELECT 1 FROM lists WHERE month = ?1)", [m])? > 0)
+    Ok(db::count(c, "SELECT EXISTS (SELECT 1 FROM lines WHERE month = ?1) + EXISTS (SELECT 1 FROM nones WHERE month = ?1) + EXISTS (SELECT 1 FROM lists WHERE month = ?1)", [m])? > 0)
 }
 
 /// `parts`: `amounts`, `receivables`, `stock`.

@@ -162,14 +162,14 @@ function openDelete(month, got) {
   let has = there()
   const said = { amounts: () => t('draft.items', { n: got.lines }), receivables: () => t('draft.customers', { n: got.receivables.n }), stock: () => t('draft.products', { n: got.stock.n }) }
   const now = async () => { got = await call('month.get', { month }); has = there(); return Object.values(has).some(Boolean) ? { ...has } : null }
+  const parts = (s) => Object.keys(has).filter((k) => has[k] && s[k])
   openPanel(t('edit.delete'), (s) => [
     h('p', {}, `${monthName(month)}. ${t('edit.delete_which')}`),
-    Object.keys(has).filter((k) => has[k]).map((k) => h('label', { class: 'check big' }, h('input', { type: 'checkbox', checked: s[k], 'data-key': `part-${k}`, onchange: (e) => { s[k] = e.target.checked; byId('delete').disabled = !Object.values(s).some(Boolean) } }),
+    Object.keys(has).filter((k) => has[k]).map((k) => h('label', { class: 'check big' }, h('input', { type: 'checkbox', checked: s[k], 'data-key': `part-${k}`, onchange: (e) => { s[k] = e.target.checked; byId('delete').disabled = !parts(s).length } }),
       h('span', {}, t(k === 'amounts' ? 'edit.amounts' : 'metric.' + k)), h('span', { class: 'hint' }, said[k](), k !== 'amounts' && got[k].sum != null && ` · ${money(got[k].sum)}`))),
   ], { state: { ...has }, now, place: `month-${month}`, foot: (s) => [gap(), btn(t('edit.delete_one'), once(async () => {
-    const parts = Object.keys(has).filter((k) => has[k] && s[k])
-    if (await confirmAsk(t('edit.delete_title', { month: monthName(month) }), t('edit.delete_body'), t('edit.delete_one'), true)) await deleting('month.delete', { month, parts }, 'edit.deleted')
-  }), 'danger', { id: 'delete' })] })
+    if (await confirmAsk(t('edit.delete_title', { month: monthName(month) }), t('edit.delete_body'), t('edit.delete_one'), true)) await deleting('month.delete', { month, parts: parts(s) }, 'edit.deleted')
+  }), 'danger', { id: 'delete', disabled: !parts(s).length })] })
   // Choosing what to delete is not something to lose.
   P.free = true
 }

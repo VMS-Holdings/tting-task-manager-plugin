@@ -31,17 +31,17 @@ screens.aging = (route, root) => {
       say(t('say.file', { name: names[0] }))
     })
   }
-  async function read() {
-    const mine = ++turn
-    try {
-      const got = await call('aging', args())
+  async function readSums() {
+    const mine = ++turn, got = await call('aging', args())
+    return () => {
       if (mine !== turn || !root.isConnected) return
       data = got
-      const focus = document.activeElement?.id
       drawBar()
       drawBox()
-      if (focus && bar.querySelector(`#${CSS.escape(focus)}`)) byId(focus).focus()
-    } catch (e) { if (mine === turn) box.replaceChildren(failed(e, read)) }
+    }
+  }
+  async function read() {
+    try { drawAround(await readSums()) } catch (e) { box.replaceChildren(failed(e, read)) }
   }
   const heading = (name) => h('div', { class: 'report-title' }, S.settings.me.company && h('small', {}, S.settings.me.company), h('h2', {}, name), h('small', {}, `${dayLong(asOf())}, ${data.currency}`))
   function drawBox() {
@@ -55,9 +55,9 @@ screens.aging = (route, root) => {
     const late = (c) => addUp(LATE.map((b) => c[b]))
     const row = (c) => {
       const open = wide.has(c.contact_id)
-      return [h('tr', {}, h('td', { class: 'who' }, h('button', { class: 'icon sm only7', type: 'button', 'aria-expanded': String(open), 'aria-label': t('aging.unfold', { name: c.contact }), onclick: () => { if (open) wide.delete(c.contact_id); else wide.add(c.contact_id); drawBox() } }, svg(open ? 'down' : 'right', 14)), link(h('span', { class: 'cut' }, c.contact), () => go({ at: 'contacts', id: c.contact_id }))),
+      return [h('tr', { 'data-id': `who-${c.contact_id}` }, h('td', { class: 'who' }, h('button', { class: 'icon sm only7', type: 'button', 'aria-expanded': String(open), 'aria-label': t('aging.unfold', { name: c.contact }), onclick: () => { if (open) wide.delete(c.contact_id); else wide.add(c.contact_id); drawBox() } }, svg(open ? 'down' : 'right', 14)), link(h('span', { class: 'cut' }, c.contact), () => go({ at: 'contacts', id: c.contact_id }))),
         buckets.map((b) => cell(c[b], { bucket: b, contact_id: c.contact_id }, 'not7')), h('td', { class: 'r only7' }, num(late(c), cur)), cell(c.total, { contact_id: c.contact_id }, 'strong')),
-      open && buckets.filter((b) => !zero(c[b])).map((b) => h('tr', { class: 'only7 inner' }, h('td', { colspan: 2 }, spanDays(b, AGING.span)), cell(c[b], { bucket: b, contact_id: c.contact_id })))]
+      open && buckets.filter((b) => !zero(c[b])).map((b) => h('tr', { class: 'only7 inner', 'data-id': `who-${c.contact_id}-${b}` }, h('td', { colspan: 2 }, spanDays(b, AGING.span)), cell(c[b], { bucket: b, contact_id: c.contact_id })))]
     }
     return h('section', { class: 'report' }, heading(t('aging.title_contacts')), h('table', { class: 'grid aging num' },
       h('thead', {}, h('tr', {}, h('th', {}, t('col.contact')), buckets.map((b) => h('th', { class: 'r not7' }, spanDays(b, AGING.span))), h('th', { class: 'r only7' }, t('bucket.late')), h('th', { class: 'r' }, t('sums.total')))),
@@ -73,7 +73,7 @@ screens.aging = (route, root) => {
     }).filter((g) => g.rows.length)
     const chip = (text, rest) => h('span', { class: 'chip' }, h('span', { class: 'cut' }, text), icoBtn('x', t('aging.unpick', { name: text }), () => show(rest)))
     const who = contact_id && (S.contacts.find((c) => c.id === contact_id) ?? null)
-    const line = (r) => h('tr', { 'data-doc': r.id, onclick: () => go({ at: 'list', kind: 'invoice', id: r.id }) },
+    const line = (r) => h('tr', { 'data-doc': r.id, 'data-id': `doc-${r.id}`, onclick: () => go({ at: 'list', kind: 'invoice', id: r.id }) },
       h('td', { class: 'day hide7' }, dayShort(r.date)), h('td', { class: 'no' }, h('button', { class: 'link', type: 'button' }, h('span', { class: 'cut' }, r.number))), h('td', { class: 'hide7' }, stateTag(r)), h('td', { class: 'who' }, h('span', { class: 'cut' }, r.contact)),
       h('td', { class: 'r' }, r.age > 0 ? t('aging.days', { n: r.age }) : '-'), h('td', { class: 'r hide7' }, num(r.total, cur)), h('td', { class: 'r strong' }, num(r.balance, cur)),
       h('td', { class: 'act' }, h('button', { class: 'btn sm', type: 'button', onclick: (e) => { e.stopPropagation(); go({ at: 'mail', use: 'remind', doc_id: r.id }) } }, t('aging.remind'))))
@@ -87,7 +87,7 @@ screens.aging = (route, root) => {
         : h('div', { class: 'empty' }, h('p', {}, t('form.no_match')), h('div', {}, btn(t('act.all'), () => show({})))))
   }
 
-  root.refresh = read
+  root.refresh = readSums
   root.move = (r) => {
     if (r.at !== 'aging') return false
     route = r

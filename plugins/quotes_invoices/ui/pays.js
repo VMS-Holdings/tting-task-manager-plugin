@@ -46,7 +46,7 @@ function paymentFields(p, room, { enter }) {
     text('ref', t('pay.ref'), h('input', { id: 'pay-ref', type: 'text', maxlength: 60, value: now.ref, oninput: (e) => { now.ref = e.target.value } })))
   show()
   dated()
-  return { el, inputs, dirty: () => ['amount', 'fee', 'date', 'method', 'note', 'ref'].some((k) => now[k] !== p[k]),
+  return { el, inputs, room(n) { room = n; show() }, dirty: () => ['amount', 'fee', 'date', 'method', 'note', 'ref'].some((k) => now[k] !== p[k]),
     wrong(problems) {
       wrong.replaceChildren(problemBox(problems))
       if (problems.some((x) => x.key === 'bad.over_balance')) left.textContent = ''
@@ -100,18 +100,17 @@ async function askDraft() {
   return !!yes
 }
 
-/** Recording a payment in the place of the document, beside the list. */
+/** Recording a payment in the place of the document, beside the list. Gives `update`, for when the invoice has changed meanwhile. */
 async function payPane(det, doc, back) {
   det.replaceChildren(grayLines(6))
   let got
   try { got = await call('payment.new', { doc_id: doc.id }) } catch (e) { return det.replaceChildren(failed(e, () => payPane(det, doc, back))) }
-  const { payment, balance, room, draft } = got
-  let saving = false
+  let saving = false, fields, ok, facts
   const save = async () => {
     const read = fields.read()
     if (!read || saving) return
     saving = ok.disabled = true
-    const saved = await savePayment(fields, read, draft)
+    const saved = await savePayment(fields, read, got.draft)
     saving = ok.disabled = false
     if (!saved) return
     leaveGuard = null
@@ -119,17 +118,29 @@ async function payPane(det, doc, back) {
     await changed()
     if (saved === true) say(t(read.date > S.today ? 'pay.saved_later' : 'pay.saved', { n: money(read.amount, read.currency) }))
   }
-  const fields = paymentFields(payment, cents(room), { enter: save })
-  const ok = btn(t('new.payment'), save, 'pri', { id: 'pay-save' })
-  leaveGuard = async () => !fields.dirty() || confirmAsk(t('ask.leave'), t('ask.leave_body'), t('act.leave'), true)
-  det.replaceChildren(h('div', { class: 'form' },
-    h('div', { class: 'hd' }, icoBtn('left', t('nav.back'), back, { class: 'icon only-narrow' }), h('h1', {}, t('pay.title', { number: doc.number })), h('span', { class: 'gap' }), icoBtn('x', t('act.close'), back, { id: 'close' })),
-    h('div', { class: 'sheet' },
-      h('div', { class: 'facts num' }, [[t('col.contact'), payment.contact], [t('pay.no'), comma(payment.no)], [t('col.balance'), money(balance, payment.currency)], room !== balance && [t('pay.room'), money(room, payment.currency)]].filter(Boolean).map(([a, b]) => h('div', {}, h('small', {}, a), h('b', {}, b)))),
-      h('div', { class: 'zone' }, fields.el)),
-    h('div', { class: 'foot' }, ok, btn(t('act.cancel'), back, '', { id: 'pay-cancel' }))))
+  const lines = ({ payment, balance, room }) => [[t('col.contact'), payment.contact], [t('pay.no'), comma(payment.no)], [t('col.balance'), money(balance, payment.currency)], room !== balance && [t('pay.room'), money(room, payment.currency)]].filter(Boolean).map(([a, b]) => h('div', {}, h('small', {}, a), h('b', {}, b)))
+  const paint = () => {
+    fields = paymentFields(got.payment, cents(got.room), { enter: save })
+    ok = btn(t('new.payment'), save, 'pri', { id: 'pay-save' })
+    leaveGuard = async () => !fields.dirty() || confirmAsk(t('ask.leave'), t('ask.leave_body'), t('act.leave'), true)
+    det.replaceChildren(h('div', { class: 'form' },
+      h('div', { class: 'hd' }, icoBtn('left', t('nav.back'), back, { class: 'icon only-narrow' }), h('h1', {}, t('pay.title', { number: doc.number })), h('span', { class: 'gap' }), icoBtn('x', t('act.close'), back, { id: 'close' })),
+      h('div', { class: 'sheet' }, facts = h('div', { class: 'facts num' }, lines(got)), h('div', { class: 'zone' }, fields.el)),
+      h('div', { class: 'foot' }, ok, btn(t('act.cancel'), back, '', { id: 'pay-cancel' }))))
+  }
+  paint()
   fields.inputs.amount.focus()
   fields.inputs.amount.select()
+  return {
+    /** What is written stays, and is held against what is still open now. */
+    update(now) {
+      if (saving) return
+      got = now
+      if (!fields.dirty()) { TYPED.field = null; return paint() }
+      fields.room(cents(now.room))
+      facts.replaceChildren(...lines(now))
+    },
+  }
 }
 /** Changing one payment, in a window. */
 async function editPayment(p) {
@@ -159,7 +170,7 @@ function paymentFold(d) {
   const sum = came.reduce((n, p) => n + cents(p.amount), 0)
   const box = h('div', { class: 'foldline num' }, h('button', { type: 'button', id: 'payments', 'aria-expanded': String(open), onclick: () => { openFolds[open ? 'delete' : 'add'](d.id); box.replaceWith(paymentFold(d)); byId('payments')?.focus() } },
     svg('pay', 15), h('span', { class: 't' }, came.length ? t('pay.line', { n: came.length, amount: fromCents(sum, d.currency) }) : t('pay.line_later')), came.length < d.payments.length && came.length > 0 && h('span', { class: 'tag plain' }, t('pay.later_n', { n: d.payments.length - came.length })), h('span', { class: 'gap' }), svg(open ? 'up' : 'down', 14)),
-  open && d.payments.map((p) => h('div', {}, h('span', {}, dayShort(p.date)), h('span', { class: 't dim' }, methodName(p.method), p.ref && ` ${p.ref}`), p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled')), h('span', { class: 'sum' }, money(p.amount, p.currency)),
+  open && d.payments.map((p) => h('div', { 'data-id': `pay-${p.id}` }, h('span', {}, dayShort(p.date)), h('span', { class: 't dim' }, methodName(p.method), p.ref && ` ${p.ref}`), p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled')), h('span', { class: 'sum' }, money(p.amount, p.currency)),
     icoBtn('pen', t('do.edit'), () => editPayment(p), { class: 'icon sm' }), icoBtn('trash', t('do.delete'), async () => { if (await deletePayment(p)) await changed() }, { class: 'icon sm' }))))
   return box
 }
@@ -173,7 +184,7 @@ function pickInvoice(then = (r) => go({ at: 'list', kind: 'invoice', id: r.id, p
       const got = await call('docs.list', { kind: 'invoice', filter: 'unpaid', q, sort: 'due', dir: 'asc', offset: 0, currency })
       if (mine !== turn) return
       const rows = got.rows.filter((r) => cents(r.balance) > 0)
-      list.replaceChildren(...(rows.length ? rows.map((r) => h('button', { class: 'pick num', type: 'button', 'data-pick': r.id, onclick: () => { shut(); then(r) } }, h('b', { class: 'cut' }, r.contact), h('b', {}, money(r.balance, r.currency)), h('small', { class: 'pair' }, h('span', { class: 'cut' }, r.number), h('span', {}, t('pay.due', { date: dayShort(r.due) }))), stateTag(r)))
+      list.replaceChildren(...(rows.length ? rows.map((r) => h('button', { class: 'pick num', type: 'button', 'data-pick': r.id, 'data-id': r.id, onclick: () => { shut(); then(r) } }, h('b', { class: 'cut' }, r.contact), h('b', {}, money(r.balance, r.currency)), h('small', { class: 'pair' }, h('span', { class: 'cut' }, r.number), h('span', {}, t('pay.due', { date: dayShort(r.due) }))), stateTag(r)))
         : [h('p', { class: 'dim', style: 'padding:18px 10px' }, t(q ? 'list.none' : 'pay.nothing_due'))]))
     } catch (e) { list.replaceChildren(failed(e, () => read(q))) }
   }
@@ -190,7 +201,7 @@ screens.payments = async (first, root) => {
   root.append(body)
   const query = () => ({ q: route.q ?? '', ...PAYSORT, doc_id: route.doc_id, contact_id: route.contact_id })
   const filtered = () => route.q || route.doc_id || route.contact_id
-  const line = (p) => h('tr', { class: 'press', 'data-pay': p.id, onclick: () => editPayment(p) }, h('td', { class: 'day' }, link(dayShort(p.date), () => {}), ' ', p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled')), p.sample && sampleTag(p)), h('td', { class: 'hide7' }, comma(p.no)), h('td', { class: 'wide', title: p.contact }, h('span', { class: 'cut' }, p.contact)),
+  const line = (p) => h('tr', { class: 'press', 'data-pay': p.id, 'data-id': p.id, onclick: () => editPayment(p) }, h('td', { class: 'day' }, link(dayShort(p.date), () => {}), ' ', p.scheduled && h('span', { class: 'tag plain' }, t('state.scheduled')), p.sample && sampleTag(p)), h('td', { class: 'hide7' }, comma(p.no)), h('td', { class: 'wide', title: p.contact }, h('span', { class: 'cut' }, p.contact)),
     h('td', {}, link(p.number, (e) => { e.stopPropagation(); go({ at: 'list', kind: 'invoice', id: p.doc_id }) })), h('td', { class: 'hide7' }, methodName(p.method)), h('td', { class: 'hide10' }, h('span', { class: 'cut' }, p.ref)), h('td', { class: 'r' }, h('b', {}, cell(p.amount, p.currency))))
   const tbody = h('tbody')
   async function more() {
@@ -216,20 +227,22 @@ screens.payments = async (first, root) => {
           : h('div', { class: 'empty' }, h('p', {}, t('pay.empty')), h('div', {}, btn([svg('plus', 14), t('new.payment')], () => NEW.payment()), btn([svg('bank', 14), t('bank.title')], () => go({ at: 'bank' }))))))
     body.scrollTop = kept
   }
-  async function load(again = false) {
-    const mine = ++turn
-    if (!again) { rows = null; draw(grayLines(7)) }
-    try {
-      const pages = again && rows ? Math.max(1, Math.ceil(rows.length / PAGE)) : 1
-      const got = await Promise.all(Array.from({ length: pages }, (_, i) => call('payments.list', { ...query(), offset: i * PAGE })))
+  async function readRows() {
+    const mine = ++turn, pages = rows ? Math.max(1, Math.ceil(rows.length / PAGE)) : 1
+    const got = await Promise.all(Array.from({ length: pages }, (_, i) => call('payments.list', { ...query(), offset: i * PAGE })))
+    return () => {
       if (mine !== turn) return
       rows = got.flatMap((g) => g.rows)
       total = got[0].total
       draw()
-    } catch (e) { if (mine === turn) rows ? sayError(e) : draw(failed(e, () => load())) }
+    }
+  }
+  async function load(again = false) {
+    if (!again) { rows = null; draw(grayLines(7)) }
+    try { (await readRows())() } catch (e) { rows ? sayError(e) : draw(failed(e, () => load())) }
   }
   root.move = (next) => { if (next.at !== 'payments') return false; route = next; load(); return true }
-  root.refresh = () => load(true)
+  root.refresh = readRows
   await load()
 }
 
@@ -293,7 +306,7 @@ function bankTable() {
       row.replaceWith(row = line(r))
       count()
     }, r.currency)
-    let row = h('tr', {}, h('td', { class: 'tick' }, box), h('td', { class: 'day' }, dayShort(r.date), r.doubt && h('i', { class: 'doubt', title: t('bank.doubt'), role: 'img', 'aria-label': t('bank.doubt') })), h('td', {}, h('span', { class: 'cut', title: r.payer }, r.payer)),
+    let row = h('tr', { 'data-id': rows.indexOf(r) }, h('td', { class: 'tick' }, box), h('td', { class: 'day' }, dayShort(r.date), r.doubt && h('i', { class: 'doubt', title: t('bank.doubt'), role: 'img', 'aria-label': t('bank.doubt') })), h('td', {}, h('span', { class: 'cut', title: r.payer }, r.payer)),
       h('td', { class: 'r' }, h('b', {}, cell(r.amount, r.currency)), r.apply !== r.amount && r.doc_id && h('div', { class: 'dim small' }, t('bank.apply', { n: money(r.apply, r.currency) }))),
       h('td', {}, r.doc_id ? link(r.number, pick, { title: t('bank.change') }) : btn(t('bank.pick'), pick, 'sm')),
       h('td', { class: 'wide' }, r.left ? h('span', { class: 'bad-text' }, r.left) : h('span', { class: 'dim' }, r.why ? say_(r.why.key, { currency: r.currency, ...r.why.vars }) : r.why_text), cents(r.rest) > 0 && h('div', { class: 'small', style: 'color:var(--amber)' }, t('bank.rest', { n: money(r.rest, r.currency) }))))

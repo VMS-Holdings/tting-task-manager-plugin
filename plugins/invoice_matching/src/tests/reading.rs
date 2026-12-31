@@ -1,4 +1,4 @@
-use super::{call, fails, get, invoice, lines, notes, open, order};
+use super::{call, codes, fails, get, invoice, lines, notes, open, order};
 use crate::reader;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -458,4 +458,37 @@ fn an_answer_of_quotes_is_no_answer() {
             assert_eq!((v["reading"].as_str(), v["error"].as_str(), v["set"]["account"].as_str()), (Some("failed"), Some("error.read"), Some("")), "{text}");
         }
     }
+}
+
+#[test]
+fn another_number_is_not_the_number_of_the_invoice() {
+    let paper = |label: &str, day: &str| format!("Acme Stores\nINVOICE\n{label}\nInvoice date: 2026-09-{day}\nRope  1  PC  {day}.00  {day}.00\nTotal: USD {day}.00\n");
+    let app = open();
+    app.host.stand_in(|_, p| {
+        let total = if p["input"].as_str().unwrap().contains("2026-09-10") { "10.00" } else { "11.00" };
+        Ok(json!({ "value": { "number": "", "supplier": "Acme Stores", "currency": "USD", "total": total, "count": 1, "lines": [] } }))
+    });
+    for label in ["VAT No: 998877", "Tel No: 555 1234", "Company Reg. No: 201912345K", "Bill to VAT No: 998877", "Customer No. : 12"] {
+        for ai in [true, false] {
+            let v = ["10", "11"].map(|day| paste(&app, &paper(label, day), ai));
+            for v in &v {
+                assert_eq!((fields(v, ["number"])[0].as_str(), codes(v).contains(&"missing".to_string()), codes(v).contains(&"same_number".to_string())), ("", true, false), "{label} {ai}");
+            }
+        }
+    }
+    for (label, number) in [("Invoice No: A-7", "A-7"), ("Tax Invoice No: A-7", "A-7"), ("VAT No: 998877\nInvoice No: A-7", "A-7"), ("Bill No: A-7", "A-7"), ("Invoice Ref. No: A-7", "A-7"), ("VAT No: 998877  Invoice No: A-7", "A-7")] {
+        for ai in [true, false] {
+            assert_eq!(fields(&paste(&open_with_nothing(), &paper(label, "10"), ai), ["number"]), [number], "{label} {ai}");
+        }
+    }
+    // A bare `No` is one only when no model says otherwise.
+    assert_eq!(fields(&paste(&open(), &paper("No: A-7", "10"), false), ["number"]), ["A-7"]);
+    assert_eq!(fields(&paste(&open_with_nothing(), &paper("No: A-7", "10"), true), ["number"]), [""]);
+}
+
+/// A model that finds the supplier and the total only.
+fn open_with_nothing() -> Arc<App> {
+    let app = open();
+    app.host.stand_in(|_, _| Ok(json!({ "value": { "number": "", "supplier": "Acme Stores", "total": "10.00", "count": 1, "lines": [] } })));
+    app
 }

@@ -52,6 +52,28 @@ struct Hit {
     end: usize,
     field: &'static str,
     colon: bool,
+    no: No,
+}
+
+/// What a `No` with no longer label around it numbers. One of something else only ends the value before it.
+#[derive(PartialEq)]
+enum No {
+    Paper,
+    Bare,
+    Other,
+}
+
+fn no_of(name: &str, before: &str, doc: Doc) -> No {
+    if name != "no" {
+        return No::Paper;
+    }
+    let own: &[&str] = if doc == Doc::Invoice { &["invoice", "inv", "bill", "document", "doc"] } else { &["order", "po", "purchase", "document", "doc"] };
+    let near = words::words(before.rsplit(['\t', ':', '：']).next().and_then(|t| t.rsplit("  ").next()).unwrap_or_default());
+    match near.as_slice() {
+        [] => No::Bare,
+        all if all.iter().any(|w| own.contains(&w.as_str())) && all.iter().all(|w| own.contains(&w.as_str()) || ["tax", "commercial", "ref", "reference", "serial"].contains(&w.as_str())) => No::Paper,
+        _ => No::Other,
+    }
 }
 
 /// Where labels stand in one line. A label is at the start of the line or of a column, or has a colon after it.
@@ -73,7 +95,7 @@ fn hits(line: &str, doc: Doc) -> Vec<Hit> {
                 let column = before.trim().is_empty() || before.ends_with("  ") || before.ends_with('\t');
                 let colon = after.trim_start_matches([' ', '.', '#']).starts_with([':', '：']);
                 if free(before.chars().last()) && free(after.chars().next()) && (column || colon) {
-                    out.push(Hit { at, end, field, colon });
+                    out.push(Hit { at, end, field, colon, no: no_of(name, before, doc) });
                 }
             }
         }
@@ -115,7 +137,7 @@ fn head(lines: &[&str], doc: Doc, colon: bool) -> (BTreeMap<String, String>, boo
             if let Some((first, _)) = value.split_once("  ").filter(|(a, _)| fits(h.field, a)) {
                 value = first.trim().to_string();
             }
-            if !fits(h.field, &value) || (colon && !h.colon) {
+            if !fits(h.field, &value) || h.no == No::Other || (colon && (!h.colon || h.no == No::Bare)) {
                 continue;
             }
             if h.field == "number" && !numbers.iter().any(|x| words::number_key(x) == words::number_key(&value)) {
@@ -185,7 +207,7 @@ fn lines_of(text: &str) -> Vec<&str> {
     text.lines().map(str::trim_end).filter(|l| !l.trim().is_empty()).collect()
 }
 
-/// Only what stands beside a label. `colon`: only labels with a colon, which are hardly ever anything else.
+/// Only what stands beside a label. `colon`: only labels with a colon and no bare `No`, which are hardly ever anything else.
 pub fn labelled(text: &str, doc: Doc, colon: bool) -> BTreeMap<String, String> {
     head(&lines_of(text), doc, colon).0
 }

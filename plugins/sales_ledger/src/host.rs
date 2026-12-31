@@ -71,14 +71,6 @@ impl Host {
         Ok(reply["value"].clone())
     }
 
-    /// The app shows a notice as `<plugin name>: <text>`, so the text leaves the name out. `key` is a locale key.
-    pub fn notify(&self, key: &str, vars: Value) {
-        if self.app {
-            let id = format!("p:{}", self.seq.fetch_add(1, Ordering::Relaxed) + 1);
-            self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": "host.notify", "params": { "key": key, "vars": vars, "level": "info" } }));
-        }
-    }
-
     pub fn deliver(&self, reply: Value) {
         if let Some(tx) = reply["id"].as_str().and_then(|id| lock(&self.pending).remove(id)) {
             let _ = tx.send(reply);

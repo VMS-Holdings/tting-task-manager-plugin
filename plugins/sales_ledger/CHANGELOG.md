@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.4
+
+- In tting-os, Sales ledger has an icon in the Dock, a window of its own and a widget for the desktop. The widget shows what customers owe in all, how much of it is past due and how many of them are late. In its smallest size it shows only what they owe. It never shows a customer's name.
+- What the app's AI changes shows on the open screen at once, also under an open window. What you are typing stays. When a sale, payment, customer or item you have open is deleted, its window closes and says so.
+- Saving a window sends only what you changed, so what the AI changed next to it stays. When both of you changed the same thing, the screen says so before yours is saved.
+- When the data cannot be read again, what you were looking at stays on the screen with a line that says so, and it is tried again by itself.
+- When you or the AI change a message to a late customer while new ones are being written, the late answer no longer replaces it. The app's AI asks you before it writes over messages you changed.
+- The app's AI now has separate tools for sales, payments, customers, items, settings, messages and the sample. It says so when something it sends does not fit instead of leaving it out. An assistant outside the app that used `sales_ledger_edit` finds the same actions in the new tools.
+- The app's AI is told when more than 20 customers are late, or when an item has more past prices than it was given.
+- Business overview and Customer management need their new versions to get sales and receivables from here.
+- Everything you saved stays as it is.
+
 ## 0.1.3
 
 - The app's AI can tell a month's sales without tax as one sum, and what each customer owed at the end of a past day, without the sample.

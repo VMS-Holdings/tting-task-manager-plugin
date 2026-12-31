@@ -1,14 +1,13 @@
 //! Everything the screen and the tools can ask of the ledger, by name. The caller holds the transaction.
 use crate::cx::Cx;
 use crate::rpc::{Fault, NOT_FOUND, Rpc};
-use crate::{chase, customers, draft, files, items, ledger, payments, prefs, report, sales, sample, share, state, statement};
+use crate::{chase, customers, draft, files, items, ledger, payments, prefs, report, sales, sample, state, statement};
 use serde_json::Value;
 
 /// These change nothing, so they do not wait for a writer.
-pub const READS: [&str; 26] = [
+pub const READS: [&str; 25] = [
     "state", "rev", "sales.list", "sale.get", "sale.check", "sale.form", "sale.delete_check", "statement", "statement.sample", "statement.file", "price.history", "payment.get", "payment.check",
-    "payment.delete_check", "ledger", "ledger.file", "report", "export", "sample.text", "sample.check", "customer.deals", "item.deals", "draft.get", "draft.undo_check", "share.month_sales",
-    "share.receivables",
+    "payment.delete_check", "ledger", "ledger.file", "report", "export", "sample.text", "sample.check", "customer.deals", "item.deals", "draft.get", "draft.undo_check", "glance",
 ];
 pub const WRITES: [&str; 20] = [
     "sale.save", "sale.delete", "payment.save", "payment.delete", "customer.save", "customer.hide", "customer.delete", "item.save", "item.hide", "item.delete", "settings.save", "draft.edit",
@@ -19,6 +18,7 @@ pub fn run(cx: &Cx, name: &str, args: &Value) -> Rpc {
     match name {
         "state" => state::state(cx),
         "rev" => state::rev(cx),
+        "glance" => state::glance(cx),
         "sales.list" => sales::list(cx, args),
         "sale.get" => sales::get(cx, args),
         "sale.check" => sales::check(cx, args),
@@ -61,8 +61,6 @@ pub fn run(cx: &Cx, name: &str, args: &Value) -> Rpc {
         "sample.check" => sample::check(cx),
         "sample.load" => sample::load(cx),
         "sample.clear" => sample::clear(cx),
-        "share.month_sales" => share::month_sales(cx, args),
-        "share.receivables" => share::receivables(cx, args),
         _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
     }
 }

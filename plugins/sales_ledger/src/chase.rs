@@ -63,6 +63,8 @@ struct Facts {
     us: String,
     account: String,
     late: Vec<Late>,
+    /// Others who are late too: the model gets the first `MOST`.
+    more: usize,
 }
 
 impl Facts {
@@ -83,8 +85,9 @@ impl Facts {
             });
         }
         late.sort_by_key(|l| (-l.overdue, -l.days, l.id));
+        let more = late.len().saturating_sub(MOST);
         late.truncate(MOST);
-        Ok(Facts { us: s(&us, "name"), account: s(&us, "account"), late })
+        Ok(Facts { us: s(&us, "name"), account: s(&us, "account"), late, more })
     }
 
     /// Changes when what the texts were written from changes. The days that pass by themselves do not count.
@@ -223,8 +226,12 @@ fn done(facts: &Facts, tone: &str, by: &str, rows: Vec<Value>) -> Value {
 
 pub fn edit(cx: &Cx, args: &Value) -> Rpc {
     let mut now = kept(cx.c)?;
+    let run = Some(now["next"]["run"].clone()).filter(Value::is_string);
     let row = now["rows"].as_array_mut().into_iter().flatten().find(|r| r["customer_id"] == args["customer_id"]).ok_or_else(|| user("error.gone"))?;
     (row["text"], row["edited"]) = (json!(clip(&s(args, "text"), 2000)), json!(true));
+    if let Some(run) = &run {
+        row["during"] = run.clone();
+    }
     put(cx.c, &now)?;
     Ok(json!({}))
 }
@@ -276,7 +283,13 @@ fn write(app: &App, run: &str) -> Result<(), String> {
         if !wanted(cx.c)? {
             return Ok(());
         }
-        let rows = rows(cx, &facts, answer.as_ref());
+        let mut rows = rows(cx, &facts, answer.as_ref());
+        // What a person or a tool wrote while the model was at it stays.
+        for old in kept(cx.c)?["rows"].as_array().into_iter().flatten().filter(|r| r["during"] == run) {
+            if let Some(row) = rows.iter_mut().find(|r| r["customer_id"] == old["customer_id"]) {
+                (row["text"], row["edited"], row["fixed"]) = (old["text"].clone(), json!(true), old["fixed"].clone());
+            }
+        }
         put(cx.c, &done(&facts, &tone, if answer.is_some() { "model" } else { "rules" }, rows))
     })
     .map_err(said)
@@ -308,10 +321,13 @@ pub fn shown(cx: &Cx) -> Rpc {
     }
     let facts = Facts::read(cx)?;
     // Whoever has paid by now must not be asked again.
-    let rows: Vec<Value> = now["rows"].as_array().into_iter().flatten().filter(|r| facts.late.iter().any(|l| r["customer_id"] == l.id)).cloned().collect();
+    let mut rows: Vec<Value> = now["rows"].as_array().into_iter().flatten().filter(|r| facts.late.iter().any(|l| r["customer_id"] == l.id)).cloned().collect();
+    rows.iter_mut().filter_map(Value::as_object_mut).for_each(|r| {
+        r.remove("during");
+    });
     let stale = now["stamp"].is_string() && now["stamp"] != facts.stamp();
     let tone = if writing { &now["next"]["tone"] } else { &now["tone"] };
-    Ok(json!({ "writing": writing, "tone": tone, "by": now["by"].as_str().unwrap_or("rules"), "stale": stale, "edited": rows.iter().any(|r| r["edited"] == true), "at": now["at"], "rows": rows }))
+    Ok(json!({ "writing": writing, "tone": tone, "by": now["by"].as_str().unwrap_or("rules"), "stale": stale, "edited": rows.iter().any(|r| r["edited"] == true), "at": now["at"], "more": facts.late.len() + facts.more - rows.len(), "rows": rows }))
 }
 
 /// A writing the last run of the app left behind is over. What was there before it stays.

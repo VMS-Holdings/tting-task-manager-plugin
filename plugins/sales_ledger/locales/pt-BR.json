@@ -547,6 +547,7 @@
     "delete_items": "Apagar produtos",
     "clear_values": "Limpar valores salvos",
     "save_settings": "Mudar configurações",
+    "rewrite_messages": "Reescrever as mensagens",
     "clear_sample": "Apagar exemplo",
     "which": "Item",
     "count": "Quantidade",
@@ -603,6 +604,24 @@
     "same_customer": "Só dá para juntar vendas do mesmo cliente.",
     "in_use": "Tem operações e não pode ser apagado. Se você ocultar, sai da lista.",
     "file": "Não foi possível criar o arquivo. Tente de novo.",
-    "changed": "O livro mudou nesse meio-tempo. Confira e tente de novo."
+    "changed": "O livro mudou nesse meio-tempo. Confira e tente de novo.",
+    "behind": "Não foi possível ler os dados atuais, então este é o conteúdo lido antes."
+  },
+  "gone": {
+    "sale": "A venda aberta foi apagada, então foi fechada.",
+    "payment": "O recebimento aberto foi apagado, então foi fechado.",
+    "customer": "O cliente aberto foi apagado.",
+    "item": "O produto aberto foi apagado, então foi fechado.",
+    "filter": "O cliente ou produto escolhido foi apagado, então tudo está sendo mostrado.",
+    "picked_customer": "O cliente escolhido foi apagado. Escolha de novo.",
+    "picked_item": "Um produto escolhido foi apagado. O nome dele continua aqui.",
+    "picked_sale": "A venda escolhida foi apagada. Escolha de novo a qual venda se refere.",
+    "both": "O mesmo valor mudou em outro lugar enquanto você digitava. Se salvar, fica o seu."
+  },
+  "widget": {
+    "title": "O que devem a você",
+    "sample": "{name} (exemplo)",
+    "late": "Clientes em atraso",
+    "empty": "Anote uma venda para ver aqui o que devem a você"
   }
 }

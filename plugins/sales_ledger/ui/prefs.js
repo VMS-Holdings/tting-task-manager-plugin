@@ -1,14 +1,13 @@
 // Settings, with a sample statement beside them that follows every change before it is saved.
 const { openSettings } = (() => {
-const US = ['name', 'reg_no', 'owner', 'address', 'phone', 'account']
 const SHOW = ['balance', 'account', 'due', 'note']
 const CURRENCIES = { of: (code) => { try { return new Intl.DisplayNames(lang, { type: 'currency' }).of(code) } catch { return code } } }
 
 function openSettings() {
   if (!S) return
-  const p = S.prefs
-  const s = { us: { ...p.us }, currency: S.currency, tax_rate: p.tax_rate, tax_mode: p.tax_mode, kind: p.term.kind, days: p.term.kind === 'days' ? p.term.days : 30, show: { ...p.show } }
-  const termOf = () => ({ kind: s.kind, days: s.kind === 'days' ? s.days : 0 })
+  const from = ({ prefs: p, currency }) => ({ us: { ...p.us }, currency, tax_rate: p.tax_rate, tax_mode: p.tax_mode, kind: p.term.kind, days: p.term.kind === 'days' ? p.term.days : 30, show: { ...p.show } })
+  const s = from(S)
+  const termOf = (x) => ({ kind: x.kind, days: x.kind === 'days' ? x.days : 0 })
   let sheet, turn = 0, timer
   const paper = h('div', { class: 'paper', id: 'prefs-preview' })
 
@@ -45,17 +44,25 @@ function openSettings() {
     if (s.tax_rate == null || Number.isNaN(s.tax_rate)) wrong.tax_rate = { key: 'bad.tax_rate' }
     if (s.kind === 'days' && (s.days == null || Number.isNaN(s.days))) wrong.term = { key: 'bad.term_days' }
     if (Object.keys(wrong).length) return showBad(wrong)
-    const parts = (now, was, keys) => { const d = Object.fromEntries(keys.filter((k) => now[k] !== was[k]).map((k) => [k, now[k]])); return Object.keys(d).length ? d : null }
-    const us = parts(s.us, p.us, US), show = parts(s.show, p.show, SHOW), term = termOf()
-    const args = { ...(us && { us }), ...(show && { show }), ...(s.currency !== S.currency && { currency: s.currency }), ...(s.tax_rate !== p.tax_rate && { tax_rate: s.tax_rate }), ...(s.tax_mode !== p.tax_mode && { tax_mode: s.tax_mode }),
-      ...((term.kind !== p.term.kind || (term.kind === 'days' && term.days !== p.term.days)) && { term }) }
+    const { base } = sheet, parts = Object.entries({ us: newIn(s.us, base.us), show: newIn(s.show, base.show) }).filter(([, v]) => Object.keys(v).length)
+    const valuesOf = (x) => ({ currency: x.currency, tax_rate: x.tax_rate, tax_mode: x.tax_mode, term: termOf(x) })
+    const args = { ...Object.fromEntries(parts), ...newIn(valuesOf(s), valuesOf(base)) }
     const out = await run(() => call('settings.save', args))
     if (!out || topSheet() !== sheet) return
     if (out.wrong) return showBad(out.wrong)
     shutSheet()
     say(t('prefs.saved'))
   }
-  sheet = openSheet({ id: 'settings', place: 'settings', title: t('tab.settings'), state: s, wide: true, make, submit: save, foot: () => btn(t('act.save'), null, 'accent', { type: 'submit', id: 'prefs-save' }), onclose: () => { clearTimeout(timer); turn++ } })
+  async function renew() {
+    return () => {
+      const both = merge(s, sheet.base, from(S))
+      drawSheets()
+      preview(0)
+      if (both) sayBoth()
+      return both
+    }
+  }
+  sheet = openSheet({ id: 'settings', place: 'settings', title: () => t('tab.settings'), state: s, renew, wide: true, make, submit: save, foot: () => btn(t('act.save'), null, 'accent', { type: 'submit', id: 'prefs-save' }), onclose: () => { clearTimeout(timer); turn++ } })
   preview(0)
 }
 return { openSettings }

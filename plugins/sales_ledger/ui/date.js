@@ -124,7 +124,14 @@ function when(type, value, { typed: ontyped, done, ...extra } = {}) {
   box.ondone = done
   let was
   const leave = () => { round(box); if (!box.dataset.iso) show(box, {}); if (box.dataset.iso !== was) box.ondone?.(was = box.dataset.iso) }
-  box.addEventListener('focus', () => { was = box.dataset.iso; pick(box, 0) })
+  // Drawn again while a day is half typed: the new box goes on where the old one was.
+  const held = typing.box, nameOf = (b) => b.id || b.dataset.key
+  if (TYPED.drawing && held && held === document.activeElement && nameOf(box) && nameOf(held) === nameOf(box) && held.dataset.iso === iso) {
+    box.value = held.value
+    box.toggleAttribute('data-empty', held.hasAttribute('data-empty'))
+    typing.box = box
+  }
+  box.addEventListener('focus', () => { was = box.dataset.iso; if (!TYPED.drawing || typing.box !== box) pick(box, 0) })
   box.addEventListener('blur', leave)
   box.addEventListener('click', clicked)
   box.addEventListener('keydown', (e) => { press(e); if (e.key === 'Enter' && !(e.isComposing || e.keyCode === 229)) leave() })

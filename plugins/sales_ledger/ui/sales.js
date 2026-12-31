@@ -2,12 +2,12 @@
 const salesView = (() => {
   const PAGE = 50, BUNDLE = 50
   const F = { text: '', customer_id: null, period: 'all', from: '', to: '', status: '', item_id: null, item_name: null }
-  let parts = null, L = null, asked = 0, timer = 0, shown = PAGE, toList = false
+  let parts = null, L = null, asked = 0, timer = 0, shown = PAGE, toList = false, filterSign = ''
   const picked = new Set()
 
   // ---------- the filter ----------
-  const filter = () => {
-    const { from, to } = spanOf(F.period, F.from, F.to)
+  const filter = (today) => {
+    const { from, to } = spanOf(F.period, F.from, F.to, today)
     return Object.fromEntries(Object.entries({ customer_id: F.customer_id, item_id: F.item_id, item_name: F.item_name, from, to, status: F.status, text: F.text.trim() }).filter(([, v]) => v != null && v !== ''))
   }
   const filtered = () => Object.keys(filter()).length > 0
@@ -24,7 +24,7 @@ const salesView = (() => {
     picked.clear()
     drawFilter()
     clearTimeout(timer)
-    timer = setTimeout(fetchList, ms)
+    timer = setTimeout(look, ms)
   }
   function enter({ filter: f } = {}) {
     if (!f) return
@@ -32,8 +32,16 @@ const salesView = (() => {
     toList = true
   }
 
-  async function fetchList() {
-    const mine = ++asked, want = filter()
+  /** What the list is of can be deleted elsewhere: then it is of all of them again. */
+  function known(s) {
+    const lost = [['customer_id', s.customers], ['item_id', s.items]].filter(([k, list]) => F[k] != null && !list.some((x) => x.id === F[k]))
+    for (const [k] of lost) F[k] = null
+    if (lost.length) sayGone('gone.filter')
+  }
+  /** An answer to another filter than the last one asked for is dropped. */
+  async function read(s) {
+    known(s)
+    const mine = ++asked, want = filter(s.today)
     try {
       let got = await call('sales.list', { ...want, limit: shown, offset: 0 })
       // The server may give fewer at once than asked for.
@@ -42,11 +50,20 @@ const salesView = (() => {
         if (!more.rows.length) break
         got = { ...got, rows: [...got.rows, ...more.rows] }
       }
-      if (mine !== asked) return
-      L = got
-    } catch (e) { if (mine === asked) sayError(e); return }
-    for (const id of picked) if (!L.rows.some((r) => r.id === id)) picked.delete(id)
-    still(drawRows)
+      return () => {
+        if (mine !== asked) return
+        L = got
+        for (const id of picked) if (!L.rows.some((r) => r.id === id)) picked.delete(id)
+      }
+    } catch (e) {
+      if (mine !== asked) return () => {}
+      throw e
+    }
+  }
+  function fill() {
+    if (parts.list.hidden || !L) return
+    drawFilter()
+    drawRows()
     if (toList) { toList = false; reveal(parts.list) }
   }
 
@@ -72,11 +89,9 @@ const salesView = (() => {
     checking ? draftView.draw(parts.read) : composer.draw(parts.read)
     parts.list.hidden = first
     if (first) return parts.title.replaceChildren()
-    if (F.customer_id != null && !customerOf(F.customer_id)) F.customer_id = null
-    if (F.item_id != null && !itemOf(F.item_id)) F.item_id = null
     drawTitle()
     drawFilter()
-    fetchList()
+    if (L) drawRows()
   }
   function drawTop() {
     const { month, change: diff, receivable, prepaid, overdue, overdue_customers: places } = S.top
@@ -94,7 +109,10 @@ const salesView = (() => {
   function drawFilter() {
     parts.search.placeholder = t('sales.search')
     parts.search.setAttribute('aria-label', t('sales.search'))
-    still(() => {
+    // Made again only when they are others: one of them may be open.
+    const sign = JSON.stringify([lang, F.customer_id, F.period, F.status, S.customers.map((c) => [c.id, c.name])])
+    if (sign !== filterSign) still(() => {
+      filterSign = sign
       parts.who.replaceChildren(select(F.customer_id, [['', t('sales.all_customers')], ...S.customers.map((c) => [c.id, c.name])], (v) => change({ customer_id: v ? S.customers.find((c) => String(c.id) === v).id : null }), { id: 'sale-customer', 'aria-label': t('sales.customer') }))
       parts.when.replaceChildren(select(F.period, ['all', ...PERIODS].map((p) => [p, t('period.' + p)]), (v) => {
         const was = spanOf(F.period, F.from, F.to)
@@ -115,7 +133,7 @@ const salesView = (() => {
   function clear() {
     reset()
     drawFilter()
-    fetchList()
+    look()
   }
 
   function drawRows() {
@@ -132,7 +150,7 @@ const salesView = (() => {
       h('p', { class: 'hint count' }, `${t('sales.count', { n: L.count })} · ${t('sales.total')} ${money(L.total)}`),
       h('table', { class: 'list cards' },
         h('thead', {}, h('tr', {}, h('th', { class: 'tickcell' }), ...['date', 'number', 'customer', 'item'].map((k) => h('th', { scope: 'col' }, t('sales.' + k))), h('th', { scope: 'col', class: 'num' }, t('sales.total')), h('th', { scope: 'col', class: 'state' }, t('sales.paid_state')))),
-        h('tbody', {}, L.rows.map((r) => h('tr', { 'data-open': true, onclick: open(r.id) },
+        h('tbody', {}, L.rows.map((r) => h('tr', { 'data-id': r.id, 'data-open': true, onclick: open(r.id) },
           h('td', { class: 'tickcell' }, h('label', {}, h('input', { type: 'checkbox', id: 'sale-pick-' + r.id, checked: picked.has(r.id), 'aria-label': t('sales.select', { number: r.number }), onchange: (e) => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); drawPicked() } }))),
           h('td', { 'data-label': t('sales.date'), class: 'day' }, dayShort(r.date)),
           h('td', { 'data-label': t('sales.number'), class: 'sub no' }, r.number),
@@ -140,7 +158,7 @@ const salesView = (() => {
           h('td', { 'data-label': t('sales.item') }, r.more ? t('sales.and_more', { name: r.title, n: r.more }) : r.title),
           h('td', { 'data-label': t('sales.total'), class: 'num' + (r.total < 0 ? ' down' : '') }, money(r.total)),
           h('td', { 'data-label': t('sales.paid_state'), class: 'state' }, h('span', { class: 'tags' }, paidTags(r))))))),
-      h('div', { class: 'after' }, L.rows.length < L.count && btn(t('act.more'), once(async () => { shown = L.rows.length + PAGE; await fetchList() }), '', { id: 'sale-more' })),
+      h('div', { class: 'after' }, L.rows.length < L.count && btn(t('act.more'), once(async () => { shown = L.rows.length + PAGE; await look() }), '', { id: 'sale-more' })),
       h('div', { class: 'pickbar', id: 'sale-picked', hidden: true }))
     drawPicked()
   }
@@ -150,5 +168,5 @@ const salesView = (() => {
     bar.replaceChildren(h('b', { role: 'status' }, t('sales.picked', { n: rows.length })), h('span', { class: 'why' }, mixed ? t('sales.bundle_mixed') : many ? t('sales.bundle_many') : ''), h('span', { class: 'gap' }),
       icoBtn('x', t('act.cancel'), () => { picked.clear(); still(drawRows) }, { id: 'sale-unpick' }), btn(t('sales.bundle'), () => openBundle(rows.map((r) => r.id)), 'accent small', { id: 'sale-bundle', disabled: mixed || many || rows.length < 2 }))
   }
-  return { draw, enter }
+  return { draw, enter, read, fill, known }
 })()

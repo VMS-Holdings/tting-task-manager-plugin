@@ -45,7 +45,8 @@ const draftView = (() => {
   function send() {
     clearTimeout(timer)
     timer = 0
-    return go(keep)
+    const { field } = TYPED, text = field?.value
+    return go(keep).then(() => { if (field && !unsaved && root.contains(field)) TYPED.saved(field, text) })
   }
   function changed(ms = 200) {
     turns++
@@ -139,7 +140,7 @@ const draftView = (() => {
     }
     const other = l.said && now && itemKey(l.said) !== itemKey(now)
     const num = (el, names, key, places) => watch(el, 's', s.key, n, names, () => inBox(at()?.[key], places))
-    return h('li', { class: 'line' },
+    return h('li', { class: 'line', 'data-id': id },
       cell(t('form.item'), 'item', watch(findBox({ value: now, eager: true, list, placeholder: t('draft.pick_item'), 'data-key': id + '-item', 'aria-label': t('form.item') }), 's', s.key, n, FIELDS.item),
         h('div', { class: 'under' }, l.spec && h('span', { class: 'hint' }, l.spec), l.new_item && h('span', { class: 'tag' }, t('draft.is_new')), l.plain && h('span', { class: 'tag' }, t('draft.plain_item')), (open || other) && l.said && h('span', { class: 'hint' }, t('draft.from_text', { name: l.said })),
           open && l.said && [btn(t('draft.new_item'), () => pickItem(s.key, n, 'new', l.said), 'small', { 'data-key': id + '-new' }), btn(t('draft.plain_item'), () => pickItem(s.key, n, 'plain', l.said), 'small quiet', { 'data-key': id + '-plain' })])),
@@ -154,7 +155,7 @@ const draftView = (() => {
 
   function saleCard(s) {
     const at = () => get('s', s.key)
-    return h('li', { class: 'dcard', tabindex: '-1', 'data-card': 's' + s.key }, include('s', s), h('div', { class: 'body' },
+    return h('li', { class: 'dcard', tabindex: '-1', 'data-id': 's' + s.key, 'data-card': 's' + s.key }, include('s', s), h('div', { class: 'body' },
       h('div', { class: 'top' }, customerCell('s', s), dateOfCard('s', s),
         cell(t('form.tax_mode'), 'mode', select(s.tax_mode, MODES.map((m) => [m, t('tax.' + m)]), (v) => { at().tax_mode = v; changed(0) }, { 'data-key': `s${s.key}-mode`, 'aria-label': t('form.tax_mode') })),
         h('div', { class: 'cell total' }, h('span', { class: 'lab' }, t('form.total'), s.back && h('span', { class: 'tag' }, t('form.return'))), spot(h('strong'), () => money(at()?.total)),
@@ -167,7 +168,7 @@ const draftView = (() => {
   }
   function payCard(p) {
     const at = () => get('p', p.key), id = 'p' + p.key
-    return h('li', { class: 'dcard pay', tabindex: '-1', 'data-card': id }, include('p', p), h('div', { class: 'body' },
+    return h('li', { class: 'dcard pay', tabindex: '-1', 'data-id': id, 'data-card': id }, include('p', p), h('div', { class: 'body' },
       h('div', { class: 'top' },
         cell(t('pay.payer'), 'payer', h('input', { type: 'text', autocomplete: 'off', maxlength: 40, value: p.payer ?? '', 'data-key': id + '-payer', 'aria-label': t('pay.payer'), oninput: (e) => { at().payer = e.target.value; changed() } })),
         customerCell('p', p), dateOfCard('p', p),
@@ -215,7 +216,7 @@ const draftView = (() => {
       h('div', { class: 'done', tabindex: '-1', id: 'draft-done', role: 'status' }, svg('check', 20), h('div', {}, h('p', {}, h('b', {}, t(a.before === a.after ? 'draft.applied_same' : 'draft.applied', { sales: t('draft.sales', { n: a.sales }), payments: t('draft.payments', { n: a.payments }), before: money(a.before), after: money(a.after) }))),
         (a.customers > 0 || a.items > 0) && h('p', { class: 'hint' }, inRow(a.customers > 0 && t('draft.made_customers', { n: a.customers }), a.items > 0 && t('draft.made_items', { n: a.items }))))),
       h('ul', { class: 'made' },
-        a.sale_ids.map((id, n) => h('li', {}, h('span', { class: 'tag' }, t('ledger.sale')), h('span', { class: 'who' }, sales[n] ? nameIn(sales[n]) : ''), h('span', { class: 'num' }, sales[n] ? money(sales[n].total) : ''), btn(t('draft.see_statement'), () => openSale(id), n ? 'small' : 'small accent', { id: n ? null : 'draft-statement', 'data-key': 'made-' + id }))),
+        a.sale_ids.map((id, n) => h('li', { 'data-id': id }, h('span', { class: 'tag' }, t('ledger.sale')), h('span', { class: 'who' }, sales[n] ? nameIn(sales[n]) : ''), h('span', { class: 'num' }, sales[n] ? money(sales[n].total) : ''), btn(t('draft.see_statement'), () => openSale(id), n ? 'small' : 'small accent', { id: n ? null : 'draft-statement', 'data-key': 'made-' + id }))),
         paid.map((p) => h('li', {}, h('span', { class: 'tag' }, t('ledger.payment')), h('span', { class: 'who' }, nameIn(p)), h('span', { class: 'num' }, money(p.amount)), h('span')))),
       left.length > 0 && h('div', { class: 'rest' }, unfold('left', t('draft.unused', { n: left.length }), h('div', { class: 'text' }, left.map((line) => h('p', {}, line))))),
       h('div', { class: 'acts' }, btn(t('draft.new_text'), once(() => composer.discard(false)), '', { id: 'draft-new' }), btn(t('act.undo'), undo, 'quiet', { id: 'draft-undo' })),

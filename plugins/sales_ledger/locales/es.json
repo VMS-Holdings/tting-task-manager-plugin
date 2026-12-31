@@ -547,6 +547,7 @@
     "delete_items": "Borrar artículos",
     "clear_values": "Vaciar datos guardados",
     "save_settings": "Cambiar ajustes",
+    "rewrite_messages": "Reescribir los mensajes",
     "clear_sample": "Borrar ejemplo",
     "which": "Elemento",
     "count": "Cantidad",
@@ -603,6 +604,24 @@
     "same_customer": "Solo se pueden unir ventas del mismo cliente.",
     "in_use": "Tiene operaciones y no se puede borrar. Si lo ocultas, sale de la lista.",
     "file": "No se pudo crear el archivo. Inténtalo de nuevo.",
-    "changed": "El libro ha cambiado mientras tanto. Revísalo e inténtalo de nuevo."
+    "changed": "El libro ha cambiado mientras tanto. Revísalo e inténtalo de nuevo.",
+    "behind": "No se pudo leer lo último, así que se muestra lo leído antes."
+  },
+  "gone": {
+    "sale": "La venta que tenías abierta se borró, así que se cerró.",
+    "payment": "El cobro que tenías abierto se borró, así que se cerró.",
+    "customer": "El cliente que tenías abierto se borró.",
+    "item": "El artículo que tenías abierto se borró, así que se cerró.",
+    "filter": "El cliente o artículo elegido se borró, así que se muestra todo.",
+    "picked_customer": "El cliente elegido se borró. Elige otro.",
+    "picked_item": "Un artículo elegido se borró. Su nombre sigue aquí.",
+    "picked_sale": "La venta elegida se borró. Elige de nuevo a qué venta corresponde.",
+    "both": "El mismo dato cambió en otro lugar mientras escribías. Si guardas, queda lo tuyo."
+  },
+  "widget": {
+    "title": "Lo que te deben",
+    "sample": "{name} (ejemplo)",
+    "late": "Clientes con retraso",
+    "empty": "Anota una venta y aquí verás lo que te deben"
   }
 }

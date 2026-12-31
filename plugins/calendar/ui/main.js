@@ -1,4 +1,4 @@
-// The state of the screen, the line on top, and the messages of the app.
+// The state of the screen and the line on top.
 /** What the server says about the days on the screen. */
 let S = null
 /** What only the screen knows. `date` is null while the screen follows today. */
@@ -21,7 +21,7 @@ function drawBar() {
       icoBtn('left', t(month ? 'top.prev_month' : 'top.prev_week'), () => step(-1), { id: 'prev' }), icoBtn('right', t(month ? 'top.next_month' : 'top.next_week'), () => step(1), { id: 'next' })),
     h('h1', { id: 'period', 'aria-live': 'polite' }, periodText()),
     h('div', { class: 'tools' },
-      h('button', { type: 'button', class: 'icon' + (U.refreshing ? ' turning' : ''), id: 'refresh', 'aria-label': t('top.refresh'), title: t('top.refresh'), onclick: refresh }, svg('refresh')),
+      h('button', { type: 'button', class: 'icon' + (U.refreshing ? ' turning' : ''), id: 'refresh', 'aria-label': t('top.refresh'), title: t('top.refresh'), onclick: readAgain }, svg('refresh')),
       h('div', { class: 'views', role: 'group', 'aria-label': t('top.view') }, view('month'), view('week')),
       h('div', { class: 'adds' }, btn([svg('text', 15), t('top.write')], openWrite, '', { id: 'open-write' }), btn([svg('plus', 15), t('top.add')], () => newEvent(), 'accent', { id: 'new-event', 'aria-label': t('top.add_long') }))),
   ])
@@ -42,6 +42,7 @@ function draw() {
   drawLists()
   drawOthers()
   drawGrid()
+  P?.redraw?.()
   markPlace(placeOf())
 }
 /** The month and the week are places. A day, an event and the text open as dialogs over them. */
@@ -55,20 +56,30 @@ onPlace(async (at) => {
   begin()
 })
 
-/** An answer to an older question never replaces a newer one. */
+/** Reads what is saved and returns the function that draws it. An answer to an older question never replaces a newer one. */
+async function read() {
+  const mine = ++turn, open = P, rev = S?.rev
+  const s = await call('state', U.view ? { view: U.view, ...(U.date && { date: U.date }) } : {})
+  const follow = s.rev !== rev && await open?.read?.()
+  return () => {
+    if (mine !== turn) return
+    const begin = !S
+    S = s
+    U.view = S.view
+    if (begin) { put('bar'); put('notice'); put('grid') }
+    byId('side').hidden = false
+    byId('app').hidden = false
+    if (begin || W.reading === 'away') takeDraft(begin)
+    draw()
+    U.editing?.follow()
+    // After the common code has put back what was typed, which would otherwise come over it.
+    if (follow) queueMicrotask(() => { if (P === open) follow() })
+  }
+}
+/** After something the person did. What happens by itself goes through `refresh`, which leaves them where they are. */
 async function load() {
-  const mine = ++turn
-  let s
-  try { s = await call('state', U.view ? { view: U.view, ...(U.date && { date: U.date }) } : {}) } catch (e) { return S ? mine === turn && sayError(e) : failed(e) }
-  if (mine !== turn) return
-  const begin = !S
-  S = s
-  U.view = S.view
-  if (begin) { put('bar'); put('notice'); put('grid') }
-  byId('side').hidden = false
-  byId('app').hidden = false
-  if (begin || W.reading === 'away') takeDraft(begin)
-  draw()
+  const mine = turn + 1
+  try { (await read())() } catch (e) { if (!S) failed(e); else if (mine === turn) sayError(e) }
 }
 function failed(e) {
   byId('app').hidden = false
@@ -88,13 +99,13 @@ function readOther(id, always = false) {
   const { from, to } = S, key = `${id} ${from} ${to}`
   if (reading.has(key) && !always) return reading.get(key)
   const work = call('others.read', { id, from, to }).then(async (r) => {
-    if (r.changed || r.status !== S.others.find((o) => o.id === id)?.status) await load()
+    if (r.changed || r.status !== S.others.find((o) => o.id === id)?.status) await refresh()
   }).catch(console.error).finally(() => reading.delete(key))
   reading.set(key, work)
   return work
 }
 const readOthers = () => S && Promise.all(S.others.filter((o) => o.shown).map((o) => readOther(o.id)))
-const refresh = once(async () => {
+const readAgain = once(async () => {
   U.refreshing = true
   drawBar()
   await load()
@@ -150,7 +161,7 @@ async function peek() {
   try {
     const now = await call('rev')
     const newDay = now.today !== S.today
-    if (now.rev !== S.rev || newDay || W.reading === 'away' || (S.next.running && !U.looking)) await load()
+    if (now.rev !== S.rev || newDay || W.reading === 'away' || (S.next.running && !U.looking)) await refresh()
     else if (now.now !== S.now) { S.now = now.now; drawNow() }
     if (newDay) readOthers()
   } catch (e) { console.error(e) } finally { peeking = false }
@@ -181,31 +192,10 @@ addEventListener('keydown', (e) => {
   KEYS[key]()
 })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    placeFrom(m)
-    begin()
-  }
-  if (m.kind === 'route') placeFrom(m)
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; back() }
-})
 new ResizeObserver(() => requestAnimationFrame(() => { if (S) drawGrid() })).observe(byId('grid'))
-post({ kind: 'ready' })
+start({
+  init(m) { U.active = m.active !== false; placeFrom(m); begin() },
+  reload: read,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; back() },
+})

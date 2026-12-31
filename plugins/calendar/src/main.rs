@@ -1,5 +1,7 @@
 //! calendar: the person's own events and the dates of the app and other plugins, on one calendar.
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
+mod acts;
+mod answers;
 mod app;
 mod book;
 mod day;
@@ -15,6 +17,7 @@ mod reader;
 mod repeat;
 mod rpc;
 mod sample;
+mod shape;
 #[cfg(test)]
 mod tests;
 mod text;

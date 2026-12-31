@@ -1,0 +1,20 @@
+/* What belongs to which calendar and place, the same in the window and in the widgets. */
+:root { --today: color-mix(in srgb, var(--accent) 84%, black); }
+[data-theme=dark] { --today: var(--accent); }
+[data-color=blue] { --c: var(--app-blue, #4a79d6); }
+[data-color=green] { --c: var(--app-green, #3f9a67); }
+[data-color=amber] { --c: var(--app-amber, #d9952a); }
+[data-color=coral] { --c: var(--app-coral, #e4572e); }
+[data-color=rose] { --c: var(--app-rose, #d0577a); }
+[data-color=violet] { --c: var(--ansi-magenta, #8e3fb8); }
+[data-color=teal] { --c: var(--app-teal, #2f8f93); }
+[data-color=slate] { --c: var(--app-slate, #5f6b7a); }
+[data-from=tasks] { --c: var(--task-done, #5e6ad2); }
+[data-from=subscriptions] { --c: var(--warn, #906d00); }
+[data-from=work_notes] { --c: var(--ansi-cyan, #0e7490); }
+[data-from=class_timetable] { --c: var(--ansi-red, #c5221f); }
+[data-from=job_applications] { --c: var(--ansi-magenta, #8e3fb8); }
+[data-from=quotes_invoices] { --c: var(--ansi-green, #1e7b34); }
+[data-from=content_calendar] { --c: var(--app-rose, #d0577a); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.dot.other { background: none; border: 1.5px solid var(--c); }

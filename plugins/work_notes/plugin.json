@@ -39,7 +39,7 @@
   "provides": [
     {
       "method": "work_notes_due_tasks",
-      "about": "All of the person's own tasks that have a due date and are not done, the earliest first, without the sample and whatever the screen is filtered by. Takes nothing. In `result`: `tasks`, each with id (a number), text and due (YYYY-MM-DD, may have passed)."
+      "about": "Every task in the notes that has a due date and is not done, whoever is to do it, the earliest first, without the sample and whatever the screen is filtered by. Takes nothing. In `result`: `tasks`, each with id (a number), text and due (YYYY-MM-DD, may have passed)."
     },
     {
       "method": "state",

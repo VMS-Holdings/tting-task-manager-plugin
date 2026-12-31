@@ -39,7 +39,7 @@
   "provides": [
     {
       "method": "subscriptions_month_payments",
-      "about": "The payments of one `month` (YYYY-MM, needed), past and coming, by day, without sample subscriptions and ones that were cancelled or do not renew. In `result`: `month` and `rows`: id (the subscription and the day, `7:2027-01-05`), name, date, amount in the smallest unit of the currency, currency."
+      "about": "The payments of one `month` (YYYY-MM, needed), past and coming, by day, without sample subscriptions and ones that were cancelled or do not renew. In `result`: `month` and `rows`: id (the subscription and the day, `7:2027-01-05`), name, date, amount in the smallest unit of the currency (the price of today, for past days too), currency."
     },
     {
       "method": "state",

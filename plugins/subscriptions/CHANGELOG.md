@@ -2,7 +2,7 @@
 
 ## 0.1.4
 
-- The app's AI can tell what you pay in any one month, with the name, day and amount of each payment and the made-up sample left out.
+- The app's AI can list the payments of any one month by day, at the price each subscription has today and with the made-up sample left out.
 
 ## 0.1.3
 

@@ -205,5 +205,8 @@ fn gives_the_same_through_the_tools() {
     assert_eq!(found["result"], call(&app, "share.items", json!({ "q": "의자" })));
     assert_eq!((&found["result"]["items"][0]["id"], &found["summary"]), (&json!(id), &json!("1 items.")));
     assert_eq!(call(&app, "inventory_on_day", json!({ "day": day_ago(0) }))["result"], on(&app, 0));
-    assert!(!wrong(&app, "inventory_on_day", json!({})).starts_with("bad."));
+    assert_eq!(wrong(&app, "inventory_on_day", json!({})), "`day` must be a day as YYYY-MM-DD");
+    assert_eq!(wrong(&app, "inventory_own_items", json!({ "q": "의자" })), "`inventory_own_items` takes `text`, `limit`, not `q`");
+    let schema = |name: &str| given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap()["inputSchema"].clone();
+    assert_eq!((&schema("inventory_on_day")["required"], &schema("inventory_own_items")["properties"]["limit"]["maximum"]), (&json!(["day"]), &json!(50)));
 }

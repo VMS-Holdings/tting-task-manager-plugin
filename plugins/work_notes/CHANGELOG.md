@@ -2,7 +2,7 @@
 
 ## 0.1.5
 
-- The assistant can list all your own tasks that have a due date and are not done, without the sample.
+- The assistant can list every task in your notes that has a due date and is not done, whoever is to do it, without the sample.
 
 ## 0.1.4
 

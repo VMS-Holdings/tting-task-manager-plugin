@@ -148,7 +148,7 @@ pub fn list(outside: bool) -> Vec<Value> {
             }), &[]) }),
         edit,
         json!({ "name": MONTH_PAYMENTS, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({ "month": text("YYYY-MM.") }), &["month"]),
-            "description": "Every payment of one calendar month, past and coming, by day, always without the made-up samples and without subscriptions that were cancelled or do not renew. Nothing is known of payments before the day the user wrote for a subscription. `rows`: `name`, `date`, `amount` as a whole number in the smallest unit of its `currency` (1250 is 12.50 dollars, or 1250 won), and `id`, which names the subscription and the day and is not an id for subscriptions_edit. Do not add up different currencies. For sums, or the next 7 or 30 days, take subscriptions_overview." }),
+            "description": "Every payment of one calendar month, past and coming, by day, always without the made-up samples and without subscriptions that were cancelled or do not renew. A payment of the past has the price of today too, so it is not proof of what was paid when the price has changed. Nothing is known of payments before the day the user wrote for a subscription. `rows`: `name`, `date`, `amount` as a whole number in the smallest unit of its `currency` (1250 is 12.50 dollars, or 1250 won), and `id`, which names the subscription and the day and is not an id for subscriptions_edit. Do not add up different currencies. For sums, or the next 7 or 30 days, take subscriptions_overview." }),
     ]
 }
 

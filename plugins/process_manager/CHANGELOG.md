@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- It now works in tting-os too, from 0.1.8, with its own icon in the Dock and its own window.
+
 ## 0.1.3
 
 - The app can now update this plugin while it runs. Writing the history every minute counted as using it, so a new version came only after the app was started again.

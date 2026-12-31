@@ -117,7 +117,10 @@ impl App {
             e.texts = Arc::new(Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from)));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!(METHODS), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(false), json!(false), json!(false));
+        Ok(told)
     }
 
     fn state(&self, args: &Value) -> Rpc {

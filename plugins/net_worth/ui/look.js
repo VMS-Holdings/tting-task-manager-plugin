@@ -19,11 +19,11 @@ function factCard(c) {
   const part = PART[c.fact], budget = c.fact === 'budget', signed = !!part
   const name = part ? t('change.' + part) : budget ? `${t('budget.title')} · ${t(leftKey(c.sum))}` : c.fact === 'stale' ? t('look.stale', { n: c.n }) : null
   const act = { items: () => showItems(c.action.ids), invest: () => showItems(c.action.ids, 'invest'), rates: openRates, bulk: startBulk, open: () => openById(c.action.ids[0]) }[c.action?.do]
-  return h('li', { class: 'fact', 'data-fact': c.fact },
+  return h('li', { class: 'fact', 'data-id': c.fact },
     (name || c.sum != null) && h('div', { class: 'about' }, h('span', {}, name), c.sum != null && h('b', { class: signed || budget ? upDown(c.sum) : '' }, shown(budget ? Math.abs(c.sum) : c.sum, { sign: signed }))),
     h('p', {}, c.sentence),
     (c.rows.length > 0 || c.rates.length > 0) && h('ul', {},
-      c.rows.map((r) => h('li', {}, r.role && h('span', { class: 'sub' }, t('look.' + r.role)),
+      c.rows.map((r) => h('li', { 'data-id': `${c.fact}-${r.id}` }, r.role && h('span', { class: 'sub' }, t('look.' + r.role)),
         S.items.some((i) => i.id === r.id) ? link(r.name, () => openById(r.id)) : h('span', {}, r.name),
         r.days != null && h('span', { class: 'sub' }, t(c.fact === 'stale' ? 'look.days_ago' : 'look.in_days', { n: r.days })),
         r.sum != null && h('span', { class: 'num ' + (signed ? upDown(r.sum) : '') }, shown(r.sum, { sign: signed })))),

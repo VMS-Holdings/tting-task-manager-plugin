@@ -6,6 +6,12 @@
     "model": "Modelo de IA",
     "model_desc": "Se usa para ordenar lo que pegas y explicar por qué cambió. En automático, usa el modelo que elige la aplicación."
   },
+  "widget": {
+    "net": "Patrimonio neto",
+    "due": "Próximos vencimientos",
+    "net_empty": "Añade tus elementos y aquí verás tu patrimonio neto",
+    "due_empty": "Ningún elemento tiene fecha de vencimiento"
+  },
   "kind": {
     "cash": "Cuentas y efectivo",
     "invest": "Inversiones",

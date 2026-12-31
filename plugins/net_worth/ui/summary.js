@@ -2,7 +2,7 @@
 function drawTop() {
   if (S.empty) return put('top', h('h1', {}, t('first.title')), h('p', { class: 'lead' }, t('first.body')))
   const m = S.sum
-  const since = m.delta && (m.delta.amount ? t('sum.since', { amount: shown(m.delta.amount, { sign: true }), date: dayText(m.delta.from) }) : t('sum.no_change', { date: dayText(m.delta.from) }))
+  const since = sinceText(m)
   put('top',
     h('section', { class: 'sums' },
       h('div', { class: 'net' }, h('h1', {}, t('sum.net')), h('strong', { id: 'net' }, shown(m.net)),

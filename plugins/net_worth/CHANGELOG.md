@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Net worth has an icon in the Dock, a window of its own and two widgets for the desktop. "Net worth" shows the amount and what it changed by since a record about a month back. "Coming due" shows which deposit or loan ends next, and in how many days. When you hide the amounts, the widget hides them too.
+- The app's AI can now read what each item was worth on a past day, list your exchange rates and hide or show the amounts. It also knows the explanation you have on the screen.
+- The app's AI now has separate tools for items, records of past days, exchange rates, settings and sample data. If an assistant outside the app sets rates or loads the sample here, it finds that in the new tools.
+- The income and spending of your household budget need Household budget 0.1.4 or later.
+- Everything you saved stays as it is.
+
 ## 0.1.3
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

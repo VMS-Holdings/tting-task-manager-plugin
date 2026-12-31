@@ -1,5 +1,8 @@
 {
   "icon": "handshake",
+  "short": {
+    "title": "$t:short.title"
+  },
   "screens": [
     {
       "image": "board",

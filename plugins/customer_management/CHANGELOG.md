@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Two widgets for the desktop of tting-os: the tasks that come next, and the open deals with their amount and how many have stalled. Neither shows contact details or what was said.
+- The assistant now has one tool for each kind of thing: contacts, companies, deals, activities, tasks, comments, files, views, stages, owners, settings and the trash. What asked you on a card before still does.
+- The assistant can also save an attached file to your downloads, after you say yes, fold a stage of the board, and read older activities and everything in the trash.
+- When the assistant changes a note, a comment, the stages or the closing-day setting while you are editing the same thing, you are asked before your version replaces it.
+- Calendars and other plugins can read the dates and company names through a tool of their own.
+- An import, or several windows at once right after the start, no longer stops with an error because the storage is in use.
+
 ## 0.1.0
 
 - First release. Keep contacts, companies, deals, conversations and to-dos in one place.

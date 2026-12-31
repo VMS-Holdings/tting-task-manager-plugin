@@ -1,5 +1,5 @@
 //! Tables in and out.
-use super::plain::{cx, english, filter, store_run};
+use super::plain::{cx, english, filter, sorted, store_run};
 use super::read::{conditions, sorting};
 use crate::cx::{Cx, How};
 use crate::fields::{self, KINDS};
@@ -51,11 +51,12 @@ fn importer(a: &Asked) -> Cx {
     Cx { how: How::Import, ..cx(a.app) }
 }
 
-/// The numbers of the import itself, which is taken back.
+/// The numbers of the import itself, which is taken back. It reads before it writes, so alone it has to be the writer from the start.
 fn look(cx: &Cx, c: &Connection, asked: &import::Asked) -> Out<Value> {
-    c.execute_batch("SAVEPOINT look")?;
+    let (begin, end) = if c.is_autocommit() { ("BEGIN IMMEDIATE", "ROLLBACK") } else { ("SAVEPOINT look", "ROLLBACK TO look; RELEASE look") };
+    c.execute_batch(begin)?;
     let out = import::work(cx, c, asked, "");
-    c.execute_batch("ROLLBACK TO look; RELEASE look")?;
+    c.execute_batch(end)?;
     out
 }
 
@@ -103,6 +104,7 @@ fn csv(a: &Asked) -> Out<Plan> {
     if let Some(odd) = a.args["columns"].as_array().into_iter().flatten().find(|k| k.as_str().is_none_or(|k| fields::get(kind, k).is_none())) {
         return Err(tell(format!("A {kind} has no field {odd}. Nothing was written.")));
     }
+    sorted(kind, &a.args["sort"])?;
     let ask = json!({ "kind": kind, "q": a.args["q"], "filter": filter(&cx, a.db, kind, &a.args["where"])?, "sort": a.args["sort"], "columns": a.args["columns"] });
     let total = store_run(&cx, a.db, "list", &json!({ "kind": kind, "q": ask["q"], "filter": ask["filter"], "size": 1 }))?["total"].clone();
     if total == 0 {

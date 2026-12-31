@@ -673,7 +673,9 @@
     "put_back": "Records set back",
     "undo_note": "Anything edited since then stays as is.",
     "export": "Export to file",
-    "export_note": "A file with customer information is saved to your Downloads folder."
+    "export_note": "A file with customer information is saved to your Downloads folder.",
+    "save_file": "Download a file",
+    "save_file_note": "A copy of the file goes into the downloads folder."
   },
   "view": {
     "all": "All",
@@ -914,7 +916,8 @@
     "move_to": "Move to",
     "move_now": "Move now",
     "in_trash": "{n, plural, one {# deal is still in the trash: {name}} other {# deals are still in the trash: {name}}}",
-    "blocked": "{n, plural, one {Can’t delete, # deal in this stage: {name}} other {Can’t delete, # deals in this stage: {name}}}"
+    "blocked": "{n, plural, one {Can’t delete, # deal in this stage: {name}} other {Can’t delete, # deals in this stage: {name}}}",
+    "changed": "The stages have changed in the meantime"
   },
   "record": {
     "info": "Info",
@@ -1475,5 +1478,12 @@
     "no_way_back": "Merged records can’t be split",
     "sure": "Merge {drop} into {keep}?",
     "merged": "Merged"
+  },
+  "widget": {
+    "tasks": "Next tasks",
+    "deals": "Open deals",
+    "urgent": "tasks due by today",
+    "no_open": "No deal is open right now",
+    "stuck": "{n, plural, one {# stalled deal} other {# stalled deals}}"
   }
 }

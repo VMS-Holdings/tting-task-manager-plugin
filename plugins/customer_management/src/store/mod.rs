@@ -33,6 +33,7 @@ mod work;
 pub use acts::VISIBLE;
 pub use answers::{answer, keep_answer};
 pub use dups::similar;
+pub use filter::is_whole;
 pub use rows::{lite, rec};
 pub use settings::{currency, default_close};
 pub use stages::{Stage, stages};

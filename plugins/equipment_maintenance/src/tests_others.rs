@@ -12,6 +12,11 @@ fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
 }
 
+/// What another plugin gets: the answer of the tool.
+fn give(app: &App, name: &str, args: Value) -> Value {
+    call(app, name, args)["result"].clone()
+}
+
 fn staff() -> Value {
     let today = day_of(plugin_kit::now_ms());
     json!({ "people": [
@@ -58,13 +63,13 @@ fn a_slow_plugin_shows_the_last_answer_and_a_missing_one_nothing() {
 #[test]
 fn items_become_parts_once_with_their_stock() {
     let app = open();
-    app.host.stand_in(|_, p| if p["id"] == "inventory" { Ok(json!({ "day": p["args"]["day"], "currency": null, "items": [{ "id": 7, "name": "케이블 타이", "detail": "200mm", "sku": "CT-1", "stock": 200, "price": 30.5, "amount": 6100 }], "unknown": 0 })) } else { Err("no".into()) });
+    app.host.stand_in(|_, p| if p["id"] == "inventory" { { assert_eq!((&p["method"], p["args"].as_object().unwrap().len()), (&json!("inventory_on_day"), 1)); Ok(json!({ "summary": "1 items.", "result": { "day": p["args"]["day"], "currency": null, "items": [{ "id": 7, "name": "케이블 타이", "detail": "200mm", "sku": "CT-1", "stock": 200, "price": 30.5, "amount": 6100 }], "unknown": 0 } })) } } else { Err("no".into()) });
     assert_eq!(call(&app, "others.stock", json!({}))["items"][0]["name"], "케이블 타이");
     let id = call(&app, "others.take_stock", json!({ "ids": [7, 9] }))["ids"][0].clone();
     let part = call(&app, "detail", json!({ "kind": "part", "id": id }));
     assert_eq!((&part["name"], &part["code"], &part["stock"], &part["price"]), (&json!("케이블 타이 200mm"), &json!("CT-1"), &json!(200), &json!(30.5)));
     assert_eq!(call(&app, "others.stock", json!({}))["items"], json!([]));
-    app.host.stand_in(|_, _| Ok(json!({ "items": [{ "id": "a", "name": "긴 코드", "sku": "x".repeat(101), "stock": 1 }, { "id": 8, "name": "너트", "detail": "", "sku": "N-1", "stock": 2.3456, "price": null }] })));
+    app.host.stand_in(|_, _| Ok(json!({ "summary": "2 items.", "result": { "items": [{ "id": "a", "name": "긴 코드", "sku": "x".repeat(101), "stock": 1 }, { "id": 8, "name": "너트", "detail": "", "sku": "N-1", "stock": 2.3456, "price": null }] } })));
     call(&app, "others.stock", json!({}));
     let out = call(&app, "others.take_stock", json!({ "ids": ["a", 8] }));
     assert_eq!((out["ids"].as_array().unwrap().len(), &out["failed"][0]["name"], &out["failed"][0]["why"]), (1, &json!("긴 코드"), &json!("bad.code")));
@@ -82,14 +87,14 @@ fn gives_open_due_days_without_samples() {
     let done = call(&app, "work.save", json!({ "title": "끝", "due": due }))["id"].clone();
     call(&app, "work.complete", json!({ "id": done }));
     call(&app, "sample.load", json!({}));
-    let ask = |to: i64| call(&app, "share.dates", json!({ "from": today.to_string(), "to": plus(today, to).to_string() }));
+    let ask = |to: i64| give(&app, "equipment_maintenance_due_dates", json!({ "from": today.to_string(), "to": plus(today, to).to_string() }));
     let got = ask(1);
     assert_eq!(got["dates"].as_array().unwrap().len(), 2);
     assert_eq!((&got["dates"][0]["title"], &got["dates"][0]["time"], &got["dates"][0]["asset"], &got["dates"][1]["time"], &got["more"]), (&json!("오늘"), &json!("17:30"), &json!("펌프"), &Value::Null, &json!(false)));
     assert!(!got.to_string().contains("비밀"));
     assert_eq!(ask(0)["dates"].as_array().unwrap().len(), 1);
-    assert!(app.call("share.dates", &json!({ "from": today.to_string(), "to": plus(today, 366).to_string() })).is_err());
-    assert!(app.call("share.dates", &json!({ "from": today.to_string(), "to": plus(today, -1).to_string() })).is_err());
+    assert!(app.call("equipment_maintenance_due_dates", &json!({ "from": today.to_string(), "to": plus(today, 366).to_string() })).is_err());
+    assert!(app.call("equipment_maintenance_due_dates", &json!({ "from": today.to_string(), "to": plus(today, -1).to_string() })).is_err());
 }
 
 #[test]
@@ -97,7 +102,7 @@ fn gives_what_the_month_cost_with_corrections() {
     let app = open();
     let month = day_of(plugin_kit::now_ms()).format("%Y-%m").to_string();
     call(&app, "sample.load", json!({}));
-    let ask = || call(&app, "share.month_purchases", json!({ "month": month }));
+    let ask = || give(&app, "equipment_maintenance_month_purchases", json!({ "month": month }));
     assert_eq!((&ask()["supply"], &ask()["count"]), (&json!(0), &json!(0)), "samples stay out");
     call(&app, "prefs.save", json!({ "currency": "USD" }));
     let order = call(&app, "order.save", json!({ "items": [{ "part": null, "name": "Belt", "qty": 5, "price": 10.25 }], "extras": [{ "name": "Shipping", "kind": "amount", "value": 9 }] }))["id"].clone();
@@ -107,5 +112,5 @@ fn gives_what_the_month_cost_with_corrections() {
     call(&app, "order.receive", json!({ "id": order, "lines": [{ "item": item, "qty": -1, "price": 10.25 }] }));
     let got = ask();
     assert_eq!((&got["supply"], &got["count"], &got["currency"], &got["month"]), (&json!(2050), &json!(2), &json!("USD"), &json!(month)));
-    assert!(app.call("share.month_purchases", &json!({ "month": "2026-13" })).is_err());
+    assert!(app.call("equipment_maintenance_month_purchases", &json!({ "month": "2026-13" })).is_err());
 }

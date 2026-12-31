@@ -17,7 +17,7 @@
   "steps": {
     "in": {
       "title": "Ajoutez vos reçus dans « Lire des reçus »",
-      "body": "L’IA lit le commerçant et le montant, puis rattache le reçu à la bonne opération carte. Vous pouvez aussi importer l’Excel de la carte ou saisir à la main."
+      "body": "L’IA lit le commerçant et le montant et joint le reçu à l’opération de carte correspondante. Pour lire les images, Claude Code doit être installé et connecté sur cet ordinateur. Sans lui, ajoutez le fichier Excel de votre banque ou saisissez la dépense."
     },
     "review": {
       "title": "Soumettez la note de frais et cliquez sur « Contrôle IA »",

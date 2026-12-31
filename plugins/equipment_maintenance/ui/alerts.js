@@ -10,7 +10,7 @@ VIEWS.alerts = {
     if (!S.alerts.length) {
       const learning = S.meters.filter((m) => m.watch && m.kind === 'gauge' && m.learning > 0)
       return h('div', { class: 'board' }, nothing('sensor', t('alerts.empty'), S.meters.length ? t('alerts.empty_more') : t('alerts.no_meters'), !S.meters.length && btn(t('meters.new'), () => FORMS.meter(), 'main tall'), !S.sample && sampleBtn()),
-        learning.length > 0 && h('div', { class: 'panel', style: 'width:min(480px,100%);align-self:center' }, h('h3', {}, t('alerts.learning')), h('div', { class: 'lines', style: 'margin-top:8px' }, learning.map((m) => h('button', { type: 'button', onclick: () => go('meters', m.id) }, h('span', { class: 'gap cut' }, m.name), h('span', { class: 'sub' }, t('meters.learning', { n: m.learning })))))))
+        learning.length > 0 && h('div', { class: 'panel', style: 'width:min(480px,100%);align-self:center' }, h('h3', {}, t('alerts.learning')), h('div', { class: 'lines', style: 'margin-top:8px' }, learning.map((m) => h('button', { type: 'button', 'data-id': 'meter' + m.id, onclick: () => go('meters', m.id) }, h('span', { class: 'gap cut' }, m.name), h('span', { class: 'sub' }, t('meters.learning', { n: m.learning })))))))
     }
     const rows = S.alerts.filter((l) => (!c.asset.length || c.asset.includes(l.asset)) && (!c.status.length || c.status.includes(l.status)) && has(words, alertTitle(l), assetOf(l.asset)?.name))
     return split('alert', h('div', { class: 'scroll' }, rows.length ? rows.map((l) => listRow('alert', l, {

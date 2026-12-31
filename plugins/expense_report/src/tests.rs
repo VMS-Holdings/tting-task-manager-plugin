@@ -9,6 +9,9 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+mod stored;
+mod tools;
+
 fn app() -> Arc<App> {
     App::test("ko")
 }
@@ -1122,150 +1125,6 @@ fn amounts_as_people_write_them() {
     assert_eq!((money::written(123_450, "USD", "en"), money::written(-5, "USD", "fr"), money::written(1_234, "KRW", "es")), ("1,234.50".into(), "-0,05".into(), "1234".into()));
 }
 
-fn tool(app: &App, name: &str, args: Value) -> Value {
-    crate::tools::call(app, &format!("expense_report_{name}"), &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].clone()
-}
-
-fn card(app: &App, name: &str, args: &Value) -> Value {
-    crate::tools::card(app, &format!("expense_report_{name}"), args, "ko").unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))
-}
-
-fn allowed(app: &App, name: &str, args: &Value, stamp: &Value) -> Result<Value, String> {
-    crate::tools::call(app, &format!("expense_report_{name}"), args, Some(stamp), false).map_err(|e| e.1)
-}
-
-#[test]
-fn twelve_tools() {
-    let all = crate::tools::list(false);
-    assert_eq!(all.len(), 12);
-    let outside = crate::tools::list(true);
-    let names: Vec<&str> = outside.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!((names.len(), names.iter().any(|n| n.ends_with("decide_reports") || n.ends_with("delete") || n.ends_with("edit_policy"))), (9, false));
-    let edit = outside.iter().find(|t| t["name"] == "expense_report_edit_expenses").unwrap();
-    assert!(edit.get("ask").is_none() && !edit["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().contains(&json!("split")));
-    assert!(all.iter().all(|t| t["description"].as_str().unwrap().is_ascii() && t["inputSchema"]["additionalProperties"] == false));
-}
-
-#[test]
-fn an_assistant_adds_and_finds() {
-    let app = app();
-    let added = tool(&app, "add_expenses", json!({ "rows": [{ "amount": 9_900, "shop": "가온상회", "date": "2026-12-01", "method": "cash", "memo": "펜" }] }));
-    let id = added["ids"][0].as_i64().unwrap();
-    assert_eq!(expense(&app, id)["source"], "ai");
-    let bad = crate::tools::call(&app, "expense_report_add_expenses", &json!({ "rows": [{ "amount": 1, "shop": "a", "date": "2026-12-01", "method": "cash" }, { "amount": 1, "shop": "", "date": "2026-12-01", "method": "cash" }] }), None, false);
-    assert!(bad.unwrap_err().1.starts_with("Row 2") && state(&app)["expenses"].as_array().unwrap().len() == 1);
-    tool(&app, "add_expenses", json!({ "to": "cards", "rows": [{ "amount": 5_000, "shop": "나루", "date": "2026-12-01", "last4": "1234", "approval_no": "7" }] }));
-    let found = tool(&app, "find", json!({ "what": "lines", "state": "open" }));
-    assert_eq!((&found["count"], &found["found"][0]["total"]), (&json!(1), &json!(5_000)));
-    tool(&app, "edit_expenses", json!({ "action": "convert_lines", "ids": [found["found"][0]["id"]] }));
-    assert_eq!(tool(&app, "find", json!({ "what": "expenses", "text": "가온" }))["count"], 1);
-    assert_eq!(tool(&app, "find", json!({ "what": "expenses", "from": "2026-12-02" }))["count"], 0);
-    let old = rev(&app, "expenses", id);
-    tool(&app, "edit_expenses", json!({ "action": "edit", "id": id, "rev": old, "fields": { "memo": "연필" } }));
-    let late = tool(&app, "edit_expenses", json!({ "action": "edit", "id": id, "rev": old, "fields": { "memo": "공책" } }));
-    assert_eq!((&late["changed"], &late["now"]["memo"], &expense(&app, id)["memo"]), (&json!(false), &json!("연필"), &json!("연필")));
-    let r = tool(&app, "edit_reports", json!({ "action": "create", "expenses": [id], "title": "제목" }))["id"].clone();
-    let got = tool(&app, "get", json!({ "report": r }));
-    assert_eq!((&got["history"][0]["who"], &got["expenses"][0]["id"]), (&json!("ai"), &json!(id)));
-    assert!(tool(&app, "status", json!({}))["categories"].as_array().unwrap().len() > 10);
-}
-
-#[test]
-fn a_card_and_then_the_work() {
-    let app = app();
-    call(&app, "sample.load", json!({}));
-    let s = state(&app);
-    let r = find(&s, "reports", "title", "회의·이동 경비")["id"].clone();
-    let args = json!({ "action": "approve", "ids": [r] });
-    let c = card(&app, "decide_reports", &args);
-    let text = c.to_string();
-    assert!(text.contains("89,100원") && text.contains("회의·이동 경비") && c["title"] == "지출결의서 승인", "{text}");
-    assert_eq!(find(&state(&app), "reports", "id", r.clone())["state"], "review");
-    assert_eq!(state(&app)["rev"], s["rev"]);
-    // Read in one language, worked in another.
-    assert_eq!(crate::tools::card(&app, "expense_report_decide_reports", &args, "fr").unwrap()["stamp"], c["stamp"]);
-    assert!(allowed(&app, "decide_reports", &args, &Value::Null).is_err());
-    let e = find(&s, "expenses", "report", r.clone())["id"].as_i64().unwrap();
-    change(&app, e, json!({ "memo": "바뀜" }));
-    assert!(allowed(&app, "decide_reports", &args, &c["stamp"]).unwrap_err().contains("no longer"));
-    assert_eq!(find(&state(&app), "reports", "id", r.clone())["state"], "review");
-    let c = card(&app, "decide_reports", &args);
-    allowed(&app, "decide_reports", &args, &c["stamp"]).unwrap();
-    assert_eq!(find(&state(&app), "reports", "id", r.clone())["state"], "approved");
-    let outside = crate::tools::call(&app, "expense_report_decide_reports", &json!({ "action": "reopen", "id": r }), Some(&json!("x")), true);
-    assert!(outside.unwrap_err().1.contains("inside the app"));
-}
-
-#[test]
-fn cards_for_every_kind_of_change() {
-    let app = app();
-    call(&app, "sample.load", json!({}));
-    let s = state(&app);
-    let find_id = |list: &str, key: &str, v: &str| find(&s, list, key, v)["id"].clone();
-    let do_it = |name: &str, args: Value| {
-        let c = card(&app, name, &args);
-        assert!(!c["rows"].as_array().unwrap().is_empty() && !c["title"].as_str().unwrap().contains("card."), "{c}");
-        allowed(&app, name, &args, &c["stamp"]).unwrap_or_else(|e| panic!("{name} {args}: {e}"));
-        c
-    };
-    let c = find(&s, "categories", "full", "회의비");
-    let shown = do_it("edit_policy", json!({ "action": "category", "id": c["id"], "rev": c["rev"], "fields": { "limit": 9_000 } }));
-    assert_eq!(shown["rows"].as_array().unwrap().len(), 1);
-    assert!(shown["rows"][0]["value"] == "8,000 → 9,000", "{shown}");
-    assert!(crate::tools::card(&app, "expense_report_edit_policy", &json!({ "action": "category", "id": c["id"], "rev": c["rev"], "fields": { "limit": 1 } }), "ko").is_err());
-    do_it("edit_policy", json!({ "action": "common", "rev": s["policy"]["rev"], "fields": { "max": { "on": true, "amount": 1_000 } } }));
-    do_it("edit_policy", json!({ "action": "person", "fields": { "name": "새사람", "team": "총무" } }));
-    do_it("edit_policy", json!({ "action": "extra_field", "fields": { "label": "부서", "kind": "text" } }));
-    do_it("edit_policy", json!({ "action": "settings", "fields": { "accounts": { "corp": { "code": "777" } } } }));
-    do_it("edit_policy", json!({ "action": "form", "fields": { "unit": "report", "name": "짧게", "columns": ["title"] } }));
-    do_it("edit_policy", json!({ "action": "card", "fields": { "last4": "5555", "name": "새 카드" } }));
-    let software = find_id("expenses", "shop", "구름메모 구독");
-    let id = software.as_i64().unwrap();
-    do_it("edit_expenses", json!({ "action": "split", "id": id, "rev": rev(&app, "expenses", id), "rows": [{ "amount": 9_000 }] }));
-    let books: Vec<Value> = s["expenses"].as_array().unwrap().iter().filter(|e| e["shop"] == "푸른서점").map(|e| e["id"].clone()).collect();
-    do_it("edit_expenses", json!({ "action": "merge", "a": books[0], "b": books[1] }));
-    let mine = find_id("reports", "title", "내 경비");
-    do_it("decide_reports", json!({ "action": "submit", "id": mine }));
-    let part = state(&app)["reports"].as_array().unwrap().iter().find(|r| r["id"] == mine).unwrap()["expenses"][0].clone();
-    do_it("decide_reports", json!({ "action": "return_part", "id": mine, "ids": [part], "reason": "다시" }));
-    do_it("decide_reports", json!({ "action": "recall", "id": mine }));
-    do_it("delete", json!({ "action": "reports", "ids": [mine] }));
-    call(&app, "expense.trash", json!({ "ids": [id] }));
-    do_it("delete", json!({ "action": "expenses", "ids": [id] }));
-    do_it("delete", json!({ "action": "lines", "ids": [find_id("lines", "shop", "다온주유소")] }));
-    do_it("delete", json!({ "action": "category", "id": find_id("categories", "full", "식대비") }));
-    do_it("delete", json!({ "action": "person", "id": find_id("people", "name", "한여울") }));
-    do_it("delete", json!({ "action": "card", "last4": "5555" }));
-    do_it("delete", json!({ "action": "sample" }));
-    assert_eq!(state(&app)["sample"], false);
-}
-
-#[test]
-fn a_card_deletes_no_file() {
-    let app = app();
-    let id = add(&app, json!({}));
-    let file = call(&app, "receipt.attach", json!({ "expense": id, "files": [{ "name": "a.png", "b64": PNG }] }))["receipts"][0].clone();
-    call(&app, "expense.trash", json!({ "ids": [id] }));
-    let args = json!({ "action": "expenses", "ids": [id] });
-    let c = card(&app, "delete", &args);
-    assert_eq!(call(&app, "file.get", json!({ "id": file }))["b64"], PNG);
-    allowed(&app, "delete", &args, &c["stamp"]).unwrap();
-    assert!(!app.env().data.join("files").join(file.as_str().unwrap()).exists());
-}
-
-#[test]
-fn an_assistant_exports() {
-    let app = app();
-    call(&app, "sample.load", json!({}));
-    let out = crate::tools::call(&app, "expense_report_export", &json!({ "what": ["journal"] }), None, false).unwrap();
-    assert!(app.env().data.join(out["files"][0].as_str().unwrap()).exists());
-    assert_eq!(call(&app, "journal", json!({ "exported": "no" }))["n"], 0);
-    let pdf = crate::tools::call(&app, "expense_report_export", &json!({ "what": ["journal"], "format": "pdf" }), None, false);
-    assert!(pdf.unwrap_err().1.contains("PDF button"));
-    let review = crate::tools::call(&app, "expense_report_review", &json!({}), None, false).unwrap();
-    assert!(review["summary"].as_str().unwrap().starts_with("4 checked, 0 fine, 4 to look at."));
-}
-
 #[test]
 fn a_sign_of_money_decides_the_currency() {
     let app = app();
@@ -1304,7 +1163,6 @@ fn a_memo_that_is_missing_breaks_the_rule() {
     assert_eq!(app.call("report.submit", &json!({ "id": r })).unwrap_err().1, "error.blocked");
     let v = call(&app, "review.rules", json!({ "report": r }));
     assert_eq!((&v["items"][0]["badge"], v["items"][0]["why"].as_str().unwrap().contains("메모")), (&json!("policy"), true));
-    assert_eq!(tool(&app, "get", json!({ "expense": id })).to_string().matches("\"memo\"").count() > 1, true);
     change(&app, id, json!({ "memo": "재계약 논의" }));
     call(&app, "report.submit", json!({ "id": r }));
 }

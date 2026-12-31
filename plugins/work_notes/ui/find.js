@@ -84,10 +84,10 @@ function wordsView(r) {
   if (none && U.ask && (U.ask.busy || U.ask.r.sentences?.length || U.ask.r.by === 'empty')) return null
   return h('section', { id: 'found' },
     none ? h('div', { class: 'empty' }, h('p', {}, t(U.ask ? 'find.nothing' : 'find.none'))) : null,
-    r.notes.length > 0 && [h('h3', {}, t('find.words')), h('div', { class: 'hits' }, r.notes.map((x) => h('button', { type: 'button', class: 'hit' + (N?.id === x.id ? ' now' : ''), 'data-hit': x.id, 'data-k': 'h' + x.id, onclick: () => openNote(x.id, { text: x.in_source ? null : x.line, source: x.in_source ? x.line : null }) },
+    r.notes.length > 0 && [h('h3', {}, t('find.words')), h('div', { class: 'hits' }, r.notes.map((x) => h('button', { type: 'button', class: 'hit' + (N?.id === x.id ? ' now' : ''), 'data-hit': x.id, 'data-id': 'h' + x.id, onclick: () => openNote(x.id, { text: x.in_source ? null : x.line, source: x.in_source ? x.line : null }) },
       h('span', { class: 'line' }, badge('kind', x.kind), h('b', {}, marked(titleOf(x), r.words)), h('span', { class: 'gap' }), h('span', { class: 'hint num' }, day(x.date))),
       x.line && x.line !== x.title && h('span', { class: 'sub' }, x.in_source && h('span', { class: 'from' }, t('find.in_source')), marked(x.line, r.words))))), r.more > 0 && h('p', { class: 'hint' }, t('find.more', { n: r.more }))],
-    r.tasks.length > 0 && [h('h3', {}, t('find.tasks')), h('div', { class: 'hits' }, r.tasks.map((x) => h('button', { type: 'button', class: 'hit', 'data-k': 'ht' + x.id, onclick: () => openTask(x) },
+    r.tasks.length > 0 && [h('h3', {}, t('find.tasks')), h('div', { class: 'hits' }, r.tasks.map((x) => h('button', { type: 'button', class: 'hit', 'data-id': 'ht' + x.id, onclick: () => openTask(x) },
       h('span', { class: 'line' }, badge('status', x.status), h('span', {}, marked(x.text, r.words)), h('span', { class: 'gap' }), (x.owner || x.due) && h('span', { class: 'hint num' }, [x.owner, x.due && day(x.due, true)].filter(Boolean).join(' · '))))))])
 }
 
@@ -97,16 +97,16 @@ function answerView(a) {
   const { by, sentences = [] } = a.r
   const text = by === 'empty' ? t('find.no_notes') : by === 'words' ? t('find.no_ai') : !sentences.length ? t('find.no_answer') : null
   return h('section', { class: 'answer', id: 'answer' }, h('h2', {}, a.q),
-    text && h('div', { class: 'line' }, h('p', {}, text), by === 'words' && btn(t('find.retry'), askNow, 'small', { 'data-k': 'retry' })),
-    sentences.length > 0 && [h('ul', {}, sentences.map((s) => h('li', {}, h('p', {}, s.text), h('div', { class: 'cites' }, s.cites.map(citeView))))),
+    text && h('div', { class: 'line' }, h('p', {}, text), by === 'words' && btn(t('find.retry'), askNow, 'small', { 'data-id': 'retry' })),
+    sentences.length > 0 && [h('ul', {}, sentences.map((s, n) => h('li', {}, h('p', {}, s.text), h('div', { class: 'cites' }, s.cites.map((c) => citeView(c, n)))))),
       h('div', { class: 'bar' }, btn([svg('copy', 15), t('find.copy')], () => toClipboard(answerText(a, false)), 'small', { id: 'answer-copy' }), btn([svg('note', 15), t('find.save')], () => keepAnswer(a), 'small', { id: 'answer-save', disabled: !!a.kept }))])
 }
-const citeView = (c) => {
+const citeView = (c, n) => {
   const go = c.task_id == null ? () => openNote(c.note_id, { line: c.line }) : () => once('cite', async () => {
     const { note } = await call('task.get', { id: c.task_id })
     await (note ? openNote(note.id, { task: c.task_id }) : goTask(c.task_id))
   })
-  return h('button', { type: 'button', class: 'cite', onclick: go, 'data-k': `c${c.note_id}-${c.task_id}-${c.line}` },
+  return h('button', { type: 'button', class: 'cite', onclick: go, 'data-id': `c${n}-${c.note_id}-${c.task_id}-${c.line}` },
     h('b', {}, c.task_id == null ? c.title || t('list.untitled') : t('field.tasks')), h('span', {}, c.task_id == null ? c.line < 0 ? '' : c.quote.replace(MARK, '') : c.text))
 }
 /** The answer in the marks of a note, with what it stands on below. */

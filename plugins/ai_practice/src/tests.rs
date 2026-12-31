@@ -1,14 +1,16 @@
 use crate::app::App;
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::text::Texts;
-use crate::{LANGS, calc, catalog, db, files, find_app_env, jobs, test, tools};
+use crate::{LANGS, calc, catalog, db, files, find_app_env, jobs, test};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+mod stored;
+mod tools;
 
 pub fn texts() -> Texts {
     Texts::load(Path::new(env!("CARGO_MANIFEST_DIR")))
@@ -1245,147 +1247,6 @@ fn the_end_leads_to_the_next_course() {
     assert_eq!(next("c02"), json!(null));
 }
 
-// ---------- tools ----------
-fn tool(app: &Arc<App>, name: &str, args: Value) -> Result<Value, String> {
-    tools::call(app, name, &args, None, false).map_err(|e| e.1)
-}
-
-fn edit(app: &Arc<App>, args: Value) -> Result<Value, String> {
-    tool(app, "ai_practice_edit", args).map(|v| v["result"].clone())
-}
-
-#[test]
-fn tools_find_and_read_without_giving_answers() {
-    let app = with_model("ko");
-    call(&app, "sample.load", json!({}));
-    let found = |args: Value| list(&tool(&app, "ai_practice_courses", args).unwrap()["result"]["courses"]).iter().map(|c| c["key"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(found(json!({ "cats": ["mail"] })), ["c02", "c03"]);
-    assert_eq!(found(json!({ "status": "failed" })), ["c07"]);
-    assert_eq!(found(json!({ "mine": true })), ["m1", "c02", "c05", "c07"]);
-    assert_eq!(found(json!({ "favorite": true })), ["c05"]);
-    assert!(found(json!({ "text": "  회의록 " })).contains(&"c05".to_string()));
-    let read = |course: &str, unit: &str| tool(&app, "ai_practice_unit", json!({ "course": course, "unit": unit })).unwrap()["result"].to_string();
-    for (course, unit) in [("c02", "read"), ("c02", "test"), ("c07", "test"), ("m1", "quiz")] {
-        let text = read(course, unit);
-        assert!(!text.contains("\"answer\"") && !text.contains("\"why\""), "{course} {unit}");
-    }
-    assert!(read("c02", "steps").contains("\"why\""));
-    for row in list(&call(&app, "sessions", json!({}))["rows"]).iter().filter(|r| !r["id"].is_null()) {
-        let text = tool(&app, "ai_practice_sessions", json!({ "id": row["id"] })).unwrap()["result"].to_string();
-        assert!(!text.contains("\"answer\"") && !text.contains("\"why\""));
-        assert!(row["kind"] != "story" || text.matches("\"score\"").count() == 1);
-    }
-}
-
-#[test]
-fn tools_do_what_the_screen_does() {
-    let app = with_model("ko");
-    let here = |action: &str, unit: &str| json!({ "action": action, "course": "c02", "unit": unit });
-    let with = |mut v: Value, k: &str, x: Value| {
-        v[k] = x;
-        v
-    };
-    edit(&app, json!({ "action": "enroll", "course": "c02" })).unwrap();
-    assert!(edit(&app, here("complete_unit", "read")).unwrap_err().contains("option"));
-    edit(&app, with(here("save_draft", "task"), "text", json!("하나"))).unwrap();
-    assert_eq!(edit(&app, with(here("save_draft", "task"), "text", json!("둘"))).unwrap()["clash"], true);
-    let sub = edit(&app, with(here("submit_task", "task"), "text", json!("죄송해요. 3시까지 알려 드릴게요."))).unwrap()["submission"].clone();
-    settle(&app);
-    assert_eq!(unit(&app, "c02", "task")["subs"][0]["score"], 70);
-    edit(&app, json!({ "action": "grade_task", "submission": sub, "pass": true, "score": 90 })).unwrap();
-    assert!(edit(&app, json!({ "action": "grade_task", "submission": sub, "pass": false })).unwrap_err().contains("replace_grade"));
-    let q = edit(&app, here("start_test", "test")).unwrap();
-    assert_eq!((&q["number"], &q["total"]), (&json!(1), &json!(5)));
-    for n in 0..5 {
-        let answer = answer_for(&app, q["test"].as_i64().unwrap(), n, true);
-        let next = edit(&app, with(here("answer_test", "test"), "answer", answer)).unwrap();
-        assert!(!next.to_string().contains("\"why\""));
-        assert_eq!(next["result"]["pass"], if n == 4 { json!(true) } else { json!(null) });
-    }
-    let talk = edit(&app, with(here("start_practice", "task"), "goals", json!(["하나만"]))).unwrap()["session"].clone();
-    settle(&app);
-    edit(&app, json!({ "action": "say", "session": talk, "text": "죄송해요" })).unwrap();
-    settle(&app);
-    edit(&app, json!({ "action": "end_practice", "session": talk })).unwrap();
-    settle(&app);
-    assert_eq!((&session(&app, &talk)["goals"], &session(&app, &talk)["state"]), (&json!(["하나만"]), &json!("done")));
-    let drill = edit(&app, json!({ "action": "start_practice", "kind": "drill", "topic": "표" })).unwrap()["session"].clone();
-    settle(&app);
-    edit(&app, json!({ "action": "answer_question", "session": drill, "option": "1" })).unwrap();
-    settle(&app);
-    edit(&app, json!({ "action": "answer_question", "session": drill })).unwrap();
-    assert_eq!(session(&app, &drill)["drill"]["question"]["picked"], json!(null));
-    let story = edit(&app, json!({ "action": "start_practice", "kind": "story", "topic": "표" })).unwrap()["session"].clone();
-    settle(&app);
-    edit(&app, json!({ "action": "choose", "session": story, "option": "2" })).unwrap();
-    settle(&app);
-    assert_eq!(session(&app, &story)["story"]["scenes"][0]["picked"], 1);
-    let made = edit(&app, json!({ "action": "make_course", "topic": "거절", "source": "거절은 짧게 해요" })).unwrap()["course"].clone();
-    settle(&app);
-    edit(&app, json!({ "action": "answer_quiz", "course": made, "n": 0, "option": "1" })).unwrap();
-    edit(&app, with(here("ask_helper", "read"), "text", json!("왜요?"))).unwrap();
-    settle(&app);
-    assert!(edit(&app, json!({ "action": "say", "session": talk })).unwrap_err().contains("`text`"));
-    assert!(!edit(&app, json!({ "action": "say", "session": 999, "text": "x" })).unwrap_err().contains("error."));
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = with_model("ko");
-    call(&app, "sample.load", json!({}));
-    let made = json!({ "action": "delete_course", "course": "m1" });
-    assert!(edit(&app, made.clone()).unwrap_err().contains("approval"));
-    let card = tools::card(&app, "ai_practice_edit", &made, "ko").unwrap();
-    assert_eq!((&card["title"], &card["rows"][1]["value"]), (&json!("만든 과정 지우기"), &json!("0")));
-    call(&app, "task.send", json!({ "course": "m1", "unit": "task", "kind": "text", "text": "답" }));
-    let run = |args: &Value, stamp: &Value| tools::call(&app, "ai_practice_edit", args, Some(stamp), false).map_err(|e| e.1);
-    assert!(run(&made, &card["stamp"]).unwrap_err().contains("new card"));
-    let card = tools::card(&app, "ai_practice_edit", &made, "ko").unwrap();
-    run(&made, &card["stamp"]).unwrap();
-    assert!(tools::card(&app, "ai_practice_edit", &json!({ "action": "delete_course", "course": "c02" }), "ko").unwrap_err().1.contains("leave"));
-    let sub = unit(&app, "c02", "task")["subs"][0]["id"].clone();
-    let change = json!({ "action": "replace_grade", "submission": sub, "pass": false, "score": 20 });
-    assert!(tools::card(&app, "ai_practice_edit", &change, "ko").is_err());
-    call(&app, "task.grade", json!({ "id": sub, "score": 80, "comment": "", "pass": true }));
-    let card = tools::card(&app, "ai_practice_edit", &change, "ko").unwrap();
-    assert_eq!((&card["rows"][1]["value"], &card["rows"][2]["value"]), (&json!("80 · 통과"), &json!("20 · 통과 못함")));
-    run(&change, &card["stamp"]).unwrap();
-    assert_eq!(unit(&app, "c02", "task")["subs"][0]["score"], 20);
-    let ids: Vec<Value> = list(&call(&app, "sessions", json!({}))["rows"]).iter().map(|r| r["id"].clone()).collect();
-    let some = json!({ "action": "delete_practice", "sessions": ids });
-    let card = tools::card(&app, "ai_practice_edit", &some, "ko").unwrap();
-    run(&some, &card["stamp"]).unwrap();
-    assert_eq!(call(&app, "sessions", json!({}))["total"], 0);
-    let clear = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, "ai_practice_edit", &clear, "en").unwrap();
-    run(&clear, &card["stamp"]).unwrap();
-    assert!(run(&clear, &card["stamp"]).unwrap_err().contains("no sample"));
-}
-
-#[test]
-fn outside_the_app_what_needs_the_model_or_a_card_says_so() {
-    let app = App::test("en");
-    let server = Server(app.clone());
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    assert_eq!(tools::list(false)[3]["ask"], json!(["replace_grade", "delete_course", "delete_practice", "clear_sample"]));
-    assert!(tools::list(false).iter().all(|t| t["name"].as_str().unwrap().starts_with("ai_practice_")));
-    let run = |args: Value| server.call("ai_practice_edit", &args);
-    for args in [
-        json!({ "action": "make_course", "topic": "x" }),
-        json!({ "action": "start_practice", "kind": "role", "topic": "x" }),
-        json!({ "action": "ask_helper", "course": "c02", "unit": "read", "text": "x" }),
-    ] {
-        let out = run(args);
-        assert!(out["isError"] == true && out["content"][0]["text"].as_str().unwrap().contains("app's model"), "{out}");
-    }
-    assert!(run(json!({ "action": "clear_sample" }))["content"][0]["text"].as_str().unwrap().contains("approve"));
-    let sent = run(json!({ "action": "submit_task", "course": "c02", "unit": "task", "text": "Sorry" }));
-    assert!(sent["isError"].is_null(), "{sent}");
-    assert_eq!(unit(&app, "c02", "task")["subs"][0]["error"], true);
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    assert_eq!(server.call("ai_practice_nothing", &json!({}))["isError"], true);
-}
-
 // ---------- texts ----------
 fn leaves(at: &str, v: &Value, out: &mut Vec<String>) {
     match v.as_object() {
@@ -1484,7 +1345,7 @@ fn courses_are_whole_in_every_language() {
 #[test]
 fn finds_a_course_by_the_words_people_use() {
     let finds = |lang: &str, text: &str| {
-        let found = tool(&App::test(lang), "ai_practice_courses", json!({ "text": text })).unwrap();
+        let found = crate::tools::call(&App::test(lang), "ai_practice_courses", &json!({ "text": text }), None, false).unwrap();
         list(&found["result"]["courses"]).iter().map(|c| c["key"].as_str().unwrap().to_string()).collect::<Vec<_>>()
     };
     for (lang, text, key) in [

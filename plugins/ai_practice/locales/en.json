@@ -536,7 +536,13 @@
     "now": "Score now",
     "then": "New score",
     "by_ai": "AI grades it again",
-    "more": "{n} more"
+    "more": "{n} more",
+    "course": "Course",
+    "part": "What changes",
+    "answered": "Answers lost",
+    "rewrite": "Write this part again",
+    "restart_quiz": "Clear the quiz answers",
+    "clear_helper": "Clear the talk with the helper"
   },
   "error": {
     "nothing": "Write something first.",
@@ -2260,5 +2266,13 @@
         "ai": "Assistant helping with the email"
       }
     }
+  },
+  "widget": {
+    "learning": "Keep learning",
+    "due": "Task deadlines",
+    "next": "Next: {title}",
+    "no_course": "Add a course and pick up here where you left off.",
+    "finished": "You finished every course you added.",
+    "no_due": "No task has a deadline."
   }
 }

@@ -1,0 +1,33 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+
+.all { justify-content: safe center; height: 100%; }
+.all > * { flex: none; }
+.sub { color: var(--ink2); }
+strong { overflow: hidden; font-size: 26px; font-weight: 700; line-height: 31px; letter-spacing: -.01em; white-space: nowrap; }
+.wrap { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow-wrap: anywhere; }
+.wide { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.pair > * { flex: none; }
+.pair > .wide:first-child { flex: 0 1 auto; min-width: 0; }
+strong + .pair, .wrap + .pair, .pair + .last { margin-top: 4px; }
+.pay { justify-content: center; height: 43px; }
+.much { font-weight: 600; }
+
+.compact .all { align-items: center; text-align: center; }
+.compact .all > * { max-width: 100%; }
+.compact .wrap { -webkit-line-clamp: 4; }
+
+@media (max-width: 199px) {
+  .pair { display: block; }
+  .pair > * { display: block; }
+  .all > .pair > .sub { white-space: normal; }
+  .pay { height: 58px; }
+}

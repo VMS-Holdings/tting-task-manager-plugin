@@ -32,7 +32,7 @@ SCREENS.journal = {
     const debit = sideSum(counted, 'debit'), credit = sideSum(counted, 'credit'), all = rows.length > 0 && rows.every((r) => J.picked.has(r.expense))
     root.append(h('div', { class: 'main' },
       h('div', { class: 'tools' },
-        h('span', { class: 'r-span' }, h('span', { class: 'hint' }, t('col.approved_on')), h('input', { id: 'journal-from', type: 'date', value: J.from, 'aria-label': t('report.from'), onchange: (e) => set({ from: e.target.value }) }), '~', h('input', { id: 'journal-to', type: 'date', value: J.to, 'aria-label': t('report.to'), onchange: (e) => set({ to: e.target.value }) })),
+        h('span', { class: 'r-span' }, h('span', { class: 'hint' }, t('col.approved_on')), dated({ id: 'journal-from', value: J.from, 'aria-label': t('report.from'), onchange: (e) => set({ from: e.target.value }) }), '~', dated({ id: 'journal-to', value: J.to, 'aria-label': t('report.to'), onchange: (e) => set({ to: e.target.value }) })),
         select(J.report, [['', t('journal.any_report')], ...approved.map((r) => [String(r.id), r.title])], (report) => set({ report }), { id: 'journal-report', class: 'r-pick-report', 'aria-label': t('col.report') }),
         segment(J.exported, [['no', t('journal.not_yet')], ['yes', t('state.exported')], ['all', t('act.all')]], (exported) => set({ exported }), t('journal.exported')),
         h('span', { class: 'r-acts r-end-acts' }, btn(t('accounts.title'), openAccounts, '', { id: 'accounts' }), btn([svg('save', 15), t('act.export')], () => openExport({ expenses: counted.map((r) => r.expense) }, 'journal'), 'fill', { id: 'export', disabled: !rows.length }))),
@@ -122,14 +122,17 @@ const formColumnNames = (columns) => columns.map((c) => t(`col.${c}`)).join(', '
 // ---------- the accounts ----------
 function openAccounts() {
   const keys = ['personal_corp', 'corp', 'personal_card', 'other_card', 'cash', 'vat']
-  const now = structuredClone(S.settings.accounts), before = JSON.stringify(now)
+  const was = structuredClone(S.settings.accounts), now = structuredClone(was), before = JSON.stringify(now)
   const cell = (k, part, label) => h('input', { id: `account-${k}-${part}`, 'data-first': k === keys[0] && part === 'code', value: now[k]?.[part] ?? '', maxlength: part === 'code' ? 20 : 40, 'aria-label': `${label} ${t(part === 'code' ? 'col.code' : 'sheet.account')}`, oninput: (e) => { now[k] = { ...now[k], [part]: e.target.value } } })
   const line = (k) => { const label = t(k === 'vat' ? 'accounts.vat' : `method.${k}`); return h('div', { class: 'r-account-line' }, h('span', {}, k !== 'vat' && methodArt(k), label), cell(k, 'code', label), cell(k, 'name', label)) }
   const w = openWindow({ id: 'window-accounts', width: 560, leave: async () => JSON.stringify(now) === before || confirmAsk(t('form.leave_ask'), t('form.leave_body'), t('form.leave')), draw: () => ({
     title: t('accounts.title'),
     body: h('div', { class: 'r-stack' }, h('p', { class: 'hint' }, t('accounts.hint')), h('div', { class: 'r-account-line top' }, h('span', {}, t('accounts.credit')), h('span', {}, t('col.code')), h('span', {}, t('sheet.account'))), keys.slice(0, 5).map(line), h('div', { class: 'r-account-line top' }, h('span', {}, t('accounts.debit')), h('span', {}, t('col.code')), h('span', {}, t('sheet.account'))), line('vat')),
     foot: [h('span', { class: 'gap' }), btn(t('act.cancel'), () => w.ask()), btn(t('act.save'), async () => {
-      const accounts = Object.fromEntries(keys.map((k) => [k, { code: (now[k]?.code ?? '').trim(), name: (now[k]?.name ?? '').trim() }]))
+      const mine = Object.fromEntries(keys.map((k) => [k, { code: (now[k]?.code ?? '').trim(), name: (now[k]?.name ?? '').trim() }]))
+      const accounts = await overChanges(was, S.settings.accounts, mine, Object.fromEntries(keys.map((k) => [k, t(k === 'vat' ? 'accounts.vat' : `method.${k}`)])), (k, v) => `${v.code} ${v.name}`.trim())
+      if (!accounts) return
+      if (accounts === 'now') return w.close()
       if (await run(async () => { await call('settings.save', { accounts }); return true })) { w.close(); say(t('said.saved')) }
     }, 'fill', { id: 'accounts-save' })],
   }) })
@@ -162,9 +165,9 @@ function formHandle(label, moved) {
 }
 function openForms() {
   const F = {}
-  const pick = (f) => Object.assign(F, { id: f.id, unit: f.unit, name: f.name, columns: [...f.columns], first: f.first, wrong: '' })
-  const fresh = (unit) => Object.assign(F, { id: null, unit, name: '', columns: FORM_COLUMNS[unit].slice(0, 4), first: false, wrong: '' })
-  const dirty = () => { const f = S.forms.find((x) => x.id === F.id); return f ? f.name !== F.name || f.columns.join() !== F.columns.join() : F.name !== '' }
+  const pick = (f) => Object.assign(F, { id: f.id, unit: f.unit, name: f.name, columns: [...f.columns], first: f.first, wrong: '', was: f })
+  const fresh = (unit) => Object.assign(F, { id: null, unit, name: '', columns: FORM_COLUMNS[unit].slice(0, 4), first: false, wrong: '', was: null })
+  const dirty = () => (F.was ? F.was.name !== F.name || F.was.columns.join() !== F.columns.join() : F.name !== '')
   const mayLeave = async () => !dirty() || confirmAsk(t('form.leave_ask'), t('form.leave_body'), t('form.leave'))
   const turn = async (to) => { if (await mayLeave()) { to(); w.draw() } }
   const shift = (from, to) => { if (to < 0 || to >= F.columns.length) return; F.columns.splice(to, 0, ...F.columns.splice(from, 1)); w.draw() }
@@ -173,10 +176,13 @@ function openForms() {
     F.wrong = !F.name.trim() ? t('error.need_name') : !F.columns.length ? t('error.form_empty') : ''
     if (!F.wrong) {
       try {
-        const { id } = await call('form.save', { ...(F.id && { id: F.id }), unit: F.unit, name: F.name.trim(), columns: F.columns })
+        const set = await overChanges(F.was, S.forms.find((f) => f.id === F.id), { name: F.name.trim(), columns: F.columns }, { name: t('form.name'), columns: t('form.chosen') }, (k, v) => (k === 'columns' ? formColumnNames(v) : v))
+        if (!set) return
+        if (set === 'now') { pick(S.forms.find((f) => f.id === F.id)); return w.draw() }
+        const { id } = await call('form.save', { ...(F.id && { id: F.id }), unit: F.unit, ...set })
         F.id = id ?? F.id
-        F.name = F.name.trim()
         await load()
+        pick(S.forms.find((f) => f.id === F.id))
         say(t('said.saved'))
       } catch (e) { F.wrong = errorText(e) }
     }
@@ -206,5 +212,11 @@ function openForms() {
       foot: [F.id && btn(t('act.delete'), remove, 'red', { id: 'form-delete', disabled: F.first, title: F.first ? t('error.form_first') : null }), h('span', { class: 'gap' }), btn(t('act.close'), () => w.ask()), btn(t('act.save'), save, 'fill', { id: 'form-save' })],
     }
   } })
-  w.saved = () => w.draw()
+  // After the shared code has put back what was typed: a name nobody is changing follows what is saved.
+  w.saved = () => queueMicrotask(() => {
+    if (!windows.includes(w)) return
+    const now = S.forms.find((f) => f.id === F.id)
+    if (F.was && now && !dirty()) pick(now)
+    w.draw()
+  })
 }

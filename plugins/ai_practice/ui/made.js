@@ -27,11 +27,11 @@ function madeSide(key, unit) {
 const unitNote = (u) => (u.state === 'making' || u.state === 'failed') && h('span', { class: `small ${u.state === 'failed' ? 'red' : 'dim'}` }, t(`made.${u.state}`))
 
 /** What else can be done with the subject: a task written for it, questions and a story. */
-const extraCards = (c, task, unit) => [
-  task && h('button', { type: 'button', class: 'extra', id: 'unit-task', 'aria-current': unit === 'task' ? 'true' : null, onclick: () => toUnit(c.key, 'task') },
+const extraCards = (c, task, unit, at = '') => [
+  task && h('button', { type: 'button', class: 'extra', id: `${at}unit-task`, 'aria-current': unit === 'task' ? 'true' : null, onclick: () => toUnit(c.key, 'task') },
     svg('task', 26), h('span', { class: 'words' }, h('b', {}, t('made.task')), unitNote(task) || h('span', { class: 'small dim' }, t('made.task_sub'))),
     task.status === 'done' || task.status === 'failed' || task.status === 'wait' ? mark(task.status) : task.state === 'making' && h('span', { class: 'spin' })),
-  EXTRAS.map(([kind, sub]) => h('button', { type: 'button', class: 'extra', onclick: () => startPractice(kind, c.title, c.person) },
+  EXTRAS.map(([kind, sub]) => h('button', { type: 'button', class: 'extra', id: `${at}extra-${kind}`, onclick: () => startPractice(kind, c.title, c.person) },
     drawn(lineArt(kind, 28)), h('span', { class: 'words' }, h('b', {}, t(`space.${kind}`)), h('span', { class: 'small dim' }, t(`finish.${sub}`))))),
 ]
 
@@ -99,12 +99,12 @@ function quizView(d) {
   return h('div', { class: 'in quiz' },
     h('h1', { id: 'quiz-top' }, t('made.quiz_title')),
     h('p', { class: 'dim middle' }, c.title, d.done && [' · ', t('mine.score', { n: d.score }), ' · ', link(t('made.again'), again, { id: 'quiz-again-top' })]),
-    d.items.map((q) => h('section', { class: 'box q' }, h('header', {}, h('span', { class: 'n' }, comma(q.n + 1)), h('span', {}, q.ask)), picks(q, (option) => pick(q.n, option), { badge: true }))),
+    d.items.map((q) => h('section', { class: 'box q' }, h('header', {}, h('span', { class: 'n' }, comma(q.n + 1)), h('span', {}, q.ask)), picks(q, (option) => pick(q.n, option), { ids: `quiz-${q.n}`, badge: true }))),
     d.done && h('section', { class: 'box quiz-result', id: 'quiz-result' },
       halfGauge(d.score, t('made.score')),
       h('h2', {}, t(`made.done_${d.score >= 80 ? 'high' : d.score >= 50 ? 'mid' : 'low'}`)),
       btn(t('made.again'), again, 'line s', { icon: 'again', id: 'quiz-again' }),
-      h('div', { class: 'extras' }, extraCards(c, c.units.find((u) => u.kind === 'task'), 'quiz'))))
+      h('div', { class: 'extras' }, extraCards(c, c.units.find((u) => u.kind === 'task'), 'quiz', 'end-'))))
 }
 
 // ---------- how a course should be written ----------
@@ -114,7 +114,8 @@ const prefsNow = () => ({ ...PREFS, ...S.ui.prefs })
 
 /** The window where it is chosen. It is kept for the next course too. */
 function openPrefs(done) {
-  const v = prefsNow()
+  const was = prefsNow()
+  const v = { ...was }
   const choice = (key) => {
     const box = h('div', { class: 'choice' })
     const show = () => box.replaceChildren(h('span', {}, t(`prefs.${key}`)), h('div', { class: 'chips', role: 'group', 'aria-label': t(`prefs.${key}`) },
@@ -126,6 +127,8 @@ function openPrefs(done) {
     h('textarea', { class: 'field', id: `prefs-${key}`, rows: key === 'job' ? 1 : 2, maxlength: max, placeholder: t(`prefs.${key}_ph`), value: v[key], oninput: (e) => { v[key] = e.target.value } }))
   const group = (n, name, ...rows) => h('section', {}, h('h3', {}, h('span', { class: 'n' }, comma(n)), t(`prefs.${name}`)), rows)
   const save = () => {
+    // What the assistant changed meanwhile stays, unless the person changed the same.
+    for (const key of Object.keys(v)) if (v[key] === was[key]) v[key] = prefsNow()[key]
     remember('prefs', v)
     over()
     say(t('prefs.saved'))

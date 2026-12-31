@@ -6,7 +6,7 @@ const KIND = { requests: 'request', work: 'work', assets: 'asset', parts: 'part'
 let turn = 0
 
 function drawNav() {
-  const item = (id, count, color = '') => h('button', { type: 'button', id: 'nav-' + id, 'aria-current': U.view === id ? 'page' : null, title: t('nav.' + id), 'aria-label': count ? t('nav.with_count', { name: t('nav.' + id), n: count }) : t('nav.' + id), onclick: () => go(id) }, svg(id, 18), h('span', { class: 'cut' }, t('nav.' + id)), count > 0 && h('span', { class: 'count ' + color }, count > 99 ? '99+' : count))
+  const item = (id, count, color = '') => h('button', { type: 'button', id: 'nav-' + id, 'aria-current': U.view === id ? 'page' : null, title: count ? t('nav.with_count', { name: t('nav.' + id), n: count }) : t('nav.' + id), 'aria-label': t('nav.' + id), onclick: () => go(id) }, svg(id, 18), h('span', { class: 'cut' }, t('nav.' + id)), count > 0 && h('span', { class: 'count ' + color }, count > 99 ? '99+' : count))
   byId('nav').setAttribute('aria-label', t('name'))
   put('nav', MENU.map(([id, key, color]) => item(id, key && S.counts[key], color)), gap(), item('manage'))
 }
@@ -15,6 +15,7 @@ function draw() {
   put('banner', S.sample > 0 && [svg('eye', 14), h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' })])
   const view = VIEWS[U.view]
   put('view', ...[view.head(), view.body()].flat(Infinity))
+  tellPlace()
   setTimeout(openFirst)
 }
 /** Only the part of the screen that shows the record. */
@@ -25,6 +26,53 @@ function redrawBelow() {
   while (bar.nextSibling) bar.nextSibling.remove()
   bar.after(...[view.head(), view.body()].flat(Infinity).filter((n) => n != null && n !== false).slice(1))
 }
+
+// ---------- where the person is ----------
+/** Screens that show their records in more than one way: the name of the way is a part of the place, except for the first. */
+const WAYS = { work: ['todo', 'table', 'calendar'], assets: ['split', 'table'], parts: ['split', 'table'] }
+const wayOf = () => U.view === 'work' ? WK.view : U.view === 'assets' ? machines.mode : U.view === 'parts' ? spares.mode : null
+const TABBED = { assets: [machines, 'glance'], parts: [spares, 'details'] }
+let leading = 0
+/** `work`, `work/42`, `work-table/deleted`, `assets/7/history`, `manage/people`. A record nobody pressed is none. */
+function placeNow() {
+  const way = wayOf(), root = way && way !== WAYS[U.view][0] ? `${U.view}-${way}` : U.view
+  if (U.view === 'manage') return MG.at === 'prefs' ? root : `${root}/${MG.at}`
+  if (U.view === 'work' && way === 'table' && TABLE.trash) return `${root}/deleted`
+  const id = U.at[U.view], [kept, first] = TABBED[U.view] ?? []
+  if (id == null || U.auto || !KIND[U.view]) return root
+  return `${root}/${id}${kept && kept.tab !== first ? `/${kept.tab}` : ''}`
+}
+const tellPlace = () => { if (!leading) markPlace(placeNow()) }
+/** Sets what the screen is drawn from. */
+function aim(at) {
+  const [root, id, tab] = at.split('/'), [name, way] = root.split('-')
+  const view = Object.hasOwn(VIEWS, name) ? name : 'requests', ways = WAYS[view], to = ways && (ways.includes(way) ? way : ways[0])
+  U.view = view
+  U.auto = false
+  tried = null
+  if (view === 'manage') { MG.at = ['prefs', ...LISTS, 'causes', 'sample'].includes(id) ? id : 'prefs'; MG.words = '' }
+  if (view === 'work') { WK.view = to; TABLE.trash = id === 'deleted' }
+  if (TABBED[view]) TABBED[view][0].mode = to
+  if (!KIND[view]) return
+  U.at[view] = Number(id) || null
+  if (U.at[view] == null) U.detail = null
+  else if (TABBED[view]) TABBED[view][0].tab = ['glance', 'details', 'history'].includes(tab) ? tab : TABBED[view][1]
+}
+onPlace(async (at) => {
+  if (!S) { U.started = true; return aim(at) }
+  leading++
+  closeMenu()
+  let left = true
+  while (left && WINDOWS.length) left = await WINDOWS.at(-1).close()
+  leading--
+  if (!left) return tellPlace()
+  aim(at)
+  const id = U.at[U.view], kind = KIND[U.view]
+  // What a widget opens may be newer than the list that was read last.
+  if (kind && id != null && !byIdIn(S[kind + 's'], id)) return load()
+  draw()
+  openDetail()
+})
 
 /** Shows a screen, and the record `id` in it. */
 function go(view, id = undefined) {
@@ -41,7 +89,7 @@ async function openDetail(again = false) {
   const kind = KIND[U.view], id = U.at[U.view]
   if (!kind || id == null) return
   if (!again && U.detail?.kind === kind && U.detail.id === id) {
-    if (U.auto && U.detail.data) { U.auto = false; VIEWS[U.view].opened?.(U.detail.data) }
+    if (U.auto && U.detail.data) { U.auto = false; tellPlace(); VIEWS[U.view].opened?.(U.detail.data) }
     return
   }
   if (!again) { U.detail = { kind, id, data: null }; redraw() }
@@ -51,7 +99,7 @@ async function openDetail(again = false) {
     U.detail = { kind, id, data }
     tried = null
   } catch (e) {
-    if (U.at[U.view] !== id) return
+    if (KIND[U.view] !== kind || U.at[U.view] !== id) return
     U.at[U.view] = null
     U.detail = null
     if (!/error\.gone/.test(String(e?.message ?? e))) sayError(e)
@@ -193,12 +241,22 @@ addEventListener('keydown', (e) => {
 
 // ---------- the app ----------
 start({
-  init(m) { U.active = m.active !== false; load() },
+  init(m) { U.active = m.active !== false; placeFrom(m); load() },
+  route: placeFrom,
   async reload() {
     const mine = ++turn
     const next = await call('state')
-    const open = U.detail && await call('detail', { kind: U.detail.kind, id: U.detail.id }).catch(() => null)
-    return () => { if (mine !== turn) return; S = next; if (U.detail && open?.id === U.detail.id) U.detail.data = open; else if (U.detail) { U.at[U.view] = null; U.detail = null } draw(); if (U.detail?.data) setTimeout(() => U.detail?.data && VIEWS[U.view].opened?.(U.detail.data)) }
+    const shown = U.detail
+    let gone = false
+    const open = shown && await call('detail', { kind: shown.kind, id: shown.id }).catch((e) => { gone = /error\.gone/.test(String(e?.message ?? e)); if (!gone) console.error(e); return null })
+    return () => {
+      if (mine !== turn) return
+      S = next
+      // The person may have gone on to another record while this one was read.
+      if (shown && U.detail === shown) { if (open) shown.data = open; else if (gone) { U.at[U.view] = null; U.detail = null } }
+      draw()
+      if (U.detail?.data) setTimeout(() => U.detail?.data && VIEWS[U.view].opened?.(U.detail.data))
+    }
   },
   active(m) { U.active = m.active !== false; peek() },
 })

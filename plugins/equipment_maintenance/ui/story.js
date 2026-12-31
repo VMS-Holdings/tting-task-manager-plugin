@@ -65,7 +65,7 @@ function someRows(id, list, row, step = 100) {
 // ---------- comments and what changed ----------
 /** Comments not sent yet, by record, and the comment that is being edited. */
 const DRAFTS = {}
-const EDITED = { id: null, body: '', files: [] }
+const EDITED = { id: null, body: '', was: '', files: [] }
 const STORY_FOLD = 12
 const STORY_OPEN = new Set()
 const STORY_SIGNS = { made: 'plus', comment: 'comment', changed: 'edit', status: 'doing', file: 'clip', deleted: 'trash', restored: 'undo', part: 'parts', alert: 'alerts', rule: 'meters' }
@@ -96,8 +96,14 @@ function storyText(e, kind) {
 const textFiles = (o, draw) => h('div', { class: 'who wraps' }, fileTiles(o.files, (gone) => { o.files = o.files.filter((x) => x !== gone); draw() }))
 async function sendComment(kind, of, o, id = null) {
   if (!o.body.trim() && !o.files.length) return
-  const out = await act(() => call('comment.save', { id: id ?? undefined, kind, of, text: o.body.trim(), files: o.files.map((x) => x.id) }))
-  if (out) { o.body = ''; o.files = []; if (id != null) EDITED.id = null; redraw() }
+  const { body, files } = o, now = id != null && U.detail?.data?.story?.find((e) => e.id === id)
+  if (now && now.body !== o.was && !(await confirmAsk(t('common.changed_meanwhile'), now.body, t('common.save_mine')))) return
+  const out = await act(() => call('comment.save', { id: id ?? undefined, kind, of, text: body.trim(), files: files.map((x) => x.id) }))
+  if (!out) return
+  if (o.body === body) { o.body = ''; TYPED.field = null }
+  if (o.files === files) o.files = []
+  if (id != null) EDITED.id = null
+  redraw()
 }
 /** The field for a new comment, or for one that is changed. */
 function commentField(kind, of, o, id = null) {
@@ -121,7 +127,7 @@ function storyBox(kind, data) {
       h('div', { class: 'gap' }, said ? [e.body && h('div', { class: 'said pre' }, e.body)] : h('div', { class: 'pre' }, storyText(e, kind), e.body && h('div', { class: 'sub' }, e.body)),
         e.files?.length > 0 && h('div', { class: 'who wraps story-files' }, fileTiles(e.files)),
         h('div', { class: 'tiny' }, [by, when(e.at), e.edited && t('story.comment_edited')].filter(Boolean).join(' · '))),
-      said && moreBtn([{ text: t('common.edit'), icon: 'edit', act: () => { Object.assign(EDITED, { id: e.id, body: e.body, files: [...(e.files ?? [])] }); redraw(); document.querySelector(`[data-id="say${e.id}"] textarea`)?.focus() } }, { text: t('common.delete'), icon: 'trash', danger: true, act: () => removeComment(e) }], { class: 'icon small' }))
+      said && moreBtn([{ text: t('common.edit'), icon: 'edit', act: () => { Object.assign(EDITED, { id: e.id, body: e.body, was: e.body, files: [...(e.files ?? [])] }); redraw(); document.querySelector(`[data-id="say${e.id}"] textarea`)?.focus() } }, { text: t('common.delete'), icon: 'trash', danger: true, act: () => removeComment(e) }], { class: 'icon small' }))
   }
   return h('section', { class: 'inner', id: 'story' }, h('h3', {}, t('story.title')),
     hidden > 0 && h('button', { class: 'link story-more', type: 'button', onclick: () => { STORY_OPEN.add(key); redraw() } }, t('story.older', { n: hidden })),

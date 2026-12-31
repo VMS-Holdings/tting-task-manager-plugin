@@ -2,6 +2,7 @@
 //! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 #![recursion_limit = "256"]
 
+mod acts;
 mod app;
 mod ask;
 mod dates;
@@ -9,10 +10,12 @@ mod db;
 mod expenses;
 mod export;
 mod files;
+mod fits;
 mod host;
 mod journal;
 mod limits;
 mod lines;
+mod looks;
 mod mcp;
 mod model;
 mod money;

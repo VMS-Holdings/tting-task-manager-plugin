@@ -54,7 +54,7 @@ function partDetail(p) {
   return [
     h('div', { class: 'dhead' }, backBtn(), h('h2', {}, p.name, ' ', sampled(p)), btn([svg('plus', 14), t('parts.restock')], () => FORMS.stock(p.id, 1), 'line', { id: 'restock' }), btn([svg('edit', 14), t('common.edit')], () => FORMS.part(partValues(p)), '', { id: 'edit' }),
       moreBtn([{ text: t('parts.take'), icon: 'minus', act: () => FORMS.stock(p.id, -1) }, { text: t('parts.order_this'), icon: 'orders', act: () => FORMS.order({ items: [{ part: p.id }] }) }, { text: t('parts.use_in_work'), icon: 'work', act: () => FORMS.work({ parts: [{ part: p.id, qty: 1 }] }) }, { text: t('common.copy'), icon: 'copy', act: () => FORMS.part({ ...partValues(p), id: undefined, version: undefined, code: '', vendor_code: '', stock: 0, files: [] }) }, { text: t('common.delete'), icon: 'trash', danger: true, act: () => deleteParts([p.id]) }])),
-    h('div', { class: 'tabrow' }, tabs([['details', t('assets.tab_details')], ['glance', t('assets.tab_glance')], ['history', t('assets.tab_history')]], m.tab, (id) => { m.tab = id; redraw() })),
+    h('div', { class: 'tabrow' }, tabs([['details', t('assets.tab_details')], ['glance', t('assets.tab_glance')], ['history', t('assets.tab_history')]], m.tab, (id) => { m.tab = id; U.auto = false; redraw() })),
     h('div', { class: 'scroll', role: 'tabpanel' }, m.tab === 'details' ? partFacts(p) : m.tab === 'glance' ? partGlance(p) : partPast(p)),
   ]
 }
@@ -79,7 +79,7 @@ function partFacts(p) {
       line(t('parts.available'), c.available, 'strong', null, c.available < 0), line(t('parts.ordered'), c.ordered, '', c.ordered > 0 ? () => orderedIn(p) : null))),
     h('dl', { class: 'kv two' }, kv(t('parts.low'), p.low != null && qty(p.low, p.unit)), kv(t('parts.high'), p.high != null && qty(p.high, p.unit)), kv(t('parts.price'), p.price != null && money(p.price)), kv(t('parts.lead'), unitText(p.lead_days, 'day'), h('div', { class: 'tiny' }, t('parts.lead_' + p.lead_from))), kv(t('parts.risk'), riskPill(p.risk)), kv(t('parts.suggest'), p.suggest > 0 && linkBtn(qty(p.suggest, p.unit), () => FORMS.order({ items: [{ part: p.id }] }))))),
     h('div', { class: 'sec' }, h('dl', { class: 'kv' }, kv(t('common.location'), nameOf('locations', p.location)), kv(t('parts.bin'), p.bin), kv(t('assets.types'), namesOf('part_types', p.types)), kv(t('common.vendor'), nameOf('vendors', p.vendor)), kv(t('parts.vendor_code'), p.vendor_code), kv(t('common.code'), p.code))),
-    h('div', { class: 'sec' }, h('h3', {}, t('parts.used_on')), p.assets.length ? h('div', { class: 'lines' }, p.assets.map(assetOf).filter(Boolean).map((a) => h('button', { type: 'button', onclick: () => go('assets', a.id) }, picture(a, 'small'), h('span', { class: 'cut gap' }, a.name), statePill(a, false)))) : h('p', { class: 'sub' }, t('parts.no_asset'))),
+    h('div', { class: 'sec' }, h('h3', {}, t('parts.used_on')), p.assets.length ? h('div', { class: 'lines' }, p.assets.map(assetOf).filter(Boolean).map((a) => h('button', { type: 'button', 'data-id': 'asset' + a.id, onclick: () => go('assets', a.id) }, picture(a, 'small'), h('span', { class: 'cut gap' }, a.name), statePill(a, false)))) : h('p', { class: 'sub' }, t('parts.no_asset'))),
     p.about && h('div', { class: 'sec' }, h('h3', {}, t('common.about')), h('p', { class: 'pre' }, p.about)),
     h('div', { class: 'sec' }, h('h3', {}, t('common.files')), p.files.length ? h('div', { class: 'who wrap' }, fileTiles(p.files)) : h('p', { class: 'sub' }, t('assets.no_files'))),
     p.qr && h('div', { class: 'sec' }, h('h3', {}, 'QR'), pictureOf(p.qr)),
@@ -93,11 +93,11 @@ function pickedList(title, kind, ids, line, none) {
 }
 const usedBy = (p, state) => pickedList(t('parts.works_in', { name: p.name, state: t('part_state.' + state) }), 'work', p.works.filter((id) => ['open', 'hold', 'doing'].includes(workOf(id)?.status)), (w) => {
   const n = w.parts.filter((x) => x.part === p.id && x.state === state).reduce((sum, x) => sum + x.qty, 0)
-  return n > 0 && h('button', { type: 'button', onclick: () => leaveTo('work', w.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, w.title), h('span', { class: 'tiny' }, `#${w.number} · ${t('work_status.' + w.status)}`)), h('b', { class: 'num' }, qty(n, p.unit)))
+  return n > 0 && h('button', { type: 'button', 'data-id': 'work' + w.id, onclick: () => leaveTo('work', w.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, w.title), h('span', { class: 'tiny' }, `#${w.number} · ${t('work_status.' + w.status)}`)), h('b', { class: 'num' }, qty(n, p.unit)))
 }, t('parts.nothing_now'))
 const orderedIn = (p) => pickedList(t('parts.orders_of', { name: p.name }), 'order', p.orders.filter((id) => ['waiting', 'approved', 'partial'].includes(byIdIn(S.orders, id)?.status)), (o) => {
   const n = o.items.filter((x) => x.part === p.id).reduce((sum, x) => sum + Math.max(0, x.qty - x.got), 0)
-  return n > 0 && h('button', { type: 'button', onclick: () => leaveTo('orders', o.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, [o.number, nameOf('vendors', o.vendor)].filter(Boolean).join(' · ')), h('span', { class: 'tiny' }, o.due ? t('orders.due_by', { day: goodDay(o.due) }) : t('orders.no_due'))), orderPill(o.status), h('b', { class: 'num' }, qty(n, p.unit)))
+  return n > 0 && h('button', { type: 'button', 'data-id': 'order' + o.id, onclick: () => leaveTo('orders', o.id) }, h('span', { class: 'gap' }, h('span', { class: 'cut' }, [o.number, nameOf('vendors', o.vendor)].filter(Boolean).join(' · ')), h('span', { class: 'tiny' }, o.due ? t('orders.due_by', { day: goodDay(o.due) }) : t('orders.no_due'))), orderPill(o.status), h('b', { class: 'num' }, qty(n, p.unit)))
 }, t('parts.nothing_now'))
 function partGlance(p) {
   const f = p.forecast, card = (text, d) => h('div', { class: 'mini' }, h('div', { class: 'tiny' }, text), h('b', {}, d ? goodDay(d) : '–'))
@@ -111,7 +111,7 @@ function partPast(p) {
   }
   const works = p.works.map(workOf).filter(Boolean).sort((a, b) => b.created - a.created)
   return [h('div', { class: 'sec' }, h('h3', {}, t('parts.log')), p.log.length ? h('div', { class: 'wide-table' }, h('table', {}, h('thead', {}, h('tr', {}, [['common.date'], ['parts.why'], ['parts.change', 1], ['parts.left', 1], ['parts.unit_price', 1], ['common.note']].map(([k, r]) => h('th', { class: r ? 'right' : '' }, t(k))))),
-      h('tbody', {}, p.log.slice(0, 300).map((x) => h('tr', { 'data-id': x.id }, h('td', { class: 'num' }, when(x.at)), h('td', {}, from(x)), h('td', { class: 'right ' + (x.delta < 0 ? 'redtext' : 'greentext') }, (x.delta > 0 ? '+' : '') + num(x.delta, 2)), h('td', { class: 'right' }, num(x.stock, 2)), h('td', { class: 'right' }, money(x.price)), h('td', { class: 'wraps' }, x.note || '–')))))) : h('p', { class: 'sub' }, t('parts.no_log'))),
+      h('tbody', {}, p.log.slice(0, 300).map((x) => h('tr', { 'data-id': 'log' + x.id }, h('td', { class: 'num' }, when(x.at)), h('td', {}, from(x)), h('td', { class: 'right ' + (x.delta < 0 ? 'redtext' : 'greentext') }, (x.delta > 0 ? '+' : '') + num(x.delta, 2)), h('td', { class: 'right' }, num(x.stock, 2)), h('td', { class: 'right' }, money(x.price)), h('td', { class: 'wraps' }, x.note || '–')))))) : h('p', { class: 'sub' }, t('parts.no_log'))),
     h('div', { class: 'sec' }, h('h3', {}, t('parts.works')), works.length ? workLines(works, spares) : h('p', { class: 'sub' }, t('parts.no_works'))), h('div', { class: 'sec' }, storyBox('part', p))]
 }
 async function deleteParts(ids) {

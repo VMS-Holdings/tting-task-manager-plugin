@@ -7,11 +7,11 @@ use plugin_kit::rusqlite::params;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{db, unique};
 
-const TYPES: &[&str] = &["corrective", "nonconformity", "work", "maintenance", "repair", "risk"];
-const PRIORITIES: &[&str] = &["high", "medium", "low", "none"];
-const STATES: &[&str] = &["todo", "doing", "done", "cannot"];
-const REPEATS: &[&str] = &["day", "week", "month", "year"];
-const BULK_MAX: usize = 100;
+pub const TYPES: &[&str] = &["corrective", "nonconformity", "work", "maintenance", "repair", "risk"];
+pub const PRIORITIES: &[&str] = &["high", "medium", "low", "none"];
+pub const STATES: &[&str] = &["todo", "doing", "done", "cannot"];
+pub const REPEATS: &[&str] = &["day", "week", "month", "year"];
+pub const BULK_MAX: usize = 100;
 
 pub fn call(cx: &Cx, method: &str, args: &Value) -> Rpc {
     match method {

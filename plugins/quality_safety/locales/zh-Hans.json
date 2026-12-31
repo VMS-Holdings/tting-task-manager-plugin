@@ -955,7 +955,9 @@
     "start": "开始作业",
     "finish": "结束作业",
     "release": "解除停工待检点",
+    "cancel_job": "取消作业",
     "send_back": "退回检查",
+    "reopen": "重新打开检查",
     "delete_inspections": "删除检查",
     "delete_checklists": "删除检查表",
     "delete_risks": "删除风险草稿",
@@ -1051,6 +1053,15 @@
     "go_on": "继续检查",
     "jobs": "今天的作业",
     "jobs_none": "今天没有安排作业"
+  },
+  "widget": {
+    "first": "停止的作业、过期的许可和逾期的措施会显示在这里",
+    "permits_none": "目前没有有效的许可。签发后会显示结束时间",
+    "job_stopped": "停止的作业",
+    "permit_expired": "已过期的许可",
+    "reading_late": "测量超时的许可",
+    "approval": "待审批的检查",
+    "review": "待评审的风险"
   },
   "inspect": {
     "start": "开始检查",

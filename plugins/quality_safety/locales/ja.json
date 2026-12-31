@@ -955,7 +955,9 @@
     "start": "作業の開始",
     "finish": "作業の終了",
     "release": "ホールドポイントの解除",
+    "cancel_job": "作業の取消",
     "send_back": "点検の差し戻し",
+    "reopen": "点検を再開",
     "delete_inspections": "点検の削除",
     "delete_checklists": "チェックリストの削除",
     "delete_risks": "リスク下書きの削除",
@@ -1051,6 +1053,15 @@
     "go_on": "点検を続ける",
     "jobs": "今日の作業",
     "jobs_none": "今日予定の作業はありません"
+  },
+  "widget": {
+    "first": "中断した作業、時間が切れた許可、期限切れの処置がここに表示されます",
+    "permits_none": "今有効な許可はありません。発行すると終了時刻が表示されます",
+    "job_stopped": "中断した作業",
+    "permit_expired": "時間が切れた許可",
+    "reading_late": "測定が遅れた許可",
+    "approval": "承認待ちの点検",
+    "review": "見直すリスク"
   },
   "inspect": {
     "start": "点検を始める",

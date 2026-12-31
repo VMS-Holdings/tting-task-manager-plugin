@@ -225,10 +225,14 @@ async function openAction(id) {
   } }
   /** One after another, each with the newest `rev`: a field that is left by pressing something else must not swallow that press. */
   const act = (method, args, how) => line = line.then(async () => { while (U.busy) await new Promise((r) => setTimeout(r, 30)); const r = await change(method, { id, rev: rec.rev, ...args }, how); if (r?.record) rec = { ...rec, rev: r.record.rev }; return r })
-  const save = async (set) => { const r = await act('action.save', { set }); lost = !r; return r }
+  const save = async (set, from = null) => { const r = await act('action.save', { set, ...(from && { rev: from.rev }) }, from ? { base: from } : {}); lost = !r; return r }
+  /** The record as it was when typing into a field began. When that field was changed elsewhere since, saving asks whose text stays. */
+  const begun = {}
+  const begin = (key) => { begun[key] ??= rec }
+  const saveTyped = (key, v) => { const from = begun[key]; delete begun[key]; if (v !== (rec[key] ?? '')) save({ [key]: v }, from && (from[key] ?? '') !== (rec[key] ?? '') ? from : null) }
   const draw = () => {
     head.replaceChildren(h('span', { class: 'sub num' }, rec.no), samplePill(rec) || '', gap(), moreBtn(() => actionMenu(rec).filter((x) => x && x[2].icon !== 'arrow-right')), icoBtn('x', t('common.close'), () => me.close(), { id: 'panel-close' }))
-    const text = (key, tag, props) => h(tag, { maxlength: 5000, value: rec[key] ?? '', 'aria-label': t(`field.${key}`), onchange: (e) => { const v = e.target.value.trim(); if (key === 'title' && !v) { e.target.value = rec.title; return } if (v !== (rec[key] ?? '')) save({ [key]: v }) }, ...props })
+    const text = (key, tag, props) => h(tag, { maxlength: 5000, value: rec[key] ?? '', 'aria-label': t(`field.${key}`), onchange: (e) => { const v = e.target.value.trim(); if (key === 'title' && !v) { e.target.value = rec.title; return } saveTyped(key, v) }, ...props, oninput: (e) => { begin(key); props.oninput?.(e) } })
     const needs = Object.entries(rec.need ?? {}).filter(([, v]) => v?.length)
     const lineOf = [...(rec.feed ?? []).map((x) => ({ ...x, said: true })), ...rows.filter((x) => x.what !== 'did.commented' && !(x.what === 'did.moved' && rec.feed?.some((f) => f.move && Math.abs(f.at - x.at) < 2000)))].sort((x, y) => y.at - x.at)
     inside.replaceChildren(...[
@@ -240,7 +244,7 @@ async function openAction(id) {
         h('span', {}, t('priority.title')), select(rec.priority, wordsFor('priority', PRIORITIES), (v) => save({ priority: v }), { 'aria-label': t('priority.title') }),
         h('span', {}, t('field.due')), h('div', {}, h('div', { class: 'bar', style: 'flex-wrap:nowrap' }, h('input', { type: 'date', value: rec.due ?? '', 'aria-label': t('field.due'), class: rec.late ? 'bad' : '', onchange: (e) => save({ due: e.target.value || null }) }), h('input', { type: 'time', value: rec.time ?? '', 'aria-label': t('action.time'), style: 'max-width:110px', disabled: !rec.due, onchange: (e) => save({ time: e.target.value || null }) })), rec.late && h('p', { class: 'badline', style: 'margin-top:3px' }, t('common.ago_days', { n: rec.late_days }))),
         h('span', {}, t('field.assignee')), personBox(rec.assignee, (w) => save({ assignee: w }), { label: t('field.assignee') }),
-        h('span', {}, t('field.place')), (() => { let last = rec.place ?? ''; const b = textBox(rec.place, S.places, () => {}, { label: t('field.place') }); const put = () => { const v = b.querySelector('input').value.trim(); if (v !== last) { last = v; save({ place: v }) } }; b.querySelector('input').addEventListener('blur', () => setTimeout(put, 130)); return b })(),
+        h('span', {}, t('field.place')), (() => { let last = rec.place ?? ''; const b = textBox(rec.place, S.places, () => begin('place'), { label: t('field.place') }); const put = () => { const v = b.querySelector('input').value.trim(); if (v !== last) { last = v; saveTyped('place', v) } }; b.querySelector('input').addEventListener('blur', () => setTimeout(put, 130)); return b })(),
         h('span', {}, t('field.type')), select(rec.type, wordsFor('action_type', ACTION_TYPES), (v) => save({ type: v }), { 'aria-label': t('field.type') }),
         h('span', {}, t('field.labels')), labelBox([...rec.labels], (v) => save({ labels: [...v] })),
         h('span', {}, t('field.repeat')), select(rec.repeat ?? '', REPEATS(), (v) => v && !rec.due ? (say(t('action.repeat_due'), { error: true }), drawAround(draw)) : save({ repeat: v || null }), { 'aria-label': t('field.repeat') }),

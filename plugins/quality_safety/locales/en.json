@@ -955,7 +955,9 @@
     "start": "Start job",
     "finish": "Finish job",
     "release": "Release hold point",
+    "cancel_job": "Cancel job",
     "send_back": "Send inspection back",
+    "reopen": "Reopen inspection",
     "delete_inspections": "Delete inspections",
     "delete_checklists": "Delete checklists",
     "delete_risks": "Delete draft risks",
@@ -1051,6 +1053,15 @@
     "go_on": "Continue",
     "jobs": "Today’s jobs",
     "jobs_none": "No jobs planned today"
+  },
+  "widget": {
+    "first": "Stopped jobs, expired permits and overdue actions will show here",
+    "permits_none": "No live permits right now. Once one is issued, its end time shows here",
+    "job_stopped": "Stopped jobs",
+    "permit_expired": "Expired permits",
+    "reading_late": "Overdue readings",
+    "approval": "Inspections to approve",
+    "review": "Risks to review"
   },
   "inspect": {
     "start": "Start inspection",

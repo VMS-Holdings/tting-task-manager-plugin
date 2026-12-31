@@ -1,10 +1,9 @@
 //! What other plugins give here, and the dates this one gives them.
 use crate::app;
 use crate::clock;
-use crate::store::{self, Cx};
+use crate::store;
 use chrono::{DateTime, NaiveDate};
 use plugin_kit::rpc::{Out, Rpc, not_found, s, user};
-use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{App, db, now_ms};
 
@@ -66,20 +65,22 @@ fn staff(app: &App, args: &Value) -> Rpc {
 
 fn stock(app: &App, args: &Value) -> Rpc {
     let plain = |i: &Value| json!({ "id": i["id"], "name": s(i, "name"), "detail": s(i, "detail"), "sku": s(i, "sku") });
-    let (now, kept) = heard(app, STOCK, "share.items", json!({ "q": s(args, "q"), "limit": 20 }), |v, before| {
-        let new: Vec<Value> = rows(&v["items"]).map(plain).collect();
+    let (now, kept) = heard(app, STOCK, "inventory_own_items", json!({ "text": s(args, "q"), "limit": 20 }), |v, before| {
+        let new: Vec<Value> = rows(&v["result"]["items"]).map(plain).collect();
         let old = rows(before).filter(|b| !new.iter().any(|n| n["id"] == b["id"])).cloned();
         new.iter().cloned().chain(old).take(KEPT_ITEMS).collect()
     })?;
     if !now.is_null() {
-        return Ok(json!({ "rows": rows(&now["items"]).map(plain).collect::<Vec<_>>(), "at": null }));
+        return Ok(json!({ "rows": rows(&now["result"]["items"]).map(plain).collect::<Vec<_>>(), "at": null }));
     }
     let out: Vec<&Value> = rows(&kept["rows"]).filter(|i| store::found(&args["q"], &[&s(i, "name"), &s(i, "sku")])).take(20).collect();
     Ok(json!({ "at": if out.is_empty() { Value::Null } else { kept["at"].clone() }, "rows": out }))
 }
 
 /// Days without samples, names, notes and scores: what a calendar may show.
-fn dates(cx: &Cx, args: &Value) -> Rpc {
+pub fn dates(app: &App, args: &Value) -> Rpc {
+    let (c, env) = (app.db()?, app.env());
+    let cx = &app::cx(&c, &env, "")?;
     let read = |k: &str| DateTime::parse_from_rfc3339(args[k].as_str().unwrap_or_default()).map(|t| t.timestamp_millis()).map_err(|_| user("error.invalid"));
     let (from, to) = (read("from")?, read("to")?);
     let mut out: Vec<(NaiveDate, String, Value)> = vec![];
@@ -114,10 +115,6 @@ pub fn call(app: &App, method: &str, args: &Value) -> Rpc {
     match method {
         "staff" => staff(app, args),
         "stock" => stock(app, args),
-        "share.dates" => {
-            let (c, env): (Connection, _) = (app.db()?, app.env());
-            dates(&app::cx(&c, &env, "")?, args)
-        }
         _ => Err(not_found(method)),
     }
 }
@@ -126,6 +123,7 @@ pub fn call(app: &App, method: &str, args: &Value) -> Rpc {
 mod tests {
     use super::*;
     use crate::app::This;
+    use crate::tools::DATES;
     use std::sync::Arc;
 
     fn open() -> Arc<App> {
@@ -156,8 +154,9 @@ mod tests {
     fn items_of_the_stock_are_suggested() {
         let app = open();
         app.host.stand_in(|_, p| {
-            assert_eq!((&p["method"], &p["args"]["limit"]), (&json!("share.items"), &json!(20)));
-            Ok(json!({ "total": 1, "items": [{ "id": 3, "name": "감속기 축", "detail": "", "sku": "AX-10", "stock": 4 }] }))
+            assert_eq!((&p["method"], &p["args"]["limit"]), (&json!("inventory_own_items"), &json!(20)));
+            assert_eq!(p["args"]["text"], "감속");
+            Ok(json!({ "summary": "1 item.", "result": { "total": 1, "items": [{ "id": 3, "name": "감속기 축", "detail": "", "sku": "AX-10", "stock": 4 }] } }))
         });
         let row = json!({ "id": 3, "name": "감속기 축", "detail": "", "sku": "AX-10" });
         assert_eq!(app.call("stock", &json!({ "q": "감속" })).unwrap(), json!({ "at": null, "rows": [row] }));
@@ -185,13 +184,15 @@ mod tests {
         app.call("action.move", &json!({ "id": done, "to": "done" })).unwrap();
         let ask = |from: &str, to: &str| {
             let at = |d: &str| clock::local(clock::typed(d).unwrap()).to_rfc3339();
-            app.call("share.dates", &json!({ "from": at(from), "to": at(to) })).unwrap()
+            app.call(DATES, &json!({ "from": at(from), "to": at(to) })).unwrap()["result"].clone()
         };
         let got = ask("2027-01-01T00:00", "2027-02-01T00:00");
         assert_eq!(got["dates"].as_array().unwrap().iter().map(|d| (d["title"].clone(), d["time"].clone())).collect::<Vec<_>>(), [(json!("이른 것"), Value::Null), (json!("늦은 것"), json!("09:30"))]);
         assert!(got["more"] == false && !got.to_string().contains("박서진"));
         assert_eq!(ask("2027-01-02T12:00", "2027-01-03T09:30")["dates"].as_array().unwrap().len(), 1);
-        assert_eq!(app.call("share.dates", &json!({ "from": "x" })).unwrap_err().1, "error.invalid");
+        let why = app.call(DATES, &json!({ "from": "x", "to": "x" })).unwrap_err().1;
+        assert!(why.contains("RFC 3339") || why.contains("moment"), "{why}");
+        assert!(app.call("share.dates", &json!({})).is_err());
         app.call("sample.load", &json!({})).unwrap();
         assert_eq!(ask("2027-01-01T00:00", "2027-02-01T00:00"), got);
     }

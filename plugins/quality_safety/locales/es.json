@@ -955,7 +955,9 @@
     "start": "Iniciar trabajo",
     "finish": "Terminar trabajo",
     "release": "Liberar punto de parada",
+    "cancel_job": "Cancelar trabajo",
     "send_back": "Devolver inspección",
+    "reopen": "Reabrir inspección",
     "delete_inspections": "Eliminar inspecciones",
     "delete_checklists": "Eliminar listas de verificación",
     "delete_risks": "Eliminar borradores de riesgo",
@@ -1051,6 +1053,15 @@
     "go_on": "Continuar",
     "jobs": "Trabajos de hoy",
     "jobs_none": "No hay trabajos previstos para hoy"
+  },
+  "widget": {
+    "first": "Aquí verás los trabajos detenidos, los permisos vencidos y las acciones fuera de plazo",
+    "permits_none": "No hay permisos activos ahora. Al emitir uno, verás aquí su hora de fin",
+    "job_stopped": "Trabajos detenidos",
+    "permit_expired": "Permisos vencidos",
+    "reading_late": "Mediciones atrasadas",
+    "approval": "Inspecciones por aprobar",
+    "review": "Riesgos por revisar"
   },
   "inspect": {
     "start": "Iniciar inspección",

@@ -21,7 +21,6 @@ const pill = (text, tone = '', icon = null) => h('span', { class: `pill ${tone}`
 const strip = (tone, icon, text, ...more) => h('div', { class: `strip ${tone}` }, icon && svg(icon, 18), h('span', { class: 'gap' }, text), more)
 const gap = () => h('span', { class: 'gap' })
 const sub = (...c) => h('span', { class: 'sub' }, c)
-const has = (key) => typeof raw(key) === 'string'
 
 let sayTimer
 /** A line at the bottom of the screen, with one thing to do about it: `act: [words, what]`. */
@@ -55,24 +54,6 @@ const percent = (n) => n == null ? '–' : `${dec(n)}%`
 const dec = (n) => new Intl.NumberFormat(lang, { maximumFractionDigits: 6 }).format(n)
 /** A number for a field: nothing is grouped or rounded, so that reading it again gives the same number. */
 const numberText = (n) => n == null ? '' : new Intl.NumberFormat(lang, { maximumFractionDigits: 20, useGrouping: false }).format(n)
-
-// ---------- time ----------
-const asDate = (v) => typeof v === 'number' ? new Date(v) : new Date(v.length === 10 ? `${v}T00:00` : v)
-const pad = (n) => String(n).padStart(2, '0')
-/** `YYYY-MM-DD` of this computer. */
-const dayOf = (v) => { const d = asDate(v); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
-/** What a `datetime-local` field holds. */
-const typedOf = (ms) => { const d = asDate(ms); return `${dayOf(ms)}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
-const sameYear = (d) => d.getFullYear() === asDate(S.today).getFullYear()
-const day = (v) => { if (!v) return t('common.date_none'); const d = asDate(v); return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', ...(sameYear(d) ? {} : { year: 'numeric' }) }).format(d) }
-const clock = (v) => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(asDate(v))
-const when = (v) => v ? `${day(v)} ${clock(v)}` : ''
-const daysUntil = (v) => Math.round((asDate(dayOf(v)) - asDate(S.today)) / 864e5)
-/** `3시간 20분` */
-function span(ms) {
-  const all = Math.max(0, Math.ceil(ms / 60000)); const hours = Math.floor(all / 60); const m = all % 60
-  return !hours ? t('common.minutes', { m }) : m ? t('common.hours_minutes', { h: hours, m }) : t('common.hours', { h: hours })
-}
 
 // ---------- fields ----------
 let fieldSeq = 0

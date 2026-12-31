@@ -1,7 +1,8 @@
 // What the person sets for this plugin: name, days, times, the words of the matrix, the kinds of permit, people, the sample.
 /** `types` holds what is being written for a kind of permit, `was` how it stood when that began. */
 const SETTING = { open: {}, types: {}, was: {}, people: false }
-const settingSave = (set, said = t('common.saved')) => change('prefs.save', { set }, { said })
+/** What was typed is handed over, so the field shows what is kept from now on. */
+const settingSave = (set, said = t('common.saved')) => { TYPED.field = null; return change('prefs.save', { set }, { said }) }
 SCREENS.settings = {
   nav: 'settings',
   load: async () => ({ people: await wsList('person', { f: SETTING.people ? {} : { hidden: false }, q: WS_Q.settings ?? '', sort: 'title' }, WS_PAGES.settings) }),

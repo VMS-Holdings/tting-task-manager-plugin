@@ -99,6 +99,18 @@ fn projects(c: &Connection) -> Out<Vec<Value>> {
     })?)
 }
 
+/// Every project in a line.
+pub fn brief(c: &Connection, ctx: &Ctx) -> Rpc {
+    let row = |id: i64| {
+        let b = Board::load(c, id)?;
+        let view = View::of(&b, &ctx.cal);
+        let s = forecast::status(&b, &view.g, ctx, &view.dates);
+        Ok(json!({ "id": b.id, "name": b.name, "due": iso(b.due), "sample": b.sample, "percent": s.percent, "done": s.done, "total": s.total, "late": s.late, "finish": iso(s.finish), "gap": s.gap, "allDone": s.all_done() }))
+    };
+    let ids = db::all(c, "SELECT id FROM projects ORDER BY id", [], |r| r.get(0))?;
+    Ok(json!({ "rev": db::rev(c)?, "today": day::write(ctx.cal.today), "seen": seen(c)?, "projects": ids.into_iter().map(row).collect::<Out<Vec<_>>>()? }))
+}
+
 fn tries(ctx: &Ctx) -> Vec<Value> {
     let cal = &ctx.cal;
     let one = |(key, days): (&str, i64)| {

@@ -38,7 +38,7 @@ function showPerson(id) {
 function peopleRows(people) {
   if (!people.length) return h('p', { class: 'dim' }, t('common.none'))
   const top = Math.max(1, ...people.map((x) => x.days))
-  return h('ul', { class: 'loadrows' }, people.map((x) => h('li', {}, h('button', { type: 'button', class: 'line', 'data-person': x.id ?? 'none', onclick: () => showPerson(x.id) },
+  return h('ul', { class: 'loadrows' }, people.map((x) => h('li', { 'data-id': x.id ?? 'none' }, h('button', { type: 'button', class: 'line', 'data-person': x.id ?? 'none', onclick: () => showPerson(x.id) },
     h('span', { class: 'who' + (x.id == null ? ' dim' : '') }, x.id == null ? t('common.nobody') : x.name),
     meter(x.days / top * 100),
     h('span', { class: 'words' }, x.open ? [
@@ -47,7 +47,7 @@ function peopleRows(people) {
 }
 function stageRows(stages) {
   const top = Math.max(1, ...stages.map((x) => x.count))
-  return h('ul', { class: 'loadrows' }, stages.map((x) => h('li', {}, h('button', { type: 'button', class: 'line', 'data-stage-row': x.id, onclick: () => { U.stage = x.id; showTab('board') } },
+  return h('ul', { class: 'loadrows' }, stages.map((x) => h('li', { 'data-id': x.id }, h('button', { type: 'button', class: 'line', 'data-stage-row': x.id, onclick: () => { U.stage = x.id; showTab('board') } },
     h('span', { class: 'who' }, x.name), meter(x.count / top * 100), h('span', { class: 'words' }, t('unit.tasks', { n: x.count }))))))
 }
 
@@ -58,11 +58,11 @@ function readCopies() {
   const key = [S.project.id, S.rev, S.today].join(), project = S.project.id
   if (copies?.key === key) return
   const mine = copies = { key }
-  for (const what of ['status', 'table']) call('copy.' + what, { project }).then((r) => { mine[what] = r.text }, console.error)
+  for (const what of ['status', 'table']) inLine(() => call('copy.' + what, { project })).then((r) => { mine[what] = r.text }, console.error)
 }
 async function copyOut(what, said) {
   try {
-    const text = copies?.[what] ?? (await call('copy.' + what, { project: S.project.id })).text
+    const text = copies?.[what] ?? (await inLine(() => call('copy.' + what, { project: S.project.id }))).text
     if (await toClipboard(text)) return say(t(said))
     say(t('status.copy_failed'), { error: true })
   } catch (e) { sayError(e) }

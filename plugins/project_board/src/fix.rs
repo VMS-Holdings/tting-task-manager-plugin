@@ -62,7 +62,7 @@ impl Change {
         json!({ "kind": self.kind(), "task": self.task(), "to": to })
     }
 
-    fn of(v: &Value) -> Option<Change> {
+    pub fn of(v: &Value) -> Option<Change> {
         let (task, n, day) = (v["task"].as_i64(), v["to"].as_i64(), v["to"].as_str().and_then(day::read));
         Some(match v["kind"].as_str()? {
             "days" => Change::Days(task?, n?),

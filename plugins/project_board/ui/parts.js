@@ -281,5 +281,5 @@ function edgeScroll(box, ev, dx, dy, left = 0) {
 // ---------- the AI at work ----------
 const jobOf = (kind) => S.job?.kind === kind ? S.job : null
 const working = (text, hint, id) => h('div', { class: 'working', role: 'status' }, spin(), h('span', {}, h('b', {}, text), hint && h('span', { class: 'hint' }, hint)), h('span', { class: 'gap' }), btn(t('plan.stop'), () => run(() => call('plan.stop')), 'small', { id }))
-const failedLine = (job) => h('p', { class: 'failed', role: 'alert' }, svg('alert', 15), h('span', {}, errorText(job.error)))
+const failedLine = (job) => h('p', { class: 'failed', role: 'alert' }, svg('alert', 15), h('span', {}, failText(job.error)))
 const sentLine = (key) => h('p', { class: 'hint sent' }, svg('ai', 13), h('span', {}, t(key)))

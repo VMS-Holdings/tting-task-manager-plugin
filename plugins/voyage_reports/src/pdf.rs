@@ -417,22 +417,31 @@ mod tests {
         let m = made("ko");
         let env = m.app.env();
         let c = m.app.db().unwrap();
-        for lang in ["ko", "ja", "en"] {
-            let paper = abstract_of(
-                &Say::paper(&env, lang),
-                &calc::voyage(&c, m.ids[0]).unwrap(),
+        fonts::with_and_without(|| {
+            // The name of the ship stays Korean in every language.
+            for (lang, letters) in [("ko", "솔빛호 항해"), ("ja", "솔빛호 航海"), ("en", "솔빛호 Voyage")] {
+                let paper = abstract_of(
+                    &Say::paper(&env, lang),
+                    &calc::voyage(&c, m.ids[0]).unwrap(),
+                );
+                match write(lang, &paper) {
+                    Ok(bytes) => assert!(!fonts::lacks(lang, 400, letters) && bytes.starts_with(b"%PDF"), "{lang}"),
+                    Err(e) => assert!(fonts::lacks(lang, 400, letters) && e.1 == "error.font", "{lang} {}", e.1),
+                }
+            }
+            if fonts::lacks("ko", 400, "정오 보고") {
+                return;
+            }
+            let all = crate::mail::reports(&c, &m.ids[..2]).unwrap();
+            let bytes = write("ko", &reports(&Say::paper(&env, "ko"), &c, &all, None).unwrap()).unwrap();
+            let shown = pictures(&bytes, 9).unwrap();
+            assert!(
+                shown.len() == 2
+                    && shown
+                        .iter()
+                        .all(|p| p.starts_with(b"\x89PNG") && p.len() > 20_000)
             );
-            assert!(write(lang, &paper).unwrap().starts_with(b"%PDF"));
-        }
-        let all = crate::mail::reports(&c, &m.ids[..2]).unwrap();
-        let bytes = write("ko", &reports(&Say::paper(&env, "ko"), &c, &all, None).unwrap()).unwrap();
-        let shown = pictures(&bytes, 9).unwrap();
-        assert!(
-            shown.len() == 2
-                && shown
-                    .iter()
-                    .all(|p| p.starts_with(b"\x89PNG") && p.len() > 20_000)
-        );
+        });
         assert!(pictures(b"%PDF-1.4 nothing", 1).is_err());
     }
 }

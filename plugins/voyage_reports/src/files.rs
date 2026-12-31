@@ -314,6 +314,7 @@ pub fn export(app: &App, args: &Value) -> Rpc {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fonts;
     use crate::say::tests::made;
 
     #[test]
@@ -332,31 +333,37 @@ mod tests {
     #[test]
     fn everything_can_be_exported() {
         let m = made("ko");
-        for (format, start) in [
-            ("pdf", &b"%PDF"[..]),
-            ("png", b"\x89PNG"),
-            ("html", b"<!doc"),
-            ("txt", b"\xef\xbb\xbf"),
-            ("csv", b"\xef\xbb\xbf"),
-            ("emission", b"\xef\xbb\xbfship,imo"),
-            ("xlsx", b"PK"),
-        ] {
-            for args in [
-                json!({ "what": "reports", "ids": m.ids }),
-                json!({ "what": "reports", "ids": [m.ids[4]] }),
-                json!({ "what": "voyage", "ship": m.ship, "first": m.ids[0] }),
+        fonts::with_and_without(|| {
+            for (format, start) in [
+                ("pdf", &b"%PDF"[..]),
+                ("png", b"\x89PNG"),
+                ("html", b"<!doc"),
+                ("txt", b"\xef\xbb\xbf"),
+                ("csv", b"\xef\xbb\xbf"),
+                ("emission", b"\xef\xbb\xbfship,imo"),
+                ("xlsx", b"PK"),
             ] {
-                let mut args = args;
-                args["format"] = json!(format);
-                let v = export(&m.app, &args).unwrap();
-                let files = v["files"].as_array().unwrap();
-                assert!(!files.is_empty(), "{format}");
-                for f in files {
-                    let bytes = fs::read(m.app.env().data.join(f.as_str().unwrap())).unwrap();
-                    assert!(bytes.starts_with(start), "{format} {f}");
+                for args in [
+                    json!({ "what": "reports", "ids": m.ids }),
+                    json!({ "what": "reports", "ids": [m.ids[4]] }),
+                    json!({ "what": "voyage", "ship": m.ship, "first": m.ids[0] }),
+                ] {
+                    let mut args = args;
+                    args["format"] = json!(format);
+                    if matches!(format, "pdf" | "png") && fonts::lacks("ko", 400, "정오 보고") {
+                        assert_eq!(export(&m.app, &args).unwrap_err().1, "error.font", "{format}");
+                        continue;
+                    }
+                    let v = export(&m.app, &args).unwrap();
+                    let files = v["files"].as_array().unwrap();
+                    assert!(!files.is_empty(), "{format}");
+                    for f in files {
+                        let bytes = fs::read(m.app.env().data.join(f.as_str().unwrap())).unwrap();
+                        assert!(bytes.starts_with(start), "{format} {f}");
+                    }
                 }
             }
-        }
+        });
         let one = export(
             &m.app,
             &json!({ "what": "reports", "ids": [m.ids[3]], "format": "emission" }),

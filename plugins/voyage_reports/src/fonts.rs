@@ -346,6 +346,16 @@ thread_local! {
     pub static LATIN_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Runs a test with the fonts of this computer, and as one that has only ASCII letters. The computers that build for Linux are such.
+#[cfg(test)]
+pub fn with_and_without(test: impl Fn()) {
+    for only in [false, true] {
+        LATIN_ONLY.set(only);
+        test();
+    }
+    LATIN_ONLY.set(false);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

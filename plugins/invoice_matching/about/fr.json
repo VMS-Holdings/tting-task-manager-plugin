@@ -1,0 +1,63 @@
+{
+  "short": { "title": "Voyez tout de suite les écarts entre facture et commande" },
+  "screens": {
+    "home": {
+      "title": "D’abord les factures à vérifier",
+      "body": "Les montants par statut et les échéances sont en haut. Parmi les factures sans décision, celles à vérifier viennent en premier."
+    },
+    "match": {
+      "title": "Face à la commande",
+      "body": "Chaque ligne montre la valeur de la commande et celle de la facture. La conformité et les montants sont calculés par des règles fixes, pas par l’IA."
+    },
+    "decide": {
+      "title": "En attente, rejetée ou approuvée",
+      "body": "Ajoutez un commentaire et décidez : tout reste dans l’historique. Aucun paiement ni écriture comptable n’est effectué."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Importez la facture, les champs se remplissent",
+      "body": "PDF, photos et fichiers texte sont acceptés. Vous pouvez comparer les valeurs lues à l’original et les corriger."
+    },
+    "compare": {
+      "title": "Ouvrez la facture et voyez les écarts",
+      "body": "L’écart et sa raison s’affichent en haut, et les lignes concernées sont signalées."
+    },
+    "decide": {
+      "title": "Ajoutez un commentaire et cliquez sur « Confirmer l’approbation »",
+      "body": "Le bouton change quand vous choisissez « Approuvée ». Une facture à vérifier peut aussi être approuvée si vous ajoutez un commentaire."
+    }
+  },
+  "flow": {
+    "from": {
+      "invoice": {
+        "title": "Factures reçues",
+        "body": "PDF, photos, texte collé"
+      },
+      "order": {
+        "title": "Copies de commandes et coûts prévus",
+        "body": "Depuis un fichier ou saisis à la main"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire la facture",
+        "body": "Le contenu du fichier est transmis au modèle d’IA. Si vous désactivez l’option, la lecture se fait uniquement par règles. Pour lire les photos, Claude doit être présent sur cet ordinateur."
+      },
+      "compare": {
+        "title": "Comparer avec des règles",
+        "body": "Vérifie montants, quantités, doublons et changements de compte. Pour obtenir le taux de change, seules la date et les devises sont envoyées."
+      },
+      "ask": {
+        "title": "Rédiger la question",
+        "body": "Un texte pour interroger le fournisseur sur les écarts. Il n’est pas envoyé."
+      }
+    },
+    "to": {
+      "decision": {
+        "title": "Décision et historique",
+        "body": "Les données sont enregistrées sur cet ordinateur. Aucun paiement ni écriture comptable n’est effectué."
+      }
+    }
+  }
+}

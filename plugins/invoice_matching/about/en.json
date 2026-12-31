@@ -1,0 +1,65 @@
+{
+  "short": {
+    "title": "See right away where an invoice differs from the purchase order"
+  },
+  "screens": {
+    "home": {
+      "title": "Start with invoices to check",
+      "body": "Amounts by status and due dates are at the top. Among undecided invoices, the ones that need a look come first."
+    },
+    "match": {
+      "title": "Side by side with the purchase order",
+      "body": "Purchase order and invoice values sit side by side on every line. Matches, differences and amounts are worked out by fixed rules, not by AI."
+    },
+    "decide": {
+      "title": "Hold, reject or approve",
+      "body": "Add a comment and decide, and it is kept in the history. Payments and accounting entries are not made here."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Upload an invoice and the fields fill in",
+      "body": "PDFs, photos and text files are accepted. You can check the values against the original and correct them."
+    },
+    "compare": {
+      "title": "Open the invoice to see what differs",
+      "body": "How much differs and why is shown at the top, and lines that differ are marked."
+    },
+    "decide": {
+      "title": "Add a comment and press “Confirm approval”",
+      "body": "The button changes when you choose “Approved”. Invoices that need a check can also be approved if you add a comment."
+    }
+  },
+  "flow": {
+    "from": {
+      "invoice": {
+        "title": "Invoices you received",
+        "body": "PDFs, photos, pasted text"
+      },
+      "order": {
+        "title": "Purchase order copies and expected costs",
+        "body": "Add from a file or enter manually"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read the invoice",
+        "body": "File contents are sent to the AI model. If you turn this off, files are read by rules only. Reading photos requires Claude on this computer."
+      },
+      "compare": {
+        "title": "Compare by rules",
+        "body": "Checks amounts, quantities, duplicates and changed bank accounts. When getting an exchange rate, only the date and currency are sent."
+      },
+      "ask": {
+        "title": "Write to the supplier",
+        "body": "A message asking the supplier about the differences. It is not sent."
+      }
+    },
+    "to": {
+      "decision": {
+        "title": "Your decision and its history",
+        "body": "Data is saved on this computer. Payments and accounting entries are not made here."
+      }
+    }
+  }
+}

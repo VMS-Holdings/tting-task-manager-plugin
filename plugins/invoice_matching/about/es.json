@@ -1,0 +1,63 @@
+{
+  "short": { "title": "Ve al instante en qué difiere la factura de la orden de compra" },
+  "screens": {
+    "home": {
+      "title": "Primero, las facturas por revisar",
+      "body": "Arriba ves los importes por estado y los vencimientos. De las facturas sin decidir, primero salen las que hay que revisar."
+    },
+    "match": {
+      "title": "Junto a la orden de compra",
+      "body": "Cada línea muestra el valor de la orden y el de la factura. Las coincidencias y los importes los calculan reglas fijas, no la IA."
+    },
+    "decide": {
+      "title": "En espera, rechazada o aprobada",
+      "body": "Escribe un comentario y decide: queda en el historial. No realiza pagos ni asientos contables."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Sube la factura y los campos se completan",
+      "body": "Admite PDF, fotos y archivos de texto. Puedes cotejar lo leído con el original y corregirlo."
+    },
+    "compare": {
+      "title": "Abre la factura y mira las diferencias",
+      "body": "Arriba se indica cuánto difiere y por qué, y las líneas distintas están marcadas."
+    },
+    "decide": {
+      "title": "Escribe un comentario y pulsa “Confirmar aprobación”",
+      "body": "El botón cambia al elegir “Aprobada”. Una factura por revisar también se puede aprobar si escribes un comentario."
+    }
+  },
+  "flow": {
+    "from": {
+      "invoice": {
+        "title": "Facturas recibidas",
+        "body": "PDF, fotos, texto pegado"
+      },
+      "order": {
+        "title": "Copias de órdenes y costos previstos",
+        "body": "Desde un archivo o ingresados a mano"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer la factura",
+        "body": "El contenido del archivo se envía al modelo de IA. Si lo desactivas, se lee solo con reglas. Para leer fotos, Claude debe estar en esta computadora."
+      },
+      "compare": {
+        "title": "Comparar con reglas",
+        "body": "Verifica importes, cantidades, duplicados y cambios de cuenta. Para obtener el tipo de cambio solo se envían la fecha y las monedas."
+      },
+      "ask": {
+        "title": "Redactar la consulta",
+        "body": "Un texto para preguntar al proveedor por las diferencias. No se envía."
+      }
+    },
+    "to": {
+      "decision": {
+        "title": "Decisión e historial",
+        "body": "Los datos se guardan en esta computadora. No realiza pagos ni asientos contables."
+      }
+    }
+  }
+}

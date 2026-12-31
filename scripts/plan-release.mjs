@@ -2,7 +2,8 @@
 // Decides what the release workflow builds: plugins that pass the i18n gate, have a version that is not released yet,
 // one matrix entry per target platform. Writes GitHub Actions outputs when GITHUB_OUTPUT is set.
 // --every-version also plans versions that are already released (build check on pull requests).
-// Usage: node scripts/plan-release.mjs <gate.json> [--every-version]
+// --platform plans that one only, or `any` for a plugin that has no build of its own.
+// Usage: node scripts/plan-release.mjs <gate.json> [--every-version] [--platform linux-x64]
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -18,12 +19,12 @@ const RUNNER = {
   any: 'ubuntu-latest',
 }
 
-export function plan(gateResult, released, pluginsDir = join(ROOT, 'plugins')) {
+export function plan(gateResult, released, pluginsDir = join(ROOT, 'plugins'), only = null) {
   const include = []
   for (const id of gateResult.passed) {
     const m = readJson(join(pluginsDir, id, 'plugin.json'))
     if (released(`${id}-v${m.version}`)) continue
-    for (const platform of m.platforms) include.push({ id, version: m.version, platform, runner: RUNNER[platform] })
+    for (const platform of m.platforms.filter((p) => !only || p === only || p === 'any')) include.push({ id, version: m.version, platform, runner: RUNNER[platform] })
   }
   return { include }
 }
@@ -39,7 +40,7 @@ if (isMain(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2))
   const result = JSON.parse(readFileSync(args._[0], 'utf8'))
   const published = args['every-version'] ? new Set() : publishedTags()
-  const matrix = plan(result, (tag) => published.has(tag))
+  const matrix = plan(result, (tag) => published.has(tag), undefined, args.platform)
   for (const f of result.failed) console.log(`::warning::${f.id} is left out of this release: it fails the i18n gate (${f.reasons.length} problems)`)
   for (const e of matrix.include) console.log(`[plan] ${e.id} ${e.version} ${e.platform}`)
   if (process.env.GITHUB_OUTPUT) {

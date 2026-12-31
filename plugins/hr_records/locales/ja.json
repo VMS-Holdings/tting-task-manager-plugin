@@ -26,7 +26,9 @@
     "count": "{n, plural, other {#件}}",
     "saved": "保存しました",
     "loading": "読み込んでいます",
-    "arrow": "{from} → {to}"
+    "arrow": "{from} → {to}",
+    "both_title": "ほかの場所でも変わりました",
+    "both_body": "開いている間に同じ欄が変わりました。保存すると、今入力した内容が残ります。"
   },
   "company": {
     "default": "自社"
@@ -504,7 +506,11 @@
     "forever": "注意",
     "forever_text": "元に戻せません。",
     "empty": "（なし）",
-    "more": "ほか{n}件"
+    "more": "ほか{n}件",
+    "save_notice": "お知らせを保存",
+    "notice_open": "書き出し",
+    "notice_close": "結び",
+    "notice_moves": "載せる発令"
   },
   "error": {
     "nothing": "先に文章を入力してください。",
@@ -524,5 +530,10 @@
     "failed": "うまくいきませんでした。もう一度お試しください。",
     "retry": "もう一度",
     "too_many_rows": "一度に入れられるのは1,000行までです。今は{n}行です。分けて入れてください。"
+  },
+  "widget": {
+    "title": "人事の状況",
+    "staff": "人数",
+    "empty": "社員を追加してください"
   }
 }

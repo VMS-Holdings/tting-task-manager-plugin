@@ -8,7 +8,7 @@ const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugin
 const read = (path) => readFileSync(join(PLUGIN, path), 'utf8')
 
 test('hr_records: a day that does not exist is shown as it was written', () => {
-  const days = read('ui/core.js').match(/^\/\/ -+ days -+$[\s\S]*?(?=^\/\/ -+ )/m)[0]
+  const days = read('ui/parts.js').match(/^\/\/ -+ days -+$[\s\S]*?(?=^\/\/ -+ )/m)[0]
   const words = read('ui/parts.js').match(/^const shown[\s\S]*?^}/m)[0]
   const t = (key, vars) => `${key} ${Object.values(vars).join(' ')}`
   const { problemText, shown } = new Function('lang', 'S', 't', `${days}\n${words}\nreturn { problemText, shown }`)('ko', { today: '2026-12-29' }, t)

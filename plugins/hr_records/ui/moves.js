@@ -1,13 +1,13 @@
 // Moves that were saved: their rows (also in a person's history), changing and canceling one, and the tab that lists them.
-/** The move being changed: `{ m, at, v, touched, problems, effect }`. One at a time. */
+/** The move being changed: `{ m, at, was, v, attrs, clash, problems, effect }`. One at a time. `inPanel`: in the history of a person, not in the tab. */
 let E = null
 
 // ---------- one row ----------
 /** `date`: the row begins with its day. `batch`: says which announcement it came with. */
 function moveRow(m, { batch = false, pick = null } = {}) {
-  const canEdit = m.id && m.state !== 'canceled', open = E?.m.id === m.id && m.id
+  const canEdit = m.id && m.state !== 'canceled', open = E?.m.id === m.id && E.inPanel === batch && m.id
   const bad = canEdit && Bad.get(m.id)
-  return h('li', { class: 'move' + (m.state === 'canceled' ? ' off' : '') + (open ? ' open' : ''), 'data-move': m.id ?? undefined },
+  return h('li', { class: 'move' + (m.state === 'canceled' ? ' off' : '') + (open ? ' open' : ''), 'data-id': m.id ?? m.from_move + '-back', 'data-move': m.id ?? undefined },
     h('div', { class: 'mhead' }, pick, h('b', { class: 'num' }, dayText(m.date)), kindTag(m.kind), !batch && h('button', { type: 'button', class: 'name strong', onclick: () => openPerson(m.person) }, m.name),
       m.state !== 'done' && stateTag(m.state), !m.id && tag(t('state.auto')), m.edited && tag(t('state.edited')), labelTags(m.labels)),
     h('div', { class: 'mbody' }, moveWords(m),
@@ -17,22 +17,49 @@ function moveRow(m, { batch = false, pick = null } = {}) {
       batch && m.batch_title && h('p', { class: 'sub' }, m.batch_title),
       m.quote && h('p', { class: 'quote' }, h('span', { class: 'dim' }, t('draft.source')), ' ', h('q', {}, m.quote))),
     bad && reasons(bad),
-    open ? editForm() : canEdit && h('div', { class: 'links' }, link(t('common.edit'), () => startEdit(m), { 'data-edit': m.id }), link(t('moves.cancel'), () => cancelMoves({ ids: [m.id] }, m), { 'data-cancel': m.id })))
+    open ? editForm() : canEdit && h('div', { class: 'links' }, link(t('common.edit'), () => startEdit(m, { inPanel: batch }), { 'data-edit': m.id }), link(t('moves.cancel'), () => cancelMoves({ ids: [m.id] }, m), { 'data-cancel': m.id })))
 }
 
 // ---------- changing one ----------
-async function startEdit(m, scroll = false) {
+const editBoxes = (m) => ({ date: m.date, until: m.until ?? '', leave: m.leave ?? 'other', reason: m.reason ?? '', title: m.title ?? '', body: m.body ?? '', labels: (m.labels ?? []).join(', ') })
+async function startEdit(m, { inPanel, scroll = false }) {
   if (E && !await mayLeave()) return
-  E = { m, at: null, v: { date: m.date, until: m.until ?? '', leave: m.leave ?? 'other', reason: m.reason ?? '', title: m.title ?? '', body: m.body ?? '', labels: (m.labels ?? []).join(', ') }, attrs: { ...m.set }, problems: [], effect: null }
+  E = { m, inPanel, at: null, was: editBoxes(m), v: editBoxes(m), attrs: { ...m.set }, clash: false, problems: [], effect: null }
   Bad.delete(m.id)
   paint('panel', 'view')
-  if (m.kind === 'change') {
-    await guard(async () => {
-      const { people: [p] } = await call('person.at', { ids: [m.person], date: m.date })
-      if (E?.m === m) { E.at = p.attrs; paint('panel', 'view') }
-    })
-  }
+  await editFrom()
   whenDrawn(() => { byId('edit-date')?.focus({ preventScroll: true }); byId('edit-form')?.scrollIntoView({ block: scroll ? 'center' : 'nearest' }) })
+}
+/** What the person has on the day of the move. */
+async function editFrom() {
+  const mine = E, { m } = E
+  if (m.kind !== 'change') return
+  await guard(async () => {
+    const { people: [p] } = await call('person.at', { ids: [m.person], date: m.date })
+    if (E === mine && E.m === m && p) { E.at = p.attrs; paint('panel', 'view') }
+  })
+}
+/** `m`: the move as it is now. What someone else changed in it comes into the form, except over what was changed here. */
+function followEdit(m, { gone = true } = {}) {
+  if (!m || m.state === 'canceled') {
+    E = null
+    paint('panel', 'view')
+    if (gone) sayError(new Error('error.gone'))
+    return
+  }
+  if (JSON.stringify(m) === JSON.stringify(E.m)) return
+  const old = E.m.set ?? {}, set = m.set ?? {}
+  E.clash = follow(E.was, E.v, editBoxes(m)) || E.clash
+  for (const f of ATTRS) {
+    if (set[f] === old[f]) continue
+    if (E.attrs[f] !== old[f]) E.clash ||= E.attrs[f] !== set[f]
+    else if (f in set) E.attrs[f] = set[f]
+    else delete E.attrs[f]
+  }
+  E.m = m
+  paint('panel', 'view')
+  editFrom()
+  tryEdit()
 }
 function stopEdit() {
   const id = E.m.id
@@ -94,6 +121,7 @@ async function saveEdit() {
   clearTimeout(tryTimer)
   if (!Object.keys(patch).length) return stopEdit()
   await guard(async () => {
+    if (!await mayWriteOver(mine.clash)) return
     const r = await call('move.edit', { id: mine.m.id, patch })
     if (E !== mine) return
     if (!r.ok) { E.problems = r.problems; E.effect = null; return paint('panel', 'view') }
@@ -125,7 +153,7 @@ async function cancelMoves(what, m) {
     if (!r.ok) { Bad.set(key, r.problems); return paint('panel', 'view') }
     for (const id of what.ids ?? M.data?.batches.find((b) => b.id === what.batch)?.rows.map((x) => x.id) ?? []) chosen.delete(id)
     if (what.batch && W.done?.batch === what.batch) W.done = null
-    await load()
+    await load({ gone: false })
     say(t('moves.canceled'))
   })
 }
@@ -144,14 +172,33 @@ const chosen = new Set()
 const M = { data: null, limit: 200, turn: 0, edit: null }
 const movesShell = () => [h('div', { id: 'moves-left' }), h('div', { id: 'moves-filters' }), h('div', { id: 'moves-list' }), h('div', { id: 'moves-picked' })]
 const movesFilter = () => Object.fromEntries(Object.entries(Q).filter(([k, v]) => v.trim() && (k !== 'from' && k !== 'to' || sane(v))).map(([k, v]) => [k, k === 'org' ? Number(v) : v.trim()]))
-async function loadMoves() {
+async function loadMoves(how) {
   const mine = ++M.turn
   await guard(async () => {
     const data = await call('moves', { ...movesFilter(), limit: M.limit })
     if (mine !== M.turn) return
     M.data = data
+    followBatch(how)
+    if (E && !E.inPanel) followTab(how)
     if (U.tab === 'moves') paint('view')
   })
+}
+/** The title and the note that are being changed. */
+function followBatch({ gone = true } = {}) {
+  const e = M.edit, b = e && M.data.batches.find((x) => x.id === e.id)
+  if (b) e.clash = follow(e.was, e.v, batchBoxes(b)) || e.clash
+  else if (e && !M.data.more && !Object.keys(movesFilter()).length) {
+    M.edit = null
+    if (gone) sayError(new Error('error.gone'))
+  }
+}
+const batchBoxes = (b) => ({ title: b.title, note: b.note ?? '' })
+/** The list may be narrowed down so that the move is not in it: it is asked from the person's history. */
+async function followTab(how) {
+  const mine = E
+  let v
+  try { v = await call('person.view', { id: mine.m.person }) } catch (e) { if (!/error\.gone/.test(String(e?.message))) return console.error(e) }
+  if (E === mine) followEdit(v?.history.find((x) => x.id === mine.m.id), how)
 }
 let findTimer
 const askMoves = (k, wait = 0) => (v) => { Q[k] = v; M.limit = 200; clearTimeout(findTimer); findTimer = setTimeout(loadMoves, wait) }
@@ -171,31 +218,37 @@ function drawMoves() {
     any && btn(t('people.reset'), () => { for (const k in Q) Q[k] = ''; loadMoves() }, 'quiet', { id: 'moves-reset' }),
     btn([svg('save', 14), t('moves.export')], () => exportFile({ what: 'moves', filter: movesFilter() }), 'small', { id: 'export-moves' })))
   const list = byId('moves-list')
+  const away = E && !E.inPanel && !M.data?.batches.some((b) => b.rows.some((m) => m.id === E.m.id))
   if (!M.data) return list.replaceChildren(h('p', { class: 'dim' }, spin(), ' ', t('common.loading')))
   if (none) list.replaceChildren(h('div', { class: 'empty' }, h('p', {}, t('moves.none')), btn(t('tab.write'), leave(openWrite), 'accent', { id: 'moves-write' })))
   else if (!M.data.batches.length) list.replaceChildren(h('p', { class: 'empty' }, t('moves.none_found')))
   else list.replaceChildren(...M.data.batches.map(batchCard), M.data.more ? btn(t('common.more', { n: M.data.total - M.data.batches.reduce((n, b) => n + b.rows.length, 0) }), () => { M.limit += 200; loadMoves() }, '', { id: 'more-moves' }) : '')
+  if (away) list.prepend(h('ul', { class: 'moverows batch' }, moveRow(E.m)))
   put('moves-picked', chosen.size > 0 && h('div', { class: 'picked', role: 'status' }, h('b', { class: 'num' }, t('moves.picked', { n: chosen.size })), h('span', { class: 'gap' }),
     btn(t('people.unpick'), () => { chosen.clear(); paint('view') }, 'quiet', { id: 'moves-unpick' }), btn(t('moves.notice'), () => openNotice({ ids: [...chosen] }), 'accent', { id: 'notice-picked' })))
 }
 function batchCard(b) {
   const live = b.rows.filter((m) => m.state !== 'canceled' && m.id), edit = M.edit?.id === b.id && M.edit
-  return h('section', { class: 'batch', 'data-batch': b.id },
+  return h('section', { class: 'batch', 'data-id': 'batch' + b.id, 'data-batch': b.id },
     edit ? h('form', { class: 'editform', novalidate: true, onsubmit: (e) => { e.preventDefault(); saveBatch() } }, h('div', { class: 'fields' },
-      field(t('field.title'), liveBox({ id: 'batch-title', maxlength: 80 }, edit.title, (x) => { edit.title = x }), { whole: true }),
-      field(t('field.note'), liveBox({ id: 'batch-note', maxlength: 500, rows: 2 }, edit.note, (x) => { edit.note = x }, 'textarea'), { whole: true })),
+      field(t('field.title'), liveBox({ id: 'batch-title', maxlength: 80 }, edit.v.title, (x) => { edit.v.title = x }), { whole: true }),
+      field(t('field.note'), liveBox({ id: 'batch-note', maxlength: 500, rows: 2 }, edit.v.note, (x) => { edit.v.note = x }, 'textarea'), { whole: true })),
       h('div', { class: 'acts end' }, btn(t('common.cancel'), () => { M.edit = null; paint('view') }, 'quiet'), h('button', { class: 'btn accent', type: 'submit', id: 'batch-save' }, t('common.save'))))
       : h('header', {}, h('div', {}, h('h3', {}, b.title), h('p', { class: 'sub num' }, joined(t('moves.at', { date: stampText(b.at) }), t('moves.count', { n: b.rows.length }))), b.note && h('p', { class: 'sub' }, b.note)),
         live.length > 0 && h('div', { class: 'acts' }, btn(t('moves.notice'), () => openNotice({ batch: b.id }), 'small', { 'data-notice': b.id }),
-          btn(t('moves.edit_batch'), () => { M.edit = { id: b.id, title: b.title, note: b.note ?? '' }; paint('view'); whenDrawn(() => byId('batch-title').focus()) }, 'small quiet', { 'data-batch-edit': b.id }),
+          btn(t('moves.edit_batch'), () => { M.edit = { id: b.id, was: batchBoxes(b), v: batchBoxes(b), clash: false }; paint('view'); whenDrawn(() => byId('batch-title').focus()) }, 'small quiet', { 'data-batch-edit': b.id }),
           btn(t('moves.cancel_batch'), () => cancelMoves({ batch: b.id }), 'small quiet danger', { 'data-batch-cancel': b.id }))),
     Bad.has('b' + b.id) && reasons(Bad.get('b' + b.id)),
     h('ul', { class: 'moverows' }, b.rows.map((m) => moveRow(m, { pick: m.id && m.state !== 'canceled' && h('input', { type: 'checkbox', checked: chosen.has(m.id), 'data-choose': m.id, 'aria-label': t('moves.pick', { name: m.name, kind: t('kind.' + m.kind) }), onchange: (e) => { e.target.checked ? chosen.add(m.id) : chosen.delete(m.id); paint('view') } }) }))))
 }
 const saveBatch = () => guard(async () => {
-  const { id, title, note } = M.edit
-  if (!title.trim()) throw new Error('error.need')
-  await call('batch.edit', { id, title: title.trim(), note: note.trim() })
+  const { id, was, v, clash } = M.edit
+  if (!v.title.trim()) throw new Error('error.need')
+  const patch = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]).filter(([k, x]) => x !== was[k]))
+  if (Object.keys(patch).length) {
+    if (!await mayWriteOver(clash)) return
+    await call('batch.edit', { id, ...patch })
+  }
   M.edit = null
   await load()
   say(t('common.saved'))

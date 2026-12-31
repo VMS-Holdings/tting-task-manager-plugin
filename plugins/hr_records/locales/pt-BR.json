@@ -26,7 +26,9 @@
     "count": "{n, plural, one {# movimentação} many {# movimentações} other {# movimentações}}",
     "saved": "Salvo",
     "loading": "Carregando",
-    "arrow": "{from} → {to}"
+    "arrow": "{from} → {to}",
+    "both_title": "Também foi alterado em outro lugar",
+    "both_body": "O mesmo campo mudou enquanto estava aberto. Se você salvar, fica o que você preencheu."
   },
   "company": {
     "default": "Nossa empresa"
@@ -504,7 +506,11 @@
     "forever": "Atenção",
     "forever_text": "Não dá para desfazer.",
     "empty": "(vazio)",
-    "more": "e mais {n}"
+    "more": "e mais {n}",
+    "save_notice": "Salvar comunicado",
+    "notice_open": "Abertura",
+    "notice_close": "Encerramento",
+    "notice_moves": "Movimentações incluídas"
   },
   "error": {
     "nothing": "Escreva um texto primeiro.",
@@ -524,5 +530,10 @@
     "failed": "Não deu certo. Tente de novo.",
     "retry": "Tentar de novo",
     "too_many_rows": "São aceitas até 1.000 linhas por vez. Agora há {n}. Divida em partes."
+  },
+  "widget": {
+    "title": "Resumo de pessoal",
+    "staff": "Pessoas",
+    "empty": "Adicione pessoas"
   }
 }

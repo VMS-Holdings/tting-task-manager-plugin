@@ -761,8 +761,13 @@ fn prune(d: &mut Value, keep: &HashSet<String>) {
 
 fn save(c: &Connection, d: &Value) -> Out<()> {
     let nothing = rows_of(d).is_empty() && d["table"]["need_map"] != json!(true);
-    db::put_setting(c, "draft", if nothing { &Value::Null } else { d })?;
+    db::put_setting(c, "draft", &if nothing { emptied(d) } else { d.clone() })?;
     Ok(())
+}
+
+/// The numbers of the rows go on, so what is open on the screen never belongs to another row of the same id.
+pub fn emptied(d: &Value) -> Value {
+    with(blank(), "seq", d["seq"].clone())
 }
 
 /// Changes the saved list and shows it.
@@ -780,8 +785,7 @@ fn change(app: &App, work: impl FnOnce(&Book, &mut Value) -> Out<()>) -> Rpc {
 /// `append` unless it says `replace`.
 fn start(d: &mut Value, mode: &str) {
     if mode == "replace" {
-        let seq = d["seq"].clone();
-        *d = with(blank(), "seq", seq);
+        *d = emptied(d);
     }
 }
 

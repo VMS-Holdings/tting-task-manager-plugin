@@ -14,7 +14,7 @@ pub const MOST: usize = 100;
 const TITLE_MAX: usize = 60;
 const TEXT_MAX: usize = 600;
 /// What a person may write over it.
-const KEPT_MAX: usize = 4000;
+pub const KEPT_MAX: usize = 4000;
 const TIMEOUT: u64 = 60;
 
 pub const SYSTEM: &str = "You write the words around a table of personnel moves that a company posts for its staff.

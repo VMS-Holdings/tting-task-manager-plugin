@@ -83,7 +83,7 @@ async function readNow({ mode, file } = {}) {
   } catch (e) {
     if (W.reading !== mine) return
     W.reading = null
-    W.error = errorText(e)
+    W.error = failText(e)
   }
   paint('panel')
 }
@@ -99,7 +99,7 @@ async function readFile(f) {
   try {
     if (f.size > FILE_MAX) throw new Error(`error.too_big:${(Math.ceil(f.size / 1e5) / 10).toFixed(1)}`)
     await readNow({ file: { name: f.name, data: await toBase64(f) } })
-  } catch (e) { W.error = errorText(e); paint('panel') }
+  } catch (e) { W.error = failText(e); paint('panel') }
 }
 
 /** Dropped on the window from outside: the app gives a path, not the file. */
@@ -107,7 +107,7 @@ async function readDropped({ path, name }) {
   if (!await mayLeave()) return
   openWrite()
   try { await readNow({ file: { name: name ?? path, data: (await call('file.read', { path })).data } }) }
-  catch (e) { W.error = errorText(e); paint('panel') }
+  catch (e) { W.error = failText(e); paint('panel') }
 }
 
 // ---------- registered ----------
@@ -141,7 +141,7 @@ async function undoDone() {
     if (!r.ok) return say(r.problems.map(problemText).join(' '), { error: true, ms: 8000 })
     W.done = null
     U.date = null
-    await load()
+    await load({ gone: false })
     say(t('draft.undone'))
   })
 }

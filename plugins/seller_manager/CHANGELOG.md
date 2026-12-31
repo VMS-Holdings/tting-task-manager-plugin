@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+
+- The pictures beside the Naver steps are Naver's own pages now, with a number on each place to press.
+- Two things those pages ask for were missing from the steps: “추가” (add) after typing the address, and the tick about token rules before “등록” (register).
+
 ## 0.1.9
 
 - A product has a brand. It goes to both marketplaces, and one you set at the store stays as it is.

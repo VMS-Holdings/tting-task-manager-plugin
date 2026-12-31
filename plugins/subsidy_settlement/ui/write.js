@@ -94,7 +94,7 @@ async function openWrite() {
       if (WR.items.length) p.redraw()
       else p.close(true)
       await load()
-      say(t(S.counts.active ? 'write.put_done' : 'write.put_done_unchecked', { n: r.ids.length, need: r.need }), { ms: 6000, act: [t('ui.undo'), () => run(async () => { const u = await call('undo', { batch: r.batch, ...at }); say(t('bulk.undone', { n: u.n })) })] })
+      say(t(r.active ? 'write.put_done' : 'write.put_done_unchecked', { n: r.ids.length, need: r.need }), { ms: 6000, act: [t('ui.undo'), () => run(async () => { const u = await call('undo', { batch: r.batch, ...at }); say(t('bulk.undone', { n: u.n })) })] })
     } catch (e) {
       busy = false
       p.redraw()

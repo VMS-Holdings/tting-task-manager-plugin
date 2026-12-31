@@ -39,19 +39,37 @@ function go(page, arg = null) {
   return drawn
 }
 let painted = 0, onScreen = ''
+/** The error that stands in place of the page. The same one is not drawn again at every try. */
+let lost = null
+function showLost(e, read) {
+  const text = errorText(e)
+  if (lost === text) return
+  lost = text
+  onScreen = ''
+  const again = async () => {
+    lost = null
+    await read()
+    if (lost && document.activeElement === document.body) byId('retry').focus({ preventScroll: true })
+  }
+  keepFocus('page', note('stop', text, 'bad', btn(t('ui.retry'), again, 'small', { id: 'retry' })))
+}
 async function drawPage(fresh = false) {
   const mine = ++painted
   const el = byId('page')
-  if (!S.project) return (onScreen = U.page), drawStart(el), marked()
-  const wait = fresh && setTimeout(() => mine === painted && el.replaceChildren(ghosts(4)), 300)
+  if (!S.project) return begin(el), marked()
+  const wait = fresh && setTimeout(() => { if (mine === painted) lost = null, el.replaceChildren(ghosts(4)) }, 300)
   try {
     const nodes = await PAGES[U.page].draw()
     if (mine === painted) settled(() => { if (mine === painted) paint(el, nodes), marked() })
   } catch (e) {
-    if (mine === painted) owed = true, el.replaceChildren(unread(e, () => drawPage(true))), marked()
+    if (mine === painted) owed = true, showLost(e, () => drawPage(true)), marked()
   } finally { clearTimeout(wait) }
 }
-const unread = (e, retry) => note('stop', errorText(e), 'bad', btn(t('ui.retry'), retry, 'small'))
+function begin(el) {
+  onScreen = U.page
+  lost = null
+  drawStart(el)
+}
 /** Puts new nodes in and leaves the focus and what is being typed where they were. */
 function paint(el, nodes) {
   const at = document.activeElement
@@ -59,6 +77,7 @@ function paint(el, nodes) {
   const range = key && 'selectionStart' in at ? [at.selectionStart, at.selectionEnd] : null
   el.replaceChildren(...[nodes].flat(Infinity).filter((c) => c != null && c !== false))
   onScreen = U.page
+  lost = null
   // Behind another window the focus is not ours to take.
   if (!key || !U.active) return
   const next = el.querySelector(key)
@@ -117,6 +136,12 @@ onPlace((at) => (S ? goTo(at).catch(sayError) : (U.to = at)))
 let turn = 0
 /** The last reading failed or was overtaken, so what is on the screen may be old. */
 let owed = false, failed = false
+/** What was being written in a project that is gone goes with it: the next new one can get its number. */
+function forgetGone() {
+  const gone = (id) => !S.projects.some((p) => p.id === id)
+  for (const at of [Rules, CK]) if (gone(at.project)) at.project = null
+  for (const kept of [rulesKept, checkKept]) for (const id of kept.keys()) if (gone(id)) kept.delete(id)
+}
 async function load(fresh = false) {
   const mine = ++turn
   let s
@@ -124,13 +149,14 @@ async function load(fresh = false) {
     if (mine !== turn) return
     owed = true
     byId('app').hidden = false
-    return S ? sayError(e) : put('page', unread(e, () => load(true)))
+    return S ? sayError(e) : showLost(e, () => load(true))
   }
   if (mine !== turn) return
   owed = failed = false
   if (!S && NAV.includes(s.view?.page)) U.page = s.view.page
   if (S?.project?.id !== s.project?.id) fresh = true
   S = s
+  forgetGone()
   for (const p of openPanels) if (p.home?.id === S.project?.id) p.home = S.project
   drawSide()
   drawBand()
@@ -151,6 +177,15 @@ async function run(work) {
 // ---------- what the assistant changes shows up by itself ----------
 /** The person's own request is on its way: its change is not one from outside. What the model is asked takes long and changes nothing here. */
 const busyNow = () => leading > 0 || waiting.size > asking
+/** Another project comes on the screen: what saves itself when it is left is saved in the project it was typed in. True when something was. */
+async function leavePage() {
+  const before = saves, at = document.activeElement
+  if (Bulk.edit) bulkOpen(null)
+  else if (isTypedIn(at) && byId('page').contains(at)) at.blur()
+  if (saves === before) return false
+  await saves
+  return true
+}
 /** Reads the state and the page, and gives what draws them. What could not be read leaves what was seen, and is read again by `peek`. */
 async function readOutside() {
   owed = true
@@ -163,6 +198,8 @@ async function readOutside() {
   try {
     const s = await call('state')
     if (late()) return
+    if (s.project?.id !== was.project?.id && (await leavePage())) return readOutside()
+    if (late()) return
     S = s
     nodes = S.project ? await PAGES[U.page].draw(true) : null
     if (late()) return
@@ -171,16 +208,17 @@ async function readOutside() {
     S = was
     const told = failed
     failed = true
-    return () => { if (onScreen !== U.page) drawPage(true); else if (!told) sayError(e) }
+    return () => { if (onScreen !== U.page) showLost(e, () => drawPage(true)); else if (!told) sayError(e) }
   }
   const draw = () => {
     if (late()) return
     owed = failed = false
     const moved = was.project?.id !== S.project?.id
+    forgetGone()
     drawSide()
     drawBand()
     if (S.project) paint(byId('page'), nodes)
-    else onScreen = U.page, drawStart(byId('page'))
+    else begin(byId('page'))
     if (moved && was.project && !S.projects.some((p) => p.id === was.project.id)) say(t('error.gone'), { error: true })
     marked()
     // Not inside the drawing: a window puts its own focus and texts back.

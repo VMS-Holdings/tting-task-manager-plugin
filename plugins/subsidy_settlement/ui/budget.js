@@ -302,9 +302,10 @@ async function openChange(change) {
     const l = lineOf(r.line_id)
     const was = before(r.line_id)
     const sums = [h('output', { class: 'num' }, comma(sumOf(was))), h('output', { class: 'num' }), h('output', { class: 'num' })]
-    const afters = {}
+    // The funds of the project of this window, also while another one is on the screen.
+    const afters = {}, funds = lineFunds()
     const show = () => {
-      for (const k of lineFunds()) { const n = (was[k] ?? 0) + (r.delta[k] ?? 0); afters[k].className = 'calc num' + (n < 0 ? ' over' : ''); afters[k].replaceChildren(comma(n)) }
+      for (const k of funds) { const n = (was[k] ?? 0) + (r.delta[k] ?? 0); afters[k].className = 'calc num' + (n < 0 ? ' over' : ''); afters[k].replaceChildren(comma(n)) }
       const d = sumOf(r.delta)
       sums[1].className = 'num' + signTone(d)
       sums[1].replaceChildren(signedWon(d))
@@ -312,8 +313,8 @@ async function openChange(change) {
       sums[2].replaceChildren(comma(sumOf(was) + d))
     }
     const el = h('div', { class: 'line move' }, h('div', { class: 'head tight' }, h('b', {}, l.item), h('span', { class: 'hint' }, l.category), gap(), icoBtn('x', `${l.item} ${t('ui.delete')}`, () => { m().rows.splice(i, 1); p.redraw(); preview() })),
-      h('div', { class: 'moves' + (lineFunds().some((k) => Math.max(was[k] ?? 0, Math.abs(r.delta[k] ?? 0)) >= 1e10) ? ' tiny' : '') }, h('span', { class: 'hint' }), ['row_before', 'row_delta', 'row_after'].map((k) => h('span', { class: 'hint r' }, t(`budget.${k}`))),
-        lineFunds().map((k) => [h('label', { for: `d${r.line_id}-${k}` }, t(`fund.${k}`)), calc(comma(was[k] ?? 0)), deltaIn(r.delta[k] ?? 0, (n) => { r.delta[k] = n; show(); preview() }, { id: `d${r.line_id}-${k}`, 'data-f': `rows.${i}.delta.${k}`, 'aria-label': `${l.item} ${t(`fund.${k}`)} ${t('budget.row_delta')}` }), (afters[k] = calc(''))]),
+      h('div', { class: 'moves' + (funds.some((k) => Math.max(was[k] ?? 0, Math.abs(r.delta[k] ?? 0)) >= 1e10) ? ' tiny' : '') }, h('span', { class: 'hint' }), ['row_before', 'row_delta', 'row_after'].map((k) => h('span', { class: 'hint r' }, t(`budget.${k}`))),
+        funds.map((k) => [h('label', { for: `d${r.line_id}-${k}` }, t(`fund.${k}`)), calc(comma(was[k] ?? 0)), deltaIn(r.delta[k] ?? 0, (n) => { r.delta[k] = n; show(); preview() }, { id: `d${r.line_id}-${k}`, 'data-f': `rows.${i}.delta.${k}`, 'aria-label': `${l.item} ${t(`fund.${k}`)} ${t('budget.row_delta')}` }), (afters[k] = calc(''))]),
         h('b', {}, t('budget.total')), sums))
     show()
     return el
@@ -322,7 +323,7 @@ async function openChange(change) {
   const p = watched(openPanel({
     dirty: st.dirty,
     draw: (p) => {
-      const free = lines.filter((l) => !m().rows.some((r) => r.line_id === l.id))
+      const free = lines.filter((l) => !m().rows.some((r) => r.line_id === l.id)), [fund] = lineFunds()
       return {
         title: t('budget.change_title'), marks: change && pill(t(`change_state.${change.state}`), CHANGE_TONE[change.state]),
         body: [staleNotes(p, st, (k, v) => [t(k === 'state' ? 'budget.state' : k === 'date' ? dateLabel() : k === 'rows' ? 'budget.row_delta' : 'budget.reason'), !v ? '' : k === 'state' ? t(`change_state.${v}`) : k === 'rows' ? v.map((r) => `${lineOf(r.line_id).item} ${signedWon(sumOf(r.delta))}`).join(' · ') : v], async () => { const c = await saved(); if (c) openChange(c) }),
@@ -331,7 +332,7 @@ async function openChange(change) {
             field(t('budget.state'), select(m().state, Object.keys(CHANGE_TONE).map((k) => [k, t(`change_state.${k}`)]), (v) => { m().state = v; p.redraw(); preview() }), { w: 'w3', f: 'state' }),
             field(t(dateLabel()), dateIn(m().date, (v) => { m().date = v }), { w: 'w3', must: dated(), f: 'date' }))),
           h('section', { class: 'block' }, h('header', {}, h('h2', {}, t('budget.row_delta')), h('span', { class: 'hint' }, t('won'))), m().rows.map(card),
-            free.length > 0 && select('', [['', t('panel.pick_line')], ...free.map((l) => [String(l.id), `${l.category} · ${l.item}`])], (v) => { m().rows.push({ line_id: Number(v), delta: {} }); p.redraw(); p.focus(`rows.${m().rows.length - 1}.delta.${lineFunds()[0]}`) }, { id: 'change-line', 'data-f': 'rows', 'aria-label': t('budget.add') })),
+            free.length > 0 && select('', [['', t('panel.pick_line')], ...free.map((l) => [String(l.id), `${l.category} · ${l.item}`])], (v) => { m().rows.push({ line_id: Number(v), delta: {} }); p.redraw(); p.focus(`rows.${m().rows.length - 1}.delta.${fund}`) }, { id: 'change-line', 'data-f': 'rows', 'aria-label': t('budget.add') })),
           said],
         foot: [m().id && btn(t('ui.delete'), remove, 'plain danger', { id: 'change-delete' }), gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
       }

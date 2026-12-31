@@ -216,18 +216,20 @@ async function bulkClear() {
 }
 function openBulkPaste() {
   const at = here()
+  // Its own: the page starts anew when a tool opens another project.
+  let text = Bulk.paste
   const p = openPanel({
-    label: t('bulk.paste'), dirty: () => !!Bulk.paste.trim(),
+    label: t('bulk.paste'), dirty: () => !!text.trim(),
     draw: (p) => ({
       title: t('bulk.paste'),
       body: h('div', { class: 'block' }, h('p', { class: 'hint' }, t('bulk.paste_body')),
-        areaIn(Bulk.paste, (v) => { Bulk.paste = v; byId('bulk-read').disabled = !v.trim() }, { id: 'bulk-text', rows: 16, class: 'in sheet', wrap: 'off', spellcheck: 'false', placeholder: t('write.placeholder'), 'aria-label': t('bulk.paste') })),
+        areaIn(text, (v) => { text = v; if (Bulk.project === at.project) Bulk.paste = v; byId('bulk-read').disabled = !v.trim() }, { id: 'bulk-text', rows: 16, class: 'in sheet', wrap: 'off', spellcheck: 'false', placeholder: t('write.placeholder'), 'aria-label': t('bulk.paste') })),
       foot: [gap(), btn(t('ui.cancel'), () => p.close()), btn(t('bulk.read'), () => panelSave(p, async () => {
-        const data = await call('import.read', { text: Bulk.paste, ...at })
+        const data = await call('import.read', { text, ...at })
         if (S.project?.id !== at.project) return
         bulkReset()
         Bulk.data = data
-      }).then((ok) => ok && p.close(true)), 'accent', { id: 'bulk-read', disabled: !Bulk.paste.trim() })],
+      }).then((ok) => ok && p.close(true)), 'accent', { id: 'bulk-read', disabled: !text.trim() })],
     }),
   })
   byId('bulk-text').focus()
@@ -423,7 +425,7 @@ function openPair() {
   const card = (r, i) => h('div', { class: 'line pair' },
     h('div', { class: 'pair-head' }, h('input', { type: 'checkbox', checked: r.on && !!r.expense, disabled: !r.expense, 'aria-label': r.name, 'data-f': `pair.${i}.on`, onchange: (e) => { r.on = e.target.checked; p.redraw() } }), svg('paper'), h('b', { class: 'one', title: r.name }, r.name)),
     h('div', { class: 'fields' },
-      field(t('fix.pick'), h('button', { type: 'button', class: 'in pick' + (r.expense ? '' : ' unset'), onclick: () => pickExpense((e) => { r.expense = e; r.on = true; p.redraw() }) }, h('span', { class: 'one' }, r.expense ? [r.expense.vendor || t('spend.untitled'), r.expense.purpose, day(r.expense.date)].filter(Boolean).join(' · ') : t('bulk.pair_none')), svg('search', 15)), { w: 'w4', f: `pair.${i}.expense` }),
+      field(t('fix.pick'), h('button', { type: 'button', class: 'in pick' + (r.expense ? '' : ' unset'), onclick: () => pickExpense((e) => { r.expense = e; r.on = true; p.redraw() }, at) }, h('span', { class: 'one' }, r.expense ? [r.expense.vendor || t('spend.untitled'), r.expense.purpose, day(r.expense.date)].filter(Boolean).join(' · ') : t('bulk.pair_none')), svg('search', 15)), { w: 'w4', f: `pair.${i}.expense` }),
       field(t('panel.file_label'), select(r.label, LABELS.map((k) => [k, t(`label.${k}`)]), (v) => { r.label = v }), { w: 'w2', f: `pair.${i}.label` })),
     r.reason && h('p', { class: 'hint' }, `${t('bulk.pair_reason')}: ${r.reason}`))
   const p = openPanel({

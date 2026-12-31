@@ -68,7 +68,7 @@ let openingExpense = false
 async function openExpense(id = null, { focus = '', tab = 'body', draft = null } = {}) {
   if (openingExpense) return
   openingExpense = true
-  const at = here()
+  const at = here(), home = S.project
   let got, budget
   try { [got, budget] = await Promise.all([id ? call('expense', { id }) : null, budgetLines(at)]) } catch (e) { return sayError(e) } finally { openingExpense = false }
 
@@ -122,7 +122,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
       lack.length > 0 && h('div', { class: 'note quiet' }, svg('list', 16), h('span', {}, t('panel.lacks', { names: '' }), lack.map((path, i) => [i > 0 && ', ', link(fieldName(path), () => p.focus(path))]))),
       // An untouched form is not wrong yet.
       !x.id && !dirty() ? null : findings.length > 0 ? h('div', { class: 'note list' }, svg('warn'), h('div', {}, h('b', {}, t('panel.need_n', { n: findings.length })), h('ul', {}, findings.map((f) => h('li', {}, link(f.text, () => p.focus(f.field)))))))
-        : x.id && pv && (!lack.length || !S.counts.active) && note('list', cleanText('panel.clean'), 'quiet', S.counts.unconfirmed > 0 && seeRules()),
+        : x.id && pv && (!lack.length || !pv.active) && note('list', cleanText('panel.clean', pv), 'quiet', pv.unconfirmed > 0 && seeRules(home)),
     ]
   }
 
@@ -379,7 +379,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
       changed(0)
     } else p.close(true)
     await load()
-    say(r.need ? t('panel.saved_need', { n: r.need }) : cleanText('panel.saved_clean'), !r.need && S.counts.unconfirmed > 0 && !more ? { ms: 8000, act: [t('check.see_rules'), toRules] } : {})
+    say(r.need ? t('panel.saved_need', { n: r.need }) : cleanText('panel.saved_clean', r), !r.need && r.unconfirmed > 0 && !more ? { ms: 8000, act: [t('check.see_rules'), () => goIn(home, 'rules')] } : {})
     return true
   }
   async function move(state) {
@@ -450,7 +450,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
         : [x.id && icoOrText(), x.id && !x.cancelled && next && btn(t(`panel.to_${next}`), () => move(next), 'plain', { id: `to-${next}`, disabled: busy }), gap(), !x.id || !locked() ? btn(t('panel.save_more'), () => save({ more: true }), '', { id: 'save-more', disabled: busy }) : null, btn([busy && spin(), t('ui.save')], () => save(), 'accent', { id: 'save', disabled: busy })]).filter(Boolean).flat())
     if (at) feet.querySelector(`#${CSS.escape(at)}`)?.focus({ preventScroll: true })
   }
-  const icoOrText = () => [x.state === 'draft' && icoBtn('trash', t('ui.delete'), async () => { leaving = true; if (await deleteExpenses([x.id])) p.close(true); else leaving = false }, { id: 'panel-delete' }), btn(t('panel.refund'), async () => { if (!dirty() || (await saveHere())) openRefund(x) }, 'plain', { id: 'panel-refund', disabled: busy })].filter(Boolean)
+  const icoOrText = () => [x.state === 'draft' && icoBtn('trash', t('ui.delete'), async () => { leaving = true; if (await deleteExpenses([x.id])) p.close(true); else leaving = false }, { id: 'panel-delete' }), btn(t('panel.refund'), async () => { if (!dirty() || (await saveHere())) openRefund(x, home) }, 'plain', { id: 'panel-refund', disabled: busy })].filter(Boolean)
   const bodyTab = () => {
     const top = h('div', { class: 'tops' })
     now.top = () => { const at = top.contains(document.activeElement); top.replaceChildren(...topLines().flat().filter(Boolean)); if (at) p.el.focus({ preventScroll: true }) }
@@ -460,6 +460,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
   }
   const turn = (to = 'body') => { tab = to; p.redraw(); p.el.querySelector('.body').scrollTop = 0 }
   const p = openPanel({
+    home,
     expense: () => (x.id ? { id: x.id, tab } : null),
     dirty: () => !gone && dirty(),
     onclose: () => { clearTimeout(timer); suggest.job.stop?.() },
@@ -471,7 +472,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
       if (gone) return { title, marks, body: note('stop', t('panel.gone'), 'bad'), foot: feet }
       if (sides) return { title, marks, body: sidesTable(sides), foot: feet }
       const pages = x.id && tabs(tab, [['body', t('panel.tab_body'), 'tab-body'], ['review', t('panel.tab_review'), 'tab-review'], ['history', t('panel.tab_history'), 'tab-history']], turn, { role: 'tab', label: title })
-      return { title, marks, tabs: pages, body: tab === 'review' ? reviewTab(reviews) : tab === 'history' ? historyTab(history, budget) : bodyTab(), foot: tab === 'body' ? [sums, feet] : null }
+      return { title, marks, tabs: pages, body: tab === 'review' ? reviewTab(reviews, home) : tab === 'history' ? historyTab(history, budget) : bodyTab(), foot: tab === 'body' ? [sums, feet] : null }
     },
   })
   const focusOn = p.focus
@@ -489,10 +490,10 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
 }
 
 // ---------- the other two tabs ----------
-const reviewTab = (reviews) => (!reviews.length ? h('p', { class: 'blank' }, svg('fix', 22), t('panel.review_none')) : [...reviews].sort((a, b) => b.round - a.round).map((r) => h('section', { class: 'card review' },
+const reviewTab = (reviews, home) => (!reviews.length ? h('p', { class: 'blank' }, svg('fix', 22), t('panel.review_none')) : [...reviews].sort((a, b) => b.round - a.round).map((r) => h('section', { class: 'card review' },
   h('div', { class: 'head slim' }, h('b', { class: 'num' }, t('fix.round', { n: r.round })), pill(t(`review_state.${r.state}`), r.state === 'done' ? 'fine' : 'need'), r.ours && pill(t(`ours.${r.ours}`), 'brand'), gap(), h('span', { class: 'hint num' }, r.date)),
   h('p', { class: 'review-text' }, r.content), h('dl', { class: 'pairs' }, h('dt', {}, t('fix.disallowed')), h('dd', { class: 'num' }, wonText(r.disallowed)), r.action && [h('dt', {}, t('fix.action')), h('dd', {}, r.action)]),
-  h('div', { class: 'head slim' }, gap(), btn(t('ui.open'), async () => { if (await closePanels()) go('fix', { id: r.id }) }, 'small')))))
+  h('div', { class: 'head slim' }, gap(), btn(t('ui.open'), () => goIn(home, 'fix', { id: r.id }), 'small')))))
 /** Newest first. Changes of the same moment stand together. */
 function historyTab(history, lines) {
   if (!history.length) return h('p', { class: 'blank' }, svg('list', 22), t('panel.history_none'))
@@ -538,9 +539,8 @@ function pickFrom({ title, find, row, onpick, none, help = null }) {
   p.el.querySelector('#pick-q').focus()
   read()
 }
-/** Lets the person find one expense. `ongot` gets a row of the list. */
-function pickExpense(ongot) {
-  const at = here()
+/** Lets the person find one expense. `ongot` gets a row of the list. `at`: the project of the window that asks. */
+function pickExpense(ongot, at) {
   pickFrom({ title: t('fix.pick'), help: t('fix.pick_help'), none: t('spend.no_match'), onpick: ongot,
     find: async (q) => (await call('expenses', { ...structuredClone(NO_FILTER), q, sort: 'date', desc: true, page: 1, ...at })).rows,
     row: (r) => [h('span', { class: 'num hint pick-date' }, day(r.date)), h('span', { class: 'gap' }, h('b', { class: 'one' }, r.vendor || t('spend.untitled')), h('span', { class: 'hint one' }, r.purpose)), h('b', { class: 'num' }, comma(r.exec))] })
@@ -548,7 +548,8 @@ function pickExpense(ongot) {
 
 // ---------- refunds ----------
 async function openRefundOf(id) {
-  try { await openRefund((await call('expense', { id })).expense) } catch (e) { sayError(e) }
+  const home = S.project
+  try { await openRefund((await call('expense', { id })).expense, home) } catch (e) { sayError(e) }
 }
 /** What goes back to the budget when `supply` and `vat` come back from a line. */
 function restored(line, supply, vat, { taxed }) {
@@ -556,8 +557,9 @@ function restored(line, supply, vat, { taxed }) {
   if (supply === line.left_supply && vat === line.left_vat) return line.left_exec
   return Math.min(line.left_exec, taxed ? supply : supply + vat)
 }
-async function openRefund(expense) {
-  const at = here(), home = S.project
+/** `home`: the project of the expense, which a window that stayed may have of its own. */
+async function openRefund(expense, home = S.project) {
+  const at = { project: home.id }
   let items, lines, busy = false
   const read = async () => { [expense, items, lines] = await Promise.all([call('expense', { id: expense.id }).then((r) => r.expense), call('refunds', { expense_id: expense.id }).then((r) => r.items), budgetLines(at)]) }
   try { await read() } catch (e) { return sayError(e) }
@@ -586,10 +588,10 @@ async function openRefund(expense) {
     if (!(await run(async () => { got = await call('refund.delete', { id: x.id }); await read(); start(blank()) }))) return
     say(t('refund.deleted'), { ms: 6000, act: [t('ui.undo'), () => run(async () => { await call('refund.restore', { removed: got.removed }); if (p.el.isConnected) { await read(); start(blank()) } })] })
   }
-  const p = openPanel({ dirty: () => JSON.stringify(r) !== base, draw: () => {
+  const p = openPanel({ home, dirty: () => JSON.stringify(r) !== base, draw: (p) => {
     const l = lineOf()
     const back = calc('')
-    const math = () => { back.textContent = comma(restored(l, r.supply ?? 0, r.vat ?? 0, home)) }
+    const math = () => { back.textContent = comma(restored(l, r.supply ?? 0, r.vat ?? 0, p.home)) }
     math()
     const name = (v) => [itemName(lines, v.line_id), v.goods].filter(Boolean).join(' · ')
     const money = (key, label, left) => field(label, moneyIn(r[key], (v) => { r[key] = v; math() }), { w: 'w2', must: key === 'supply', f: key, under: left == null ? null : t('refund.left', { n: comma(left) }) })

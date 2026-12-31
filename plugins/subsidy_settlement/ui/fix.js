@@ -141,7 +141,7 @@ function openReview(review, was = review) {
   if (was) st.was = structuredClone(was)
   let expense = review ? { id: review.expense_id, vendor: review.vendor, purpose: review.purpose, exec: review.exec } : null
   const m = () => st.mine
-  const choose = () => pickExpense((e) => { expense = e; m().expense_id = e.id; p.redraw(); p.focus('content') })
+  const choose = () => pickExpense((e) => { expense = e; m().expense_id = e.id; p.redraw(); p.focus('content') }, at)
   const save = () => panelSave(p, async () => {
     if (!m().expense_id) throw new Error('bad.required@expense_id')
     st.choose()

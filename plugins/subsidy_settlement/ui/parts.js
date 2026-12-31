@@ -64,9 +64,13 @@ const meter = (rate) => rate == null ? h('span', { class: 'meter' }, t('report.r
   : h('span', { class: 'meter' + (rate > 100 ? ' past' : '') }, h('i', { style: `--w:${Math.min(100, rate)}%` }), h('span', { class: 'num' + (rate > 100 ? ' over' : ''), style: 'min-width:48px;text-align:right' }, `${rate.toFixed(1)}%`))
 const TONE_ICON = { need: 'warn', bad: 'stop', unsure: 'ask' }
 /** Nothing found means something only for the rules the person confirmed. */
-const cleanText = (key) => t(S.counts.active ? key : `${key}_unchecked`, { n: S.counts.active })
-const toRules = async () => { if (await closePanels()) go('rules') }
-const seeRules = () => btn(t('check.see_rules'), toRules, 'small', { id: 'see-rules' })
+const cleanText = (key, { active } = S.counts) => t(active ? key : `${key}_unchecked`, { n: active })
+/** Leaves the windows for a page of `home`: a window that stayed is about a project that may not be the one on the screen. */
+async function goIn(home, page, arg = null) {
+  if (!(await closePanels())) return
+  if (home.id === S.project?.id || (await run(() => call('project.open', { id: home.id })))) go(page, arg)
+}
+const seeRules = (home) => btn(t('check.see_rules'), () => goIn(home, 'rules'), 'small', { id: 'see-rules' })
 const note = (icon, text, tone = '', ...acts) => h('div', { class: 'note ' + tone }, svg(icon), h('span', {}, text), acts.length > 0 && h('span', { class: 'gap' }), acts)
 const ghosts = (n = 3) => h('section', { class: 'card ghosts', 'aria-label': t('ui.loading') }, Array.from({ length: n }, (_, i) => h('div', { class: 'ghost', style: `width:${[55, 100, 80, 92][i % 4]}%` })))
 const empty = (title, body, ...acts) => h('section', { class: 'card empty' }, drawn(RECEIPT), h('b', {}, title), body && h('p', {}, body), acts.length > 0 && h('div', { class: 'head' }, acts))
@@ -139,15 +143,15 @@ const backTo = (from) => (from?.isConnected ? from : (from?.dataset?.id && byId(
 /**
  * Opens a window at the right. `draw(p)` gives `{ title, marks, tabs, body, foot }` and is called again by `p.redraw()`.
  * `dirty()` true: closing asks first. The focus goes back to where it was. `expense()`: the expense it shows and its tab.
- * `follows`: it stays when a tool opens another project. `p.onload` runs after every reading, `p.onoutside` instead of it when a tool changed something.
+ * `home`: the project it is about, when that is not the one on the screen. `follows`: it stays when a tool opens another project. `p.onload` runs after every reading, `p.onoutside` instead of it when a tool changed something.
  */
-function openPanel({ draw, dirty = () => false, onclose = null, label = '', expense = null, follows = false }) {
+function openPanel({ draw, dirty = () => false, onclose = null, label = '', expense = null, follows = false, home = S.project }) {
   const from = document.activeElement
   const el = h('aside', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' })
   const veil = h('div', { class: 'veil', onclick: () => p.close() })
   let closing = false
   const p = {
-    el, dirty, expense, follows, home: follows ? null : S.project,
+    el, dirty, expense, follows, home: follows ? null : home?.id === S.project?.id ? S.project : home,
     redraw() {
       if (TYPED.composing && el.contains(document.activeElement)) return settled(() => el.isConnected && p.redraw())
       const body = el.querySelector('.body')

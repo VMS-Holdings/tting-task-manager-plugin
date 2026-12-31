@@ -1,5 +1,14 @@
 // The standards the checks use: which are on, their values, and the sentence of the guideline they come from.
-const Rules = { draft: {}, docs: null, words: null, limits: {}, months: null, open: new Set(), loose: new Set(), basis: {}, revs: {} }
+const rulesNew = (project = null) => ({ project, items: null, draft: {}, docs: null, words: null, limits: {}, months: null, open: new Set(), loose: new Set(), basis: {}, revs: {} })
+const Rules = rulesNew()
+/** What is not saved yet belongs to its project, and waits while another one is open. */
+const rulesKept = new Map()
+const rulesIn = (id) => (Rules.project === id ? Rules : rulesKept.get(id) ?? rulesNew(id))
+function rulesOf(id) {
+  if (Rules.project === id) return
+  rulesKept.set(Rules.project, { ...Rules })
+  Object.assign(Rules, rulesIn(id))
+}
 const GROUPS = ['dup', 'missing', 'period', 'budget', 'money', 'vendor']
 const LIMITS = [['goods_service', 'limit_goods'], ['build_general', 'limit_general'], ['build_special', 'limit_special'], ['build_other', 'limit_other']]
 const RULE_VALUES = { number: [['digits', 40]], quotes: [['from', 0], ['count', 20]], carry: [['months', 12]], needs_approval: [['percent', 100]] }
@@ -9,8 +18,11 @@ const itemNames = (std, items) => new Map([...std.flatMap((c) => [c, ...c.items]
 
 PAGES.rules = {
   async draw() {
-    if (Rules.project !== S.project.id) Object.assign(Rules, { project: S.project.id, draft: {}, docs: null, words: null, limits: {}, months: null, open: new Set(), loose: new Set(), basis: {}, revs: {} })
+    const { id } = S.project
     const [r, std] = await Promise.all([call('rules', here()), budgetStd()])
+    // Another project was opened meanwhile, and this is not drawn.
+    if (S.project?.id !== id) return []
+    rulesOf(id)
     Rules.items = r.items
     for (const [key, rule, same] of [['docs', 'docs', (v) => sameJson(Rules.docs, v.rows)], ['words', 'sector', (v) => sameJson(wordsOf(Rules.words), v.words)]]) {
       const now = r.items.find((x) => x.rule === rule)
@@ -33,26 +45,26 @@ function ruleGroup(group, items) {
 }
 /** Saves a value of a rule. A new value takes the confirmation away, which the row then says. `value` is put over what is saved at that moment. */
 function ruleSave(r, { value, ...args }) {
-  const at = here()
+  const at = here(), { loose } = Rules
   return saveSoon(() => run(async () => {
     const now = value && (await call('rules', at)).items.find((x) => x.rule === r.rule)
     await call('rule.save', { rule: r.rule, ...args, ...(value && { value: { ...now.value, ...value } }), ...at })
-    if (value && r.confirmed && Rules.project === at.project) Rules.loose.add(r.rule)
+    if (value && r.confirmed) loose.add(r.rule)
   }))
 }
 function ruleConfirm(r) {
-  const at = here()
-  saveSoon(() => run(async () => { await call('rule.confirm', { rules: [r.rule], ...at }); Rules.loose.delete(r.rule) }))
+  const at = here(), { loose } = Rules
+  saveSoon(() => run(async () => { await call('rule.confirm', { rules: [r.rule], ...at }); loose.delete(r.rule) }))
 }
 /** Saves the whole list of papers or words, unless it was changed elsewhere since the person began: they are told, and the next press saves theirs. */
 function ruleWhole(r, key, value) {
-  const at = here(), mine = Rules[key]
+  const at = here(), mine = Rules[key], { revs, loose } = Rules
   saveSoon(() => run(async () => {
-    const got = await call('rule.save', { rule: r.rule, value, rev: Rules.revs[key], ...at })
-    if (got.conflict) { Rules.revs[key] = got.conflict.now.rev; throw new Error('error.changed') }
-    if (Rules.project !== at.project) return
-    if (r.confirmed) Rules.loose.add(r.rule)
-    if (Rules[key] === mine) Rules[key] = null
+    const got = await call('rule.save', { rule: r.rule, value, rev: revs[key], ...at })
+    if (got.conflict) { revs[key] = got.conflict.now.rev; throw new Error('error.changed') }
+    if (r.confirmed) loose.add(r.rule)
+    const kept = rulesIn(at.project)
+    if (kept[key] === mine) kept[key] = null
   }))
 }
 function ruleRow(r) {
@@ -111,11 +123,11 @@ function ruleWords(r) {
 const projectChange = async (id, change) => { if ((await call('project.save', { id, ...change })).gone) throw new Error('error.gone') }
 function projectSave(change, after) {
   const { id } = S.project
-  saveSoon(() => run(async () => { await projectChange(id, change); if (Rules.project === id) after() }))
+  saveSoon(() => run(async () => { await projectChange(id, change); after(rulesIn(id)) }))
 }
 function keepLimits() {
-  const sent = { ...Rules.limits }
-  projectSave({ limits: sent }, () => { for (const k of Object.keys(sent)) if (Rules.limits[k] === sent[k]) delete Rules.limits[k] })
+  const { limits } = Rules, sent = { ...limits }
+  projectSave({ limits: sent }, () => { for (const k of Object.keys(sent)) if (limits[k] === sent[k]) delete limits[k] })
 }
 function ruleLimits() {
   return h('section', { class: 'card part' }, h('header', {}, svg('budget'), h('h2', {}, t('rules.limits')), h('span', { class: 'hint' }, t('won'))),
@@ -127,7 +139,7 @@ function ruleEtc() {
   const months = Rules.months ?? p.due_months
   return h('section', { class: 'card part' }, h('header', {}, svg('rules'), h('h2', {}, t('rules.etc'))),
     h('div', { class: 'part-body etc' }, h('label', { for: 'due-months' }, t('project.due_months')),
-      select(String(months), Array.from({ length: 13 }, (_, i) => [String(i), t('project.due_months_unit', { n: i })]), (v) => { const due_months = (Rules.months = Number(v)); projectSave({ due_months }, () => { if (Rules.months === due_months) Rules.months = null }) }, { id: 'due-months', class: 'in fit', 'data-f': 'due_months' }), h('span', { class: 'hint num' }, p.due_date)),
+      select(String(months), Array.from({ length: 13 }, (_, i) => [String(i), t('project.due_months_unit', { n: i })]), (v) => { const due_months = (Rules.months = Number(v)); projectSave({ due_months }, (kept) => { if (kept.months === due_months) kept.months = null }) }, { id: 'due-months', class: 'in fit', 'data-f': 'due_months' }), h('span', { class: 'hint num' }, p.due_date)),
     h('div', { class: 'part-foot' }, btn(t('rules.edit_project'), () => openProject(p.id), '', { id: 'project-edit' }), gap(),
       sample && btn(t('project.clear_sample'), async () => { if (await confirmAsk(t('project.clear_title'), t('project.clear_body'), t('project.clear_sample'), true)) run(() => call('sample.clear')) }, 'danger', { id: 'sample-clear' }),
       !p.sample && btn(t('project.delete'), () => removeProject(p), 'danger', { id: 'project-delete' })))

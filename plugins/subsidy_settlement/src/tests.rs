@@ -570,7 +570,16 @@ fn a_save_says_how_many_rules_looked() {
     let active = |v: &Value| n(&v["active"]);
     assert_eq!((active(&a.ok("expense.save", e.clone())), active(&a.ok("state", json!({}))["counts"])), (0, 0));
     a.ok("rule.confirm", json!({ "rules": ["holder", "none"] }));
-    assert_eq!((active(&a.ok("expense.save", e)), active(&a.ok("state", json!({}))["counts"])), (2, 2));
+    assert_eq!((active(&a.ok("expense.save", e.clone())), active(&a.ok("state", json!({}))["counts"])), (2, 2));
+    // A window goes by its own project, also while another one is open.
+    let (first, second) = (a.ok("state", json!({}))["project"]["id"].clone(), a.ok("project.save", json!({ "name": "다른 사업", "year": 2026, "start": "2026-03-01", "end": "2026-12-31", "funds": [] }))["id"].clone());
+    a.ok("project.open", json!({ "id": second }));
+    let of = |v: &Value| (active(v), n(&v["unconfirmed"]));
+    let with = |project: &Value| json!({ "project": project, "expense": e["expense"] });
+    assert_eq!((of(&a.ok("expense.preview", with(&first))), of(&a.ok("expense.save", with(&first)))), ((2, 18), (2, 18)));
+    assert_eq!((of(&a.ok("expense.preview", with(&second))), of(&a.ok("expense.save", with(&second)))), ((0, 20), (0, 20)));
+    let add = |project: &Value| active(&a.ok("adds", json!({ "project": project, "who": "me", "expenses": [e["expense"]] })));
+    assert_eq!((add(&first), add(&second)), (2, 0));
 }
 
 #[test]
@@ -1058,6 +1067,8 @@ fn what_a_tool_does_not_know_is_refused() {
     for (tool, args, word) in [
         ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "company": "x" } }), "company"),
         ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "kind": "invoice" } }), "kind"),
+        ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "number": 30012345 } }), "number"),
+        ("edit_rule", json!({ "action": "set", "rule": "none", "basis": 1 }), "basis"),
         ("edit_expense", json!({ "action": "delete", "ids": [32], "note": "x" }), "note"),
         ("edit_expense", json!({ "action": "set_state", "ids": [32], "state": "submitted" }), "draft, ready"),
         ("edit_finding", json!({ "action": "mark_look", "expense_id": 1, "state": "bad" }), "fine"),
@@ -1066,6 +1077,7 @@ fn what_a_tool_does_not_know_is_refused() {
         ("expenses", json!({ "finding": "bad" }), "need"),
         ("expenses", json!({ "fund": "own" }), "fund"),
         ("expenses", json!({ "from": "10/1" }), "YYYY-MM-DD"),
+        ("expenses", json!({ "q": 30012345 }), "`q`"),
         ("expenses", json!({ "id": 32, "states": ["draft"] }), "states"),
         ("expenses", json!({ "evidence": true, "states": ["draft"] }), "states"),
         ("expenses", json!({ "id": 32, "project": 99 }), "project 1"),

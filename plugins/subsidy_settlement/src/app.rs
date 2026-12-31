@@ -472,12 +472,20 @@ fn change(c: &Connection, e: &Env, name: &str, args: &Value) -> Rpc {
         }
         "change.delete" => budget::delete_change(c, &named("changes", &args["id"])?, id()),
 
-        "expense.save" => save_expense(c, &args["expense"], &s(args, "note"), "me", args, say),
+        "expense.save" => {
+            let mut out = save_expense(c, &args["expense"], &s(args, "note"), "me", args, say)?;
+            if let Some(id) = out["id"].as_i64() {
+                out["unconfirmed"] = json!(Book::load(c, budget_of(c, args, Some(id))?)?.unconfirmed());
+            }
+            Ok(out)
+        }
         "adds" => {
             let who = pick(&args["who"], &["me", "ai"], "who")?;
             let (b, batch) = (b()?, util::batch());
             let ids = expense::add(c, &b, args["expenses"].as_array().map_or(&[], Vec::as_slice), if who.is_empty() { "me" } else { &who }, &batch, say)?;
-            Ok(json!({ "ids": ids, "batch": batch, "need": checks::need(c, b, say)? }))
+            let book = Book::load(c, b)?;
+            let counts = checks::counts(&book, &checks::run(&book, say));
+            Ok(json!({ "ids": ids, "batch": batch, "need": counts["need"], "active": counts["active"] }))
         }
         "expense.state" => expense::set_state(c, budget_of(c, args, ids(&args["ids"]).first().copied())?, args, "me", say),
         "expense.delete" => {

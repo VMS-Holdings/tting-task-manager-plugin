@@ -160,7 +160,8 @@ async function listPage() {
   const d = await call('checklist', { ...here(), ...(CK.month && { month: CK.month }) })
   if (!d.months.length) return [empty(t('check.month_none'), null, btn([svg('plus', 16), t('spend.add')], () => openExpense(null), 'accent', { id: 'add' }))]
   const L = (CK.list = listOf(d))
-  const touch = () => { keep.disabled = !listDirty() }
+  // What is being filled in keeps its month when an expense of a later one comes in.
+  const touch = () => { CK.month = L.month; keep.disabled = !listDirty() }
   const keep = btn(t('ui.save'), async () => { if (await saveChecklist()) say(t('ui.saved')) }, 'accent', { id: 'list-save', disabled: !listDirty() })
   const month = select(L.month, d.months.map((m) => [m, m.replace('-', '.')]), async (v) => {
     if (listDirty() && !(await confirmAsk(t('ui.discard_title'), t('ui.discard_body'), t('ui.discard'), true))) { month.value = L.month; return }

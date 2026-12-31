@@ -1196,7 +1196,7 @@ pub fn preview(mut book: Book, v: &Value, say: Say) -> Out<Value> {
         .collect();
     let findings: Vec<Value> = checks::run(&book, say).iter().filter(|f| f.expenses.contains(&id)).map(|f| f.json(&book)).collect();
     Ok(json!({ "lines": lines, "evidence": { "used": used, "left": e.evidence.amount.map(|n| n - used) }, "exec": e.exec(), "gross": e.gross(), "receive": e.gross() - e.withholding,
-        "missing": checks::missing_docs(&book, &e), "findings": findings }))
+        "missing": checks::missing_docs(&book, &e), "findings": findings, "active": book.working(), "unconfirmed": book.unconfirmed() }))
 }
 
 /// Vendors used before, the latest first, with the item last chosen for them.

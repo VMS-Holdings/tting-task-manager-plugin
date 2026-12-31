@@ -467,6 +467,7 @@ fn fits(at: &str, v: &Value, schema: &Value) -> Out<()> {
         "boolean" if !v.is_boolean() => return must("true or false"),
         "string" if schema["pattern"] == DAY && v.as_str().is_none_or(|s| calc::date(s).is_none()) => return must("a day, YYYY-MM-DD"),
         "string" if schema["pattern"] == MONTH && v.as_str().is_none_or(|s| calc::date(&format!("{s}-01")).is_none()) => return must("a month, YYYY-MM"),
+        "string" if !v.is_string() => return must("a string"),
         _ => {}
     }
     Ok(())

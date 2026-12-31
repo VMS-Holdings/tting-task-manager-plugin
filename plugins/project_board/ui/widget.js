@@ -43,6 +43,8 @@ start({
 addEventListener('resize', draw)
 // What the person changes in the plugin's own window is told to nobody else.
 setInterval(async () => {
-  if (!S || document.hidden) return
+  if (document.hidden) return
+  // The first reading failed: the card shows why until one works.
+  if (!S) return refresh()
   try { const r = await call('rev'); if (r.rev !== S.rev || r.today !== S.today || r.seen !== S.seen) await refresh() } catch (e) { console.error(e) }
 }, 5000)

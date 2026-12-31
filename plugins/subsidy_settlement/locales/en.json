@@ -500,7 +500,12 @@
     "expenses": "Expenses",
     "files": "Files",
     "forever": "This can’t be undone",
-    "warning": "Please note"
+    "warning": "Please note",
+    "mark_look": "Judge what AI pointed out",
+    "clear_import": "Clear the bulk entry table",
+    "look_open": "Not judged",
+    "look_fine": "Looks fine",
+    "look_raised": "To check"
   },
   "error": {
     "nothing": "Enter some text first.",
@@ -1078,5 +1083,12 @@
     "pair_amount": "Same amount.",
     "pair_vendor": "Mentions the vendor’s name.",
     "look_again": "Take another look at the purpose and item."
+  },
+  "widget": {
+    "title": "Grant balance",
+    "first": "Open the plugin to add a project",
+    "none": "No project",
+    "need": "To check: {n}",
+    "of": "of {amount}"
   }
 }

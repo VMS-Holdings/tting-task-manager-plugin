@@ -64,9 +64,9 @@ async function openVessel(id) {
     if (!v.id) { Object.assign(U, { tab: 'vessels', vessel: out.id, from: 'vessels' }); V = null }
     change(() => out, t('common.saved'))
   }
-  p.reread = async () => {
+  p.reread = async (own) => {
     if (!id || p.dirty) return
-    try { record = (await call('vessel', { id })).vessel; if (!p.dirty) { edit(); p.redraw() } } catch { p.close(true) }
+    try { record = (await call('vessel', { id })).vessel; if (!p.dirty) { edit(); p.redraw() } } catch (e) { leavePanel(p, e, own) }
   }
   return p
 }
@@ -133,7 +133,7 @@ async function openItem(id, start = {}) {
         i?.handled === 'waiting' && h('div', { class: 'note-line' }, svg('file'), h('div', {}, t('item.waiting'), h('div', { class: 'acts' }, btn(t('item.new_cert'), async () => { if (await p.close()) openNewCert(i) }, 'small', { id: 'new-cert' })))),
         open && h('section', {}, i && h('header', { class: 'row' }, h('h3', {}, t('item.dates')), i.manual && [h('span', { class: 'tag' }, t('item.manual')), !own && btn(t('item.reset'), reset, 'small quiet', { id: 'item-reset' })]),
           h('div', { class: `fields${!own && !i.renewal ? ' three' : ''}` }, fields), !own && h('p', { class: 'hint after' }, t('common.manual_first'))),
-        data.bookings.length > 0 && h('section', {}, h('h3', {}, t('booking.edit')), h('ul', { class: 'group' }, data.bookings.map((b) => h('li', {}, svg('anchor'), link([b.office, b.port].filter(Boolean).join(' · ') || t(`status.${b.status}`), () => openBooking({ id: b.id }), { 'data-key': `booking-${b.id}` }), h('span', { class: 'tag sea' }, t(`status.${b.status}`)), h('span', { class: 'date' }, b.attend ?? ''))))),
+        data.bookings.length > 0 && h('section', {}, h('h3', {}, t('booking.edit')), h('ul', { class: 'group' }, data.bookings.map((b) => h('li', { 'data-id': `booking-${b.id}` }, svg('anchor'), link([b.office, b.port].filter(Boolean).join(' · ') || t(`status.${b.status}`), () => openBooking({ id: b.id }), { 'data-key': `booking-${b.id}` }), h('span', { class: 'tag sea' }, t(`status.${b.status}`)), h('span', { class: 'date' }, b.attend ?? ''))))),
         i?.cert && h('section', {}, h('h3', {}, t('table.cert')), h('ul', { class: 'group' }, h('li', {}, svg('file'), link(i.cert_name, () => openCert(i.cert), { id: 'item-cert' }))))),
       foot: [i && moreButton([[t('common.delete'), remove, { danger: true }]]), h('span', { class: 'gap' }),
         !i && btn(t('common.cancel'), () => p.close()),
@@ -171,9 +171,9 @@ async function openItem(id, start = {}) {
     await p.close(true)
     change(() => call('delete', { what: 'item', ids: [id] }), t('common.deleted'))
   }
-  p.reread = async () => {
+  p.reread = async (own) => {
     if (!id || p.dirty) return
-    try { data = await call('item', { id }); if (!p.dirty) { edit(); p.redraw() } } catch { p.close(true) }
+    try { data = await call('item', { id }); if (!p.dirty) { edit(); p.redraw() } } catch (e) { leavePanel(p, e, own) }
   }
   return p
 }

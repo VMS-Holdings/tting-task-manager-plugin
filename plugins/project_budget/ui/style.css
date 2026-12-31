@@ -126,7 +126,7 @@ tr.fresh td { animation:unfold .12s ease-out } @keyframes unfold { from { opacit
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01s!important; transition:none!important } }
 #main { flex:1; min-height:0; display:flex; flex-direction:column }
 #dialog-root:empty, #side-root:empty { display:none }
-.link { border:0; background:none; padding:0; color:inherit; text-decoration:underline; text-decoration-color:var(--ink3); text-underline-offset:3px }
+.link { border:solid transparent; border-width:4px 0; margin:-4px 0; background:none; background-clip:padding-box; padding:0; color:inherit; text-decoration:underline; text-decoration-color:var(--ink3); text-underline-offset:3px }
 .link:hover { text-decoration-color:currentColor }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .one { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; word-break:break-all; white-space:normal }

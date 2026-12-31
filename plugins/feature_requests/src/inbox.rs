@@ -4,7 +4,7 @@ use crate::calc::{self, clip, now, squeeze, title_of};
 use crate::companies;
 use crate::db::{all, count, one, run};
 use crate::read::{self, Csv, CsvRow};
-use crate::requests::{self, AREA, KINDS, PERSON, Piece, TITLE};
+use crate::requests::{self, AREA, BODY, KINDS, PERSON, Piece, TITLE};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, given, id, ids, s, user, word, yes};
 use crate::{ai, samples};
 use rusqlite::{Connection, params};
@@ -275,14 +275,16 @@ fn undo_one(c: &Connection, card: i64) -> Out<()> {
     Ok(())
 }
 
-fn to_new(c: &Connection, card: i64, title: Option<String>, area: Option<String>) -> Out<()> {
+/// Makes a card a new request, with what `args` gives of title, body and area.
+fn to_new(c: &Connection, card: i64, args: &Value) -> Out<()> {
     let p = proposal(c, card)?;
     in_state(&p, "waiting")?;
     let first: String = one(c, "SELECT quote FROM quotes WHERE proposal_id = ?1 ORDER BY id LIMIT 1", [card], |r| r.get(0))?.unwrap_or_default();
     let kept = if p.kind == "new" { p.title } else { title_of(&first) };
-    let title = title.map(|t| clip(&squeeze(&t), TITLE)).filter(|t| !t.is_empty()).unwrap_or(kept);
-    let area = area.map(|a| clip(&squeeze(&a), AREA)).unwrap_or(p.area);
-    run(c, "UPDATE proposals SET reason = CASE WHEN kind = 'new' THEN reason ELSE '' END, kind = 'new', request_id = NULL, title = ?2, area = ?3 WHERE id = ?1", params![card, title, area])?;
+    let title = given(args, "title").map(|t| clip(&squeeze(&t), TITLE)).filter(|t| !t.is_empty()).unwrap_or(kept);
+    let area = given(args, "area").map(|a| clip(&squeeze(&a), AREA)).unwrap_or(p.area);
+    let body = given(args, "body").map(|b| clip(&b, BODY)).unwrap_or(p.body);
+    run(c, "UPDATE proposals SET reason = CASE WHEN kind = 'new' THEN reason ELSE '' END, kind = 'new', request_id = NULL, title = ?2, area = ?3, body = ?4 WHERE id = ?1", params![card, title, area, body])?;
     Ok(())
 }
 
@@ -353,15 +355,10 @@ pub fn call(app: &Arc<App>, m: &str, args: &Value) -> Rpc {
             c.commit()?;
             Ok(json!({ "ids": args["ids"], "to": to }))
         }
-        "as_new" => each(app, args, |c, card| to_new(c, card, given(args, "title"), given(args, "area"))),
+        "as_new" => each(app, args, |c, card| to_new(c, card, args)),
         "edit" => {
-            let (title, body, area) = (given(args, "title"), given(args, "body"), given(args, "area"));
-            let c = app.db()?;
             let card = id(args, "id")?;
-            to_new(&c, card, title, area)?;
-            if let Some(body) = body {
-                run(&c, "UPDATE proposals SET body = ?2 WHERE id = ?1", params![card, clip(&body, requests::BODY)])?;
-            }
+            to_new(&app.db()?, card, args)?;
             Ok(json!({ "ids": [card] }))
         }
         "discard" => each(app, args, |c, card| {

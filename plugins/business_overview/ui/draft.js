@@ -97,7 +97,7 @@ function cardView(c) {
   const flip = h('button', { class: 'link', type: 'button', 'data-draft-open': c.id, 'data-key': `${c.id}-open`, 'aria-expanded': String(!!c.open), onclick: () => { c.open = !c.open; again() } }, t(c.open ? 'draft.hide' : 'draft.show'))
   const rows = []
   const again = () => still(() => { const next = cardView(c); el.replaceWith(next.el); next.refresh() })
-  const el = h('article', { class: 'part', 'data-draft': c.id },
+  const el = h('article', { class: 'part', 'data-draft': c.id, 'data-id': c.id },
     h('header', {}, h('label', {}, pick, title), count, gap(), sum, flip), notes, now,
     c.open && h('div', { class: 'inside' }, headBoxes(c), rowBoxes(c, rows, again)))
   let how = null
@@ -221,6 +221,7 @@ const applyDraft = once(async () => {
     if (r.wrong) {
       adopt(r.draft)
       drawDraft()
+      if (r.changed) return say(t('error.others_changed'), { error: true, ms: 6000 })
       const first = C.draft.querySelector('[aria-invalid], .fix')
       first?.focus?.()
       first?.scrollIntoView({ block: 'center' })

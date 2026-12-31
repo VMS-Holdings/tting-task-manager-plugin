@@ -295,6 +295,12 @@
     "text_note": "Evidence and proposals from it stay. This cannot be undone.",
     "samples_note": "What you added stays."
   },
+  "widget": {
+    "title": "Most wanted",
+    "waiting": "Proposals to review",
+    "empty": "Paste what customers say to begin",
+    "none": "No open requests"
+  },
   "error": {
     "failed": "Something went wrong. Please try again.",
     "storage": "The data could not be read or saved. Please try again.",

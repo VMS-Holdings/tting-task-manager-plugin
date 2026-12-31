@@ -18,7 +18,7 @@ const rowKeys = (open, more = {}) => ({ tabindex: 0, onclick: (e) => { if (!e.ta
 const cashCell = (v, cls = '', opt) => h('td', { class: 'num ' + cls, title: v ? money(v) : null }, cash(v, opt))
 const twoTexts = (text, sub, ...more) => h('span', { class: 'pair' }, one(text, 'main'), sub && one(sub, 'hint'), more)
 const cols = (list) => h('colgroup', {}, list.map(([width, cls]) => h('col', { class: cls, style: width ? `width:${width}` : null })))
-const sideKey = (key) => ({ 'data-row': key, class: sideNow?.key === key ? 'leaf on' : 'leaf' })
+const sideKey = (key) => ({ 'data-id': key, 'data-row': key, class: sideNow?.key === key ? 'leaf on' : 'leaf' })
 const markRow = (key) => document.querySelectorAll('tr[data-row]').forEach((tr) => tr.classList.toggle('on', tr.dataset.row === key))
 function openRowSide(key, side) {
   markRow(key)
@@ -81,7 +81,7 @@ function openApprove(c) {
     busy = false
     if (r && !r.stop) w.close()
   }
-  const w = openDialog({ title: () => t('changes.approve_title'), width: 460, enter: approve, draw: (_, close) => ({
+  const w = openDialog({ title: () => t('changes.approve_title'), width: 460, still: async () => !!await call('change', { id: c.id }), enter: approve, draw: (_, close) => ({
     body: [
       h('div', { class: 'who big' }, one(c.title || t('changes.untitled')), h('b', { class: 'num' }, cash(c.up + c.down, { sign: true }))),
       shortNote(c.shorts),
@@ -102,13 +102,14 @@ async function removeOne(kind, row) {
 const orderTag = (o) => tag(t({ open: 'orders.open', paid: 'orders.paid_all', closed: 'orders.closed', canceled: 'orders.canceled' }[o.shown]), o.shown === 'paid' ? 'ok' : '')
 const orderName = (o) => o.what || o.vendor || o.no || t('add.order')
 screen('orders', {
+  choice: () => [[LIST, ['done']]],
   load: (s) => call('orders', { project: s.project, year: s.year, done: LIST.done }),
   draw({ rows, open_sum, n_open, n_done }) {
     const add = (cls) => btn([svg('plus', 13), t('orders.add')], () => openAdd({ kind: 'order', way: 'write' }), cls, { id: 'order-add' })
     if (!n_open && !n_done) return [blank('cart', t('orders.empty'), t('orders.empty_body'), add('act'))]
     const done = LIST.done
     return [
-      h('div', { class: 'tools tall' }, seg(t('field.status'), [[false, `${t('orders.open')} ${comma(n_open)}`, 'orders-open'], [true, `${t('orders.done')} ${comma(n_done)}`, 'orders-done']], done, (v) => { LIST.done = v; refresh() }),
+      h('div', { class: 'tools tall' }, seg(t('field.status'), [[false, `${t('orders.open')} ${comma(n_open)}`, 'orders-open'], [true, `${t('orders.done')} ${comma(n_done)}`, 'orders-done']], done, (v) => { LIST.done = v; readAgain() }),
         h('span', { class: 'gap' }), h('span', { class: 'hint' }, t('money.open'), ' ', h('b', { class: 'num strong' }, money(open_sum))), add('small')),
       rows.length ? h('div', { class: 'sheet' }, h('table', { class: 'list' },
         cols([['76px'], [''], ['27%', 'c-lo'], ['116px'], ['116px', 'c-mid'], ['120px'], [done ? '96px' : '11%', done ? '' : 'c-rate']]),
@@ -136,7 +137,7 @@ function orderSide(o) {
       over > 0 && h('div', { class: 'note soft', style: 'margin:8px 0 0' }, svg('warn', 15), t('orders.over', { amount: money(over) })),
       h('div', { class: 'sum', style: 'border:0;margin:0' }, h('span', {}, t('orders.amount')), h('span', { class: 'num' }, money(o.amount))),
       h('div', { class: 'sum' }, h('span', { class: 'keyed' }, h('span', { class: 'key spent' }), t('orders.pays')), h('span', { class: 'num' }, o.paid ? `− ${money(o.paid)}` : '–')),
-      o.list.length ? o.list.map((s) => h('button', { class: 'entry', type: 'button', onclick: () => openAdd({ kind: 'spend', way: 'write', row: s }) }, h('time', {}, shortDay(s.day)), h('span', { class: 'pair' }, one(s.what || s.vendor || s.no), s.refund && tag(t('spends.refund')), one(s.no, 'hint')), h('span', { class: 'num' }, cash(s.refund ? -s.amount : s.amount)))) : h('p', { class: 'hint' }, t('orders.no_pays')),
+      o.list.length ? o.list.map((s) => h('button', { class: 'entry', type: 'button', 'data-id': `spend-${s.id}`, onclick: () => openAdd({ kind: 'spend', way: 'write', row: s }) }, h('time', {}, shortDay(s.day)), h('span', { class: 'pair' }, one(s.what || s.vendor || s.no), s.refund && tag(t('spends.refund')), one(s.no, 'hint')), h('span', { class: 'num' }, cash(s.refund ? -s.amount : s.amount)))) : h('p', { class: 'hint' }, t('orders.no_pays')),
       h('div', { class: 'sum total' }, h('span', {}, t('orders.left')), h('span', { class: 'num' }, cash(o.left))),
     ],
     foot: [more, h('span', { class: 'gap' }), open
@@ -147,7 +148,7 @@ function orderSide(o) {
 
 // ---------- spending ----------
 const isFiltered = () => LIST.period !== 'all' || !!LIST.account || !!LIST.fund || !!LIST.vendor
-function filterBy(more) { Object.assign(LIST, more); refresh() }
+function filterBy(more) { Object.assign(LIST, more); readAgain() }
 const clearFilter = () => filterBy({ period: 'all', from: '', to: '', account: 0, fund: 0, vendor: '' })
 function spendRange() {
   if (LIST.period === 'month') {
@@ -157,6 +158,7 @@ function spendRange() {
   return LIST.period === 'custom' ? { from: LIST.from, to: LIST.to } : { from: '', to: '' }
 }
 screen('spends', {
+  choice: () => [[LIST, ['year', 'group', 'period', 'from', 'to', 'account', 'fund', 'vendor']]],
   async load(s) {
     if (LIST.year !== s.year) Object.assign(LIST, { year: s.year, period: 'all', from: '', to: '' })
     if (LIST.account && !accountOf(LIST.account)) LIST.account = 0
@@ -182,7 +184,7 @@ screen('spends', {
   },
 })
 const pickAll = () => h('input', { type: 'checkbox', id: 'pick-all', 'aria-label': t('spends.select_all'), checked: LIST.rows.length > 0 && LIST.picked.size === LIST.rows.length, onchange: (e) => { LIST.picked = new Set(e.target.checked ? LIST.rows.map((r) => r.id) : []); showPicked() } })
-const spendRow = (s) => h('tr', { 'data-spend': s.id, class: 'leaf' + (LIST.picked.has(s.id) ? ' on' : ''), ...rowKeys(() => openAdd({ kind: 'spend', way: 'write', row: s })) },
+const spendRow = (s) => h('tr', { 'data-id': `spend-${s.id}`, 'data-spend': s.id, class: 'leaf' + (LIST.picked.has(s.id) ? ' on' : ''), ...rowKeys(() => openAdd({ kind: 'spend', way: 'write', row: s })) },
   h('td', {}, h('input', { type: 'checkbox', 'aria-label': t('spends.select', { name: s.what || s.vendor || s.no }), checked: LIST.picked.has(s.id), onchange: (e) => { LIST.picked[e.target.checked ? 'add' : 'delete'](s.id); showPicked() } })),
   h('td', { class: 'hint c-no' }, one(s.no)), h('td', { class: 'hint', title: day(s.day) }, shortDay(s.day)),
   h('td', {}, twoTexts(s.what || s.vendor || s.no, s.what ? s.vendor : null, s.refund && tag(t('spends.refund')), s.order && h('span', { class: 'linked', role: 'img', 'aria-label': t('spends.linked'), title: `${t('spends.linked')}: ${s.order_what || ''}` }, svg('link', 13)))),

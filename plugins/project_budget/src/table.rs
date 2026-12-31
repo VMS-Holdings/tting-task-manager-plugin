@@ -116,7 +116,8 @@ pub fn decode(bytes: &[u8]) -> String {
         let narrow = s.chars().filter(|c| ('\u{ff61}'..='\u{ff9f}').contains(c)).count();
         narrow * 3 < s.chars().filter(|c| *c as u32 > 0x7f).count()
     };
-    let tries: [(&'static Encoding, &dyn Fn(&str) -> bool); 3] = [(EUC_KR, &korean), (SHIFT_JIS, &japanese), (GB18030, &|_| true)];
+    type Try<'a> = (&'static Encoding, &'a dyn Fn(&str) -> bool);
+    let tries: [Try; 3] = [(EUC_KR, &korean), (SHIFT_JIS, &japanese), (GB18030, &|_| true)];
     let whole: Vec<(String, bool)> = tries.iter().filter_map(|(e, like)| e.decode_without_bom_handling_and_without_replacement(bytes).map(|s| (s.to_string(), like(&s)))).collect();
     let best = whole.iter().find(|(_, like)| *like).or(whole.first());
     best.map_or_else(|| String::from_utf8_lossy(bytes).into_owned(), |(s, _)| s.clone())

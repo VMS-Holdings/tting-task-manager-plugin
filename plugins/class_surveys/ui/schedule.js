@@ -64,15 +64,15 @@ function gantt() {
       ends[lane] = b
       const inBar = (d) => (at(d) - a) / (b - a) * 100
       const words = [`${r.name} · ${itemTitle(i)}`, windowText(i), leftText(i.left)]
-      return h('button', { type: 'button', class: `bar b-${i.state}${i.opens < from ? ' open-left' : ''}${i.due > to ? ' open-right' : ''}`, 'data-item': i.id, 'data-key': `bar-${i.id}`, 'aria-label': words.join(', '), style: `left:${a}%;width:${b - a}%;top:${13 + lane * 18}px`, onclick: () => { tip(); openItem(i.id) }, onmousemove: (e) => tip(words, e), onmouseleave: () => tip(), onfocus: (e) => tip(words, e.target), onblur: () => tip() },
-        i.gap && !gone(i) && h('span', { class: 'rest', style: `left:${inBar(i.gap[0])}%;width:${inBar(i.gap[1]) - inBar(i.gap[0])}%` }), i.base > from && i.base < to && i.base !== i.due && h('span', { class: 'base', style: `left:${inBar(i.base)}%` }), i.booking && svg('anchor', 12))
+      return h('button', { type: 'button', class: `bar b-${i.state}${i.opens < from ? ' open-left' : ''}${i.due > to ? ' open-right' : ''}`, 'data-id': `item-${i.id}`, 'data-item': i.id, 'data-key': `bar-${i.id}`, 'aria-label': words.join(', '), style: `left:${a}%;width:${b - a}%;top:${8 + lane * 24}px`, onclick: () => { tip(); openItem(i.id) }, onmousemove: (e) => tip(words, e), onmouseleave: () => tip(), onfocus: (e) => tip(words, e.target), onblur: () => tip() },
+        h('span', { class: 'body' }, i.gap && !gone(i) && h('span', { class: 'rest', style: `left:${inBar(i.gap[0])}%;width:${inBar(i.gap[1]) - inBar(i.gap[0])}%` }), i.base > from && i.base < to && i.base !== i.due && h('span', { class: 'base', style: `left:${inBar(i.base)}%` }), i.booking && svg('anchor', 12)))
     })
     const stays = (r.ports ?? []).filter((p) => p.depart >= from && p.arrive < to).map((p) => {
       const words = t('schedule.stay', { port: p.port, from: p.arrive, to: p.depart })
       return h('div', { class: 'stay', role: 'img', 'aria-label': words, style: `left:${at(p.arrive)}%;width:${at(addDay(p.depart)) - at(p.arrive)}%`, onmousemove: (e) => tip(words, e), onmouseleave: () => tip() })
     })
-    return h('div', { class: 'line' }, h('button', { type: 'button', class: 'who', 'data-key': `who-${r.id}`, onclick: () => go('vessels', { vessel: r.id }) }, statePic(r.state, { named: true }), h('span', { title: r.name }, r.name), r.id === 'company' && svg('building', 15)),
-      h('div', { class: 'track', style: `min-height:${Math.max(40, 22 + ends.length * 18)}px` }, grid(), stays, bars, !bars.length && h('span', { class: 'word' }, t(r.state === 'none' ? 'schedule.none' : 'schedule.outside')), now && now.cloneNode()))
+    return h('div', { class: 'line', 'data-id': `vessel-${r.id}` }, h('button', { type: 'button', class: 'who', 'data-key': `who-${r.id}`, onclick: () => go('vessels', { vessel: r.id }) }, statePic(r.state, { named: true }), h('span', { title: r.name }, r.name), r.id === 'company' && svg('building', 15)),
+      h('div', { class: 'track', style: `min-height:${Math.max(40, 16 + ends.length * 24)}px` }, grid(), stays, bars, !bars.length && h('span', { class: 'word' }, t(r.state === 'none' ? 'schedule.none' : 'schedule.outside')), now && now.cloneNode()))
   }
   return h('div', { class: 'gantt', onkeydown: walkBars },
     h('div', { class: 'line head' }, h('div', { class: 'who' }, t('schedule.vessel')), h('div', { class: 'track months' }, months.map((m, i) => h('span', { style: `width:${at(months[i + 1] ?? to) - at(m)}%` }, monthName(m, i))), now && now.cloneNode())),
@@ -92,7 +92,7 @@ function monthList() {
 function itemTable(groups, named = false, extra = null, note = null) {
   const parts = Array.isArray(groups[0]) ? groups : [[null, groups]]
   const heads = [named && 'vessel', 'items', 'window', 'due', 'left', 'status'].filter(Boolean)
-  const row = (i) => h('tr', { 'data-go': i.id, 'data-item': i.id, onclick: () => openItem(i.id) },
+  const row = (i) => h('tr', { 'data-id': `item-${i.id}`, 'data-go': i.id, 'data-item': i.id, onclick: () => openItem(i.id) },
     named && h('td', { class: 'main' }, h('b', { title: whose(i) }, whose(i))),
     h('td', { class: named ? 'rest' : 'main' }, h('button', { type: 'button', class: 'link', 'data-key': `item-${i.id}`, title: itemTitle(i) }, itemTitle(i)), i.manual && [' ', h('span', { class: 'tag' }, t('item.manual'))], i.recheck && [' ', h('span', { class: 'tag look' }, t('item.recheck'))], i.booking && [' ', h('span', { class: 'tag sea' }, t(`status.${i.booking.status}`))], i.handled === 'waiting' && [' ', h('span', { class: 'tag' }, t('item.waiting'))], i.opens && i.due && i.opens !== i.due && h('span', { class: 'under-name date' }, windowLines(i))),
     h('td', { class: 'rest date period' }, i.opens && i.due && i.opens !== i.due ? windowLines(i) : ''),

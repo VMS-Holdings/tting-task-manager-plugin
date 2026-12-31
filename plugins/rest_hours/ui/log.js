@@ -15,6 +15,8 @@ function openLog(args = {}) {
     stop()
     return true
   } })
+  /** Someone it names was deleted meanwhile: the lines are counted again and say so. */
+  layer.live = () => { if (!busy() && !saving && rows?.some((r) => r.keep && r.crew_id && !r.problem && !crewOf(r.crew_id))) return preview() }
   Saver.flush()
 
   // ---------- the words ----------
@@ -113,7 +115,7 @@ function openLog(args = {}) {
       h('div', { class: 'row' }, r.changed && h('span', { class: 'pill amber' }, t('fill.changed_mark')), r.problem && h('span', { class: 'pill red' }, t(`log.p_${r.problem}`)), r.checks.map((c) => h('span', { class: 'pill amber' }, t(`log.c_${c}`))),
         r.new_bad && h('span', { class: 'pill red' }, t('log.makes_bad')), r.source && h('span', { class: 'hint source' }, r.source)))
   }
-  async function save() {
+  const save = () => doing(async () => {
     if (saving || checking || busy()) return
     saving = true
     draw()
@@ -128,7 +130,7 @@ function openLog(args = {}) {
       sayUndo([t('log.saved', { n: out.n }), out.new_bad > 0 && t('log.new_bad', { n: out.new_bad })].filter(Boolean).join(', '), out.batch)
       await reload()
     } catch (e) { saving = false; draw(); sayError(e) }
-  }
+  })
 
   // ---------- drawing ----------
   function draw() {

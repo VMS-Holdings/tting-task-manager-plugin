@@ -32,7 +32,7 @@ function openRead({ vessel = null, files = [] } = {}) {
   // ---------- what to read ----------
   const ask = () => [
     h('textarea', { id: 'read-text', rows: 11, 'data-first': '', placeholder: t('read.placeholder'), 'aria-label': t('read.label'), readOnly: !!f.job, value: f.text, oninput: (e) => { f.text = e.target.value; p.dirty = !!(f.text || f.files.length); byId('read-go').disabled = !f.text.trim() && !f.files.length } }),
-    f.files.length > 0 && h('ul', { class: 'group files' }, f.files.map((x, i) => h('li', {}, svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)), !f.job && icoBtn('x', t('read.remove_file', { name: x.name }), () => { f.files.splice(i, 1); p.dirty = !!(f.text || f.files.length); p.redraw() })))),
+    f.files.length > 0 && h('ul', { class: 'group files' }, f.files.map((x, i) => h('li', { 'data-id': `held-${x.path}` }, svg('file'), h('span', { class: 'grow name', title: x.name }, x.name), h('span', { class: 'sub' }, sizeText(x.size)), !f.job && icoBtn('x', t('read.remove_file', { name: x.name }), () => { f.files.splice(i, 1); p.dirty = !!(f.text || f.files.length); p.redraw() })))),
     f.job ? h('div', { class: 'working', role: 'status' }, h('div', { class: 'wait' }, spin(), f.look?.of > 1 ? t('read.running', { of: f.look.of, done: f.look.done }) : t('read.starting')),
       f.look?.of > 1 && h('progress', { max: f.look.of, value: f.look.done, 'aria-label': t('read.title') }), h('p', { class: 'hint' }, t('read.leave')))
       : dropZone(t('read.drop'), f.take, { accept: '.pdf,.xlsx,.xls,.csv,.txt,.tsv,.md,.eml' }),
@@ -68,7 +68,7 @@ function openRead({ vessel = null, files = [] } = {}) {
     const notes = [l.by === 'rules' && t('read.by_rules'), l.cut && t('read.cut', { n: l.cut }), l.many && t('read.many'), l.note && t(l.note)].filter(Boolean).map((x) => h('p', { class: 'note-line warn' }, svg('warn'), x))
     const rest = l.unread?.length > 0 && h('section', { class: 'unread' }, h('h4', {}, t('read.unread', { n: l.unread.length })), h('p', { class: 'hint' }, t('read.unread_hint')), l.unread.map((x) => h('p', { class: 'quote' }, x)))
     if (!f.rows.length) return [notes, rest, nothing(t('read.nothing'), f.files.length > 0 && btn(t('read.keep_files'), async () => { const files = f.files; await p.close(true); openCert(null, { files, ...(f.vessel ? { vessel: f.vessel } : {}) }) }))]
-    return [h('div', { class: 'read-head' }, h('input', { type: 'checkbox', id: 'read-all', checked: picked() === f.rows.length, indeterminate: picked() > 0 && picked() < f.rows.length, 'aria-label': t('certs.pick_all'), onchange: (e) => { for (const x of f.rows) x.on = e.target.checked; f.edited = true; p.redraw() } }), h('b', {}, t('read.found', { n: f.rows.length })), f.rows.some((x) => whysOf(x).length) && h('span', { class: 'tag look' }, t('read.to_check', { n: f.rows.filter((x) => whysOf(x).length).length })), rest && h('button', { type: 'button', class: 'tag look', id: 'see-unread', onclick: () => rest.scrollIntoView({ block: 'nearest' }) }, t('read.unread', { n: l.unread.length }), svg('down', 13))), notes, f.rows.map(row), rest]
+    return [h('div', { class: 'read-head' }, someBox(picked() > 0 && picked() < f.rows.length, { id: 'read-all', checked: picked() === f.rows.length, 'aria-label': t('certs.pick_all'), onchange: (e) => { for (const x of f.rows) x.on = e.target.checked; f.edited = true; p.redraw() } }), h('b', {}, t('read.found', { n: f.rows.length })), f.rows.some((x) => whysOf(x).length) && h('span', { class: 'tag look' }, t('read.to_check', { n: f.rows.filter((x) => whysOf(x).length).length })), rest && h('button', { type: 'button', class: 'tag look', id: 'see-unread', onclick: () => rest.scrollIntoView({ block: 'nearest' }) }, t('read.unread', { n: l.unread.length }), svg('down', 13))), notes, f.rows.map(row), rest]
   }
   const picked = () => f.rows.filter((x) => x.on).length
   const saveWords = () => [f.busy && spin(), t('read.save', { n: picked() })]
@@ -125,11 +125,11 @@ function openRead({ vessel = null, files = [] } = {}) {
     const said = (k, v) => (k === 'status' && v ? t(`status.${v}`) : shownValue(v))
     const changes = a?.before ? Object.entries(a.before).filter(([k, v]) => k in REPLY && (a[k] ? a[k] !== v : k === 'attend_end' && v && a.attend)) : []
     const whys = whysOf(x)
-    x.node = h('div', { class: 'check-row' + (x.on ? '' : ' off'), 'data-type': r.type }, h('input', { type: 'checkbox', id: id('on'), checked: x.on, 'aria-label': t('read.include', { name: r.quote }), onchange: (e) => { x.on = e.target.checked; p.dirty = f.edited = true; if (r.ship) p.redraw(); else x.draw() } }),
+    x.node = h('div', { class: 'check-row' + (x.on ? '' : ' off'), 'data-type': r.type, 'data-id': `read-${i}` }, h('input', { type: 'checkbox', id: id('on'), checked: x.on, 'aria-label': t('read.include', { name: r.quote }), onchange: (e) => { x.on = e.target.checked; p.dirty = f.edited = true; if (r.ship) p.redraw(); else x.draw() } }),
       h('div', {}, h('div', { class: 'row' }, h('b', {}, t(`read.${READ_TYPES[r.type]}`)), h('span', { class: `tag${r.status === 'same' ? '' : ' sea'}` }, t(`read.${r.status}`)), whys.length > 0 && h('span', { class: 'tag look' }, t('read.check'))),
         whys.length > 0 && h('p', { class: 'reason' }, whys.map((w) => (w.field ? `${t(WHY_FIELD[w.field] ?? `certificate.${w.field}`)}: ${t(`read.why_${w.why}`)}` : t(`read.why_${w.why}`))).join(' ')),
         x.on && body(),
-        x.on && changes.length > 0 && h('ul', { class: 'changes' }, changes.map(([k, v]) => h('li', {}, h('span', { class: 'sub' }, replyName(k)), ' ', t('read.from_to', { from: said(k, v), to: said(k, a[k]) })))),
+        x.on && changes.length > 0 && h('ul', { class: 'changes' }, changes.map(([k, v]) => h('li', { 'data-id': k }, h('span', { class: 'sub' }, replyName(k)), ' ', t('read.from_to', { from: said(k, v), to: said(k, a[k]) })))),
         x.bad && h('p', { class: 'bad', role: 'alert' }, t(x.bad)),
         h('p', { class: 'quote' }, r.quote)))
     return x.node

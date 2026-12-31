@@ -137,7 +137,7 @@ function calendar(at, start, pick, keys = false) {
     box.replaceChildren(
       h('div', { class: 'cal-head' }, icoBtn('left', t('schedule.prev'), () => move(-1)), h('b', { 'aria-live': 'polite' }, monthWord(first)), icoBtn('right', t('schedule.next'), () => move(1))),
       h('div', { class: 'cal-days' }, week.map((w) => h('span', { 'aria-hidden': 'true' }, w)), Array.from({ length: lead }, () => h('i')),
-        Array.from({ length: days }, (_, i) => { const d = isoDay(first + i * DAY); return h('button', { type: 'button', class: (d === start ? 'on ' : '') + (d === today() ? 'now' : ''), 'aria-label': d, tabindex: d === day ? '0' : '-1', onclick: () => { close(); pick(d) } }, String(i + 1)) })))
+        Array.from({ length: days }, (_, i) => { const d = isoDay(first + i * DAY); return h('button', { type: 'button', class: (d === start ? 'on ' : '') + (d === today() ? 'now' : ''), 'aria-pressed': d === start, 'aria-current': d === today() ? 'date' : null, 'aria-label': d, tabindex: d === day ? '0' : '-1', onclick: () => { close(); pick(d) } }, String(i + 1)) })))
     if (keys) box.querySelector('[tabindex="0"]').focus({ preventScroll: true })
   }
   document.body.append(box)
@@ -207,6 +207,8 @@ function openPanel({ width = 520, draw, onclose, name }) {
   queueMicrotask(() => { p.redraw(); (el.querySelector('[data-first]') ?? el.querySelector('.close')).focus({ preventScroll: true }); placeSay() })
   return p
 }
+/** What an open panel shows cannot be read any more: the panel goes, and says why unless the person's own change did it. That one has its undo on the screen. */
+const leavePanel = async (p, e, own) => { await p.close(true); if (!own && !changing) sayError(e) }
 addEventListener('keydown', (e) => {
   const p = panels.at(-1)
   if (e.key === 'Escape' && p && !composing(e)) { e.preventDefault(); p.close() }

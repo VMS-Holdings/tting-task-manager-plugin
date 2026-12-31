@@ -240,7 +240,7 @@ fn billed_late(code: &str) -> bool {
 }
 
 /// The code of a category and item written as in the usual list.
-fn known_code(std: &[Std], category: &str, item: &str) -> String {
+pub fn known_code(std: &[Std], category: &str, item: &str) -> String {
     let found = std.iter().find(|s| s.name == category);
     found.and_then(|s| if s.items.is_empty() { (item == s.name).then(|| s.code.clone()) } else { s.items.iter().find(|(_, n)| n == item).map(|(c, _)| c.clone()) }).unwrap_or_default()
 }

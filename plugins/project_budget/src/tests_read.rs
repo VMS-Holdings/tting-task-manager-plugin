@@ -61,12 +61,12 @@ fn days_that_do_not_exist_or_can_be_two() {
 #[test]
 fn amounts_as_people_write_them() {
     for (text, want) in [
-        ("384,000", 384_000_00), ("384000원", 384_000_00), ("₩ 1,000", 1_000_00), ("30만 원", 300_000_00), ("1200만", 12_000_000_00), ("1.2억", 120_000_000_00),
-        ("1억 2천만 원", 120_000_000_00), ("3백만원", 3_000_000_00), ("2천5백만 원", 25_000_000_00), ("1만2,500원", 12_500_00), ("12万円", 120_000_00), ("1.5万元", 15_000_00),
-        ("1.234,56", 1_234_56), ("1.234.567", 1_234_567_00), ("1,234.56", 1_234_56), ("12,50 €", 12_50), ("1 234,50 €", 1_234_50), ("1\u{202f}234\u{202f}567", 1_234_567_00),
-        ("1.234", 1_234_00), ("R$ 1.500,00", 1_500_00), ("$12.5", 12_50), ("15 mil euros", 15_000_00), ("2 millones", 2_000_000_00), ("1.5M", 1_500_000_00), ("3k", 3_000_00),
-        ("-1,000", -1_000_00), ("−1,000", -1_000_00), ("△500,000", -500_000_00), ("▲ 500,000", -500_000_00), ("(1,000)", -1_000_00), ("(1000)", -1_000_00), ("-$20.00", -20_00), ("1,000-", -1_000_00),
-        ("+3,000,000", 3_000_000_00), ("１，０００", 1_000_00), ("일금 5,000원정", 5_000_00), ("0", 0),
+        ("384,000", 38_400_000), ("384000원", 38_400_000), ("₩ 1,000", 100_000), ("30만 원", 30_000_000), ("1200만", 1_200_000_000), ("1.2억", 12_000_000_000),
+        ("1억 2천만 원", 12_000_000_000), ("3백만원", 300_000_000), ("2천5백만 원", 2_500_000_000), ("1만2,500원", 1_250_000), ("12万円", 12_000_000), ("1.5万元", 1_500_000),
+        ("1.234,56", 123_456), ("1.234.567", 123_456_700), ("1,234.56", 123_456), ("12,50 €", 1_250), ("1 234,50 €", 123_450), ("1\u{202f}234\u{202f}567", 123_456_700),
+        ("1.234", 123_400), ("R$ 1.500,00", 150_000), ("$12.5", 1_250), ("15 mil euros", 1_500_000), ("2 millones", 200_000_000), ("1.5M", 150_000_000), ("3k", 300_000),
+        ("-1,000", -100_000), ("−1,000", -100_000), ("△500,000", -50_000_000), ("▲ 500,000", -50_000_000), ("(1,000)", -100_000), ("(1000)", -100_000), ("-$20.00", -2_000), ("1,000-", -100_000),
+        ("+3,000,000", 300_000_000), ("１，０００", 100_000), ("일금 5,000원정", 500_000), ("0", 0),
     ] {
         assert_eq!(amounts::read(text), Some(want), "{text}");
     }
@@ -74,12 +74,12 @@ fn amounts_as_people_write_them() {
         assert_eq!(amounts::read(text), None, "{text}");
     }
     let line = amounts::all("원두상회 384,000 원두 12kg");
-    assert_eq!(line.iter().map(|f| (f.value, f.sure)).collect::<Vec<_>>(), [(384_000_00, true), (12_00, false)]);
+    assert_eq!(line.iter().map(|f| (f.value, f.sure)).collect::<Vec<_>>(), [(38_400_000, true), (1_200, false)]);
     assert_eq!(&"원두상회 384,000 원두 12kg"[line[0].at.clone()], "384,000");
     for (text, by) in [("(단위: 천원)", 1000), ("단위 : 원", 1), ("単位：千円", 1000), ("单位：万元", 10_000), ("Amounts in thousands", 1000), ("원", 1)] {
         assert_eq!(amounts::scale(text), by, "{text}");
     }
-    assert_eq!([amounts::show(-123_456_700, "ko"), amounts::show(123_456_50, "es"), amounts::show(100_00, "en")], ["-1,234,567", "123.456,50", "100"]);
+    assert_eq!([amounts::show(-123_456_700, "ko"), amounts::show(12_345_650, "es"), amounts::show(10_000, "en")], ["-1,234,567", "123.456,50", "100"]);
 }
 
 // ---------- with a ledger ----------
@@ -156,7 +156,7 @@ fn a_table_by_rules_when_the_model_is_silent() {
     let got = file(&app, "auto", "card.csv", csv.as_bytes());
     assert_eq!((&got["by"], &got["kind"], got["rows"].as_array().unwrap().len()), (&json!("rules"), &json!("spend"), 4), "{got}");
     let rows = &got["rows"];
-    assert_eq!((&rows[0]["day"], &rows[0]["amount"], &rows[0]["why"], &rows[0]["on"]), (&json!(format!("{y}-11-02")), &json!(46_500_00), &json!("same_vendor"), &json!(true)));
+    assert_eq!((&rows[0]["day"], &rows[0]["amount"], &rows[0]["why"], &rows[0]["on"]), (&json!(format!("{y}-11-02")), &json!(4_650_000), &json!("same_vendor"), &json!(true)));
     assert_eq!(rows[0]["account"], id(&app, "accounts", "사무용품"));
     assert_eq!((&rows[1]["account"], &rows[1]["why"], &rows[1]["on"]), (&Value::Null, &json!("none"), &json!(false)));
     assert_eq!((&rows[2]["note"], &rows[2]["on"]), (&json!("dup_here"), &json!(false)));
@@ -166,7 +166,7 @@ fn a_table_by_rules_when_the_model_is_silent() {
     assert_eq!((&got["need"], &got["head"]), (&json!("columns"), &json!(["가", "나", "다"])));
     let args = json!({ "kind": "spend", "file": { "name": "x.csv", "b64": STANDARD.encode(format!("가,나,다\n{y}-11-02,다온문구,3000\n")) }, "columns": { "day": 0, "vendor": 1, "amount": 2 }, "project": 0, "year": y });
     let got = app.call("read", &args).unwrap();
-    assert_eq!((got["rows"].as_array().unwrap().len(), &got["rows"][0]["amount"]), (1, &json!(3000_00)));
+    assert_eq!((got["rows"].as_array().unwrap().len(), &got["rows"][0]["amount"]), (1, &json!(300_000)));
     assert_eq!(error(&app, json!({ "text": " " })), user("error.nothing"));
     assert_eq!(error(&app, json!({ "text": "가".repeat(20_001) })), user("error.too_long"));
     assert_eq!(error(&app, json!({ "file": { "name": "a.pdf", "b64": "" } })), user("error.file_kind"));
@@ -199,7 +199,7 @@ fn a_workbook_with_two_sheets() {
     let bytes = book.save_to_buffer().unwrap();
     assert_eq!(file(&app, "spend", "a.xlsx", &bytes), json!({ "need": "sheet", "sheets": ["안내", "내역"] }));
     let got = app.call("read", &json!({ "kind": "spend", "file": { "name": "a.xlsx", "b64": STANDARD.encode(&bytes) }, "sheet": "내역", "project": 0, "year": y })).unwrap();
-    assert_eq!((&got["rows"][0]["day"], &got["rows"][0]["amount"]), (&json!(format!("{y}-11-02")), &json!(46_500_50)), "{got}");
+    assert_eq!((&got["rows"][0]["day"], &got["rows"][0]["amount"]), (&json!(format!("{y}-11-02")), &json!(4_650_050)), "{got}");
     assert_eq!((&got["rows"][0]["check"], &got["rows"][0]["on"]), (&json!(["amount"]), &json!(false)), "won has no smaller part");
 }
 
@@ -218,7 +218,7 @@ fn a_budget_with_items_and_funds_as_columns() {
     let got = read(&app, "budget", text);
     let rows = got["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 2, "{got}");
-    assert_eq!((&rows[0]["amount"], &rows[0]["account"], &rows[0]["note"]), (&json!(24_000_000_00i64), &json!(id(&app, "accounts", "강사비")), &json!("dup")));
+    assert_eq!((&rows[0]["amount"], &rows[0]["account"], &rows[0]["note"]), (&json!(2_400_000_000_i64), &json!(id(&app, "accounts", "강사비")), &json!("dup")));
     assert_eq!(rows[1]["project"], id(&app, "projects", "마을 돌봄"), "named in the title");
     assert_eq!((&rows[1]["account"], &rows[1]["path"], &rows[1]["fund"]), (&Value::Null, &json!(["사업비", "프로그램비", "교재비"]), &json!(id(&app, "funds", "보조금"))));
 }
@@ -288,7 +288,7 @@ fn a_change_always_waits() {
                  { "line": 4, "project": cafe, "account": tools, "fund": fund, "amount": "", "before": "1,000,000", "after": "1,300,000", "down": false, "head": 0 }] })));
     let got = read(&app, "auto", "전용 승인\n승인일 5월 20일, 소모품 부족\n재료비 수익사업 △300,000\n사무용품 수익사업 1,000,000 → 1,300,000");
     assert_eq!(got["heads"][0], json!({ "kind": "move", "title": "전용 승인", "reason": "소모품 부족", "hint_on": format!("{y}-05-20"), "project": cafe, "year": y }));
-    assert_eq!([&got["rows"][0]["amount"], &got["rows"][1]["amount"]], [&json!(-300_000_00), &json!(300_000_00)]);
+    assert_eq!([&got["rows"][0]["amount"], &got["rows"][1]["amount"]], [&json!(-30_000_000), &json!(30_000_000)]);
     let saved = app.call("save_many", &json!({ "rows": got["rows"], "heads": got["heads"], "project": 0, "year": y, "over_ok": false })).unwrap();
     let change = app.call("change", &json!({ "id": saved["ids"][0] })).unwrap();
     assert_eq!((&change["status"], &change["hint_on"]), (&json!("wait"), &json!(format!("{y}-05-20"))));
@@ -303,7 +303,7 @@ fn nothing_is_sent_when_reading_by_ai_is_off() {
     assert_eq!(app.call("ask", &json!({ "text": "마을 축제 홍보비 30만 원", "project": 0, "year": y })).unwrap()["by"], "rules");
     assert_eq!(app.call("export.text", &json!({ "project": 0, "year": y, "by": "account" })).unwrap()["by"], "rules");
     let order = read(&app, "order", &format!("발주서\n발주일 {y}-11-02\n공급가액 1,000,000\n합계 1,100,000"));
-    assert_eq!((&order["rows"][0]["amount"], &order["rows"][0]["day"]), (&json!(1_100_000_00), &json!(format!("{y}-11-02"))));
+    assert_eq!((&order["rows"][0]["amount"], &order["rows"][0]["day"]), (&json!(110_000_000), &json!(format!("{y}-11-02"))));
 }
 
 #[test]
@@ -316,13 +316,13 @@ fn can_this_be_bought() {
     model(&app, move |_| Ok(answer.clone()));
     let args = json!({ "text": "홍보 현수막 30만 원, 마을 축제", "project": 0, "year": y });
     let got = app.call("ask", &args).unwrap();
-    assert_eq!((&got["by"], &got["amount"], &got["before"], &got["after"]), (&json!("model"), &json!(300_000_00), &json!(-450_000_00), &json!(-750_000_00)));
+    assert_eq!((&got["by"], &got["amount"], &got["before"], &got["after"]), (&json!("model"), &json!(30_000_000), &json!(-45_000_000), &json!(-75_000_000)));
     let answer = said("40만 원");
     model(&app, move |_| Ok(answer.clone()));
     let got = app.call("ask", &args).unwrap();
     assert_eq!((&got["amount"], &got["after"]), (&Value::Null, &Value::Null), "a made-up amount");
-    let got = app.call("ask", &json!({ "project": feast, "account": promo, "fund": gift, "amount": 100_00, "year": y })).unwrap();
-    assert_eq!(got["after"], -450_100_00);
+    let got = app.call("ask", &json!({ "project": feast, "account": promo, "fund": gift, "amount": 10_000, "year": y })).unwrap();
+    assert_eq!(got["after"], -45_010_000);
 }
 
 #[test]
@@ -332,17 +332,17 @@ fn where_to_take_the_money_from() {
     let (feast, care, promo, teach, run, gift) = (id(&app, "projects", "마을 축제"), id(&app, "projects", "마을 돌봄"), id(&app, "accounts", "홍보비"), id(&app, "accounts", "강사비"), id(&app, "accounts", "프로그램 운영"), id(&app, "funds", "후원금"));
     let fill = |project: i64, extra: i64| app.call("fill", &json!({ "project": project, "year": y, "account": promo, "fund": gift, "extra": extra })).unwrap();
     let got = fill(feast, 0);
-    assert_eq!((&got["by"], &got["short"], &got["name"]), (&json!("only"), &json!(450_000_00), &json!("마을 축제 · 홍보비 · 후원금")));
-    assert_eq!(got["plans"][0]["lines"], json!([{ "account": teach, "name": "강사비", "amount": 450_000_00, "left": 2_500_000_00 }]));
-    assert_eq!(fill(feast, 3_000_000_00)["plans"][0]["rest"], 950_000_00, "what cannot be filled is told");
+    assert_eq!((&got["by"], &got["short"], &got["name"]), (&json!("only"), &json!(45_000_000), &json!("마을 축제 · 홍보비 · 후원금")));
+    assert_eq!(got["plans"][0]["lines"], json!([{ "account": teach, "name": "강사비", "amount": 45_000_000, "left": 250_000_000 }]));
+    assert_eq!(fill(feast, 300_000_000)["plans"][0]["rest"], 95_000_000, "what cannot be filled is told");
     assert_eq!(fill(care, 0)["plans"], json!([]));
     // A second item to choose from.
-    app.call("budget.save", &json!({ "project": feast, "year": y, "cells": [{ "account": run, "fund": gift, "amount": 100_000_00, "was": 0 }] })).unwrap();
+    app.call("budget.save", &json!({ "project": feast, "year": y, "cells": [{ "account": run, "fund": gift, "amount": 10_000_000, "was": 0 }] })).unwrap();
     model(&app, move |_| Ok(json!({ "plans": [{ "accounts": [run], "why": "남아요" }, { "accounts": [999, run, teach], "why": "두 비목에 남아 있어요" }, { "accounts": [teach], "why": "9,999,999이 남아 있어요" }] })));
     let got = fill(feast, 0);
     let plans = got["plans"].as_array().unwrap();
     assert_eq!((&got["by"], plans.len()), (&json!("model"), 1), "a plan that does not fill the gap or makes up a number is dropped");
-    assert_eq!((&plans[0]["lines"][0]["amount"], &plans[0]["lines"][1]["amount"], &plans[0]["why"]), (&json!(100_000_00), &json!(350_000_00), &json!("두 비목에 남아 있어요")));
+    assert_eq!((&plans[0]["lines"][0]["amount"], &plans[0]["lines"][1]["amount"], &plans[0]["why"]), (&json!(10_000_000), &json!(35_000_000), &json!("두 비목에 남아 있어요")));
 }
 
 #[test]
@@ -368,7 +368,7 @@ fn the_excel_file_reads_back() {
     let app = ledger("ko", silent);
     let y = this_year(&app);
     let (cafe, tools, own) = (id(&app, "projects", "동네 카페"), id(&app, "accounts", "사무용품"), id(&app, "funds", "자부담금"));
-    app.call("spend.save", &json!({ "day": format!("{y}-02-03"), "project": cafe, "account": tools, "fund": own, "amount": 1000_00, "refund": false, "what": "=1+1", "vendor": "@상점", "over_ok": true })).unwrap();
+    app.call("spend.save", &json!({ "day": format!("{y}-02-03"), "project": cafe, "account": tools, "fund": own, "amount": 100_000, "refund": false, "what": "=1+1", "vendor": "@상점", "over_ok": true })).unwrap();
     app.call("project.save", &json!({ "id": cafe, "rev": app.call("state", &json!({})).unwrap()["projects"].as_array().unwrap().iter().find(|p| p["id"] == cafe).unwrap()["rev"], "name": "카페/동네:1*", "start": 1 })).unwrap();
     let old = app.env().data.join("out/old.xlsx");
     std::fs::create_dir_all(old.parent().unwrap()).unwrap();

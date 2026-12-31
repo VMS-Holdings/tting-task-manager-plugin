@@ -75,12 +75,24 @@ function staleNotes(p, st, show, reopen) {
   }))
   return st.outside ? note('warn', t('ui.changed_elsewhere'), '', btn(t('ui.reload'), async () => { await p.close(true); reopen() }, 'small')) : null
 }
-/** Tells an open window that its data changed elsewhere, without touching what is being typed. */
-const watched = (p, st) => { p.onoutside = () => { if (st.outside) return; st.outside = true; p.redraw() }; return p }
+/** Tells an open window that its data changed or went away elsewhere, without touching what is being typed. `saved()`: what is saved now, or nothing. */
+function watched(p, st, saved) {
+  p.onoutside = async () => {
+    if (!st.mine.id || st.now || st.gone || p.saving) return
+    const now = await saved().catch(() => st.was)
+    if (!p.el.isConnected || p.saving || (now && (st.outside || now.rev === st.was.rev))) return
+    if (now) st.outside = true
+    else if (st.dirty()) st.gone = true
+    else return goneAway(p)
+    p.redraw()
+  }
+  return p
+}
 
 /** A button that is also a file field. */
 function fileBtn(label, ontaken, { id = null, multiple = false, accept = null, cls = 'small', icon = null } = {}) {
-  const input = h('input', { type: 'file', class: 'file-in', id, multiple, accept, 'aria-label': label, onchange: () => { const files = [...input.files]; input.value = ''; taken(files, ontaken) } })
+  const at = here()
+  const input = h('input', { type: 'file', class: 'file-in', id, multiple, accept, 'aria-label': label, onchange: () => { const files = [...input.files]; input.value = ''; taken(files, ontaken, at) } })
   return h('span', { class: `btn file-btn ${cls}` }, icon && svg(icon, 16), label, input)
 }
 /** For a money field that saves itself. The field rewrites its own text while typing, and WebKit then sends no `change`. */
@@ -96,7 +108,7 @@ const spansOf = (rows, key) => rows.map((r, i) => {
 
 // ---------- the page ----------
 const Bulk = {}
-const bulkReset = () => Object.assign(Bulk, { project: S.project.id, data: null, lines: [], filter: 'all', touched: new Set(), row: null, edit: null, allCols: false, columns: null, done: null, hints: {}, hintBy: null, paste: '', items: {}, map: {}, at: [0, 0] })
+const bulkReset = () => Object.assign(Bulk, { project: S.project.id, data: null, lines: [], filter: 'all', touched: new Set(), row: null, edit: null, allCols: false, columns: null, done: null, hints: {}, hintBy: null, paste: '', items: {}, map: {}, at: [0, 0], columnJob: {}, itemJob: {} })
 const BULK_MONEY = /^(amount|supply|vat|withholding|fund_.+)$/
 const BULK_WIDTH = { group: 84, purpose: 170, kind: 144, number: 214, date: 104, supply: 104, vat: 92, issued: 112, paid: 112, vendor: 130, vendor_type: 110, biz_no: 124, pay_method: 130, item: 140, goods: 130, memo: 160 }
 const BULK_TONE = { ok: ['fine', 'tick'], error: ['bad', 'stop'], dup: ['', 'dup'] }
@@ -104,12 +116,22 @@ const BULK_TONE = { ok: ['fine', 'tick'], error: ['bad', 'stop'], dup: ['', 'dup
 PAGES.bulk = {
   async draw() {
     if (Bulk.project !== S.project.id) bulkReset()
-    const [data, budget] = await Promise.all([call('import'), call('budget')])
+    const [data, budget] = await Promise.all([call('import', here()), call('budget', here())])
     Bulk.data = data
+    bulkKeepUp(data)
     Bulk.lines = budget.lines
     requestAnimationFrame(bulkScroll)
     return bulkView()
   },
+}
+/** A tool may have changed the table: a cell that was opened and not typed in shows what is saved, and one of a row that went away closes. */
+function bulkKeepUp(data) {
+  if (!data) Bulk.hints = {}
+  const e = Bulk.edit
+  if (!e) return
+  const row = data?.rows.find((r) => r.n === e.n)
+  if (!row) Bulk.edit = null
+  else if (e.value === e.was) e.value = e.was = row.values[e.col] ?? ''
 }
 const bulkScroll = () => { const box = byId('bulk-grid'); if (box) [box.scrollLeft, box.scrollTop] = Bulk.at }
 function bulkRedraw() {
@@ -117,10 +139,17 @@ function bulkRedraw() {
   paint(byId('page'), bulkView())
   bulkScroll()
 }
-const bulkChange = (method, args) => saveSoon(async () => { Bulk.data = await call(method, args); bulkRedraw() })
+/** The answer is the whole table. It is not drawn when another project was opened meanwhile. */
+const bulkTook = (at, data) => { if (S.project?.id === at.project && Bulk.project === at.project) { Bulk.data = data; bulkRedraw() } }
+function bulkChange(method, args) {
+  const at = here()
+  return saveSoon(async () => bulkTook(at, await call(method, { ...args, ...at })))
+}
 function bulkRead(args) {
+  const at = here()
   return saveSoon(async () => {
-    const data = await call('import.read', args)
+    const data = await call('import.read', { ...args, ...at })
+    if (S.project?.id !== at.project) return
     bulkReset()
     Bulk.data = data
     await load()
@@ -130,7 +159,7 @@ const bulkTake = ([f]) => f && bulkRead({ file_id: f.id })
 async function bulkTemplate(e) {
   const b = e.currentTarget
   b.disabled = true
-  try { await saveOut(await call('export', { kind: 'template' })) } catch (err) { sayError(err) } finally { b.disabled = false }
+  try { await saveOut(await call('export', { kind: 'template', ...here() })) } catch (err) { sayError(err) } finally { b.disabled = false }
 }
 
 function bulkView() {
@@ -160,14 +189,16 @@ function bulkDone() {
     btn(t('ui.undo'), bulkUndo, 'small', { id: 'bulk-undo' }), btn(t('bulk.pair'), openPair, 'small'), btn(t('bulk.see'), () => go('check'), 'small', { id: 'bulk-see' }), icoBtn('x', t('ui.close'), () => { Bulk.done = null; bulkRedraw() }))
 }
 async function bulkSave() {
+  const at = here()
   await saves
   await run(async () => {
-    let r = await call('import.save', {})
+    let r = await call('import.save', at)
     if (r.ask) {
       Bulk.data = r.import ?? Bulk.data
       if (!(await confirmAsk(t('bulk.gone_title'), t('bulk.gone_body', { n: r.ask.gone }), t('bulk.gone_go')))) return
-      r = await call('import.save', { drop_gone: true })
+      r = await call('import.save', { drop_gone: true, ...at })
     }
+    if (Bulk.project !== at.project) return
     Bulk.done = r
     Bulk.filter = 'all'
     Bulk.touched.clear()
@@ -176,25 +207,29 @@ async function bulkSave() {
   })
 }
 const bulkUndo = () => run(async () => {
-  const r = await call('undo', { batch: Bulk.done.batch })
+  const r = await call('undo', { batch: Bulk.done.batch, project: Bulk.project })
   Bulk.done = null
   say([t('bulk.undone', { n: r.n }), r.kept > 0 && t('bulk.kept', { n: r.kept })].filter(Boolean).join(' '))
 })
 async function bulkClear() {
-  if (await confirmAsk(t('bulk.clear_title'), t('bulk.clear_body'), t('ui.clear'), true)) run(async () => { await call('import.clear'); bulkReset() })
+  if (await confirmAsk(t('bulk.clear_title'), t('bulk.clear_body'), t('ui.clear'), true)) run(async () => { await call('import.clear', { project: Bulk.project }); bulkReset() })
 }
 function openBulkPaste() {
+  const at = here()
+  // Its own: the page starts anew when a tool opens another project.
+  let text = Bulk.paste
   const p = openPanel({
-    label: t('bulk.paste'), dirty: () => !!Bulk.paste.trim(),
+    label: t('bulk.paste'), dirty: () => !!text.trim(),
     draw: (p) => ({
       title: t('bulk.paste'),
       body: h('div', { class: 'block' }, h('p', { class: 'hint' }, t('bulk.paste_body')),
-        areaIn(Bulk.paste, (v) => { Bulk.paste = v; byId('bulk-read').disabled = !v.trim() }, { id: 'bulk-text', rows: 16, class: 'in sheet', wrap: 'off', spellcheck: 'false', placeholder: t('write.placeholder'), 'aria-label': t('bulk.paste') })),
+        areaIn(text, (v) => { text = v; if (Bulk.project === at.project) Bulk.paste = v; byId('bulk-read').disabled = !v.trim() }, { id: 'bulk-text', rows: 16, class: 'in sheet', wrap: 'off', spellcheck: 'false', placeholder: t('write.placeholder'), 'aria-label': t('bulk.paste') })),
       foot: [gap(), btn(t('ui.cancel'), () => p.close()), btn(t('bulk.read'), () => panelSave(p, async () => {
-        const data = await call('import.read', { text: Bulk.paste })
+        const data = await call('import.read', { text, ...at })
+        if (S.project?.id !== at.project) return
         bulkReset()
         Bulk.data = data
-      }).then((ok) => ok && p.close(true)), 'accent', { id: 'bulk-read', disabled: !Bulk.paste.trim() })],
+      }).then((ok) => ok && p.close(true)), 'accent', { id: 'bulk-read', disabled: !text.trim() })],
     }),
   })
   byId('bulk-text').focus()
@@ -209,8 +244,8 @@ function bulkCounts(d) {
     n('all', d.counts.all, t('bulk.all'), ''), n('ok', d.counts.ok, t('bulk.ok'), 'fine'), n('error', d.counts.error, t('bulk.error'), 'bad'), n('dup', d.counts.dup, t('bulk.dup'), ''),
     h('button', { type: 'button', class: 'count-more', id: 'bulk-columns', 'aria-expanded': String(open), onclick: () => { Bulk.columns = !open; bulkRedraw() } }, svg(open ? 'down' : 'right', 14), h('span', {}, h('b', {}, t('bulk.columns')), h('span', { class: 'hint' + (missing.length ? ' ask' : '') }, missing.length ? t('bulk.column_must', { names: missing.map((c) => c.title).join(', ') }) : t('bulk.columns_n', { all: d.columns.length, n: d.columns.filter((c) => c.col).length }))))),
   open && h('div', { class: 'columns' },
-    h('div', { class: 'head' }, h('span', { class: 'hint' }, t('bulk.columns_body')), gap(), Bulk.columnJob?.busy ? busyLine(t('bulk.columns_busy'), Bulk.columnJob) : btn([svg('spark', 14), t('bulk.columns_ai')], bulkColumnsAi, 'small', { id: 'bulk-columns-ai' })),
-    Bulk.columnJob?.failed && !Bulk.columnJob.busy && failedNote(bulkColumnsAi),
+    h('div', { class: 'head' }, h('span', { class: 'hint' }, t('bulk.columns_body')), gap(), Bulk.columnJob.busy ? busyLine(t('bulk.columns_busy'), Bulk.columnJob) : btn([svg('spark', 14), t('bulk.columns_ai')], bulkColumnsAi, 'small', { id: 'bulk-columns-ai' })),
+    Bulk.columnJob.failed && !Bulk.columnJob.busy && failedNote(bulkColumnsAi),
     h('div', { class: 'columns-grid' }, d.columns.map((c) => field(c.title || `${c.index + 1}`, select(c.col, [['', t('bulk.column_none')], ...d.cols.map((x) => [x.col, x.title + (x.must ? ' *' : '')])], (v) => {
       // One of our fields takes one column: choosing it here lets go of the other.
       const map = Object.fromEntries(d.columns.map((x) => [x.index, x.index === c.index ? v : v && x.col === v ? '' : x.col]))
@@ -218,18 +253,18 @@ function bulkCounts(d) {
     }, { class: `in${c.col ? '' : ' unset'}` }), { f: `map.${c.index}` })))))
 }
 async function bulkColumnsAi() {
-  Bulk.columnJob ??= {}
+  const at = here()
   Bulk.columns = true
   await saves
-  const data = await askAi(Bulk.columnJob, bulkRedraw, 'ai.columns', {})
-  if (data) { Bulk.data = data; bulkRedraw() }
+  const data = await askAi(Bulk.columnJob, bulkRedraw, 'ai.columns', at)
+  if (data) bulkTook(at, data)
 }
 
 // ---------- suggestions for empty budget lines ----------
 const bulkBlank = (d) => d.rows.filter((r) => !r.values.item && (r.values.purpose || r.values.goods || r.values.vendor))
 function bulkHints(d) {
   const blank = bulkBlank(d)
-  const job = (Bulk.itemJob ??= {})
+  const job = Bulk.itemJob
   if (job.busy) return busyLine(t('bulk.suggest_busy'), job)
   if (job.failed) return failedNote(bulkSuggest)
   const ready = blank.filter((r) => Bulk.hints[r.n])
@@ -237,9 +272,9 @@ function bulkHints(d) {
   return blank.length > 0 && note('ask', t('bulk.blank_n', { n: blank.length }), 'calm', btn([svg('spark', 14), t('bulk.suggest')], bulkSuggest, 'small', { id: 'bulk-suggest' }))
 }
 async function bulkSuggest() {
-  const rows = bulkBlank(Bulk.data)
-  const r = await askAi(Bulk.itemJob, bulkRedraw, 'ai.items', { drafts: rows.map(({ values: v }) => ({ purpose: v.purpose ?? '', goods: v.goods ?? '', vendor: v.vendor ?? '' })) })
-  if (!r) return
+  const rows = bulkBlank(Bulk.data), at = here()
+  const r = await askAi(Bulk.itemJob, bulkRedraw, 'ai.items', { drafts: rows.map(({ values: v }) => ({ purpose: v.purpose ?? '', goods: v.goods ?? '', vendor: v.vendor ?? '' })), ...at })
+  if (!r || Bulk.project !== at.project) return
   Bulk.hintBy = r.by
   for (const x of r.items) {
     const line = Bulk.lines.find((l) => l.id === x.line_id)
@@ -266,9 +301,10 @@ function bulkEdit(n, values) {
 /** Leaves the open cell, saving it, and opens another or none. */
 function bulkOpen(next) {
   const e = Bulk.edit
-  Bulk.edit = next && { ...next, value: Bulk.data.rows.find((r) => r.n === next.n)?.values[next.col] ?? '' }
+  const was = next && (Bulk.data.rows.find((r) => r.n === next.n)?.values[next.col] ?? '')
+  Bulk.edit = next && { ...next, value: was, was }
   if (next) Bulk.row = next.n
-  if (e) bulkEdit(e.n, e.values ?? { [e.col]: e.value.trim() })
+  if (e && (e.values || e.value !== e.was)) bulkEdit(e.n, e.values ?? { [e.col]: e.value.trim() })
   bulkRedraw()
   const at = next && byId('bulk-grid')?.querySelector(`[data-f="r${next.n}.${next.col}"]`)
   if (!at || document.activeElement === at) return
@@ -344,7 +380,7 @@ function bulkGrid(d) {
   if (!rows.some((r) => Bulk.focus?.startsWith(`r${r.n}.`))) Bulk.focus = rows.length ? `r${rows[0].n}.${cols[0]?.col}` : null
   const row = (r) => {
     const [tone, icon] = BULK_TONE[r.status]
-    return [h('tr', { 'data-n': r.n, class: [r.n === Bulk.row && 'on', r.errors.length > 0 && 'has-why'].filter(Boolean).join(' ') || null },
+    return [h('tr', { 'data-n': r.n, 'data-id': `n${r.n}`, class: [r.n === Bulk.row && 'on', r.errors.length > 0 && 'has-why'].filter(Boolean).join(' ') || null },
       h('td', { class: 'pin' }, h('span', { class: 'pin-in' }, h('input', { type: 'checkbox', checked: r.on, disabled: r.status === 'error', 'aria-label': `${t('bulk.row_on')} ${r.n}`, 'data-f': `on.${r.n}`, onchange: (e) => bulkChange('import.pick', { n: r.n, on: e.target.checked }) }), pill(t(`bulk.${r.status}`), tone, icon))),
       cols.map((c) => bulkCell(r, c))),
     r.errors.length > 0 && h('tr', { class: 'why-row' }, h('td', { class: 'why-cell', colspan: cols.length + 1 }, h('div', {}, h('span', { class: 'sr' }, t('bulk.why')), r.errors.map((x) => h('p', {}, x)))))]
@@ -374,14 +410,14 @@ function bulkBar(d) {
 
 // ---------- files to expenses ----------
 function openPair() {
-  const st = { rows: null, by: null, job: {}, files: [] }
+  const st = { rows: null, by: null, job: {}, files: [] }, at = here()
   const ready = () => (st.rows ?? []).filter((r) => r.on && r.expense)
   const read = async (files) => {
     st.files = files
-    const got = await askAi(st.job, () => p.redraw(), 'ai.pair', { file_ids: files.map((f) => f.id) })
+    const got = await askAi(st.job, () => p.redraw(), 'ai.pair', { file_ids: files.map((f) => f.id), ...at })
     if (!got) return
     const ids = [...new Set(got.items.map((x) => x.expense_id).filter(Boolean))]
-    const known = ids.length ? (await call('expenses', { ids }).catch(() => ({ rows: [] }))).rows : []
+    const known = ids.length ? (await call('expenses', { ids, ...at }).catch(() => ({ rows: [] }))).rows : []
     st.by = got.by
     st.rows = [...(st.rows ?? []), ...got.items.map((x) => { const e = known.find((k) => k.id === x.expense_id); return { ...x, label: x.label || 'etc', on: !!e, expense: e ?? null } })]
     p.redraw()
@@ -389,7 +425,7 @@ function openPair() {
   const card = (r, i) => h('div', { class: 'line pair' },
     h('div', { class: 'pair-head' }, h('input', { type: 'checkbox', checked: r.on && !!r.expense, disabled: !r.expense, 'aria-label': r.name, 'data-f': `pair.${i}.on`, onchange: (e) => { r.on = e.target.checked; p.redraw() } }), svg('paper'), h('b', { class: 'one', title: r.name }, r.name)),
     h('div', { class: 'fields' },
-      field(t('fix.pick'), h('button', { type: 'button', class: 'in pick' + (r.expense ? '' : ' unset'), onclick: () => pickExpense((e) => { r.expense = e; r.on = true; p.redraw() }) }, h('span', { class: 'one' }, r.expense ? [r.expense.vendor || t('spend.untitled'), r.expense.purpose, day(r.expense.date)].filter(Boolean).join(' · ') : t('bulk.pair_none')), svg('search', 15)), { w: 'w4', f: `pair.${i}.expense` }),
+      field(t('fix.pick'), h('button', { type: 'button', class: 'in pick' + (r.expense ? '' : ' unset'), onclick: () => pickExpense((e) => { r.expense = e; r.on = true; p.redraw() }, at) }, h('span', { class: 'one' }, r.expense ? [r.expense.vendor || t('spend.untitled'), r.expense.purpose, day(r.expense.date)].filter(Boolean).join(' · ') : t('bulk.pair_none')), svg('search', 15)), { w: 'w4', f: `pair.${i}.expense` }),
       field(t('panel.file_label'), select(r.label, LABELS.map((k) => [k, t(`label.${k}`)]), (v) => { r.label = v }), { w: 'w2', f: `pair.${i}.label` })),
     r.reason && h('p', { class: 'hint' }, `${t('bulk.pair_reason')}: ${r.reason}`))
   const p = openPanel({

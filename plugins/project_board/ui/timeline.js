@@ -152,7 +152,7 @@ function taskRow(task) {
   const label = labelOf(task.label), end = stillEnd(task), wide = (between(task.start ?? task.due, task.due) + 1) * G.w
   const percent = task.checks.length ? task.checks.filter((c) => c.done).length / task.checks.length * 100 : 0
   const said = [t('time.bar', { title: task.title, start: dayText(task.start ?? task.due), due: dayText(task.due) }), task.done && t('mark.done'), task.mark === 'late' && t('mark.late', { n: task.lateDays }), task.blocked && t('board.blocked'), task.checks.length > 0 && checkText(task), end && t('task.expected', { start: dayText(task.from ?? task.due), due: dayText(end) })].filter(Boolean).join(', ')
-  return h('div', { class: 'tl-row' + (task.done ? ' done' : ''), style: `height:${G.row}px` },
+  return h('div', { class: 'tl-row' + (task.done ? ' done' : ''), 'data-id': task.id, style: `height:${G.row}px` },
     sideTitle(task),
     end && h('span', { class: 'tl-over', 'aria-hidden': 'true', 'data-over': task.id, title: t('task.expected', { start: dayText(task.from ?? task.due), due: dayText(end) }), style: `left:${xOf(plus(task.due, 1)) - 3}px;width:${between(task.due, end) * G.w + 2}px` }),
     h('button', { type: 'button', class: 'tl-bar' + (task.mark === 'late' ? ' late' : ''), 'data-bar': task.id, 'data-c': label?.color ?? 'none', style: barStyle(task.start, task.due), 'aria-label': said, 'aria-describedby': 'tl-keys', title: `${task.title}\n${spanText(task.start, task.due)}`,
@@ -164,7 +164,7 @@ function taskRow(task) {
 }
 function looseRow(task) {
   const today = () => setDates(task, { start: S.base, due: S.base })
-  return h('div', { class: 'tl-row', style: `height:${G.row}px` }, sideTitle(task),
+  return h('div', { class: 'tl-row', 'data-id': task.id, style: `height:${G.row}px` }, sideTitle(task),
     h('button', { type: 'button', class: 'tl-loose', 'data-set-date': task.id, 'aria-label': `${t('time.set_date')}, ${task.title}`, onpointerdown: (e) => dragLoose(e, task), onclick: today }, svg('calendar', 12), h('span', {}, t('time.set_date'))))
 }
 const setDates = (task, dates) => run(() => call('task.set', { id: task.id, ...dates }), t('time.moved'))
@@ -193,7 +193,7 @@ function preview(task) {
     busy = true
     want = null
     try {
-      const r = await call('shift.preview', { id: task.id, ...now })
+      const r = await inLine(() => call('shift.preview', { id: task.id, ...now }))
       if (!want && !over) {
         const landed = r.start !== now.start || r.due !== now.due
         live.replaceChildren(...(landed && top != null ? [outline(top, r.start, r.due, 'land')] : []),

@@ -10,12 +10,12 @@ One company, month by month. Without a month, the tools use the latest month tha
 
 - **How is the business doing**: `business_overview_overview`. Start with operating profit and how it changed, then the signals. Use only the numbers it returns. When something is missing, say profit was not worked out and what is missing; do not count it as 0.
 - **Which items moved**: `business_overview_profit`. **Who owes us**: `business_overview_receivables`. **What is running out or piling up**: `business_overview_stock`.
-- **Why, and what to do first**: `business_overview_look`. It also leaves its result on the screen. What to do can be kept with `add_todos` when the user wants it; `business_overview_todos` lists what is there.
+- **Why, and what to do first**: `business_overview_look`. It also leaves its result on the screen. What to do can be kept with `add_todos` of `business_overview_edit_todos` when the user wants it; `business_overview_todos` lists what is there.
 - A month still in progress is not comparable with a whole month. Say so.
 
 ## Putting numbers in
 
-When the user shares a table or a message with numbers, read it yourself and call `business_overview_edit` with `put_amounts`, `put_receivables` or `put_stock`.
+When the user shares a table or a message with numbers, read it yourself and put it in with `put_amounts` of `business_overview_edit_amounts`, `put_receivables` of `business_overview_edit_receivables` or `put_stock` of `business_overview_edit_stock`.
 
 - **Purchases are not cost of goods sold.** Purchases are what was bought this month; cost of goods sold is what the sold goods cost. Only the latter goes into profit. When the table does not say which it is, ask.
 - **Amounts are without VAT.** Take the supply amount, not the total with tax. Receivables are the balance still owed.
@@ -26,7 +26,7 @@ When the user shares a table or a message with numbers, read it yourself and cal
 
 ## From the Sales ledger, Payroll and Inventory plugins
 
-When the user keeps sales, payroll or stock in those plugins: `business_overview_from_plugins`, then `take_from_plugins` of `business_overview_edit` with the values the user wants.
+When the user keeps sales, payroll or stock in those plugins: `business_overview_from_plugins`, then `take_from_plugins` of `business_overview_edit_from_plugins` with the values the user wants.
 
 - When `yours` is not null, the user wrote that number here: tell both and ask which to use. `stays` names the lines that remain next to the value, such as benefits next to the pay. Never add the two up on your own.
 - Say what is counted, from `counted`. Pay is gross pay only: the employer's share of insurance is another line when the user has it.
@@ -35,10 +35,10 @@ When the user keeps sales, payroll or stock in those plugins: `business_overview
 
 ## Changing
 
-- `edit_line` corrects one line, `set_items` sets safety stock and marks what is not stock, `delete` removes lines or a month's data. Find the line first. When a name fits several, ask which one.
-- `add_todos` and `update_todos` add, change and finish to-dos.
-- `replace_*`, `take_from_plugins`, `edit_line`, `delete`, `delete_todos`, `change_settings` and `clear_sample` show the user a card. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there and do not try another way.
+- `edit_line` corrects one line and `delete` removes lines, in the tool of the amounts, the receivables or the stock. `set_items` of the stock sets safety stock and marks what is not stock. `delete_month` of the amounts removes a month's data. Find the line first. When a name fits several, ask which one.
+- `add_todos` and `update_todos` of `business_overview_edit_todos` add, change and finish to-dos.
+- `replace_*`, `take_from_plugins`, `edit_line`, `delete`, `delete_month`, `delete_todos`, `change_settings` and `clear_sample` show the user a card. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there and do not try another way.
 
 ## Sample data
 
-`load_sample` works only when there is no data. While the sample is in, the numbers are of a made-up company: say so in the answer. `clear_sample` removes it.
+`load_sample` of `business_overview_sample` works only when there is no data. While the sample is in, the numbers are of a made-up company: say so in the answer. `clear_sample` removes it.

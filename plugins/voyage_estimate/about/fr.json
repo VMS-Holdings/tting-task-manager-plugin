@@ -1,0 +1,70 @@
+{
+  "short": {
+    "title": "Ce fret est-il rentable ? Réponse immédiate"
+  },
+  "screens": {
+    "estimate": {
+      "title": "Estimation",
+      "body": "Saisissez navire, cargaison, route et coûts : le bénéfice et le TCE changent aussitôt. Les distances sont approximatives, vérifiez-les."
+    },
+    "result": {
+      "title": "Prévu / réalisé",
+      "body": "Saisissez le réalisé pendant le voyage et voyez de combien, et pourquoi, il s’écarte de l’estimation initiale."
+    },
+    "compare": {
+      "title": "Comparer",
+      "body": "Placez plusieurs options côte à côte : laquelle rapporte le plus, et à quel hire elles s’équivalent."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez le message reçu dans « Lire la demande »",
+      "body": "L’IA repère cargaison, ports, quantité et fret. Comparez avec l’original puis créez l’option. Vous pouvez aussi saisir sans IA."
+    },
+    "speed": {
+      "title": "Dans « Analyse », ouvrez « Vitesse » pour comparer rapide ou lent",
+      "body": "Jours, soutes et bénéfice s’affichent côte à côte pour chaque vitesse."
+    },
+    "voyage": {
+      "title": "Dans « Voyages », consultez « Prévu / réalisé »",
+      "body": "Passez l’estimation en voyage, saisissez arrivées, départs et ROB : les écarts s’accumulent poste par poste."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Textes et documents reçus",
+        "body": "Demandes de fret, fiches navire, documents de frais, avis d’arrivée et de départ. Photos et PDF sont lus par Claude, installé et connecté sur cet ordinateur."
+      },
+      "typed": {
+        "title": "Valeurs saisies à la main",
+        "body": "Les distances laissées vides sont estimées. Ne pas utiliser pour naviguer."
+      },
+      "rate": {
+        "title": "Taux du jour",
+        "body": "Internet n’est utilisé qu’au clic sur « Taux du jour »."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Extraire les valeurs du texte"
+      },
+      "sum": {
+        "title": "Calculer distances, jours, coûts et résultat"
+      },
+      "why": {
+        "title": "Expliquer les écarts"
+      }
+    },
+    "to": {
+      "profit": {
+        "title": "Résultat des estimations et voyages",
+        "body": "Tous les calculs fonctionnent sans IA. Les données restent sur cet ordinateur."
+      },
+      "paper": {
+        "title": "Document d’estimation",
+        "body": "PDF et Excel"
+      }
+    }
+  }
+}

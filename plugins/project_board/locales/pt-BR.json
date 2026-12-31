@@ -403,6 +403,7 @@
     "delete_tasks": "Excluir tarefas de vez",
     "which": "Tarefas a excluir",
     "delete_project": "Excluir projeto",
+    "discard_draft": "Descartar rascunho do plano",
     "project": "Projeto",
     "with": "Também excluídas",
     "rest": "Alterar os dias de folga",
@@ -410,6 +411,12 @@
     "clear_sample": "Excluir exemplo",
     "touched": "Adicionadas ou editadas por você",
     "more": "mais {n}"
+  },
+  "widget": {
+    "title": "Progresso dos projetos",
+    "first": "Ainda não há projetos. Escreva um objetivo e a IA monta o plano",
+    "none": "Ainda não há projetos",
+    "no_tasks": "Sem tarefas ainda"
   },
   "error": {
     "name_needed": "Escreva um nome.",

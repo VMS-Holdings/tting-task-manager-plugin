@@ -53,6 +53,7 @@
     "back": "Lista",
     "optional": "opcional",
     "more": "{n, plural, one {Ver # más} many {Ver # más} other {Ver # más}}",
+    "gone": "Se ha eliminado lo que tenías abierto",
     "saved": "Guardado",
     "deleted": "Eliminado",
     "saved_file": "Guardado como {name}",
@@ -761,5 +762,9 @@
     "file_empty": "No hay líneas que leer.",
     "file_gone": "Vuelve a elegir el archivo.",
     "undo": "No se ha deshecho porque algo ha cambiado mientras tanto."
+  },
+  "widget": {
+    "title": "Derechos de emisión",
+    "first": "Añade tus buques para ver aquí cuántos derechos de la UE necesitan"
   }
 }

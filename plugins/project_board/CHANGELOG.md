@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- A widget for the desktop of tting-os: how far each project is, how many tasks are late and the day it will end. In its smallest size it shows one project. It opens the board.
+- The assistant has one tool for each kind of record: projects, tasks, schedule fixes, the draft plan, rest days and the sample. It still asks you before it deletes something, applies a new schedule or changes the rest days.
+- The assistant can read and correct the draft plan before you start it, and read the changes that AI suggested on the status tab.
+- When the assistant deletes a stage that you have a window open for, the window closes instead of staying behind.
+- The bars of the timeline are easier to press.
+- What you saved with an earlier version stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

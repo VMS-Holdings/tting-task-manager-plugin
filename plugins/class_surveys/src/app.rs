@@ -6,7 +6,7 @@ use crate::store::{self, Cert, Change, File, get};
 use crate::text::Texts;
 use crate::view::{Book, Prefs, REASONS};
 use crate::work::{self, FILES_MAX, Reach};
-use crate::{db, export, files, notices, plan, reader, sample, tools, writer};
+use crate::{contract, db, export, files, notices, plan, reader, sample, tools, writer};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-const TO: [&str; 5] = ["charterer", "port", "flag", "insurer", "other"];
+pub const TO: [&str; 5] = ["charterer", "port", "flag", "insurer", "other"];
 
 #[derive(Default, Clone)]
 pub struct Env {
@@ -96,7 +96,7 @@ fn id_of(args: &Value) -> i64 {
     args["id"].as_i64().unwrap_or(0)
 }
 
-fn numbers(v: &Value) -> Vec<i64> {
+pub fn numbers(v: &Value) -> Vec<i64> {
     v.as_array()
         .into_iter()
         .flatten()
@@ -278,9 +278,16 @@ impl App {
                 .collect::<Vec<_>>())
         })?;
         files::sweep(self, &kept);
-        Ok(
-            json!({ "methods": METHODS.as_slice(), "tick": true, "page": false, "events": false, "tools": tools::list(false) }),
-        )
+        let mut out = contract::all();
+        for (k, v) in [
+            ("methods", json!(METHODS.as_slice())),
+            ("tick", json!(true)),
+            ("page", json!(false)),
+            ("events", json!(false)),
+        ] {
+            out[k] = v;
+        }
+        Ok(out)
     }
 
     // ---------- files ----------
@@ -348,6 +355,16 @@ impl App {
         let kept = json!({ "certs": picked, "recipient": recipient, "title": title });
         db::put_setting(&self.db()?, &format!("bundle:{to}"), &kept)?;
         Ok(out)
+    }
+
+    /// What last went to a place, without certificates that are gone.
+    pub fn packed(c: &Connection, b: &Book, to: &str) -> Rpc {
+        let kept = db::setting(c, &format!("bundle:{to}"))?;
+        let mut certs = numbers(&kept["certs"]);
+        certs.retain(|id| b.certs.contains_key(id));
+        Ok(
+            json!({ "certs": certs, "recipient": s(&kept, "recipient"), "title": s(&kept, "title") }),
+        )
     }
 
     pub fn csv(&self, args: &Value) -> Rpc {
@@ -446,7 +463,9 @@ impl App {
                 notices::check(self)?;
                 self.look(|c, b| Ok(b.shell(notices::unread(c, b)?)))
             }
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": dates::write(self.today()) })),
+            "rev" => {
+                Ok(json!({ "rev": db::rev(&self.db()?)?, "today": dates::write(self.today()) }))
+            }
             "home" => self.read(|b| Ok(b.home(b.picked))),
             "schedule" => self.read(|b| Ok(b.schedule(b.picked))),
             "vessels" => self.read(|b| {
@@ -466,22 +485,31 @@ impl App {
                 let list = b.bookings_in(&b.scope(b.picked));
                 Ok(json!({ "rows": list.iter().map(|k| b.booking_json(k)).collect::<Vec<_>>() }))
             }),
-            "booking" => self.read(|b| b.bookings.get(&id).map(|k| b.booking_full(k)).ok_or_else(|| user("error.gone"))),
+            "booking" => self.read(|b| {
+                b.bookings
+                    .get(&id)
+                    .map(|k| b.booking_full(k))
+                    .ok_or_else(|| user("error.gone"))
+            }),
             "plan" => self.read(|b| plan::json(b, owner(&args["vessel"])?)),
             "plan.advise" => {
                 let got = self.read(|b| plan::json(b, owner(&args["vessel"])?))?;
-                Ok(writer::advise(self, &got, got["vessel"]["note"].as_str().unwrap_or_default()))
+                Ok(writer::advise(
+                    self,
+                    &got,
+                    got["vessel"]["note"].as_str().unwrap_or_default(),
+                ))
             }
             "notices" => self.look(|c, b| Ok(json!({ "rows": notices::list(c, b)? }))),
             "settings" => self.read(|b| Ok(b.prefs.json())),
             "delete.look" => self.read(|b| Ok(Reach::of(b, &s(args, "what"), &[id])?.json(b))),
             "files.view" => Ok(json!({ "data": files::view(self, &self.file(id)?.path)? })),
             "bundle.recall" => self.look(|c, b| {
-                let to = TO.into_iter().find(|t| args["to"] == *t).unwrap_or("other");
-                let kept = db::setting(c, &format!("bundle:{to}"))?;
-                let mut certs = numbers(&kept["certs"]);
-                certs.retain(|id| b.certs.contains_key(id));
-                Ok(json!({ "certs": certs, "recipient": s(&kept, "recipient"), "title": s(&kept, "title") }))
+                Self::packed(
+                    c,
+                    b,
+                    TO.into_iter().find(|t| args["to"] == *t).unwrap_or("other"),
+                )
             }),
             "read.start" => reader::start(self, args),
             "read.look" => reader::look(self, args),
@@ -491,8 +519,14 @@ impl App {
                 if list.is_empty() {
                     return Err(user("error.nothing"));
                 }
-                let kept = if args["attach"] == true { self.keep_files(&args["files"])? } else { json!([]) };
-                self.write(|x| work::read_save(x, &reader::check(x.c, x.texts, x.lang, list)?, &kept))
+                let kept = if args["attach"] == true {
+                    self.keep_files(&args["files"])?
+                } else {
+                    json!([])
+                };
+                self.write(|x| {
+                    work::read_save(x, &reader::check(x.c, x.texts, x.lang, list)?, &kept)
+                })
             }
             "vessel.save" => self.write(|x| work::vessel(x, args)),
             "fleet.save" => self.write(|x| work::fleet(x, args)),
@@ -522,7 +556,11 @@ impl App {
             "undo" => self.edit(|x| store::undo(x.c, id).map(|()| json!({ "ok": true }))),
             "letter.write" => {
                 let facts = self.read(|b| b.facts(&args["draft"]))?;
-                Ok(writer::letter(self, &facts, args["lang"].as_str().unwrap_or("en")))
+                Ok(writer::letter(
+                    self,
+                    &facts,
+                    args["lang"].as_str().unwrap_or("en"),
+                ))
             }
             "prep.write" => {
                 let facts = self.read(|b| b.facts(&args["draft"]))?;

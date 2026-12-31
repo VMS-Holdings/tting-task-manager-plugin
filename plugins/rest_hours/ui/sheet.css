@@ -16,11 +16,13 @@
 .cal-grid.picking { touch-action: none; user-select: none; -webkit-user-select: none; }
 .cal-grid.six .day { height: 29.4px; }
 .wd { color: var(--ink2); font-size: 12px; text-align: center; }
-.day { position: relative; height: 36px; padding: 0; border: 2px solid transparent; border-radius: 4px; background: var(--rest-day); font-size: 13px; font-weight: 650; overflow: hidden; }
-.day.work { background: var(--work-soft); color: var(--work-ink); } .day.other { opacity: .5; }
+.day { position: relative; height: 36px; padding: 0; border: 2px solid transparent; border-radius: 4px; --ground: var(--rest-day); background: var(--ground); font-size: 13px; font-weight: 650; overflow: hidden; }
+.day.work { --ground: var(--work-soft); color: var(--work-ink); }
 .day.edited { border-color: var(--work-ink); }
-.day.bad-day { background: var(--bad-soft); color: var(--bad-ink); } .day.bad-day::before { content: ""; position: absolute; top: -2px; right: -2px; border: 6px solid var(--bad); border-left-color: transparent; border-bottom-color: transparent; }
+.day.bad-day { --ground: var(--bad-soft); color: var(--bad-ink); } .day.bad-day::before { content: ""; position: absolute; top: -2px; right: -2px; border: 6px solid var(--bad); border-left-color: transparent; border-bottom-color: transparent; }
 .day.missing::after { content: ""; position: absolute; top: 3px; left: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+/* Days of the months beside this one: the ground is paler, and the number can still be read. */
+.day.other { background: color-mix(in srgb, var(--ground) 40%, transparent); font-weight: 500; } .day.other::before, .day.other::after { opacity: .5; }
 .day.off { background: repeating-linear-gradient(135deg, var(--tick-soft) 0 3px, transparent 3px 7px); color: var(--ink2); cursor: default; }
 .day:hover:not(:disabled, .on) { box-shadow: inset 0 0 0 1px var(--work); }
 .day.on { background: var(--key); color: var(--on-key); } .day.today span { border-bottom: 2px solid currentColor; }

@@ -30,7 +30,7 @@ fn sql(v: &Value) -> Sql {
 
 fn row(c: &Connection, tbl: &str, id: i64) -> rusqlite::Result<Option<Cols>> {
     let mut st = c.prepare_cached(&format!("SELECT * FROM {tbl} WHERE id = ?1"))?;
-    let names: Vec<String> = st.column_names().into_iter().map(String::from).collect();
+    let names: Vec<String> = st.column_names().map(String::from).collect();
     st.query_row([id], |r| {
         let read = |(i, name): (usize, &String)| {
             let v = match r.get_ref(i)? {

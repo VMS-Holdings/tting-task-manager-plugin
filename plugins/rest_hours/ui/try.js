@@ -18,7 +18,15 @@ async function openTry(crewIds) {
   /** `crew`: who the text names: { who, any, ids, id: the one chosen, 'any' of a rank, 'none', or '' while it is open }. `wrong`: what a time field holds that is no time. */
   const job = { open: false, date: BOOT.today, from: null, to: null, n: 1, dept: '', task: '', busy: null, by: null, need: null, found: null, out: null, crew: [], wrong: {} }
   const text = h('input', { id: 'job-text', placeholder: t('try.job_hint'), 'aria-label': t('try.job'), maxlength: 300, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) readJob() } })
-  const layer = openModal({ id: 'try', wide: true, title: () => t('try.title'), body: spin(), again: () => { text.placeholder = t('try.job_hint'); text.setAttribute('aria-label', t('try.job')); draw() }, leave: async () => !drafts.length || confirmAsk(t('try.close_title'), t('try.close_body'), t('try.close_yes'), true) })
+  const layer = openModal({ id: 'try', wide: true, title: () => t('try.title'), body: spin(), again: () => { text.placeholder = t('try.job_hint'); text.setAttribute('aria-label', t('try.job')); draw() }, leave: async () => !drafts.length || confirmAsk(t('try.close_title'), t('try.close_body'), t('try.close_yes'), true),
+    gone: () => !ids.some(crewOf),
+    live: () => {
+      const left = ids.filter(crewOf)
+      if (left.length === ids.length) return
+      ids = left
+      drafts = drafts.filter((x) => crewOf(x.crew_id))
+      return read()
+    } })
 
   // ---------- drafts ----------
   const rowOf = (id) => d?.rows.find((r) => r.crew_id === id)
@@ -245,7 +253,7 @@ async function openTry(crewIds) {
 
   // ---------- into the timesheet ----------
   let moving = false
-  async function move() {
+  const move = () => doing(async () => {
     if (moving) return
     moving = true
     draw()
@@ -266,6 +274,6 @@ async function openTry(crewIds) {
       await read()
       say(t('try.moved_changed'), { error: true, ms: 9000 })
     }
-  }
+  })
   await read()
 }

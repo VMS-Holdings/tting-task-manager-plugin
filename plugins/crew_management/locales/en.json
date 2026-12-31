@@ -10,6 +10,7 @@
     "months": "Usual time aboard (months)",
     "months_desc": "Used to estimate the sign-off date of anyone without a due-off date or a contract. Enter 1 to 11."
   },
+  "widget": { "now": "Crew to look after", "next": "Upcoming crew changes", "expiring": "Certificates expiring", "vacant": "Vacant positions", "rotate": "Changes in 30 days", "no_change": "No change planned", "empty": "Add your vessels and crew to see what needs care here." },
   "tab": { "today": "Today", "rotation": "Crew change", "certs": "Certificates", "people": "Crew" },
   "common": {
     "close": "Close", "cancel": "Cancel", "save": "Save", "edit": "Edit", "delete": "Delete", "undo": "Undo", "undone": "Undone", "saved": "Saved", "deleted": "Deleted",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "Certificates expired or expiring within a month: {certs}. Crew changing today: {people}." },
   "card": {
+    "put_aboard": "Add crew already aboard", "take_back": "Undo crew change", "remove_photo": "Delete photo", "remove_copy": "Delete copy", "of": "Certificate", "check": "Check",
     "carry": "Carry out change", "turn_on": "Sign on", "turn_off": "Sign off", "vessel": "Vessel", "date": "Date", "off": "Signing off", "on": "Signing on", "nobody": "None",
     "remove_person": "Delete crew member", "remove_cert": "Delete certificate", "remove_vessel": "Delete vessel", "remove_type": "Delete certificate type", "remove_plan": "Clear plan", "clear_sample": "Remove sample data", "which": "To delete", "with": "Also deleted", "with_text": "Certificates: {certs}, copies: {copies}", "count": "Crew: {people}, vessels: {vessels}", "more": "{n} more"
   },

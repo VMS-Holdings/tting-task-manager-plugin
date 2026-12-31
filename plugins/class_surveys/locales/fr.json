@@ -707,6 +707,7 @@
     "delete_bookings": "Supprimer des demandes",
     "delete_ports": "Supprimer des escales",
     "delete_fleets": "Supprimer des flottes",
+    "delete_files": "Supprimer des fichiers",
     "clear_sample": "Supprimer l’exemple",
     "replace_letter": "Remplacer le message modifié par un nouveau",
     "which": "À supprimer",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, one {# escale} other {# escales}}",
     "n_files": "{n, plural, one {# fichier} other {# fichiers}}",
     "gone": "Supprimé en même temps : {list}."
+  },
+  "widget": {
+    "title": "Visites à prévoir",
+    "overdue": "Visites en retard",
+    "soon": "Visites bientôt dues",
+    "due": "Visites à faire",
+    "first": "Ajoutez un navire pour voir ses visites ici."
   }
 }

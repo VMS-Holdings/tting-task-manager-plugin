@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Carbon emissions reporting has an icon in the Dock, a window of its own and a widget for the desktop. The widget shows the EU allowances of the year so far, the year-end forecast and how much is to be fixed. In its smallest size it shows the allowances.
+- When the app's AI deletes what you have open, its pane closes and says so. If you had typed something, it stays, and you can save it as new.
+- When the data cannot be read again, what you were looking at stays on the screen, and it is tried again by itself.
+- The app's AI can now also change a fuel of your own and the slip of LPG.
+- The app's AI now has separate tools for ships, reports, fuels, excluded periods, counterparties, statements, files and the sample. It says so when something it sends does not fit instead of leaving it out, and a value it leaves blank no longer empties yours. An assistant outside the app that used `voyage_emissions_add` or `voyage_emissions_edit` finds the same actions in the new tools. Those that add are now called `add_ship`, `add_reports`, `add_offhire`, `add_party` and `add_fuel`.
+- A fuel of your own can no longer get the name of a built-in one, such as MGO.
+- Everything you saved stays as it is.
+
 ## 0.1.3
 
 - When you change the language of the app, the filters above the voyages change with it right away.

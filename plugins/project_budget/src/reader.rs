@@ -672,7 +672,7 @@ fn by_lines(cx: &Cx, src: &Source, kind: &str, lines: &[&str]) -> Vec<Row> {
         let (rest, day) = no_days(cx, line, src.order);
         let found = amounts::all(&rest);
         // Money first, else a bare number too long for a count.
-        let Some(money) = found.iter().find(|f| f.sure).or_else(|| found.iter().filter(|f| f.value.abs() >= 100_00).max_by_key(|f| f.value.abs())) else { continue };
+        let Some(money) = found.iter().find(|f| f.sure).or_else(|| found.iter().filter(|f| f.value.abs() >= 10_000).max_by_key(|f| f.value.abs())) else { continue };
         if line.split_whitespace().next().is_some_and(table::is_sum) {
             continue;
         }
@@ -853,7 +853,7 @@ fn pick(cx: &Cx, got: &mut Read) {
     }
     let schema = object(json!({ "picks": { "type": "array", "items": object(json!({ "n": { "type": "integer" }, "project": { "type": "integer" }, "account": { "type": "integer" }, "fund": { "type": "integer" } })) } }));
     let names = cx.names(false);
-    let parts: Vec<(usize, &[(String, String, String)])> = items.chunks(PICKS).enumerate().map(|(i, p)| (i * PICKS, p)).collect();
+    let parts: Vec<(usize, &[_])> = items.chunks(PICKS).enumerate().map(|(i, p)| (i * PICKS, p)).collect();
     let answers = together(&parts, |(from, part)| {
         let mut input = names.clone();
         input["items"] = part.iter().enumerate().map(|(i, (v, w, x))| json!({ "n": from + i + 1, "vendor": v, "what": w, "written": x })).collect();
@@ -882,9 +882,12 @@ fn pick(cx: &Cx, got: &mut Read) {
     }
 }
 
+/// Day, amount, refund, vendor and content: what makes two rows the same payment.
+type Same = (String, i64, bool, String, String);
+
 /// The rows as the screen gets them: what to look at, and which are chosen from the start.
 fn finish(cx: &Cx, c: &Connection, got: &Read) -> Out<Vec<Value>> {
-    let known = |table: &str, refund: &str| -> Out<HashSet<(String, i64, bool, String, String)>> {
+    let known = |table: &str, refund: &str| -> Out<HashSet<Same>> {
         let rows = db::all(c, &format!("SELECT day, amount, {refund}, vendor, what FROM {table}"), [], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, bool>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?))
         })?;

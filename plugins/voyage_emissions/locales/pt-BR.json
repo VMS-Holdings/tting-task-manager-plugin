@@ -53,6 +53,7 @@
     "back": "Lista",
     "optional": "opcional",
     "more": "{n, plural, one {Mostrar mais #} many {Mostrar mais #} other {Mostrar mais #}}",
+    "gone": "O que estava aberto foi excluído",
     "saved": "Salvo",
     "deleted": "Excluído",
     "saved_file": "Salvo como {name}",
@@ -761,5 +762,9 @@
     "file_empty": "Não há linhas para ler.",
     "file_gone": "Escolha o arquivo de novo.",
     "undo": "Houve mudanças depois disso, por isso a ação não foi desfeita."
+  },
+  "widget": {
+    "title": "Licenças de carbono",
+    "first": "Cadastre os navios para ver aqui quantas licenças da UE eles precisam"
   }
 }

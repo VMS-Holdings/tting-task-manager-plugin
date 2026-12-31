@@ -478,6 +478,24 @@ pub fn contract() -> Value {
     json!({ "tools": list(false), "asks": asks, "left_out": left_out, "data": data })
 }
 
+/// Some assistants send every argument there is, with null for those they do not mean. It stays only where the schema gives it a meaning.
+fn meant(schema: &Value, v: &Value) -> Value {
+    match v {
+        Value::Object(o) => {
+            let of = |k: &str| &schema["properties"][k];
+            let kept = o.iter().filter(|(k, v)| !v.is_null() || items(&of(k)["type"]).any(|t| t == "null"));
+            kept.map(|(k, v)| (k.clone(), meant(of(k), v))).collect::<Map<_, _>>().into()
+        }
+        Value::Array(a) => a.iter().map(|v| meant(&schema["items"], v)).collect(),
+        other => other.clone(),
+    }
+}
+
+fn meant_for(name: &str, args: &Value) -> Value {
+    let tool = list(false).into_iter().find(|t| t["name"] == name).unwrap_or_default();
+    meant(&tool["inputSchema"], args)
+}
+
 /// An argument the schema does not know. Left alone, the assistant would take it for done.
 fn unknown<'a>(schema: &'a Value, v: &Value, within: Option<&'a str>) -> Option<(String, &'a Value, Option<&'a str>)> {
     match v {
@@ -1291,12 +1309,12 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    run(app, name, args, stamp, outside).map_err(english)
+    run(app, name, &meant_for(name, args), stamp, outside).map_err(english)
 }
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    let tool = editing(name)?;
+    let (tool, args) = (editing(name)?, &meant_for(name, args));
     let read = |c: &Connection, ctx: &Ctx| {
         let ctx = Ctx { lang: lang.into(), ..ctx.clone() };
         let plan = plan(app, c, &ctx, tool, tool.act(args)?, args)?;

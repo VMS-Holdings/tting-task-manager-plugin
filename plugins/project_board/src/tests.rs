@@ -1424,3 +1424,17 @@ fn reads_the_variables_of_either_app() {
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
 }
+
+/// Some assistants send every argument there is, with null for those they do not mean.
+#[test]
+fn a_null_empties_only_what_the_schema_lets_it() {
+    let (app, p) = chain();
+    let edit = |v: Value| tool(&app, "edit_task", json!({ "action": "update", "updates": [v] })).unwrap();
+    edit(json!({ "task": "A", "note": "메모", "blocked": "부품", "person": "하린" }));
+    edit(json!({ "task": "A", "title": "가", "note": null, "blocked": null, "done_on": null, "person": null }));
+    let a = task(&app, "가");
+    assert_eq!((&a["note"], &a["blocked"], &a["person"]), (&json!("메모"), &json!("부품"), &Value::Null));
+    tool(&app, "edit_project", json!({ "action": "update", "project": p, "goal": "목표", "start": null, "due": "2027-02-01" })).unwrap();
+    tool(&app, "edit_project", json!({ "action": "update", "project": p, "goal": null, "due": null })).unwrap();
+    assert_eq!((&project(&app)["goal"], &project(&app)["due"]), (&json!("목표"), &Value::Null));
+}

@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Coloque a ata e o relatório se preenche"
+  },
+  "screens": {
+    "report": {
+      "title": "O relatório anual, item por item",
+      "body": "Prepare o relatório que toda empresa social certificada entrega a cada ano. Presenças em reuniões, reinvestimento e serviços sociais são calculados pelas linhas; toque num número para ver de onde veio."
+    },
+    "materials": {
+      "title": "Do texto para os itens",
+      "body": "Cole ou envie atas, demonstrações financeiras e serviços prestados: a IA separa em linhas. Só o que você escolher é salvo. Registro de residente, telefone e e-mail vão ocultos ao modelo de IA, mas os nomes do texto vão junto."
+    },
+    "check": {
+      "title": "O que está vazio ou falta",
+      "body": "Mostra o que está em branco, a corrigir e a conferir, com a regra e o valor atual. A checagem usa só o que você informou e pode diferir da análise do órgão."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole a ata em “Inserir material” e faça a leitura",
+      "body": "Toque em “Ler com IA” ou “Ler sem IA” para separar a data e os presentes por categoria. De PDF, HWP ou foto, copie o texto e cole."
+    },
+    "save": {
+      "title": "Confira as linhas lidas e salve",
+      "body": "A categoria pode ser mudada ali mesmo. Ao salvar, presenças e reuniões são recontadas."
+    },
+    "check": {
+      "title": "Veja o que falta em “A conferir”",
+      "body": "Cada linha leva direto ao ponto a corrigir. Depois, baixe os documentos; o envio e a assinatura são feitos por você no sistema de envio."
+    }
+  },
+  "flow": {
+    "from": {
+      "material": {
+        "title": "Atas, demonstrações e serviços",
+        "body": "Texto colado, TXT, CSV, XLSX, DOCX, HWPX"
+      },
+      "roster": {
+        "title": "Lista de trabalhadores",
+        "body": "Excel ou CSV. Nomes, datas de nascimento e grupos vulneráveis não vão para a IA"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler o material e separar em itens"
+      },
+      "count": {
+        "title": "Somar pessoas e valores e comparar com as regras"
+      },
+      "write": {
+        "title": "Rascunhar e revisar os textos"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Rascunho e base do relatório",
+        "body": "Relatório e plano de negócios em DOCX; lista e base dos totais em XLSX. Salvos neste computador"
+      },
+      "widgets": {
+        "title": "Widgets",
+        "body": "Veja na área de trabalho os dias até o prazo e o que falta"
+      }
+    }
+  }
+}

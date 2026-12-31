@@ -57,7 +57,7 @@ function askMove(state, value) {
 }
 /** Asks the model which budget line each picked expense belongs to, and saves the ones the person keeps. */
 async function suggestLines(ids) {
-  const job = {}
+  const at = here(), job = {}
   let found = null, by = ''
   const p = openPanel({ onclose: () => job.stop?.(), draw: () => {
     const on = found?.filter((x) => x.on && x.line_id) ?? []
@@ -72,7 +72,7 @@ async function suggestLines(ids) {
   } })
   async function ask() {
     const rows = SP.rows.filter((r) => ids.includes(r.id))
-    const r = await think(job, () => p.el.isConnected && p.redraw(), 'ai.items', { expense_ids: ids })
+    const r = await think(job, () => p.el.isConnected && p.redraw(), 'ai.items', { expense_ids: ids, ...at })
     if (!r) return
     by = r.by
     found = rows.map((row) => { const x = r.items.find((i) => i.expense_id === row.id); return { row, line_id: x?.line_id ?? null, reason: x?.reason ?? '', on: !!x?.line_id && itemName(SP.lines, x.line_id) !== row.items[0] } })
@@ -92,12 +92,20 @@ async function suggestLines(ids) {
     })
     if (ok) { p.close(true); say(t('ui.saved')) }
   }
+  p.onoutside = async () => {
+    const { rows } = await call('expenses', { ids, ...at }).catch(() => ({}))
+    if (!rows || !found || !p.el.isConnected) return
+    if (!rows.length) return goneAway(p)
+    found = found.filter((x) => rows.some((r) => r.id === x.row.id))
+    p.redraw()
+  }
   ask()
 }
 /** Links one shared file to every picked expense. */
 async function attachShared(ids) {
+  const at = here()
   let items = [], label = 'etc'
-  const read = async () => { items = (await call('files', { shared: true })).items }
+  const read = async () => { items = (await call('files', { shared: true, ...at })).items }
   try { await read() } catch (e) { return sayError(e) }
   const attach = async (id, more = {}) => { if (await run(() => call('file.edit', { id, shared: true, link: ids, ...more }))) { p.close(true); say(t('ui.saved')) } }
   const p = openPanel({ draw: () => ({
@@ -105,6 +113,7 @@ async function attachShared(ids) {
     body: [h('section', { class: 'block' }, field(t('panel.file_label'), labelSelect(label, (v) => { label = v })), dropBox(t('panel.file_drop'), null, async (files) => { for (const f of files) await attach(f.id, { label }) }, { cls: 'drop' })),
       h('section', { class: 'block' }, h('h2', {}, t('panel.shared_pick')), items.length ? items.map((f) => h('button', { class: 'choice', type: 'button', onclick: () => attach(f.id) }, svg('paper'), h('span', { class: 'one gap' }, f.name), pill(t(`label.${f.label || 'etc'}`)), h('span', { class: 'hint num' }, t('panel.file_links', { n: f.expenses.length })))) : h('p', { class: 'hint' }, t('panel.shared_none')))],
   }) })
+  p.onoutside = () => read().then(() => p.el.isConnected && p.redraw(), () => {})
 }
 
 // ---------- the table ----------
@@ -183,7 +192,7 @@ let listTurn = 0
 async function readList() {
   const mine = ++listTurn
   try {
-    const d = await call('expenses', spendQuery())
+    const d = await call('expenses', { ...spendQuery(), ...here() })
     if (mine === listTurn && U.page === 'spend' && byId('spend-list')) drawList(d)
   } catch (e) { if (mine === listTurn) sayError(e) }
 }
@@ -200,7 +209,7 @@ PAGES.spend = {
   async draw() {
     if (SP.project !== S.project.id) { clearFilter(); SP.picked.clear(); SP.project = S.project.id }
     if (U.arg) { clearFilter(); Object.assign(SP, structuredClone(U.arg)); SP.picked.clear(); U.arg = null }
-    const [d, b] = await Promise.all([call('expenses', spendQuery()), call('budget')])
+    const [d, b] = await Promise.all([call('expenses', { ...spendQuery(), ...here() }), call('budget', here())])
     listTurn++
     SP.lines = b.lines
     SP.last = d
@@ -216,8 +225,9 @@ PAGES.spend = {
 }
 /** The expenses behind a number, in a side window. `filter`: as in `U.arg`. */
 async function openDrill(title, filter) {
+  const at = here()
   let d, page = 1
-  const read = async () => { d = await call('expenses', { ...structuredClone(NO_FILTER), sort: 'date', desc: true, ...filter, page }) }
+  const read = async () => { d = await call('expenses', { ...structuredClone(NO_FILTER), sort: 'date', desc: true, ...filter, page, ...at }) }
   try { await read() } catch (e) { return sayError(e) }
   const turn = async (n) => { page = n; try { await read(); p.redraw() } catch (e) { sayError(e) } }
   const p = openPanel({ draw: () => ({

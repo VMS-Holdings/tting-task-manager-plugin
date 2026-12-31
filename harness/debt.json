@@ -13,7 +13,6 @@
     "seller_manager": { "no_tools": 1, "no_asks": 1, "uncovered": 52 },
     "shop": { "no_app": 1, "unmarked": 2, "no_asks": 1, "uncovered": 99 },
     "stock_quant_investing": { "no_app": 1, "unseen": 1, "unmarked": 3, "untold": 2, "no_asks": 1, "uncovered": 23 },
-    "study_timer": { "no_app": 1, "no_asks": 1, "uncovered": 29 },
-    "subsidy_settlement": { "no_app": 1, "no_asks": 1, "uncovered": 74, "small": 2 }
+    "study_timer": { "no_app": 1, "no_asks": 1, "uncovered": 29 }
   }
 }

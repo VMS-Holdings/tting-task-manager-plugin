@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Añade las actas y el informe se rellena"
+  },
+  "screens": {
+    "report": {
+      "title": "El informe anual, apartado por apartado",
+      "body": "Prepara el informe anual de una empresa social certificada. Las asistencias, la reinversión y los servicios sociales se calculan a partir de tus filas; pulsa una cifra para ver su origen."
+    },
+    "materials": {
+      "title": "Del texto a los apartados",
+      "body": "Pega o sube actas, estados financieros y resultados de servicios y la IA los divide en filas. Solo se guardan las que elijas. Los números de identidad, teléfonos y correos se ocultan antes de enviar el texto al modelo de IA, pero los nombres escritos van con él."
+    },
+    "check": {
+      "title": "Lo que falta o no llega",
+      "body": "Ve los huecos, lo que hay que corregir y lo que hay que revisar, con el criterio y tu valor actual. Solo mira lo anotado, así que la revisión del organismo puede diferir."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega el acta en «Añadir material» y léela",
+      "body": "Pulsa «Leer con IA» o «Leer sin IA» para separar la fecha y los asistentes por grupo. De PDF, HWP o fotos, copia el texto y pégalo."
+    },
+    "save": {
+      "title": "Revisa las filas leídas y guarda",
+      "body": "Puedes cambiar el grupo ahí mismo. Al guardar se vuelven a contar personas y reuniones."
+    },
+    "check": {
+      "title": "Mira lo que queda en «Pendientes»",
+      "body": "Cada línea te lleva a donde corregir. Al terminar, descarga los documentos y presenta y firma tú en el sistema de presentación."
+    }
+  },
+  "flow": {
+    "from": {
+      "material": {
+        "title": "Actas, cuentas y resultados",
+        "body": "Texto pegado, TXT, CSV, XLSX, DOCX, HWPX"
+      },
+      "roster": {
+        "title": "Registro de empleados",
+        "body": "Excel o CSV. Nombres, fechas de nacimiento y tipos vulnerables no se envían a la IA"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer el material y repartirlo en apartados"
+      },
+      "count": {
+        "title": "Contar personas e importes y compararlos con los criterios"
+      },
+      "write": {
+        "title": "Redactar borradores y revisar textos"
+      }
+    },
+    "to": {
+      "files": {
+        "title": "Borrador y justificación",
+        "body": "Informe anual y plan de actividad en DOCX; registro y justificación en XLSX. Se guardan en este ordenador"
+      },
+      "widgets": {
+        "title": "Widgets",
+        "body": "Mira en el escritorio los días que faltan y lo pendiente"
+      }
+    }
+  }
+}

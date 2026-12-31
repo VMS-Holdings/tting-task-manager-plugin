@@ -1,0 +1,107 @@
+{
+  "id": "social_enterprise_report",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0"
+  },
+  "minAppVersion": "99.0.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "social_enterprise",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/social_enterprise_report",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "sprout",
+    "tile": "green",
+    "dock": true,
+    "window": {
+      "width": 1120,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "due",
+        "title": "$t:widget.due",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "checks",
+        "title": "$t:widget.checks",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "social-enterprise-report",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "share.staff"
+        ]
+      },
+      {
+        "id": "sales_ledger",
+        "range": "^0.1",
+        "methods": [
+          "share.month_sales"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "social_enterprise_report_dates",
+      "about": "Days to keep for the yearly social enterprise report, without the sample, `from` to `to` (YYYY-MM-DD, both needed, both counted). In `result`: `dates`, the earliest first: id (text), kind (report_due, fix_due, articles_due), date and title. Reports that were handed in and changes of the articles that were reported are left out. `more`: there were over 500, so the last ones are left out. No company name and no amounts."
+    }
+  ]
+}

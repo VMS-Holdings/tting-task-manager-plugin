@@ -121,15 +121,16 @@ impl Desk {
         tools::call(self, &format!("subsidy_settlement_{name}"), &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {}", e.1))
     }
 
-    fn act(&self, args: Value) -> Result<Value, String> {
-        tools::call(self, "subsidy_settlement_edit", &args, None, false).map_err(|e| e.1)
+    fn act(&self, tool: &str, args: Value) -> Result<Value, String> {
+        tools::call(self, &format!("subsidy_settlement_{tool}"), &args, None, false).map_err(|e| e.1)
     }
 
     /// The card, then the work with the card's stamp.
-    fn card(&self, args: Value) -> Value {
-        let card = tools::card(self, "subsidy_settlement_edit", &args, "ko").unwrap_or_else(|e| panic!("card {args}: {}", e.1));
+    fn card(&self, tool: &str, args: Value) -> Value {
+        let tool = &format!("subsidy_settlement_{tool}");
+        let card = tools::card(self, tool, &args, "ko").unwrap_or_else(|e| panic!("card {args}: {}", e.1));
         assert!(!card["title"].as_str().unwrap().is_empty() && !card["title"].as_str().unwrap().starts_with("card."), "{card}");
-        tools::call(self, "subsidy_settlement_edit", &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {}", e.1));
+        tools::call(self, tool, &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {}", e.1));
         card
     }
 }
@@ -569,7 +570,16 @@ fn a_save_says_how_many_rules_looked() {
     let active = |v: &Value| n(&v["active"]);
     assert_eq!((active(&a.ok("expense.save", e.clone())), active(&a.ok("state", json!({}))["counts"])), (0, 0));
     a.ok("rule.confirm", json!({ "rules": ["holder", "none"] }));
-    assert_eq!((active(&a.ok("expense.save", e)), active(&a.ok("state", json!({}))["counts"])), (2, 2));
+    assert_eq!((active(&a.ok("expense.save", e.clone())), active(&a.ok("state", json!({}))["counts"])), (2, 2));
+    // A window goes by its own project, also while another one is open.
+    let (first, second) = (a.ok("state", json!({}))["project"]["id"].clone(), a.ok("project.save", json!({ "name": "다른 사업", "year": 2026, "start": "2026-03-01", "end": "2026-12-31", "funds": [] }))["id"].clone());
+    a.ok("project.open", json!({ "id": second }));
+    let of = |v: &Value| (active(v), n(&v["unconfirmed"]));
+    let with = |project: &Value| json!({ "project": project, "expense": e["expense"] });
+    assert_eq!((of(&a.ok("expense.preview", with(&first))), of(&a.ok("expense.save", with(&first)))), ((2, 18), (2, 18)));
+    assert_eq!((of(&a.ok("expense.preview", with(&second))), of(&a.ok("expense.save", with(&second)))), ((0, 20), (0, 20)));
+    let add = |project: &Value| active(&a.ok("adds", json!({ "project": project, "who": "me", "expenses": [e["expense"]] })));
+    assert_eq!((add(&first), add(&second)), (2, 0));
 }
 
 #[test]
@@ -842,30 +852,54 @@ fn nothing_is_locked_while_the_model_thinks() {
 }
 
 // ---------- tools ----------
+const EDITS: [&str; 10] = ["edit_project", "edit_budget", "edit_expense", "edit_file", "edit_finding", "edit_review", "edit_rule", "edit_checklist", "edit_import", "sample"];
+
 #[test]
 fn outside_the_app_nothing_that_needs_a_card() {
     let a = Desk::sample();
-    let names = |outside: bool| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(names(true), ["overview", "expenses", "check", "report", "add", "edit"].map(|n| format!("subsidy_settlement_{n}")));
-    assert_eq!(names(true), names(false));
-    let edit = |outside: bool| tools::list(outside).pop().unwrap();
-    assert_eq!((len(&edit(false)["ask"]), len(&edit(false)["inputSchema"]["properties"]["action"]["enum"])), (12, 24));
-    assert!(edit(true)["ask"].is_null());
-    assert_eq!((len(&edit(true)["inputSchema"]["properties"]["action"]["enum"]), &edit(true)["annotations"]["destructiveHint"]), (12, &json!(false)));
-    for act in edit(false)["ask"].as_array().unwrap() {
-        let args = json!({ "action": act, "ids": [1], "project": 1, "rules": ["over"], "id": 1 });
-        for (stamp, outside) in [(None, true), (Some(json!("x")), true), (None, false), (Some(json!("x")), false)] {
-            assert!(tools::call(&a, "subsidy_settlement_edit", &args, stamp.as_ref(), outside).is_err(), "{act}");
+    let names = |outside: bool| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().trim_start_matches("subsidy_settlement_").to_string()).collect::<Vec<_>>();
+    assert_eq!(names(false), ["overview", "expenses", "files", "check", "reviews", "import", "report"].iter().chain(&EDITS).map(ToString::to_string).collect::<Vec<_>>());
+    // Every action of the checklist is approved on a card.
+    assert_eq!(names(true), names(false).into_iter().filter(|n| n != "edit_checklist").collect::<Vec<_>>());
+    assert!(tools::list(true).iter().all(|t| t["ask"].is_null() && t["covers"].is_null() && t["annotations"]["destructiveHint"] != true));
+    for t in tools::list(false) {
+        for act in t["ask"].as_array().into_iter().flatten() {
+            let whole = json!({ "action": act, "ids": [1], "project": 1, "rules": ["over"], "id": 1 });
+            for args in [json!({ "action": act }), whole] {
+                for (stamp, outside) in [(None, true), (Some(json!("x")), true), (None, false), (Some(json!("x")), false)] {
+                    assert!(tools::call(&a, t["name"].as_str().unwrap(), &args, stamp.as_ref(), outside).is_err(), "{act}");
+                }
+            }
         }
     }
     assert_eq!(a.ok("state", json!({}))["project"]["expenses"], 32);
 }
 
 #[test]
+fn every_method_and_table_is_accounted_for() {
+    let a = Desk::new();
+    let said = tools::contract();
+    let all = said["tools"].as_array().unwrap();
+    let covered: Vec<&str> = all.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    for m in crate::app::METHODS {
+        assert_ne!(covered.contains(m), said["left_out"][m].is_string(), "{m} belongs either to a tool or to `left_out`");
+    }
+    let left = said["left_out"].as_object().unwrap().keys().map(String::as_str);
+    let asks = said["asks"].as_array().unwrap().iter().map(|m| m.as_str().unwrap());
+    assert!(covered.iter().copied().chain(left).chain(asks).all(|m| crate::app::METHODS.contains(&m)));
+    let mut named: Vec<&String> = said["data"].as_object().unwrap().keys().collect();
+    let c = a.db().unwrap();
+    let mut tables: Vec<String> = c.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    tables.sort();
+    named.sort();
+    assert_eq!(named, tables.iter().collect::<Vec<_>>());
+}
+
+#[test]
 fn the_tools_read_what_the_screen_shows() {
     let a = Desk::sample();
     let name = a.ok("state", json!({}))["project"]["name"].clone();
-    for (tool, args) in [("overview", json!({})), ("expenses", json!({ "q": "인쇄" })), ("expenses", json!({ "id": 22 })), ("check", json!({ "group": "dup", "month": "2026-10" })), ("report", json!({ "kind": "findings" }))] {
+    for (tool, args) in [("overview", json!({})), ("expenses", json!({ "q": "인쇄" })), ("expenses", json!({ "id": 22 })), ("check", json!({ "group": "dup", "month": "2026-10" })), ("files", json!({})), ("reviews", json!({})), ("import", json!({})), ("report", json!({ "kind": "findings" }))] {
         let out = a.tool(tool, args);
         assert_eq!(out["result"]["project"]["name"], name, "{tool}");
         assert!(out["summary"].as_str().unwrap().contains(name.as_str().unwrap()));
@@ -894,108 +928,307 @@ fn adding_through_the_tool() {
     funded["purpose"] = json!("재원 직접");
     funded["vendor"] = json!("이바다");
     funded["funds"] = json!({ "own": 900_000 });
-    let out = a.tool("add", json!({ "expenses": [one, wrong, funded] }))["result"].clone();
+    let out = a.tool("edit_expense", json!({ "action": "add", "expenses": [one, wrong, funded] }))["result"].clone();
     assert_eq!((len(&out["added"]), len(&out["skipped"]), &out["skipped"][0]["row"]), (2, 1, &json!(1)), "{out}");
     assert!(out["new_findings"].to_string().contains("none:"), "{out}");
     let e = a.get(n(&out["added"][0]["id"]));
     assert_eq!((&e["state"], &e["lines"][0]["line_id"], &e["evidence"]["subs"]), (&json!("draft"), &json!(trip), &json!(["travel"])));
     assert_eq!(a.get(n(&out["added"][1]["id"]))["lines"][0]["funds"], json!({ "national": 0, "metro": 0, "own": 900_000 }));
     assert_eq!(a.ok("expense", json!({ "id": e["id"] }))["history"][0]["who"], "ai");
-    let again = a.tool("add", json!({ "expenses": [one] }))["result"].clone();
+    let again = a.tool("edit_expense", json!({ "action": "add", "expenses": [one] }))["result"].clone();
     assert_eq!((len(&again["added"]), len(&again["skipped"])), (0, 1));
-    assert!(tools::call(&a, "subsidy_settlement_add", &json!({ "expenses": [] }), None, false).is_err());
+    assert!(a.act("edit_expense", json!({ "action": "add", "expenses": [] })).is_err());
 }
 
 #[test]
 fn editing_through_the_tool() {
     let a = Desk::sample();
     let e = a.get(32);
-    let edit = |rev: &Value, fields: Value| a.act(json!({ "action": "update_expense", "id": 32, "rev": rev, "fields": fields }));
+    let edit = |rev: &Value, fields: Value| a.act("edit_expense", json!({ "action": "update", "id": 32, "rev": rev, "fields": fields }));
     edit(&e["rev"], json!({ "date": "2026-12-20", "supply": 800_000, "vat": 80_000, "amount": 880_000 })).unwrap();
     let now = a.get(32);
     assert_eq!((&now["exec"], &now["evidence"]["date"], &now["vendor"], len(&now["files"])), (&json!(800_000), &json!("2026-12-20"), &e["vendor"], len(&e["files"])));
     assert!(edit(&e["rev"], json!({ "memo": "늦음" })).unwrap_err().contains("changed since"));
     assert!(edit(&Value::Null, json!({ "memo": "x" })).is_err());
-    assert!(edit(&now["rev"], json!({ "date": "2026-02-30" })).unwrap_err().contains("evidence.date"));
+    assert!(edit(&now["rev"], json!({ "date": "2026-02-30" })).unwrap_err().contains("`date` must be a day"));
     let locked = a.get(25);
-    let no = a.act(json!({ "action": "update_expense", "id": 25, "rev": locked["rev"], "fields": { "supply": 1 } })).unwrap_err();
+    let no = a.act("edit_expense", json!({ "action": "update", "id": 25, "rev": locked["rev"], "fields": { "supply": 1 } })).unwrap_err();
     assert!(!no.starts_with("error."), "{no}");
 
-    a.act(json!({ "action": "set_state", "ids": [32], "state": "ready", "force": true })).unwrap();
-    assert!(a.act(json!({ "action": "set_state", "ids": [32], "state": "submitted", "force": true })).is_err());
-    assert!(a.act(json!({ "action": "set_state", "ids": [25], "state": "draft" })).is_err());
+    a.act("edit_expense", json!({ "action": "set_state", "ids": [32], "state": "ready", "force": true })).unwrap();
+    assert!(a.act("edit_expense", json!({ "action": "set_state", "ids": [32], "state": "submitted", "force": true })).is_err());
+    assert!(a.act("edit_expense", json!({ "action": "set_state", "ids": [25], "state": "draft" })).is_err());
     let f = a.finding("gap").unwrap();
-    a.act(json!({ "action": "note_finding", "key": f["key"], "note": "적음" })).unwrap();
+    a.act("edit_finding", json!({ "action": "note", "key": f["key"], "note": "적음" })).unwrap();
     assert_eq!((&a.finding("gap").unwrap()["note"], &a.finding("gap").unwrap()["state"]), (&json!("적음"), &json!("need")));
-    a.act(json!({ "action": "set_rule", "rule": "quotes", "value": { "from": 5, "count": 2 } })).unwrap();
+    a.act("edit_rule", json!({ "action": "set", "rule": "quotes", "value": { "from": 5, "count": 2 } })).unwrap();
     assert_eq!(a.ok("rules", json!({}))["unconfirmed"], 1);
-    a.act(json!({ "action": "add_refund", "expense_id": 31, "supply": 1_000, "vat": 0, "reason": "일부", "date": "2026-09-20" })).unwrap();
+    a.act("edit_expense", json!({ "action": "add_refund", "expense_id": 31, "supply": 1_000, "vat": 0, "reason": "일부", "date": "2026-09-20" })).unwrap();
     assert_eq!(a.get(31)["exec"], 99_000);
-    a.act(json!({ "action": "save_review", "expense_id": 3, "content": "확인", "state": "requested", "date": "2026-12-01" })).unwrap();
+    a.act("edit_review", json!({ "action": "save", "expense_id": 3, "content": "확인", "state": "requested", "date": "2026-12-01" })).unwrap();
     let r = a.ok("reviews", json!({}))["items"].as_array().unwrap().iter().find(|r| r["expense_id"] == 3).unwrap().clone();
-    a.act(json!({ "action": "answer_review", "id": r["id"], "rev": r["rev"], "ours": "noted", "answer": "읽음" })).unwrap();
+    a.act("edit_review", json!({ "action": "answer", "id": r["id"], "rev": r["rev"], "ours": "noted", "answer": "읽음" })).unwrap();
     let r = a.ok("reviews", json!({}))["items"].as_array().unwrap().iter().find(|r| r["expense_id"] == 3).unwrap().clone();
     assert_eq!((&r["ours"], &r["action"]), (&json!("noted"), &json!("읽음")));
     let p = a.ok("state", json!({}))["project"].clone();
-    a.act(json!({ "action": "save_project", "fields": { "id": 1, "rev": p["rev"], "memo": "새 메모" } })).unwrap();
+    a.act("edit_project", json!({ "action": "save", "fields": { "id": 1, "rev": p["rev"], "memo": "새 메모" } })).unwrap();
     let now = a.ok("state", json!({}))["project"].clone();
     assert_eq!((&now["memo"], &now["funds"], &now["end"]), (&json!("새 메모"), &p["funds"], &p["end"]));
     let line = a.ok("budget", json!({}))["lines"][0].clone();
-    a.act(json!({ "action": "save_budget", "lines": [{ "id": line["id"], "rev": line["rev"], "basis": "근거" }] })).unwrap();
+    a.act("edit_budget", json!({ "action": "save_lines", "lines": [{ "id": line["id"], "rev": line["rev"], "basis": "근거" }] })).unwrap();
     let after = a.ok("budget", json!({}))["lines"][0].clone();
     assert_eq!((&after["basis"], &after["item"], &after["base"]), (&json!("근거"), &line["item"], &line["base"]));
-    a.act(json!({ "action": "attach_label", "file_id": 1, "label": "result" })).unwrap();
-    a.act(json!({ "action": "load_sample" })).unwrap();
-    assert!(a.act(json!({ "action": "nope" })).is_err());
-    assert!(a.act(json!({ "action": "note_finding", "key": "x" })).unwrap_err().contains("`note`"));
+    a.act("edit_file", json!({ "action": "update", "file_id": 1, "label": "result" })).unwrap();
+    a.act("sample", json!({ "action": "load" })).unwrap();
+    assert!(a.act("edit_file", json!({ "action": "nope" })).is_err());
+    assert!(a.act("edit_finding", json!({ "action": "note", "key": "x" })).unwrap_err().contains("`note`"));
 }
 
 #[test]
 fn cards_show_what_happens_and_hold_until_it_changes() {
     let a = Desk::sample();
-    let card = |args: &Value| tools::card(&a, "subsidy_settlement_edit", args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1));
+    let card = |args: &Value| tools::card(&a, "subsidy_settlement_edit_expense", args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1));
     // Changed between the card and the yes.
-    let del = json!({ "action": "delete_expenses", "ids": [32] });
+    let del = json!({ "action": "delete", "ids": [32] });
     let shown = card(&del);
     let mut e = a.get(32);
     e["memo"] = json!("그사이");
     a.save(e);
     let rev = a.rev();
-    assert!(tools::call(&a, "subsidy_settlement_edit", &del, Some(&shown["stamp"]), false).unwrap_err().1.contains("not what the user approved"));
+    assert!(tools::call(&a, "subsidy_settlement_edit_expense", &del, Some(&shown["stamp"]), false).unwrap_err().1.contains("not what the user approved"));
     assert_eq!(a.rev(), rev);
     // The language of the card does not matter to it.
-    let en = tools::card(&a, "subsidy_settlement_edit", &del, "en").unwrap_or_else(|e| panic!("{}", e.1));
+    let en = tools::card(&a, "subsidy_settlement_edit_expense", &del, "en").unwrap_or_else(|e| panic!("{}", e.1));
     assert_eq!(en["stamp"], card(&del)["stamp"]);
 
-    a.card(del);
+    a.card("edit_expense", del);
     assert_eq!(a.no("expense", json!({ "id": 32 })), "error.gone");
-    let c = a.card(json!({ "action": "mark_submitted", "ids": [17, 18, 7, 8, 23, 31], "date": "2026-11-01" }));
+    let c = a.card("edit_expense", json!({ "action": "mark_submitted", "ids": [17, 18, 7, 8, 23, 31], "date": "2026-11-01" }));
     assert_eq!(c["rows"][2]["value"].as_str().unwrap().lines().count(), 6, "five, and how many more: {c}");
     assert_eq!((&a.get(17)["state"], &a.get(17)["submitted_on"]), (&json!("submitted"), &json!("2026-11-01")));
-    a.card(json!({ "action": "reopen_submitted", "ids": [17], "reason": "다시" }));
+    a.card("edit_expense", json!({ "action": "reopen_submitted", "ids": [17], "reason": "다시" }));
     assert_eq!(a.get(17)["state"], "draft");
-    a.act(json!({ "action": "set_rule", "rule": "quotes", "value": { "from": 5_000_000, "count": 2 }, "basis": "제10조" })).unwrap();
-    let c = a.card(json!({ "action": "confirm_rule", "rules": ["quotes"] }));
+    a.act("edit_rule", json!({ "action": "set", "rule": "quotes", "value": { "from": 5_000_000, "count": 2 }, "basis": "제10조" })).unwrap();
+    let c = a.card("edit_rule", json!({ "action": "confirm", "rules": ["quotes"] }));
     assert!(c.to_string().contains("5,000,000") && c.to_string().contains("제10조"), "{c}");
     let f = a.finding("holder").unwrap();
-    a.card(json!({ "action": "confirm_finding", "key": f["key"], "note": "가족 계좌" }));
+    a.card("edit_finding", json!({ "action": "confirm", "key": f["key"], "note": "가족 계좌" }));
     assert!(a.finding("holder").is_none());
-    a.card(json!({ "action": "save_checklist", "month": "2026-10", "results": [{ "item": "i3", "result": "fine", "action": "" }] }));
+    a.card("edit_checklist", json!({ "action": "save", "month": "2026-10", "results": [{ "item": "i3", "result": "fine", "action": "" }] }));
     let list = a.ok("checklist", json!({ "month": "2026-10" }));
     assert_eq!(list["rows"].as_array().unwrap().iter().find(|r| r["item"] == "i3").unwrap()["result"], "fine");
-    a.card(json!({ "action": "delete_refund", "id": 1 }));
+    a.card("edit_expense", json!({ "action": "delete_refund", "refund_id": 1 }));
     assert_eq!(a.get(25)["exec"], 500_000);
-    a.card(json!({ "action": "delete_change", "id": 1 }));
+    a.card("edit_budget", json!({ "action": "delete_change", "id": 1 }));
     let f = a.drop_file("남는 것.txt", "x");
-    a.card(json!({ "action": "delete_file", "file_id": f }));
+    a.card("edit_file", json!({ "action": "delete", "file_id": f }));
     let line = a.ok("budget.save", json!({ "lines": [{ "category": "새", "item": "것", "base": {} }] }))["ids"][0].clone();
-    a.card(json!({ "action": "delete_budget_line", "line_id": line }));
-    assert!(tools::card(&a, "subsidy_settlement_edit", &json!({ "action": "delete_budget_line", "line_id": 1 }), "ko").is_err());
-    a.card(json!({ "action": "clear_sample" }));
+    a.card("edit_budget", json!({ "action": "delete_line", "line_id": line }));
+    assert!(tools::card(&a, "subsidy_settlement_edit_budget", &json!({ "action": "delete_line", "line_id": 1 }), "ko").is_err());
+    a.card("sample", json!({ "action": "clear" }));
     a.ok("project.save", json!({ "name": "지울 것", "start": "2026-01-01", "end": "2026-12-31", "taxed": true, "funds": [] }));
     let id = a.ok("state", json!({}))["project"]["id"].clone();
-    a.card(json!({ "action": "delete_project", "project": id }));
+    a.card("edit_project", json!({ "action": "delete", "project": id }));
     assert_eq!(a.ok("state", json!({}))["project"], Value::Null);
+}
+
+#[test]
+fn a_null_argument_counts_as_left_out() {
+    let a = Desk::sample();
+    let nulls = |args: Value, tool: &str| {
+        let mut args = args;
+        for t in tools::list(false).iter().filter(|t| t["name"] == format!("subsidy_settlement_{tool}")) {
+            for k in t["inputSchema"]["properties"].as_object().unwrap().keys() {
+                if args[k].is_null() {
+                    args[k] = Value::Null;
+                }
+            }
+        }
+        args
+    };
+    for tool in ["overview", "expenses", "files", "check", "reviews", "import"] {
+        assert_eq!(a.tool(tool, nulls(json!({}), tool)), a.tool(tool, json!({})), "{tool}");
+    }
+    let kind = json!({ "kind": "back" });
+    assert_eq!(a.tool("report", nulls(kind.clone(), "report")), a.tool("report", kind));
+    let e = a.get(32);
+    let fields = json!({ "memo": "메모", "vendor": null, "date": null, "supply": null, "vat": null, "subs": null, "evidence_id": null, "lines": null, "line_id": null });
+    a.act("edit_expense", nulls(json!({ "action": "update", "id": 32, "rev": e["rev"], "fields": fields }), "edit_expense")).unwrap();
+    let now = a.get(32);
+    assert_eq!((&now["memo"], &now["vendor"], &now["evidence"], &now["lines"]), (&json!("메모"), &e["vendor"], &e["evidence"], &e["lines"]));
+    let card = nulls(json!({ "action": "delete", "ids": [32] }), "edit_expense");
+    a.card("edit_expense", card);
+}
+
+#[test]
+fn what_a_tool_does_not_know_is_refused() {
+    let a = Desk::sample();
+    let rev = a.rev();
+    for (tool, args, word) in [
+        ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "company": "x" } }), "company"),
+        ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "kind": "invoice" } }), "kind"),
+        ("edit_expense", json!({ "action": "update", "id": 32, "rev": 1, "fields": { "number": 30012345 } }), "number"),
+        ("edit_rule", json!({ "action": "set", "rule": "none", "basis": 1 }), "basis"),
+        ("edit_expense", json!({ "action": "delete", "ids": [32], "note": "x" }), "note"),
+        ("edit_expense", json!({ "action": "set_state", "ids": [32], "state": "submitted" }), "draft, ready"),
+        ("edit_finding", json!({ "action": "mark_look", "expense_id": 1, "state": "bad" }), "fine"),
+        ("edit_budget", json!({ "action": "save_lines", "lines": [{ "name": "x" }] }), "name"),
+        ("expenses", json!({ "states": ["open"] }), "draft"),
+        ("expenses", json!({ "finding": "bad" }), "need"),
+        ("expenses", json!({ "fund": "own" }), "fund"),
+        ("expenses", json!({ "from": "10/1" }), "YYYY-MM-DD"),
+        ("expenses", json!({ "q": 30012345 }), "`q`"),
+        ("expenses", json!({ "id": 32, "states": ["draft"] }), "states"),
+        ("expenses", json!({ "evidence": true, "states": ["draft"] }), "states"),
+        ("expenses", json!({ "id": 32, "project": 99 }), "project 1"),
+        ("check", json!({ "group": "bad" }), "dup"),
+        ("report", json!({ "kind": "bad" }), "summary"),
+        ("report", json!({}), "kind"),
+    ] {
+        let said = a.act(tool, args.clone()).unwrap_err();
+        assert!(said.contains(word) && !said.starts_with("error."), "{tool} {args}: {said}");
+    }
+    assert_eq!(a.rev(), rev);
+}
+
+#[test]
+fn a_usual_item_named_in_english_is_the_one_on_the_screen() {
+    let (a, [use_, _]) = Desk::project(true);
+    let en = Desk::speaking("en").ok("std", json!({}));
+    let cat = en["items"].as_array().unwrap().iter().find(|c| c["code"] == "210").unwrap();
+    let line = |i: usize| json!({ "category": cat["name"], "item": cat["items"][i]["name"], "base": {} });
+    let said = a.act("edit_budget", json!({ "action": "save_lines", "lines": [line(0)] })).unwrap_err();
+    assert!(said.contains(&format!("line {use_}")), "{said}");
+    assert_eq!(len(&a.ok("budget", json!({}))["lines"]), 2);
+    // One that is not there yet gets the name of the screen.
+    a.act("edit_budget", json!({ "action": "save_lines", "lines": [line(1)] })).unwrap();
+    let ko = a.ok("std", json!({}))["items"].as_array().unwrap().iter().find(|c| c["code"] == "210").unwrap().clone();
+    let new = a.ok("budget", json!({}))["lines"].as_array().unwrap().iter().find(|l| l["code"] == "210-02").unwrap().clone();
+    assert_eq!((&new["category"], &new["item"]), (&ko["name"], &ko["items"][1]["name"]));
+    // A name of the user's own stays as it was written.
+    a.act("edit_budget", json!({ "action": "save_lines", "lines": [{ "category": "Snacks", "item": "Tea", "base": {} }] })).unwrap();
+    assert!(a.ok("budget", json!({}))["lines"].to_string().contains("Snacks"));
+}
+
+#[test]
+fn a_cut_list_says_how_many_there_are() {
+    let (a, [use_, _]) = Desk::project(true);
+    let rows: Vec<Value> = (0..230).map(|i| json!({ "purpose": format!("용도 {i}"), "vendor": format!("가게 {i}"), "evidence": { "kind": "card", "number": digits("2025-01-02", i), "date": "2025-01-02" }, "lines": [{ "line_id": use_, "supply": 10, "vat": 0, "auto": true }] })).collect();
+    a.ok("adds", json!({ "who": "me", "expenses": rows }));
+    let check = |args: Value| a.tool("check", args);
+    let group = |v: &Value| v["result"]["groups"].as_array().unwrap().iter().find(|g| g["group"] == "period").unwrap().clone();
+    let all = check(json!({ "group": "period" }));
+    let g = group(&all);
+    let total = n(&g["count"]);
+    assert!(total >= 230 && len(&g["findings"]) == 200 && n(&g["left_out"]) == total - 200, "{total}");
+    assert!(all["summary"].as_str().unwrap().contains(&format!("{total} findings to look at in `period`")), "{}", all["summary"]);
+    assert!(check(json!({ "group": "vendor" }))["summary"].as_str().unwrap().contains(": 0 findings"));
+    for f in a.findings().iter().filter(|f| f["group"] == "period") {
+        a.ok("finding.act", json!({ "key": f["key"], "note": "봄", "confirm": true }));
+    }
+    let done = check(json!({}));
+    assert_eq!((len(&done["result"]["acted"]), n(&done["result"]["acted_left_out"])), (200, total - 200));
+    assert!(done["summary"].as_str().unwrap().contains(&format!("{total} looked into")));
+    let found = a.tool("expenses", json!({}))["result"].clone();
+    assert_eq!((&found["count"], len(&found["rows"])), (&json!(230), 100));
+}
+
+#[test]
+fn the_rest_of_the_screen_through_tools() {
+    let a = Desk::sample();
+    // What one `add` put in goes out again.
+    let item = a.ok("budget", json!({}))["lines"][0]["item"].clone();
+    let category = a.ok("budget", json!({}))["lines"][0]["category"].clone();
+    let row = json!({ "purpose": "문구", "date": "2026-10-05", "vendor": "바다문구", "kind": "card", "number": "77", "supply": 1_000, "item": item, "category": category });
+    let out = a.tool("edit_expense", json!({ "action": "add", "expenses": [row] }))["result"].clone();
+    assert_eq!(len(&out["added"]), 1, "{out}");
+    a.act("edit_expense", json!({ "action": "undo_add", "batch": out["batch"] })).unwrap();
+    assert_eq!(a.no("expense", json!({ "id": out["added"][0]["id"] })), "error.gone");
+    assert!(a.act("edit_expense", json!({ "action": "undo_add", "batch": out["batch"] })).is_err());
+    // A refund: read with its expense, then changed.
+    let e = a.tool("expenses", json!({ "id": 25 }))["result"]["expense"].clone();
+    assert_eq!(e["refunds"][0]["id"], 1, "{e}");
+    a.act("edit_expense", json!({ "action": "change_refund", "refund_id": 1, "rev": e["rev"], "received": "2026-12-01" })).unwrap();
+    assert!(a.act("edit_expense", json!({ "action": "change_refund", "refund_id": 1, "rev": e["rev"], "received": "2026-12-02" })).unwrap_err().contains("changed since"));
+    let now = a.ok("refunds", json!({ "expense_id": 25 }))["items"][0].clone();
+    assert_eq!((&now["received"], &now["reason"], &now["supply"]), (&json!("2026-12-01"), &e["refunds"][0]["reason"], &e["refunds"][0]["supply"]));
+    // A finding looked into, and open again.
+    let key = a.finding("holder").unwrap()["key"].clone();
+    a.card("edit_finding", json!({ "action": "confirm", "key": key, "note": "가족 계좌" }));
+    a.act("edit_finding", json!({ "action": "reopen", "key": key })).unwrap();
+    assert!(a.finding("holder").is_some());
+    assert!(a.act("edit_finding", json!({ "action": "reopen", "key": key })).is_err());
+    // What the AI pointed out.
+    a.db().unwrap().execute("INSERT OR REPLACE INTO looks (expense_id, reason, at) VALUES (3, '목적과 달라 보임', 1)", []).unwrap();
+    a.card("edit_finding", json!({ "action": "mark_look", "expense_id": 3, "state": "raised" }));
+    assert!(a.tool("check", json!({}))["result"]["looks"]["items"].as_array().unwrap().iter().any(|k| k["expense"]["id"] == 3 && k["state"] == "raised"));
+    // More evidence with money left than the entry form suggests at once.
+    let of = a.ok("project.save", json!({ "name": "증빙 사업", "start": "2026-01-01", "end": "2026-12-31", "taxed": true, "funds": [] }))["id"].clone();
+    let rows: Vec<Value> = (0..120).map(|i| json!({ "purpose": "나눔", "vendor": "들꽃", "evidence": { "kind": "card", "number": format!("E{i}"), "date": "2026-05-01", "amount": 100 }, "lines": [{ "supply": 10, "vat": 0 }] })).collect();
+    a.ok("adds", json!({ "project": of, "who": "me", "expenses": rows }));
+    let v = a.tool("expenses", json!({ "project": of, "evidence": true }))["result"].clone();
+    assert_eq!((&v["count"], len(&v["evidence"]), &v["left_out"]), (&json!(120), 100, &json!(20)));
+    a.ok("project.delete", json!({ "id": of }));
+    // Files, by name and label only.
+    let f = a.drop_file("흐린 영수증.txt", "속 내용");
+    let files = a.tool("files", json!({ "loose": true }))["result"].clone();
+    assert!(files["files"].as_array().unwrap().iter().any(|x| x["id"] == f) && !files.to_string().contains("속 내용"), "{files}");
+    a.act("edit_file", json!({ "action": "update", "file_id": f, "link": [32] })).unwrap();
+    assert!(!a.tool("files", json!({ "loose": true }))["result"].to_string().contains("흐린 영수증"));
+    // An evidence two expenses are on.
+    let (one, two) = (a.get(31), a.get(32));
+    a.act("edit_expense", json!({ "action": "update", "id": 32, "rev": two["rev"], "fields": { "evidence_id": one["evidence"]["id"] } })).unwrap();
+    assert_eq!(a.get(32)["evidence"]["id"], one["evidence"]["id"]);
+    a.act("edit_expense", json!({ "action": "update", "id": 32, "rev": a.get(32)["rev"], "fields": { "evidence_id": 0 } })).unwrap();
+    assert_ne!(a.get(32)["evidence"]["id"], one["evidence"]["id"]);
+    a.act("edit_rule", json!({ "action": "set", "rule": "holder", "on": false })).unwrap();
+    assert!(a.finding("holder").is_none());
+    a.act("edit_project", json!({ "action": "open", "project": 1 })).unwrap();
+    assert!(a.tool("overview", json!({ "usual_items": true }))["result"]["usual_items"].is_array());
+}
+
+#[test]
+fn a_checklist_result_keeps_what_was_written() {
+    let a = Desk::sample();
+    a.card("edit_checklist", json!({ "action": "save", "month": "2026-10", "results": [{ "item": "i3", "result": "need", "action": "다시 보기" }] }));
+    a.card("edit_checklist", json!({ "action": "save", "month": "2026-10", "results": [{ "item": "i3", "result": "fine" }] }));
+    let list = a.ok("checklist", json!({ "month": "2026-10" }));
+    let row = list["rows"].as_array().unwrap().iter().find(|r| r["item"] == "i3").unwrap();
+    assert_eq!((&row["result"], &row["action"]), (&json!("fine"), &json!("다시 보기")));
+}
+
+#[test]
+fn the_bulk_table_through_tools() {
+    let (a, _) = Desk::project(true);
+    assert!(a.act("edit_import", json!({ "action": "add_row" })).is_err());
+    a.ok("import.read", json!({ "text": "용도\t증빙 종류\t증빙일\t거래처\t세목\t공급가액\n다과\t카드\t2026-05-01\t하늘가게\t일반수용비\t1000\n음료\t카드\t2026-05-02\t\t일반수용비\t2000" }));
+    let v = a.tool("import", json!({}))["result"].clone();
+    assert_eq!((&v["count"], &v["pages"], len(&v["rows"])), (&json!(2), &json!(1), 2), "{v}");
+    let index = |col: &str| v["columns"].as_array().unwrap().iter().find(|c| c["col"] == col).map(|c| c["index"].clone());
+    for (col, i) in [("purpose", 0), ("kind", 1), ("date", 2), ("vendor", 3), ("item", 4), ("supply", 5)] {
+        if index(col).is_none() {
+            a.act("edit_import", json!({ "action": "match_columns", "columns": [{ "index": i, "field": col }] })).unwrap();
+        }
+    }
+    let rev = a.rev();
+    let row = a.tool("import", json!({}))["result"]["rows"][1].clone();
+    a.act("edit_import", json!({ "action": "update_row", "n": row["n"], "values": { "vendor": "바다가게" } })).unwrap();
+    assert!(a.rev() > rev, "the open table has to hear of it");
+    let out = a.act("edit_import", json!({ "action": "add_row" })).unwrap()["result"]["row"].clone();
+    a.act("edit_import", json!({ "action": "remove_row", "n": out["n"] })).unwrap();
+    a.act("edit_import", json!({ "action": "choose_row", "n": row["n"], "on": true })).unwrap();
+    assert_eq!(a.act("edit_import", json!({ "action": "save" })).unwrap()["result"]["n"], 2);
+    a.ok("import.read", json!({ "text": "용도\t거래처\n다과\t하늘가게" }));
+    a.card("edit_import", json!({ "action": "clear" }));
+    assert_eq!(a.ok("import", json!({})), Value::Null);
+}
+
+#[test]
+fn the_widget_reads_the_open_project() {
+    assert_eq!(Desk::new().ok("brief", json!({}))["project"], Value::Null);
+    let a = Desk::sample();
+    let v = a.ok("brief", json!({}))["project"].clone();
+    assert_eq!((&v["left"], &v["budget"], &v["need"]), (&json!(4_000_000), &json!(50_000_000), &json!(16)));
 }
 
 // ---------- the rest ----------

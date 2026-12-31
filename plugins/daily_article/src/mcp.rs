@@ -1,3 +1,4 @@
+use crate::held::Held;
 use crate::store::{Store, db_path};
 use crate::tools;
 use serde_json::{Value, json};
@@ -55,6 +56,7 @@ pub fn run() {
     if let Err(e) = store().import_json_files() {
         eprintln!("storage: {e}");
     }
+    let _held = Held::open(&store().db).inspect_err(|e| eprintln!("storage: {e}"));
     let mut out = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };

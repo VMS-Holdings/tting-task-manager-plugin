@@ -1,84 +1,92 @@
 {
-  "short": { "title": "Vos blogs en courts articles, dans votre langue" },
+  "short": { "title": "Écrivez un sujet, lisez chaque jour" },
   "screens": {
     "list": {
-      "title": "Liste",
-      "body": "Ajoutez vos blogs : les nouveaux articles arrivent en courtes vidéos."
+      "title": "Articles",
+      "body": "Chaque jour, l’IA de l’app choisit et traduit jusqu’à 40 articles selon vos centres d’intérêt. Ceux-ci, les articles et les noms des sujets que vous lisez le plus et des blogs suivis ou retirés sont envoyés au modèle d’IA, et cela compte dans votre usage de l’IA."
     },
     "read": {
-      "title": "Lecture",
-      "body": "Lisez un résumé et une version courte."
+      "title": "Lire",
+      "body": "Lisez dans votre langue des articles écrits dans une autre. Pour les très longs, seul le début est traduit."
     },
-    "video": {
-      "title": "Vidéo",
-      "body": "Une vidéo verticale qui présente l’essentiel de l’article, scène par scène."
+    "shorts": {
+      "title": "Vidéos courtes",
+      "body": "Les 10 premiers existent aussi en vidéo verticale d’une minute."
+    },
+    "monitor": {
+      "title": "Suivi",
+      "body": "Voyez ce que vous lisez, et combien."
     }
   },
   "good": {
-    "read": {
-      "title": "Des textes courts, dans votre langue",
-      "body": "Même les articles écrits dans une autre langue sont résumés dans la vôtre."
+    "mix": {
+      "title": "Pas toujours la même chose",
+      "body": "Les 40 articles visent 10 % de découvertes, 50 % d’habituels et 40 % d’approfondis."
     },
-    "video": {
-      "title": "À regarder aussi en vidéo",
-      "body": "L’essentiel est découpé en scènes, avec une voix. Chaque vidéo dure environ une minute."
+    "short": {
+      "title": "À regarder aussi",
+      "body": "Les points clés deviennent des scènes. Chaque vidéo dure environ une minute. Avec edge-tts, elle a aussi une voix : le script est envoyé à un service vocal en ligne."
     },
-    "auto": {
-      "title": "Chaque jour, automatiquement",
-      "body": "Les nouveaux articles sont recherchés à l’heure choisie. Plus besoin de visiter les blogs un par un."
+    "use": {
+      "title": "Les blogs que vous ne lisez pas sortent",
+      "body": "Parmi les blogs trouvés pour vous, ceux que vous lisez peu sont retirés et de nouveaux les remplacent. Ceux que vous avez ajoutés ou réglés sur « Toujours garder » restent, et un blog retiré peut être rétabli."
     }
   },
   "steps": {
-    "find": {
-      "title": "Trouvez des blogs par centres d’intérêt",
-      "body": "Écrivez vos centres d’intérêt, puis cliquez sur « Trouver ». Les blogs dont le flux s’ouvre s’affichent, et seuls ceux que vous cochez sont ajoutés."
+    "ask": {
+      "title": "Écrivez ce que vous voulez lire",
+      "body": "Indiquez des sujets ou votre métier. Des blogs sont trouvés et la première liste est créée."
     },
-    "add": {
-      "title": "Ou ajoutez un blog que vous connaissez",
-      "body": "Collez l’adresse d’un blog ou d’un article, puis cliquez sur « Ajouter »."
+    "filter": {
+      "title": "Affinez la liste",
+      "body": "Filtrez par non ouverts, approfondis, genre, source ou tag."
     },
-    "list": {
-      "title": "Choisissez parmi les articles",
-      "body": "Les nouveaux articles arrivent chaque matin à 7 h 30. Vous pouvez changer l’heure dans les réglages."
+    "read": {
+      "title": "Lisez-le dans votre langue",
+      "body": "Ouvrez un article pour voir son résumé et sa traduction. L’original est à un clic."
     },
-    "save": {
-      "title": "Gardez ce qui vous plaît",
-      "body": "« Enregistrer » garde le texte dans Vault. « Enregistrer la vidéo » crée un fichier vidéo."
+    "watch": {
+      "title": "Ou regardez-le en une minute",
+      "body": "Pas encore de vidéo ? Ouvrez l’article et cliquez sur « Créer la vidéo »."
     }
   },
   "flow": {
     "from": {
       "interest": {
         "title": "Vos centres d’intérêt",
-        "body": "Choisissez parmi les blogs trouvés"
+        "body": "Sujets, métier, questions du moment"
       },
       "blog": {
         "title": "Adresse d’un blog",
-        "body": "Blog avec flux RSS"
-      },
-      "post": {
-        "title": "Adresse d’un article"
+        "body": "Tout blog avec un flux RSS"
       }
     },
     "work": {
-      "check": {
-        "title": "Cherche les nouveaux articles chaque jour"
+      "find": {
+        "title": "Trouve des blogs et lit leurs nouveaux articles"
       },
-      "rewrite": {
-        "title": "Les réécrit en court, dans votre langue"
+      "choose": {
+        "title": "Choisit jusqu’à 40 articles"
+      },
+      "translate": {
+        "title": "Les traduit dans votre langue"
       },
       "film": {
-        "title": "Crée une vidéo avec scènes et voix"
+        "title": "Transforme jusqu’à 10 des premiers en vidéo"
       }
     },
     "to": {
-      "text": {
-        "title": "Texte court",
-        "body": "Enregistré dans Vault"
+      "list": {
+        "title": "Jusqu’à 40 articles",
+        "body": "Chaque jour, quand l’app est ouverte, les articles ouverts sont remplacés"
       },
-      "video": {
-        "title": "Vidéo verticale d’une minute",
-        "body": "Fichier MP4"
+      "short": {
+        "title": "10 vidéos d’une minute par jour",
+        "body": "Leur nombre se change dans les réglages. Avec ffmpeg installé, elles s’enregistrent en MP4"
+      },
+      "monitor": {
+        "title": "Suivi",
+        "body": "Vos lectures orientent la liste suivante"
       }
     }
   }

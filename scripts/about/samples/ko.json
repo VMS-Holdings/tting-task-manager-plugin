@@ -111,28 +111,17 @@
   "question": "배송이 늦어지면 고객에게 무엇을 해 주나요?"
  },
  "daily_article": {
-  "team": "작은 팀 일지",
-  "kitchen": "주방 실험 노트",
-  "find": {
-   "interests": "AI 에이전트 개발, 최신 논문",
-   "blogs": [
-    {
-     "title": "에이전트 작업 노트",
-     "reason": "도구 호출 설계와 에이전트 평가 글이 이어져 에이전트 개발 관심과 맞음"
-    },
-    {
-     "title": "논문 읽는 화요일",
-     "reason": "매주 새 논문 한 편을 풀어 쓴 글이라 최신 논문 관심과 맞음"
-    },
-    {
-     "title": "작은 모델 실험실",
-     "reason": "작은 모델 미세 조정 실험 글이 많아 개발 관심과 일부 맞음"
-    },
-    {
-     "title": "매일 논문 목록",
-     "reason": "에이전트와 언어 모델 논문 목록이라 최신 논문 관심과 맞음"
-    }
-   ]
+  "interests": "AI 에이전트 개발, 프런트엔드 성능",
+  "about": {
+   "agent-notes.example": "AI 에이전트를 만들고 운영한 경험을 꾸준히 적습니다",
+   "eval-room.example": "에이전트와 프롬프트를 평가하는 방법을 실제 사례로 다룹니다",
+   "small-models.example": "작은 모델을 고르고 학습시켜 써 본 실험을 기록합니다",
+   "paint-layout.example": "렌더링과 상호작용이 느려지는 원인을 찾아 고칩니다",
+   "millisecond.example": "웹 페이지를 빠르게 만든 과정을 수치로 보여 줍니다",
+   "team-of-six.example": "작은 제품 팀이 일하는 방식을 다룹니다",
+   "query-plan.example": "데이터베이스가 느려진 원인을 내부 동작부터 설명합니다",
+   "edge-of-cloud.example": "클라우드 장애와 비용 문제를 되짚습니다",
+   "design-margin.example": "제품 화면과 문구를 디자인하는 과정을 다룹니다"
   }
  },
  "stock_quant_investing": {
@@ -147,9 +136,9 @@
  },
  "hello": {
   "names": [
-   "지우",
-   "하늘",
-   "세계"
+   "민서",
+   "준호",
+   "유진"
   ]
  },
  "shop": {

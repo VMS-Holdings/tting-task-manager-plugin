@@ -148,7 +148,8 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change in one transaction.
@@ -177,6 +178,16 @@ impl App {
             "review": review::state(self, &c, &book)?, "saved": { "year": year, "so_far": so_far },
             "draft": { "text": s_raw(&draft, "text"), "preview": draft["preview"], "finding": self.finding.running() },
         }))
+    }
+
+    /// For other plugins: the payments of one month, without the sample.
+    pub fn month_payments(&self, args: &Value) -> Rpc {
+        let month = s(args, "month");
+        let (first, last) = day::month(&month).ok_or_else(|| user("bad.date"))?;
+        let book = self.book(&self.db()?)?;
+        let row = |p: &subs::Payment| json!({ "id": format!("{}:{}", p.sub.id, day::write(p.date)), "name": p.sub.name, "date": day::write(p.date), "amount": p.sub.amount, "currency": p.sub.currency });
+        let rows: Vec<Value> = book.payments(first, last).iter().filter(|p| !p.sub.sample).map(row).collect();
+        Ok(json!({ "month": month, "rows": rows }))
     }
 
     /// Finds the subscriptions in a text. The preview is kept, so it is there when the person comes back.
@@ -374,14 +385,8 @@ impl App {
             "sample.text" => Ok(json!({ "text": sample::text(&self.money(&self.db()?)?, &self.env().texts, self.today()) })),
             "sample.load" => self.write(|c| sample::load(c, &self.money(c)?, &self.env().texts, self.today()).map(|_| Value::Null)),
             "sample.clear" => self.write(|c| Ok(json!({ "n": sample::clear(c)? }))),
-            "share.month_payments" => {
-                let month = s(args, "month");
-                let (first, last) = day::month(&month).ok_or_else(|| user("bad.date"))?;
-                let book = self.book(&self.db()?)?;
-                let row = |p: &subs::Payment| json!({ "id": format!("{}:{}", p.sub.id, day::write(p.date)), "name": p.sub.name, "date": day::write(p.date), "amount": p.sub.amount, "currency": p.sub.currency });
-                let rows: Vec<Value> = book.payments(first, last).iter().filter(|p| !p.sub.sample).map(row).collect();
-                Ok(json!({ "month": month, "rows": rows }))
-            }
+            "share.month_payments" => self.month_payments(args),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

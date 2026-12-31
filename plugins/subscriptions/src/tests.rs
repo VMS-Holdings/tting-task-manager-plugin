@@ -1024,3 +1024,21 @@ fn other_plugins_get_the_payments_of_one_month_without_the_sample() {
     assert_eq!(month(&tour(), "2027-01")["rows"], json!([]));
     assert_eq!(fails(&app, "share.month_payments", json!({})), "bad.date");
 }
+
+#[test]
+fn gives_the_same_payments_through_the_tool() {
+    let app = eight();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko" } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let january = call(&app, "subscriptions_month_payments", json!({ "month": "2027-01" }));
+    assert_eq!(january["result"], call(&app, "share.month_payments", json!({ "month": "2027-01" })));
+    assert_eq!((january["result"]["rows"].as_array().unwrap().len(), &january["summary"]), (8, &json!("8 payments in 2027-01.")));
+    assert_eq!(call(&tour(), "subscriptions_month_payments", json!({ "month": "2027-01" }))["result"]["rows"], json!([]));
+    for args in [json!({}), json!({ "month": "1월" })] {
+        assert_eq!(fails(&app, "subscriptions_month_payments", args), "`month` must be YYYY-MM");
+    }
+}

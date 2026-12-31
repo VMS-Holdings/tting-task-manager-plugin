@@ -745,6 +745,7 @@
     "finalize_failed": "不成立の会議として確定",
     "reopen": "確定を解除",
     "signs_gone": "削除される署名の記録",
+    "confirms_gone": "削除される確認",
     "mark": "署名済みにする",
     "unmark": "署名済みを取り消す",
     "signer": "署名した人",

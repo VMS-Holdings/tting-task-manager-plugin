@@ -973,20 +973,20 @@ fn a_card_shows_what_a_decision_does() {
 fn tools_do_the_work_of_the_screen() {
     let app = open("en");
     let run = |name: &str, args: Value| app.tool(name, &args, None, false).unwrap_or_else(|e| panic!("{name}: {e:?}"))["result"].take();
-    let m = run("coop_meetings_edit", json!({ "action": "save_meeting", "meeting": { "kind": "regular", "name": "Spring", "date": "2026-03-21", "base_date": "2026-03-01", "chair": "A1" } }))["id"].as_i64().unwrap();
+    let m = run("coop_meetings_edit", json!({ "action": "add", "meeting": { "kind": "regular", "name": "Spring", "date": "2026-03-21", "base_date": "2026-03-01", "chair": "A1" } }))["id"].as_i64().unwrap();
     let rows: Vec<Value> = (1..=3).map(|i| json!({ "no": i.to_string(), "name": format!("A{i}") })).collect();
-    let added = run("coop_meetings_records", json!({ "action": "add", "meeting": m, "what": "member", "rows": rows }));
+    let added = run("coop_meetings_edit_member", json!({ "action": "add", "meeting": m, "rows": rows }));
     assert_eq!(added["n"], 3);
-    run("coop_meetings_records", json!({ "action": "add", "meeting": m, "what": "attend", "rows": [{ "name": "A1" }, { "name": "A2" }] }));
+    run("coop_meetings_edit_attendance", json!({ "action": "add", "meeting": m, "rows": [{ "name": "A1" }, { "name": "A2" }] }));
     run("coop_meetings_agenda", json!({ "action": "add", "meeting": m, "item": { "title": "Budget", "kind": "vote" } }));
     let got = run("coop_meetings_get", json!({ "meeting": m }));
     assert_eq!((&got["tally"]["sure"], &got["items"][0]["title"]), (&json!(2), &json!("Budget")));
     assert_eq!(run("coop_meetings_roster", json!({ "meeting": m, "q": "a3" }))["total"], 1);
     assert_eq!(run("coop_meetings_check", json!({ "meeting": m, "part": "people" }))["totals"]["people"], 2);
     assert_eq!(list(&run("coop_meetings_list", json!({}))["meetings"]).len(), 1);
-    run("coop_meetings_write", json!({ "action": "save", "meeting": m, "key": "clerk", "text": "Noted." }));
+    run("coop_meetings_edit_minutes", json!({ "action": "save", "meeting": m, "key": "clerk", "text": "Noted." }));
     assert!(run("coop_meetings_minutes", json!({ "meeting": m }))["text"].as_str().unwrap().contains("Noted."));
-    run("coop_meetings_edit", json!({ "action": "save_rules", "name": "Co-op", "rules": { "holder_max": 2 } }));
+    run("coop_meetings_edit_rules", json!({ "action": "change", "name": "Co-op", "rules": { "holder_max": 2 } }));
     let rules = run("coop_meetings_rules", json!({}));
     assert_eq!((&rules["name"], &rules["rules"]["holder_max"]), (&json!("Co-op"), &json!(2)));
     let made = app.tool("coop_meetings_export", &json!({ "what": "minutes", "meeting": m }), None, false).unwrap();
@@ -995,17 +995,211 @@ fn tools_do_the_work_of_the_screen() {
     // Refusals are for the assistant, not keys.
     for (name, args) in [
         ("coop_meetings_get", json!({ "meeting": 999 })),
-        ("coop_meetings_records", json!({ "action": "add", "meeting": m, "what": "member", "rows": [{ "name": "" }] })),
-        ("coop_meetings_write", json!({ "action": "finalize", "meeting": m })),
+        ("coop_meetings_edit_member", json!({ "action": "add", "meeting": m, "rows": [{ "name": "" }] })),
+        ("coop_meetings_edit_minutes", json!({ "action": "finalize", "meeting": m })),
         ("coop_meetings_decide", json!({ "action": "decide", "meeting": m, "target": "proxy", "id": 5, "choice": "accept" })),
     ] {
         let said = app.card(name, &args, "en").and(app.tool(name, &args, None, false)).or_else(|_| app.tool(name, &args, None, false)).unwrap_err().1;
         assert!(!said.starts_with("error.") && said.len() > 20, "{name}: {said}");
     }
-    let clear = json!({ "action": "delete_meeting", "id": m });
+    let clear = json!({ "action": "delete", "id": m });
     let card = app.card("coop_meetings_edit", &clear, "en").unwrap();
     app.tool("coop_meetings_edit", &clear, Some(&card["stamp"]), false).unwrap();
     assert_eq!(list(&run("coop_meetings_list", json!({}))["meetings"]).len(), 0);
+}
+
+/// A tool as the assistant calls it: with its card approved when it has one.
+fn use_tool(app: &App, name: &str, args: Value) -> Value {
+    let stamp = app.card(name, &args, "en").ok().map(|c| c["stamp"].clone()).filter(|s| s != "");
+    app.tool(name, &args, stamp.as_ref(), false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].take()
+}
+
+fn refused(app: &App, name: &str, args: Value) -> String {
+    let Err(Fault(_, said)) = app.tool(name, &args, None, false) else { panic!("{name} went through: {args}") };
+    assert!(!said.starts_with("error."), "{said}");
+    said
+}
+
+const LISTS: [(&str, &str, &str); 4] = [("coop_meetings_edit_member", "member", "contact"), ("coop_meetings_edit_proxy", "proxy", "memo"), ("coop_meetings_edit_attendance", "attend", "memo"), ("coop_meetings_edit_account", "account", "section")];
+
+/// The four lists of a meeting as they are now.
+fn lists(app: &App, m: i64) -> Value {
+    let (mut records, accounts) = (call(app, "records.list", json!({ "meeting": m })), call(app, "accounts.list", json!({ "meeting": m })));
+    json!({ "member": call(app, "members.list", json!({ "meeting": m }))["rows"], "proxy": records["proxies"].take(), "attend": records["attends"].take(), "account": accounts["before"] })
+}
+
+#[test]
+fn each_list_has_its_own_tool() {
+    let app = open("en");
+    let m = meeting(&app, "regular");
+    let rows = [json!({ "no": "1", "name": "A1" }), json!({ "principal": "A1", "holder": "A2" }), json!({ "name": "A1" }), json!({ "side": "before", "item": "Rent", "amount": 5 })];
+    for ((tool, what, field), row) in LISTS.iter().zip(&rows) {
+        use_tool(&app, tool, json!({ "action": "add", "meeting": m, "rows": [row, another(row)] }));
+        let made = lists(&app, m)[what].clone();
+        let (of, v) = (&made[0]["id"], &made[0]["v"]);
+        use_tool(&app, tool, json!({ "action": "change", "meeting": m, "id": of, "v": v, "row": { *field: "x" } }));
+        assert_eq!(find(&lists(&app, m)[what], "id", of.clone())[field], "x", "{tool}");
+        assert!(refused(&app, tool, json!({ "action": "change", "meeting": m, "id": of, "v": v, "row": { *field: "y" } })).contains("changed since"), "{tool}");
+        let full = lists(&app, m)[what].clone();
+        let undo = use_tool(&app, tool, json!({ "action": "remove", "meeting": m, "ids": [of] }))["undo"].clone();
+        assert_eq!(list(&lists(&app, m)[what]).len(), list(&full).len() - 1, "{tool}");
+        use_tool(&app, "coop_meetings_undo", json!({ "action": "undo", "undo": undo }));
+        assert_eq!(list(&lists(&app, m)[what]).len(), list(&full).len(), "{tool}");
+    }
+    let of = lists(&app, m)["proxy"][0]["id"].clone();
+    use_tool(&app, "coop_meetings_edit_proxy", json!({ "action": "revoke", "meeting": m, "id": of, "on": "2026-03-20" }));
+    assert_eq!(find(&lists(&app, m)["proxy"], "id", of)["revoked"], true);
+}
+
+/// A second row of the same kind.
+fn another(row: &Value) -> Value {
+    let mut out = row.clone();
+    for (key, value) in [("no", "2"), ("name", "A2"), ("principal", "A3"), ("item", "Fees")] {
+        if !out[key].is_null() {
+            out[key] = json!(value);
+        }
+    }
+    out
+}
+
+#[test]
+fn an_id_of_another_kind_is_refused() {
+    let app = open("en");
+    let m = sample(&app);
+    let before = lists(&app, m);
+    let all: Vec<(&str, i64)> = LISTS.iter().map(|(_, what, _)| (*what, before[what][0]["id"].as_i64().unwrap())).collect();
+    let item = call(&app, "agenda.list", json!({ "meeting": m }))["items"][0]["id"].as_i64().unwrap();
+    for (tool, what, field) in LISTS {
+        let own = all.iter().find(|x| x.0 == what).unwrap().1;
+        for other in all.iter().filter(|x| x.0 != what).map(|x| x.1).chain([item, m, 99_999]) {
+            refused(&app, tool, json!({ "action": "change", "meeting": m, "id": other, "row": { field: "x" } }));
+            refused(&app, tool, json!({ "action": "remove", "meeting": m, "ids": [own, other] }));
+        }
+        refused(&app, tool, json!({ "action": "change", "meeting": m, "id": "x", "row": { field: "x" } }));
+    }
+    let (person, came) = (all[0].1, all[2].1);
+    refused(&app, "coop_meetings_edit_proxy", json!({ "action": "revoke", "meeting": m, "id": came, "on": null }));
+    refused(&app, "coop_meetings_edit_account", json!({ "action": "pair", "meeting": m, "after": person, "before": null }));
+    refused(&app, "coop_meetings_edit_signer", json!({ "action": "pick", "meeting": m, "members": [came] }));
+    assert_eq!(lists(&app, m), before);
+}
+
+#[test]
+fn a_meeting_is_added_or_changed_never_both() {
+    let app = open("en");
+    let m = use_tool(&app, "coop_meetings_edit", json!({ "action": "add", "meeting": { "kind": "regular", "name": "Spring" } }))["id"].clone();
+    let who = use_tool(&app, "coop_meetings_edit_member", json!({ "action": "add", "meeting": m, "rows": [{ "name": "A1" }] }));
+    assert_eq!(who["n"], 1);
+    let person = lists(&app, m.as_i64().unwrap())["member"][0]["id"].clone();
+    use_tool(&app, "coop_meetings_edit", json!({ "action": "change", "id": m, "meeting": { "place": "Hall" } }));
+    for args in [
+        json!({ "action": "add", "id": m, "meeting": { "kind": "regular", "name": "Other" } }),
+        json!({ "action": "add", "meeting": { "id": m, "kind": "regular", "name": "Other" } }),
+        json!({ "action": "change", "meeting": { "kind": "regular", "name": "Other" } }),
+        json!({ "action": "change", "id": 999, "meeting": { "kind": "regular", "name": "Other" } }),
+        json!({ "action": "change", "id": person, "meeting": { "kind": "regular", "name": "Other" } }),
+        json!({ "action": "delete", "id": person }),
+    ] {
+        refused(&app, "coop_meetings_edit", args);
+    }
+    let all = call(&app, "state", json!({}))["meetings"].take();
+    assert_eq!((list(&all).len(), &all[0]["name"], &all[0]["place"]), (1, &json!("Spring"), &json!("Hall")));
+}
+
+#[test]
+fn only_these_actions_show_a_card() {
+    let asking: Vec<(&str, &str)> = crate::tools::EDITS.iter().flat_map(|e| e.acts.iter().filter(|a| a.asks).map(|a| (e.name, a.name))).collect();
+    assert_eq!(
+        asking,
+        [
+            ("coop_meetings_edit", "delete"),
+            ("coop_meetings_sample", "clear"),
+            ("coop_meetings_edit_member", "replace"),
+            ("coop_meetings_decide", "decide"),
+            ("coop_meetings_decide", "undecide"),
+            ("coop_meetings_edit_minutes", "finalize"),
+            ("coop_meetings_edit_minutes", "reopen"),
+            ("coop_meetings_edit_signer", "mark"),
+            ("coop_meetings_confirm", "confirm"),
+        ]
+    );
+    let app = open("en");
+    let m = use_tool(&app, "coop_meetings_sample", json!({ "action": "load" }))["id"].as_i64().unwrap();
+    let new = json!({ "action": "replace", "meeting": m, "rows": [{ "name": "Z" }] });
+    for (tool, args) in [("coop_meetings_edit", json!({ "action": "delete", "id": m })), ("coop_meetings_sample", json!({ "action": "clear" })), ("coop_meetings_edit_member", new.clone())] {
+        assert!(refused(&app, tool, args).contains("approval"), "{tool}");
+    }
+    let old = app.card("coop_meetings_edit_member", &new, "en").unwrap();
+    use_tool(&app, "coop_meetings_edit_member", json!({ "action": "add", "meeting": m, "rows": [{ "name": "Late" }] }));
+    assert!(app.tool("coop_meetings_edit_member", &new, Some(&old["stamp"]), false).is_err(), "the roster is another one than on the card");
+    let undo = use_tool(&app, "coop_meetings_edit_member", new)["undo"].clone();
+    assert_eq!(list(&lists(&app, m)["member"]).len(), 1);
+    use_tool(&app, "coop_meetings_undo", json!({ "action": "undo", "undo": undo }));
+    let n = list(&lists(&app, m)["member"]).len();
+    let other = meeting(&app, "regular");
+    use_tool(&app, "coop_meetings_edit_member", json!({ "action": "copy", "meeting": other, "from": m }));
+    assert_eq!(list(&lists(&app, other)["member"]).len(), n);
+    use_tool(&app, "coop_meetings_sample", json!({ "action": "clear" }));
+    assert_eq!(list(&call(&app, "state", json!({}))["meetings"]).len(), 1);
+}
+
+#[test]
+fn tools_take_the_minutes_from_draft_to_signed_and_back() {
+    let app = open("en");
+    let m = sample(&app);
+    let (minutes, signer, confirm) = ("coop_meetings_edit_minutes", "coop_meetings_edit_signer", "coop_meetings_confirm");
+    let finalize = json!({ "action": "finalize", "meeting": m });
+    let said = refused(&app, minutes, finalize.clone());
+    for tool in ["coop_meetings_decide", signer, minutes, confirm] {
+        assert!(said.contains(tool), "{tool}: {said}");
+    }
+    let said = refused(&app, confirm, json!({ "action": "confirm", "meeting": m, "kind": "quorum", "by": "Q" }));
+    assert!(said.contains("coop_meetings_decide") && !said.contains(confirm), "{said}");
+    settle(&app, m);
+    let desk = call(&app, "sign.get", json!({ "meeting": m }));
+    let ids: Vec<&Value> = list(&desk["pool"]).iter().take(desk["need"].as_u64().unwrap() as usize - 1).map(|p| &p["id"]).collect();
+    use_tool(&app, signer, json!({ "action": "pick", "meeting": m, "members": ids }));
+    let undo = use_tool(&app, minutes, json!({ "action": "save", "meeting": m, "key": "clerk", "text": "Written." }))["undo"].clone();
+    use_tool(&app, "coop_meetings_undo", json!({ "action": "undo", "undo": undo }));
+    let text = || call(&app, "minutes.get", json!({ "meeting": m }));
+    assert!(!text()["text"].as_str().unwrap().contains("Written."));
+    use_tool(&app, minutes, json!({ "action": "add", "meeting": m, "key": "clerk", "text": "Added." }));
+    assert!(text()["text"].as_str().unwrap().contains("Added."));
+    use_tool(&app, minutes, json!({ "action": "save", "meeting": m, "key": "clerk", "text": "Written." }));
+    use_tool(&app, minutes, json!({ "action": "approve", "meeting": m, "key": "clerk" }));
+    use_tool(&app, minutes, json!({ "action": "reset", "meeting": m, "key": "clerk" }));
+    for p in list(&text()["paras"]).iter().filter(|p| p["blank"] == true) {
+        use_tool(&app, minutes, json!({ "action": "skip", "meeting": m, "key": p["key"], "on": true }));
+    }
+    let nameless = json!({ "action": "confirm", "meeting": m, "kind": "sign", "by": " " });
+    assert!(refused(&app, confirm, nameless).contains("Ask the user"));
+    for kind in ["quorum", "sign"] {
+        let args = json!({ "action": "confirm", "meeting": m, "kind": kind, "by": "Quinn" });
+        assert!(app.card(confirm, &args, "en").unwrap()["rows"].to_string().contains("Quinn"));
+        assert!(refused(&app, confirm, args.clone()).contains("approval"));
+        use_tool(&app, confirm, args);
+    }
+    let mark = |id: &Value| json!({ "action": "mark", "meeting": m, "id": id, "on": true, "date": "2026-03-22" });
+    assert!(refused(&app, signer, mark(&json!(1))).contains("once the minutes are final"));
+    assert!(refused(&app, minutes, finalize.clone()).contains("approval"));
+    assert!(refused(&app, minutes, json!({ "action": "finalize", "meeting": m, "failed": true })).contains("Leave it out"));
+    use_tool(&app, minutes, finalize);
+    for (tool, args) in [(minutes, json!({ "action": "save", "meeting": m, "key": "clerk", "text": "x" })), (signer, json!({ "action": "pick", "meeting": m, "members": ids }))] {
+        assert!(refused(&app, tool, args).contains("`reopen` of coop_meetings_edit_minutes"));
+    }
+    let signers = call(&app, "sign.get", json!({ "meeting": m }))["signers"].take();
+    for s in list(&signers) {
+        assert!(refused(&app, signer, mark(&s["id"])).contains("approval"));
+        use_tool(&app, signer, mark(&s["id"]));
+    }
+    let reopen = json!({ "action": "reopen", "meeting": m });
+    let card = app.card(minutes, &reopen, "en").unwrap()["rows"].take();
+    assert_eq!(find(&card, "label", "Signature records removed")["value"], list(&signers).len().to_string());
+    assert_eq!(find(&card, "label", "Checks removed")["value"], "Quorum checked · Quinn\nSigning rules checked · Quinn");
+    use_tool(&app, minutes, reopen);
+    let desk = call(&app, "sign.get", json!({ "meeting": m }));
+    assert_eq!((&desk["final"], &desk["quorum"]["ok"], &desk["sign"]["ok"]), (&json!(false), &json!(false), &json!(false)));
+    assert!(list(&desk["signers"]).iter().all(|s| s["signed"] == false));
 }
 
 #[test]

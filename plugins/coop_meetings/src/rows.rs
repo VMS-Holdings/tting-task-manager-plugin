@@ -259,6 +259,18 @@ pub fn save(ctx: &Ctx, c: &Connection, args: &Value) -> Rpc {
     Ok(json!({ "id": saved, "undo": undo.done()? }))
 }
 
+/// Which of `ids` are not rows of this list of the meeting.
+pub fn missing(c: &Connection, meeting: i64, what: &str, ids: &[i64]) -> Out<Vec<i64>> {
+    let what = What::of(&json!(what))?;
+    let mut out = vec![];
+    for of in ids {
+        if db::count(c, &format!("SELECT count(*) FROM {} WHERE id = ?1 AND meeting = ?2", what.table()), (of, meeting))? == 0 {
+            out.push(*of);
+        }
+    }
+    Ok(out)
+}
+
 pub fn remove(c: &Connection, args: &Value) -> Rpc {
     let what = What::of(&args["what"])?;
     let m = store::draft(c, id(args, "meeting")?)?;

@@ -745,6 +745,7 @@
     "finalize_failed": "按未成立的会议定稿",
     "reopen": "取消定稿",
     "signs_gone": "将删除的签署记录",
+    "confirms_gone": "将删除的确认",
     "mark": "标记为已签署",
     "unmark": "取消已签署标记",
     "signer": "签署人",

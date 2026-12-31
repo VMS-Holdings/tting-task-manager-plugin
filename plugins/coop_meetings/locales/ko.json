@@ -745,6 +745,7 @@
     "finalize_failed": "성립하지 않은 회의로 확정",
     "reopen": "확정 풀기",
     "signs_gone": "지워지는 서명 표시",
+    "confirms_gone": "지워지는 확인",
     "mark": "서명함 표시",
     "unmark": "서명함 표시 풀기",
     "signer": "서명한 사람",

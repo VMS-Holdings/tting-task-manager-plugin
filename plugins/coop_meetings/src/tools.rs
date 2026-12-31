@@ -4,7 +4,7 @@ use crate::app::write;
 use crate::check::{self, Book};
 use crate::sign::{Desk, Kind};
 use crate::store::{self, Decision, Meeting};
-use crate::util::{Ctx, flag, id};
+use crate::util::{Ctx, flag, id, ids};
 use crate::{accounts, agenda, dates, files, meetings, minutes, rows, rules, sign};
 use plugin_kit::rpc::{Fault, Out, Rpc, USER_ERROR};
 use plugin_kit::serde_json::{Value, json};
@@ -20,10 +20,18 @@ const RULES: &str = "coop_meetings_rules";
 pub const DATES: &str = "coop_meetings_dates";
 const EXPORT: &str = "coop_meetings_export";
 const EDIT: &str = "coop_meetings_edit";
-const RECORDS: &str = "coop_meetings_records";
+const EDIT_RULES: &str = "coop_meetings_edit_rules";
+const SAMPLE: &str = "coop_meetings_sample";
+const EDIT_MEMBER: &str = "coop_meetings_edit_member";
+const EDIT_PROXY: &str = "coop_meetings_edit_proxy";
+const EDIT_ATTENDANCE: &str = "coop_meetings_edit_attendance";
+const EDIT_ACCOUNT: &str = "coop_meetings_edit_account";
+const UNDO: &str = "coop_meetings_undo";
 const DECIDE: &str = "coop_meetings_decide";
 const AGENDA: &str = "coop_meetings_agenda";
-const WRITE: &str = "coop_meetings_write";
+const EDIT_MINUTES: &str = "coop_meetings_edit_minutes";
+const EDIT_SIGNER: &str = "coop_meetings_edit_signer";
+const CONFIRM: &str = "coop_meetings_confirm";
 
 const PAGE: usize = 100;
 const DAYS_TOP: i64 = 366;
@@ -32,29 +40,29 @@ const NAMED: usize = 8;
 
 /// Every table, and how the assistant gets at it.
 pub const DATA: &[Table] = &[
-    Table { name: "settings", reads: &[RULES], changes: &[EDIT], why: "" },
-    Table { name: "meetings", reads: &[LIST, GET, DATES], changes: &[EDIT, WRITE], why: "" },
-    Table { name: "members", reads: &[ROSTER], changes: &[RECORDS, EDIT], why: "" },
-    Table { name: "proxies", reads: &[CHECK], changes: &[RECORDS, EDIT], why: "" },
-    Table { name: "attends", reads: &[CHECK], changes: &[RECORDS, EDIT], why: "" },
-    Table { name: "decisions", reads: &[CHECK], changes: &[DECIDE], why: "" },
-    Table { name: "items", reads: &[GET], changes: &[AGENDA], why: "" },
-    Table { name: "accounts", reads: &[GET], changes: &[RECORDS], why: "" },
-    Table { name: "paragraphs", reads: &[MINUTES], changes: &[WRITE], why: "" },
-    Table { name: "signers", reads: &[GET], changes: &[WRITE], why: "" },
-    Table { name: "confirms", reads: &[GET], changes: &[WRITE], why: "" },
-    Table { name: "undo", reads: &[], changes: &[RECORDS], why: "What rows were before the last changes, kept for a day. The `undo` of an answer names one; there is nothing to read." },
+    Table { name: "settings", reads: &[RULES], changes: &[EDIT_RULES], why: "" },
+    Table { name: "meetings", reads: &[LIST, GET, DATES], changes: &[EDIT, SAMPLE, EDIT_MINUTES], why: "" },
+    Table { name: "members", reads: &[ROSTER], changes: &[EDIT_MEMBER, EDIT, SAMPLE], why: "" },
+    Table { name: "proxies", reads: &[CHECK], changes: &[EDIT_PROXY, EDIT, SAMPLE], why: "" },
+    Table { name: "attends", reads: &[CHECK], changes: &[EDIT_ATTENDANCE, EDIT, SAMPLE], why: "" },
+    Table { name: "decisions", reads: &[CHECK], changes: &[DECIDE, EDIT, SAMPLE], why: "" },
+    Table { name: "items", reads: &[GET], changes: &[AGENDA, EDIT, SAMPLE], why: "" },
+    Table { name: "accounts", reads: &[GET], changes: &[EDIT_ACCOUNT, EDIT, SAMPLE], why: "" },
+    Table { name: "paragraphs", reads: &[MINUTES], changes: &[EDIT_MINUTES, EDIT, SAMPLE], why: "" },
+    Table { name: "signers", reads: &[GET], changes: &[EDIT_SIGNER, EDIT_MINUTES, EDIT, SAMPLE], why: "" },
+    Table { name: "confirms", reads: &[GET], changes: &[CONFIRM, EDIT_MINUTES, EDIT, SAMPLE], why: "" },
+    Table { name: "undo", reads: &[], changes: &[UNDO], why: "What rows were before the last changes, kept for a day. The `undo` of an answer names one; there is nothing to read." },
 ];
 
 /// Methods no tool does the work of.
 pub const LEFT_OUT: &[(&str, &str)] = &[
     ("rev", "A counter that tells the screen to load again. The tools always read what is there now."),
-    ("import.read", "Splits a pasted list or a file into rows for a person to look through. The assistant reads the text itself and adds the rows with coop_meetings_records, which has the same checks."),
-    ("import.ai", "Asks a model to split text into rows. The assistant is one, and adds the rows with coop_meetings_records."),
-    ("ai.rules", "Asks a model to find values in the articles. The assistant can read them itself and save the values with coop_meetings_edit."),
+    ("import.read", "Splits a pasted list or a file into rows for a person to look through. The assistant reads the text itself and adds the rows with the tool of that list (coop_meetings_edit_member, coop_meetings_edit_proxy, coop_meetings_edit_attendance or coop_meetings_edit_account), which has the same checks."),
+    ("import.ai", "Asks a model to split text into rows. The assistant is one, and adds the rows with the tool of that list, such as coop_meetings_edit_member."),
+    ("ai.rules", "Asks a model to find values in the articles. The assistant can read them itself and save the values with coop_meetings_edit_rules."),
     ("ai.notes", "Asks a model to sort notes under the items. The assistant can do that itself and save them with coop_meetings_agenda."),
-    ("ai.pairs", "Asks a model which entries of the accounts were renamed. The assistant can tell from coop_meetings_get and pair them with coop_meetings_records."),
-    ("ai.minutes", "Asks a model to write what was said about an item. The assistant can write it itself and save it with coop_meetings_write."),
+    ("ai.pairs", "Asks a model which entries of the accounts were renamed. The assistant can tell from coop_meetings_get and pair them with coop_meetings_edit_account."),
+    ("ai.minutes", "Asks a model to write what was said about an item. The assistant can write it itself and save it with coop_meetings_edit_minutes."),
 ];
 
 fn meeting_prop() -> Value {
@@ -162,8 +170,27 @@ const DAY: &str = "YYYY-MM-DD, or null when it is not known.";
 
 fn rules_prop() -> Value {
     let rule = "{t: majority} or {t: fraction, a, b} for at least a of b";
-    json!({ "type": "object", "description": format!("For save_meeting and save_rules: only the values that change. quorum, board_quorum: {rule}. ordinary, special, board_vote: the same with of: present or all. proxy_kinds: kinds of meetings where a proxy may vote. holder_max: how many members one holder may stand for. holder_who: member, family. deadline: before_start, day_before or any. sign_members: how many members sign besides the chair. board_sign: all or picked. notice_days.") })
+    json!({ "type": "object", "description": format!("Only the values that change. quorum, board_quorum: {rule}. ordinary, special, board_vote: the same with of: present or all. proxy_kinds: kinds of meetings where a proxy may vote. holder_max: how many members one holder may stand for. holder_who: member, family. deadline: before_start, day_before or any. sign_members: how many members sign besides the chair. board_sign: all or picked. notice_days.") })
 }
+
+/// The arguments every tool of one list has. `fields`: what a row of it can hold.
+fn list_props(fields: &str, from: &str, more: Value) -> Value {
+    let mut props = with_meeting(json!({
+        "rows": { "type": "array", "items": { "type": "object" }, "minItems": 1, "maxItems": 1000, "description": format!("The rows, each with: {fields}") },
+        "row": { "type": "object", "description": "For change: only the fields that change, named as in `rows`." },
+        "id": { "type": "integer", "description": format!("Of the row, from {from}.") },
+        "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 1000, "description": format!("For remove: of the rows, from {from}.") },
+        "v": { "type": "integer", "description": "For change: the `v` the row had when you read it. May be left out. When the row changed since, nothing is saved." },
+    }));
+    for (key, prop) in more.as_object().into_iter().flatten() {
+        props[key] = prop.clone();
+    }
+    props
+}
+
+const ADD: Act = act("add", "Adds up to 1000 rows.", &["meeting", "rows"], &["import.save", "row.save"]);
+const CHANGE: Act = act("change", "Changes one row. `v` may be left out.", &["meeting", "id", "row", "v"], &["row.save"]);
+const REMOVE: Act = act("remove", "Takes rows out.", &["meeting", "ids"], &["rows.remove"]);
 
 const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], covers: &'static [&'static str]) -> Act {
     Act { name, does, needs, asks: false, covers }
@@ -176,56 +203,101 @@ const fn ask(name: &'static str, does: &'static str, needs: &'static [&'static s
 pub const EDITS: &[Edit] = &[
     Edit {
         name: EDIT,
-        does: "Registers and changes meetings, and the co-op's own rules.",
+        does: "Registers, changes and deletes meetings.",
         props: || {
             json!({
-                "id": { "type": "integer", "description": "Of a meeting, from coop_meetings_list. For save_meeting: leave it out to register a new one." },
-                "meeting": { "type": "object", "description": "For save_meeting: only the fields that change.", "properties": {
+                "id": { "type": "integer", "description": "For change and delete: of the meeting, from coop_meetings_list." },
+                "meeting": { "type": "object", "description": "The fields of the meeting. For change: only those that change.", "properties": {
                     "kind": { "type": "string", "enum": rules::KINDS, "description": "regular, special and delegates are general meetings." }, "name": { "type": "string", "maxLength": 100 },
                     "date": { "type": ["string", "null"], "description": DAY }, "time": { "type": ["string", "null"], "description": "HH:MM" }, "place": { "type": "string" },
                     "base_date": { "type": ["string", "null"], "description": "Who was a member on this day has a vote. Never guess it: ask the user." },
                     "notice_date": { "type": ["string", "null"], "description": "Day the notice went out." }, "chair": { "type": "string", "description": "Name of who chairs." }, "clerk": { "type": "string", "description": "Name of who writes the minutes." },
                     "open": { "type": "boolean", "description": "Whether non-members may read the minutes." } } },
                 "rules": rules_prop(),
-                "name": { "type": "string", "description": "For save_rules: the co-op's name. May be left out." },
             })
         },
         acts: &[
-            act("save_meeting", "Registers a meeting, or changes the fields given. `id` and `rules` may be left out; a new meeting begins with the co-op's rules.", &["meeting", "id", "rules"], &["meeting.save"]),
-            act("save_rules", "Changes what new meetings begin with. Meetings there are keep theirs.", &["rules", "name"], &["rules.save"]),
-            act("load_sample", "Adds two made-up meetings to look around in.", &[], &["sample.load"]),
-            ask("delete_meeting", "Deletes a meeting with all its records. It cannot be taken back.", &["id"], &["meeting.delete"]),
-            ask("clear_sample", "Deletes the made-up meetings. The user's own stay.", &[], &["sample.clear"]),
+            act("add", "Registers a new meeting. It begins with the co-op's rules; `rules` may be left out.", &["meeting", "rules"], &["meeting.save"]),
+            act("change", "Changes the fields given of one meeting. `rules` may be left out.", &["id", "meeting", "rules"], &["meeting.save"]),
+            ask("delete", "Deletes a meeting with all its records. It cannot be taken back.", &["id"], &["meeting.delete"]),
         ],
     },
     Edit {
-        name: RECORDS,
-        does: "Changes the roster, the proxies, the attendance list and the accounts of a meeting whose minutes are not final. Copy names and numbers exactly as they are given: the matching is what finds out who is who. Answers hold `undo`, which takes the change back within a day.",
+        name: EDIT_RULES,
+        does: "Changes the co-op's name and the values of its articles that new meetings begin with. Meetings there are keep theirs.",
+        props: || json!({ "rules": rules_prop(), "name": { "type": "string", "description": "The co-op's name. May be left out." } }),
+        acts: &[act("change", "Saves the values given.", &["rules", "name"], &["rules.save"])],
+    },
+    Edit {
+        name: SAMPLE,
+        does: "Two made-up meetings to look around in.",
+        props: || json!({}),
+        acts: &[
+            act("load", "Adds them.", &[], &["sample.load"]),
+            ask("clear", "Deletes them. The user's own meetings stay.", &[], &["sample.clear"]),
+        ],
+    },
+    Edit {
+        name: EDIT_MEMBER,
+        does: "Changes the roster of a meeting whose minutes are not final. Copy names and numbers exactly as they are given: the matching is what finds out who is who. Answers hold `undo` for coop_meetings_undo.",
         props: || {
-            with_meeting(json!({
-                "what": { "type": "string", "enum": ["member", "proxy", "attend", "account"], "description": "For add, change and remove." },
-                "rows": { "type": "array", "items": { "type": "object" }, "minItems": 1, "maxItems": 1000, "description": "For add and replace_roster. member: no, name, kind (person, group), rep, contact, joined, left, status (ok, pending), role (chair, director, auditor: for a board). proxy: principal (who gave the vote), principal_no, holder, holder_no, relation (member, family, unknown), paper (true only when there is a written one), given_date, given_time, memo. attend: name (who came), no, how (direct, proxy), role (member, guest), memo. account: side (before: the draft before approval, after: as approved), section, item, amount in won. Days are YYYY-MM-DD." },
-                "row": { "type": "object", "description": "For change: only the fields that change, named as in `rows`." },
-                "id": { "type": "integer", "description": "For change and revoke: of the row, from coop_meetings_roster, coop_meetings_check or coop_meetings_get." },
-                "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 1000, "description": "For remove." },
-                "v": { "type": "integer", "description": "For change: the `v` the row had when you read it. May be left out. When the row changed since, nothing is saved." },
-                "on": { "type": ["string", "null"], "description": "For revoke: the day it was taken back, or null." },
-                "from": { "type": "integer", "description": "For copy_roster: id of the meeting whose roster to take." },
-                "undo": { "type": "string", "description": "For undo: from the answer of the change." },
-                "after": { "type": "integer", "description": "For pair_accounts: id of the entry of the approved accounts (side after)." },
-                "before": { "type": ["integer", "null"], "description": "For pair_accounts: id of the entry it was in the draft before approval (side before), or null to part them." },
-            }))
+            list_props(
+                "no, name, kind (person, group), rep, contact, joined, left, status (ok, pending), role (chair, director, auditor: for a board). Days are YYYY-MM-DD.",
+                ROSTER,
+                json!({ "from": { "type": "integer", "description": "For copy: id of the meeting whose roster to take." } }),
+            )
         },
         acts: &[
-            act("add", "Adds up to 1000 rows. A member whose number is on the roster already is changed instead, or replaced when the name is another.", &["meeting", "what", "rows"], &["import.save", "row.save"]),
-            act("change", "Changes one row. `v` may be left out.", &["meeting", "what", "id", "row", "v"], &["row.save"]),
-            act("remove", "Takes rows out.", &["meeting", "what", "ids"], &["rows.remove"]),
-            act("revoke", "Marks a proxy as taken back by who gave it.", &["meeting", "id", "on"], &["row.save"]),
-            act("copy_roster", "Adds the members of another meeting's roster that are not on this one.", &["meeting", "from"], &["members.copy"]),
-            act("pair_accounts", "Says that an entry of the approved accounts is one of the draft before approval under another name.", &["meeting", "after", "before"], &["accounts.pair"]),
-            act("undo", "Takes back one change of this tool, of coop_meetings_agenda, of coop_meetings_decide or of the text of the minutes.", &["undo"], &["undo"]),
-            ask("replace_roster", "Puts the given members in place of the whole roster.", &["meeting", "rows"], &["import.save"]),
+            act("add", "Adds up to 1000 members. One whose number is on the roster already is changed instead, or replaced when the name is another.", &["meeting", "rows"], &["import.save", "row.save"]),
+            CHANGE,
+            REMOVE,
+            act("copy", "Adds the members of another meeting's roster that are not on this one.", &["meeting", "from"], &["members.copy"]),
+            ask("replace", "Puts the given members in place of the whole roster.", &["meeting", "rows"], &["import.save"]),
         ],
+    },
+    Edit {
+        name: EDIT_PROXY,
+        does: "Changes the proxies of a meeting whose minutes are not final. Copy names and numbers exactly as they are given: the matching is what finds out who is who. Answers hold `undo` for coop_meetings_undo.",
+        props: || {
+            list_props(
+                "principal (who gave the vote), principal_no, holder, holder_no, relation (member, family, unknown), paper (true only when there is a written one), given_date (YYYY-MM-DD), given_time (HH:MM), memo.",
+                CHECK,
+                json!({ "on": { "type": ["string", "null"], "description": "For revoke: the day it was taken back, YYYY-MM-DD, or null." } }),
+            )
+        },
+        acts: &[ADD, CHANGE, REMOVE, act("revoke", "Marks a proxy as taken back by who gave it.", &["meeting", "id", "on"], &["row.save"])],
+    },
+    Edit {
+        name: EDIT_ATTENDANCE,
+        does: "Changes the attendance list of a meeting whose minutes are not final. Copy names and numbers exactly as they are given: the matching is what finds out who is who. Answers hold `undo` for coop_meetings_undo.",
+        props: || list_props("name (who came), no, how (direct, proxy), role (member, guest), memo.", CHECK, json!({})),
+        acts: &[ADD, CHANGE, REMOVE],
+    },
+    Edit {
+        name: EDIT_ACCOUNT,
+        does: "Changes the entries of the accounts of a meeting whose minutes are not final. Answers hold `undo` for coop_meetings_undo.",
+        props: || {
+            list_props(
+                "side (before: the draft before approval, after: as approved), section, item, amount in won.",
+                GET,
+                json!({
+                    "after": { "type": "integer", "description": "For pair: id of the entry of the approved accounts (side after)." },
+                    "before": { "type": ["integer", "null"], "description": "For pair: id of the entry it was in the draft before approval (side before), or null to part them." },
+                }),
+            )
+        },
+        acts: &[
+            ADD,
+            CHANGE,
+            REMOVE,
+            act("pair", "Says that an entry of the approved accounts is one of the draft before approval under another name.", &["meeting", "after", "before"], &["accounts.pair"]),
+        ],
+    },
+    Edit {
+        name: UNDO,
+        does: "Takes back one change of the roster, the proxies, the attendance list, the accounts, the agenda, a settled record or the text of the minutes, within a day.",
+        props: || json!({ "undo": { "type": "string", "description": "From the answer of the change." } }),
+        acts: &[act("undo", "Takes it back.", &["undo"], &["undo"])],
     },
     Edit {
         name: DECIDE,
@@ -267,19 +339,14 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: WRITE,
-        does: "Writes the minutes, and takes them to the signatures. Write only what the records and the user say.",
+        name: EDIT_MINUTES,
+        does: "Writes the minutes and makes them final. Write only what the records and the user say.",
         props: || {
             with_meeting(json!({
                 "key": { "type": "string", "description": "Of the paragraph, from coop_meetings_minutes. For add: the new one goes below it." },
-                "text": { "type": "string", "maxLength": 20000, "description": "For save and add: the whole paragraph." },
-                "on": { "type": "boolean", "description": "For skip: true leaves the paragraph out, false takes it in again. For mark: signed or not." },
-                "members": { "type": "array", "items": { "type": "integer" }, "maxItems": 100, "description": "For pick_signers: ids of members who came in person, all that sign besides the chair." },
-                "kind": { "type": "string", "enum": ["quorum", "sign"], "description": "For confirm: the count and the results, or who signs." },
-                "by": { "type": "string", "maxLength": 100, "description": "For confirm: name of the person in charge who looked at it. Ask the user, never fill it in yourself." },
+                "text": { "type": "string", "maxLength": 20000, "description": "The whole paragraph." },
+                "on": { "type": "boolean", "description": "For skip: true leaves the paragraph out, false takes it in again." },
                 "failed": { "type": "boolean", "description": "For finalize: true for a meeting that did not reach its quorum. May be left out." },
-                "id": { "type": "integer", "description": "For mark: of the signer, from coop_meetings_get." },
-                "date": { "type": "string", "description": "For mark: the day of signing, YYYY-MM-DD. Without it, today." },
             }))
         },
         acts: &[
@@ -288,19 +355,43 @@ pub const EDITS: &[Edit] = &[
             act("skip", "Leaves a paragraph out, or takes it in again. One that was added is deleted.", &["meeting", "key", "on"], &["minutes.skip"]),
             act("approve", "Marks a draft of the AI as read, once the user says so.", &["meeting", "key"], &["minutes.approve"]),
             act("reset", "Puts back the text that follows from the records.", &["meeting", "key"], &["minutes.reset"]),
-            act("pick_signers", "Says who signs besides the chair. The user chooses them.", &["meeting", "members"], &["sign.pick"]),
-            ask("confirm", "Notes that the person in charge has checked the numbers, or who signs.", &["meeting", "kind", "by"], &["confirm"]),
             ask("finalize", "Makes the minutes final. Works when `todo` of coop_meetings_get is empty.", &["meeting", "failed"], &["finalize"]),
-            ask("reopen", "Makes final minutes open to changes again. The marks of who signed go.", &["meeting"], &["reopen"]),
-            ask("mark", "Notes that someone has signed on paper, or takes the note back. It is no electronic signature.", &["meeting", "id", "on", "date"], &["sign.mark"]),
+            ask("reopen", "Makes final minutes open to changes again. The marks of who signed and what was confirmed go.", &["meeting"], &["reopen"]),
         ],
+    },
+    Edit {
+        name: EDIT_SIGNER,
+        does: "Says who signs the minutes, and notes who has signed on paper.",
+        props: || {
+            with_meeting(json!({
+                "members": { "type": "array", "items": { "type": "integer" }, "maxItems": 100, "description": "For pick: ids of members who came in person, all that sign besides the chair." },
+                "id": { "type": "integer", "description": "For mark: of the signer, from coop_meetings_get." },
+                "on": { "type": "boolean", "description": "For mark: signed or not." },
+                "date": { "type": "string", "description": "For mark: the day of signing, YYYY-MM-DD. Without it, today." },
+            }))
+        },
+        acts: &[
+            act("pick", "Says who signs besides the chair, before the minutes are final. The user chooses them.", &["meeting", "members"], &["sign.pick"]),
+            ask("mark", "Notes that someone has signed the final minutes, or takes the note back. It is no electronic signature.", &["meeting", "id", "on", "date"], &["sign.mark"]),
+        ],
+    },
+    Edit {
+        name: CONFIRM,
+        does: "Notes that the person in charge has checked the meeting against the articles.",
+        props: || {
+            with_meeting(json!({
+                "kind": { "type": "string", "enum": ["quorum", "sign"], "description": "quorum: the count and the results. sign: who signs." },
+                "by": { "type": "string", "maxLength": 100, "description": "Name of the person in charge who looked at it. Ask the user, never fill it in yourself." },
+            }))
+        },
+        acts: &[ask("confirm", "Notes the check. When the numbers change, it has to be done again.", &["meeting", "kind", "by"], &["confirm"])],
     },
 ];
 
 /// Errors of the screen are keys of its texts. The assistant gets what to send instead.
 const ADVICE: &[(&str, &str)] = &[
     ("gone", "There is no such record any more. Read the list again and use an id from there."),
-    ("final", "The minutes of this meeting are final. They must be reopened first: `reopen` of coop_meetings_write, which the user approves."),
+    ("final", "The minutes of this meeting are final. They must be reopened first: `reopen` of coop_meetings_edit_minutes, which the user approves."),
     ("nothing", "There is nothing in it to save. Send at least one row, or a text that is not empty."),
     ("too_long", "A text is too long. Names take 100 characters, notes 20000, remarks 500. Send a shorter one."),
     ("name", "A name is missing or too long. Send 1 to 100 characters."),
@@ -446,6 +537,9 @@ fn said(t: &Value) -> String {
 // ---------- actions ----------
 /// What the assistant is told once it is done.
 fn told(action: &str, out: Value) -> Rpc {
+    if out["conflict"].is_object() && out["conflict"]["now"].is_null() {
+        return Err(advise(Fault(USER_ERROR, "error.gone".into())));
+    }
     if !out["conflict"].is_null() {
         return Err(tell(format!("It changed since you read it, so nothing was saved. It is now: {}. Send the change again with that `v`.", out["conflict"]["now"])));
     }
@@ -480,10 +574,22 @@ fn named(a: &Asked, m: &Meeting) -> Vec<Row> {
 pub fn plan(a: &Asked) -> Out<Plan> {
     match a.tool {
         EDIT => edit(a),
-        RECORDS => records(a),
+        EDIT_RULES => {
+            let now = rules::get(a.db)?;
+            let name = if a.args["name"].is_null() { now["name"].clone() } else { a.args["name"].clone() };
+            quiet(a, "rules.save", json!({ "name": name, "rules": a.args["rules"], "sources": now["sources"] }))
+        }
+        SAMPLE => sample(a),
+        EDIT_MEMBER => records(a, "member"),
+        EDIT_PROXY => records(a, "proxy"),
+        EDIT_ATTENDANCE => records(a, "attend"),
+        EDIT_ACCOUNT => records(a, "account"),
+        UNDO => quiet(a, "undo", take(a, &["undo"])),
         DECIDE => decide(a),
         AGENDA => items(a),
-        _ => minutes_plan(a),
+        EDIT_MINUTES => minutes_plan(a),
+        EDIT_SIGNER => signer(a),
+        _ => confirm(a),
     }
     .map_err(advise)
 }
@@ -498,76 +604,71 @@ fn take(a: &Asked, keys: &[&str]) -> Value {
 }
 
 fn edit(a: &Asked) -> Out<Plan> {
-    match a.action {
-        "save_meeting" => {
-            let mut row = need(a, "meeting")?.clone();
-            if !row.is_object() {
-                return Err(tell("`meeting` must be an object with the fields to save."));
-            }
-            for key in ["id", "rules"] {
-                if !a.args[key].is_null() {
-                    row[key] = a.args[key].clone();
-                }
-            }
-            quiet(a, "meeting.save", row)
-        }
-        "save_rules" => {
-            let now = rules::get(a.db)?;
-            let name = if a.args["name"].is_null() { now["name"].clone() } else { a.args["name"].clone() };
-            quiet(a, "rules.save", json!({ "name": name, "rules": a.args["rules"], "sources": now["sources"] }))
-        }
-        "load_sample" => quiet(a, "sample.load", json!({})),
-        "delete_meeting" => {
-            let m = store::meeting(a.db, id(a.args, "id")?)?;
-            let n = meetings::weight(a.db, m.id)?;
-            let mut rows = named(a, &m);
-            rows.push(line(a, "card.rows", n));
-            card(a, "card.delete_meeting", rows, &json!([m.id, m.v, m.name, n]), "meeting.delete", json!({ "id": m.id }))
-        }
-        _ => {
-            let all: Vec<Meeting> = store::meetings(a.db, "", 0)?.into_iter().filter(|m| m.sample).collect();
-            if all.is_empty() {
-                return Err(tell("There is no sample to delete."));
-            }
-            let mut n = 0;
-            for m in &all {
-                n += meetings::weight(a.db, m.id)?;
-            }
-            let names: Vec<&str> = all.iter().map(|m| m.name.as_str()).collect();
-            card(a, "card.clear_sample", vec![line(a, "card.meeting", names.join("\n")), line(a, "card.rows", n)], &json!([all.iter().map(|m| m.id).collect::<Vec<_>>(), n]), "sample.clear", json!({}))
-        }
+    if a.action == "delete" {
+        let m = store::meeting(a.db, id(a.args, "id")?)?;
+        let n = meetings::weight(a.db, m.id)?;
+        let mut rows = named(a, &m);
+        rows.push(line(a, "card.rows", n));
+        return card(a, "card.delete_meeting", rows, &json!([m.id, m.v, m.name, n]), "meeting.delete", json!({ "id": m.id }));
     }
+    let mut row = need(a, "meeting")?.clone();
+    if !row.is_object() {
+        return Err(tell("`meeting` must be an object with the fields to save."));
+    }
+    if a.action == "change" {
+        need(a, "id")?;
+        row["id"] = json!(id(a.args, "id")?);
+    } else if !a.args["id"].is_null() || !row["id"].is_null() {
+        return Err(tell("`add` registers a new meeting and takes no `id`. Use `change` for one that is there. Nothing was done."));
+    }
+    if !a.args["rules"].is_null() {
+        row["rules"] = a.args["rules"].clone();
+    }
+    quiet(a, "meeting.save", row)
 }
 
-fn list_of(a: &Asked) -> Out<&'static str> {
-    ["member", "proxy", "attend", "account"].into_iter().find(|w| a.args["what"] == *w).ok_or_else(|| tell("`what` must be member, proxy, attend or account. Items of the agenda are changed with coop_meetings_agenda."))
+fn sample(a: &Asked) -> Out<Plan> {
+    if a.action == "load" {
+        return quiet(a, "sample.load", json!({}));
+    }
+    let all: Vec<Meeting> = store::meetings(a.db, "", 0)?.into_iter().filter(|m| m.sample).collect();
+    if all.is_empty() {
+        return Err(tell("There is no sample to delete."));
+    }
+    let mut n = 0;
+    for m in &all {
+        n += meetings::weight(a.db, m.id)?;
+    }
+    let names: Vec<String> = all.iter().map(|m| format!("{} · {}", m.name, m.date.as_deref().unwrap_or("-"))).collect();
+    card(a, "card.clear_sample", vec![line(a, "card.meeting", names.join("\n")), line(a, "card.rows", n)], &json!([names, all.iter().map(|m| m.id).collect::<Vec<_>>(), n]), "sample.clear", json!({}))
 }
 
-fn records(a: &Asked) -> Out<Plan> {
+/// One list of a meeting: `what` is the name the methods of the screen have for it.
+fn records(a: &Asked, what: &str) -> Out<Plan> {
     match a.action {
         "add" => {
             need(a, "rows")?;
-            let mut args = take(a, &["meeting", "rows"]);
-            args["what"] = json!(list_of(a)?);
-            quiet(a, "import.save", args)
+            quiet(a, "import.save", json!({ "meeting": a.args["meeting"], "what": what, "rows": a.args["rows"] }))
         }
         "change" => {
             need(a, "row")?;
             need(a, "id")?;
-            list_of(a)?;
-            quiet(a, "row.save", take(a, &["meeting", "what", "id", "row", "v"]))
+            quiet(a, "row.save", json!({ "meeting": a.args["meeting"], "what": what, "id": id(a.args, "id")?, "row": a.args["row"], "v": a.args["v"] }))
         }
         "remove" => {
-            list_of(a)?;
-            quiet(a, "rows.remove", take(a, &["meeting", "what", "ids"]))
+            need(a, "ids")?;
+            let other = rows::missing(a.db, id(a.args, "meeting")?, what, &ids(a.args, "ids"))?;
+            if !other.is_empty() {
+                return Err(tell(format!("These ids are not on this list of the meeting: {other:?}. Nothing was taken out. Read the list again and send only ids from there.")));
+            }
+            quiet(a, "rows.remove", json!({ "meeting": a.args["meeting"], "what": what, "ids": a.args["ids"] }))
         }
         "revoke" => {
             need(a, "id")?;
-            quiet(a, "row.save", json!({ "meeting": a.args["meeting"], "what": "proxy", "id": a.args["id"], "row": { "revoked": true, "revoked_on": a.args["on"] } }))
+            quiet(a, "row.save", json!({ "meeting": a.args["meeting"], "what": what, "id": id(a.args, "id")?, "row": { "revoked": true, "revoked_on": a.args["on"] } }))
         }
-        "copy_roster" => quiet(a, "members.copy", take(a, &["meeting", "from"])),
-        "pair_accounts" => quiet(a, "accounts.pair", json!({ "meeting": a.args["meeting"], "after": a.args["after"], "before": a.args["before"] })),
-        "undo" => quiet(a, "undo", take(a, &["undo"])),
+        "copy" => quiet(a, "members.copy", take(a, &["meeting", "from"])),
+        "pair" => quiet(a, "accounts.pair", json!({ "meeting": a.args["meeting"], "after": a.args["after"], "before": a.args["before"] })),
         _ => {
             let m = store::draft(a.db, id(a.args, "meeting")?)?;
             let new = need(a, "rows")?.as_array().map_or(0, Vec::len);
@@ -575,7 +676,7 @@ fn records(a: &Asked) -> Out<Plan> {
             let mut rows = named(a, &m);
             rows.extend([line(a, "card.now", old.len()), line(a, "card.new", new)]);
             let touched: Vec<Value> = old.iter().map(|o| json!([o.id, o.v])).collect();
-            card(a, "card.replace", rows, &json!([m.id, touched]), "import.save", json!({ "meeting": m.id, "what": "member", "mode": "replace", "rows": a.args["rows"] }))
+            card(a, "card.replace", rows, &json!([m.id, touched]), "import.save", json!({ "meeting": m.id, "what": what, "mode": "replace", "rows": a.args["rows"] }))
         }
     }
 }
@@ -644,6 +745,63 @@ fn quorum_line(a: &Asked, book: &Book) -> String {
     a.t("card.quorum_numbers", &[("voters", t.voters.to_string()), ("present", t.sure.to_string()), ("need", t.need.map_or("-".into(), |n| n.to_string()))])
 }
 
+/// How each thing left before the minutes can be final gets done.
+fn way(code: &str) -> &'static str {
+    match code {
+        "base" => "set `base_date` with `change` of coop_meetings_edit",
+        "roster" => "put in the roster with coop_meetings_edit_member",
+        "attend" => "put in who came with coop_meetings_edit_attendance",
+        "review" => "settle the `reviews` of coop_meetings_check with coop_meetings_decide",
+        "unmet" => "the quorum is not met: `finalize` with `failed` true, if the records are right",
+        "agenda" => "add the items with coop_meetings_agenda",
+        "results" => "write the votes with coop_meetings_agenda",
+        "chair" => "set `chair` with `change` of coop_meetings_edit",
+        "signers" => "let the user choose who signs, with `pick` of coop_meetings_edit_signer",
+        "blanks" => "fill in or skip the blanks of coop_meetings_minutes with coop_meetings_edit_minutes",
+        "ai" => "let the user read the drafts of the AI, then `approve` of coop_meetings_edit_minutes",
+        "confirm_quorum" => "the person in charge checks the count: coop_meetings_confirm with `kind` quorum",
+        _ => "the person in charge checks who signs: coop_meetings_confirm with `kind` sign",
+    }
+}
+
+fn blocked(desk: &Desk, before: impl Fn(&str) -> bool) -> Fault {
+    let left: Vec<String> = desk.todo().iter().filter(|x| before(x.0)).map(|(code, n, _)| format!("- {code} ({n}): {}", way(code))).collect();
+    tell(format!("Something is left before this, so nothing was done:\n{}", left.join("\n")))
+}
+
+/// What the cards about signing are made from.
+struct Signing<'a> {
+    a: &'a Asked<'a>,
+    ctx: Ctx,
+    desk: Desk<'a>,
+    people: Vec<String>,
+    rows: Vec<Row>,
+    /// Everything the person is shown or could want to know before saying yes.
+    now: Value,
+}
+
+impl<'a> Signing<'a> {
+    fn new(a: &'a Asked, book: &'a Book) -> Out<Self> {
+        let ctx = Ctx::new(a.app, a.db)?;
+        let desk = Desk::new(&ctx, a.db, book)?;
+        let people = desk.signers.iter().map(|s| s.name.clone()).collect();
+        let now = json!([book.meeting.id, book.meeting.v, a.args, desk.json()]);
+        Ok(Signing { a, ctx, desk, people, rows: named(a, &book.meeting), now })
+    }
+
+    fn row(&mut self, key: &str, value: impl ToString) {
+        self.rows.push(line(self.a, key, value));
+    }
+
+    fn card(self, title: &str, method: &'static str, args: Value) -> Out<Plan> {
+        card(self.a, title, self.rows, &self.now, method, args)
+    }
+}
+
+fn must_be_final(book: &Book) -> Out<()> {
+    if book.meeting.done { Ok(()) } else { Err(Fault(USER_ERROR, "error.not_final".into())) }
+}
+
 fn minutes_plan(a: &Asked) -> Out<Plan> {
     match a.action {
         "save" => return quiet(a, "minutes.save", take(a, &["meeting", "key", "text"])),
@@ -651,65 +809,71 @@ fn minutes_plan(a: &Asked) -> Out<Plan> {
         "skip" => return quiet(a, "minutes.skip", take(a, &["meeting", "key", "on"])),
         "approve" => return quiet(a, "minutes.approve", take(a, &["meeting", "key"])),
         "reset" => return quiet(a, "minutes.reset", take(a, &["meeting", "key"])),
-        "pick_signers" => {
-            need(a, "members")?;
-            return quiet(a, "sign.pick", take(a, &["meeting", "members"]));
-        }
         _ => {}
     }
     let of = id(a.args, "meeting")?;
     let book = Book::load(a.db, of)?;
-    let ctx = Ctx::new(a.app, a.db)?;
-    let desk = Desk::new(&ctx, a.db, &book)?;
-    let mut rows = named(a, &book.meeting);
-    let people: Vec<String> = desk.signers.iter().map(|s| s.name.clone()).collect();
-    let signs = |a: &Asked| a.t("card.sign_numbers", &[("chair", book.meeting.chair.clone()), ("n", people.len().to_string())]);
-    // Everything the person is shown or could want to know before saying yes.
-    let now = json!([of, book.meeting.v, a.args, desk.json()]);
-    match a.action {
-        "confirm" => {
-            store::draft(a.db, of)?;
-            let by = a.args["by"].as_str().map(str::trim).filter(|b| !b.is_empty()).ok_or_else(|| Fault(USER_ERROR, "error.by".into()))?;
-            let kind = Kind::read(a.args)?;
-            if !desk.may_confirm(kind) {
-                return Err(Fault(USER_ERROR, "error.not_ready".into()));
-            }
-            rows.push(line(a, "card.numbers", if kind == Kind::Quorum { quorum_line(a, &book) } else { format!("{}\n{}", signs(a), few(&people)) }));
-            rows.push(line(a, "card.by", by));
-            card(a, if kind == Kind::Quorum { "card.confirm_quorum" } else { "card.confirm_sign" }, rows, &now, "confirm", take(a, &["meeting", "kind", "by"]))
-        }
-        "finalize" => {
-            store::draft(a.db, of)?;
-            let failed = flag(a.args, "failed")?;
-            if !desk.can(failed) {
-                return Err(Fault(USER_ERROR, "error.not_ready".into()));
-            }
-            rows.push(line(a, "card.numbers", quorum_line(a, &book)));
-            rows.push(line(a, "card.signer", few(&people)));
-            card(a, if failed { "card.finalize_failed" } else { "card.finalize" }, rows, &now, "finalize", json!({ "meeting": of, "failed": failed }))
-        }
-        "reopen" => {
-            if !book.meeting.done {
-                return Err(Fault(USER_ERROR, "error.not_final".into()));
-            }
-            rows.push(line(a, "card.signs_gone", desk.signers.iter().filter(|s| s.signed).count()));
-            card(a, "card.reopen", rows, &now, "reopen", json!({ "meeting": of }))
-        }
-        _ => {
-            if !book.meeting.done {
-                return Err(Fault(USER_ERROR, "error.not_final".into()));
-            }
-            let who = id(a.args, "id")?;
-            let on = need(a, "on")? == true;
-            let signer = desk.signers.iter().find(|s| s.id == Some(who)).ok_or_else(|| Fault(USER_ERROR, "error.gone".into()))?;
-            let day = a.args["date"].as_str().unwrap_or(&ctx.today).to_string();
-            rows.push(line(a, "card.signer", &signer.name));
-            if on {
-                rows.push(line(a, "card.date", &day));
-            }
-            card(a, if on { "card.mark" } else { "card.unmark" }, rows, &now, "sign.mark", json!({ "meeting": of, "id": who, "on": on, "date": day }))
-        }
+    let mut s = Signing::new(a, &book)?;
+    if a.action == "reopen" {
+        must_be_final(&book)?;
+        let signed = s.desk.signers.iter().filter(|x| x.signed).count();
+        s.row("card.signs_gone", signed);
+        let desk = s.desk.json();
+        let checks: Vec<String> = [("quorum", "card.confirm_quorum"), ("sign", "card.confirm_sign")].iter().filter_map(|(kind, key)| Some(format!("{} · {}", a.t(key, &[]), desk[*kind]["by"].as_str()?))).collect();
+        s.row("card.confirms_gone", checks.join("\n"));
+        return s.card("card.reopen", "reopen", json!({ "meeting": of }));
     }
+    store::draft(a.db, of)?;
+    let failed = flag(a.args, "failed")?;
+    if !s.desk.can(failed) {
+        if failed && s.desk.todo().iter().all(|x| x.0 != "unmet") {
+            return Err(tell("`failed` is only for a meeting that is known not to have reached its quorum, and this one is not. Leave it out. Nothing was done."));
+        }
+        return Err(blocked(&s.desk, |code| !failed || !matches!(code, "unmet" | "agenda" | "results" | "signers")));
+    }
+    s.row("card.numbers", quorum_line(a, &book));
+    let people = few(&s.people);
+    s.row("card.signer", people);
+    s.card(if failed { "card.finalize_failed" } else { "card.finalize" }, "finalize", json!({ "meeting": of, "failed": failed }))
+}
+
+fn signer(a: &Asked) -> Out<Plan> {
+    if a.action == "pick" {
+        need(a, "members")?;
+        return quiet(a, "sign.pick", take(a, &["meeting", "members"]));
+    }
+    let of = id(a.args, "meeting")?;
+    let book = Book::load(a.db, of)?;
+    must_be_final(&book)?;
+    let mut s = Signing::new(a, &book)?;
+    let who = id(a.args, "id")?;
+    let on = need(a, "on")? == true;
+    let name = s.desk.signers.iter().find(|x| x.id == Some(who)).ok_or_else(|| Fault(USER_ERROR, "error.gone".into()))?.name.clone();
+    let day = a.args["date"].as_str().unwrap_or(&s.ctx.today).to_string();
+    s.row("card.signer", name);
+    if on {
+        s.row("card.date", &day);
+    }
+    s.card(if on { "card.mark" } else { "card.unmark" }, "sign.mark", json!({ "meeting": of, "id": who, "on": on, "date": day }))
+}
+
+fn confirm(a: &Asked) -> Out<Plan> {
+    let of = id(a.args, "meeting")?;
+    let book = Book::of(a.db, store::draft(a.db, of)?)?;
+    let by = a.args["by"].as_str().map(str::trim).filter(|b| !b.is_empty()).ok_or_else(|| Fault(USER_ERROR, "error.by".into()))?;
+    let kind = Kind::read(a.args)?;
+    let mut s = Signing::new(a, &book)?;
+    if !s.desk.may_confirm(kind) {
+        return Err(blocked(&s.desk, |code| matches!(code, "base" | "roster" | "attend" | "review") || (kind == Kind::Sign && matches!(code, "chair" | "signers"))));
+    }
+    let numbers = if kind == Kind::Quorum {
+        quorum_line(a, &book)
+    } else {
+        format!("{}\n{}", a.t("card.sign_numbers", &[("chair", book.meeting.chair.clone()), ("n", s.people.len().to_string())]), few(&s.people))
+    };
+    s.row("card.numbers", numbers);
+    s.row("card.by", by);
+    s.card(if kind == Kind::Quorum { "card.confirm_quorum" } else { "card.confirm_sign" }, "confirm", take(a, &["meeting", "kind", "by"]))
 }
 
 /// For tests: every key of `error.*` a tool may meet has its advice.

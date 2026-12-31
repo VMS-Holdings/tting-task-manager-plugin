@@ -745,6 +745,7 @@
     "finalize_failed": "Finaliser sans quorum",
     "reopen": "Rouvrir",
     "signs_gone": "Signatures notées à effacer",
+    "confirms_gone": "Vérifications à effacer",
     "mark": "Noter la signature",
     "unmark": "Retirer la signature notée",
     "signer": "Signataire",

@@ -745,6 +745,7 @@
     "finalize_failed": "Finalizar como sem quórum",
     "reopen": "Reabrir",
     "signs_gone": "Marcas de assinatura apagadas",
+    "confirms_gone": "Verificações apagadas",
     "mark": "Marcar assinatura",
     "unmark": "Desmarcar assinatura",
     "signer": "Signatário",

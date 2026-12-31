@@ -745,6 +745,7 @@
     "finalize_failed": "Cerrar como reunión sin quórum",
     "reopen": "Reabrir",
     "signs_gone": "Marcas de firma que se borran",
+    "confirms_gone": "Comprobaciones que se borran",
     "mark": "Marcar como firmada",
     "unmark": "Quitar marca de firma",
     "signer": "Firmante",

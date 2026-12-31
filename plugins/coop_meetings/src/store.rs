@@ -342,9 +342,14 @@ pub fn yes(b: bool) -> Sql {
     Sql::Integer(b.into())
 }
 
+/// A new row takes an id no table has given yet, so that the id of one kind of row is never the id of another.
 pub fn insert<K: AsRef<str>>(c: &Connection, table: &str, cols: &[(K, Sql)]) -> Out<i64> {
-    let names: Vec<&str> = cols.iter().map(|x| x.0.as_ref()).collect();
-    let marks: Vec<String> = (1..=cols.len()).map(|n| format!("?{n}")).collect();
+    let mut names: Vec<&str> = cols.iter().map(|x| x.0.as_ref()).collect();
+    let mut marks: Vec<String> = (1..=cols.len()).map(|n| format!("?{n}")).collect();
+    if !names.contains(&"id") {
+        names.push("id");
+        marks.push("(SELECT coalesce(max(seq), 0) + 1 FROM sqlite_sequence)".into());
+    }
     c.prepare_cached(&format!("INSERT INTO {table} ({}) VALUES ({})", names.join(", "), marks.join(", ")))?.execute(params_from_iter(cols.iter().map(|x| &x.1)))?;
     Ok(c.last_insert_rowid())
 }

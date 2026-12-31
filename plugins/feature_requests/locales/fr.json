@@ -295,6 +295,12 @@
     "text_note": "Les preuves et propositions qui en viennent restent. C'est irréversible.",
     "samples_note": "Vos ajouts restent."
   },
+  "widget": {
+    "title": "Les plus demandées",
+    "waiting": "Propositions à vérifier",
+    "empty": "Collez les propos de vos clients pour commencer",
+    "none": "Aucune demande ouverte"
+  },
   "error": {
     "failed": "Une erreur est survenue. Veuillez réessayer.",
     "storage": "Impossible de lire ou d'enregistrer les données. Veuillez réessayer.",

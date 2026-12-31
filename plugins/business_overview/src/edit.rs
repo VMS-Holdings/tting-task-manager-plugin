@@ -11,6 +11,7 @@ use std::collections::HashSet;
 
 pub const TITLE_MAX: usize = 80;
 pub const BODY_MAX: usize = 300;
+pub const TODOS_LISTED: i64 = 300;
 
 fn wrong(field: &str, key: &str) -> Rpc {
     Ok(json!({ "wrong": [{ "field": field, "key": key }] }))
@@ -258,6 +259,14 @@ pub fn item_set(v: &View, c: &Connection, args: &Value) -> Rpc {
             None => return wrong("safety", "bad.safety"),
         },
     };
+    // The box in the table sends what it showed, as the panels do, or what was typed and saved in it just before.
+    if let Some(was) = args["was_safety"].as_str() {
+        let now = v.items.get(&amount::key(&name)).and_then(|i| i.safety);
+        let was = if was.trim().is_empty() { Some(None) } else { typed_qty(was, &v.money.lang).map(Some) };
+        if was != Some(now) {
+            return read_again();
+        }
+    }
     book::set_item(c, &name, safety, args["not_stock"].as_bool(), false)?;
     book::touch(c, &v.money)?;
     Ok(json!({}))
@@ -267,12 +276,18 @@ fn cut(text: &str, most: usize) -> String {
     text.trim().chars().take(most).collect()
 }
 
+/// The first of them. `todos_count` tells how many there are.
 pub fn todos(c: &Connection) -> Out<Vec<Value>> {
-    let sql = "SELECT id, title, body, month, done_at FROM todos ORDER BY done_at IS NOT NULL, done_at DESC, id DESC LIMIT 300";
-    Ok(db::all(c, sql, [], |r| {
+    let sql = "SELECT id, title, body, month, done_at FROM todos ORDER BY done_at IS NOT NULL, done_at DESC, id DESC LIMIT ?1";
+    Ok(db::all(c, sql, [TODOS_LISTED], |r| {
         let done: Option<i64> = r.get(4)?;
         Ok(json!({ "id": r.get::<_, i64>(0)?, "title": r.get::<_, String>(1)?, "body": r.get::<_, String>(2)?, "month": r.get::<_, String>(3)?, "done": done.is_some(), "done_at": done }))
     })?)
+}
+
+/// All, and those that are open.
+pub fn todos_count(c: &Connection) -> Out<(i64, i64)> {
+    Ok((db::count(c, "SELECT count(*) FROM todos", [])?, db::count(c, "SELECT count(*) FROM todos WHERE done_at IS NULL", [])?))
 }
 
 pub fn todo_new(c: &Connection, title: &str, body: &str, month: &str, sample: bool) -> Out<i64> {
@@ -307,6 +322,9 @@ pub fn todo_update(c: &Connection, args: &Value) -> Rpc {
     }
     if args["body"].is_string() {
         c.execute("UPDATE todos SET body = ?2 WHERE id = ?1", params![id, cut(&s(args, "body"), BODY_MAX)])?;
+    }
+    if day::first(&s(args, "month")).is_some() {
+        c.execute("UPDATE todos SET month = ?2 WHERE id = ?1", params![id, s(args, "month")])?;
     }
     if let Some(done) = args["done"].as_bool() {
         c.execute("UPDATE todos SET done_at = CASE WHEN ?2 THEN coalesce(done_at, ?3) END WHERE id = ?1", params![id, done, day::now_ms()])?;

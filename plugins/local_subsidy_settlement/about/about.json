@@ -1,0 +1,71 @@
+{
+  "icon": "hand-coins",
+  "short": {
+    "title": "$t:short.title"
+  },
+  "screens": [
+    {
+      "image": "review",
+      "title": "$t:screens.review.title",
+      "body": "$t:screens.review.body"
+    },
+    {
+      "image": "bank",
+      "title": "$t:screens.bank.title",
+      "body": "$t:screens.bank.body"
+    },
+    {
+      "image": "report",
+      "title": "$t:screens.report.title",
+      "body": "$t:screens.report.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-import",
+      "title": "$t:steps.import.title",
+      "body": "$t:steps.import.body"
+    },
+    {
+      "image": "step-book",
+      "title": "$t:steps.book.title",
+      "body": "$t:steps.book.body"
+    },
+    {
+      "image": "step-form",
+      "title": "$t:steps.form.title",
+      "body": "$t:steps.form.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.bank.title",
+        "body": "$t:flow.from.bank.body"
+      },
+      {
+        "title": "$t:flow.from.grant.title",
+        "body": "$t:flow.from.grant.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.fill.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.match.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.report.title",
+        "body": "$t:flow.to.report.body"
+      }
+    ]
+  }
+}

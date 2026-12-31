@@ -707,6 +707,7 @@
     "delete_bookings": "Excluir pedidos",
     "delete_ports": "Excluir próximas escalas",
     "delete_fleets": "Excluir frotas",
+    "delete_files": "Excluir arquivos",
     "clear_sample": "Excluir exemplo",
     "replace_letter": "Substituir a mensagem editada por uma nova",
     "which": "Será excluído",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, one {# escala} other {# escalas}}",
     "n_files": "{n, plural, one {# arquivo} other {# arquivos}}",
     "gone": "Também será excluído: {list}."
+  },
+  "widget": {
+    "title": "Vistorias pendentes",
+    "overdue": "Vistorias em atraso",
+    "soon": "Vistorias a vencer",
+    "due": "Vistorias a fazer",
+    "first": "Adicione um navio para ver aqui as vistorias dele."
   }
 }

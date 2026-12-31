@@ -14,7 +14,7 @@ const chartYear = () => R.year ?? Number(S.today.slice(0, 4)) + (S.today.slice(5
 async function turnTo(o) {
   const was = { ...R }
   Object.assign(R, o)
-  if (await refresh() === false) { Object.assign(R, was); draw() }
+  if (await reread() === false) { Object.assign(R, was); draw() }
 }
 const years = () => { const y = Number(S.today.slice(0, 4)); return [y + 1, y, y - 1, y - 2, y - 3].map((x) => [x, String(x)]) }
 function rotationBar() {
@@ -43,7 +43,7 @@ function boardTable({ rows }) {
     const s = r.stint, n = r.next
     const group = !R.vessel && r.vessel_id !== last && last !== null
     last = r.vessel_id
-    const row = h('tr', { class: 'go' + (s ? '' : ' vacant') + (s && U.side?.key === 'stint' + s.id ? ' on' : ''), tabindex: 0, 'data-seat': `${r.vessel_id}-${r.rank}-${r.seat}`, onclick: (e) => { mark(e.currentTarget); s ? openStint(s.id) : openPick(r) } },
+    const row = h('tr', { class: 'go' + (s ? '' : ' vacant') + (s && U.side?.key === 'stint' + s.id ? ' on' : ''), tabindex: 0, 'data-seat': `${r.vessel_id}-${r.rank}-${r.seat}`, 'data-id': `${r.vessel_id}-${r.rank}-${r.seat}`, onclick: (e) => { mark(e.currentTarget); s ? openStint(s.id) : openPick(r) } },
       td('mid num stick1', String(r.no)), cutTd('', r.vessel), h('td', { title: rankFull(r.rank) }, rankName(r)),
       s ? cutTd('stick2 strong', s.name) : td('stick2', h('span', { class: 'tag amber' }, t('board.vacant'))),
       cutTd('narrow-no', s?.agency), td('date', d(s?.on)),
@@ -119,7 +119,7 @@ async function saveDue(s, due, move = false) {
   }
   if (r.conflict) say(t(r.conflict.gone ? 'error.gone' : 'board.changed'), { error: true, ms: 6000 })
   else savedLine(t('board.due_saved'), r.undo)
-  await refresh()
+  await reread()
 }
 
 // ---------- the bars ----------
@@ -144,13 +144,13 @@ function yearChart(C) {
         const text = g.length == null ? t('chart.no_next') : t('chart.gap', { n: g.length })
         // Nobody can be planned into days that are over, so those only tell how long they were.
         if (g.to && g.to <= C.today) return at(h('span', { class: 'hole over' }, text), x(g.left), g.days)
-        const node = h('button', { type: 'button', class: 'hole' + (g.length == null || C.today >= g.from ? ' now' : ''), 'data-hole': `${r.rank}-${r.seat}-${g.from}`, 'aria-label': `${rankShort(r)}, ${text}, ${d(g.from)}`, onclick: () => openHole(seat, r.bars, g.from) }, text)
+        const node = h('button', { type: 'button', class: 'hole' + (g.length == null || C.today >= g.from ? ' now' : ''), 'data-hole': `${r.rank}-${r.seat}-${g.from}`, 'data-id': `${r.rank}-${r.seat}-${g.from}`, 'aria-label': `${rankShort(r)}, ${text}, ${d(g.from)}`, onclick: () => openHole(seat, r.bars, g.from) }, text)
         return at(node, x(g.left), g.days)
       }),
       r.bars.map((b) => {
         const wide = b.days * day - 8 >= pen.measureText(b.name).width
         const label = `${rankShort(r)}, ${b.name}, ${b.end ? t('chart.span', { from: d(b.on), to: d(b.end) }) : t('chart.open', { from: d(b.on) })}`
-        const node = at(h('button', { type: 'button', class: `stay ${b.status === 'planned' ? 'planned' : ''} ${b.late ? 'late' : ''}`, 'data-stint': b.stint_id, 'aria-label': label, onclick: () => openStint(b.stint_id) }, wide && h('span', {}, b.name)), x(b.left), b.days)
+        const node = at(h('button', { type: 'button', class: `stay ${b.status === 'planned' ? 'planned' : ''} ${b.late ? 'late' : ''}`, 'data-stint': b.stint_id, 'data-id': b.stint_id, 'aria-label': label, onclick: () => openStint(b.stint_id) }, wide && h('span', {}, b.name)), x(b.left), b.days)
         node.style.backgroundColor = `var(--b${b.color})`
         return tip(node, () => [`${b.name} · ${rankFull(r.rank)}`, b.end ? t('chart.span', { from: d(b.on), to: d(b.end) }) : t('chart.open', { from: d(b.on) }), b.late ? t('board.late', { n: b.late }) : b.end ? t('common.days', { n: Math.round((ms(b.end) - ms(b.on)) / 864e5) }) : null].filter(Boolean))
       }))
@@ -180,5 +180,5 @@ function pastTable({ rows, last }) {
   if (!rows.length) return h('div', { class: 'first' }, seaPicture(), h('p', {}, t('past.empty')), (R.vessel || R.rank || R.year || R.q) && btn(t('filter.reset'), () => turnTo({ vessel: null, rank: null, year: null, q: '' })))
   return [last && h('div', { class: 'banner' }, h('span', { class: 'cut' }, t('past.last', { date: d(last.date), vessel: last.vessel, n: last.n })), h('span', { class: 'gap' }), btn(t('common.undo'), () => undo(last.token), 'small', { id: 'past-undo' })),
     sheet([{ w: 15, label: t('col.vessel') }, { w: 11, label: t('col.rank') }, { w: 20, label: t('col.name') }, { w: 13, label: t('col.on') }, { w: 13, label: t('col.off') }, { w: 10, label: t('col.days'), cls: 'end' }, { w: 18, label: t('col.follower') }],
-      rows.map((r) => h('tr', { class: 'go' + (U.side?.key === 'stint' + r.stint_id ? ' on' : ''), tabindex: 0, 'data-past': r.stint_id, onclick: (e) => { mark(e.currentTarget); openStint(r.stint_id) } }, cutTd('', r.vessel), h('td', { title: rankFull(r.rank) }, rankName(r)), cutTd('strong', r.name), td('date', d(r.on)), td('date', d(r.off)), td('end num', comma(r.days)), cutTd('', r.next_name))), { cls: 'behind' })]
+      rows.map((r) => h('tr', { class: 'go' + (U.side?.key === 'stint' + r.stint_id ? ' on' : ''), tabindex: 0, 'data-past': r.stint_id, 'data-id': r.stint_id, onclick: (e) => { mark(e.currentTarget); openStint(r.stint_id) } }, cutTd('', r.vessel), h('td', { title: rankFull(r.rank) }, rankName(r)), cutTd('strong', r.name, rowBtn(r.name)), td('date', d(r.on)), td('date', d(r.off)), td('end num', comma(r.days)), cutTd('', r.next_name))), { cls: 'behind' })]
 }

@@ -1,7 +1,12 @@
 {
   "id": "crew_management",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.0"
+  },
   "minAppVersion": "0.1.0",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +21,31 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "ship",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1240,
+      "height": 800
+    },
+    "widgets": [
+      {
+        "id": "now",
+        "title": "$t:widget.now",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "next",
+        "title": "$t:widget.next",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
   },
   "slots": [],
   "settings": [

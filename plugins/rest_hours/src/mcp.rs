@@ -1,7 +1,7 @@
 //! Standalone stdio MCP server over the plugin's SQLite file, for assistants outside the app. Nobody is there to approve a card,
 //! so it has every tool action except the ones that need one.
 use crate::app::App;
-use crate::tools;
+use crate::{contract, tools};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ impl Server {
                 json!({ "protocolVersion": asked.unwrap_or(PROTOCOLS[0]), "capabilities": { "tools": { "listChanged": false } }, "serverInfo": { "name": "rest_hours", "version": version } })
             }
             "ping" => json!({}),
-            "tools/list" => json!({ "tools": tools::list(true) }),
+            "tools/list" => json!({ "tools": contract::list(true) }),
             "tools/call" => self.call(msg["params"]["name"].as_str().unwrap_or_default(), &msg["params"]["arguments"]),
             _ => return Some(json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": format!("method not found: {method}") } })),
         };

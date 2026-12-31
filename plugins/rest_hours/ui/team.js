@@ -75,12 +75,12 @@ SCREENS.team = (() => {
 
   // ---------- who ----------
   function pick() {
-    const chosen = new Set(d.crew)
-    let typed = '', find = ''
+    const first = new Set(d.crew), chosen = new Set(d.crew)
+    let typed = '', find = '', at = BOOT.rev
     const count = h('span', { class: 'hint num', role: 'status' })
     const list = h('ul', { class: 'pick-list' })
     const plain = (x) => x.toLowerCase().replace(/\s/g, '')
-    const layer = openModal({ id: 'team-crew', title: () => t('team.pick'), again: draw,
+    const layer = openModal({ id: 'team-crew', title: () => t('team.pick'), again: draw, live: () => { for (const id of [...chosen]) if (!crewOf(id)) chosen.delete(id); if (at !== BOOT.rev) { at = BOOT.rev; draw() } },
       body: () => [h('input', { type: 'search', value: typed, placeholder: t('crew.find'), 'aria-label': t('crew.find'), oninput: (e) => { typed = e.target.value; find = plain(typed); draw() } }), list],
       foot: () => [count, h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('team.done'), done, 'accent', { id: 'team-done' })] })
     function draw() {
@@ -94,7 +94,17 @@ SCREENS.team = (() => {
       byId('team-done').disabled = !chosen.size
     }
     async function done() {
-      try { await call('team.pick', { crew: [...chosen] }); layer.drop(); await read() } catch (e) { sayError(e) }
+      await doing(async () => {
+        try {
+          // The assistant may have changed the list since: only what was ticked here changes.
+          const now = (await call('team', { date })).crew
+          const next = [...now.filter((id) => chosen.has(id) || !first.has(id)), ...[...chosen].filter((id) => !first.has(id) && !now.includes(id))]
+          if (next.length > LIMIT) return say(t('team.limit'))
+          await call('team.pick', { crew: next })
+          layer.drop()
+          await read()
+        } catch (e) { sayError(e) }
+      })
     }
     draw()
   }
@@ -132,9 +142,9 @@ SCREENS.team = (() => {
   }
 
   function draw() {
-    if (!BOOT.crew.length) return put('page', h('section', { class: 'panel nothing' }, h('h1', {}, t('crew.empty')), h('p', {}, t('crew.empty_body')), h('div', { class: 'row' }, btn([svg('plus', 14), t('crew.add')], () => go('crew', { add: true }), 'accent'), btn(t('sample.load'), loadSample))))
+    if (!BOOT.crew.length) return redraw('page', h('section', { class: 'panel nothing' }, h('h1', {}, t('crew.empty')), h('p', {}, t('crew.empty_body')), h('div', { class: 'row' }, btn([svg('plus', 14), t('crew.add')], () => go('crew', { add: true }), 'accent'), btn(t('sample.load'), loadSample))))
     if (!d) return
-    put('page', head(), d.rows.length ? [h('div', { class: 'row' }, legend('work', ...(d.rows.some((r) => r.watch) ? ['watch'] : []), 'bad', ...(d.rows.some((r) => r.day.amber.length) ? ['ex'] : [])), h('span', { class: 'gap' }), h('span', { class: 'hint wide-only' }, t('bar.help'))), d.rows.map(person)]
+    redraw('page', head(), d.rows.length ? [h('div', { class: 'row' }, legend('work', ...(d.rows.some((r) => r.watch) ? ['watch'] : []), 'bad', ...(d.rows.some((r) => r.day.amber.length) ? ['ex'] : [])), h('span', { class: 'gap' }), h('span', { class: 'hint wide-only' }, t('bar.help'))), d.rows.map(person)]
       : h('section', { class: 'panel nothing' }, h('p', {}, t('team.empty')), btn(t('team.pick'), pick)))
     slideNow()
   }

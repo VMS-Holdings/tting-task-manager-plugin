@@ -410,8 +410,10 @@ pub fn move_preview(app: &App, a: &Value) -> Rpc {
     Ok(json!({ "from_on": j.due.on, "from_hours": j.due.hours.map(num), "by_hours": by_hours, "nth": j.moves + 1, "max": b.settings.max_moves }))
 }
 
+type To = (Option<Date>, Option<f64>);
+
 /// Where a job is moved to: a day, or hours when nothing else is counted.
-fn target(b: &Book, j: &Job, a: &Value) -> Out<Result<(Option<Date>, Option<f64>), Bad>> {
+fn target(b: &Book, j: &Job, a: &Value) -> Out<Result<To, Bad>> {
     if let Some(hours) = wanted(&a["hours"])? {
         if !b.defs[&j.def].only_hours() {
             return Err(user("error.date"));

@@ -65,13 +65,13 @@ const openBooking = ({ id = null, vessel, items = [], port = null }) => once(`bo
 
   const itemPicks = () => {
     const b = f.now
-    if (!isOpen()) return h('ul', { class: 'group items' }, b.items.map((i) => h('li', {}, statePic(i.state, { size: 15, named: true }), h('span', { class: 'grow' }, itemTitle(i)), h('span', { class: 'date' }, i.handled === 'done' ? (i.done_on ? t('item.done', { date: i.done_on }) : t('booking.took')) : b.status === 'done' ? i.handled === 'waiting' ? t('item.waiting') : t('booking.skipped') : i.due ?? ''))))
+    if (!isOpen()) return h('ul', { class: 'group items' }, b.items.map((i) => h('li', { 'data-id': `item-${i.id}` }, statePic(i.state, { size: 15, named: true }), h('span', { class: 'grow' }, itemTitle(i)), h('span', { class: 'date' }, i.handled === 'done' ? (i.done_on ? t('item.done', { date: i.done_on }) : t('booking.took')) : b.status === 'done' ? i.handled === 'waiting' ? t('item.waiting') : t('booking.skipped') : i.due ?? ''))))
     const rows = [...choices, ...b.items.filter((i) => !choices.some((x) => x.id === i.id))]
     if (!rows.length) return h('p', { class: 'hint' }, reading ? [spin(), ' ', t('common.loading')] : t('booking.no_items'))
     return h('ul', { class: 'group items' }, rows.map((i) => {
       const away = i.booking && i.booking.id !== b.id, on = has(i)
       const note = away ? h('span', { class: 'sub' }, t('item.in_booking')) : on && b.attend && !inWindow(i, b.attend, b.attend_end ?? b.attend) ? h('span', { class: 'bad' }, t('booking.outside')) : !on && b.items.length && b.items.every((x) => overlaps(x, i)) ? h('span', { class: 'sub good' }, t('booking.together')) : null
-      return h('li', {}, h('label', { class: 'tick grow' + (away ? ' away' : '') }, h('input', { type: 'checkbox', id: `item-${i.id}`, 'aria-label': [itemTitle(i), note?.textContent].filter(Boolean).join(', '), checked: on, disabled: away, onchange: () => { f.set('items', on ? b.items.filter((x) => x.id !== i.id) : [...b.items, i]); taken = null; p.redraw() } }), statePic(i.state, { size: 15, named: true }), h('span', {}, itemTitle(i), note && [' ', note])),
+      return h('li', { 'data-id': `item-${i.id}` }, h('label', { class: 'tick grow' + (away ? ' away' : '') }, h('input', { type: 'checkbox', id: `item-${i.id}`, 'aria-label': [itemTitle(i), note?.textContent].filter(Boolean).join(', '), checked: on, disabled: away, onchange: () => { f.set('items', on ? b.items.filter((x) => x.id !== i.id) : [...b.items, i]); taken = null; p.redraw() } }), statePic(i.state, { size: 15, named: true }), h('span', {}, itemTitle(i), note && [' ', note])),
         h('span', { class: 'date' }, i.state === 'overdue' ? i.due : windowLines(i)))
     }))
   }
@@ -87,7 +87,7 @@ const openBooking = ({ id = null, vessel, items = [], port = null }) => once(`bo
     const mark = () => { p.dirty = true }
     const add = (box) => { const text = box.value.trim(); if (!text) return; f.now.prep.push({ text, done: false }); mark(); box.value = ''; p.redraw(); byId('prep-new').focus() }
     return h('section', {}, h('header', { class: 'row' }, h('h3', {}, t('booking.prep')), open && btn(preparing ? [spin(), t('booking.writing')] : [svg('spark'), t('booking.prep_write')], () => prepare(), 'small', { id: 'write-prep', disabled: !!preparing })),
-      b.prep.length ? h('ul', { class: 'group prep' }, b.prep.map((x, i) => h('li', {}, h('input', { type: 'checkbox', id: `prep-done-${i}`, checked: x.done, disabled: lock, 'aria-label': x.text, onchange: (e) => { x.done = e.target.checked; mark() } }), longLine(x.text, (v) => { f.now.prep[i].text = v; mark() }, { id: `prep-${i}`, class: 'bare', maxlength: 200, 'aria-label': t('booking.prep_line', { n: i + 1 }), readOnly: lock }),
+      b.prep.length ? h('ul', { class: 'group prep' }, b.prep.map((x, i) => h('li', { 'data-id': `prep-${i}` }, h('input', { type: 'checkbox', id: `prep-done-${i}`, checked: x.done, disabled: lock, 'aria-label': x.text, onchange: (e) => { x.done = e.target.checked; mark() } }), longLine(x.text, (v) => { f.now.prep[i].text = v; mark() }, { id: `prep-${i}`, class: 'bare', maxlength: 200, 'aria-label': t('booking.prep_line', { n: i + 1 }), readOnly: lock }),
         !lock && icoBtn('x', t('booking.prep_remove', { name: x.text }), () => { b.prep.splice(i, 1); mark(); p.redraw(); byId(`prep-${Math.min(i, b.prep.length - 1)}`)?.focus() }, { id: `prep-x-${i}` })))) : h('p', { class: 'hint' }, t('booking.prep_empty')),
       !lock && h('div', { class: 'row adder' }, h('input', { id: 'prep-new', placeholder: t('booking.prep_add'), 'aria-label': t('booking.prep_add'), maxlength: 200, onkeydown: (e) => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); add(e.target) } } }), btn(t('common.add'), () => add(byId('prep-new')), 'small', { id: 'prep-add' })),
       h('div', { class: 'row' }, h('span', { class: 'hint grow' }, by.prep === 'rules' && t('booking.prep_rules')), btn([svg('copy', 14), t('booking.prep_copy')], () => copyText(b.prep.map((x) => `- ${x.text}`).join('\n')), 'small quiet', { id: 'copy-prep', disabled: !b.prep.length })))
@@ -193,9 +193,9 @@ const openBooking = ({ id = null, vessel, items = [], port = null }) => once(`bo
   async function remove() {
     if (await confirmAsk(t('booking.delete_title'), t(f.now.status === 'done' ? 'booking.delete_done' : 'booking.delete_body'), t('common.delete'), true)) { await p.close(true); change(() => call('delete', { what: 'booking', ids: [id] }), t('common.deleted')) }
   }
-  p.reread = async () => {
+  p.reread = async (own) => {
     if (!id || p.dirty) return
-    try { const now = await call('booking', { id }); if (!p.dirty && now.rev !== f.base.rev) begin(now) } catch { return p.close(true) }
+    try { const now = await call('booking', { id }); if (!p.dirty && now.rev !== f.base.rev) begin(now) } catch (e) { return leavePanel(p, e, own) }
     if (!p.dirty) read()
   }
   await read()

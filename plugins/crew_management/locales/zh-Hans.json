@@ -10,6 +10,7 @@
     "months": "通常在船时间（月）",
     "months_desc": "没有预计下船日期也没有劳动合同时，用来估算下船日期。请填 1 到 11。"
   },
+  "widget": { "now": "船员待办", "next": "近期换班", "expiring": "证书到期或临近", "vacant": "空缺", "rotate": "30 天内换班", "no_change": "暂无换班安排", "empty": "录入船舶和船员后，这里会显示需要处理的事项。" },
   "tab": { "today": "今天", "rotation": "换班", "certs": "证书", "people": "船员" },
   "common": {
     "close": "关闭", "cancel": "取消", "save": "保存", "edit": "编辑", "delete": "删除", "undo": "撤销", "undone": "已撤销", "saved": "已保存", "deleted": "已删除",
@@ -112,6 +113,7 @@
   },
   "notice": { "daily": "已到期或一个月内到期的证书 {certs} 项，今天换班 {people} 人" },
   "card": {
+    "put_aboard": "添加已在船人员", "take_back": "撤销换班", "remove_photo": "删除照片", "remove_copy": "删除扫描件", "of": "证书", "check": "需要确认",
     "carry": "执行换班", "turn_on": "办理上船", "turn_off": "办理下船", "vessel": "船舶", "date": "日期", "off": "下船人员", "on": "上船人员", "nobody": "无",
     "remove_person": "删除船员", "remove_cert": "删除证书", "remove_vessel": "删除船舶", "remove_type": "删除证书名称", "remove_plan": "取消安排", "clear_sample": "清除示例", "which": "删除对象", "with": "一并删除", "with_text": "证书 {certs} 项，扫描件 {copies} 个", "count": "船员 {people} 人，船舶 {vessels} 艘", "more": "另有 {n} 项"
   },

@@ -53,6 +53,7 @@
     "back": "列表",
     "optional": "选填",
     "more": "{n, plural, other {再显示 # 条}}",
+    "gone": "打开的内容已被删除",
     "saved": "已保存",
     "deleted": "已删除",
     "saved_file": "已保存为 {name}",
@@ -761,5 +762,9 @@
     "file_empty": "没有可读取的行。",
     "file_gone": "请重新选择文件。",
     "undo": "此后内容有变化，未能撤销。"
+  },
+  "widget": {
+    "title": "碳配额",
+    "first": "登记船舶后，这里会显示所需的欧盟碳配额"
   }
 }

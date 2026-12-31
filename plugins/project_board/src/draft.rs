@@ -5,7 +5,7 @@ use crate::day::{self, Day};
 use crate::edit::{self, BEFORES, CHECK_MAX, CHECKS, LABELS, NAME_MAX, SHORT_MAX, TASKS, TITLE_MAX};
 use crate::layout::{self, Piece};
 use crate::rpc::{Out, user};
-use crate::db;
+use crate::{db, job, state};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -192,9 +192,45 @@ pub fn put(c: &Connection, now: &Draft, was: Option<&Draft>) -> Out<()> {
     Ok(db::bump(c)?)
 }
 
-pub fn discard(c: &Connection) -> Out<()> {
+fn discard(c: &Connection) -> Out<()> {
     db::put_setting(c, KEY, &Value::Null)?;
     Ok(db::bump(c)?)
+}
+
+/// The draft may not change under the AI that is changing it.
+fn free(c: &Connection) -> Out<()> {
+    if job::running(c)?.is_some_and(|j| j["kind"] == "revise") { Err(user("error.busy")) } else { Ok(()) }
+}
+
+/// A change by hand: the way back to before the last change by words stays.
+pub fn change(c: &Connection, work: impl FnOnce(&Draft) -> Out<Draft>) -> Out<()> {
+    free(c)?;
+    let (now, was) = need(c)?;
+    put(c, &work(&now)?, was.as_ref())
+}
+
+pub fn back(c: &Connection) -> Out<()> {
+    free(c)?;
+    let was = need(c)?.1.ok_or_else(|| user("error.undo_gone"))?;
+    put(c, &was, None)
+}
+
+pub fn throw(c: &Connection) -> Out<()> {
+    if free(c).is_err() {
+        job::clear(c)?;
+    }
+    discard(c)
+}
+
+/// Makes a project of the draft and shows it.
+pub fn begin(c: &Connection, ctx: &Ctx) -> Out<Board> {
+    free(c)?;
+    let b = start(c, ctx, &need(c)?.0)?;
+    discard(c)?;
+    // The goal has become a project: the next one begins on an empty page.
+    db::put_setting(c, "form", &Value::Null)?;
+    state::look(c, Some(b.id), Some("timeline"))?;
+    Ok(b)
 }
 
 pub fn view(c: &Connection, ctx: &Ctx) -> Out<Value> {

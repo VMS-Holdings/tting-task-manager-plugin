@@ -558,17 +558,23 @@ fn look(app: &App, name: &str, args: &Value) -> Rpc {
             out = merged(out, values(&b, &["finance"]));
             out["calc"] = calc(&b, &["finance."]);
             if args["ledger"] == true {
-                let sum = link::sales(app, r.id)?["sum"].clone();
-                out["sales_ledger"] = if sum.is_null() { json!("The Sales ledger plugin gave no sum of the whole year.") } else { sum };
+                let v = link::sales(app, r.id)?;
+                out["sales_ledger"] = if v["update"] == true {
+                    json!("The Sales ledger plugin is too old to give its sales. The user has to update it.")
+                } else if v["none"] == true {
+                    json!("The Sales ledger plugin gave no sum of the whole year.")
+                } else {
+                    v["sum"].clone()
+                };
             }
         }
         STAFF if args["from_hr"] == true => {
             let v = link::staff(app, r.id)?;
             if v["none"] == true {
-                return Err(tell("The HR records plugin is not there or did not answer."));
+                return Err(tell(if v["update"] == true { "The HR records plugin is too old to give its people. The user has to update it." } else { "The HR records plugin is not there or did not answer." }));
             }
             let (rows, more) = page(v["people"].as_array().cloned().unwrap_or_default(), from(args));
-            let said = if v["old"] == true { "People of the HR records plugin, from an earlier answer: it did not answer now." } else { "People of the HR records plugin. `left` is the day after the last day of work." };
+            let said = if v["update"] == true { "People of the HR records plugin, from an earlier answer: it is too old to answer now, and the user has to update it." } else if v["old"] == true { "People of the HR records plugin, from an earlier answer: it did not answer now." } else { "People of the HR records plugin. `left` is the day after the last day of work." };
             return done(said, json!({ "report": me, "people": rows, "more": more, "old": v["old"] }));
         }
         STAFF => {

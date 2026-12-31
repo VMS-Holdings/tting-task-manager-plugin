@@ -1,6 +1,6 @@
 {
   "id": "social_enterprise_report",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "harness": 2,
   "apps": {
@@ -71,14 +71,14 @@
         "id": "hr_records",
         "range": "^0.1",
         "methods": [
-          "share.staff"
+          "hr_records_own_staff"
         ]
       },
       {
         "id": "sales_ledger",
         "range": "^0.1",
         "methods": [
-          "share.month_sales"
+          "sales_ledger_month_sales"
         ]
       }
     ],

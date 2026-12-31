@@ -32,7 +32,7 @@ async function askLink() {
   const { id } = CREW
   CREW.link = { none: true }
   try { const a = await call('link.staff', { id }); if (id === CREW.id) CREW.link = a } catch (e) { console.error(e) }
-  if (id === U.id && U.at === 'staff' && !CREW.link.none) draw()
+  if (id === U.id && U.at === 'staff' && (!CREW.link.none || CREW.link.update)) draw()
 }
 /** Finds people again without touching the field that is typed in: a syllable may still be open in it. */
 let finding = null
@@ -85,6 +85,7 @@ function linkButton() {
   const people = (CREW.link?.people ?? []).filter((p) => !p.there)
   return people.length > 0 && btn(t('list.link', { n: people.filter((p) => p.on).length }), openLink, '', { id: 'staff-link' })
 }
+const linkTooOld = () => CREW.link?.update && h('p', { class: 'note', id: 'staff-update', style: 'margin-bottom:10px' }, t('list.link_update'))
 async function blankForm() {
   try { if (await saveOut(await call('export', { id: IN?.id ?? U.id, what: 'blank' }))) say(t('list.form_note')) } catch (e) { sayError(e) }
 }
@@ -98,12 +99,12 @@ function staffLines() {
   const [on, out, blank] = [R.calc['staff.all.n'], R.calc['staff.out'], R.checks.some((k) => k.id === 'staff_blank')]
   const st = [R.staff === 0 || blank ? 'blank' : 'full', R.staff === 0 ? t('list.nobody') : t('list.counted', { on, out })]
   if (R.staff === 0) {
-    return section('roster', { title: t('list.roster'), state: st },
+    return section('roster', { title: t('list.roster'), state: st }, linkTooOld(),
       h('div', { class: 'start' }, h('p', {}, t('list.empty')), h('div', { class: 'row wrap' }, upButton('edge'), linkButton(), lastButton(), addButton(), btn([icon('down'), t('list.form')], blankForm, 'quiet', { id: 'staff-form' }))))
   }
   const filter = h('select', { id: 'staff-filter', 'aria-label': t('list.filter'), onchange: (e) => findStaff({ filter: e.target.value }) }, ['all', 'counted', 'out', 'blank'].map((k) => h('option', { value: k }, t(`list.show.${k}`))))
   filter.value = CREW.filter
-  return section('roster', { title: t('list.roster'), state: st },
+  return section('roster', { title: t('list.roster'), state: st }, linkTooOld(),
     h('div', { class: 'tools' }, h('input', { type: 'search', id: 'staff-q', 'aria-label': t('list.find'), placeholder: t('list.find'), autocomplete: 'off', value: CREW.q, oninput: (e) => { if (e.target.value !== CREW.q) findStaff({ q: e.target.value }, 200) } }), filter,
       h('span', { class: 'gap' }), upButton(), linkButton(), lastButton(), addButton(),
       icoBtn('more', t('list.more'), (e) => openMenu(e.currentTarget, [[[icon('down'), t('list.form')], blankForm], [[icon('trash'), t('list.clear')], clearStaff, { class: 'danger' }]]), { id: 'staff-more' })),

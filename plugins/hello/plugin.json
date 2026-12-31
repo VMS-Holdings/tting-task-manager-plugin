@@ -1,6 +1,6 @@
 {
   "id": "hello",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },

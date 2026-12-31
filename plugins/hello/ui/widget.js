@@ -17,9 +17,11 @@ function draw() {
 const read = async () => { const s = await call('state'); return () => { S = s; draw() } }
 const look = (m) => { compact = m.route?.compact === true; draw() }
 addEventListener('resize', draw)
+const retry = () => { if (!S && LINK.heard && !document.hidden) refresh() }
+setInterval(retry, 3000)
 
 start({
-  init(m) { look(m); read().then((show) => show(), (e) => put('widget', h('p', { class: 'row empty' }, errorText(e)))) },
+  init(m) { look(m); read().then((show) => show(), (e) => { if (S) console.error(e); else put('widget', h('p', { class: 'row empty' }, errorText(e))) }) },
   reload: read,
   route: look,
 })

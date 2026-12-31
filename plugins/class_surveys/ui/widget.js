@@ -21,7 +21,8 @@ async function look() {
   const now = { rev: shell.rev, today: shell.today, empty: !shell.total && !shell.company_set, n: Object.fromEntries(KINDS.map((k) => [k, all.filter((i) => i.state === k).length])) }
   return () => { S = now; draw() }
 }
-const fail = (e) => put('widget', h('p', { class: 'empty' }, errorText(e)))
+/** `init` comes again when the language changes: what was shown stays when that reading fails. */
+const fail = (e) => { if (S) console.error(e); else put('widget', h('p', { class: 'empty' }, errorText(e))) }
 const sized = (m) => { compact = m.route?.compact === true; draw() }
 
 start({

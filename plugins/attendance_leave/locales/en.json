@@ -38,6 +38,15 @@
     "leave_body": "What you entered will be lost.",
     "leave": "Close"
   },
+  "edit": {
+    "changed": "This changed in the meantime. What you typed is kept, and the rest now shows the new values.",
+    "gone": "This was deleted in the meantime. Saving puts it back as written here.",
+    "gone_closed": "What you had open was deleted in the meantime.",
+    "lost": "This was deleted in the meantime, so it can’t be saved. What you typed stays here until you close it.",
+    "again": "This changed in the meantime. Check it and press the button again.",
+    "settled": "This has been taken care of in the meantime.",
+    "staff_gone": "The person you picked was deleted in the meantime. Pick one again."
+  },
   "unit": {
     "days": "{n, plural, one {# day} other {# days}}",
     "count": "{n, plural, one {# time} other {# times}}"
@@ -502,7 +511,8 @@
     "storage": "Couldn’t save to this computer. Try again.",
     "failed": "Something went wrong. Try again.",
     "retry": "Try again",
-    "take": "This was applied already or is gone. Close the window and open it again."
+    "take": "This was applied already or is gone. Close the window and open it again.",
+    "draft_changed": "The table changed in the meantime. Check it and apply it again."
   },
   "hr": {
     "note": "{n, plural, one {# person differs from HR records} other {# people differ from HR records}}",
@@ -524,6 +534,12 @@
     "done": "{n, plural, one {Applied for # person} other {Applied for # people}}",
     "bring": "Bring from HR records",
     "hours": "New employees are added with Monday to Friday, 09:00 to 18:00. Change it afterwards if they work other hours.",
-    "call_it": "Name to use here"
+    "call_it": "Name to use here",
+    "old": "The versions of HR records and this plugin don’t fit together, so it can’t be read now. Update both plugins.",
+    "nothing": "There is nothing to take over from HR records now."
+  },
+  "widget": {
+    "title": "Attendance to check",
+    "pending": "Leave to approve"
   }
 }

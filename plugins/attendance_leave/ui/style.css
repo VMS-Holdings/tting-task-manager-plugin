@@ -267,6 +267,7 @@ span.absent svg { stroke-width: 2.75; }
 /* The panel at the side */
 .scrim { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--scrim) 60%, transparent); }
 .sheet { position: fixed; inset: 0 0 0 auto; z-index: 11; display: flex; flex-direction: column; width: min(420px, 100%); border-left: 1px solid var(--line); background: var(--panel); box-shadow: 0 0 32px var(--shadow-color); }
+.sheet > .note { margin: 0 20px 10px; }
 .sheet.wide { width: min(760px, 100%); }
 .sheet > header { display: flex; align-items: center; gap: 6px; padding: 12px 12px 10px 20px; }
 .sheet > header h2 { flex: 1; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@
 mod accrual;
 mod app;
 mod book;
+mod contract;
 mod day;
 mod db;
 mod draft;
@@ -29,6 +30,8 @@ mod table;
 mod tests;
 #[cfg(test)]
 mod tests_others;
+#[cfg(test)]
+mod tests_tools;
 mod text;
 mod tools;
 mod words;

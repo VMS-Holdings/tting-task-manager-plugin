@@ -3,81 +3,30 @@
 //! showed, nothing happens.
 use crate::accrual::{self, Balance};
 use crate::app::App;
-use crate::book::{Basis, Book, Leave, Rules, Staff, Stage};
+use crate::book::{Basis, Book, Kind, Leave, Rules, Staff, Stage};
+use crate::contract::{self, ACCRUAL, Act, BALANCE, EDITS, FROM_HR, MONTH, MONTH_WORK, RECORDS, REQUESTS, SETUP, TIDY, tell};
 use crate::export::kind_name;
 use crate::form::{self, Bad, given, number};
 use crate::judge::{self, Month, cell};
 use crate::record::{self, Rec, Records};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
+use crate::rpc::{Fault, Out, Rpc, s};
 use crate::text::Texts;
+use crate::leave::LABEL;
 use crate::{day, hr, issue, leave, review, sample, setup, share, staff, state, words};
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-const MONTH: &str = "attendance_leave_month";
-const RECORDS: &str = "attendance_leave_records";
-const BALANCE: &str = "attendance_leave_balance";
-const ACCRUAL: &str = "attendance_leave_accrual";
-const REQUESTS: &str = "attendance_leave_requests";
-const SETUP: &str = "attendance_leave_setup";
-const TIDY: &str = "attendance_leave_tidy";
-const FROM_HR: &str = "attendance_leave_from_hr";
-const EDIT: &str = "attendance_leave_edit";
-const MONTH_WORK: &str = "attendance_leave_month_work";
-/// The tools other plugins may call by name. They only read.
-pub const GIVES: [&str; 1] = [MONTH_WORK];
-
 /// Days of one look at the records.
 const PERIOD: i64 = 92;
-const MOST: usize = 100;
+/// Requests of one look.
+const SHOWN: usize = 300;
 /// Things named on a card.
 const NAMED: usize = 5;
-const FIELDS: [&str; 7] = ["staff", "day", "came", "went", "next", "rest", "note"];
-
-struct Act {
-    name: &'static str,
-    does: &'static str,
-    needs: &'static [&'static str],
-    may: &'static [&'static str],
-    /// A person approves it on a card.
-    asks: bool,
-}
-
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false }
-}
-
-const fn asks(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: true }
-}
-
-const ACTS: [Act; 17] = [
-    act("put_records", "Writes when people came and left. Only empty fields are filled: a day that already has another value is left as it is and named in `conflicts`.", &["records"], &[]),
-    asks("replace_records", "Writes over what a day already has, only when the user wants the kept value changed. Fields that are left out stay.", &["records"], &[]),
-    asks("delete_record", "Removes the record of one person and day.", &["staff", "day"], &[]),
-    act("request_leave", "Asks for leave. It waits for approval. Returns the days left before and after.", &["staff", "kind", "from"], &["to", "label", "reason"]),
-    act("change_leave", "Changes the given fields of a request that still waits. With `from` and no `to` it keeps its length.", &["id"], &["staff", "kind", "from", "to", "label", "reason"]),
-    asks("decide_leave", "Approves, rejects or cancels 1 to 100 leaves, one by one by day. What cannot be done is left and named in `failed`. Only waiting ones can be approved or rejected; an approved one can be cancelled.", &["ids", "decision"], &["why"]),
-    act("adjust", "Corrects someone's annual leave: `add` gives days, `used` counts days as used before this plugin.", &["staff", "sign", "days"], &["day", "until", "note"]),
-    asks("delete_adjustment", "Removes one correction.", &["id"], &[]),
-    act("save_staff", "Adds a person (`name` and `joined`), or changes the given fields of the one in `staff`. Counts and annual leave follow at once, for past days too. Returns whose days left changed.", &[], &["staff", "name", "joined", "last_day", "weekdays", "starts", "ends", "used"]),
-    act("take_hr", "Takes over what the user picked from attendance_leave_from_hr, 1 to 100 people. New staff work Monday to Friday, 09:00 to 18:00, until save_staff changes that. Returns whose days left changed.", &["people"], &[]),
-    asks("delete_staff", "Removes a person with all records, leaves and corrections. For someone who left the company, set `last_day` with save_staff instead.", &["staff"], &[]),
-    act("put_holidays", "Adds days off for everyone, or renames them. Returns whose days left changed.", &["holidays"], &[]),
-    act("remove_holiday", "Makes a day off a normal day again. Returns whose days left changed.", &["day"], &[]),
-    act("seen", "Hides an issue that is right as it is, or shows it again. Only of the kinds absent, leave_work, week and holiday; the sums do not change.", &["issue", "on"], &[]),
-    asks("set_settings", "Changes the given rules everything is counted by.", &[], &["basis", "round", "grace", "auto_rest", "week_limit"]),
-    act("load_sample", "Fills in a made-up company to look around. Refused when there is any staff.", &[], &[]),
-    asks("clear_sample", "Removes the made-up company. What the user added stays.", &[], &[]),
-];
-
-/// An error for the assistant, in plain English.
-fn tell(text: impl Into<String>) -> Fault {
-    Fault(USER_ERROR, text.into())
-}
+/// Names in an error.
+const NAMES: usize = 20;
 
 fn done(said: impl Into<String>, result: Value) -> Rpc {
     Ok(json!({ "summary": said.into(), "result": result }))
@@ -87,112 +36,30 @@ fn count(n: usize, what: &str) -> String {
     format!("{n} {what}{}", if n == 1 { "" } else { "s" })
 }
 
-// ---------- the list ----------
-
-fn text(about: &str) -> Value {
-    json!({ "type": "string", "description": about })
-}
-
-fn schema(props: Value, need: &[&str]) -> Value {
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
-}
-
-fn all_fields() -> Value {
-    let who = json!({ "type": ["string", "integer"], "description": "Name or id of a person." });
-    let time = |about: &str| json!({ "type": ["string", "null"], "description": about });
-    let record = schema(json!({
-        "staff": who, "day": text("YYYY-MM-DD, the day the work began."), "came": time("HH:MM"), "went": time("HH:MM. Earlier than `came`: on the next day."),
-        "next": { "type": "boolean", "description": "`went` is on the next day. Leave it out to have that worked out; false refuses a `went` earlier than `came`." }, "rest": { "type": ["integer", "null"], "minimum": 0, "description": "Minutes of rest, only when they are known. Otherwise worked out." }, "note": time("At most 200 characters."),
-    }), &["staff", "day"]);
-    json!({
-        "records": { "type": "array", "minItems": 1, "maxItems": MOST, "items": record },
-        "staff": who, "day": text("YYYY-MM-DD. For adjust: the day it counts from or was used, default today."),
-        "kind": { "type": "string", "enum": ["annual", "am", "pm", "other"], "description": "`annual` takes 1 day of annual leave for each workday, `am` (morning off) and `pm` (afternoon off) 0.5, `other` none." },
-        "label": text("Name of an `other` leave, such as sick leave."), "from": text("First day, YYYY-MM-DD."), "to": text("Last day, YYYY-MM-DD. Default: the same day."), "reason": text("At most 200 characters."),
-        "id": { "type": "integer", "description": "Of a request from attendance_leave_requests, or for delete_adjustment of a correction from attendance_leave_balance." },
-        "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of requests, from attendance_leave_requests." },
-        "decision": { "type": "string", "enum": ["approved", "rejected", "cancelled"] }, "why": text("Why it is rejected."),
-        "sign": { "type": "string", "enum": ["add", "used"] }, "days": { "type": "number", "description": "0.01 to 365, at most two decimals." }, "until": text("Last day added days can be used on. Default: a year."), "note": text("At most 200 characters."),
-        "name": text("At most 40 characters, not the name of another person."), "joined": text("First day at the company, YYYY-MM-DD."), "last_day": { "type": ["string", "null"], "description": "Last day at the company, or null." },
-        "weekdays": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 }, "description": "1 is Monday, 7 is Sunday. Default: 1 to 5." }, "starts": text("HH:MM, default 09:00."), "ends": text("HH:MM, default 18:00."),
-        "used": { "type": "number", "description": "For a new person: days of annual leave used before." },
-        "people": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(json!({
-            "id": text("`id` of a person from attendance_leave_from_hr."), "staff": { "type": ["integer", "string"], "description": "`staff` of the row or of the option the user says it is, or `new` for someone not on the staff yet. Never choose between `options` yourself." },
-            "fields": { "type": "array", "items": { "type": "string", "enum": ["joined", "last_day"] }, "description": "What to take over from `changes`. Leave it out for `new`, or to only remember who it is." },
-            "name": text("For `new`: another name when someone has this one already. Default: `called`."),
-        }), &["id", "staff"]) },
-        "holidays": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(json!({ "day": text("YYYY-MM-DD"), "name": text("At most 40 characters.") }), &["day"]) },
-        "issue": text("`id` of an issue from attendance_leave_month."), "on": { "type": "boolean", "description": "True hides it." },
-        "basis": { "type": "string", "enum": ["joined", "fiscal", "none"], "description": "Annual leave by the first day, by the calendar year, or only by corrections." },
-        "round": { "type": "string", "enum": ["exact", "half"], "description": "The first calendar year as it is, or up to half days." },
-        "grace": { "type": "integer", "minimum": 0, "maximum": 120, "description": "Minutes before late or early counts." }, "auto_rest": { "type": "boolean", "description": "Takes off 30 minutes past 4 hours and 60 past 8." },
-        "week_limit": { "type": "integer", "minimum": 0, "maximum": 168, "description": "Hours a week, 0 for none." },
-    })
-}
-
-/// `outside`: for assistants outside the app, where no card can be shown and no model can be asked.
-pub fn list(outside: bool) -> Vec<Value> {
-    let who = json!({ "type": ["string", "integer"], "description": "Name or id of a person. Default: everyone." });
-    let look = |name: &str, about: &str, props: Value, need: &[&str]| json!({ "name": name, "description": about, "inputSchema": schema(props, need), "annotations": { "readOnlyHint": true } });
-    let month = text("YYYY-MM. Default: this month, or the last one while only that has records.");
-    let mut out = vec![
-        look(MONTH, "One month of attendance: for each person the workdays, days they came, hours worked and overtime, times late and left early, days absent, missing times and days of leave. Also `issues`, what is still to look into, each with an `id`; requests that wait and annual leave that is short are of all months. `judged_until`: absences are only told up to this day.",
-            json!({ "month": month, "staff": who }), &[]),
-        look(RECORDS, "Each day of one person: `state` (done, working, no_in and no_out: a time is missing, absent, leave, leave_work: came while on leave, off, off_work: came on a day off, out: not at the company, blank: nothing known), the planned and real times, hours worked, overtime, minutes late and early, notes.",
-            json!({ "staff": { "type": ["string", "integer"], "description": "Name or id of a person." }, "from": text("YYYY-MM-DD"), "to": text("YYYY-MM-DD, at most 92 days in all.") }), &["staff", "from", "to"]),
-        look(BALANCE, "Annual leave as it stands on a day: granted, used, waiting (`pending`), `left`, `free` (left without what waits), `short`, the grants with the last day of each, and the corrections. Worked out by the Korean Labor Standards Act; attendance under 80% is not taken into account.",
-            json!({ "staff": who, "as_of": text("YYYY-MM-DD. Default: today.") }), &[]),
-        look(ACCRUAL, "How many days of annual leave someone who joined on a day has on another day, by the Korean Labor Standards Act. Nothing is kept.",
-            json!({ "joined": text("YYYY-MM-DD"), "as_of": text("YYYY-MM-DD. Default: today."), "basis": { "type": "string", "enum": ["joined", "fiscal"], "description": "Default: the one set in the plugin." }, "round": { "type": "string", "enum": ["exact", "half"] } }), &["joined"]),
-        look(REQUESTS, "Requests for leave with their `id`, days, reason and state. Those that wait come first, then the latest.",
-            json!({ "staff": who, "state": { "type": "string", "enum": ["pending", "approved", "rejected", "cancelled"] }, "from": text("Only leave on or after this day, YYYY-MM-DD."), "to": text("Only leave on or before this day, YYYY-MM-DD.") }), &[]),
-        look(SETUP, "The staff with their first day, workdays and hours, the days off, the rules, and whether the made-up sample is in (`sample`).", json!({}), &[]),
-        look(FROM_HR, "Where the staff here differ from the employees of the HR records plugin: `new` is not here yet, `change` has another first or last day, `who` has the same name as the people in `options` and only the user knows which of them it is, or that it is someone new. Empty when nothing differs or that plugin is not there. `read_on`: it did not answer now, this is from that day.", json!({}), &[]),
-        look(MONTH_WORK, "What one calendar month came to for each person, always without the made-up sample: what another plugin works out pay from. `worked` and the `minutes` of `overtime` and `day_off_work` are minutes, day by day; `leave`, `other_leave`, `absent`, `nights`, `leave_worked` and `missing` are days. `leave_worked` and `missing` days are in neither list. `from` is who the person is in the HR records plugin, and `until` the last day with a record. Never turn it into pay. For how the month went, lateness or what is still to look into, use attendance_leave_month.",
-            json!({ "month": text("YYYY-MM.") }), &["month"]),
-    ];
-    if !outside {
-        out.push(json!({ "name": TIDY, "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]),
-            "description": "Has the plugin's AI sum up a month: a short summary, what to look into first, and a message to ask each person about what is open. Nothing is sent. It is kept on the plugin's screen. It takes up to 3 minutes." }));
-    }
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || !a.asks).collect();
-    let ticks = |of: &[&str]| of.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>().join(", ");
-    let line = |a: &&Act| {
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", ticks(a.may)) };
-        format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-    };
-    let all = all_fields();
-    let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
-        props.insert(k.to_string(), all[*k].clone());
-    }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let mut edit = json!({ "name": EDIT, "description": format!("Changes attendance and leave.\n{}", acts.iter().map(line).collect::<Vec<_>>().join("\n")), "inputSchema": schema(Value::Object(props), &["action"]),
-        "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
-    if !asking.is_empty() {
-        edit["ask"] = json!(asking);
-    }
-    out.push(edit);
-    out
-}
-
 // ---------- arguments ----------
-
-fn known_fields(args: &Value, known: &[&str], what: &str) -> Out<()> {
-    match args.as_object().into_iter().flatten().find(|(k, _)| !known.contains(&k.as_str())) {
-        Some((k, _)) => Err(tell(format!("{what} does not take `{k}`. It takes: {}", known.join(", ")))),
-        None => Ok(()),
-    }
-}
 
 fn a_day(args: &Value, k: &str) -> Out<Option<NaiveDate>> {
     given(args, k).map(|v| form::date(v).ok_or_else(|| tell(format!("`{k}` must be a real day as YYYY-MM-DD")))).transpose()
 }
 
 fn names<'a>(of: impl Iterator<Item = &'a Staff>) -> String {
-    let all: Vec<String> = of.take(20).map(|s| format!("{} (id {})", s.name, s.id)).collect();
+    let mut all: Vec<String> = of.map(|s| format!("{} (id {})", s.name, s.id)).collect();
+    let more = all.len().saturating_sub(NAMES);
+    all.truncate(NAMES);
+    if more > 0 {
+        all.push(format!("and {more} more"));
+    }
     if all.is_empty() { "nobody yet".into() } else { all.join(", ") }
+}
+
+/// Refuses a text that would be cut.
+fn short(args: &Value, k: &str, most: usize) -> Out<()> {
+    if args[k].as_str().is_some_and(|x| x.trim().chars().count() > most) { Err(tell(format!("`{k}` may have at most {most} characters. Nothing was changed."))) } else { Ok(()) }
+}
+
+/// Refuses an argument that nothing would read here.
+fn only(args: &Value, k: &str, so: bool, when: &str) -> Out<()> {
+    if so || given(args, k).is_none() { Ok(()) } else { Err(tell(format!("`{k}` is only for {when}. Nothing was changed."))) }
 }
 
 /// By id, by the whole name, or by a part of it that only one person has.
@@ -277,7 +144,6 @@ fn in_english(e: Fault) -> Fault {
 // ---------- looking ----------
 
 fn month(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["month", "staff"], MONTH)?;
     if given(args, "month").is_some_and(|m| m.as_str().and_then(day::read_month).is_none()) {
         return Err(tell("`month` must be YYYY-MM"));
     }
@@ -308,17 +174,13 @@ fn month(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
 }
 
 fn month_work(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["month"], MONTH_WORK)?;
-    if args["month"].as_str().and_then(day::read_month).is_none() {
-        return Err(tell("`month` must be YYYY-MM"));
-    }
-    let found = share::month_work(app, args, now)?;
+    let month = args["month"].as_str().and_then(day::read_month).ok_or_else(|| tell("`month` must be YYYY-MM"))?;
+    let found = share::month_work(app, month, now)?;
     let n = found["people"].as_array().map_or(0, Vec::len);
     done(format!("{} in {}, without the sample.", count(n, "person").replace("persons", "people"), s(&found, "month")), found)
 }
 
 fn records(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["staff", "from", "to"], RECORDS)?;
     let c = app.db()?;
     let b = Book::load(&c)?;
     let who = someone(&b, args)?.ok_or_else(|| tell("`staff` is needed: a name or an id"))?;
@@ -343,7 +205,6 @@ fn records(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
 }
 
 fn balance(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["staff", "as_of"], BALANCE)?;
     let b = Book::load(&app.db()?)?;
     let as_of = a_day(args, "as_of")?.unwrap_or(now.date());
     let only = someone(&b, args)?;
@@ -356,7 +217,6 @@ fn balance(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
 }
 
 fn accrue(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["joined", "as_of", "basis", "round"], ACCRUAL)?;
     let joined = a_day(args, "joined")?.ok_or_else(|| tell("`joined` is needed, as YYYY-MM-DD"))?;
     let as_of = a_day(args, "as_of")?.unwrap_or(now.date());
     let kept = Book::load(&app.db()?)?.rules;
@@ -365,40 +225,49 @@ fn accrue(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
         None if kept.basis == Basis::None => Basis::Joined,
         None => kept.basis,
     };
+    only(args, "round", basis == Basis::Fiscal, "`basis` fiscal")?;
     let rules = Rules { basis, half: args["round"].as_str().map_or(kept.half, |r| r == "half"), ..kept };
     let days = number(accrual::granted(joined, None, &rules, as_of));
     done(format!("{days} days on {}.", day::write(as_of)), json!({ "joined": day::write(joined), "as_of": day::write(as_of), "basis": basis.name(), "granted": days }))
 }
 
 fn requests(app: &App, args: &Value) -> Rpc {
-    known_fields(args, &["staff", "state", "from", "to"], REQUESTS)?;
     let b = Book::load(&app.db()?)?;
     let only = someone(&b, args)?.map(|s| s.id);
     let stage = given(args, "state").map(|v| v.as_str().and_then(Stage::read).ok_or_else(|| tell("`state` must be pending, approved, rejected or cancelled"))).transpose()?;
     let (from, to) = (a_day(args, "from")?, a_day(args, "to")?);
+    if from.zip(to).is_some_and(|(from, to)| to < from) {
+        return Err(tell("`to` must be the same day as `from` or later"));
+    }
     let wanted = |l: &&Leave| only.is_none_or(|id| l.staff == id) && stage.is_none_or(|s| l.stage == s) && from.is_none_or(|d| l.last >= d) && to.is_none_or(|d| l.first <= d);
     let found: Vec<&Leave> = state::leaves(&b).into_iter().filter(wanted).collect();
-    let shown: Vec<Value> = found.iter().take(300).map(|l| b.leave_json(l)).collect();
-    done(format!("{}.", count(found.len(), "request")), json!({ "requests": shown, "more": found.len().saturating_sub(300) }))
+    let shown: Vec<Value> = found.iter().take(SHOWN).map(|l| b.leave_json(l)).collect();
+    let more = found.len() - shown.len();
+    let cut = if more > 0 { format!(" Only the first {SHOWN} are listed.") } else { String::new() };
+    done(format!("{}.{cut}", count(found.len(), "request")), json!({ "requests": shown, "total": found.len(), "more": more }))
 }
 
-fn setup_of(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &[], SETUP)?;
+fn setup_of(app: &App, now: NaiveDateTime) -> Rpc {
     let c = app.db()?;
     let b = Book::load(&c)?;
     let staff = b.staff.iter().map(|s| staff::json(&c, &b, s, now)).collect::<Out<Vec<Value>>>()?;
     done(format!("{} on the staff.", count(staff.len(), "person").replace("persons", "people")), json!({ "staff": staff, "holidays": state::holidays(&b), "settings": b.rules.json(), "sample": sample::there(&c)? }))
 }
 
-fn from_hr(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &[], FROM_HR)?;
+fn from_hr(app: &App, now: NaiveDateTime) -> Rpc {
     let v = hr::read(app, now)?;
     let rows = v["rows"].as_array().cloned().unwrap_or_default();
-    done(format!("{} differ from HR records.", count(rows.len(), "person").replace("persons", "people")), json!({ "people": rows, "same": v["same"], "read_on": v["read_on"] }))
+    let mut out = json!({ "people": rows, "same": v["same"], "read_on": v["read_on"] });
+    let mut said = if rows.len() == 1 { "1 person differs from HR records.".to_string() } else { format!("{} people differ from HR records.", rows.len()) };
+    if v["old"] == true {
+        let why = "HR records and this plugin are of versions that do not fit together, so it could not be read now. The user can update both plugins.";
+        out["note"] = json!(why);
+        said = format!("{said} {why}");
+    }
+    done(said, out)
 }
 
 fn tidy(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
-    known_fields(args, &["month"], TIDY)?;
     if given(args, "month").is_some_and(|m| m.as_str().and_then(day::read_month).is_none()) {
         return Err(tell("`month` must be YYYY-MM"));
     }
@@ -413,29 +282,18 @@ fn tidy(app: &App, args: &Value, now: NaiveDateTime) -> Rpc {
 
 // ---------- changing ----------
 
-/// The action a call names, once its arguments fit it.
-fn act_of(args: &Value) -> Out<&'static Act> {
-    let name = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.each_ref().map(|a| a.name).join(", "))))?;
-    let takes: Vec<&str> = act.needs.iter().chain(act.may).copied().collect();
-    known_fields(args, &[&["action"], takes.as_slice()].concat(), &format!("`{name}`"))?;
-    match act.needs.iter().find(|k| given(args, k).is_none_or(|v| v.as_array().is_some_and(Vec::is_empty))) {
-        Some(k) => Err(tell(format!("`{name}` needs `{k}`"))),
-        None => Ok(act),
-    }
-}
-
-fn a_list<'a>(args: &'a Value, k: &str) -> Out<&'a Vec<Value>> {
-    args[k].as_array().filter(|a| (1..=MOST).contains(&a.len())).ok_or_else(|| tell(format!("`{k}` must be a list of 1 to {MOST}")))
+/// The rows of a list the schema has looked at.
+fn rows<'a>(args: &'a Value, k: &str) -> &'a [Value] {
+    args[k].as_array().map_or(&[], Vec::as_slice)
 }
 
 /// Writes only where nothing is. A day with another value is told and left.
 fn put_records(c: &Connection, args: &Value, now: NaiveDateTime) -> Rpc {
     let b = Book::load(c)?;
     let (mut put, mut same, mut conflicts) = (vec![], 0, vec![]);
-    for (n, v) in a_list(args, "records")?.iter().enumerate() {
+    for (n, v) in rows(args, "records").iter().enumerate() {
         let wrong = |why: String| tell(format!("`records[{n}]`: {why}. Nothing was written."));
-        known_fields(v, &FIELDS, "a record").map_err(|e| wrong(e.1))?;
+        next_of(v).map_err(&wrong)?;
         let who = person(&b, &v["staff"]).map_err(|e| wrong(e.1))?;
         let (on, g) = read_record(v, now).map_err(|bad| wrong(reasons(&bad)))?;
         let was = record::get(c, who.id, on)?;
@@ -451,6 +309,11 @@ fn put_records(c: &Connection, args: &Value, now: NaiveDateTime) -> Rpc {
     }
     let left = if conflicts.is_empty() { String::new() } else { format!(" {} already with other values: left as they are. Ask the user, then use replace_records.", count(conflicts.len(), "day")) };
     done(format!("{} written.{left}", count(put.len(), "record")), json!({ "written": put, "already_there": same, "conflicts": conflicts }))
+}
+
+/// `next` says which day `went` is on, and nothing without it.
+fn next_of(v: &Value) -> Result<(), String> {
+    if v["next"] == true && given(v, "went").is_none() { Err("`next` is only for `went`".into()) } else { Ok(()) }
 }
 
 fn read_record(v: &Value, now: NaiveDateTime) -> Result<(NaiveDate, record::Given), Bad> {
@@ -474,7 +337,7 @@ fn leave_args(b: &Book, args: &Value) -> Out<Value> {
     if let Some(s) = someone(b, args)? {
         v["staff"] = json!(s.id);
     }
-    if given(args, "kind").is_some_and(|k| k.as_str().and_then(crate::book::Kind::read).is_none()) {
+    if given(args, "kind").is_some_and(|k| k.as_str().and_then(Kind::read).is_none()) {
         return Err(tell("`kind` must be annual, am, pm or other"));
     }
     Ok(v)
@@ -483,20 +346,28 @@ fn leave_args(b: &Book, args: &Value) -> Out<Value> {
 fn save_leave(c: &Connection, args: &Value, now: NaiveDateTime) -> Rpc {
     let b = Book::load(c)?;
     let mut v = leave_args(&b, args)?;
+    let whole = |v: &Value| v["kind"].as_str().and_then(Kind::read).is_none_or(Kind::whole);
+    short(args, "label", LABEL)?;
     if let Some(id) = args["id"].as_i64() {
         let l = b.leaves.iter().find(|l| l.id == id).ok_or_else(|| tell(format!("There is no request {id}. Find it with attendance_leave_requests.")))?;
         let old = b.leave_json(l);
         for k in ["staff", "kind", "label", "from", "to", "reason"] {
-            if v.get(k).is_none_or(Value::is_null) {
+            // An empty reason takes the reason away. An empty anything else is one that was not given.
+            if given(&v, k).is_none() && (k != "reason" || v.get(k).is_none()) {
                 v[k] = old[k].clone();
             }
+        }
+        if !whole(&v) && l.first < l.last && given(args, "from").is_none() {
+            return Err(tell(format!("`from` is needed: the leave is from {} to {}, and half a day is on one of these days. Ask the user which. Nothing was changed.", day::write(l.first), day::write(l.last))));
         }
         // Only the first day moves: the leave keeps its length.
         if let Some(from) = a_day(args, "from")?.filter(|_| given(args, "to").is_none()) {
             v["to"] = json!(day::write(day::plus(from, day::days(l.first, l.last))));
         }
     }
-    let out = right(leave::save(c, &v, now)?)?;
+    only(args, "to", whole(&v) || a_day(args, "to")? == a_day(&v, "from")?, "leave of whole days")?;
+    only(args, "label", v["kind"] == "other", "`kind` other")?;
+    let out = right(leave::save(c, &v, now, Stage::Pending)?)?;
     let after = Book::load(c)?;
     let l = after.leaves.iter().find(|l| Some(l.id) == out["id"].as_i64()).map(|l| after.leave_json(l));
     done(format!("The request waits for approval. Days free to ask for: {} before, {} after, on {}.", out["before"], out["after"], s(&out, "as_of")), json!({ "request": l, "before": out["before"], "after": out["after"], "as_of": out["as_of"] }))
@@ -521,6 +392,7 @@ fn change(app: &App, act: &Act, c: &Connection, args: &Value, now: NaiveDateTime
             if !["add", "used"].contains(&args["sign"].as_str().unwrap_or_default()) {
                 return Err(tell("`sign` must be add or used"));
             }
+            only(args, "until", args["sign"] == "add", "`sign` add")?;
             let mut v = args.clone();
             v["staff"] = json!(who.id);
             if given(args, "day").is_none() {
@@ -537,29 +409,42 @@ fn change(app: &App, act: &Act, c: &Connection, args: &Value, now: NaiveDateTime
             if let Some(s) = old {
                 v["id"] = json!(s.id);
                 if given(args, "used").is_some() {
-                    return Err(tell("`used` is only for a new person. Use the action adjust with `sign` used."));
+                    return Err(tell("`used` is only for a new person. Use `adjust` of attendance_leave_edit_adjustments with `sign` used."));
+                }
+                if args["last_day"].as_str().is_some_and(|x| x.trim().is_empty()) {
+                    return Err(tell("`last_day` must be a real day as YYYY-MM-DD, or null to take back the one that is set. Nothing was changed."));
                 }
             }
             let note = e.texts.t(&e.lang, "sample.used_note", &[]);
             let (out, changes) = weighed(c, &v, |c, v| staff::save(c, v, now, &note))?;
-            done(if old.is_some() { "Person changed." } else { "Person added." }, json!({ "id": out["id"], "days_left_changed": changes }))
+            let back = old.and_then(|s| s.last).filter(|_| args.get("last_day").is_some_and(Value::is_null)).map(|d| format!(" The last day {} was taken back.", day::write(d)));
+            done(format!("{}{}", if old.is_some() { "Person changed." } else { "Person added." }, back.unwrap_or_default()), json!({ "id": out["id"], "days_left_changed": changes }))
         }
         "take_hr" => {
-            let picked = a_list(args, "people")?.iter().map(|p| {
-                known_fields(p, &["id", "staff", "fields", "name"], "a person")?;
-                Ok(json!({ "id": p["id"], "as": p["staff"], "fields": p["fields"], "name": p["name"] }))
-            });
-            let (out, changes) = weighed(c, &json!({ "rows": picked.collect::<Out<Vec<_>>>()? }), |c, v| hr::take(c, v, now))?;
+            for (n, p) in rows(args, "people").iter().enumerate() {
+                let new = p["staff"] == "new";
+                only(p, "name", new, "someone `new`").and_then(|_| only(p, "fields", !new || p["fields"] == json!([]), "someone on the staff already")).map_err(|e| tell(format!("`people[{n}]`: {}", e.1)))?;
+            }
+            let picked: Vec<Value> = rows(args, "people").iter().map(|p| json!({ "id": p["id"], "as": p["staff"], "fields": p["fields"], "name": given(p, "name") })).collect();
+            let (out, changes) = weighed(c, &json!({ "rows": picked }), |c, v| hr::take(c, v, now))?;
             done(format!("{} added, {} changed.", out["added"], out["changed"]), json!({ "matched": out["matched"], "days_left_changed": changes }))
         }
         "put_holidays" => {
-            let (out, changes) = weighed(c, &json!({ "rows": a_list(args, "holidays")? }), |c, v| setup::save_holidays(c, v, now, &e.lang))?;
-            done(format!("{} kept.", count(out["n"].as_u64().unwrap_or(0) as usize, "day off").replace("day offs", "days off")), json!({ "days_left_changed": changes }))
+            for (n, h) in rows(args, "holidays").iter().enumerate() {
+                a_day(h, "day").and_then(|_| short(h, "name", setup::HOLIDAY)).map_err(|e| tell(format!("`holidays[{n}]`: {}", e.1)))?;
+            }
+            let (_, changes) = weighed(c, &json!({ "rows": args["holidays"] }), |c, v| setup::save_holidays(c, v, now, &e.lang))?;
+            let after = Book::load(c)?.holidays;
+            let renamed: Vec<Value> = b.holidays.iter().filter(|(d, was)| after.get(d).is_some_and(|x| x.0 != was.0)).map(|(d, was)| json!({ "day": day::write(*d), "before": was.0, "after": after[d].0 })).collect();
+            let added: Vec<Value> = after.iter().filter(|(d, _)| !b.holidays.contains_key(d)).map(|(d, x)| json!({ "day": day::write(*d), "name": x.0 })).collect();
+            let days = |n: usize| count(n, "day off").replace("day offs", "days off");
+            done(format!("{} added, {} renamed.", days(added.len()), renamed.len()), json!({ "added": added, "renamed": renamed, "days_left_changed": changes }))
         }
         "remove_holiday" => {
-            let day = a_day(args, "day")?.map(day::write);
+            let on = a_day(args, "day")?;
+            let day = on.map(day::write);
             let (_, changes) = weighed(c, &json!({ "day": day }), |c, v| setup::delete_holiday(c, v, now))?;
-            done("It is a normal day again.", json!({ "days_left_changed": changes }))
+            done("It is a normal day again.", json!({ "removed": { "day": day, "name": on.and_then(|d| b.holidays.get(&d)).map(|h| &h.0) }, "days_left_changed": changes }))
         }
         "seen" => {
             let on = args["on"].as_bool().ok_or_else(|| tell("`on` must be true or false"))?;
@@ -623,10 +508,13 @@ fn plan(act: &Act, c: &Connection, args: &Value, texts: &Texts, lang: &str, now:
     match act.name {
         "replace_records" => {
             let mut found: Vec<(Option<Rec>, Rec)> = vec![];
-            for (n, v) in a_list(args, "records")?.iter().enumerate() {
+            for (n, v) in rows(args, "records").iter().enumerate() {
                 let wrong = |why: String| tell(format!("`records[{n}]`: {why}. Nothing was changed."));
-                known_fields(v, &FIELDS, "a record").map_err(|e| wrong(e.1))?;
                 let who = person(&b, &v["staff"]).map_err(|e| wrong(e.1))?;
+                next_of(v).map_err(&wrong)?;
+                if let Some(k) = ["came", "went"].into_iter().find(|k| v[*k].as_str().is_some_and(|x| x.trim().is_empty())) {
+                    return Err(wrong(format!("`{k}` must be HH:MM, or null to remove it")));
+                }
                 let (on, g) = read_record(v, now).map_err(|bad| wrong(reasons(&bad)))?;
                 let was = record::get(c, who.id, on)?;
                 let left_out = |k: &str| v.get(k).is_none();
@@ -673,7 +561,9 @@ fn plan(act: &Act, c: &Connection, args: &Value, texts: &Texts, lang: &str, now:
         }
         "decide_leave" => {
             let to = args["decision"].as_str().and_then(Stage::read).filter(|x| *x != Stage::Pending).ok_or_else(|| tell("`decision` must be approved, rejected or cancelled"))?;
-            let ids: Vec<i64> = a_list(args, "ids")?.iter().map(|v| v.as_i64().ok_or_else(|| tell("`ids` must hold ids of requests"))).collect::<Out<_>>()?;
+            only(args, "why", to == Stage::Rejected, "`decision` rejected")?;
+            short(args, "why", leave::REASON)?;
+            let ids: Vec<i64> = rows(args, "ids").iter().filter_map(Value::as_i64).collect();
             let mut after = b.clone();
             let (found, failed) = leave::decide(&mut after, &ids, to);
             let failed: Vec<Value> = failed.iter().map(|f| json!({ "id": f.id, "name": f.name, "from": f.from.map(day::write), "why": reason(f.say["key"].as_str().unwrap_or_default(), &f.say["vars"]) })).collect();
@@ -779,13 +669,9 @@ fn plan(act: &Act, c: &Connection, args: &Value, texts: &Texts, lang: &str, now:
     }
 }
 
-fn edit(app: &App, args: &Value, stamp: Option<&Value>, outside: bool, now: NaiveDateTime) -> Rpc {
-    let act = act_of(args)?;
+fn edit(app: &App, act: &Act, args: &Value, stamp: Option<&Value>, now: NaiveDateTime) -> Rpc {
     if !act.asks {
         return app.write(|c| change(app, act, c, args, now));
-    }
-    if outside {
-        return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
     }
     let e = app.env();
     app.write(|c| {
@@ -805,17 +691,21 @@ fn edit(app: &App, args: &Value, stamp: Option<&Value>, outside: bool, now: Naiv
 
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
     let now = app.now();
+    let args = &contract::meant_for(name, args);
+    if let Some(tool) = EDITS.iter().find(|t| t.name == name) {
+        return tool.act(args, outside).and_then(|act| edit(app, act, args, stamp, now)).map_err(in_english);
+    }
+    contract::may_read(name, args, outside)?;
     match name {
         MONTH => month(app, args, now),
         RECORDS => records(app, args, now),
         BALANCE => balance(app, args, now),
         ACCRUAL => accrue(app, args, now),
         REQUESTS => requests(app, args),
-        SETUP => setup_of(app, args, now),
-        FROM_HR => from_hr(app, args, now),
+        SETUP => setup_of(app, now),
+        FROM_HR => from_hr(app, now),
         MONTH_WORK => month_work(app, args, now),
-        TIDY if !outside => tidy(app, args, now),
-        EDIT => edit(app, args, stamp, outside, now),
+        TIDY => tidy(app, args, now),
         _ => Err(tell(format!("unknown tool: {name}"))),
     }
     .map_err(in_english)
@@ -823,10 +713,8 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, out
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    if name != EDIT {
-        return Err(tell(format!("unknown tool: {name}")));
-    }
-    let act = act_of(args)?;
+    let args = &contract::meant_for(name, args);
+    let act = EDITS.iter().find(|t| t.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?.act(args, false)?;
     if !act.asks {
         return Ok(json!({ "title": "", "rows": [], "stamp": "" }));
     }

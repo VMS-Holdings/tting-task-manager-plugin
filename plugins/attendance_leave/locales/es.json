@@ -38,6 +38,15 @@
     "leave_body": "Se perderá lo que has escrito.",
     "leave": "Cerrar"
   },
+  "edit": {
+    "changed": "Esto cambió mientras tanto. Lo que escribiste se mantiene y lo demás muestra los valores nuevos.",
+    "gone": "Esto se eliminó mientras tanto. Si guardas, vuelve a entrar como está escrito aquí.",
+    "gone_closed": "Lo que tenías abierto se eliminó mientras tanto.",
+    "lost": "Esto se eliminó mientras tanto y no se puede guardar. Lo que escribiste sigue aquí hasta que lo cierres.",
+    "again": "Esto cambió mientras tanto. Revísalo y vuelve a pulsar el botón.",
+    "settled": "Esto ya se resolvió mientras tanto.",
+    "staff_gone": "El empleado que elegiste se eliminó mientras tanto. Elige de nuevo."
+  },
   "unit": {
     "days": "{n, plural, one {# día} many {# días} other {# días}}",
     "count": "{n, plural, one {# caso} many {# casos} other {# casos}}"
@@ -502,7 +511,8 @@
     "storage": "No se pudo guardar en este ordenador. Inténtalo de nuevo.",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "retry": "Reintentar",
-    "take": "Esto ya se aplicó o ya no existe. Cierra la ventana y vuelve a abrirla."
+    "take": "Esto ya se aplicó o ya no existe. Cierra la ventana y vuelve a abrirla.",
+    "draft_changed": "La tabla cambió mientras tanto. Revísala y aplícala de nuevo."
   },
   "hr": {
     "note": "{n, plural, one {# persona no coincide con Registro de personal} other {# personas no coinciden con Registro de personal}}",
@@ -524,6 +534,12 @@
     "done": "{n, plural, one {Aplicado a # persona} other {Aplicado a # personas}}",
     "bring": "Traer de Registro de personal",
     "hours": "Los nuevos empleados se añaden de lunes a viernes, de 09:00 a 18:00. Si tienen otro horario, cámbialo después.",
-    "call_it": "Nombre que se usará aquí"
+    "call_it": "Nombre que se usará aquí",
+    "old": "Las versiones de Registro de personal y de este plugin no encajan, así que ahora no se puede leer. Actualiza los dos plugins.",
+    "nothing": "Ahora no hay nada que traer de Registro de personal."
+  },
+  "widget": {
+    "title": "Asistencia por revisar",
+    "pending": "Ausencias por aprobar"
   }
 }

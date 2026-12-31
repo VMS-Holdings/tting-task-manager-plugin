@@ -100,10 +100,10 @@ impl Reader<'_> {
 
     /// `map`: the columns a person chose.
     pub fn csv(&self, text: &str, map: &Value) -> Result<Found, Bad> {
-        if map.is_null() {
-            if let Some(found) = self.table(text) {
-                return found.map(Found::Rows).map_err(|b| b.into_iter().map(|(_, v)| ("file".into(), v)).collect());
-            }
+        if map.is_null()
+            && let Some(found) = self.table(text)
+        {
+            return found.map(Found::Rows).map_err(|b| b.into_iter().map(|(_, v)| ("file".into(), v)).collect());
         }
         let widest = |by: &char| split(text, *by).iter().take(5).map(Vec::len).min().unwrap_or(0);
         // Of equals the last one is taken: the comma.

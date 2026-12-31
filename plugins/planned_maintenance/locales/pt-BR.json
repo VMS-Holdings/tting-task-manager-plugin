@@ -839,7 +839,9 @@
     "clear_sample": "Apagar o exemplo",
     "on": "Sim",
     "off": "Não",
-    "no_limit": "Sem limite"
+    "no_limit": "Sem limite",
+    "delete_rank": "Excluir cargo",
+    "delete_dept": "Excluir departamento"
   },
   "print": {
     "title": "Ordem de serviço",
@@ -922,5 +924,13 @@
     "not_latest": "Só o registro mais recente pode ser anulado.",
     "duplicate": "O mesmo serviço aparece duas vezes.",
     "job": "Escolha um serviço."
+  },
+  "widget": {
+    "title": "Manutenção atrasada",
+    "overdue": "Atrasados",
+    "critical": "Críticos atrasados",
+    "waiting": "A aprovar",
+    "first": "Adicione um navio para ver aqui os atrasos",
+    "first_short": "Adicionar navio"
   }
 }

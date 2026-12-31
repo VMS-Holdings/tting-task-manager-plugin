@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "Ne manquez aucun paiement ni délai de vos affrètements"
+  },
+  "screens": {
+    "due": {
+      "title": "Le travail du jour en premier",
+      "body": "Loyers, avis, options et nominations de navire sont classés par date. Marquez sur place ce qui est fait."
+    },
+    "hire": {
+      "title": "Le calcul détaillé de chaque échéance",
+      "body": "Voyez ligne par ligne le loyer, moins les commissions et déductions, plus les frais annexes."
+    },
+    "read": {
+      "title": "Le récapitulatif devient un contrat",
+      "body": "Chaque condition trouvée est affichée avec son passage d’origine. Seuls les champs choisis entrent dans le contrat."
+    }
+  },
+  "good": {
+    "option": {
+      "title": "Pour décider d’une prolongation",
+      "body": "Voyez ensemble les dates limites de déclaration et les jours restants, tous contrats confondus."
+    },
+    "plan": {
+      "title": "Pour planifier plusieurs enlèvements",
+      "body": "La période et la quantité sont réparties et les laycans affichés en aperçu. Corrigez le tableau, puis créez-les."
+    },
+    "vessels": {
+      "title": "Pour sous-fréter un navire affrété",
+      "body": "Pour chaque navire, les périodes prises et données sont côte à côte : les jours libres sautent aux yeux."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Collez le texte dans « Lire un contrat »",
+      "body": "Le texte et les fichiers sont envoyés à un modèle d’IA. Les photos et PDF sans texte sont lus par Claude, installé et connecté sur cet ordinateur."
+    },
+    "check": {
+      "title": "Comparez les conditions à l’original",
+      "body": "Si l’IA ne répond pas, le texte est lu selon des règles fixes. Vous pouvez aussi saisir le contrat à la main."
+    },
+    "due": {
+      "title": "Suivez les délais dans « À faire »",
+      "body": "Les échéances, les dates d’avis et la restitution au plus tard sont calculées d’après le contrat. Ce calcul n’utilise pas l’IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Récapitulatifs et chartes-parties",
+        "body": "Texte collé ou fichiers texte, DOCX, PDF et photo"
+      },
+      "terms": {
+        "title": "Conditions saisies à la main",
+        "body": "Loyer, période, laycan, commissions, soutes"
+      },
+      "others": {
+        "title": "Autres plugins",
+        "body": "Entreprises de Gestion des clients et noms de Suivi du personnel"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Trouver conditions et tâches dans le texte"
+      },
+      "count": {
+        "title": "Calculer échéances, restitution et délais"
+      },
+      "write": {
+        "title": "Rédiger avis et consignes d’exploitation"
+      }
+    },
+    "to": {
+      "due": {
+        "title": "Tâches et alertes",
+        "body": "Vous alerte avant les délais quand l’application est ouverte"
+      },
+      "paper": {
+        "title": "Rapport du contrat en PDF",
+        "body": "Les contrats restent sur cet ordinateur. Aucun e-mail n’est envoyé"
+      },
+      "share": {
+        "title": "Dates et conditions du contrat",
+        "body": "Donne les dates et les conditions confirmées aux autres plugins qui les demandent"
+      }
+    }
+  }
+}

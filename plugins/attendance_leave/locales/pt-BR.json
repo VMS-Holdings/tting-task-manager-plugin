@@ -38,6 +38,15 @@
     "leave_body": "O que você escreveu será perdido.",
     "leave": "Fechar"
   },
+  "edit": {
+    "changed": "Isto mudou nesse meio-tempo. O que você digitou foi mantido e o restante mostra os novos valores.",
+    "gone": "Isto foi excluído nesse meio-tempo. Ao salvar, volta como está escrito aqui.",
+    "gone_closed": "O que estava aberto foi excluído nesse meio-tempo.",
+    "lost": "Isto foi excluído nesse meio-tempo e não pode ser salvo. O que você digitou fica aqui até você fechar.",
+    "again": "Isto mudou nesse meio-tempo. Confira e clique no botão de novo.",
+    "settled": "Isto já foi resolvido nesse meio-tempo.",
+    "staff_gone": "O funcionário escolhido foi excluído nesse meio-tempo. Escolha de novo."
+  },
   "unit": {
     "days": "{n, plural, one {# dia} many {# dias} other {# dias}}",
     "count": "{n, plural, one {# caso} many {# casos} other {# casos}}"
@@ -502,7 +511,8 @@
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "failed": "Não deu certo. Tente de novo.",
     "retry": "Tentar de novo",
-    "take": "Isto já foi aplicado ou não existe mais. Feche a janela e abra de novo."
+    "take": "Isto já foi aplicado ou não existe mais. Feche a janela e abra de novo.",
+    "draft_changed": "A tabela mudou nesse meio-tempo. Confira e aplique de novo."
   },
   "hr": {
     "note": "{n, plural, one {# pessoa está diferente no Registro de pessoal} other {# pessoas estão diferentes no Registro de pessoal}}",
@@ -524,6 +534,12 @@
     "done": "{n, plural, one {Aplicado a # pessoa} other {Aplicado a # pessoas}}",
     "bring": "Trazer do Registro de pessoal",
     "hours": "Os novos funcionários entram de segunda a sexta, das 9h às 18h. Se o horário for outro, altere depois.",
-    "call_it": "Nome a usar aqui"
+    "call_it": "Nome a usar aqui",
+    "old": "As versões do Registro de pessoal e deste plugin não combinam, então não dá para ler agora. Atualize os dois plugins.",
+    "nothing": "No momento não há nada para trazer do Registro de pessoal."
+  },
+  "widget": {
+    "title": "Ponto a conferir",
+    "pending": "Ausências a aprovar"
   }
 }

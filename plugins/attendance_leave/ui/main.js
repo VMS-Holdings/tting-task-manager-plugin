@@ -2,7 +2,7 @@
 /** What the server says. */
 let S = null
 /** What only the screen knows. `month` and `as_of` are null while the server chooses. `input` is null while its content decides. */
-const U = { tab: 'month', month: null, as_of: null, input: null, applied: null, noUndo: false, allIssues: false, stuck: {}, picked: new Set(), filter: { staff: null, state: null }, requests: 50, gone: false, menu: false, saving: false, active: true }
+const U = { tab: 'month', month: null, as_of: null, input: null, applied: null, noUndo: false, allIssues: false, stuck: {}, picked: new Map(), filter: { staff: null, state: null }, requests: 50, gone: false, menu: false, saving: false, active: true }
 let turn = 0, loadedAt = 0
 
 const TABS = ['month', 'leave', 'staff', 'settings']
@@ -24,6 +24,7 @@ function openTab(k) {
   draw()
 }
 function draw() {
+  owed = false
   drawTop()
   for (const k of TABS) show('view-' + k, U.tab === k)
   DRAW[U.tab]()
@@ -52,7 +53,7 @@ const OPEN = {
   add: () => { const id = P?.place?.match(/^balance-(\d+)$/)?.[1]; if (id) openBalance(Number(id), true) },
   leave: (id) => { const l = S.leaves.find((x) => x.id === Number(id) && x.state === 'pending'); if (l || id === 'new') openLeave(l) },
   staff: (id) => { const s = staffOf(Number(id)); if (s || id === 'new') openStaff(s) },
-  hr: async () => { HR ??= await call('hr.read'); if (HR) openHr() },
+  hr: async () => { HR ??= await call('hr.read'); if (HR?.rows.length) openHr() },
 }
 async function lead(at) {
   if (U.menu) { U.menu = false; drawBar() }
@@ -76,9 +77,12 @@ async function lead(at) {
 }
 const clearSample = () => once('sample', async () => {
   if (!await confirmAsk(t('sample.clear_ask'), t('sample.clear_body'), t('sample.clear'), true)) return
-  await call('sample.clear')
-  Object.assign(U, { month: null, as_of: null, input: null, applied: null })
-  await load()
+  await doing(async () => {
+    await call('sample.clear')
+    Object.assign(U, { month: null, as_of: null, input: null, applied: null })
+    U.filter.staff = null
+    await load()
+  })
   say(t('sample.cleared'))
 })
 
@@ -86,37 +90,74 @@ const clearSample = () => once('sample', async () => {
 async function load() {
   const mine = ++turn
   let s
+  behind = false
   try { s = await call('state', { ...(U.month && { month: U.month }), ...(U.as_of && { as_of: U.as_of }) }) } catch (e) {
-    if (mine !== turn) return
-    if (S) return sayError(e)
-    byId('app').hidden = false
-    return put('failed', h('p', {}, errorText(e)), btn(t('error.retry'), load))
+    if (mine === turn) failed(e)
+    return
   }
+  while (TYPED.composing) await TYPED.composing
   if (mine !== turn) return
-  if (!S) put('failed')
+  toldFailure = false
+  clear('failed')
   if (S && !S.undo && s.undo) U.noUndo = false
   S = s
   loadedAt = Date.now()
   if (busy() && !wasBusy) later()
   takeText(mine)
-  draw()
+  followPicked()
+  drawAround(draw, !ownWork)
   byId('app').hidden = false
+  followPanel()
   known()
 }
-/** One change, then what is saved is read again. */
-async function run(work) {
-  try { await work() } catch (e) { sayError(e) }
-  await load()
+/** Something changed and was not read since. */
+let behind = false, toldFailure = false
+/** What is on the screen stays, and it is said once that it could not be read again. `peek` tries on. */
+function failed(e) {
+  if (S) {
+    behind = true
+    if (!toldFailure) sayError(e)
+    // The word that a change was saved takes the place of this one.
+    toldFailure = !ownWork
+    return
+  }
+  byId('app').hidden = false
+  paint('failed', [errorText(e)], () => [h('p', {}, errorText(e)), btn(t('error.retry'), load, '', { id: 'retry' })])
 }
+/** Changes the person began here. Until they are over nothing is looked at, so what they delete is not told as gone. */
+let ownWork = 0
+/** Those that are not over yet. Each tells whether it went well. */
+const works = new Set()
+function doing(work) {
+  ownWork++
+  const mine = (async () => { try { return await work() } finally { if (!--ownWork) followPanel() } })()
+  const over = mine.then((well) => well !== false, () => false)
+  works.add(over)
+  over.then(() => works.delete(over))
+  return mine
+}
+/** One change, then what is saved is read again. What was ticked or chosen goes back when it was not saved. */
+const run = (work) => doing(async () => {
+  let well = true
+  try { await work() } catch (e) { well = false; sayError(e); delete painted['draft-links']; draw() }
+  await load()
+  return well
+})
 
-/** What the assistant changes, a new day and the end of a shift show up by themselves. */
+/** What the assistant changes, a new day and the end of a shift show up by themselves. `told`: the app says that something changed. */
 let peeking = false
-async function peek() {
-  if (!S || !U.active || document.hidden || peeking) return
+async function peek(told = false) {
+  behind ||= told
+  if (!S || !U.active || document.hidden || peeking || ownWork || TYPED.composing) return
   peeking = true
   try {
-    const now = await call('rev')
-    if (now.rev !== S.rev || now.today !== S.today || now.reading !== reading() || now.reviewing !== (S.reviewing === 'running') || Date.now() - loadedAt > 300000) await load()
+    const now = behind ? null : await call('rev')
+    if (ownWork) return
+    if (!now || now.rev !== S.rev || now.today !== S.today || now.reading !== reading() || now.reviewing !== (S.reviewing === 'running') || Date.now() - loadedAt > 300000) await load()
+    else {
+      if (owed) drawAround(draw, true)
+      followPanel()
+    }
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 /** Work in the background is looked at more often. */
@@ -140,31 +181,22 @@ addEventListener('keydown', (e) => {
   if (all.length && (at === edge || !top.contains(at))) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus() }
 })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     for (const k of Object.keys(painted)) delete painted[k]
     makeInput()
+    // The language may be another one. What was read stays on the screen in it, also when it cannot be read again.
+    if (S) {
+      D.rows.clear()
+      draw()
+      if (P && !P.over) redrawPanel()
+    }
     load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+    placeFrom(m)
+  },
+  // It draws by itself, so nothing is given to core.js to draw.
+  reload: () => peek(true),
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

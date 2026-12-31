@@ -1,0 +1,113 @@
+{
+  "id": "charter_parties",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0"
+  },
+  "minAppVersion": "99.0.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "shipping",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/charter_parties",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "scroll-text",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 780
+    },
+    "widgets": [
+      {
+        "id": "next",
+        "title": "$t:widget.next",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "hire",
+        "title": "$t:widget.hire",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "charter-parties",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "customer_management",
+        "range": "^0.2",
+        "methods": [
+          "customer_management_companies"
+        ]
+      },
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "share.staff"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "charter_parties_dates",
+      "about": "Dates of the charters between `from` and `to` (YYYY-MM-DD, both included, at most 366 days apart), without the sample and what is finished. `rows`, the earliest first and 500 at most, `more`: id, kind (hire, notice, option, nomination, laycan, redelivery or task), name (the ship or cargo and what it is), date, time (HH:MM or null) and base (what the time is in: utc, port or local). No counterparties, rates or amounts."
+    },
+    {
+      "method": "charter_parties_terms",
+      "about": "The terms of fixed or confirmed charters, without the sample. Takes `q` (words in the number, ship, cargo or counterparty) or `id`, and `limit` (1 to 50, 20 without it). `rows`: id, no, kind (tc, voyage or coa), side (in: pays, out: is paid), vessel, party, cargo, qty, min, max, unit, currency, laycan, ports (way, port, qty, rate a day, terms), load_hours, dis_hours, reversible, the four demurrage and despatch rates with per, freight (unit and rate of the row that fits), hire (rate and unit of today) and commission in %. Rates have up to 4 decimals, so they are text in the ordinary unit of the currency; null is open."
+    }
+  ]
+}

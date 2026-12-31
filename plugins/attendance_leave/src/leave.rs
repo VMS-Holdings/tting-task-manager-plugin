@@ -9,8 +9,8 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 
 const LONGEST: i64 = 366;
-const REASON: usize = 200;
-const LABEL: usize = 40;
+pub const REASON: usize = 200;
+pub const LABEL: usize = 40;
 
 /// What the leave takes, and what can be asked for before and after it on the day it can first matter.
 pub struct Checked {
@@ -118,7 +118,8 @@ pub fn peek(c: &Connection, v: &Value, now: NaiveDateTime) -> Rpc {
     Ok(read(&b, v).and_then(|l| check(&b, &l, now)).map_or_else(|bad| json!({ "bad": bad }), |x| x.json()))
 }
 
-pub fn save(c: &Connection, v: &Value, now: NaiveDateTime) -> Rpc {
+/// Keeps the request as `stage`: waiting, or approved at once.
+pub fn save(c: &Connection, v: &Value, now: NaiveDateTime, stage: Stage) -> Rpc {
     let b = Book::load(c)?;
     waiting(&b, v)?;
     let long = v["reason"].as_str().is_some_and(|r| r.trim().chars().count() > REASON).then(|| bad("reason", "bad.note_long"));
@@ -127,9 +128,7 @@ pub fn save(c: &Connection, v: &Value, now: NaiveDateTime) -> Rpc {
         Ok(found) => found,
         Err(bad) => return Ok(json!({ "bad": bad })),
     };
-    if v["approve"] == true {
-        l.stage = Stage::Approved;
-    }
+    l.stage = stage;
     Ok(json!({ "id": put(c, &l)?, "before": number(x.before), "after": number(x.after), "as_of": day::write(x.as_of) }))
 }
 

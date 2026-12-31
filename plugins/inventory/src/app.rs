@@ -2,7 +2,7 @@
 use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s, user};
 use crate::text::Texts;
-use crate::{attrs, clock, codes, db, drafts, export, files, history, import, items, partners, reader, safety, sample, share, summary, tools, txs};
+use crate::{attrs, clock, codes, db, drafts, export, files, glance, history, import, items, partners, reader, safety, sample, summary, tools, txs};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -43,14 +43,14 @@ pub struct App {
     env: Mutex<Env>,
 }
 
-pub const METHODS: [&str; 52] = [
+pub const METHODS: [&str; 51] = [
     "state", "rev", "photos", "item.get", "item.save", "item.codes", "items.delete", "items.restore",
     "items.deleted", "item.log", "items.bulk_set", "items.add_many", "attrs.save", "attrs.order", "attrs.delete", "partner.save",
     "partners.delete", "partners.restore", "files.add", "file.data", "file.save", "tx.list", "tx.get", "tx.check",
     "tx.save", "tx.delete", "tx.revert", "drafts.list", "draft.save", "drafts.delete", "drafts.finish", "summary",
     "safety.save", "safety.suggest", "alarm.save", "alarm.test", "read.text", "import.read", "import.map", "import.check",
     "import.apply", "import.template", "fill.suggest", "fill.apply", "export", "export.pdf", "ui.save", "sample.load",
-    "sample.info", "sample.clear", "share.items", "share.stock",
+    "sample.info", "sample.clear", "glance",
 ];
 
 impl App {
@@ -150,13 +150,17 @@ impl App {
             files::sweep(cx)
         })?;
         let methods = [&METHODS[..], &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut answer = tools::contract();
+        for (k, v) in [("methods", json!(methods)), ("tick", json!(true)), ("page", json!(false)), ("events", json!(false)), ("tools", json!(tools::list(false)))] {
+            answer[k] = v;
+        }
+        Ok(answer)
     }
 
     pub fn call(&self, name: &str, a: &Value) -> Rpc {
         match name {
             "state" => self.read(state),
-            "rev" => self.read(|cx| Ok(json!({ "rev": db::rev(cx.c)? }))),
+            "rev" => self.read(|cx| Ok(json!({ "rev": db::rev(cx.c)?, "today": clock::day(cx.now).to_string() }))),
             "photos" => self.read(|cx| items::photos(cx, a)),
             "item.get" => self.read(|cx| items::get(cx, a)),
             "item.save" => self.write(|cx| items::save(cx, a)),
@@ -205,8 +209,7 @@ impl App {
             "sample.load" => self.write(sample::load),
             "sample.info" => self.read(sample::info),
             "sample.clear" => self.write(sample::clear),
-            "share.items" => self.read(|cx| share::items(cx, a)),
-            "share.stock" => self.read(|cx| share::stock(cx, a)),
+            "glance" => self.read(glance::make),
             _ if tools::GIVES.contains(&name) => tools::call(self, name, a, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }

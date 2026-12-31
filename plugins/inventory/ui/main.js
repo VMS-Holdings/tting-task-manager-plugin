@@ -26,20 +26,21 @@ function openNav(name) {
 }
 function drawNav() {
   const on = lit(), inData = DATA.some(([n]) => n === on), open = U.data || inData
-  const low = S.counts.low > 0 && h('span', { class: 'count num', 'aria-label': t('low.count', { n: S.counts.low }) }, comma(S.counts.low))
+  const low = S.counts.low > 0 && h('span', { class: 'count num', 'aria-label': t('low.count', { n: S.counts.low }) }, amount(S.counts.low))
   byId('app').classList.toggle('slim', U.slim)
-  const line = ([name, icon, key]) => h('button', { class: `nav${on === name || (name === 'data' && inData && U.slim) ? ' on' : ''}`, type: 'button', 'data-nav': name, title: U.slim ? t(key) : null, 'aria-label': U.slim ? t(key) : null, 'aria-current': on === name ? 'page' : null, 'aria-expanded': name === 'data' ? String(open) : null, onclick: () => openNav(name) },
+  const line = ([name, icon, key]) => h('button', { class: `nav${on === name || (name === 'data' && inData && U.slim) ? ' on' : ''}`, type: 'button', 'data-nav': name, 'data-id': name, title: U.slim ? t(key) : null, 'aria-label': U.slim ? t(key) : null, 'aria-current': on === name || (name === 'data' && inData && U.slim) ? 'page' : null, 'aria-expanded': name === 'data' ? open : null, onclick: () => openNav(name) },
     svg(icon), h('span', { class: 'cut' }, t(key)), name === 'low' && low, name === 'data' && h('span', { class: 'turn ico' }, svg('down', 15)))
-  put('side', h('button', { id: 'fold', type: 'button', 'aria-label': t(U.slim ? 'nav.unfold' : 'nav.fold'), onclick: () => { U.slim = !U.slim; call('ui.save', { key: 'slim', value: U.slim }).catch(console.error); drawNav() } }, svg('left', 14)),
-    NAV.map(line), open && DATA.map(([name, key]) => h('button', { class: `nav child${on === name ? ' on' : ''}`, type: 'button', 'data-nav': name, 'aria-current': on === name ? 'page' : null, onclick: () => go(name) }, h('span', { class: 'cut' }, t(key)))))
-  const tab = (name, icon, key, run) => h('button', { type: 'button', class: (name === 'more' ? !['items', 'in', 'out', 'history', 'low'].includes(on) : on === name) ? 'on' : '', 'data-tab': name, onclick: run ?? (() => openNav(name)) }, svg(icon, 21), t(key), name === 'low' && low && low.cloneNode(true))
-  put('tabs', tab('items', 'box', 'nav.tab_items'), tab('history', 'history', 'nav.history'), tab('low', 'bell', 'nav.tab_low'), tab('more', 'more', 'nav.more', (e) => menu(e.currentTarget, [
+  refill('side', h('button', { id: 'fold', type: 'button', 'aria-label': t(U.slim ? 'nav.unfold' : 'nav.fold'), onclick: () => { U.slim = !U.slim; call('ui.save', { key: 'slim', value: U.slim }).catch(console.error); drawNav() } }, svg('left', 14)),
+    NAV.map(line), open && DATA.map(([name, key]) => h('button', { class: `nav child${on === name ? ' on' : ''}`, type: 'button', 'data-nav': name, 'data-id': name, 'aria-current': on === name ? 'page' : null, onclick: () => go(name) }, h('span', { class: 'cut' }, t(key)))))
+  const here = (name) => (name === 'more' ? !['items', 'in', 'out', 'history', 'low'].includes(on) : on === name)
+  const tab = (name, icon, key, run) => h('button', { type: 'button', class: here(name) ? 'on' : '', 'aria-current': here(name) ? 'page' : null, 'data-tab': name, 'data-id': name, onclick: run ?? (() => openNav(name)) }, svg(icon, 21), t(key), name === 'low' && low && low.cloneNode(true))
+  refill('tabs', tab('items', 'box', 'nav.tab_items'), tab('history', 'history', 'nav.history'), tab('low', 'bell', 'nav.tab_low'), tab('more', 'more', 'nav.more', (e) => menu(e.currentTarget, [
     { text: t('kind.adjust'), icon: 'adjust', run: () => openNav('adjust') }, { text: t('nav.summary'), icon: 'chart', run: () => go('summary') }, '-', ...DATA.map(([n, k]) => ({ text: t(k), icon: 'data', run: () => go(n) })),
   ], { right: true })))
   markPlace(placeOf(), U.route.over)
 }
 function drawBanner() {
-  put('banner', S.sample && h('div', { class: 'banner' }, h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, { cls: 'small', id: 'clear-sample' })))
+  refill('banner', S.sample && h('div', { class: 'banner' }, h('span', { class: 'gap' }, t('sample.on')), btn(t('sample.clear'), clearSample, { cls: 'small', id: 'clear-sample' })))
 }
 async function loadSample() {
   try { await call('sample.load'); await load(); go('items') } catch (e) { sayError(e) }
@@ -79,7 +80,7 @@ function drawPage() {
   drawNav()
   const box = byId('page')
   box.className = page.fixed ? 'fixed' : ''
-  put(box, root)
+  refill(box, root)
   box.scrollTop = 0
   page.draw(root, U.route.args)
 }
@@ -98,6 +99,8 @@ onPlace(async (at) => {
   const read = (k, v) => (k === 'items' ? v.split('.').map(Number) : /^\d+$/.test(v) ? Number(v) : v)
   const args = Object.fromEntries(parts.slice(page + 1).map((p) => p.split('-')).filter(([k, v]) => v && SHOWS.includes(k)).map(([k, v]) => [k, read(k, v)]))
   if (!S) { U.route = { name, args }; return }
+  // What a widget or the assistant leads to can be newer than what was read here.
+  if ((args.id && name !== 'item' && !itemOf(args.id)) || (args.item && !itemOf(args.item))) await load({ quiet: true })
   // An open window is left first, as with Esc.
   await dialogs.at(-1)?.leave()
   if (!dialogs.length) await go(name, { ...args, keep: true })
@@ -110,22 +113,19 @@ function refreshPage() {
   if (!page || !root) return drawPage()
   if (page.refresh) return page.refresh(root, U.route.args)
   const top = byId('page').scrollTop
-  put(root)
+  refill(root)
   page.draw(root, U.route.args)
   byId('page').scrollTop = top
 }
 
 // ---------- the state ----------
-/** Reads what is saved again. The page takes it in unless `quiet`. In another language it is drawn anew, but not over something typed. */
-async function load({ quiet = false } = {}) {
-  const mine = ++turn
-  let s
-  try { s = await call('state') } catch (e) {
-    byId('app').hidden = false
-    if (S) return sayError(e)
-    return put('page', h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => load())))
-  }
-  if (mine !== turn) return
+/** Reads what is saved. Gives the function that puts it on the screen, or null when a later reading has begun meanwhile. */
+async function read({ quiet = false } = {}) {
+  const mine = ++turn, s = await call('state')
+  return mine === turn ? () => take(s, quiet) : null
+}
+/** The page takes it in unless `quiet`. In another language it is drawn anew, but not over something typed. */
+function take(s, quiet) {
   const first = !S
   S = s
   S.byId = new Map(S.items.map((i) => [i.id, i]))
@@ -136,6 +136,19 @@ async function load({ quiet = false } = {}) {
   else if (!quiet) refreshPage()
   else drawNav()
 }
+async function load(how) {
+  try { (await read(how))?.() } catch (e) {
+    byId('app').hidden = false
+    if (S) return sayError(e)
+    refill('page', h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => load())))
+  }
+}
+/** For a change from outside. What is in a field of a form without unsaved changes is what was saved, so the new value takes its place. */
+async function reload() {
+  const draw = await read(), page = PAGES[U.route.name]
+  if (page?.typed && !page.typed() && !dialogs.length) TYPED.field = null
+  return draw
+}
 /** One change, then what is saved is read again. Gives what the change answered, or null when it failed. */
 async function run(work) {
   let out = null
@@ -143,41 +156,21 @@ async function run(work) {
   await load()
   return out
 }
-/** What the assistant changes shows up by itself, also in a window that is seen behind another one: there every second time. */
+/** What an assistant outside the app changes: the app tells nothing of it. Behind another window it is asked for every second time. */
 let peeking = false, beat = 0
 async function peek() {
   if (!S || document.hidden || !innerWidth || peeking || (!U.active && beat++ % 2)) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await load() } catch (e) { console.error(e) } finally { peeking = false }
+  try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files') document.dispatchEvent(new CustomEvent('appfiles', { detail: m.items }))
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+start({
+  init(m) { U.active = m.active !== false; placeFrom(m); load() },
+  reload,
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+  files: (m) => document.dispatchEvent(new CustomEvent('appfiles', { detail: m.items })),
 })
-post({ kind: 'ready' })

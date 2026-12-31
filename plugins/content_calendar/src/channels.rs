@@ -11,7 +11,7 @@ use std::hash::{BuildHasher, RandomState};
 
 const MOST: i64 = 50;
 const NAME: usize = 60;
-const GOAL_MOST: i64 = 21;
+pub const GOAL_MOST: i64 = 21;
 const SHUFFLE_MOST: usize = 200;
 
 fn insert(cx: &Cx, service: &str, name: &str, tz: &str, schedule: &Schedule, goal: i64, sample: bool) -> Out<i64> {
@@ -109,7 +109,7 @@ pub fn pause(cx: &Cx, id: i64, on: bool) -> Rpc {
 }
 
 /// The waiting posts of the schedule, the nearest first.
-fn queue(cx: &Cx, id: i64) -> Out<Vec<i64>> {
+pub fn queue(cx: &Cx, id: i64) -> Out<Vec<i64>> {
     let sql = "SELECT p.id FROM posts p JOIN variants v ON v.post_id = p.id WHERE v.channel_id = ?1 AND p.status = 'scheduled' AND p.mode = 'slot' AND p.at > ?2 ORDER BY p.at, p.id";
     Ok(db::all(cx, sql, (id, cx.now), |r| r.get(0))?)
 }

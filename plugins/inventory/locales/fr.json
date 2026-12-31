@@ -611,5 +611,10 @@
     "barcode_broken": "Excel a altéré le code-barres. Saisissez les chiffres d’origine",
     "key_empty": "Saisissez un SKU ou un code-barres",
     "too_big": "Trop grand. Le maximum est 999 999 999"
+  },
+  "widget": {
+    "low": "Bientôt épuisé",
+    "last": "Derniers mouvements",
+    "unset": "Fixez un stock minimum pour voir ici ce qui s’épuise"
   }
 }

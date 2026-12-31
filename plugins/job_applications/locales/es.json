@@ -4,7 +4,16 @@
   "menu": "Candidaturas",
   "settings": {
     "model": "Modelo de IA",
-    "model_desc": "Se usa para leer ofertas y escribir borradores. En automático, la aplicación elige el modelo."
+    "model_desc": "Se usa para leer ofertas y escribir borradores. En automático, la aplicación elige el modelo.",
+    "widget_company": "Nombres de empresas en los widgets",
+    "widget_company_desc": "Si está desactivado, el widget solo muestra qué hay y cuándo, porque otras personas pueden ver tu escritorio."
+  },
+  "widget": {
+    "todo": "Candidaturas: pendiente",
+    "stages": "Candidaturas por etapa",
+    "going": "En curso",
+    "date": "Fecha",
+    "empty": "Aquí verás tus candidaturas cuando añadas una"
   },
   "stage": {
     "writing": "En preparación",
@@ -484,6 +493,7 @@
     "delete_events": "Borrar eventos",
     "delete_experiences": "Borrar experiencias",
     "purge_cards": "Borrar candidaturas para siempre",
+    "drop_draft": "Descartar el borrador",
     "clear_sample": "Borrar ejemplo",
     "count": "Cantidad",
     "company": "Empresa",

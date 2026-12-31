@@ -587,8 +587,18 @@ impl Store<'_> {
         Ok(self.c.last_insert_rowid())
     }
 
-    pub fn add_card(&self, card: &Value) -> Done<i64> {
-        let id = self.insert_card(card, "", None)?;
+    /// Keeps the posting cards are made from. `None` for an empty one.
+    pub fn add_source(&self, text: &str) -> Done<Option<i64>> {
+        let text = text.trim_end();
+        if text.trim().is_empty() {
+            return Ok(None);
+        }
+        self.c.execute("INSERT INTO sources (text) VALUES (?1)", [block("source", &json!(text), posting::TEXT_TOP)?])?;
+        Ok(Some(self.c.last_insert_rowid()))
+    }
+
+    pub fn add_card(&self, card: &Value, source: Option<i64>) -> Done<i64> {
+        let id = self.insert_card(card, "", source)?;
         db::bump(self.c)?;
         Ok(id)
     }
@@ -628,13 +638,7 @@ impl Store<'_> {
         if !same.is_empty() {
             return Err(Stop::Reply(json!({ "same": same })));
         }
-        let source = source.trim_end();
-        let source = if source.trim().is_empty() {
-            None
-        } else {
-            self.c.execute("INSERT INTO sources (text) VALUES (?1)", [block("source", &json!(source), posting::TEXT_TOP)?])?;
-            Some(self.c.last_insert_rowid())
-        };
+        let source = self.add_source(source)?;
         // The number of cards at the end tells `undo` whether one of them has left the batch.
         let batch = format!("{}-{}", day::batch(), on.len());
         let ids = on.iter().map(|c| self.insert_card(c, &batch, source)).collect::<Out<Vec<i64>>>()?;

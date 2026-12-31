@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.4
+
+- In tting-os, Content calendar has an icon in the Dock, a window of its own and two widgets for the desktop. "Up next" shows the posts whose time has come and the ones that follow. "This week" shows how far each channel is with its weekly goal. Press a line to open that post or channel.
+- What the app's AI changes shows on the open screen at once, also in an open post, idea, channel or note. What you are typing stays, and you are told when the same part was changed elsewhere.
+- A stage name you are typing is no longer saved half finished when something else changes on the board.
+- The app's AI now has a separate tool for each thing: posts, ideas, channels, stages, tags, templates, hashtag groups, feeds, saved views, settings and the sample. It can also let two waiting posts change places, read the hashtag groups and saved views in full, and change what you make and for whom. An assistant outside the app finds what it used before under the new names.
+- A mistake in what an assistant sends, such as a box a channel does not have, is answered with what to send instead. Changing only the text of a template or only the filter of a saved view keeps the rest.
+- To show your posts, the Calendar plugin has to be version 0.2.0 or later. An older one no longer gets them: update Calendar too.
+
 ## 0.1.3
 
 - The assistant can list the posts still to go up between two moments, scheduled ones and drafts with a time, without the sample.

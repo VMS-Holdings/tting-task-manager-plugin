@@ -12,8 +12,8 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
       tx.partner && fact(t('field.partner'), h('span', { class: tx.partner.gone ? 'gone' : '' }, tx.partner.name))),
     h('div', { class: 'lines rec' }, h('div', { class: 'hd' }, h('span', {}, t('field.item')), h('span', {}, t(tx.lines.some((l) => l.after != null) ? 'list.stock_label' : 'field.qty')), h('span', {}, t('history.change'))),
       tx.lines.map((l) => { const n = lineDelta(tx, l), free = onitem && !l.item.gone
-        return h('div', { class: 'ln' }, h(free ? 'button' : 'span', { class: 'it', type: free ? 'button' : null, onclick: free ? () => onitem(l.item.id) : null }, thing(l.item, 36)),
-          h('span', { class: 'num was' }, l.after == null ? comma(l.qty) : [stockOf(l.before, ''), '→', stockOf(l.after, '')]), h('b', { class: `num c-${tx.kind}` }, n == null ? '' : signed(n))) })),
+        return h('div', { class: 'ln', 'data-id': l.item.id }, h(free ? 'button' : 'span', { class: 'it', type: free ? 'button' : null, onclick: free ? () => onitem(l.item.id) : null }, thing(l.item, 36)),
+          h('span', { class: 'num was' }, l.after == null ? amount(l.qty) : [stockOf(l.before, ''), '→', stockOf(l.after, '')]), h('b', { class: `num c-${tx.kind}` }, n == null ? '' : signed(n))) })),
     h('div', { class: 'total' }, h('span', {}, t('sheet.items', { n: tx.lines.length })), all != null && h('b', { class: `c-${tx.kind}` }, signed(all))),
     tx.memo && h('p', { class: 'rec-memo' }, ontag ? memoView(tx.memo, ontag) : h('span', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, tx.memo)),
     tx.files.length > 0 && h('div', { class: 'rec-files' }, tx.files.map((f) => Sheet.fileChip(f))),
@@ -46,10 +46,10 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
   }
   function drawFilters(extra = null) {
     el.chips = {}
-    put(el.filters, periodPicker({ value: H.period, onchange: (p) => { H.period = p; drawFilters(); list() } }),
+    refill(el.filters, periodPicker({ value: H.period, onchange: (p) => { H.period = p; drawFilters(); list() } }),
       FILTERS.filter(([k]) => has(k) || k === extra).map(([k, label]) => {
         const open = h('button', { class: 'cut', type: 'button', title: chipText(k, label), onclick: () => edit(k) }, chipText(k, label))
-        return (el.chips[k] = h('span', { class: 'chip', 'data-chip': k }, open, icoBtn('x', t('act.remove'), () => { H.filter[k] = NONE()[k]; closePop(); drawFilters(); list() }, { size: 14 })))
+        return (el.chips[k] = h('span', { class: 'chip', 'data-chip': k, 'data-id': k }, open, icoBtn('x', t('act.remove'), () => { H.filter[k] = NONE()[k]; closePop(); drawFilters(); list() }, { size: 14 })))
       }),
       btn(t('history.add_filter'), (e) => menu(e.currentTarget, FILTERS.map(([k, label]) => ({ text: t(`history.${label}`), on: has(k), run: () => { drawFilters(k); edit(k) } }))), { icon: 'plus', id: 'add-filter' }))
   }
@@ -71,7 +71,7 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
     const flip = (v, on) => { H.filter[key] = on ? [...H.filter[key], v] : H.filter[key].filter((x) => x !== v); changed() }
     const draw = (q = '') => {
       const low = q.trim().toLowerCase(), some = all.filter(([, name, item]) => (item ? matches(item, q) : name.toLowerCase().includes(low))).slice(0, 200)
-      put(rows, some.length ? some.map(([v, name, item]) => h('label', {}, h('input', { type: 'checkbox', checked: H.filter[key].includes(v), onchange: (e) => flip(v, e.target.checked) }), item && photo(item, 26), key === 'kinds' && kindIcon(v), h('span', { class: 'cut' }, name))) : h('p', { class: 'sub' }, t(all.length ? 'find.none' : empties[key])))
+      refill(rows, some.length ? some.map(([v, name, item]) => h('label', {}, h('input', { type: 'checkbox', checked: H.filter[key].includes(v), onchange: (e) => flip(v, e.target.checked) }), item && photo(item, 26), key === 'kinds' && kindIcon(v), h('span', { class: 'cut' }, name))) : h('p', { class: 'sub' }, t(all.length ? 'find.none' : empties[key])))
     }
     const find = all.length > 8 && h('input', { placeholder: t(`history.${label}`), 'aria-label': t(`history.${label}`), autocomplete: 'off', oninput: () => { draw(find.value); popped?.place() } })
     draw()
@@ -125,7 +125,7 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
   }
   function row(r) {
     const open = () => show(r.id)
-    return h('div', { class: `h${H.open === r.id ? ' on' : ''}`, role: 'button', tabindex: '0', 'data-tx': r.id, onclick: open, onkeydown: (e) => {
+    return h('div', { class: `h${H.open === r.id ? ' on' : ''}`, role: 'button', tabindex: '0', 'data-tx': r.id, 'data-id': r.id, 'aria-current': H.open === r.id ? 'true' : null, onclick: open, onkeydown: (e) => {
       if (e.target !== e.currentTarget) return
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
@@ -143,38 +143,38 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
     el.eye?.disconnect()
     el.pair.classList.toggle('none', !H.rows.length)
     if (!H.rows.length) {
-      put(el.list, filtered() ? emptyView(t('history.none'), null, [btn(t('history.clear_filters'), () => only({}))], { art: false })
+      refill(el.list, filtered() ? emptyView(t('history.none'), null, [btn(t('history.clear_filters'), () => only({}))], { art: false })
         : emptyView(t('history.empty_title'), t('history.empty_body'), [btn(t('kind.in'), () => go('sheet', { kind: 'in' }), { icon: 'in', cls: 'main' })]))
       return
     }
     el.rows = h('div', {})
     el.end = h('div', { class: 'list-end' }, spin())
     const sorts = [['at', 'sort_at'], ['updated', 'sort_updated']]
-    put(el.list, h('div', { class: 'sum' }, h('span', { class: 'num' }, t('history.count', { n: H.total })), btn([t(`history.${sorts.find(([k]) => k === H.sort)[1]}`), svg('down', 14)], (e) => menu(e.currentTarget, sorts.map(([k, name]) => ({ text: t(`history.${name}`), on: H.sort === k, run: () => { H.sort = k; list() } })), { right: true }), { cls: 'text small', id: 'sort-tx' })), el.rows, H.rows.length < H.total && el.end)
+    refill(el.list, h('div', { class: 'sum' }, h('span', { class: 'num' }, t('history.count', { n: H.total })), btn([t(`history.${sorts.find(([k]) => k === H.sort)[1]}`), svg('down', 14)], (e) => menu(e.currentTarget, sorts.map(([k, name]) => ({ text: t(`history.${name}`), on: H.sort === k, run: () => { H.sort = k; list() } })), { right: true }), { cls: 'text small', id: 'sort-tx' })), el.rows, H.rows.length < H.total && el.end)
     addRows(H.rows)
     el.list.scrollTop = keep ? top : 0
     if (keep && focus) el.rows.querySelector(`[data-tx="${focus}"]`)?.focus({ preventScroll: true })
     el.eye = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) more() }, { rootMargin: '200px' })
     if (H.rows.length < H.total) el.eye.observe(el.end)
   }
-  const light = () => { for (const n of el.list.querySelectorAll('.h')) n.classList.toggle('on', Number(n.dataset.tx) === H.open) }
+  const light = () => { for (const n of el.list.querySelectorAll('.h')) { const on = Number(n.dataset.tx) === H.open; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current') } }
 
   // ---------- one record ----------
   const opened = () => { U.route.args = H.open == null ? { keep: true } : { tx: H.open, keep: true }; markPlace(placeOf()) }
   function shut() { opening++; H.open = null; H.tx = null; opened(); if (el.detail?.isConnected) { el.pair.classList.remove('open'); light(); drawNone() } }
-  const drawNone = () => put(el.detail, h('div', { class: 'empty' }, svg('history', 40, 1.3), h('p', {}, t('history.choose'))))
+  const drawNone = () => refill(el.detail, h('div', { class: 'empty' }, svg('history', 40, 1.3), h('p', {}, t('history.choose'))))
   async function show(id, version = null, { quiet = false } = {}) {
     const mine = ++opening
     H.open = id
     opened()
     if (!quiet) { light(); el.pair.classList.add('open') }
-    const wait = !quiet && setTimeout(() => { if (mine === opening) put(el.detail, h('div', { class: 'empty' }, spin())) }, 200)
+    const wait = !quiet && setTimeout(() => { if (mine === opening) refill(el.detail, h('div', { class: 'empty' }, spin())) }, 200)
     let tx
     try { tx = await call('tx.get', { id, ...(version ? { version } : {}) }) } catch (e) { if (mine === opening && el.detail.isConnected) { shut(); sayError(e) } return } finally { clearTimeout(wait) }
     if (mine !== opening || !el.detail.isConnected) return
     if (quiet && JSON.stringify(tx) === JSON.stringify(H.tx)) return
     H.tx = tx
-    drawDetail()
+    quiet ? drawAround(drawDetail) : drawDetail()
     if (!quiet) { el.detail.scrollTop = 0; if (Sheet.narrow()) byId('page').scrollTop = 0 }
   }
   function drawDetail() {
@@ -185,7 +185,7 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
       { text: t('history.excel'), icon: 'sheet', run: () => keepFile(() => call('export', { what: 'tx', id: tx.id })) },
       ...(gone ? [] : ['-', { text: t('history.edit'), icon: 'edit', run: () => go('sheet', { kind: tx.kind, tx: tx.id }) }, { text: t('history.delete'), icon: 'trash', risk: true, run: () => remove(tx) }]),
     ]
-    put(el.detail, btn(t('act.back'), shut, { icon: 'left', cls: 'text small back', id: 'tx-back' }), h('div', { class: 'sheet' },
+    refill(el.detail, btn(t('act.back'), shut, { icon: 'left', cls: 'text small back', id: 'tx-back' }), h('div', { class: 'sheet' },
       h('div', { class: `top ${gone ? 'off' : tx.kind}` }, h('h1', {}, t(`history.detail_${tx.kind}`)), gone && h('span', { class: 'pill' }, t('history.deleted')), version, h('span', { class: 'gap' }),
         !old && btn([t('act.more'), svg('down', 14)], (e) => menu(e.currentTarget, acts, { right: true }), { cls: 'main small', id: 'tx-more' })),
       gone && h('div', { class: 'note low' }, svg('trash', 17), h('span', {}, [t('item.deleted_at', { at: stamp(tx.deleted_at) }), tx.reason].filter(Boolean).join(' · '))),
@@ -243,8 +243,8 @@ function recordView(tx, { ontag = null, onitem = null } = {}) {
       if (args.tag) H.filter.tags = [args.tag]
       Object.assign(H, { rows: [], total: 0, tx: null, open: args.tx ?? null })
       el.eye?.disconnect()
-      el = { filters: h('div', { class: 'tools' }), list: h('div', { class: 'tx-list' }), detail: h('div', {}) }
-      put(root, heading(t('history.title'), btn(t('act.excel'), () => keepFile(() => call('export', { what: 'history', filter: wire(), sort: H.sort })), { icon: 'download', id: 'history-excel' })), el.filters, el.pair = h('div', { class: 'pair' }, el.list, el.detail))
+      el = { filters: h('div', { class: 'tools' }), list: h('div', { class: 'tx-list', id: 'tx-list' }), detail: h('div', { id: 'tx-detail' }) }
+      refill(root, heading(t('history.title'), btn(t('act.excel'), () => keepFile(() => call('export', { what: 'history', filter: wire(), sort: H.sort })), { icon: 'download', id: 'history-excel' })), el.filters, el.pair = h('div', { class: 'pair' }, el.list, el.detail))
       drawFilters()
       drawNone()
       list()

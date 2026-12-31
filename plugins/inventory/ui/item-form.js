@@ -47,7 +47,7 @@ Object.assign(Goods, {
     const draw = () => {
       const list = words()
       at = Math.min(at, list.length - 1)
-      put(box, list.map((w, n) => h('button', { type: 'button', role: 'option', tabindex: '-1', class: n === at ? 'at' : '', 'aria-selected': String(n === at), onclick: () => take(w) }, h('span', { class: 'cut' }, w))))
+      refill(box, list.map((w, n) => h('button', { type: 'button', role: 'option', tabindex: '-1', class: n === at ? 'at' : '', 'aria-selected': String(n === at), onclick: () => take(w) }, h('span', { class: 'cut' }, w))))
       box.words = list
       return list.length
     }
@@ -81,7 +81,7 @@ Object.assign(Goods, {
       const from = read ? new Date(`${read}T00:00`).getTime() : null
       let month = from ?? Date.now()
       const box = h('div', { class: 'menu goods-cal' })
-      const draw = () => put(box, calendar({ month, from, onmonth: (m) => { month = m; draw() }, onpick: (at) => { closePop(); set(ymd(at)); input.focus() } }))
+      const draw = () => refill(box, calendar({ month, from, onmonth: (m) => { month = m; draw() }, onpick: (at) => { closePop(); set(ymd(at)); input.focus() } }))
       draw()
       pop(button, box, { right: true })
     }, { size: 16 })
@@ -91,12 +91,12 @@ Object.assign(Goods, {
     const box = h('div', { class: 'goods-file' })
     const use = async ([file]) => {
       if (file.size > 10 * 1024 * 1024) return say(t('bad.file_size'), { error: true })
-      put(box, spin(), h('span', { class: 'cut' }, file.name))
+      refill(box, spin(), h('span', { class: 'cut' }, file.name))
       const work = readFile(file).then(({ name, mime, b64 }) => call('files.add', { name, mime, b64 }))
       Goods.uploads.add(work)
       try { value = await work; onchange(value) } catch (e) { sayError(e) } finally { Goods.uploads.delete(work); draw() }
     }
-    const draw = () => put(box, value ? h('span', { class: 'token' }, h('button', { class: 'link cut', type: 'button', title: value.name, onclick: () => keepFile(() => call('file.save', { id: value.id })) }, value.name),
+    const draw = () => refill(box, value ? h('span', { class: 'token' }, h('button', { class: 'link cut', type: 'button', title: value.name, onclick: () => keepFile(() => call('file.save', { id: value.id })) }, value.name),
       icoBtn('x', t('act.remove'), () => { value = null; onchange(null); draw(); box.querySelector('button').focus() }, { size: 13 })) : btn(t('item.file_choose'), () => pickFiles(use), { icon: 'clip', cls: 'small', id, 'aria-label': `${label}: ${t('item.file_choose')}` }))
     draw()
     return dropFiles(box, use)
@@ -111,7 +111,7 @@ Object.assign(Goods, {
       try { value = await work; onchange(value); err.hidden = true } catch (e) { err.textContent = errorText(e); err.hidden = false } finally { Goods.uploads.delete(work) }
       draw()
     }
-    const draw = () => put(box, h('button', { type: 'button', id: 'f-photo', 'aria-label': t(value ? 'item.photo_change' : 'item.photo_add'), title: t('item.photo_drop'), onclick: () => pickFiles(use, { accept: 'image/*' }) },
+    const draw = () => refill(box, h('button', { type: 'button', id: 'f-photo', 'aria-label': t(value ? 'item.photo_change' : 'item.photo_add'), title: t('item.photo_drop'), onclick: () => pickFiles(use, { accept: 'image/*' }) },
       value ? photo({ photo: value, name: name() }, 94) : h('span', { class: 'goods-nophoto' }, svg('photo', 24), h('span', {}, t('item.photo_add')))), value && link(t('item.photo_remove'), () => { value = ''; onchange(''); draw(); box.querySelector('button').focus() }), err)
     draw()
     return dropFiles(box, use)
@@ -144,12 +144,12 @@ Object.assign(Goods, {
       const now = JSON.stringify(S.attrs.map((a) => [a.id, a.name, a.kind]))
       if (now === drawn) return
       drawn = now
-      put(attrs, (S.attrs.length > 0 || !inWindow) && h('div', { class: 'gsec-top' }, h('b', {}, t('field.attrs')), h('span', { class: 'gap' }), !inWindow && link(t('item.edit_attrs'), () => go('attrs'))),
+      refill(attrs, (S.attrs.length > 0 || !inWindow) && h('div', { class: 'gsec-top' }, h('b', {}, t('field.attrs')), h('span', { class: 'gap' }), !inWindow && link(t('item.edit_attrs'), () => go('attrs'))),
         S.attrs.map((a) => Goods.field(`attr:${a.id}`, a.name, Goods.valueInput(a, v.values[a.id], (x) => { v.values[a.id] = x }, { id: `f-attr-${a.id}` }), { id: `f-attr-${a.id}` })))
       attrs.hidden = !attrs.children.length
     }
     sync()
-    put(node, h('div', { class: 'gsec goods-head' }, h('div', {}, Goods.field('name', t('field.name'), text('name', { required: true }), { id: 'f-name', must: true }), code('sku'), code('barcode')), Goods.photoInput(v.photo, () => v.name, (x) => { v.photo = x })), attrs,
+    refill(node, h('div', { class: 'gsec goods-head' }, h('div', {}, Goods.field('name', t('field.name'), text('name', { required: true }), { id: 'f-name', must: true }), code('sku'), code('barcode')), Goods.photoInput(v.photo, () => v.name, (x) => { v.photo = x })), attrs,
       h('div', { class: 'gsec' }, Goods.field('buy', t('field.buy'), number('buy', { placeholder: '0' }), { id: 'f-buy' }), Goods.field('sell', t('field.sell'), number('sell', { placeholder: '0' }), { id: 'f-sell' })),
       h('div', { class: 'gsec' }, !item && Goods.field('initial', t('field.initial'), number('initial', { placeholder: '0' }), { id: 'f-initial' }), Goods.field('safety', t('field.safety'), number('safety', { placeholder: t('item.safety_hint') }), { id: 'f-safety' })))
     function read() {
@@ -235,7 +235,7 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
       go(...out(r.id), { force: true })
     })
     form = Goods.itemForm({ item: id ? itemOf(id) : null, onenter: submit })
-    put(root, h('button', { class: 'link crumb goods-crumb', type: 'button', onclick: () => go('items') }, svg('left', 13), t('nav.items')), heading(t(id ? 'item.edit' : 'item.add')), form.node,
+    refill(root, h('button', { class: 'link crumb goods-crumb', type: 'button', id: 'crumb', onclick: () => go('items') }, svg('left', 13), t('nav.items')), heading(t(id ? 'item.edit' : 'item.add')), form.node,
       h('div', { class: 'finish' }, btn(t('act.save'), submit, { cls: 'main', id: 'save-item' }), btn(t('act.cancel'), () => go(...out(id)))))
   }
   PAGES['item-form'] = {
@@ -263,14 +263,14 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
   const picksOf = (a) => o.picks[a.id] ?? []
   const count = () => attrsHere().reduce((n, a) => n * Math.max(1, picksOf(a).length), 1)
   const dirty = () => o.step === 2 || [o.name, o.barcode, o.buy, o.sell, o.initial].some((x) => x.trim()) || Object.values(o.picks).some((p) => p.length)
-  const crumb = () => h('button', { class: 'link crumb goods-crumb', type: 'button', onclick: () => go('items') }, svg('left', 13), t('nav.items'))
+  const crumb = () => h('button', { class: 'link crumb goods-crumb', type: 'button', id: 'crumb', onclick: () => go('items') }, svg('left', 13), t('nav.items'))
 
   /** Several values of one attribute as tokens. */
   function manyInput(attr, changed) {
     const list = () => (o.picks[attr.id] ??= [])
     const input = h('input', { id: `opt-values-${attr.id}`, 'aria-label': attr.name, autocomplete: 'off', placeholder: t('options.values_hint') })
     const box = h('div', { class: 'tokens', onclick: (e) => { if (e.target === box) input.focus() } })
-    const draw = () => { put(box, list().map((v, n) => h('span', { class: 'token' }, h('span', { class: 'cut' }, textOf(attr, v)), icoBtn('x', `${t('act.remove')} ${textOf(attr, v)}`, () => { list().splice(n, 1); draw(); input.focus(); changed() }, { size: 12 }))), input); input.placeholder = list().length ? '' : t('options.values_hint') }
+    const draw = () => { refill(box, list().map((v, n) => h('span', { class: 'token' }, h('span', { class: 'cut' }, textOf(attr, v)), icoBtn('x', `${t('act.remove')} ${textOf(attr, v)}`, () => { list().splice(n, 1); draw(); input.focus(); changed() }, { size: 12 }))), input); input.placeholder = list().length ? '' : t('options.values_hint') }
     /** False when what is typed cannot be a value. */
     const commit = (text = input.value) => {
       const { value, error } = Goods.readValue(attr, text)
@@ -320,7 +320,7 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
       redraw()
     }
     changed()
-    put(root, crumb(), heading(t('options.title')), h('p', { class: 'sub goods-lead' }, t('options.lead')), node, h('div', { class: 'finish' }, next, btn(t('act.cancel'), () => go('items')), h('span', { class: 'gap' }), total))
+    refill(root, crumb(), heading(t('options.title')), h('p', { class: 'sub goods-lead' }, t('options.lead')), node, h('div', { class: 'finish' }, next, btn(t('act.cancel'), () => go('items')), h('span', { class: 'gap' }), total))
     if (!Goods.narrow()) byId('opt-name').focus({ preventScroll: true })
   }
   /** What is wrong in the texts of one line, by field. */
@@ -385,11 +385,11 @@ window.openItemForm = (start, done) => Goods.itemWindow({ name: start?.name ?? '
       } catch (e) { sayError(e) } finally { busySaving = false; if (o.rows.length) add.disabled = false }
     })
     counted()
-    put(root, crumb(), heading(t('options.title')), h('p', { class: 'sub goods-lead' }, t('options.check')),
+    refill(root, crumb(), heading(t('options.title')), h('p', { class: 'sub goods-lead' }, t('options.check')),
       h('div', { class: 'scroll goods-options' }, h('table', {}, h('thead', {}, h('tr', {}, h('th'), cols.map(([key, label, w]) => h('th', { style: `min-width:${w}px` }, label, key === 'name' && h('span', { class: 'c-low' }, ' *'), key === 'barcode' && btn(t('item.make_code'), codes, { cls: 'small', id: 'opt-codes' }))))), body)),
       h('div', { class: 'finish' }, btn(t('act.previous'), () => { o.step = 1; redraw() }), add))
   }
-  const redraw = () => { const root = byId('page').firstElementChild; put(root); PAGES.options.draw(root); byId('page').scrollTop = 0 }
+  const redraw = () => { const root = byId('page').firstElementChild; refill(root); PAGES.options.draw(root); byId('page').scrollTop = 0 }
   PAGES.options = {
     draw: (root) => (o.step === 1 ? firstStep : secondStep)(root),
     refresh() {},

@@ -173,7 +173,8 @@
     "delete_body": "删除后无法恢复。用这些创意写的帖子会保留。",
     "moved": "已移到“{stage}”",
     "untitled": "无标题",
-    "tag_all": "推荐标签"
+    "tag_all": "推荐标签",
+    "stage_changed": "这个阶段刚刚被改名为“{name}”。保存后会用你正在输入的名称。"
   },
   "idea": {
     "new": "新创意",
@@ -678,7 +679,8 @@
     "emptied": "{n, plural, other {已删除 # 条帖子}}",
     "delete_title": "要删除渠道“{name}”吗？",
     "delete_body": "{n, plural, =0 {没有只属于这个渠道的帖子。} other {只属于这个渠道的 # 条帖子也会删除，无法恢复。}}",
-    "none": "无时间"
+    "none": "无时间",
+    "changed": "同一处内容在别的地方也改过了。保存后以这里填写的为准。"
   },
   "filter": {
     "channels": "渠道",
@@ -1210,5 +1212,13 @@
     "video": "视频",
     "url": "链接",
     "parts": "最多 25 条"
+  },
+  "widget": {
+    "next": "接下来要发的内容",
+    "week": "本周",
+    "start": "选好要发布的渠道就可以开始",
+    "drafts": "{n, plural, other {有 # 篇草稿在等着}}",
+    "goal": "本周目标",
+    "posted": "本周已发布的条数"
   }
 }

@@ -59,7 +59,7 @@ const Sheet = (() => {
   async function draw(root, args) {
     F = { loading: true, kind: args.kind }
     const mine = F
-    const wait = setTimeout(() => put(root, h('div', { class: 'empty' }, spin())), 200)
+    const wait = setTimeout(() => refill(root, h('div', { class: 'empty' }, spin())), 200)
     let f
     try { f = await fill(args.kind, args) } catch (e) {
       if (F !== mine || !root.isConnected) return
@@ -69,6 +69,18 @@ const Sheet = (() => {
     if (F !== mine || !root.isConnected) return
     F = f
     build(root)
+    if (past()) check(true)
+  }
+
+  /** What was saved elsewhere meanwhile, as long as nothing was typed here. Else saving asks. */
+  async function follow(root, args) {
+    const f = F
+    if (!(f.draft || f.tx) || f.busy || f.adding || dirty()) return
+    const now = await fill(f.kind, args).catch(() => null)
+    if (!now || F !== f || f.busy || f.adding || dirty() || !root.isConnected) return
+    if (now.draft?.rev === f.draft?.rev && now.tx?.version === f.tx?.version) return
+    F = now
+    drawAround(() => build(root))
     if (past()) check(true)
   }
 
@@ -95,7 +107,7 @@ const Sheet = (() => {
       if (F.lines.length && await confirmAsk(t('sheet.remove_all_title'), '', t('act.remove'), true)) { F.lines = []; rows() }
     }, { cls: 'round', size: 12 })
     const tool = (icon, text, run, extra) => btn(h('span', { class: 'cut' }, text), run, { icon, title: text, ...extra })
-    put(root, h('div', { class: 'sheet form' },
+    refill(root, h('div', { class: 'sheet form' },
       (F.draft || edit) && h('p', { class: 'crumb' }, t(edit ? 'nav.history' : 'draft.title')),
       h('div', { class: `top ${kind}` }, h('h1', {}, svg(kind, 22, 2), t(edit ? `sheet.edit_${kind}` : `kind.${kind}`)), h('span', { class: 'busy' }), h('span', { class: 'gap' }),
         F.draft ? quiet(t('act.delete'), dropDraft, 'delete-draft') : !edit && reset()),
@@ -118,7 +130,7 @@ const Sheet = (() => {
 
   /** Lines are built once; typing only changes the marks beside them. */
   function rows() {
-    put(F.el.rows, F.lines.map(row))
+    refill(F.el.rows, F.lines.map(row))
     marks()
     totals()
   }
@@ -134,7 +146,7 @@ const Sheet = (() => {
     grab(input)
     const it = h('span', { class: 'it' }), now = h('span', { class: 'now' }), note = h('span', { class: 'mark', role: 'status' })
     const tap = h('button', { class: 'tap num', type: 'button', onclick: () => qtyWindow(line) })
-    const node = h('div', { class: 'ln' }, icoBtn('x', t('sheet.file_remove', { name: line.ref.name }), () => { F.lines.splice(F.lines.indexOf(line), 1); node.remove(); totals() }, { cls: 'round', size: 12 }), it, now, input, tap, note)
+    const node = h('div', { class: 'ln', 'data-id': line.id }, icoBtn('x', t('sheet.file_remove', { name: line.ref.name }), () => { F.lines.splice(F.lines.indexOf(line), 1); node.remove(); totals() }, { cls: 'round', size: 12 }), it, now, input, tap, note)
     it.addEventListener('click', () => { if (narrow()) qtyWindow(line); else input.focus() })
     line.el = { node, input, it, now, note, tap }
     return node
@@ -147,30 +159,30 @@ const Sheet = (() => {
     totals()
     if (past()) checkSoon()
   }
-  const marks = () => { put(F.el.now, t(past() && F.at !== null ? 'sheet.stock_then' : 'sheet.stock_now')); for (const l of F.lines) { face(l); mark(l) } }
-  const face = (line) => put(line.el.it, thing(live(line), 36))
+  const marks = () => { refill(F.el.now, t(past() && F.at !== null ? 'sheet.stock_then' : 'sheet.stock_now')); for (const l of F.lines) { face(l); mark(l) } }
+  const face = (line) => refill(line.el.it, thing(live(line), 36))
   const barred = (line) => !itemOf(line.id) && !F.had.has(line.id)
   function mark(line) {
     const { kind } = F, { input, now, note, tap } = line.el
     const base = baseOf(line), have = overOf(line), bad = badQty(kind, line.text), gone = barred(line)
-    put(now, base == null ? '–' : stockOf(base, 'at'), kind === 'adjust' && h('span', { class: 'arrow c-adjust' }, '→'))
+    refill(now, base == null ? '–' : stockOf(base, 'at'), kind === 'adjust' && h('span', { class: 'arrow c-adjust' }, '→'))
     input.classList.toggle('over', have != null)
     input.setAttribute('aria-invalid', String(bad))
     const n = qtyOf(kind, line.text)
-    put(tap, n == null ? h('span', { class: bad ? 'err' : 'sub' }, line.text || t('field.qty')) : h('b', { class: have == null ? `c-${kind}` : 'c-soon' }, comma(n)))
+    refill(tap, n == null ? h('span', { class: bad ? 'err' : 'sub' }, line.text || t('field.qty')) : h('b', { class: have == null ? `c-${kind}` : 'c-soon' }, amount(n)))
     note.className = `mark ${gone || bad ? 'err' : 'warn'}`
-    put(note, gone ? t('sheet.gone') : bad ? qtyError(kind, line.text) : have != null ? t('sheet.over', { n: comma(have).replace('-', '−') }) : null)
+    refill(note, gone ? t('sheet.gone') : bad ? qtyError(kind, line.text) : have != null ? t('sheet.over', { n: amount(have).replace('-', '−') }) : null)
     note.hidden = !note.firstChild
   }
   const complete = () => F.lines.length > 0 && F.lines.every((l) => qtyOf(F.kind, l.text) != null && !barred(l)) && F.memo.length <= MEMO && !F.adding
   function totals() {
     const { el, kind } = F, ok = complete()
-    put(el.finish, F.busy && spin(), t(F.tx ? 'act.save' : `sheet.finish_${kind}`))
+    refill(el.finish, F.busy && spin(), t(F.tx ? 'act.save' : `sheet.finish_${kind}`))
     el.finish.disabled = !ok || F.busy || (!!F.tx && !F.agreed)
     if (el.save) el.save.disabled = F.busy || !!F.adding
     el.preview.hidden = !ok
-    put(el.count, t('sheet.items', { n: F.lines.length }))
-    put(el.total, comma(sum(F.lines.map((l) => qtyOf(kind, l.text)))))
+    refill(el.count, t('sheet.items', { n: F.lines.length }))
+    refill(el.total, amount(sum(F.lines.map((l) => qtyOf(kind, l.text)))))
   }
 
   // ---------- the stock at another moment ----------
@@ -279,13 +291,13 @@ const Sheet = (() => {
       }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { time.dispatchEvent(new Event('change')); if (err.hidden) closePop() } } })
       const month1 = h('div')
       const drawMonth = () => {
-        put(month1, calendar({ month, from: value == null ? null : dayStart(value), max: dayStart(Date.now()), onmonth: (m) => { month = m; drawMonth() },
+        refill(month1, calendar({ month, from: value == null ? null : dayStart(value), max: dayStart(Date.now()), onmonth: (m) => { month = m; drawMonth() },
           onpick: (day) => { err.hidden = true; set(day === dayStart(Date.now()) ? Date.now() : new Date(day).setHours(12, 0, 0, 0)); drawMonth(); sync() } }))
       }
       const back = !fixed && btn(t('sheet.date_now'), () => { closePop(); set(null) }, { cls: 'text small' })
       const sync = () => { time.value = value == null ? '' : hm(value); time.disabled = value == null; if (back) back.hidden = value == null }
       drawMonth(); sync()
-      put(box, month1, h('div', { class: 'time' }, h('span', { class: 'sub' }, t('sheet.time')), time, h('span', { class: 'gap' }), back), err)
+      refill(box, month1, h('div', { class: 'time' }, h('span', { class: 'sub' }, t('sheet.time')), time, h('span', { class: 'gap' }), back), err)
       pop(wrap, box)
     }
     const wrap = h('span', { class: 'moment' }, shown, icoBtn('calendar', t('sheet.pick_date'), open, { id }))
@@ -299,7 +311,7 @@ const Sheet = (() => {
     const text = h('textarea', { id: 'memo', rows: 2, value: f.memo, placeholder: t('sheet.memo_hint'), 'aria-label': t('field.memo'), oninput: () => { f.memo = text.value; long(); totals() } })
     const long = () => { err.hidden = f.memo.length <= MEMO; text.setAttribute('aria-invalid', String(!err.hidden)) }
     const bar = h('div', { class: 'files' })
-    const show = () => put(bar, f.files.map((x) => fileChip(x, () => { f.files = f.files.filter((y) => y !== x); show() })), f.adding > 0 && spin(),
+    const show = () => refill(bar, f.files.map((x) => fileChip(x, () => { f.files = f.files.filter((y) => y !== x); show() })), f.adding > 0 && spin(),
       h('button', { class: 'attach', type: 'button', onclick: () => pickFiles(take, { many: true }) }, svg('clip', 15), h('span', {}, t('sheet.files_hint'))))
     const each = async (list, send) => {
       if (f.files.length + f.adding + list.length > FILES) say(t('bad.file_count'), { error: true, ms: 6000 })
@@ -334,7 +346,7 @@ const Sheet = (() => {
       if (thumbs.has(file.id)) show(thumbs.get(file.id))
       else call('file.data', { id: file.id }).then((d) => { if (d.b64) { const url = `data:${d.mime};base64,${d.b64}`; thumbs.set(file.id, url); show(url) } }).catch(console.error)
     }
-    return h('span', { class: 'filechip' }, h('button', { type: 'button', title: file.name, onclick: () => keepFile(() => call('file.save', { id: file.id })) }, pic, h('span', { class: 'cut' }, file.name)),
+    return h('span', { class: 'filechip', 'data-id': `file-${file.id}` }, h('button', { type: 'button', title: file.name, onclick: () => keepFile(() => call('file.save', { id: file.id })) }, pic, h('span', { class: 'cut' }, file.name)),
       onremove && icoBtn('x', t('sheet.file_remove', { name: file.name }), onremove, { size: 13 }))
   }
 
@@ -352,7 +364,7 @@ const Sheet = (() => {
       const n = qtyOf(kind, text), base = baseOf(line)
       input.setAttribute('aria-invalid', String(badQty(kind, text)))
       ok.disabled = n == null
-      put(change, badQty(kind, text) ? h('span', { class: 'err' }, qtyError(kind, text)) : [base == null ? '–' : stockOf(base, ''), '→', h('b', { class: `c-${kind}` }, n == null || base == null ? '–' : stockOf(kind === 'adjust' ? n : kind === 'in' ? sum([base, n]) : minus(base, n), ''))])
+      refill(change, badQty(kind, text) ? h('span', { class: 'err' }, qtyError(kind, text)) : [base == null ? '–' : stockOf(base, ''), '→', h('b', { class: `c-${kind}` }, n == null || base == null ? '–' : stockOf(kind === 'adjust' ? n : kind === 'in' ? sum([base, n]) : minus(base, n), ''))])
     }
     const d = dialog({ title: line.ref.name, cls: 'ask', focus: 'input', body: [photo(live(line), 52), h('h2', {}, line.ref.name),
       h('div', { class: 'big-step' }, icoBtn('minus', t('scan.less'), () => step(-1)), input, icoBtn('plus', t('scan.more'), () => step(1))), change],
@@ -368,7 +380,7 @@ const Sheet = (() => {
     const end = h('div', { style: 'height:1px' })
     const more = () => { end.before(...list.slice(at, at + size).map(make)); at += size; if (at >= list.length) { eye.disconnect(); end.remove() } }
     const eye = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) more() }, { rootMargin: '300px' })
-    put(box, end)
+    refill(box, end)
     more()
     if (end.isConnected || at < list.length) eye.observe(end)
   }
@@ -380,7 +392,7 @@ const Sheet = (() => {
     const changed = () => S.items.some((i) => (now.get(i.id) ?? '').trim() !== (had.get(i.id) ?? '').trim())
     const count = () => {
       const all = used()
-      put(chosen, t(kind === 'adjust' ? 'bulk.chosen_adjust' : 'bulk.chosen', { n: all.length, total: comma(sum(all.map(([, v]) => qtyOf(kind, v)))) }))
+      refill(chosen, t(kind === 'adjust' ? 'bulk.chosen_adjust' : 'bulk.chosen', { n: all.length, total: amount(sum(all.map(([, v]) => qtyOf(kind, v)))) }))
       ok.disabled = all.some(([, v]) => badQty(kind, v))
     }
     const line = (i) => {
@@ -393,14 +405,14 @@ const Sheet = (() => {
         } })
       grab(input)
       const show = () => { node.classList.toggle('on', input.value.trim() !== ''); input.setAttribute('aria-invalid', String(badQty(kind, input.value))); input.title = badQty(kind, input.value) ? qtyError(kind, input.value) : '' }
-      const node = h('div', { class: 'ln' }, h('span', { class: 'it' }, thing(i, 36)), h('span', { class: 'now' }, stockOf(i.stock, 'at')), input)
+      const node = h('div', { class: 'ln', 'data-id': i.id }, h('span', { class: 'it' }, thing(i, 36)), h('span', { class: 'now' }, stockOf(i.stock, 'at')), input)
       show()
       return node
     }
     const draw = () => {
       const all = S.items.filter((i) => (!inStock || i.stock > 0) && matches(i, query)).sort(byName)
       if (all.length) pieces(list, all, line)
-      else put(list, h('p', { class: 'empty' }, S.items.length ? t('find.none') : t('pick.no_items')))
+      else refill(list, h('p', { class: 'empty' }, S.items.length ? t('find.none') : t('pick.no_items')))
     }
     const ok = btn(t('act.ok'), () => {
       for (const i of S.items) {
@@ -437,9 +449,9 @@ const Sheet = (() => {
       if (r) { r.text = plain(sum([parseNum(r.text) ?? 0, 1])); r.input.value = r.text } else {
         const items = found(text)
         r = { code: text, text: '1', items, item: items.length === 1 ? items[0].id : null }
-        if (!seen.length) put(list)
+        if (!seen.length) refill(list)
         seen.push(r)
-        r.node = h('div', { class: 'ln' })
+        r.node = h('div', { class: 'ln', 'data-id': r.code })
         list.append(r.node)
         face(r)
       }
@@ -456,17 +468,17 @@ const Sheet = (() => {
         : r.items.length > 1 ? h('span', { class: 'who' }, select('', [['', t('pick.choose')], ...r.items.map((i) => [String(i.id), [i.name, i.line].filter(Boolean).join(' · ')])], (v) => { r.item = Number(v) || null; face(r); count(); code.focus() }, { 'aria-label': t('pick.choose') }), h('span', { class: 'warn' }, t('scan.choose')))
           : h('span', { class: 'who' }, h('span', { class: 'err' }, t('scan.unknown')), link(t('item.add'), () => newItem({ barcode: r.code }, (i) => { r.item = i.id; r.items = [i]; face(r); count(); code.focus() })))
       r.node.classList.toggle('bad', !item && r.items.length < 2)
-      put(r.node, icoBtn('x', t('sheet.file_remove', { name: item?.name ?? r.code }), () => { seen.splice(seen.indexOf(r), 1); r.node.remove(); if (!seen.length) none(); count(); code.focus() }, { cls: 'round', size: 12 }),
+      refill(r.node, icoBtn('x', t('sheet.file_remove', { name: item?.name ?? r.code }), () => { seen.splice(seen.indexOf(r), 1); r.node.remove(); if (!seen.length) none(); count(); code.focus() }, { cls: 'round', size: 12 }),
         item ? photo(item, 36) : h('span', { class: 'photo', style: '--s:36px' }, svg('scan', 18)), h('span', { class: 'code num' }, r.code), which,
         h('span', { class: 'step' }, h('button', { type: 'button', 'aria-label': t('scan.less'), onclick: () => step(-1) }, svg('minus', 14)), r.input, h('button', { type: 'button', 'aria-label': t('scan.more'), onclick: () => step(1) }, svg('plus', 14))))
     }
     const good = () => seen.filter((r) => r.item && itemOf(r.item))
     function count() {
       const all = good(), lost = seen.length - all.length
-      put(chosen, t('scan.total', { n: new Set(all.map((r) => r.item)).size, total: comma(sum(all.map((r) => qtyOf(kind, r.text)))) }), lost > 0 && h('span', { class: 'err' }, ' · ', t('scan.skipped', { n: lost })))
+      refill(chosen, t('scan.total', { n: new Set(all.map((r) => r.item)).size, total: amount(sum(all.map((r) => qtyOf(kind, r.text)))) }), lost > 0 && h('span', { class: 'err' }, ' · ', t('scan.skipped', { n: lost })))
       ok.disabled = !all.length || all.some((r) => qtyOf(kind, r.text) == null)
     }
-    const none = () => put(list, h('div', { class: 'empty' }, svg('scan', 44, 1.3), h('p', {}, t('scan.hint'))))
+    const none = () => refill(list, h('div', { class: 'empty' }, svg('scan', 44, 1.3), h('p', {}, t('scan.hint'))))
     const ok = btn(t('act.apply'), () => {
       const total = new Map()
       for (const r of good()) total.set(r.item, sum([total.get(r.item), qtyOf(kind, r.text)]))
@@ -516,9 +528,9 @@ const Sheet = (() => {
   const names = (list, most = 5) => (list.length > most ? t('notice.low_more', { names: list.slice(0, most).join(', '), n: list.length - most }) : list.join(', '))
   /** Asks what the plugin wants to know before it goes on. Gives the arguments to add, or null. */
   async function answer(out) {
-    const over = out.ask === 'over', most = 5, shown = (n) => comma(n).replace('-', '−')
+    const over = out.ask === 'over', most = 5, shown = (n) => amount(n).replace('-', '−')
     const named = (i) => { const line = itemOf(i.id)?.line; return line ? `${i.name} (${line})` : i.name }
-    const text = out.items.slice(0, most).map((i) => (over ? t('sheet.over_line', { name: named(i), have: shown(i.have), after: shown(i.after) }) : t('sheet.moved_line', { name: named(i), from: shown(i.seen), now: shown(i.now), qty: i.qty })))
+    const text = out.items.slice(0, most).map((i) => (over ? t('sheet.over_line', { name: named(i), have: shown(i.have), after: shown(i.after) }) : t('sheet.moved_line', { name: named(i), from: shown(i.seen), now: shown(i.now), qty: amount(i.qty) })))
     const rest = out.items.length - most
     const body = over ? t('sheet.over_body', { names: rest > 0 ? t('notice.low_more', { names: text.join(', '), n: rest }) : text.join(', ') }) : [...text, rest > 0 && `+${rest}`].filter(Boolean).join('\n')
     const yes = await choose({ title: t(over ? 'sheet.over_title' : 'sheet.moved_title'), body, answers: [{ text: t('act.cancel'), value: false }, { text: t('sheet.go_on'), value: true, cls: 'main' }] })
@@ -534,7 +546,7 @@ const Sheet = (() => {
       for (;;) {
         out = await call('tx.save', { token: f.token, kind, at: f.at, partner: f.partner, memo: f.memo, files: f.files.map((x) => x.id),
           lines: f.lines.map((l) => ({ item: l.id, qty: qtyOf(kind, l.text), ...(kind === 'adjust' && l.seen != null ? { seen: l.seen } : {}) })),
-          ...(f.tx ? { id: f.tx.id, version: f.tx.version } : {}), ...(f.draft ? { draft: f.draft.id } : {}), ...extra })
+          ...(f.tx ? { id: f.tx.id, version: f.tx.version } : {}), ...(f.draft ? { draft: f.draft.id, draft_rev: f.draft.rev } : {}), ...extra })
         if (out.ask) {
           const more = await answer(out)
           if (more) { extra = { ...extra, ...more }; continue }
@@ -562,7 +574,7 @@ const Sheet = (() => {
   }
   function doneWindow(kind, out) {
     const d = dialog({ title: t(`sheet.done_${kind}`), cls: 'ask', focus: '#done-ok', body: [h('span', { class: 'badge' }, svg('check', 26, 2)), h('h2', {}, t(`sheet.done_${kind}`)),
-      h('p', {}, t(`sheet.done_${kind}_body`, { n: out.n, total: out.total })), out.newly_low?.length > 0 && h('p', { class: 'c-low' }, t('sheet.newly_low', { names: names(out.newly_low) })),
+      h('p', {}, t(`sheet.done_${kind}_body`, { n: out.n, total: amount(out.total) })), out.newly_low?.length > 0 && h('p', { class: 'c-low' }, t('sheet.newly_low', { names: names(out.newly_low) })),
       btn(t('sheet.see'), () => { d.close(); go('history', { tx: out.id }) }, { cls: 'small ai', id: 'done-see' })],
       foot: [btn(t('act.ok'), () => d.close(), { cls: 'main', id: 'done-ok' })] })
     d.box.classList.add('done')
@@ -607,7 +619,7 @@ const Sheet = (() => {
 
   PAGES.sheet = {
     draw,
-    refresh() { if (!F?.el) return; marks(); totals(); if (past()) check() },
+    refresh(root, args) { if (!F?.el) return; marks(); totals(); if (past()) check(); follow(root, args) },
     typed: () => !!F?.busy || dirty(),
     async guard() {
       if (F?.busy) return false
@@ -626,30 +638,30 @@ const Sheet = (() => {
     if (D.kind !== kind || !root.isConnected) return
     const ids = new Set(D.list.map((d) => d.id))
     for (const s of [D.on, D.open, D.bad]) for (const id of s) if (!ids.has(id)) s.delete(id)
-    drawDrafts(root)
+    drawAround(() => drawDrafts(root))
   }
   function drawDrafts(root) {
     const { kind } = D, adjust = kind === 'adjust'
     const fresh = btn(t(`draft.new_${kind}`), () => go('sheet', { kind }), { icon: 'plus', cls: 'main', id: 'new-sheet' })
-    const again = () => { const at = byId('page').scrollTop; drawDrafts(root); byId('page').scrollTop = at }
+    const again = () => drawAround(() => drawDrafts(root))
     const flip = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); again() }
     const open = (d) => go('sheet', { kind, draft: d.id })
     const list = [...D.list].sort((a, b) => (D.up ? 1 : -1) * (a.created_at - b.created_at || a.id - b.id))
     const all = list.length > 0 && list.every((d) => D.on.has(d.id))
-    const total = (d) => comma(sum(d.lines.map((l) => l.qty)))
+    const total = (d) => amount(sum(d.lines.map((l) => l.qty)))
     const count = (d) => h('button', { class: 'link more', type: 'button', 'aria-expanded': String(D.open.has(d.id)), onclick: (e) => { e.stopPropagation(); flip(D.open, d.id) } }, t('sheet.items', { n: d.n }), svg('down', 14))
     const tick = (d) => h('input', { type: 'checkbox', checked: D.on.has(d.id), 'aria-label': t('table.select', { name: stamp(d.created_at) }), 'data-pick-draft': d.id, onclick: (e) => e.stopPropagation(), onchange: () => flip(D.on, d.id) })
-    const inside = (d) => (d.lines.length ? h('div', { class: 'draft-lines' }, d.lines.map((l) => h('div', { class: 'it' }, thing(l.item, 30), h('b', { class: `num c-${kind}` }, l.qty == null ? '–' : comma(l.qty))))) : h('p', { class: 'sub' }, t('sheet.no_items')))
-    const row = (d) => [h('tr', { class: `draft ${D.on.has(d.id) ? 'on' : ''} ${D.bad.has(d.id) ? 'bad' : ''}`, onclick: () => open(d) },
+    const inside = (d) => (d.lines.length ? h('div', { class: 'draft-lines' }, d.lines.map((l) => h('div', { class: 'it' }, thing(l.item, 30), h('b', { class: `num c-${kind}` }, l.qty == null ? '–' : amount(l.qty))))) : h('p', { class: 'sub' }, t('sheet.no_items')))
+    const row = (d) => [h('tr', { 'data-id': d.id, class: `draft ${D.on.has(d.id) ? 'on' : ''} ${D.bad.has(d.id) ? 'bad' : ''}`, onclick: () => open(d) },
       h('td', { class: 'tick', onclick: (e) => e.stopPropagation() }, tick(d)), h('td', {}, h('button', { class: 'open-draft num', type: 'button', 'data-draft': d.id }, stamp(d.created_at))), !adjust && h('td', {}, h('span', { class: `cut${d.partner?.gone ? ' gone' : ''}` }, d.partner?.name ?? '-')), h('td', {}, count(d)),
       !adjust && h('td', { class: 'num' }, total(d)), h('td', { class: 'memo-at' }, h('span', { class: 'cut' }, d.memo.split('\n')[0] || '-'))),
-      D.open.has(d.id) && h('tr', { class: 'inside' }, h('td', { colspan: adjust ? 4 : 6 }, inside(d)))]
-    put(root, h('p', { class: 'crumb' }, t(`kind.${kind}`)), heading(t('draft.title'), fresh),
-      list.length ? h('div', { class: 'scroll drafts' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, h('input', { type: 'checkbox', checked: all, indeterminate: !all && D.on.size > 0, 'aria-label': t('table.select_page'), onchange: () => { D.on = new Set(all ? [] : list.map((d) => d.id)); again() } })),
-        h('th', {}, h('button', { type: 'button', onclick: () => { D.up = !D.up; again() } }, t('draft.made'), svg(D.up ? 'up' : 'down', 13))), !adjust && h('th', {}, t('field.partner')), h('th', {}, t('draft.items')), !adjust && h('th', { class: 'num' }, t('sheet.total')), h('th', {}, t('field.memo')))),
+      D.open.has(d.id) && h('tr', { class: 'inside', 'data-id': `in-${d.id}` }, h('td', { colspan: adjust ? 4 : 6 }, inside(d)))]
+    refill(root, h('p', { class: 'crumb' }, t(`kind.${kind}`)), heading(t('draft.title'), fresh),
+      list.length ? h('div', { class: 'scroll drafts' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, partly(h('input', { type: 'checkbox', id: 'pick-drafts', checked: all, 'aria-label': t('table.select_page'), onchange: () => { D.on = new Set(all ? [] : list.map((d) => d.id)); again() } }), !all && D.on.size > 0)),
+        h('th', {}, h('button', { type: 'button', id: 'sort-drafts', onclick: () => { D.up = !D.up; again() } }, t('draft.made'), svg(D.up ? 'up' : 'down', 13))), !adjust && h('th', {}, t('field.partner')), h('th', {}, t('draft.items')), !adjust && h('th', { class: 'num' }, t('sheet.total')), h('th', {}, t('field.memo')))),
         h('tbody', {}, list.map(row)))) : emptyView(t('draft.empty'), null, [btn(t(`draft.new_${kind}`), () => go('sheet', { kind }), { icon: 'plus' })]),
       D.on.size > 0 && h('div', { class: 'floatbar' }, h('span', { class: 'num' }, t('table.picked', { n: D.on.size })), btn(t('draft.finish_many'), () => finishMany(root), { icon: kind, id: 'finish-many' }),
-        btn(t('act.excel'), () => keepFile(() => call('export', { what: 'drafts', kind, ids: [...D.on] })), { icon: 'download' }), btn(t('act.delete'), deleteMany, { icon: 'trash' }), icoBtn('x', t('table.unpick'), () => { D.on.clear(); again() })))
+        btn(t('act.excel'), () => keepFile(() => call('export', { what: 'drafts', kind, ids: [...D.on] })), { icon: 'download', id: 'excel-drafts' }), btn(t('act.delete'), deleteMany, { icon: 'trash', id: 'delete-drafts' }), icoBtn('x', t('table.unpick'), () => { D.on.clear(); again() }, { id: 'unpick-drafts' })))
   }
   let finishing = false
   async function finishMany(root) {
@@ -683,7 +695,7 @@ const Sheet = (() => {
     if (out) say(t('draft.deleted', { n: out.n }))
   }
   PAGES.drafts = {
-    draw(root, { kind }) { if (D.kind !== kind) Object.assign(D, { kind, list: [], on: new Set(), open: new Set(), bad: new Set() }); put(root, h('p', { class: 'crumb' }, t(`kind.${kind}`)), heading(t('draft.title'))); readDrafts(root) },
+    draw(root, { kind }) { if (D.kind !== kind) Object.assign(D, { kind, list: [], on: new Set(), open: new Set(), bad: new Set() }); refill(root, h('p', { class: 'crumb' }, t(`kind.${kind}`)), heading(t('draft.title'))); readDrafts(root) },
     refresh: readDrafts,
   }
 

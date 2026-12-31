@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Three widgets for the desktop of tting-os: how much you still have to submit, which reports are waiting for approval, and how much of your daily and monthly limits is left. Press a line to open it here.
+- The assistant now reaches everything you keep: receipts waiting for an answer, card activity, rules for shops, cards, report fields and export forms, the order of categories and what the review said. It can also save receipts and attached files, and your categories as CSV.
+- The assistant says what is wrong with a value it cannot use instead of leaving it out. What deletes, decides about a report or changes your rules still asks you first.
+- When the assistant changes something while you are typing, what you typed stays. If you both changed the same thing, you choose which stays, now also for rules, people, cards, accounts, report fields and export forms.
+- Adding a person from outside the company, or only changing someone's name, now works from the assistant.
+- Lists and dialogs fit a narrow window, and every row can be opened by the assistant.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

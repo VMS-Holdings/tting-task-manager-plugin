@@ -344,7 +344,12 @@
     "delete_rule": "自動入力ルールを削除",
     "delete_field": "精算書の項目を削除",
     "delete_form": "テンプレートを削除",
-    "delete_card": "カードを削除"
+    "delete_card": "カードを削除",
+    "file": "ファイル",
+    "read": "読み取った内容",
+    "drop_receipt": "読み取った領収書の削除",
+    "detach_receipt": "領収書の画像を外す",
+    "detach_file": "添付ファイルを外す"
   },
   "error": {
     "storage": "このコンピューターに保存できませんでした。もう一度お試しください。",
@@ -1243,5 +1248,22 @@
     "base_currency": "基準通貨",
     "vat_rate": "消費税率",
     "title_form": "件名の形式"
+  },
+  "widget": {
+    "open": "未提出の経費",
+    "review": "承認待ちの精算書",
+    "limits": "残りの上限",
+    "receipts": "確認する領収書",
+    "lines": "未変換のカード明細",
+    "loose": "未追加の経費",
+    "draft": "作成中の精算書",
+    "count": "{n, plural, other {#件}}",
+    "reports": "{n, plural, other {承認待ちの精算書 #件}}",
+    "others": "{n, plural, other {ほか#件}}",
+    "left": "残り {amount}",
+    "empty": "経費を入れると、これから提出する金額がここに表示されます。",
+    "open_none": "提出する経費はありません。",
+    "review_none": "承認待ちの精算書はありません。",
+    "limits_none": "規程で日別・月別の上限を決めると、残りの額が表示されます。"
   }
 }

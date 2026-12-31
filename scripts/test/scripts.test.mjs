@@ -199,6 +199,14 @@ test('plan: only passing plugins with a version that is not released are built, 
   const m = plan({ passed: ['good'], failed: [{ id: 'missing_ko', reasons: [] }] }, () => false, PLUGINS)
   assert.deepEqual(m.include.map((e) => [e.id, e.platform]), [['good', 'any']])
   assert.deepEqual(plan({ passed: ['good'], failed: [] }, () => true, PLUGINS).include, [])
+  assert.deepEqual(plan({ passed: ['good'], failed: [] }, () => false, PLUGINS, 'linux-x64').include.map((e) => e.platform), ['any'], 'a plugin without a build of its own is still planned')
+  const dir = mkdtempSync(join(tmpdir(), 'plan-'))
+  try {
+    mkdirSync(join(dir, 'built'))
+    writeFileSync(join(dir, 'built/plugin.json'), JSON.stringify({ id: 'built', version: '0.1.0', platforms: ['windows-x64', 'macos-x64', 'linux-x64'] }))
+    const on = (only) => plan({ passed: ['built'], failed: [] }, () => false, dir, only).include.map((e) => e.platform)
+    assert.deepEqual([on(), on('linux-x64')], [['windows-x64', 'macos-x64', 'linux-x64'], ['linux-x64']])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('publish: assets are grouped by plugin version', () => {

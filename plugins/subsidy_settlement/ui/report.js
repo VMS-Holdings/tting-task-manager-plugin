@@ -6,7 +6,7 @@ PAGES.report = {
   async draw() {
     const kind = REPORTS.includes(U.tab.report) ? U.tab.report : 'summary'
     if (Report.project !== S.project.id) Object.assign(Report, { project: S.project.id, settle: {} })
-    const r = await call('report', { kind, only_submitted: Report.only })
+    const r = await call('report', { kind, only_submitted: Report.only, ...here() })
     const save = (what, label, cls, id) => btn([Report.busy === what ? spin() : svg('save', 16), label], () => reportSave(what), cls, { id, disabled: !!Report.busy })
     return [
       pageHead(t('report.title'), gap(), save(kind, t('report.export'), '', 'export'), save('all', t('report.export_all'), 'accent', 'export-all')),
@@ -17,10 +17,11 @@ PAGES.report = {
   },
 }
 async function reportSave(kind) {
+  const at = here()
   await saves
   Report.busy = kind
   drawPage()
-  try { await saveOut(await call('export', { kind, only_submitted: Report.only })) } catch (e) { sayError(e) } finally { Report.busy = ''; if (U.page === 'report') drawPage() }
+  try { await saveOut(await call('export', { kind, only_submitted: Report.only, ...at })) } catch (e) { sayError(e) } finally { Report.busy = ''; if (U.page === 'report') drawPage() }
 }
 const won = () => h('span', { class: 'unit' }, ` (${t('won')})`)
 /** A table that scrolls in itself, so that its first column, head and total stay in view. */
@@ -71,15 +72,16 @@ const REPORT = {
   },
   back(r) {
     const saved = (k) => Report.settle[k] ?? r.settle[k] ?? 0
-    const keep = () => saveSoon(async () => {
-      const sent = { ...Report.settle }
-      if (!Object.keys(sent).length) return
+    const at = here()
+    // Only what was typed is sent, as it was when the field was left.
+    const keep = (sent = { ...Report.settle }) => Object.keys(sent).length > 0 && saveSoon(async () => {
+      if (Object.keys(sent).every((k) => !(k in Report.settle)) && Report.project === at.project) return
       await run(async () => {
-        await call('settle.save', { ...r.settle, ...sent })
-        for (const k of Object.keys(sent)) if (Report.settle[k] === sent[k]) delete Report.settle[k]
+        await call('settle.save', { ...sent, ...at })
+        if (Report.project === at.project) for (const k of Object.keys(sent)) if (Report.settle[k] === sent[k]) delete Report.settle[k]
       })
     })
-    const input = (k) => field(t(`settle.${k}`), moneyIn(saved(k) || null, (n) => { Report.settle[k] = n ?? 0 }, { placeholder: '0', ...leaving(keep), id: `settle-${k}` }), { f: `settle.${k}` })
+    const input = (k) => field(t(`settle.${k}`), moneyIn(saved(k) || null, (n) => { Report.settle[k] = n ?? 0 }, { placeholder: '0', ...leaving(() => keep()), id: `settle-${k}` }), { f: `settle.${k}` })
     const s = r.settle
     const step = (label, n, cls = '', sign = true) => h('div', { class: `step ${cls}` }, h('dt', {}, label), h('dd', { class: 'num' + (n < 0 && cls ? ' over' : '') }, sign ? signedWon(n) : comma(n)))
     const parts = [['grant', r.parts?.grant], ['local', r.parts?.local], ['own', r.parts?.own]]

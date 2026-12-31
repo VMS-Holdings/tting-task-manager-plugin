@@ -25,12 +25,13 @@ function drawStatements() {
     if (U.statement ?? first) try { one = await call('statement', { id: U.statement ?? first }) } catch (e) {
       if (!/no_statement/.test(e.message) || U.statement == null) throw e
       U.statement = null
+      lost = true
       if (first) one = await call('statement', { id: first })
     }
     return { rows, one }
   }, ({ rows, one }) => {
     if (!one) return h('div', { class: 'nothing papers-none' }, h('p', {}, t('statements.empty')), btn(t('statements.new'), () => newStatement(), 'accent', { id: 'new-statement' }))
-    const row = (x) => h('button', { type: 'button', class: 'p-row', 'data-statement': x.id, id: 'statement-' + x.id, 'aria-current': x.id === one.id ? 'true' : null, onclick: () => go('statements', { statement: x.id }) },
+    const row = (x) => h('button', { type: 'button', class: 'p-row', 'data-id': x.id, 'data-statement': x.id, id: 'statement-' + x.id, 'aria-current': x.id === one.id ? 'true' : null, onclick: () => go('statements', { statement: x.id }) },
       h('b', { class: 'num' }, x.no, x.version > 1 && ` · ${t('statements.version', { n: x.version })}`), h('b', { class: 'num right' }, num(x.eua, 3)),
       h('span', { class: 'dim num' }, [x.ship_names.join(', '), x.title, x.party ?? t('statements.party_all')].join(' · ')),
       h('span', { class: 'right' }, x.changed && !x.replaced ? h('span', { class: 'ck-tag c' }, t('statements.data_changed')) : h('span', { class: 'dim' }, statusText(x))))
@@ -41,7 +42,8 @@ function statementDesk(one) {
   const old = !!one.replaced_by, draft = one.status === 'draft' && !old
   async function mark(status) {
     const r = await mutate('statement.set', { id: one.id, rev: one.rev, status }, { said: t('statements.' + status) })
-    if (r && !r.ok) { say(t(r.gone ? 'report.gone' : 'report.conflict'), { error: true }); reload() }
+    if (r?.gone) return tellGone(r)
+    if (r && !r.ok) { say(t('report.conflict'), { error: true }); reload() }
   }
   async function renew() {
     const r = await mutate('statement.renew', { id: one.id }, { said: (x) => t('statements.renewed', { n: x.version }), kept: (x) => { U.statement = x.id } })
@@ -49,7 +51,7 @@ function statementDesk(one) {
   }
   async function remove() {
     if (!(await confirmAsk(t('statements.delete_ask', { no: one.no }), t('statements.delete_body'), t('common.delete'), true))) return
-    await mutate('statement.delete', { id: one.id }, { said: t('common.deleted'), kept: () => { U.statement = null } })
+    tellGone(await mutate('statement.delete', { id: one.id }, { said: t('common.deleted'), kept: () => { U.statement = null } }))
   }
   async function copy() { try { copyText((await call('statement.summary', { id: one.id })).text) } catch (e) { sayError(e) } }
   const [next, ...back] = old ? [] : STATUS_STEPS[one.status]
@@ -81,12 +83,14 @@ function editNote(one) {
     } catch (e) { if (mine === turn) state.replaceChildren(h('span', { class: 'bad' }, errorText(e))) }
   }
   async function save(force = false) {
-    if (await trySave({ box, method: 'statement.set', args: { id: one.id, rev: one.rev, note: area.value.trim(), force }, said: t('common.saved'), other: (answer) => {
-      bar.replaceChildren(conflictBar(answer, { diff: answer.conflict ? [[t('statements.note'), answer.conflict.note || '–']] : [], show: () => leaveFor(async () => { try { editNote(await call('statement', { id: one.id })) } catch (e) { sayError(e) } }), mine: () => save(true) }))
-      bar.querySelector('button')?.focus()
-    } })) pane.close()
+    if (await trySave({ box, method: 'statement.set', args: { id: one.id, rev: one.rev, note: area.value.trim(), force }, said: t('common.saved'), other })) pane.close()
+  }
+  function other(answer) {
+    bar.replaceChildren(conflictBar(answer, { diff: answer.conflict ? [[t('statements.note'), answer.conflict.note || '–']] : [], show: () => leaveFor(async () => { try { editNote(await call('statement', { id: one.id })) } catch (e) { sayError(e) } }), mine: () => save(true) }))
+    bar.querySelector('button')?.focus()
   }
   const pane = openSide({ id: 'note', title: `${t('statements.note')}: ${one.no}`, body: () => box, dirty: () => area.value !== one.note, onclose: () => { turn++ },
+    gone: () => notThere('statement', { id: one.id }, /no_statement/), stay: () => other({ gone: true }),
     foot: () => [btn(t('statements.explain'), write, 'quiet', { id: 'note-write' }), h('span', { class: 'gap' }), btn(t('common.close'), () => closeSide()), btn(t('common.save'), () => save(), 'accent', { id: 'save' })] })
   if (!one.note) write()
 }

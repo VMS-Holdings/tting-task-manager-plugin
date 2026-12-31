@@ -10,12 +10,12 @@ async function voyRead() {
   const list = await call('voyages', { ship: U.ship, year: U.year, ...voyFilter })
   const one = async (id) => {
     try { return id ? await call('voyage', { id }) : null } catch (e) {
-      if (!/no_voyage/.test(e.message)) throw e
+      if (!/no_(voyage|ship)/.test(e.message)) throw e
       return null
     }
   }
   const picked = await one(U.voyage)
-  if (!picked) U.voyage = null
+  if (!picked) { lost ||= !!U.voyage; U.voyage = null }
   // On a wide window the space beside the list is never empty.
   return { list, one: picked ?? await one(matchMedia('(min-width: 861px)').matches ? list.rows[0]?.id : null) }
 }
@@ -26,8 +26,9 @@ function drawVoyages() {
 async function voyRefresh() {
   const mine = ++turn
   let d
-  try { d = await voyRead() } catch { if (mine !== turn) return; put('view'); return show(voyRead, voyPaint) }
+  try { d = await voyRead() } catch (e) { return mine === turn && failed(e) }
   if (mine !== turn) return
+  shown = whatShows()
   const box = document.querySelector('#view > .voy')
   if (!box || !d.list.total) return keeping(() => put('view', voyPaint(d)))
   keeping(() => {
@@ -82,7 +83,7 @@ function voyRow(v, one, byCo2) {
     await go('voyages', { voyage: v.id })
     if (byId('voy-back')?.offsetParent) byId('voy-back').focus()
   }
-  return h('button', { type: 'button', class: 'v-row', id: 'row-' + v.id, 'data-voyage': v.id, 'aria-current': one?.id === v.id ? 'true' : null, onclick: pick },
+  return h('button', { type: 'button', class: 'v-row', id: 'row-' + v.id, 'data-id': v.id, 'data-voyage': v.id, 'aria-current': one?.id === v.id ? 'true' : null, onclick: pick },
     h('b', {}, v.checks.block + v.checks.confirm > 0 && h('i', { class: 'dot', role: 'img', 'aria-label': t('band.fix') }), voyTitle(v)), h('b', { class: 'num right' }, value),
     h('span', { class: 'dim sm num' }, [voyDates(v), voyLong(v), v.no, U.ship == null && v.ship_name].filter(Boolean).join(' · ')), h('span', { class: 'dim sm num right' }, v.statement?.no),
     band(v.track, { from: yearStart(U.year), to: yearStart(U.year + 1), size: 'xs' }))
@@ -113,7 +114,7 @@ function voyDetail(v) {
 const voyScope = (scope, uk) => [scope == null ? t('band.unknown') : (scope || !uk) && pctText(scope), uk > 0 && `${t('band.uk')} ${pctText(uk)}`].filter(Boolean).join(', ')
 function voyLegs(v) {
   const n = (text) => h('td', { class: 'n' }, text)
-  const line = (l) => h('tr', { title: t('report.edit'), onclick: () => editReport(l.report, { ship: v.ship }) }, h('td', { class: 'num' }, h('button', { type: 'button', class: 'leg', 'aria-label': `${dayTime(l.to)}, ${t('event.' + l.kind)}, ${t('report.edit')}` }, dayTime(l.to)), l.checks.length > 0 && h('i', { class: 'dot', role: 'img', 'aria-label': t('band.fix') })),
+  const line = (l) => h('tr', { 'data-id': l.report, title: t('report.edit'), onclick: () => editReport(l.report, { ship: v.ship }) }, h('td', { class: 'num' }, h('button', { type: 'button', class: 'leg', 'aria-label': `${dayTime(l.to)}, ${t('event.' + l.kind)}, ${t('report.edit')}` }, dayTime(l.to)), l.checks.length > 0 && h('i', { class: 'dot', role: 'img', 'aria-label': t('band.fix') })),
     h('td', {}, h('span', { class: `state ${l.berth ? 'berth' : ''} ${l.scope > 0 ? '' : l.uk_scope > 0 ? 'uk' : 'zero'}` }, t('state.' + l.state))), n(l.dist == null ? '' : num(l.dist, 1)), n(l.speed == null ? '' : num(l.speed, 1)), h('td', { class: 'num' }, fuelsText(l.used) || '–'), n(num(l.co2e, 3)), n(voyScope(l.scope, l.uk_scope)), n(orZero(l.eua || l.uka)))
   const sum = (part, label) => h('tr', { class: 'sum' }, h('td', { colspan: 2 }, label), n(part.dist ? num(part.dist, 1) : ''), h('td'), h('td', { class: 'num' }, fuelsText(part.fuels)), n(num(part.co2e, 3)), h('td'), n(orZero(part.eua || part.uka)))
   const sea = v.legs.filter((l) => !l.berth), berth = v.legs.filter((l) => l.berth)

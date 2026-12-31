@@ -84,14 +84,14 @@ function drawEmpty() {
     const button = e.currentTarget
     button.disabled = true
     button.prepend(spin())
-    try {
-      await call('sample.load')
-      await reload()
-    } catch (x) {
-      button.disabled = false
-      button.querySelector('.spin').remove()
-      sayError(x)
-    }
+    await doing(async () => {
+      try {
+        await call('sample.load')
+        await reload()
+      } catch (x) { sayError(x) }
+    })
+    button.disabled = false
+    button.querySelector('.spin')?.remove()
   }
   return show(async () => null, () => h('section', { class: 'first' },
     band(EMPTY_BAND.map(([from, to, scope, kind, zone = 'eu']) => ({ from: from * 1440, to: to * 1440, scope, zone, berth: kind === 'berth', open: kind === 'open' })), { from: 0, to: 365 * 1440, size: 'lg' }),
@@ -126,7 +126,7 @@ const justOne = (x, year) => x.reports === 1 && yearOf(x.last) === year
 function homeRow(s, d) {
   const none = (text) => h('span', { class: 'dim sm' }, text)
   const f = s.fueleu, fixes = s.checks.block + s.checks.confirm
-  return h('div', { class: 'r' }, h('div', { class: 'who' }, h('button', { type: 'button', class: 'name', 'data-ship': s.id, id: 'ship-' + s.id, title: s.name, onclick: () => go('home', { ship: s.id }) }, h('span', { class: 'clip2' }, s.name)), h('div', { class: 'dim sm' }, t('kind.' + s.kind))),
+  return h('div', { class: 'r', 'data-id': s.id }, h('div', { class: 'who' }, h('button', { type: 'button', class: 'name', 'data-ship': s.id, id: 'ship-' + s.id, title: s.name, onclick: () => go('home', { ship: s.id }) }, h('span', { class: 'clip2' }, s.name)), h('div', { class: 'dim sm' }, t('kind.' + s.kind))),
     s.track.length ? band(s.track, { from: d.from, to: d.to, name: s.name, onpick: openVoyage }) : h('p', { class: 'track none' }, t(!s.reports ? 'home.no_reports' : justOne(s, d.year) ? 'ship.one_report' : 'data.empty_year')),
     h('div', { class: 'right num', 'data-label': t('home.eua') }, !s.covered ? none(t('ship.not_covered')) : [h('span', { class: 'big' }, orZero(s.eua)), s.end >= 0.05 && h('div', { class: 'dim sm' }, t('home.end_short', { n: num(s.end, 1) }))]),
     h('div', { class: 'right num', 'data-label': t('home.balance') }, !f.covered ? none(t('ship.not_covered')) : f.ghg == null && !f.total ? none('–') : [h('span', { class: 'big ' + signClass(f.total) }, `${signedOrZero(f.total)} t`), f.ghg != null && h('div', { class: 'dim sm' }, `${num(f.ghg, 4)} g/MJ`)]),
@@ -226,9 +226,9 @@ function homeCii(d) {
     c.grade ? h('div', { class: 'scale num' }, h('u', { style: `left:${place()}%` }), [...'ABCDE'].map((g) => h('span', { class: 'grade g' + g, 'data-off': g !== c.grade, 'aria-current': g === c.grade ? 'true' : null }, g)), c.bounds.map((b, i) => h('small', { style: `left:${(i + 1) * 20}%` }, num(b, 4))))
       : [h('p', {}, t('cii.' + c.why)), c.why === 'too_small' && h('p', { class: 'hint' }, t('ship.small')), c.why === 'need_dwt' && btn(t('ship.edit'), () => editShip(d.ship), 'small')])
 }
-const homeLine = (title, text, what, edit, remove) => h('li', {}, h('div', {}, h('b', {}, title), h('span', { class: 'dim num' }, text)), icoBtn('edit', `${t('common.edit')}: ${what}`, edit), icoBtn('x', `${t('common.delete')}: ${what}`, remove))
-const homeRemove = (method, id) => () => mutate(method, { id }, { said: t('common.deleted') })
-const offhireLine = (o) => homeLine(t('reason.' + o.reason), [`${dayTime(o.start)} – ${dayTime(o.stop)}`, yearOf(o.start) !== U.year && yearOf(o.start), o.used?.length ? fuelsText(o.used) + ' t' : t('paper.off_time'), o.note].filter(Boolean).join(' · '), t('reason.' + o.reason), () => editOffhire(o, { ship: o.ship }), homeRemove('offhire.delete', o.id))
+const homeLine = (id, title, text, what, edit, remove) => h('li', { 'data-id': id }, h('div', {}, h('b', {}, title), h('span', { class: 'dim num' }, text)), icoBtn('edit', `${t('common.edit')}: ${what}`, edit), icoBtn('x', `${t('common.delete')}: ${what}`, remove))
+const homeRemove = (method, id) => async () => tellGone(await mutate(method, { id }, { said: t('common.deleted') }))
+const offhireLine = (o) => homeLine(o.id, t('reason.' + o.reason), [`${dayTime(o.start)} – ${dayTime(o.stop)}`, yearOf(o.start) !== U.year && yearOf(o.start), o.used?.length ? fuelsText(o.used) + ' t' : t('paper.off_time'), o.note].filter(Boolean).join(' · '), t('reason.' + o.reason), () => editOffhire(o, { ship: o.ship }), homeRemove('offhire.delete', o.id))
 function homeOffhires(d) {
   const list = d.offhires.toSorted((a, b) => b.start - a.start)
   return homeCell(t('ship.offhires'), btn(t('common.add'), () => editOffhire(null, { ship: d.ship.id }), 'small', { id: 'new-offhire', 'aria-label': t('offhire.new') }), list.length ? h('ul', { class: 'lines' }, list.map(offhireLine)) : h('p', { class: 'dim' }, t('ship.no_offhires')))
@@ -236,14 +236,14 @@ function homeOffhires(d) {
 function homeParties(d) {
   const text = (p) => [pctText(p.share), ['eu', 'uk', 'fueleu'].filter((k) => p[k]).map((k) => t('party.' + k)).join(', '), `${day(p.start)} – ${p.stop == null ? t('party.ongoing') : day(p.stop)}`].join(' · ')
   return homeCell(t('ship.parties'), btn(t('common.add'), () => editParty(null, { ship: d.ship.id }), 'small', { id: 'new-party', 'aria-label': t('party.new') }),
-    d.parties.length ? h('ul', { class: 'lines' }, d.parties.map((p) => homeLine(p.name, text(p), p.name, () => editParty(p, { ship: p.ship }), homeRemove('party.delete', p.id)))) : h('p', { class: 'dim' }, t('ship.no_parties')))
+    d.parties.length ? h('ul', { class: 'lines' }, d.parties.map((p) => homeLine(p.id, p.name, text(p), p.name, () => editParty(p, { ship: p.ship }), homeRemove('party.delete', p.id)))) : h('p', { class: 'dim' }, t('ship.no_parties')))
 }
-const homeChecks = (list, ship) => h('ul', { class: 'lines' }, list.map((c) => h('li', {}, h('span', { class: 'mark ' + (c.block ? 'stop' : 'ask') }, t(c.block ? 'check.block' : 'check.confirm')),
+const homeChecks = (list, ship) => h('ul', { class: 'lines' }, list.map((c) => h('li', { 'data-id': c.key }, h('span', { class: 'mark ' + (c.block ? 'stop' : 'ask') }, t(c.block ? 'check.block' : 'check.confirm')),
   h('div', {}, h('b', {}, checkText(c)), h('span', { class: 'dim num' }, dayTime(c.at))), btn(t('common.edit'), () => editReport(c.report, { ship, field: c.fix?.field }), 'small'))))
 
 // ---------- the panes ----------
 /** A pane that edits one row. `nums`: the names typed as numbers. `shows`: [[label, row => text]] for what changed meanwhile. */
-function editPane({ id, title, row, nums = [], method, arg, fields, tidy = (x) => x, shows, remove, done }) {
+function editPane({ id, title, row, nums = [], method, arg, fields, tidy = (x) => x, shows, remove, done, gone }) {
   const toDraft = (x) => ({ ...structuredClone(x), ...Object.fromEntries(nums.map((k) => [k, inField(x[k])])) })
   let d = toDraft(row), was = JSON.stringify(d), answer = null, busy = false
   const read = () => {
@@ -272,7 +272,7 @@ function editPane({ id, title, row, nums = [], method, arg, fields, tidy = (x) =
     mine: () => save(true),
     add: () => { delete d.id; delete d.rev; answer = null; side.draw(); save() },
   })
-  const side = openSide({ id, title, dirty: () => JSON.stringify(d) !== was,
+  const side = openSide({ id, title, dirty: () => JSON.stringify(d) !== was, gone: row.id && gone, stay: () => { answer = { gone: true }; side.draw() },
     body: () => h('form', { id: 'pane', novalidate: true, onsubmit: (e) => { e.preventDefault(); save() } }, answer && bar(), fields(paneFields(d))),
     foot: () => [row.id && remove && btn(remove[0], () => remove[1](side), 'quiet danger'), h('span', { class: 'gap' }), btn(t('common.close'), () => closeSide()), btn(t('common.save'), null, 'accent', { id: 'save', type: 'submit', form: 'pane' })] })
 }
@@ -305,7 +305,8 @@ function editShip(ship) {
       if (!(await confirmAsk(t('ship.delete_ask', { name: ship.name }), t('ship.delete_body', { n: reports }), t('common.delete'), true))) return
     } catch (e) { return sayError(e) }
     const r = await mutate('ship.delete', { id: ship.id }, { said: t('common.deleted') })
-    if (r?.ok) side.close()
+    if (r?.ok || r?.gone) side.close()
+    tellGone(r)
   }
   editPane({ id: 'ship', title: t(ship ? 'ship.edit' : 'ship.new'), method: 'ship.save', arg: 'ship', nums: ['gt', 'dwt'],
     row: ship ?? { name: '', imo: null, kind: '', gt: null, dwt: null, ice: '', lng_main: '', lng_aux: '' },
@@ -315,10 +316,12 @@ function editShip(ship) {
       h('div', { class: 'two' }, f.text('gt', t('ship.gt'), { inputmode: 'numeric', class: 'num' }), f.text('dwt', t('ship.dwt'), { inputmode: 'numeric', class: 'num' })),
       h('div', { class: 'two' }, f.text('imo', `${t('ship.imo')} (${t('common.optional')})`, { inputmode: 'numeric', maxlength: 12 }), f.pick('ice', t('ship.ice'), ice)),
       h('div', { class: 'two' }, f.pick('lng_main', t('ship.lng_main'), engines), f.pick('lng_aux', t('ship.lng_aux'), engines)), h('p', { class: 'hint' }, t('ship.lng_hint'))],
-    remove: ship && [t('ship.delete'), remove],
+    gone: ship && (() => !S.ships.some((s) => s.id === ship.id)), remove: ship && [t('ship.delete'), remove],
     done: (r) => { if (!ship && r.id) go('home', { ship: r.id }) } })
 }
-const paneDelete = (method, id) => async (side) => { if ((await mutate(method, { id }, { said: t('common.deleted') }))?.ok) side.close() }
+const paneDelete = (method, id) => async (side) => { const r = await mutate(method, { id }, { said: t('common.deleted') }); if (r?.ok || r?.gone) side.close(); tellGone(r) }
+/** Whether a ship no longer has the row with this id in one of its lists. */
+const notInShip = (list, x) => async () => !S.ships.some((s) => s.id === x.ship) || !(await call('ship', { ship: x.ship, year: U.year }))[list].some((o) => o.id === x.id)
 const paneShip = (id) => h('p', { class: 'pane-ship' }, S.ships.find((s) => s.id === id)?.name)
 const whenText = (x) => x == null ? '–' : `${day(x)} ${clock(x)}`
 function editOffhire(o, { ship, start = null, stop = null } = {}) {
@@ -330,7 +333,7 @@ function editOffhire(o, { ship, start = null, stop = null } = {}) {
     fields: (f) => [paneShip(o?.ship ?? ship), f.when('start', t('offhire.start')), f.when('stop', t('offhire.stop')), f.pick('reason', t('offhire.reason'), reasons),
       h('div', { class: 'f', 'data-field': 'used' }, h('p', { class: 'label' }, t('offhire.used')), fuelRows(f.d.used, (list) => { f.d.used = list }, { machine: true, name: 'used' }), h('p', { class: 'hint' }, t('offhire.used_hint'))),
       f.text('note', t('offhire.note'), { maxlength: 300 }), h('p', { class: 'hint' }, t('offhire.hint'))],
-    remove: o && [t('common.delete'), paneDelete('offhire.delete', o.id)] })
+    gone: o && notInShip('offhires', o), remove: o && [t('common.delete'), paneDelete('offhire.delete', o.id)] })
 }
 function editParty(p, { ship } = {}) {
   const settles = ['eu', 'uk', 'fueleu']
@@ -340,5 +343,5 @@ function editParty(p, { ship } = {}) {
     shows: [[t('party.name'), (x) => x.name], [t('party.start'), (x) => whenText(x.start)], [t('party.stop'), (x) => x.stop == null ? t('party.ongoing') : whenText(x.stop)], [t('party.share'), (x) => String(x.share)], [t('party.settle'), (x) => settles.filter((k) => x[k]).map((k) => t('party.' + k)).join(', ')]],
     fields: (f) => [paneShip(p?.ship ?? ship), f.text('name', t('party.name'), { maxlength: 60 }), f.when('start', t('party.start')), f.when('stop', t('party.stop'), t('party.stop_hint')), f.text('share', t('party.share'), { inputmode: 'decimal', class: 'num' }),
       h('fieldset', { class: 'f', name: 'settle', 'data-field': 'settle' }, h('legend', { class: 'label' }, t('party.settle')), settles.map((k) => f.tick(k, t('party.' + k))))],
-    remove: p && [t('common.delete'), paneDelete('party.delete', p.id)] })
+    gone: p && notInShip('parties', p), remove: p && [t('common.delete'), paneDelete('party.delete', p.id)] })
 }

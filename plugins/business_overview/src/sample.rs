@@ -83,7 +83,8 @@ pub fn is_sample(c: &Connection, text: &str) -> Out<bool> {
     Ok(!lines.is_empty() && lines.iter().filter(|l| ours.contains(**l)).count() * 2 >= lines.len())
 }
 
-pub fn load(c: &Connection, say: &Say, money: &Money, today: NaiveDate) -> Out<()> {
+/// `over`: the person was asked, so the reports take the place of what is in the box. Says whether they are in it.
+pub fn load(c: &Connection, say: &Say, money: &Money, today: NaiveDate, over: bool) -> Out<bool> {
     if !book::known(c)?.is_empty() {
         return Err(user("error.not_empty"));
     }
@@ -115,9 +116,14 @@ pub fn load(c: &Connection, say: &Say, money: &Money, today: NaiveDate) -> Out<(
         book::set_item(c, n, Some(Some(safety * 1000)), None, true)?;
     }
     let text = text(say, money, today);
+    let (box_is, ours) = (draft::kept(c)?, db::setting(c, "sample_text")?);
     db::put_setting(c, "sample_text", &json!(text))?;
-    draft::keep(c, &json!({ "text": text, "csv": false, "sample": true, "status": "text" }))?;
-    book::touch(c, money)
+    let free = over || box_is.is_null() || box_is["status"] == "text" && box_is["text"] == ours;
+    if free {
+        draft::keep(c, &json!({ "text": text, "csv": false, "sample": true, "status": "text" }))?;
+    }
+    book::touch(c, money)?;
+    Ok(free)
 }
 
 const MARKED: &str = "SELECT month FROM lines WHERE sample UNION SELECT month FROM nones WHERE sample UNION SELECT month FROM people WHERE sample

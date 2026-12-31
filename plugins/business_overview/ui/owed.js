@@ -41,7 +41,7 @@ function drawRows({ rows, columns, nobody, before, after }) {
     list.length ? h('table', { class: 'list ' + tab },
       h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col', class: c.num ? 'num' : '', 'aria-sort': c === how ? mine.sort.dir > 0 ? 'ascending' : 'descending' : null },
         c.by ? h('button', { type: 'button', 'data-key': `sort-${c.key}`, title: t('owed.sort', { name: c.label }), onclick: () => sort(c) }, c.label, c === how && h('span', { 'aria-hidden': 'true' }, mine.sort.dir > 0 ? ' ↑' : ' ↓')) : h('span', {}, c.label))))),
-      h('tbody', {}, list.map((r) => h('tr', { 'data-line': r.key, onclick: (e) => { if (!e.target.closest('button, input')) e.currentTarget.querySelector('[data-row]').click() } },
+      h('tbody', {}, list.map((r) => h('tr', { 'data-line': r.key, 'data-id': r.id, onclick: (e) => { if (!e.target.closest('button, input')) e.currentTarget.querySelector('[data-row]').click() } },
         columns.map((c) => h('td', { class: `${c.key}${c.num ? ' num' : ''}`, 'data-label': c.label }, c.cell(r)))))))
       : h('p', { class: 'empty' }, nobody), after))
 }
@@ -90,9 +90,5 @@ const rowNow = (what, month, last, take) => () => {
 /** What was deleted is put in anew. */
 const ofRow = (r, p) => r && !p.gone && { id: r.id, was: p.base }
 const deleteLine = (method, month, r) => btn(t('edit.delete_one'), once(async () => {
-  if (!await confirmAsk(t('edit.delete_one_title', { name: r.name }), t('edit.delete_body'), t('edit.delete_one'), true)) return
-  await call(method, { month, id: r.id })
-  shutPanel()
-  await load()
-  say(t('edit.deleted'))
+  if (await confirmAsk(t('edit.delete_one_title', { name: r.name }), t('edit.delete_body'), t('edit.delete_one'), true)) await deleting(method, { month, id: r.id }, 'edit.deleted')
 }), 'danger', { id: 'delete' })

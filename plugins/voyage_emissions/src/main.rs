@@ -5,6 +5,7 @@ mod app;
 mod book;
 mod checks;
 mod codes;
+mod contract;
 mod csv;
 mod db;
 mod doc;

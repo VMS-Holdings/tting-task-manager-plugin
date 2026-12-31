@@ -1,0 +1,92 @@
+{
+  "id": "local_subsidy_settlement",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0"
+  },
+  "minAppVersion": "99.0.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "social_enterprise",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/local_subsidy_settlement",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "hand-coins",
+    "tile": "green",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 780
+    },
+    "widgets": [
+      {
+        "id": "left",
+        "title": "$t:widget.left",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "checks",
+        "title": "$t:widget.checks",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "local-subsidy-settlement",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "local_subsidy_settlement_dates",
+      "about": "Report deadlines of local subsidy projects between `from` and `to` (YYYY-MM-DD, both included), in `result`: `dates` with id, kind (report_due), date and title (the project's name), the earliest first, up to 500; `more` says there are others. Made-up sample projects and amounts are left out."
+    }
+  ]
+}

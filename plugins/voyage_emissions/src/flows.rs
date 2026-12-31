@@ -1,13 +1,12 @@
 //! What the screen and the assistants do, end to end on a file of their own.
 use crate::app::App;
 use crate::rpc::{Fault, Rpc, digest, lock};
+use crate::contract::{self, EDIT_FUEL, EDIT_REPORT, EDIT_SHIP, EDIT_STATEMENT, EDITS, EXPORT, ANNUAL, REPORTS, STATEMENTS, STATUS, VOYAGES};
 use crate::{codes, csv, doc, format, parse, sample, store, time, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 const NOON: &str = "NOON REPORT 14 NOV 2026 1200LT (UTC+8)\nDIST 336 NM\nSTEAMING 24.0 HRS\nHFO ME 31.5 MT, MGO AE 1.2 MT\nROB HFO 812.4 MGO 96.0";
-const EDIT: &str = "voyage_emissions_edit";
-const ADD: &str = "voyage_emissions_add";
 
 fn at(text: &str) -> i64 {
     let n: Vec<i64> = text.split(['-', ' ', ':']).map(|x| x.parse().unwrap()).collect();
@@ -537,6 +536,12 @@ fn use_tool(app: &App, name: &str, args: Value) -> Value {
     tool(app, name, args).unwrap_or_else(|Fault(_, e)| panic!("{e}"))["result"].clone()
 }
 
+/// The tool that has an action.
+fn has(action: &Value) -> &'static str {
+    let holds = |t: &&contract::Edit| t.json(false).is_some_and(|j| j["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().contains(action));
+    EDITS.iter().find(holds).unwrap_or_else(|| panic!("no tool has {action}")).name
+}
+
 fn refusal(r: Rpc) -> String {
     r.err().map(|Fault(_, e)| e).unwrap_or_default()
 }
@@ -544,17 +549,17 @@ fn refusal(r: Rpc) -> String {
 #[test]
 fn tools_add_reports_but_never_over_others() {
     let app = App::test("ko");
-    use_tool(&app, ADD, json!({ "action": "ship", "name": "Paper Finch", "kind": "bulk", "gt": 43000 }));
+    use_tool(&app, EDIT_SHIP, json!({ "action": "add_ship", "name": "Paper Finch", "kind": "bulk", "gt": 43000 }));
     let rows = json!([{ "time_utc": "2026-08-01 00:00", "kind": "dep", "port": "KRPUS" }, { "time_utc": "2026-09-05 00:00", "kind": "arr", "port": "Rotterdam", "distance_nm": 10988, "used": [{ "fuel": "HFO", "machine": "main", "t": 800 }, { "fuel": "MGO", "machine": "aux", "t": 20 }] }]);
-    let v = use_tool(&app, ADD, json!({ "action": "reports", "ship": "paper finch", "reports": rows }));
+    let v = use_tool(&app, EDIT_REPORT, json!({ "action": "add_reports", "ship": "paper finch", "reports": rows }));
     assert_eq!(v["n"], 2);
-    let why = refusal(tool(&app, ADD, json!({ "action": "reports", "ship": "Paper Finch", "reports": rows })));
+    let why = refusal(tool(&app, EDIT_REPORT, json!({ "action": "add_reports", "ship": "Paper Finch", "reports": rows })));
     assert!(why.contains("2026-08-01 00:00") && why.contains("overwrite_reports"), "{why}");
-    assert!(refusal(tool(&app, ADD, json!({ "action": "reports", "ship": 1, "reports": [{ "time_utc": "2026-02-30 00:00", "kind": "noon" }] }))).contains("0.at"));
-    let v = use_tool(&app, "voyage_emissions_voyages", json!({ "ship": "Paper Finch", "year": 2026 }));
+    assert!(refusal(tool(&app, EDIT_REPORT, json!({ "action": "add_reports", "ship": 1, "reports": [{ "time_utc": "2026-02-30 00:00", "kind": "noon" }] }))).contains("0.at"));
+    let v = use_tool(&app, VOYAGES, json!({ "ship": "Paper Finch", "year": 2026 }));
     near(&v["voyages"][0]["eua"], 1297.791, 3);
     assert_eq!(v["voyages"][0]["dep_utc"], "2026-08-01 00:00");
-    assert!(use_tool(&app, "voyage_emissions_status", json!({ "year": 2026 }))["due_utc"]["eu"].as_str().unwrap().starts_with("2027-09-"));
+    assert!(use_tool(&app, STATUS, json!({ "year": 2026 }))["due_utc"]["eu"].as_str().unwrap().starts_with("2027-09-"));
 }
 
 #[test]
@@ -572,22 +577,22 @@ fn a_tool_that_overwrites_needs_the_card_of_the_same_data() {
         json!({ "action": "delete_party", "id": party }),
     ] {
         let rev = ask(&app, "rev", json!({}));
-        assert!(refusal(tool(&app, EDIT, args.clone())).contains("approval"), "{args}");
-        assert!(refusal(tools::call(&app, EDIT, &args, Some(&json!("0")), false)).contains("no longer"), "{args}");
-        assert!(refusal(tools::call(&app, EDIT, &args, None, true)).contains("inside the app"), "{args}");
-        let card = tools::card(&app, EDIT, &args, "ko").unwrap_or_else(|Fault(_, e)| panic!("{e}"));
+        assert!(refusal(tool(&app, has(&args["action"]), args.clone())).contains("approval"), "{args}");
+        assert!(refusal(tools::call(&app, has(&args["action"]), &args, Some(&json!("0")), false)).contains("no longer"), "{args}");
+        assert!(refusal(tools::call(&app, has(&args["action"]), &args, None, true)).contains("inside the app"), "{args}");
+        let card = tools::card(&app, has(&args["action"]), &args, "ko").unwrap_or_else(|Fault(_, e)| panic!("{e}"));
         assert!(card["rows"].as_array().is_some_and(|l| !l.is_empty()) && !card["title"].as_str().unwrap().starts_with("card."), "{card}");
         assert_eq!(ask(&app, "rev", json!({})), rev, "{args}");
     }
     let args = json!({ "action": "delete_reports", "ship": ship, "from": "2026-08-01", "to": "2027-01-01" });
-    let stamp = tools::card(&app, EDIT, &args, "ko").ok().unwrap()["stamp"].clone();
+    let stamp = tools::card(&app, has(&args["action"]), &args, "ko").ok().unwrap()["stamp"].clone();
     let mut r = ask(&app, "reports", json!({ "ship": ship }))["rows"][0].clone();
     r["note"] = json!("changed while the card was open");
     ok(&app, "report.save", json!({ "report": r }));
-    assert!(refusal(tools::call(&app, EDIT, &args, Some(&stamp), false)).contains("no longer"));
+    assert!(refusal(tools::call(&app, has(&args["action"]), &args, Some(&stamp), false)).contains("no longer"));
     assert_eq!(ask(&app, "reports", json!({}))["total"], 5);
-    let stamp = tools::card(&app, EDIT, &args, "ko").ok().unwrap()["stamp"].clone();
-    tools::call(&app, EDIT, &args, Some(&stamp), false).ok().unwrap();
+    let stamp = tools::card(&app, has(&args["action"]), &args, "ko").ok().unwrap()["stamp"].clone();
+    tools::call(&app, has(&args["action"]), &args, Some(&stamp), false).ok().unwrap();
     assert_eq!(ask(&app, "reports", json!({}))["total"], 0);
 }
 
@@ -597,32 +602,39 @@ fn tools_make_the_same_statement_as_the_screen() {
     let (ship, party) = settled(&app, 100.0);
     let voyage = voyage_ask(&app, ship, party)["voyage"].clone();
     let a = json!({ "kind": "voyage", "voyage": voyage, "party": party, "eua_price": 75, "lang": "en" });
-    let v = use_tool(&app, "voyage_emissions_statements", json!({ "preview": a }));
+    let v = use_tool(&app, STATEMENTS, json!({ "preview": a }));
     near(&v["net"]["eua"], 1327.087, 3);
     let mut a = a;
     a["action"] = json!("create_statement");
-    let id = use_tool(&app, EDIT, a)["id"].clone();
-    let v = use_tool(&app, "voyage_emissions_statements", json!({ "id": id }));
+    let id = use_tool(&app, EDIT_STATEMENT, a)["id"].clone();
+    let v = use_tool(&app, STATEMENTS, json!({ "id": id }));
     assert!(v["content"].as_str().unwrap().contains("99531.52") && v["unverified"].as_str().unwrap().contains("not verified"));
-    let v = use_tool(&app, "voyage_emissions_annual", json!({ "ship": ship, "year": 2026, "scheme": "dcs" }));
+    let v = use_tool(&app, ANNUAL, json!({ "ship": ship, "year": 2026, "scheme": "dcs" }));
     assert!(v["content"].as_str().unwrap().contains("800.000"));
 }
 
 #[test]
-fn every_tool_says_what_it_takes_and_every_asking_action_has_a_title() {
+fn the_contract_reaches_every_method_and_every_asking_action_has_a_title() {
     let app = App::test("ko");
     let texts = app.env().texts;
-    let all = tools::list(false);
-    assert_eq!(all.len(), 7);
-    let edit = all.iter().find(|t| t["name"] == EDIT).unwrap();
-    let asks: Vec<&str> = edit["ask"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-    for a in &asks {
-        let key = format!("card.{a}");
-        assert_ne!(texts.t("ko", &key, &[]), key);
+    let (told, methods) = (contract::all(), json!(crate::app::METHODS));
+    let names = |v: &Value| v.as_array().into_iter().flatten().map(|n| n.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let tools = told["tools"].as_array().unwrap();
+    let covered: Vec<String> = tools.iter().flat_map(|t| names(&t["covers"])).collect();
+    for m in names(&methods) {
+        assert!(covered.contains(&m) != told["left_out"][&m].is_string(), "{m}");
     }
-    let outside = tools::list(true);
-    let left = outside.iter().find(|t| t["name"] == EDIT).unwrap();
-    assert!(left["ask"].is_null() && asks.iter().all(|a| !left["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().contains(&json!(a))));
+    assert_eq!(names(&told["asks"]), ["check.confirm", "fuel.delete", "offhire.delete", "party.delete", "range.delete", "report.delete", "sample.clear", "ship.delete", "statement.delete", "statement.set"]);
+    let outside = contract::list(true);
+    for t in tools.iter().filter(|t| !t["ask"].is_null()) {
+        let left = outside.iter().find(|o| o["name"] == t["name"]).unwrap();
+        for a in names(&t["ask"]) {
+            let key = format!("card.{a}");
+            assert_ne!(texts.t("ko", &key, &[]), key);
+            assert!(left["ask"].is_null() && !names(&left["inputSchema"]["properties"]["action"]["enum"]).contains(&a), "{a}");
+        }
+    }
+    assert!(outside.iter().all(|t| t["covers"].is_null()));
     assert!(sample::PRICE > 0.0 && digest("a") != digest("b"));
 }
 
@@ -632,23 +644,31 @@ fn every_edit_action_does_what_it_says() {
     let done = std::cell::RefCell::new(std::collections::BTreeSet::new());
     let edit = |args: Value| {
         done.borrow_mut().insert(args["action"].as_str().unwrap().to_string());
-        let stamp = tools::card(&app, EDIT, &args, "ko").ok().map(|c| c["stamp"].clone());
-        tools::call(&app, EDIT, &args, stamp.as_ref(), false).unwrap_or_else(|Fault(_, e)| panic!("{args}: {e}"))["result"].clone()
+        let name = has(&args["action"]);
+        let stamp = tools::card(&app, name, &args, "ko").ok().map(|c| c["stamp"].clone());
+        tools::call(&app, name, &args, stamp.as_ref(), false).unwrap_or_else(|Fault(_, e)| panic!("{args}: {e}"))["result"].clone()
     };
-    let status = |ship: &str| use_tool(&app, "voyage_emissions_status", json!({ "ship": ship, "year": 2026 }));
+    let status = |ship: &str| use_tool(&app, STATUS, json!({ "ship": ship, "year": 2026 }));
 
     edit(json!({ "action": "load_sample" }));
-    let checks = || use_tool(&app, "voyage_emissions_reports", json!({ "what": "checks" }))["checks"].as_array().unwrap().clone();
+    let checks = || use_tool(&app, REPORTS, json!({ "what": "checks" }))["checks"].as_array().unwrap().clone();
     let odd = checks().into_iter().find(|k| k["blocks_statements"] == false).unwrap();
     edit(json!({ "action": "fix_distance", "key": odd["key"] }));
     assert!(checks().iter().all(|k| k["key"] != odd["key"]));
-    let r = use_tool(&app, "voyage_emissions_reports", json!({ "ship": "Saffron Tern" }))["reports"].as_array().unwrap().iter().find(|r| r["id"] == odd["report"]).unwrap().clone();
+    let r = use_tool(&app, REPORTS, json!({ "ship": "Saffron Tern" }))["reports"].as_array().unwrap().iter().find(|r| r["id"] == odd["report"]).unwrap().clone();
     near(&r["distance_nm"], odd["suggested_distance_nm"].as_f64().unwrap(), 1);
     edit(json!({ "action": "update_report", "id": odd["report"], "distance_nm": 3360 }));
     edit(json!({ "action": "confirm_check", "key": checks().iter().find(|k| k["report"] == odd["report"]).unwrap()["key"], "note": "asked the master" }));
     assert!(checks().iter().all(|k| k["report"] != odd["report"]));
     edit(json!({ "action": "clear_sample" }));
 
+    let other = edit(json!({ "action": "add_ship", "name": "Quiet Heron", "kind": "bulk", "gt": 30000 }))["id"].clone();
+    edit(json!({ "action": "add_reports", "ship": other, "reports": [{ "time_utc": "2026-08-01 00:00", "kind": "dep", "port": "KRPUS" }] }));
+    edit(json!({ "action": "add_offhire", "ship": other, "start_utc": "2026-08-02", "stop_utc": "2026-08-03", "reason": "drydock" }));
+    edit(json!({ "action": "add_party", "ship": other, "name": "Birch Quay Chartering", "start_utc": "2026-08-01", "share_percent": 40 }));
+    let v = status("Quiet Heron");
+    assert_eq!((v["offhires"].as_array().unwrap().len(), &v["parties"][0]["name"]), (1, &json!("Birch Quay Chartering")));
+    edit(json!({ "action": "delete_ship", "ship": other }));
     let (ship, party) = settled(&app, 100.0);
     edit(json!({ "action": "update_ship", "ship": "Paper Finch", "dwt": 81000 }));
     edit(json!({ "action": "update_year", "ship": ship, "year": 2026, "carry_t": -120.5 }));
@@ -665,8 +685,8 @@ fn every_edit_action_does_what_it_says() {
     let id = edit(a)["id"].clone();
     edit(json!({ "action": "update_note", "id": id, "note": "for the charterer" }));
     edit(json!({ "action": "set_status", "id": id, "status": "sent" }));
-    for args in [json!({ "action": "export", "what": "statement", "format": "csv", "id": id }), json!({ "action": "export", "what": "annual", "format": "csv", "ship": "Paper Finch", "year": 2026, "scheme": "mrv" }), json!({ "action": "export", "what": "reports", "ship": ship })] {
-        let file = edit(args)["file"].as_str().unwrap().to_string();
+    for args in [json!({ "what": "statement", "format": "csv", "id": id }), json!({ "what": "annual", "format": "csv", "ship": "Paper Finch", "year": 2026, "scheme": "mrv" }), json!({ "what": "reports", "ship": ship })] {
+        let file = use_tool(&app, EXPORT, args)["file"].as_str().unwrap().to_string();
         assert!(std::fs::metadata(&file).is_ok_and(|m| m.len() > 0), "{file}");
         std::fs::remove_file(&file).unwrap();
     }
@@ -680,16 +700,123 @@ fn every_edit_action_does_what_it_says() {
     edit(json!({ "action": "delete_offhire", "id": span }));
     let v = status("Paper Finch");
     assert!(v["parties"].as_array().unwrap().is_empty() && v["offhires"].as_array().unwrap().is_empty());
-    use_tool(&app, ADD, json!({ "action": "fuel", "name": "Blend", "class": "fossil", "co2": 3.1, "ch4": 0.00005, "n2o": 0.00018, "lcv": 0.0405, "e": 91.0 }));
+    edit(json!({ "action": "add_fuel", "name": "Blend", "class": "fossil", "co2": 3.1, "ch4": 0.00005, "n2o": 0.00018, "lcv": 0.0405, "e": 91.0 }));
+    edit(json!({ "action": "update_fuel", "fuel": "blend", "co2": 3.2 }));
+    edit(json!({ "action": "update_fuel", "fuel": "LPG_B", "slip": 0.01 }));
+    let v = use_tool(&app, REPORTS, json!({ "what": "fuels" }))["fuels"].as_array().unwrap().clone();
+    let fuel = |id: &str| v.iter().find(|f| f["name"] == id || f["id"] == id).unwrap().clone();
+    assert_eq!((&fuel("Blend")["co2_t"], &fuel("Blend")["e"], &fuel("LPG_B")["slip"]), (&Value::Null, &json!(91.0), &json!(0.01)));
+    assert_eq!(fuel("Blend")["co2"], 3.2);
     edit(json!({ "action": "delete_fuel", "fuel": "Blend" }));
     edit(json!({ "action": "delete_reports", "ship": ship, "from": "2026-01-01", "to": "2027-01-01" }));
     edit(json!({ "action": "delete_ship", "ship": ship }));
     assert_eq!(ask(&app, "boot", json!({}))["ships"], json!([]));
 
-    let all = tools::list(false);
-    let names = all.iter().find(|t| t["name"] == EDIT).unwrap()["inputSchema"]["properties"]["action"]["enum"].clone();
-    let left: Vec<&Value> = names.as_array().unwrap().iter().filter(|n| !done.borrow().contains(n.as_str().unwrap())).collect();
+    let all = EDITS.iter().flat_map(|t| t.json(false).unwrap()["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().clone());
+    let left: Vec<Value> = all.filter(|n| !done.borrow().contains(n.as_str().unwrap())).collect();
     assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_null_is_no_value_and_what_is_emptied_is_named() {
+    let app = App::test("ko");
+    let (ship, party) = settled(&app, 100.0);
+    use_tool(&app, EDIT_SHIP, json!({ "action": "update_ship", "ship": ship, "dwt": 81000 }));
+    use_tool(&app, EDIT_SHIP, json!({ "action": "update_ship", "ship": ship, "gt": 44000, "dwt": null, "imo": null, "clear": null, "year": null }));
+    let v = use_tool(&app, STATUS, json!({ "ship": ship }))["ship"].clone();
+    assert_eq!((&v["gt"], &v["dwt"]), (&json!(44000), &json!(81000)));
+    let arr = || use_tool(&app, REPORTS, json!({ "ship": ship }))["reports"].as_array().unwrap().iter().find(|r| r["port"]["code"] == "NLRTM").unwrap().clone();
+    let was = arr();
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": was["id"], "note": "from the log", "distance_nm": null, "port": null, "used": null, "shore_kwh": null }));
+    let now = arr();
+    assert_eq!((&now["note"], &now["distance_nm"], &now["used"], &now["port"]), (&json!("from the log"), &was["distance_nm"], &was["used"], &was["port"]));
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": was["id"], "clear": ["distance_nm"] }));
+    assert_eq!(arr()["distance_nm"], Value::Null);
+    use_tool(&app, contract::EDIT_PARTY, json!({ "action": "update_party", "id": party, "stop_utc": "2026-12-01" }));
+    use_tool(&app, contract::EDIT_PARTY, json!({ "action": "update_party", "id": party, "share_percent": 50, "stop_utc": null }));
+    let p = || use_tool(&app, STATUS, json!({ "ship": ship }))["parties"][0].clone();
+    assert_eq!(p()["stop_utc"], "2026-12-01 00:00");
+    use_tool(&app, contract::EDIT_PARTY, json!({ "action": "update_party", "id": party, "clear": ["stop_utc"] }));
+    assert!(p()["stop_utc"].is_null() && p()["stop"].is_null());
+    let why = refusal(tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": was["id"], "distance_nm": null })));
+    assert!(why.contains("nothing to change"), "{why}");
+}
+
+#[test]
+fn what_a_tool_would_leave_aside_is_refused() {
+    let app = App::test("ko");
+    let (ship, party) = settled(&app, 100.0);
+    let a = voyage_ask(&app, ship, party);
+    for (name, args) in [
+        (STATUS, json!({ "vessel": "Paper Finch" })),
+        (VOYAGES, json!({ "scope": "75" })),
+        (VOYAGES, json!({ "status": "late" })),
+        (VOYAGES, json!({ "sort": "name" })),
+        (VOYAGES, json!({ "id": a["voyage"], "year": 2020 })),
+        (REPORTS, json!({ "what": "checks", "from": "2026-01-01" })),
+        (REPORTS, json!({ "what": "fuels", "ship": ship })),
+        (REPORTS, json!({ "year": 2026 })),
+        (STATEMENTS, json!({ "party": party })),
+        (STATEMENTS, json!({ "id": 1, "year": 2026 })),
+        (STATEMENTS, json!({ "year": 2026, "preview": a })),
+        (STATEMENTS, json!({ "preview": { "kind": "voyage", "voyage": a["voyage"], "from": "2026-01-01" } })),
+        (EDIT_STATEMENT, json!({ "action": "create_statement", "kind": "voyage", "voyage": a["voyage"], "ships": [ship] })),
+        (EXPORT, json!({ "what": "reports", "scheme": "dcs" })),
+        (EXPORT, json!({ "what": "reports", "format": "html" })),
+        (EXPORT, json!({ "what": "annual", "ship": ship, "year": 2026 })),
+        (EXPORT, json!({ "what": "template", "ship": ship })),
+        (EDIT_REPORT, json!({ "action": "delete_reports", "ids": [1], "ship": ship })),
+    ] {
+        let why = refusal(tool(&app, name, args.clone()));
+        assert!(why.contains(name) || why.contains("must be one of"), "{name} {args}: {why}");
+    }
+    let page = use_tool(&app, REPORTS, json!({ "ship": ship, "offset": 3, "year": null }));
+    assert_eq!((&page["found"], page["reports"].as_array().unwrap().len()), (&json!(5), 2));
+}
+
+#[test]
+fn a_fuel_of_ones_own_is_not_called_like_a_built_in_one() {
+    let app = App::test("ko");
+    let add = |name: &str| tool(&app, EDIT_FUEL, json!({ "action": "add_fuel", "name": name, "class": "fossil", "co2": 3.1, "ch4": 0.00005, "n2o": 0.00018, "lcv": 0.0405, "e": 91.0 }));
+    for name in ["MGO", "mdo", "HFO", "methanol", "LPG_B"] {
+        assert!(refusal(add(name)).contains("there already"), "{name}");
+    }
+    add("Blend").ok().unwrap();
+    for args in [json!({ "fuel": "HFO", "slip": 0.1 }), json!({ "fuel": "LPG_B", "co2": 1.0 }), json!({ "fuel": "LPG_B", "clear": ["e"] }), json!({ "fuel": "Blend", "name": "MGO" })] {
+        let mut args = args;
+        args["action"] = json!("update_fuel");
+        assert!(!refusal(tool(&app, EDIT_FUEL, args.clone())).is_empty(), "{args}");
+    }
+}
+
+#[test]
+fn a_fuel_an_older_version_let_be_called_mgo_is_still_ones_own() {
+    let app = App::test("ko");
+    let fuel = json!({ "action": "add_fuel", "name": "Blend", "class": "fossil", "co2": 3.1, "ch4": 0.00005, "n2o": 0.00018, "lcv": 0.0405, "e": 91.0 });
+    let id = use_tool(&app, EDIT_FUEL, fuel)["id"].clone();
+    app.db().unwrap_or_else(|Fault(_, e)| panic!("{e}")).execute("UPDATE fuels SET name = 'MGO' WHERE id = ?1", [id.as_str().unwrap()]).unwrap();
+    use_tool(&app, EDIT_FUEL, json!({ "action": "update_fuel", "fuel": "MGO", "co2": 3.3 }));
+    let args = json!({ "action": "delete_fuel", "fuel": "mgo" });
+    let stamp = tools::card(&app, EDIT_FUEL, &args, "ko").unwrap_or_else(|Fault(_, e)| panic!("{e}"))["stamp"].clone();
+    let v = tools::call(&app, EDIT_FUEL, &args, Some(&stamp), false).unwrap_or_else(|Fault(_, e)| panic!("{e}"));
+    assert_eq!(v["result"]["removed"], id);
+    assert!(refusal(tools::card(&app, EDIT_FUEL, &args, "ko")).contains("no such fuel"));
+}
+
+#[test]
+fn an_empty_port_or_list_is_no_value_either() {
+    let app = App::test("ko");
+    let (ship, _) = settled(&app, 100.0);
+    let dep = || use_tool(&app, REPORTS, json!({ "ship": ship }))["reports"].as_array().unwrap().iter().find(|r| r["kind"] == "dep").unwrap().clone();
+    let (id, port) = (dep()["id"].clone(), dep()["port"]["code"].clone());
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": id, "to_port": "NLRTM" }));
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": id, "note": "x", "port": " ", "to_port": "", "clear": [] }));
+    assert_eq!((&dep()["port"]["code"], &dep()["to_port"]["code"]), (&port, &json!("NLRTM")));
+    use_tool(&app, EDIT_FUEL, json!({ "action": "update_fuel", "fuel": "LPG_B", "slip": 0.01, "clear": [] }));
+    for args in [json!({ "action": "update_report", "id": id, "clear": [] }), json!({ "action": "update_report", "id": id, "to_port": "" })] {
+        let why = refusal(tool(&app, EDIT_REPORT, args.clone()));
+        assert!(why.contains("nothing to change"), "{args}: {why}");
+    }
 }
 
 #[test]

@@ -1,0 +1,68 @@
+{
+  "short": {
+    "title": "Coteja en tres fuentes los datos a publicar"
+  },
+  "screens": {
+    "due": {
+      "title": "Obligación y plazo",
+      "body": "Indica si te toca publicar según socios y capital, cuántos días quedan y qué falta."
+    },
+    "compare": {
+      "title": "Cotejar tres fuentes",
+      "body": "Reúne solo lo que difiere entre lo aprobado, los libros y los resultados. Decides ahí mismo el valor y el motivo."
+    },
+    "sheet": {
+      "title": "Copiar paso a paso",
+      "body": "Valores y su origen en el orden del sitio de publicación. Pulsa y se copian."
+    }
+  },
+  "good": {
+    "reserve": {
+      "title": "Avisa si falta reserva",
+      "body": "Calcula la reserva legal obligatoria según el tipo de cooperativa y el excedente."
+    },
+    "ratio": {
+      "title": "Comprueba antes el 40 % principal",
+      "body": "Calcula la parte de la actividad principal en presupuesto y cierre. Nunca redondea 39,9 % a 40 %."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Pega documentos o añade archivos",
+      "body": "Lee el informe de cierre, las cuentas, el registro de socios y las actas, y localiza valores y líneas."
+    },
+    "decide": {
+      "title": "Resuelve las diferencias",
+      "body": "Si dos fuentes difieren, elige cuál usar y anota el motivo."
+    },
+    "copy": {
+      "title": "Copia los valores al sitio de publicación",
+      "body": "Línea a línea o un paso entero."
+    }
+  },
+  "flow": {
+    "from": {
+      "papers": {
+        "title": "Documentos de la cooperativa",
+        "body": "Informe de cierre, cuentas, registro, actas, resultados"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Localizar valores"
+      },
+      "compare": {
+        "title": "Cotejar y calcular"
+      },
+      "reason": {
+        "title": "Redactar motivos y resúmenes"
+      }
+    },
+    "to": {
+      "sheet": {
+        "title": "Datos a publicar",
+        "body": "Los documentos solo se guardan en este equipo"
+      }
+    }
+  }
+}

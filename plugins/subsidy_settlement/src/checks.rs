@@ -597,6 +597,11 @@ pub fn remember(c: &Connection, project: i64, notes: &Value) -> Out<()> {
     Ok(())
 }
 
+pub fn mark_look(c: &Connection, expense: i64, state: &str) -> Out<Value> {
+    c.execute("UPDATE looks SET state = ?2 WHERE expense_id = ?1", params![expense, state])?;
+    Ok(json!({}))
+}
+
 // ---------- the rules themselves ----------
 fn first_value(rule: &str, say: Say) -> Value {
     match rule {

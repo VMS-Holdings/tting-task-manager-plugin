@@ -27,14 +27,17 @@ addEventListener('resize', draw)
 
 /** The app does not tell a widget what the person changes in the plugin's own window. */
 async function peek() {
-  if (!S || document.hidden) return
+  if (document.hidden) return
+  // The first reading failed: the card shows why until one works.
+  if (!S) return refresh()
   try { if (await call('base.rev') !== S.rev) await refresh() } catch (e) { console.error(e) }
 }
 setInterval(peek, 4000)
 document.addEventListener('visibilitychange', peek)
 
 start({
-  init(m) { look(m); read().then((show) => show(), (e) => put('widget', h('p', { class: 'said' }, errorText(e)))) },
+  // It comes again when the language changes: what was shown stays when that reading fails.
+  init(m) { look(m); read().then((show) => show(), (e) => { if (S) console.error(e); else put('widget', h('p', { class: 'said' }, errorText(e))) }) },
   reload: read,
   route: look,
 })

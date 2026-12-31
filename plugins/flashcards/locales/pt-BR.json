@@ -261,6 +261,12 @@
     "t5": { "front": "atrito", "back": "força que se opõe ao deslizamento entre duas superfícies em contato", "wrong": "força que faz os objetos caírem" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "Para hoje",
+    "left": "{n, plural, one {cartão restante} many {cartões restantes} other {cartões restantes}}",
+    "done": "Tudo pronto por hoje",
+    "empty": "Ainda não há cartões. Cole um texto para criá-los."
+  },
   "ask": {
     "delete_deck": "Apagar baralho",
     "delete_cards": "Apagar cartões",

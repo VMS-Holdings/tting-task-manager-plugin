@@ -15,7 +15,6 @@
     "daily_article": { "no_app": 1, "unseen": 1, "untold": 2, "no_asks": 1, "uncovered": 19 },
     "expense_report": { "no_app": 1, "unseen": 5, "untold": 1, "lint": 1, "no_asks": 1, "uncovered": 76, "sideways": 7, "small": 1 },
     "feature_requests": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
-    "flashcards": { "no_app": 1, "no_asks": 1, "uncovered": 33 },
     "grocery_list": { "no_app": 1, "no_asks": 1, "uncovered": 32 },
     "habit_tracker": { "no_app": 1, "no_asks": 1, "uncovered": 24 },
     "house_chores": { "no_app": 1, "no_asks": 1, "uncovered": 41 },

@@ -261,6 +261,12 @@
     "t5": { "front": "摩擦力", "back": "触れ合う二つの面が互いにすべるのを妨げる力", "wrong": "物体が落ちる力" },
     "text": "After a long delay, our train was cancelled because of heavy snow. The station staff gave every passenger a voucher for a hotel nearby. We had to queue for almost an hour, but the shuttle bus was free and breakfast was included."
   },
+  "widget": {
+    "title": "今日のカード",
+    "left": "{n, plural, other {枚残っています}}",
+    "done": "今日の分は終わりました",
+    "empty": "まだカードがありません。文章を貼り付けて作りましょう。"
+  },
   "ask": {
     "delete_deck": "単語帳を削除",
     "delete_cards": "カードを削除",

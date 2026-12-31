@@ -350,6 +350,41 @@ test('about: the gate reports a missing language, key and a text written in plac
   assert.match(why, /bad picture name "\.\.\/one"/)
 })
 
+test('registry: carries the color and the first line of the video that is out', (t) => {
+  const langs = languages(FIX)
+  const app = { icon: 'hand', tile: 'teal' }
+  const build = (change, over = {}, { fileAt, film } = {}) => {
+    const pluginsDir = withAbout(t, change)
+    const file = join(pluginsDir, 'good/plugin.json')
+    writeFileSync(file, JSON.stringify({ ...readJson(file), category: 'money', ...over }))
+    const asset = (tag, name) => ({ name, url: `https://github.com/o/r/releases/download/${tag}/${name}`, size: 1, sha256: 'a'.repeat(64) })
+    return buildRegistry({
+      repo: 'o/r', serial: 1, now: '2026-12-21T00:00:00Z', gateResult: { passed: ['good'], failed: [] }, pluginsDir, langs, manifestAt: () => readJson(file), fileAt,
+      releases: [
+        { tag: 'good-v0.1.0', assets: [asset('good-v0.1.0', 'good-0.1.0-any.tar.gz')] },
+        { tag: 'good-about-v2', assets: langs.required.flatMap((l) => [`good-about-${l}.tar.gz`, ...(film ? [`good-short-${l}.mp4`] : [])]).map((name) => asset('good-about-v2', name)) },
+      ],
+    }).plugins[0]
+  }
+  const titled = (f) => {
+    f.about.short = { title: '$t:short' }
+    for (const l of langs.required) f[l].short = `short ${l}`
+  }
+  const each = (word) => Object.fromEntries(langs.required.map((l) => [l, `${word} ${l}`]))
+  const now = build(titled, { app })
+  assert.deepEqual([now.tile, now.headline], ['teal', each('short')])
+  const plain = build()
+  assert.deepEqual([plain.tile, plain.headline], ['green', each('now')], 'the video takes the color of the category and the first picture')
+  assert.equal('headline' in build((f) => { delete f.ja.now }), false, 'a line in some languages only is not shown')
+
+  const then = { 'plugin.json': { category: 'study' }, 'about/about.json': { screens: [], good: [], steps: [], short: { title: '$t:t' } } }
+  const fileAt = (tag, id, name) => (tag === 'good-about-v2' && id === 'good' ? (then[name] ?? { t: `then ${name.slice(6, -5)}` }) : null)
+  const older = build(titled, { app }, { fileAt, film: true })
+  assert.deepEqual([older.tile, older.headline], ['amber', each('then')], 'the plugin has changed since its video was made')
+  assert.equal(build(titled, { app }, { fileAt }).tile, 'teal', 'without a video there is nothing to match')
+  assert.equal(build(titled, { app }, { film: true }).tile, 'teal', 'the page was released before its plugin was merged')
+})
+
 test('registry: carries the newest introduction that has a pack for every language', () => {
   const langs = languages(FIX)
   const pack = (n, lang) => ({ name: `good-about-${lang}.tar.gz`, url: `https://github.com/o/r/releases/download/good-about-v${n}/good-about-${lang}.tar.gz`, size: n, sha256: 'b'.repeat(64) })

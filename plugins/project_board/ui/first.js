@@ -65,7 +65,7 @@ async function startEmpty() {
     begun()
     return r
   }, t('plan.started'))
-  if (made && jobOf('plan')?.state === 'failed') call('job.close').then(load, console.error)
+  if (made && jobOf('plan')?.state === 'failed') inLine(() => call('job.close')).then(load, console.error)
 }
 /** The next project starts from an empty form. */
 function begun() {
@@ -86,7 +86,7 @@ function saveDraft() {
       while (draftWant) {
         draftWant = false
         const d = S.draft
-        const back = await call('draft.save', { name: d.name, tasks: d.tasks.map(({ no, title, label, person, days, before, checks }) => ({ no, title, label, person, days, before, checks })) })
+        const back = await inLine(() => call('draft.save', { name: d.name, tasks: d.tasks.map(({ no, title, label, person, days, before, checks }) => ({ no, title, label, person, days, before, checks })) }))
         if (!draftWant) S.draft = back
       }
       draftBusy = null
@@ -141,7 +141,7 @@ function draftRow(d, x, i, names, all) {
   const behind = x.before.map((n) => names.get(n)).filter(Boolean).sort((a, b) => a - b)
   const people = d.people.includes(x.person) || !x.person ? d.people : [...d.people, x.person]
   const left = x.start ? between(d.start, x.start) / all * 100 : 0, wide = x.start ? (between(x.start, x.due) + 1) / all * 100 : 0
-  return h('div', { class: 'drow', 'data-no': x.no },
+  return h('div', { class: 'drow', 'data-id': x.no },
     h('span', { class: 'n num' }, i + 1),
     h('div', { class: 'dtitle' },
       growing(commitBox({ id: `d${x.no}-title`, rows: 1, maxlength: LIMITS.title, 'aria-label': about('task') }, x.title, (v) => { if (v.trim()) set('title')(v.trim()); else paint('view') }, 'textarea')),

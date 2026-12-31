@@ -35,7 +35,7 @@ function setTask(task, patch, said = t('task.saved')) { return run(() => call('t
 
 function taskBody(task) {
   const p = S.project, others = p.tasks.filter((k) => k.id !== task.id && !task.before.some((id) => same(id, k.id)))
-  const chain = (id, more) => { const k = taskOf(id); return k && h('li', {}, h('button', { type: 'button', class: 'line', 'data-chain': id, onclick: () => openTask(id) }, svg(k.done ? 'check' : 'link', 14), h('span', {}, k.title)), more?.(k)) }
+  const chain = (id, more) => { const k = taskOf(id); return k && h('li', { 'data-id': id }, h('button', { type: 'button', class: 'line', 'data-chain': id, onclick: () => openTask(id) }, svg(k.done ? 'check' : 'link', 14), h('span', {}, k.title)), more?.(k)) }
   return [
     growing(commitBox({ id: 'task-title', class: 'titlebox', rows: 1, maxlength: LIMITS.title, 'aria-label': t('task.title') }, task.title, (v) => setTask(task, { title: v.replace(/\s*\n\s*/g, ' ').trim() }), 'textarea')),
     task.to && (task.to !== task.due || (task.start && task.from !== task.start)) && h('p', { class: 'hint withicon' }, svg('clock', 13), h('span', {}, t('task.expected', { start: dayText(task.from), due: dayText(task.to) }))),
@@ -84,7 +84,7 @@ function checkList(task) {
   const add = (texts) => change('check.add', { task: task.id, texts }, t('task.saved'))
   return h('div', { class: 'field' },
     h('div', { class: 'fieldrow' }, h('label', { for: 'check-new' }, t('task.checks')), all.length > 0 && [meter(done / all.length * 100), h('span', { class: 'hint num' }, checkText(task))]),
-    all.length > 0 && h('ul', { class: 'checks' }, all.map((c, i) => h('li', { class: c.done ? 'done' : '' },
+    all.length > 0 && h('ul', { class: 'checks' }, all.map((c, i) => h('li', { class: c.done ? 'done' : '', 'data-id': c.id },
       h('input', { type: 'checkbox', id: 'check-' + c.id, checked: c.done, 'aria-label': c.text, onchange: (e) => change('check.set', { id: c.id, done: e.target.checked }) }),
       growing(commitBox({ id: 'check-text-' + c.id, rows: 1, maxlength: LIMITS.check, 'aria-label': t('task.checks') + ', ' + c.text }, c.text, (v) => (v.trim() ? change('check.set', { id: c.id, text: v.replace(/\s*\n\s*/g, ' ').trim() }, t('task.saved')) : paint('task')), 'textarea')),
       h('span', { class: 'tools' },

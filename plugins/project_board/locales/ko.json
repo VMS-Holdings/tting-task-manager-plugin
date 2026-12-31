@@ -403,6 +403,7 @@
     "delete_tasks": "작업 완전히 지우기",
     "which": "지울 작업",
     "delete_project": "프로젝트 지우기",
+    "discard_draft": "계획 초안 버리기",
     "project": "프로젝트",
     "with": "함께 지워지는 작업",
     "rest": "쉬는 요일 바꾸기",
@@ -410,6 +411,12 @@
     "clear_sample": "예시 지우기",
     "touched": "직접 넣거나 고친 작업",
     "more": "{n}개 더"
+  },
+  "widget": {
+    "title": "프로젝트 진행",
+    "first": "아직 프로젝트가 없어요. 목표를 적으면 AI 가 계획을 세워요",
+    "none": "아직 프로젝트가 없어요",
+    "no_tasks": "아직 작업이 없어요"
   },
   "error": {
     "name_needed": "이름을 적어 주세요.",

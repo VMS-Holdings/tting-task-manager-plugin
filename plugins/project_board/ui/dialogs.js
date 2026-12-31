@@ -103,7 +103,7 @@ function peopleBody(d) {
   }
   return [
     h('h3', {}, t('project.people')),
-    h('ul', { class: 'editrows' }, p.people.map((x) => h('li', { class: 'personrow' },
+    h('ul', { class: 'editrows' }, p.people.map((x) => h('li', { class: 'personrow', 'data-id': x.id },
       commitBox({ id: 'person-' + x.id, maxlength: LIMITS.person, 'aria-label': t('project.person_name') }, x.name, set('person.set', x.id, 'name')),
       commitBox({ id: 'role-' + x.id, maxlength: LIMITS.role, 'aria-label': `${t('project.role')}, ${x.name}`, placeholder: t('project.role') }, x.role, set('person.set', x.id, 'role')),
       icoBtn('trash', t('project.delete_person', { name: x.name }), drop('person.delete', x, t('project.delete_person', { name: x.name }), 'project.person_body'), { 'data-drop-person': x.id }))),
@@ -112,7 +112,7 @@ function peopleBody(d) {
       liveBox({ id: 'role-new', maxlength: LIMITS.role, 'aria-label': `${t('project.add_person')}, ${t('project.role')}`, placeholder: t('project.role'), onkeydown: onEnter(addPerson) }, v.role, setV('role')),
       icoBtn('plus', t('project.add_person'), once(addPerson), { id: 'person-add', class: 'icon boxed' }))),
     h('h3', {}, t('project.labels')),
-    h('ul', { class: 'editrows' }, p.labels.map((x) => h('li', { class: 'labelrow' },
+    h('ul', { class: 'editrows' }, p.labels.map((x) => h('li', { class: 'labelrow', 'data-id': x.id },
       h('span', { class: 'swatch', 'data-c': x.color, 'aria-hidden': 'true' }),
       select(x.color, colors.map((c, i) => [i, c]), (c) => run(() => call('label.set', { id: x.id, color: Number(c) }), t('task.saved')), { id: 'color-' + x.id, 'aria-label': t('project.color', { name: x.name }) }),
       commitBox({ id: 'label-' + x.id, maxlength: LIMITS.label, 'aria-label': t('project.label_name') }, x.name, set('label.set', x.id, 'name')),
@@ -158,7 +158,7 @@ function archiveBody() {
   const p = S.project, list = p.archived
   if (!list.length) return h('p', { class: 'dim' }, t('archive.empty'))
   return [
-    h('ul', { class: 'archived' }, list.map((x) => h('li', {},
+    h('ul', { class: 'archived' }, list.map((x) => h('li', { 'data-id': x.id },
       h('span', { class: 'words' }, h('span', {}, x.title), x.on && h('span', { class: 'hint' }, t('archive.on', { day: dayText(x.on) }))),
       btn(t('archive.restore'), () => run(() => call('task.restore', { ids: [x.id] }), t('archive.restored')), 'small', { 'data-restore': x.id }),
       btn(t('archive.delete'), async () => {

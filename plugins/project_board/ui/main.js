@@ -10,10 +10,10 @@ const TABS = ['board', 'timeline', 'status']
 const inFresh = () => U.fresh || !S.project
 
 // ---------- changing ----------
-/** One change, then what is saved is read again. `done` is what to say, or makes it from the answer. */
+/** One change, then what is saved is read again. `work` goes in line as a whole. `done` is what to say, or makes it from the answer. */
 async function run(work, done = null) {
   let r
-  try { r = await work() } catch (e) {
+  try { r = await inLine(work) } catch (e) {
     sayError(e)
     await load()
     return null
@@ -92,7 +92,7 @@ function showTab(k) {
   if (U.tab === k && !U.fresh) return
   U.tab = k
   U.fresh = false
-  call('look', { tab: k }).catch(console.error)
+  inLine(() => call('look', { tab: k })).catch(console.error)
   paint('banner', 'head', 'band', 'view')
   byId('app').scrollTop = 0
 }
@@ -175,8 +175,8 @@ function load() {
   return reading = (async () => {
     let s
     // A project that is gone is not looked at: the one before stays.
-    if (opened?.project) await call('look', { project: opened.project, tab: opened.tab }).catch(() => {})
-    try { s = await call('state') } catch (e) {
+    if (opened?.project) await inLine(() => call('look', { project: opened.project, tab: opened.tab })).catch(() => {})
+    try { s = await inLine(() => call('state')) } catch (e) {
       if (mine !== turn) return reading
       return S ? sayError(e) : failed(e)
     }
@@ -206,15 +206,23 @@ function take(s) {
   if (U.byPerson && U.byPerson !== 'none' && !personOf(U.byPerson)) U.byPerson = ''
   if (U.byLabel && U.byLabel !== 'none' && !labelOf(U.byLabel)) U.byLabel = ''
   if (U.task != null && !taskOf(U.task)) U.task = null
+  // The assistant can start the draft, or delete the stage that a window or the box for a new task is about.
+  if (old?.draft && !s.draft && !same(old.project?.id, s.project?.id)) U.fresh = false
+  const d = U.dialog, about = d?.stage ?? d?.after, gone = !!about && !stageOf(about.id)
+  if (d?.stage && !gone) d.stage = stageOf(d.stage.id)
+  if (d?.kind === 'stage-delete' && !gone && !stageOf(d.v.to)) d.v.to = s.project.stages.find((x) => x.id !== d.stage.id).id
+  if (U.adding && !stageOf(U.adding.stage)) U.adding.stage = firstStage().id
   if (!U.form || !U.typed) U.form = formOf(s.form)
   byId('failed')?.remove()
   byId('app').hidden = false
   paintAll()
+  whenDrawn(() => { if (menuFrom && !document.querySelector(menuFrom)) closeMenu(false) })
+  if (gone) whenDrawn(() => closeDialog(false))
   if (old && !old.draft && s.draft && inFresh()) whenDrawn(() => { byId('app').scrollTop = 0; byId('draft-title')?.focus({ preventScroll: true }) })
 }
 function failed(e) {
   byId('failed')?.remove()
-  document.body.append(h('div', { id: 'failed' }, h('p', {}, errorText(e)), btn(t('error.retry'), load, 'accent')))
+  document.body.append(h('div', { id: 'failed' }, h('p', {}, failText(e)), btn(t('error.retry'), load, 'accent')))
 }
 /** What the assistant changes, what the AI finished and a new day show up by themselves. */
 let peeking = false
@@ -222,7 +230,7 @@ async function peek() {
   if (!S || !U.active || document.hidden || peeking || holding) return
   peeking = true
   try {
-    const r = await call('rev')
+    const r = await inLine(() => call('rev'))
     if (r.rev !== S.rev || r.today !== S.today) await load()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
@@ -230,34 +238,6 @@ setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    placeFrom(m)
-    // It comes again when the language changes: everything is drawn again, after the ways still being gone.
-    if (S) way = way.then(() => { closeMenu(false); return load() }).catch(sayError)
-    else load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  if (m.kind === 'route') placeFrom(m)
-})
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || midLetter(e) || !S) return
   if (!byId('menu').hidden) return closeMenu()
@@ -267,4 +247,16 @@ addEventListener('keydown', (e) => {
 let sizeTimer
 addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => S && paint('view'), 100) })
 narrow.addEventListener('change', () => S && paintAll())
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    placeFrom(m)
+    // It comes again when the language changes: everything is drawn again, after the ways still being gone.
+    if (S) way = way.then(() => { closeMenu(false); return load() }).catch(sayError)
+    else load()
+  },
+  // It draws by itself: what is typed, held or dragged stays (`paint`).
+  reload: load,
+  active(m) { U.active = m.active !== false; peek() },
+  route: placeFrom,
+})

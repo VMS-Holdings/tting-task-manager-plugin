@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - Two widgets for the desktop of tting-os. "Keep learning" shows how far you are in each course and what comes next. "Task deadlines" shows which task ends when, and counts down while a time limit runs. Press a line to go there.

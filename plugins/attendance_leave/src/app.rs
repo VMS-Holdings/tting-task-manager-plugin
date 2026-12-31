@@ -114,7 +114,8 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [METHODS, &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change in one transaction. An open screen learns of it, unless nothing was changed because a field is wrong.
@@ -198,6 +199,7 @@ impl App {
             "hr.read" => hr::read(self, now),
             "hr.take" => self.weigh(args, |c| hr::take(c, args, now)),
             "share.month_work" => share::month_work(self, args, now),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

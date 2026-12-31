@@ -1,0 +1,22 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --late: #b04500; }
+[data-theme="dark"] { --late: #f2a35e; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+button { display: block; width: 100%; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.head { padding-block: 2px; }
+.first { display: flex; align-items: baseline; gap: 8px; }
+.big { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 20px; font-weight: 600; line-height: 28px; font-variant-numeric: tabular-nums; }
+.under { display: block; min-width: 0; overflow: hidden; color: var(--ink2); line-height: 20px; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.late { color: var(--late) !important; }
+.head.one { display: grid; align-content: center; height: 100%; }
+.head.one .first { justify-content: center; }
+.row { display: flex; align-items: center; gap: 8px; height: 26px; white-space: nowrap; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.note { color: var(--ink2); font-size: 12px; }
+.value { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.none { height: 100%; color: var(--ink2); text-align: center; }
+@media (min-width: 340px) { .value { min-width: 88px; } }

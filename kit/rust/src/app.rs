@@ -1,5 +1,5 @@
 //! The running plugin and what it is made of.
-use crate::db;
+use crate::db::{self, Held};
 use crate::host::Host;
 use crate::rpc::{BAD_PARAMS, Fault, Out, Rpc, USER_ERROR, lock, not_found, response};
 use crate::text::Texts;
@@ -8,8 +8,12 @@ use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
+
+const WORK_AFTER_DISPOSE: Duration = Duration::from_secs(2);
 
 /// What a plugin is made of. `methods`, `tools`, `edits` and `left_out` together answer one question for the app: which part of the
 /// screen can the assistant do by itself, and what must a person allow first.
@@ -108,11 +112,13 @@ pub struct App {
     pub host: Host,
     plugin: Arc<dyn Plugin>,
     env: Mutex<Env>,
+    held: Mutex<Option<Held>>,
+    closed: AtomicBool,
 }
 
 impl App {
     fn new(plugin: impl Plugin, app: bool) -> Arc<Self> {
-        Arc::new(App { host: Host::new(app), plugin: Arc::new(plugin), env: Mutex::default() })
+        Arc::new(App { host: Host::new(app), plugin: Arc::new(plugin), env: Mutex::default(), held: Mutex::default(), closed: AtomicBool::new(false) })
     }
 
     /// For the MCP server: the same data, no app to ask. The app's language and settings were kept when it last ran.
@@ -148,7 +154,26 @@ impl App {
 
     pub fn db(&self) -> Out<Connection> {
         let path = lock(&self.env).db.clone();
-        Ok(db::open(&path, self.plugin.migrations())?)
+        let c = db::open(&path, self.plugin.migrations())?;
+        self.hold(&path);
+        Ok(c)
+    }
+
+    fn hold(&self, path: &Path) {
+        let mut held = lock(&self.held);
+        let moved = lock(&self.env).db != path;
+        if moved || self.closed.load(Ordering::Relaxed) {
+            return;
+        }
+        if !held.as_ref().is_some_and(|h| h.holds(path)) {
+            *held = Held::open(path).inspect_err(|e| eprintln!("storage: {e}")).ok();
+        }
+    }
+
+    fn close(&self) {
+        let mut held = lock(&self.held);
+        self.closed.store(true, Ordering::Relaxed);
+        *held = None;
     }
 
     /// One change in one transaction.
@@ -276,8 +301,13 @@ impl App {
 
 /// Each request runs on its own thread, so a slow answer of the model does not hold up the screen.
 pub(crate) fn serve(plugin: impl Plugin) {
-    let app = App::new(plugin, true);
-    for line in io::stdin().lock().lines() {
+    listen(&App::new(plugin, true), io::stdin().lock());
+}
+
+pub(crate) fn listen(app: &Arc<App>, input: impl BufRead) {
+    let running = Arc::new(());
+    let mut asked = None;
+    for line in input.lines() {
         let Ok(line) = line else { break };
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
         let Some(method) = msg["method"].as_str().map(str::to_string) else {
@@ -285,18 +315,26 @@ pub(crate) fn serve(plugin: impl Plugin) {
             continue;
         };
         if method == "dispose" {
-            if let Some(id) = msg.get("id") {
-                app.host.send(&response(id.clone(), Ok(Value::Null)));
-            }
+            asked = msg.get("id").cloned();
             break;
         }
-        let app = app.clone();
+        let (app, running) = (app.clone(), running.clone());
         thread::spawn(move || {
+            let _running = running;
             let run = std::panic::AssertUnwindSafe(|| app.handle(&method, &msg["params"]));
             let result = std::panic::catch_unwind(run).unwrap_or_else(|_| Err(Fault(USER_ERROR, "error.failed".into())));
             if let Some(id) = msg.get("id") {
                 app.host.send(&response(id.clone(), result));
             }
         });
+    }
+    // What is still writing gets to its end. What waits for the app does not: nobody reads its answers any more.
+    let until = Instant::now() + WORK_AFTER_DISPOSE;
+    while Arc::strong_count(&running) - 1 > app.host.waiting_for_app() && Instant::now() < until {
+        thread::sleep(Duration::from_millis(5));
+    }
+    app.close();
+    if let Some(id) = asked {
+        app.host.send(&response(id, Ok(Value::Null)));
     }
 }

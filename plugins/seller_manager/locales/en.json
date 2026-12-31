@@ -848,7 +848,7 @@
     "moved": "Changed it, reconnect",
     "of": "Step {n} of {total}",
     "resume": "Continue from step {n} of {total}",
-    "picture": "A drawing of the {market} page",
+    "picture": "Where to press on the {market} page",
     "follow": "Follow this picture",
     "real": "See the real pages in {market}’s guide",
     "differs": "My screen looks different",
@@ -856,6 +856,7 @@
     "naver": {
       "enter": {
         "title": "Go to Naver",
+        "lead": "Not “API 관리” in the Smart Store Center. Go in with “Open Naver”.",
         "do_1": "Sign in with your Smart Store account",
         "do_2": "Press “커머스API센터 시작하기” (start)",
         "help": "Another page opens after signing in",
@@ -863,8 +864,9 @@
       },
       "account": {
         "title": "Make an account",
-        "do_1": "Press “계정생성” (create account) and write a name and your email",
-        "do_2": "Enter the number sent to your email and press “가입하기” (join)",
+        "do_1": "Press “계정생성” (create account)",
+        "do_2": "Fill in the account name and the contact below it",
+        "do_3": "Tick the terms and press “가입하기” (join)",
         "skip": "I don’t see “계정생성”",
         "help": "It says the name is taken",
         "help_body": "Another shop uses that name. Try adding a number to it."
@@ -878,30 +880,33 @@
       },
       "computer": {
         "title": "Tell Naver about this computer",
-        "do_1": "Put this address in “API호출 IP”",
-        "do_2": "Add everything you see under “전체 API 그룹” (all API groups)",
-        "do_3": "Press “등록” (register)",
+        "do_1": "Put this address in “API호출 IP” and press “추가” (add)",
+        "do_2": "Press “추가” (add) on everything under “전체 API 그룹” (all API groups)",
+        "do_3": "Tick “인증 토큰 표준 스펙을 확인하였습니다” (I have read the token rules)",
+        "do_4": "Press “등록” (register)",
         "help": "Another address is already there",
         "help_body": "Do not remove it, add this one beside it. Another program may be using it."
       },
       "values": {
         "title": "Bring the values here",
-        "lead": "Copy both and paste them. For the secret, press “보기” (show) first.",
+        "do_1": "Select the text of “애플리케이션 ID” with the mouse and copy it",
+        "do_2": "For “시크릿” (secret), press “보기” (show), then “복사” (copy)",
         "help": "I don’t see the values",
         "help_body": "Open the one you just registered and both are there."
       },
       "moved": {
         "title": "This computer’s address changed",
         "lead": "It can change when your internet does. Give Naver the new one and you are connected again.",
-        "do_1": "Open the store you registered before",
-        "do_2": "Add this address to “API호출 IP”",
-        "do_3": "Save",
+        "do_1": "Open the one you registered before in “내 스토어 애플리케이션”",
+        "do_2": "Press “수정” (edit)",
+        "do_3": "Put this address in “API호출 IP” and press “추가” (add)",
+        "do_4": "Save",
         "help": "There is no room for another address",
         "help_body": "Remove the address this computer used before and put in the new one."
       },
       "renew": {
         "title": "Look up the values at Naver",
-        "do_1": "Open the store you registered before",
+        "do_1": "Open the one you registered before in “내 스토어 애플리케이션”",
         "do_2": "When you see “애플리케이션 ID” and “시크릿”, go on",
         "help": "Nothing is registered",
         "help_body": "Check that you signed in with the account you connected the store with."
@@ -966,8 +971,6 @@
   },
   "pic": {
     "my_shop": "My store",
-    "my_mail": "My email",
-    "my_code": "Number from the email",
     "my_url": "My store’s address"
   },
   "pick": {

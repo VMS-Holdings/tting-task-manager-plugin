@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - In tting-os, Tax refund has an icon in the Dock, a window of its own and two widgets for the desktop. "2026 tax estimate" shows what you can expect to get back or still have to pay. "Left to do" shows your open to-dos with their dates, and the papers you still have to get ready. When you hide the amounts, the widgets hide them too.

@@ -1,6 +1,6 @@
 {
   "id": "household_budget",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },

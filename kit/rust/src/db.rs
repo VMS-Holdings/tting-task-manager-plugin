@@ -3,6 +3,7 @@
 //!
 //! The kit keeps the language, the settings and a change counter in a table the plugin's migrations must create:
 //! `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OptionalExtension, Params, Row, TransactionBehavior};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,53 @@ pub fn open(db: &Path, migrations: &[&str]) -> rusqlite::Result<Connection> {
     // A transaction that reads before it writes cannot wait for another writer: it has to be the writer from its first line.
     conn.set_transaction_behavior(TransactionBehavior::Immediate);
     Ok(conn)
+}
+
+/// A connection that stays open while the plugin runs. Each request opens one of its own, and the last one that closes takes the
+/// write-ahead log away: another process that opens the storage at that moment is told "database is locked".
+pub(crate) struct Held {
+    db: PathBuf,
+    file: Option<(u64, u64)>,
+    conn: Connection,
+}
+
+impl Held {
+    pub(crate) fn open(db: &Path) -> rusqlite::Result<Self> {
+        let conn = Connection::open(db)?;
+        conn.busy_timeout(Duration::from_secs(10))?;
+        let held = Held { db: db.into(), file: device_and_inode(db), conn };
+        held.join()?;
+        Ok(held)
+    }
+
+    /// Only a connection that has read since the log was begun takes part in it, and another process may have begun it just now.
+    fn join(&self) -> rusqlite::Result<i64> {
+        self.conn.query_row("PRAGMA user_version", [], |r| r.get(0))
+    }
+
+    pub(crate) fn holds(&self, db: &Path) -> bool {
+        self.db == db && self.file == device_and_inode(db) && self.join().is_ok()
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // SQLite removes the log by its name. When the storage was replaced, the log of that name belongs to the new one.
+        if self.file != device_and_inode(&self.db) {
+            let _ = self.conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true);
+        }
+    }
+}
+
+#[cfg(unix)]
+fn device_and_inode(db: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(db).ok().map(|m| (m.dev(), m.ino()))
+}
+
+#[cfg(not(unix))]
+fn device_and_inode(_: &Path) -> Option<(u64, u64)> {
+    None
 }
 
 fn migrate(conn: &mut Connection, migrations: &[&str]) -> rusqlite::Result<()> {

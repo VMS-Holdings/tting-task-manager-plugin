@@ -1,0 +1,67 @@
+{
+  "short": {
+    "title": "Cuente la asistencia y tenga el acta"
+  },
+  "screens": {
+    "home": {
+      "title": "Las reuniones de un vistazo",
+      "body": "Vea las reuniones previstas y pasadas y cómo va la firma de cada acta. Los datos que añade se quedan en este equipo."
+    },
+    "check": {
+      "title": "Registros repetidos o dudosos",
+      "body": "Reúne, con su motivo, las delegaciones de quienes asistieron en persona, los nombres iguales y las delegaciones sin escrito. Cuando usted decide, la cifra confirmada cambia al momento."
+    },
+    "minutes": {
+      "title": "Borrador del acta",
+      "body": "La asistencia y el resultado de cada punto se escriben tal como están. Se puede terminar sin IA, y donde faltan datos queda un hueco en vez de texto inventado."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Pegue la lista de socios y pulse «Leer»",
+      "body": "Si es la primera vez, pulse «Ver un ejemplo». El texto solo se envía a la IA cuando pulsa un botón de IA, como «Separar con IA», y antes se borran los números de identificación y de teléfono. Si se lo pide a la IA de la aplicación, ella lee los datos que necesite para responder."
+    },
+    "decide": {
+      "title": "Resuelva los repetidos, por ejemplo con «Contar en persona»",
+      "body": "Una persona decide qué registro se admite. La IA no decide cifras ni asistencia. El responsable debe comprobar que los valores iniciales, como el quórum, coinciden con sus estatutos."
+    },
+    "minutes": {
+      "title": "Revise el borrador del acta y pulse «Descargar»",
+      "body": "El acta se cierra cuando el responsable confirma el quórum y los requisitos de firma. De las firmas solo se anota quién firmó y cuándo; no tiene valor de firma electrónica."
+    }
+  },
+  "flow": {
+    "from": {
+      "roster": {
+        "title": "Lista de socios",
+        "body": "Excel, CSV o tabla copiada"
+      },
+      "proxy": {
+        "title": "Delegaciones",
+        "body": "Delegante y representante"
+      },
+      "attend": {
+        "title": "Lista de asistencia",
+        "body": "Quienes acudieron"
+      }
+    },
+    "work": {
+      "match": {
+        "title": "Cotejar con la lista de socios"
+      },
+      "decide": {
+        "title": "Una persona decide los casos dudosos"
+      }
+    },
+    "to": {
+      "results": {
+        "title": "Resultados por punto",
+        "body": "Presentes, necesarios, aprobado o rechazado"
+      },
+      "minutes": {
+        "title": "Borrador del acta",
+        "body": "Descárguelo o copie el texto"
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ use crate::export::plural;
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use crate::table::squeeze;
 use crate::words::Say;
-use crate::day;
+use crate::{day, share};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -21,6 +21,9 @@ const SETTINGS: &str = "hr_records_settings";
 const NOTICE: &str = "hr_records_notice";
 const REGISTER: &str = "hr_records_register";
 const EDIT: &str = "hr_records_edit";
+const STAFF: &str = "hr_records_own_staff";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [STAFF];
 /// Rows in one answer, and moves in one call.
 const MOST: usize = 200;
 /// Enough for every move there is.
@@ -186,6 +189,7 @@ pub fn list(outside: bool) -> Vec<Value> {
         read(SETTINGS, "Name of the company and how employee numbers are given. Changed by `set_settings` of hr_records_edit.", json!({}), &[]),
         read(NOTICE, "Writes a notice about moves for everyone at the company: a title, words around it, and a table of before and after. Nothing is sent or saved. With `batch`, moves that show personal matters (leaves, returns, notes, type of employment) stay out and are listed in `left_out`. With `ids`, exactly those are in it. At most 100 moves.",
             json!({ "batch": prop("batch"), "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 100, "description": "Ids of moves: `h12`, `m34`." }, "tone": { "type": "string", "enum": ["polite", "light"] } }), &[]),
+        read(STAFF, "Every employee at once, also those who left or have not joined yet, without the made-up sample: what another plugin takes its people from. Only id, name, `dept` (the org they are in today, or were on their last day), `joined` and `left` (the last day of work, also a planned one). To answer the user, for another day, or for status, posts and contacts, use hr_records_people.", json!({}), &[]),
     ];
     if !outside {
         out.push(register_tool());
@@ -914,6 +918,14 @@ fn plan_of(app: &App, say: &Say, book: &Book, name: &str, args: &Value) -> Out<O
     }
 }
 
+fn own_staff(app: &App, args: &Value) -> Rpc {
+    if let Some(k) = args.as_object().and_then(|a| a.keys().next()) {
+        return Err(tell(format!("{STAFF} takes nothing, not `{k}`")));
+    }
+    let found = share::staff(app)?;
+    done(format!("{} employees.", items(&found["people"]).count()), found)
+}
+
 fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
     let (book, say) = (app.book(&app.db()?)?, app.say());
     match name {
@@ -928,6 +940,7 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
             return done("Settings.", json!({ "company": v["company"], "numbers_given_by_itself": v["auto"], "letters_before_the_number": v["prefix"], "example": v["example"] }));
         }
         NOTICE => return notice(app, args),
+        STAFF => return own_staff(app, args),
         _ => {}
     }
     if outside && (name == REGISTER || (name == EDIT && act_of(args)?.asks)) {

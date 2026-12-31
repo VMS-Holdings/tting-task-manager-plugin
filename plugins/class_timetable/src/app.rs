@@ -139,7 +139,8 @@ impl App {
         if let Err(e) = self.write(draft::close_left) {
             eprintln!("drafts: {e:?}");
         }
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
+        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
@@ -182,6 +183,7 @@ impl App {
                 Ok(json!({ "id": self.write(|c| sample::load(c, &e.texts, &e.lang, &now))?.0 }))
             }
             "sample.clear" => self.write(sample::clear).map(nothing),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

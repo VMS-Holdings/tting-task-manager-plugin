@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The app's AI can list every exam, assignment and preparation of the chosen semester that has a date and is not marked as done, without the sample.
+
 ## 0.1.2
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

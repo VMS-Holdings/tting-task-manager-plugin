@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Cole o pedido e o orçamento se preenche"
+  },
+  "screens": {
+    "home": {
+      "title": "A receber e pendências",
+      "body": "Uma linha mostra o valor a receber, os atrasos e o que vence hoje. Faturas em atraso, orçamentos perto de expirar e notas de entrega ainda não faturadas ficam em “Pendências”. Cada empresa usa uma só moeda."
+    },
+    "read": {
+      "title": "Orçamento preenchido com um texto",
+      "body": "Cole um pedido recebido por e-mail ou mensagem e a IA preenche cliente, itens, quantidades e preços. O que não está no texto aparece em amarelo. Quem confere e salva é você."
+    },
+    "match": {
+      "title": "Conciliação bancária",
+      "body": "A IA lê os pagadores e os valores do extrato colado. A distribuição é calculada pelo saldo devedor de cada fatura. Só as linhas marcadas são registradas, e você pode desfazer depois."
+    }
+  },
+  "good": {
+    "late": {
+      "title": "Para decidir quem cobrar primeiro",
+      "body": "Faturas em atraso e orçamentos perto de expirar aparecem do maior para o menor valor. Clique para abrir o documento."
+    },
+    "paper": {
+      "title": "Para enviar documentos ao cliente",
+      "body": "Baixe orçamentos, notas de entrega e faturas em PDF. Não emite notas fiscais eletrônicas. Também não há link para o cliente abrir o documento nem aprovação interna na empresa."
+    },
+    "repeat": {
+      "title": "Para enviar a mesma fatura todo mês",
+      "body": "Defina a frequência e a data de início, e a fatura é criada no dia certo. Se o aplicativo estava fechado nesse dia, ela é criada quando você o abrir de novo."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole o pedido e clique em “Ler”",
+      "body": "Confira o orçamento preenchido e salve. Sem IA, só são lidas as linhas com nome, quantidade e preço. Você também pode digitar tudo desde o início."
+    },
+    "invoice": {
+      "title": "Depois de aprovado, clique em “Converter em fatura”",
+      "body": "O cliente e os itens passam para a fatura. Para enviar por e-mail direto do aplicativo, são necessários o e-mail da empresa e uma senha de app. Sem eles, baixe o PDF, copie a mensagem e envie pelo e-mail que você já usa."
+    },
+    "match": {
+      "title": "Cole o extrato bancário e concilie com as faturas",
+      "body": "As linhas certas e as linhas a conferir aparecem separadas. Registre as corretas e o saldo devedor das faturas diminui. Você também pode digitar um recebimento por vez."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Pedidos e extratos bancários",
+        "body": "O texto colado só vai para o modelo de IA quando você usa a IA. Os nomes dos clientes e itens salvos vão junto, para encontrar os certos. Ao pedir um e-mail, vai um resumo do documento; ao associar colunas de um arquivo, vão o cabeçalho e as cinco primeiras linhas."
+      },
+      "hand": {
+        "title": "Documentos e recebimentos digitados",
+        "body": "Clientes, itens e documentos antigos podem ser importados de um arquivo CSV ou Excel."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler clientes, itens e valores"
+      },
+      "sum": {
+        "title": "Calcular descontos, impostos e totais"
+      },
+      "match": {
+        "title": "Distribuir os recebimentos nas faturas"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Orçamentos, notas de entrega, faturas",
+        "body": "Baixe em PDF ou envie por e-mail."
+      },
+      "due": {
+        "title": "A receber por cliente",
+        "body": "Documentos e recebimentos ficam salvos só neste computador."
+      }
+    }
+  }
+}

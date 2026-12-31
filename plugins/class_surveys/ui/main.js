@@ -50,7 +50,7 @@ function drawTop() {
     go(TABS[i])
     byId(`tab-${TABS[i]}`).focus()
   }
-  put('top', mark,
+  paint('top', mark,
     h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('head.tabs'), onkeydown: move }, TABS.map((x) => h('button', { type: 'button', role: 'tab', id: `tab-${x}`, 'aria-selected': String(U.tab === x), 'aria-controls': 'view', tabindex: U.tab === x ? '0' : '-1', onclick: () => go(x) }, t(`tab.${x}`)))),
     h('div', { class: 'tools' },
       btn([svg('scan'), h('span', {}, t('head.read'))], () => openRead(), 'small', { id: 'read', 'aria-label': t('head.read') }),
@@ -58,13 +58,15 @@ function drawTop() {
       icoBtn('gear', t('head.settings'), openSettings, { id: 'settings' })))
 }
 function drawBar() {
-  if (!S?.total && !S?.company_set) return put('bar')
+  if (!S?.total && !S?.company_set) return paint('bar')
   const fleets = [['', t('fleet.all', { n: S.total })], ...S.fleets.map((f) => [String(f.id), t('fleet.option', { name: f.name, n: f.n })]), ['manage', `${t('fleet.manage')}…`]]
   const pick = select(S.fleet == null ? '' : String(S.fleet), fleets, async (v) => {
+    // It is saved at once, so a change from outside may show over it.
+    TYPED.field = null
     if (v === 'manage') { pick.value = S.fleet == null ? '' : String(S.fleet); return openFleets() }
     await change(() => call('fleet.pick', { id: v ? Number(v) : null }))
   }, { id: 'fleet', 'aria-label': t('fleet.label') })
-  put('bar', h('div', {}, h('span', { class: 'pic ico', 'aria-hidden': 'true' }, svg('anchor', 20)), pick,
+  paint('bar', h('div', {}, h('span', { class: 'pic ico', 'aria-hidden': 'true' }, svg('anchor', 20)), pick,
     S.sample && h('div', { class: 'sample' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample' }))))
 }
 async function clearSample() {
@@ -83,29 +85,37 @@ async function clearSample() {
 const waitingView = () => h('div', { class: view() === 'home' ? 'home' : 'waiting', 'aria-busy': 'true', 'aria-label': t('common.loading') }, [0, 1].map(() => h('div', { class: 'card' }, h('div', { class: 'ghost', style: 'width:40%;height:20px' }), h('div', { class: 'ghost', style: 'margin-top:20px;height:116px' }), h('div', { class: 'ghost', style: 'margin-top:20px;height:80px' }))))
 const failedView = (e) => h('div', { class: 'start' }, statePic('soon', { size: 34 }), h('h1', {}, t('error.load')), h('p', {}, errorText(e)), h('div', { class: 'acts' }, btn(t('error.retry'), () => load(), 'fill', { id: 'retry' })))
 
-async function load(quiet = false) {
+/**
+ * Reads what the open screen shows. What comes back draws it, or says why it could not be read: `refresh` of core.js would tell
+ * only the console. It does nothing when something else was asked for meanwhile.
+ */
+async function readView(quiet = false) {
   const mine = ++turn
   byId('app').hidden = false
-  const slow = V ? 0 : setTimeout(() => { if (mine === turn) put('view', waitingView()) }, 150)
+  const slow = V ? 0 : setTimeout(() => { if (mine === turn) paint('view', waitingView()) }, 150)
+  let show
   try {
     const [s, v] = await Promise.all([call('shell'), VIEWS[view()].read()])
-    if (mine !== turn) return
-    S = s
-    V = v
-    U.failed = null
+    show = () => {
+      S = s
+      V = v
+      U.failed = null
+      draw()
+    }
   } catch (e) {
-    if (mine !== turn) return
-    if (U.tab === 'vessels' && U.vessel != null && /error\.gone/.test(e.message)) { if (!quiet) sayError(e); return go('vessels') }
-    if (V) sayError(e); else { U.failed = e; put('view', failedView(e)) }
-    return
+    show = () => {
+      if (U.tab === 'vessels' && U.vessel != null && isGone(e)) { if (!quiet) sayError(e); return go('vessels') }
+      if (V) sayError(e); else { U.failed = e; paint('view', failedView(e)) }
+    }
   } finally { clearTimeout(slow) }
-  draw()
+  return () => (mine === turn ? show() : undefined)
 }
+async function load(quiet = false) { await (await readView(quiet))() }
 function draw() {
   drawTop()
   drawBar()
   const empty = !S.total && !S.company_set && !['certs', 'bookings'].includes(U.tab)
-  put('view', empty ? startView() : VIEWS[view()].draw())
+  paint('view', empty ? startView() : VIEWS[view()].draw())
   tellPlace()
 }
 
@@ -139,18 +149,23 @@ onPlace((at) => {
   }).catch(sayError).then(() => { leads--; tellPlace() })
 })
 /** The language changed: the tab and the panels say everything again, where the person is. What was typed stays. */
-async function again() {
+async function sayAgain() {
   closeSmall()
   await load()
   for (const p of panels) p.redraw()
 }
+/** How many changes of the person are being saved and read again. */
+let changing = 0
 /** One change, then what is saved is read again. An `undo` in the answer becomes a button. */
 async function change(work, words = '', quiet = false) {
   let out
-  try { out = await work() } catch (e) { sayError(e) }
-  if (out && words) say(words, out.undo ? { act: [t('common.undo'), () => change(() => call('undo', { id: out.undo }), t('common.undone'), true)], ms: 8000 } : {})
-  await load(quiet)
-  for (const p of panels) p.reread?.()
+  changing++
+  try {
+    try { out = await work() } catch (e) { sayError(e) }
+    if (out && words) say(words, out.undo ? { act: [t('common.undo'), () => change(() => call('undo', { id: out.undo }), t('common.undone'), true)], ms: 8000 } : {})
+    await load(quiet)
+  } finally { changing-- }
+  for (const p of panels) p.reread?.(true)
   return out
 }
 /** What the assistant changes shows up by itself, and a new day too. */
@@ -160,6 +175,8 @@ async function peek() {
   peeking = true
   try {
     const now = await call('rev')
+    // The person's own change reads everything again itself, and knows what it took away.
+    if (changing) return
     if (now.rev !== S.rev || now.today !== S.today) { await load(); for (const p of panels) p.reread?.() }
   } catch (e) { console.error(e) } finally { peeking = false }
 }
@@ -179,34 +196,20 @@ let resized
 addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (U.tab === 'schedule' && V) draw() }, 120) })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     placeFrom(m)
     drawTop()
     // It comes again when the language changes.
-    if (S) way = way.then(again).catch(sayError)
+    if (S) way = way.then(sayAgain).catch(sayError)
     else load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'files') droppedByApp(m.items ?? [])
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  if (m.kind === 'route') placeFrom(m)
+  },
+  async reload() {
+    const show = await readView()
+    return () => { show(); for (const p of panels) p.reread?.() }
+  },
+  active(m) { U.active = m.active !== false; peek() },
+  route: placeFrom,
+  files: (m) => droppedByApp(m.items ?? []),
 })
-post({ kind: 'ready' })

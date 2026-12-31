@@ -140,7 +140,7 @@ const openFinish = (id) => once(`finish ${id}`, async () => {
 function openFleets() {
   const p = steady(openPanel({ width: 460, name: 'fleets', draw: () => ({
     title: t('fleet.title'), sub: t('fleet.about'),
-    body: S.fleets.length ? h('ul', { class: 'rows' }, S.fleets.map((x) => h('li', {}, h('button', { type: 'button', class: 'open', id: `fleet-${x.id}`, onclick: () => openFleet(x) }, h('b', {}, x.name), h('span', { class: 'sub' }, t('fleet.count', { n: x.n }))),
+    body: S.fleets.length ? h('ul', { class: 'rows' }, S.fleets.map((x) => h('li', { 'data-id': `fleet-${x.id}` }, h('button', { type: 'button', class: 'open', id: `fleet-${x.id}`, onclick: () => openFleet(x) }, h('b', {}, x.name), h('span', { class: 'sub' }, t('fleet.count', { n: x.n }))),
       icoBtn('pen', `${t('common.edit')}: ${x.name}`, () => openFleet(x)), icoBtn('trash', `${t('common.delete')}: ${x.name}`, () => remove(x))))) : nothing(t('fleet.empty')),
     foot: btn([svg('plus'), t('fleet.new')], () => openFleet(null), 'fill', { id: 'new-fleet' }),
   }) }))
@@ -159,7 +159,7 @@ function openFleet(fleet) {
     const tell = () => { count.textContent = t('fleet.count', { n: on.size }); const seen = S.vessels.filter(fits); all.checked = seen.length > 0 && seen.every((v) => on.has(v.id)); all.indeterminate = !all.checked && seen.some((v) => on.has(v.id)); all.disabled = !seen.length }
     const keep = () => { f.set('vessels', S.vessels.map((v) => v.id).filter((x) => on.has(x))); tell() }
     const boxes = new Map(S.vessels.map((v) => [v, h('input', { type: 'checkbox', id: `in-${v.id}`, checked: on.has(v.id), onchange: (e) => { e.target.checked ? on.add(v.id) : on.delete(v.id); keep() } })]))
-    const lines = new Map([...boxes].map(([v, box]) => [v, h('li', { hidden: !fits(v) }, h('label', { class: 'tick' }, box, h('span', { class: 'grow' }, v.name), h('span', { class: 'sub' }, kindOf(v))))]))
+    const lines = new Map([...boxes].map(([v, box]) => [v, h('li', { 'data-id': `vessel-${v.id}`, hidden: !fits(v) }, h('label', { class: 'tick' }, box, h('span', { class: 'grow' }, v.name), h('span', { class: 'sub' }, kindOf(v))))]))
     const count = h('span', { class: 'hint' }), none = h('p', { class: 'hint pad', hidden: true }, t('vessels.empty'))
     const all = h('input', { type: 'checkbox', id: 'in-all', onchange: (e) => { for (const [v, box] of boxes) if (fits(v)) { box.checked = e.target.checked; e.target.checked ? on.add(v.id) : on.delete(v.id) } keep() } })
     const look = (v) => { find = v.trim().toLowerCase(); for (const [x, li] of lines) li.hidden = !fits(x); none.hidden = S.vessels.some(fits); tell() }
@@ -242,7 +242,7 @@ const openBell = () => once('bell', async () => {
   const see = (n) => (n.why === 'group' && n.item?.vessel != null ? openPlan(n.item.vessel) : n.booking ? openBooking({ id: n.booking.id }) : openItem(n.item.id))
   const days = Map.groupBy(rows, (n) => n.date)
   const p = openPanel({ width: 420, name: 'bell', draw: () => ({ title: t('bell.title'), body: rows.length ? [...days].map(([d, list]) => h('section', {}, h('h3', { class: 'date' }, d === today() ? t('common.today') : d),
-    h('ul', { class: 'notices' }, list.map((n) => h('li', {}, h('button', { type: 'button', class: n.read ? '' : 'new', disabled: !n.item && !n.booking, onclick: () => see(n) },
+    h('ul', { class: 'notices' }, list.map((n) => h('li', { 'data-id': `notice-${n.id}` }, h('button', { type: 'button', class: n.read ? '' : 'new', disabled: !n.item && !n.booking, onclick: () => see(n) },
       n.item ? statePic(n.item.state, { named: true }) : h('span', { class: 'mark' }, svg('anchor', 18)), h('span', {}, words(n)), !n.read && h('span', { class: 'dot', role: 'img', 'aria-label': t('bell.new') }))))))) : nothing(t('bell.empty')) }) })
   if (rows.some((n) => !n.read)) call('notices.read').then(load).catch(sayError)
   return p

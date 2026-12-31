@@ -1052,6 +1052,7 @@
     "book": "Reprendre le total des ventes · {n} KRW",
     "book_same": "Identique au livre des ventes",
     "book_put": "Total du livre des ventes repris",
+    "book_update": "La version du livre des ventes est trop ancienne pour être lue. Mettez-la à jour.",
     "in": "Inclus : {list}",
     "out": "Exclu : {list}",
     "ratio": "Recettes totales en % du coût du travail",
@@ -1300,6 +1301,7 @@
     "link_title": "Reprendre des dossiers RH",
     "link_note": "Seuls le nom et les dates d’entrée et de sortie sont repris. Saisissez le reste dans le registre.",
     "link_old": "Dossiers RH illisibles pour l’instant ; données lues le {date}.",
+    "link_update": "La version des dossiers RH est trop ancienne pour être lue. Mettez-la à jour.",
     "link_go": "{n, plural, one {Reprendre # personne} many {Reprendre # personnes} other {Reprendre # personnes}}",
     "there": "Déjà au registre",
     "added": "{n, plural, one {# personne ajoutée.} many {# personnes ajoutées.} other {# personnes ajoutées.}}"

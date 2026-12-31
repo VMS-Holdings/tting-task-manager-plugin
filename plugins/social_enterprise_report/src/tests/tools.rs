@@ -23,6 +23,15 @@ fn everything_is_covered() {
 }
 
 #[test]
+fn says_when_another_plugin_has_to_be_updated() {
+    let app = open("ko");
+    sample(&app);
+    app.host.stand_in(|_, _| Err("forbidden: hr_records does not provide hr_records_own_staff".into()));
+    assert!(refused(&app, "staff", json!({ "from_hr": true })).contains("has to update"));
+    assert!(ask(&app, "finance", json!({ "ledger": true }))["sales_ledger"].as_str().unwrap().contains("has to update"));
+}
+
+#[test]
 fn reads_what_there_is() {
     let app = open("ko");
     assert!(refused(&app, "company", json!({})).contains("no report"));

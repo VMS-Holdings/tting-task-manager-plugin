@@ -24,7 +24,7 @@ async function go(name, args = {}, { keepPlace = false } = {}) {
   while (LAYERS.length) LAYERS.at(-1).close()
   if (!keepPlace && (NOW.name !== name || JSON.stringify(NOW.args) !== JSON.stringify(args))) NOW.past.push([NOW.name, NOW.args])
   if (NOW.past.length > 50) NOW.past.shift()
-  Object.assign(NOW, { name, args, data: null, ready: false })
+  Object.assign(NOW, { name, args, data: null, ready: false, instead: keepPlace })
   await show(true)
   return true
 }
@@ -55,8 +55,46 @@ function paint() {
   if (!NOW.ready) return
   byId('main').className = `at-${NOW.name}`
   SCREENS[NOW.name].draw(NOW.data, NOW.args)
+  tellPlace()
 }
 const redraw = () => drawAround(paint)
+
+// ---------- places for the app's back and forward ----------
+const LISTS = { item: 'items', change: 'changes', lot: 'lots', delivery: 'deliveries' }
+/** The open screen as a place: `items/42`, an old version of it `items/42/7`, a comparison `items/42/compare-42.7-42`. */
+function placeOf() {
+  const { name, args } = NOW
+  if (name === 'compare') return `items/${args.refs[0].item}/compare-${args.refs.map((r) => r.hist ? `${r.item}.${r.hist}` : r.item).join('-')}`
+  if (name === 'suppliers') return args.view === 'deliveries' ? 'deliveries' : ['suppliers', args.supplier, args.supplier && args.item].filter(Boolean).join('/')
+  return LISTS[name] ? [LISTS[name], args.id ?? 'new', args.hist].filter(Boolean).join('/') : name
+}
+/** The other way round: what `go` takes. A place nobody knows is the first screen. */
+function screenAt(at) {
+  const [list, id, more] = at.split('/')
+  const n = Number(id) || null
+  if (list === 'deliveries') return n ? ['delivery', { id: n }] : ['suppliers', { view: 'deliveries' }]
+  if (list === 'suppliers') return ['suppliers', n ? { view: 'board', supplier: n, ...(Number(more) && { item: Number(more) }) } : {}]
+  if (more?.startsWith('compare-')) return ['compare', { refs: more.slice(8).split('-').map((r) => { const [item, hist] = r.split('.').map(Number); return hist ? { item, hist } : { item } }) }]
+  if (list === 'changes' && id === 'new') return ['change', { id: null }]
+  const one = Object.keys(LISTS).find((k) => LISTS[k] === list)
+  if (n && one) return [one, { id: n, ...(Number(more) && { hist: Number(more) }) }]
+  return [SCREENS[list] ? list : 'home', {}]
+}
+/** While the app leads somewhere, the screen may still be drawn at the place before. */
+let led = false
+function tellPlace() {
+  if (led || !NOW.ready) return
+  markPlace(placeOf(), NOW.instead)
+  NOW.instead = false
+}
+onPlace(async (at) => {
+  const [name, args] = screenAt(at)
+  if (!S) return Object.assign(NOW, { name, args })
+  led = true
+  try { await go(name, args) } finally { led = false }
+  // Also when the person stays because of something not saved: the app has to know.
+  tellPlace()
+})
 
 // ---------- the frame ----------
 function frame() {
@@ -140,7 +178,7 @@ setInterval(peek, 2500)
 document.addEventListener('visibilitychange', peek)
 
 start({
-  init(m) { active = m.active !== false; S ? (frame(), paint()) : show(true) },
+  init(m) { placeFrom(m); active = m.active !== false; S ? (frame(), paint()) : show(true) },
   async reload() {
     const mine = ++turn
     const open = SCREENS[NOW.name]
@@ -153,6 +191,7 @@ start({
     }
     return () => { if (mine === turn) { S = state; Object.assign(NOW, { data, ready: true }); frame(); paint(); for (const l of LAYERS) if (l.follows) l.draw() } }
   },
+  route: placeFrom,
   active(m) { active = m.active !== false; peek() },
   /** Files from the Finder: the app has put them into the plugin's folder. */
   files(m) {

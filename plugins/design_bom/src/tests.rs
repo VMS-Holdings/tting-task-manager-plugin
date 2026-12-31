@@ -89,7 +89,7 @@ fn get(app: &App, id: i64) -> Value {
     call(app, "items.get", json!({ "id": id }))
 }
 
-fn named<'a>(rows: &'a Value, item: i64) -> &'a Value {
+fn named(rows: &Value, item: i64) -> &Value {
     list(rows).iter().find(|r| r["item"]["id"] == item).unwrap_or_else(|| panic!("no {item} in {rows}"))
 }
 

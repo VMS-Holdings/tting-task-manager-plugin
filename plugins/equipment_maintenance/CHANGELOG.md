@@ -7,6 +7,7 @@
 - When the app's AI changes your preferences while you type a number there, what you type stays and you are told. A comment sent with ⌘Enter no longer stays in the field.
 - The app's AI now has separate tools for requests, works, machines, parts, orders, meters, readings, rules, comments, causes, lists, saved filters, preferences and sample data. If an assistant outside the app uses `equipment_maintenance_find`, `equipment_maintenance_read` or the actions of `equipment_maintenance_settings`, it finds the same things in the new tools.
 - Taking over items from Inventory needs Inventory 0.1.5 or later.
+- Reading your records no longer fails now and then right after the plugin has answered something else.
 - Everything you saved stays as it is.
 
 ## 0.1.0

@@ -54,5 +54,6 @@ mod tests_tools;
 mod tests_works;
 
 fn main() {
-    plugin_kit::run(app::This)
+    plugin_kit::run(app::This);
+    notices::stopped();
 }

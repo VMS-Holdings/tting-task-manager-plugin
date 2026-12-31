@@ -10,6 +10,7 @@ const amountOf = (key) => { const d = B.draft.get(key); return d ? (bad(d.value)
 const clashes = () => [...B.draft].filter(([key, d]) => d.was !== baseOf(key))
 
 screen('budget', {
+  choice: () => [[B, ['side', 'view']]],
   load: (s) => call('budget', { project: s.project, year: s.year, side: B.side, view: B.view }).then(async (d) => {
     // Cells written on the other side stay in the draft, so what is there now is read too.
     const other = [...B.draft.keys()].some((k) => accountOf(Number(k.split('-')[0]))?.side !== B.side) && B.view === 'base'

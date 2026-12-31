@@ -140,7 +140,7 @@ async function readSide(outside = false) {
     return () => {
       if (sideNow !== mine) return
       if (!mine.drawn || isGone(e)) closeSide()
-      else paintSide(mine)
+      else { owed = true; paintSide(mine) }
       if (!mine.drawn || !isGone(e)) sayError(e)
       else if (outside) say(t('error.gone'), { error: true })
     }

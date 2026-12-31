@@ -102,6 +102,7 @@ async function removeOne(kind, row) {
 const orderTag = (o) => tag(t({ open: 'orders.open', paid: 'orders.paid_all', closed: 'orders.closed', canceled: 'orders.canceled' }[o.shown]), o.shown === 'paid' ? 'ok' : '')
 const orderName = (o) => o.what || o.vendor || o.no || t('add.order')
 screen('orders', {
+  choice: () => [[LIST, ['done']]],
   load: (s) => call('orders', { project: s.project, year: s.year, done: LIST.done }),
   draw({ rows, open_sum, n_open, n_done }) {
     const add = (cls) => btn([svg('plus', 13), t('orders.add')], () => openAdd({ kind: 'order', way: 'write' }), cls, { id: 'order-add' })
@@ -157,6 +158,7 @@ function spendRange() {
   return LIST.period === 'custom' ? { from: LIST.from, to: LIST.to } : { from: '', to: '' }
 }
 screen('spends', {
+  choice: () => [[LIST, ['year', 'group', 'period', 'from', 'to', 'account', 'fund', 'vendor']]],
   async load(s) {
     if (LIST.year !== s.year) Object.assign(LIST, { year: s.year, period: 'all', from: '', to: '' })
     if (LIST.account && !accountOf(LIST.account)) LIST.account = 0

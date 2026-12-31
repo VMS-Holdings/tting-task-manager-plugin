@@ -55,6 +55,7 @@ const col = (width, cls) => h('col', { style: width ? `width:${width}` : null, c
 // ---------- the report ----------
 const by = () => S.ui.by ?? 'account'
 screen('report', {
+  choice: () => [[S.ui, ['by']], [R, ['short']]],
   load: async (s) => {
     const ask = (short) => call('report', { project: s.project, year: s.year, by: s.ui.by ?? 'account', short })
     const [all, some] = await Promise.all([ask(false), R.short && ask(true)])

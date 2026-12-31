@@ -78,7 +78,7 @@ async function read(outside = false) {
       if (late()) return
       U.project = s.project
       U.year = s.year
-      DRAWN.data = data
+      Object.assign(DRAWN, { data, choice: chosen() })
       byId('app').hidden = false
       drawTop()
       drawTabs()
@@ -95,12 +95,16 @@ async function read(outside = false) {
     return () => { if (!late()) { settled = mine; unread(e) } }
   } finally { readings-- }
 }
+/** What the person has chosen on the tab, to go back to when the next choice cannot be read. */
+const chosen = () => [[U, ['project', 'year']], ...SCREENS[U.tab].choice?.() ?? []].map(([of, keys]) => [of, Object.fromEntries(keys.map((k) => [k, of[k]]))])
 /** What was seen stays, with a line that says so. A tab that shows nothing yet says it in its place. */
 function unread(e) {
+  const seen = S && DRAWN.tab === U.tab
+  if (seen) for (const [of, was] of DRAWN.choice) Object.assign(of, was)
   queueMicrotask(tellPlace)
   byId('app').hidden = false
   if (S) { drawTop(); drawTabs() }
-  if (S && DRAWN.tab === U.tab) { redraw(); return sayError(e) }
+  if (seen) { redraw(); return sayError(e) }
   DRAWN.tab = null
   console.error(e)
   put('main', h('div', { class: 'empty' }, svg('warn', 26), h('h2', {}, t('error.load')), h('p', { class: 'hint' }, t('error.load_body')), h('div', { class: 'row' }, btn(t('do.retry'), readAgain, 'act', { id: 'retry' }))))

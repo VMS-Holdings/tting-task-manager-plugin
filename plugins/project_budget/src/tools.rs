@@ -313,6 +313,9 @@ fn meant(v: &Value) -> Value {
     }
 }
 
+/// Texts that can be an id as well, so a whole number is fine.
+const NAMED_BY_ID: [&str; 4] = ["project", "account", "fund", "parent"];
+
 /// Refuses what a tool does not know, so that nothing asked for is left out in silence. Names and amounts are read where they are used.
 fn fits(at: &str, v: &Value, schema: &Value) -> Out<()> {
     if v.is_null() {
@@ -343,6 +346,8 @@ fn fits(at: &str, v: &Value, schema: &Value) -> Out<()> {
             }
         }
         "boolean" if !v.is_boolean() => return Err(tell(format!("`{at}` must be true or false"))),
+        "string" if NAMED_BY_ID.contains(&at) && !(v.is_string() || v.is_i64()) => return Err(tell(format!("`{at}` must be a name or an id"))),
+        "string" if !NAMED_BY_ID.contains(&at) && !v.is_string() => return Err(tell(format!("`{at}` must be text"))),
         _ => {}
     }
     Ok(())
@@ -820,6 +825,11 @@ fn save(pen: &Pen, kind: &str, x: &Value) -> Rpc {
     }
 }
 
+/// A payment of an order cannot leave the order's cell.
+fn tied(spend: &Value) -> Fault {
+    tell(format!("Payment {} pays order {}, so it stays in the order's project, item and fund. Change the order, or `update` the payment with `order`: 0 to take it off.", spend["id"], spend["order"]))
+}
+
 fn update(pen: &Pen, kind: &str, a: &Value) -> Rpc {
     let base = Base::load(pen.c)?;
     let old = there(pen.c, kind, id(a, "id").unwrap_or(0))?;
@@ -828,7 +838,7 @@ fn update(pen: &Pen, kind: &str, a: &Value) -> Rpc {
         return Err(tell("`values` must hold what to change"));
     }
     if id(&old, "order").is_some() && values["order"].is_null() && ["project", "account", "fund"].iter().any(|k| !values[*k].is_null()) {
-        return Err(tell(format!("This payment pays order {}, so it stays in the order's project, item and fund. Change the order, or give `order`: 0 to take the payment off it.", old["order"])));
+        return Err(tied(&old));
     }
     let mut x = row(&base, kind, values, old)?;
     (x["rev"], x["over_ok"]) = (a["rev"].clone(), a["allow_over"].clone());
@@ -844,8 +854,13 @@ fn move_spends(pen: &Pen, a: &Value) -> Rpc {
         return Err(tell("`move` needs `account`, `fund` or both"));
     }
     let ids = ids(a);
-    let years = ids.iter().map(|x| Ok(there(pen.c, "spend", *x)?["year"].as_i64().unwrap_or(0))).collect::<Out<BTreeSet<i64>>>()?;
-    edit::guarded(pen.c, years, flag(a, "allow_over"), || edit::spends_move(pen, &json!({ "ids": ids, "account": item, "fund": to })))
+    let rows = ids.iter().map(|x| there(pen.c, "spend", *x)).collect::<Out<Vec<_>>>()?;
+    let years = rows.iter().map(|x| x["year"].as_i64().unwrap_or(0)).collect();
+    let out = edit::guarded(pen.c, years, flag(a, "allow_over"), || edit::spends_move(pen, &json!({ "ids": ids, "account": item, "fund": to })))?;
+    match rows.iter().find(|x| id(x, "order").is_some()) {
+        Some(x) if out["n"] == 0 => Err(tied(x)),
+        _ => Ok(out),
+    }
 }
 
 /// What a call that saved, or could not, tells the assistant.

@@ -931,6 +931,10 @@ fn tools_refuse_what_they_do_not_know() {
         ("check", json!({ "project": "돌봄" }), "needs `account`"),
         ("spends", json!({ "status": "open" }), "`status`"),
         ("spends", json!({ "from": "3월" }), "YYYY-MM-DD"),
+        ("spends", json!({ "from": 20260301 }), "`from` must be text"),
+        ("spends", json!({ "q": 46_500 }), "`q` must be text"),
+        ("spends", json!({ "fund": 1.5 }), "`fund` must be"),
+        ("edit_order", json!({ "action": "add", "items": [{ "no": 20261042 }] }), "`no` must be text"),
         ("orders", json!({ "id": 1, "q": "x" }), "leave `q` out"),
         ("orders", json!({ "status": "wait" }), "open, paid"),
         ("edit_order", json!({ "action": "approve", "id": 1 }), "close, cancel"),
@@ -1050,6 +1054,8 @@ fn tools_reach_everything_the_person_can_change() {
     assert_eq!(tool(&d.app, "edit_spend", to.clone())["short"], json!([{ "cell": "돌봄 · 운영비 · 후원금", "short_by": 50 }]));
     let moved = tool(&d.app, "edit_spend", with(to, json!({ "allow_over": true })));
     assert_eq!((&moved["n"], &moved["skipped"]), (&json!(1), &json!(1)));
+    let stuck = json!({ "action": "move", "ids": [tied], "account": d.other, "allow_over": true });
+    assert!(refused(&d.app, "edit_spend", stuck).contains("pays order"));
     let v = tool(&d.app, "spends", json!({ "account": "운영비", "from": "2026-06-01", "to": "2026-06-01" }));
     assert_eq!((&v["n"], &v["sum"]), (&json!(1), &json!(50)));
     assert_eq!(tool(&d.app, "spends", json!({ "to": "2026-05-31" }))["n"], 0);

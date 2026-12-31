@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+- Opening it in the app while an assistant outside the app uses it no longer fails with "database is locked".
+
 ## 0.2.0
 
 - In tting-os you can put three widgets on the desktop. "Work to do now" shows late and open work with its due time, "Stopped machines" shows which machines are down and since when, and "Parts to order" shows what to order and by which day. Pressing a line opens it here.

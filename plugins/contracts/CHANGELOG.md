@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - Two widgets for the desktop of tting-os. "To do" shows the contracts to renew or end and how many wait to be checked. "Ending soon" shows which contracts end next. They show the type of a contract and its day, and no name, party or amount, since others see your desktop too. Press a line to open it.

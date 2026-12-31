@@ -342,7 +342,7 @@ fn net(app: &App) -> i64 {
 fn every_tool_is_fit_for_the_app() {
     let list = tools::list(false);
     let names: Vec<&str> = list.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["payroll_ledgers", "payroll_ledger", "payroll_basis", "payroll_compare", "payroll_issues", "payroll_slip", "payroll_staff", "payroll_from_hr", "payroll_from_attendance", "payroll_setup", "payroll_records", "payroll_edit_ledger", "payroll_edit_staff", "payroll_edit_setup"]);
+    assert_eq!(names, ["payroll_ledgers", "payroll_ledger", "payroll_basis", "payroll_compare", "payroll_issues", "payroll_slip", "payroll_staff", "payroll_from_hr", "payroll_from_attendance", "payroll_setup", "payroll_month_pay", "payroll_records", "payroll_edit_ledger", "payroll_edit_staff", "payroll_edit_setup"]);
     for t in &list {
         let name = t["name"].as_str().unwrap();
         assert!(name.len() <= 64 && !name.contains("__") && name.chars().all(|c| c.is_ascii_lowercase() || c == '_'));

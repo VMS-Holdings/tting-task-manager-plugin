@@ -1,6 +1,6 @@
 {
   "id": "class_timetable",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,10 @@
     ]
   },
   "provides": [
+    {
+      "method": "class_timetable_open_dates",
+      "about": "Exams, assignments and preparations of the semester the person chose that have a date and are not marked as done, the earliest first, days that have passed too. Takes nothing. In `result`: `dates`, each with id (a number), kind (exam, task, prep), course (its name, or null), title, date (YYYY-MM-DD), time (HH:MM or null: the deadline of a task, the start of the others), end_time (HH:MM or null) and place (of an exam, else empty). Empty while the sample semester is chosen or there is none."
+    },
     {
       "method": "state",
       "about": "The semester. `items`: id, kind (exam, task, prep), course, title, date, time, end_time, place, done. `courses`: id, name."

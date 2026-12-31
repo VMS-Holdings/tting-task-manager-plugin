@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Collez une demande, le devis se remplit"
+  },
+  "screens": {
+    "home": {
+      "title": "À encaisser et à traiter",
+      "body": "Une ligne résume l’argent à encaisser, les retards et les échéances du jour. Les factures en retard, les devis bientôt expirés et les bons de livraison non facturés sont réunis dans « À traiter ». Une seule devise par société."
+    },
+    "read": {
+      "title": "Un devis rempli depuis un texte",
+      "body": "Collez une demande reçue par e-mail ou messagerie : l’IA remplit le client, les articles, les quantités et les prix. Les valeurs absentes du texte apparaissent en jaune. C’est vous qui vérifiez et enregistrez."
+    },
+    "match": {
+      "title": "Rapprochement bancaire",
+      "body": "L’IA lit les payeurs et les montants du relevé collé. La répartition se calcule d’après le reste dû de chaque facture. Seules les lignes cochées sont enregistrées, et vous pouvez revenir en arrière."
+    }
+  },
+  "good": {
+    "late": {
+      "title": "Pour savoir qui relancer d’abord",
+      "body": "Les factures en retard et les devis bientôt expirés sont classés du plus gros montant au plus petit. Cliquez pour ouvrir le document."
+    },
+    "paper": {
+      "title": "Pour envoyer un document à un client",
+      "body": "Téléchargez devis, bons de livraison et factures en PDF. L’extension n’émet pas de factures électroniques officielles. Elle ne propose ni lien de consultation pour le client, ni circuit d’approbation interne."
+    },
+    "repeat": {
+      "title": "Pour envoyer la même facture chaque mois",
+      "body": "Fixez la fréquence et la date de début : la facture est créée le jour venu. Si l’application était fermée ce jour-là, elle la crée à la réouverture."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez la demande et cliquez sur « Lire »",
+      "body": "Vérifiez le devis rempli, puis enregistrez-le. Sans IA, seules les lignes avec nom, quantité et prix sont lues. Vous pouvez aussi tout saisir vous-même."
+    },
+    "invoice": {
+      "title": "Une fois accepté, cliquez sur « Convertir en facture »",
+      "body": "Le client et les articles sont repris tels quels. Pour envoyer l’e-mail depuis l’application, il faut l’adresse e-mail de la société et un mot de passe d’application. Sinon, téléchargez le PDF et copiez le message dans votre messagerie habituelle."
+    },
+    "match": {
+      "title": "Collez le relevé bancaire pour le rapprocher des factures",
+      "body": "Les lignes sûres et les lignes à vérifier sont séparées. Enregistrez les bonnes lignes : le reste dû des factures diminue. Vous pouvez aussi saisir chaque paiement à la main."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Demandes et relevés bancaires",
+        "body": "Le texte collé n’est envoyé au modèle d’IA que si vous utilisez l’IA. Les noms des clients et articles enregistrés partent aussi, pour trouver les bons. Pour rédiger un e-mail, un résumé du document est envoyé ; pour associer les colonnes d’un fichier, les en-têtes et les cinq premières lignes."
+      },
+      "hand": {
+        "title": "Documents et paiements saisis",
+        "body": "Les clients, les articles et les anciens documents peuvent être importés depuis un fichier CSV ou Excel."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire clients, articles et montants"
+      },
+      "sum": {
+        "title": "Calculer remises, taxes et totaux"
+      },
+      "match": {
+        "title": "Répartir les paiements sur les factures"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Devis, bons de livraison, factures",
+        "body": "À télécharger en PDF ou à envoyer par e-mail."
+      },
+      "due": {
+        "title": "Reste à encaisser par client",
+        "body": "Les documents et les paiements sont enregistrés uniquement sur cet ordinateur."
+      }
+    }
+  }
+}

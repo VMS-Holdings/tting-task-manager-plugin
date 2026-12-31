@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - In tting-os you can put a card on the desktop that shows how many cards are due today and in which decks. Press it to open Flashcards.

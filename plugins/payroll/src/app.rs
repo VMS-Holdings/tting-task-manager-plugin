@@ -167,7 +167,7 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": ([&READS[..], &JOBS, &CHANGES].concat()), "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": ([&READS[..], &JOBS, &CHANGES, &tools::GIVES].concat()), "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
     /// One change inside the transaction of the caller. The screen, the tools and `trial` all come through here.
@@ -250,6 +250,7 @@ impl App {
             "hr.read" => hr::read(self),
             "hours.read" => hours::read(self, v),
             "share.month_pay" => share::month_pay(self, v),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, v, None, false),
             "read.stop" => self.stop("read", &month),
             "review" => review::write(self, &month),
             "review.stop" => self.stop("review", &month),

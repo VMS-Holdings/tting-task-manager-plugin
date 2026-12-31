@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.5
 
 - In tting-os, Job applications has an icon in the Dock, a window of its own and two widgets for the desktop. "Application to-dos" shows what is due and which interviews, tests and results come up. "Applications by stage" shows how many are at each stage.

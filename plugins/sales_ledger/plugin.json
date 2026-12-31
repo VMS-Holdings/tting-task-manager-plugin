@@ -1,6 +1,6 @@
 {
   "id": "sales_ledger",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -37,6 +37,14 @@
     ]
   },
   "provides": [
+    {
+      "method": "sales_ledger_month_sales",
+      "about": "Sales of one `month` (YYYY-MM, needed) until today in one sum, without the sample. In `result`: month, currency, until (the last day counted), count (sales and returns; 0: nothing was written down) and supply, in the smallest unit: without tax, with returns taken off on the day of the return."
+    },
+    {
+      "method": "sales_ledger_owed_on_day",
+      "about": "What customers owed at the end of one `day` (YYYY-MM-DD, needed), without the sample. In `result`: day, currency and `rows`, the largest first: id (text), name, balance with tax in the smallest unit (negative: paid ahead) and oldest (day of the oldest sale not paid in full, or null). Customers with a balance of 0 are left out."
+    },
     {
       "method": "share.month_sales",
       "about": "Sales of one `month` (YYYY-MM) until today in one sum, without the sample: month, currency, until (the last day counted), count (sales and returns; 0: nothing was written down) and supply, in the smallest unit: without tax, with returns taken off on the day of the return."

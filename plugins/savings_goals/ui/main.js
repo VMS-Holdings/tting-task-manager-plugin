@@ -2,7 +2,7 @@
 /** What the server says is kept. */
 let S = null
 /** What only the screen knows. */
-const U = { active: true, open: false, ended: false, next: false, budget: null, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set(), goal: null }
+const U = { active: true, open: false, ended: false, next: false, budget: null, reading: null, preview: null, rows: [], saving: false, touched: false, boxError: null, fresh: new Set(), goal: null, finding: false }
 let turn = 0
 
 /** Draws again and puts the focus and the cursor back where they were. */
@@ -23,17 +23,29 @@ const draw = () => redraw(() => {
   drawComposer()
   drawList()
   drawRecords()
-  markPlace(placeOf())
+  if (!U.finding) markPlace(placeOf())
 })
 /** `goals`, and `goals/12` with that goal open at the side. */
 const placeOf = () => U.goal == null ? 'goals' : `goals/${U.goal}`
+let going = 0
 onPlace(async (at) => {
-  const id = Number(at.split('/')[1])
+  const id = Number(at.split('/')[1]), mine = ++going
   if (!S) { U.goal = id || null; return }
+  if (id && !goalOf(id)) await findGoal(id)
+  if (mine !== going) return
   if (goalOf(id)) await openGoal(id)
   else await closePanel()
   markPlace(placeOf())
 })
+/** A widget or an assistant outside the app can be ahead of the list this window has. */
+async function findGoal(id) {
+  U.finding = true
+  try {
+    const s = await call('state')
+    if (!goalOf(id)) show(s)
+  } catch (e) { sayError(e) } finally { U.finding = false }
+  P?.refresh()
+}
 async function load() {
   const mine = ++turn
   let s

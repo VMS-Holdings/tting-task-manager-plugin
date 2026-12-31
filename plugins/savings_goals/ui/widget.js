@@ -70,7 +70,7 @@ setInterval(peek, 3000)
 addEventListener('resize', draw)
 
 start({
-  init(m) { look(m); read().then((show) => show(), (e) => put('widget', head(null, h('span', { class: 'none' }, errorText(e))))) },
+  init(m) { look(m); read().then((show) => show(), (e) => S || put('widget', head(null, h('span', { class: 'none' }, errorText(e))))) },
   reload: read,
   route: look,
 })

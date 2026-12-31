@@ -196,6 +196,14 @@ fn only(args: &Value, what: &str, fits: impl Fn(&str) -> bool, takes: &[&str]) -
     }
 }
 
+/// One item of a list in the arguments.
+fn fits(item: &Value, list: &str, takes: &[&str]) -> Out<()> {
+    if !item.is_object() {
+        return Err(tell(format!("Each of `{list}` must be an object with: {}", takes.join(", "))));
+    }
+    only(item, list, |k| takes.contains(&k), takes)
+}
+
 fn edit_of(name: &str) -> Out<&'static Edit> {
     EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))
 }
@@ -276,8 +284,24 @@ fn minor(money: &Money, v: &Value, what: &str) -> Out<i64> {
     money.minor(n).filter(|n| *n >= 0).ok_or_else(|| tell(format!("`{what}` must be 0 or more, up to 1,000,000,000,000 of the smallest unit, with at most {} decimal places in {}", money.places(), money.cur)))
 }
 
+/// An argument that may be left out. One of another type is an error: without it the call would do something else.
+fn maybe<'a, T>(args: &'a Value, k: &str, what: &str, read: impl Fn(&'a Value) -> Option<T>) -> Out<Option<T>> {
+    match args.get(k).filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => read(v).map(Some).ok_or_else(|| tell(format!("`{k}` must be {what}"))),
+    }
+}
+
+fn flag(args: &Value, k: &str) -> Out<Option<bool>> {
+    maybe(args, k, "true or false", Value::as_bool)
+}
+
+fn goal_ids(args: &Value, k: &str) -> Out<Vec<i64>> {
+    Ok(maybe(args, k, "a list of goal ids, which are whole numbers", |v| v.as_array()?.iter().map(Value::as_i64).collect())?.unwrap_or_default())
+}
+
 fn ids(args: &Value) -> Out<Vec<i64>> {
-    let mut ids: Vec<i64> = args["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
+    let mut ids = goal_ids(args, "ids")?;
     ids.sort_unstable();
     ids.dedup();
     if (1..=MOST).contains(&ids.len()) { Ok(ids) } else { Err(tell(format!("`ids` must hold 1 to {MOST} goal ids"))) }
@@ -301,6 +325,7 @@ fn given(money: &Money, g: &Value, new: bool) -> Out<Map<String, Value>> {
             "monthly" => out.insert("monthly".into(), if v.is_null() { Value::Null } else { json!(minor(money, v, "monthly")?) }),
             "kind" if !v.as_str().is_some_and(|k| KINDS.contains(&k)) => return Err(tell(format!("`kind` must be one of: {}", KINDS.join(", ")))),
             "due" if !v.is_null() && v.as_str().and_then(Month::read).is_none() => return Err(tell("`due` must be a month like 2027-06, or null")),
+            "memo" if !v.is_string() => return Err(tell("`memo` must be a text")),
             "name" | "kind" | "due" | "memo" => out.insert(k.clone(), v.clone()),
             "id" if !new => None,
             "paused" if !new && v.is_boolean() => None,
@@ -337,7 +362,7 @@ fn overview(book: &Book, args: &Value) -> Rpc {
         "short": book.short().map(|n| plain(n.max(0))), "saved_in_goals": plain(book.active().map(|g| g.calc.held).sum()), "overdue": book.active().filter(|g| g.calc.late()).count(),
         "sample": book.goals.iter().any(|g| g.sample), "goals": book.shown().into_iter().map(|g| goal_out(book, g)).collect::<Vec<_>>(),
     });
-    if args["ended"] == true {
+    if flag(args, "ended")? == Some(true) {
         result["ended"] = book.ended().into_iter().map(|g| goal_out(book, g)).collect();
     }
     let short = match book.short() {
@@ -348,15 +373,11 @@ fn overview(book: &Book, args: &Value) -> Rpc {
 }
 
 fn day_arg(args: &Value, k: &str) -> Out<Option<String>> {
-    match args[k].as_str() {
-        None => Ok(None),
-        Some(d) if crate::day::read(d).is_some() => Ok(Some(d.to_string())),
-        Some(_) => Err(tell(format!("`{k}` must be a day like 2026-12-01"))),
-    }
+    maybe(args, k, "a day like 2026-12-01", |v| v.as_str().filter(|d| crate::day::read(d).is_some()).map(String::from))
 }
 
 fn history(c: &Connection, book: &Book, args: &Value) -> Rpc {
-    let asked = Asked { goal: args["goal"].as_i64(), from: day_arg(args, "from")?, to: day_arg(args, "to")? };
+    let asked = Asked { goal: maybe(args, "goal", "a goal id, which is a whole number", Value::as_i64)?, from: day_arg(args, "from")?, to: day_arg(args, "to")? };
     let groups = ledger::groups(c, &asked)?;
     let place = |p: Place, name: &str| match p {
         Place::Out => "outside".to_string(),
@@ -376,19 +397,20 @@ fn history(c: &Connection, book: &Book, args: &Value) -> Rpc {
 }
 
 fn order(book: &Book, args: &Value) -> Out<Order> {
-    let list = |k: &str| args[k].as_array().into_iter().flatten().filter_map(Value::as_i64).collect::<Vec<_>>();
     let mut months: HashMap<i64, (Month, Mode)> = HashMap::new();
-    let mut turns = list("move_first");
-    for m in args["months"].as_array().into_iter().flatten() {
-        let id = m["id"].as_i64().unwrap_or(0);
+    let mut turns = goal_ids(args, "move_first")?;
+    for m in maybe(args, "months", "a list", Value::as_array)?.into_iter().flatten() {
+        fits(m, "months", &["id", "month", "mode"])?;
+        let id = m["id"].as_i64().ok_or_else(|| tell("Each of `months` needs the `id` of a goal"))?;
+        let by = maybe(m, "mode", "`at` or `by`", |v| v.as_str().filter(|x| ["at", "by"].contains(x)))? == Some("by");
         let month = m["month"].as_str().and_then(Month::read).filter(|x| *x >= book.now && x.since(book.now) <= crate::goals::FAR);
         let month = month.ok_or_else(|| tell(format!("`month` must be a month like 2027-06, from {} to 50 years ahead", book.now)))?;
-        months.insert(id, (month, if m["mode"] == "by" { Mode::By } else { Mode::At }));
+        months.insert(id, (month, if by { Mode::By } else { Mode::At }));
         if !turns.contains(&id) {
             turns.push(id);
         }
     }
-    let keep = list("keep");
+    let keep = goal_ids(args, "keep")?;
     for id in turns.iter().chain(&keep) {
         found(book, *id)?;
     }
@@ -401,6 +423,7 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
     let plain = |v: &Value| v.as_i64().map(|n| money.plain(n));
     match args["action"].as_str() {
         Some("split") => {
+            only(args, "split", |k| ["action", "amount"].contains(&k), &["amount"])?;
             let fresh = if args["amount"].is_null() { 0 } else { minor(money, &args["amount"], "amount")? };
             let split = split::plan(book, fresh, &HashMap::new());
             let j = split.json(book);
@@ -411,6 +434,8 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
             )
         }
         Some("replan") => {
+            let takes = ["capacity", "keep", "move_first", "months"];
+            only(args, "replan", |k| k == "action" || takes.contains(&k), &takes)?;
             let capacity = if args["capacity"].is_null() { book.capacity.ok_or_else(|| tell("Ask the user what they can save in a month and give it as `capacity`"))? } else { minor(money, &args["capacity"], "capacity")? };
             let plan = replan::plan(book, capacity, &order(book, args)?, &HashMap::new());
             let j = plan.json(app, book);
@@ -440,6 +465,7 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
 
 fn add(book: &Book, args: &Value) -> Out<Plan> {
     let goals = listed(args, ADD_MOST)?;
+    let twice = flag(args, "allow_duplicate")? == Some(true);
     let mut items = vec![];
     let mut names: Vec<String> = vec![];
     for (n, g) in goals.iter().enumerate() {
@@ -449,7 +475,7 @@ fn add(book: &Book, args: &Value) -> Out<Plan> {
             return Err(tell(format!("Goal {} needs `name` and `target`. Nothing was added.", n + 1)));
         }
         let there = book.named(&name, None).is_some() || names.contains(&name_key(&name));
-        if there && args["allow_duplicate"] != true {
+        if there && !twice {
             return Err(tell(format!("A goal named \"{name}\" is there already, so nothing was added. Change it with `update`, or use `allow_duplicate` when the user says it is another one.")));
         }
         names.push(name_key(&name));
@@ -507,12 +533,14 @@ fn transfers(book: &Book, args: &Value) -> Out<Plan> {
     };
     let mut jobs = vec![];
     for t in args["transfers"].as_array().filter(|t| (1..=60).contains(&t.len())).ok_or_else(|| tell("`transfers` must hold 1 to 60 movements"))? {
+        fits(t, "transfers", &["from", "to", "amount", "memo"])?;
+        let memo = maybe(t, "memo", "a text", Value::as_str)?.unwrap_or_default();
         let (from, to) = (place(&t["from"])?, place(&t["to"])?);
         let amount = minor(&book.money, &t["amount"], "amount")?;
         if amount == 0 || from == to {
             return Err(tell("Each transfer needs an `amount` above 0 and two different places. Nothing was moved."));
         }
-        jobs.push((from, to, amount, crate::goals::clip(t["memo"].as_str().unwrap_or_default(), crate::goals::MEMO_MAX)));
+        jobs.push((from, to, amount, crate::goals::clip(memo, crate::goals::MEMO_MAX)));
     }
     Ok(quiet(move |app, a| {
         for (from, to, amount, memo) in &jobs {
@@ -599,7 +627,7 @@ fn plan(c: &Connection, book: &Book, tool: &str, args: &Value, texts: &Texts, la
         (SAMPLE, "load") => quiet(|_, a| sample::load(a).and_then(|_| done("Six made-up goals added.", json!({})))),
         (EDIT, "delete") => {
             let ids = ids(args)?;
-            let keep = args["keep_money"] != false;
+            let keep = flag(args, "keep_money")? != Some(false);
             let goals = ids.iter().map(|id| found(book, *id)).collect::<Out<Vec<_>>>()?;
             let held: i64 = goals.iter().map(|g| g.calc.held).sum();
             let named = goals.iter().map(|g| say("goal_line", &[("name", g.name.clone()), ("amount", money.show(g.calc.held))])).collect();

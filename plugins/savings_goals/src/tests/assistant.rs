@@ -103,10 +103,27 @@ fn says_what_is_wrong_and_changes_nothing() {
         (SETTINGS, json!({ "action": "set_currency", "currency": "USD" }), "currency"),
         (SAMPLE, json!({ "action": "load" }), "sample"),
         ("savings_goals_overview", json!({ "all": true }), "does not take `all`"),
+        ("savings_goals_overview", json!({ "ended": "yes" }), "`ended` must be true or false"),
+        (MONEY, json!({ "action": "move", "transfers": [{ "from": "outside", "to": "unassigned", "amount": 5, "date": "2026-12-01" }] }), "does not take `date`"),
+        (MONEY, json!({ "action": "move", "transfers": [{ "from": "outside", "to": "unassigned", "amount": 5, "memo": 7 }] }), "`memo` must be a text"),
+        (MONEY, json!({ "action": "move", "transfers": ["all"] }), "must be an object"),
+        (EDIT, json!({ "action": "add", "goals": [{ "name": "가족 여행", "target": 5 }], "allow_duplicate": "true" }), "`allow_duplicate` must be true or false"),
+        (EDIT, json!({ "action": "update", "goals": [{ "id": travel, "memo": 7 }] }), "`memo` must be a text"),
+        ("savings_goals_history", json!({ "goal": "1" }), "`goal` must be a goal id"),
+        ("savings_goals_history", json!({ "from": 20261201 }), "`from` must be a day"),
+        ("savings_goals_plan", json!({ "action": "split", "capacity": 5 }), "does not take `capacity`"),
+        ("savings_goals_plan", json!({ "action": "replan", "move_first": [travel.to_string()] }), "`move_first` must be a list of goal ids"),
+        ("savings_goals_plan", json!({ "action": "replan", "keep": travel }), "`keep` must be a list of goal ids"),
+        ("savings_goals_plan", json!({ "action": "replan", "months": [{ "id": travel, "month": "2027-08", "modus": "by" }] }), "does not take `modus`"),
+        ("savings_goals_plan", json!({ "action": "replan", "months": [{ "id": travel, "month": "2027-08", "mode": "before" }] }), "`mode` must be `at` or `by`"),
     ] {
         let said = tools::call(&app, tool, &args, None, false).unwrap_err().1;
         assert!(said.contains(says), "{tool} {args}: {said}");
     }
+    for keep in [json!("false"), json!(0)] {
+        assert!(tools::card(&app, EDIT, &json!({ "action": "delete", "ids": [travel], "keep_money": keep }), "ko").unwrap_err().1.contains("`keep_money` must be true or false"));
+    }
+    assert!(tools::card(&app, EDIT, &json!({ "action": "delete", "ids": [travel, "2"] }), "ko").unwrap_err().1.contains("`ids` must be"));
     assert_eq!(state(&app), before);
 }
 

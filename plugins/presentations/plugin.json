@@ -1,0 +1,83 @@
+{
+  "id": "presentations",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/presentations",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "presentation",
+    "tile": "rose",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "recent",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "presentations",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "*"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "app": [],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

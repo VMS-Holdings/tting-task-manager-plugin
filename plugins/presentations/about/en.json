@@ -1,0 +1,35 @@
+{
+  "short": { "title": "One line in, a slide presentation out" },
+  "screens": {
+    "home": { "title": "All your presentations in one place", "body": "Find the one you want by its first slide. Anything unfinished waits at the top, ready to continue." },
+    "outline": { "title": "The outline comes first", "body": "Check and edit what each slide will say before creating it. Choose the theme, amount of text and pictures here too. AI can’t make photo-like pictures. It draws simple ones from shapes." },
+    "editor": { "title": "Edit right on the slide", "body": "Click any text to change it in place. When you ask AI for an edit, you see the result first, and nothing changes until you click “Accept”." }
+  },
+  "good": {
+    "file": { "title": "You already have notes or a document", "body": "Paste your text, or bring in a PPTX, DOCX, PDF, TXT or MD file or a web address. Scanned PDFs can’t be read." },
+    "plain": { "title": "You’d rather not use AI", "body": "Write a topic to get a basic outline, or add text and it’s split by headings and paragraphs. Editing, presenting and saving to a file work without AI too." },
+    "export": { "title": "You need a file to send or keep editing", "body": "Save as PPTX to edit the text and tables in other presentation programs. There are no share links, so you’ll need to send the file." }
+  },
+  "steps": {
+    "topic": { "title": "Write a topic and click “Create outline”", "body": "If no AI is connected, click “Create without AI” next to it. You get a basic outline and write the content yourself." },
+    "outline": { "title": "See what each slide will say", "body": "Edit the text, change the order and delete items you don’t need." },
+    "make": { "title": "Click “Create slides” and they fill in one by one", "body": "Many slides can take a while. Slides with numbers you didn’t write are marked, so check that they’re right." },
+    "show": { "title": "Click “Present” to start", "body": "Press → to move on and Esc to finish. Slides fill the app window, so make it full screen first. Click “Export” to save a file." }
+  },
+  "flow": {
+    "from": {
+      "words": { "title": "Topic, text, document", "body": "Sent to the AI connected to the app. “Create without AI” sends nothing" },
+      "page": { "title": "Web address", "body": "Enter an address and the text is fetched from that site" },
+      "photo": { "title": "Photos found online", "body": "If you choose “Find photos”, the search words are sent to Wikimedia Commons" }
+    },
+    "work": {
+      "outline": { "title": "Decide what each slide says" },
+      "write": { "title": "Write the slides and draw pictures" },
+      "fit": { "title": "Size the text so it fits" }
+    },
+    "to": {
+      "deck": { "title": "Slides you can edit", "body": "Saved on this computer" },
+      "file": { "title": "PDF, PPTX and PNG files", "body": "Saved to your Downloads folder" }
+    }
+  }
+}

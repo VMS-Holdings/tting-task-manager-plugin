@@ -48,66 +48,48 @@
   "stores": {
     "add": "Add store",
     "which": "Which store do you want to connect?",
-    "need_naver": "You need 2 keys from the Commerce API Center",
-    "need_coupang": "You need your vendor code and 2 keys from Coupang WING",
     "details": "Details of {name}",
     "ship": "Ships from",
     "back": "Returns to",
     "places_none": "None registered at the marketplace",
     "places_unread": "Could not be read",
     "places_more": "{first} {n, plural, one {and # more} other {and # more}}",
-    "key_ends": "Key ends on",
-    "fix_ip": "Register the IP again",
-    "fix_keys": "Enter new keys",
+    "key_ends": "Connection ends on",
+    "fix_ip": "Give the new address",
+    "fix_keys": "Enter new values",
     "leave": "Disconnect",
     "leave_title": "Disconnect {name}?",
-    "leave_body": "The keys are removed from this computer. Your store at {market} stays as it is.",
-    "papers_coupang": "Have ready: business registration, mail-order sales report and a bankbook copy. Coupang issues keys to sellers it has verified.",
-    "pictures_coupang": "When you list products, choose once where their photos go up: your image hosting or a Naver store. Orders and profit work without it."
+    "leave_body": "The values are removed from this computer. Your store at {market} stays as it is.",
+    "rename": "Rename"
   },
   "state": {
     "ok": "Connected",
-    "ip": "Disconnected: the IP changed",
-    "key": "Disconnected: the key does not work",
+    "ip": "Disconnected: this computer’s address changed",
+    "key": "Disconnected: the values do not match",
     "secret": "Disconnected: the secret does not match",
     "vendor": "Disconnected: the vendor code does not match",
-    "denied": "Disconnected: a permission is missing",
-    "ending": "{n, plural, =0 {The key ends today} one {The key ends in # day} other {The key ends in # days}}",
-    "ended": "The key is past its end date"
+    "denied": "Disconnected: not allowed to look",
+    "ending": "{n, plural, =0 {The connection ends today} one {The connection ends in # day} other {The connection ends in # days}}",
+    "ended": "The connection has run out",
+    "wait": "Coupang is getting ready"
   },
   "connect": {
     "title": "Connect {market}",
     "fix": "Reconnect {name}",
-    "naver_1": "Sign in to the Commerce API Center with your store account",
-    "naver_2": "Register an application and put this address in its API call IP (API호출 IP)",
-    "naver_3": "Copy the application ID and secret here",
-    "coupang_1": "Sign in to Coupang WING with your seller account",
-    "coupang_2": "Issue an OPEN API key in your seller information and put in this address as its IP",
-    "coupang_3": "Copy the vendor code and the two keys here",
-    "open_naver": "Open the Commerce API Center",
+    "open_naver": "Open Naver",
     "open_coupang": "Open Coupang WING",
-    "copy_ip": "Copy the IP address",
-    "ip_wait": "Finding this computer's IP",
-    "ip_none": "Could not find the IP",
-    "go": "Check and connect",
+    "copy_ip": "Copy this computer’s address",
+    "ip_wait": "Finding this computer’s address",
+    "ip_none": "Could not find the address",
+    "go": "Connect",
     "going": "Checking",
-    "again": "Check again",
-    "new_keys": "The keys changed too",
+    "again": "Try connecting again",
+    "new_keys": "I have new values too",
     "done": "Connected",
-    "safe": "The keys are kept in the app's encrypted storage on this computer and sent only to the marketplace.",
-    "naver_1_1": "Use the account that owns the store. The first time, press “계정생성” to make a developer account; any name will do.",
-    "naver_2_1": "Press “애플리케이션 등록하기”. The name and description can be anything.",
-    "naver_2_2": "Under API groups, add every one you see. “상품” and “주문 판매자” must be there.",
-    "naver_3_1": "Both are on the page of the application you registered. Press “보기” next to the secret, then copy it. It starts with $2a$.",
-    "coupang_1_1": "If the seller check is not finished yet, hand in the papers in WING first.",
-    "coupang_2_1": "Press your name at the top right and open “추가판매정보” or “판매자정보”.",
-    "coupang_2_2": "For how to connect, choose “자체개발(직접입력)”. The company name and URL can be your own store’s.",
-    "coupang_3_1": "A new key may take about a day before it works."
+    "safe": "Kept only on this computer and sent only to the marketplace."
   },
   "field": {
     "name": "Store name",
-    "name_note": "only you see it",
-    "name_auto": "Leave empty to use the store’s own name",
     "naver": {
       "id": "Application ID",
       "secret": "Application secret"
@@ -117,34 +99,33 @@
       "access": "Access Key",
       "secret": "Secret Key"
     },
-    "issued": "Day the key was issued",
-    "issued_note": "Coupang keys end after 180 days. You get a notice before that.",
-    "show": "Show {label}",
-    "hide": "Hide {label}",
-    "empty": "Enter this: {label}",
-    "wing_note": "The name you sign in to WING with. Listing products needs it, and you can write it later."
+    "issued": "Day you got the values",
+    "issued_note": "Values from Coupang work for 180 days. You are told before they run out."
   },
   "why": {
+    "wait": { "title": "Coupang is getting the new values ready, so new orders cannot be read yet" },
+    "new": { "title": "The new values do not work yet", "body": "Coupang takes about a day to turn them on. Enter them again tomorrow. Until then the connection you have stays." },
     "words": "What {market} said: {words}",
     "ip": {
-      "title": "{market} blocked this computer",
-      "body": "The registered IP is not this computer's. Register the address in step 2 and check again."
+      "title": "{market} does not know this computer yet",
+      "body": "Check that the address below is entered and saved. If you just saved it, try again in a while."
     },
     "key": {
-      "title": "{market} does not know this key",
-      "body": "Copy it again and check that nothing is cut off. A key that ended has to be issued again."
+      "title": "The values from {market} do not match",
+      "body": "Copy them again from start to end. Values that ran out have to be issued again."
     },
     "secret": {
       "title": "The secret does not match",
-      "body": "Copy it again from {market}, from the first letter to the last."
+      "body": "Copy it again from start to end."
     },
     "vendor": {
-      "title": "The vendor code does not match these keys",
-      "body": "Copy the code shown next to the keys. It begins with A."
+      "title": "The vendor code does not match the other values",
+      "body": "Copy the vendor code shown next to the other two values. It begins with A."
     },
     "denied": {
-      "title": "These keys lack a permission",
-      "body": "Check at {market} that the keys may read seller information."
+      "title": "These values may not see everything",
+      "body": "Check at {market} that they can see seller information.",
+      "body_naver": "Check that you added everything under “전체 API 그룹” (all API groups)."
     },
     "clock": {
       "title": "This computer's clock is off",
@@ -160,7 +141,7 @@
     },
     "market": {
       "title": "{market} could not answer properly",
-      "body": "Your keys were not judged. Check again in a while."
+      "body": "Your values were not judged. Try again in a while."
     },
     "ours": {
       "title": "Something went wrong on this computer",
@@ -169,7 +150,8 @@
     "refused": {
       "title": "{market} did not take it",
       "body": "Fix what it says and send it again."
-    }
+    },
+    "said": "See what {market} said"
   },
   "add": {
     "lead": "Connecting stores is free. Add only the features you need, and each gets its own tab on the left.",
@@ -213,12 +195,14 @@
   },
   "notice": {
     "broken": "The connection to {name} broke. Open Seller Manager to see why.",
-    "ending": "{n, plural, =0 {The key of {name} ends today. Issue a new one.} one {The key of {name} ends in # day. Issue a new one before that.} other {The key of {name} ends in # days. Issue a new one before that.}}",
-    "ended": "The key of {name} is past its end date. Issue a new one.",
+    "ending": "{n, plural, =0 {The connection to {name} ends today. Get new values from Coupang.} one {The connection to {name} ends in # day. Get new values from Coupang before that.} other {The connection to {name} ends in # days. Get new values from Coupang before that.}}",
+    "ended": "The connection to {name} has run out. Get new values from Coupang.",
     "approved": "Coupang approved {name}",
     "returned": "Coupang sent back {name}. See what to fix.",
     "orders": "{n, plural, one {# new order} other {# new orders}}",
-    "selling": "{name} is on sale at the store, although it was set not to sell. Check it."
+    "selling": "{name} is on sale at the store, although it was set not to sell. Check it.",
+    "joined": "Coupang is ready and {name} is connected.",
+    "unjoined": "{name} could not be connected. Open Seller Manager to see why."
   },
   "error": {
     "failed": "Something went wrong. Try again.",
@@ -227,6 +211,7 @@
     "need_keys": "Fill in every key.",
     "issued": "Enter the day the key was issued: today or within the last 180 days.",
     "already": "This account is already connected.",
+    "waits": "Coupang is still getting this store ready.",
     "gone": "This store is no longer here.",
     "just_sent": "This was sent moments ago. Wait 3 minutes and check again, so it is not listed twice.",
     "shortened": "Excel shortened the tracking numbers in this file. Set that column to text, save it, and read it again.",
@@ -818,5 +803,170 @@
     "pasted": "At the addresses you entered",
     "naver_broken": "Fix the connection of your Naver store to choose this",
     "paste_more": "Addresses left out because there are no more photos: {n}"
+  },
+  "guide": {
+    "copy": "Copy",
+    "none": "Not yet",
+    "wrong": "Copy it again",
+    "again": "Redo",
+    "which": "Which one is this?",
+    "drop": "Paste what you copied here",
+    "drop_note": "In any order",
+    "masked": "You copied the hidden dots. Press “보기” (show) first, then copy again.",
+    "foreign": "This does not look like a value from the marketplace. Copy it again.",
+    "cut": "The secret was not copied to the end. Copy it again.",
+    "left": "Some values are not pasted yet",
+    "next": "Done, next",
+    "moved": "Changed it, reconnect",
+    "of": "Step {n} of {total}",
+    "resume": "Continue from step {n} of {total}",
+    "picture": "A drawing of the {market} page",
+    "follow": "Follow this picture",
+    "differs": "My screen looks different",
+    "have": "I already have the values",
+    "naver": {
+      "enter": {
+        "title": "Go to Naver",
+        "do_1": "Sign in with your Smart Store account",
+        "do_2": "Press “커머스API센터 시작하기” (start)",
+        "help": "Another page opens after signing in",
+        "help_body": "Check that the address is apicenter.commerce.naver.com. If not, press “Open Naver” again."
+      },
+      "account": {
+        "title": "Make an account",
+        "do_1": "Press “계정생성” (create account) and write a name and your email",
+        "do_2": "Enter the number sent to your email and press “가입하기” (join)",
+        "skip": "I don’t see “계정생성”",
+        "help": "It says the name is taken",
+        "help_body": "Another shop uses that name. Try adding a number to it."
+      },
+      "register": {
+        "title": "Register your store",
+        "do_1": "Press “등록하기” (register)",
+        "do_2": "Write anything for the name and description",
+        "help": "I registered one before",
+        "help_body": "Leave it and open that one. You only add an address in the next step."
+      },
+      "computer": {
+        "title": "Tell Naver about this computer",
+        "do_1": "Put this address in “API호출 IP”",
+        "do_2": "Add everything you see under “전체 API 그룹” (all API groups)",
+        "do_3": "Press “등록” (register)",
+        "help": "Another address is already there",
+        "help_body": "Do not remove it, add this one beside it. Another program may be using it."
+      },
+      "values": {
+        "title": "Bring the values here",
+        "lead": "Copy both and paste them. For the secret, press “보기” (show) first.",
+        "help": "I don’t see the values",
+        "help_body": "Open the one you just registered and both are there."
+      },
+      "moved": {
+        "title": "This computer’s address changed",
+        "lead": "It can change when your internet does. Give Naver the new one and you are connected again.",
+        "do_1": "Open the store you registered before",
+        "do_2": "Add this address to “API호출 IP”",
+        "do_3": "Save",
+        "help": "There is no room for another address",
+        "help_body": "Remove the address this computer used before and put in the new one."
+      },
+      "renew": {
+        "title": "Look up the values at Naver",
+        "do_1": "Open the store you registered before",
+        "do_2": "When you see “애플리케이션 ID” and “시크릿”, go on",
+        "help": "Nothing is registered",
+        "help_body": "Check that you signed in with the account you connected the store with."
+      }
+    },
+    "coupang": {
+      "enter": {
+        "title": "Go to Coupang WING",
+        "do_1": "Press your ID at the top right",
+        "do_2": "In “판매자정보” (seller info), go to “추가판매정보” (more info)",
+        "help": "I don’t see the menu",
+        "help_body": "It differs a little by account. Press “판매자정보” or “추가판매정보”, whichever you see."
+      },
+      "ask": {
+        "title": "Ask for the values",
+        "do_1": "Press “API Key 발급 받기” (get an API key)",
+        "do_2": "Choose “OPEN API” and press “확인” (OK)",
+        "do_3": "Press “약관 동의 및 Key 발급받기” (agree and get the key)",
+        "help": "I don’t see the button",
+        "help_body": "Coupang has to verify you as a seller first. Hand in your business registration, mail-order sales report and a bankbook copy in WING."
+      },
+      "shop": {
+        "title": "Write down your store",
+        "do_1": "Choose “자체개발(직접입력)” (enter it myself)",
+        "do_2": "Write your store’s name and web address",
+        "help": "Another company is chosen",
+        "help_body": "You may be using that company’s program. Ask them before you change it."
+      },
+      "computer": {
+        "title": "Tell Coupang about this computer",
+        "do_1": "Put this address in “IP 주소” (IP address)",
+        "do_2": "Press “확인” (OK)",
+        "help": "It asks me to check the value",
+        "help_body": "Enter one address only, without commas or spaces."
+      },
+      "values": {
+        "title": "Bring the values here",
+        "lead": "Copy all three and paste them.",
+        "help": "Can I use my sign-in ID?",
+        "help_body": "No. “업체코드” (vendor code) is another value that begins with A."
+      },
+      "moved": {
+        "title": "This computer’s address changed",
+        "lead": "It can change when your internet does. Give Coupang the new one and you are connected again.",
+        "do_1": "In “추가판매정보” (more info), press “수정” (edit)",
+        "do_2": "Add this address to “IP 주소” (IP address)",
+        "do_3": "Save",
+        "help": "There is no room for another address",
+        "help_body": "Remove the address this computer used before and put in the new one."
+      },
+      "renew": {
+        "title": "Get the values from Coupang",
+        "lead": "If they ran out, issue new ones there.",
+        "do_1": "Press your ID at the top right",
+        "do_2": "In “판매자정보” (seller info), go to “추가판매정보” (more info)",
+        "help": "I don’t see the menu",
+        "help_body": "It differs a little by account. Press “판매자정보” or “추가판매정보”, whichever you see."
+      }
+    }
+  },
+  "pic": {
+    "my_shop": "My store",
+    "my_mail": "My email",
+    "my_code": "Number from the email",
+    "my_url": "My store’s address"
+  },
+  "pick": {
+    "demo": "What {feature} shows once connected",
+    "demo_add": "What you see once connected with {feature} added",
+    "eg": "Example",
+    "new": "New orders",
+    "send": "To send today",
+    "left": "Left this month",
+    "orders": "{n, plural, one {#} other {#}}"
+  },
+  "joined": {
+    "title": "“{name}” is connected",
+    "reading": "Looking for orders",
+    "can": "You can use this store now.",
+    "found": "Found {n, plural, one {# order} other {# orders}} from the last 7 days.",
+    "none": "There were no orders in the last 7 days.",
+    "add": "Add {feature} to see orders.",
+    "add_go": "Add {feature}",
+    "orders": "See orders",
+    "more": "Connect another store",
+    "denied": "Connected, but orders cannot be read",
+    "denied_naver": "Add “주문 판매자” (orders) at Naver to read them.",
+    "denied_coupang": "Check in Coupang WING that the values came from an ID that can see orders."
+  },
+  "wait": {
+    "title": "Coupang is getting ready",
+    "body": "New values take about a day before they work. Keep the app open and you are told once it is connected.",
+    "now": "Check again now",
+    "still": "Not ready yet",
+    "retype": "Enter the values again"
   }
 }

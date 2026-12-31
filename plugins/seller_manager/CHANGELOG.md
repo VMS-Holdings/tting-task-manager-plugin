@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.7
+
+- Connecting a store is one thing to do at a time, beside a picture of the marketplace's own page with the same numbers.
+- Paste what you copied into one box, in any order. It tells which value is which, and says when the hidden dots or only a part was copied.
+- Leave in the middle and go on later from the same step, even after closing the app.
+- New Coupang values that do not work yet are kept and tried again, and you are told once the store is connected.
+- Renewing Coupang values before the old ones run out keeps the connection you have until the new values work.
+- When only this computer's address changed, you are asked for the address and nothing else.
+- After connecting, see how many orders the last 7 days had.
+- Rename a store at any time.
+- A product deleted at the store still shows as deleted when listing it again was cut off.
+
 ## 0.1.6
 
 - See what each store says of a product: on sale, stopped, sold out, waiting, or deleted. The list and the product follow changes made at the store.

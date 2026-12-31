@@ -122,8 +122,8 @@ function svg(name, size = 16) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
   return span
 }
-function copyText(text) {
-  const done = () => toast(t('common.copied'))
+function copyText(text, then) {
+  const done = () => { toast(t('common.copied')); then?.() }
   const byHand = () => {
     const box = h('textarea', { style: 'position:fixed;left:-9999px' })
     box.value = text; document.body.append(box); box.select()

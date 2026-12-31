@@ -139,6 +139,16 @@ fn coupang_args() -> Value {
     json!({ "market": "coupang", "name": "쿠팡점", "keys": { "vendor": "a00012345", "access": "ak", "secret": "sk" } })
 }
 
+fn issued(days_ago: u64) -> Value {
+    let mut args = coupang_args();
+    args["issued"] = json!((Local::now().date_naive() - Days::new(days_ago)).to_string());
+    args
+}
+
+fn unknown_key() -> (u16, Value) {
+    (401, json!({ "code": "ERROR", "message": "Specified key is not registered." }))
+}
+
 /// Expected values come from Python's bcrypt and hmac.
 #[test]
 fn signs_as_the_marketplaces_do() {
@@ -198,7 +208,7 @@ fn says_why_and_keeps_nothing() {
         (naver_args(), 429, json!({ "code": "GW.RATE_LIMIT" }), "rate"),
         (naver_args(), 0, Value::Null, "offline"),
         (naver_args(), 200, Value::Null, "market"),
-        (coupang_args(), 401, json!({ "code": "ERROR", "message": "Specified key is not registered." }), "key"),
+        (issued(3), 401, unknown_key().1, "key"),
         (coupang_args(), 401, json!({ "code": "ERROR", "message": "Invalid signature." }), "secret"),
         (coupang_args(), 403, json!({ "code": "ERROR", "message": "Your ip address 1.2.3.4 is not allowed for this request." }), "ip"),
         (coupang_args(), 200, json!({ "code": "ERROR", "message": "vendorId is not yours" }), "vendor"),
@@ -213,6 +223,130 @@ fn says_why_and_keeps_nothing() {
         assert_eq!(b.store(), Value::Null);
         assert!(lock(&b.secrets).is_empty());
     }
+}
+
+#[test]
+fn a_new_coupang_key_waits_until_coupang_turns_it_on() {
+    let b = Bench::new();
+    let told = || lock(&b.notices).drain(..).map(|n| n["key"].clone()).collect::<Vec<_>>();
+    let round = |ago: i64| {
+        b.sql(&format!("UPDATE stores SET checked_at = checked_at - {ago}"));
+        crate::stores::refresh(&b.app, true).unwrap()["checked"].clone()
+    };
+    b.call("stores.step", json!({ "market": "coupang", "step": 4 }));
+    b.answers(|_| unknown_key());
+    assert_eq!(b.call("stores.connect", issued(0)), json!({ "ok": true, "id": 1, "wait": true }));
+    assert_eq!((&b.store()["state"], lock(&b.secrets).len()), (&json!("wait"), 1));
+    assert_eq!(b.call("state", json!({}))["steps"]["coupang"], 0);
+    assert_eq!(b.call("stores.check", json!({ "id": 1 })), json!({ "ok": false, "wait": true }));
+    assert_eq!((round(0), round(15 * 60)), (json!(0), json!(1)));
+    b.answers(|_| (0, Value::Null));
+    assert_eq!((round(15 * 60), round(0), b.store()["state"].clone()), (json!(1), json!(0), json!("wait")));
+
+    b.call("features.set", json!({ "id": "sell", "on": true }));
+    b.call("sell.collect", json!({}));
+    assert_eq!(b.call("sell.orders", json!({}))["trouble"], Value::Null, "waiting is not a trouble");
+    assert!(told().is_empty());
+
+    b.answers(|_| unknown_key());
+    let again = b.call("stores.rekey", json!({ "id": 1, "name": "쿠팡점", "keys": { "vendor": "A2", "access": "ak2", "secret": "sk2" } }));
+    assert_eq!((&again["wait"], &b.store()["account"]), (&json!(true), &json!("A2")));
+    b.answers(works);
+    round(15 * 60);
+    assert_eq!((told(), &b.store()["state"]), (vec![json!("notice.joined")], &json!("ok")));
+    b.answers(|_| unknown_key());
+    b.call("stores.check", json!({ "id": 1 }));
+    assert_eq!(b.store()["state"], "key", "a key that worked is not new");
+}
+
+#[test]
+fn a_key_that_never_turns_on_is_a_wrong_one() {
+    let b = Bench::new();
+    b.answers(|_| unknown_key());
+    b.call("stores.connect", coupang_args());
+    b.sql("UPDATE stores SET checked_at = 0, waits_since = waits_since - 2 * 24 * 60 * 60");
+    crate::stores::refresh(&b.app, true).unwrap();
+    assert_eq!((&b.store()["state"], &lock(&b.notices)[0]["key"]), (&json!("key"), &json!("notice.unjoined")));
+    assert_eq!(b.call("stores.rekey", json!({ "id": 1, "keys": coupang_args()["keys"] }))["trouble"]["code"], "key");
+}
+
+#[test]
+fn new_coupang_keys_do_not_end_a_connection_that_works() {
+    let b = Bench::new();
+    b.call("stores.connect", coupang_args());
+    let of_old = |r: &Req| r.headers.iter().any(|(_, v)| v.contains("access-key=ak,"));
+    let renew = || b.call("stores.rekey", json!({ "id": 1, "name": "쿠팡점", "keys": { "vendor": "A00012345", "access": "ak2", "secret": "sk2" } }));
+    b.answers(move |r| if of_old(r) { works(r) } else { unknown_key() });
+    assert_eq!(renew()["trouble"]["code"], "new");
+    assert_eq!((&b.store()["state"], lock(&b.secrets)["store.1.keys"].contains("ak2")), (&json!("ok"), false));
+    b.answers(|_| unknown_key());
+    assert_eq!(renew(), json!({ "ok": true, "id": 1, "wait": true }));
+    assert_eq!((&b.store()["state"], lock(&b.secrets)["store.1.keys"].contains("ak2")), (&json!("wait"), true));
+}
+
+#[test]
+fn a_store_that_sold_before_says_why_no_orders_come_while_it_waits() {
+    let b = Bench::new();
+    b.call("features.set", json!({ "id": "sell", "on": true }));
+    b.call("stores.connect", coupang_args());
+    b.call("sell.collect", json!({}));
+    b.answers(|_| (403, json!({ "message": "Your ip address is not allowed" })));
+    b.call("stores.check", json!({ "id": 1 }));
+    assert_eq!(b.store()["state"], "ip");
+    b.answers(|r| if r.headers.iter().any(|(_, v)| v.contains("access-key=ak,")) { (403, json!({ "message": "Your ip address is not allowed" })) } else { unknown_key() });
+    let mut again = coupang_args();
+    again["keys"]["access"] = json!("ak2");
+    assert_eq!(b.call("stores.connect", again), json!({ "ok": true, "id": 1, "wait": true }));
+    b.call("sell.collect", json!({}));
+    assert_eq!(b.call("sell.orders", json!({}))["trouble"], json!({ "store": 1, "trouble": { "code": "wait", "words": "" } }));
+}
+
+#[test]
+fn connecting_a_waiting_store_again_goes_on_with_it() {
+    let b = Bench::new();
+    b.answers(|_| unknown_key());
+    b.call("stores.connect", coupang_args());
+    b.call("stores.rename", json!({ "id": 1, "name": "본점" }));
+    b.call("stores.step", json!({ "market": "coupang", "step": 4 }));
+    b.answers(works);
+    assert_eq!(b.call("stores.connect", coupang_args()), json!({ "ok": true, "id": 1, "wait": false }));
+    let state = b.call("state", json!({}));
+    assert_eq!((state["stores"].as_array().unwrap().len(), &state["stores"][0]["name"], &state["steps"]["coupang"]), (1, &json!("본점"), &json!(0)));
+}
+
+#[test]
+fn a_store_takes_another_name() {
+    let b = Bench::new();
+    b.call("stores.connect", coupang_args());
+    let mut other = coupang_args();
+    other["keys"]["vendor"] = json!("A2");
+    b.call("stores.connect", other);
+    let name = |to: &str| b.call("stores.rename", json!({ "id": 2, "name": to }))["name"].clone();
+    assert_eq!([name("둘째"), name(" "), name("쿠팡점")], ["둘째", "둘째", "쿠팡점 2"]);
+}
+
+#[test]
+fn counts_the_orders_of_the_last_days_and_keeps_none() {
+    let b = Bench::new();
+    b.call("stores.connect", naver_args());
+    b.call("stores.connect", coupang_args());
+    let day = |ago| (chrono::Utc::now() - chrono::Duration::days(ago)).to_rfc3339();
+    let line = move |id: &str, order: &str, ago, status: &str| json!({ "order": { "orderId": order, "paymentDate": day(ago) }, "productOrder": { "productOrderId": id, "productOrderStatus": status } });
+    b.answers(move |r| {
+        if r.url.contains("last-changed-statuses") {
+            (200, json!({ "data": { "lastChangeStatuses": [{ "productOrderId": "a" }] } }))
+        } else if r.url.ends_with("product-orders/query") {
+            (200, json!({ "data": [line("a", "1", 1, "PAYED"), line("b", "1", 1, "PAYED"), line("c", "2", 2, "DELIVERING"), line("d", "3", 2, "CANCELED"), line("e", "4", 30, "DELIVERED")] }))
+        } else if r.url.contains("/ordersheets") {
+            (403, json!({ "code": "ERROR", "message": "Access denied" }))
+        } else {
+            works(r)
+        }
+    });
+    let recent = |id| b.call("stores.recent", json!({ "id": id }));
+    assert_eq!((&recent(1)["orders"], &recent(2)["trouble"]["code"]), (&json!(2), &json!("denied")));
+    let kept: i64 = b.app.db().unwrap().query_row("SELECT count(*) FROM orders", [], |r| r.get(0)).unwrap();
+    assert_eq!(kept, 0);
 }
 
 #[test]
@@ -871,6 +1005,36 @@ mod work {
         b.call("reg.send", json!({ "id": id, "store": 1 }));
         let o = lock(&m).naver_product.clone().unwrap()["originProduct"].clone();
         assert_eq!((&o["detailAttribute"]["optionInfo"]["optionCombinations"][0]["stockQuantity"], &o["salePrice"]), (&json!(1), &json!(17000)));
+    }
+
+    #[test]
+    fn a_deleted_product_stays_deleted_when_making_it_again_was_cut_off() {
+        let (b, m) = bench();
+        let id = product(&b);
+        b.call("reg.send", json!({ "id": id, "store": 1 }));
+        b.call("reg.send", json!({ "id": id, "store": 2 }));
+        lock(&m).status = "상품삭제";
+        b.call("reg.look", json!({ "id": id }));
+        assert_eq!(state(&b, id, 2)["there"], "gone");
+        let (app, market) = (b.app.clone(), m.clone());
+        b.answers(move |r| {
+            if r.url.contains("external-vendor-sku-codes") {
+                app.db().unwrap().execute("UPDATE listings SET state = 'unsure' WHERE state = 'sending'", []).unwrap();
+            }
+            lock(&market).answer(r)
+        });
+        assert_eq!(b.app.call("reg.send", &json!({ "id": id, "store": 2 })).unwrap_err(), user("error.sending"));
+        assert_eq!((&state(&b, id, 2)["there"], &state(&b, id, 2)["state"]), (&json!("gone"), &json!("ok")));
+    }
+
+    #[test]
+    fn a_store_that_waits_is_not_asked_for_its_products() {
+        let (b, _m) = bench();
+        let whole = || b.call("reg.naver_products", json!({ "store": 1 }))["whole"].clone();
+        let before = whole();
+        b.sql("INSERT INTO stores (id, market, account, name, state, checked_at) VALUES (9, 'coupang', 'A9', '기다리는 점', 'wait', 0)");
+        assert_eq!((before, whole()), (json!(true), json!(false)), "what it already has is not known");
+        assert_eq!(b.app.call("stores.recent", &json!({ "id": 9 })).unwrap_err(), user("error.waits"));
     }
 
     #[test]

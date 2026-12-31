@@ -76,7 +76,7 @@ pub fn begin(app: &App, product: i64, store: i64) -> Out<(Option<Listing>, i64)>
 pub fn end(app: &App, l: &Listing, began: i64, arrived: bool) -> Out<()> {
     app.db()?.execute(
         "UPDATE listings SET state = ?3, market_no = ?4, shop_no = ?5, words = ?6, checked_at = ?7, sent_at = ?8, sent = ?9, there = ?10, stopped = ?11, wish = ?12, stopped_before = ?14
-         WHERE product_id = ?1 AND store_id = ?2 AND ((state = 'sending' AND sent_at = ?13) OR (?15 AND market_no = '' AND ?4 <> ''))",
+         WHERE product_id = ?1 AND store_id = ?2 AND ((state = 'sending' AND sent_at = ?13) OR (?15 AND market_no = '' AND ?4 <> '') OR (state = 'unsure' AND sent_at = ?13 AND ?10 = 'gone'))",
         params![l.product, l.store, l.state, l.market_no, l.shop_no, l.words, Utc::now().timestamp(), l.sent_at, json!(l.sent).to_string(), l.there, json!(l.stopped).to_string(), l.wish, began, json!(l.stopped_before).to_string(), arrived],
     )?;
     Ok(())

@@ -154,6 +154,7 @@ pub fn width(lang: &str, weight: u16, size: f32, text: &str) -> f32 {
     size * text.chars().filter(|c| !unseen(*c)).map(|c| letter(lang, weight, c).map_or_else(|| guess(c), |l| l.2)).sum::<f32>()
 }
 
-pub fn any() -> bool {
-    !INDEX.is_empty()
+/// Whether every letter can be drawn. Signs and pictures may be left out, words may not.
+pub fn draws(lang: &str, weight: u16, text: &str) -> bool {
+    !INDEX.is_empty() && text.chars().filter(|c| c.is_alphabetic()).all(|c| letter(lang, weight, c).is_some())
 }

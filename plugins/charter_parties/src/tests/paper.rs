@@ -66,15 +66,36 @@ fn a_report_is_drawn_and_saved() {
     for part in ["-I0001", "하루 브리즈", "북로 해운", "12,500", "592,375.00", "NYPE 93"] {
         assert!(all.contains(part), "{part}");
     }
-    if !crate::fonts::any() {
+    let args = json!({ "id": id, "lang": "ko", "turns": true });
+    if !crate::fonts::draws("ko", 400, "하루 브리즈") {
+        assert_eq!(refused(&app, "paper.save", args), "error.fonts");
         return;
     }
-    let out = call(&app, "paper.save", json!({ "id": id, "lang": "ko", "turns": true }));
+    let words = saved(&app, args);
+    assert!(words.contains("592,375.00") && words.contains("하루 브리즈"), "{words}");
+}
+
+/// The words of a saved report.
+fn saved(app: &App, args: Value) -> String {
+    let out = call(app, "paper.save", args);
     let file = out["file"].as_str().unwrap();
     assert!(file.starts_with("tmp/export/") && file.ends_with(".pdf"));
     let bytes = std::fs::read(app.env().data.join(file)).unwrap();
     let Got::Text(words, false) = read("a.pdf", &bytes).unwrap() else { panic!("no words in it") };
-    assert!(words.contains("592,375.00") && words.contains("하루 브리즈"), "{words}");
+    words
+}
+
+#[test]
+fn a_report_in_latin_letters_needs_no_other_font() {
+    let app = app();
+    let id = chartered(&app)["id"].clone();
+    let args = json!({ "id": id, "lang": "en", "turns": false });
+    if !crate::fonts::draws("en", 400, "a") {
+        assert_eq!(refused(&app, "paper.save", args), "error.fonts");
+        return;
+    }
+    let words = saved(&app, args);
+    assert!(["Narae Maritime", "Gunsan", "NO SCRAP CARGO"].iter().all(|w| words.contains(w)), "{words}");
 }
 
 #[test]

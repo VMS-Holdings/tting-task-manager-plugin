@@ -291,7 +291,8 @@ fn draw(on: &mut Surface, lang: &str, op: &Op) -> Option<()> {
 }
 
 fn pdf(pages: &[Vec<Op>], lang: &str, title: &str) -> Out<Vec<u8>> {
-    if !fonts::any() {
+    // A computer without fonts for a language would leave its letters out and say nothing.
+    if pages.iter().flatten().any(|op| matches!(op, Op::Text { bold, s, .. } if !fonts::draws(lang, weight(*bold), s))) {
         return Err(user("error.fonts"));
     }
     let failed = || user("error.failed");

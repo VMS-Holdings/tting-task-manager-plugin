@@ -248,7 +248,8 @@ fn the_tools_without_a_kind() {
     let text = ask(&app, "charter_parties_write_text", json!({ "id": 1, "what": "notice", "notice": "n1", "lang": "en" }));
     assert!(text["text"].as_str().unwrap().contains("30 DAYS REDELIVERY NOTICE"));
     for args in [json!({ "what": "list" }), json!({ "what": "report", "id": 1, "lang": "ko" })] {
-        if args["what"] == "report" && !crate::fonts::any() {
+        if args["what"] == "report" && !crate::fonts::draws("ko", 400, "가") {
+            assert!(app.tool("charter_parties_export", &args, None, false).is_err());
             continue;
         }
         let v = app.tool("charter_parties_export", &args, None, false).unwrap();

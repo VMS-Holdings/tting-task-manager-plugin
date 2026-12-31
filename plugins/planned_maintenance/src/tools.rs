@@ -1,6 +1,7 @@
 //! What an assistant can do here: the same data and actions as the screen, through the same methods. What cannot be taken back
 //! shows a card first. The card is made again when the work runs: when it would say something else, nothing happens.
 mod cards;
+mod contract;
 mod errors;
 mod schema;
 
@@ -10,7 +11,9 @@ use crate::reader::all;
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use cards::Card;
 use errors::{explain, refused};
-use schema::{Ask, PAGE, TABLES, Tool, WITH_CARD, check, tools};
+use contract::{Act, EDITS, Edit, NOT_SHARED, READS, Read, WITH_CARD, meant, used};
+use schema::{PAGE, TABLES, check, object};
+pub use contract::{all as told_to_app, list};
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -21,21 +24,29 @@ fn tell(text: impl Into<String>) -> Fault {
     Fault(USER_ERROR, text.into())
 }
 
-/// `outside`: for assistants outside the app, where no card can be shown.
-pub fn list(outside: bool) -> Vec<Value> {
-    tools().into_iter().filter_map(|t| if outside { t.outside() } else { Some(t) }).map(|t| t.json()).collect()
+/// What a call asks for, once it fits.
+enum Call {
+    Read(&'static Read),
+    Edit(&'static Edit, &'static Act),
 }
 
-/// The tool, once the call fits it.
-fn find(name: &str, args: &Value, outside: bool) -> Out<(Tool, Value)> {
-    let tool = tools().into_iter().find(|t| name.strip_prefix(PREFIX) == Some(t.name)).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
-    let always = matches!(tool.ask, Ask::Always) || matches!(tool.ask, Ask::When(a) if a != WITH_CARD && args["action"] == a);
-    if outside && always {
+fn find(name: &str, args: &Value, outside: bool) -> Out<Call> {
+    let name = name.strip_prefix(PREFIX).unwrap_or_default();
+    if let Some(tool) = READS.iter().find(|t| t.name == name) {
+        check(args, &object((tool.props)(), tool.need), "input")?;
+        used(tool.name, args)?;
+        return Ok(Call::Read(tool));
+    }
+    let tool = EDITS.iter().find(|t| t.name == name).ok_or_else(|| tell(format!("unknown tool: {PREFIX}{name}")))?;
+    if outside && tool.acts.iter().any(|a| a.asks && args["action"] == a.name) {
         return Err(only_inside());
     }
-    let args = if args.is_null() { json!({}) } else { args.clone() };
-    check(&args, &tool.input, "input")?;
-    Ok((tool, args))
+    Ok(Call::Edit(tool, tool.act(args)?))
+}
+
+/// The action without the ending that asks for a card.
+fn plain(act: &Act) -> &'static str {
+    act.name.strip_suffix(WITH_CARD).unwrap_or(act.name)
 }
 
 fn only_inside() -> Fault {
@@ -53,138 +64,138 @@ fn work(method: &'static str, args: Value, said: fn(&Value) -> String) -> Work {
     Work { method, args, said }
 }
 
-/// The one thing a call of `save` or `apply` is about.
-fn only<'a>(args: &'a Value, keys: &[&'static str]) -> Out<(&'static str, &'a Value)> {
-    let mut given = keys.iter().filter(|k| !args[**k].is_null());
-    match (given.next(), given.next()) {
-        (Some(key), None) => Ok((key, &args[*key])),
-        _ => Err(tell(format!("Give exactly one of: {}", keys.join(", ")))),
-    }
-}
-
-/// `{ id, rev, set }`. Without a `rev`, only the fields given are laid over what is there now.
-fn edit(given: &Value) -> Value {
-    let mut set = given.as_object().cloned().unwrap_or_default();
-    let (id, rev) = (set.remove("id"), set.remove("rev"));
-    let mut args = json!({ "set": set });
-    if let Some(id) = id {
-        args["id"] = id;
-        match rev {
-            Some(rev) => args["rev"] = rev,
-            None => args["force"] = json!(true),
-        }
-    }
-    args
-}
-
 fn n(v: &Value) -> i64 {
     v.as_i64().unwrap_or(0)
 }
 
-const SAVES: [&str; 9] = ["vessel", "part", "definition", "shared_part", "stay", "job", "comment", "settings", "sheet"];
-const APPLIES: [&str; 3] = ["definition", "copy", "flags"];
+/// The fields a call gives, without what says which record and what to do with it.
+fn fields(args: &Value) -> Value {
+    without(args.clone(), &["action", "id", "rev"])
+}
 
-fn plan(app: &App, tool: &str, args: &Value) -> Out<Work> {
+/// `{ id, rev, set }`. Without a `rev`, only the fields given are laid over what is there now.
+fn edit(args: &Value) -> Value {
+    let mut out = json!({ "set": fields(args) });
+    if !args["id"].is_null() {
+        out["id"] = args["id"].clone();
+        if args["rev"].is_null() { out["force"] = json!(true) } else { out["rev"] = args["rev"].clone() }
+    }
+    out
+}
+
+/// The whole list of ranks or departments with one of them added, changed or gone: the screen saves them together.
+fn listed(app: &App, key: &str, act: &str, args: &Value) -> Rpc {
+    let mut rows = app.call("state", &json!({}))?[key].as_array().cloned().unwrap_or_default();
+    let has_dept = |v: &Value| app.call("state", &json!({})).map(|s| s["depts"].as_array().into_iter().flatten().any(|d| d["id"] == *v));
+    if !args["dept"].is_null() && !has_dept(&args["dept"])? {
+        return Err(tell("There is no department with this `dept`. Read the settings again."));
+    }
+    if act == "add" {
+        if let Some(id) = crate::store::usual(&app.db()?, &app.env(), key, &s(args, "name"))? {
+            let name = rows.iter().find(|r| r["id"] == id).map(|r| s(r, "name")).unwrap_or_default();
+            return Err(tell(format!("It is there already: id {id}, `{name}` in the language of the app. Nothing was done.")));
+        }
+        rows.push(fields(args));
+    } else {
+        let at = rows.iter().position(|r| r["id"] == args["id"]).ok_or_else(|| crate::rpc::user("error.gone"))?;
+        if act == "delete" {
+            rows.remove(at);
+        } else if let Some((row, set)) = rows[at].as_object_mut().zip(fields(args).as_object()) {
+            row.extend(set.clone());
+        }
+    }
+    Ok(json!({ "rows": rows }))
+}
+
+fn plan(app: &App, tool: &str, act: &str, args: &Value) -> Out<Work> {
     let saved = |v: &Value| format!("Saved, id {}.", v["id"]);
-    Ok(match tool {
-        "complete" => work("complete", args.clone(), |v| {
+    let id = || json!({ "id": args["id"] });
+    let rest = || without(args.clone(), &["action"]);
+    let gone = |method| Ok(work(method, json!({ "id": args["id"] }), |_| "Deleted.".into()));
+    Ok(match (tool, act) {
+        ("edit_vessel", "delete") => return gone("vessel.delete"),
+        ("edit_vessel", _) => work("vessel.save", edit(args), saved),
+        ("edit_part", "delete") => return gone("part.delete"),
+        ("edit_part", "spread_marks") => work("part.flags", id(), |v| format!("{} parts changed.", v["n"])),
+        ("edit_part", "copy") => work("copy.parts", rest(), |v| format!("{} parts and {} jobs added.", v["parts"], v["jobs"])),
+        ("edit_part", "move") => {
+            let mut to = rest();
+            if args.get("parent").is_none() {
+                to["parent"] = app.call("part.get", &id())?["parent"].take();
+            }
+            work("part.move", to, saved)
+        }
+        ("edit_part", act) => {
+            let mut set = edit(args);
+            if act == "add_shared" {
+                set["set"]["vessel"] = Value::Null;
+            }
+            if act == "update" && app.call("part.get", &id())?["vessel"].is_null()
+                && let Some(key) = NOT_SHARED.iter().find(|k| !args[**k].is_null())
+            {
+                return Err(tell(format!("`{key}` is not for a shared part. Give it to the part of a vessel.")));
+            }
+            work("part.save", set, saved)
+        }
+        ("edit_definition", "delete") => return gone("def.delete"),
+        ("edit_definition", "add_sheet") => work("sheet.save", rest(), |v| format!("{} jobs and {} new parts added.", v["jobs"], v["parts"])),
+        ("edit_definition", "apply") => {
+            let def = app.call("def.get", &id())?;
+            let on = def["apply"].as_array().ok_or_else(|| tell("This definition belongs to a part of one vessel. Only a shared one can be applied."))?;
+            // The method takes every vessel the definition is to be on and removes it from the rest.
+            let mut vessels = args["vessels"].as_array().cloned().unwrap_or_default();
+            let named: Vec<Value> = vessels.iter().map(|v| v["vessel"].clone()).collect();
+            vessels.extend(on.iter().filter(|v| v["applied"] == true && !named.contains(&v["vessel"])).map(|v| json!({ "vessel": v["vessel"] })));
+            work("def.apply", json!({ "id": args["id"], "vessels": vessels }), |v| format!("{} jobs added, {} skipped for want of a running hours counter.", v["added"], v["skipped"]))
+        }
+        ("edit_definition", _) => work("def.save", edit(args), saved),
+        ("edit_job", "delete") => return gone("job.delete"),
+        ("edit_job", _) => work("job.save", edit(args), saved),
+        ("edit_completion", "add") => work("complete", rest(), |v| {
             let rows = v["saved"].as_array().map_or(0, Vec::len);
             let waiting = v["saved"].as_array().into_iter().flatten().filter(|r| r["approval"] == "wait").count();
             format!("{rows} jobs recorded as done{}.", if waiting > 0 { format!(", {waiting} of them wait for approval") } else { String::new() })
         }),
-        "reschedule" => work("move.ask", args.clone(), |v| {
+        ("edit_completion", "approve") => work("completion.approve", rest(), |v| format!("{} finished jobs approved.", v["n"])),
+        ("edit_completion", "send_back") => work("completion.back", rest(), |_| "The finished job was sent back and is due again.".into()),
+        ("edit_completion", "undo") => work("completion.undo", id(), |v| format!("The record was taken back. Job {} is due as before.", v["job"])),
+        ("edit_completion", _) => work("completion.edit", edit(args), saved),
+        ("edit_move", "request") => work("move.ask", rest(), |v| {
             let rows = v["moved"].as_array().map_or(0, Vec::len);
             let waiting = v["moved"].as_array().into_iter().flatten().filter(|r| r["state"] == "wait").count();
             if waiting > 0 { format!("{waiting} new dates wait for approval.") } else { format!("{rows} jobs moved.") }
         }),
-        "log_hours" => work("hours.save", args.clone(), |v| {
+        ("edit_move", "set_other") if args["on"].is_null() == args["hours"].is_null() => return Err(tell("Give either `on` or `hours`")),
+        ("edit_move", act) => {
+            let mut to = rest();
+            to["how"] = json!(match act {
+                "approve" => "ok",
+                "refuse" => "no",
+                _ => "other",
+            });
+            work("move.decide", to, |v| if v["state"] == "no" { "The old date stays.".into() } else { "The new date counts.".into() })
+        }
+        ("edit_hours", "delete") => return gone("hours.delete"),
+        ("edit_hours", _) => work("hours.save", rest(), |v| {
             let fast = v["fast"].as_array().filter(|f| !f.is_empty()).map(|f| format!(" More than 24 hours a day on parts {}; check them with the user.", json!(f))).unwrap_or_default();
             format!("{} readings saved.{fast}", v["saved"])
         }),
-        "save" => {
-            let (what, given) = only(args, &SAVES)?;
-            match what {
-                "comment" => work("comment.add", given.clone(), saved),
-                "settings" => work("settings.save", json!({ "set": given }), |_| "Settings saved.".into()),
-                "sheet" => work("sheet.save", given.clone(), |v| format!("{} jobs and {} new parts added.", v["jobs"], v["parts"])),
-                _ => {
-                    let mut args = edit(given);
-                    let need: &[&str] = match what {
-                        "vessel" => &["name"],
-                        "part" => &["vessel", "name"],
-                        "definition" => &["component", "name"],
-                        "stay" => &["vessel", "kind", "start_on", "end_on"],
-                        _ => &["name"],
-                    };
-                    if let Some(key) = need.iter().find(|k| args["id"].is_null() && given[**k].is_null()) {
-                        return Err(tell(format!("`{what}.{key}` is missing. To change one that is there, give its `{what}.id`")));
-                    }
-                    if what == "shared_part" && args["id"].is_null() {
-                        args["set"]["vessel"] = Value::Null;
-                    }
-                    let method = match what {
-                        "vessel" => "vessel.save",
-                        "definition" => "def.save",
-                        "stay" => "stay.save",
-                        "job" => "job.save",
-                        _ => "part.save",
-                    };
-                    work(method, args, saved)
-                }
+        ("edit_stay", "delete") => return gone("stay.delete"),
+        ("edit_stay", _) => work("stay.save", edit(args), saved),
+        ("edit_comment", "delete") => return gone("comment.delete"),
+        ("edit_comment", _) => work("comment.add", rest(), saved),
+        ("edit_file", _) => return gone("file.delete"),
+        ("edit_rank", act) => work("ranks.save", listed(app, "ranks", act, args)?, |_| "The ranks were saved.".into()),
+        ("edit_department", act) => work("depts.save", listed(app, "depts", act, args)?, |_| "The departments were saved.".into()),
+        ("edit_settings", _) => {
+            let set = fields(args);
+            if set.as_object().is_none_or(Map::is_empty) {
+                return Err(crate::rpc::user("error.nothing"));
             }
+            work("settings.save", json!({ "set": set }), |_| "Settings saved.".into())
         }
-        "apply" => match only(args, &APPLIES)? {
-            ("definition", given) => {
-                let def = app.call("def.get", &json!({ "id": given["id"] }))?;
-                let on = def["apply"].as_array().ok_or_else(|| tell("This definition belongs to a part of one vessel. Only a shared one can be applied."))?;
-                // The method takes every vessel the definition is to be on and removes it from the rest.
-                let mut vessels = given["vessels"].as_array().cloned().unwrap_or_default();
-                let named: Vec<Value> = vessels.iter().map(|v| v["vessel"].clone()).collect();
-                vessels.extend(on.iter().filter(|v| v["applied"] == true && !named.contains(&v["vessel"])).map(|v| json!({ "vessel": v["vessel"] })));
-                work("def.apply", json!({ "id": given["id"], "vessels": vessels }), |v| format!("{} jobs added, {} skipped for want of a running hours counter.", v["added"], v["skipped"]))
-            }
-            ("copy", given) => work("copy.parts", given.clone(), |v| format!("{} parts and {} jobs added.", v["parts"], v["jobs"])),
-            (_, given) => work("part.flags", json!({ "id": given["part"] }), |v| format!("{} parts changed.", v["n"])),
-        },
-        "decide" => {
-            let (ids, how) = (args["ids"].as_array().cloned().unwrap_or_default(), s(args, "how"));
-            match (s(args, "what").as_str(), how.as_str()) {
-                ("completion", "approve") => work("completion.approve", json!({ "ids": ids }), |v| format!("{} finished jobs approved.", v["n"])),
-                _ if ids.len() > 1 => return Err(tell("`ids` can hold only one id here")),
-                ("completion", "refuse") if s(args, "reason").is_empty() => return Err(tell("`reason` is missing: say why the job is sent back")),
-                ("completion", "refuse") => work("completion.back", json!({ "id": ids[0], "reason": args["reason"] }), |_| "The finished job was sent back and is due again.".into()),
-                ("completion", _) => return Err(tell("`how` must be approve or refuse for a finished job")),
-                (_, "other") if args["on"].is_null() == args["hours"].is_null() => return Err(tell("For `other`, give either `on` or `hours`")),
-                (_, how) => {
-                    let how = match how {
-                        "approve" => "ok",
-                        "refuse" => "no",
-                        _ => "other",
-                    };
-                    let mut asked = json!({ "id": ids[0], "how": how });
-                    for key in ["on", "hours"].iter().filter(|k| how == "other" && !args[**k].is_null()) {
-                        asked[*key] = args[*key].clone();
-                    }
-                    work("move.decide", asked, |v| if v["state"] == "no" { "The old date stays.".into() } else { "The new date counts.".into() })
-                }
-            }
-        }
-        "undo_completion" => work("completion.undo", args.clone(), |v| format!("The record was taken back. Job {} is due as before.", v["job"])),
-        "delete" => {
-            let method = match s(args, "what").as_str() {
-                "vessel" => "vessel.delete",
-                "part" => "part.delete",
-                "definition" => "def.delete",
-                "job" => "job.delete",
-                "hours" => "hours.delete",
-                "stay" => "stay.delete",
-                "comment" => "comment.delete",
-                _ => "file.delete",
-            };
-            work(method, json!({ "id": args["id"] }), |_| "Deleted.".into())
-        }
-        "sample" if args["action"] == "clear" => work("sample.clear", json!({}), |_| "The sample is gone.".into()),
-        "sample" => work("sample.load", json!({}), |v| if v["added"] == true || n(&v["added"]) > 0 { "Made-up vessels and jobs added.".into() } else { "The sample is there already.".into() }),
+        ("sample", "clear") => work("sample.clear", json!({}), |_| "The sample is gone.".into()),
+        ("sample", _) => work("sample.load", json!({}), |v| if v["added"] == true || n(&v["added"]) > 0 { "Made-up vessels and jobs added.".into() } else { "The sample is there already.".into() }),
         _ => return Err(tell("unknown tool")),
     })
 }
@@ -197,49 +208,60 @@ fn stamp(lang: &str, card: &Card) -> Value {
 }
 
 fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
-    let (tool, args) = find(name, args, outside)?;
-    if tool.reads {
-        return read(app, tool.name, &args);
-    }
-    let mut todo = plan(app, tool.name, &args)?;
-    todo.args["_ai"] = json!(true);
-    if !matches!(tool.ask, Ask::Never) {
-        // Read before the card is made again, so nothing can be saved between the two.
-        let rev = app.call("rev", &json!({}))?["rev"].clone();
-        let given = given.filter(|g| !g.is_null());
-        let lang = given.and_then(Value::as_str).and_then(|g| g.split_once(':')).map_or("en", |g| g.0);
-        match (cards::card(app, tool.name, &args, &todo, &Words::load(app, lang)?)?, given) {
-            (Some(_), None) if outside => return Err(only_inside()),
-            (Some(_), None) if matches!(tool.ask, Ask::When(WITH_CARD)) => {
-                return Err(tell(format!("The user has to approve this. Nothing was done. Call it again with the same input and `action`: `{WITH_CARD}` to show the card.")));
-            }
-            (Some(_), None) => return Err(tell("The user has to approve this on a card in the app. Nothing was done.")),
-            (card, Some(given)) => {
+    let none = json!({});
+    let args = if args.is_null() { &none } else { args };
+    let (tool, act) = match find(name, args, outside)? {
+        Call::Read(tool) => return read(app, tool.name, args),
+        Call::Edit(tool, act) => (tool, act),
+    };
+    // Read before the lists of ranks and departments are, which are saved whole.
+    let rev = app.call("rev", &json!({}))?["rev"].take();
+    let mut todo = plan(app, tool.name, plain(act), args)?;
+    let given = given.filter(|g| !g.is_null());
+    let lang = given.and_then(Value::as_str).and_then(|g| g.split_once(':')).map_or("en", |g| g.0);
+    let with_card = tool.acts.iter().find(|a| a.name.strip_suffix(WITH_CARD) == Some(act.name));
+    if act.asks || with_card.is_some() {
+        let card = cards::card(app, tool.name, plain(act), args, &todo, &Words::load(app, lang)?)?;
+        match (act.asks, given) {
+            (true, None) => return Err(tell("The user has to approve this on a card in the app. Nothing was done.")),
+            (true, Some(given)) => {
                 if card.is_none_or(|c| stamp(lang, &c) != *given) {
                     return Err(tell("What this is about changed after the user approved it, so nothing was done. Read it again, then call it again to show a new card."));
                 }
-                todo.args["_rev"] = rev;
             }
-            (None, None) => {}
+            (false, _) if card.is_none() => {}
+            (false, _) if outside => return Err(only_inside()),
+            (false, _) => {
+                let asks = with_card.map_or(act.name, |a| a.name);
+                return Err(tell(format!("The user has to approve this. Nothing was done. Call it again with the same input and `action`: `{asks}` to show the card.")));
+            }
         }
+    }
+    // Only once the card is made again: it rests on the arguments.
+    todo.args["_ai"] = json!(true);
+    if act.asks || ["ranks.save", "depts.save"].contains(&todo.method) {
+        todo.args["_rev"] = rev;
     }
     let out = refused(app.call(todo.method, &todo.args)?)?;
     Ok(json!({ "summary": (todo.said)(&out), "result": out }))
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    run(app, name, args, stamp, outside).map_err(|e| explain(app, e))
+    let args = meant(name.strip_prefix(PREFIX).unwrap_or_default(), args);
+    run(app, name, &args, stamp, outside).map_err(|e| explain(app, e))
 }
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
+    let args = &meant(name.strip_prefix(PREFIX).unwrap_or_default(), args);
     let make = || {
-        let (tool, args) = find(name, args, false)?;
-        if tool.reads {
-            return Err(tell("This tool needs no approval."));
+        let Call::Edit(tool, act) = find(name, args, false)? else { return Err(tell("This tool needs no approval.")) };
+        if !act.asks {
+            return Err(tell("This action needs no approval."));
         }
-        let todo = plan(app, tool.name, &args)?;
-        let card = cards::card(app, tool.name, &args, &todo, &Words::load(app, lang)?)?.ok_or_else(|| tell("This needs no approval. Call it again without `action`."))?;
+        let todo = plan(app, tool.name, plain(act), args)?;
+        let card = cards::card(app, tool.name, plain(act), args, &todo, &Words::load(app, lang)?)?;
+        let card = card.ok_or_else(|| tell(format!("This needs no approval. Call it again with `action`: `{}`.", plain(act))))?;
         let rows: Vec<Value> = card.rows.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect();
         Ok(json!({ "title": card.title, "rows": rows, "stamp": stamp(lang, &card) }))
     };
@@ -288,7 +310,7 @@ fn read(app: &App, tool: &str, args: &Value) -> Rpc {
     let has = |key: &str| !args[key].is_null();
     match tool {
         "overview" => {
-            let (state, mut now) = (app.call("state", &json!({}))?, without(app.call("overview", &json!({}))?, &["trend"]));
+            let (state, mut now) = (app.call("state", &json!({}))?, app.call("overview", &json!({}))?);
             // A photo is of no use here and longer than all the rest.
             let vessels: Vec<Value> = state["vessels"].as_array().into_iter().flatten().map(|v| without(v.clone(), &["photo", "trend"])).collect();
             let late: i64 = vessels.iter().map(|v| n(&v["overdue"]) + n(&v["critical"])).sum();
@@ -299,6 +321,35 @@ fn read(app: &App, tool: &str, args: &Value) -> Rpc {
                 now[key] = state[key].clone();
             }
             told(said, now)
+        }
+        "vessels" if has("id") => {
+            let mut row = without(app.call("vessel.get", args)?, &["trend"]);
+            row["photo"] = json!(!s(&row, "photo").is_empty());
+            told(format!("Vessel {}: {}", row["id"], s(&row, "name")), row)
+        }
+        "vessels" => {
+            let state = app.call("state", &json!({}))?;
+            let rows: Vec<Value> = state["vessels"].as_array().into_iter().flatten().map(|v| without(v.clone(), &["photo", "trend"])).collect();
+            told(format!("{} vessels.", rows.len()), json!({ "total": rows.len(), "rows": rows }))
+        }
+        "stays" => cut(all(app, "stay.list", &without(args.clone(), &["limit", "offset"]))?, args, "dockings and port calls"),
+        "comments" => cut(all(app, "comments.list", &without(args.clone(), &["limit", "offset"]))?, args, "comments"),
+        "reports" => {
+            let what = s(args, "what");
+            let method = match what.as_str() {
+                "overdue" => "report.overdue",
+                "critical" => "report.critical",
+                _ => "report.conditions",
+            };
+            let mut out = app.call(method, args)?;
+            let rows = out["rows"].as_array_mut().map(std::mem::take).unwrap_or_default();
+            let mut page = cut(rows, args, if what == "overdue" { "jobs" } else { "parts" })?;
+            page["result"]["totals"] = out["totals"].take();
+            Ok(page)
+        }
+        "settings" => {
+            let state = app.call("state", &json!({}))?;
+            told("The settings, ranks and departments.", json!({ "settings": state["settings"], "ranks": state["ranks"], "depts": state["depts"] }))
         }
         "jobs" => page(app, "jobs.list", args, "jobs"),
         "job" => {
@@ -359,7 +410,7 @@ fn export(app: &App, args: &Value) -> Rpc {
     let what = s(args, "what");
     let (file, said) = if what == "job" {
         if args["id"].is_null() {
-            return Err(tell("`id` is missing: the job to print"));
+            return Err(tell("`id` is missing: the job to save"));
         }
         (app.call("print", &json!({ "id": args["id"] }))?, "A page to print".to_string())
     } else {

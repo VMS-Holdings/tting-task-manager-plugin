@@ -118,9 +118,10 @@ function showBad(wrong, nameOf = (w) => w.field) {
 const keepBtn = () => h('button', { class: 'btn accent', type: 'submit', id: 'keep' }, t('edit.save'))
 const gap = () => h('span', { class: 'gap' })
 /** Saves, closes and reads the screen again. */
-const saving = (method, args) => () => doing(async () => {
+const saving = (method, args, saved = () => {}) => () => doing(async () => {
   const mine = P, r = await sendPanel(method, args)
   if (!r) return
+  if (!r.wrong) saved()
   if (P !== mine) return load()
   if (r.wrong) return showBad(r.wrong)
   shutPanel()

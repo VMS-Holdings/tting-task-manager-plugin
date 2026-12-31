@@ -778,6 +778,9 @@ fn never_saves_over_what_changed_meanwhile() {
     let typed = |was: &str| call(&app, "item.set", json!({ "name": "의자", "safety_text": "30", "was_safety": was }));
     assert_eq!((typed("20"), &stock(&app)["safety_text"]), (json!({ "stale": true }), &json!("21")));
     assert_eq!((typed("21"), &stock(&app)["safety_text"]), (json!({}), &json!("30")));
+    call(&app, "item.set", json!({ "name": "의자", "safety_text": "3000" }));
+    assert_eq!((typed("3000"), &stock(&app)["safety_text"]), (json!({}), &json!("30")), "what was typed before is not written as the box shows it");
+    assert_eq!((typed(""), typed("x")), (json!({ "stale": true }), json!({ "stale": true })));
 
     let row = state(&app, NOV)["receivables"]["rows"][0].clone();
     let was = boxes(&row, &["name", "balance_text", "oldest"]);

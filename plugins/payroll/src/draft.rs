@@ -490,7 +490,8 @@ pub fn row(c: &Connection, v: &Value) -> Rpc {
     Ok(json!({ "ok": true }))
 }
 
-/// Reads the table again with other columns. What was corrected in the rows until now goes.
+/// Reads the table again with other columns. What was corrected in the rows until now goes, and the same ids are other rows, so it
+/// gets a key of its own.
 pub fn columns(c: &Connection, v: &Value, say: &Say) -> Rpc {
     let month = s(v, "month");
     let (l, mut d) = shown_there(c, v)?;
@@ -498,16 +499,18 @@ pub fn columns(c: &Connection, v: &Value, say: &Say) -> Rpc {
     let t = d.table.take().ok_or_else(|| user("error.no_draft"))?;
     t.choose(&mut d.uses, &v["as"], &choices(&book), |u| u != "name");
     let rows = rows_of(&t, &d.uses, &book, &l, &ledger::entries(c, &month)?, say);
-    keep(c, &month, &Draft { table: Some(t), uses: d.uses, key: d.key, ..Draft::new("table", &d.text, rows) })?;
-    Ok(json!({ "ok": true }))
+    let now = Draft { table: Some(t), uses: d.uses, ..Draft::new("table", &d.text, rows) };
+    keep(c, &month, &now)?;
+    Ok(json!({ "key": now.key }))
 }
 
 /// Cells by person and item, each with the value it has and the one it would get.
 type Moves = Vec<((i64, i64), Option<i64>, Option<i64>)>;
 
-/// How many rows wait.
-pub fn left(c: &Connection, month: &str) -> Out<usize> {
-    Ok(there(c, month)?.1.rows.len())
+/// The key of the table that waits, and how many rows it has.
+pub fn left(c: &Connection, month: &str) -> Out<(String, usize)> {
+    let d = there(c, month)?.1;
+    Ok((d.key, d.rows.len()))
 }
 
 /// What `apply` would do, and how many rows would go on waiting.

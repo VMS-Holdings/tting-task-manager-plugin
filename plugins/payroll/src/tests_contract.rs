@@ -231,6 +231,31 @@ fn what_the_screen_no_longer_shows_is_not_changed_by_it() {
     assert_eq!(fails(&app, "terms.save", terms("2026-10", "2026-12")), "error.no_terms");
 }
 
+#[test]
+fn taking_back_after_other_columns_loses_no_row() {
+    let app = company("ko");
+    call(&app, "read", json!({ "month": M, "text": "이름,연장근로수당,메모\n곽민재,8,1\n없는이,3,2\n" }));
+    call(&app, "draft.apply", json!({ "month": M }));
+    let (over, bonus) = (item(&app, "overtime").to_string(), item(&app, "bonus").to_string());
+    call(&app, "draft.columns", json!({ "month": M, "as": { "0": "name", "1": over, "2": bonus } }));
+    let was = draft(&app)["rows"].as_array().unwrap().len();
+    call(&app, "undo", json!({ "month": M }));
+    assert_eq!((was, draft(&app)["rows"].as_array().unwrap().len()), (4, 4));
+}
+
+#[test]
+fn a_card_for_one_table_does_not_throw_away_another() {
+    let app = company("ko");
+    let args = json!({ "action": "drop_waiting" });
+    let read = |text: &str| call(&app, "read", json!({ "month": M, "text": text }));
+    read("이름,연장근로수당\n곽민재,8\n");
+    let card = tools::card(&app, "payroll_edit_ledger", &args, "ko").unwrap();
+    read("이름,연장근로수당\n하윤슬,5\n");
+    let was = draft(&app);
+    assert!(tools::call(&app, "payroll_edit_ledger", &args, Some(&card["stamp"]), false).is_err());
+    assert_eq!(draft(&app), was);
+}
+
 // ---------- late answers ----------
 
 /// The model answers `with` only after `meanwhile` has run.

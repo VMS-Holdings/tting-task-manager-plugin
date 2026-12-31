@@ -1,0 +1,68 @@
+{
+  "short": {
+    "title": "Confira em três fontes o que divulgar"
+  },
+  "screens": {
+    "due": {
+      "title": "Obrigação e prazo",
+      "body": "Mostra se é preciso divulgar, pelos cooperados e capital, quantos dias faltam e o que resta fazer."
+    },
+    "compare": {
+      "title": "Comparar três fontes",
+      "body": "Reúne só o que difere entre o aprovado, os livros e os resultados. Você decide ali o valor e o motivo."
+    },
+    "sheet": {
+      "title": "Copiar etapa por etapa",
+      "body": "Valores e origem na ordem do site de divulgação. Clicou, copiou."
+    }
+  },
+  "good": {
+    "reserve": {
+      "title": "Avisa se faltar reserva",
+      "body": "Calcula a reserva legal obrigatória pelo tipo de cooperativa e pelas sobras."
+    },
+    "ratio": {
+      "title": "Confira antes os 40% principais",
+      "body": "Calcula a parcela da atividade principal no orçamento e no fechamento. 39,9% nunca vira 40%."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Cole documentos ou adicione arquivos",
+      "body": "Lê o relatório de fechamento, as demonstrações, o registro de cooperados e as atas e acha valores e linhas."
+    },
+    "decide": {
+      "title": "Resolva as diferenças",
+      "body": "Se duas fontes diferirem, escolha qual usar e anote o motivo."
+    },
+    "copy": {
+      "title": "Copie os valores no site de divulgação",
+      "body": "Uma linha por vez ou a etapa inteira."
+    }
+  },
+  "flow": {
+    "from": {
+      "papers": {
+        "title": "Documentos da cooperativa",
+        "body": "Relatório de fechamento, demonstrações, registro, atas, resultados"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Localizar valores"
+      },
+      "compare": {
+        "title": "Comparar e calcular"
+      },
+      "reason": {
+        "title": "Redigir motivos e resumos"
+      }
+    },
+    "to": {
+      "sheet": {
+        "title": "Valores a divulgar",
+        "body": "Os documentos ficam só neste computador"
+      }
+    }
+  }
+}

@@ -225,6 +225,14 @@ fn tool_json(t: &Tool, outside: bool) -> Value {
     v
 }
 
+/// A number in the place of a text would be read as an empty one, over what is there.
+fn texts(tool: &str, args: &Value) -> Out<()> {
+    match args.as_object().into_iter().flatten().find(|(k, v)| !v.is_null() && !v.is_string() && prop(tool, k)["type"] == "string") {
+        Some((k, v)) => Err(tell(format!("`{k}` must be text, not {v}."))),
+        None => Ok(()),
+    }
+}
+
 /// The tool and the action a call names, once its arguments fit them.
 fn named(name: &str, args: &Value) -> Out<(&'static Tool, Option<&'static Act>)> {
     let tool = TOOLS.iter().find(|t| t.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
@@ -239,6 +247,7 @@ fn named(name: &str, args: &Value) -> Out<(&'static Tool, Option<&'static Act>)>
     if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, _)| !takes.contains(&k.as_str()) && (act.is_none() || *k != "action")) {
         return Err(tell(format!("`{k}` does not belong here. This takes: {}", if takes.is_empty() { "nothing".into() } else { takes.join(", ") })));
     }
+    texts(tool.name, args)?;
     match needs.iter().find(|k| args[**k].is_null()) {
         Some(k) => Err(tell(format!("`{}` needs `{k}`", act.map_or(name, |a| a.name)))),
         None => Ok((tool, act)),
@@ -437,6 +446,7 @@ impl Desk<'_> {
 
     /// One entry of `create` or `update` in the boxes of the screen.
     fn form(&self, v: &Value, update: bool) -> Rpc {
+        texts(EDIT_ENTRY, v)?;
         let given = |k: &str| !v[k].is_null();
         if given("to") && given("minutes") {
             return Err(tell("Give `to` or `minutes`, not both."));

@@ -917,6 +917,18 @@ fn refuses(app: &App, name: &str, args: Value) -> String {
 }
 
 #[test]
+fn a_number_in_place_of_a_text_empties_nothing() {
+    let app = App::test("ko", NOW);
+    let row = json!({ "date": "2026-12-28", "from": "09:00", "minutes": 30, "memo": "chapter 3" });
+    let id = tool(&app, "edit_study_timer_entry", json!({ "action": "create", "entries": [row] }))["entries"][0]["id"].clone();
+    assert!(refuses(&app, "edit_study_timer_entry", json!({ "action": "update", "entries": [{ "id": id, "memo": 5 }] })).contains("`memo` must be text, not 5"));
+    tool(&app, "edit_study_timer_entry", json!({ "action": "update", "entries": [{ "id": id, "memo": null, "from": "10:00" }] }));
+    assert_eq!(tool(&app, "study_timer_entries", json!({ "text": "chapter" }))["entries"][0]["memo"], "chapter 3");
+    let subject = tool(&app, "edit_study_timer_subject", json!({ "action": "create", "name": "Math" }))["subject"]["id"].clone();
+    assert!(refuses(&app, "edit_study_timer_subject", json!({ "action": "update", "subject": subject, "name": 7 })).contains("`name` must be text, not 7"));
+}
+
+#[test]
 fn runs_the_timer_for_an_assistant() {
     let app = App::test("ko", NOW);
     assert!(refuses(&app, "study_timer_control", json!({ "action": "start", "subject": "수학" })).contains("edit_study_timer_subject"));

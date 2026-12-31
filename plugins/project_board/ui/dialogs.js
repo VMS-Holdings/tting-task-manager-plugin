@@ -60,7 +60,8 @@ async function addTasks(titles) {
   const d = U.dialog
   if (d.busy) return
   d.busy = true
-  const r = await run(() => call('task.add', { project: S.project.id, rows: titles.map((title) => ({ title, person: d.v.person, start: d.v.start || null, due: d.v.due || null })) }), t('board.added', { n: titles.length }))
+  const sent = { project: S.project.id, rows: titles.map((title) => ({ title, person: d.v.person, start: d.v.start || null, due: d.v.due || null })) }
+  const r = await run(() => call('task.add', sent), t('board.added', { n: titles.length }))
   d.busy = false
   if (!r || U.dialog !== d) return
   d.v.title = ''
@@ -73,7 +74,8 @@ function editBody(d) {
   const v = d.v
   return form(async () => {
     if (!v.name.trim()) return missing('edit-name', 'error.name_needed')
-    const r = await run(() => call('project.set', { id: S.project.id, name: v.name.trim(), goal: v.goal.trim(), ...(v.start && { start: v.start }), due: v.due || null }), t('task.saved'))
+    const sent = { id: S.project.id, name: v.name.trim(), goal: v.goal.trim(), ...(v.start && { start: v.start }), due: v.due || null }
+    const r = await run(() => call('project.set', sent), t('task.saved'))
     if (r) closeDialog(false)
   },
   field(t('project.name'), liveBox({ id: 'edit-name', maxlength: LIMITS.project }, v.name, setV('name'))),
@@ -90,7 +92,8 @@ function peopleBody(d) {
   const set = (method, id, key) => (text) => (text.trim() || key === 'role' ? run(() => call(method, { id, [key]: text.trim() }), t('task.saved')) : paint('shade'))
   const add = (keys, method, args, back) => async () => {
     if (!v[keys[0]].trim()) return missing(back, 'error.name_needed')
-    const r = await run(() => call(method, { project: p.id, ...args() }), t('task.saved'))
+    const sent = { project: p.id, ...args() }
+    const r = await run(() => call(method, sent), t('task.saved'))
     if (!r) return
     for (const k of keys) v[k] = ''
     paint('shade')
@@ -128,7 +131,8 @@ function stageBody(d) {
   return form(async () => {
     const name = d.v.name.trim()
     if (!name) return missing('stage-name', 'error.name_needed')
-    const r = await run(() => d.stage ? call('stage.set', { id: d.stage.id, name }) : call('stage.add', { project: S.project.id, name, after: d.after.id }), t('task.saved'))
+    const [method, sent] = d.stage ? ['stage.set', { id: d.stage.id, name }] : ['stage.add', { project: S.project.id, name, after: d.after.id }]
+    const r = await run(() => call(method, sent), t('task.saved'))
     if (r) closeDialog(false)
   },
   field(t('stage.name'), liveBox({ id: 'stage-name', maxlength: LIMITS.stage }, d.v.name, setV('name'))),
@@ -136,7 +140,8 @@ function stageBody(d) {
 }
 function stageDeleteBody(d) {
   return form(async () => {
-    const r = await run(() => call('stage.delete', { id: d.stage.id, to: stageOf(d.v.to)?.id }), t('stage.deleted'))
+    const sent = { id: d.stage.id, to: stageOf(d.v.to)?.id }
+    const r = await run(() => call('stage.delete', sent), t('stage.deleted'))
     if (r) closeDialog(false)
   },
   field(t('stage.delete_to'), select(d.v.to, S.project.stages.filter((x) => x.id !== d.stage.id).map((x) => [x.id, x.name]), setV('to'), { id: 'stage-to' })),

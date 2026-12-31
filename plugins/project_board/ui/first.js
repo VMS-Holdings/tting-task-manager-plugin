@@ -50,7 +50,8 @@ function missing(id, key) {
 const sentForm = () => { const f = U.form; return { goal: f.goal.trim(), start: f.start || S.today, due: f.due || null, people: f.people.trim(), name: f.name.trim() } }
 function startPlan() {
   if (!U.form.goal.trim()) return missing('goal', 'error.goal_needed')
-  return run(() => call('plan.start', sentForm()))
+  const f = sentForm()
+  return run(() => call('plan.start', f))
 }
 async function startEmpty() {
   const f = sentForm()
@@ -77,24 +78,33 @@ function begun() {
 const loadSample = () => run(async () => { const r = await call('sample.load'); U.fresh = false; return r })
 
 // ---------- the draft ----------
-let draftWant = false, draftBusy = null
-/** Sends the whole draft. What is changed while it is on its way goes with the next one, and only the last answer is shown. */
-function saveDraft() {
-  draftWant = true
+let draftWant = [], draftBusy = null
+const gone = () => new Error('error.gone')
+const draftTask = (d, no) => { const x = d.tasks.find((y) => y.no === no); if (!x) throw gone(); return x }
+/**
+ * `change` is made on the draft shown here, and again on the draft as it is right before it is kept: the assistant may have changed
+ * it since. What is changed while one is on its way goes with the next one, and only the last answer is shown.
+ */
+function changeDraft(change) {
+  try { if (!S.draft) throw gone(); change(S.draft) } catch (e) { sayError(e); paint('view'); return Promise.resolve(false) }
+  draftWant.push(change)
   return draftBusy ??= (async () => {
     try {
-      while (draftWant) {
-        draftWant = false
-        const d = S.draft
-        const back = await inLine(() => call('draft.save', { name: d.name, tasks: d.tasks.map(({ no, title, label, person, days, before, checks }) => ({ no, title, label, person, days, before, checks })) }))
-        if (!draftWant) S.draft = back
+      while (draftWant.length) {
+        const back = await inLine(async () => {
+          const d = (await call('state')).draft
+          if (!d) throw gone()
+          for (const c of draftWant.splice(0)) c(d)
+          return call('draft.save', { name: d.name, tasks: d.tasks.map(({ no, title, label, person, days, before, checks }) => ({ no, title, label, person, days, before, checks })) })
+        })
+        if (!draftWant.length) S.draft = back
       }
       draftBusy = null
       paint('view')
       return true
     } catch (e) {
       draftBusy = null
-      draftWant = false
+      draftWant = []
       sayError(e)
       await load()
       return false
@@ -114,7 +124,7 @@ function draftView() {
       h('h1', { id: 'draft-title', tabindex: '-1' }, t('draft.title')),
       h('p', { class: 'lead' }, t('draft.lead')),
       h('div', { class: 'pair' },
-        field(t('draft.name'), commitBox({ id: 'draft-name', disabled: busy, maxlength: LIMITS.project }, d.name, (v) => { d.name = v.trim(); saveDraft() }), { cls: 'wide' }),
+        field(t('draft.name'), commitBox({ id: 'draft-name', disabled: busy, maxlength: LIMITS.project }, d.name, (v) => changeDraft((now) => { now.name = v.trim() })), { cls: 'wide' }),
         h('div', { class: 'ends' }, d.finish && h('b', {}, t('draft.finish', { day: dayText(d.finish) })), d.gap != null && gapChip(d.gap)))),
     h('div', { class: 'drafts', inert: busy },
       h('div', { class: 'drow heads', 'aria-hidden': 'true' }, h('span'), ...['task', 'label', 'person', 'days', 'before', 'dates'].map((k) => h('span', {}, t('draft.' + k))), h('span')),
@@ -135,7 +145,7 @@ function draftView() {
 }
 const gapChip = (gap) => chip(gap > 0 ? 'alert' : 'check', gapText(gap), gap > 0 ? 'late' : 'quiet')
 function draftRow(d, x, i, names, all) {
-  const set = (key) => (v) => { x[key] = v; saveDraft() }
+  const set = (key) => (v) => changeDraft((now) => { draftTask(now, x.no)[key] = v })
   const title = x.title || t('draft.new_task'), open = !!U.checks[x.no]
   const about = (key) => `${t('draft.' + key)}, ${title}`
   const behind = x.before.map((n) => names.get(n)).filter(Boolean).sort((a, b) => a - b)
@@ -152,7 +162,7 @@ function draftRow(d, x, i, names, all) {
     named('days', commitBox({ id: `d${x.no}-days`, type: 'number', min: 1, max: 20, class: 'num', 'aria-label': about('days') }, x.days, (v) => { const n = Math.round(Number(v)); if (n) set('days')(Math.max(1, Math.min(20, n))); else paint('view') })),
     named('before', h('button', { type: 'button', class: 'pickbox', id: `d${x.no}-before`, 'aria-haspopup': 'menu', 'aria-label': about('before'), title: behind.join(', ') || null, onclick: (e) => pickBefore(e.currentTarget, d, x) }, h('span', { class: 'num' }, behind.join(', ') || t('common.none')))),
     h('div', { class: 'dbar' }, h('span', { class: 'hint num' }, x.start ? spanText(x.start, x.due) : ''), h('span', { class: 'track', 'aria-hidden': 'true' }, h('i', { style: `left:${left}%;width:${wide}%` }))),
-    icoBtn('x', t('draft.drop', { title }), () => dropDraftTask(d, x), { id: `d${x.no}-drop` }))
+    icoBtn('x', t('draft.drop', { title }), () => dropDraftTask(x), { id: `d${x.no}-drop` }))
 }
 /** The name of a cell, seen only where the column heads are not. */
 const named = (key, control) => h('div', { class: 'cell' }, h('span', { class: 'cellname', 'aria-hidden': 'true' }, t('draft.' + key)), control)
@@ -163,26 +173,38 @@ function pickBefore(anchor, d, x) {
     // The draft may have been read again while the menu was open.
     const now = S.draft?.tasks.find((y) => y.no === x.no)
     if (!now || JSON.stringify([...on].sort()) === JSON.stringify([...now.before].sort())) return
-    now.before = on
-    saveDraft()
+    changeDraft((d) => { draftTask(d, x.no).before = on })
   })
 }
 async function addDraftTask() {
-  S.draft.tasks.push({ no: 0, title: t('draft.new_task'), label: '', person: null, days: 1, before: [], checks: [] })
-  if (!await saveDraft()) return
+  if (!await changeDraft((d) => { d.tasks.push({ no: 0, title: t('draft.new_task'), label: '', person: null, days: 1, before: [], checks: [] }) })) return
   whenDrawn(() => { const box = byId(`d${S.draft?.tasks.at(-1)?.no}-title`); box?.focus(); box?.select() })
 }
-async function dropDraftTask(d, x) {
+async function dropDraftTask(x) {
   await settled(async () => {
-    const was = structuredClone(S.draft.tasks)
-    S.draft.tasks = S.draft.tasks.filter((y) => y.no !== x.no)
-    if (!await saveDraft()) return
-    say(t('draft.drop', { title: x.title }), { act: [t('common.undo'), () => { if (S.draft) { S.draft.tasks = was; saveDraft() } }], ms: 8000 })
+    let was
+    if (!await changeDraft((d) => { draftTask(d, x.no); was = structuredClone(d.tasks); d.tasks = d.tasks.filter((y) => y.no !== x.no) })) return
+    const left = structuredClone(S.draft.tasks)
+    say(t('draft.drop', { title: x.title }), { act: [t('common.undo'), () => changeDraft((d) => putBack(d, x.no, was, left))], ms: 8000 })
   })
+}
+/** Puts only the dropped task back: `was` are the tasks before it was dropped, `left` the ones after. The rest stays as it is now. */
+function putBack(d, no, was, left) {
+  // A task added since may have got its number.
+  if (d.tasks.some((y) => y.no === no)) throw new Error('error.undo_gone')
+  const at = was.findIndex((y) => y.no === no), prev = was.slice(0, at).reverse().find((y) => d.tasks.some((z) => z.no === y.no))
+  for (const y of d.tasks) {
+    const old = was.find((z) => z.no === y.no)?.before
+    if (!old?.includes(no)) continue
+    const untouched = JSON.stringify(y.before) === JSON.stringify(left.find((z) => z.no === y.no)?.before)
+    y.before = untouched ? [...old] : [...new Set([...y.before, no])]
+  }
+  d.tasks.splice(prev ? d.tasks.findIndex((z) => z.no === prev.no) + 1 : 0, 0, structuredClone(was[at]))
 }
 function reviseDraft() {
   if (!U.say.trim()) return missing('draft-say', 'error.say_needed')
-  return settled(() => run(async () => { const r = await call('draft.revise', { say: U.say.trim() }); return r }))
+  const said = U.say.trim()
+  return settled(() => run(() => call('draft.revise', { say: said })))
 }
 async function discardDraft() {
   if (!await confirmAsk(t('draft.discard_ask'), t('draft.discard_body'), t('draft.discard'), true)) return

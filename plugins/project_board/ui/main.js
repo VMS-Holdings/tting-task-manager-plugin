@@ -10,7 +10,10 @@ const TABS = ['board', 'timeline', 'status']
 const inFresh = () => U.fresh || !S.project
 
 // ---------- changing ----------
-/** One change, then what is saved is read again. `work` goes in line as a whole. `done` is what to say, or makes it from the answer. */
+/**
+ * One change, then what is saved is read again. `work` goes in line as a whole: when its turn comes, `S` may hold another project, so what
+ * it sends is taken before. `done` is what to say, or makes it from the answer.
+ */
 async function run(work, done = null) {
   let r
   try { r = await inLine(work) } catch (e) {
@@ -80,12 +83,12 @@ function filters(p) {
     icoBtn('x', t('filter.clear'), clearFilters, { id: 'filter-clear', hidden: !filtering() }))
 }
 painters.band = () => {
-  const b = !inFresh() && S.project.band
+  const p = S.project, b = !inFresh() && p.band
   byId('band').hidden = !b
   if (!b) return put('band')
   const text = b.finish && b.gap > 0 ? t('band.finish', { day: dayText(b.finish) }) + ' ' + gapText(b.gap) : t('band.late_tasks', { n: b.late })
   put('band', svg('alert', 15), h('span', { class: 'words' }, text), sentLine('fix.sent'), btn(t('fix.title'), fixFromBand, 'small', { id: 'band-fix' }),
-    icoBtn('x', t('band.hide'), () => run(() => call('band.hide', { project: S.project.id })), { id: 'band-hide' }))
+    icoBtn('x', t('band.hide'), () => run(() => call('band.hide', { project: p.id })), { id: 'band-hide' }))
 }
 
 function showTab(k) {
@@ -207,7 +210,11 @@ function take(s) {
   if (U.byLabel && U.byLabel !== 'none' && !labelOf(U.byLabel)) U.byLabel = ''
   if (U.task != null && !taskOf(U.task)) U.task = null
   // The assistant can start the draft, or delete the stage that a window or the box for a new task is about.
-  if (old?.draft && !s.draft && !same(old.project?.id, s.project?.id)) U.fresh = false
+  if (old?.draft && !s.draft) {
+    Object.assign(U, { checks: {}, say: '' })
+    const now = s.project?.id
+    if (now != null && !same(old.project?.id, now)) old.projects.some((p) => same(p.id, now)) ? U.fresh = false : begun()
+  }
   const d = U.dialog, about = d?.stage ?? d?.after, gone = !!about && !stageOf(about.id)
   if (d?.stage && !gone) d.stage = stageOf(d.stage.id)
   if (d?.kind === 'stage-delete' && !gone && !stageOf(d.v.to)) d.v.to = s.project.stages.find((x) => x.id !== d.stage.id).id

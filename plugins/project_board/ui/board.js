@@ -61,7 +61,8 @@ async function addCards(stage, titles) {
   U.adding = { stage: stage.id, text: '' }
   const box = byId('new-in-' + stage.id)
   if (box) box.value = ''
-  const r = await run(() => call('task.add', { project: S.project.id, rows: titles.map((title) => ({ title, stage: stage.id })) }), t('board.added', { n: titles.length }))
+  const project = S.project.id
+  const r = await run(() => call('task.add', { project, rows: titles.map((title) => ({ title, stage: stage.id })) }), t('board.added', { n: titles.length }))
   if (!r && titles.length === 1 && U.adding && !U.adding.text) { U.adding.text = titles[0]; paint('view') }
   whenDrawn(() => { const now = byId('new-in-' + stage.id); now?.focus({ preventScroll: true }); now?.scrollIntoView({ block: 'nearest' }) })
 }

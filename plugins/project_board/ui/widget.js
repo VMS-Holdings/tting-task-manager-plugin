@@ -36,7 +36,8 @@ async function look() {
 const sized = (m) => { compact = m.route?.compact === true; draw() }
 
 start({
-  init(m) { sized(m); look().then((show) => show(), (e) => put('widget', h('p', { class: 'empty' }, errorText(e)))) },
+  // It comes again when the language changes: what was shown stays when that reading fails.
+  init(m) { sized(m); look().then((show) => show(), (e) => { if (S) console.error(e); else put('widget', h('p', { class: 'empty' }, errorText(e))) }) },
   reload: look,
   route: sized,
 })

@@ -55,9 +55,18 @@ async function choose(p, n, on) {
     paint('view')
   } catch (e) { sayError(e); await load() }
 }
-const startFix = () => run(() => call('fix.start', { project: S.project.id, say: U.fixSay.trim() }))
-const slideDates = () => run(async () => { const r = await call('slide', { project: S.project.id }); if (S.job?.state === 'failed') await call('job.close'); return r }, t('fix.slid'))
-const applyFix = (p) => run(async () => { const r = await call('fix.apply', { project: p.id, on: [...U.fix.on] }); U.moves = false; U.fixSay = ''; return r }, endSaid)
+function startFix() {
+  const sent = { project: S.project.id, say: U.fixSay.trim() }
+  return run(() => call('fix.start', sent))
+}
+function slideDates() {
+  const project = S.project.id
+  return run(async () => { const r = await call('slide', { project }); if (S.job?.state === 'failed') await call('job.close'); return r }, t('fix.slid'))
+}
+function applyFix(p) {
+  const on = [...U.fix.on]
+  return run(async () => { const r = await call('fix.apply', { project: p.id, on }); U.moves = false; U.fixSay = ''; return r }, endSaid)
+}
 const endSaid = ({ was, now }) => !was || !now ? t('fix.applied') : t(was === now ? 'fix.same_end' : 'fix.ended', { was: dayText(was), now: dayText(now) })
 /** From the line under the tabs: the proposal that is there, or a new one right away. */
 async function fixFromBand() {

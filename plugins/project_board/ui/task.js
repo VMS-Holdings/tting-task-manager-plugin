@@ -72,7 +72,8 @@ function picker(kind, task, list, none, fresh, max) {
     U.naming = null
     const text = v.trim(), there = list.find((x) => x.name === text)
     if (!text) return paint('task')
-    run(async () => call('task.set', { id: task.id, [kind]: there?.id ?? (await call(kind + '.add', { project: S.project.id, name: text })).ids[0] }), t('task.saved'))
+    const project = S.project.id
+    run(async () => call('task.set', { id: task.id, [kind]: there?.id ?? (await call(kind + '.add', { project, name: text })).ids[0] }), t('task.saved'))
   })
   box.addEventListener('blur', () => { if (!drawing && box.isConnected && U.naming === kind && !box.value) stop() })
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !midLetter(e)) { e.stopPropagation(); box.value = ''; box.kept = ''; stop() } })

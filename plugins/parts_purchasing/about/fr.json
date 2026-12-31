@@ -1,0 +1,69 @@
+{
+  "short": {
+    "title": "Comparez les devis côte à côte et commandez"
+  },
+  "screens": {
+    "home": {
+      "title": "La journée en un coup d’œil",
+      "body": "Livraisons en retard, approbations, devis à choisir et pièces manquantes, dès le premier écran."
+    },
+    "compare": {
+      "title": "Les devis côte à côte",
+      "body": "Comparez chaque ligne, fret et devise compris. Le total montre s’il vaut mieux un seul fournisseur ou plusieurs."
+    },
+    "stock": {
+      "title": "Le stock de chaque navire",
+      "body": "Les pièces sous le minimum portent la mention « Stock bas ». Les données restent sur cet ordinateur."
+    }
+  },
+  "steps": {
+    "needs": {
+      "title": "Cliquez sur « Demander les manquants »",
+      "body": "Les quantités à compléter sont déjà remplies. Vérifiez-les et créez la demande d’achat."
+    },
+    "compare": {
+      "title": "Avec les devis, cliquez sur « Choisir le moins cher »",
+      "body": "Voici l’écran une fois la demande approuvée et les devis saisis. Vous pouvez choisir d’autres prix."
+    },
+    "order": {
+      "title": "Cliquez sur « Créer les commandes »",
+      "body": "Un brouillon de commande est créé par fournisseur. Téléchargez le bon de commande et envoyez-le vous-même par e-mail."
+    }
+  },
+  "flow": {
+    "from": {
+      "stock": {
+        "title": "Stock par navire",
+        "body": "Saisi à la main ou importé d’un fichier xlsx ou csv"
+      },
+      "text": {
+        "title": "Demandes du navire et devis",
+        "body": "Texte collé ou fichier. Photos et PDF scannés ne sont pas lus"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire le texte et remplir les champs (ou à la main)"
+      },
+      "need": {
+        "title": "Calculer les manquants"
+      },
+      "compare": {
+        "title": "Comparer les devis et convertir les devises au taux obtenu"
+      },
+      "letter": {
+        "title": "Rédiger l’e-mail, vous l’envoyez"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Bon de commande",
+        "body": "Document à imprimer et csv"
+      },
+      "stock": {
+        "title": "Stock mis à jour",
+        "body": "Les quantités reçues s’ajoutent à la confirmation de réception"
+      }
+    }
+  }
+}

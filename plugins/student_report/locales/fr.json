@@ -6,6 +6,23 @@
     "model": "Modèle d’IA",
     "model_desc": "Lit les colonnes de vos tableaux et propose les appréciations. En automatique, l’application choisit le modèle."
   },
+  "widget": {
+    "today": "Présences du jour",
+    "drafts": "Bilans en cours",
+    "no_students": "Ajoutez une classe et ses élèves pour voir les présences du jour",
+    "not_marked": "Rien de saisi",
+    "all_present": "Tous présents",
+    "absent": "{n, plural, one {# absent} many {# d’absents} other {# absents}}",
+    "early": "{n, plural, one {# parti tôt} many {# partis tôt} other {# partis tôt}}",
+    "marked": "élèves saisis",
+    "no_drafts": "Aucun bilan en cours",
+    "blank": "{n, plural, one {# texte à écrire} many {# de textes à écrire} other {# textes à écrire}}",
+    "unread": "{n, plural, one {# texte à relire} many {# de textes à relire} other {# textes à relire}}",
+    "ready": "Prêt à terminer",
+    "to_write": "appréciations à écrire",
+    "to_read": "textes de l’IA à relire",
+    "to_finish": "bilans à terminer"
+  },
   "tab": {
     "reports": "Bilans",
     "attendance": "Présences",

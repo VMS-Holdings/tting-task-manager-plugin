@@ -245,7 +245,7 @@ const Reports = (() => {
     try {
       await numbers
       const sent = content(mine)
-      const r = await call('report.save', { form: mine, finish, force })
+      const r = await call(finish ? 'report.finish' : 'report.save', { form: mine, force })
       if (form !== mine) return
       if (r.conflict) return await meet(r.conflict)
       const got = await call('report', { id: r.id })
@@ -712,7 +712,7 @@ const Reports = (() => {
       return b
     })
     const marks = h('div', { class: 'marks' })
-    const text = h('textarea', { class: 'field', rows: 3, maxlength: LONGEST, placeholder: locked ? '' : t('report.opinion_place'), 'aria-label': `${name} ${t('report.opinions')}`,
+    const text = h('textarea', { class: 'field', id: `r-said-${key}`, rows: 3, maxlength: LONGEST, placeholder: locked ? '' : t('report.opinion_place'), 'aria-label': `${name} ${t('report.opinions')}`,
       onfocus: () => { const k = it(); if (k.draft) { k.draft = ''; changed() } },
       onblur: () => { if (mine === showing && it()) { it().doubt = false; sync() } },
       oninput: (e) => { const k = it(); touch(k); k.opinion = e.target.value; k.doubt = false; changed() } })

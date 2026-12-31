@@ -6,6 +6,23 @@
     "model": "Modelo de IA",
     "model_desc": "Reconoce las columnas de tus tablas y redacta los borradores. En automático, la aplicación elige el modelo."
   },
+  "widget": {
+    "today": "Asistencia de hoy",
+    "drafts": "Informes en curso",
+    "no_students": "Añade un grupo y sus alumnos para ver la asistencia de hoy",
+    "not_marked": "Aún sin marcar",
+    "all_present": "Todos presentes",
+    "absent": "{n, plural, one {# falta} many {# de faltas} other {# faltas}}",
+    "early": "{n, plural, one {# salió antes} many {# salieron antes} other {# salieron antes}}",
+    "marked": "alumnos marcados",
+    "no_drafts": "No hay informes en curso",
+    "blank": "{n, plural, one {Falta # comentario} many {Faltan # de comentarios} other {Faltan # comentarios}}",
+    "unread": "{n, plural, one {# borrador sin leer} many {# de borradores sin leer} other {# borradores sin leer}}",
+    "ready": "Listo para terminar",
+    "to_write": "comentarios por escribir",
+    "to_read": "borradores de IA sin leer",
+    "to_finish": "informes por terminar"
+  },
   "tab": {
     "reports": "Informes",
     "attendance": "Asistencia",

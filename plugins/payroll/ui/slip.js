@@ -68,7 +68,8 @@ function keepWord() {
       await call('ledger.save', { month: v.month, word })
       // The server cuts what is around it. The box keeps it, since the person may be typing on.
       v.kept = word.trim()
-      TYPED.saved(byId('slip-word'), word)
+      const el = byId('slip-word')
+      if (el) TYPED.saved(el, word)
     } finally { changing--; v.sent = null }
     await load()
   }).catch(sayError)

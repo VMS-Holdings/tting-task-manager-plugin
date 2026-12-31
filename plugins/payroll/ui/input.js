@@ -1,7 +1,7 @@
 // Putting the month's records in: the text or the file, the table to check before anything is saved, and the table to type in.
 const TEXT_MAX = 4000, FILE_MAX = 2 * 1024 * 1024, ROWS_FIRST = 60
 /** By month: `open` what the person chose, `text` what they typed. `late` is the last change of a row still on its way. */
-const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), same: false, columns: null, max: ROWS_FIRST, month: '', work: null, told: null }
+const Inp = { open: {}, text: {}, bad: null, file: null, late: Promise.resolve(), editing: new Set(), shut: new Set(), rows: new Map(), keys: new Set(), same: false, columns: null, max: ROWS_FIRST, month: '', work: null, told: null }
 const inputBox = h('textarea', { id: 'input-text', rows: 5, spellcheck: 'false' })
 const inputFile = filePicker('input-file', (f) => openFile(f))
 
@@ -199,15 +199,26 @@ function drawColumns(d) {
   const nameOf = (use) => use === '' ? t('input.unused') : use === 'name' ? t('common.name') : itemOf(Number(use))?.name ?? use
   return h('div', { class: 'columns' }, d.columns.map((c) => h('label', {}, h('span', {}, c.head || t('input.column', { n: c.n + 1 }), c.sample && h('small', {}, c.sample)),
     select(c.as, (d.choices ?? []).map((x) => [x, nameOf(x)]), (v) => {
-      const as = Object.fromEntries(d.columns.map((x) => [x.n, x.n === c.n ? v : x.as]))
       Inp.columns = true
-      sendRow(S.ledger, 'draft.columns', { as })
+      sendColumn(S.ledger, c.n, v)
     }, { 'data-key': 'col-' + c.n }))))
 }
-/** Changes of rows go one after another, and applying waits for the last. `key`: the table they were pressed in. */
-function sendRow({ month, draft: { key } }, method, args) {
-  Inp.late = Inp.late.then(() => change(method, { month, key, ...args })).catch((e) => { sayError(e); Inp.rows.clear(); if (S.ledger) drawDraft() })
+/** Changes of the table go one after another, and applying waits for the last. */
+function sendLate(job) {
+  Inp.late = Inp.late.then(job).catch((e) => { sayError(e); Inp.rows.clear(); if (S.ledger) drawDraft() })
   return Inp.late
+}
+/** `key`: the table it was pressed in. */
+const sendRow = ({ month, draft: { key } }, args) => sendLate(() => change('draft.row', { month, key, ...args }))
+/** The change of a column before this one had the table read again under a new key. `keys`: the ones the table has had. */
+function sendColumn({ month, draft }, n, use) {
+  if (!Inp.keys.has(draft.key)) Inp.keys = new Set([draft.key])
+  const { keys } = Inp
+  return sendLate(async () => {
+    const now = S.ledger?.month === month && keys.has(S.ledger.draft?.key) ? S.ledger.draft : draft
+    const as = Object.fromEntries(now.columns.map((x) => [x.n, x.n === n ? use : x.as]))
+    keys.add((await change('draft.columns', { month, key: now.key, as })).key)
+  })
 }
 /** Same names are told apart by the department and the number. */
 function peopleOptions(first = []) {
@@ -217,7 +228,7 @@ function peopleOptions(first = []) {
   return all.map((x) => [x.staff, names.get(x.name) > 1 ? `${x.name} (${[x.dept, x.number].filter(Boolean).join(', ')})` : x.name])
 }
 function draftRow(l, r, open) {
-  const x = r.staff && lineOf(r.staff), i = r.item && itemOf(r.item), set = (patch) => sendRow(l, 'draft.row', { id: r.id, ...patch }), fix = r.state === 'fix'
+  const x = r.staff && lineOf(r.staff), i = r.item && itemOf(r.item), set = (patch) => sendRow(l, { id: r.id, ...patch }), fix = r.state === 'fix'
   const toggle = () => { const bag = fix ? Inp.shut : Inp.editing; bag.has(r.id) ? bag.delete(r.id) : bag.add(r.id); drawDraft(); if (!open) byId('draft-rows').querySelector(`[data-key="${CSS.escape(r.id + '-staff')}"]`)?.focus() }
   const next = r.value == null ? null : r.how === 'add' ? Math.round(((r.was ?? 0) + r.value) * 100) / 100 : r.value
   return h('li', { class: r.state + (r.on || fix ? '' : ' off'), 'data-id': `${l.draft.key}-${r.id}` },

@@ -726,7 +726,7 @@ fn plan(app: &App, c: &Connection, act: &Act, args: &Value) -> Out<Plan> {
         "delete_ledger" => on(&one("ledger.delete"), &|m| format!("The ledger of {m} was deleted.")),
         "take_attendance" => attendance(app, c, args),
         "enter_waiting" | "undo_waiting" => waiting(app, c, act, args),
-        "drop_waiting" => on(&|m| draft::left(c, m).map(|_| vec![step("draft.clear", json!({ "month": m }))]).map_err(|e| in_english(app, e)), &|m| format!("What waited to be entered in {m} was thrown away.")),
+        "drop_waiting" => on(&|m| draft::left(c, m).map(|(key, _)| vec![step("draft.clear", json!({ "month": m, "key": key }))]).map_err(|e| in_english(app, e)), &|m| format!("What waited to be entered in {m} was thrown away.")),
         "take_hr" => {
             let picked = rows_in(args, "hr_people")?.iter().map(|p| {
                 known_fields(p, &["id", "staff", "fields"], "a person")?;
@@ -1084,7 +1084,7 @@ fn parts(c: &Connection, act: &Act, p: &Plan, t: &Trial, say: &Say) -> Out<Vec<P
             out
         }
         "close_ledger" | "reopen_ledger" | "delete_ledger" => ledger_parts(c, act, p, t, say)?,
-        "drop_waiting" => vec![part(word("card.month"), say.month(&p.month)), part(word("card.waiting"), say.comma(draft::left(c, &p.month)? as i64))],
+        "drop_waiting" => vec![part(word("card.month"), say.month(&p.month)), part(word("card.waiting"), say.comma(draft::left(c, &p.month)?.1 as i64))],
         "clear_sample" => {
             let n = &t.out[0];
             let count = |k: &str, of: &str| part(word(k), n[of].to_string());

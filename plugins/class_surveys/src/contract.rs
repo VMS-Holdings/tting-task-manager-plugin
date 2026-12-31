@@ -902,6 +902,31 @@ pub fn all() -> Value {
     json!({ "tools": list(false), "asks": asks, "left_out": left_out, "data": data.collect::<Map<_, _>>() })
 }
 
+/// Some assistants send every argument there is, with null for those they do not mean. It stays only where the schema gives it a meaning.
+fn meant(of: &Value, v: &Value) -> Value {
+    match v {
+        Value::Object(given) => {
+            let takes = |k: &str| &of["properties"][k];
+            let none = |k: &str| {
+                let kinds = takes(k)["type"].as_array();
+                kinds.is_some_and(|all| all.iter().any(|t| t == "null"))
+            };
+            let kept = given.iter().filter(|(k, v)| !v.is_null() || none(k));
+            kept.map(|(k, v)| (k.clone(), meant(takes(k), v)))
+                .collect::<Map<_, _>>()
+                .into()
+        }
+        Value::Array(all) => all.iter().map(|v| meant(&of["items"], v)).collect(),
+        other => other.clone(),
+    }
+}
+
+/// The arguments of a call, without what was left empty.
+pub fn given(name: &str, args: &Value) -> Value {
+    let tool = list(false).into_iter().find(|t| t["name"] == name);
+    meant(&tool.unwrap_or_default()["inputSchema"], args)
+}
+
 /// Refuses what the schema of a tool does not take: an argument nobody reads would look as if it had been followed.
 /// `at` is where `v` stands in the call, and empty for the call itself.
 pub fn fits(of: &Value, v: &Value, at: &str, call: &str) -> Out<()> {

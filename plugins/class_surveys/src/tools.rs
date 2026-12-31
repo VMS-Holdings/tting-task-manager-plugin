@@ -5,7 +5,7 @@ use crate::app::{App, TO, clip, fields, numbers, owner};
 use crate::contract::{
     Act, BOOKINGS, BUNDLES, CERTS, EDIT_BOOKING, EDIT_FLEET, EDIT_ITEM, EDIT_NOTICES,
     EDIT_SETTINGS, EDIT_VESSEL, EDITS, EXPORT, Edit, FLEETS, ITEMS, OVERVIEW, PLAN, PORTS, READS,
-    SETTINGS, VESSELS, act_of, fits, schema, tell,
+    SETTINGS, VESSELS, act_of, fits, given, schema, tell,
 };
 use crate::dates::{self, Day};
 use crate::rpc::{Fault, Out, Rpc, s, user};
@@ -820,8 +820,11 @@ fn edit(app: &Arc<App>, tool: &Edit, act: &Act, args: &Value, outside: bool) -> 
 }
 
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    let none = json!({});
-    let args = if args.is_object() { args } else { &none };
+    let args = &if args.is_object() {
+        given(name, args)
+    } else {
+        json!({})
+    };
     let out = if let Some(r) = READS.iter().find(|r| r.name == name) {
         fits(&schema((r.props)(), r.need), args, "", name).and_then(|()| read(app, name, args))
     } else if let Some(e) = EDITS.iter().find(|e| e.name == name) {
@@ -841,7 +844,7 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, out
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    let args = fields(args);
+    let args = &given(name, fields(args));
     let act = s(args, "action");
     let asks = |e: &&Edit| e.name == name && e.acts.iter().any(|a| a.asks && a.name == act);
     let Some(tool) = EDITS.iter().find(asks) else {

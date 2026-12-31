@@ -2885,3 +2885,51 @@ fn an_assistant_works_on_bookings_but_leaves_a_persons_letter() {
     .unwrap();
     assert_eq!(call(&app, "shell", json!({}))["unread"], 0);
 }
+
+/// Some assistants send every argument there is, with null for those they do not mean.
+#[test]
+fn a_null_empties_only_what_the_schema_lets_it() {
+    let app = App::test_on(TODAY);
+    let v = vessel(&app, "하나");
+    let c = cert(&app, v, "iopp", "2024-06-15", "2029-06-15");
+    let change = |mut one: Value| {
+        one["id"] = json!(c);
+        one["rev"] = json!(rev(&app, "cert", c));
+        tool(
+            &app,
+            "edit_cert",
+            json!({ "action": "update", "changes": [one] }),
+        )
+        .unwrap()
+    };
+    change(json!({ "note": "메모", "issuer": "KR", "extended": "2029-08-15" }));
+    change(
+        json!({ "number": "N-1", "note": null, "issuer": null, "issued": null, "extended": null }),
+    );
+    let now = tool(&app, "certs", json!({ "id": c })).unwrap()["cert"].clone();
+    assert_eq!(
+        [
+            &now["number"],
+            &now["note"],
+            &now["issuer"],
+            &now["issued"],
+            &now["extended"]
+        ],
+        ["N-1", "메모", "KR", "2024-06-15", "2029-08-15"],
+        "{now}"
+    );
+
+    let fleet = id(&call(&app, "fleet.save", json!({ "name": "묶음" })));
+    let set = |set: Value| {
+        tool(
+            &app,
+            "edit_settings",
+            json!({ "action": "update", "set": set }),
+        )
+        .unwrap()
+    };
+    set(json!({ "fleet": fleet, "soon": null }));
+    assert_eq!(call(&app, "settings", json!({}))["fleet"], fleet);
+    set(json!({ "fleet": null }));
+    assert!(call(&app, "settings", json!({}))["fleet"].is_null());
+}

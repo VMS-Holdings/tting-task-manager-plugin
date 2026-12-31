@@ -1,0 +1,65 @@
+{
+  "short": {
+    "title": "Do desenho ao preço, sem esquecer nada"
+  },
+  "screens": {
+    "home": {
+      "title": "O que foi detectado no desenho e os alertas",
+      "body": "As cotas e tolerâncias aparecem destacadas em cor sobre o desenho. O que merece atenção, como uma tolerância apertada, fica reunido nos alertas."
+    },
+    "cost": {
+      "title": "Custos e preço",
+      "body": "Os custos de cada quantidade são calculados a partir do material e das operações. A margem e o preço unitário são decididos por você."
+    },
+    "similar": {
+      "title": "Trabalhos parecidos",
+      "body": "Encontra trabalhos com medidas, material e processo parecidos e mostra o tempo orçado e o tempo real."
+    }
+  },
+  "steps": {
+    "found": {
+      "title": "Clique em uma marca colorida do desenho para conferir a cota e a tolerância",
+      "body": "Envie um desenho em PDF ou foto. Para ler desenhos que são imagem, o programa Claude Code (`claude`) precisa estar instalado e com a sessão iniciada; a imagem e o texto do desenho são enviados à IA. Sem ele, só o texto do desenho é lido ou são usadas regras, e você também pode preencher tudo. Se o desenho não puder ser enviado, escolha “Preencher à mão”."
+    },
+    "draft": {
+      "title": "Clique em “Criar rascunho de custos” e depois em “Usar rascunho”",
+      "body": "O rascunho usa os tempos de trabalhos anteriores parecidos e mostra de qual vieram. Sem a IA do app, você também consegue fechar custos e preço, por regras ou à mão. As taxas e os preços de material começam vazios e são preenchidos por você. Se não há trabalhos anteriores, cole uma tabela de orçamentos antigos."
+    },
+    "price": {
+      "title": "Defina a margem e veja o preço unitário de cada quantidade",
+      "body": "A IA não sugere margem nem preço unitário: quem decide é você. O app não redige nem envia orçamentos e não lê modelos 3D."
+    }
+  },
+  "flow": {
+    "from": {
+      "drawing": {
+        "title": "Desenho",
+        "body": "PDF, PNG, JPG, WebP ou TIFF. Também dá para começar sem desenho"
+      },
+      "history": {
+        "title": "Trabalhos anteriores",
+        "body": "Peças confirmadas, tempos reais e tabelas de orçamentos antigos"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Detectar cotas, tolerâncias e requisitos"
+      },
+      "review": {
+        "title": "Analisar os alertas e decidir"
+      },
+      "draft": {
+        "title": "Criar o rascunho de custos com trabalhos parecidos"
+      },
+      "sum": {
+        "title": "Calcular custos e preço unitário por quantidade"
+      }
+    },
+    "to": {
+      "price": {
+        "title": "Preço unitário confirmado",
+        "body": "Fica como trabalho anterior e serve para o próximo orçamento"
+      }
+    }
+  }
+}

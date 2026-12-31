@@ -1,0 +1,65 @@
+{
+  "short": {
+    "title": "Du plan au prix, sans rien oublier"
+  },
+  "screens": {
+    "home": {
+      "title": "Éléments détectés et alertes sur le plan",
+      "body": "Les cotes et les tolérances sont surlignées en couleur sur le plan. Les points à examiner, comme une tolérance serrée, sont regroupés dans les alertes."
+    },
+    "cost": {
+      "title": "Coûts et prix",
+      "body": "Les coûts sont calculés pour chaque quantité à partir des lignes matière et des opérations. La marge et le prix unitaire restent votre décision."
+    },
+    "similar": {
+      "title": "Affaires similaires",
+      "body": "Retrouve les affaires aux dimensions, à la matière et au procédé proches, avec le temps du devis et le temps réel."
+    }
+  },
+  "steps": {
+    "found": {
+      "title": "Cliquez sur un repère coloré du plan pour vérifier la cote et sa tolérance",
+      "body": "Importez un plan en PDF ou en photo. Pour lire un plan sous forme d’image, le programme Claude Code (`claude`) doit être installé et connecté ; l’image et le texte du plan sont envoyés à l’IA. Sans lui, seul le texte du plan est lu, ou des règles sont appliquées, et vous pouvez aussi tout saisir. Si le plan ne doit pas être transmis, choisissez « Saisir à la main »."
+    },
+    "draft": {
+      "title": "Cliquez sur « Créer le brouillon de coûts », puis sur « Utiliser le brouillon »",
+      "body": "Le brouillon reprend les temps d’affaires passées similaires et indique leur origine. Sans l’IA de l’application, vous pouvez aussi établir les coûts et le prix jusqu’au bout, par règles ou à la main. Les taux et les prix matière sont vides au départ : c’est à vous de les saisir. Si vous n’avez pas d’affaire passée, collez un tableau d’anciens devis."
+    },
+    "price": {
+      "title": "Fixez la marge et obtenez le prix unitaire par quantité",
+      "body": "L’IA ne suggère ni marge ni prix unitaire : c’est vous qui les fixez. L’application ne rédige pas et n’envoie pas de devis, et ne lit pas les modèles 3D."
+    }
+  },
+  "flow": {
+    "from": {
+      "drawing": {
+        "title": "Plan",
+        "body": "PDF, PNG, JPG, WebP ou TIFF. Possible aussi sans plan"
+      },
+      "history": {
+        "title": "Affaires passées",
+        "body": "Pièces validées, temps réels et tableaux d’anciens devis"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Détecter les cotes, les tolérances et les exigences"
+      },
+      "review": {
+        "title": "Examiner les alertes et décider"
+      },
+      "draft": {
+        "title": "Créer le brouillon de coûts à partir d’affaires similaires"
+      },
+      "sum": {
+        "title": "Calculer les coûts et le prix unitaire par quantité"
+      }
+    },
+    "to": {
+      "price": {
+        "title": "Prix unitaire validé",
+        "body": "Conservé dans les affaires passées pour le prochain devis"
+      }
+    }
+  }
+}

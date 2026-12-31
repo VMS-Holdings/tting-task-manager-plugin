@@ -1,0 +1,110 @@
+{
+  "id": "drawing_quotes",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "manufacturing",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/drawing_quotes",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "ruler",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1280,
+      "height": 820
+    },
+    "widgets": [
+      {
+        "id": "open",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "drawing-quotes",
+    "args": [
+      "mcp"
+    ]
+  },
+  "provides": [
+    {
+      "method": "drawing_quotes_confirmed_prices",
+      "about": "Confirmed unit prices of the person's own parts, the newest first, without the sample and what is archived. Takes `q` (words that are all in the part number or name), `customer` (exact name) and `limit` (1 to 50, 20 without it). In `result`: `total`, how many fit, and `items`: id, number, revision, name, customer (or null), quote_number, confirmed (YYYY-MM-DD), currency, prices (qty, unit_price: text in the usual unit with up to 4 decimals, total: in the smallest unit). No costs, profit or times."
+    }
+  ],
+  "requires": {
+    "plugins": [
+      {
+        "id": "customer_management",
+        "range": "^0.2",
+        "methods": [
+          "customer_management_companies"
+        ]
+      },
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "hr_records_own_staff"
+        ]
+      },
+      {
+        "id": "inventory",
+        "range": "^0.1",
+        "methods": [
+          "inventory_on_day"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

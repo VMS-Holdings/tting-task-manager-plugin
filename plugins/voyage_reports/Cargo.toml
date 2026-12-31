@@ -1,0 +1,23 @@
+[package]
+name = "voyage_reports"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+plugin_kit = { path = "../../kit/rust" }
+base64 = "0.22"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8.44"
+hayro = "0.10"
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+memmap2 = "0.9"
+rust_xlsxwriter = "0.107.0"
+sha2 = "0.11.3"
+ttf-parser = "0.25"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

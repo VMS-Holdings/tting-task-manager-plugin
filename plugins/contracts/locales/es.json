@@ -159,6 +159,13 @@
     "short_text": "El texto es demasiado corto. Hacen falta al menos 20 caracteres.",
     "busy": "Este contrato aún se está leyendo. Inténtalo de nuevo en un momento."
   },
+  "bad": {
+    "time": "Revisa la hora.",
+    "points": "Puedes poner de 1 a 5 momentos de aviso.",
+    "same_point": "El mismo momento aparece dos veces. Deja solo uno.",
+    "all_past": "Todos los días de aviso ya han pasado. Cambia la fecha o los momentos.",
+    "not_confirmed": "Este contrato está por confirmar. Confírmalo primero."
+  },
   "form": {
     "group": {
       "trade": "Comercial",
@@ -1464,13 +1471,6 @@
       "folder": "Se ha desactivado porque se eliminó la carpeta que usaba. Elige otra carpeta.",
       "type": "Se ha desactivado porque se eliminó el tipo que usaba. Elige otro tipo."
     },
-    "bad": {
-      "time": "Revisa la hora.",
-      "points": "Puedes poner de 1 a 5 momentos de aviso.",
-      "same_point": "El mismo momento aparece dos veces. Deja solo uno.",
-      "all_past": "Todos los días de aviso ya han pasado. Cambia la fecha o los momentos.",
-      "not_confirmed": "Este contrato está por confirmar. Confírmalo primero."
-    },
     "about": {
       "notice": "Se acerca el límite de preaviso. Si no haces nada, el contrato se renueva.",
       "notice_past": "El límite de preaviso ya ha pasado. Comprueba si el contrato se ha renovado.",
@@ -2476,5 +2476,20 @@
     "line": "Línea horizontal",
     "redo": "Rehacer",
     "preview": "Vista previa"
+  },
+  "widget": {
+    "todo": "Pendientes",
+    "ends": "Terminan pronto",
+    "check": "Revisar contratos leídos",
+    "n": "{n, plural, one {# contrato} many {# contratos} other {# contratos}}",
+    "renew": "Decidir si se renueva",
+    "do": "Atenderlo",
+    "none": "Nada pendiente",
+    "next": "El próximo contrato aparece el {date}",
+    "no_ends": "Ningún contrato con fecha de fin",
+    "first": "Añade un contrato para ver qué hacer y cuándo",
+    "left": "por hacer",
+    "no_type": "Sin tipo",
+    "more": "{n, plural, one {# más} many {# más} other {# más}}"
   }
 }

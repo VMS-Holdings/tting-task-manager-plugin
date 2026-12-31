@@ -6,6 +6,13 @@
     "model": "Modèle d’IA",
     "model_desc": "Lit ce que vous écrivez et fait le bilan des 4 dernières semaines. En mode automatique, l’application choisit le modèle."
   },
+  "widget": {
+    "today": "Habitudes du jour",
+    "week": "Réussite de la semaine",
+    "left": "{n, plural, one {Reste #} many {Reste #} other {Reste #}}",
+    "today_empty": "Créez une habitude pour voir ce qu’il reste à faire",
+    "week_empty": "Créez une habitude pour voir votre réussite"
+  },
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",

@@ -50,7 +50,7 @@ async function detailWatch(j) {
   Detail.watch = j.id
   const bar = () => Detail.right?.querySelector('.meter i')
   try { await job(j.id, (x) => { const b = bar(); if (b) b.style.width = `${x.step / Math.max(1, x.steps) * 100}%` }) } catch { /* the contract itself tells what went wrong */ }
-  if (Detail.id === id && R.name === 'detail' && !SCREENS.detail.quiet()) refresh()
+  if (Detail.id === id && R.name === 'detail' && !SCREENS.detail.quiet()) reread()
 }
 
 function detailTop(c) {
@@ -78,7 +78,7 @@ async function detailRenew() {
 const detailReal = () => Detail.file && Detail.file.view !== 'paper' && Detail.view === 'real'
 function detailLeft() {
   const { c, file, left } = Detail
-  if (!file) return put(left, h('div', { class: 'desk' }, h('div', { class: 'empty' }, seal(56), h('h2', {}, t('detail.no_file')), h('p', {}, t('detail.no_file_text')), h('div', { class: 'row' }, btn(t('detail.pick_file'), async () => detailAttach(await pickFiles()), 'main', { icon: 'in' }), btn(t('detail.write'), detailWrite, '', { icon: 'pen' })))))
+  if (!file) return putIn(left, h('div', { class: 'desk' }, h('div', { class: 'empty' }, seal(56), h('h2', {}, t('detail.no_file')), h('p', {}, t('detail.no_file_text')), h('div', { class: 'row' }, btn(t('detail.pick_file'), async () => detailAttach(await pickFiles()), 'main', { icon: 'in' }), btn(t('detail.write'), detailWrite, '', { icon: 'pen' })))))
   const real = detailReal(), pages = file.view === 'image' ? 1 : Math.max(1, file.pages)
   const desk = Detail.desk = h('div', { class: 'desk', tabindex: 0, 'aria-label': file.title })
   const zoomed = h('span', { class: 'num' })
@@ -88,18 +88,18 @@ function detailLeft() {
     fit()
     desk.style.scrollBehavior = 'auto'; desk.scrollTop = at * desk.scrollHeight; desk.style.scrollBehavior = ''
   }
-  const fit = () => { desk.style.setProperty('--z', Detail.zoom); put(zoomed, new Intl.NumberFormat(lang, { style: 'percent' }).format(Detail.zoom)) }
+  const fit = () => { desk.style.setProperty('--z', Detail.zoom); putIn(zoomed, new Intl.NumberFormat(lang, { style: 'percent' }).format(Detail.zoom)) }
   const seg = (k) => h('button', { type: 'button', 'aria-pressed': String((Detail.view === 'real') === (k === 'real')), id: 'view-' + k, onclick: () => { Detail.view = k; detailLeft(); detailShowMark() } }, t('detail.view_' + k))
   const place = real && pages > 1 && h('span', { class: 'row1 pages' }, icoBtn('up', t('detail.page_prev'), () => detailPage(Detail.page - 1), 's'), h('input', { id: 'detail-page', inputmode: 'numeric', value: 1, 'aria-label': t('detail.page'), onchange: (e) => detailPage(Number(e.target.value) || 1) }), h('span', { class: 'tiny num' }, `/ ${comma(pages)}`), icoBtn('low', t('detail.page_next'), () => detailPage(Detail.page + 1), 's'))
-  put(left, h('div', { class: 'tools dbar' }, h('button', { class: 'tool', type: 'button', id: 'detail-files', 'aria-expanded': String(Detail.list), onclick: () => { Detail.list = !Detail.list; detailLeft(); detailShowMark(false); byId('detail-files').focus() } }, svg('side', 15), t('detail.files', { n: c.files.length })),
+  putIn(left, h('div', { class: 'tools dbar' }, h('button', { class: 'tool', type: 'button', id: 'detail-files', 'aria-expanded': String(Detail.list), onclick: () => { Detail.list = !Detail.list; detailLeft(); detailShowMark(false); byId('detail-files').focus() } }, svg('side', 15), t('detail.files', { n: c.files.length })),
     clip(file.title || file.name, { class: 'tiny' }), file.label && file.label !== file.title && h('span', { class: 'pill low' }, clip(file.label)), h('span', { class: 'gap' }), askHere(), place, file.view !== 'paper' && file.has_text && h('span', { class: 'seg small' }, seg('real'), seg('text')),
     h('span', { class: 'zoom' }, icoBtn('minus', t('detail.zoom_out'), () => zoom(-0.25), 's'), h('button', { type: 'button', class: 'zoomed', title: t('detail.zoom_none'), 'aria-label': t('detail.zoom_none'), onclick: () => zoom(0) }, zoomed), icoBtn('plus', t('detail.zoom_in'), () => zoom(0.25), 's'))),
   h('div', { class: 'dwork' }, Detail.list && detailFiles(), h('div', { class: 'dpaper' }, desk)))
   fit()
   const words = file.doc?.b?.some((b) => b.t === 'table' || b.s?.some((s) => s.x.trim()))
   const noText = !file.has_text && h('div', { class: 'confirm dnotext' }, h('span', { class: 'gap' }, t(words ? 'detail.short_text' : 'detail.no_text')), btn(t('detail.paste'), detailPaste, 's', { id: 'detail-paste' }))
-  if (real) { put(desk, noText, Array.from({ length: pages }, (_, i) => h('div', { class: 'dpage', 'data-page': i + 1 }, h('span', { class: 'spin' })))); detailLazy(desk, file, place) }
-  else put(desk, noText, words && detailSheet())
+  if (real) { putIn(desk, noText, Array.from({ length: pages }, (_, i) => h('div', { class: 'dpage', 'data-page': i + 1 }, h('span', { class: 'spin' })))); detailLazy(desk, file, place) }
+  else putIn(desk, noText, words && detailSheet())
 }
 const detailSheet = () => paper(Detail.file.doc, { marks: Detail.marks?.at?.length ? [{ at: Detail.marks.at, cls: 'src' }] : [] })
 /** Pictures of pages are asked for only when they come near. */
@@ -113,8 +113,8 @@ function detailLazy(desk, file, place) {
       if (!pic) { pic = await call('files.page', { id: file.id, n, width }); detailPics.set(key, pic); if (detailPics.size > 40) detailPics.delete(detailPics.keys().next().value) }
       if (box.dataset.got !== key) return
       box.style.aspectRatio = `${pic.w} / ${pic.h}`
-      put(box, h('img', { src: pic.src, alt: t('detail.page_n', { n }), draggable: 'false' }), detailBoxes(n))
-    } catch (e) { box.dataset.got = ''; put(box, h('p', { class: 'sub' }, errorText(e)), btn(t('common.again'), () => { put(box, h('span', { class: 'spin' })); load(box) }, 's'), file.has_text && btn(t('detail.view_text'), () => { Detail.view = 'text'; detailLeft() }, 's')) }
+      putIn(box, h('img', { src: pic.src, alt: t('detail.page_n', { n }), draggable: 'false' }), detailBoxes(n))
+    } catch (e) { box.dataset.got = ''; putIn(box, h('p', { class: 'sub' }, errorText(e)), btn(t('common.again'), () => { putIn(box, h('span', { class: 'spin' })); load(box) }, 's'), file.has_text && btn(t('detail.view_text'), () => { Detail.view = 'text'; detailLeft() }, 's')) }
   }
   const near = new IntersectionObserver((all) => all.forEach((x) => x.isIntersecting && load(x.target)), { root: desk, rootMargin: '500px' })
   const sized = new ResizeObserver(() => { if (!desk.isConnected) return sized.disconnect(); clearTimeout(desk.wait); desk.wait = setTimeout(() => desk.querySelectorAll('.dpage').forEach((b) => { near.unobserve(b); near.observe(b) }), 200) })
@@ -183,7 +183,7 @@ function detailFiles() {
   const list = h('div', { class: 'dfilelist' }, all.map((f, i) => {
     const move = (by) => { const ids = all.map((x) => x.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; order(ids) }
     const rename = async (k, title, max) => { const v = await askName(title, f[k], { max, label: title }); if (v != null) await run(() => call('files.set', { id: f.id, [k]: v })) }
-    return h('div', { class: 'dfile' + (f.id === Detail.fileId ? ' on' : ''), 'data-key': f.id, draggable: 'true' }, h('button', { type: 'button', class: 'dfname', 'aria-current': f.id === Detail.fileId ? 'true' : null, 'data-file': f.id, onclick: () => detailOpen(f.id) }, svg({ renew: 'renew', text: 'pen' }[f.kind] ?? (f.view === 'image' ? 'image' : 'doc'), 14), h('span', {}, h('span', { class: 'clip2', title: f.title }, f.title || f.name), f.label && h('small', { class: 'clip', title: f.label }, f.label))),
+    return h('div', { class: 'dfile' + (f.id === Detail.fileId ? ' on' : ''), 'data-key': f.id, 'data-id': f.id, draggable: 'true' }, h('button', { type: 'button', class: 'dfname', 'aria-current': f.id === Detail.fileId ? 'true' : null, 'data-file': f.id, onclick: () => detailOpen(f.id) }, svg({ renew: 'renew', text: 'pen' }[f.kind] ?? (f.view === 'image' ? 'image' : 'doc'), 14), h('span', {}, h('span', { class: 'clip2', title: f.title }, f.title || f.name), f.label && h('small', { class: 'clip', title: f.label }, f.label))),
       icoBtn('more', t('detail.file_more', { name: f.title }), (e) => menu(e.currentTarget, [{ icon: 'pen', text: t('detail.file_title'), run: () => rename('title', t('detail.file_title'), 120) }, { icon: 'copy', text: t('detail.file_label'), run: () => rename('label', t('detail.file_label'), 120) }, f.label && { icon: 'x', text: t('detail.file_label_off'), run: () => run(() => call('files.set', { id: f.id, label: '' })) },
         { icon: 'up', text: t('common.up'), off: i === 0, run: () => move(-1) }, { icon: 'low', text: t('common.down'), off: i === all.length - 1, run: () => move(1) }, null, { icon: 'link', text: t('list.save'), run: () => act(async () => keep((await call('files.save', { ids: [f.id] })).files)) },
         { icon: 'trash', text: t('common.delete'), danger: true, run: async () => { if (await confirmAsk(t('detail.file_delete', { name: f.title || f.name }), t('common.no_undo'), t('common.delete'), true)) await run(() => call('files.delete', { id: f.id })) } }]), 's'))
@@ -208,18 +208,18 @@ async function detailAttach(files) {
   }
   if (Detail.id !== id) return
   if (last) { Detail.fileId = last; Detail.marks = null; say(t('common.saved')) }
-  refresh()
+  reread()
 }
 /** A long text with its count. Saving is locked when it is too long. */
 function longText(max, { value = '', rows = 10, label, oninput, id, autofocus }) {
-  const left = h('p', { class: 'tiny num counted' }), tell = (v) => { put(left, `${comma(v.length)} / ${comma(max)}`); left.classList.toggle('bad', v.length > max) }
+  const left = h('p', { class: 'tiny num counted' }), tell = (v) => { putIn(left, `${comma(v.length)} / ${comma(max)}`); left.classList.toggle('bad', v.length > max) }
   const input = h('textarea', { rows, value, id, autofocus, 'aria-label': label, oninput: (e) => { tell(e.target.value); oninput(e.target.value) } })
   tell(value)
   return h('div', { class: 'long' }, input, left)
 }
 function detailTextWindow(title, { named, hint, save }) {
   const v = { title: '', label: '', body: '' }
-  const ok = btn(t('common.save'), async () => { ok.disabled = true; const out = await act(() => save(v)); if (out) { w.close(); refresh() } else check() }, 'main', { disabled: true, id: 'text-ok' })
+  const ok = btn(t('common.save'), async () => { ok.disabled = true; const out = await act(() => save(v)); if (out) { w.close(); reread() } else check() }, 'main', { disabled: true, id: 'text-ok' })
   const check = () => { ok.disabled = !v.body.trim() || v.body.length > (named ? 12000 : 200000) || (named && !v.title.trim()) }
   const w = dialog(title, () => [hint && h('p', { class: 'sub' }, hint), named && field(t('detail.file_title'), h('input', { maxlength: 120, autofocus: true, oninput: (e) => { v.title = e.target.value; check() } })), named && field(t('detail.file_label'), h('input', { maxlength: 120, placeholder: t('detail.label_hint'), oninput: (e) => { v.label = e.target.value } })),
     field(t('detail.body'), longText(named ? 12000 : 200000, { label: t('detail.body'), rows: 11, autofocus: !named, oninput: (x) => { v.body = x; check() } }))],
@@ -231,13 +231,13 @@ const detailPaste = () => detailTextWindow(t('detail.paste'), { hint: t('detail.
 // ---------- what it says ----------
 function detailRight() {
   const { c, right } = Detail
-  if (Detail.form) return put(right, Detail.form.node)
+  if (Detail.form) return putIn(right, Detail.form.node)
   Detail.rows = new Map()
   const group = (title, fields, i) => fields.length > 0 && h('div', { class: 'fgroup' }, h('h3', {}, title), detailNameGrip(i), fields.map((f) => { const row = detailRow(f); Detail.rows.set(f.key, row); return row }))
   const type = S.types.find((x) => x.id === c.type), folder = S.folders.find((x) => x.id === c.folder), file = c.files.find((f) => f.kind === 'up')
   const chosen = (icon, name, cls, label, all, how) => h('button', { type: 'button', class: 'pill ' + cls, title: label, 'aria-label': `${label}: ${name}`, onclick: (e) => menu(e.currentTarget, all.map((x) => ({ icon, text: x.name, on: x.name === name, run: () => contractsMove(how, [c.id], x) }))) }, icon && svg(icon, 12), clip(name), svg('down', 11))
   const extra = c.fields.filter((f) => !f.basic), renewals = c.files.filter((f) => f.kind === 'renew')
-  put(right, detailState(), h('div', { class: 'ctitle', id: 'detail-name' }), file && clip(t('detail.from', { name: file.name || file.title }), { class: 'tiny' }),
+  putIn(right, detailState(), h('div', { class: 'ctitle', id: 'detail-name' }), file && clip(t('detail.from', { name: file.name || file.title }), { class: 'tiny' }),
     h('div', { class: 'row dpills' }, c.state === 'ok' && statusPill(c.status), chosen('box', folder?.name ?? '', 'navy', t('list.move_to'), S.folders, 'move'), chosen(null, type?.name ?? '', 'k' + (type?.tone ?? 6), t('list.set_type'), S.types, 'type'), c.sample && h('span', { class: 'tag' }, t('common.sample'))),
     c.files.length > 0 && detailAdd(),
     group(t('detail.basic'), c.fields.filter((f) => f.basic), 0), group(t('detail.of', { name: type?.name ?? '' }), extra.filter((f) => f.scope === 'type'), 1), group(t('detail.of', { name: folder?.name ?? '' }), extra.filter((f) => f.scope === 'folder'), 2), group(t('detail.mine'), extra.filter((f) => f.scope === 'all'), 3),
@@ -259,7 +259,7 @@ async function detailConfirm() {
   if (Detail.edit && Detail.dirty() && !(await Detail.commit())) return
   Detail.edit = null
   const out = await act(() => call('contracts.confirm', { id: Detail.id }))
-  if (!out) return refresh()
+  if (!out) return reread()
   if (out.next) await go('detail', { id: out.next }, { swap: true }); else await back('wait')
   say(t(out.work ? 'detail.raised' : out.next ? 'detail.confirmed_next' : 'detail.confirmed'))
 }
@@ -279,7 +279,7 @@ function detailLeftDays(f, v) {
 }
 function detailRow(f) {
   const v = Detail.c.vals[f.key], text = fieldText(f, v), editing = Detail.edit === f.key, bad = Detail.bad[f.key], ai = v && ['ai', 'app'].includes(v.by)
-  return h('div', { class: 'frow', 'data-row': f.key }, svg(listIcon(f), 14), h('span', { class: 'k' }, f.name),
+  return h('div', { class: 'frow', 'data-row': f.key, 'data-id': f.key }, svg(listIcon(f), 14), h('span', { class: 'k' }, f.name),
     h('div', { class: 'fv' }, editing ? detailEditor(f, v) : [h('button', { type: 'button', class: 'v', 'data-field': f.key, 'aria-label': `${f.name}: ${text || t('common.none')}`, onclick: () => detailEdit(f) }, text || listNoValue()),
       detailLeftDays(f, v),
       v?.doubt && h('button', { type: 'button', class: 'pill mid', onclick: (e) => detailSource(e.currentTarget, f, v) }, t('common.risk.ask')),
@@ -333,7 +333,7 @@ function detailBox(key, inputs, { dirty, sent, now = false }) {
     if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); detailStop(true) }
   }, onfocusout: () => setTimeout(() => { if (Detail.edit === key && box.isConnected && !box.contains(document.activeElement) && document.hasFocus() && !dirty() && !popFrom) detailStop() }, 150),
   oninput: () => { bad.hidden = true; tools.hidden = !dirty() || now }, onchange: () => { if (now && dirty()) detailSet(key, sent()); else tools.hidden = !dirty() } }, h('div', { class: 'dinputs' }, inputs), tools, bad)
-  Object.assign(Detail, { dirty, commit: () => (dirty() ? detailSet(key, sent()) : detailStop()), tell: (m) => { put(bad, m); bad.hidden = false; tools.hidden = false } })
+  Object.assign(Detail, { dirty, commit: () => (dirty() ? detailSet(key, sent()) : detailStop()), tell: (m) => { putIn(bad, m); bad.hidden = false; tools.hidden = false } })
   return box
 }
 const DETAIL_MONEY = ['KRW', 'USD', 'EUR', 'JPY', 'CNY', 'GBP', 'BRL', 'CAD', 'AUD', 'SGD']
@@ -358,7 +358,7 @@ function detailEditor(f, v) {
 /** The last day to tell the other side: so long before the end, or a day of its own. */
 function detailNotice(f, v) {
   const was = { how: v?.n ? v.unit : v?.value ? 'day' : 'm', n: v?.n ? String(v.n) : '', day: v?.value ?? '' }, now = { ...was }, body = h('span', { class: 'dnotice' })
-  const draw = () => put(body, now.how === 'day' ? h('input', { type: 'date', max: '9999-12-31', value: now.day, 'aria-label': f.name, oninput: (e) => { now.day = e.target.value } }) : h('input', { inputmode: 'numeric', value: now.n, maxlength: 3, 'aria-label': t('detail.notice_n'), id: 'edit-notice', oninput: (e) => { now.n = e.target.value = e.target.value.normalize('NFKC').replace(/\D/g, '') } }))
+  const draw = () => putIn(body, now.how === 'day' ? h('input', { type: 'date', max: '9999-12-31', value: now.day, 'aria-label': f.name, oninput: (e) => { now.day = e.target.value } }) : h('input', { inputmode: 'numeric', value: now.n, maxlength: 3, 'aria-label': t('detail.notice_n'), id: 'edit-notice', oninput: (e) => { now.n = e.target.value = e.target.value.normalize('NFKC').replace(/\D/g, '') } }))
   draw()
   const how = select(now.how, [['m', t('detail.notice_m')], ['d', t('detail.notice_d')], ['day', t('detail.notice_day')]], (x) => { now.how = x; draw(); body.firstChild.focus() }, { 'aria-label': t('detail.notice_how') })
   const box = detailBox(f.key, [body, how], { dirty: () => (now.how === 'day' ? was.how !== 'day' || now.day !== was.day : now.n !== was.n || (now.n !== '' && now.how !== was.how)), sent: () => {
@@ -416,9 +416,9 @@ function detailGone(text) {
 function detailName() {
   const at = Detail.right.querySelector('#detail-name'), was = Detail.c.name
   if (!at) return
-  if (Detail.edit !== 'name') return put(at, h('button', { type: 'button', class: 'dname', 'data-field': 'name', onclick: detailNameEdit }, was), icoBtn('pen', t('detail.name_edit'), detailNameEdit, 's'))
+  if (Detail.edit !== 'name') return putIn(at, h('button', { type: 'button', class: 'dname', 'data-field': 'name', onclick: detailNameEdit }, was), icoBtn('pen', t('detail.name_edit'), detailNameEdit, 's'))
   let value = was
-  put(at, detailBox('name', h('input', { value: was, maxlength: 120, 'aria-label': t('base.field.name'), id: 'edit-name', oninput: (e) => { value = e.target.value } }), { dirty: () => value !== was, sent: () => ({ value: value.trim() }) }))
+  putIn(at, detailBox('name', h('input', { value: was, maxlength: 120, 'aria-label': t('base.field.name'), id: 'edit-name', oninput: (e) => { value = e.target.value } }), { dirty: () => value !== was, sent: () => ({ value: value.trim() }) }))
 }
 async function detailNameEdit() {
   if (Detail.edit && !(await Detail.commit())) return
@@ -430,7 +430,7 @@ async function detailNameEdit() {
 // ---------- fields that are added ----------
 function detailNewField() {
   const c = Detail.c
-  const node = fieldForm({ contract: c, done: (key) => { Detail.form = null; detailRight(); if (key) refresh().then(() => document.querySelector(`[data-field="${key}"]`)?.focus()); else byId('field-add')?.focus() } })
+  const node = fieldForm({ contract: c, done: (key) => { Detail.form = null; detailRight(); if (key) reread().then(() => document.querySelector(`[data-field="${key}"]`)?.focus()); else byId('field-add')?.focus() } })
   Detail.form = { node, may: node.may, stop: node.stop }
   detailRight()
   Detail.right.scrollTop = 0
@@ -449,8 +449,8 @@ function fieldForm({ contract = null, done }) {
   const stop = () => { if (state === 'run' && jobId) call('jobs.stop', { id: jobId }).catch(() => {}); state = '' }
   const change = (k, x) => { v[k] = x; if (tried || state === 'fail') { tried = null; state = ''; result() } foot() }
   const why = () => (!v.name.trim() ? t('error.name_empty') : v.kind === 'choice' && !options().length ? t('detail.need_options') : v.by === 'ai' && on && !tried && state !== 'fail' ? t('detail.need_try') : '')
-  const result = () => { const at = box.querySelector('.ftry'); if (at) put(at, tryBox()) }
-  const foot = () => { const at = box.querySelector('.ffoot'); if (at) put(at, h('span', { class: 'tiny gap' }, why()), btn(t('common.cancel'), async () => { if (await box.may()) { stop(); done() } }), btn(t(v.by === 'ai' && !tried && (state === 'fail' || !on) ? 'detail.add_untried' : 'common.add'), add, 'main', { id: 'field-ok', disabled: !!why() || state === 'run' })) }
+  const result = () => { const at = box.querySelector('.ftry'); if (at) putIn(at, tryBox()) }
+  const foot = () => { const at = box.querySelector('.ffoot'); if (at) putIn(at, h('span', { class: 'tiny gap' }, why()), btn(t('common.cancel'), async () => { if (await box.may()) { stop(); done() } }), btn(t(v.by === 'ai' && !tried && (state === 'fail' || !on) ? 'detail.add_untried' : 'common.add'), add, 'main', { id: 'field-ok', disabled: !!why() || state === 'run' })) }
   const attempt = async () => {
     if (!v.name.trim()) return byId('field-name').focus()
     state = 'run'; tried = null; bad = ''; result(); foot()
@@ -482,7 +482,7 @@ function fieldForm({ contract = null, done }) {
   const choices = (focus) => {
     const at = box.querySelector('.fchoices')
     if (!at) return
-    put(at, v.kind === 'choice' && h('div', { class: 'field' }, h('span', { class: 'lab' }, t('detail.options')), v.options.map((o, i) => h('div', { class: 'row1' }, h('input', { value: o, maxlength: 80, 'aria-label': t('detail.option_n', { n: i + 1 }), oninput: (e) => { v.options[i] = e.target.value; change('options', v.options) }, onkeydown: (e) => { if (entered(e) && v.options.length < 50) { e.preventDefault(); v.options.splice(i + 1, 0, ''); choices(i + 1) } } }), icoBtn('x', t('common.delete'), () => { v.options.splice(i, 1); change('options', v.options); choices() }, 's', { disabled: v.options.length < 2 }))), v.options.length < 50 && h('button', { type: 'button', class: 'link', onclick: () => { v.options.push(''); choices(v.options.length - 1) } }, '+ ' + t('detail.option_add'))))
+    putIn(at, v.kind === 'choice' && h('div', { class: 'field' }, h('span', { class: 'lab' }, t('detail.options')), v.options.map((o, i) => h('div', { class: 'row1' }, h('input', { value: o, maxlength: 80, 'aria-label': t('detail.option_n', { n: i + 1 }), oninput: (e) => { v.options[i] = e.target.value; change('options', v.options) }, onkeydown: (e) => { if (entered(e) && v.options.length < 50) { e.preventDefault(); v.options.splice(i + 1, 0, ''); choices(i + 1) } } }), icoBtn('x', t('common.delete'), () => { v.options.splice(i, 1); change('options', v.options); choices() }, 's', { disabled: v.options.length < 2 }))), v.options.length < 50 && h('button', { type: 'button', class: 'link', onclick: () => { v.options.push(''); choices(v.options.length - 1) } }, '+ ' + t('detail.option_add'))))
     if (focus != null) at.querySelectorAll('input')[focus]?.focus()
   }
   const places = contract ? [['type:' + contract.type, t('detail.scope_type', { name: S.types.find((x) => x.id === contract.type)?.name ?? '' })], ['folder:' + contract.folder, t('detail.scope_folder', { name: S.folders.find((x) => x.id === contract.folder)?.name ?? '' })], ['all', t('detail.scope_all')]]
@@ -490,7 +490,7 @@ function fieldForm({ contract = null, done }) {
   const draw = () => {
     const ai = v.by === 'ai', no = contract && !contract.has_text
     const seg = (by) => h('button', { type: 'button', 'aria-pressed': String(v.by === by), disabled: by === 'ai' && no, id: 'field-by-' + by, onclick: () => { stop(); v.by = by; draw(); byId('field-by-' + by).focus() } }, t('detail.by_' + by))
-    put(box, contract && h('h2', {}, t('detail.field_add')), h('div', { class: 'field' }, h('div', { class: 'seg wideseg' }, seg('ai'), seg('me')), h('p', { class: 'tiny' }, t(no ? 'detail.by_no_text' : ai ? 'detail.by_ai_text' : 'detail.by_me_text'))),
+    putIn(box, contract && h('h2', {}, t('detail.field_add')), h('div', { class: 'field' }, h('div', { class: 'seg wideseg' }, seg('ai'), seg('me')), h('p', { class: 'tiny' }, t(no ? 'detail.by_no_text' : ai ? 'detail.by_ai_text' : 'detail.by_me_text'))),
       field(t('detail.field_name'), h('input', { id: 'field-name', value: v.name, maxlength: 40, autofocus: true, oninput: (e) => change('name', e.target.value) })),
       field(t('detail.kind'), select(v.kind, Object.keys(KIND_ICON).map((k) => [k, t('set.kind_' + k)]), (k) => { change('kind', k); choices(0) }, { id: 'field-kind' })), h('div', { class: 'fchoices' }),
       field(t(ai ? 'detail.about_ai' : 'detail.about_me'), h('textarea', { id: 'field-about', rows: 3, value: v.about, maxlength: 1000, placeholder: ai ? t('detail.about_hint') : null, oninput: (e) => change('about', e.target.value) })),
@@ -510,7 +510,7 @@ async function fieldFill({ key, others }, name) {
   if (!out) return
   say(t('detail.filling'), { ms: 6000 })
   const done = await act(() => job(out.job))
-  if (done) { say([t('detail.filled', { n: done.result.done }), done.result.skipped > 0 && t('list.skipped', { n: done.result.skipped })].filter(Boolean).join(' ')); if (!SCREENS[R.name].quiet?.()) refresh() }
+  if (done) { say([t('detail.filled', { n: done.result.done }), done.result.skipped > 0 && t('list.skipped', { n: done.result.skipped })].filter(Boolean).join(' ')); if (!SCREENS[R.name].quiet?.()) reread() }
 }
 /** A box to find one contract by name: contractChoose(anchor, (contract) => …) */
 function contractChoose(anchor, onPick) {
@@ -518,7 +518,7 @@ function contractChoose(anchor, onPick) {
   let timer, turn = 0
   const find = async (q) => {
     const mine = ++turn, d = await act(() => call('contracts.list', { state: 'ok', q, sort: [{ key: 'created', dir: 'down' }], page: 1, size: 20 }))
-    if (mine === turn) put(list, d?.rows.length ? d.rows.map((c) => h('button', { type: 'button', class: 'mi', onclick: () => { closePop(); onPick(c) } }, svg('doc', 14), h('span', { class: 'clip', title: c.name }, c.name))) : h('p', { class: 'sub', style: 'padding:8px 10px' }, t('list.not_found')))
+    if (mine === turn) putIn(list, d?.rows.length ? d.rows.map((c) => h('button', { type: 'button', class: 'mi', onclick: () => { closePop(); onPick(c) } }, svg('doc', 14), h('span', { class: 'clip', title: c.name }, c.name))) : h('p', { class: 'sub', style: 'padding:8px 10px' }, t('list.not_found')))
   }
   pop(anchor, () => h('div', { class: 'choosebox' }, h('input', { autofocus: true, placeholder: t('list.quick'), 'aria-label': t('list.quick'), oninput: (e) => { clearTimeout(timer); timer = setTimeout(() => find(e.target.value.trim()), 200) } }), list), { width: 320 })
   find('')
@@ -533,14 +533,14 @@ function detailSuggest() {
     const out = await act(() => call('fields.add', { name: r.name, kind: r.kind, by: detailHas() ? 'ai' : 'me', about: '', scope: 'type', scope_id: Detail.c.type, options: [], ...(r.value ? { contract: Detail.id, value: r.value, quote: r.quote } : {}) }))
     if (!out) return
     s.rows = s.rows.filter((x) => x !== r)
-    await refresh()
+    await reread()
     say(t('detail.field_added', { name: r.name }))
     if (detailHas() && out.others > 0) fieldFill(out, r.name)
   }
   return h('section', { class: 'card suggest', 'aria-label': t('detail.suggest') }, h('header', {}, svg('spark', 14), h('b', { class: 'gap' }, t('detail.suggest')), s.state !== 'run' && detailHas() && link(t('detail.suggest_again'), detailAsk), icoBtn('x', t('common.close'), close, 's')),
     s.state === 'run' && h('div', { class: 'row sugwait' }, wait(t('detail.suggesting')), h('span', { class: 'gap' }), btn(t('common.stop'), close, 's')),
     s.why && h('p', { class: 'tiny sugwhy' }, s.why, ' ', t('detail.suggest_failed')),
-    s.state !== 'run' && (s.rows.length ? s.rows.map((r) => h('div', { class: 'sugrow' }, svg(KIND_ICON[r.kind], 14), h('span', { class: 'sugname' }, r.name), r.value ? h('button', { type: 'button', class: 'sugval clip2', title: r.value, onclick: () => detailFind(r.quote, Detail.fileId) }, valText({ key: '', kind: r.kind }, { value: r.value })) : h('span', { class: 'gap' }), btn(t('common.add'), () => add(r), 's', { 'aria-label': `${r.name} ${t('common.add')}` }))) : h('p', { class: 'sub sugwait' }, t('detail.suggest_none'))))
+    s.state !== 'run' && (s.rows.length ? s.rows.map((r) => h('div', { class: 'sugrow', 'data-id': r.name }, svg(KIND_ICON[r.kind], 14), h('span', { class: 'sugname' }, r.name), r.value ? h('button', { type: 'button', class: 'sugval clip2', title: r.value, onclick: () => detailFind(r.quote, Detail.fileId) }, valText({ key: '', kind: r.kind }, { value: r.value })) : h('span', { class: 'gap' }), btn(t('common.add'), () => add(r), 's', { 'aria-label': `${r.name} ${t('common.add')}` }))) : h('p', { class: 'sub sugwait' }, t('detail.suggest_none'))))
 }
 async function detailAsk() {
   const id = Detail.id, s = Detail.sug = { state: 'run', rows: [], job: null, why: '' }, now = () => Detail.id === id && Detail.sug === s

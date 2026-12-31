@@ -1772,5 +1772,11 @@
     "col_parent": "상위 설비",
     "col_at": "날짜와 시각",
     "col_value": "값"
+  },
+  "widget": {
+    "work": "지금 할 작업",
+    "stopped": "멈춘 설비",
+    "order": "주문할 부품",
+    "stopped_none": "멈춘 설비가 없어요"
   }
 }

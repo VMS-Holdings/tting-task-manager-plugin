@@ -2,6 +2,7 @@
 mod budget;
 mod changing;
 mod reading;
+mod stored;
 mod sums;
 mod tools;
 

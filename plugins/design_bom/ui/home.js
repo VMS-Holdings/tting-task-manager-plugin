@@ -32,14 +32,13 @@ const welcome = () => {
     h('div', { class: 'acts' }, btn(t('sample.load'), loadSample, { cls: 'main', id: 'sample-load' }), btn(t('home.first'), () => newItem(), { icon: 'plus', id: 'new-item' }), btn(t('items.import'), () => openSheet({}), { icon: 'up', id: 'bom-import' }))))
 }
 const todo = (id, tone, top, under, ...acts) => h('div', { class: `todo ${tone}`, 'data-id': id }, h('div', { class: 'what' }, h('div', {}, top), h('div', { class: 'small dim' }, under.filter(Boolean).join(' · '))), acts)
-const warnText = (w) => w.why === 'old' ? t('home.warn_old') : w.level === 'red' ? t('home.warn_red', { rev: w.rev }) : t('home.warn_due', { rev: w.rev })
 const warnFrom = (w) => w.from && w.why !== 'old' && t('home.from', { from: /^LOT/.test(w.from) ? w.from : day(w.from), rev: w.rev })
 
 const lotTodo = (r) => todo(r.id, r.warn.level, [link(r.number, () => go('lot', { id: r.id })), ' ', r.item.name, ' ', h('b', {}, revText(r.rev)), ' ', h('span', { class: `pill fill ${r.warn.level}` }, svg('warn', 12), warnText(r.warn)), ' ', example(r.sample)],
   [r.warn.item && `${r.warn.item.number} ${r.warn.item.name}`, warnFrom(r.warn), t('home.made', { n: r.qty }), t('home.due', { day: day(r.due) })], btn(t('common.open'), () => go('lot', { id: r.id }), { cls: 'small' }))
 function pairTodo(p) {
   const old = p.state === 'old'
-  const words = old ? t(p.obsolete ? 'home.pair_obsolete' : 'home.pair_old', { rev: revText(p.sent_rev) }) : p.state === 'late' ? t('home.pair_late', { n: p.days_late }) : t(`pair.${p.state}`)
+  const words = pairWords(p)
   return todo(`${p.supplier}-${p.item.id}`, p.state === 'late' ? 'red' : old ? 'amber' : '', [h('b', {}, p.supplier_name), ' ', itemLink(p.item, `${p.item.name} ${revText(p.rev)}`), ' ', h('span', { class: `pill ${p.state === 'late' ? 'red fill' : old ? 'amber fill' : 'blue'}` }, words), ' ', example(p.item.sample)],
     [p.sent_day && t('home.sent', { day: day(p.sent_day), rev: revText(p.sent_rev) }), old ? t('home.not_sent', { rev: revText(p.rev) }) : p.reply_due && t('home.reply', { day: day(p.reply_due) })],
     old ? btn(t('home.send', { rev: revText(p.rev) }), () => sendTo({ supplier: p.supplier, items: [p.item.id] }), { cls: 'small' }) : btn(t('home.ack'), () => ackDialog({ delivery: p.delivery, line: p.line }), { cls: 'small' }))

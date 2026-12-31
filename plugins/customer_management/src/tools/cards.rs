@@ -1,37 +1,18 @@
-//! Removing and merging: always with a card that names what goes.
-use super::edit::{activities, many, seen};
-use super::plain::{change, cx, id, ids, name, names, record, records, store_run, value_text};
-use crate::fields::{self, KINDS};
+//! Merging, the trash, and taking changes back.
+use super::plain::{change, cx, id, ids, name, names, record, store_run, value_text};
+use super::records::{ON_RECORDS, seen};
+use crate::fields;
+use crate::more::import;
 use plugin_kit::db;
 use plugin_kit::rpc::Out;
 use plugin_kit::serde_json::{Map, Value, json};
 use plugin_kit::tools::{Act, Asked, Edit, Plan, tell};
 
-pub const REMOVE: Edit = Edit {
-    name: "customer_management_remove",
-    does: "Moves things to the trash, where they stay for 90 days, or deletes them for good. customer_management_edit restores what is in the trash.",
-    props: || {
-        let numbers = |what: &str| json!({ "type": "array", "items": { "type": "integer" }, "description": what });
-        json!({
-            "records": { "type": "array", "items": { "type": ["integer", "string"] }, "maxItems": 500, "description": "Ids or names. To delete for good, only ids of the trash." },
-            "activities": numbers("Ids of activities or tasks."), "files": numbers("Ids of files."), "series": { "type": "boolean", "description": "Optional: also the coming ones of a repeating task." }, "comment": { "type": "integer" },
-        })
-    },
-    acts: &[
-        Act { name: "records", does: "Moves contacts, companies or deals to the trash.", needs: &["records"], asks: true, covers: &["rec.trash"] },
-        Act { name: "activities", does: "Moves activities or tasks to the trash, from every record they are on.", needs: &["activities", "series"], asks: true, covers: &["act.trash"] },
-        Act { name: "files", does: "Moves files to the trash.", needs: &["files"], asks: true, covers: &["file.trash"] },
-        Act { name: "comment", does: "Deletes a comment for good.", needs: &["comment"], asks: true, covers: &["comment.remove"] },
-        Act { name: "purge", does: "Deletes what is in the trash for good, by the ids of customer_management_setup.", needs: &["records", "activities", "files"], asks: true, covers: &["rec.purge", "act.purge", "file.purge"] },
-        Act { name: "sample", does: "Removes the made-up records and what was written on them.", needs: &[], asks: true, covers: &["sample.clear"] },
-    ],
-};
-
 pub const MERGE: Edit = Edit {
     name: "customer_management_merge",
     does: "Joins two contacts or two companies into one, or says that two are not the same.",
     props: || {
-        let one = json!({ "type": ["integer", "string"], "description": "Its id or its name." });
+        let one = json!({ "type": ["integer", "string"], "description": "Its id as a number, or its name." });
         json!({ "keep": one, "drop": one, "take": { "type": "array", "items": { "type": "string" }, "description": "Optional: fields whose value comes from `drop`. Without it the values of `keep` stay, and `drop` fills in the empty ones." } })
     },
     acts: &[
@@ -40,78 +21,66 @@ pub const MERGE: Edit = Edit {
     ],
 };
 
+pub const TRASH: Edit = Edit {
+    name: "customer_management_edit_trash",
+    does: "What is in the trash, by the ids of customer_management_trash.",
+    props: || {
+        let numbers = |what: &str| json!({ "type": "array", "items": { "type": "integer" }, "maxItems": 500, "description": format!("Optional: ids of {what}.") });
+        json!({ "records": numbers("contacts, companies and deals"), "activities": numbers("activities and to-dos"), "files": numbers("files") })
+    },
+    acts: &[
+        Act { name: "restore", does: "Brings it back.", needs: &["records", "activities", "files"], asks: false, covers: &["rec.restore", "act.restore", "file.restore"] },
+        Act { name: "purge", does: "Deletes it for good.", needs: &["records", "activities", "files"], asks: true, covers: &["rec.purge", "act.purge", "file.purge"] },
+    ],
+};
+
+pub const UNDO: Edit = Edit {
+    name: "customer_management_undo",
+    does: "Takes changes back.",
+    props: || json!({ "batch": { "type": "string", "description": "From the answer of the change." }, "line": { "type": "integer", "description": "The id of a line of `history` of customer_management_read." } }),
+    acts: &[
+        Act { name: "change", does: "Takes a whole change back by its `batch`. What somebody changed after it stays.", needs: &["batch"], asks: false, covers: &["undo"] },
+        Act { name: "value", does: "Puts one value back to what it was before a line of the history.", needs: &["line"], asks: false, covers: &["rec.revert"] },
+    ],
+};
+
 pub fn plan(a: &Asked) -> Out<Plan> {
-    match (a.tool == MERGE.name, a.action) {
-        (true, "merge") => merge(a),
-        (true, _) => {
+    match a.action {
+        "merge" => merge(a),
+        "not_same" => {
             let (x, y) = pair(a)?;
             Ok(Plan::quiet(change(a.app, "not_same", json!({ "a": id(&x), "b": id(&y) }), "Marked as different.")))
         }
-        (_, "records") => trash_records(a),
-        (_, "activities") => {
-            let all = activities(a, &ids(&a.args["activities"]))?;
-            let titles: Vec<String> = all.iter().map(|t| t.1.clone()).collect();
-            let on: i64 = all.iter().map(|t| t.2).sum();
-            let mut rows = vec![(a.t("card.count", &[]), all.len().to_string()), (a.t("card.which", &[]), names(a, &titles)), (a.t("card.on_records", &[]), on.to_string())];
-            if a.args["series"] == true {
-                rows.push((a.t("card.note", &[]), a.t("card.series_note", &[])));
-            }
-            let ask = json!({ "ids": all.iter().map(|t| t.0).collect::<Vec<_>>(), "series": a.args["series"] == true });
-            Ok(Plan::card(a.t("card.trash_activities", &[]), rows, &all, change(a.app, "act.trash", ask, format!("Moved {} to the trash.", all.len()))))
+        "restore" => restore(a),
+        "purge" => purge(a),
+        "value" => {
+            let line = a.args["line"].as_i64().ok_or_else(|| tell("`line` must be the id of a line of the history."))?;
+            Ok(Plan::quiet(change(a.app, "rec.revert", json!({ "history": line }), "Put the value back.")))
         }
-        (_, "files") => {
-            let all = in_table(a, "files", "name", "deleted_at IS NULL", &ids(&a.args["files"]))?;
-            named(a, "card.trash_files", &all, "file.trash", format!("Moved {} files to the trash.", all.len()))
-        }
-        (_, "comment") => {
-            let all = in_table(a, "comments", "body", "1", &ids(&a.args["comment"]))?;
-            let rows = vec![(a.t("card.text", &[]), all[0].1.chars().take(200).collect())];
-            Ok(Plan::card(a.t("card.comment", &[]), rows, &all, change(a.app, "comment.remove", json!({ "id": all[0].0 }), "Deleted the comment.")))
-        }
-        (_, "purge") => purge(a),
         _ => {
-            let about = store_run(&cx(a.app), a.db, "sample.about", &json!({}))?;
-            if about["n"] == 0 {
-                return Err(tell("There is no sample to remove."));
+            let batch = a.args["batch"].as_str().filter(|b| !b.is_empty()).ok_or_else(|| tell("`batch` must be the one of an earlier change."))?;
+            if batch.starts_with(import::BATCH) {
+                return Err(tell("This is an import. The action `undo` of customer_management_import takes it back."));
             }
-            let mut rows = vec![(a.t("card.count", &[]), about["n"].to_string())];
-            if about["mine"].as_i64() > Some(0) {
-                rows.push((a.t("card.mine", &[]), about["mine"].to_string()));
-            }
-            Ok(Plan::card(a.t("card.sample", &[]), rows, &about.to_string(), change(a.app, "sample.clear", json!({}), "Removed the sample.")))
+            Ok(Plan::quiet(change(a.app, "undo", json!({ "batch": batch }), "Taken back.")))
         }
     }
 }
 
-/// Id and text of rows of a table, all of which must be there.
-fn in_table(a: &Asked, table: &str, text: &str, only: &str, ids: &[i64]) -> Out<Vec<(i64, String)>> {
-    let one = |id: &i64| {
-        let row = db::one(a.db, &format!("SELECT {text} FROM {table} WHERE id = ?1 AND {only}"), [id], |r| r.get::<_, String>(0))?;
-        row.map(|t| (*id, t)).ok_or_else(|| tell(format!("There is no such {} {id}. Nothing was removed.", table.trim_end_matches('s'))))
-    };
-    if ids.is_empty() { Err(tell("Give the ids of what to remove. Nothing was removed.")) } else { ids.iter().map(one).collect() }
+fn restore(a: &Asked) -> Out<Plan> {
+    let given: Vec<(&'static str, Vec<i64>)> = [("rec.restore", "records"), ("act.restore", "activities"), ("file.restore", "files")].map(|(m, k)| (m, ids(&a.args[k]))).into_iter().filter(|g| !g.1.is_empty()).collect();
+    if given.is_empty() {
+        return Err(tell("Give the ids of what to restore in `records`, `activities` or `files`."));
+    }
+    let works: Vec<_> = given.into_iter().map(|(method, ids)| change(a.app, method, json!({ "ids": ids }), "")).collect();
+    Ok(Plan::quiet(move |c| {
+        let mut n = 0;
+        for work in works {
+            n += work(c)?["result"]["n"].as_i64().unwrap_or(0);
+        }
+        plugin_kit::tools::done(format!("Restored {n}."), json!({ "n": n }))
+    }))
 }
-
-fn named(a: &Asked, title: &str, all: &[(i64, String)], method: &'static str, said: String) -> Out<Plan> {
-    let each: Vec<String> = all.iter().map(|x| x.1.clone()).collect();
-    let rows = vec![(a.t("card.count", &[]), all.len().to_string()), (a.t("card.which", &[]), names(a, &each))];
-    Ok(Plan::card(a.t(title, &[]), rows, &all, change(a.app, method, json!({ "ids": all.iter().map(|x| x.0).collect::<Vec<_>>() }), said)))
-}
-
-fn trash_records(a: &Asked) -> Out<Plan> {
-    let all = records(&cx(a.app), a.db, &a.args["records"], &KINDS)?;
-    let list = json!(all.iter().map(id).collect::<Vec<_>>());
-    let acts = db::count(a.db, ON_RECORDS, [list.to_string()])?;
-    let mut rows = many(a, &all);
-    rows.push((a.t("card.with_activities", &[]), acts.to_string()));
-    rows.push((a.t("card.note", &[]), a.t("card.trash_note", &[])));
-    let touches = (seen(&all), acts);
-    Ok(Plan::card(a.t("card.trash", &[]), rows, &touches, change(a.app, "rec.trash", json!({ "ids": list }), format!("Moved {} records to the trash.", all.len()))))
-}
-
-/// Activities that no record outside the list has.
-const ON_RECORDS: &str = "SELECT count(DISTINCT l.activity) FROM activity_links l JOIN activities a ON a.id = l.activity WHERE a.type <> 'auto' AND a.deleted_at IS NULL
-    AND l.record IN (SELECT value FROM json_each(?1)) AND NOT EXISTS (SELECT 1 FROM activity_links o JOIN records r ON r.id = o.record WHERE o.activity = l.activity AND r.deleted_at IS NULL AND o.record NOT IN (SELECT value FROM json_each(?1)))";
 
 fn purge(a: &Asked) -> Out<Plan> {
     let trash = store_run(&cx(a.app), a.db, "trash", &json!({}))?;

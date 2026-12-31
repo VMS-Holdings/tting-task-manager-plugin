@@ -6,6 +6,23 @@
     "model": "AI 模型",
     "model_desc": "用于识别表格的列和撰写评语初稿。选“自动”时，使用应用选定的模型。"
   },
+  "widget": {
+    "today": "今日考勤",
+    "drafts": "正在写的报告",
+    "no_students": "添加班级和学生后，这里会显示今日考勤",
+    "not_marked": "尚未登记",
+    "all_present": "全部出勤",
+    "absent": "{n, plural, other {缺勤#人}}",
+    "early": "{n, plural, other {早退#人}}",
+    "marked": "已登记的学生",
+    "no_drafts": "没有正在写的报告",
+    "blank": "{n, plural, other {还差#人的评语}}",
+    "unread": "{n, plural, other {未读初稿#份}}",
+    "ready": "只差点击完成",
+    "to_write": "人的评语待写",
+    "to_read": "份 AI 初稿待读",
+    "to_finish": "份报告待完成"
+  },
   "tab": {
     "reports": "报告",
     "attendance": "考勤",

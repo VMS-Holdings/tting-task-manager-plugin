@@ -85,6 +85,14 @@ pub fn rename(x: &Ctx, id: &str, name: &str) -> Rpc {
     Ok(json!({ "name": name }))
 }
 
+/// `was` is the name as the person saw it. When it is another one by now, nothing changes and the answer tells it.
+pub fn rename_seen(x: &Ctx, id: &str, was: Option<&str>, name: &str) -> Rpc {
+    match all(x)?.into_iter().find(|a| a.id == id && was.is_some_and(|w| w != a.name)) {
+        Some(a) => Ok(json!({ "changed": a.name })),
+        None => rename(x, id, name),
+    }
+}
+
 pub fn reorder(x: &Ctx, ids: &Value) -> Rpc {
     let ids: Vec<String> = ids.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|i| *i != OTHER).map(String::from).collect();
     let now: HashSet<String> = all(x)?.into_iter().map(|a| a.id).filter(|a| a != OTHER).collect();

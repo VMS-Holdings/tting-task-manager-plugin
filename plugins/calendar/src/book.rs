@@ -10,6 +10,7 @@ use std::collections::HashMap;
 
 pub const COLORS: [&str; 8] = ["blue", "green", "amber", "coral", "rose", "violet", "teal", "slate"];
 pub const MOST_LISTS: usize = 12;
+/// Saved in one go.
 pub const MOST: usize = 50;
 const TITLE: usize = 80;
 const PLACE: usize = 80;
@@ -188,7 +189,7 @@ impl Event {
         let Some(r) = &self.repeat else { return Some(self.start) };
         let turn = r.every * if r.unit == Unit::Week { 7 } else { 1 } + 7;
         let near = day::plus(self.start, turn * (self.skip.len() as i64 + 1));
-        let until = r.until.unwrap_or_else(|| NaiveDate::from_ymd_opt(2099, 12, 31).unwrap_or(near));
+        let until = r.until.unwrap_or(day::LAST);
         let of = |to| r.starts(self.start, self.start, to).into_iter().find(|d| !self.skip.contains(d));
         of(near).or_else(|| of(until))
     }
@@ -335,6 +336,10 @@ pub fn get(c: &Connection, id: i64) -> Out<Event> {
 pub fn between(c: &Connection, from: NaiveDate, to: NaiveDate) -> Out<Vec<Event>> {
     let sql = "WHERE start_date <= ?2 AND (end_date >= ?1 OR repeat IS NOT NULL) AND list_id IN (SELECT id FROM lists WHERE shown = 1)";
     find(c, sql, (day::write(from), day::write(to)))
+}
+
+pub fn all(c: &Connection) -> Out<Vec<Event>> {
+    find(c, "ORDER BY start_date, id", [])
 }
 
 pub fn samples(c: &Connection) -> Out<Vec<Event>> {

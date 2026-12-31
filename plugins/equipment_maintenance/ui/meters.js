@@ -51,7 +51,7 @@ function readingChart({ rows, unit, height, lines = [], band = null, zones = [],
   } })
   return { box, tools: [reset, nearer] }
 }
-const readingTable = (rows, unit, act = null) => h('div', { class: 'scroll', style: 'max-height:240px;overflow:auto' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('meters.when')), h('th', { class: 'right' }, t('meters.value')), act && h('th', {}))), h('tbody', {}, [...rows].reverse().slice(0, 500).map((r) => h('tr', { 'data-id': r.id }, h('td', {}, when(r.at)), h('td', { class: 'right' }, r.breaks ? h('b', { class: 'redtext' }, reading(r.value, unit)) : reading(r.value, unit)), act && h('td', { class: 'right' }, act(r)))))))
+const readingTable = (rows, unit, act = null) => h('div', { class: 'scroll', style: 'max-height:240px;overflow:auto' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('meters.when')), h('th', { class: 'right' }, t('meters.value')), act && h('th', {}))), h('tbody', {}, [...rows].reverse().slice(0, 500).map((r) => h('tr', { 'data-id': 'reading' + r.id }, h('td', {}, when(r.at)), h('td', { class: 'right' }, r.breaks ? h('b', { class: 'redtext' }, reading(r.value, unit)) : reading(r.value, unit)), act && h('td', { class: 'right' }, act(r)))))))
 
 async function readRows(meter) {
   const key = `${meter}/${MM.days}`
@@ -102,10 +102,10 @@ function meterDetail(d) {
         !rows ? h('div', { class: 'wait', style: 'height:260px' }) : curve ? curve.box : h('p', { class: 'sub' }, t(rows.length ? 'meters.one_value' : 'meters.no_values')),
         rows?.length > 0 && h('details', { style: 'margin-top:8px' }, h('summary', { class: 'link' }, t('meters.values', { n: rows.length })), readingTable(rows, d.unit, (r) => [icoBtn('edit', t('meters.edit_reading'), () => FORMS.reading(d.id, r), { class: 'icon small' }), icoBtn('trash', t('meters.delete_reading'), () => removeReading(r), { class: 'icon small' })]))),
       h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('meters.rules')), gap(), linkBtn(t('meters.add_rule'), () => ruleForm(d), { id: 'add-rule' })),
-        d.rules.length ? h('div', { class: 'lines' }, d.rules.flatMap((r) => [h('div', { 'data-id': r.id }, h('input', { type: 'checkbox', checked: r.active, 'aria-label': t('meters.rule_on'), onchange: () => act(() => call('rule.save', { id: r.id, active: !r.active })) }),
+        d.rules.length ? h('div', { class: 'lines' }, d.rules.flatMap((r) => [h('div', { 'data-id': 'rule' + r.id }, h('input', { type: 'checkbox', checked: r.active, 'aria-label': t('meters.rule_on'), onchange: () => act(() => call('rule.save', { id: r.id, active: !r.active })) }),
           h('div', { class: 'gap' }, h('div', {}, ruleText(r, d.unit)), h('div', { class: 'tiny' }, t(r.act === 'work' ? 'meters.act_work' : 'meters.act_request'), r.priority !== 'none' && ` · ${t('priority.' + r.priority)}`)),
           icoBtn('edit', t('meters.edit_rule'), () => ruleForm(d, r)), icoBtn('trash', t('meters.delete_rule'), async () => { if (await confirmAsk(t('meters.ask_rule'), ruleText(r, d.unit), t('common.delete'), true)) await act(() => call('rule.delete', { id: r.id })) })),
-          ...r.log.slice(0, MM.all ? 50 : 3).map((l) => h('div', { class: 'in' }, h('span', { class: 'gap' }, `${when(l.at)} · ${reading(l.value, d.unit)}`), l.outcome === 'made' ? madeLink(l) : h('span', { class: 'sub' }, t('meters.outcome_' + l.outcome)))),
+          ...r.log.slice(0, MM.all ? 50 : 3).map((l) => h('div', { class: 'in', 'data-id': `made${r.id}-${l.at}` }, h('span', { class: 'gap' }, `${when(l.at)} · ${reading(l.value, d.unit)}`), l.outcome === 'made' ? madeLink(l) : h('span', { class: 'sub' }, t('meters.outcome_' + l.outcome)))),
           r.log.length > 3 && !MM.all && h('div', { class: 'in' }, linkBtn(t('meters.all_log', { n: r.log.length }), () => { MM.all = true; redraw() }))]).filter(Boolean)) : h('p', { class: 'sub' }, t('meters.no_rules'))),
       d.kind === 'gauge' && h('div', { class: 'sec' }, h('header', {}, h('h3', {}, t('meters.unusual')), gap(), h('label', { class: 'who' }, h('input', { type: 'checkbox', checked: d.watch, onchange: () => act(() => call('meter.save', { id: d.id, version: d.version, watch: !d.watch })) }), t('meters.watch'))),
         h('p', { class: 'sub' }, !d.watch ? t('meters.not_watching') : d.learning > 0 ? t('meters.learning', { n: d.learning }) : t('meters.watching'))),

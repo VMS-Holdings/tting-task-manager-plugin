@@ -344,6 +344,13 @@
     "goals": "示例目标数",
     "records": "要删除的记录数"
   },
+  "widget": {
+    "month": "本月还要放入的钱",
+    "progress": "目标进度",
+    "none": "还没有目标",
+    "late": "{n, plural, other {# 个过期的目标}}",
+    "late_out": "{n, plural, other {不含 # 个过期的目标}}"
+  },
   "error": {
     "nothing": "请先写点内容。",
     "too_long": "内容太长了。最多 2,000 字。",

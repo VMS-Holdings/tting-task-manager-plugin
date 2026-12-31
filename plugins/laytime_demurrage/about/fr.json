@@ -1,0 +1,84 @@
+{
+  "short": {
+    "title": "Calculez les surestaries directement depuis le relevé du port"
+  },
+  "screens": {
+    "time": {
+      "title": "Voyez la ligne où commencent les surestaries",
+      "body": "Même avec deux ports cumulés, la feuille reste unique. Modifiez un taux : heures et montant changent aussitôt."
+    },
+    "check": {
+      "title": "Vérifiez les lignes avant de les ajouter",
+      "body": "Elles s’affichent à côté de l’original. Les lignes absentes du texte ou à la date ambiguë restent décochées."
+    },
+    "paper": {
+      "title": "Le décompte pour l’autre partie",
+      "body": "Conditions, heures, feuille et montant enregistrés en PDF. Sans IA."
+    }
+  },
+  "good": {
+    "running": {
+      "title": "Quand le navire est encore au port",
+      "body": "Voyez quand commenceront les surestaries s’il n’y a plus d’arrêt après ceux déjà saisis."
+    },
+    "cuts": {
+      "title": "Pour examiner uniquement les déductions",
+      "body": "Pluie, pannes et jours chômés réunis sous la forme « Total − déduit = utilisé »."
+    },
+    "estimate": {
+      "title": "Pour estimer avant de signer",
+      "body": "Saisissez la cadence réelle et les fériés : vous obtenez les jours gagnés ou en excès et le montant."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Collez le texte dans « Importer un relevé »",
+      "body": "Le texte et les fichiers sont envoyés à un modèle d’IA. Les photos et PDF sont lus par Claude, installé et connecté sur cet ordinateur."
+    },
+    "check": {
+      "title": "Cliquez sur « Lire » et vérifiez les lignes",
+      "body": "Si l’IA ne répond pas, le texte est lu selon des règles fixes. Les heures peuvent aussi être saisies à la main."
+    },
+    "sum": {
+      "title": "Contrôlez la feuille et le montant",
+      "body": "Une fois la cadence, les conditions et le taux saisis, temps et montant sont calculés sans IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": {
+        "title": "Relevé des opérations",
+        "body": "Texte collé, fichiers texte, PDF ou photo, saisie manuelle"
+      },
+      "terms": {
+        "title": "Contrat",
+        "body": "Cadence, conditions de staries et taux"
+      },
+      "holidays": {
+        "title": "Jours fériés",
+        "body": "Au chargement, seuls le code pays et l’année sont envoyés au service des jours fériés (date.nager.at)"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Extraire les heures et motifs d’arrêt"
+      },
+      "count": {
+        "title": "Calculer les staries et le montant"
+      },
+      "suggest": {
+        "title": "Suggérer conditions et taux d’après la clause"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Décompte en PDF",
+        "body": "Les calculs sont stockés sur cet ordinateur. Les textes et fichiers lus par l’IA partent vers un modèle d’IA"
+      },
+      "share": {
+        "title": "Montant à régler",
+        "body": "Si un autre plugin le demande, il reçoit navire, contrepartie et montant"
+      }
+    }
+  }
+}

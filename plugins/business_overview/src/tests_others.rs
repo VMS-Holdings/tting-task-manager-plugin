@@ -28,7 +28,7 @@ fn others(app: &App, sales: Answer, owed: Answer, pay: Answer) -> Value {
         (Some("sales_ledger"), Some("share.month_sales")) => sales.clone(),
         (Some("sales_ledger"), Some("share.receivables")) => owed.clone(),
         (Some("payroll"), Some("share.month_pay")) => pay.clone(),
-        (Some("inventory"), Some("share.stock")) => gone(),
+        (Some("inventory"), Some("inventory_on_day")) => gone(),
         _ => panic!("{p}"),
     }));
     call(app, "others.read", json!({ "month": M }))["others"].clone()
@@ -252,8 +252,8 @@ fn a_kept_file_of_the_first_version_goes_on() {
 /// Only the inventory answers.
 fn stocked(app: &App, answer: Answer) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| if p["id"] == "inventory" {
-        assert_eq!((&p["method"], &p["args"]), (&json!("share.stock"), &json!({ "day": "2026-11-30" })), "the last day of a month that is over");
-        answer.clone()
+        assert_eq!((&p["method"], &p["args"]), (&json!("inventory_on_day"), &json!({ "day": "2026-11-30" })), "the last day of a month that is over");
+        answer.clone().map(|v| json!({ "summary": "4 items at the end of 2026-11-30.", "result": v }))
     } else { gone() }));
     call(app, "others.read", json!({ "month": M }))["others"].clone()
 }
@@ -346,7 +346,7 @@ fn products_of_one_name_stay_apart() {
 fn stock_works_on_without_the_inventory() {
     let app = App::test("ko", TODAY);
     let nothing = json!({ "offers": [], "notes": [] });
-    for why in ["plugin inventory is not running", "forbidden: inventory 0.2.0 is not in range \"^0.1\"", "forbidden: inventory does not provide share.stock", "method not found: share.stock"] {
+    for why in ["plugin inventory is not running", "forbidden: inventory 0.2.0 is not in range \"^0.1\"", "forbidden: inventory does not provide inventory_on_day", "method not found: inventory_on_day"] {
         stocked(&app, goods(shelf(), 0));
         assert_eq!(offer(&stocked(&app, Err(LATE.into())), "stock")["read_on"], json!(TODAY));
         assert_eq!(stocked(&app, Err(why.into())), nothing, "{why}");

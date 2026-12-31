@@ -5,6 +5,8 @@ const newStream = (id) => ({ id, type: 'all', kinds: new Set(TYPES), q: '', rang
 let STREAM = newStream(null)
 /** What the person is writing inside the cards. Drawing again must not lose it. */
 const DRAFTS = new Map()
+/** What stood there when the person began: a change that came meanwhile is not written over without asking. */
+const BEGUN = new Map()
 
 function loadStream(id) {
   if (STREAM.id !== id) STREAM = newStream(id)
@@ -117,7 +119,7 @@ function actCard(a, rec) {
     h('header', {}, icoBtn(open ? 'down' : 'right', t(open ? 'stream.fold' : 'stream.unfold', { name: actTitle(a) }), flip, { class: 'small', 'aria-expanded': open }),
       a.type === 'task' ? tickBtn(a) : kindMark(a.type), h('b', { class: a.done_at ? 'done-text' : '' }, actTitle(a)), a.pinned && svg('pin', 13), a.late && pill(t('when.late'), 'late'), a.repeat && svg('repeat', 13),
       h('span', { class: 'when' }, actWhen(a)), !rec.deleted_at && icoBtn('dots', t('stream.menu', { name: actTitle(a) }), (e) => actMenu(e.currentTarget, a, rec), { class: 'small', 'aria-haspopup': 'menu' })),
-    draft !== undefined ? draftBox(`${a.id}:body`, t('field.body'), 20_000, (text) => editAct(a, { body: text || null })) : a.body && h('div', { class: 'words' + (open ? '' : ' short') }, richText(a.body)),
+    draft !== undefined ? draftBox(`${a.id}:body`, t('field.body'), 20_000, (text) => editAct(a, { body: text || null }, { body: BEGUN.get(`${a.id}:body`) || null })) : a.body && h('div', { class: 'words' + (open ? '' : ' short') }, richText(a.body)),
     open && actMore(a, rec))
 }
 function actMenu(anchor, a, rec) {
@@ -177,7 +179,7 @@ const actValue = (a, key) => (key === 'links' || key === 'people' ? a[key].map((
 async function editAct(a, set, was = Object.fromEntries(Object.keys(set).map((k) => [k, actValue(a, k)]))) {
   const answer = await run(() => call('act.edit', { id: a.id, set, was }))
   if (!answer) return null
-  const ok = answerOk(answer, { again: ({ field: key, now }) => editAct(a, set, { ...was, [key]: now }), restore: async () => { await run(() => call('act.restore', { ids: [a.id] })); editAct(a, set, was) } })
+  const ok = answerOk(answer, { again: async ({ field: key, now }) => { if (await editAct(a, set, { ...was, [key]: now }) && key === 'body') { DRAFTS.delete(`${a.id}:body`); repaint() } }, restore: async () => { await run(() => call('act.restore', { ids: [a.id] })); editAct(a, set, was) } })
   if (ok) undoable(t('say.saved'), answer.batch)
   return ok ? answer : null
 }
@@ -185,18 +187,23 @@ async function editAct(a, set, was = Object.fromEntries(Object.keys(set).map((k)
 // ---------- writing inside a card ----------
 function startDraft(key, text) {
   DRAFTS.set(key, text)
+  BEGUN.set(key, text)
   repaint()
   document.querySelector(`[data-draft="${key}"]`)?.focus()
 }
 function draftBox(key, label, max, save) {
   const area = h('textarea', { 'data-draft': key, 'aria-label': label, maxlength: max, rows: 3, oninput: () => DRAFTS.set(key, area.value) }, DRAFTS.get(key))
   const done = async () => { if (await save(area.value.trim())) { DRAFTS.delete(key); repaint() } }
-  return h('div', { class: 'draft' }, area, h('div', { class: 'edit-foot' }, btn(t('do.cancel'), () => { DRAFTS.delete(key); repaint() }, 'quiet small'), btn(t('do.save'), done, 'accent small')))
+  return h('div', { class: 'draft', 'data-id': key }, area, h('div', { class: 'edit-foot' }, btn(t('do.cancel'), () => { DRAFTS.delete(key); repaint() }, 'quiet small'), btn(t('do.save'), done, 'accent small')))
 }
 function commentList(a, fixed) {
   const send = async (body, id) => {
     if (!body) return false
-    return run(() => call('comment.save', { activity: a.id, id, body }))
+    const save = async (was) => {
+      const answer = await run(() => call('comment.save', { activity: a.id, id, body, was }))
+      return !!answer && answerOk(answer, { again: async ({ now }) => { if (await save(now)) { DRAFTS.delete(`${a.id}:comment:${id}`); repaint() } } })
+    }
+    return save(id && BEGUN.get(`${a.id}:comment:${id}`))
   }
   const remove = async (c) => { if (await confirmAsk(t('stream.comment_trash'), c.body.slice(0, 200), t('do.delete'), true)) run(() => call('comment.remove', { id: c.id })) }
   return h('div', { class: 'comments' }, a.comments.map((c) => {

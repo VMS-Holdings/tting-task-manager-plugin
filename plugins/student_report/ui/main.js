@@ -74,7 +74,9 @@ async function reload() {
     byId('app').hidden = false
     return put('screen', h('div', { class: 'card welcome' }, h('p', {}, errorText(e)), btn(t('common.retry'), reload)))
   }
-  if (mine !== turn) return
+  if (mine === turn) return follow(s)
+}
+async function follow(s) {
   const before = S && welcoming()
   const opening = !S
   S = s
@@ -83,47 +85,39 @@ async function reload() {
   drawFrame()
   await SCREENS[U.tab]().refresh()
 }
-/** What the assistant changes shows up by itself. */
+/** Changes made by an assistant outside the app, and a new day, show up by themselves. */
 let peeking = false
 async function peek() {
   if (!S || !U.active || document.hidden || peeking) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await reload() } catch (e) { console.error(e) } finally { peeking = false }
+  try {
+    const now = await call('rev')
+    if (now.rev !== S.rev || now.today !== S.today) await refresh()
+  } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
 addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', (e) => {
   e.preventDefault()
   if (S && e.dataTransfer?.files.length) Importer.open({ files: [...e.dataTransfer.files] })
 })
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
+    placeFrom(m)
     if (S) drawScreen()
     reload()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files' && S && m.items?.length) Importer.open({ items: m.items })
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+  },
+  async reload() {
+    const mine = ++turn
+    const s = await call('state')
+    // Each screen reads its own rows and puts the person back where they were itself, so it draws once the common code is done.
+    return () => { if (mine === turn) queueMicrotask(() => follow(s).catch(sayError)) }
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
+  files(m) { if (S && m.items?.length) Importer.open({ items: m.items }) },
 })
-post({ kind: 'ready' })

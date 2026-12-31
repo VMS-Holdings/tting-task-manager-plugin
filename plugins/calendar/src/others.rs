@@ -8,6 +8,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -102,11 +103,19 @@ struct Kept {
 }
 
 #[derive(Default)]
-pub struct Memory(Mutex<HashMap<&'static str, Kept>>);
+pub struct Memory {
+    kept: Mutex<HashMap<&'static str, Kept>>,
+    /// Counts what came back different, so a widget sees what the window read.
+    news: AtomicU64,
+}
 
 impl Memory {
+    pub fn news(&self) -> u64 {
+        self.news.load(Ordering::Relaxed)
+    }
+
     pub fn status(&self, id: &str) -> &'static str {
-        match lock(&self.0).get(id).map(|k| k.status) {
+        match lock(&self.kept).get(id).map(|k| k.status) {
             None => "waiting",
             Some(Status::Ok) => "ok",
             Some(Status::None) => "none",
@@ -115,16 +124,16 @@ impl Memory {
     }
 
     pub fn partial(&self, id: &str) -> bool {
-        lock(&self.0).get(id).is_some_and(|k| k.partial)
+        lock(&self.kept).get(id).is_some_and(|k| k.partial)
     }
 
     /// Has it never given an answer since the plugin started?
     pub fn unread(&self, id: &str) -> bool {
-        lock(&self.0).get(id).is_none_or(|k| k.status == Status::Failed && k.parts.is_empty())
+        lock(&self.kept).get(id).is_none_or(|k| k.status == Status::Failed && k.parts.is_empty())
     }
 
     pub fn between(&self, id: &str, from: NaiveDate, to: NaiveDate) -> Vec<Dated> {
-        let memory = lock(&self.0);
+        let memory = lock(&self.kept);
         let all = memory.get(id).into_iter().flat_map(|k| k.parts.values().flatten());
         all.filter(|d| (from..=to).contains(&d.date)).cloned().collect()
     }
@@ -143,7 +152,7 @@ impl Memory {
             runs.into_iter().map(|r| r.join().unwrap_or_else(|_| Err("stopped".into()))).collect()
         });
         let found = answers.into_iter().collect::<Result<Vec<Found>, String>>();
-        let mut memory = lock(&self.0);
+        let mut memory = lock(&self.kept);
         let was = memory.get(source.id).cloned();
         let mut now = was.clone().unwrap_or(Kept { status: Status::Ok, partial: false, parts: BTreeMap::new() });
         match found {
@@ -163,6 +172,9 @@ impl Memory {
         }
         let changed = was.as_ref() != Some(&now);
         memory.insert(source.id, now);
+        if changed {
+            self.news.fetch_add(1, Ordering::Relaxed);
+        }
         changed
     }
 
@@ -205,6 +217,11 @@ impl Asker<'_> {
 
     fn plugin(&self, id: &str, method: &str, args: Value) -> Result<Value, String> {
         self.app.host.plugin(id, method, args, self.left())
+    }
+
+    /// A tool of another plugin answers with a sentence and, in `result`, what was asked for.
+    fn tool(&self, id: &str, name: &str, args: Value) -> Result<Value, String> {
+        Ok(self.plugin(id, name, args)?["result"].take())
     }
 
     fn title(&self, key: &str, name: String) -> String {
@@ -268,20 +285,18 @@ fn tasks(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn subscriptions(ask: &Asker, month: &str) -> Result<Found, String> {
-    let answer = ask.plugin("subscriptions", "state", json!({ "month": month }))?;
+    let answer = ask.tool("subscriptions", "subscriptions_month_payments", json!({ "month": month }))?;
+    let today = ask.app.now().date();
     let row = |v: &Value| {
-        let date = date(&v["date"])?;
-        // One subscription can be paid several times in a month.
-        let key = format!("{}:{}", id(&v["id"])?, day::write(date));
         let (amount, currency) = money(v)?;
-        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("subscriptions")?, key, words(&v["name"])?, date, None, None) })
+        Some(Dated { amount: Some(amount), currency: Some(currency), ..Dated::new(source("subscriptions")?, id(&v["id"])?, words(&v["name"])?, date(&v["date"])?, None, None) })
     };
-    let dates = list(&answer["due"]["list"], "due.list")?.iter().filter_map(row).filter(|d| day::write(d.date).starts_with(month)).collect();
+    let dates = list(&answer["rows"], "rows")?.iter().filter_map(row).filter(|d| d.date >= today && day::write(d.date).starts_with(month)).collect();
     Ok(Found { dates, partial: false })
 }
 
 fn quotes_invoices(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("quotes_invoices", "share.due", json!({}))?;
+    let answer = ask.tool("quotes_invoices", "quotes_invoices_money_due", json!({}))?;
     let row = |v: &Value| {
         let (amount, currency) = money(v)?;
         let title = ask.title("from.owes", words(&v["name"])?);
@@ -291,7 +306,7 @@ fn quotes_invoices(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn job_applications(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("job_applications", "share.dates", json!({}))?;
+    let answer = ask.tool("job_applications", "job_applications_open_dates", json!({}))?;
     let row = |v: &Value| {
         let company = words(&v["company"])?;
         let made = |title| Some(Dated::new(source("job_applications")?, id(&v["id"])?, title, date(&v["date"])?, time(&v["time"])?, None));
@@ -308,7 +323,7 @@ fn content_calendar(ask: &Asker, month: &str) -> Result<Found, String> {
     let next = day::in_month(day::month_index(first) + 1, 1).ok_or("not a month")?;
     // A day more on each side holds the month in every time zone.
     let edge = |d: NaiveDate, by: i64| format!("{}T00:00:00Z", day::write(day::plus(d, by)));
-    let answer = ask.plugin("content_calendar", "share.dates", json!({ "from": edge(first, -1), "to": edge(next, 1) }))?;
+    let answer = ask.tool("content_calendar", "content_calendar_planned_posts", json!({ "from": edge(first, -1), "to": edge(next, 1) }))?;
     let row = |v: &Value| {
         let at = day::wall(v["at"].as_str()?, &Local)?;
         let name = words(&v["title"]).unwrap_or_else(|| ask.title("from.untitled", String::new()));
@@ -321,15 +336,9 @@ fn content_calendar(ask: &Asker, month: &str) -> Result<Found, String> {
 }
 
 fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("work_notes", "state", json!({}))?;
-    let rows = list(&answer["tasks"]["rows"], "tasks.rows")?;
-    let row = |v: &Value| {
-        let open = v["status"].as_str().is_some_and(|s| s != "done");
-        let made = Dated::new(source("work_notes")?, id(&v["id"])?, words(&v["text"])?, date(&v["due"])?, None, None);
-        open.then_some(made)
-    };
-    let partial = answer["tasks"]["all"].as_u64().is_some_and(|all| (rows.len() as u64) < all);
-    Ok(Found { dates: rows.iter().filter_map(row).collect(), partial })
+    let answer = ask.tool("work_notes", "work_notes_due_tasks", json!({}))?;
+    let row = |v: &Value| Some(Dated::new(source("work_notes")?, id(&v["id"])?, words(&v["text"])?, date(&v["due"])?, None, None));
+    Ok(Found { dates: list(&answer["tasks"], "tasks")?.iter().filter_map(row).collect(), partial: false })
 }
 
 fn class_timetable(ask: &Asker, _: &str) -> Result<Found, String> {

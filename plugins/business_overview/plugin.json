@@ -1,6 +1,6 @@
 {
   "id": "business_overview",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "manifestVersion": 1,
   "minAppVersion": "0.1.150",
   "name": "$t:name",
@@ -41,7 +41,7 @@
       {
         "id": "inventory",
         "range": "^0.1",
-        "methods": ["share.stock"]
+        "methods": ["inventory_on_day"]
       },
       {
         "id": "payroll",

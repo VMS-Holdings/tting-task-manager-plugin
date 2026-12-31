@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The assistant can list your own experiences, and the deadlines, tests, interviews and results of the applications that still go on, without the sample.
+
 ## 0.1.3
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

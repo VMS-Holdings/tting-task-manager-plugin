@@ -5,12 +5,13 @@ use plugin_kit::rpc::{Out, Rpc, not_found, user};
 use plugin_kit::rusqlite::Connection;
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
-use plugin_kit::{App, Env, Plugin, Wants, db, now_ms};
+use plugin_kit::{App, Env, Plugin, Table, Wants, db, now_ms};
+use std::sync::Arc;
 
 pub struct This;
 
 pub const METHODS: &[&str] = &[
-    "state", "rev", "today", "list", "get", "history", "ready", "ready.get", "packs", "staff", "stock", "share.dates",
+    "state", "rev", "today", "glance", "list", "get", "history", "ready", "ready.get", "packs", "staff", "stock",
     "checklist.save", "checklist.copy", "checklist.archive", "checklist.delete",
     "inspection.start", "inspection.edit", "inspection.answer", "inspection.measure", "inspection.pass", "inspection.finish",
     "inspection.decide", "inspection.reopen", "inspection.approve", "inspection.sendback", "inspection.copy", "inspection.archive",
@@ -42,7 +43,7 @@ impl Plugin for This {
     fn call(&self, app: &App, method: &str, args: &Value) -> Rpc {
         match method {
             "rev" => Ok(json!({ "rev": db::rev(&app.db()?)? })),
-            "staff" | "stock" | "share.dates" => others::call(app, method, args),
+            "staff" | "stock" => others::call(app, method, args),
             m if m.starts_with("ai.") => ai::call(app, m, args),
             _ => {
                 let env = app.env();
@@ -71,9 +72,21 @@ impl Plugin for This {
         tools::LEFT_OUT
     }
 
+    fn data(&self) -> &'static [Table] {
+        tools::DATA
+    }
+
+    fn gives(&self) -> &'static [&'static str] {
+        &[tools::DATES]
+    }
+
     /// Approving needs a signature on the screen, so no tool does it. The assistant could still press for it there.
     fn also_asks(&self) -> &'static [&'static str] {
         &["inspection.approve"]
+    }
+
+    fn started(&self, app: &Arc<App>) {
+        store::hold(app.db().ok());
     }
 
     fn wants(&self) -> Wants {
@@ -116,7 +129,7 @@ pub fn with(cx: &Cx, method: &str, args: &Value) -> Rpc {
             }
         }
         "history" => Ok(json!({ "rows": store::history(cx.c, args["id"].as_i64().unwrap_or(0))? })),
-        "state" | "today" => overview::call(cx, method, args),
+        "state" | "today" | "glance" => overview::call(cx, method, args),
         "export" => export::call(cx, method, args),
         "file.add" | "file.get" => store::files(cx, method, args),
         _ => match method.split('.').next().unwrap_or_default() {

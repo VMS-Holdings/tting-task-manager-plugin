@@ -27,15 +27,15 @@ export async function shoot(b, p, s, lang, out) {
   }
   const found = async (f, page) => { await write(f, page); await f.locator('#read').click(); await f.locator('#save-found').waitFor() }
   const week = async (f) => { await f.locator('#tab-week').click(); await f.locator('[data-cell]').first().waitFor(); await bring(f.locator('#tab-week')) }
-  const look = async (f) => { await f.locator('#tab-look').click(); await f.locator('[data-card]').first().waitFor(); await bring(f.locator('#tab-look')) }
+  const look = async (f) => { await f.locator('#tab-look').click(); await f.locator('#view [data-id]').first().waitFor(); await bring(f.locator('#tab-look')) }
   await take(b, p.base, lang, out, [
-    { name: 'home', w: 1000, h: 625, go: (f) => f.locator('[data-habit]').first().waitFor() },
+    { name: 'home', w: 1000, h: 625, go: (f) => f.locator('#view .hrow').first().waitFor() },
     { name: 'found', w: 1100, h: 688, go: async (f, page) => { await found(f, page); await bring(f.locator('#found')) } },
     { name: 'week', w: 1100, h: 688, go: week },
     { name: 'look', w: 1100, h: 688, go: look },
     { name: 'step-write', w: 1000, h: 625, go: write },
     { name: 'step-save', w: 1000, h: 625, go: async (f, page) => { await found(f, page); await bring(f.locator('#save-found'), 'end') } },
-    { name: 'step-look', w: 1000, h: 625, go: async (f) => { await look(f); await bring(f.locator('[data-card]:has(.apply)').last(), 'center') } },
+    { name: 'step-look', w: 1000, h: 625, go: async (f) => { await look(f); await bring(f.locator('#view [data-id]:has(.apply)').last(), 'center') } },
   ])
   await frameCover(b, out, 'home', 900)
 }

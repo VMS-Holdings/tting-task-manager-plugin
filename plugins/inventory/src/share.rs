@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 const ASKED: i64 = 20;
-const MOST: i64 = 50;
+pub const MOST: i64 = 50;
 const WORDS_TOP: usize = 100;
 
 /// Tells items of one name apart by the text attributes in which they differ.

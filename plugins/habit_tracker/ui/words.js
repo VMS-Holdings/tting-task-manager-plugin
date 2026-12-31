@@ -50,6 +50,13 @@ const planText = (set) => set.kind === 'amount' ? t('freq.amount', { freq: freqT
   : set.freq.type === 'weekly' ? freqText(set.freq) : t('freq.once', { freq: freqText(set.freq) })
 const remindText = (times) => t('freq.remind', { times: list(times.map(clock)) })
 
+/** Korean picks the ending by the sound before it: 6잔으로, 3회로. */
+const endings = (text) => text.replace(/(.)\(으\)로/gu, (_, c) => {
+  const code = c.charCodeAt(0) - 0xac00
+  const closed = code >= 0 && code < 11172 ? code % 28 && code % 28 !== 8 : '036'.includes(c)
+  return c + (closed ? '으로' : '로')
+})
+
 /** `2일째` while it goes on, `2일` as a length, `연속 2일` in a sentence. */
 const going = ({ now, per }) => t('streak.' + per, { n: now })
 const lasted = (n, per) => t(`streak.${per}s`, { n })
@@ -61,6 +68,26 @@ function recordText(record, habit) {
   return record.amount > 0 || record.date === S.today ? qty(record.amount, habit) : t('status.empty')
 }
 const share = (week) => week.t ? [t('week.share', { done: week.d, total: week.t }), week.days > week.t && ' ' + t('week.over', { n: week.days })] : [t('week.rested')]
+
+// lucide (ISC)
+const ICONS = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  minus: '<path d="M5 12h14"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+}
+function svg(name, size = 16) {
+  const span = h('span', { class: 'ico', 'aria-hidden': 'true' })
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
+  return span
+}
+/** What is done, missed and still to come of a week. */
+const weekBar = ({ d, l, left }) => h('div', { class: 'parts', 'aria-hidden': 'true' }, [['met', d], ['lost', l], ['left', left]].map(([name, n]) => n > 0 && h('i', { class: name, 'data-k': name, style: `flex-grow: ${n}` })))
+const countsText = ({ d, l, left }) => t('sum.counts', { done: d, lost: l, left })
 
 const SHAPES = { done: 'check', missed: 'x', skipped: 'minus' }
 /** The state of a day as a shape: full, filled from below, ×, a line, an empty box, a dot. */

@@ -4,13 +4,31 @@ description: Handle breakdowns and repairs of machines - take a request from wha
 ---
 # Equipment maintenance
 
-Look with `equipment_maintenance_overview`, `equipment_maintenance_find` and `equipment_maintenance_read` before changing anything. Every record has an `id` for the tools and a number the user knows it by, such as #24. Say the number, never the id.
+Look before changing anything. `equipment_maintenance_overview` says where things stand and gives the ids of people, places and vendors. Each kind of record has a tool that reads it, a list without `id` and one in full with it, and a tool that changes it:
+
+| Kind | Reads | Changes |
+|---|---|---|
+| Requests | `equipment_maintenance_requests` | `equipment_maintenance_edit_request` |
+| Works, with their parts, time and costs | `equipment_maintenance_works` | `equipment_maintenance_edit_work` |
+| Machines and their state | `equipment_maintenance_assets` | `equipment_maintenance_edit_asset` |
+| Spare parts and their stock | `equipment_maintenance_parts` | `equipment_maintenance_edit_part` |
+| Purchase orders | `equipment_maintenance_orders` | `equipment_maintenance_edit_order` |
+| Meters | `equipment_maintenance_meters` | `equipment_maintenance_edit_meter` |
+| Readings | `equipment_maintenance_readings` | `equipment_maintenance_edit_reading` |
+| Rules of a meter | `equipment_maintenance_meters` with `id` | `equipment_maintenance_edit_rule` |
+| Alerts | `equipment_maintenance_alerts` | `equipment_maintenance_review_alert` |
+| Comments, kept causes | with the record they are on | `equipment_maintenance_edit_comment`, `equipment_maintenance_edit_cause` |
+| People, places, vendors, types, reasons | `equipment_maintenance_lists` | `equipment_maintenance_edit_list` |
+| The list causes are picked from | `equipment_maintenance_cause_list` | `equipment_maintenance_edit_cause_list` |
+| Saved filters | `equipment_maintenance_views` | `equipment_maintenance_edit_view` |
+
+Every record has an `id` for the tools and a number the user knows it by, such as #24. Say the number, never the id.
 
 ## Something is broken
 
 1. Smoke, fire, an electric shock, gas or someone hurt: first tell the user to keep away and get help. Then offer to write the request.
-2. Find the machine with `equipment_maintenance_find`. When the words fit more than one, ask which. When none fits, leave the machine empty and say so.
-3. `equipment_maintenance_read` the machine and look for open requests about the same thing. When there is one, say so before adding another.
+2. Find the machine with `equipment_maintenance_assets`. When the words fit more than one, ask which. When none fits, leave the machine empty and say so.
+3. Read the machine with its `id`, and look with `equipment_maintenance_requests` for open requests about the same thing. When there is one, say so before adding another.
 4. Add it with `equipment_maintenance_edit_request` `create`. Use only what the user said. Set priority `high` only when it is unsafe or stops production.
 
 Suggest only looking, listening, smelling, reading displays and recalling what changed. Never suggest opening covers, switching off safety devices or touching anything that moves, is live or under pressure.
@@ -30,7 +48,7 @@ Suggest only looking, listening, smelling, reading displays and recalling what c
 
 ## Readings
 
-- Put readings in with `equipment_maintenance_edit_meter` `add_readings`, with the time the user gives. A reading may make a request, a work or an alert: say so when the answer has one.
+- Put readings in with `equipment_maintenance_edit_reading` `add`, with the time the user gives. A reading may make a request, a work or an alert: say so when the answer has one.
 - An alert says that values differ from what is usual, not that something is broken. Say it that way.
 
 ## Cards

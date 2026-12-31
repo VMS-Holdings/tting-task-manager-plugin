@@ -11,6 +11,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+mod assistant;
+mod stored;
+
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
 }
@@ -19,16 +22,12 @@ fn fails(app: &App, method: &str, args: Value) -> String {
     app.call(method, &args).unwrap_err().1
 }
 
-fn edit(app: &App, args: Value) -> Value {
-    tools::call(app, "calendar_edit", &args, None, false).unwrap_or_else(|e| panic!("{args}: {e:?}"))["result"].clone()
-}
-
-fn refused(app: &App, args: Value) -> String {
-    tools::call(app, "calendar_edit", &args, None, false).unwrap_err().1
+fn tool(app: &App, name: &str, args: Value) -> Value {
+    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].clone()
 }
 
 fn view(app: &App, args: Value) -> Value {
-    tools::call(app, "calendar_view", &args, None, false).unwrap()["result"].clone()
+    tool(app, "calendar_view", args)
 }
 
 fn d(s: &str) -> NaiveDate {
@@ -392,6 +391,11 @@ fn drops_a_reading_that_was_stopped() {
     assert_eq!(call(&app, "state", json!({}))["draft"]["reading"], false);
 }
 
+/// The answer of a tool of another plugin.
+fn answered(result: Value) -> Value {
+    json!({ "summary": "읽었어요.", "result": result })
+}
+
 /// Answers of every place, in the shape each gives.
 fn places(method: &str, p: &Value) -> Result<Value, String> {
     let args = &p["args"];
@@ -402,14 +406,16 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
             assert_eq!((&args["status"], &args["limit"]), (&json!("open"), &json!(2000)));
             json!({ "items": [{ "ref": "task:T-3", "title": " 계획  쓰기 ", "due": "2026-12-31" }, { "ref": "task:T-4", "title": "날짜 없음", "due": null }, { "ref": "task:T-5", "title": "이상함", "due": "내일" }, { "ref": "task:T-3", "title": "두 번", "due": "2026-12-31" }, 7] })
         }
-        ("host.plugins.call", "state", "subscriptions") => match args["month"].as_str().unwrap() {
-            "2026-12" => json!({ "due": { "list": [{ "date": "2026-12-30", "id": 7, "name": "무비나무", "amount": 17000, "currency": "KRW", "after_trial": false }, { "date": "2026-12-30", "id": 8, "name": "금액 없음", "currency": "KRW" }] } }),
-            "2027-01" => json!({ "due": { "list": [{ "date": "2027-01-06", "id": 7, "name": "무비나무", "amount": 17000, "currency": "KRW" }] } }),
-            _ => json!({ "due": { "list": [] } }),
-        },
-        ("host.plugins.call", "state", "work_notes") => {
-            json!({ "tasks": { "all": 5, "rows": [{ "id": 3, "text": "초안 검토", "status": "todo", "due": "2027-01-02" }, { "id": 4, "text": "끝남", "status": "done", "due": "2027-01-02" }, { "id": 5, "text": "날짜 없음", "status": "todo", "due": null }] } })
+        ("host.plugins.call", "subscriptions_month_payments", "subscriptions") => {
+            let row = |date: &str| json!({ "id": format!("7:{date}"), "name": "무비나무", "date": date, "amount": 17000, "currency": "KRW" });
+            let rows = match args["month"].as_str().unwrap() {
+                "2026-12" => json!([row("2026-12-02"), row("2026-12-30"), { "id": "8:2026-12-30", "name": "금액 없음", "date": "2026-12-30", "currency": "KRW" }]),
+                "2027-01" => json!([row("2027-01-06")]),
+                _ => json!([]),
+            };
+            answered(json!({ "month": args["month"], "rows": rows }))
         }
+        ("host.plugins.call", "work_notes_due_tasks", "work_notes") => answered(json!({ "tasks": [{ "id": 3, "text": "초안 검토", "due": "2027-01-02" }, { "id": 5, "text": "이상한 때", "due": "내일" }] })),
         ("host.plugins.call", "state", "class_timetable") => json!({
             "courses": [{ "id": 1, "name": "통계학" }],
             "items": [
@@ -421,22 +427,22 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
                 { "id": 6, "kind": "task", "title": "이상한 때", "course": 1, "date": "2026-12-30", "time": "25:00", "done": false },
             ],
         }),
-        ("host.plugins.call", "share.dates", "job_applications") => json!({ "dates": [
+        ("host.plugins.call", "job_applications_open_dates", "job_applications") => answered(json!({ "dates": [
             { "id": "card-1", "kind": "deadline", "company": "들꽃상점", "title": null, "date": "2026-12-31", "time": "18:00" },
             { "id": "event-1", "kind": "interview", "company": "새벽식품", "title": "1차 면접", "date": "2027-01-01", "time": "14:00" },
             { "id": "event-2", "kind": "result", "company": "새벽식품", "title": "서류 발표", "date": "2027-01-01", "time": null },
             { "id": "event-3", "kind": "other", "company": "새벽식품", "title": null, "date": "2027-01-01", "time": null },
-        ] }),
-        ("host.plugins.call", "share.due", "quotes_invoices") => json!({ "rows": [
+        ] })),
+        ("host.plugins.call", "quotes_invoices_money_due", "quotes_invoices") => answered(json!({ "rows": [
             { "id": "4-1", "name": "가나상사", "date": "2027-01-02", "amount": 1_200_000, "currency": "KRW" },
             { "id": "5-1", "name": "금액 없음", "date": "2027-01-02", "amount": null, "currency": "KRW" },
-        ] }),
-        ("host.plugins.call", "share.dates", "content_calendar") => json!({ "more": args["from"] == "2026-12-31T00:00:00Z", "dates": [
+        ] })),
+        ("host.plugins.call", "content_calendar_planned_posts", "content_calendar") => answered(json!({ "more": args["from"] == "2026-12-31T00:00:00Z", "dates": [
             { "id": "11", "at": "2027-01-01T12:30:00Z", "draft": false, "title": "겨울 메뉴", "channels": ["Instagram", "X"] },
             { "id": "12", "at": "2027-01-01T12:10:00Z", "draft": true, "title": "하루  정리", "channels": [] },
             { "id": "13", "at": "2027-01-01T12:20:00Z", "draft": false, "title": null, "channels": ["Threads"] },
             { "id": "14", "at": "내일", "draft": false, "title": "이상한 때", "channels": [] },
-        ] }),
+        ] })),
         ("host.model_json", ..) => Value::Null,
         _ => return Err(format!("unexpected {method} {p}")),
     })
@@ -476,7 +482,8 @@ fn gathers_dates_of_other_places() {
     assert_eq!(kinds("class_timetable|1"), (json!("class"), json!(true), Value::Null));
     assert_eq!(kinds("class_timetable|2"), (json!("due"), json!(true), json!("23:59")));
     assert_eq!(kinds("class_timetable|3"), (json!("class"), json!(false), Value::Null));
-    assert_eq!((&state["others"][2]["partial"], &state["others"][2]["n"], &state["others"][3]["n"]), (&json!(true), &json!(1), &json!(3)));
+    assert_eq!((&state["others"][2]["partial"], &state["others"][2]["n"], &state["others"][3]["n"]), (&json!(false), &json!(1), &json!(3)));
+    assert_eq!(titles(&state, "2026-12-02"), [""; 0], "a payment that is over is not shown");
     assert_eq!(state["own"], 0);
 }
 
@@ -578,7 +585,7 @@ fn reads_a_moment_in_any_zone() {
 #[test]
 fn a_place_that_is_too_old_is_no_error() {
     let app = App::test("ko");
-    let why = ["forbidden: job_applications does not provide share.dates", "forbidden: job_applications 0.2.0 is not in range \"^0.1\"", "method not found: share.dates"];
+    let why = ["forbidden: job_applications does not provide job_applications_open_dates", "forbidden: job_applications 0.2.0 is not in range \"^0.1\"", "method not found: job_applications_open_dates"];
     for e in why {
         stand_in(&app, places);
         read_others(&app);
@@ -777,148 +784,6 @@ fn has_no_time_left_before_some_deadlines() {
 }
 
 #[test]
-fn offers_every_action_with_its_card() {
-    let app = App::test("ko");
-    let all = tools::list(false);
-    assert_eq!(strings(&json!(all), "name"), ["calendar_view", "calendar_edit"]);
-    assert_eq!(all[1]["ask"], json!(["delete", "delete_list", "clear_sample"]));
-    let server = Server(app.clone());
-    let outside = tools::list(true);
-    assert!(outside.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(outside[1]["inputSchema"]["properties"]["action"]["enum"], json!(["add", "update", "show", "save_list", "load_sample"]));
-    call(&app, "sample.load", json!({}));
-    let seen = server.call("calendar_view", &json!({ "to": "2027-01-10" }));
-    let body: Value = serde_json::from_str(seen["content"][1]["text"].as_str().unwrap()).unwrap();
-    assert!(body["note"].as_str().unwrap().contains("only inside the app"));
-    assert!(body["items"].as_array().unwrap().iter().all(|i| i["from"] == "mine") && body["other_places"] == json!([]));
-    assert_eq!(server.call("calendar_edit", &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("calendar_nothing", &json!({}))["isError"], true);
-}
-
-#[test]
-fn shows_a_period_to_the_assistant() {
-    let app = App::test("ko");
-    stand_in(&app, places);
-    call(&app, "sample.load", json!({}));
-    let v = view(&app, json!({ "from": "2026-12-30", "to": "2026-12-31" }));
-    let at = |t: &str| v["items"].as_array().unwrap().iter().find(|i| i["title"] == t).unwrap().clone();
-    assert_eq!((&at("계획 쓰기")["key"], &at("팀 주간회의")["repeats"], &at("보고서")["by"]), (&json!("tasks|task:T-3"), &json!(true), &json!("23:59")));
-    assert_eq!((&v["other_places"][2], &v["sample"]), (&json!({ "id": "work_notes", "state": "ok", "only_some": true }), &json!(true)));
-    assert!(!v.to_string().contains("17000"));
-    let q = view(&app, json!({ "from": "2026-12-30", "to": "2026-12-31", "q": "회의" }));
-    assert_eq!((strings(&q["items"], "title"), q["overlaps"].as_array().unwrap().len()), (vec!["팀 주간회의".to_string()], 1));
-    let wrong = |args: Value| tools::call(&app, "calendar_view", &args, None, false).unwrap_err().1;
-    assert!(wrong(json!({ "from": "2026-12-01", "to": "2027-02-01" })).contains("62 days"));
-    assert!(wrong(json!({ "from": "어제" })).contains("YYYY-MM-DD") && wrong(json!({ "when": 1 })).contains("from, to, q"));
-    view(&app, json!({ "from": "2026-12-01", "to": "2027-01-31" }));
-    for n in 0..5 {
-        add(&app, &format!("매일 {n}"), "2026-12-01", json!({ "repeat": { "every": 1, "unit": "day" } }));
-    }
-    let v = view(&app, json!({ "from": "2026-12-01", "to": "2027-01-31", "q": "매일" }));
-    assert_eq!((v["items"].as_array().unwrap().len(), &v["more"]), (300, &json!(10)));
-}
-
-#[test]
-fn adds_and_changes_for_the_assistant() {
-    let app = App::test("ko");
-    let added = edit(&app, json!({ "action": "add", "events": [{ "title": "미용실", "start": "2027-01-08", "start_time": "23:30" }, { "title": "미용 실", "start": "2027-01-08", "start_time": "23:30" }, { "title": "여행", "start": "2027-01-10", "end": "2027-01-12" }] }));
-    let first = &added["added"][0];
-    assert_eq!((&first["weekday"], &first["end"], &first["end_time"], &first["calendar"]), (&json!("Friday"), &json!("2027-01-09"), &json!("00:30"), &json!(1)));
-    assert_eq!((added["added"].as_array().unwrap().len(), added["already_there"].as_array().unwrap().len()), (2, 1));
-    let same = json!({ "title": "여행", "start": "2027-01-10" });
-    assert_eq!(edit(&app, json!({ "action": "add", "events": [same] }))["added"], json!([]));
-    assert_eq!(edit(&app, json!({ "action": "add", "events": [same], "allow_duplicate": true }))["added"].as_array().unwrap().len(), 1);
-
-    let why = refused(&app, json!({ "action": "add", "events": [{ "title": "가", "start": "2027-01-08" }, { "title": "나", "start": "2027-02-30", "list": 9 }] }));
-    assert!(why.contains("events[1]") && why.contains("YYYY-MM-DD") && why.contains("1 (개인), 2 (일), 3 (휴가)"), "{why}");
-    assert_eq!(call(&app, "state", json!({}))["own"], 3);
-    assert!(refused(&app, json!({ "action": "add", "events": [{ "title": "가", "date": "2027-01-08" }] })).contains("`date`"));
-    assert!(refused(&app, json!({ "action": "add", "events": [{ "title": "가", "start": "2027-01-08", "prepares": "subscriptions|1" }] })).contains("tasks, work_notes, class_timetable, job_applications"));
-    let ready = edit(&app, json!({ "action": "add", "events": [{ "title": "준비", "start": "2026-12-30", "prepares": "tasks|task:T-3" }] }));
-    assert_eq!(ready["added"][0]["prepares"], "tasks|task:T-3");
-
-    let id = first["id"].clone();
-    let moved = edit(&app, json!({ "action": "update", "id": id, "set": { "start": "2027-01-09", "start_time": "10:00" } }))["event"].clone();
-    assert_eq!((&moved["start"], &moved["end"], &moved["end_time"]), (&json!("2027-01-09"), &json!("2027-01-09"), &json!("11:00")));
-    let day = edit(&app, json!({ "action": "update", "id": id, "set": { "start_time": null } }))["event"].clone();
-    assert_eq!((&day["start_time"], &day["end_time"]), (&Value::Null, &Value::Null));
-    assert!(refused(&app, json!({ "action": "update", "id": "tasks|task:T-3", "set": { "start": "2027-01-09" } })).contains("task list"));
-    assert!(refused(&app, json!({ "action": "update", "id": 99, "set": { "title": "가" } })).contains("no event 99"));
-    assert!(refused(&app, json!({ "action": "update", "id": id })).contains("needs `set`"));
-    assert!(refused(&app, json!({ "action": "fly" })).contains("add, update, delete"));
-
-    let weekly = edit(&app, json!({ "action": "add", "events": [{ "title": "회화", "start": "2026-12-29", "start_time": "19:00", "repeat": { "every": 1, "unit": "week" } }] }))["added"][0]["id"].clone();
-    let one = edit(&app, json!({ "action": "update", "id": weekly, "only": "2027-01-05", "set": { "start_time": "20:00" } }))["event"].clone();
-    assert_eq!((&one["start"], &one["end_time"], &one["repeats"]), (&json!("2027-01-05"), &json!("21:00"), &Value::Null));
-    assert!(refused(&app, json!({ "action": "update", "id": weekly, "only": "2027-01-06", "set": { "title": "가" } })).contains("does not start on"));
-    let shifted = edit(&app, json!({ "action": "update", "id": weekly, "set": { "start": "2026-12-30" } }))["event"].clone();
-    assert_eq!(shifted["start"], "2026-12-30");
-}
-
-#[test]
-fn manages_calendars_for_the_assistant() {
-    let app = App::test("ko");
-    assert_eq!(edit(&app, json!({ "action": "save_list", "name": "모임" })), json!({ "id": 4, "name": "모임", "color": "coral" }));
-    assert_eq!(edit(&app, json!({ "action": "save_list", "list": 4, "color": "teal" }))["name"], "모임");
-    assert!(refused(&app, json!({ "action": "save_list", "name": "일" })).contains("another calendar"));
-    assert!(refused(&app, json!({ "action": "save_list", "name": "하나", "color": "pink" })).contains("blue, green"));
-    edit(&app, json!({ "action": "show", "which": "tasks", "on": false }));
-    edit(&app, json!({ "action": "show", "which": "4", "on": false }));
-    let state = call(&app, "state", json!({}));
-    assert_eq!((&state["others"][0]["shown"], &state["lists"][3]["shown"]), (&json!(false), &json!(false)));
-    assert!(refused(&app, json!({ "action": "show", "which": "mail", "on": true })).contains("work_notes"));
-    edit(&app, json!({ "action": "load_sample" }));
-    assert!(refused(&app, json!({ "action": "load_sample" })).contains("already has events"));
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = App::test("ko");
-    let ask = |args: &Value| tools::card(&app, "calendar_edit", args, "ko").unwrap();
-    let run = |args: &Value, stamp: &Value| tools::call(&app, "calendar_edit", args, Some(stamp), false);
-    let weekly = add(&app, "회화", "2026-12-29", json!({ "repeat": { "every": 1, "unit": "week" } }));
-    let mut ids = vec![weekly, add(&app, "여행", "2027-01-10", json!({ "end": "2027-01-12" }))];
-    let args = json!({ "action": "delete", "ids": ids });
-    assert!(refused(&app, args.clone()).contains("approval"));
-    let card = ask(&args);
-    assert_eq!(card["title"], "일정 지우기");
-    assert_eq!(card["rows"], json!([{ "label": "개수", "value": "2" }, { "label": "지울 일정", "value": "회화 · 2026년 12월 29일 · 되풀이 전체\n여행 · 2027년 1월 10일 ~ 2027년 1월 12일" }]));
-    let mut e = call(&app, "event.get", json!({ "id": ids[1] }))["event"].clone();
-    e["title"] = json!("제주 여행");
-    call(&app, "event.save", json!({ "id": ids[1], "event": e }));
-    assert!(run(&args, &card["stamp"]).unwrap_err().1.contains("changed after the user approved"));
-    assert_eq!(call(&app, "state", json!({}))["own"], 2);
-
-    let one = json!({ "action": "delete", "ids": [weekly], "only": "2027-01-05" });
-    let card = ask(&one);
-    assert_eq!(card["rows"][1]["value"], "회화 · 2027년 1월 5일 하루만");
-    run(&one, &card["stamp"]).unwrap();
-    assert!(titles(&call(&app, "state", json!({ "date": "2027-01-05" })), "2027-01-05").is_empty());
-    assert!(refused(&app, json!({ "action": "delete", "ids": ids, "only": "2027-01-12" })).contains("one id"));
-    ids.extend((0..5).map(|n| add(&app, &format!("일 {n}"), "2027-02-01", json!({}))));
-    let many = json!({ "action": "delete", "ids": ids });
-    let card = ask(&many);
-    assert!(card["rows"][1]["value"].as_str().unwrap().ends_with("2개 더"));
-    run(&many, &card["stamp"]).unwrap();
-    assert_eq!(call(&app, "state", json!({}))["own"], 0);
-
-    add(&app, "출장", "2027-01-10", json!({ "list": 2 }));
-    let list = json!({ "action": "delete_list", "list": 2, "to": 1 });
-    let card = ask(&list);
-    assert_eq!(strings(&card["rows"], "value"), ["일", "1", "개인"]);
-    add(&app, "출장 2", "2027-01-11", json!({ "list": 2 }));
-    assert!(run(&list, &card["stamp"]).is_err());
-    assert_eq!(run(&list, &ask(&list)["stamp"]).unwrap()["result"]["moved"], 2);
-
-    let app = sampled();
-    let args = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, "calendar_edit", &args, "ko").unwrap();
-    assert_eq!(strings(&card["rows"], "value"), ["10", "8"]);
-    tools::call(&app, "calendar_edit", &args, Some(&card["stamp"]), false).unwrap();
-    assert!(tools::card(&app, "calendar_edit", &args, "ko").is_err());
-}
-
-#[test]
 fn tells_an_open_screen_of_every_change() {
     let app = App::test("ko");
     let rev = || call(&app, "rev", json!({}))["rev"].as_i64().unwrap();
@@ -930,7 +795,7 @@ fn tells_an_open_screen_of_every_change() {
     };
     let id = add(&app, "가", "2026-12-29", json!({}));
     raised("event.save");
-    edit(&app, json!({ "action": "add", "events": [{ "title": "나", "start": "2026-12-29" }] }));
+    tool(&app, "calendar_edit", json!({ "action": "add", "events": [{ "title": "나", "start": "2026-12-29" }] }));
     raised("add");
     call(&app, "show", json!({ "id": 1, "on": false }));
     raised("show");
@@ -941,7 +806,7 @@ fn tells_an_open_screen_of_every_change() {
     call(&app, "state", json!({ "view": "week" }));
     assert_eq!(rev(), now);
     call(&app, "clock.set", json!({ "now": "2027-01-01T09:05" }));
-    assert_eq!(call(&app, "rev", json!({})), json!({ "rev": now, "today": "2027-01-01", "now": "09:05" }));
+    assert_eq!(call(&app, "rev", json!({})), json!({ "rev": now, "news": 0, "today": "2027-01-01", "now": "09:05" }));
 }
 
 #[test]
@@ -984,12 +849,14 @@ fn stays_up_on_strange_input() {
     });
     assert_eq!(count.load(Ordering::Relaxed), crate::app::METHODS.len() * odd.len());
     for v in &odd {
-        for action in ["add", "update", "delete", "show", "save_list", "delete_list", "clear_sample"] {
-            for k in ["events", "id", "ids", "set", "only", "which", "on", "list", "to", "name"] {
-                let _ = tools::call(&app, "calendar_edit", &json!({ "action": action, "ids": [1], "id": 1, "set": { "start": v }, k: v }), Some(v), false);
-                let _ = tools::card(&app, "calendar_edit", &json!({ "action": action, "ids": [v], k: v }), "ko");
+        for (name, action) in [("calendar_edit", "add"), ("calendar_edit", "update"), ("calendar_edit", "delete"), ("calendar_edit_list", "update"), ("calendar_edit_list", "delete"), ("calendar_settings", "show_places"), ("calendar_sample", "clear")] {
+            for k in ["events", "id", "ids", "set", "only", "places", "on", "list", "to", "name"] {
+                let _ = tools::call(&app, name, &json!({ "action": action, k: v }), Some(v), false);
+                let _ = tools::call(&app, name, &json!({ "action": action, "ids": [1], "id": 1, "set": { "start": v }, k: v }), Some(v), false);
+                let _ = tools::card(&app, name, &json!({ "action": action, k: v }), "ko");
             }
         }
+        let _ = tools::call(&app, "calendar_events", &json!({ "from": v, "to": v, "q": v }), None, false);
         let _ = tools::call(&app, "calendar_view", &json!({ "from": v, "to": v, "q": v }), None, false);
     }
     assert!(!call(&app, "state", json!({}))["lists"].as_array().unwrap().is_empty());
@@ -1020,7 +887,7 @@ fn speaks_the_app_protocol() {
     let app = App::test("ko");
     let dir = app.env().db.parent().unwrap().to_path_buf();
     let on = app.handle("activate", &json!({ "host": { "data_dir": dir, "lang": "ko", "config": { "model": "x" }, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (23, 2, "x".into()));
+    assert_eq!((on["methods"].as_array().unwrap().len(), on["tools"].as_array().unwrap().len(), app.model()), (24, 7, "x".into()));
     let alone = App::alone(dir, std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     assert_eq!((alone.env().lang, alone.model()), ("ko".into(), "x".into()));
     let server = Server(alone);
@@ -1041,4 +908,44 @@ fn an_occurrence_taken_out_stays_out_when_the_whole_moves() {
     let s = call(&app, "state", json!({ "view": "month", "date": "2027-01-10" }));
     let on: Vec<&str> = s["items"].as_object().unwrap().values().map(|i| i["start"].as_str().unwrap()).collect();
     assert_eq!(on, ["2027-01-06", "2027-01-20", "2027-01-27"]);
+}
+
+#[test]
+fn a_widget_sees_what_comes_next_without_moving_the_window() {
+    let app = App::test("ko");
+    let glance = || call(&app, "glance", json!({}));
+    let empty = glance();
+    assert_eq!((&empty["own"], &empty["next"], &empty["waiting"], &empty["off"]), (&json!(0), &json!([]), &json!(true), &json!(false)));
+    call(&app, "state", json!({ "view": "week" }));
+    let at = |a: &str, b: &str| json!({ "start_time": a, "end_time": b });
+    add(&app, "끝난 것", "2026-12-29", at("12:00", "13:00"));
+    add(&app, "지금", "2026-12-29", at("12:30", "13:30"));
+    add(&app, "저녁", "2026-12-29", at("19:00", "20:00"));
+    add(&app, "종일", "2026-12-29", json!({ "list": 2 }));
+    add(&app, "휴가", "2026-12-28", json!({ "list": 3, "end": "2027-01-02" }));
+    add(&app, "내일", "2026-12-30", at("09:00", "10:00"));
+    add(&app, "8일 뒤", "2027-01-05", json!({}));
+    let news = glance()["news"].as_i64().unwrap();
+    stand_in(&app, places);
+    read_others(&app);
+    let g = glance();
+    let next: Vec<(String, String)> = g["next"].as_array().unwrap().iter().map(|i| (i["on"].as_str().unwrap()[8..].into(), i["title"].as_str().unwrap().into())).collect();
+    let on = |d: &str| next.iter().filter(|(on, _)| on == d).map(|(_, t)| t.as_str()).collect::<Vec<_>>();
+    assert_eq!(on("29"), ["지금", "저녁", "휴가", "종일"]);
+    assert_eq!(on("30"), ["내일", "통계학 · 복습", "청소", "무비나무"]);
+    assert!(next.iter().all(|(_, t)| t != "8일 뒤" && t != "끝난 것"));
+    let over = |n: usize| g["next"][n]["over"].as_str().unwrap();
+    assert_eq!((over(0), over(2), over(3)), ("2026-12-29T13:30", "2027-01-03T00:00", "2026-12-30T00:00"));
+    assert_eq!((&g["next"][3]["color"], &g["next"][1]["color"]), (&json!("green"), &json!("blue")));
+    let today = g["days"].as_array().unwrap().iter().find(|d| d["date"] == "2026-12-29").unwrap().clone();
+    assert_eq!((&today["n"], &today["marks"][0]), (&json!(5), &json!({ "color": "amber", "source": "mine" })));
+    assert_eq!((&g["from"], g["days"].as_array().unwrap().len()), (&json!("2026-11-29"), 35));
+    assert!(g["waiting"] == false && g["news"].as_i64().unwrap() > news && call(&app, "rev", json!({}))["news"] == g["news"]);
+    assert_eq!(call(&app, "state", json!({}))["view"], "week");
+
+    call(&app, "clock.set", json!({ "now": "2026-12-31T18:01" }));
+    let titles = strings(&glance()["next"], "title");
+    assert_eq!(titles[..2], ["보고서", "휴가"], "what was due at 18:00 is over, what is due at 23:59 is not");
+    call(&app, "show", json!({ "id": "all", "on": false }));
+    assert_eq!((&glance()["off"], &glance()["next"]), (&json!(true), &json!([])));
 }

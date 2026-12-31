@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Two widgets for the desktop of tting-os: what needs a look now, such as lots on an old version and late suppliers, and the versions that change within 7 days.
+- When the assistant changes a message to a supplier or your name while you are typing it, you are now told and can choose. Before, your text replaced the change without a word.
+- The assistant has one tool for each kind of thing, such as items, change orders and lots. It can now also change your name and the notices in the settings.
+
 ## 0.1.0
 
 - Keep parts, assemblies and drawings with their versions, and bring a BOM in from Excel, CSV or a pasted table.

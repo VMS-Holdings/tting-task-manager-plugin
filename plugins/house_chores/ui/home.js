@@ -67,7 +67,7 @@ function homeMenu(pane) {
 function logPane() {
   const { days, more } = S.home
   if (!days.length) return [h('div', { class: 'log bare' }, emptyBox('house', t('log.empty'), t('log.empty_body')))]
-  const line = (x) => h('div', { class: 'line' }, okMark(), h('span', { class: 'gap two' }, x.name), h('span', { class: 'p num' }, t('points', { n: x.points })),
+  const line = (x) => h('div', { class: 'line', 'data-id': 'd' + x.id }, okMark(), h('span', { class: 'gap two' }, x.name), h('span', { class: 'p num' }, t('points', { n: x.points })),
     free() && h('button', { class: 'x', type: 'button', 'data-key': 'log-' + x.id, 'aria-label': t('log.delete', { name: x.name }), title: t('common.delete'), onclick: () => dropRecord(x) }, svg('x', 14)))
   const slip = (x) => h('div', { class: 'slip' }, h('div', { class: 'by' }, faceOnce(x.member), h('div', { class: 'two' }, x.name), !member(x.member) && h('small', { class: 'sub' }, t('log.gone'))), h('div', {}, x.rooms.map((r) => [h('h3', {}, r.name), r.lines.map(line)])))
   const older = async (e) => { e.target.disabled = true; homeState.pages++; await load() }
@@ -84,7 +84,7 @@ function reviewPane() {
   const card = (x) => {
     const who = member(x.member), way = homeState.going.get(x.record)
     const side = (ok) => h('button', { class: ok ? 'yes' : 'no', type: 'button', disabled: way !== undefined, 'aria-label': t(ok ? 'review.yes' : 'review.no', { name: x.name }), title: t(ok ? 'review.yes' : 'review.no', { name: x.name }), onclick: () => judge(x, ok) }, svg(ok ? 'check' : 'x', 24))
-    return h('article', { class: 'judge card' + (way === undefined ? '' : way ? ' gone-yes' : ' gone-no'), 'data-record': x.record }, side(false),
+    return h('article', { class: 'judge card' + (way === undefined ? '' : way ? ' gone-yes' : ' gone-no'), 'data-id': 'w' + x.record, 'data-record': x.record }, side(false),
       h('div', { class: 'mid' }, faceOnce(x.member), h('div', { class: 'gap' }, h('b', { class: 'two' }, x.name), h('span', { class: 'sub' }, `${who?.name ?? ''} · ${dateText(x.day, 'short')}`)), h('span', { class: 'p num' }, t('points', { n: x.points }))), side(true))
   }
   return [h('div', { class: 'plain-page' }, h('h2', { class: 'pane-title' }, t('home.review')), rooms.map((r) => [h('h3', { class: 'room-name' }, h('span', { class: 'two' }, r.name)), r.rows.map(card)]))]
@@ -113,7 +113,7 @@ function membersPane() {
   const card = (m) => {
     const on = st.who === m.id
     const act = (icon, text, run, cls = '') => h('button', { type: 'button', class: cls, 'data-key': `member-${icon}-${m.id}`, onclick: run }, svg(icon), h('span', {}, text))
-    return h('article', { class: 'member card', 'data-who': m.id },
+    return h('article', { class: 'member card', 'data-id': 'm' + m.id, 'data-who': m.id },
       h('button', { class: 'member-head', type: 'button', 'data-key': 'member-' + m.id, 'aria-expanded': String(on), onclick: () => { st.who = on ? null : m.id; draw() } }, faceOf(m), h('span', { class: 'gap' }, h('b', { class: 'one' }, m.name), h('span', { class: 'sub' }, t('role.' + m.role))), h('span', { class: 'sub num week-sum' }, svg('bars', 14), t('member.week', { n: m.points.reduce((a, b) => a + b, 0) })), svg(on ? 'up' : 'down', 18)),
       on && h('div', { class: 'member-acts' }, (boss || m.id === S.me) && act('pen', t('act.edit'), () => memberForm(m)), act('bars', t('member.amounts'), () => amountForm(m.id)), boss && m.role !== 'leader' && act('trash', t('common.delete'), () => dropMember(m), 'drop')))
   }

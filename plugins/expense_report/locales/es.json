@@ -344,7 +344,12 @@
     "delete_rule": "Eliminar regla de autocompletado",
     "delete_field": "Eliminar campo del informe",
     "delete_form": "Eliminar plantilla",
-    "delete_card": "Eliminar tarjeta"
+    "delete_card": "Eliminar tarjeta",
+    "file": "Archivo",
+    "read": "Datos leídos",
+    "drop_receipt": "Quitar un recibo de la lista",
+    "detach_receipt": "Quitar la imagen de un recibo",
+    "detach_file": "Quitar un archivo adjunto"
   },
   "error": {
     "storage": "No se ha podido guardar en este ordenador. Inténtalo de nuevo.",
@@ -1243,5 +1248,22 @@
     "base_currency": "Moneda base",
     "vat_rate": "Tipo de IVA",
     "title_form": "Formato del título"
+  },
+  "widget": {
+    "open": "Por presentar",
+    "review": "Informes pendientes",
+    "limits": "Límite disponible",
+    "receipts": "Recibos por revisar",
+    "lines": "Movimientos sin convertir",
+    "loose": "Gastos sin informe",
+    "draft": "Informes en borrador",
+    "count": "{n, plural, one {# gasto} many {# gastos} other {# gastos}}",
+    "reports": "{n, plural, one {# informe pendiente} many {# informes pendientes} other {# informes pendientes}}",
+    "others": "{n, plural, one {# más} many {# más} other {# más}}",
+    "left": "Quedan {amount}",
+    "empty": "Añade gastos y aquí verás cuánto te falta por presentar.",
+    "open_none": "No te queda nada por presentar.",
+    "review_none": "Ningún informe espera aprobación.",
+    "limits_none": "No hay ningún límite diario ni mensual en Política."
   }
 }

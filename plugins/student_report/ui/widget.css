@@ -1,0 +1,34 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --here: #2e9e6b; --early: #4c7de0; --absent: #e0603f; }
+[data-theme="dark"] { --here: #4fc08c; --early: #7ba2f0; --absent: #f0866a; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+button { width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.sub { color: var(--ink2); }
+#widget { height: 100%; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 5px 12px; height: 42px; }
+.name { flex: 1; min-width: 0; }
+.name > *, .state { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { font-weight: 600; }
+.name .sub { font-size: 12px; line-height: 16px; }
+.state { flex: none; max-width: 70%; font-size: 13px; }
+.bar { flex: 0 0 100%; display: flex; gap: 1px; height: 4px; border-radius: 2px; background: var(--input); overflow: hidden; }
+.present { background: var(--here); }
+.early { background: var(--early); }
+.absent { background: var(--absent); }
+
+.whole { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 0 8px; text-align: center; }
+.whole span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; max-width: 100%; overflow: hidden; color: var(--ink2); font-size: 13px; line-height: 17px; }
+.figure { gap: 2px; }
+.figure strong { font-size: 28px; line-height: 34px; letter-spacing: -0.01em; }
+.figure .long { font-size: 20px; }
+
+@media (max-width: 200px) {
+  .row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 1px; height: auto; padding-block: 6px; }
+  .name { flex: none; }
+  .state { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; line-height: 16px; white-space: normal; }
+  .bar { flex: none; margin-top: 3px; }
+}

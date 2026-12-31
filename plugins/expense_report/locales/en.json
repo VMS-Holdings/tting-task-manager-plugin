@@ -344,7 +344,12 @@
     "delete_rule": "Delete autofill rule",
     "delete_field": "Delete report field",
     "delete_form": "Delete template",
-    "delete_card": "Delete card"
+    "delete_card": "Delete card",
+    "file": "File",
+    "read": "Read from it",
+    "drop_receipt": "Take a receipt off the list",
+    "detach_receipt": "Take a receipt picture off",
+    "detach_file": "Take off an attached file"
   },
   "error": {
     "storage": "Couldn’t save on this computer. Please try again.",
@@ -1243,5 +1248,22 @@
     "base_currency": "Base currency",
     "vat_rate": "VAT rate",
     "title_form": "Title pattern"
+  },
+  "widget": {
+    "open": "To submit",
+    "review": "Reports in review",
+    "limits": "Limits left",
+    "receipts": "Receipts to check",
+    "lines": "Card activity not added",
+    "loose": "Unreported",
+    "draft": "In draft reports",
+    "count": "{n, plural, one {# expense} other {# expenses}}",
+    "reports": "{n, plural, one {# report in review} other {# reports in review}}",
+    "others": "{n, plural, one {# more} other {# more}}",
+    "left": "{amount} left",
+    "empty": "Add expenses to see how much you still have to submit.",
+    "open_none": "Nothing left to submit.",
+    "review_none": "No report is waiting for approval.",
+    "limits_none": "Set a daily or monthly limit in Policy to see what is left."
   }
 }

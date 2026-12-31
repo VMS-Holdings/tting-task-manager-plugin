@@ -1,27 +1,146 @@
-// What every part of the screen stands on: the app's messages, texts and elements.
+// What every plugin's screen does the same way: messages with the app, texts and elements. A copy of kit/ui/core.js, which
+// `npm run harness -- check` compares: change it there, and put what is only yours in a file of your own.
 let lang = 'en'
 let messages = {}
-let seq = 0
-const waiting = new Map()
 const byId = (id) => document.getElementById(id)
 
-const post = (msg) => parent.postMessage(msg, '*')
+// ---------- the app ----------
+// WebKit can name the wrong window as the sender of a message, so the app gives each screen a port of its own.
+const LINK = { port: null, heard: false, handlers: null }
+function post(msg) {
+  if (LINK.port) LINK.port.postMessage(msg)
+  else parent.postMessage(msg, '*')
+}
+let seq = 0
+const waiting = new Map()
 function request(kind, body) {
   return new Promise((resolve, reject) => {
     waiting.set(++seq, { resolve, reject })
     post({ kind, seq, ...body })
   })
 }
+/** A method of the plugin's own server. */
 const call = (method, args = {}) => request('call', { method, args })
+/** A method of the app, named in `permissions.app`. */
+const hostCall = (method, args = {}) => request('host', { method, args })
+/** The app's own question. True when the person agrees. */
 const confirmAsk = (title, body, confirm, danger = false) => request('confirm', { title, body, confirm, danger }).catch(() => false)
-function settle(m) {
-  const w = waiting.get(m.seq)
-  if (!w) return
-  waiting.delete(m.seq)
-  if (m.kind === 'confirm_result') w.resolve(!!m.ok)
-  else m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
+/** The app opens the address in the person's browser. */
+const openUrl = (url) => post({ kind: 'open', url })
+
+function setTheme(m) {
+  document.documentElement.dataset.theme = m.theme || 'light'
+  if (!m.tokens_css) return
+  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+  style.textContent = m.tokens_css
+  document.head.prepend(style)
+}
+function receive(m) {
+  const on = LINK.handlers
+  if (m.kind === 'result' || m.kind === 'confirm_result') {
+    const w = waiting.get(m.seq)
+    waiting.delete(m.seq)
+    if (m.kind === 'confirm_result') w?.resolve(!!m.ok)
+    else if (m.ok) w?.resolve(m.value)
+    else w?.reject(new Error(m.error?.message ?? m.error))
+    return
+  }
+  if (m.kind === 'theme') setTheme(m)
+  if (m.kind === 'init') {
+    LINK.heard = true
+    lang = m.lang || 'en'
+    messages = m.locale_messages || {}
+    document.documentElement.lang = lang
+    document.documentElement.dir = m.dir || 'ltr'
+    document.title = t('name')
+    setTheme(m)
+  }
+  if (m.kind === 'event' && m.event?.kind === 'changed' && String(m.event.data?.scope).startsWith('plugin:')) refresh()
+  on[m.kind]?.(m)
+}
+/**
+ * Called once, when the last script has run. `on.init` draws the screen; it runs again when the language changes.
+ * `on.reload` reads the data again and returns the function that draws it. It runs when a tool has changed something.
+ * The others are optional: `active` · `route` · `theme` · `tick` · `context` · `event` · `command` · `files` · `tour`.
+ */
+function start(on) {
+  LINK.handlers = on
+  addEventListener('message', (e) => {
+    if (e.source !== parent) return
+    const m = e.data ?? {}
+    if (m.kind === 'connect' && e.ports[0]) {
+      LINK.port?.close()
+      LINK.port = e.ports[0]
+      LINK.port.onmessage = (ev) => receive(ev.data ?? {})
+      post({ kind: 'ready' })
+    } else if (!LINK.port) receive(m)
+  })
+  const nonce = Math.random().toString(36).slice(2)
+  let left = 40
+  const ask = () => {
+    if (LINK.port || LINK.heard || left-- <= 0) return
+    parent.postMessage({ kind: 'ready', port: true, nonce }, '*')
+    setTimeout(ask, 250)
+  }
+  ask()
 }
 
+// ---------- changes from outside ----------
+/** The field the person has typed in since they entered it, and whether they are in the middle of a character (Korean, Japanese, Chinese). */
+const TYPED = { field: null, composing: null }
+addEventListener('input', (e) => { if (e.isTrusted) TYPED.field = e.target }, true)
+addEventListener('focusout', (e) => { if (e.target.isConnected) TYPED.field = null }, true)
+addEventListener('compositionstart', () => { TYPED.composing = new Promise((r) => addEventListener('compositionend', () => { TYPED.composing = null; setTimeout(r) }, { once: true, capture: true })) }, true)
+
+/** Finds an element again after it was drawn anew: by its place in the nearest element with `data-id` or `id`. */
+function again(el) {
+  const row = el.closest('[data-id]')
+  const box = (row ?? el).closest('[id]')
+  const at = [box && `#${CSS.escape(box.id)}`, row && row !== box && `[data-id="${CSS.escape(row.dataset.id)}"]`].filter(Boolean).join(' ') || 'html'
+  const near = document.querySelector(at)
+  const n = near === el ? -1 : [...near.querySelectorAll(el.tagName)].indexOf(el)
+  return () => { if (el.isConnected) return el; const now = document.querySelector(at); return n < 0 ? now : now?.querySelectorAll(el.tagName)[n] }
+}
+/** Draws and leaves the person where they were: what they typed, the cursor and every scroll position. */
+function drawAround(draw) {
+  const field = document.activeElement
+  const inField = field && field !== document.body
+  const find = inField && again(field)
+  const text = inField && TYPED.field === field && 'value' in field ? field.value : null
+  let range = null
+  try { range = inField && field.selectionStart != null ? [field.selectionStart, field.selectionEnd] : null } catch { /* a field without a cursor */ }
+  const scrolled = [...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [again(e), e.scrollLeft, e.scrollTop])
+  draw()
+  const now = find && find()
+  if (now && now !== document.activeElement) now.focus({ preventScroll: true })
+  if (now && text !== null && now.value !== text) {
+    now.value = text
+    now.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  if (now && text !== null) TYPED.field = now
+  if (now && range) try { now.setSelectionRange(...range) } catch { /* the same */ }
+  for (const [el, x, y] of scrolled) el()?.scrollTo({ left: x, top: y, behavior: 'instant' })
+}
+let refreshing = false
+let more = false
+/** Reads the data again without disturbing the person. Changes that come meanwhile are read once more at the end. */
+async function refresh() {
+  const { reload } = LINK.handlers
+  if (!reload) return
+  more = true
+  if (refreshing) return
+  refreshing = true
+  try {
+    while (more) {
+      more = false
+      const draw = await reload()
+      await TYPED.composing
+      if (typeof draw === 'function') drawAround(draw)
+    }
+  } catch (e) { console.error(e) } finally { refreshing = false }
+}
+
+// ---------- texts ----------
 const raw = (key) => messages[key] ?? key.split('.').reduce((o, k) => o?.[k], messages)
 const comma = (n) => new Intl.NumberFormat(lang).format(n)
 /** ICU messages with `{name}` and `{n, plural, …}`. */
@@ -52,13 +171,8 @@ function format(msg, vars) {
   }
   return out
 }
-/** Korean picks the ending by the sound before it: 6잔으로, 3회로. */
-const endings = (text) => text.replace(/(.)\(으\)로/gu, (_, c) => {
-  const code = c.charCodeAt(0) - 0xac00
-  const closed = code >= 0 && code < 11172 ? code % 28 && code % 28 !== 8 : '036'.includes(c)
-  return c + (closed ? '으로' : '로')
-})
-function t(key, vars = {}) { const m = raw(key); return typeof m === 'string' ? endings(format(m, vars)) : key }
+function t(key, vars = {}) { const m = raw(key); return typeof m === 'string' ? format(m, vars) : key }
+/** The server answers with a locale key such as `error.nothing`. Anything else is not for people: it goes to the console. */
 function errorText(e) {
   const key = /(error|bad)\.[a-z_]+/.exec(String(e?.message ?? e))?.[0]
   if (key && typeof raw(key) === 'string') return t(key)
@@ -66,122 +180,22 @@ function errorText(e) {
   return t('error.failed')
 }
 
-/** One listener for each kind of event: drawing again only changes what it does. */
-function listen(node, type, work) {
-  node.work ??= {}
-  if (!(type in node.work)) node.addEventListener(type, (e) => node.work[type]?.(e))
-  node.work[type] = work
-}
-/** Nodes that stay themselves through every drawing. */
-const KEPT = new Set()
-/** Holds the place of one while a drawing is made: taking the node itself out of the page would lose its cursor. */
-const standIn = (node) => Object.assign(document.createComment(''), { real: node })
-function seat(node) {
-  const walk = document.createTreeWalker(node, NodeFilter.SHOW_COMMENT), found = []
-  while (walk.nextNode()) found.push(walk.currentNode)
-  for (const c of found) c.replaceWith(c.real)
-  return node
-}
+// ---------- elements ----------
+/** `h('button', { class: 'x', 'aria-pressed': on, onclick }, …children)`. `aria-*` keeps false: the assistant reads it. */
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag)
-  const { value, checked, ...rest } = props ?? {}
-  // WebKit on a Mac passes over buttons, lists and check boxes with Tab unless they ask for it.
-  if (['button', 'select', 'input'].includes(tag)) node.tabIndex = 0
-  for (const [k, v] of Object.entries(rest)) {
-    if (v == null || v === false) continue
-    if (k === 'class') node.className = v
-    else if (k.startsWith('on')) listen(node, k.slice(2), v)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null) continue
+    if (k.startsWith('aria-')) node.setAttribute(k, String(v))
+    else if (v === false) continue
+    else if (k === 'class') node.className = v
+    else if (k === 'value') node.value = v
+    else if (k === 'checked' || k === 'disabled' || k === 'readOnly') node[k] = !!v
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
     else node.setAttribute(k, v === true ? '' : v)
   }
-  for (const c of children.flat(Infinity)) if (c != null && c !== false) node.append(KEPT.has(c) ? standIn(c) : c instanceof Node ? c : String(c))
-  if (checked != null) node.checked = !!checked
-  if (value !== undefined) node.value = node.was = value ?? ''
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) node.append(c instanceof Node ? c : String(c))
   return node
 }
-const KEYS = ['id', 'data-k', 'data-habit', 'data-cell', 'data-found', 'data-loose', 'data-card', 'data-day']
-const keyOf = (el) => { const k = KEYS.find((name) => el?.getAttribute?.(name)); return k ? `[${k}="${CSS.escape(el.getAttribute(k))}"]` : '' }
-const same = (a, b) => a.nodeName === b.nodeName && keyOf(a) === keyOf(b)
-function morph(old, next) {
-  if (old.nodeType === Node.TEXT_NODE) { if (old.data !== next.data) old.data = next.data; return old }
-  // A textarea is stretched by hand and by `grow`.
-  const own = (name) => name === 'style' && old.nodeName === 'TEXTAREA'
-  for (const { name } of [...old.attributes]) if (!next.hasAttribute(name) && !own(name)) old.removeAttribute(name)
-  for (const { name, value } of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value)
-  for (const type of Object.keys(old.work ?? {})) if (!next.work?.[type]) old.work[type] = null
-  for (const [type, work] of Object.entries(next.work ?? {})) listen(old, type, work)
-  if (old.nodeName !== 'TEXTAREA') fill(old, [...next.childNodes])
-  if ('checked' in next && old.checked !== next.checked) old.checked = next.checked
-  if (next.was !== undefined) {
-    if (old.value !== next.was && (next.was !== old.was || old !== document.activeElement)) old.value = next.was
-    old.was = next.was
-  }
-  return old
-}
-/** Draws `kids` in `el` by changing what is there. A press, a cursor and letters being composed live through it. */
-function fill(el, kids) {
-  const olds = [...el.childNodes], used = new Set()
-  const now = kids.map((kid) => kid.real ?? kid).map((kid) => {
-    const old = KEPT.has(kid) ? kid : olds.find((o) => !used.has(o) && !KEPT.has(o) && same(o, kid))
-    if (!old) return seat(kid)
-    used.add(old)
-    return old === kid ? kid : morph(old, kid)
-  })
-  for (const old of olds) if (!used.has(old)) old.remove()
-  let at = el.firstChild
-  for (const node of now) node === at ? at = at.nextSibling : el.insertBefore(node, at)
-}
-const put = (id, ...children) => fill(byId(id), children.flat(Infinity).filter((c) => c != null && c !== false).map((c) => c instanceof Node ? c : document.createTextNode(c)))
-// lucide (ISC)
-const ICONS = {
-  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  left: '<path d="m15 18-6-6 6-6"/>',
-  right: '<path d="m9 18 6-6-6-6"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  minus: '<path d="M5 12h14"/>',
-  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-}
-function svg(name, size = 16) {
-  const span = h('span', { class: 'ico', 'aria-hidden': 'true' })
-  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
-  return span
-}
-const spin = () => h('span', { class: 'spin', 'aria-hidden': 'true' })
-const btn = (text, onclick, cls = '', extra = {}) => h('button', { class: 'btn ' + cls, type: 'button', onclick, ...extra }, text)
-const link = (text, onclick, extra = {}) => h('button', { class: 'link', type: 'button', onclick, ...extra }, text)
-const icoBtn = (icon, label, onclick, extra = {}) => h('button', { class: 'icon', type: 'button', 'aria-label': label, title: label, onclick, ...extra }, svg(icon))
-const select = (value, options, onpick, extra = {}) => h('select', { value: value ?? '', onchange: (e) => onpick(e.target.value), ...extra }, options.map(([v, label]) => h('option', { value: v }, label)))
-/** A list whose chosen name wraps instead of being cut. */
-const wrapSelect = (value, options, onpick, extra = {}) => h('span', { class: 'cover' + (extra.class ? ' ' + extra.class : '') },
-  h('span', { 'aria-hidden': 'true' }, options.find(([v]) => String(v) === String(value))?.[1] ?? ''), select(value, options, onpick, { ...extra, class: null }))
-/** One of a few, all in sight. */
-const choice = (name, label, value, options, onpick, { disabled = false } = {}) => h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }, options.map(([v, text]) =>
-  h('label', { 'data-k': `${name}-${v}` }, h('input', { type: 'radio', name, value: v, checked: v === value, disabled, onchange: () => onpick(v) }), h('span', {}, text))))
-
-/** Whether a key belongs to the letters being composed. WebKit sends the Enter that picks them after composing is over, as key 229. */
-const composing = (e) => e.isComposing || e.keyCode === 229
-/** The second press of a double click lands on whatever took the button's place. */
-const single = (work) => (e) => { if (!(e?.detail > 1)) work(e) }
-const letters = (s) => [...s].length
-function grow(box, most = 200) { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight + box.offsetHeight - box.clientHeight, most)}px` }
-
-/** A named box with what is wrong with it below. `group` when the box is more than one input. */
-const field = (label, control, { bad, tags = null, notes = [], group = false, cls = '' } = {}) =>
-  h(group ? 'div' : 'label', { class: 'field ' + cls, role: group ? 'group' : null, 'aria-label': group ? label : null },
-    h('span', { class: 'name' }, label, tags), control, notes.filter(Boolean).map((x) => h('span', { class: 'hint' }, x)), bad && h('span', { class: 'bad', role: 'alert' }, t(bad)))
-const invalid = (bad) => ({ 'aria-invalid': bad ? 'true' : null })
-/** Goes to the first box marked as wrong. */
-const toWrong = (root) => root?.querySelector('[aria-invalid]')?.focus()
-
-let sayTimer
-const unsay = () => { clearTimeout(sayTimer); put('say') }
-/** A line at the bottom of the screen, with one thing to do about it. */
-function say(text, { error = false, act = null, ms = 4000 } = {}) {
-  unsay()
-  put('say', h('div', { class: 'said' + (error ? ' error' : '') }, h('span', {}, text), act && btn(act[0], () => { unsay(); act[1]() }, 'plain')))
-  sayTimer = setTimeout(unsay, ms)
-}
-/** Two sentences one after the other. */
-const andThen = (a, b) => a + (['ja', 'zh-Hans'].includes(lang) ? '。' : '. ') + b
-const sayError = (e) => say(errorText(e), { error: true, ms: 6000 })
+/** Replaces what is inside the element with this id. */
+const put = (id, ...children) => byId(id).replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false))

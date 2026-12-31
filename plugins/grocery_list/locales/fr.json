@@ -184,10 +184,15 @@
     "keep_mine": "Garder ma version",
     "take_theirs": "Prendre la nouvelle"
   },
+  "widget": {
+    "list": "À acheter",
+    "others": "{n, plural, one {# de plus} many {# de plus} other {# de plus}}"
+  },
   "aisles": {
     "title": "Rayons",
     "hint": "Mettez-les dans l’ordre de votre magasin",
     "name_of": "Nom de {name}",
+    "renamed": "Renommé entre-temps : {name}. Entrée enregistre votre nom, Échap reprend le nouveau",
     "drag": "Faire glisser {name} pour déplacer",
     "up": "Monter {name}",
     "down": "Descendre {name}",

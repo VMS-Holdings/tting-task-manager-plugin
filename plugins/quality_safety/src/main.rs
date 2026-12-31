@@ -43,5 +43,6 @@ mod tools;
 mod words;
 
 fn main() {
-    plugin_kit::run(app::This)
+    plugin_kit::run(app::This);
+    store::hold(None);
 }

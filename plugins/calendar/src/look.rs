@@ -141,9 +141,9 @@ fn checked(w: &Week, answer: &Value) -> Option<Words> {
         let title = words(&v["title"]).map(|t| t.chars().take(TITLE).collect());
         preps.push(Prep { due, slot: Some(slot), title, line: line(&v["sentence"]) });
     }
-    for due in 0..w.due.len() {
+    for (due, deadline) in w.due.iter().enumerate() {
         if !preps.iter().any(|p| p.due == due) {
-            preps.push(Prep { due, slot: taker.take(&w.due[due], None, SHORTEST), title: None, line: None });
+            preps.push(Prep { due, slot: taker.take(deadline, None, SHORTEST), title: None, line: None });
         }
     }
     let of_group = |n: usize| answer["overlaps"].as_array().into_iter().flatten().find(|v| number(&v["group"]) == Some(n)).and_then(|v| line(&v["sentence"]));

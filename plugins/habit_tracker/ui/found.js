@@ -74,7 +74,7 @@ async function pickFor(loose, id) {
   f.names[id] = habitOf(id)?.name ?? ''
   f.rows.push(foundRow(row))
   draw()
-  document.querySelector(`[data-found="${f.rows.length - 1}"] .cover select`)?.focus()
+  document.querySelector(`[data-id="row-${f.rows.length - 1}"] .cover select`)?.focus()
   relook()
 }
 
@@ -144,13 +144,13 @@ function editDid(x, w, name, set, later = false) {
 }
 
 function drawFound() {
-  if (!F) return put('read-out')
+  if (!F) return paint('read-out')
   const n = F.rows.length + F.habits.length, rows = F.rows.filter((r) => r.on).length, habits = F.habits.filter((x) => x.on).length
   const both = F.habits.some((x) => x.on && x.did.some((w) => w.on)) || (F.rows.length > 0 && F.habits.length > 0)
   const button = both ? 'found.save' : F.habits.length ? 'found.create' : 'found.record'
   const title = n ? t('found.title', { n }) : t(F.unmatched.length ? 'found.unmatched' : 'found.nothing')
   const again = F.by === 'rules' && btn(t('found.again'), single(read), 'small', { id: 'read-again' })
-  put('read-out', h('section', { id: 'found', class: 'card', inert: reading, 'aria-label': title },
+  paint('read-out', h('section', { id: 'found', class: 'card', inert: reading, 'aria-label': title },
     h('header', {}, h('h2', {}, title)),
     F.by === 'rules' && h('div', { class: 'warnbox bar' }, h('span', {}, t('found.by_rules')), again),
     F.more && h('p', { class: 'warnbox' }, t('found.more')),
@@ -168,7 +168,7 @@ function drawRow(r, n) {
   const options = habitsNow().map((x) => [x.id, [x.emoji, x.name].filter(Boolean).join(' ')])
   if (!habit) options.push([r.habit_id, name])
   const alert = r.alert ?? (look?.blocked ? t(look.blocked === 'gone' ? 'found.habit_gone' : 'found.' + look.blocked) : null)
-  return h('div', { class: 'frow' + (r.on ? '' : ' off'), 'data-found': n },
+  return h('div', { class: 'frow' + (r.on ? '' : ' off'), 'data-id': `row-${n}` },
     h('input', { type: 'checkbox', checked: r.on, disabled: !!look?.blocked, 'aria-label': t('found.include', { name }), onchange: () => { r.on = !r.on; draw(); relook() } }),
     h('div', { class: 'fbody' },
       h('div', { class: 'fline' },
@@ -195,7 +195,7 @@ function lookLine({ was, now, streak_was, streak }, habit, on) {
 }
 function drawNew(x, n) {
   const b = habitBoxes(x.d, { at: `new-${n}`, bad: x.bad, redraw: draw, touched: (name) => touchNew(x, name), tags: (name) => x.guess.includes(name) && tag('found.guess', null, 'warn') })
-  return h('div', { class: 'frow new' + (x.on ? '' : ' off'), 'data-found': F.rows.length + n },
+  return h('div', { class: 'frow new' + (x.on ? '' : ' off'), 'data-id': `new-${n}` },
     h('input', { type: 'checkbox', checked: x.on, 'aria-label': t('found.include', { name: x.d.name }), onchange: () => { x.on = !x.on; draw() } }),
     h('div', { class: 'fbody' },
       h('div', { class: 'fnow' }, tag('found.new_habit', null, 'good'), x.exists && tag('found.exists', null, 'warn'), h('b', {}, readBack(x.d)), x.quotes.map((quote) => h('q', { title: t('found.from') }, quote))),
@@ -208,7 +208,7 @@ function drawDid(x, w, key) {
   const last = x.did.filter((y) => y.on).sort((a, b) => a.date.localeCompare(b.date)).at(-1) === w
   const result = [state === 'done' ? t('found.reached') : state === 'partial' ? t('status.partial') : null, last && streak?.now > 0 && inARow(streak)].filter(Boolean)
   const seen = counts ? w : { ...w, guess: w.guess.filter((g) => g !== 'amount'), check: [] }
-  return h('div', { class: 'did' + (w.on ? '' : ' unused'), 'data-k': key },
+  return h('div', { class: 'did' + (w.on ? '' : ' unused'), 'data-id': key },
     h('label', {}, h('input', { type: 'checkbox', checked: w.on, disabled: !!w.blocked, onchange: () => editDid(x, w, 'on', { on: !w.on }) }), t('found.did')),
     foundDate(w, (date) => editDid(x, w, 'date', { date, offer_yesterday: false })),
     counts && h('span', { class: 'much' }, numBox(w.typed, (typed) => { const amount = number(typed); editDid(x, w, 'amount', { typed, auto: false, amount: Number.isNaN(amount) ? null : amount }, true) }, { class: unsureOf(w, 'amount'), 'aria-label': `${t('found.amount')} (${unitText(x.d)})`, ...invalid(w.bad.amount) }), h('span', {}, unitText(x.d))),
@@ -216,7 +216,7 @@ function drawDid(x, w, key) {
       unsureTags(seen), toYesterday(w, (date) => editDid(x, w, 'date', { date, offer_yesterday: false }))),
     w.blocked && h('p', { class: 'bad' }, t('found.' + w.blocked)), Object.values(w.bad).map((bad) => h('p', { class: 'bad', role: 'alert' }, t(bad))))
 }
-const drawUnmatched = (titled) => h('div', { class: 'unmatched' }, titled && h('h3', {}, t('found.unmatched')), F.unmatched.map((loose, n) => h('div', { class: 'bar', 'data-loose': n },
+const drawUnmatched = (titled) => h('div', { class: 'unmatched' }, titled && h('h3', {}, t('found.unmatched')), F.unmatched.map((loose, n) => h('div', { class: 'bar', 'data-id': `loose-${n}` },
   h('q', {}, loose.quote), loose.date && loose.date !== S.today && h('span', { class: 'tag num' }, longDay(loose.date)), h('span', { class: 'gap' }),
   habitsNow().length > 0 && select('', [['', t('found.pick')], ...habitsNow().map((x) => [x.id, x.name])], (id) => { if (id) once('pick', () => pickFor(loose, Number(id)))().finally(() => { for (const el of document.querySelectorAll('select.pick')) el.value = '' }) }, { class: 'pick', 'aria-label': `${t('found.pick')}: ${loose.quote}` }),
   btn(t('found.as_new'), () => asNew(loose), 'small as-new'))))
@@ -249,7 +249,7 @@ async function saveFound() {
     for (const { at, record, habit_changed, gone } of r.changed) {
       const row = rows[at], habit = habitOf(row.habit_id)
       row.moved = true
-      row.alert = gone ? t('found.habit_gone') : habit_changed || !habit ? t('found.habit_changed') : t('found.changed', { now: recordText(record ?? { amount: 0, mark: '', state: 'empty', date: row.date }, habit) })
+      row.alert = gone ? t('found.habit_gone') : habit_changed || !habit ? t('found.habit_changed') : endings(t('found.changed', { now: recordText(record ?? { amount: 0, mark: '', state: 'empty', date: row.date }, habit) }))
       if (gone) row.on = false
     }
     await load()

@@ -1772,5 +1772,11 @@
     "col_parent": "Parent machine",
     "col_at": "Date and time",
     "col_value": "Reading"
+  },
+  "widget": {
+    "work": "Work to do now",
+    "stopped": "Stopped machines",
+    "order": "Parts to order",
+    "stopped_none": "No machine is stopped"
   }
 }

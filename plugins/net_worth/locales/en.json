@@ -6,6 +6,12 @@
     "model": "AI model",
     "model_desc": "Used to sort what you paste and to explain what changed. Auto uses the model the app picks."
   },
+  "widget": {
+    "net": "Net worth",
+    "due": "Coming due",
+    "net_empty": "Add your items and your net worth shows here",
+    "due_empty": "No item has an end date"
+  },
   "kind": {
     "cash": "Cash & deposits",
     "invest": "Investments",

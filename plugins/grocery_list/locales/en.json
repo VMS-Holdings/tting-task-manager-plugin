@@ -184,10 +184,15 @@
     "keep_mine": "Save mine",
     "take_theirs": "Use the new one"
   },
+  "widget": {
+    "list": "To buy",
+    "others": "{n, plural, one {# more} other {# more}}"
+  },
   "aisles": {
     "title": "Aisles",
     "hint": "Put them in the order of the store you go to",
     "name_of": "Name of {name}",
+    "renamed": "Renamed in the meantime: {name}. Press Enter to save yours, Esc to take the new name",
     "drag": "Drag {name} to move it",
     "up": "Move {name} up",
     "down": "Move {name} down",

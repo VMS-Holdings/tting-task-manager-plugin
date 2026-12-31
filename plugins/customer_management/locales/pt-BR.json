@@ -673,7 +673,9 @@
     "put_back": "Registros que voltam ao que eram",
     "undo_note": "O que foi editado depois continua como está.",
     "export": "Exportar para um arquivo",
-    "export_note": "Um arquivo com dados de clientes será criado em Downloads."
+    "export_note": "Um arquivo com dados de clientes será criado em Downloads.",
+    "save_file": "Baixar um arquivo",
+    "save_file_note": "Uma cópia do arquivo vai para a pasta de downloads."
   },
   "view": {
     "all": "Tudo",
@@ -914,7 +916,8 @@
     "move_to": "Etapa de destino",
     "move_now": "Mover agora",
     "in_trash": "{n, plural, one {Ainda há # negócio na lixeira: {name}} many {Ainda há # de negócios na lixeira: {name}} other {Ainda há # negócios na lixeira: {name}}}",
-    "blocked": "{n, plural, one {Não dá para excluir porque há # negócio: {name}} many {Não dá para excluir porque há # de negócios: {name}} other {Não dá para excluir porque há # negócios: {name}}}"
+    "blocked": "{n, plural, one {Não dá para excluir porque há # negócio: {name}} many {Não dá para excluir porque há # de negócios: {name}} other {Não dá para excluir porque há # negócios: {name}}}",
+    "changed": "As etapas mudaram nesse meio-tempo"
   },
   "record": {
     "info": "Dados",
@@ -1475,5 +1478,12 @@
     "no_way_back": "Depois de mesclar, não dá para separar",
     "sure": "Mesclar {drop} em {keep}?",
     "merged": "Registros mesclados"
+  },
+  "widget": {
+    "tasks": "Próximas tarefas",
+    "deals": "Negócios em andamento",
+    "urgent": "tarefas até hoje",
+    "no_open": "Nenhum negócio em andamento agora",
+    "stuck": "{n, plural, one {# negócio parado} many {# de negócios parados} other {# negócios parados}}"
   }
 }

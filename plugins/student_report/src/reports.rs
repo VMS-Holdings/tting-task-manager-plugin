@@ -437,21 +437,42 @@ pub fn delete(c: &Connection, id: i64) -> Out<()> {
 
 // ---------- reading ----------
 
+pub struct Left {
+    pub people: i64,
+    /// Students without a comment.
+    pub blank: i64,
+    /// Students with an AI draft nobody has read.
+    pub unread: i64,
+}
+
+/// Who is in a saved report, and what a draft still waits for.
+pub fn left(c: &Connection, id: i64) -> Out<Left> {
+    let sql = "SELECT COUNT(*), COALESCE(SUM(s.opinion = ''), 0), COALESCE(SUM(s.draft <> '' AND r.done_at IS NULL), 0) FROM report_students s JOIN reports r ON r.id = s.report_id WHERE r.id = ?1 AND s.included = 1";
+    let left = db::one(c, sql, [id], |r| Ok(Left { people: r.get(0)?, blank: r.get(1)?, unread: r.get(2)? }))?;
+    left.ok_or_else(|| user("error.gone"))
+}
+
 pub fn list(c: &Connection, args: &Value, most: usize) -> Rpc {
     let sql = "SELECT r.id, r.name, r.done_at IS NOT NULL, r.class_id, CASE WHEN r.done_at IS NULL THEN c.name ELSE r.class_name END,
-            (SELECT COUNT(*) FROM report_students s WHERE s.report_id = r.id AND s.included = 1), r.writer, COALESCE(r.done_at, r.saved_at) AS at, r.start, r.end
+            r.writer, COALESCE(r.done_at, r.saved_at) AS at, r.start, r.end
         FROM reports r JOIN classes c ON c.id = r.class_id
         WHERE (?1 IS NULL OR r.class_id = ?1) AND (?2 NOT IN ('done', 'draft') OR (r.done_at IS NULL) = (?2 = 'draft'))
             AND (?3 = '' OR EXISTS (SELECT 1 FROM report_students s WHERE s.report_id = r.id AND s.included = 1 AND instr(lower(s.name), lower(?3))))
+            AND r.start <= ?6 AND r.end >= ?7
         ORDER BY at DESC, r.id DESC LIMIT ?4 OFFSET ?5";
     let student = clean(args["student"].as_str().unwrap_or_default(), store::STUDENT_TOP);
-    let find = (args["class_id"].as_i64(), args["status"].as_str().unwrap_or("all"), student, most as i64 + 1, args["offset"].as_i64().unwrap_or(0).max(0));
+    let find = (args["class_id"].as_i64(), args["status"].as_str().unwrap_or("all"), student, most as i64 + 1, args["offset"].as_i64().unwrap_or(0).max(0),
+        args["to"].as_str().unwrap_or("9999-99-99"), args["from"].as_str().unwrap_or("0000-00-00"));
     let mut rows = db::all(c, sql, find, |r| {
         Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "done": r.get::<_, bool>(2)?, "class_id": r.get::<_, i64>(3)?, "class": r.get::<_, String>(4)?,
-            "count": r.get::<_, i64>(5)?, "writer": r.get::<_, String>(6)?, "day": day_of(r.get(7)?), "start": r.get::<_, String>(8)?, "end": r.get::<_, String>(9)? }))
+            "writer": r.get::<_, String>(5)?, "day": day_of(r.get(6)?), "start": r.get::<_, String>(7)?, "end": r.get::<_, String>(8)? }))
     })?;
     let more = rows.len() > most;
     rows.truncate(most);
+    for row in &mut rows {
+        let left = left(c, row["id"].as_i64().unwrap_or(0))?;
+        (row["count"], row["blank"], row["unread"]) = (json!(left.people), json!(left.blank), json!(left.unread));
+    }
     Ok(json!({ "rows": rows, "more": more }))
 }
 
@@ -532,8 +553,8 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
         "reports" => list(&c, args, PAGE),
         "report" => open(&c, id),
         "material" => material(&c, args["class_id"].as_i64().unwrap_or(0), text("start"), text("end")),
-        "report.save" => app.write(|c| {
-            let saved = save(c, &args["form"], args["finish"] == true, args["force"] == true, now)?;
+        "report.save" | "report.finish" => app.write(|c| {
+            let saved = save(c, &args["form"], name == "report.finish", args["force"] == true, now)?;
             if saved["conflict"].is_null() {
                 c.execute("DELETE FROM settings WHERE key = 'form'", [])?;
             }

@@ -129,15 +129,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "subscriptions"
-version = "0.1.3"
-dependencies = [
- "chrono",
- "rusqlite",
- "serde_json",
-]
-
-[[package]]
 name = "iana-time-zone"
 version = "0.1.65"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -345,6 +336,15 @@ checksum = "041d3b724dec5e8a8d664028967a027b9a02b304101e83f4db79af17efc8d860"
 dependencies = [
  "cc",
  "rsqlite-vfs",
+]
+
+[[package]]
+name = "subscriptions"
+version = "0.1.5"
+dependencies = [
+ "chrono",
+ "rusqlite",
+ "serde_json",
 ]
 
 [[package]]

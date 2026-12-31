@@ -1,12 +1,14 @@
 use crate::app::App;
 use crate::day::{self, shift};
-use crate::mcp::Server;
 use crate::model::{Action, Did, Found, FoundHabit, FoundRow, Loose, Set};
 use crate::rpc::lock;
-use crate::{draft, find_app_env, habits, remind, tools};
+use crate::{draft, habits, remind};
 use chrono::NaiveDate;
 use serde_json::{Value, json};
 use std::sync::Arc;
+
+mod stored;
+mod tools;
 
 const TUESDAY: &str = "2026-12-29T10:00";
 
@@ -751,124 +753,6 @@ fn does_not_remind_of_a_share_that_is_done() {
     assert!(remind::check(&app).unwrap().is_some());
 }
 
-fn tool(app: &App, name: &str, args: Value) -> Value {
-    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name}: {e:?}"))["result"].clone()
-}
-
-fn refused(app: &App, name: &str, args: Value) -> String {
-    tools::call(app, name, &args, None, false).unwrap_err().1
-}
-
-#[test]
-fn tools_see_what_the_screen_sees() {
-    let app = sample();
-    let o = tool(&app, "habits_overview", json!({}));
-    assert_eq!((&o["today"], &o["all_this_week"]["rate"], &o["sample"]["habits"]), (&json!("2026-12-29"), &json!(80), &json!(5)));
-    assert_eq!((&o["habits"][4]["streak"]["now"], &o["habits"][0]["on_day"]["amount"], &o["habits"][0]["last_4_weeks_rate"]), (&json!(11), &json!(2), &json!(68)));
-    let h = tool(&app, "habits_history", json!({ "habit_id": 2 }));
-    assert_eq!((h["records"].as_array().unwrap().len(), h["weeks"].as_array().unwrap().len(), &h["more"]), (24, 5, &json!(false)));
-    let r = tool(&app, "habits_review", json!({}));
-    assert_eq!((&r["went_well"]["habit_id"], &r["habits"][0]["then"], &r["habits"][2]["change"]["day"]), (&json!(5), &json!(93), &json!(4)));
-    assert!(refused(&app, "habits_history", json!({ "from": "2025-01-01" })).contains("366"));
-    assert!(refused(&app, "habits_overview", json!({ "day": "2027-01-01" })).contains("2026-12-29"));
-}
-
-#[test]
-fn tools_write_all_or_nothing() {
-    let app = sample();
-    let out = tool(&app, "habits_record", json!({ "records": [{ "habit_id": 1, "action": "add", "amount": 2 }, { "habit_id": 1, "action": "add" }, { "habit_id": 2, "date": "2026-12-28", "action": "done", "note": "late" }] }));
-    assert_eq!((&out["records"][1]["was"]["amount"], &out["records"][1]["record"]["amount"], &out["records"][2]["streak"]["now"]), (&json!(4), &json!(5), &json!(7)));
-    let said = refused(&app, "habits_record", json!({ "records": [{ "habit_id": 1, "action": "add", "amount": 1 }, { "habit_id": 1, "action": "add", "amount": -1 }] }));
-    assert!(said.contains("record 2") && said.contains("1000000"), "{said}");
-    assert_eq!(rows_amount(&app, 1), 5);
-    assert!(refused(&app, "habits_record", json!({ "records": [{ "habit_id": 1, "action": "add", "date": "2026-12-30" }] })).contains("after today"));
-    assert!(refused(&app, "habits_record", json!({ "records": [{ "habit_id": 77, "action": "add" }] })).contains("habits_overview"));
-    assert!(refused(&app, "habits_record", json!({ "records": [] })).contains("1 to 30"));
-}
-
-#[test]
-fn tools_make_and_change_habits() {
-    let app = App::test("en", TUESDAY);
-    let made = tool(&app, "habits_edit", json!({ "action": "add", "habits": [{ "name": "Read", "goal": 10, "unit": "pages" }, { "name": "Stretch", "freq": { "type": "days", "days": [0, 1, 2, 3, 4] }, "reminders": ["07:30"] }] }));
-    assert_eq!((&made["added"][0]["kind"], &made["added"][0]["step"], &made["added"][1]["kind"]), (&json!("amount"), &json!(10), &json!("check")));
-    let again = tool(&app, "habits_edit", json!({ "action": "add", "habits": [{ "name": "read" }] }));
-    assert_eq!((again["added"].as_array().unwrap().len(), &again["already_there"][0]["name"]), (0, &json!("Read")));
-    let changed = tool(&app, "habits_edit", json!({ "action": "update", "habit_id": 1, "set": { "goal": 6 } }));
-    assert_eq!((&changed["changed"]["goal"], &changed["habit"]["step"], &changed["habit"]["unit"]), (&json!({ "was": 10, "now": 6 }), &json!(6), &json!("pages")));
-    for (args, says) in [
-        (json!({ "action": "update", "habit_id": 2, "set": { "goal": 6 } }), "`kind` amount"),
-        (json!({ "action": "update", "habit_id": 2, "set": { "kind": "amount" } }), "needs a `goal`"),
-        (json!({ "action": "update", "habit_id": 1, "set": { "color": "red" } }), "It takes: name"),
-        (json!({ "action": "update", "habit_id": 1, "set": { "freq": { "type": "weekly", "n": 9 } } }), "1 to 6"),
-        (json!({ "action": "update", "habit_id": 1 }), "needs `set`"),
-        (json!({ "action": "set_week_start", "week_start": "friday" }), "monday or sunday"),
-        (json!({ "action": "load_sample" }), "no habits"),
-        (json!({ "action": "burn" }), "must be one of: add"),
-    ] {
-        let said = refused(&app, "habits_edit", args);
-        assert!(said.contains(says), "{said}");
-    }
-    tool(&app, "habits_edit", json!({ "action": "archive", "habit_id": 1 }));
-    assert!(refused(&app, "habits_record", json!({ "records": [{ "habit_id": 1, "action": "done" }] })).contains("Restore"));
-    tool(&app, "habits_edit", json!({ "action": "restore", "habit_id": 1 }));
-    assert_eq!(call(&app, "state", json!({}))["active"], 2);
-}
-
-#[test]
-fn removes_only_what_the_card_showed() {
-    let app = sample();
-    let run = |args: &Value, stamp: &Value| tools::call(&app, "habits_edit", args, Some(stamp), false);
-    let days = json!({ "action": "clear_record", "records": [{ "habit_id": 1, "date": "2026-12-29" }, { "habit_id": 2, "date": "2026-12-15" }] });
-    assert!(refused(&app, "habits_edit", days.clone()).contains("approval"));
-    let card = tools::card(&app, "habits_edit", &days, "ko").unwrap();
-    assert_eq!(card["rows"][0]["value"], "물 마시기, 2026-12-29: 2잔\n책 읽기, 2026-12-15: 못 했어요, 메모 “야근하고 바로 잠”");
-    press(&app, 1, "2026-12-29", "add");
-    assert!(run(&days, &card["stamp"]).unwrap_err().1.contains("changed"));
-    assert_eq!(rows_amount(&app, 1), 3);
-    run(&days, &tools::card(&app, "habits_edit", &days, "en").unwrap()["stamp"]).unwrap();
-    assert_eq!(rows_amount(&app, 1), 0);
-    assert!(refused(&app, "habits_edit", days).contains("nothing is written"));
-
-    let delete = json!({ "action": "delete", "habit_ids": [5, 5] });
-    let card = tools::card(&app, "habits_edit", &delete, "ko").unwrap();
-    assert_eq!(card["rows"][0]["value"], "화분 돌보기: 기록 11일");
-    run(&delete, &card["stamp"]).unwrap();
-    let clear = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, "habits_edit", &clear, "ko").unwrap();
-    assert_eq!(card["rows"][0], json!({ "label": "습관", "value": "4개" }));
-    run(&clear, &card["stamp"]).unwrap();
-    assert_eq!(call(&app, "state", json!({}))["active"], 0);
-    assert!(tools::card(&app, "habits_edit", &json!({ "action": "archive", "habit_id": 1 }), "ko").is_err());
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("en", TUESDAY);
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null() && !t.to_string().contains("clear_sample")));
-    assert_eq!(tools::list(false)[4]["ask"], json!(["clear_record", "delete", "clear_sample"]));
-    assert!(server.call("habits_edit", &json!({ "action": "load_sample" }))["isError"].is_null());
-    assert_eq!(server.call("habits_edit", &json!({ "action": "clear_sample" }))["isError"], true);
-    assert_eq!(server.call("habits_nothing", &json!({}))["isError"], true);
-    assert_eq!(server.call("habits_overview", &Value::Null)["content"][0]["text"], "5 habits. 1 of 5 done on 2026-12-29.");
-}
-
-#[test]
-fn every_change_is_seen() {
-    let app = sample();
-    let rev = || call(&app, "rev", json!({}))["rev"].as_i64().unwrap();
-    let before = rev();
-    tool(&app, "habits_record", json!({ "records": [{ "habit_id": 1, "action": "add" }] }));
-    assert_eq!(rev(), before + 1);
-    tool(&app, "habits_edit", json!({ "action": "set_week_start", "week_start": "sunday" }));
-    assert_eq!(rev(), before + 2);
-    call(&app, "text.keep", json!({ "text": "x" }));
-    assert_eq!(rev(), before + 2);
-}
-
 #[test]
 fn keeps_records_when_a_habit_is_read_alone() {
     let app = sample();
@@ -876,15 +760,4 @@ fn keeps_records_when_a_habit_is_read_alone() {
     let k = habits::one(&c, 2).unwrap().unwrap();
     let first: Option<&NaiveDate> = k.life.records.keys().next();
     assert_eq!((k.life.records.len(), first.copied()), (31, day::read("2026-11-25")));
-}
-
-#[test]
-fn reads_the_variables_of_either_app() {
-    for prefix in ["TTING_TASK_MANAGER_", "TTING_OS_"] {
-        let read = |key: &str| (key == format!("{prefix}PLUGIN_DB")).then(|| prefix.into());
-        assert_eq!(find_app_env("PLUGIN_DB", read).as_deref(), Some(prefix));
-    }
-    let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
-    assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
-    assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
 }

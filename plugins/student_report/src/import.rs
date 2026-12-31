@@ -2238,23 +2238,27 @@ fn call_on(app: &App, desk: &Desk, name: &str, args: &Value) -> Rpc {
             let (book, n) = app.books.sheet(args)?;
             desk.save_now(app, &book, n, &Plan::from(&args["plan"], &book.sheets[n]), replace, Some(&args["counts"]))
         }
-        "import.list" => {
-            let rows = db::all(&app.db()?, "SELECT id, name, at, kind, counts FROM imports ORDER BY id DESC LIMIT ?1", [IMPORTS], |r| {
-                let mut row: Value = serde_json::from_str(&r.get::<_, String>(4)?).unwrap_or_default();
-                row["id"] = json!(r.get::<_, i64>(0)?);
-                row["name"] = json!(r.get::<_, String>(1)?);
-                row["at"] = json!(r.get::<_, i64>(2)?);
-                row["kind"] = json!(r.get::<_, String>(3)?);
-                Ok(row)
-            })?;
-            Ok(json!({ "rows": rows }))
-        }
+        "import.list" => list(&app.db()?),
         "import.undo" => app.write(|c| undo(c, args["id"].as_i64().unwrap_or(0))),
         _ => {
             app.books.close(&s(args, "key"));
             Ok(json!({}))
         }
     }
+}
+
+/// The last tables that went in, the newest first.
+pub fn list(c: &Connection) -> Rpc {
+    let rows = db::all(c, "SELECT id, name, at, kind, counts FROM imports ORDER BY id DESC LIMIT ?1", [IMPORTS], |r| {
+        let mut row: Value = serde_json::from_str(&r.get::<_, String>(4)?).unwrap_or_default();
+        row["id"] = json!(r.get::<_, i64>(0)?);
+        row["name"] = json!(r.get::<_, String>(1)?);
+        row["at"] = json!(r.get::<_, i64>(2)?);
+        row["day"] = json!(store::day_of(r.get(2)?));
+        row["kind"] = json!(r.get::<_, String>(3)?);
+        Ok(row)
+    })?;
+    Ok(json!({ "rows": rows }))
 }
 
 /// For an assistant: reads the text of a table and says what would go in, and with `save` puts it in.

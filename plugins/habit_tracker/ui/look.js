@@ -57,13 +57,13 @@ const FACTS = {
   low: (c, f) => [t('look.low', { name: c.name, rate: percent(f.rate) }), t('look.fact_low', { done: f.done, total: f.total })],
   reasons: (c, f) => [t('look.reasons', { name: c.name, days: f.missed }), t('look.fact_missed', { n: f.missed })],
 }
-const changeText = (c) => ({ goal: () => t('look.to_goal', { goal: qty(c.change.goal, c) }), drop_day: () => t('look.to_drop', { day: weekday(c.change.day, 'long') }), weekly: () => t('look.to_weekly', { n: c.change.n }) })[c.change.kind]()
+const changeText = (c) => ({ goal: () => endings(t('look.to_goal', { goal: qty(c.change.goal, c) })), drop_day: () => t('look.to_drop', { day: weekday(c.change.day, 'long') }), weekly: () => t('look.to_weekly', { n: c.change.n }) })[c.change.kind]()
 
 function lookCard(c) {
   const id = c.habit_id, just = L.just?.id === id ? L.just : null
-  if (c.kept) return h('section', { class: 'card kept', 'data-card': id }, face(c), h('b', {}, c.name), h('span', { class: 'hint' }, t('look.kept')))
+  if (c.kept) return h('section', { class: 'card kept', 'data-id': id }, face(c), h('b', {}, c.name), h('span', { class: 'hint' }, t('look.kept')))
   const [said, ...facts] = FACTS[c.fact](c, c.facts)
-  return h('section', { class: 'card', 'data-card': id },
+  return h('section', { class: 'card', 'data-id': id },
     h('header', {}, h('button', { class: 'name', type: 'button', onclick: () => openHabit(id) }, face(c), c.name)),
     h('p', { class: 'said-line' }, c.sentence ?? said),
     h('p', { class: 'factline' }, [...facts, c.reason && t('look.reason', { n: c.reason.dates.length, name: c.reason.name })].filter(Boolean).map((x) => h('span', { class: 'tag num' }, x))),

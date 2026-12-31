@@ -37,7 +37,7 @@ function openDocPicker(item) {
 // ---------- attaching ----------
 const GOOD_REV = /^([1-9]\d{0,2}|[A-HJ-NPRT-WY]{1,2}|-)$/i
 function attachWindow(item, files) {
-  const A = { read: true, rows: files.map((file) => ({ file, up: null, bad: null, name: stem(file.name), number: '', rev: '', draws: item, memo: '', note: null, by: null, found: null, use: false, typed: new Set(), wrong: {} })), job: null, failed: false, done: 0 }
+  const A = { read: true, rows: files.map((file, id) => ({ id, file, up: null, bad: null, name: stem(file.name), number: '', rev: '', draws: item, memo: '', note: null, by: null, found: null, use: false, typed: new Set(), wrong: {} })), job: null, failed: false, done: 0 }
   const whyNumber = (r) => r.number.trim().length > 25 ? t('error.ext_long') : r.wrong.number
   const whyRev = (r) => r.rev.trim() && !GOOD_REV.test(r.rev.trim()) ? t('error.rev_bad', { rev: r.rev.trim() }) : r.wrong.rev
   const usable = () => A.rows.filter((r) => !r.bad)
@@ -105,7 +105,7 @@ function attachWindow(item, files) {
   const row = (r) => {
     const [number, numberSays] = judged(r, 'number', whyNumber, { maxlength: 40, 'aria-label': t('field.ext') })
     const [rev, revSays] = judged(r, 'rev', whyRev, { maxlength: 3, class: 'short', 'aria-label': t('field.rev') })
-    return h('div', { class: 'attach', 'data-id': r.file.name }, h('span', { class: 'thumb type' }, kindOfFile(r.file)),
+    return h('div', { class: 'attach', 'data-id': r.id }, h('span', { class: 'thumb type' }, kindOfFile(r.file)),
     h('div', { class: 'attach-body' }, h('div', { class: 'bar' }, h('span', { class: 'cut dim small' }, r.file.name), !r.up && !r.bad && spin(), r.by === 'model' && h('span', { class: 'pill teal' }, svg('ai', 11), t('docs.by_ai')), r.note && h('span', { class: 'small dim cut' }, t(r.note)), h('span', { class: 'gap' }), icoBtn('x', `${r.file.name} ${t('docs.leave_out')}`, () => { A.rows.splice(A.rows.indexOf(r), 1); A.rows.length ? box.draw() : box.close() }, { size: 14 })),
       r.bad ? h('p', { class: 'red-text' }, r.bad) : [
         r.found && h('div', { class: 'bar' }, seg(t('docs.how'), r.use ? 'file' : 'new', [['file', t('docs.as_file', { number: r.found.number })], ['new', t('docs.as_new')]], (v) => { r.use = v === 'file'; box.draw() })),

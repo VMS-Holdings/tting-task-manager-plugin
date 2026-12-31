@@ -6,6 +6,23 @@
     "model": "AI model",
     "model_desc": "Matches the columns in your tables and drafts comments. On automatic, the app picks the model."
   },
+  "widget": {
+    "today": "Attendance today",
+    "drafts": "Reports in progress",
+    "no_students": "Add a class and its students to see today’s attendance",
+    "not_marked": "Not marked yet",
+    "all_present": "All present",
+    "absent": "{n, plural, one {# absent} other {# absent}}",
+    "early": "{n, plural, one {# left early} other {# left early}}",
+    "marked": "students marked",
+    "no_drafts": "No reports in progress",
+    "blank": "{n, plural, one {# comment to write} other {# comments to write}}",
+    "unread": "{n, plural, one {# draft to read} other {# drafts to read}}",
+    "ready": "Ready to finish",
+    "to_write": "comments to write",
+    "to_read": "AI drafts to read",
+    "to_finish": "reports to finish"
+  },
   "tab": {
     "reports": "Reports",
     "attendance": "Attendance",

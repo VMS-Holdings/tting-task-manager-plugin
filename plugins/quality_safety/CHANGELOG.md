@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Three widgets for the desktop of tting-os: how much needs a look now, until when each live permit holds, and where today's jobs stand. They show no names of people and nothing written about a problem.
+- The assistant can read and change everything here, one kind of record at a time, and look up the settings. When it sends something this plugin does not know, it is told so and nothing is saved.
+- Cancelling a job and reopening a finished inspection now ask you first when the assistant does it, since neither can be taken back.
+- When the assistant changes an answer or a text you are typing over, you are asked whose stays. A text that was saved already no longer comes back over the newer one.
+- A person the assistant names for an action from an inspection is now written into that action.
+- Items of the Inventory plugin are suggested through its new call.
+
 ## 0.1.0
 
 - Fill in inspections and see the score at once. Measured values are held against the limits you set.

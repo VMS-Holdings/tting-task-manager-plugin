@@ -4,7 +4,8 @@
 use crate::amount::{CURRENCIES, Money};
 use crate::app::App;
 use crate::cycle::{Unit, round};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, opt, s};
+use crate::rpc::{Fault, Out, Rpc, opt, s};
+use crate::shape::{fits, schema, tell, ticks};
 use crate::subs::{self, Bad, Book, Payment, Sub};
 use crate::text::Texts;
 use crate::{cats, day, finder, review, sample};
@@ -12,15 +13,21 @@ use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-const OVERVIEW: &str = "subscriptions_overview";
-const LIST: &str = "subscriptions_list";
-const EDIT: &str = "subscriptions_edit";
+pub const OVERVIEW: &str = "subscriptions_overview";
+pub const LIST: &str = "subscriptions_list";
+pub const RATES: &str = "subscriptions_rates";
+const MONTH_PAYMENTS: &str = "subscriptions_month_payments";
+pub const EDIT: &str = "subscriptions_edit";
+pub const RATE: &str = "subscriptions_edit_rate";
+pub const SETTINGS: &str = "subscriptions_settings";
+pub const SAMPLE: &str = "subscriptions_sample";
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [MONTH_PAYMENTS];
 const MOST: usize = 60;
 const MOST_DECIDED: usize = 20;
 const MOST_LISTED: usize = 100;
 /// Subscriptions named on a card.
 const NAMED: usize = 5;
-const FIELDS: [&str; 13] = ["name", "note", "category", "amount", "currency", "every", "unit", "next_payment", "trial", "autorenew", "remind", "usage", "url"];
 
 struct Act {
     name: &'static str,
@@ -29,48 +36,72 @@ struct Act {
     may: &'static [&'static str],
     /// A person approves it on a card.
     asks: bool,
-    /// Works where no card can be shown too, as long as nothing is lost.
-    outside: bool,
+    /// The methods of the screen it does the work of.
+    covers: &'static [&'static str],
 }
 
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false, outside: true }
+const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], covers: &'static [&'static str]) -> Act {
+    Act { name, does, needs, may: &[], asks: false, covers }
 }
 
-const fn asks(mut a: Act) -> Act {
-    (a.asks, a.outside) = (true, false);
+const fn may(mut a: Act, may: &'static [&'static str]) -> Act {
+    a.may = may;
     a
 }
 
-const ACTS: [Act; 8] = [
-    act(
-        "add",
-        "Adds 1 to 60 subscriptions and gives their ids. Only payments that come round again, never something bought once. One whose name and currency are there already is left out and named in `already_there`.",
-        &["subs"],
-        &["allow_duplicate"],
-    ),
-    act("update", "Changes the given fields of one subscription.", &["id", "set"], &[]),
-    act(
-        "decide",
-        "Notes for 1 to 20 subscriptions what the user decided, and gives how much less goes out in a year. Use `to_cancel` and `cancelled` only when the user says they will cancel or did. It cancels nothing at the service itself: the user has to do that there.",
-        &["ids", "to"],
-        &[],
-    ),
-    asks(act("delete", "Removes 1 to 60 subscriptions. One the user cancelled is better set to `cancelled`, so the money saved still counts.", &["ids"], &[])),
-    Act { outside: true, ..asks(act("set_currency", "Sets the main currency, in which everything is added up. The exchange rates noted before are removed.", &["currency"], &[])) },
-    act(
-        "set_rate",
-        "Notes the exchange rate of one other currency, or removes it with `rate` null. Gives the rate before. Only a rate the user gave: never make one up.",
-        &["currency", "rate"],
-        &[],
-    ),
-    act("load_sample", "Fills in made-up subscriptions to look around. Refused when there are any subscriptions.", &[], &[]),
-    asks(act("clear_sample", "Removes the made-up subscriptions. The user's own stay.", &[], &[])),
+const fn asks(mut a: Act) -> Act {
+    a.asks = true;
+    a
+}
+
+struct Edit {
+    name: &'static str,
+    does: &'static str,
+    acts: &'static [Act],
+}
+
+static EDITS: [Edit; 4] = [
+    Edit { name: EDIT, does: "Changes the user's subscriptions and other payments that come round again.", acts: &[
+        may(act("add", "Adds 1 to 60 subscriptions and gives their ids. Only payments that come round again, never something bought once. One whose name and currency are there already is left out and named in `already_there`.", &["subs"], &["subs.save"]), &["allow_duplicate"]),
+        act("update", "Changes the given fields of one subscription.", &["id", "set"], &["subs.update", "subs.usage"]),
+        may(act("decide", "Notes for 1 to 20 subscriptions what the user decided, and gives how much less goes out in a year. Use `to_cancel` and `cancelled` only when the user says they will cancel or did. It cancels nothing at the service itself: the user has to do that there.", &["ids", "to"], &["subs.decide"]), &["cancelled_on"]),
+        asks(act("delete", "Removes 1 to 60 subscriptions. One the user cancelled is better set to `cancelled`, so the money saved still counts.", &["ids"], &["subs.delete"])),
+    ] },
+    Edit { name: RATE, does: "Changes the exchange rates that subscriptions_rates gives. Without a rate, subscriptions in that currency are left out of the sums.", acts: &[
+        act("set", "Notes the rate of one other currency. Gives the rate before. Only a rate the user gave: never make one up.", &["currency", "rate"], &["rates.save"]),
+        act("remove", "Removes the rate of one other currency and gives it back.", &["currency"], &["rates.save"]),
+    ] },
+    Edit { name: SETTINGS, does: "The user's choices for all subscriptions.", acts: &[
+        asks(act("set_currency", "Sets the main currency, in which everything is added up. The exchange rates noted before are removed.", &["currency"], &["currency.set"])),
+    ] },
+    Edit { name: SAMPLE, does: "The made-up subscriptions to look around with.", acts: &[
+        act("load", "Fills them in. Refused when there are any subscriptions.", &[], &["sample.load"]),
+        asks(act("clear", "Removes them. The user's own stay.", &[], &["sample.clear"])),
+    ] },
 ];
 
-fn tell(text: impl Into<String>) -> Fault {
-    Fault(USER_ERROR, text.into())
-}
+const LEFT_OUT: [(&str, &str); 13] = [
+    ("rev", "The screen and the widgets ask it every few seconds to see whether something changed."),
+    ("clock.set", "Puts another day in place of today, for the pictures of the plugin's page and the tests. No button does it."),
+    ("find", "Has a model pick the subscriptions out of a text. The assistant reads the text itself and calls subscriptions_edit."),
+    ("find.stop", "Stops that search."),
+    ("draft.save", "Keeps what the person is writing in the box until they come back to it."),
+    ("line.take", "Makes a row to check from a line the search left out. The assistant reads the line itself and calls subscriptions_edit."),
+    ("file.read", "Takes the text of a file the person dropped on the screen into the box, once."),
+    ("sum", "Adds up rows the person has not saved yet. What is saved is in subscriptions_overview."),
+    ("subs.undo", "Takes back what the person has just saved on the screen, which only the running plugin remembers. The assistant corrects or removes with subscriptions_edit."),
+    ("subs.undecide", "Takes back the decision just made on the screen, from a copy only the open screen holds. The assistant decides again with subscriptions_edit."),
+    ("review.run", "Has a model group subscriptions that do the same job and write a sentence about each. The assistant does that itself, from `worth_a_look` of subscriptions_overview."),
+    ("review.stop", "Stops that look."),
+    ("sample.text", "Gives a made-up statement to try the search of the screen with."),
+];
+
+/// Every table: the tools that read it, the ones that change it, and why something is missing.
+const DATA: [(&str, &[&str], &[&str], &str); 3] = [
+    ("settings", &[OVERVIEW, RATES], &[SETTINGS], "The main currency is the person's. The rest is the plugin's own: the language and the settings of the app, a counter of changes, the last id, the text being written in the box with the rows found in it, and the groups and sentences of the last look."),
+    ("subs", &[LIST, OVERVIEW, MONTH_PAYMENTS], &[EDIT, SAMPLE], ""),
+    ("rates", &[RATES, OVERVIEW], &[RATE, SETTINGS], ""),
+];
 
 fn text(about: &str) -> Value {
     json!({ "type": "string", "description": about })
@@ -80,14 +111,14 @@ fn one_of(of: &[&str], about: &str) -> Value {
     json!({ "type": "string", "enum": of, "description": about })
 }
 
-fn schema(props: Value, need: &[&str]) -> Value {
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
+fn up_to(letters: usize, about: &str) -> Value {
+    json!({ "type": "string", "maxLength": letters, "description": format!("{about} At most {letters} characters.") })
 }
 
 fn fields() -> Value {
     json!({
-        "name": text("At most 40 characters."),
-        "note": text("What it is for or whose it is. At most 200 characters."),
+        "name": up_to(subs::NAME, "What the user calls it."),
+        "note": up_to(subs::NOTE, "What it is for or whose it is."),
         "category": one_of(&cats::ALL, "Default other. subscriptions_overview gives the ids with their names."),
         "amount": { "type": "number", "exclusiveMinimum": 0, "description": "Of one payment, in the usual notation of its currency, such as 17000 won or 12.5 dollars." },
         "currency": one_of(&CURRENCIES, "Default: the main currency."),
@@ -98,73 +129,111 @@ fn fields() -> Value {
         "autorenew": { "type": "boolean", "description": "Default true. False when it ends by itself on `next_payment`." },
         "remind": { "type": "integer", "enum": subs::REMINDS, "description": "Days before the payment the app gives a notice. 0: none. Default 7." },
         "usage": { "type": ["string", "null"], "enum": ["often", "sometimes", "rarely", null], "description": "How much the user uses it, only when the user said so." },
-        "url": text("Where the user cancels it, http or https. Only one the user gave."),
+        "url": up_to(subs::URL, "Where the user cancels it, http or https. Only one the user gave."),
     })
 }
 
-pub fn list(outside: bool) -> Vec<Value> {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || a.outside).collect();
-    let ticks = |of: &[&str]| of.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>().join(", ");
-    let line = |a: &&Act| {
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", ticks(a.may)) };
-        let card = match (a.asks, outside) {
-            (false, _) => "",
-            (_, false) => " The user approves it on a card.",
-            (_, true) => " Refused while there are exchange rates: that needs the user's approval in the app.",
-        };
-        format!("- `{}`: {}{needs}{may}{card}", a.name, a.does)
-    };
-    let lines: Vec<String> = acts.iter().map(line).collect();
-    let all = json!({
+fn props() -> Value {
+    json!({
         "subs": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(fields(), &["name", "amount"]) },
         "allow_duplicate": { "type": "boolean", "description": "Adds them although the same name is there. Only when the user says so." },
         "id": { "type": "integer", "description": "Of one subscription, from subscriptions_list." },
         "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of subscriptions, from subscriptions_list." },
         "set": schema(fields(), &[]),
         "to": one_of(&subs::DECISIONS, "`keep`: looked at and kept. `to_cancel`: will be cancelled, still paid until then. `cancelled`: was cancelled. `active`: in use again."),
-        "currency": one_of(&CURRENCIES, "The main currency, or for `set_rate` the other one."),
-        "rate": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "What one unit of `currency` is in the main currency, such as 1400 for a dollar in won. At most 6 decimals." },
-    });
-    let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
-        props.insert(k.to_string(), all[*k].clone());
+        "cancelled_on": text("The day the user cancelled, YYYY-MM-DD, not after today. Only with `to` `cancelled`. Without it: today, or the day noted before."),
+        "currency": one_of(&CURRENCIES, "Three letters."),
+        "rate": { "type": "number", "exclusiveMinimum": 0, "description": "What one unit of `currency` is in the main currency, such as 1400 for a dollar in won. At most 6 decimals." },
+    })
+}
+
+impl Edit {
+    /// `None` outside the app when a person would have to approve everything it does.
+    fn json(&self, outside: bool) -> Option<Value> {
+        let acts: Vec<&Act> = self.acts.iter().filter(|a| !outside || !a.asks).collect();
+        if acts.is_empty() {
+            return None;
+        }
+        let line = |a: &&Act| {
+            let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
+            let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", ticks(a.may)) };
+            format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
+        };
+        let all = props();
+        let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
+        for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
+            props.insert(k.to_string(), all[*k].clone());
+        }
+        let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
+        let mut tool = json!({ "name": self.name, "description": format!("{}\n{}", self.does, acts.iter().map(line).collect::<Vec<_>>().join("\n")),
+            "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
+        if !outside {
+            tool["covers"] = json!(self.covers());
+        }
+        if !asking.is_empty() {
+            tool["ask"] = json!(asking);
+        }
+        Some(tool)
     }
-    let mut edit = json!({ "name": EDIT, "description": format!("Changes the user's subscriptions and other payments that come round again.\n{}", lines.join("\n")),
-        "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !outside } });
-    if !outside {
-        edit["ask"] = json!(acts.iter().filter(|a| a.asks).map(|a| a.name).collect::<Vec<_>>());
+
+    fn covers(&self) -> Vec<&'static str> {
+        let mut all: Vec<&str> = self.acts.iter().flat_map(|a| a.covers).copied().collect();
+        all.dedup();
+        all
     }
-    vec![
-        json!({ "name": OVERVIEW, "annotations": { "readOnlyHint": true }, "inputSchema": schema(json!({}), &[]),
-            "description": "The user's subscriptions in numbers: what goes out a month and a year, what a trial adds when it ends, the payments of the next 7 and 30 days and what is left this month, the next twelve months, the share of each category, what cancelling saved, and facts that help decide what to stop. Also the main currency and the exchange rates, the category ids with their names, what is left out of the sums for want of a rate (`left_out_no_rate`), and how many are made-up samples (`sample`): tell the user about those two." }),
-        json!({ "name": LIST, "annotations": { "readOnlyHint": true },
-            "description": "Finds subscriptions, the next payment first, at most 100. `more` tells how many were left out. `a_month` and `a_year` are in the main currency, null without an exchange rate.",
-            "inputSchema": schema(json!({
+
+    fn act_of(&self, args: &Value) -> Out<&'static Act> {
+        let name = args["action"].as_str().unwrap_or_default();
+        let act = self.acts.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", self.acts.iter().map(|a| a.name).collect::<Vec<_>>().join(", "))))?;
+        let all = props();
+        let takes = Map::from_iter(["action"].iter().chain(act.needs).chain(act.may).map(|k| (k.to_string(), all.get(k).cloned().unwrap_or_else(|| text("")))));
+        fits(&schema(Value::Object(takes), act.needs), args, name)?;
+        Ok(act)
+    }
+}
+
+fn edit_of(name: &str) -> Out<&'static Edit> {
+    EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))
+}
+
+pub fn contract() -> Value {
+    let asks: Vec<&str> = EDITS.iter().flat_map(|e| e.acts).filter(|a| a.asks).flat_map(|a| a.covers).copied().collect();
+    let data: Map<String, Value> = DATA.iter().map(|(table, reads, changes, why)| (table.to_string(), json!({ "reads": reads, "changes": changes, "why": why }))).collect();
+    json!({ "asks": asks, "left_out": Map::from_iter(LEFT_OUT.map(|(m, why)| (m.to_string(), json!(why)))), "data": data })
+}
+
+fn looks() -> [(&'static str, &'static [&'static str], &'static str, Value); 4] {
+    [
+        (OVERVIEW, &["state"], "The user's subscriptions in numbers: what goes out a month and a year, what a trial adds when it ends, the payments of the next 7 and 30 days and what is left this month, the next twelve months, the share of each category, what cancelling saved, and facts that help decide what to stop. Also the main currency and the exchange rates, the category ids with their names, what is left out of the sums for want of a rate (`left_out_no_rate`), and how many are made-up samples (`sample`): tell the user about those two.", schema(json!({}), &[])),
+        (LIST, &["state"], "Finds subscriptions, the next payment first, at most 100. `more` tells how many were left out. `a_month` and `a_year` are in the main currency, null without an exchange rate.",
+            schema(json!({
                 "status": one_of(&subs::STATUSES, "Only these. Default: all."), "category": one_of(&cats::ALL, "Only this category."), "text": text("Letters in the name or the note."),
-            }), &[]) }),
-        edit,
+            }), &[])),
+        (RATES, &["state"], "The main currency, in which everything is added up, and the exchange rates the user noted: `rate` is what one unit of `currency` is in the main currency, null when it is missing. `used`: a subscription is paid in that currency. A rate stays as the user wrote it and does not follow the market.", schema(json!({}), &[])),
+        (MONTH_PAYMENTS, &[], "Every payment of one calendar month, past and coming, by day, always without the made-up samples and without subscriptions that were cancelled or do not renew. A payment of the past has the price of today too, so it is not proof of what was paid when the price has changed. Nothing is known of payments before the day the user wrote for a subscription. `rows`: `name`, `date`, `amount` as a whole number in the smallest unit of its `currency` (1250 is 12.50 dollars, or 1250 won), and `id`, which names the subscription and the day and is not an id for subscriptions_edit. Do not add up different currencies. For sums, or the next 7 or 30 days, take subscriptions_overview.",
+            schema(json!({ "month": text("YYYY-MM.") }), &["month"])),
     ]
 }
 
-/// The action a call names, once its arguments fit it.
-fn act_of(args: &Value) -> Out<&'static Act> {
-    let name = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
-    let takes: Vec<&str> = act.needs.iter().chain(act.may).copied().collect();
-    if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, _)| *k != "action" && !takes.contains(&k.as_str())) {
-        return Err(tell(format!("`{name}` does not take `{k}`. It takes: {}", takes.join(", "))));
-    }
-    let empty = |k: &str| match args.get(k) {
-        // Null is an answer here: it removes the rate.
-        Some(Value::Null) => k != "rate",
-        None => true,
-        Some(v) => v.as_str().is_some_and(|s| s.trim().is_empty()) || v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty),
+pub fn list(outside: bool) -> Vec<Value> {
+    let look = |(name, covers, about, takes)| {
+        let mut tool = json!({ "name": name, "annotations": { "readOnlyHint": true }, "description": about, "inputSchema": takes });
+        if !outside {
+            tool["covers"] = json!(covers);
+        }
+        tool
     };
-    match act.needs.iter().find(|k| empty(k)) {
-        Some(k) => Err(tell(format!("`{name}` needs `{k}`"))),
-        None => Ok(act),
+    looks().into_iter().map(look).chain(EDITS.iter().filter_map(|e| e.json(outside))).collect()
+}
+
+/// Without what is null at the top or in a new subscription, which is how some assistants leave a field out.
+fn given(args: &Value) -> Value {
+    let kept = |v: &Value| Value::Object(v.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect());
+    let mut out = kept(args);
+    for sub in out.get_mut("subs").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x.is_object()) {
+        *sub = kept(sub);
     }
+    out
 }
 
 /// The reason a value was refused, and what it can be.
@@ -185,23 +254,10 @@ fn plain_bad(bad: &Bad) -> String {
 }
 
 /// The fields of a tool as the screen sends them.
-fn item(v: &Value) -> Out<Value> {
-    let fields = v.as_object().ok_or_else(|| tell("a subscription must be an object"))?;
-    if let Some(k) = fields.keys().find(|k| !FIELDS.contains(&k.as_str())) {
-        return Err(tell(format!("a subscription does not take `{k}`. It takes: {}", FIELDS.join(", "))));
-    }
-    if let Some(k) = ["trial", "autorenew"].iter().find(|k| !v[**k].is_null() && !v[**k].is_boolean()) {
-        return Err(tell(format!("`{k}` must be true or false")));
-    }
-    if !v["usage"].is_null() && subs::pick(&subs::USAGES, &s(v, "usage")).is_none() {
-        return Err(tell("`usage` must be often, sometimes or rarely, or null"));
-    }
-    if !v["remind"].is_null() && !v["remind"].as_i64().is_some_and(|n| subs::REMINDS.contains(&n)) {
-        return Err(tell("`remind` must be 0, 1, 3, 7, 14 or 30"));
-    }
+fn item(v: &Value) -> Value {
     let mut out = v.clone();
     out["date"] = v["next_payment"].clone();
-    Ok(out)
+    out
 }
 
 fn bad(all: &[Bad]) -> Fault {
@@ -263,7 +319,7 @@ fn overview(app: &App, c: &Connection, book: &Book) -> Rpc {
         .filter(|(_, facts)| !facts.is_empty())
         .map(|(x, facts)| json!({ "id": x.id, "name": x.name, "a_year": book.year(x).map(plain), "facts": facts.iter().map(|f| fact(x, f)).collect::<Vec<_>>() }))
         .collect();
-    let rates: Vec<Value> = book.others().iter().map(|(cur, rate, used)| json!({ "currency": cur, "rate": rate.map(|n| n as f64 / 1e6), "used": used })).collect();
+    let rates: Vec<Value> = book.others().iter().map(|(cur, rate, used)| json!({ "currency": cur, "rate": rate.map(in_units), "used": used })).collect();
     let sample = book.subs.iter().filter(|x| x.sample).count();
     let mut summary = format!("{} a month, {} a year.", book.money.show(month), book.money.show(year));
     if !totals.no_rate.is_empty() {
@@ -284,11 +340,6 @@ fn overview(app: &App, c: &Connection, book: &Book) -> Rpc {
 }
 
 fn listed(book: &Book, args: &Value) -> Rpc {
-    for (k, of) in [("status", &subs::STATUSES[..]), ("category", &cats::ALL[..])] {
-        if opt(args, k).is_some_and(|v| subs::pick(of, &v).is_none()) {
-            return Err(tell(format!("`{k}` must be one of: {}", of.join(", "))));
-        }
-    }
     let (status, category, words) = (opt(args, "status"), opt(args, "category"), opt(args, "text").map(|t| t.to_lowercase()));
     let fits = |x: &&Sub| {
         status.as_ref().is_none_or(|v| v == x.status)
@@ -304,6 +355,22 @@ fn listed(book: &Book, args: &Value) -> Rpc {
     )
 }
 
+fn rates(book: &Book) -> Rpc {
+    let all: Vec<Value> = book.others().iter().map(|(cur, rate, used)| json!({ "currency": cur, "rate": rate.map(in_units), "used": used })).collect();
+    let missing = all.iter().filter(|r| r["rate"].is_null()).count();
+    let more = if missing > 0 { format!(" {missing} missing: ask the user for them.") } else { String::new() };
+    done(format!("The main currency is {}. {} other currencies.{more}", book.money.cur, all.len()), json!({ "currency": book.money.cur, "rates": all }))
+}
+
+fn in_units(micro: i64) -> f64 {
+    micro as f64 / 1e6
+}
+
+fn month_payments(app: &App, args: &Value) -> Rpc {
+    let found = app.month_payments(args).map_err(|f| if f.1 == "bad.date" { tell("`month` must be YYYY-MM") } else { f })?;
+    done(format!("{} payments in {}.", found["rows"].as_array().map_or(0, Vec::len), s(&found, "month")), found)
+}
+
 type Work<'a> = Box<dyn FnOnce(&Connection) -> Rpc + 'a>;
 
 struct Plan<'a> {
@@ -311,8 +378,6 @@ struct Plan<'a> {
     rows: Vec<(String, String)>,
     /// Changes when what the work would touch changes.
     stamp: String,
-    /// Something is lost for good.
-    loses: bool,
     work: Work<'a>,
 }
 
@@ -349,13 +414,11 @@ fn stamp(of: &impl Hash) -> String {
 }
 
 /// The ids of a call, each once.
-fn ids_of(args: &Value, most: usize) -> Out<Vec<i64>> {
-    let given = args["ids"].as_array().cloned().unwrap_or_default();
-    let mut ids: Vec<i64> = given.iter().filter_map(Value::as_i64).collect();
-    let whole = ids.len() == given.len();
+fn ids_of(args: &Value) -> Vec<i64> {
+    let mut ids: Vec<i64> = args["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
     ids.sort_unstable();
     ids.dedup();
-    if whole && (1..=most).contains(&ids.len()) { Ok(ids) } else { Err(tell(format!("`ids` must hold 1 to {most} subscription ids"))) }
+    ids
 }
 
 fn found(book: &Book, ids: &[i64]) -> Out<Vec<Sub>> {
@@ -363,18 +426,14 @@ fn found(book: &Book, ids: &[i64]) -> Out<Vec<Sub>> {
 }
 
 /// What an action would do now.
-fn plan<'a>(app: &'a App, book: &'a Book, act: &Act, args: &'a Value, say: &Say) -> Out<Plan<'a>> {
-    let now = |work: Work<'a>| Ok(Plan { title: String::new(), rows: vec![], stamp: String::new(), loses: false, work });
-    match act.name {
-        "add" => {
-            let rows = args["subs"].as_array().ok_or_else(|| tell("`subs` must be a list"))?;
-            if rows.len() > MOST {
-                return Err(tell(format!("At most {MOST} subscriptions at a time")));
-            }
+fn plan<'a>(app: &'a App, book: &'a Book, (tool, act): (&str, &str), args: &'a Value, say: &Say) -> Out<Plan<'a>> {
+    let now = |work: Work<'a>| Ok(Plan { title: String::new(), rows: vec![], stamp: String::new(), work });
+    match (tool, act) {
+        (EDIT, "add") => {
             let mut new: Vec<Sub> = vec![];
             let mut there = vec![];
-            for (n, v) in rows.iter().enumerate() {
-                let read = item(v).and_then(|v| subs::read(&v, &book.money, book.today, None).map_err(|b| bad(&b)));
+            for (n, v) in args["subs"].as_array().into_iter().flatten().enumerate() {
+                let read = subs::read(&item(v), &book.money, book.today, None).map_err(|b| bad(&b));
                 let sub = read.map_err(|f| tell(format!("Subscription {}: {}. Nothing was added.", n + 1, f.1)))?;
                 let same = |x: &&Sub| x.currency == sub.currency && finder::same(&x.name) == finder::same(&sub.name);
                 match book.subs.iter().find(same).filter(|_| args["allow_duplicate"] != true) {
@@ -389,37 +448,44 @@ fn plan<'a>(app: &'a App, book: &'a Book, act: &Act, args: &'a Value, say: &Say)
                 done(format!("{} subscriptions added.{more}", ids.len()), json!({ "ids": ids, "added": added, "already_there": there }))
             }))
         }
-        "update" => {
+        (EDIT, "update") => {
             let id = args["id"].as_i64().unwrap_or(0);
             let was = found(book, &[id])?.remove(0);
             let mut v = as_fields(&was, book);
-            for (k, x) in args["set"].as_object().ok_or_else(|| tell("`set` must be an object"))? {
+            for (k, x) in args["set"].as_object().into_iter().flatten() {
                 v[k] = x.clone();
             }
-            let sub = subs::read(&item(&v)?, &book.money, book.today, Some(&was)).map_err(|b| bad(&b))?;
+            let sub = subs::read(&item(&v), &book.money, book.today, Some(&was)).map_err(|b| bad(&b))?;
             now(Box::new(move |c| {
                 subs::put(c, &sub, "")?;
                 crate::db::bump(c)?;
                 done("Subscription changed.", json!({ "before": shown(&was, book), "sub": shown(&sub, book) }))
             }))
         }
-        "decide" => {
-            let to = s(args, "to");
-            if subs::pick(&subs::DECISIONS, &to).is_none() {
-                return Err(tell(format!("`to` must be one of: {}", subs::DECISIONS.join(", "))));
+        (EDIT, "decide") => {
+            let (to, ids) = (s(args, "to"), ids_of(args));
+            if ids.len() > MOST_DECIDED {
+                return Err(tell(format!("`ids` must hold 1 to {MOST_DECIDED} to decide on")));
             }
-            let ids = ids_of(args, MOST_DECIDED)?;
+            let on = opt(args, "cancelled_on").map(|d| day::read(&d).filter(|d| *d <= book.today).ok_or_else(|| tell("`cancelled_on` must be a day as YYYY-MM-DD, not after today"))).transpose()?;
+            if on.is_some() && to != "cancelled" {
+                return Err(tell("`cancelled_on` goes only with `to` `cancelled`"));
+            }
             found(book, &ids)?;
             now(Box::new(move |c| {
-                let (_, subs) = subs::decide(c, &ids, &to, book.today)?;
+                let (_, mut subs) = subs::decide(c, &ids, &to, book.today)?;
+                for sub in subs.iter_mut().filter(|_| on.is_some()) {
+                    sub.cancelled_on = on;
+                    subs::put(c, sub, "")?;
+                }
                 let less = book.cut_of(&subs).map(|n| book.money.plain(n));
                 let key = if ["to_cancel", "cancelled"].contains(&to.as_str()) { "less_a_year" } else { "goes_on_a_year" };
                 let more = if to == "to_cancel" { " Nothing is cancelled at the service itself: the user has to do that there." } else { "" };
                 done(format!("Noted.{more}"), json!({ "currency": book.money.cur, key: less, "subs": subs.iter().map(|x| shown(x, book)).collect::<Vec<_>>() }))
             }))
         }
-        "delete" => {
-            let ids = ids_of(args, MOST)?;
+        (EDIT, "delete") => {
+            let ids = ids_of(args);
             let found = found(book, &ids)?;
             let mut lines: Vec<String> = found.iter().take(NAMED).map(|x| say.sub(x)).collect();
             if found.len() > NAMED {
@@ -430,11 +496,11 @@ fn plan<'a>(app: &'a App, book: &'a Book, act: &Act, args: &'a Value, say: &Say)
                 let n = subs::delete(c, &ids)?;
                 done(format!("{n} subscriptions removed."), json!({ "removed": ids }))
             });
-            Ok(Plan { title: say.t("card.delete"), rows, stamp: stamp(&found), loses: true, work })
+            Ok(Plan { title: say.t("card.delete"), rows, stamp: stamp(&found), work })
         }
-        "set_currency" => {
+        (SETTINGS, "set_currency") => {
             let was = &book.money.cur;
-            let to = subs::pick(&CURRENCIES, &s(args, "currency")).ok_or_else(|| bad(&[Bad("currency", "bad.currency")]))?;
+            let to = subs::pick(&CURRENCIES, &s(args, "currency")).unwrap_or_default();
             if to == was {
                 return Err(tell(format!("The main currency is {to} already. Nothing was changed.")));
             }
@@ -445,28 +511,31 @@ fn plan<'a>(app: &'a App, book: &'a Book, act: &Act, args: &'a Value, say: &Say)
                 subs::set_currency(c, &book.money, to)?;
                 done("Main currency set.", json!({ "currency": to, "before": was, "rates_removed": rates_json(book) }))
             });
-            Ok(Plan { title: say.t("card.set_currency"), rows, stamp: stamp(&(was, to, &book.rates)), loses: !book.rates.is_empty(), work })
+            Ok(Plan { title: say.t("card.set_currency"), rows, stamp: stamp(&(was, to, &book.rates)), work })
         }
-        "set_rate" => {
-            let cur = subs::pick(&CURRENCIES, &s(args, "currency")).ok_or_else(|| bad(&[Bad("currency", "bad.currency")]))?;
+        (RATE, act) => {
+            let cur = subs::pick(&CURRENCIES, &s(args, "currency")).unwrap_or_default();
+            let was = book.rate(cur);
             if cur == book.money.cur {
                 return Err(tell(format!("{cur} is the main currency and needs no rate")));
             }
             let rate = subs::read_rate(&args["rate"], "en");
-            if rate.is_none() && !args["rate"].is_null() {
-                return Err(tell("`rate` must be a number above 0 with at most 6 decimals, or null to remove it"));
+            if act == "set" && rate.is_none() {
+                return Err(tell("`rate` must be a number above 0 with at most 6 decimals"));
+            }
+            if act == "remove" && was.is_none() {
+                return Err(tell(format!("There is no rate for {cur}. Nothing was changed.")));
             }
             now(Box::new(move |c| {
                 subs::set_rate(c, &book.money, cur, rate)?;
-                let plain = |n: Option<i64>| n.map(|n| n as f64 / 1e6);
-                done(if rate.is_some() { "Rate noted." } else { "Rate removed." }, json!({ "currency": cur, "in": book.money.cur, "rate": plain(rate), "before": plain(book.rate(cur)) }))
+                done(if rate.is_some() { "Rate noted." } else { "Rate removed." }, json!({ "currency": cur, "in": book.money.cur, "rate": rate.map(in_units), "before": was.map(in_units) }))
             }))
         }
-        "load_sample" => now(Box::new(move |c| {
+        (SAMPLE, "load") => now(Box::new(move |c| {
             let ids = sample::load(c, &book.money, &app.env().texts, book.today)?;
             done("Made-up subscriptions added.", json!({ "ids": ids }))
         })),
-        "clear_sample" => {
+        (SAMPLE, "clear") => {
             let found: Vec<&Sub> = book.subs.iter().filter(|x| x.sample).collect();
             if found.is_empty() {
                 return Err(tell("There is no sample to remove."));
@@ -476,38 +545,39 @@ fn plan<'a>(app: &'a App, book: &'a Book, act: &Act, args: &'a Value, say: &Say)
                 done(format!("{n} made-up subscriptions removed."), json!({ "removed": n }))
             });
             let ids: Vec<i64> = found.iter().map(|x| x.id).collect();
-            Ok(Plan { title: say.t("card.clear_sample"), rows: vec![(say.t("card.count"), ids.len().to_string())], stamp: stamp(&ids), loses: true, work })
+            Ok(Plan { title: say.t("card.clear_sample"), rows: vec![(say.t("card.count"), ids.len().to_string())], stamp: stamp(&ids), work })
         }
         _ => Err(tell("unknown action")),
     }
 }
 
 fn rates_json(book: &Book) -> Vec<Value> {
-    book.rates.iter().map(|(cur, n)| json!({ "currency": cur, "rate": *n as f64 / 1e6 })).collect()
+    book.rates.iter().map(|(cur, n)| json!({ "currency": cur, "rate": in_units(*n) })).collect()
 }
 
-fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
+    let args = &given(args);
     let mut c = app.db()?;
-    match name {
-        OVERVIEW => return overview(app, &c, &app.book(&c)?),
-        LIST => return listed(&app.book(&c)?, args),
-        EDIT => {}
-        _ => return Err(tell(format!("unknown tool: {name}"))),
+    if let Some(look) = looks().into_iter().find(|l| l.0 == name) {
+        fits(&look.3, args, name)?;
+        return match name {
+            OVERVIEW => overview(app, &c, &app.book(&c)?),
+            LIST => listed(&app.book(&c)?, args),
+            RATES => rates(&app.book(&c)?),
+            _ => month_payments(app, args),
+        };
     }
-    let act = act_of(args)?;
-    let only_inside = || tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name));
-    if outside && !act.outside {
-        return Err(only_inside());
+    let edit = edit_of(name)?;
+    let act = edit.act_of(args)?;
+    if outside && act.asks {
+        return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
     }
     let tx = c.transaction()?;
     let book = app.book(&tx)?;
     let texts = app.env().texts;
-    let plan = plan(app, &book, act, args, &Say { texts: &texts, lang: &book.money.lang })?;
-    if outside && plan.loses {
-        return Err(only_inside());
-    }
-    if act.asks && !outside && given != Some(&json!(plan.stamp)) {
-        return Err(tell(if given.is_some_and(|x| !x.is_null()) {
+    let plan = plan(app, &book, (edit.name, act.name), args, &Say { texts: &texts, lang: &book.money.lang })?;
+    if act.asks && stamp != Some(&json!(plan.stamp)) {
+        return Err(tell(if stamp.is_some_and(|x| !x.is_null()) {
             "What this would remove changed after the user approved it, so nothing was done. Call it again to show a new card."
         } else {
             "This needs the user's approval on a card in the app. Nothing was done."
@@ -531,12 +601,10 @@ pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside:
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     let make = || -> Rpc {
-        if name != EDIT {
-            return Err(tell(format!("unknown tool: {name}")));
-        }
+        let (edit, args) = (edit_of(name)?, &given(args));
         let book = app.book(&app.db()?)?;
         let texts = app.env().texts;
-        let plan = plan(app, &book, act_of(args)?, args, &Say { texts: &texts, lang })?;
+        let plan = plan(app, &book, (edit.name, edit.act_of(args)?.name), args, &Say { texts: &texts, lang })?;
         let rows: Vec<Value> = plan.rows.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect();
         Ok(json!({ "title": plan.title, "rows": rows, "stamp": plan.stamp }))
     };

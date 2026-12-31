@@ -1,0 +1,28 @@
+/* The plugin's own colors, a light and a dark value each. Text on sky, green, yellow and orange is `--on-*`. */
+:root, [data-theme="light"] {
+  --sky: #2fc7ff; --sky-deep: #12b2ee; --on-sky: #05344b; --sky-ink: #0a668f; --sky-soft: #dcf3fe; --sky-line: #8fdcfb;
+  --page: #f3fafe; --card: #ffffff; --text: #353c42; --sub: #616b74; --rule: #e3edf2; --track: #e9eff2; --field: #ffffff;
+  --green: #00d63c; --on-green: #05331a; --green-ink: #00742a; --green-soft: #d3f7dc;
+  --yellow: #f9c80e; --on-yellow: #3d3000; --yellow-ink: #7a5900; --yellow-soft: #fdf0bf;
+  --red: #fa1919; --red-ink: #c90f0f; --red-soft: #ffdcdc; --danger-fill: #d81414; --on-danger: #ffffff;
+  --orange: #fa6400; --on-orange: #2c1000; --purple: #9802df; --on-purple: #ffffff; --purple-ink: #8300c2; --purple-soft: #f3e0fc;
+  --pink: #ff8c8c; --on-pink: #430808; --gold: #f7b500; --silver: #b8b6b6; --bronze: #f16d15; --on-medal: #2b1c00;
+  --panel: #2fc7ff; --panel-2: #46d0ff; --on-panel: #05344b; --panel-line: rgba(5, 52, 75, .32); --panel-soft: rgba(255, 255, 255, .34);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230a668f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shade: rgba(9, 40, 56, .42); --lift: 0 1px 2px rgba(18, 74, 102, .08), 0 2px 8px rgba(18, 74, 102, .06); --float: 0 6px 18px rgba(8, 60, 86, .26);
+}
+[data-theme="dark"] {
+  --sky: #007aa8; --sky-deep: #0a90c4; --on-sky: #ffffff; --sky-ink: #6fd3fb; --sky-soft: #173c4c; --sky-line: #2b6d89;
+  --page: #1e1e1e; --card: #2f3133; --text: #ebe9e9; --sub: #b0b5ba; --rule: #43474a; --track: #45494c; --field: #252729;
+  --green: #14c24a; --on-green: #03210f; --green-ink: #56e283; --green-soft: #1e4a2c;
+  --yellow: #e9bd1d; --on-yellow: #2c2200; --yellow-ink: #f3cf4e; --yellow-soft: #4c4117;
+  --red: #ff5c5c; --red-ink: #ff9595; --red-soft: #552a2a; --danger-fill: #c43333; --on-danger: #ffffff;
+  --orange: #f47a28; --on-orange: #2c1000; --purple: #a63ce0; --on-purple: #ffffff; --purple-ink: #d9a3f8; --purple-soft: #42264f;
+  --pink: #d97777; --on-pink: #2c0505; --gold: #e8b019; --silver: #b8b6b6; --bronze: #ec7a30; --on-medal: #2b1c00;
+  --panel: #0b4058; --panel-2: #0f4c68; --on-panel: #f2fbff; --panel-line: rgba(255, 255, 255, .34); --panel-soft: rgba(255, 255, 255, .12);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236fd3fb' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shade: rgba(0, 0, 0, .6); --lift: 0 1px 2px rgba(0, 0, 0, .3); --float: 0 6px 18px rgba(0, 0, 0, .5);
+}
+.t-green { --tone: var(--green); --tone-soft: var(--green-soft); --tone-ink: var(--green-ink); }
+.t-yellow { --tone: var(--yellow); --tone-soft: var(--yellow-soft); --tone-ink: var(--yellow-ink); }
+.t-red { --tone: var(--red); --tone-soft: var(--red-soft); --tone-ink: var(--red-ink); }

@@ -30,11 +30,11 @@ pub fn stock(app: &App, a: &Value) -> Rpc {
     if q.chars().count() < 2 {
         return Ok(json!({ "rows": [] }));
     }
-    let answer = asked(app, STOCK, "share.items", json!({ "q": q, "limit": SHOWN }));
+    let answer = asked(app, STOCK, "inventory_own_items", json!({ "text": q, "limit": SHOWN }));
     let c = app.db()?;
     let cx = Cx::new(app, &c, "me");
     let mut rows = vec![];
-    for r in answer["items"].as_array().into_iter().flatten().take(SHOWN) {
+    for r in answer["result"]["items"].as_array().into_iter().flatten().take(SHOWN) {
         let (id, name, sku) = (text(&r["id"]), text(&r["name"]), text(&r["sku"]));
         if id.is_empty() || name.is_empty() {
             continue;

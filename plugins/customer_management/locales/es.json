@@ -673,7 +673,9 @@
     "put_back": "Fichas que recuperan sus datos",
     "undo_note": "Lo que se editó después se queda.",
     "export": "Exportar a un archivo",
-    "export_note": "Se crea en Descargas un archivo con datos de tus clientes."
+    "export_note": "Se crea en Descargas un archivo con datos de tus clientes.",
+    "save_file": "Descargar un archivo",
+    "save_file_note": "Una copia del archivo va a la carpeta de descargas."
   },
   "view": {
     "all": "Todo",
@@ -914,7 +916,8 @@
     "move_to": "Etapa de destino",
     "move_now": "Mover ahora",
     "in_trash": "{n, plural, one {Queda # negocio en la papelera: {name}} many {Quedan # de negocios en la papelera: {name}} other {Quedan # negocios en la papelera: {name}}}",
-    "blocked": "{n, plural, one {No se puede eliminar porque tiene # negocio: {name}} many {No se puede eliminar porque tiene # de negocios: {name}} other {No se puede eliminar porque tiene # negocios: {name}}}"
+    "blocked": "{n, plural, one {No se puede eliminar porque tiene # negocio: {name}} many {No se puede eliminar porque tiene # de negocios: {name}} other {No se puede eliminar porque tiene # negocios: {name}}}",
+    "changed": "Las etapas han cambiado mientras tanto"
   },
   "record": {
     "info": "Datos",
@@ -1475,5 +1478,12 @@
     "no_way_back": "Una vez combinadas, no se pueden separar",
     "sure": "¿Combinar {drop} en {keep}?",
     "merged": "Fichas combinadas"
+  },
+  "widget": {
+    "tasks": "Próximas tareas",
+    "deals": "Negocios en curso",
+    "urgent": "tareas hasta hoy",
+    "no_open": "Ahora no hay ningún negocio en curso",
+    "stuck": "{n, plural, one {# negocio estancado} many {# de negocios estancados} other {# negocios estancados}}"
   }
 }

@@ -536,7 +536,13 @@
     "now": "Nota atual",
     "then": "Nova nota",
     "by_ai": "A IA vai corrigir de novo",
-    "more": "mais {n}"
+    "more": "mais {n}",
+    "course": "Curso",
+    "part": "O que muda",
+    "answered": "Respostas apagadas",
+    "rewrite": "Escrever esta parte de novo",
+    "restart_quiz": "Apagar as respostas das questões",
+    "clear_helper": "Apagar a conversa com o ajudante"
   },
   "error": {
     "nothing": "Escreva algo primeiro.",
@@ -2260,5 +2266,13 @@
         "ai": "Assistente de e-mails"
       }
     }
+  },
+  "widget": {
+    "learning": "Continuar aprendendo",
+    "due": "Prazos das tarefas",
+    "next": "Próximo: {title}",
+    "no_course": "Adicione um curso e continue aqui de onde parou.",
+    "finished": "Você concluiu todos os cursos que adicionou.",
+    "no_due": "Nenhuma tarefa tem prazo."
   }
 }

@@ -1,9 +1,11 @@
+mod stored;
+mod tools;
+
 use crate::app::App;
-use crate::mcp::Server;
 use crate::reports::{self, Facts};
 use crate::rpc::{Rpc, lock};
 use crate::store::{self, average, clean, num, tenths};
-use crate::{LANGS, db, files, find_app_env, sample, tools};
+use crate::{LANGS, db, files, find_app_env, sample};
 use base64::Engine;
 use chrono::{Local, NaiveDate, TimeZone};
 use serde_json::{Value, json};
@@ -11,8 +13,6 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-
-const EDIT: &str = "student_report_edit";
 
 fn call(app: &Arc<App>, name: &str, args: Value) -> Value {
     app.call(name, &args).unwrap_or_else(|e| panic!("{name}: {}", e.1))
@@ -53,7 +53,7 @@ fn form(app: &Arc<App>, class: i64, start: &str, end: &str) -> Value {
 }
 
 fn save(app: &Arc<App>, form: &Value, finish: bool) -> Value {
-    call(app, "report.save", json!({ "form": form, "finish": finish }))
+    call(app, if finish { "report.finish" } else { "report.save" }, json!({ "form": form }))
 }
 
 fn at(day: &str) -> i64 {
@@ -256,7 +256,7 @@ fn a_report_tells_the_first_thing_missing() {
     ];
     for (key, field, value) in steps {
         for finish in [false, true] {
-            assert_eq!(fault(app.call("report.save", &json!({ "form": f, "finish": finish }))), key);
+            assert_eq!(fault(app.call(if finish { "report.finish" } else { "report.save" }, &json!({ "form": f }))), key);
         }
         f[field] = value;
     }
@@ -589,136 +589,6 @@ fn the_example_page_is_full_on_any_day() {
     assert_eq!(call(&app, "paper", json!({ "example": true }))["student"], "김하늘");
 }
 
-// ---------- tools ----------
-
-fn tool(app: &Arc<App>, name: &str, args: Value) -> Value {
-    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{args}: {}", e.1))["result"].clone()
-}
-
-fn refuse(app: &Arc<App>, args: Value) -> String {
-    fault(tools::call(app, EDIT, &args, None, false))
-}
-
-fn approve(app: &Arc<App>, args: &Value) -> Rpc {
-    let card = tools::card(app, EDIT, args, "ko")?;
-    let lines: usize = card["rows"].as_array().unwrap().iter().map(|r| r["value"].as_str().unwrap().lines().count().max(1)).sum();
-    assert!((1..=12).contains(&lines), "{card}");
-    assert!(!card.to_string().contains("card."), "{card}");
-    tools::call(app, EDIT, args, Some(&card["stamp"]), false)
-}
-
-#[test]
-fn an_assistant_does_what_the_screen_does() {
-    let app = App::test("ko");
-    let edit = |args: Value| tool(&app, EDIT, args);
-    let made = edit(json!({ "action": "add_class", "name": "수학", "names": ["김민지", "김민지 2", "박도윤", "이서아"] }));
-    assert_eq!(made["added"], 4);
-    edit(json!({ "action": "add_class", "name": "영어", "names": ["박도윤"] }));
-    assert!(refuse(&app, json!({ "action": "rename_student", "student": "박도윤", "name": "박" })).contains("fits 2 students"));
-    edit(json!({ "action": "rename_student", "student": "박도윤", "class": "영어", "name": "오은별" }));
-
-    let marked = edit(json!({ "action": "mark", "class": "수학", "day": "2026-12-01", "marks": [{ "student": "김민지", "state": "late" }], "rest": "present" }));
-    assert_eq!(marked["marked"], 4);
-    let again = edit(json!({ "action": "mark", "class": "수학", "day": "2026-12-01", "marks": [{ "student": "김민지", "state": "absent" }] }));
-    assert_eq!((&again["marked"], &again["left"][0]["state"]), (&json!(0), &json!("late")));
-    assert!(refuse(&app, json!({ "action": "mark", "class": "수학", "day": "2999-01-01", "rest": "present" })).contains("after today"));
-    let found = tool(&app, "student_report_find", json!({ "what": "attendance", "class": "수학", "state": "late" }));
-    assert_eq!((found["rows"].as_array().unwrap().len(), &found["rows"][0]["student"]), (1, &json!("김민지")));
-
-    let exam = edit(json!({ "action": "save_exam", "class": "수학", "day": "2026-12-05", "kind": "quiz", "name": "쪽지", "full": 20, "scores": [{ "student": "김민지", "score": 18 }] }));
-    edit(json!({ "action": "save_exam", "exam": exam["exam"], "note": "2단원", "scores": [{ "student": "이서아", "score": 13 }] }));
-    assert!(refuse(&app, json!({ "action": "save_exam", "exam": exam["exam"], "scores": [{ "student": "이서아", "score": 14 }] })).contains("change_scores"));
-    let seen = tool(&app, "student_report_view", json!({ "exam": exam["exam"] }));
-    assert_eq!((&seen["average"], &seen["note"]), (&json!(15.5), &json!("2단원")));
-
-    let report = edit(json!({ "action": "save_report", "class": "수학", "name": "12월", "start": "2026-12-01", "end": "2026-12-30", "students": [{ "student": "이서아", "include": false }, { "student": "김민지", "comment": "18점이에요", "phrase": 2 }] }));
-    assert_eq!((&report["students"], report["exams"].as_array().unwrap().len()), (&json!(3), 1));
-    let id = report["report"].clone();
-    let page = tool(&app, "student_report_view", json!({ "report": id, "student": "김민지" }));
-    assert_eq!((&page["opinion"], &page["scores"]["exams"][0]["score"], &page["marks"]["late"]), (&json!("18점이에요"), &json!(18), &json!(1)));
-    let page = tool(&app, "student_report_view", json!({ "class": "수학", "start": "2026-12-01", "end": "2026-12-30", "student": "이서아" }));
-    assert_eq!(page["scores"]["exams"][0]["score"], 13);
-    assert_eq!(tool(&app, "student_report_view", json!({ "report": id }))["not_in_report"][0]["name"], "이서아");
-
-    // What the teacher wrote is not written over without being told so.
-    let mut f = call(&app, "report", json!({ "id": id }))["form"].clone();
-    f["students"][0]["opinion"] = json!("선생님 글");
-    f["students"][0]["draft"] = json!("");
-    save(&app, &f, false);
-    let change = json!({ "action": "save_report", "report": id, "students": [{ "student": "김민지", "comment": "새 글" }] });
-    assert!(refuse(&app, change.clone()).contains("replace_text"));
-    let mut sure = change;
-    sure["replace_text"] = json!(true);
-    assert_eq!(edit(sure)["before"][0]["comment"], "선생님 글");
-
-    stand_in(&app, |input| Ok(json!({ "students": input["students"].as_array().unwrap().iter().map(|s| json!({ "n": s["n"], "opinion": "꾸준해요", "phrase": 5 })).collect::<Vec<_>>() })));
-    let drafted = edit(json!({ "action": "draft_comments", "report": id }));
-    assert_eq!((&drafted["written"], &drafted["left"]), (&json!(2), &json!(0)));
-    assert!(call(&app, "report", json!({ "id": id }))["form"]["students"].as_array().unwrap().iter().all(|s| s["draft"] == "ai"));
-
-    let finish = json!({ "action": "finish_report", "report": id });
-    let card = tools::card(&app, EDIT, &finish, "ko").unwrap();
-    assert_eq!((&card["title"], &card["rows"][3]["value"], &card["rows"][5]["value"]), (&json!("리포트 완료하기"), &json!("3"), &json!("3")));
-    approve(&app, &finish).unwrap();
-    assert!(fault(tools::card(&app, EDIT, &json!({ "action": "delete_report", "report": id }), "ko")).contains("cannot be removed"));
-    assert!(refuse(&app, json!({ "action": "save_picture" })).contains("그림으로 저장"));
-}
-
-#[test]
-fn a_card_runs_only_while_it_is_true() {
-    let app = App::test("ko");
-    let (c, k) = class(&app, "수학", &["가", "나", "다", "라", "마", "바", "사"]);
-    let id = exam(&app, c, "2026-12-05", 100, &k.iter().map(|k| (*k, json!(60))).collect::<Vec<_>>());
-    call(&app, "mark.all", json!({ "class_id": c, "day": "2026-12-05" }));
-    let gone = |args: Value, change: &dyn Fn()| {
-        assert!(refuse(&app, args.clone()).contains("approval"));
-        let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-        change();
-        assert!(fault(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false)).contains("no longer"), "{args}");
-        approve(&app, &args).unwrap();
-    };
-    let everybody = json!(["가", "나", "다", "라", "마", "바", "사"]);
-    let marks: Vec<Value> = everybody.as_array().unwrap().iter().map(|n| json!({ "student": n, "state": "late" })).collect();
-    gone(json!({ "action": "change_marks", "class": "수학", "day": "2026-12-05", "marks": marks }), &|| mark(&app, k[0], "2026-12-05", "early"));
-    gone(json!({ "action": "clear_marks", "class": "수학", "day": "2026-12-05", "names": everybody }), &|| mark(&app, k[0], "2026-12-05", "absent"));
-    assert_eq!(call(&app, "class.count", json!({ "id": c }))["marks"], 0);
-    let touch = |note: &str| {
-        let mut e = call(&app, "exam", json!({ "id": id }));
-        e["note"] = json!(note);
-        call(&app, "exam.save", json!({ "exam": e }));
-    };
-    gone(json!({ "action": "change_scores", "exam": id, "scores": [{ "student": "가", "score": 90 }, { "student": "나", "remove": true }] }), &|| touch("a"));
-    assert_eq!(call(&app, "exam", json!({ "id": id }))["average"], 65);
-    gone(json!({ "action": "delete_exam", "exam": id }), &|| touch("b"));
-    let report = save(&app, &form(&app, c, "2026-12-01", "2026-12-30"), false)["id"].clone();
-    gone(json!({ "action": "delete_report", "report": report }), &|| {
-        save(&app, &call(&app, "report", json!({ "id": report }))["form"], false);
-    });
-    gone(json!({ "action": "delete_student", "student": "가" }), &|| mark(&app, k[0], "2026-12-06", "early"));
-    gone(json!({ "action": "delete_class", "class": "수학" }), &|| mark(&app, k[1], "2026-12-06", "early"));
-    tool(&app, EDIT, json!({ "action": "load_sample" }));
-    let first = call(&app, "state", json!({}))["classes"][0]["id"].clone();
-    gone(json!({ "action": "clear_sample" }), &|| {
-        call(&app, "students.add", json!({ "class_id": first, "names": ["더한"] }));
-    });
-    assert_eq!(call(&app, "state", json!({}))["empty"], true);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("en");
-    let server = Server(app.clone());
-    assert!(tools::list(true).iter().all(|t| t["ask"].is_null()));
-    let asking = tools::list(false)[3]["ask"].as_array().unwrap().len();
-    assert_eq!((tools::list(false).len(), asking), (4, 11));
-    let outside = tools::list(true)[3].to_string();
-    assert!(!outside.contains("finish_report") && !outside.contains("draft_comments") && !outside.contains("replace_import"));
-    let said = server.call(EDIT, &json!({ "action": "add_class", "name": "Math" }));
-    assert_eq!(said["content"][0]["text"], "The class was made with 0 students.");
-    assert_eq!(server.call(EDIT, &json!({ "action": "delete_class", "class": "Math" }))["isError"], true);
-    assert_eq!(server.call("student_report_nothing", &json!({}))["isError"], true);
-}
-
 // ---------- texts, speed ----------
 
 /// The texts the server writes out itself hold only `{name}` places, in every language.
@@ -786,31 +656,4 @@ fn reads_the_variables_of_either_app() {
     let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
-}
-
-#[test]
-fn a_table_goes_in_is_written_over_and_taken_back_by_tools() {
-    let app = App::test("en");
-    let marks = |state: &str| db::count(&app.db().unwrap(), "SELECT count(*) FROM marks WHERE state = ?1", [state]).unwrap();
-    let import = |args: Value| tools::call(&app, "student_report_import", &args, None, false).unwrap();
-    let text = "Name,2026-12-01,2026-12-02\nAna,present,/\nBo,late,absent";
-    let asked = import(json!({ "text": text, "class": "Math", "save": true }));
-    assert!(asked["summary"].as_str().unwrap().starts_with("Nothing was saved"), "{asked}");
-    assert_eq!(asked["result"]["decide"][0]["signs"][0]["sign"], "/");
-    let settle = json!({ "signs": { "/": "absent" } });
-    let put = import(json!({ "text": text, "class": "Math", "save": true, "settle": settle }));
-    assert_eq!((&put["result"]["saved"], marks("present"), marks("absent")), (&json!(true), 2, 2));
-
-    let other = json!({ "action": "replace_import", "class": "Math", "text": text, "settle": { "signs": { "/": "present" } } });
-    assert!(import(json!({ "text": text, "class": "Math", "save": true, "settle": other["settle"] }))["summary"].as_str().unwrap().contains("replace_import"));
-    let card = tools::card(&app, "student_report_edit", &other, "en").unwrap();
-    tools::call(&app, "student_report_edit", &other, Some(&card["stamp"]), false).unwrap();
-    assert_eq!((marks("present"), marks("absent")), (3, 1));
-
-    for left in [(2, 2), (0, 0)] {
-        let undo = json!({ "action": "undo_import" });
-        let card = tools::card(&app, "student_report_edit", &undo, "en").unwrap();
-        tools::call(&app, "student_report_edit", &undo, Some(&card["stamp"]), false).unwrap();
-        assert_eq!((marks("present"), marks("absent")), left);
-    }
 }

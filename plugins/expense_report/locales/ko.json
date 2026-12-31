@@ -344,7 +344,12 @@
     "delete_rule": "자동 입력 규칙 지우기",
     "delete_field": "결의서 칸 지우기",
     "delete_form": "양식 지우기",
-    "delete_card": "카드 지우기"
+    "delete_card": "카드 지우기",
+    "file": "파일",
+    "read": "읽은 내용",
+    "drop_receipt": "읽은 영수증 지우기",
+    "detach_receipt": "영수증 그림 떼기",
+    "detach_file": "첨부 파일 떼기"
   },
   "error": {
     "storage": "이 컴퓨터에 저장하지 못했어요. 다시 해 주세요.",
@@ -1243,5 +1248,22 @@
     "base_currency": "기준 통화",
     "vat_rate": "부가세율",
     "title_form": "제목 틀"
+  },
+  "widget": {
+    "open": "제출할 지출",
+    "review": "승인 중인 결의서",
+    "limits": "남은 한도",
+    "receipts": "확인할 영수증",
+    "lines": "안 바꾼 카드 내역",
+    "loose": "미포함 지출",
+    "draft": "작성 중인 결의서",
+    "count": "{n, plural, other {#건}}",
+    "reports": "{n, plural, other {승인 중인 결의서 #건}}",
+    "others": "{n, plural, other {#개 더 있어요}}",
+    "left": "{amount} 남음",
+    "empty": "지출을 넣으면 제출할 금액이 여기에 보여요.",
+    "open_none": "제출할 지출이 없어요.",
+    "review_none": "승인을 기다리는 결의서가 없어요.",
+    "limits_none": "규정에서 일별, 월별 한도를 정하면 남은 금액이 보여요."
   }
 }

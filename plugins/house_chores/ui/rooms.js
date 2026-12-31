@@ -20,7 +20,7 @@ const tasksIn = (r) => S.tasks.filter((x) => x.room === r.id)
 const mineOnly = (list) => S.view.mine ? list.filter((x) => x.mine) : list
 function shownRooms() {
   const list = S.view.mine ? S.rooms.filter((r) => mineOnly(tasksIn(r)).length) : S.rooms
-  return S.view.room_sort ? [...list].sort((a, b) => (a.clean ?? 101) - (b.clean ?? 101)) : list
+  return S.view.room_sort ? dirtyFirst(list) : list
 }
 const facesOf = (x) => x.follow ? room(x.room)?.members ?? [] : x.members
 
@@ -74,8 +74,8 @@ function buildRooms(main) {
   rv.cards = h('div')
   rv.list = h('div', { class: 'pane' }, rv.bar, rv.searching, rv.cards)
   rv.inside = h('div', { class: 'pane' })
-  rv.listBox = h('section', { class: 'list', 'aria-label': t('tab.rooms'), onpointerdown: () => { rv.last = 'list' } }, rv.list)
-  rv.insideBox = h('section', { class: 'inside', onpointerdown: () => { rv.last = 'inside' } }, rv.inside)
+  rv.listBox = h('section', { class: 'list', id: 'rooms-list', 'aria-label': t('tab.rooms'), onpointerdown: () => { rv.last = 'list' } }, rv.list)
+  rv.insideBox = h('section', { class: 'inside', id: 'rooms-inside', onpointerdown: () => { rv.last = 'inside' } }, rv.inside)
   rv.root = h('div', { class: 'wide rooms' }, rv.listBox, rv.insideBox)
   rv.none = h('div', { class: 'pane no-rooms' })
   main.replaceChildren(rv.root, rv.none)
@@ -109,10 +109,10 @@ function drawRoomList() {
 function roomCard(r) {
   const n = mineOnly(tasksIn(r)).length
   const here = !isNarrow() && r.id === U.room
-  const body = h('button', { class: 'body card', type: 'button', 'data-key': 'r' + r.id, 'aria-current': here && 'true', onclick: () => openRoom(r.id) },
+  const body = h('button', { class: 'body card', type: 'button', 'data-key': 'r' + r.id, 'aria-current': here ? 'true' : null, onclick: () => openRoom(r.id) },
     scene(r.kind, true), h('span', { class: 'what' }, h('span', { class: 'name two' }, r.name), h('span', { class: 'sub' }, n ? t('rooms.count', { n }) : t('rooms.none'))),
     r.clean != null && cleanBar({ clean: r.clean, late: false }))
-  const wrap = h('div', { class: 'room', 'data-room': r.id }, body)
+  const wrap = h('div', { class: 'room', 'data-id': 'r' + r.id, 'data-room': r.id }, body)
   if (free()) swipable(wrap, body, { left: { icon: 'x', label: t('rooms.delete_ask', { name: r.name }), act: () => deleteRoom(r) } })
   return wrap
 }

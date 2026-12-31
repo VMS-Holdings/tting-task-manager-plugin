@@ -1,6 +1,6 @@
 {
   "short": { "title": "$t:short.title" },
-  "icon": "target",
+  "icon": "piggy-bank",
   "screens": [
     {
       "image": "home",

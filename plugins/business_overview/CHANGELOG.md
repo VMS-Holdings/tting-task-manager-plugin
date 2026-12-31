@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The stock of a month now comes from Inventory 0.1.5 or later. The app asks you to agree to the connection again when it updates.
+
 ## 0.1.3
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

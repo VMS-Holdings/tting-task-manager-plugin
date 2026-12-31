@@ -92,23 +92,30 @@ function pickMember() {
 }
 
 // ---------- what is saved ----------
-async function load() {
-  const mine = ++turn
-  let next
-  try {
-    next = await call('state')
-    if (U.tab === null) U.tab = next.tasks.length ? 'day' : 'rooms'
-    if (next.me && U.tab === 'day') await loadDay(next)
-    if (next.me && U.tab === 'home') await loadHome(next)
-  } catch (e) {
-    if (S) return sayError(e)
-    byId('app').hidden = false
-    return byId('app').replaceChildren(h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('common.retry'), () => { byId('app').replaceChildren(); load() }, 'main-act')))
-  }
+async function readAll() {
+  const next = await call('state')
+  if (U.tab === null) U.tab = next.tasks.length ? 'day' : 'rooms'
+  if (next.me && U.tab === 'day') await loadDay(next)
+  if (next.me && U.tab === 'home') await loadHome(next)
+  return next
+}
+/** Draws what was read, unless it was read again meanwhile or a bar is still filling: then what comes next draws. */
+function show(next, mine) {
   if (mine !== turn || U.filling) return
   S = next
   byId('app').hidden = false
   draw()
+  for (const w of layers) if (w.follow) drawAround(w.follow)
+}
+async function load() {
+  const mine = ++turn
+  let next
+  try { next = await readAll() } catch (e) {
+    if (S) return sayError(e)
+    byId('app').hidden = false
+    return byId('app').replaceChildren(h('div', { class: 'empty' }, h('p', {}, errorText(e)), btn(t('common.retry'), () => { byId('app').replaceChildren(); load() }, 'main-act')))
+  }
+  show(next, mine)
 }
 /** One change, then what is saved is read again. True when it was saved. */
 async function run(work) {
@@ -142,30 +149,18 @@ let narrow = innerWidth < 760
 addEventListener('resize', () => { if (narrow !== innerWidth < 760) { narrow = !narrow; draw() } })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     document.querySelector('.main')?.replaceChildren()
+    placeFrom(m)
     load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+  },
+  async reload() {
+    const mine = ++turn
+    const next = await readAll()
+    return () => show(next, mine)
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

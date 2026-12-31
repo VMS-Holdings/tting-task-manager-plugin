@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Two widgets for the desktop of tting-os. "Attendance today" shows how far each class is marked and how many are absent. "Reports in progress" shows how many comments each draft still needs. Neither shows a student's name or score. Press a line to open it.
+- The plugin has its own icon and window in tting-os.
+- The app's AI can now open a report again within a minute after it was finished, and take an attachment off a page. It tells you the records from before when it changes attendance or scores.
+- When the app's AI presses a button for you that finishes a report, deletes something or takes an imported file back, you are asked first.
+- When the app's AI sends something the plugin cannot use, such as a day that does not exist, it is told so and nothing is saved.
+- While you write a comment and the class list changes, the cursor stays where it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

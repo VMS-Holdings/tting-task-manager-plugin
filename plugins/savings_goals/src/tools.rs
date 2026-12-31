@@ -9,7 +9,7 @@ use crate::ledger::{self, Asked, Place};
 use crate::order::{Mode, Order, Step};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, user};
 use crate::text::Texts;
-use crate::{db, replan, sample, split};
+use crate::{replan, sample, split};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -18,13 +18,16 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 const OVERVIEW: &str = "savings_goals_overview";
 const HISTORY: &str = "savings_goals_history";
 const PLAN: &str = "savings_goals_plan";
-const EDIT: &str = "savings_goals_edit";
+const UNDO: &str = "savings_goals_undo";
+pub const EDIT: &str = "savings_goals_edit";
+pub const MONEY: &str = "savings_goals_edit_money";
+pub const SETTINGS: &str = "savings_goals_settings";
+pub const SAMPLE: &str = "savings_goals_sample";
 const ADD_MOST: usize = 20;
 const HISTORY_MOST: usize = 100;
 /// Goals or movements named on a card.
 const NAMED: usize = 5;
 
-/// One action of `savings_goals_edit`.
 struct Act {
     name: &'static str,
     does: &'static str,
@@ -32,25 +35,72 @@ struct Act {
     may: &'static [&'static str],
     /// A person approves it on a card.
     asks: bool,
+    /// The methods of the screen it does the work of.
+    covers: &'static [&'static str],
 }
 
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str], asks: bool) -> Act {
-    Act { name, does, needs, may, asks }
+const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], covers: &'static [&'static str]) -> Act {
+    Act { name, does, needs, may: &[], asks: false, covers }
 }
 
-const ACTS: [Act; 12] = [
-    act("add", "Adds 1 to 20 goals, all or none. Each needs `name` and `target`. A goal whose name is there already stops it unless `allow_duplicate` is true.", &["goals"], &["allow_duplicate"], false),
-    act("update", "Changes 1 to 50 goals, all or none. Each needs `id` and only the fields to change. Also pauses a goal for this month (`paused`) and changes its place among goals due in the same month (`move`). Returns the values before.", &["goals"], &[], false),
-    act("money", "Moves money, all or none and in the given order. New money is `outside` to `unassigned`; putting it in a goal is `unassigned` to the goal id; money that was spent is the goal id to `outside`. This only keeps the plan: no bank money moves.", &["transfers"], &[], false),
-    act("end", "Ends a goal that is finished or given up. What it holds goes back to unassigned.", &["id"], &[], false),
-    act("reopen", "Brings an ended goal back, holding nothing.", &["id"], &[], false),
-    act("set_capacity", "Sets what the user can save in a month. `amount` null clears it.", &["amount"], &[], false),
-    act("set_currency", "Sets the currency. Only while there are no goals and no records.", &["currency"], &[], false),
-    act("load_sample", "Adds six made-up goals to look around. Only while there are no goals and no records.", &[], &[], false),
-    act("delete", "Removes 1 to 50 goals for good. `keep_money` (default true) moves what they hold to unassigned; false removes that money too. For a goal that is finished use `end`.", &["ids"], &["keep_money"], true),
-    act("cancel_record", "Takes one record from savings_goals_history out, as if that money had never moved.", &["record"], &[], true),
-    act("clear_sample", "Removes the made-up goals and everything done with them. The user's own goals stay.", &[], &[], true),
-    act("undo", "Takes back the change that returned this `undo` word, unless the same goals or money changed since.", &["undo"], &[], false),
+const fn may(mut a: Act, may: &'static [&'static str]) -> Act {
+    a.may = may;
+    a
+}
+
+const fn asks(mut a: Act) -> Act {
+    a.asks = true;
+    a
+}
+
+/// A tool that changes one kind of thing.
+struct Edit {
+    name: &'static str,
+    does: &'static str,
+    acts: &'static [Act],
+}
+
+static EDITS: [Edit; 4] = [
+    Edit { name: EDIT, does: "Changes savings goals. Look at savings_goals_overview first. Amounts are in the usual notation of the currency.", acts: &[
+        may(act("add", "Adds 1 to 20 goals, all or none. Each needs `name` and `target`. A goal whose name is there already stops it unless `allow_duplicate` is true.", &["goals"], &["goals.add"]), &["allow_duplicate"]),
+        act("update", "Changes 1 to 50 goals, all or none. Each needs `id` and only the fields to change. Also pauses a goal for this month (`paused`) and changes its place among goals due in the same month (`move`). Returns the values before.", &["goals"], &["goal.save", "goal.pause", "goal.shift", "replan.save"]),
+        act("end", "Ends a goal that is finished or given up. What it holds goes back to unassigned.", &["id"], &["goal.end"]),
+        act("reopen", "Brings an ended goal back, holding nothing.", &["id"], &["goal.reopen"]),
+        asks(may(act("delete", "Removes 1 to 50 goals for good. `keep_money` (default true) moves what they hold to unassigned; false removes that money too. For a goal that is finished use `end`.", &["ids"], &["goal.delete"]), &["keep_money"])),
+    ] },
+    Edit { name: MONEY, does: "Moves the money of the plan, which savings_goals_history keeps as records. This only writes down what money is for: no bank money moves. Amounts are in the usual notation of the currency.", acts: &[
+        act("move", "Moves money, all or none and in the given order. New money is `outside` to `unassigned`; putting it in a goal is `unassigned` to the goal id; money that was spent is the goal id to `outside`.", &["transfers"], &["split.save", "money.move", "money.spend", "money.out"]),
+        asks(act("cancel", "Takes one record of savings_goals_history out, as if that money had never moved.", &["record"], &["record.cancel"])),
+    ] },
+    Edit { name: SETTINGS, does: "The user's choices for the whole plan. savings_goals_overview tells what they are now.", acts: &[
+        act("set_capacity", "Sets what the user can save in a month. `amount` null clears it.", &["amount"], &["capacity.set"]),
+        act("set_currency", "Sets the currency and clears what the user can save in a month, which was in the one before. Only while there are no goals and no records.", &["currency"], &["currency.set"]),
+    ] },
+    Edit { name: SAMPLE, does: "The made-up goals to look around with.", acts: &[
+        act("load", "Adds six made-up goals. Only while there are no goals and no records.", &[], &["sample.load"]),
+        asks(act("clear", "Removes the made-up goals and everything done with them. The user's own goals stay.", &[], &["sample.clear"])),
+    ] },
+];
+
+/// Methods of the screen no tool does the work of.
+const LEFT_OUT: [(&str, &str); 9] = [
+    ("rev", "The screen and the widgets ask it every few seconds to see whether something changed."),
+    ("read", "Has a model turn a written text into goals. The assistant reads the text itself and calls savings_goals_edit."),
+    ("read.stop", "Stops that reading."),
+    ("read.sum", "Works out the sums while the person corrects goals they have not saved."),
+    ("draft.save", "Keeps what the person is writing in the box until they come back to it."),
+    ("goal.preview", "Works out what a goal needs while the person types in its boxes. savings_goals_edit gives the same numbers once it is saved."),
+    ("move.preview", "Works out both sides of a move while the person types the amount. savings_goals_edit_money gives them once it is saved."),
+    ("spend.preview", "Works out what is left while the person types what they spent. savings_goals_edit_money gives it once it is saved."),
+    ("replan.run", "Has a model decide which goals can wait. The assistant decides that with the user and gives the order to savings_goals_plan."),
+];
+
+/// Every table: the tools that read it, the ones that change it, and why something is missing.
+const DATA: [(&str, &[&str], &[&str], &str); 4] = [
+    ("settings", &[OVERVIEW], &[SETTINGS, SAMPLE, UNDO], "It also holds what is the plugin's own: the language and model of the app, a counter of changes, the last answer of the Household budget plugin, and the text being written in the box."),
+    ("goals", &[OVERVIEW, PLAN], &[EDIT, SAMPLE, UNDO], ""),
+    ("moves", &[HISTORY, OVERVIEW], &[EDIT, MONEY, SAMPLE, UNDO], ""),
+    ("changes", &[], &[UNDO], "Holds the rows before and after each of the last 20 saves, so that one can be taken back. The rows themselves are in the other tables."),
 ];
 
 /// An error for the assistant, in plain English.
@@ -81,16 +131,8 @@ fn place(what: &str) -> Value {
     json!({ "anyOf": [{ "type": "integer" }, { "type": "string", "enum": ["outside", "unassigned"] }], "description": what })
 }
 
-/// `outside`: for assistants outside the app, where no card can be shown.
-pub fn list(outside: bool) -> Vec<Value> {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || !a.asks).collect();
-    let line = |a: &&Act| {
-        let ticks = |names: &[&str]| format!("`{}`", names.join("`, `"));
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" Takes {}.", ticks(a.may)) };
-        format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-    };
-    let all = json!({
+fn props() -> Value {
+    json!({
         "goals": { "type": "array", "minItems": 1, "maxItems": MOST, "items": schema(fields(), &[]) },
         "allow_duplicate": { "type": "boolean" },
         "transfers": { "type": "array", "minItems": 1, "maxItems": 60, "items": schema(json!({
@@ -102,28 +144,82 @@ pub fn list(outside: bool) -> Vec<Value> {
         "currency": { "type": "string", "enum": CURRENCIES },
         "keep_money": { "type": "boolean" },
         "record": { "type": "string", "description": "The `record` of savings_goals_history." },
-        "undo": { "type": "string" },
-    });
-    let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
-        props.insert(k.to_string(), all[*k].clone());
+    })
+}
+
+impl Edit {
+    /// `None` when nothing is left that needs no card.
+    fn json(&self, outside: bool) -> Option<Value> {
+        let acts: Vec<&Act> = self.acts.iter().filter(|a| !outside || !a.asks).collect();
+        if acts.is_empty() {
+            return None;
+        }
+        let line = |a: &&Act| {
+            let ticks = |names: &[&str]| format!("`{}`", names.join("`, `"));
+            let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
+            let may = if a.may.is_empty() { String::new() } else { format!(" Takes {}.", ticks(a.may)) };
+            format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
+        };
+        let all = props();
+        let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
+        for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
+            props.insert(k.to_string(), all[*k].clone());
+        }
+        let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
+        let mut tool = json!({ "name": self.name, "description": format!("{}\n{}", self.does, acts.iter().map(line).collect::<Vec<_>>().join("\n")),
+            "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() },
+            "covers": acts.iter().flat_map(|a| a.covers).collect::<Vec<_>>() });
+        if !asking.is_empty() {
+            tool["ask"] = json!(asking);
+        }
+        Some(tool)
     }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let mut edit = json!({ "name": EDIT, "description": format!("Changes savings goals and the money in them. Look at savings_goals_overview first. Amounts are in the usual notation of the currency.\n{}", acts.iter().map(line).collect::<Vec<_>>().join("\n")),
-        "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
-    if !asking.is_empty() {
-        edit["ask"] = json!(asking);
+
+    /// The action a call names, once its arguments fit it.
+    fn act_of(&self, args: &Value) -> Out<&'static Act> {
+        let name = args["action"].as_str().unwrap_or_default();
+        let act = self.acts.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", self.acts.iter().map(|a| a.name).collect::<Vec<_>>().join(", "))))?;
+        let takes: Vec<&str> = act.needs.iter().chain(act.may).copied().collect();
+        only(args, name, |k| k == "action" || takes.contains(&k), &takes)?;
+        match act.needs.iter().find(|k| args.get(**k).is_none()) {
+            Some(k) => Err(tell(format!("`{name}` needs `{k}`"))),
+            None => Ok(act),
+        }
     }
+}
+
+fn only(args: &Value, what: &str, fits: impl Fn(&str) -> bool, takes: &[&str]) -> Out<()> {
+    match args.as_object().into_iter().flatten().find(|(k, _)| !fits(k)) {
+        None => Ok(()),
+        Some((k, _)) if takes.is_empty() => Err(tell(format!("`{what}` takes nothing else, not `{k}`"))),
+        Some((k, _)) => Err(tell(format!("`{what}` does not take `{k}`. It takes: {}", takes.join(", ")))),
+    }
+}
+
+/// One item of a list in the arguments.
+fn fits(item: &Value, list: &str, takes: &[&str]) -> Out<()> {
+    if !item.is_object() {
+        return Err(tell(format!("Each of `{list}` must be an object with: {}", takes.join(", "))));
+    }
+    only(item, list, |k| takes.contains(&k), takes)
+}
+
+fn edit_of(name: &str) -> Out<&'static Edit> {
+    EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))
+}
+
+/// The tools without actions of `EDITS`.
+fn plain_tools() -> [Value; 4] {
     let ids = |what: &str| json!({ "type": "array", "items": { "type": "integer" }, "description": what });
-    vec![
-        json!({ "name": OVERVIEW, "annotations": { "readOnlyHint": true },
-            "description": "The user's savings goals and what this month needs. `unassigned` is money set aside but not in any goal yet, `needed_monthly` is what all goals take every month, `capacity` is what the user can save in a month and `short` is how much is missing. Each goal has what it holds, `monthly_need`, `more_this_month` and its `state`. `sample` marks made-up ones. `from_household_budget`, when there, is what was left last month in the Household budget plugin: offer it as `capacity`, and set it only when the user agrees. Amounts are in the usual notation of `currency`.",
+    [
+        json!({ "name": OVERVIEW, "annotations": { "readOnlyHint": true }, "covers": ["state", "budget.read"],
+            "description": "The user's savings goals and what this month needs. `unassigned` is money set aside but not in any goal yet, `needed_monthly` is what all goals take every month, `more_this_month` is what they still need this month: both leave out overdue goals. `capacity` is what the user can save in a month and `short` is how much is missing. Each goal has what it holds, `monthly_need`, `more_this_month` and its `state`. `sample` marks made-up ones. `from_household_budget`, when there, is what was left last month in the Household budget plugin: offer it as `capacity`, and set it only when the user agrees. Amounts are in the usual notation of `currency`.",
             "inputSchema": schema(json!({ "ended": { "type": "boolean", "description": "Also the goals that were ended." } }), &[]) }),
-        json!({ "name": HISTORY, "annotations": { "readOnlyHint": true },
+        json!({ "name": HISTORY, "annotations": { "readOnlyHint": true }, "covers": ["records", "goal.records"],
             "description": "Records of money that came in, went into goals, moved or was spent, the newest first, at most 100. `more` tells how many are left out: narrow the dates to see them.",
             "inputSchema": schema(json!({ "goal": { "type": "integer", "description": "Only records of this goal id." }, "from": { "type": "string", "description": "`YYYY-MM-DD`" }, "to": { "type": "string", "description": "`YYYY-MM-DD`" } }), &[]) }),
-        json!({ "name": PLAN, "annotations": { "readOnlyHint": true },
-            "description": "Works something out without saving it.\n- `split`: shares `amount` of new money and what is unassigned over the goals, the ones due soonest first, each up to what it still needs this month. Save it with savings_goals_edit `money`.\n- `replan`: finds new months so that every month fits `capacity`. Goals in `move_first` move in that order, by up to 12 months, and all others stay. `months` sets the month of a goal (`at`) or its latest month (`by`). Save it with savings_goals_edit `update`, and `set_capacity` when it changed.",
+        json!({ "name": PLAN, "annotations": { "readOnlyHint": true }, "covers": ["split.plan", "replan.calc"],
+            "description": "Works something out without saving it.\n- `split`: shares `amount` of new money and what is unassigned over the goals, the ones due soonest first, each up to what it still needs this month. Save it with savings_goals_edit_money `move`.\n- `replan`: finds new months so that every month fits `capacity`. Goals in `move_first` move in that order, by up to 12 months, and all others stay. `months` sets the month of a goal (`at`) or its latest month (`by`). Save it with savings_goals_edit `update`, and savings_goals_settings `set_capacity` when it changed.",
             "inputSchema": schema(json!({
                 "action": { "type": "string", "enum": ["split", "replan"] },
                 "amount": { "type": "number", "description": "For `split`: new money, 0 for only what is unassigned." },
@@ -132,8 +228,26 @@ pub fn list(outside: bool) -> Vec<Value> {
                 "move_first": ids("For `replan`: goals that may move, the first one first."),
                 "months": { "type": "array", "items": schema(json!({ "id": { "type": "integer" }, "month": { "type": "string", "description": "`YYYY-MM`" }, "mode": { "type": "string", "enum": ["at", "by"] } }), &["id", "month"]) },
             }), &["action"]) }),
-        edit,
+        json!({ "name": UNDO, "annotations": { "readOnlyHint": false, "destructiveHint": false }, "covers": ["undo"],
+            "description": "Takes back one change of goals, money, settings or the sample, unless the same goals or money changed since. Works for the last 20 changes.",
+            "inputSchema": schema(json!({ "undo": { "type": "string", "description": "The word that came in `undo` with the answer to the change." } }), &["undo"]) }),
     ]
+}
+
+/// `outside`: for assistants outside the app, where no card can be shown.
+pub fn list(outside: bool) -> Vec<Value> {
+    let mut tools: Vec<Value> = plain_tools().into_iter().chain(EDITS.iter().filter_map(|e| e.json(outside))).collect();
+    if outside {
+        tools.iter_mut().filter_map(Value::as_object_mut).for_each(|t| drop(t.remove("covers")));
+    }
+    tools
+}
+
+/// What the app is told about the tools besides the list of them.
+pub fn contract() -> Value {
+    let asks: Vec<&str> = EDITS.iter().flat_map(|e| e.acts).filter(|a| a.asks).flat_map(|a| a.covers).copied().collect();
+    let data: Map<String, Value> = DATA.iter().map(|(table, reads, changes, why)| (table.to_string(), json!({ "reads": reads, "changes": changes, "why": why }))).collect();
+    json!({ "asks": asks, "left_out": Map::from_iter(LEFT_OUT.map(|(m, why)| (m.to_string(), json!(why)))), "data": data })
 }
 
 type Work = Box<dyn FnOnce(&App, &acts::Act) -> Rpc>;
@@ -170,8 +284,24 @@ fn minor(money: &Money, v: &Value, what: &str) -> Out<i64> {
     money.minor(n).filter(|n| *n >= 0).ok_or_else(|| tell(format!("`{what}` must be 0 or more, up to 1,000,000,000,000 of the smallest unit, with at most {} decimal places in {}", money.places(), money.cur)))
 }
 
+/// An argument that may be left out. One of another type is an error: without it the call would do something else.
+fn maybe<'a, T>(args: &'a Value, k: &str, what: &str, read: impl Fn(&'a Value) -> Option<T>) -> Out<Option<T>> {
+    match args.get(k).filter(|v| !v.is_null()) {
+        None => Ok(None),
+        Some(v) => read(v).map(Some).ok_or_else(|| tell(format!("`{k}` must be {what}"))),
+    }
+}
+
+fn flag(args: &Value, k: &str) -> Out<Option<bool>> {
+    maybe(args, k, "true or false", Value::as_bool)
+}
+
+fn goal_ids(args: &Value, k: &str) -> Out<Vec<i64>> {
+    Ok(maybe(args, k, "a list of goal ids, which are whole numbers", |v| v.as_array()?.iter().map(Value::as_i64).collect())?.unwrap_or_default())
+}
+
 fn ids(args: &Value) -> Out<Vec<i64>> {
-    let mut ids: Vec<i64> = args["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
+    let mut ids = goal_ids(args, "ids")?;
     ids.sort_unstable();
     ids.dedup();
     if (1..=MOST).contains(&ids.len()) { Ok(ids) } else { Err(tell(format!("`ids` must hold 1 to {MOST} goal ids"))) }
@@ -186,7 +316,7 @@ fn listed(args: &Value, most: usize) -> Out<&Vec<Value>> {
 }
 
 /// The fields an assistant gave, as the screen gives them.
-fn given(money: &Money, g: &Value) -> Out<Map<String, Value>> {
+fn given(money: &Money, g: &Value, new: bool) -> Out<Map<String, Value>> {
     let mut out = Map::new();
     for (k, v) in g.as_object().into_iter().flatten() {
         match k.as_str() {
@@ -195,8 +325,13 @@ fn given(money: &Money, g: &Value) -> Out<Map<String, Value>> {
             "monthly" => out.insert("monthly".into(), if v.is_null() { Value::Null } else { json!(minor(money, v, "monthly")?) }),
             "kind" if !v.as_str().is_some_and(|k| KINDS.contains(&k)) => return Err(tell(format!("`kind` must be one of: {}", KINDS.join(", ")))),
             "due" if !v.is_null() && v.as_str().and_then(Month::read).is_none() => return Err(tell("`due` must be a month like 2027-06, or null")),
+            "memo" if !v.is_string() => return Err(tell("`memo` must be a text")),
             "name" | "kind" | "due" | "memo" => out.insert(k.clone(), v.clone()),
-            _ => None,
+            "id" if !new => None,
+            "paused" if !new && v.is_boolean() => None,
+            "move" if !new && (v == "up" || v == "down") => None,
+            "paused" | "move" if !new => return Err(tell("`paused` must be true or false, and `move` must be `up` or `down`")),
+            _ => return Err(tell(format!("A goal to {} does not take `{k}`. Nothing was changed.", if new { "add" } else { "update" }))),
         };
     }
     if out.get("due").is_some_and(|d| !d.is_null()) && out.get("monthly").is_some_and(|m| !m.is_null()) {
@@ -209,7 +344,7 @@ fn goal_out(book: &Book, g: &Goal) -> Value {
     let plain = |n: i64| book.money.plain(n);
     if !g.active() {
         let (on, held) = g.ended.clone().unwrap_or_default();
-        return json!({ "id": g.id, "name": g.name, "kind": g.kind, "target": plain(g.calc.target), "ended_on": on, "held_when_ended": plain(held), "sample": g.sample });
+        return json!({ "id": g.id, "name": g.name, "kind": g.kind, "target": plain(g.calc.target), "due": g.field("due"), "monthly": g.calc.monthly.map(plain), "memo": g.memo, "ended_on": on, "held_when_ended": plain(held), "sample": g.sample });
     }
     let j = book.goal_json(g);
     json!({
@@ -223,11 +358,11 @@ fn goal_out(book: &Book, g: &Goal) -> Value {
 fn overview(book: &Book, args: &Value) -> Rpc {
     let plain = |n: i64| book.money.plain(n);
     let mut result = json!({
-        "today": crate::day::write(book.today), "currency": book.money.cur, "unassigned": plain(book.pool), "needed_monthly": plain(book.needed()), "capacity": book.capacity.map(plain),
+        "today": crate::day::write(book.today), "currency": book.money.cur, "unassigned": plain(book.pool), "needed_monthly": plain(book.needed()), "more_this_month": plain(book.more()), "capacity": book.capacity.map(plain),
         "short": book.short().map(|n| plain(n.max(0))), "saved_in_goals": plain(book.active().map(|g| g.calc.held).sum()), "overdue": book.active().filter(|g| g.calc.late()).count(),
         "sample": book.goals.iter().any(|g| g.sample), "goals": book.shown().into_iter().map(|g| goal_out(book, g)).collect::<Vec<_>>(),
     });
-    if args["ended"] == true {
+    if flag(args, "ended")? == Some(true) {
         result["ended"] = book.ended().into_iter().map(|g| goal_out(book, g)).collect();
     }
     let short = match book.short() {
@@ -238,15 +373,11 @@ fn overview(book: &Book, args: &Value) -> Rpc {
 }
 
 fn day_arg(args: &Value, k: &str) -> Out<Option<String>> {
-    match args[k].as_str() {
-        None => Ok(None),
-        Some(d) if crate::day::read(d).is_some() => Ok(Some(d.to_string())),
-        Some(_) => Err(tell(format!("`{k}` must be a day like 2026-12-01"))),
-    }
+    maybe(args, k, "a day like 2026-12-01", |v| v.as_str().filter(|d| crate::day::read(d).is_some()).map(String::from))
 }
 
 fn history(c: &Connection, book: &Book, args: &Value) -> Rpc {
-    let asked = Asked { goal: args["goal"].as_i64(), from: day_arg(args, "from")?, to: day_arg(args, "to")? };
+    let asked = Asked { goal: maybe(args, "goal", "a goal id, which is a whole number", Value::as_i64)?, from: day_arg(args, "from")?, to: day_arg(args, "to")? };
     let groups = ledger::groups(c, &asked)?;
     let place = |p: Place, name: &str| match p {
         Place::Out => "outside".to_string(),
@@ -266,19 +397,20 @@ fn history(c: &Connection, book: &Book, args: &Value) -> Rpc {
 }
 
 fn order(book: &Book, args: &Value) -> Out<Order> {
-    let list = |k: &str| args[k].as_array().into_iter().flatten().filter_map(Value::as_i64).collect::<Vec<_>>();
     let mut months: HashMap<i64, (Month, Mode)> = HashMap::new();
-    let mut turns = list("move_first");
-    for m in args["months"].as_array().into_iter().flatten() {
-        let id = m["id"].as_i64().unwrap_or(0);
+    let mut turns = goal_ids(args, "move_first")?;
+    for m in maybe(args, "months", "a list", Value::as_array)?.into_iter().flatten() {
+        fits(m, "months", &["id", "month", "mode"])?;
+        let id = m["id"].as_i64().ok_or_else(|| tell("Each of `months` needs the `id` of a goal"))?;
+        let by = maybe(m, "mode", "`at` or `by`", |v| v.as_str().filter(|x| ["at", "by"].contains(x)))? == Some("by");
         let month = m["month"].as_str().and_then(Month::read).filter(|x| *x >= book.now && x.since(book.now) <= crate::goals::FAR);
         let month = month.ok_or_else(|| tell(format!("`month` must be a month like 2027-06, from {} to 50 years ahead", book.now)))?;
-        months.insert(id, (month, if m["mode"] == "by" { Mode::By } else { Mode::At }));
+        months.insert(id, (month, if by { Mode::By } else { Mode::At }));
         if !turns.contains(&id) {
             turns.push(id);
         }
     }
-    let keep = list("keep");
+    let keep = goal_ids(args, "keep")?;
     for id in turns.iter().chain(&keep) {
         found(book, *id)?;
     }
@@ -291,6 +423,7 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
     let plain = |v: &Value| v.as_i64().map(|n| money.plain(n));
     match args["action"].as_str() {
         Some("split") => {
+            only(args, "split", |k| ["action", "amount"].contains(&k), &["amount"])?;
             let fresh = if args["amount"].is_null() { 0 } else { minor(money, &args["amount"], "amount")? };
             let split = split::plan(book, fresh, &HashMap::new());
             let j = split.json(book);
@@ -301,6 +434,8 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
             )
         }
         Some("replan") => {
+            let takes = ["capacity", "keep", "move_first", "months"];
+            only(args, "replan", |k| k == "action" || takes.contains(&k), &takes)?;
             let capacity = if args["capacity"].is_null() { book.capacity.ok_or_else(|| tell("Ask the user what they can save in a month and give it as `capacity`"))? } else { minor(money, &args["capacity"], "capacity")? };
             let plan = replan::plan(book, capacity, &order(book, args)?, &HashMap::new());
             let j = plan.json(app, book);
@@ -330,16 +465,17 @@ fn work_out(app: &App, book: &Book, args: &Value) -> Rpc {
 
 fn add(book: &Book, args: &Value) -> Out<Plan> {
     let goals = listed(args, ADD_MOST)?;
+    let twice = flag(args, "allow_duplicate")? == Some(true);
     let mut items = vec![];
     let mut names: Vec<String> = vec![];
     for (n, g) in goals.iter().enumerate() {
-        let item = given(&book.money, g)?;
+        let item = given(&book.money, g, true)?;
         let name = item.get("name").and_then(Value::as_str).unwrap_or_default().trim().to_string();
         if name.is_empty() || !item.contains_key("target") {
             return Err(tell(format!("Goal {} needs `name` and `target`. Nothing was added.", n + 1)));
         }
         let there = book.named(&name, None).is_some() || names.contains(&name_key(&name));
-        if there && args["allow_duplicate"] != true {
+        if there && !twice {
             return Err(tell(format!("A goal named \"{name}\" is there already, so nothing was added. Change it with `update`, or use `allow_duplicate` when the user says it is another one.")));
         }
         names.push(name_key(&name));
@@ -362,7 +498,7 @@ fn update(book: &Book, args: &Value) -> Out<Plan> {
         if !was.active() {
             return Err(tell(format!("Goal {id} was ended. Use `reopen` first.")));
         }
-        let fields = given(&book.money, g)?;
+        let fields = given(&book.money, g, false)?;
         if fields.get("monthly").is_some_and(|m| !m.is_null()) && was.calc.due.is_some() && !fields.contains_key("due") {
             return Err(tell(format!("Goal {id} has a month to finish by. Give `due` null together with `monthly`.")));
         }
@@ -397,12 +533,14 @@ fn transfers(book: &Book, args: &Value) -> Out<Plan> {
     };
     let mut jobs = vec![];
     for t in args["transfers"].as_array().filter(|t| (1..=60).contains(&t.len())).ok_or_else(|| tell("`transfers` must hold 1 to 60 movements"))? {
+        fits(t, "transfers", &["from", "to", "amount", "memo"])?;
+        let memo = maybe(t, "memo", "a text", Value::as_str)?.unwrap_or_default();
         let (from, to) = (place(&t["from"])?, place(&t["to"])?);
         let amount = minor(&book.money, &t["amount"], "amount")?;
         if amount == 0 || from == to {
             return Err(tell("Each transfer needs an `amount` above 0 and two different places. Nothing was moved."));
         }
-        jobs.push((from, to, amount, crate::goals::clip(t["memo"].as_str().unwrap_or_default(), crate::goals::MEMO_MAX)));
+        jobs.push((from, to, amount, crate::goals::clip(memo, crate::goals::MEMO_MAX)));
     }
     Ok(quiet(move |app, a| {
         for (from, to, amount, memo) in &jobs {
@@ -445,18 +583,17 @@ fn lines(mut all: Vec<String>, more: impl Fn(usize) -> String) -> String {
 }
 
 /// What an action would do now. The card is in `lang`, the language the person reads.
-fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) -> Out<(&'static Act, Plan)> {
-    let name = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
+fn plan(c: &Connection, book: &Book, tool: &str, args: &Value, texts: &Texts, lang: &str) -> Out<(&'static Act, Plan)> {
+    let act = edit_of(tool)?.act_of(args)?;
     let say = |key: &str, vars: &[(&str, String)]| texts.t(lang, &format!("card.{key}"), vars);
     let more = |n: usize| say("more", &[("n", n.to_string())]);
     let money = Money { cur: book.money.cur.clone(), lang: lang.into() };
     let id = args["id"].as_i64().unwrap_or(0);
-    let plan = match act.name {
-        "add" => add(book, args)?,
-        "update" => update(book, args)?,
-        "money" => transfers(book, args)?,
-        "end" | "reopen" => {
+    let plan = match (tool, act.name) {
+        (EDIT, "add") => add(book, args)?,
+        (EDIT, "update") => update(book, args)?,
+        (MONEY, "move") => transfers(book, args)?,
+        (EDIT, "end" | "reopen") => {
             let g = found(book, id)?;
             let (name, held, end) = (g.name.clone(), book.money.show(g.calc.held), act.name == "end");
             if end == !g.active() {
@@ -472,10 +609,7 @@ fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) ->
                 }
             })
         }
-        "set_capacity" => {
-            if args.get("amount").is_none() {
-                return Err(tell("`amount` is missing. Null clears what the user can save in a month."));
-            }
+        (SETTINGS, "set_capacity") => {
             let amount = if args["amount"].is_null() { None } else { Some(minor(&book.money, &args["amount"], "amount")?) };
             quiet(move |app, a| {
                 acts::set_capacity(a, amount)?;
@@ -483,17 +617,17 @@ fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) ->
                 done("Saved what the user can save in a month.", json!({ "capacity": book.capacity.map(|n| book.money.plain(n)), "short": book.short().map(|n| book.money.plain(n.max(0))) }))
             })
         }
-        "set_currency" => {
+        (SETTINGS, "set_currency") => {
             let cur = args["currency"].as_str().unwrap_or_default().to_string();
             if !CURRENCIES.contains(&cur.as_str()) {
                 return Err(tell(format!("`currency` must be one of: {}", CURRENCIES.join(", "))));
             }
             quiet(move |_, a| acts::set_currency(a, &cur).and_then(|_| done(format!("The currency is {cur}."), json!({ "currency": cur }))))
         }
-        "load_sample" => quiet(|_, a| sample::load(a).and_then(|_| done("Six made-up goals added.", json!({})))),
-        "delete" => {
+        (SAMPLE, "load") => quiet(|_, a| sample::load(a).and_then(|_| done("Six made-up goals added.", json!({})))),
+        (EDIT, "delete") => {
             let ids = ids(args)?;
-            let keep = args["keep_money"] != false;
+            let keep = flag(args, "keep_money")? != Some(false);
             let goals = ids.iter().map(|id| found(book, *id)).collect::<Out<Vec<_>>>()?;
             let held: i64 = goals.iter().map(|g| g.calc.held).sum();
             let named = goals.iter().map(|g| say("goal_line", &[("name", g.name.clone()), ("amount", money.show(g.calc.held))])).collect();
@@ -505,7 +639,7 @@ fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) ->
             let work: Work = Box::new(move |_, a| acts::delete(a, &ids, keep).and_then(|_| done(format!("{} goals removed.", ids.len()), json!({ "removed": ids }))));
             Plan { card: Card { title: say("delete", &[]), rows, stamp }, work }
         }
-        "cancel_record" => {
+        (MONEY, "cancel") => {
             let record = args["record"].as_str().unwrap_or_default().to_string();
             let g = ledger::cancelable(c, &record)?;
             let place = |p: Place, name: &str| match p {
@@ -518,7 +652,7 @@ fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) ->
             let rows = vec![(say("day", &[]), g.day.clone()), (say("moves", &[]), lines(moves, more))];
             Plan { card: Card { title: say("cancel_record", &[]), rows, stamp }, work: Box::new(move |_, a| ledger::cancel(a.c, &record).and_then(|()| done("The record was taken out.", json!({ "record": record })))) }
         }
-        "clear_sample" => {
+        _ => {
             let goals = book.goals.iter().filter(|g| g.sample).count();
             let records = ledger::sample_rows(c)?;
             if goals == 0 && records == 0 {
@@ -526,10 +660,6 @@ fn plan(c: &Connection, book: &Book, args: &Value, texts: &Texts, lang: &str) ->
             }
             let rows = vec![(say("goals", &[]), goals.to_string()), (say("records", &[]), records.to_string())];
             Plan { card: Card { title: say("clear_sample", &[]), rows, stamp: stamp(&(goals, records)) }, work: Box::new(|_, a| sample::clear(a).and_then(|_| done("The sample was removed.", json!({})))) }
-        }
-        _ => {
-            let token = args["undo"].as_str().unwrap_or_default().to_string();
-            quiet(move |_, a| crate::undo::back(a.c, &token).and_then(|()| done("Taken back.", json!({}))))
         }
     };
     Ok((act, plan))
@@ -548,6 +678,10 @@ fn plainly(app: &App, money: &Money, e: Fault) -> Fault {
 }
 
 fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
+    if let Some(tool) = plain_tools().iter().find(|t| t["name"] == name) {
+        let takes: Vec<&str> = tool["inputSchema"]["properties"].as_object().into_iter().flatten().map(|(k, _)| k.as_str()).collect();
+        only(args, name, |k| takes.contains(&k), &takes)?;
+    }
     let mut c = app.db()?;
     let book = app.book(&c)?;
     match name {
@@ -562,13 +696,13 @@ fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool
         }
         HISTORY => return history(&c, &book, args),
         PLAN => return work_out(app, &book, args),
-        EDIT => {}
-        _ => return Err(tell(format!("unknown tool: {name}"))),
+        UNDO => return app.call("undo", &json!({ "token": args["undo"] })).and_then(|_| done("Taken back.", json!({}))).map_err(|e| plainly(app, &book.money, e)),
+        _ => {}
     }
     let e = app.env();
     let mut work = || -> Rpc {
         let tx = c.transaction()?;
-        let (act, plan) = plan(&tx, &app.book(&tx)?, args, &e.texts, &e.lang)?;
+        let (act, plan) = plan(&tx, &app.book(&tx)?, name, args, &e.texts, &e.lang)?;
         if act.asks && outside {
             return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
         }
@@ -580,11 +714,8 @@ fn run(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool
             }));
         }
         let mut out = app.save(&tx, |a| (plan.work)(app, a))?;
-        if act.name == "undo" {
-            db::bump(&tx)?;
-        }
         // What cannot be taken back must not come with a word that takes it back.
-        let undo = out.as_object_mut().and_then(|o| o.remove("undo")).filter(|_| !act.asks && act.name != "undo");
+        let undo = out.as_object_mut().and_then(|o| o.remove("undo")).filter(|_| !act.asks);
         if let Some(word) = undo {
             out["result"]["undo"] = word;
         }
@@ -600,12 +731,9 @@ pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside:
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    if name != EDIT {
-        return Err(tell(format!("unknown tool: {name}")));
-    }
     let c = app.db()?;
     let book = app.book(&c)?;
-    let (act, plan) = plan(&c, &book, args, &app.env().texts, lang).map_err(|e| plainly(app, &book.money, e))?;
+    let (act, plan) = plan(&c, &book, name, args, &app.env().texts, lang).map_err(|e| plainly(app, &book.money, e))?;
     if !act.asks {
         return Err(user("error.failed"));
     }

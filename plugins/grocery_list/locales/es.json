@@ -184,10 +184,15 @@
     "keep_mine": "Guardar lo mío",
     "take_theirs": "Usar lo nuevo"
   },
+  "widget": {
+    "list": "Por comprar",
+    "others": "{n, plural, one {# más} many {# más} other {# más}}"
+  },
   "aisles": {
     "title": "Pasillos",
     "hint": "Ponlos en el orden de la tienda a la que vas",
     "name_of": "Nombre de {name}",
+    "renamed": "El nombre cambió mientras tanto: {name}. Pulsa Intro para guardar el tuyo o Esc para dejar el nuevo",
     "drag": "Arrastrar {name} para moverlo",
     "up": "Subir {name}",
     "down": "Bajar {name}",

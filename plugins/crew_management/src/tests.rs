@@ -1250,6 +1250,81 @@ fn the_assistant_corrects_a_paper_and_a_ship() {
     assert!(rows(&tool(&app, "crew_vessels", json!({})), "vessels").is_empty());
 }
 
+/// Some assistants send every argument there is, with null for those they do not mean.
+#[test]
+fn an_argument_that_is_null_was_not_given() {
+    let app = at(TODAY);
+    let p = person(&app, "가", "master");
+    saved(&app, "person.save", json!({ "id": p, "note": "메모", "born": "1980-01-02" }));
+    tool(&app, "crew_edit_person", json!({ "action": "update", "person": p, "phone": "1", "note": null, "born": null }));
+    let one = tool(&app, "crew_people", json!({ "person": p }));
+    assert_eq!((&one["phone"], &one["note"], &one["born"]), (&json!("1"), &json!("메모"), &json!("1980-01-02")));
+
+    let before = rows(&one, "certs")[0].clone();
+    assert!(before["expires"].is_string());
+    tool(&app, "crew_edit_certificate", json!({ "action": "update", "changes": [{ "id": before["id"], "number": "K-1", "expires": null }] }));
+    let now = tool(&app, "crew_certificates", json!({ "id": before["id"] }));
+    assert_eq!((&now["number"], &now["expires"]), (&json!("K-1"), &before["expires"]));
+}
+
+/// The tools name the built-in kinds in English, the screen in its own language.
+#[test]
+fn a_built_in_kind_keeps_its_name_and_is_not_added_twice() {
+    let app = at(TODAY);
+    let edit = |args: Value| tool(&app, "crew_edit_certificate_type", args);
+    let name = |key: &str| rows(&call(&app, "state", json!({})), "types").iter().find(|t| t["key"] == key).unwrap()["name"].clone();
+    for taken in ["Passport", "passport", "여권", "パスポート"] {
+        assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "add", "name": taken })).contains("already in use"), "{taken}");
+    }
+    assert!(tool_fault(&app, "crew_edit_certificate_type", json!({ "action": "update", "type": "Medical", "name": "Passport" })).contains("already in use"));
+    edit(json!({ "action": "update", "type": "passport", "name": "Passport", "needed": "officers" }));
+    assert_eq!(name("passport"), "여권");
+
+    edit(json!({ "action": "update", "type": "Passport", "name": "여권 원본" }));
+    assert_eq!(name("passport"), "여권 원본");
+    edit(json!({ "action": "update", "type": "여권 원본", "name": "Passport" }));
+    assert_eq!(name("passport"), "Passport");
+    edit(json!({ "action": "add", "name": "crane" }));
+    assert_eq!(edit(json!({ "action": "update", "type": "crane", "name": "Crane" }))["name"], "Crane");
+}
+
+#[test]
+fn a_sheet_takes_only_what_narrows_it() {
+    let app = sampled(TODAY);
+    for args in [
+        json!({ "kind": "people", "vessel": 1 }),
+        json!({ "kind": "people", "filters": { "state": "past" } }),
+        json!({ "kind": "board", "filters": { "nation": "KR" } }),
+    ] {
+        assert!(tool_fault(&app, "crew_document", args.clone()).contains("takes no"), "{args}");
+    }
+    for args in [
+        json!({ "kind": "people", "rank": "master", "filters": { "q": "P0" } }),
+        json!({ "kind": "board", "filters": { "vessel": 1, "rank": "ab" } }),
+        json!({ "kind": "certificates", "vessel": 1, "filters": { "within": "3", "class": "officer" } }),
+    ] {
+        tool(&app, "crew_document", args);
+    }
+}
+
+#[test]
+fn a_list_that_is_cut_says_how_long_it_is() {
+    let app = at(TODAY);
+    person(&app, "가", "ab");
+    let c = app.db().unwrap();
+    for i in 0..230 {
+        c.execute("INSERT INTO people (code, name, rank) VALUES (?1, ?1, 'ab')", [format!("Q{i:05}")]).unwrap();
+        let p = c.last_insert_rowid();
+        c.execute("INSERT INTO certs (person_id, type_id, expires) SELECT ?1, id, '2026-07-10' FROM cert_types WHERE key = 'passport'", [p]).unwrap();
+        c.execute("INSERT INTO stints (person_id, person_name, person_code, vessel_name, rank, seat, on_date, off_date, status) VALUES (?1, 'x', 'x', '없는 배', 'ab', 1, '2026-01-01', '2026-02-01', 'done')", [p]).unwrap();
+    }
+    let gone = tool(&app, "crew_rotation", json!({ "from": "2026-01-01" }));
+    assert_eq!((rows(&gone, "seats_gone").len(), &gone["total_seats_gone"]), (200, &json!(230)));
+    let out = tools::call(&app, "crew_todos", &json!({}), None, false).unwrap();
+    assert_eq!((rows(&out["result"], "items").len(), &out["result"]["total"]), (200, &json!(230)));
+    assert!(out["summary"].as_str().unwrap().starts_with("230 "), "{}", out["summary"]);
+}
+
 #[test]
 fn the_rotation_tool_keeps_the_past_of_what_was_deleted() {
     let app = at(TODAY);

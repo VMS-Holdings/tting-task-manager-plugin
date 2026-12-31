@@ -2,12 +2,12 @@
 //! it. What cannot be taken back shows a card first. The card and the work are one plan, made again when it runs: when what it
 //! would touch is no longer what the card showed, nothing happens.
 use crate::app::App;
-use crate::book::{Book, Cert, Person, Stint, Vessel};
+use crate::book::{Book, Cert, CertType, Person, Stint, Vessel};
 use crate::cx::{self, Cx};
 use crate::docs::{self, shown};
 use crate::plan;
 use crate::reader::{self, Paper};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, list as items, s};
+use crate::rpc::{Bad, Fault, Out, Rpc, USER_ERROR, list as items, s};
 use crate::rules::{self, Day, KINDS, NEEDED, RANKS, day, iso, iso_or, rank_at};
 use crate::stints::Seat;
 use crate::text::Texts;
@@ -594,6 +594,15 @@ pub fn contract() -> Value {
 }
 
 // ---------- what is asked ----------
+/// Some assistants send every argument there is, with null for those they do not mean. Left in, it would empty what is stored.
+fn meant(args: &Value) -> Value {
+    match args {
+        Value::Object(all) => all.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), meant(v))).collect::<Map<_, _>>().into(),
+        Value::Array(all) => all.iter().map(meant).collect(),
+        other => other.clone(),
+    }
+}
+
 fn of_type(wanted: &Value, v: &Value) -> bool {
     match wanted.as_str() {
         Some("string") => v.is_string(),
@@ -622,7 +631,7 @@ fn fits(schema: &Value, args: &Value, at: &str) -> Out<()> {
     if let Some(k) = items(schema, "required").iter().filter_map(Value::as_str).find(|k| args[*k].is_null()) {
         return Err(tell(format!("`{}` is missing. Nothing was done.", named(k))));
     }
-    for (k, v) in given.iter().filter(|(_, v)| !v.is_null()) {
+    for (k, v) in given {
         let Some(own) = known.get(k) else {
             return Err(tell(format!(
                 "There is no `{}`. Known: {}. Nothing was done.",
@@ -650,7 +659,7 @@ fn act_of(tool: &Edit, args: &Value) -> Out<&'static Act> {
         return Err(tell(format!("`{}` of {} needs `{k}`. Nothing was done.", act.name, tool.name)));
     }
     let takes = |k: &str| k == "action" || act.needs.contains(&k) || act.may.contains(&k);
-    if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, v)| !v.is_null() && !takes(k)) {
+    if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, _)| !takes(k)) {
         return Err(tell(format!("`{}` of {} takes no `{k}`. Nothing was done.", act.name, tool.name)));
     }
     let mut props = (tool.props)();
@@ -842,17 +851,18 @@ fn overview(app: &App) -> Rpc {
 fn todos(app: &App) -> Rpc {
     look(app, |x| {
         let book = Book::load(x)?;
-        let all = todo::list_of(x, &book, MOST)?;
+        let all = todo::list_of(x, &book, usize::MAX)?;
         let row = |i: &Value| {
             let st = i["stint_id"].as_i64().and_then(|id| book.stint(id));
             let code = i["person_id"].as_i64().and_then(|p| book.person(p)).map(|p| &p.code);
             json!({ "key": i["key"], "to_do": todo::meaning(i["act"].as_str().unwrap_or_default()), "person": i["name"], "code": code, "rank": i["rank"], "vessel": st.map(|s| &s.vessel), "stint_id": i["stint_id"],
                 "paper": i["type"], "certificate_id": i["cert_id"], "date": i["date"], "days_left": i["left"], "done": i["done"] })
         };
-        let rows: Vec<Value> = items(&all, "items").iter().map(row).collect();
+        let all = items(&all, "items");
+        let rows: Vec<Value> = all.iter().take(MOST).map(row).collect();
         done(
-            format!("{} to take care of.", rows.iter().filter(|r| r["done"] == false).count()),
-            json!({ "items": rows, "how_to_read": "`date` is when the paper runs out, or the day the person leaves when `paper` is null." }),
+            format!("{} to take care of.", all.iter().filter(|i| i["done"] == false).count()),
+            json!({ "items": rows, "total": all.len(), "how_to_read": "`date` is when the paper runs out, or the day the person leaves when `paper` is null." }),
         )
     })
 }
@@ -915,10 +925,9 @@ fn rotation(app: &App, args: &Value) -> Rpc {
                 && rank.is_none_or(|r| st.rank == r)
                 && st.vessel_id.is_none_or(|v| st.seat > book.seats(v, &st.rank))
         };
-        let gone: Vec<Value> = book
-            .stints
+        let all_gone: Vec<&Stint> = book.stints.iter().filter(|st| homeless(st) && touches(st) && named(st)).collect();
+        let gone: Vec<Value> = all_gone
             .iter()
-            .filter(|st| homeless(st) && touches(st) && named(st))
             .take(MOST)
             .map(|st| {
                 let mut row = stay(&book, st);
@@ -932,14 +941,14 @@ fn rotation(app: &App, args: &Value) -> Rpc {
         let last = if last.is_null() { last } else { json!({ "date": last["date"], "vessel": last["vessel"], "joined": last["n"] }) };
         done(
             format!("{} of {total} seats.", seats.len()),
-            json!({ "today": iso(x.today), "seats": seats, "total_seats": total, "seats_gone": gone, "can_take_back": last }),
+            json!({ "today": iso(x.today), "seats": seats, "total_seats": total, "seats_gone": gone, "total_seats_gone": all_gone.len(), "can_take_back": last }),
         )
     })
 }
 
 /// These show one thing whole, so nothing else goes with them.
 fn alone(args: &Value, k: &str) -> Out<()> {
-    match args.as_object().into_iter().flatten().find(|(o, v)| *o != k && !v.is_null()) {
+    match args.as_object().into_iter().flatten().find(|(o, _)| *o != k) {
         Some((o, _)) => Err(tell(format!("`{k}` goes alone, without `{o}`."))),
         None => Ok(()),
     }
@@ -1152,9 +1161,22 @@ fn change_certs(app: &App, args: &Value) -> Rpc {
 
 fn save_type(app: &App, args: &Value) -> Rpc {
     let out = app.write(|x| {
+        let book = Book::load(x)?;
         let mut f = args.clone();
-        if !args["type"].is_null() {
-            f["id"] = json!(must_type(x, &Book::load(x)?, &args["type"])?);
+        let own = if args["type"].is_null() { None } else { book.cert_type(must_type(x, &book, &args["type"])?) };
+        if let Some(t) = own {
+            f["id"] = json!(t.id);
+        }
+        if let Some(name) = args["name"].as_str().map(plain) {
+            let built_in = |t: &CertType, lang: &str| plain(&x.env.texts.t(lang, &format!("type.{}", t.key), &[]));
+            let known = |t: &&CertType| !t.key.is_empty() && plain(&t.name) == built_in(t, &x.env.lang) && LANGS.iter().any(|l| built_in(t, l) == name);
+            if book.types.iter().filter(|t| own.is_none_or(|o| o.id != t.id)).any(|t| known(&t)) {
+                return Ok(Bad::one("name", "bad.same_name", json!({})));
+            }
+            // The tools show a built-in kind in English. Sent along with other changes, that is no new name.
+            if own.filter(known).is_some_and(|t| args["type"].as_str().map(plain) != Some(plain(&t.name))) {
+                f.as_object_mut().map(|f| f.remove("name"));
+            }
         }
         certs::save_type(x, &f)
     });
@@ -1293,9 +1315,18 @@ fn document(app: &App, args: &Value, outside: bool) -> Rpc {
     let takes: &[&str] = match kind.as_str() {
         "plan" => &["vessel", "from", "to", "company", "lang"],
         "notice" => &["vessel", "on", "place", "company", "lang", "text"],
+        "people" => &["rank", "filters"],
         _ => &["vessel", "rank", "filters"],
     };
-    if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, v)| *k != "kind" && !v.is_null() && !takes.contains(&k.as_str())) {
+    // These two lists pass over what they do not know, and a sheet of everybody would look like the one asked for.
+    let narrows = |k: &str| match kind.as_str() {
+        "people" => ["q", "rank"].contains(&k),
+        "board" => ["vessel", "rank"].contains(&k),
+        _ => true,
+    };
+    let names = |v: &Value| v.as_object().into_iter().flatten().map(|(k, _)| k.clone()).collect::<Vec<_>>();
+    let odd = names(args).into_iter().find(|k| k != "kind" && !takes.contains(&k.as_str()));
+    if let Some(k) = odd.or_else(|| names(&args["filters"]).into_iter().find(|k| !narrows(k)).map(|k| format!("filters.{k}"))) {
         return Err(tell(format!("`{kind}` takes no `{k}`. Nothing was done.")));
     }
     let mut f = args.clone();
@@ -1635,6 +1666,7 @@ fn approved(app: &App, tool: &Edit, act: &Act, args: &Value, given: Option<&Valu
 
 /// What the person reads before allowing a call. What could not be done gets no card.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
+    let args = &meant(args);
     let tool = edit_of(name).ok_or_else(|| tell(format!("`{name}` shows no card")))?;
     let act = act_of(tool, args)?;
     if !act.asks {
@@ -1697,8 +1729,7 @@ fn changing(app: &App, tool: &Edit, args: &Value, stamp: Option<&Value>, outside
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    let empty = json!({});
-    let args = if args.is_object() { args } else { &empty };
+    let args = &if args.is_object() { meant(args) } else { json!({}) };
     let out = match (READS.iter().find(|r| r.name == name), edit_of(name)) {
         (Some(tool), _) => reading(app, tool, args, outside),
         (_, Some(tool)) => changing(app, tool, args, stamp, outside),

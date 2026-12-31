@@ -146,7 +146,7 @@ pub fn read(app: &App, args: &Value) -> Rpc {
     }
     let mut names = json!({});
     for id in items.keys() {
-        names[id.to_string()] = db::one(&c, "SELECT name || CASE option WHEN '' THEN '' ELSE ', ' || option END, store_id FROM goods WHERE id = ?1", [id], |r| Ok(json!([r.get::<_, String>(0)?, r.get::<_, i64>(1)?])))?.unwrap_or_default();
+        names[id.to_string()] = db::one(&c, "SELECT name || CASE WHEN option IN ('', name) THEN '' ELSE ', ' || option END, store_id FROM goods WHERE id = ?1", [id], |r| Ok(json!([r.get::<_, String>(0)?, r.get::<_, i64>(1)?])))?.unwrap_or_default();
     }
     let mut list: Vec<Value> = items.iter().map(|(id, (qty, sums))| json!({ "goods": id, "name": names[id.to_string()][0], "store": names[id.to_string()][1], "qty": qty, "left": sums.left(), "each": if *qty > 0 { sums.left() / qty } else { 0 } })).collect();
     list.sort_by_key(|i| std::cmp::Reverse(n(i, "left")));

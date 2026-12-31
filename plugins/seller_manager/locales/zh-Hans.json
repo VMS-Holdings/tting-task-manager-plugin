@@ -278,7 +278,9 @@
     "host_web": "测试照片已上传，但无法在填写的网址打开。请检查网址和文件夹。",
     "host_fields": "请填写空白项。如果更改了 FTP 地址或账号，请重新输入密码。",
     "host_address": "请检查可打开照片的网址，格式如 https://img.example.com/goods。",
-    "host_cert": "无法验证空间的安全证书。请确认 FTP 地址是空间服务商提供的地址。如果仍然失败，请使用“粘贴网址”。"
+    "host_cert": "无法验证空间的安全证书。请确认 FTP 地址是空间服务商提供的地址。如果仍然失败，请使用“粘贴网址”。",
+    "need_extra": "请为每个附加商品填写不同的名称。",
+    "extra_gone": "您在此更改的附加商品已不在店铺中，可能已在店铺中改名或删除。请在此使用相同的名称，或将其删除。"
   },
   "sell": {
     "one_box": "在 Coupang 为同一箱，需一并选择",
@@ -752,7 +754,26 @@
     "every_body": "其中可能有您在 Coupang 特意停止的选项。如只想销售部分选项，请在 WING 中开启。",
     "stop_later": "已停止销售。审核中的选项通过后可能会开始销售。",
     "not_sure": "已向店铺发出请求，但尚未确认是否生效。请稍后再查看。",
-    "start_rest": "也销售已停止的选项"
+    "start_rest": "也销售已停止的选项",
+    "brand": "品牌",
+    "tags_over": "不会发送到 Coupang（每个最多 20 个字，合计最多 100 个字）：{words}",
+    "only_naver": "仅限 Naver 的功能",
+    "naver_only": "仅 Naver",
+    "not_coupang": "上架到 Coupang 时不包含这些内容。",
+    "left_out": "不包含",
+    "texts": "买家填写栏",
+    "texts_eg": "例：刻字姓名",
+    "extras": "附加商品",
+    "extra_group": "分组名称",
+    "extra_eg": "例：礼品包装",
+    "line_drop": "删除 {name}",
+    "guide": "通用说明图片",
+    "guide_all": "所有商品共用",
+    "guide_note": "会显示在详情页最下方。已上架的商品会在下次发送时加上。",
+    "guide_off": "此商品沿用 Naver 上原有的详情页，因此不会添加。",
+    "guide_n": "说明图片 {n}",
+    "guide_drop": "移除说明图片 {n}",
+    "guide_max": "最多可添加 {n} 张说明图片。"
   },
   "courier": {
     "cj": "CJ Logistics",

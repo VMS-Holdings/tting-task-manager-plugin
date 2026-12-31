@@ -21,7 +21,7 @@ async function bringNaver(store, row) {
   const r = await job('reg.naver_item', { store, no: row.no })
   if (!r.ok) throw new Error(whyText(r.trouble, storeOf(store).name).join(' '))
   const photos = await keepUrls(r.images.slice(0, PHOTO_MAX))
-  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tax_free: r.tax_free, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
+  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, brand: r.brand, texts: r.texts, extras: r.extras, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tax_free: r.tax_free, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
   const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no, there: r.there } })
   return Object.assign(await readProduct(id), { leftOut: r.left_out })
 }
@@ -124,7 +124,7 @@ async function sendOne(m, p) {
   p.res = { state: 'run' }; draw()
   try {
     const r = await job('reg.send', { id: p.id, store: m.to, ...p.seen })
-    p.res = r.ok ? { state: r.state } : { state: 'bad', why: whyText(r.trouble, t('market.coupang')) }
+    p.res = r.ok ? { state: r.state, why: r.left_tags?.length ? [tagsLeft(r.left_tags)] : null } : { state: 'bad', why: whyText(r.trouble, t('market.coupang')) }
   } catch (e) { p.res = { state: 'bad', why: [errorText(e)] } }
   const now = p.res.state === 'bad' && await call('reg.get', { id: p.id }).catch(() => null)
   if (now && now.listings.some((l) => l.store === m.to && ['unsure', 'sending'].includes(l.state))) Object.assign(p.res, { state: 'unsure', why: [...p.res.why, t('reg.unsure_note')] })

@@ -1,0 +1,34 @@
+{
+  "short": { "title": "$t:short.title" },
+  "icon": "scroll-text",
+  "screens": [
+    { "image": "ideas", "title": "$t:screens.ideas.title", "body": "$t:screens.ideas.body" },
+    { "image": "script", "title": "$t:screens.script.title", "body": "$t:screens.script.body" },
+    { "image": "swipe", "title": "$t:screens.swipe.title", "body": "$t:screens.swipe.body" }
+  ],
+  "good": [
+    { "image": "good-next", "title": "$t:good.next.title", "body": "$t:good.next.body" },
+    { "image": "good-facts", "title": "$t:good.facts.title", "body": "$t:good.facts.body" },
+    { "image": "good-self", "title": "$t:good.self.title", "body": "$t:good.self.body" }
+  ],
+  "steps": [
+    { "image": "step-title", "title": "$t:steps.title.title", "body": "$t:steps.title.body" },
+    { "image": "step-outline", "title": "$t:steps.outline.title", "body": "$t:steps.outline.body" },
+    { "image": "step-prompter", "title": "$t:steps.prompter.title", "body": "$t:steps.prompter.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.own.title", "body": "$t:flow.from.own.body" },
+      { "title": "$t:flow.from.public.title", "body": "$t:flow.from.public.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.ideas.title", "ai": true },
+      { "title": "$t:flow.work.write.title", "ai": true },
+      { "title": "$t:flow.work.count.title" }
+    ],
+    "to": [
+      { "title": "$t:flow.to.script.title", "body": "$t:flow.to.script.body" },
+      { "title": "$t:flow.to.prompter.title", "body": "$t:flow.to.prompter.body" }
+    ]
+  }
+}

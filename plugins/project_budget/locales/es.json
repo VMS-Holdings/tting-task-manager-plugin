@@ -589,5 +589,11 @@
   "demo": {
     "text": "2026-11-02 Cafés Torrelán 384.000 Café en grano 12 kg\n2026-11-05 Imprenta Velmar 1.200.000 Pago de la pancarta\n2026-11-09 Papelería Nubela 46.500 Papel de fotocopias",
     "ask": "Pancarta publicitaria 300.000, Fiesta del barrio"
+  },
+  "widget": {
+    "title": "Disponible por proyecto",
+    "first": "Añade un presupuesto para ver cuánto puede gastar aún cada proyecto.",
+    "none": "Sin presupuesto",
+    "of": "de {amount}"
   }
 }

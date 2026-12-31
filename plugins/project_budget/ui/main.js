@@ -29,14 +29,14 @@ async function go(tab, extra = null) {
   if (tab !== U.tab) closeSide()
   U.tab = tab
   keep({ tab })
-  await through(async () => { await refresh(); if (extra) await extra() })
+  await through(async () => { await readAgain(); if (extra) await extra() })
   return true
 }
 async function scope(next) {
   if (U.guard && !await U.guard()) return false
   Object.assign(U, next)
   closeSide()
-  await refresh()
+  await readAgain()
   return true
 }
 /** What the screen remembers between visits. */
@@ -48,54 +48,73 @@ function keep(ui) {
 }
 
 // ---------- the state ----------
-async function refresh() {
-  const mine = ++turn
-  let data
+/** Draws, and leaves the person where they are. Behind another window only the scroll is kept: the person may be writing in it. */
+function drawn(draw) {
+  if (U.active) return drawAround(draw)
+  const at = [...document.querySelectorAll('.sheet, #side .body')].map((e) => [e.closest('#side') ? '#side .body' : '#main .sheet', e.scrollTop, e.scrollLeft])
+  draw()
+  for (const [where, top, left] of at) document.querySelector(where)?.scrollTo({ top, left, behavior: 'instant' })
+}
+/** The last reading failed, so what is on the screen may be old. */
+let owed = false, readings = 0
+/** Reads the state, the tab and the side, and gives what draws them. Null when a later reading has taken over. */
+async function read(outside = false) {
+  const mine = ++turn, was = S
+  const late = () => mine !== turn
+  readings++
   try {
     const s = await call('state', { project: U.project, year: U.year })
-    if (mine !== turn) return
-    if (!S) U.tab = leads ? U.tab : SCREENS[s.ui.tab] ? s.ui.tab : 'report'
+    if (late()) return null
+    if (!was) U.tab = leads ? U.tab : SCREENS[s.ui.tab] ? s.ui.tab : 'report'
     // What was kept a moment ago may not be in this answer yet.
-    else s.ui = S.ui
+    else s.ui = was.ui
     S = s
-    U.project = s.project
-    U.year = s.year
-    data = s.projects.length ? await SCREENS[U.tab].load(s) : null
+    const data = s.projects.length ? await SCREENS[U.tab].load(s) : null
+    if (late()) return null
+    const side = await readSide(outside), left = await goneWindows()
+    if (late()) return null
+    owed = false
+    return () => {
+      if (late()) return
+      U.project = s.project
+      U.year = s.year
+      DRAWN.data = data
+      byId('app').hidden = false
+      drawTop()
+      drawTabs()
+      redraw()
+      side?.()
+      for (const w of left) if (!w.dirty()) { w.close(true); if (outside) say(t('error.gone'), { error: true }) }
+      settled = mine
+      tellPlace()
+    }
   } catch (e) {
-    if (mine !== turn) return
-    settled = mine
-    queueMicrotask(tellPlace)
-    byId('app').hidden = false
-    if (S) { drawTop(); drawTabs() }
-    if (DRAWN.tab === U.tab) return sayError(e)
-    DRAWN.tab = null
-    console.error(e)
-    return put('main', h('div', { class: 'empty' }, svg('warn', 26), h('h2', {}, t('error.load')), h('p', { class: 'hint' }, t('error.load_body')), h('div', { class: 'row' }, btn(t('do.retry'), refresh, 'act', { id: 'retry' }))))
-  }
-  if (mine !== turn) return
-  byId('app').hidden = false
-  drawTop()
-  drawTabs()
-  DRAWN.data = data
-  redraw()
-  await drawSide()
-  if (mine !== turn) return
-  settled = mine
-  tellPlace()
+    if (late()) return null
+    S = was
+    owed = true
+    return () => { if (!late()) { settled = mine; unread(e) } }
+  } finally { readings-- }
 }
-/** Draws the tab again from what was read last. The scroll, the focus and the caret stay where they are. */
+/** What was seen stays, with a line that says so. A tab that shows nothing yet says it in its place. */
+function unread(e) {
+  queueMicrotask(tellPlace)
+  byId('app').hidden = false
+  if (S) { drawTop(); drawTabs() }
+  if (S && DRAWN.tab === U.tab) { redraw(); return sayError(e) }
+  DRAWN.tab = null
+  console.error(e)
+  put('main', h('div', { class: 'empty' }, svg('warn', 26), h('h2', {}, t('error.load')), h('p', { class: 'hint' }, t('error.load_body')), h('div', { class: 'row' }, btn(t('do.retry'), readAgain, 'act', { id: 'retry' }))))
+}
+/** The windows about something that is not there any more. */
+async function goneWindows() {
+  const all = await Promise.all(windows.filter((w) => w.still).map(async (w) => await w.still().catch((e) => !isGone(e)) ? null : w))
+  return all.filter(Boolean)
+}
+/** After something the person did. It is over when the screen shows it. */
+async function readAgain() { (await read())?.() }
+/** Draws the tab again from what was read last. */
 function redraw() {
-  const main = byId('main'), sheet = main.querySelector('.sheet'), same = DRAWN.tab === U.tab
-  const at = same && sheet ? [sheet.scrollTop, sheet.scrollLeft] : null
-  const held = same && main.contains(document.activeElement) ? document.activeElement : null
-  const caret = held?.selectionStart != null ? [held.selectionStart, held.selectionEnd] : null
-  put('main', S.projects.length ? SCREENS[U.tab].draw(DRAWN.data) : firstTime())
-  DRAWN.tab = U.tab
-  const now = main.querySelector('.sheet')
-  if (at && now) [now.scrollTop, now.scrollLeft] = at
-  const back = held && (held.id ? byId(held.id) : held.dataset.cell && main.querySelector(`[data-cell="${held.dataset.cell}"]`))
-  // Behind another window the focus stays there: the person may be writing in it.
-  if (back && U.active) { back.focus({ preventScroll: true }); if (caret && back.matches('input')) back.setSelectionRange(...caret) }
+  drawn(() => { put('main', S.projects.length ? SCREENS[U.tab].draw(DRAWN.data) : firstTime()); DRAWN.tab = U.tab })
   if (S.projects.length) SCREENS[U.tab].after?.(DRAWN.data)
 }
 
@@ -120,14 +139,14 @@ async function goPlace(at) {
   if (tab === 'budget') Object.assign(B, { side: rest[0] === 'in' ? 'in' : 'out', naming: null })
   // An order opens over the list it is in.
   if (kind === 'order') { const o = await call('order', { id: Number(id) }).catch(() => null); if (o) LIST.done = o.shown !== 'open' }
-  await refresh()
+  await readAgain()
   if (kind === 'change' && tab === 'changes') await openChange(Number(id))
   if (kind === 'order' && tab === 'orders') await openOrder(Number(id))
   if (kind === 'manage') await openManage()
   if (kind === 'cell' && tab === 'report') {
     // The first letter of a row says what the report was grouped by.
     const group = { a: 'account', p: 'project', f: 'fund' }[id?.[0]]
-    if (group && group !== by()) { keep({ by: group }); await refresh() }
+    if (group && group !== by()) { keep({ by: group }); await readAgain() }
     const row = DRAWN.data?.all.rows.find((r) => r.key === id)
     if (row) await openRow(row)
   }
@@ -150,28 +169,31 @@ function emptyBook(title, body, ...buttons) {
   return h('div', { class: 'empty' }, picture, h('h2', {}, title), h('p', { class: 'hint' }, body), h('div', { class: 'row' }, buttons))
 }
 const firstTime = () => emptyBook(t('first.title'), t('first.body'),
-  btn(t('first.sample'), async (e) => {
-    e.target.disabled = true
+  btn(t('first.sample'), (e) => mineFirst(async () => {
+    const pressed = e.target
+    pressed.disabled = true
     try {
       const r = await call('sample.load')
       Object.assign(U, { project: r.project, year: r.year })
-      await refresh()
+      await readAgain()
       say(t('manage.loaded'))
-    } catch (err) { e.target.disabled = false; sayError(err) }
-  }, 'act', { id: 'load-sample' }),
+    } catch (err) { pressed.disabled = false; sayError(err) }
+  }), 'act', { id: 'load-sample' }),
   btn(t('first.paste'), () => openAdd({ kind: 'budget', way: 'paste' }), '', { id: 'first-paste' }),
   btn(t('first.make'), () => openManage(), '', { id: 'first-make' }))
 
 // ---------- what the assistant changes shows up by itself ----------
-let composing = false
-addEventListener('compositionstart', () => { composing = true })
-addEventListener('compositionend', () => { composing = false })
+/** Not while the person's own change or a list is open: `peek` finds it a moment later. */
+const busyNow = () => own > 0 || leads > 0 || readings > 0 || !!popNow
 let peeking = false
 /** Also while another window is in front: this one can still be seen behind it. */
 async function peek() {
-  if (!S || document.hidden || peeking || composing || popNow) return
+  if (document.hidden || peeking || busyNow() || !(S || owed)) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
+  try {
+    const r = owed ? null : await call('rev')
+    if (owed || r.rev !== S.rev || r.today !== S.today) await refresh()
+  } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
@@ -179,37 +201,26 @@ addEventListener('keydown', (e) => { if (e.key === '/' && !windows.length && !/^
 
 // ---------- the app ----------
 /** The language changed: the tab, the side and the windows say everything again, where the person is. What was typed stays. */
-async function again() {
+async function retell() {
   closePop()
-  await refresh()
+  await readAgain()
   drawLater()
-  for (const w of windows) w.again()
+  for (const w of windows) w.retell()
 }
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
     placeFrom(m)
     // It comes again when the language changes: everything is drawn again, after the ways still being gone.
-    if (S || !leads) way = way.then(again).catch(sayError)
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; if (!U.active) closePop(); peek() }
-  if (m.kind === 'route') placeFrom(m)
+    if (S || !leads) way = way.then(retell).catch(sayError)
+  },
+  async reload() {
+    if (busyNow()) return
+    const draw = await read(true)
+    // The common code would give the focus back, and take it from the window in front.
+    if (draw && !U.active) return draw()
+    return draw
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; if (!U.active) closePop(); peek() },
 })
-post({ kind: 'ready' })

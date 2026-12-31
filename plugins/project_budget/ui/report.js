@@ -87,14 +87,14 @@ function hero({ total: a, short, wait }) {
   return h('div', { class: 'hero' },
     h('div', {}, h('div', { class: 'lab' }, t('money.left')), h('div', { class: 'big' + (a.left < 0 ? ' neg' : ''), id: 'left' }, h('small', {}, symbol()), h('span', {}, money(a.left)))),
     h('div', { class: 'why' }, meter(a.budget, a.spent, a.open), h('div', { class: 'eq' }, part('budget', a.budget), part('spent', a.spent, 'spent'), part('open', a.open, 'open'),
-      short > 0 && h('button', { class: 'chip short', id: 'short', type: 'button', 'aria-pressed': String(R.short), onclick: () => { R.short = !R.short; refresh() } }, svg('warn', 14), t(R.short ? 'report.short_on' : 'report.short', { n: short }), R.short && h('u', {}, t('report.show_all'))),
+      short > 0 && h('button', { class: 'chip short', id: 'short', type: 'button', 'aria-pressed': String(R.short), onclick: () => { R.short = !R.short; readAgain() } }, svg('warn', 14), t(R.short ? 'report.short_on' : 'report.short', { n: short }), R.short && h('u', {}, t('report.show_all'))),
       wait !== 0 && h('button', { class: 'chip', id: 'waiting', type: 'button', title: `${t('report.waiting')} ${signed(wait)} · ${t('report.waiting_note')}`, onclick: () => go('changes') }, tag(t('changes.wait'), 'wait'), h('b', {}, signed(wait))))))
 }
 function tools() {
   const what = S.ui.what ?? 'left'
   const pick = h('button', { class: 'btn small', id: 'spread-what', type: 'button', 'aria-haspopup': 'listbox', 'aria-label': `${t('report.spread_what')}: ${t(`money.${what}`)}`, onclick: () => openPop(pick, WHAT.map((k) => ({ label: t(`money.${k}`), value: k, on: k === what })), (v) => { keep({ what: v }); redraw() }) }, t(`money.${what}`), svg('down', 12))
   return h('div', { class: 'tools' },
-    seg(t('report.by'), ['account', 'project', 'fund'].map((k) => [k, t(`report.by_${k}`), `by-${k}`]), by(), (v) => { keep({ by: v }); closeSide(); refresh() }),
+    seg(t('report.by'), ['account', 'project', 'fund'].map((k) => [k, t(`report.by_${k}`), `by-${k}`]), by(), (v) => { keep({ by: v }); closeSide(); readAgain() }),
     btn(t('report.spread'), () => { keep({ spread: !S.ui.spread }); redraw() }, 'small quiet toggle', { id: 'spread', 'aria-pressed': String(!!S.ui.spread) }), S.ui.spread && pick,
     askForm(), h('span', { class: 'ends' }, foldButton(), btn([svg('save', 14), t('report.export')], openExport, 'small', { id: 'open-export' })))
 }
@@ -102,7 +102,7 @@ const foldKey = (row) => (R.short ? 's' : '') + row.key
 const openRow = (row) => openCell({ project: row.project ?? S.project, account: row.account ?? 0, fund: row.fund ?? 0, key: row.key, funds: row.funds })
 function line(row, cells, over) {
   const open = () => openRow(row)
-  return h('tr', { class: `${row.leaf ? 'leaf' : 'up'} d${row.depth}${over ? ' over' : ''}${sideNow?.key === row.key ? ' on' : ''}`, 'data-key': row.key, 'data-account': row.account, 'data-leaf': !!row.leaf, 'data-depth': row.depth, onclick: (e) => { if (!e.target.closest('.tw')) open() } },
+  return h('tr', { class: `${row.leaf ? 'leaf' : 'up'} d${row.depth}${over ? ' over' : ''}${sideNow?.key === row.key ? ' on' : ''}`, 'data-id': row.key, 'data-key': row.key, 'data-account': row.account, 'data-leaf': !!row.leaf, 'data-depth': row.depth, onclick: (e) => { if (!e.target.closest('.tw')) open() } },
     treeName(row, foldKey(row), !R.short && by() !== 'account' && row.depth === 1, h('button', { class: 'name-btn', type: 'button' }, one(row.name)),
       row.short > 0 && row.left >= 0 && h('span', { class: 'hides', title: t('report.short', { n: row.short }) }, svg('warn', 13))), cells)
 }
@@ -215,13 +215,15 @@ function openCell({ project = S.project, account = 0, fund = 0, key = null, fund
   mark(true)
   const list = (name, lines, sign = false) => {
     const some = more[name] ? lines : lines.slice(0, 6)
-    return [some.map((l) => h('button', { class: 'entry', type: 'button', onclick: () => openEntry(l.kind, l.id) }, h('time', {}, shortDay(l.day)), h('span', { class: 'by-who' }, one(l.name), l.by && h('small', {}, one(l.by))), h('span', { class: 'num' }, cash(l.amount, { sign })))),
+    return [some.map((l) => h('button', { class: 'entry', type: 'button', 'data-id': `${l.kind}-${l.id}`, onclick: () => openEntry(l.kind, l.id) }, h('time', {}, shortDay(l.day)), h('span', { class: 'by-who' }, one(l.name), l.by && h('small', {}, one(l.by))), h('span', { class: 'num' }, cash(l.amount, { sign })))),
       lines.length > some.length && link(t('cell.more', { n: lines.length - some.length }), () => { more[name] = true; drawSide() })]
   }
   const sum = (cls, name, amount) => h('div', { class: 'sum' }, h('span', {}, cls && h('span', { class: 'key ' + cls }), name), h('span', { class: 'num' }, amount))
   return openSide({
     key, place: `cell-${key}`, closed: () => mark(false),
     load: async () => {
+      if ((project && !projectOf(project)) || (account && !accountOf(account)) || (fund && !fundOf(fund))) throw new Error('error.gone')
+      if (!fundOf(at.fund)) at.fund = fund
       const d = await call('cell', { ...at, year: S.year })
       const exact = at.project && at.fund && accountOf(at.account)?.leaf
       d.shorts = exact ? (d.left < 0 ? [{ ...at, left: d.left }] : []) : await shortCells(at)
@@ -240,7 +242,7 @@ function openCell({ project = S.project, account = 0, fund = 0, key = null, fund
           sum('spent', t('money.spent'), lessOf(d.spent)), list('spends', d.lists.spends),
           sum('open', t('money.open'), lessOf(d.open)), list('orders', d.lists.orders),
           h('div', { class: 'sum total' }, h('span', {}, t('money.left')), h('span', { class: 'num' }, h('span', { class: d.left < 0 ? 'neg' : null }, money(d.left)))),
-          d.lists.waits.length > 0 && h('div', { class: 'waitbox' }, d.lists.waits.map((l) => h('button', { class: 'entry wait', type: 'button', onclick: () => openEntry(l.kind, l.id) }, tag(t('changes.wait'), 'wait'), one(l.name), h('span', { class: 'num' }, cash(l.amount, { sign: true })))), h('p', { class: 'hint' }, t('cell.wait_note')))],
+          d.lists.waits.length > 0 && h('div', { class: 'waitbox' }, d.lists.waits.map((l) => h('button', { class: 'entry wait', type: 'button', 'data-id': `${l.kind}-${l.id}`, onclick: () => openEntry(l.kind, l.id) }, tag(t('changes.wait'), 'wait'), one(l.name), h('span', { class: 'num' }, cash(l.amount, { sign: true })))), h('p', { class: 'hint' }, t('cell.wait_note')))],
         foot: [btn(t('cell.add_spend'), () => openAdd({ kind: 'spend', way: 'write', row }), 'small', { id: 'side-spend' }), btn(t('cell.add_order'), () => openAdd({ kind: 'order', way: 'write', row }), 'small', { id: 'side-order' })],
       }
     },
@@ -253,7 +255,7 @@ function openFill({ project, account, fund, need, extra = 0 }) {
   let turn = 0, got = null, failed = null, busy = false, saving = false
   const name = cellName({ project, account, fund }), year = S.year
   const change = (lines, reason = '') => ({ project, year, kind: 'move', title: t('fill.change_title', { name: accountOf(account)?.name ?? '' }), reason, lines })
-  const w = openDialog({ title: () => t('fill.title'), width: 560, closed: () => { turn++ }, draw: (_, close) => ({ body: body(close), foot: foot(close) }) })
+  const w = openDialog({ title: () => t('fill.title'), width: 560, still: async () => !!(projectOf(project) && accountOf(account) && fundOf(fund)), closed: () => { turn++ }, draw: (_, close) => ({ body: body(close), foot: foot(close) }) })
   async function ask() {
     const mine = ++turn
     busy = true; got = failed = null
@@ -299,7 +301,7 @@ function openExport() {
   // The field is made once: an answer that comes while the person writes must not move the caret.
   const text = h('textarea', { class: 'in', id: 'export-text', maxlength: 2000 })
   const state = h('div', {}), rewrite = btn(t('export.rewrite'), write, 'quiet', { id: 'export-rewrite' }), keepIt = btn('', save, 'act', { id: 'export-save' })
-  const w = openDialog({ title: () => t('export.title'), width: 600, closed: () => { turn++ }, dirty: () => text.value !== before, again: () => { rewrite.textContent = t('export.rewrite'); show() }, draw: () => ({
+  const w = openDialog({ title: () => t('export.title'), width: 600, closed: () => { turn++ }, dirty: () => text.value !== before, retell: () => { rewrite.textContent = t('export.rewrite'); show() }, draw: () => ({
     body: [h('label', { class: 'hint', for: 'export-text' }, t('export.text')), text, state, h('p', { class: 'hint with' }, svg('file', 14), t('export.sheets'))],
     foot: [rewrite, h('span', { class: 'gap' }), keepIt],
   }) })

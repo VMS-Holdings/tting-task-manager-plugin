@@ -29,7 +29,7 @@ pub struct App {
 }
 
 pub const METHODS: &[&str] = &[
-    "state", "rev", "keep", "report", "cell", "budget", "changes", "change", "orders", "order", "spends", "preview", "vendor", "find",
+    "state", "brief", "rev", "keep", "report", "cell", "budget", "changes", "change", "orders", "order", "spends", "preview", "vendor", "find",
     "budget.save", "spend.save", "spends.move", "order.save", "order.state", "change.save", "change.approve", "change.unapprove",
     "project.save", "fund.save", "account.save", "accounts.starter", "place", "delete", "undo", "currency", "sample.load", "sample.clear",
     "read", "save_many", "ask", "fill", "export.text", "export",
@@ -104,7 +104,11 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = tools::contract();
+        for (k, v) in [("methods", json!(METHODS)), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false))] {
+            out[k] = v;
+        }
+        Ok(out)
     }
 
     /// One transaction. Where the person has to decide first, the answer says what, and nothing is saved.
@@ -130,7 +134,8 @@ impl App {
         let row = || id(a, "id").ok_or_else(|| user("error.gone"));
         match name {
             "state" => views::state(&self.db()?, &self.lang(), self.ai(), a),
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)? })),
+            "brief" => views::brief(&self.db()?, &self.lang()),
+            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": dates::today() })),
             "keep" => {
                 db::put_setting(&self.db()?, "ui", &a["ui"])?;
                 Ok(json!({}))

@@ -236,7 +236,7 @@ pub fn show(v: i64, lang: &str) -> String {
     let whole = (v.unsigned_abs() / 100).to_string();
     let mut out = String::from(if v < 0 { "-" } else { "" });
     for (i, c) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
+        if i > 0 && (whole.len() - i).is_multiple_of(3) {
             out += group;
         }
         out.push(c);

@@ -282,6 +282,7 @@ thead button:hover { color: var(--ink); text-decoration: underline; text-underli
 .list .name, .aside .name { padding: 0; border: 0; background: none; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .list .name:hover, .aside .name:hover { text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; }
 .list td.safety input { width: 84px; height: 30px; margin: -3px 0; }
+.list td.safety .hint { margin-top: 5px; }
 .aside { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .aside li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding: 5px 0 5px 20px; }
 #rows > .note { margin: 6px 0; }

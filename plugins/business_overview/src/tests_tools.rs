@@ -185,6 +185,20 @@ fn a_thing_to_do_of_a_look_is_kept_once() {
 }
 
 #[test]
+fn a_month_with_no_sales_is_looked_at() {
+    let app = App::test("ko", TODAY);
+    let put = |more: Value| tool(&app, EDIT_AMOUNTS, more).unwrap();
+    put(json!({ "action": "put_amounts", "month": "2026-09", "group": "sales", "lines": [{ "name": "의자", "amount": 9_000_000 }] }));
+    put(json!({ "action": "put_amounts", "month": M, "group": "sales", "none": true }));
+    *lock(&app.host.stand_in) = Some(Arc::new(|_| Ok(json!({ "value": { "summary": "매출이 없어요.", "acts": [{ "signals": ["s1"], "title": "거래처에 전화하기", "why": "매출이 없어요.", "do": "전화하세요." }] } }))));
+    let seen = tool(&app, LOOK, json!({ "month": M })).unwrap();
+    assert_eq!(seen["result"]["acts"][0]["title"], "거래처에 전화하기", "{seen}");
+    assert_eq!(state(&app)["look"]["summary"], "매출이 없어요.");
+    allowed(&app, EDIT_AMOUNTS, json!({ "action": "delete_month", "month": M }));
+    assert_eq!(db::count(&app.db().unwrap(), "SELECT count(*) FROM looks", []).unwrap(), 0);
+}
+
+#[test]
 fn a_look_does_not_come_back_to_a_month_deleted_meanwhile() {
     let app = sample();
     let other = Arc::downgrade(&app);

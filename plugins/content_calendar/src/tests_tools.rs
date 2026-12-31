@@ -41,7 +41,7 @@ fn describes_every_field_of_every_action() {
     }
     let ask = |name: &str| tools::list(false).into_iter().find(|t| t["name"] == name).unwrap()["ask"].clone();
     assert_eq!([ask(SETUP), ask(DELETE), ask(IMPORT), ask(POSTS)], [json!(["replace_schedule", "shuffle"]), json!(true), json!(true), Value::Null]);
-    assert_eq!(tools::list(false).len(), 9);
+    assert_eq!(tools::list(false).len(), 10);
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn offers_everything_but_cards_outside_the_app() {
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     let names: Vec<Value> = tools::list(true).iter().map(|t| t["name"].clone()).collect();
-    assert_eq!(names.len(), 7);
+    assert_eq!(names.len(), 8);
     assert!(!names.contains(&json!(DELETE)) && !names.contains(&json!(IMPORT)));
     assert!(!tools::list(true).iter().any(|t| t["ask"].is_array() || t["description"].as_str().unwrap().contains("`shuffle`")));
     let said = server.call("content_calendar_overview", &json!({}));

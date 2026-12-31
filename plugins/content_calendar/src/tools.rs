@@ -11,12 +11,16 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 pub const OVERVIEW: &str = "content_calendar_overview";
 pub const FIND: &str = "content_calendar_find";
 pub const FREE: &str = "content_calendar_free_times";
+pub const PLANNED: &str = "content_calendar_planned_posts";
 pub const IDEAS: &str = "content_calendar_ideas";
 pub const POSTS: &str = "content_calendar_posts";
 pub const POSTED: &str = "content_calendar_posted";
 pub const SETUP: &str = "content_calendar_setup";
 pub const IMPORT: &str = "content_calendar_import";
 pub const DELETE: &str = "content_calendar_delete";
+
+/// The tools other plugins may call by name. They only read.
+pub const GIVES: [&str; 1] = [PLANNED];
 
 /// One action of a tool.
 pub struct Act {
@@ -37,7 +41,7 @@ const fn ask(tool: &'static str, name: &'static str, does: &'static str, needs: 
     Act { tool, name, does, needs, may, asks: true }
 }
 
-pub const ACTS: [Act; 56] = [
+pub const ACTS: [Act; 57] = [
     act(IDEAS, "add", "Adds 1 to 30 ideas at the top of their stage.", &["ideas"], &[]),
     act(IDEAS, "update", "Changes an idea. What is not given stays.", &["id", "rev"], &["title", "body", "tags"]),
     act(IDEAS, "duplicate", "Copies an idea to right below it.", &["id"], &[]),
@@ -94,6 +98,7 @@ pub const ACTS: [Act; 56] = [
     act(OVERVIEW, "", "Start here. The channels with their posting times, weekly goal and progress, the stages with how many ideas they hold, tags, own templates, hashtag bundles, views and feeds, how this week goes, which posts are due and which drafts are past their day. Ids and `rev` numbers for the other tools come from here and from content_calendar_find.", &[], &[]),
     act(FIND, "", "Finds posts, ideas, templates or feed items. Gives up to 100 and how many there are in all. With `ids`, the whole posts or ideas: every text, its extra boxes and notes.", &["what"], &["ids", "words", "from", "to", "status", "in_channels", "with_tags", "in_stage", "limit"]),
     act(FREE, "", "The open times of the channels: `slot` from their weekly times, `tip` a recommended time for a channel without any. Two weeks from today when no days are given.", &[], &["from", "to", "in_channels"]),
+    act(PLANNED, "", "A short list of the posts still to go up between two moments, without the sample: what another plugin puts on a calendar. Scheduled posts, also when their time passed and they are not marked as posted, and drafts with a time. `at` is in UTC and `title` is at most 60 letters. One post for several channels at the same time is one row. `more`: there were over 500, so the last ones are left out. To answer the user or to change a post use content_calendar_find, which has `rev`, the text and times in the zone of the screen.", &["from", "to"], &[]),
     ask(IMPORT, "", "Puts 1 to 100 rows of a plan in at once, a post for each channel. Rows without a time go to the next open time, rows that are past or not ready become drafts, new tags are made. For a few posts use content_calendar_posts.", &["rows", "channels", "how_in"], &[]),
 ];
 
@@ -168,6 +173,8 @@ fn acts(tool: &str, outside: bool) -> Vec<&'static Act> {
 /// The fields of a call, under the names the schema has. `to` and `how` mean different things in two tools.
 fn fields(tool: &str, name: &str) -> (String, Value) {
     match (tool, name) {
+        (PLANNED, "from") => ("from".into(), json!({ "type": "string", "description": "A moment with its zone, such as 2027-01-01T00:00:00Z." })),
+        (PLANNED, "to") => ("to".into(), json!({ "type": "string", "description": "The moment to stop before, written the same way." })),
         (SETUP, "to") => ("to".into(), json!({ "type": "string", "enum": ["left", "right"] })),
         (_, "to") => ("to".into(), json!({ "type": "string", "description": "Last day, YYYY-MM-DD." })),
         (IMPORT, "how_in") => ("how".into(), property("how_in")),
@@ -203,7 +210,7 @@ fn describe(tool: &'static str, outside: bool) -> Option<Value> {
     for (name, schema) in list.iter().flat_map(|a| a.needs.iter().chain(a.may)).map(|n| fields(tool, n)) {
         props.insert(name, schema);
     }
-    let reads = [OVERVIEW, FIND, FREE].contains(&tool);
+    let reads = [OVERVIEW, FIND, FREE, PLANNED].contains(&tool);
     let mut out = json!({ "name": tool, "description": description, "inputSchema": { "type": "object", "properties": props, "required": need, "additionalProperties": false },
         "annotations": { "readOnlyHint": reads, "destructiveHint": !asking.is_empty() } });
     if !asking.is_empty() {
@@ -214,7 +221,7 @@ fn describe(tool: &'static str, outside: bool) -> Option<Value> {
 
 /// `outside`: for assistants outside the app, where no card can be shown.
 pub fn list(outside: bool) -> Vec<Value> {
-    [OVERVIEW, FIND, FREE, IDEAS, POSTS, POSTED, SETUP, IMPORT, DELETE].into_iter().filter_map(|t| describe(t, outside)).collect()
+    [OVERVIEW, FIND, FREE, PLANNED, IDEAS, POSTS, POSTED, SETUP, IMPORT, DELETE].into_iter().filter_map(|t| describe(t, outside)).collect()
 }
 
 pub enum Work {
@@ -265,11 +272,12 @@ fn explain(app: &App, e: Fault) -> Fault {
 }
 
 fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
-    if let OVERVIEW | FIND | FREE = name {
+    if let OVERVIEW | FIND | FREE | PLANNED = name {
         find(name, args)?;
         return app.read(|cx| match name {
             OVERVIEW => look::overview(cx),
             FIND => look::find(cx, args),
+            PLANNED => look::planned(cx, args),
             _ => look::free_times(cx, args),
         });
     }

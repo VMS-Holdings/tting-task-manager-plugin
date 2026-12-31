@@ -3,7 +3,7 @@ use crate::model::{self, Cx, Post, clip, ids, line};
 use crate::rpc::{Out, Rpc};
 use crate::tools::{done, tell};
 use crate::view;
-use crate::{db, feeds, posts, rules, when};
+use crate::{db, feeds, posts, rules, share, when};
 use chrono::Days;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -248,4 +248,9 @@ pub fn free_times(cx: &Cx, args: &Value) -> Rpc {
     let names: HashMap<i64, String> = model::channels(cx)?.into_iter().map(|c| (c.id, c.name)).collect();
     let rows: Vec<Value> = open.iter().take(MOST).map(|o| json!({ "channel": o.channel, "name": names.get(&o.channel).map(|n| line(n, 60)), "when": at_text(cx, Some(o.at)), "kind": if o.tip { "tip" } else { "slot" } })).collect();
     done(format!("{} open times. Times are in {}.", open.len(), cx.tz.name()), json!({ "total": open.len(), "time_zone": cx.tz.name(), "times": rows }))
+}
+
+pub fn planned(cx: &Cx, args: &Value) -> Rpc {
+    let found = share::dates(cx, args)?;
+    done(format!("{} posts. Times are in UTC, the screen is in {}.", found["dates"].as_array().map_or(0, Vec::len), cx.tz.name()), found)
 }

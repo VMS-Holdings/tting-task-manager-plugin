@@ -111,6 +111,10 @@ fn by_rules(book: &Book) -> Vec<Value> {
 
 /// The items of now, with the order and the words of the model where they still fit.
 fn shown(x: &Cx, book: &Book) -> Rpc {
+    list_of(x, book, SHOWN)
+}
+
+pub fn list_of(x: &Cx, book: &Book, most: usize) -> Rpc {
     let kept = setting(x.c, "todo")?;
     let ticked = setting(x.c, "todo_done")?;
     let model = kept["lang"] == json!(x.env.lang);
@@ -136,7 +140,7 @@ fn shown(x: &Cx, book: &Book) -> Rpc {
             }
         }
     }
-    items.truncate(SHOWN);
+    items.truncate(most);
     Ok(json!({ "at": if model { kept["at"].clone() } else { Value::Null }, "by": if model { "model" } else { "rules" }, "items": items }))
 }
 
@@ -170,7 +174,7 @@ fn schema() -> Value {
     })
 }
 
-fn meaning(act: &str) -> &'static str {
+pub fn meaning(act: &str) -> &'static str {
     match act {
         "renew_aboard" => "renew it while aboard, or bring the change of crew forward",
         "renew_after" => "renew it after leaving the ship",

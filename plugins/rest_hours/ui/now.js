@@ -27,7 +27,7 @@ SCREENS.now = (() => {
         : [h('b', { class: 'num t-bad' }, pointText(r.rest_until, data.today)), h('span', { class: 'hint' }, t('now.col_rest_until'))]),
       h('span', { role: 'cell', class: 'c-left num' }, r.work_until || r.rest_until ? longMinutes(r.left) : ''),
       h('span', { role: 'cell', class: 'c-day' }, strip(r.day, { now: data.cell, scale: false })),
-      h('span', { role: 'cell', class: 'c-go' }, h('button', { class: `round${r.state === 'work' ? ' on' : ''}`, type: 'button', 'aria-label': t(r.state === 'work' ? 'now.stop' : 'now.start', { name }), title: t(r.state === 'work' ? 'clock.stop' : 'clock.start'), 'data-key': 'punch', onclick: () => punch(r) }, svg(r.state === 'work' ? 'stop' : 'play', 16))))
+      h('span', { role: 'cell', class: 'c-go' }, h('button', { class: `round${r.state === 'work' ? ' on' : ''}`, type: 'button', 'aria-pressed': String(r.state === 'work'), 'aria-label': t(r.state === 'work' ? 'now.stop' : 'now.start', { name }), title: t(r.state === 'work' ? 'clock.stop' : 'clock.start'), 'data-key': 'punch', onclick: () => punch(r) }, svg(r.state === 'work' ? 'stop' : 'play', 16))))
   }
   function pick(id, on, box) {
     if (on && view.picked.size >= 15) { box.checked = false; return say(t('now.too_many')) }
@@ -66,7 +66,7 @@ SCREENS.now = (() => {
   }
   function draw() {
     if (!data) return
-    put('page', BOOT.sample && sampleBanner(), !BOOT.crew.length ? empty() : [summary(), data.rows.length > 0 && tools(), table()])
+    redraw('page', BOOT.sample && sampleBanner(), !BOOT.crew.length ? empty() : [summary(), data.rows.length > 0 && tools(), table()])
   }
   async function open() {
     const got = await call('now')

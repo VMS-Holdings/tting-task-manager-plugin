@@ -295,6 +295,12 @@
     "text_note": "As evidências e propostas dele ficam. Não dá para desfazer.",
     "samples_note": "O que você adicionou fica."
   },
+  "widget": {
+    "title": "Mais pedidos",
+    "waiting": "Propostas a revisar",
+    "empty": "Cole o que os clientes dizem para começar",
+    "none": "Nenhum pedido aberto"
+  },
   "error": {
     "failed": "Algo deu errado. Tente de novo.",
     "storage": "Não foi possível ler ou salvar os dados. Tente de novo.",

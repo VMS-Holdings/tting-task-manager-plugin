@@ -7,6 +7,7 @@ use crate::{app_env, companies, inbox, requests, samples, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -34,7 +35,7 @@ pub struct App {
     summing: Mutex<HashMap<i64, &'static str>>,
 }
 
-const METHODS: &[(&str, &[&str])] = &[("base", &["meta"]), ("requests", requests::METHODS), ("inbox", inbox::METHODS), ("companies", companies::METHODS), ("samples", samples::METHODS)];
+pub const METHODS: &[(&str, &[&str])] = &[("base", &["meta", "rev"]), ("requests", requests::METHODS), ("inbox", inbox::METHODS), ("companies", companies::METHODS), ("samples", samples::METHODS)];
 
 impl App {
     fn with(host: Host, env: Env) -> Arc<Self> {
@@ -176,6 +177,15 @@ impl App {
         }))
     }
 
+    /// Another word once something the widget shows has changed.
+    fn rev(&self) -> Rpc {
+        let c = self.db()?;
+        let top = requests::list(&c, &json!({ "limit": 8 }))?;
+        let mut h = DefaultHasher::new();
+        (top.to_string(), count(&c, "SELECT count(*) FROM proposals WHERE state = 'waiting'", [])?, count(&c, "SELECT count(*) FROM requests", [])?).hash(&mut h);
+        Ok(json!(format!("{:x}", h.finish())))
+    }
+
     fn activate(&self, h: &Value) -> Rpc {
         {
             let mut e = lock(&self.env);
@@ -189,7 +199,11 @@ impl App {
         // The app closed while a text was being read: it can go on from the piece it stopped at.
         self.db()?.execute("UPDATE texts SET state = 'stopped' WHERE state IN ('reading', 'waiting')", [])?;
         let methods: Vec<String> = METHODS.iter().flat_map(|(s, m)| m.iter().map(move |m| format!("{s}.{m}"))).collect();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut said = tools::contract();
+        for (k, v) in [("methods", json!(methods)), ("tick", json!(false)), ("page", json!(false)), ("events", json!(false))] {
+            said[k] = v;
+        }
+        Ok(said)
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
@@ -199,6 +213,7 @@ impl App {
             return Err(missing());
         }
         match section {
+            "base" if m == "rev" => self.rev(),
             "base" => self.meta(),
             "requests" => requests::call(self, m, args),
             "inbox" => inbox::call(self, m, args),

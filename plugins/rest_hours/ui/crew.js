@@ -23,7 +23,7 @@ const Form = (() => {
   async function once(key, work) {
     if (running.has(key)) return
     running.add(key)
-    try { return await work() } catch (e) { sayError(e) } finally { running.delete(key) }
+    try { return await doing(work) } catch (e) { sayError(e) } finally { running.delete(key) }
   }
   /** Somebody else saved it first: nothing is written over without a word. */
   const clash = (see, mine) => h('div', { class: 'banner stop', role: 'alert' }, svg('warn', 16), h('span', {}, t('save.changed')), h('span', { class: 'gap' }), btn(t('save.changed_see'), see, 'small'), btn(t('save.changed_mine'), mine, 'small'))
@@ -64,14 +64,14 @@ SCREENS.crew = (() => {
       : h('table', { class: 'table crew-table' }, h('thead', {}, h('tr', {}, ['name', 'rank', 'dept', 'period', 'watch', 'rule'].map((k) => h('th', {}, t(`crew.${k}`))), h('th', { class: 'r' }, t('crew.month_bad')))),
         h('tbody', {}, here.map(row), past.length > 0 && h('tr', { class: 'fold-row' }, h('td', { colspan: 7 }, fold)), open && past.map(row)))
   }
-  const fill = () => put('crew-list', list())
+  const fill = () => redraw('crew-list', list())
   function draw() {
     const add = (cls) => btn([svg('plus', 14), t('crew.add')], () => openNew(), cls, { id: 'crew-add' })
     if (!BOOT.crew.length) {
-      return put('page', h('section', { class: 'panel nothing' }, svg('people', 40), h('h1', {}, t('crew.empty')), h('p', {}, t('crew.empty_body')),
+      return redraw('page', h('section', { class: 'panel nothing' }, svg('people', 40), h('h1', {}, t('crew.empty')), h('p', {}, t('crew.empty_body')),
         h('div', { class: 'row' }, add('accent'), btn(t('sample.load'), () => Form.once('sample', loadSample), '', { id: 'sample-load' }))))
     }
-    put('page', h('div', { class: 'row' }, h('span', { class: 'crew-find' }, svg('find', 16), h('input', { id: 'crew-find', type: 'search', value: view.find, maxlength: 100, placeholder: t('crew.find'), 'aria-label': t('crew.find'), oninput: (e) => { view.find = e.target.value; fill() } })),
+    redraw('page', h('div', { class: 'row' }, h('span', { class: 'crew-find' }, svg('find', 16), h('input', { id: 'crew-find', type: 'search', value: view.find, maxlength: 100, placeholder: t('crew.find'), 'aria-label': t('crew.find'), oninput: (e) => { view.find = e.target.value; fill() } })),
       h('span', { class: 'gap' }), add('accent')), h('section', { class: 'panel', id: 'crew-list' }, list()))
   }
 
@@ -161,7 +161,7 @@ SCREENS.crew = (() => {
     let p
     try { p = await call('crew', { id }) } catch (e) { sayError(e); return reload() }
     let draft, form = null, clash = null
-    const layer = openDrawer({ id: 'crew-panel', title: p.name, body: [], again: () => { if (form) form.fields = fieldsOf(); paint() }, leave: () => !dirty() || Form.mayDrop() })
+    const layer = openDrawer({ id: 'crew-panel', title: p.name, body: [], again: () => { if (form) form.fields = fieldsOf(); paint() }, leave: () => !dirty() || Form.mayDrop(), gone: () => !crewOf(id) })
     Form.returnTo(layer, () => document.querySelector(`#crew-list [data-crew="${id}"] .who-link`) ?? byId('crew-add'))
     let read = BOOT.rev
     /** What changed elsewhere, while nothing is being changed here. */
@@ -169,7 +169,7 @@ SCREENS.crew = (() => {
       if (read === BOOT.rev || dirty() || Form.busy('crew-save')) return
       const at = BOOT.rev
       let got
-      try { got = await call('crew', { id }) } catch (e) { if (Form.keyOf(e) !== 'error.gone') throw e; if (layer.open) { layer.drop(); say(t('save.gone'), { error: true, ms: 6000 }) } return }
+      try { got = await call('crew', { id }) } catch (e) { if (Form.keyOf(e) === 'error.gone') return; throw e }
       if (!layer.open || dirty()) return
       if (form) return
       read = at
@@ -217,14 +217,25 @@ SCREENS.crew = (() => {
       go('sheet', { crew_id: id, tab })
     }
     async function again() { p = await call('crew', { id }); clash = null }
+    /** What the person did not touch takes the values of now. */
+    function takeRest(was) {
+      for (const k of ['name', 'dept']) if (draft[k] === was[k]) draft[k] = p[k]
+      const now = form?.a.id && p.assignments.find((a) => a.id === form.a.id)
+      if (form?.a.id && !now) form = null
+      if (!now) return
+      const before = JSON.parse(form.first)
+      for (const k of Object.keys(before)) if (form.a[k] === before[k]) form.a[k] = now[k]
+      form.a.rev = now.rev
+      form.fields = fieldsOf()
+    }
     /** What was pressed goes on with the numbers of now, and what the person wrote. */
     const conflict = () => {
       clash = () => Form.clash(() => Form.once('crew-save', async () => { await again(); form = null; fresh(); paint() }),
         () => Form.once('crew-mine', async () => {
+          const was = p
           await again()
-          const now = form?.a.id && p.assignments.find((a) => a.id === form.a.id)
-          if (form?.a.id && !now) form = null
-          if (now) form.a.rev = now.rev
+          takeRest(was)
+          paint()
           await save()
         }))
       paint()

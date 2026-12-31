@@ -451,6 +451,19 @@ pub fn rank_of(app: &App, text: &str) -> Out<String> {
     Ok(RANKS.iter().find(|(id, _)| same(id)).map_or(own.clone(), |(id, _)| format!("#{id}")))
 }
 
+/// For an assistant, which may write a rank in another language than the screen has. One that somebody on board has as text stays text.
+pub fn rank_in(app: &App, books: &[Book], text: &str) -> Out<String> {
+    let rank = rank_of(app, text)?;
+    if rank.starts_with('#') || books.iter().flat_map(|b| &b.assignments).any(|a| a.rank == rank) {
+        return Ok(rank);
+    }
+    let (texts, low) = (app.env().texts, rank.to_lowercase());
+    // Able Seaman (AB) is said without the short form too.
+    let named = |name: String| name == low || name.split(" (").next() == Some(low.as_str());
+    let same = |id: &str| id == low || crate::LANGS.iter().any(|l| named(texts.t(l, &format!("rank.{id}"), &[]).to_lowercase()));
+    Ok(RANKS.iter().find(|(id, _)| same(id)).map_or(rank, |(id, _)| format!("#{id}")))
+}
+
 /// An assignment as it was sent, not saved. `id` 0: a new one.
 fn assignment_of(app: &App, crew_id: i64, v: &Value) -> Out<Assignment> {
     let rank = rank_of(app, v["rank"].as_str().unwrap_or_default())?;

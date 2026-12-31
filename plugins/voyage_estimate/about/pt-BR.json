@@ -1,0 +1,70 @@
+{
+  "short": {
+    "title": "Veja na hora se o frete dá lucro"
+  },
+  "screens": {
+    "estimate": {
+      "title": "Estimativa",
+      "body": "Informe navio, carga, rota e custos: o lucro e o TCE mudam na hora. As distâncias são aproximadas; confira e corrija."
+    },
+    "result": {
+      "title": "Previsto x real",
+      "body": "Anote os dados reais durante a viagem e veja quanto e por que ela se afasta da estimativa inicial."
+    },
+    "compare": {
+      "title": "Comparar",
+      "body": "Coloque várias opções lado a lado e veja qual rende mais e com que hire elas se igualam."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole o e-mail recebido em “Ler oferta de carga”",
+      "body": "A IA encontra carga, portos, quantidade e frete. Compare com o original e crie a opção. Também dá para digitar sem IA."
+    },
+    "speed": {
+      "title": "Em “Análise”, abra “Velocidade” e compare ir rápido ou devagar",
+      "body": "Dias, bunker e lucro aparecem lado a lado para cada velocidade."
+    },
+    "voyage": {
+      "title": "Em “Viagens”, veja “Previsto x real”",
+      "body": "Passe a estimativa para viagem e anote chegadas, saídas e ROB: as diferenças se acumulam item a item."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Textos e documentos recebidos",
+        "body": "Ofertas de carga, fichas de navio, documentos de despesas, avisos de chegada e saída. Fotos e PDF são lidos pelo Claude instalado e conectado neste computador."
+      },
+      "typed": {
+        "title": "Valores digitados",
+        "body": "Distâncias em branco são preenchidas por aproximação. Não usar para navegação."
+      },
+      "rate": {
+        "title": "Câmbio de hoje",
+        "body": "A internet só é usada ao clicar em “Câmbio de hoje”."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Extrair dados do texto"
+      },
+      "sum": {
+        "title": "Calcular distâncias, dias, custos e resultado"
+      },
+      "why": {
+        "title": "Explicar as diferenças"
+      }
+    },
+    "to": {
+      "profit": {
+        "title": "Resultado de estimativas e viagens",
+        "body": "Todos os cálculos funcionam sem IA. Os dados ficam neste computador."
+      },
+      "paper": {
+        "title": "Documento de estimativa",
+        "body": "PDF e Excel"
+      }
+    }
+  }
+}

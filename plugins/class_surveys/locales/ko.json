@@ -707,6 +707,7 @@
     "delete_bookings": "신청 지우기",
     "delete_ports": "들를 항구 지우기",
     "delete_fleets": "선대 묶음 지우기",
+    "delete_files": "파일 지우기",
     "clear_sample": "예시 지우기",
     "replace_letter": "고친 글을 새 글로 바꾸기",
     "which": "지울 것",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, other {항구 #곳}}",
     "n_files": "{n, plural, other {파일 #개}}",
     "gone": "{list}도 함께 지워요."
+  },
+  "widget": {
+    "title": "받을 검사",
+    "overdue": "기한 넘긴 검사",
+    "soon": "곧 기한인 검사",
+    "due": "지금 받을 수 있는 검사",
+    "first": "배를 넣으면 받을 검사가 여기에 보여요."
   }
 }

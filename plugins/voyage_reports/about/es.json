@@ -1,0 +1,47 @@
+{
+  "short": { "title": "Pega tu bitácora y el parte de mediodía se rellena" },
+  "screens": {
+    "fleet": {
+      "title": "Buques y partes de un vistazo",
+      "body": "Dónde está cada buque, si ya envió el parte de mediodía de hoy y cuánto combustible le queda."
+    },
+    "report": {
+      "title": "Avisa antes de enviar",
+      "body": "Si el combustible a bordo no cuadra con el parte anterior, te lo dice junto con el valor calculado."
+    },
+    "abstract": {
+      "title": "El resumen de viaje se hace solo",
+      "body": "Reúne los partes de salida, mediodía y llegada de cada viaje en tablas de distancia, velocidad y combustible."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega el texto en «Leer texto» y revisa los valores leídos",
+      "body": "El texto se envía a un modelo de IA para leerlo. Para leer fotos y PDF hace falta Claude Code en este equipo. Sin él, pega el texto o escribe los valores."
+    },
+    "fix": {
+      "title": "Revisa los avisos y corrige",
+      "body": "Si copiaste mal una cifra, puedes cambiarla al momento por el valor calculado."
+    },
+    "send": {
+      "title": "Copia el texto del correo en «Enviar»",
+      "body": "El plugin no envía correos. Copia y pega el texto, o guarda el archivo y adjúntalo, y envíalo tú."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": { "title": "Lo anotado a bordo", "body": "Texto de la bitácora y de mensajes, fotos, PDF y valores escritos a mano" },
+      "mail": { "title": "Partes que llegan del buque", "body": "En tierra, se añade el correo recibido o el archivo" }
+    },
+    "work": {
+      "read": { "title": "Leer los valores en el texto" },
+      "check": { "title": "Revisar el ROB y las horas" },
+      "write": { "title": "Crear el correo y los documentos" }
+    },
+    "to": {
+      "shore": { "title": "Correo para tierra", "body": "Lo envías tú, con el texto copiado o el archivo adjunto" },
+      "abstract": { "title": "Resumen de viaje", "body": "Se guarda en PDF o Excel. Los datos se quedan en este equipo" },
+      "emission": { "title": "Informe de emisiones de carbono", "body": "Se exporta en CSV y se añade a ese plugin" }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 // The frame: the band on top, moving between screens, saving by itself, and reading again when something else changed the data.
 const TABS = ['now', 'sheet', 'team', 'crew', 'issues', 'rules']
-let ROUTE = { name: 'now', args: {} }
-let active = true
 let booting = 0
+/** Something the screen shows was not read since it changed. */
+let behind = false
 
 // ---------- saving by itself ----------
 /**
@@ -137,14 +137,14 @@ const Nights = (() => {
 function drawBand() {
   const tab = (name) => h('button', { type: 'button', role: 'tab', id: `tab-${name}`, 'aria-selected': String(ROUTE.name === name), onclick: () => go(name) }, t(`tab.${name}`),
     name === 'issues' && BOOT.missing.n > 0 && h('span', { class: 'count num', title: t('tab.missing', { n: BOOT.missing.n }) }, t('tab.missing_n', { n: BOOT.missing.n })))
-  put('band', h('div', { class: 'ship' }, svg('anchor', 20), h('span', {}, BOOT.ship.name || t('name'))),
+  redraw('band', h('div', { class: 'ship' }, svg('anchor', 20), h('span', {}, BOOT.ship.name || t('name'))),
     h('nav', { class: 'tabs', role: 'tablist', 'aria-label': t('tab.main'), 'data-scroll': 'tabs' }, TABS.map(tab)),
     h('div', { class: 'tail' }, btn([svg('pen', 15), t('log.open')], () => openLog(), '', { id: 'log-open' })))
   const on = byId(`tab-${ROUTE.name}`), row = on.parentElement
   if (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = on.offsetLeft - 24
 }
 const sampleBanner = () => h('div', { class: 'banner' }, h('span', {}, t('sample.on')), h('span', { class: 'gap' }), btn(t('sample.clear'), clearSample, 'small quiet', { id: 'sample-clear' }))
-async function loadSample() { await run(() => call('sample.load')); say(t('sample.loaded')) }
+async function loadSample() { if (await run(() => call('sample.load'))) say(t('sample.loaded')) }
 async function clearSample() {
   if (!await confirmAsk(t('sample.clear_title'), t('sample.clear_body'), t('sample.clear'), true)) return
   Saver.dropAll()
@@ -199,7 +199,7 @@ async function mayLeave() {
 async function openScreen() {
   const route = ROUTE
   try { await SCREENS[route.name].open(route.args); Saver.seen() } catch (e) {
-    if (route === ROUTE) put('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => openScreen())))
+    if (route === ROUTE) redraw('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), () => openScreen())))
   }
   tellPlace()
 }
@@ -213,20 +213,26 @@ async function boot() {
 }
 /** Everything on the screen is read again, where the person is. */
 async function reload({ quiet = false } = {}) {
-  try { await boot(); const s = SCREENS[ROUTE.name]; await (s.refresh ?? s.open)({}); Saver.seen() } catch (e) { quiet ? console.warn(e) : sayError(e) }
+  behind = true
+  try { await boot(); behind = false; const s = SCREENS[ROUTE.name]; await (s.refresh ?? s.open)({}); Saver.seen() } catch (e) { behind = true; quiet ? console.warn(e) : sayError(e) }
 }
+/** Work the person began here. Until it is over nothing is looked at by itself, so what they delete is not told as gone. */
+let ownWork = 0
+async function doing(work) { ownWork++; try { return await work() } finally { ownWork-- } }
 /** The language changed: the screen and the windows over it say everything again, where the person is. What is not saved yet stays. */
-async function again() {
+async function sayAgain() {
   for (const layer of layers) layer.again()
   await reload()
   SCREENS[ROUTE.name].again?.()
 }
 /** One change, then what is saved is read again. What is painted goes first, so that the change sees it. */
 async function run(work) {
-  let out
-  try { if (Saver.dirty()) await Saver.flush(); out = await work() } catch (e) { sayError(e) }
-  await reload()
-  return out
+  return doing(async () => {
+    let out
+    try { if (Saver.dirty()) await Saver.flush(); out = await work() } catch (e) { sayError(e) }
+    await reload()
+    return out
+  })
 }
 /** The line that says what changed, with the way back. */
 const sayUndo = (text, batch) => say(text, { ms: 6000, act: batch && [t('common.undo'), () => run(async () => { const out = await call('undo', { batch }); say(t('bar.undone')); return out })] })
@@ -257,13 +263,14 @@ function askEnd(crew_id, started) {
   const bad = h('p', { class: 'bad', role: 'alert' })
   const time = h('input', { class: 'time num', placeholder: '00:00', maxlength: 5, inputmode: 'numeric', 'aria-label': t('clock.ended_at') })
   const layer = openModal({ id: 'clock-end', title: () => t('clock.ask_title'), again: () => time.setAttribute('aria-label', t('clock.ended_at')),
+    gone: async () => !(await call('now')).rows.some((r) => r.crew_id === crew_id && r.clock === started) && 'gone.clock',
     body: () => [h('p', {}, t('clock.ask_body', { time: `${dayWeek(date)} ${clockOf(started)}` })),
       h('div', { class: 'row' }, h('label', { class: 'field' }, h('span', {}, t('common.date')), h('input', { type: 'date', value: date, min: date, max: day(Date.now()), onchange: (e) => { date = e.target.value } })), h('label', { class: 'field' }, h('span', {}, t('clock.ended_at')), time)), bad],
     foot: () => [btn([svg('trash', 14), t('clock.drop')], () => finish(async () => { await call('clock.drop', { crew_id }); say(t('clock.drop_done')) }), 'danger'), h('span', { class: 'gap' }), btn(t('common.cancel'), () => layer.close()), btn(t('clock.save'), save, 'accent')] })
   time.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) save() })
   time.focus()
   async function finish(work) {
-    try { await work(); layer.drop(); await reload() } catch (e) { bad.textContent = errorText(e) }
+    await doing(async () => { try { await work(); layer.drop(); await reload() } catch (e) { bad.textContent = errorText(e) } })
   }
   function save() {
     const m = /^(\d{1,2}):?(\d{2})$/.exec(time.value.trim())
@@ -280,58 +287,57 @@ document.addEventListener('input', () => { touched = Date.now() }, true)
 /** False while a hand is painting, a window is open, or something is being typed: nothing changes under it. */
 function idle() {
   const at = document.activeElement
-  if (!BOOT || !active || document.hidden || peeking || leaving) return false
-  // A window that keeps up by itself knows when it may change. The page under it has no hand on it.
-  if (layers.length) return layers.length === 1 && !!layers[0].live && !composing && !Saver.dirty()
+  if (!BOOT || !active || document.hidden || peeking || leaving || ownWork) return false
+  // A window over the page keeps what is typed in it. Under it only a half typed span is nowhere but in its row.
+  if (layers.length) return !composing && !Saver.dirty() && ![...document.querySelectorAll('.span-row.fresh input')].some((x) => x.value.trim())
   return !Saver.dirty() && !openMenu && !painting() && !document.querySelector('.span-row.fresh')
     && !at?.matches('input:not([type=checkbox], [type=radio]), textarea') && !(at?.matches('select') && Date.now() - touched < 10000)
 }
-/** What the assistant or another window changes shows up by itself. The time of day moves on every minute. */
-async function peek() {
+/** The windows over the page: one whose record is gone after a change from outside closes and says so. */
+async function catchUp(changed) {
+  for (const layer of [...layers].reverse()) {
+    const gone = changed && layer.open && await layer.gone?.()
+    // The person may have closed it, or begun to save it, while that was read.
+    if (!layer.open || ownWork) continue
+    if (gone) { layer.drop(); say(t(gone === true ? 'save.gone' : gone), { error: true, ms: 6000 }) } else await layer.live?.()
+  }
+}
+/** What the assistant or another window changes shows up by itself. The time of day moves on every minute. `told`: the app says that something changed. */
+async function peek(told = false) {
+  behind ||= told
   if (!idle()) return
   peeking = true
-  try { if (Date.now() - lastRead > 60000 || (await call('rev')).rev !== BOOT.rev) await reload({ quiet: true }); await layers[0]?.live?.() } catch (e) { console.warn(e) } finally { peeking = false }
+  try {
+    const changed = behind || Date.now() - lastRead > 60000 || (await call('rev')).rev !== BOOT.rev
+    if (changed) await reload({ quiet: !told })
+    if (!behind) await catchUp(changed)
+  } catch (e) { behind = true; console.warn(e) } finally { peeking = false }
 }
-setInterval(peek, 3000)
+setInterval(() => peek(), 3000)
 document.addEventListener('visibilitychange', () => { if (document.hidden) Saver.flush(); else peek() })
 addEventListener('pagehide', () => { Saver.flush() })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
 async function begin() {
   try { await boot() } catch (e) {
     byId('app').hidden = false
-    return put('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), begin)))
+    return redraw('page', h('section', { class: 'panel nothing' }, h('p', {}, errorText(e)), btn(t('error.retry'), begin)))
   }
   byId('app').hidden = false
   // Who was open may be gone since.
   if (startAt != null) { ROUTE = routeOf(startAt); startAt = null; drawBand() }
   await openScreen()
 }
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     active = m.active !== false
     // It comes again when the language changes.
-    if (BOOT) way = way.then(again).catch(sayError)
+    if (BOOT) way = way.then(sayAgain).catch(sayError)
     else begin()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { active = m.active !== false; if (active) peek(); else Saver.flush() }
-  placeFrom(m)
+    placeFrom(m)
+  },
+  // It draws by itself and keeps what is typed, so nothing is given to core.js to draw.
+  reload: () => peek(true),
+  route: placeFrom,
+  active(m) { active = m.active !== false; if (active) peek(); else Saver.flush() },
 })
-post({ kind: 'ready' })

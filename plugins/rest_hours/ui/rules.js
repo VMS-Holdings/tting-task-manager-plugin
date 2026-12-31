@@ -11,10 +11,12 @@ function ruleLimits(r) {
 /** What a rule asks, in a window. The timesheet opens it too. */
 function openRule(rule) {
   if (!rule) return
+  const id = rule.id
+  let at = BOOT.rev
   const about = () => rule.key ? t(`rule.about.${rule.key}`) : rule.about
   const line = (name, words) => h('div', {}, h('dt', {}, name), h('dd', { class: 'num' }, words))
   const onOff = (on) => t(on ? 'card.on' : 'card.off')
-  openModal({ id: 'rule-detail', title: () => ruleName(rule), body: () => [about() && h('p', {}, about()), h('p', {}, h('span', { class: 'pill plain' }, t(`rule.basis_${rule.basis}`))),
+  const layer = openModal({ id: 'rule-detail', title: () => ruleName(rule), gone: () => !ruleOf(id) && 'gone.rule', live: () => { if (at !== BOOT.rev) { at = BOOT.rev; rule = ruleOf(id); layer.again() } }, body: () => [about() && h('p', {}, about()), h('p', {}, h('span', { class: 'pill plain' }, t(`rule.basis_${rule.basis}`))),
     h('dl', { class: 'rule-lines' }, ruleLimits(rule).map(([n, w]) => line(n, w)), line('OPA 90', rule.opa ? t('rule.opa_desc', { day: long(rule.opa_day), three: long(rule.opa_three) }) : onOff(false)),
       rule.key === 'stcw' && [line(t('rule.ex_day'), onOff(rule.ex_day)), line(t('rule.ex_week'), onOff(rule.ex_week))]),
     h('ul', { class: 'rule-tips' }, ['tip_any', 'tip_drill', 'tip_ex'].map((k) => h('li', {}, t(`rule.${k}`))))] })
@@ -28,37 +30,50 @@ SCREENS.rules = (() => {
 
   // ---------- the ship ----------
   let form = {}
+  const SHIP = ['name', 'imo', 'flag']
   function shipBox() {
-    form = { name: d.ship.name, imo: d.ship.imo, flag: d.ship.flag }
-    const box = (key, label, extra) => Form.field(label, h('input', { id: `ship-${key}`, value: form[key], maxlength: 100, autocomplete: 'off', onchange: (e) => { form[key] = e.target.value.trim(); saveShip() }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur() }, ...extra }))
+    const f = form = { name: d.ship.name, imo: d.ship.imo, flag: d.ship.flag }
+    const box = (key, label, extra) => Form.field(label, h('input', { id: `ship-${key}`, value: f[key], maxlength: 100, autocomplete: 'off', onchange: (e) => { f[key] = e.target.value.trim(); doing(() => saveShip(f)) }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur() }, ...extra }))
     const imo = box('imo', t('rules.imo'), { maxlength: 20, inputmode: 'numeric', placeholder: t('rules.imo_hint') })
-    form.imoField = imo
+    f.imoField = imo
     return h('section', { class: 'panel ship-box' }, box('name', t('rules.ship_name')), imo, box('flag', t('rules.flag')), h('div', { id: 'ship-clash' }, clash))
   }
   /** Saved when a field is left. A wrong number stays in its field, and the rest is saved without it. */
-  async function saveShip() {
-    const imo = form.imo.replace(/^imo\s*/i, '')
-    const fine = form.imoField.wrong(/^(\d{7})?$/.test(imo) ? '' : t('error.imo'))
-    const next = { name: form.name, imo: fine ? imo : d.ship.imo, flag: form.flag }
-    if (['name', 'imo', 'flag'].every((k) => next[k] === d.ship[k])) return
+  async function saveShip(f = form) {
+    const imo = f.imo.replace(/^imo\s*/i, '')
+    const fine = f.imoField.wrong(/^(\d{7})?$/.test(imo) ? '' : t('error.imo'))
+    const next = { name: f.name, imo: fine ? imo : d.ship.imo, flag: f.flag }
+    const mine = SHIP.filter((k) => next[k] !== d.ship[k])
+    if (!mine.length) return
     // One after another: the second field left quickly needs the number the first one got.
-    if (form.saving) { form.again = true; return }
-    form.saving = true
+    if (f.saving) { f.again = true; return }
+    f.saving = true
+    const send = async (ship) => { const { rev } = await call('ship.save', ship); d.ship = { ...ship, rev } }
     try {
-      const { rev } = await call('ship.save', { ...next, rev: d.ship.rev })
-      d.ship = { ...next, rev }
+      try { await send({ ...next, rev: d.ship.rev }) } catch (e) {
+        if (Form.keyOf(e) !== 'error.changed') throw e
+        // Changed elsewhere since: only what was written here goes over it, and nothing without a word where both wrote.
+        const now = (await call('rules')).ship
+        if (mine.some((k) => now[k] !== d.ship[k])) throw e
+        await send({ ...now, ...Object.fromEntries(mine.map((k) => [k, next[k]])) })
+        Object.assign(f, { name: d.ship.name, imo: d.ship.imo, flag: d.ship.flag })
+      }
       await boot()
       say(t('rules.ship_saved'))
     } catch (e) {
       const key = Form.keyOf(e)
-      if (key === 'error.imo') form.imoField.wrong(t(key))
+      if (key === 'error.imo') f.imoField.wrong(t(key))
       else if (key === 'error.changed') {
-        const mine = { ...form }
-        put('ship-clash', Form.clash(() => reload(), () => Form.once('ship', async () => { d.ship = { ...(await call('rules')).ship }; put('ship-clash'); Object.assign(form, { name: mine.name, imo: mine.imo, flag: mine.flag }); await saveShip() })))
+        redraw('ship-clash', Form.clash(() => reload(), () => Form.once('ship', async () => {
+          d.ship = (await call('rules')).ship
+          for (const k of SHIP) f[k] = mine.includes(k) ? next[k] : d.ship[k]
+          redraw('ship-clash')
+          await saveShip(f)
+        })))
       } else sayError(e)
     } finally {
-      form.saving = false
-      if (form.again) { form.again = false; saveShip() }
+      f.saving = false
+      if (f.again) { f.again = false; saveShip(f) }
     }
   }
 
@@ -86,7 +101,11 @@ SCREENS.rules = (() => {
     const when = () => from = Form.field(t('rules.from'), h('input', { type: 'date', id: 'apply-from', value: a.from ?? '', min: '1990-01-01', max: Form.yearOn(BOOT.today), onchange: (e) => { a.from = e.target.value || null; look() } }))
     const title = () => remove ? t('rules.remove_title', { rank: rankName(rank) }) : rank ? t('rules.rank_title', { rank: rankName(rank) }) : t(rank === null ? 'rules.ship_rule' : 'rules.rank_add')
     let from
-    const layer = Form.returnTo(openModal({ id: 'rule-apply', title, body: () => [who(), which(), when(), what], again: () => look() }), () => byId(rank === null ? 'ship-rule' : 'rank-rule'))
+    const layer = Form.returnTo(openModal({ id: 'rule-apply', title, body: () => [who(), which(), when(), what], again: () => look(),
+      gone: async () => {
+        const now = await call('rules')
+        return ((rank && !now.ranks.some((r) => r.rank === rank)) || (a.rule_id && !now.rules.some((r) => r.id === a.rule_id))) && 'gone.rule'
+      } }), () => byId(rank === null ? 'ship-rule' : 'rank-rule'))
     const foot = (ok) => layer.foot(btn(t('common.cancel'), () => layer.close()), btn(t(remove ? 'rules.remove' : 'rules.apply_yes'), save, 'accent', { id: 'apply-save', disabled: !ok }))
     async function look() {
       const mine = ++turn
@@ -119,7 +138,7 @@ SCREENS.rules = (() => {
   // ---------- the rules ----------
   const where = (r) => r.used.map((u) => u === 'ship' ? t('rules.used_ship') : rankName(u)).join(', ')
   function card(r) {
-    const flip = (key, label, hint) => h('label', { class: 'tick', title: hint }, h('input', { type: 'checkbox', checked: r[key], onchange: (e) => Form.once('flip', () => change({ ...bare(r), [key]: e.target.checked })).then((ok) => { if (!ok) draw() }) }), h('span', {}, label))
+    const flip = (key, label, hint) => h('label', { class: 'tick', title: hint }, h('input', { type: 'checkbox', checked: r[key], onchange: (e) => Form.once('flip', () => change({ ...bare(r), [key]: e.target.checked })).then((ok) => { if (!ok) reload() }) }), h('span', {}, label))
     const name = ruleName(r)
     return h('li', { class: `panel rule-card${r.used.length ? ' on' : ''}`, 'data-rule': r.id },
       h('div', { class: 'row' }, h('h3', {}, name), h('span', { class: 'gap' }), h('span', { class: 'pill plain' }, t(r.key ? 'rules.fixed' : 'rules.own'))),
@@ -157,7 +176,7 @@ SCREENS.rules = (() => {
     const copy = (r) => from(r, { name: '', about: '' })
     let f = old ? from(old) : copy(stcw)
     let first = JSON.stringify(f), clash = null, rev = old?.rev, fields = {}
-    const layer = Form.returnTo(openModal({ id: 'rule-form', title: () => t(old ? 'rules.form_edit' : 'rules.form_new'), body: [], again: () => { paint(); buttons() }, leave: () => JSON.stringify(f) === first || Form.mayDrop() }), () => byId('rule-new'))
+    const layer = Form.returnTo(openModal({ id: 'rule-form', title: () => t(old ? 'rules.form_edit' : 'rules.form_new'), body: [], again: () => { paint(); buttons() }, leave: () => JSON.stringify(f) === first || Form.mayDrop(), gone: () => !!old && !ruleOf(old.id) && 'gone.rule' }), () => byId('rule-new'))
     /** Hours in quarters, as they are typed. */
     function hours(key, label, [a, b]) {
       const input = h('input', { class: 'num', inputmode: 'decimal', value: f[key], maxlength: 8, autocomplete: 'off', disabled: f.free[key], oninput: (e) => { f[key] = e.target.value; el.wrong('') }, onchange: () => check(key) })
@@ -244,7 +263,7 @@ SCREENS.rules = (() => {
   // ---------- the page ----------
   function draw() {
     if (!d) return
-    put('page', shipBox(), useBox(), h('div', { class: 'row rule-head' }, h('h2', {}, t('rules.list')), h('span', { class: 'gap' }), btn([svg('plus', 14), t('rules.new')], () => openForm(null), '', { id: 'rule-new' })), h('ul', { class: 'rule-cards' }, d.rules.map(card)))
+    redraw('page', shipBox(), useBox(), h('div', { class: 'row rule-head' }, h('h2', {}, t('rules.list')), h('span', { class: 'gap' }), btn([svg('plus', 14), t('rules.new')], () => openForm(null), '', { id: 'rule-new' })), h('ul', { class: 'rule-cards' }, d.rules.map(card)))
   }
   return { open, draw, refresh: open, leave: async () => true }
 })()

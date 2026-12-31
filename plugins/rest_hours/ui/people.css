@@ -3,6 +3,8 @@
 .calm td { color: var(--ink2); }
 .amount { display: grid; grid-template-columns: minmax(60px, 1fr) auto; align-items: center; gap: 8px; } .amount i { height: 8px; border-radius: 2px; background: var(--bad); } .amount .num { min-width: 82px; }
 .day-col { width: 200px; } .future td { opacity: .7; }
+/* In a narrow window the table scrolls in its own box. `relative` keeps the words for screen readers inside it. */
+#crew-list, #issues-result > .panel { position: relative; overflow-x: auto; }
 #crew-list tbody tr:not(.fold-row), #issues-result tbody tr { cursor: pointer; }
 #issues-result > * + * { margin-top: 10px; }
 .field > .bad:empty, .field > .hint:empty { display: none; }

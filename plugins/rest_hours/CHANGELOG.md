@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Hours of Work and Rest has an icon in the Dock, a window of its own and a widget for the desktop. The widget counts who is within the rules now, and who works or rests while breaking them. In its smallest size it shows the worst of the three.
+- What the app's AI changes shows on the open screen at once, also under an open window. What you are typing stays, and a window whose person, rule or running work is gone closes and says so.
+- The app's AI can now also choose who you see side by side, throw away work that was started and never ended after you agree, set the longest stretch and the OPA 90 limits of a rule, and look for hours that break nothing for one person.
+- The app's AI now has separate tools for crew, assignments, days, schedules, rules, the ship and the sample, and says so when something it sends does not fit instead of leaving it out. An assistant outside the app that used `rest_hours_edit` finds the same actions, under the same names, in the new tools.
+- A rank the AI writes in another language is taken as the rank you have here, and a rank or person that is not there is refused instead of answered with nothing.
+- When you and the AI change the cause of a violation, the ship or the people side by side at the same time, both changes stay. Where both wrote the same thing about the ship, you are asked.
+- The days of the months before and after are easier to read in the calendar, and in a narrow window the tables scroll in their own box.
+- Everything you saved stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

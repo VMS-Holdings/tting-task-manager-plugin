@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - In tting-os, House chores has an icon in the Dock, a window of its own and two widgets for the desktop. "Today's chores" shows what is left to do today and who does it. "How clean the rooms are" shows the rooms, the dirtiest first. Pressing a line opens the schedule or that room.

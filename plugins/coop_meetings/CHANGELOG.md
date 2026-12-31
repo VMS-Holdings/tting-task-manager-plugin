@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+- Opening it in the app while an assistant outside the app uses it no longer fails with "database is locked".
+
 ## 0.1.0
 
 - First release. Match your cooperative's member register, proxies and attendance list to count who was at a general or board meeting, and get a draft of the minutes.

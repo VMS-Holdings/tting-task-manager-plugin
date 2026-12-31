@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.4
 
 - In tting-os, Resume has an icon in the Dock, a window of its own and a widget for the desktop. "Left to finish" shows for each resume what is still to do before you make a file: blanks, unsaved texts, a missing name. Press one to open it there. Your contact details are not in it.

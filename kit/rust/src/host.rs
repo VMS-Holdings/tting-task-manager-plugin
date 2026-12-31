@@ -104,6 +104,10 @@ impl Host {
         self.ask("host.set_secret", json!({ "key": key, "value": value }), SECRET).map(|_| ())
     }
 
+    pub(crate) fn waiting_for_app(&self) -> usize {
+        lock(&self.pending).len()
+    }
+
     pub(crate) fn deliver(&self, reply: Value) {
         if let Some(tx) = reply["id"].as_str().and_then(|id| lock(&self.pending).remove(id)) {
             let _ = tx.send(reply);

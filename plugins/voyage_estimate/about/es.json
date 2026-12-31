@@ -1,0 +1,70 @@
+{
+  "short": {
+    "title": "Vea al momento si el flete deja margen"
+  },
+  "screens": {
+    "estimate": {
+      "title": "Estimación",
+      "body": "Anote buque, carga, ruta y costes: el beneficio y el TCE cambian al momento. Las distancias son aproximadas; revíselas."
+    },
+    "result": {
+      "title": "Previsto vs. real",
+      "body": "Anote los datos reales durante el viaje y verá cuánto se aparta de la estimación inicial y por qué."
+    },
+    "compare": {
+      "title": "Comparar",
+      "body": "Ponga varias opciones juntas y vea cuál deja más y con qué hire se igualan."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pegue el correo recibido en «Leer oferta de carga»",
+      "body": "La IA busca carga, puertos, cantidad y flete. Compare con el original y cree la opción. También puede anotarlo a mano, sin IA."
+    },
+    "speed": {
+      "title": "En «Análisis», abra «Velocidad» y compare ir rápido o despacio",
+      "body": "Para cada velocidad aparecen juntos los días, el bunker y el beneficio."
+    },
+    "voyage": {
+      "title": "En «Viajes», mire «Previsto vs. real»",
+      "body": "Pase la estimación a viaje y anote llegadas, salidas y ROB: las diferencias se acumulan por concepto."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Textos y documentos recibidos",
+        "body": "Ofertas de carga, fichas de buque, documentos de gastos, avisos de llegada y salida. Fotos y PDF los lee Claude, instalado y con sesión iniciada en este equipo."
+      },
+      "typed": {
+        "title": "Valores anotados a mano",
+        "body": "Las distancias vacías se rellenan con una aproximación. No aptas para navegar."
+      },
+      "rate": {
+        "title": "Cambio de hoy",
+        "body": "Solo usa internet al pulsar «Cambio de hoy»."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Extraer datos del texto"
+      },
+      "sum": {
+        "title": "Calcular distancias, días, costes y resultado"
+      },
+      "why": {
+        "title": "Explicar las diferencias"
+      }
+    },
+    "to": {
+      "profit": {
+        "title": "Resultado de estimaciones y viajes",
+        "body": "Todos los cálculos funcionan sin IA. Los datos se guardan en este equipo."
+      },
+      "paper": {
+        "title": "Documento de estimación",
+        "body": "PDF y Excel"
+      }
+    }
+  }
+}

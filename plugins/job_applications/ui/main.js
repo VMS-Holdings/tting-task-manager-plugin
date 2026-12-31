@@ -80,19 +80,21 @@ async function show(view) {
   return true
 }
 
-/** Reads everything on the screen again. An answer to an older question never replaces a newer one. */
-async function load() {
+/** Reads everything on the screen again and gives what shows it. An answer to an older question never replaces a newer one. */
+async function read() {
   const mine = ++turn, writing = W?.id
   let s, bin, card
   try {
     [s, bin, card] = await Promise.all([call('state', { ...(U.season && { season: U.season }), ...(U.q && { q: U.q }) }), U.view === 'trash' ? call('trash.list') : null, writing && call('card.get', { id: writing })])
-  } catch (e) { return S ? mine === turn && sayError(e) : failed(e) }
-  if (mine !== turn) return
+  } catch (e) { return () => S ? mine === turn && sayError(e) : failed(e) }
+  if (mine === turn && U.season && !s.seasons.some((x) => x.key === U.season)) { U.season = null; return read() }
+  return () => mine === turn && take(s, bin, W?.id === writing && card)
+}
+async function take(s, bin, card) {
   const begin = !S, before = S
   S = s
-  if (U.season && !s.seasons.some((x) => x.key === U.season)) { U.season = null; return load() }
   if (bin) U.trash = bin.cards
-  if (card && W?.id === writing) syncWrite(card)
+  if (card) syncWrite(card)
   takePaste(begin)
   const { to } = U
   U.to = null
@@ -102,6 +104,13 @@ async function load() {
   if (begin) readCareers()
   if (P?.sync) P.sync().catch(sayError)
   if (W?.at && (before?.rev !== s.rev || stable(before?.drafting) !== stable(s.drafting))) await readDraft()
+}
+const load = async () => (await read())()
+/** What the person typed and is saved is no longer theirs alone: what an assistant changed since then may take its place. */
+function letGo() {
+  const field = TYPED.field, w = [...writers.values()].find((x) => x.box === field)
+  const f = [W?.keep, K?.keep].flatMap((k) => k?.fields ?? []).find((x) => x.box.el === field)
+  if (w ? !unsaved(w) : f && !f.dirty()) TYPED.field = null
 }
 function failed(e) {
   byId('app').hidden = false
@@ -127,12 +136,12 @@ async function peek() {
   try {
     for (const w of writers.values()) if (w.state === 'failed') saveAnswer(w, 'auto')
     const now = await call('rev')
-    if (now.rev !== S.rev || now.today !== S.today || stable(now.drafting) !== stable(S.drafting) || (U.reading === 'away' && !now.reading)) await load()
+    if (now.rev !== S.rev || now.today !== S.today || stable(now.drafting) !== stable(S.drafting) || (U.reading === 'away' && !now.reading)) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 // The time that is left is counted by the server.
-setInterval(() => { if (S && U.active && !document.hidden && !U.drag) load() }, 60000)
+setInterval(() => { if (S && U.active && !document.hidden && !U.drag) refresh() }, 60000)
 /** Nothing that was typed waits for a timer when the screen goes out of sight. */
 function rest() {
   flushAnswers()
@@ -148,36 +157,20 @@ document.addEventListener('visibilitychange', seen)
 addEventListener('pagehide', rest)
 narrow.addEventListener('change', draw)
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    if (S && U.preview) drawPreview()
-    placeFrom(m)
-    load()
-  }
-  if (m.kind === 'route') placeFrom(m)
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; seen() }
-})
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing) return
   if (M) shutMenu()
   else if (P) closeSheet()
 })
-post({ kind: 'ready' })
+
+start({
+  init(m) {
+    U.active = m.active !== false
+    if (S && U.preview) drawPreview()
+    placeFrom(m)
+    load()
+  },
+  route: placeFrom,
+  active(m) { U.active = m.active !== false; seen() },
+  async reload() { const shown = await read(); letGo(); return shown },
+})

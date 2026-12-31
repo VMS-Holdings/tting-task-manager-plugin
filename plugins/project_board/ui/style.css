@@ -188,9 +188,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .card:hover { border-color: var(--input); }
 .card.done .cardtitle { color: var(--ink2); }
 .card.lifted, .tl-loose.lifted { opacity: .35; }
-.cardtop { display: flex; align-items: center; gap: 4px; min-height: 24px; } .cardtop .icon { width: 24px; height: 24px; }
+.cardtop { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 24px; } .cardtop .icon { width: 24px; height: 24px; }
 .cardtop:has(.cardtitle) { align-items: flex-start; }
-.cardtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; width: 100%; padding: 0; border: 0; background: none; font-weight: 500; line-height: 1.4; text-align: left; overflow: hidden; overflow-wrap: anywhere; }
+.cardtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; width: 100%; margin: -3px 0 -2px; padding: 3px 0 2px; border: 0; background: none; font-weight: 500; line-height: 1.4; text-align: left; overflow: hidden; overflow-wrap: anywhere; }
 .facts { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; margin-top: 5px; } .facts:empty { display: none; }
 .fact { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); font-size: 12px; }
 .card.ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; box-shadow: 0 10px 26px var(--shadow-color); border-color: var(--ring); }
@@ -236,12 +236,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tl-name:hover { background: var(--hover); }
 .state { display: inline-flex; flex: none; width: 13px; color: var(--ink2); } .state.bad { color: var(--danger); }
 .done > .tl-side .one { color: var(--ink2); }
-.tl-bar { position: absolute; top: 4px; height: 18px; padding: 0 5px; border: 0; border-radius: 5px; background: color-mix(in oklab, var(--c) 30%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 62%, var(--panel)); font-size: 11.5px; line-height: 18px; text-align: left; cursor: grab; overflow: hidden; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+/* The clear rims above and below are pressed too: the bar alone is too thin beside its name. */
+.tl-bar { position: absolute; top: 1px; height: 24px; padding: 0 5px; border: solid transparent; border-width: 3px 0; border-radius: 5px / 8px; background: color-mix(in oklab, var(--c) 30%, var(--panel)); background-clip: padding-box; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 62%, var(--panel)); font-size: 11.5px; line-height: 18px; text-align: left; cursor: grab; overflow: hidden; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
 .tl-bar .one { position: relative; pointer-events: none; }
 .tl-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in oklab, var(--c) 36%, transparent); pointer-events: none; }
 .tl-bar .edge { position: absolute; top: 0; bottom: 0; z-index: 1; width: 7px; cursor: ew-resize; } .edge.start { left: 0; } .edge.due { right: 0; }
 .tl-bar:hover .edge { background: color-mix(in oklab, var(--c) 60%, transparent); }
 .tl-bar.late { box-shadow: inset 0 0 0 1.5px var(--danger); }
+.tl-bar:is(.moving, :focus-visible) { top: 4px; height: 18px; border-width: 0; border-radius: 5px; }
 .tl-bar.moving { z-index: 2; box-shadow: 0 0 0 2px var(--ink), 0 4px 12px var(--shadow-color); }
 .done > .tl-bar { opacity: .5; }
 .tl-over { position: absolute; top: 4px; height: 18px; border: 1px solid var(--rim); border-left: 0; border-radius: 0 5px 5px 0; background: repeating-linear-gradient(-45deg, color-mix(in oklab, var(--danger) 52%, transparent) 0 2px, transparent 2px 6px), var(--soft); }
@@ -250,7 +252,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tl-loose:hover { border-color: var(--ink); color: var(--ink); }
 #tl-tip { position: fixed; z-index: 25; display: flex; flex-wrap: wrap; gap: 0 8px; max-width: 320px; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 12.5px; pointer-events: none; }
 .small .tl-row { flex-direction: column; align-items: flex-start; border-top: 1px solid var(--line); } .small .tl-side { width: max-content; max-width: calc(100vw - 40px); height: 22px; border: 0; background: none; }
-.small .tl-group .tl-side { height: 100%; } .small .tl-bar, .small .tl-over { top: 22px; height: 22px; line-height: 22px; } .small .tl-bar { cursor: pointer; }
+.small .tl-group .tl-side { height: 100%; } .small .tl-name { flex: none; width: auto; max-width: 100%; height: 24px; margin-bottom: -2px; padding-bottom: 2px; } .small .tl-bar, .small .tl-over { top: 22px; height: 22px; line-height: 22px; } .small .tl-bar { cursor: pointer; }
+.small .tl-bar:not(.moving, :focus-visible) { top: 21px; height: 24px; border-width: 1px 0; border-radius: 5px / 6px; }
 .small .tl-loose { left: 8px; }
 
 /* How it is going */

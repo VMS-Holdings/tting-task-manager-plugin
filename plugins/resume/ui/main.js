@@ -148,7 +148,7 @@ const isGone = (e) => /error\.resume_gone/.test(String(e?.message ?? e))
 async function run(work) {
   try { return await work() } catch (e) {
     sayError(e)
-    if (isGone(e) && O) { closeEditor(); await refresh() }
+    if (isGone(e) && O) { closeEditor(); await load() }
   }
 }
 
@@ -170,13 +170,13 @@ async function apply(result, ctx = {}) {
   if (p.kind === 'conflict') {
     const choice = await askConflict(p, ctx.mine)
     if (choice === 'mine' && ctx.again) return apply(await ctx.again({ force: true, rev: p.rev }), ctx)
-    if (choice === 'theirs') { ctx.theirs?.(p.now); await refresh() }
+    if (choice === 'theirs') { ctx.theirs?.(p.now); await load() }
     return false
   }
   if (p.kind === 'gone') {
     const choice = await askGone(!!ctx.again)
     if (choice === 'new') return apply(await ctx.again({ asNew: true }), ctx)
-    if (choice === 'drop') { ctx.drop?.(); await refresh() }
+    if (choice === 'drop') { ctx.drop?.(); await load() }
     return false
   }
   say(problemText(p), { error: true, ms: 6000 })
@@ -268,7 +268,7 @@ async function goList() {
   if (!(await leave())) return
   closeEditor()
   draw()
-  await refresh()
+  await load()
 }
 /** `list`, `list/3/finish`, `list/3/experience/7`: the resume that is open, its tab, and the entry in it. */
 const placeOf = () => (O ? ['list', O.id, V.tab, FORM[V.tab] && (F?.id ?? 'new')].filter(Boolean).join('/') : 'list')
@@ -276,7 +276,13 @@ const placeOf = () => (O ? ['list', O.id, V.tab, FORM[V.tab] && (F?.id ?? 'new')
 const entryAt = (kind, name) => (name === 'new' ? null : section(kind)?.entries?.find((e) => e.id === Number(name))?.id)
 async function openPlace(at) {
   const [, id, tab, entry] = at.split('/')
-  const there = S.list.find((r) => r.id === Number(id))
+  const find = () => S.list.find((r) => r.id === Number(id))
+  // The app may lead to what has just been made, before this screen has heard of it.
+  await run(async () => {
+    if (id && !find()) S = await call('state')
+    if (find() && O?.id === Number(id) && Number(entry) && entryAt(tab, entry) === undefined) { O = await call('open', { id: O.id }); drawBar() }
+  })
+  const there = find()
   if (!there) return O && goList()
   if (O?.id === there.id) return go(shownTab(tab), { entry: entryAt(tab, entry) })
   if (await leave()) await openResume(there.id, tab, entry)
@@ -364,7 +370,7 @@ async function duplicate(id) {
     const r = await call('duplicate', { id })
     if (O) closeEditor()
     draw()
-    await refresh()
+    await load()
     say(t('ui.duplicated', { name: nameOf(r.id) }))
   })
 }
@@ -374,7 +380,7 @@ async function remove(id) {
     await call('delete', { id })
     if (O) closeEditor()
     draw()
-    await refresh()
+    await load()
   })
 }
 
@@ -485,7 +491,7 @@ const loadSample = () => run(async () => {
 })
 async function clearSample() {
   if (!(await confirmAsk(t('ui.clear_ask'), t('ui.clear_body'), t('ui.clear_sample'), true))) return
-  await run(async () => { await call('sample.clear'); await refresh() })
+  await run(async () => { await call('sample.clear'); await load() })
 }
 
 // ---------- the state ----------
@@ -495,30 +501,41 @@ function draw() {
   byId('app').hidden = false
   markPlace(placeOf())
 }
-/** Reads everything again and shows it. The form keeps what is being written. */
-async function refresh() {
+/** Reads everything again and returns the function that shows it. The form keeps what is being written. */
+async function read() {
   const mine = ++turn
-  try {
-    const s = await call('state')
+  while (V.drag) await pause(50)
+  const s = await call('state')
+  const { id } = O ?? {}
+  const there = s.list.some((r) => r.id === id)
+  const open = there ? await call('open', { id }) : null
+  // The common code puts back what stands in the field. What is saved already gives way to what is read now.
+  if (F && !F.dirty) TYPED.field = null
+  return () => {
     if (mine !== turn) return
     S = s
-    if (O && !S.list.some((r) => r.id === O.id)) { closeEditor(); say(t('error.resume_gone'), { error: true }) }
-    if (V.at) { const { at } = V; V.at = null; await openPlace(at); return draw() }
-    if (!O) return draw()
-    const open = await call('open', { id: O.id })
-    if (mine === turn && O) takeOpen(open)
+    if (O?.id !== id || V.at) return
+    if (O && !there) { closeEditor(); say(t('error.resume_gone'), { error: true }) }
+    O ? takeOpen(open) : draw()
+  }
+}
+/** After something the person did. What happens by itself goes through `refresh`, which leaves them where they are. */
+async function load() {
+  try {
+    (await read())()
+    if (S && V.at != null) { const { at } = V; V.at = null; await openPlace(at); draw() }
   } catch (e) {
     if (S) return sayError(e)
     byId('app').hidden = false
     byId('view').className = 'list'
-    byId('view').replaceChildren(h('div', { class: 'hollow' }, h('p', {}, errorText(e)), btn(t('error.retry'), refresh)))
+    byId('view').replaceChildren(h('div', { class: 'hollow' }, h('p', {}, errorText(e)), btn(t('error.retry'), load, '', { id: 'retry' })))
   }
 }
 let peeking = false
 async function peek() {
-  if (!S || !V.active || document.hidden || peeking || V.drag) return
+  if (!V.active || document.hidden || peeking || V.drag) return
   peeking = true
-  try { if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
+  try { if (!S) await load(); else if ((await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 async function readExperiences() {
@@ -551,31 +568,15 @@ addEventListener('drop', (e) => {
 })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     V.active = m.active !== false
-    if (O) { away(); drawBar(); drawTab(F?.id) } else refresh()
+    placeFrom(m)
+    if (O) { away(); drawBar(); drawTab(F?.id) } else { if (S && V.at == null) draw(); load() }
     readExperiences()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files') takeFiles(m.items ?? [])
-  if (m.kind === 'active') { V.active = m.active !== false; V.active ? back() : away() }
-  placeFrom(m)
+  },
+  reload: read,
+  route: placeFrom,
+  files: (m) => takeFiles(m.items ?? []),
+  active(m) { V.active = m.active !== false; V.active ? back() : away() },
 })
-post({ kind: 'ready' })

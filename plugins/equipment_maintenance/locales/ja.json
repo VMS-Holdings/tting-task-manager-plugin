@@ -1772,5 +1772,11 @@
     "col_parent": "上位設備",
     "col_at": "日付と時刻",
     "col_value": "値"
+  },
+  "widget": {
+    "work": "今やる作業",
+    "stopped": "停止中の設備",
+    "order": "注文する部品",
+    "stopped_none": "停止中の設備はありません"
   }
 }

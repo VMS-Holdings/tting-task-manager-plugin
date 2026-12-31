@@ -341,7 +341,7 @@ async function editReport(id, { ship = null, field: goTo = null, kind = null, at
     const done = await trySave({ box, method: 'report.save', args: { report: out, force }, said: t('common.saved'), back, other })
     if (done) pane.close()
   }
-  function other(answer) {
+  function other(answer, focus = true) {
     const now = answer.conflict
     if (answer.clash) bar.replaceChildren(h('div', { class: 'err', role: 'alert' }, h('span', {}, t('report.clash', { time: dayTime(answer.clash.at), event: t('event.' + answer.clash.kind) })), btn(t('report.clash_open'), () => leaveFor(() => editReport(answer.clash.id)), 'small')))
     else bar.replaceChildren(conflictBar(answer, {
@@ -350,12 +350,14 @@ async function editReport(id, { ship = null, field: goTo = null, kind = null, at
       mine: () => save(true),
       add: () => { asNew = true; save() },
     }))
+    if (!focus) return
     bar.scrollIntoView({ block: 'nearest' })
     bar.querySelector('button')?.focus()
   }
-  const remove = async () => { if ((await mutate('report.delete', { id }, { said: t('common.deleted') }))?.ok) pane.close() }
+  const remove = async () => { const r = await mutate('report.delete', { id }, { said: t('common.deleted') }); if (r?.ok || r?.gone) pane.close(); tellGone(r) }
   fill()
-  pane = openSide({ id: 'report', title: t(id ? 'report.edit' : 'report.new'), body: () => box, foot: () => saveFoot(() => save(), id && remove), dirty: () => snapshot(read()) !== first, onclose: () => clearTimeout(timer) })
+  pane = openSide({ id: 'report', title: t(id ? 'report.edit' : 'report.new'), body: () => box, foot: () => saveFoot(() => save(), id && remove), dirty: () => snapshot(read()) !== first, onclose: () => clearTimeout(timer),
+    gone: id && (() => notThere('report', { id }, /no_report/)), stay: () => other({ gone: true }, false) })
   look()
   const target = goTo && box.querySelector(`[name="${CSS.escape(goTo)}"]`)
   if (target) {
@@ -363,6 +365,10 @@ async function editReport(id, { ship = null, field: goTo = null, kind = null, at
     target.focus()
     target.select?.()
   }
+}
+/** Whether a record is gone. A reading that failed for another reason says nothing about it. */
+async function notThere(method, args, says) {
+  try { await call(method, args); return false } catch (e) { return says.test(e.message) }
 }
 /** Leaves the pane for another one, asking first when something typed would be lost. */
 async function leaveFor(next) {
@@ -553,7 +559,7 @@ function openCsv(file = null) {
     select(s.ship ?? '', [['', t('csv.skip_ship')], ...S.ships.map((x) => [x.id, x.name]), ['new', t('csv.new_ship')]], (v) => again({ ships: Object.fromEntries(p.ships.map((x) => [x.name, x === s ? v === 'new' ? v : Number(v) || null : x.ship])) }), { disabled: busy }), { name: `ships.${i}`, hint: `${t('csv.read')} ${comma(s.n)}` }))
   function line(row) {
     const r = row.report
-    return h('li', { 'data-state': row.state }, h('span', { class: 'ck-tag ' + { bad: 'b', over: 'c', new: 'n', same: '' }[row.state] }, t('csv.' + row.state)), h('div', { class: 'num' },
+    return h('li', { 'data-id': row.line, 'data-state': row.state }, h('span', { class: 'ck-tag ' + { bad: 'b', over: 'c', new: 'n', same: '' }[row.state] }, t('csv.' + row.state)), h('div', { class: 'num' },
       h('span', { class: 'dim' }, t('csv.line', { n: row.line })), ' ', r && [h('b', {}, `${dayTime(r.at)} ${t('event.' + r.kind)}`), h('span', { class: 'dim' }, ' ', [shipName(r.ship), portName(r.port), r.dist != null && `${amount(r.dist, 1)} ${t('common.unit_nm')}`, fuelText(r.used)].filter(Boolean).join(' · '))],
       row.why && h('b', {}, t('badrow.' + row.why.key, { ...row.why.vars, column: columnName(row.why.vars?.column ?? '') })), row.state === 'over' && row.was && changeLines(changesOf(row.was, r))))
   }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.7
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
+## 0.1.6
+
+- In tting-os, Work notes has an icon in the Dock, a window of its own and a widget for the desktop. "Tasks" shows what is still to do with its due date, what is overdue first, and how many are due today. Press a task to open it in the list. What your notes say never shows on the desktop.
+- What the app's AI changes shows on the open screen at once, and what you are typing stays. When you both changed the same thing, you are told what the other value was and can take it instead. While you write in a note, you are told as soon as its body changes elsewhere.
+- Names and tags you and the app's AI add to a note at the same time are all kept.
+- When something could not be saved, what you typed is still there or can be saved once more. Canceling a changed body and going back to the text from changed notes now ask first.
+- Undoing a save no longer removes a note that was changed since. It goes to the trash.
+- The app's AI now finds notes in the trash. It has separate tools for notes, tasks and the sample: if an assistant outside the app adds or changes tasks or loads the sample here, it finds that in the new tools.
+- To show these tasks in Calendar you need Calendar 0.2.0 or later.
+
 ## 0.1.5
 
 - The assistant can list every task in your notes that has a due date and is not done, whoever is to do it, without the sample.

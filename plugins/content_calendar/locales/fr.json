@@ -173,7 +173,8 @@
     "delete_body": "Cette action est définitive. Les posts qui en sont issus restent.",
     "moved": "Déplacé vers « {stage} »",
     "untitled": "Sans titre",
-    "tag_all": "Taguer avec l’IA"
+    "tag_all": "Taguer avec l’IA",
+    "stage_changed": "Entre-temps, cette étape a été renommée « {name} ». En enregistrant, elle prendra le nom que vous tapez."
   },
   "idea": {
     "new": "Nouvelle idée",
@@ -678,7 +679,8 @@
     "emptied": "{n, plural, one {# post supprimé} many {# posts supprimés} other {# posts supprimés}}",
     "delete_title": "Supprimer le canal « {name} » ?",
     "delete_body": "{n, plural, =0 {Aucun post n’est propre à ce canal.} one {# post propre à ce canal sera aussi supprimé. Cette action est définitive.} many {# posts propres à ce canal seront aussi supprimés. Cette action est définitive.} other {# posts propres à ce canal seront aussi supprimés. Cette action est définitive.}}",
-    "none": "Aucune heure"
+    "none": "Aucune heure",
+    "changed": "Le même élément a aussi été modifié ailleurs. En enregistrant, vous gardez ce que vous avez saisi ici."
   },
   "filter": {
     "channels": "Canaux",
@@ -1210,5 +1212,13 @@
     "video": "vidéo",
     "url": "lien",
     "parts": "25 parties max"
+  },
+  "widget": {
+    "next": "À publier ensuite",
+    "week": "Cette semaine",
+    "start": "Choisissez vos canaux de publication pour commencer",
+    "drafts": "{n, plural, one {# brouillon en attente} many {# brouillons en attente} other {# brouillons en attente}}",
+    "goal": "de l’objectif de la semaine",
+    "posted": "publiés cette semaine"
   }
 }

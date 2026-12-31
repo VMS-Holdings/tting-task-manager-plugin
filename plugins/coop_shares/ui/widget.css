@@ -1,0 +1,17 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root, [data-theme="light"] { --due: #94590A; }
+[data-theme="dark"] { --due: #F0BC6A; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 28px; padding: 0 10px; border-radius: 6px; white-space: nowrap; }
+.row span { min-width: 0; overflow: hidden; color: var(--ink2); font-size: 13px; text-overflow: ellipsis; }
+b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.due { color: var(--due); }
+.one { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 4px; border-radius: 6px; }
+.one b { font-size: 30px; line-height: 1.1; }
+.one span { color: var(--ink2); font-size: 12px; line-height: 1.25; text-align: center; }
+.empty { width: 100%; margin: 0; padding: 6px 10px; border-radius: 6px; color: var(--ink2); font-size: 13px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }

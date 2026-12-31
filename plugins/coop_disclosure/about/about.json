@@ -1,0 +1,79 @@
+{
+  "short": {
+    "title": "$t:short.title"
+  },
+  "icon": "scale",
+  "screens": [
+    {
+      "image": "due",
+      "title": "$t:screens.due.title",
+      "body": "$t:screens.due.body"
+    },
+    {
+      "image": "compare",
+      "title": "$t:screens.compare.title",
+      "body": "$t:screens.compare.body"
+    },
+    {
+      "image": "sheet",
+      "title": "$t:screens.sheet.title",
+      "body": "$t:screens.sheet.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-reserve",
+      "title": "$t:good.reserve.title",
+      "body": "$t:good.reserve.body"
+    },
+    {
+      "image": "good-ratio",
+      "title": "$t:good.ratio.title",
+      "body": "$t:good.ratio.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-bring",
+      "title": "$t:steps.bring.title",
+      "body": "$t:steps.bring.body"
+    },
+    {
+      "image": "step-decide",
+      "title": "$t:steps.decide.title",
+      "body": "$t:steps.decide.body"
+    },
+    {
+      "image": "step-copy",
+      "title": "$t:steps.copy.title",
+      "body": "$t:steps.copy.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.papers.title",
+        "body": "$t:flow.from.papers.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.compare.title"
+      },
+      {
+        "title": "$t:flow.work.reason.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.sheet.title",
+        "body": "$t:flow.to.sheet.body"
+      }
+    ]
+  }
+}

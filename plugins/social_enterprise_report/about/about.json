@@ -1,0 +1,76 @@
+{
+  "icon": "sprout",
+  "short": {
+    "title": "$t:short.title"
+  },
+  "screens": [
+    {
+      "image": "report",
+      "title": "$t:screens.report.title",
+      "body": "$t:screens.report.body"
+    },
+    {
+      "image": "materials",
+      "title": "$t:screens.materials.title",
+      "body": "$t:screens.materials.body"
+    },
+    {
+      "image": "check",
+      "title": "$t:screens.check.title",
+      "body": "$t:screens.check.body"
+    }
+  ],
+  "good": [],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    },
+    {
+      "image": "step-check",
+      "title": "$t:steps.check.title",
+      "body": "$t:steps.check.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.material.title",
+        "body": "$t:flow.from.material.body"
+      },
+      {
+        "title": "$t:flow.from.roster.title",
+        "body": "$t:flow.from.roster.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.write.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.files.title",
+        "body": "$t:flow.to.files.body"
+      },
+      {
+        "title": "$t:flow.to.widgets.title",
+        "body": "$t:flow.to.widgets.body"
+      }
+    ]
+  }
+}

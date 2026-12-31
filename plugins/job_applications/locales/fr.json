@@ -4,7 +4,16 @@
   "menu": "Candidatures",
   "settings": {
     "model": "Modèle d’IA",
-    "model_desc": "Sert à lire les offres et à rédiger les brouillons. En automatique, l’application choisit le modèle."
+    "model_desc": "Sert à lire les offres et à rédiger les brouillons. En automatique, l’application choisit le modèle.",
+    "widget_company": "Noms des entreprises dans les widgets",
+    "widget_company_desc": "Désactivé, le widget montre seulement quoi et quand, car d’autres peuvent voir votre bureau."
+  },
+  "widget": {
+    "todo": "Candidatures : à faire",
+    "stages": "Candidatures par étape",
+    "going": "En cours",
+    "date": "Date",
+    "empty": "Vos candidatures s’afficheront ici dès que vous en ajouterez une"
   },
   "stage": {
     "writing": "En préparation",
@@ -484,6 +493,7 @@
     "delete_events": "Supprimer des événements",
     "delete_experiences": "Supprimer des expériences",
     "purge_cards": "Supprimer définitivement des candidatures",
+    "drop_draft": "Jeter le brouillon",
     "clear_sample": "Supprimer l’exemple",
     "count": "Nombre",
     "company": "Entreprise",

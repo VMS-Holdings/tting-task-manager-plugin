@@ -1,0 +1,44 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --blue: #1767c8; --blue-bar: #1a6fd4; --back: #e2e4e8; --bad: #c4242a; }
+[data-theme="dark"] { --blue: #86b7f7; --blue-bar: #4d94f5; --back: #3b3e43; --bad: #ff928d; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+button { display: block; width: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.sub { color: var(--ink2); font-size: 13px; }
+.bad { color: var(--bad); }
+.cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* How many there are goes to a second line, out of sight, when the sum needs all the width. */
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; height: 40px; overflow: hidden; }
+.head .cut { flex: none; }
+.head strong { flex: none; font-size: 22px; line-height: 38px; }
+.row { display: flex; align-items: center; gap: 10px; height: 28px; }
+.row .cut { flex: 1; }
+.row > :last-child { flex: none; }
+.more { height: 24px; line-height: 24px; }
+.bar { display: block; flex: none; width: 72px; height: 6px; border-radius: 3px; background: var(--back); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--blue-bar); }
+.bar.full i { background: var(--bad); }
+
+.all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; padding: 0 4px; text-align: center; }
+.all > * { flex: none; max-width: 100%; }
+.all strong { font-size: 22px; line-height: 30px; white-space: nowrap; }
+.all span:not(.bar) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 16px; }
+.all .bar { width: 80px; margin-top: 4px; }
+.all.note { align-items: stretch; padding: 0 12px; text-align: left; }
+.all.note span { -webkit-line-clamp: 4; color: var(--ink2); line-height: 18px; }
+
+/* One cell wide: a line is two, the name over the number. */
+@media (max-width: 200px) {
+  .head { flex-flow: column nowrap; align-items: stretch; gap: 0; height: 52px; }
+  .head strong { font-size: 20px; line-height: 28px; }
+  .row { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; height: 40px; }
+  .row .cut { flex: none; font-size: 13px; }
+  .row > :last-child { font-size: 13px; }
+  .row .bar { display: none; }
+  .all.note span { -webkit-line-clamp: 11; }
+  .all.note.short span { -webkit-line-clamp: 4; }
+}

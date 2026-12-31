@@ -367,10 +367,10 @@ fn check(v: &View, cards: &mut [Card], totals: &Value) -> Vec<Value> {
                 }
             },
         };
-        if let Some((i, sum)) = found {
-            if let Some(list) = cards[i].json["checks"].as_array_mut() {
-                list.push(line(sum));
-            }
+        if let Some((i, sum)) = found
+            && let Some(list) = cards[i].json["checks"].as_array_mut()
+        {
+            list.push(line(sum));
         }
     }
     apart
@@ -414,6 +414,11 @@ pub fn apply(v: &View, c: &Connection, cards: &Value) -> Rpc {
     }
     if going.iter().any(|x| !x.json["bad"].is_null() || x.json["rows"].as_array().into_iter().flatten().any(|r| !r["bad"].is_null())) {
         return Ok(json!({ "wrong": true, "draft": now }));
+    }
+    // What the month has was shown with the choice. When that changed since, nobody chose to replace it.
+    let shown = |x: &Card| cards.as_array().into_iter().flatten().find(|y| y["id"] == x.json["id"]).and_then(|y| y.get("now"));
+    if going.iter().any(|x| !x.json["now"].is_null() && shown(x).is_some_and(|n| *n != x.json["now"])) {
+        return Ok(json!({ "wrong": true, "changed": true, "draft": now }));
     }
     let months: Vec<String> = going.iter().map(|x| x.month.clone()).collect::<BTreeSet<_>>().into_iter().collect();
     let last = months.last().cloned().unwrap_or_default();

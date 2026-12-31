@@ -839,7 +839,9 @@
     "clear_sample": "Borrar el ejemplo",
     "on": "Sí",
     "off": "No",
-    "no_limit": "Sin límite"
+    "no_limit": "Sin límite",
+    "delete_rank": "Eliminar cargo",
+    "delete_dept": "Eliminar departamento"
   },
   "print": {
     "title": "Orden de trabajo",
@@ -922,5 +924,13 @@
     "not_latest": "Solo se puede anular el registro más reciente.",
     "duplicate": "El mismo trabajo aparece dos veces.",
     "job": "Elige un trabajo."
+  },
+  "widget": {
+    "title": "Mantenimiento vencido",
+    "overdue": "Vencidos",
+    "critical": "Críticos vencidos",
+    "waiting": "Por aprobar",
+    "first": "Añade un buque para ver aquí lo que está vencido",
+    "first_short": "Añadir buque"
   }
 }

@@ -1,0 +1,19 @@
+[package]
+name = "voyage_estimate"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
+plugin_kit = { path = "../../kit/rust" }
+png = "0.18"
+rust_xlsxwriter = "0.107.0"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -298,6 +298,7 @@
     "edit_sent": "送付済みの書類を編集します",
     "save_settings": "設定を変更します",
     "record_payments": "入金を記録します",
+    "edit_payment": "入金の記録を直します",
     "remove": "削除すると元に戻せません",
     "void": "請求書を無効にします",
     "write_off": "貸倒処理します",
@@ -330,6 +331,10 @@
     "set_numbers": "番号",
     "set_defaults": "新しい書類の初期値",
     "set_notify": "通知",
+    "set_methods": "入金方法",
+    "set_mail": "メールの作成画面",
+    "set_ask_draft_payment": "下書きに入金を記録するとき、送付済みにするか確認する",
+    "set_simple": "シンプル表示",
     "kind_document": "見積と請求",
     "kind_payment": "入金",
     "kind_contact": "取引先",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, other {#日}}",
     "unfold": "{name} の内訳を見る",
     "unpick": "{name} を外す"
+  },
+  "widget": {
+    "empty": "見積書か請求書を書くと、未入金の金額がここに出ます。",
+    "calm": "今日、対応することはありません。"
   }
 }

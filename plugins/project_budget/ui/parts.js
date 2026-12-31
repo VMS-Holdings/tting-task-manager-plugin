@@ -128,23 +128,33 @@ let sideNow = null
 /** `load` gives the data, `draw(data)` the parts: { path, title, body, foot }. It is read again after every change. */
 async function openSide(side) {
   sideNow = side
-  await drawSide(true)
+  await drawSide()
 }
-async function drawSide(first = false) {
+async function drawSide() { (await readSide())?.() }
+const isGone = (e) => String(e?.message ?? e).includes('error.gone')
+/** Reads the side and gives what draws it. What is not there any more closes; when the reading fails, what was seen stays. */
+async function readSide(outside = false) {
   const mine = sideNow
-  if (!mine) return
-  let data
-  try { data = await mine.load?.() } catch (e) { if (sideNow === mine) closeSide(); if (first) sayError(e); return }
-  if (sideNow !== mine) return
-  const p = mine.draw(data)
-  const top = byId('side')?.querySelector('.body')?.scrollTop ?? 0
+  if (!mine) return null
+  try { mine.data = await mine.load?.() } catch (e) {
+    return () => {
+      if (sideNow !== mine) return
+      if (!mine.drawn || isGone(e)) closeSide()
+      else { owed = true; paintSide(mine) }
+      if (!mine.drawn || !isGone(e)) sayError(e)
+      else if (outside) say(t('error.gone'), { error: true })
+    }
+  }
+  return () => { if (sideNow === mine) paintSide(mine) }
+}
+function paintSide(mine) {
+  const p = mine.draw(mine.data), first = !mine.drawn
+  mine.drawn = true
   const el = h('aside', { class: 'side', id: 'side', 'aria-label': p.title, style: [mine.width && `width:min(100%, ${mine.width}px)`, !first && 'animation:none'].filter(Boolean).join(';') || null },
     h('header', {}, h('div', { style: 'min-width:0' }, p.path && h('div', { class: 'path' }, p.path), h('h2', {}, p.title)), h('span', { class: 'gap' }), icoBtn('x', t('do.close'), closeSide, { id: 'side-close' })),
     h('div', { class: 'body' }, p.body), p.foot && h('footer', {}, p.foot))
-  put('side-root', el)
-  el.querySelector('.body').scrollTop = top
+  drawn(() => put('side-root', el))
   byId('app').classList.toggle('sided', !mine.over)
-  mine.after?.(data)
   tellPlace()
 }
 function closeSide() {
@@ -161,14 +171,15 @@ function closeSide() {
 const windows = []
 /**
  * `title()` gives its name and `draw(redraw, close)` { head, body, foot }. `dirty()` true asks before it closes. `enter()` runs on Enter.
- * `again()` says in the new language what was made once and is not drawn by `draw`.
+ * `retell()` says in the new language what was made once and is not drawn by `draw`. `still()` tells whether what the window is
+ * about is still there: when it is not, the window closes, unless the person has written in it. Saving then asks what to do.
  */
-function openDialog({ title, draw, dirty = () => false, enter = null, width = 720, closed = null, again = null }) {
+function openDialog({ title, draw, dirty = () => false, enter = null, width = 720, closed = null, retell = null, still = null }) {
   const back = document.activeElement
   const veil = h('div', { class: 'veil', onpointerdown: (e) => { if (e.target === veil) close() } })
   const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', style: `width:${width}px` })
   if (!windows.length) box.id = 'dialog'
-  const me = { box, close, enter: () => enter?.(), again: () => { again?.(); redraw() } }
+  const me = { box, close, dirty, still, enter: () => enter?.(), retell: () => { retell?.(); redraw() } }
   function redraw() {
     const focus = document.activeElement?.id, top = box.querySelector('.body')?.scrollTop ?? 0
     const p = draw(redraw, () => close(true)), name = title()
@@ -178,7 +189,8 @@ function openDialog({ title, draw, dirty = () => false, enter = null, width = 72
     if (focus && box.isConnected) byId(focus)?.focus()
   }
   async function close(sure = false) {
-    if (sure !== true && dirty() && !await confirmAsk(t('add.discard_title'), t('add.discard_body'), t('do.discard'), true)) return
+    if (!windows.includes(me)) return
+    if (sure !== true && dirty() && !await confirmAsk(t('add.discard_title'), t('add.discard_body'), t('do.discard'), true) || !windows.includes(me)) return
     closePop()
     veil.remove()
     windows.splice(windows.indexOf(me), 1)
@@ -205,10 +217,16 @@ addEventListener('keydown', (e) => {
 const field = (label, input, cls = 'w2') => h('label', { class: cls }, label, input)
 
 // ---------- saving ----------
-const undoLine = (batch) => batch && [t('do.undo'), async () => {
+/** Changes of the person's own that are on their way. What comes from outside waits: half of it may be theirs. */
+let own = 0
+async function mineFirst(work) {
+  own++
+  try { return await work() } finally { own-- }
+}
+const undoLine = (batch) => batch && [t('do.undo'), () => mineFirst(async () => {
   try { const r = await call('undo', { batch }); say(t(r.stop ? 'stop.stale' : 'said.undone')) } catch (e) { sayError(e) }
-  await refresh()
-}]
+  await readAgain()
+})]
 /** Two columns: what is there now and what the person wrote. `rows()`: [[label, now, mine]]. True takes mine. */
 const askConflict = (rows) => new Promise((done) => {
   let mine = false
@@ -231,23 +249,28 @@ async function commit(method, args, opt) {
   try { return await commitOnce(method, args, opt) } finally { deleting = null }
 }
 async function commitOnce(method, args, { said = null, versus = null, onNow = null } = {}) {
-  let r
-  try { r = await call(method, args) } catch (e) { sayError(e); return null }
-  const again = (more) => commitOnce(method, { ...args, ...more }, { said, versus, onNow })
+  const r = await mineFirst(async () => {
+    let got
+    try { got = await call(method, args) } catch (e) { sayError(e); return null }
+    if (got?.stop) return got
+    if (said) say(typeof said === 'function' ? said(got) : said, { act: undoLine(got.batch), ms: 10000 })
+    await readAgain()
+    return got
+  })
+  const resend = (more) => commitOnce(method, { ...args, ...more }, { said, versus, onNow })
   const names = (list) => list.map((c) => `${c.name} ${money(c.left ?? c.amount)}`).join('\n')
   switch (r?.stop) {
-    case undefined: break
     case 'conflict':
-      if (versus && await askConflict(() => versus(r.now))) return again({ rev: r.now.rev })
+      if (versus && await askConflict(() => versus(r.now))) return resend({ rev: r.now.rev })
       onNow?.(r.now)
-      await refresh()
+      await readAgain()
       return null
     case 'gone':
-      if (!method.endsWith('.save')) { say(t('error.gone'), { error: true }); await refresh(); return null }
-      return await confirmAsk(t('stop.gone'), t('stop.gone_body'), t('stop.make_new')) ? again({ id: null, rev: null }) : null
-    case 'short': return await confirmAsk(t('stop.short'), names(r.cells), t('do.save_short'), true) ? again({ over_ok: true }) : null
-    case 'order_closed': return await confirmAsk(r.order.what || t('add.order'), t('orders.is_closed'), t('orders.reopen_save')) ? again({ reopen: true }) : null
-    case 'carry': return await confirmAsk(t('budget.carry_title'), t('budget.carry_body', { name: r.name }), t('budget.carry_yes')) ? again({ carry: true }) : null
+      if (!method.endsWith('.save')) { say(t('error.gone'), { error: true }); await readAgain(); return null }
+      return await confirmAsk(t('stop.gone'), t('stop.gone_body'), t('stop.make_new')) ? resend({ id: null, rev: null }) : null
+    case 'short': return await confirmAsk(t('stop.short'), names(r.cells), t('do.save_short'), true) ? resend({ over_ok: true }) : null
+    case 'order_closed': return await confirmAsk(r.order.what || t('add.order'), t('orders.is_closed'), t('orders.reopen_save')) ? resend({ reopen: true }) : null
+    case 'carry': return await confirmAsk(t('budget.carry_title'), t('budget.carry_body', { name: r.name }), t('budget.carry_yes')) ? resend({ carry: true }) : null
     case 'negative': say(`${t('stop.negative')} ${names(r.cells)}`, { error: true, ms: 9000 }); return null
     case 'used': {
       const WHAT = { budget: 'tab.budget', change: 'tab.changes', order: 'tab.orders', spend: 'tab.spends', children: 'stop.used_children' }
@@ -256,9 +279,6 @@ async function commitOnce(method, args, { said = null, versus = null, onNow = nu
     }
     default: return r
   }
-  if (said) say(typeof said === 'function' ? said(r) : said, { act: undoLine(r.batch), ms: 10000 })
-  await refresh()
-  return r
 }
 /** Puts a file the process made into Downloads. The preview outside the app does not answer, so it does not wait long. */
 const saveFile = (file) => Promise.race([request('save_file', { file }), new Promise((r) => setTimeout(() => r({ name: file.split('/').pop() }), 1500))])

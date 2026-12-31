@@ -21,7 +21,7 @@ async function openChange(member, kind, { shares = null, change = null, start = 
   let form = null, paidByHand = !!start.paid, dayByHand = !!start.paid_date, closedByHand = !!start.closed
   const closed = () => readMoney(f.differs ? f.closed : f.paid)
   const tooMuch = h('p', { class: 'aside', 'aria-live': 'polite' })
-  const tellMuch = () => put(tooMuch, back && !f.not_yet && closed() > Math.max(0, one.confirmed) && t('refunds.too_much', { money: money(one.confirmed) }))
+  const tellMuch = () => fill(tooMuch, back && !f.not_yet && closed() > Math.max(0, one.confirmed) && t('refunds.too_much', { money: money(one.confirmed) }))
   const follow = () => {
     if (!paidByHand) { f.paid = plain(usual()); if (form) form.was.paid = f.paid; if (byId('v-paid')) byId('v-paid').value = f.paid }
     if (!closedByHand) { f.closed = plain(usual()); if (form) form.was.closed = f.closed; if (byId('v-closed')) byId('v-closed').value = f.closed }

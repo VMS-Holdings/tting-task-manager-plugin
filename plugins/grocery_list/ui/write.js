@@ -26,6 +26,7 @@ function saveText() {
     D.mark++
   }).catch((e) => { if (!/too_long/.test(e.message)) sayError(e) })
 }
+const isSavedText = () => !textTimer && box.value === D.text
 function setText(text) {
   box.value = text
   grow()
@@ -38,7 +39,7 @@ function grow() {
 /** Takes over the draft of the server, unless the person has changed theirs since. `mark`: D.mark when the server was asked. */
 function takeDraft({ text, preview }, mark) {
   if (mark !== D.mark || U.sorting || U.putting) return
-  if (text !== D.text && !textTimer && box.value === D.text) {
+  if (text !== D.text && isSavedText()) {
     D.text = text
     setText(text)
   }

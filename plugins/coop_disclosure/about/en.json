@@ -1,0 +1,68 @@
+{
+  "short": {
+    "title": "Check disclosure values against three sources"
+  },
+  "screens": {
+    "due": {
+      "title": "Who discloses, and by when",
+      "body": "Checks member count and capital to tell whether you must disclose, and shows days and tasks left."
+    },
+    "compare": {
+      "title": "Compare three sources",
+      "body": "Gathers only the values that differ between the approved report, books and business results. Pick a value and reason right there."
+    },
+    "sheet": {
+      "title": "Copy over step by step",
+      "body": "Values and source locations appear in the disclosure site's order. Click to copy."
+    }
+  },
+  "good": {
+    "reserve": {
+      "title": "Warns when the reserve is short",
+      "body": "Calculates the required legal reserve from your cooperative type and remaining surplus."
+    },
+    "ratio": {
+      "title": "Check the 40% main business rule early",
+      "body": "Works out the main business share for budget and actuals separately. 39.9% is never rounded up to 40%."
+    }
+  },
+  "steps": {
+    "bring": {
+      "title": "Paste text or add files",
+      "body": "Reads closing reports, financial statements, member rosters and minutes to find values and line numbers."
+    },
+    "decide": {
+      "title": "Settle the differences",
+      "body": "When two sources differ, choose which to use and write down why."
+    },
+    "copy": {
+      "title": "Copy values into the disclosure site",
+      "body": "Copy one line at a time, or a whole step."
+    }
+  },
+  "flow": {
+    "from": {
+      "papers": {
+        "title": "Your co-op's documents",
+        "body": "Closing report, statements, roster, minutes, business results"
+      }
+    },
+    "work": {
+      "find": {
+        "title": "Find values and locations"
+      },
+      "compare": {
+        "title": "Compare and calculate"
+      },
+      "reason": {
+        "title": "Draft reasons and summaries"
+      }
+    },
+    "to": {
+      "sheet": {
+        "title": "Values to disclose",
+        "body": "Documents are saved only on this computer"
+      }
+    }
+  }
+}

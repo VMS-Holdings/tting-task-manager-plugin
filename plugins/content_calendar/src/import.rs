@@ -84,7 +84,7 @@ fn table(text: &str) -> Option<Vec<Vec<String>>> {
         let same = rows.iter().filter(|r| r.len() == n).count();
         if n >= 2 && rows.len() >= 2 && same * 10 >= rows.len() * 8 { n } else { 0 }
     };
-    [b'\t', b',', b';', b'|'].into_iter().map(read).filter(|r| even(r) > 0).max_by_key(even)
+    b"\t,;|".iter().copied().map(read).filter(|r| even(r) > 0).max_by_key(even)
 }
 
 fn is_link(text: &str) -> bool {

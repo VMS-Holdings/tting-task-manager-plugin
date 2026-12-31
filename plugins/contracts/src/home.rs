@@ -4,9 +4,12 @@ use crate::contracts::{self, Contract, cents, from_cents, party_key, status};
 use crate::db::{count, one, rev};
 use crate::rpc::{Out, Rpc, s, user};
 use crate::{dates, fields, jobs, settings, works};
-use chrono::Datelike;
+use chrono::{Datelike, NaiveDate};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+
+/// Lines of a card at its largest size.
+const GLANCED: usize = 20;
 
 /// Contracts to look at before they count: read ones and ones that could not be read.
 fn waiting(x: &Cx) -> Out<i64> {
@@ -32,6 +35,29 @@ fn shares(x: &Cx, mut all: Vec<Value>, most: usize) -> Vec<Value> {
     all
 }
 
+/// Contracts that still end, the nearest first.
+fn ending<'a>(x: &Cx, all: &'a [Contract]) -> Vec<(NaiveDate, &'a Contract)> {
+    let mut soon: Vec<_> = all.iter().filter(|c| c.state == "ok" && !c.ended).filter_map(|c| Some((c.date("ends").filter(|d| *d >= x.today)?, c))).collect();
+    soon.sort_by(|a, b| (a.0, &a.1.name, a.1.id).cmp(&(b.0, &b.1.name, b.1.id)));
+    soon
+}
+
+/// What the cards on the desktop show. Others see a desktop too, so contracts go there by their type, without a name, a party or an amount.
+fn glance(x: &Cx) -> Rpc {
+    let all = contracts::all(x)?;
+    let types = fields::types(x)?;
+    let type_of = |id: i64| types.iter().find(|t| t["id"] == id).map(|t| t["name"].clone());
+    let waiting_for = works::call(x, "works.list", &json!({ "tab": "wait", "sort": "due" }))?;
+    let row = |w: &Value| {
+        let c = all.iter().find(|c| w["contract"] == c.id)?;
+        Some(json!({ "id": w["id"], "kind": w["kind"], "type": type_of(c.type_), "due": w["due"], "dleft": w["dleft"] }))
+    };
+    let works: Vec<Value> = waiting_for["rows"].as_array().into_iter().flatten().take(GLANCED).filter_map(row).collect();
+    let soon = ending(x, &all);
+    let ends: Vec<Value> = soon.iter().take(GLANCED).map(|(d, c)| json!({ "id": c.id, "type": type_of(c.type_), "ends": dates::iso(*d), "dleft": dates::left(x.today, *d) })).collect();
+    Ok(json!({ "rev": rev(x.c)?, "today": dates::iso(x.today), "first": all.is_empty(), "wait": waiting(x)?, "works": works, "works_total": waiting_for["wait"], "next": waiting_for["next"]["date"], "ends": ends, "ends_total": soon.len() }))
+}
+
 fn home(x: &Cx) -> Rpc {
     let all: Vec<Contract> = contracts::all(x)?.into_iter().filter(|c| c.state == "ok").collect();
     let broken = || user("error.failed");
@@ -51,8 +77,7 @@ fn home(x: &Cx) -> Rpc {
         let n = all.iter().filter(|c| c.date("signed").is_some_and(|d| (d.year(), d.month()) == (day.year(), day.month()))).count();
         months.push(json!({ "month": day.format("%Y-%m").to_string(), "n": n }));
     }
-    let mut soon: Vec<_> = all.iter().filter(|c| !c.ended).filter_map(|c| Some((c.date("ends").filter(|d| *d >= x.today)?, c))).collect();
-    soon.sort_by(|a, b| (a.0, &a.1.name, a.1.id).cmp(&(b.0, &b.1.name, b.1.id)));
+    let soon = ending(x, &all);
     let rows: Vec<Value> = soon.iter().take(8).map(|(d, c)| json!({ "id": c.id, "name": c.name, "ends": dates::iso(*d), "dleft": dates::left(x.today, *d) })).collect();
     let sample: Option<i64> = one(x.c, "SELECT min(id) FROM reviews WHERE sample = 1", [], |r| r.get(0))?.flatten();
     Ok(json!({ "all": all.len(), "signed": signed.len(), "ended": all.iter().filter(|c| in_month(c, "ends")).count(), "money": money, "money_others": amounts.len() - mine.len(),
@@ -88,8 +113,9 @@ fn parties(x: &Cx, q: &str) -> Rpc {
 pub fn call(x: &Cx, name: &str, a: &Value) -> Rpc {
     match name {
         "state" => state(x),
-        "rev" => Ok(json!({ "rev": rev(x.c)?, "jobs": jobs::running(x.c)? })),
+        "rev" => Ok(json!({ "rev": rev(x.c)?, "today": dates::iso(x.today), "jobs": jobs::running(x.c)? })),
         "home" => home(x),
+        "glance" => glance(x),
         "parties" => parties(x, &s(a, "q")),
         _ => Err(user("error.failed")),
     }

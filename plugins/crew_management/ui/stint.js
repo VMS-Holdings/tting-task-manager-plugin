@@ -29,7 +29,7 @@ async function openStint(id) {
       E.doing = null
       savedLine(t(done), r.undo)
       if (method === 'next.clear') closeSide()
-      return refresh()
+      return reread()
     }
     if (r.conflict) E.clash = { ...r.conflict, again: () => { X.rev = r.conflict.now.rev; send(method, args, done) } }
     E.errors = r.errors ?? {}
@@ -72,10 +72,11 @@ async function openStint(id) {
     reload: async () => {
       if (E.doing || E.busy) return
       const mine = U.side
-      const now = await call('stint', { id }).catch(() => null)
+      let now
+      try { now = await call('stint', { id }) } catch (e) { return E.doing || sideLost(mine, e) }
       if (U.side !== mine || E.doing) return
-      if (!now) return closeSide()
       X = now
+      mine.quiet = false
       drawSide()
     },
   })
@@ -142,7 +143,7 @@ function openPick(seat) {
     if (r.ok) {
       win.close(true)
       savedLine(clearing ? t('stint.cleared') : P.now ? t('common.saved') : t('pick.saved') + (r.gap > 0 ? '. ' + t('pick.gap', { n: r.gap }) : ''), r.undo)
-      return refresh()
+      return reread()
     }
     Object.assign(P, { errors: r.errors ?? {}, warnings: r.warnings ?? null, clash: r.conflict ?? null })
     paint()
@@ -160,7 +161,7 @@ function openPick(seat) {
       win.close(true)
       const row = rows.find((x) => x.vessel_id === at.vessel_id && x.rank === at.rank && x.seat === at.seat)
       if (row) openPick(row)
-      refresh()
+      reread()
     } catch (e) { sayError(e) }
   }
 
@@ -210,7 +211,7 @@ function openPick(seat) {
   paint()
 }
 const candidateTable = (P, at, paint, set) => sheet([{ w: 6, label: '' }, { w: 29, label: t('col.name') }, { w: 17, label: t('col.agency') }, { w: 18, label: t('col.rest'), cls: 'end' }, { w: 30, label: t('stint.papers') }],
-  P.rows.flatMap((c) => [h('tr', { class: 'go' + (P.person === c.person_id ? ' on' : ''), tabindex: 0, 'data-person': c.person_id, 'aria-selected': String(P.person === c.person_id), onclick: () => set({ person: c.person_id }, null) },
+  P.rows.flatMap((c) => [h('tr', { class: 'go' + (P.person === c.person_id ? ' on' : ''), tabindex: 0, 'data-person': c.person_id, 'data-id': c.person_id, 'aria-selected': String(P.person === c.person_id), onclick: () => set({ person: c.person_id }, null) },
     td('mid', h('input', { type: 'radio', name: 'who', checked: P.person === c.person_id, tabindex: -1, 'aria-label': c.name })), h('td', { title: c.name }, h('span', { class: 'strong' }, c.name), c.rank !== at.rank && h('span', { class: 'hint' }, ' ' + rankName({ rank: c.rank }))), cutTd('', c.agency), td('end num', c.rest_days == null ? h('span', { class: 'hint' }, t('pick.never')) : t('common.days', { n: c.rest_days })),
     td('', checkTag(c.check, { type: 'button', 'aria-expanded': String(P.open === c.person_id), onclick: (e) => { e.stopPropagation(); P.open = P.open === c.person_id ? null : c.person_id; paint() } }))),
   P.open === c.person_id ? h('tr', { class: 'more' }, h('td', { colspan: 5 }, checkList(c.check))) : c.check.level === 'bad' && h('tr', { class: 'lack' }, h('td'), h('td', { colspan: 4 }, lacking(c.check)))].filter(Boolean)))

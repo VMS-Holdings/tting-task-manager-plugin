@@ -1,8 +1,9 @@
 {
   "id": "quality_safety",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
-  "harness": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -25,7 +26,12 @@
     "window": {
       "width": 1180,
       "height": 760
-    }
+    },
+    "widgets": [
+      { "id": "now", "title": "$t:today.look", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "permits", "title": "$t:today.permits", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "jobs", "title": "$t:today.jobs", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -59,7 +65,7 @@
         "id": "inventory",
         "range": "^0.1",
         "methods": [
-          "share.items"
+          "inventory_own_items"
         ]
       }
     ],
@@ -83,8 +89,8 @@
   ],
   "provides": [
     {
-      "method": "share.dates",
-      "about": "Days of this site from the moment `from` until `to` (RFC 3339, `to` not counted), without samples. `dates`, the earliest first: id, kind (action: a corrective action that is still open is due; review: a risk is due for review; acceptance: the acceptance of a risk ends), title, date (YYYY-MM-DD) and time (HH:MM or null). At most 500. `more`: there were more, so the last ones are left out. No names of people, notes or scores."
+      "method": "quality_safety_dates",
+      "about": "Days of this site from the moment `from` until `to` (RFC 3339, both needed, `to` not counted), without the sample. In `result`: `dates`, the earliest first: id, kind (action: a corrective action that is still open is due; review: a risk is due for review; acceptance: the acceptance of a risk ends), title, date (YYYY-MM-DD) and time (HH:MM or null). At most 500. `more`: there were more, so the last ones are left out. No names of people, notes or scores."
     }
   ]
 }

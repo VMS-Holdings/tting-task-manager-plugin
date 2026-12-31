@@ -3,7 +3,8 @@
 use crate::amount::{self, show_qty};
 use crate::app::App;
 use crate::book::{self, GROUPS, Line, List, NAME_MAX, Owed, PRODUCT_MAX, Stock};
-use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s};
+use crate::contract::{self, Act, EDIT_AMOUNTS, EDIT_FROM, EDIT_OWED, EDIT_STOCK, EDIT_TODOS, EDITS, FROM, LOOK, OVERVIEW, OWED, PROFIT, SAMPLE, SETTINGS, STOCK, TODOS, TODOS_MOST, tell};
+use crate::rpc::{Fault, Out, Rpc, s};
 use crate::view::{Say, View};
 use crate::{day, db, edit, look, others, sample};
 use chrono::NaiveDate;
@@ -11,125 +12,10 @@ use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-const OVERVIEW: &str = "business_overview_overview";
-const PROFIT: &str = "business_overview_profit";
-const OWED: &str = "business_overview_receivables";
-const STOCK: &str = "business_overview_stock";
-const TODOS: &str = "business_overview_todos";
-const LOOK: &str = "business_overview_look";
-const FROM: &str = "business_overview_from_plugins";
-const EDIT: &str = "business_overview_edit";
 /// Names on a card, and candidates in an answer.
 const NAMED: usize = 5;
-const TODOS_MOST: usize = 20;
-
-/// One action of `business_overview_edit`.
-struct Act {
-    name: &'static str,
-    does: &'static str,
-    needs: &'static [&'static str],
-    may: &'static [&'static str],
-    /// A person approves it on a card.
-    asks: bool,
-}
-
-const ACTS: [Act; 16] = [
-    Act { name: "put_amounts", does: "Puts in one group of a month's amounts, the number of employees, or that the group is not there this month (`none`). When the group is there already, nothing is put in without `merge`: the answer tells what is there.", needs: &["month"], may: &["group", "lines", "none", "people", "merge"], asks: false },
-    Act { name: "replace_amounts", does: "Takes the place of all lines of the group in that month.", needs: &["month", "group", "lines"], may: &[], asks: true },
-    Act { name: "put_receivables", does: "Puts in what customers owe as of a day. The same rule about `merge`.", needs: &["customers"], may: &["month", "as_of", "merge"], asks: false },
-    Act { name: "replace_receivables", does: "Takes the place of all receivables of that month.", needs: &["customers"], may: &["month", "as_of"], asks: true },
-    Act { name: "put_stock", does: "Puts in the stock as of a day. The same rule about `merge`.", needs: &["products"], may: &["month", "as_of", "merge"], asks: false },
-    Act { name: "replace_stock", does: "Takes the place of the whole stock of that month.", needs: &["products"], may: &["month", "as_of"], asks: true },
-    Act { name: "take_from_plugins", does: "Puts in values that business_overview_from_plugins showed.", needs: &["month", "values"], may: &[], asks: true },
-    Act { name: "edit_line", does: "Corrects one line. Give only what changes: `new_name`, `amount`, and for receivables `balance`, `oldest`, for stock `quantity`, `price`.", needs: &["list", "name"], may: &["month", "group", "new_name", "amount", "balance", "oldest", "quantity", "price"], asks: true },
-    Act { name: "set_items", does: "Sets safety stock and what is not stock, for every month.", needs: &["items"], may: &[], asks: false },
-    Act { name: "delete", does: "Removes lines by `names`, a `group`, a whole `list`, or everything of the month with the list `all`.", needs: &["month", "list"], may: &["group", "names"], asks: true },
-    Act { name: "add_todos", does: "Adds things to do.", needs: &["todos"], may: &[], asks: false },
-    Act { name: "update_todos", does: "Changes to-dos by `id`, or finishes them with `done`.", needs: &["todos"], may: &[], asks: false },
-    Act { name: "delete_todos", does: "Removes to-dos.", needs: &["ids"], may: &[], asks: true },
-    Act { name: "change_settings", does: "Changes the currency (only while there are no amounts) or after how many days a receivable is old.", needs: &[], may: &["currency", "old_days"], asks: true },
-    Act { name: "load_sample", does: "Puts in a made-up company. Only while there is no data.", needs: &[], may: &[], asks: false },
-    Act { name: "clear_sample", does: "Removes the months of the made-up company.", needs: &[], may: &[], asks: true },
-];
-
-/// An error for the assistant, in plain English.
-fn tell(text: impl Into<String>) -> Fault {
-    Fault(USER_ERROR, text.into())
-}
-
-fn schema(props: Value, need: &[&str]) -> Value {
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
-}
-
-fn props() -> Value {
-    let text = |d: &str| json!({ "type": "string", "description": d });
-    let list = |item: Value, d: &str| json!({ "type": "array", "items": item, "minItems": 1, "description": d });
-    let num = |d: &str| json!({ "type": "number", "description": d });
-    json!({
-        "month": text("YYYY-MM. Not later than this month."),
-        "group": { "type": "string", "enum": GROUPS, "description": "`purchase` is what was bought in the month. `cogs` is the cost of the goods that were sold: only this one goes into profit. They are not the same; ask when it is not clear. `labor` is wages and benefits, `other` the rest of the operating expenses." },
-        "lines": list(schema(json!({ "name": text("Up to 80 characters."), "amount": num("Without VAT, in the usual unit of the currency.") }), &["name", "amount"]), "Detail lines, not their totals. Never one employee's name or pay: give the pay of all as one line."),
-        "none": { "type": "boolean", "description": "The company has nothing in this group this month: it counts as 0." },
-        "people": { "type": "integer", "minimum": 0, "maximum": book::PEOPLE_MAX, "description": "Number of employees." },
-        "merge": { "type": "boolean", "description": "When there is data already: lines of the same name take the new value, the others stay. Ask the user first." },
-        "as_of": text("YYYY-MM-DD of the balance, inside the month. Without it, the end of `month` or today."),
-        "customers": list(schema(json!({ "name": text("Customer."), "balance": num("What is still owed. Negative when it was paid ahead."), "oldest": text("YYYY-MM-DD of the oldest part that is not paid yet.") }), &["name", "balance"]), "One line for each customer."),
-        "products": list(schema(json!({ "name": text("Product."), "quantity": num("Can be negative."), "price": num("Paid for one."), "amount": num("Only when the table has an amount apart from quantity by price."), "safety_stock": num("The least that should be there."), "not_stock": { "type": "boolean", "description": "A service, delivery or anything else that is not kept on a shelf." } }), &["name", "quantity"]), "One line for each product."),
-        "values": list(schema(json!({ "value": { "type": "string", "enum": others::SOURCES.map(|x| x.list) }, "stays": { "type": "array", "items": { "type": "string" }, "description": "Needed when `yours` is not null: names of its lines that stay next to the value. Empty: the value takes the place of all of them. Ask the user which." } }), &["value"]), "Values from other plugins."),
-        "list": { "type": "string", "enum": ["amounts", "receivables", "stock", "all"], "description": "`all` only for `delete`." },
-        "name": text("Name of the line as it is now."),
-        "names": list(json!({ "type": "string" }), "Names of the lines."),
-        "new_name": text("The corrected name."),
-        "amount": num("Of a monthly amount, or of a product when it is not quantity by price."),
-        "balance": num("What the customer still owes."),
-        "oldest": text("YYYY-MM-DD, or empty for none."),
-        "quantity": num("Of the product."),
-        "price": num("Paid for one."),
-        "items": list(schema(json!({ "name": text("Product."), "safety_stock": { "type": ["number", "null"], "description": "null removes it." }, "not_stock": { "type": "boolean" } }), &["name"]), "Products that are in the stock."),
-        "todos": { "type": "array", "minItems": 1, "maxItems": TODOS_MOST, "items": schema(json!({ "id": { "type": "integer", "description": "To change one." }, "title": text("Up to 80 characters. Needed for a new one."), "body": text("Up to 300 characters."), "month": text("YYYY-MM it is about."), "done": { "type": "boolean" } }), &[]) },
-        "ids": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 100, "description": "Of to-dos, from business_overview_todos." },
-        "currency": { "type": "string", "enum": amount::CURRENCIES },
-        "old_days": { "type": "integer", "minimum": 30, "maximum": 365 },
-    })
-}
-
-/// `outside`: for assistants outside the app, where no card can be shown and no model is there to look at a month.
-pub fn list(outside: bool) -> Vec<Value> {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || !a.asks).collect();
-    let line = |a: &&Act| {
-        let names = |l: &[&str]| format!("`{}`", l.join("`, `"));
-        let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", names(a.needs)) };
-        let may = if a.may.is_empty() { String::new() } else { format!(" Takes {}.", names(a.may)) };
-        format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-    };
-    let all = props();
-    let mut mine = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
-        mine.insert(k.to_string(), all[*k].clone());
-    }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let about = "Changes the monthly numbers of the company. Amounts are without VAT, as plain numbers in the currency of the data (12000, not \"12,000 won\"). Purchases are not cost of goods sold. Never store pay by employee.";
-    let mut edit = json!({ "name": EDIT, "description": format!("{about}\n{}", acts.iter().map(line).collect::<Vec<_>>().join("\n")),
-        "inputSchema": schema(Value::Object(mine), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
-    if !asking.is_empty() {
-        edit["ask"] = json!(asking);
-    }
-    let month = json!({ "type": "string", "description": "YYYY-MM. Without it, the latest month with data." });
-    let read = |name: &str, about: &str, props: Value| json!({ "name": name, "description": about, "annotations": { "readOnlyHint": true }, "inputSchema": schema(props, &[]) });
-    let mut out = vec![
-        read(OVERVIEW, "The company's month: sales, purchases, receivables, stock and labor, operating profit, rates in percent, changes from the month before, signals that stand out, what is missing, the last look at the month and the settings. Its text can be sent as it is. `null` means there is no data, not 0.", json!({ "month": month })),
-        read(PROFIT, "Monthly amounts by item with sums and profit, at most 12 months.", json!({ "from": { "type": "string", "description": "YYYY-MM. Without it, five months before `to`." }, "to": month, "group": { "type": "string", "enum": GROUPS, "description": "Only this group." } })),
-        read(OWED, "What customers owe: balance, share in percent, days since the oldest unpaid part, change and six months of balances.", json!({ "month": month, "customer": { "type": "string", "description": "Only names with this in them." } })),
-        read(STOCK, "Stock by product: quantity, amount, safety stock, marks and six months of quantities.", json!({ "month": month, "product": { "type": "string", "description": "Only names with this in them." }, "only": { "type": "string", "enum": ["low", "check"], "description": "`low`: less than the safety stock. `check`: left out of the sum, or the amount is not quantity by price." } })),
-        read(TODOS, "Things to do, the open ones first.", json!({})),
-    ];
-    if !outside {
-        out.push(read(FROM, "What the user's Sales ledger, Payroll and Inventory plugins know about a month: sales, receivables, gross pay and stock that are not in it yet or differ. Nothing is put in by looking. `yours`: what the user wrote here instead.", json!({ "month": month })));
-        out.push(json!({ "name": LOOK, "description": "Looks at a month with the app's AI model: a summary, the likely reasons, and up to three things to do first. The result stays on the screen too. Can take a minute.", "annotations": { "readOnlyHint": false }, "inputSchema": schema(json!({ "month": month }), &[]) }));
-    }
-    out.push(edit);
-    out
-}
+/// Lines in a refusal.
+const TOLD: usize = 30;
 
 type Work<'a> = Box<dyn FnOnce(&Connection) -> Rpc + 'a>;
 
@@ -229,10 +115,15 @@ fn named(say: &Say, names: &[String]) -> String {
     out.join("\n")
 }
 
+/// The lines of a refusal, and how many more there are.
+fn told(lines: &[String]) -> String {
+    let more = if lines.len() > TOLD { format!(" and {} more", lines.len() - TOLD) } else { String::new() };
+    format!("{}{more}", lines.iter().take(TOLD).cloned().collect::<Vec<_>>().join(", "))
+}
+
 /// The answer when there is data already and nothing said what to do with it.
 fn there(what: &str, m: &str, now: Vec<String>) -> Fault {
-    let more = if now.len() > 30 { format!(" and {} more", now.len() - 30) } else { String::new() };
-    tell(format!("{m} already has {what}: {}{more}. Nothing was put in. Tell the user, and either merge (`merge: true`) or replace it with `replace_{what}`.", now.into_iter().take(30).collect::<Vec<_>>().join(", ")))
+    tell(format!("{m} already has {what}: {}. Nothing was put in. Tell the user, and either merge (`merge: true`) or replace it with `replace_{what}`.", told(&now)))
 }
 
 /// `now`, `after` and the lines that go, on the card of a replacement.
@@ -254,38 +145,36 @@ fn put_amounts<'a>(v: &'a View, c: &Connection, args: &Value, replace: bool) -> 
     let month = month_of(v, args, "month")?.ok_or_else(|| tell("`month` is needed."))?;
     let now = book::month(c, &month)?;
     let merge = args["merge"] == true;
-    let people = match &args["people"] {
-        Value::Null => None,
-        x => Some(x.as_i64().filter(|n| (0..=book::PEOPLE_MAX).contains(n)).ok_or_else(|| tell("`people` must be a whole number from 0 to 100000."))?),
-    };
-    if let (Some(n), Some(was)) = (people, now.people) {
-        if n != was && !merge {
-            return Err(tell(format!("{month} already has {was} people. Nothing was put in. Tell the user, then use `merge: true` to change it.")));
-        }
+    let people = args["people"].as_i64();
+    if let (Some(n), Some(was)) = (people, now.people)
+        && n != was
+        && !merge
+    {
+        return Err(tell(format!("{month} already has {was} people. Nothing was put in. Tell the user, then use `merge: true` to change it.")));
     }
     let g = match book::group(&s(args, "group")) {
         Some(g) => g,
-        None if people.is_some() && args["lines"].is_null() => {
+        None if people.is_some() && args["lines"].is_null() && args["none"].is_null() => {
             return quiet(Box::new(move |c| {
                 book::set_people(c, &month, people, false)?;
                 book::touch(c, &v.money)?;
                 done(format!("{month}: {} people.", people.unwrap_or(0)), json!({ "month": month, "people": people }))
             }));
         }
-        None => return Err(tell(format!("`group` must be one of: {}.", GROUPS.join(", ")))),
+        None => return Err(tell(format!("`group` is needed, one of: {}. Nothing was put in.", GROUPS.join(", ")))),
     };
     let old = now.groups[g].clone();
-    if args["none"] == true {
-        if !old.is_empty() || !args["lines"].is_null() {
+    if let Some(none) = args["none"].as_bool().filter(|none| *none || args["lines"].is_null()) {
+        if none && (!old.is_empty() || !args["lines"].is_null()) {
             return Err(tell(format!("`none` is only for a group without lines. {month} {} has {} lines.", GROUPS[g], old.len())));
         }
         return quiet(Box::new(move |c| {
-            book::set_none(c, &month, g, true)?;
+            book::set_none(c, &month, g, none)?;
             if people.is_some() {
                 book::set_people(c, &month, people, false)?;
             }
             book::touch(c, &v.money)?;
-            done(format!("{month} {}: none this month.", GROUPS[g]), json!({ "month": month, "group": GROUPS[g], "none": true }))
+            done(format!("{month} {}: {}", GROUPS[g], if none { "none this month." } else { "no longer said to be none." }), json!({ "month": month, "group": GROUPS[g], "none": none }))
         }));
     }
     let lines = many(args, "lines", book::LINES_MAX)?
@@ -414,7 +303,7 @@ fn put_stock<'a>(v: &'a View, c: &Connection, args: &Value, replace: bool) -> Ou
     Ok(Plan { title, rows, stamp: mark, work })
 }
 
-/// `None` when it is not given, `Some(None)` when it is taken away.
+/// `None` when it is not given, `Some(None)` when it is taken away. Only `set_items` takes one away.
 fn safety_of(r: &Value) -> Out<Option<Option<i64>>> {
     match r.get("safety_stock") {
         None => Ok(None),
@@ -426,11 +315,10 @@ fn safety_of(r: &Value) -> Out<Option<Option<i64>>> {
     }
 }
 
-fn edit_line<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
+fn edit_line<'a>(v: &'a View, c: &Connection, tool: &str, args: &Value) -> Out<Plan<'a>> {
     let month = month_of(v, args, "month")?.unwrap_or_else(|| v.month.clone());
     let m = book::month(c, &month)?;
     let name = s(args, "name");
-    let what = s(args, "list");
     let new_name = |most: usize, old: &str| if args["new_name"].is_null() { Ok(old.to_string()) } else { name_of(args, "new_name", most) };
     let table = |k: &str| v.say.t(&format!("table.{k}"), &[]);
     let mut rows = vec![(v.say.t("card.month", &[]), v.say.month(&month))];
@@ -439,11 +327,11 @@ fn edit_line<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
             rows.push((label, format!("{a} → {b}")));
         }
     };
-    let nothing = || tell("There is nothing on this list in that month.");
+    let nothing = || tell(format!("There is nothing on this list in {month}. Nothing was changed."));
     let taken = |yes: bool| if yes { Err(tell("There is another line with that name. Nothing was changed.")) } else { Ok(()) };
     let show = |n: Option<i64>| n.map_or("-".to_string(), |n| v.money.show(n));
-    let (title, mark, work): (String, String, Work) = match what.as_str() {
-        "amounts" => {
+    let (title, mark, work): (String, String, Work) = match tool {
+        EDIT_AMOUNTS => {
             let g = book::group(&s(args, "group"));
             let all: Vec<(usize, Line)> = m.groups.iter().enumerate().filter(|(i, _)| g.is_none_or(|g| g == *i)).flat_map(|(i, l)| l.iter().map(move |l| (i, l.clone()))).collect();
             let same: Vec<usize> = all.iter().filter(|(_, l)| l.key == amount::key(&name)).map(|x| x.0).collect();
@@ -459,13 +347,13 @@ fn edit_line<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
             let mark = stamp((&old.name, old.amount));
             (old.name, mark, Box::new(move |c| book::set_lines(c, &month, g, &lines, false).map(|_| Value::Null)))
         }
-        "receivables" => {
+        EDIT_OWED => {
             let list = m.owed.ok_or_else(nothing)?;
             let old = find(&list.rows, &name, |r| &r.name)?.clone();
             let mut new = old.clone();
             new.name = new_name(NAME_MAX, &old.name)?;
             new.key = amount::key(&new.name);
-            new.balance = money(v, args, "balance")?.or(money(v, args, "amount")?).unwrap_or(old.balance);
+            new.balance = money(v, args, "balance")?.unwrap_or(old.balance);
             if args["oldest"].is_string() {
                 new.oldest = day_of(args, "oldest")?;
             }
@@ -481,7 +369,7 @@ fn edit_line<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
             let mark = stamp((&old.name, old.balance, old.oldest));
             (old.name, mark, Box::new(move |c| book::set_owed(c, &month, list.as_of, &rows, false).map(|_| Value::Null)))
         }
-        "stock" => {
+        _ => {
             let list = m.stock.ok_or_else(nothing)?;
             let old = find(&list.rows, &name, |r| &r.name)?.clone();
             let given = money(v, args, "amount")?;
@@ -500,7 +388,6 @@ fn edit_line<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
             let mark = stamp((&old.name, old.qty, old.price, old.given));
             (old.name, mark, Box::new(move |c| book::set_stock(c, &month, list.as_of, &rows, false).map(|_| Value::Null)))
         }
-        _ => return Err(tell("`list` must be amounts, receivables or stock.")),
     };
     if rows.len() == 1 {
         return Err(tell("Nothing would change: it already is like that."));
@@ -529,19 +416,30 @@ fn set_items<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
     }))
 }
 
-fn delete<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
+/// Corrects the day of a list. The answer says which it was.
+fn set_as_of<'a>(v: &'a View, c: &Connection, what: &'static str, args: &Value) -> Out<Plan<'a>> {
+    let (month, as_of) = balance_day(v, args)?;
+    let m = book::month(c, &month)?;
+    let late = m.owed.iter().filter(|_| what == "receivables").flat_map(|l| &l.rows).find(|r| r.oldest.is_some_and(|d| d > as_of));
+    if let Some(r) = late {
+        return Err(tell(format!("`oldest` of \"{}\" is after {}. Nothing was changed.", r.name, day::write(as_of))));
+    }
+    let was = if what == "stock" { m.stock.map(|l| l.as_of) } else { m.owed.map(|l| l.as_of) };
+    let was = was.ok_or_else(|| tell(format!("{month} has no {what}. Nothing was changed.")))?;
+    quiet(Box::new(move |c| {
+        book::set_as_of(c, what, &month, as_of, false)?;
+        book::touch(c, &v.money)?;
+        done(format!("The {what} of {month} are as of {} now, before as of {}.", day::write(as_of), day::write(was)), json!({ "month": month, "as_of": day::write(as_of), "before": day::write(was) }))
+    }))
+}
+
+/// `what`: `amounts`, `receivables`, `stock`, or `all` for everything of the month.
+fn delete<'a>(v: &'a View, c: &Connection, what: &str, args: &Value) -> Out<Plan<'a>> {
     let month = month_of(v, args, "month")?.ok_or_else(|| tell("`month` is needed."))?;
     let m = book::month(c, &month)?;
-    let what = s(args, "list");
     let g = book::group(&s(args, "group"));
     let names: Vec<String> = args["names"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
-    if args["names"].is_array() && names.is_empty() || !names.is_empty() && what == "all" {
-        return Err(tell("`names` must hold names of lines of one list."));
-    }
     let (amounts, owed, stock) = (what == "all" || what == "amounts", what == "all" || what == "receivables", what == "all" || what == "stock");
-    if !(amounts || owed || stock) {
-        return Err(tell("`list` must be amounts, receivables, stock or all."));
-    }
     // Group and name, or the list and name, of every line that goes.
     let mut going: Vec<(usize, String, String, i64)> = vec![];
     if amounts {
@@ -615,10 +513,20 @@ fn todos<'a>(v: &'a View, c: &Connection, args: &Value, add: bool) -> Out<Plan<'
     for t in &list {
         month_of(v, t, "month")?;
         if add && s(t, "title").is_empty() || !add && t["title"].is_string() && s(t, "title").is_empty() {
-            return Err(tell("Every to-do needs a `title`."));
+            return Err(tell("Every to-do needs a `title`. Nothing was changed."));
         }
-        if !add && db::count(c, "SELECT count(*) FROM todos WHERE id = ?1", [t["id"].as_i64().unwrap_or(0)])? == 0 {
-            return Err(tell(format!("There is no to-do {}. Nothing was changed.", t["id"])));
+        if let Some(k) = ["id", "done"].iter().find(|k| add && !t[**k].is_null()) {
+            return Err(tell(format!("A new to-do takes no `{k}`: use `update_todos` for one that is there. Nothing was added.")));
+        }
+        if add {
+            continue;
+        }
+        let id = t["id"].as_i64().ok_or_else(|| tell("Every to-do to change needs its `id`. Nothing was changed."))?;
+        if db::count(c, "SELECT count(*) FROM todos WHERE id = ?1", [id])? == 0 {
+            return Err(tell(format!("There is no to-do {id}. Nothing was changed.")));
+        }
+        if ["title", "body", "month", "done"].iter().all(|k| t[*k].is_null()) {
+            return Err(tell(format!("To-do {id} was given nothing to change. It may have `title`, `body`, `month` and `done`. Nothing was changed.")));
         }
     }
     quiet(Box::new(move |c| {
@@ -632,6 +540,22 @@ fn todos<'a>(v: &'a View, c: &Connection, args: &Value, add: bool) -> Out<Plan<'
             }
         }
         done(format!("{} to-dos {}.", ids.len(), if add { "added" } else { "changed" }), json!({ "ids": ids }))
+    }))
+}
+
+/// One thing to do of the look at a month becomes a to-do, as with the button beside it on the screen.
+fn keep_look<'a>(v: &View, c: &Connection, args: &Value) -> Out<Plan<'a>> {
+    let month = month_of(v, args, "month")?.ok_or_else(|| tell("`month` is needed."))?;
+    let n = args["n"].as_u64().unwrap_or(0) as usize;
+    let acts = look::acts(c, &month)?;
+    let act = n.checked_sub(1).and_then(|n| acts.get(n)).ok_or_else(|| tell(format!("The look at {month} has {} things to do, so there is no {n}. Nothing was added.", acts.len())))?;
+    let title = s(act, "title");
+    if act["kept"] == true {
+        return Err(tell(format!("\"{title}\" was kept already. Nothing was added.")));
+    }
+    quiet(Box::new(move |c| {
+        look::keep_act(c, &month, n - 1)?;
+        done(format!("\"{title}\" added to the to-dos."), json!({ "month": month, "title": title }))
     }))
 }
 
@@ -654,9 +578,6 @@ fn change_settings<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a
     let mut rows = vec![];
     let cur = args["currency"].as_str().filter(|x| *x != v.money.cur).map(String::from);
     if let Some(x) = &cur {
-        if !amount::CURRENCIES.contains(&x.as_str()) {
-            return Err(tell(format!("`currency` must be one of: {}.", amount::CURRENCIES.join(", "))));
-        }
         if book::has_amounts(c)? {
             return Err(tell(format!("The currency stays {} while there are amounts.", v.money.cur)));
         }
@@ -676,6 +597,17 @@ fn change_settings<'a>(v: &'a View, c: &Connection, args: &Value) -> Out<Plan<'a
         done("Settings changed.", json!({ "currency": cur.unwrap_or_else(|| v.money.cur.clone()), "old_days": old.unwrap_or(v.old_days) }))
     });
     Ok(Plan { title: v.say.t("card.settings", &[]), rows, stamp: stamp((&v.money.cur, v.old_days)), work })
+}
+
+fn load_sample<'a>(v: &'a View) -> Out<Plan<'a>> {
+    quiet(Box::new(move |c| {
+        let left = if sample::load(c, &v.say, &v.money, v.today, false)? {
+            "The reports of the sixth wait in the box on the screen, not put in yet."
+        } else {
+            "The box on the screen holds something of the user's own, so the reports of the sixth were left out."
+        };
+        done(format!("Sample put in: five months of a made-up company. {left}"), json!({ "months": book::known(c)? }))
+    }))
 }
 
 fn clear_sample<'a>(v: &'a View, c: &Connection) -> Out<Plan<'a>> {
@@ -736,8 +668,8 @@ fn take_from_plugins<'a>(v: &View, app: &'a App, c: &Connection, args: &Value) -
         let list = s(x, "value");
         let offer = found.offers.iter().find(|o| o.source.list == list).ok_or_else(|| tell(format!("There is no `{list}` to put in for {month}. Call {FROM} first.")))?;
         if offer.asks() && !x["stays"].is_array() {
-            let own: Vec<String> = offer.own.iter().take(30).map(|o| format!("\"{}\" {}", o.name, o.amount.map_or(Value::Null, |n| v.money.plain(n)))).collect();
-            let own = if own.is_empty() { "the user said the month has none".into() } else { own.join(", ") };
+            let own: Vec<String> = offer.own.iter().map(|o| format!("\"{}\" {}", o.name, o.amount.map_or(Value::Null, |n| v.money.plain(n)))).collect();
+            let own = if own.is_empty() { "the user said the month has none".into() } else { told(&own) };
             return Err(tell(format!("{month} has `{list}` of the user's own: {own}. Nothing was put in. Ask the user which to use, then name the lines that stay in `stays`.")));
         }
         let names: Vec<&str> = x["stays"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
@@ -760,26 +692,47 @@ fn take_from_plugins<'a>(v: &View, app: &'a App, c: &Connection, args: &Value) -
     Ok(Plan { title, rows, stamp: mark, work })
 }
 
+/// The person keeps their own number of a value, so the screen does not put the other one first any more.
+fn keep_own<'a>(v: &View, app: &App, c: &Connection, args: &Value) -> Out<Plan<'a>> {
+    let month = month_of(v, args, "month")?.ok_or_else(|| tell("`month` is needed."))?;
+    let (list, on) = (s(args, "value"), args["on"] == true);
+    let found = others::of(&app.view(c, Some(&month))?, c)?;
+    let offer = found.offers.iter().find(|o| o.source.list == list).ok_or_else(|| tell(format!("There is no `{list}` to put in for {month}. Call {FROM} first.")))?;
+    if !offer.asks() {
+        return Err(tell(format!("{month} has no `{list}` of the user's own to keep. Nothing was changed.")));
+    }
+    quiet(Box::new(move |c| {
+        others::decline(c, &month, &list, on)?;
+        db::bump(c)?;
+        done(format!("{month} `{list}`: {}", if on { "the user keeps their own number." } else { "the other value is offered again." }), json!({ "month": month, "value": list, "user_chose_own_value": on }))
+    }))
+}
+
 /// What an action would do now. The card is in the language of `v`, the one the person reads.
-fn plan<'a>(app: &'a App, v: &'a View, c: &Connection, args: &Value) -> Out<(&'static Act, Plan<'a>)> {
-    let name = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
-    let plan = match act.name {
-        "put_amounts" | "replace_amounts" => put_amounts(v, c, args, act.asks)?,
-        "put_receivables" | "replace_receivables" => put_owed(v, c, args, act.asks)?,
-        "put_stock" | "replace_stock" => put_stock(v, c, args, act.asks)?,
-        "take_from_plugins" => take_from_plugins(v, app, c, args)?,
-        "edit_line" => edit_line(v, c, args)?,
-        "set_items" => set_items(v, c, args)?,
-        "delete" => delete(v, c, args)?,
-        "add_todos" | "update_todos" => todos(v, c, args, act.name == "add_todos")?,
-        "delete_todos" => delete_todos(v, c, args)?,
-        "change_settings" => change_settings(v, c, args)?,
-        "clear_sample" => clear_sample(v, c)?,
-        _ => quiet(Box::new(move |c| {
-            sample::load(c, &v.say, &v.money, v.today)?;
-            done("Sample put in: five months of a made-up company. The reports of the sixth wait in the box on the screen, not put in yet.", json!({ "months": book::known(c)? }))
-        }))?,
+fn plan<'a>(app: &'a App, v: &'a View, c: &Connection, tool: &str, args: &Value, outside: bool) -> Out<(&'static Act, Plan<'a>)> {
+    let kind = EDITS.iter().find(|e| e.name == tool).ok_or_else(|| tell(format!("unknown tool: {tool}")))?;
+    let act = kind.act(args, outside)?;
+    let plan = match (tool, act.name) {
+        (EDIT_AMOUNTS, "put_amounts" | "replace_amounts") => put_amounts(v, c, args, act.asks)?,
+        (EDIT_AMOUNTS, "delete") => delete(v, c, "amounts", args)?,
+        (EDIT_AMOUNTS, "delete_month") => delete(v, c, "all", args)?,
+        (EDIT_OWED, "put_receivables" | "replace_receivables") => put_owed(v, c, args, act.asks)?,
+        (EDIT_OWED, "set_as_of") => set_as_of(v, c, "receivables", args)?,
+        (EDIT_OWED, "delete") => delete(v, c, "receivables", args)?,
+        (EDIT_STOCK, "put_stock" | "replace_stock") => put_stock(v, c, args, act.asks)?,
+        (EDIT_STOCK, "set_as_of") => set_as_of(v, c, "stock", args)?,
+        (EDIT_STOCK, "set_items") => set_items(v, c, args)?,
+        (EDIT_STOCK, "delete") => delete(v, c, "stock", args)?,
+        (EDIT_AMOUNTS | EDIT_OWED | EDIT_STOCK, "edit_line") => edit_line(v, c, tool, args)?,
+        (EDIT_TODOS, "add_todos" | "update_todos") => todos(v, c, args, act.name == "add_todos")?,
+        (EDIT_TODOS, "keep_look") => keep_look(v, c, args)?,
+        (EDIT_TODOS, "delete_todos") => delete_todos(v, c, args)?,
+        (EDIT_FROM, "take_from_plugins") => take_from_plugins(v, app, c, args)?,
+        (EDIT_FROM, "keep_own") => keep_own(v, app, c, args)?,
+        (SETTINGS, "change_settings") => change_settings(v, c, args)?,
+        (SAMPLE, "load_sample") => load_sample(v)?,
+        (SAMPLE, "clear_sample") => clear_sample(v, c)?,
+        (_, name) => return Err(tell(format!("`{name}` of {tool} cannot be done"))),
     };
     Ok((act, plan))
 }
@@ -827,7 +780,7 @@ fn overview(app: &App, v: &View, c: &Connection) -> Rpc {
     }
     let look = look::kept(c, v)?;
     let look = if look.is_null() { look } else {
-        let acts: Vec<Value> = look["acts"].as_array().into_iter().flatten().map(|a| json!({ "title": a["title"], "why": a["why"], "do": a["do"] })).collect();
+        let acts: Vec<Value> = look["acts"].as_array().into_iter().flatten().map(|a| json!({ "title": a["title"], "why": a["why"], "do": a["do"], "kept": a["kept"] })).collect();
         json!({ "summary": look["summary"], "acts": acts, "numbers_changed_since": look["old"] })
     };
     let from: Map<String, Value> = others::origins(v, c)?.as_object().into_iter().flatten().map(|(list, x)| (list.clone(), x["plugin"].clone())).collect();
@@ -869,6 +822,14 @@ fn matching(name: &Value, part: &str) -> bool {
     part.is_empty() || amount::key(name.as_str().unwrap_or_default()).contains(&amount::key(part))
 }
 
+/// How many fit, and of how many when that is not all.
+fn counted(n: usize, all: &Value) -> String {
+    match all.as_array().map_or(0, Vec::len) {
+        most if most > n => format!("{n} of {most}"),
+        _ => n.to_string(),
+    }
+}
+
 fn customers(v: &View, c: &Connection, args: &Value) -> Rpc {
     let x = v.owed(c)?;
     let p = Plain(v);
@@ -884,7 +845,7 @@ fn customers(v: &View, c: &Connection, args: &Value) -> Rpc {
     let mut out = p.change(&x);
     let more = json!({ "month": v.month, "currency": v.money.cur, "as_of": x["as_of"], "sum": p.money(&x["sum"]), "old_sum": p.money(&x["old_sum"]), "old_after_days": v.old_days, "paid_ahead": p.money(&x["advance"]), "customers": rows, "latest": x["latest"] });
     out.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-    let said = if x["as_of"].is_null() { format!("{} has no receivables.", v.month) } else { format!("{} customers as of {}.", rows.len(), s(&x, "as_of")) };
+    let said = if x["as_of"].is_null() { format!("{} has no receivables.", v.month) } else { format!("{} customers as of {}.", counted(rows.len(), &x["rows"]), s(&x, "as_of")) };
     done(said, out)
 }
 
@@ -894,9 +855,9 @@ fn products(v: &View, c: &Connection, args: &Value) -> Rpc {
     let (part, only) = (s(args, "product"), s(args, "only"));
     let has = |r: &Value, list: &[&str]| r["marks"].as_array().into_iter().flatten().any(|m| list.contains(&m.as_str().unwrap_or_default()));
     let fits = |r: &Value| match only.as_str() {
+        "" => true,
         "low" => has(r, &["low"]),
-        "check" => has(r, &["negative", "no_price", "mismatch"]),
-        _ => true,
+        _ => has(r, &["negative", "no_price", "mismatch"]),
     };
     let rows: Vec<Value> = x["rows"]
         .as_array()
@@ -909,12 +870,14 @@ fn products(v: &View, c: &Connection, args: &Value) -> Rpc {
     let mut out = p.change(&x);
     let more = json!({ "month": v.month, "currency": v.money.cur, "as_of": x["as_of"], "sum": p.money(&x["sum"]), "low": x["low_n"], "left_out_of_sum": x["out"], "products": rows, "latest": x["latest"] });
     out.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-    let said = if x["as_of"].is_null() { format!("{} has no stock.", v.month) } else { format!("{} products as of {}.", rows.len(), s(&x, "as_of")) };
+    let said = if x["as_of"].is_null() { format!("{} has no stock.", v.month) } else { format!("{} products as of {}.", counted(rows.len(), &x["rows"]), s(&x, "as_of")) };
     done(said, out)
 }
 
 fn look_at(app: &App, v: &View, c: &Connection) -> Rpc {
+    let had = book::to_look_at(c, &v.month)?;
     match app.look(&v.month)? {
+        None if had && !book::to_look_at(c, &v.month)? => Err(tell(format!("The data of {} was deleted meanwhile, so there is nothing to look at.", v.month))),
         None => done("Nothing stands out against the month before, so the model was not asked.", json!({ "month": v.month, "signals": 0 })),
         Some(_) => {
             let x = look::kept(c, v)?;
@@ -925,6 +888,10 @@ fn look_at(app: &App, v: &View, c: &Connection) -> Rpc {
 }
 
 fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+    let edits = EDITS.iter().any(|e| e.name == name);
+    if !edits {
+        contract::may_read(name, args, outside)?;
+    }
     let mut c = app.db()?;
     let month = |key: &str| month_of(&app.view(&c, None)?, args, key);
     match name {
@@ -934,22 +901,17 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
         STOCK => return products(&app.view(&c, month("month")?.as_deref())?, &c, args),
         TODOS => {
             let list = edit::todos(&c)?;
-            return done(format!("{} to-dos, {} open.", list.len(), list.iter().filter(|t| t["done"] == false).count()), json!({ "todos": list }));
+            let (all, open) = edit::todos_count(&c)?;
+            let more = if all > list.len() as i64 { format!(" Only the first {} are listed.", list.len()) } else { String::new() };
+            return done(format!("{all} to-dos, {open} open.{more}"), json!({ "todos": list, "all": all, "open": open }));
         }
-        FROM if !outside => {
-            let month = month("month")?;
-            return from_plugins(app, month.as_deref());
-        }
-        LOOK if !outside => return look_at(app, &app.view(&c, month("month")?.as_deref())?, &c),
-        EDIT => {}
-        _ => return Err(tell(format!("unknown tool: {name}"))),
+        FROM => return from_plugins(app, month("month")?.as_deref()),
+        LOOK => return look_at(app, &app.view(&c, month("month")?.as_deref())?, &c),
+        _ => {}
     }
     let tx = c.transaction()?;
     let v = app.view(&tx, None)?;
-    let (act, plan) = plan(app, &v, &tx, args)?;
-    if act.asks && outside {
-        return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
-    }
+    let (act, plan) = plan(app, &v, &tx, name, args, outside)?;
     if act.asks && given != Some(&json!(plan.stamp)) {
         return Err(tell(if given.is_some() {
             "What this would change is no longer what the user approved, so nothing was done. Call it again to show a new card."
@@ -969,17 +931,14 @@ fn worded(app: &App, e: Fault) -> Fault {
 }
 
 pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
-    run(app, name, args, stamp, outside).map_err(|e| worded(app, e))
+    run(app, name, &contract::meant_for(name, args), stamp, outside).map_err(|e| worded(app, e))
 }
 
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
-    if name != EDIT {
-        return Err(tell(format!("unknown tool: {name}")));
-    }
     let c = app.db()?;
     let v = app.view_in(&c, None, lang)?;
-    let (_, plan) = plan(app, &v, &c, args).map_err(|e| worded(app, e))?;
+    let (_, plan) = plan(app, &v, &c, name, &contract::meant_for(name, args), false).map_err(|e| worded(app, e))?;
     let rows: Vec<Value> = plan.rows.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect();
     Ok(json!({ "title": plan.title, "rows": rows, "stamp": plan.stamp }))
 }

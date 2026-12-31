@@ -7,7 +7,7 @@ function drSayBox(send, { rows = 3, examples = true, placeholder = t('draft.say_
   const text = h('textarea', { rows, id: 'say-text', maxlength: 4000, 'aria-label': t('draft.say'), placeholder, oninput: () => paint(), onkeydown: (e) => { if (entered(e) && !e.shiftKey) { e.preventDefault(); go.click() } } })
   const go = btn(t('draft.say_go'), () => { const v = text.value.trim(); if (!v) return text.focus(); send(v, file); text.value = ''; file = null; paint() }, 'main s', { id: 'say-send', icon: 'spark' })
   const held = h('span', { class: 'row tight held' })
-  const paint = () => { go.disabled = !text.value.trim(); put(held, file && [pill(file.name, 'navy'), icoBtn('x', t('draft.file_drop'), () => { file = null; paint() }, 's')]) }
+  const paint = () => { go.disabled = !text.value.trim(); putIn(held, file && [pill(file.name, 'navy'), icoBtn('x', t('draft.file_drop'), () => { file = null; paint() }, 's')]) }
   const box = h('div', { class: 'saycard' }, text, h('div', { class: 'row' }, btn(t('draft.file'), async () => { const [f] = await pickFiles(false); if (f) { file = f; paint() } }, 'quiet s', { icon: 'link', id: 'say-file' }), held, h('span', { class: 'gap' }), go))
   paint()
   box.fill = (v) => { text.value = v; paint(); text.focus() }
@@ -29,7 +29,7 @@ async function drForm(id) {
 }
 /** What can be done with one draft. `done(what, out)` when it was. */
 function drMenu(anchor, d, done) {
-  const run = async (act_, ask) => { if (ask && !(await confirmAsk(...ask))) return; const out = await act(() => call('drafts.do', { id: d.id, act: act_ })); if (out) done(act_, out) }
+  const run = async (act_, ask) => { if (ask && !(await confirmAsk(...ask))) return; const out = await act(() => call(`drafts.${act_}`, { id: d.id })); if (out) done(act_, out) }
   menu(anchor, [
     { icon: 'pen', text: t('draft.rename'), run: async () => { const title = await askName(t('draft.rename'), d.title, { max: 50, label: t('draft.title') }); if (title == null) return; if ([...title].length < 2) return say(t('draft.title_short'), { error: true }); done('name', title) } },
     { icon: 'copy', text: t('draft.copy'), run: () => run('copy') },
@@ -45,7 +45,7 @@ SCREENS.drafts = {
     const cards = h('div', { class: 'formgrid' })
     const paint = () => {
       const q = drFind.trim().toLowerCase(), shown = forms.filter((f) => (!drGroup || f.group === drGroup) && (!q || (f.name + ' ' + f.about).toLowerCase().includes(q)))
-      put(cards, !q && !drGroup && h('button', { type: 'button', class: 'card formcard new', id: 'draft-blank', onclick: drBlank }, svg('plus', 20), h('b', {}, t('draft.blank')), h('span', { class: 'sub' }, t('draft.blank_text'))),
+      putIn(cards, !q && !drGroup && h('button', { type: 'button', class: 'card formcard new', id: 'draft-blank', onclick: drBlank }, svg('plus', 20), h('b', {}, t('draft.blank')), h('span', { class: 'sub' }, t('draft.blank_text'))),
         shown.map((f) => h('button', { type: 'button', class: 'card formcard', 'data-form': f.id, onclick: () => drForm(f.id) }, h('span', { class: 'row' }, svg('doc', 18), h('span', { class: 'gap' }), pill(f.group_name, 'k' + (groups.findIndex(([k]) => k === f.group) % 6 + 1))), h('b', {}, f.name), h('span', { class: 'sub' }, f.about))),
         !shown.length && h('p', { class: 'sub' }, t('draft.no_form'), ' ', link(t('draft.blank'), drBlank)))
     }
@@ -54,7 +54,7 @@ SCREENS.drafts = {
       if (what === 'name') { const cur = await act(() => call('drafts.get', { id: d.id })); if (!cur) return; await act(() => call('drafts.set', { id: d.id, title: out, was: cur.rev })) }
       if (what === 'copy') return go('draft', { id: out.id })
       if (what === 'delete') say(t('common.deleted'))
-      refresh()
+      reread()
     }
     const box = drSayBox((text, file) => go('talk', { send: { text, file } }))
     this.box = box.querySelector('.saycard')
@@ -62,7 +62,7 @@ SCREENS.drafts = {
       h('section', {}, h('h2', {}, t('draft.say')), h('p', { class: 'sub' }, t('draft.say_text')), box),
       rows.length > 0 && h('section', {}, h('h2', {}, t('draft.mine')), h('div', { class: 'card rows' }, rows.map((d) => {
         const more = icoBtn('more', t('common.more'), () => drMenu(more, d, (what, out) => done(d, what, out)), 's')
-        return h('div', { class: 'drow' }, h('button', { type: 'button', class: 'dopen', 'data-draft': d.id, onclick: () => go('draft', { id: d.id }) }, svg('pen', 15), h('b', { class: 'clip', title: d.title }, d.title), d.sample && pill(t('common.sample')), h('span', { class: 'sub' }, d.form_name || t('draft.blank')), h('span', { class: 'tiny num' }, when(d.changed))), more)
+        return h('div', { class: 'drow', 'data-id': d.id }, h('button', { type: 'button', class: 'dopen', 'data-draft': d.id, onclick: () => go('draft', { id: d.id }) }, svg('pen', 15), h('b', { class: 'clip', title: d.title }, d.title), d.sample && pill(t('common.sample')), h('span', { class: 'sub' }, d.form_name || t('draft.blank')), h('span', { class: 'tiny num' }, when(d.changed))), more)
       }))),
       h('section', {}, h('div', { class: 'row' }, h('h2', {}, t('draft.forms')), h('span', { class: 'gap' }), h('input', { type: 'search', class: 'formfind', id: 'form-find', 'aria-label': t('draft.find'), placeholder: t('draft.find'), value: drFind, oninput: (e) => { drFind = e.target.value; paint() } })),
         h('div', { class: 'row' }, [['', t('common.all')], ...groups].map(([k, x]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(drGroup === k), onclick: (e) => { drGroup = k; e.currentTarget.parentNode.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget))); paint() } }, x))), cards))]
@@ -87,24 +87,23 @@ SCREENS.draft = {
   shown() { drTop(); drAsks(); drPaper(); if (!DR.d.form) DR.ed.focus() },
   leave: async () => { if (!(await drFlush())) return false; clearTimeout(DR?.timer); DR = null; return true },
   quiet: () => { drSoft(); return true },
+  save: () => drFlush(),
 }
-let drSofting = false
 async function drSoft() {
   const me = DR
-  if (!me || me.waiting || me.busy || drSofting) return
-  drSofting = true
+  if (!me) return
   try {
-    S = await call('state')
-    const d = await call('drafts.get', { id: me.d.id })
-    if (!drHere(me) || me.waiting || me.busy) return
-    if (d.rev !== me.d.rev) drTakeIn(d); else { me.d.title = d.title; drTop() }
-  } catch (e) { if (drHere(me) && /gone/.test(e.message)) { me.waiting = ''; sayError(e); back('drafts') } } finally { drSofting = false }
+    await takeIn(async () => {
+      const d = await call('drafts.get', { id: me.d.id })
+      return () => { if (d.rev !== me.d.rev) drTakeIn(d); else { me.d.title = d.title; drTop() } }
+    }, () => !drHere(me) || !!me.waiting || !!me.busy || !!me.asking)
+  } catch (e) { if (drHere(me) && /gone/.test(e.message)) { me.waiting = ''; sayError(e); back('drafts') } }
 }
 function drTakeIn(d) { const me = DR; me.d = d; me.ans = structuredClone(d.answers ?? {}); me.write = d.free || !d.form; me.force = false; drTop(); drAsks(); drPaper() }
 function drTop() {
   const { d } = DR
   const down = btn(t('review.download'), () => menu(down, ['docx', 'txt'].map((as) => ({ text: t('review.as_' + as), run: async () => { if (!(await drFlush())) return; const out = await act(() => call('drafts.export', { id: d.id, as })); if (out) drSaved(out.files) } })), { right: true }), '', { icon: 'in', id: 'dr-down' })
-  const run = async (what, then) => { if (!(await drFlush())) return; if (what === 'review' && byId('dr-desk').textContent.replace(/\s/g, '').length < 20) return say(t('error.short_text'), { error: true }); const out = await act(() => call('drafts.do', { id: d.id, act: what })); if (out) then(out) }
+  const run = async (what, then) => { if (!(await drFlush())) return; if (what === 'review' && byId('dr-desk').textContent.replace(/\s/g, '').length < 20) return say(t('error.short_text'), { error: true }); const out = await act(() => call(`drafts.${what}`, { id: d.id })); if (out) then(out) }
   const more = icoBtn('more', t('common.more'), () => drMenu(more, d, async (what, out) => {
     if (what === 'name') { if (await drSet({ title: out })) { d.title = out; drTop() } }
     if (what === 'copy') go('draft', { id: out.id })
@@ -117,7 +116,7 @@ function drTop() {
   if (d.form) put('dr-tabs', [['asks', t('draft.tab_asks')], ['paper', t('review.tab_paper')]].map(([k, x]) => h('button', { type: 'button', 'aria-pressed': String(DR.tab === k), onclick: () => drTab(k) }, x)))
 }
 const drTab = (k) => { DR.tab = k; byId('dr-page').dataset.tab = k; byId('dr-tabs')?.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String((k === 'asks') === !i))) }
-function drSavedText() { const el = byId('dr-saved'); if (el) put(el, DR.bad ? [t('review.not_saved'), ' ', link(t('common.again'), () => { DR.bad = false; drFlush() })] : DR.waiting || DR.busy ? t('review.saving') : t('review.saved')) }
+function drSavedText() { const el = byId('dr-saved'); if (el) putIn(el, DR.bad ? [t('review.not_saved'), ' ', link(t('common.again'), () => { DR.bad = false; drFlush() })] : DR.waiting || DR.busy ? t('review.saving') : t('review.saved')) }
 
 // ---------- saving ----------
 /** `what`: 'fill' after an answer, 'doc' after writing on the paper. */
@@ -198,13 +197,13 @@ function drAsks(again = false) {
   const at = byId('dr-asks')
   if (!at) return
   const { groups } = DR.d, shape = JSON.stringify(groups.map((g) => [g.key, g.fields.map((f) => [f.key, f.kind, f.options.map((o) => o.value)])]))
-  if (!again || DR.shape !== shape) { DR.shape = shape; put(at, h('p', { class: 'tiny askhead' }, t('draft.asks_text')), groups.map(drSection)) }
+  if (!again || DR.shape !== shape) { DR.shape = shape; putIn(at, h('p', { class: 'tiny askhead' }, t('draft.asks_text')), groups.map(drSection)) }
   groups.forEach((g, n) => {
     const box = at.querySelector(`[data-group="${g.key}"]`), open = DR.open.has(g.key)
     const left = DR.d.gaps.filter((x) => g.fields.some((f) => f.key === x.f)).length
     const head = box.querySelector(':scope > button')
     head.setAttribute('aria-expanded', String(open))
-    put(head, g.done && h('span', { class: 'pill good', role: 'img', 'aria-label': t('draft.done') }, svg('tick', 12)), h('span', {}, g.name), !g.done && left > 0 && h('span', { class: 'pill mid' }, t('draft.gaps', { n: left })), h('span', { class: 'n num' }, `${comma(n + 1)}/${comma(groups.length)}`), h('span', { class: 'ico chev' }, svg('down', 14)))
+    putIn(head, g.done && h('span', { class: 'pill good', role: 'img', 'aria-label': t('draft.done') }, svg('tick', 12)), h('span', {}, g.name), !g.done && left > 0 && h('span', { class: 'pill mid' }, t('draft.gaps', { n: left })), h('span', { class: 'n num' }, `${comma(n + 1)}/${comma(groups.length)}`), h('span', { class: 'ico chev' }, svg('down', 14)))
     box.querySelector(':scope > .in').hidden = !open
     for (const f of g.fields) {
       const el = box.querySelector(`[data-field-of="${f.key}"]`), note = box.querySelector(`[data-note-of="${f.key}"]`)
@@ -245,12 +244,14 @@ function drItems(f) {
   const box = h('div', { class: 'items', 'data-answer': f.key })
   const rows = structuredClone(DR.ans[f.key] ?? [])
   if (!rows.length) rows.push({ name: '', n: '', price: '' })
-  const send = () => { sum(); drAnswer(f.key, rows.filter((r) => r.name || r.n || r.price)) }
+  // A row has no id of its own. By its name the cursor finds it again when others came before it.
+  const nameOf = (r, i) => `${r.name}#${rows.slice(0, i).filter((x) => x.name === r.name).length}`
+  const send = () => { sum(); box.querySelectorAll('.item').forEach((el, i) => { el.dataset.id = nameOf(rows[i], i) }); drAnswer(f.key, rows.filter((r) => r.name || r.n || r.price)) }
   const total = h('p', { class: 'tiny num', role: 'status' }), each = []
   const sum = () => { let all = 0, any = false; rows.forEach((r, i) => { const ok = r.n !== '' && r.price !== '', v = Number(r.n) * Number(r.price); if (ok) { all += v; any = true } if (each[i]) each[i].textContent = ok ? money(Math.round(v * 100) / 100) : '' }); total.textContent = any ? t('draft.items_sum', { sum: money(Math.round(all * 100) / 100) }) : '' }
   const paint = (focus) => {
     each.length = 0
-    put(box, rows.map((r, i) => { const s = h('span', { class: 'tiny num' }); each.push(s); return h('div', { class: 'item' },
+    putIn(box, rows.map((r, i) => { const s = h('span', { class: 'tiny num' }); each.push(s); return h('div', { class: 'item', 'data-id': nameOf(r, i) },
       h('input', { id: i ? null : 'a-' + f.key, 'aria-label': t('draft.item_name'), placeholder: t('draft.item_name'), maxlength: 120, value: r.name, oninput: (e) => { r.name = e.target.value; send() } }), icoBtn('x', t('draft.item_drop'), () => { rows.splice(i, 1); if (!rows.length) rows.push({ name: '', n: '', price: '' }); paint(); send() }, 's'),
       h('div', { class: 'itemnums' }, numberBox(r.n, (v) => { r.n = v; send() }, { 'aria-label': t('draft.item_n'), placeholder: t('draft.item_n') }), h('span', { 'aria-hidden': 'true' }, '×'), numberBox(r.price, (v) => { r.price = v; send() }, { 'aria-label': t('draft.item_price'), placeholder: t('draft.item_price') })), s) }),
     h('div', { class: 'row' }, link(t('draft.item_add'), () => { rows.push({ name: '', n: '', price: '' }); paint(true) }), h('span', { class: 'gap' }), total))
@@ -280,13 +281,13 @@ function drPaper(old = null) {
   if (DR.write) {
     if (old || !right.querySelector('.write')) DR.ed = null
     if (!DR.ed) DR.ed = editor(d.doc, { label: d.title, hint: t('draft.write_here'), onChange: () => { DR.d.free = true; drLater('doc', 1000) }, onGap: (f) => d.form && drToAsk(f) }); else DR.ed.set(d.doc)
-    put(right, DR.ed.bar, h('div', { class: 'tools drbar', id: 'dr-gaps' }), h('div', { class: 'desk', id: 'dr-desk' }, DR.ed.sheet))
+    putIn(right, DR.ed.bar, h('div', { class: 'tools drbar', id: 'dr-gaps' }), h('div', { class: 'desk', id: 'dr-desk' }, DR.ed.sheet))
     return drGaps()
   }
   DR.ed = null
   const sheet = paper(d.doc, { onGap: drToAsk })
   sheet.addEventListener('click', (e) => { const a = e.target.closest('.ans'); if (a && getSelection().isCollapsed) drToAsk(a.dataset.f) })
-  if (!desk || right.querySelector('.write')) { desk = h('div', { class: 'desk', id: 'dr-desk' }); put(right, h('div', { class: 'tools drbar', id: 'dr-gaps' }), desk) }
+  if (!desk || right.querySelector('.write')) { desk = h('div', { class: 'desk', id: 'dr-desk' }); putIn(right, h('div', { class: 'tools drbar', id: 'dr-gaps' }), desk) }
   const top = desk.scrollTop
   desk.replaceChildren(sheet)
   desk.style.scrollBehavior = 'auto'; desk.scrollTop = top; desk.style.scrollBehavior = ''
@@ -315,7 +316,7 @@ function drGaps() {
     if (d.form && !DR.write) return drToAsk(g.f)
     if (el) { byId('dr-desk').querySelector('.write')?.focus({ preventScroll: true }); getSelection().selectAllChildren(el) }
   }
-  put(bar, n ? h('button', { type: 'button', class: 'tool gapbtn', id: 'dr-gap', onclick: next }, svg('warn', 14), t('draft.gaps_left', { n })) : h('span', { class: 'tiny pad' }, svg('tick', 13), t('draft.no_gaps')), h('span', { class: 'gap' }),
+  putIn(bar, n ? h('button', { type: 'button', class: 'tool gapbtn', id: 'dr-gap', onclick: next }, svg('warn', 14), t('draft.gaps_left', { n })) : h('span', { class: 'tiny pad' }, svg('tick', 13), t('draft.no_gaps')), h('span', { class: 'gap' }),
     n > 1 && drGapList(n), d.form && !DR.write && btn(t('draft.by_hand'), () => { DR.write = true; drPaper(); DR.ed.focus() }, 's', { icon: 'pen', id: 'dr-hand' }), d.form && DR.write && h('span', { class: 'tiny pad' }, t(d.free ? 'draft.is_free' : 'draft.will_free')))
   bar.hidden = !n && !d.form
 }

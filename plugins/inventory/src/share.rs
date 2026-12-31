@@ -1,7 +1,8 @@
 //! What other plugins may ask for. It only reads, and gives nothing about partners, notes, photos or single records.
 use crate::app::Cx;
 use crate::items::{Item, Shelf, Which};
-use crate::rpc::{Rpc, s, user};
+use crate::rpc::{Rpc, s};
+use crate::shape::tell;
 use crate::{clock, db, num};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -26,9 +27,9 @@ fn by_name(items: &[Item]) -> HashMap<&str, Vec<&Item>> {
 }
 
 pub fn items(cx: &Cx, args: &Value) -> Rpc {
-    let q: String = s(args, "q").chars().take(WORDS_TOP).collect::<String>().to_lowercase();
-    let words: Vec<&str> = q.split_whitespace().collect();
-    let limit = args["limit"].as_i64().or_else(|| args["limit"].as_f64().map(|n| n as i64)).unwrap_or(ASKED).clamp(1, MOST);
+    let text: String = s(args, "text").chars().take(WORDS_TOP).collect::<String>().to_lowercase();
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let limit = args["limit"].as_i64().unwrap_or(ASKED);
     let mut shelf = Shelf::load(cx, Which::Live)?;
     shelf.items.retain(|i| !i.sample);
     let named = by_name(&shelf.items);
@@ -52,7 +53,7 @@ fn amount(stock: i64, price: i64) -> Value {
 /// Every item there was at the end of a day, with what it cost then. An item whose first stock was written down later has
 /// no stock that can be told for the day.
 pub fn stock(cx: &Cx, args: &Value) -> Rpc {
-    let day = clock::written(&s(args, "day")).ok_or_else(|| user("bad.date"))?;
+    let day = clock::written(&s(args, "day")).ok_or_else(|| tell("`day` must be a day as YYYY-MM-DD"))?;
     let end = clock::start(day.succ_opt().unwrap_or(day));
     let mut shelf = Shelf::load(cx, Which::Live)?;
     shelf.items.extend(Shelf::load(cx, Which::Deleted)?.items.into_iter().filter(|i| i.deleted_at >= Some(end)));

@@ -43,7 +43,7 @@ pub fn ask(app: &App, args: &Value) -> Rpc {
     let schema = object(json!({ "project": int, "account": int, "fund": int, "amount": word, "times": int, "what": word, "vendor": word }));
     let Some(v) = cx.ask(ASK, &input, &schema, TIMEOUT) else {
         let (project, account, fund) = cx.named(&text, false);
-        let amount = amounts::all(&text).into_iter().filter(|f| f.sure || f.value >= 100_00).map(|f| f.value).find(|v| *v > 0);
+        let amount = amounts::all(&text).into_iter().filter(|f| f.sure || f.value >= 10_000).map(|f| f.value).find(|v| *v > 0);
         return Ok(answer(&cx, "rules", [project.or(Some(cx.project).filter(|p| *p != 0)), account, fund], amount, &text, ""));
     };
     let times = v["times"].as_i64().filter(|n| *n > 1 && src.has(&n.to_string())).unwrap_or(1);
@@ -85,8 +85,11 @@ fn short_of(all: &BTreeMap<Key, Sums>, at: Key, extra: i64) -> i64 {
     extra.max(0).saturating_sub(all.get(&at).copied().unwrap_or_default().left()).max(0)
 }
 
-/// By rules only: what is short, what to move from which item, and what stays short.
-pub fn fill_plan(c: &Connection, base: &Base, project: i64, year: i64, account: i64, fund: i64, extra: i64) -> Out<(i64, Vec<(i64, i64)>, i64)> {
+/// What is short, how much to move from which item, and what stays short.
+pub type Fill = (i64, Vec<(i64, i64)>, i64);
+
+/// By rules only.
+pub fn fill_plan(c: &Connection, base: &Base, project: i64, year: i64, account: i64, fund: i64, extra: i64) -> Out<Fill> {
     let (all, at) = (cells(c, Some(project), year)?, Key { project, account, fund });
     let short = short_of(&all, at, extra);
     let (lines, rest) = take(short, room(&all, base, at));

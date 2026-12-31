@@ -173,7 +173,8 @@
     "delete_body": "Não dá para desfazer. Os posts criados a partir delas continuam.",
     "moved": "Agora na etapa “{stage}”",
     "untitled": "Sem título",
-    "tag_all": "Pôr tags com IA"
+    "tag_all": "Pôr tags com IA",
+    "stage_changed": "Enquanto isso, esta etapa passou a se chamar “{name}”. Ao salvar, ela terá o nome que você está digitando."
   },
   "idea": {
     "new": "Nova ideia",
@@ -678,7 +679,8 @@
     "emptied": "{n, plural, one {# post excluído} many {# posts excluídos} other {# posts excluídos}}",
     "delete_title": "Excluir o canal “{name}”?",
     "delete_body": "{n, plural, =0 {Não há posts que estejam só neste canal.} one {# post que está só neste canal também será excluído. Não dá para desfazer.} many {# posts que estão só neste canal também serão excluídos. Não dá para desfazer.} other {# posts que estão só neste canal também serão excluídos. Não dá para desfazer.}}",
-    "none": "Sem horários"
+    "none": "Sem horários",
+    "changed": "A mesma parte também foi alterada em outro lugar. Ao salvar, fica o que você digitou aqui."
   },
   "filter": {
     "channels": "Canais",
@@ -1210,5 +1212,13 @@
     "video": "vídeo",
     "url": "link",
     "parts": "até 25 partes"
+  },
+  "widget": {
+    "next": "Próximos posts",
+    "week": "Esta semana",
+    "start": "Escolha os canais em que você publica para começar",
+    "drafts": "{n, plural, one {# rascunho esperando} many {# rascunhos esperando} other {# rascunhos esperando}}",
+    "goal": "da meta da semana",
+    "posted": "publicados nesta semana"
   }
 }

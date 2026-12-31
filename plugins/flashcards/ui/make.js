@@ -172,7 +172,7 @@ function makeRow(first) {
   cells.example.el.placeholder = t('field.example')
   const on = h('input', { type: 'checkbox', onchange: () => keepRow(r, { chosen: on.checked }) })
   const quote = icoBtn('search', t('make.quote'), () => showQuote(r.p.quote))
-  const node = h('div', { class: 'row', 'data-proposal': first.id }, on, cells.front.node, cells.back.node, cells.example.node, quote)
+  const node = h('div', { class: 'row', 'data-id': first.id }, on, cells.front.node, cells.back.node, cells.example.node, quote)
   r.wasAi = () => cells.back.ai || cells.example.ai
   r.focusBad = () => cells[Object.keys(r.bad)[0]].el.focus()
   r.show = (p) => {

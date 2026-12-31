@@ -1,9 +1,10 @@
 //! The running plugin: what the screen reads and does. `call` is the whole list of what the screen can ask for.
+use crate::book::Stage;
 use crate::host::Host;
 use crate::record::{self, Rec};
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, user};
 use crate::text::Texts;
-use crate::{book, day, db, draft, export, form, hr, leave, reader, review, sample, setup, share, staff, state, tools};
+use crate::{book, contract, day, db, draft, export, form, hr, leave, reader, review, sample, setup, staff, state, tools};
 use chrono::NaiveDateTime;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -36,11 +37,15 @@ pub struct App {
 }
 
 pub const METHODS: &[&str] = &[
-    "state", "rev", "record.save", "record.delete", "record.restore", "staff.save", "staff.peek", "staff.delete", "leave.check", "leave.save", "leave.decide", "adjust.save",
+    "state", "rev", "record.save", "record.delete", "record.restore", "staff.save", "staff.peek", "staff.delete", "leave.check", "leave.save", "leave.approve", "leave.decide", "adjust.save",
     "adjust.delete", "adjust.restore", "holiday.save", "holiday.delete", "seen", "settings.save", "input.save", "read", "read.file", "read.stop", "read.resume", "draft.set",
     "draft.link", "draft.drop", "draft.clear", "draft.apply", "undo", "review", "export", "sample.load", "sample.clear", "hr.read", "hr.take",
-    "share.month_work",
 ];
+
+/// `rev` is what the screen was drawn from. When something was changed since, nothing is done: the screen reads again and brings it in.
+fn since(c: &Connection, args: &Value, work: impl FnOnce(&Connection) -> Rpc) -> Rpc {
+    if args["rev"].is_i64() && args["rev"] != db::rev(c)? { Ok(json!({ "stale": true })) } else { work(c) }
+}
 
 impl App {
     pub fn new(host: Host) -> Arc<Self> {
@@ -114,15 +119,20 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = contract::all();
+        out["methods"] = json!([METHODS, &contract::GIVES[..]].concat());
+        for (k, v) in [("tick", false), ("page", false), ("events", false)] {
+            out[k] = json!(v);
+        }
+        Ok(out)
     }
 
-    /// One change in one transaction. An open screen learns of it, unless nothing was changed because a field is wrong.
+    /// One change in one transaction. An open screen learns of it, unless nothing was changed.
     pub fn write(&self, work: impl FnOnce(&Connection) -> Rpc) -> Rpc {
         let mut c = self.db()?;
         let tx = c.transaction()?;
         let out = work(&tx)?;
-        if out["bad"].is_null() {
+        if out["bad"].is_null() && out["stale"].is_null() {
             db::bump(&tx)?;
         }
         tx.commit()?;
@@ -131,7 +141,7 @@ impl App {
 
     /// A change that can be looked at before it is made: with `dry` nothing is kept.
     fn weigh(&self, args: &Value, work: impl FnOnce(&Connection) -> Rpc) -> Rpc {
-        if args["dry"] == true { work(&self.db()?) } else { self.write(work) }
+        if args["dry"] == true { since(&self.db()?, args, work) } else { self.write(|c| since(c, args, work)) }
     }
 
     fn rev(&self, now: NaiveDateTime) -> Rpc {
@@ -148,7 +158,7 @@ impl App {
         match name {
             "state" => state::read(self, args, now),
             "rev" => self.rev(now),
-            "record.save" => self.write(|c| save_record(c, args, now)),
+            "record.save" => self.write(|c| since(c, args, |c| save_record(c, args, now))),
             "record.delete" => self.write(|c| {
                 let was = form::date(&args["day"]).map_or(Ok(None), |d| record::get(c, id("staff")?, d))?.ok_or(user("error.gone"))?;
                 record::delete(c, was.staff, was.day)?;
@@ -167,8 +177,10 @@ impl App {
             "staff.peek" => staff::peek(&self.db()?, args, now),
             "staff.delete" => self.write(|c| staff::delete(c, id("id")?)),
             "leave.check" => leave::peek(&self.db()?, args, now),
-            "leave.save" => self.write(|c| leave::save(c, args, now)),
-            "leave.decide" => self.write(|c| leave::decide_all(c, args)),
+            "leave.save" => self.write(|c| since(c, args, |c| leave::save(c, args, now, Stage::Pending))),
+            // A method of its own: the assistant may ask for leave on the screen, and a person says yes to it.
+            "leave.approve" => self.write(|c| since(c, args, |c| leave::save(c, args, now, Stage::Approved))),
+            "leave.decide" => self.write(|c| since(c, args, |c| leave::decide_all(c, args))),
             "adjust.save" => self.write(|c| setup::save_adjustment(c, args)),
             "adjust.delete" => self.write(|c| setup::delete_adjustment(c, id("id")?)),
             "adjust.restore" => self.write(|c| setup::restore_adjustment(c, &args["removed"])),
@@ -188,7 +200,7 @@ impl App {
             "draft.clear" => self.write(draft::clear),
             "draft.apply" => self.write(|c| {
                 reader::not_reading(self, c)?;
-                draft::apply(c, now)
+                draft::apply(c, args, now)
             }),
             "undo" => self.write(draft::undo),
             "review" => review::start(self, args),
@@ -197,7 +209,7 @@ impl App {
             "sample.clear" => self.clear_sample(),
             "hr.read" => hr::read(self, now),
             "hr.take" => self.weigh(args, |c| hr::take(c, args, now)),
-            "share.month_work" => share::month_work(self, args, now),
+            _ if contract::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

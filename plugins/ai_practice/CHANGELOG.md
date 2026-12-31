@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
+## 0.2.0
+
+- Two widgets for the desktop of tting-os. "Keep learning" shows how far you are in each course and what comes next. "Task deadlines" shows which task ends when, and counts down while a time limit runs. Press a line to go there.
+- The plugin has its own icon and window in tting-os.
+- The app's AI can now change or restart a practice, ask it again after a failure, grade by goals with you, answer the helper's questions, and set how courses are written for you. It reads the text of files you handed in.
+- Right answers to tests, questions and stories stay hidden from the app's AI, as before.
+- When the app's AI is about to rewrite a part of a course, clear quiz answers or clear the talk with the helper, you are asked first. This also holds when it presses the button on the screen for you.
+- When the app's AI changes a time, a situation or your wishes for courses while you have that window open, saving yours no longer undoes the rest.
+- When the app's AI sends something the plugin cannot use, such as a day that does not exist, it is told so and nothing is saved.
+- The app's AI now has separate tools for courses, tasks, tests, practices, the helper, settings and the sample. An assistant outside the app that used the one tool for changes finds its actions in the new ones.
+- Everything you saved stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

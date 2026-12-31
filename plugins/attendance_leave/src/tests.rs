@@ -3,7 +3,7 @@ use crate::app::App;
 use crate::book::{Basis, Kind, Rules, Staff};
 use crate::mcp::Server;
 use crate::rpc::lock;
-use crate::{LANGS, day, find_app_env, form, judge, reader, table, tools, words};
+use crate::{LANGS, contract, day, find_app_env, form, judge, reader, table, tools, words};
 use base64::Engine;
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
@@ -132,7 +132,7 @@ fn a_shorter_day_keeps_its_planned_rest() {
     let id = person(&app, "가람", "2026-01-05");
     let short = person(&app, "나래", "2026-01-05");
     call(&app, "staff.save", json!({ "id": short, "starts": "10:00", "ends": "15:00" }));
-    let half = call(&app, "leave.save", json!({ "staff": id, "kind": "pm", "from": "2026-12-23", "to": "2026-12-23", "reason": "", "approve": true }));
+    let half = call(&app, "leave.approve", json!({ "staff": id, "kind": "pm", "from": "2026-12-23", "to": "2026-12-23", "reason": "" }));
     assert!(half["bad"].is_null(), "{half}");
     // 12/26 is a Saturday.
     let table = [
@@ -211,8 +211,8 @@ fn judges_each_kind_of_day() {
     assert_eq!([state_of("2026-12-07"), state_of("2026-12-29"), state_of("2026-12-08"), state_of("2026-12-06"), state_of("2026-12-30")], ["no_in", "working", "absent", "off", "blank"]);
     // Judged up to yesterday, because the last record is of today.
     assert_eq!(state(&app)["until"], "2026-12-28");
-    call(&app, "leave.save", json!({ "staff": id, "kind": "other", "label": "교육", "from": "2026-12-03", "to": "2026-12-03", "approve": true }));
-    call(&app, "leave.save", json!({ "staff": id, "kind": "other", "label": "교육", "from": "2026-12-08", "to": "2026-12-09", "approve": true }));
+    call(&app, "leave.approve", json!({ "staff": id, "kind": "other", "label": "교육", "from": "2026-12-03", "to": "2026-12-03" }));
+    call(&app, "leave.approve", json!({ "staff": id, "kind": "other", "label": "교육", "from": "2026-12-08", "to": "2026-12-09" }));
     let c = cell(&app, "가람", "2026-12-03");
     assert_eq!((&c["state"], &c["worked"], &c["extra"]), (&json!("leave_work"), &json!(497), &json!(0)));
     assert_eq!(state_of("2026-12-08"), "leave");
@@ -1135,19 +1135,27 @@ fn exports_without_formulas() {
 
 // ---------- the assistant ----------
 
-const EDIT: &str = "attendance_leave_edit";
+/// The tool that has this action.
+pub fn holder(args: &Value) -> String {
+    let has = |t: &Value| t["inputSchema"]["properties"]["action"]["enum"].as_array().is_some_and(|a| a.contains(&args["action"]));
+    contract::list(false).iter().find(|t| has(t)).unwrap_or_else(|| panic!("no tool for {args}"))["name"].as_str().unwrap().into()
+}
 
-fn tool(app: &Arc<App>, name: &str, args: Value) -> Value {
+pub fn edit(app: &Arc<App>, args: Value) -> Value {
+    tool(app, &holder(&args), args)
+}
+
+pub fn tool(app: &Arc<App>, name: &str, args: Value) -> Value {
     tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name}: {e:?}"))["result"].clone()
 }
 
-fn refused(app: &Arc<App>, args: Value) -> String {
-    tools::call(app, EDIT, &args, None, false).unwrap_err().1
+pub fn refused(app: &Arc<App>, args: Value) -> String {
+    tools::call(app, &holder(&args), &args, None, false).unwrap_err().1
 }
 
-fn approved(app: &Arc<App>, args: Value) -> (Value, Value) {
-    let card = tools::card(app, EDIT, &args, "ko").unwrap();
-    let out = tools::call(app, EDIT, &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{e:?}"));
+pub fn approved(app: &Arc<App>, args: Value) -> (Value, Value) {
+    let card = tools::card(app, &holder(&args), &args, "ko").unwrap();
+    let out = tools::call(app, &holder(&args), &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{e:?}"));
     (card, out["result"].clone())
 }
 
@@ -1170,7 +1178,7 @@ fn the_assistant_sees_the_same_numbers() {
 fn the_assistant_fills_only_what_is_empty() {
     let app = with_sample();
     let args = json!({ "action": "put_records", "records": [{ "staff": "김하늘", "day": "2026-12-24", "went": "18:20" }, { "staff": "이서준", "day": "2026-12-28", "went": "20:00" }] });
-    let out = tool(&app, EDIT, args);
+    let out = edit(&app, args);
     assert_eq!((list(&out, "written").len(), &out["conflicts"][0]["name"], &out["conflicts"][0]["asked"]["went"]), (1, &json!("이서준"), &json!("20:00")));
     assert_eq!(sum(&app, "김하늘").0, "153:56");
     let args = json!({ "action": "replace_records", "records": [{ "staff": "이서준", "day": "2026-12-28", "went": "20:00" }] });
@@ -1191,20 +1199,20 @@ fn a_card_holds_only_for_what_it_showed() {
     let app = with_sample();
     let id = tool(&app, "attendance_leave_requests", json!({ "state": "pending" }))["requests"][0]["id"].clone();
     let args = json!({ "action": "decide_leave", "ids": [id], "decision": "approved" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    let card = tools::card(&app, &holder(&args), &args, "ko").unwrap();
     assert_eq!((&card["title"], &card["rows"][2]["value"]), (&json!("휴가 승인"), &json!("정민재: 12 → 11")));
     // A day is used meanwhile: the balance on the card is not the one any more.
-    tool(&app, EDIT, json!({ "action": "adjust", "staff": "정민재", "sign": "used", "days": 1 }));
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("nothing was done"));
+    edit(&app, json!({ "action": "adjust", "staff": "정민재", "sign": "used", "days": 1 }));
+    assert!(tools::call(&app, &holder(&args), &args, Some(&card["stamp"]), false).unwrap_err().1.contains("nothing was done"));
     let (card, out) = approved(&app, args.clone());
     assert_eq!((&card["rows"][2]["value"], &out["done"]), (&json!("정민재: 11 → 10"), &json!([id])));
     assert!(refused(&app, args).contains("not waiting"));
 
     let staff = json!({ "action": "delete_staff", "staff": "정민재" });
-    let card = tools::card(&app, EDIT, &staff, "ko").unwrap();
+    let card = tools::card(&app, &holder(&staff), &staff, "ko").unwrap();
     assert_eq!([&card["rows"][1]["value"], &card["rows"][2]["value"], &card["rows"][3]["value"]], ["18", "2", "2"]);
     record(&app, id_of(&app, "정민재"), "2026-12-23", "09:00", "18:00");
-    assert!(tools::call(&app, EDIT, &staff, Some(&card["stamp"]), false).is_err());
+    assert!(tools::call(&app, &holder(&staff), &staff, Some(&card["stamp"]), false).is_err());
     approved(&app, staff);
     assert_eq!(list(&state(&app), "staff").len(), 4);
 
@@ -1223,20 +1231,20 @@ fn the_assistant_is_told_why_not() {
     let app = with_sample();
     let said = refused(&app, json!({ "action": "request_leave", "staff": "박도윤", "kind": "annual", "from": "2026-12-29", "to": "2026-12-31" }));
     assert!(said.contains("0.5 days"), "{said}");
-    let out = tool(&app, EDIT, json!({ "action": "request_leave", "staff": "박도윤", "kind": "annual", "from": "2026-12-30" }));
+    let out = edit(&app, json!({ "action": "request_leave", "staff": "박도윤", "kind": "annual", "from": "2026-12-30" }));
     assert_eq!((&out["before"], &out["after"]), (&json!(2.5), &json!(1.5)));
-    let out = tool(&app, EDIT, json!({ "action": "change_leave", "id": out["request"]["id"], "kind": "am" }));
+    let out = edit(&app, json!({ "action": "change_leave", "id": out["request"]["id"], "kind": "am" }));
     assert_eq!((&out["request"]["kind"], &out["after"]), (&json!("am"), &json!(2)));
-    tool(&app, EDIT, json!({ "action": "save_staff", "name": "김하늘B", "joined": "2026-03-02" }));
+    edit(&app, json!({ "action": "save_staff", "name": "김하늘B", "joined": "2026-03-02" }));
     let said = refused(&app, json!({ "action": "delete_staff", "staff": "하늘" }));
     assert!(said.contains("김하늘 (id") && said.contains("김하늘B (id"), "{said}");
     assert!(refused(&app, json!({ "action": "delete_staff", "staff": "없는이" })).contains("There is no"));
-    let out = tool(&app, EDIT, json!({ "action": "save_staff", "staff": "김하늘B", "joined": "2026-10-02" }));
+    let out = edit(&app, json!({ "action": "save_staff", "staff": "김하늘B", "joined": "2026-10-02" }));
     assert_eq!((&out["days_left_changed"][0]["before"], &out["days_left_changed"][0]["after"]), (&json!(9), &json!(2)));
     let issue = format!("absent:{}:2026-12-28", id_of(&app, "박도윤"));
-    tool(&app, EDIT, json!({ "action": "seen", "issue": issue, "on": true }));
-    tool(&app, EDIT, json!({ "action": "put_holidays", "holidays": [{ "day": "2027-01-01" }] }));
-    tool(&app, EDIT, json!({ "action": "remove_holiday", "day": "2027-01-01" }));
+    edit(&app, json!({ "action": "seen", "issue": issue, "on": true }));
+    edit(&app, json!({ "action": "put_holidays", "holidays": [{ "day": "2027-01-01" }] }));
+    edit(&app, json!({ "action": "remove_holiday", "day": "2027-01-01" }));
     assert!(refused(&app, json!({ "action": "load_sample" })).contains("staff already"));
 }
 
@@ -1257,12 +1265,13 @@ fn offers_everything_but_cards_and_the_model_outside_the_app() {
     let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    let (inside, outside) = (tools::list(false), tools::list(true));
-    assert_eq!((inside.len(), outside.len()), (9, 8));
+    let (inside, outside) = (contract::list(false), contract::list(true));
+    assert_eq!((inside.len(), outside.len()), (17, 15));
     assert!(outside.iter().all(|t| t["ask"].is_null()));
-    assert_eq!(inside[8]["ask"], json!(["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]));
+    let asking: Vec<&Value> = inside.iter().filter_map(|t| t["ask"].as_array()).flatten().collect();
+    assert_eq!(asking, ["replace_records", "delete_record", "decide_leave", "delete_adjustment", "delete_staff", "set_settings", "clear_sample"]);
     assert!(!server.call("attendance_leave_month", &json!({}))["content"][0]["text"].as_str().unwrap().is_empty());
-    assert_eq!(server.call(EDIT, &json!({ "action": "clear_sample" }))["isError"], true);
+    assert_eq!(server.call("attendance_leave_sample", &json!({ "action": "clear_sample" }))["isError"], true);
     assert_eq!(server.call("attendance_leave_tidy", &json!({}))["isError"], true);
 }
 

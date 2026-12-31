@@ -124,7 +124,7 @@ impl App {
         draft::settle(&c)?;
         chase::settle(&c)?;
         files::sweep(&self.env().data);
-        let methods: Vec<&str> = OWN.iter().chain(&desk::READS).chain(&desk::WRITES).copied().collect();
+        let methods: Vec<&str> = OWN.iter().chain(&desk::READS).chain(&desk::WRITES).chain(&tools::GIVES).copied().collect();
         Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
     }
 
@@ -148,6 +148,7 @@ impl App {
             }
             _ if desk::READS.contains(&name) => self.read(None, |cx| desk::run(cx, name, args)),
             _ if desk::WRITES.contains(&name) => self.write(|cx| desk::run(cx, name, args)),
+            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

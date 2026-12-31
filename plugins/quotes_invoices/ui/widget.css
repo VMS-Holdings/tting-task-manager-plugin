@@ -1,0 +1,37 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+:root { --late: #c23c14; }
+[data-theme=dark] { --late: #f58a62; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:lang(ko) { word-break: keep-all; }
+button { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+
+.all { justify-content: safe center; height: 100%; }
+.all > * { flex: none; max-width: 100%; }
+.sub { color: var(--ink2); }
+.late, .late .sub { color: var(--late); }
+strong { overflow: hidden; font-size: 26px; font-weight: 700; line-height: 31px; letter-spacing: -.01em; white-space: nowrap; }
+.wrap { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow-wrap: anywhere; }
+.one, b, .why { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+b { font-weight: 600; }
+.one:not(.sub) { font-weight: 500; }
+
+.track { display: block; height: 6px; margin: 5px 0 7px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 12%, transparent); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 3px; background: var(--late); }
+.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.pair > * { flex: none; }
+.pair > b { flex: 1; }
+.row { justify-content: center; height: 43px; }
+
+.compact .all { align-items: center; text-align: center; }
+.compact .name { font-size: 15px; font-weight: 700; line-height: 20px; -webkit-line-clamp: 2; }
+
+@media (max-width: 199px) {
+  .pair { display: block; }
+  .pair > * { display: block; }
+  .all > .pair { margin-top: 4px; }
+  .all .one { white-space: normal; }
+}

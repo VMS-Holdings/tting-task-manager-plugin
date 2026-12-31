@@ -5,7 +5,6 @@ const newFilter = () => ({ assignee: [], due: [], priority: [], asset: [], statu
 /** What the work screen shows. `more`: filters taken out of the menu. */
 const WK = { view: 'todo', tab: 'open', sort: 'due', filter: newFilter(), saved: null, more: new Set(), picks: new Set() }
 const FIRST_FILTERS = ['assignee', 'due', 'priority', 'asset']
-const ACTIVE = ['open', 'hold', 'doing']
 const WORK_STATES = ['open', 'hold', 'doing', 'done', 'cancelled']
 const RANK = { high: 0, medium: 1, low: 2, none: 3 }
 const FILTERS = {
@@ -48,19 +47,15 @@ function foundWorks() {
   if (no != null) return [...left.filter((w) => w.number === no), ...left.filter((w) => w.number !== no && (w.request_number === no || has(String(no), w.title, w.about)))]
   return left.filter((w) => { const a = assetOf(w.asset); return has(words, w.title, w.about, a?.name, a?.code, nameOf('locations', w.location), w.assignees.map((id) => nameOf('people', id)), '#' + w.number) })
 }
-/** The earlier one of the start and the due time. */
-const beginOf = (w) => w.start == null ? w.due : w.due == null ? w.start : Math.min(w.start, w.due)
-const nullLast = (a, b) => a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b
 const SORTS = { due: (a, b) => nullLast(a.due, b.due), created: (a, b) => b.created - a.created, priority: (a, b) => RANK[a.priority] - RANK[b.priority] || nullLast(a.due, b.due), updated: (a, b) => b.updated - a.updated }
 
 // ---------- a work in a list ----------
 /** When it is due: how late it is, or the day. */
 function workDue(w) {
   if (w.due == null) return null
-  if (w.late) { const d = -daysFrom(w.due); return h('span', { class: 'late' }, svg('late', 13), d > 0 ? t('work.late_days', { n: d }) : t('work.late_today', { time: timeText(w.due) })) }
+  if (w.late) return h('span', { class: 'late' }, svg('late', 13), lateText(w))
   return h('span', { class: 'sub' }, dueText(w))
 }
-const dueText = (w) => w.due == null ? '' : w.due_time ? when(w.due) : Math.abs(daysFrom(w.due)) <= 1 ? relative(daysFrom(w.due), 'day') : dayText(w.due)
 /** The state as a pill that changes it on the spot. */
 const statusBtn = (w) => { const [color, icon] = WORK_LOOK[w.status]; return h('button', { class: 'pill ' + color, type: 'button', 'aria-haspopup': 'listbox', 'aria-label': t('work.status_now', { status: t('work_status.' + w.status) }), onclick: (e) => openMenu(e.currentTarget, WORK_STATES.slice(0, 4).map((s) => ({ text: t('work_status.' + s), icon: WORK_LOOK[s][1], on: s === w.status, act: () => setStatus(w, s) }))) }, svg(icon, 12), t('work_status.' + w.status), svg('down', 11)) }
 const READY_LOOK = { all: ['green', 'done'], some: ['amber', 'warn'], no: ['red', 'x'] }
@@ -114,7 +109,7 @@ WORK_VIEWS.todo = (found) => {
 /** Mine, my team's, made by me, the rest: a work is only in the first it fits. What starts after today waits folded at the end. */
 function todoGroups(some) {
   WK.folded ??= FOLDED.add('work-later')
-  const me = S.prefs.me, team = byIdIn(S.names.people, me)?.team_id, later = some.filter((w) => w.status !== 'doing' && beginOf(w) != null && daysFrom(beginOf(w)) > 0), now = some.filter((w) => !later.includes(w))
+  const me = S.prefs.me, team = byIdIn(S.names.people, me)?.team_id, later = some.filter(isLater), now = some.filter((w) => !later.includes(w))
   const kinds = me == null ? [['all', () => true]] : [['mine', (w) => w.assignees.includes(me)], ['team', (w) => team != null && w.assignees.includes(team)], ['made', (w) => w.by === me], ['rest', () => true]]
   const lots = Object.fromEntries(kinds.map(([id]) => [id, []]))
   for (const w of now) lots[kinds.find(([, fits]) => fits(w))[0]].push(w)

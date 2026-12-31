@@ -143,6 +143,56 @@ pub fn domain(url: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Minutes to read a text, at least one.
+pub fn minutes(text: &str) -> u32 {
+    let wide = text.chars().filter(|c| is_wide(*c)).count() as f64;
+    let words = text
+        .split_whitespace()
+        .filter(|w| !w.chars().any(is_wide) && w.chars().any(char::is_alphanumeric))
+        .count() as f64;
+    (wide / 500.0 + words / 220.0).round().max(1.0) as u32
+}
+
+/// Whether a text is already written in `lang`. Scripts tell Korean, Japanese and Chinese apart; the languages in
+/// Latin letters are told apart by their most common words.
+pub fn written_in(text: &str, lang: &str) -> bool {
+    let sample: String = text.chars().take(6000).collect();
+    let count = |f: &dyn Fn(char) -> bool| sample.chars().filter(|c| f(*c)).count() as f64;
+    let letters = count(&char::is_alphabetic).max(1.0);
+    let hangul = count(&|c| ('\u{AC00}'..='\u{D7A3}').contains(&c)) / letters;
+    let kana = count(&|c| ('\u{3040}'..='\u{30FF}').contains(&c)) / letters;
+    let han = count(&|c| ('\u{4E00}'..='\u{9FFF}').contains(&c)) / letters;
+    let wide = hangul + kana + han;
+    match lang {
+        "ko" => hangul > 0.3,
+        "ja" => kana > 0.1 && wide > 0.3,
+        "zh-Hans" => han > 0.4 && kana < 0.02 && hangul < 0.02,
+        _ if wide > 0.1 => false,
+        _ => {
+            const COMMON: [(&str, &[&str]); 4] = [
+                (
+                    "en",
+                    &["the", "and", "of", "to", "is", "that", "with", "this"],
+                ),
+                ("es", &["el", "los", "las", "y", "del", "una", "con", "por"]),
+                (
+                    "fr",
+                    &["le", "les", "des", "et", "est", "une", "dans", "pour"],
+                ),
+                ("pt-BR", &["o", "os", "não", "uma", "com", "em", "do", "da"]),
+            ];
+            let lower = sample.to_lowercase();
+            let words: Vec<&str> = lower
+                .split(|c: char| !c.is_alphabetic())
+                .filter(|w| !w.is_empty())
+                .collect();
+            let hits = |list: &[&str]| words.iter().filter(|w| list.contains(w)).count();
+            let best = COMMON.iter().max_by_key(|(_, list)| hits(list));
+            best.is_some_and(|(l, list)| *l == lang && hits(list) * 20 >= words.len())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -190,12 +240,64 @@ mod tests {
     }
 
     #[test]
+    fn tells_the_language_of_a_text() {
+        let texts = [
+            (
+                "en",
+                "The app reads the feed and keeps the posts that fit what you asked for, with a note on each.",
+            ),
+            (
+                "ko",
+                "앱이 RSS 를 읽고 관심사에 맞는 글만 남깁니다. Rust 와 SQLite 를 씁니다.",
+            ),
+            (
+                "ja",
+                "アプリはフィードを読み、関心に合う記事だけを残します。Rust を使います。",
+            ),
+            (
+                "zh-Hans",
+                "应用读取订阅源,只保留符合兴趣的文章,并附上说明。",
+            ),
+            (
+                "es",
+                "La aplicación lee los artículos del blog y guarda los que encajan con las cosas por las que preguntas.",
+            ),
+            (
+                "fr",
+                "Les articles sont lus dans le flux et une note est ajoutée pour chacun des sujets.",
+            ),
+            (
+                "pt-BR",
+                "O aplicativo lê os artigos do blog e guarda uma nota com cada um, mas não os que saem da lista.",
+            ),
+        ];
+        for (lang, text) in texts {
+            for (other, _) in texts {
+                assert_eq!(
+                    written_in(text, other),
+                    lang == other,
+                    "{lang} text as {other}"
+                );
+            }
+        }
+        assert!(!written_in("", "en") && !written_in("fn main() {}", "en"));
+        assert_eq!(
+            (
+                minutes(""),
+                minutes(&"word ".repeat(660)),
+                minutes(&"가".repeat(2000))
+            ),
+            (1, 3, 4)
+        );
+    }
+
+    #[test]
     fn escapes_and_slugs() {
         assert_eq!(
             esc("<a href=\"x\">&'"),
             "&lt;a href=&quot;x&quot;&gt;&amp;&apos;"
         );
-        assert_eq!(slug("Hello, World: Rust 2026!"), "hello-world-rust-2026");
+        assert_eq!(slug("Safe, Fast: Rust 2026!"), "safe-fast-rust-2026");
         assert_eq!(slug("한국어 제목 / 테스트"), "한국어-제목-테스트");
         assert_eq!(domain("https://www.example.com/a"), "example.com");
     }

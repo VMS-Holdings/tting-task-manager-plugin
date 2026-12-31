@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Know what to order and what you owe"
+  },
+  "screens": {
+    "home": {
+      "title": "Orders that need you come first",
+      "body": "New requests, missed deadlines and late deliveries are counted at the top. Press one to see only those. Each line shows which order is incomplete and which is waiting for its bill. Works with one currency."
+    },
+    "catalog": {
+      "title": "Work out how much to order",
+      "body": "Recent use, current stock and what is on the way show how many days’ worth to order. Every quantity comes with how it was worked out. You need to record what you use for this."
+    },
+    "owed": {
+      "title": "What to pay each vendor",
+      "body": "Confirmed bills are sorted by how many days they are past due. Save the list as PDF or Excel. No money is sent from here. Pay from your bank, then record the payment."
+    }
+  },
+  "good": {
+    "less": {
+      "title": "When less arrives than you ordered",
+      "body": "Only what you received goes into stock and onto the bill. Choose whether to receive the rest later or cancel it, and what is left is tracked for you."
+    },
+    "items": {
+      "title": "When you want items and prices in one place",
+      "body": "Enter each vendor’s minimum quantity, price and lead time, and orders are filled in with the right price. Add many at once from a table file. If you have the Inventory plugin, items and stock come from there."
+    }
+  },
+  "steps": {
+    "need": {
+      "title": "See what is running low and press ‘Add all to draft orders’",
+      "body": "You see the items about to drop below their minimum stock and how much to order. One draft order is made for each vendor."
+    },
+    "order": {
+      "title": "Look over the draft and press ‘Confirm order’",
+      "body": "You can change quantities and prices. No email is sent for you. Send the PDF and the ready-made text from your usual email."
+    },
+    "receive": {
+      "title": "Enter what arrived and press ‘Complete delivery’",
+      "body": "If something is missing, you are asked whether to receive the rest later. Then create the bill from the quantities received."
+    },
+    "owed": {
+      "title": "See who to pay, when and how much",
+      "body": "Confirm a bill and its due date is set from the payment terms. It then shows up under To pay."
+    }
+  },
+  "flow": {
+    "from": {
+      "used": {
+        "title": "Quantities used and stock",
+        "body": "Enter them yourself or add a table file. They don’t come from your sales system on their own."
+      },
+      "paper": {
+        "title": "Bills, delivery notes, vendor replies",
+        "body": "Paste the text or drop a file. Photos and scanned files can’t be read."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Reads items, quantities and prices from the text"
+      },
+      "count": {
+        "title": "Works out how much to order and when to pay"
+      },
+      "match": {
+        "title": "Checks the bill against the order and what you received"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Purchase order",
+        "body": "Save it as PDF and copy the email text."
+      },
+      "owed": {
+        "title": "To pay",
+        "body": "Your data stays on this computer. Only when you press Read with AI or Rewrite with AI are that text and the item names sent to the AI model. Everything can also be done without AI."
+      }
+    }
+  }
+}

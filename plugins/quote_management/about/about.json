@@ -1,0 +1,91 @@
+{
+  "icon": "receipt",
+  "short": {
+    "title": "$t:short.title"
+  },
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "read",
+      "title": "$t:screens.read.title",
+      "body": "$t:screens.read.body"
+    },
+    {
+      "image": "match",
+      "title": "$t:screens.match.title",
+      "body": "$t:screens.match.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-late",
+      "title": "$t:good.late.title",
+      "body": "$t:good.late.body"
+    },
+    {
+      "image": "good-paper",
+      "title": "$t:good.paper.title",
+      "body": "$t:good.paper.body"
+    },
+    {
+      "image": "good-repeat",
+      "title": "$t:good.repeat.title",
+      "body": "$t:good.repeat.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-read",
+      "title": "$t:steps.read.title",
+      "body": "$t:steps.read.body"
+    },
+    {
+      "image": "step-invoice",
+      "title": "$t:steps.invoice.title",
+      "body": "$t:steps.invoice.body"
+    },
+    {
+      "image": "step-match",
+      "title": "$t:steps.match.title",
+      "body": "$t:steps.match.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.paste.title",
+        "body": "$t:flow.from.paste.body"
+      },
+      {
+        "title": "$t:flow.from.hand.title",
+        "body": "$t:flow.from.hand.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.read.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.sum.title"
+      },
+      {
+        "title": "$t:flow.work.match.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.paper.title",
+        "body": "$t:flow.to.paper.body"
+      },
+      {
+        "title": "$t:flow.to.due.title",
+        "body": "$t:flow.to.due.body"
+      }
+    ]
+  }
+}

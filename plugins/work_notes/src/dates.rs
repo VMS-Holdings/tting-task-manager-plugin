@@ -17,7 +17,7 @@ pub enum Mode {
 pub enum Day {
     On(NaiveDate),
     /// Words for a time that is no day, such as the next meeting.
-    NoDay,
+    Unnamed,
     Unread,
 }
 
@@ -553,7 +553,7 @@ fn whole(w: &str, word: &str) -> bool {
 pub fn read(text: &str, base: NaiveDate, mode: Mode, lang: &str) -> Day {
     let low = fold(text.trim());
     if low.is_empty() {
-        return Day::NoDay;
+        return Day::Unnamed;
     }
     let found = find(&low, &Ask { base, mode }, lang);
     let written: Vec<Option<NaiveDate>> = found.iter().filter(|f| f.written).map(|f| f.day).collect();
@@ -562,7 +562,7 @@ pub fn read(text: &str, base: NaiveDate, mode: Mode, lang: &str) -> Day {
     }
     match found.iter().find(|f| f.written).or(found.first()) {
         Some(f) => f.day.map_or(Day::Unread, Day::On),
-        None if VAGUE.iter().any(|v| v.is_match(&low)) => Day::NoDay,
+        None if VAGUE.iter().any(|v| v.is_match(&low)) => Day::Unnamed,
         None => Day::Unread,
     }
 }

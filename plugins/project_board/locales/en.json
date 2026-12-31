@@ -403,6 +403,7 @@
     "delete_tasks": "Permanently delete tasks",
     "which": "Tasks to delete",
     "delete_project": "Delete project",
+    "discard_draft": "Discard draft plan",
     "project": "Project",
     "with": "Tasks also deleted",
     "rest": "Change days off",
@@ -410,6 +411,12 @@
     "clear_sample": "Remove sample",
     "touched": "Tasks you added or edited",
     "more": "{n} more"
+  },
+  "widget": {
+    "title": "Project progress",
+    "first": "No projects yet. Write a goal and AI makes the plan",
+    "none": "No projects yet",
+    "no_tasks": "No tasks yet"
   },
   "error": {
     "name_needed": "Enter a name.",

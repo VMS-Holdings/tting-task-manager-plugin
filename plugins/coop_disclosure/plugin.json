@@ -1,0 +1,108 @@
+{
+  "id": "coop_disclosure",
+  "version": "0.1.1",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "social_enterprise",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/coop_disclosure",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "scale",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "due",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "remind",
+      "type": "toggle",
+      "label": "$t:settings.remind",
+      "description": "$t:settings.remind_desc",
+      "default": true
+    },
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "coop-disclosure",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "hr_records_own_staff"
+        ]
+      },
+      {
+        "id": "sales_ledger",
+        "range": "^0.1",
+        "methods": [
+          "sales_ledger_month_sales"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "provides": [
+    {
+      "method": "coop_disclosure_dates",
+      "about": "Deadlines of the yearly disclosure from `from` to `to` (YYYY-MM-DD, both needed and both counted), without the sample and without what was submitted: `result.dates`, each with id, kind (disclosure_due), title and date."
+    }
+  ],
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

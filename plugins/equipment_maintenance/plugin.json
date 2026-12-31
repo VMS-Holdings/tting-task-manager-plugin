@@ -1,8 +1,9 @@
 {
   "id": "equipment_maintenance",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
-  "harness": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -12,7 +13,14 @@
   "server": { "bin": "bin/equipment_maintenance", "args": [] },
   "ui": "ui/index.html",
   "menu": { "section": "tools", "label": "$t:menu" },
-  "app": { "icon": "factory", "tile": "blue", "dock": true, "window": { "width": 1240, "height": 800 } },
+  "app": {
+    "icon": "factory", "tile": "blue", "dock": true, "window": { "width": 1240, "height": 800 },
+    "widgets": [
+      { "id": "work", "title": "$t:widget.work", "entry": "ui/widget.html", "w": 2, "h": 2 },
+      { "id": "stopped", "title": "$t:widget.stopped", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "order", "title": "$t:widget.order", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
+  },
   "slots": [],
   "settings": [
     { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" }
@@ -20,18 +28,18 @@
   "mcp": { "name": "equipment-maintenance", "args": ["mcp"] },
   "provides": [
     {
-      "method": "share.dates",
-      "about": "Due days of repair work that is still open, from the day `from` to the day `to` (YYYY-MM-DD, both counted, at most 366 days), without samples. `dates`, the earliest first: id, number, title, date (YYYY-MM-DD), time (HH:MM, or null when none was set) and asset (the machine's name or null). `more`: there were over 500, so the last ones are left out. No people and no descriptions."
+      "method": "equipment_maintenance_due_dates",
+      "about": "Due days of repair work that is still open, from the day `from` to the day `to` (YYYY-MM-DD, both counted, at most 366 days), without samples. In `result`: `dates`, the earliest first: id, number, title, date (YYYY-MM-DD), time (HH:MM, or null when none was set) and asset (the machine's name or null). `more`: there were over 500, so the last ones are left out. No people and no descriptions."
     },
     {
-      "method": "share.month_purchases",
-      "about": "What the spare parts received in one `month` (YYYY-MM) cost, without samples: month, currency, until (the last day counted), count (receipts) and supply (the sum in the currency's smallest unit, without taxes and extra costs; corrections below zero are in it). No vendors."
+      "method": "equipment_maintenance_month_purchases",
+      "about": "What the spare parts received in one `month` (YYYY-MM) cost, without samples. In `result`: month, currency, until (the last day counted), count (receipts) and supply (the sum in the currency's smallest unit, without taxes and extra costs; corrections below zero are in it). No vendors."
     }
   ],
   "requires": {
     "plugins": [
       { "id": "hr_records", "range": "^0.1", "methods": ["share.staff"] },
-      { "id": "inventory", "range": "^0.1", "methods": ["share.stock"] }
+      { "id": "inventory", "range": "^0.1", "methods": ["inventory_on_day"] }
     ],
     "mcp": []
   },

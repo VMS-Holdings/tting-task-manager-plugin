@@ -1,0 +1,101 @@
+{
+  "id": "invoice_matching",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "shipping",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/invoice_matching",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "receipt",
+    "tile": "teal",
+    "dock": true,
+    "window": {
+      "width": 1320,
+      "height": 860
+    },
+    "widgets": [
+      {
+        "id": "review",
+        "title": "$t:widget.review",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      },
+      {
+        "id": "due",
+        "title": "$t:widget.due",
+        "entry": "ui/widget-due.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "invoice-matching",
+    "args": [
+      "mcp"
+    ]
+  },
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [
+      "api.frankfurter.dev"
+    ],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "provides": [
+    {
+      "method": "invoice_matching_due_dates",
+      "about": "Invoices from suppliers with a due date between `from` and `to` (YYYY-MM-DD, both needed, both counted, at most 366 days), the earliest first. In `result`: `dates`, each with id, number, name (the supplier), date, amount (whole number in the smallest unit of the currency), currency and state (new, hold or approved). `more`: there were over 500. Rejected and sample invoices are left out. No bank accounts and no notes."
+    },
+    {
+      "method": "invoice_matching_billed",
+      "about": "What suppliers have billed so far against one order number `order` (needed). In `result`: `orders`, one for each supplier with that number, each with number, supplier, currency and `lines`: line, part_no, text, unit, billed (quantity as decimal text), amount (smallest unit of the currency) and approved (the quantity in approved invoices). Rejected and sample invoices are left out."
+    }
+  ]
+}

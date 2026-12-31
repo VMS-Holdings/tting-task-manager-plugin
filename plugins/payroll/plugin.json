@@ -1,7 +1,12 @@
 {
   "id": "payroll",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +21,24 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "calculator",
+    "tile": "amber",
+    "dock": true,
+    "window": {
+      "width": 1240,
+      "height": 820
+    },
+    "widgets": [
+      {
+        "id": "month",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
   },
   "slots": [],
   "settings": [
@@ -38,8 +61,8 @@
   },
   "provides": [
     {
-      "method": "share.month_pay",
-      "about": "What the finalized payroll of one `month` (YYYY-MM, the month worked, not the pay day) came to, without the sample: month, currency (always KRW), state and pay. `pay` is the gross pay of everyone in one sum, before tax and insurance are taken off, without the employer's share of social insurance. It is null unless `state` is closed. The other states: open (not finalized yet), one_person (only one person was paid, so the sum would be that person's pay) and none (no payroll). No names, no single pay, no number of people."
+      "method": "payroll_month_pay",
+      "about": "What the finalized payroll of one `month` (YYYY-MM, needed; the month worked, not the pay day) came to, without the sample. In `result`: month, currency (always KRW), state and pay. `pay` is the gross pay of everyone in one sum, before tax and insurance are taken off, without the employer's share of social insurance. It is null unless `state` is closed. The other states: open (not finalized yet), one_person (only one person was paid, so the sum would be that person's pay) and none (no payroll). No names, no single pay, no number of people."
     }
   ],
   "requires": {
@@ -47,12 +70,12 @@
       {
         "id": "attendance_leave",
         "range": "^0.1",
-        "methods": ["share.month_work"]
+        "methods": ["attendance_leave_month_work"]
       },
       {
         "id": "hr_records",
         "range": "^0.1",
-        "methods": ["share.staff"]
+        "methods": ["hr_records_own_staff"]
       }
     ],
     "mcp": []

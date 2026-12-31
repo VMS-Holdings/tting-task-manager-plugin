@@ -1,7 +1,9 @@
 {
   "id": "subscriptions",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +18,13 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "repeat", "tile": "rose", "dock": true, "window": { "width": 1120, "height": 800 },
+    "widgets": [
+      { "id": "month", "title": "$t:widget.month", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "next", "title": "$t:widget.next", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -40,14 +49,6 @@
     {
       "method": "subscriptions_month_payments",
       "about": "The payments of one `month` (YYYY-MM, needed), past and coming, by day, without sample subscriptions and ones that were cancelled or do not renew. In `result`: `month` and `rows`: id (the subscription and the day, `7:2027-01-05`), name, date, amount in the smallest unit of the currency (the price of today, for past days too), currency."
-    },
-    {
-      "method": "state",
-      "about": "The subscriptions and their payments. `month` (YYYY-MM) picks the month of `due.list`: id, name, date, amount in the smallest unit, currency."
-    },
-    {
-      "method": "share.month_payments",
-      "about": "The payments of one `month` (YYYY-MM), past and coming, without sample subscriptions. `rows`: id, name, date, amount in the smallest unit, currency."
     }
   ],
   "requires": {

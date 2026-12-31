@@ -839,7 +839,9 @@
     "clear_sample": "Remove examples",
     "on": "On",
     "off": "Off",
-    "no_limit": "No limit"
+    "no_limit": "No limit",
+    "delete_rank": "Delete rank",
+    "delete_dept": "Delete department"
   },
   "print": {
     "title": "Job order",
@@ -922,5 +924,13 @@
     "not_latest": "Only the latest completion can be undone.",
     "duplicate": "The same job is in here twice.",
     "job": "Choose a job."
+  },
+  "widget": {
+    "title": "Overdue maintenance",
+    "overdue": "Overdue",
+    "critical": "Critical overdue",
+    "waiting": "Waiting for approval",
+    "first": "Add a vessel to see its overdue maintenance here",
+    "first_short": "Add a vessel"
   }
 }

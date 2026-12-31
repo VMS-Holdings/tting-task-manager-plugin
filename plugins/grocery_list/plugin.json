@@ -1,7 +1,9 @@
 {
   "id": "grocery_list",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +18,13 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "shopping-cart", "tile": "amber", "dock": true, "window": { "width": 1080, "height": 760 },
+    "widgets": [
+      { "id": "list", "title": "$t:widget.list", "entry": "ui/widget.html", "w": 2, "h": 2 },
+      { "id": "due", "title": "$t:due.title", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -40,10 +49,6 @@
     {
       "method": "grocery_list_bought",
       "about": "Things bought in one `month` (YYYY-MM, needed), in the order they were bought, without samples. In `result`: `month` and `rows`: id (the thing and the day, `7:2026-12-29`), name, date. There are no prices or quantities."
-    },
-    {
-      "method": "share.bought",
-      "about": "Things bought in one `month` (YYYY-MM), without samples. `rows`: id, name, date."
     }
   ],
   "requires": {

@@ -78,7 +78,8 @@ h2 { font-size: 15px; font-weight: 700; }
 .btn.danger { color: var(--bad); }
 .icon { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink2); }
 .icon:hover { background: var(--hover); color: var(--ink); }
-.link { border: 0; padding: 0; background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--brand-line); text-underline-offset: 3px; }
+/* 24px to press, though it looks as tall as its text. */
+.link { min-height: 24px; margin: -3px 0; padding: 3px 0; border: 0; background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--brand-line); text-underline-offset: 3px; }
 .link:hover { text-decoration-color: var(--brand); }
 .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--tertiary); flex-wrap: wrap; }
 .tabs button { min-height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink2); font-weight: 600; white-space: nowrap; }

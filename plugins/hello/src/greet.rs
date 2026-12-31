@@ -1,11 +1,13 @@
 //! The plugin's own data: greetings, kept in its SQLite file. The screen and the tools both go through here.
-use plugin_kit::rpc::Out;
+use plugin_kit::rpc::{Out, user};
 use plugin_kit::rusqlite::{self, Connection, Row, params};
 use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{Env, db, now_ms, unique};
 
 pub const NAME_MAX: usize = 40;
 pub const TEXT_MAX: usize = 200;
+/// Greetings made, saved or deleted at once: as many as a person can look over.
+pub const ROWS_MAX: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub struct Greeting {
@@ -22,7 +24,7 @@ impl Greeting {
     }
 
     pub fn json(&self) -> Value {
-        json!({ "id": self.id, "name": self.name, "text": self.text, "at": self.at, "sample": self.sample })
+        json!({ "id": self.id, "name": self.name, "text": self.shown(), "at": self.at, "sample": self.sample })
     }
 
     /// Greetings from the first versions have no text.
@@ -44,10 +46,23 @@ pub fn words(env: &Env, name: &str) -> String {
     if config["loud"].as_bool().unwrap_or(false) { text.to_uppercase() } else { text }
 }
 
+/// The name and text that are kept: cut to what fits, and without a text the greeting from the settings.
+pub fn row(env: &Env, name: &str, text: &str) -> (String, String) {
+    let name = clip(name, NAME_MAX);
+    let own = clip(text, TEXT_MAX);
+    let text = if own.is_empty() { clip(&words(env, &name), TEXT_MAX) } else { own };
+    (name, text)
+}
+
 /// The newest first. `before` is the id of a greeting: only the older ones.
 pub fn list(c: &Connection, most: usize, before: Option<i64>) -> Out<Vec<Greeting>> {
     let sql = "SELECT id, name, text, at, sample FROM greetings WHERE ?2 IS NULL OR (at, id) < (SELECT at, id FROM greetings WHERE id = ?2) ORDER BY at DESC, id DESC LIMIT ?1";
     Ok(db::all(c, sql, params![most as i64, before], Greeting::of)?)
+}
+
+/// Every made-up greeting.
+pub fn samples(c: &Connection) -> Out<Vec<Greeting>> {
+    Ok(db::all(c, "SELECT id, name, text, at, sample FROM greetings WHERE sample ORDER BY id", [], Greeting::of)?)
 }
 
 pub fn get(c: &Connection, id: i64) -> Out<Option<Greeting>> {
@@ -91,16 +106,22 @@ pub fn delete(c: &Connection, ids: &[i64]) -> Out<Vec<Greeting>> {
     Ok(gone)
 }
 
+/// Puts back every greeting that `delete` gave, or none. SQLite gives the id of the newest row away again once that row is gone, so a
+/// greeting whose id is taken by now gets a new one.
 pub fn restore(c: &Connection, removed: &Value) -> Out<usize> {
-    let mut n = 0;
-    for g in removed.as_array().into_iter().flatten() {
-        n += c.execute(
-            "INSERT OR IGNORE INTO greetings (id, name, text, at, sample) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![g["id"].as_i64(), g["name"].as_str(), g["text"].as_str(), g["at"].as_i64(), g["sample"].as_bool().unwrap_or(false)],
+    let rows = removed.as_array().filter(|r| (1..=ROWS_MAX).contains(&r.len())).ok_or_else(|| user("error.failed"))?;
+    for g in rows {
+        let (Some(id), Some(name), Some(text), Some(at)) = (g["id"].as_i64(), g["name"].as_str(), g["text"].as_str(), g["at"].as_i64()) else {
+            return Err(user("error.failed"));
+        };
+        let free = get(c, id)?.is_none().then_some(id);
+        c.execute(
+            "INSERT INTO greetings (id, name, text, at, sample) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![free, clip(name, NAME_MAX), clip(text, TEXT_MAX), at.clamp(0, now_ms()), g["sample"] == true],
         )?;
     }
     db::bump(c)?;
-    Ok(n)
+    Ok(rows.len())
 }
 
 pub fn undo(c: &Connection, batch: &str) -> Out<usize> {
@@ -115,7 +136,7 @@ pub fn load_sample(c: &Connection, env: &Env) -> Out<bool> {
         return Ok(false);
     }
     let names = env.texts.t(&env.lang, "sample.names", &[]);
-    let rows: Vec<(String, String)> = names.split('|').map(|n| (n.trim().to_string(), words(env, n))).collect();
+    let rows: Vec<(String, String)> = names.split('|').map(|n| row(env, n, "")).collect();
     add(c, &rows, &unique(), true)?;
     Ok(true)
 }

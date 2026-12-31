@@ -21,7 +21,7 @@ const exportFile = (what) => once('export', async () => {
   try { await saveFile((await call('export', { what, month: S.month })).file) } finally { U.saving = false; draw() }
 })
 function exportMenu() {
-  const item = (what) => h('button', { type: 'button', role: 'menuitem', 'data-key': 'export-' + what, onclick: () => exportFile(what) }, t('export.' + what, { month: monthText(S.month) }))
+  const item = (what) => h('button', { type: 'button', role: 'menuitem', 'data-id': 'export-' + what, onclick: () => exportFile(what) }, t('export.' + what, { month: monthText(S.month) }))
   return h('div', { class: 'menu-of' }, btn([U.saving ? spin() : svg('save', 15), t('common.export')], () => openMenu(!U.menu), '', { id: 'export', 'aria-haspopup': 'menu', 'aria-expanded': String(!!U.menu), disabled: !!U.saving }),
     U.menu && h('div', { class: 'menu', role: 'menu', 'aria-label': t('export.title') }, ['sums', 'records', 'leaves'].map(item), h('p', { class: 'hint' }, t('export.hint'))))
 }
@@ -48,13 +48,13 @@ function drawFirst() {
     : [h('p', {}, t('month.empty'))])
   byId('first').classList.toggle('small', !none)
 }
-const sampleBtn = () => btn(t('sample.load'), () => once('sample', async () => {
+const sampleBtn = () => btn(t('sample.load'), () => once('sample', () => doing(async () => {
   const { month } = await call('sample.load')
   Object.assign(U, { month, input: null })
   await load()
   openTab('month')
   byId('read')?.focus({ preventScroll: true })
-}), 'accent', { id: 'load-sample' })
+})), 'accent', { id: 'load-sample' })
 
 // ---------- the calendar ----------
 /** `at` is the cell the arrow keys start from: the whole calendar is one stop of the Tab key. */
@@ -81,7 +81,7 @@ function drawCalendar() {
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'corner' }, t('month.staff')), S.days.map((d, i) => h('th', { scope: 'col', class: [d.today && 'today', d.holiday != null && 'holiday', d.weekday > 5 && 'weekend'].filter(Boolean).join(' ') },
       h('button', { type: 'button', 'data-day': d.day, 'data-at': `0:${i}`, tabindex: -1, 'aria-label': [dayText(d.day), d.today && t('month.today'), d.holiday != null && (d.holiday || t('month.holiday_title'))].filter(Boolean).join(', '), title: d.holiday || t('month.holiday_add', { day: plainDay(d.day) }), onclick: () => openHoliday(d.day) },
         h('b', {}, Number(d.day.slice(8))), h('span', {}, d.holiday || weekdayName(d.weekday))))))),
-    h('tbody', {}, S.rows.map((r, y) => h('tr', {}, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'name', 'data-key': 'row' + r.staff, onclick: () => openPerson(r.staff), title: r.name }, h('span', {}, r.name))),
+    h('tbody', {}, S.rows.map((r, y) => h('tr', { 'data-id': 'line' + r.staff }, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'name', 'data-id': 'row' + r.staff, onclick: () => openPerson(r.staff), title: r.name }, h('span', {}, r.name))),
       r.cells.map((c, i) => h('td', { class: S.days[i].today ? 'today' : '' }, h('button', { type: 'button', class: cellClass(c), 'data-cell': `${r.staff}:${c.day}`, 'data-at': `${y + 1}:${i}`, tabindex: -1, 'aria-label': t('cell.label', { name: r.name, day: dayText(c.day), what: signed(whatOf(c)) }), onclick: () => openDay(r.staff, c.day) }, cellFace(c)))))))))
   if (!drawn) return
   if (C.month !== S.month) { C.month = S.month; C.at = null; requestAnimationFrame(seeDay) } else { place.scrollLeft = left; place.scrollTop = top }
@@ -113,7 +113,7 @@ function drawSums() {
   if (!S.rows.length) return
   paint('sums', [S.rows.map((r) => [r.staff, r.name, r.sum])], () => [h('h2', {}, t('month.sums')), h('div', { class: 'scroll' }, h('table', { class: 'table press' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('month.staff')), SUMS.map((k) => h('th', { scope: 'col', class: 'num' }, t('sum.' + k))))),
-    h('tbody', {}, S.rows.map(({ staff, name, sum: s }) => h('tr', { 'data-staff': staff, onclick: () => openPerson(staff) }, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'name', 'data-key': 'sum' + staff }, name)),
+    h('tbody', {}, S.rows.map(({ staff, name, sum: s }) => h('tr', { 'data-id': 'sum-row' + staff, onclick: () => openPerson(staff) }, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'name', 'data-id': 'sum' + staff }, name)),
       num(t('unit.days', { n: s.workdays })), num(t('unit.days', { n: s.came })), num(hours(s.worked)), num(orNone(s.extra, hours(s.extra))),
       num(orNone(s.late.n, t('sum.times_minutes', s.late))), num(orNone(s.early.n, t('sum.times_minutes', s.early))), num(orNone(s.absent, h('b', { class: 'bad' }, t('unit.days', { n: s.absent })))),
       num(orNone(s.missing, h('b', { class: 'warn' }, t('unit.count', { n: s.missing })))), num(orNone(s.leave, t('unit.days', { n: s.leave }))))))))])

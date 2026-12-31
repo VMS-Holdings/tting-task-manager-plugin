@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "De una sola idea a tus diapositivas"
+  },
+  "screens": {
+    "home": {
+      "title": "Tus presentaciones, en un solo sitio",
+      "body": "Reconócelas por su portada y ábrelas. Las que dejaste a medias están arriba, listas para seguir."
+    },
+    "outline": {
+      "title": "Primero el esquema, luego las diapositivas",
+      "body": "Revisa qué dirá cada diapositiva antes de crearla. Aquí también eliges el tema, la cantidad de texto y las imágenes. La IA no hace imágenes realistas como fotos, sino dibujos sencillos con formas."
+    },
+    "editor": {
+      "title": "Edita sobre la propia diapositiva",
+      "body": "Haz clic en un texto y cámbialo ahí mismo. Si le pides un cambio a la IA, primero ves el resultado y solo se aplica al pulsar “Aceptar”."
+    }
+  },
+  "good": {
+    "file": {
+      "title": "Si ya tienes un texto o un documento",
+      "body": "Pega el texto o trae un archivo PPTX, DOCX, PDF, TXT o MD, o una dirección web. No puede leer PDF escaneados."
+    },
+    "plain": {
+      "title": "Si prefieres no usar IA",
+      "body": "Con un tema obtienes un esquema básico; con un texto, se divide según sus títulos y párrafos. Editar, presentar y guardar en un archivo también funciona sin IA."
+    },
+    "export": {
+      "title": "Para enviarla o seguir en otro programa",
+      "body": "Si la guardas en PPTX, podrás editar los textos y las tablas en otros programas de presentaciones. No hay enlaces para compartir: tienes que enviar el archivo."
+    }
+  },
+  "steps": {
+    "topic": {
+      "title": "Escribe el tema y pulsa “Crear esquema”",
+      "body": "Si no hay ninguna IA conectada, pulsa “Crear sin IA”, al lado. Obtienes un esquema básico y el contenido lo escribes tú."
+    },
+    "outline": {
+      "title": "El esquema muestra qué dirá cada diapositiva",
+      "body": "Corrige el texto, cambia el orden y elimina los puntos que sobren."
+    },
+    "make": {
+      "title": "Pulsa “Crear diapositivas” y se completan una a una",
+      "body": "Si son muchas, tarda más. Las diapositivas con cifras que tú no escribiste llevan una marca: comprueba que sean correctas."
+    },
+    "show": {
+      "title": "Pulsa “Presentar” y empieza",
+      "body": "Avanza con la tecla → y termina con Esc. Las diapositivas ocupan la ventana de la app, así que ponla antes a pantalla completa. Con “Exportar” las guardas en un archivo."
+    }
+  },
+  "flow": {
+    "from": {
+      "words": {
+        "title": "Tema, texto o documento",
+        "body": "Se envía a la IA conectada a la app. Con “Crear sin IA” no se envía"
+      },
+      "page": {
+        "title": "Dirección web",
+        "body": "Al añadirla, se conecta a ese sitio y trae el texto"
+      },
+      "photo": {
+        "title": "Fotos encontradas",
+        "body": "Si eliges “Buscar fotos”, las palabras de búsqueda se envían a Wikimedia Commons"
+      }
+    },
+    "work": {
+      "outline": {
+        "title": "Decidir qué dirá cada diapositiva"
+      },
+      "write": {
+        "title": "Escribir los textos y hacer los dibujos"
+      },
+      "fit": {
+        "title": "Ajustar el tamaño para que el texto quepa"
+      }
+    },
+    "to": {
+      "deck": {
+        "title": "Diapositivas editables",
+        "body": "Se guardan en este ordenador"
+      },
+      "file": {
+        "title": "Archivos PDF, PPTX y PNG",
+        "body": "Aparecen en la carpeta de descargas"
+      }
+    }
+  }
+}

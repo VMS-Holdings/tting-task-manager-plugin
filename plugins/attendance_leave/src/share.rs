@@ -1,4 +1,4 @@
-//! What other plugins may ask for: the time one month came to, for each person. Reasons, notes, names of leaves and clock times stay here.
+//! What the tool for other plugins gives: the time one month came to, for each person. Reasons, notes, names of leaves and clock times stay here.
 use crate::app::App;
 use crate::book::{Book, Kind, Staff};
 use crate::day::{self, DAY};
@@ -7,9 +7,8 @@ use crate::hr;
 use crate::judge::{Cell, Line, Month};
 use crate::link::{self, Link};
 use crate::record::Records;
-use crate::rpc::{Fault, Rpc};
-
-use chrono::NaiveDateTime;
+use crate::rpc::Rpc;
+use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
 
 /// From 22:00 to 06:00, on the day the work began or the next.
@@ -36,8 +35,7 @@ fn person(l: &Line, links: &[Link]) -> Value {
     })
 }
 
-pub fn month_work(app: &App, v: &Value, now: NaiveDateTime) -> Rpc {
-    let month = v["month"].as_str().and_then(day::read_month).ok_or(Fault(-32602, "month must be YYYY-MM".into()))?;
+pub fn month_work(app: &App, month: NaiveDate, now: NaiveDateTime) -> Rpc {
     let (first, last) = (day::month_start(month), day::month_end(month));
     let c = app.db()?;
     let mut b = Book::load(&c)?;

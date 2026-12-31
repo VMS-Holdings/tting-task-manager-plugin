@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Pide lo que falta y paga solo lo que llegó"
+  },
+  "screens": {
+    "home": {
+      "title": "Primero, los pedidos que te necesitan",
+      "body": "Arriba se cuentan las solicitudes nuevas, los plazos vencidos y las entregas atrasadas. Pulsa una cifra para ver solo esos. Cada línea muestra qué pedido llegó incompleto y a cuál le falta la factura. Funciona con una sola moneda."
+    },
+    "catalog": {
+      "title": "Calcula cuánto pedir",
+      "body": "El uso reciente, el stock actual y lo que está por llegar indican cuánto pedir para los días que elijas. Cada cantidad explica cómo se ha calculado. Para ello hay que registrar lo que se usa."
+    },
+    "owed": {
+      "title": "Lo que hay que pagar a cada proveedor",
+      "body": "Las facturas confirmadas se reparten según los días que llevan vencidas. Guarda la lista en PDF o Excel. Desde aquí no se envía dinero. Paga desde tu banco y registra el pago."
+    }
+  },
+  "good": {
+    "less": {
+      "title": "Cuando llega menos de lo pedido",
+      "body": "Solo lo recibido entra en el stock y en la factura. Elige si recibir el resto después o cancelarlo, y lo pendiente queda anotado aparte."
+    },
+    "items": {
+      "title": "Para tener artículos y precios en un solo sitio",
+      "body": "Anota la cantidad mínima, el precio y el plazo de cada proveedor, y los pedidos se rellenan con el precio correcto. Puedes añadir muchos a la vez con un archivo de tabla. Si tienes el plugin Inventario, trae de ahí los artículos y el stock."
+    }
+  },
+  "steps": {
+    "need": {
+      "title": "Mira lo que falta y pulsa «Pasar todo a borradores»",
+      "body": "Ves los artículos que van a bajar del stock mínimo y cuánto pedir. Se crea un borrador de pedido por proveedor."
+    },
+    "order": {
+      "title": "Revisa el borrador y pulsa «Confirmar pedido»",
+      "body": "Puedes cambiar cantidades y precios. No se envía ningún correo solo. Manda el PDF y el texto ya preparado desde tu correo de siempre."
+    },
+    "receive": {
+      "title": "Anota lo que ha llegado y pulsa «Completar entrega»",
+      "body": "Si falta algo, se te pregunta si recibirás el resto después. Luego crea la factura con las cantidades recibidas."
+    },
+    "owed": {
+      "title": "Mira a quién pagar, cuándo y cuánto",
+      "body": "Al confirmar una factura, su vencimiento se fija según las condiciones de pago y aparece en Por pagar."
+    }
+  },
+  "flow": {
+    "from": {
+      "used": {
+        "title": "Cantidades usadas y stock",
+        "body": "Escríbelas o añade un archivo de tabla. No llegan solas desde tu programa de ventas."
+      },
+      "paper": {
+        "title": "Facturas, albaranes, respuestas de proveedores",
+        "body": "Pega el texto o arrastra un archivo. No se pueden leer fotos ni documentos escaneados."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lee en el texto artículos, cantidades y precios"
+      },
+      "count": {
+        "title": "Calcula cuánto pedir y cuándo pagar"
+      },
+      "match": {
+        "title": "Compara la factura con el pedido y lo recibido"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Pedido de compra",
+        "body": "Guárdalo en PDF y copia el texto del correo."
+      },
+      "owed": {
+        "title": "Por pagar",
+        "body": "Tus datos se quedan en este ordenador. Solo al pulsar Leer con IA o Reescribir con IA se envían ese texto y los nombres de los artículos al modelo de IA. También puedes hacerlo todo sin IA."
+      }
+    }
+  }
+}

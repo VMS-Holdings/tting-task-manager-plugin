@@ -21,23 +21,22 @@ function drawDue() {
   put('due',
     h('header', {}, h('h2', {}, t('due.title')), S.due.length > 1 && btn(t('due.take_all'), (e) => single(e.currentTarget, () => takeDue(S.due)), 'small', { id: 'due-all' })),
     ['out', 'soon'].map((state) => [state, rows.filter((d) => d.state === state)]).filter(([, some]) => some.length).map(([state, some]) => h('section', { class: 'state ' + state }, h('h3', {}, t('due.' + state)), h('ul', {}, some.map(dueRow)))),
-    rows.length < S.due.length && btn(t('due.see_more'), () => { U.dueAll = true; U.focus = `#due [data-key="${CSS.escape(S.due[DUE_SHOWN].key)}"] .take`; draw() }, 'small quiet', { id: 'due-more' }),
+    rows.length < S.due.length && btn(t('due.see_more'), () => { U.dueAll = true; U.focus = `#due [data-id="${CSS.escape(S.due[DUE_SHOWN].key)}"] .take`; draw() }, 'small quiet', { id: 'due-more' }),
     !S.due.length && h('p', { class: 'empty' }, t(S.any_gap ? 'due.empty' : 'due.empty_new')),
     S.never.length > 0 && [folder('never', t('due.never_list', { n: S.never.length }), !!U.neverOpen, () => { U.neverOpen = !U.neverOpen; redraw(drawDue) }),
-      U.neverOpen && h('ul', { class: 'nevers' }, S.never.map((x) => h('li', { 'data-key': x.key }, h('span', { class: 'what' }, x.name),
+      U.neverOpen && h('ul', { class: 'nevers' }, S.never.map((x) => h('li', { 'data-id': x.key }, h('span', { class: 'what' }, x.name),
         h('button', { class: 'again link', type: 'button', 'aria-label': t('due.again_of', { name: x.name }), onclick: () => tend('due.again', x.key, 'said.suggest_again') }, t('due.again')))))])
 }
 function dueRow(d) {
-  const when = d.left < 0 ? t('due.past', { n: -d.left }) : d.left ? t('due.left', { n: d.left }) : t('due.today')
-  const every = t('due.every', { n: d.gap })
-  return h('li', { 'data-key': d.key },
+  const when = whenText(d), every = t('due.every', { n: d.gap })
+  return h('li', { 'data-id': d.key },
     h('button', { class: 'take', type: 'button', 'aria-label': [t('due.take', { name: d.name }), d.qty, t('due.' + d.state), every, when].filter(Boolean).join(', '), onclick: (e) => single(e.currentTarget.parentNode, () => { U.focus = neighbor(rowAt(d.key), '.take'); return takeDue([d]) }) },
       svg('plus', 15), h('span', { class: 'words' }, h('span', { class: 'who' }, d.name), d.qty && h('span', { class: 'much' }, d.qty), h('span', { class: 'why' }, h('span', {}, `${every} ·`), ' ', h('span', {}, when)))),
     h('span', { class: 'acts' },
       h('button', { class: 'later btn small quiet', type: 'button', 'aria-label': t('due.later_of', { name: d.name }), onclick: (e) => single(e.currentTarget.closest('li'), () => { U.focus = neighbor(rowAt(d.key), '.later'); return tend('due.later', d.key, 'said.resting') }) }, t('due.later')),
       moreBtn(t('due.more_of', { name: d.name }), 'never', t('due.never'), () => tend('due.never', d.key, 'said.never'))))
 }
-const rowAt = (key) => byId('due').querySelector(`[data-key="${CSS.escape(key)}"]`)
+const rowAt = (key) => byId('due').querySelector(`[data-id="${CSS.escape(key)}"]`)
 const takeDue = (some) => run(async () => { await showPut(await call('add.items', { items: some.map(({ name, qty, key }) => ({ name, qty, key })) }), false) })
 const tend = (method, key, text) => run(async () => {
   const r = await call(method, { key })

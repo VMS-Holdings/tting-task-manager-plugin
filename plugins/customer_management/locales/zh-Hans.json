@@ -673,7 +673,9 @@
     "put_back": "恢复原值的记录",
     "undo_note": "之后修改过的内容会保留。",
     "export": "导出到文件",
-    "export_note": "含有客户信息的文件会保存到“下载”文件夹。"
+    "export_note": "含有客户信息的文件会保存到“下载”文件夹。",
+    "save_file": "下载文件",
+    "save_file_note": "文件副本会存到下载文件夹。"
   },
   "view": {
     "all": "全部",
@@ -914,7 +916,8 @@
     "move_to": "移到",
     "move_now": "立即移动",
     "in_trash": "{n, plural, other {回收站里还有 # 笔交易：{name}}}",
-    "blocked": "{n, plural, other {有 # 笔交易，不能删除：{name}}}"
+    "blocked": "{n, plural, other {有 # 笔交易，不能删除：{name}}}",
+    "changed": "阶段在此期间已更改"
   },
   "record": {
     "info": "信息",
@@ -1475,5 +1478,12 @@
     "no_way_back": "合并后无法拆开",
     "sure": "要把“{drop}”合并到“{keep}”吗？",
     "merged": "已合并"
+  },
+  "widget": {
+    "tasks": "接下来的待办",
+    "deals": "进行中的交易",
+    "urgent": "今天及之前的待办",
+    "no_open": "目前没有进行中的交易",
+    "stuck": "{n, plural, other {# 笔交易停滞}}"
   }
 }

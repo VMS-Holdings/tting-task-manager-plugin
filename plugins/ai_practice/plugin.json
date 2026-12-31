@@ -1,8 +1,10 @@
 {
   "id": "ai_practice",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "manifestVersion": 1,
-  "minAppVersion": "0.1.0",
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+  "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
   "category": "study",
@@ -17,6 +19,13 @@
     "section": "tools",
     "label": "$t:menu",
     "header": "own"
+  },
+  "app": {
+    "icon": "sparkles", "tile": "blue", "dock": true, "window": { "width": 1100, "height": 760 },
+    "widgets": [
+      { "id": "learning", "title": "$t:widget.learning", "entry": "ui/widget.html", "w": 2, "h": 2 },
+      { "id": "due", "title": "$t:widget.due", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [

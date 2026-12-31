@@ -536,7 +536,13 @@
     "now": "Note actuelle",
     "then": "Nouvelle note",
     "by_ai": "L’IA note à nouveau",
-    "more": "{n} de plus"
+    "more": "{n} de plus",
+    "course": "Cours",
+    "part": "Ce qui change",
+    "answered": "Réponses effacées",
+    "rewrite": "Réécrire cette partie",
+    "restart_quiz": "Effacer les réponses du quiz",
+    "clear_helper": "Effacer la discussion avec l’aide"
   },
   "error": {
     "nothing": "Écrivez d’abord quelque chose.",
@@ -2260,5 +2266,13 @@
         "ai": "Assistant qui vous aide à écrire l’e-mail"
       }
     }
+  },
+  "widget": {
+    "learning": "Continuer à apprendre",
+    "due": "Échéances des tâches",
+    "next": "Ensuite : {title}",
+    "no_course": "Ajoutez un cours et reprenez ici où vous en étiez.",
+    "finished": "Vous avez terminé tous les cours ajoutés.",
+    "no_due": "Aucune tâche n’a d’échéance."
   }
 }

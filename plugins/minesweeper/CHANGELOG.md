@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Opening it in the app while an assistant outside the app uses it no longer fails with "database is locked".
+
 ## 0.1.0
 
 - Minesweeper in three sizes: 9×9 with 10 mines, 16×16 with 40 and 30×16 with 99. The first cell you open is never a mine.

@@ -239,7 +239,12 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = tools::contract();
+        out["methods"] = json!(METHODS);
+        out["tick"] = json!(true);
+        out["page"] = json!(false);
+        out["events"] = json!(false);
+        Ok(out)
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {

@@ -39,13 +39,13 @@ When the user keeps hours in the Attendance and leave plugin: `payroll_from_atte
 - **Someone left**: `change_staff` with `left`, the last working day. `delete_staff` is only for a person put in by mistake.
 - **Another amount for one month**, such as an insurance notice that differs: `set_amount`, with the reason in `why`.
 - **A closed ledger** stays as it is. Use `reopen_ledger` only when the user wants to correct it.
-- **Items, rates and settings**: `payroll_edit_setup`. Change a rate only to a number the user gives.
+- **Items, rates and settings**: `payroll_edit_item`, `payroll_edit_rate` and `payroll_edit_settings`. Change a rate only to a number the user gives.
 
 `payroll_records` and most edits show a card to the user. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
 
 ## Say it in the answer when
 
-- the result has `sample`: the people and amounts are made up. Offer to remove them with `clear_sample`. `load_sample` works only while the plugin is empty.
+- the result has `sample`: the people and amounts are made up. Offer to remove them with `clear_sample` of `payroll_sample`. `load_sample` works only while the plugin is empty.
 - it is about insurance, tax or the minimum wage: the calculation is for reference. The amounts notified by the insurance bodies and the tax that is filed are what counts. Do not give legal or tax advice.
 - the user wants to pay, file or send something: this plugin does not transfer money, file reports or send mail. Payslips are saved as files or copied on its screen, and the user sends them.
 

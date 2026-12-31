@@ -83,6 +83,12 @@ function icoBtn(icon, label, onclick, { why, cls = '', size = 16, ...extra } = {
 const link = (text, onclick, extra = {}) => h('button', { class: 'link', type: 'button', onclick: (e) => { e.stopPropagation(); onclick(e) }, ...extra }, text)
 const label = (text, field, extra = {}) => h('label', extra, h('span', {}, text), field)
 const check = (text, on, onchange, extra = {}) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => onchange(e.target.checked), ...extra }), h('span', {}, text))
+let anew = false
+/** Draws, and keeps the fields that go away from being taken over: a browser tells them that the person has left. */
+function drawAnew(draw) { anew = true; try { draw() } finally { anew = false } }
+/** A text field that is taken over with Enter or when the person leaves it. */
+const onLeave = (was, take) => ({ value: was, onblur: (e) => { if (!anew && e.target.value !== was) take(e) },
+  onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.value !== was) take(e) } })
 /** options: [[value, text]] */
 const pick = (name, value, options, onchange, extra = {}) => h('select', { 'aria-label': name, onchange: (e) => onchange(e.target.value), ...extra }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text)))
 /** options: [[value, text, icon]] */
@@ -95,13 +101,6 @@ const empty = (title, body, ...acts) => h('div', { class: 'empty' }, h('h2', {},
 const note = (kind, icon, ...body) => h('div', { class: `note ${kind}` }, svg(icon), ...body)
 
 // ---------- words for values ----------
-const day = (d, long = false) => {
-  if (!d) return '-'
-  const [y, m, n] = d.split('-').map(Number)
-  const far = long || y !== Number(S.today.slice(0, 4)) && Math.abs(new Date(y, m - 1, n) - new Date(S.today)) > 1000 * 60 * 60 * 24 * 180
-  return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', ...(far && { year: 'numeric' }) }).format(new Date(y, m - 1, n))
-}
-const dayOf = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const clock = (at) => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(at)
 /** Today and yesterday by name, with the time. */
 const when = (at) => {
@@ -110,10 +109,8 @@ const when = (at) => {
   return `${gone === 0 ? t('common.today') : gone === 1 ? t('common.yesterday') : day(d)} ${clock(at)}`
 }
 const plusDays = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return dayOf(x) }
-const lotName = (n) => n == null ? '-' : `LOT-${String(n).padStart(5, '0')}`
 const amount = (text) => text == null ? '-' : new Intl.NumberFormat(lang, { maximumFractionDigits: 4 }).format(Number(text))
 const size = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${amount((b / 1024).toFixed(0))} KB` : `${amount((b / 1048576).toFixed(1))} MB`
-const revText = (r) => r || '-'
 const who = (by) => by === 'ai' ? t('common.ai') : S.me || t('common.me')
 
 // ---------- pieces of the drawing table ----------
@@ -174,9 +171,9 @@ function dialog(make, { cls = '', sure = () => true, closed } = {}) {
     draw() {
       const { title, body, foot } = make(me.close)
       const at = veil.querySelector('.dialog-body')?.scrollTop ?? 0
-      const paint = () => veil.replaceChildren(h('section', { class: `dialog ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      const paint = () => drawAnew(() => veil.replaceChildren(h('section', { class: `dialog ${cls}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('header', {}, h('h2', {}, title), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), shut, { id: 'dialog-close' })),
-        h('div', { class: 'dialog-body' }, body), foot && h('footer', {}, foot)))
+        h('div', { class: 'dialog-body' }, body), foot && h('footer', {}, foot))))
       veil.isConnected && veil.childElementCount ? drawAround(paint) : paint()
       const now = veil.querySelector('.dialog-body')
       if (now) now.scrollTop = at

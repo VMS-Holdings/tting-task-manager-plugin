@@ -1,6 +1,6 @@
 //! Payslips, files, the text before paying and the tools, with the made-up company.
 use crate::app::App;
-use crate::tools;
+use crate::{contract, tools};
 use crate::tests::{call, company, fails, item, put, sheet};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
@@ -340,9 +340,9 @@ fn net(app: &App) -> i64 {
 
 #[test]
 fn every_tool_is_fit_for_the_app() {
-    let list = tools::list(false);
+    let list = contract::list(false);
     let names: Vec<&str> = list.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["payroll_ledgers", "payroll_ledger", "payroll_basis", "payroll_compare", "payroll_issues", "payroll_slip", "payroll_staff", "payroll_from_hr", "payroll_from_attendance", "payroll_setup", "payroll_records", "payroll_edit_ledger", "payroll_edit_staff", "payroll_edit_setup"]);
+    assert_eq!(names, ["payroll_ledgers", "payroll_ledger", "payroll_basis", "payroll_compare", "payroll_issues", "payroll_slip", "payroll_staff", "payroll_from_hr", "payroll_from_attendance", "payroll_setup", "payroll_month_pay", "payroll_records", "payroll_edit_ledger", "payroll_edit_staff", "payroll_edit_item", "payroll_edit_rate", "payroll_edit_settings", "payroll_sample"]);
     for t in &list {
         let name = t["name"].as_str().unwrap();
         assert!(name.len() <= 64 && !name.contains("__") && name.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
@@ -362,10 +362,11 @@ fn every_tool_is_fit_for_the_app() {
 #[test]
 fn outside_the_app_nothing_that_needs_a_card() {
     let app = company("ko");
-    let list = tools::list(true);
-    assert!(list.iter().all(|t| t.get("ask").is_none() && !["payroll_records", "payroll_edit_setup"].contains(&t["name"].as_str().unwrap())));
+    let list = contract::list(true);
+    assert!(list.iter().all(|t| t.get("ask").is_none() && t.get("covers").is_none() && !["payroll_records", "payroll_edit_rate", "payroll_edit_settings"].contains(&t["name"].as_str().unwrap())));
     let actions = |name: &str| list.iter().find(|t| t["name"] == name).unwrap()["inputSchema"]["properties"]["action"]["enum"].clone();
-    assert_eq!(actions("payroll_edit_ledger"), json!(["new_ledger", "save_ledger", "pass_issue", "load_sample"]));
+    assert_eq!(actions("payroll_edit_ledger"), json!(["new_ledger", "save_ledger", "pass_issue"]));
+    assert_eq!((actions("payroll_edit_item"), actions("payroll_sample")), (json!(["order_items"]), json!(["load_sample"])));
     assert_eq!(actions("payroll_edit_staff"), json!(["add_staff", "fill_staff"]));
     let was = net(&app);
     // Not even with a stamp.
@@ -499,7 +500,7 @@ fn a_card_keeps_nothing() {
     let rev = call(&app, "rev", json!({}));
     card(&app, "payroll_records", &json!({ "records": [{ "staff": 3, "item": "overtime", "value": 8 }] }));
     card(&app, "payroll_edit_ledger", &json!({ "action": "delete_ledger" }));
-    card(&app, "payroll_edit_setup", &json!({ "action": "set_rate", "since": M, "pension": 5 }));
+    card(&app, "payroll_edit_rate", &json!({ "action": "set_rate", "since": M, "pension": 5 }));
     assert_eq!((call(&app, "rev", json!({})), net(&app)), (rev, 17_964_335));
 }
 
@@ -592,28 +593,29 @@ fn pay_terms_show_what_changes_and_by_how_much() {
 #[test]
 fn setup_shows_how_open_ledgers_change() {
     let app = company("ko");
-    let edit = |args: Value| approved(&app, "payroll_edit_setup", args);
-    let (shown, _) = edit(json!({ "action": "set_rate", "since": M, "employ": 1 }));
+    let edit = |args: Value| approved(&app, "payroll_edit_item", args);
+    let rate = |args: Value| approved(&app, "payroll_edit_rate", args);
+    let (shown, _) = rate(json!({ "action": "set_rate", "since": M, "employ": 1 }));
     assert!(shown.contains("고용보험 0.9% → 1%") && shown.contains("[2026년 12월 실지급] 합계 17,964,335원 → "), "{shown}");
-    edit(json!({ "action": "reset_rates" }));
+    rate(json!({ "action": "reset_rates" }));
     assert_eq!(net(&app), 17_964_335);
     let (_, v) = edit(json!({ "action": "add_item", "name": "야간 특근", "side": "pay", "kind": "hours", "times": 2 }));
     let (shown, _) = edit(json!({ "action": "change_item", "item": "야간 특근", "times": 2.5 }));
     assert!(shown.contains("야간 특근: 배율 2 → 2.5"), "{shown}");
     assert!(v["id"].is_i64());
     edit(json!({ "action": "delete_item", "item": v["id"] }));
-    let (shown, _) = edit(json!({ "action": "set_settings", "company": "새 이름", "pay_on": 10 }));
+    let (shown, _) = approved(&app, "payroll_edit_settings", json!({ "action": "set_settings", "company": "새 이름", "pay_on": 10 }));
     assert!(shown.contains("회사 이름 예시 회사 → 새 이름") && shown.contains("→ 10일"), "{shown}");
-    assert!(!no_card(&app, "payroll_edit_setup", json!({ "action": "change_item", "item": "소득세", "name": "세금" })).is_empty());
+    assert!(!no_card(&app, "payroll_edit_item", json!({ "action": "change_item", "item": "소득세", "name": "세금" })).is_empty());
 }
 
 #[test]
 fn the_sample_comes_and_goes() {
     let app = App::test("ko");
     assert!(refused(&app, "payroll_ledger", json!({})).contains("no ledger yet"));
-    assert_eq!(tool(&app, "payroll_edit_ledger", json!({ "action": "load_sample" }))["month"], call(&app, "state", json!({}))["ledger"]["month"]);
-    assert!(!refused(&app, "payroll_edit_ledger", json!({ "action": "load_sample" })).is_empty());
-    let (shown, _) = approved(&app, "payroll_edit_ledger", json!({ "action": "clear_sample" }));
+    assert_eq!(tool(&app, "payroll_sample", json!({ "action": "load_sample" }))["month"], call(&app, "state", json!({}))["ledger"]["month"]);
+    assert!(!refused(&app, "payroll_sample", json!({ "action": "load_sample" })).is_empty());
+    let (shown, _) = approved(&app, "payroll_sample", json!({ "action": "clear_sample" }));
     assert!(shown.contains("[예시 직원] 6") && shown.contains("[예시 대장] 2"), "{shown}");
     assert_eq!(tool(&app, "payroll_ledgers", json!({}))["employees"], 0);
 }
@@ -639,6 +641,6 @@ fn three_hundred_people_fit() {
     let v = tool(&app, "payroll_ledger", json!({ "offset": 300 }));
     assert!(v["people"].as_array().unwrap().len() == 6 && v.get("next_offset").is_none());
     assert!(tool(&app, "payroll_compare", json!({})).to_string().len() < 60_000 && tool(&app, "payroll_staff", json!({})).to_string().len() < 60_000);
-    let (shown, _) = approved(&app, "payroll_edit_setup", json!({ "action": "set_rate", "since": M, "employ": 1 }));
+    let (shown, _) = approved(&app, "payroll_edit_rate", json!({ "action": "set_rate", "since": M, "employ": 1 }));
     assert!(shown.contains("그 밖에"), "{shown}");
 }

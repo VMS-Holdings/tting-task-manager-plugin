@@ -44,7 +44,8 @@ button { cursor: pointer; }
 .btn.danger { color: var(--danger); }
 .icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink2); flex: none; }
 .icon:hover { background: var(--hover); color: var(--ink); }
-.link { max-width: 100%; border: 0; background: none; padding: 0; color: var(--ink); text-align: left; text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; font-size: 13px; }
+/* The padding is only room to press: the margin takes it back, so nothing moves. */
+.link { max-width: 100%; margin: -3px -2px; padding: 3px 2px; border: 0; background: none; color: var(--ink); text-align: left; text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; font-size: 13px; }
 .link:hover { text-decoration-color: currentColor; }
 .name:is(button) { max-width: 100%; border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .name:is(button):hover { text-decoration-color: currentColor; }
@@ -81,7 +82,7 @@ input:is([type=checkbox], [type=radio]):focus-visible { outline: 2px solid var(-
 .banner.loud { background: var(--warn-soft); }
 .acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .acts.end { justify-content: flex-end; }
-.links { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .reasons { display: grid; gap: 4px; padding: 9px 12px; border: 1px solid var(--danger); border-radius: 9px; }
 .reasons li, .why { display: flex; align-items: flex-start; gap: 7px; }
 .reasons .ico, .why .ico { margin-top: 3px; color: var(--danger); }

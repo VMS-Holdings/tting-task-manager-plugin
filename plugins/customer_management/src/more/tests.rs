@@ -68,7 +68,7 @@ fn full() -> Answers {
     json!({
         "hr_records": { "people": [{ "id": 1, "name": "이서준", "dept": "영업" }, { "id": 2, "name": "박지우", "left": "2026-12-29" }, { "id": 3, "name": "최도윤", "left": "2026-12-30" }] },
         "sales_ledger": { "rows": [{ "id": 7, "name": "새벽물류", "balance": 100 }, { "id": 8, "name": "한빛 상사" }, { "id": 9, "name": " " }] },
-        "quotes_invoices": { "rows": [{ "id": "i1", "name": "새벽 물류" }, { "id": "i2", "name": "온누리" }] },
+        "quotes_invoices": { "summary": "2 invoices.", "result": { "rows": [{ "id": "i1", "name": "새벽 물류" }, { "id": "i2", "name": "온누리" }] } },
     })
 }
 
@@ -93,14 +93,14 @@ fn a_plugin_that_is_not_there_offers_nothing() {
     assert_eq!(go(&app, "suggest.names", json!({})), json!({ "staff": [], "companies": [], "read_on": null }));
     others(&app, full());
     go(&app, "suggest.names", json!({}));
-    others(&app, json!({ "hr_records": "hr_records is not running", "sales_ledger": "0.0.9 is not in range ^0.1", "quotes_invoices": "it does not provide share.due" }));
+    others(&app, json!({ "hr_records": "hr_records is not running", "sales_ledger": "0.0.9 is not in range ^0.1", "quotes_invoices": "it does not provide quotes_invoices_money_due" }));
     assert_eq!(go(&app, "suggest.names", json!({})), json!({ "staff": [], "companies": [], "read_on": null }));
 }
 
 #[test]
 fn a_late_or_odd_answer_leaves_the_last_one_with_its_day() {
     let app = app();
-    others(&app, json!({ "hr_records": "timed out", "sales_ledger": 3, "quotes_invoices": { "rows": "?" } }));
+    others(&app, json!({ "hr_records": "timed out", "sales_ledger": 3, "quotes_invoices": { "result": { "rows": "?" } } }));
     assert_eq!(go(&app, "suggest.names", json!({})), json!({ "staff": [], "companies": [], "read_on": null }));
     others(&app, full());
     go(&app, "suggest.names", json!({}));
@@ -108,7 +108,7 @@ fn a_late_or_odd_answer_leaves_the_last_one_with_its_day() {
     app.host.stand_in(|_, p| match p["id"].as_str().unwrap() {
         "hr_records" => Err("host.plugins.call timed out".into()),
         "sales_ledger" => Ok(json!([1, 2])),
-        _ => Ok(json!({ "rows": [null, 5, { "id": {}, "name": "가" }, { "id": 1, "name": "바람상회" }] })),
+        _ => Ok(json!({ "result": { "rows": [null, 5, { "id": {}, "name": "가" }, { "id": 1, "name": "바람상회" }] } })),
     });
     let got = go(&app, "suggest.names", json!({}));
     assert_eq!(got["read_on"], "2026-12-30");
@@ -118,6 +118,11 @@ fn a_late_or_odd_answer_leaves_the_last_one_with_its_day() {
 }
 
 // ---------- what others may read ----------
+/// As another plugin asks for it through the app.
+fn given(app: &App, tool: &str, args: Value) -> Value {
+    app.call(&format!("customer_management_{tool}"), &args).unwrap()["result"].clone()
+}
+
 #[test]
 fn shares_dates_without_what_is_private() {
     let app = app();
@@ -129,7 +134,7 @@ fn shares_dates_without_what_is_private() {
     go(&app, "act.done", json!({ "ids": [done], "done": true }));
     act(&app, json!({ "type": "meeting", "body": "비밀 이야기", "at": on("2027-01-03", "23:30"), "end_at": on("2027-01-04", "00:30"), "outcome": "scheduled", "links": [firm] }));
     act(&app, json!({ "type": "meeting", "body": "취소", "at": on("2027-01-05", "10:00"), "outcome": "canceled", "links": [firm] }));
-    let got = go(&app, "share.dates", json!({ "from": "2027-01-04", "to": "2027-01-08" }));
+    let got = given(&app, "dates", json!({ "from": "2027-01-04", "to": "2027-01-08" }));
     let short: Vec<String> = got["dates"].as_array().unwrap().iter().map(|d| format!("{} {} {} {} {} {}", d["kind"].as_str().unwrap(), d["title"].as_str().unwrap(), d["date"], d["time"], d["end_date"], d["end_time"])).collect();
     assert_eq!(short, [
         r#"meeting 새벽물류 만남 "2027-01-03" "23:30" "2027-01-04" "00:30""#, r#"task 견적 보내기 "2027-01-04" "15:00" null null"#, r#"close 설치 "2027-01-08" null null null"#,
@@ -137,8 +142,8 @@ fn shares_dates_without_what_is_private() {
     assert_eq!(got["more"], false);
     assert!(!got.to_string().contains("비밀") && !got.to_string().contains("5000"));
     go(&app, "rec.trash", json!({ "ids": [deal] }));
-    assert_eq!(go(&app, "share.dates", json!({ "from": "2027-01-08", "to": "2027-01-08" }))["dates"], json!([]));
-    assert!(app.call("share.dates", &json!({ "from": "어제" })).is_err());
+    assert_eq!(given(&app, "dates", json!({ "from": "2027-01-08", "to": "2027-01-08" }))["dates"], json!([]));
+    assert!(app.call("customer_management_dates", &json!({ "from": "어제", "to": "2027-01-08" })).is_err());
 }
 
 #[test]
@@ -147,7 +152,7 @@ fn shares_no_more_than_500_dates() {
     for i in 0..501 {
         act(&app, json!({ "type": "task", "title": format!("일 {i}"), "due": if i == 0 { "2027-01-02" } else { "2027-01-01" } }));
     }
-    let got = go(&app, "share.dates", json!({ "from": "2027-01-01", "to": "2027-01-31" }));
+    let got = given(&app, "dates", json!({ "from": "2027-01-01", "to": "2027-01-31" }));
     assert_eq!((got["dates"].as_array().unwrap().len(), &got["more"]), (500, &json!(true)));
     assert!(got["dates"].as_array().unwrap().iter().all(|d| d["date"] == "2027-01-01"));
 }
@@ -160,10 +165,10 @@ fn shares_company_names() {
     add(&app, "company", json!({ "name": "한빛상사" }), json!([]));
     let gone = add(&app, "company", json!({ "name": "새벽유통" }), json!([]));
     go(&app, "rec.trash", json!({ "ids": [gone] }));
-    let got = go(&app, "share.companies", json!({ "q": "부산 새벽" }));
+    let got = given(&app, "companies", json!({ "q": "부산 새벽" }));
     assert_eq!((&got["total"], &got["companies"][0]["name"], &got["companies"][0]["from"]), (&json!(1), &json!("새벽물류 부산"), &json!([{ "plugin": "sales_ledger", "id": "7" }])));
     assert!(!got.to_string().contains("1234"));
-    let got = go(&app, "share.companies", json!({ "limit": 1 }));
+    let got = given(&app, "companies", json!({ "limit": 1 }));
     assert_eq!((&got["total"], got["companies"].as_array().unwrap().len()), (&json!(2), 1));
 }
 

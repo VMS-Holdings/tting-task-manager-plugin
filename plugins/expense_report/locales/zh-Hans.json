@@ -344,7 +344,12 @@
     "delete_rule": "删除自动填写规则",
     "delete_field": "删除报销单字段",
     "delete_form": "删除模板",
-    "delete_card": "删除卡"
+    "delete_card": "删除卡",
+    "file": "文件",
+    "read": "读取内容",
+    "drop_receipt": "删除已读取的收据",
+    "detach_receipt": "移除收据图片",
+    "detach_file": "移除附件"
   },
   "error": {
     "storage": "未能保存到这台电脑，请重试。",
@@ -1243,5 +1248,22 @@
     "base_currency": "本位币",
     "vat_rate": "税率",
     "title_form": "标题格式"
+  },
+  "widget": {
+    "open": "待提交费用",
+    "review": "审批中的报销单",
+    "limits": "剩余限额",
+    "receipts": "待确认的票据",
+    "lines": "未转换的刷卡明细",
+    "loose": "未归入的费用",
+    "draft": "草稿报销单",
+    "count": "{n, plural, other {# 笔}}",
+    "reports": "{n, plural, other {# 张报销单审批中}}",
+    "others": "{n, plural, other {还有 # 项}}",
+    "left": "剩余 {amount}",
+    "empty": "添加费用后，这里会显示还要提交的金额。",
+    "open_none": "没有待提交的费用。",
+    "review_none": "没有等待审批的报销单。",
+    "limits_none": "在“制度”中设置每日或每月限额，就能看到剩余额度。"
   }
 }

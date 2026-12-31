@@ -278,7 +278,9 @@
     "host_web": "A foto de teste foi enviada, mas não abre no endereço informado. Confira o endereço e a pasta.",
     "host_fields": "Preencha os campos vazios. Se mudou o endereço FTP ou o usuário, digite a senha de novo.",
     "host_address": "Confira o endereço onde as fotos abrem. Escreva assim: https://img.example.com/goods.",
-    "host_cert": "Não foi possível verificar o certificado de segurança da hospedagem. Confira se o endereço FTP é o que a hospedagem informou. Se ainda falhar, use “Colar endereços”."
+    "host_cert": "Não foi possível verificar o certificado de segurança da hospedagem. Confira se o endereço FTP é o que a hospedagem informou. Se ainda falhar, use “Colar endereços”.",
+    "need_extra": "Dê um nome diferente a cada item adicional.",
+    "extra_gone": "Um item adicional que você mudou aqui não está mais na loja: ele foi renomeado ou removido lá. Use o mesmo nome aqui ou remova-o."
   },
   "sell": {
     "one_box": "Uma só caixa na Coupang: escolhidos juntos",
@@ -752,7 +754,26 @@
     "every_body": "Talvez você tenha pausado algumas de propósito na Coupang. Para ativar só algumas, use o WING.",
     "stop_later": "Venda pausada. Uma opção em análise pode entrar à venda quando for aprovada.",
     "not_sure": "O pedido foi enviado à loja, mas a mudança ainda não aparece. Confira de novo em instantes.",
-    "start_rest": "Vender as opções pausadas"
+    "start_rest": "Vender as opções pausadas",
+    "brand": "Marca",
+    "tags_over": "Não vão para a Coupang, que aceita 20 letras por palavra e 100 no total: {words}",
+    "only_naver": "Só na Naver",
+    "naver_only": "só Naver",
+    "not_coupang": "Na Coupang o produto vai sem esses itens.",
+    "left_out": "Não vai",
+    "texts": "O que o comprador escreve",
+    "texts_eg": "ex.: nome para gravar",
+    "extras": "Itens adicionais",
+    "extra_group": "Grupo",
+    "extra_eg": "ex.: embalagem de presente",
+    "line_drop": "Remover {name}",
+    "guide": "Imagens de aviso comuns",
+    "guide_all": "para todos os produtos",
+    "guide_note": "Ficam no fim da página do produto. Os produtos já publicados as recebem no próximo envio.",
+    "guide_off": "Este produto não as recebe: ele mantém a página que tinha na Naver.",
+    "guide_n": "Imagem de aviso {n}",
+    "guide_drop": "Remover a imagem de aviso {n}",
+    "guide_max": "Você pode adicionar até {n} imagens de aviso."
   },
   "courier": {
     "cj": "CJ Logistics",
@@ -827,7 +848,7 @@
     "moved": "Já mudei, reconectar",
     "of": "Etapa {n} de {total}",
     "resume": "Continuar da etapa {n} de {total}",
-    "picture": "Desenho da página do {market}",
+    "picture": "Onde clicar na página de {market}",
     "follow": "Siga este desenho",
     "real": "Ver as telas reais no guia do {market}",
     "differs": "Minha tela está diferente",
@@ -835,6 +856,7 @@
     "naver": {
       "enter": {
         "title": "Entre no Naver",
+        "lead": "Não é “API 관리” da central da Smart Store. Entre por “Abrir o Naver”.",
         "do_1": "Entre com a conta da sua Smart Store",
         "do_2": "Clique em “커머스API센터 시작하기” (começar)",
         "help": "Depois de entrar aparece outra página",
@@ -842,8 +864,9 @@
       },
       "account": {
         "title": "Crie uma conta",
-        "do_1": "Clique em “계정생성” (criar conta) e escreva um nome e seu e-mail",
-        "do_2": "Digite o número que chegou no e-mail e clique em “가입하기” (cadastrar)",
+        "do_1": "Clique em “계정생성” (criar conta)",
+        "do_2": "Preencha o nome da conta e o contato logo abaixo",
+        "do_3": "Marque os termos e clique em “가입하기” (cadastrar)",
         "skip": "Não vejo “계정생성”",
         "help": "Diz que o nome já existe",
         "help_body": "Outra loja usa esse nome. Tente pôr um número no fim."
@@ -857,30 +880,33 @@
       },
       "computer": {
         "title": "Informe este computador ao Naver",
-        "do_1": "Coloque este endereço em “API호출 IP”",
-        "do_2": "Adicione tudo o que aparecer em “전체 API 그룹” (todos os grupos)",
-        "do_3": "Clique em “등록” (cadastrar)",
+        "do_1": "Coloque este endereço em “API호출 IP” e clique em “추가” (adicionar)",
+        "do_2": "Clique em “추가” (adicionar) em tudo o que estiver em “전체 API 그룹” (todos os grupos de API)",
+        "do_3": "Marque “인증 토큰 표준 스펙을 확인하였습니다” (li as regras do token)",
+        "do_4": "Clique em “등록” (registrar)",
         "help": "Já existe outro endereço",
         "help_body": "Não apague, acrescente este ao lado. Outro programa pode estar usando."
       },
       "values": {
         "title": "Traga os dados para cá",
-        "lead": "Copie os dois e cole. No segredo, clique antes em “보기” (mostrar).",
+        "do_1": "Selecione com o mouse o texto de “애플리케이션 ID” e copie",
+        "do_2": "Em “시크릿” (segredo), clique em “보기” (mostrar) e depois em “복사” (copiar)",
         "help": "Não vejo os dados",
         "help_body": "Abra o que você acabou de cadastrar e os dois estarão lá."
       },
       "moved": {
         "title": "O endereço deste computador mudou",
         "lead": "Ele pode mudar quando a internet muda. Informe o novo ao Naver e a conexão volta.",
-        "do_1": "Abra a loja que você já cadastrou",
-        "do_2": "Acrescente este endereço em “API호출 IP”",
-        "do_3": "Salve",
+        "do_1": "Abra em “내 스토어 애플리케이션” o que você registrou antes",
+        "do_2": "Clique em “수정” (editar)",
+        "do_3": "Coloque este endereço em “API호출 IP” e clique em “추가” (adicionar)",
+        "do_4": "Salve",
         "help": "Não cabe outro endereço",
         "help_body": "Apague o que este computador usava antes e coloque o novo."
       },
       "renew": {
         "title": "Veja os dados de novo no Naver",
-        "do_1": "Abra a loja que você já cadastrou",
+        "do_1": "Abra em “내 스토어 애플리케이션” o que você registrou antes",
         "do_2": "Quando aparecer “애플리케이션 ID” e “시크릿”, siga em frente",
         "help": "Não há nada cadastrado",
         "help_body": "Veja se você entrou com a conta usada para conectar a loja."
@@ -945,8 +971,6 @@
   },
   "pic": {
     "my_shop": "Minha loja",
-    "my_mail": "Meu e-mail",
-    "my_code": "Número do e-mail",
     "my_url": "Endereço da minha loja"
   },
   "pick": {

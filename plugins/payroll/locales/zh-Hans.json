@@ -240,7 +240,12 @@
     "review_nobody": "工资表中没有员工，没有可写的小结。",
     "no_review": "还没有小结，请先点击“写小结”。",
     "take": "该内容已应用或已不存在。请关闭窗口后重新打开。",
-    "no_attendance": "没有从考勤读取到内容。请重新导入。"
+    "no_attendance": "没有从考勤读取到内容。请重新导入。",
+    "no_terms": "从该月起的工资条件已不存在。请关闭窗口后重新打开。",
+    "draft_other": "确认表已被替换。请查看当前的表后重试。",
+    "read_late": "读取期间确认表已更改，因此未放入新读取的内容。如有需要，请重新读取。",
+    "review_late": "撰写期间文字已更改，因此未放入新写的内容。如有需要，请重新撰写。",
+    "behind": "无法读取最新内容，显示的是之前读取的内容。"
   },
   "frame": {
     "sample": "当前包含示例数据",
@@ -730,7 +735,11 @@
     "check_times": "倍率检查",
     "title_take_hr": "从人事记录导入",
     "title_take_attendance": "从考勤导入",
-    "matched": "与人事记录中为同一人（{day} 入职）"
+    "matched": "与人事记录中为同一人（{day} 入职）",
+    "title_enter_waiting": "应用确认表中的行",
+    "title_drop_waiting": "清空确认表",
+    "title_undo_waiting": "撤销已应用的内容",
+    "waiting": "确认表中的行"
   },
   "slip": {
     "heading": "{month}工资条",
@@ -782,7 +791,8 @@
     "apply": "{n, plural, other {应用 # 人}}",
     "done": "{n, plural, other {已应用 # 人}}",
     "bring": "从人事记录导入",
-    "terms": "新员工的工资条件请在添加后填写。工资金额不会互相传递。"
+    "terms": "新员工的工资条件请在添加后填写。工资金额不会互相传递。",
+    "old": "人事记录插件版本过旧，无法重新读取。请更新该插件。"
   },
   "hours": {
     "source": "考勤与年假",
@@ -798,6 +808,27 @@
     "absent": "{n, plural, other {缺勤 # 天}}",
     "leave_worked": "{n, plural, other {休假日工作 # 天}}",
     "nights": "{n, plural, other {有 22:00 至 06:00 工作的日子 # 天}}",
-    "missing": "{n, plural, other {缺少打卡时间而未统计 # 天}}"
+    "missing": "{n, plural, other {缺少打卡时间而未统计 # 天}}",
+    "old": "考勤与年假插件版本过旧，无法重新读取。请更新该插件。"
+  },
+  "gone": {
+    "ledger": "{month}的工资表已删除",
+    "pick": "请选择要查看的月份。",
+    "pick_person": "请选择要查看工资条的员工。",
+    "person": "已不在这张工资表中：{name}",
+    "staff": "该员工已删除：{name}",
+    "terms": "从{month}起的工资条件已删除。您正在填写的内容仍保留。",
+    "item": "您查看的项目已删除：{name}",
+    "closed": "{month}的工资表已锁定，无法在此修改。",
+    "reopened": "{month}的工资表已解除锁定。",
+    "hr": "已没有与人事记录不一致的员工。",
+    "both": "您填写期间，同一内容已在别处更改。保存后将保留您填写的内容。"
+  },
+  "widget": {
+    "title": "工资准备进度",
+    "first": "添加员工后，这里会显示工资准备进度",
+    "no_ledger": "还没有工资表",
+    "to_check": "待确认",
+    "sample": "示例"
   }
 }

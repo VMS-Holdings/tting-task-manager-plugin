@@ -1,0 +1,70 @@
+{
+  "short": {
+    "title": "See at once if this freight pays"
+  },
+  "screens": {
+    "estimate": {
+      "title": "Estimate",
+      "body": "Enter the vessel, cargo, route and costs and the profit and daily earnings change right away. Distances are approximate, so check and correct them."
+    },
+    "result": {
+      "title": "Estimate vs actual",
+      "body": "Enter actuals during the voyage and see how far, and why, it moves from the first estimate."
+    },
+    "compare": {
+      "title": "Compare",
+      "body": "Put options side by side to see which earns more, and at what hire they come out equal."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste an email into “Read cargo enquiry”",
+      "body": "AI finds the cargo, ports, quantity and freight rate. Check them against the text and create an option. You can also type them without AI."
+    },
+    "speed": {
+      "title": "Use “Compare speeds” under “Analyze” to weigh fast against slow",
+      "body": "Days, fuel cost and profit appear side by side for each speed."
+    },
+    "voyage": {
+      "title": "See “Estimate vs actual” in “Voyages”",
+      "body": "Move an estimate to a voyage and enter arrivals, departures and fuel stock. The gaps build up item by item."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Text and documents you receive",
+        "body": "Cargo enquiries, vessel particulars, port charge documents, arrival and departure notices. Photos and PDFs are read by the Claude installed and signed in on this computer."
+      },
+      "typed": {
+        "title": "Values you type",
+        "body": "Leave a distance empty and an approximation fills it. Not for navigation."
+      },
+      "rate": {
+        "title": "Today’s exchange rate",
+        "body": "The internet is used only when you click “Today’s rate”."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find values in text"
+      },
+      "sum": {
+        "title": "Work out distance, days, costs and P&L"
+      },
+      "why": {
+        "title": "Write why it differs"
+      }
+    },
+    "to": {
+      "profit": {
+        "title": "Estimates and voyage P&L",
+        "body": "All calculations work without AI. Data is saved on this computer."
+      },
+      "paper": {
+        "title": "Estimate sheet",
+        "body": "PDF and Excel"
+      }
+    }
+  }
+}

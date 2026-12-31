@@ -289,9 +289,13 @@ pub fn delete(c: &Connection, id: i64) -> Rpc {
     Ok(json!({ "n": 1 }))
 }
 
-/// `ids`: every item of one side in its new order.
+/// `ids`: items in their new order. The others, such as one that was added meanwhile, come after in the order they had.
 pub fn order(c: &Connection, v: &Value) -> Rpc {
-    let ids: Vec<i64> = v["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
+    let all: Vec<i64> = items(c)?.iter().map(|i| i.id).collect();
+    let mut ids: Vec<i64> = v["ids"].as_array().into_iter().flatten().filter_map(Value::as_i64).filter(|id| all.contains(id)).collect();
+    ids.extend(all);
+    let mut met = std::collections::HashSet::new();
+    ids.retain(|id| met.insert(*id));
     for (n, id) in ids.iter().enumerate() {
         c.execute("UPDATE items SET place = ?2 WHERE id = ?1", params![id, n as i64])?;
     }

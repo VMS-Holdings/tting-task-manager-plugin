@@ -43,8 +43,8 @@ SCREENS.lines = (() => {
       segment(F.state, [['open', t('state.open')], ['converted', t('line.converted')], ['canceled', t('line.canceled')]], (v) => filter({ state: v }), t('col.state')),
       h('span', { class: 'gap' }),
       h('div', { class: 'line-dates' },
-        h('input', { type: 'date', id: 'line-from', value: F.from, 'aria-label': t('line.from'), onchange: (e) => filter({ from: e.target.value }) }), '~',
-        h('input', { type: 'date', id: 'line-to', value: F.to, 'aria-label': t('line.to'), onchange: (e) => filter({ to: e.target.value }) })),
+        dated({ id: 'line-from', value: F.from, 'aria-label': t('line.from'), onchange: (e) => filter({ from: e.target.value }) }), '~',
+        dated({ id: 'line-to', value: F.to, 'aria-label': t('line.to'), onchange: (e) => filter({ to: e.target.value }) })),
       select(F.card, [['', t('line.all_cards')], ...cards.map((n) => [n, `${cardName(n)} ${n}`.trim()])], (v) => filter({ card: v }), { id: 'line-card', 'aria-label': t('col.card'), class: 'line-card' }))
   }
 
@@ -73,8 +73,8 @@ SCREENS.lines = (() => {
     unfolded.has(l.id) ? unfolded.delete(l.id) : unfolded.add(l.id)
     draw()
   }
-  const fold = (l) => h('button', { class: 'icon', type: 'button', id: `line-fold-${l.id}`, 'aria-expanded': String(unfolded.has(l.id)), 'aria-label': t('line.detail', { name: l.shop }), title: t('line.detail', { name: l.shop }), onclick: (e) => { e.stopPropagation(); unfolded.has(l.id) ? unfolded.delete(l.id) : unfolded.add(l.id); draw() } }, svg(unfolded.has(l.id) ? 'up' : 'down'))
-  const box = (l) => h('input', { type: 'checkbox', id: `line-pick-${l.id}`, checked: picked.has(l.id), 'aria-label': t('act.pick_one', { name: l.shop }), onclick: (e) => e.stopPropagation(), onchange: (e) => { e.target.checked ? picked.add(l.id) : picked.delete(l.id); draw() } })
+  const fold = (l) => h('button', { class: 'icon', type: 'button', id: `line-fold-${l.id}`, 'aria-expanded': String(unfolded.has(l.id)), 'aria-label': t('line.detail', { name: l.shop }), title: t('line.detail', { name: l.shop }), onclick: () => { unfolded.has(l.id) ? unfolded.delete(l.id) : unfolded.add(l.id); draw() } }, svg(unfolded.has(l.id) ? 'up' : 'down'))
+  const box = (l) => h('input', { type: 'checkbox', id: `line-pick-${l.id}`, checked: picked.has(l.id), 'aria-label': t('act.pick_one', { name: l.shop }), onchange: (e) => { e.target.checked ? picked.add(l.id) : picked.delete(l.id); draw() } })
   const vatOf = (l) => { const n = l.state === 'canceled' ? l.vat : l.left_vat; return n == null || (!n && l.currency !== baseCurrency()) ? '' : amount(l, n) }
   const pill = (l) => statePill(l.state, t(`state.${l.state}`))
   const card = (l) => h('span', { class: 'line-paid', title: t(`method.${l.card_kind}`) }, methodArt(l.card_kind), h('span', { class: 'two' }, cardName(l.last4) || t(`method.${l.card_kind}`)), l.last4 && h('span', { class: 'num' }, l.last4))
@@ -101,11 +101,11 @@ SCREENS.lines = (() => {
         canPick && h('th', {}, h('input', { type: 'checkbox', id: 'line-pick-all', checked: all, 'aria-label': t('act.pick_all'), onchange: () => { picked = new Set(all ? [] : rows.map((l) => l.id)); draw() } })),
         head('date', t('col.date')), head('card', t('col.card'), 'less'), head('shop', t('col.shop')), head('kind', t('col.kind'), 'less'), head('total', t('col.amount'), 'r'), head('vat', t('col.vat'), 'r'), head('receipt', t('col.receipt')), head('state', t('col.state')), h('th'))),
       h('tbody', {}, rows.slice(0, shown).map((l) => [
-        h('tr', { 'data-line': l.id, id: `line-${l.id}`, tabindex: 0, class: picked.has(l.id) ? 'on' : null, onclick: () => press(l, rows), onkeydown: (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter') { e.preventDefault(); press(l, rows) } if (e.key === ' ' && canPick) { e.preventDefault(); picked.has(l.id) ? picked.delete(l.id) : picked.add(l.id); draw() } } },
+        h('tr', { 'data-line': l.id, id: `line-${l.id}`, tabindex: 0, class: picked.has(l.id) ? 'on' : null, onclick: onRow(() => press(l, rows)), onkeydown: (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter') { e.preventDefault(); press(l, rows) } if (e.key === ' ' && canPick) { e.preventDefault(); picked.has(l.id) ? picked.delete(l.id) : picked.add(l.id); draw() } } },
           canPick && h('td', {}, box(l)),
           h('td', { class: 'num' }, shortDay(l.date), l.time && h('span', { class: 'hint' }, ` ${l.time}`)),
           h('td', { class: 'less' }, card(l)),
-          h('td', { title: l.shop }, h('span', { class: 'line-shop' }, h('b', { class: 'cut' }, l.shop), l.partial && tag(t('state.partial'), 'odd'))),
+          h('td', { title: l.shop }, h('span', { class: 'line-shop' }, goBtn(`line-go-${l.id}`, h('b', { class: 'cut' }, l.shop), () => press(l, rows)), l.partial && tag(t('state.partial'), 'odd'))),
           h('td', { class: 'less hint' }, two(l.kind)),
           h('td', { class: 'r' }, l.partial && h('s', { class: 'hint num' }, amount(l, l.total)), ' ', h('span', { class: 'money' }, amount(l, l.state === 'canceled' ? l.total : l.left_total))),
           h('td', { class: 'r num' }, vatOf(l)),
@@ -120,9 +120,9 @@ SCREENS.lines = (() => {
     let last = ''
     return h('div', { class: 'line-cards' }, rows.slice(0, shown).map((l) => [
       l.date !== last && h('h3', {}, day((last = l.date))),
-      h('article', { class: picked.has(l.id) ? 'on' : null, 'data-line': l.id, id: `line-${l.id}`, tabindex: 0, onclick: () => press(l, rows), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) press(l, rows) } },
+      h('article', { class: picked.has(l.id) ? 'on' : null, 'data-line': l.id, id: `line-${l.id}`, tabindex: 0, onclick: onRow(() => press(l, rows)), onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) press(l, rows) } },
         canPick && box(l),
-        h('div', { class: 'line-what' }, h('span', { class: 'row' }, pill(l), l.partial && tag(t('state.partial'), 'odd'), l.receipt && h('span', { class: 'line-has', title: t('line.has_receipt') }, svg('clip', 13))), h('b', {}, l.shop), h('span', { class: 'hint cut' }, [l.time, `${cardName(l.last4)} ${l.last4}`.trim(), l.kind].filter(Boolean).join(', '))),
+        h('div', { class: 'line-what' }, h('span', { class: 'row' }, pill(l), l.partial && tag(t('state.partial'), 'odd'), l.receipt && h('span', { class: 'line-has', title: t('line.has_receipt') }, svg('clip', 13))), goBtn(`line-go-${l.id}`, h('b', {}, l.shop), () => press(l, rows)), h('span', { class: 'hint cut' }, [l.time, `${cardName(l.last4)} ${l.last4}`.trim(), l.kind].filter(Boolean).join(', '))),
         h('span', { class: 'money' }, amount(l, l.state === 'canceled' ? l.total : l.left_total)), fold(l)),
       unfolded.has(l.id) && detail(l)]))
   }

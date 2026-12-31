@@ -1,5 +1,6 @@
 //! What comes from the plugins next to this one.
 use crate::app::App;
+use crate::contract::EDIT_FROM;
 use crate::rpc::lock;
 use crate::{book, db, day, tools};
 use serde_json::{Value, json};
@@ -23,12 +24,18 @@ fn state(app: &App) -> Value {
     call(app, "state", json!({ "month": M }))
 }
 
+/// The answer as a tool gives it. A tool refuses an argument it does not know.
+fn told(p: &Value, args: Value, answer: &Answer) -> Answer {
+    assert_eq!(p["args"], args, "{p}");
+    answer.clone().map(|v| json!({ "summary": "2026-11, in words.", "result": v }))
+}
+
 fn others(app: &App, sales: Answer, owed: Answer, pay: Answer) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| match (p["id"].as_str(), p["method"].as_str()) {
-        (Some("sales_ledger"), Some("share.month_sales")) => sales.clone(),
-        (Some("sales_ledger"), Some("share.receivables")) => owed.clone(),
-        (Some("payroll"), Some("share.month_pay")) => pay.clone(),
-        (Some("inventory"), Some("share.stock")) => gone(),
+        (Some("sales_ledger"), Some("sales_ledger_month_sales")) => told(p, json!({ "month": M }), &sales),
+        (Some("sales_ledger"), Some("sales_ledger_owed_on_day")) => told(p, json!({ "day": "2026-11-30" }), &owed),
+        (Some("payroll"), Some("payroll_month_pay")) => told(p, json!({ "month": M }), &pay),
+        (Some("inventory"), Some("inventory_on_day")) => gone(),
         _ => panic!("{p}"),
     }));
     call(app, "others.read", json!({ "month": M }))["others"].clone()
@@ -175,7 +182,7 @@ fn works_on_when_the_others_are_not_there_or_late() {
     let nothing = json!({ "offers": [], "notes": [] });
     let late = || Err(LATE.to_string());
     assert_eq!(others(&app, late(), late(), late()), nothing);
-    for why in ["plugin payroll is not running", "forbidden: requires.plugins", "forbidden: payroll 0.2.0 is not in range \"^0.1\"", "forbidden: payroll does not provide share.month_pay", "method not found: share.month_pay"] {
+    for why in ["plugin payroll is not running", "forbidden: requires.plugins", "forbidden: payroll 0.2.0 is not in range \"^0.1\"", "forbidden: payroll does not provide payroll_month_pay", "method not found: payroll_month_pay"] {
         assert_eq!(offer(&others(&app, sold(900_000), gone(), gone()), "sales")["read_on"], Value::Null);
         let o = offer(&others(&app, late(), late(), late()), "sales");
         assert_eq!((&o["sum"], &o["read_on"]), (&json!(900_000), &json!(TODAY)));
@@ -185,6 +192,37 @@ fn works_on_when_the_others_are_not_there_or_late() {
     }
     let other = Ok(json!({ "month": "2026-10", "currency": "KRW", "until": "2026-10-31", "count": 1, "supply": 1 }));
     assert_eq!(others(&app, other, Ok(json!({})), Ok(json!([]))), nothing, "an answer about another month is none");
+}
+
+#[test]
+fn another_language_puts_no_second_line_in() {
+    let app = App::test("ko", TODAY);
+    others(&app, gone(), gone(), paid("closed", json!(7_000_000)));
+    take(&app, "labor", json!([]));
+    app.handle("lang_changed", &json!({ "lang": "en" })).unwrap();
+    assert_eq!(others(&app, gone(), gone(), paid("closed", json!(7_000_000))), json!({ "offers": [], "notes": [] }));
+    let o = offer(&others(&app, gone(), gone(), paid("closed", json!(7_200_000))), "labor");
+    assert_eq!((&o["asks"], &o["again"]), (&json!(false), &json!(true)));
+    let args = json!({ "action": "take_from_plugins", "month": M, "values": [{ "value": "labor" }] });
+    let card = tools::card(&app, EDIT_FROM, &args, "en").unwrap();
+    tools::call(&app, EDIT_FROM, &args, Some(&card["stamp"]), false).unwrap();
+    assert_eq!(lines(&app, "labor"), named(&[("Pay (Payroll)", 7_200_000)]));
+}
+
+/// Payroll 0.1.3 and Sales ledger 0.1.2 do not have the tools yet.
+#[test]
+fn what_is_put_in_stays_with_an_older_plugin() {
+    let app = App::test("ko", TODAY);
+    write(&app, "other", &[("임차료", 700_000)]);
+    let all = || others(&app, sold(900_000), owing(customers()), paid("closed", json!(7_000_000)));
+    all();
+    take(&app, "sales", json!([]));
+    let old = |why: &str| Err(why.to_string());
+    let seen = others(&app, old("forbidden: sales_ledger does not provide sales_ledger_month_sales"), old("method not found: sales_ledger_owed_on_day"), old("forbidden: payroll does not provide payroll_month_pay"));
+    assert_eq!(seen, json!({ "offers": [], "notes": [] }));
+    assert_eq!((lines(&app, "sales"), lines(&app, "other")), (named(&[("매출 (매출 장부)", 900_000)]), named(&[("임차료", 700_000)])));
+    assert_eq!(state(&app)["from"]["sales"]["plugin"], "sales_ledger");
+    assert_eq!(all()["offers"].as_array().unwrap().len(), 2, "updated, they are offered again");
 }
 
 #[test]
@@ -212,19 +250,33 @@ fn an_assistant_does_the_same_with_a_card() {
     others(&app, sold(900_000), gone(), paid("closed", json!(7_000_000)));
     let seen = tools::call(&app, "business_overview_from_plugins", &json!({ "month": M }), None, false).unwrap()["result"].clone();
     assert_eq!((&seen["values"][0]["amount"], &seen["values"][0]["yours"], &seen["values"][1]["yours"]["sum"]), (&json!(900_000), &Value::Null, &json!(6_900_000)));
-    let edit = "business_overview_edit";
     let args = |labor: Value| json!({ "action": "take_from_plugins", "month": M, "values": [{ "value": "sales" }, labor] });
-    let refused = tools::card(&app, edit, &args(json!({ "value": "labor" })), "ko").unwrap_err().1;
+    let refused = tools::card(&app, EDIT_FROM, &args(json!({ "value": "labor" })), "ko").unwrap_err().1;
     assert!(refused.contains("Ask the user") && refused.contains("직원급여"), "{refused}");
     let args = args(json!({ "value": "labor", "stays": ["복리후생비"] }));
-    assert!(tools::call(&app, edit, &args, None, false).is_err() && tools::call(&app, edit, &args, None, true).is_err());
-    let card = tools::card(&app, edit, &args, "ko").unwrap();
+    assert!(tools::call(&app, EDIT_FROM, &args, None, false).is_err() && tools::call(&app, EDIT_FROM, &args, None, true).is_err());
+    let card = tools::card(&app, EDIT_FROM, &args, "ko").unwrap();
     let said = card["rows"].to_string();
     assert!(said.contains("6,900,000원 → 7,400,000원") && said.contains("인건비 (급여대장)") && said.contains("직원급여"), "{card}");
-    tools::call(&app, edit, &args, Some(&card["stamp"]), false).unwrap();
+    tools::call(&app, EDIT_FROM, &args, Some(&card["stamp"]), false).unwrap();
     assert_eq!((lines(&app, "sales").len(), lines(&app, "labor")), (1, named(&[("복리후생비", 400_000), ("급여 (급여대장)", 7_000_000)])));
     let all = tools::call(&app, "business_overview_overview", &json!({ "month": M }), None, false).unwrap();
     assert_eq!(all["result"]["from_plugins"], json!({ "sales": "sales_ledger", "labor": "payroll" }));
+}
+
+#[test]
+fn an_assistant_keeps_the_number_of_the_user() {
+    let app = App::test("ko", TODAY);
+    write(&app, "labor", &[("직원급여", 6_500_000)]);
+    others(&app, sold(900_000), gone(), paid("closed", json!(7_000_000)));
+    let keep = |value: &str, on: bool| tools::call(&app, EDIT_FROM, &json!({ "action": "keep_own", "month": M, "value": value, "on": on }), None, false);
+    let declined = || offer(&state(&app)["others"], "labor")["declined"].clone();
+    keep("labor", true).unwrap();
+    assert_eq!((declined(), lines(&app, "labor")), (json!(true), named(&[("직원급여", 6_500_000)])));
+    keep("labor", false).unwrap();
+    assert_eq!(declined(), json!(false));
+    assert!(keep("sales", true).unwrap_err().1.contains("no `sales` of the user's own"));
+    assert!(keep("receivables", true).unwrap_err().1.contains("no `receivables` to put in"));
 }
 
 #[test]
@@ -252,8 +304,8 @@ fn a_kept_file_of_the_first_version_goes_on() {
 /// Only the inventory answers.
 fn stocked(app: &App, answer: Answer) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| if p["id"] == "inventory" {
-        assert_eq!((&p["method"], &p["args"]), (&json!("share.stock"), &json!({ "day": "2026-11-30" })), "the last day of a month that is over");
-        answer.clone()
+        assert_eq!((&p["method"], &p["args"]), (&json!("inventory_on_day"), &json!({ "day": "2026-11-30" })), "the last day of a month that is over");
+        answer.clone().map(|v| json!({ "summary": "4 items at the end of 2026-11-30.", "result": v }))
     } else { gone() }));
     call(app, "others.read", json!({ "month": M }))["others"].clone()
 }
@@ -346,7 +398,7 @@ fn products_of_one_name_stay_apart() {
 fn stock_works_on_without_the_inventory() {
     let app = App::test("ko", TODAY);
     let nothing = json!({ "offers": [], "notes": [] });
-    for why in ["plugin inventory is not running", "forbidden: inventory 0.2.0 is not in range \"^0.1\"", "forbidden: inventory does not provide share.stock", "method not found: share.stock"] {
+    for why in ["plugin inventory is not running", "forbidden: inventory 0.2.0 is not in range \"^0.1\"", "forbidden: inventory does not provide inventory_on_day", "method not found: inventory_on_day"] {
         stocked(&app, goods(shelf(), 0));
         assert_eq!(offer(&stocked(&app, Err(LATE.into())), "stock")["read_on"], json!(TODAY));
         assert_eq!(stocked(&app, Err(why.into())), nothing, "{why}");
@@ -363,8 +415,8 @@ fn an_assistant_puts_the_stock_in() {
     let seen = tools::call(&app, "business_overview_from_plugins", &json!({ "month": M }), None, false).unwrap()["result"]["values"][0].clone();
     assert_eq!((&seen["value"], &seen["amount"], &seen["products_not_read"], &seen["products"][1]), (&json!("stock"), &json!(42_340), &json!(1), &json!({ "name": "접시", "quantity": 4.0, "amount": null, "left_out": "no_price" })));
     let args = json!({ "action": "take_from_plugins", "month": M, "values": [{ "value": "stock" }] });
-    let card = tools::card(&app, "business_overview_edit", &args, "ko").unwrap();
+    let card = tools::card(&app, EDIT_FROM, &args, "ko").unwrap();
     assert!(card["rows"].to_string().contains("재고 (재고 관리)"), "{card}");
-    tools::call(&app, "business_overview_edit", &args, Some(&card["stamp"]), false).unwrap();
+    tools::call(&app, EDIT_FROM, &args, Some(&card["stamp"]), false).unwrap();
     assert_eq!(stock_rows(&app).len(), 4);
 }

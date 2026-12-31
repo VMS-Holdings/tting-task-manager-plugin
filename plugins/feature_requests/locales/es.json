@@ -295,6 +295,12 @@
     "text_note": "Las pruebas y propuestas que salieron de él se quedan. No se puede deshacer.",
     "samples_note": "Lo que añadiste se queda."
   },
+  "widget": {
+    "title": "Lo más pedido",
+    "waiting": "Propuestas por revisar",
+    "empty": "Pega lo que dicen tus clientes para empezar",
+    "none": "No hay peticiones abiertas"
+  },
   "error": {
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "storage": "No se pudieron leer o guardar los datos. Inténtalo de nuevo.",

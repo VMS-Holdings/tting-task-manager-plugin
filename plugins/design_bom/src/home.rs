@@ -108,7 +108,7 @@ pub fn search(cx: &Cx, a: &Value) -> Rpc {
     Ok(json!({ "items": items, "changes": changes, "lots": lots, "suppliers": suppliers }))
 }
 
-/// `share.dates`: days other plugins may show, without samples and without names of suppliers or drawings.
+/// Days other plugins may show, without samples and without names of suppliers or drawings.
 pub fn dates(cx: &Cx, a: &Value) -> Rpc {
     let bound = |k: &str| Some(s(a, k)).filter(|t| day(t).is_some()).ok_or(user("error.date"));
     let (from, to) = (bound("from")?, bound("to")?);

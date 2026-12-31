@@ -7,7 +7,7 @@ let R = null
 let D = null
 /** What only the screen knows about the page in view: words being typed, what is open. Emptied when the page changes. */
 let U = {}
-/** name → { load(route), draw(data), bar: shows the tabs, leave(), key(event) } */
+/** name → { load(route), draw(data), bar: shows the tabs, leave(), key(event), files(items) } */
 const PAGES = {}
 const app = { active: true, busy: false, composing: false, late: false }
 let turn = 0
@@ -120,7 +120,10 @@ async function leadTo(at) {
   const [page, about] = at.split('/about-')
   leading++
   closeOver?.()
-  if (!at || !D || page !== pagePlace()) await go(routeOf(page) ?? firstPage())
+  let to = routeOf(page)
+  // A widget leads to what may be newer than what this window has read.
+  if (page && !to) try { S = await call('state'); to = routeOf(page) } catch (e) { console.error(e) }
+  if (!at || !D || page !== pagePlace()) await go(to ?? firstPage())
   if (D?.gone) await go({ page: R.page === 'learn' ? 'courses' : 'space' })
   if (D && about && course(about)) openDrawer(about)
   leading--
@@ -156,33 +159,18 @@ addEventListener('keydown', (e) => {
   if (!closeOver && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches?.('input, textarea, select')) PAGES[R?.page]?.key?.(e)
 })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', async (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+// The pages come after this file, so the app is answered once they are there.
+addEventListener('DOMContentLoaded', () => start({
+  async init(m) {
     app.active = m.active !== false
     placeFrom(m)
     if (R) return load()
     try { S = await call('state') } catch { /* the page below says it */ }
     leadTo(first)
-  }
-  if (m.kind === 'route') placeFrom(m)
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { app.active = m.active !== false; peek() }
-})
-// The pages come after this file: an `init` that arrived between them would find none.
-addEventListener('DOMContentLoaded', () => post({ kind: 'ready' }))
+  },
+  // `draw` puts the person back where they were itself: the last line of a talk and a new card have to come into view.
+  reload: () => { if (R) return load() },
+  route: placeFrom,
+  active(m) { app.active = m.active !== false; peek() },
+  files(m) { PAGES[R?.page]?.files?.(m.items ?? []) },
+}))

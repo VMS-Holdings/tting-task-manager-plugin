@@ -1,7 +1,9 @@
 {
   "id": "job_applications",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -17,6 +19,13 @@
     "section": "tools",
     "label": "$t:menu"
   },
+  "app": {
+    "icon": "briefcase", "tile": "slate", "dock": true, "window": { "width": 1240, "height": 800 },
+    "widgets": [
+      { "id": "todo", "title": "$t:widget.todo", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "stages", "title": "$t:widget.stages", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
+  },
   "slots": [],
   "settings": [
     {
@@ -28,6 +37,13 @@
         "auto"
       ],
       "default": "auto"
+    },
+    {
+      "key": "widget_company",
+      "type": "toggle",
+      "label": "$t:settings.widget_company",
+      "description": "$t:settings.widget_company_desc",
+      "default": false
     }
   ],
   "mcp": {
@@ -44,14 +60,6 @@
     {
       "method": "job_applications_open_dates",
       "about": "Dates of the applications that still go on, without the sample, days that have passed too. Takes nothing. In `result`: `dates`, each with id (text), kind (deadline, test, interview, result, other), company, title (null for a deadline), date (YYYY-MM-DD) and time (HH:MM or null). A deadline is there only until the application is handed in."
-    },
-    {
-      "method": "share.experiences",
-      "about": "Experiences the person wrote down, without the sample: `experiences`, each with id, title, period (free text), body and from (the plugin and id it was taken from, or null)."
-    },
-    {
-      "method": "share.dates",
-      "about": "Dates of the applications that still go on, without samples. `dates`: id, kind (deadline, test, interview, result, other), company, title (null for a deadline), date, time (HH:MM or null). A deadline is there only until the application is handed in."
     }
   ],
   "requires": {
@@ -59,7 +67,7 @@
       {
         "id": "resume",
         "range": "^0.1",
-        "methods": ["share.careers"]
+        "methods": ["resume_own_careers"]
       }
     ],
     "mcp": []

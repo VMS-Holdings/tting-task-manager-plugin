@@ -1,7 +1,9 @@
 {
   "id": "inventory",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -17,6 +19,16 @@
     "section": "tools",
     "label": "$t:menu",
     "header": "own"
+  },
+  "app": {
+    "icon": "boxes",
+    "tile": "teal",
+    "dock": true,
+    "window": { "width": 1180, "height": 780 },
+    "widgets": [
+      { "id": "low", "title": "$t:widget.low", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "last", "title": "$t:widget.last", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [
@@ -39,15 +51,7 @@
   },
   "provides": [
     { "method": "inventory_own_items", "about": "The person's own items with their current stock, by name, without the sample. Takes `text` (words that are all in the name, SKU or barcode) and `limit` (1 to 50, 20 without it). In `result`: `total`, how many fit, and `items`: id, name, detail (tells items of one name apart, else empty), sku, stock (may have decimals or be below 0)." },
-    { "method": "inventory_on_day", "about": "All of the person's own items at the end of one `day` (YYYY-MM-DD) with what they cost to buy, by name, without the sample. In `result`: `day`. `currency`: null, since prices are written here without one. `items`: id, name, detail, sku, stock (up to 4 decimals, may be below 0), price (the purchase price that day in the usual unit, up to 3 decimals, null when none is written) and amount (stock by price, null without a price). `unknown`: how many more items have records of that day but a stock that cannot be told." },
-    {
-      "method": "share.items",
-      "about": "The person's own items with their current stock, by name. Takes `q` (words that are all in the name, SKU or barcode) and `limit` (1 to 50, 20 without it). `total`: how many fit. `items`: id, name, detail (tells items of one name apart, else empty), sku, stock (may have decimals or be below 0)."
-    },
-    {
-      "method": "share.stock",
-      "about": "All of the person's own items at the end of one `day` (YYYY-MM-DD) with what they cost to buy, by name. `day`. `currency`: null, since prices are written here without one. `items`: id, name, detail (tells items of one name apart, else empty), sku, stock (up to 4 decimals, may be below 0), price (the purchase price that day in the usual unit, up to 3 decimals, null when none is written) and amount (stock by price, null without a price). `unknown`: how many more items have records of that day but a stock that cannot be told."
-    }
+    { "method": "inventory_on_day", "about": "All of the person's own items at the end of one `day` (YYYY-MM-DD) with what they cost to buy, by name, without the sample. In `result`: `day`. `currency`: null, since prices are written here without one. `items`: id, name, detail, sku, stock (up to 4 decimals, may be below 0), price (the purchase price that day in the usual unit, up to 3 decimals, null when none is written) and amount (stock by price, null without a price). `unknown`: how many more items have records of that day but a stock that cannot be told." }
   ],
   "requires": {
     "plugins": [],

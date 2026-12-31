@@ -1,7 +1,7 @@
 // 상품 등록: the list, one product, and sending it to the stores.
 let SELLER = null
 const REG = { list: null, filter: 'all', p: null, scope: null, res: {}, grab: null, live: {} }
-const blankBody = () => ({ photos: [], price: 0, cprice: 0, stock: 100, origin: '', maker: '', option_name: '', option_name2: '', options: [], tags: [], desc: '', html: '', page: { id: 0, photos: [] }, stores: working().map((s) => s.id), cats: {}, attrs: {}, certs: {}, notice_kind: '', notices: {}, source: {}, cost: {} })
+const blankBody = () => ({ photos: [], price: 0, cprice: 0, stock: 100, origin: '', maker: '', brand: '', option_name: '', option_name2: '', options: [], texts: [], extras: [], tags: [], desc: '', html: '', page: { id: 0, photos: [] }, stores: working().map((s) => s.id), cats: {}, attrs: {}, certs: {}, notice_kind: '', notices: {}, source: {}, cost: {} })
 
 async function loadProducts() {
   const r = await call('reg.list')
@@ -28,7 +28,7 @@ async function readProduct(id, begin = {}) {
     p = keeps({ id: 0, begun: true, name: begin.name ?? '', body: { ...blankBody(), ...begin.body }, listings: [] }, sendProduct)
     if (!SELLER) await loadProducts()
   }
-  await knowPhotos([...p.body.photos, ...p.body.page.photos])
+  await knowPhotos([...p.body.photos, ...p.body.page.photos, ...SELLER.notice.photos])
   return p
 }
 async function sendProduct(p) {
@@ -211,7 +211,62 @@ function optionRows(p) {
         numberBox(x.extra, (v) => { x.extra = v ?? 0; delete x.cextra; p.touch() }, { label: `${optionName(x)} ${t('reg.extra')}`, 'data-k': 'oe-' + n }), numberBox(x.stock, (v) => { x.stock = v ?? 0; p.touch() }, { unit: 'common.piece_unit', 'data-k': 'os-' + n, label: `${optionName(x)} ${t('reg.stock')}` }),
         icoBtn('x', t('reg.option_drop', { name: optionName(x) || n + 1 }), () => { o.splice(n, 1); changed() })))))
 }
-const TAG_MAX = 10
+
+// ---------- what only Naver has ----------
+const TEXT_MAX = 5, EXTRA_MAX = 100
+const textsOf = (b) => [...new Set((b.texts ?? []).map((x) => x.trim()).filter(Boolean))]
+const extraName = (x) => `${x.group.trim() || '추가상품'} / ${x.name.trim()}`
+const extrasOk = (b) => (b.extras ?? []).every((x) => x.name.trim()) && new Set((b.extras ?? []).map(extraName)).size === (b.extras ?? []).length
+const toCoupang = (p) => p.body.stores.some((id) => storeOf(id)?.market === 'coupang')
+function naverRows(p) {
+  const b = p.body, texts = b.texts ??= [], extras = b.extras ??= []
+  if (!sellsAt().includes('naver') && !texts.length && !extras.length) return null
+  const changed = (focus) => { p.touch(); draw(); document.querySelector(`[data-k="${focus}"]`)?.focus() }
+  const addText = () => { texts.push(''); changed('tx-' + (texts.length - 1)) }, addExtra = () => { extras.push({ group: extras.at(-1)?.group ?? '', name: '', price: 0, stock: 100 }); changed('xn-' + (extras.length - 1)) }
+  const top = (key, add, max, list) => h('div', { class: 'row' }, h('span', { class: 'lab' }, t(key), h('em', {}, t('reg.naver_only'))), list.length < max && btn(t('reg.option_one'), add, 'ghost', { icon: 'plus' }))
+  const left = [!texts.length && btn(t('reg.texts'), addText, 'ghost', { icon: 'plus', 'data-k': 'tx-add' }), !extras.length && btn(t('reg.extras'), addExtra, 'ghost', { icon: 'plus', 'data-k': 'xn-add' })].filter(Boolean)
+  return [
+    texts.length > 0 && h('div', { class: 'field' }, top('reg.texts', addText, TEXT_MAX, texts), h('ul', { class: 'opt one' }, texts.map((x, n) => h('li', {}, textBox(x, (v) => { texts[n] = v; p.touch() }, { label: `${t('reg.texts')} ${n + 1}`, placeholder: t('reg.texts_eg'), maxlength: 25, 'data-k': 'tx-' + n }), icoBtn('x', t('reg.line_drop', { name: x.trim() || n + 1 }), () => { texts.splice(n, 1); changed('tx-add') }))))),
+    extras.length > 0 && h('div', { class: 'field' }, top('reg.extras', addExtra, EXTRA_MAX, extras), h('ul', { class: 'opt pair' }, h('li', { class: 'h', 'aria-hidden': 'true' }, h('span', {}, t('reg.extra_group')), h('span', {}, t('reg.name')), h('span', { class: 'r' }, t('reg.price')), h('span', { class: 'r' }, t('reg.stock')), h('span', {})),
+      extras.map((x, n) => h('li', {}, textBox(x.group, (v) => { x.group = v; p.touch() }, { label: t('reg.extra_group'), placeholder: t('reg.extras'), maxlength: 20, 'data-k': 'xg-' + n }), textBox(x.name, (v) => { x.name = v; p.touch() }, { label: `${t('reg.extras')} ${t('reg.name')}`, placeholder: t('reg.extra_eg'), maxlength: 25, 'data-k': 'xn-' + n }),
+        numberBox(x.price, (v) => { x.price = v ?? 0; p.touch() }, { label: `${x.name} ${t('reg.price')}`, 'data-k': 'xp-' + n }), numberBox(x.stock, (v) => { x.stock = v ?? 0; p.touch() }, { unit: 'common.piece_unit', label: `${x.name} ${t('reg.stock')}`, 'data-k': 'xs-' + n }),
+        icoBtn('x', t('reg.line_drop', { name: x.name.trim() || n + 1 }), () => { extras.splice(n, 1); changed('xn-add') }))))),
+    left.length > 0 && h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'lab' }, t('reg.only_naver'), h('em', {}, t('common.optional'))), h('div', { class: 'acts' }, left))),
+    left.length < 2 && toCoupang(p) && h('p', { class: 'sub' }, t('reg.not_coupang')),
+  ]
+}
+
+// ---------- pictures that end every detail page ----------
+const GUIDE_MAX = 5
+/** Whether the detail page is made here, and not the one it already had at a store. */
+const ownPage = (p) => !p.body.html || p.body.page.photos.length > 0
+const guideOf = (p) => (ownPage(p) ? SELLER.notice.photos : [])
+const wholePage = (p) => [...new Set([...p.body.page.photos, ...guideOf(p)])]
+function guideRow(p) {
+  const list = SELLER.notice.photos, keep = (ids) => { answer('notice', { photos: ids }); draw() }
+  const add = async () => {
+    const files = await chooseFiles(PICTURES, true)
+    if (!files.length) return
+    REG.guiding = true; draw()
+    const ids = await keepFiles(files), room = GUIDE_MAX - SELLER.notice.photos.length
+    REG.guiding = false
+    if (ids.length > room) toast(t('reg.guide_max', { n: GUIDE_MAX }), 'info')
+    keep([...SELLER.notice.photos, ...ids.slice(0, room)])
+  }
+  return h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'lab' }, t('reg.guide'), h('em', {}, t('reg.guide_all'))), !list.length && btn(t(REG.guiding ? 'reg.taking' : 'reg.photo_add'), add, 'ghost', { icon: 'plus', disabled: REG.guiding, 'data-k': 'guide-add' })),
+    list.length > 0 && h('div', { class: 'pics' }, list.map((id, n) => h('figure', {}, thumbOf(id, 'pic', t('reg.guide_n', { n: n + 1 })), icoBtn('x', t('reg.guide_drop', { n: n + 1 }), () => keep(list.filter((x) => x !== id))))), list.length < GUIDE_MAX && h('button', { class: 'add', type: 'button', disabled: REG.guiding, 'data-k': 'guide-add', onclick: add }, REG.guiding ? spin() : svg('upload'), t('reg.photo_add'))),
+    h('p', { class: 'sub' }, t(list.length && !ownPage(p) ? 'reg.guide_off' : 'reg.guide_note')))
+}
+
+const TAG_MAX = 10, COUPANG_TAG = 20, COUPANG_LETTERS = 100
+const bare = (s) => s.replace(/[^\p{L}\p{N}]/gu, '')
+/** Words that do not go to Coupang, which takes 20 letters each and 100 together. */
+function tagsOver(p) {
+  let used = 0
+  return !toCoupang(p) ? [] : [...new Set(p.body.tags.map(bare).filter(Boolean))].slice(0, TAG_MAX).filter((w) => { const n = [...w].length, over = n > COUPANG_TAG || used + n > COUPANG_LETTERS; if (!over) used += n; return over })
+}
+const tagsLeft = (words) => t('reg.tags_over', { words: words.join(', ') })
+const tagsNote = (p) => { const over = tagsOver(p); return over.length > 0 && h('p', { class: 'warned' }, svg('triangle-alert', 14), h('span', {}, tagsLeft(over))) }
 function tagRow(p) {
   const b = p.body
   const find = async () => {
@@ -227,7 +282,7 @@ function tagRow(p) {
     p.tagging = false; draw()
   }
   return h('div', { class: 'field' }, h('div', { class: 'row' }, h('label', { class: 'lab', for: 'p-tags' }, t('reg.tags'), h('em', {}, t('common.optional'))), btn(t(p.tagging ? 'reg.tags_finding' : 'reg.tags_ai'), find, 'ghost', { icon: 'sparkles', disabled: p.tagging })),
-    textBox(b.tags.join(', '), (v) => { b.tags = splitWords(v); p.touch() }, { id: 'p-tags', placeholder: t('reg.tags_eg'), disabled: p.tagging }), h('p', { class: 'sub' }, t('reg.tags_note', { n: TAG_MAX })))
+    textBox(b.tags.join(', '), (v) => { b.tags = splitWords(v); p.touch(); swap('tags-over', tagsNote(p)) }, { id: 'p-tags', placeholder: t('reg.tags_eg'), disabled: p.tagging }), h('p', { class: 'sub' }, t('reg.tags_note', { n: TAG_MAX })), h('div', { id: 'tags-over', role: 'status' }, tagsNote(p)))
 }
 async function draftWords() {
   const p = REG.p
@@ -267,8 +322,9 @@ function regEdit() {
     h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.photos'), h('em', {}, t('reg.photos_note', { n: PHOTO_MAX }))), photoRow(p)),
     field(t('reg.name'), textBox(p.name, (v) => { p.name = v; p.touch() }, { id: 'p-name', maxlength: 100 }), { id: 'p-name' }),
     h('div', { class: 'two' }, field(t('reg.price'), numberBox((onlyCoupang() ? priceAt(p, 'coupang') : b.price) || null, (v) => { b.price = v ?? 0; if (onlyCoupang()) b.cprice = 0; p.touch() }, { id: 'p-price' }), { id: 'p-price' }), !b.options.length && field(t('reg.stock'), numberBox(b.stock, (v) => { b.stock = v ?? 0; p.touch() }, { id: 'p-stock', unit: 'common.piece_unit' }), { id: 'p-stock' })),
-    h('div', { class: 'two' }, field(t('reg.origin'), textBox(b.origin, set('origin'), { id: 'p-origin', placeholder: t('reg.origin_eg') }), { id: 'p-origin' }), field(t('reg.maker'), textBox(b.maker, set('maker'), { id: 'p-maker' }), { id: 'p-maker', note: t('common.optional') })),
+    h('div', { class: 'two' }, field(t('reg.origin'), textBox(b.origin, set('origin'), { id: 'p-origin', placeholder: t('reg.origin_eg') }), { id: 'p-origin' }), field(t('reg.brand'), textBox(b.brand, set('brand'), { id: 'p-brand', maxlength: 50 }), { id: 'p-brand', note: t('common.optional') }), field(t('reg.maker'), textBox(b.maker, set('maker'), { id: 'p-maker' }), { id: 'p-maker', note: t('common.optional') })),
     optionRows(p),
+    naverRows(p),
     tagRow(p),
     there.length > 0 && h('p', { class: 'sub' }, t('reg.stock_note')),
     h('div', { class: 'field' }, h('div', { class: 'row' }, h('label', { class: 'lab', for: 'p-desc' }, t('reg.desc')), h('div', { class: 'acts' }, btn(t(p.drafting ? 'reg.drafting' : 'reg.draft'), draftWords, 'ghost', { icon: 'sparkles', disabled: p.drafting }), !b.page.photos.length && btn(t('reg.make_page'), makePage, '', { icon: 'layout-template' }))),
@@ -276,7 +332,8 @@ function regEdit() {
       b.html && !b.page.photos.length && h('p', { class: 'sub' }, t('reg.html_kept')),
       b.page.photos.length > 0 && h('div', { class: 'picked' }, thumbOf(b.page.photos[0]), h('span', { class: 'who' }, h('strong', {}, t('reg.page')), h('span', { class: 'sub' }, t('reg.page_n', { n: b.page.photos.length }))), h('span', { class: 'acts push' },
         btn(t('common.edit'), makePage), there.length > 0 && btn(t('reg.swap'), openSwap), btn(t('common.take_out'), () => { b.page = { id: 0, photos: [] }; p.touch(); draw() }, 'ghost')))),
-    h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.stores')), STATE.stores.length ? h('div', { class: 'dest' }, STATE.stores.map((s) => h('label', {}, checkBox(b.stores.includes(s.id) && s.state !== 'wait', (on) => { b.stores = on ? [...b.stores, s.id] : b.stores.filter((x) => x !== s.id); p.touch() }, null, { 'data-k': 'st-' + s.id, disabled: s.state === 'wait' }), tile(s.market), h('span', {}, s.name), s.state === 'wait' && h('span', { class: 'push' }, mark('wait', t('state.wait')))))) : notice('w', t('reg.no_store_title'), t('reg.no_store_note'), btn(t('stores.add'), () => go('stores', 'pick')))))),
+    guideRow(p),
+    h('div', { class: 'field' }, h('span', { class: 'lab' }, t('reg.stores')), STATE.stores.length ? h('div', { class: 'dest' }, STATE.stores.map((s) => h('label', {}, checkBox(b.stores.includes(s.id) && s.state !== 'wait', (on) => { b.stores = on ? [...b.stores, s.id] : b.stores.filter((x) => x !== s.id); p.touch(); draw() }, null, { 'data-k': 'st-' + s.id, disabled: s.state === 'wait' }), tile(s.market), h('span', {}, s.name), s.state === 'wait' && h('span', { class: 'push' }, mark('wait', t('state.wait')))))) : notice('w', t('reg.no_store_title'), t('reg.no_store_note'), btn(t('stores.add'), () => go('stores', 'pick')))))),
   foot(savedNote(), STATE.stores.length > 0 && bigBtn(t('reg.check'), review))]
 }
 
@@ -343,7 +400,11 @@ function regReview() {
     h('section', { class: 'rest' }, h('div', { class: 'row' }, h('h3', { class: 'sec' }, t('reg.as_is')), btn(t('reg.preview'), () => go('register', 'preview'), '', { icon: 'eye', 'data-k': 'preview' })), h('table', { class: 'cmp' }, h('thead', {}, h('tr', {}, h('th', {}), stores.map((s) => h('th', {}, marketName(s.market, s.name))))), h('tbody', {},
       row(t('reg.name'), () => p.name), row(t('reg.price'), price),
       b.options.length > 0 && row(t('reg.options'), (s) => b.options.slice(0, 6).map((o) => { const x = s.market === 'coupang' ? o.cextra ?? o.extra : o.extra; return optionName(o) + (x ? ` ${x > 0 ? '+' : ''}${won(x)}` : '') }).join(', ') + (b.options.length > 6 ? ` ${t('reg.more', { n: b.options.length - 6 })}` : '')),
+      textsOf(b).length > 0 && row(t('reg.texts'), (s) => (s.market === 'naver' ? textsOf(b).join(', ') : t('reg.left_out'))),
+      b.extras?.length > 0 && row(t('reg.extras'), (s) => (s.market === 'naver' ? b.extras.map((x) => `${x.name} ${won(x.price)}`).join(', ') : t('reg.left_out'))),
+      b.brand?.trim() && row(t('reg.brand'), (s) => (s.market === 'naver' ? b.brand.trim() : bare(b.brand) || '-')),
       row(t('need.ship_fee'), known('fee')), row(t('need.back_fee'), known('back')), row(t('stores.ship'), place('ship')), row(t('stores.back'), place('back')), row(t('reg.origin'), () => b.origin), row(t('need.tel'), known('tel'))))),
+    stores.some((s) => s.market === 'coupang') && tagsNote(p),
     autoValues(p, stores, touched),
     stores.some((s) => s.market === 'naver') && farOptions(b).length > 0 && notice('w', t('reg.far_title'), t('reg.far_note', { names: farOptions(b).map(optionName).slice(0, 3).join(', ') })),
     kind && h('details', { class: 'laws', open: !!REG.laws, ontoggle: (e) => { REG.laws = e.target.open } }, h('summary', {}, t('reg.notices')), h('p', { class: 'sub' }, t('reg.notices_note')),
@@ -387,7 +448,7 @@ async function eachStore(method, scope, view) {
     res.of[id] = { state: 'run' }; draw()
     try {
       const r = await job(method, { id: p.id, store: id, ...seen, ...(res.hold.includes(id) ? { hold: true } : {}) })
-      res.of[id] = r.ok ? { state: r.state, shop_no: r.shop_no, there: r.there, selling: r.selling } : { state: 'bad', trouble: r.trouble }
+      res.of[id] = r.ok ? { state: r.state, shop_no: r.shop_no, there: r.there, selling: r.selling, left: r.left_tags } : { state: 'bad', trouble: r.trouble }
     } catch (e) { res.of[id] = { state: 'bad', text: errorText(e) } }
   }
   res.done = true
@@ -422,11 +483,11 @@ function regResult() {
     const why = r.state === 'bad' ? [r.text ? h('p', {}, r.text) : whyText(r.trouble, name).map((x) => h('p', {}, x)), k === 'unsure' && h('p', { class: 'sub' }, t(res.hold.includes(id) ? 'reg.maybe_note' : 'reg.unsure_note')), res.done && btn(t(k === 'unsure' ? 'reg.look_again' : 'reg.repair'), () => k === 'unsure' ? sendAgain(res, id) : isSwap ? go('register', 'swap') : repair(res, id), 'primary')]
       : r.state === 'wait' && k !== 'selling' ? r.there !== 'off' && h('p', { class: 'sub' }, t(isSwap || r.shop_no ? 'reg.wait_change' : 'reg.wait_note')) : !['ok', 'wait'].includes(r.state) ? null : [k === 'selling' && h('p', {}, t('reg.selling_note')), k === 'held' && h('p', { class: 'sub' }, t('reg.held_note')), h('div', { class: 'acts' }, r.shop_no && btn(t('reg.see'), () => openUrl(storePage(s.market, r.shop_no)), '', { icon: 'external-link' }),
         k === 'selling' && res.done && btn(t('reg.stop'), async () => { const l = p.listings.find((x) => x.store === id); if (l && await turnSale(p, l, false)) { Object.assign(r, { selling: false, there: 'off' }); draw() } }, 'primary'))]
-    return h('li', {}, tile(s.market), h('div', { class: 'who' }, h('strong', {}, s.name), s.name !== name && h('span', { class: 'sub' }, name)), mark(RESULT[k][0], t(isSwap && k === 'ok' ? 'reg.r_swapped' : RESULT[k][1])), why && h('div', { class: 'why' }, why))
+    return h('li', {}, tile(s.market), h('div', { class: 'who' }, h('strong', {}, s.name), s.name !== name && h('span', { class: 'sub' }, name)), mark(RESULT[k][0], t(isSwap && k === 'ok' ? 'reg.r_swapped' : RESULT[k][1])), (why || r.left?.length > 0) && h('div', { class: 'why' }, why, r.left?.length > 0 && h('p', { class: 'sub' }, tagsLeft(r.left))))
   }
   const list = () => go('register', 'list')
   return [head(title, { back: res.done ? list : null }), h('div', { class: 'body' }, h('div', { class: 'req' }, h('div', { class: 'what' }, thumbOf(p.body.photos[0], 'big'), h('div', {}, h('h3', {}, p.name), h('p', { class: 'sub' }, isSwap ? t('reg.only_page') : t('reg.sum', { options: p.body.options.length, photos: p.body.photos.length })))),
-    h('ul', { class: 'mk', 'aria-live': 'polite' }, res.scope.filter(storeOf).map(row)), res.done && res.scope.some((id) => storeOf(id)?.market === 'coupang' && res.of[id].state !== 'bad') && photosKept(isSwap ? p.body.page.photos : photosOf(p), res.where, res.atNaver), res.done && h('div', { class: 'acts' }, btn(t('reg.see_list'), list))))]
+    h('ul', { class: 'mk', 'aria-live': 'polite' }, res.scope.filter(storeOf).map(row)), res.done && res.scope.some((id) => storeOf(id)?.market === 'coupang' && res.of[id].state !== 'bad') && photosKept(isSwap ? wholePage(p) : photosOf(p), res.where, res.atNaver), res.done && h('div', { class: 'acts' }, btn(t('reg.see_list'), list))))]
 }
 
 // ---------- a new detail page for a product on sale ----------
@@ -439,7 +500,7 @@ async function openSwap() {
   const live = REG.live = {}
   closeHost()
   go('register', 'swap')
-  await Promise.all([knowPhotos(p.body.page.photos), ...p.body.page.photos.map((id) => fullPhoto(id).catch(() => {}))])
+  await Promise.all([knowPhotos(wholePage(p)), ...wholePage(p).map((id) => fullPhoto(id).catch(() => {}))])
   if (REG.p === p) draw()
   const first = p.swap[0]
   if (!first) return
@@ -452,11 +513,11 @@ function pagePictures(ids) {
   return ids.map((id) => { const img = h('img', { alt: '' }); fullPhoto(id).then((x) => { img.src = x.src }, () => {}); return img })
 }
 function regSwap() {
-  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id)), need = chosen.some((id) => storeOf(id).market === 'coupang') && placeNeed(p, p.body.page.photos)
+  const p = REG.p, all = onSale(p), chosen = p.swap.filter((id) => all.some((l) => l.store === id)), need = chosen.some((id) => storeOf(id).market === 'coupang') && placeNeed(p, wholePage(p))
   const touched = () => { const go = byId('swap-go'); if (go) go.disabled = !chosen.length || !!need && !need.done() }
   return [head(t('reg.swap_title'), { back: () => go('register', 'edit') }), h('div', { class: 'body' }, h('div', { class: 'swap' },
     h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.now')), h('div', { class: 'pv' }, REG.live.html != null ? safeFrame(REG.live.html) : REG.live.why ? h('p', { class: 'sub' }, REG.live.why) : spin())),
-    h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.after')), h('div', { class: 'pv', tabindex: '0' }, h('div', { class: 'sheet' }, pagePictures(p.body.page.photos))))),
+    h('figure', {}, h('figcaption', { class: 'lab' }, t('reg.after')), h('div', { class: 'pv', tabindex: '0' }, h('div', { class: 'sheet' }, pagePictures(wholePage(p)))))),
   h('h3', { class: 'sec' }, t('reg.swap_stores')), h('div', { class: 'dest' }, all.map((l) => { const s = storeOf(l.store); return h('label', {}, checkBox(chosen.includes(s.id), (on) => { p.swap = on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id); draw() }, null, { 'data-k': 'sw-' + s.id }), tile(s.market), h('span', { class: 'who' }, h('strong', {}, s.name), h('span', { class: 'sub' }, t('reg.swap_' + s.market)))) })), need && h('section', { class: 'need slim' }, needItem(need, touched))),
   foot(t('reg.only_page'), bigBtn(t('reg.swap_go', { n: chosen.length }), () => eachStore('reg.swap', chosen, 'result'), { id: 'swap-go', disabled: !chosen.length || !!need && !need.done() }))]
 }

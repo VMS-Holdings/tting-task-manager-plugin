@@ -8,7 +8,7 @@ VIEWS.certs = {
   at: () => [C.mode],
   to: ([mode]) => ({ mode: mode === 'stats' ? mode : 'list' }),
 }
-const sift = (o) => { Object.assign(C.filter, o); refresh() }
+const sift = (o) => { Object.assign(C.filter, o); reread() }
 /** Reads a list again and draws only its rows: a box being typed in is left alone, or a half written syllable breaks. */
 async function relist(read, id, make) {
   if (U.tab !== U.drawn || !byId(id)) return // a late key must not stop the way to another screen
@@ -40,7 +40,7 @@ const MORE = ['vessel', 'class', 'aboard', 'rank', 'nation', 'basis']
 const basisBox = (id, extra = {}) => dateBox(C.filter.basis ?? S.today, siftDay, { id, title: t('filter.basis'), 'aria-label': t('filter.basis'), ...extra })
 function certBar() {
   const F = C.filter
-  const seg = h('div', { class: 'seg', role: 'group' }, ['list', 'stats'].map((m) => h('button', { type: 'button', id: 'certs-' + m, 'aria-pressed': String(C.mode === m), onclick: () => { C.mode = m; refresh() } }, t('certs.' + m))))
+  const seg = h('div', { class: 'seg', role: 'group' }, ['list', 'stats'].map((m) => h('button', { type: 'button', id: 'certs-' + m, 'aria-pressed': String(C.mode === m), onclick: () => { C.mode = m; reread() } }, t('certs.' + m))))
   if (C.mode === 'stats') return h('div', { class: 'bar' }, seg, h('span', { class: 'gap' }), btn(t('types.title'), () => openTypes(), '', { id: 'types-open' }))
   return h('div', { class: 'bar certbar' }, seg,
     certPick('type', S.types.map((x) => [x.id, x.name]), 'f-'),
@@ -52,7 +52,7 @@ function certBar() {
     icoBtn('sheet', t('common.excel'), () => exportSheet('certs', C.filter), { id: 'certs-excel' }), icoBtn('plus', t('cert.add'), () => openCertForm({}), { id: 'cert-add' }))
 }
 const certPicture = () => picture(80, 80, '<rect x="14" y="8" width="44" height="58" rx="4" fill="var(--hull)"/><path d="M24 22h24M24 32h24M24 42h14" stroke="var(--sea)" stroke-width="3"/><circle cx="56" cy="56" r="14" fill="var(--green)"/><path d="m50 56 4.5 4.5L63 52" stroke="var(--panel)" stroke-width="3"/>')
-const letGo = (id) => btn(t('filter.reset'), () => { C.filter = { ...C0 }; refresh() }, id ? 'small' : '', { id })
+const letGo = (id) => btn(t('filter.reset'), () => { C.filter = { ...C0 }; reread() }, id ? 'small' : '', { id })
 function certTable({ rows, total }) {
   const F = C.filter, narrowed = ['type', 'q', 'state', ...MORE].some((k) => F[k])
   if (!rows.length && !S.counts.certs) return h('div', { class: 'first' }, certPicture(), h('p', {}, t('person.no_certs')), h('div', { class: 'set' }, btn(t('cert.add'), () => openCertForm({}), 'accent'), btn(t('read.title'), () => openRead())))
@@ -62,8 +62,8 @@ function certTable({ rows, total }) {
     { w: 90, label: t('col.vessel') }, { w: 66, label: t('col.aboard'), cls: 'mid' }, { w: 100, label: t('col.number') }, { w: 88, label: t('col.copies') },
   ]
   return [F.state && h('div', { class: 'banner' }, h('span', { class: 'cut' }, [typeName(F.type), t('stats.' + F.state)].filter(Boolean).join(' · ')), letGo('f-reset')),
-  sheet(cols, rows.map((c) => h('tr', { class: rowClass(c), tabindex: 0, id: c.id && 'row-c' + c.id, 'data-cert': c.id, onclick: (e) => { mark(e.currentTarget); c.id ? openCert(c.id) : openCertForm(c) } },
-    td('mid num', c.code), cutTd('strong stick0', c.name), h('td', { title: rankFull(c.rank) }, rankName(c)), cutTd('', c.type), td('date mid', d(c.issued)),
+  sheet(cols, rows.map((c) => h('tr', { class: rowClass(c), tabindex: 0, id: c.id && 'row-c' + c.id, 'data-cert': c.id, 'data-id': c.id ?? `none-${c.person_id}-${c.type_id}`, onclick: (e) => { mark(e.currentTarget); c.id ? openCert(c.id) : openCertForm(c) } },
+    td('mid num', c.code), cutTd('strong stick0', c.name, rowBtn(c.name)), h('td', { title: rankFull(c.rank) }, rankName(c)), cutTd('', c.type), td('date mid', d(c.issued)),
     td('date', c.id ? [h('span', { class: urgency(c.left) && urgency(c.left) + ' strong' }, d(c.expires)), ' ', h('span', { class: 'hint ' + (c.left != null && c.left < 0 ? 'red' : '') }, daysLeft(c.left))] : h('span', { class: 'tag red' }, t('check.none'))),
     cutTd('', c.vessel), td('mid', c.aboard ? t('aboard.short') : ''), cutTd('', c.number), td('', copyButtons(c.copies)))), { wide: true, cls: 'certs-wide' }),
   rows.length < total && h('div', { class: 'banner' }, t('certs.first', { n: rows.length, total }))]
@@ -75,7 +75,7 @@ function totals({ rows, people }) {
   if (!people) return firstScreen()
   const cell = (r, state, cls) => h('td', { class: 'end edit' }, r[state] ? h('button', { type: 'button', style: 'justify-content:flex-end', class: 'num ' + cls, 'data-stat': `${r.type_id}-${state}`, onclick: () => go('certs', { mode: 'list', filter: { type: r.type_id, within: 'all', state } }) }, comma(r[state])) : h('span', { class: 'hint', style: 'padding:0 8px' }, '0'))
   return sheet([{ w: 24, label: t('col.type') }, { w: 11, label: t('stats.valid'), cls: 'end' }, { w: 16, label: t('stats.soon'), cls: 'end' }, { w: 11, label: t('stats.past'), cls: 'end' }, { w: 11, label: t('stats.none'), cls: 'end' }, { w: 27, label: t('stats.share', { n: people }) }],
-    rows.map((r) => h('tr', {}, cutTd('strong', r.name), cell(r, 'valid', 'green'), cell(r, 'soon', 'amber strong'), cell(r, 'past', 'red strong'), cell(r, 'none', 'red'),
+    rows.map((r) => h('tr', { 'data-id': r.type_id }, cutTd('strong', r.name), cell(r, 'valid', 'green'), cell(r, 'soon', 'amber strong'), cell(r, 'past', 'red strong'), cell(r, 'none', 'red'),
       td('', h('div', { class: 'share', role: 'img', 'aria-label': `${t('stats.valid')} ${r.valid}, ${t('stats.soon')} ${r.soon}, ${t('stats.past')} ${r.past}, ${t('stats.none')} ${r.none}` }, [['valid', '--green'], ['soon', '--amber'], ['past', '--red'], ['none', '--ink3']].map(([k, c]) => r[k] > 0 && h('i', { style: `width:${(r[k] / people) * 100}%;background:var(${c})` })))))))
 }
 
@@ -89,10 +89,7 @@ async function openCert(id) {
 async function showCert(id) {
   const mine = ++certTurn, tab = U.tab, open = U.side?.key
   let X
-  try { X = await call('cert', { id }) } catch (e) {
-    if (U.side?.cert === id) { U.side = null; drawSide(); tellPlace() }
-    return sayError(e)
-  }
+  try { X = await call('cert', { id }) } catch (e) { return U.side?.cert === id ? sideLost(U.side, e) : sayError(e) }
   if (mine !== certTurn || U.tab !== tab || U.side?.key !== open) return
   openSide('cert' + id, () => certBox(X), { reload: () => X.sending || showCert(U.side.cert) })
   Object.assign(U.side, { cert: id, drop: (files) => attachCopies(X, files) })
@@ -107,7 +104,7 @@ function certBox(X) {
       h('section', { class: 'between' }, h('span', { class: 'tag ' + (urgency(X.left) || 'green') }, daysLeft(X.left)), link(t('stint.person'), () => go('people', { id: X.person_id }), { id: 'cert-man' })),
       h('section', {}, h('dl', { class: 'facts' }, h('dt', {}, t('col.rank')), h('dd', {}, rankFull(X.rank)), h('dt', {}, t('col.vessel')), h('dd', {}, X.vessel || t('status.' + (X.status ?? 'idle'))), h('dt', {}, t(contract ? 'cert.from' : 'col.issued')), h('dd', {}, d(X.issued) || '–'), h('dt', {}, t(contract ? 'cert.to' : 'col.expires')), h('dd', { class: 'strong ' + urgency(X.left) }, d(X.expires) || '–'), h('dt', {}, t('col.number')), h('dd', { class: 'wrap' }, X.number || '–'))),
       h('section', {}, h('h3', {}, t('col.copies')),
-        X.copies.length ? X.copies.map((x) => h('div', { class: 'copy' }, h('button', { type: 'button', class: 'open', onclick: () => openCopy(x) }, svg('doc', 15), h('span', { class: 'cut' }, x.name)), icoBtn('x', `${t('cert.copy_delete')}: ${x.name}`, () => dropCopy(X, x)))) : h('p', { class: 'hint' }, t('cert.no_copies')),
+        X.copies.length ? X.copies.map((x) => h('div', { class: 'copy', 'data-id': x.id }, h('button', { type: 'button', class: 'open', onclick: () => openCopy(x) }, svg('doc', 15), h('span', { class: 'cut' }, x.name)), icoBtn('x', `${t('cert.copy_delete')}: ${x.name}`, () => dropCopy(X, x)))) : h('p', { class: 'hint' }, t('cert.no_copies')),
         X.sending ? h('p', { class: 'hint busy' }, spin(), t('cert.sending')) : X.copies.length < 10 && dropBox('copy-files', t('cert.attach'), (files) => attachCopies(X, files), { accept: COPY_KINDS, multiple: true, cls: 'thin' }),
         X.wrong && h('p', { class: 'wrong', role: 'alert' }, X.wrong)),
       X.history.length > 0 && h('section', {}, h('h3', {}, t('cert.history')), h('ul', {}, X.history.map((x) => h('li', { class: 'past num' }, h('span', {}, span(x)), h('span', { class: 'hint cut' }, x.number), copyButtons(x.copies ?? []))))),
@@ -125,7 +122,7 @@ async function removeCert(X) {
       savedLine(t('common.deleted'), r.undo)
     }
   } catch (e) { sayError(e) }
-  refresh()
+  reread()
 }
 
 // ---------- copies ----------
@@ -146,15 +143,15 @@ async function attachCopies(X, files) {
     await call('copy.add', { cert_id: X.id, tokens })
     X.sending = false
     say(t('common.saved'))
-    if (!X.wrong) return refresh()
-    refresh()
+    if (!X.wrong) return reread()
+    reread()
   } catch (e) { X.sending = false; X.wrong = errorText(e) }
   again()
 }
 async function dropCopy(X, x) {
   if (!await confirmAsk(t('cert.copy_delete'), x.name, t('common.delete'), true)) return
   try { const r = await call('copy.delete', { id: x.id }); savedLine(t('common.deleted'), r.undo) } catch (e) { sayError(e) }
-  refresh()
+  reread()
 }
 async function openCopy(x) {
   if (!x.image) {
@@ -252,7 +249,7 @@ function openCertForm(from = {}, renew = false) {
     await win.close(true)
     savedLine(t(renew ? 'cert.renewed' : 'cert.saved'), r.undo)
     if (U.side?.cert) U.side.cert = r.id ?? from.id
-    refresh()
+    reread()
   }
   const again = async () => {
     try { const X = await call('cert', { id: from.id }); await win.close(true); openCertForm(X, renew) } catch (e) { sayError(e) }
@@ -318,7 +315,7 @@ function openFilters() {
     title: () => t('filter.title'), w: 420,
     make: () => ({
       body: h('div', { class: 'grid2' }, certPicks('more-').map((box) => { box.addEventListener('change', () => win.draw()); return field(box.getAttribute('aria-label'), box) }), field(t('filter.basis'), basisBox('more-basis'))),
-      foot: [btn(t('filter.reset'), () => { for (const k of MORE) C.filter[k] = null; win.draw(); refresh() }, 'quiet', { id: 'more-reset' }), h('span', { class: 'gap' }), btn(t('common.close'), () => win.close(), 'accent', { id: 'more-close' })],
+      foot: [btn(t('filter.reset'), () => { for (const k of MORE) C.filter[k] = null; win.draw(); reread() }, 'quiet', { id: 'more-reset' }), h('span', { class: 'gap' }), btn(t('common.close'), () => win.close(), 'accent', { id: 'more-close' })],
     }),
   })
 }
@@ -335,7 +332,7 @@ function openTypes() {
     byId('type-name')?.focus()
   }
   const add = () => edit({ id: null, name: '', kind: 'paper', needed: 'none' })
-  const after = async (text, undoToken) => { T.edit = null; savedLine(text, undoToken); await refresh(); win.draw() }
+  const after = async (text, undoToken) => { T.edit = null; savedLine(text, undoToken); await reread(); win.draw() }
   const save = async () => {
     if (T.busy) return
     const { id, rev } = T.edit, mine = id ? changed() : KEYS
@@ -356,7 +353,7 @@ function openTypes() {
     T.edit = { ...T.base, ...Object.fromEntries(mine.map((k) => [k, T.edit[k]])) }
     save()
   }
-  const reopen = async () => { const { id } = T.edit; T.edit = null; await refresh(); edit(S.types.find((x) => x.id === id) ?? null) }
+  const reopen = async () => { const { id } = T.edit; T.edit = null; await reread(); edit(S.types.find((x) => x.id === id) ?? null) }
   const say1 = (k, x) => (k === 'name' ? x.name : t(`${k}.${x[k]}`))
   const form = () => {
     const E = T.edit
@@ -373,7 +370,7 @@ function openTypes() {
     title: () => t('types.title'), w: 600, cls: 'fixed', flat: true, dirty: () => changed().length > 0,
     make: () => ({
       body: sheet([{ w: 40, label: t('types.name') }, { w: 25, label: t('types.kind') }, { w: 35, label: t('types.needed') }],
-        [S.types.map((x) => T.edit?.id === x.id ? form() : h('tr', { class: 'go', tabindex: 0, 'data-type': x.id, onclick: () => edit(x) }, cutTd('strong', x.name), cutTd('', t('kind.' + x.kind)), cutTd('', t('needed.' + x.needed)))), T.edit && !T.edit.id && form()].flat().filter(Boolean)),
+        [S.types.map((x) => T.edit?.id === x.id ? form() : h('tr', { class: 'go', tabindex: 0, 'data-type': x.id, 'data-id': x.id, onclick: () => edit(x) }, cutTd('strong', x.name, rowBtn(x.name)), cutTd('', t('kind.' + x.kind)), cutTd('', t('needed.' + x.needed)))), T.edit && !S.types.some((x) => x.id === T.edit.id) && form()].flat().filter(Boolean)),
       foot: [btn([svg('plus', 14), t('types.add')], add, '', { id: 'type-add', disabled: !!T.edit && !T.edit.id }), h('span', { class: 'gap' }), btn(t('common.close'), () => win.close(), 'quiet')],
     }),
   })
@@ -385,7 +382,7 @@ function alertWindow(A) {
     title: () => t('alert.title'), w: 440, cls: 'alert', flat: true, onclose: () => call('alert.seen').catch(() => {}),
     make: () => ({
       body: [h('p', { class: 'lead' }, A.past ? t('alert.lead_both', { soon: A.soon, past: A.past }) : t('alert.lead', { soon: A.soon })),
-        sheet([{ w: 27, label: t('col.name') }, { label: t('col.type') }, { w: 26, label: t('col.expires'), cls: 'mid' }], A.rows.map((c) => h('tr', { class: 'go', tabindex: 0, onclick: async () => { await win.close(true); await go('certs', { mode: 'list', filter: { within: '1' } }); openCert(c.id) } }, cutTd('', c.name), cutTd('', c.type), td('date mid', d(c.expires)))))],
+        sheet([{ w: 27, label: t('col.name') }, { label: t('col.type') }, { w: 26, label: t('col.expires'), cls: 'mid' }], A.rows.map((c) => h('tr', { class: 'go', tabindex: 0, 'data-id': c.id, onclick: async () => { await win.close(true); await go('certs', { mode: 'list', filter: { within: '1' } }); openCert(c.id) } }, cutTd('', c.name, rowBtn(c.name)), cutTd('', c.type), td('date mid', d(c.expires)))))],
       foot: [h('span', { class: 'gap' }), btn(t('common.close'), () => win.close(true), 'quiet', { id: 'alert-close' }), btn(t('alert.see'), async () => { await win.close(true); go('certs', { mode: 'list', filter: { within: '1' } }) }, 'accent', { id: 'alert-see' })],
     }),
   })

@@ -500,7 +500,12 @@
     "expenses": "支出",
     "files": "ファイル",
     "forever": "元に戻せません",
-    "warning": "注意"
+    "warning": "注意",
+    "mark_look": "AI が挙げたものを判断",
+    "clear_import": "一括入力の表を空にする",
+    "look_open": "未判断",
+    "look_fine": "問題なし",
+    "look_raised": "要確認に追加"
   },
   "error": {
     "nothing": "先に文章を入力してください。",
@@ -1078,5 +1083,12 @@
     "pair_amount": "金額が同じです。",
     "pair_vendor": "取引先名があります。",
     "look_again": "用途と細目をもう一度見てください。"
+  },
+  "widget": {
+    "title": "補助金の使用可能額",
+    "first": "プラグインを開いて事業を追加してください",
+    "none": "事業なし",
+    "need": "要確認 {n}件",
+    "of": "{amount} のうち"
   }
 }

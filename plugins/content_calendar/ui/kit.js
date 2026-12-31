@@ -1,14 +1,17 @@
-// The parts every screen is made of. `S` is what is saved (the answer of `state`), `F` what never changes (the answer of `static`).
-let S = null
+// The parts every screen is made of. `F` is what never changes (the answer of `static`).
 let F = null
+/** The preview outside the app never answers this. */
+const saveFile = (file) => Promise.race([request('save_file', { file }), new Promise((r) => setTimeout(() => r(null), 6000))])
 
 const spin = () => h('span', { class: 'spin', 'aria-hidden': 'true' })
+/** Beside rows that come and go, `data-id` is what an element is found by after it was drawn anew. */
+const named = ({ id, ...extra }) => id ? { id, 'data-id': id, ...extra } : extra
 /** `extra.icon` puts a picture before the words, `extra.n` a count after them. */
 const btn = (text, onclick, cls = '', { icon, n, after, ...extra } = {}) =>
-  h('button', { class: `btn ${cls}`, type: 'button', onclick, ...extra }, icon && svg(icon, 16), text, n != null && h('span', { class: 'n' }, comma(n)), after && svg(after, 13))
+  h('button', { class: `btn ${cls}`, type: 'button', onclick, ...named(extra) }, icon && svg(icon, 16), text, n != null && h('span', { class: 'n' }, comma(n)), after && svg(after, 13))
 const link = (text, onclick, extra = {}) => h('button', { class: 'link', type: 'button', onclick, ...extra }, text)
 const icoBtn = (icon, label, onclick, { class: cls = '', size = 16, ...extra } = {}) =>
-  h('button', { class: `icon ${cls}`, type: 'button', 'aria-label': label, title: label, onclick, ...extra }, svg(icon, size))
+  h('button', { class: `icon ${cls}`, type: 'button', 'aria-label': label, title: label, onclick, ...named(extra) }, svg(icon, size))
 const select = (value, options, onchange, extra = {}) => {
   const el = h('select', { class: 'field', onchange: (e) => onchange(e.target.value), ...extra }, options.map(([v, label]) => h('option', { value: v }, label)))
   el.value = value ?? ''
@@ -17,23 +20,21 @@ const select = (value, options, onchange, extra = {}) => {
 const toggle = (on, label, onchange, extra = {}) => h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(!!on), 'aria-label': label, onclick: () => onchange(!on), ...extra })
 /** options: [value, label, icon?] */
 const seg = (value, options, onpick, extra = {}) =>
-  h('span', { class: 'seg', role: 'group', ...extra }, options.map(([v, label, icon]) => h('button', { type: 'button', 'aria-pressed': String(v === value), 'data-v': v, onclick: () => onpick(v) }, icon && svg(icon, 14), label)))
+  h('span', { class: 'seg', role: 'group', 'data-id': `seg-${options[0][0]}`, ...extra }, options.map(([v, label, icon]) => h('button', { type: 'button', 'aria-pressed': String(v === value), 'data-v': v, onclick: () => onpick(v) }, icon && svg(icon, 14), label)))
 const labelled = (text, control, why) => h('label', { class: 'labelled' }, h('span', {}, text), control, why && h('span', { class: 'why' }, why))
 const empty = (icon, title, text, ...acts) => h('div', { class: 'empty' }, h('span', { class: 'round' }, svg(icon, 24)), h('h3', {}, title), text && h('p', {}, text), acts.length > 0 && h('div', { class: 'bar-acts' }, acts))
-const fill = (node, ...children) => (node.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false)), node)
-const put = (id, ...children) => fill(byId(id), ...children)
+/** True while elements are replaced. A field that is taken away then loses the focus, and nobody has left it. */
+let replacing = false
+const fill = (node, ...children) => {
+  const outer = replacing
+  replacing = true
+  try { node.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false)) } finally { replacing = outer }
+  return node
+}
 
 // ---------- channels, tags, status ----------
 const service = (name) => F.services.find((s) => s.id === name)
-const channelOf = (id) => S.channels.find((c) => c.id === id)
 const tagOf = (id) => S.tags.find((x) => x.id === id)
-const serviceName = (id) => t(`service.${id}`)
-function serviceIcon(id, size = 24, { off = false, label } = {}) {
-  const name = label ?? serviceName(id)
-  const el = h('span', { class: `ch${off ? ' off' : ''}`, title: name, role: 'img', 'aria-label': name, style: `--c:var(--c-${id});--s:${size}px` })
-  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHANNEL_ICONS[id]}</svg>`
-  return el
-}
 const channelIcon = (id, size) => { const c = channelOf(id); return c ? serviceIcon(c.service, size, { label: `${serviceName(c.service)} · ${c.name}` }) : null }
 const channelIcons = (ids, size = 18, most = 3) => h('span', { class: 'chs' }, ids.slice(0, most).map((id) => channelIcon(id, size)), ids.length > most && h('span', { class: 'more' }, `+${ids.length - most}`))
 const tagPill = (id) => { const x = tagOf(id); return x && h('span', { class: 'tag', style: `--tc:var(--t-${x.color})` }, h('span', { class: 'cut' }, x.name)) }
@@ -43,28 +44,6 @@ const lookOf = (p) => p.status === 'posted' ? 'posted' : p.status === 'draft' ? 
 const LOOK_ICONS = { draft: 'draft', late: 'warn', scheduled: 'clock', due: 'alarm', posted: 'check' }
 const badge = (look) => h('span', { class: `badge ${look}` }, svg(LOOK_ICONS[look], 12), t(`look.${look}`))
 const mark = (look) => look !== 'scheduled' && h('span', { class: `mark ${look}`, title: t(`look.${look}`), role: 'img', 'aria-label': t(`look.${look}`) }, svg(LOOK_ICONS[look], 12))
-
-// ---------- dates. The server sends every moment as `date` (YYYY-MM-DD) and `time` (HH:mm) in the time zone of the screen. ----------
-const noon = (date) => new Date(`${date}T12:00:00Z`)
-const say_ = (date, opt) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...opt }).format(noon(date))
-const addDays = (date, n) => { const d = noon(date); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
-/** 0 is Sunday. */
-const weekday = (date) => noon(date).getUTCDay()
-const weekStart = (date) => addDays(date, -((weekday(date) - S.week_start + 7) % 7))
-const addMonths = (date, n) => { const d = noon(`${date.slice(0, 7)}-01`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10) }
-const dayText = (date) => say_(date, { month: 'long', day: 'numeric', ...(date.slice(0, 4) !== S.today.slice(0, 4) && Math.abs(noon(date) - noon(S.today)) > 180 * 864e5 && { year: 'numeric' }) })
-const dayLong = (date) => say_(date, { month: 'long', day: 'numeric', weekday: 'long' })
-const monthText = (date) => say_(date, { year: 'numeric', month: 'long' })
-const dayName = (date, style = 'short') => say_(date, { weekday: style })
-const timeText = (time) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }).format(new Date(`2026-01-01T${time}:00Z`))
-/** For the small cards of the calendar. */
-const timeShort = (time) => lang === 'en' ? timeText(time).replace(/\s?AM$/i, 'a').replace(/\s?PM$/i, 'p') : `${+time.slice(0, 2)}${time.slice(2)}`
-const whenText = (date, time) => t('when.at', { date: dayText(date), time: timeText(time) })
-const whenLong = (date, time) => t('when.at', { date: dayLong(date), time: timeText(time) })
-const relDay = (date) => date === S.today ? t('when.today') : date === addDays(S.today, 1) ? t('when.tomorrow') : date === addDays(S.today, -1) ? t('when.yesterday') : null
-/** HH:mm now, in the time zone of the screen. */
-const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: S.tz, hour: '2-digit', minute: '2-digit' }).format(new Date())
-const isPast = (date, time) => date < S.today || (date === S.today && time <= clock())
 
 // ---------- pictures ----------
 const thumbs = new Map()
@@ -157,17 +136,17 @@ function alive(node) {
   const label = node.getAttribute?.('aria-label')
   return label ? document.querySelector(`${node.localName}[aria-label="${CSS.escape(label)}"]`) : null
 }
-/** Call before drawing `root` again, and what it gives after: the caret stays, and with `text` also what was being typed. */
-function holdFocus(root, text = false) {
+/** Call before drawing `root` again, and what it gives after: the focus and the caret stay. */
+function holdFocus(root) {
   const was = document.activeElement
   if (!was || was === document.body || !root.contains(was)) return () => {}
-  const typed = was.matches('input:not([type="checkbox"]):not([type="radio"]), textarea') ? { value: was.value, from: was.selectionStart, to: was.selectionEnd } : null
+  const typed = was.matches('input:not([type="checkbox"]):not([type="radio"]), textarea') ? { from: was.selectionStart, to: was.selectionEnd } : null
   return () => {
     if (was.isConnected || (document.activeElement !== document.body && document.activeElement)) return
     const now = alive(was)
     if (!now || !root.contains(now)) return
     now.focus({ preventScroll: true })
-    if (typed && now.id && 'value' in now) { if (text && now.value !== typed.value) now.value = typed.value; if (typed.from != null) now.setSelectionRange(typed.from, typed.to) }
+    if (typed?.from != null && now.id && 'value' in now) now.setSelectionRange(typed.from, typed.to)
   }
 }
 

@@ -12,9 +12,11 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 pub const PLUGIN: &str = "hr_records";
-const METHOD: &str = "share.staff";
-/// The words the app refuses with.
-const NOT_THERE: [&str; 4] = ["is not running", "requires.plugins", "is not in range", "does not provide"];
+const METHOD: &str = "hr_records_own_staff";
+/// What the app says when the plugin is not there or was not allowed.
+const NOT_THERE: [&str; 2] = ["is not running", "requires.plugins"];
+/// What it says when one of the two is of a version that does not know the other.
+const OLD: [&str; 3] = ["is not in range", "does not provide", "method not found"];
 const KEY: &str = "hr";
 
 struct Person {
@@ -81,14 +83,16 @@ fn view(c: &Connection, answer: &Value, today: NaiveDate) -> Out<(Vec<Value>, us
     Ok(compare(&Book::load(c)?, &link::all(c, PLUGIN)?, &people(answer), today))
 }
 
-/// Null when nobody differs. `read_on` is there only when an earlier answer stands in for one that did not come.
+/// Null when nobody differs. `read_on` is there only when an earlier answer stands in for one that did not come, and `old` when
+/// it did not because the versions do not fit: that is told even when nobody differs, as only the person can update them.
 pub fn read(app: &App, now: NaiveDateTime) -> Rpc {
-    let answer = app.host.plugin(PLUGIN, METHOD, json!({}), Duration::from_secs(5));
+    let answer = app.host.plugin(PLUGIN, METHOD, json!({}), Duration::from_secs(5)).map(|mut v| v["result"]["people"].take()).and_then(|v| if v.is_array() { Ok(v) } else { Err("no people in the answer".into()) });
     let c = app.db()?;
+    let mut old = false;
     let (seen, read_on) = match answer {
-        Ok(v) => {
-            db::put_setting(&c, KEY, &json!({ "people": v["people"], "read_on": day::write(now.date()) }))?;
-            (v, Value::Null)
+        Ok(people) => {
+            db::put_setting(&c, KEY, &json!({ "people": people, "read_on": day::write(now.date()) }))?;
+            (json!({ "people": people }), Value::Null)
         }
         Err(e) if NOT_THERE.iter().any(|w| e.contains(w)) => {
             db::put_setting(&c, KEY, &Value::Null)?;
@@ -96,17 +100,27 @@ pub fn read(app: &App, now: NaiveDateTime) -> Rpc {
         }
         Err(e) => {
             eprintln!("{PLUGIN} not read: {e}");
+            old = OLD.iter().any(|w| e.contains(w));
             let kept = db::setting(&c, KEY)?;
             let on = kept["read_on"].clone();
             (kept, on)
         }
     };
     let (rows, same) = view(&c, &seen, now.date())?;
-    Ok(if rows.is_empty() { Value::Null } else { json!({ "rows": rows, "same": same, "read_on": read_on }) })
+    let mut out = json!({ "rows": rows, "same": same, "read_on": read_on });
+    if old {
+        out["old"] = json!(true);
+    }
+    Ok(if rows.is_empty() && !old { Value::Null } else { out })
 }
 
 /// `rows`: the `id` of each picked person, `as` (a staff id, or `new`), the `fields` to take over, and `name` for a new one.
+/// `seen` is the row the person picked from. When one reads differently by now, nothing is taken.
 pub fn take(c: &Connection, v: &Value, now: NaiveDateTime) -> Rpc {
+    let (rows, _) = view(c, &db::setting(c, KEY)?, now.date())?;
+    if v["rows"].as_array().into_iter().flatten().any(|p| p["seen"].is_object() && !rows.contains(&p["seen"])) {
+        return Ok(json!({ "stale": true }));
+    }
     if v["dry"] == true {
         let before = Book::load(c)?;
         c.execute_batch("SAVEPOINT dry")?;

@@ -8,6 +8,7 @@ use std::sync::Arc;
 mod exchange;
 mod imports;
 mod resumes;
+mod stored;
 mod suggestions;
 mod tools;
 

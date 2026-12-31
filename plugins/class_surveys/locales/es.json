@@ -707,6 +707,7 @@
     "delete_bookings": "Borrar solicitudes",
     "delete_ports": "Borrar próximas escalas",
     "delete_fleets": "Borrar flotas",
+    "delete_files": "Borrar archivos",
     "clear_sample": "Borrar ejemplo",
     "replace_letter": "Sustituir el mensaje editado por uno nuevo",
     "which": "Se borrará",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, one {# escala} other {# escalas}}",
     "n_files": "{n, plural, one {# archivo} other {# archivos}}",
     "gone": "También se borrará: {list}."
+  },
+  "widget": {
+    "title": "Reconocimientos pendientes",
+    "overdue": "Reconocimientos con atraso",
+    "soon": "Reconocimientos por vencer",
+    "due": "Reconocimientos por hacer",
+    "first": "Añade un buque para ver aquí sus reconocimientos."
   }
 }

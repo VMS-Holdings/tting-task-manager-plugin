@@ -44,7 +44,7 @@ function openFilter(anchor) {
   const set = (key, list) => { show({ filter: { ...U.filter, [key]: list } }); paint() }
   const part = (key, title, rows) => h('section', { role: 'group', 'aria-label': title },
     h('header', {}, h('b', {}, title), h('span', { class: 'gap' }), key === 'channels' && rows.length > 2 && link(t('common.select_all'), () => set(key, S.channels.map((c) => c.id)))),
-    rows.map(([id, label, dot]) => checkRow(U.filter[key].includes(id), () => set(key, flip(U.filter[key], id)), dot, h('span', { class: 'cut' }, label))))
+    rows.map(([id, label, dot]) => checkRow(`${key}-${id}`, U.filter[key].includes(id), () => set(key, flip(U.filter[key], id)), dot, h('span', { class: 'cut' }, label))))
   const paint = () => {
     const at = box.el.querySelector('.parts')?.scrollTop ?? 0, focus = [...box.el.querySelectorAll('input, button')].indexOf(document.activeElement)
     fill(box.el,
@@ -58,6 +58,7 @@ function openFilter(anchor) {
   }
   paint()
   box.place()
+  box.follow = paint
 }
 
 // ---------- the head of the schedule ----------
@@ -96,7 +97,7 @@ function drawList(root, one) {
   const count = (tab) => tab === 'posted' && !filterCount() ? S.posted_n : entries[tab](matches).length
   root.append(...[one && channelHead(one),
     h('div', { class: 'tabs', 'data-fit': true },
-      h('div', { class: 'tab-row', role: 'tablist' }, ['queue', 'drafts', 'posted'].map((tab) => h('button', { type: 'button', role: 'tab', 'data-tab': tab, 'aria-selected': String(U.list_tab === tab), onclick: () => { freeShown = 5; Older.shown = 50; show({ list_tab: tab }) } }, t(`sched.${tab}`), h('span', { class: 'count' }, comma(count(tab)))))),
+      h('div', { class: 'tab-row', role: 'tablist' }, ['queue', 'drafts', 'posted'].map((tab) => h('button', { type: 'button', role: 'tab', 'data-tab': tab, 'data-id': `tab-${tab}`, 'aria-selected': String(U.list_tab === tab), onclick: () => { freeShown = 5; Older.shown = 50; show({ list_tab: tab }) } }, t(`sched.${tab}`), h('span', { class: 'count' }, comma(count(tab)))))),
       h('span', { class: 'gap' }),
       h('span', { class: 'tab-tools' }, filterButton(), zoneButton(), moreButton())),
     h('div', { class: 'body' }, h('div', { class: 'lines' }, h('div', {}, { queue: queueLines, drafts: draftLines, posted: postedLines }[U.list_tab](one))))].filter(Boolean))
@@ -116,7 +117,7 @@ function queueLines(one) {
     due.length > 0 && h('h2', {}, t('sched.due'), h('small', {}, comma(due.length))), due.map((p) => entry(p, { day: true })),
     !all.length && empty('calendar', t('sched.queue_empty'), t('sched.queue_empty_body'), btn(t('side.new_post'), newPost, 'accent', { icon: 'plus' })),
     byDay(items, (i) => i.kind && i.channel ? freeLine(i, one) : entry(i, { swap: !!one })),
-    free.length > freeShown && h('div', { class: 'more-line' }, btn(t('common.more'), () => { freeShown += 10; draw() }, 'quiet small', { after: 'down' })),
+    free.length > freeShown && h('div', { class: 'more-line' }, btn(t('common.more'), () => { freeShown += 10; draw() }, 'quiet small', { after: 'down', id: 'more-free' })),
   ]
 }
 function draftLines() {
@@ -134,7 +135,7 @@ function postedLines() {
   if (!all.length && !more) return filterCount() ? noMatch() : empty('check', t('sched.posted_empty'), t('sched.posted_empty_body'))
   let month = null
   return [shown.map((p) => { const m = p.date.slice(0, 7), head = m !== month && h('h2', {}, monthText(p.date)); month = m; return [head, entry(p, { day: true })] }),
-    more && h('div', { class: 'more-line' }, btn(t('common.more'), (e) => { e.currentTarget.disabled = true; moreOlder(matches) }, '', { after: 'down' }))]
+    more && h('div', { class: 'more-line' }, btn(t('common.more'), (e) => { e.currentTarget.disabled = true; moreOlder(matches) }, '', { after: 'down', id: 'more-posted' }))]
 }
 /** Only the posts that were asked for: the ones made from an idea, or together. */
 function drawThese(root) {
@@ -144,7 +145,7 @@ function drawThese(root) {
 }
 function freeLine(s, one) {
   const c = channelOf(s.channel)
-  return h('div', { class: 'entry open-slot', 'data-free': `${s.date} ${s.time}` }, h('div', { class: 'when' }, timeText(s.time)),
+  return h('div', { class: 'entry open-slot', 'data-free': `${s.date} ${s.time}`, 'data-id': `slot-${s.channel}-${s.date}-${s.time}` }, h('div', { class: 'when' }, timeText(s.time)),
     h('button', { type: 'button', class: 'slot', 'aria-label': t('sched.slot', { channel: c.name, when: whenText(s.date, s.time) }), onclick: () => openCompose({ date: s.date, time: s.time, channels: [s.channel] }) },
       serviceIcon(c.service, 18), h('span', { class: 'cut' }, one ? t('sched.free_slot') : `${c.name} · ${t(s.kind === 'tip' ? 'sched.tip' : 'sched.free_slot')}`)))
 }
@@ -153,7 +154,7 @@ function entry(p, { day = false, swap = false } = {}) {
   const look = lookOf(p), names = p.channels.map((id) => channelOf(id)?.name).filter(Boolean)
   const open = (e) => openPost(e.currentTarget, p.id)
   const near = p.date && (relDay(p.date) ?? say_(p.date, { month: 'short', day: 'numeric' }))
-  const el = h('div', { class: `entry ${look}${swap && !p.due ? ' lift' : ''}`, 'data-entry': p.id },
+  const el = h('div', { class: `entry ${look}${swap && !p.due ? ' lift' : ''}`, 'data-entry': p.id, 'data-id': `post-${p.id}` },
     h('div', { class: 'when' }, p.date && day && h('span', { class: 'hint' }, near), p.date && h('span', {}, timeText(p.time)), (look !== 'scheduled' || !day) && badge(look)),
     h('div', { class: 'slab' },
       h('div', { class: 'top', role: 'button', tabindex: '0', 'data-post': p.id, 'aria-label': `${names.join(', ')} ${p.text.trim().slice(0, 80) || t('post.empty_text')}`, onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(e) } },
@@ -203,11 +204,11 @@ function drawBoard(root) {
   const isFar = (p) => p.status === 'scheduled' && p.date > far, isOld = (p) => p.status === 'posted' && p.date < old
   const hidden = { far: Hidden.far ? 0 : posts.filter(isFar).length, old: Hidden.old ? 0 : posts.filter(isOld).length }
   const shown = posts.filter((p) => (Hidden.far || !isFar(p)) && (Hidden.old || !isOld(p)))
-  const reveal = (which) => hidden[which] > 0 && h('div', { class: 'more-line' }, h('span', { class: 'hint' }, t(`sched.hidden_${which}`)), btn(t('sched.hidden', { n: hidden[which] }), () => { Hidden[which] = true; draw() }, 'small'))
+  const reveal = (which) => hidden[which] > 0 && h('div', { class: 'more-line' }, h('span', { class: 'hint' }, t(`sched.hidden_${which}`)), btn(t('sched.hidden', { n: hidden[which] }), () => { Hidden[which] = true; draw() }, 'small', { id: `show-${which}` }))
   const newest = (list) => [...list.filter((p) => p.status !== 'posted').sort(early), ...list.filter((p) => p.status === 'posted').sort((a, b) => b.at - a.at)]
-  const col = (key, name, list, extra) => h('section', { class: 'col post-col', 'data-col': key, 'aria-label': typeof name === 'string' ? name : null },
+  const col = (key, name, list, extra) => h('section', { class: 'col post-col', 'data-col': key, 'data-id': key, 'aria-label': typeof name === 'string' ? name : null },
     h('header', {}, name, h('span', { class: 'count' }, comma(list.length))),
-    h('div', { class: 'list' }, newest(list).map((p) => boardCard(p, by)), extra))
+    h('div', { class: 'list' }, newest(list).map((p) => boardCard(p, by, key)), extra))
   const cols = by === 'look' ? [['draft', 'draft'], ['scheduled', 'scheduled', reveal('far')], ['due', 'due'], ['posted', 'posted', reveal('old')]].map(([look, key, extra]) => col(look, key === 'posted' ? t('sched.posted') : t(`look.${key}`), shown.filter((p) => stateOf(p) === look), extra))
     : by === 'tag' ? [...S.tags.filter((x) => !U.filter.tags.length || U.filter.tags.includes(x.id)).map((x) => col(`tag-${x.id}`, tagPill(x.id), shown.filter((p) => p.tags.includes(x.id)))), col('tag-0', t('filter.untagged'), shown.filter((p) => !p.tags.length))]
       : [...S.channels.filter((c) => !U.filter.channels.length || U.filter.channels.includes(c.id)).map((c) => col(`channel-${c.id}`, [serviceIcon(c.service, 22), h('span', { class: 'cut' }, c.name)], shown.filter((p) => p.channels.includes(c.id)))), col('channel-0', t('sched.no_channel'), shown.filter((p) => !p.channels.length))]
@@ -220,8 +221,8 @@ function drawBoard(root) {
     h('div', { class: 'body' }, posts.length || !filterCount() ? h('div', { class: 'board' }, cols) : h('div', { class: 'lines' }, noMatch())))
 }
 const stateOf = (p) => p.status === 'scheduled' && p.due ? 'due' : p.status
-function boardCard(p, by) {
-  const el = bigCard(p, { when: true, lift: false })
+function boardCard(p, by, col) {
+  const el = bigCard(p, { when: true, lift: false, col: `${col}-` })
   if (by !== 'look' || p.status === 'posted') return el
   draggable(el, {
     over(x, y) { const col = under(x, y, '[data-col]'); return col && col.dataset.col !== 'due' && col.dataset.col !== stateOf(p) && !(col.dataset.col === 'scheduled' && p.due) ? col : null },
@@ -364,7 +365,7 @@ function saveView() {
 }
 function viewMenu(anchor, v) {
   menu(anchor, [
-    { label: t('common.rename'), icon: 'edit', act: () => askName({ title: t('common.rename'), label: t('view.name'), value: v.name, ok: async (name) => { await call('view.save', { id: v.id, name, data: v.data }); await load() } }) },
+    { label: t('common.rename'), icon: 'edit', act: () => askName({ title: t('common.rename'), label: t('view.name'), value: v.name, ok: async (name) => { sameName(S.views.find((x) => x.id === v.id), v); await call('view.save', { id: v.id, name }); await load() } }) },
     U.area === 'schedule' && { label: t('view.update'), icon: 'refresh', act: async () => { if (await run(() => call('view.save', { id: v.id, name: v.name, data: viewData() }))) say(t('view.updated')) } },
     '-',
     { label: t('common.delete'), icon: 'trash', danger: true, act: async () => { if (await confirmAsk(t('view.delete_title', { name: v.name }), t('view.delete_body'), t('common.delete'), true)) run(() => call('view.delete', { id: v.id })) } },

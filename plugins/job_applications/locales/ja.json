@@ -4,7 +4,16 @@
   "menu": "応募管理",
   "settings": {
     "model": "AIモデル",
-    "model_desc": "求人の読み取りと下書きの作成に使います。自動ならアプリが選んだモデルを使います。"
+    "model_desc": "求人の読み取りと下書きの作成に使います。自動ならアプリが選んだモデルを使います。",
+    "widget_company": "ウィジェットに会社名を表示",
+    "widget_company_desc": "オフにすると、何がいつあるかだけを表示します。デスクトップは周りの人にも見えることがあります。"
+  },
+  "widget": {
+    "todo": "応募の予定",
+    "stages": "応募の状況",
+    "going": "進行中",
+    "date": "予定",
+    "empty": "応募を追加するとここに表示されます"
   },
   "stage": {
     "writing": "作成中",
@@ -484,6 +493,7 @@
     "delete_events": "予定を削除",
     "delete_experiences": "エピソードを削除",
     "purge_cards": "応募を完全に削除",
+    "drop_draft": "下書きを捨てる",
     "clear_sample": "サンプルを削除",
     "count": "件数",
     "company": "会社",

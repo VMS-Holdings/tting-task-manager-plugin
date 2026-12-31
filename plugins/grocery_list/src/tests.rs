@@ -1,16 +1,17 @@
 use crate::app::{App, METHODS};
 use crate::day;
 use crate::goods::{AISLES, Goods, OTHER, pairs, squash};
-use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::text::Texts;
+use crate::tools::{AISLE, BOUGHT, EDIT, EDITS, PURCHASE, SAMPLE, SUGGESTION};
 use crate::{LANGS, due, find_app_env, tools};
 use chrono::NaiveDate;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-const EDIT: &str = "grocery_list_edit";
+mod assistant;
+mod stored;
 
 fn call(app: &App, method: &str, args: Value) -> Value {
     app.call(method, &args).unwrap_or_else(|e| panic!("{method}: {e:?}"))
@@ -28,17 +29,21 @@ fn at(app: &App, time: &str) {
     *lock(&app.clock) = Some(day::read_time(time).unwrap());
 }
 
+fn told(app: &App, name: &str, args: Value) -> Value {
+    tools::call(app, name, &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {e:?}"))["result"].clone()
+}
+
 fn tool(app: &App, args: Value) -> Value {
-    tools::call(app, EDIT, &args, None, false).unwrap_or_else(|e| panic!("{args}: {e:?}"))["result"].clone()
+    told(app, EDIT, args)
 }
 
-fn refused(app: &App, args: Value) -> String {
-    tools::call(app, EDIT, &args, None, false).expect_err(&args.to_string()).1
+fn refused(app: &App, name: &str, args: Value) -> String {
+    tools::call(app, name, &args, None, false).expect_err(&args.to_string()).1
 }
 
-fn approved(app: &App, args: Value) -> Value {
-    let card = tools::card(app, EDIT, &args, "ko").unwrap();
-    tools::call(app, EDIT, &args, Some(&card["stamp"]), false).unwrap()["result"].clone()
+fn approved(app: &App, name: &str, args: Value) -> Value {
+    let card = tools::card(app, name, &args, "ko").unwrap();
+    tools::call(app, name, &args, Some(&card["stamp"]), false).unwrap()["result"].clone()
 }
 
 /// Bought at noon of each day, then back to the day of the tests.
@@ -142,7 +147,7 @@ fn what_the_person_chose_wins_over_everything() {
     // Told by the person, an assistant overrides what the person chose before.
     let milk = find(&app, "우유");
     call(&app, "edit", json!({ "id": milk["id"], "rev": milk["rev"], "aisle": "pet" }));
-    tool(&app, json!({ "action": "update", "moves": [{ "id": milk["id"], "aisle": "snacks" }] }));
+    tool(&app, json!({ "action": "move", "moves": [{ "id": milk["id"], "aisle": "snacks" }] }));
     tool(&app, json!({ "action": "buy", "all": true }));
     assert_eq!(aisle_of(&app, "우유"), "snacks");
 }
@@ -361,7 +366,7 @@ fn three_hundred_is_the_most() {
     let gone = call(&app, "buy", json!({ "ids": [find(&app, "물건0호")["id"]] }));
     call(&app, "add", json!({ "text": "새것" }));
     assert_eq!(fails(&app, "undo", json!({ "batch": gone["undo"] })), "error.full");
-    assert!(refused(&app, json!({ "action": "add", "items": [{ "name": "하나 더" }] })).contains("at most 300"));
+    assert!(refused(&app, EDIT, json!({ "action": "add", "items": [{ "name": "하나 더" }] })).contains("at most 300"));
 }
 
 #[test]
@@ -799,7 +804,8 @@ fn aisles_are_made_renamed_ordered_and_deleted() {
     }
     assert_eq!(fails(&app, "aisles.rename", json!({ "id": "other", "name": "끝" })), "error.aisle_fixed");
     assert_eq!(fails(&app, "aisles.rename", json!({ "id": "pet", "name": "빵" })), "error.aisle_same");
-    call(&app, "aisles.rename", json!({ "id": "pet", "name": "고양이" }));
+    call(&app, "aisles.rename", json!({ "id": "pet", "name": "고양이", "was": "반려동물" }));
+    assert_eq!(call(&app, "aisles.rename", json!({ "id": "pet", "name": "강아지", "was": "반려동물" })), json!({ "changed": "고양이" }));
     let mut order = ids();
     order.rotate_left(1);
     call(&app, "aisles.order", json!({ "ids": order }));
@@ -868,24 +874,9 @@ fn shows_goods_by_aisle_with_what_was_bought() {
 // --- the tools
 
 #[test]
-fn tools_and_screen_show_the_same() {
-    let app = App::test("ko");
-    call(&app, "sample.load", json!({}));
-    let s = state(&app);
-    let seen = tools::call(&app, "grocery_list_view", &json!({ "name": "생수" }), None, false).unwrap()["result"].clone();
-    for (list, fields) in [("to_buy", ["id", "name", "qty", "aisle"]), ("due", ["name", "gap", "next", "qty"]), ("bought", ["id", "name", "on", "times"]), ("aisles", ["id", "name", "id", "id"])] {
-        for f in fields {
-            assert_eq!(column(&seen[list], f), column(&s[list], f), "{list}.{f}");
-        }
-    }
-    assert_eq!((&seen["copy"], &seen["sample"]), (&s["copy"], &s["sample"]));
-    assert_eq!(seen["thing"], json!({ "name": "생수", "on_list": false, "days": ["2026-12-18", "2026-12-09", "2026-11-30"], "gap": 9, "last_qty": "6병", "never": false, "resting_until": null }));
-}
-
-#[test]
 fn a_tool_does_what_the_screen_does() {
     let app = App::test("ko");
-    let out = tool(&app, json!({ "action": "add", "items": [{ "name": "우유", "qty": 2 }, { "name": "감자", "qty": "3개", "note": "큰 것", "mark": "must", "dish": "카레" }] }));
+    let out = tool(&app, json!({ "action": "add", "items": [{ "name": "우유", "qty": "2" }, { "name": "감자", "qty": "3개", "note": "큰 것", "mark": "must", "dish": "카레" }] }));
     assert_eq!((column(&out["added"], "name"), column(&out["added"], "aisle")), (vec!["우유".to_string(), "감자".into()], vec!["dairy".to_string(), "produce".into()]));
     let out = tool(&app, json!({ "action": "add", "items": [{ "name": "우유", "qty": "1개" }] }));
     assert_eq!((&out["raised"][0]["before"], &out["raised"][0]["after"]), (&json!("2"), &json!("3개")));
@@ -895,48 +886,12 @@ fn a_tool_does_what_the_screen_does() {
     let out = tool(&app, json!({ "action": "buy", "items": [{ "name": "우유" }, { "name": "빵", "qty": "1봉" }] }));
     assert_eq!(out, json!({ "bought": ["우유"], "recorded": ["빵"] }));
     assert_eq!(tool(&app, json!({ "action": "buy", "ids": [id] }))["already"], 1);
-    tool(&app, json!({ "action": "unbuy", "ids": [id] }));
+    told(&app, PURCHASE, json!({ "action": "unbuy", "ids": [id] }));
     assert_eq!(listed(&app), ["감자 3개 (큰 것) must", "우유 4개 (저지방)"]);
-    tool(&app, json!({ "action": "refill", "name": "빵", "how": "never" }));
+    told(&app, SUGGESTION, json!({ "action": "never", "name": "빵" }));
     assert_eq!(column(&state(&app)["never"], "name"), ["빵"]);
-    tool(&app, json!({ "action": "refill", "name": "빵", "how": "on" }));
+    told(&app, SUGGESTION, json!({ "action": "again", "name": "빵" }));
     assert_eq!(state(&app)["never"], json!([]));
-}
-
-#[test]
-fn a_tool_says_what_was_wrong() {
-    let app = App::test("ko");
-    call(&app, "add", json!({ "text": "우유, 양파" }));
-    let (milk, onion) = (find(&app, "우유")["id"].clone(), find(&app, "양파")["id"].clone());
-    for (args, says) in [
-        (json!({}), "`action` must be one of: add"),
-        (json!({ "action": "add" }), "`items` must be a list of 1 to 80"),
-        (json!({ "action": "add", "items": [{ "name": "" }] }), "`items[0].name`"),
-        (json!({ "action": "add", "items": [{ "name": "가".repeat(41) }] }), "41 letters"),
-        (json!({ "action": "add", "items": [{ "name": "가", "qty": "0" }] }), "more than 0"),
-        (json!({ "action": "add", "items": [{ "name": "가", "mark": "now" }] }), "`must`, `maybe`"),
-        (json!({ "action": "add", "items": [{ "name": "가", "aisle": "x" }] }), "produce (채소·과일)"),
-        (json!({ "action": "update", "id": milk, "set": {} }), "at least one of"),
-        (json!({ "action": "update", "id": milk, "set": { "name": "양파" } }), "on the list already"),
-        (json!({ "action": "update", "id": 999, "set": { "qty": "1" } }), "id 999"),
-        (json!({ "action": "update", "id": milk }), "exactly one of"),
-        (json!({ "action": "buy", "all": true, "ids": [onion] }), "exactly one of"),
-        (json!({ "action": "buy", "ids": [999] }), "id 999"),
-        (json!({ "action": "buy", "ids": ["x"] }), "whole numbers"),
-        (json!({ "action": "unbuy", "ids": [milk] }), "on the list already"),
-        (json!({ "action": "refill", "name": "우유", "how": "x" }), "`later`, `never` or `on`"),
-        (json!({ "action": "refill", "name": "전구", "how": "on" }), "never on the list"),
-        (json!({ "action": "aisles", "add": "빵" }), "already"),
-        (json!({ "action": "aisles", "order": ["pet"] }), "does not match"),
-        (json!({ "action": "load_sample" }), "already"),
-        (json!({ "action": "delete_aisle", "aisle": "other" }), "cannot"),
-        (json!({ "action": "forget", "name": "우유" }), "no record"),
-        (json!({ "action": "clear_sample" }), "no sample"),
-    ] {
-        let said = refused(&app, args.clone());
-        assert!(said.contains(says), "{args}: {said}");
-    }
-    assert_eq!(listed(&app), ["양파", "우유"]);
 }
 
 #[test]
@@ -945,61 +900,44 @@ fn does_only_what_the_card_showed() {
     call(&app, "add", json!({ "text": "우유 2개, 양파, 두부, 쌀, 휴지, 전구, 치약" }));
     let all: Vec<Value> = state(&app)["to_buy"].as_array().unwrap().iter().map(|i| i["id"].clone()).collect();
     let args = json!({ "action": "remove", "ids": all });
-    assert!(refused(&app, args.clone()).contains("approval"));
+    assert!(refused(&app, EDIT, args.clone()).contains("approval"));
     let card = tools::card(&app, EDIT, &args, "ko").unwrap();
     assert_eq!(card["rows"], json!([{ "label": "개수", "value": "7" }, { "label": "물건", "value": "양파\n두부\n우유 2개\n쌀\n휴지\n2개 더" }]));
     let milk = find(&app, "우유");
     call(&app, "edit", json!({ "id": milk["id"], "rev": milk["rev"], "qty": "3개" }));
     assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("no longer"));
     assert_eq!(listed(&app).len(), 7);
-    approved(&app, args);
+    approved(&app, EDIT, args);
     assert_eq!(listed(&app).len(), 0);
 
     bought(&app, "우유", &["2026-12-01", "2026-12-08"]);
     let args = json!({ "action": "forget", "name": "우유" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    let card = tools::card(&app, PURCHASE, &args, "ko").unwrap();
     assert_eq!(column(&card["rows"], "value"), ["우유", "2"]);
     bought(&app, "우유", &["2026-12-15"]);
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).is_err());
-    assert_eq!(approved(&app, args)["n"], 3);
+    assert!(tools::call(&app, PURCHASE, &args, Some(&card["stamp"]), false).is_err());
+    assert_eq!(approved(&app, PURCHASE, args)["n"], 3);
 
     call(&app, "add", json!({ "text": "우유" }));
-    let args = json!({ "action": "delete_aisle", "aisle": "dairy" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    let args = json!({ "action": "delete", "aisle": "dairy" });
+    let card = tools::card(&app, AISLE, &args, "ko").unwrap();
     assert_eq!(column(&card["rows"], "value"), ["우유·유제품", "1"]);
     call(&app, "add", json!({ "text": "치즈" }));
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).is_err());
-    assert_eq!(approved(&app, args)["n"], 2);
+    assert!(tools::call(&app, AISLE, &args, Some(&card["stamp"]), false).is_err());
+    assert_eq!(approved(&app, AISLE, args)["n"], 2);
     call(&app, "aisles.rename", json!({ "id": "pet", "name": "고양이" }));
-    let args = json!({ "action": "delete_aisle", "reset": true });
-    assert_eq!(tools::card(&app, EDIT, &args, "ko").unwrap()["rows"], json!([{ "label": "사라질 이름", "value": "고양이" }]));
-    approved(&app, args.clone());
-    assert_eq!((state(&app)["aisles"].as_array().unwrap().len(), tools::card(&app, EDIT, &args, "ko").unwrap()["rows"][0]["value"].clone()), (14, json!("없음")));
+    let args = json!({ "action": "reset" });
+    assert_eq!(tools::card(&app, AISLE, &args, "ko").unwrap()["rows"], json!([{ "label": "사라질 이름", "value": "고양이" }]));
+    approved(&app, AISLE, args.clone());
+    assert_eq!((state(&app)["aisles"].as_array().unwrap().len(), tools::card(&app, AISLE, &args, "ko").unwrap()["rows"][0]["value"].clone()), (14, json!("없음")));
 
     let app = App::test("ko");
-    tool(&app, json!({ "action": "load_sample" }));
-    let args = json!({ "action": "clear_sample" });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
+    told(&app, SAMPLE, json!({ "action": "load" }));
+    let args = json!({ "action": "clear" });
+    let card = tools::card(&app, SAMPLE, &args, "ko").unwrap();
     call(&app, "buy", json!({ "ids": [find(&app, "쌀")["id"]] }));
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).is_err());
-    assert_eq!(approved(&app, args)["n"], 23);
-}
-
-#[test]
-fn offers_everything_but_cards_outside_the_app() {
-    let app = App::test("ko");
-    let server = Server(app.clone());
-    let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
-    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert_eq!(tools::list(false)[1]["ask"], json!(["remove", "forget", "delete_aisle", "clear_sample"]));
-    let outside = tools::list(true);
-    assert!(outside[1]["ask"].is_null() && outside[1]["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().len() == 8);
-    assert!(outside[1]["inputSchema"]["properties"]["reset"].is_null());
-    let said = server.call(EDIT, &json!({ "action": "add", "items": [{ "name": "우유" }] }));
-    assert_eq!(said["content"][0]["text"], "1 added, 0 raised, 0 there already.");
-    assert_eq!(server.call(EDIT, &json!({ "action": "remove", "ids": [find(&app, "우유")["id"]] }))["isError"], true);
-    assert_eq!(server.call("nothing", &json!({}))["isError"], true);
-    assert_eq!(listed(&app), ["우유"]);
+    assert!(tools::call(&app, SAMPLE, &args, Some(&card["stamp"]), false).is_err());
+    assert_eq!(approved(&app, SAMPLE, args)["n"], 23);
 }
 
 // --- everything else
@@ -1027,8 +965,8 @@ fn each_change_counts_once() {
     step("aisles.delete", json!({ "id": "dairy" }), 1);
     step("suggest", json!({ "text": "우" }), 0);
     let before = rev();
-    approved(&app, json!({ "action": "remove", "ids": [id] }));
-    tool(&app, json!({ "action": "aisles", "add": "꽃집" }));
+    approved(&app, EDIT, json!({ "action": "remove", "ids": [id] }));
+    told(&app, AISLE, json!({ "action": "add", "name": "꽃집" }));
     assert_eq!(rev() - before, 2);
 }
 
@@ -1060,7 +998,7 @@ fn nothing_a_caller_sends_breaks_it() {
     silent(&app);
     let huge = "가나 1/0 ".repeat(20_000);
     let odd = [Value::Null, json!([]), json!("x"), json!(-1), json!(1e300), json!({ "a": [] }), json!([null, -5, "x", {}, i64::MAX]), json!(huge), json!(true)];
-    let keys = ["id", "ids", "text", "name", "items", "preview", "batch", "req", "key", "aisle", "rev", "qty", "note", "mark", "n", "rename", "order", "add", "set", "moves", "how", "all", "reset"];
+    let keys = ["id", "ids", "text", "name", "items", "preview", "batch", "req", "key", "aisle", "rev", "qty", "note", "mark", "n", "aisles", "set", "moves", "all"];
     for v in &odd {
         call(&app, "add.items", json!({ "items": [{ "name": "우유", "qty": "1개" }] }));
         let args: Value = keys.iter().map(|k| (k.to_string(), v.clone())).collect::<serde_json::Map<_, _>>().into();
@@ -1069,16 +1007,20 @@ fn nothing_a_caller_sends_breaks_it() {
                 let _ = app.call(m, a);
             }
         }
-        for a in ["add", "update", "buy", "unbuy", "remove", "refill", "hide_bought", "forget", "aisles", "delete_aisle", "load_sample", "clear_sample"] {
+        for (tool, act) in EDITS.iter().flat_map(|e| e.acts.iter().map(move |a| (e.name, a.name))) {
             let mut args = args.clone();
-            args["action"] = json!(a);
-            let _ = tools::call(&app, EDIT, &args, Some(v), false);
+            args["action"] = json!(act);
+            let _ = tools::call(&app, tool, &args, Some(v), false);
             for k in keys {
-                let _ = tools::card(&app, EDIT, &json!({ "action": a, k: v }), "ko");
-                let _ = tools::call(&app, EDIT, &json!({ "action": a, k: v }), None, true);
+                let _ = tools::card(&app, tool, &json!({ "action": act, k: v }), "ko");
+                let _ = tools::call(&app, tool, &json!({ "action": act, k: v }), None, true);
             }
         }
-        let _ = tools::call(&app, "grocery_list_view", &json!({ "name": v }), None, false);
+        for look in ["grocery_list_view", "grocery_list_purchases", "grocery_list_suggestions", "grocery_list_aisles", "grocery_list_bought"] {
+            for a in [v, &json!({ "name": v }), &json!({ "month": v })] {
+                let _ = tools::call(&app, look, a, None, false);
+            }
+        }
         answers(&app, json!({ "items": [v, { "name": "가", "lines": v, "qty": v, "dish": v }], "dishes": [v, { "id": v, "name": v, "servings": v }], "moves": [v, { "id": v, "aisle": v }] }));
         call(&app, "sort", json!({ "text": "우유", "req": "q" }));
         state(&app);
@@ -1109,7 +1051,7 @@ fn keeps_the_language_for_the_other_process() {
 #[test]
 fn other_plugins_get_what_was_bought_in_one_month_without_the_sample() {
     let app = App::test("ko");
-    let month = |month: &str| call(&app, "share.bought", json!({ "month": month }))["rows"].clone();
+    let month = |month: &str| call(&app, BOUGHT, json!({ "month": month }))["result"]["rows"].clone();
     call(&app, "sample.load", json!({}));
     assert_eq!(month("2026-12"), json!([]));
     call(&app, "sample.clear", json!({}));
@@ -1126,7 +1068,6 @@ fn other_plugins_get_what_was_bought_in_one_month_without_the_sample() {
     at(&app, "2026-12-30T09:00");
     call(&app, "buy", json!({ "ids": [milk] }));
     assert_eq!(month("2026-12")[1]["id"], format!("{milk}:2026-12-30"), "another purchase");
-    assert_eq!(fails(&app, "share.bought", json!({ "month": "12월" })), "error.failed");
 }
 
 #[test]
@@ -1139,13 +1080,13 @@ fn gives_the_same_purchases_through_the_tool() {
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
     }
     call(&app, "sample.load", json!({}));
-    let december = || call(&app, "grocery_list_bought", json!({ "month": "2026-12" }));
+    let december = || call(&app, BOUGHT, json!({ "month": "2026-12" }));
     assert_eq!(december()["result"]["rows"], json!([]));
     call(&app, "sample.clear", json!({}));
     bought(&app, "두부", &["2026-11-30", "2026-12-20"]);
-    assert_eq!(december()["result"], call(&app, "share.bought", json!({ "month": "2026-12" })));
     assert_eq!((column(&december()["result"]["rows"], "name"), &december()["summary"]), (vec!["두부".to_string()], &json!("1 things bought in 2026-12.")));
-    for args in [json!({}), json!({ "month": "12월" })] {
-        assert_eq!(fails(&app, "grocery_list_bought", args), "`month` must be YYYY-MM");
+    for (args, says) in [(json!({}), "`month` is missing"), (json!({ "month": "12월" }), "`month` must be YYYY-MM"), (json!({ "month": 12 }), "`month` must be a text"), (json!({ "month": "2026-12", "all": true }), "There is no `all`. It takes: month")] {
+        assert_eq!(fails(&app, BOUGHT, args), says);
     }
+    assert_eq!(fails(&app, "share.bought", json!({ "month": "2026-12" })), "method not found: share.bought");
 }

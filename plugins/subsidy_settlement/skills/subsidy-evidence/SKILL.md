@@ -10,12 +10,12 @@ description: Put evidence of what a subsidized (grant-funded) project spent into
    - `number` is copied digit by digit. When a digit cannot be read, leave the number out and say so.
    - Money is in whole won. **Never make up an amount**, and do not work out the VAT from a total. When the supply price or the VAT cannot be read, ask.
    - `item` is a budget item of this project. When none clearly fits, leave it out and ask.
-3. Send everything in one `subsidy_settlement_add`, up to 100 expenses. They go in as drafts, and what is there already is left out and named in the answer. Do not change a value to get it past that.
+3. Send everything in one `add` of `subsidy_settlement_edit_expense`, up to 100 expenses. They go in as drafts, and what is there already is left out and named in the answer. Do not change a value to get it past that.
 4. Say in a few lines what went in, what was left out and why, and which checks are new, each with what would settle it: a missing paper, another date, a budget change. Then name the fields that are still empty.
 
-A photo or a file in the conversation is not attached to the expense. Tell the user to attach it in the expense on the plugin's screen. `attach_label` of `subsidy_settlement_edit` only changes files that are attached already.
+A photo or a file in the conversation is not attached to the expense. Tell the user to attach it in the expense on the plugin's screen. `update` of `subsidy_settlement_edit_file` only changes files that are attached already.
 
-To correct an expense, read it with `subsidy_settlement_expenses` and its `id`, then call `subsidy_settlement_edit` with `update_expense` and the `rev` you got. When it is refused because it has changed, read it again before trying once more.
+To correct an expense, read it with `subsidy_settlement_expenses` and its `id`, then call `subsidy_settlement_edit_expense` with `update` and the `rev` you got. When it is refused because it has changed, read it again before trying once more.
 
 ## Always
 

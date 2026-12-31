@@ -6,6 +6,13 @@
     "model": "Modelo de IA",
     "model_desc": "Se usa para leer tablas, proponer de quién es cada ingreso pendiente y ordenar las tareas. En automático se usa el modelo que elija la app."
   },
+  "widget": {
+    "title": "Por revisar",
+    "held": "Ingresos pendientes",
+    "gaps": "Socios con diferencia",
+    "capital": "Capital social",
+    "first": "Indica el valor de una participación para empezar"
+  },
   "nav": {
     "label": "Menú de Cuadre de capital",
     "home": "Resumen",

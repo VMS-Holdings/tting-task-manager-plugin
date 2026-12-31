@@ -640,6 +640,7 @@
     "explain_title": "Explanation of violations",
     "explain_hint": "Your edited text goes into the CSV file.",
     "explain_rules": "AI did not answer, so this was written from the numbers only.",
+    "explain_moved": "The records changed in the meantime. Check that the numbers still fit.",
     "copy": "Copy",
     "copied": "Copied",
     "again": "Rewrite",
@@ -741,6 +742,8 @@
     "delete_crew": "Delete crew member",
     "delete_rule": "Delete rule",
     "clear_sample": "Remove sample",
+    "drop_clock": "Discard running clock",
+    "started": "Started",
     "crew": "Crew",
     "from": "Start date",
     "weekdays": "Weekdays changed",
@@ -803,5 +806,14 @@
   "cause": {
     "both": "Choose both an activity and an action to save.",
     "saved": "Cause saved"
+  },
+  "gone": {
+    "rule": "This rule was deleted or is no longer used",
+    "clock": "This work was already ended or removed",
+    "causes": "The causes here are already filled in"
+  },
+  "widget": {
+    "title": "Who can work now",
+    "first": "Add crew to see who has to rest"
   }
 }

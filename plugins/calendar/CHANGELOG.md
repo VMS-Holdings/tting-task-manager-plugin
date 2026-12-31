@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
+## 0.2.0
+
+- In tting-os, Calendar has an icon in the Dock, a window of its own and two widgets for the desktop. "Up next" shows the events and dates of the next 7 days that are still to come. "This month" shows on which days there is something. Press one to open the calendar.
+- What the app's AI changes shows on the open screen at once. When you are editing the same event or calendar, what you typed stays, the other fields follow, and you are told when both changed the same field.
+- To-dos of Work notes now all show, whatever is filtered in Work notes. Before, a filter there hid some of them here too.
+- The app's AI can now read the note of an event and how it repeats, and find events in any year and in calendars you turned off.
+- The app's AI now has separate tools for events, calendars, other sources and the sample. If an assistant outside the app adds or changes calendars, turns them on or off, or loads the sample here, it finds that in the new tools.
+- Events, small buttons and color dots are a little larger and easier to press.
+- Subscription payments, to-dos, application dates, invoices and posts are read in a new way, so the app asks you once more to allow the connection. Your events, calendars, what you turned off and the time you set aside for a deadline stay as they are.
+
 ## 0.1.4
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

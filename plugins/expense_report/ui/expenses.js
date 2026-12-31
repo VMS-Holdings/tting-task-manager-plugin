@@ -120,7 +120,7 @@ const rowProps = (e, ids) => ({
 const wayCell = (e) => h('span', { class: 'waycell', title: `${t(`method.${e.method}`)} ${e.card_name} ${e.last4}`.trim() }, methodArt(e.method), h('span', { class: 'two' }, e.last4 ? e.card_name || t(`method.${e.method}`) : t(`method.${e.method}`)), e.last4 && h('span', { class: 'num' }, e.last4))
 const expenseRow = (e, ids) => h('tr', { class: listing.picked.has(e.id) ? 'on' : '', ...rowProps(e, ids) },
   h('td', { class: 'pickzone' }, pickBox(e, ids)), h('td', { class: 'pic' }, receiptThumb(e.receipts[0])), h('td', { class: 'whole marks' }, e.state !== 'trash' && markOf(e, (v) => openRule(e, v))),
-  h('td', { title: e.shop }, h('span', { class: 'shop' }, stateLine(e), h('b', {}, e.shop))),
+  h('td', { title: e.shop }, h('span', { class: 'shop' }, stateLine(e), goBtn(`go-${e.id}`, h('b', {}, e.shop), () => openExpense(e.id, ids)))),
   h('td', { class: 'r money' }, amountText(e)), h('td', { title: e.category_name || null }, categoryCell(e)), h('td', { class: 'num', title: `${day(e.date)} ${e.time}` }, shortDay(e.date)), h('td', {}, wayCell(e)),
   h('td', { class: 'less', title: e.attendees.map((a) => personOf(a.person)?.name).join(', ') }, two(peopleNames(e))), h('td', { class: 'less notecol' }, noteTags(e)))
 function expenseTable(rows, ids) {
@@ -146,7 +146,7 @@ function expenseCards(rows, ids) {
     out.push(h('article', { class: 'card' + (listing.picked.has(e.id) ? ' on' : ''), ...rowProps(e, ids) },
       h('label', { class: 'pickzone' }, pickBox(e, ids)), receiptThumb(e.receipts[0]),
       h('div', { class: 'what' }, h('div', { class: 'top' }, statePill(e.state), h('span', { class: 'cut hint' }, reportOf(e.report)?.title ?? ''), h('span', { class: 'gap' }), h('span', { title: t(`method.${e.method}`) }, methodArt(e.method))),
-        h('div', { class: 'low' }, markOf(e, (v) => openRule(e, v)), h('b', { class: 'cut' }, e.shop), h('span', { class: 'gap' }), h('span', { class: 'money' }, amountText(e))),
+        h('div', { class: 'low' }, markOf(e, (v) => openRule(e, v)), goBtn(`go-${e.id}`, h('b', { class: 'cut' }, e.shop), () => openExpense(e.id, ids)), h('span', { class: 'gap' }), h('span', { class: 'money' }, amountText(e))),
         h('div', { class: 'top' }, h('span', { class: 'cut hint' }, categoryCell(e)), listing.sort && listing.sort[0] !== 'date' && h('span', { class: 'hint num' }, shortDay(e.date))))))
   }
   return h('div', { class: 'cards' }, out)
@@ -158,7 +158,7 @@ function jobLines() {
   const reading = S.jobs.filter((j) => j.state === 'reading')
   return [
     reading.length > 0 && h('button', { class: 'reading', id: 'reading', type: 'button', onclick: () => openReceipts() }, spin(), h('span', {}, t('read.reading_n', { n: reading.length })), h('span', { class: 'cut hint' }, reading.map(jobName).join(', ')), h('span', { class: 'gap' }), h('span', { class: 'link' }, t('act.open'))),
-    S.jobs.filter((j) => j.state === 'failed' || j.state === 'ask').map((j) => h('div', { class: `jobline ${j.state}`, 'data-job': j.id }, receiptThumb(j.file),
+    S.jobs.filter((j) => j.state === 'failed' || j.state === 'ask').map((j) => h('div', { class: `jobline ${j.state}`, 'data-job': j.id, 'data-id': `job-${j.id}` }, receiptThumb(j.file),
       h('span', { class: 'shop' }, h('b', {}, j.state === 'ask' ? `${j.shop} ${money(j.amount, j.currency || baseCurrency())}`.trim() : jobName(j)), h('small', {}, h('span', { class: `tag ${j.state === 'ask' ? 'odd' : 'bad'}` }, t(`read.${j.state}`)), h('span', { class: 'cut' }, j.state === 'ask' ? t('read.ask_hint') : t(j.error || 'error.ai')))), h('span', { class: 'gap' }),
       j.state === 'ask' ? btn(t('read.look'), () => openAsk(j.id), 'small line') : [btn(t('read.write'), () => writeJob(j.id), 'small line'), btn(t('read.again'), () => run(() => call('receipt.again', { job: j.id })), 'small')],
       icoBtn('x', t('read.drop'), () => run(() => call('receipt.drop', { job: j.id })))))]

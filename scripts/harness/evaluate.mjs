@@ -120,7 +120,8 @@ Answer every question once with one mark:
 - part: it holds in part. Say which part does not.
 - bad: the evidence shows it does not hold.
 - none: the question does not apply to this plugin.
-- person: the evidence here cannot settle it. When it is one part of several and what you miss may be in another, this is the mark.
+- person: the evidence here cannot settle it.
+When the evidence is one part of several, judge what this part shows: good when all in it that the question is about holds, person only when nothing in it is about the question. What you miss may be in another part, so its absence is no reason for part or bad. Code joins the parts, and the worst mark counts.
 Use the skill as the measure and ignore its rules about how to talk to its own user. Judge what is there, not what may be intended. Do not give a mark because the code looks tidy.
 "file" is the name after === and "quote" is one line, or a part of one line, copied from it character by character: the place that decides your mark. For none and person leave both empty.
 "ui/core.js" and "ui/place.js" are the same in every plugin: they show how the screen behaves, and are not what is judged. "scripts/about/" takes the pictures of the page: it says what they show.

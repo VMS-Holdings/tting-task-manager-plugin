@@ -1,0 +1,27 @@
+/* The app's colors carry the page; the plugin's own say what a number means. */
+:root, [data-theme="light"] {
+  --pri: #3b5bdb; --pri-hover: #314ec4; --pri-soft: #edf0fe; --pri-line: #c9d2fa; --on-pri: #ffffff;
+  --in: #1668b5; --in-soft: #e6f1fb;
+  --out: #c93433; --out-soft: #fdecec;
+  --adj: #0a7a62; --adj-soft: #e2f5f0;
+  --low: #c9281c; --low-soft: #fdebe9;
+  --soon: #9a5a00; --soon-line: #e39a26; --soon-soft: #fdf3e0;
+  --over: #6f42cc; --over-soft: #f1ecfd;
+  --row: #f6f7fb; --head: #f8f8fa; --side: #fafafc; --photo: #f1f2f6;
+  --lift: 0 1px 2px rgb(30 34 60 / 7%);
+  --float: 0 10px 32px rgb(30 34 60 / 16%), 0 1px 4px rgb(30 34 60 / 10%);
+  --veil: rgb(38 40 58 / 42%);
+}
+[data-theme="dark"] {
+  --pri: #8da2fb; --pri-hover: #a3b4fc; --pri-soft: #2b2c40; --pri-line: #454a78; --on-pri: #14172b;
+  --in: #74c0fc; --in-soft: #1e2d3b;
+  --out: #ff9b9b; --out-soft: #3a2424;
+  --adj: #5ed3b5; --adj-soft: #1c332d;
+  --low: #ff8a80; --low-soft: #3b2321;
+  --soon: #ffc25c; --soon-line: #b98328; --soon-soft: #38291a;
+  --over: #b9a0ff; --over-soft: #2f2743;
+  --row: #282624; --head: #262422; --side: #1a1716; --photo: #35322f;
+  --lift: 0 1px 2px rgb(0 0 0 / 35%);
+  --float: 0 12px 36px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
+  --veil: rgb(0 0 0 / 62%);
+}

@@ -1,0 +1,18 @@
+[package]
+name = "coop_disclosure"
+version = "0.1.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+calamine = "0.40.0"
+encoding_rs = "0.8.44"
+pdf-extract = "0.12.1"
+plugin_kit = { path = "../../kit/rust" }
+quick-xml = "0.42"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

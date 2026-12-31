@@ -2,14 +2,14 @@
 use crate::app::App;
 use crate::rpc::lock;
 use crate::tests::{app_on, call, fails, id_of, person, record, state, today, with_sample};
-use crate::{db, tools};
+use crate::{contract, db, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// The app answers with this for the HR records plugin.
 fn hr(app: &Arc<App>, answer: Result<Value, String>) -> Value {
     *lock(&app.host.stand_in) = Some(Arc::new(move |p| {
-        assert_eq!(*p, json!({ "id": "hr_records", "method": "share.staff", "args": {} }));
+        assert_eq!(*p, json!({ "id": "hr_records", "method": "hr_records_own_staff", "args": {} }));
         answer.clone()
     }));
     call(app, "hr.read", json!({}))
@@ -20,7 +20,7 @@ fn them(id: &str, name: &str, dept: &str, joined: &str, left: Value) -> Value {
 }
 
 fn people(all: &[Value]) -> Result<Value, String> {
-    Ok(json!({ "people": all }))
+    Ok(json!({ "summary": format!("{} employees.", all.len()), "result": { "people": all } }))
 }
 
 fn take(app: &Arc<App>, rows: Value) -> Value {
@@ -28,7 +28,7 @@ fn take(app: &Arc<App>, rows: Value) -> Value {
 }
 
 fn work(app: &Arc<App>, month: &str) -> Value {
-    call(app, "share.month_work", json!({ "month": month }))
+    call(app, "attendance_leave_month_work", json!({ "month": month }))["result"].clone()
 }
 
 #[test]
@@ -89,10 +89,26 @@ fn an_earlier_answer_stands_in_only_while_the_plugin_is_there() {
     assert_eq!(hr(&app, late()), Value::Null);
     assert_eq!(hr(&app, one())["read_on"], Value::Null);
     assert_eq!(hr(&app, late())["read_on"], "2026-12-29");
-    for gone in ["plugin hr_records is not running", "forbidden: hr_records does not provide share.staff", "forbidden: hr_records 0.2.0 is not in range \"^0.1\""] {
+    assert_eq!(hr(&app, Ok(json!({ "people": [] })))["read_on"], "2026-12-29", "an answer of another shape is no answer");
+    for gone in ["plugin hr_records is not running", "forbidden: hr_records is not in requires.plugins"] {
         hr(&app, one());
         assert_eq!(hr(&app, Err(gone.into())), Value::Null, "{gone}");
         assert_eq!(hr(&app, late()), Value::Null, "nothing is kept after {gone}");
+    }
+}
+
+#[test]
+fn versions_that_do_not_fit_are_told_and_what_was_read_stays() {
+    for old in ["forbidden: hr_records does not provide hr_records_own_staff", "forbidden: hr_records 0.2.0 is not in range \"^0.1\"", "method not found: hr_records_own_staff"] {
+        let app = today();
+        assert_eq!(hr(&app, Err(old.into())), json!({ "rows": [], "same": 0, "read_on": null, "old": true }), "{old}");
+        assert_eq!(hr(&app, people(&[them("7", "한서윤", "", "2026-12-01", Value::Null)])).get("old"), None);
+        let kept = hr(&app, Err(old.into()));
+        assert_eq!((&kept["rows"][0]["name"], &kept["read_on"], &kept["old"]), (&json!("한서윤"), &json!("2026-12-29"), &json!(true)));
+        let told = tools::call(&app, contract::FROM_HR, &json!({}), None, false).unwrap();
+        assert!(told["summary"].as_str().unwrap().contains("update both plugins") && told["result"]["note"].is_string(), "{told}");
+        assert_eq!(take(&app, json!([{ "id": "7", "as": "new" }]))["added"], 1);
+        assert_eq!(hr(&app, Err(old.into()))["rows"], json!([]));
     }
 }
 
@@ -121,7 +137,7 @@ fn the_payroll_gets_a_month_without_what_is_private() {
     keys.sort();
     assert_eq!(keys, ["absent", "day_off_work", "from", "id", "joined", "leave", "leave_worked", "missing", "name", "nights", "other_leave", "overtime", "worked"]);
     assert!(["비밀", "병가", "수술", "성탄절"].iter().all(|w| !v.to_string().contains(w)));
-    assert_eq!((&work(&app, "2026-11")["until"], app.call("share.month_work", &json!({})).unwrap_err().0), (&Value::Null, -32602));
+    assert_eq!((&work(&app, "2026-11")["until"], fails(&app, "share.month_work", json!({ "month": "2026-12" }))), (&Value::Null, "method not found: share.month_work".into()));
 }
 
 #[test]
@@ -138,6 +154,23 @@ fn the_payroll_gets_who_it_is_in_hr_records_and_no_sample() {
     assert_eq!(hr(&app, people(&[them("7", "한서윤", "", "2026-01-05", Value::Null)]))["rows"][0]["state"], "new", "a deleted person is not remembered");
 }
 
+/// The other plugin may be read again, by a tool too, while the person is still choosing.
+#[test]
+fn a_pick_from_an_older_answer_takes_nothing() {
+    let app = app_on("ko", "2026-12-29 13:50");
+    let id = person(&app, "김하늘", "2024-03-04");
+    let of = |joined: &str| people(&[them("1", "김하늘", "영업팀", joined, Value::Null)]);
+    let seen = hr(&app, of("2024-03-05"))["rows"][0].clone();
+    let pick = |seen: &Value, dry: bool| json!({ "rows": [{ "id": "1", "as": id, "fields": ["joined"], "seen": seen }], "dry": dry });
+    let shown = hr(&app, of("2020-01-01"))["rows"][0].clone();
+    let was = state(&app);
+    for dry in [true, false] {
+        assert_eq!(call(&app, "hr.take", pick(&seen, dry)), json!({ "stale": true }));
+    }
+    assert_eq!(state(&app), was);
+    assert_eq!(call(&app, "hr.take", pick(&shown, false))["matched"], 1);
+}
+
 #[test]
 fn an_assistant_takes_over_what_was_picked() {
     let app = app_on("ko", "2026-12-29 13:50");
@@ -146,9 +179,9 @@ fn an_assistant_takes_over_what_was_picked() {
     let tool = |name: &str, args: Value| tools::call(&app, name, &args, None, false);
     let row = tool("attendance_leave_from_hr", json!({})).unwrap()["result"]["people"][0].clone();
     assert_eq!((&row["state"], &row["called"]), (&json!("who"), &json!("김하늘 (영업팀)")));
-    tool("attendance_leave_edit", json!({ "action": "take_hr", "people": [{ "id": "1", "staff": "new" }] })).unwrap();
+    tool("attendance_leave_edit_staff", json!({ "action": "take_hr", "people": [{ "id": "1", "staff": "new" }] })).unwrap();
     assert!(id_of(&app, "김하늘 (영업팀)") > 0);
-    assert!(tool("attendance_leave_edit", json!({ "action": "take_hr", "people": [{ "id": "1", "staff": "new" }] })).unwrap_err().1.contains("attendance_leave_from_hr"));
+    assert!(tool("attendance_leave_edit_staff", json!({ "action": "take_hr", "people": [{ "id": "1", "staff": "new" }] })).unwrap_err().1.contains("attendance_leave_from_hr"));
 }
 
 #[test]
@@ -164,4 +197,26 @@ fn a_kept_file_of_the_first_version_goes_on() {
     let c = db::open(&path).unwrap();
     let n = |sql: &str| db::count(&c, sql, []).unwrap();
     assert_eq!((n("PRAGMA user_version"), n("SELECT count(*) FROM staff"), n("SELECT went FROM records"), n("SELECT count(*) FROM links")), (2, 1, 1200, 0));
+}
+
+#[test]
+fn gives_the_same_month_through_the_tool() {
+    let app = with_sample();
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in contract::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    let month = || call(&app, "attendance_leave_month_work", json!({ "month": "2026-12" }));
+    assert_eq!(month()["result"]["people"], json!([]));
+    let id = person(&app, "한서윤", "2026-01-05");
+    record(&app, id, "2026-12-01", "09:00", "20:00");
+    let found = month();
+    assert_eq!(found["result"], work(&app, "2026-12"));
+    assert_eq!((&found["result"]["people"][0]["overtime"], &found["summary"]), (&json!([{ "day": "2026-12-01", "minutes": 120 }]), &json!("1 person in 2026-12, without the sample.")));
+    for args in [json!({}), json!({ "month": "12월" })] {
+        assert_eq!(fails(&app, "attendance_leave_month_work", args), "`month` must be YYYY-MM");
+    }
+    assert!(fails(&app, "attendance_leave_month_work", json!({ "month": "2026-12", "staff": id })).contains("does not take `staff`"));
 }

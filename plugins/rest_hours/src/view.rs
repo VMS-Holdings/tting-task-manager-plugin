@@ -205,7 +205,7 @@ fn ranks(c: &Connection) -> Out<Vec<Value>> {
 }
 
 /// The people last chosen to be seen together, or else the first ones on board that day.
-fn team_ids(c: &Connection, books: &[Book], d: Day) -> Out<Vec<i64>> {
+pub fn team_ids(c: &Connection, books: &[Book], d: Day) -> Out<Vec<i64>> {
     let kept = db::setting(c, "team")?;
     let chosen = store::ids(&kept);
     let ids: Vec<i64> = books.iter().map(|b| b.crew.id).filter(|id| chosen.contains(id)).collect();

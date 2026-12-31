@@ -1,10 +1,11 @@
 // The fields of a card, a question and an event, and how a field that saves itself behaves.
 // A box is { el, read, write, changed }: `read` gives undefined while the value cannot be saved, `changed(ms)` is set by who listens.
+// One that is `live` may be written while the person is in it.
 const options = (group, keys, none = null) => [...(none ? [['', t(none)]] : []), ...keys.map((k) => [k, t(`${group}.${k}`)])]
 
 function textBox(value, { label, max, area = false, wait = 1200, needed = null, ...rest }) {
   const el = h(area ? 'textarea' : 'input', { value: value ?? '', maxlength: max, 'aria-label': label, autocomplete: 'off', rows: area ? 1 : null, ...rest })
-  const box = { el, wait, write: (v) => { el.value = v ?? ''; if (area) grow(el) } }
+  const box = { el, wait, live: true, write: (v) => { writeInto(el, v ?? ''); if (area) grow(el) } }
   box.read = () => needed && !el.value.trim() ? undefined : el.value
   el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); if (area) grow(el); box.changed?.(wait) })
   el.addEventListener('change', () => {
@@ -96,7 +97,7 @@ function wantsBox(value) {
   }
   const box = { el: h('div', {}, rows, adder) }
   box.read = () => [...rows.querySelectorAll('textarea')].map((x) => x.value.trim().replace(/\s+/g, ' ')).filter(Boolean)
-  box.write = (v) => { put(rows, v.map(line)); full() }
+  box.write = (v) => { into(rows, v.map(line)); full() }
   box.show = (v) => v.join('\n')
   box.write(value)
   return box
@@ -122,10 +123,10 @@ function keeper({ id, method, values, pick, ongone }) {
     k.fields.push(f)
     return f
   }
-  /** Somebody else may have changed it: shown at once, or when the person has left the box. */
+  /** Somebody else may have changed it: shown at once, or when the person has left a box that holds more than one line of text. */
   function settle(f) {
     const now = f.from(k.values), v = f.box.read()
-    if (f.clash || v === undefined || !same(v, f.base) || same(now, f.base) || (document.hasFocus() && f.box.el.contains(document.activeElement))) return
+    if (f.clash || v === undefined || !same(v, f.base) || same(now, f.base) || (document.hasFocus() && f.box.el.contains(document.activeElement) && !(f.box.live && !TYPED.composing))) return
     f.base = now
     f.box.write(now)
   }
@@ -134,23 +135,23 @@ function keeper({ id, method, values, pick, ongone }) {
     if (value === undefined || k.gone || (!force && (f.clash || same(value, f.base)))) return
     let out
     try { out = await call(method, { id, base: { [f.name]: f.base }, set: { [f.name]: value }, ...(force && { force: true }) }) } catch (e) {
-      put(f.note, notice(errorText(e), [[t('write.save_again'), () => f.save(force)]]))
+      into(f.note, notice(errorText(e), [[t('write.save_again'), () => f.save(force)]]))
       return
     }
     if (out.gone) { k.gone = out.gone; ongone(out.gone); return }
     if (out.conflict && !same(out.conflict[f.name], value)) {
       const now = out.conflict[f.name]
       f.clash = true
-      put(f.note, clashNotice(f.box.show ? f.box.show(now) : now, {
+      into(f.note, clashNotice(f.box.show ? f.box.show(now) : now, {
         mine: () => f.save(true),
-        take: () => { f.clash = false; f.base = now; f.box.write(now); put(f.note); load() },
+        take: () => { f.clash = false; f.base = now; f.box.write(now); into(f.note); load() },
       }))
       return
     }
     if (!out.conflict) k.values = pick(out)
     f.clash = false
     f.base = out.conflict ? value : f.from(k.values)
-    put(f.note)
+    into(f.note)
     load()
   }
   k.sync = (now) => { k.values = now; k.fields.forEach(settle) }
@@ -168,12 +169,12 @@ function formSaver({ method, id, was, read, fill, note, names, renew, done }) {
     const set = Object.fromEntries(Object.entries(now).filter(([k, v]) => !same(v, was[k])))
     if (!Object.keys(set).length) return done(null)
     const out = await call(method, { id, base: Object.fromEntries(Object.keys(set).map((k) => [k, was[k]])), set, ...(force && { force: true }) })
-    if (out.gone) return put(note, notice(t(out.gone === 'trash' ? 'clash.in_trash' : 'clash.gone'), [await renew(out.gone), [t('clash.copy_mine'), () => toClipboard(Object.values(now).flat().filter(Boolean).join('\n')), 'copy-mine']]))
+    if (out.gone) return into(note, notice(t(out.gone === 'trash' ? 'clash.in_trash' : 'clash.gone'), [await renew(out.gone), [t('clash.copy_mine'), () => toClipboard(Object.values(now).flat().filter(Boolean).join('\n')), 'copy-mine']]))
     if (!out.conflict) return done(out)
     const theirs = Object.entries(out.conflict).map(([k, v]) => `${t(names[k])}: ${Array.isArray(v) ? v.join(', ') : v ?? '-'}`).join('\n')
-    put(note, clashNotice(theirs, {
+    into(note, clashNotice(theirs, {
       mine: () => once('form', () => save(true)),
-      take: () => { Object.assign(was, out.conflict); fill(out.conflict); put(note) },
+      take: () => { Object.assign(was, out.conflict); fill(out.conflict); into(note) },
     }))
   }
 }

@@ -21,8 +21,8 @@ async function bringNaver(store, row) {
   const r = await job('reg.naver_item', { store, no: row.no })
   if (!r.ok) throw new Error(whyText(r.trouble, storeOf(store).name).join(' '))
   const photos = await keepUrls(r.images.slice(0, PHOTO_MAX))
-  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
-  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no } })
+  const body = { ...blankBody(), photos, price: r.price, stock: r.stock, origin: r.origin, maker: r.maker, option_name: r.option_name, option_name2: r.option_name2, options: r.options, tax_free: r.tax_free, tags: r.tags, html: r.html, stores: [store], cats: { naver: { id: r.category.id, path: row.category } } }
+  const { id } = await call('reg.save', { name: r.name, body, listed: { store, market_no: row.no, shop_no: row.shop_no, there: r.there } })
   return Object.assign(await readProduct(id), { leftOut: r.left_out })
 }
 
@@ -67,6 +67,7 @@ async function bringChosen() {
   if (!m.items.length) { toast(m.lost[0]?.[1] ?? t('error.failed'), 'error'); return draw() }
   await knowPhotos(m.items.map((p) => p.body.photos[0])).catch(() => {})
   reprice()
+  closeHost()
   goOn('register.move', 'price')
   const coupang = storeOf(m.to), again = () => { if (MOVE === m && isAt('register.price')) draw() }
   await Promise.all(m.items.map((p) => Promise.all([loadGuesses(p, [coupang]), loadAsks(p, coupang)]).then(again)))
@@ -81,14 +82,14 @@ function reprice() {
     if (prices() !== was) p.touch()
   }
 }
-const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
+const priceRows = () => MOVE.items.map(({ body: b, name }) => h('tr', {}, h('td', {}, h('span', { class: 'name' }, thumbOf(b.photos[0]), h('span', {}, name, b.tax_free && h('span', { class: 'sub' }, ` ${t('reg.tax_free')}`)))), h('td', { class: 'r num' }, won(b.price)), h('td', { class: 'r num' }, h('b', {}, won(b.cprice))), h('td', { class: 'r num sub' }, (b.cprice >= b.price ? '+' : '') + won(b.cprice - b.price))))
 const moveNeeds = () => {
   const store = storeOf(MOVE.to)
   return [...MOVE.items.flatMap((p) => {
     const basics = basicsLeft(p), own = productNeeds(p, [store], p.touch)
     if (basics.length) own.unshift({ key: 'basics', title: t('need.basics'), done: () => false, body: () => [h('p', { class: 'sub' }, basics.join(', ')), btn(t('need.write'), () => p.saving().then(() => edit(p.id), tell))] })
     return own.map((n) => ({ ...n, key: `${p.id}-${n.key}`, note: p.name }))
-  }), ...sellerNeeds([store])]
+  }), ...sellerNeeds([store]), ...(SELLER.photo_place === 'paste' ? MOVE.items.map((p) => addressNeed(p)) : [])]
 }
 function movePrice() {
   const m = MOVE, needs = moveNeeds(), left = leftIn(needs)
@@ -109,7 +110,7 @@ async function sendMoved() {
   if (m.sending) return
   m.sending = true
   for (const p of m.items) if (!p.body.stores.includes(m.to)) { p.body.stores.push(m.to); p.touch() }
-  try { await flushSeller(); await Promise.all(m.items.map((p) => p.saving())) } catch (e) { m.sending = false; return tell(e) }
+  try { await flushSeller(); await flushAddresses(); await Promise.all(m.items.map((p) => p.saving())) } catch (e) { m.sending = false; return tell(e) }
   m.done = false
   m.items.forEach((p) => Object.assign(p, { res: { state: 'none' }, seen: { name: p.name.trim(), body: structuredClone(p.body) } }))
   go('register', 'moved')

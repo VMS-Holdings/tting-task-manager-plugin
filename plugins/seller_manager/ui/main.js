@@ -3,7 +3,7 @@ let STATE = null
 const UI = { tab: 'stores', view: 'list', form: null, open: null, ip: { state: 'wait' }, active: true, failed: null }
 const TABS = { stores: ['store', storesTab], register: ['package', registerTab], page: ['layout-template', pageTab], sell: ['chart-column', sellTab], add: ['plus', addTab] }
 /** What a screen reads when it opens. */
-const READS = { 'register.list': () => afterSaving(REG.p, loadProducts), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
+const READS = { 'register.list': () => afterSaving(REG.p, loadProducts).then(() => { lookAll() }), 'page.list': () => afterSaving(PG.p, loadPages), 'sell.orders': loadOrders, 'sell.ship': loadOrders, 'sell.profit': readMoney, 'sell.items': readMoney, 'sell.ads': readMoney }
 /** Where files dropped on the window go. */
 const DROPS = {
   'register.edit': (items) => takePhotos(() => keepDropped(items)),
@@ -20,7 +20,7 @@ async function readMoney() { await Promise.all([loadOrders(), loadMoney()]) }
 const isAt = (at) => `${UI.tab}.${UI.view}` === at
 /** Where each screen is for the app's back and forward. What opens from a screen has it as its beginning. One store's keys, one product, one page and one feature go by id: `stores/keys-3`, `register/42/review`, `page/7`, `add/sell`. */
 const PLACES = {
-  stores: 'stores.list', 'stores/pick': 'stores.pick',
+  stores: 'stores.list', 'stores/pick': 'stores.pick', 'stores/photos': 'stores.photos',
   register: 'register.list', 'register/start': 'register.start', 'register/start/url': 'register.url', 'register/start/url/wall': 'register.wall', 'register/start/url/item': 'register.item',
   'register/start/move': 'register.move', 'register/start/move/price': 'register.price', 'register/moved': 'register.moved',
   page: 'page.list', 'page/new': 'page.new',
@@ -28,7 +28,7 @@ const PLACES = {
   add: 'add.list',
 }
 /** Views of one product or page, which are left when it is deleted. */
-const OF_ONE = { register: ['edit', 'review', 'result', 'swap'], page: ['edit', 'words'] }
+const OF_ONE = { register: ['edit', 'review', 'preview', 'result', 'swap'], page: ['edit', 'words'] }
 
 /** One line above a tab's body. `side` stands at its end. */
 const head = (title, { back = null, side = null } = {}) => h('div', { class: 'head' },
@@ -75,7 +75,7 @@ function placeOf() {
   if (view === 'form' && f) return f.fix ? `stores/keys-${f.fix.id}` : `stores/${none ? '' : 'pick/'}${f.market}`
   if (tab === 'stores' && none) return 'stores'
   if (tab === 'add' && view === 'offer' && OFFER) return `add/${OFFER.id}`
-  if (OF_ONE[tab]?.includes(view)) return [tab, (tab === 'page' ? PG.p : view === 'result' ? REG.res.p : REG.p).id || 'new', tab === 'register' && view !== 'edit' && view].filter(Boolean).join('/')
+  if (OF_ONE[tab]?.includes(view)) return [tab, (tab === 'page' ? PG.p : view === 'result' ? REG.res.p : REG.p).id || 'new', tab === 'register' && view !== 'edit' && (view === 'preview' ? 'review/preview' : view)].filter(Boolean).join('/')
   return Object.keys(PLACES).find((k) => isAt(PLACES[k])) ?? tab
 }
 /** Where the app has led and this window has not gone yet. */
@@ -90,7 +90,7 @@ async function follow() {
 onPlace((at) => { goal = at; follow().then(tellPlace) })
 /** The screens that show what was read or chosen on the way fall back to where that begins. */
 async function goPlace(at) {
-  const [tab, one, step] = at.split('/'), id = Number(one)
+  const [tab, one, step, deep] = at.split('/'), id = Number(one)
   if (!tabsNow().includes(tab)) return go('stores')
   if (tab === 'stores') {
     const store = STATE.stores.find((s) => one === 'keys-' + s.id), market = Object.keys(MARKETS).find((m) => at.endsWith('/' + m))
@@ -98,7 +98,7 @@ async function goPlace(at) {
   }
   if (tab === 'register' && (id || one === 'new')) {
     const p = REG.p, same = !!p && !p.gone && (id ? p.id === id : p.begun)
-    if (same && { review: p.scope && p.scope === REG.scope, result: REG.res.p === p, swap: p.swap }[step]) return go(tab, step)
+    if (same && { review: p.scope && p.scope === REG.scope, result: REG.res.p === p, swap: p.swap }[step]) return go(tab, deep ?? step)
     if (same && !id) return go(tab, 'edit')
     if (!await edit(id) && !REG.p?.dirty) go(tab)
     return
@@ -140,6 +140,7 @@ function draw() {
 async function load() {
   try {
     STATE = await call('state')
+    knowSeller(STATE.seller)
     UI.failed = null
   } catch (e) {
     UI.failed = errorText(e)
@@ -156,10 +157,12 @@ async function refresh() {
 /** What another window or the background check changed. A half-filled form is left alone. */
 async function reread() {
   if (!UI.active || !STATE) return
-  const now = () => JSON.stringify([STATE, SELL.data]), was = now()
+  const now = () => JSON.stringify([STATE, SELL.data, REG.list]), was = now()
   await load()
   const typing = document.activeElement?.matches('input.t, textarea, select')
   if (UI.tab === 'sell' && ['orders', 'ship'].includes(UI.view) && STATE.stores.length && !SELL.busy) await loadOrders().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'list' && REG.list) await loadProducts().catch(() => {})
+  if (UI.tab === 'register' && UI.view === 'edit') rereadShelf(REG.p)
   if (now() === was) return
   if (UI.view !== 'form' && !typing) draw()
 }

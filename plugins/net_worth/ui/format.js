@@ -2,9 +2,9 @@
 
 // ---------- money and days ----------
 /** Minor units of a currency. The base currency has its short sign, others the one that tells them apart. */
-function money(minor, { cur = S.base, sign = false, compact = 0 } = {}) {
+function money(minor, { cur = S.base, sign = false, compact = null } = {}) {
   const places = S.places[cur] ?? 2, n = minor / 10 ** places
-  const how = { signDisplay: sign ? 'exceptZero' : 'auto', ...(compact ? { notation: 'compact', maximumFractionDigits: compact } : { minimumFractionDigits: places, maximumFractionDigits: places }) }
+  const how = { signDisplay: sign ? 'exceptZero' : 'auto', ...(compact != null ? { notation: 'compact', maximumFractionDigits: compact } : { minimumFractionDigits: places, maximumFractionDigits: places }) }
   if (lang === 'ko' && cur === 'KRW') return `${new Intl.NumberFormat(lang, how).format(n)}원`
   return new Intl.NumberFormat(lang, { style: 'currency', currency: cur, currencyDisplay: cur === S.base ? 'narrowSymbol' : 'symbol', ...how }).format(n)
 }
@@ -37,7 +37,7 @@ const dateOf = (day) => { const [y, m, d] = day.split('-').map(Number); return n
 /** The year only when it is not this one. */
 const dayText = (day) => new Intl.DateTimeFormat(lang, { ...(day.slice(0, 4) !== S.today.slice(0, 4) && { year: 'numeric' }), month: 'short', day: 'numeric' }).format(dateOf(day))
 /** What the net worth changed by since the record the server compares with, about a month back. */
-const sinceText = ({ delta }) => delta && (delta.amount ? t('sum.since', { amount: shown(delta.amount, { sign: true }), date: dayText(delta.from) }) : t('sum.no_change', { date: dayText(delta.from) }))
+const sinceText = ({ delta }, how) => delta && (delta.amount ? t('sum.since', { amount: shown(delta.amount, { sign: true, ...how }), date: dayText(delta.from) }) : t('sum.no_change', { date: dayText(delta.from) }))
 /** When it ends, counted from today. */
 const endText = (i) => i.days_left < 0 ? t('list.passed') : t(i.kind === 'loan' ? 'list.days_left_loan' : 'list.days_left', { n: i.days_left })
 /** 30 days ahead is soon. */

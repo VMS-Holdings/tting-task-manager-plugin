@@ -18,7 +18,7 @@ function mixCard(only) {
   const whole = S.mix.reduce((n, m) => n + m.sum, 0)
   return h('section', { class: 'card mix', id: 'mix' }, h('h2', {}, t('list.mix')),
     h('div', { class: 'bar3', 'aria-hidden': 'true' }, S.mix.map((m) => h('i', { class: m.kind + (only && only !== m.kind ? ' dim' : ''), style: `flex-grow:${m.sum / whole}`, onclick: pick(m.kind) }))),
-    h('div', { class: 'keys' }, S.mix.map((m) => h('button', { type: 'button', 'data-key': 'mix-' + m.kind, 'data-kind': m.kind, 'aria-pressed': String(only === m.kind), onclick: pick(m.kind) },
+    h('div', { class: 'keys' }, S.mix.map((m) => h('button', { type: 'button', 'data-id': m.kind, 'data-key': 'mix-' + m.kind, 'data-kind': m.kind, 'aria-pressed': String(only === m.kind), onclick: pick(m.kind) },
       h('i', { class: 'dot ' + m.kind, 'aria-hidden': 'true' }), h('span', { class: 'who' }, t('kind.' + m.kind)), h('b', {}, shown(m.sum)), m.pct != null && h('span', { class: 'pct' }, percent(m.pct))))))
 }
 
@@ -69,7 +69,7 @@ function itemFacts(i) {
 function closedCard() {
   const open = U.closedOpen ?? !S.items.length
   return h('section', { class: 'card gone' }, h('h2', {}, h('button', { class: 'unfold', type: 'button', id: 'closed', 'aria-expanded': String(open), onclick: () => { U.closedOpen = !open; still(drawItems) } }, svg('open', 14), t('list.closed', { n: S.closed.length }))),
-    open && h('ul', {}, S.closed.map((i) => h('li', { 'data-closed': i.id }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, i.closed_on && t('list.closed_on', { date: dayText(i.closed_on) })].filter(Boolean).join(' · '))),
+    open && h('ul', {}, S.closed.map((i) => h('li', { 'data-id': i.id }, h('span', { class: 'who' }, h('b', {}, i.name), h('span', { class: 'sub' }, [i.place, i.closed_on && t('list.closed_on', { date: dayText(i.closed_on) })].filter(Boolean).join(' · '))),
       i.closed_value != null && h('span', { class: 'num' }, shown(i.closed_value, { cur: i.currency })),
       btn(t('list.reopen'), () => reopen(i.id), 'small', { 'data-key': 'reopen-' + i.id, 'aria-label': `${t('list.reopen')}: ${i.name}` })))))
 }

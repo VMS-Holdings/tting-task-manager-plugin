@@ -12,22 +12,34 @@ span, strong, b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white
 .sub { color: var(--ink2); }
 #widget { height: 100%; }
 
-.all { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.all { display: flex; flex-direction: column; justify-content: safe center; height: 100%; }
 .all > * { display: block; flex: none; }
 .net strong { font-size: 26px; font-weight: 700; line-height: 34px; letter-spacing: -0.01em; }
 .net > span { font-size: 13px; line-height: 20px; }
 .line { display: flex !important; justify-content: space-between; gap: 12px; }
 :not(.line) + .line { margin-top: 8px; }
-.line > * { flex: none; }
-.line > :first-child { flex: 0 1 auto; }
+.line > :first-child { flex: none; }
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; }
+.row > * { max-width: 100%; }
 .row > :last-child { flex: none; font-size: 13px; }
 
 .compact { align-items: center; padding: 0 8px; text-align: center; }
 .compact > * { max-width: 100%; }
-.compact strong { font-size: 24px; }
 .compact b { font-size: 15px; line-height: 22px; }
 .compact .wrap { font-size: 13px; }
 .compact .wrap, .empty span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .empty span { -webkit-line-clamp: 4; color: var(--ink2); font-size: 13px; }
+
+/* One cell wide: what stood side by side stands in two lines. */
+@media (max-width: 200px) {
+  .net strong { font-size: 19px; line-height: 28px; }
+  .net > .wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-height: 17px; white-space: normal; }
+  .net > .warn { margin-top: 4px; }
+  .line, .row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .line > * { max-width: 100%; line-height: 17px; }
+  .line + .line { margin-top: 4px; }
+  .row { height: auto; padding-block: 5px; }
+  .row > :last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; white-space: normal; }
+  .compact strong { font-size: 24px; }
+}

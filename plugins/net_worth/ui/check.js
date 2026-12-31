@@ -84,7 +84,7 @@ function drawRates() {
   for (const r of p.rows) if (r.on && r.calc?.fx_missing && !p.rates.some((x) => x.currency === r.currency)) p.rates.push({ currency: r.currency, value: '' })
   const have = [...place.querySelectorAll('input')].map((x) => x.dataset.rate).join()
   if (have === p.rates.map((r) => r.currency).join()) return
-  place.replaceChildren(...p.rates.map((r) => h('label', { class: 'rateline' }, h('span', {}, t('check.rate', { currency: r.currency })),
+  place.replaceChildren(...p.rates.map((r) => h('label', { class: 'rateline', 'data-id': r.currency }, h('span', {}, t('check.rate', { currency: r.currency })),
     h('input', { type: 'text', inputmode: 'decimal', class: 'num', autocomplete: 'off', 'data-rate': r.currency, 'data-key': 'rate-' + r.currency, value: r.value, oninput: (e) => { r.value = e.target.value; edited() } }),
     h('span', {}, baseUnit()), h('span', { class: 'hint' }, t('check.rate_hint')))))
 }
@@ -100,7 +100,7 @@ function nextToCheck() {
 }
 function goRow(r, name) {
   if (K.group.get(r.id) === 'same' && !U.sameOpen) openSame(true)
-  const el = document.querySelector(`.row[data-row="${CSS.escape(r.id)}"]`)
+  const el = document.querySelector(`.row[data-id="${CSS.escape(r.id)}"]`)
   const at = (name && el?.querySelector(`[data-box="${name}"]`)) || el?.querySelector('[data-box]')
   el?.scrollIntoView({ block: 'center' })
   at?.focus({ preventScroll: true })
@@ -147,7 +147,7 @@ function rowOf(r) {
   const toOpts = () => [['', t(r.pick && !r.to ? 'check.to_pick' : 'check.to_new')], ...places().map((i, _, all) => [i.id, all.some((x) => x !== i && x.name === i.name) ? placed(i) : i.name])]
   const boxes = [...valueBoxes(r.kind, r.mode), ...(r.kind === 'cash' || r.kind === 'loan' ? ['rate', 'end_date'] : r.kind === 'invest' && r.boxes.end_date ? ['end_date'] : [])]
   const worth = h('p', { class: 'worth' }), marks = h('div', { class: 'marks' })
-  const el = h('div', { class: 'row', 'data-row': r.id },
+  const el = h('div', { class: 'row', 'data-id': r.id },
     h('input', { type: 'checkbox', checked: r.on, 'data-key': r.id + '-on', 'aria-label': t('check.pick', { name: r.name }), onchange: (e) => { r.on = e.target.checked; note(); edited() } }),
     h('div', { class: 'what' },
       input('name', () => r.name, (v) => { r.name = v }, { maxlength: '40' }),

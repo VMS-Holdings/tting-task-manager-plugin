@@ -664,7 +664,7 @@ fn a_notice_leaves_private_moves_out_and_says_so() {
 fn outside_the_app_nothing_that_needs_a_card_is_there() {
     let app = company();
     let names = |outside: bool| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!((names(false).len(), names(true).len()), (10, 9));
+    assert_eq!((names(false).len(), names(true).len()), (11, 10));
     let edit = tools::list(true).pop().unwrap();
     assert_eq!(edit["inputSchema"]["properties"]["action"]["enum"], json!(["save_org", "fill_person", "load_sample"]));
     assert!(!edit.to_string().contains("card") && !edit.to_string().contains("hr_records_register"));
@@ -879,4 +879,27 @@ fn other_plugins_get_who_is_employed_and_nothing_private() {
         call(&app, "register", json!({ "rows": [row] }));
     }
     assert_eq!(given(&app), [json!({ "id": id.to_string(), "name": "한서윤", "dept": "영업팀", "joined": "2026-01-05", "left": "2027-01-31" })]);
+}
+
+#[test]
+fn gives_the_same_staff_through_the_tool() {
+    let app = App::test("ko");
+    call(&app, "sample.load", json!({}));
+    let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    for name in tools::GIVES {
+        assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
+        let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
+        assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
+    }
+    assert_eq!(call(&app, "hr_records_own_staff", json!({}))["result"], json!({ "people": [] }));
+    let team = call(&app, "org.add", json!({ "name": "영업팀", "parent": 1 }))["id"].clone();
+    call(&app, "register", json!({ "rows": [
+        { "kind": "hire", "said": "한서윤", "name": "한서윤", "date": "2026-01-05", "set": { "org": team }, "email": "a@example.com", "memo": "비밀" },
+        { "kind": "hire", "said": "김하늘", "name": "김하늘", "date": "2026-03-02", "set": { "org": 1 } },
+    ] }));
+    let found = call(&app, "hr_records_own_staff", json!({}));
+    assert_eq!(found["result"], call(&app, "share.staff", json!({})));
+    assert_eq!((&found["result"]["people"][0]["dept"], &found["summary"]), (&json!("영업팀"), &json!("2 employees.")));
+    let wrong = app.call("hr_records_own_staff", &json!({ "date": "2026-01-01" })).unwrap_err().1;
+    assert_eq!(wrong, "hr_records_own_staff takes nothing, not `date`");
 }

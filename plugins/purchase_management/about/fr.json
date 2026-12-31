@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Commandez juste, payez ce qui est arrivé"
+  },
+  "screens": {
+    "home": {
+      "title": "D’abord les commandes à traiter",
+      "body": "En haut, le nombre de nouvelles demandes, de délais dépassés et de livraisons en retard. Appuyez pour n’afficher que celles-là. Chaque ligne montre quelle commande est incomplète et laquelle attend sa facture. Une seule devise à la fois."
+    },
+    "catalog": {
+      "title": "Calculez combien commander",
+      "body": "L’utilisation récente, le stock actuel et ce qui doit arriver donnent la quantité à commander pour le nombre de jours choisi. Chaque quantité montre son calcul. Il faut pour cela noter ce que vous utilisez."
+    },
+    "owed": {
+      "title": "Ce qu’il faut payer à chaque fournisseur",
+      "body": "Les factures confirmées sont classées selon leurs jours de retard. Enregistrez la liste en PDF ou en Excel. Aucun argent ne part d’ici. Payez depuis votre banque, puis enregistrez le paiement."
+    }
+  },
+  "good": {
+    "less": {
+      "title": "Quand il arrive moins que commandé",
+      "body": "Seul ce que vous avez reçu entre en stock et sur la facture. Choisissez de recevoir le reste plus tard ou de l’annuler : ce qui manque est suivi à part."
+    },
+    "items": {
+      "title": "Pour réunir articles et prix au même endroit",
+      "body": "Notez la quantité minimum, le prix et le délai de chaque fournisseur : le bon prix se remplit dans la commande. Ajoutez-en beaucoup d’un coup avec un fichier de tableau. Avec le plugin Gestion de stock, importez articles et stock."
+    }
+  },
+  "steps": {
+    "need": {
+      "title": "Voyez ce qui va manquer et appuyez sur « Tout mettre en brouillon »",
+      "body": "Vous voyez les articles qui vont passer sous le stock minimum et combien commander. Un brouillon de commande est créé par fournisseur."
+    },
+    "order": {
+      "title": "Relisez le brouillon et appuyez sur « Confirmer la commande »",
+      "body": "Vous pouvez modifier quantités et prix. Aucun e-mail ne part tout seul. Envoyez le PDF et le texte déjà rédigé depuis votre messagerie habituelle."
+    },
+    "receive": {
+      "title": "Notez ce qui est arrivé et appuyez sur « Valider la livraison »",
+      "body": "S’il manque quelque chose, on vous demande si vous recevrez le reste plus tard. Créez ensuite la facture à partir des quantités reçues."
+    },
+    "owed": {
+      "title": "Voyez qui payer, quand et combien",
+      "body": "Quand vous confirmez une facture, son échéance suit les conditions de paiement et elle apparaît dans À payer."
+    }
+  },
+  "flow": {
+    "from": {
+      "used": {
+        "title": "Quantités utilisées et stock",
+        "body": "Saisissez-les ou ajoutez un fichier de tableau. Elles n’arrivent pas toutes seules de votre logiciel de caisse."
+      },
+      "paper": {
+        "title": "Factures, bons de livraison, réponses des fournisseurs",
+        "body": "Collez le texte ou déposez un fichier. Les photos et les documents numérisés ne peuvent pas être lus."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lit dans le texte les articles, quantités et prix"
+      },
+      "count": {
+        "title": "Calcule combien commander et quand payer"
+      },
+      "match": {
+        "title": "Compare la facture à la commande et à ce qui a été reçu"
+      }
+    },
+    "to": {
+      "order": {
+        "title": "Bon de commande",
+        "body": "Enregistrez-le en PDF et copiez le texte de l’e-mail."
+      },
+      "owed": {
+        "title": "À payer",
+        "body": "Vos données restent sur cet ordinateur. Ce n’est qu’en appuyant sur Lire avec l’IA ou Réécrire avec l’IA que ce texte et les noms des articles sont envoyés au modèle d’IA. Tout peut aussi se faire sans IA."
+      }
+    }
+  }
+}

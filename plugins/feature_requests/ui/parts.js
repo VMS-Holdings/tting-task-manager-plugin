@@ -34,7 +34,7 @@ function pickRequest(title, { but, like, hint }, done) {
     st.rows = all.rows.filter((r) => r.id !== but).sort((a, b) => (first.includes(b.id) - first.includes(a.id)) || (first.includes(a.id) ? first.indexOf(a.id) - first.indexOf(b.id) : 0))
     box.replaceChildren(...list())
   }
-  const list = () => !st.rows ? [h('p', { class: 'soft' }, t('common.loading'))] : st.rows.length ? st.rows.slice(0, 50).map((r) => h('button', { type: 'button', class: 'pickrow', onclick: () => done(r) },
+  const list = () => !st.rows ? [h('p', { class: 'soft' }, t('common.loading'))] : st.rows.length ? st.rows.slice(0, 50).map((r) => h('button', { type: 'button', class: 'pickrow', 'data-id': 'pick' + r.id, onclick: () => done(r) },
     h('b', {}, r.title), h('span', { class: 'soft' }, votes(r.votes), ' · ', t('status.' + r.status), r.area ? ' · ' + r.area : ''))) : [h('p', { class: 'soft' }, t('list.none'))]
   const box = h('div', { class: 'picklist' }, list())
   popup(title, () => [hint ? h('p', { class: 'soft' }, hint) : null,
@@ -68,7 +68,7 @@ async function addSamples() {
 }
 async function removeSamples() {
   const n = S.meta.samples
-  if (!await confirmAsk(t('samples.remove_ask'), t('samples.remove_text', n), t('samples.remove'))) return
+  if (!await confirmAsk(t('samples.remove_ask'), t('samples.remove_text', n), t('samples.remove'), true)) return
   if (!await send('samples.remove')) return
   Object.assign(S.inbox, { notice: null, watch: null })
   if (S.inbox.text === S.inbox.sample) S.inbox.text = ''

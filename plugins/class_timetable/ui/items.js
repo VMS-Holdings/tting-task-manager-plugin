@@ -75,13 +75,15 @@ function itemArgs(s) {
 const sayOverlaps = (r, otherwise) => say(r.overlaps?.length ? t('item.overlaps', { name: r.overlaps[0].name }) : otherwise)
 function itemFields(prepOf) {
   const s = P.state, bad = P.bad, of = prepOf && itemIn(P.data, prepOf), task = s.kind === 'task'
+  // A course that was deleted has a line of its own, or the box would already say "no course" and that could not be chosen.
+  const gone = s.course && !courseIn(P.data, Number(s.course)) && [[s.course, '–']]
   const date = () => field(t('item.date'), when('date', s.date, { typed: (v) => typed('date', v), id: 'item-date' }), { bad: bad.date })
   return [
     of && el('p', { class: 'sub' }, t('item.prep_of', { title: of.title })),
     field(t('item.title'), area(s.title, (v) => typed('title', v), { id: 'item-title', maxlength: 120, 'data-first': true }), { bad: bad.title }),
     el('div', { class: 'two' },
       field(t('item.kind'), select(s.kind, KINDS.map((k) => [k, t('kind.' + k)]), (v) => typed('kind', v, true), { id: 'item-kind' }), { bad: bad.kind }),
-      field(t('item.course'), select(s.course, [['', t('item.no_course')], ...P.data.courses.map((c) => [String(c.id), brief(c.name, 20)])], (v) => typed('course', v), { id: 'item-course', title: courseIn(P.data, Number(s.course))?.name }), { bad: bad.course })),
+      field(t('item.course'), select(s.course, [['', t('item.no_course')], ...P.data.courses.map((c) => [String(c.id), brief(c.name, 20)]), ...gone || []], (v) => typed('course', v), { id: 'item-course', title: courseIn(P.data, Number(s.course))?.name }), { bad: bad.course })),
     task && el('label', { class: 'check' }, tick(s.due, (v) => typed('due', v, true), { id: 'item-due' }), t('item.due')),
     task && s.due && el('div', { class: 'two' }, date(),
       el('div', { class: 'field' }, el('label', { class: 'check' }, tick(s.all_day, (v) => { if (!v) P.state.time ||= '23:59'; typed('all_day', v, true) }, { id: 'item-all-day' }), t('item.all_day')),

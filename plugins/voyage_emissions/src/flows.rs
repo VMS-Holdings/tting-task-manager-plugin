@@ -790,6 +790,36 @@ fn a_fuel_of_ones_own_is_not_called_like_a_built_in_one() {
 }
 
 #[test]
+fn a_fuel_an_older_version_let_be_called_mgo_is_still_ones_own() {
+    let app = App::test("ko");
+    let fuel = json!({ "action": "add_fuel", "name": "Blend", "class": "fossil", "co2": 3.1, "ch4": 0.00005, "n2o": 0.00018, "lcv": 0.0405, "e": 91.0 });
+    let id = use_tool(&app, EDIT_FUEL, fuel)["id"].clone();
+    app.db().unwrap_or_else(|Fault(_, e)| panic!("{e}")).execute("UPDATE fuels SET name = 'MGO' WHERE id = ?1", [id.as_str().unwrap()]).unwrap();
+    use_tool(&app, EDIT_FUEL, json!({ "action": "update_fuel", "fuel": "MGO", "co2": 3.3 }));
+    let args = json!({ "action": "delete_fuel", "fuel": "mgo" });
+    let stamp = tools::card(&app, EDIT_FUEL, &args, "ko").unwrap_or_else(|Fault(_, e)| panic!("{e}"))["stamp"].clone();
+    let v = tools::call(&app, EDIT_FUEL, &args, Some(&stamp), false).unwrap_or_else(|Fault(_, e)| panic!("{e}"));
+    assert_eq!(v["result"]["removed"], id);
+    assert!(refusal(tools::card(&app, EDIT_FUEL, &args, "ko")).contains("no such fuel"));
+}
+
+#[test]
+fn an_empty_port_or_list_is_no_value_either() {
+    let app = App::test("ko");
+    let (ship, _) = settled(&app, 100.0);
+    let dep = || use_tool(&app, REPORTS, json!({ "ship": ship }))["reports"].as_array().unwrap().iter().find(|r| r["kind"] == "dep").unwrap().clone();
+    let (id, port) = (dep()["id"].clone(), dep()["port"]["code"].clone());
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": id, "to_port": "NLRTM" }));
+    use_tool(&app, EDIT_REPORT, json!({ "action": "update_report", "id": id, "note": "x", "port": " ", "to_port": "", "clear": [] }));
+    assert_eq!((&dep()["port"]["code"], &dep()["to_port"]["code"]), (&port, &json!("NLRTM")));
+    use_tool(&app, EDIT_FUEL, json!({ "action": "update_fuel", "fuel": "LPG_B", "slip": 0.01, "clear": [] }));
+    for args in [json!({ "action": "update_report", "id": id, "clear": [] }), json!({ "action": "update_report", "id": id, "to_port": "" })] {
+        let why = refusal(tool(&app, EDIT_REPORT, args.clone()));
+        assert!(why.contains("nothing to change"), "{args}: {why}");
+    }
+}
+
+#[test]
 fn keeps_out_all_the_fuel_the_reports_say_but_not_twice() {
     let app = App::test("ko");
     let ship = new_ship(&app, "Paper Finch");

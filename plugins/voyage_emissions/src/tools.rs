@@ -116,10 +116,11 @@ fn find_ship(c: &Connection, v: &Value) -> Out<Ship> {
     found.cloned().ok_or_else(|| tell(if all.is_empty() { "There is no ship yet.".to_string() } else { format!("No single ship is called that. Ships: {}", names()) }))
 }
 
-/// By id, else by name. Ids are the shorter names of the built-in fuels.
+/// By id, else by name. Ids are the shorter names of the built-in fuels, and an older version let the user take one for a name: theirs comes first.
 fn find_fuel(c: &Connection, args: &Value) -> Out<model::Fuel> {
     let (all, want) = (store::fuels(c)?, plain(&s(args, "fuel")));
-    let found = all.iter().find(|f| plain(&f.id) == want).or_else(|| all.iter().find(|f| plain(&f.name) == want));
+    let own = all.iter().find(|f| f.own && (plain(&f.id) == want || plain(&f.name) == want));
+    let found = own.or_else(|| all.iter().find(|f| plain(&f.id) == want)).or_else(|| all.iter().find(|f| plain(&f.name) == want));
     found.cloned().ok_or_else(|| tell(format!("There is no such fuel. Fuels: {}", all.iter().map(|f| format!("{} ({})", f.name, f.id)).collect::<Vec<_>>().join(", "))))
 }
 

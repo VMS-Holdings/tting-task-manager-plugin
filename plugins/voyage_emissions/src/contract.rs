@@ -456,10 +456,16 @@ pub fn all() -> Value {
 }
 
 /// Some assistants send every argument there is, with null for those they do not mean. It stays only where the schema gives it a meaning.
+/// An empty `clear` and a blank port are no more than that: only `clear` with a name in it empties a field.
 fn meant(of: &Value, v: &Value) -> Value {
     let gives = |of: &Value| of["type"].as_array().is_some_and(|t| t.iter().any(|t| t == "null"));
+    let says = |k: &str, v: &Value| match k {
+        "clear" => v.as_array().is_none_or(|l| !l.is_empty()),
+        "port" | "to_port" => v.as_str().is_none_or(|t| !t.trim().is_empty()),
+        _ => true,
+    };
     match v {
-        Value::Object(o) => o.iter().map(|(k, v)| (k, &of["properties"][k], v)).filter(|(_, p, v)| !v.is_null() || gives(p)).map(|(k, p, v)| (k.clone(), meant(p, v))).collect::<Map<_, _>>().into(),
+        Value::Object(o) => o.iter().map(|(k, v)| (k, &of["properties"][k], v)).filter(|(k, p, v)| (!v.is_null() || gives(p)) && says(k, v)).map(|(k, p, v)| (k.clone(), meant(p, v))).collect::<Map<_, _>>().into(),
         Value::Array(a) => a.iter().map(|v| meant(&of["items"], v)).collect(),
         other => other.clone(),
     }

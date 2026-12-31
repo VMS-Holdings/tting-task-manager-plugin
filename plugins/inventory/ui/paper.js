@@ -84,7 +84,7 @@ async function paperPages(tx) {
     rule(y + headHigh - 1)
   } }
   pieces.push(header)
-  const num = (n) => comma(n).replace('-', '−')
+  const num = (n) => amount(n).replace('-', '−')
   for (const l of tx.lines) {
     const name = wrap(l.item.name, nameWide, 25, 500), line = l.item.line ? wrap(l.item.line, nameWide, 20) : []
     const text = name.length * 33 + line.length * 27, high = Math.max(56, text) + 24, delta = lineDelta(tx, l)

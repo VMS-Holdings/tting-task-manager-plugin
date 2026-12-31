@@ -213,7 +213,7 @@
         return h('td', {}, input, keys.map((k) => h('span', { class: 'err' }, t(k))), away.length > 0 && h('span', { class: 'imp-away' }, away.map((x) => h('button', { class: 'link err', type: 'button', onclick: () => lead(x) }, labelOf(x), ' →'))))
       }
       const item = r.item != null && itemOf(r.item)
-      const tr = h('tr', { class: isBad(r) ? 'bad' : '' }, h('td', { class: 'imp-no' }, h('span', { class: 'sub num' }, r.no)), h('td', { class: 'imp-x' }, icoBtn('x', `${t('import.row_remove')} ${r.no}`, () => removeRow(r), { cls: 'round', size: 13, disabled: locked })),
+      const tr = h('tr', { class: isBad(r) ? 'bad' : '', 'data-id': r.no }, h('td', { class: 'imp-no' }, h('span', { class: 'sub num' }, r.no)), h('td', { class: 'imp-x' }, icoBtn('x', `${t('import.row_remove')} ${r.no}`, () => removeRow(r), { cls: 'round', size: 13, disabled: locked })),
         target !== 'items' && h('td', { class: 'imp-item' }, item ? h('span', { class: 'sum-item' }, thing(item, 32)) : r.isNew && h('span', { class: 'pill pri' }, t('import.new_row'))), fields().map(cell))
       parts.trs.set(r, tr)
       return tr
@@ -238,32 +238,32 @@
       keepFocus(() => {
         parts.trs = new Map()
         parts.shown = view.slice(from, from + PER_PAGE)
-        put(parts.body, parts.shown.map(drawRow))
+        refill(parts.body, parts.shown.map(drawRow))
       })
       const turnTo = (n) => { page = n; drawTable(); parts.scroll.scrollTop = 0 }
-      put(parts.pages, view.length > PER_PAGE && [h('span', { class: 'sub num' }, t('table.range', { from: from + 1, to: Math.min(view.length, from + PER_PAGE), n: view.length })),
-        icoBtn('left', t('table.previous'), () => turnTo(page - 1), { disabled: !page }), icoBtn('right', t('table.next'), () => turnTo(page + 1), { disabled: page >= pages - 1 })])
+      refill(parts.pages, view.length > PER_PAGE && [h('span', { class: 'sub num' }, t('table.range', { from: from + 1, to: Math.min(view.length, from + PER_PAGE), n: view.length })),
+        icoBtn('left', t('table.previous'), () => turnTo(page - 1), { disabled: !page, id: 'page-previous' }), icoBtn('right', t('table.next'), () => turnTo(page + 1), { disabled: page >= pages - 1, id: 'page-next' })])
       drawTools()
     }
     function drawTools() {
       if (!parts.count) return
       const bad = badRows().length
       if (onlyBad && !bad && !checking) return setView(false)
-      put(parts.count, h('b', {}, t('import.rows', { n: rows.length })), bad > 0 && h('span', { class: 'pill low' }, t('import.bad_rows', { n: bad })))
+      refill(parts.count, h('b', {}, t('import.rows', { n: rows.length })), bad > 0 && h('span', { class: 'pill low' }, t('import.bad_rows', { n: bad })))
       parts.only.hidden = !bad && !onlyBad
       parts.only.querySelector('input').checked = onlyBad
       drawFoot()
     }
     function drawNote() {
       if (!parts.note) return
-      put(parts.note, asking ? h('p', { class: 'note' }, h('span', { class: 'c-pri' }, spin()), h('span', { class: 'gap' }, t(`import.${asking}`)), link(t('act.stop'), stopAsking, { id: 'import-stop' }))
+      refill(parts.note, asking ? h('p', { class: 'note' }, h('span', { class: 'c-pri' }, spin()), h('span', { class: 'gap' }, t(`import.${asking}`)), link(t('act.stop'), stopAsking, { id: 'import-stop' }))
         : note && h('p', { class: 'note soon' }, svg('risk', 17), t(note)))
       drawFoot()
     }
     function drawFoot() {
       if (step !== 'check' || !parts.done) return
       parts.done.disabled = saving || checking > 0 || asking === 'asking_table' || !rows.length
-      put(parts.why, checking > 0 || saving ? h('span', { class: 'c-pri' }, spin()) : unmet().length ? h('span', { class: 'err' }, t('error.no_match')) : badRows().length > 0 && h('span', { class: 'err' }, t('error.bad_rows')))
+      refill(parts.why, checking > 0 || saving ? h('span', { class: 'c-pri' }, spin()) : unmet().length ? h('span', { class: 'err' }, t('error.no_match')) : badRows().length > 0 && h('span', { class: 'err' }, t('error.bad_rows')))
     }
     function choose1(f, value) {
       hand.add(f)
@@ -283,9 +283,9 @@
       parts = { trs: new Map(), shown: [], body: h('tbody'), note: h('div', { class: 'imp-note', role: 'status' }), count: h('span', { class: 'imp-count' }), pages: h('span', { class: 'imp-pages' }), why: h('span', { class: 'imp-why', role: 'status' }) }
       parts.only = checkbox(t('import.only_bad'), onlyBad, setView, { id: 'import-only-bad' })
       parts.done = btn(t('import.done'), finish, { cls: 'main', id: 'import-done' })
-      parts.scroll = h('div', { class: 'scroll' }, h('table', { class: `imp-table${target === 'items' ? ' by-name' : ''}` }, h('thead', {}, h('tr', {}, h('th', { class: 'imp-no' }, '#'), h('th', { class: 'imp-x' }), target !== 'items' && h('th', { class: 'imp-item' }, h('span', { class: 'imp-name' }, t('field.item'))),
+      parts.scroll = h('div', { class: 'scroll', id: 'import-scroll' }, h('table', { class: `imp-table${target === 'items' ? ' by-name' : ''}` }, h('thead', {}, h('tr', {}, h('th', { class: 'imp-no' }, '#'), h('th', { class: 'imp-x' }), target !== 'items' && h('th', { class: 'imp-item' }, h('span', { class: 'imp-name' }, t('field.item'))),
         fields().map((f) => h('th', { class: map[f] == null ? 'imp-off' : NUMBERS.includes(f) ? 'imp-num' : 'imp-text' }, h('span', { class: 'imp-name' }, h('span', { class: 'cut' }, labelOf(f)), need.has(f) && h('b', { class: 'c-low' }, '*'), guessed.has(f) && h('span', { class: 'c-pri' }, svg('spark', 14))),
-          select(map[f] == null ? '' : String(map[f]), [['', t('import.skip')], ...names], (v) => choose1(f, v), { 'data-map': f, 'aria-label': labelOf(f), disabled: asking === 'asking_table', class: need.has(f) && map[f] == null ? 'imp-miss' : '' }))))), parts.body))
+          select(map[f] == null ? '' : String(map[f]), [['', t('import.skip')], ...names], (v) => choose1(f, v), { 'data-map': f, id: `map-${f}`, 'aria-label': labelOf(f), disabled: asking === 'asking_table', class: need.has(f) && map[f] == null ? 'imp-miss' : '' }))))), parts.body))
       parts.root = h('div', { class: 'imp imp-check' }, h('div', {}, h('b', {}, t('import.match')), h('p', { class: 'sub' }, t('import.match_lead'), byKey(target) && ` ${t('import.key_hint')}`)), parts.note,
         h('div', { class: 'imp-bar' }, parts.count, parts.only, h('span', { class: 'gap' }), parts.pages), parts.scroll)
       draw(parts.root, [btn(t('act.previous'), back, { id: 'import-back' }), parts.done, parts.why])
@@ -351,8 +351,8 @@
       flow?.end()
       const target = args.target === 'update' ? 'update' : 'items'
       const top = heading(t(`import.title_${target}`)), body = h('div', { class: 'imp-page' }), foot = h('div', { class: 'imp-foot' })
-      put(root, top, body, foot)
-      flow = importFlow({ target, draw: (b, f) => { put(body, b); put(foot, f ?? []); foot.hidden = !f },
+      refill(root, top, body, foot)
+      flow = importFlow({ target, draw: (b, f) => { refill(body, b); refill(foot, f ?? []); foot.hidden = !f },
         onmode: (m) => { args.target = m; top.querySelector('h1').textContent = t(`import.title_${m}`) },
         done: async ({ n }) => {
           await load({ quiet: true })
@@ -369,7 +369,7 @@
     const body = h('div', { class: 'imp-page' })
     let inner = null
     const d = dialog({ title: t(`import.title_${target}`), cls: 'max imp-dlg', body, foot: [], keep: () => !inner?.dirty() || askLeave(), onclose: () => inner?.end() })
-    inner = importFlow({ target, kind, draw: (b, f) => { put(body, b); put(d.foot, f ?? []); d.foot.hidden = !f },
+    inner = importFlow({ target, kind, draw: (b, f) => { refill(body, b); refill(d.foot, f ?? []); d.foot.hidden = !f },
       done: async (out, made) => {
         d.close()
         if (target === 'qty') { if (made) await load({ quiet: true }); return done(out.lines) }

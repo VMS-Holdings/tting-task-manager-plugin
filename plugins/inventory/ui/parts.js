@@ -19,7 +19,7 @@ function matches(item, query) {
 function textOf(attr, value) {
   if (value == null || value === '') return ''
   if (attr.kind === 'file') return value.name ?? ''
-  return attr.kind === 'number' ? comma(Number(value)) : String(value)
+  return attr.kind === 'number' ? amount(Number(value)) : String(value)
 }
 const byName = (a, b) => a.name.localeCompare(b.name, lang, { numeric: true }) || a.id - b.id
 /** Values used before in a text attribute, the most used first. */
@@ -32,7 +32,7 @@ function usedValues(attr, typed = '', most = 8) {
 /** Photo, name and the line of values under it. Takes an item of the state or of a record ({ name, line, photo, gone }). */
 const thing = (item, size = 40) => [photo(item, size), h('span', { class: 'who' },
   h('span', { class: 'cut' + (item.gone || item.deleted_at ? ' gone' : ''), title: item.name }, item.name), item.line && h('span', { class: 'sub cut', title: item.line }, item.line))]
-const stockOf = (n, cls = 'stock') => h('span', { class: `${cls} num${n < 0 ? ' minus' : ''}` }, comma(n).replace('-', '−'))
+const stockOf = (n, cls = 'stock') => h('span', { class: `${cls} num${n < 0 ? ' minus' : ''}` }, amount(n).replace('-', '−'))
 /** low, soon, over or nothing. `status` of an item: low, soon, over, ok or null when it has no safety stock. */
 const statusPill = (item) => (['low', 'soon', 'over'].includes(item.status) ? h('span', { class: `pill ${item.status}` }, t(`status.${item.status}`), ' ', signed(minus(item.stock, item.safety))) : null)
 
@@ -48,7 +48,7 @@ function itemPicker({ id, label, hint, taken = () => false, onpick, onadd, icon 
     const typed = words(input.value), named = (i) => (typed.every((w) => i.name.toLowerCase().includes(w)) ? 0 : 1)
     shown = S.items.filter((i) => matches(i, input.value)).sort((a, b) => named(a) - named(b) || byName(a, b)).slice(0, 200)
     at = Math.min(at, Math.max(0, shown.length - 1))
-    put(opts, shown.length ? shown.map((i, n) => h('button', { class: `r${n === at ? ' at' : ''}${taken(i) ? ' have' : ''}`, type: 'button', role: 'option', tabindex: '-1', 'data-item': i.id, onclick: () => choose(i) },
+    refill(opts, shown.length ? shown.map((i, n) => h('button', { class: `r${n === at ? ' at' : ''}${taken(i) ? ' have' : ''}`, type: 'button', role: 'option', 'aria-selected': n === at, tabindex: '-1', 'data-item': i.id, onclick: () => choose(i) },
       thing(i, 34), taken(i) && h('span', { class: 'sub' }, t('pick.taken')), stockOf(i.stock))) : h('p', { class: 'empty', style: 'padding:18px' }, t(S.items.length ? 'find.none' : 'pick.no_items')))
   }
   const open = () => { if (popped?.box === box) return; at = 0; draw(); pop(wrap, box, { width: 'same', end: () => input.setAttribute('aria-expanded', 'false') }); input.setAttribute('aria-expanded', 'true') }
@@ -79,7 +79,7 @@ function partnerPicker({ id, kind, value, onchange, onadd }) {
     const low = typing ? input.value.trim().toLowerCase() : ''
     const list = S.partners.filter((p) => p.kind === kind && !p.deleted_at && p.name.toLowerCase().includes(low)).sort(byName)
     box.list = list
-    put(box, h('div', { class: 'opts', style: 'padding:5px' }, list.length ? list.map((p, n) => h('button', { type: 'button', tabindex: '-1', class: `r${n === at ? ' at' : ''}`, style: 'min-height:36px;border-radius:6px', 'data-partner': p.id, onclick: () => pick(p.id) }, h('span', { class: 'cut' }, p.name))) : h('p', { class: 'sub', style: 'padding:8px 10px' }, t('partner.none'))),
+    refill(box, h('div', { class: 'opts', role: 'listbox', style: 'padding:5px' }, list.length ? list.map((p, n) => h('button', { type: 'button', role: 'option', 'aria-selected': n === at, tabindex: '-1', class: `r${n === at ? ' at' : ''}`, style: 'min-height:36px;border-radius:6px', 'data-partner': p.id, onclick: () => pick(p.id) }, h('span', { class: 'cut' }, p.name))) : h('p', { class: 'sub', style: 'padding:8px 10px' }, t('partner.none'))),
       h('button', { class: 'foot', type: 'button', onclick: () => { const typed = typing ? input.value.trim() : ''; closePop(); onadd(typed, pick) } }, svg('plus', 16), t('partner.add')))
   }
   const open = () => { if (popped?.box === box) return; typing = false; at = -1; draw(); pop(wrap, box, { width: Math.max(215, wrap.offsetWidth), end: () => { typing = false; show() } }); input.select() }
@@ -145,14 +145,14 @@ function periodPicker({ value, onchange, all = true }) {
     let month = value.to ?? Date.now(), first = null
     const box = h('div', { class: 'menu', style: 'display:flex;gap:12px;max-width:none;max-height:none;padding:12px' })
     const done = (v) => { closePop(); onchange(v) }
-    const draw = () => put(box, h('div', { style: 'width:240px' }, calendar({ month, from: first ?? value.from, to: first ?? value.to, onmonth: (m) => { month = m; draw() },
+    const draw = () => refill(box, h('div', { style: 'width:240px' }, calendar({ month, from: first ?? value.from, to: first ?? value.to, onmonth: (m) => { month = m; draw() },
       onpick: (at) => { if (first == null) { first = at; draw() } else done({ preset: null, from: Math.min(first, at), to: Math.max(first, at) }) } }), h('p', { class: 'sub', style: 'margin-top:8px' }, t(first == null ? 'date.pick_first' : 'date.pick_last'))),
-      h('div', { style: 'display:flex;flex-direction:column;gap:4px' }, PRESETS.filter((x) => all || x !== 'all').map((x) => btn(t(`date.${x}`), () => done(periodOf(x)), { cls: `small${value.preset === x ? ' main' : ''}`, 'data-preset': x }))))
+      h('div', { style: 'display:flex;flex-direction:column;gap:4px' }, PRESETS.filter((x) => all || x !== 'all').map((x) => btn(t(`date.${x}`), () => done(periodOf(x)), { cls: `small${value.preset === x ? ' main' : ''}`, 'aria-pressed': value.preset === x, 'data-preset': x }))))
     draw()
     pop(button, box)
   }, { icon: 'calendar', id: 'period' })
-  return h('span', { style: 'display:inline-flex;align-items:center;gap:2px' }, value.from != null && icoBtn('left', t('date.earlier'), () => onchange({ preset: null, ...shiftPeriod(value, -1) })), button,
-    value.from != null && icoBtn('right', t('date.later'), () => onchange({ preset: null, ...shiftPeriod(value, 1) }), { disabled: value.to >= dayStart(Date.now()) }))
+  return h('span', { style: 'display:inline-flex;align-items:center;gap:2px' }, value.from != null && icoBtn('left', t('date.earlier'), () => onchange({ preset: null, ...shiftPeriod(value, -1) }), { id: 'period-earlier' }), button,
+    value.from != null && icoBtn('right', t('date.later'), () => onchange({ preset: null, ...shiftPeriod(value, 1) }), { disabled: value.to >= dayStart(Date.now()), id: 'period-later' }))
 }
 
 // ---------- notes and tags ----------

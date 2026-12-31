@@ -62,13 +62,13 @@ function openReader(form) {
     rules: () => h('div', { class: 'note soon' }, svg('info', 17), h('span', {}, t('read.by_rules'))),
     stopped: () => h('div', { class: 'note soon' }, svg('info', 17), h('span', {}, t('read.stopped'))),
   }
-  const drawNote = () => put(note, notes[state]?.())
+  const drawNote = () => refill(note, notes[state]?.())
   function drawHead() {
     const suggest = unknown && !partner && h('div', { class: 'unknown' }, h('span', { class: 'cut' }, unknown), link(t('partner.suggest'), () => {
       if (typeof openPartnerForm !== 'function') return say(t('error.failed'), { error: true })
       openPartnerForm({ kind: partnerKind, name: unknown }, async (id) => { if (!partnerOf(id)) await load({ quiet: true }); partner = id; unknown = ''; touched.partner = true; drawHead() })
     }))
-    put(head, partnerKind && h('div', { class: 'field' }, h('span', { class: 'sub' }, t('field.partner')), Sheet.partnerField(partner, partnerKind, (id) => { partner = id; touched.partner = true; if (id) { unknown = ''; drawHead() } }), suggest),
+    refill(head, partnerKind && h('div', { class: 'field' }, h('span', { class: 'sub' }, t('field.partner')), Sheet.partnerField(partner, partnerKind, (id) => { partner = id; touched.partner = true; if (id) { unknown = ''; drawHead() } }), suggest),
       h('div', { class: 'field' }, h('span', { class: 'sub' }, t('field.date')), Sheet.whenPicker({ value: at, onchange: (v) => { at = v; touched.at = true; badDate = false; warn.hidden = true } })))
     const warn = h('p', { class: 'warn', hidden: !badDate }, t('read.bad_date'))
     head.append(warn)
@@ -76,7 +76,7 @@ function openReader(form) {
   /** The words of a line without the quantity at its end: a start for the name of a new item. */
   const nameIn = (row) => (row.text ? row.src.replace(new RegExp(`\\s*[x×]?\\s*${row.text.replace(/[.,]/g, '\\$&')}\\s*[^\\s\\d]{0,5}\\s*$`), '') : row.src).trim() || row.src
   function line(row, n) {
-    const node = h('div', { class: 'ln', 'data-row': n })
+    const node = h('div', { class: 'ln', 'data-row': n, 'data-id': n })
     const own = () => { row.hand = true; row.check = false }
     const create = (name) => Sheet.newItem({ name }, (i) => { row.item = i.id; own(); face(); count() })
     const picker = () => itemPicker({ label: t('pick.choose'), hint: t('pick.choose'), icon: 'search', onpick: (i) => { row.item = i.id; own(); face(); count(); node.querySelector('input.num')?.focus() }, onadd: (typed) => create(typed || nameIn(row)) })
@@ -90,7 +90,7 @@ function openReader(form) {
       const mark = () => { const doubt = row.check || !item || !row.text.trim(); pill.hidden = !doubt; qty.classList.toggle('over', doubt && !!item); qty.setAttribute('aria-invalid', String(Sheet.badQty(kind, row.text))); qty.title = Sheet.badQty(kind, row.text) ? Sheet.qtyError(kind) : '' }
       const chosen = item ? h('button', { class: 'chosen', type: 'button', title: t('pick.choose'), onclick: () => { const p = picker(); chosen.replaceWith(p); p.input.focus(); p.input.addEventListener('blur', () => setTimeout(() => { if (p.isConnected && popped?.anchor !== p && document.activeElement !== p.input) face() }, 200)) } }, thing(item, 32), svg('down', 14))
         : h('span', { class: 'lost' }, picker(), link(t('read.new_item'), () => create(nameIn(row))))
-      put(node, h('span', { class: 'src sub' }, row.src), chosen, qty, h('span', { class: 'doubt' }, pill),
+      refill(node, h('span', { class: 'src sub' }, row.src), chosen, qty, h('span', { class: 'doubt' }, pill),
         icoBtn('x', t('sheet.file_remove', { name: row.src }), () => { touched.gone.push(row.src); rows.splice(rows.indexOf(row), 1); drawRows() }, { size: 13 }))
       mark()
     }
@@ -98,21 +98,21 @@ function openReader(form) {
     return node
   }
   function drawRows() {
-    if (rows.length) put(list, h('div', { class: 'hd' }, h('span', {}, t('read.source')), h('span', {}, t('field.item')), h('span', {}, t(kind === 'adjust' ? 'sheet.new_qty' : 'field.qty'))), rows.map(line))
-    else put(list, h('p', { class: 'empty' }, t('read.nothing')))
+    if (rows.length) refill(list, h('div', { class: 'hd' }, h('span', {}, t('read.source')), h('span', {}, t('field.item')), h('span', {}, t(kind === 'adjust' ? 'sheet.new_qty' : 'field.qty'))), rows.map(line))
+    else refill(list, h('p', { class: 'empty' }, t('read.nothing')))
     count()
   }
   function count() {
     const good = (rows ?? []).filter((r) => r.item && itemOf(r.item)), lost = (rows ?? []).length - good.length
-    put(skipped, lost > 0 && t('read.skipped', { n: lost }))
+    refill(skipped, lost > 0 && t('read.skipped', { n: lost }))
     apply.disabled = !good.length || good.some((r) => Sheet.badQty(kind, r.text))
   }
   function draw() {
     if (popped && right.contains(popped.anchor)) closePop()
     // Keeps the cursor in the quantity that is being typed when the model's answer arrives.
     const on = document.activeElement?.closest?.('[data-row]'), row = on && list.contains(on) && document.activeElement.matches('input.num') ? list.rows?.[Number(on.dataset.row)] : null
-    if (!note.isConnected) put(right, note, head, list)
-    put(goBtn, svg('spark', 17), t('read.again'))
+    if (!note.isConnected) refill(right, note, head, list)
+    refill(goBtn, svg('spark', 17), t('read.again'))
     drawNote(); drawHead(); drawRows()
     list.rows = [...rows]
     const back = row && rows.indexOf(row)
@@ -138,5 +138,5 @@ function openReader(form) {
     keep: () => (!box.value.trim() && !rows) || confirmAsk(t('safety.leave'), t('item.leave_body'), t('act.close'), true),
     body: h('div', { class: 'read' }, h('div', { class: 'read-in' }, box, h('div', { class: 'acts' }, goBtn, btn(t('read.example'), example, { cls: 'text', id: 'read-example' })), h('p', { class: 'sub' }, t('read.sent'))), right),
     foot: [skipped, h('span', { class: 'gap' }), btn(t('act.cancel'), () => d.leave()), apply] })
-  put(right, h('div', { class: 'empty' }, svg('spark', 40, 1.3), h('p', {}, t('read.start'))))
+  refill(right, h('div', { class: 'empty' }, svg('spark', 40, 1.3), h('p', {}, t('read.start'))))
 }

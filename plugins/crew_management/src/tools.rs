@@ -534,7 +534,7 @@ impl Read {
         schema((self.props)(), self.need)
     }
 
-    fn json(&self, outside: bool) -> Value {
+    fn json(&self) -> Value {
         let mut out = json!({ "name": self.name, "description": self.does, "annotations": { "readOnlyHint": true }, "inputSchema": self.schema(), "covers": self.covers });
         if self.name == DOCUMENT {
             out["annotations"] = json!({ "readOnlyHint": false, "destructiveHint": false });
@@ -576,7 +576,7 @@ impl Edit {
 
 /// `outside`: for assistants outside the app, where no card can be shown.
 pub fn list(outside: bool) -> Vec<Value> {
-    let mut all: Vec<Value> = READS.iter().map(|r| r.json(outside)).chain(EDITS.iter().filter_map(|e| e.json(outside))).collect();
+    let mut all: Vec<Value> = READS.iter().map(|r| r.json()).chain(EDITS.iter().filter_map(|e| e.json(outside))).collect();
     if outside {
         all.iter_mut().filter_map(Value::as_object_mut).for_each(|t| _ = t.remove("covers"));
     }

@@ -25,7 +25,12 @@ SCREENS.talk = {
   },
   drop: (files) => TK.box.take(files[0]),
   leave: () => { TK = null; return true },
-  quiet: () => true,
+  quiet: () => { tkSoft().catch(console.warn); return true },
+}
+/** Talks that were deleted or added elsewhere. What is being said here stays. */
+async function tkSoft() {
+  const me = TK
+  await takeIn(async () => { const { rows } = await call('chats.list', { kind: 'draft' }); return () => { me.rows = rows; if (me.chat && !rows.some((c) => c.id === me.chat.id)) go('talk', {}, { swap: true }); else tkPaint() } }, () => !tkHere(me) || !!me.job)
 }
 function tkPaint() {
   const { chat, rows } = TK, doc = chat?.doc
@@ -35,7 +40,7 @@ function tkPaint() {
   const page = byId('tk-page')
   page.dataset.tab = TK.tab
   page.classList.toggle('thinside', !tkSide)
-  put('tk-side', h('h4', {}, t('draft.talks')), rows.length ? rows.map((c) => h('div', { class: 'tkold' + (c.id === chat?.id ? ' on' : '') }, h('button', { type: 'button', 'aria-current': c.id === chat?.id ? 'true' : null, onclick: () => tkOpen(c.id) }, h('span', { class: 'clip2', title: c.title }, c.title), h('small', {}, when(c.at))), icoBtn('trash', t('draft.talk_delete'), () => tkDelete(c), 's'))) : h('p', { class: 'tiny' }, t('draft.talks_none')))
+  put('tk-side', h('h4', {}, t('draft.talks')), rows.length ? rows.map((c) => h('div', { class: 'tkold' + (c.id === chat?.id ? ' on' : ''), 'data-id': c.id }, h('button', { type: 'button', 'aria-current': c.id === chat?.id ? 'true' : null, onclick: () => tkOpen(c.id) }, h('span', { class: 'clip2', title: c.title }, c.title), h('small', {}, when(c.at))), icoBtn('trash', t('draft.talk_delete'), () => tkDelete(c), 's'))) : h('p', { class: 'tiny' }, t('draft.talks_none')))
   tkTurns()
   tkPaper()
   markPlace(placeOf())
@@ -60,11 +65,11 @@ function tkTurns() {
 }
 function tkPaper() {
   const right = byId('tk-right'), doc = TK.chat?.doc, making = !!TK.job
-  if (!doc) return put(right, h('div', { class: 'desk' }, h('div', { class: 'sheet tkblank' + (making ? ' making' : ''), 'aria-busy': String(making) }, making ? [wait(t('draft.making_paper')), [70, 100, 92, 40, 100, 96, 60].map((w) => h('i', { style: `width:${w}%` }))] : h('p', { class: 'sub' }, t('draft.paper_here')))))
+  if (!doc) return putIn(right, h('div', { class: 'desk' }, h('div', { class: 'sheet tkblank' + (making ? ' making' : ''), 'aria-busy': String(making) }, making ? [wait(t('draft.making_paper')), [70, 100, 92, 40, 100, 96, 60].map((w) => h('i', { style: `width:${w}%` }))] : h('p', { class: 'sub' }, t('draft.paper_here')))))
   const gaps = doc.b.flatMap((b) => [...(b.s ?? []), ...(b.rows ?? []).flat(2)]).filter((s) => s.gap), old = right.querySelector('.desk')?.scrollTop ?? 0
   let at = -1
   const desk = h('div', { class: 'desk' }, paper(doc, { cls: making ? 'making' : '', onGap: () => say(t('draft.gap_talk'), { act: [t('draft.edit'), () => byId('talk-edit').click()] }) }))
-  put(right, h('div', { class: 'tools drbar' }, gaps.length ? h('button', { type: 'button', class: 'tool gapbtn', onclick: () => { const all = desk.querySelectorAll('.blank'); at = (at + 1) % all.length; showIn(desk, all[at]); all[at].focus({ preventScroll: true }) } }, svg('warn', 14), t('draft.gaps_left', { n: gaps.length })) : h('span', { class: 'tiny pad' }, t('draft.no_gaps')), making && h('span', { class: 'row tight tiny pad' }, spin(), t('draft.making_paper'))), desk)
+  putIn(right, h('div', { class: 'tools drbar' }, gaps.length ? h('button', { type: 'button', class: 'tool gapbtn', onclick: () => { const all = desk.querySelectorAll('.blank'); at = (at + 1) % all.length; showIn(desk, all[at]); all[at].focus({ preventScroll: true }) } }, svg('warn', 14), t('draft.gaps_left', { n: gaps.length })) : h('span', { class: 'tiny pad' }, t('draft.no_gaps')), making && h('span', { class: 'row tight tiny pad' }, spin(), t('draft.making_paper'))), desk)
   desk.scrollTop = old
 }
 async function tkSend(text, file = null, again = false) {

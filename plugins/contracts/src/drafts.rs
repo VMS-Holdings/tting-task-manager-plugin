@@ -169,9 +169,9 @@ fn keep(x: &Cx, d: &Draft) -> Out<i64> {
     Ok(c)
 }
 
-fn act(x: &Cx, a: &Value) -> Rpc {
-    let d = get(x, a["id"].as_i64().unwrap_or(0))?;
-    match s(a, "act").as_str() {
+fn act(x: &Cx, id: i64, what: &str) -> Rpc {
+    let d = get(x, id)?;
+    match what {
         "copy" => {
             let title = short(&x.t("srv2.copy", &[("title", short(&d.title, 44))]), 50);
             Ok(json!({ "id": insert(x, &title, &d.form, &d.answers, &d.doc, d.free)? }))
@@ -329,7 +329,7 @@ pub fn call(x: &Cx, name: &str, a: &Value) -> Rpc {
         "drafts.start" => start(x, a),
         "drafts.fill" => fill(x, a),
         "drafts.set" => set(x, a),
-        "drafts.do" => act(x, a),
+        "drafts.copy" | "drafts.review" | "drafts.keep" | "drafts.reset" | "drafts.delete" => act(x, a["id"].as_i64().unwrap_or(0), &name["drafts.".len()..]),
         "drafts.export" => {
             let d = get(x, a["id"].as_i64().unwrap_or(0))?;
             review::export(x, &d.title, &d.doc, &[], &s(a, "as"))
@@ -377,18 +377,18 @@ mod tests {
         doc["b"][0]["s"][0]["x"] = json!("고친 제목");
         assert_eq!(go(&app, "drafts.set", json!({ "id": id, "doc": doc, "was": 2 }))["rev"], 3);
         assert_eq!(go(&app, "drafts.fill", json!({ "id": id, "answers": { "price": "1" }, "was": 3 })), json!({ "free": true }));
-        let copy = go(&app, "drafts.do", json!({ "id": id, "act": "copy" }))["id"].clone();
+        let copy = go(&app, "drafts.copy", json!({ "id": id }))["id"].clone();
         assert!(go(&app, "drafts.get", json!({ "id": copy }))["title"].as_str().unwrap().ends_with("사본"));
-        go(&app, "drafts.do", json!({ "id": id, "act": "reset" }));
+        go(&app, "drafts.reset", json!({ "id": id }));
         let d = go(&app, "drafts.get", json!({ "id": id }));
         assert_eq!((d["free"].clone(), d["doc"]["b"][0]["s"][0]["x"].clone()), (json!(false), json!("용역계약서")));
-        let c = go(&app, "drafts.do", json!({ "id": id, "act": "keep" }))["contract"].clone();
+        let c = go(&app, "drafts.keep", json!({ "id": id }))["contract"].clone();
         let c = go(&app, "contracts.get", json!({ "id": c }));
         assert_eq!((c["state"].clone(), c["vals"]["party"]["value"].clone(), c["vals"]["amount"]["value"].clone(), c["vals"]["ends"]["by"].clone()), (json!("wait"), json!("모아디자인"), json!("9900000"), json!("me")));
-        let r = go(&app, "drafts.do", json!({ "id": id, "act": "review" }))["review"].clone();
+        let r = go(&app, "drafts.review", json!({ "id": id }))["review"].clone();
         assert_eq!(go(&app, "reviews.get", json!({ "id": r }))["topic"], "work");
         assert!(go(&app, "drafts.export", json!({ "id": id, "as": "txt" }))["files"][0].as_str().unwrap().ends_with(".txt"));
-        go(&app, "drafts.do", json!({ "id": id, "act": "delete" }));
+        go(&app, "drafts.delete", json!({ "id": id }));
         assert_eq!(app.call("drafts.get", &json!({ "id": id })).unwrap_err().1, "error.gone");
     }
 
@@ -400,7 +400,7 @@ mod tests {
         let id = go(&app, "drafts.start", json!({ "title": "각서" }))["id"].clone();
         let d = go(&app, "drafts.get", json!({ "id": id }));
         assert_eq!((d["free"].clone(), d["groups"].clone(), d["form"].clone()), (json!(true), json!([]), json!("")));
-        assert_eq!(app.call("drafts.do", &json!({ "id": id, "act": "reset" })).unwrap_err().1, "error.bad_value");
+        assert_eq!(app.call("drafts.reset", &json!({ "id": id })).unwrap_err().1, "error.bad_value");
     }
 
     #[test]

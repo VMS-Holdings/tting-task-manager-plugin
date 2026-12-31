@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 const PLUGIN: &str = "household_budget";
-const METHOD: &str = "share.period_total";
+const METHOD: &str = "household_budget_period_total";
 /// The words the app refuses with. Any other fault is a plugin that is there and did not answer.
 const NOT_THERE: [&str; 5] = ["is not running", "requires.plugins", "is not in range", "does not provide", "method not found"];
 const KEY: &str = "budget";
@@ -74,7 +74,7 @@ pub fn read(app: &App, ch: &Changes) -> Out<Option<Budget>> {
     let of = days(ch);
     let answer = app.host.plugin(PLUGIN, METHOD, json!({ "from": of.0, "to": of.1 }), Duration::from_secs(5));
     let whole = |v: &Value| is_of(v, &of) && ["income", "expense", "entries"].iter().all(|k| v[*k].is_i64()) && v["currency"].is_string();
-    let answer = answer.and_then(|v| if whole(&v) { Ok(v) } else { Err("not the sums of these days".into()) });
+    let answer = answer.map(|mut v| v["result"].take()).and_then(|v| if whole(&v) { Ok(v) } else { Err("not the sums of these days".into()) });
 
     let mut c = app.db()?;
     let tx = c.transaction()?;

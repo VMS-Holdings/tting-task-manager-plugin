@@ -63,7 +63,7 @@ fn bits(text: &str) -> Vec<Bit> {
     out
 }
 
-fn word<'a>(all: &'a [Bit], i: usize) -> &'a str {
+fn word(all: &[Bit], i: usize) -> &str {
     if let Some(Bit::Word(w)) = all.get(i) { w } else { "" }
 }
 
@@ -72,8 +72,8 @@ fn number(all: &[Bit], i: usize) -> Option<(u32, usize)> {
 }
 
 fn month(word: &str) -> Option<u32> {
-    let known = |m: &&[&str]| m.iter().any(|n| *n == word || (word.chars().count() >= 3 && n.starts_with(word)) || (word == "sept" && *n == "september"));
-    MONTHS.iter().position(|m| known(&m)).map(|i| i as u32 + 1)
+    let known = |m: &[&str]| m.iter().any(|n| *n == word || (word.chars().count() >= 3 && n.starts_with(word)) || (word == "sept" && *n == "september"));
+    MONTHS.iter().position(|m| known(m)).map(|i| i as u32 + 1)
 }
 
 /// Takes the time out of `all`.

@@ -173,7 +173,8 @@
     "delete_body": "This can’t be undone. Posts made from these ideas stay.",
     "moved": "Moved to “{stage}”",
     "untitled": "Untitled",
-    "tag_all": "Suggest tags"
+    "tag_all": "Suggest tags",
+    "stage_changed": "Meanwhile this stage was renamed “{name}”. Saving gives it the name you are typing."
   },
   "idea": {
     "new": "New idea",
@@ -678,7 +679,8 @@
     "emptied": "{n, plural, one {Deleted # post} other {Deleted # posts}}",
     "delete_title": "Delete the “{name}” channel?",
     "delete_body": "{n, plural, =0 {No posts are only on this channel.} one {The # post that’s only on this channel will be deleted too. This can’t be undone.} other {The # posts that are only on this channel will be deleted too. This can’t be undone.}}",
-    "none": "No times"
+    "none": "No times",
+    "changed": "The same part was changed elsewhere too. Saving keeps what you entered here."
   },
   "filter": {
     "channels": "Channels",
@@ -1210,5 +1212,13 @@
     "video": "video",
     "url": "link",
     "parts": "up to 25 parts"
+  },
+  "widget": {
+    "next": "Up next",
+    "week": "This week",
+    "start": "Choose the channels you post to and start",
+    "drafts": "{n, plural, one {# draft is waiting} other {# drafts are waiting}}",
+    "goal": "of this week’s goal",
+    "posted": "posted this week"
   }
 }

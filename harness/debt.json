@@ -5,7 +5,6 @@
     "business_overview": { "no_app": 1, "lint": 10, "no_asks": 1, "uncovered": 34 },
     "class_surveys": { "no_app": 1, "unmarked": 1, "no_asks": 1, "uncovered": 49, "small": 4 },
     "class_timetable": { "no_app": 1, "no_asks": 1, "uncovered": 26, "unnamed_live": 1 },
-    "content_calendar": { "no_app": 1, "unmarked": 2, "lint": 5, "no_asks": 1, "uncovered": 83 },
     "coop_shares": { "no_app": 1, "no_asks": 1, "uncovered": 39 },
     "crew_management": { "no_app": 1, "unseen": 7, "no_asks": 1, "uncovered": 55, "sideways": 5, "small": 1 },
     "customer_service": { "no_app": 1, "unnamed": 21, "unseen": 13, "unmarked": 9, "lint": 4, "no_asks": 1, "uncovered": 175, "unnamed_live": 2, "sideways": 1 },

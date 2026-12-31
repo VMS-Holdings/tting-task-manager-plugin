@@ -173,7 +173,8 @@
     "delete_body": "No se puede deshacer. Las publicaciones creadas a partir de ellas se quedan.",
     "moved": "Ahora en la etapa “{stage}”",
     "untitled": "Sin título",
-    "tag_all": "Etiquetar con IA"
+    "tag_all": "Etiquetar con IA",
+    "stage_changed": "Mientras tanto, esta etapa pasó a llamarse «{name}». Al guardar tendrá el nombre que estás escribiendo."
   },
   "idea": {
     "new": "Nueva idea",
@@ -678,7 +679,8 @@
     "emptied": "{n, plural, one {# publicación eliminada} many {# publicaciones eliminadas} other {# publicaciones eliminadas}}",
     "delete_title": "¿Eliminar el canal “{name}”?",
     "delete_body": "{n, plural, =0 {No hay publicaciones que estén solo en este canal.} one {También se eliminará # publicación que solo está en este canal. No se puede deshacer.} many {También se eliminarán # publicaciones que solo están en este canal. No se puede deshacer.} other {También se eliminarán # publicaciones que solo están en este canal. No se puede deshacer.}}",
-    "none": "Sin horas"
+    "none": "Sin horas",
+    "changed": "Lo mismo se cambió también en otro sitio. Al guardar queda lo que has escrito aquí."
   },
   "filter": {
     "channels": "Canales",
@@ -1210,5 +1212,13 @@
     "video": "vídeo",
     "url": "enlace",
     "parts": "hasta 25 partes"
+  },
+  "widget": {
+    "next": "Lo próximo",
+    "week": "Esta semana",
+    "start": "Elige los canales donde publicas y empieza",
+    "drafts": "{n, plural, one {# borrador en espera} many {# borradores en espera} other {# borradores en espera}}",
+    "goal": "del objetivo semanal",
+    "posted": "publicadas esta semana"
   }
 }

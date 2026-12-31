@@ -33,15 +33,15 @@ function setAnswer(w, q) {
   w.later = null
   w.theirs = null
   w.state = 'saved'
-  if (w.box.value !== w.text) w.box.value = w.text
+  writeInto(w.box, w.text)
 }
-/** A new reading of the board. Someone writing in the box keeps it as it is until the box is left. */
+/** A new reading of the board. What is not saved stays in the box, and so does a character that is not finished. */
 function takeAnswer(w, q) {
   w.q = q
   w.later = null
   if (w.state === 'trash' && !W?.card.trashed) { w.state = 'waiting'; saveAnswer(w, 'auto') }
   if (q.answer === w.base || unsaved(w) || w.state === 'saving' || w.theirs) return
-  if (typedIn(w.box)) { w.later = q; return }
+  if (typedIn(w.box) && TYPED.composing) { w.later = q; return }
   setAnswer(w, q)
 }
 
@@ -158,7 +158,7 @@ function drawTabs() {
       if (by && list[n]) { e.preventDefault(); turnTo(list[n].id, false).then(() => byId('questions').querySelector('[aria-selected=true]')?.focus()) }
     } }, list.map((q, n) => {
       const on = q.id === W.at && !W.adding
-      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => turnTo(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
+      return h('span', { class: 'qtab' + (on ? ' on' : '') }, h('button', { type: 'button', role: 'tab', 'data-id': q.id, 'data-question': q.id, 'aria-selected': String(on), tabindex: q.id === W.at ? 0 : -1, title: q.text, onclick: () => turnTo(q.id) }, h('b', {}, t('write.tab', { n: n + 1 })), statusMark(states[n])),
         on && icoBtn('dots', t('write.menu', { n: n + 1 }), (e) => questionMenu(e.currentTarget, q, n), { id: 'question-menu', 'aria-haspopup': 'menu' }))
     })),
     !W.adding && btn([svg('plus', 14), t('panel.add_question')], () => addHere(false), 'small quiet', { id: 'add-question' })])
@@ -318,8 +318,8 @@ const openHistory = () => once('history', async () => {
   const { rows } = await call('answer.history', { id: w.id })
   const list = h('div', { class: 'versions' }), one = h('div', { class: 'version' })
   const pick = (r) => {
-    put(list, rows.map((x) => h('button', { type: 'button', class: 'row', 'aria-pressed': String(x === r), 'data-k': 'v' + x.id, onclick: () => { pick(x); list.querySelector('[aria-pressed=true]').focus() } }, h('span', { class: 'what' }, h('b', { class: 'num' }, momentText(x.at)), h('span', { class: 'hint' }, `${t('why.' + x.why)} · ${t('count.' + w.q.unit, { n: x.count })}`)))))
-    put(one, h('div', { class: 'words' }, r.text), h('div', { class: 'acts' }, btn(t('write.restore'), () => restore(r), 'accent small', { id: 'restore-version' }), btn([svg('copy', 14), t('common.copy')], () => toClipboard(r.text), 'small')))
+    into(list, rows.map((x) => h('button', { type: 'button', class: 'row', 'aria-pressed': String(x === r), 'data-k': 'v' + x.id, onclick: () => { pick(x); list.querySelector('[aria-pressed=true]').focus() } }, h('span', { class: 'what' }, h('b', { class: 'num' }, momentText(x.at)), h('span', { class: 'hint' }, `${t('why.' + x.why)} · ${t('count.' + w.q.unit, { n: x.count })}`)))))
+    into(one, h('div', { class: 'words' }, r.text), h('div', { class: 'acts' }, btn(t('write.restore'), () => restore(r), 'accent small', { id: 'restore-version' }), btn([svg('copy', 14), t('common.copy')], () => toClipboard(r.text), 'small')))
   }
   const restore = (r) => once('restore', async () => {
     await keepMine(w)

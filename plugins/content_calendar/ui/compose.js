@@ -172,9 +172,9 @@ function smallForm(title, body, save, { label = t('common.save'), width = 440, e
 const TAGS_MOST = 10
 function pickTags(anchor, ids, onchange) {
   let now = [...ids], find = ''
-  const set = (next) => { if (next.length > TAGS_MOST) return say(t('tag.most'), { error: true }); now = next; onchange([...now]); list() }
-  const flip = (id) => set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id])
-  const make = () => editTag(null, find.trim(), (id) => { if (now.length < TAGS_MOST) onchange([...now, id]); else say(t('tag.most'), { error: true }) })
+  const set = (next, id) => { if (next.length > TAGS_MOST) return say(t('tag.most'), { error: true }); now = next; onchange([...now], id); list() }
+  const flip = (id) => set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id], id)
+  const make = () => editTag(null, find.trim(), (id) => { if (now.length < TAGS_MOST) onchange([...now, id], id); else say(t('tag.most'), { error: true }) })
   const rows = h('div', { class: 'pop-list' })
   const found = () => S.tags.filter((x) => x.name.toLowerCase().includes(find.trim().toLowerCase()))
   const list = () => {
@@ -208,13 +208,14 @@ function editTag(x, name, saved) {
 function manageTags() {
   const box = dialog((b) => ({
     head: [h('h2', {}, t('tag.manage')), h('span', { class: 'gap' }), btn(t('tag.new'), () => editTag(null, '', () => b.redraw()), 'small', { icon: 'plus' }), closeX(b)],
-    body: S.tags.length ? h('div', { class: 'rows' }, S.tags.map((x) => h('div', { class: 'row' }, tagPill(x.id), h('span', { class: 'gap' }), h('span', { class: 'count' }, x.used),
+    body: S.tags.length ? h('div', { class: 'rows' }, S.tags.map((x) => h('div', { class: 'row', 'data-id': `tag-${x.id}` }, tagPill(x.id), h('span', { class: 'gap' }), h('span', { class: 'count' }, x.used),
       icoBtn('edit', `${t('tag.edit')} ${x.name}`, () => editTag(x, '', () => b.redraw())),
       icoBtn('trash', `${t('common.delete')} ${x.name}`, async () => {
         if (!(await confirmAsk(t('tag.delete_title', { name: x.name }), t('tag.delete_body', { n: x.used }), t('common.delete'), true))) return
         await run(() => call('tag.delete', { id: x.id })); if (box.el.isConnected) box.redraw()
       })))) : h('p', { class: 'hint' }, t('tag.none')),
   }), { width: 460, label: t('tag.manage') })
+  box.follow = box.redraw
 }
 const tagsLabel = (ids) => { const have = ids.map(tagOf).filter(Boolean); return have.length ? [h('i', { class: 'dot-tag', style: `--tc:var(--t-${have[0].color})` }), h('span', { class: 'cut' }, have[0].name), have.length > 1 && h('span', { class: 'n' }, `+${have.length - 1}`)] : [svg('tag', 15), t('compose.tags')] }
 
@@ -277,21 +278,28 @@ async function openNotes(anchor, id) {
   // Reading takes a moment, and the button may be drawn anew meanwhile.
   const r = anchor.getBoundingClientRect?.()
   const spot = r ? { getBoundingClientRect: () => r, contains: (x) => anchor.contains(x), focus: () => anchor.isConnected && anchor.focus(), isConnected: true } : anchor
-  let notes, box = null, text = '', editing = null
-  const read = async () => { notes = (await call('post.get', { id })).notes }
+  let notes, seen, box = null, text = '', editing = null
+  const read = async () => { notes = (await call('post.get', { id })).notes; seen = S }
   try { await read() } catch (e) { return sayError(e) }
   const body = h('div', { class: 'notes' })
-  const change = async (work) => { try { await work(); await read(); editing = null } catch (e) { sayError(e) } draw_(); load() }
+  /** After an error what was typed stays. A note that changed elsewhere is told, and the next press saves over it. */
+  const change = async (work) => {
+    try { await work(); editing = null } catch (e) { sayError(e) }
+    try { await read() } catch (e) { sayError(e) }
+    if (editing) editing.rev = notes.find((n) => n.id === editing.id)?.rev ?? editing.rev
+    draw_(); load()
+  }
   const draw_ = () => {
-    fill(body, notes.length ? notes.map((n) => h('div', { class: 'note' }, editing?.id === n.id
-      ? [h('textarea', { class: 'field', rows: 3, value: editing.text, 'aria-label': t('notes.title'), oninput: (e) => { editing.text = e.target.value } }), h('div', { class: 'note-acts' }, btn(t('common.cancel'), () => { editing = null; draw_() }, 'small quiet'), btn(t('common.save'), () => change(() => call('note.save', { id: n.id, rev: n.rev, post_id: id, text: editing.text })), 'small accent'))]
-      : [h('p', {}, n.text), h('div', { class: 'note-acts' }, h('span', { class: 'hint gap' }, whenText(n.date, n.time)), icoBtn('edit', t('common.edit'), () => { editing = { id: n.id, text: n.text }; draw_() }, { class: 'small', size: 14 }), icoBtn('trash', t('common.delete'), async () => { if (await confirmAsk(t('notes.delete_title'), t('post.delete_body'), t('common.delete'), true)) change(() => call('note.delete', { id: n.id })) }, { class: 'small', size: 14 }))]))
+    fill(body, notes.length ? notes.map((n) => h('div', { class: 'note', 'data-id': `note-${n.id}` }, editing?.id === n.id
+      ? [h('textarea', { class: 'field', id: 'note-edit', rows: 3, value: editing.text, 'aria-label': t('notes.title'), oninput: (e) => { editing.text = e.target.value } }), h('div', { class: 'note-acts' }, btn(t('common.cancel'), () => { editing = null; draw_() }, 'small quiet'), btn(t('common.save'), () => change(() => call('note.save', { id: n.id, rev: editing.rev, post_id: id, text: editing.text })), 'small accent'))]
+      : [h('p', {}, n.text), h('div', { class: 'note-acts' }, h('span', { class: 'hint gap' }, whenText(n.date, n.time)), icoBtn('edit', t('common.edit'), () => { editing = { id: n.id, rev: n.rev, text: n.text }; draw_() }, { class: 'small', size: 14 }), icoBtn('trash', t('common.delete'), async () => { if (await confirmAsk(t('notes.delete_title'), t('post.delete_body'), t('common.delete'), true)) change(() => call('note.delete', { id: n.id })) }, { class: 'small', size: 14 }))]))
       : h('p', { class: 'hint pop-empty' }, t('notes.none')))
     box?.place()
   }
   const input = h('textarea', { class: 'field', id: 'note-text', rows: 2, placeholder: t('notes.ph'), 'aria-label': t('notes.title'), oninput: (e) => { text = e.target.value } })
   draw_()
   box = pop(spot, [h('div', { class: 'pop-head' }, h('b', {}, t('notes.title')), h('span', { class: 'gap' }), icoBtn('x', t('common.close'), () => closePop(), { class: 'small' })), body, h('div', { class: 'note-new' }, input, btn(t('notes.add'), () => { if (!blank(text)) change(async () => { await call('note.save', { post_id: id, text: text.trim() }); text = ''; input.value = '' }) }, 'small accent', { id: 'note-add' }))], { label: t('notes.title'), width: 320 })
+  box.follow = async () => { if (seen === S) return; try { await read(); if (box.el.isConnected) keepCursor(draw_) } catch (e) { console.warn(e) } }
   input.focus({ preventScroll: true })
 }
 
@@ -550,12 +558,21 @@ async function followState(c) {
   const card = S.posts.find((p) => p.id === c.id)
   if (!c.id || c.saving || c.conflict || card?.rev === c.rev) return
   try {
-    const { post: p } = await call('post.get', { id: c.id })
+    const got = await call('post.get', { id: c.id }), p = got.post
     if (c.saving || c.conflict || p.rev === c.rev) return
-    if (p.content_rev !== c.content_rev) { c.conflict = 'changed'; return drawLines(c) }
+    if (p.content_rev !== c.content_rev) {
+      if (c.ver !== c.savedVer || c.whenDirty || c.sending.length || c.busy) { c.conflict = 'changed'; return drawLines(c) }
+      return whenTyped(() => showNew(c, got))
+    }
     c.rev = p.rev
     if (!c.whenDirty && (p.status !== c.status || p.date !== c.date || p.time !== c.time)) mergeState(c, p)
   } catch (e) { if (/error\.gone/.test(e.message)) { c.conflict = 'gone'; drawLines(c) } }
+}
+function showNew(c, got) {
+  take(c, got)
+  if (!c.variants.some((v) => v.channel === c.open)) c.open = c.variants[0].channel
+  c.kept.clear()
+  drawAll(c)
 }
 async function leaveCompose(c) {
   if (c.leaving) return false
@@ -693,7 +710,7 @@ function drawLines(c) {
   const lines = []
   if (c.conflict) lines.push(h('div', { class: 'note-line', role: 'alert' }, svg('warn'), h('span', { class: 'gap' }, t(c.conflict === 'gone' ? 'compose.gone' : 'compose.conflict')),
     c.conflict === 'gone' ? btn(t('common.close'), () => c.box.close(true), 'small') : btn(t('compose.conflict_take'), async () => {
-      try { take(c, await call('post.get', { id: c.id })); c.open = c.variants[0].channel; c.kept.clear(); drawAll(c) } catch (e) { if (/error\.gone/.test(e.message)) { c.conflict = 'gone'; drawLines(c) } else sayError(e) }
+      try { showNew(c, await call('post.get', { id: c.id })) } catch (e) { if (/error\.gone/.test(e.message)) { c.conflict = 'gone'; drawLines(c) } else sayError(e) }
     }, 'small'), btn(t(c.conflict === 'gone' ? 'compose.gone_keep' : 'compose.conflict_keep'), keep, 'small')))
   if (c.locked()) lines.push(h('div', { class: 'note-line calm' }, svg('check'), h('span', { class: 'gap' }, t('compose.posted_only'))))
   for (const v of sameNear(c)) lines.push(h('div', { class: 'note-line' }, svg('warn'), h('span', { class: 'gap' }, t('compose.twin', { channel: channelOf(v.channel).name }))))

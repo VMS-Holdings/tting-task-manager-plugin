@@ -51,12 +51,12 @@ impl Cx<'_> {
 }
 
 /// Reads: no lock on the data, and no new `rev`.
-const READS: [&str; 34] = [
-    "state", "rev", "home", "jobs.get", "contracts.list", "contracts.get", "files.get", "files.page", "files.find", "imports.list", "search", "parties", "calendar",
+const READS: [&str; 35] = [
+    "state", "rev", "home", "glance", "jobs.get", "contracts.list", "contracts.get", "files.get", "files.page", "files.find", "imports.list", "search", "parties", "calendar",
     "guides.get", "alerts.list", "alerts.preview", "rules.list", "rules.preview", "works.list", "works.get", "chats.list", "chats.get", "reviews.list", "reviews.get",
     "reviews.version", "reviews.compare", "reviews.comments", "forms.list", "forms.get", "drafts.list", "drafts.get", "settings.get", "fields.common", "types.get",
 ];
-const WRITES: [&str; 84] = [
+const WRITES: [&str; 88] = [
     "jobs.stop", "sample.load", "sample.clear", "settings.set",
     "contracts.add", "contracts.write", "contracts.set", "contracts.move", "contracts.type", "contracts.back", "contracts.confirm", "contracts.delete",
     "files.write", "files.attach", "files.set", "files.order", "files.delete", "files.text", "files.save",
@@ -70,7 +70,7 @@ const WRITES: [&str; 84] = [
     "reviews.start", "reviews.answer", "reviews.run", "reviews.restart", "reviews.set", "reviews.doc", "reviews.check", "reviews.save", "reviews.new", "reviews.rename",
     "reviews.keep", "reviews.delete", "reviews.export",
     "issues.add", "issues.confirm", "issues.skip", "issues.reopen", "issues.note", "issues.word", "issues.reword",
-    "drafts.start", "drafts.fill", "drafts.set", "drafts.do", "drafts.say", "drafts.export",
+    "drafts.start", "drafts.fill", "drafts.set", "drafts.copy", "drafts.review", "drafts.keep", "drafts.reset", "drafts.delete", "drafts.say", "drafts.export",
 ];
 
 impl App {
@@ -135,7 +135,10 @@ impl App {
             Ok(Value::Null)
         })?;
         let methods: Vec<&str> = READS.iter().chain(&WRITES).copied().collect();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = tools::contract();
+        (told["methods"], told["tools"]) = (json!(methods), json!(tools::list(false)));
+        (told["tick"], told["page"], told["events"]) = (json!(true), json!(false), json!(false));
+        Ok(told)
     }
 
     fn cx<'a>(self: &'a Arc<Self>, c: &'a Connection, by: &'static str) -> Cx<'a> {
@@ -213,7 +216,7 @@ pub fn route(x: &Cx, name: &str, a: &Value) -> Rpc {
             "jobs.stop" => jobs::stop(x.c, a["id"].as_i64().unwrap_or(0)),
             _ => jobs::get(x.c, a["id"].as_i64().unwrap_or(0)),
         },
-        "state" | "rev" | "home" | "parties" => crate::home::call(x, name, a),
+        "state" | "rev" | "home" | "glance" | "parties" => crate::home::call(x, name, a),
         "sample" => crate::sample::call(x, name),
         "contracts" => crate::contracts::call(x, name, a),
         "files" | "up" => crate::files::call(x, name, a),

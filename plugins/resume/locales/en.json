@@ -947,5 +947,18 @@
     "filler": "No filler words",
     "same_start": "Sentences start differently",
     "date": "The dates are fine"
+  },
+  "widget": {
+    "title": "Left to finish",
+    "todo": "to finish",
+    "ready": "Nothing left to fill in",
+    "pages": "{n, plural, one {# page} other {# pages}}",
+    "blanks": "{n, plural, one {# blank} other {# blanks}}",
+    "drafts": "{n, plural, one {# unsaved text} other {# unsaved texts}}",
+    "no_name": "No name yet",
+    "missing": "Letters that will not show",
+    "over": "Longer than 10 pages",
+    "nothing": "Nothing written yet",
+    "empty": "No resume yet. Press to make one."
   }
 }

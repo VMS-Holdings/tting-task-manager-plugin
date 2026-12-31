@@ -947,5 +947,18 @@
     "filler": "Pas de mots superflus",
     "same_start": "Les phrases commencent différemment",
     "date": "Les dates sont correctes"
+  },
+  "widget": {
+    "title": "À terminer",
+    "todo": "à terminer",
+    "ready": "Rien ne manque",
+    "pages": "{n, plural, one {# page} many {# pages} other {# pages}}",
+    "blanks": "{n, plural, one {# blanc} many {# blancs} other {# blancs}}",
+    "drafts": "{n, plural, one {# texte non enregistré} many {# textes non enregistrés} other {# textes non enregistrés}}",
+    "no_name": "Pas de nom",
+    "missing": "Lettres qui ne s’afficheront pas",
+    "over": "Plus de 10 pages",
+    "nothing": "Encore vide",
+    "empty": "Pas encore de CV. Appuyez pour en créer un."
   }
 }

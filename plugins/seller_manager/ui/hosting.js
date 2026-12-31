@@ -52,7 +52,7 @@ function hostBody() {
 }
 
 // ---------- addresses the seller has already ----------
-const photosOf = (p) => [...new Set([...p.body.photos.slice(0, PHOTOS_SENT), ...p.body.page.photos])]
+const photosOf = (p) => [...new Set([...p.body.photos.slice(0, PHOTOS_SENT), ...wholePage(p)])]
 /** The address as a browser writes it, or null when Coupang would not take it. */
 function tidyAddress(text) {
   const line = text.trim()
@@ -80,8 +80,11 @@ function addressNote(ids) {
   return addressed(ids) ? mark('ok', t('photos.paste_ok')) : h('p', { class: 'sub' }, t('photos.paste_how', { now: all.length, all: ids.length }))
 }
 function addressBox(p, ids, touched) {
-  const note = `address-note-${p.id}`, isPage = (id) => ids === p.body.page.photos || !p.body.photos.includes(id)
-  const label = (id) => (isPage(id) ? t('photos.page_n', { n: p.body.page.photos.indexOf(id) + 1 }) : t('reg.photo_n', { n: p.body.photos.indexOf(id) + 1 }))
+  const note = `address-note-${p.id}`, { photos, page } = p.body, all = photos.slice(0, PHOTOS_SENT).every((id) => ids.includes(id))
+  const label = (id) => {
+    const [n, at, last] = [photos, page.photos, SELLER.notice.photos].map((list) => list.indexOf(id) + 1)
+    return n && (all || !at && !last) ? t('reg.photo_n', { n }) : at ? t('photos.page_n', { n: at }) : t('reg.guide_n', { n: last })
+  }
   const wrong = (id) => String(!!addressOf(id).trim() && !tidyAddress(addressOf(id)))
   const typed = (id) => (e) => { ADDRESSES.set(id, e.target.value); e.target.setAttribute('aria-invalid', wrong(id)); swap(note, addressNote(ids)); touched() }
   /** Several lines at once fill the boxes from here on. */

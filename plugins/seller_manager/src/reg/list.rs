@@ -140,6 +140,10 @@ pub fn naver_item(app: &App, args: &Value) -> Rpc {
                 json!({ "name": name, "name2": name2, "extra": extra, "stock": stock })
             })
             .collect();
+        let on = |v: &Value| v.as_array().into_iter().flatten().filter(|x| x["usable"] != false).cloned().collect::<Vec<_>>();
+        let texts: Vec<String> = on(&info["optionCustom"]).iter().map(|t| text(&t["groupName"])).filter(|t| !t.is_empty()).collect();
+        let extra = |e: &Value| json!({ "group": text(&e["groupName"]), "name": text(&e["name"]), "price": e["price"].as_i64().unwrap_or(0), "stock": e["stockQuantity"].as_i64().unwrap_or(0) });
+        let extras: Vec<Value> = on(&detail["supplementProductInfo"]["supplementProducts"]).iter().map(extra).collect();
         let some = |v: &Value| v.as_array().is_some_and(|a| a.iter().any(|x| x["usable"] != false));
         let left_out: Vec<&str> = [(some(&detail["supplementProductInfo"]["supplementProducts"]), "extra"), (some(&info["optionCustom"]), "text"), (rows.len() > 1 && some(&info["optionSimple"]), "stock")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
         let tags: Vec<String> = detail["seoInfo"]["sellerTags"].as_array().into_iter().flatten().map(|t| text(&t["text"])).filter(|t| !t.is_empty()).collect();
@@ -149,7 +153,7 @@ pub fn naver_item(app: &App, args: &Value) -> Rpc {
         Ok(json!({
             "ok": true, "name": text(&o["name"]), "price": price_now(o), "stock": stock, "images": images, "html": text(&o["detailContent"]),
             "option_name": if several { "옵션".to_string() } else { groups.first().cloned().unwrap_or_default() }, "option_name2": if two { groups[1].as_str() } else { "" },
-            "options": options, "tags": tags, "left_out": left_out, "origin": country,
+            "options": options, "texts": texts, "extras": extras, "brand": text(&detail["naverShoppingSearchInfo"]["brandName"]), "tags": tags, "left_out": left_out, "origin": country,
             "tax_free": detail["taxType"] == "DUTYFREE", "there": super::sale::at_naver(&v), "maker": text(&detail["naverShoppingSearchInfo"]["manufacturerName"]), "category": { "id": text(&o["leafCategoryId"]), "path": "" },
         }))
     })())

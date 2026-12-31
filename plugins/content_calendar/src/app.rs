@@ -5,7 +5,7 @@ use crate::files::Upload;
 use crate::model::Cx;
 use crate::net::Reach;
 use crate::text::Texts;
-use crate::{ask, channels, db, feeds, files, ideas, import, notices, posts, sample, share, shelf, tools, undo, view, when};
+use crate::{ask, channels, db, feeds, files, ideas, import, notices, posts, sample, shelf, tools, undo, view, when};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -32,7 +32,7 @@ pub struct App {
 }
 
 pub const METHODS: &[&str] = &[
-    "static", "state", "rev", "slots", "undo", "settings.set", "start", "sample.load", "sample.clear",
+    "static", "state", "glance", "rev", "slots", "undo", "settings.set", "start", "sample.load", "sample.clear",
     "idea.get", "idea.save", "idea.move", "idea.duplicate", "idea.delete", "ideas.add", "stage.save", "stage.move", "stage.delete",
     "post.get", "post.save", "post.schedule", "post.posted", "post.unpost", "post.posted_at", "post.move", "post.next", "post.top", "post.swap", "post.draft",
     "post.duplicate", "post.delete", "post.tags", "post.repeat", "post.repeat_stop", "posts.older", "posts.range", "note.save", "note.delete",
@@ -40,7 +40,7 @@ pub const METHODS: &[&str] = &[
     "channel.save", "channel.order", "channel.pause", "channel.shuffle", "channel.fit", "channel.lost", "channel.delete", "channel.empty", "times.tips",
     "file.begin", "file.piece", "file.end", "file.take", "file.read", "file.thumb", "file.thumbs", "file.replace", "file.save",
     "feeds", "feed.items", "feed.add", "feed.opml", "feed.refresh", "feed.delete", "feed.group", "feed.group_delete",
-    "ai.ideas", "ai.split", "ai.write", "ai.adapt", "ai.fill", "ai.tags", "plan.apply", "tags.apply", "import.read", "import.apply", "import.example", "share.dates",
+    "ai.ideas", "ai.split", "ai.write", "ai.adapt", "ai.fill", "ai.tags", "plan.apply", "tags.apply", "import.read", "import.apply", "import.example"
 ];
 
 impl App {
@@ -137,7 +137,11 @@ impl App {
         }
         self.keep();
         let methods = [METHODS, &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut told = json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) });
+        if let (Some(told), Value::Object(more)) = (told.as_object_mut(), tools::contract()) {
+            told.extend(more);
+        }
+        Ok(told)
     }
 
     fn set(&self, args: &Value) -> Rpc {
@@ -170,6 +174,7 @@ impl App {
         match name {
             "static" => Ok(view::fixed()),
             "state" => self.read(view::state),
+            "glance" => self.read(view::glance),
             "rev" => self.read(|cx| Ok(json!({ "rev": db::rev(cx)?, "today": cx.today() }))),
             "slots" => self.read(|cx| view::slots(cx, args)),
             "undo" => self.write(|cx| undo::undo(cx, args["token"].as_str().unwrap_or_default())),
@@ -181,7 +186,6 @@ impl App {
             "post.get" => self.read(|cx| view::whole(cx, id)),
             "posts.older" => self.read(|cx| view::older(cx, args)),
             "posts.range" => self.read(|cx| view::range(cx, args)),
-            "share.dates" => self.read(|cx| share::dates(cx, args)),
             "channel.lost" => self.read(|cx| Ok(json!({ "posts": channels::split(cx, id, "")?.0.len() }))),
             "channel.save" if args["dry"] == true => self.preview(|cx| channels::call(cx, name, args)),
             "times.tips" => channels::tips(args),

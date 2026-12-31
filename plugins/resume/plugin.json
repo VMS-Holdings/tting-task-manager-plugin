@@ -1,8 +1,10 @@
 {
   "id": "resume",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "manifestVersion": 1,
-  "minAppVersion": "0.1.0",
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
+  "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
   "category": "career",
@@ -17,6 +19,10 @@
     "section": "tools",
     "label": "$t:menu",
     "header": "own"
+  },
+  "app": {
+    "icon": "file-text", "tile": "blue", "dock": true, "window": { "width": 1240, "height": 820 },
+    "widgets": [{ "id": "left", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
   },
   "slots": [],
   "settings": [
@@ -41,10 +47,6 @@
     {
       "method": "resume_own_careers",
       "about": "Jobs of all resumes, without the sample. Takes nothing. In `result`: `careers`, each with id (text), company, role, start, end (YYYY-MM, YYYY, `now` or as typed), did (a list of plain sentences) and from (the plugin and id it was taken from, or null). A job in copies of one resume comes once."
-    },
-    {
-      "method": "share.careers",
-      "about": "Jobs of the resumes, without the sample: `careers`, each with id, company, role, start, end (YYYY-MM, YYYY, `now` or as typed), did (plain sentences) and from (the plugin and id it was taken from, or null). A job in copies of one resume comes once."
     }
   ],
   "requires": {
@@ -52,7 +54,7 @@
       {
         "id": "job_applications",
         "range": "^0.1",
-        "methods": ["share.experiences"]
+        "methods": ["job_applications_own_experiences"]
       }
     ],
     "mcp": []

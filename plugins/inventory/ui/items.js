@@ -69,7 +69,7 @@ const Goods = {
   const wayName = (by) => attrIn(by)?.name ?? t(`field.${by}`)
   const isNumber = (by) => by === 'buy' || by === 'sell' || attrIn(by)?.kind === 'number'
   const keyIn = (item, by) => String((by.startsWith('attr:') ? item.values[by.slice(5)] : item[by]) ?? '')
-  const keyName = (key, by) => (key === '' ? '-' : isNumber(by) ? comma(Number(key)) : key)
+  const keyName = (key, by) => (key === '' ? '-' : isNumber(by) ? amount(Number(key)) : key)
   function groupsOf(items, { by, sort }) {
     const all = new Map()
     for (const i of items) { const k = keyIn(i, by); if (!all.has(k)) all.set(k, []); all.get(k).push(i) }
@@ -91,11 +91,11 @@ const Goods = {
     fill()
     colsBox.lastElementChild.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
-  const itemRow = (i) => h('button', { class: `r${i.id === L.picked ? ' on' : ''}`, type: 'button', 'data-item': i.id, 'aria-current': i.id === L.picked ? 'true' : null, onclick: () => choose(i.id) },
+  const itemRow = (i) => h('button', { class: `r${i.id === L.picked ? ' on' : ''}`, type: 'button', 'data-item': i.id, 'data-id': i.id, 'aria-current': i.id === L.picked ? 'true' : null, onclick: () => choose(i.id) },
     thing(i), i.status === 'low' && h('span', { class: 'dot', title: t('status.low'), role: 'img', 'aria-label': t('status.low') }), stockOf(i.stock))
-  const groupRow = (g, n, col, at) => h('button', { class: `g${g.key === col.pick ? ' on' : ''}`, type: 'button', 'data-group': at ? `${at}-${n}` : n, 'aria-expanded': String(g.key === col.pick), onclick: () => { col.pick = g.key; L.cols.slice(at + 1).forEach((c) => { c.pick = null; c.shown = 0 }); fill(true) } },
+  const groupRow = (g, n, col, at) => h('button', { class: `g${g.key === col.pick ? ' on' : ''}`, type: 'button', 'data-group': at ? `${at}-${n}` : n, 'data-id': `${col.by}=${g.key}`, 'aria-expanded': String(g.key === col.pick), onclick: () => { col.pick = g.key; L.cols.slice(at + 1).forEach((c) => { c.pick = null; c.shown = 0 }); fill(true) } },
     h('span', { class: 'cut', title: keyName(g.key, col.by) }, keyName(g.key, col.by)), h('span', { class: 'stack' }, g.of.slice(0, 3).map((i) => photo(i, 40))),
-    h('span', { class: 'fact' }, h('b', {}, comma(g.of.length)), h('span', { class: 'sub' }, t('list.items_label'))), h('span', { class: 'fact' }, h('b', {}, comma(g.stock).replace('-', '−')), h('span', { class: 'sub' }, t('list.stock_label'))), svg('right', 16))
+    h('span', { class: 'fact' }, h('b', {}, amount(g.of.length)), h('span', { class: 'sub' }, t('list.items_label'))), h('span', { class: 'fact' }, h('b', {}, amount(g.stock).replace('-', '−')), h('span', { class: 'sub' }, t('list.stock_label'))), svg('right', 16))
   function column(items, col, at) {
     const used = L.cols.slice(0, at).map((c) => c.by)
     const regroup = (by) => { L.cols.length = at + 1; Object.assign(col, { by, pick: null, shown: 0 }); fill() }
@@ -103,12 +103,12 @@ const Goods = {
     const pickSort = (e) => menu(e.currentTarget, SORTS.map((s) => ({ text: t(`list.sort_${s}`), on: col.sort === s, run: () => { col.sort = s; fill() } })), { right: true })
     const groups = col.by && groupsOf(items, col)
     const tail = at ? `-${at}` : ''
-    const list = h('div', { class: 'list' })
+    const list = h('div', { class: 'list', id: `list${tail}` })
     const node = h('div', { class: `col${at === 0 && !col.by ? ' wide' : ''}`, onkeydown: (e) => walk(e, list) },
-      h('header', {}, at > 0 && icoBtn('left', t('act.back'), () => { L.cols[at - 1].pick = null; fill() }, { cls: 'goods-back' }),
+      h('header', {}, at > 0 && icoBtn('left', t('act.back'), () => { L.cols[at - 1].pick = null; fill() }, { cls: 'goods-back', id: `back${tail}` }),
         at < DEEP ? btn([h('span', { class: 'cut' }, col.by ? t('list.group_by', { name: wayName(col.by) }) : t('list.group')), svg('down', 14)], pickWay, { cls: 'text', id: `group-by${tail}`, 'aria-haspopup': 'menu' }) : h('span', { class: 'goods-plain' }, t('list.items_label')),
         h('span', { class: 'gap' }), icoBtn('sort', `${t('list.sort')}: ${t(`list.sort_${col.sort}`)}`, pickSort, { id: `sort${tail}`, 'aria-haspopup': 'menu' })),
-      h('div', { class: 'sum' }, h('span', {}, groups ? t('list.groups', { n: groups.length }) : t('list.items', { n: items.length })), h('span', {}, t('list.total', { n: sum(items.map((i) => i.stock)) }))), list)
+      h('div', { class: 'sum' }, h('span', {}, groups ? t('list.groups', { n: groups.length }) : t('list.items', { n: items.length })), h('span', {}, t('list.total', { n: amount(sum(items.map((i) => i.stock))) }))), list)
     if (!items.length) list.append(emptyView(null, L.find.trim() ? t('find.none_for', { text: L.find.trim() }) : t('find.none'), [btn(t('find.clear'), () => { L.find = ''; L.have = false; redraw(); byId('find')?.focus() })], { art: false }))
     else if (groups) Goods.grow(list, groups, (g) => groupRow(g, groups.indexOf(g), col, at), col)
     else Goods.grow(list, sortItems(items, col.sort), itemRow, col)
@@ -139,15 +139,15 @@ const Goods = {
     const most = Math.max(item.safety * 2, item.stock * 1.1)
     const part = (n) => `${Math.max(0, Math.min(100, (n / most) * 100))}%`
     return [item.safety > 0 && h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { class: item.status, style: `width:${part(item.stock)}` }), h('b', { style: `left:${part(item.safety)}` })),
-      h('p', { class: 'sub goods-safety' }, t('item.safety_is', { n: item.safety }))]
+      h('p', { class: 'sub goods-safety' }, t('item.safety_is', { n: amount(item.safety) }))]
   }
   function peekView(item) {
     if (!item) return h('div', { class: 'peek' }, h('div', { class: 'empty' }, h('p', {}, t('list.nothing'))))
     const moves = h('div')
-    recent(item.id).then((all) => put(moves, all.length ? all.slice(0, 3).map((m) => h('button', { class: 'mv', type: 'button', onclick: () => go('history', { tx: m.tx }) }, kindIcon(m.kind),
-      h('span', { class: 'who' }, h('span', { class: `cut${m.partner?.gone ? ' gone' : ''}` }, m.partner?.name ?? Goods.moveName(m)), h('span', { class: 'sub' }, m.partner ? `${Goods.moveName(m)} · ${Goods.day(m.at)}` : Goods.day(m.at))), h('b', { class: `num c-${m.kind}` }, signed(m.delta)))) : h('p', { class: 'sub goods-none' }, t('item.no_moves')))).catch((e) => put(moves, h('p', { class: 'err goods-none' }, errorText(e))))
-    return h('div', { class: 'peek' }, h('div', { class: 'who2' }, photo(item, 72), h('div', { class: 'who' }, h('h2', {}, item.name), item.line && h('span', { class: 'sub' }, item.line)), icoBtn('right', t('act.detail'), () => go('item', { id: item.id }), { id: 'open-item' })),
-      h('div', { class: 'goods-now' }, h('span', { class: `big${item.stock < 0 ? ' minus' : ''}` }, comma(item.stock).replace('-', '−')), statusPill(item)), gauge(item), Goods.three(item), h('p', { class: 'sub goods-recent' }, t('item.recent')), moves)
+    recent(item.id).then((all) => refill(moves, all.length ? all.slice(0, 3).map((m) => h('button', { class: 'mv', type: 'button', 'data-id': m.tx, onclick: () => go('history', { tx: m.tx }) }, kindIcon(m.kind),
+      h('span', { class: 'who' }, h('span', { class: `cut${m.partner?.gone ? ' gone' : ''}` }, m.partner?.name ?? Goods.moveName(m)), h('span', { class: 'sub' }, m.partner ? `${Goods.moveName(m)} · ${Goods.day(m.at)}` : Goods.day(m.at))), h('b', { class: `num c-${m.kind}` }, signed(m.delta)))) : h('p', { class: 'sub goods-none' }, t('item.no_moves')))).catch((e) => refill(moves, h('p', { class: 'err goods-none' }, errorText(e))))
+    return h('div', { class: 'peek', id: 'peek' }, h('div', { class: 'who2' }, photo(item, 72), h('div', { class: 'who' }, h('h2', {}, item.name), item.line && h('span', { class: 'sub' }, item.line)), icoBtn('right', t('act.detail'), () => go('item', { id: item.id }), { id: 'open-item' })),
+      h('div', { class: 'goods-now' }, h('span', { class: `big${item.stock < 0 ? ' minus' : ''}` }, amount(item.stock).replace('-', '−')), statusPill(item)), gauge(item), Goods.three(item), h('p', { class: 'sub goods-recent' }, t('item.recent')), moves)
   }
 
   let colsBox = null
@@ -169,30 +169,30 @@ const Goods = {
     }
     views.at(-1).classList.add('last')
     const left = colsBox.scrollLeft
-    Goods.keep(colsBox, () => put(colsBox, views, peekView(itemOf(L.picked))))
+    Goods.keep(colsBox, () => refill(colsBox, views, peekView(itemOf(L.picked))))
     colsBox.scrollLeft = left
     if (end) views.at(-1).scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
-  const redraw = () => { const root = byId('page').firstElementChild; put(root); PAGES.items.draw(root) }
+  const redraw = () => { const root = byId('page').firstElementChild; refill(root); PAGES.items.draw(root) }
   PAGES.items = {
     fixed: true,
     draw(root) {
       colsBox = null
       if (!S.items.length) {
         L.picked = undefined
-        return put(root, heading(t('nav.items')), emptyView(t('list.empty_title'), t('list.empty_body'), [
+        return refill(root, heading(t('nav.items')), emptyView(t('list.empty_title'), t('list.empty_body'), [
           btn(t('item.add'), () => go('item-form'), { icon: 'plus', cls: 'main', id: 'add-item' }), btn(t('act.import'), () => go('import', { target: 'items' }), { icon: 'sheet' }), btn(t('sample.load'), Goods.once(loadSample), { cls: 'text pri', id: 'load-sample' })]))
       }
       colsBox = h('div', { class: 'cols' })
       const find = finder({ value: L.find, oninput: (text) => { L.find = text; L.cols.forEach((c) => { c.shown = 0 }); fill() } })
       find.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && !e.isComposing) { e.preventDefault(); colsBox.querySelector('.list button')?.focus() } })
-      put(root, heading(t('nav.items'), Goods.addButton(() => go('item-form')), btn(t('nav.data'), () => go('table'), { icon: 'data', id: 'data-page' })),
+      refill(root, heading(t('nav.items'), Goods.addButton(() => go('item-form')), btn(t('nav.data'), () => go('table'), { icon: 'data', id: 'data-page' })),
         h('div', { class: 'goods-stock' }, ['in', 'out'].map((k) => btn(t(`kind.${k}`), () => openNav(k), { icon: k, cls: k, id: `quick-${k}` }))),
         h('div', { class: 'tools' }, find, checkbox(t('find.in_stock'), L.have, (on) => { L.have = on; fill() }, { id: 'in-stock' })), colsBox)
       fill()
     },
     refresh(root) {
-      if (!colsBox || !S.items.length) { put(root); this.draw(root) } else fill()
+      if (!colsBox || !S.items.length) { refill(root); this.draw(root) } else fill()
     },
   }
 
@@ -200,25 +200,25 @@ const Goods = {
   function standing(item) {
     if (item.safety == null) return h('span', { class: 'sub' }, t('item.safety_none'))
     const gap = minus(item.stock, item.safety)
-    return h('span', { class: `pill goods-long ${item.status}` }, gap === 0 ? t('item.equal', { safety: item.safety }) : t(gap < 0 ? 'item.below' : 'item.above', { safety: item.safety, n: Math.abs(gap) }))
+    return h('span', { class: `pill goods-long ${item.status}` }, gap === 0 ? t('item.equal', { safety: amount(item.safety) }) : t(gap < 0 ? 'item.below' : 'item.above', { safety: amount(item.safety), n: amount(Math.abs(gap)) }))
   }
   const facts = (list) => list.length > 0 && h('dl', { class: 'facts' }, list.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value === '' || value == null ? '-' : value))))
-  const valueView = (attr, value) => (attr.kind === 'file' && value ? link(value.name, () => keepFile(() => call('file.save', { id: value.id }))) : textOf(attr, value))
+  const valueView = (attr, value) => (attr.kind === 'file' && value ? link(value.name, () => keepFile(() => call('file.save', { id: value.id })), { 'data-id': `file-${attr.id}` }) : textOf(attr, value))
   function itemView(root, item, moves, more) {
     const off = !!item.deleted_at
-    const card = h('aside', { class: 'card' }, h('div', { class: 'goods-card' }, h('p', { class: 'sub' }, t('field.stock')), h('p', { class: `big${item.stock < 0 ? ' minus' : ''}` }, comma(item.stock).replace('-', '−')), h('p', { class: 'goods-standing' }, standing(item)), !off && Goods.three(item)),
-      h('div', { class: 'moves' }, moves == null ? h('p', { class: 'goods-wait' }, spin()) : !moves.length ? h('p', { class: 'sub goods-wait' }, t('item.no_moves')) : [moves.map((m) => h('button', { class: 'mv', type: 'button', 'data-move': m.tx, onclick: () => go('history', { tx: m.tx }) }, kindIcon(m.kind),
-        h('span', { class: 'who' }, h('span', { class: 'cut' }, Goods.moveName(m)), h('span', { class: 'sub cut' }, Goods.day(m.at), m.partner && [' · ', h('span', { class: m.partner.gone ? 'gone' : '' }, m.partner.name)])), h('span', { class: 'r2 num' }, h('b', { class: `c-${m.kind}` }, signed(m.delta)), h('span', { class: 'sub goods-after' }, comma(m.after).replace('-', '−'))))),
-        more && h('button', { class: 'mv goods-all', type: 'button', onclick: () => go('history', { item: item.id }) }, t('item.all_moves'))]))
+    const card = h('aside', { class: 'card' }, h('div', { class: 'goods-card' }, h('p', { class: 'sub' }, t('field.stock')), h('p', { class: `big${item.stock < 0 ? ' minus' : ''}` }, amount(item.stock).replace('-', '−')), h('p', { class: 'goods-standing' }, standing(item)), !off && Goods.three(item)),
+      h('div', { class: 'moves', id: 'moves' }, moves == null ? h('p', { class: 'goods-wait' }, spin()) : !moves.length ? h('p', { class: 'sub goods-wait' }, t('item.no_moves')) : [moves.map((m) => h('button', { class: 'mv', type: 'button', 'data-move': m.tx, 'data-id': m.tx, onclick: () => go('history', { tx: m.tx }) }, kindIcon(m.kind),
+        h('span', { class: 'who' }, h('span', { class: 'cut' }, Goods.moveName(m)), h('span', { class: 'sub cut' }, Goods.day(m.at), m.partner && [' · ', h('span', { class: m.partner.gone ? 'gone' : '' }, m.partner.name)])), h('span', { class: 'r2 num' }, h('b', { class: `c-${m.kind}` }, signed(m.delta)), h('span', { class: 'sub goods-after' }, amount(m.after).replace('-', '−'))))),
+        more && h('button', { class: 'mv goods-all', type: 'button', id: 'all-moves', onclick: () => go('history', { item: item.id }) }, t('item.all_moves'))]))
     const acts = off ? [h('span', { class: 'pill low' }, t('item.deleted_at', { at: ymd(item.deleted_at) })), btn(t('act.restore'), Goods.once(() => Goods.restore([item.id])), { icon: 'undo', id: 'restore-item' })]
       : [btn(t('act.edit'), () => go('item-form', { id: item.id }), { icon: 'edit', id: 'edit-item' })]
-    put(root, h('button', { class: 'link crumb goods-crumb', type: 'button', onclick: () => go('items') }, svg('left', 13), t('nav.items')), h('div', { class: 'two goods-two' }, h('div', { class: 'goods-main' },
+    refill(root, h('button', { class: 'link crumb goods-crumb', type: 'button', id: 'crumb', onclick: () => go('items') }, svg('left', 13), t('nav.items')), h('div', { class: 'two goods-two' }, h('div', { class: 'goods-main' },
       h('div', { class: 'top' }, h('h1', { class: off ? 'gone' : '' }, item.name), h('span', { class: 'gap' }), acts, btn('', (e) => menu(e.currentTarget, [
         { text: t('item.log'), icon: 'history', run: () => openLog(item) },
         ...(off ? [] : ['-', { text: t('act.delete'), icon: 'trash', risk: true, run: async () => { if (await Goods.remove([item.id], t('item.delete_title', { name: item.name })) && U.route.name === 'item') go('items') } }]),
       ], { right: true }), { icon: 'more', cls: 'square', id: 'item-more', 'aria-label': t('act.more'), 'aria-haspopup': 'menu' })),
       h('div', { class: 'goods-first' }, facts([['SKU', item.sku], [t('field.barcode'), item.barcode]]), photo(item, 94)),
-      facts(S.attrs.map((a) => [a.name, valueView(a, item.values[a.id])])), facts([[t('field.buy'), comma(item.buy)], [t('field.sell'), comma(item.sell)]]), facts([[t('field.safety'), item.safety == null ? '' : comma(item.safety)]])), card))
+      facts(S.attrs.map((a) => [a.name, valueView(a, item.values[a.id])])), facts([[t('field.buy'), amount(item.buy)], [t('field.sell'), amount(item.sell)]]), facts([[t('field.safety'), item.safety == null ? '' : amount(item.safety)]])), card))
   }
   async function readItem(root, id) {
     try {
@@ -238,7 +238,7 @@ const Goods = {
 
   async function openLog(item) {
     const none = () => h('span', { class: 'sub' }, t('item.empty_value'))
-    const read = (l, v) => (v === '' ? none() : ['buy', 'sell', 'safety'].includes(l.field) && Number.isFinite(Number(v)) ? comma(Number(v)) : v)
+    const read = (l, v) => (v === '' ? none() : ['buy', 'sell', 'safety'].includes(l.field) && Number.isFinite(Number(v)) ? amount(Number(v)) : v)
     const line = (l) => h('div', { class: 'goods-log' }, h('time', { class: 'sub num' }, stamp(l.at)), l.action !== 'edit' ? h('span', {}, t(`item.log_${l.action}`)) : l.field === 'photo' ? h('span', {}, t('item.photo_changed'))
       : h('span', {}, h('b', {}, l.field === 'attr' ? l.attr : t(`field.${l.field}`)), h('span', { class: 'goods-change' }, h('span', { class: 'sub' }, read(l, l.before)), ' → ', h('span', {}, read(l, l.after)))))
     const d = dialog({ title: t('item.log'), cls: 'mid', body: [h('p', { class: 'goods-wait' }, spin())] })

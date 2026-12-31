@@ -159,6 +159,13 @@
     "short_text": "Le texte est trop court. Il faut au moins 20 caractères.",
     "busy": "Ce contrat est encore en cours de lecture. Réessayez dans un instant."
   },
+  "bad": {
+    "time": "Vérifiez l’heure.",
+    "points": "Choisissez de 1 à 5 moments.",
+    "same_point": "Deux moments sont identiques. Gardez-en un seul.",
+    "all_past": "Tous les rappels prévus sont passés. Changez la date ou les moments.",
+    "not_confirmed": "Ce contrat est à confirmer. Validez-le d’abord."
+  },
   "form": {
     "group": {
       "trade": "Affaires",
@@ -1464,13 +1471,6 @@
       "folder": "Désactivé, car le dossier utilisé a été supprimé. Choisissez un autre dossier.",
       "type": "Désactivé, car le type utilisé a été supprimé. Choisissez un autre type."
     },
-    "bad": {
-      "time": "Vérifiez l’heure.",
-      "points": "Choisissez de 1 à 5 moments.",
-      "same_point": "Deux moments sont identiques. Gardez-en un seul.",
-      "all_past": "Tous les rappels prévus sont passés. Changez la date ou les moments.",
-      "not_confirmed": "Ce contrat est à confirmer. Validez-le d’abord."
-    },
     "about": {
       "notice": "La limite de préavis approche. Sans action, le contrat est reconduit.",
       "notice_past": "La limite de préavis est passée. Vérifiez si le contrat a été reconduit.",
@@ -2476,5 +2476,20 @@
     "line": "Ligne horizontale",
     "redo": "Rétablir",
     "preview": "Aperçu"
+  },
+  "widget": {
+    "todo": "À faire",
+    "ends": "Bientôt terminés",
+    "check": "Vérifier les contrats lus",
+    "n": "{n, plural, one {# contrat} many {# contrats} other {# contrats}}",
+    "renew": "Décider du renouvellement",
+    "do": "S’en occuper",
+    "none": "Rien à faire",
+    "next": "Le prochain contrat arrive le {date}",
+    "no_ends": "Aucun contrat avec une date de fin",
+    "first": "Ajoutez un contrat pour voir quoi faire et quand",
+    "left": "à faire",
+    "no_type": "Sans type",
+    "more": "{n, plural, one {# autre} many {# autres} other {# autres}}"
   }
 }

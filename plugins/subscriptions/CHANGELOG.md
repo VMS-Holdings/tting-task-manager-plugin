@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.1.5
 
 - In tting-os, Subscriptions has an icon in the Dock, a window of its own and two widgets for the desktop. "Subscriptions a month" shows what goes out a month, and what is due within 7 days. "Next payments" shows what is charged next, when and how much, and marks the ones you decided to cancel. Press one to open the plugin.

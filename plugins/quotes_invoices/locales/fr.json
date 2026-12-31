@@ -298,6 +298,7 @@
     "edit_sent": "Modifier un document déjà envoyé",
     "save_settings": "Changer les réglages",
     "record_payments": "Saisir des paiements",
+    "edit_payment": "Modifier un paiement",
     "remove": "La suppression est définitive",
     "void": "Annuler la facture",
     "write_off": "Passer en perte",
@@ -330,6 +331,10 @@
     "set_numbers": "Numéros",
     "set_defaults": "Valeurs par défaut",
     "set_notify": "Notifications",
+    "set_methods": "Moyens de paiement",
+    "set_mail": "Messagerie",
+    "set_ask_draft_payment": "Demander avant de marquer un brouillon comme envoyé lors d’un paiement",
+    "set_simple": "Vue simple",
     "kind_document": "Devis et factures",
     "kind_payment": "Paiement",
     "kind_contact": "Client",
@@ -1005,5 +1010,9 @@
     "days": "{n, plural, one {# jour} many {# jours} other {# jours}}",
     "unfold": "Voir les tranches de {name}",
     "unpick": "Retirer {name}"
+  },
+  "widget": {
+    "empty": "Rédigez un premier devis ou une facture : le montant à encaisser s’affichera ici.",
+    "calm": "Rien à suivre aujourd’hui."
   }
 }

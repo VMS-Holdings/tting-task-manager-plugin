@@ -62,7 +62,7 @@ function aboutWindow(open) {
       if (!(await apply(mine ? r : { ...r, open: null }, { mine: { about: next }, again: send1 }))) return
       win.close()
       if (mine && V.tab !== 'finish') { refill(F.body); drawSide() }
-      await refresh()
+      await load()
     })
     ok.disabled = false
   }
@@ -157,7 +157,7 @@ async function reviewWindow(imp, into = null) {
       if (!(await apply(r, { problem: (p) => p.kind === 'required' && (say(t('ui.imp.need', { fields: p.fields.map((f) => t(`ui.f.${f}`)).join(', ') }), { error: true, ms: 6000 }), true) }))) return
       win.close()
       S = await call('state')
-      if (O && !(await leave())) return refresh()
+      if (O && !(await leave())) return load()
       await openResume(r.id ?? into.id, 'contact')
     })
     ok.disabled = false

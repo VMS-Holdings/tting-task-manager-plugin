@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+- Opening it in the app while an assistant outside the app uses it no longer fails with "database is locked".
+
 ## 0.2.0
 
 - Two widgets for the desktop of tting-os: the tasks that come next, and the open deals with their amount and how many have stalled. Neither shows contact details or what was said.

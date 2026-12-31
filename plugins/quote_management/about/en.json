@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "Paste a request, get a quote filled in"
+  },
+  "screens": {
+    "home": {
+      "title": "Receivables and to-dos",
+      "body": "See what you are owed, what is overdue and what is due today in one row. Overdue invoices, quotes about to expire and delivery notes you haven’t invoiced are gathered under To do. Each company uses a single currency."
+    },
+    "read": {
+      "title": "A quote filled in from text",
+      "body": "Paste a request you received by email or chat and AI fills in the customer, items, quantities and prices. Values that aren’t in the text are marked yellow. You check and save it yourself."
+    },
+    "match": {
+      "title": "Match bank transactions",
+      "body": "AI reads payers and amounts from the transactions you paste. How much goes to which invoice is worked out from each balance due. Only the lines you check are recorded, and you can undo it afterwards."
+    }
+  },
+  "good": {
+    "late": {
+      "title": "When deciding who to contact first",
+      "body": "Overdue invoices and quotes about to expire are listed with the largest amounts first. Click one to open the document."
+    },
+    "paper": {
+      "title": "When sending documents to customers",
+      "body": "Download quotes, delivery notes and invoices as PDF. It doesn’t issue official electronic tax invoices. Customers can’t open documents through a link, and there is no internal approval step."
+    },
+    "repeat": {
+      "title": "When you send the same invoice every month",
+      "body": "Set a frequency and a start date, and the invoice is created on the day. If the app was closed that day, it is created the next time you open it."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste a request and click “Read”",
+      "body": "Check the filled-in quote and save it. Without AI, only lines with a name, quantity and price are read. You can also write it yourself from scratch."
+    },
+    "invoice": {
+      "title": "Once accepted, click “Convert to invoice”",
+      "body": "The customer and items carry over. To send email straight from the app, you need your company email address and an app password. Otherwise, download the PDF, copy the message and send it from your usual email."
+    },
+    "match": {
+      "title": "Paste bank transactions to match them to invoices",
+      "body": "Matched lines and lines to check are shown separately. Record the right ones and the balance due on each invoice goes down. You can also enter payments one by one."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Requests and bank transactions",
+        "body": "The text you paste goes to the AI model only when you use AI. The names of your saved customers and items go with it so the right ones can be picked. If AI writes an email, a summary of the document is sent. If AI matches the columns of a file, the headers and the first five rows are sent."
+      },
+      "hand": {
+        "title": "Documents and payments you enter",
+        "body": "You can import customers, items and past documents from CSV or Excel files."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read customers, items and amounts from text"
+      },
+      "sum": {
+        "title": "Calculate discounts, tax and totals"
+      },
+      "match": {
+        "title": "Apply incoming payments to invoices"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Quotes, delivery notes, invoices",
+        "body": "Download them as PDF or send them by email."
+      },
+      "due": {
+        "title": "Receivables by customer",
+        "body": "Documents and payments are stored only on this computer."
+      }
+    }
+  }
+}

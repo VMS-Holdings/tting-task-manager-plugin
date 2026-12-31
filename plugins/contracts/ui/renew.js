@@ -7,24 +7,24 @@ SCREENS.renew = {
   load: () => call('works.list', { tab: Renew.tab, folder: Renew.folder, sort: Renew.sort }),
   draw(d) {
     Renew.picked = new Set([...Renew.picked].filter((id) => d.rows.some((w) => w.id === id)))
-    const tab = (id, text) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'renew-' + id, 'aria-selected': String(Renew.tab === id), onclick: () => { Renew.tab = id; Renew.picked.clear(); refresh() } }, text)
+    const tab = (id, text) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'renew-' + id, 'aria-selected': String(Renew.tab === id), onclick: () => { Renew.tab = id; Renew.picked.clear(); reread() } }, text)
     return [topBar(t('menu.renew'), t('common.count', { n: Renew.tab === 'done' ? d.done : d.wait })),
       h('div', { class: 'body' },
         h('div', { class: 'tabs', role: 'tablist' }, tab('wait', t('renew.wait_n', { n: d.wait })), tab('done', t('renew.done_n', { n: d.done })), h('span', { class: 'gap' }),
           h('div', { class: 'row tabtools' },
-            tool('box', S.folders.find((f) => f.id === Renew.folder)?.name ?? t('cal.all_folders'), (e) => menu(e.currentTarget, [{ text: t('cal.all_folders'), on: !Renew.folder, run: () => { Renew.folder = null; refresh() } }, null, ...S.folders.map((f) => ({ icon: 'box', text: f.name, on: Renew.folder === f.id, run: () => { Renew.folder = f.id; refresh() } }))]), { on: !!Renew.folder }),
-            Renew.tab === 'wait' && tool('sort', t('renew.sort_' + Renew.sort), (e) => menu(e.currentTarget, ['due', 'new'].map((k) => ({ text: t('renew.sort_' + k), on: Renew.sort === k, run: () => { Renew.sort = k; refresh() } })))),
+            tool('box', S.folders.find((f) => f.id === Renew.folder)?.name ?? t('cal.all_folders'), (e) => menu(e.currentTarget, [{ text: t('cal.all_folders'), on: !Renew.folder, run: () => { Renew.folder = null; reread() } }, null, ...S.folders.map((f) => ({ icon: 'box', text: f.name, on: Renew.folder === f.id, run: () => { Renew.folder = f.id; reread() } }))]), { on: !!Renew.folder }),
+            Renew.tab === 'wait' && tool('sort', t('renew.sort_' + Renew.sort), (e) => menu(e.currentTarget, ['due', 'new'].map((k) => ({ text: t('renew.sort_' + k), on: Renew.sort === k, run: () => { Renew.sort = k; reread() } })))),
             btn(t('renew.rules'), () => go('rules'), 's', { id: 'rules', icon: 'gear' }))),
         h('div', { class: 'jobs' }, d.rows.length ? d.rows.map(Renew.tab === 'wait' ? workRow : doneRow)
           : Renew.tab === 'done' ? empty(t('renew.done_none'), t('renew.done_none_text'))
             : empty(t('renew.none'), d.next ? t('renew.next', { name: d.next.name, date: d.next.date }) : t('renew.none_text'), btn(t('renew.rules'), () => go('rules'))))),
-      Renew.picked.size > 0 && h('div', { class: 'pick' }, h('b', {}, t('renew.picked', { n: Renew.picked.size })), btn(t('renew.many_renew'), () => settleMany(d.rows, 'renew'), 's'), btn(t('renew.many_end'), () => settleMany(d.rows, 'end'), 's'), icoBtn('x', t('common.close'), () => { Renew.picked.clear(); refresh() }, 's'))]
+      Renew.picked.size > 0 && h('div', { class: 'pick' }, h('b', {}, t('renew.picked', { n: Renew.picked.size })), btn(t('renew.many_renew'), () => settleMany(d.rows, 'renew'), 's'), btn(t('renew.many_end'), () => settleMany(d.rows, 'end'), 's'), icoBtn('x', t('common.close'), () => { Renew.picked.clear(); reread() }, 's'))]
   },
 }
-const workRow = (w) => h('div', { class: 'card job' }, h('input', { type: 'checkbox', checked: Renew.picked.has(w.id), 'aria-label': t('renew.pick', { name: w.name }), onchange: (e) => { Renew.picked[e.target.checked ? 'add' : 'delete'](w.id); refresh() } }),
+const workRow = (w) => h('div', { class: 'card job', 'data-id': w.id }, h('input', { type: 'checkbox', checked: Renew.picked.has(w.id), 'aria-label': t('renew.pick', { name: w.name }), onchange: (e) => { Renew.picked[e.target.checked ? 'add' : 'delete'](w.id); reread() } }),
   whenBox(w), h('div', { class: 'jobtext' }, h('button', { class: 'link', type: 'button', onclick: () => go('detail', { id: w.contract }) }, clip(w.name)), h('p', { class: 'sub clip2' }, w.about), h('p', { class: 'tiny' }, [S.folders.find((f) => f.id === w.folder)?.name, w.rule_name].filter(Boolean).join(' · '))),
   btn(t('renew.settle'), () => openWork(w.id), '', { 'data-work': w.id }))
-const doneRow = (w) => h('div', { class: 'card job' }, h('div', { class: 'when' }, h('b', {}, w.way === 'renew' ? svg('renew', 20) : svg(w.way === 'end' ? 'minus' : 'tick', 20))),
+const doneRow = (w) => h('div', { class: 'card job', 'data-id': w.id }, h('div', { class: 'when' }, h('b', {}, w.way === 'renew' ? svg('renew', 20) : svg(w.way === 'end' ? 'minus' : 'tick', 20))),
   h('div', { class: 'jobtext' }, h('button', { class: 'link', type: 'button', onclick: () => go('detail', { id: w.contract }) }, clip(w.name)), h('p', { class: 'sub' }, t('renew.did_' + w.way), ' · ', t('common.by.' + w.by), ' · ', when(w.at)), w.title && h('p', { class: 'tiny clip2' }, w.title)),
   w.way === 'renew' ? h('span', { class: 'num strong' }, t('renew.until', { date: w.new_end })) : w.way === 'end' ? pill(t('common.status.ended')) : null)
 
@@ -44,13 +44,13 @@ async function settleMany(rows, way) {
   if (!out) return
   Renew.picked.clear()
   if (out.changed.length) say(t('renew.changed_many', { n: out.changed.length }), { error: true, ms: 8000 }); else settled(out)
-  refresh()
+  reread()
 }
 
 /** The panel where one is settled. Works from the list and from a contract. */
 async function openWork(id) {
   let w = await act(() => call('works.get', { id }))
-  if (!w) return refresh()
+  if (!w) return reread()
   const form = { way: 'renew', new_end: w.suggest ?? '', title: w.suggest_title, body: w.suggest_body }
   let touched = false, busy = false, bad = '', told = '', thinking = w.job
   const write = (k, v) => { form[k] = v; touched = true }
@@ -86,7 +86,7 @@ async function openWork(id) {
     touched = false
     await panel.close()
     settled(out)
-    refresh()
+    reread()
   }
   const way = (k) => h('label', { class: 'opt' + (form.way === k ? ' on' : '') }, h('input', { type: 'radio', name: 'way', checked: form.way === k, value: k, onchange: () => choose(k) }), h('span', {}, k === 'end' && w.ends ? t('renew.way_end_at', { date: w.ends }) : t('renew.way_' + k), h('small', {}, t(`renew.way_${k}_text`))))
   const panel = drawer(w.name, () => [
@@ -110,10 +110,10 @@ SCREENS.rules = {
   load: () => call('rules.list'),
   draw: (d) => [h('header', { class: 'top' }, icoBtn('left', t('common.back'), () => back('renew')), h('h1', {}, t('renew.rules')), h('span', { class: 'gap' }), btn(t('renew.rule_add'), () => openRule(null), 'main', { id: 'rule-add', icon: 'plus', disabled: d.rows.length >= 50 })),
     h('div', { class: 'body' }, h('p', { class: 'sub', style: 'margin-bottom:12px' }, t('renew.rules_text')),
-      d.rows.length ? h('div', { class: 'cards' }, d.rows.map((r) => h('div', { class: 'card alert' + (r.active ? '' : ' offed') },
+      d.rows.length ? h('div', { class: 'cards' }, d.rows.map((r) => h('div', { class: 'card alert' + (r.active ? '' : ' offed'), 'data-id': r.id },
         h('div', { class: 'gap' }, h('button', { class: 'link', type: 'button', 'data-rule': r.id, onclick: () => openRule(r) }, clip(r.name)), h('p', { class: 'sub' }, ruleWords(r)), r.auto && h('p', { class: 'tiny' }, t('renew.auto_on')), r.why && h('p', { class: 'bad' }, t(r.why)),
           r.late > 0 && h('p', { class: 'row tiny late' }, t('renew.rule_late', { n: r.late }), btn(t('renew.rule_bring'), async () => { const out = await run(() => call('rules.bring', { id: r.id })); if (out) say(t('detail.raised')) }, 's', { 'data-bring': r.id }))),
-        toggle(r.active, t('renew.rule_on', { name: r.name }), async (v) => { if (v && r.auto && !(await confirmAsk(t('renew.auto_ask'), t('renew.auto_text'), t('renew.auto_ok')))) return refresh(); const out = await run(() => call('rules.toggle', { id: r.id, active: v })); if (out) say(v && out.passed ? t('renew.rule_passed', { n: out.passed }) : t(v ? 'renew.rule_is_on' : 'renew.rule_is_off')) }),
+        toggle(r.active, t('renew.rule_on', { name: r.name }), async (v) => { if (v && r.auto && !(await confirmAsk(t('renew.auto_ask'), t('renew.auto_text'), t('renew.auto_ok')))) return reread(); const out = await run(() => call('rules.toggle', { id: r.id, active: v })); if (out) say(v && out.passed ? t('renew.rule_passed', { n: out.passed }) : t(v ? 'renew.rule_is_on' : 'renew.rule_is_off')) }),
         icoBtn('trash', t('common.delete'), async () => { if (await confirmAsk(t('renew.rule_delete', { name: r.name }), t('common.no_undo'), t('common.delete'), true)) run(() => call('rules.delete', { id: r.id })) }))))
         : empty(t('renew.rules_none'), t('renew.rules_none_text'), btn(t('renew.rule_add'), () => openRule(null), 'main')))],
 }
@@ -124,7 +124,7 @@ function openRule(old) {
   const r = structuredClone(old ?? { name: '', kind: 'renew', folder: null, type: null, filter: null, key: 'due', n: 30, side: 'before', about: '', auto: false, active: true })
   const was = JSON.stringify(r)
   let look = null, asking = 0
-  const ahead = async () => { const mine = ++asking; try { const d = await call('rules.preview', r); if (mine === asking && look) put(look, t('renew.ahead', { n: d.count }), d.passed > 0 && ' ' + t('renew.passed', { n: d.passed })) } catch { if (look) put(look, '') } }
+  const ahead = async () => { const mine = ++asking; try { const d = await call('rules.preview', r); if (mine === asking && look) putIn(look, t('renew.ahead', { n: d.count }), d.passed > 0 && ' ' + t('renew.passed', { n: d.passed })) } catch { if (look) putIn(look, '') } }
   const save = async () => {
     r.name = r.name.trim()
     if (!r.name) { say(t('error.name_empty'), { error: true }); return byId('rule-name').focus() }
@@ -136,7 +136,7 @@ function openRule(old) {
     if (!out) return
     await panel.close()
     if (!out.kept) say(out.passed ? t('renew.rule_passed', { n: out.passed }) : t('common.saved'))
-    refresh()
+    reread()
   }
   const set = (k, v, again) => { r[k] = v; if (again) panel.redraw(); ahead() }
   const panel = drawer(old ? old.name : t('renew.rule_add'), () => {

@@ -1,9 +1,11 @@
-use crate::app::{App, Plugin, Table};
+use crate::app::{App, Plugin, Table, listen};
 use crate::mcp::Server;
 use crate::rpc::{NOT_FOUND, Out, Rpc};
 use crate::tools::{Act, Asked, Edit, Plan, Tool, done};
 use crate::{db, find_app_env};
 use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
 
 const SQL: &[&str] = &["CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; CREATE TABLE rows (n INTEGER) STRICT;"];
@@ -172,4 +174,97 @@ fn reads_the_variables_of_either_app() {
     let empty_first = |key: &str| Some(if key.starts_with("TTING_OS_") { "os" } else { "" }.to_string());
     assert_eq!(find_app_env("PLUGIN_DB", empty_first).as_deref(), Some("os"));
     assert_eq!(find_app_env("PLUGIN_DB", |_| None), None);
+}
+
+fn with_write_ahead_log(app: &App) -> PathBuf {
+    let db = app.env().db;
+    db::open(&db, SQL).unwrap().pragma_update(None, "journal_mode", "WAL").unwrap();
+    db
+}
+
+fn logs(db: &Path) -> usize {
+    ["-wal", "-shm"].iter().filter(|end| PathBuf::from(format!("{}{end}", db.display())).exists()).count()
+}
+
+const READS: &str = "PLUGIN_KIT_TEST_READS";
+
+/// Another program that opens the storage again and again. It runs on its own only when the test below starts it.
+#[test]
+fn reads_from_outside() {
+    let Ok(db) = std::env::var(READS) else { return };
+    let look = || {
+        let c = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        // Most programs do not wait, and rusqlite does by itself.
+        c.busy_timeout(std::time::Duration::ZERO)?;
+        c.query_row("SELECT count(*) FROM rows", [], |r| r.get::<_, i64>(0))
+    };
+    let refused: Vec<String> = (0..2000).filter_map(|_| look().err()).map(|e| e.to_string()).collect();
+    assert_eq!(refused, Vec::<String>::new());
+}
+
+#[test]
+fn lets_other_programs_read_while_it_answers() {
+    let app = small(GOOD);
+    let db = with_write_ahead_log(&app);
+    app.call("state", &json!({})).unwrap();
+    let mut reader = Command::new(std::env::current_exe().unwrap()).args(["--exact", "tests::reads_from_outside"]).env(READS, &db).spawn().unwrap();
+    let ended = loop {
+        app.call("state", &json!({})).unwrap();
+        if let Some(status) = reader.try_wait().unwrap() {
+            break status;
+        }
+    };
+    assert!(ended.success());
+}
+
+#[test]
+fn keeps_the_storage_open_until_it_is_stopped() {
+    let app = small(GOOD);
+    let db = with_write_ahead_log(&app);
+    assert_eq!(logs(&db), 0);
+    app.call("state", &json!({})).unwrap();
+    assert_eq!(logs(&db), 2, "open between two requests");
+
+    let moved = app.env().data.join("moved");
+    app.handle("activate", &json!({ "host": { "data_dir": moved, "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    assert_eq!(logs(&db), 0, "the storage it was in before is closed");
+
+    let app = small(GOOD);
+    let db = with_write_ahead_log(&app);
+    let add = json!({ "method": "tool", "params": { "name": "t_edit", "args": { "action": "add", "n": 1 } } });
+    let asked = format!("{add}\n{add}\n{add}\n{}\n", json!({ "method": "dispose" }));
+    listen(&app, asked.as_bytes());
+    assert_eq!(logs(&db), 0, "nothing is left beside it");
+    assert_eq!(rows(&db::open(&db, SQL).unwrap()).unwrap(), 3, "what was asked before the end is done");
+    app.call("state", &json!({})).unwrap();
+    assert_eq!(logs(&db), 0, "a request that ends later does not open it for good");
+}
+
+#[test]
+fn closes_the_storage_with_the_mcp_server() {
+    let data = small(GOOD).env().data;
+    let db = data.join("small_one.sqlite");
+    db::open(&db, SQL).unwrap().pragma_update(None, "journal_mode", "WAL").unwrap();
+    let server = Server(App::alone(GOOD, data, Path::new(env!("CARGO_MANIFEST_DIR"))));
+    assert_eq!(server.call("t_rows", &json!({}))["content"][0]["text"], "Counted.");
+    assert_eq!(logs(&db), 2);
+    drop(server);
+    assert_eq!(logs(&db), 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn takes_a_storage_that_was_put_in_place_of_the_old_one() {
+    let app = small(GOOD);
+    let db = with_write_ahead_log(&app);
+    app.tool("t_edit", &json!({ "action": "add", "n": 1 }), None, false).unwrap();
+    std::fs::remove_dir_all(&app.env().data).unwrap();
+    let new = with_write_ahead_log(&app);
+    let other = db::open(&new, SQL).unwrap();
+    other.execute("INSERT INTO rows VALUES (1), (2)", []).unwrap();
+    assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 2);
+    assert_eq!(logs(&db), 2, "the log of the new one stays when the old one is closed");
+    drop(other);
+    assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 2);
+    assert_eq!(logs(&db), 2);
 }

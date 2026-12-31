@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
 ## 0.2.0
 
 - Two widgets for the desktop of tting-os. "Attendance today" shows how far each class is marked and how many are absent. "Reports in progress" shows how many comments each draft still needs. Neither shows a student's name or score. Press a line to open it.

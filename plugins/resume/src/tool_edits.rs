@@ -1,13 +1,15 @@
-//! The actions of `resume_edit`.
+//! What the actions of the tools that change something do.
 use crate::app::App;
-use crate::clean::{ENTRIES_MAX, unbullet};
-use crate::doc::{Doc, Entry};
+use crate::answers::{done, explain};
+use crate::clean::unbullet;
+use crate::doc::{Doc, Entry, NO_DATES, has_did};
 use crate::edit::{self, Edit};
 use crate::ops::{self, PLAIN, title_of};
 use crate::rpc::{Out, Rpc, s};
+use crate::shape::{tell, ticks};
 use crate::text::Texts;
-use crate::tools::{done, explain, tell};
-use crate::{exchange, import, show, store};
+use crate::tools::{EDIT, EDIT_ENTRY, EDIT_LOOK, EDIT_PHOTO, EDIT_VERSION, SAMPLE};
+use crate::{db, exchange, import, show, store};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -49,13 +51,23 @@ fn unmarked(entry: &Value) -> Value {
     e
 }
 
-/// Names the assistant may have mistaken are told, not dropped in silence.
-fn known_fields(kind: &str, f: &Value) -> Out<()> {
+/// What a section has no place for is told, not dropped in silence.
+fn belongs(kind: &str, given: &Value) -> Out<()> {
+    let f = &given["f"];
+    if !given["did"].is_null() && !has_did(kind) {
+        return Err(tell(format!("Entries of `{kind}` have no sentences, so `did` does not belong there. Nothing was saved.")));
+    }
+    if !given["about_on"].is_null() && kind != "experience" {
+        return Err(tell(format!("`about_on` is only for `experience`, not for `{kind}`. Nothing was saved.")));
+    }
+    if f["relation"].as_str().is_some_and(|v| !["personal", "work"].contains(&v)) {
+        return Err(tell("`relation` must be one of: personal, work. Nothing was saved."));
+    }
     let wrong: Vec<&str> = f.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).filter(|k| !edit::field_names(kind).any(|f| f == *k)).collect();
     if wrong.is_empty() {
         return Ok(());
     }
-    Err(tell(format!("`{kind}` has no field `{}`. It has: `{}`. Nothing was saved.", wrong.join("`, `"), edit::field_names(kind).collect::<Vec<_>>().join("`, `"))))
+    Err(tell(format!("`{kind}` has no field {}. It has: {}. Nothing was saved.", ticks(wrong), ticks(edit::field_names(kind)))))
 }
 
 fn ids(args: &Value) -> Vec<i64> {
@@ -101,7 +113,21 @@ fn change(c: &Connection, id: i64, what: &str, work: impl FnOnce(&mut Doc) -> Ed
     after(c, id, what, &new)
 }
 
-fn work(app: &App, c: &Connection, name: &str, args: &Value) -> Edit<Value> {
+fn star(c: &Connection, args: &Value) -> Edit<Value> {
+    let given = args["templates"].as_array().cloned().unwrap_or_default();
+    let mut view = store::view(c)?;
+    let mut starred = view.get("starred").and_then(Value::as_array).cloned().unwrap_or_default();
+    starred.retain(|t| !given.contains(t));
+    if args["on"] == true {
+        starred.extend(given);
+    }
+    view.insert("starred".into(), json!(starred));
+    db::put_setting(c, "view", &view.into())?;
+    db::bump(c)?;
+    said("Starred templates saved.", json!({ "starred": starred }))
+}
+
+fn work(app: &App, c: &Connection, tool: &str, name: &str, args: &Value) -> Edit<Value> {
     let env = app.env();
     let id = args["resume"].as_i64().unwrap_or(0);
     let kind = s(args, "section");
@@ -109,87 +135,82 @@ fn work(app: &App, c: &Connection, name: &str, args: &Value) -> Edit<Value> {
     let part = format!("{kind}/{entry}");
     // `force` belongs to a person who has seen both texts.
     let with = |key: &str, v: Value| json!({ "rev": args["rev"], key: v });
-    match name {
-        "create" => {
+    match (tool, name) {
+        (EDIT, "create") => {
             let new = ops::create(c, args, &env.lang)?;
             after(c, new, "Resume made.", &[])
         }
-        "settings" => change(c, id, "Settings saved.", |d| edit::save_about(d, &with("about", args.clone())).map(|()| ("about".into(), vec![]))),
-        "duplicate" => {
+        (EDIT, "settings") => change(c, id, "Settings saved.", |d| edit::save_about(d, &with("about", args.clone())).map(|()| ("about".into(), vec![]))),
+        (EDIT, "duplicate") => {
             let new = ops::duplicate(c, id, &env)?;
             after(c, new, "Copied.", &[])
         }
-        "contact" => change(c, id, "Contact saved.", |d| edit::save_contact(d, &with("contact", args["contact"].clone())).map(|()| ("contact".into(), vec![]))),
-        "summary" => change(c, id, "Summary saved.", |d| edit::save_summary(d, &with("text", args["text"].clone())).map(|()| ("summary".into(), vec![]))),
-        "add" => {
+        (EDIT, "contact") => change(c, id, "Contact saved.", |d| edit::save_contact(d, &with("contact", args["contact"].clone())).map(|()| ("contact".into(), vec![]))),
+        (EDIT, "summary") => change(c, id, "Summary saved.", |d| edit::save_summary(d, &with("text", args["text"].clone())).map(|()| ("summary".into(), vec![]))),
+        (EDIT_ENTRY, "add") => {
             let given = args["entries"].as_array().cloned().unwrap_or_default();
-            if given.is_empty() || given.len() > 20 {
-                return Err(tell("`entries` must hold 1 to 20 entries").into());
-            }
             change(c, id, &format!("{} added.", given.len()), |d| {
                 let mut new = vec![];
                 for e in &given {
-                    known_fields(&kind, &e["f"])?;
+                    belongs(&kind, e)?;
                     new.push(edit::add(d, &kind, &unmarked(e))?);
                 }
                 edit::section(d, &kind)?.shown = true;
                 Ok((format!("{kind}/{}", new[0]), new))
             })
         }
-        "take_experiences" => {
+        (EDIT_ENTRY, "take_experiences") => {
             let kept = exchange::kept(c)?;
             change(c, id, "Experiences added.", |d| exchange::take(d, &kept, &args["experiences"]).map(|new| (format!("experience/{}", new[0]), new)))
         }
-        "update" => change(c, id, "Entry saved.", |d| {
-            known_fields(&kind, &args["f"])?;
+        (EDIT_ENTRY, "update") => change(c, id, "Entry saved.", |d| {
+            belongs(&kind, args)?;
             let now = edit::entry(d, &kind, entry)?.rev;
             if args["rev"].as_i64() != Some(now) {
                 return Err(edit::No::Problem(json!({ "kind": "conflict", "part": part, "rev": now })));
             }
             edit::update(d, &kind, entry, &unmarked(args)).map(|()| (part, vec![entry]))
         }),
-        "move" => change(c, id, "Moved.", |d| {
-            let to = args["to"].as_u64().unwrap_or(0) as usize;
-            if args["entry"].is_null() {
-                edit::section(d, &kind)?;
-                move_section(d, &kind, to);
-                return Ok(("order".into(), vec![]));
-            }
-            edit::move_entry(d, &kind, entry, to).map(|()| (part, vec![]))
+        (EDIT_ENTRY, "move") => change(c, id, "Moved.", |d| {
+            edit::move_entry(d, &kind, entry, args["to"].as_u64().unwrap_or(0) as usize).map(|()| (part, vec![]))
         }),
-        "hide" | "show" => change(c, id, if name == "hide" { "Hidden. Nothing is lost." } else { "Shown again." }, |d| {
+        (EDIT_ENTRY, _) => change(c, id, if name == "hide" { "Hidden. Nothing is lost." } else { "Shown again." }, |d| {
             let ids = ids(args);
-            if ids.is_empty() {
-                edit::section(d, &kind)?.shown = name == "show";
-            }
             for id in &ids {
                 edit::entry(d, &kind, *id)?.hidden = name == "hide";
             }
-            Ok((ids.first().map_or_else(|| kind.clone(), |id| format!("{kind}/{id}")), ids))
+            Ok((format!("{kind}/{}", ids[0]), ids))
         }),
-        "section" => change(c, id, "Section saved.", |d| {
+        (EDIT, "section") => change(c, id, "Section saved.", |d| {
+            if !args["by_date"].is_null() && NO_DATES.contains(&kind.as_str()) {
+                return Err(tell(format!("Entries of `{kind}` have no dates to sort by. Nothing was saved.")).into());
+            }
             let usual = env.texts.t(&d.about.lang, &format!("paper.{kind}"), &[]);
-            edit::save_section(d, &kind, args, &usual).map(|()| (kind.clone(), vec![]))
+            edit::save_section(d, &kind, args, &usual)?;
+            if let Some(to) = args["to"].as_u64() {
+                move_section(d, &kind, to as usize);
+            }
+            Ok((kind.clone(), vec![]))
         }),
-        "look" => {
+        (EDIT, "usual_order") => change(c, id, "The sections are in their usual order.", |d| {
+            edit::usual_order(d);
+            Ok(("order".into(), vec![]))
+        }),
+        (EDIT_LOOK, "set") => {
             ops::look(c, id, &args["look"], "")?;
             let look = store::load(c, id)?.doc.look;
             said("Look saved.", json!({ "resume": id, "look": look }))
         }
-        "fit" => match ops::fit(c, id)? {
+        (EDIT_LOOK, "fit") => match ops::fit(c, id)? {
             Some(pages) => said(format!("Fitted to {pages} page(s)."), json!({ "resume": id, "pages": pages, "look": store::load(c, id)?.doc.look })),
             None => said("It does not fit on one page, or it is empty. Nothing was changed.", json!({ "resume": id, "fitted": false })),
         },
-        "undo" | "redo" => match store::step(c, id, name)? {
+        (EDIT_LOOK, _) => star(c, args),
+        (EDIT, _) => match store::step(c, id, name)? {
             Some(part) => after(c, id, &format!("`{part}` is as it was {}.", if name == "undo" { "before" } else { "after the change" }), &[]),
             None => said(format!("There is nothing to {name}."), json!({ "resume": id })),
         },
-        "versions" => {
-            store::load(c, id)?;
-            let v = store::versions(c, id)?;
-            said(format!("{} versions.", v.len()), json!({ "resume": id, "versions": v }))
-        }
-        "restore" => {
+        (EDIT_VERSION, _) => {
             ops::restore(c, id, args["version"].as_i64().unwrap_or(0))?;
             after(c, id, "The older version is back.", &[])
         }
@@ -214,15 +235,20 @@ fn import_text(app: &App, args: &Value) -> Rpc {
     done(text, json!({ "resume": id, "read_by": read["by"], "check": check, "not_placed": read["left"], "cut": read["cut"] }))
 }
 
-pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
-    if name == "import_text" { import_text(app, args) } else { app.write(|c| work(app, c, name, args)).map_err(explain) }
+pub fn run(app: &App, tool: &str, name: &str, args: &Value) -> Rpc {
+    if name == "import_text" { import_text(app, args) } else { app.write(|c| work(app, c, tool, name, args)).map_err(explain) }
 }
 
-/// What an action that asks would do now. The card is in `lang`, the language the person reads.
-pub fn plan(c: &Connection, name: &str, args: &Value, texts: &Texts, lang: &str) -> Out<Plan> {
+/// What the action of `tool` that asks would do now. The card is in `lang`, the language the person reads.
+pub fn plan(c: &Connection, tool: &str, args: &Value, texts: &Texts, lang: &str) -> Out<Plan> {
     let say = |key: &str| texts.t(lang, &format!("card.{key}"), &[]);
-    let title = say(name);
-    if name == "clear_sample" {
+    let title = say(match tool {
+        SAMPLE => "clear_sample",
+        EDIT_ENTRY => "delete_entries",
+        EDIT_PHOTO => "clear_photo",
+        _ => "delete",
+    });
+    if tool == SAMPLE {
         let found: Vec<_> = store::list(c)?.into_iter().filter(|r| r.sample).collect();
         if found.is_empty() {
             return Err(tell("There is no sample to remove."));
@@ -235,12 +261,9 @@ pub fn plan(c: &Connection, name: &str, args: &Value, texts: &Texts, lang: &str)
     let id = args["resume"].as_i64().unwrap_or(0);
     let r = store::load(c, id).map_err(|f| explain(f.into()))?;
     let resume = (say("resume"), r.doc.about.name.clone());
-    Ok(match name {
-        "delete_entries" => {
+    Ok(match tool {
+        EDIT_ENTRY => {
             let (kind, ids) = (s(args, "section"), ids(args));
-            if ids.is_empty() || ids.len() > ENTRIES_MAX {
-                return Err(tell(format!("`ids` must hold 1 to {ENTRIES_MAX} numbers of entries")));
-            }
             let sec = r.doc.section(&kind).ok_or_else(|| tell("No such section."))?;
             let find = |id: &i64| sec.entries.iter().find(|e| e.id == *id).ok_or_else(|| tell(format!("`{kind}` has no entry {id}. Nothing was removed.")));
             let found = ids.iter().map(find).collect::<Out<Vec<&Entry>>>()?;
@@ -262,7 +285,7 @@ pub fn plan(c: &Connection, name: &str, args: &Value, texts: &Texts, lang: &str)
             });
             Plan { title, rows, stamp: stamp(&(id, marks)), work }
         }
-        "clear_photo" => {
+        EDIT_PHOTO => {
             let jpg = store::photo(c, id)?.ok_or_else(|| tell("This resume has no photo."))?;
             let work: Work = Box::new(move |c| {
                 ops::drop_photo(c, id)?;

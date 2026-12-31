@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.7
+
+- What you are typing no longer lands in another row when the assistant changes the list at the same moment.
+- A box you have already saved shows what the assistant changed in it, and no longer puts your earlier text back.
+
+## 0.1.6
+
+- In tting-os, Quotes and Invoices has an icon in the Dock, a window of its own and two widgets for the desktop. "Unpaid" shows how much is still to come in and how much of it is overdue. "Needs attention" shows whom to remind and what is due next. Press a line to open that invoice.
+- What the app's AI changes shows on the open screen at once. What you are typing stays, in a form, a payment, a note, a message or the settings, and you are told when the same document changed meanwhile.
+- When you save your own details while the app's AI changes something else in the settings, both stay. You are asked only when both changed the same part.
+- The app's AI now has separate tools for documents, clients, items, taxes, payments, notes, settings and the sample. What asked you on a card before still does. If an assistant outside the app uses this plugin, it finds the same work under new names. Payments and settings need your approval, so they are changed only inside the app.
+- The app's AI can also undo a change of status, save a file attached to a document, look up what you charged for something before, and see the form you have not saved yet. It says so when something it sends does not fit instead of leaving it out.
+- Calendar 0.2.0, Customers 0.2.0 and Household budget 0.1.5 or later are needed to show the money clients owe you or paid you. Older versions of them stop showing it until you update them.
+- Everything you saved stays as it is.
+
 ## 0.1.5
 
 - The assistant can list the invoices that are still to be paid by their due day, and the payments that came in during a month, without the sample.

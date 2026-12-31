@@ -39,7 +39,7 @@ function boxCard() {
   h('p', { class: 'hint' }, t('stats.boxes_note')))
 }
 const oftenCard = () => card('often', t('stats.often'), R.often.length > 0 && btn(t('stats.practice_often'), () => startStudy({ source: 'often', ...(statsDeck != null && { deck: statsDeck }) }), 'small', { id: 'practice-often' }),
-  R.often.length ? h('div', { class: 'lines' }, R.often.map((c) => h('button', { class: 'line', type: 'button', 'data-often': c.id, 'data-key': 'often-' + c.id, onclick: () => editCard(c.id) },
+  R.often.length ? h('div', { class: 'lines' }, R.often.map((c) => h('button', { class: 'line', type: 'button', 'data-id': c.id, 'data-key': 'often-' + c.id, onclick: () => editCard(c.id) },
     h('span', { class: 'what' }, h('b', {}, c.front), h('span', { class: 'sub' }, c.back)), h('span', { class: 'count num' }, t('stats.wrong_times', { n: c.wrong })))))
     : h('p', { class: 'sub' }, t('stats.often_none')),
   h('p', { class: 'hint' }, t('stats.often_note')))

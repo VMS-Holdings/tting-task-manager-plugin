@@ -8,21 +8,20 @@ const WRONG = { naver: { key: 'id', secret: 'secret' }, coupang: { key: 'access'
 // ---------- pictures of the marketplaces' pages ----------
 /** The words on those pages, which are in Korean for every reader. */
 const SEEN = {
-  login: '로그인', start: '커머스API센터 시작하기', join: '계정생성', join_name: '이름', join_mail: '이메일', join_code: '인증번호', join_go: '가입하기',
-  apps: '애플리케이션 등록', app_new: '등록하기', app_name: '애플리케이션 이름', app_about: '설명', app_ip: 'API호출 IP', app_groups: '전체 API 그룹', group_1: '상품', group_2: '주문 판매자', group_all: '모두 추가', app_go: '등록',
-  app_id: '애플리케이션 ID', app_secret: '애플리케이션 시크릿', copy: '복사', show: '보기', edit: '수정', save: '저장', ok: '확인',
+  login: '로그인', start: '커머스API센터 시작하기', edit: '수정', ok: '확인',
   menu_1: '상품관리', menu_2: '가격관리', menu_3: '주문/배송', menu_4: '정산', my_id: '내 아이디', info: '판매자정보', account: '계정정보', info_more: '추가판매정보', leave: '로그아웃',
   keys: 'OPEN API 키 발급', key_go: 'API Key 발급 받기', use: '키의 사용 목적을 골라주세요', open_api: 'OPEN API', agree: '약관 동의 및 Key 발급받기', agree_1: 'API 이용 약관에 동의합니다', agree_2: '카테고리 자동 매칭 서비스 이용에 동의합니다', cancel: '취소',
   how: '업체 입력 방식', linker: '연동업체 선택', own: '자체개발(직접입력)', company: '업체명', url: 'URL', ip: 'IP 주소', vendor: '업체코드', until: '유효 기간', left: '180일 남음', ending: '7일 남음', again: '재발급', drop: '삭제', access: 'Access Key', secret: 'Secret Key', link_info: '연동 정보',
 }
 const hit = (n, key) => h('span', { class: 'hit' }, h('b', {}, n), SEEN[key])
+/** A button whose name nobody here has seen. */
+const unseen = (n) => h('span', { class: 'hit' }, h('b', {}, n), h('span', { class: 'ln blank' }))
 const plain = (key) => h('span', { class: 'but' }, SEEN[key])
 const place = (key) => h('span', { class: 'at' }, SEEN[key])
 const row = (...x) => h('div', { class: 'rowx' }, x)
 const card = (...x) => h('div', { class: 'card' }, x)
 const line = (w) => h('span', { class: 'ln', style: `width:${w}%` })
 const cell = (n, key, ...value) => h('div', { class: 'cellx' }, h('span', { class: 'cl' }, SEEN[key]), h('span', { class: 'cv' + (n ? ' on' : '') }, n > 0 && h('b', {}, n), value))
-const value = (key, text, ...buttons) => cell(-1, key, text, h('span', { class: 'ends' }, buttons.map((k) => h('em', {}, SEEN[k]))))
 const ipText = () => UI.ip.ip ?? '…'
 const shop = () => t('pic.my_shop')
 
@@ -46,14 +45,37 @@ const issued = (at, marked) => {
     row(place('link_info'), press(at, 'edit')))
 }
 
+/** Parts of Naver's own pages, in `naver/`. `size` is of the file, which is drawn twice as dense; the rest are places on it in percent: left, top, width, height. */
+const SHOTS = {
+  ask: { size: [1118, 746], go: [50.36, 82.97, 21.44, 10.54] },
+  name: { size: [1053, 310], field: [33.72, 46.1, 59.96, 25.32] },
+  terms: { size: [1008, 243], all: [0.1, 5, 59.7, 17.5], go: [49.4, 49.17, 47.6, 40] },
+  new: { size: [1628, 288], go: [67.7, 32.87, 27.23, 34.27] },
+  form: { size: [1193, 465], fields: [44.26, 29.57, 50.34, 66.09] },
+  ip: { size: [1354, 129], field: [38.99, 21.88, 56.25, 60.94], text: [41.96, 37.5, 15.18, 31.25] },
+  groups: { size: [1173, 271], add: [83.85, 50, 7.22, 21.64] },
+  check: { size: [937, 117], box: [3.23, 32.76, 53.55, 32.76] },
+  send: { size: [593, 145], go: [9.52, 18.06, 80.95, 65.28] },
+  keys: { size: [1290, 242], id: [39.69, 13.33, 30.63, 21.67], secret: [39.69, 59.17, 47.19, 30.83] },
+  mine: { size: [432, 117], go: [5.61, 46.55, 89.72, 43.1] },
+  edit: { size: [830, 118], go: [84.95, 15.38, 13.11, 56.41] },
+}
+const spot = ([left, top, width, height]) => `left:${left}%;top:${top}%;width:${width}%;height:${height}%`
+/** `at`: the number each place has in this step. */
+const seen = (name, at) => {
+  const { size: [wide, high], text, ...spots } = SHOTS[name]
+  return h('div', { class: 'seen', style: `width:${wide / 2}px;aspect-ratio:${wide}/${high};--w:${wide / 2}` }, h('img', { src: `naver/${name}.webp`, alt: '', width: wide, height: high }),
+    text && UI.ip.ip && h('span', { class: 'ipt', style: spot(text) }, UI.ip.ip), Object.entries(at).map(([k, n]) => h('i', { style: spot(spots[k]) }, h('b', {}, n))))
+}
+
 /** `id` names the texts of a step. One step lasts as long as the marketplace shows one page. */
 const STEPS = {
   naver: [
     { id: 'enter', open: true, pic: () => [line(38), line(64), row(hit(1, 'login')), row(hit(2, 'start'))] },
-    { id: 'account', skip: true, pic: () => [row(hit(1, 'join')), card(cell(0, 'join_name', shop()), cell(0, 'join_mail', t('pic.my_mail')), cell(0, 'join_code', t('pic.my_code')), row(hit(2, 'join_go')))] },
-    { id: 'register', pic: () => [row(place('apps'), hit(1, 'app_new')), card(cell(2, 'app_name', shop()), cell(0, 'app_about', shop()), cell(0, 'app_ip'), cell(0, 'app_groups'))] },
-    { id: 'computer', ip: 1, pic: () => [card(cell(0, 'app_name', shop()), cell(0, 'app_about', shop()), cell(1, 'app_ip', ipText()), cell(2, 'app_groups', ['group_1', 'group_2', 'group_all'].map((k) => h('i', {}, SEEN[k]))), row(hit(3, 'app_go')))] },
-    { id: 'values', paste: true, pic: () => [card(value('app_id', '5aXq…k2Q', 'copy'), value('app_secret', '●●●●●●', 'show', 'copy'))] },
+    { id: 'account', skip: true, pic: () => [seen('ask', { go: 1 }), seen('name', { field: 2 }), seen('terms', { all: 3, go: 3 })] },
+    { id: 'register', pic: () => [seen('new', { go: 1 }), seen('form', { fields: 2 })] },
+    { id: 'computer', ip: 1, pic: () => [seen('ip', { field: 1 }), seen('groups', { add: 2 }), seen('check', { box: 3 }), seen('send', { go: 4 })] },
+    { id: 'values', paste: true, pic: () => [seen('keys', { id: 1, secret: 2 })] },
   ],
   coupang: [
     { id: 'enter', open: true, pic: () => [wingMenu()] },
@@ -69,11 +91,11 @@ const STEPS = {
 }
 /** Only this computer's address has to be registered again. */
 const MOVED = {
-  naver: { id: 'moved', open: true, ip: 2, pic: () => [row(h('span', { class: 'hit' }, h('b', {}, 1), shop())), card(cell(2, 'app_ip', ipText()), row(hit(3, 'save')))] },
-  coupang: { id: 'moved', open: true, ip: 2, pic: () => [issued({ edit: 1 }), h('div', { class: 'pop' }, h('div', { class: 'tall' }, cell(2, 'ip', h('span', {}, '198.51.100.7, ', h('strong', {}, ipText())))), h('div', { class: 'rowx end' }, h('span', { class: 'hit' }, h('b', {}, 3), h('span', { class: 'ln blank' }))))] },
+  naver: { id: 'moved', open: true, ip: 3, pic: () => [seen('mine', { go: 1 }), seen('edit', { go: 2 }), seen('ip', { field: 3 }), row(unseen(4))] },
+  coupang: { id: 'moved', open: true, ip: 2, pic: () => [issued({ edit: 1 }), h('div', { class: 'pop' }, h('div', { class: 'tall' }, cell(2, 'ip', h('span', {}, '198.51.100.7, ', h('strong', {}, ipText())))), h('div', { class: 'rowx end' }, unseen(3)))] },
 }
 const RENEW = {
-  naver: { id: 'renew', open: true, pic: () => [row(h('span', { class: 'hit' }, h('b', {}, 1), shop())), card(cell(2, 'app_id', '5aXq…k2Q'), cell(-1, 'app_secret', '●●●●●●'))] },
+  naver: { id: 'renew', open: true, pic: () => [seen('mine', { go: 1 }), seen('keys', { id: 2, secret: 2 })] },
   coupang: { id: 'renew', open: true, pic: () => [wingMenu(), issued({ again: 3 })] },
 }
 const stepsOf = (f) => f.kind === 'move' ? [MOVED[f.market]] : f.kind === 'renew' ? [RENEW[f.market], STEPS[f.market].at(-1)] : STEPS[f.market]

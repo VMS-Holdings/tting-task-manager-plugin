@@ -1,7 +1,7 @@
 //! What a person keeps about every item: category, brand, size.
 use crate::app::Cx;
 use crate::db;
-use crate::rpc::{Out, Rpc, chars, ids, s, user};
+use crate::rpc::{Out, Rpc, chars, ids, s, user, yes};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -49,6 +49,10 @@ pub fn save(cx: &Cx, args: &Value) -> Rpc {
         return Err(user("bad.attr_taken"));
     }
     if let Some(id) = id {
+        let seen = args["seen"].as_str();
+        if seen.is_some() && !yes(args, "force") && list(cx.c)?.iter().any(|a| a.id == id && Some(a.name.as_str()) != seen) {
+            return Ok(json!({ "conflict": "changed" }));
+        }
         if cx.c.execute("UPDATE attrs SET name = ?2, sample = 0 WHERE id = ?1", (id, &name))? == 0 {
             return Err(user("error.gone"));
         }

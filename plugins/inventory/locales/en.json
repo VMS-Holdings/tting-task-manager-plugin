@@ -611,5 +611,10 @@
     "barcode_broken": "Excel damaged this barcode. Enter the original number",
     "key_empty": "Enter a SKU or barcode",
     "too_big": "Too large. The most is 999,999,999"
+  },
+  "widget": {
+    "low": "Running low",
+    "last": "Latest stock changes",
+    "unset": "Set safety stock to see here what is running out"
   }
 }

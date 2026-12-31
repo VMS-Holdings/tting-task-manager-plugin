@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The app's AI can tell the gross pay of a finalized month as one sum, without the sample. When the month is not finalized or only one person was paid, it gets the reason and no amount this way.
+
 ## 0.1.3
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

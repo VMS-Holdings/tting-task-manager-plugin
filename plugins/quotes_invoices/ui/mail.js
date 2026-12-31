@@ -27,9 +27,10 @@ function addressField(id, label, list, changed) {
     if (had) input.focus()
     changed()
   }
-  const draw = () => box.replaceChildren(...list.map((x, i) => h('span', { class: 'chip' + (isMail(x) ? '' : ' bad'), title: isMail(x) ? null : t('bad.email') }, h('b', { 'aria-hidden': 'true' }, [...x][0].toUpperCase()), h('span', { class: 'cut' }, x), icoBtn('x', t('mail.take_out', { name: x }), () => { list.splice(i, 1); draw(); input.focus(); changed() }))), input)
+  const draw = () => box.replaceChildren(...list.map((x, i) => h('span', { class: 'chip' + (isMail(x) ? '' : ' bad'), 'data-id': x, title: isMail(x) ? null : t('bad.email') }, h('b', { 'aria-hidden': 'true' }, [...x][0].toUpperCase()), h('span', { class: 'cut' }, x), icoBtn('x', t('mail.take_out', { name: x }), () => { list.splice(i, 1); draw(); input.focus(); changed() }))), input)
   draw()
-  return Object.assign(h('div', { class: 'row' }, h('label', { for: input.id }, label), box), { take })
+  const put = (now) => { list.splice(0, list.length, ...now); draw() }
+  return Object.assign(h('div', { class: 'row' }, h('label', { for: input.id }, label), box), { take, put })
 }
 
 screens.mail = async (route, root) => {
@@ -158,34 +159,39 @@ screens.mail = async (route, root) => {
   }
   // What the client would miss on the paper. It is said, and nothing is held back.
   const lacks = h('div', { class: 'tops' })
+  let newer = null
   const drawLacks = () => {
     const now = S.settings.me, known = { who: !!(now.company || now.name), bank: !!now.bank }
     const old = m.sent && m.missing.some((k) => known[k])
-    lacks.replaceChildren(...(m.missing.length ? [h('div', { class: 'top-note', id: 'mail-lacks', role: 'status' }, svg('user', 15),
+    lacks.replaceChildren(...(newer ? [h('div', { class: 'top-note', id: 'mail-newer', role: 'status' }, svg('refresh', 15), h('span', {}, `${t('conflict.title')}. ${t('conflict.load_note')}`), h('span', { class: 'gap' }),
+      btn(t('conflict.load'), () => { put_(newer); dirty = false; newer = null; drawLacks() }, 'sm', { id: 'mail-load' }))] : []), ...(m.missing.length ? [h('div', { class: 'top-note', id: 'mail-lacks', role: 'status' }, svg('user', 15),
       h('span', {}, t(old ? 'mail.no_old' : m.missing.length > 1 ? 'mail.no_both' : `mail.no_${m.missing[0]}`)), h('span', { class: 'gap' }),
       btn(t(old ? 'mail.no_fix' : 'detail.me_box'), old ? printAgain : writeMe, 'sm', { id: 'mail-me' }))] : []))
   }
-  /** Reads the message again; words the person changed stay. */
-  async function again() {
-    await reboot()
-    const got = await attempt(() => call('message', { ...target, use: route.use }))
-    if (!got || !root.isConnected) return
-    m.missing = got.missing
-    if (!dirty) { put_(got); dirty = false }
-    drawLacks()
+  /** The message as it would be written now; words the person changed stay, and they are told. */
+  root.refresh = async () => {
+    const [got, now] = await Promise.all([call('message', { ...target, use: route.use }), route.doc_id ? call('doc.get', { id: route.doc_id }) : null])
+    return () => {
+      if (dirty && (got.subject !== m.subject || got.body !== m.body)) newer = got
+      if (!dirty) { TYPED.field = null; put_(got); rows.forEach((r, i) => r.put(got[['to', 'cc', 'bcc'][i]])); dirty = false }
+      m = got
+      doc = now
+      contactLine()
+      drawLacks()
+    }
   }
   async function writeMe() {
-    const me = S.settings.me
+    const { me, rev } = S.settings
     const fields = [['company', 'input'], ['name', 'input'], ...(route.use === 'quote' || statement ? [] : [['bank', 'text']])]
     const label = { company: 'contact.company', name: 'setup.my_name', bank: 'setup.bank' }
     const ok = await fieldsDialog({ title: t('detail.me_box'), ok: t('act.save'), fields: fields.map(([k, type]) => ({ k, type, label: t(label[k]), value: me[k], max: 300 })),
-      save: (v) => call('settings.save', { settings: { me: { ...me, ...v }, rev: S.settings.rev } }) })
-    if (ok) await again()
+      save: async (v) => ({ ok: !!(await saveSettings({ me: differs(v, me) }, { rev })), problems: [{ key: 'conflict.title' }] }) })
+    if (ok) await changed()
   }
   /** The paper of a document that was sent keeps what was on it until it is saved again. */
   async function printAgain() {
-    const got = await attempt(async () => call('doc.save', { doc: await call('doc.edit', { id: route.doc_id }), then: 'keep' }))
-    if (got?.ok) await again()
+    const got = await attempt(async () => call('doc.save_sent', { doc: await call('doc.edit', { id: route.doc_id }), then: 'keep' }))
+    if (got?.ok) await changed()
   }
   // One button: in the bar at the foot, and in the notice once the mail was opened.
   const markButton = canMark && btn(sent, marked, '', { id: 'mail-sent' })

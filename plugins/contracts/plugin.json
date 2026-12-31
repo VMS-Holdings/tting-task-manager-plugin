@@ -1,7 +1,9 @@
 {
   "id": "contracts",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -17,6 +19,13 @@
     "section": "tools",
     "label": "$t:menu.label",
     "header": "own"
+  },
+  "app": {
+    "icon": "file-check", "tile": "ink", "dock": true, "window": { "width": 1180, "height": 780 },
+    "widgets": [
+      { "id": "todo", "title": "$t:widget.todo", "entry": "ui/widget.html", "w": 2, "h": 1 },
+      { "id": "ends", "title": "$t:widget.ends", "entry": "ui/widget.html", "w": 2, "h": 1 }
+    ]
   },
   "slots": [],
   "settings": [

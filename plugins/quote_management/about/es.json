@@ -1,0 +1,80 @@
+{
+  "short": {
+    "title": "La solicitud se convierte en presupuesto"
+  },
+  "screens": {
+    "home": {
+      "title": "Lo que le deben y lo pendiente",
+      "body": "Vea en una línea lo que hay por cobrar, lo vencido y lo que vence hoy. En Pendientes se reúnen las facturas vencidas, los presupuestos a punto de caducar y los albaranes sin facturar. Cada empresa usa una sola moneda."
+    },
+    "read": {
+      "title": "Presupuesto rellenado desde un texto",
+      "body": "Pegue una solicitud recibida por correo o mensaje y la IA rellena el cliente, los artículos, las cantidades y los precios. Lo que no está en el texto se marca en amarillo. Usted lo revisa y lo guarda."
+    },
+    "match": {
+      "title": "Conciliar movimientos",
+      "body": "La IA lee el ordenante y el importe de los movimientos que pegue. Lo que va a cada factura se calcula según lo pendiente. Solo se registran las líneas marcadas y después se puede deshacer."
+    }
+  },
+  "good": {
+    "late": {
+      "title": "Para decidir a quién llamar primero",
+      "body": "Muestra las facturas vencidas y los presupuestos a punto de caducar, de mayor a menor importe. Pulse uno para abrir el documento."
+    },
+    "paper": {
+      "title": "Para enviar documentos a sus clientes",
+      "body": "Descargue presupuestos, albaranes y facturas en PDF. No emite facturas electrónicas. Tampoco permite que el cliente los vea con un enlace ni aprobarlos dentro de la empresa."
+    },
+    "repeat": {
+      "title": "Para enviar la misma factura cada mes",
+      "body": "Fije la frecuencia y la fecha inicial, y la factura se crea ese día. Si la app estaba cerrada, se crea al volver a abrirla."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pegue la solicitud y pulse «Leer»",
+      "body": "Revise el presupuesto rellenado y guárdelo. Sin IA, solo se leen las líneas con nombre, cantidad y precio. También puede escribirlo todo a mano."
+    },
+    "invoice": {
+      "title": "Cuando lo acepten, pulse «Convertir en factura»",
+      "body": "El cliente y los artículos pasan tal cual. Para enviar correos desde la app hacen falta la dirección de la empresa y una contraseña de aplicación. Si no las tiene, descargue el PDF, copie el texto y envíelo con su correo habitual."
+    },
+    "match": {
+      "title": "Pegue los movimientos del banco y concílielos con las facturas",
+      "body": "Las líneas seguras y las que hay que revisar aparecen por separado. Al registrar las correctas, baja lo pendiente de cada factura. También puede registrar los cobros uno a uno."
+    }
+  },
+  "flow": {
+    "from": {
+      "paste": {
+        "title": "Solicitudes y movimientos del banco",
+        "body": "El texto pegado solo se envía al modelo de IA cuando usa la IA. Para encontrar coincidencias, también se envían los nombres de los clientes y artículos guardados. Si le pide redactar un correo, se envía un resumen del documento. Si le pide emparejar las columnas de un archivo, se envían los encabezados y las cinco primeras filas."
+      },
+      "hand": {
+        "title": "Documentos y cobros escritos a mano",
+        "body": "Puede importar clientes, artículos y documentos anteriores desde un archivo CSV o Excel."
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer cliente, artículos e importes del texto"
+      },
+      "sum": {
+        "title": "Calcular descuentos, impuestos y totales"
+      },
+      "match": {
+        "title": "Repartir los cobros entre las facturas"
+      }
+    },
+    "to": {
+      "paper": {
+        "title": "Presupuestos, albaranes y facturas",
+        "body": "Descárguelos en PDF o envíelos por correo."
+      },
+      "due": {
+        "title": "Lo que debe cada cliente",
+        "body": "Los documentos y los cobros solo se guardan en este ordenador."
+      }
+    }
+  }
+}

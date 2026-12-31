@@ -11,7 +11,8 @@ use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const HOLIDAY: usize = 40;
+/// Characters of the name of a day off.
+pub const HOLIDAY: usize = 40;
 
 fn ok() -> Rpc {
     Ok(json!({ "ok": true }))
@@ -93,6 +94,7 @@ fn read_holiday(line: &str, today: NaiveDate, lang: &str) -> Option<(NaiveDate, 
     Some((d, form::clip(&form::line(rest.trim_matches([',', '\t', ' '])), HOLIDAY)))
 }
 
+/// A day off that is there keeps its name when none is given, except with `rename`. With `back` it stays as it is.
 pub fn save_holidays(c: &Connection, v: &Value, now: NaiveDateTime, lang: &str) -> Rpc {
     let (mut rows, mut unread) = (vec![], vec![]);
     if let Some(text) = v["text"].as_str() {
@@ -121,7 +123,10 @@ pub fn save_holidays(c: &Connection, v: &Value, now: NaiveDateTime, lang: &str) 
         return Ok(json!({ "changes": accrual::changes(&b, &after, now.date()), "n": rows.len(), "unread": unread }));
     }
     for (d, name) in &rows {
-        c.execute("INSERT INTO holidays (day, name) VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET name = excluded.name, sample = 0", (day::write(*d), name))?;
+        c.execute(
+            "INSERT INTO holidays (day, name) VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET name = iif(?3 OR excluded.name <> '', excluded.name, name), sample = 0 WHERE NOT ?4",
+            (day::write(*d), name, v["rename"] == true, v["back"] == true),
+        )?;
     }
     Ok(json!({ "n": rows.len(), "unread": unread }))
 }

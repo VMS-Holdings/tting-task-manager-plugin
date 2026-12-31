@@ -55,7 +55,7 @@ function drawInput() {
   byId('text-count').textContent = n > TEXT_MAX * .8 ? t('input.count', { n, max: TEXT_MAX }) : ''
   byId('text-count').classList.toggle('bad', n > TEXT_MAX)
   paint('input-acts', [busy, !!S.draft, !n], () => [
-    btn([svg('file', 15), t('input.file')], () => file.click(), '', { disabled: busy, title: t('input.file_hint'), 'data-key': 'pick-file' }),
+    btn([svg('file', 15), t('input.file')], () => file.click(), '', { disabled: busy, title: t('input.file_hint'), 'data-id': 'pick-file' }),
     btn(t('input.read'), read, S.draft ? '' : 'accent', { id: 'read', disabled: busy || !n })])
   const r = S.reading, bad = I.bad, none = S.draft && !S.draft.rows.length && !r, table = S.draft?.by === 'table'
   paint('input-state', [r, bad, none, table], () => [
@@ -141,10 +141,10 @@ function drawColumns() {
         for (const k of COLUMNS) if (f.map[k] === i) f.map[k] = null
         if (v) f.map[v] = i
         drawColumns()
-      }, { 'aria-label': t('columns.column', { n: i + 1 }), 'data-key': 'col' + i }))))),
+      }, { 'aria-label': t('columns.column', { n: i + 1 }), 'data-id': 'col' + i }))))),
       h('tbody', {}, [f.head, ...f.rows].slice(0, 6).map((r, i) => h('tr', { class: !i && !f.first ? 'dim' : '' }, f.head.map((_, k) => h('td', {}, r[k] ?? ''))))))),
-    h('div', { class: 'acts' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.first, 'data-key': 'col-first', onchange: (e) => { f.first = e.target.checked; drawColumns() } }), t('columns.first')), gap(),
-      btn(t('common.cancel'), () => { I.file = null; I.bad = null; draw() }, 'quiet', { 'data-key': 'col-no' }),
+    h('div', { class: 'acts' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.first, 'data-id': 'col-first', onchange: (e) => { f.first = e.target.checked; drawColumns() } }), t('columns.first')), gap(),
+      btn(t('common.cancel'), () => { I.file = null; I.bad = null; draw() }, 'quiet', { 'data-id': 'col-no' }),
       btn(t('columns.use'), () => once('file', () => sendFile({ name: f.name, data: f.data }, { ...f.map, first: f.first })), 'accent', { id: 'use-columns' })),
   ])
 }
@@ -185,7 +185,7 @@ function drawDraft() {
   })
   paint('draft-more', [seen.length - shown.length, same.length, D.same], () => [
     seen.length > shown.length && moreBtn(seen.length - shown.length, () => { D.max += 200; drawDraft() }, 'rows-more'),
-    same.length > 0 && btn([h('span', { class: 'turn' + (D.same ? ' on' : '') }, svg('right', 14)), t('draft.same', { n: same.length })], () => { D.same = !D.same; drawDraft() }, 'quiet small', { 'data-key': 'rows-same', 'aria-expanded': String(D.same) })])
+    same.length > 0 && btn([h('span', { class: 'turn' + (D.same ? ' on' : '') }, svg('right', 14)), t('draft.same', { n: same.length })], () => { D.same = !D.same; drawDraft() }, 'quiet small', { 'data-id': 'rows-same', 'aria-expanded': String(D.same) })])
   paint('draft-foot', [n, reading()], () => [btn(t('draft.clear'), clearDraft, 'quiet', { id: 'clear-draft' }), gap(), btn(t('draft.apply', { n }), applyDraft, 'accent', { id: 'apply', disabled: !n || reading() })])
 }
 /** Names nobody has: one answer goes to every row with that name. */
@@ -193,11 +193,11 @@ function drawLinks(names) {
   paint('draft-links', [names, S.staff.map((s) => [s.id, s.name]), Object.keys(D.joined).filter((k) => D.joined[k] !== undefined)], () => names.map((who) => {
     const asNew = who in D.joined || !S.staff.length
     const send = (v) => run(() => call('draft.link', { who, ...v }))
-    const joined = h('input', { type: 'date', value: D.joined[who] ?? '', 'aria-label': t('draft.link_joined', { name: who }), 'data-key': 'joined-' + who, oninput: (e) => { D.joined[who] = e.target.value } })
-    return h('div', { class: 'linkrow' }, h('b', {}, t(asNew ? 'draft.link_joined' : 'draft.link', { name: who })),
-      asNew ? [joined, btn(t('draft.link_new'), () => isDay(joined.value) ? send({ joined: joined.value }) : joined.focus(), 'small', { 'data-key': 'new-' + who }), S.staff.length > 0 && btn(t('common.cancel'), () => { delete D.joined[who]; drawDraft() }, 'quiet small')]
-        : [select('', [['', t('draft.link_pick')], ...S.staff.map((s) => [s.id, s.name])], (v) => v && send({ staff: Number(v) }), { 'aria-label': t('draft.link', { name: who }), 'data-key': 'link-' + who }),
-          btn(t('draft.link_new'), () => { D.joined[who] = ''; drawDraft(); byId('draft-links').querySelector(`[data-key="${CSS.escape('joined-' + who)}"]`)?.focus() }, 'small', { 'data-key': 'asnew-' + who })])
+    const joined = h('input', { type: 'date', value: D.joined[who] ?? '', 'aria-label': t('draft.link_joined', { name: who }), 'data-id': 'joined-' + who, oninput: (e) => { D.joined[who] = e.target.value } })
+    return h('div', { class: 'linkrow', 'data-id': 'who-' + who }, h('b', {}, t(asNew ? 'draft.link_joined' : 'draft.link', { name: who })),
+      asNew ? [joined, btn(t('draft.link_new'), () => isDay(joined.value) ? send({ joined: joined.value }) : joined.focus(), 'small', { 'data-id': 'new-' + who }), S.staff.length > 0 && btn(t('common.cancel'), () => { delete D.joined[who]; drawDraft() }, 'quiet small')]
+        : [select('', [['', t('draft.link_pick')], ...S.staff.map((s) => [s.id, s.name])], (v) => v && send({ staff: Number(v) }), { 'aria-label': t('draft.link', { name: who }), 'data-id': 'link-' + who }),
+          btn(t('draft.link_new'), () => { D.joined[who] = ''; drawDraft(); byId('draft-links').querySelector(`[data-id="${CSS.escape('joined-' + who)}"]`)?.focus() }, 'small', { 'data-id': 'asnew-' + who })])
   }))
 }
 
@@ -212,7 +212,7 @@ function draftRow() {
     fill()
     if (D.open.has(r.id)) (form.el.querySelector(`[data-field="${name}"]`) ?? form.el.querySelector('select')).focus()
   }
-  const cell = (cls, name, content) => h('button', { type: 'button', class: 'part ' + cls, onclick: () => open(name), 'data-key': `${r.id}-${cls}` }, content)
+  const cell = (cls, name, content) => h('button', { type: 'button', class: 'part ' + cls, onclick: () => open(name), 'data-id': `${r.id}-${cls}` }, content)
   function times() {
     if (r.kind === 'leave') return [h('b', {}, kindText({ kind: r.leave_kind, label: r.label })), r.before != null && h('span', {}, t('draft.balance', { before: comma(r.before), after: comma(r.after) }))]
     const to = r.after ?? r
@@ -227,13 +227,14 @@ function draftRow() {
     const name = staffOf(r.staff)?.name ?? r.who, bad = Object.entries(r.problems ?? {}).filter(([k]) => k !== 'staff' || r.staff || !r.who)
     el.className = 'draft-row' + (r.state === 'fix' ? ' fix' : r.on ? '' : ' off')
     el.dataset.row = r.id
+    el.dataset.id = 'draft' + r.id
     what.replaceChildren(
-      h('input', { type: 'checkbox', checked: r.on && r.state !== 'fix', disabled: r.state === 'fix', 'data-key': r.id + '-on', 'aria-label': t('draft.include', { name }), onchange: (e) => { r.on = e.target.checked; run(() => call('draft.set', { id: r.id, set: { on: e.target.checked } })) } }),
+      h('input', { type: 'checkbox', checked: r.on && r.state !== 'fix', disabled: r.state === 'fix', 'data-id': r.id + '-on', 'aria-label': t('draft.include', { name }), onchange: (e) => { seen = ''; run(() => call('draft.set', { id: r.id, set: { on: e.target.checked } })) } }),
       cell('who', 'staff', [name || t('draft.who'), r.joined && !r.staff && tag(t('draft.new_person'))]),
       cell('when', r.kind === 'leave' ? 'from' : 'day', r.kind === 'leave' ? daysText(r.from, r.to) : isDay(r.day) ? dayText(r.day) : r.day || t('common.none')),
       cell('times', r.kind === 'leave' ? 'leave_kind' : !r.came || (r.was && r.was.came) ? 'went' : 'came', times()),
       h('span', { class: 'result' }, tag(t('draft.state_' + r.state), r.state)),
-      icoBtn('x', t('draft.drop'), () => run(() => call('draft.drop', { ids: [r.id] })), { 'data-key': r.id + '-x' }))
+      icoBtn('x', t('draft.drop'), () => run(() => call('draft.drop', { ids: [r.id] })), { 'data-id': r.id + '-x' }))
     under.replaceChildren(...[
       bad.length > 0 && h('p', { class: 'bad' }, bad.map(([, s]) => sayText(s)).join(' ')),
       r.quote && h('p', { class: 'quote' }, h('span', { class: 'unseen' }, t('draft.quote') + ': '), h('q', {}, r.quote)),
@@ -283,7 +284,7 @@ function draftForm(r) {
   } }
 }
 /** Sends what was typed. What could not be sent stays typed, and the answer is false. */
-async function sendLate() {
+const sendLate = () => doing(async () => {
   clearTimeout(D.timer)
   if (!D.late.size) return true
   let ok = true
@@ -295,7 +296,7 @@ async function sendLate() {
   } catch (e) { ok = false; sayError(e) }
   await load()
   return ok
-}
+})
 async function clearDraft() {
   if (!await confirmAsk(t('draft.clear_ask'), t('draft.clear_body'), t('draft.clear'), true)) return
   D.late.clear()
@@ -304,11 +305,12 @@ async function clearDraft() {
 const applyDraft = () => once('apply', async () => {
   document.activeElement?.blur()
   if (!await sendLate()) return
+  // What was ticked just before is part of the table that goes in.
+  await lastWork
   // The server clears the text only when the rows are from it, so it has to know the last one.
   if (I.timer) await saveText()
-  const r = await call('draft.apply')
-  Object.assign(U, { applied: r, noUndo: false })
-  U.input = null
-  await load()
+  await doing(async () => {
+    try { Object.assign(U, { applied: await call('draft.apply', { stamp: S.draft?.stamp }), noUndo: false, input: null }) } finally { await load() }
+  })
   byId('applied').scrollIntoView({ block: 'nearest' })
 })

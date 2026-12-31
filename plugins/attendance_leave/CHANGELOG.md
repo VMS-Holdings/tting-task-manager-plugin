@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4
+
+- In tting-os, Attendance and leave has an icon in the Dock, a window of its own and a widget for the desktop. The widget shows how many things there are to check, how many leave requests wait and how many times are missing. It only counts: no names, leaves or reasons.
+- When the app's AI changes or deletes what you have open, the panel shows it, and what you had typed stays. If you both changed the same thing, you are asked before anything is written over.
+- When the data cannot be read again, what you were looking at stays on the screen, and it is tried again by itself.
+- The app's AI now has separate tools for records, leave, leave adjustments, staff, holidays, checked issues, settings and the sample. It says so when something it sends does not fit instead of leaving it out. An assistant outside the app that used `attendance_leave_edit` finds the same actions in the new tools.
+- Employees now come from HR records 0.1.3 or later. The app asks you to agree to the connection again when it updates. With an older one, what was read before stays and the Staff tab says to update.
+- Payroll needs version 0.1.5 to read a month from here. An older one keeps what it has read and gets nothing new until you update it.
+- Everything you saved stays as it is.
+
 ## 0.1.3
 
 - The app's AI can tell what a month came to for each person in minutes and days, with overtime and work on days off day by day, without the sample.

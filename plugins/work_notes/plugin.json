@@ -1,7 +1,9 @@
 {
   "id": "work_notes",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +18,10 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "notebook-pen", "tile": "teal", "dock": true, "window": { "width": 1120, "height": 780 },
+    "widgets": [{ "id": "todo", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 2 }]
   },
   "slots": [],
   "settings": [
@@ -40,10 +46,6 @@
     {
       "method": "work_notes_due_tasks",
       "about": "Every task in the notes that has a due date and is not done, whoever is to do it, the earliest first, without the sample and whatever the screen is filtered by. Takes nothing. In `result`: `tasks`, each with id (a number), text and due (YYYY-MM-DD, may have passed)."
-    },
-    {
-      "method": "state",
-      "about": "The notes and to-dos. `tasks.rows`: id, text, due, status. `tasks.all` is how many there are."
     }
   ],
   "requires": {

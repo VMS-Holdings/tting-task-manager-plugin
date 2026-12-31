@@ -70,9 +70,9 @@
     "plugins": [
       {
         "id": "customer_management",
-        "range": "^0.1",
+        "range": "^0.2",
         "methods": [
-          "share.companies"
+          "customer_management_companies"
         ]
       },
       {
@@ -86,7 +86,7 @@
         "id": "inventory",
         "range": "^0.1",
         "methods": [
-          "share.items"
+          "inventory_own_items"
         ]
       }
     ],
@@ -111,11 +111,11 @@
   "provides": [
     {
       "method": "quote_management_unpaid",
-      "about": "Invoices that were sent and not paid in full, without samples, the earliest due day first. Takes `from` and `to` (YYYY-MM-DD, both counted) for the due day. `rows`, 500 at most: id, number, name of the customer, date it is due, amount still to come in the smallest unit, currency. `more`: there are others."
+      "about": "Invoices that were sent and not paid in full, without samples, the earliest due day first. Takes `from` and `to` (YYYY-MM-DD, both counted) for the due day. In `result`: `rows`, 500 at most: id, number, name of the customer, date it is due, amount still to come in the smallest unit, currency. `more`: there are others."
     },
     {
       "method": "quote_management_month",
-      "about": "What was invoiced and received in one `month` (YYYY-MM) until today, without samples: month, currency, until (the last day counted), count of invoices, supply (invoiced without tax), tax, and received (money that came in, before bank fees, without tax the customer withheld), in the smallest unit."
+      "about": "What was invoiced and received in one `month` (YYYY-MM) until today, without samples. In `result`: month, currency, until (the last day counted), count of invoices, supply (invoiced without tax), tax, and received (money that came in, before bank fees, without tax the customer withheld), in the smallest unit."
     }
   ]
 }

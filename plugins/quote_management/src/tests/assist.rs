@@ -380,10 +380,11 @@ mod other_plugins {
         let app = app("ko");
         customer(&app, "별빛카페");
         app.host.stand_in(|_, p| {
-            Ok(match p["id"].as_str().unwrap() {
-                "customer_management" => json!({ "total": 3, "companies": [{ "id": "c1", "name": "나래로지스", "from": [] }, { "id": "c2", "name": "(주)별빛카페", "from": [] }, { "id": "c3", "name": "푸른솔학원" }] }),
-                "hr_records" => json!({ "people": [{ "id": 7, "name": "한지우", "left": null }, { "id": 8, "name": "간 사람", "left": "2020-01-31" }] }),
-                _ => json!({ "items": [{ "id": "i1", "name": "볼트", "detail": "M6", "sku": "B-6" }] }),
+            Ok(match (p["id"].as_str().unwrap(), p["method"].as_str().unwrap()) {
+                ("customer_management", "customer_management_companies") => json!({ "summary": "3", "result": { "total": 3, "companies": [{ "id": "c1", "name": "나래로지스", "from": [] }, { "id": "c2", "name": "(주)별빛카페", "from": [] }, { "id": "c3", "name": "푸른솔학원" }] } }),
+                ("hr_records", "share.staff") => json!({ "people": [{ "id": 7, "name": "한지우", "left": null }, { "id": 8, "name": "간 사람", "left": "2020-01-31" }] }),
+                ("inventory", "inventory_own_items") if ["", "b-6", "너트"].contains(&p["args"]["text"].as_str().unwrap()) => json!({ "summary": "1", "result": { "items": [{ "id": "i1", "name": "볼트", "detail": "M6", "sku": "B-6" }] } }),
+                other => return Err(format!("no such call: {other:?}")),
             })
         });
         let names = |method: &str, q: &str| call(&app, method, json!({ "q": q }))["rows"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();

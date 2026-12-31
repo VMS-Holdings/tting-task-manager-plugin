@@ -21,9 +21,9 @@ struct Source {
     name: &'static str,
 }
 
-const COMPANIES: Source = Source { what: "company", plugin: "customer_management", method: "share.companies", list: "companies", table: "customers", name: "display" };
+const COMPANIES: Source = Source { what: "company", plugin: "customer_management", method: "customer_management_companies", list: "companies", table: "customers", name: "display" };
 const STAFF: Source = Source { what: "staff", plugin: "hr_records", method: "share.staff", list: "people", table: "staff", name: "name" };
-const ITEMS: Source = Source { what: "item", plugin: "inventory", method: "share.items", list: "items", table: "items", name: "name" };
+const ITEMS: Source = Source { what: "item", plugin: "inventory", method: "inventory_own_items", list: "items", table: "items", name: "name" };
 
 fn id_of(v: &Value) -> Option<String> {
     let id = v.as_str().map(String::from).or_else(|| v.as_i64().map(|n| n.to_string()))?;
@@ -41,9 +41,14 @@ impl Source {
 
     /// The other plugin's rows. None when it is not there, does not answer in time or answers something else.
     fn ask(&self, app: &App, q: &str) -> Option<Vec<Value>> {
-        let args = if self.what == "staff" { json!({}) } else { json!({ "q": q, "limit": 50 }) };
+        let args = match self.what {
+            "staff" => json!({}),
+            "item" => json!({ "text": q, "limit": 50 }),
+            _ => json!({ "q": q, "limit": 50 }),
+        };
         let answer = app.host.plugin(self.plugin, self.method, args).map_err(|e| eprintln!("{} not read: {e}", self.plugin)).ok()?;
-        let rows = answer[self.list].as_array();
+        // A tool answers in `result`, a call from before tools at the top.
+        let rows = answer["result"][self.list].as_array().or_else(|| answer[self.list].as_array());
         if rows.is_none() {
             eprintln!("{} answered without `{}`", self.plugin, self.list);
         }

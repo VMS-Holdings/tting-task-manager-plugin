@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "Never miss a day on charter party money and deadlines"
+  },
+  "screens": {
+    "due": {
+      "title": "See today’s work first",
+      "body": "Hire, notices, options and vessel nominations are lined up by date. Mark each one done right there."
+    },
+    "hire": {
+      "title": "Every hire instalment, worked out",
+      "body": "See each line: hire, less commissions and deductions, plus extra charges."
+    },
+    "read": {
+      "title": "Turn a fixture recap into a contract",
+      "body": "Each term found is shown with its source text. Only the fields you pick go into the contract."
+    }
+  },
+  "good": {
+    "option": {
+      "title": "When you have to decide on an extension",
+      "body": "See every declaration deadline, and the days left, across all contracts."
+    },
+    "plan": {
+      "title": "When you plan many liftings at once",
+      "body": "Splits the period and quantity and previews the laycans. Edit the table, then create them."
+    },
+    "vessels": {
+      "title": "When you relet a chartered-in vessel",
+      "body": "Periods in and out sit side by side for each vessel, so open days stand out."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Paste the text into “Read a contract”",
+      "body": "Pasted text and files are sent to an AI model. Photos and PDFs without text are read by Claude, installed and signed in on this computer."
+    },
+    "check": {
+      "title": "Compare the terms with the source",
+      "body": "If the AI does not answer, the text is read with fixed rules. You can also enter a contract by hand."
+    },
+    "due": {
+      "title": "Keep up with deadlines in “To do”",
+      "body": "Instalments, notice dates and the latest redelivery are worked out from the contract. No AI is used for this."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Recaps and charter parties",
+        "body": "Pasted text, or text, DOCX, PDF and photo files"
+      },
+      "terms": {
+        "title": "Terms you enter",
+        "body": "Hire, period, laycan, commissions, bunkers"
+      },
+      "others": {
+        "title": "Other plugins",
+        "body": "Companies from Customers and staff names from HR records"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Find terms and tasks in the text"
+      },
+      "count": {
+        "title": "Work out instalments, redelivery and deadlines"
+      },
+      "write": {
+        "title": "Write notices and handover notes"
+      }
+    },
+    "to": {
+      "due": {
+        "title": "To-dos and alerts",
+        "body": "Alerts you before deadlines while the app is open"
+      },
+      "paper": {
+        "title": "Contract report PDF",
+        "body": "Contracts are saved on this computer. No email is sent"
+      },
+      "share": {
+        "title": "Contract dates and terms",
+        "body": "Gives dates and confirmed terms to other plugins that ask"
+      }
+    }
+  }
+}

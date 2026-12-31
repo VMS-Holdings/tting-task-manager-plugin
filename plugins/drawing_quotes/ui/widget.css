@@ -1,0 +1,18 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+:root { --why: #a34d00; --fine: #22713a; }
+[data-theme="dark"] { --why: #f6b26b; --fine: #84d79b; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#widget { height: 100%; }
+.sum { display: flex; align-items: baseline; gap: 6px; width: 100%; height: 32px; padding: 0 8px; border-radius: 6px; text-align: left; }
+.sum strong { font-size: 20px; line-height: 32px; font-variant-numeric: tabular-nums; }
+.sum span { overflow: hidden; color: var(--ink2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; width: 100%; height: 40px; padding: 0 8px; border-radius: 6px; text-align: left; }
+.row b { font-weight: 600; } .row > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .name { grid-column: 1; color: var(--ink2); font-size: 12px; line-height: 1.25; } .row .why { grid-area: 1 / 2 / 3; color: var(--why); font-size: 12px; font-weight: 600; } .row .why.fine { color: var(--fine); } .row b:only-of-type { align-self: end; line-height: 1.25; } .row .name + .why, .row .name { align-self: start; } .row .why { align-self: center !important; }
+.row.lone b { grid-row: 1 / 3; align-self: center; }
+.row:hover, .sum:hover, .compact:hover, .empty:hover { background: var(--hover); }
+.compact, .empty { display: grid; place-content: center; width: 100%; height: 100%; padding: 4px; border-radius: 8px; text-align: center; }
+.compact strong { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; } .compact span, .empty { color: var(--ink2); font-size: 13px; }

@@ -4,7 +4,7 @@ use crate::{ai, alerts, assets, export, files, forecast, import, meters, names, 
 use plugin_kit::rpc::{Out, Rpc, not_found};
 use plugin_kit::serde_json::Value;
 use plugin_kit::tools::{Asked, Edit, Plan, Tool};
-use plugin_kit::{App, Plugin, Wants, now_ms};
+use plugin_kit::{App, Plugin, Table, Wants, now_ms};
 use std::sync::Arc;
 
 pub struct This;
@@ -90,8 +90,6 @@ const METHODS: &[&str] = &[
     "others.stock",
     "others.take_staff",
     "others.take_stock",
-    "share.dates",
-    "share.month_purchases",
     "ai.request",
     "ai.check",
     "ai.same",
@@ -165,6 +163,14 @@ impl Plugin for This {
         tools::LEFT_OUT
     }
 
+    fn data(&self) -> &'static [Table] {
+        tools::DATA
+    }
+
+    fn gives(&self) -> &'static [&'static str] {
+        tools::GIVES
+    }
+
     fn also_asks(&self) -> &'static [&'static str] {
         tools::ALSO_ASKS
     }
@@ -205,8 +211,6 @@ pub fn read(x: &Cx, method: &str, args: &Value) -> Rpc {
         "file.get" => files::get(x, args),
         "import.read" => import::read(x, args),
         "import.plan" => import::plan(x, args),
-        "share.dates" => others::share_dates(x, args),
-        "share.month_purchases" => others::share_month_purchases(x, args),
         "export.work" => export::work(x, args),
         "export.works" => export::works(x, args),
         "export.labels" => export::labels(x, args),

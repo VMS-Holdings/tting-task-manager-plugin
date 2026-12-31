@@ -1,43 +1,111 @@
 //! What an assistant can do here: the same functions as the screen, by `app::read` and `app::write`. Times come and go as local text,
 //! since a model cannot count milliseconds. What cannot be taken back, or changes many things at once, shows a card first.
-use crate::app;
+use crate::{app, args};
 use crate::common::{Cx, day, id, ids, local, moment, number, start_of, units, QTY};
 use chrono::{NaiveDateTime, NaiveTime};
 use plugin_kit::rpc::{Fault, Out, Rpc, USER_ERROR, s};
 use plugin_kit::serde_json::{Map, Value, json};
 use plugin_kit::tools::{Act, Asked, Edit, Plan, Tool, done, tell};
-use plugin_kit::{App, db, now_ms};
+use plugin_kit::{App, Table, db, now_ms};
 
 const MOST: usize = 100;
+const MOST_READINGS: usize = 1000;
 /// Records named on a card.
 const NAMED: usize = 6;
 
 const OVERVIEW: &str = "equipment_maintenance_overview";
-const FIND: &str = "equipment_maintenance_find";
-const READ: &str = "equipment_maintenance_read";
+const REQUESTS: &str = "equipment_maintenance_requests";
+const WORKS: &str = "equipment_maintenance_works";
+const ASSETS: &str = "equipment_maintenance_assets";
+const PARTS: &str = "equipment_maintenance_parts";
+const ORDERS: &str = "equipment_maintenance_orders";
+const METERS: &str = "equipment_maintenance_meters";
+const READINGS: &str = "equipment_maintenance_readings";
+const ALERTS: &str = "equipment_maintenance_alerts";
+const LISTS: &str = "equipment_maintenance_lists";
+const CAUSE_LIST: &str = "equipment_maintenance_cause_list";
+const VIEWS: &str = "equipment_maintenance_views";
 const FORECAST: &str = "equipment_maintenance_forecast";
 const REPORT: &str = "equipment_maintenance_report";
+const DUE_DATES: &str = "equipment_maintenance_due_dates";
+const MONTH_PURCHASES: &str = "equipment_maintenance_month_purchases";
 const EXPORT: &str = "equipment_maintenance_export";
 
+const EDIT_REQUEST: &str = "equipment_maintenance_edit_request";
+const EDIT_WORK: &str = "equipment_maintenance_edit_work";
+const EDIT_COMMENT: &str = "equipment_maintenance_edit_comment";
+const EDIT_CAUSE: &str = "equipment_maintenance_edit_cause";
+const EDIT_ASSET: &str = "equipment_maintenance_edit_asset";
+const EDIT_PART: &str = "equipment_maintenance_edit_part";
+const EDIT_ORDER: &str = "equipment_maintenance_edit_order";
+const EDIT_METER: &str = "equipment_maintenance_edit_meter";
+const EDIT_READING: &str = "equipment_maintenance_edit_reading";
+const EDIT_RULE: &str = "equipment_maintenance_edit_rule";
+const REVIEW_ALERT: &str = "equipment_maintenance_review_alert";
+const IMPORT: &str = "equipment_maintenance_import_rows";
+const EDIT_LIST: &str = "equipment_maintenance_edit_list";
+const EDIT_CAUSE_LIST: &str = "equipment_maintenance_edit_cause_list";
+const EDIT_VIEW: &str = "equipment_maintenance_edit_view";
+const SETTINGS: &str = "equipment_maintenance_settings";
+const SAMPLE: &str = "equipment_maintenance_sample";
+
+/// The tools other plugins may call by name.
+pub const GIVES: &[&str] = &[DUE_DATES, MONTH_PURCHASES];
+
+const RECORDS: &[&str] = &[REQUESTS, WORKS, ASSETS, PARTS, ORDERS, METERS, ALERTS];
+const ROWS: &str = "Counted by the plugin itself, so that a number is never given twice.";
+const TOLD: &str = "Which notices the person already got, so that one thing is told once.";
+const FILES: &str = "A file is copied from the person's computer, which no tool can reach. It goes with the record it belongs to.";
+
+/// Every table, and how the assistant gets at it.
+pub const DATA: &[Table] = &[
+    Table { name: "settings", reads: &[OVERVIEW], changes: &[SETTINGS], why: "" },
+    Table { name: "numbers", reads: &[], changes: &[], why: ROWS },
+    Table { name: "names", reads: &[LISTS, OVERVIEW], changes: &[EDIT_LIST, IMPORT, SAMPLE], why: "" },
+    Table { name: "cause_choices", reads: &[CAUSE_LIST], changes: &[EDIT_CAUSE_LIST], why: "" },
+    Table { name: "assets", reads: &[ASSETS], changes: &[EDIT_ASSET, IMPORT, SAMPLE], why: "" },
+    Table { name: "asset_status", reads: &[ASSETS, REPORT], changes: &[EDIT_ASSET, EDIT_REQUEST, EDIT_WORK, SAMPLE], why: "" },
+    Table { name: "requests", reads: &[REQUESTS], changes: &[EDIT_REQUEST, EDIT_WORK, EDIT_READING, IMPORT, SAMPLE], why: "" },
+    Table { name: "works", reads: &[WORKS, DUE_DATES], changes: &[EDIT_WORK, EDIT_REQUEST, EDIT_READING, IMPORT, SAMPLE], why: "" },
+    Table { name: "work_parts", reads: &[WORKS], changes: &[EDIT_WORK, EDIT_REQUEST, SAMPLE], why: "" },
+    Table { name: "work_times", reads: &[WORKS], changes: &[EDIT_WORK, SAMPLE], why: "" },
+    Table { name: "work_costs", reads: &[WORKS], changes: &[EDIT_WORK, SAMPLE], why: "" },
+    Table { name: "story", reads: RECORDS, changes: &[EDIT_COMMENT, SAMPLE], why: "" },
+    Table { name: "causes", reads: &[WORKS, ASSETS], changes: &[EDIT_CAUSE, SAMPLE], why: "" },
+    Table { name: "parts", reads: &[PARTS, FORECAST], changes: &[EDIT_PART, IMPORT, SAMPLE], why: "" },
+    Table { name: "stock_log", reads: &[PARTS], changes: &[EDIT_PART, EDIT_WORK, EDIT_ORDER, IMPORT, SAMPLE], why: "" },
+    Table { name: "orders", reads: &[ORDERS], changes: &[EDIT_ORDER, SAMPLE], why: "" },
+    Table { name: "order_items", reads: &[ORDERS], changes: &[EDIT_ORDER, SAMPLE], why: "" },
+    Table { name: "receipts", reads: &[ORDERS], changes: &[EDIT_ORDER, SAMPLE], why: "" },
+    Table { name: "receipt_items", reads: &[ORDERS, MONTH_PURCHASES], changes: &[EDIT_ORDER, SAMPLE], why: "" },
+    Table { name: "meters", reads: &[METERS], changes: &[EDIT_METER, SAMPLE], why: "" },
+    Table { name: "readings", reads: &[READINGS, METERS], changes: &[EDIT_READING, EDIT_METER, IMPORT, SAMPLE], why: "" },
+    Table { name: "rules", reads: &[METERS], changes: &[EDIT_RULE, EDIT_METER, SAMPLE], why: "" },
+    Table { name: "rule_log", reads: &[METERS], changes: &[EDIT_READING, EDIT_RULE, EDIT_METER, IMPORT, SAMPLE], why: "" },
+    Table { name: "alerts", reads: &[ALERTS], changes: &[REVIEW_ALERT, EDIT_READING, EDIT_METER, IMPORT, SAMPLE], why: "" },
+    Table { name: "alert_finds", reads: &[ALERTS], changes: &[EDIT_READING, EDIT_METER, SAMPLE], why: "" },
+    Table { name: "files", reads: RECORDS, changes: &[], why: FILES },
+    Table { name: "views", reads: &[VIEWS], changes: &[EDIT_VIEW], why: "" },
+    Table { name: "told", reads: &[], changes: &[], why: TOLD },
+];
+
 pub const LEFT_OUT: &[(&str, &str)] = &[
-    ("share.dates", "Given to other plugins. The assistant finds due works with equipment_maintenance_find."),
-    ("share.month_purchases", "Given to other plugins. The assistant reads orders with equipment_maintenance_read."),
     ("rev", "The screen asks it every two seconds to see whether something changed."),
     ("file.put", "Files come from the person's own computer, chosen on the screen."),
-    ("file.get", "Shows a file on the screen. The words of manuals come with equipment_maintenance_read."),
+    ("file.get", "Shows a file on the screen. equipment_maintenance_assets gives the words of the manuals of a machine."),
     ("import.read", "Reads the heads of a file for matching columns on the screen. The assistant names the columns itself."),
-    ("sample.count", "The numbers are on the card of clear_sample."),
+    ("sample.count", "The numbers are on the card of clear of equipment_maintenance_sample."),
     ("ai.request", "The assistant reads what the user says itself and calls create of equipment_maintenance_edit_request."),
     ("ai.check", "The assistant asks its own questions in the conversation."),
-    ("ai.same", "The assistant compares requests itself with equipment_maintenance_read."),
-    ("ai.wrapup", "The assistant writes the report itself and calls write_report."),
-    ("ai.brief", "The assistant reads the earlier works itself with equipment_maintenance_read."),
-    ("ai.cause", "The assistant chooses the causes itself and calls save_cause."),
+    ("ai.same", "The assistant compares requests itself with equipment_maintenance_requests."),
+    ("ai.wrapup", "The assistant writes the report itself and calls write_report of equipment_maintenance_edit_work."),
+    ("ai.brief", "The assistant reads the earlier works itself with equipment_maintenance_assets and equipment_maintenance_works."),
+    ("ai.cause", "The assistant chooses the causes itself and calls save of equipment_maintenance_edit_cause."),
     ("ai.alert", "The assistant explains the readings itself and calls write of equipment_maintenance_review_alert."),
     ("ai.plate", "The assistant reads the plate itself and calls create of equipment_maintenance_edit_asset."),
     ("others.staff", "The assistant reads people with the tools of that plugin."),
     ("others.stock", "The assistant reads items with the tools of that plugin."),
-    ("others.take_staff", "Takes over what the person picked from an offer on the screen. The assistant adds people with save_name."),
+    ("others.take_staff", "Takes over what the person picked from an offer on the screen. The assistant adds people with save of equipment_maintenance_edit_list."),
     ("others.take_stock", "Takes over what the person picked from an offer on the screen. The assistant adds parts with create of equipment_maintenance_edit_part."),
 ];
 pub const ALSO_ASKS: &[&str] = &[];
@@ -64,33 +132,119 @@ const PRIORITY: &[&str] = &["none", "low", "medium", "high"];
 const KINDS: &[&str] = &["request", "work", "asset", "part", "order", "meter", "alert"];
 const TIME: &str = "Local time as YYYY-MM-DDTHH:MM, or a day as YYYY-MM-DD.";
 
+/// The arguments of a tool that finds records of one kind, or reads one of them in full. `state` is the filter by state.
+fn finds(state: &str, of: &[&str], more: Value) -> Value {
+    let mut all = json!({ "id": whole("Reads this one in full. Without it, a list."), "words": word("All of them must be in the title, name, number, code or description."),
+        "skip": whole("Leaves out that many of the first, for the rest of a long list.") });
+    all[state] = one_of(of);
+    if let (Some(all), Value::Object(more)) = (all.as_object_mut(), more) {
+        all.extend(more);
+    }
+    all
+}
+fn of_asset() -> Value {
+    json!({ "asset": whole("Id of a machine.") })
+}
+fn deleted() -> Value {
+    json!({ "type": "boolean", "description": "Only deleted ones, which can be restored." })
+}
+
 pub const TOOLS: &[Tool] = &[
     Tool {
         name: OVERVIEW,
-        does: "Where maintenance stands now: counts, machines that are stopped, late works, alerts to review, parts to order, and the ids of people, locations, vendors, categories and types for the other tools. `sample` marks made-up records.",
+        does: "Where maintenance stands now: counts, machines that are stopped, late works, alerts to review, parts to order, the preferences, and the ids of people, locations, vendors, categories, types and reasons for the other tools. `sample` marks made-up records.",
         reads: true,
         props: || json!({}),
         need: &[],
         covers: &["state"],
     },
     Tool {
-        name: FIND,
-        does: "Finds requests, works, assets (machines), parts, orders, meters or alerts by words and filters, at most 100. With deleted it finds what can be restored.",
+        name: REQUESTS,
+        does: "Requests about breakdowns, at most 100 at a time. With `id` one in full: comments and history, its work and similar requests.",
         reads: true,
-        props: || {
-            json!({ "kind": one_of(KINDS), "words": word("All of them must be in the title, name, number, code or description."), "status": word("Such as pending, open, done, down, waiting or review."),
-                "asset": whole("Id of a machine."), "late": { "type": "boolean", "description": "Only late works." }, "short": { "type": "boolean", "description": "Only parts below their minimum." }, "deleted": { "type": "boolean" } })
-        },
-        need: &["kind"],
+        props: || finds("status", &["pending", "approved", "done", "rejected", "cancelled"], of_asset()),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: WORKS,
+        does: "Repair and maintenance works, at most 100 at a time. With `id` one in full: parts, time, costs, report, kept causes, comments and history.",
+        reads: true,
+        props: || finds("status", &["open", "hold", "doing", "done", "cancelled"], json!({ "asset": whole("Id of a machine."), "late": { "type": "boolean", "description": "Only late ones." }, "deleted": deleted() })),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: ASSETS,
+        does: "Machines and their state, at most 100 at a time. With `id` one in full: its states, works, kept causes, meters, parts, the words of its manuals, comments and history.",
+        reads: true,
+        props: || finds("state", &["up", "down", "off"], json!({ "days": whole("With `id`: works of the last days, 365 without it."), "deleted": deleted() })),
+        need: &[],
+        covers: &["state", "detail", "history"],
+    },
+    Tool {
+        name: PARTS,
+        does: "Spare parts and their stock, at most 100 at a time. With `id` one in full: what is reserved and ordered, the stock record, comments and history.",
+        reads: true,
+        props: || finds("risk", &["none", "low", "medium", "high", "top"], json!({ "asset": whole("Id of a machine that uses it."), "short": { "type": "boolean", "description": "Only below their minimum." }, "deleted": deleted() })),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: ORDERS,
+        does: "Purchase orders for parts, at most 100 at a time. With `id` one in full: lines with their ids, sums, receipts, comments and history.",
+        reads: true,
+        props: || finds("status", &["waiting", "approved", "rejected", "partial", "received", "done", "cancelled"], json!({})),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: METERS,
+        does: "Meters with their last reading, at most 100 at a time. With `id` one in full: limits, rules and what they made, comments and history. equipment_maintenance_readings has the readings.",
+        reads: true,
+        props: || finds("state", &["caught", "calm", "empty"], of_asset()),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: READINGS,
+        does: "Readings of one meter, the newest first, at most 1000 at a time. `breaks`: a rule acted on it.",
+        reads: true,
+        props: || json!({ "meter": whole("Id of a meter."), "days": whole("Of the last days, 30 without it, 0 for all."), "skip": whole("Leaves out that many of the newest.") }),
+        need: &["meter"],
+        covers: &["readings"],
+    },
+    Tool {
+        name: ALERTS,
+        does: "Alerts of unusual readings, at most 100 at a time. With `id` one in full: what was found, what is written about it, comments and history.",
+        reads: true,
+        props: || finds("status", &["review", "needed", "open", "watching", "checking", "solved", "dismissed"], of_asset()),
+        need: &[],
+        covers: &["state", "detail"],
+    },
+    Tool {
+        name: LISTS,
+        does: "The lists to pick from in full: people and teams, locations, vendors, categories of work, types of parts and machines, and reasons of a stop, with contacts and how often each is used.",
+        reads: true,
+        props: || json!({ "list": one_of(crate::names::LISTS) }),
+        need: &[],
         covers: &["state"],
     },
     Tool {
-        name: READ,
-        does: "Everything about one record: fields, comments and history, what it is joined to, similar requests, a machine's states and work history, the words of its manuals, a part's stock record, a meter's rules and readings.",
+        name: CAUSE_LIST,
+        does: "The list the causes of breakdowns are picked from: categories, and under each its problems, failures, causes and remedies.",
         reads: true,
-        props: || json!({ "kind": one_of(KINDS), "id": whole("From equipment_maintenance_find."), "days": whole("For a meter: readings of the last days, 30 without it, 0 for all. For a machine: its works of the last days, 365 without it.") }),
-        need: &["kind", "id"],
-        covers: &["detail", "readings", "history"],
+        props: || json!({}),
+        need: &[],
+        covers: &["state"],
+    },
+    Tool {
+        name: VIEWS,
+        does: "The saved filters of the works.",
+        reads: true,
+        props: || json!({}),
+        need: &[],
+        covers: &["state"],
     },
     Tool {
         name: FORECAST,
@@ -107,6 +261,22 @@ pub const TOOLS: &[Tool] = &[
         props: || json!({ "from": word("YYYY-MM-DD"), "to": word("YYYY-MM-DD"), "assets": many("Only these machines."), "locations": many("Only these places."), "criticality": { "type": "array", "items": one_of(&["critical", "important", "normal"]) } }),
         need: &["from", "to"],
         covers: &["report"],
+    },
+    Tool {
+        name: DUE_DATES,
+        does: "Due days of works that are still open, from the day `from` to the day `to`, both counted, at most 366 days, without the sample. The earliest first, at most 500.",
+        reads: true,
+        props: || json!({ "from": word("YYYY-MM-DD"), "to": word("YYYY-MM-DD") }),
+        need: &["from", "to"],
+        covers: &[],
+    },
+    Tool {
+        name: MONTH_PURCHASES,
+        does: "What the parts received in one month cost, without taxes, extra costs and the sample. `supply` is the sum in the smallest unit of the currency, `count` the number of receipts, `until` the last day counted.",
+        reads: true,
+        props: || json!({ "month": word("YYYY-MM") }),
+        need: &["month"],
+        covers: &[],
     },
     Tool {
         name: EXPORT,
@@ -133,7 +303,7 @@ macro_rules! act {
 
 pub const EDITS: &[Edit] = &[
     Edit {
-        name: "equipment_maintenance_edit_request",
+        name: EDIT_REQUEST,
         does: "Changes requests about breakdowns.",
         props: || {
             json!({ "id": whole("Of a request."), "ids": many("Of requests."), "keep": whole("The request to keep."), "reason": word("Shown with the request."),
@@ -153,17 +323,15 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_edit_work",
+        name: EDIT_WORK,
         does: "Changes repair and maintenance work.",
         props: || {
-            json!({ "id": whole("Of a work, or of the line, comment or cause to remove."), "ids": many("Of works."), "reason": word(""), "work": whole("Id of a work."), "fields": work_fields(),
+            json!({ "id": whole("Of a work, or of the line to remove."), "ids": many("Of works."), "reason": word(""), "work": whole("Id of a work."), "fields": work_fields(),
                 "set": fields("What to set on all of them.", json!({ "status": one_of(&["open", "hold", "doing"]), "priority": one_of(PRIORITY), "assignees": many("Ids of people."), "due": word(TIME) })),
                 "part": fields("`id` changes a line that is there.", json!({ "id": whole(""), "part": whole("Id of a part."), "qty": { "type": "number" }, "price": { "type": ["number", "null"], "description": "Only for this work." } })),
                 "parts_to": fields("Without `lines` all parts of the work. When more would be reserved than there is, the answer has `over` and nothing changes: ask the user, then use `force` or put lines of other works back with `release`.", json!({ "state": one_of(&["assigned", "reserved", "kitted", "staged", "issued"]), "lines": many(""), "force": { "type": "boolean" }, "release": many("") })),
                 "time": fields("", json!({ "id": whole(""), "kind": one_of(&["inspection", "work", "other"]), "minutes": whole(""), "rate": { "type": ["number", "null"], "description": "Cost of an hour." }, "person": whole(""), "about": word(""), "day": word("YYYY-MM-DD") })),
                 "cost": fields("", json!({ "id": whole(""), "kind": one_of(&["labor", "travel", "other"]), "amount": { "type": "number" }, "person": whole(""), "about": word("") })),
-                "comment": fields("`on` is the kind of record, work without it. `id` changes a comment.", json!({ "id": whole(""), "on": one_of(KINDS), "of": whole("Id of the record."), "text": word("") })),
-                "cause": fields("Names from the owner's list of causes.", json!({ "id": whole(""), "asset": whole(""), "work": whole(""), "category": word(""), "problems": names(), "failures": names(), "causes": names(), "remedies": names(), "note": word("") })),
                 "report": fields("What is not known stays empty. `up` puts the stopped machine back to running.", json!({ "diagnosis": word(""), "repair": word(""), "trouble": word(""), "up": { "type": "boolean" } })) })
         },
         acts: &[
@@ -178,23 +346,37 @@ pub const EDITS: &[Edit] = &[
             act!("put_cost", "Adds another cost, or changes it.", ["work", "cost"], ["work.cost"]),
             act!("remove_cost", "Removes a cost.", [ID], ["work.cost_remove"]),
             act!("write_report", "Writes diagnosis, repair and trouble without finishing.", [ID, "report"], ["work.write"]),
-            act!("comment", "Writes a comment on a record.", ["comment"], ["comment.save"]),
-            act!("save_cause", "Keeps the cause of a breakdown.", ["cause"], ["cause.save"]),
             act!("restore", "Brings deleted works back.", [IDS], ["work.restore"]),
             act!("complete", "Finishes a work: its parts leave the stock, its request is done.", [ID, "report"], ["work.complete"], asks),
             act!("cancel", "Cancels a work and its request. Reserved parts are free again.", [ID, "reason"], ["work.cancel"], asks),
             act!("delete", "Deletes works. They can be restored, but issued parts do not come back.", [IDS], ["work.delete"], asks),
-            act!("delete_comment", "Deletes a comment for good.", [ID], ["comment.delete"], asks),
-            act!("delete_cause", "Deletes a kept cause for good.", [ID], ["cause.delete"], asks),
         ],
     },
     Edit {
-        name: "equipment_maintenance_edit_asset",
+        name: EDIT_COMMENT,
+        does: "Changes the comments on requests, works, machines, parts, orders, meters and alerts.",
+        props: || {
+            json!({ "id": whole("Of a comment."),
+                "comment": fields("`on` is the kind of record, work without it. `id` changes a comment.", json!({ "id": whole(""), "on": one_of(KINDS), "of": whole("Id of the record."), "text": word("") })) })
+        },
+        acts: &[act!("save", "Writes a comment on a record, or changes one.", ["comment"], ["comment.save"]), act!("delete", "Deletes a comment for good.", [ID], ["comment.delete"], asks)],
+    },
+    Edit {
+        name: EDIT_CAUSE,
+        does: "Changes the causes of breakdowns kept with a machine and its work.",
+        props: || {
+            json!({ "id": whole("Of a kept cause."),
+                "cause": fields("Names from equipment_maintenance_cause_list. `id` changes a kept one.", json!({ "id": whole(""), "asset": whole("Id of a machine. Without it the one of the work."), "work": whole(""), "category": word(""), "problems": names(), "failures": names(), "causes": names(), "remedies": names(), "note": word("") })) })
+        },
+        acts: &[act!("save", "Keeps the cause of a breakdown, or changes a kept one.", ["cause"], ["cause.save"]), act!("delete", "Deletes a kept cause for good.", [ID], ["cause.delete"], asks)],
+    },
+    Edit {
+        name: EDIT_ASSET,
         does: "Changes machines and their state.",
         props: || {
             json!({ "id": whole("Of a machine, or of the state to remove."), "ids": many("Of machines."),
                 "fields": fields("", json!({ "name": word(""), "code": word("On the QR label. Made when it is left out."), "about": word(""), "location": whole(""), "criticality": one_of(&["critical", "important", "normal"]), "serial": word(""), "year": whole(""), "maker": word(""), "model": word(""),
-                    "types": many(""), "assignees": many(""), "vendor": whole(""), "parent": { "type": ["integer", "null"], "description": "The machine it belongs to." }, "parts": many("Parts it uses."), "simple_fixes": { "type": "boolean" } })),
+                    "types": many(""), "assignees": many(""), "vendor": whole(""), "parent": { "type": ["integer", "null"], "description": "The machine it belongs to." }, "parts": many("Parts it uses."), "art": art(), "simple_fixes": { "type": "boolean" } })),
                 "status": fields("`off` is not tracked. A stop needs `planned`. `replace` changes the state that began at the same time.", json!({ "state": one_of(&["up", "down", "off"]), "planned": { "type": "boolean" }, "reason": whole("Id from `reasons`."), "since": word(TIME), "note": word(""), "children": { "type": "boolean" }, "replace": { "type": "boolean" } })) })
         },
         acts: &[
@@ -207,12 +389,12 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_edit_part",
+        name: EDIT_PART,
         does: "Changes spare parts and their stock.",
         props: || {
             json!({ "id": whole("Of a part."), "ids": many("Of parts."), "force_same": { "type": "boolean", "description": "Also when a part with the same name or code is there." },
                 "fields": fields("When the answer has `same`, a like part is there and nothing was saved: ask the user before using force_same.", json!({ "name": word(""), "code": word(""), "about": word(""), "price": { "type": ["number", "null"] }, "types": many(""), "location": whole("Without it the first storeroom."), "bin": word(""), "stock": { "type": "number", "description": "Only for a new part." }, "low": { "type": ["number", "null"] }, "high": { "type": ["number", "null"] },
-                    "assets": many("Machines that use it."), "vendor": whole(""), "vendor_code": word(""), "lead": { "type": ["integer", "null"], "description": "Days until it comes." }, "unit": word("") })),
+                    "assets": many("Machines that use it."), "vendor": whole(""), "vendor_code": word(""), "lead": { "type": ["integer", "null"], "description": "Days until it comes." }, "unit": word(""), "art": art() })),
                 "stock": fields("`delta` above 0 restocks, with the unit price if known; below 0 takes out and needs a note.", json!({ "delta": { "type": "number" }, "price": { "type": ["number", "null"] }, "note": word("") })) })
         },
         acts: &[
@@ -224,7 +406,7 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_edit_order",
+        name: EDIT_ORDER,
         does: "Changes purchase orders for parts.",
         props: || {
             json!({ "id": whole("Of an order."), "reason": word(""),
@@ -245,28 +427,43 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_edit_meter",
-        does: "Changes meters, their readings and the rules on them.",
+        name: EDIT_METER,
+        does: "Changes meters.",
         props: || {
-            json!({ "id": whole("Of a meter, reading or rule."), "ids": many("Of readings."), "meter": whole("Id of a meter."),
-                "fields": fields("", json!({ "name": word(""), "unit": word(""), "kind": one_of(&["gauge", "counter"]), "asset": whole(""), "location": whole(""), "every": one_of(&["none", "hour", "day", "week", "month", "year"]), "every_n": whole(""), "warn": { "type": ["number", "null"] }, "alarm": { "type": ["number", "null"] }, "side": one_of(&["high", "low"]), "watch": { "type": "boolean", "description": "Tell when readings are unusual." } })),
-                "readings": rows(json!({ "at": word(TIME), "value": { "type": "number" } }), &["at", "value"]),
-                "reading": fields("", json!({ "at": word(TIME), "value": { "type": "number" } })),
-                "rule": fields("What a reading does by itself. `every_up` and `every_down` act each time it moves by `value` from `base`.", json!({ "id": whole("Changes this rule."), "test": one_of(&["above", "below", "equal", "every_up", "every_down"]), "value": { "type": "number" }, "times": one_of(&["each", "crossing", "m_of_n", "lasting"]), "n": whole(""), "m": whole(""), "minutes": whole("For lasting."), "base": { "type": ["number", "null"] }, "act": one_of(&["request", "work"]), "priority": one_of(PRIORITY), "only_after": { "type": "boolean" }, "active": { "type": "boolean" } })) })
+            json!({ "id": whole("Of a meter."),
+                "fields": fields("", json!({ "name": word(""), "unit": word(""), "kind": one_of(&["gauge", "counter"]), "asset": whole(""), "location": whole(""), "every": one_of(&["none", "hour", "day", "week", "month", "year"]), "every_n": whole(""), "warn": { "type": ["number", "null"] }, "alarm": { "type": ["number", "null"] }, "side": one_of(&["high", "low"]), "watch": { "type": "boolean", "description": "Tell when readings are unusual." } })) })
         },
         acts: &[
             act!("create", "Adds a meter. Name and unit are needed.", [FIELDS], ["meter.save"]),
             act!("update", "Changes a meter. Only the fields given.", [ID, FIELDS], ["meter.save"]),
-            act!("add_readings", "Writes readings down. The answer says what rules made and whether an alert came.", ["meter", "readings"], ["reading.add"]),
-            act!("update_reading", "Corrects a reading.", [ID, "reading"], ["reading.save"]),
-            act!("save_rule", "Adds a rule to a meter or changes it.", ["meter", "rule"], ["rule.save"]),
             act!("delete", "Deletes a meter with its readings, rules and alerts for good.", [ID], ["meter.delete"], asks),
-            act!("delete_readings", "Deletes readings for good.", [IDS], ["reading.delete"], asks),
-            act!("delete_rule", "Deletes a rule for good.", [ID], ["rule.delete"], asks),
         ],
     },
     Edit {
-        name: "equipment_maintenance_review_alert",
+        name: EDIT_READING,
+        does: "Changes the readings of a meter.",
+        props: || {
+            json!({ "id": whole("Of a reading."), "ids": many("Of readings."), "meter": whole("Id of a meter."),
+                "readings": rows(json!({ "at": word(TIME), "value": { "type": "number" } }), &["at", "value"]),
+                "reading": fields("", json!({ "at": word(TIME), "value": { "type": "number" } })) })
+        },
+        acts: &[
+            act!("add", "Writes readings down. The answer says what rules made and whether an alert came.", ["meter", "readings"], ["reading.add"]),
+            act!("update", "Corrects a reading.", [ID, "reading"], ["reading.save"]),
+            act!("delete", "Deletes readings for good.", [IDS], ["reading.delete"], asks),
+        ],
+    },
+    Edit {
+        name: EDIT_RULE,
+        does: "Changes the rules of a meter: what a reading does by itself.",
+        props: || {
+            json!({ "id": whole("Of a rule."), "meter": whole("Id of a meter."),
+                "rule": fields("`every_up` and `every_down` act each time it moves by `value` from `base`.", json!({ "id": whole("Changes this rule."), "test": one_of(&["above", "below", "equal", "every_up", "every_down"]), "value": { "type": "number" }, "times": one_of(&["each", "crossing", "m_of_n", "lasting"]), "n": whole(""), "m": whole(""), "minutes": whole("For lasting."), "base": { "type": ["number", "null"] }, "act": one_of(&["request", "work"]), "priority": one_of(PRIORITY), "only_after": { "type": "boolean" }, "active": { "type": "boolean" } })) })
+        },
+        acts: &[act!("save", "Adds a rule to a meter or changes it.", ["meter", "rule"], ["rule.save"]), act!("delete", "Deletes a rule for good.", [ID], ["rule.delete"], asks)],
+    },
+    Edit {
+        name: REVIEW_ALERT,
         does: "Decides about alerts of unusual readings. To make a new work for one, use create of equipment_maintenance_edit_work with `alert`.",
         props: || json!({ "id": whole("Of an alert."), "words": fields("", json!({ "observed": word(""), "todo": word("") })), "work": whole("An open work."), "reason": one_of(&["nothing", "known", "minor"]), "note": word("") }),
         acts: &[
@@ -278,7 +475,7 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_import_rows",
+        name: IMPORT,
         does: "Puts in parts, machines or readings from a table the user gave.",
         props: || {
             json!({ "kind": one_of(&["parts", "assets", "readings"]), "text": word("The table as CSV with a line of heads. Several values in one cell are divided by |."), "meter": { "type": ["integer", "null"], "description": "For readings." }, "same": one_of(&["skip", "over"]),
@@ -290,28 +487,80 @@ pub const EDITS: &[Edit] = &[
         ],
     },
     Edit {
-        name: "equipment_maintenance_settings",
-        does: "Changes the lists, preferences and samples.",
+        name: EDIT_LIST,
+        does: "Changes the lists to pick from: people and teams, locations, vendors, categories, types and reasons.",
         props: || {
-            json!({ "id": whole("Of the entry to delete."),
-                "name": fields("`id` changes an entry.", json!({ "id": whole(""), "list": one_of(&["people", "locations", "vendors", "categories", "part_types", "asset_types", "reasons"]), "name": word(""), "team": { "type": "boolean" }, "team_id": { "type": ["integer", "null"] }, "contact": word(""), "phone": word(""), "mail": word(""), "note": word(""), "critical": { "type": "boolean", "description": "Of a part type." } })),
-                "choice": fields("An entry of the list of causes. A category has no `parent`.", json!({ "id": whole(""), "parent": { "type": ["integer", "null"] }, "kind": one_of(&["category", "problem", "failure", "cause", "remedy"]), "name": word("") })),
-                "view": fields("A saved filter of the works.", json!({ "id": whole(""), "name": word(""), "filter": filter() })),
-                "prefs": fields("", json!({ "me": { "type": ["integer", "null"], "description": "The user's id in `people`." }, "currency": word("ISO code. Numbers stay as they are."), "rate": { "type": ["number", "null"] }, "goal_between": { "type": ["number", "null"], "description": "Hours." }, "goal_repair": { "type": ["number", "null"] }, "notices": { "type": "boolean" } })) })
+            json!({ "id": whole("Of an entry."),
+                "entry": fields("`id` changes an entry.", json!({ "id": whole(""), "list": one_of(crate::names::LISTS), "name": word(""), "team": { "type": "boolean", "description": "Of people: it is a team." }, "team_id": { "type": ["integer", "null"], "description": "Of a person." }, "contact": word("Of a person or a vendor."), "phone": word("Of a vendor."), "mail": word("Of a vendor."), "note": word("Of a vendor."), "critical": { "type": "boolean", "description": "Of a part type." } })) })
         },
+        acts: &[act!("save", "Adds an entry or changes it.", ["entry"], ["name.save"]), act!("delete", "Deletes an entry and takes it out where it is used.", [ID], ["name.delete"], asks)],
+    },
+    Edit {
+        name: EDIT_CAUSE_LIST,
+        does: "Changes the list the causes of breakdowns are picked from.",
+        props: || {
+            json!({ "id": whole("Of an entry."),
+                "entry": fields("`id` changes the name of an entry. A category has no `parent`.", json!({ "id": whole(""), "parent": { "type": ["integer", "null"], "description": "Id of the category." }, "kind": one_of(&["category", "problem", "failure", "cause", "remedy"]), "name": word("") })) })
+        },
+        acts: &[act!("save", "Adds an entry or renames it.", ["entry"], ["choice.save"]), act!("delete", "Deletes an entry, a category with what is under it.", [ID], ["choice.delete"], asks)],
+    },
+    Edit {
+        name: EDIT_VIEW,
+        does: "Changes the saved filters of the works.",
+        props: || json!({ "id": whole("Of a saved filter."), "view": fields("`id` changes one.", json!({ "id": whole(""), "name": word(""), "filter": filter() })) }),
+        acts: &[act!("save", "Adds a saved filter or changes it.", ["view"], ["view.save"]), act!("delete", "Deletes a saved filter.", [ID], ["view.delete"], asks)],
+    },
+    Edit {
+        name: SETTINGS,
+        does: "Changes the preferences. equipment_maintenance_overview has them.",
+        props: || {
+            json!({ "prefs": fields("", json!({ "me": { "type": ["integer", "null"], "description": "The user's id in the list of people." }, "currency": word("ISO code. Numbers stay as they are."), "rate": { "type": ["number", "null"], "description": "Usual cost of an hour of work." }, "goal_between": { "type": ["number", "null"], "description": "Hours between breakdowns." }, "goal_repair": { "type": ["number", "null"], "description": "Hours a repair may take." }, "notices": { "type": "boolean" } })) })
+        },
+        acts: &[act!("save", "Changes only the fields given.", ["prefs"], ["prefs.save"])],
+    },
+    Edit {
+        name: SAMPLE,
+        does: "The made-up records to look around with.",
+        props: || json!({}),
         acts: &[
-            act!("save_name", "Adds or changes a person, team, place, vendor, category, type or reason.", ["name"], ["name.save"]),
-            act!("save_choice", "Adds or changes an entry of the causes of breakdowns.", ["choice"], ["choice.save"]),
-            act!("save_view", "Adds or changes a saved filter.", ["view"], ["view.save"]),
-            act!("save_prefs", "Changes preferences. Only the fields given.", ["prefs"], ["prefs.save"]),
-            act!("load_sample", "Adds made-up machines, works and parts to look around.", [], ["sample.load"]),
-            act!("delete_name", "Deletes an entry and takes it out where it is used.", [ID], ["name.delete"], asks),
-            act!("delete_choice", "Deletes an entry of the causes, a category with what is under it.", [ID], ["choice.delete"], asks),
-            act!("delete_view", "Deletes a saved filter.", [ID], ["view.delete"], asks),
-            act!("clear_sample", "Deletes the made-up records. The user's own stay.", [], ["sample.clear"], asks),
+            act!("load", "Adds made-up machines, works and parts to look around.", [], ["sample.load"]),
+            act!("clear", "Deletes the made-up records. The user's own stay.", [], ["sample.clear"], asks),
         ],
     },
 ];
+
+/// Arguments of an action that may be left out.
+const MAY_MISS: &[(&str, &str, &[&str])] = &[
+    (EDIT_REQUEST, "approve", &["work"]),
+    (EDIT_WORK, "complete", &["report"]),
+    (EDIT_WORK, "cancel", &["reason"]),
+    (EDIT_PART, "create", &["force_same"]),
+    (EDIT_PART, "update", &["force_same"]),
+    (EDIT_PART, "restore", &["force_same"]),
+    (EDIT_ORDER, "reject", &["reason"]),
+    (EDIT_ORDER, "cancel", &["reason"]),
+    (REVIEW_ALERT, "confirm", &["words"]),
+    (REVIEW_ALERT, "dismiss", &["note"]),
+    (IMPORT, "preview", &["map", "same", "meter"]),
+    (IMPORT, "import", &["map", "same", "meter"]),
+];
+
+/// The arguments one action takes, and nothing beside them.
+fn given(a: &Asked) -> Out<()> {
+    let Some((tool, act)) = EDITS.iter().find(|e| e.name == a.tool).and_then(|e| Some((e, e.acts.iter().find(|x| x.name == a.action)?))) else { return Ok(()) };
+    let all = (tool.props)();
+    let mut props = json!({ "action": word("") });
+    for k in act.needs {
+        props[*k] = all[*k].clone();
+    }
+    let free = MAY_MISS.iter().find(|m| m.0 == a.tool && m.1 == a.action).map_or(&[][..], |m| m.2);
+    let need: Vec<&str> = act.needs.iter().filter(|k| !free.contains(k)).copied().collect();
+    args::check(&format!("`{}` of {}", a.action, a.tool), a.args, &props, &need)
+}
+
+fn art() -> Value {
+    json!({ "type": "string", "enum": crate::assets::ARTS, "description": "The drawing shown without a photo. Without it, it follows from the name." })
+}
 
 fn filter() -> Value {
     let chosen = |about: &str| json!({ "type": "array", "items": { "type": ["integer", "string"] }, "description": about });
@@ -398,6 +647,9 @@ fn plain(app: &App, e: Fault) -> Fault {
 
 // ---------- tools that run at once ----------
 pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
+    if let Some(t) = TOOLS.iter().find(|t| t.name == name) {
+        self::args::check(name, args, &(t.props)(), t.need)?;
+    }
     app::ready(app)?;
     let env = app.env();
     let c = app.db()?;
@@ -410,50 +662,33 @@ pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
             let report = read("report", json!({ "from": x.today().to_string(), "to": x.today().to_string() }))?;
             let names: Map<String, Value> = state["names"].as_object().into_iter().flatten().map(|(k, l)| (k.clone(), l.as_array().into_iter().flatten().map(|n| json!({ "id": n["id"], "name": n["name"], "team": n["team"] })).map(|mut n| { if n["team"] != true { n.as_object_mut().map(|o| o.remove("team")); } n }).collect())).collect();
             let out = json!({ "now": x.now, "counts": state["counts"], "tiles": report["tiles"], "stopped": list("assets", &|a| a["state"] == "down"), "late": list("works", &|w| w["late"] == true), "alerts": list("alerts", &|a| a["status"] == "review"),
-                "to_order": read("suggest", json!({}))?["rows"], "names": names, "causes": state["causes"], "views": state["views"], "prefs": state["prefs"], "sample": state["sample"] });
+                "to_order": read("suggest", json!({}))?["rows"], "names": names, "prefs": state["prefs"], "sample": state["sample"] });
             done("Where maintenance stands now.", readable(out))
         }
-        FIND => {
-            let state = read("state", json!({}))?;
-            let kind = s(args, "kind");
-            if !KINDS.contains(&kind.as_str()) {
-                return Err(tell(format!("`kind` must be one of: {}", KINDS.join(", "))));
-            }
-            let key = format!("{kind}s");
-            let from = if args["deleted"] == true { &state["trash"][&key] } else { &state[&key] };
-            let words: Vec<String> = s(args, "words").to_lowercase().split_whitespace().map(|w| w.trim_start_matches('#').to_string()).filter(|w| !w.is_empty()).collect();
-            let mut found: Vec<Value> = vec![];
-            let mut count = 0;
-            for r in from.as_array().into_iter().flatten() {
-                let row = slim(&state, &key, r);
-                let text = ["number", "title", "name", "code", "about", "asset_name", "location_name", "vendor_name", "vendor_code", "person_name", "reason", "unit"].iter().filter_map(|k| match &row[*k] { Value::String(t) => Some(t.clone()), Value::Number(n) => Some(n.to_string()), _ => None }).collect::<Vec<_>>().join("\n").to_lowercase();
-                let status = args["status"].as_str().is_none_or(|w| r["status"] == w || r["state"] == w || r["risk"] == w);
-                let asset = args["asset"].as_i64().is_none_or(|a| r["asset"] == a || ids(&r["assets"]).contains(&a) || kind == "asset" && (r["id"] == a || r["parent"] == a));
-                if status && asset && (args["late"] != true || r["late"] == true) && (args["short"] != true || r["short"] == true) && words.iter().all(|w| text.contains(w)) {
-                    count += 1;
-                    if found.len() < MOST {
-                        found.push(row);
-                    }
-                }
-            }
-            done(format!("{count} found."), readable(json!({ key: found, "count": count })))
+        REQUESTS => records(&x, "request", "status", args, &read),
+        WORKS => records(&x, "work", "status", args, &read),
+        ASSETS => records(&x, "asset", "state", args, &read),
+        PARTS => records(&x, "part", "risk", args, &read),
+        ORDERS => records(&x, "order", "status", args, &read),
+        METERS => records(&x, "meter", "state", args, &read),
+        ALERTS => records(&x, "alert", "status", args, &read),
+        READINGS => {
+            let all = read("readings", json!({ "meter": args["meter"], "days": args["days"].as_i64().unwrap_or(30) }))?;
+            let all = all["rows"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let rows: Vec<&Value> = all.iter().rev().skip(skipped(args)?).take(MOST_READINGS).collect();
+            done(format!("{} readings.", all.len()), readable(json!({ "readings": rows, "count": all.len() })))
         }
-        READ => {
-            let kind = s(args, "kind");
-            let mut d = read("detail", json!({ "kind": kind, "id": args["id"] }))?;
-            let of = id(args, "id")?;
-            if kind == "meter" {
-                d["readings"] = read("readings", json!({ "meter": of, "days": args["days"].as_i64().unwrap_or(30) }))?["rows"].clone();
+        LISTS => {
+            let mut all = read("state", json!({}))?["names"].take();
+            if let Some(list) = args["list"].as_str() {
+                all = json!({ list: all[list] });
             }
-            if kind == "asset" {
-                let works = ids(&read("history", json!({ "asset": of, "days": args["days"].as_i64().filter(|d| *d > 0).unwrap_or(365) }))?["works"]);
-                let state = read("state", json!({}))?;
-                d["work_history"] = state["works"].as_array().into_iter().flatten().filter(|w| w["id"].as_i64().is_some_and(|i| works.contains(&i))).take(MOST).map(|w| slim(&state, "works", w)).collect();
-                let mut room = 20_000;
-                d["manual"] = crate::files::manual_pages(&x, of)?.into_iter().take_while(|p| { room -= p.3.len() as i64; room > 0 }).map(|(_, name, page, words)| json!({ "file": name, "page": page, "words": words })).collect();
-            }
-            done("Read.", readable(d))
+            done("The lists.", all)
         }
+        CAUSE_LIST => done("The list of causes.", json!({ "categories": read("state", json!({}))?["causes"] })),
+        VIEWS => done("The saved filters.", json!({ "views": read("state", json!({}))?["views"] })),
+        DUE_DATES => done("Due days of open works.", crate::others::due_dates(&x, args)?),
+        MONTH_PURCHASES => done("What the parts received in the month cost.", crate::others::month_purchases(&x, args)?),
         FORECAST => match args["part"].as_i64() {
             Some(part) => done("What comes in and goes out, day by day.", readable(read("forecast", json!({ "id": part, "days": args["days"].as_i64().unwrap_or(90) }))?)),
             None => {
@@ -482,6 +717,54 @@ pub fn run(app: &App, name: &str, args: &Value) -> Rpc {
         }
         _ => Err(tell(format!("unknown tool: {name}"))),
     }
+}
+
+fn skipped(args: &Value) -> Out<usize> {
+    usize::try_from(args["skip"].as_i64().unwrap_or(0)).map_err(|_| tell("`skip` must be 0 or more."))
+}
+
+/// The records of one kind that fit, or one of them in full. `state` is the field its filter by state looks at.
+fn records(x: &Cx, kind: &str, state: &str, args: &Value, read: &dyn Fn(&str, Value) -> Rpc) -> Rpc {
+    if !args["id"].is_null() {
+        if let Some(k) = args.as_object().into_iter().flatten().find(|(k, v)| !v.is_null() && !["id", "days"].contains(&k.as_str())) {
+            return Err(tell(format!("`{}` is for a list. Give `id` without it.", k.0)));
+        }
+        return one_record(x, kind, args, read);
+    }
+    if !args["days"].is_null() {
+        return Err(tell("`days` needs `id`."));
+    }
+    let all = read("state", json!({}))?;
+    let key = format!("{kind}s");
+    let from = if args["deleted"] == true { &all["trash"][&key] } else { &all[&key] };
+    if args["deleted"] == true && let Some(k) = [state, "asset", "late", "short"].iter().find(|k| !args[**k].is_null()) {
+        return Err(tell(format!("Deleted ones are found by `words` only, not by `{k}`.")));
+    }
+    let words: Vec<String> = s(args, "words").to_lowercase().split_whitespace().map(|w| w.trim_start_matches('#').to_string()).filter(|w| !w.is_empty()).collect();
+    let fits = |r: &Value| {
+        let row = slim(&all, &key, r);
+        let text = ["number", "title", "name", "code", "about", "asset_name", "location_name", "vendor_name", "vendor_code", "person_name", "reason", "unit"].iter().filter_map(|k| match &row[*k] { Value::String(t) => Some(t.clone()), Value::Number(n) => Some(n.to_string()), _ => None }).collect::<Vec<_>>().join("\n").to_lowercase();
+        let asset = args["asset"].as_i64().is_none_or(|a| r["asset"] == a || ids(&r["assets"]).contains(&a));
+        let flag = |k: &str| args[k].as_bool().is_none_or(|on| !on || r[k] == true);
+        (asset && flag("late") && flag("short") && (args[state].is_null() || r[state] == args[state]) && words.iter().all(|w| text.contains(w))).then_some(row)
+    };
+    let found: Vec<Value> = from.as_array().into_iter().flatten().filter_map(fits).collect();
+    let count = found.len();
+    let page: Vec<Value> = found.into_iter().skip(skipped(args)?).take(MOST).collect();
+    done(format!("{count} found."), readable(json!({ key: page, "count": count })))
+}
+
+fn one_record(x: &Cx, kind: &str, args: &Value, read: &dyn Fn(&str, Value) -> Rpc) -> Rpc {
+    let of = id(args, "id")?;
+    let mut d = read("detail", json!({ "kind": kind, "id": of }))?;
+    if kind == "asset" {
+        let works = ids(&read("history", json!({ "asset": of, "days": args["days"].as_i64().filter(|d| *d > 0).unwrap_or(365) }))?["works"]);
+        let state = read("state", json!({}))?;
+        d["work_history"] = state["works"].as_array().into_iter().flatten().filter(|w| w["id"].as_i64().is_some_and(|i| works.contains(&i))).take(MOST).map(|w| slim(&state, "works", w)).collect();
+        let mut room = 20_000;
+        d["manual"] = crate::files::manual_pages(x, of)?.into_iter().take_while(|p| { room -= p.3.len() as i64; room > 0 }).map(|(_, name, page, words)| json!({ "file": name, "page": page, "words": words })).collect();
+    }
+    done("Read.", readable(d))
 }
 
 /// A line of a list with the names behind its ids.
@@ -558,14 +841,14 @@ fn job(tool: &str, action: &str, a: &Value) -> Out<Job> {
         ("edit_work", "put_cost") => j("work.cost", beside(with(&Value::Null, &a["cost"]), "work", &a["work"]), "Cost kept."),
         ("edit_work", "remove_cost") => j("work.cost_remove", own, "Cost removed."),
         ("edit_work", "write_report") => j("work.write", with(&a["id"], &a["report"]), "Report written."),
-        ("edit_work", "comment") => j("comment.save", json!({ "id": a["comment"]["id"], "kind": a["comment"]["on"].as_str().unwrap_or("work"), "of": a["comment"]["of"], "text": a["comment"]["text"] }), "Comment written."),
-        ("edit_work", "save_cause") => j("cause.save", with(&Value::Null, &a["cause"]), "Cause kept."),
+        ("edit_comment", "save") => j("comment.save", json!({ "id": a["comment"]["id"], "kind": a["comment"]["on"].as_str().unwrap_or("work"), "of": a["comment"]["of"], "text": a["comment"]["text"] }), "Comment written."),
+        ("edit_cause", "save") => j("cause.save", with(&Value::Null, &a["cause"]), "Cause kept."),
         ("edit_work", "restore") => j("work.restore", json!({ "ids": some_ids(a)? }), "Restored."),
         ("edit_work", "complete") => j("work.complete", with(&a["id"], &a["report"]), "Finished."),
         ("edit_work", "cancel") => j("work.cancel", json!({ "id": a["id"], "reason": a["reason"] }), "Canceled."),
         ("edit_work", "delete") => j("work.delete", json!({ "ids": some_ids(a)? }), "Deleted. They can be restored."),
-        ("edit_work", "delete_comment") => j("comment.delete", own, "Comment deleted."),
-        ("edit_work", "delete_cause") => j("cause.delete", own, "Cause deleted."),
+        ("edit_comment", "delete") => j("comment.delete", own, "Comment deleted."),
+        ("edit_cause", "delete") => j("cause.delete", own, "Cause deleted."),
         ("edit_asset", "create") => j("asset.save", with(&Value::Null, &a["fields"]), "Machine added."),
         ("edit_asset", "update") => j("asset.save", with(&a["id"], &a["fields"]), "Machine changed."),
         ("edit_asset", "set_status") => j("asset.status", with(&a["id"], &a["status"]), "State recorded."),
@@ -587,12 +870,12 @@ fn job(tool: &str, action: &str, a: &Value) -> Out<Job> {
         ("edit_order", "cancel") => j("order.cancel", json!({ "id": a["id"], "reason": a["reason"] }), "Canceled."),
         ("edit_meter", "create") => j("meter.save", with(&Value::Null, &a["fields"]), "Meter added."),
         ("edit_meter", "update") => j("meter.save", with(&a["id"], &a["fields"]), "Meter changed."),
-        ("edit_meter", "add_readings") => j("reading.add", json!({ "meter": a["meter"], "rows": a["readings"] }), "Readings written down."),
-        ("edit_meter", "update_reading") => j("reading.save", with(&a["id"], &a["reading"]), "Reading corrected."),
-        ("edit_meter", "save_rule") => j("rule.save", beside(with(&Value::Null, &a["rule"]), "meter", &a["meter"]), "Rule kept."),
+        ("edit_reading", "add") => j("reading.add", json!({ "meter": a["meter"], "rows": a["readings"] }), "Readings written down."),
+        ("edit_reading", "update") => j("reading.save", with(&a["id"], &a["reading"]), "Reading corrected."),
+        ("edit_rule", "save") => j("rule.save", beside(with(&Value::Null, &a["rule"]), "meter", &a["meter"]), "Rule kept."),
         ("edit_meter", "delete") => j("meter.delete", own, "Meter deleted."),
-        ("edit_meter", "delete_readings") => j("reading.delete", json!({ "ids": some_ids(a)? }), "Readings deleted."),
-        ("edit_meter", "delete_rule") => j("rule.delete", own, "Rule deleted."),
+        ("edit_reading", "delete") => j("reading.delete", json!({ "ids": some_ids(a)? }), "Readings deleted."),
+        ("edit_rule", "delete") => j("rule.delete", own, "Rule deleted."),
         ("review_alert", "confirm") => j("alert.review", beside(with(&a["id"], &a["words"]), "act", &json!("need")), "Work is needed. Now add it with `alert`."),
         ("review_alert", "link") => j("alert.review", json!({ "id": a["id"], "act": "link", "work": a["work"] }), "Joined to the work."),
         ("review_alert", "watch") => j("alert.review", json!({ "id": a["id"], "act": "watch" }), "Watching it."),
@@ -600,15 +883,15 @@ fn job(tool: &str, action: &str, a: &Value) -> Out<Job> {
         ("review_alert", "dismiss") => j("alert.dismiss", json!({ "id": a["id"], "reason": a["reason"], "note": a["note"] }), "Dismissed."),
         ("import_rows", "preview") => j("import.plan", a.clone(), "This is what would happen. Nothing is saved."),
         ("import_rows", "import") => j("import.run", a.clone(), "Put in."),
-        ("settings", "save_name") => j("name.save", with(&Value::Null, &a["name"]), "Kept."),
-        ("settings", "save_choice") => j("choice.save", with(&Value::Null, &a["choice"]), "Kept."),
-        ("settings", "save_view") => j("view.save", with(&Value::Null, &a["view"]), "Kept."),
-        ("settings", "save_prefs") => j("prefs.save", with(&Value::Null, &a["prefs"]), "Kept."),
-        ("settings", "load_sample") => j("sample.load", json!({}), "Made-up records are there."),
-        ("settings", "delete_name") => j("name.delete", own, "Deleted."),
-        ("settings", "delete_choice") => j("choice.delete", own, "Deleted."),
-        ("settings", "delete_view") => j("view.delete", own, "Deleted."),
-        ("settings", "clear_sample") => j("sample.clear", json!({}), "The made-up records are gone."),
+        ("edit_list", "save") => j("name.save", with(&Value::Null, &a["entry"]), "Kept."),
+        ("edit_cause_list", "save") => j("choice.save", with(&Value::Null, &a["entry"]), "Kept."),
+        ("edit_view", "save") => j("view.save", with(&Value::Null, &a["view"]), "Kept."),
+        ("settings", "save") => j("prefs.save", with(&Value::Null, &a["prefs"]), "Kept."),
+        ("sample", "load") => j("sample.load", json!({}), "Made-up records are there."),
+        ("edit_list", "delete") => j("name.delete", own, "Deleted."),
+        ("edit_cause_list", "delete") => j("choice.delete", own, "Deleted."),
+        ("edit_view", "delete") => j("view.delete", own, "Deleted."),
+        ("sample", "clear") => j("sample.clear", json!({}), "The made-up records are gone."),
         _ => Err(tell(format!("unknown action: {action}"))),
     }
 }
@@ -623,6 +906,7 @@ fn mapped(x: &Cx, mut args: Value) -> Out<Value> {
 
 /// What an action would do now.
 pub fn plan(a: &Asked) -> Out<Plan> {
+    given(a)?;
     let env = a.app.env();
     let x = Cx { c: a.db, env: &env, now: now_ms() };
     if db::setting(x.c, "first")?.is_null() {
@@ -753,7 +1037,7 @@ fn card(a: &Asked, x: &Cx, job: &Job) -> Out<Option<Card>> {
             if job.method == "order.receive" {
                 let came = job.args["lines"].as_array().into_iter().flatten().filter_map(|l| Some(format!("{}: {}", items.iter().find(|i| i["id"] == l["item"])?["name"].as_str()?, number(units(&l["qty"], QTY)?, QTY)))).collect::<Vec<_>>();
                 if came.is_empty() {
-                    return Err(tell("`receipt.lines` must name lines of this order. equipment_maintenance_read gives their ids. Nothing was changed."));
+                    return Err(tell("`receipt.lines` must name lines of this order. equipment_maintenance_orders gives their ids. Nothing was changed."));
                 }
                 lines.push((label("received"), list(came)));
             } else {

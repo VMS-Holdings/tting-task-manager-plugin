@@ -9,7 +9,7 @@ use plugin_kit::rusqlite::Row;
 use plugin_kit::serde_json::{Value, json};
 use std::collections::HashMap;
 
-const ARTS: &[&str] = &["", "motor", "pump", "conveyor", "compressor", "forklift", "press", "tool", "belt", "bolt", "filter", "bearing", "oil", "sensor", "other"];
+pub const ARTS: &[&str] = &["", "motor", "pump", "conveyor", "compressor", "forklift", "press", "tool", "belt", "bolt", "filter", "bearing", "oil", "sensor", "other"];
 const STATES: &[&str] = &["up", "down", "off"];
 const LEVELS: usize = 5;
 

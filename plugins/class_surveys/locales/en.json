@@ -707,6 +707,7 @@
     "delete_bookings": "Delete requests",
     "delete_ports": "Delete port calls",
     "delete_fleets": "Delete fleet groups",
+    "delete_files": "Delete files",
     "clear_sample": "Clear sample data",
     "replace_letter": "Replace the edited letter with a new one",
     "which": "To be deleted",
@@ -731,5 +732,12 @@
     "n_ports": "{n, plural, one {# port call} other {# port calls}}",
     "n_files": "{n, plural, one {# file} other {# files}}",
     "gone": "Also deleted: {list}."
+  },
+  "widget": {
+    "title": "Surveys to do",
+    "overdue": "Overdue surveys",
+    "soon": "Surveys due soon",
+    "due": "Surveys in window",
+    "first": "Add a ship to see its surveys here."
   }
 }

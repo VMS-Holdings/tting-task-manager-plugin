@@ -5,7 +5,7 @@ use crate::plan;
 use crate::rpc::{Fault, user};
 use crate::rules::{self, Draft, KINDS, Terms};
 use crate::store::{Item, Port};
-use crate::{notices, tools};
+use crate::{contract, notices, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -1859,13 +1859,23 @@ fn nonsense_is_answered_and_never_breaks_it() {
     for args in &odd {
         assert!(app.call("delete", args).is_err() || args["what"] == "vessel" || args["id"] == 1);
         assert!(app.call("undo", args).is_err() || args["id"] == 1);
-        for tool in [
-            "class_surveys_look",
-            "class_surveys_save",
-            "class_surveys_edit",
-        ] {
-            let _ = tools::call(&app, tool, args, None, true);
-            let _ = tools::card(&app, tool, args, "ko");
+        for tool in contract::list(false) {
+            let name = tool["name"].as_str().unwrap();
+            let props = &tool["inputSchema"]["properties"];
+            let acts = props["action"]["enum"].as_array().cloned();
+            for act in acts.unwrap_or(vec![Value::Null]) {
+                // Only what the tool takes, so that it gets past the first look at the arguments.
+                let mut some = json!({ "action": act });
+                for (k, v) in args.as_object().into_iter().flatten() {
+                    if props.get(k).is_some() {
+                        some[k] = v.clone();
+                    }
+                }
+                for args in [args, &some] {
+                    let _ = tools::call(&app, name, args, None, true);
+                    let _ = tools::card(&app, name, args, "ko");
+                }
+            }
         }
     }
     assert!(app.call("nothing", &json!({})).is_err());
@@ -2180,7 +2190,7 @@ fn files_go_with_their_certificate_and_come_back() {
             rows(&on["methods"]).len(),
             rows(&on["tools"]).len()
         ),
-        (&json!(true), 49, 3)
+        (&json!(true), 49, 21)
     );
     assert_eq!(
         app.call("undo", &json!({ "id": first["undo"] })),
@@ -2292,38 +2302,114 @@ fn a_letter_is_written_without_the_model_too() {
 }
 
 // ---------- assistants ----------
-const LOOK: &str = "class_surveys_look";
-const SAVE: &str = "class_surveys_save";
-const EDIT: &str = "class_surveys_edit";
-
 fn tool(app: &Arc<App>, name: &str, args: Value) -> Result<Value, String> {
-    tools::call(app, name, &args, None, false)
+    tools::call(app, &format!("class_surveys_{name}"), &args, None, false)
         .map(|v| v["result"].clone())
         .map_err(|e| e.1)
 }
 
+fn card(app: &Arc<App>, name: &str, args: &Value) -> Value {
+    tools::card(app, &format!("class_surveys_{name}"), args, "ko").unwrap()
+}
+
+/// The same call with the stamp of the card the person allowed.
+fn allowed(app: &Arc<App>, name: &str, args: &Value, card: &Value) -> Result<Value, String> {
+    tools::call(
+        app,
+        &format!("class_surveys_{name}"),
+        args,
+        Some(&card["stamp"]),
+        false,
+    )
+    .map(|v| v["result"].clone())
+    .map_err(|e| e.1)
+}
+
+#[test]
+fn every_method_has_a_tool_or_a_reason() {
+    let told = contract::all();
+    let covered: Vec<&str> = rows(&told["tools"])
+        .iter()
+        .flat_map(|t| rows(&t["covers"]))
+        .filter_map(Value::as_str)
+        .collect();
+    let left = told["left_out"].as_object().unwrap();
+    for m in crate::app::METHODS {
+        assert!(covered.contains(&m) != left.contains_key(m), "{m}");
+    }
+    let all = covered
+        .iter()
+        .copied()
+        .chain(left.keys().map(String::as_str));
+    for m in all.chain(rows(&told["asks"]).iter().filter_map(Value::as_str)) {
+        assert!(crate::app::METHODS.contains(&m), "{m}");
+    }
+    assert_eq!(
+        told["asks"],
+        json!(["delete", "files.delete", "sample.clear"])
+    );
+}
+
+#[test]
+fn every_table_says_which_tools_reach_it() {
+    let app = App::test_on(TODAY);
+    let c = app.db().unwrap();
+    let mut tables = crate::db::all(
+        &c,
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_%' ESCAPE '\\'",
+        [],
+        |r| r.get::<_, String>(0),
+    )
+    .unwrap();
+    let told = contract::all();
+    let mut said: Vec<String> = told["data"].as_object().unwrap().keys().cloned().collect();
+    tables.sort();
+    said.sort();
+    assert_eq!(said, tables);
+    for (table, of) in told["data"].as_object().unwrap() {
+        for (side, reads) in [("reads", true), ("changes", false)] {
+            for name in rows(&of[side]) {
+                let tool = rows(&told["tools"]).iter().find(|t| t["name"] == *name);
+                let hint = &tool.unwrap_or_else(|| panic!("{table}: {name}"))["annotations"]["readOnlyHint"];
+                assert_eq!(hint, &json!(reads), "{table}: {name}");
+            }
+        }
+    }
+}
+
 #[test]
 fn outside_the_app_nothing_that_needs_a_card_is_offered() {
-    let edit = |outside: bool| {
-        tools::list(outside)
-            .into_iter()
-            .find(|t| t["name"] == EDIT)
-            .unwrap()
-    };
-    assert_eq!(
-        edit(false)["ask"],
-        json!(["delete", "replace_letter", "clear_sample"])
-    );
-    assert_eq!(edit(true)["ask"], Value::Null);
-    let offered = edit(true).to_string();
-    for act in ["delete", "replace_letter", "clear_sample"] {
-        assert!(!offered.contains(&format!("\"{act}\"")), "{act}");
+    let (inside, outside) = (contract::list(false), contract::list(true));
+    let asks: usize = inside
+        .iter()
+        .map(|t| t["ask"].as_array().map_or(0, Vec::len))
+        .sum();
+    assert_eq!(asks, 9);
+    for t in &outside {
+        assert!(t["ask"].is_null() && t["covers"].is_null(), "{}", t["name"]);
+        let offered = t["inputSchema"]["properties"]["action"]["enum"].to_string();
+        for act in ["delete", "delete_files", "replace_letter", "clear"] {
+            assert!(
+                !offered.contains(&format!("\"{act}\"")),
+                "{} {act}",
+                t["name"]
+            );
+        }
     }
     let app = App::test_on(TODAY);
     let v = vessel(&app, "하나");
-    let args = json!({ "action": "delete", "what": "vessel", "ids": [v] });
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    assert!(tools::call(&app, EDIT, &args, Some(&card["stamp"]), true).is_err());
+    let args = json!({ "action": "delete", "ids": [v] });
+    let shown = card(&app, "edit_vessel", &args);
+    assert!(
+        tools::call(
+            &app,
+            "class_surveys_edit_vessel",
+            &args,
+            Some(&shown["stamp"]),
+            true
+        )
+        .is_err()
+    );
     assert_eq!(call(&app, "shell", json!({}))["total"], 1);
 }
 
@@ -2333,132 +2419,369 @@ fn a_card_holds_only_for_what_it_showed() {
     let v = vessel(&app, "하나");
     let c = cert(&app, v, "class", "2024-04-02", "2029-06-15");
     book(&app, v, &[&item(&app, c, "annual:3")]);
-    let args = json!({ "action": "delete", "what": "vessel", "ids": [v, v] });
+    let args = json!({ "action": "delete", "ids": [v, v] });
     assert!(
-        tool(&app, EDIT, args.clone())
+        tool(&app, "edit_vessel", args.clone())
             .unwrap_err()
             .contains("approval")
     );
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    let text = card["rows"].to_string();
-    assert_eq!(card["title"], "배 지우기");
+    let shown = card(&app, "edit_vessel", &args);
+    let text = shown["rows"].to_string();
+    assert_eq!(shown["title"], "배 지우기");
     assert!(
         text.contains("하나") && text.contains("증서 1") && text.contains("하나 2027-01-10"),
         "{text}"
     );
     cert(&app, v, "iopp", "2024-04-02", "2029-06-15");
     assert!(
-        tools::call(&app, EDIT, &args, Some(&card["stamp"]), false)
+        allowed(&app, "edit_vessel", &args, &shown)
             .unwrap_err()
-            .1
             .contains("nothing was done")
     );
-    let card = tools::card(&app, EDIT, &args, "ko").unwrap();
-    tools::call(&app, EDIT, &args, Some(&card["stamp"]), false).unwrap();
+    // Nor for the same ids of another kind.
+    let shown = card(&app, "edit_vessel", &args);
+    assert!(allowed(&app, "edit_cert", &args, &shown).is_err());
+    allowed(&app, "edit_vessel", &args, &shown).unwrap();
     assert_eq!(call(&app, "shell", json!({}))["total"], 0);
+}
+
+#[test]
+fn a_tool_refuses_what_it_does_not_take() {
+    let app = App::test_on(TODAY);
+    let v = vessel(&app, "하나");
+    let c = cert(&app, v, "class", "2024-04-02", "2029-06-15");
+    let k = id(&book(&app, v, &[&item(&app, c, "annual:3")]));
+    let before = call(&app, "rev", json!({}));
+    let add = |row: Value| json!({ "action": "add", "rows": [row] });
+    for (name, args, why) in [
+        ("overview", json!({ "vessel": v }), "takes no `vessel`"),
+        ("items", json!({ "state": "late" }), "overdue, soon"),
+        ("items", json!({ "from": "x" }), "YYYY-MM-DD"),
+        ("items", json!({ "fleet": 99 }), "class_surveys_fleets"),
+        ("items", json!({ "offset": -1 }), "0 or more"),
+        ("vessels", json!({ "id": "하나" }), "`company`"),
+        ("certs", json!({ "id": "1" }), "integer"),
+        ("plan", json!({}), "needs `vessel`"),
+        ("edit_vessel", json!({}), "add, update, delete"),
+        (
+            "edit_vessel",
+            json!({ "action": "complete" }),
+            "add, update, delete",
+        ),
+        ("edit_vessel", json!({ "action": "add" }), "needs `rows`"),
+        (
+            "edit_vessel",
+            json!({ "action": "add", "rows": [] }),
+            "1 to 100",
+        ),
+        (
+            "edit_vessel",
+            json!({ "action": "add", "rows": vec![json!({ "name": "x" }); 101] }),
+            "1 to 100",
+        ),
+        (
+            "edit_vessel",
+            add(json!({ "id": v, "name": "둘" })),
+            "takes no `id`",
+        ),
+        (
+            "edit_vessel",
+            add(json!({ "name": "둘", "kind": "boat" })),
+            "bulk",
+        ),
+        (
+            "edit_vessel",
+            json!({ "action": "update", "changes": [{ "id": v, "note": "x" }] }),
+            "needs `rev`",
+        ),
+        (
+            "edit_port",
+            add(
+                json!({ "vessel": v, "port": "부산", "arrive": "2027-01-10", "issued": "2027-01-10" }),
+            ),
+            "takes no `issued`",
+        ),
+        (
+            "edit_item",
+            json!({ "action": "complete", "date": TODAY }),
+            "needs `item`",
+        ),
+        // Writing over a letter has its own card.
+        (
+            "edit_booking",
+            json!({ "action": "update", "changes": [{ "id": k, "rev": 1, "body": "x" }] }),
+            "takes no `body`",
+        ),
+        (
+            "edit_booking",
+            json!({ "action": "set_status", "booking": k, "status": "done" }),
+            "requested, ongoing",
+        ),
+        (
+            "edit_booking",
+            json!({ "action": "complete", "booking": k, "items": [{ "id": 999, "date": TODAY }] }),
+            "not in this booking",
+        ),
+        (
+            "edit_settings",
+            json!({ "action": "update", "set": { "sooner": 3 } }),
+            "takes no `sooner`",
+        ),
+        (
+            "export",
+            json!({ "action": "csv", "certs": [c, 999] }),
+            "no certificate 999",
+        ),
+        (
+            "export",
+            json!({ "action": "csv", "certs": [c], "to": "port" }),
+            "takes no `to`",
+        ),
+        (
+            "sample",
+            json!({ "action": "load", "certs": [c] }),
+            "takes no `certs`",
+        ),
+        ("look", json!({ "what": "overview" }), "unknown tool"),
+    ] {
+        let no = tool(&app, name, args.clone()).unwrap_err();
+        assert!(no.contains(why), "{name} {args}: {no}");
+    }
+    assert_eq!(call(&app, "rev", json!({})), before);
 }
 
 #[test]
 fn an_assistant_saves_all_or_nothing() {
     let app = App::test_on(TODAY);
-    let ship = json!({ "what": "vessel", "name": "하나", "kind": "bulk" });
-    let paper = json!({ "what": "cert", "vessel_name": "하나", "kind": "class", "number": "A-1", "issued": "2024-04-02", "expires": "2029-06-15" });
-    let wrong = tool(&app, SAVE, json!({ "rows": [ship, paper, { "what": "port", "vessel_name": "둘", "port": "부산" }, { "what": "cert", "vessel_name": "하나", "kind": "class" }] })).unwrap_err();
-    assert!(
-        wrong.contains("row 3") && wrong.contains("row 4") && wrong.contains("bad.expires_empty"),
-        "{wrong}"
-    );
-    assert_eq!(call(&app, "shell", json!({}))["total"], 0);
-    let out = tool(&app, SAVE, json!({ "rows": [ship, paper, { "what": "cert", "vessel": "company", "kind": "doc", "expires": "2029-06-15" }] })).unwrap();
+    let ship = json!({ "name": "하나", "kind": "bulk" });
+    let made = tool(
+        &app,
+        "edit_vessel",
+        json!({ "action": "add", "rows": [ship] }),
+    )
+    .unwrap();
+    assert_eq!(made["undo"], Value::Null);
+    let v = &made["saved"][0]["id"];
+    let paper = json!({ "vessel_name": "하나", "kind": "class", "number": "A-1", "issued": "2024-04-02", "expires": "2029-06-15" });
+    let add = |rows: Value| json!({ "action": "add", "rows": rows });
+    let wrong = tool(
+        &app,
+        "edit_cert",
+        add(json!([paper, { "vessel_name": "둘", "kind": "class", "expires": "2029-06-15" }, { "vessel_name": "하나", "kind": "class" }, { "vessel": null, "kind": "doc", "expires": "2029-06-15" }])),
+    )
+    .unwrap_err();
+    for why in [
+        "rows[1]",
+        "class_surveys_edit_vessel",
+        "rows[2]",
+        "bad.expires_empty",
+        "rows[3]",
+        "bad.vessel_empty",
+    ] {
+        assert!(wrong.contains(why), "{why}: {wrong}");
+    }
+    assert!(rows(&call(&app, "certs", json!({}))["rows"]).is_empty());
+    let out = tool(
+        &app,
+        "edit_cert",
+        add(json!([paper, { "vessel": "company", "kind": "doc", "expires": "2029-06-15" }])),
+    )
+    .unwrap();
     assert_eq!(
         (
             rows(&out["saved"]).len(),
-            &out["saved"][1]["past"][0]["key"]
+            &out["saved"][0]["past"][0]["key"]
         ),
-        (3, &json!("annual:1"))
+        (2, &json!("annual:1"))
     );
     // The same paper once more.
-    let again = tool(&app, SAVE, json!({ "rows": [paper] })).unwrap();
+    let again = tool(&app, "edit_cert", add(json!([paper]))).unwrap();
     assert_eq!(
         (&again["saved"][0]["same"], &again["saved"][0]["id"]),
-        (&json!(true), &out["saved"][1]["id"])
+        (&json!(true), &out["saved"][0]["id"])
     );
-    let v = &out["saved"][0]["id"];
-    let stale = tool(
-        &app,
-        SAVE,
-        json!({ "rows": [{ "what": "vessel", "id": v, "rev": 9, "note": "x" }] }),
-    )
-    .unwrap_err();
+    let change =
+        |rev: i64| json!({ "action": "update", "changes": [{ "id": v, "rev": rev, "note": "x" }] });
+    let stale = tool(&app, "edit_vessel", change(9)).unwrap_err();
     assert!(stale.contains("rev") && stale.contains("하나"), "{stale}");
-    tool(
-        &app,
-        SAVE,
-        json!({ "rows": [{ "what": "vessel", "id": v, "rev": 1, "note": "x" }] }),
-    )
-    .unwrap();
+    tool(&app, "edit_vessel", change(1)).unwrap();
+    let kept = &tool(&app, "vessels", json!({ "id": v })).unwrap()["vessel"];
+    assert_eq!(
+        (&kept["note"], &kept["kind"]),
+        (&json!("x"), &json!("bulk"))
+    );
     assert!(
-        tool(&app, SAVE, json!({ "rows": [ship] }))
+        tool(&app, "edit_vessel", add(json!([ship])))
             .unwrap_err()
             .contains("ask.same_name")
     );
-    assert!(tool(&app, SAVE, json!({ "rows": [] })).is_err());
-    assert!(tool(&app, SAVE, json!({ "rows": vec![ship; 101] })).is_err());
+    tool(
+        &app,
+        "edit_vessel",
+        json!({ "action": "add", "rows": [ship], "sure": true }),
+    )
+    .unwrap();
 }
 
 #[test]
 fn an_assistant_reads_what_the_screen_shows() {
     let app = App::test_on(TODAY);
     call(&app, "sample.load", json!({}));
-    let over = tool(&app, LOOK, json!({ "what": "overview" })).unwrap();
+    let over = tool(&app, "overview", json!({})).unwrap();
     assert_eq!(
         (&over["counts"]["due"], &over["today"]),
         (&json!(2), &json!(TODAY))
     );
-    let late = tool(&app, LOOK, json!({ "what": "items", "state": "overdue" })).unwrap();
+    let late = tool(&app, "items", json!({ "state": "overdue" })).unwrap();
     assert_eq!(
         (&late["total"], &late["rows"][0]["left"]),
         (&json!(1), &json!(-12))
     );
-    for what in ["vessels", "certificates", "bookings", "ports", "notices"] {
-        let got = tool(&app, LOOK, json!({ "what": what })).unwrap();
+    for name in [
+        "vessels", "fleets", "certs", "items", "bookings", "ports", "notices",
+    ] {
+        let got = tool(&app, name, json!({})).unwrap();
         assert!(
             !rows(&got["rows"]).is_empty() && got["rev"].is_i64(),
-            "{what}"
+            "{name}"
         );
     }
-    let page = tool(&app, LOOK, json!({ "what": "vessels", "offset": 6 })).unwrap();
+    for name in ["certs", "items", "bookings"] {
+        let id = tool(&app, name, json!({})).unwrap()["rows"][0]["id"].clone();
+        tool(&app, name, json!({ "id": id })).unwrap();
+        assert!(
+            tool(&app, name, json!({ "id": 999 }))
+                .unwrap_err()
+                .contains("error.gone")
+        );
+    }
+    let page = tool(&app, "vessels", json!({ "offset": 6 })).unwrap();
     assert_eq!((rows(&page["rows"]).len(), &page["left"]), (2, &json!(0)));
     let fleet = over["fleets"][1]["id"].clone();
     assert_eq!(
-        tool(&app, LOOK, json!({ "what": "vessels", "fleet": fleet })).unwrap()["total"],
+        tool(&app, "vessels", json!({ "fleet": fleet })).unwrap()["total"],
         2
     );
     let soon = tool(
         &app,
-        LOOK,
-        json!({ "what": "items", "from": "2027-01-01", "to": "2027-01-31" }),
+        "items",
+        json!({ "from": "2027-01-01", "to": "2027-01-31" }),
     )
     .unwrap();
     assert_eq!(soon["total"], 1);
-    let v = page["rows"][0]["id"].clone();
-    for (what, id) in [
-        ("vessel", &v),
-        ("plan", &v),
-        ("vessel", &json!("company")),
-        ("settings", &Value::Null),
-    ] {
-        tool(&app, LOOK, json!({ "what": what, "id": id })).unwrap();
+    let v = &page["rows"][0]["id"];
+    for id in [v, &json!("company")] {
+        tool(&app, "vessels", json!({ "id": id })).unwrap();
+        tool(&app, "plan", json!({ "vessel": id })).unwrap();
     }
-    for bad in [
-        json!({ "what": "x" }),
-        json!({ "what": "vessel" }),
-        json!({ "what": "items", "from": "x" }),
-        json!({ "what": "items", "fleet": 99 }),
-        json!({ "what": "items", "state": "x" }),
-    ] {
-        assert!(tool(&app, LOOK, bad).is_err());
-    }
+    let off = json!({ "action": "update", "set": { "overdue": false } });
+    tool(&app, "edit_settings", off).unwrap();
+    let set = tool(&app, "settings", json!({})).unwrap();
+    assert_eq!(
+        (&set["soon"], &set["overdue"], &set["opens"]),
+        (&json!(30), &json!(false), &json!(true))
+    );
+}
+
+#[test]
+fn an_assistant_changes_fleets_ports_and_items() {
+    let app = App::test_on(TODAY);
+    let v = vessel(&app, "하나");
+    let saved = |out: Value| out["saved"][0]["id"].clone();
+    let f = saved(
+        tool(
+            &app,
+            "edit_fleet",
+            json!({ "action": "add", "rows": [{ "name": "벌크", "vessels": [v] }] }),
+        )
+        .unwrap(),
+    );
+    tool(&app, "edit_fleet", json!({ "action": "pick", "fleet": f })).unwrap();
+    assert_eq!(tool(&app, "fleets", json!({})).unwrap()["picked"], f);
+    assert!(tool(&app, "edit_fleet", json!({ "action": "pick", "fleet": 99 })).is_err());
+    tool(&app, "edit_fleet", json!({ "action": "pick" })).unwrap();
+    assert_eq!(call(&app, "shell", json!({}))["fleet"], Value::Null);
+    let gone = json!({ "action": "delete", "ids": [f] });
+    let shown = card(&app, "edit_fleet", &gone);
+    allowed(&app, "edit_fleet", &gone, &shown).unwrap();
+
+    let p = saved(tool(&app, "edit_port", json!({ "action": "add", "rows": [{ "vessel": v, "port": "부산", "arrive": "2027-02-01" }] })).unwrap());
+    let port = |app: &Arc<App>| tool(app, "ports", json!({})).unwrap()["rows"][0].clone();
+    assert_eq!(
+        (&port(&app)["id"], &port(&app)["vessel_name"]),
+        (&p, &json!("하나"))
+    );
+    tool(&app, "edit_port", json!({ "action": "update", "changes": [{ "id": p, "rev": port(&app)["rev"], "depart": "2027-02-03" }] })).unwrap();
+    assert_eq!(
+        (&port(&app)["port"], &port(&app)["depart"]),
+        (&json!("부산"), &json!("2027-02-03"))
+    );
+
+    // Dates set by hand go back to what the certificate gives.
+    let c = cert(&app, v, "iopp", "2024-06-15", "2029-06-15");
+    let i = item(&app, c, "intermediate");
+    let (id, due) = (&i["id"], &i["due"]);
+    let read = |k: &str| tool(&app, "items", json!({ "id": id })).unwrap()["item"][k].clone();
+    let gap = (read("gap_from"), read("gap_to"));
+    assert!(gap.0.is_string() && gap.1.is_string());
+    tool(&app, "edit_item", json!({ "action": "update", "changes": [{ "id": id, "rev": read("rev"), "due": "2027-09-01" }] })).unwrap();
+    assert_eq!(
+        (
+            read("manual"),
+            read("due"),
+            (read("gap_from"), read("gap_to"))
+        ),
+        (json!(true), json!("2027-09-01"), gap)
+    );
+    let back = tool(&app, "edit_item", json!({ "action": "reset", "item": id })).unwrap();
+    assert_eq!(
+        (&back["item"]["due"], &back["item"]["manual"]),
+        (due, &Value::Null)
+    );
+    let own = saved(tool(&app, "edit_item", json!({ "action": "add", "rows": [{ "vessel_name": "하나", "kind": "bottom", "last_on": "2025-01-10" }] })).unwrap());
+    let gone = json!({ "action": "delete", "ids": [own] });
+    let shown = card(&app, "edit_item", &gone);
+    allowed(&app, "edit_item", &gone, &shown).unwrap();
+}
+
+#[test]
+fn an_assistant_deletes_a_file_only_with_a_card() {
+    let app = App::test_on(TODAY);
+    let v = vessel(&app, "하나");
+    let c = cert(&app, v, "class", "2024-04-02", "2029-06-15");
+    let put = call(
+        &app,
+        "files.put",
+        json!({ "name": "증서.pdf", "data": "JVBERi0=" }),
+    );
+    call(&app, "files.add", json!({ "cert": c, "files": [put] }));
+    let file = tool(&app, "certs", json!({ "id": c })).unwrap()["files"][0]["id"].clone();
+    let out = tools::call(
+        &app,
+        "class_surveys_export",
+        &json!({ "action": "file", "file": file }),
+        None,
+        false,
+    )
+    .unwrap();
+    assert!(out["files"][0].as_str().unwrap().ends_with("증서.pdf"));
+    let args = json!({ "action": "delete_files", "files": [file] });
+    assert!(
+        tool(&app, "edit_cert", args.clone())
+            .unwrap_err()
+            .contains("approval")
+    );
+    let shown = card(&app, "edit_cert", &args);
+    assert!(
+        shown["rows"][0]["value"]
+            .as_str()
+            .unwrap()
+            .contains("증서.pdf (하나"),
+        "{shown}"
+    );
+    allowed(&app, "edit_cert", &args, &shown).unwrap();
+    assert!(rows(&call(&app, "cert", json!({ "id": c }))["files"]).is_empty());
+    assert!(tools::card(&app, "class_surveys_edit_cert", &args, "ko").is_err());
 }
 
 #[test]
@@ -2467,18 +2790,15 @@ fn an_assistant_works_on_bookings_but_leaves_a_persons_letter() {
     let v = vessel(&app, "하나");
     let c = cert(&app, v, "class", "2024-06-15", "2029-06-15");
     let k = id(&book(&app, v, &[&item(&app, c, "annual:3")]));
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "write_letter", "booking": k, "subject": "S", "body": "B" }),
-    )
-    .unwrap();
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "write_letter", "booking": k, "lang": "ko" }),
-    )
-    .unwrap();
+    let letter = |more: Value| {
+        let mut args = json!({ "action": "write_letter", "booking": k });
+        for (k, v) in more.as_object().unwrap() {
+            args[k] = v.clone();
+        }
+        tool(&app, "edit_booking", args)
+    };
+    letter(json!({ "subject": "S", "body": "B" })).unwrap();
+    letter(json!({ "lang": "ko" })).unwrap();
     assert!(
         call(&app, "booking", json!({ "id": k }))["body"]
             .as_str()
@@ -2490,94 +2810,78 @@ fn an_assistant_works_on_bookings_but_leaves_a_persons_letter() {
         "booking.save",
         json!({ "id": k, "rev": rev(&app, "booking", k), "body": "내 글", "letter_edited": true }),
     );
-    assert!(
-        tool(
-            &app,
-            EDIT,
-            json!({ "action": "write_letter", "booking": k })
-        )
-        .unwrap_err()
-        .contains("edited")
-    );
+    assert!(letter(json!({})).unwrap_err().contains("edited"));
     let new = json!({ "action": "replace_letter", "booking": k, "subject": "새", "body": "새 글" });
-    let card = tools::card(&app, EDIT, &new, "ko").unwrap();
-    assert!(card["rows"].to_string().contains("내 글"));
-    tools::call(&app, EDIT, &new, Some(&card["stamp"]), false).unwrap();
+    let shown = card(&app, "edit_booking", &new);
+    assert!(shown["rows"].to_string().contains("내 글"));
+    allowed(&app, "edit_booking", &new, &shown).unwrap();
     assert_eq!(call(&app, "booking", json!({ "id": k }))["body"], "새 글");
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "write_prep", "booking": k, "lines": ["하나", "둘"] }),
-    )
-    .unwrap();
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "write_prep", "booking": k, "lines": ["둘", "셋"] }),
-    )
-    .unwrap();
+    for lines in [["하나", "둘"], ["둘", "셋"]] {
+        tool(
+            &app,
+            "edit_booking",
+            json!({ "action": "write_prep", "booking": k, "lines": lines }),
+        )
+        .unwrap();
+    }
+    let prep = |app: &Arc<App>| call(app, "booking", json!({ "id": k }))["prep"].clone();
+    assert_eq!(rows(&prep(&app)).len(), 3);
+    let ticked = json!([{ "text": "하나", "done": true }, { "text": "셋" }]);
+    tool(&app, "edit_booking", json!({ "action": "update", "changes": [{ "id": k, "rev": rev(&app, "booking", k), "prep": ticked }] })).unwrap();
     assert_eq!(
-        rows(&call(&app, "booking", json!({ "id": k }))["prep"]).len(),
-        3
+        prep(&app),
+        json!([{ "text": "하나", "done": true }, { "text": "셋", "done": false }])
     );
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "set_status", "booking": k, "status": "ongoing" }),
-    )
-    .unwrap();
-    assert!(
-        tool(
-            &app,
-            EDIT,
-            json!({ "action": "set_status", "booking": k, "status": "done" })
-        )
-        .is_err()
-    );
-    assert!(
-        tool(
-            &app,
-            EDIT,
-            json!({ "action": "complete", "booking": k, "date": "2028-01-01" })
-        )
-        .is_err()
-    );
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "complete", "booking": k, "date": "2027-07-10" }),
-    )
-    .unwrap();
+    let edit = |args: Value| tool(&app, "edit_booking", args);
+    edit(json!({ "action": "set_status", "booking": k, "status": "ongoing" })).unwrap();
+    assert!(edit(json!({ "action": "complete", "booking": k, "date": "2028-01-01" })).is_err());
+    edit(json!({ "action": "complete", "booking": k, "date": "2027-07-10" })).unwrap();
     assert_eq!(item(&app, c, "annual:3")["done_on"], "2027-07-10");
     let made = tools::call(
         &app,
-        EDIT,
-        &json!({ "action": "export", "certs": [c], "format": "zip" }),
+        "class_surveys_export",
+        &json!({ "action": "zip", "certs": [c], "to": "port", "recipient": "부산항" }),
         None,
         false,
     )
     .unwrap();
     assert!(made["files"][0].as_str().unwrap().starts_with("tmp/"));
+    let packed = tool(&app, "bundles", json!({})).unwrap()["rows"].clone();
+    assert_eq!(
+        packed,
+        json!([{ "to": "port", "certs": [c], "recipient": "부산항" }])
+    );
     tool(
         &app,
-        EDIT,
-        json!({ "action": "set_settings", "settings": { "soon": 10 } }),
+        "edit_settings",
+        json!({ "action": "update", "set": { "soon": 10 } }),
     )
     .unwrap();
     assert_eq!(call(&app, "settings", json!({}))["soon"], 10);
     // A renewal without a certificate waits for it.
     app.set_now("2029-05-01T10:00:00");
     let end = item(&app, c, "renewal");
-    tool(
-        &app,
-        EDIT,
-        json!({ "action": "complete", "item": end["id"], "date": "2029-04-20" }),
-    )
-    .unwrap();
+    let renew = |cert: Value| {
+        tool(
+            &app,
+            "edit_item",
+            json!({ "action": "complete", "item": end["id"], "date": "2029-04-20", "cert": cert }),
+        )
+    };
+    renew(Value::Null).unwrap();
     assert_eq!(item(&app, c, "renewal")["handled"], "waiting");
-    tool(&app, EDIT, json!({ "action": "complete", "item": end["id"], "date": "2029-04-20", "cert": { "number": "N" } })).unwrap();
+    renew(json!({ "number": "N" })).unwrap();
     assert_eq!(
         call(&app, "certs", json!({}))["rows"][0]["expires"],
         "2034-06-15"
     );
+    tools::call(
+        &app,
+        "class_surveys_edit_notices",
+        &json!({ "action": "mark_read" }),
+        None,
+        false,
+    )
+    .unwrap();
+    assert_eq!(call(&app, "shell", json!({}))["unread"], 0);
 }

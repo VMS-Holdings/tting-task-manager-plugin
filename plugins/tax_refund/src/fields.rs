@@ -6,10 +6,23 @@ use crate::rpc::{Fault, Out, USER_ERROR};
 use serde_json::{Map, Value, json};
 
 pub const SUMMARY: &str = "tax_refund_summary";
-pub const RECORDS: &str = "tax_refund_records";
+pub const INCOMES: &str = "tax_refund_incomes";
+pub const FAMILY: &str = "tax_refund_family";
+pub const SPENDINGS: &str = "tax_refund_spendings";
+pub const ANSWERS: &str = "tax_refund_answers";
+pub const NOTE: &str = "tax_refund_note";
+pub const TODOS: &str = "tax_refund_todos";
 pub const CHECK: &str = "tax_refund_check";
 pub const SIMULATE: &str = "tax_refund_simulate";
-pub const EDIT: &str = "tax_refund_edit";
+pub const EDIT_INCOME: &str = "tax_refund_edit_income";
+pub const EDIT_FAMILY: &str = "tax_refund_edit_family";
+pub const EDIT_SPENDING: &str = "tax_refund_edit_spending";
+pub const EDIT_ANSWERS: &str = "tax_refund_edit_answers";
+pub const EDIT_NOTE: &str = "tax_refund_edit_note";
+pub const EDIT_TODO: &str = "tax_refund_edit_todo";
+pub const EDIT_FOUND: &str = "tax_refund_edit_found";
+pub const SETTINGS: &str = "tax_refund_settings";
+pub const SAMPLE: &str = "tax_refund_sample";
 pub const MOST: usize = 100;
 
 /// An error for the assistant, in plain English.
@@ -69,7 +82,7 @@ pub fn fields(kind: &str) -> Value {
             "category": one_of(&cats(), "`card_*` only for totals by means of payment (card_market: traditional markets, card_transit: public transport, card_culture: books, shows, gyms). `glasses`, `postpartum` and `medical` for health, `tuition`, `academy` (arts and sports of small children) and `uniform` for education, `rent` for monthly rent, `housing_sub` for the housing subscription savings, `jeonse_loan` for what was paid back of a jeonse loan, `mortgage` for its interest, `public_pension` for national pension paid by oneself, `religious` for gifts to a religious body, `hometown` for the hometown love donation."),
             "title": text("At most 60 characters."), "amount": json!({ "type": "integer", "minimum": 1, "maximum": TOP, "description": "Won for the whole period together, not for a month." }),
             "refunded": money("What came back: insurance, company support, cancellations."), "from": number("First month it was paid, 1 to 12. Default 1."), "to": number("Last month. Default 12."),
-            "person": json!({ "type": ["integer", "string"], "description": "Whom it was for: 0 the user (default), the id of a family member, or the `ref` of one added in the same call." }),
+            "person": number(&format!("Whom it was for: 0 the user (default), or the id of a family member from {FAMILY}. Add a new one with {EDIT_FAMILY} first.")),
             "stage": one_of(&["me", "school", "univ"], "Only for tuition: `me` the user's own, `school` up to high school, `univ` university."),
             "cap": json!({ "type": "integer", "enum": [2000, 1800, 800, 600], "description": "Only for mortgage, the yearly limit in 10,000 won: 2000 (15 years or more, fixed rate and repaid in parts), 1800 (15 years or more, one of the two), 800 (15 years or more, neither), 600 (10 years or more, one of the two; default)." }),
         }),
@@ -91,14 +104,13 @@ pub fn fields(kind: &str) -> Value {
     }
 }
 
-pub const KINDS: [&str; 4] = ["job", "side", "family", "spend"];
-
-/// The fields of all kinds in one. Where kinds share a name, each says what it means there.
-pub fn any_fields() -> Map<String, Value> {
+/// The fields of these kinds in one. Where two share a name, each says what it means there.
+pub fn fields_of(kinds: &[&str]) -> Map<String, Value> {
     let mut out: Map<String, Value> = Map::new();
-    for kind in KINDS {
+    for kind in kinds {
         for (k, v) in fields(kind).as_object().into_iter().flatten() {
-            let about = format!("{kind}: {}", v["description"].as_str().unwrap_or("true or false."));
+            let of = if kinds.len() > 1 { format!("{kind}: ") } else { String::new() };
+            let about = format!("{of}{}", v["description"].as_str().unwrap_or("true or false."));
             match out.get_mut(k) {
                 Some(there) => there["description"] = json!(format!("{} {about}", there["description"].as_str().unwrap_or_default())),
                 None => drop(out.insert(k.clone(), with(v.clone(), json!({ "description": about })))),
@@ -123,8 +135,7 @@ fn why(kind: &str, field: &str, code: &str) -> String {
     let choices = of[field]["enum"].as_array().map(|l| l.iter().map(|v| v.as_str().map_or_else(|| v.to_string(), String::from)).collect::<Vec<_>>().join(", "));
     match code {
         "bad.required" => "is needed".into(),
-        "bad.choose" if field == "person" => "must be 0 for the user, the id of a family record, or the `ref` of a family member in this call".into(),
-        "bad.choose" if field == "kind" => format!("must be one of: {}", KINDS.join(", ")),
+        "bad.choose" if field == "person" => format!("must be 0 for the user or the id of a family member from {FAMILY}"),
         "bad.choose" => choices.map_or_else(|| "must be true or false".into(), |c| format!("must be one of: {c}")),
         "bad.amount" => "must be a whole number of won, 0 or more".into(),
         "bad.amount_min" => "must be a whole number of won, 1 or more".into(),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- In tting-os, Tax refund has an icon in the Dock, a window of its own and two widgets for the desktop. "2026 tax estimate" shows what you can expect to get back or still have to pay. "Left to do" shows your open to-dos with their dates, and the papers you still have to get ready. When you hide the amounts, the widgets hide them too.
+- The app's AI now has separate tools for income, family, spending, your answers, the note of this year, to-dos, missed deductions, settings and sample data. If an assistant outside the app uses `tax_refund_records` or `tax_refund_edit`, it finds the same things in the new tools.
+- The app's AI can now hide or show the amounts on the screen.
+- Everything you saved stays as it is.
+
 ## 0.1.1
 
 - The back and forward buttons of the app (`⌘[` `⌘]`) now go through the tabs and details you open here. When you come back from another screen, the plugin opens where you left it. This works from tting-task-manager 0.1.174.

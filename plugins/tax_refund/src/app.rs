@@ -102,7 +102,7 @@ impl App {
             e.texts = Arc::new(Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from)));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(with(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }), tools::contract()))
     }
 
     fn read_file(&self, args: &Value) -> Rpc {
@@ -133,14 +133,6 @@ impl App {
         let out = work(&tx)?;
         tx.commit()?;
         Ok(out)
-    }
-
-    fn set(&self, key: &str, value: Value) -> Rpc {
-        self.write(|c| {
-            db::put_setting(c, key, &value)?;
-            db::bump(c)?;
-            Ok(Value::Null)
-        })
     }
 
     pub fn data(&self) -> Out<Data> {
@@ -320,8 +312,12 @@ impl App {
                 let e = self.env();
                 self.write(|c| Ok(json!({ "n": sample::clear(c, &e.texts)? })))
             }
-            "sample.keep" => self.set("offer", json!("done")),
-            "hide.set" => self.set("hide", json!(args["on"] == true)),
+            "sample.keep" => self.write(|c| {
+                db::put_setting(c, "offer", &json!("done"))?;
+                db::bump(c)?;
+                Ok(Value::Null)
+            }),
+            "hide.set" => self.write(|c| store::hide(c, args["on"] == true)),
             "finds.run" => self.find(s(args, "turn")),
             "finds.stop" => {
                 self.stop(s(args, "turn"));

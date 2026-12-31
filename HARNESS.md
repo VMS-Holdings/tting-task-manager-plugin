@@ -18,7 +18,7 @@ each stage, and the ones that know the field of the plugin's `category`. Use the
 
 | Stage | Do | Over when |
 |---|---|---|
-| Plan | Write down who does which task today, the first case the plugin solves from start to end, and what it leaves out. Read [`plugins/CONNECTIONS.md`](./plugins/CONNECTIONS.md) for what other plugins already keep. Then decide [which app](#which-app) it is for, list what it stores, and [which widgets](#widgets) sum that up | Someone else can say from it what the first screen and each widget show |
+| Plan | Write down who does which task today, the first case the plugin solves from start to end, and what it leaves out. Run `npm run connections` for what other plugins already keep. Then decide [which app](#which-app) it is for, list what it stores, and [which widgets](#widgets) sum that up | Someone else can say from it what the first screen and each widget show |
 | Build | `new <id> --apps … --name "…" --category …`, then replace the example part by part, along [A good plugin](#a-good-plugin) | `check <id> --code` is quiet: the files, the tests and clippy |
 | Try in the app | `dev <id>`: work with the plugin attached to tting-os | The first case works by hand, and again by asking the assistant only. Each widget is on the desktop and right at every size |
 | Show | The page, the notes in `CHANGELOG.md` (see [The page and the words](#the-page-and-the-words)), then `film <id>` with the `plugin-short` skill: [the video](#the-video) of the page | You have looked at the sheet of every language and would stop at the first picture yourself |

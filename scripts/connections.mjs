@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// The calls plugins give each other: checks `provides` and `requires.plugins` against each other and writes plugins/CONNECTIONS.md.
-// Usage: node scripts/connections.mjs [--check] [--plugins <dir>]
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+// The calls plugins give each other: checks `provides` and `requires.plugins` against each other and prints them as a table.
+// Usage: node scripts/connections.mjs [--check] [--plugins <dir>]      --check leaves the table out
 import { join } from 'node:path'
 import { ROOT, RANGE_RE, pluginIds, readJson, semverCmp, parseArgs, isMain } from './lib.mjs'
 
@@ -37,12 +36,7 @@ export function connectionsText(pluginsDir) {
   const cell = (s) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ')
   const users = (id, method) => all.filter((m) => wants(m).some((w) => w.id === id && w.methods?.includes(method))).map((m) => `\`${m.id}\``)
   const rows = all.flatMap((m) => (m.provides ?? []).map((p) => `| \`${m.id}\` | \`${p.method}\` | ${cell(p.about)} | ${users(m.id, p.method).join(', ')} |`))
-  return `# Connections
-
-What each plugin gives other plugins. Written by \`node scripts/connections.mjs\` from \`provides\` and \`requires.plugins\`
-in every \`plugin.json\`. Do not edit by hand.
-
-| Plugin | Call | What it gives | Used by |
+  return `| Plugin | Call | What it gives | Used by |
 |---|---|---|---|
 ${rows.join('\n')}
 `
@@ -51,11 +45,8 @@ ${rows.join('\n')}
 if (isMain(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2))
   const pluginsDir = args.plugins ?? join(ROOT, 'plugins')
-  const file = join(pluginsDir, 'CONNECTIONS.md')
   const errors = connectionErrors(pluginsDir)
-  const text = connectionsText(pluginsDir)
-  if (!args.check) writeFileSync(file, text)
-  else if (!existsSync(file) || readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) errors.push('plugins/CONNECTIONS.md is out of date: run node scripts/connections.mjs')
+  if (!args.check) console.log(connectionsText(pluginsDir))
   for (const e of errors) console.log(`[fail] ${e}`)
   if (errors.length) process.exit(1)
   console.log('[pass] connections')

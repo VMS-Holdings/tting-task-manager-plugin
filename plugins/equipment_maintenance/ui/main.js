@@ -99,7 +99,7 @@ async function openDetail(again = false) {
     U.detail = { kind, id, data }
     tried = null
   } catch (e) {
-    if (U.at[U.view] !== id) return
+    if (KIND[U.view] !== kind || U.at[U.view] !== id) return
     U.at[U.view] = null
     U.detail = null
     if (!/error\.gone/.test(String(e?.message ?? e))) sayError(e)
@@ -246,8 +246,17 @@ start({
   async reload() {
     const mine = ++turn
     const next = await call('state')
-    const open = U.detail && await call('detail', { kind: U.detail.kind, id: U.detail.id }).catch(() => null)
-    return () => { if (mine !== turn) return; S = next; if (U.detail && open?.id === U.detail.id) U.detail.data = open; else if (U.detail) { U.at[U.view] = null; U.detail = null } draw(); if (U.detail?.data) setTimeout(() => U.detail?.data && VIEWS[U.view].opened?.(U.detail.data)) }
+    const shown = U.detail
+    let gone = false
+    const open = shown && await call('detail', { kind: shown.kind, id: shown.id }).catch((e) => { gone = /error\.gone/.test(String(e?.message ?? e)); if (!gone) console.error(e); return null })
+    return () => {
+      if (mine !== turn) return
+      S = next
+      // The person may have gone on to another record while this one was read.
+      if (shown && U.detail === shown) { if (open) shown.data = open; else if (gone) { U.at[U.view] = null; U.detail = null } }
+      draw()
+      if (U.detail?.data) setTimeout(() => U.detail?.data && VIEWS[U.view].opened?.(U.detail.data))
+    }
   },
   active(m) { U.active = m.active !== false; peek() },
 })

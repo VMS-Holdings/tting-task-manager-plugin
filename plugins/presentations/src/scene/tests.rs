@@ -449,6 +449,15 @@ fn rows_use_the_room_and_stay_in_it() {
     }
 }
 
+/// A computer may have no font for a language. Marks above and below a letter still take no room of their own.
+#[test]
+fn letters_without_a_font_are_guessed() {
+    let wide = |t: &str| t.chars().map(text::guess).sum::<f32>();
+    assert_eq!(wide("가漢あ"), 3.0);
+    assert_eq!((wide("ก"), wide("กี่"), wide("ชื่อ")), (0.55, 0.55, 1.1));
+    assert!((wide("abc") - 1.65).abs() < 1e-6);
+}
+
 #[test]
 fn the_words_after_a_number_make_it_bigger() {
     for (text, lang, value) in [

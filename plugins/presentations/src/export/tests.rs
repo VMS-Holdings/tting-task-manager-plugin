@@ -1,4 +1,5 @@
 use super::*;
+use crate::fonts;
 use crate::model::*;
 use crate::scene::tests::{pics, sample};
 use plugin_kit::rpc::Fault;
@@ -36,7 +37,11 @@ fn a_pdf_has_a_page_for_each_slide_and_letters_that_can_be_copied() {
     let pages = pdf_extract::extract_text_from_mem_by_pages(&bytes).unwrap();
     assert_eq!(pages.len(), 4);
     let letters = |page: &str| page.chars().filter(|c| !c.is_whitespace()).collect::<String>();
-    assert!(letters(&pages[2]).contains("1,850") && letters(&pages[0]).contains("중요할까요"), "{}", pages[2]);
+    assert!(letters(&pages[2]).contains("1,850") && letters(&pages[1]).contains("site"), "{}", pages[2]);
+    // A computer without a Korean font, such as the one of the checks, has no letters to put in.
+    if fonts::set(fonts::Face::Sans, "ko", 700).pick("중", None).is_some() {
+        assert!(letters(&pages[0]).contains("중요할까요"), "{}", pages[0]);
+    }
     let raw = String::from_utf8_lossy(&bytes);
     assert!(raw.contains("https://example.com/a") && !raw.contains("javascript"));
 }

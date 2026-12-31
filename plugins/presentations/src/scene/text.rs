@@ -98,7 +98,7 @@ fn may_end(a: &str, b: &str, lang: &str) -> bool {
         return false;
     }
     if thai(last) && thai(next) {
-// Without a dictionary only these are sure to be between syllables: before a vowel that is written first, and after a silent letter or a repeat.
+        // Without a dictionary only these are sure to be between syllables: before a vowel that is written first, and after a silent letter or a repeat.
         return matches!(next, '\u{0e40}'..='\u{0e44}') || a.ends_with(['\u{0e4c}', '\u{0e46}']);
     }
     if unspaced(last) || unspaced(next) {
@@ -131,8 +131,16 @@ fn pieces(line: &[Letter], runs: &[Run], kind: &Kind) -> Vec<Piece> {
 }
 
 fn wide(font: Option<&'static Font>, text: &str) -> f32 {
-    // Without any font on the computer the lines still need a guess to break by.
-    font.map_or_else(|| text.chars().map(|c| if c.is_ascii() { 0.55 } else { 1.0 }).sum(), |f| fonts::width(f, text))
+    font.map_or_else(|| text.chars().map(guess).sum(), |f| fonts::width(f, text))
+}
+
+/// How wide a letter is that no font of the computer has: the lines still have to break somewhere.
+pub fn guess(c: char) -> f32 {
+    match c {
+        _ if joins(c) => 0.0,
+        _ if unspaced(c) || matches!(c, '\u{1100}'..='\u{115f}' | '\u{3130}'..='\u{318f}' | '\u{ac00}'..='\u{d7a3}' | '\u{1f000}'..='\u{1faff}') => 1.0,
+        _ => 0.55,
+    }
 }
 
 fn width(line: &[Letter], size: f32) -> f32 {

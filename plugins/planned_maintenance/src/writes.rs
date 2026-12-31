@@ -4,7 +4,7 @@ use crate::book::{Book, Def, Flags, Job, Part};
 use crate::calc::{Date, Interval, num, round1};
 use crate::db::{one, put_setting, setting};
 use crate::rpc::{Out, Rpc, s, user};
-use crate::spread::{new_job, spread};
+use crate::spread::{Shared, new_job, spread};
 use crate::store::{self, About, amount, bad, clash, clip, day, id, log, log_changed, set_of};
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -414,7 +414,7 @@ pub fn save_def(app: &App, a: &Value) -> Rpc {
         let moved = json!(on.iter().map(|v| json!({ "vessel": v })).collect::<Vec<_>>());
         let vessels = if old.is_some_and(|o| o.component != d.component) && !given.is_array() { &moved } else { given };
         if vessel.is_none() && vessels.is_array() {
-            out = spread(c, &b, who, id, &d.name, d.component, &d.intervals, vessels)?;
+            out = spread(c, &b, who, &Shared { def: id, name: &d.name, part: d.component, intervals: &d.intervals }, vessels)?;
             files = store::sweep(c)?;
         } else if vessel.is_some() && old.is_none() {
             new_job(c, &b, id, d.component, None, b.hours_now(d.component), None)?;

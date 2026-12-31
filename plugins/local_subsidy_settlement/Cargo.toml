@@ -1,0 +1,18 @@
+[package]
+name = "local_subsidy_settlement"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+calamine = { version = "0.40.0", features = ["chrono"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8.44"
+plugin_kit = { path = "../../kit/rust" }
+rust_xlsxwriter = "0.107.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

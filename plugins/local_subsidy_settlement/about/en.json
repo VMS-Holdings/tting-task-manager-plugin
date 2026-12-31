@@ -1,0 +1,62 @@
+{
+  "short": {
+    "title": "Settle local subsidies from your bank lines"
+  },
+  "screens": {
+    "review": {
+      "title": "Does the bank balance match?",
+      "body": "The difference is broken into interest, refunds and unreconciled items. No extra program or account needed."
+    },
+    "bank": {
+      "title": "Category and funding, line by line",
+      "body": "See and fix how much Province, City/County and Own share money each line used."
+    },
+    "report": {
+      "title": "A settlement report in your local format",
+      "body": "Pick the statutory form or your uploaded one and download it in Excel. For projects with national funding or private outsourcing, check the settlement process separately."
+    }
+  },
+  "steps": {
+    "import": {
+      "title": "Paste your bank table into “Add bank lines”",
+      "body": "Excel and CSV files work too. Check the new and already added lines, then add them."
+    },
+    "book": {
+      "title": "Set category and funding, then press “Book it”",
+      "body": "You can finish everything by hand. Unset lines go to the AI model only when you press “Fill with AI”, with long numbers masked."
+    },
+    "form": {
+      "title": "Pick a format and press “Download Excel”",
+      "body": "Upload your local form as Excel or CSV, or paste the table. HWP and PDF documents can't be read directly."
+    }
+  },
+  "flow": {
+    "from": {
+      "bank": {
+        "title": "Bank lines",
+        "body": "Excel, CSV, pasted tables, lines you type"
+      },
+      "grant": {
+        "title": "Grant award letter",
+        "body": "Pasted text or amounts you type. Copy the text from HWP or PDF"
+      }
+    },
+    "work": {
+      "fill": {
+        "title": "Suggest line types and budget categories"
+      },
+      "sum": {
+        "title": "Total by funding source"
+      },
+      "match": {
+        "title": "Match the bank balance"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Settlement report in Excel",
+        "body": "No government system access, no submitting or sending money"
+      }
+    }
+  }
+}

@@ -134,8 +134,17 @@ pub fn new_job(c: &Connection, b: &Book, def: i64, part: i64, start: Option<Date
     Ok(c.last_insert_rowid())
 }
 
+/// A shared definition, as it is once saved.
+pub struct Shared<'a> {
+    pub def: i64,
+    pub name: &'a str,
+    pub part: i64,
+    pub intervals: &'a [Interval],
+}
+
 /// Puts a shared definition on the vessels. A second time adds nothing.
-pub fn spread(c: &Connection, b: &Book, who: &Who, def: i64, name: &str, fleet: i64, intervals: &[Interval], vessels: &Value) -> Rpc {
+pub fn spread(c: &Connection, b: &Book, who: &Who, shared: &Shared, vessels: &Value) -> Rpc {
+    let Shared { def, name, part: fleet, intervals } = *shared;
     let p = plan(b, Some(def), fleet, intervals, vessels)?;
     let about = |v: i64| About { target: "def", id: Some(def), vessel: Some(v), component: None, name: name.into(), sample: b.is_sample(Some(v)) };
     let called = |v: i64| json!(b.vessel(v).map(|v| &v.name));
@@ -182,7 +191,7 @@ pub fn apply(app: &App, a: &Value) -> Rpc {
         if b.parts[&d.component].vessel.is_some() {
             return Err(user("error.failed"));
         }
-        let out = spread(c, &b, who, d.id, &d.name, d.component, &d.intervals, &a["vessels"])?;
+        let out = spread(c, &b, who, &Shared { def: d.id, name: &d.name, part: d.component, intervals: &d.intervals }, &a["vessels"])?;
         files = store::sweep(c)?;
         Ok(out)
     });

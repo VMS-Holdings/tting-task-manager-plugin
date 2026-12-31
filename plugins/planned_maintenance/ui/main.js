@@ -4,16 +4,16 @@ const TABS = ['status', 'jobs', 'vessels', 'fleet', 'reports']
 function topbar() {
   const { tab, id } = U.at
   const v = tab === 'vessel' && vesselOf(id)
-  return h('header', { id: 'top' },
-    v ? h('button', { class: 'back', type: 'button', 'aria-label': t('nav.back'), onclick: () => go('vessels') }, svg('back', 20), t('nav.back')) : h('div', { class: 'brand' }, svg('wrench', 18), h('h1', {}, t('name'))),
-    v && h('div', { class: 'which' }, shipPic(v, 24), select(v.id, S.vessels.map((x) => [x.id, vesselName(x)]), (x) => go('vessel', { id: Number(x), sub: U.at.sub }), { id: 'which-vessel', 'aria-label': t('nav.which') })),
-    h('nav', { 'aria-label': t('name') }, TABS.map((k) => h('button', { type: 'button', id: `tab-${k}`, 'aria-current': k === tab || (k === 'vessels' && v) ? 'page' : null, onclick: () => go(k) }, t(`nav.${k}`)))),
-    h('div', { class: 'tools' }, h('button', { class: 'log', type: 'button', id: 'open-log', title: t('log.title'), 'aria-label': t('log.title'), onclick: () => openWindow({ kind: 'log' }) }, svg('spark', 16), h('span', {}, t('log.title'))), icoBtn('gear', t('settings.title'), () => openWindow({ kind: 'settings' }), { id: 'open-settings', size: 18 })))
+  return el('header', { id: 'top' },
+    v ? el('button', { class: 'back', type: 'button', 'aria-label': t('nav.back'), onclick: () => go('vessels') }, svg('back', 20), t('nav.back')) : el('div', { class: 'brand' }, svg('wrench', 18), el('h1', {}, t('name'))),
+    v && el('div', { class: 'which' }, shipPic(v, 24), select(v.id, S.vessels.map((x) => [x.id, vesselName(x)]), (x) => go('vessel', { id: Number(x), sub: U.at.sub }), { id: 'which-vessel', 'aria-label': t('nav.which') })),
+    el('nav', { 'aria-label': t('name') }, TABS.map((k) => el('button', { type: 'button', id: `tab-${k}`, 'aria-current': k === tab || (k === 'vessels' && v) ? 'page' : null, onclick: () => go(k) }, t(`nav.${k}`)))),
+    el('div', { class: 'tools' }, el('button', { class: 'log', type: 'button', id: 'open-log', title: t('log.title'), 'aria-label': t('log.title'), onclick: () => openWindow({ kind: 'log' }) }, svg('spark', 16), el('span', {}, t('log.title'))), icoBtn('gear', t('settings.title'), () => openWindow({ kind: 'settings' }), { id: 'open-settings', size: 18 })))
 }
 function subbar() {
   const { tab, sub } = U.at
   const subs = tab === 'status' ? SUBS.status : tab === 'vessel' ? SUBS.vessel : tab === 'reports' ? SUBS.reports : null
-  return subs && h('div', { id: 'sub' }, tabs('subs', subs.map((k) => [k, t(`sub.${tab}_${k}`)]), sub, (k) => go(tab, { ...U.at, sub: k })), h('span', { class: 'gap' }), SIDE[tab]?.())
+  return subs && el('div', { id: 'sub' }, tabs('subs', subs.map((k) => [k, t(`sub.${tab}_${k}`)]), sub, (k) => go(tab, { ...U.at, sub: k })), el('span', { class: 'gap' }), SIDE[tab]?.())
 }
 
 let drawing = false
@@ -23,6 +23,7 @@ function draw() {
   drawing = true
   requestAnimationFrame(() => {
     drawing = false
+    drawn++
     const had = document.activeElement
     failed.clear()
     unread = false
@@ -31,8 +32,8 @@ function draw() {
     kids(byId('app'), [
       topbar(),
       !none && subbar(),
-      S.sample && h('div', { id: 'banner' }, h('span', {}, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample', disabled: U.busy.has('sample') })),
-      h('main', { id: 'view', 'data-at': U.at.tab, key: `${U.at.tab}-${U.at.sub}`, tabindex: '-1' }, none ? SCREENS.welcome() : SCREENS[U.at.tab](), U.panel && PANELS[U.panel.kind]?.(U.panel)),
+      S.sample && el('div', { id: 'banner' }, el('span', {}, t('sample.on')), btn(t('sample.clear'), clearSample, 'small', { id: 'clear-sample', disabled: U.busy.has('sample') })),
+      el('main', { id: 'view', 'data-at': U.at.tab, key: `${U.at.tab}-${U.at.sub}`, tabindex: '-1' }, none ? SCREENS.welcome() : SCREENS[U.at.tab](), U.panel && PANELS[U.panel.kind]?.(U.panel)),
     ].filter(Boolean))
     byId('app').inert = U.windows.length > 0
     if (U.reply && !U.reply.seen) { U.reply.seen = true; byId('app').querySelector('[autofocus]')?.focus() }
@@ -58,8 +59,8 @@ function focusTop() {
   if (to) w.focused = true
   if (to || !box.contains(document.activeElement)) (to ?? box.querySelector('.dialog')).focus()
 }
-SCREENS.welcome = () => h('div', { class: 'welcome' }, h('div', { class: 'fleet-art' }, ['container', 'tanker', 'bulk'].map((kind) => shipPic({ kind }, 72))), h('h2', {}, t('welcome.title')), h('p', {}, t('welcome.body')),
-  h('div', { class: 'acts' }, btn([U.busy.has('sample') && spin(), t('welcome.sample')], loadSample, 'accent', { id: 'load-sample', disabled: U.busy.has('sample') }), btn(t('welcome.add'), () => openWindow({ kind: 'vessel' }), '', { id: 'add-first' }), btn(t('welcome.sheet'), () => openWindow({ kind: 'vessel', then: 'sheet' }), '', { id: 'sheet-first' })))
+SCREENS.welcome = () => el('div', { class: 'welcome' }, el('div', { class: 'fleet-art' }, ['container', 'tanker', 'bulk'].map((kind) => shipPic({ kind }, 72))), el('h2', {}, t('welcome.title')), el('p', {}, t('welcome.body')),
+  el('div', { class: 'acts' }, btn([U.busy.has('sample') && spin(), t('welcome.sample')], loadSample, 'accent', { id: 'load-sample', disabled: U.busy.has('sample') }), btn(t('welcome.add'), () => openWindow({ kind: 'vessel' }), '', { id: 'add-first' }), btn(t('welcome.sheet'), () => openWindow({ kind: 'vessel', then: 'sheet' }), '', { id: 'sheet-first' })))
 const loadSample = async () => { if (await commit('sample.load', {}, 'sample')) say(t('sample.added')) }
 async function clearSample() {
   const told = await run(() => call('sample.preview'), 'sample')
@@ -129,25 +130,35 @@ onPlace((at) => { if (S) lead(at); else opened = at })
 
 // ---------- the state ----------
 let turn = 0
-async function load() {
-  const mine = ++turn
-  let s
-  try { s = await call('state') } catch (e) {
-    if (S) return sayError(e)
-    byId('app').replaceChildren(h('div', { class: 'welcome' }, h('p', {}, errorText(e)), btn(t('error.retry'), load, 'accent')))
-    return
+/** Reads the state and answers with what draws it, or says that it could not be read. `outside`: not after a change of the person. */
+async function readState(outside = true) {
+  const mine = ++turn, late = () => mine !== turn || (outside && changing > 0)
+  try {
+    const s = await call('state'), gone = outside && S && s.rev !== S.rev ? await goneWindows() : []
+    return () => { if (!late()) { show(s, outside); tellGone(gone) } }
+  } catch (e) {
+    return () => {
+      if (late()) return
+      if (S) return sayError(e)
+      byId('app').replaceChildren(el('div', { class: 'welcome', role: 'alert' }, el('p', {}, errorText(e)), btn(t('error.retry'), load, 'accent', { id: 'retry' })))
+    }
   }
-  if (mine !== turn) return
+}
+const load = async () => (await readState(!changing))()
+function show(s, outside) {
   if (!S && s.view?.at) Object.assign(U, { at: opened == null ? s.view.at : U.at, filters: s.view.filters ?? {} })
   if (!['status', 'jobs', 'vessels', 'vessel', 'fleet', 'reports'].includes(U.at.tab)) U.at = { tab: 'status' }
-  if (U.at.tab === 'vessel' && !s.vessels.some((v) => v.id === U.at.id)) U.at = { tab: 'vessels' }
+  if (U.at.tab === 'vessel' && !s.vessels.some((v) => v.id === U.at.id)) {
+    Object.assign(U, { at: { tab: 'vessels' }, panel: null })
+    if (S && outside) say(t('window.gone'), { error: true, ms: 6000 })
+  }
   if (SUBS[U.at.tab] && !SUBS[U.at.tab].includes(U.at.sub)) U.at.sub = SUBS[U.at.tab][0]
   // A filter on something that was deleted would leave an empty list with nothing to see why.
   for (const f of [U.filters.jobs, U.filters.year].filter(Boolean)) {
     for (const [k, list] of [['vessel', s.vessels], ['rank', s.ranks], ['dept', s.depts]]) if (f[k] && !list.some((x) => String(x.id) === String(f[k]))) delete f[k]
     if (f.team && !s.teams.includes(f.team)) delete f.team
   }
-  for (const [k, v] of kept) if (!v.asking && v.rev < s.rev - 1) kept.delete(k)
+  for (const [k, v] of kept) if (!v.asking && v.rev < s.rev - 1 && v.drawn !== drawn) kept.delete(k)
   if (S) forgetFolds(S, s)
   if (S?.sample && !s.sample) answers.clear()
   S = s
@@ -157,16 +168,16 @@ async function load() {
 /** What the assistant changes, and midnight, show up by themselves. A window keeps what is written in it: saving finds what changed. */
 let peeking = false
 async function peek() {
-  if (!S || !U.active || document.hidden || peeking || U.leaving) return
+  if (!S || !U.active || document.hidden || peeking || changing || U.leaving) return
   peeking = true
-  try { const r = await call('rev'); if (r.rev !== S.rev || r.today !== S.today) await load() } catch (e) { console.warn(e) } finally { peeking = false }
+  try { const r = await call('rev'); if (!changing && (r.rev !== S.rev || r.today !== S.today)) await load() } catch (e) { console.warn(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the keyboard ----------
 const typing = (e) => e.isComposing || e.keyCode === 229
-const TYPED = 'input:not([type="checkbox"]):not([type="radio"]), textarea, select'
+const FIELDS = 'input:not([type="checkbox"]):not([type="radio"]), textarea, select'
 addEventListener('keydown', (e) => {
   if (typing(e) || e.defaultPrevented) return
   const top = byId('windows').lastElementChild
@@ -175,7 +186,7 @@ addEventListener('keydown', (e) => {
     return closeTop()
   }
   if (!top) return (e.key === 'ArrowDown' || e.key === 'ArrowUp') && stepJob(e)
-  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey ? e.target.matches(TYPED) : e.target.matches('input:not([type="checkbox"]):not([type="search"])'))) {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey ? e.target.matches(FIELDS) : e.target.matches('input:not([type="checkbox"]):not([type="search"])'))) {
     e.preventDefault()
     return top.querySelector('.dialog > footer .accent:not(:disabled)')?.click()
   }
@@ -189,7 +200,7 @@ addEventListener('keydown', (e) => {
 /** Up and down go to the next job of the table, and the open panel follows. */
 function stepJob(e, way = e.key === 'ArrowDown' ? 1 : -1) {
   const open = U.panel?.kind === 'job', at = e.target.closest?.('tr[data-job]')
-  if (e.target.matches?.(TYPED) || e.target.closest?.('[role="tree"], [role="tablist"], .panel') || (!open && !at)) return
+  if (e.target.matches?.(FIELDS) || e.target.closest?.('[role="tree"], [role="tablist"], .panel') || (!open && !at)) return
   const rows = [...document.querySelectorAll('tr[data-job]')]
   const next = rows[(open ? rows.findIndex((r) => Number(r.dataset.job) === U.panel.id) : rows.indexOf(at)) + way]
   if (!next) return
@@ -201,30 +212,16 @@ function stepJob(e, way = e.key === 'ArrowDown' ? 1 : -1) {
 addEventListener('pointerdown', (e) => { if (U.stay && !e.target.closest('.stay, .bubble')) { U.stay = null; draw() } })
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+start({
+  init(m) {
     U.active = m.active !== false
+    draw()
     load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  if (m.kind === 'files') takeFiles(m.items ?? [])
-  placeFrom(m)
+    placeFrom(m)
+  },
+  // After a change of the person everything is read again anyway.
+  reload: async () => (changing ? null : readState()),
+  active(m) { U.active = m.active !== false; peek() },
+  route: placeFrom,
+  files: (m) => takeFiles(m.items ?? []),
 })
-post({ kind: 'ready' })

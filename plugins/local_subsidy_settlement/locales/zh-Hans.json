@@ -1,0 +1,117 @@
+{
+  "name": "地方补助金结算",
+  "description": "录入银行流水，即可分清补助金和自筹资金各用了多少、还剩多少，与账户余额核对后，按地方政府的格式生成结算报告。",
+  "menu": "地方补助金结算",
+  "settings": { "model": "AI 模型", "model_desc": "用于填写流水行、读取拨款决定书和表格、起草原因说明。设为自动时，使用应用选择的模型。" },
+  "act": {
+    "save": "保存", "saving": "保存中", "close": "关闭", "cancel": "取消", "undo": "撤销", "retry": "重试", "delete": "删除", "stop": "停止",
+    "next": "下一步", "more": "更多", "choose": "选择", "up": "上移", "down": "下移", "move": "排序和删除", "open": "打开{name}", "select": "选择{name}", "excel": "下载 Excel"
+  },
+  "word": { "won": "{n}韩元", "unit": "(单位: 韩元)", "sum": "合计", "none": "无", "required": "必填", "suggested": "建议", "date": "日期", "amount": "金额", "percent": "{n}%", "all": "全部" },
+  "fund": { "label": "资金来源", "1": "省级资金", "2": "市县资金", "3": "自筹", "subsidy": "补助金" },
+  "kind": {
+    "none": "未定", "grant": "拨款到账", "own": "自筹到账", "spend": "支出", "interest": "利息", "refund": "取消与退款", "vat": "增值税退税",
+    "income": "项目收益", "giveback": "退缴", "move": "账户间转账", "unrelated": "与项目无关"
+  },
+  "pay": { "card": "专用卡", "transfer": "银行转账", "other": "其他" },
+  "account": { "own": "单位账户", "escrow": "监管账户", "all": "两个账户", "label": "账户" },
+  "tab": { "bank": "流水", "review": "余额核对", "report": "结算报告", "project": "项目信息", "label": "页面" },
+  "top": {
+    "pick": "选择项目", "new": "新建项目", "sample": "示例", "checks": "{n, plural, other {# 项待确认}}", "all_good": "没有待确认事项", "sample_on": "这是虚构的示例项目，可以随意操作。", "sample_clear": "删除示例"
+  },
+  "band": {
+    "national": "本项目含国家资金。国库补助金另有结算程序，请先确认。此处只计算地方资金和自筹。",
+    "consign": "这是民间委托合同。请向地方政府确认适用的系统和结算标准。"
+  },
+  "start": {
+    "title": "从银行流水开始的补助金结算", "lead": "录入银行流水，即可按地方政府的格式整理出补助金和自筹资金用了多少、还剩多少。",
+    "new": "创建项目", "sample": "查看示例", "grant": "从拨款决定书导入", "note": "本工具仅供地方补助金业务参考。提交和退缴请在地方政府指定的系统中办理。"
+  },
+  "bank": {
+    "import": "导入银行流水", "add": "录入一行", "book_only": "仅记账", "ai": "用 AI 填写", "ai_note": "未定行的日期、摘要、交易对象、金额以及预算科目名称会发送给 AI 模型。长号码会被遮盖。",
+    "ai_running": "已读取 {done}/{total} 行", "ai_done": "{n, plural, other {已为 # 行添加建议，请确认后采用}}", "ai_failed": "{n, plural, other {有 # 行未能处理，请重试或手动选择}}", "ai_none": "没有可填写的未定行",
+    "search": "摘要、内容、交易对象", "filter": "筛选", "show_all": "全部", "show_todo": "未定", "show_unpaid": "尚未付出", "show_cancel": "取消",
+    "summary": "{n, plural, other {# 行}} · 收入 {in} · 支出 {out}", "category": "预算科目", "any_category": "全部预算科目", "from": "起始日期", "to": "截止日期", "min": "最低金额", "max": "最高金额", "clear": "清除条件", "drop_filter": "清除{name}条件",
+    "date": "日期", "memo": "摘要", "in": "收入", "out": "支出", "balance": "余额", "kind_fund": "类型和来源", "pick_all": "全选", "pick_row": "选择{name}行",
+    "gap": "此处余额相差 {amount}韩元。请检查是否有遗漏或重复的行", "unpaid": "尚未付出", "partial": "部分取消", "cancelled": "已取消", "over": "超预算", "left": "剩余 {amount}韩元",
+    "guess": "建议: {kind}", "yes": "正确", "pick_spending": "选择入账支出", "pick_category": "选择预算科目", "guesses": "{n, plural, other {# 条建议}}", "take_all": "全部采用", "taken": "{n, plural, other {已采用 # 条建议}}",
+    "empty_title": "将银行流水拖到这里", "empty_sub": "支持 Excel 和 CSV 文件，也可以复制银行页面上的表格后粘贴。", "choose_file": "选择文件", "paste": "粘贴", "nothing": "没有符合条件的行",
+    "selected": "{n, plural, other {# 行}}", "set_kind": "更改类型", "set_category": "指定预算科目", "only_some": "{total} 行中仅适用于 {n} 行", "delete": "删除", "clear_selection": "取消选择",
+    "deleted": "{n, plural, other {已删除 # 行}}", "deleted_spending": "已删除入账支出", "changed": "{n, plural, other {已更改 # 行}}", "added": "已添加一行", "unlinked": "{n, plural, other {# 笔关联的入账支出已变为尚未付出}}"
+  },
+  "add_line": { "title": "录入一行流水", "side": "是收入还是支出？", "balance": "交易后余额", "optional": "可留空", "ok": "添加" },
+  "side": {
+    "title": "所选行", "prev": "上一行", "next": "下一行", "kind": "类型", "category": "预算科目", "choose_category": "请选择预算科目", "no_category": "还没有预算科目", "make_category": "在项目信息中创建", "rate": "负担比例", "budget": "预算", "spent": "已用", "left": "剩余", "this": "本笔",
+    "by_rate": "按负担比例分配", "split": "拆分科目", "drop_part": "移除此组", "part": "第 {n} 组", "text": "内容", "party": "交易对象", "pay": "支付方式", "number": "支出编号", "date": "支出日期",
+    "over": "比剩余预算多 {amount}韩元。如果款项确实已付出，可以直接保存。", "remaining": "剩余 {amount}韩元", "exceeds": "超出 {amount}韩元", "book": "记入账簿", "save": "保存修改", "booked": "已记入账簿", "saved": "已保存",
+    "card": "若为卡款，请选择入账支出", "card_title": "选择本笔付款结清的入账支出", "card_empty": "没有尚未付出的入账支出。请先用“仅记账”登记刷卡消费。", "card_sum": "已选 {sum}韩元 / 付款 {out}韩元", "card_ok": "关联这些支出", "linked": "已关联入账支出", "unlink": "与流水行解除关联", "unlinked": "已与流水行解除关联",
+    "denied": "不予认可金额", "denied_note": "地方政府不予认可的款项。入账支出额不变，该金额计入应退金额。", "opinion": "意见",
+    "refund_of": "退回的是哪笔入账支出？", "refund_find": "查找其他支出", "refund_ai": "用 AI 匹配", "refund_ai_note": "本行与入账支出的日期、内容、交易对象、金额会发送给 AI 模型。长号码会被遮盖。", "refund_back": "退回金额", "refund_left": "本次退款剩余 {amount}韩元", "refund_ok": "关联支出", "refunded": "已从入账支出中扣除", "refund_none": "未找到金额相符的入账支出", "can_cancel": "可扣除金额 {amount}韩元",
+    "cancel_add": "登记取消", "cancel_title": "登记尚未到账的取消款", "cancel_date": "取消日期", "cancel_waiting": "尚未到账", "cancel_came": "已到账", "cancels": "取消", "cancel_saved": "已登记取消", "cancel_deleted": "已删除取消记录",
+    "note": "备注", "unlink_first": "{n, plural, other {本行关联的 # 笔入账支出不会被删除，将变为尚未付出。}}", "unpaid_title": "仅在账簿中的支出", "unpaid_new": "登记尚未从账户付出的支出", "unpaid_note": "以后可以与流水中的付款行关联。", "why": "依据: {text}", "drop_guess": "忽略建议", "by_ai": "AI 建议", "by_rule": "关键词匹配建议"
+  },
+  "why": {
+    "word": "摘要中含有“{word}”", "amount": "与拨款金额相同", "move": "同一天另一账户有相同金额", "same_amount": "金额相同", "same_party": "交易对象相同", "near_date": "日期相近", "sum": "合计与付款金额相等"
+  },
+  "import": {
+    "title": "导入银行流水", "file": "文件", "drop": "拖入或选择 Excel 或 CSV 文件", "paste": "粘贴从银行页面复制的表格", "account": "是哪个账户？", "sheet": "工作表", "reading": "读取中", "columns": "请确认每一列的含义",
+    "role": { "none": "不使用", "date": "交易日期", "time": "时间", "memo": "摘要", "party": "对方", "in": "收入", "out": "支出", "amount": "单列金额", "side": "收支标识", "balance": "余额" },
+    "new": "新行", "same": "已有的行", "bad": "无法读取的行", "bad_row": "第 {row} 行", "year": "缺少年份的日期按 {year} 年读取", "ok": "{n, plural, other {添加 # 行}}", "nothing": "没有可添加的新行", "done": "{n, plural, other {已添加 # 行流水}}", "again": "换个文件",
+    "limit": "每次最多读取 10MB、20,000 行。加密文件以及 HWP、PDF 文档，请复制表格后粘贴。"
+  },
+  "review": {
+    "title": "流水与结算是否一致", "export": "下载核对表", "bank": "账户余额", "settle": "结算余额", "settle_note": "到账的拨款和自筹 − 账簿中的入账支出额", "diff": "差额", "edit_balance": "修改账户余额", "balance_title": "录入账户余额", "balance_note": "留空则使用最后一行流水的余额。", "balance_date": "余额查看日期", "from_line": "末行余额", "typed": "手动录入的余额",
+    "group": { "interest": "利息", "refund": "退款", "unbooked": "未入账交易", "other": "其他款项", "unexplained": "无法解释" },
+    "group_note": { "interest": "账户收到的利息扣除利息税后的金额", "refund": "已退回但尚未从入账支出中扣除的款项", "unbooked": "只在一方出现的收付款，以及尚未付出的支出", "other": "期初余额、项目收益、退缴、与项目无关的款项", "unexplained": "流水行无法解释的款项" },
+    "opening": "期初余额", "book": "记入账簿", "link": "关联支出", "even": "完全一致", "only_interest": "除利息外全部一致", "gap": "从 {date} 这一行之前开始，余额相差 {amount}韩元", "gap_go": "查看该行", "memo": "无法解释差额的备注", "memo_hint": "记下查明的原因",
+    "missing_balance": "录入账户余额后即可核对", "missing_escrow": "分别录入监管账户的拨款到账、支出合计和余额各一行后即可核对", "missing_lines": "导入银行流水后，可在此与结算余额核对", "go_bank": "去导入流水",
+    "funds": "各资金来源执行情况", "round_note": "比例四舍五入到整数", "grant": "拨款金额", "grant_ratio": "净项目费占比", "spent": "入账支出额", "spent_ratio": "支出占比", "left": "结余",
+    "own_short": "自筹使用低于计划比例。再用自筹支出 {amount}韩元即可达到比例。", "own_same": "自筹比例略低，但取整后相同。请向地方政府确认。", "own_fix": "修改地方资金支出的来源", "own_ratio": "按比例重新分配", "fund_over": "{fund}的支出比到账金额多 {amount}韩元。",
+    "categories": "各预算科目结余", "category": "预算科目", "budget": "预算", "category_empty": "在项目信息中填写预算科目和预算后，可查看各科目结余", "expand": "按资金来源查看{name}",
+    "returns": "利息及其他应退款项", "return": { "interest_own": "单位账户利息", "interest_escrow": "监管账户利息", "income": "项目收益", "vat": "增值税退税" }, "return_none": "无", "return_todo": "请分配到各资金来源", "return_edit": "分配{name}", "reinvested": "已再投入", "stale": "{name}金额已从 {from}韩元变为 {to}韩元，请重新分配",
+    "back": "应退金额", "simple": "按实际结余", "simple_note": "各来源到账金额减去支出金额", "ratio": "按比例重新分配", "ratio_note": "将支出总额按计划比例重新分配后计算", "method_note": "各地方政府的认定可能不同，请向经办公务员确认。", "method_less": "比另一种方式少 {amount}韩元",
+    "item": "项目", "rest": "项目费结余", "denied": "不予认可金额", "interest": "利息", "income": "项目收益", "vat": "增值税退税", "undecided": "未定", "returned": "已退款项", "to_return": "待退金额", "too_much": "多退了 {amount}韩元", "floor10": "舍去利息中不足 10韩元的部分", "own_part": "自筹部分 {amount}韩元无需退还", "more_rows": "另有 {n} 项，可在流水页查看。", "no_send": "此处不进行汇款。", "due": "报告期限估计为 {date}。以地方政府规定的期限为准。", "audit": "补助金达 3亿韩元以上，结算报告可能需要接受查验。若同一年度多个项目合计达 10亿韩元以上，还请确认会计审计标准。",
+    "checks": "结账前确认"
+  },
+  "return": { "title": "分配{name}", "from_lines": "使用流水行合计 {amount}韩元", "typed": "手动录入", "amount": "分配金额", "ratio": "比例", "by_ratio": "按净项目费比例分配", "remaining": "剩余 {amount}韩元", "exceeds": "超出 {amount}韩元", "reason": "项目收益产生的原因", "reinvested": "已再投入项目，无需退还", "negative": "利息税大于利息，无法分配。请检查流水行。", "no_grant": "各来源拨款金额为空，无法按比例分配。请手动录入。", "saved": "分配已保存", "deleted": "分配已删除" },
+  "check": {
+    "none": "没有待确认事项", "kind": "未定类型的流水行", "category": "未定预算科目和资金来源的支出", "refund": "未关联原支出的退款", "unpaid": "尚未付出的支出", "unexplained": "无法解释的差额", "own": "自筹支出比例不足", "over": "超预算的预算科目", "grant_in": "拨款到账与拨款金额不符", "own_in": "自筹到账与约定自筹额不符", "reason": "有结余但未填原因的预算科目", "split": "未分配到资金来源的利息、收益或退款", "national": "尚未确认是否含国家资金"
+  },
+  "report": {
+    "forms": "格式", "legal": "法定格式", "funds": "按资金来源细分", "category": "按预算科目汇总", "own": "本地表格", "upload": "上传表格", "own_empty": "上传地方政府提供的 Excel 表格后，按其标题和列顺序填写", "edit_form": "修改列对应", "delete_form": "删除表格", "form_deleted": "已删除表格",
+    "checks_left": "{n, plural, other {还有 # 项待确认}}", "contents": "表格目录", "manual": "此表需自行填写", "empty": "将流水中的支出记入账簿后自动填入", "mismatch": "各科目预算合计与拨款金额不符", "mismatch_go": "到项目信息修改",
+    "reason_label": "{category} {fund}结余原因", "draft": "AI 草稿", "drafting": "撰写中", "draft_note": "预算科目名称、预算、支出、结余和取消记录会发送给 AI 模型。", "draft_put": "采用", "draft_drop": "丢弃", "draft_failed": "AI 未响应。请自行填写或点选备选项。", "preset": { "plan": "项目计划变更", "cancel": "项目取消", "unused": "未发生支付事由", "interest": "利息" }, "reason_saved": "已保存",
+    "making": "生成中"
+  },
+  "form": {
+    "title": "上传本地表格", "file": "选择 Excel 或 CSV 表格，或粘贴表格内容", "note": "只沿用表格结构，不沿用字体、颜色和印章图片。", "name": "表格名称", "sheet": "工作表", "sheets": "已对应的工作表", "add_sheet": "再对应一个工作表", "header": "表头行", "header_from": "表头起始行", "header_to": "表头结束行", "row_n": "第 {n} 行", "unit": "每行填写什么？",
+    "unit_spending": "每笔支出一行", "unit_category": "每个科目一行", "unit_fund": "每个来源一行", "columns": "各列填入的数据", "column": "表格的列", "data": "填入数据", "preview": "预览", "ai_note": "列名会发送给 AI 模型进行匹配。", "ai_reading": "AI 正在匹配列", "ai_failed": "AI 未响应，已按列名匹配", "save": "使用此表格", "saved": "表格已保存",
+    "map": {
+      "blank": "留空", "no": "序号", "date": "付款日期", "category": "预算科目", "text": "内容", "party": "交易对象", "number": "支出编号", "pay": "支付方式", "fund": "来源名称", "total": "金额合计", "subsidy": "补助金", "f1": "省级资金", "f2": "市县资金", "f3": "自筹", "note": "附注",
+      "budget": "预算", "spent": "支出", "left": "结余", "rate": "执行率", "reason": "结余原因", "name": "来源名称", "grant": "拨款金额", "ratio": "比例", "spent_ratio": "支出占比", "interest": "利息", "back": "应退金额"
+    }
+  },
+  "project": {
+    "title": "项目信息", "new_title": "创建项目", "basic": "基本信息", "name": "项目名称", "region": "地方政府", "year": "会计年度", "start": "开始日期", "end": "结束日期", "org": "受补助单位", "national": "是否含国家资金？", "national_none": "无", "national_yes": "有", "national_unknown": "尚不清楚",
+    "contract": "合同类型", "contract_subsidy": "补助项目", "contract_consign": "民间委托", "escrow": "补助金领取方式", "escrow_no": "非监管型: 拨入单位账户", "escrow_yes": "监管型: 存于地方政府监管账户",
+    "grants": "各来源拨款金额", "bank_in": "账户到账 {amount}", "categories": "各科目预算", "category": "预算科目", "add_category": "添加预算科目", "category_name": "预算科目名称", "delete_category": "删除预算科目{name}", "move_to": "支出转入的预算科目", "move_note": "{n, plural, other {该预算科目下有 # 笔支出，请选择转入的科目。}}", "category_deleted": "已删除预算科目", "category_empty": "请填写拨款决定书中的预算科目和预算。若留空，将流水行记账时无法选择预算科目。", "differs": "与拨款金额相差 {amount}韩元", "same": "与拨款金额一致",
+    "save": "保存", "saved": "已保存", "created": "项目已创建", "ok": "创建", "delete": "删除项目", "delete_ask": "要删除项目“{name}”吗？", "delete_body": "{lines} 行流水、{spendings} 笔支出和所有原因说明将被删除，且无法恢复。", "deleted": "项目已删除", "sample_ask": "要删除示例项目吗？", "sample_body": "在示例中做的修改也会一并删除。您自己创建的项目会保留。", "unsaved_ask": "放弃已填内容并关闭吗？", "unsaved_body": "未保存的内容将丢失。", "unsaved_ok": "放弃并关闭"
+  },
+  "grant": {
+    "title": "从拨款决定书导入", "file": "粘贴拨款决定书的文字或选择文件", "file_note": "可读取 txt、xlsx、csv。HWP 和 PDF 文档请复制文字后粘贴。", "ai_note": "粘贴的文字会发送给 AI 模型读取。长号码会被遮盖。", "read": "读取", "reading": "AI 读取中", "failed": "AI 未响应，仅填入了找到的内容。其余请手动填写。", "found": "读取值", "quote": "原文", "now": "当前值", "use": "采用", "scaled": "千韩元 → 韩元", "nothing": "未读取到任何值。请检查文字或手动填写。", "lump": "补助金 {amount}韩元属于哪个资金来源？", "ok": "{n, plural, other {采用所选 # 项}}", "done": "已从拨款决定书导入"
+  },
+  "conflict": { "title": "内容在此期间有变动", "body": "其他地方已先做了修改。请选择保留哪个值。", "field": "字段", "now": "当前值", "mine": "我的值", "keep_mine": "保存我的值", "see_now": "查看当前值", "gone_line": "该行已被删除", "gone_spending": "该支出已被删除", "gone": "在此期间已被删除", "make_new": "重新创建" },
+  "widget": { "left": "应退金额", "checks": "待确认", "empty": "创建项目后在此显示", "due": "报告期限 {date}", "undecided": "暂时无法计算", "all_good": "全部一致", "n": "{n, plural, other {# 项}}", "extra": "多退 {amount}韩元" },
+  "card": { "delete_project": "删除补助项目", "clear_sample": "删除示例项目", "project": "项目", "lines": "流水行", "spendings": "入账支出", "reasons": "结余原因", "note": "请注意", "no_undo": "无法撤销。", "sample_note": "在示例中做的修改也会一并删除。您自己创建的项目会保留。" },
+  "sample": {
+    "project": "长者生活木工课堂", "org": "榆荫里合作社", "region": "云岫市", "categories": "讲师费|材料费|租赁费|宣传费|会议费",
+    "spendings": "木工讲师费 第1期|木材和工具 第1批|工坊场地租金|导览手册印刷|木工讲师费 第2期|木材和工具 第2批|木工讲师费 第3期|总结会资料和茶点", "parties": "林晓禾讲师|松果木材行|青瓦工坊|晨光印务|林晓禾讲师|松果木材行|林晓禾讲师|巷口点心铺",
+    "own_in": "自筹到账", "grant_1": "澜川省补助金", "grant_2": "云岫市补助金", "interest": "结息", "refund": "松果木材行退款", "banner": "加做横幅"
+  },
+  "error": {
+    "failed": "操作未成功，请重试。", "storage": "无法保存到本机，请重试。", "no_project": "该项目不存在。", "name": "名称请填写 1 至 120 个字。", "same_name": "已有同名预算科目。", "year": "年份请填写 2000 至 2100 之间。", "date": "日期请按 2026-04-10 的格式填写。", "period": "结束日期不得早于开始日期。", "amount": "金额可填写 0韩元至 999,999,999,999韩元。", "no_amount": "请填写不少于 1韩元的金额。", "too_long": "文字过长，最多 {max} 字。",
+    "wrong_side": "收支方向与该类型不符。", "no_category": "请选择预算科目。", "category_used": "该预算科目下有 {n} 笔支出，请选择转入的科目。", "sum_line": "拆分合计与付款金额相差 {amount}韩元。", "over_line": "超出该流水行金额 {amount}韩元。", "over_spending": "超出该支出的剩余金额 {amount}韩元。", "sum_split": "拆分合计与金额相差 {amount}韩元。", "escrow_own": "监管账户利息只分配给省级资金和市县资金。", "need_reason": "请填写项目收益产生的原因。", "escrow_lines": "监管账户中有流水行。请移走或删除后再更改。", "no_rate": "科目预算和拨款金额均为空，无法分配。请手动填写。", "nothing": "请先录入内容。",
+    "too_big": "文件过大，最多读取 10MB。", "too_many": "行数过多，每次最多读取 20,000 行。", "locked_file": "无法读取加密文件。请解除密码，或复制表格后粘贴。", "unknown_file": "无法读取此文件。请另存为 Excel 或 CSV，或复制表格后粘贴。", "no_table": "未找到表格。请放入带表头行的表格。", "need_columns": "请选择交易日期列和金额列。", "undo_gone": "已超过可撤销时间。", "undo_changed": "之后已有改动，无法撤销。"
+  },
+  "bad": { "date": "无法读取日期", "amount": "无法读取金额", "both": "同时有收入和支出", "neither": "没有金额" }
+}

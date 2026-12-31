@@ -153,7 +153,9 @@ impl App {
         }
         *lock(&self.kept) = None;
         self.keep();
-        Ok(json!({ "methods": METHODS.as_slice(), "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = tools::told_to_app();
+        (out["methods"], out["tick"], out["page"], out["events"]) = (json!(METHODS.as_slice()), json!(true), json!(false), json!(false));
+        Ok(out)
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {

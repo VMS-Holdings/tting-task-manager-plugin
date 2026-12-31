@@ -3,12 +3,15 @@
 mod amount;
 #[cfg(test)]
 mod amount_tests;
+mod acts;
 mod aisles;
+mod answers;
 mod app;
 mod check;
 mod day;
 mod db;
 mod due;
+mod fits;
 mod goods;
 mod host;
 mod list;

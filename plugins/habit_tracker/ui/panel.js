@@ -14,7 +14,7 @@ function openLayer(layer) {
 const layerEl = (layer) => document.querySelector(`[data-k="layer-${layer.n}"]`)
 function drawPanel() {
   byId('app').inert = LAYERS.length > 0
-  put('panel', LAYERS.map((layer) => {
+  paint('panel', LAYERS.map((layer) => {
     const { title, body, foot } = layer.draw(), top = layer === topLayer()
     return h('div', { class: 'layer', 'data-k': `layer-${layer.n}`, inert: !top },
       h('div', { class: 'scrim', onclick: closeLayer }),

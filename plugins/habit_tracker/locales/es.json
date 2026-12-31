@@ -6,6 +6,13 @@
     "model": "Modelo de IA",
     "model_desc": "Lee lo que escribes y repasa las últimas 4 semanas. En automático, lo elige la aplicación."
   },
+  "widget": {
+    "today": "Hábitos de hoy",
+    "week": "Cumplido esta semana",
+    "left": "{n, plural, one {Queda #} many {Quedan #} other {Quedan #}}",
+    "today_empty": "Crea un hábito y aquí verás lo que te queda hoy",
+    "week_empty": "Crea un hábito y aquí verás cuánto cumples esta semana"
+  },
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",

@@ -22,7 +22,7 @@ function drawWeek() {
     w.rows.length ? h('div', { class: 'scroll' }, h('table', { class: 'week' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'hid' }, t('week.habit'))), w.days.map((d) => h('th', { scope: 'col', class: d === w.today ? 'today' : '', 'aria-label': fullDay(d) }, h('span', {}, dayText(d, { weekday: 'short' })), h('b', { class: 'num' }, dayText(d, { day: 'numeric' })))),
         h('th', { scope: 'col', class: 'share' }, t('week.done')), h('th', { scope: 'col', class: 'rate' }, t('week.rate'), w.current && h('small', {}, t('week.so_far'))))),
-      h('tbody', {}, w.rows.map(({ habit, cells, week }) => h('tr', { 'data-k': `week-${habit.id}` }, h('th', { scope: 'row' }, h('span', { class: 'whose' }, face(habit), h('button', { class: 'name', type: 'button', onclick: () => openHabit(habit.id) }, habit.name), habit.archived && tag('common.archived'))),
+      h('tbody', {}, w.rows.map(({ habit, cells, week }) => h('tr', { 'data-id': habit.id }, h('th', { scope: 'row' }, h('span', { class: 'whose' }, face(habit), h('button', { class: 'name', type: 'button', onclick: () => openHabit(habit.id) }, habit.name), habit.archived && tag('common.archived'))),
         cells.map((c) => h('td', { class: 'day' }, dayCell(habit, c))), totals(week)))),
       h('tfoot', {}, h('tr', {}, h('th', { scope: 'row', colspan: 8 }, t('week.all')), totals(w.total))))) : h('p', { class: 'none-yet' }, t('week.none')),
     h('section', { class: 'eight' }, h('h3', {}, t('week.eight')), h('ol', {}, w.eight.map((x) => h('li', { class: x.current ? 'current' : '' },

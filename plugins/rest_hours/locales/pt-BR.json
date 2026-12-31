@@ -741,6 +741,8 @@
     "delete_crew": "Excluir tripulante",
     "delete_rule": "Excluir norma",
     "clear_sample": "Remover exemplo",
+    "drop_clock": "Descartar trabalho iniciado",
+    "started": "Início",
     "crew": "Tripulante",
     "from": "Data de início",
     "weekdays": "Dias que mudam",
@@ -803,5 +805,14 @@
   "cause": {
     "both": "É salvo quando a atividade e a medida são escolhidas.",
     "saved": "Causa salva"
+  },
+  "gone": {
+    "rule": "Esta norma foi excluída ou não é mais usada",
+    "clock": "Este trabalho já foi encerrado ou excluído",
+    "causes": "As causas daqui já estão preenchidas"
+  },
+  "widget": {
+    "title": "Quem pode trabalhar",
+    "first": "Adicione tripulantes para ver quem precisa descansar"
   }
 }

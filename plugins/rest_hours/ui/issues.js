@@ -40,7 +40,7 @@ SCREENS.issues = (() => {
     view.tab = tab ?? view.tab
     const here = new Set(BOOT.crew.map((c) => c.id))
     for (const id of view.crew) if (!here.has(id)) view.crew.delete(id)
-    if (!d) put('page', h('p', { class: 'nothing' }, spin()))
+    if (!d) redraw('page', h('p', { class: 'nothing' }, spin()))
     await read()
     draw()
   }
@@ -89,7 +89,7 @@ SCREENS.issues = (() => {
     if (!byId('issues-result')) return
     const seg = (id) => h('button', { type: 'button', role: 'tab', id: `view-${id}`, 'aria-selected': String(view.tab === id), onclick: () => { view.tab = id; result(); byId(`view-${id}`).focus() } }, t(`issues.${id}`))
     const more = d.more_missing?.n > 0 && h('button', { class: 'link', type: 'button', id: 'more-missing', onclick: wider }, t('issues.more_missing', { n: d.more_missing.n }))
-    put('issues-result', (d.missing > 0 || more) && h('div', { class: `banner ${d.missing > 0 ? 'stop' : 'warn'}` }, svg('warn', 16), d.missing > 0 && h('b', {}, t('issues.missing', { n: d.missing })), more, h('span', { class: 'gap' }), d.missing > 0 && btn([svg('spark', 14), t('issues.fill')], openFill, 'small accent', { id: 'fill-causes' })),
+    redraw('issues-result', (d.missing > 0 || more) && h('div', { class: `banner ${d.missing > 0 ? 'stop' : 'warn'}` }, svg('warn', 16), d.missing > 0 && h('b', {}, t('issues.missing', { n: d.missing })), more, h('span', { class: 'gap' }), d.missing > 0 && btn([svg('spark', 14), t('issues.fill')], openFill, 'small accent', { id: 'fill-causes' })),
       h('section', { class: 'panel' }, !d.people ? h('div', { class: 'nothing' }, svg('people', 40), h('h2', {}, t('issues.nobody')))
         : [h('div', { class: 'row panel-head' }, h('h1', {}, t('issues.head', { people: d.people, bad: d.bad_people, days: d.bad_days })), h('span', { class: 'hint num' }, rangeText()), h('span', { class: 'gap' }), h('div', { class: 'seg', role: 'tablist', 'aria-label': t('issues.view') }, seg('summary'), seg('detail'))),
           d.detail.length ? (view.tab === 'summary' ? summary() : detail()) : h('div', { class: 'nothing' }, h('span', { class: 't-good' }, svg('check', 40)), h('h2', {}, t('issues.none')))]))
@@ -113,7 +113,7 @@ SCREENS.issues = (() => {
     const names = BOOT.crew.map((c) => [c.id, c.name])
     const ranks = [...new Set([...BOOT.crew.map((c) => c.rank), ...d.summary.map((r) => r.rank), ...view.ranks])].filter(Boolean).map((r) => [r, rankName(r)])
     const day = (key) => h('input', { type: 'date', id: `period-${key}`, value: view[key], 'aria-label': t(`common.${key}`), onchange: (e) => { view[key] = e.target.value || null; change() } })
-    put('page', h('div', { class: 'row issues-tools' }, select(view.period, PERIODS.map((k) => [k, t(`issues.${k}`)]), (v) => {
+    redraw('page', h('div', { class: 'row issues-tools' }, select(view.period, PERIODS.map((k) => [k, t(`issues.${k}`)]), (v) => {
       if (v === 'custom') Object.assign(view, span())
       view.period = v
       draw()
@@ -141,7 +141,15 @@ SCREENS.issues = (() => {
     let waiting = true, by = null, failed = false
     const key = (r) => `${r.crew_id}:${r.day.date}`
     const whole = (r) => r.activity && r.action
-    const layer = Form.returnTo(openModal({ id: 'causes', wide: true, title: () => t('issues.fill_title'), body: [], again: () => { for (const r of lines.values()) paint(r); tell(); foot() }, leave: () => ![...lines.values()].some((r) => r.touched) || Form.mayDrop() }), () => byId('fill-causes') ?? byId('period'))
+    const layer = Form.returnTo(openModal({ id: 'causes', wide: true, title: () => t('issues.fill_title'), body: [], again: () => { for (const r of lines.values()) paint(r); tell(); foot() }, leave: () => ![...lines.values()].some((r) => r.touched) || Form.mayDrop(),
+      gone: async () => {
+        // A day that got its cause elsewhere, or is no violation any more, leaves the list: saving would write over it.
+        const now = new Set((await call('violations', args)).detail.filter((r) => r.day.missing).map(key))
+        for (const [k, r] of lines) if (!now.has(k)) { r.el.remove(); lines.delete(k) }
+        if (!lines.size) return 'gone.causes'
+        tell()
+        foot()
+      } }), () => byId('fill-causes') ?? byId('period'))
     const state = h('div', { class: 'cause-state', role: 'status' }), list = h('ul', { class: 'cause-rows' })
 
     function pick(r) {

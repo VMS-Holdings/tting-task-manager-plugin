@@ -233,6 +233,9 @@ const legend = (...kinds) => h('div', { class: 'legend' }, kinds.map((k) => h('s
 const SCREENS = {}
 /** What `boot` said last. */
 let BOOT = null
+/** The open screen. It stands here and not in main.js: a timer of a screen may look at it before that has run. */
+let ROUTE = { name: 'now', args: {} }
+let active = true
 const ruleOf = (id) => BOOT.rules.find((r) => r.id === id)
 const crewOf = (id) => BOOT.crew.find((c) => c.id === id)
 const clockOf = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}` }

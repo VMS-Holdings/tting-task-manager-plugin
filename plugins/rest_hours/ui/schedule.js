@@ -44,7 +44,7 @@ function scheduleTab(crewId) {
       try { const got = await call('schedule.check', { crew_id: crewId, from, week: scheduleOn(s, from)?.week ?? EMPTY_WEEK() }); if (mine === asked) lines(got.kept) } catch (e) { if (mine === asked) sayError(e) }
     }
     let ok
-    const layer = openModal({ id: 'schedule-ask', title: () => t('schedule.ask_title'), again: () => look(), body: () => [
+    const layer = openModal({ id: 'schedule-ask', title: () => t('schedule.ask_title'), again: () => look(), gone: () => !crewOf(crewId), body: () => [
       h('label', { class: 'field' }, h('span', {}, t('schedule.from')), h('input', { type: 'date', id: 'schedule-from', value: from, min: first(), max: last(), onchange: (e) => {
         const v = e.target.value
         const bad = !v || v < first() || v > last()
@@ -99,7 +99,7 @@ function scheduleTab(crewId) {
     e.week = e.week.map(() => structuredClone(day))
     changed()
   }
-  async function save() {
+  const save = () => doing(async () => {
     saving = true
     draw()
     const e = edit
@@ -112,7 +112,7 @@ function scheduleTab(crewId) {
       if (String(x?.message).includes('error.changed')) e.clash = true
       else sayError(x)
     } finally { saving = false; if (el.isConnected) draw() }
-  }
+  })
   /** Saves over what another window saved, after reading what is there now. */
   async function mine() {
     try { s = await call('schedule', { crew_id: crewId }); edit.clash = false; await save() } catch (e) { sayError(e) }

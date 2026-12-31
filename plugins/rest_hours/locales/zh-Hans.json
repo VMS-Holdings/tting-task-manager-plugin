@@ -741,6 +741,8 @@
     "delete_crew": "删除船员",
     "delete_rule": "删除标准",
     "clear_sample": "删除示例",
+    "drop_clock": "放弃已开始的工作",
+    "started": "开始时间",
     "crew": "船员",
     "from": "开始日期",
     "weekdays": "更改的星期",
@@ -803,5 +805,14 @@
   "cause": {
     "both": "活动和措施都选择后即会保存。",
     "saved": "已保存原因"
+  },
+  "gone": {
+    "rule": "该标准已删除或不再使用",
+    "clock": "这段工作已结束或已删除",
+    "causes": "这里的原因都已填写"
+  },
+  "widget": {
+    "title": "现在谁能工作",
+    "first": "添加船员后可看到谁需要休息"
   }
 }

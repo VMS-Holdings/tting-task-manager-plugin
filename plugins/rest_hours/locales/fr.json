@@ -741,6 +741,8 @@
     "delete_crew": "Supprimer le marin",
     "delete_rule": "Supprimer la règle",
     "clear_sample": "Retirer l’exemple",
+    "drop_clock": "Abandonner le travail commencé",
+    "started": "Début",
     "crew": "Marin",
     "from": "Date de début",
     "weekdays": "Jours modifiés",
@@ -803,5 +805,14 @@
   "cause": {
     "both": "L’enregistrement se fait dès que l’activité et la mesure sont choisies.",
     "saved": "Cause enregistrée"
+  },
+  "gone": {
+    "rule": "Cette règle a été supprimée ou n’est plus utilisée",
+    "clock": "Ce travail est déjà terminé ou supprimé",
+    "causes": "Les causes sont déjà renseignées ici"
+  },
+  "widget": {
+    "title": "Qui peut travailler",
+    "first": "Ajoutez des marins pour voir qui doit se reposer"
   }
 }

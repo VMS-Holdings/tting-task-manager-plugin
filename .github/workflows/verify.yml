@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  # Each commit on main is checked to its end: the next one is compared with it only.
+  group: verify-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           beside_plugins() {
-            git diff --name-only "$BASE" HEAD | while read -r f; do
+            git diff --name-only --no-renames "$BASE" HEAD | while read -r f; do
               case "$f" in
                 plugins/hello/*) echo "$f" ;;
                 plugins/*/* | scripts/about/samples/*) ;;
@@ -75,16 +76,16 @@ jobs:
           there() { cut -d/ -f2 | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs; }
           kit=true
           if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
-             || git diff --name-only "$BASE" HEAD | grep -qx 'languages.json'; then
+             || git diff --name-only --no-renames "$BASE" HEAD | grep -qx 'languages.json'; then
             ids="$(all | xargs)"
             build="$ids"
           else
-            git diff --name-only "$BASE" HEAD | grep '^kit/' > /dev/null || kit=false
+            git diff --name-only --no-renames "$BASE" HEAD | grep '^kit/' > /dev/null || kit=false
             # A change to the kit is a change to every plugin built on it.
             on_kit() { if [ "$kit" = true ]; then grep -l 'kit/rust' plugins/*/Cargo.toml || true; fi; }
-            ids="$( { git diff --name-only "$BASE" HEAD -- plugins/; on_kit; } | there)"
+            ids="$( { git diff --name-only --no-renames "$BASE" HEAD -- plugins/; on_kit; } | there)"
             # The page of a plugin and its marks are not in the bundle, so they need no build.
-            build="$( { git diff --name-only "$BASE" HEAD -- plugins/ ':(exclude,glob)plugins/*/about/**' ':(exclude,glob)plugins/*/EVAL.json'; on_kit; } | there)"
+            build="$( { git diff --name-only --no-renames "$BASE" HEAD -- plugins/ ':(exclude,glob)plugins/*/about/**' ':(exclude,glob)plugins/*/EVAL.json'; on_kit; } | there)"
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
@@ -105,13 +106,14 @@ jobs:
         run: |
           read -ra ids <<< "$IDS"
           node scripts/i18n-gate.mjs "${ids[@]}"
-      # A pull request builds for every platform. After the merge, release.yml does that again, so only the bundle that is run here is built.
+      # A pull request builds for every platform, and release.yml does it again for a new version. After a merge only the bundle
+      # that is run here is built, unless the kit changed: that alone starts no release.
       - name: Build plan
         id: plan
         if: steps.changed.outputs.build != ''
         env:
           IDS: ${{ steps.changed.outputs.build }}
-          ONLY: ${{ github.event_name == 'push' && 'linux-x64' || '' }}
+          ONLY: ${{ github.event_name == 'push' && steps.changed.outputs.kit != 'true' && 'linux-x64' || '' }}
         run: |
           read -ra ids <<< "$IDS"
           node scripts/i18n-gate.mjs "${ids[@]}" --json > gate.json

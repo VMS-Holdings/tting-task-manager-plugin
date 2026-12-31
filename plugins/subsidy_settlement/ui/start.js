@@ -12,8 +12,9 @@ function drawStart(el) {
 
 /** Every project, to look at another one. */
 function openProjects() {
-  openPanel({
-    draw: (p) => ({
+  const p = openPanel({
+    follows: true,
+    draw: (p) => { const cur = S.project; return {
       title: t('band.projects'),
       body: h('div', { class: 'choices' }, S.projects.map((x) => {
         const on = x.id === S.project?.id
@@ -21,11 +22,12 @@ function openProjects() {
           h('button', { class: 'choice', type: 'button', 'aria-current': on ? 'true' : null, 'data-f': `project.${x.id}`, onclick: async () => {
             if (on || (await run(() => call('project.open', { id: x.id })))) p.close(true)
           } }, h('span', { class: 'mark-on' }, on && svg('tick', 16, 2.2)), h('span', { class: 'num hint' }, String(x.year)), h('b', { class: 'one' }, x.name), x.sample && pill(t('sample.tag'), 'brand')),
-          on && [btn(t('ui.edit'), () => { p.close(true); openProject(x.id) }, 'small'), icoBtn('trash', t(x.sample ? 'project.clear_sample' : 'project.delete'), async () => { if (await removeProject(S.project)) p.close(true) })])
+          on && [btn(t('ui.edit'), () => { p.close(true); openProject(x.id) }, 'small'), icoBtn('trash', t(x.sample ? 'project.clear_sample' : 'project.delete'), async () => { if (await removeProject(cur)) p.close(true) })])
       })),
       foot: [!S.projects.some((x) => x.sample) && btn(t('start.sample'), async () => { if (await run(() => call('sample.load'))) p.close(true) }, 'plain'), gap(), btn([svg('plus', 16), t('band.new')], () => { p.close(true); openProject(null) }, 'accent')],
-    }),
+    } },
   })
+  p.onload = p.redraw
 }
 
 /** Asks, then deletes. The sample is taken out the same way. True when it is gone. */
@@ -45,8 +47,8 @@ async function openProject(id) {
   const totals = Object.fromEntries((x.funds ?? []).map((f) => [f.kind, f.total]))
   const input = () => projectInput({ ...x, funds: FUNDS.map((kind) => ({ kind, total: totals[kind] || 0 })) })
   let kept = JSON.stringify(input())
-  let step = 1, busy = false, sides = null, budget = null
-  const reread = async () => { budget = await call('budget').catch(() => null); if (p.el.isConnected) p.redraw() }
+  let step = 1, busy = false, sides = null, budget = null, gone = false
+  const reread = async () => { budget = await call('budget', { project: x.id }).catch(() => null); if (p.el.isConnected) p.redraw() }
 
   async function save(sent = input()) {
     if (busy) return false
@@ -63,11 +65,14 @@ async function openProject(id) {
         sides.rev = r.conflict.now.rev
         return false
       }
-      if (r.gone) throw new Error('error.gone')
-      if (fresh) await call('project.open', { id: r.id })
+      if (r.gone) { gone = true; return false }
+      const made = !sent.id
+      if (made) await call('project.open', { id: r.id })
       sides = null
       await load()
+      if (S.project?.id !== (sent.id ?? r.id)) return true
       x = structuredClone(S.project)
+      p.home = S.project
       kept = JSON.stringify(input())
       return true
     } catch (e) {
@@ -112,11 +117,14 @@ async function openProject(id) {
   S.counts.unconfirmed > 0 ? note('warn', t('check.unconfirmed_line', { rules: S.counts.rules, n: S.counts.unconfirmed })) : note('ok', t('rules.used'), 'good')]
   const go = (n) => { step = n; p.redraw(); p.el.querySelector('.body').scrollTop = 0; p.el.focus({ preventScroll: true }); if (n === 2) reread() }
 
+  /** A project that was deleted elsewhere can be kept as a new one. */
+  const anew = () => { gone = false; Object.assign(x, { id: null, rev: null }); return save() }
   const p = openPanel({
     dirty: () => step === 1 && JSON.stringify(input()) !== kept,
     draw: () => {
+      if (gone) return { title: t('project.title'), body: [note('stop', t('error.gone'), 'bad'), form()], foot: [gap(), btn(t('ui.close'), () => p.close(true), 'plain'), btn(t('panel.gone_new'), async () => { if (await anew()) { p.close(true); say(t('ui.saved')) } }, 'accent', { id: 'save', disabled: busy })] }
       if (sides) return { title: t('project.title'), body: sidesTable(sides), foot: [btn(t('ui.back'), () => { sides = null; p.redraw() }, 'plain'), gap(), btn(t('panel.conflict_save'), async () => { if (await save({ ...sides.result(), rev: sides.rev })) p.close(true) }, 'accent', { disabled: busy })] }
-      if (!fresh) return { title: t('project.title'), body: form(), foot: [btn(t(x.sample ? 'project.clear_sample' : 'project.delete'), async () => { if (await removeProject(S.project)) p.close(true) }, 'plain danger'), gap(), btn(t('ui.save'), async () => { if (await save()) { p.close(true); say(t('ui.saved')) } }, 'accent', { id: 'save', disabled: busy })] }
+      if (!fresh) return { title: t('project.title'), body: form(), foot: [btn(t(x.sample ? 'project.clear_sample' : 'project.delete'), async () => { if (await removeProject(p.home)) p.close(true) }, 'plain danger'), gap(), btn(t('ui.save'), async () => { if (await save()) { p.close(true); say(t('ui.saved')) } }, 'accent', { id: 'save', disabled: busy })] }
       return {
         title: t('start.make'),
         body: [steps(), step === 1 ? form() : step === 2 ? second() : third()],
@@ -126,6 +134,22 @@ async function openProject(id) {
       }
     },
   })
+  p.onoutside = () => {
+    if (!x.id || busy || sides || gone) return
+    if (!S.projects.some((v) => v.id === x.id)) {
+      if (!p.dirty()) return goneAway(p)
+      gone = true
+    } else if (S.project.id !== x.id) return
+    else if (step === 2) return reread()
+    else if (!p.dirty()) {
+      p.home = S.project
+      x = structuredClone(S.project)
+      for (const k of FUNDS) delete totals[k]
+      for (const f of x.funds) totals[f.kind] = f.total
+      kept = JSON.stringify(input())
+    }
+    p.redraw()
+  }
   if (fresh) p.focus('name')
 }
 const projectField = (path) => (path.startsWith('funds') ? t('project.funds') : path === 'alloc' ? t('panel.alloc') : t(`project.${path}`))

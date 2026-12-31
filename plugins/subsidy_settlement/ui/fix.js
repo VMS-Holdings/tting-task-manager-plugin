@@ -4,9 +4,12 @@ const fixLeft = (r) => r.state === 'requested' && !r.ours
 /** What is being written about a request, kept while other pages are open. */
 function fixDraft(r) {
   const kept = Fix.drafts.get(r.id)
-  if (kept && (kept.dirty() || kept.mine.rev === r.rev)) return kept
   const { id, rev, action, todos } = r
+  // A tool may have saved the very same words: then nothing is left to save.
+  const differs = kept && (!sameJson(kept.mine.action, action) || !sameJson(kept.mine.todos, todos))
+  if (kept && (kept.mine.rev === rev || (kept.dirty() && differs))) return kept
   const fresh = editState({ id, rev, action, todos }, ['action', 'todos'])
+  Object.assign(fresh, { project: S.project.id, next: kept?.next })
   Fix.drafts.set(r.id, fresh)
   return fresh
 }
@@ -14,8 +17,14 @@ const fixJob = (id, name) => { const key = `${id}.${name}`; if (!Fix.jobs.has(ke
 const fixRedraw = () => { if (U.page === 'fix') drawPage() }
 
 PAGES.fix = {
-  async draw() {
-    const { items } = await call('reviews')
+  async draw(outside = false) {
+    const at = here()
+    const { items } = await call('reviews', at)
+    for (const [id, st] of Fix.drafts) {
+      if (st.project !== S.project.id || items.some((x) => x.id === id)) continue
+      Fix.drafts.delete(id)
+      if (outside && st.dirty()) say(t('error.gone'), { error: true })
+    }
     // One request per expense in the list: the newest round is what counts now.
     const latest = [...items.reduce((m, r) => ((m.get(r.expense_id)?.round ?? 0) < r.round ? m.set(r.expense_id, r) : m), new Map()).values()]
     if (U.arg) {
@@ -32,7 +41,7 @@ PAGES.fix = {
     const rounds = items.filter((r) => r.expense_id === Fix.expense).sort((a, b) => b.round - a.round)
     const now = rounds.find((r) => r.id === Fix.round) ?? rounds[0]
     Fix.shown = now.id
-    const [{ expense }, { lines }] = await Promise.all([call('expense', { id: now.expense_id }), call('budget')])
+    const [{ expense }, { lines }] = await Promise.all([call('expense', { id: now.expense_id }), call('budget', at)])
     const list = (title, rows) => rows.length > 0 && [h('h2', { class: 'fix-part' }, title, h('span', { class: 'num' }, ` ${comma(rows.length)}`)), h('ul', {}, rows.map((r) => h('li', {}, fixItem(r, r.expense_id === now.expense_id))))]
     return [head, h('div', { class: 'fix' + (Fix.open ? ' open' : '') }, h('section', { class: 'card fix-list', 'aria-label': t('fix.title') }, list(t('fix.left'), left), list(t('fix.finished'), done)), fixDetail(now, rounds, expense, lines))]
   },
@@ -73,7 +82,7 @@ function fixDetail(r, rounds, e, lines) {
       !todos.busy && btn([svg('spark', 14), t('fix.todos_ai')], () => fixTodos(r, st), 'small', { id: 'todos-ai', disabled: !r.content })),
     jobLine(todos, t('fix.todos_busy'), () => fixTodos(r, st)), st.todosBy && madeBy({ by: st.todosBy }),
     st.found != null && st.found !== r.disallowed && note('ask', t('fix.disallowed_found', { n: st.found }), 'calm', btn(t('panel.suggest_apply'), () => { const n = st.found; st.found = null; openReview({ ...r, disallowed: n }, r) }, 'small')),
-    d.todos.length > 0 && h('ul', { class: 'todos' }, d.todos.map((x, i) => h('li', { class: x.done ? 'done' : null }, h('input', { type: 'checkbox', checked: x.done, 'aria-label': x.text, 'data-f': `todo.${i}.done`, onchange: (ev) => { x.done = ev.target.checked; touch(); fixRedraw() } }),
+    d.todos.length > 0 && h('ul', { class: 'todos' }, d.todos.map((x, i) => h('li', { class: x.done ? 'done' : null, 'data-id': `todo-${i}` }, h('input', { type: 'checkbox', checked: x.done, 'aria-label': x.text, 'data-f': `todo.${i}.done`, onchange: (ev) => { x.done = ev.target.checked; touch(); fixRedraw() } }),
       growing({ class: 'in bare', value: x.text, maxlength: 300, 'aria-label': `${t('fix.todos')} ${i + 1}`, 'data-f': `todo.${i}.text`, oninput: (ev) => { x.text = ev.target.value; touch() } }), icoBtn('x', `${x.text} ${t('ui.delete')}`, () => { d.todos.splice(i, 1); touch(); fixRedraw() })))),
     h('form', { class: 'todo-add', onsubmit: (ev) => { ev.preventDefault(); const v = st.next?.trim(); if (!v) return; d.todos.push({ text: v, done: false }); st.next = ''; touch(); fixRedraw() } },
       h('input', { class: 'in', id: 'todo-new', value: st.next ?? '', maxlength: 300, placeholder: t('fix.todo_add'), 'aria-label': t('fix.todo_add'), oninput: (ev) => { st.next = ev.target.value } }), h('button', { class: 'btn', type: 'submit' }, t('ui.add')))),
@@ -93,7 +102,7 @@ function growing(props) {
   return el
 }
 async function fixTodos(r, st) {
-  const got = await askAi(fixJob(r.id, 'todos'), fixRedraw, 'ai.review', { text: r.content })
+  const got = await askAi(fixJob(r.id, 'todos'), fixRedraw, 'ai.review', { text: r.content, project: st.project })
   if (!got) return
   for (const x of got.todos) if (!st.mine.todos.some((y) => y.text === x)) st.mine.todos.push({ text: x, done: false })
   Object.assign(st, { todosBy: got.by, found: got.disallowed })
@@ -101,7 +110,7 @@ async function fixTodos(r, st) {
 }
 async function fixAnswer(r, st) {
   const before = st.mine.action
-  const got = await askAi(fixJob(r.id, 'text'), fixRedraw, 'ai.answer', { review_id: r.id, todos: st.mine.todos })
+  const got = await askAi(fixJob(r.id, 'text'), fixRedraw, 'ai.answer', { review_id: r.id, todos: st.mine.todos, project: st.project })
   if (!got) return
   st.mine.action = got.text
   st.textBy = got.by
@@ -127,6 +136,7 @@ const fixSave = (r, st, ours) => run(async () => {
 const REVIEW_KEYS = ['state', 'date', 'disallowed', 'content']
 /** `review` fills the window; `was` is what is saved when they differ. */
 function openReview(review, was = review) {
+  const at = here()
   const st = editState(review ?? { expense_id: null, state: 'requested', disallowed: 0, content: '', date: S.today }, REVIEW_KEYS)
   if (was) st.was = structuredClone(was)
   let expense = review ? { id: review.expense_id, vendor: review.vendor, purpose: review.purpose, exec: review.exec } : null
@@ -136,15 +146,16 @@ function openReview(review, was = review) {
     if (!m().expense_id) throw new Error('bad.required@expense_id')
     st.choose()
     const { id, rev, expense_id, state, disallowed, content, date } = m()
-    const got = await call('review.save', { ...(id && { id, rev }), expense_id, state, disallowed: disallowed ?? 0, content: content.trim(), date })
+    const got = await call('review.save', { ...(id && { id, rev }), expense_id, state, disallowed: disallowed ?? 0, content: content.trim(), date, ...at })
     st.done = st.keep(got)
     if (st.done) { Fix.expense = expense_id; Fix.round = null; Fix.open = true; if (id) Fix.drafts.delete(id) }
   }).then((ok) => { if (!ok) return; if (!st.done) return p.redraw(); p.close(true); say(t('ui.saved')) })
+  const saved = async () => (await call('reviews', at)).items.find((x) => x.id === review.id)
   const p = watched(openPanel({
     dirty: () => st.dirty() || (!review && !!m().expense_id),
     draw: (p) => ({
       title: t('fix.add'),
-      body: [staleNotes(p, st, (k, v) => [t(`fix.${k}`), k === 'state' ? v && t(`review_state.${v}`) : k === 'disallowed' ? v != null && comma(v) : v], async () => { const r = (await call('reviews')).items.find((x) => x.id === review.id); if (r) openReview(r) }),
+      body: [staleNotes(p, st, (k, v) => [t(`fix.${k}`), k === 'state' ? v && t(`review_state.${v}`) : k === 'disallowed' ? v != null && comma(v) : v], async () => { const r = await saved(); if (r) openReview(r) }),
         h('div', { class: 'fields' },
           field(t('fix.pick'), h('button', { type: 'button', class: 'in pick' + (expense ? '' : ' unset'), disabled: !!review, onclick: choose }, h('span', { class: 'one' }, expense ? [expense.vendor || t('spend.untitled'), expense.purpose].filter(Boolean).join(' · ') : t('fix.pick_help')), svg('search', 15)), { w: 'w6', must: true, f: 'expense_id' }),
           field(t('fix.state'), select(m().state, ['requested', 'done'].map((k) => [k, t(`review_state.${k}`)]), (v) => { m().state = v }), { w: 'w2', f: 'state' }),
@@ -154,6 +165,6 @@ function openReview(review, was = review) {
           field(t('fix.content'), areaIn(m().content, (v) => { m().content = v }, { rows: 9, placeholder: t('write.placeholder') }), { w: 'w6', must: true, f: 'content' }))],
       foot: [gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
     }),
-  }), st)
+  }), st, saved)
   if (!review) choose()
 }

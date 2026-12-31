@@ -15,7 +15,7 @@ const VENDOR_MORE = ['holder', 'vendor_type', 'biz_no', 'sector']
 const USE_MORE = ['pay_method', 'paid', 'contracted', 'delivered', 'contract_kind', 'withholding', 'asset', 'memo']
 const isLocked = (path) => LOCKED.includes(path.split('.').at(-1))
 
-const budgetLines = async () => (await call('budget')).lines
+const budgetLines = async (at = here()) => (await call('budget', at)).lines
 /** The budget lines to choose from, by category. `onpick` gets the id or null. */
 function lineSelect(lines, value, onpick, extra = {}, none = t('panel.pick_line')) {
   const groups = Map.groupBy ? Map.groupBy(lines, (l) => l.category) : lines.reduce((m, l) => m.set(l.category, [...(m.get(l.category) ?? []), l]), new Map())
@@ -68,8 +68,9 @@ let openingExpense = false
 async function openExpense(id = null, { focus = '', tab = 'body', draft = null } = {}) {
   if (openingExpense) return
   openingExpense = true
+  const at = here()
   let got, budget
-  try { [got, budget] = await Promise.all([id ? call('expense', { id }) : null, budgetLines()]) } catch (e) { return sayError(e) } finally { openingExpense = false }
+  try { [got, budget] = await Promise.all([id ? call('expense', { id }) : null, budgetLines(at)]) } catch (e) { return sayError(e) } finally { openingExpense = false }
 
   let x, base, pv, findings, reviews, history
   const take = (g) => {
@@ -99,7 +100,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
   async function preview() {
     const mine = ++asked
     try {
-      const r = await call('expense.preview', { expense: { ...expenseInput(x), state: x.state } })
+      const r = await call('expense.preview', { expense: { ...expenseInput(x), state: x.state }, ...at })
       if (mine !== asked || !p.el.isConnected) return
       pv = r
       if (r.findings) findings = r.findings
@@ -147,7 +148,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
     async function look() {
       if (!x.vendor.trim()) return shut()
       const q = x.vendor
-      try { items = (await call('vendors', { q })).items } catch { return shut() }
+      try { items = (await call('vendors', { q, ...at })).items } catch { return shut() }
       if (q !== x.vendor || document.activeElement !== input) return
       items = items.filter((v) => v.vendor !== q || v.holder !== x.holder)
       if (!items.length) return shut()
@@ -273,17 +274,16 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
   /** The way of sharing is kept for the project, so the next expense starts the same way. */
   async function setAlloc(change) {
     if (change.mode) for (const l of x.lines) l.auto = change.mode === 'auto'
-    const alloc = { ...S.project.alloc, ...change }
-    S.project.alloc = alloc
+    p.home.alloc = { ...p.home.alloc, ...change }
     p.redraw()
-    try { const r = await call('project.save', projectInput(S.project)); if (r.conflict) throw new Error('error.changed'); await load() } catch (e) { sayError(e) }
+    try { await projectChange(p.home.id, { alloc: change }); await load() } catch (e) { sayError(e) }
     changed(0)
   }
   async function askLine(i) {
     suggest.at = i
     suggest.found = null
     const draw = () => now.hints.forEach((f) => f())
-    const r = await think(suggest.job, draw, 'ai.items', { drafts: [{ purpose: x.purpose, goods: x.lines[i]?.goods ?? '', vendor: x.vendor }] })
+    const r = await think(suggest.job, draw, 'ai.items', { drafts: [{ purpose: x.purpose, goods: x.lines[i]?.goods ?? '', vendor: x.vendor }], ...at })
     if (r) { suggest.found = r.items[0] ?? { line_id: null }; draw() }
   }
 
@@ -322,7 +322,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
 
   // ----- choosing what is already there -----
   function pickEvidence() {
-    pickFrom({ title: t('panel.pick_evidence'), find: async (q) => (await call('evidences', { q })).items, none: t('spend.no_match'),
+    pickFrom({ title: t('panel.pick_evidence'), find: async (q) => (await call('evidences', { q, ...at })).items, none: t('spend.no_match'),
       row: (e) => [svg(KIND_ICON[e.kind] ?? 'paper'), h('span', { class: 'gap' }, h('b', { class: 'one' }, e.vendor), h('span', { class: 'hint num wraps' }, [e.date, e.number].filter(Boolean).join(' · '))), h('span', { class: 'r num' }, h('b', {}, comma(e.left)), h('span', { class: 'hint block-hint' }, `/ ${comma(e.amount ?? 0)}`))],
       onpick: (e) => {
         x.evidence = { ...x.evidence, issued: '', subs: [], sub_text: '', ...only(e, ['id', 'kind', 'number', 'date', 'amount']), ...Object.fromEntries(['issued', 'subs', 'sub_text'].filter((k) => e[k] != null).map((k) => [k, e[k]])) }
@@ -333,7 +333,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
       } })
   }
   function pickShared() {
-    pickFrom({ title: t('panel.shared_pick'), find: async (q) => (await call('files', { shared: true })).items.filter((f) => !file(f.id) && f.name.toLowerCase().includes(q.trim().toLowerCase())), none: t('panel.shared_none'),
+    pickFrom({ title: t('panel.shared_pick'), find: async (q) => (await call('files', { shared: true, ...at })).items.filter((f) => !file(f.id) && f.name.toLowerCase().includes(q.trim().toLowerCase())), none: t('panel.shared_none'),
       row: (f) => [svg('paper'), h('span', { class: 'one gap' }, f.name), pill(t(`label.${f.label || 'etc'}`)), h('span', { class: 'hint num' }, t('panel.file_links', { n: f.expenses.length }))],
       onpick: (f) => { x.files.push({ ...f, shared: true, links: f.expenses.length + 1 }); p.redraw(); changed(0) } })
   }
@@ -345,7 +345,7 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
     clearTimeout(timer)
     paintFoot()
     let r
-    try { r = await call('expense.save', { expense: sent }) } catch (e) {
+    try { r = await call('expense.save', { expense: sent, ...at }) } catch (e) {
       busy = false
       if (sides) { x = { ...x, ...structuredClone(sent), state: sides.state, files: sent.files.map((f) => ({ ...sides.files.find((v) => v.id === f.id), ...f })) }; sides = null; p.redraw() }
       paintFoot()
@@ -397,16 +397,24 @@ async function openExpense(id = null, { focus = '', tab = 'body', draft = null }
     } catch (e) { refuse(p, e); return false }
   }
   async function reread(force = false) {
-    if (!x.id || busy || leaving || !p.el.isConnected) return
+    if (busy || leaving || gone || !p.el.isConnected) return
+    if (!x.id) {
+      const lines = await budgetLines(at).catch(() => budget)
+      if (sameJson(lines, budget) || !p.el.isConnected) return
+      budget = lines
+      p.redraw()
+      return changed(0)
+    }
     let g
     try { g = await call('expense', { id: x.id }) } catch (e) {
-      if (!/gone/.test(e.message)) return
+      if (!/gone/.test(e.message) || leaving || !p.el.isConnected) return
+      if (!dirty()) return goneAway(p)
       gone = true
       return p.redraw()
     }
     if (!force && g.expense.rev === x.rev) return changed(0)
     if (!force && dirty()) { outside = true; return now.top?.() }
-    budget = await budgetLines().catch(() => budget)
+    budget = await budgetLines(at).catch(() => budget)
     take(g)
     p.redraw()
     changed(0)
@@ -507,11 +515,12 @@ function historyTab(history, lines) {
 async function lookFile(f) {
   let r
   try { r = await call('file.look', { id: f.id }) } catch (e) { return sayError(e) }
-  openPanel({ draw: () => ({
+  const p = openPanel({ draw: () => ({
     title: f.name,
     body: r.kind === 'image' ? h('img', { class: 'shown', src: `data:${r.mime};base64,${r.data}`, alt: f.name }) : r.text ? h('pre', { class: 'shown-text' }, r.text) : h('p', { class: 'blank' }, svg('paper', 22), t('panel.file_none')),
     foot: [gap(), btn([svg('save', 16), t('panel.file_save')], async () => { try { await saveOut(await call('file.export', { id: f.id })) } catch (e) { sayError(e) } })],
   }) })
+  p.onoutside = () => call('file.look', { id: f.id }).catch((e) => { if (/gone/.test(e.message) && p.el.isConnected) goneAway(p) })
 }
 
 // ---------- choosing one of many ----------
@@ -525,13 +534,15 @@ function pickFrom({ title, find, row, onpick, none, help = null }) {
     if (mine === turn) list.replaceChildren(...(items.length ? items.map((x) => h('button', { class: 'choice', type: 'button', onclick: async () => { await p.close(true); onpick(x) } }, row(x))) : [h('p', { class: 'hint' }, none)]))
   }
   const p = openPanel({ draw: () => ({ title, body: [help && h('p', { class: 'hint' }, help), h('label', { class: 'search full' }, svg('search', 18), h('input', { class: 'in', type: 'search', id: 'pick-q', value: q, placeholder: t('spend.search'), 'aria-label': t('spend.search'), oninput: (e) => { q = e.target.value; clearTimeout(late); late = setTimeout(read, 200) } })), list] }) })
+  p.onoutside = async () => { const inside = list.contains(document.activeElement); await read(); if (inside) p.el.querySelector('#pick-q')?.focus({ preventScroll: true }) }
   p.el.querySelector('#pick-q').focus()
   read()
 }
 /** Lets the person find one expense. `ongot` gets a row of the list. */
 function pickExpense(ongot) {
+  const at = here()
   pickFrom({ title: t('fix.pick'), help: t('fix.pick_help'), none: t('spend.no_match'), onpick: ongot,
-    find: async (q) => (await call('expenses', { ...structuredClone(NO_FILTER), q, sort: 'date', desc: true, page: 1 })).rows,
+    find: async (q) => (await call('expenses', { ...structuredClone(NO_FILTER), q, sort: 'date', desc: true, page: 1, ...at })).rows,
     row: (r) => [h('span', { class: 'num hint pick-date' }, day(r.date)), h('span', { class: 'gap' }, h('b', { class: 'one' }, r.vendor || t('spend.untitled')), h('span', { class: 'hint one' }, r.purpose)), h('b', { class: 'num' }, comma(r.exec))] })
 }
 
@@ -540,27 +551,29 @@ async function openRefundOf(id) {
   try { await openRefund((await call('expense', { id })).expense) } catch (e) { sayError(e) }
 }
 /** What goes back to the budget when `supply` and `vat` come back from a line. */
-function restored(line, supply, vat) {
+function restored(line, supply, vat, { taxed }) {
   if (!supply && !vat) return 0
   if (supply === line.left_supply && vat === line.left_vat) return line.left_exec
-  return Math.min(line.left_exec, S.project.taxed ? supply : supply + vat)
+  return Math.min(line.left_exec, taxed ? supply : supply + vat)
 }
 async function openRefund(expense) {
+  const at = here(), home = S.project
   let items, lines, busy = false
-  const read = async () => { [expense, items, lines] = await Promise.all([call('expense', { id: expense.id }).then((r) => r.expense), call('refunds', { expense_id: expense.id }).then((r) => r.items), budgetLines()]) }
+  const read = async () => { [expense, items, lines] = await Promise.all([call('expense', { id: expense.id }).then((r) => r.expense), call('refunds', { expense_id: expense.id }).then((r) => r.items), budgetLines(at)]) }
   try { await read() } catch (e) { return sayError(e) }
   const blank = () => ({ id: null, line_id: (expense.lines.find((l) => l.left_supply + l.left_vat > 0) ?? expense.lines[0]).id, supply: null, vat: null, reason: '', date: S.today, fee: null, received: '' })
-  let r = blank(), base = JSON.stringify(r)
-  const start = (v) => { r = v; base = JSON.stringify(r); p.redraw() }
+  let r = blank(), base = JSON.stringify(r), { rev } = expense
+  const start = (v) => { r = v; base = JSON.stringify(r); rev = expense.rev; p.redraw() }
+  const asTyped = (v) => ({ id: v.id, line_id: v.line_id, supply: v.supply, vat: v.vat, reason: v.reason, date: v.date, fee: v.fee || null, received: v.received })
   /** The line as it is without the refund being changed. */
   const lineOf = () => { const l = expense.lines.find((v) => v.id === r.line_id), was = items.find((v) => v.id === r.id && v.line_id === r.line_id); return { ...l, left_supply: l.left_supply + (was?.supply ?? 0), left_vat: l.left_vat + (was?.vat ?? 0), left_exec: l.left_exec + (was?.restored ?? 0) } }
   async function save() {
     if (busy) return
     busy = true
     let got
-    try { got = await call('refund.save', { ...r, ...(r.id ? {} : { id: undefined }), supply: r.supply ?? 0, vat: r.vat ?? 0, fee: r.fee ?? 0, expense_id: expense.id, expense_rev: expense.rev }); if (got.conflict || got.gone) throw new Error('error.changed') } catch (e) {
+    try { got = await call('refund.save', { ...r, ...(r.id ? {} : { id: undefined }), supply: r.supply ?? 0, vat: r.vat ?? 0, fee: r.fee ?? 0, expense_id: expense.id, expense_rev: rev }); if (got.conflict || got.gone) throw new Error('error.changed') } catch (e) {
       busy = false
-      if (/changed/.test(e.message)) { await read().catch(() => {}); p.redraw() }
+      if (/changed/.test(e.message)) { await read().catch(() => {}); rev = expense.rev; p.redraw() }
       return refuse(p, e)
     }
     busy = false
@@ -576,7 +589,7 @@ async function openRefund(expense) {
   const p = openPanel({ dirty: () => JSON.stringify(r) !== base, draw: () => {
     const l = lineOf()
     const back = calc('')
-    const math = () => { back.textContent = comma(restored(l, r.supply ?? 0, r.vat ?? 0)) }
+    const math = () => { back.textContent = comma(restored(l, r.supply ?? 0, r.vat ?? 0, home)) }
     math()
     const name = (v) => [itemName(lines, v.line_id), v.goods].filter(Boolean).join(' · ')
     const money = (key, label, left) => field(label, moneyIn(r[key], (v) => { r[key] = v; math() }), { w: 'w2', must: key === 'supply', f: key, under: left == null ? null : t('refund.left', { n: comma(left) }) })
@@ -591,9 +604,24 @@ async function openRefund(expense) {
         field(t('refund.date'), dateIn(r.date, (v) => { r.date = v }), { w: 'w2', must: true, f: 'date' }), field(t('refund.received'), dateIn(r.received, (v) => { r.received = v }), { w: 'w2', f: 'received' }), money('fee', t('refund.fee')),
         h('p', { class: 'hint w6' }, t('refund.received_help')))),
       h('section', { class: 'block' }, h('h2', {}, t('refund.list')), items.length ? h('div', { class: 'card' }, items.map((v) => h('div', { class: 'refund-row' + (v.id === r.id ? ' on' : '') }, h('span', { class: 'num hint' }, day(v.date)), h('span', { class: 'gap' }, h('b', { class: 'one' }, v.reason), h('span', { class: 'hint num wraps' }, [expense.lines.length > 1 && itemName(lines, expense.lines.find((q) => q.id === v.line_id)?.line_id), v.fee > 0 && `${t('refund.fee')} ${comma(v.fee)}`, v.received ? `${t('refund.received')} ${day(v.received)}` : t('check.left_refund')].filter(Boolean).join(' · '))), h('b', { class: 'num' }, comma(v.supply + v.vat)),
-        btn(t('ui.edit'), () => { start({ id: v.id, line_id: v.line_id, supply: v.supply, vat: v.vat, reason: v.reason, date: v.date, fee: v.fee || null, received: v.received }); p.focus('supply') }, 'small'), icoBtn('trash', `${t('ui.delete')} ${v.reason}`, () => remove(v))))) : h('p', { class: 'hint' }, t('refund.none')))],
+        btn(t('ui.edit'), () => { start(asTyped(v)); p.focus('supply') }, 'small'), icoBtn('trash', `${t('ui.delete')} ${v.reason}`, () => remove(v))))) : h('p', { class: 'hint' }, t('refund.none')))],
       foot: [r.id && btn(t('ui.cancel'), () => start(blank()), 'plain'), gap(), btn(t('refund.save'), save, 'accent', { id: 'refund-save', disabled: nothing && !r.id })],
     }
   } })
   p.focus('supply')
+  p.onoutside = async () => {
+    if (busy) return
+    const was = items.find((v) => v.id === r.id)
+    try { await read() } catch (e) { if (/gone/.test(e.message) && p.el.isConnected) goneAway(p); return }
+    if (!p.el.isConnected || busy) return
+    const now = items.find((v) => v.id === r.id), typed = p.dirty()
+    if (r.id && !now) say(t('error.gone'), { error: true })
+    if (!typed) return start(now ? asTyped(now) : blank())
+    // The one being changed is not the one that was opened: saving it then says so.
+    if (r.id && now && !sameJson(now, was)) return p.redraw()
+    if (!now) r.id = null
+    if (!expense.lines.some((l) => l.id === r.line_id)) Object.assign(r, { line_id: blank().line_id, supply: null, vat: null })
+    rev = expense.rev
+    p.redraw()
+  }
 }

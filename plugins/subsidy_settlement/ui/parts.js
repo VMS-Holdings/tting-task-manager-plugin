@@ -3,8 +3,10 @@ let S = null // what `state` said last
 const FUNDS = ['national', 'metro', 'local', 'edu', 'school', 'own']
 const KINDS = ['etax', 'einvoice', 'card', 'other']
 const LABELS = ['approval', 'contract', 'quote', 'statement', 'purchase_request', 'inspection', 'sole_source', 'result', 'test', 'tax_invoice', 'receipt', 'withholding_receipt', 'income_report', 'biz_cert', 'etc']
-const PAGES = {} // name -> { draw(el) }: each page file adds its own
+const PAGES = {} // name -> { draw(outside) }: each page file adds its own
 
+/** The project on the screen, named in what is sent: a tool may have opened another one before it arrives. */
+const here = () => (S?.project ? { project: S.project.id } : {})
 const fundsOf = () => (S?.project?.funds ?? []).map((f) => f.kind)
 const sumOf = (o) => Object.values(o ?? {}).reduce((a, v) => a + (v || 0), 0)
 /** `2026-05-12` as `05.12`; with the year when it is not the project's. */
@@ -108,22 +110,25 @@ function refuse(p, e, path = errorField(e)) {
 
 // ---------- choosing and dropping files ----------
 /** Everything below hands over files the plugin already keeps: `[{id, name, size, twin}]`. */
-async function taken(files, ontaken) {
+async function taken(files, ontaken, at) {
   if (!files.length) return
-  try { ontaken(await takeFiles(files)) } catch (e) { sayError(e) }
+  try { ontaken(await takeFiles(files, at)) } catch (e) { sayError(e) }
 }
 /** Makes `el` take dropped files. */
 function droppable(el, ontaken) {
+  // A window is drawn with its own project, whichever is open when the files come.
+  const at = here()
   el.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('over') })
   el.addEventListener('dragleave', () => el.classList.remove('over'))
-  el.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); taken([...e.dataTransfer.files], ontaken) })
-  el.takeItems = ontaken
+  el.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); taken([...e.dataTransfer.files], ontaken, at) })
+  Object.assign(el, { takeItems: ontaken, takesFor: at })
   el.classList.add('takes')
   return el
 }
 /** A box to drop files on, with a file field over all of it. */
 function dropBox(title, body, ontaken, { multiple = true, accept = null, id = null, cls = 'drop', icon = 'up' } = {}) {
-  const input = h('input', { type: 'file', class: 'file-in', multiple, accept, id, 'aria-label': title, onchange: () => { const files = [...input.files]; input.value = ''; taken(files, ontaken) } })
+  const at = here()
+  const input = h('input', { type: 'file', class: 'file-in', multiple, accept, id, 'aria-label': title, onchange: () => { const files = [...input.files]; input.value = ''; taken(files, ontaken, at) } })
   return droppable(h('div', { class: cls }, svg(icon, 20), h('b', {}, title), body && h('span', { class: 'hint' }, body), input), ontaken)
 }
 
@@ -134,22 +139,23 @@ const backTo = (from) => (from?.isConnected ? from : (from?.dataset?.id && byId(
 /**
  * Opens a window at the right. `draw(p)` gives `{ title, marks, tabs, body, foot }` and is called again by `p.redraw()`.
  * `dirty()` true: closing asks first. The focus goes back to where it was. `expense()`: the expense it shows and its tab.
+ * `follows`: it stays when a tool opens another project. `p.onload` runs after every reading, `p.onoutside` instead of it when a tool changed something.
  */
-function openPanel({ draw, dirty = () => false, onclose = null, label = '', expense = null }) {
+function openPanel({ draw, dirty = () => false, onclose = null, label = '', expense = null, follows = false }) {
   const from = document.activeElement
   const el = h('aside', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' })
   const veil = h('div', { class: 'veil', onclick: () => p.close() })
   let closing = false
   const p = {
-    el, dirty, expense,
+    el, dirty, expense, follows, home: follows ? null : S.project,
     redraw() {
-      if (composing && el.contains(document.activeElement)) return settled(() => el.isConnected && p.redraw())
+      if (TYPED.composing && el.contains(document.activeElement)) return settled(() => el.isConnected && p.redraw())
       const body = el.querySelector('.body')
       const top = body?.scrollTop ?? 0
       const at = el.contains(document.activeElement) ? document.activeElement : null
       const focus = at && (at.dataset.f || at.id)
       const range = focus && 'selectionStart' in at ? [at.selectionStart, at.selectionEnd] : null
-      const { title, marks = [], tabs = null, body: inside, foot = null } = draw(p)
+      const { title, marks = [], tabs = null, body: inside, foot = null } = atHome(p.home, () => draw(p))
       el.setAttribute('aria-label', label || title)
       const nodes = [h('header', {}, h('h2', { class: 'one' }, title), marks, gap(), tabs, icoBtn('x', t('ui.close'), () => p.close(), { class: 'icon close', id: 'close' })), h('div', { class: 'body' }, inside), foot && h('footer', {}, foot)]
       el.replaceChildren(...nodes.filter(Boolean))
@@ -186,6 +192,17 @@ function openPanel({ draw, dirty = () => false, onclose = null, label = '', expe
   if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
   return p
 }
+/** A window with something typed stays when a tool opens another project, and is drawn with its own. */
+function atHome(home, draw) {
+  const now = S
+  if (home && home.id !== S.project?.id) S = { ...S, project: home }
+  try { return draw() } finally { S = now }
+}
+/** What a window shows was deleted elsewhere. */
+function goneAway(p) {
+  p.close(true)
+  say(t('error.gone'), { error: true })
+}
 /** Closes every window, the last one first, or only those over `below`. False when one of them stays open. */
 async function closePanels(below = undefined) {
   while (openPanels.at(-1) !== below) if (!(await openPanels.at(-1).close())) return false
@@ -204,11 +221,13 @@ addEventListener('keydown', (e) => {
 
 // ---------- asking the model ----------
 /** Runs one AI call at a time for `job` (`{ busy, turn }`), redraws around it, and can be given up with `job.stop()`. */
+let asking = 0
 async function think(job, redraw, method, args) {
   const mine = (job.turn = (job.turn ?? 0) + 1)
   job.busy = true
   job.stop = () => { job.turn++; job.busy = false; redraw() }
   redraw()
+  asking++
   try {
     const answer = await call(method, args)
     return mine === job.turn ? answer : null
@@ -216,6 +235,7 @@ async function think(job, redraw, method, args) {
     if (mine === job.turn) sayError(e)
     return null
   } finally {
+    asking--
     if (mine === job.turn) { job.busy = false; redraw() }
   }
 }

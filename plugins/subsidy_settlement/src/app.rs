@@ -37,7 +37,7 @@ pub struct App {
 }
 
 pub const METHODS: &[&str] = &[
-    "adds", "ai.answer", "ai.budget", "ai.columns", "ai.expenses", "ai.items", "ai.look", "ai.look_mark", "ai.pair", "ai.pair_save", "ai.review", "ai.rules", "budget", "budget.delete", "budget.save", "change.delete", "change.preview", "change.save", "changes", "check", "checklist", "checklist.save", "evidences", "expense", "expense.delete", "expense.preview", "expense.restore", "expense.save", "expense.split_vat", "expense.state", "expenses", "export", "file.data", "file.delete", "file.edit", "file.export", "file.look", "file.put", "file.take", "files", "finding.act", "finding.reopen", "import", "import.add", "import.clear", "import.edit", "import.map", "import.pick", "import.read", "import.remove", "import.save", "project.delete", "project.open", "project.save", "refund.delete", "refund.restore", "refund.save", "refunds", "report", "rev", "review.answer", "review.save", "reviews", "rule.confirm", "rule.save", "rules", "sample.clear", "sample.load", "settle.save", "state", "std", "undo", "vendors", "view.keep",
+    "adds", "ai.answer", "ai.budget", "ai.columns", "ai.expenses", "ai.items", "ai.look", "ai.look_mark", "ai.pair", "ai.pair_save", "ai.review", "ai.rules", "brief", "budget", "budget.delete", "budget.save", "change.delete", "change.preview", "change.save", "changes", "check", "checklist", "checklist.save", "evidences", "expense", "expense.delete", "expense.preview", "expense.restore", "expense.save", "expense.split_vat", "expense.state", "expenses", "export", "file.data", "file.delete", "file.edit", "file.export", "file.look", "file.put", "file.take", "files", "finding.act", "finding.reopen", "import", "import.add", "import.clear", "import.edit", "import.map", "import.pick", "import.read", "import.remove", "import.save", "project.delete", "project.open", "project.save", "refund.delete", "refund.restore", "refund.save", "refunds", "report", "rev", "review.answer", "review.save", "reviews", "rule.confirm", "rule.save", "rules", "sample.clear", "sample.load", "settle.save", "state", "std", "undo", "vendors", "view.keep",
 ];
 
 impl App {
@@ -100,7 +100,9 @@ impl App {
         if let Err(e) = self.db().and_then(|c| files::sweep(&c, &e.data)) {
             eprintln!("tidying up: {}", e.1);
         }
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let mut out = tools::contract();
+        (out["methods"], out["tick"], out["page"], out["events"]) = (json!(METHODS), json!(false), json!(false), json!(false));
+        Ok(out)
     }
 
     /// One change in one transaction. Nothing is kept when it comes to an answer the person has to settle first.
@@ -362,13 +364,28 @@ fn state(c: &Connection, say: Say) -> Rpc {
     Ok(out)
 }
 
+/// The open project for the widget: when it is due, what is left of its budget, and what is to look at.
+fn glance(c: &Connection, say: Say) -> Rpc {
+    let mut out = json!({ "rev": db::rev(c)?, "today": util::today(), "project": null });
+    if let Some(p) = project::current(c)? {
+        let due = p.due();
+        let (id, name, days) = (p.id, p.name.clone(), calc::days_between(&util::today(), &due));
+        let book = Book::load(c, Budget::load(c, p)?)?;
+        let sum = report::usage(&book, "", &Default::default())?["total"].take();
+        let need = checks::run(&book, say).iter().filter(|f| !f.acted).count();
+        out["project"] = json!({ "id": id, "name": name, "due_date": due, "due_days": days, "budget": sum["budget"], "left": sum["left"], "need": need, "unconfirmed": book.unconfirmed() });
+    }
+    Ok(out)
+}
+
 /// What only reads. `None`: the method changes something.
 fn look(c: &Connection, e: &Env, name: &str, args: &Value) -> Out<Option<Value>> {
     let say = e.say();
     let book = || Book::load(c, budget::load(c, args)?);
     let q = || args["q"].as_str().unwrap_or_default();
     Ok(Some(match name {
-        "rev" => json!({ "rev": db::rev(c)? }),
+        "rev" => json!({ "rev": db::rev(c)?, "today": util::today() }),
+        "brief" => glance(c, say)?,
         "state" => state(c, say)?,
         "std" => budget::std_json(say),
         "check" => checks::check(c, &book()?, say)?,
@@ -381,7 +398,7 @@ fn look(c: &Connection, e: &Env, name: &str, args: &Value) -> Out<Option<Value>>
             json!({ "supply": supply, "vat": vat })
         }
         "vendors" => expense::vendors(&expense::load(c, project::asked(c, args)?.id, None)?, q()),
-        "evidences" => expense::evidences(&expense::load(c, project::asked(c, args)?.id, None)?, q()),
+        "evidences" => expense::evidences(&expense::load(c, project::asked(c, args)?.id, None)?, q(), 20),
         "refunds" => expense::refunds(&args["expense_id"].as_i64().map(|id| expense::get(c, id)).transpose()?.flatten().ok_or_else(|| user("error.gone"))?),
         "file.look" => files::look(c, &e.data, &args["id"])?,
         "file.export" => files::export(c, &e.data, &args["id"])?,
@@ -503,8 +520,7 @@ fn change(c: &Connection, e: &Env, name: &str, args: &Value) -> Rpc {
             if state.is_empty() {
                 return Err(bad("required", "state"));
             }
-            c.execute("UPDATE looks SET state = ?2 WHERE expense_id = ?1", params![args["expense_id"].as_i64(), state])?;
-            Ok(json!({}))
+            checks::mark_look(c, args["expense_id"].as_i64().unwrap_or(0), &state)
         }
 
         "review.save" => {

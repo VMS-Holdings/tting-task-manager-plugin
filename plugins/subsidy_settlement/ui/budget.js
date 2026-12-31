@@ -10,7 +10,7 @@ PAGES.budget = {
     if (U.arg) { U.tab.budget = U.arg.tab ?? 'use'; if (U.arg.change_id) Budget.open.add(U.arg.change_id); U.arg = null }
     const tab = U.tab.budget ?? 'use'
     if (!fundsOf().includes(Budget.fund)) Budget.fund = ''
-    const [b, changes] = await Promise.all([call('budget', Budget.fund ? { fund: Budget.fund } : {}), tab === 'changes' ? call('changes') : null])
+    const [b, changes] = await Promise.all([call('budget', { ...here(), ...(Budget.fund && { fund: Budget.fund }) }), tab === 'changes' ? call('changes', here()) : null])
     const none = !b.lines.length
     const head = h('div', { class: 'head' }, h('h1', {}, t('budget.title')),
       tabs(tab, [['use', t('budget.use'), 'tab-use'], ['changes', t('budget.changes'), 'tab-changes']], (v) => { U.tab.budget = v; drawPage(true) }, { role: 'tab', label: t('budget.title') }), gap(),
@@ -56,6 +56,7 @@ function budgetGap(b) {
 // ---------- one line ----------
 const LINE_KEYS = ['category', 'item', 'code', 'basis', 'next_month', 'base']
 async function openLine(line, then = null) {
+  const at = here()
   const std = await budgetStd().catch((e) => { sayError(e); return [] })
   const st = editState(line ?? { category: '', item: '', code: '', basis: '', next_month: false, base: {} }, LINE_KEYS)
   const m = () => st.mine
@@ -64,11 +65,11 @@ async function openLine(line, then = null) {
   const save = () => panelSave(p, async () => {
     st.choose()
     const { id, rev, category, item, code, basis, next_month, base } = m()
-    st.done = st.keep(await call('budget.save', { lines: [{ ...(id && { id, rev }), category: category.trim(), item: item.trim(), code: code.trim(), basis, next_month, base }] }))
+    st.done = st.keep(await call('budget.save', { lines: [{ ...(id && { id, rev }), category: category.trim(), item: item.trim(), code: code.trim(), basis, next_month, base }], ...at }))
   }).then((ok) => { if (!ok) return; if (!st.done) return p.redraw(); p.close(true); say(t('ui.saved')); then?.() })
   const remove = async () => {
     if (!(await confirmAsk(t('budget.line_delete_title'), t('budget.line_delete_body', { name: line.item }), t('ui.delete'), true))) return
-    if (await panelSave(p, () => call('budget.delete', { id: line.id }))) p.close(true)
+    if (await panelSave(p, () => call('budget.delete', { id: line.id, ...at }))) p.close(true)
   }
   const pick = (code) => {
     const c = std.find((x) => x.code === code || x.items.some((i) => i.code === code))
@@ -78,13 +79,14 @@ async function openLine(line, then = null) {
   }
   const out = h('output', { class: 'calc num' })
   const show = () => { out.replaceChildren(comma(total())) }
+  const saved = async () => (await call('budget', at)).lines.find((l) => l.id === line.id)
   const p = watched(openPanel({
     dirty: st.dirty,
     draw: (p) => {
       show()
       return {
         title: line ? line.item : t('budget.add'),
-        body: [staleNotes(p, st, (k, v) => [t(k === 'base' ? 'col.fund' : `budget.${k}`), k === 'base' ? fundText(v) : k === 'next_month' ? t(v ? 'ui.yes' : 'ui.no') : v], () => reopenLine(line.id)),
+        body: [staleNotes(p, st, (k, v) => [t(k === 'base' ? 'col.fund' : `budget.${k}`), k === 'base' ? fundText(v) : k === 'next_month' ? t(v ? 'ui.yes' : 'ui.no') : v], async () => { const l = await saved(); if (l) openLine(l) }),
           h('section', { class: 'block' }, h('div', { class: 'fields' },
             std.length > 0 && field(t('budget.standard'), h('select', { class: 'in', id: 'line-standard', onchange: (e) => pick(e.target.value) }, h('option', { value: '', selected: !m().code }, t('budget.custom')),
               std.map((c) => h('optgroup', { label: `${c.name} ${c.code}${c.blocked ? ` · ${t('budget.blocked')}` : ''}` }, (c.items.length ? c.items : [c]).map((i) => h('option', { value: i.code, disabled: c.blocked, selected: i.code === m().code }, i.name))))), { w: 'w6', f: 'standard' }),
@@ -96,21 +98,22 @@ async function openLine(line, then = null) {
             h('div', { class: 'funds plain' }, lineFunds().map((k) => field(t(`fund.${k}`), moneyIn(m().base[k], (n) => { m().base = { ...m().base, [k]: n ?? 0 }; show() }), { f: `lines.0.base.${k}` })), field(t('budget.total'), out))),
           h('section', { class: 'block tight' }, check(t('budget.next_month'), m().next_month, (v) => { m().next_month = v }, { 'data-f': 'lines.0.next_month' }), h('p', { class: 'hint indent' }, t('budget.next_month_help'))),
           line?.used && h('p', { class: 'hint' }, t('error.line_used'))],
-        foot: [line && btn(t('ui.delete'), remove, 'plain danger', { id: 'line-delete', disabled: line.used }), gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
+        foot: [m().id && btn(t('ui.delete'), remove, 'plain danger', { id: 'line-delete', disabled: line.used }), gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
       }
     },
-  }), st)
+  }), st, saved)
   if (!line) p.focus('standard')
 }
-const reopenLine = async (id) => { const l = (await call('budget')).lines.find((x) => x.id === id); if (l) openLine(l) }
 
 // ---------- several lines from the standard list ----------
+const takenItems = async (at) => new Set((await call('budget', at)).lines.map((l) => `${l.category}/${l.item}`))
 async function openStandard(then = null) {
+  const at = here()
   let std, taken
-  try { [std, taken] = await Promise.all([budgetStd(), call('budget').then((b) => new Set(b.lines.map((l) => `${l.category}/${l.item}`)))]) } catch (e) { return sayError(e) }
+  try { [std, taken] = await Promise.all([budgetStd(), takenItems(at)]) } catch (e) { return sayError(e) }
   const picks = new Map()
   const lines = () => [...picks.values()]
-  const save = () => panelSave(p, () => call('budget.save', { lines: lines() })).then((ok) => { if (ok) { p.close(true); say(t('ui.saved')); then?.() } })
+  const save = () => panelSave(p, () => call('budget.save', { lines: lines(), ...at })).then((ok) => { if (ok) { p.close(true); say(t('ui.saved')); then?.() } })
   const p = openPanel({
     dirty: () => picks.size > 0,
     draw: (p) => ({
@@ -138,6 +141,12 @@ async function openStandard(then = null) {
       foot: [gap(), btn(t('ui.cancel'), () => p.close()), btn(t('budget.paste_save', { n: picks.size }), save, 'accent', { id: 'save', disabled: !picks.size })],
     }),
   })
+  p.onoutside = async () => {
+    try { taken = await takenItems(at) } catch { return }
+    if (!p.el.isConnected || p.saving) return
+    for (const [code, l] of picks) if (taken.has(`${l.category}/${l.item}`)) picks.delete(code)
+    p.redraw()
+  }
 }
 
 // ---------- a budget table in any shape ----------
@@ -146,12 +155,13 @@ async function openBudgetPaste(then = null) {
   const job = {}
   let got = null
   let last = null
-  const taken = await call('budget').then((b) => new Set(b.lines.map((l) => `${l.category}/${l.item}`)), () => new Set())
+  const at = here()
+  let taken = await takenItems(at).catch(() => new Set())
   const isThere = (l) => taken.has(`${l.category.trim()}/${l.item.trim()}`)
   const picked = () => got.lines.filter((l) => l.on)
   const read = async (args) => {
     last = args
-    const r = await askAi(job, () => p.redraw(), 'ai.budget', args)
+    const r = await askAi(job, () => p.redraw(), 'ai.budget', { ...args, ...at })
     if (!r) return
     got = { ...r, lines: r.lines.map((l, at) => ({ ...l, at, base: { ...l.base }, on: !isThere(l) })) }
     p.redraw()
@@ -175,19 +185,19 @@ async function openBudgetPaste(then = null) {
       gap.replaceChildren(...(off ? [note('warn', t('budget.row_gap', { written: l.written, found: sumOf(l.base) }))] : []))
       el.classList.toggle('apart', off)
     }
-    const at = () => picked().indexOf(l)
+    const nth = () => picked().indexOf(l)
     const mark = (key, extra = {}) => ({ ...extra, class: `in${unsure(l.at, key) ? ' doubt' : ''}${key.startsWith('base') ? ' num' : ''}`, title: unsure(l.at, key) ? t('ui.not_found') : null })
     const el = h('div', { class: 'draft' + (l.on ? '' : ' off') },
       h('input', { type: 'checkbox', checked: l.on, 'aria-label': l.item || t('budget.item'), 'data-f': `pick.${i}`, onchange: (e) => { l.on = e.target.checked; p.redraw() } }),
-      field(t('budget.category'), textIn(l.category, (v) => { l.category = v }, mark('category')), { f: l.on ? `lines.${at()}.category` : null }),
-      field(t('budget.item'), textIn(l.item, (v) => { l.item = v }, mark('item')), { f: l.on ? `lines.${at()}.item` : null, under: isThere(l) ? t('bulk.dup') : null }),
-      lineFunds().map((k) => field(t(`fund_short.${k}`), moneyIn(l.base[k], (n) => { l.base[k] = n ?? 0; sum.replaceChildren(comma(sumOf(l.base))); showGap(); showSum() }, mark(`base.${k}`)), { w: 'fund', f: l.on ? `lines.${at()}.base.${k}` : null })),
+      field(t('budget.category'), textIn(l.category, (v) => { l.category = v }, mark('category')), { f: l.on ? `lines.${nth()}.category` : null }),
+      field(t('budget.item'), textIn(l.item, (v) => { l.item = v }, mark('item')), { f: l.on ? `lines.${nth()}.item` : null, under: isThere(l) ? t('bulk.dup') : null }),
+      lineFunds().map((k) => field(t(`fund_short.${k}`), moneyIn(l.base[k], (n) => { l.base[k] = n ?? 0; sum.replaceChildren(comma(sumOf(l.base))); showGap(); showSum() }, mark(`base.${k}`)), { w: 'fund', f: l.on ? `lines.${nth()}.base.${k}` : null })),
       field(t('budget.total'), sum, { w: 'fund' }),
       icoBtn('x', `${l.item} ${t('ui.delete')}`, () => { got.lines.splice(i, 1); p.redraw() }), gap)
     showGap()
     return el
   }
-  const save = () => panelSave(p, () => call('budget.save', { lines: picked().map(({ category, item, code, basis, base }) => ({ category: category.trim(), item: item.trim(), code: code ?? '', basis: basis ?? '', next_month: NEXT_MONTH.test(code ?? ''), base })) }))
+  const save = () => panelSave(p, () => call('budget.save', { lines: picked().map(({ category, item, code, basis, base }) => ({ category: category.trim(), item: item.trim(), code: code ?? '', basis: basis ?? '', next_month: NEXT_MONTH.test(code ?? ''), base })), ...at }))
     .then((ok) => { if (ok) { p.close(true); say(t('ui.saved')); then?.() } })
   let p = null
   p = openPanel({
@@ -200,6 +210,10 @@ async function openBudgetPaste(then = null) {
       return { title: t('budget.paste'), body, foot: got && [btn(t('write.again'), () => { got = null; p.redraw() }, 'plain'), gap(), btn(t('ui.cancel'), () => p.close()), btn(t('budget.paste_save', { n: picked().length }), save, 'accent', { id: 'budget-put', disabled: !picked().length })] }
     },
   })
+  p.onoutside = async () => {
+    try { taken = await takenItems(at) } catch { return }
+    if (got && p.el.isConnected && !p.saving) p.redraw()
+  }
   p.el.classList.add('wide')
   byId('text')?.focus()
 }
@@ -248,8 +262,9 @@ function deltaIn(value, oninput, extra = {}) {
 }
 const CHANGE_KEYS = ['reason', 'state', 'date', 'rows']
 async function openChange(change) {
+  const home = here()
   let lines
-  try { lines = (await call('budget')).lines } catch (e) { return sayError(e) }
+  try { lines = (await call('budget', home)).lines } catch (e) { return sayError(e) }
   const of = (c) => ({ id: c.id, rev: c.rev, reason: c.reason, state: c.state, date: c.date, rows: c.rows.map((r) => ({ line_id: r.line_id, delta: { ...r.delta } })) })
   const st = editState(change ? of(change) : { reason: '', state: 'requested', date: '', rows: [] }, CHANGE_KEYS)
   const m = () => st.mine
@@ -270,18 +285,18 @@ async function openChange(change) {
     if (!rows.length) return showSaid(null)
     timer = setTimeout(async () => {
       const mine = ++asked
-      try { const c = await call('change.preview', { ...(m().id && { id: m().id }), reason: m().reason, state: m().state, date: m().date, rows }); if (mine === asked) showSaid(c) } catch (e) { if (mine === asked) console.warn(e) }
+      try { const c = await call('change.preview', { ...(m().id && { id: m().id }), reason: m().reason, state: m().state, date: m().date, rows, ...home }); if (mine === asked) showSaid(c) } catch (e) { if (mine === asked) console.warn(e) }
     }, 250)
   }
   const save = () => panelSave(p, async () => {
     st.choose()
     const { id, rev, reason, state, date, rows } = m()
-    st.done = st.keep(await call('change.save', { ...(id && { id, rev }), reason: reason.trim(), state, date, rows }))
+    st.done = st.keep(await call('change.save', { ...(id && { id, rev }), reason: reason.trim(), state, date, rows, ...home }))
     if (st.now) st.now = of(st.now)
   }).then((ok) => { if (!ok) return; if (!st.done) return p.redraw(); p.close(true); say(t('ui.saved')) })
   const remove = async () => {
     if (!(await confirmAsk(t('budget.change_delete_title'), t('budget.change_delete_body'), t('ui.delete'), true))) return
-    if (await panelSave(p, () => call('change.delete', { id: change.id }))) p.close(true)
+    if (await panelSave(p, () => call('change.delete', { id: change.id, ...home }))) p.close(true)
   }
   const card = (r, i) => {
     const l = lineOf(r.line_id)
@@ -303,13 +318,14 @@ async function openChange(change) {
     show()
     return el
   }
+  const saved = async () => (await call('changes', home)).items.find((x) => x.id === change.id)
   const p = watched(openPanel({
     dirty: st.dirty,
     draw: (p) => {
       const free = lines.filter((l) => !m().rows.some((r) => r.line_id === l.id))
       return {
         title: t('budget.change_title'), marks: change && pill(t(`change_state.${change.state}`), CHANGE_TONE[change.state]),
-        body: [staleNotes(p, st, (k, v) => [t(k === 'state' ? 'budget.state' : k === 'date' ? dateLabel() : k === 'rows' ? 'budget.row_delta' : 'budget.reason'), !v ? '' : k === 'state' ? t(`change_state.${v}`) : k === 'rows' ? v.map((r) => `${lineOf(r.line_id).item} ${signedWon(sumOf(r.delta))}`).join(' · ') : v], async () => { const c = (await call('changes')).items.find((x) => x.id === change.id); if (c) openChange(c) }),
+        body: [staleNotes(p, st, (k, v) => [t(k === 'state' ? 'budget.state' : k === 'date' ? dateLabel() : k === 'rows' ? 'budget.row_delta' : 'budget.reason'), !v ? '' : k === 'state' ? t(`change_state.${v}`) : k === 'rows' ? v.map((r) => `${lineOf(r.line_id).item} ${signedWon(sumOf(r.delta))}`).join(' · ') : v], async () => { const c = await saved(); if (c) openChange(c) }),
           h('section', { class: 'block' }, h('div', { class: 'fields' },
             field(t('budget.reason'), areaIn(m().reason, (v) => { m().reason = v }, { rows: 2, maxlength: 300 }), { w: 'w6', must: true, f: 'reason' }),
             field(t('budget.state'), select(m().state, Object.keys(CHANGE_TONE).map((k) => [k, t(`change_state.${k}`)]), (v) => { m().state = v; p.redraw(); preview() }), { w: 'w3', f: 'state' }),
@@ -317,10 +333,10 @@ async function openChange(change) {
           h('section', { class: 'block' }, h('header', {}, h('h2', {}, t('budget.row_delta')), h('span', { class: 'hint' }, t('won'))), m().rows.map(card),
             free.length > 0 && select('', [['', t('panel.pick_line')], ...free.map((l) => [String(l.id), `${l.category} · ${l.item}`])], (v) => { m().rows.push({ line_id: Number(v), delta: {} }); p.redraw(); p.focus(`rows.${m().rows.length - 1}.delta.${lineFunds()[0]}`) }, { id: 'change-line', 'data-f': 'rows', 'aria-label': t('budget.add') })),
           said],
-        foot: [change && btn(t('ui.delete'), remove, 'plain danger', { id: 'change-delete' }), gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
+        foot: [m().id && btn(t('ui.delete'), remove, 'plain danger', { id: 'change-delete' }), gap(), btn(t('ui.cancel'), () => p.close()), btn(t(st.now ? 'panel.conflict_save' : 'ui.save'), save, 'accent', { id: 'save' })],
       }
     },
-  }), st)
+  }), st, saved)
   function dateLabel() { return m().state === 'applied' ? 'budget.date_applied' : 'budget.date_approved' }
   preview()
   if (!change) p.focus('reason')

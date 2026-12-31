@@ -1216,7 +1216,7 @@ pub fn vendors(all: &[Expense], q: &str) -> Value {
 }
 
 /// Evidence with money left in it, the latest first.
-pub fn evidences(all: &[Expense], q: &str) -> Value {
+pub fn evidences(all: &[Expense], q: &str, most: usize) -> Value {
     let q = q.trim().to_lowercase();
     let mut used: HashMap<i64, i64> = HashMap::new();
     for e in all {
@@ -1232,7 +1232,7 @@ pub fn evidences(all: &[Expense], q: &str) -> Value {
             given.push(v.id);
             items.push(json!({ "id": v.id, "kind": v.kind, "number": v.number, "date": v.date, "issued": v.issued, "subs": v.subs, "sub_text": v.sub_text, "vendor": e.vendor, "amount": v.amount, "used": used[&v.id], "left": left }));
         }
-        if items.len() == 20 {
+        if items.len() == most {
             break;
         }
     }

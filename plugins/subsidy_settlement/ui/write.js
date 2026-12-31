@@ -7,8 +7,9 @@ const writePath = (k) => WRITE_PATH[k] ?? k
 const writeItem = (x) => ({ on: true, expense: { ...blankExpense(), ...x.expense }, doubts: new Set((x.doubts ?? []).map(writePath)), spans: Object.fromEntries(Object.entries(x.spans ?? {}).map(([k, v]) => [writePath(k), v])), reason: '', idea: null, error: '' })
 
 async function openWrite() {
+  const at = here()
   let lines
-  try { lines = await budgetLines() } catch (e) { return sayError(e) }
+  try { lines = await budgetLines(at) } catch (e) { return sayError(e) }
   const suggest = {}
   let busy = false, page = null
 
@@ -16,14 +17,14 @@ async function openWrite() {
   function light(text) {
     if (!page) return
     const all = WR.result.source ?? ''
-    const at = text ? all.indexOf(text) : -1
-    page.replaceChildren(...(at < 0 ? [all] : [all.slice(0, at), h('mark', {}, text), all.slice(at + text.length)]))
+    const from = text ? all.indexOf(text) : -1
+    page.replaceChildren(...(from < 0 ? [all] : [all.slice(0, from), h('mark', {}, text), all.slice(from + text.length)]))
     const mark = page.querySelector('mark')
     if (mark) page.scrollTop = mark.offsetTop - page.clientHeight / 2
   }
   async function read(args) {
     if (args.text != null && !args.text.trim()) return
-    const r = await think(WR.job, () => p.el.isConnected && p.redraw(), 'ai.expenses', args)
+    const r = await think(WR.job, () => p.el.isConnected && p.redraw(), 'ai.expenses', { ...args, ...at })
     if (!r) return
     WR.result = { ...r, source: r.source || WR.source.text || '' }
     WR.items = r.items.map(writeItem)
@@ -35,7 +36,7 @@ async function openWrite() {
   async function guess() {
     const open = WR.items.filter((x) => !x.expense.lines[0].line_id)
     if (!open.length || !lines.length) return
-    const r = await think(suggest, () => {}, 'ai.items', { drafts: open.map((x) => ({ purpose: x.expense.purpose, goods: x.expense.lines[0].goods, vendor: x.expense.vendor })) })
+    const r = await think(suggest, () => {}, 'ai.items', { drafts: open.map((x) => ({ purpose: x.expense.purpose, goods: x.expense.lines[0].goods, vendor: x.expense.vendor })), ...at })
     if (!r || !p.el.isConnected) return
     for (const v of r.items) if (open[v.index] && v.line_id) Object.assign(open[v.index], { idea: v.line_id, reason: v.reason })
     p.redraw()
@@ -75,25 +76,25 @@ async function openWrite() {
   }
   async function putIn() {
     if (busy) return
-    const fresh = await budgetLines().catch(() => lines)
+    busy = true
+    const fresh = await budgetLines(at).catch(() => lines)
     lines = fresh
     for (const x of WR.items) x.error = ''
     const lost = WR.items.filter((x) => x.on && x.expense.lines[0].line_id && !fresh.some((l) => l.id === x.expense.lines[0].line_id))
     for (const x of lost) { x.error = `${t('f.line')}: ${t('error.gone')}`; x.on = false; x.expense.lines[0].line_id = null }
     const on = WR.items.filter((x) => x.on)
     p.redraw()
-    if (lost.length && (!on.length || !(await confirmAsk(t('bulk.gone_title'), t('bulk.gone_body', { n: lost.length }), t('bulk.gone_go'))))) return
-    busy = true
+    if (lost.length && (!on.length || !(await confirmAsk(t('bulk.gone_title'), t('bulk.gone_body', { n: lost.length }), t('bulk.gone_go'))))) { busy = false; return p.redraw() }
     p.redraw()
     try {
-      const r = await call('adds', { expenses: on.map((x) => expenseInput(x.expense)), who: WR.result.by === 'model' ? 'ai' : 'me' })
+      const r = await call('adds', { expenses: on.map((x) => expenseInput(x.expense)), who: WR.result.by === 'model' ? 'ai' : 'me', ...at })
       WR.items = WR.items.filter((x) => !x.on)
       if (!WR.items.length) Object.assign(WR, { source: {}, result: null })
       busy = false
       if (WR.items.length) p.redraw()
       else p.close(true)
       await load()
-      say(t(S.counts.active ? 'write.put_done' : 'write.put_done_unchecked', { n: r.ids.length, need: r.need }), { ms: 6000, act: [t('ui.undo'), () => run(async () => { const u = await call('undo', { batch: r.batch }); say(t('bulk.undone', { n: u.n })) })] })
+      say(t(S.counts.active ? 'write.put_done' : 'write.put_done_unchecked', { n: r.ids.length, need: r.need }), { ms: 6000, act: [t('ui.undo'), () => run(async () => { const u = await call('undo', { batch: r.batch, ...at }); say(t('bulk.undone', { n: u.n })) })] })
     } catch (e) {
       busy = false
       p.redraw()
@@ -123,5 +124,11 @@ async function openWrite() {
     },
   })
   WR.job.redraw = () => p.redraw()
+  p.onoutside = async () => {
+    const now = await budgetLines(at).catch(() => lines)
+    if (sameJson(now, lines) || busy || !p.el.isConnected) return
+    lines = now
+    p.redraw()
+  }
   p.el.querySelector('#text')?.focus()
 }

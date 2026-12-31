@@ -1,7 +1,6 @@
 // The frame: menu, project band, which page is open, and reading again when something changed.
 const U = { page: 'check', active: true, tab: {}, to: null }
 const NAV = ['check', 'spend', 'bulk', 'budget', 'fix', 'report', 'rules']
-let turn = 0
 
 /** Draws a part of the frame again and leaves the focus where it was. */
 function keepFocus(id, ...nodes) {
@@ -39,26 +38,29 @@ function go(page, arg = null) {
   call('view.keep', { view: { page } }).catch(() => {})
   return drawn
 }
-let painted = 0
+let painted = 0, onScreen = ''
 async function drawPage(fresh = false) {
   const mine = ++painted
   const el = byId('page')
-  if (!S.project) return drawStart(el), marked()
+  if (!S.project) return (onScreen = U.page), drawStart(el), marked()
   const wait = fresh && setTimeout(() => mine === painted && el.replaceChildren(ghosts(4)), 300)
   try {
     const nodes = await PAGES[U.page].draw()
     if (mine === painted) settled(() => { if (mine === painted) paint(el, nodes), marked() })
   } catch (e) {
-    if (mine === painted) el.replaceChildren(note('stop', errorText(e), 'bad', btn(t('ui.retry'), () => drawPage(true), 'small'))), marked()
+    if (mine === painted) owed = true, el.replaceChildren(unread(e, () => drawPage(true))), marked()
   } finally { clearTimeout(wait) }
 }
+const unread = (e, retry) => note('stop', errorText(e), 'bad', btn(t('ui.retry'), retry, 'small'))
 /** Puts new nodes in and leaves the focus and what is being typed where they were. */
 function paint(el, nodes) {
   const at = document.activeElement
   const key = el.contains(at) && (at.id ? `#${CSS.escape(at.id)}` : at.dataset.f ? `[data-f="${CSS.escape(at.dataset.f)}"]` : at.dataset.id ? `[data-id="${CSS.escape(at.dataset.id)}"]` : null)
   const range = key && 'selectionStart' in at ? [at.selectionStart, at.selectionEnd] : null
   el.replaceChildren(...[nodes].flat(Infinity).filter((c) => c != null && c !== false))
-  if (!key) return
+  onScreen = U.page
+  // Behind another window the focus is not ours to take.
+  if (!key || !U.active) return
   const next = el.querySelector(key)
   next?.focus({ preventScroll: true })
   if (range?.[0] != null) try { next?.setSelectionRange(...range) } catch { /* not a text field */ }
@@ -109,19 +111,27 @@ async function goTo(at) {
     marked()
   }
 }
-onPlace((at) => (S ? goTo(at) : (U.to = at)))
+onPlace((at) => (S ? goTo(at).catch(sayError) : (U.to = at)))
 
+// ---------- the state ----------
+let turn = 0
+/** The last reading failed or was overtaken, so what is on the screen may be old. */
+let owed = false, failed = false
 async function load(fresh = false) {
   const mine = ++turn
   let s
   try { s = await call('state') } catch (e) {
+    if (mine !== turn) return
+    owed = true
     byId('app').hidden = false
-    return S ? sayError(e) : put('page', note('stop', errorText(e), 'bad', btn(t('ui.retry'), () => load(true), 'small')))
+    return S ? sayError(e) : put('page', unread(e, () => load(true)))
   }
   if (mine !== turn) return
+  owed = failed = false
   if (!S && NAV.includes(s.view?.page)) U.page = s.view.page
   if (S?.project?.id !== s.project?.id) fresh = true
   S = s
+  for (const p of openPanels) if (p.home?.id === S.project?.id) p.home = S.project
   drawSide()
   drawBand()
   const to = U.to
@@ -137,55 +147,83 @@ async function run(work) {
   await load()
   return ok
 }
-/** What the assistant changes shows up by itself. An open window is not drawn over: it is told with `onoutside`. */
+
+// ---------- what the assistant changes shows up by itself ----------
+/** The person's own request is on its way: its change is not one from outside. What the model is asked takes long and changes nothing here. */
+const busyNow = () => leading > 0 || waiting.size > asking
+/** Reads the state and the page, and gives what draws them. What could not be read leaves what was seen, and is read again by `peek`. */
+async function readOutside() {
+  owed = true
+  // An open window would take the focus from the window in front.
+  if (busyNow() || (!U.active && openPanels.length)) return
+  if (!S) return void load(true)
+  const mine = ++turn, at = ++painted, was = S
+  const late = () => mine !== turn || at !== painted || busyNow()
+  let nodes
+  try {
+    const s = await call('state')
+    if (late()) return
+    S = s
+    nodes = S.project ? await PAGES[U.page].draw(true) : null
+    if (late()) return
+  } catch (e) {
+    if (mine !== turn || at !== painted) return
+    S = was
+    const told = failed
+    failed = true
+    return () => { if (onScreen !== U.page) drawPage(true); else if (!told) sayError(e) }
+  }
+  const draw = () => {
+    if (late()) return
+    owed = failed = false
+    const moved = was.project?.id !== S.project?.id
+    drawSide()
+    drawBand()
+    if (S.project) paint(byId('page'), nodes)
+    else onScreen = U.page, drawStart(byId('page'))
+    if (moved && was.project && !S.projects.some((p) => p.id === was.project.id)) say(t('error.gone'), { error: true })
+    marked()
+    // Not inside the drawing: a window puts its own focus and texts back.
+    queueMicrotask(() => { for (const p of [...openPanels]) moved && !p.follows && !p.dirty() ? p.close(true) : (p.onoutside ?? p.onload)?.() })
+  }
+  return U.active ? draw : draw()
+}
 let peeking = false
 async function peek() {
-  if (!S || !U.active || document.hidden || peeking) return
+  if (document.hidden || peeking || busyNow()) return
   peeking = true
   try {
-    if ((await call('rev')).rev !== S.rev) {
-      await load()
-      for (const p of openPanels) p.onoutside?.()
-    }
+    const r = owed || !S ? null : await call('rev')
+    if (!r || r.rev !== S.rev || r.today !== S.today) await refresh()
   } catch (e) { console.error(e) } finally { peeking = false }
 }
 setInterval(peek, 2000)
 document.addEventListener('visibilitychange', peek)
 
 // ---------- the app ----------
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
 /** Files dropped on the app's window: they go to the box under the pointer, else to the only one there is. */
 async function dropped(m) {
   try {
     const at = document.elementFromPoint(m.x ?? 0, m.y ?? 0)
     const boxes = [...document.querySelectorAll('.takes')]
     const box = boxes.find((b) => b.contains(at)) ?? boxes.at(-1)
-    if (box) box.takeItems((await call('file.take', { items: m.items })).files)
+    if (box) box.takeItems((await call('file.take', { items: m.items, ...box.takesFor })).files)
   } catch (e) { sayError(e) }
 }
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
+/** The language changed: everything is said again where the person is, and what they typed stays. */
+async function retell() {
+  Budget.std = null
+  await load()
+  for (const p of openPanels) p.redraw()
+}
+start({
+  init(m) {
     U.active = m.active !== false
-    load(true)
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'files') dropped(m)
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
+    placeFrom(m)
+    S ? retell() : load(true)
+  },
+  reload: readOutside,
+  route: placeFrom,
+  files: dropped,
+  active(m) { U.active = m.active !== false; peek() },
 })
-post({ kind: 'ready' })

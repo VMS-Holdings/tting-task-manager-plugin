@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+/// What a cell of the copied table says.
+type How<'a> = &'a dyn Fn(&Value) -> String;
+
 const BARS: i32 = 6;
 const COSTS_MOST: usize = 3;
 const NAMED_MOST: usize = 5;
@@ -249,23 +252,24 @@ impl View {
             if let Some(v) = p1.value.filter(|v| *v < 0) {
                 put("loss", say("loss", &[("amount", show(-v))]), "profit", None, None);
             }
-            if let (Some((s1, s0)), Some(v1), Some(v0)) = (sales, p1.value, p0.value) {
-                if s1 > s0 && v1 < v0 {
-                    put("squeeze", say("squeeze", &[("sales", grew(s1, s0)), ("profit", grew(v1, v0))]), "profit", None, None);
-                }
+            if let (Some((s1, s0)), Some(v1), Some(v0)) = (sales, p1.value, p0.value)
+                && s1 > s0
+                && v1 < v0
+            {
+                put("squeeze", say("squeeze", &[("sales", grew(s1, s0)), ("profit", grew(v1, v0))]), "profit", None, None);
             }
             if let Some((s1, s0)) = sales.filter(|(s1, s0)| *s0 > 0 && (s0 - s1) as i128 * 10 >= *s0 as i128) {
                 put("sales_down", say("sales_down", &[("rate", grew(s1, s0)), ("before", show(s0)), ("now", show(s1))]), "profit", Some("sales"), None);
             }
-            if let (Some((s1, s0)), Some(g1), Some(g0)) = (sales, p1.gross, p0.gross) {
-                if let (true, Some(r0), Some(r1)) = (points_up((g1, s1), (g0, s0)), rate(g0, s0), rate(g1, s1)) {
-                    put("gross_margin", say("gross_margin", &[("before", pct(r0, lang)), ("now", pct(r1, lang))]), "profit", Some("cogs"), None);
-                }
+            if let (Some((s1, s0)), Some(g1), Some(g0)) = (sales, p1.gross, p0.gross)
+                && let (true, Some(r0), Some(r1)) = (points_up((g1, s1), (g0, s0)), rate(g0, s0), rate(g1, s1))
+            {
+                put("gross_margin", say("gross_margin", &[("before", pct(r0, lang)), ("now", pct(r1, lang))]), "profit", Some("cogs"), None);
             }
-            if let (Some((s1, s0)), Some(l1), Some(l0)) = (sales, m.sum(LABOR), l.sum(LABOR)) {
-                if let (true, Some(r0), Some(r1)) = (points_up((l0, s0), (l1, s1)), rate(l0, s0), rate(l1, s1)) {
-                    put("labor_rate", say("labor_rate", &[("before", pct(r0, lang)), ("now", pct(r1, lang))]), "profit", Some("labor"), None);
-                }
+            if let (Some((s1, s0)), Some(l1), Some(l0)) = (sales, m.sum(LABOR), l.sum(LABOR))
+                && let (true, Some(r0), Some(r1)) = (points_up((l0, s0), (l1, s1)), rate(l0, s0), rate(l1, s1))
+            {
+                put("labor_rate", say("labor_rate", &[("before", pct(r0, lang)), ("now", pct(r1, lang))]), "profit", Some("labor"), None);
             }
         }
         if let Some(s1) = m.sum(SALES).filter(|s| whole && *s > 0) {
@@ -286,10 +290,10 @@ impl View {
             }
         }
         let mut put = |kind: &'static str, text: String, more: usize, tab: &'static str, key: Option<String>| out.push(Signal { kind, text, more, tab, group: None, key });
-        if let (true, Some((s1, s0)), Some(r1), Some(r0)) = (whole, sales, m.owed_sum(), l.owed_sum()) {
-            if faster((r0, r1), (s0, s1)) {
-                put("receivables_fast", say("receivables_fast", &[("rate", grew(r1, r0)), ("sales", sales_moved(s1, s0))]), 0, "receivables", None);
-            }
+        if let (true, Some((s1, s0)), Some(r1), Some(r0)) = (whole, sales, m.owed_sum(), l.owed_sum())
+            && faster((r0, r1), (s0, s1))
+        {
+            put("receivables_fast", say("receivables_fast", &[("rate", grew(r1, r0)), ("sales", sales_moved(s1, s0))]), 0, "receivables", None);
         }
         if let Some(owed) = &m.owed {
             let old = self.old(owed);
@@ -302,10 +306,10 @@ impl View {
                 put("heavy", say("heavy", &[("share", pct(share, lang)), ("name", r.name.clone())]), 0, "receivables", Some(r.key.clone()));
             }
         }
-        if let (true, Some((s1, s0)), Some(k1), Some(k0)) = (whole, sales, m.stock_sum(&self.items), l.stock_sum(&self.items)) {
-            if faster((k0, k1), (s0, s1)) {
-                put("stock_fast", say("stock_fast", &[("rate", grew(k1, k0)), ("sales", sales_moved(s1, s0))]), 0, "stock", None);
-            }
+        if let (true, Some((s1, s0)), Some(k1), Some(k0)) = (whole, sales, m.stock_sum(&self.items), l.stock_sum(&self.items))
+            && faster((k0, k1), (s0, s1))
+        {
+            put("stock_fast", say("stock_fast", &[("rate", grew(k1, k0)), ("sales", sales_moved(s1, s0))]), 0, "stock", None);
         }
         let low = self.low(m);
         for (n, (r, safety)) in low.iter().take(NAMED_MOST).enumerate() {
@@ -551,14 +555,14 @@ impl View {
                 top.extend(pl["months"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from));
                 top.push(say("sum.total"));
                 out.push(top);
-                let mut row = |name: String, r: &Value, how: &dyn Fn(&Value) -> String| {
+                let mut row = |name: String, r: &Value, how: How| {
                     let mut line = vec![name];
                     line.extend(r["cells"].as_array().into_iter().flatten().map(how));
                     line.push(how(&r["sum"]));
                     out.push(line);
                 };
                 let share = |v: &Value| Some(tenths(v)).filter(|s| !s.is_empty()).map_or(String::new(), |s| s + "%");
-                let group = |g: usize, row: &mut dyn FnMut(String, &Value, &dyn Fn(&Value) -> String)| {
+                let group = |g: usize, row: &mut dyn FnMut(String, &Value, How)| {
                     let x = &pl["groups"][GROUPS[g]];
                     row(self.say.group(g), x, &cell);
                     for r in x["rows"].as_array().into_iter().flatten() {

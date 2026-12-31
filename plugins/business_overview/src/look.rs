@@ -257,7 +257,7 @@ pub fn kept(c: &Connection, v: &View) -> Out<Value> {
     }))
 }
 
-/// Asks the model and keeps what holds. `None` when there is nothing to look at.
+/// Asks the model and keeps what holds. `None` when there is nothing to look at, or not any more.
 pub fn make(app: &App, month: &str) -> Out<Option<Value>> {
     let c = app.db()?;
     let v = app.view(&c, Some(month))?;
@@ -283,11 +283,22 @@ pub fn make(app: &App, month: &str) -> Out<Option<Value>> {
         eprintln!("model: {e}");
         user("error.failed")
     })?;
+    // Deleted while the model was working, and its look with it.
+    if !book::to_look_at(&c, &v.month)? {
+        return Ok(None);
+    }
     c.execute(
         "INSERT INTO looks (month, body, print, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (month) DO UPDATE SET body = excluded.body, print = excluded.print, at = excluded.at",
         params![v.month, body.to_string(), v.print(), day::now_ms()],
     )?;
     Ok(Some(body))
+}
+
+/// The things to do of the last look at a month.
+pub fn acts(c: &Connection, month: &str) -> Out<Vec<Value>> {
+    let body: Option<String> = db::one(c, "SELECT body FROM looks WHERE month = ?1", [month], |r| r.get(0))?;
+    let x: Value = body.and_then(|b| serde_json::from_str(&b).ok()).unwrap_or_default();
+    Ok(x["acts"].as_array().cloned().unwrap_or_default())
 }
 
 /// Keeps one thing to do in the to-dos.

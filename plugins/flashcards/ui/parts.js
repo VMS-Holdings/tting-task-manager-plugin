@@ -25,7 +25,8 @@ const btn = (text, onclick, cls = '', extra = {}) => h('button', { class: 'btn '
 const link = (text, onclick, extra = {}) => h('button', { class: 'link', type: 'button', onclick, ...extra }, text)
 const icoBtn = (icon, label, onclick, extra = {}) => h('button', { class: 'icon', type: 'button', 'aria-label': label, title: label, onclick, ...extra }, svg(icon))
 const select = (value, options, onchange, extra = {}) => {
-  const el = h('select', { onchange: (e) => onchange(e.target.value), ...extra }, options.map(([v, label]) => h('option', { value: v }, label)))
+  // A pick is not half-typed text: core.js must not put it back over what the assistant sets later.
+  const el = h('select', { onchange: (e) => { TYPED.field = null; onchange(e.target.value) }, ...extra }, options.map(([v, label]) => h('option', { value: v }, label)))
   el.value = value ?? ''
   return el
 }

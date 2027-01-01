@@ -1,6 +1,6 @@
 {
   "id": "quality_safety",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
@@ -58,7 +58,7 @@
         "id": "hr_records",
         "range": "^0.1",
         "methods": [
-          "share.staff"
+          "hr_records_own_staff"
         ]
       },
       {

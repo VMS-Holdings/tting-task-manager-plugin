@@ -609,7 +609,7 @@ fn people_are_suggested_from_the_staff_and_from_before() {
     let app = open("ko");
     let part = item(&app, "브라켓", "made", "");
     call(&app, "changes.save", json!({ "name": "가", "lines": [{ "item": part }], "approvers": ["박서준", "외부 감리"] }));
-    app.host.stand_in(|_, _| Ok(json!({ "people": [{ "id": "1", "name": "박서준", "dept": "설계", "left": null }, { "id": "2", "name": "이지난", "dept": null, "left": "2020-01-01" }, { "id": "3", "name": "최예정", "dept": "구매", "left": "2999-01-01" }, { "id": "4" }] })));
+    app.host.stand_in(|_, p| if p["method"] == "hr_records_own_staff" { Ok(json!({ "summary": "4 people", "result": { "people": [{ "id": "1", "name": "박서준", "dept": "설계", "left": null }, { "id": "2", "name": "이지난", "dept": null, "left": "2020-01-01" }, { "id": "3", "name": "최예정", "dept": "구매", "left": "2999-01-01" }, { "id": "4" }] } })) } else { Err("method not found".into()) });
     let rows = call(&app, "ask.people", json!({ "q": "" }))["rows"].clone();
     let mut names: Vec<(&str, &str, &str)> = rows.as_array().unwrap().iter().map(|r| (r["name"].as_str().unwrap(), r["dept"].as_str().unwrap(), r["from"].as_str().unwrap())).collect();
     names.sort_unstable();
@@ -620,7 +620,7 @@ fn people_are_suggested_from_the_staff_and_from_before() {
 #[test]
 fn without_the_other_plugins_nothing_breaks() {
     let app = open("ko");
-    for answer in [Err("host.plugins.call timed out".to_string()), Err("not installed".into()), Ok(json!(null)), Ok(json!({ "result": { "items": "x" }, "people": 3 })), Ok(json!([1, 2]))] {
+    for answer in [Err("host.plugins.call timed out".to_string()), Err("not installed".into()), Ok(json!(null)), Ok(json!({ "result": { "items": "x", "people": 3 } })), Ok(json!([1, 2]))] {
         app.host.stand_in(move |_, _| answer.clone());
         assert_eq!(call(&app, "ask.stock", json!({ "q": "볼트" }))["rows"], json!([]));
         assert_eq!(call(&app, "ask.people", json!({ "q": "박" }))["rows"], json!([]));

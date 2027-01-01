@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Dates of the timetable now come from Class timetable 0.1.3 or later. The app asks you to agree to the connection again when it updates. With an older one its dates are not shown. While the sample semester is chosen there, its made-up dates no longer appear here.
+
 ## 0.2.1
 
 - What you are typing no longer lands in another row when the assistant changes the list at the same moment.

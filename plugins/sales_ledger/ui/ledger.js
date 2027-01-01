@@ -3,31 +3,29 @@ const ledgerView = (() => {
 const SPANS = ['all', 'this_month', 'last_month', 'three_months', 'custom']
 let at = null, turn = 0, frame = null
 
-const askOf = () => { const { from, to } = spanOf(at.period, at.from, at.to); return { customer_id: at.id, ...(from && { from }), ...(to && { to }) } }
-/** Reads the ledger again when the book, the day or the period is another one. */
-async function fresh() {
-  const want = JSON.stringify([askOf(), S.rev, S.today])
-  if (at.asked === want) return
-  at.asked = want
-  const mine = ++turn
+const askOf = (today) => { const { from, to } = spanOf(at.period, at.from, at.to, today); return { customer_id: at.id, ...(from && { from }), ...(to && { to }) } }
+/** Whose ledger is shown from now on. */
+function open(id) { if (at?.id !== id || !frame?.el.isConnected) at = { id, period: 'all', from: '', to: '', got: null } }
+/** Reads the ledger. An answer to another customer or period than the last one asked for is dropped. */
+async function read(s) {
+  const mine = ++turn, whose = at
   try {
-    const got = await call('ledger', askOf())
-    if (mine !== turn) return
-    at.got = got
-    still(fill)
-  } catch (e) { if (mine === turn) { at.asked = null; sayError(e) } }
+    const got = await call('ledger', askOf(s.today))
+    return () => { if (mine === turn) whose.got = got }
+  } catch (e) {
+    if (mine !== turn) return () => {}
+    throw e
+  }
 }
 
-function draw(place, id) {
-  if (at?.id !== id || !place.contains(frame?.el)) {
-    at = { id, period: 'all', from: '', to: '', got: null, asked: null }
-    frame = { head: h('div'), open: h('div'), bar: h('div', { class: 'bar' }), rows: h('div') }
+function draw(place) {
+  if (frame?.at !== at || frame.lang !== lang || !place.contains(frame.el)) {
+    frame = { at, lang, head: h('div'), open: h('div'), bar: h('div', { class: 'bar' }), rows: h('div') }
     frame.el = h('div', { id: 'ledger' }, frame.head, frame.open, h('section', { class: 'card' }, frame.bar, frame.rows))
     place.replaceChildren(frame.el)
     drawBar()
   }
   fill()
-  fresh()
 }
 function fill() {
   frame.head.replaceChildren(...head())
@@ -57,7 +55,7 @@ function unpaid(open) {
   return h('section', { class: 'card', id: 'ledger-open' }, h('header', {}, h('h2', {}, t('ledger.open'))),
     h('table', { class: 'list cards stay' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('ledger.date')), h('th', { scope: 'col' }, t('ledger.due')), h('th', { scope: 'col' }, t('ledger.late')), h('th', { scope: 'col', class: 'num' }, t('ledger.left')), h('td'))),
-      h('tbody', {}, open.map((o) => h('tr', { 'data-open': o.sale_id != null, onclick: o.sale_id != null && ((e) => { if (!e.target.closest('[data-apart]')) openSale(o.sale_id) }) },
+      h('tbody', {}, open.map((o) => h('tr', { 'data-id': `unpaid-${o.sale_id ?? o.kind}-${o.date}`, 'data-open': o.sale_id != null, onclick: o.sale_id != null && ((e) => { if (!e.target.closest('[data-apart]')) openSale(o.sale_id) }) },
         h('td', { class: 'head' }, o.sale_id != null ? h('button', { class: 'link', type: 'button', 'data-key': 'unpaid-' + o.sale_id, 'aria-label': `${dayText(o.date)} ${name(o)}` }, dayText(o.date)) : dayText(o.date), ' ', h('span', { class: 'sub' }, name(o))),
         h('td', { 'data-label': t('ledger.due') }, dayText(o.due)),
         h('td', { 'data-label': t('ledger.late') }, o.overdue_days > 0 ? h('b', { class: 'warn' }, t('paid.late', { n: o.overdue_days })) : '-'),
@@ -66,9 +64,9 @@ function unpaid(open) {
 }
 
 function drawBar() {
-  const set = (more) => { Object.assign(at, more); still(drawBar); fresh() }
+  const set = (more) => { Object.assign(at, more); still(drawBar); look() }
   // A period that is being typed is asked for when both days are there.
-  const typed = (key) => (v) => { at[key] = v; if (at.from && at.to) fresh() }
+  const typed = (key) => (v) => { at[key] = v; if (at.from && at.to) look() }
   frame.bar.replaceChildren(h('h2', {}, t('ledger.title')),
     select(at.period, SPANS.map((p) => [p, t('period.' + p)]), (v) => set({ period: v, ...(v === 'custom' && !at.from && spanOf('three_months')) }), { id: 'ledger-period', class: 'fit', 'aria-label': `${t('ledger.title')}: ${t('sales.period')}` }),
     ...(at.period === 'custom' ? [h('span', { class: 'days' }, dateBox(at.from, { id: 'ledger-from', 'aria-label': t('period.from'), typed: typed('from') }), h('span', { 'aria-hidden': 'true' }, '~'), dateBox(at.to, { id: 'ledger-to', 'aria-label': t('period.to'), typed: typed('to') }))] : []),
@@ -101,12 +99,12 @@ function line(r) {
   const go = sold ? () => openSale(r.id) : paid ? () => openPayment({ id: r.id }) : null
   const kind = r.kind === 'opening' ? openingName(r.balance) : t('ledger.' + r.kind)
   const what = [r.title && (r.more > 0 ? t('sales.and_more', { name: r.title, n: r.more }) : r.title), r.kind === 'payment' && r.method && t('method.' + r.method)].filter(Boolean).join(' · ')
-  return h('tr', { 'data-open': !!go, onclick: go && (() => go()), class: paid ? 'came' : '' },
+  return h('tr', { 'data-id': `${r.kind}-${r.id}`, 'data-open': !!go, onclick: go && (() => go()), class: paid ? 'came' : '' },
     h('td', { 'data-label': t('ledger.date'), class: 'day' }, dayText(r.date)),
     h('td', { class: 'head' }, go ? h('button', { class: 'link', type: 'button', 'data-key': `line-${r.kind}-${r.id}` }, kind) : kind, what && h('span', { class: 'plain' }, ' ' + what), r.memo && h('span', { class: 'sub memo' }, r.memo)),
     r.sale || sold ? money$('sale', r.sale) : h('td', { class: 'none' }),
     r.paid || paid ? money$('payment', r.paid) : h('td', { class: 'none' }),
     money$('balance', r.balance))
 }
-return { draw }
+return { draw, open, read, fill }
 })()

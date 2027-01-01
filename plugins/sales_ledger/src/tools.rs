@@ -3,6 +3,7 @@
 //! the card cannot differ from the work. When the ledger is no longer the one on the card, nothing is done.
 use crate::app::App;
 use crate::check::int;
+use crate::contract::{self, Act, BOOK, CHASE, DOCUMENT, EDITS, Edit, LEDGER, MONTH_SALES, MOST, OF_CUSTOMER, OF_ITEM, ON_PAPER, OWED, RECEIVABLES, REPORT, SALES, merged};
 use crate::customers::key;
 use crate::cx::Cx;
 use crate::reader::Book;
@@ -14,254 +15,29 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-const SALES: &str = "sales_ledger_sales";
-const RECEIVABLES: &str = "sales_ledger_receivables";
-const LEDGER: &str = "sales_ledger_ledger";
-const REPORT: &str = "sales_ledger_report";
-const BOOK: &str = "sales_ledger_book";
-const DOCUMENT: &str = "sales_ledger_document";
-const CHASE: &str = "sales_ledger_chase";
-const EDIT: &str = "sales_ledger_edit";
-const MONTH_SALES: &str = "sales_ledger_month_sales";
-const OWED: &str = "sales_ledger_owed_on_day";
-/// The tools other plugins may call by name. They only read.
-pub const GIVES: [&str; 2] = [MONTH_SALES, OWED];
-/// Rows of one answer, and entries of one change.
-const MOST: usize = 100;
 /// Entries named on a card.
 const NAMED: usize = 5;
 /// The app gives up on a tool after two minutes.
 const PATIENCE: Duration = Duration::from_secs(100);
 
-struct Act {
-    name: &'static str,
-    does: &'static str,
-    needs: &'static [&'static str],
-    may: &'static [&'static str],
-    /// A person approves it on a card.
-    asks: bool,
-}
-
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false }
-}
-
-const fn asks(mut a: Act) -> Act {
-    a.asks = true;
-    a
-}
-
-const ACTS: [Act; 19] = [
-    act("add_sales", "Adds sales, all or none. A price left out is the one this customer paid last, else the item's own less the customer's discount. When a sale would go over the customer's limit nothing is added and the amount is told: ask the user before sending `allow_over`.", &["sales"], &["allow_over"]),
-    act("return_sale", "Adds a return of a sale: all of it, or the given lines with quantities above zero.", &["sale"], &["lines", "date", "memo"]),
-    asks(act("update_sale", "Changes the given fields of one sale. `lines` replaces all of its lines.", &["sale", "sale_set"], &[])),
-    asks(act("delete_sales", "Removes sales. Payments and returns tied to them stay.", &["sale_refs"], &[])),
-    act("add_payments", "Adds money received, all or none. One that is already there (same customer, day and amount) is left out and named in `already_there`.", &["payments"], &["allow_duplicate"]),
-    asks(act("update_payment", "Changes the given fields of one payment.", &["payment_id", "payment_set"], &[])),
-    asks(act("delete_payments", "Removes payments.", &["payment_ids"], &[])),
-    act("save_customers", "Adds customers, or changes the given fields of those named by `customer`. All or none. It takes no value out: `clear_values` does.", &["customers"], &[]),
-    asks(act("set_opening", "Sets what a customer owed before this ledger began. Below zero: paid in advance. Null removes it.", &["customer", "amount"], &["date"])),
-    act("hide_customers", "Takes customers out of the lists to choose from, or with `on` false puts them back. Their entries stay.", &["customer_refs"], &["on"]),
-    asks(act("delete_customers", "Removes customers without any sale or payment.", &["customer_refs"], &[])),
-    act("save_items", "Adds items, or changes the given fields of those named by `item`. All or none. It takes no value out: `clear_values` does.", &["items"], &[]),
-    act("hide_items", "Takes items out of the lists to choose from, or with `on` false puts them back.", &["item_refs"], &["on"]),
-    asks(act("clear_values", "Empties fields of one customer or one item.", &["fields"], &["customer", "item"])),
-    asks(act("delete_items", "Removes items that were never sold.", &["item_refs"], &[])),
-    asks(act("save_settings", "Changes the given settings.", &["settings"], &[])),
-    act("write_message", "Replaces the kept text to a customer that sales_ledger_chase wrote.", &["customer", "text"], &[]),
-    act("load_sample", "Fills in three made-up months to look around. Only while there is no customer and no sale.", &[], &[]),
-    asks(act("clear_sample", "Removes the made-up entries and everything entered for made-up customers.", &[], &[])),
-];
-
 fn tell(text: impl Into<String>) -> Fault {
     Fault(USER_ERROR, text.into())
 }
 
-// ---- what the tools take
-
-fn text(about: &str) -> Value {
-    json!({ "type": "string", "description": about })
-}
-
-fn one_of(of: &[&str], about: &str) -> Value {
-    json!({ "type": "string", "enum": of, "description": about })
-}
-
-fn yes(about: &str) -> Value {
-    json!({ "type": "boolean", "description": about })
-}
-
-fn number(about: &str) -> Value {
-    json!({ "type": "number", "description": about })
-}
-
-fn or_null(of: &str, about: &str) -> Value {
-    json!({ "type": [of, "null"], "description": about })
-}
-
-fn name_or_id(about: &str) -> Value {
-    json!({ "type": ["string", "integer"], "description": about })
-}
-
-fn some(of: Value, about: &str) -> Value {
-    json!({ "type": "array", "minItems": 1, "maxItems": MOST, "items": of, "description": about })
-}
-
-fn object(mut props: Value, need: &[&str]) -> Value {
-    for of in props.as_object_mut().into_iter().flat_map(Map::values_mut) {
-        if of["description"] == "" {
-            *of = without(of.take(), &["description"]);
-        }
+/// The arguments without what is null. Where null is a value of its own, such as an opening balance to remove, it stays.
+fn meant(schema: &Value, v: &Value) -> Value {
+    let stays = |k: &str| {
+        let of = &schema["properties"][k];
+        of.is_null() || of["type"].as_array().is_some_and(|t| t.iter().any(|t| t == "null"))
+    };
+    match v {
+        Value::Object(o) => o.iter().filter(|(k, x)| !x.is_null() || stays(k)).map(|(k, x)| (k.clone(), meant(&schema["properties"][k.as_str()], x))).collect::<Map<_, _>>().into(),
+        Value::Array(a) => a.iter().map(|x| meant(&schema["items"], x)).collect(),
+        _ => v.clone(),
     }
-    json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
 }
 
-const DAY: &str = "YYYY-MM-DD, up to today. Default: today.";
-const MODES: [&str; 3] = ["excluded", "included", "none"];
-const METHODS: [&str; 5] = ["bank", "cash", "card", "other", "adjust"];
-const OF_CUSTOMER: [&str; 10] = ["limit", "discount", "payers", "reg_no", "owner", "contact", "phone", "email", "address", "memo"];
-const OF_ITEM: [&str; 3] = ["price", "unit", "spec"];
-const ON_PAPER: [&str; 4] = ["balance", "account", "due", "note"];
-
-fn line_schema() -> Value {
-    object(
-        json!({
-            "item": name_or_id("Name or id of an item."), "new_item": yes("Makes the item when there is none of this name. Only when the user wants a new one."),
-            "name_only": yes("Keeps the name without making an item."), "spec": text("Of a new item or a name only."), "unit": text("Of a new item or a name only."),
-            "qty": number("Up to 3 decimals. Not 0, except to leave an item out of `same_as_last`."), "price": number("Of one unit, only when the user gave one. Decimals stay as given: 12.5. With tax when `tax` is included, else without."),
-            "no_tax": yes("Default: as the item is."), "note": text("At most 100 characters."), "discount": number("In place of all the rest: an amount above 0 to take off, before tax unless `tax` is included."),
-        }),
-        &[],
-    )
-}
-
-fn sale_fields() -> Value {
-    json!({
-        "date": text(DAY), "tax": one_of(&MODES, "Whether prices are without tax, with tax, or there is no tax. Default: the setting."),
-        "due": text("Last day to pay, YYYY-MM-DD. Default: from the customer's term."), "memo": text("Shown on the statement. At most 500 characters."),
-        "lines": { "type": "array", "maxItems": 50, "items": line_schema(), "description": "1 to 50 lines." },
-    })
-}
-
-fn payment_fields() -> Value {
-    json!({
-        "customer": name_or_id("Name or id."), "payer": text("The name on the bank notice. Without `customer` it is looked up among the names and payers of the customers."), "date": text(DAY),
-        "amount": number("Money given back is below zero."), "method": one_of(&METHODS, "Default bank. `adjust` only corrects a balance: no money moved."),
-        "sale": { "type": ["string", "integer", "null"], "description": "Id or number of the sale it pays. Default: the oldest unpaid ones." }, "memo": text("At most 200 characters."),
-    })
-}
-
-fn merged(mut a: Value, b: Value) -> Value {
-    if let (Some(a), Value::Object(b)) = (a.as_object_mut(), b) {
-        a.extend(b);
-    }
-    a
-}
-
-fn term_schema() -> Value {
-    json!({ "type": ["integer", "string"], "description": "Days after the sale (0 to 365), or `next_month_end`." })
-}
-
-fn customer_fields() -> Value {
-    json!({
-        "customer": name_or_id("Name or id of the one to change. Leave out to add one."), "name": text("Must differ from the others."), "reg_no": text("Business number."), "owner": text("Representative."),
-        "contact": text("Person to talk to."), "phone": text(""), "email": text(""), "address": text(""), "memo": text(""),
-        "payers": { "type": "array", "maxItems": 10, "items": { "type": "string" }, "description": "Names this customer pays under. Replaces the list." }, "term": term_schema(),
-        "limit": number("The balance it should not go above."), "discount": number("Percent off the items' own prices."),
-        "opening": number("Only for a new one: what it owed before this ledger began. Below zero: paid in advance."), "opening_date": text("Needed with `opening`. Entries before this day are refused."),
-    })
-}
-
-fn settings_schema() -> Value {
-    let flags: Map<String, Value> = ON_PAPER.iter().map(|k| (k.to_string(), json!({ "type": "boolean" }))).collect();
-    object(
-        json!({
-            "company": object(json!({ "name": text(""), "reg_no": text(""), "owner": text(""), "address": text(""), "phone": text(""), "account": text("Bank account shown to customers.") }), &[]),
-            "currency": one_of(&money::CURRENCIES, "Fixed once an amount is entered."), "tax_rate": number("Percent, 0 to 30. Past sales keep theirs."), "tax": one_of(&MODES, "Default for new sales."),
-            "term": term_schema(), "statement_shows": object(Value::Object(flags), &[]),
-        }),
-        &[],
-    )
-}
-
-fn edit_tool(outside: bool) -> Value {
-    let acts: Vec<&Act> = ACTS.iter().filter(|a| !outside || !a.asks).collect();
-    let ticks = |of: &[&str]| of.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>().join(", ");
-    let lines: Vec<String> = acts
-        .iter()
-        .map(|a| {
-            let needs = if a.needs.is_empty() { String::new() } else { format!(" Needs {}.", ticks(a.needs)) };
-            let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", ticks(a.may)) };
-            format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
-        })
-        .collect();
-    let refs = |about: &str| some(json!({ "type": ["string", "integer"] }), about);
-    let new_sale = merged(
-        sale_fields(),
-        json!({ "customer": name_or_id("Name or id."), "new_customer": yes("Makes the customer when there is none of this name. Only when the user wants a new one."),
-            "same_as_last": yes("Copies the lines and prices of the customer's last sale. `lines` then holds only what differs; `qty` 0 leaves an item out.") }),
-    );
-    let all = json!({
-        "sales": some(object(new_sale, &["customer"]), "Sales to add."), "allow_over": yes("Adds sales that go over a limit. Only after the user said so."),
-        "sale": name_or_id("Id, or number such as 2026-12-29-1."), "sale_refs": refs("Ids or numbers of sales."), "lines": sale_fields()["lines"],
-        "sale_set": object(merged(sale_fields(), json!({ "customer": name_or_id("Name or id.") })), &[]),
-        "payments": some(object(payment_fields(), &["amount"]), "Payments to add, each with `customer` or `payer`."), "allow_duplicate": yes("Adds payments although the same ones are there. Only after the user said so."),
-        "payment_id": { "type": "integer", "description": "From sales_ledger_ledger." }, "payment_ids": some(json!({ "type": "integer" }), "From sales_ledger_ledger."),
-        "payment_set": object(payment_fields(), &[]), "customers": some(object(customer_fields(), &[]), ""), "customer": name_or_id("Name or id."), "customer_refs": refs("Names or ids."),
-        "fields": some(one_of(&[&OF_CUSTOMER[..], &OF_ITEM[..]].concat(), ""), "The first ten are of a customer, `price`, `unit` and `spec` of an item."),
-        "amount": or_null("number", "Owed at the start of `date`."), "date": text(DAY), "memo": text(""), "on": yes("Default true."), "text": text("At most 2000 characters."),
-        "items": some(object(json!({ "item": name_or_id("Name or id of the one to change. Leave out to add one."), "name": text("Name and spec together must differ from the others."), "spec": text("Size or kind."),
-            "unit": text("Such as box."), "price": number("Without tax. Decimals stay as given."), "no_tax": yes("Never taxed.") }), &[]), ""),
-        "item_refs": refs("Names or ids."), "item": name_or_id("Name or id."), "settings": settings_schema(),
-    });
-    let mut props = Map::from_iter([("action".to_string(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }))]);
-    for k in acts.iter().flat_map(|a| a.needs.iter().chain(a.may)) {
-        props.insert(k.to_string(), all[*k].clone());
-    }
-    let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
-    let mut tool = json!({ "name": EDIT, "inputSchema": object(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() },
-        "description": format!("Changes the sales ledger. Customers and items are given by name or id; a name that fits several is refused with the candidates. To enter orders or bank notices from a text, read it yourself and use `add_sales` and `add_payments`.\n{}", lines.join("\n")) });
-    if !asking.is_empty() {
-        tool["ask"] = json!(asking);
-    }
-    tool
-}
-
-pub fn list(outside: bool) -> Vec<Value> {
-    let customer = || name_or_id("Only this customer: name or id.");
-    let item = || name_or_id("Only this item: name or id.");
-    let (from, to) = (|| text("First day, YYYY-MM-DD."), || text("Last day, YYYY-MM-DD."));
-    let status = || one_of(&["unpaid", "overdue", "return"], "Only these sales.");
-    let period = || one_of(&["this_month", "last_month", "three_months", "year", "custom"], "Default three_months, or custom when `from` or `to` is given.");
-    let groups = ["customer", "item", "day", "month"];
-    let tool = |name: &str, does: &str, props: Value, need: &[&str], reads: bool| json!({ "name": name, "description": does, "inputSchema": object(props, need), "annotations": { "readOnlyHint": reads, "destructiveHint": false } });
-    let kept = if outside { "Files are kept for an hour at the given path." } else { "Files are saved to the user's downloads." };
-    vec![
-        tool(SALES, "Finds sales, the newest first, or with `sale` shows one with its lines, what paid it and its returns. `total` has tax in it, `supply` has not. The sums are of all that fit; `more` tells how many are not shown. Empty fields are left out.",
-            json!({ "sale": name_or_id("Id, or number such as 2026-12-29-1. Takes nothing else with it."), "customer": customer(), "item": item(), "from": from(), "to": to(), "status": status(), "text": text("Part of a customer's or item's name."),
-                "limit": { "type": "integer", "description": "1 to 100. Default 50." }, "offset": { "type": "integer", "description": "How many to skip." } }), &[], true),
-        tool(RECEIVABLES, "What customers still owe, the most overdue first. A balance below zero is money received in advance. With `customer`, also each unpaid sale.", json!({ "customer": customer() }), &[], true),
-        tool(LEDGER, "Sales and payments of one customer by day with the running balance. `carry` is the balance before `from`. Gives the ids of payments. The latest 200 rows; `more` tells how many older ones are not shown.",
-            json!({ "customer": name_or_id("Name or id."), "from": from(), "to": to() }), &["customer"], true),
-        tool(REPORT, "Sales figures of a period: sums, the comparison with the period before, the last six months, and rows by `group`, each divided by `split`. `supply` (without tax) is what counts as sales. `share` and `change` are percent.",
-            json!({ "period": period(), "from": from(), "to": to(), "group": one_of(&groups, "Default customer."), "split": one_of(&groups, "Another one than `group`."), "customer": customer(), "item": item() }), &[], true),
-        tool(BOOK, "The customers with their terms and contacts, the items, what an item was sold for, or the settings.",
-            json!({ "what": one_of(&["customers", "items", "price_history", "settings"], ""), "text": text("Part of a name, for customers and items."), "item": name_or_id("Needed for price_history."), "customer": name_or_id("For price_history: the prices of this customer apart from those of others."),
-                "offset": { "type": "integer", "description": "How many to skip." } }), &["what"], true),
-        tool(DOCUMENT, &format!("Makes papers and tables. `statement`: the statement of one sale, or one for several sales of a customer, as text to send; with `save` also a page to print. `ledger`: a customer's ledger to print. The `_csv` ones are tables for a spreadsheet and take the filters of the tool of that name. {kept}"),
-            json!({ "what": one_of(&["statement", "ledger", "sales_csv", "receivables_csv", "ledger_csv", "report_csv"], ""), "sales": some(json!({ "type": ["string", "integer"] }), "For statement: ids or numbers."), "save": yes("For statement."),
-                "customer": customer(), "item": item(), "from": from(), "to": to(), "status": status(), "text": text("Part of a name."), "period": period(), "group": one_of(&groups, ""), "split": one_of(&groups, "") }), &["what"], false),
-        tool(CHASE, "Whom to ask first for overdue money and a message for each, written by a model or, when that fails, in fixed words. Nothing is sent. Gives the kept messages while they still fit the ledger. May take a minute.",
-            json!({ "tone": one_of(&["soft", "firm"], "Default: the one used last, else soft."), "rewrite": yes("Writes them again. Drops messages the user changed: only after the user said so.") }), &[], false),
-        tool(MONTH_SALES, "Only the sales of one calendar month until today as one sum, always without the made-up sample: what another plugin counts as income. `supply` is without tax, with returns taken off on the day of the return, a whole number in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won), unlike the other tools here. With `count` 0 nothing was written down. For rows, other periods or a comparison use sales_ledger_report.",
-            json!({ "month": text("YYYY-MM.") }), &["month"], true),
-        tool(OWED, "What each customer owed at the end of one day, the largest first, always without the made-up sample: what another plugin counts as money to come. `balance` has tax in it and is a whole number in the smallest unit of `currency` (1250 is 12.50 dollars, or 1250 won), unlike the other tools here. Below zero is money received in advance. `oldest` is the day of the oldest sale not paid in full. For who owes money now and what is overdue use sales_ledger_receivables.",
-            json!({ "day": text("YYYY-MM-DD.") }), &["day"], true),
-        edit_tool(outside),
-    ]
-}
-
-/// Whether arguments fit the schema the tool showed. Null counts as left out where null is not a value.
+/// Whether arguments fit the schema the tool showed.
 fn fits(schema: &Value, v: &Value, at: &str) -> Out<()> {
     let types: Vec<&str> = schema["type"].as_str().map_or_else(|| schema["type"].as_array().into_iter().flatten().filter_map(Value::as_str).collect(), |t| vec![t]);
     let is = |t: &&str| match *t {
@@ -294,9 +70,7 @@ fn fits(schema: &Value, v: &Value, at: &str) -> Out<()> {
             let Some(of) = props.get(k) else {
                 return Err(tell(format!("{named} does not take `{k}`. It takes: {}", props.keys().cloned().collect::<Vec<_>>().join(", "))));
             };
-            if !x.is_null() {
-                fits(of, x, &if at.is_empty() { k.clone() } else { format!("{at}.{k}") })?;
-            }
+            fits(of, x, &if at.is_empty() { k.clone() } else { format!("{at}.{k}") })?;
         }
         let missing = |k: &&str| v[*k].is_null() || v[*k].as_str().is_some_and(|t| t.trim().is_empty());
         if let Some(k) = schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str).find(missing) {
@@ -307,21 +81,30 @@ fn fits(schema: &Value, v: &Value, at: &str) -> Out<()> {
 }
 
 /// The action a call names, once its arguments fit it.
-fn act_of(args: &Value) -> Out<&'static Act> {
+fn act_of(edit: &Edit, args: &Value) -> Out<&'static Act> {
     let name = args["action"].as_str().unwrap_or_default();
-    let act = ACTS.iter().find(|a| a.name == name).ok_or_else(|| tell(format!("`action` must be one of: {}", ACTS.map(|a| a.name).join(", "))))?;
-    let takes: Vec<&str> = act.needs.iter().chain(act.may).copied().collect();
-    if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, v)| *k != "action" && !v.is_null() && !takes.contains(&k.as_str())) {
-        return Err(tell(format!("`{name}` does not take `{k}`. It takes: {}", takes.join(", "))));
-    }
-    // Null is a value only for the opening balance.
-    let empty = |k: &&&str| {
-        let v = &args[**k];
-        args.get(**k).is_none() || (v.is_null() && !(name == "set_opening" && **k == "amount")) || v.as_str().is_some_and(|s| s.trim().is_empty()) || v.as_object().is_some_and(Map::is_empty)
+    let Some(act) = edit.acts.iter().find(|a| a.name == name) else {
+        let other = EDITS.iter().find(|e| e.acts.iter().any(|a| a.name == name)).map(|e| format!(" `{name}` is one of {}.", e.name)).unwrap_or_default();
+        return Err(tell(format!("`action` must be one of: {}.{other}", edit.acts.iter().map(|a| a.name).collect::<Vec<_>>().join(", "))));
     };
+    let takes: Vec<&str> = ["action"].iter().chain(act.needs).chain(act.may).copied().collect();
+    only(args, name, &takes)?;
+    let empty = |k: &&&str| args.get(**k).is_none_or(|v| v.as_str().is_some_and(|s| s.trim().is_empty()) || v.as_object().is_some_and(Map::is_empty));
     match act.needs.iter().find(empty) {
         Some(k) => Err(tell(format!("`{name}` needs `{k}`"))),
         None => Ok(act),
+    }
+}
+
+/// What would have no effect is refused, or the answer would look as if it had.
+fn only(args: &Value, of: &str, takes: &[&str]) -> Out<()> {
+    match args.as_object().into_iter().flat_map(Map::keys).find(|k| !takes.contains(&k.as_str())) {
+        Some(k) => {
+            let other: Vec<&str> = takes.iter().filter(|t| !["action", "what"].contains(t)).copied().collect();
+            let rest = if other.is_empty() { " nothing else".to_string() } else { format!(": {}", other.join(", ")) };
+            Err(tell(format!("`{of}` does not take `{k}`. It takes{rest}")))
+        }
+        None => Ok(()),
     }
 }
 
@@ -498,6 +281,12 @@ fn answer(summary: impl Into<String>, result: Value) -> Rpc {
 /// The filters the screen has, with names looked up.
 fn filters(cx: &Cx, args: &Value) -> Rpc {
     let mut out = json!({});
+    if opt(args, "period").is_some_and(|p| p != "custom") && !(args["from"].is_null() && args["to"].is_null()) {
+        return Err(tell("`from` and `to` go only with `period` custom, or without `period`"));
+    }
+    if opt(args, "split").is_some_and(|by| by == opt(args, "group").unwrap_or("customer".into())) {
+        return Err(tell("`split` must be another one than `group`, which is customer when it is left out"));
+    }
     for k in ["from", "to"] {
         if let Some(day) = opt(args, k) {
             crate::day::read(&day).ok_or_else(|| tell(format!("`{k}` must be a day as YYYY-MM-DD")))?;
@@ -527,6 +316,7 @@ fn filters(cx: &Cx, args: &Value) -> Rpc {
 
 fn sales(cx: &Cx, args: &Value) -> Rpc {
     if !args["sale"].is_null() {
+        only(args, "sale", &["sale"])?;
         let got = desk::run(cx, "sale.get", &json!({ "id": sale(cx, &args["sale"])? }))?;
         let said = format!("{}, {}, {}.", s(&got["sale"], "number"), s(&got["sale"], "customer"), cx.show(int(&got["sale"]["total"]).unwrap_or(0)));
         return answer(said, human(cx, &got));
@@ -604,6 +394,12 @@ fn report(cx: &Cx, args: &Value) -> Rpc {
 
 fn book(cx: &Cx, args: &Value) -> Rpc {
     let what = s(args, "what");
+    let takes: &[&str] = match what.as_str() {
+        "settings" => &["what"],
+        "price_history" => &["what", "item", "customer"],
+        _ => &["what", "text", "offset"],
+    };
+    only(args, &what, takes)?;
     match what.as_str() {
         "settings" => {
             let p = crate::prefs::get(cx.c)?;
@@ -617,7 +413,8 @@ fn book(cx: &Cx, args: &Value) -> Rpc {
             }
             let who = if args["customer"].is_null() { None } else { Some(customer(cx, &args["customer"])?) };
             let got = desk::run(cx, "price.history", &json!({ "item_id": item(cx, &args["item"])?, "customer_id": who }))?;
-            answer("The last prices, at most 5 each.", human(cx, &json!({ "currency": cx.cur, "customer": got["here"], "others": got["others"] })))
+            let left = |k: &str| int(&got["count"][k]).unwrap_or(0) - list_of(&got[k]).len() as i64;
+            answer("The last prices, at most 5 each.", human(cx, &json!({ "currency": cx.cur, "customer": got["here"], "others": got["others"], "more": { "customer": left("here"), "others": left("others") } })))
         }
         _ => {
             let all = if what == "items" { items::shown(cx)? } else { customers::shown(cx, None, &owed::books(cx, None, None)?)? };
@@ -633,6 +430,14 @@ fn book(cx: &Cx, args: &Value) -> Rpc {
 
 fn document(cx: &Cx, args: &Value, outside: bool) -> Rpc {
     let what = s(args, "what");
+    let takes: &[&str] = match what.as_str() {
+        "statement" => &["what", "sales", "save"],
+        "sales_csv" => &["what", "customer", "item", "from", "to", "status", "text"],
+        "receivables_csv" => &["what", "customer", "text"],
+        "report_csv" => &["what", "period", "from", "to", "group", "split", "customer", "item"],
+        _ => &["what", "customer", "from", "to"],
+    };
+    only(args, &what, takes)?;
     let mut result = json!({});
     let mut said = String::new();
     let made = match what.strip_suffix("_csv") {
@@ -668,22 +473,33 @@ fn document(cx: &Cx, args: &Value, outside: bool) -> Rpc {
 
 /// The messages to customers. A model writes them in the background, as for the screen; this only waits for it.
 fn messages(app: &Arc<App>, args: &Value, patience: Duration) -> Rpc {
-    let look = || app.read(None, |cx| Ok((chase::shown(cx)?, cx.cur.clone())));
-    let had = look()?.0;
+    let had = app.read(None, chase::shown)?;
     let tone = opt(args, "tone").or(opt(&had, "tone")).unwrap_or_else(|| "soft".into());
     let (rewrite, writing, same) = (args["rewrite"] == true, had["writing"] == true, had["tone"] == tone.as_str());
     let good = !had.is_null() && !writing && same && had["stale"] != true;
     if rewrite || !(good || writing && same) {
-        if had["edited"] == true && !rewrite {
-            return Err(tell("The user changed these messages, and writing again drops that. Ask first, then send `rewrite`: true. Without another `tone`, messages that still fit the ledger are given as they are."));
-        }
-        let run = app.write(|cx| chase::begin(cx, &json!({ "tone": tone })))?;
-        let app = app.clone();
-        thread::spawn(move || chase::work(&app, &run));
+        let run = app.write(|cx| {
+            // Looked at once more: the user may have changed one since.
+            if chase::shown(cx)?["edited"] == true {
+                return Err(tell("The user changed these messages, and writing them again drops that. Ask first, then use `rewrite_messages` of sales_ledger_edit_message, which shows a card in the app. Without another `tone`, messages that still fit the ledger are given as they are."));
+            }
+            chase::begin(cx, &json!({ "tone": tone }))
+        })?;
+        compose(app, run);
     }
+    written(app, patience)
+}
+
+fn compose(app: &Arc<App>, run: String) {
+    let app = app.clone();
+    thread::spawn(move || chase::work(&app, &run));
+}
+
+/// The messages once they are written.
+fn written(app: &Arc<App>, patience: Duration) -> Rpc {
     let since = Instant::now();
     loop {
-        let now = look()?.0;
+        let now = app.read(None, chase::shown)?;
         if now["writing"] != true {
             let rows = list_of(&now["rows"]);
             let said = match rows.len() {
@@ -693,7 +509,7 @@ fn messages(app: &Arc<App>, args: &Value, patience: Duration) -> Rpc {
             return app.read(None, |cx| answer(said, merged(human(cx, &without(now.clone(), &["writing", "at"])), json!({ "currency": cx.cur }))));
         }
         if since.elapsed() > patience {
-            return answer("Still writing. Call this again in a moment.", json!({ "writing": true }));
+            return answer("Still writing. Call sales_ledger_chase in a moment.", json!({ "writing": true }));
         }
         thread::sleep(Duration::from_millis(100));
     }
@@ -1109,18 +925,11 @@ fn takes_out(was: &Value, given: &Value, k: &str) -> bool {
 }
 
 fn clear_values(cx: &Cx, say: &Cx, args: &Value) -> Out<Done> {
-    let (what, id) = match (args["customer"].is_null(), args["item"].is_null()) {
-        (false, true) => ("customer", customer(cx, &args["customer"])?),
-        (true, false) => ("item", item(cx, &args["item"])?),
-        _ => return Err(tell("`clear_values` needs either `customer` or `item`")),
-    };
+    let (what, id) = if args["item"].is_null() { ("customer", customer(cx, &args["customer"])?) } else { ("item", item(cx, &args["item"])?) };
     let read = || if what == "item" { item_json(cx, id) } else { customer_json(cx, id) };
     let was = read()?;
     let of: &[&str] = if what == "item" { &OF_ITEM } else { &OF_CUSTOMER };
     let asked: Vec<&str> = list_of(&args["fields"]).iter().filter_map(Value::as_str).collect();
-    if let Some(k) = asked.iter().find(|k| !of.contains(k)) {
-        return Err(tell(format!("`{k}` is not a field of `{what}`. It has: {}", of.join(", "))));
-    }
     let fields: Vec<&str> = of.iter().copied().filter(|k| asked.contains(k) && held(&was, k).is_some()).collect();
     if fields.is_empty() {
         return Err(tell("These fields are empty already. Nothing was changed."));
@@ -1293,6 +1102,18 @@ fn perform(cx: &Cx, say: &Cx, act: &Act, args: &Value) -> Out<Done> {
             desk::run(cx, "chase.edit", &json!({ "customer_id": id, "text": args["text"] })).map_err(|_| tell("There is no kept message to this customer. sales_ledger_chase writes them."))?;
             done("Message kept. It was not sent.", json!({ "customer_id": id }))
         }
+        "rewrite_messages" => {
+            let now = chase::shown(cx)?;
+            let lost: Vec<Value> = list_of(&now["rows"]).iter().filter(|r| r["edited"] == true).map(|r| json!([r["name"], r["text"]])).collect();
+            if lost.is_empty() {
+                return Err(tell("No kept message was changed, so nothing would be lost. sales_ledger_chase with `rewrite` writes them again."));
+            }
+            let tone = opt(args, "tone").or(opt(&now, "tone")).unwrap_or_else(|| "soft".into());
+            let run = chase::begin(cx, &json!({ "tone": tone }))?;
+            let names = lost.iter().map(|r| r[0].as_str().unwrap_or_default().to_string()).collect();
+            let card = vec![(label(say, "card.count"), lost.len().to_string()), (label(say, "card.which"), few(say, names)), (label(say, "chase.tone"), label(say, &format!("chase.{tone}"))), (label(say, "card.after"), label(say, "chase.again_body"))];
+            Ok(Done { said: String::new(), result: json!(run), card, basis: json!([lost, tone]) })
+        }
         "load_sample" => {
             let n = desk::run(cx, "sample.load", args).map_err(|f| if f.1 == "error.not_empty" { tell("There are customers or sales already, so the sample cannot be added.") } else { f })?;
             done("Sample entries added. They are made up.", n)
@@ -1325,12 +1146,10 @@ fn in_words(app: &App, f: Fault) -> Fault {
 }
 
 fn run(app: &Arc<App>, name: &str, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
-    let args = if args.is_null() { &json!({}) } else { args };
-    let tools = list(false);
-    let tool = tools.iter().find(|t| t["name"] == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
-    if name == EDIT {
-        let act = act_of(args)?;
-        fits(&tool["inputSchema"], args, "")?;
+    let (tool, args) = asked(name, args)?;
+    if let Some(edit) = EDITS.iter().find(|e| e.name == name) {
+        let act = act_of(edit, &args)?;
+        fits(&tool["inputSchema"], &args, "")?;
         if outside && act.asks {
             return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
         }
@@ -1338,23 +1157,35 @@ fn run(app: &Arc<App>, name: &str, args: &Value, given: Option<&Value>, outside:
             return Err(tell("This needs the user's approval on a card in the app. Nothing was done."));
         }
         let done = app.write(|cx| {
-            let done = perform(cx, cx, act, args)?;
+            let done = perform(cx, cx, act, &args)?;
             if act.asks && given != Some(&json!(stamp(act, &done.basis))) { Err(crate::rpc::user("error.changed")) } else { Ok(done) }
         })?;
+        if act.name == "rewrite_messages" {
+            compose(app, done.result.as_str().unwrap_or_default().to_string());
+            return written(app, PATIENCE);
+        }
         return answer(done.said, done.result);
     }
-    fits(&tool["inputSchema"], args, "")?;
+    fits(&tool["inputSchema"], &args, "")?;
     match name {
-        SALES => app.read(None, |cx| sales(cx, args)),
-        RECEIVABLES => app.read(None, |cx| receivables(cx, args)),
-        LEDGER => app.read(None, |cx| ledger(cx, args)),
-        REPORT => app.read(None, |cx| report(cx, args)),
-        BOOK => app.read(None, |cx| book(cx, args)),
-        MONTH_SALES => app.read(None, |cx| month_sales(cx, args)),
-        OWED => app.read(None, |cx| owed_on_day(cx, args)),
-        DOCUMENT => app.read(None, |cx| document(cx, args, outside)),
-        _ => messages(app, args, PATIENCE),
+        SALES => app.read(None, |cx| sales(cx, &args)),
+        RECEIVABLES => app.read(None, |cx| receivables(cx, &args)),
+        LEDGER => app.read(None, |cx| ledger(cx, &args)),
+        REPORT => app.read(None, |cx| report(cx, &args)),
+        BOOK => app.read(None, |cx| book(cx, &args)),
+        MONTH_SALES => app.read(None, |cx| month_sales(cx, &args)),
+        OWED => app.read(None, |cx| owed_on_day(cx, &args)),
+        DOCUMENT => app.read(None, |cx| document(cx, &args, outside)),
+        CHASE => messages(app, &args, PATIENCE),
+        _ => Err(tell(format!("unknown tool: {name}"))),
     }
+}
+
+/// The tool of a call, and the arguments as they are meant.
+fn asked(name: &str, args: &Value) -> Out<(Value, Value)> {
+    let tool = contract::list(false).into_iter().find(|t| t["name"] == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
+    let args = if args.is_null() { json!({}) } else { meant(&tool["inputSchema"], args) };
+    Ok((tool, args))
 }
 
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
@@ -1364,15 +1195,14 @@ pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, out
 /// What the person reads before allowing a call.
 pub fn card(app: &Arc<App>, name: &str, args: &Value, lang: &str) -> Rpc {
     let make = || -> Rpc {
-        if name != EDIT {
-            return Err(tell(format!("unknown tool: {name}")));
-        }
-        let act = act_of(args)?;
-        fits(&edit_tool(false)["inputSchema"], args, "")?;
+        let edit = EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
+        let (tool, args) = asked(name, args)?;
+        let act = act_of(edit, &args)?;
+        fits(&tool["inputSchema"], &args, "")?;
         let mut told = None;
         let end = app.write(|cx| {
             let say = Cx { c: cx.c, lang: lang.into(), today: cx.today, texts: cx.texts.clone(), data: cx.data.clone(), cur: cx.cur.clone() };
-            told = Some(perform(cx, &say, act, args)?);
+            told = Some(perform(cx, &say, act, &args)?);
             // The error takes back what was only tried.
             Err::<(), _>(tell("only a card"))
         });

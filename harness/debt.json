@@ -1,7 +1,6 @@
 {
   "about": "What each plugin still lacks of HARNESS.md. Written by npm run harness -- debt.",
   "plugins": {
-    "sales_ledger": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 47 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
     "seller_manager": { "no_tools": 1, "no_asks": 1, "uncovered": 52 }
   }

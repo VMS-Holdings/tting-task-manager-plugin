@@ -547,6 +547,7 @@
     "delete_items": "Delete items",
     "clear_values": "Clear saved values",
     "save_settings": "Change settings",
+    "rewrite_messages": "Write the messages again",
     "clear_sample": "Remove sample",
     "which": "What",
     "count": "Count",
@@ -603,6 +604,24 @@
     "same_customer": "Only sales to the same customer can be combined.",
     "in_use": "It has entries, so it cannot be deleted. Hide it to take it off the list.",
     "file": "Could not make the file. Please try again.",
-    "changed": "The ledger has changed in the meantime. Check it and try again."
+    "changed": "The ledger has changed in the meantime. Check it and try again.",
+    "behind": "The latest data could not be read, so this is what was read before."
+  },
+  "gone": {
+    "sale": "The sale you had open was deleted, so it was closed.",
+    "payment": "The payment you had open was deleted, so it was closed.",
+    "customer": "The customer you had open was deleted.",
+    "item": "The item you had open was deleted, so it was closed.",
+    "filter": "The customer or item you chose was deleted, so all of them are shown.",
+    "picked_customer": "The customer you chose was deleted. Choose again.",
+    "picked_item": "An item you chose was deleted. Its name is still here.",
+    "picked_sale": "The sale you chose was deleted. Choose which sale it is for again.",
+    "both": "The same value was changed elsewhere while you were typing. If you save, yours stays."
+  },
+  "widget": {
+    "title": "Money owed to you",
+    "sample": "{name} (sample)",
+    "late": "Late customers",
+    "empty": "Enter a sale and what customers owe you shows here"
   }
 }

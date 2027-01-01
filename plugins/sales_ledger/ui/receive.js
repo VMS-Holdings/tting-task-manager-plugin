@@ -5,12 +5,18 @@ const PAGE = 30
 const v = { customer: null, words: '', zero: false, page: PAGE, tone: null, folded: false }
 let frame = null
 
-function enter({ customer_id = null } = {}) { v.customer = customer_id }
+function enter({ customer_id = null } = {}) {
+  v.customer = customer_id
+  if (customer_id) ledgerView.open(customer_id)
+}
+/** Only one customer's ledger is read beside the state. */
+const read = async (s) => v.customer && s.customers.some((c) => c.id === v.customer) ? ledgerView.read(s) : () => {}
+const fill = () => { if (v.customer) ledgerView.fill() }
 
 function draw() {
   const place = byId('view-receive')
-  if (v.customer && !customerOf(v.customer)) v.customer = null
-  if (v.customer) return ledgerView.draw(place, v.customer)
+  if (v.customer && !customerOf(v.customer)) { v.customer = null; sayGone('gone.customer') }
+  if (v.customer) return ledgerView.draw(place)
   // What is typed in stays the same element, or a letter being composed is lost.
   if (frame?.lang !== lang) frame = build()
   if (!place.contains(frame.el)) place.replaceChildren(frame.el)
@@ -60,7 +66,7 @@ const COLS = [['customer'], ['overdue', 'num'], ['days', 'num'], ['balance', 'nu
 function table(rows, bare = false) {
   return h('table', { class: 'list cards paired owed' },
     h('thead', { class: bare && 'unseen' }, h('tr', {}, COLS.map(([k, cls]) => h('th', { scope: 'col', class: cls }, t('receive.' + k))))),
-    h('tbody', {}, rows.map((c) => h('tr', { 'data-open': true, onclick: () => goTab('receive', { customer_id: c.id }) },
+    h('tbody', {}, rows.map((c) => h('tr', { 'data-id': c.id, 'data-open': true, onclick: () => goTab('receive', { customer_id: c.id }) },
       h('td', { class: 'head' }, h('button', { class: 'link', type: 'button', id: 'owed-' + c.id }, c.name)),
       cell('overdue', c.overdue > 0 ? h('b', { class: 'warn' }, money(c.overdue)) : null),
       cell('days', c.overdue > 0 ? h('span', { class: 'warn' }, t('receive.late', { n: c.overdue_days })) : null),
@@ -92,13 +98,14 @@ function drawChase() {
     has && c.by === 'rules' && h('p', { class: 'note' }, h('span', {}, svg('alert', 14), ' ', t('chase.rules'))),
   ].filter(Boolean))
   const list = frame.chaseRows, sign = JSON.stringify([c?.at, c?.tone, rowsOf().map((r) => r.customer_id)])
-  if (busy) typed.clear()
+  // What is typed while new texts are written is kept by the server too. Only who is not asked any more takes it along.
+  if (!busy) for (const id of typed.keys()) if (!rowsOf().some((r) => r.customer_id === id)) typed.delete(id)
   // The same texts stay the same boxes: one of them may be typed in right now.
-  if (has && sign !== shown) { shown = sign; typed.clear(); list.replaceChildren(...rowsOf().map(rowOf)) }
+  if (has && sign !== shown) { shown = sign; list.replaceChildren(...rowsOf().map(rowOf)) }
   if (!has) { shown = ''; list.replaceChildren() }
   if (has) for (const r of rowsOf()) {
     const box = byId('chase-text-' + r.customer_id)
-    if (box && box !== document.activeElement && !typed.has(r.customer_id) && box.value !== r.text) box.value = r.text
+    if (box && box !== TYPED.field && !typed.has(r.customer_id) && box.value !== r.text) box.value = r.text
   }
   list.hidden = !has || v.folded
   requestAnimationFrame(() => list.querySelectorAll('textarea').forEach(grow))
@@ -117,12 +124,12 @@ function rowOf(r) {
       const mine = rowsOf().find((x) => x.customer_id === r.customer_id)
       // Until the state is read again it still has the text of before.
       if (mine) { mine.text = text; mine.edited = true }
-      if (typed.get(r.customer_id) === text) typed.delete(r.customer_id)
+      if (typed.get(r.customer_id) === text) { typed.delete(r.customer_id); TYPED.saved(box, text) }
     } catch (e) { sayError(e) }
   }
-  const box = h('textarea', { id: 'chase-text-' + r.customer_id, rows: 2, 'aria-label': t('chase.text', { name: r.name }), value: r.text, onblur: keep,
+  const box = h('textarea', { id: 'chase-text-' + r.customer_id, rows: 2, 'aria-label': t('chase.text', { name: r.name }), value: typed.get(r.customer_id) ?? r.text, onblur: keep,
     oninput: () => { grow(box); typed.set(r.customer_id, box.value); clearTimeout(timer); timer = setTimeout(keep, 600) } })
-  return h('li', {},
+  return h('li', { 'data-id': r.customer_id },
     h('div', { class: 'about' }, h('button', { class: 'link', type: 'button', 'data-key': 'chase-who-' + r.customer_id, onclick: () => goTab('receive', { customer_id: r.customer_id }) }, r.name),
       h('span', { class: 'warn' }, t('chase.late', { amount: money(r.overdue), n: r.days })), r.fixed && h('span', { class: 'tag' }, t('chase.fixed'))),
     r.reason && h('p', { class: 'why' }, r.reason),
@@ -134,5 +141,5 @@ const write = once(async () => {
   typed.clear()
   await run(() => call('chase.write', { tone: v.tone ?? S.chase?.tone ?? 'soft' }))
 })
-return { draw, enter, customer: () => v.customer }
+return { draw, enter, read, fill, customer: () => v.customer }
 })()

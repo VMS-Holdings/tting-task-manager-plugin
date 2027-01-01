@@ -40,7 +40,7 @@ const heads = (list) => h('thead', {}, h('tr', {}, list.map(([label, cls]) => h(
 function customerTable(rows, dim) {
   return h('table', { class: 'list cards paired' + (dim ? ' dim' : '') },
     heads([[t('customer.name')], [t('customer.contact')], [t('customer.phone')], [t('customer.term')], [t('customer.discount'), 'num'], [t('customer.limit'), 'num'], [t('customer.balance'), 'num']]),
-    h('tbody', {}, rows.map((c) => h('tr', { 'data-open': true, onclick: () => openCustomer({ id: c.id }) },
+    h('tbody', {}, rows.map((c) => h('tr', { 'data-id': `customer-${c.id}`, 'data-open': true, onclick: () => openCustomer({ id: c.id }) },
       h('td', { class: 'head' }, h('button', { class: 'link', type: 'button', id: 'customer-' + c.id }, c.name)),
       cell(t('customer.contact'), c.contact || null), cell(t('customer.phone'), c.phone || null, 'whole'), cell(t('customer.term'), termText(c.term), 'whole'),
       cell(t('customer.discount'), c.discount ? rateText(c.discount) : null, 'num'), cell(t('customer.limit'), c.limit == null ? null : money(c.limit), 'num'),
@@ -49,14 +49,12 @@ function customerTable(rows, dim) {
 function itemTable(rows, dim) {
   return h('table', { class: 'list cards paired' + (dim ? ' dim' : '') },
     heads([[t('item.name')], [t('item.spec')], [t('item.unit')], [t('item.price'), 'num'], [t('book.last_sold'), 'num']]),
-    h('tbody', {}, rows.map((i) => h('tr', { 'data-open': true, onclick: () => openItem({ id: i.id }) },
+    h('tbody', {}, rows.map((i) => h('tr', { 'data-id': `item-${i.id}`, 'data-open': true, onclick: () => openItem({ id: i.id }) },
       h('td', { class: 'head' }, h('button', { class: 'link', type: 'button', id: 'item-' + i.id }, i.name), i.no_tax && h('span', { class: 'tag' }, t('item.no_tax'))),
       cell(t('item.spec'), i.spec || null), cell(t('item.unit'), i.unit || null), cell(t('item.price'), i.price == null ? null : priceText(i.price), 'num'), cell(t('book.last_sold'), i.last_sold && dayText(i.last_sold), 'num')))))
 }
 
 // ---------- what both sheets do ----------
-/** What is different from before, so that a change made elsewhere meanwhile is not written over. */
-const changed = (now, was) => Object.fromEntries(Object.entries(now).filter(([k, x]) => JSON.stringify(x) !== JSON.stringify(was[k])))
 const NUMBERS = { limit: 'bad.number', opening: 'bad.number', price: 'bad.number', discount: 'bad.percent' }
 const notNumbers = (s) => Object.fromEntries(Object.entries(NUMBERS).filter(([k]) => Number.isNaN(s[k])).map(([k, key]) => [k, { key }]))
 function endButtons(kind, one, sheet) {
@@ -74,9 +72,11 @@ function endButtons(kind, one, sheet) {
       return
     }
     if (!await confirmAsk(t('book.delete_' + kind), t('book.delete_body', { name: one.name }), t('act.delete'), true)) return
-    if (!await run(() => call(kind + '.delete', { ids: [one.id] }))) return
-    if (topSheet() === sheet()) shutSheet()
-    say(t('book.deleted'))
+    await owned(async () => {
+      if (!await run(() => call(kind + '.delete', { ids: [one.id] }))) return
+      if (topSheet() === sheet()) shutSheet()
+      say(t('book.deleted'))
+    })
   }
   return [h('span', { class: 'gap' }), btn(t(one.hidden ? 'act.unhide' : 'act.hide'), once(() => hide(!one.hidden)), 'quiet', { id: kind + '-hide' }), btn(t('act.delete'), once(drop), 'danger quiet', { id: kind + '-delete' })]
 }
@@ -86,13 +86,15 @@ const MORE = ['reg_no', 'owner', 'email', 'address', 'payers', 'limit', 'discoun
 const payersOf = (text) => [...new Set(text.split(/[,，、;\n]/).map((x) => x.trim()).filter(Boolean))]
 
 function openCustomer({ id = null, name = '' } = {}) {
-  const c = id ? customerOf(id) : null
+  let c = id ? customerOf(id) : null
   if (id && !c) return sayError(new Error('error.gone'))
-  const s = { name: c?.name ?? name, contact: c?.contact ?? '', phone: c?.phone ?? '', kind: (c?.term ?? S.prefs.term).kind, days: (c?.term ?? S.prefs.term).days,
-    reg_no: c?.reg_no ?? '', owner: c?.owner ?? '', email: c?.email ?? '', address: c?.address ?? '', payers: (c?.payers ?? []).join(', '), limit: c?.limit ?? null, discount: c?.discount ?? null, opening: c?.opening ?? null, opening_date: c?.opening_date ?? '', memo: c?.memo ?? '' }
-  if (s.kind !== 'days') s.days = 30
+  const from = (x) => {
+    const { kind, days } = x?.term ?? S.prefs.term
+    return { name: x?.name ?? name, contact: x?.contact ?? '', phone: x?.phone ?? '', kind, days: kind === 'days' ? days : 30,
+      reg_no: x?.reg_no ?? '', owner: x?.owner ?? '', email: x?.email ?? '', address: x?.address ?? '', payers: (x?.payers ?? []).join(', '), limit: x?.limit ?? null, discount: x?.discount ?? null, opening: x?.opening ?? null, opening_date: x?.opening_date ?? '', memo: x?.memo ?? '' }
+  }
+  const s = from(c)
   const valuesOf = (x) => ({ name: x.name, contact: x.contact, phone: x.phone, term: { kind: x.kind, days: x.kind === 'days' ? x.days : 0 }, reg_no: x.reg_no, owner: x.owner, email: x.email, address: x.address, payers: payersOf(x.payers), limit: x.limit, discount: x.discount, opening: x.opening, opening_date: x.opening_date || null, memo: x.memo })
-  const was = valuesOf(s)
   let more = false, sheet, rest, unfold, after
   const recent = h('div', { class: 'recent' })
   let read = null
@@ -110,7 +112,7 @@ function openCustomer({ id = null, name = '' } = {}) {
       const { rows } = await call('sales.list', { customer_id: c.id, limit: 5 })
       if (mine !== read) return
       recent.replaceChildren(h('h3', {}, t('book.recent')), rows.length
-        ? h('ul', {}, rows.map((r) => h('li', {}, h('button', { type: 'button', class: 'pickrow', 'data-key': 'recent-' + r.id, onclick: () => openSale(r.id) }, h('span', { class: 'who' }, dayText(r.date), ' ', h('span', { class: 'sub' }, r.more > 0 ? t('sales.and_more', { name: r.title, n: r.more }) : r.title)), ' ', h('span', { class: 'num' }, money(r.total))))))
+        ? h('ul', {}, rows.map((r) => h('li', { 'data-id': `recent-${r.id}` }, h('button', { type: 'button', class: 'pickrow', 'data-key': 'recent-' + r.id, onclick: () => openSale(r.id) }, h('span', { class: 'who' }, dayText(r.date), ' ', h('span', { class: 'sub' }, r.more > 0 ? t('sales.and_more', { name: r.title, n: r.more }) : r.title)), ' ', h('span', { class: 'num' }, money(r.total))))))
         : h('p', { class: 'hint' }, t('book.recent_none')))
     } catch (e) { read = null; sayError(e) }
   }
@@ -140,7 +142,7 @@ function openCustomer({ id = null, name = '' } = {}) {
     drawAfter()
     readRecent()
     return [
-      c && h('div', { class: 'owes' }, h('span', { class: 'sub' }, c.balance < 0 ? t('top.prepaid') : t('customer.balance')), h('b', {}, money(Math.abs(customerOf(c.id)?.balance ?? c.balance))), h('span', { class: 'gap' }), SHEETS.length < 2 && btn(t('book.see_ledger'), toLedger, 'small', { id: 'customer-ledger' })),
+      c && h('div', { class: 'owes' }, h('span', { class: 'sub' }, c.balance < 0 ? t('top.prepaid') : t('customer.balance')), h('b', {}, money(Math.abs(c.balance))), h('span', { class: 'gap' }), SHEETS.length < 2 && btn(t('book.see_ledger'), toLedger, 'small', { id: 'customer-ledger' })),
       text('name', { id: 'customer-name', 'data-first': !c }),
       h('div', { class: 'pair' }, text('contact'), text('phone', { inputmode: 'tel' })),
       field('term', t('customer.term'), term, c && h('span', { class: 'hint' }, t('customer.term_hint'))),
@@ -152,7 +154,7 @@ function openCustomer({ id = null, name = '' } = {}) {
     const wrong = { ...notNumbers(s), ...(s.kind === 'days' && (s.days == null || Number.isNaN(s.days)) && { term: { key: 'bad.term_days' } }) }
     if (Object.keys(wrong).length) return refuse(wrong)
     const now = valuesOf(s)
-    const out = await run(() => call('customer.save', c ? { id: c.id, ...changed(now, was) } : now))
+    const out = await run(() => call('customer.save', c ? { id: c.id, ...newIn(now, valuesOf(sheet.base)) } : now))
     if (!out || topSheet() !== sheet) return
     if (out.wrong) return refuse(out.wrong)
     shutSheet()
@@ -163,17 +165,40 @@ function openCustomer({ id = null, name = '' } = {}) {
     if (Object.keys(wrong).some((k) => MORE.includes(k))) showMore(true)
     showBad(wrong)
   }
-  sheet = openSheet({ id: 'customer', place: c && `customer-${c.id}`, title: t(c ? 'book.customer_edit' : 'book.customer_new'), state: s, make, submit: save,
+  async function renew() {
+    const now = customerOf(id)
+    if (!now) throw new Error('error.gone')
+    return () => {
+      c = now
+      const both = merge(s, sheet.base, from(c))
+      drawSheets()
+      if (both) sayBoth()
+      return both
+    }
+  }
+  sheet = openSheet({ id: 'customer', place: c && `customer-${c.id}`, title: () => t(id ? 'book.customer_edit' : 'book.customer_new'), state: s, make, submit: save, renew: id && renew, gone: 'gone.customer',
     foot: () => [btn(t('act.save'), null, 'accent', { type: 'submit', id: 'customer-save' }), endButtons('customer', c, () => sheet)] })
 }
 
 // ---------- an item ----------
 function openItem({ id = null } = {}) {
-  const i = id ? itemOf(id) : null
+  let i = id ? itemOf(id) : null
   if (id && !i) return sayError(new Error('error.gone'))
-  const s = { name: i?.name ?? '', spec: i?.spec ?? '', unit: i?.unit ?? '', price: i?.price ?? null, no_tax: !!i?.no_tax }, was = { ...s }
+  const from = (x) => ({ name: x?.name ?? '', spec: x?.spec ?? '', unit: x?.unit ?? '', price: x?.price ?? null, no_tax: !!x?.no_tax })
+  const s = from(i)
   const text = (key, extra) => field(key, t('item.' + key), textBox(s, key, extra))
-  const sheet = openSheet({ id: 'item', place: i && `item-${i.id}`, title: t(i ? 'book.item_edit' : 'book.item_new'), state: s,
+  const sheet = openSheet({ id: 'item', place: i && `item-${i.id}`, title: () => t(id ? 'book.item_edit' : 'book.item_new'), state: s, gone: 'gone.item',
+    renew: id && (async () => {
+      const now = itemOf(id)
+      if (!now) throw new Error('error.gone')
+      return () => {
+        i = now
+        const both = merge(s, sheet.base, from(i))
+        drawSheets()
+        if (both) sayBoth()
+        return both
+      }
+    }),
     make: () => [
       text('name', { id: 'item-name', 'data-first': !i }),
       h('div', { class: 'pair' }, text('spec'), text('unit')),
@@ -185,7 +210,7 @@ function openItem({ id = null } = {}) {
     submit: async () => {
       const wrong = notNumbers(s)
       if (Object.keys(wrong).length) return showBad(wrong)
-      const out = await run(() => call('item.save', i ? { id: i.id, ...changed(s, was) } : { ...s }))
+      const out = await run(() => call('item.save', i ? { id: i.id, ...newIn(s, sheet.base) } : { ...s }))
       if (!out || topSheet() !== sheet) return
       if (out.wrong) return showBad(out.wrong)
       shutSheet()

@@ -610,5 +610,9 @@ pub fn price_history(cx: &Cx, args: &Value) -> Rpc {
     let others = db::all(cx.c, &sql("s.customer_id IS NOT ?2"), given, |r| {
         Ok(json!({ "date": r.get::<_, String>(0)?, "price": r.get::<_, i64>(2)?, "tax_mode": r.get::<_, String>(3)?, "customer": r.get::<_, String>(4)? }))
     })?;
-    Ok(json!({ "here": here, "others": others }))
+    let count = |test: &str| {
+        let sql = format!("SELECT count(*) FROM sale_lines l JOIN sales s ON s.id = l.sale_id WHERE l.item_id = ?1 AND s.is_return = 0 AND l.qty > 0 AND l.price >= 0 AND s.id IS NOT ?3 AND {test}");
+        db::count(cx.c, &sql, given)
+    };
+    Ok(json!({ "here": here, "others": others, "count": { "here": count("s.customer_id = ?2")?, "others": count("s.customer_id IS NOT ?2")? } }))
 }

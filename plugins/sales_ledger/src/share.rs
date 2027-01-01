@@ -1,4 +1,4 @@
-//! What other plugins may ask for: a month's sales in one sum, and what each customer owed on a day. The sample stays here.
+//! What the tools give other plugins: a month's sales in one sum, and what each customer owed on a day. The sample stays here.
 use crate::cx::Cx;
 use crate::rpc::{Rpc, s, user};
 use crate::{day, db, owed, sample};

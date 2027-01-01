@@ -3,6 +3,7 @@
 mod app;
 mod chase;
 mod check;
+mod contract;
 mod customers;
 mod cx;
 mod day;

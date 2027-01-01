@@ -105,8 +105,9 @@ const composer = (() => {
   })
   /** Drops the draft and its text. `ask`: only when a person has not said so yet. */
   async function discard(ask) {
+    const { id } = D()
     if (ask && !await confirmAsk(t('draft.discard_title'), t('draft.discard_body'), t('draft.discard'), true)) return
-    if (!await run(() => call('draft.discard', { id: D().id }))) return
+    if (!await run(() => call('draft.discard', { id }))) return
     fill('')
     box.focus({ preventScroll: true })
   }

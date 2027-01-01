@@ -547,6 +547,7 @@
     "delete_items": "Supprimer des articles",
     "clear_values": "Vider des valeurs enregistrées",
     "save_settings": "Changer les réglages",
+    "rewrite_messages": "Réécrire les messages",
     "clear_sample": "Effacer l’exemple",
     "which": "Élément",
     "count": "Nombre",
@@ -603,6 +604,24 @@
     "same_customer": "Seules les ventes d’un même client peuvent être réunies.",
     "in_use": "Suppression impossible : des opérations y sont liées. Masquez-le pour le retirer de la liste.",
     "file": "Impossible de créer le fichier. Réessayez.",
-    "changed": "Le cahier a changé entre-temps. Vérifiez, puis réessayez."
+    "changed": "Le cahier a changé entre-temps. Vérifiez, puis réessayez.",
+    "behind": "Impossible de lire les dernières données : voici ce qui a été lu avant."
+  },
+  "gone": {
+    "sale": "La vente ouverte a été supprimée : elle a été fermée.",
+    "payment": "Le paiement ouvert a été supprimé : il a été fermé.",
+    "customer": "Le client ouvert a été supprimé.",
+    "item": "L’article ouvert a été supprimé : il a été fermé.",
+    "filter": "Le client ou l’article choisi a été supprimé : tout est affiché.",
+    "picked_customer": "Le client choisi a été supprimé. Choisissez-en un autre.",
+    "picked_item": "Un article choisi a été supprimé. Son nom est resté.",
+    "picked_sale": "La vente choisie a été supprimée. Choisissez à nouveau la vente concernée.",
+    "both": "La même valeur a changé ailleurs pendant votre saisie. Si vous enregistrez, la vôtre reste."
+  },
+  "widget": {
+    "title": "Ce qu’on vous doit",
+    "sample": "{name} (exemple)",
+    "late": "Clients en retard",
+    "empty": "Notez une vente pour voir ici ce qu’on vous doit"
   }
 }

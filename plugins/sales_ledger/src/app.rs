@@ -3,7 +3,7 @@ use crate::cx::Cx;
 use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock, s};
 use crate::text::Texts;
-use crate::{chase, day, db, desk, draft, files, reader, tools};
+use crate::{chase, contract, day, db, desk, draft, files, reader, tools};
 use chrono::NaiveDate;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -124,8 +124,10 @@ impl App {
         draft::settle(&c)?;
         chase::settle(&c)?;
         files::sweep(&self.env().data);
-        let methods: Vec<&str> = OWN.iter().chain(&desk::READS).chain(&desk::WRITES).chain(&tools::GIVES).copied().collect();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods: Vec<&str> = OWN.iter().chain(&desk::READS).chain(&desk::WRITES).chain(&contract::GIVES).copied().collect();
+        let mut out = contract::contract();
+        (out["methods"], out["tick"], out["page"], out["events"]) = (json!(methods), json!(false), json!(false), json!(false));
+        Ok(out)
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
@@ -148,7 +150,7 @@ impl App {
             }
             _ if desk::READS.contains(&name) => self.read(None, |cx| desk::run(cx, name, args)),
             _ if desk::WRITES.contains(&name) => self.write(|cx| desk::run(cx, name, args)),
-            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
+            _ if contract::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

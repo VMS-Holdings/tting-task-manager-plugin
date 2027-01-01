@@ -4,12 +4,15 @@ const topSheet = () => SHEETS.at(-1)
 /**
  * `make(s)` gives the content, `foot(s)` the buttons under it, both from `state`. `submit` runs on Enter and on a submit button.
  * `wide`: room for a table. `guard`: asks before what was typed is dropped (default: when there is a `submit`).
- * `renew` runs when the sheet over it was closed: what it shows may have changed there.
+ * `title`: a function, since the language can change under it.
+ * `renew` runs when what is saved is another one, and when the sheet over it was closed. It reads what the sheet needs and gives the
+ * function that shows it. What the person typed stays: see `merge`. `error.gone` closes the sheet, and `gone` says why.
  * `place`: its part of the place the app keeps for back and forward. A small box to write something new in has none.
  * Typing must not call `redraw`: change the spots that depend on it instead, or a letter being composed is lost.
  */
-function openSheet({ id, title, make, foot = () => null, state = {}, submit = null, wide = false, guard = !!submit, onclose = null, renew = null, place = null }) {
-  const sheet = { id, place, title, make, foot, state, wide, guard, onclose, renew, bad: {}, submit: submit && once(submit), was: JSON.stringify(state), back: keyOf(document.activeElement) ?? keyOf(clicked) }
+function openSheet({ id, title, make, foot = () => null, state = {}, submit = null, wide = false, guard = !!submit, onclose = null, renew = null, gone = null, place = null }) {
+  // `base`: what the boxes were made from.
+  const sheet = { id, place, title, make, foot, state, base: structuredClone(state), wide, guard, onclose, renew, gone, bad: {}, submit: submit && once(submit), back: keyOf(document.activeElement) ?? keyOf(clicked) }
   SHEETS.push(sheet)
   drawSheets()
   const first = byId('panel').querySelector('[data-first]') ?? byId('panel').querySelector('form input:not([type=checkbox])') ?? byId('sheet-close')
@@ -22,14 +25,17 @@ function drawSheets() {
   mark()
   byId('app').inert = !!p
   if (!p) return put('panel')
-  const same = byId('panel').firstChild?.sheet === p
-  const at = same ? keyOf(document.activeElement) : null, y = same ? byId('panel').querySelector('.fields')?.scrollTop ?? 0 : p.y ?? 0
+  const shown = byId('panel').firstChild?.sheet === p
+  const at = shown ? keyOf(document.activeElement) : null, y = shown ? byId('panel').querySelector('.fields')?.scrollTop ?? 0 : p.y ?? 0
+  // The state has no text for what is no number yet, and a change from outside must not take it away.
+  const odd = shown && TYPED.outside ? [...byId('panel').querySelectorAll('input')].filter((el) => el.noNumber && el.id).map((el) => [el.id, el.value]) : []
   const scrim = h('div', { class: 'scrim', onclick: closeSheet })
   scrim.sheet = p
-  put('panel', scrim, h('div', { class: 'sheet' + (p.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title, id: 'sheet-' + p.id },
-    h('header', {}, h('h2', {}, p.title), icoBtn('x', t('act.close'), closeSheet, { id: 'sheet-close' })),
+  put('panel', scrim, h('div', { class: 'sheet' + (p.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title(), id: 'sheet-' + p.id },
+    h('header', {}, h('h2', {}, p.title()), icoBtn('x', t('act.close'), closeSheet, { id: 'sheet-close' })),
     h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); p.submit?.() }, onkeydown: noHalfWord },
       h('div', { class: 'fields', onscroll: (e) => { p.y = e.target.scrollTop } }, p.make(p.state)), h('footer', {}, p.foot(p.state)))))
+  for (const [id, value] of odd) if (byId(id)) Object.assign(byId(id), { value, noNumber: true })
   byId('panel').querySelector('.fields').scrollTop = y
   noteBad()
   if (at) byId('panel').querySelector(at)?.focus({ preventScroll: true })
@@ -39,7 +45,7 @@ const noHalfWord = (e) => { if (e.key === 'Enter' && (e.isComposing || e.keyCode
 async function closeSheet() {
   const p = topSheet()
   if (!p || p.asking) return
-  if (p.guard && JSON.stringify(p.state) !== p.was) {
+  if (p.guard && !same(p.state, p.base)) {
     p.asking = true
     const go = await confirmAsk(t('act.leave_title'), t('act.leave_body'), t('act.leave'), true)
     p.asking = false
@@ -54,7 +60,59 @@ function shutSheet({ all = false } = {}) {
   for (const p of gone.reverse()) p.onclose?.()
   const back = gone.at(-1)?.back
   if (back) document.querySelector(back)?.focus({ preventScroll: true })
-  if (!all) topSheet()?.renew?.()
+  if (!all) renewSheet()
+}
+
+const same = (a, b) => Object.is(a, b) || (!Number.isNaN(a) && !Number.isNaN(b) && JSON.stringify(a) === JSON.stringify(b))
+/** What is different from before, so that a change made elsewhere meanwhile is not written over. */
+const newIn = (now, was) => Object.fromEntries(Object.entries(now).filter(([k, x]) => !same(x, was[k])))
+/**
+ * What the person left alone goes with what is saved now, what they typed stays. `was` is what the boxes were made from. True when
+ * something they typed was changed elsewhere as well.
+ */
+function merge(typed, was, now) {
+  let both = false
+  for (const [k, v] of Object.entries(now)) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && typed[k] && was[k]) { both = merge(typed[k], was[k], v) || both; continue }
+    if (same(typed[k], was[k])) typed[k] = structuredClone(v)
+    else both ||= !same(was[k], v) && !same(typed[k], v)
+    was[k] = structuredClone(v)
+  }
+  return both
+}
+/** Saving puts in what was typed, so the other change is told before that. */
+const sayBoth = () => say(t('gone.both'), { error: true, ms: 8000 })
+/** Brings the top sheet up to what is saved now. True when it is not the same sheet any more or the person has something to look at first. */
+async function renewSheet() {
+  const p = topSheet()
+  return p?.renew ? p.reading = bringUp(p) : false
+}
+async function bringUp(p) {
+  const mine = p.turn = (p.turn ?? 0) + 1, here = () => topSheet() === p && p.turn === mine
+  // Only the newest reading is drawn, so an older one has its answer.
+  const passed = () => topSheet() !== p || p.reading
+  try {
+    const show = await p.renew()
+    while (TYPED.composing) await TYPED.composing
+    if (!here()) return passed()
+    p.late = p.said = false
+    let look = false
+    drawAround(() => { look = show() === true }, true)
+    return look
+  } catch (e) {
+    if (!here()) return passed()
+    if (isGone(e)) {
+      // The deletion of the person closes it by itself.
+      if (U.own) return true
+      shutSheet()
+      sayGone(p.gone)
+      return true
+    }
+    console.error(e)
+    if (!p.said) say(t('error.behind'), { error: true, ms: 6000 })
+    p.late = p.said = true
+    return false
+  }
 }
 /** A named box with a place for what is wrong with it. `name`: the key of `wrong` the server answers with. */
 function field(name, label, control, ...more) {
@@ -108,7 +166,7 @@ function findBox({ value = '', list, ontype = () => {}, eager = false, ...extra 
     drop.children[at]?.scrollIntoView({ block: 'nearest' })
   }
   const el = h('input', { type: 'text', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': id, 'aria-autocomplete': 'list', ...extra, value,
-    onfocus: () => { typed = false; still.back || draw() }, onclick: () => drop.hidden && draw(), oninput: () => { at = -1; typed = true; ontype(el.value); draw() }, onblur: shut,
+    onfocus: () => { typed = false; quiet || TYPED.drawing || draw() }, onclick: () => drop.hidden && draw(), oninput: () => { at = -1; typed = true; ontype(el.value); draw() }, onblur: shut,
     onkeydown: (e) => {
       if (e.isComposing || e.keyCode === 229) return
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = drop.hidden ? 0 : (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % (rows.length || 1); draw() }

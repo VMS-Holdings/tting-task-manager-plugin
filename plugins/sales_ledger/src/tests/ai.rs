@@ -2,6 +2,7 @@
 use super::won;
 use crate::app::App;
 use crate::rpc::lock;
+use crate::contract::{self, EDITS};
 use crate::{chase, draft, reader, tools};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -654,12 +655,18 @@ fn an_older_writing_does_not_replace_a_newer_one() {
 
 // ---- the tools
 
+/// The tool of a name. `edit`: the one that has the action.
+fn full(name: &str, args: &Value) -> String {
+    let has = |e: &&contract::Edit| e.acts.iter().any(|a| args["action"] == a.name && a.needs.iter().all(|k| a.name != "clear_values" || args.get(*k).is_some()));
+    if name == "edit" { EDITS.iter().find(has).map_or(EDITS[0].name, |e| e.name).into() } else { format!("sales_ledger_{name}") }
+}
+
 fn tool(app: &Arc<App>, name: &str, args: Value) -> Value {
-    tools::call(app, &format!("sales_ledger_{name}"), &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {}", e.1))["result"].clone()
+    tools::call(app, &full(name, &args), &args, None, false).unwrap_or_else(|e| panic!("{name} {args}: {}", e.1))["result"].clone()
 }
 
 fn no_tool(app: &Arc<App>, name: &str, args: Value) -> String {
-    match tools::call(app, &format!("sales_ledger_{name}"), &args, None, false) {
+    match tools::call(app, &full(name, &args), &args, None, false) {
         Err(e) => e.1,
         Ok(v) => panic!("{name} {args} gave {v}"),
     }
@@ -668,10 +675,10 @@ fn no_tool(app: &Arc<App>, name: &str, args: Value) -> String {
 /// The card, and then the action as the person allowed it.
 fn approved(app: &Arc<App>, args: Value) -> (Value, Value) {
     let was = ledger(app);
-    let card = tools::card(app, "sales_ledger_edit", &args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1));
+    let card = tools::card(app, &full("edit", &args), &args, "ko").unwrap_or_else(|e| panic!("{args}: {}", e.1));
     assert_eq!(ledger(app), was, "a card changes nothing");
     assert!(card["rows"].as_array().unwrap().len() <= 12 && !card["title"].as_str().unwrap().contains("card."));
-    let done = tools::call(app, "sales_ledger_edit", &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {}", e.1));
+    let done = tools::call(app, &full("edit", &args), &args, Some(&card["stamp"]), false).unwrap_or_else(|e| panic!("{args}: {}", e.1));
     (card, done["result"].clone())
 }
 
@@ -783,27 +790,26 @@ fn what_cannot_be_taken_back_needs_the_card() {
     let last = call(&app, "sales.list", json!({ "customer_id": snail }))["rows"][0].clone();
     let args = json!({ "action": "delete_sales", "sale_refs": [last["number"]] });
     assert!(no_tool(&app, "edit", args.clone()).contains("approval"));
-    let card = tools::card(&app, "sales_ledger_edit", &args, "ko").unwrap();
+    let card = tools::card(&app, &full("edit", &args), &args, "ko").unwrap();
     assert_eq!((&card["title"], value(&card, "잔액")), (&json!("판매 지우기"), "달팽이 카페: 765,600원 → 484,000원"));
     // The same in another language has the same stamp.
-    assert_eq!(tools::card(&app, "sales_ledger_edit", &args, "fr").unwrap()["stamp"], card["stamp"]);
+    assert_eq!(tools::card(&app, &full("edit", &args), &args, "fr").unwrap()["stamp"], card["stamp"]);
     let was = ledger(&app);
-    let wrong = tools::call(&app, "sales_ledger_edit", &args, Some(&json!("0")), false).unwrap_err().1;
+    let wrong = tools::call(&app, &full("edit", &args), &args, Some(&json!("0")), false).unwrap_err().1;
     assert!(wrong.contains("changed"));
     assert_eq!(ledger(&app), was);
     // Money that came in after the card was shown.
     call(&app, "payment.save", json!({ "customer_id": snail, "date": TODAY, "amount": 100, "method": "bank" }));
     let was = ledger(&app);
-    assert!(tools::call(&app, "sales_ledger_edit", &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
+    assert!(tools::call(&app, &full("edit", &args), &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
     assert_eq!(ledger(&app), was);
     approved(&app, args);
     assert!(no_tool(&app, "sales", json!({ "sale": last["number"] })).contains("no sale"));
 
     // Every action with a card is refused without one, also when it is known by name.
-    let edit = tools::list(false).pop().unwrap();
-    for name in edit["ask"].as_array().unwrap() {
-        let args = json!({ "action": name });
-        assert!(tools::call(&app, "sales_ledger_edit", &args, None, false).is_err() && tools::card(&app, "sales_ledger_edit", &args, "ko").is_err() == (name != "clear_sample"));
+    for act in EDITS.iter().flat_map(|e| e.acts).filter(|a| a.asks) {
+        let (name, args) = (act.name, json!({ "action": act.name }));
+        assert!(tools::call(&app, &full("edit", &args), &args, None, false).is_err() && tools::card(&app, &full("edit", &args), &args, "ko").is_err() == (name != "clear_sample"));
     }
 }
 
@@ -825,7 +831,7 @@ fn cards_tell_what_changes() {
     let (card, _) = approved(&app, json!({ "action": "update_sale", "sale": pine, "sale_set": { "lines": [{ "item": "종이컵", "qty": 40 }] } }));
     assert_eq!(value(&card, "한도를 넘는 금액"), "408,000원");
     assert!(no_tool(&app, "edit", json!({ "action": "save_customers", "customers": [{ "customer": "노을", "opening": 1 }] })).contains("set_opening"));
-    let in_use = tools::card(&app, "sales_ledger_edit", &json!({ "action": "delete_customers", "customer_refs": ["노을"] }), "ko").unwrap_err().1;
+    let in_use = tools::card(&app, "sales_ledger_edit_customer", &json!({ "action": "delete_customers", "customer_refs": ["노을"] }), "ko").unwrap_err().1;
     assert!(in_use.contains("hide_customers"), "{in_use}");
     let own = customer(&app, "노을 꽃집")["id"].clone();
     call(&app, "payment.save", json!({ "customer_id": own, "date": TODAY, "amount": 7, "method": "bank" }));
@@ -841,11 +847,13 @@ fn a_value_is_emptied_only_on_a_card() {
     tool(&app, "edit", json!({ "action": "save_items", "items": [{ "name": "컵", "unit": "박스", "price": 12.5 }] }));
     tool(&app, "edit", json!({ "action": "save_customers", "customers": [{ "name": "가게", "limit": 1000, "discount": 7.5, "payers": ["김하나", "김둘"], "phone": "010" }] }));
     let was = (state(&app)["customers"].clone(), state(&app)["items"].clone());
-    for (k, v) in [("limit", json!(null)), ("discount", json!(null)), ("phone", json!(" ")), ("payers", json!([])), ("payers", json!(["김하나"]))] {
+    for (k, v) in [("phone", json!(" ")), ("payers", json!([])), ("payers", json!(["김하나"]))] {
         let why = no_tool(&app, "edit", json!({ "action": "save_customers", "customers": [{ "customer": "가게", "memo": "x", k: v }] }));
         assert!(why.contains("clear_values"), "{why}");
     }
-    assert!(no_tool(&app, "edit", json!({ "action": "save_items", "items": [{ "item": "컵", "price": null }] })).contains("clear_values"));
+    // Null says nothing about a field.
+    tool(&app, "edit", json!({ "action": "save_items", "items": [{ "item": "컵", "price": null, "unit": null }] }));
+    tool(&app, "edit", json!({ "action": "save_customers", "customers": [{ "customer": "가게", "limit": null, "discount": null, "payers": null, "phone": null, "term": null }] }));
     assert_eq!((state(&app)["customers"].clone(), state(&app)["items"].clone()), was);
     // What was empty before may be sent as empty, and a name may be added.
     tool(&app, "edit", json!({ "action": "save_customers", "customers": [{ "customer": "가게", "email": "", "payers": ["김둘", "김하나", "김셋"] }] }));
@@ -856,10 +864,10 @@ fn a_value_is_emptied_only_on_a_card() {
     assert_eq!((value(&card, "바꾸기 전"), value(&card, "바꾼 뒤")), ("한도: 1,000원\n할인율(%): 7.5", "한도: 비어 있음\n할인율(%): 비어 있음"));
     let c = &state(&app)["customers"][0];
     assert_eq!((&c["limit"], &c["discount"], &c["phone"]), (&json!(null), &json!(null), &json!("010")));
-    assert!(tools::card(&app, "sales_ledger_edit", &args, "ko").unwrap_err().1.contains("empty already"));
+    assert!(tools::card(&app, &full("edit", &args), &args, "ko").unwrap_err().1.contains("empty already"));
     let (card, _) = approved(&app, json!({ "action": "clear_values", "item": "컵", "fields": ["price"] }));
     assert_eq!((value(&card, "바꾸기 전"), &state(&app)["items"][0]["price"]), ("기본 단가: 12.5", &json!(null)));
-    assert!(tools::card(&app, "sales_ledger_edit", &json!({ "action": "clear_values", "item": "컵", "fields": ["limit"] }), "ko").unwrap_err().1.contains("not a field of `item`"));
+    assert!(no_tool(&app, "edit_item", json!({ "action": "clear_values", "item": "컵", "fields": ["limit"] })).contains("`fields[0]` must be one of: price, unit, spec"));
 }
 
 #[test]
@@ -881,20 +889,17 @@ fn a_price_with_decimals_goes_through_text_and_tools() {
 #[test]
 fn outside_the_app_no_action_needs_a_card() {
     let app = loaded();
-    let edit = tools::list(true).pop().unwrap();
-    assert!(edit.get("ask").is_none());
-    let names: Vec<&str> = edit["inputSchema"]["properties"]["action"]["enum"].as_array().unwrap().iter().map(|a| a.as_str().unwrap()).collect();
-    assert!(names.contains(&"add_sales") && !names.contains(&"delete_sales") && !edit["description"].as_str().unwrap().contains("delete_sales"));
-    assert!(edit["inputSchema"]["properties"].get("sale_set").is_none());
-    for asks in tools::list(false).pop().unwrap()["ask"].as_array().unwrap() {
-        let args = match asks.as_str().unwrap() {
-            "delete_sales" => json!({ "action": asks, "sale_refs": [1] }),
-            "clear_sample" => json!({ "action": asks }),
-            _ => continue,
-        };
+    let given = contract::list(true);
+    assert!(given.iter().all(|t| t.get("ask").is_none() && t.get("covers").is_none()));
+    // All it does needs a card.
+    assert!(!given.iter().any(|t| t["name"] == "sales_ledger_edit_settings"));
+    let edit = given.iter().find(|t| t["name"] == "sales_ledger_edit_sale").unwrap();
+    assert_eq!(edit["inputSchema"]["properties"]["action"]["enum"], json!(["add_sales", "return_sale"]));
+    assert!(!edit["description"].as_str().unwrap().contains("delete_sales") && edit["inputSchema"]["properties"].get("sale_set").is_none());
+    for args in [json!({ "action": "delete_sales", "sale_refs": [1] }), json!({ "action": "clear_sample" })] {
         // Also with a stamp made up or taken from somewhere.
         for stamp in [None, Some(json!("x"))] {
-            assert!(tools::call(&app, "sales_ledger_edit", &args, stamp.as_ref(), true).unwrap_err().1.contains("inside the app"));
+            assert!(tools::call(&app, &full("edit", &args), &args, stamp.as_ref(), true).unwrap_err().1.contains("inside the app"));
         }
     }
     let sold = call(&app, "sales.list", json!({}))["rows"][0]["number"].clone();
@@ -929,7 +934,8 @@ fn arguments_that_do_not_fit_are_told() {
     told("sales", json!({ "costumer": "달팽이" }), "does not take `costumer`");
     told("sales", json!({ "status": "late" }), "`status` must be one of: unpaid");
     told("sales", json!({ "from": "2026-13-01" }), "`from` must be a day");
-    told("edit", json!({ "action": "remove" }), "`action` must be one of");
+    told("edit_sale", json!({ "action": "remove" }), "`action` must be one of: add_sales, return_sale, update_sale, delete_sales");
+    told("edit_sale", json!({ "action": "delete_items", "item_refs": [1] }), "is one of sales_ledger_edit_item");
     told("edit", json!({ "action": "add_sales" }), "needs `sales`");
     told("edit", json!({ "action": "add_sales", "sales": [], "customers": [] }), "does not take `customers`");
     told("edit", json!({ "action": "add_sales", "sales": [{ "customer": "달팽이", "lines": [{ "item": "종이컵", "qty": "10" }] }] }), "`sales[0].lines[0].qty` must be");
@@ -961,12 +967,190 @@ fn messages_to_customers_come_through_the_tool() {
     assert_eq!(asked.load(Ordering::Relaxed), 1);
     tool(&app, "edit", json!({ "action": "write_message", "customer": "초록", "text": "직접 쓴 글" }));
     assert_eq!(tool(&app, "chase", json!({}))["rows"][0]["text"], "직접 쓴 글");
-    assert!(no_tool(&app, "chase", json!({ "tone": "firm" })).contains("rewrite"));
-    assert_eq!(tool(&app, "chase", json!({ "tone": "firm", "rewrite": true }))["tone"], "firm");
+    // What was changed is lost only on a card.
+    for args in [json!({ "tone": "firm" }), json!({ "rewrite": true })] {
+        assert!(no_tool(&app, "chase", args).contains("`rewrite_messages` of sales_ledger_edit_message"));
+    }
+    let args = json!({ "action": "rewrite_messages", "tone": "firm" });
+    let card = tools::card(&app, "sales_ledger_edit_message", &args, "ko").unwrap();
+    assert_eq!((value(&card, "대상"), value(&card, "말투"), value(&card, "바꾼 뒤")), ("초록지붕 공방", "분명하게", "직접 고친 글이 사라져요."));
+    // Another change after the card was shown.
+    tool(&app, "edit", json!({ "action": "write_message", "customer": "초록", "text": "다시 쓴 글" }));
+    assert!(tools::call(&app, "sales_ledger_edit_message", &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
+    let (_, c) = approved(&app, args.clone());
+    assert_eq!((&c["tone"], &c["edited"], &c["writing"]), (&json!("firm"), &Value::Null, &Value::Null));
+    assert!(tools::card(&app, "sales_ledger_edit_message", &args, "ko").unwrap_err().1.contains("nothing would be lost"));
     // Nobody to ask outside the app: the fixed words.
     *lock(&app.host.stand_in) = None;
     let c = tools::call(&app, "sales_ledger_chase", &json!({ "rewrite": true }), None, true).unwrap()["result"].clone();
     assert_eq!((&c["by"], &c["rows"][0]["fixed"]), (&json!("rules"), &json!(true)));
+}
+
+/// The words of a person or a tool, written while the model was still at it, outlive its answer.
+#[test]
+fn what_is_changed_during_a_writing_stays() {
+    let app = loaded();
+    answers(&app, |_| Err("late".into()));
+    write(&app, "soft");
+    let snail = customer(&app, "달팽이 카페")["id"].clone();
+    let roof = customer(&app, "초록지붕 공방")["id"].clone();
+    // Changed before: the person agreed to lose it.
+    call(&app, "chase.edit", json!({ "customer_id": roof, "text": "앞서 고친 글" }));
+    let run = app.write(|cx| chase::begin(cx, &json!({ "tone": "firm" }))).unwrap();
+    call(&app, "chase.edit", json!({ "customer_id": snail, "text": "쓰는 동안 고친 글" }));
+    chase::work(&app, &run);
+    let c = state(&app)["chase"].clone();
+    let text = |id: &Value| c["rows"].as_array().unwrap().iter().find(|r| r["customer_id"] == *id).map(|r| (r["text"].clone(), r["edited"].clone())).unwrap();
+    assert_eq!(text(&snail), (json!("쓰는 동안 고친 글"), json!(true)));
+    assert_ne!(text(&roof).0, "앞서 고친 글");
+    assert_eq!((text(&roof).1, &c["tone"], &c["rows"][0]["during"]), (json!(false), &json!("firm"), &Value::Null));
+    // And it is asked about before the next one.
+    assert!(no_tool(&app, "chase", json!({ "rewrite": true })).contains("rewrite_messages"));
+}
+
+#[test]
+fn messages_beyond_the_first_twenty_are_counted() {
+    let app = app();
+    answers(&app, |_| Err("late".into()));
+    for n in 0..23 {
+        let id = super::customer(&app, json!({ "name": format!("가게 {n:02}") }));
+        super::sell(&app, id, "2026-10-01", json!([super::line("컵", 1, 1000 + n)]));
+    }
+    let c = tool(&app, "chase", json!({}));
+    assert_eq!((c["rows"].as_array().unwrap().len(), &c["more"]), (20, &json!(3)));
+}
+
+/// The prices of one item are cut at five, and the answer says how many there are beside them.
+#[test]
+fn a_price_history_tells_what_it_leaves_out() {
+    let app = app();
+    let cup = super::item(&app, "컵", Some(100));
+    let (a, b) = (super::customer(&app, json!({ "name": "하나" })), super::customer(&app, json!({ "name": "둘" })));
+    for day in 1..=7 {
+        super::sell(&app, a, &format!("2026-12-{day:02}"), json!([{ "item_id": cup, "qty": 1000, "price": won(100 + day), "by": "hand" }]));
+    }
+    super::sell(&app, b, "2026-12-01", json!([{ "item_id": cup, "qty": 1000, "price": won(90), "by": "hand" }]));
+    let h = tool(&app, "book", json!({ "what": "price_history", "item": "컵", "customer": "하나" }));
+    assert_eq!((h["customer"].as_array().unwrap().len(), &h["more"]), (5, &json!({ "customer": 2, "others": 0 })));
+    let h = tool(&app, "book", json!({ "what": "price_history", "item": "컵" }));
+    assert_eq!((h["others"].as_array().unwrap().len(), &h["more"]), (5, &json!({ "customer": 0, "others": 3 })));
+}
+
+/// What has no effect in a call is refused and not passed over.
+#[test]
+fn filters_without_effect_are_refused() {
+    let app = loaded();
+    let number = call(&app, "sales.list", json!({}))["rows"][0]["number"].clone();
+    for (name, args, part) in [
+        ("sales", json!({ "sale": number, "customer": "달팽이" }), "`sale` does not take `customer`"),
+        ("book", json!({ "what": "settings", "text": "x" }), "`settings` does not take `text`"),
+        ("book", json!({ "what": "customers", "item": "컵" }), "`customers` does not take `item`"),
+        ("book", json!({ "what": "price_history", "item": "종이컵", "offset": 5 }), "`price_history` does not take `offset`"),
+        ("document", json!({ "what": "ledger", "customer": "달팽이", "status": "unpaid" }), "`ledger` does not take `status`"),
+        ("document", json!({ "what": "receivables_csv", "from": "2026-12-01" }), "`receivables_csv` does not take `from`"),
+        ("document", json!({ "what": "statement", "sales": [number], "customer": "달팽이" }), "`statement` does not take `customer`"),
+        ("document", json!({ "what": "sales_csv", "group": "item" }), "`sales_csv` does not take `group`"),
+        ("report", json!({ "period": "this_month", "from": "2026-01-01" }), "only with `period` custom"),
+        ("report", json!({ "split": "customer" }), "another one than `group`"),
+        ("ledger", json!({ "customer": "달팽이", "item": "컵" }), "does not take `item`"),
+    ] {
+        let why = no_tool(&app, name, args);
+        assert!(why.contains(part), "{why}");
+    }
+    let r = tool(&app, "report", json!({ "period": "custom", "from": "2026-12-01", "to": "2026-12-10", "group": "item", "split": "customer" }));
+    assert_eq!((&r["from"], &r["to"]), (&json!("2026-12-01"), &json!("2026-12-10")));
+}
+
+/// Some models send every argument they know, with null for what they do not mean.
+#[test]
+fn null_is_the_same_as_left_out() {
+    let app = loaded();
+    let all = |tool: &str, given: Value| {
+        let tools = contract::list(false);
+        let props = tools.iter().find(|t| t["name"] == format!("sales_ledger_{tool}")).unwrap()["inputSchema"]["properties"].clone();
+        let mut out: serde_json::Map<String, Value> = props.as_object().unwrap().keys().filter(|k| *k != "amount").map(|k| (k.clone(), Value::Null)).collect();
+        out.extend(given.as_object().unwrap().clone());
+        Value::Object(out)
+    };
+    let number = call(&app, "sales.list", json!({}))["rows"][0]["number"].clone();
+    for (name, args) in [
+        ("sales", json!({})), ("sales", json!({ "sale": number })), ("receivables", json!({})), ("report", json!({ "period": "this_month" })), ("book", json!({ "what": "settings" })),
+        ("book", json!({ "what": "price_history", "item": "종이컵" })), ("ledger", json!({ "customer": "달팽이" })), ("month_sales", json!({ "month": "2026-12" })), ("owed_on_day", json!({ "day": TODAY })),
+    ] {
+        assert_eq!(tool(&app, name, all(name, args.clone())), tool(&app, name, args), "{name}");
+    }
+    let sold = tool(&app, "edit_sale", all("edit_sale", json!({ "action": "add_sales", "sales": [{ "customer": "달팽이", "tax": null, "due": null, "memo": null, "same_as_last": null, "lines": [{ "item": "종이컵", "qty": 1, "price": null, "note": null, "discount": null, "no_tax": null }] }] })));
+    assert_eq!(sold["added"][0]["lines"][0]["price"], 32_000);
+    let number = &sold["added"][0]["number"];
+    // Null takes nothing out, and where it is a value of its own it still is one.
+    call(&app, "sale.save", json!({ "id": sold["added"][0]["id"], "memo": "적은 말", "customer_id": customer(&app, "달팽이 카페")["id"], "date": TODAY, "lines": [{ "name": "종이컵", "item_id": item(&app, "종이컵")["id"], "qty": 1000, "price": won(32_000), "by": "hand" }], "allow_over": true }));
+    let (_, done) = approved(&app, json!({ "action": "update_sale", "sale": number, "sale_set": { "date": "2026-12-28", "memo": null, "customer": null, "lines": null, "tax": null, "due": null } }));
+    assert_eq!((&done["sale"]["memo"], &done["sale"]["date"], done["sale"]["lines"].as_array().unwrap().len()), (&json!("적은 말"), &json!("2026-12-28"), 1));
+    let paid = tool(&app, "edit_payment", json!({ "action": "add_payments", "payments": [{ "customer": "달팽이", "amount": 10, "sale": done["sale"]["number"], "payer": "김달", "memo": null }] }))["added"][0]["id"].clone();
+    let (_, done) = approved(&app, json!({ "action": "update_payment", "payment_id": paid, "payment_set": { "amount": 20, "payer": null, "memo": null, "date": null, "method": null, "customer": null } }));
+    assert_eq!((&done["payment"]["payer"], done["payment"]["sale_id"].is_i64()), (&json!("김달"), true));
+    let (_, done) = approved(&app, json!({ "action": "update_payment", "payment_id": paid, "payment_set": { "sale": null } }));
+    assert_eq!((&done["payment"]["sale_id"], &done["payment"]["amount"]), (&Value::Null, &json!(20)));
+    assert!(no_tool(&app, "edit_payment", json!({ "action": "delete_payments", "payment_ids": [null] })).contains("must be: integer"));
+}
+
+/// A number where a text belongs would be read as an empty text and take out what is kept.
+#[test]
+fn a_number_in_a_text_field_is_refused() {
+    let app = loaded();
+    let was = ledger(&app);
+    for args in [
+        json!({ "action": "save_customers", "customers": [{ "customer": "달팽이", "phone": 1012345678 }] }),
+        json!({ "action": "save_customers", "customers": [{ "customer": "달팽이", "payers": [7] }] }),
+        json!({ "action": "save_items", "items": [{ "item": "종이컵", "unit": 3 }] }),
+        json!({ "action": "add_sales", "sales": [{ "customer": "달팽이", "memo": 5, "lines": [{ "item": "종이컵", "qty": 1 }] }] }),
+        json!({ "action": "add_payments", "payments": [{ "customer": "달팽이", "amount": 5, "memo": 5 }] }),
+    ] {
+        let why = no_tool(&app, "edit", args);
+        assert!(why.contains("must be: string"), "{why}");
+    }
+    for args in [
+        json!({ "action": "update_sale", "sale": 1, "sale_set": { "memo": 5 } }),
+        json!({ "action": "update_payment", "payment_id": 1, "payment_set": { "payer": 5 } }),
+        json!({ "action": "save_settings", "settings": { "company": { "reg_no": 1234567890 } } }),
+    ] {
+        let why = tools::card(&app, &full("edit", &args), &args, "ko").unwrap_err().1;
+        assert!(why.contains("must be: string"), "{why}");
+    }
+    assert_eq!(ledger(&app), was);
+}
+
+/// Everything the screen can do is in a tool or has a reason, and nothing is named that is not there.
+#[test]
+fn the_contract_names_every_method_once() {
+    let app = app();
+    let told = app.handle("activate", &json!({ "host": { "data_dir": app.env().data, "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
+    let list = |v: &Value| v.as_array().unwrap().iter().map(|m| m.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let methods = list(&told["methods"]);
+    let covered: Vec<String> = told["tools"].as_array().unwrap().iter().filter(|t| !t["covers"].is_null()).flat_map(|t| list(&t["covers"])).collect();
+    let left_out = told["left_out"].as_object().unwrap();
+    for m in methods.iter().filter(|m| !contract::GIVES.contains(&m.as_str())) {
+        assert!(covered.contains(m) != left_out.contains_key(m), "{m}");
+    }
+    let asks = list(&told["asks"]);
+    for m in covered.iter().chain(left_out.keys()).chain(&asks) {
+        assert!(methods.contains(m), "{m}");
+    }
+    assert_eq!(asks, ["sale.delete", "payment.delete", "customer.delete", "item.delete", "settings.save", "chase.write", "sample.clear", "draft.discard"]);
+    let mut tables: Vec<String> = crate::db::all(&app.db().unwrap(), "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name", [], |r| r.get(0)).unwrap();
+    tables.sort();
+    assert_eq!(told["data"].as_object().unwrap().keys().cloned().collect::<Vec<_>>(), tables);
+}
+
+/// The widget is always in sight: sums, and nobody's name.
+#[test]
+fn the_glance_has_sums_and_no_names() {
+    let app = loaded();
+    let (g, top) = (call(&app, "glance", json!({})), state(&app)["top"].clone());
+    for k in ["receivable", "overdue", "overdue_customers", "prepaid"] {
+        assert_eq!(g["owing"][k], top[k], "{k}");
+    }
+    assert_eq!((&g["sample"], &g["empty"], g.to_string().contains("달팽이")), (&json!(true), &json!(false), false));
 }
 
 #[test]
@@ -985,6 +1169,6 @@ fn long_answers_are_cut_and_say_so() {
     let l = tool(&app, "ledger", json!({ "customer": 1 }));
     assert_eq!((l["rows"].as_array().unwrap().len(), &l["more"], &l["rows"][199]["paid"]), (200, &json!(5), &json!(205)));
     let ids: Vec<i64> = (1..=8).collect();
-    let card = tools::card(&app, "sales_ledger_edit", &json!({ "action": "delete_payments", "payment_ids": ids }), "ko").unwrap();
+    let card = tools::card(&app, "sales_ledger_edit_payment", &json!({ "action": "delete_payments", "payment_ids": ids }), "ko").unwrap();
     assert_eq!((value(&card, "대상").lines().count(), value(&card, "대상").lines().last()), (6, Some("3개 더")));
 }

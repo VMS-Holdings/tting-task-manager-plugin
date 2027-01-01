@@ -2,55 +2,61 @@
 const reportView = (() => {
 const GROUPS = ['customer', 'item', 'day', 'month']
 const q = { period: 'three_months', from: '', to: '', group: 'customer', split: '', customer_id: '', item_id: '' }
-let sort = null, got = null, asked = null, turn = 0, frame = null, barSign = ''
+let sort = null, got = null, turn = 0, frame = null, barSign = '', days = null
 
 function askOf() {
   let { from, to } = q
   if (from && to && from > to) [from, to] = [to, from]
   return { period: q.period, ...(q.period === 'custom' && { from, to }), group: q.group, split: q.split || null, ...(q.customer_id && { customer_id: q.customer_id }), ...(q.item_id && { item_id: q.item_id }) }
 }
-async function fresh() {
-  if (q.period === 'custom' && !(q.from && q.to)) return
-  const want = JSON.stringify([askOf(), S.rev, S.today])
-  if (asked === want) return
-  asked = want
-  const mine = ++turn
+/** Whom or what the report is about can be deleted elsewhere: then it is about all of them again. */
+function known(s) {
+  const lost = [['customer_id', s.customers], ['item_id', s.items]].filter(([k, list]) => q[k] && !list.some((x) => x.id === q[k]))
+  for (const [k] of lost) q[k] = ''
+  if (lost.length) sayGone('gone.filter')
+}
+/** An answer to another question than the last one asked is dropped. */
+async function read(s) {
+  known(s)
+  if (q.period === 'custom' && !(q.from && q.to)) return () => {}
+  const mine = ++turn, { group, split } = q
   try {
     const now = await call('report', askOf())
-    if (mine !== turn) return
-    got = { ...now, group: q.group, split: q.split }
-    still(fill)
-  } catch (e) { if (mine === turn) { asked = null; sayError(e) } }
+    return () => { if (mine === turn) got = { ...now, group, split } }
+  } catch (e) {
+    if (mine !== turn) return () => {}
+    throw e
+  }
 }
 function set(more) {
   Object.assign(q, more)
   if (q.split === q.group) q.split = ''
   if ('group' in more) sort = null
   still(() => drawBar(true))
-  fresh()
+  look()
 }
 
 function draw() {
   const place = byId('view-report')
   frame ??= { bar: h('div', { class: 'bar filters' }), body: h('div') }
   if (!place.contains(frame.bar)) place.replaceChildren(frame.bar, frame.body)
-  if (q.customer_id && !customerOf(q.customer_id)) q.customer_id = ''
-  if (q.item_id && !itemOf(q.item_id)) q.item_id = ''
   drawBar()
   fill()
-  fresh()
 }
 /** The boxes are made again only when what can be chosen is different: a day may be half typed. */
 function drawBar(now = false) {
-  const sign = JSON.stringify([lang, S.customers.map((c) => [c.id, c.name]), S.items.map((i) => [i.id, i.name, i.spec])])
+  const sign = JSON.stringify([lang, q.customer_id, q.item_id, S.customers.map((c) => [c.id, c.name]), S.items.map((i) => [i.id, i.name, i.spec])])
   if (!now && sign === barSign) return
   barSign = sign
-  const typed = (key) => (day) => { q[key] = day; fresh() }
+  const typed = (key) => (day) => { q[key] = day; look() }
+  // The days stay the same boxes while the lists change: one of them may be half typed.
+  const daysSign = q.period === 'custom' && lang
+  if (days?.sign !== daysSign) days = { sign: daysSign, el: daysSign && h('span', { class: 'days' }, dateBox(q.from, { id: 'report-from', 'aria-label': t('period.from'), typed: typed('from') }), h('span', { 'aria-hidden': 'true' }, '~'), dateBox(q.to, { id: 'report-to', 'aria-label': t('period.to'), typed: typed('to') })) }
   const pick = (name, control) => h('label', { class: 'pick' }, h('span', { class: 'sub', 'aria-hidden': 'true' }, name), control)
   const itemName = (i) => [i.name, i.spec].filter(Boolean).join(' ')
   frame.bar.replaceChildren(
     pick(t('sales.period'), select(q.period, PERIODS.map((p) => [p, t('period.' + p)]), (p) => set({ period: p, ...(p === 'custom' && spanOf(q.period, q.from, q.to)) }), { id: 'report-period', class: 'fit', 'aria-label': `${t('tab.report')}: ${t('sales.period')}` })),
-    ...(q.period === 'custom' ? [h('span', { class: 'days' }, dateBox(q.from, { id: 'report-from', 'aria-label': t('period.from'), typed: typed('from') }), h('span', { 'aria-hidden': 'true' }, '~'), dateBox(q.to, { id: 'report-to', 'aria-label': t('period.to'), typed: typed('to') }))] : []),
+    ...(days.el ? [days.el] : []),
     pick(t('report.group'), select(q.group, GROUPS.map((g) => [g, t('report.by_' + g)]), (g) => set({ group: g }), { id: 'report-group', class: 'fit', 'aria-label': t('report.group') })),
     pick(t('report.split'), select(q.split, [['', t('report.none')], ...GROUPS.filter((g) => g !== q.group).map((g) => [g, t('report.by_' + g)])], (g) => { sort = null; set({ split: g }) }, { id: 'report-split', class: 'fit', 'aria-label': t('report.split') })),
     pick(t('report.by_customer'), select(q.customer_id, [['', t('report.all_customers')], ...S.customers.map((c) => [c.id, c.name])], (id) => set({ customer_id: Number(id) || '' }), { id: 'report-customer', class: 'fit', 'aria-label': t('report.by_customer') })),
@@ -112,10 +118,10 @@ const cell = (col, inside, label = colName(col)) => h('td', { class: 'num', 'dat
 function row(r, group, top, of = null) {
   const name = nameOf(r, group)
   const many = r.qty != null ? `${qtyText(r.qty)}${r.unit ? (/^(ko|ja|zh)/.test(lang) ? '' : ' ') + r.unit : ''}` : t('sales.count', { n: r.count })
-  return h('tr', { 'data-open': true, class: of ? 'inner' : '', onclick: () => goTab('sales', { filter: r.filter }) },
+  return h('tr', { 'data-id': `${of ? of.key + '/' : ''}${r.key}`, 'data-open': true, class: of ? 'inner' : '', onclick: () => goTab('sales', { filter: r.filter }) },
     h('td', { class: 'head' }, h('button', { class: 'link', type: 'button', 'data-key': `report-${of ? of.key + '/' : ''}${r.key}`, 'aria-label': t('report.in', { name: of ? `${nameOf(of, got.group)}, ${name}` : name }) }, name)),
     cell('count', many, t(r.qty != null ? 'report.qty' : 'report.count')), cell('supply', money(r.supply)), cell('tax', money(r.tax)), cell('total', money(r.total)),
     cell('share', r.share == null ? '-' : h('span', { class: 'part' }, h('span', { class: 'line', 'aria-hidden': 'true' }, h('i', { style: `--n:${Math.max(0, r.supply) / top}` })), h('span', { class: 'pct' }, percent(r.share)))))
 }
-return { draw, enter: () => {} }
+return { draw, read, fill: () => { drawBar(); fill() }, known }
 })()

@@ -10,14 +10,13 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
     const at = old ? old.sale_id : sale_id
     if (at) linked = (await call('sale.get', { id: at })).sale
   } catch (e) { sayError(e); return load() }
-  const s = old
-    ? { customer_id: old.customer_id, customer: old.customer, date: old.date, amount: Math.abs(old.amount), refund: old.amount < 0, method: old.method, sale_id: old.sale_id, payer: old.payer, memo: old.memo }
-    : { customer_id: customer_id ?? linked?.customer_id ?? null, customer: '', date: S.today, amount, refund: false, method: 'bank', sale_id, payer: '', memo: '' }
+  const from = (p) => ({ customer_id: p.customer_id, customer: p.customer, date: p.date, amount: Math.abs(p.amount), refund: p.amount < 0, method: p.method, sale_id: p.sale_id, payer: p.payer, memo: p.memo })
+  const s = old ? from(old) : { customer_id: customer_id ?? linked?.customer_id ?? null, customer: '', date: S.today, amount, refund: false, method: 'bank', sale_id, payer: '', memo: '' }
   s.customer ||= customerOf(s.customer_id)?.name ?? linked?.customer ?? ''
 
   let turn = 0, timer, got = null, sheet, amountBox
   const places = h('div', { class: 'opens' }), sum = h('div', { class: 'outcome', 'aria-live': 'polite' })
-  const args = () => ({ id, customer_id: s.customer_id, date: s.date, amount: typeof s.amount === 'number' && !Number.isNaN(s.amount) ? (s.refund ? -Math.abs(s.amount) : s.amount) : null, method: s.method, sale_id: s.refund ? null : s.sale_id })
+  const args = (x = s) => ({ id, customer_id: x.customer_id, date: x.date, amount: typeof x.amount === 'number' && !Number.isNaN(x.amount) ? (x.refund ? -Math.abs(x.amount) : x.amount) : null, method: x.method, sale_id: x.refund ? null : x.sale_id, payer: x.payer, memo: x.memo })
 
   function check(wait = 150) {
     clearTimeout(timer)
@@ -36,7 +35,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
   function drawOpens() {
     const at = keyOf(document.activeElement)
     if (!got || s.refund) return places.replaceChildren()
-    const row = (key, on, onpick, ...inside) => h('li', {}, h('button', { type: 'button', class: 'pickrow', 'data-key': key, 'aria-pressed': String(on), onclick: onpick }, inside))
+    const row = (key, on, onpick, ...inside) => h('li', { 'data-id': key }, h('button', { type: 'button', class: 'pickrow', 'data-key': key, 'aria-pressed': String(on), onclick: onpick }, inside))
     const gone = s.sale_id && !got.open.some((o) => o.sale_id === s.sale_id) && linked?.id === s.sale_id && linked
     places.replaceChildren(h('div', { class: 'field', role: 'group', 'aria-label': t('pay.sale') }, h('span', { class: 'name' }, t('pay.sale')), h('ul', {},
       row('open-any', !s.sale_id, () => { s.sale_id = null; check(0) }, h('span', { class: 'who' }, t('pay.oldest')), !got.open.length && h('span', { class: 'hint' }, t('pay.open_none'))),
@@ -87,7 +86,7 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
 
   async function save() {
     if (Number.isNaN(s.amount)) return showBad({ amount: { key: 'bad.number' } })
-    const out = await run(() => call('payment.save', { ...args(), payer: s.payer, memo: s.memo }))
+    const out = await run(() => call('payment.save', id ? { id, ...newIn(args(), args(sheet.base)) } : args()))
     if (!out || topSheet() !== sheet) return
     if (out.wrong) return showBad(out.wrong)
     shutSheet()
@@ -96,13 +95,35 @@ async function openPayment({ id = null, customer_id = null, sale_id = null, amou
   const drop = once(async () => {
     const { customers: [c] } = await call('payment.delete_check', { ids: [id] })
     if (!await confirmAsk(t('pay.delete_title'), t('pay.delete_body', { customer: c.name, before: money(c.before), after: money(c.after) }), t('act.delete'), true)) return
-    if (!await run(() => call('payment.delete', { ids: [id] }))) return
-    shutSheet()
-    say(t('pay.deleted'))
+    await owned(async () => {
+      if (!await run(() => call('payment.delete', { ids: [id] }))) return
+      if (topSheet() === sheet) shutSheet()
+      say(t('pay.deleted'))
+    })
   })
+  /** Brings the boxes up to what is saved now. */
+  async function renew() {
+    const now = id ? from(await call('payment.get', { id })) : null
+    const to = now && same(s.sale_id, sheet.base.sale_id) ? now.sale_id : s.sale_id
+    const found = to ? await call('sale.get', { id: to }).catch((e) => { if (!isGone(e)) throw e }) : null
+    return () => {
+      const both = !!now && merge(s, sheet.base, now)
+      // A sale is of one customer: the one saved now does not go with another customer chosen here.
+      if (now && s.customer_id !== now.customer_id && s.sale_id === now.sale_id) s.sale_id = null
+      linked = found?.sale ?? null
+      const lost = !!s.sale_id && s.sale_id === to && !found, nobody = !!s.customer_id && s.customer_id !== now?.customer_id && !customerOf(s.customer_id)
+      if (lost) s.sale_id = null
+      if (nobody) Object.assign(s, { customer_id: null, customer: '', sale_id: null })
+      drawSheets()
+      check(0)
+      if (nobody || lost) say(t(nobody ? 'gone.picked_customer' : 'gone.picked_sale'), { error: true, ms: 8000 })
+      else if (both) sayBoth()
+      return both || nobody || lost
+    }
+  }
 
   sheet = openSheet({
-    id: 'payment', place: id && `payment-${id}`, title: t(id ? 'pay.edit' : 'pay.new'), state: s, submit: save,
+    id: 'payment', place: id && `payment-${id}`, title: () => t(id ? 'pay.edit' : 'pay.new'), state: s, submit: save, renew, gone: 'gone.payment',
     make: () => {
       amountBox = moneyBox(s.amount, (n) => { s.amount = n; check() }, { id: 'pay-amount', 'data-first': !!s.customer_id })
       return [

@@ -1,336 +1,7 @@
 use super::*;
 use crate::cx::model::{Message, Ticket};
 use crate::cx::util::{fmt, now_local};
-use std::collections::HashSet;
-
-/// Every method the screens call, under the tool (and action) that does the same.
-const COVERED: [(&str, &[&str]); 57] = [
-    (
-        "customer_service_tasks",
-        &["cx.inbox", "cx.task", "cx.auto_tasks"],
-    ),
-    (
-        "customer_service_inquiries",
-        &["cx.tickets", "cx.ticket", "cx.agent_tickets"],
-    ),
-    (
-        "customer_service_analysis",
-        &[
-            "cx.summary",
-            "cx.voc",
-            "cx.keywords",
-            "cx.compare",
-            "cx.agents",
-            "cx.staffing",
-            "cx.kpis",
-            "cx.marks",
-            "cx.periods",
-            "board.analyze",
-            "board.drill",
-        ],
-    ),
-    (
-        "customer_service_dashboards",
-        &[
-            "board.overview",
-            "board.board",
-            "board.panel",
-            "board.views",
-            "board.today",
-        ],
-    ),
-    ("customer_service_alerts", &["alert.alerts", "alert.alert"]),
-    (
-        "customer_service_alert_rules",
-        &[
-            "alert.overview",
-            "alert.rules",
-            "alert.rule",
-            "alert.preview_rule",
-            "alert.slack_status",
-        ],
-    ),
-    (
-        "customer_service_decisions",
-        &[
-            "assist.overview",
-            "assist.decisions",
-            "assist.decision",
-            "assist.judgments",
-        ],
-    ),
-    ("customer_service_responses", &["assist.recs", "assist.rec"]),
-    (
-        "customer_service_recommend",
-        &["assist.recommend", "assist.latest"],
-    ),
-    (
-        "customer_service_documents",
-        &[
-            "docs.overview",
-            "docs.scopes",
-            "docs.vault_folders",
-            "docs.kms_items",
-            "docs.questions",
-        ],
-    ),
-    (
-        "customer_service_ask_documents",
-        &["docs.ask", "docs.question", "docs.passage"],
-    ),
-    ("customer_service_search_documents", &["docs.search"]),
-    (
-        "customer_service_metrics",
-        &["data.metrics", "data.metric", "board.metrics"],
-    ),
-    ("customer_service_query", &["data.query", "board.ask"]),
-    (
-        "customer_service_records",
-        &[
-            "data.records",
-            "board.records",
-            "board.record_stats",
-            "board.nl_filter",
-            "data.ai_results",
-        ],
-    ),
-    (
-        "customer_service_setup",
-        &[
-            "cx.overview",
-            "cx.settings",
-            "cx.connectors",
-            "cx.runs",
-            "cx.people",
-            "cx.task_rules",
-            "cx.qa_criteria",
-            "cx.types",
-            "cx.orders",
-            "cx.jobs",
-            "data.overview",
-            "data.sources",
-            "data.objects",
-            "data.ai_properties",
-            "data.ai_property",
-            "data.approvals",
-            "data.jobs",
-            "assist.object_fields",
-            "docs.kms_sources",
-        ],
-    ),
-    (
-        "export_customer_service",
-        &[
-            "cx.export",
-            "board.export_dashboard_csv",
-            "board.export_records_csv",
-            "board.export_panel_csv",
-            "board.exports",
-        ],
-    ),
-    ("edit_customer_service_task save_draft", &["cx.save_task"]),
-    ("edit_customer_service_task done", &["cx.task_action"]),
-    (
-        "edit_customer_service_task save_rule",
-        &["cx.save_task_rules"],
-    ),
-    ("edit_customer_service_inquiry set_label", &["cx.fix_ai"]),
-    (
-        "edit_customer_service_inquiry check_quality",
-        &["cx.run_qa"],
-    ),
-    ("edit_customer_service_inquiry set_score", &["cx.edit_qa"]),
-    ("update_customer_service_data sync_help_desk", &["cx.sync"]),
-    (
-        "update_customer_service_data sync_sources",
-        &["data.refresh_source"],
-    ),
-    (
-        "update_customer_service_data read_again",
-        &["cx.retry_ai", "cx.classify"],
-    ),
-    (
-        "update_customer_service_data run_ai_property",
-        &["data.run_ai_property"],
-    ),
-    (
-        "edit_customer_service_alert save_rule",
-        &["alert.save_rule"],
-    ),
-    (
-        "edit_customer_service_alert delete_rule",
-        &["alert.delete_rule"],
-    ),
-    ("edit_customer_service_alert run_rule", &["alert.run_rule"]),
-    ("edit_customer_service_alert acknowledge", &["alert.ack"]),
-    ("edit_customer_service_alert send_slack", &["alert.resend"]),
-    (
-        "edit_customer_service_response ask_ideas",
-        &["assist.ideas"],
-    ),
-    (
-        "edit_customer_service_response change_option",
-        &["assist.update_option"],
-    ),
-    (
-        "edit_customer_service_response make_task",
-        &["assist.make_task"],
-    ),
-    (
-        "edit_customer_service_decision save",
-        &["assist.save_decision"],
-    ),
-    (
-        "edit_customer_service_decision add_choice",
-        &["assist.add_choice"],
-    ),
-    ("edit_customer_service_decision choose", &["assist.judge"]),
-    (
-        "edit_customer_service_decision look_again",
-        &["assist.scan"],
-    ),
-    (
-        "edit_customer_service_decision delete",
-        &["assist.delete_decision"],
-    ),
-    (
-        "edit_customer_service_dashboard add",
-        &["board.new_dashboard", "board.default_panels"],
-    ),
-    (
-        "edit_customer_service_dashboard save_panel",
-        &["board.save_dashboard"],
-    ),
-    (
-        "edit_customer_service_dashboard duplicate",
-        &["board.duplicate_dashboard"],
-    ),
-    (
-        "edit_customer_service_dashboard delete",
-        &["board.delete_dashboard"],
-    ),
-    ("edit_customer_service_dashboard pin", &["board.pin"]),
-    (
-        "edit_customer_service_dashboard save_view",
-        &["board.save_view"],
-    ),
-    (
-        "edit_customer_service_dashboard delete_view",
-        &["board.delete_view"],
-    ),
-    ("edit_customer_service_metric change", &["data.save_metric"]),
-    (
-        "edit_customer_service_metric delete",
-        &["data.delete_metric"],
-    ),
-    (
-        "edit_customer_service_document add_folder",
-        &["docs.add_scope"],
-    ),
-    (
-        "edit_customer_service_document turn_off",
-        &["docs.set_scope"],
-    ),
-    (
-        "edit_customer_service_document read_again",
-        &["docs.reindex"],
-    ),
-    (
-        "edit_customer_service_document remove",
-        &["docs.remove_scope"],
-    ),
-    (
-        "edit_customer_service_document make_articles",
-        &["docs.kms_generate"],
-    ),
-    (
-        "edit_customer_service_document change_article",
-        &["docs.kms_update", "docs.kms_regenerate"],
-    ),
-    (
-        "edit_customer_service_document save_articles",
-        &["docs.kms_save"],
-    ),
-    (
-        "edit_customer_service_document remove_article",
-        &["docs.kms_delete", "docs.kms_to_task"],
-    ),
-];
-
-const LEFT_OUT: [(&str, &[&str]); 5] = [
-    (
-        "connecting data: the person picks a file, a key or a column",
-        &[
-            "cx.save_connector",
-            "cx.disconnect",
-            "cx.import_csv",
-            "cx.import_orders",
-            "cx.remove_tickets",
-            "cx.template",
-            "data.peek",
-            "data.add_source",
-            "data.update_source",
-            "data.remove_source",
-            "data.xlsx_sheets",
-            "data.save_manual",
-            "data.preview",
-            "data.draft_object",
-            "data.save_object",
-            "data.delete_object",
-        ],
-    ),
-    (
-        "how the desk is run: set once on the screen",
-        &[
-            "cx.set_me",
-            "cx.save_person",
-            "cx.link_account",
-            "cx.merge_person",
-            "cx.save_settings",
-            "cx.save_types",
-            "cx.suggest_types",
-            "cx.save_qa_criteria",
-            "cx.save_mark",
-            "cx.delete_mark",
-            "data.save_ai_property",
-            "data.delete_ai_property",
-            "data.test_ai_property",
-            "assist.set_scope",
-            "assist.delete_rec",
-            "docs.set_option",
-            "alert.test_slack",
-        ],
-    ),
-    (
-        "a check of the model's work that has to be a person's",
-        &["data.approve", "data.reject", "data.feedback"],
-    ),
-    (
-        "the model writing for the screen: the assistant does it itself",
-        &[
-            "board.explain",
-            "board.analysis_summary",
-            "data.suggest_metrics",
-        ],
-    ),
-    (
-        "lists and formats a screen needs",
-        &[
-            "board.fields",
-            "board.distinct",
-            "board.save_png",
-            "board.format_value",
-            "data.distinct",
-            "data.format_value",
-            "alert.filter_options",
-            "alert.format_value",
-            "assist.format_value",
-            "cx.run_tasks",
-            "cx.alert_facts",
-            "cx.report_lines",
-        ],
-    ),
-];
+use std::collections::{BTreeSet, HashSet};
 
 fn hub(name: &str) -> Arc<Hub> {
     let d = std::env::temp_dir().join(format!("cs-tools-{name}-{}", std::process::id()));
@@ -442,26 +113,50 @@ fn id_of(list: &Value) -> String {
 }
 
 #[test]
-fn every_method_of_the_screens_has_a_tool_or_a_reason() {
-    let named = COVERED
+fn every_method_has_a_tool_or_a_reason_and_no_tool_names_another() {
+    let all: BTreeSet<String> = Hub::methods().into_iter().collect();
+    let text = |v: &Value| v.as_str().unwrap().to_string();
+    let covered: BTreeSet<String> = list()
         .iter()
-        .chain(&LEFT_OUT)
-        .flat_map(|x| x.1.iter().map(|m| m.to_string()));
-    let mut named: Vec<String> = named.collect();
-    let mut all = Hub::methods();
-    named.sort();
-    all.sort();
-    assert_eq!(named, all);
-    let tools = list();
-    let mut left: HashSet<&str> = tools.iter().map(|t| str_of(t, "name")).collect();
-    for (by, _) in COVERED {
-        let (name, act) = by.split_once(' ').unwrap_or((by, ""));
-        let t = tools.iter().find(|t| t["name"] == name).expect(by);
-        let acts = list_of(&t["inputSchema"]["properties"]["action"], "enum");
-        assert!(act.is_empty() || acts.contains(&json!(act)), "{by}");
-        left.remove(name);
+        .flat_map(|t| list_of(t, "covers"))
+        .map(text)
+        .collect();
+    let left: BTreeSet<String> = left_out().as_object().unwrap().keys().cloned().collect();
+    assert_eq!(covered.intersection(&left).count(), 0);
+    assert_eq!(&covered | &left, all);
+    for m in asking() {
+        assert!(all.contains(m), "{m}");
     }
-    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn every_table_is_read_and_changed_by_tools_that_exist() {
+    let hub = hub("tables");
+    let conn = crate::db::open(&hub.home().db).unwrap();
+    let sql = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE 'paras%'";
+    let mut st = conn.prepare(sql).unwrap();
+    let there: BTreeSet<String> = st
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let all = data(&hub);
+    let named: BTreeSet<String> = all.as_object().unwrap().keys().cloned().collect();
+    assert_eq!(named, there);
+    let tools = list();
+    for (table, d) in all.as_object().unwrap() {
+        for (side, reads) in [("reads", true), ("changes", false)] {
+            for name in list_of(d, side) {
+                let t = tools.iter().find(|t| t["name"] == *name);
+                let t = t.unwrap_or_else(|| panic!("{table} {name}"));
+                assert_eq!(t["annotations"]["readOnlyHint"], reads, "{table} {name}");
+            }
+            assert!(
+                !list_of(d, side).is_empty() || d["why"].is_string(),
+                "{table}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -587,6 +282,7 @@ fn works_on_a_task_without_showing_the_customer() {
         ),
         "`done` does not take `memo`. It takes: id"
     );
+    let edit = "edit_customer_service_task_rule";
     let rules = run(
         &hub,
         edit,
@@ -621,7 +317,7 @@ fn works_on_a_task_without_showing_the_customer() {
 #[test]
 fn a_rule_that_posts_to_slack_waits_for_the_card() {
     let hub = hub("rule");
-    let tool = "edit_customer_service_alert";
+    let tool = "edit_customer_service_alert_rule";
     let metric = run(&hub, "customer_service_metrics", json!({}))["metrics"][0]["name"].clone();
     let rule = json!({ "name": "문의 급증", "kind": "threshold", "metrics": [metric], "op": "gt", "value": 10, "check": "weekly", "weekday": 1, "time": "09:00" });
     let v = run(&hub, tool, json!({ "action": "save_rule", "rule": rule }));
@@ -656,6 +352,8 @@ fn a_rule_that_posts_to_slack_waits_for_the_card() {
     // What the card said is no longer what would be saved.
     let old = card(&hub, tool, &args, "ko").unwrap();
     run(&hub, tool, json!({ "action": "turn_off", "id": id }));
+    let on = json!({ "action": "turn_on", "id": id });
+    assert!(no(&hub, tool, on).contains("save_slack_rule"));
     screen(
         &hub,
         "alert.save_rule",
@@ -763,14 +461,16 @@ fn changes_dashboards_and_metrics() {
         json!({ "action": "rename", "id": id, "name": "교환" }),
     );
     run(&hub, tool, json!({ "action": "duplicate", "id": id }));
+    let pin = json!({ "action": "pin", "id": name });
     assert_eq!(
-        run(&hub, tool, json!({ "action": "pin", "metric": name }))["pins"],
+        run(&hub, "edit_customer_service_metric", pin)["pins"],
         json!([metrics[0]["id"]])
     );
     let (shown, r) = allowed(&hub, tool, json!({ "action": "delete", "id": "교환" }));
     assert_eq!(shown["title"], "‘교환’ 대시보드를 삭제할까요?");
     r.unwrap();
     let object = run(&hub, "customer_service_setup", json!({}))["objects"][0]["name"].clone();
+    let tool = "edit_customer_service_view";
     let view = run(
         &hub,
         tool,
@@ -805,6 +505,12 @@ fn changes_dashboards_and_metrics() {
         json!({ "label": "단위", "value": "- → 건" })
     );
     assert_eq!(r.unwrap()["result"]["target"], 5.0);
+    let clear = json!({ "action": "change", "id": made["id"], "clear": ["target"] });
+    let (_, r) = allowed(&hub, tool, clear);
+    assert_eq!(r.unwrap()["result"]["target"], Value::Null);
+    let ratio = json!({ "action": "change", "id": made["id"], "metric": { "derived": { "op": "ratio", "a": metrics[0]["id"], "b": metrics[1]["id"] } } });
+    let (_, r) = allowed(&hub, tool, ratio);
+    assert_eq!(r.unwrap()["result"]["calc"], "derived");
     allowed(&hub, tool, json!({ "action": "delete", "id": made["id"] }))
         .1
         .unwrap();
@@ -860,6 +566,7 @@ fn keeps_decisions_and_documents() {
     crate::docs::store::Store::new(&hub.home().db)
         .put_kms(&item)
         .unwrap();
+    let tool = "edit_customer_service_article";
     run(
         &hub,
         tool,
@@ -917,4 +624,330 @@ fn a_file_is_handed_to_the_app() {
             );
         }
     }
+}
+
+#[test]
+fn takes_only_what_the_schema_says() {
+    let hub = hub("fit");
+    let tool = "edit_customer_service_metric";
+    let id = id_of(&run(&hub, "customer_service_metrics", json!({}))["metrics"]);
+    for (args, says) in [
+        (json!({ "action": "pin", "id": 7 }), "must be text"),
+        (
+            json!({ "action": "pin", "id": id, "colour": "red" }),
+            "does not take `colour`",
+        ),
+        (json!({ "action": "nope", "id": id }), "one of"),
+        (json!({ "id": id }), "needs `action`"),
+        (
+            json!({ "action": "change", "id": id, "metric": "x" }),
+            "must be an object",
+        ),
+        (
+            json!({ "action": "change", "id": id, "metric": { "target": "ten" } }),
+            "must be a number",
+        ),
+        (
+            json!({ "action": "change", "id": id, "metric": { "goal": 1 } }),
+            "does not take `goal`",
+        ),
+    ] {
+        let why = no(&hub, tool, args.clone());
+        assert!(why.contains(says), "{args} {why}");
+    }
+    let late = json!({ "action": "save_rule", "rule": { "name": "x", "kind": "threshold", "time": "9 o'clock" } });
+    let why = no(&hub, "edit_customer_service_alert_rule", late);
+    assert!(why.contains("such as 07:30"), "{why}");
+    // Null stands for an argument that was not meant.
+    run(
+        &hub,
+        tool,
+        json!({ "action": "pin", "id": id, "metric": null, "clear": null }),
+    );
+    run(
+        &hub,
+        "customer_service_tasks",
+        json!({ "id": null, "state": null }),
+    );
+}
+
+#[test]
+fn reads_and_changes_the_settings_but_no_secret() {
+    let hub = hub("settings");
+    let read = "customer_service_settings";
+    let tool = "edit_customer_service_settings";
+    let before = run(&hub, read, json!({}));
+    let change = json!({ "action": "change", "settings": { "labor_cost": 3000000, "sla_minutes": { "chat": 10 }, "risk_words": ["환불"] } });
+    let (shown, r) = allowed(&hub, tool, change.clone());
+    r.unwrap();
+    assert!(shown["rows"].to_string().contains("3000000"), "{shown}");
+    let after = run(&hub, read, json!({}));
+    assert_ne!(before, after);
+    assert!(no(&hub, tool, change).contains("like that already"));
+    let (_, r) = allowed(&hub, tool, json!({ "action": "built_in_words" }));
+    r.unwrap();
+    for key in ["postgres_url", "slack_webhook", "zendesk_token"] {
+        let mut secret = json!({ "action": "change", "settings": {} });
+        secret["settings"][key] = json!("x");
+        assert!(no(&hub, tool, secret).contains("does not take"));
+    }
+    let over = json!({ "action": "change", "settings": { "hours_per_day": 30 } });
+    assert!(no(&hub, tool, over).contains("from 0.1 to 24"));
+    run(&hub, tool, json!({ "action": "app_knowledge", "on": true }));
+    let scope = json!({ "action": "response_scope", "scope": { "knowledge": true } });
+    run(&hub, tool, scope);
+    allowed(&hub, tool, json!({ "action": "test_slack" }))
+        .1
+        .unwrap_err();
+}
+
+#[test]
+fn changes_who_answers_and_what_is_counted() {
+    let hub = hub("desk");
+    let tool = "edit_customer_service_agent";
+    let add = |name: &str| {
+        let a = json!({ "action": "save", "agent": { "name": name } });
+        run(&hub, tool, a)["id"].clone()
+    };
+    let (one, two) = (add("김가을"), add("김가을 2"));
+    let all = |hub: &Arc<Hub>| run(hub, "customer_service_agents", json!({}))["agents"].clone();
+    let of = |hub: &Arc<Hub>, id: &Value| {
+        let all = all(hub);
+        let mut list = all.as_array().unwrap().iter();
+        list.find(|p| p["id"] == *id).cloned().unwrap_or_default()
+    };
+    let account = all(&hub)[0]["accounts"][0]["id"].clone();
+    let link = json!({ "action": "link_account", "account": account, "id": one });
+    run(&hub, tool, link);
+    let bot = json!({ "action": "link_account", "account": account, "excluded": true });
+    run(&hub, tool, bot);
+    let a = of(&hub, &one)["accounts"][0].clone();
+    assert_eq!(
+        (a["id"].clone(), a["excluded"].clone()),
+        (account.clone(), json!(true))
+    );
+    let settings = "edit_customer_service_settings";
+    run(&hub, settings, json!({ "action": "set_me", "agent": one }));
+    let nobody = json!({ "action": "merge", "id": "nobody", "into": two });
+    assert!(no(&hub, tool, nobody).contains("no agent"));
+    allowed(
+        &hub,
+        tool,
+        json!({ "action": "merge", "id": one, "into": two }),
+    )
+    .1
+    .unwrap();
+    let v = of(&hub, &two);
+    assert_eq!(
+        (v["me"].clone(), v["accounts"][0]["id"].clone()),
+        (json!(true), account)
+    );
+    assert_eq!(of(&hub, &one), Value::Null);
+    run(&hub, settings, json!({ "action": "set_me", "agent": "" }));
+    let wrong = json!({ "method": "cx.merge_person", "args": { "from": "nobody", "into": two } });
+    hub.handle("call", &wrong).unwrap_err();
+
+    let tool = "edit_customer_service_inquiry_types";
+    let types = json!({ "action": "save", "q_type": ["배송", "환불"] });
+    let (_, r) = allowed(&hub, tool, types.clone());
+    r.unwrap();
+    assert!(no(&hub, tool, types).contains("same"));
+    let mark = json!({ "action": "add", "value": "배송", "day": "2026-12-14", "note": "공지" });
+    let tool = "edit_customer_service_mark";
+    run(&hub, tool, mark);
+    let marks = run(&hub, "customer_service_marks", json!({}))["marks"].clone();
+    allowed(
+        &hub,
+        tool,
+        json!({ "action": "delete", "id": marks[0]["id"] }),
+    )
+    .1
+    .unwrap();
+    assert_eq!(
+        run(&hub, "customer_service_marks", json!({}))["marks"],
+        json!([])
+    );
+
+    let tool = "edit_customer_service_quality_criteria";
+    let old = run(&hub, "customer_service_setup", json!({}))["quality"]["criteria"].clone();
+    assert!(old["items"].is_array(), "{old}");
+    let add = json!({ "action": "save", "criteria": { "items": [{ "name": "인사", "weight": 100 }], "penalty": 5 } });
+    allowed(&hub, tool, add).1.unwrap();
+
+    let tool = "edit_customer_service_help_desk";
+    let sync = json!({ "action": "sync_help_desk", "help_desk": "zendesk" });
+    no(&hub, tool, sync);
+    let cut = json!({ "action": "disconnect", "help_desk": "zendesk" });
+    assert!(no(&hub, tool, cut).contains("not connected"));
+    run(&hub, "customer_service_help_desks", json!({}));
+    let gone = json!({ "action": "remove_imported", "from": "phone" });
+    let (shown, r) = allowed(&hub, "edit_customer_service_inquiry", gone);
+    assert_eq!(shown["rows"][0]["value"], "1", "{shown}");
+    r.unwrap();
+}
+
+#[test]
+fn keeps_data_sources_objects_and_ai_properties() {
+    let hub = hub("sources");
+    let tool = "edit_customer_service_source";
+    let add = json!({ "action": "add_table", "name": "반품 사유", "columns": [{ "name": "사유", "kind": "text" }, { "name": "건수", "kind": "number" }],
+        "rows": [["파손", 3], ["변심", 5]] });
+    let id = run(&hub, tool, add)["id"].clone();
+    let rows = |hub: &Arc<Hub>| {
+        let a = json!({ "id": "반품 사유" });
+        run(hub, "customer_service_sources", a)["total"].clone()
+    };
+    assert_eq!(rows(&hub), 2);
+    // More than one page of a preview: none of them may be lost when a row is added.
+    let many: Vec<Value> = (0..250).map(|n| json!([format!("사유 {n}"), n])).collect();
+    let replace = json!({ "action": "replace_table", "id": id, "rows": many });
+    let (_, r) = allowed(&hub, tool, replace);
+    r.unwrap();
+    let more = json!({ "action": "add_rows", "id": id, "rows": [["오배송", 1]] });
+    run(&hub, tool, more);
+    assert_eq!(rows(&hub), 251);
+    let wide = json!({ "action": "add_rows", "id": id, "rows": [["a", 1, 2]] });
+    assert!(no(&hub, tool, wide).contains("Nothing was saved"));
+
+    let objects = "edit_customer_service_object";
+    let made = run(
+        &hub,
+        objects,
+        json!({ "action": "add", "source": id, "object": { "name": "반품" } }),
+    );
+    run(
+        &hub,
+        tool,
+        json!({ "action": "change", "id": id, "name": "반품 표" }),
+    );
+    let again = json!({ "action": "add_rows", "id": id, "rows": [["분실", 1]] });
+    run(&hub, tool, again);
+    let v = run(
+        &hub,
+        "customer_service_records",
+        json!({ "object": "반품" }),
+    );
+    assert_eq!(v["total"], 252, "{v}");
+    let rename = json!({ "action": "change", "id": made["id"], "object": { "name": "반품 사유" } });
+    let (_, r) = allowed(&hub, objects, rename);
+    r.unwrap();
+
+    let ai = "edit_customer_service_ai_property";
+    let save = json!({ "action": "save", "property": { "name": "분류", "object": "반품 사유", "kind": "classify", "inputs": ["사유"], "prompt": "파손인지 본다",
+        "categories": [{ "value": "파손", "rule": "깨졌다" }, { "value": "기타", "rule": "나머지" }] } });
+    let p = run(&hub, ai, save);
+    let (_, r) = allowed(&hub, ai, json!({ "action": "delete", "id": p["id"] }));
+    r.unwrap();
+    allowed(
+        &hub,
+        objects,
+        json!({ "action": "delete", "id": made["id"] }),
+    )
+    .1
+    .unwrap();
+    let bad = json!({ "action": "add_address", "name": "x", "url": "ftp://x" });
+    no(&hub, tool, bad);
+    allowed(&hub, tool, json!({ "action": "remove", "id": id }))
+        .1
+        .unwrap();
+    let left = run(&hub, "customer_service_sources", json!({}))["sources"].clone();
+    assert!(
+        list_of(&json!({ "l": left }), "l")
+            .iter()
+            .all(|s| s["id"] != id)
+    );
+}
+
+#[test]
+fn what_was_removed_meanwhile_does_not_come_back() {
+    let hub = hub("gone");
+    let home = hub.home();
+    let docs = crate::docs::store::Store::new(&home.db);
+    let folder = json!({ "action": "add_folder", "vault": "default", "folder": "policy" });
+    let id = run(&hub, "edit_customer_service_document", folder)["id"].clone();
+    let scope = docs.scope(id.as_str().unwrap()).unwrap();
+    screen(&hub, "docs.remove_scope", json!({ "id": id }));
+    assert_eq!(docs.put_scope_state(&scope), Ok(false));
+    let doc = crate::docs::model::Doc {
+        scope: scope.id.clone(),
+        path: "x.md".into(),
+        ..Default::default()
+    };
+    docs.put_doc(&doc, &[]).unwrap_err();
+    assert!(docs.scopes().is_empty() && docs.docs(&scope.id).is_empty());
+
+    let cx = crate::cx::store::Store::new(&home.data, &home.db);
+    let desk = crate::cx::model::Connector {
+        kind: "freshdesk".into(),
+        enabled: true,
+        ..Default::default()
+    };
+    cx.put_connector(&desk).unwrap();
+    assert_eq!(cx.keep_connector(&desk), Ok(true));
+    screen(&hub, "cx.disconnect", json!({ "kind": "freshdesk" }));
+    assert_eq!(cx.keep_connector(&desk), Ok(false));
+    assert!(!cx.connector("freshdesk").enabled);
+
+    let data = crate::data::store::Store::new(&home.data, &home.db);
+    data.ai_save("gone", "1", "x", 1.0, "").unwrap();
+    assert!(data.ai_values("gone", None).is_empty());
+
+    let assist = crate::assist::store::Store::new(&home.db);
+    let rec = crate::assist::model::Rec {
+        id: "gone".into(),
+        ..Default::default()
+    };
+    assert_eq!(assist.put_rec_back(&rec), Ok(false));
+    let j = crate::assist::model::Judgment {
+        decision: "gone".into(),
+        key: "1".into(),
+        ..Default::default()
+    };
+    assist.suggest(&j).unwrap();
+    assert!(assist.rec("gone").is_none() && assist.judgment("gone", "1").is_none());
+
+    let rule = crate::alert::model::Rule {
+        id: "gone".into(),
+        kind: "report".into(),
+        ..Default::default()
+    };
+    let out = hub.alert.run(rule, false, None, chrono::Utc::now());
+    assert_eq!(out["alert"], Value::Null);
+    let alerts = crate::alert::store::Store::new(&home.db);
+    assert!(alerts.rules().is_empty() && alerts.count(None) == 0);
+}
+
+#[test]
+fn a_file_the_person_wrote_is_not_replaced_by_an_article() {
+    let hub = hub("article");
+    let vault = hub.home().data.parent().unwrap().join("vault");
+    let store = crate::docs::store::Store::new(&hub.home().db);
+    for id in ["k1", "k2"] {
+        let item = crate::docs::model::KmsItem {
+            id: id.into(),
+            kind: "faq".into(),
+            title: "환불 기간".into(),
+            status: "draft".into(),
+            ..Default::default()
+        };
+        store.put_kms(&item).unwrap();
+    }
+    let tool = "edit_customer_service_article";
+    let save = |id: &str| {
+        run(
+            &hub,
+            tool,
+            json!({ "action": "save_articles", "ids": [id] }),
+        )
+    };
+    save("k1");
+    let path = |id: &str| store.kms_item(id).unwrap().saved_path.unwrap();
+    let first = path("k1");
+    std::fs::write(vault.join(first.strip_prefix("default/").unwrap()), "mine").unwrap();
+    save("k2");
+    assert_ne!(path("k2"), first);
+    let kept = std::fs::read_to_string(vault.join(first.strip_prefix("default/").unwrap()));
+    assert_eq!(kept.unwrap(), "mine");
+    save("k1");
+    assert_eq!(path("k1"), first);
 }

@@ -2,15 +2,14 @@
 use crate::data::engine::Engine;
 use crate::data::store::Store;
 use crate::mcp::{content, fail};
-use crate::util::format_value;
+use crate::util::{app_env, format_value};
 use serde_json::{Value, json};
-use std::env;
 
 fn lang(store: &Store) -> String {
     store
         .kv_get("settings")
         .and_then(|s| s["lang"].as_str().map(String::from))
-        .or_else(|| env::var("TTING_TASK_MANAGER_LANG").ok())
+        .or_else(|| app_env("LANG"))
         .unwrap_or_else(|| "en".into())
 }
 

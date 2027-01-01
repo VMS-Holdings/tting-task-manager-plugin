@@ -227,14 +227,14 @@ impl App {
                 h["data_dir"]
                     .as_str()
                     .map(String::from)
-                    .or_else(|| std::env::var("TTING_TASK_MANAGER_PLUGIN_DATA").ok())
+                    .or_else(|| crate::util::app_env("PLUGIN_DATA"))
                     .ok_or((-32602, "host.data_dir is required".to_string()))?,
             );
             env.db = crate::db::db_path(&env.data, h["db_path"].as_str());
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::util::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
         }
@@ -574,6 +574,13 @@ impl App {
                 a.text = a.summary.first().cloned().unwrap_or_default();
             }
         }
+        // Deleted or turned off while the numbers were counted: nothing is sent. An edit counts from here on.
+        let rule = match store.rule(&rule.id) {
+            Some(r) if manual || r.enabled => r,
+            _ => {
+                return json!({ "outcome": "error", "period": out.period, "error": "error.not_found", "alert": null, "rule": rule });
+            }
+        };
         let mut last = LastRun {
             at: now_utc.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             outcome: out.outcome.clone(),
@@ -632,7 +639,7 @@ impl App {
         if let Some(s) = slot {
             fresh.last_slot = Some(s);
         }
-        let _ = store.put_rule(&fresh);
+        let _ = store.put_rule_back(&fresh);
         json!({ "outcome": last.outcome, "period": out.period, "error": last.error, "alert": alert_json, "rule": fresh })
     }
 
@@ -643,7 +650,11 @@ impl App {
         let app = self.clone();
         thread::spawn(move || {
             let store = app.store();
-            for mut rule in store.rules().into_iter().filter(|r| r.enabled) {
+            for listed in store.rules() {
+                // The rules before it can take minutes.
+                let Some(mut rule) = store.rule(&listed.id).filter(|r| r.enabled) else {
+                    continue;
+                };
                 let Some(slot) = engine::slot(&rule, Zone::parse(&rule.timezone).local(at)) else {
                     continue;
                 };
@@ -652,7 +663,7 @@ impl App {
                 }
                 // Mark the slot first: a run that fails or hangs is not repeated every minute.
                 rule.last_slot = Some(slot.clone());
-                let _ = store.put_rule(&rule);
+                let _ = store.put_rule_back(&rule);
                 app.run(rule, false, Some(slot), at);
             }
             app.ticking.store(false, Ordering::SeqCst);

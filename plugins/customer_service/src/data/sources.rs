@@ -150,8 +150,10 @@ pub fn save_manual(
         .collect();
     let sql = table_name(&s.id, 1);
     store.replace_table(&sql, &columns, &typed)?;
+    // Objects look the table up by its name: a new name of the source leaves it.
+    let name = s.tables.first().map(|t| t.name.clone());
     s.tables = vec![TableInfo {
-        name: s.name.clone(),
+        name: name.unwrap_or_else(|| s.name.clone()),
         sql,
         columns,
         rows: typed.len() as i64,

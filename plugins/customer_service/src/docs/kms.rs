@@ -376,11 +376,15 @@ pub fn regenerate(app: &Arc<App>, id: &str) -> Rpc {
     let app = app.clone();
     thread::spawn(move || {
         let scopes = app.enabled_scopes(&Value::Null);
-        let mut list = [item];
+        let mut list = [item.clone()];
         let r = write(&app, &mut list, &scopes).and_then(|_| {
             list[0].at = now();
             list[0].edited = false;
-            app.store().put_kms(&list[0])
+            // Removed or changed by the person while the model wrote: theirs stays.
+            if app.store().kms_item(&item.id).as_ref() != Some(&item) {
+                return Ok(());
+            }
+            app.store().put_kms_back(&list[0]).map(|_| ())
         });
         let mut job = lock(&app.kms);
         job.running = false;
@@ -608,7 +612,14 @@ pub fn save(app: &Arc<App>, a: &Value) -> Rpc {
             },
             &[],
         );
-        let rel = format!("{folder}/{}/{}.md", file_name(&sub), file_name(&item.title));
+        let base = format!("{folder}/{}/{}", file_name(&sub), file_name(&item.title));
+        // A file of this name that this article did not save is somebody's own: it stays, and the article gets a number.
+        let own = |rel: &String| item.saved_path.as_ref() == Some(&format!("{vault}/{rel}"));
+        let numbered = (2..).map(|n| format!("{base} {n}.md"));
+        let rel = std::iter::once(format!("{base}.md"))
+            .chain(numbered)
+            .find(|rel| own(rel) || !root.join(rel).exists())
+            .ok_or(user("error.write"))?;
         // A renamed item leaves its old file; a new title gets a new file.
         write_atomic(&root.join(&rel), markdown(app, &item).as_bytes())
             .map_err(|_| user("error.write"))?;

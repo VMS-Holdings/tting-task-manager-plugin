@@ -70,6 +70,14 @@ impl Store {
         Ok(())
     }
 
+    /// Writes what a run found. A rule deleted while it ran stays deleted.
+    pub fn put_rule_back(&self, rule: &Rule) -> Result<bool, String> {
+        let text = serde_json::to_string(rule).map_err(err)?;
+        let sql = "UPDATE rules SET data = ?2 WHERE id = ?1";
+        let n = self.conn()?.execute(sql, params![rule.id, text]);
+        n.map(|n| n > 0).map_err(err)
+    }
+
     pub fn delete_rule(&self, id: &str) -> Result<bool, String> {
         let conn = self.conn()?;
         Ok(conn

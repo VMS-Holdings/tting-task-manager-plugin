@@ -1,84 +1,92 @@
 {
-  "short": { "title": "Blogs you follow, as short reads in your language" },
+  "short": { "title": "Name a topic, get a daily reading list" },
   "screens": {
     "list": {
-      "title": "List",
-      "body": "Add your favorite blogs, and new posts arrive as short videos."
+      "title": "Articles",
+      "body": "Up to 40 articles that match your interests, picked and translated every day by the app's AI. Your interests, the posts, and the names of the topics you read most and of the blogs you follow or removed go to the AI model, and this counts toward your AI usage."
     },
     "read": {
       "title": "Read",
-      "body": "Read a summary or a short version of the post."
+      "body": "Read posts written in other languages in yours. Of very long ones, only the first part is translated."
     },
-    "video": {
-      "title": "Video",
-      "body": "Watch a vertical video that covers the key points scene by scene."
+    "shorts": {
+      "title": "Shorts",
+      "body": "The top 10 also come as one-minute vertical videos."
+    },
+    "monitor": {
+      "title": "Monitor",
+      "body": "See what you read and how much."
     }
   },
   "good": {
-    "read": {
-      "title": "Short reads in your language",
-      "body": "Posts written in other languages are rewritten in yours."
+    "mix": {
+      "title": "Not the same thing every day",
+      "body": "The 40 are picked to be about 10% new to you, 50% your usual and 40% in depth."
     },
-    "video": {
+    "short": {
       "title": "Watch instead of reading",
-      "body": "Key points become scenes with a voice-over. Each video is about a minute long."
+      "body": "Key points become scenes. Each video is about a minute long. With edge-tts installed it also has a voice, made by an online speech service that gets the script."
     },
-    "auto": {
-      "title": "New posts every day",
-      "body": "New posts are checked at the time you set, so you don't have to visit each blog."
+    "use": {
+      "title": "Blogs you skip drop out",
+      "body": "Of the blogs found for you, those you rarely read are taken off and new ones fill the gap. Blogs you added yourself or set to “Always keep” stay, and you can bring back the ones taken off."
     }
   },
   "steps": {
-    "find": {
-      "title": "Find blogs by interest",
-      "body": "Write your interests and click “Find”. Blogs whose feed opens are listed, and only the ones you tick are added."
+    "ask": {
+      "title": "Write what you want to read",
+      "body": "Name topics or what you do. It finds blogs and makes your first list."
     },
-    "add": {
-      "title": "Or add a blog you already know",
-      "body": "Paste a link to a blog or post and click “Add”."
+    "filter": {
+      "title": "Narrow the list",
+      "body": "Filter by not opened, in depth, genre, source or tag."
     },
-    "list": {
-      "title": "Pick what to read or watch",
-      "body": "New posts arrive every morning at 7:30. You can change the time in settings."
+    "read": {
+      "title": "Read it in your language",
+      "body": "Open an article for its summary and translation. The original is one click away."
     },
-    "save": {
-      "title": "Save what you want to keep",
-      "body": "“Save” keeps the post in Vault. “Save video” saves the video as a file."
+    "watch": {
+      "title": "Or watch it in a minute",
+      "body": "No short yet? Open the article and click “Make a short”."
     }
   },
   "flow": {
     "from": {
       "interest": {
         "title": "Your interests",
-        "body": "Pick from the blogs it finds"
+        "body": "Topics, your work, what you wonder about"
       },
       "blog": {
         "title": "Blog address",
         "body": "Any blog with RSS"
-      },
-      "post": {
-        "title": "Link to a single post"
       }
     },
     "work": {
-      "check": {
-        "title": "Checks for new posts every day"
+      "find": {
+        "title": "Finds blogs and reads their new posts"
       },
-      "rewrite": {
-        "title": "Writes a short version in your language"
+      "choose": {
+        "title": "Picks up to 40 articles"
+      },
+      "translate": {
+        "title": "Translates them into your language"
       },
       "film": {
-        "title": "Makes a video with scenes and a voice-over"
+        "title": "Turns up to 10 of the best into videos"
       }
     },
     "to": {
-      "text": {
-        "title": "Short article",
-        "body": "Saved to Vault"
+      "list": {
+        "title": "Up to 40 articles",
+        "body": "Every day while the app is open, opened ones make way for new ones"
       },
-      "video": {
-        "title": "One-minute vertical video",
-        "body": "MP4 file"
+      "short": {
+        "title": "10 one-minute shorts a day",
+        "body": "Change the number in the settings. With ffmpeg installed, save them as MP4"
+      },
+      "monitor": {
+        "title": "Monitor",
+        "body": "What you read shapes the next list"
       }
     }
   }

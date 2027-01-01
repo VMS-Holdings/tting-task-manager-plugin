@@ -113,10 +113,12 @@ fn derived_values_follow_the_definitions() {
 
 #[test]
 fn occupancy_and_needed_agents_match_the_staffing_guide() {
-    let mut s = Settings::default();
-    s.hours_per_day = 8.0;
-    s.days_per_week = 5.0;
-    s.shrinkage_pct = 0.0;
+    let mut s = Settings {
+        hours_per_day: 8.0,
+        days_per_week: 5.0,
+        shrinkage_pct: 0.0,
+        ..Settings::default()
+    };
     // One week: 8 h x 5 days = 2,400 minutes per agent.
     let st = staffing(2_400.0, 2, 7, &s);
     assert_eq!(st.per_agent_min, 2_400.0);
@@ -125,10 +127,12 @@ fn occupancy_and_needed_agents_match_the_staffing_guide() {
     assert_eq!(st.band, "room");
     assert_eq!(st.needed, Some(2)); // ceil(2400 / (2400 x 0.85)) = ceil(1.18)
     // 276 conversations x 17 minutes in a day with 5 agents on 13 hours: about 148%, overtime.
-    let mut day = Settings::default();
-    day.hours_per_day = 13.0;
-    day.days_per_week = 7.0;
-    day.shrinkage_pct = 0.0;
+    let day = Settings {
+        hours_per_day: 13.0,
+        days_per_week: 7.0,
+        shrinkage_pct: 0.0,
+        ..Settings::default()
+    };
     let st = staffing(276.0 * 17.0, 5, 1, &day);
     assert!(
         (st.occupancy.unwrap() - 120.3).abs() < 0.1,
@@ -661,9 +665,14 @@ O5,010-4444-5555,2026-12-20,10000,
 
 // ---------- help desks with fixed responses ----------
 
+/// The end of the address, the status, the seconds to wait and the body.
+type Answer = (String, u16, Option<u64>, String);
+/// The address and the headers.
+type Seen = (String, Vec<(String, String)>);
+
 struct FakeHttp {
-    answers: Mutex<Vec<(String, u16, Option<u64>, String)>>,
-    seen: Mutex<Vec<(String, Vec<(String, String)>)>>,
+    answers: Mutex<Vec<Answer>>,
+    seen: Mutex<Vec<Seen>>,
 }
 
 impl FakeHttp {

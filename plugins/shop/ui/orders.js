@@ -17,8 +17,8 @@ function collectPop() {
   popup(t('orders.collect'), () => {
     const list = shops().filter((c) => c.on)
     if (!list.length) return h('div', { class: 'none' }, t('sell.no_shop'), ' ', btn(nameOf('channels'), () => open('channels')))
-    return plainTable([t('sell.channel'), t('sell.how'), t('orders.last'), ''], list.map((c) => [h('b', {}, c.name), t('sell.ways.' + c.way), [c.last_at ?? '-', c.error ? h('div', { class: 'sub danger' }, said(c.error) ?? c.error) : null],
-      c.way === 'api' ? workBtn('collect' + c.id, t('orders.now'), () => api(c), 'accent') : workBtn('collect' + c.id, [svg('upload', 13), t('orders.by_file')], () => file(c))]))
+    return plainTable([t('sell.channel'), t('sell.how'), t('orders.last'), ''], list.map((c) => row(c.id, [h('b', {}, c.name), t('sell.ways.' + c.way), [c.last_at ?? '-', c.error ? h('div', { class: 'sub danger' }, said(c.error) ?? c.error) : null],
+      c.way === 'api' ? workBtn('collect' + c.id, t('orders.now'), () => api(c), 'accent') : workBtn('collect' + c.id, [svg('upload', 13), t('orders.by_file')], () => file(c))])))
   }, { w: 640, foot: () => [btn(nameOf('orders'), () => open('orders')), btn(t('common.close'), () => closePop())] })
 }
 
@@ -34,10 +34,10 @@ function linkPop(o) {
     if (!n.p) return toast(t('error.need_product_id'), 'info')
     const r = await send('sell.link', { id: o.id, product_id: n.p, sku_id: n.k })
     if (!r) return
-    closePop()
+    shut(me)
     toast(t('orders.linked', { n: r.n }))
   }
-  popup(t('orders.link'), () => {
+  const me = popup(t('orders.link'), () => {
     if (!L.products.length) return h('div', { class: 'none' }, t('pool.empty'), ' ', btn(nameOf('new'), () => open('new')))
     const list = found()
     if (!list.some((p) => p.id === n.p)) pick(list[0]?.id ?? '')
@@ -46,7 +46,7 @@ function linkPop(o) {
       formTable([[[t('orders.find_product'), input(n.q, (v) => { n.q = v; draw() }, { class: 'long', 'data-k': 'linkq', 'aria-label': t('orders.find_product'), placeholder: t('orders.find_hint') })]],
         [[t('sell.goods'), list.length ? select(n.p, list.map((x) => [x.id, `${x.name} (${x.no})`]), (v) => { pick(v); draw() }, { class: 'long', 'aria-label': t('sell.goods') }) : hint(t('grid.none')), true]],
         [[t('pool.option'), p ? select(n.k, p.skus.map((k) => [k.id, `${optionName(k.name)} (${k.code})`]), (v) => { n.k = v }, { class: 'long', 'aria-label': t('pool.option') }) : '-', true]]]), hint(t('orders.link_hint'))]
-  }, { w: 620, needs: ['products'], foot: () => [workBtn('sell.link', t('orders.link_do'), go, 'accent'), btn(t('common.close'), () => closePop())] })
+  }, { w: 620, gone: () => X.orders && !X.orders.has(o.id), needs: ['products'], foot: () => [workBtn('sell.link', t('orders.link_do'), go, 'accent'), btn(t('common.close'), () => closePop())] })
 }
 
 /** Everything about one order line. */
@@ -94,15 +94,15 @@ function buyPop(ids, clear) {
     const r = await send('sell.buy_done', { groups: list.map((g) => ({ supplier_id: g.id, rate: rate(g), ids: idsOf(g.list) })) })
     if (!r) return
     clear?.()
-    closePop()
+    shut(me)
     toast(t('buys.done', { n: r.n }))
   }
-  popup(t('buys.sheet'), () => {
+  const me = popup(t('buys.sheet'), () => {
     const list = groups(), all = list.reduce((s, g) => s == null || total(g) == null ? null : s + total(g), 0)
     if (!list.length) return h('div', { class: 'none' }, t('buys.none'))
     return [list.map((g) => {
       const cur = g.v.cur, f = cur !== M.base, people = g.list.filter((k) => k.line_id && g.v.send === 'direct').length
-      return h('section', { class: 'sect' }, h('div', { class: 'secthead' }, h('h2', {}, g.v.name), h('div', { class: 'line end' },
+      return h('section', { class: 'sect', 'data-id': g.id }, h('div', { class: 'secthead' }, h('h2', {}, g.v.name), h('div', { class: 'line end' },
         f ? [h('span', { class: 'unit' }, `${per(cur)} ${cur} =`, input(rates[g.id] ?? rateTyped(cur), (v) => { rates[g.id] = v; draw() }, { class: 'money', inputmode: 'decimal', 'data-k': 'br' + g.id, 'aria-label': `${g.v.name} ${t('fx.rate')}` }), h('em', {}, unitOf(M.base))), rates[g.id] == null ? badge(`${t('fx.today')} · ${M.fx.day || '-'}`) : btn(t('fx.use_today'), () => { delete rates[g.id]; draw() })] : null,
         workBtn('sheet' + g.id, [svg('download', 13), t('buys.save_sheet')], () => sheet(g), 'green'), workBtn('sheet' + g.id, t('buys.copy'), () => copy(g)))),
       plainTable([t('stock.goods'), t('pool.offer_no'), t('sell.qty'), t('pool.price'), t('buys.local'), f ? cur : null, t('buys.intl'), M.base].filter(Boolean), g.list.map((k) => [h('td', { class: 'wide' }, h('b', {}, k.name), sub(optionName(k.option))), k.offer_no || '-', num(comma(k.qty)), num(money(k.price, cur)), num(k.local ? money(k.local * k.qty, cur) : '-'), f ? num(money(k.foreign, cur)) : null, num(k.intl ? money(k.intl * k.qty) : '-'), num(money(line(g, k)))].filter((c) => c != null))),
@@ -165,9 +165,9 @@ SCREENS.buys = (() => {
   const FLOW = ['buy', 'bought', 'in']
   function trackPop(k) {
     const n = { carrier: supplier(k.supplier_id)?.cur === M.base ? M.carriers[0] ?? '' : '', track: '' }
-    const go = async () => { if (!n.track.trim()) return toast(t('error.need_track'), 'info'); if (await send('sell.track', { id: k.id, carrier: n.carrier, track: n.track.trim() })) { closePop(); toast(t('buys.to_invoices')) } }
-    popup(t('buys.supplier_track'), () => formTable([[[t('ship.carrier'), carrierInput(n, 'carrier')]], [[t('ship.track'), input(n.track, (v) => { n.track = v }, { 'data-k': 'btrack', 'aria-label': t('ship.track'), onkeydown: (e) => e.key === 'Enter' && go() }), true]]]),
-      { w: 480, foot: () => [workBtn('sell.track', t('common.save'), go, 'accent'), btn(t('common.close'), () => closePop())] })
+    const go = async () => { if (!n.track.trim()) return toast(t('error.need_track'), 'info'); if (await send('sell.track', { id: k.id, carrier: n.carrier, track: n.track.trim() })) { shut(me); toast(t('buys.to_invoices')) } }
+    const me = popup(t('buys.supplier_track'), () => formTable([[[t('ship.carrier'), carrierInput(n, 'carrier')]], [[t('ship.track'), input(n.track, (v) => { n.track = v }, { 'data-k': 'btrack', 'aria-label': t('ship.track'), onkeydown: (e) => e.key === 'Enter' && go() }), true]]]),
+      { w: 480, gone: () => X.buys && !X.buys.has(k.id), foot: () => [workBtn('sell.track', t('common.save'), go, 'accent'), btn(t('common.close'), () => closePop())] })
   }
   async function stockIn(rows, clear) {
     const r = await send('sell.stock_in', { ids: idsOf(rows) })

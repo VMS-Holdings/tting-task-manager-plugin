@@ -1,4 +1,5 @@
 //! Buyers and their inquiries. An assistant knows a buyer by the number, never by the contact.
+use super::desk::pick;
 use super::{Act, Done, Edit, Plan, Say, one_of, tell, text};
 use crate::app::App;
 use crate::buyers;
@@ -66,6 +67,7 @@ pub const INQUIRY: Edit = Edit {
     about: "Answers inquiries and keeps them in order.",
     acts: &[
         Act::new("pull", "Reads new inquiries now, from every source that is on or from one.", &[], &["source"]),
+        Act::new("add", "Adds an inquiry the user pasted, to a source of the kind `file`.", &["source", "message"], &[]),
         Act::new("draft", "Writes the draft answer. It is not sent, and a draft a person wrote is not replaced.", &["id", "text"], &[]).outside(),
         Act::new("send", "Sends the answer to the writer, where the inquiry came from. Without `text` the draft is sent.", &["id"], &["text", "again"]).asks(),
         Act::new("finish", "Closes an inquiry. With `text`, notes that this was answered somewhere else.", &["id"], &["text"]),
@@ -76,6 +78,7 @@ pub const INQUIRY: Edit = Edit {
     props: || {
         json!({
             "id": text("The `id` of an inquiry, from shop_inquiries."), "text": text("The answer, in the writer's language. Plain text."), "source": text("Name of one source, from shop_setup."),
+            "message": text("What the buyer wrote, word for word."),
             "again": { "type": "boolean", "description": "Sends although the answer before may have arrived (`tried`)." }, "kind": one_of(&KINDS, "What it is about."),
         })
     },
@@ -88,6 +91,15 @@ const ANSWER: usize = 4000;
 fn inquiry(app: &Arc<App>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     let c = app.db()?;
     let inlets = inquiries::inlet_rows(&c)?;
+    if act == "add" {
+        let name = must(args, "source")?;
+        let of = pick("inquiry source", &name, &inlets, |x| x["id"].as_str().unwrap_or_default(), |x| vec![s(x, "name")])?;
+        if of["kind"] != "file" {
+            return Err(tell(format!("Inquiries of {} are read from there. Use `pull`.", s(of, "name"))));
+        }
+        let of = json!({ "inlet_id": of["id"], "text": args["message"] });
+        return Plan::now(move |app| Ok(Done::new("Added.", app.call("inquiries.paste", &of)?)));
+    }
     if act == "pull" {
         let ids = match opt(args, "source") {
             None => vec![],

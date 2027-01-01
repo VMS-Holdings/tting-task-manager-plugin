@@ -1,3 +1,4 @@
+use super::cover::{COVERED, LEFT_OUT};
 use super::*;
 use crate::app::METHODS;
 use crate::inquiries::{Inlet, take};
@@ -6,118 +7,6 @@ use crate::net::{Mock, ok};
 use crate::rpc::{lock, s};
 use crate::tests::{Day, order};
 use std::collections::BTreeSet;
-
-/// What the screens can do, and the tool and action that does it.
-const COVERED: &[(&str, &str)] = &[
-    ("base.meta", "shop_setup"),
-    ("base.home", "shop_today"),
-    ("collect.finds", "shop_finds"),
-    ("collect.find_keep", "edit_shop_find keep"),
-    ("collect.find_state", "edit_shop_find drop"),
-    ("collect.source_run", "edit_shop_find collect"),
-    ("collect.read_url", "edit_shop_find add"),
-    ("pool.products", "shop_products"),
-    ("pool.save", "edit_shop_product update"),
-    ("pool.stock_set", "edit_shop_product options"),
-    ("pool.offers_save", "edit_shop_product order_suppliers"),
-    ("pool.reread", "edit_shop_product reread"),
-    ("pool.remove", "edit_shop_product remove"),
-    ("pool.supplier_save", "edit_shop_supplier add"),
-    ("pool.supplier_remove", "edit_shop_supplier remove"),
-    ("sell.listings", "shop_listings"),
-    ("sell.list_add", "edit_shop_listing send"),
-    ("sell.list_send", "edit_shop_listing send"),
-    ("sell.price_set", "edit_shop_listing price"),
-    ("sell.price_calc", "edit_shop_listing price"),
-    ("sell.price_send", "edit_shop_listing price"),
-    ("sell.halt", "edit_shop_listing halt"),
-    ("sell.resume", "edit_shop_listing resume"),
-    ("sell.uploaded", "edit_shop_listing uploaded"),
-    ("sell.recheck", "edit_shop_listing recheck"),
-    ("sell.goods_file", "edit_shop_listing file"),
-    ("sell.orders", "shop_orders"),
-    ("sell.collect", "edit_shop_order collect"),
-    ("sell.link", "edit_shop_order link"),
-    ("sell.way_set", "edit_shop_order way"),
-    ("sell.product_way", "edit_shop_product way"),
-    ("sell.cancel", "edit_shop_order cancel"),
-    ("sell.done", "edit_shop_order done"),
-    ("sell.track", "edit_shop_order track"),
-    ("sell.track_set", "edit_shop_order track"),
-    ("sell.send", "edit_shop_order send_track"),
-    ("sell.sent_file", "edit_shop_order sent_file"),
-    ("sell.courier_file", "edit_shop_order courier_file"),
-    ("sell.buys", "shop_buys"),
-    ("sell.buy_add", "edit_shop_buy add"),
-    ("sell.buy_sheet", "edit_shop_buy buy"),
-    ("sell.buy_done", "edit_shop_buy buy"),
-    ("sell.stock_in", "edit_shop_buy arrive"),
-    ("sell.buy_drop", "edit_shop_buy drop"),
-    ("buyers.list", "shop_buyers"),
-    ("buyers.one", "shop_buyers"),
-    ("buyers.same", "shop_buyers"),
-    ("buyers.note", "edit_shop_buyer note"),
-    ("buyers.merge", "edit_shop_buyer merge"),
-    ("buyers.not_same", "edit_shop_buyer not_same"),
-    ("inquiries.list", "shop_inquiries"),
-    ("inquiries.pull", "edit_shop_inquiry pull"),
-    ("inquiries.draft_set", "edit_shop_inquiry draft"),
-    ("inquiries.send", "edit_shop_inquiry send"),
-    ("inquiries.finish", "edit_shop_inquiry finish"),
-    ("inquiries.reopen", "edit_shop_inquiry reopen"),
-    ("inquiries.kind_set", "edit_shop_inquiry kind"),
-    ("inquiries.task", "edit_shop_inquiry task"),
-];
-
-const SETTINGS: &str = "set once, by a person: what the shop stands on";
-const KEYS: &str = "takes a key or a password";
-const FILES: &str = "takes a file or a text the person has";
-const WRITES: &str = "asks a model to write; the assistant writes itself";
-
-/// What stays with the person, and why.
-const LEFT_OUT: &[(&str, &str)] = &[
-    ("base.base_set", SETTINGS),
-    ("base.fx_read", SETTINGS),
-    ("base.fx_use", SETTINGS),
-    ("base.price_set", SETTINGS),
-    ("base.keep_set", SETTINGS),
-    ("base.job_on", SETTINGS),
-    ("base.job_run", "each job has its own action"),
-    ("base.channel_save", KEYS),
-    ("base.channel_check", KEYS),
-    ("base.channel_remove", SETTINGS),
-    ("base.channel_on", SETTINGS),
-    ("base.fav_set", "the side menu of the screen"),
-    ("base.export", "a list on the screen as a file"),
-    ("collect.find_image", "whether pictures may be used is a person's word"),
-    ("pool.image_ok", "whether pictures may be used is a person's word"),
-    ("collect.source_save", SETTINGS),
-    ("collect.source_remove", SETTINGS),
-    ("collect.source_on", SETTINGS),
-    ("collect.source_file", FILES),
-    ("collect.bulk_template", FILES),
-    ("collect.bulk_read", FILES),
-    ("collect.bulk_add", FILES),
-    ("pool.write_text", WRITES),
-    ("sell.orders_file", FILES),
-    ("sell.invoice_file", FILES),
-    ("sell.way_save", SETTINGS),
-    ("sell.way_remove", SETTINGS),
-    ("sell.rule_save", SETTINGS),
-    ("sell.rule_move", SETTINGS),
-    ("sell.rule_remove", SETTINGS),
-    ("sell.rule_on", SETTINGS),
-    ("sell.rules_apply", SETTINGS),
-    ("buyers.contact", "contacts stay masked"),
-    ("inquiries.paste", FILES),
-    ("inquiries.file", FILES),
-    ("inquiries.draft_write", WRITES),
-    ("inquiries.same", "that the writer is the buyer is a person's word"),
-    ("inquiries.inlet_save", KEYS),
-    ("inquiries.inlet_check", KEYS),
-    ("inquiries.inlet_remove", SETTINGS),
-    ("inquiries.inlet_on", SETTINGS),
-];
 
 #[test]
 fn every_button_has_a_tool_or_a_reason() {
@@ -133,6 +22,40 @@ fn every_button_has_a_tool_or_a_reason() {
         let t = tools.iter().find(|t| t["name"] == tool).unwrap_or_else(|| panic!("{method}: no tool {tool}"));
         let acts = &t["inputSchema"]["properties"]["action"]["enum"];
         assert!(act.is_empty() || acts.as_array().unwrap().contains(&json!(act)), "{method}: {tool} has no {act}");
+    }
+}
+
+#[test]
+fn what_asks_on_the_screen_asks_in_a_tool() {
+    for m in ASKS {
+        assert!(COVERED.iter().chain(LEFT_OUT).any(|x| x.0 == m), "no such method: {m}");
+    }
+    let tools = list(false);
+    let asking = |by: &str| by.split_once(' ').is_some_and(|(tool, act)| tools.iter().any(|t| t["name"] == tool && t["ask"].as_array().is_some_and(|a| a.contains(&json!(act)))));
+    // These save more than what asks: only taking an option or a supplier off, or a key, does.
+    let parts = ["pool.save", "pool.offers_save", "base.channel_save"];
+    for (m, by) in COVERED.iter().filter(|x| ASKS.contains(&x.0)) {
+        assert!(parts.contains(m) || asking(by), "{m}: {by} does not ask");
+    }
+    for (m, by) in COVERED.iter().filter(|x| !ASKS.contains(&x.0) && asking(x.1)) {
+        assert!(["sell.price_set", "sell.price_calc"].contains(m), "{m}: {by} asks and the screen does not");
+    }
+}
+
+#[test]
+fn every_table_says_who_reads_and_changes_it() {
+    let app = App::test(Box::new(Mock::new(|_| Default::default())));
+    let (data, tools) = (data(), list(false));
+    let tables = crate::db::all(&app.db().unwrap(), "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap();
+    assert_eq!(data.as_object().unwrap().keys().collect::<BTreeSet<_>>(), tables.iter().collect::<BTreeSet<_>>());
+    for (table, of) in data.as_object().unwrap() {
+        for (side, reads) in [("reads", true), ("changes", false)] {
+            let names = of[side].as_array().unwrap();
+            assert!(!names.is_empty() || of["why"].is_string(), "{table}");
+            for n in names {
+                assert!(tools.iter().any(|t| t["name"] == *n && t["annotations"]["readOnlyHint"] == reads), "{table}: {n}");
+            }
+        }
     }
 }
 
@@ -355,6 +278,185 @@ fn readers_see_no_contact_and_no_inner_id() {
     }
 }
 
+fn set(d: &Day) -> Value {
+    can(d, "shop_setup", json!({}))["result"].clone()
+}
+
+#[test]
+fn what_is_set_once_is_read_and_changed() {
+    let d = Day::start();
+    let (c, _) = allow(&d, "edit_shop_settings", json!({ "action": "currency", "currency": "USD" }));
+    assert_eq!(row(&c, "기준 통화"), "KRW → USD");
+    assert_eq!((&set(&d)["currency"], &set(&d)["currency_can_change"]), (&json!("USD"), &json!(true)));
+    allow(&d, "edit_shop_settings", json!({ "action": "currency", "currency": "KRW" }));
+    let v = d.supplier("이우잡화", "CNY", "direct");
+    d.product(&v, 20.0, json!({}));
+    assert!(card(&d.app, "edit_shop_settings", &json!({ "action": "currency", "currency": "USD" }), "ko").unwrap_err().1.contains("cannot change"));
+    can(&d, "edit_shop_settings", json!({ "action": "price_rule", "times": 3, "floor": null }));
+    assert_eq!(set(&d)["price"], json!({ "times": 3.0, "floor": 3000.0, "unit": 100.0 }));
+    allow(&d, "edit_shop_settings", json!({ "action": "keep_years", "years": 2 }));
+    can(&d, "edit_shop_settings", json!({ "action": "show_currencies", "hide": ["EUR"], "show": ["BRL"] }));
+    can(&d, "edit_shop_settings", json!({ "action": "favorites", "screens": ["stock"] }));
+    let now = set(&d);
+    assert_eq!((&now["contacts_stay_years"], &now["favorites"]), (&json!(2), &json!(["stock"])));
+    let shown = now["rates_shown"].as_array().unwrap();
+    assert!(shown.contains(&json!("BRL")) && !shown.contains(&json!("EUR")));
+    can(&d, "edit_shop_settings", json!({ "action": "favorites", "screens": [] }));
+    assert_eq!(set(&d)["favorites"], json!([]));
+    for (args, why) in [
+        (json!({ "action": "show_currencies", "hide": ["CNY"] }), "always shows"),
+        (json!({ "action": "price_rule" }), "Nothing to change"),
+        (json!({ "action": "price_rule", "times": "3" }), "a number"),
+        (json!({ "action": "price_rule", "unit": 0 }), "more than 0"),
+        (json!({ "action": "keep_years", "years": 20 }), "10 or less"),
+        (json!({ "action": "favorites", "screens": ["home"] }), "one of"),
+        (json!({ "action": "keep_years", "years": 2 }), "approval"),
+    ] {
+        let said = cannot(&d, "edit_shop_settings", args.clone());
+        assert!(said.contains(why), "{args}: {said}");
+    }
+
+    can(&d, "edit_shop_job", json!({ "action": "off", "jobs": ["sell.halt"] }));
+    let on = |d: &Day| set(d)["runs_by_itself"].as_array().unwrap().iter().find(|j| j["id"] == "sell.halt").unwrap()["on"].clone();
+    assert_eq!(on(&d), false);
+    let (c, _) = allow(&d, "edit_shop_job", json!({ "action": "on", "jobs": ["sell.halt"] }));
+    assert_eq!((row(&c, "하는 일"), on(&d)), ("품절이면 판매 멈추기", json!(true)));
+    allow(&d, "edit_shop_job", json!({ "action": "run", "jobs": ["buyers.erase"] }));
+    assert!(cannot(&d, "edit_shop_job", json!({ "action": "off", "jobs": ["sell.nothing"] })).contains("one of"));
+}
+
+#[test]
+fn a_menu_screen_is_a_favorite_by_its_name() {
+    let src = include_str!("../../ui/erp.js");
+    let menu = &src[src.find("const MENU").unwrap()..src.find("const UI").unwrap()];
+    let ids: Vec<&str> = menu.split("[['").flat_map(|x| x.split('\'')).filter(|x| setup::SCREENS.contains(x)).collect();
+    for id in setup::SCREENS {
+        assert!(ids.contains(&id), "{id}");
+    }
+}
+
+#[test]
+fn a_shop_is_changed_without_its_key() {
+    let d = Day::start();
+    let id = d.shopify();
+    let asked = lock(&d.store).asked.len();
+    can(&d, "edit_shop_channel", json!({ "action": "update", "shop": "우리 상점", "name": "새 이름", "fee": 4, "unpaid": true }));
+    let shop = set(&d)["shops"][0].clone();
+    assert_eq!((&shop["name"], &shop["fee"], &shop["unpaid"]), (&json!("새 이름"), &json!(4.0), &json!(true)));
+    let c = d.app.db().unwrap();
+    let store: String = c.query_row("SELECT config ->> 'store' || (config ->> 'client_id') FROM channels WHERE id = ?1", [&id], |r| r.get(0)).unwrap();
+    assert!(!store.is_empty() && lock(&d.store).asked.len() == asked, "{store}");
+    assert!(cannot(&d, "edit_shop_channel", json!({ "action": "update", "shop": "새 이름", "currency": "USD" })).contains("sheet"));
+    assert!(cannot(&d, "edit_shop_channel", json!({ "action": "add", "kind": "shopify", "name": "또" })).contains("one of"));
+    can(&d, "edit_shop_channel", json!({ "action": "add", "kind": "sheet", "name": "작은 가게", "currency": "USD" }));
+    assert!(cannot(&d, "edit_shop_channel", json!({ "action": "add", "kind": "naver", "name": "작은 가게" })).contains("already"));
+    can(&d, "edit_shop_channel", json!({ "action": "off", "shop": "작은 가게" }));
+    assert_eq!(set(&d)["shops"][1]["on"], false);
+    allow(&d, "edit_shop_channel", json!({ "action": "on", "shop": "작은 가게" }));
+    let (c, _) = allow(&d, "edit_shop_channel", json!({ "action": "remove", "shop": "작은 가게" }));
+    assert_eq!((row(&c, "쇼핑몰"), set(&d)["shops"].as_array().unwrap().len()), ("작은 가게", 1));
+}
+
+#[test]
+fn shipping_is_set_by_its_names() {
+    let d = Day::start();
+    let way = |d: &Day, name: &str| set(d)["shipping_ways"].as_array().unwrap().iter().find(|w| w["name"] == name).cloned();
+    can(&d, "edit_shop_way", json!({ "action": "update", "way": "직접 전달", "fee": 7000, "free_from": 90000 }));
+    assert_eq!((&way(&d, "직접 전달").unwrap()["fee"], &way(&d, "직접 전달").unwrap()["free_from"]), (&json!(7000.0), &json!(90000.0)));
+    can(&d, "edit_shop_way", json!({ "action": "update", "way": "직접 전달", "fee": 6000 }));
+    assert_eq!(way(&d, "직접 전달").unwrap()["free_from"], 90000.0);
+    can(&d, "edit_shop_way", json!({ "action": "update", "way": "직접 전달", "free_from": null, "name": "Hand delivery" }));
+    assert_eq!(way(&d, "Hand delivery").unwrap()["free_from"], Value::Null);
+    can(&d, "edit_shop_way", json!({ "action": "add", "name": "퀵", "sender": "ours", "courier": "가상퀵" }));
+    can(&d, "edit_shop_rule", json!({ "action": "add", "term": "amount", "value": "100000", "way": "퀵" }));
+    assert!(card(&d.app, "edit_shop_way", &json!({ "action": "remove", "way": "퀵" }), "ko").is_err());
+    let rules = |d: &Day| set(d)["shipping_rules"].as_array().unwrap().clone();
+    let (first, last) = (rules(&d)[0].clone(), rules(&d).last().unwrap().clone());
+    assert_eq!((&first["term"], &first["way"], &first["position"]), (&json!("amount"), &json!("퀵"), &json!(1)));
+    can(&d, "edit_shop_rule", json!({ "action": "move", "rule": first["id"], "position": 9 }));
+    assert_eq!(rules(&d)[rules(&d).len() - 2]["id"], first["id"]);
+    can(&d, "edit_shop_rule", json!({ "action": "move", "rule": first["id"], "position": 1 }));
+    can(&d, "edit_shop_rule", json!({ "action": "off", "rule": first["id"] }));
+    assert_eq!((&rules(&d)[0]["id"], &rules(&d)[0]["on"]), (&first["id"], &json!(false)));
+    assert!(cannot(&d, "edit_shop_rule", json!({ "action": "update", "rule": first["id"], "term": "place" })).contains("needs its `value`"));
+    assert!(cannot(&d, "edit_shop_rule", json!({ "action": "off", "rule": last["id"] })).contains("every order that is left"));
+    can(&d, "edit_shop_rule", json!({ "action": "update", "rule": last["id"], "way": "퀵" }));
+    assert_eq!(rules(&d).last().unwrap()["way"], "퀵");
+    let (c, _) = allow(&d, "edit_shop_rule", json!({ "action": "remove", "rule": first["id"] }));
+    assert_eq!(row(&c, "주문 금액"), "100,000원 이상");
+    can(&d, "edit_shop_rule", json!({ "action": "apply" }));
+    can(&d, "edit_shop_rule", json!({ "action": "update", "rule": last["id"], "way": "Hand delivery" }));
+    allow(&d, "edit_shop_way", json!({ "action": "remove", "way": "퀵" }));
+    assert!(way(&d, "퀵").is_none());
+}
+
+#[test]
+fn a_way_that_came_along_keeps_following_the_language() {
+    let d = Day::start();
+    let text = |lang: &str| d.app.env().texts.t(lang, "way.ours", &[]);
+    can(&d, "edit_shop_way", json!({ "action": "update", "way": "ours", "name": text("fr"), "fee": 1 }));
+    assert!(set(&d)["shipping_ways"].as_array().unwrap().iter().any(|w| w["name"] == json!(text("ko")) && w["fee"] == 1.0));
+}
+
+#[test]
+fn where_things_come_from_is_set_without_a_key() {
+    let d = Day::start();
+    *lock(&d.app.host.stand_in) = Some(Arc::new(|_: &str, _: &Value| Ok(Value::Null)));
+    d.supplier("한빛상사", "KRW", "direct");
+    can(&d, "edit_shop_source", json!({ "action": "add", "kind": "page", "name": "주소", "supplier": "한빛상사", "every": "hand", "urls": ["https://example.com/a"] }));
+    can(&d, "edit_shop_source", json!({ "action": "update", "source": "주소", "name": "새 주소" }));
+    can(&d, "edit_shop_source", json!({ "action": "off", "source": "새 주소" }));
+    let got = set(&d)["sources"][0].clone();
+    assert_eq!((&got["config"]["urls"][0], &got["every"], &got["supplier"], &got["on"]), (&json!("https://example.com/a"), &json!("hand"), &json!("한빛상사"), &json!(false)));
+    for (args, why) in [
+        (json!({ "action": "add", "kind": "domeggook", "name": "도매꾹", "words": "우산" }), "types the key"),
+        (json!({ "action": "add", "kind": "page", "name": "x", "urls": ["ftp://a"] }), "web address"),
+        (json!({ "action": "add", "kind": "file", "name": "x" }), "needs a `supplier`"),
+        (json!({ "action": "update", "source": "새 주소", "words": "x" }), "does not take `words`"),
+        (json!({ "action": "add", "kind": "file", "name": "x", "key": "k" }), "does not take `key`"),
+    ] {
+        let said = cannot(&d, "edit_shop_source", args.clone());
+        assert!(said.contains(why), "{args}: {said}");
+    }
+    assert_eq!(set(&d)["suppliers"].as_array().unwrap().len(), 1);
+    allow(&d, "edit_shop_source", json!({ "action": "remove", "source": "새 주소" }));
+    assert_eq!(set(&d)["sources"], json!([]));
+
+    let add = json!({ "action": "add", "name": "판매자센터", "url": "https://example.com/asks", "mall": "naver" });
+    assert!(cannot(&d, "edit_shop_inlet", add.clone()).contains("on a card"));
+    assert_eq!(row(&allow(&d, "edit_shop_inlet", add).0, "판매자센터 문의 주소"), "https://example.com/asks");
+    let moved = json!({ "action": "address", "source": "판매자센터", "url": "https://example.com/b" });
+    assert!(cannot(&d, "edit_shop_inlet", moved.clone()).contains("on a card"));
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "update", "source": "판매자센터", "url": "https://example.com/b" })).contains("does not take `url`"));
+    assert_eq!(row(&allow(&d, "edit_shop_inlet", moved).0, "판매자센터 문의 주소"), "https://example.com/b");
+    let got = set(&d)["inquiry_sources"][0].clone();
+    assert_eq!((&got["url"], &got["mall"]), (&json!("https://example.com/b"), &json!("naver")));
+    can(&d, "edit_shop_inquiry", json!({ "action": "add", "source": "판매자센터", "message": "언제 와요?" }));
+    assert_eq!(first(&d, "shop_inquiries", json!({}))["from"], "판매자센터");
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "address", "source": "판매자센터", "url": "http://a" })).contains("web address"));
+    allow(&d, "edit_shop_inlet", json!({ "action": "remove", "source": "판매자센터" }));
+    assert_eq!(set(&d)["inquiry_sources"], json!([]));
+
+    let (d, _) = desk("mail");
+    can(&d, "edit_shop_inlet", json!({ "action": "update", "source": "상담", "name": "메일" }));
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "address", "source": "메일", "url": "https://example.com" })).contains("kind `file`"));
+    assert!(cannot(&d, "edit_shop_inquiry", json!({ "action": "add", "source": "메일", "message": "x" })).contains("`pull`"));
+}
+
+#[test]
+fn what_does_not_fit_is_refused_by_every_tool() {
+    let d = Day::start();
+    for t in list(false) {
+        let name = t["name"].as_str().unwrap();
+        assert!(cannot(&d, name, json!({ "nothing_like_it": 1 })).contains("does not take `nothing_like_it`"), "{name}");
+    }
+    assert!(cannot(&d, "shop_orders", json!({ "step": "lost" })).contains("one of: link"));
+    assert!(cannot(&d, "shop_orders", json!({ "from": "yesterday" })).contains("YYYY-MM-DD"));
+    assert!(cannot(&d, "shop_products", json!({ "limit": 0 })).contains("1 or more"));
+    can(&d, "shop_products", json!({ "limit": null, "search": null }));
+    assert!(cannot(&d, "edit_shop_order", json!({ "action": "track", "lines": [{ "track": "1" }] })).contains("needs `id`"));
+}
+
 fn desk(kind: &str) -> (Day, String) {
     let app = App::test(Box::new(Mock::new(|_| ok(json!({ "message": { "id": "m-9" } })))));
     *lock(&app.host.stand_in) = Some(Arc::new(|_: &str, _: &Value| Ok(json!({ "value": "k" }))));
@@ -412,7 +514,7 @@ fn writes_amounts_as_each_language_does() {
 fn every_card_is_written_in_every_language() {
     let app = App::test(Box::new(Mock::new(|_| Default::default())));
     let texts = app.env().texts;
-    let used: BTreeSet<&str> = [include_str!("goods.rs"), include_str!("orders.rs"), include_str!("people.rs"), include_str!("mod.rs")]
+    let used: BTreeSet<&str> = [include_str!("goods.rs"), include_str!("orders.rs"), include_str!("people.rs"), include_str!("setup.rs"), include_str!("mod.rs")]
         .iter()
         .flat_map(|src| src.split('"').filter(|x| x.starts_with("card.") && !x.contains(['{', ' '])))
         .chain(["card.halt", "card.resume"])

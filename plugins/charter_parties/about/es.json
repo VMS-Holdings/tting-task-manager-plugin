@@ -1,0 +1,88 @@
+{
+  "short": {
+    "title": "No pierda ni un día en pagos y plazos de sus fletamentos"
+  },
+  "screens": {
+    "due": {
+      "title": "Lo de hoy, siempre primero",
+      "body": "Alquiler, avisos, opciones y nominaciones de buque se ordenan por fecha. Marque lo terminado ahí mismo."
+    },
+    "hire": {
+      "title": "Cada cuota, con su cálculo",
+      "body": "Vea línea a línea el alquiler, menos comisiones y deducciones, más los gastos adicionales."
+    },
+    "read": {
+      "title": "Pase el recap de cierre al contrato",
+      "body": "Cada condición encontrada muestra su texto de origen. Solo entran en el contrato los campos que usted elija."
+    }
+  },
+  "good": {
+    "option": {
+      "title": "Para decidir si prorroga",
+      "body": "Vea juntas las fechas límite para declarar opciones y los días que quedan, de todos los contratos."
+    },
+    "plan": {
+      "title": "Para planificar varios embarques a la vez",
+      "body": "Reparte periodo y cantidad y muestra los laycan por adelantado. Corrija la tabla y luego créelos."
+    },
+    "vessels": {
+      "title": "Para subfletar un buque tomado",
+      "body": "Los periodos tomados y cedidos de cada buque se ven en paralelo, y los días libres quedan a la vista."
+    }
+  },
+  "steps": {
+    "paste": {
+      "title": "Pegue el texto en «Leer un contrato»",
+      "body": "El texto y los archivos se envían a un modelo de IA. Las fotos y los PDF sin texto los lee Claude, instalado y con sesión iniciada en este equipo."
+    },
+    "check": {
+      "title": "Compare las condiciones con el original",
+      "body": "Si la IA no responde, el texto se lee con reglas fijas. También puede crear el contrato a mano."
+    },
+    "due": {
+      "title": "Controle los plazos en «Pendientes»",
+      "body": "Las cuotas, las fechas de aviso y la reentrega más tardía se calculan a partir del contrato. Este cálculo no usa IA."
+    }
+  },
+  "flow": {
+    "from": {
+      "text": {
+        "title": "Recaps y contratos",
+        "body": "Texto pegado o archivos de texto, DOCX, PDF y foto"
+      },
+      "terms": {
+        "title": "Condiciones introducidas a mano",
+        "body": "Alquiler, periodo, laycan, comisiones, combustible"
+      },
+      "others": {
+        "title": "Otros plugins",
+        "body": "Empresas de Gestión de clientes y nombres de Registro de personal"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Buscar condiciones y tareas en el texto"
+      },
+      "count": {
+        "title": "Calcular cuotas, reentrega y plazos"
+      },
+      "write": {
+        "title": "Redactar avisos y notas para operaciones"
+      }
+    },
+    "to": {
+      "due": {
+        "title": "Pendientes y alertas",
+        "body": "Le avisa antes de cada plazo con la aplicación abierta"
+      },
+      "paper": {
+        "title": "Informe del contrato en PDF",
+        "body": "Los contratos se guardan en este equipo. No se envían correos"
+      },
+      "share": {
+        "title": "Fechas y condiciones del contrato",
+        "body": "Da las fechas y las condiciones confirmadas a otros plugins que las pidan"
+      }
+    }
+  }
+}

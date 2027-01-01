@@ -41,6 +41,13 @@ pub fn call(store: &Store, name: &str, args: &Value) -> Value {
         rule: args["rule"].as_str(),
         limit,
     });
+    // The alerts of a rule that was deleted are still there.
+    if let Some(r) = args["rule"].as_str()
+        && list.is_empty()
+        && store.rule(r).is_none()
+    {
+        return fail(&format!("There is no rule with the id {r}."));
+    }
     let lines: Vec<String> = list
         .iter()
         .map(|a| {

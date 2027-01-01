@@ -294,9 +294,15 @@
     "leave_body": "O que você escreveu será perdido.",
     "leave": "Fechar"
   },
+  "widget": {
+    "title": "Últimos reels",
+    "empty": "Adicione um reel publicado para ver aqui visualizações, compartilhamentos e salvamentos.",
+    "empty_short": "Sem reels"
+  },
   "card": {
     "count": "Quantidade",
     "name": "Será excluído",
+    "versions": "Ideias e versões excluídas junto",
     "delete_refs": "Excluir vídeos reunidos",
     "delete_ideas": "Excluir ideias",
     "delete_reels": "Excluir meus reels da lista",

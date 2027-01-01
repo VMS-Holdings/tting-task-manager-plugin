@@ -234,7 +234,8 @@ impl App {
             .iter()
             .flat_map(|(s, m)| m.iter().map(move |m| format!("{s}.{m}")))
             .collect();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": methods, "tick": true, "page": false, "events": false, "tools": tools::list(false),
+            "asks": tools::ASKS.as_slice(), "left_out": tools::left_out(), "data": tools::data() }))
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {

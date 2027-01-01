@@ -16,7 +16,7 @@ The video is 1080 × 1920, has no sound, and is made from what the page already 
 
 ## 1. The first line
 
-It is also the still picture people see before it plays, so it has to work alone.
+It is also the still picture people see before it plays, in the list of plugins and on the page, so it has to work alone.
 
 - Say what the reader gets, not what the plugin has. 「말하듯 적으면 가계부가 정리돼요」, not 「AI 가계부 플러그인」.
 - No greeting, no "introducing", no name of the plugin: the name is right above it.
@@ -54,7 +54,7 @@ Open the sheet of every language and correct what you find.
 
 | Look for | Correct it in |
 |---|---|
-| The first picture is an empty or loading screen | `seed` of `scripts/about/<id>.mjs`: it needs sample data that fills the first screen |
+| The first picture is an empty or loading screen | `seed` of `scripts/about/<id>.mjs`: it needs sample data that fills the first screen. When the first step has to begin on the empty screen, `opens: 'result'` in its picture opens the video with what that step ends with |
 | A line in three rows, a word cut in two, two texts on top of each other | the text of that language |
 | The result of a step is outside the picture | `clip` of that step's picture |
 | Two steps that look the same, or one where nothing changes | `steps` and its `go` |

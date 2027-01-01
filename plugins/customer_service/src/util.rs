@@ -4,6 +4,14 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// What the app passes to its plugins. tting OS names it `TTING_OS_*`, the task manager `TTING_TASK_MANAGER_*`.
+pub fn app_env(name: &str) -> Option<String> {
+    ["TTING_TASK_MANAGER_", "TTING_OS_"]
+        .iter()
+        .filter_map(|app| std::env::var(format!("{app}{name}")).ok())
+        .find(|v| !v.is_empty())
+}
+
 pub fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
 }

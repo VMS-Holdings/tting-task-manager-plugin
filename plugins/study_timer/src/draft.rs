@@ -129,6 +129,18 @@ pub fn keep_text(c: &Connection, text: &str) -> Rpc {
     Ok(json!({}))
 }
 
+/// The same from an assistant: an open screen has to show it.
+pub fn rewrite(c: &Connection, text: &str) -> Out<()> {
+    if text.chars().count() > TEXT_MAX {
+        return Err(user("error.too_long"));
+    }
+    if db::setting(c, "draft")?["state"] == "reading" {
+        return Err(user("error.busy"));
+    }
+    keep_text(c, text)?;
+    Ok(db::bump(c)?)
+}
+
 /// Notes that a text is being read and gives the number of the job. `Err` holds how many rows would be lost.
 pub fn begin(c: &Connection, text: &str, replace: bool) -> Out<Result<String, usize>> {
     if text.trim().is_empty() {

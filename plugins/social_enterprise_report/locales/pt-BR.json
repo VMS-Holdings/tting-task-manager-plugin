@@ -1052,6 +1052,7 @@
     "book": "Usar o total do livro de vendas · ₩ {n}",
     "book_same": "Igual ao total do livro de vendas",
     "book_put": "Total do livro de vendas incluído",
+    "book_update": "A versão do livro de vendas é antiga e não pode ser lida. Atualize-a.",
     "in": "Incluído: {list}",
     "out": "Excluído: {list}",
     "ratio": "Quantos % a receita total é do custo do trabalho",
@@ -1300,6 +1301,7 @@
     "link_title": "Trazer dos registros de RH",
     "link_note": "Vêm só nome, admissão e baixa. O resto, preencha na lista.",
     "link_old": "Não consegui ler o RH agora; mostro o que foi lido em {date}.",
+    "link_update": "A versão dos registros de RH é antiga e não pode ser lida. Atualize-a.",
     "link_go": "{n, plural, one {Trazer # pessoa} many {Trazer # pessoas} other {Trazer # pessoas}}",
     "there": "Já está na lista",
     "added": "{n, plural, one {# pessoa adicionada.} many {# pessoas adicionadas.} other {# pessoas adicionadas.}}"

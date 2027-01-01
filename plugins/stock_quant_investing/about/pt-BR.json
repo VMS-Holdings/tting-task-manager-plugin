@@ -11,7 +11,7 @@
     },
     "models": {
       "title": "Simulação",
-      "body": "Modelos quantitativos compram e vendem com dinheiro virtual. Nenhuma ordem real é enviada."
+      "body": "Modelos quantitativos compram e vendem com dinheiro virtual. Nenhuma ordem real é enviada. Só para adicionar um modelo do GitHub é preciso ter git e uv neste computador. O resto funciona sem eles."
     },
     "investors": {
       "title": "Investidores",

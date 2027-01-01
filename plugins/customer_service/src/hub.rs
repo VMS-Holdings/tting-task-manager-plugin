@@ -16,6 +16,8 @@ pub struct Home {
     pub data: PathBuf,
     pub db: PathBuf,
     pub texts: Texts,
+    /// What the person set in the app's page of this plugin. Secrets are not in it.
+    pub config: Value,
 }
 
 pub struct Hub {
@@ -23,7 +25,7 @@ pub struct Hub {
     home: RwLock<Home>,
     data: Arc<data::app::App>,
     board: Arc<board::app::App>,
-    alert: Arc<alert::app::App>,
+    pub(crate) alert: Arc<alert::app::App>,
     assist: Arc<assist::app::App>,
     docs: Arc<docs::app::App>,
     cx: Arc<cx::app::App>,
@@ -58,8 +60,18 @@ impl Hub {
             db: crate::db::db_path(&data, h["db_path"].as_str()),
             texts: Texts::whole(&path("dir").unwrap_or_else(crate::plugin_dir)),
             data,
+            config: h["config"].clone(),
         };
         *self.home.write().unwrap_or_else(|e| e.into_inner()) = home;
+    }
+
+    /// The words that mean a risk while the person has saved no list.
+    pub fn risk_words(&self) -> Vec<String> {
+        self.cx.risk_words(&Default::default())
+    }
+
+    pub fn has_postgres(&self) -> bool {
+        self.data.pg_url().is_some()
     }
 
     pub fn engine(&self) -> data::engine::Engine {
@@ -118,7 +130,8 @@ impl Hub {
                 self.all(method, p)?;
                 self.settle(&p["host"]);
                 Ok(
-                    json!({ "methods": Self::methods(), "tools": tools::list(), "tick": true, "page": false, "events": false }),
+                    json!({ "methods": Self::methods(), "tools": tools::list(), "asks": tools::asking(), "left_out": tools::left_out(), "data": tools::data(self),
+                        "tick": true, "page": false, "events": false }),
                 )
             }
             "tool" => {
@@ -129,7 +142,11 @@ impl Hub {
                 let lang = p["lang"].as_str().unwrap_or("en");
                 tools::card(self, name(), &p["args"], lang)
             }
-            "tick" | "config_changed" | "lang_changed" => self.all(method, p),
+            "config_changed" => {
+                self.home.write().unwrap_or_else(|e| e.into_inner()).config = p["config"].clone();
+                self.all(method, p)
+            }
+            "tick" | "lang_changed" => self.all(method, p),
             "call" => {
                 let name = p["method"].as_str().unwrap_or_default();
                 let (section, m) = name

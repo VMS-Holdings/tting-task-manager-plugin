@@ -17,8 +17,14 @@ function draw() {
 const read = async () => { const s = await call('state'); return () => { S = s; draw() } }
 const look = (m) => { compact = m.route?.compact === true; draw() }
 addEventListener('resize', draw)
-const retry = () => { if (!S && LINK.heard && !document.hidden) refresh() }
-setInterval(retry, 3000)
+// The app says what the assistant changed. What the person changes in the window of the plugin only shows here by asking.
+let peeking = false
+setInterval(async () => {
+  if (peeking || document.hidden || !LINK.heard) return
+  peeking = true
+  // Without `S` the first reading has failed.
+  try { if (!S || (await call('rev')).rev !== S.rev) await refresh() } catch (e) { console.error(e) } finally { peeking = false }
+}, 3000)
 
 start({
   init(m) { look(m); read().then((show) => show(), (e) => { if (S) console.error(e); else put('widget', h('p', { class: 'row empty' }, errorText(e))) }) },

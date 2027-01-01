@@ -12,12 +12,25 @@ export const hasAbout = (id, pluginsDir = join(ROOT, 'plugins')) => existsSync(j
 export const images = (about) => ['cover', ...SECTIONS.flatMap((s) => about[s].map((x) => x.image))]
 const texts = (about) => [about.short ?? {}, ...SECTIONS.flatMap((s) => about[s]), ...LANES.flatMap((l) => about.flow?.[l] ?? [])].flatMap((x) => [x.title, x.body]).filter((x) => x !== undefined)
 
-/** about.json with every `$t:key` replaced by the text of `lang`. */
-export function aboutOf(id, lang, pluginsDir = join(ROOT, 'plugins')) {
-  const dir = join(pluginsDir, id, 'about')
-  const words = flatten(readJson(join(dir, `${lang}.json`)))
-  return JSON.parse(JSON.stringify(readJson(join(dir, 'about.json'))), (_, v) => (typeof v === 'string' && v.startsWith('$t:') ? words[v.slice(3)] : v))
+/** What about.json holds, with every `$t:key` replaced by its text in `words`, the file of one language. */
+export function withWords(about, words) {
+  const flat = flatten(words)
+  return JSON.parse(JSON.stringify(about), (_, v) => (typeof v === 'string' && v.startsWith('$t:') ? flat[v.slice(3)] : v))
 }
+export function aboutOf(id, lang, pluginsDir = join(ROOT, 'plugins')) {
+  const at = (name) => readJson(join(pluginsDir, id, 'about', `${name}.json`))
+  return withWords(at('about'), at(lang))
+}
+
+/** What the first scene of the video says in large letters. The app draws the same scene in its list before the video arrives. */
+export const headlineOf = (about) => about.short?.title ?? about.good[0]?.title ?? about.screens[0]?.title
+
+/** The colour of a plugin that names no `app.tile`. */
+const TILE_OF = {
+  money: 'green', schedule: 'blue', study: 'amber', career: 'teal', health: 'rose', home: 'coral', leisure: 'teal', content: 'rose',
+  common: 'blue', shipping: 'teal', social_enterprise: 'green', manufacturing: 'slate', public_sector: 'blue', education: 'amber', store: 'coral',
+}
+export const tileOf = (manifest) => manifest.app?.tile ?? TILE_OF[manifest.category]
 
 /** What the i18n gate checks when a plugin has an introduction. */
 export function checkAbout(dir, langs) {

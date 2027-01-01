@@ -43,7 +43,7 @@ export async function shoot(b, p, s, lang, out) {
   // The rows stay on the server, so every page shows them without asking the AI again.
   const check = async (f) => {
     await panel(f)
-    await f.locator('#draft [data-row]').first().waitFor()
+    await f.locator('#draft [data-id]').first().waitFor()
     await f.locator('#input-in').evaluate((e) => { e.scrollTop += e.querySelector('#draft').getBoundingClientRect().top - e.getBoundingClientRect().top })
   }
   await take(b, p.base, lang, out, [

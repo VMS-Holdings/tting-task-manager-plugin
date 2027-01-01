@@ -1,0 +1,47 @@
+{
+  "short": { "title": "Cole o diário de bordo e o relatório de meio-dia se preenche" },
+  "screens": {
+    "fleet": {
+      "title": "Navios e relatórios num relance",
+      "body": "Onde está cada navio, se o relatório de meio-dia de hoje já foi enviado e quanto combustível resta."
+    },
+    "report": {
+      "title": "Avisa antes do envio",
+      "body": "Se o combustível a bordo não bate com o relatório anterior, você recebe um aviso com o valor calculado."
+    },
+    "abstract": {
+      "title": "O resumo de viagem sai sozinho",
+      "body": "Reúne os relatórios de saída, meio-dia e chegada de cada viagem em tabelas de distância, velocidade e combustível."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole o texto em “Ler texto” e confira os valores lidos",
+      "body": "O texto é enviado a um modelo de IA para leitura. Para ler fotos e PDF, é preciso ter o Claude Code neste computador. Sem ele, cole o texto ou digite os valores."
+    },
+    "fix": {
+      "title": "Veja os avisos e corrija",
+      "body": "Se um número foi copiado errado, você pode trocá-lo na hora pelo valor calculado."
+    },
+    "send": {
+      "title": "Copie o texto do e-mail em “Enviar”",
+      "body": "O plugin não envia e-mails. Copie e cole o texto, ou salve o arquivo e anexe, e envie você mesmo."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": { "title": "O que foi anotado a bordo", "body": "Texto do diário e de mensagens, fotos, PDF e valores digitados" },
+      "mail": { "title": "Relatórios que chegam do navio", "body": "Em terra, adicione o e-mail recebido ou o arquivo" }
+    },
+    "work": {
+      "read": { "title": "Ler os valores no texto" },
+      "check": { "title": "Conferir o ROB e as horas" },
+      "write": { "title": "Criar o e-mail e os documentos" }
+    },
+    "to": {
+      "shore": { "title": "E-mail para terra", "body": "Você mesmo envia, com o texto copiado ou o arquivo anexado" },
+      "abstract": { "title": "Resumo de viagem", "body": "Salve em PDF ou Excel. Os dados ficam só neste computador" },
+      "emission": { "title": "Relatório de emissões de carbono", "body": "Exporte em CSV e adicione nesse plugin" }
+    }
+  }
+}

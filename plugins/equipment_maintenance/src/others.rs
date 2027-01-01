@@ -9,7 +9,7 @@ use plugin_kit::serde_json::{Value, json};
 use plugin_kit::{App, db, now_ms};
 use std::collections::HashSet;
 
-const STAFF: (&str, &str) = ("hr_records", "share.staff");
+const STAFF: (&str, &str) = ("hr_records", "hr_records_own_staff");
 const STOCK: (&str, &str) = ("inventory", "inventory_on_day");
 /// The words the app refuses with when the plugin cannot be asked at all, and what a process without an app says. A plugin that was
 /// only stopped and one that was removed are both "not running" to the app: then the last answer stands in for a while.

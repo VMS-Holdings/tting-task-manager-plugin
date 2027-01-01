@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Importe as despesas e veja onde faltam comprovantes"
+  },
+  "screens": {
+    "home": {
+      "title": "Suas despesas num só olhar",
+      "body": "Cada despesa mostra a situação com cor e nome: Em branco, Falta doc., Conferir etc."
+    },
+    "compare": {
+      "title": "Recibo e despesa lado a lado",
+      "body": "Compare os dados lidos com os da despesa; o vínculo só é feito ao tocar em “Vincular”. Um mesmo recibo em várias despesas vai para “A conferir”. “Suspeita” não é um veredito: confira e decida."
+    },
+    "projects": {
+      "title": "Por projeto",
+      "body": "Reúne, por projeto, o total, o total confirmado e as despesas incompletas."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Cole a tabela em “Importar despesas” e toque em “Ler”",
+      "body": "Também dá para usar um arquivo ou digitar. Confira a tabela e toque em “Adicionar N despesas” para salvar. Onde a IA é usada, vão para o modelo de IA as imagens dos comprovantes, estabelecimentos, datas, valores, nomes das finalidades e dos projetos e o nome do destinatário das solicitações. O campo do número do cartão não é enviado, mas o texto que aparece nas imagens vai junto."
+    },
+    "link": {
+      "title": "Na “Caixa de entrada”, confira a despesa e toque em “Vincular”",
+      "body": "Para ler fotos de recibos e PDFs, é preciso instalar o Claude Code e fazer login. Sem ele, você pode fazer tudo informando os dados e escolhendo a despesa."
+    },
+    "out": {
+      "title": "Em “Por projeto”, escolha um projeto e toque em “Baixar PDF”",
+      "body": "Você recebe um arquivo com a tabela e as imagens numeradas dos comprovantes. Também em Excel."
+    }
+  },
+  "flow": {
+    "from": {
+      "table": {
+        "title": "Extrato do cartão",
+        "body": "Excel, CSV, tabela colada ou digitação. Nada é obtido automaticamente do emissor. Para associar as colunas, a IA vê apenas os cabeçalhos e as 5 primeiras linhas, e valores que parecem número de cartão são ocultados."
+      },
+      "proof": {
+        "title": "Comprovantes",
+        "body": "Fotos de recibos, PDFs, número do documento"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Ler tabelas e recibos"
+      },
+      "check": {
+        "title": "Achar faltas e repetições"
+      },
+      "write": {
+        "title": "Sugerir finalidades e redigir solicitações"
+      }
+    },
+    "to": {
+      "bundle": {
+        "title": "Por projeto",
+        "body": "PDF, Excel, impressão. Não faz aprovações, lançamentos contábeis nem controle de orçamento."
+      },
+      "request": {
+        "title": "Solicitações",
+        "body": "O app não envia por você. Copie a mensagem e envie."
+      }
+    }
+  }
+}

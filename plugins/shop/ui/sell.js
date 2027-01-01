@@ -31,8 +31,8 @@ function listPop(ids, clear) {
       bad.length ? h('div', { class: 'notice' }, h('span', {}, t('sell.image_first', { name: bad[0].name, n: bad.length })), workBtn('pool.image_ok', t('pool.image_ok'), () => send('pool.image_ok', { ids: idsOf(bad) }))) : null,
       plainTable(['', t('sell.goods'), t('sell.channel'), t('pool.cost'), t('sell.price'), t('sell.fee'), t('sell.net'), t('sell.way')], rows.map((r, i) => {
         const p = product(r.p), c = shop(r.ch), price = parse(r.price), net = p.cost == null ? null : calc.margin(price, p.cost, c.fee), ok = p.img === 'ok'
-        return [h('input', { type: 'checkbox', checked: r.on && ok, disabled: !ok, 'aria-label': `${p.name} ${c.name}`, onchange: (e) => { r.on = e.target.checked; draw() } }), h('td', { class: 'wide' }, h('b', {}, p.name), sub(p.no)), [c.name, sub(t('sell.ways.' + c.way))], num(money(p.cost)),
-          num(input(r.price, (v) => { r.price = v; draw() }, { class: 'money', inputmode: 'decimal', 'data-k': 'lp' + i, 'aria-label': `${p.name} ${c.name} ${t('sell.price')}` })), num(money(price * c.fee / 100)), num(h('b', { class: net != null && net < M.price.floor ? 'danger' : 'net' }, money(net))), p.way_id ? wayName(p.way_id) : t('sell.by_rules')]
+        return row(`${r.p} ${r.ch}`, [h('input', { type: 'checkbox', checked: r.on && ok, disabled: !ok, 'aria-label': `${p.name} ${c.name}`, onchange: (e) => { r.on = e.target.checked; draw() } }), h('td', { class: 'wide' }, h('b', {}, p.name), sub(p.no)), [c.name, sub(t('sell.ways.' + c.way))], num(money(p.cost)),
+          num(input(r.price, (v) => { r.price = v; draw() }, { class: 'money', inputmode: 'decimal', 'data-k': 'lp' + i, 'aria-label': `${p.name} ${c.name} ${t('sell.price')}` })), num(money(price * c.fee / 100)), num(h('b', { class: net != null && net < M.price.floor ? 'danger' : 'net' }, money(net))), p.way_id ? wayName(p.way_id) : t('sell.by_rules')])
       })),
     ]
   }, { w: 900, needs: ['products'], foot: () => [on.length ? workBtn('sell.list_add', t('sell.put'), go, 'accent') : null, btn(t('common.close'), () => closePop())] })
@@ -59,8 +59,8 @@ SCREENS.listings = (() => {
     const list = rows.filter((r) => shop(r.channel_id)?.way === 'file')
     if (!list.length) return toast(t('sell.only_file'), 'info')
     let no = list.length === 1 ? list[0].no : ''
-    const go = async () => { if (await send('sell.uploaded', { ids: idsOf(list), no: list.length === 1 ? no.trim() : '' })) { clear?.(); closePop(); toast(t('sell.uploaded_done', { n: list.length })) } }
-    popup(t('sell.uploaded'), () => [hint(t('sell.uploaded_text', { n: list.length })), list.length === 1 ? formTable([[[t('sell.no'), input(no, (v) => { no = v }, { class: 'long', 'aria-label': t('sell.no') })]]]) : null], { w: 480, foot: () => [workBtn('sell.uploaded', t('sell.uploaded'), go, 'accent'), btn(t('common.close'), () => closePop())] })
+    const go = async () => { if (await send('sell.uploaded', { ids: idsOf(list), no: list.length === 1 ? no.trim() : '' })) { clear?.(); shut(me); toast(t('sell.uploaded_done', { n: list.length })) } }
+    const me = popup(t('sell.uploaded'), () => [hint(t('sell.uploaded_text', { n: list.length })), list.length === 1 ? formTable([[[t('sell.no'), input(no, (v) => { no = v }, { class: 'long', 'aria-label': t('sell.no') })]]]) : null], { w: 480, foot: () => [workBtn('sell.uploaded', t('sell.uploaded'), go, 'accent'), btn(t('common.close'), () => closePop())] })
   }
   async function price(r, v) {
     if (parse(v) === r.price) return draw()

@@ -70,8 +70,8 @@ either.
 
   `icon` is one of `ICONS` in `scripts/lib.mjs`, `tile` one of `amber` `coral` `green` `blue` `teal` `rose` `slate` `ink`. Choose the
   window size at which the first screen fits without scrolling sideways.
-- `permissions.app` names what the plugin reads and does in the app. `process:read`, `process.end` and `process.slow` are in
-  tting-task-manager only: a plugin that names one of them does not start in tting-os.
+- `permissions.app` names what the plugin reads and does in the app. `process:read`, `process.end` and `process.slow` need
+  tting-task-manager 0.1.158 or tting-os 0.1.8.
 
 ### Widgets
 

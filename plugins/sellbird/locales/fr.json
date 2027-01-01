@@ -175,7 +175,8 @@
     "edit": "Modifier",
     "reject": "Jeter",
     "reject_ask": "L'e-mail pour {who} ne sera pas envoyé. C'est irréversible.",
-    "rejected": "Jeté"
+    "rejected": "Jeté",
+    "changed": "Cet e-mail a changé pendant que vous le modifiiez. En enregistrant, votre texte remplace celui-ci :"
   },
   "error": {
     "unfilled": "Il reste un blanc entre accolades, comme le nom de l'entreprise. Modifiez d'abord l'e-mail.",
@@ -213,7 +214,8 @@
     "no_city": "Saisissez au moins une ville.",
     "not_free": "Cette recherche serait payante, elle n'a donc pas été lancée.",
     "no_email": "Cet e-mail n'attend plus d'accord.",
-    "changed": "L'e-mail a changé après votre lecture, il n'a donc pas été approuvé. Relisez-le."
+    "changed": "L'e-mail a changé après votre lecture, il n'a donc pas été approuvé. Relisez-le.",
+    "changed_edit": "L'e-mail a changé pendant que vous le modifiiez, votre texte n'a donc pas été enregistré. Il est toujours là. Comparez-le au nouveau, puis enregistrez de nouveau."
   },
   "mail": {
     "kind": "Service de messagerie",
@@ -333,6 +335,22 @@
     "resume_sending_note": "Les e-mails approuvés repartent.",
     "start_note": "Utilise votre forfait Claude ou Codex, lit les réponses de la boîte et envoie les e-mails approuvés.",
     "find_companies_note": "Gratuit. Lit aussi les sites des entreprises. Personne n'est contacté.",
-    "read_website_note": "Remplace ce que Sellbird sait de votre produit. Prend quelques minutes et utilise votre forfait Claude ou Codex."
+    "read_website_note": "Remplace ce que Sellbird sait de votre produit. Prend quelques minutes et utilise votre forfait Claude ou Codex.",
+    "change": "Changer ce que Sellbird peut regarder",
+    "add": "Ajouter des personnes à contacter",
+    "sender_name": "Changer le nom de l'expéditeur",
+    "signals_on": "Autoriser",
+    "signals_off": "Ne plus autoriser",
+    "people": "Personnes",
+    "confirms": "Vous confirmez",
+    "sender_name_note": "Sellbird se reconnecte à votre messagerie et redémarre."
+  },
+  "widget": {
+    "title": "En attente de vous",
+    "empty": "Allumez Sellbird pour voir ici ce qui vous attend.",
+    "off": "Éteint",
+    "emails": "À approuver",
+    "replies": "À vous de voir",
+    "paused": "Envoi en pause"
   }
 }

@@ -23,7 +23,7 @@ pub struct Env {
     pub lang: String,
     pub config: Value,
     pub texts: Texts,
-    /// Another moment in place of now, for pictures and checks.
+    /// Another moment in place of now, for pictures and tests.
     pub now: Option<i64>,
 }
 
@@ -34,6 +34,8 @@ pub struct App {
     /// What the model is asked at the moment, so a screen opened again shows it too.
     busy: Mutex<BTreeSet<String>>,
     pub syncing: AtomicBool,
+    /// Held while the token and what is known of it change together.
+    pub token: Mutex<()>,
     pub looping: AtomicBool,
 }
 
@@ -66,7 +68,7 @@ impl Drop for Busy<'_> {
 
 impl App {
     pub fn new(host: Host, http: Box<dyn Http>) -> Arc<Self> {
-        Arc::new(App { host, http, env: Mutex::default(), busy: Mutex::default(), syncing: AtomicBool::new(false), looping: AtomicBool::new(false) })
+        Arc::new(App { host, http, env: Mutex::default(), busy: Mutex::default(), syncing: AtomicBool::new(false), token: Mutex::default(), looping: AtomicBool::new(false) })
     }
 
     /// For the MCP server: the same data, no app to ask. The app's language and settings were kept when it last ran.
@@ -131,7 +133,7 @@ impl App {
             e.texts = Texts::load(&h["dir"].as_str().map_or_else(crate::plugin_dir, PathBuf::from));
         }
         self.keep();
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false), "asks": tools::asking(), "left_out": tools::left_out(), "data": tools::data() }))
     }
 
     /// One change in one transaction. Nothing is kept when the work fails.
@@ -276,12 +278,14 @@ impl App {
         Ok(db::put_setting(c, "sample_aim", &json!(false))?)
     }
 
+    /// Only what is given changes. Null: it is not known.
     pub fn set_account(&self, c: &Connection, args: &Value) -> Out<Result<(), Vec<Bad>>> {
         if !insta::link(c)?["name"].is_null() {
             return Err(user("error.from_insta"));
         }
-        let Ok(followers) = store::count(&args["followers"]) else { return Ok(Err(vec![Bad("followers", "bad.number")])) };
-        store::put_account(c, &Account { professional: args["professional"].as_bool(), followers })?;
+        let was = store::account(c)?;
+        let Ok(followers) = args.get("followers").map_or(Ok(was.followers), store::count) else { return Ok(Err(vec![Bad("followers", "bad.number")])) };
+        store::put_account(c, &Account { professional: args.get("professional").map_or(was.professional, Value::as_bool), followers })?;
         Ok(Ok(()))
     }
 
@@ -344,7 +348,7 @@ impl App {
                 Ok(Value::Null)
             }
             "aim.set" => self.write(|c| self.set_aim(c, &s(args, "aim")).map(|_| Value::Null)),
-            "formats.set" => self.write(|c| Ok(json!({ "formats": store::put_formats(c, &args["formats"])? }))),
+            "formats.set" => self.write(|c| Ok(json!({ "formats": change_formats(c, args["add"].as_str(), args["remove"].as_str())? }))),
             "account.set" => self.write(|c| Ok(self.set_account(c, args)?.map_or_else(|bad| json!({ "wrong": told(&bad) }), |_| json!({})))),
             "insta.disconnect" => insta::disconnect(self),
             "insta.sync" => insta::sync(self),
@@ -371,7 +375,7 @@ impl App {
             "reel.delete" => self.write(|c| Ok(json!({ "n": self.delete_reels(c, &ids(args))? }))),
             "reel.why" => self.explain(id().unwrap_or(0)),
             "sample.load" => self.write(|c| sample::load(c, self).map(|_| Value::Null)),
-            "sample.clear" => self.write(|c| Ok(json!({ "n": sample::clear(c)? }))),
+            "sample.clear" => self.write(|c| Ok(json!({ "n": sample::clear(c, self)? }))),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }
@@ -397,6 +401,12 @@ impl App {
             _ => Err(Fault(NOT_FOUND, format!("method not found: {method}"))),
         }
     }
+}
+
+/// One more or one less, on what is kept now: an assistant may have changed the others meanwhile.
+fn change_formats(c: &Connection, add: Option<&str>, remove: Option<&str>) -> Out<Vec<String>> {
+    let now = store::formats(c)?.into_iter().filter(|f| Some(f.as_str()) != remove).chain(add.map(String::from));
+    store::put_formats(c, &json!(now.collect::<Vec<_>>()))
 }
 
 fn idea_of(c: &Connection, id: i64) -> Out<Idea> {

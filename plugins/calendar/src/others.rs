@@ -342,19 +342,14 @@ fn work_notes(ask: &Asker, _: &str) -> Result<Found, String> {
 }
 
 fn class_timetable(ask: &Asker, _: &str) -> Result<Found, String> {
-    let answer = ask.plugin("class_timetable", "state", json!({}))?;
-    let courses = answer["courses"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let answer = ask.tool("class_timetable", "class_timetable_open_dates", json!({}))?;
     let row = |v: &Value| {
         let kind = v["kind"].as_str().filter(|k| ["exam", "task", "prep"].contains(k))?;
-        if !v["done"].is_null() && v["done"] != false {
-            return None;
-        }
-        let course = courses.iter().find(|c| !c["id"].is_null() && c["id"] == v["course"]).and_then(|c| words(&c["name"]));
-        let title = [course, words(&v["title"])].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let title = [words(&v["course"]), words(&v["title"])].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let made = Dated::new(source("class_timetable")?, id(&v["id"])?, title, date(&v["date"])?, time(&v["time"])?, time(&v["end_time"])?);
         let prep = kind == "prep";
         let made = Dated { kind: if prep { "class" } else { made.kind }, deadline: !prep, place: words(&v["place"]).unwrap_or_default(), ..made };
         (!made.title.is_empty()).then_some(made)
     };
-    Ok(Found { dates: list(&answer["items"], "items")?.iter().filter_map(row).collect(), partial: false })
+    Ok(Found { dates: list(&answer["dates"], "dates")?.iter().filter_map(row).collect(), partial: false })
 }

@@ -71,6 +71,11 @@
     "today": "Aujourd’hui",
     "week": "Cette semaine"
   },
+  "widget": {
+    "title": "Étude du jour",
+    "empty": "Aucune séance pour l’instant",
+    "live": "En cours"
+  },
   "list": {
     "title": "Séances",
     "add": "Ajouter",

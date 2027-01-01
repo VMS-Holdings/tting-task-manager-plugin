@@ -294,9 +294,15 @@
     "leave_body": "写下的内容会丢失。",
     "leave": "关闭"
   },
+  "widget": {
+    "title": "最近的 Reels",
+    "empty": "添加发布过的 Reels，就能在这里看到播放、分享和收藏。",
+    "empty_short": "还没有 Reels"
+  },
   "card": {
     "count": "数量",
     "name": "要删除的",
+    "versions": "一并删除的选题和版本",
     "delete_refs": "删除收集的视频",
     "delete_ideas": "删除选题",
     "delete_reels": "从列表删除我的 Reels",

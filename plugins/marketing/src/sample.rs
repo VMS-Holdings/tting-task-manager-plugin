@@ -12,6 +12,9 @@ const DAY: i64 = 24 * HOUR;
 /// Key of the texts, views, usual views, format.
 const REFS: [(&str, i64, i64, &str); 4] = [("fridge", 1_200_000, 40_000, "ai"), ("knife", 520_000, 90_000, "face"), ("egg", 300_000, 25_000, "words"), ("market", 640_000, 400_000, "face")];
 
+const FOLLOWERS: i64 = 3_480;
+const FORMATS: [&str; 3] = ["face", "words", "ai"];
+
 /// Key of the texts, hours since it was posted, format, views, shares, saves, new followers.
 type Made = (&'static str, i64, &'static str, i64, i64, i64, Option<i64>);
 const REELS: [Made; 8] = [
@@ -41,9 +44,9 @@ pub fn load(c: &Connection, app: &App) -> Out<()> {
     let format = |key: &str| t(&format!("format.{key}"));
     db::put_setting(c, "aim", &json!(t("aim")))?;
     db::put_setting(c, "sample_aim", &json!(true))?;
-    store::put_formats(c, &json!([format("face"), format("words"), format("ai")]))?;
+    store::put_formats(c, &json!(FORMATS.map(format)))?;
     if store::account(c)?.followers.is_none() {
-        store::put_account(c, &Account { professional: Some(true), followers: Some(3_480) })?;
+        store::put_account(c, &Account { professional: Some(true), followers: Some(FOLLOWERS) })?;
     }
     let mut theirs = vec![];
     for (key, views, usual, kind) in REFS.iter().rev() {
@@ -99,12 +102,15 @@ pub fn load(c: &Connection, app: &App) -> Out<()> {
 }
 
 /// Removes what is still as it was made up. What the person changed stays.
-pub fn clear(c: &Connection) -> Out<usize> {
+pub fn clear(c: &Connection, app: &App) -> Out<usize> {
     if db::setting(c, "sample_aim")? == true {
-        for key in ["aim", "formats", "sample_aim"] {
-            c.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+        c.execute("DELETE FROM settings WHERE key IN ('aim', 'sample_aim')", [])?;
+        // The language of the app may be another one by now.
+        let (texts, formats, account) = (app.env().texts, store::formats(c)?, store::account(c)?);
+        if crate::LANGS.iter().any(|lang| formats == FORMATS.map(|key| texts.t(lang, &format!("sample.format.{key}"), &[]))) {
+            c.execute("DELETE FROM settings WHERE key = 'formats'", [])?;
         }
-        if crate::insta::link(c)?["name"].is_null() {
+        if crate::insta::link(c)?["name"].is_null() && (account.professional, account.followers) == (Some(true), Some(FOLLOWERS)) {
             c.execute("DELETE FROM settings WHERE key = 'account'", [])?;
         }
     }

@@ -367,7 +367,7 @@ impl Sec<'_> {
             .get(url, &[("User-Agent", &agent)])
             .map_err(|e| match e.as_str() {
                 "HTTP 403" | "HTTP 429" => "error.sec_refused".to_string(),
-                "HTTP 404" => "error.no_13f".to_string(),
+                "HTTP 404" => "error.no_holdings".to_string(),
                 _ => e,
             })?;
         String::from_utf8(body(r)?).map_err(|e| e.to_string())
@@ -382,7 +382,7 @@ impl Sec<'_> {
     }
 
     fn quarter(&self, cik: &str, reports: &[Report]) -> Result<Quarter, String> {
-        let first = reports.first().ok_or("error.no_13f")?;
+        let first = reports.first().ok_or("error.no_holdings")?;
         let mut q = Quarter {
             period: first.period.clone(),
             filed: reports
@@ -408,7 +408,7 @@ impl Sec<'_> {
                     n.to_ascii_lowercase().ends_with(".xml")
                         && !n.eq_ignore_ascii_case("primary_doc.xml")
                 })
-                .ok_or("error.no_13f")?;
+                .ok_or("error.no_holdings")?;
             let (rows, options) = parse_table(&self.read(&format!("{dir}/{}", encode(table)))?)?;
             let adds = r.amends
                 && self
@@ -453,7 +453,7 @@ impl Sec<'_> {
             cik: cik.to_string(),
             name: sub["name"].as_str().unwrap_or(cik).to_string(),
             checked_at: now.to_rfc3339_opts(SecondsFormat::Secs, true),
-            now: quarters.next().ok_or("error.no_13f")?,
+            now: quarters.next().ok_or("error.no_holdings")?,
             before: quarters.next(),
         };
         self.store.save_investor(&m)?;

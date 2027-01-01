@@ -1,3 +1,4 @@
+-- The kit keeps the language, the settings and a change counter here (kit/rust/src/db.rs).
 CREATE TABLE settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

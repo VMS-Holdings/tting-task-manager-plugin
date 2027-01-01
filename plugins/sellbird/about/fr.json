@@ -17,7 +17,7 @@
   "steps": {
     "setup": {
       "title": "Ajoutez votre entreprise et votre messagerie",
-      "body": "Dites ce que vous vendez, dans quels métiers et villes chercher, puis reliez votre messagerie."
+      "body": "Dites ce que vous vendez, dans quels métiers et villes chercher, puis reliez votre messagerie. Il faut sur votre ordinateur le programme uv, qui installe Sellbird, et Claude Code ou Codex."
     },
     "find": {
       "title": "Cherchez des entreprises ou ajoutez votre liste",

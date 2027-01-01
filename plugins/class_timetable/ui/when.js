@@ -66,7 +66,13 @@ function round(box) {
   show(box, got)
   tell(box)
 }
+/** Until the field is left, what comes from outside does not take the place of what was typed. */
+function touch(box) {
+  if (!box.touched) box.began = box.dataset.iso
+  box.touched = true
+}
 function digit(box, d) {
+  touch(box)
   const parts = partsIn(box), { k } = parts[typing.at], { len, max } = PARTS[k]
   let digits = typing.digits + d
   if (Number(digits) > max) digits = d
@@ -78,6 +84,7 @@ function digit(box, d) {
   else typing.digits = ''
 }
 function step(box, by) {
+  touch(box)
   const { k } = partsIn(box)[typing.at], { len, min, max } = PARTS[k], got = gotIn(box)
   const top = k === 'd' ? lastDay(got) : max, now = split(typeOf(box), typeOf(box) === 'date' ? S.today : '09:00')[k]
   const n = got[k] ? Number(got[k]) + by : Number(now)
@@ -98,7 +105,7 @@ function press(e) {
   else if (e.key === 'Backspace' || e.key === 'Delete') {
     const all = box.selectionStart === 0 && box.selectionEnd === box.value.length, { k } = partsIn(box)[typing.at], got = gotIn(box)
     if (!all && !got[k]) pick(box, typing.at - 1)
-    else { typing.digits = ''; if (all) typing.at = 0; show(box, all ? {} : { ...got, [k]: '' }); tell(box) }
+    else { touch(box); typing.digits = ''; if (all) typing.at = 0; show(box, all ? {} : { ...got, [k]: '' }); tell(box) }
   } else if (/^[-./:, ]$/.test(e.key)) go(1)
   else if (e.key.length > 1) return
   e.preventDefault()
@@ -107,7 +114,7 @@ function press(e) {
 function adopt(box, text) {
   const type = typeOf(box), iso = readWhen(type, text)
   show(box, split(type, iso || box.dataset.iso))
-  if (iso) tell(box)
+  if (iso) { touch(box); tell(box) }
 }
 function clicked(e) {
   const box = e.target, s = getComputedStyle(box), pen = document.createElement('canvas').getContext('2d')
@@ -116,14 +123,19 @@ function clicked(e) {
   const at = partsIn(box).findIndex((p) => box.selectionStart <= p.to)
   pick(box, beside ? 0 : at < 0 ? partsIn(box).length - 1 : at)
 }
-/** `typed` hears every whole value, `done` the one there is when the field is left. Both get `2027-01-04`, `11:30` or ''. */
+/** `typed` hears every whole value, `done` the one there is when the field is left, with the field. Both get `2027-01-04`, `11:30` or ''. */
 function when(type, value, { typed: ontyped, done, ...extra } = {}) {
-  const iso = value ?? '', box = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'whenbox', 'data-when': type, 'data-iso': iso, 'data-empty': !iso, value: whenText(type, split(type, iso)), ...extra })
+  const iso = value ?? '', box = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'whenbox', 'data-when': type, 'data-iso': iso, 'data-empty': !iso, value: whenText(type, split(type, iso)), ...extra })
   box.onwhen = ontyped
   box.ondone = done
-  let was
-  const leave = () => { round(box); if (!box.dataset.iso) show(box, {}); if (box.dataset.iso !== was) box.ondone?.(was = box.dataset.iso) }
-  box.addEventListener('focus', () => { was = box.dataset.iso; pick(box, 0) })
+  const leave = () => {
+    if (!box.touched) return
+    round(box)
+    if (!box.dataset.iso) show(box, {})
+    box.touched = false
+    if (box.dataset.iso !== box.began) box.ondone?.(box.dataset.iso, box)
+  }
+  box.addEventListener('focus', () => pick(box, 0))
   box.addEventListener('blur', leave)
   box.addEventListener('click', clicked)
   box.addEventListener('keydown', (e) => { press(e); if (e.key === 'Enter' && !composing(e)) leave() })
@@ -135,13 +147,13 @@ function when(type, value, { typed: ontyped, done, ...extra } = {}) {
   })
   if (type === 'time') return box
   // The browser's own calendar, opened by its field lying unseen over the icon.
-  const days = h('input', { type: 'date', tabindex: -1, 'aria-hidden': 'true', value: iso, disabled: extra.disabled, oninput: (e) => {
+  const days = el('input', { type: 'date', tabindex: -1, 'aria-hidden': 'true', value: iso, disabled: extra.disabled, oninput: (e) => {
     const mine = e.target.closest('.dated').firstChild
-    if (!e.target.value) return
-    was = mine.dataset.iso
+    if (!e.target.value || e.target.value === mine.dataset.iso) return
     show(mine, split(type, e.target.value))
     tell(mine)
-    mine.ondone?.(was = mine.dataset.iso)
+    mine.touched = false
+    mine.ondone?.(mine.dataset.iso, mine)
   } })
-  return h('span', { class: 'dated' }, box, h('span', { class: 'dayicon' }, svg('calendar', 15), days))
+  return el('span', { class: 'dated' }, box, el('span', { class: 'dayicon' }, svg('calendar', 15), days))
 }

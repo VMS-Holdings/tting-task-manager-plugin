@@ -6,13 +6,15 @@ use crate::item::Item;
 use crate::mcp::Server;
 use crate::rpc::lock;
 use crate::semester::Semester;
-use crate::{LANGS, draft, find_app_env, free, plan, reader, tools, week};
+use crate::{LANGS, contract, draft, find_app_env, free, plan, reader, tools, week};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
+
+mod calls;
 
 fn try_call(app: &Arc<App>, method: &str, args: Value) -> Result<Value, String> {
     app.call(method, &args).map_err(|e| e.1)
@@ -430,7 +432,7 @@ fn a_semester_goes_with_all_it_holds() {
     assert_eq!(state(&app)["semester"]["id"], second);
     assert_eq!(state(&app)["courses"], json!([]));
     // An item cannot point into another semester.
-    assert_eq!(try_call(&app, "item.create", json!({ "items": [{ "title": "x", "course": c }] })).unwrap_err(), "error.gone");
+    assert_eq!(call(&app, "item.create", json!({ "items": [{ "title": "x", "course": c }] }))["wrong"][0]["key"], "bad.course");
     let listed = state(&app);
     let one = find(&listed["semesters"], "id", first.clone());
     assert_eq!((&one["courses"], &one["items"]), (&json!(1), &json!(1)));
@@ -528,7 +530,7 @@ fn replaced_times_go_back_unless_changed_or_taken() {
     // Another course took the old place.
     apply();
     let other = course(&app, "새 과목", &[(1, "15:00", "16:00")]);
-    assert_eq!(call(&app, "draft.undo", json!({ "id": v["id"], "dry": true }))["times_kept"], json!(["통계"]));
+    assert_eq!(call(&app, "draft.undo_check", json!({ "id": v["id"] }))["times_kept"], json!(["통계"]));
     assert_eq!(call(&app, "draft.undo", json!({ "id": v["id"] }))["times_kept"], json!(["통계"]));
     assert_eq!(day(), 2);
     call(&app, "course.delete", json!({ "id": other }));
@@ -737,7 +739,7 @@ fn the_sample_syllabus_is_read_put_in_and_taken_out() {
     // A preparation the person added for one of them goes too.
     item(&app, json!({ "kind": "prep", "title": "복습", "date": "2027-04-20", "time": "18:00", "end_time": "19:00", "prep_of": exam["id"] }));
     let would = json!({ "courses": 1, "items": 5, "kept": 0, "times_kept": [] });
-    assert_eq!(call(&app, "draft.undo", json!({ "id": id, "dry": true })), would);
+    assert_eq!(call(&app, "draft.undo_check", json!({ "id": id })), would);
     assert_eq!(state(&app)["credits"], 15.0);
     assert_eq!(call(&app, "draft.undo", json!({ "id": id })), would);
     let s = state(&app);
@@ -857,7 +859,7 @@ fn a_value_that_cannot_be_read_changes_no_draft() {
         let mut args = args;
         args["action"] = json!("update");
         let said = tools::call(&app, "edit_class_timetable_draft", &args, None, false).unwrap_err().1;
-        assert!(said.starts_with("Nothing was saved: "), "{said}");
+        assert!(said.starts_with("Nothing was saved: ") || said.ends_with(" Nothing was done."), "{said}");
     }
     let v = call(&app, "draft.update", json!({ "id": v["id"], "items": [{ "n": 1, "date": null, "time": "" }] }));
     assert_eq!((&v["items"][0]["date"], &v["items"][0]["time"]), (&Value::Null, &Value::Null));
@@ -1127,14 +1129,14 @@ fn outside_the_app_there_is_no_card_and_no_model() {
     let init = server.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05" } })).unwrap();
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
     assert!(server.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
-    let (inside, outside) = (tools::list(false), tools::list(true));
+    let (inside, outside) = (contract::list(false), contract::list(true));
     assert_eq!((inside.len(), outside.len()), (12, 11));
     assert!(outside.iter().all(|t| t["ask"].is_null() && t["name"] != "class_timetable_read_text"));
     let actions = |list: &[Value]| find(&json!(list), "name", ITEM)["inputSchema"]["properties"]["action"]["enum"].clone();
     assert_eq!(actions(&inside), json!(["create", "update", "done", "reopen", "plan", "delete"]));
     assert_eq!(actions(&outside), json!(["create", "update", "done", "reopen"]));
     let asks: Vec<Value> = inside.iter().filter(|t| !t["ask"].is_null()).map(|t| t["ask"].clone()).collect();
-    assert_eq!(asks, [json!(["undo", "delete"]), json!(["delete"]), json!(["delete"]), json!(["delete"]), json!(["remove"])]);
+    assert_eq!(asks, [json!(["read_again", "undo", "delete"]), json!(["delete"]), json!(["delete"]), json!(["delete"]), json!(["remove"])]);
     let id = item(&app, json!({ "title": "과제", "date": "2027-03-12" }));
     for (name, args) in [(ITEM, json!({ "action": "delete", "ids": [id] })), (ITEM, json!({ "action": "plan", "id": id })), ("class_timetable_read_text", json!({ "text": "글" })), ("nothing", json!({}))] {
         assert_eq!(server.call(name, &args)["isError"], true, "{name} {args}");
@@ -1253,7 +1255,7 @@ fn for_calendar(rows: &Value, courses: Option<&Value>) -> Vec<Value> {
 fn gives_the_dates_of_the_screen_through_the_tool() {
     let app = spring("2027-04-20 09:00:00");
     let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    for name in tools::GIVES {
+    for name in contract::GIVES {
         assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
         let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
@@ -1273,7 +1275,7 @@ fn gives_the_dates_of_the_screen_through_the_tool() {
     assert_eq!(dates[3], json!({ "id": exam, "kind": "exam", "course": "통계학", "title": "기말시험", "date": "2027-06-14", "time": "10:00", "end_time": "12:00", "place": "301호" }));
     let screen = state(&app);
     assert_eq!(for_calendar(dates, None), for_calendar(&screen["items"], Some(&screen["courses"])));
-    assert_eq!(app.call("class_timetable_open_dates", &json!({ "semester": 1 })).unwrap_err().1, "class_timetable_open_dates takes nothing, not `semester`");
+    assert_eq!(app.call("class_timetable_open_dates", &json!({ "semester": 1 })).unwrap_err().1, "class_timetable_open_dates takes nothing, not `semester`. Nothing was done.");
 
     call(&app, "sample.load", json!({}));
     assert_eq!(call(&app, "class_timetable_open_dates", json!({}))["result"], json!({ "dates": [] }), "the sample stays here");

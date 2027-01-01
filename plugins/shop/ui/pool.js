@@ -12,20 +12,30 @@ const hereOf = (p) => p.skus.reduce((s, k) => s + k.stock, 0)
 const wayRead = (v) => t('suppliers.ways.' + v)
 
 function offersPop(id) {
-  let list = product(id).offers.map((x) => x.id)
+  const idsNow = () => product(id).offers.map((x) => x.id)
+  let list = idsNow(), was = list.join()
   const move = (i, d) => { const [x] = list.splice(i, 1); list.splice(i + d, 0, x); draw() }
   async function save() {
+    await load()
+    if (!product(id)) return
     if (!await send('pool.offers_save', { id, offers: list })) return
-    closePop()
+    shut(me)
     toast(t('common.saved'))
   }
-  popup(`${t('pool.supplier')} · ${product(id).name}`, () => {
+  /** One that came or went since is added to the order the person made, or taken out of it. */
+  function follow() {
+    if (!product(id)) return
+    const now = idsNow(), old = was.split(',')
+    list = list.join() === was ? now : [...list.filter((x) => now.includes(x)), ...now.filter((x) => !old.includes(x))]
+    was = now.join()
+  }
+  const me = popup(`${t('pool.supplier')} · ${product(id).name}`, () => {
     const p = product(id), offers = list.map((x) => by(p?.offers, x)).filter(Boolean)
-    return [hint(t('pool.offers_hint')), plainTable([t('pool.order'), t('pool.supplier'), t('pool.offer_no'), t('pool.price'), t('pool.form.one'), t('pool.moq'), t('pool.stock'), ''], offers.map((x, i) => [i + 1,
+    return [hint(t('pool.offers_hint')), plainTable([t('pool.order'), t('pool.supplier'), t('pool.offer_no'), t('pool.price'), t('pool.form.one'), t('pool.moq'), t('pool.stock'), ''], offers.map((x, i) => row(x.id, [i + 1,
       [x.url ? link(supplierName(x.supplier_id), () => openUrl(x.url)) : supplierName(x.supplier_id), x.id === p.offer_id ? [' ', badge(t('pool.now'), 'solid')] : null, x.error ? h('div', { class: 'sub danger' }, said(x.error) ?? x.error) : x.read_at ? sub(t('pool.read_at', { at: x.read_at })) : null], x.no || '-', num(priceLines(x)), num(money(x.cost)), num(comma(x.moq)),
       num(x.state === 'ok' ? stockText(x.stock) : badge(t('pool.sku.' + (x.state === 'ended' ? 'end' : 'out')), 'danger')),
-      h('div', { class: 'line nowrap' }, icoBtn('chevron-up', t('common.up'), () => move(i, -1), { disabled: i === 0 }), icoBtn('chevron-down', t('common.down'), () => move(i, 1), { disabled: i === offers.length - 1 }), btn(t('common.drop'), () => { list.splice(i, 1); draw() }, '', { disabled: offers.length === 1 }))]))]
-  }, { w: 900, needs: ['products'], foot: () => [workBtn('pool.offers_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
+      h('div', { class: 'line nowrap' }, icoBtn('chevron-up', t('common.up'), () => move(i, -1), { disabled: i === 0 }), icoBtn('chevron-down', t('common.down'), () => move(i, 1), { disabled: i === offers.length - 1 }), btn(t('common.drop'), () => { list.splice(i, 1); draw() }, '', { disabled: offers.length === 1 }))])))]
+  }, { w: 900, follow, gone: () => X.products && !product(id), needs: ['products'], foot: () => [workBtn('pool.offers_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
 }
 
 SCREENS.products = (() => {
@@ -38,7 +48,7 @@ SCREENS.products = (() => {
     else toast(r.read ? t('pool.reread_done', { n: r.read, price: r.price, out: r.out }) : t('pool.reread_none'), r.read ? 'ok' : 'info')
   }
   async function remove(rows, clear) {
-    if (await confirmAsk(t('pool.remove_ask', { n: rows.length }), t('pool.remove_text'), t('common.remove'), true) && await send('pool.remove', { ids: idsOf(rows) })) { clear(); toast(t('common.removed')); draw() }
+    if (await confirmAsk(t('pool.remove_ask', { n: rows.length }), t('pool.remove_text'), t('common.remove'), true) && await send('pool.remove', { ids: idsOf(rows) })) { clear(); UI.tabs = UI.tabs.filter((x) => x !== 'edit' || product(SCREENS.edit.at())); toast(t('common.removed')); draw() }
   }
   async function write(rows, clear) {
     const r = await send('pool.write_text', { ids: idsOf(rows) })
@@ -114,7 +124,7 @@ SCREENS.stock = (() => {
     }
     popup(t('stock.buy'), () => [hint(t('stock.buy_hint', { day: M.fx.day || M.today })), plainTable([t('stock.goods'), t('pool.supplier'), t('pool.price'), t('sell.qty'), t('buys.foreign'), M.base], list.map((r) => {
       const x = offerOf(r.p), q = parse(n[r.id]), cur = curOf(x ?? {}), foreign = x ? (x.price + (x.local ?? 0)) * q : null
-      return [[h('b', {}, r.p.name), sub(optionName(r.k.name))], supplierName(x?.supplier_id), num(x ? money(x.price, cur) : '-'), num(input(n[r.id], (v) => { n[r.id] = v; draw() }, { class: 'money short', inputmode: 'numeric', 'aria-label': `${r.p.name} ${optionName(r.k.name)} ${t('sell.qty')}`, 'data-k': 'st' + r.id })), num(cur === M.base || foreign == null ? '-' : money(foreign, cur)), num(h('b', {}, money(r.k.cost == null ? null : r.k.cost * q)))]
+      return row(r.id, [[h('b', {}, r.p.name), sub(optionName(r.k.name))], supplierName(x?.supplier_id), num(x ? money(x.price, cur) : '-'), num(input(n[r.id], (v) => { n[r.id] = v; draw() }, { class: 'money short', inputmode: 'numeric', 'aria-label': `${r.p.name} ${optionName(r.k.name)} ${t('sell.qty')}`, 'data-k': 'st' + r.id })), num(cur === M.base || foreign == null ? '-' : money(foreign, cur)), num(h('b', {}, money(r.k.cost == null ? null : r.k.cost * q)))])
     }))], { w: 820, foot: () => [workBtn('sell.buy_add', t('stock.to_buys'), save, 'accent'), btn(t('common.close'), () => closePop())] })
   }
   return { needs: ['products'], view: () => grid('stock', spec()), preset: gridPreset('stock') }
@@ -122,24 +132,25 @@ SCREENS.stock = (() => {
 
 /** Adds a supplier, or changes one. `then` gets its id. */
 function supplierPop(v, then) {
-  const n = { id: v?.id, name: v?.name ?? '', cur: v?.cur ?? M.base, way: v?.way ?? 'hand', local: typed(v?.local, v?.cur), intl: typed(v?.intl, M.base), send: v?.send ?? 'direct', how: v?.how ?? 'sheet', tel: v?.tel ?? '', key: '' }
+  const make = (v) => ({ name: v?.name ?? '', cur: v?.cur ?? M.base, way: v?.way ?? 'hand', local: typed(v?.local, v?.cur), intl: typed(v?.intl, M.base), send: v?.send ?? 'direct', how: v?.how ?? 'sheet', tel: v?.tel ?? '' })
+  const n = { id: v?.id, ...make(v), key: '' }
   const label = (k) => t('suppliers.' + k)
   const pick = (k, group, list) => select(n[k], list.map((x) => [x, t(`suppliers.${group}.${x}`)]), (x) => { n[k] = x; draw() }, { 'aria-label': label(k) })
   const field = (k, extra) => input(n[k], (x) => { n[k] = x }, { 'aria-label': label(k), 'data-k': 'sup' + k, ...extra })
   async function save() {
     if (!n.name.trim()) return toast(t('error.need_name'), 'info')
+    if (n.id) await load()
     const r = await send('pool.supplier_save', { id: n.id, name: n.name.trim(), cur: n.cur, way: n.way, local: parse(n.local), intl: parse(n.intl), send: n.send, how: n.how, tel: n.tel.trim(), key: n.key.trim() })
     if (!r) return
-    closePop()
+    shut(me)
     toast(t('common.saved'))
     then?.(r.id)
   }
   async function remove() {
-    if (!await confirmAsk(t('suppliers.remove_ask', { name: v.name }), t('suppliers.remove_text'), t('common.remove'), true) || !await send('pool.supplier_remove', { id: n.id })) return
-    closePop()
+    if (!await confirmAsk(t('suppliers.remove_ask', { name: v.name }), t('suppliers.remove_text'), t('common.remove'), true) || !await removeIn(me, 'pool.supplier_remove', { id: n.id })) return
     toast(t('common.removed'))
   }
-  popup(n.id ? `${t('suppliers.edit')} · ${v.name}` : t('suppliers.add'), () => formTable([
+  const me = popup(n.id ? `${t('suppliers.edit')} · ${v.name}` : t('suppliers.add'), () => formTable([
     [[label('name'), field('name', { class: 'long' }), true]],
     [[t('pool.currency'), [select(n.cur, curOpts(), (x) => { n.cur = x; draw() }, { 'aria-label': t('pool.currency') }), n.cur === M.base ? null : hint(rateOf(n.cur) == null ? t('suppliers.rate_later') : rateText(n.cur))], true]],
     [[label('way'), pick('way', 'ways', ['hand', 'page', 'file', 'api'])]],
@@ -148,7 +159,7 @@ function supplierPop(v, then) {
     [[t('pool.local'), unit(field('local', { class: 'money', inputmode: 'decimal' }), unitOf(n.cur))]],
     [[t('pool.intl'), unit(field('intl', { class: 'money', inputmode: 'decimal' }), unitOf(M.base))]],
     [[label('tel'), field('tel')]],
-  ]), { foot: () => [workBtn('pool.supplier_save', t('common.save'), save, 'accent'), n.id && !then ? btn(t('common.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
+  ]), { ...formOf(n, () => supplier(n.id), make), foot: () => [workBtn('pool.supplier_save', t('common.save'), save, 'accent'), n.id && !then ? btn(t('common.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
 }
 
 SCREENS.suppliers = (() => {

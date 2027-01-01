@@ -1194,5 +1194,11 @@
     "source_remove": "Delete this source?",
     "inlet": "Support channel",
     "inlet_remove": "Disconnect this support channel?"
+  },
+  "widget": {
+    "title": "Shop to-dos",
+    "todo": "To do",
+    "link": "Orders to match",
+    "check": "Listings to check"
   }
 }

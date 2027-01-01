@@ -1194,5 +1194,11 @@
     "source_remove": "¿Eliminar esta fuente?",
     "inlet": "Canal de atención",
     "inlet_remove": "¿Desconectar este canal de atención?"
+  },
+  "widget": {
+    "title": "Pendientes de la tienda",
+    "todo": "Pendientes",
+    "link": "Por vincular",
+    "check": "Por revisar"
   }
 }

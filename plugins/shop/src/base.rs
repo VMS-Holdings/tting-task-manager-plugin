@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
 pub const METHODS: &[&str] = &[
-    "meta", "home", "glance", "base_set", "fx_read", "fx_use", "price_set", "keep_set", "job_on", "job_run", "channel_save",
+    "meta", "home", "glance", "rev", "base_set", "fx_read", "fx_use", "price_set", "keep_set", "job_on", "job_run", "channel_save",
     "channel_check", "channel_remove", "channel_on", "fav_set", "export",
 ];
 
@@ -226,15 +226,26 @@ fn home(app: &App) -> Rpc {
     }))
 }
 
-/// What waits for a person, as plain numbers: cheap enough to be asked every few seconds.
+/// Another one after every write and on another day. It looks at the files only, so it can be asked every few seconds.
+fn rev(app: &App) -> String {
+    let db = app.env().db;
+    let wal = std::path::PathBuf::from(format!("{}-wal", db.display()));
+    let of = |p: &std::path::Path| std::fs::metadata(p).ok().filter(|m| m.len() > 0).and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |t| t.as_nanos());
+    format!("{} {} {}", today(), of(&db), of(&wal))
+}
+
+/// What waits for a person, as plain numbers.
 fn glance(app: &App) -> Rpc {
+    let rev = rev(app);
     let c = app.db()?;
     let since = day_start(&today()).unwrap_or_default();
     let n = |sql: &str| db::count(&c, sql, []);
     Ok(json!({
+        "rev": rev,
         "orders": db::count(&c, "SELECT count(*) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.state <> 'cancel' AND o.at >= ?1", [&since])?,
         "late": db::count(&c, "SELECT count(*) FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.state IN ('link', 'buy', 'bought', 'ship') AND o.at < ?1", [&since])?,
-        "buy": n("SELECT count(*) FROM order_lines WHERE state IN ('link', 'buy')")?,
+        "link": n("SELECT count(*) FROM order_lines WHERE state = 'link'")?,
+        "buy": n("SELECT count(*) FROM order_lines WHERE state = 'buy'")?,
         "ship": n("SELECT count(*) FROM order_lines WHERE state = 'ship'")?,
         "asks": n("SELECT count(*) FROM inquiries WHERE state = 'new'")?,
         "check": n("SELECT count(*) FROM listings l JOIN channels c ON c.id = l.channel_id WHERE c.gone = 0 AND l.state = 'check'")?,
@@ -388,6 +399,7 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         "meta" => meta(app),
         "home" => home(app),
         "glance" => glance(app),
+        "rev" => Ok(json!({ "rev": rev(app) })),
         "base_set" => {
             let cur = must(args, "currency")?;
             if !fx::known(&cur) {

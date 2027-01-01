@@ -7,6 +7,7 @@ pub const COVERED: &[(&str, &str)] = &[
     ("base.meta", "shop_setup"),
     ("base.home", "shop_today"),
     ("base.glance", "shop_today"),
+    ("base.rev", "shop_today"),
     ("base.base_set", "edit_shop_settings currency"),
     ("base.fx_read", "edit_shop_settings read_rates"),
     ("base.fx_use", "edit_shop_settings show_currencies"),

@@ -386,6 +386,25 @@ fn the_first_screen_has_everything_before_anything_is_made() {
 }
 
 #[test]
+fn the_widget_counts_what_waits() {
+    let d = Day::start();
+    let now = |d: &Day| d.call("base.glance", json!({}));
+    let first = now(&d);
+    assert_eq!((&first["buy"], &first["link"], &first["orders"]), (&json!(0), &json!(0), &json!(0)));
+    assert_eq!(d.call("base.rev", json!({}))["rev"], first["rev"]);
+    let v = d.supplier("이우잡화", "CNY", "direct");
+    let p = d.product(&v, 26.0, json!({}));
+    d.shopify();
+    let sku = p["skus"][0]["code"].as_str().unwrap();
+    lock(&d.store).orders = vec![order("1001", sku, 2, "PAID"), order("1002", "nothing", 1, "PAID")];
+    d.call("sell.collect", json!({}));
+    let then = now(&d);
+    assert_ne!(then["rev"], first["rev"]);
+    assert_eq!((&then["buy"], &then["link"], &then["ship"]), (&json!(1), &json!(1), &json!(0)));
+    assert!(!then.to_string().contains("지우"));
+}
+
+#[test]
 fn a_shop_without_an_api_works_with_files() {
     let d = Day::start();
     let v = d.supplier("한빛상사", "KRW", "ours");

@@ -1194,5 +1194,11 @@
     "source_remove": "Supprimer cette source ?",
     "inlet": "Canal d’assistance",
     "inlet_remove": "Déconnecter ce canal d’assistance ?"
+  },
+  "widget": {
+    "title": "À faire en boutique",
+    "todo": "À faire",
+    "link": "À associer",
+    "check": "À vérifier"
   }
 }

@@ -4,7 +4,9 @@ const SCOPES = 'write_products, write_publications, write_inventory, read_orders
 
 SCREENS.channels = (() => {
   function edit(c) {
-    const n = { kind: c?.kind ?? 'shopify', name: c?.name ?? '', seller: c?.seller ?? '', currency: c?.currency ?? M.base, fee: c ? String(c.fee) : '', v: { store: c?.config.store ?? '', client_id: c?.config.client_id ?? '', client_secret: '' }, unpaid: !!c?.config.unpaid, ok: null }
+    const make = (c) => ({ name: c?.name ?? '', seller: c?.seller ?? '', currency: c?.currency ?? M.base, fee: c ? String(c.fee) : '', v: { store: c?.config.store ?? '', client_id: c?.config.client_id ?? '' }, unpaid: !!c?.config.unpaid })
+    const n = { kind: c?.kind ?? 'shopify', ok: null, ...make(c) }
+    n.v.client_secret = ''
     const args = () => ({ id: c?.id, kind: n.kind, name: n.name.trim(), seller: n.seller.trim(), currency: n.currency, ...(n.fee.trim() ? { fee: parse(n.fee, true) } : {}), values: { ...(n.kind === 'shopify' ? Object.fromEntries(Object.entries(n.v).map(([k, v]) => [k, v.trim()]).filter((x) => x[1])) : {}), unpaid: n.unpaid } })
     const lacks = () => n.kind === 'shopify' && (!n.v.store.trim() || !n.v.client_id.trim() || !(c || n.v.client_secret.trim()))
     async function test() {
@@ -14,15 +16,16 @@ SCREENS.channels = (() => {
     }
     async function save() {
       if (lacks()) return toast(t('error.need_values'), 'info')
+      if (c) await load()
       const r = await send('base.channel_save', args())
       if (!r) return
-      closePop()
+      shut(me)
       if (r.running) return
       toast(r.missing ? t('channels.missing', { list: r.missing }) : t('common.saved'), r.missing ? 'info' : 'ok')
     }
-    async function remove() { if (await confirmAsk(t('channels.remove_ask', { name: c.name }), t('channels.remove_text'), t('channels.remove'), true) && await send('base.channel_remove', { id: c.id })) { closePop(); toast(t('common.removed')) } }
+    async function remove() { if (await confirmAsk(t('channels.remove_ask', { name: c.name }), t('channels.remove_text'), t('channels.remove'), true) && await removeIn(me, 'base.channel_remove', { id: c.id })) toast(t('common.removed')) }
     const field = (k, type) => [[t('channels.field.' + k), input(n.v[k], (v) => { n.v[k] = v; n.ok = null }, { type, class: 'long', autocomplete: 'off', spellcheck: 'false', 'data-k': 'ch-' + k, 'aria-label': t('channels.field.' + k), placeholder: c && type === 'password' ? t('inlets.kept') : k === 'store' ? 'example.myshopify.com' : '' }), true]]
-    popup(c ? `${t('sell.channel')} · ${c.name}` : t('channels.add'), () => {
+    const me = popup(c ? `${t('sell.channel')} · ${c.name}` : t('channels.add'), () => {
       const api = n.kind === 'shopify'
       return [formTable([
         [[t('sell.channel'), c ? t('channel.' + n.kind) : h('div', { class: 'kinds' }, CHANNELS.map((k) => h('button', { type: 'button', class: n.kind === k ? 'on' : '', 'aria-pressed': String(n.kind === k), onclick: () => { n.kind = k; n.ok = null; draw() } }, h('b', {}, t('channel.' + k)), sub(t('sell.ways.' + (k === 'shopify' ? 'api' : 'file'))))))]],
@@ -37,7 +40,7 @@ SCREENS.channels = (() => {
         [t('channels.steps.create'), ' ', link(t('channels.steps.open'), () => openUrl('https://dev.shopify.com/dashboard'))],
         [t('channels.steps.scopes'), ' ', btn(t('common.copy'), () => copyText(SCOPES)), h('div', {}, h('code', {}, SCOPES))],
         t('channels.steps.install'), t('channels.steps.data'), t('channels.steps.keys')])] : hint(t('channels.file_hint'))]
-    }, { w: 680, foot: () => [workBtn('base.channel_save', t('common.save'), save, 'accent'), c ? btn(t('channels.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
+    }, { w: 680, ...formOf(n, () => by(shops(), c?.id), make), foot: () => [workBtn('base.channel_save', t('common.save'), save, 'accent'), c ? btn(t('channels.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
   }
   const state = (r) => r.error ? [badge(t('channels.broken'), 'danger'), h('div', { class: 'sub danger' }, said(r.error) ?? r.error)] : r.detail ? [badge(t('channels.lacks'), 'warn'), sub(r.detail)] : r.way === 'api' ? badge(t('inlets.connected'), 'okay') : badge(t('sell.ways.file'))
   const spec = () => ({
@@ -68,7 +71,7 @@ SCREENS.fx = (() => {
     return [
       formTable([[[t('fx.country'), M.country ? new Intl.DisplayNames(lang, { type: 'region' }).of(M.country) : t('fx.no_country')], [t('fx.base'), M.base_locked ? [h('b', {}, M.base), sub(curName(M.base)), hint(t('fx.locked'))] : select(M.base, M.currencies.map((c) => [c, `${c} · ${curName(c)}`]), setBase, { 'aria-label': t('fx.base') })]],
         [[t('fx.read_at'), [M.fx.at ?? '-', workBtn('base.fx_read', t('fx.read'), read), bad ? h('div', { class: 'sub danger' }, said(bad) ?? bad) : null]], [t('fx.source'), [link(M.fx.source ?? 'Frankfurter', () => openUrl(M.fx.source === 'ExchangeRate-API' ? 'https://www.exchangerate-api.com/' : 'https://frankfurter.dev/')), M.fx.day ? hint(t('fx.source_hint', { day: M.fx.day })) : null]]]]),
-      section(t('fx.today'), null, plainTable([t('pool.currency'), t('fx.unit'), `${t('fx.rate')} (${M.base})`, t('fx.move'), t('fx.users'), t('fx.show')], list.map((c) => [[h('b', {}, c), sub(curName(c))], num(per(c)), num(h('b', {}, rateOf(c) == null ? '-' : rateNum(rateOf(c) * per(c)))), num(fxMove(c)), num(users(c) || '-'), h('td', { class: 'c' }, sw(M.fx.use[c], () => send('base.fx_use', { currency: c, on: !M.fx.use[c] }), t('common.use_of', { name: c })))]))),
+      section(t('fx.today'), null, plainTable([t('pool.currency'), t('fx.unit'), `${t('fx.rate')} (${M.base})`, t('fx.move'), t('fx.users'), t('fx.show')], list.map((c) => row(c, [[h('b', {}, c), sub(curName(c))], num(per(c)), num(h('b', {}, rateOf(c) == null ? '-' : rateNum(rateOf(c) * per(c)))), num(fxMove(c)), num(users(c) || '-'), h('td', { class: 'c' }, sw(M.fx.use[c], () => send('base.fx_use', { currency: c, on: !M.fx.use[c] }), t('common.use_of', { name: c })))])))),
       section(t('fx.calc'), null, formTable([[[t('fx.amount'), [select(s.cur, list.map((c) => [c, c]), (v) => { s.cur = v; s.b = toBase(s); draw() }, { 'aria-label': t('pool.currency') }), input(s.a, (v) => { s.a = v; s.b = toBase(s); draw() }, { class: 'money', inputmode: 'decimal', 'data-k': 'fxa', 'aria-label': s.cur }), svg('arrow-left-right', 13),
         unit(input(s.b, (v) => { s.b = v; const r = rateOf(s.cur); s.a = r ? typed(parse(v) / r, s.cur) || '0' : s.a; draw() }, { class: 'money', inputmode: 'decimal', 'data-k': 'fxb', 'aria-label': M.base }), unitOf(M.base)), hint(rateText(s.cur))]]]])),
       section(t('fx.log'), null, plainTable([t('fx.day'), ...list.filter((c) => M.fx.use[c]).map((c) => `${per(c)} ${c}`)], M.fx.days.map((d) => [d.day, ...list.filter((c) => M.fx.use[c]).map((c) => num(d.rates[c] == null ? '-' : rateNum(d.rates[c] * per(c))))]))),
@@ -81,8 +84,8 @@ SCREENS.pricing = (() => {
   const units = () => { const list = WHOLE.includes(M.base) ? [1, 10, 100, 1000] : [0.01, 0.05, 0.1, 0.5, 1, 5]; return [...new Set([...list, M.price.unit])].sort((a, b) => a - b) }
   /** What is typed counts right away in the table, and is kept when the field is left. */
   const now = () => { const s = st('pricing'); return { times: s.times == null ? M.price.times : Math.max(0, parse(s.times, true)), floor: s.floor == null ? M.price.floor : Math.max(0, parse(s.floor)), unit: M.price.unit } }
-  async function keep(set = {}) { if (await send('base.price_set', { ...now(), ...set })) { ST.pricing = {}; toast(t('common.saved')); draw() } }
-  const field = (k, text) => unit(h('input', { value: st('pricing')[k] ?? M.price[k], class: 'money short', inputmode: 'decimal', 'data-k': 'pr' + k, 'aria-label': t('price.' + k), oninput: (e) => { st('pricing')[k] = e.target.value; draw() }, onblur: () => { if (!HOLD.draw && st('pricing')[k] != null && now()[k] !== M.price[k]) keep() }, onkeydown: (e) => e.key === 'Enter' && e.target.blur() }), text)
+  async function keep(set = {}) { await load(); if (await send('base.price_set', { ...now(), ...set })) { ST.pricing = {}; toast(t('common.saved')); draw() } }
+  const field = (k, text) => unit(h('input', { value: st('pricing')[k] ?? M.price[k], class: 'money short', inputmode: 'decimal', 'data-k': 'pr' + k, 'aria-label': t('price.' + k), oninput: (e) => { st('pricing')[k] = e.target.value; draw() }, onblur: () => { if (st('pricing')[k] != null && now()[k] !== M.price[k]) keep() }, onkeydown: (e) => e.key === 'Enter' && e.target.blur() }), text)
   function view() {
     const p = now(), list = shops(), rows = L.products.filter((x) => x.cost != null).slice(0, 6)
     return [formTable([[[t('price.times'), field('times', t('price.times_unit'))], [t('price.floor'), field('floor', unitOf(M.base))]], [[t('price.unit'), select(M.price.unit, units().map((n) => [n, money(n)]), (v) => keep({ unit: Number(v) }), { 'aria-label': t('price.unit') })], [t('sell.fee'), list.length ? list.map((c) => `${c.name} ${c.fee}%`).join(' · ') : '-']]]),

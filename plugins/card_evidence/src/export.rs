@@ -572,7 +572,7 @@ impl Page<'_> {
 
 fn paper(b: &Bundle, uses: &[&Card], from: usize, of: &str) -> Out<Vec<u8>> {
     let failed = || user("error.failed");
-    let p = Paper::new(&b.env.lang, WIDE, HIGH).ok_or_else(failed)?;
+    let p = Paper::new(&b.env.lang, WIDE, HIGH).ok_or_else(|| user("error.font"))?;
     let mut page = Page { b, p, y: SIDE };
     page.cover(of);
     page.table(uses, from);
@@ -583,6 +583,10 @@ fn paper(b: &Bundle, uses: &[&Card], from: usize, of: &str) -> Out<Vec<u8>> {
             &[("n", n.to_string()), ("all", all.to_string())],
         )
     });
+    // Proof with question marks for letters is worse than none.
+    if page.p.lacks_letters() {
+        return Err(user("error.font"));
+    }
     page.p
         .print(&format!("{}{of}", b.name), &b.env.lang)
         .ok_or_else(failed)

@@ -572,6 +572,7 @@
   },
   "error": {
     "failed": "No ha funcionado. Inténtalo de nuevo.",
+    "font": "A este equipo le falta una fuente para algunas letras y no se creó el PDF. Descarga el Excel, o instala una fuente y reinicia la aplicación.",
     "storage": "No se pudo guardar en este equipo. Inténtalo de nuevo.",
     "gone": "Ya se ha eliminado.",
     "undo_late": "No se puede deshacer porque algo ha cambiado desde entonces.",

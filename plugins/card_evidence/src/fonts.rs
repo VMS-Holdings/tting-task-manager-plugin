@@ -150,16 +150,23 @@ fn folders() -> Vec<PathBuf> {
             std::env::var_os("WINDIR").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
         vec![windows.join("Fonts")]
     } else {
+        // Fonts a person installs on Linux land in the home folder.
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let own = home
+            .iter()
+            .flat_map(|h| [h.join(".local/share/fonts"), h.join(".fonts")]);
         ["/usr/share/fonts", "/usr/local/share/fonts"]
             .map(PathBuf::from)
-            .into()
+            .into_iter()
+            .chain(own)
+            .collect()
     }
 }
 
 /// The bytes of a font file, kept for as long as the plugin runs: each file is opened once.
 fn bytes(path: &Path) -> Option<&'static [u8]> {
     let file = std::fs::File::open(path).ok()?;
-    // SAFETY: a file of the system's fonts, which an update replaces and does not change in place.
+    // SAFETY: a font file, which an update replaces and does not change in place.
     let map = unsafe { Mmap::map(&file) }.ok()?;
     Some(Box::leak(Box::new(map)))
 }
@@ -274,7 +281,7 @@ pub struct Drawn {
 /// The fonts in the order a language reads best in, with what was already looked up.
 pub struct Fonts {
     order: Vec<&'static Family>,
-    seen: RefCell<HashMap<(char, bool), Drawn>>,
+    seen: RefCell<HashMap<(char, bool), Option<Drawn>>>,
     fallback: Drawn,
 }
 
@@ -286,6 +293,18 @@ fn has(face: &'static Face, c: char) -> Option<Drawn> {
         wide: f32::from(face.parsed.glyph_hor_advance(glyph).unwrap_or(0))
             / face.font.units_per_em(),
     })
+}
+
+/// Letters, digits and the signs of an amount: with a question mark in their place a paper says something else.
+fn must_be_right(c: char) -> bool {
+    c.is_alphanumeric()
+        || matches!(c, '\u{2212}' | '\u{A2}'..='\u{A5}' | '\u{20A0}'..='\u{20CF}' | '\u{FFE0}'..='\u{FFE6}')
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Makes this computer one whose fonts have only ASCII, as a Linux without Korean fonts nearly is.
+    pub static ASCII_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 impl Fonts {
@@ -315,6 +334,20 @@ impl Fonts {
     }
 
     pub fn find(&self, c: char, bold: bool) -> Drawn {
+        self.look(c, bold).unwrap_or(self.fallback)
+    }
+
+    /// Whether a character that must be right is in no font of this computer.
+    pub fn lacks(&self, text: &str, bold: bool) -> bool {
+        text.chars()
+            .any(|c| must_be_right(c) && self.look(c, bold).is_none())
+    }
+
+    fn look(&self, c: char, bold: bool) -> Option<Drawn> {
+        #[cfg(test)]
+        if ASCII_ONLY.get() && !c.is_ascii() {
+            return None;
+        }
         if let Some(d) = self.seen.borrow().get(&(c, bold)) {
             return *d;
         }
@@ -332,8 +365,7 @@ impl Fonts {
             .order
             .iter()
             .find_map(|f| of(f))
-            .or_else(|| OTHER_FAMILIES.get_or_init(others).iter().find_map(of))
-            .unwrap_or(self.fallback);
+            .or_else(|| OTHER_FAMILIES.get_or_init(others).iter().find_map(of));
         self.seen.borrow_mut().insert((c, bold), drawn);
         drawn
     }
@@ -378,20 +410,42 @@ pub fn tidy(text: &str) -> String {
 mod tests {
     use super::*;
 
+    const LETTERS: &str = "가힣한글 日本語の請求書 办公椅 éàñüçãß €₩¥£ − · – × 1a";
+
+    fn is_itself(fonts: &Fonts, c: char) -> bool {
+        let d = fonts.find(c, true);
+        d.face
+            .parsed
+            .glyph_index(c)
+            .is_some_and(|g| u32::from(g.0) == d.glyph)
+    }
+
+    // Linux has all of these only when somebody has installed them.
+    #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn every_character_has_a_font() {
         for lang in plugin_kit::LANGS {
             let fonts = Fonts::new(lang).unwrap();
-            for c in "가힣한글 日本語の請求書 办公椅 éàñüçãß €₩¥£ − · – × 1a".chars()
-            {
-                let d = fonts.find(c, true);
-                assert!(
-                    d.face
-                        .parsed
-                        .glyph_index(c)
-                        .is_some_and(|g| u32::from(g.0) == d.glyph),
-                    "{lang}: {c}"
-                );
+            for c in LETTERS.chars() {
+                assert!(is_itself(&fonts, c), "{lang}: {c}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_character_that_is_not_drawn_as_itself_is_told() {
+        for only in [false, true] {
+            ASCII_ONLY.set(only);
+            for lang in plugin_kit::LANGS {
+                let Some(fonts) = Fonts::new(lang) else {
+                    continue;
+                };
+                for c in LETTERS.chars().filter(|c| must_be_right(*c)) {
+                    let lacks = fonts.lacks(&c.to_string(), true);
+                    assert_eq!(is_itself(&fonts, c), !lacks, "{lang}: {c}");
+                    assert!(!only || c.is_ascii() || lacks, "{lang}: {c}");
+                }
+                assert!(!fonts.lacks("Total 1,234 · – ×", false), "{lang}");
             }
         }
     }

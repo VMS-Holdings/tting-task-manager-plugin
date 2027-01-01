@@ -387,6 +387,8 @@ button.chip:hover { background: var(--hover); }
 .uses td { text-overflow: clip; }
 .uses .chip { padding: 2px 7px; text-align: left; }
 #side .sub { padding-top: 3px; padding-bottom: 3px; }
+/* In the row the menu scrolls sideways instead. */
+@media (max-width: 720px) { #side button { flex: none; } #side .cut { white-space: nowrap; overflow-wrap: normal; } }
 .more > label > span, .more > .f > span { overflow-wrap: anywhere; line-height: 1.2; }
 
 /* == 화면 2 == */

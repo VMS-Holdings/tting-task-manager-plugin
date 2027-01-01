@@ -154,6 +154,14 @@ impl Paper {
         }
     }
 
+    /// Whether something written here has letters that no font of this computer has.
+    pub fn lacks_letters(&self) -> bool {
+        self.pages
+            .iter()
+            .flatten()
+            .any(|m| matches!(m, Mark::Text { text, bold, .. } if self.fonts.lacks(text, *bold)))
+    }
+
     pub fn print(self, title: &str, lang: &str) -> Option<Vec<u8>> {
         let mut document = krilla::Document::new();
         document.set_metadata(

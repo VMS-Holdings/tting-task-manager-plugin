@@ -572,6 +572,7 @@
   },
   "error": {
     "failed": "Une erreur s’est produite. Réessayez.",
+    "font": "Il manque à cet ordinateur une police pour certaines lettres : le PDF n’a pas été créé. Téléchargez l’Excel, ou installez une police et relancez l’application.",
     "storage": "Enregistrement impossible sur cet ordinateur. Réessayez.",
     "gone": "Déjà supprimé.",
     "undo_late": "Impossible d’annuler : des éléments ont changé depuis.",

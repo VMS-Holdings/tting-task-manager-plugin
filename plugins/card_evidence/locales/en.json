@@ -572,6 +572,7 @@
   },
   "error": {
     "failed": "Something went wrong. Please try again.",
+    "font": "This computer has no font for some of the letters, so the PDF was not made. Download the Excel file, or install a font and restart the app.",
     "storage": "Couldn't save on this computer. Please try again.",
     "gone": "It has already been deleted.",
     "undo_late": "Can't undo because something has changed since.",

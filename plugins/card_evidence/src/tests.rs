@@ -1,5 +1,6 @@
 //! The plugin as the app sees it: through its methods, its tools and what it asks of others.
 use crate::app::This;
+use crate::fonts::{ASCII_ONLY, Fonts};
 use crate::{dates, pictures};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -1480,6 +1481,63 @@ fn only_files_of_the_data_folder_are_read() {
     assert!(path.starts_with("out/") && path.ends_with("/안.png") && data.join(path).is_file());
 }
 
+/// The PDFs of a project. None on a computer without fonts for all of `letters`, where it has to be refused.
+fn pdfs(app: &App, args: Value, letters: &str) -> Option<Vec<(String, Vec<u8>)>> {
+    let lang = app.env().lang;
+    if Fonts::new(&lang).is_none_or(|f| f.lacks(letters, true)) {
+        assert_eq!(fails(app, "export.project", args), "error.font");
+        return None;
+    }
+    let made = call(app, "export.project", args);
+    let read = |f: &Value| {
+        let f = f.as_str().unwrap();
+        (f.to_string(), fs::read(app.env().data.join(f)).unwrap())
+    };
+    Some(list(&made["files"]).iter().map(read).collect())
+}
+
+const KOREAN: &str = "카드 증빙";
+
+#[test]
+fn a_pdf_is_refused_where_its_letters_have_no_font() {
+    ASCII_ONLY.set(true);
+    let app = sample();
+    let args = |kind: &str| json!({ "project": 1, "kind": kind });
+    let counts = call(&app, "cards", json!({}))["counts"].clone();
+    assert_eq!(counts["ready"], 2, "no two slips look the same: {counts}");
+    assert_eq!(fails(&app, "export.project", args("pdf")), "error.font");
+    assert_eq!(
+        list(&call(&app, "export.project", args("xlsx"))["files"]).len(),
+        1,
+        "the table needs no font"
+    );
+    // A computer with English letters makes an English one.
+    let app = App::test(This::default(), env!("CARGO_MANIFEST_DIR"), "en");
+    let project = call(&app, "project.add", json!({ "name": "Camp" }))["id"]
+        .as_i64()
+        .unwrap();
+    let id = add(
+        &app,
+        json!({ "shop": "Cafe", "issuer": "Star", "currency": "USD" }),
+    );
+    call(
+        &app,
+        "cards.fill",
+        json!({ "ids": [id], "set": { "project": project } }),
+    );
+    let args = json!({ "project": project, "kind": "pdf" });
+    assert_eq!(
+        list(&call(&app, "export.project", args.clone())["files"]).len(),
+        1
+    );
+    call(
+        &app,
+        "project.save",
+        json!({ "id": project, "set": { "name": "캠프" } }),
+    );
+    assert_eq!(fails(&app, "export.project", args), "error.font");
+}
+
 /// `{drawn text}` cannot be read back, so the pages are looked at as pictures by a person; here only that they are there.
 #[test]
 fn bundles_are_made() {
@@ -1491,16 +1549,27 @@ fn bundles_are_made() {
             .unwrap()["id"]
             .clone()
     };
-    let made = |args: Value| -> Vec<(String, Vec<u8>)> {
-        list(&call(&app, "export.project", args)["files"])
-            .iter()
-            .map(|f| f.as_str().unwrap())
-            .map(|f| (f.to_string(), fs::read(app.env().data.join(f)).unwrap()))
-            .collect()
-    };
-    let pdf = made(
-        json!({ "project": project("마을 돌봄 교실"), "kind": "pdf", "from": day(20), "to": day(0) }),
+    let xlsx = call(
+        &app,
+        "export.project",
+        json!({ "project": 0, "kind": "xlsx" }),
     );
+    let sheets = crate::table::read(
+        fs::read(app.env().data.join(xlsx["files"][0].as_str().unwrap())).unwrap(),
+        "ko",
+    )
+    .unwrap();
+    let text = format!("{:?}", sheets[0].rows);
+    assert!(
+        text.contains("푸른렌터카")
+            && text.contains("242000")
+            && text.contains("용도를 고르지 않았어요"),
+        "{text}"
+    );
+    let args = json!({ "project": project("마을 돌봄 교실"), "kind": "pdf", "from": day(20), "to": day(0) });
+    let Some(pdf) = pdfs(&app, args, KOREAN) else {
+        return;
+    };
     assert!(
         pdf[0].0.ends_with(&format!(
             "/마을 돌봄 교실 카드 증빙 {}~{}.pdf",
@@ -1512,22 +1581,14 @@ fn bundles_are_made() {
     );
     // Cover, table, and two receipts on one page: the third use has the same one.
     assert_eq!(pictures::pages(&pdf[0].1), Some(3));
-    let camp = made(json!({ "project": project("청년 창업 캠프"), "kind": "pdf" }));
+    let args = json!({ "project": project("청년 창업 캠프"), "kind": "pdf" });
+    let camp = pdfs(&app, args, KOREAN).unwrap();
     assert_eq!(
         pictures::pages(&camp[0].1),
         Some(5),
         "the approval has a page of its own"
     );
 
-    let xlsx = made(json!({ "project": 0, "kind": "xlsx" }));
-    let sheets = crate::table::read(xlsx[0].1.clone(), "ko").unwrap();
-    let text = format!("{:?}", sheets[0].rows);
-    assert!(
-        text.contains("푸른렌터카")
-            && text.contains("242000")
-            && text.contains("용도를 고르지 않았어요"),
-        "{text}"
-    );
     if let Ok(keep) = std::env::var("CARD_EVIDENCE_LOOK") {
         for (n, (_, bytes)) in pdf.iter().chain(&camp).enumerate() {
             fs::write(format!("{keep}/bundle-{n}.pdf"), bytes).unwrap();
@@ -1561,14 +1622,12 @@ fn more_than_fifty_uses_make_two_files() {
         );
         fill(&app, id, project);
     }
-    let files = call(
-        &app,
-        "export.project",
-        json!({ "project": project, "kind": "pdf" }),
-    );
-    let names: Vec<&str> = list(&files["files"])
+    let Some(files) = pdfs(&app, json!({ "project": project, "kind": "pdf" }), KOREAN) else {
+        return;
+    };
+    let names: Vec<&str> = files
         .iter()
-        .map(|f| f.as_str().unwrap().rsplit('/').next().unwrap())
+        .map(|(f, _)| f.rsplit('/').next().unwrap())
         .collect();
     assert_eq!(names.len(), 2);
     assert!(
@@ -2157,13 +2216,12 @@ fn bundles_can_be_written_in_every_language() {
             );
         }
         put_file(&app, "a.png", 1, json!({ "card": 1 }));
-        let out = call(
-            &app,
-            "export.project",
-            json!({ "project": project, "kind": "pdf" }),
-        );
-        let bytes = fs::read(app.env().data.join(out["files"][0].as_str().unwrap())).unwrap();
-        assert!(pictures::pages(&bytes).unwrap() >= 4, "{lang}");
+        let args = json!({ "project": project, "kind": "pdf" });
+        let Some(made) = pdfs(&app, args, &long.concat()) else {
+            continue;
+        };
+        let bytes = &made[0].1;
+        assert!(pictures::pages(bytes).unwrap() >= 4, "{lang}");
         if let Ok(keep) = std::env::var("CARD_EVIDENCE_LOOK") {
             for page in 0..3 {
                 fs::write(
@@ -2208,12 +2266,6 @@ fn fifty_changes_can_be_taken_back() {
 #[test]
 fn a_pdf_is_a_proof_too_and_a_broken_one_is_named() {
     let app = sample();
-    let made = call(
-        &app,
-        "export.project",
-        json!({ "project": 1, "kind": "pdf" }),
-    );
-    let pdf = fs::read(app.env().data.join(made["files"][0].as_str().unwrap())).unwrap();
     let project = call(&app, "project.add", json!({ "name": "사업" }))["id"].clone();
     let id = add(&app, json!({}));
     fill(&app, id, project.as_i64().unwrap());
@@ -2225,18 +2277,17 @@ fn a_pdf_is_a_proof_too_and_a_broken_one_is_named() {
         )["files"][0]
             .clone()
     };
-    assert_eq!(put("a.pdf", &pdf)["pages"], 3);
     let broken = put("깨진.pdf", b"%PDF-1.7 nothing");
     assert_eq!(
         (broken["pages"].clone(), broken["picture"].clone()),
         (json!(0), json!(false))
     );
-    let out = call(
-        &app,
-        "export.project",
-        json!({ "project": project, "kind": "pdf" }),
-    );
-    let bytes = fs::read(app.env().data.join(out["files"][0].as_str().unwrap())).unwrap();
+    let Some(made) = pdfs(&app, json!({ "project": 1, "kind": "pdf" }), KOREAN) else {
+        return;
+    };
+    assert_eq!(put("a.pdf", &made[0].1)["pages"], 3);
+    let args = json!({ "project": project, "kind": "pdf" });
+    let bytes = pdfs(&app, args, KOREAN).unwrap().remove(0).1;
     let pages = pictures::pages(&bytes).unwrap();
     assert!(pages >= 4, "{pages}");
     if let Ok(keep) = std::env::var("CARD_EVIDENCE_LOOK") {

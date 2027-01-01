@@ -254,7 +254,28 @@ fn day(ago: i64) -> String {
     dates::iso(dates::plus(dates::today(), -ago))
 }
 
-/// A slip of paper as shops give it. Without a font it is only its lines.
+/// Lines in place of words. Their lengths come from the words: two slips that look the same would count as one receipt.
+fn blank_slip(title: &str, rows: &[(String, String)]) -> Out<Vec<u8>> {
+    let mut blank = image::RgbImage::from_pixel(300, 400, image::Rgb([255, 255, 255]));
+    let words =
+        std::iter::once(title.to_string()).chain(rows.iter().map(|(l, v)| format!("{l}{v}")));
+    for (y, said) in (40..360).step_by(40).zip(words) {
+        let long = said
+            .bytes()
+            .zip(1..)
+            .map(|(b, n)| u32::from(b) * n)
+            .sum::<u32>()
+            % 160;
+        (30..110 + long).for_each(|x| blank.put_pixel(x, y, image::Rgb([200, 200, 200])));
+    }
+    let mut out = std::io::Cursor::new(vec![]);
+    blank
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(|_| user("error.failed"))?;
+    Ok(out.into_inner())
+}
+
+/// A slip of paper as shops give it. Without a font for its letters it is only its lines.
 fn slip(
     w: &Words,
     title: &str,
@@ -263,15 +284,7 @@ fn slip(
 ) -> Out<Vec<u8>> {
     let failed = || user("error.failed");
     let Some(mut p) = Paper::new(&w.env.lang, 300.0, 400.0) else {
-        let mut blank = image::RgbImage::from_pixel(300, 400, image::Rgb([255, 255, 255]));
-        for y in (40..360).step_by(40) {
-            (30..270).for_each(|x| blank.put_pixel(x, y, image::Rgb([200, 200, 200])));
-        }
-        let mut out = std::io::Cursor::new(vec![]);
-        blank
-            .write_to(&mut out, image::ImageFormat::Png)
-            .map_err(|_| failed())?;
-        return Ok(out.into_inner());
+        return blank_slip(title, rows);
     };
     let mut y = 34.0;
     for line in p.wrap(title, 19.0, true, 248.0) {
@@ -297,6 +310,9 @@ fn slip(
         p.fill(26.0, y + 2.0, 248.0, 0.8, LINE);
         p.text(26.0, y + 16.0, &label, 15.0, true, INK);
         p.text_right(274.0, y + 16.0, &v, 15.0, true, INK);
+    }
+    if p.lacks_letters() {
+        return blank_slip(title, rows);
     }
     pictures::png(p.print(title, &w.env.lang).ok_or_else(failed)?).ok_or_else(failed)
 }

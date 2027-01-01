@@ -572,6 +572,7 @@
   },
   "error": {
     "failed": "Algo deu errado. Tente de novo.",
+    "font": "Falta neste computador uma fonte para algumas letras, e o PDF não foi criado. Baixe o Excel, ou instale uma fonte e reinicie o aplicativo.",
     "storage": "Não foi possível salvar neste computador. Tente de novo.",
     "gone": "Já foi excluído.",
     "undo_late": "Não dá para desfazer porque algo mudou desde então.",

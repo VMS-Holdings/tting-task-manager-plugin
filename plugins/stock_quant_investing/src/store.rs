@@ -1,4 +1,4 @@
-//! The plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`): reports, watchlist, state, quant registry and ledger.
+//! The plugin's own SQLite file (`PLUGIN_DB` of the app): reports, watchlist, state, quant registry and ledger.
 //! The data folder keeps only external model sources and venvs (`quant/models/`). Shared by the plugin and the MCP server.
 use crate::house::Filing;
 use crate::plan::{Account, Order};
@@ -53,17 +53,12 @@ const MIGRATIONS: [&str; 2] = [
     include_str!("../migrations/0002_investors.sql"),
 ];
 
-/// The plugin's own SQLite file: `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/stock_quant_investing.sqlite`.
+/// The plugin's own SQLite file: `host.db_path`, or `PLUGIN_DB` of the app, else `<data>/stock_quant_investing.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
     given
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
-                .ok()
-                .filter(|s| !s.is_empty())
-                .map(PathBuf::from)
-        })
+        .or_else(|| crate::app_env("PLUGIN_DB").map(PathBuf::from))
         .unwrap_or_else(|| data.join("stock_quant_investing.sqlite"))
 }
 
@@ -83,6 +78,17 @@ fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+
+/// Counts a change of what the widgets show: the reports, the watchlist and the paper account.
+fn bump(conn: &Connection) -> Result<(), String> {
+    conn.execute(
+        "INSERT INTO kv (key, value) VALUES ('rev', '1')
+         ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)",
+        [],
+    )
+    .map(|_| ())
+    .map_err(err)
 }
 
 /// Renames a JSON file the plugin used before SQLite to `<name>.migrated`.
@@ -227,13 +233,13 @@ impl Store {
     pub fn save_report(&self, rep: &Value) -> Result<(), String> {
         let date = rep["date"].as_str().ok_or("report without date")?;
         let market = rep["market"].as_str().ok_or("report without market")?;
-        self.conn()?
-            .execute(
-                "INSERT OR REPLACE INTO reports (date, market, data) VALUES (?1, ?2, ?3)",
-                params![date, market, rep.to_string()],
-            )
-            .map(|_| ())
-            .map_err(err)
+        let conn = self.conn()?;
+        conn.execute(
+            "INSERT OR REPLACE INTO reports (date, market, data) VALUES (?1, ?2, ?3)",
+            params![date, market, rep.to_string()],
+        )
+        .map_err(err)?;
+        bump(&conn)
     }
 
     /// (date, market), newest first.
@@ -304,6 +310,7 @@ impl Store {
             .unwrap_or_default()
     }
 
+    /// Without a `note` the one that is there stays.
     pub fn watch_add(
         &self,
         ticker: &str,
@@ -316,38 +323,42 @@ impl Store {
             .filter(|m| MARKETS.contains(m))
             .unwrap_or_else(|| guess_market(&t));
         let list = self.watchlist();
-        let name = list
-            .iter()
-            .find(|w| w["ticker"] == t)
+        let was = list.iter().find(|w| w["ticker"] == t);
+        let note = note
+            .or_else(|| was.and_then(|w| w["note"].as_str()))
+            .unwrap_or_default();
+        let name = was
             .and_then(|w| w["name"].as_str().map(String::from))
             .or_else(|| {
                 self.find_stock(&t)
                     .and_then(|(s, _)| s["name"].as_str().map(String::from))
             })
             .unwrap_or_else(|| t.clone());
-        let added = list
-            .iter()
-            .find(|w| w["ticker"] == t)
+        let added = was
             .and_then(|w| w["added"].as_str().map(String::from))
             .unwrap_or_else(|| today.to_string());
-        let entry = json!({ "ticker": t, "market": market, "name": name, "added": added, "note": note.unwrap_or_default() });
+        let entry =
+            json!({ "ticker": t, "market": market, "name": name, "added": added, "note": note });
         // Added again moves to the end, as before.
-        self.conn()?
-            .execute(
-                "INSERT OR REPLACE INTO watchlist (ticker, pos, data)
-                 VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM watchlist), ?2)",
-                params![t, entry.to_string()],
-            )
-            .map_err(err)?;
+        let conn = self.conn()?;
+        conn.execute(
+            "INSERT OR REPLACE INTO watchlist (ticker, pos, data)
+             VALUES (?1, (SELECT coalesce(max(pos), -1) + 1 FROM watchlist), ?2)",
+            params![t, entry.to_string()],
+        )
+        .map_err(err)?;
+        bump(&conn)?;
         Ok(entry)
     }
 
     pub fn watch_remove(&self, ticker: &str) -> Result<bool, String> {
         let t = clean_ticker(ticker)?;
-        self.conn()?
+        let conn = self.conn()?;
+        let n = conn
             .execute("DELETE FROM watchlist WHERE ticker = ?1", [t])
-            .map(|n| n > 0)
-            .map_err(err)
+            .map_err(err)?;
+        bump(&conn)?;
+        Ok(n > 0)
     }
 
     /// Names for watchlist entries added before any report had them.
@@ -372,6 +383,11 @@ impl Store {
                 );
             }
         }
+    }
+
+    /// Another number after each change of what the widgets show.
+    pub fn rev(&self) -> i64 {
+        self.get("rev").and_then(|v| v.as_i64()).unwrap_or(0)
     }
 
     pub fn state(&self) -> Value {
@@ -545,6 +561,16 @@ impl Store {
         .collect()
     }
 
+    /// How many orders `orders` has without its limit.
+    pub fn count_orders(&self, which: &str) -> i64 {
+        let sql = if which == "waiting" {
+            "SELECT count(*) FROM orders WHERE status = 'waiting'"
+        } else {
+            "SELECT count(*) FROM orders WHERE status IN ('done', 'refused')"
+        };
+        self.rows(sql, [], |r| r.get(0)).pop().unwrap_or(0)
+    }
+
     /// Writes the account and what became of its orders together: all of it or nothing.
     pub fn save_account(
         &self,
@@ -595,6 +621,7 @@ impl Store {
             [json!(acct).to_string()],
         )
         .map_err(err)?;
+        bump(&tx)?;
         tx.commit().map_err(err)
     }
 }
@@ -672,6 +699,11 @@ mod tests {
         assert_eq!(s.watchlist().len(), 2);
         assert!(s.watch_remove("AAPL").unwrap());
         assert!(!s.watch_remove("AAPL").unwrap());
+        let rev = s.rev();
+        let note = |n| s.watch_add("005930", None, n, "2026-12-14").unwrap()["note"].clone();
+        assert_eq!(note(None), "memo");
+        assert_eq!(note(Some("")), "");
+        assert_eq!(s.rev(), rev + 2);
         s.set_last_run("kr", "2026-12-12");
         assert_eq!(s.state()["last_run"]["kr"], "2026-12-12");
     }

@@ -41,7 +41,7 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'trials', w: 1100, h: 688, go: at('trials') },
     { name: 'step-write', w: 1000, h: 625, go: async (f, page) => { await at('refs')(f, page); await f.locator('#text').fill(s.note); await f.locator('#read').click(); await f.locator('#f-hook').waitFor() } },
     { name: 'step-ideas', w: 1000, h: 625, go: at('ideas', kept.ideas) },
-    { name: 'step-version', w: 1000, h: 625, go: async (f, page) => { await at('trials')(f, page); await f.locator('#new-version').click(); await f.locator('#suggest').click(); await f.locator('[data-option="1"]').click() } },
+    { name: 'step-version', w: 1000, h: 625, go: async (f, page) => { await at('trials')(f, page); await f.locator('#new-version').click(); await f.locator('#suggest').click(); await f.locator('#option-1').click() } },
   ])
   await frameCover(b, out, 'home', 1000)
 }

@@ -665,7 +665,9 @@
       "connect_data": "데이터 연결하기",
       "metrics": "지표",
       "open_app": "Customer Service 열기",
-      "open_data": "데이터 탭 열기"
+      "open_data": "데이터 탭 열기",
+      "from": "시작일",
+      "to": "종료일"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "이 글을 뺄까요?",
     "article_note": "{path}에 저장한 파일은 그대로 남아요.",
     "days": "월요일,화요일,수요일,목요일,금요일,토요일,일요일",
-    "note": "안내"
+    "note": "안내",
+    "off": "꺼 둠",
+    "delete_task_rule": "‘{name}’ 규칙을 삭제할까요?",
+    "task_rule_note": "이 규칙이 만든 열린 할 일 {n}개는 다른 규칙에 걸리지 않으면 끝난 것으로 바뀌어요.",
+    "change_settings": "숫자를 세는 기준을 바꿀까요?"
+  },
+  "widget": {
+    "title": "답할 문의",
+    "reply": "답할 문의",
+    "wait": "고객 답 기다림",
+    "late": "기한 지남",
+    "alerts": "새 알림",
+    "empty": "상담 도구를 연결하면 답할 문의 수를 여기서 봐요."
   }
 }

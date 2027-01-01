@@ -168,7 +168,6 @@
     "turn_on": "Activer",
     "turn_off": "Désactiver",
     "remove": "Supprimer",
-    "remove_confirm": "Supprimer ?",
     "model_error": "Échec de la dernière exécution : {error}",
     "portfolio": "Portefeuille du {date}",
     "entry": "Prix d’achat",
@@ -191,7 +190,9 @@
     "watch_add": "Ajouter",
     "no_watch": "Aucune action dans la liste de suivi.",
     "saved_to": "Enregistré dans {path}",
-    "errors": "{count, plural, one {# élément n’a pas pu être collecté} many {# d’éléments n’ont pas pu être collectés} other {# éléments n’ont pas pu être collectés}}"
+    "errors": "{count, plural, one {# élément n’a pas pu être collecté} many {# d’éléments n’ont pas pu être collectés} other {# éléments n’ont pas pu être collectés}}",
+    "filter": "Afficher",
+    "date": "Date du rapport"
   },
   "error": {
     "no_report": "Il n’y a pas encore de rapport ici.",
@@ -205,7 +206,7 @@
     "crashed": "Le rapport s’est arrêté de façon inattendue.",
     "need_contact": "Saisissez d’abord votre e-mail pour la SEC dans l’écran Investisseurs.",
     "bad_email": "Saisissez une adresse e-mail.",
-    "no_13f": "Cette société n’a déposé aucun rapport 13F.",
+    "no_holdings": "Cette société n’a déposé aucun rapport 13F.",
     "sec_refused": "La SEC a refusé la demande. Vérifiez votre e-mail ou réessayez dans dix minutes.",
     "no_prices": "Les cours n’ont pas pu être lus. Réessayez dans un instant.",
     "no_price": "Aucun cours trouvé pour ce titre.",
@@ -217,7 +218,8 @@
     "bad_account": "L’historique du compte fictif est illisible. Recommencez le compte pour l’utiliser à nouveau.",
     "no_targets": "Aucun titre sur lequel répartir le budget.",
     "no_orders": "Aucun ordre en attente.",
-    "not_read_yet": "Cet investisseur n’a pas encore été lu. Ouvrez-le une fois dans l’écran Investisseurs de l’application."
+    "not_read_yet": "Cet investisseur n’a pas encore été lu. Ouvrez-le une fois dans l’écran Investisseurs de l’application.",
+    "failed": "Un problème est survenu. Réessayez."
   },
   "card": {
     "add": "Ajouter ce modèle GitHub ?",
@@ -364,13 +366,25 @@
     "done": "Approuvé",
     "refused": "Refusé",
     "gain": "Résultat {amount}",
-    "reset": "Recommencer",
-    "reset_confirm": "Tout effacer ?"
+    "reset": "Recommencer"
   },
   "stop": {
     "max": "Un titre peut occuper jusqu’à {pct} % du compte. Il reste au plus {limit}.",
     "cash": "{pct} % du compte reste en liquide. Au plus {limit} peuvent être dépensés maintenant.",
     "shares": "Le compte n’en détient pas autant. Au plus {limit} peuvent être vendus.",
     "price": "Aucun cours trouvé."
+  },
+  "widget": {
+    "signals": "Signaux",
+    "account": "Compte fictif",
+    "waiting": "À approuver",
+    "no_report": "Pas encore de rapport. Ouvrez et cliquez sur « Lancer maintenant ».",
+    "no_report_short": "Aucun rapport",
+    "no_watched": "Vos actions ne sont pas dans les derniers rapports.",
+    "no_watched_short": "Hors rapport",
+    "as_of": "Au {date}",
+    "no_account": "Pas encore de budget. Répartissez-en un comme un investisseur.",
+    "no_account_short": "Aucun budget",
+    "unreadable": "Illisible. Ouvrez-le."
   }
 }

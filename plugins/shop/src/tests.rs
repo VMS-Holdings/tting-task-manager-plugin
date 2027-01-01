@@ -386,6 +386,25 @@ fn the_first_screen_has_everything_before_anything_is_made() {
 }
 
 #[test]
+fn the_widget_counts_what_waits() {
+    let d = Day::start();
+    let now = |d: &Day| d.call("base.glance", json!({}));
+    let first = now(&d);
+    assert_eq!((&first["buy"], &first["link"], &first["orders"]), (&json!(0), &json!(0), &json!(0)));
+    assert_eq!(d.call("base.rev", json!({}))["rev"], first["rev"]);
+    let v = d.supplier("이우잡화", "CNY", "direct");
+    let p = d.product(&v, 26.0, json!({}));
+    d.shopify();
+    let sku = p["skus"][0]["code"].as_str().unwrap();
+    lock(&d.store).orders = vec![order("1001", sku, 2, "PAID"), order("1002", "nothing", 1, "PAID")];
+    d.call("sell.collect", json!({}));
+    let then = now(&d);
+    assert_ne!(then["rev"], first["rev"]);
+    assert_eq!((&then["buy"], &then["link"], &then["ship"]), (&json!(1), &json!(1), &json!(0)));
+    assert!(!then.to_string().contains("지우"));
+}
+
+#[test]
 fn a_shop_without_an_api_works_with_files() {
     let d = Day::start();
     let v = d.supplier("한빛상사", "KRW", "ours");
@@ -426,6 +445,28 @@ fn a_shop_without_an_api_works_with_files() {
     assert_eq!(d.call("inquiries.list", json!({}))[0]["order"]["no"], "2026122600000002");
     // Names and addresses do not stay behind in the files.
     assert!(["orders.csv", "invoices.csv", "asks.csv"].iter().all(|f| !d.app.data().join(f).exists()));
+}
+
+#[test]
+fn an_old_form_does_not_bring_back_what_was_removed() {
+    let d = Day::start();
+    let shop = json!({ "kind": "sheet", "name": "Other", "currency": "KRW", "values": {} });
+    let id = d.call("base.channel_save", shop.clone())["id"].clone();
+    d.call("base.channel_remove", json!({ "id": id }));
+    let mut form = shop;
+    form["id"] = id;
+    assert_eq!(d.fails("base.channel_save", form), "error.gone");
+    let left = d.call("base.meta", json!({}))["channels"][0].clone();
+    assert_eq!((&left["gone"], &left["on"]), (&json!(true), &json!(false)));
+
+    let v = d.supplier("한빛상사", "KRW", "direct");
+    let source = json!({ "kind": "page", "name": "주소", "every": "hand", "supplier_id": v, "config": { "urls": ["https://example.com/a"] } });
+    let id = d.call("collect.source_save", source.clone())["id"].clone();
+    d.call("collect.source_remove", json!({ "id": id }));
+    let mut form = source;
+    form["id"] = id;
+    assert_eq!(d.fails("collect.source_save", form), "error.gone");
+    assert_eq!(d.call("base.meta", json!({}))["sources"], json!([]));
 }
 
 /// What we write in one language we read back, and a shop without its own form speaks the app's language.

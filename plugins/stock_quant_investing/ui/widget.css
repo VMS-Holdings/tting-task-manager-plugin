@@ -1,0 +1,19 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; }
+body { font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); word-break: keep-all; }
+#widget { height: 100%; }
+.all { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 2px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.all:hover { background: var(--hover); }
+.all:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.big { flex: none; font-size: 22px; font-weight: 650; line-height: 32px; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row { flex: none; display: flex; align-items: center; gap: 6px; height: 22px; line-height: 22px; }
+.row.sigs { height: 26px; }
+.what { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hint { color: var(--ink2); }
+.text { margin: auto 0; line-height: 1.4; }
+.compact { align-items: center; justify-content: center; padding: 0 6px; text-align: center; }
+.compact .big { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 18px; line-height: 1.35; }
+.compact .sig { min-width: 36px; height: 28px; margin-top: 4px; font-size: 15px; }
+@media (max-width: 160px) { .all { padding: 2px 8px; } .big { font-size: 18px; } .row { gap: 4px; font-size: 12px; } .all > b { line-height: 22px; } .row:has(.hint) { height: auto; min-height: 22px; line-height: 1.35; } .row .hint { white-space: normal; } }

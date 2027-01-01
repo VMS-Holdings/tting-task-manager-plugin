@@ -1,5 +1,6 @@
 //! What an assistant reads: the rows of the screens, with names in place of the ids only the screens use. People are masked.
 use super::desk::Desk;
+use super::setup::more;
 use super::{one_of, schema, tell, text};
 use crate::app::App;
 use crate::rpc::{Out, int, opt, s};
@@ -17,7 +18,7 @@ pub fn tools() -> Vec<Value> {
     let read = |name: &str, about: &str, props: Value| json!({ "name": name, "description": about, "inputSchema": schema(props, &[]), "annotations": { "readOnlyHint": true } });
     vec![
         read("shop_today", "The shop's day in numbers: orders and profit of today, how many orders are in each step, late ones, listings and stock that need a look, and inquiries waiting.", json!({})),
-        read("shop_setup", "What is set up: the shops, the suppliers, the ways of shipping and their rules, courier names, where products and inquiries come from, how prices are worked out and what runs by itself. Other tools take these names.", json!({})),
+        read("shop_setup", "What is set up: the shops, the suppliers, the ways of shipping and their rules, courier names, where products and inquiries come from, how prices are worked out and what runs by itself. Other tools take these names. Also how long contacts stay and the favorites of the side menu. Amounts are in `currency`.", json!({})),
         read("shop_finds", "Collected products that are waiting to be put in the product pool.", json!({
             "search": text("Words in the name or the supplier's number."), "state": one_of(&["new", "kept", "dropped"], "Default new."), "limit": limit })),
         read("shop_products", "Products in the pool with suppliers, cost in the base currency, options and stock. `there`: the supplier's stock, null when it is not known.", json!({
@@ -86,7 +87,8 @@ fn only(r: &Value, keys: &[&str]) -> Value {
     json!(keys.iter().map(|k| (k.to_string(), r[*k].clone())).collect::<Map<_, _>>())
 }
 
-fn product(d: &Desk, r: Value) -> Value {
+fn product(d: &Desk, mut r: Value) -> Value {
+    r["pictures"] = json!(r["images"].as_array().map_or(0, Vec::len));
     let using = r["offer_id"].clone();
     let mut r = named(d, without(r, &["id", "images"]));
     for o in r["offers"].as_array_mut().into_iter().flatten() {
@@ -109,21 +111,39 @@ fn buyer(d: &Desk, r: Value) -> Value {
 
 fn setup(app: &Arc<App>, d: &Desk) -> Out<Value> {
     let m = app.call("base.meta", &json!({}))?;
+    let more = more(d, &m);
     let each = |k: &str, keys: &[&str]| -> Vec<Value> { m[k].as_array().into_iter().flatten().map(|r| named(d, only(r, keys))).collect() };
     let shops: Vec<Value> = m["channels"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|r| r["gone"] == false)
-        .map(|r| only(r, &["name", "kind", "way", "currency", "fee", "on", "goods", "last_at", "error"]))
+        .map(|r| {
+            let mut out = only(r, &["name", "kind", "way", "currency", "fee", "seller", "on", "goods", "last_at", "error"]);
+            (out["unpaid"], out["missing_access"]) = (json!(r["config"]["unpaid"] == true), r["detail"].clone());
+            out
+        })
         .collect();
-    let ways: Vec<Value> = d.ways.iter().map(|(name, w)| json!({ "name": name, "sender": w.sender, "courier": w.carrier, "fee": w.fee, "free_from": w.free, "far_fee": w.far, "days": w.days })).collect();
+    let inlets: Vec<Value> = m["inlets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|r| {
+            let mut out = only(r, &["name", "kind", "on", "last_at", "wait", "error"]);
+            if r["kind"] == "file" {
+                (out["url"], out["mall"]) = (r["url"].clone(), json!(opt(&r["config"], "mall").unwrap_or("auto".into())));
+            }
+            out
+        })
+        .collect();
+    let ways: Vec<Value> = d.ways.iter().map(|(name, w)| json!({ "name": name, "sender": w.sender, "courier": w.carrier, "fee": w.fee, "free_from": w.free, "far_fee": w.far, "days": w.days, "combine": w.pack })).collect();
     Ok(json!({
-        "currency": m["base"], "price": m["price"], "rates": m["fx"]["rates"], "shops": shops,
-        "suppliers": each("suppliers", &["no", "name", "cur", "way", "local", "intl", "send", "how", "using"]),
-        "shipping_ways": ways, "shipping_rules": each("rules", &["term", "value", "way_id", "on"]), "couriers": m["carriers"],
-        "sources": each("sources", &["name", "kind", "supplier_id", "every", "on", "last_at", "got", "error"]),
-        "inquiry_sources": each("inlets", &["name", "kind", "on", "last_at", "wait", "error"]),
+        "currency": m["base"], "currency_can_change": m["base_locked"] == false, "price": m["price"], "rates": m["fx"]["rates"], "rates_day": m["fx"]["day"], "rates_shown": more["shown"],
+        "contacts_stay_years": m["keep"]["years"], "favorites": more["favorites"], "shops": shops,
+        "suppliers": each("suppliers", &["no", "name", "cur", "way", "local", "intl", "send", "how", "tel", "using"]),
+        "shipping_ways": ways, "shipping_rules": more["rules"], "couriers": m["carriers"],
+        "sources": each("sources", &["name", "kind", "supplier_id", "config", "every", "on", "last_at", "got", "error"]),
+        "inquiry_sources": inlets,
         "runs_by_itself": each("jobs", &["id", "when", "on", "last_at", "error"]),
     }))
 }
@@ -186,6 +206,9 @@ pub fn read(app: &Arc<App>, name: &str, args: &Value) -> Out<Option<(String, Val
             let step = opt(args, "step");
             let from = opt(args, "from").unwrap_or_else(|| (chrono::Local::now() - chrono::Duration::days(30)).format("%Y-%m-%d").to_string());
             let to = opt(args, "to").unwrap_or_else(today);
+            if let Some(day) = [&from, &to].into_iter().find(|x| chrono::NaiveDate::parse_from_str(x, "%Y-%m-%d").is_err()) {
+                return Err(tell(format!("`{day}` is not a day. Write it as YYYY-MM-DD.")));
+            }
             let rows = sell::order_rows(c, goods, &from, &to, None)?
                 .into_iter()
                 .filter(|r| is(r, "channel_id", &shop) && is(r, "state", &step) && has(r, &q, &["no", "name", "given", "buyer_no", "track"]))
@@ -229,7 +252,7 @@ pub fn read(app: &Arc<App>, name: &str, args: &Value) -> Out<Option<(String, Val
             let (id, kind) = (opt(args, "id"), opt(args, "kind"));
             let state = opt(args, "state").or_else(|| id.is_none().then(|| "new".to_string()));
             let inlets: HashMap<String, String> = inquiries::inlet_rows(c)?.iter().map(|i| (s(i, "id"), s(i, "name"))).collect();
-            let rows = inquiries::rows(c, 1000, true)?
+            let rows = inquiries::rows(c, -1, true)?
                 .into_iter()
                 .filter(|r| is(r, "id", &id) && is(r, "kind", &kind) && is(r, "state", &state))
                 .map(|r| {

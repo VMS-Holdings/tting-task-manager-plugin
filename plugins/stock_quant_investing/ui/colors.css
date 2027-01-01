@@ -1,0 +1,12 @@
+/* Rising is red in Korea, Japan and China (`east`), green elsewhere. */
+:root { --up: #15803d; --down: #dc2626; }
+:root[data-theme="dark"] { --up: #4ade80; --down: #f87171; }
+:root.east { --up: #dc2626; --down: #2563eb; }
+:root.east[data-theme="dark"] { --up: #f87171; --down: #60a5fa; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.sig { display: inline-flex; justify-content: center; min-width: 26px; height: 22px; align-items: center; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--ink2); }
+.sig.p1 { color: var(--up); background: color-mix(in oklab, var(--up) 12%, transparent); }
+.sig.p2 { color: var(--bg); background: var(--up); }
+.sig.n1 { color: var(--down); background: color-mix(in oklab, var(--down) 12%, transparent); }
+.sig.n2 { color: var(--bg); background: var(--down); }

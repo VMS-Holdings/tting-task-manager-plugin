@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Importa tus gastos y verás cuáles no tienen justificante"
+  },
+  "screens": {
+    "home": {
+      "title": "Tus gastos de un vistazo",
+      "body": "Cada gasto muestra su estado con color y nombre: Sin rellenar, Falta justificante, Revisar, etc."
+    },
+    "compare": {
+      "title": "Recibo y gasto, lado a lado",
+      "body": "Compara los datos leídos con los del gasto; solo se vincula al pulsar “Vincular”. Si un mismo recibo está en varios gastos, aparece en “Por revisar”. “Sospecha” no es un veredicto: míralo y decide."
+    },
+    "projects": {
+      "title": "Por proyecto",
+      "body": "Reúne por proyecto el total, el total confirmado y los gastos incompletos."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Pega la tabla en “Importar gastos” y pulsa “Leer”",
+      "body": "También puedes usar un archivo o escribir a mano. Revisa la tabla y pulsa “Añadir N gastos” para guardar. Donde se usa IA, salen hacia el modelo de IA las imágenes de los justificantes, los comercios, las fechas, los importes, los nombres de conceptos y proyectos y el nombre del destinatario de las solicitudes. El campo del número de tarjeta no se envía, pero el texto que aparezca en las imágenes sí."
+    },
+    "link": {
+      "title": "En “Bandeja”, revisa el gasto propuesto y pulsa “Vincular”",
+      "body": "Para leer fotos de recibos y PDF hay que instalar Claude Code e iniciar sesión. Sin él, puedes completarlo todo anotando los datos y eligiendo el gasto a mano."
+    },
+    "out": {
+      "title": "En “Por proyecto”, elige un proyecto y pulsa “Descargar PDF”",
+      "body": "Obtienes un archivo con la tabla y las imágenes numeradas de los justificantes. También en Excel."
+    }
+  },
+  "flow": {
+    "from": {
+      "table": {
+        "title": "Gastos con tarjeta",
+        "body": "Excel, CSV, tabla pegada o a mano. No se descargan automáticamente del emisor. Para asignar columnas, la IA solo ve los encabezados y las 5 primeras filas, y se ocultan los valores que parecen números de tarjeta."
+      },
+      "proof": {
+        "title": "Justificantes",
+        "body": "Fotos de recibos, PDF, número de documento"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Leer tablas y recibos"
+      },
+      "check": {
+        "title": "Detectar faltas y repeticiones"
+      },
+      "write": {
+        "title": "Sugerir conceptos y redactar solicitudes"
+      }
+    },
+    "to": {
+      "bundle": {
+        "title": "Por proyecto",
+        "body": "PDF, Excel, impresión. No gestiona aprobaciones, asientos contables ni presupuestos."
+      },
+      "request": {
+        "title": "Solicitudes",
+        "body": "La app no las envía por ti. Copia el mensaje y envíalo tú."
+      }
+    }
+  }
+}

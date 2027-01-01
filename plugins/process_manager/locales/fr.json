@@ -151,6 +151,12 @@
   "find": {
     "see": "Voir le processus"
   },
+  "widget": {
+    "title": "Ce qui est actif",
+    "empty": "En attente du prochain relevé",
+    "off": "Les relevés passés sont désactivés",
+    "refused": "Autorisation désactivée"
+  },
   "card": {
     "end": "Mettre fin à ces processus ?",
     "force_end": "Forcer l’arrêt de ces processus ?",

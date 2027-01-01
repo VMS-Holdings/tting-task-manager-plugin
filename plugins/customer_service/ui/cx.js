@@ -1,6 +1,6 @@
 // Conversations from help desks and call logs: the overview questions, VOC, agents, staffing, quality and connections.
 const cx = (() => {
-  const { t, call, errorText } = scope('cx')
+  const { t, has: known, call, errorText, readOne } = scope('cx')
   const S = {
     ov: null, sum: null, voc: null, kw: null, ag: null, staff: null, qa: null, conn: null, tpl: null, people: null,
     vocTab: 'types', agTab: 'people', axis: 'q_type', sort: 'surge', channel: '', grain: 'week',
@@ -47,31 +47,48 @@ const cx = (() => {
   }
 
   // ---------- reading ----------
-  async function refreshOv() { S.ov = await load(() => call('overview')) ?? S.ov }
-  async function refreshNow() {
+  // `quiet`: a tool changed something, and the app draws once when every part is read.
+  const show = (quiet) => { if (!quiet) app.render('cx') }
+  const typesOf = (x) => ({ q_type: x.q_type, service_type: x.service_type, customer_type: x.customer_type })
+  async function refreshOv() {
+    S.ov = await load(() => call('overview')) ?? S.ov
+    if (S.ov) follow(S, 'setDraft', S.ov.settings)
+  }
+  const nowRead = readings(), vocRead = readings(), agentsRead = readings(), inboxRead = readings()
+  async function refreshNow(quiet) {
+    const latest = nowRead()
     await refreshOv()
     if (has()) {
       const [sum, tk] = await Promise.all([load(() => call('summary', args())), load(() => call('auto_tasks', { limit: 1 }))])
+      if (!latest()) return
       S.sum = sum
       S.tk = tk ?? S.tk
     }
-    app.render('cx')
+    show(quiet)
   }
-  async function refreshVoc() {
+  async function refreshVoc(quiet) {
+    const latest = vocRead()
     await refreshOv()
-    if (!has()) return app.render('cx')
-    if (S.vocTab === 'types') S.voc = await load(() => call('voc', args({ axis: S.axis, sort: S.sort })))
-    else S.kw = await load(() => call('keywords', args()))
-    app.render('cx')
+    if (!has()) return show(quiet)
+    const types = S.vocTab === 'types'
+    const r = await load(() => types ? call('voc', args({ axis: S.axis, sort: S.sort })) : call('keywords', args()))
+    if (!latest()) return
+    S[types ? 'voc' : 'kw'] = r
+    show(quiet)
   }
-  async function refreshAgents() {
+  async function refreshAgents(quiet) {
+    const latest = agentsRead()
     await refreshOv()
-    if (S.agTab === 'people' && has()) S.ag = await load(() => call('agents', args()))
-    if (S.agTab === 'staffing' && has()) S.staff = await load(() => call('staffing', { grain: S.grain }))
-    if (S.agTab === 'qa') { S.qa = await load(() => call('qa_criteria')); if (!S.qaDraft && S.qa) S.qaDraft = structuredClone(S.qa.criteria) }
-    app.render('cx')
+    const tab = S.agTab
+    if (tab === 'qa') { S.qa = await load(() => call('qa_criteria')) ?? S.qa; if (S.qa) follow(S, 'qaDraft', S.qa.criteria) }
+    else if (has()) {
+      const r = await load(() => tab === 'people' ? call('agents', args()) : call('staffing', { grain: S.grain }))
+      if (!latest()) return
+      S[tab === 'people' ? 'ag' : 'staff'] = r
+    }
+    show(quiet)
   }
-  async function refreshData(sub) {
+  async function refreshData(sub, quiet) {
     await refreshOv()
     if (sub === 'connect') {
       const [c, p] = await Promise.all([load(() => call('connectors')), load(() => call('people'))])
@@ -79,10 +96,17 @@ const cx = (() => {
       S.people = p ?? S.people
     }
     if (sub === 'template') {
-      S.tpl = await load(() => call('template'))
-      if (S.tpl && !S.setDraft) S.setDraft = structuredClone(S.tpl.settings)
+      S.tpl = await load(() => call('template')) ?? S.tpl
+      if (S.tpl) follow(S, 'typeDraft', typesOf(S.tpl.types))
     }
-    app.render('cx')
+    show(quiet)
+  }
+  /** What is open over or under the tab, read again. */
+  async function refreshOpen() {
+    const list = S.list, d = S.drawer
+    const [rows, one] = await Promise.all([list ? load(() => call('tickets', args({ ...list.filter, limit: 30 }))) : null, d ? readOne('ticket', { id: d.id }) : undefined])
+    if (rows && S.list === list) S.list = { filter: list.filter, ...rows }
+    if (d && S.drawer === d) { if (one) d.data = one; else if (one === null) S.drawer = null }
   }
 
   // ---------- the overview ----------
@@ -94,7 +118,7 @@ const cx = (() => {
   }
   function topList(rows, value) {
     if (!rows?.length) return h('div', { class: 'meta' }, '-')
-    return h('div', { class: 'stack g4' }, rows.map((r) => h('button', { type: 'button', class: 'qrow', onclick: () => openType(r.value) },
+    return h('div', { class: 'stack g4' }, rows.map((r) => h('button', { type: 'button', class: 'qrow', 'data-id': r.value, onclick: () => openType(r.value) },
       h('span', { class: 'ellipsis grow' }, r.value || t('ui.unclassified')), h('span', { class: 'num' }, value(r)))))
   }
   function openType(value) {
@@ -143,7 +167,7 @@ const cx = (() => {
     if (!vals?.length) return ''
     const w = 80, ht = 20, max = Math.max(...vals, 1), n = Math.max(vals.length - 1, 1)
     const pts = vals.map((v, i) => `${(i * w / n).toFixed(1)},${(ht - 2 - v / max * (ht - 4)).toFixed(1)}`).join(' ')
-    return h('span', { class: 'trend', html: `<svg viewBox="0 0 ${w} ${ht}" width="${w}" height="${ht}" aria-hidden="true"><polyline points="${pts}" style="fill:none;stroke:var(--ink2);stroke-width:1.5"/></svg>` })
+    return drawn('trend', `<svg viewBox="0 0 ${w} ${ht}" width="${w}" height="${ht}" aria-hidden="true"><polyline points="${pts}" style="fill:none;stroke:var(--ink2);stroke-width:1.5"/></svg>`)
   }
   function viewTypes() {
     const v = S.voc
@@ -152,8 +176,8 @@ const cx = (() => {
     const head = h('tr', {}, h('th', {}, t('col.type')), h('th', { class: 'r' }, t('col.tickets')), h('th', { class: 'r' }, t('col.share')), h('th', { class: 'r' }, t('col.change')),
       h('th', { class: 'r' }, t('col.handle')), h('th', { class: 'r' }, t('col.handle_total')), h('th', { class: 'r', title: costTip }, t('col.cost_total')),
       h('th', { class: 'r' }, t('col.angry')), v.has_orders ? h('th', { class: 'r', title: t('formula.ltv') }, t('col.ltv')) : null, h('th', {}, t('col.trend')))
-    const rows = v.rows.map((r) => h('tr', { class: 'click' + (S.open === r.value ? ' sel' : ''), onclick: () => { S.open = r.value; loadList({ types: [[S.axis, r.value]], inbound_only: true }) } },
-      h('td', { class: 'cut' }, h('b', {}, r.value)),
+    const rows = v.rows.map((r) => h('tr', { class: 'click' + (S.open === r.value ? ' sel' : ''), 'data-id': r.value },
+      h('td', { class: 'cut' }, rowBtn(r.value, () => { S.open = r.value; loadList({ types: [[S.axis, r.value]], inbound_only: true }) }, { 'aria-pressed': S.open === r.value })),
       h('td', { class: 'r' }, fmtNum(r.cur.inbound)), h('td', { class: 'r' }, rate(r.share)), h('td', { class: 'r' }, change(r.delta, 'down')),
       h('td', { class: 'r' }, min(r.cur.handle)), h('td', { class: 'r' }, hours(r.cur.handle_total)), h('td', { class: 'r', title: costTip }, money(r.cur.cost_total)),
       h('td', { class: 'r' }, rate(r.cur.angry_rate)), v.has_orders ? h('td', { class: 'r', title: ltvTip(r.ltv) }, r.ltv ? money(r.ltv.loss) : '-') : null,
@@ -175,7 +199,7 @@ const cx = (() => {
     if (r && S.list?.filter === filter) { S.list = { filter, ...r }; app.render('cx') }
   }
   function ticketRow(r) {
-    return h('button', { type: 'button', onclick: () => openTicket(r.id) },
+    return h('button', { type: 'button', 'data-id': r.id, onclick: () => openTicket(r.id) },
       h('span', { class: 'meta num', style: 'width:72px;flex:none' }, when(r.at)),
       badge(chanName(r.channel)), r.angry ? badge(t('ui.angry'), 'danger') : null,
       h('span', { class: 'grow ellipsis' }, r.summary || '-'),
@@ -198,8 +222,8 @@ const cx = (() => {
       k.rows.length ? h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('col.keyword')), h('th', { class: 'r' }, t('col.now')), h('th', { class: 'r' }, t('col.before')), h('th', { class: 'r' }, t('col.change')),
           h('th', { class: 'r' }, t('col.angry_n')), h('th', { class: 'r' }, t('col.answer_rate')), h('th', { class: 'r' }, t('col.handle')), h('th', {})),
-        k.rows.map((r) => h('tr', { class: 'click', onclick: () => loadList({ keyword: r.keyword, in_text: r.risk, title: r.keyword, inbound_only: true }) },
-          h('td', { class: 'cut' }, h('b', {}, r.keyword)), h('td', { class: 'r' }, fmtNum(r.cur)), h('td', { class: 'r' }, fmtNum(r.prev)),
+        k.rows.map((r) => h('tr', { class: 'click', 'data-id': r.keyword },
+          h('td', { class: 'cut' }, rowBtn(r.keyword, () => loadList({ keyword: r.keyword, in_text: r.risk, title: r.keyword, inbound_only: true }))), h('td', { class: 'r' }, fmtNum(r.cur)), h('td', { class: 'r' }, fmtNum(r.prev)),
           h('td', { class: 'r' }, r.delta == null ? badge(t('ui.new')) : change(r.delta, 'down')), h('td', { class: 'r' }, fmtNum(r.angry)),
           h('td', { class: 'r' }, rate(r.answer_rate)), h('td', { class: 'r' }, min(r.handle)),
           h('td', {}, r.risk ? badge(t('ui.risk'), 'warn') : null, ' ', r.spike ? h('span', { title: tipText }, badge(t('ui.spike'), 'danger')) : null)))))
@@ -213,7 +237,7 @@ const cx = (() => {
     if (!has()) return { body: noData() }
     return {
       lead: seg(S.vocTab, [['types', t('ui.types')], ['keywords', t('ui.keywords')]], pickVoc),
-      tools: board.periodBar(reload),
+      tools: board.periodBar(() => reload()),
       actions: [btn('outline', t('ui.export'), () => exportCsv(false))],
       body: S.vocTab === 'types' ? viewTypes() : viewKeywords(),
       over: viewDrawer(),
@@ -239,8 +263,8 @@ const cx = (() => {
     const TIPS = { occupancy: t('formula.occupancy'), sla: t('formula.sla') }
     const by = Object.fromEntries(COLS)
     const sortBy = (k) => { if (S.agSort === k) S.agDesc = !S.agDesc; else { S.agSort = k; S.agDesc = k !== 'name' } app.render('cx') }
-    const th = (k, label, cls = 'r') => h('th', { class: cls + ' click', title: TIPS[k], 'aria-sort': S.agSort === k ? (S.agDesc ? 'descending' : 'ascending') : 'none', onclick: () => sortBy(k) },
-      label, S.agSort === k ? (S.agDesc ? ' ↓' : ' ↑') : '')
+    const th = (k, label, cls = 'r') => h('th', { class: cls, title: TIPS[k], 'aria-sort': S.agSort === k ? (S.agDesc ? 'descending' : 'ascending') : 'none' },
+      h('button', { type: 'button', class: 'sort', id: 'sort-' + k, onclick: () => sortBy(k) }, label, S.agSort === k ? (S.agDesc ? ' ↓' : ' ↑') : ''))
     const head = h('tr', {}, th('name', t('col.agent'), ''), th('tickets', t('col.tickets')), th('answer_rate', t('col.answer_rate')), th('frt', t('col.frt')),
       th('handle', t('col.handle')), th('per_day', t('col.per_day')), th('csat', t('col.csat')), th('qa', t('col.qa')), th('qa_n', t('col.qa_n')),
       th('angry_n', t('col.angry_n')), th('sla', t('col.sla_pct')), th('occupancy', t('col.occupancy')), h('th', { class: 'r' }, t('col.person_minutes')))
@@ -271,47 +295,54 @@ const cx = (() => {
       a.criteria_changed ? h('div', { class: 'mt8' }, badge(t('ui.criteria_changed'), 'warn')) : null,
       sec(t('ui.people'), shown.length === a.rows.length ? a.rows.length : `${shown.length} / ${a.rows.length}`, a.rows.length ? filters : null),
       a.rows.length && !shown.length ? empty(t('ui.no_match'), t('ui.no_match_hint'), btn('outline sm', t('ui.clear_filter'), () => { S.agAff = ''; S.agFlag = ''; app.render('cx') })) : null,
-      shown.length ? h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' }, head, shown.map((r) => h('tr', { class: 'click', onclick: () => { S.list = null; loadList({ person: r.person, title: r.name }) } },
-        h('td', { class: 'cut' }, h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, r.name), badge(t('aff.' + (r.affiliation || 'inhouse'))), r.vendor ? h('span', { class: 'meta ellipsis' }, r.vendor) : null)),
+      shown.length ? h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' }, head, shown.map((r) => h('tr', { class: 'click', 'data-id': r.person || r.name },
+        h('td', { class: 'cut' }, h('div', { class: 'row' }, rowBtn(r.name, () => { S.list = null; loadList({ person: r.person, title: r.name }) }), badge(t('aff.' + (r.affiliation || 'inhouse'))), r.vendor ? h('span', { class: 'meta ellipsis' }, r.vendor) : null)),
         h('td', { class: 'r' }, fmtNum(r.cur.inbound + r.cur.outbound)), h('td', { class: 'r' }, rate(r.cur.answer_rate)), h('td', { class: 'r' }, min(r.cur.frt)),
         h('td', { class: 'r' }, min(r.cur.handle)), h('td', { class: 'r' }, fmtNum(Math.round(r.per_day * 10) / 10)), h('td', { class: 'r' }, score(r.cur.csat)),
         h('td', { class: 'r' }, r.qa == null ? '-' : r.qa_n < enough ? h('span', { class: 'muted', title: t('ui.qa_few', { n: enough }) }, score(r.qa)) : r.qa < low ? badge(score(r.qa), 'warn') : score(r.qa)),
         h('td', { class: 'r num' }, fmtNum(r.qa_n)), h('td', { class: 'r' }, r.cur.angry ? badge(fmtNum(r.cur.angry), 'danger') : '0'),
         h('td', { class: 'r', title: t('formula.sla') }, r.cur.sla_rate == null ? '-' : r.cur.sla_rate < 100 ? badge(rate(r.cur.sla_rate), 'warn') : rate(r.cur.sla_rate)),
         h('td', { class: 'r' }, r.occupancy == null ? '-' : rate(r.occupancy)),
-        h('td', { class: 'r', onclick: (e) => e.stopPropagation() }, minutesInput(a, r))))))
+        h('td', { class: 'r' }, minutesInput(a, r))))))
         : a.rows.length ? null : empty(t('ui.no_people'), t('ui.no_people_hint'), btn('outline sm', t('ui.map_accounts'), () => app.open('data', 'connect'))),
       viewList(),
     ]
   }
   /** Handling minutes of one agent, over the channel's. */
   function minutesInput(a, r) {
-    const save = async (e) => {
-      const all = { ...a.settings.person_minutes }
-      if (Number(e.target.value) > 0) all[r.person] = Number(e.target.value); else delete all[r.person]
-      if (await load(() => call('save_settings', { settings: { person_minutes: all } }))) { S.setDraft = null; toast(t('ui.saved'), 'ok'); reload() }
+    const save = (e) => {
+      const minutes = Number(e.target.value)
+      return inTurn(async () => {
+        const now = await load(() => call('overview'))
+        if (!now) return
+        const all = { ...now.settings.person_minutes }
+        if (minutes > 0) all[r.person] = minutes; else delete all[r.person]
+        if (await load(() => call('save_settings', { settings: { person_minutes: all } }))) { toast(t('ui.saved'), 'ok'); reload() }
+      })
     }
-    return r.person ? h('input', { type: 'number', class: 'sm', style: 'width:72px', min: 0, step: 'any', value: a.settings.person_minutes?.[r.person] ?? '', 'aria-label': `${r.name} ${t('col.person_minutes')}`, 'data-k': 'pm-' + r.person, onchange: save }) : '-'
+    return r.person ? h('input', { type: 'number', class: 'sm', style: 'width:72px', min: 0, step: 'any', value: a.settings.person_minutes?.[r.person] ?? '', 'aria-label': `${r.name} ${t('col.person_minutes')}`, id: 'pm-' + r.person, onchange: save }) : '-'
   }
   function setField(label, key, extra = {}) {
     const d = S.setDraft
-    return field(label, h('input', { type: 'number', value: d[key], step: 'any', min: 0, class: 'sm', 'data-k': 'set-' + key, oninput: (e) => { d[key] = Number(e.target.value) }, ...extra }))
+    return field(label, h('input', { type: 'number', value: d[key], step: 'any', min: 0, class: 'sm', id: 'set-' + key, oninput: (e) => { d[key] = Number(e.target.value) }, ...extra }))
   }
   function mapField(label, group, key) {
     const d = S.setDraft
-    return field(label, h('input', { type: 'number', value: d[group][key] == null ? '' : Math.round(d[group][key] * 100) / 100, step: 'any', min: 0, class: 'sm', 'data-k': `set-${group}-${key}`, oninput: (e) => { if (e.target.value === '') delete d[group][key]; else d[group][key] = Number(e.target.value) } }))
+    return field(label, h('input', { type: 'number', 'aria-label': `${t('set.' + group)} ${label}`, value: d[group][key] == null ? '' : Math.round(d[group][key] * 100) / 100, step: 'any', min: 0, class: 'sm', id: `set-${group}-${key}`, oninput: (e) => { if (e.target.value === '') delete d[group][key]; else d[group][key] = Number(e.target.value) } }))
   }
   async function saveSettings() {
-    const r = await load(() => call('save_settings', { settings: S.setDraft }))
-    if (!r) return
-    S.setDraft = structuredClone(r)
+    const ov = await load(() => call('overview'))
+    if (!ov) return
+    const draft = structuredClone(follow(S, 'setDraft', ov.settings))
+    const r = await load(() => call('save_settings', { settings: Object.fromEntries(Object.entries(draft).filter(([k, v]) => !same(v, ov.settings[k]))) }))
+    if (!r) return app.render('cx')
+    settled(S, 'setDraft', draft, r)
     toast(t('ui.saved'), 'ok')
     reload()
   }
   function viewStaffing() {
     const s = S.staff
     if (!s) return loading()
-    if (!S.setDraft) S.setDraft = structuredClone(s.settings)
     const tipText = t('formula.occupancy')
     const rows = s.periods.map((p) => h('tr', {},
       h('td', { class: 'num' }, `${shortDay(p.from)} ~ ${shortDay(p.to)}`), h('td', { class: 'r' }, fmtNum(p.inbound)),
@@ -338,76 +369,82 @@ const cx = (() => {
     ]
   }
   // quality criteria
-  function newCriterion() { return { id: '', name: '', rule: '', weight: 10, good: '', bad: '', bands: '' } }
+  function newCriterion() { return { id: newId(), name: '', rule: '', weight: 10, good: '', bad: '', bands: '' } }
   function viewQa() {
     const q = S.qa, d = S.qaDraft
     if (!q || !d) return loading()
     const set = (o, k) => (v) => { o[k] = v }
     const total = d.items.reduce((s, x) => s + (Number(x.weight) || 0), 0)
-    const kw = { v: '' }
     return [
       h('div', { class: 'row wrap mb8' },
         badge(t('ui.version_n', { n: d.version || 0 })), badge(t('ui.checked_n', { n: q.done })), q.pending ? badge(t('ui.pending_n', { n: q.pending }), 'warn') : null,
         h('span', { class: 'grow' }),
         btn('outline sm', t('ui.run_qa'), async () => { S.busy = 'qa'; app.render('cx'); await load(() => call('run_qa', { limit: 20 })); S.busy = ''; reload() }, { disabled: !q.criteria.items.length || S.busy === 'qa' })),
-      h('div', { class: 'stack g8' }, d.items.map((x, i) => h('div', { class: 'card stack g8' },
+      h('div', { class: 'stack g8' }, d.items.map((x) => h('div', { class: 'card stack g8', 'data-id': x.id },
         h('div', { class: 'qa-head' },
-          field(t('qa.name'), input(x.name, set(x, 'name'), { class: 'sm', maxlength: 40, 'data-k': `qa-n-${i}` })),
-          field(t('qa.weight'), h('input', { type: 'number', min: 0, max: 100, value: x.weight, class: 'sm', 'data-k': `qa-w-${i}`, oninput: (e) => { x.weight = Number(e.target.value) } })),
-          removeX(t('ui.remove'), () => { d.items.splice(i, 1); app.render('cx') })),
-        field(t('qa.rule'), h('textarea', { rows: 2, style: 'min-height:56px', maxlength: 300, 'data-k': `qa-r-${i}`, oninput: (e) => { x.rule = e.target.value } }, x.rule)),
+          field(t('qa.name'), input(x.name, set(x, 'name'), { class: 'sm', maxlength: 40, id: `qa-n-${x.id}` })),
+          field(t('qa.weight'), h('input', { type: 'number', min: 0, max: 100, value: x.weight, class: 'sm', id: `qa-w-${x.id}`, oninput: (e) => { x.weight = Number(e.target.value) } })),
+          removeX(`${t('ui.remove')} ${x.name}`, () => { d.items = d.items.filter((y) => y !== x); app.render('cx') })),
+        field(t('qa.rule'), h('textarea', { rows: 2, style: 'min-height:56px', maxlength: 300, id: `qa-r-${x.id}`, oninput: (e) => { x.rule = e.target.value } }, x.rule)),
         h('div', { class: 'cols2' },
-          field(t('qa.good'), input(x.good, set(x, 'good'), { class: 'sm', maxlength: 300, 'data-k': `qa-g-${i}` })),
-          field(t('qa.bad'), input(x.bad, set(x, 'bad'), { class: 'sm', maxlength: 300, 'data-k': `qa-b-${i}` }))),
-        field(t('qa.bands'), input(x.bands, set(x, 'bands'), { class: 'sm', maxlength: 300, placeholder: t('qa.bands_ph'), 'data-k': `qa-s-${i}` }))))),
+          field(t('qa.good'), input(x.good, set(x, 'good'), { class: 'sm', maxlength: 300, id: `qa-g-${x.id}` })),
+          field(t('qa.bad'), input(x.bad, set(x, 'bad'), { class: 'sm', maxlength: 300, id: `qa-b-${x.id}` }))),
+        field(t('qa.bands'), input(x.bands, set(x, 'bands'), { class: 'sm', maxlength: 300, placeholder: t('qa.bands_ph'), id: `qa-s-${x.id}` }))))),
       h('div', { class: 'row mt8' }, btn('outline sm', t('ui.add_criterion'), () => { d.items.push(newCriterion()); app.render('cx') }), h('span', { class: 'meta num' }, t('ui.weight_total', { n: total }))),
       h('div', { class: 'card stack g12 mt16' },
-        field(t('qa.forbidden'), h('div', { class: 'chips' }, d.forbidden.map((f, i) => h('span', { class: 'chip' }, f, removeX(t('ui.remove'), () => { d.forbidden.splice(i, 1); app.render('cx') }))),
-          h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); if (kw.v.trim()) { d.forbidden.push(kw.v.trim()); app.render('cx') } } },
-            input('', (v) => { kw.v = v }, { class: 'sm', style: 'width:180px', maxlength: 60, placeholder: t('qa.forbidden_ph'), 'data-k': 'qa-fb' })))),
+        field(t('qa.forbidden'), h('div', { class: 'chips' }, d.forbidden.map((f) => h('span', { class: 'chip' }, f, removeX(`${t('ui.remove')} ${f}`, () => { d.forbidden = d.forbidden.filter((y) => y !== f); app.render('cx') }))),
+          adder('qa-fb', t('qa.forbidden_ph'), (v) => { if (!d.forbidden.includes(v)) d.forbidden.push(v); app.render('cx') }, { style: 'width:180px', maxlength: 60 }))),
         h('div', { class: 'g3' },
-          field(t('qa.penalty'), h('input', { type: 'number', min: 0, max: 100, value: d.penalty, class: 'sm', oninput: (e) => { d.penalty = Number(e.target.value) } })),
+          field(t('qa.penalty'), h('input', { type: 'number', min: 0, max: 100, value: d.penalty, class: 'sm', id: 'qa-penalty', oninput: (e) => { d.penalty = Number(e.target.value) } })),
           field(t('qa.target'), select(d.target, [['all', t('qa.all')], ['angry', t('ui.angry')], ...CHANNELS.map((c) => [c, chanName(c)])], (v) => { d.target = v })),
           field(t('qa.start'), select(d.start, [['closed', t('qa.on_close')], ['manual', t('qa.manual')]], (v) => { d.start = v }))),
-        h('label', { class: 'row' }, sw(!!d.context, () => { d.context = !d.context; app.render('cx') }), t('qa.context')),
+        h('div', { class: 'row' }, sw(t('qa.context'), d.context, () => { d.context = !d.context; app.render('cx') }), t('qa.context')),
         h('div', { class: 'row end' }, btn('sm', t('ui.save'), saveQa))),
       d.history?.length ? [sec(t('ui.history'), d.history.length), h('div', { class: 'list' }, d.history.slice().reverse().map((x) => h('div', { class: 'li' }, badge(t('ui.version_n', { n: x.version })), h('span', { class: 'meta num' }, when(x.saved_at)))))] : null,
     ]
   }
   async function saveQa() {
-    const r = await load(() => call('save_qa_criteria', { criteria: S.qaDraft }))
-    if (!r) return
-    S.qa = r
-    S.qaDraft = structuredClone(r.criteria)
-    toast(t('ui.saved'), 'ok')
+    const q = await load(() => call('qa_criteria'))
+    if (!q) return
+    const draft = structuredClone(follow(S, 'qaDraft', q.criteria))
+    const r = await load(() => call('save_qa_criteria', { criteria: { ...draft, items: draft.items.map(savedId) } }))
+    if (r) {
+      S.qa = r
+      settled(S, 'qaDraft', draft, r.criteria)
+      toast(t('ui.saved'), 'ok')
+    }
     app.render('cx')
   }
   function viewAgents() {
     if (!S.ov) return { body: loading() }
     const subs = [['people', t('ui.people')], ['staffing', t('ui.staffing')], ['qa', t('ui.qa')]]
     const body = S.agTab === 'qa' ? viewQa() : !has() ? noData() : S.agTab === 'staffing' ? viewStaffing() : viewPeople()
-    return { subs, sub: S.agTab, tools: S.agTab === 'people' && has() ? h('div', { class: 'row wrap end' }, channelPick(), board.periodBar(reload)) : null, body, over: viewDrawer() }
+    return { subs, sub: S.agTab, tools: S.agTab === 'people' && has() ? h('div', { class: 'row wrap end' }, channelPick(), board.periodBar(() => reload())) : null, body, over: viewDrawer() }
   }
 
   // ---------- one conversation ----------
   async function openTicket(id) {
     S.drawer = { id, data: null, edit: null }
     app.render('cx')
-    const r = await load(() => call('ticket', { id }))
-    if (S.drawer?.id === id) { S.drawer.data = r; app.render('cx') }
+    const r = await readOne('ticket', { id })
+    if (S.drawer?.id !== id) return
+    if (r) S.drawer.data = r
+    else { S.drawer = null; if (r === null) toast(t('error.not_found')) }
+    app.render('cx')
   }
   async function fixAi(field, value) {
-    const id = S.drawer.id
-    const r = await load(() => call('fix_ai', { id, field, value }))
-    if (r) { S.drawer.data.ai = r; app.render('cx') }
+    const d = S.drawer
+    const r = await load(() => call('fix_ai', { id: d.id, field, value }))
+    if (r && d.data) d.data.ai = r
+    app.render('cx')
   }
   async function saveEdit() {
-    const e = S.drawer.edit
-    const r = await load(() => call('edit_qa', { id: S.drawer.id, criterion: e.criterion, score: Number(e.score), reason: e.reason }))
+    const d = S.drawer, e = d.edit
+    const r = await load(() => call('edit_qa', { id: d.id, criterion: e.criterion, score: Number(e.score), reason: e.reason }))
     if (!r) return
-    Object.assign(S.drawer.data.qa, { total: r.total, items: r.items })
-    S.drawer.data.edits = r.edits
-    S.drawer.edit = null
+    Object.assign(d.data.qa, { total: r.total, items: r.items })
+    d.data.edits = r.edits
+    if (d.edit === e) d.edit = null
     app.render('cx')
   }
   function viewDrawer() {
@@ -423,15 +460,15 @@ const cx = (() => {
     const aiRow = (axis) => field(t('axis.' + axis), select(ai?.[axis] ?? '', [['', '-'], ...(types[axis] ?? []).map((v) => [v, v])], (v) => fixAi(axis, v), { class: 'sm' }))
     const qaItems = (qa?.items ?? []).map((x) => {
       const editing = d.edit?.criterion === x.criterion
-      return h('div', { class: 'li top' },
+      return h('div', { class: 'li top', 'data-id': x.criterion },
         h('div', { class: 'grow stack g4' },
           h('div', { class: 'row' }, h('b', {}, x.criterion === 'forbidden' ? t('qa.forbidden') : x.name), x.edited ? badge(t('ui.edited'), 'accent') : null),
           x.reason ? h('div', { class: 'meta' }, x.reason) : null,
           x.evidence?.length ? h('div', { class: 'row wrap g4' }, x.evidence.map((seq) => h('button', { type: 'button', class: 'chip sm', title: t('ui.go_line'), onclick: () => jump(seq) }, '#' + seq))) : null,
           editing ? h('div', { class: 'stack g4' },
-            h('div', { class: 'row' }, h('input', { type: 'number', class: 'sm', style: 'width:80px', value: d.edit.score, 'data-k': 'qa-edit-score', oninput: (e) => { d.edit.score = e.target.value } }),
-              input(d.edit.reason, (v) => { d.edit.reason = v }, { class: 'sm', placeholder: t('qa.reason_ph'), maxlength: 300, 'data-k': 'qa-edit-reason' })),
-            h('div', { class: 'row end' }, btn('ghost sm', t('ui.cancel'), () => { d.edit = null; app.render('cx') }), btn('sm', t('ui.save'), saveEdit, { disabled: !d.edit.reason.trim() }))) : null),
+            h('div', { class: 'row' }, h('input', { type: 'number', class: 'sm', style: 'width:80px', value: d.edit.score, 'aria-label': t('qa.weight'), id: 'qa-edit-score', oninput: (e) => { d.edit.score = e.target.value } }),
+              input(d.edit.reason, (v) => { d.edit.reason = v; byId('qa-edit-save').disabled = !v.trim() }, { class: 'sm', placeholder: t('qa.reason_ph'), 'aria-label': t('qa.reason_ph'), maxlength: 300, id: 'qa-edit-reason' })),
+            h('div', { class: 'row end' }, btn('ghost sm', t('ui.cancel'), () => { d.edit = null; app.render('cx') }), btn('sm', t('ui.save'), saveEdit, { id: 'qa-edit-save', disabled: !d.edit.reason.trim() }))) : null),
         h('span', { class: 'num b' }, x.criterion === 'forbidden' ? score(x.score || 0) : `${score(x.score)}/${score(x.max)}`),
         editing ? null : btn('ghost sm', t('ui.edit'), () => { d.edit = { criterion: x.criterion, score: x.score, reason: '' }; app.render('cx') }))
     })
@@ -442,7 +479,7 @@ const cx = (() => {
       ai?.summary?.ask ? h('div', { class: 'msg' }, h('div', {}, ai.summary.ask), ai.summary.done ? h('div', { class: 'meta' }, ai.summary.done) : null) : null,
       h('div', { class: 'g3' }, AXES.map(aiRow)),
       qa ? [sec(t('col.qa'), null, h('span', { class: 'b num' }, score(qa.total)), d.data.agent_qa != null ? h('span', { class: 'meta num' }, t('ui.agent_avg', { n: score(d.data.agent_qa) })) : null), h('div', { class: 'list' }, qaItems)]
-        : S.ov?.qa.items ? btn('outline sm', t('ui.run_qa_one'), async () => { await load(() => call('run_qa', { id: d.id })); openTicket(d.id) }) : null,
+        : S.ov?.qa.items ? btn('outline sm', t('ui.run_qa_one'), async () => { await load(() => call('run_qa', { id: d.id })); if (S.drawer === d) openTicket(d.id) }) : null,
       edits?.length ? h('div', { class: 'stack g4' }, h('div', { class: 'label' }, t('ui.edit_log')), edits.map((e) => h('div', { class: 'meta' }, `${when(e.at)} ${critName(e.criterion)} ${score(e.before)} → ${score(e.after)} ${e.reason}`))) : null,
       sec(t('ui.transcript'), messages.length),
       h('div', { class: 'chat' }, messages.map((m) => h('div', { class: 'line ' + m.sender + (lit.has(m.seq) ? ' lit' : ''), id: 'cx-msg-' + m.seq },
@@ -451,9 +488,9 @@ const cx = (() => {
   }
 
   // ---------- connections (data tab) ----------
-  async function saveConnector(kind, patch) {
-    const c = S.edit?.kind === kind ? S.edit : {}
-    const r = await load(() => call('save_connector', { kind, domain: c.domain, email: c.email, schedule: c.schedule, first_days: c.first_days ? Number(c.first_days) : undefined, ...patch }))
+  async function saveConnector(c, patch) {
+    const kind = c.kind, e = S.edit?.kind === kind ? S.edit : {}
+    const r = await load(() => call('save_connector', { kind, domain: e.domain ?? c.domain, email: e.email ?? c.email, schedule: e.schedule, first_days: e.first_days ? Number(e.first_days) : undefined, ...patch }))
     if (!r) return
     S.conn.connectors = S.conn.connectors.map((x) => x.kind === kind ? r : x)
     S.edit = null
@@ -471,28 +508,28 @@ const cx = (() => {
   }
   function connectorCard(c) {
     const e = S.edit?.kind === c.kind ? S.edit : null
-    const val = (k) => e ? e[k] : c[k]
-    const set = (k) => (v) => { if (!S.edit || S.edit.kind !== c.kind) S.edit = { kind: c.kind, domain: c.domain, email: c.email, schedule: c.schedule, first_days: c.first_days }; S.edit[k] = v }
+    const val = (k) => e?.[k] ?? c[k]
+    const set = (k) => (v) => { const first = S.edit?.kind !== c.kind; if (first) S.edit = { kind: c.kind }; S.edit[k] = v; if (first) app.render('cx') }
     const missing = c.secrets.filter((s) => !s.set)
     // No new connections: the tool no longer gives out this kind of key. One made before keeps working.
     if (c.soon) return h('div', { class: 'card' }, h('div', { class: 'between' }, h('h3', {}, t('conn.' + c.kind)), badge(t('conn.soon'))))
-    return h('div', { class: 'card stack g12' },
+    return h('div', { class: 'card stack g12', 'data-id': c.kind },
       h('div', { class: 'between' }, h('h3', {}, t('conn.' + c.kind)), statusTag(c)),
       h('div', { class: 'row wrap' }, c.secrets.map((s) => badge([dot(s.set ? 'ok' : ''), t('secret.' + s.key)], s.set ? '' : 'warn')),
         missing.length ? btn('ghost sm', t('ui.open_settings'), () => go({ screen: 'plugin', key: 'customer_service' })) : null),
-      c.kind !== 'channeltalk' ? field(t('conn.domain'), h('div', { class: 'row' }, input(val('domain'), set('domain'), { class: 'sm', placeholder: 'mycompany', 'data-k': `cd-${c.kind}` }), h('span', { class: 'meta', style: 'flex:none' }, `.${c.kind}.com`))) : null,
-      c.kind === 'zendesk' ? field(t('conn.email'), input(val('email'), set('email'), { class: 'sm', type: 'email', 'data-k': 'cd-email' })) : null,
+      c.kind !== 'channeltalk' ? field(t('conn.domain'), h('div', { class: 'row' }, input(val('domain'), set('domain'), { class: 'sm', placeholder: 'mycompany', 'aria-label': t('conn.domain'), id: `cd-${c.kind}` }), h('span', { class: 'meta', style: 'flex:none' }, `.${c.kind}.com`))) : null,
+      c.kind === 'zendesk' ? field(t('conn.email'), input(val('email'), set('email'), { class: 'sm', type: 'email', id: 'cd-email' })) : null,
       h('div', { class: 'cols2' },
         field(t('conn.schedule'), select(val('schedule'), [...SCHEDULES, ...(SCHEDULES.includes(c.schedule) ? [] : [c.schedule])].map((k) => [k, t('sched.' + k)]), set('schedule'), { class: 'sm' })),
-        field(t('conn.first_days'), h('input', { type: 'number', min: 1, max: 730, value: val('first_days'), class: 'sm', oninput: (ev) => set('first_days')(ev.target.value) }))),
+        field(t('conn.first_days'), h('input', { type: 'number', min: 1, max: 730, value: val('first_days'), class: 'sm', id: `cf-${c.kind}`, oninput: (ev) => set('first_days')(ev.target.value) }))),
       c.error ? h('div', { class: 'error' }, t(c.error)) : null,
       h('div', { class: 'between wrap' },
         h('span', { class: 'meta num' }, c.synced_at ? t('conn.synced', { at: when(c.synced_at), n: fmtNum(c.tickets) }) : c.tickets ? t('conn.tickets_n', { n: fmtNum(c.tickets) }) : ''),
         h('div', { class: 'row' },
           c.enabled ? btn('ghost sm', t('ui.disconnect'), async () => { const r = await load(() => call('disconnect', { kind: c.kind })); if (r) refreshData('connect') }) : null,
-          c.enabled && e ? btn('outline sm', t('ui.save'), () => saveConnector(c.kind, {})) : null,
+          c.enabled && e ? btn('outline sm', t('ui.save'), () => saveConnector(c, {})) : null,
           c.enabled ? btn('outline sm', c.running ? t('conn.syncing') : t('ui.sync_now'), () => syncNow(c.kind), { disabled: c.running })
-            : btn('sm', t('ui.connect'), () => saveConnector(c.kind, { enabled: true }), { disabled: !!missing.length }))),
+            : btn('sm', t('ui.connect'), () => saveConnector(c, { enabled: true }), { disabled: !!missing.length }))),
       c.runs?.length ? h('div', { class: 'stack g4' }, c.runs.slice(0, 3).map((r) => h('div', { class: 'row meta num' }, dot(r.status === 'failed' ? 'danger' : r.status === 'rate_wait' ? 'warn' : 'ok'),
         h('span', {}, when(r.started_at)), h('span', {}, t('run.' + r.status)), h('span', {}, t('run.rows', { new: fmtNum(r.new_rows), updated: fmtNum(r.updated_rows) })), r.error ? h('span', { class: 'error' }, t(r.error)) : null))) : null)
   }
@@ -526,7 +563,7 @@ const cx = (() => {
     return h('div', { class: 'card stack g12' },
       h('div', { class: 'between' }, h('h3', {}, t(kind === 'orders' ? 'conn.orders' : 'conn.phone')), n ? badge(t(kind === 'orders' ? 'ui.orders_n' : 'conn.tickets_n', { n: fmtNum(n) })) : badge(t('conn.idle'))),
       h('div', { class: 'row end' },
-        kind === 'phone' && n ? btn('ghost sm', t('ui.remove_all'), async () => { if (await confirmAsk(t('ui.remove_phone_q'), t('ui.remove_all'))) { await load(() => call('remove_tickets', { source: 'phone' })); refreshData('connect') } }) : null,
+        kind === 'phone' && n ? btn('ghost sm', t('ui.remove_all'), async () => { if (await sure(t('ui.remove_phone_q'), t('ui.remove_all'))) { await load(() => call('remove_tickets', { source: 'phone' })); refreshData('connect') } }) : null,
         btn('outline sm', t('ui.pick_csv'), () => pickCsv(kind))))
   }
   function viewAccounts() {
@@ -534,20 +571,29 @@ const cx = (() => {
     if (!p) return loading()
     if (!p.accounts.length) return empty(t('ui.no_accounts'))
     const people = [['', t('ui.no_person')], ...p.people.map((x) => [x.id, x.name])]
-    const link = async (a, patch) => { await load(() => call('link_account', { account: a.id, person: a.person, kind: a.kind, excluded: a.excluded, ...patch })); refreshData('connect') }
+    // Only what was picked changes: the rest of the account and of the person is taken as it is saved now.
+    const now = async (list, id) => (await load(() => call('people')))?.[list].find((x) => x.id === id)
+    const link = ({ id }, patch) => inTurn(async () => {
+      const a = await now('accounts', id)
+      if (a) await load(() => call('link_account', { account: id, person: a.person, kind: a.kind, excluded: a.excluded, ...patch }))
+    }).then(() => refreshData('connect'))
+    const savePerson = ({ id }, patch) => inTurn(async () => {
+      const person = await now('people', id)
+      if (person) await load(() => call('save_person', { person: { ...person, ...patch } }))
+    }).then(() => refreshData('connect'))
     return h('div', { class: 'split' },
       h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('col.account')), h('th', {}, t('col.source')), h('th', {}, t('col.person')), h('th', {}, t('col.kind'))),
-        p.accounts.map((a) => h('tr', {}, h('td', { class: 'cut' }, a.name || a.ext_id), h('td', {}, badge(t('conn.' + a.source))),
-          h('td', {}, select(a.person, people, (v) => link(a, { person: v }), { class: 'sm', 'aria-label': t('col.person') })),
-          h('td', {}, select(a.kind, ['agent', 'bot', 'system'].map((k) => [k, t('acc.' + k)]), (v) => link(a, { kind: v }), { class: 'sm', 'aria-label': t('col.kind') })))))),
+        p.accounts.map((a) => h('tr', { 'data-id': 'account-' + a.id }, h('td', { class: 'cut' }, a.name || a.ext_id), h('td', {}, badge(t('conn.' + a.source))),
+          h('td', {}, select(a.person, people, (v) => link(a, { person: v }), { class: 'sm', 'aria-label': `${a.name || a.ext_id} ${t('col.person')}` })),
+          h('td', {}, select(a.kind, ['agent', 'bot', 'system'].map((k) => [k, t('acc.' + k)]), (v) => link(a, { kind: v }), { class: 'sm', 'aria-label': `${a.name || a.ext_id} ${t('col.kind')}` })))))),
       h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('col.person')), h('th', {}, t('tk.me')), h('th', {}, t('col.affiliation')), h('th', {}, t('col.vendor')), h('th', {})),
-        p.people.map((x) => h('tr', {}, h('td', { class: 'cut' }, h('b', {}, x.name)),
-          h('td', {}, sw(p.me === x.id, async () => { await load(() => call('set_me', { person: p.me === x.id ? '' : x.id })); refreshData('connect') })),
-          h('td', {}, select(x.affiliation, [['inhouse', t('aff.inhouse')], ['outsource', t('aff.outsource')]], async (v) => { await load(() => call('save_person', { person: { ...x, affiliation: v } })); refreshData('connect') }, { class: 'sm' })),
-          h('td', {}, input(x.vendor, (v) => { x.vendor = v }, { class: 'sm', onchange: async () => { await load(() => call('save_person', { person: x })) } })),
-          h('td', {}, p.people.length > 1 ? select('', [['', t('ui.merge_into')], ...p.people.filter((y) => y.id !== x.id).map((y) => [y.id, y.name])], async (v) => { if (v) { await load(() => call('merge_person', { from: x.id, into: v })); refreshData('connect') } }, { class: 'sm' }) : null))))))
+        p.people.map((x) => h('tr', { 'data-id': 'person-' + x.id }, h('td', { class: 'cut' }, h('b', {}, x.name)),
+          h('td', {}, sw(`${x.name} ${t('tk.me')}`, p.me === x.id, async () => { await load(() => call('set_me', { person: p.me === x.id ? '' : x.id })); refreshData('connect') })),
+          h('td', {}, select(x.affiliation, [['inhouse', t('aff.inhouse')], ['outsource', t('aff.outsource')]], (v) => savePerson(x, { affiliation: v }), { class: 'sm', 'aria-label': `${x.name} ${t('col.affiliation')}` })),
+          h('td', {}, h('input', { class: 'sm', id: 'vendor-' + x.id, value: x.vendor, 'aria-label': `${x.name} ${t('col.vendor')}`, onchange: (e) => savePerson(x, { vendor: e.target.value }) })),
+          h('td', {}, p.people.length > 1 ? select('', [['', t('ui.merge_into')], ...p.people.filter((y) => y.id !== x.id).map((y) => [y.id, y.name])], async (v) => { if (v) { await load(() => call('merge_person', { from: x.id, into: v })); refreshData('connect') } }, { class: 'sm', 'aria-label': `${x.name} ${t('ui.merge_into')}` }) : null))))))
   }
   function viewConnect() {
     if (!S.ov || !S.conn) return loading()
@@ -560,33 +606,35 @@ const cx = (() => {
   }
 
   // ---------- template (data tab) ----------
-  function typeEditor(axis, list) {
-    const add = { v: '' }
-    return field(t('axis.' + axis), h('div', { class: 'chips' }, list.map((v, i) => h('span', { class: 'chip' }, v, removeX(t('ui.remove'), () => { list.splice(i, 1); app.render('cx') }))),
-      h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = add.v.trim(); if (v && !list.includes(v)) { list.push(v); app.render('cx') } } },
-        input('', (v) => { add.v = v }, { class: 'sm', style: 'width:140px', maxlength: 40, placeholder: t('ui.add_value'), 'data-k': 'ty-' + axis }))))
+  const wordChips = (list, remove) => list.map((v) => h('span', { class: 'chip' }, v, removeX(`${t('ui.remove')} ${v}`, () => { remove(v); app.render('cx') })))
+  function typeEditor(axis) {
+    const d = S.typeDraft
+    return field(t('axis.' + axis), h('div', { class: 'chips' }, wordChips(d[axis], (v) => { d[axis] = d[axis].filter((x) => x !== v) }),
+      adder('ty-' + axis, t('ui.add_value'), (v) => { if (!d[axis].includes(v)) d[axis] = [...d[axis], v]; app.render('cx') }, { style: 'width:140px', 'aria-label': `${t('axis.' + axis)} ${t('ui.add_value')}` })))
   }
   function riskEditor(d) {
     const list = d.risk_words ?? t('risk.words').split(',').map((x) => x.trim()).filter(Boolean)
-    const add = { v: '' }
-    return field(t('set.risk_words'), h('div', { class: 'chips' }, list.map((v) => h('span', { class: 'chip' }, v, removeX(t('ui.remove'), () => { d.risk_words = list.filter((x) => x !== v); app.render('cx') }))),
-      h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = add.v.trim(); if (v && !list.includes(v)) { d.risk_words = [...list, v]; app.render('cx') } } },
-        input('', (v) => { add.v = v }, { class: 'sm', style: 'width:140px', maxlength: 40, placeholder: t('ui.add_value'), 'data-k': 'risk' }))))
+    return field(t('set.risk_words'), h('div', { class: 'chips' }, wordChips(list, (v) => { d.risk_words = list.filter((x) => x !== v) }),
+      adder('risk', t('ui.add_value'), (v) => { if (!list.includes(v)) d.risk_words = [...list, v]; app.render('cx') }, { style: 'width:140px', 'aria-label': `${t('set.risk_words')} ${t('ui.add_value')}` })))
   }
   async function saveTypes() {
-    const r = await load(() => call('save_types', S.typeDraft))
-    if (r) { S.typeDraft = null; toast(t('ui.saved'), 'ok'); refreshData('template') }
+    const ov = await load(() => call('overview'))
+    if (!ov) return
+    const draft = structuredClone(follow(S, 'typeDraft', typesOf(ov.types)))
+    const r = await load(() => call('save_types', draft))
+    if (r) { settled(S, 'typeDraft', draft, typesOf(r)); toast(t('ui.saved'), 'ok') }
+    refreshData('template')
   }
   function viewTemplate() {
     const tp = S.tpl
     if (!tp) return loading()
-    if (!S.typeDraft) S.typeDraft = { q_type: [...tp.types.q_type], service_type: [...tp.types.service_type], customer_type: [...tp.types.customer_type] }
-    if (!S.setDraft) S.setDraft = structuredClone(tp.settings)
+    if (!S.typeDraft) follow(S, 'typeDraft', typesOf(tp.types))
+    if (!S.setDraft) follow(S, 'setDraft', tp.settings)
     const d = S.setDraft
     return [
       h('div', { class: 'split' },
         h('div', { class: 'card stack g12' }, h('div', { class: 'between' }, h('h3', {}, t('ui.types')), tp.types.suggested ? badge(t('ui.suggested'), 'accent') : null),
-          AXES.map((a) => typeEditor(a, S.typeDraft[a])),
+          AXES.map(typeEditor),
           h('div', { class: 'row end' },
             btn('ghost sm', t('ui.suggest'), async () => { S.busy = 'suggest'; app.render('cx'); const r = await load(() => call('suggest_types')); S.busy = ''; if (r) S.typeDraft = null; refreshData('template') }, { disabled: S.busy === 'suggest' || tp.tickets < 3 }),
             btn('sm', t('ui.save'), saveTypes))),
@@ -616,24 +664,27 @@ const cx = (() => {
   // ---------- the to-do tab ----------
   const STATES = ['reply', 'wait', 'done']
   let saving = Promise.resolve()
-  async function refreshInbox() {
+  async function refreshInbox(quiet) {
     if (!S.ov) await refreshOv()
-    const state = S.state
-    const r = await load(() => call('inbox', { state, limit: S.limit }))
-    if (r && state === S.state) S.box = r
-    // On a wide screen the first task is open from the start.
-    if (S.box && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.auto = S.box.rows[0]?.ticket ?? ''
-    await readTask()
+    const latest = inboxRead()
+    const r = await load(() => call('inbox', { state: S.state, limit: S.limit }))
+    if (r && latest()) S.box = r
+    // On a wide screen the first task is open from the start. It stays while its reply or memo is being typed.
+    const typing = quiet && ['draft-', 'memo-'].some((k) => TYPED.field?.id === k + S.sel)
+    if (!typing && S.box?.rows && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.auto = S.box.rows[0]?.ticket ?? ''
+    await readTask(quiet)
   }
-  async function readTask() {
+  async function readTask(quiet) {
     const id = S.sel
     if (!id) S.task = null
     else {
-      const r = await load(() => call('task', { ticket: id }))
+      await saving
+      const r = await readOne('task', { ticket: id })
       if (id !== S.sel) return
-      S.task = r
+      if (r) S.task = r
+      else if (r === null || !S.task) Object.assign(S, { sel: '', detail: false, task: null })
     }
-    app.render('cx')
+    show(quiet)
   }
   function pickTask(id) { S.sel = id; S.detail = true; S.task = S.task?.ticket === id ? S.task : null; app.render('cx'); return readTask() }
   function pickState(k) { S.state = k; S.sel = ''; S.detail = false; S.task = null; S.limit = 100; S.box = S.box ? { ...S.box, rows: null } : null; app.render('cx'); refreshInbox() }
@@ -673,7 +724,7 @@ const cx = (() => {
   const priTag = (p) => p === 'urgent' || p === 'high' ? badge(t('tk.pri.' + p), p === 'urgent' ? 'danger' : 'warn') : null
   function inboxRow(r) {
     const done = r.state === 'done'
-    return h('button', { type: 'button', class: 'pick todo' + (r.ticket === S.sel ? ' on' : ''), 'aria-current': r.ticket === S.sel ? 'true' : null, onclick: () => pickTask(r.ticket) },
+    return h('button', { type: 'button', 'data-id': r.ticket, class: 'pick todo' + (r.ticket === S.sel ? ' on' : ''), 'aria-current': r.ticket === S.sel ? 'true' : null, onclick: () => pickTask(r.ticket) },
       h('div', { class: 'between' }, h('div', { class: 'row wrap g4' }, done ? null : priTag(r.priority), r.angry ? badge(t('ui.angry'), 'danger') : null, badge(r.type || t('ui.unclassified')), r.again && !done ? badge(t('in.again'), 'accent') : null),
         h('span', { class: 'meta num', style: 'flex:none' }, whenShort(done ? r.done_at : r.last_at))),
       h('div', { class: 'ellipsis t13 b' }, r.title || '-'),
@@ -684,7 +735,7 @@ const cx = (() => {
     if (!S.sel) return h('div', { class: 'card meta' }, t('in.pick'))
     if (!k) return loading()
     const d = k.draft, busy = !!S.busy, done = k.state === 'done'
-    const rule = done ? '' : k.rule_name || t('tk.default_' + k.rule)
+    const rule = done ? '' : ruleTitle(k.rule, k.rule_name)
     const note = d.pending && !d.text ? t('in.draft_making') : d.failed ? t('in.draft_failed') : d.old ? t('in.draft_old') : d.basis ? t('task.basis', { doc: d.basis }) : t('in.draft_none')
     return h('div', { class: 'card stack g12' },
       h('div', { class: 'between' }, h('div', { class: 'row wrap g4' }, done ? null : priTag(k.priority), k.angry ? badge(t('ui.angry'), 'danger') : null, badge(k.type || t('ui.unclassified')), k.ai_failed ? badge(t('conn.error'), 'warn') : null,
@@ -700,10 +751,10 @@ const cx = (() => {
         k.app === 'made' ? btn('outline sm', t('in.in_app'), () => openTask(k.ref)) : k.app ? badge(t('in.app_pending'), 'warn') : done ? null : btn('outline sm', t('in.send'), () => act('send'), { disabled: busy })),
       k.error ? h('div', { class: 'error' }, t(k.error)) : null,
       done && !d.text ? null : h('div', { class: 'stack' }, h('div', { class: 'between' }, h('h3', {}, t('in.draft')), h('span', { class: 'meta ellipsis', title: note }, note)),
-        h('textarea', { rows: 5, maxlength: 5000, placeholder: t('in.draft_ph'), 'aria-label': t('in.draft'), 'data-k': 'todo-draft', oninput: (e) => { d.text = e.target.value }, onchange: (e) => saveTask({ draft: e.target.value }) }, d.text),
+        h('textarea', { rows: 5, maxlength: 5000, placeholder: t('in.draft_ph'), 'aria-label': t('in.draft'), id: 'draft-' + k.ticket, oninput: (e) => { d.text = e.target.value }, onchange: (e) => saveTask({ draft: e.target.value }) }, d.text),
         h('div', { class: 'row end' }, btn('ghost sm', t('in.redraft'), () => act('draft'), { disabled: busy }), btn('outline sm', t('in.copy'), () => copyText(d.text), { disabled: !d.text && !d.edited }))),
       h('div', { class: 'stack' }, h('h3', {}, t('in.memo')),
-        h('textarea', { rows: 2, style: 'min-height:56px', maxlength: 5000, 'aria-label': t('in.memo'), 'data-k': 'todo-memo', oninput: (e) => { k.memo = e.target.value }, onchange: (e) => saveTask({ memo: e.target.value }) }, k.memo)))
+        h('textarea', { rows: 2, style: 'min-height:56px', maxlength: 5000, 'aria-label': t('in.memo'), id: 'memo-' + k.ticket, oninput: (e) => { k.memo = e.target.value }, onchange: (e) => saveTask({ memo: e.target.value }) }, k.memo)))
   }
   function viewInbox() {
     const b = S.box
@@ -725,11 +776,12 @@ const cx = (() => {
 
   // ---------- tasks made from conversations ----------
   const PRI = ['urgent', 'high', 'medium', 'low', 'none']
-  async function refreshTasks() {
+  async function refreshTasks(quiet) {
     const [tk, rules] = await Promise.all([load(() => call('auto_tasks', { limit: 100 })), load(() => call('task_rules'))])
     S.tk = tk ?? S.tk
     S.tkRules = rules ?? S.tkRules
-    app.render('cx')
+    if (S.tkDraft) follow(S, 'tkDraft', rulesOf(S.tkRules))
+    show(quiet)
   }
   function taskLine() {
     const k = S.tk
@@ -740,7 +792,10 @@ const cx = (() => {
         k.late ? badge(t('tk.late_n', { n: fmtNum(k.late) }), 'warn') : null, k.state?.error ? badge(t(k.state.error), 'danger') : null),
       btn('outline sm', t('ui.see'), () => app.open('todo'))))
   }
-  const ruleName = (r) => r.name || t('tk.default_' + r.id)
+  /** Only the rules that came with the plugin have a name while theirs is blank. */
+  const ruleTitle = (id, name) => name || (known('tk.default_' + id) ? t('tk.default_' + id) : '')
+  const ruleName = (r) => ruleTitle(r.id, r.name) || t('tk.name')
+  const rulesOf = (v) => v.rules.map((x) => x.rule)
   const taskTag = (st) => badge(t('tk.status.' + st), { error: 'danger', late: 'warn', closed: '', pending: 'warn' }[st] ?? 'ok')
   function viewTaskList() {
     const k = S.tk
@@ -752,10 +807,10 @@ const cx = (() => {
     if (!k.rows.length) return [head, empty(t('tk.no_tasks'), t('tk.no_tasks_hint'), btn('outline sm', t('tk.rules'), () => { S.tkTab = 'rules'; app.render('cx') }))]
     return [head, h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
       h('tr', {}, h('th', {}, t('tk.col.at')), h('th', {}, t('tk.col.title')), h('th', {}, t('tk.col.rule')), h('th', {}, t('tk.col.priority')), h('th', {}, t('tk.col.due')), h('th', {}, t('tk.col.status')), h('th', {}, t('tk.col.made'))),
-      k.rows.map((r) => h('tr', { class: 'click', onclick: () => openTicket(r.ticket) },
+      k.rows.map((r) => h('tr', { class: 'click', 'data-id': r.ticket },
         h('td', { class: 'num meta' }, when(r.at)),
-        h('td', { class: 'cut' }, h('span', { class: 'row' }, r.angry ? badge(t('ui.angry'), 'danger') : null, h('span', { class: 'ellipsis' }, r.title)), r.draft ? h('span', { class: 'meta' }, t('tk.has_draft')) : null),
-        h('td', { class: 'cut meta' }, r.rule_name || t('tk.default_' + r.rule)),
+        h('td', { class: 'cut' }, h('span', { class: 'row' }, r.angry ? badge(t('ui.angry'), 'danger') : null, rowBtn(r.title || '-', () => openTicket(r.ticket))), r.draft ? h('span', { class: 'meta' }, t('tk.has_draft')) : null),
+        h('td', { class: 'cut meta' }, ruleTitle(r.rule, r.rule_name)),
         h('td', {}, r.priority ? badge(t('tk.pri.' + r.priority), r.priority === 'urgent' ? 'danger' : '') : '-'),
         h('td', { class: 'num' }, r.due_at ? `${shortDay(r.due_at)} ${r.due_at.slice(11, 16)}` : '-'),
         h('td', {}, taskTag(r.status), r.status === 'closed' && r.reason ? h('div', { class: 'meta' }, t('tk.reason.' + r.reason)) : null, r.error && r.status !== 'pending' ? h('div', { class: 'meta' }, t(r.error)) : null),
@@ -765,49 +820,54 @@ const cx = (() => {
     return field(label, h('div', { class: 'chips' }, all.map((v) => h('button', { type: 'button', class: 'chip' + (list.includes(v) ? ' on' : ''), 'aria-pressed': String(list.includes(v)),
       onclick: () => { const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); app.render('cx') } }, name(v)))))
   }
-  function tagPick(list) {
-    const add = { v: '' }
-    return field(t('tk.tags'), h('div', { class: 'chips' }, list.map((v, i) => h('span', { class: 'chip' }, v, removeX(t('ui.remove'), () => { list.splice(i, 1); app.render('cx') }))),
-      h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = add.v.trim(); if (v && !list.includes(v)) { list.push(v); app.render('cx') } } },
-        input('', (v) => { add.v = v }, { class: 'sm', style: 'width:120px', maxlength: 40, placeholder: t('ui.add_value') }))))
+  function tagPick(r) {
+    return field(t('tk.tags'), h('div', { class: 'chips' }, wordChips(r.tags, (v) => { r.tags = r.tags.filter((x) => x !== v) }),
+      adder('rule-tag-' + r.id, t('ui.add_value'), (v) => { if (!r.tags.includes(v)) r.tags = [...r.tags, v]; app.render('cx') }, { style: 'width:120px', 'aria-label': `${t('tk.tags')} ${t('ui.add_value')}` })))
   }
-  function ruleCard(r, i, v) {
-    const d = S.tkDraft
-    const numIn = (key, label) => field(label, h('input', { type: 'number', min: 0, value: r[key] || '', oninput: (e) => { r[key] = Number(e.target.value) || 0 } }))
+  function ruleCard(r, v) {
+    const numIn = (key, label) => field(label, h('input', { type: 'number', min: 0, id: `rule-${key}-${r.id}`, value: r[key] || '', oninput: (e) => { r[key] = Number(e.target.value) || 0 } }))
     const stat = v.rules.find((x) => x.rule.id === r.id)
-    return h('div', { class: 'card stack g12' },
-      h('div', { class: 'between wrap' }, h('div', { class: 'row grow', style: 'min-width:200px' }, sw(r.enabled, () => { r.enabled = !r.enabled; app.render('cx') }),
-        input(r.name, (x) => { r.name = x }, { class: 'grow', maxlength: 80, placeholder: ruleName(r), 'aria-label': t('tk.name') })),
-        h('label', { class: 'row', style: 'flex:none' }, t('tk.to_app'), sw(r.to_app, () => { r.to_app = !r.to_app; app.render('cx') })),
+    const flip = (key, label) => sw(`${ruleName(r)} ${label}`.trim(), r[key], () => { r[key] = !r[key]; app.render('cx') })
+    return h('div', { class: 'card stack g12', 'data-id': r.id },
+      h('div', { class: 'between wrap' }, h('div', { class: 'row grow', style: 'min-width:200px' }, flip('enabled', ''),
+        input(r.name, (x) => { r.name = x }, { class: 'grow', maxlength: 80, placeholder: ruleName(r), 'aria-label': t('tk.name'), id: 'rule-name-' + r.id })),
+        h('div', { class: 'row', style: 'flex:none' }, t('tk.to_app'), flip('to_app', t('tk.to_app'))),
         h('div', { class: 'row' }, stat ? badge(t('tk.today_n', { n: fmtNum(stat.today) })) : null,
           stat?.last_run ? h('span', { class: 'meta num' }, when(stat.last_run)) : null,
-          removeX(t('ui.remove'), () => { d.splice(i, 1); app.render('cx') }))),
+          removeX(`${t('ui.remove')} ${ruleName(r)}`, () => { S.tkDraft = S.tkDraft.filter((x) => x !== r); app.render('cx') }))),
       h('div', { class: 'row wrap' },
-        h('label', { class: 'row' }, sw(r.mine, () => { r.mine = !r.mine; app.render('cx') }), t('tk.mine')),
-        h('label', { class: 'row' }, sw(r.unassigned, () => { r.unassigned = !r.unassigned; app.render('cx') }), t('tk.unassigned'))),
+        h('div', { class: 'row' }, flip('mine', t('tk.mine')), t('tk.mine')),
+        h('div', { class: 'row' }, flip('unassigned', t('tk.unassigned')), t('tk.unassigned'))),
       v.types.length ? listPick(t('tk.types'), v.types, r.types, (x) => x) : null,
       listPick(t('tk.channels'), v.channels, r.channels, chanName),
       h('div', { class: 'g3' },
         field(t('tk.angry'), select(r.angry, ['any', 'yes', 'no'].map((x) => [x, t('tk.angry_' + x)]), (x) => { r.angry = x })),
         numIn('wait_min', t('tk.wait')),
         field(t('tk.priority'), select(r.priority, PRI.map((x) => [x, t('tk.pri.' + x)]), (x) => { r.priority = x }))),
-      h('div', { class: 'g3' }, numIn('due_hours', t('tk.due')), field(t('tk.project'), input(r.project, (x) => { r.project = x }, { maxlength: 200 }))),
-      tagPick(r.tags))
+      h('div', { class: 'g3' }, numIn('due_hours', t('tk.due')), field(t('tk.project'), input(r.project, (x) => { r.project = x }, { maxlength: 200, id: 'rule-project-' + r.id }))),
+      tagPick(r))
+  }
+  async function saveTaskRules() {
+    const v = await load(() => call('task_rules'))
+    if (!v) return
+    const draft = structuredClone(follow(S, 'tkDraft', rulesOf(v)))
+    const r = await load(() => call('save_task_rules', { rules: draft.map(savedId) }))
+    if (r) { S.tkRules = r; settled(S, 'tkDraft', draft, rulesOf(r)); toast(t('ui.saved'), 'ok') }
+    app.render('cx')
   }
   function viewTaskRules() {
     const v = S.tkRules
     if (!v) return loading()
-    if (!S.tkDraft) S.tkDraft = structuredClone(v.rules.map((x) => x.rule))
-    const d = S.tkDraft
+    const d = S.tkDraft ?? follow(S, 'tkDraft', rulesOf(v))
     const me = v.people.length
       ? field(t('tk.me'), select(v.me, [['', t('tk.me_none')], ...v.people.map((p) => [p.id, p.name])], async (x) => { await load(() => call('set_me', { person: x })); refreshTasks() }, { class: 'auto' }))
       : null
     return h('div', { class: 'stack g12' },
       h('div', { class: 'row wrap between' }, me, h('div', { class: 'row' }, v.default ? badge(t('tk.default')) : null)),
       !v.me && d.some((r) => r.mine) ? h('div', { class: 'meta' }, t('tk.me_hint')) : null,
-      d.map((r, i) => ruleCard(r, i, v)),
-      h('div', { class: 'row between' }, btn('outline sm', t('tk.add_rule'), () => { d.push({ id: '', name: '', enabled: true, mine: false, unassigned: false, types: [], channels: [], angry: 'any', wait_min: 0, tags: [], priority: 'medium', due_hours: 0, project: '', to_app: false }); app.render('cx') }),
-        btn('sm', t('ui.save'), async () => { const r = await load(() => call('save_task_rules', { rules: d })); if (r) { S.tkRules = r; S.tkDraft = null; toast(t('ui.saved'), 'ok'); app.render('cx') } })))
+      d.map((r) => ruleCard(r, v)),
+      h('div', { class: 'row between' }, btn('outline sm', t('tk.add_rule'), () => { S.tkDraft.push({ id: newId(), name: '', enabled: true, mine: false, unassigned: false, types: [], channels: [], angry: 'any', wait_min: 0, tags: [], priority: 'medium', due_hours: 0, project: '', to_app: false }); app.render('cx') }),
+        btn('sm', t('ui.save'), saveTaskRules)))
   }
   /** The tasks sub of the respond tab. */
   function viewTasks() {
@@ -819,13 +879,13 @@ const cx = (() => {
   const tasksLabel = () => [t('tk.tab'), S.tk?.late ? count(S.tk.late) : null]
 
   // ---------- the tabs ----------
-  function reload() {
+  function reload(quiet) {
     const tab = app.tab()
-    if (tab === 'todo') return refreshInbox()
-    if (tab === 'now') return refreshNow()
-    if (tab === 'voc') return refreshVoc()
-    if (tab === 'agents') return refreshAgents()
-    if (tab === 'data') return refreshData(data.S.tab)
+    if (tab === 'todo') return refreshInbox(quiet)
+    if (tab === 'now') return refreshNow(quiet)
+    if (tab === 'voc') return refreshVoc(quiet)
+    if (tab === 'agents') return refreshAgents(quiet)
+    if (tab === 'data') return refreshData(data.S.tab, quiet)
   }
   /** As in style.css: the to-do list and its task are two screens. */
   const narrow = matchMedia('(max-width: 820px)')
@@ -866,6 +926,6 @@ const cx = (() => {
     else return
     app.render('cx')
   }
-  const editing = () => !!(S.edit || S.peek || S.drawer?.edit || S.tkDraft && app.tab() === 'act')
-  return { S, viewInbox, refreshInbox, replies: () => S.box?.counts.reply ?? 0, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, place, lead, PARTS }
+  const editing = () => !!(S.edit || S.peek || S.drawer?.edit)
+  return { S, viewInbox, refreshInbox, replies: () => S.box?.counts.reply ?? 0, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, refreshOpen, place, lead, PARTS }
 })()

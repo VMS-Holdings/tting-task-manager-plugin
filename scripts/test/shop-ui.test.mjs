@@ -17,7 +17,7 @@ test('shop: the screen and the server work out the same money', () => {
 })
 
 test('shop: a typed number is read as people write it where they live', () => {
-  const core = readFileSync(join(SHOP, 'ui', 'core.js'), 'utf8')
+  const core = readFileSync(join(SHOP, 'ui', 'parts.js'), 'utf8')
   const parse = (lang) => new Function('lang', `${core.match(/^function parse\([\s\S]*?^}/m)[0]}\nreturn parse`)(lang)
   for (const lang of ['en', 'ko', 'ja', 'zh-Hans', 'es', 'fr', 'pt-BR']) for (const [typed, n] of [['14,200', lang === 'en' ? 14200 : null], ['14,200원', lang === 'ko' ? 14200 : null], ['1.234,56', 1234.56], ['1,234.56', 1234.56], ['1.299.000', 1299000], ['1,299,000', 1299000], ['12,5', 12.5], ['9.80', 9.8], ['-3', -3], ['', 0], [null, 0], ['x', 0], [14200, 14200]]) if (n != null) assert.equal(parse(lang)(typed), n, `${lang} ${typed}`)
   assert.deepEqual(['1.299', '0.125', '1,299'].map((v) => parse('es')(v)), [1299, 0.125, 1.299])
@@ -43,7 +43,7 @@ test('shop: every text the screen and the server ask for is there, and no other'
 })
 
 test('shop: every screen file is loaded', () => {
-  const html = readFileSync(join(SHOP, 'ui', 'index.html'), 'utf8')
-  const loaded = [...html.matchAll(/src="([^"]+)"/g)].map((m) => m[1]).sort()
+  const html = ['index.html', 'widget.html'].map((f) => readFileSync(join(SHOP, 'ui', f), 'utf8')).join('\n')
+  const loaded = [...new Set([...html.matchAll(/src="([^"]+)"/g)].map((m) => m[1]))].sort()
   assert.deepEqual(loaded, readdirSync(join(SHOP, 'ui')).filter((f) => f.endsWith('.js')).sort())
 })

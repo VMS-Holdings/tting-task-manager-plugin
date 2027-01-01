@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 pub use buys::{cover, rows as buy_rows};
 pub use listings::{halt_sold_out, in_shop, prices, rows as listing_rows, settle, settle_later, uploaded_count};
 pub use orders::{collect_all, decide_all, order_rows};
-pub use ships::{Way, rule_rows, seed, way_rows, ways};
+pub use ships::{Way, rule_rows, rules, seed, way_free, way_rows, ways};
 
 pub const METHODS: &[&str] = &[
     "listings", "list_add", "list_send", "price_set", "price_calc", "price_send", "halt", "resume", "uploaded", "recheck",

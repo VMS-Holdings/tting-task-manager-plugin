@@ -171,7 +171,7 @@ pub fn run(
     let mut run = store.start_run(&conn.kind, manual).unwrap_or_default();
     conn.status = "syncing".into();
     conn.error = None;
-    let _ = store.put_connector(conn);
+    let _ = store.keep_connector(conn);
     let Some(src) = source(&conn.kind) else {
         run.status = "failed".into();
         run.error = Some("error.bad_kind".into());
@@ -212,7 +212,10 @@ pub fn run(
                 }
                 mark(&batch);
                 conn.cursor = cursor;
-                let _ = store.put_connector(conn);
+                if store.keep_connector(conn) == Ok(false) {
+                    run.status = "done".into();
+                    return finish(store, conn, run);
+                }
                 if done {
                     run.status = "done".into();
                     conn.synced_at = Some(crate::util::now());
@@ -273,7 +276,7 @@ fn finish(store: &Store, conn: &mut Connector, mut run: Run) -> Run {
     }
     conn.error = run.error.clone();
     conn.tickets = store.count_by_source(&conn.kind);
-    let _ = store.put_connector(conn);
+    let _ = store.keep_connector(conn);
     let _ = store.end_run(&run);
     run
 }

@@ -139,7 +139,7 @@ const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 /** What the person changed in `mine` since it was read as `was`, laid over `now`, which a tool may have changed meanwhile. */
 function rebase(was, mine, now) {
-  if (same(mine, was)) return structuredClone(now)
+  if (same(mine, was) || same(mine, now)) return structuredClone(now)
   if (same(now, was)) return mine
   if (isMap(mine) && isMap(now)) {
     const old = isMap(was) ? was : {}, out = {}
@@ -157,7 +157,9 @@ function rebase(was, mine, now) {
   }
   // Lists without ids: each item where it was, then what each side has added.
   if (Array.isArray(mine) && Array.isArray(now) && mine.length >= old.length && now.length >= old.length) {
-    return [...old.map((x, i) => rebase(x, mine[i], now[i])), ...now.slice(old.length), ...mine.slice(old.length)]
+    // What both have added is the draft's own item, saved already.
+    const added = now.slice(old.length)
+    return [...old.map((x, i) => rebase(x, mine[i], now[i])), ...added, ...mine.slice(old.length).filter((x) => !added.some((y) => same(x, y)))]
   }
   return mine
 }
@@ -172,6 +174,8 @@ function settled(S, key, sent, now) {
   S[key] = rebase(sent, S[key] ?? sent, now)
   S[key + 'Was'] = structuredClone(now)
 }
+/** For what is read again and again: says whether a reading is still the last one, since answers come in any order. */
+const readings = () => { let last = 0; return () => { const mine = ++last; return () => mine === last } }
 /** Changes that read what is saved and write it back go one after another: two at once would lose one. */
 let turn = Promise.resolve()
 const inTurn = (fn) => (turn = turn.then(fn, fn))

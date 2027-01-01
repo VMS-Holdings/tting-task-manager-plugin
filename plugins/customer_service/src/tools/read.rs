@@ -1,7 +1,7 @@
 //! Tools that only read, and the one that writes a file for the person.
 use super::*;
 use crate::cx::model::{AXES, CHANNELS};
-use crate::cx::util::{mask_name, mask_text};
+use crate::cx::util::{mask_name, mask_phone, mask_text};
 use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -260,32 +260,59 @@ fn hide(v: &mut Value) {
 
 /// The cells of a table as the user brought it: contact details in any column, and the names in a column of customers.
 fn hide_cells(v: &mut Value) {
-    const WHO: [&str; 8] = [
-        "고객",
-        "고객명",
-        "이름",
-        "성함",
-        "구매자",
-        "수령인",
-        "customer",
-        "customer_name",
-    ];
-    let who: Vec<bool> = list_of(v, "columns")
+    // Names of columns in lower case, without spaces and marks.
+    const WHO_ENDS: &str = "고객 고객명 이름 성함 성명 구매자 구매자명 주문자 주문자명 수령인 수취인 받는사람 받는분 회원명 예금주 \
+        顧客 顧客名 お客様 お客様名 氏名 名前 購入者 注文者 受取人 客户 客户名 客户名称 姓名 顾客 买家 收件人 收货人 联系人 \
+        customer customername clientname buyer buyername recipient recipientname contactname fullname firstname lastname";
+    const WHO_IS: &str = "name client cliente nombre nombrecompleto nombredelcliente nombredecliente nombrecliente apellido apellidos \
+        comprador destinatario nom nomcomplet prénom nomduclient nomclient acheteur destinataire nome nomecompleto nomedocliente \
+        nomecliente sobrenome destinatário";
+    const PHONE_HAS: &str = "전화 연락처 휴대 핸드폰 폰번호 계좌 카드번호 주민 電話 携帯 口座 电话 手机 \
+        phone mobile telef teléf celular móvil accountnumber cardnumber";
+    const PHONE_IS: &str = "tel telno fax portable";
+    let any = |list: &str, fits: &dyn Fn(&str) -> bool| list.split_whitespace().any(fits);
+    let whole = |x: &Value| {
+        let n = x.as_f64().filter(|n| *n > 0.0 && n.fract() == 0.0)?;
+        Some(format!("{n:.0}"))
+    };
+    // 010-2… to 010-9… without the 0 that is lost when it is read as a number.
+    let mobile = |n: &String| n.len() == 10 && ("102".."11").contains(&n.as_str());
+
+    let names: Vec<String> = list_of(v, "columns")
         .iter()
         .map(|c| {
             let name = c["name"].as_str().or(c.as_str()).unwrap_or_default();
-            WHO.iter().any(|w| name.to_lowercase().ends_with(w))
+            let name = name.to_lowercase();
+            name.chars().filter(|c| c.is_alphanumeric()).collect()
         })
         .collect();
+    let hidden: Vec<(bool, bool)> = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let who = any(WHO_ENDS, &|w| name.ends_with(w)) || any(WHO_IS, &|w| name == w);
+            let phone = any(PHONE_HAS, &|w| name.contains(w)) || any(PHONE_IS, &|w| name == w);
+            let rows = list_of(v, "rows").iter();
+            let numbers: Vec<String> = rows.filter_map(|r| whole(&r[i])).collect();
+            let mobiles = numbers.iter().filter(|n| mobile(n)).count();
+            (who, phone || mobiles * 2 > numbers.len())
+        })
+        .collect();
+    let long = |s: &str| s.chars().filter(char::is_ascii_digit).count() >= 7;
     for row in v["rows"].as_array_mut().into_iter().flatten() {
-        for (i, x) in row.as_array_mut().into_iter().flatten().enumerate() {
-            if let Value::String(s) = x {
-                *s = if who.get(i) == Some(&true) {
-                    mask_name(s)
-                } else {
-                    mask_text(s)
-                };
-            }
+        for (x, (who, phone)) in row.as_array_mut().into_iter().flatten().zip(&hidden) {
+            let shown = match x {
+                Value::String(s) if *who => mask_name(s),
+                Value::String(s) => match mask_text(s) {
+                    same if *phone && same == *s && long(s) => mask_phone(s),
+                    masked => masked,
+                },
+                _ => match whole(x) {
+                    Some(n) if *phone && long(&n) => mask_phone(&n),
+                    _ => continue,
+                },
+            };
+            *x = json!(shown);
         }
     }
 }
@@ -515,7 +542,7 @@ fn sources(hub: &Hub, args: &Value) -> Out<Done> {
         t => list_of(s, "tables").iter().find(|x| x["name"] == t),
     };
     let table = table.ok_or_else(|| tell("This source has no such table."))?;
-    let of = json!({ "source": s["id"], "table": table["name"], "limit": args["limit"].as_i64().unwrap_or(20) });
+    let of = json!({ "source": s["id"], "table": table["name"], "limit": args["limit"].as_i64().unwrap_or(20).clamp(1, 200) });
     let mut rows = ask(hub, "data", "preview", of)?;
     hide_cells(&mut rows);
     done(

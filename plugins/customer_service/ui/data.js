@@ -138,13 +138,15 @@ const data = (() => {
     render()
     await loadPreview()
   }
+  const previewRead = readings(), resultsRead = readings(), approvalsRead = readings()
   async function loadPreview(quiet) {
+    const latest = previewRead()
     const s = S.ov?.sources.find((x) => x.id === S.srcSel)
     if (!s || !s.tables.length) { S.preview = null; show(quiet); return }
     const table = s.tables.some((x) => x.name === S.srcTable) ? S.srcTable : s.tables[0].name
     let p
     try { p = await call('preview', { source: s.id, table, limit: 20 }) } catch (err) { p = { error: errorText(err) } }
-    if (S.srcSel !== s.id) return
+    if (!latest() || S.srcSel !== s.id) return
     S.preview = p
     show(quiet)
   }
@@ -524,8 +526,9 @@ const data = (() => {
         if (!again) S.aiDraft = null
         follow(S, 'aiDraft', p.draft || p)
       }
+      const latest = resultsRead()
       const r = await call('ai_results', { id, filter: S.aiFilter === 'all' ? '' : S.aiFilter, limit: S.aiLimit })
-      if (S.aiSel === id) S.aiResults = r
+      if (latest() && S.aiSel === id) S.aiResults = r
     } catch (err) {
       S.aiError = errorText(err)
     } finally { show(quiet) }
@@ -886,8 +889,10 @@ const data = (() => {
 
   // ---------- approvals ----------
   async function loadApprovals(quiet) {
+    const latest = approvalsRead()
     try {
       const r = await call('approvals', { status: S.apStatus })
+      if (!latest()) return
       S.apList = r.approvals
       S.apCounts = r.counts
       if (!S.apList.some((a) => a.id === S.apSel)) S.apSel = S.apList[0]?.id ?? null

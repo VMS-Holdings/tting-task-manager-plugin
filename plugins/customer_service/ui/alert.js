@@ -429,10 +429,13 @@ const alerts = (() => {
   }
 
   // ---------- history ----------
+  const alertsRead = readings()
   async function loadAlerts() {
+    const latest = alertsRead()
     const since = S.range === 'all' ? undefined : new Date(Date.now() - Number(S.range) * 864e5).toISOString().slice(0, 19) + 'Z'
     try {
       const [shown, fresh] = await Promise.all([call('alerts', { since }), call('alerts', { status: 'new' })])
+      if (!latest()) return
       S.list = shown.alerts
       S.fresh = fresh.alerts
       const id = assist.S.alertId

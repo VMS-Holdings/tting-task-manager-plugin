@@ -868,8 +868,12 @@ const board = (() => {
     else render()
   }
   function pickObject(id) { Object.assign(R(), { object: id, groups: [[]], columns: null, sort: null, nl: null, view: null, data: null, offset: 0, dirty: false }); initRecords() }
+  const fieldsRead = readings(), recordsRead = readings()
   async function loadFields(quiet) {
-    try { R().fields = await call('fields', { object: R().object }) } catch (e) { R().fields = { fields: [], object: R().object }; toast(errorText(e)) }
+    const object = R().object, latest = fieldsRead()
+    const fields = await call('fields', { object }).catch((e) => { toast(errorText(e)); return { fields: [], object } })
+    if (!latest()) return
+    R().fields = fields
     show(quiet)
   }
   async function loadViews(quiet) {
@@ -878,14 +882,20 @@ const board = (() => {
   }
   const groupsArg = () => R().groups.filter((g) => g.length)
   async function loadRecords(quiet) {
-    const r = R()
+    const r = R(), latest = recordsRead()
+    if (!quiet) r.checked = new Set()
     show(quiet)
     const args = { object: r.object, groups: groupsArg(), q: r.q, columns: r.columns, sort: r.sort, limit: 25, offset: r.offset }
-    try { r.data = await call('records', args); r.error = null } catch (e) { r.data = null; r.error = e.message }
+    let data = null, error = null, stats = null
+    try { data = await call('records', args) } catch (e) { error = e.message }
+    if (!latest() || args.object !== r.object) return
+    Object.assign(r, { data, error })
     if (!quiet) r.checked = new Set()
     show(quiet)
     if (r.nl && r.data) {
-      try { r.stats = await call('record_stats', { object: r.object, groups: groupsArg(), q: r.q }) } catch { r.stats = null }
+      try { stats = await call('record_stats', { object: r.object, groups: groupsArg(), q: r.q }) } catch {}
+      if (!latest()) return
+      r.stats = stats
       show(quiet)
     }
   }
@@ -1090,19 +1100,20 @@ const board = (() => {
 
   // ---------- analysis ----------
   const A = () => S.an
+  const analysisRead = readings(), countRead = readings(), summaryRead = readings(), aggRead = readings(), drillRead = readings()
   async function loadAnalysis(quiet) {
     const a = A()
     if (!a.metric) a.metric = S.ov.metrics[0]?.id
     if (!a.metric) return
-    const metric = a.metric, was = quiet && a.data?.contributions?.[a.sel]
+    const metric = a.metric, was = quiet && a.data?.contributions?.[a.sel], latest = analysisRead()
+    if (!quiet) a.agg = null
     show(quiet)
     let data = null, error = null
     try { data = await call('analyze', { metric, ...periodArgs() }) } catch (e) { error = e.message }
-    // Another metric was picked since.
-    if (metric !== a.metric) return
+    // Another metric or period was picked since.
+    if (!latest() || metric !== a.metric) return
     const at = was && data ? data.contributions.findIndex((r) => r.prop === was.prop && r.value === was.value) : 0
     Object.assign(a, { data, error, sel: Math.max(at, 0), drill: data?.drill || null })
-    if (!quiet) a.agg = null
     show(quiet)
     if (!a.data) return
     const key = a.metric + JSON.stringify(S.period)
@@ -1116,27 +1127,36 @@ const board = (() => {
     return [conds]
   }
   async function loadRecordCount(quiet) {
-    const a = A()
-    try { a.recCount = (await call('records', { object: a.data.object, groups: analysisGroups(), limit: 1 })).total } catch { a.recCount = null }
+    const latest = countRead()
+    const r = await call('records', { object: A().data.object, groups: analysisGroups(), limit: 1 }).catch(() => null)
+    if (!latest()) return
+    A().recCount = r?.total ?? null
     show(quiet)
   }
   async function loadSummary() {
-    const a = A()
+    const a = A(), latest = summaryRead()
     a.summary = { busy: true }; render()
-    try { a.summary = await call('analysis_summary', { metric: a.metric, ...periodArgs() }) } catch (e) { a.summary = { error: e.message } }
+    const summary = await call('analysis_summary', { metric: a.metric, ...periodArgs() }).catch((e) => ({ error: e.message }))
+    if (!latest()) return
+    a.summary = summary
     render()
   }
   async function loadAgg(quiet) {
     const a = A()
     if (!a.aggProp) a.aggProp = a.data.props[0]?.field || ''
     if (!a.aggProp) return
-    try { a.agg = await call('panel', { panel: { id: 'agg', kind: 'table', metric: a.metric, prop: a.aggProp, metrics: [], x: 0, y: 0, w: 12, h: 4, opts: {} }, ...periodArgs() }) } catch (e) { a.agg = { error: e.message } }
+    const latest = aggRead()
+    const agg = await call('panel', { panel: { id: 'agg', kind: 'table', metric: a.metric, prop: a.aggProp, metrics: [], x: 0, y: 0, w: 12, h: 4, opts: {} }, ...periodArgs() }).catch((e) => ({ error: e.message }))
+    if (!latest()) return
+    a.agg = agg
     show(quiet)
   }
   async function pickDrill(i, quiet) {
-    const a = A(), row = a.data.contributions[i]
+    const a = A(), row = a.data.contributions[i], latest = drillRead()
     a.sel = i; show(quiet)
-    try { a.drill = await call('drill', { metric: a.metric, prop: row.prop, value: row.value, ...periodArgs() }) } catch { a.drill = null }
+    const drill = await call('drill', { metric: a.metric, prop: row.prop, value: row.value, ...periodArgs() }).catch(() => null)
+    if (!latest()) return
+    a.drill = drill
     show(quiet)
   }
   function viewAnalysis() {

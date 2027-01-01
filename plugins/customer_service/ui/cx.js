@@ -54,27 +54,38 @@ const cx = (() => {
     S.ov = await load(() => call('overview')) ?? S.ov
     if (S.ov) follow(S, 'setDraft', S.ov.settings)
   }
+  const nowRead = readings(), vocRead = readings(), agentsRead = readings(), inboxRead = readings()
   async function refreshNow(quiet) {
+    const latest = nowRead()
     await refreshOv()
     if (has()) {
       const [sum, tk] = await Promise.all([load(() => call('summary', args())), load(() => call('auto_tasks', { limit: 1 }))])
+      if (!latest()) return
       S.sum = sum
       S.tk = tk ?? S.tk
     }
     show(quiet)
   }
   async function refreshVoc(quiet) {
+    const latest = vocRead()
     await refreshOv()
     if (!has()) return show(quiet)
-    if (S.vocTab === 'types') S.voc = await load(() => call('voc', args({ axis: S.axis, sort: S.sort })))
-    else S.kw = await load(() => call('keywords', args()))
+    const types = S.vocTab === 'types'
+    const r = await load(() => types ? call('voc', args({ axis: S.axis, sort: S.sort })) : call('keywords', args()))
+    if (!latest()) return
+    S[types ? 'voc' : 'kw'] = r
     show(quiet)
   }
   async function refreshAgents(quiet) {
+    const latest = agentsRead()
     await refreshOv()
-    if (S.agTab === 'people' && has()) S.ag = await load(() => call('agents', args()))
-    if (S.agTab === 'staffing' && has()) S.staff = await load(() => call('staffing', { grain: S.grain }))
-    if (S.agTab === 'qa') { S.qa = await load(() => call('qa_criteria')) ?? S.qa; if (S.qa) follow(S, 'qaDraft', S.qa.criteria) }
+    const tab = S.agTab
+    if (tab === 'qa') { S.qa = await load(() => call('qa_criteria')) ?? S.qa; if (S.qa) follow(S, 'qaDraft', S.qa.criteria) }
+    else if (has()) {
+      const r = await load(() => tab === 'people' ? call('agents', args()) : call('staffing', { grain: S.grain }))
+      if (!latest()) return
+      S[tab === 'people' ? 'ag' : 'staff'] = r
+    }
     show(quiet)
   }
   async function refreshData(sub, quiet) {
@@ -618,6 +629,7 @@ const cx = (() => {
     const tp = S.tpl
     if (!tp) return loading()
     if (!S.typeDraft) follow(S, 'typeDraft', typesOf(tp.types))
+    if (!S.setDraft) follow(S, 'setDraft', tp.settings)
     const d = S.setDraft
     return [
       h('div', { class: 'split' },
@@ -654,11 +666,12 @@ const cx = (() => {
   let saving = Promise.resolve()
   async function refreshInbox(quiet) {
     if (!S.ov) await refreshOv()
-    const state = S.state
-    const r = await load(() => call('inbox', { state, limit: S.limit }))
-    if (r && state === S.state) S.box = r
-    // On a wide screen the first task is open from the start.
-    if (S.box?.rows && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.auto = S.box.rows[0]?.ticket ?? ''
+    const latest = inboxRead()
+    const r = await load(() => call('inbox', { state: S.state, limit: S.limit }))
+    if (r && latest()) S.box = r
+    // On a wide screen the first task is open from the start. It stays while its reply or memo is being typed.
+    const typing = quiet && ['draft-', 'memo-'].some((k) => TYPED.field?.id === k + S.sel)
+    if (!typing && S.box?.rows && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.auto = S.box.rows[0]?.ticket ?? ''
     await readTask(quiet)
   }
   async function readTask(quiet) {

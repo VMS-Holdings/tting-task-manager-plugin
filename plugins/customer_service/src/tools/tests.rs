@@ -820,6 +820,10 @@ fn reads_data_sources_and_fills_ai_properties() {
         (json!(250), 3)
     );
 
+    let all = json!({ "id": "반품 사유", "limit": 5000 });
+    let v = run(&hub, "customer_service_sources", all);
+    assert_eq!(list_of(&v, "rows").len(), 200);
+
     // A table that is renamed stays the table of its objects.
     let of = json!({ "source": id, "table": "반품 사유" });
     let mut draft = screen(&hub, "data.draft_object", of);
@@ -857,6 +861,47 @@ fn a_source_is_read_with_contact_details_hidden() {
         json!([
             ["김*늘", "010-****-5678", "우산"],
             ["이*", "k**@shop.kr", "컵"]
+        ])
+    );
+
+    let of = |name: &str, kind: &str| json!({ "name": name, "kind": kind });
+    let columns = json!([
+        of("Customer Name", "text"),
+        of("顧客名", "text"),
+        of("전화번호", "number"),
+        of("no", "number"),
+        of("Hotel", "number"),
+        of("매출", "number"),
+        of("Product name", "text")
+    ]);
+    let rows = json!([
+        [
+            "Kim Haneul",
+            "山田太郎",
+            "01012345678",
+            "01098765432",
+            "3",
+            "1250000000",
+            "Umbrella"
+        ],
+        ["Lee", "", "0212345678", "", "4", "1020000000", "Cup"]
+    ]);
+    let add = json!({ "kind": "manual", "name": "orders", "columns": columns, "rows": rows });
+    screen(&hub, "data.add_source", add);
+    let v = run(&hub, "customer_service_sources", json!({ "id": "orders" }));
+    assert_eq!(
+        v["rows"],
+        json!([
+            [
+                "K********l",
+                "山**郎",
+                "101***5678",
+                "109***5432",
+                3,
+                1_250_000_000,
+                "Umbrella"
+            ],
+            ["L*e", null, "212**5678", null, 4, 1_020_000_000, "Cup"]
         ])
     );
 }

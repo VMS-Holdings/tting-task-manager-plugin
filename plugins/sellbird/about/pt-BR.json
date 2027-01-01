@@ -17,7 +17,7 @@
   "steps": {
     "setup": {
       "title": "Coloque sua empresa e seu e-mail",
-      "body": "Diga o que você vende e em quais ramos e cidades procurar, e conecte sua conta de e-mail."
+      "body": "Diga o que você vende e em quais ramos e cidades procurar, e conecte sua conta de e-mail. O computador precisa ter o uv, programa que instala o Sellbird, e o Claude Code ou o Codex."
     },
     "find": {
       "title": "Procure empresas ou use sua lista",

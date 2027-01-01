@@ -175,7 +175,8 @@
     "edit": "Editar",
     "reject": "Descartar",
     "reject_ask": "O e-mail para {who} não será enviado. Não dá para desfazer.",
-    "rejected": "Descartado"
+    "rejected": "Descartado",
+    "changed": "Este e-mail mudou enquanto você editava. Ao salvar, o seu texto substitui este:"
   },
   "error": {
     "unfilled": "O e-mail ainda tem uma lacuna entre chaves, como o nome da empresa. Edite primeiro.",
@@ -213,7 +214,8 @@
     "no_city": "Digite pelo menos uma cidade.",
     "not_free": "Essa busca teria custo, então nada foi iniciado.",
     "no_email": "Esse e-mail não espera mais aprovação.",
-    "changed": "O e-mail mudou depois que você leu, então não foi aprovado. Leia de novo."
+    "changed": "O e-mail mudou depois que você leu, então não foi aprovado. Leia de novo.",
+    "changed_edit": "O e-mail mudou enquanto você editava, então seu texto não foi salvo. Ele continua aqui. Compare com o novo e salve de novo."
   },
   "mail": {
     "kind": "Serviço de e-mail",
@@ -333,6 +335,22 @@
     "resume_sending_note": "Os e-mails aprovados voltam a sair.",
     "start_note": "Usa o seu plano do Claude ou do Codex, lê as respostas da caixa e envia os e-mails aprovados.",
     "find_companies_note": "Grátis. Também lê os sites das empresas. Ninguém recebe mensagem.",
-    "read_website_note": "Substitui o que o Sellbird sabe do seu produto. Leva alguns minutos e usa o seu plano do Claude ou do Codex."
+    "read_website_note": "Substitui o que o Sellbird sabe do seu produto. Leva alguns minutos e usa o seu plano do Claude ou do Codex.",
+    "change": "Mudar o que o Sellbird pode olhar",
+    "add": "Adicionar pessoas para contatar",
+    "sender_name": "Mudar o nome do remetente",
+    "signals_on": "Permitir",
+    "signals_off": "Deixar de permitir",
+    "people": "Pessoas",
+    "confirms": "Você confirma",
+    "sender_name_note": "O Sellbird entra de novo na sua conta de e-mail e reinicia."
+  },
+  "widget": {
+    "title": "Esperando você",
+    "empty": "Ligue o Sellbird para ver aqui o que espera por você.",
+    "off": "Desligado",
+    "emails": "Para aprovar",
+    "replies": "Precisam de você",
+    "paused": "Envio pausado"
   }
 }

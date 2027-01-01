@@ -175,7 +175,8 @@
     "edit": "Edit",
     "reject": "Throw away",
     "reject_ask": "The email to {who} is not sent. This cannot be undone.",
-    "rejected": "Thrown away"
+    "rejected": "Thrown away",
+    "changed": "This email changed while you were editing. Saving replaces this text with yours:"
   },
   "error": {
     "unfilled": "This email still has a blank in curly braces, such as the company name. Edit it first.",
@@ -213,7 +214,8 @@
     "no_city": "Enter at least one city.",
     "not_free": "That search would cost money, so nothing was started.",
     "no_email": "That email no longer waits for approval.",
-    "changed": "The email changed after you read it, so it was not approved. Read it again."
+    "changed": "The email changed after you read it, so it was not approved. Read it again.",
+    "changed_edit": "The email changed while you were editing it, so your text was not saved. It is still here. Compare it with the new text and save again."
   },
   "mail": {
     "kind": "Mail service",
@@ -333,6 +335,22 @@
     "resume_sending_note": "Emails that were approved go out again.",
     "start_note": "Uses your Claude or Codex plan, reads the mailbox for replies and sends the emails you approved.",
     "find_companies_note": "Free. It also reads the companies' websites. Nobody is written to.",
-    "read_website_note": "Replaces what Sellbird knows about your product. Takes some minutes and uses your Claude or Codex plan."
+    "read_website_note": "Replaces what Sellbird knows about your product. Takes some minutes and uses your Claude or Codex plan.",
+    "change": "Change what Sellbird may look at",
+    "add": "Add people to write to",
+    "sender_name": "Change the sender's name",
+    "signals_on": "Allow",
+    "signals_off": "No longer allow",
+    "people": "People",
+    "confirms": "You confirm",
+    "sender_name_note": "Sellbird signs in to your mailbox again and restarts."
+  },
+  "widget": {
+    "title": "Waiting for you",
+    "empty": "Turn Sellbird on to see here what waits for you.",
+    "off": "Off",
+    "emails": "To approve",
+    "replies": "Needs you",
+    "paused": "Sending is paused"
   }
 }

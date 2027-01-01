@@ -5,7 +5,6 @@
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
     "sales_ledger": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 47 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
-    "sellbird": { "no_app": 1, "untold": 1, "no_asks": 1, "uncovered": 28 },
     "seller_manager": { "no_tools": 1, "no_asks": 1, "uncovered": 52 }
   }
 }

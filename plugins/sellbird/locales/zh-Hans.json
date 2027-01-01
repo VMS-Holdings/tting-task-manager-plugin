@@ -175,7 +175,8 @@
     "edit": "编辑",
     "reject": "丢弃",
     "reject_ask": "写给 {who} 的邮件将不会发送。此操作无法撤销。",
-    "rejected": "已丢弃"
+    "rejected": "已丢弃",
+    "changed": "你编辑时邮件发生了变化。保存后，下面的内容会换成你写的内容："
   },
   "error": {
     "unfilled": "邮件中还有用花括号标出的空位（如公司名称），请先修改。",
@@ -213,7 +214,8 @@
     "no_city": "请至少输入一个城市。",
     "not_free": "该搜索会产生费用，因此没有开始。",
     "no_email": "该邮件已不在等待批准。",
-    "changed": "邮件在你阅读后发生了变化，因此未批准。请重新阅读。"
+    "changed": "邮件在你阅读后发生了变化，因此未批准。请重新阅读。",
+    "changed_edit": "你编辑时邮件发生了变化，因此没有保存。你写的内容还在。请与新内容比较后再次保存。"
   },
   "mail": {
     "kind": "邮箱服务",
@@ -333,6 +335,22 @@
     "resume_sending_note": "已批准的邮件会重新开始发送。",
     "start_note": "会消耗 Claude 或 Codex 套餐用量，读取邮箱中的回复，并发送已批准的邮件。",
     "find_companies_note": "免费。还会读取公司的网站，不会给任何人发邮件。",
-    "read_website_note": "会替换 Sellbird 了解的产品信息，需要几分钟并消耗 Claude 或 Codex 套餐用量。"
+    "read_website_note": "会替换 Sellbird 了解的产品信息，需要几分钟并消耗 Claude 或 Codex 套餐用量。",
+    "change": "更改 Sellbird 可以查看的信息",
+    "add": "添加收件人",
+    "sender_name": "更改发件人名字",
+    "signals_on": "允许",
+    "signals_off": "不再允许",
+    "people": "人员",
+    "confirms": "你确认",
+    "sender_name_note": "Sellbird 会重新登录邮箱并重新启动。"
+  },
+  "widget": {
+    "title": "等你处理",
+    "empty": "打开 Sellbird 后，这里会显示等你处理的事。",
+    "off": "已关闭",
+    "emails": "待批准",
+    "replies": "待处理对话",
+    "paused": "发送已暂停"
   }
 }

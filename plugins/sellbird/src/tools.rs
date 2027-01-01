@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::engine::{Phase, Who, post};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s, user};
-use crate::setup::FIELDS;
+use crate::setup::{FIELDS, listed_people};
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
@@ -29,7 +29,7 @@ struct Edit {
     acts: &'static [Act],
 }
 
-static EDITS: [Edit; 4] = [
+static EDITS: [Edit; 7] = [
     Edit {
         name: "edit_sellbird_email",
         about: "Decides on one email that waits for the user's yes. One email per call. Never approve an email the user has not seen.",
@@ -67,31 +67,69 @@ static EDITS: [Edit; 4] = [
             asks("read_website", "company.train", &["url"], &[], "Reads the user's website and fills in the product from it. Takes some minutes and uses the user's own Claude or Codex plan."),
         ],
     },
+    Edit {
+        name: "edit_sellbird_signals",
+        about: "Changes what Sellbird may look at about companies. It collects only what is allowed. See `sellbird_signals` for the codes.",
+        acts: &[asks("change", "signals.save", &[], &["allow", "stop"], "Allows the signals in `allow` and no longer allows those in `stop`. The rest stays as it is. Some cost money, which `sellbird_signals` tells in `cost`.")],
+    },
+    Edit {
+        name: "edit_sellbird_people",
+        about: "Adds people the user already knows of to those Sellbird writes to. Only people the user named or gave you a list of.",
+        acts: &[asks("add", "people.add", &["people"], &[], "Adds up to 200 people. While its work is on, Sellbird writes each a first email, which waits for approval. On the card the user confirms that they may write to these people. It takes some minutes: `job` of `sellbird_status` tells how it went.")],
+    },
+    Edit {
+        name: "edit_sellbird_settings",
+        about: "Changes the settings of the mailbox that are not secret. See `sellbird_settings`.",
+        acts: &[asks("sender_name", "mailbox.save", &["name"], &[], "Changes the name recipients see. Sellbird signs in to the mailbox again and restarts. The address, the servers, the password and the key for checking addresses are changed by the user on the Sellbird screen.")],
+    },
 ];
 
-/// Methods the assistant has no tool for, and why.
-#[cfg(test)]
-pub const LEFT_OUT: [(&str, &str); 9] = [
+/// Methods no tool does all the work of, and why.
+pub const LEFT_OUT: [(&str, &str); 7] = [
     ("turn_on", "Installs and starts a program on the computer. The person does it on the screen."),
-    ("turn_off", "Goes with `turn_on`. Work and sending can be stopped with a tool."),
-    ("job.clear", "Only takes a message off the screen."),
+    ("turn_off", "Goes with `turn_on`: no tool could turn it on again. Work and sending can be stopped with a tool."),
+    ("job.seen", "Only notes that the screen has shown how a long job ended. `sellbird_status` has the same result."),
+    ("rev", "Only tells a widget that it has to read again. It holds no data."),
     ("open", "Opens the person's own browser, signed in."),
-    ("mailbox.save", "Takes a password. A password does not belong in a conversation."),
+    ("mailbox.save", "Takes the password of the mailbox. A password does not belong in a conversation. The name of the sender alone has a tool."),
     ("checker.save", "Takes a key. A key does not belong in a conversation."),
-    ("signals.get", "Goes with `signals.save`."),
-    ("signals.save", "Says what may be collected about companies. The person agrees to it on the screen."),
-    ("people.add", "The person confirms there that they may write to these people."),
 ];
+
+/// Besides what has a card: what installs a program, signs in to a server or stops everything.
+const ASKED_TOO: [&str; 4] = ["turn_on", "turn_off", "mailbox.save", "checker.save"];
 
 /// Reading tools, and the methods whose answer they give.
-const READS: [(&str, &[&str], &str); 6] = [
-    ("sellbird_status", &["state", "today"], "Whether Sellbird is on and set up, how far its work is, and what waits for the user. Sellbird finds companies, writes first emails to them and answers. Nothing is sent before the user approves it, unless `autopilot` is true."),
+const READS: [(&str, &[&str], &str); 8] = [
+    ("sellbird_status", &["state", "today", "waits"], "Whether Sellbird is on and set up, how far its work is, and what waits for the user. Sellbird finds companies, writes first emails to them and answers. Nothing is sent before the user approves it, unless `autopilot` is true."),
     ("sellbird_emails", &["emails.list"], "Emails with their full text and what is known about the person they go to. waiting: needs the user's yes, `why` tells why Sellbird held it. queued: approved, not sent yet."),
     ("sellbird_replies", &["replies.list"], "Conversations with people who answered. needs_human: Sellbird handed it to the user. `draft` is an answer that waits for approval."),
     ("sellbird_found", &["find.state"], "Companies and people Sellbird knows."),
     ("sellbird_find", &["find.look"], "Shows which searches a search for companies would make. It runs nothing. Start one with `edit_sellbird_work`."),
     ("sellbird_company", &["company.get"], "What Sellbird knows about the user's company, product and customers."),
+    ("sellbird_signals", &["signals.get"], "What Sellbird can look at about a company, each with its code. status: confirmed is allowed, rejected is not, proposed was not decided yet and is not collected. `cost` tells what it costs."),
+    ("sellbird_settings", &[], "The mailbox emails go out from, the service that checks addresses, and how the plugin starts and tells. It never holds the password or the key, only whether they are there. The user changes `start_with_app` and `notify` in the settings of the plugin."),
 ];
+
+/// The one table of the plugin. Companies, people and emails are in Sellbird's own database, behind the other tools.
+pub fn data() -> Value {
+    json!({ "settings": { "reads": ["sellbird_settings", "sellbird_status"], "changes": ["edit_sellbird_settings", "edit_sellbird_work"], "why": "" } })
+}
+
+fn whole(method: &str) -> bool {
+    !LEFT_OUT.iter().any(|x| x.0 == method)
+}
+
+pub fn left_out() -> Value {
+    LEFT_OUT.iter().map(|(k, why)| (k.to_string(), json!(why))).collect::<Map<_, _>>().into()
+}
+
+/// What the app asks the person about when the assistant presses for it on the screen.
+pub fn asked() -> Vec<&'static str> {
+    let mut all: Vec<&str> = EDITS.iter().flat_map(|e| e.acts).filter(|a| a.ask).map(|a| a.method).chain(ASKED_TOO).collect();
+    all.sort_unstable();
+    all.dedup();
+    all
+}
 
 fn read_props(name: &str) -> (Value, Vec<&'static str>) {
     match name {
@@ -134,6 +172,12 @@ fn props() -> Value {
         "limit": { "type": "integer", "minimum": 1, "maximum": 200, "description": "Most companies per search. 50 when left out." },
         "fields": { "type": "object", "properties": fields, "additionalProperties": false },
         "url": text("Address of the user's own website."),
+        "allow": { "type": "array", "items": { "type": "string" }, "maxItems": 100, "description": "Codes from `sellbird_signals`." },
+        "stop": { "type": "array", "items": { "type": "string" }, "maxItems": 100, "description": "Codes from `sellbird_signals`." },
+        "people": { "type": "array", "minItems": 1, "maxItems": 200, "items": { "type": "object", "properties": {
+            "email": text("Email address."), "name": text("Full name."), "company": text("Company."), "title": text("Job."),
+        }, "required": ["email"], "additionalProperties": false } },
+        "name": text("Name of the person the emails are from."),
     })
 }
 
@@ -154,10 +198,12 @@ impl Edit {
             let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", quoted(a.may)) };
             format!("- `{}`: {}{needs}{may}{}", a.name, a.does, if a.ask { " The user approves it on a card." } else { "" })
         };
+        let mut covers: Vec<&str> = self.acts.iter().map(|a| a.method).filter(|m| whole(m)).collect();
+        covers.dedup();
         json!({
             "name": self.name, "description": format!("{}\n{}", self.about, self.acts.iter().map(line).collect::<Vec<_>>().join("\n")),
             "inputSchema": { "type": "object", "properties": takes, "required": ["action"], "additionalProperties": false },
-            "annotations": { "readOnlyHint": false, "destructiveHint": true }, "ask": self.acts.iter().filter(|a| a.ask).map(|a| a.name).collect::<Vec<_>>(),
+            "annotations": { "readOnlyHint": false, "destructiveHint": true }, "covers": covers, "ask": self.acts.iter().filter(|a| a.ask).map(|a| a.name).collect::<Vec<_>>(),
         })
     }
 
@@ -178,17 +224,32 @@ impl Edit {
 }
 
 pub fn list() -> Vec<Value> {
-    let reads = READS.iter().map(|(name, _, about)| {
+    let reads = READS.iter().map(|(name, covers, about)| {
         let (props, needs) = read_props(name);
-        json!({ "name": name, "description": about, "inputSchema": { "type": "object", "properties": props, "required": needs, "additionalProperties": false }, "annotations": { "readOnlyHint": true, "destructiveHint": false } })
+        json!({ "name": name, "description": about, "inputSchema": { "type": "object", "properties": props, "required": needs, "additionalProperties": false }, "annotations": { "readOnlyHint": true, "destructiveHint": false }, "covers": covers })
     });
     reads.chain(EDITS.iter().map(Edit::json)).collect()
 }
 
-/// Every method an assistant reaches through a tool.
-#[cfg(test)]
-pub fn reached() -> Vec<&'static str> {
-    READS.iter().flat_map(|r| r.1.iter().copied()).chain(EDITS.iter().flat_map(|e| e.acts.iter().map(|a| a.method))).collect()
+/// Some assistants send every argument they do not use as null. None of them means anything here.
+fn meant(v: &Value) -> Value {
+    match v {
+        Value::Object(o) => o.iter().filter(|x| !x.1.is_null()).map(|(k, x)| (k.clone(), meant(x))).collect::<Map<_, _>>().into(),
+        Value::Array(a) => a.iter().filter(|x| !x.is_null()).map(meant).collect(),
+        Value::Null => json!({}),
+        _ => v.clone(),
+    }
+}
+
+/// What only reaches Sellbird after the card. Without this the person would say yes to something that cannot happen.
+fn on(app: &App) -> Out<()> {
+    if app.phase() == Phase::On { Ok(()) } else { Err(user("error.off")) }
+}
+
+/// The codes in one argument, each a signal Sellbird has.
+fn signals_of<'a>(rows: &'a [Value], args: &Value, k: &str) -> Out<Vec<&'a Value>> {
+    let given = args[k].as_array().cloned().unwrap_or_default();
+    given.iter().map(|code| rows.iter().find(|r| r["code"] == *code).ok_or_else(|| tell(format!("There is no signal {code}. Find the codes with `sellbird_signals`.")))).collect()
 }
 
 /// A sentence for the assistant. Keys of the locale files go through `plain`.
@@ -246,12 +307,12 @@ fn plan(app: &Arc<App>, act: &Act, args: &Value, lang: &str) -> Out<Plan> {
             let there = app.waiting(&s(args, "id"))?;
             let to = [s(&there, "who"), s(&there, "company"), s(&there, "to")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
             p.row(t("card.to"), &to);
-            let subject = if act.name == "rewrite" && there["reply"] != true && args["subject"].is_string() { &args["subject"] } else { &there["subject"] };
+            let subject = if act.name == "rewrite" && there["reply"] != true && !s(args, "subject").is_empty() { &args["subject"] } else { &there["subject"] };
             let body = if act.name == "rewrite" { &args["body"] } else { &there["body"] };
             p.row(t("card.subject"), subject.as_str().unwrap_or_default());
             p.row(t("card.body"), body.as_str().unwrap_or_default());
             p.row(t("card.held"), there["why"].as_str().unwrap_or_default());
-            p.args = json!({ "id": there["id"], "subject": subject, "body": body });
+            p.args = json!({ "id": there["id"], "subject": subject, "body": body, "was": { "subject": there["subject"], "body": there["body"] } });
         }
         "close" | "hand_back" => {
             let id = s(args, "id");
@@ -293,9 +354,48 @@ fn plan(app: &Arc<App>, act: &Act, args: &Value, lang: &str) -> Out<Plan> {
             p.args = json!({ "url": s(args, "url") });
             p.row(t("card.site"), &s(args, "url"));
         }
+        "change" => {
+            let v = app.signals(Who::Assistant)?;
+            let rows = v["rows"].as_array().cloned().unwrap_or_default();
+            let (allow, stop) = (signals_of(&rows, args, "allow")?, signals_of(&rows, args, "stop")?);
+            if let Some(both) = allow.iter().find(|a| stop.contains(a)) {
+                return Err(tell(format!("{} is in `allow` and in `stop`", both["code"])));
+            }
+            for (key, arg, status, all) in [("card.signals_on", "yes", "confirmed", allow), ("card.signals_off", "no", "rejected", stop)] {
+                let new: Vec<&Value> = all.into_iter().filter(|r| r["status"] != status).collect();
+                let line = |r: &&Value| if r["free"] == true { s(r, "label") } else { format!("{} ({})", s(r, "label"), s(r, "cost")) };
+                p.args[arg] = new.iter().map(|r| r["code"].clone()).collect();
+                p.row(t(key), &new.iter().map(line).collect::<Vec<_>>().join("\n"));
+            }
+            if p.rows.is_empty() {
+                return Err(tell("Nothing to change. Give `allow` or `stop` codes that are not like that already."));
+            }
+        }
+        "add" => {
+            on(app)?;
+            let people = listed_people(&args["people"])?;
+            let line = |x: &Value| [s(x, "email"), s(x, "name"), s(x, "company"), s(x, "title")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+            p.row(t("card.people"), &people.iter().map(line).collect::<Vec<_>>().join("\n"));
+            p.row(t("card.confirms"), &t("people.agree"));
+            p.args = json!({ "people": people, "agreed": true });
+        }
+        "sender_name" => {
+            on(app)?;
+            let mail = app.setting("mail");
+            if app.mailbox()["has_password"] != true {
+                return Err(tell("No mailbox is connected yet. The user connects one on the Sellbird screen of the app."));
+            }
+            if mail["name"] == s(args, "name") {
+                return Err(tell("That is the name already. Nothing to change."));
+            }
+            p.row(t("mail.name"), &s(args, "name"));
+            p.row(t("mail.address"), &s(&mail, "address"));
+            p.args = mail;
+            p.args["name"] = json!(s(args, "name"));
+        }
         _ => {}
     }
-    if ["approve", "resume_sending", "start", "find_companies", "read_website", "reject"].contains(&act.name) {
+    if ["approve", "resume_sending", "start", "find_companies", "read_website", "reject", "sender_name"].contains(&act.name) {
         p.row(t("card.note"), &t(&format!("card.{}_note", act.name)));
     }
     if p.rows.len() > ROWS_TOP {
@@ -304,15 +404,42 @@ fn plan(app: &Arc<App>, act: &Act, args: &Value, lang: &str) -> Out<Plan> {
     Ok(p)
 }
 
+/// How many entries of a list Sellbird gives at most.
+const MOST: [(&str, usize); 6] = [("waiting", 100), ("queued", 50), ("sent", 25), ("failed", 25), ("companies", 2000), ("people", 200)];
+
+fn fits(name: &str, args: &Value) -> Out<()> {
+    let (props, needs) = read_props(name);
+    for (k, v) in args.as_object().into_iter().flatten() {
+        if props[k].is_null() {
+            return Err(tell(format!("`{name}` does not take `{k}`")));
+        }
+        if props[k]["type"] == "string" && !v.is_string() || props[k]["enum"].as_array().is_some_and(|all| !all.contains(v)) {
+            return Err(tell(format!("`{k}` cannot be {v}. It takes: {}", props[k])));
+        }
+    }
+    match needs.iter().find(|k| args[**k].is_null()) {
+        Some(k) => Err(tell(format!("`{name}` needs `{k}`"))),
+        None => Ok(()),
+    }
+}
+
 fn read(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
+    fits(name, args)?;
     let show = s(args, "show");
     let pick = |v: Value, first: &str| -> Rpc {
         let part = if show.is_empty() { first } else { &show };
-        if v[part].is_array() { Ok(json!({ "rows": v[part] })) } else { Err(tell(format!("`show` cannot be `{part}`"))) }
+        let rows = v[part].as_array().ok_or_else(|| tell(format!("`show` cannot be `{part}`")))?;
+        let most = MOST.iter().find(|x| x.0 == part).map_or(usize::MAX, |x| x.1);
+        let mut out = json!({ "total": if part == "waiting" { v["waiting_total"].clone() } else { json!(rows.len()) }, "rows": rows });
+        if rows.len() >= most {
+            out["cut"] = json!(format!("Sellbird lists {most} here at most. There may be more."));
+        }
+        Ok(out)
     };
     match name {
         "sellbird_status" => {
             let mut v = app.call("state", &json!({}))?;
+            v["job"] = app.last_job();
             v["mailbox"] = json!({ "address": v["mailbox"]["mail"]["address"], "address_check": v["mailbox"]["checker"] });
             if app.phase() == Phase::On {
                 v["today"] = app.today(Who::Assistant)?;
@@ -334,10 +461,20 @@ fn read(app: &Arc<App>, name: &str, args: &Value) -> Rpc {
             let query = s(args, "query").to_lowercase();
             if let Some(rows) = v["rows"].as_array_mut() {
                 rows.retain(|x| x.as_object().into_iter().flatten().any(|(_, y)| y.as_str().unwrap_or_default().to_lowercase().contains(&query)));
+                let n = rows.len();
+                v["total"] = json!(n);
             }
             Ok(v)
         }
         "sellbird_find" => app.look_up(Who::Assistant, args),
+        "sellbird_signals" => app.signals(Who::Assistant),
+        "sellbird_settings" => {
+            let v = app.mailbox();
+            Ok(json!({
+                "mailbox": v["mail"], "has_password": v["has_password"], "address_check": v["checker"],
+                "turned_on": app.setting("on") == true, "working": app.setting("working") == true, "start_with_app": app.wants("start_with_app"), "notify": app.wants("notify"),
+            }))
+        }
         _ => app.company(Who::Assistant),
     }
 }
@@ -348,7 +485,9 @@ fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
     }
     let act = edit(name)?.act(args)?;
     if !act.ask {
-        return Ok(json!({ "summary": "Sending is paused.", "result": app.one(Who::Assistant, post("/api/sending/pause", json!({})))? }));
+        let result = app.one(Who::Assistant, post("/api/sending/pause", json!({})))?;
+        app.changed();
+        return Ok(json!({ "summary": "Sending is paused.", "result": result }));
     }
     let plan = plan(app, act, args, "en")?;
     if stamp != Some(&plan.stamp()) {
@@ -366,10 +505,11 @@ fn edit(name: &str) -> Out<&'static Edit> {
 }
 
 pub fn call(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>) -> Rpc {
-    run(app, name, args, stamp).map_err(|e| plain(app, e))
+    run(app, name, &meant(args), stamp).map_err(|e| plain(app, e))
 }
 
 pub fn card(app: &Arc<App>, name: &str, args: &Value, lang: &str) -> Rpc {
+    let args = &meant(args);
     let make = |lang: &str| edit(name)?.act(args).and_then(|act| plan(app, act, args, lang));
     let stamp = make("en").map(|p| p.stamp()).map_err(|e| plain(app, e))?;
     let shown = make(lang).map_err(|e| plain(app, e))?;

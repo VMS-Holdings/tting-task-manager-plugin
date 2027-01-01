@@ -54,6 +54,8 @@ pub struct Now {
 pub struct Job {
     pub kind: &'static str,
     pub done: Option<Rpc>,
+    /// The screen has told the person how it ended.
+    pub seen: bool,
 }
 
 /// Who a request is from. Sellbird itself refuses to approve, send or change settings for the assistant.
@@ -124,7 +126,10 @@ impl App {
     }
 
     fn install(&self) -> Out<()> {
-        let step = |n: u8| lock(&self.now).step = n;
+        let step = |n: u8| {
+            lock(&self.now).step = n;
+            self.changed();
+        };
         let must = |args: &[&str], minutes: u64| -> Out<()> {
             let out = self.uv(args, String::new(), Duration::from_secs(minutes * 60))?;
             if out.code == 0 { Ok(()) } else { Err(told("error.install", &last(&out.stderr, 500))) }
@@ -193,6 +198,8 @@ impl App {
         now.phase = phase;
         now.error = error;
         now.step = 0;
+        drop(now);
+        self.changed();
     }
 
     /// Sellbird ends by itself when this stops changing, so it never goes on without the app.
@@ -322,11 +329,11 @@ impl App {
 
     pub fn begin(self: &Arc<Self>, kind: &'static str, work: impl FnOnce(&App) -> Rpc + Send + 'static) -> Out<()> {
         self.idle()?;
-        *lock(&self.job) = Some(Job { kind, done: None });
+        *lock(&self.job) = Some(Job { kind, done: None, seen: false });
         let app = self.clone();
         thread::spawn(move || {
             let done = work(&app);
-            *lock(&app.job) = Some(Job { kind, done: Some(done) });
+            *lock(&app.job) = Some(Job { kind, done: Some(done), seen: false });
         });
         Ok(())
     }

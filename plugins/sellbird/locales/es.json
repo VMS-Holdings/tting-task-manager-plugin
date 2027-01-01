@@ -175,7 +175,8 @@
     "edit": "Editar",
     "reject": "Descartar",
     "reject_ask": "El correo para {who} no se envía. No se puede deshacer.",
-    "rejected": "Descartado"
+    "rejected": "Descartado",
+    "changed": "Este correo cambió mientras lo editabas. Al guardar, tu texto sustituye a este:"
   },
   "error": {
     "unfilled": "El correo aún tiene un hueco entre llaves, como el nombre de la empresa. Edítalo primero.",
@@ -213,7 +214,8 @@
     "no_city": "Escribe al menos una ciudad.",
     "not_free": "Esa búsqueda costaría dinero, así que no se inició.",
     "no_email": "Ese correo ya no espera aprobación.",
-    "changed": "El correo cambió después de que lo leyeras, así que no se aprobó. Léelo de nuevo."
+    "changed": "El correo cambió después de que lo leyeras, así que no se aprobó. Léelo de nuevo.",
+    "changed_edit": "El correo cambió mientras lo editabas, así que tu texto no se guardó. Sigue aquí. Compáralo con el nuevo y guarda otra vez."
   },
   "mail": {
     "kind": "Servicio de correo",
@@ -333,6 +335,22 @@
     "resume_sending_note": "Los correos aprobados vuelven a salir.",
     "start_note": "Gasta tu plan de Claude o Codex, lee las respuestas del buzón y envía los correos que aprobaste.",
     "find_companies_note": "Gratis. También lee los sitios de las empresas. No se escribe a nadie.",
-    "read_website_note": "Sustituye lo que Sellbird sabe de tu producto. Tarda unos minutos y gasta tu plan de Claude o Codex."
+    "read_website_note": "Sustituye lo que Sellbird sabe de tu producto. Tarda unos minutos y gasta tu plan de Claude o Codex.",
+    "change": "Cambiar qué puede mirar Sellbird",
+    "add": "Añadir personas a quienes escribir",
+    "sender_name": "Cambiar el nombre del remitente",
+    "signals_on": "Permitir",
+    "signals_off": "Dejar de permitir",
+    "people": "Personas",
+    "confirms": "Confirmas",
+    "sender_name_note": "Sellbird vuelve a entrar en tu correo y se reinicia."
+  },
+  "widget": {
+    "title": "Te está esperando",
+    "empty": "Enciende Sellbird para ver aquí lo que te espera.",
+    "off": "Apagado",
+    "emails": "Por aprobar",
+    "replies": "Te necesitan",
+    "paused": "Envío en pausa"
   }
 }

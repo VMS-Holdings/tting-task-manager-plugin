@@ -17,7 +17,7 @@
   "steps": {
     "setup": {
       "title": "Añade tu empresa y tu correo",
-      "body": "Di qué vendes y en qué sectores y ciudades buscar, y conecta tu correo."
+      "body": "Di qué vendes y en qué sectores y ciudades buscar, y conecta tu correo. En tu ordenador hacen falta uv, el programa que instala Sellbird, y Claude Code o Codex."
     },
     "find": {
       "title": "Busca empresas o añade tu lista",

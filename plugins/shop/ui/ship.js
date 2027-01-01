@@ -62,18 +62,20 @@ SCREENS.invoices = (() => {
 
 SCREENS.ways = (() => {
   function edit(w) {
-    const n = w ? { ...w, fee: typed(w.fee, M.base), free: typed(w.free, M.base), far: w.far == null ? '' : String(w.far), days: String(w.days) } : { name: '', sender: 'ours', carrier: M.carriers[0] ?? '', fee: '', free: '', far: '', days: '1', pack: true }
+    const make = (w) => ({ name: w.name, sender: w.sender, carrier: w.carrier, pack: w.pack, fee: typed(w.fee, M.base), free: typed(w.free, M.base), far: w.far == null ? '' : String(w.far), days: String(w.days) })
+    const n = w ? make(w) : { name: '', sender: 'ours', carrier: M.carriers[0] ?? '', fee: '', free: '', far: '', days: '1', pack: true }
     const field = (k) => unit(input(n[k], (v) => { n[k] = v }, { class: 'money', inputmode: 'decimal', 'aria-label': t('ways.' + k) }), unitOf(M.base))
     async function save() {
       if (!n.name.trim()) return toast(t('error.need_name'), 'info')
       const opt = (v) => String(v).trim() === '' ? null : parse(v)
-      if (await send('sell.way_save', { id: w?.id, name: n.name.trim(), sender: n.sender, carrier: n.carrier, fee: parse(n.fee), free: opt(n.free), far: opt(n.far), days: Math.max(0, parse(n.days)), pack: n.pack })) { closePop(); toast(t('common.saved')) }
+      if (w && !await upToDate(me.gone)) return
+      if (await send('sell.way_save', { id: w?.id, name: n.name.trim(), sender: n.sender, carrier: n.carrier, fee: parse(n.fee), free: opt(n.free), far: opt(n.far), days: Math.max(0, parse(n.days)), pack: n.pack })) { shut(me); toast(t('common.saved')) }
     }
-    async function remove() { if (await confirmAsk(t('ways.remove_ask', { name: w.name }), t('ways.remove_text'), t('common.remove'), true) && await send('sell.way_remove', { id: w.id })) { closePop(); toast(t('common.removed')) } }
-    popup(w ? `${t('ways.edit')} · ${w.name}` : t('ways.add'), () => formTable([[[t('ways.name'), input(n.name, (v) => { n.name = v }, { class: 'long', 'aria-label': t('ways.name') }), true]], [[t('ways.sender'), radios('sender', n.sender, ['supplier', 'ours'].map((k) => [k, t('ways.senders.' + k)]), (v) => { n.sender = v; draw() }, t('ways.sender'))]],
+    async function remove() { if (await confirmAsk(t('ways.remove_ask', { name: w.name }), t('ways.remove_text'), t('common.remove'), true) && await removeIn(me, 'sell.way_remove', { id: w.id })) toast(t('common.removed')) }
+    const me = popup(w ? `${t('ways.edit')} · ${w.name}` : t('ways.add'), () => formTable([[[t('ways.name'), input(n.name, (v) => { n.name = v }, { class: 'long', 'aria-label': t('ways.name') }), true]], [[t('ways.sender'), radios('sender', n.sender, ['supplier', 'ours'].map((k) => [k, t('ways.senders.' + k)]), (v) => { n.sender = v; draw() }, t('ways.sender'))]],
       [[t('ship.carrier'), [carrierInput(n, 'carrier'), n.sender === 'supplier' ? hint(t('ways.carrier_hint')) : null]]], [[t('ways.fee'), field('fee')]], [[t('ways.free'), [field('free'), hint(t('ways.free_hint'))]]], [[t('ways.far'), [field('far'), hint(t('ways.far_hint'))]]],
       [[t('ways.days'), unit(input(n.days, (v) => { n.days = v }, { class: 'money short', inputmode: 'numeric', 'aria-label': t('ways.days') }), t('ways.days_unit'))]], [[t('ways.pack'), check(n.pack, (v) => { n.pack = v }, t('ways.pack_text'))]]]),
-    { foot: () => [workBtn('sell.way_save', t('common.save'), save, 'accent'), w ? btn(t('common.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
+    { ...formOf(n, () => by(M.ways, w?.id), make), foot: () => [workBtn('sell.way_save', t('common.save'), save, 'accent'), w ? btn(t('common.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
   }
   const spec = () => ({ rows: M.ways, right: [btn(t('ways.add'), () => edit())],
     cols: [{ h: t('ways.name'), cls: 'wide', cell: (r) => link(r.name, () => edit(r), { class: 'link b' }) }, { h: t('ways.sender'), cell: (r) => t('ways.senders.' + r.sender) }, { h: t('ship.carrier'), cell: (r) => r.carrier ? carrierName(r.carrier) : t('ways.any_carrier') }, { h: [t('ways.fee'), t('ways.free')], cls: 'r', cell: (r) => [money(r.fee), sub(r.free ? t('ways.free_from', { price: money(r.free) }) : t('common.none'))] }, { h: t('ways.far'), cls: 'r', cell: (r) => r.far == null ? t('ways.no_far') : `+${money(r.far)}` }, { h: t('ways.days'), cls: 'c', cell: (r) => t('ways.within', { n: r.days }) }, { h: t('ways.pack'), cls: 'c', cell: (r) => r.pack ? t('ways.packed') : t('ways.apart') },
@@ -85,19 +87,22 @@ SCREENS.rules = (() => {
   const TERMS = () => ({ stock: [['y', t('rules.stock.y')], ['n', t('rules.stock.n')]], send: [['direct', t('suppliers.sends.direct')], ['ours', t('suppliers.sends.ours')]], place: [['far', t('orders.far')], ['home', t('rules.place.home')]], channel: shopOpts(), amount: null })
   const valueText = (r) => r.term === 'amount' ? t('rules.from_amount', { price: money(parse(r.value)) }) : TERMS()[r.term]?.find((x) => x[0] === r.value)?.[1] ?? '-'
   function edit(r) {
-    const n = r ? { ...r } : { term: 'place', value: 'far', way_id: M.ways[0]?.id }
+    const make = (r) => ({ term: r.term, value: r.value, way_id: r.way_id })
+    const n = r ? make(r) : { term: 'place', value: 'far', way_id: M.ways[0]?.id }
     async function save() {
       if (n.term === 'amount' && !parse(n.value)) return toast(t('error.need_term'), 'info')
-      if (await send('sell.rule_save', { id: r?.id, term: n.term, value: n.term === 'amount' ? String(parse(n.value)) : n.value, way_id: n.way_id })) { closePop(); toast(t('common.saved')) }
+      if (r && !await upToDate(me.gone)) return
+      if (await send('sell.rule_save', { id: r?.id, term: n.term, value: n.term === 'amount' ? String(parse(n.value)) : n.value, way_id: n.way_id })) { shut(me); toast(t('common.saved')) }
     }
-    popup(r ? t('rules.edit') : t('rules.add'), () => formTable([[[t('rules.term'), [select(n.term, Object.keys(TERMS()).filter((k) => k !== 'channel' || shops().length).map((k) => [k, t('rules.terms.' + k)]), (v) => { n.term = v; n.value = TERMS()[v]?.[0][0] ?? ''; draw() }, { 'aria-label': t('rules.term') }),
+    const me = popup(r ? t('rules.edit') : t('rules.add'), () => formTable([[[t('rules.term'), [select(n.term, Object.keys(TERMS()).filter((k) => k !== 'channel' || shops().length).map((k) => [k, t('rules.terms.' + k)]), (v) => { n.term = v; n.value = TERMS()[v]?.[0][0] ?? ''; draw() }, { 'aria-label': t('rules.term') }),
       n.term === 'amount' ? unit(input(n.value, (v) => { n.value = v }, { class: 'money', inputmode: 'decimal', 'aria-label': t('rules.value') }), `${unitOf(M.base)} ${t('sources.or_more')}`) : select(n.value, TERMS()[n.term], (v) => { n.value = v }, { 'aria-label': t('rules.value') })]]], [[t('sell.way'), select(n.way_id, wayOpts(), (v) => { n.way_id = v }, { 'aria-label': t('sell.way') })]]]),
-      { foot: () => [workBtn('sell.rule_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
+      { ...formOf(n, () => by(M.rules, r?.id), make), foot: () => [workBtn('sell.rule_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
   }
+  async function remove(r) { if (await confirmAsk(t('card.rule_remove'), `${t('rules.terms.' + r.term)} ${valueText(r)} → ${wayName(r.way_id)}`, t('common.remove'), true) && await send('sell.rule_remove', { id: r.id })) toast(t('common.removed')) }
   async function apply() { const r = await send('sell.rules_apply'); if (r) toast(r.n ? t('rules.applied', { n: r.n }) : t('rules.applied_none'), r.n ? 'ok' : 'info') }
   const spec = () => ({ rows: M.rules, note: hint(t('rules.hint')),
     right: [workBtn('sell.rules_apply', t('rules.apply'), apply), btn(t('rules.add'), () => edit())],
     cols: [{ h: t('pool.order'), cls: 'c', cell: (r) => { const i = M.rules.indexOf(r); return r.term ? h('div', { class: 'line nowrap mid' }, icoBtn('chevron-up', t('common.up'), () => send('sell.rule_move', { id: r.id, by: -1 }), { disabled: i === 0 }), icoBtn('chevron-down', t('common.down'), () => send('sell.rule_move', { id: r.id, by: 1 }), { disabled: i >= M.rules.length - 2 })) : t('rules.last') } }, { h: t('rules.term'), cls: 'wide', cell: (r) => r.term ? [`${t('rules.terms.' + r.term)} `, h('b', {}, valueText(r))] : t('rules.rest') }, { h: t('sell.way'), cell: (r) => r.term ? wayName(r.way_id) : select(r.way_id, wayOpts(), (v) => send('sell.rule_save', { id: r.id, way_id: v }), { 'aria-label': t('rules.rest') }) },
-      { h: t('rules.hits'), cls: 'r', cell: (r) => comma(r.hits) }, { h: t('common.use'), cls: 'c', cell: (r) => r.term ? sw(r.on, () => send('sell.rule_on', { id: r.id, on: !r.on }), t('common.use_of', { name: valueText(r) })) : t('rules.always') }, { h: t('grid.work'), cls: 'c', cell: (r) => r.term ? h('div', { class: 'line nowrap mid' }, btn(t('common.edit'), () => edit(r)), btn(t('common.remove'), () => send('sell.rule_remove', { id: r.id }), 'danger')) : '-' }] })
+      { h: t('rules.hits'), cls: 'r', cell: (r) => comma(r.hits) }, { h: t('common.use'), cls: 'c', cell: (r) => r.term ? sw(r.on, () => send('sell.rule_on', { id: r.id, on: !r.on }), t('common.use_of', { name: valueText(r) })) : t('rules.always') }, { h: t('grid.work'), cls: 'c', cell: (r) => r.term ? h('div', { class: 'line nowrap mid' }, btn(t('common.edit'), () => edit(r)), btn(t('common.remove'), () => remove(r), 'danger')) : '-' }] })
   return { needs: [], view: () => grid('rules', spec()) }
 })()

@@ -177,7 +177,7 @@ fn way_save(app: &App, args: &Value) -> Rpc {
         None => String::new(),
     };
     let mut name = s(args, "name");
-    if !code.is_empty() && name == app.t(&format!("way.{code}"), &[]) {
+    if !code.is_empty() && crate::LANGS.iter().any(|l| name == app.env().texts.t(l, &format!("way.{code}"), &[])) {
         name = String::new();
     }
     if name.is_empty() && code.is_empty() {
@@ -194,15 +194,21 @@ fn way_save(app: &App, args: &Value) -> Rpc {
     Ok(json!({ "id": id }))
 }
 
+/// Whether a way can go.
+pub fn way_free(c: &Connection, id: &str) -> Out<()> {
+    if db::count(c, "SELECT count(*) FROM ship_rules WHERE way_id = ?1", [id])? > 0 {
+        return Err(user("error.way_used"));
+    }
+    if db::count(c, "SELECT count(*) FROM ship_ways WHERE gone = 0", [])? <= 1 {
+        return Err(user("error.last_way"));
+    }
+    Ok(())
+}
+
 fn way_remove(app: &App, args: &Value) -> Rpc {
     let id = must(args, "id")?;
     let c = app.db()?;
-    if db::count(&c, "SELECT count(*) FROM ship_rules WHERE way_id = ?1", [&id])? > 0 {
-        return Err(user("error.way_used"));
-    }
-    if db::count(&c, "SELECT count(*) FROM ship_ways WHERE gone = 0", [])? <= 1 {
-        return Err(user("error.last_way"));
-    }
+    way_free(&c, &id)?;
     c.execute("UPDATE products SET way_id = NULL WHERE way_id = ?1", [&id])?;
     c.execute("UPDATE ship_ways SET gone = 1 WHERE id = ?1", [&id])?;
     Ok(Value::Null)

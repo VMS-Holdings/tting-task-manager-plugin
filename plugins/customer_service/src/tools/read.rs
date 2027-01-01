@@ -167,7 +167,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "customer_service_sources",
-            "Data sources: where each comes from, its tables with their columns and rows, and when it was read. With `id`, the first rows of one table.",
+            "Data sources: where each comes from, its tables with their columns and rows, and when it was read. With `id`, the first rows of one table, with contact details hidden.",
             json!({ "id": text("Data source id or name"), "table": text("Default: the first one"), "limit": limit(200) }),
             &[],
             &["data.sources", "data.preview"],
@@ -255,6 +255,38 @@ fn hide(v: &mut Value) {
         }
         Value::Array(a) => a.iter_mut().for_each(hide),
         _ => {}
+    }
+}
+
+/// The cells of a table as the user brought it: contact details in any column, and the names in a column of customers.
+fn hide_cells(v: &mut Value) {
+    const WHO: [&str; 8] = [
+        "고객",
+        "고객명",
+        "이름",
+        "성함",
+        "구매자",
+        "수령인",
+        "customer",
+        "customer_name",
+    ];
+    let who: Vec<bool> = list_of(v, "columns")
+        .iter()
+        .map(|c| {
+            let name = c["name"].as_str().or(c.as_str()).unwrap_or_default();
+            WHO.iter().any(|w| name.to_lowercase().ends_with(w))
+        })
+        .collect();
+    for row in v["rows"].as_array_mut().into_iter().flatten() {
+        for (i, x) in row.as_array_mut().into_iter().flatten().enumerate() {
+            if let Value::String(s) = x {
+                *s = if who.get(i) == Some(&true) {
+                    mask_name(s)
+                } else {
+                    mask_text(s)
+                };
+            }
+        }
     }
 }
 
@@ -484,7 +516,8 @@ fn sources(hub: &Hub, args: &Value) -> Out<Done> {
     };
     let table = table.ok_or_else(|| tell("This source has no such table."))?;
     let of = json!({ "source": s["id"], "table": table["name"], "limit": args["limit"].as_i64().unwrap_or(20) });
-    let rows = ask(hub, "data", "preview", of)?;
+    let mut rows = ask(hub, "data", "preview", of)?;
+    hide_cells(&mut rows);
     done(
         format!("{} of {} rows", count(&rows["rows"]), rows["total"]),
         json!({ "source": s, "table": table["name"], "columns": rows["columns"], "rows": rows["rows"], "total": rows["total"] }),

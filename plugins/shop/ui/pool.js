@@ -16,8 +16,7 @@ function offersPop(id) {
   let list = idsNow(), was = list.join()
   const move = (i, d) => { const [x] = list.splice(i, 1); list.splice(i + d, 0, x); draw() }
   async function save() {
-    await load()
-    if (!product(id)) return
+    if (!await upToDate(me.gone)) return
     if (!await send('pool.offers_save', { id, offers: list })) return
     shut(me)
     toast(t('common.saved'))
@@ -139,7 +138,7 @@ function supplierPop(v, then) {
   const field = (k, extra) => input(n[k], (x) => { n[k] = x }, { 'aria-label': label(k), 'data-k': 'sup' + k, ...extra })
   async function save() {
     if (!n.name.trim()) return toast(t('error.need_name'), 'info')
-    if (n.id) await load()
+    if (n.id && !await upToDate(me.gone)) return
     const r = await send('pool.supplier_save', { id: n.id, name: n.name.trim(), cur: n.cur, way: n.way, local: parse(n.local), intl: parse(n.intl), send: n.send, how: n.how, tel: n.tel.trim(), key: n.key.trim() })
     if (!r) return
     shut(me)

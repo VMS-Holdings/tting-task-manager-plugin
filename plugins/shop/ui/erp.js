@@ -72,6 +72,8 @@ function takeOver(n, was, now) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) was[k] = v
   }
 }
+/** Reads the lists again before a form is saved, so what changed elsewhere stays. False when that failed, or when the record is gone: saving would bring it back. */
+const upToDate = async (gone) => await load() && !gone?.()
 /** For a window with a form of one record: `find` reads the record, `make` what the form shows of it. */
 function formOf(n, find, make) {
   if (!find()) return {}

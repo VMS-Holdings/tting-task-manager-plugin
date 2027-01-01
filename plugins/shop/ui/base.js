@@ -16,7 +16,7 @@ SCREENS.channels = (() => {
     }
     async function save() {
       if (lacks()) return toast(t('error.need_values'), 'info')
-      if (c) await load()
+      if (c && !await upToDate(me.gone)) return
       const r = await send('base.channel_save', args())
       if (!r) return
       shut(me)
@@ -84,7 +84,11 @@ SCREENS.pricing = (() => {
   const units = () => { const list = WHOLE.includes(M.base) ? [1, 10, 100, 1000] : [0.01, 0.05, 0.1, 0.5, 1, 5]; return [...new Set([...list, M.price.unit])].sort((a, b) => a - b) }
   /** What is typed counts right away in the table, and is kept when the field is left. */
   const now = () => { const s = st('pricing'); return { times: s.times == null ? M.price.times : Math.max(0, parse(s.times, true)), floor: s.floor == null ? M.price.floor : Math.max(0, parse(s.floor)), unit: M.price.unit } }
-  async function keep(set = {}) { await load(); if (await send('base.price_set', { ...now(), ...set })) { ST.pricing = {}; toast(t('common.saved')); draw() } }
+  async function keep(set = {}) {
+    // Taken before the wait: closing the tab throws away what was typed.
+    const typed = now(), mine = Object.fromEntries(['times', 'floor'].filter((k) => st('pricing')[k] != null).map((k) => [k, typed[k]]))
+    if (await upToDate() && await send('base.price_set', { ...M.price, ...mine, ...set })) { ST.pricing = {}; toast(t('common.saved')); draw() }
+  }
   const field = (k, text) => unit(h('input', { value: st('pricing')[k] ?? M.price[k], class: 'money short', inputmode: 'decimal', 'data-k': 'pr' + k, 'aria-label': t('price.' + k), oninput: (e) => { st('pricing')[k] = e.target.value; draw() }, onblur: () => { if (st('pricing')[k] != null && now()[k] !== M.price[k]) keep() }, onkeydown: (e) => e.key === 'Enter' && e.target.blur() }), text)
   function view() {
     const p = now(), list = shops(), rows = L.products.filter((x) => x.cost != null).slice(0, 6)

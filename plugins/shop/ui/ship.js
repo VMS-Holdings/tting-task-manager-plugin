@@ -68,7 +68,7 @@ SCREENS.ways = (() => {
     async function save() {
       if (!n.name.trim()) return toast(t('error.need_name'), 'info')
       const opt = (v) => String(v).trim() === '' ? null : parse(v)
-      if (w) await load()
+      if (w && !await upToDate(me.gone)) return
       if (await send('sell.way_save', { id: w?.id, name: n.name.trim(), sender: n.sender, carrier: n.carrier, fee: parse(n.fee), free: opt(n.free), far: opt(n.far), days: Math.max(0, parse(n.days)), pack: n.pack })) { shut(me); toast(t('common.saved')) }
     }
     async function remove() { if (await confirmAsk(t('ways.remove_ask', { name: w.name }), t('ways.remove_text'), t('common.remove'), true) && await removeIn(me, 'sell.way_remove', { id: w.id })) toast(t('common.removed')) }
@@ -91,7 +91,7 @@ SCREENS.rules = (() => {
     const n = r ? make(r) : { term: 'place', value: 'far', way_id: M.ways[0]?.id }
     async function save() {
       if (n.term === 'amount' && !parse(n.value)) return toast(t('error.need_term'), 'info')
-      if (r) await load()
+      if (r && !await upToDate(me.gone)) return
       if (await send('sell.rule_save', { id: r?.id, term: n.term, value: n.term === 'amount' ? String(parse(n.value)) : n.value, way_id: n.way_id })) { shut(me); toast(t('common.saved')) }
     }
     const me = popup(r ? t('rules.edit') : t('rules.add'), () => formTable([[[t('rules.term'), [select(n.term, Object.keys(TERMS()).filter((k) => k !== 'channel' || shops().length).map((k) => [k, t('rules.terms.' + k)]), (v) => { n.term = v; n.value = TERMS()[v]?.[0][0] ?? ''; draw() }, { 'aria-label': t('rules.term') }),

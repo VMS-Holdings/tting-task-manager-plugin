@@ -1193,7 +1193,8 @@
     "rule_remove": "Excluir esta regra de envio?",
     "source_remove": "Excluir esta fonte?",
     "inlet": "Canal de atendimento",
-    "inlet_remove": "Desconectar este canal de atendimento?"
+    "inlet_remove": "Desconectar este canal de atendimento?",
+    "inlet_url": "Salvar este endereço para o canal de atendimento?"
   },
   "widget": {
     "title": "Pendências da loja",

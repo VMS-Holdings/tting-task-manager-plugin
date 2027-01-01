@@ -1193,7 +1193,8 @@
     "rule_remove": "要删除这条物流规则吗？",
     "source_remove": "要删除这个采集来源吗？",
     "inlet": "客服渠道",
-    "inlet_remove": "要断开这个客服渠道吗？"
+    "inlet_remove": "要断开这个客服渠道吗？",
+    "inlet_url": "要为这个客服渠道保存此网址吗？"
   },
   "widget": {
     "title": "网店待办",

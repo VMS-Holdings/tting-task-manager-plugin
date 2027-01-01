@@ -1193,7 +1193,8 @@
     "rule_remove": "Supprimer cette règle de livraison ?",
     "source_remove": "Supprimer cette source ?",
     "inlet": "Canal d’assistance",
-    "inlet_remove": "Déconnecter ce canal d’assistance ?"
+    "inlet_remove": "Déconnecter ce canal d’assistance ?",
+    "inlet_url": "Enregistrer cette adresse pour le canal d’assistance ?"
   },
   "widget": {
     "title": "À faire en boutique",

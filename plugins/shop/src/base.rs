@@ -274,6 +274,8 @@ pub fn channel_edit(app: &App, id: &str, args: &Value) -> Out<()> {
 fn channel_save(app: &App, args: &Value, keep: bool) -> Rpc {
     let c = app.db()?;
     let old = match opt(args, "id") {
+        // Saving an old form would connect it again.
+        Some(id) if db::count(&c, "SELECT count(*) FROM channels WHERE id = ?1 AND gone = 1", [&id])? > 0 => return Err(user("error.gone")),
         Some(id) => Some(sell::channel(&c, &id)?),
         None => None,
     };

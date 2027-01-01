@@ -447,6 +447,28 @@ fn a_shop_without_an_api_works_with_files() {
     assert!(["orders.csv", "invoices.csv", "asks.csv"].iter().all(|f| !d.app.data().join(f).exists()));
 }
 
+#[test]
+fn an_old_form_does_not_bring_back_what_was_removed() {
+    let d = Day::start();
+    let shop = json!({ "kind": "sheet", "name": "Other", "currency": "KRW", "values": {} });
+    let id = d.call("base.channel_save", shop.clone())["id"].clone();
+    d.call("base.channel_remove", json!({ "id": id }));
+    let mut form = shop;
+    form["id"] = id;
+    assert_eq!(d.fails("base.channel_save", form), "error.gone");
+    let left = d.call("base.meta", json!({}))["channels"][0].clone();
+    assert_eq!((&left["gone"], &left["on"]), (&json!(true), &json!(false)));
+
+    let v = d.supplier("한빛상사", "KRW", "direct");
+    let source = json!({ "kind": "page", "name": "주소", "every": "hand", "supplier_id": v, "config": { "urls": ["https://example.com/a"] } });
+    let id = d.call("collect.source_save", source.clone())["id"].clone();
+    d.call("collect.source_remove", json!({ "id": id }));
+    let mut form = source;
+    form["id"] = id;
+    assert_eq!(d.fails("collect.source_save", form), "error.gone");
+    assert_eq!(d.call("base.meta", json!({}))["sources"], json!([]));
+}
+
 /// What we write in one language we read back, and a shop without its own form speaks the app's language.
 #[test]
 fn files_go_out_and_come_back_in_every_language() {

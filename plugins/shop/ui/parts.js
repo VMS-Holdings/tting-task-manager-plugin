@@ -176,16 +176,32 @@ const LISTS = {
   buys: 'sell.buys', buyers: 'buyers.list', same: 'buyers.same', asks: 'inquiries.list',
 }
 let turn = 0
+/** The reading that is shown now. */
+let last = 0
 const FAILED = { text: '' }
+/** Lists that were asked for and are not shown yet, with the reading that asked. A later reading takes its place, so it reads these as well. */
+const owed = new Map()
+/** Those who wait until a reading or a later one is shown. */
+let waits = []
+function shown(mine, ok) {
+  last = mine
+  for (const [n, by] of owed) if (by <= mine) owed.delete(n)
+  const over = waits.filter((w) => w.by <= mine)
+  waits = waits.filter((w) => w.by > mine)
+  for (const w of over) w.end(ok)
+}
 /** Orders older than what the server gives by itself are asked for by their first day. */
 const listArgs = (name) => name === 'orders' ? { from: UI.since } : {}
 /** Reads the lists and returns what shows them, or that they could not be read. Nothing when a later reading is on its way. */
 async function readLists(names = needs()) {
   const mine = ++turn
+  for (const n of names) owed.set(n, mine)
+  names = [...owed.keys()]
   let show
   try {
     const [meta, ...lists] = await Promise.all([call('base.meta'), ...names.map((n) => call(LISTS[n], listArgs(n)))])
     show = () => {
+      if (mine < last) return
       Object.assign(M, meta)
       // The ways that came with the plugin are named in the reader's language.
       M.ways.forEach((w) => { w.name ||= t('way.' + w.code) })
@@ -193,18 +209,27 @@ async function readLists(names = needs()) {
       FAILED.text = ''
       for (const p of UI.pops) p.follow?.()
       SCREENS.edit.follow()
+      shown(mine, true)
       draw()
     }
   } catch (e) {
     show = () => {
+      if (mine < last) return
       FAILED.text = failText(e)
       if (M.base) toast(FAILED.text, 'error')
+      shown(mine, false)
       draw()
     }
   }
   return mine === turn ? show : undefined
 }
-const load = async (names) => { (await readLists(names))?.() }
+/** Ends when this reading is shown, or a later one. False when it failed. */
+async function load(names) {
+  const read = readLists(names), by = turn
+  const done = new Promise((end) => waits.push({ by, end }))
+  ;(await read)?.()
+  return done
+}
 const BUSY = new Set()
 /** Does one thing: its button waits, a failure is told, and what the screen shows is read again. Null when it failed. */
 async function act(key, fn) {

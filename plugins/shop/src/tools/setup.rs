@@ -431,8 +431,9 @@ pub const INLET: Edit = Edit {
     name: "edit_shop_inlet",
     about: "Changes the places inquiries come from: `inquiry_sources` of shop_setup. Email, Channel Talk and Freshdesk need a key or a password, so the user connects them in Shop.",
     acts: &[
-        Act::new("add", "Adds a place whose inquiries come as a file or as text, such as a seller center.", &["name", "url"], &["mall"]),
-        Act::new("update", "Changes a place. `url` and `mall` are only for one of the kind `file`.", &["source"], &["name", "url", "mall"]),
+        Act::new("add", "Adds a place whose inquiries come as a file or as text, such as a seller center.", &["name", "url"], &["mall"]).asks(),
+        Act::new("update", "Changes a place. `mall` is only for one of the kind `file`.", &["source"], &["name", "mall"]),
+        Act::new("address", "Changes the address where the user answers. Only for one of the kind `file`.", &["source", "url"], &[]).asks(),
         Act::new("on", "Turns a place on. New inquiries are read from it.", &["source"], &[]),
         Act::new("off", "Turns a place off.", &["source"], &[]),
         Act::new("remove", "Disconnects a place and erases its key. Inquiries that came from it stay.", &["source"], &[]).asks(),
@@ -454,18 +455,31 @@ fn inlet(app: &Arc<App>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
         named_twice("inquiry source", &name, all.iter().filter(|r| Some(s(r, "id")) != id).map(|r| s(r, "name")))?;
     }
     let mall = opt(args, "mall").map(|m| if m == "auto" { String::new() } else { m });
+    // The user signs in at this address, and an inquiry may have named it: a person looks at it first.
+    let address = |name: String| vec![(say.t("card.inlet"), vec![name]), (say.t("inlets.field.url"), vec![s(args, "url")])];
     let Some(old) = old else {
-        return calls("Added.", vec![("inquiries.inlet_save", json!({ "kind": "file", "name": args["name"], "values": { "url": args["url"], "mall": mall } }))]);
+        let save = json!({ "kind": "file", "name": args["name"], "values": { "url": args["url"], "mall": mall } });
+        return Plan::ask(say.t("card.inlet_url"), address(s(args, "name")), move |app| Ok(Done::new("Added.", app.call("inquiries.inlet_save", &save)?)));
     };
     match act {
         "update" => {
-            given(args, &["name", "url", "mall"])?;
-            if old["kind"] != "file" && (args.get("url").is_some() || mall.is_some()) {
-                return Err(tell("`url` and `mall` are only for a source of the kind `file`."));
+            given(args, &["name", "mall"])?;
+            if old["kind"] != "file" && mall.is_some() {
+                return Err(tell("`mall` is only for a source of the kind `file`."));
             }
-            let (id, name, url) = (s(old, "id"), opt(args, "name"), opt(args, "url"));
+            let (id, name) = (s(old, "id"), opt(args, "name"));
             Plan::now(move |app| {
-                inquiries::inlet_edit(&app.db()?, &id, name.as_deref(), url.as_deref(), mall.as_deref())?;
+                inquiries::inlet_edit(&app.db()?, &id, name.as_deref(), None, mall.as_deref())?;
+                Ok(Done::new("Saved.", Value::Null))
+            })
+        }
+        "address" => {
+            if old["kind"] != "file" {
+                return Err(tell("`url` is only for a source of the kind `file`."));
+            }
+            let (id, url) = (s(old, "id"), s(args, "url"));
+            Plan::ask(say.t("card.inlet_url"), address(s(old, "name")), move |app| {
+                inquiries::inlet_edit(&app.db()?, &id, None, Some(&url), None)?;
                 Ok(Done::new("Saved.", Value::Null))
             })
         }

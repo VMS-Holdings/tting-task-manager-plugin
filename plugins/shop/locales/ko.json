@@ -1193,7 +1193,8 @@
     "rule_remove": "운송 규칙을 삭제할까요?",
     "source_remove": "모을 곳을 삭제할까요?",
     "inlet": "상담 연결",
-    "inlet_remove": "상담 연결을 끊을까요?"
+    "inlet_remove": "상담 연결을 끊을까요?",
+    "inlet_url": "이 주소를 상담 연결에 저장할까요?"
   },
   "widget": {
     "title": "쇼핑몰 할 일",

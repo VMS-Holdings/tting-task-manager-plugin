@@ -140,7 +140,7 @@ function inletPop(i, kind = 'channel') {
   }
   async function save() {
     if (lacks()) return toast(t('error.need_values'), 'info')
-    if (i) await load()
+    if (i && !await upToDate(me.gone)) return
     const r = await send('inquiries.inlet_save', args())
     if (!r) return
     shut(me)

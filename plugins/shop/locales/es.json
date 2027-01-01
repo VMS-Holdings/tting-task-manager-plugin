@@ -1193,7 +1193,8 @@
     "rule_remove": "¿Eliminar esta regla de envío?",
     "source_remove": "¿Eliminar esta fuente?",
     "inlet": "Canal de atención",
-    "inlet_remove": "¿Desconectar este canal de atención?"
+    "inlet_remove": "¿Desconectar este canal de atención?",
+    "inlet_url": "¿Guardar esta dirección para el canal de atención?"
   },
   "widget": {
     "title": "Pendientes de la tienda",

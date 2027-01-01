@@ -5,7 +5,12 @@ const shopsOf = (b) => b.channels.map(shopName).join(' · ') || '-'
 
 function buyerPop(id) {
   const s = { d: null, note: '', real: null }
-  const read = () => call('buyers.one', { id }).then((d) => { if (!s.d || s.note === s.d.buyer.note) s.note = d.buyer.note; s.d = d; draw() }, (e) => { const own = me.leaving; shut(me); if (!own) toast(failText(e), 'error') })
+  const read = () => call('buyers.one', { id }).then((d) => { if (!s.d || s.note === s.d.buyer.note) s.note = d.buyer.note; s.d = d; draw() }, (e) => {
+    // Once the buyer is shown, a memo may be on its way.
+    if (s.d && !/error\.gone/.test(e.message)) return console.error(e)
+    shut(me)
+    toast(failText(e), 'error')
+  })
   async function show() {
     if (s.real) { s.real = null; return draw() }
     const r = await act('contact', () => call('buyers.contact', { id }))

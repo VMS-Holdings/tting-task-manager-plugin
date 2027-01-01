@@ -33,7 +33,7 @@ fn what_asks_on_the_screen_asks_in_a_tool() {
     let tools = list(false);
     let asking = |by: &str| by.split_once(' ').is_some_and(|(tool, act)| tools.iter().any(|t| t["name"] == tool && t["ask"].as_array().is_some_and(|a| a.contains(&json!(act)))));
     // These save more than what asks: only taking an option or a supplier off, or a key, does.
-    let parts = ["pool.save", "pool.offers_save", "inquiries.inlet_save"];
+    let parts = ["pool.save", "pool.offers_save", "base.channel_save"];
     for (m, by) in COVERED.iter().filter(|x| ASKS.contains(&x.0)) {
         assert!(parts.contains(m) || asking(by), "{m}: {by} does not ask");
     }
@@ -422,19 +422,24 @@ fn where_things_come_from_is_set_without_a_key() {
     allow(&d, "edit_shop_source", json!({ "action": "remove", "source": "새 주소" }));
     assert_eq!(set(&d)["sources"], json!([]));
 
-    can(&d, "edit_shop_inlet", json!({ "action": "add", "name": "판매자센터", "url": "https://example.com/asks", "mall": "naver" }));
-    can(&d, "edit_shop_inlet", json!({ "action": "update", "source": "판매자센터", "url": "https://example.com/b" }));
+    let add = json!({ "action": "add", "name": "판매자센터", "url": "https://example.com/asks", "mall": "naver" });
+    assert!(cannot(&d, "edit_shop_inlet", add.clone()).contains("on a card"));
+    assert_eq!(row(&allow(&d, "edit_shop_inlet", add).0, "판매자센터 문의 주소"), "https://example.com/asks");
+    let moved = json!({ "action": "address", "source": "판매자센터", "url": "https://example.com/b" });
+    assert!(cannot(&d, "edit_shop_inlet", moved.clone()).contains("on a card"));
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "update", "source": "판매자센터", "url": "https://example.com/b" })).contains("does not take `url`"));
+    assert_eq!(row(&allow(&d, "edit_shop_inlet", moved).0, "판매자센터 문의 주소"), "https://example.com/b");
     let got = set(&d)["inquiry_sources"][0].clone();
     assert_eq!((&got["url"], &got["mall"]), (&json!("https://example.com/b"), &json!("naver")));
     can(&d, "edit_shop_inquiry", json!({ "action": "add", "source": "판매자센터", "message": "언제 와요?" }));
     assert_eq!(first(&d, "shop_inquiries", json!({}))["from"], "판매자센터");
-    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "update", "source": "판매자센터", "url": "http://a" })).contains("web address"));
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "address", "source": "판매자센터", "url": "http://a" })).contains("web address"));
     allow(&d, "edit_shop_inlet", json!({ "action": "remove", "source": "판매자센터" }));
     assert_eq!(set(&d)["inquiry_sources"], json!([]));
 
     let (d, _) = desk("mail");
     can(&d, "edit_shop_inlet", json!({ "action": "update", "source": "상담", "name": "메일" }));
-    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "update", "source": "메일", "url": "https://example.com" })).contains("kind `file`"));
+    assert!(cannot(&d, "edit_shop_inlet", json!({ "action": "address", "source": "메일", "url": "https://example.com" })).contains("kind `file`"));
     assert!(cannot(&d, "edit_shop_inquiry", json!({ "action": "add", "source": "메일", "message": "x" })).contains("`pull`"));
 }
 

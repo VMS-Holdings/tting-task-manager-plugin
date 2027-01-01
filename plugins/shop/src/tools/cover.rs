@@ -92,9 +92,10 @@ pub const COVERED: &[(&str, &str)] = &[
 ];
 
 /// The methods a person allows each time the assistant presses for them on the screen: they reach a shop, a supplier, a buyer or a model,
-/// or cannot be taken back. `pool.save` and `pool.offers_save` also take options and suppliers off a product.
-pub const ASKS: [&str; 34] = [
-    "base.base_set", "base.keep_set", "base.job_on", "base.job_run", "base.channel_on", "base.channel_remove",
+/// or cannot be taken back. `pool.save` and `pool.offers_save` also take options and suppliers off a product, and `base.channel_save`
+/// reaches a store with its key and turns it on.
+pub const ASKS: [&str; 36] = [
+    "base.base_set", "base.keep_set", "base.job_on", "base.job_run", "base.channel_save", "base.channel_check", "base.channel_on", "base.channel_remove",
     "collect.source_remove", "collect.find_image",
     "pool.save", "pool.offers_save", "pool.remove", "pool.supplier_remove", "pool.image_ok",
     "sell.list_add", "sell.list_send", "sell.price_send", "sell.halt", "sell.resume", "sell.cancel", "sell.send", "sell.sent_file", "sell.courier_file",

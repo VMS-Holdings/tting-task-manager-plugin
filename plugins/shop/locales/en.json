@@ -1193,7 +1193,8 @@
     "rule_remove": "Delete this shipping rule?",
     "source_remove": "Delete this source?",
     "inlet": "Support channel",
-    "inlet_remove": "Disconnect this support channel?"
+    "inlet_remove": "Disconnect this support channel?",
+    "inlet_url": "Save this address for the support channel?"
   },
   "widget": {
     "title": "Shop to-dos",

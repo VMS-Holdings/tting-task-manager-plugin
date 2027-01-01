@@ -4,7 +4,7 @@
 
 - Shop has a place of its own in tting-os: an icon in the Dock, its own window and a widget. The widget counts what waits for you: orders to buy, orders to ship, inquiries to answer, and orders or listings that need a look. It shows numbers only, never a buyer.
 - The app's AI can now read and change what you set once as well: the base currency and the rates you see, how prices are made, what runs by itself, stores, shipping methods and rules, places to collect from, and where inquiries come from. Keys and passwords stay with you: the AI can neither read nor type them.
-- Turning on a store or an automatic job, removing anything, and changing how long contacts are kept show a card first, as on the screen.
+- Turning on a store or an automatic job, removing anything, changing how long contacts are kept, and saving the address where you answer inquiries show a card first, as on the screen.
 - An open window or form now shows at once what the AI changes, and keeps what you typed. Saving a form keeps what was changed elsewhere in the meantime.
 - Deleting a shipping rule asks first.
 

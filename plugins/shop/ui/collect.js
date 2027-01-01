@@ -61,7 +61,7 @@ function sourcePop(src) {
   const known = () => M.sources.some((s) => s.kind === 'domeggook') || M.suppliers.some((v) => v.way === 'api')
   async function save() {
     if (!n.name.trim()) return toast(t('error.need_name'), 'info')
-    if (src) await load()
+    if (src && !await upToDate(me.gone)) return
     const config = n.kind === 'domeggook' ? { words: n.words, price_from: parse(n.price_from) || null, price_to: parse(n.price_to) || null, stock_from: parse(n.stock_from) || null } : n.kind === 'page' ? { urls: n.urls.split(/\s+/).filter(Boolean) } : {}
     const r = await send('collect.source_save', { id: src?.id, name: n.name.trim(), kind: n.kind, every: n.every, config, supplier_id: n.kind === 'domeggook' ? src?.supplier_id : n.supplier_id, key: n.key.trim() })
     if (!r) return
@@ -225,7 +225,7 @@ const productForm = (() => {
     if (!parse(n.price)) return toast(t('error.need_price'), 'info')
     const names = n.opts.map((o) => o.name.trim())
     if (new Set(names).size < names.length) return toast(t('pool.form.same_options'), 'info')
-    if (n.id) await load()
+    if (n.id && !await upToDate(() => !product(n.id))) return
     const r = await act('save', () => call('pool.save', toSave(n)))
     if (!r) return
     const id = n.id ? 'edit' : 'new'
@@ -277,12 +277,14 @@ const productForm = (() => {
 
 SCREENS.new = { needs: ['products'], view: () => productForm.view('new', st('new', productForm.blank)), files: (list) => productForm.addPictures(st('new', productForm.blank), list) }
 SCREENS.edit = {
-  needs: ['products'], under: 'products', preset: (id) => { ST.edit = { wait: id } },
-  at: () => ST.edit?.wait ?? ST.edit?.id, gone: () => !!ST.edit && !product(SCREENS.edit.at()), follow: () => { if (ST.edit && !ST.edit.wait) productForm.follow(ST.edit) },
-  to: (id) => { if (SCREENS.edit.at() !== id) ST.edit = { wait: id, led: true } },
+  // `had`: the products of before. One that was just added is not among them, so it is not judged by them.
+  needs: ['products'], under: 'products', preset: (id) => { ST.edit = { wait: id, had: L.products } },
+  at: () => ST.edit?.wait ?? ST.edit?.id, gone: () => !!ST.edit && ST.edit.had !== L.products && !product(SCREENS.edit.at()), follow: () => { if (ST.edit && !ST.edit.wait) productForm.follow(ST.edit) },
+  to: (id) => { if (SCREENS.edit.at() !== id) SCREENS.edit.preset(id) },
   view: () => {
     if (ST.edit?.wait) { const p = product(ST.edit.wait); if (p) ST.edit = productForm.from(p) }
-    return ST.edit && !ST.edit.wait ? productForm.view('edit', ST.edit) : h('div', { class: 'none' }, t('error.no_product'))
+    if (ST.edit?.wait) return viewWait()
+    return ST.edit ? productForm.view('edit', ST.edit) : h('div', { class: 'none' }, t('error.no_product'))
   },
   files: (list) => ST.edit && !ST.edit.wait && productForm.addPictures(ST.edit, list),
 }

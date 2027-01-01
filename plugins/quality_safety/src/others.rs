@@ -42,10 +42,10 @@ fn rows(v: &Value) -> impl Iterator<Item = &Value> {
 }
 
 fn staff(app: &App, args: &Value) -> Rpc {
-    let (now, kept) = heard(app, STAFF, "share.staff", json!({}), |v, _| {
-        rows(&v["people"]).map(|p| json!({ "id": p["id"], "name": p["name"], "dept": p["dept"], "left": p["left"] })).collect()
+    let (now, kept) = heard(app, STAFF, "hr_records_own_staff", json!({}), |v, _| {
+        rows(&v["result"]["people"]).map(|p| json!({ "id": p["id"], "name": p["name"], "dept": p["dept"], "left": p["left"] })).collect()
     })?;
-    let (people, at) = if now.is_null() { (&kept["rows"], kept["at"].clone()) } else { (&now["people"], Value::Null) };
+    let (people, at) = if now.is_null() { (&kept["rows"], kept["at"].clone()) } else { (&now["result"]["people"], Value::Null) };
     let today = clock::iso(clock::day(now_ms()));
     let c = app.db()?;
     let taken: Vec<Value> = store::all(&c, "person")?.into_iter().map(|p| p.data["from"].clone()).filter(Value::is_object).collect();
@@ -135,7 +135,7 @@ mod tests {
         let app = open();
         let people = json!([{ "id": "9", "name": "배아린", "dept": "품질팀", "joined": "2020-01-01", "left": null }, { "id": "10", "name": "백시온", "dept": null, "joined": "2020-01-01", "left": "2021-01-01" }]);
         let given = people.clone();
-        app.host.stand_in(move |_, p| if p["id"] == "hr_records" { Ok(json!({ "people": given })) } else { Err("inventory is not running".into()) });
+        app.host.stand_in(move |_, p| if p["method"] == "hr_records_own_staff" { Ok(json!({ "summary": "2 people", "result": { "people": given } })) } else { Err("inventory is not running".into()) });
         let got = app.call("staff", &json!({ "q": "" })).unwrap();
         assert_eq!(got, json!({ "at": null, "rows": [{ "name": "배아린", "dept": "품질팀", "from": { "plugin": "hr_records", "id": "9" } }] }));
         assert_eq!(app.call("staff", &json!({ "q": "없는" })).unwrap()["rows"], json!([]));

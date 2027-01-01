@@ -22,8 +22,8 @@ struct Source {
 }
 
 const SOURCES: [Source; 3] = [
-    Source { id: "hr_records", method: "share.staff", args: |_| json!({}), read: |v| rows(&v["people"], staff) },
-    Source { id: "sales_ledger", method: "share.receivables", args: |today| json!({ "day": cx::iso(today) }), read: |v| rows(&v["rows"], named) },
+    Source { id: "hr_records", method: "hr_records_own_staff", args: |_| json!({}), read: |v| rows(&v["result"]["people"], staff) },
+    Source { id: "sales_ledger", method: "sales_ledger_owed_on_day", args: |today| json!({ "day": cx::iso(today) }), read: |v| rows(&v["result"]["rows"], named) },
     Source { id: "quotes_invoices", method: "quotes_invoices_money_due", args: |_| json!({}), read: |v| rows(&v["result"]["rows"], named) },
 ];
 

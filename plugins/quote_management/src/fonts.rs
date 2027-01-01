@@ -241,13 +241,31 @@ pub fn tidy(text: &str) -> String {
 mod tests {
     use super::*;
 
+    const LETTERS: &str = "가힣한글 日本語の請求書 办公椅 éàñüçãß €₩¥£ − · – × 1a";
+
+    fn is_of_its_face(d: Drawn, c: char) -> bool {
+        d.face.parsed.glyph_index(c).is_some_and(|g| u32::from(g.0) == d.glyph)
+    }
+
     #[test]
-    fn every_character_has_a_font() {
+    fn a_character_is_drawn_as_itself_or_as_a_question_mark() {
+        for lang in plugin_kit::LANGS {
+            let Some(fonts) = Fonts::new(lang) else { return };
+            for c in LETTERS.chars() {
+                let d = fonts.find(c, true);
+                assert!(is_of_its_face(d, c) || is_of_its_face(d, '?'), "{lang}: {c}");
+            }
+        }
+    }
+
+    // Linux comes with fonts for these letters only when somebody has installed them.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn letters_of_seven_languages_have_a_font() {
         for lang in plugin_kit::LANGS {
             let fonts = Fonts::new(lang).unwrap();
-            for c in "가힣한글 日本語の請求書 办公椅 éàñüçãß €₩¥£ − · – × 1a".chars() {
-                let d = fonts.find(c, true);
-                assert!(d.face.parsed.glyph_index(c).is_some_and(|g| u32::from(g.0) == d.glyph), "{lang}: {c}");
+            for c in LETTERS.chars() {
+                assert!(is_of_its_face(fonts.find(c, true), c), "{lang}: {c}");
             }
         }
     }

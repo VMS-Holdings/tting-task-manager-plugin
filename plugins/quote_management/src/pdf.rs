@@ -555,10 +555,10 @@ fn lay_out(fonts: &Fonts, p: &Value, pictures: &Pictures) -> Printed {
     if many > 1 {
         let (middle, y) = (width / 2.0, height - BOTTOM + 14.0);
         let number = s(p, "number");
-        for n in 0..many {
+        for (n, page) in l.pages.iter_mut().enumerate() {
             let text = if number.is_empty() { format!("{} / {many}", n + 1) } else { format!("{number} · {} / {many}", n + 1) };
             let x = middle - fonts.width(&text, 8.0, false) / 2.0;
-            l.pages[n].push(Mark::Text { x, y: y + 8.0, size: 8.0, bold: false, color: QUIET, text });
+            page.push(Mark::Text { x, y: y + 8.0, size: 8.0, bold: false, color: QUIET, text });
         }
     }
     Printed { width, height, pages: l.pages }

@@ -1,6 +1,6 @@
 {
   "id": "calendar",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
@@ -77,7 +77,7 @@
       {
         "id": "class_timetable",
         "range": "^0.1",
-        "methods": ["state"]
+        "methods": ["class_timetable_open_dates"]
       },
       {
         "id": "job_applications",

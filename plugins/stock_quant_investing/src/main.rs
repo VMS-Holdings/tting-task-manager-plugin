@@ -17,8 +17,16 @@ mod vault;
 
 use std::path::{Path, PathBuf};
 
+/// A variable of the app that runs the plugin, by its name without the prefix.
+pub fn app_env(name: &str) -> Option<String> {
+    ["TTING_TASK_MANAGER_", "TTING_OS_"]
+        .iter()
+        .filter_map(|app| std::env::var(format!("{app}{name}")).ok())
+        .find(|v| !v.is_empty())
+}
+
 pub fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
+    if let Some(dir) = app_env("PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = std::env::current_exe().unwrap_or_default();

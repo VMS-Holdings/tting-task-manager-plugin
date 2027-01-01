@@ -168,7 +168,6 @@
     "turn_on": "켜기",
     "turn_off": "끄기",
     "remove": "지우기",
-    "remove_confirm": "정말 지울까요?",
     "model_error": "지난 실행 실패: {error}",
     "portfolio": "{date} 포트폴리오",
     "entry": "산 가격",
@@ -191,7 +190,9 @@
     "watch_add": "추가",
     "no_watch": "관심 종목이 없습니다.",
     "saved_to": "{path} 에 저장했습니다",
-    "errors": "{count, plural, other {#건을 모으지 못했습니다}}"
+    "errors": "{count, plural, other {#건을 모으지 못했습니다}}",
+    "filter": "보기",
+    "date": "리포트 날짜"
   },
   "error": {
     "no_report": "아직 리포트가 없습니다.",
@@ -217,7 +218,8 @@
     "bad_account": "모의 계좌 기록을 읽지 못했습니다. 계좌를 새로 시작하면 다시 쓸 수 있습니다.",
     "no_targets": "예산을 나눌 종목이 없습니다.",
     "no_orders": "기다리는 주문이 없습니다.",
-    "not_read_yet": "아직 읽지 않은 투자자입니다. 앱의 투자자 화면에서 한 번 열어 주세요."
+    "not_read_yet": "아직 읽지 않은 투자자입니다. 앱의 투자자 화면에서 한 번 열어 주세요.",
+    "failed": "잘되지 않았어요. 다시 해 주세요."
   },
   "card": {
     "add": "GitHub 모델을 추가할까요?",
@@ -364,13 +366,22 @@
     "done": "승인함",
     "refused": "거부함",
     "gain": "손익 {amount}",
-    "reset": "계좌 새로 시작",
-    "reset_confirm": "모두 지울까요?"
+    "reset": "계좌 새로 시작"
   },
   "stop": {
     "max": "한 종목은 계좌의 {pct}%까지만 담습니다. 지금은 {limit}까지 더 살 수 있습니다.",
     "cash": "계좌의 {pct}%는 현금으로 남깁니다. 지금은 {limit}까지 쓸 수 있습니다.",
     "shares": "가진 것보다 많습니다. {limit}까지 팔 수 있습니다.",
     "price": "가격을 찾지 못했습니다."
+  },
+  "widget": {
+    "signals": "종목 신호",
+    "account": "모의 계좌",
+    "waiting": "승인할 주문",
+    "no_report": "아직 리포트가 없어요. 열어서 ‘지금 실행’을 누르세요.",
+    "no_report_short": "리포트 없음",
+    "no_account": "아직 예산이 없어요. 투자자를 따라 나눠 보세요.",
+    "no_account_short": "예산 없음",
+    "unreadable": "읽지 못했어요. 열어 보세요."
   }
 }

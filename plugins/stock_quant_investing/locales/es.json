@@ -168,7 +168,6 @@
     "turn_on": "Activar",
     "turn_off": "Desactivar",
     "remove": "Eliminar",
-    "remove_confirm": "¿Eliminar?",
     "model_error": "Falló la última ejecución: {error}",
     "portfolio": "Cartera del {date}",
     "entry": "Precio de compra",
@@ -191,7 +190,9 @@
     "watch_add": "Añadir",
     "no_watch": "No hay acciones en la lista de seguimiento.",
     "saved_to": "Guardado en {path}",
-    "errors": "{count, plural, one {No se pudo recopilar # elemento} many {No se pudieron recopilar # de elementos} other {No se pudieron recopilar # elementos}}"
+    "errors": "{count, plural, one {No se pudo recopilar # elemento} many {No se pudieron recopilar # de elementos} other {No se pudieron recopilar # elementos}}",
+    "filter": "Mostrar",
+    "date": "Fecha del informe"
   },
   "error": {
     "no_report": "Todavía no hay informe para esto.",
@@ -217,7 +218,8 @@
     "bad_account": "No se puede leer el registro de la cuenta simulada. Empiece la cuenta de nuevo para volver a usarla.",
     "no_targets": "No hay valores entre los que repartir el presupuesto.",
     "no_orders": "No hay órdenes pendientes.",
-    "not_read_yet": "Este inversor aún no se ha leído. Ábralo una vez en la pantalla Inversores de la aplicación."
+    "not_read_yet": "Este inversor aún no se ha leído. Ábralo una vez en la pantalla Inversores de la aplicación.",
+    "failed": "Algo salió mal. Inténtalo de nuevo."
   },
   "card": {
     "add": "¿Añadir este modelo de GitHub?",
@@ -364,13 +366,22 @@
     "done": "Aprobada",
     "refused": "Rechazada",
     "gain": "Resultado {amount}",
-    "reset": "Empezar de nuevo",
-    "reset_confirm": "¿Borrar todo?"
+    "reset": "Empezar de nuevo"
   },
   "stop": {
     "max": "Un valor puede ocupar hasta el {pct} % de la cuenta. Caben como máximo {limit} más.",
     "cash": "El {pct} % de la cuenta se mantiene en efectivo. Ahora se pueden gastar como máximo {limit}.",
     "shares": "La cuenta no tiene tanto. Se pueden vender como máximo {limit}.",
     "price": "No se encontró el precio."
+  },
+  "widget": {
+    "signals": "Señales",
+    "account": "Cuenta simulada",
+    "waiting": "Por aprobar",
+    "no_report": "Aún no hay informe. Ábrelo y pulsa “Ejecutar ahora”.",
+    "no_report_short": "Sin informe",
+    "no_account": "Aún no hay presupuesto. Repártelo como un inversor.",
+    "no_account_short": "Sin presupuesto",
+    "unreadable": "No se puede leer. Ábrela."
   }
 }

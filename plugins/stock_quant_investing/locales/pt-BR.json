@@ -168,7 +168,6 @@
     "turn_on": "Ligar",
     "turn_off": "Desligar",
     "remove": "Remover",
-    "remove_confirm": "Remover?",
     "model_error": "A última execução falhou: {error}",
     "portfolio": "Carteira de {date}",
     "entry": "Preço de compra",
@@ -191,7 +190,9 @@
     "watch_add": "Adicionar",
     "no_watch": "Nenhuma ação na lista de acompanhamento.",
     "saved_to": "Salvo em {path}",
-    "errors": "{count, plural, one {# item não pôde ser coletado} many {# de itens não puderam ser coletados} other {# itens não puderam ser coletados}}"
+    "errors": "{count, plural, one {# item não pôde ser coletado} many {# de itens não puderam ser coletados} other {# itens não puderam ser coletados}}",
+    "filter": "Mostrar",
+    "date": "Data do relatório"
   },
   "error": {
     "no_report": "Ainda não há relatório para isto.",
@@ -217,7 +218,8 @@
     "bad_account": "Não foi possível ler o registro da conta simulada. Comece a conta de novo para voltar a usá-la.",
     "no_targets": "Não há ações para dividir o orçamento.",
     "no_orders": "Nenhuma ordem pendente.",
-    "not_read_yet": "Este investidor ainda não foi lido. Abra-o uma vez na tela Investidores do aplicativo."
+    "not_read_yet": "Este investidor ainda não foi lido. Abra-o uma vez na tela Investidores do aplicativo.",
+    "failed": "Algo deu errado. Tente de novo."
   },
   "card": {
     "add": "Adicionar este modelo do GitHub?",
@@ -364,13 +366,22 @@
     "done": "Aprovada",
     "refused": "Recusada",
     "gain": "Resultado {amount}",
-    "reset": "Começar de novo",
-    "reset_confirm": "Apagar tudo?"
+    "reset": "Começar de novo"
   },
   "stop": {
     "max": "Uma ação pode ocupar até {pct}% da conta. Cabem no máximo mais {limit}.",
     "cash": "{pct}% da conta fica em caixa. Agora dá para gastar no máximo {limit}.",
     "shares": "A conta não tem tudo isso. Dá para vender no máximo {limit}.",
     "price": "Nenhum preço encontrado."
+  },
+  "widget": {
+    "signals": "Sinais",
+    "account": "Conta simulada",
+    "waiting": "Para aprovar",
+    "no_report": "Ainda sem relatório. Abra e clique em “Executar agora”.",
+    "no_report_short": "Sem relatório",
+    "no_account": "Ainda sem orçamento. Divida um como um investidor.",
+    "no_account_short": "Sem orçamento",
+    "unreadable": "Não dá para ler. Abra."
   }
 }

@@ -23,7 +23,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
-pub const METHODS: [&str; 10] = [
+pub const METHODS: [&str; 12] = [
     "status",
     "report",
     "stock",
@@ -34,7 +34,11 @@ pub const METHODS: [&str; 10] = [
     "quant_add",
     "quant_toggle",
     "quant_remove",
+    "widget",
+    "rev",
 ];
+/// As many as the tallest widget has room for.
+const WIDGET_ROWS: usize = 24;
 const USER_ERROR: i64 = -32000;
 const NOT_FOUND: i64 = -32601;
 
@@ -377,7 +381,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
             env.vaults = h["vaults"].as_object().cloned().unwrap_or_default();
@@ -393,7 +397,10 @@ impl App {
             Err(e) => return Err(internal(format!("storage: {e}"))),
         }
         let methods = [&METHODS[..], &desk::METHODS[..]].concat();
-        Ok(json!({ "methods": methods, "tick": true, "page": false, "tools": tools::list(false) }))
+        Ok(json!({
+            "methods": methods, "tick": true, "page": false, "tools": tools::list(false),
+            "asks": tools::asks(), "left_out": tools::left_out(), "data": tools::data(),
+        }))
     }
 
     pub fn call(self: &Arc<Self>, method: &str, args: &Value) -> Rpc {
@@ -420,7 +427,7 @@ impl App {
                 .watch_add(
                     arg("ticker").unwrap_or_default(),
                     arg("market"),
-                    arg("note"),
+                    args["note"].as_str().map(str::trim),
                     &today,
                 )
                 .map_err(|e| user(&e)),
@@ -429,6 +436,8 @@ impl App {
                 .map(|r| json!({ "removed": r }))
                 .map_err(|e| user(&e)),
             "paper" => Ok(self.paper()),
+            "widget" => Ok(self.widget()),
+            "rev" => Ok(json!({ "rev": store.rev() })),
             "quant_add" => self.quant_add(args),
             "quant_toggle" => self.edit_registry(|reg| {
                 let id = arg("id").ok_or(user("error.not_found"))?;
@@ -571,6 +580,57 @@ impl App {
         let (store, q) = (self.store(), self.quant());
         let (reg, paper) = (q.registry(), q.paper());
         json!({ "models": portfolios(&store, &reg, &paper), "rotation": quant::rotation(&paper, &reg) })
+    }
+
+    /// What the widgets show, from the plugin's file alone.
+    fn widget(&self) -> Value {
+        let store = self.store();
+        // Read first: a change that comes meanwhile is looked at again.
+        let rev = store.rev();
+        let reports: Vec<Value> = MARKETS
+            .iter()
+            .filter_map(|m| store.report(None, Some(m)))
+            .collect();
+        let short = |s: &Value| json!({ "ticker": s["ticker"], "name": s["name"], "composite": s["composite"] });
+        let mut watch: Vec<Value> = store
+            .watchlist()
+            .iter()
+            .filter_map(|w| {
+                let rep = reports.iter().find(|r| r["market"] == w["market"])?;
+                let list = rep["stocks"].as_array()?;
+                list.iter().find(|s| s["ticker"] == w["ticker"]).map(short)
+            })
+            .collect();
+        watch.sort_by_key(|s| -signals::sig(&s["composite"]).abs());
+        watch.truncate(WIDGET_ROWS);
+        let newest = reports.iter().max_by_key(|r| r["date"].as_str());
+        let mut top = newest.map_or(vec![], summary_rows);
+        top.sort_by_key(|s| -signals::sig(&s["composite"]));
+        let account = match store.account() {
+            Ok(None) => Value::Null,
+            Ok(Some(a)) => {
+                let v = a.view(&store);
+                let some = v["positions"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .take(WIDGET_ROWS);
+                let held: Vec<Value> = some
+                    .map(|p| json!({ "ticker": p["ticker"], "name": p["name"], "ret": p["ret"] }))
+                    .collect();
+                json!({
+                    "currency": v["currency"], "budget": v["budget"], "total": v["total"], "ret": v["ret"],
+                    "priced_at": v["priced_at"], "waiting": v["waiting_total"], "positions": held,
+                })
+            }
+            Err(e) => json!({ "error": e }),
+        };
+        json!({
+            "rev": rev,
+            "reports": reports.iter().map(|r| json!({ "market": r["market"], "date": r["date"] })).collect::<Vec<_>>(),
+            "watching": store.watchlist().len(), "watch": watch,
+            "top": top.iter().take(WIDGET_ROWS).map(short).collect::<Vec<_>>(), "account": account,
+        })
     }
 
     fn set_job(&self, f: impl FnOnce(&mut Job)) {

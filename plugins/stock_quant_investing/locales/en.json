@@ -168,7 +168,6 @@
     "turn_on": "Turn on",
     "turn_off": "Turn off",
     "remove": "Remove",
-    "remove_confirm": "Remove?",
     "model_error": "Last run failed: {error}",
     "portfolio": "Portfolio of {date}",
     "entry": "Bought at",
@@ -191,7 +190,9 @@
     "watch_add": "Add",
     "no_watch": "No stocks on the watchlist.",
     "saved_to": "Saved to {path}",
-    "errors": "{count, plural, one {# item could not be collected} other {# items could not be collected}}"
+    "errors": "{count, plural, one {# item could not be collected} other {# items could not be collected}}",
+    "filter": "Show",
+    "date": "Report date"
   },
   "error": {
     "no_report": "There is no report for this yet.",
@@ -217,7 +218,8 @@
     "bad_account": "The record of the paper account cannot be read. Start the account over to use it again.",
     "no_targets": "There are no stocks to split the budget over.",
     "no_orders": "No orders are waiting.",
-    "not_read_yet": "This investor has not been read yet. Open it once on the Investors screen of the app."
+    "not_read_yet": "This investor has not been read yet. Open it once on the Investors screen of the app.",
+    "failed": "Something went wrong. Try again."
   },
   "card": {
     "add": "Add this GitHub model?",
@@ -364,13 +366,22 @@
     "done": "Approved",
     "refused": "Refused",
     "gain": "Gain {amount}",
-    "reset": "Start over",
-    "reset_confirm": "Erase everything?"
+    "reset": "Start over"
   },
   "stop": {
     "max": "One stock may take up to {pct}% of the account. {limit} more fits at most.",
     "cash": "{pct}% of the account stays as cash. {limit} can be spent at most now.",
     "shares": "The account does not hold this much. {limit} can be sold at most.",
     "price": "No price was found."
+  },
+  "widget": {
+    "signals": "Stock signals",
+    "account": "Paper account",
+    "waiting": "Orders to approve",
+    "no_report": "No report yet. Open the plugin and click “Run now”.",
+    "no_report_short": "No report",
+    "no_account": "No budget yet. Split one the way an investor does.",
+    "no_account_short": "No budget",
+    "unreadable": "Can’t be read. Open it."
   }
 }

@@ -24,7 +24,7 @@ function overview() {
   return [
     part([t('side.todo'), S.todo.length > 0 && h('span', { class: 'count num' }, comma(S.todo.length))], S.todo.length ? more('allTodo', S.todo, (x, n) => {
       const [text, act, go, act2, go2] = TODO[x.kind](x)
-      return h('li', {}, h('p', {}, text), h('div', { class: 'links' }, link(act, go, { id: `todo-${n}` }), act2 && link(act2, go2, { id: `todo-${n}b` })))
+      return h('li', { 'data-id': [x.kind, x.org, x.person].join('-') }, h('p', {}, text), h('div', { class: 'links' }, link(act, go, { id: `todo-${n}` }), act2 && link(act2, go2, { id: `todo-${n}b` })))
     }) : h('p', { class: 'dim' }, t('side.todo_none'))),
     part(t('side.coming'), comingList(S.coming, 'allComing', more, t('side.coming_none'))),
     part(t('side.months'), monthList(S.months)),
@@ -32,7 +32,7 @@ function overview() {
 }
 function comingList(list, key, more, none) {
   if (!list.length) return h('p', { class: 'dim' }, none)
-  return more(key, list, (c) => h('li', { class: 'come' },
+  return more(key, list, (c) => h('li', { class: 'come', 'data-id': [c.kind, c.person, c.date].join('-') },
     h('span', { class: 'on num' }, dayText(c.date, true)),
     h('span', {}, h('button', { type: 'button', class: 'name strong', onclick: () => openPerson(c.person) }, c.name), ' ',
       c.kind === 'anniversary' ? h('span', {}, t('side.years', { n: c.years })) : kindTag(c.kind),
@@ -86,8 +86,8 @@ function orgCard(o) {
       o.id !== 1 && btn(t('org.delete'), () => deleteOrg(o), 'small danger', { id: 'org-delete' })),
     bad && [bad.used && h('p', { class: 'note', role: 'alert' }, t('org.cannot_delete')), reasons(bad.problems)],
     part([t('org.members'), h('span', { class: 'count num' }, comma(o.members.length))], o.members.length || o.gone.length ? h('ul', { class: 'people' },
-      o.members.map((id) => person(id)).filter(Boolean).map((p) => h('li', {}, personBtn(p, 'strong'), h('span', { class: 'sub' }, joined(p.id === o.lead?.id && t('field.lead'), p.post, p.rank, p.job)), p.status !== 'active' && statusTag(p), o.came.includes(p.id) && came())),
-      o.gone.map((id) => person(id)).filter(Boolean).map((p) => h('li', { class: 'out' }, personBtn(p), gone()))) : h('p', { class: 'dim' }, t('org.members_none'))),
+      o.members.map((id) => person(id)).filter(Boolean).map((p) => h('li', { 'data-id': p.id }, personBtn(p, 'strong'), h('span', { class: 'sub' }, joined(p.id === o.lead?.id && t('field.lead'), p.post, p.rank, p.job)), p.status !== 'active' && statusTag(p), o.came.includes(p.id) && came())),
+      o.gone.map((id) => person(id)).filter(Boolean).map((p) => h('li', { class: 'out', 'data-id': p.id }, personBtn(p), gone()))) : h('p', { class: 'dim' }, t('org.members_none'))),
     v && [
       v.coming.length > 0 && part(t('org.coming'), comingList(v.coming, 'orgComing', more)),
       v.jobs.length > 0 && ratio(t('org.jobs'), v.jobs),
@@ -102,18 +102,20 @@ async function deleteOrg(o) {
     const r = dry.ok ? await call('org.delete', { id: o.id }) : dry
     if (!r.ok) { U.orgBad = { id: o.id, used: r.used, problems: r.problems }; return paint('view') }
     U.org = null
-    await load()
+    await load({ gone: false })
     say(t('org.deleted'))
   })
 }
 
 // ---------- adding and changing an org ----------
+const orgBoxes = (o, parent) => ({ name: o?.name ?? '', parent: o ? o.parent : parent, about: o?.about ?? '', starts: o?.starts ?? '', ends: o?.ends ?? '' })
+let forms = 0
 /** `id`: the org to change, or `parent`: where to add one. `only: 'ends'`: just the last day. */
 async function openOrgForm({ id = null, parent = 1, only = null }) {
   if (!await mayLeave()) return
   const o = id && org(id)
-  const was = { name: o?.name ?? '', parent: o ? o.parent : parent, about: o?.about ?? '', starts: o?.starts ?? '', ends: o?.ends ?? '' }
-  U.orgForm = { id, only, was, v: { ...was }, problems: [], people: [] }
+  const was = orgBoxes(o, parent)
+  U.orgForm = { no: ++forms, clash: false, id, only, was, v: { ...was }, problems: [], people: [] }
   U.orgBad = null
   if (U.panel) { U.panel = null; W.hand = null }
   paint('panel', 'top', 'view')
@@ -133,7 +135,7 @@ function orgForm() {
   const day = (k) => field(t('field.' + k), liveBox({ type: 'date', id: 'org-' + k }, v[k], set(k)), { hint: k === 'ends' && t('help.ends') })
   const own = f.id ? under(f.id) : new Set()
   const renamed = f.id && !f.only
-  return h('form', { class: 'orgform', novalidate: true, onsubmit: (e) => { e.preventDefault(); saveOrg() } },
+  return h('form', { class: 'orgform', 'data-id': 'form' + f.no, novalidate: true, onsubmit: (e) => { e.preventDefault(); saveOrg() } },
     h('header', { class: 'sidehead' }, h('h2', {}, f.only ? t('org.close_title') : t(f.id ? 'org.edit' : 'org.add')), icoBtn('x', t('common.close'), leave(closeOrgForm), { id: 'org-close' })),
     f.only && h('p', { class: 'sub' }, org(f.id).name),
     !f.only && [
@@ -155,6 +157,7 @@ async function saveOrg() {
   await guard(async () => {
     const patch = Object.fromEntries(Object.entries(v).filter(([k, x]) => (x ?? '') !== (f.was[k] ?? '')))
     if (f.id && !Object.keys(patch).length) return closeOrgForm()
+    if (!await mayWriteOver(f.clash)) return
     const r = await call(f.id ? 'org.edit' : 'org.add', f.id ? { id: f.id, patch } : v)
     if (!r.ok) { f.problems = r.problems ?? []; f.people = r.people ?? []; return paint('view') }
     U.orgForm = null

@@ -70,7 +70,7 @@ function newOrgs() {
   const many = D.new_orgs.length > 4, open = !many || R.orgs
   return h('div', { class: 'neworgs' },
     many ? folder('new-orgs', t('draft.new_orgs', { n: D.new_orgs.length }), open, () => { R.orgs = !R.orgs; paint('panel') }) : h('b', {}, t('draft.new_orgs', { n: D.new_orgs.length })),
-    open && h('ul', {}, D.new_orgs.map((o) => h('li', {}, h('div', { class: 'fields' },
+    open && h('ul', {}, D.new_orgs.map((o) => h('li', { 'data-id': o.key }, h('div', { class: 'fields' },
       field(t('field.org'), commitBox({ id: 'new-' + o.key, maxlength: 40 }, o.name, (x) => x.trim() && draftDo('draft.new_org', { key: o.key, name: x.trim() }))),
       field(t('field.parent'), select(o.parent, parentOpts(o.key), (v) => draftDo('draft.new_org', { key: o.key, parent: orgValue(v) }), { id: 'newup-' + o.key }))),
       h('span', { class: 'sub num' }, t('common.people', { n: o.n })), icoBtn('x', t('draft.drop', { name: o.name }), () => draftDo('draft.new_org', { key: o.key, drop: true }), { 'data-drop-org': o.key })))))
@@ -83,7 +83,7 @@ function draftRow(r) {
   const dim = !r.on && !fix && r.status !== 'same'
   const released = r.diffs.some((d) => d.auto)
   const notes = [released && t('draft.auto'), ...(r.notes ?? []).map((n) => t('draft.' + n))].filter(Boolean)
-  return h('li', { class: 'drow' + (fix ? ' fix' : '') + (dim ? ' off' : '') + (open ? ' open' : ''), 'data-row': r.id },
+  return h('li', { class: 'drow' + (fix ? ' fix' : '') + (dim ? ' off' : '') + (open ? ' open' : ''), 'data-id': r.id, 'data-row': r.id },
     h('input', { type: 'checkbox', checked: r.on, disabled: fix || r.status === 'same', 'data-on': r.id, 'aria-label': t('draft.include', { name }), onchange: (e) => patchRow(r.id, { on: e.target.checked }) }),
     h('div', { class: 'rmain' },
       h('div', { class: 'rhead' }, r.status !== 'info' && kindTag(r.kind), h('b', { class: 'rname' }, name), r.who && h('span', { class: 'sub' }, r.who),

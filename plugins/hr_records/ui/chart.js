@@ -9,8 +9,8 @@ let placed = null, centered = false
 
 const chartShell = () => (centered = false, [h('div', { class: 'charts' },
   h('div', { class: 'mid' }, h('div', { id: 'done-strip' }), h('div', { id: 'chart-note' }), h('div', { id: 'no-org' }),
-    h('div', { id: 'stagebox' }, h('div', { id: 'stage', 'data-scroll': 'stage', tabindex: '-1' }), h('div', { id: 'zoom' }))),
-  h('div', { id: 'side', 'data-scroll': 'side' }))])
+    h('div', { id: 'stagebox' }, h('div', { id: 'stage', tabindex: '-1' }), h('div', { id: 'zoom' }))),
+  h('div', { id: 'side' }))])
 
 function drawChartTab() {
   const list = isList()
@@ -67,9 +67,9 @@ function card(o, { kids, list }) {
   const others = o.members.filter((id) => id !== o.lead?.id)
   const fresh = new Set(o.came)
   const some = [...others.filter((id) => fresh.has(id)), ...others.filter((id) => !fresh.has(id))].slice(0, SHOWN)
-  const row = (id, mark, cls) => { const p = person(id); return p && h('li', { class: cls }, personBtn(p), p.rank && h('span', { class: 'dim' }, p.rank), p.status === 'leave' && !mark && tag(t('status.leave')), mark) }
+  const row = (id, mark, cls) => { const p = person(id); return p && h('li', { class: cls, 'data-id': 'who' + id }, personBtn(p), p.rank && h('span', { class: 'dim' }, p.rank), p.status === 'leave' && !mark && tag(t('status.leave')), mark) }
   const lead = o.lead
-  const node = h('div', { class: 'org' + (differs(o) ? ' changed' : '') + (U.flash && differs(o) ? ' flash' : '') + (U.org === o.id ? ' chosen' : ''), 'data-org': o.id, onclick: () => openOrg(o.id) },
+  const node = h('div', { class: 'org' + (differs(o) ? ' changed' : '') + (U.flash && differs(o) ? ' flash' : '') + (U.org === o.id ? ' chosen' : ''), 'data-id': 'org' + o.id, 'data-org': o.id, onclick: () => openOrg(o.id) },
     h('button', { type: 'button', class: 'orgname', 'data-org-open': o.id, 'aria-label': t('chart.open', { org: o.name }), 'aria-pressed': String(U.org === o.id) }, o.name),
     h('p', { class: 'counts num' }, t('chart.counts', { direct: o.direct, total: o.total }), o.leave > 0 && [' ', h('span', { class: 'nowrap' }, '· ' + t('chart.on_leave', { n: o.leave }))]),
     lead ? h('p', { class: 'lead' }, h('span', { class: 'dim' }, person(lead.id)?.post || t('field.lead')), personBtn(lead, 'strong'), person(lead.id)?.rank && h('span', { class: 'dim' }, person(lead.id).rank), lead.leave && tag(t('status.leave')), fresh.has(lead.id) && came(), o.lead_changed && tag(t('chart.new_lead'), 'came'))
@@ -152,6 +152,7 @@ function scale() {
   if (!placed || !byId('stage')) return
   const k = scaleNow()
   placed.canvas.style.transform = `scale(${k})`
+  placed.canvas.style.setProperty('--k', k)
   const sizer = placed.canvas.parentNode
   sizer.style.width = `${placed.w * k}px`
   sizer.style.height = `${placed.h * k}px`

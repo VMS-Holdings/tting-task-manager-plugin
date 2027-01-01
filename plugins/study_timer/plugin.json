@@ -1,7 +1,12 @@
 {
   "id": "study_timer",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
   "minAppVersion": "0.1.150",
   "name": "$t:name",
   "description": "$t:description",
@@ -16,6 +21,24 @@
   "menu": {
     "section": "tools",
     "label": "$t:menu"
+  },
+  "app": {
+    "icon": "timer",
+    "tile": "coral",
+    "dock": true,
+    "window": {
+      "width": 1000,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "today",
+        "title": "$t:widget.title",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      }
+    ]
   },
   "slots": [],
   "settings": [

@@ -111,33 +111,6 @@ async function watch() {
 }
 document.addEventListener('visibilitychange', () => { peek(); paintClock() })
 
-function setTheme(m) {
-  document.documentElement.dataset.theme = m.theme || 'light'
-  if (!m.tokens_css) return
-  const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-  style.textContent = m.tokens_css
-  document.head.prepend(style)
-}
-addEventListener('message', (e) => {
-  if (e.source !== parent) return
-  const m = e.data || {}
-  if (m.kind === 'init') {
-    lang = m.lang || 'en'
-    messages = m.locale_messages || {}
-    document.documentElement.lang = lang
-    document.documentElement.dir = m.dir || 'ltr'
-    document.title = t('name')
-    setTheme(m)
-    U.active = m.active !== false
-    if (S) build()
-    load()
-  }
-  if (m.kind === 'theme') setTheme(m)
-  if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-  if (m.kind === 'tick') peek()
-  if (m.kind === 'active') { U.active = m.active !== false; peek() }
-  placeFrom(m)
-})
 // WebKit does not focus a pressed button, and the panel has to know where to go back to.
 addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }) }, true)
 addEventListener('keydown', (e) => {
@@ -145,4 +118,16 @@ addEventListener('keydown', (e) => {
   POP ? shutPop(true) : closePanel()
 })
 watch()
-post({ kind: 'ready' })
+start({
+  init(m) {
+    U.active = m.active !== false
+    if (S) build()
+    load()
+    placeFrom(m)
+  },
+  // Draws by itself: every box here keeps what is being written, and a memo stays with the entry it was written for.
+  reload: load,
+  active(m) { U.active = m.active !== false; peek() },
+  tick: peek,
+  route: placeFrom,
+})

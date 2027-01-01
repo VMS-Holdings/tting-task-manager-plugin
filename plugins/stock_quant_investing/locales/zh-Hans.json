@@ -168,7 +168,6 @@
     "turn_on": "开启",
     "turn_off": "关闭",
     "remove": "删除",
-    "remove_confirm": "确定删除？",
     "model_error": "上次运行失败：{error}",
     "portfolio": "{date} 的投资组合",
     "entry": "买入价",
@@ -191,7 +190,9 @@
     "watch_add": "添加",
     "no_watch": "自选股列表中没有股票。",
     "saved_to": "已保存到 {path}",
-    "errors": "{count, plural, other {# 项未能采集}}"
+    "errors": "{count, plural, other {# 项未能采集}}",
+    "filter": "显示",
+    "date": "报告日期"
   },
   "error": {
     "no_report": "这里还没有报告。",
@@ -205,7 +206,7 @@
     "crashed": "报告意外中止。",
     "need_contact": "请先在“投资者”页面填写提供给 SEC 的邮箱。",
     "bad_email": "请输入邮箱地址。",
-    "no_13f": "该机构没有提交过 13F 报告。",
+    "no_holdings": "该机构没有提交过 13F 报告。",
     "sec_refused": "SEC 拒绝了请求。请检查邮箱，或十分钟后再试。",
     "no_prices": "无法获取价格。请稍后再试。",
     "no_price": "未找到这只股票的价格。",
@@ -217,7 +218,8 @@
     "bad_account": "无法读取模拟账户的记录。重新开始账户后即可继续使用。",
     "no_targets": "没有可分配预算的股票。",
     "no_orders": "没有待处理的订单。",
-    "not_read_yet": "尚未读取该投资者。请先在应用的“投资者”页面打开一次。"
+    "not_read_yet": "尚未读取该投资者。请先在应用的“投资者”页面打开一次。",
+    "failed": "出了点问题，请重试。"
   },
   "card": {
     "add": "要添加这个 GitHub 模型吗？",
@@ -364,13 +366,25 @@
     "done": "已批准",
     "refused": "已拒绝",
     "gain": "盈亏 {amount}",
-    "reset": "重新开始",
-    "reset_confirm": "全部清除？"
+    "reset": "重新开始"
   },
   "stop": {
     "max": "单只股票最多占账户的 {pct}%。最多还能买 {limit}。",
     "cash": "账户的 {pct}% 保留为现金。现在最多可用 {limit}。",
     "shares": "账户没有这么多。最多可卖出 {limit}。",
     "price": "未找到价格。"
+  },
+  "widget": {
+    "signals": "股票信号",
+    "account": "模拟账户",
+    "waiting": "待批准的订单",
+    "no_report": "还没有报告。打开后点击“立即运行”。",
+    "no_report_short": "没有报告",
+    "no_watched": "自选股不在最近的报告里。",
+    "no_watched_short": "不在报告里",
+    "as_of": "截至 {date}",
+    "no_account": "还没有预算。可以照着投资者的比例分配。",
+    "no_account_short": "没有预算",
+    "unreadable": "无法读取，请打开查看。"
   }
 }

@@ -1,0 +1,24 @@
+[package]
+name = "card_evidence"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+plugin_kit = { path = "../../kit/rust" }
+base64 = "0.22"
+calamine = { version = "0.40", features = ["chrono"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8.44"
+hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+memmap2 = "0.9"
+rust_xlsxwriter = "0.107.0"
+sha2 = "0.11.3"
+ttf-parser = "0.25"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

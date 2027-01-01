@@ -24,7 +24,7 @@ const TRADES_SHOWN: usize = 5;
 const NAMES_IN_NOTICE: usize = 3;
 const MAY_BE_ABSENT: usize = 3;
 
-pub const METHODS: [&str; 13] = [
+pub const METHODS: [&str; 14] = [
     "investors",
     "investor",
     "investor_find",
@@ -36,7 +36,8 @@ pub const METHODS: [&str; 13] = [
     "plan_draft",
     "plan_order",
     "account",
-    "order_decide",
+    "order_approve",
+    "order_refuse",
     "account_reset",
 ];
 
@@ -53,7 +54,15 @@ pub struct Desk {
     http: Http,
     /// One change of the paper account at a time.
     account: Mutex<()>,
+    pricing: Mutex<Pricing>,
     sweep: Mutex<Sweep>,
+}
+
+/// The look for new prices that runs beside the screen.
+#[derive(Default)]
+struct Pricing {
+    running: bool,
+    tried: Option<DateTime<Utc>>,
 }
 
 impl Desk {
@@ -61,6 +70,7 @@ impl Desk {
         Desk {
             http: Http::new(),
             account: Mutex::new(()),
+            pricing: Mutex::new(Pricing::default()),
             sweep: Mutex::new(Sweep::default()),
         }
     }
@@ -108,8 +118,9 @@ pub fn call(app: &Arc<App>, method: &str, args: &Value) -> Rpc {
         "plan_preview" => plan_preview(app, args),
         "plan_draft" => plan_draft(app, args, false),
         "plan_order" => plan_order(app, args),
-        "account" => account(app),
-        "order_decide" => order_decide(app, ids(args)?.as_deref(), args["approve"] == true),
+        "account" => account_shown(app),
+        "order_approve" => order_decide(app, ids(args)?.as_deref(), true),
+        "order_refuse" => order_decide(app, ids(args)?.as_deref(), false),
         "account_reset" => account_reset(app),
         _ => Err((-32601, format!("method not found: {method}"))),
     }
@@ -194,7 +205,7 @@ pub fn known_cik(store: &Store, plugin: &Path, said: &str) -> Option<String> {
 }
 
 pub fn investor(app: &Arc<App>, cik: &str) -> Rpc {
-    let cik = sec::clean_cik(cik).ok_or(user("error.no_13f"))?;
+    let cik = sec::clean_cik(cik).ok_or(user("error.no_holdings"))?;
     let (store, now) = (app.store(), Utc::now());
     let kept = store.investor(&cik);
     let got = match contact(&store) {
@@ -549,6 +560,7 @@ struct Prices {
     of: HashMap<String, Priced>,
     /// One US dollar in the account's currency.
     usd: f64,
+    currency: String,
 }
 
 /// Today's price of each stock with the rate into the account's currency. `wanted`: ticker, and its Yahoo symbol when known.
@@ -605,6 +617,7 @@ fn prices(
     Ok(Prices {
         of,
         usd: rate("USD").ok_or("error.no_prices")?,
+        currency: currency.to_string(),
     })
 }
 
@@ -615,25 +628,70 @@ fn held(acct: &Account) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-fn account(app: &Arc<App>) -> Rpc {
-    let _one = lock(&app.desk.account);
-    let (store, now) = (app.store(), Utc::now());
-    let mut acct = account_of(app, &store)?;
-    let old = acct
-        .priced_at
-        .as_deref()
-        .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-        .is_none_or(|t| (now - t.with_timezone(&Utc)).num_minutes() >= PRICES_MINUTES);
-    if old
-        && !acct.positions.is_empty()
+fn is_old(acct: &Account, now: DateTime<Utc>) -> bool {
+    let at = acct.priced_at.as_deref();
+    !acct.positions.is_empty()
+        && at
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .is_none_or(|t| (now - t.with_timezone(&Utc)).num_minutes() >= PRICES_MINUTES)
+}
+
+/// The account at today's prices.
+pub fn account(app: &Arc<App>) -> Rpc {
+    let store = app.store();
+    let acct = account_of(app, &store)?;
+    let now = Utc::now();
+    if is_old(&acct, now)
         && let Ok(p) = prices(app, &held(&acct), &acct.currency)
     {
-        acct.reprice(&p.of, now);
-        store
-            .save_account(&acct, Orders::Keep, &stamp(now))
-            .map_err(user)?;
+        let _one = lock(&app.desk.account);
+        // It may have changed while the prices were read.
+        let mut acct = account_of(app, &store)?;
+        if acct.currency == p.currency {
+            acct.reprice(&p.of, now);
+            store
+                .save_account(&acct, Orders::Keep, &stamp(now))
+                .map_err(user)?;
+        }
     }
-    Ok(acct.view(&store))
+    Ok(account_of(app, &store)?.view(&store))
+}
+
+/// The account as it was last priced. New prices are read beside it, and `pricing` says so while they are.
+fn account_shown(app: &Arc<App>) -> Rpc {
+    let store = app.store();
+    // Before the account is read: else new prices that come in between are missed, and nobody asks again.
+    let mut p = lock(&app.desk.pricing);
+    let acct = account_of(app, &store)?;
+    price_beside(app, &acct, &mut p);
+    let mut v = acct.view(&store);
+    v["pricing"] = json!(p.running);
+    Ok(v)
+}
+
+fn price_beside(app: &Arc<App>, acct: &Account, p: &mut Pricing) {
+    let now = Utc::now();
+    let due = p.tried.is_none_or(|t| (now - t).num_seconds() >= 50);
+    if !is_old(acct, now) || !due || p.running {
+        return;
+    }
+    *p = Pricing {
+        running: true,
+        tried: Some(now),
+    };
+    let app = app.clone();
+    thread::spawn(move || {
+        let _ = catch_unwind(AssertUnwindSafe(|| account(&app)));
+        lock(&app.desk.pricing).running = false;
+    });
+}
+
+/// For the widget: `rev` tells it when the new prices are there.
+pub fn refresh_prices(app: &Arc<App>) {
+    let mut p = lock(&app.desk.pricing);
+    if let Ok(Some(acct)) = app.store().account() {
+        price_beside(app, &acct, &mut p);
+    }
 }
 
 struct Draft {
@@ -1203,6 +1261,25 @@ mod tests {
     }
 
     #[test]
+    fn prices_that_come_while_the_account_is_asked_for_are_shown() {
+        let app = app("between");
+        let budget = |v: f64| {
+            let mut acct = Account::new("USD");
+            acct.set_budget(v).unwrap();
+            let now = stamp(Utc::now());
+            app.store().save_account(&acct, Orders::Keep, &now).unwrap();
+        };
+        budget(100.0);
+        let being_read = lock(&app.desk.pricing);
+        let asks = app.clone();
+        let shown = thread::spawn(move || account_shown(&asks).unwrap());
+        thread::sleep(std::time::Duration::from_millis(300));
+        budget(200.0);
+        drop(being_read);
+        assert_eq!(shown.join().unwrap()["total"], 200.0);
+    }
+
+    #[test]
     fn a_decided_order_and_the_account_are_written_together() {
         let app = app("orders");
         let store = app.store();
@@ -1256,11 +1333,7 @@ mod tests {
             (1, Some("done"))
         );
         for bad in [json!([]), json!(["x"]), json!([1.5]), json!(1)] {
-            let e = call(
-                &app,
-                "order_decide",
-                &json!({ "ids": bad, "approve": false }),
-            );
+            let e = call(&app, "order_refuse", &json!({ "ids": bad }));
             assert_eq!(e.unwrap_err().1, "error.no_orders");
         }
         assert_eq!(waiting(&store, None).len(), 1);

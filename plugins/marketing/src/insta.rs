@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::board::{Book, HOUR, SETTLED};
 use crate::db;
 use crate::net::{self, Fail};
-use crate::rpc::{Fault, Out, Rpc, user};
+use crate::rpc::{Fault, Out, Rpc, lock, user};
 use crate::store::{self, Account, Measure, Reel};
 use chrono::DateTime;
 use serde_json::{Value, json};
@@ -68,12 +68,14 @@ pub fn connect(app: &Arc<App>, given: &str) -> Rpc {
     }
     let who = me(app, token).map_err(|f| user(if f == Fail::Auth { "error.token_new" } else { f.key() }))?;
     let (Some(id), Some(name)) = (text(&who["user_id"]), text(&who["username"])) else { return Err(user("error.insta")) };
+    let hold = lock(&app.token);
     app.host.set_secret(TOKEN, Some(token)).map_err(|_| user("error.secret"))?;
     app.write(|c| {
         put(c, &json!({ "user_id": id, "name": name, "token_at": app.now(), "synced_at": null, "error": null }))?;
         store::put_account(c, &Account { professional: Some(true), followers: who["followers_count"].as_i64() })?;
         Ok(Value::Null)
     })?;
+    drop(hold);
     let app = app.clone();
     thread::spawn(move || sync(&app));
     Ok(json!({ "name": name }))
@@ -81,6 +83,7 @@ pub fn connect(app: &Arc<App>, given: &str) -> Rpc {
 
 /// The reels already read stay.
 pub fn disconnect(app: &App) -> Rpc {
+    let _hold = lock(&app.token);
     app.host.set_secret(TOKEN, None).map_err(|_| user("error.secret"))?;
     app.write(|c| put(c, &Value::Null).map(|_| Value::Null))
 }
@@ -165,7 +168,10 @@ fn renewed(app: &App, link: &Value, token: String) -> Result<String, Fail> {
     match get(app, "refresh_access_token", "grant_type=ig_refresh_token", &token) {
         Ok(v) => {
             let Some(new) = v["access_token"].as_str() else { return Ok(token) };
-            if app.host.set_secret(TOKEN, Some(new)).is_ok() {
+            let _hold = lock(&app.token);
+            // The connection may have been ended meanwhile: then no token is kept.
+            let same = app.db().and_then(|c| self::link(&c)).is_ok_and(|now| now["token_at"] == link["token_at"]);
+            if same && app.host.set_secret(TOKEN, Some(new)).is_ok() {
                 let _ = change(app, json!({ "token_at": app.now(), "renewed": true }));
             }
             Ok(new.into())
@@ -218,7 +224,11 @@ fn read(app: &App, was: &Value) -> Out<usize> {
         measures.push(if due { numbers(app, p, &token).map_err(said)? } else { None });
     }
     app.write(|c| {
-        // Read again: something may have been changed by hand meanwhile.
+        // Read again: something may have been changed by hand meanwhile, or the connection ended.
+        let mut link = link(c)?;
+        if link["name"].is_null() || link["user_id"] != was["user_id"] {
+            return Err(user("error.not_connected"));
+        }
         let known = store::reels(c)?;
         for (p, m) in found.iter().zip(&measures) {
             let same = |r: &&Reel| r.media_id.as_deref() == Some(&p.id) || (r.media_id.is_none() && !r.sample && store::code(&r.url).is_some_and(|x| store::code(&p.url) == Some(x)));
@@ -236,7 +246,6 @@ fn read(app: &App, was: &Value) -> Out<usize> {
             }
         }
         store::put_account(c, &Account { professional: Some(true), followers: who["followers_count"].as_i64() })?;
-        let mut link = link(c)?;
         link["synced_at"] = json!(now);
         link["error"] = Value::Null;
         if let Some(name) = text(&who["username"]) {

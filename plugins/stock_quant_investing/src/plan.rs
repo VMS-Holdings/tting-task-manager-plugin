@@ -398,7 +398,8 @@ impl Account {
             "currency": self.currency, "budget": self.budget, "cash": self.cash, "cash_weight": share(self.cash),
             "total": total, "ret": if self.budget > 0.0 { (total / self.budget - 1.0) * 100.0 } else { 0.0 },
             "cash_pct": self.cash_pct, "max_pct": self.max_pct, "priced_at": self.priced_at, "traded": store.traded(),
-            "positions": positions, "waiting": waiting, "history": history,
+            "positions": positions, "waiting": waiting, "waiting_total": store.count_orders("waiting"),
+            "history": history, "history_total": store.count_orders("decided"),
         })
     }
 

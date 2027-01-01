@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- In tting-os you can put two cards on the desktop: how the stocks on your watchlist stand in the latest reports, and what your paper account is worth with its return and the orders waiting for you. When the report or the prices are not recent, the card shows their day. Click one to open the plugin there.
+- In tting-os it has its own icon in the Dock and its own window.
+- The assistant can see which buttons are on this screen and press them for you. It asks you each time before it approves orders, starts the paper account over, adds or removes a model from GitHub, or changes your email for the SEC.
+- What the assistant changes shows on the open screen at once. What you are typing stays as it is.
+- The assistant can change the note of a stock on your watchlist, read your order sheet and your paper account separately, and read a long House report to its end. `stock_plan` is now `stock_split`, `stock_account`, `edit_stock_account`, `stock_orders` and `edit_stock_orders`; `stock_watchlist` only reads, and `edit_stock_watchlist` changes the list.
+- Pressing **Watch** on a stock keeps the note it already has.
+- Starting the paper account over and removing a model now ask in a window of the app.
+- Names typed in Korean, Japanese or Chinese no longer break off while you search for investors and House trades.
+- Your email for the SEC is hidden from the assistant on the screen too.
+
 ## 0.4.2
 
 - A stock that has no news summary no longer shows the word "null" above its news.

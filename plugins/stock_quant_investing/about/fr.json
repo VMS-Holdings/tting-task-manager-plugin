@@ -11,7 +11,7 @@
     },
     "models": {
       "title": "Simulation",
-      "body": "Des modèles quantitatifs achètent et vendent avec de l’argent fictif. Aucun ordre réel n’est passé."
+      "body": "Des modèles quantitatifs achètent et vendent avec de l’argent fictif. Aucun ordre réel n’est passé. Seul l’ajout d’un modèle GitHub demande git et uv sur cet ordinateur. Le reste fonctionne sans eux."
     },
     "investors": {
       "title": "Investisseurs",

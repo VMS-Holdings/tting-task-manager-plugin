@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Add your card statement and see what's missing proof"
+  },
+  "screens": {
+    "home": {
+      "title": "Card use at a glance",
+      "body": "Each transaction shows its status, such as Not filled, Missing proof or Needs check, by color and name."
+    },
+    "compare": {
+      "title": "Receipt and transaction side by side",
+      "body": "Compare the values read with the transaction's; nothing is attached until you press ‘Attach’. A receipt found on several transactions appears under ‘To check’. ‘Suspect’ is not a verdict, so look and decide yourself."
+    },
+    "projects": {
+      "title": "By project",
+      "body": "See each project's total, confirmed total and incomplete transactions together."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste a table into ‘Add card statement’ and press ‘Read’",
+      "body": "A file or typing works too. Check the table, then press ‘Add N transactions’ to save. Where AI is used, proof images, merchants, dates, amounts, purpose and project names, and the names of follow-up recipients are sent to the AI model. The card number field is not sent, but any text shown in proof images goes with them."
+    },
+    "link": {
+      "title": "In ‘Proof inbox’, check the matching transaction and press ‘Attach’",
+      "body": "To read receipt photos and PDFs, you need to install Claude Code and sign in. Without it, you can still finish everything by entering values yourself and picking the transaction."
+    },
+    "out": {
+      "title": "In ‘By project’, choose a project and press ‘Download PDF’",
+      "body": "You get a file with the table and numbered proof images. Excel is available too."
+    }
+  },
+  "flow": {
+    "from": {
+      "table": {
+        "title": "Card statement",
+        "body": "Excel, CSV, a pasted table or typing. Nothing is fetched automatically from your card issuer. When matching columns, the AI sees only the headings and first 5 rows, and values that look like card numbers are masked."
+      },
+      "proof": {
+        "title": "Proofs",
+        "body": "Receipt photos, PDFs, document numbers"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read tables and receipts"
+      },
+      "check": {
+        "title": "Find missing or duplicate items"
+      },
+      "write": {
+        "title": "Suggest purposes and draft follow-ups"
+      }
+    },
+    "to": {
+      "bundle": {
+        "title": "By project",
+        "body": "PDF, Excel, print. No approval workflow, journal entries or budget management."
+      },
+      "request": {
+        "title": "Follow-up request",
+        "body": "The app doesn't send it for you. Copy the message and send it yourself."
+      }
+    }
+  }
+}

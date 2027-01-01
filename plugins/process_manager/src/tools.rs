@@ -188,7 +188,7 @@ fn detail(app: &App, args: &Value) -> Out<(String, Value)> {
     v["started"] = json!(history::clock(&app.db()?, (one.0.started / 60) as i64)?);
     v["ports"] = more["ports"].clone();
     v["slowed_down"] = more["slow"].clone();
-    Ok((format!("{} ({pid}). `slowed_down` is null when it cannot be told.", one.0.name), v))
+    Ok((format!("{} ({pid}). `ports` and `slowed_down` are null when they cannot be told.", one.0.name), v))
 }
 
 fn read(app: &App, name: &str, args: &Value) -> Out<(String, Value)> {

@@ -6,7 +6,7 @@ use crate::look::{Machine, Proc, Seen, Snapshot, whole_path};
 use crate::rpc::{Out, lock};
 use crate::{LANGS, mcp, tools};
 use serde_json::{Value, json};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 const T: u64 = 1_766_300_000_000;
@@ -348,6 +348,27 @@ fn one_process_is_told_in_full() {
     let v = tools::call(&app, "process_detail", &json!({ "pid": 10 }), None, false).unwrap()["result"].clone();
     assert_eq!((&v["name"], &v["working_folder"], &v["slowed_down"], &v["ports"][0]["port"]), (&json!("busy"), &json!("/work"), &json!(false), &json!(3000)));
     assert_eq!(v["started"].as_str().map(str::len), Some(16));
+}
+
+#[test]
+fn ports_that_cannot_be_read_are_not_told_as_none() {
+    let app = App::test();
+    let refuse = Arc::new(AtomicBool::new(false));
+    let down = refuse.clone();
+    *lock(&app.host.stand_in) = Some(Arc::new(move |method, _| match method {
+        "process.list" => {
+            let mut other = item(20, 1, "root's", 0, false);
+            other["mine"] = json!(false);
+            Ok(json!({ "at": T, "machine": { "cores": [0.0] }, "items": [item(10, 1, "quiet", 0, false), other] }))
+        }
+        "process.ports" if down.load(Ordering::Relaxed) => Err("ports: unavailable".into()),
+        "process.ports" => Ok(json!({ "items": [] })),
+        _ => Ok(json!({ "slow": false, "slow_sticks": false })),
+    }));
+    let ports = |pid: u32| tools::call(&app, "process_detail", &json!({ "pid": pid }), None, false).unwrap()["result"]["ports"].clone();
+    assert_eq!((ports(10), ports(20)), (json!([]), Value::Null));
+    refuse.store(true, Ordering::Relaxed);
+    assert_eq!(ports(10), Value::Null);
 }
 
 #[test]

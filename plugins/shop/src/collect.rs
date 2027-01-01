@@ -395,6 +395,12 @@ fn source_save(app: &Arc<App>, args: &Value) -> Rpc {
         _ => json!({}),
     };
     let c = app.db()?;
+    let id = opt(args, "id");
+    if let Some(id) = &id
+        && db::count(&c, "SELECT count(*) FROM sources WHERE id = ?1", [id])? == 0
+    {
+        return Err(user("error.gone"));
+    }
     let supplier = match opt(args, "supplier_id") {
         Some(id) => id,
         None if kind == "domeggook" => {
@@ -417,7 +423,7 @@ fn source_save(app: &Arc<App>, args: &Value) -> Rpc {
             None => {}
         }
     }
-    let id = opt(args, "id").unwrap_or_else(new_id);
+    let id = id.unwrap_or_else(new_id);
     c.execute(
         "INSERT INTO sources (id, kind, name, supplier_id, config, every, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
          ON CONFLICT (id) DO UPDATE SET name = excluded.name, supplier_id = excluded.supplier_id, config = excluded.config, every = excluded.every",

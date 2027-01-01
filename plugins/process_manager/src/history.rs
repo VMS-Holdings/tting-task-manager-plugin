@@ -7,6 +7,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::Duration;
 
@@ -15,6 +16,8 @@ const MINUTE: u64 = 60_000;
 const GAP: u64 = 150_000;
 /// The app answers only once it has noted that the plugin runs, which is after `activate` returns.
 pub const FIRST_READ: Duration = Duration::from_secs(3);
+/// Minutes after which the newest row no longer says how it is now.
+const FRESH: i64 = 3;
 const KEEP_EACH: usize = 8;
 /// CPU below this is not worth a row.
 const IDLE: f64 = 0.2;
@@ -45,6 +48,7 @@ pub fn record(app: &App) {
             app.db().and_then(|c| forget(&c, i64::MAX))
         }
     };
+    app.refused.store(done.as_ref().is_err_and(|e| e.1 == "error.no_permission"), Ordering::Relaxed);
     if let Err(e) = done {
         eprintln!("history: {}", e.1);
     }
@@ -158,25 +162,41 @@ pub fn call(app: &App, m: &str, args: &Value) -> Rpc {
     }
 }
 
+/// For the widget: the minute kept last. It reads the storage only, since what is asked of the app keeps the plugin in use.
+pub fn last(app: &App) -> Rpc {
+    let c = app.db()?;
+    let from = now_minute() - FRESH;
+    let now = one(&c, "SELECT at, cpu, mem, mem_total FROM samples WHERE at >= ?1 ORDER BY at DESC LIMIT 1", [from], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?)))?;
+    let now = match now {
+        Some((at, cpu, mem, mem_total)) => json!({ "at": at * MINUTE as i64, "cpu": cpu, "mem": mem, "mem_total": mem_total, "apps": busy(&c, at, at + 1)? }),
+        None => Value::Null,
+    };
+    Ok(json!({ "days": app.keep_days(), "refused": app.refused.load(Ordering::Relaxed), "now": now }))
+}
+
+/// A minute since 1970 in local time, as an assistant reads and gives it.
+pub fn clock(c: &Connection, at: i64) -> rusqlite::Result<String> {
+    c.query_row("SELECT strftime('%Y-%m-%d %H:%M', ?1 * 60, 'unixepoch', 'localtime')", [at], |r| r.get(0))
+}
+
 /// For an assistant: a coarse line and the busiest apps, in local time.
 pub fn told(app: &App, args: &Value) -> Out<(String, Value)> {
     let c = app.db()?;
-    let clock = |at: i64| c.query_row("SELECT strftime('%Y-%m-%d %H:%M', ?1 * 60, 'unixepoch', 'localtime')", [at], |r| r.get::<_, String>(0));
     if let Some(at) = args["at"].as_str() {
         let at: i64 = one(&c, "SELECT strftime('%s', ?1, 'utc') / 60", [at], |r| r.get::<_, Option<i64>>(0))?.flatten().ok_or(user("error.bad_time"))?;
         let (from, to) = (at - 2, at + 3);
         let n = count(&c, "SELECT count(*) FROM samples WHERE at >= ?1 AND at < ?2", [from, to])?;
         let text = if n == 0 { "Nothing was kept for that time: the app was closed, the computer slept, or it is older than what is kept." } else { "Averages of the 5 minutes around that time." };
-        return Ok((text.into(), json!({ "at": clock(at)?, "computer": line(&c, from, 1)?.into_iter().take(n as usize).collect::<Vec<_>>(), "apps": busy(&c, from, to)? })));
+        return Ok((text.into(), json!({ "kept_days": app.keep_days(), "at": clock(&c, at)?, "computer": line(&c, from, 1)?.into_iter().take(n as usize).collect::<Vec<_>>(), "apps": busy(&c, from, to)? })));
     }
     let (back, size) = range(args["range"].as_str().unwrap_or("day"))?;
     let to = now_minute() + 1;
     let mut points = line(&c, to - back, size * 4)?;
     for p in &mut points {
-        p["at"] = json!(clock(p["at"].as_i64().unwrap_or(0) / MINUTE as i64)?);
+        p["at"] = json!(clock(&c, p["at"].as_i64().unwrap_or(0) / MINUTE as i64)?);
     }
-    let first = first(&c)?.map(clock).transpose()?;
-    Ok((format!("{} points. CPU is in percent of the whole computer, memory in bytes, disk and network in bytes a second.", points.len()), json!({ "kept_since": first, "points": points, "apps": busy(&c, to - back, to)? })))
+    let first = first(&c)?.map(|at| clock(&c, at)).transpose()?;
+    Ok((format!("{} points. CPU is in percent of the whole computer, memory in bytes, disk and network in bytes a second.", points.len()), json!({ "kept_days": app.keep_days(), "kept_since": first, "points": points, "apps": busy(&c, to - back, to)? })))
 }
 
 impl App {

@@ -16,7 +16,7 @@ async function readBusy() {
   S.busy = rows
   if (S.tab === 'history') redraw()
 }
-const guard = (p) => p.catch((e) => toast(errorText(e), 'error'))
+const guard = (p) => p.catch((e) => toast(failText(e), 'error'))
 const whenPast = (at) => S.past_range === 'hour' ? clock(at) : new Intl.DateTimeFormat(lang, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: S.past_range === 'month' ? undefined : '2-digit' }).format(at)
 function viewHistory() {
   const L = S.line
@@ -40,5 +40,5 @@ function viewHistory() {
       h('aside', { class: 'card then' }, h('header', {}, h('h2', {}, at ? t('history.at', { time: L.size > 60000 ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).formatRange(at.at, at.at + L.size) : moment(at.at) }) : '')),
         at ? h('p', { class: 'soft' }, t('history.then', { cpu: percent(at.cpu), max: percent(at.cpu_max), mem: size(at.mem) })) : null,
         h('table', { class: 'list' }, h('thead', {}, h('tr', {}, h('th', {}, t('col.app')), h('th', { class: 'num' }, t('col.cpu')), h('th', { class: 'num' }, t('col.mem')))),
-          h('tbody', {}, S.busy.map((r) => h('tr', {}, h('td', {}, h('span', { class: 'cut' }, r.name)), h('td', { class: 'num' }, percent(r.cpu)), h('td', { class: 'num' }, size(r.mem)))))))))
+          h('tbody', {}, S.busy.map((r) => h('tr', { 'data-id': r.name }, h('td', {}, h('span', { class: 'cut' }, r.name)), h('td', { class: 'num' }, percent(r.cpu)), h('td', { class: 'num' }, size(r.mem)))))))))
 }

@@ -4,15 +4,20 @@ const buyerName = (b) => b.erased ? t('buyers.erased') : b.name || t('buyers.no_
 const shopsOf = (b) => b.channels.map(shopName).join(' · ') || '-'
 
 function buyerPop(id) {
-  const s = { d: null, note: null, real: null }
-  const read = () => call('buyers.one', { id }).then((d) => { s.d = d; s.note ??= d.buyer.note; draw() }, (e) => { closePop(); toast(errorText(e), 'error') })
+  const s = { d: null, note: '', real: null }
+  const read = () => call('buyers.one', { id }).then((d) => { if (!s.d || s.note === s.d.buyer.note) s.note = d.buyer.note; s.d = d; draw() }, (e) => {
+    // Once the buyer is shown, a memo may be on its way.
+    if (s.d && !/error\.gone/.test(e.message)) return console.error(e)
+    shut(me)
+    toast(failText(e), 'error')
+  })
   async function show() {
     if (s.real) { s.real = null; return draw() }
     const r = await act('contact', () => call('buyers.contact', { id }))
     if (r) { s.real = r; draw() }
   }
-  async function save() { if (await send('buyers.note', { id, note: s.note.trim() })) { closePop(); toast(t('common.saved')) } }
-  popup(t('buyers.buyer'), () => {
+  async function save() { if (await send('buyers.note', { id, note: s.note.trim() })) { shut(me); toast(t('common.saved')) } }
+  const me = popup(t('buyers.buyer'), () => {
     if (!s.d) return viewWait()
     const { buyer: b, orders, inquiries } = s.d, real = s.real
     return [infoTable([
@@ -23,7 +28,7 @@ function buyerPop(id) {
     ]), b.erased ? null : formTable([[[t('buyers.note'), input(s.note, (v) => { s.note = v }, { class: 'long', maxlength: 1000, 'data-k': 'buyernote', 'aria-label': t('buyers.note') })]]]),
     h('h3', { class: 'mt12' }, t('buyers.orders')), plainTable([t('orders.at'), t('orders.no'), t('sell.goods'), t('orders.amount'), t('orders.step')], orders.map((o) => [o.at, `${shopName(o.channel_id)} ${o.no}`, h('td', { class: 'wide' }, goodsOf(o), sub(o.option || o.given_option)), num(money(o.amount)), orderBadge(o.state)])),
     h('h3', { class: 'mt12' }, t('part.inquiries')), plainTable([t('ask.at'), t('ask.kind'), t('ask.text'), ''], inquiries.map((q) => [q.at, t('kind.' + q.kind), h('td', { class: 'wide' }, q.text), btn(nameOf('asks'), () => open('asks', { id: q.id, step: q.state }))]), '', t('ask.empty'))]
-  }, { w: 760, foot: () => [s.d && !s.d.buyer.erased ? workBtn('buyers.note', t('common.save'), save, 'accent') : null, btn(t('common.close'), () => closePop())] })
+  }, { w: 760, follow: () => read(), foot: () => [s.d && !s.d.buyer.erased ? workBtn('buyers.note', t('common.save'), save, 'accent') : null, btn(t('common.close'), () => closePop())] })
   read()
 }
 

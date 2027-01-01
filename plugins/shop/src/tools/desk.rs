@@ -22,7 +22,7 @@ fn known<'a>(what: &str, name: &str, all: impl Iterator<Item = &'a str>) -> crat
 }
 
 /// The one with this id, or the only one with this name.
-fn pick<'a, T>(what: &str, name: &str, all: &'a [T], id: impl Fn(&T) -> &str, names: impl Fn(&T) -> Vec<String>) -> Out<&'a T> {
+pub fn pick<'a, T>(what: &str, name: &str, all: &'a [T], id: impl Fn(&T) -> &str, names: impl Fn(&T) -> Vec<String>) -> Out<&'a T> {
     let want = name.trim().to_lowercase();
     if let Some(x) = all.iter().find(|x| id(x) == name) {
         return Ok(x);

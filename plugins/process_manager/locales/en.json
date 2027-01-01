@@ -151,6 +151,12 @@
   "find": {
     "see": "Show process"
   },
+  "widget": {
+    "title": "What is busy",
+    "empty": "Waiting for the next record",
+    "off": "Past records are turned off",
+    "refused": "No permission"
+  },
   "card": {
     "end": "End these processes?",
     "force_end": "Force these processes to end?",

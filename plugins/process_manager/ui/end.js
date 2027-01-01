@@ -2,6 +2,7 @@
 const ref = (p) => ({ pid: p.pid, started: p.started })
 const names = (list) => { const all = [...new Set(list.map((x) => x.name))]; return all.length > 4 ? t('end.and_more', { names: all.slice(0, 4).join(', '), n: all.length - 4 }) : all.join(', ') }
 
+const runs = (p) => S.live.rows.some((x) => x.pid === p.pid && x.started === p.started)
 /** The processes of a group that something outside it started. Ending those lets an app close its helpers itself. */
 const mains = (items) => { const own = new Set(items.map((p) => p.pid)); return items.filter((p) => !own.has(p.parent)) }
 function below(items) {
@@ -21,7 +22,7 @@ function endAsk(name, items) {
     win.again()
     const targets = (st.left ?? (force ? able : mains(able))).map(ref)
     try {
-      const { items: done } = await host('process.end', { targets, children: st.children, force })
+      const { items: done } = await hostCall('process.end', { targets, children: st.children, force })
       const of = (...outcomes) => done.filter((x) => outcomes.includes(x.outcome))
       const left = of('running'), no = of('denied', 'guarded')
       tick(true)
@@ -35,7 +36,7 @@ function endAsk(name, items) {
       }
       st.left = left.length ? left.map((x) => S.live.rows.find((p) => p.pid === x.pid)).filter(Boolean) : null
       st.told = [left.length && (() => t('end.running', { names: names(left) })), no.length && (() => t('end.denied', { names: names(no) }))].filter(Boolean)
-    } catch (e) { st.told = [() => errorText(e)] }
+    } catch (e) { st.told = [() => failText(e)] }
     st.busy = ''
     win.again()
   }
@@ -48,18 +49,23 @@ function endAsk(name, items) {
     btn(t('common.cancel'), () => win.shut()),
     st.told.length ? null : btn([st.busy === 'end' ? spin() : null, t('end.end')], () => run(false), 'primary', { disabled: !!st.busy }),
     btn([st.busy === 'force' ? spin() : null, t('end.force')], () => run(true), 'danger', { disabled: !!st.busy }),
-  ].filter(Boolean))
+  ].filter(Boolean), () => {
+    if (st.busy || able.some(runs)) return
+    win.shut()
+    st.told.length ? toast(t('end.done', { name: name() })) : toast(t('error.gone'), 'info')
+  })
 }
 
 async function slowSet(items, on) {
   const go = async () => {
     try {
-      await host('process.slow', { targets: items.filter((p) => !p.guarded).map(ref), on })
+      await hostCall('process.slow', { targets: items.filter((p) => !p.guarded).map(ref), on })
       toast(t(on ? 'slow.on' : 'slow.off'))
-    } catch (e) { toast(errorText(e), 'error') }
+    } catch (e) { toast(failText(e), 'error') }
     S.more = null
     readMore()
   }
   if (!on || !S.more?.slow_sticks) return go()
-  const win = popup(() => t('slow.title'), () => h('p', {}, t('slow.sticks')), () => [btn(t('common.cancel'), () => win.shut()), btn(t('slow.do'), () => { win.shut(); go() }, 'primary')])
+  const win = popup(() => t('slow.title'), () => h('p', {}, t('slow.sticks')), () => [btn(t('common.cancel'), () => win.shut()), btn(t('slow.do'), () => { win.shut(); go() }, 'primary')],
+    () => { if (!items.some(runs)) { win.shut(); toast(t('error.gone'), 'info') } })
 }

@@ -45,6 +45,12 @@ fn clip(text: &str) -> String {
     text.trim().chars().take(TEXT_TOP).collect()
 }
 
+/// A name goes into the header of an email, where a line break is an error.
+pub fn one_line(text: &str) -> String {
+    let parts = text.split(|c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')).map(str::trim).filter(|x| !x.is_empty());
+    clip(&parts.collect::<Vec<_>>().join(" "))
+}
+
 fn field(given: &Value, list: bool) -> Value {
     if list {
         let items = given.as_array().into_iter().flatten().filter_map(Value::as_str).map(clip).filter(|x| !x.is_empty());
@@ -248,7 +254,7 @@ impl App {
         if self.phase() != Phase::On {
             return Err(user("error.off"));
         }
-        let (kind, name, address) = (s(given, "kind"), clip(&s(given, "name")), s(given, "address"));
+        let (kind, name, address) = (s(given, "kind"), one_line(&s(given, "name")), s(given, "address"));
         if !is_address(&address) {
             return Err(user("error.mail_address"));
         }

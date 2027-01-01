@@ -44,7 +44,8 @@ impl World {
             "/api/signals" => json!({ "groups": [{ "key": "profile", "signals": [
                 { "code": "a", "label": "Site size", "description": "", "status": "confirmed", "cost_note": "Free" },
                 { "code": "b", "label": "Reviews", "description": "", "status": "proposed", "cost_note": "1 cent each" },
-                { "code": "c", "label": "Jobs", "description": "", "status": "rejected", "cost_note": "Free" }] }] }),
+                { "code": "c", "label": "Jobs", "description": "", "status": "rejected", "cost_note": "Free" },
+                { "code": "d", "label": "Address", "description": "", "status": "proposed", "cost_note": "free, or ~1 lookup credit" }] }] }),
             "/api/prospects" => (0..self.people).map(|n| json!({ "first_name": "P", "last_name": n.to_string(), "email": format!("p{n}@example.com") })).collect(),
             "/api/sellbird/status" => json!({ "running": false }),
             "/api/today" => json!({ "items": [], "stats": { "needs_human": 0 } }),
@@ -163,7 +164,7 @@ fn every_method_has_a_tool_or_a_reason() {
 #[test]
 fn a_person_is_asked_for_all_that_sends() {
     let asked = tools::asked();
-    for m in ["emails.approve", "sending.resume", "work.start", "turn_on", "replies.mark", "people.add", "find.run", "mailbox.save", "checker.save", "emails.reject", "signals.save", "company.save", "company.train"] {
+    for m in ["emails.approve", "sending.resume", "work.start", "turn_on", "replies.mark", "people.add", "find.run", "mailbox.save", "checker.save", "emails.reject", "signals.save", "company.save", "company.train", "open"] {
         assert!(asked.contains(&m), "{m}");
     }
     assert!(!asked.contains(&"sending.pause"));
@@ -420,11 +421,11 @@ fn an_edit_does_not_write_over_a_text_nobody_read() {
 #[test]
 fn signals_change_only_where_the_tool_says_so() {
     let (app, world) = on();
-    let card = allowed(&app, "edit_sellbird_signals", &json!({ "action": "change", "allow": ["a", "b"], "stop": ["c"] }));
-    assert_eq!(said(&card), "허용=Reviews (1 cent each)");
+    let card = allowed(&app, "edit_sellbird_signals", &json!({ "action": "change", "allow": ["a", "b", "d"], "stop": ["c"] }));
+    assert_eq!(said(&card), "허용=Reviews (1 cent each)\nAddress (free, or ~1 lookup credit)");
     let w = lock(&world);
     let sent: Vec<&Value> = w.asked.iter().filter(|a| a.0 == "POST /api/signals/status").map(|a| &a.2).collect();
-    assert_eq!(sent, [&json!({ "status": "confirmed", "codes": ["b"] })]);
+    assert_eq!(sent, [&json!({ "status": "confirmed", "codes": ["b", "d"] })]);
     drop(w);
     for args in [json!({ "allow": ["zz"] }), json!({ "allow": ["b"], "stop": ["b"] }), json!({}), json!({ "allow": ["a"] })] {
         let mut args = args;
@@ -453,7 +454,7 @@ fn people_from_a_tool_keep_their_fields_and_the_card_has_the_confirmation() {
 #[test]
 fn the_settings_tool_changes_the_name_and_shows_no_secret() {
     let (app, world) = on();
-    let args = json!({ "action": "sender_name", "name": "Alex Kim" });
+    let args = json!({ "action": "sender_name", "name": "Alex\r\nKim\u{2028}" });
     assert!(fault(tools::card(&app, "edit_sellbird_settings", &args, "en")).contains("No mailbox"));
     app.put("mail", json!({ "kind": "gmail", "name": "Alex", "address": "alex@example.com", "smtp_host": "smtp.gmail.com", "smtp_port": 587, "imap_host": "imap.gmail.com", "imap_port": 993 })).unwrap();
     lock(&world).secrets = vec![("mail.password".into(), "abcdefgh".into()), ("check.key".into(), "key-1".into())];
@@ -463,7 +464,7 @@ fn the_settings_tool_changes_the_name_and_shows_no_secret() {
         assert!(text.contains("reoon") && !text.contains("abcdefgh") && !text.contains("key-1"), "{text}");
     }
     let card = tools::card(&app, "edit_sellbird_settings", &args, "en").unwrap();
-    assert!(!card.to_string().contains("abcdefgh"));
+    assert!(!card.to_string().contains("abcdefgh") && said(&card).contains("=Alex Kim|"), "{card}");
     let done = tools::call(&app, "edit_sellbird_settings", &args, Some(&card["stamp"])).unwrap();
     assert!(!done.to_string().contains("abcdefgh"));
     assert_eq!((&app.setting("mail")["name"], &app.setting("mail")["address"]), (&json!("Alex Kim"), &json!("alex@example.com")));
@@ -493,6 +494,44 @@ fn the_widget_reads_again_only_when_something_changed() {
     let seen = app.call("waits", &json!({})).unwrap();
     tools::call(&app, "edit_sellbird_work", &json!({ "action": "pause_sending" }), None).unwrap();
     assert_ne!(rev(), seen["rev"]);
+}
+
+/// Runs `also` when the plugin sends `word` to Sellbird's program, before the answer.
+fn upon(app: &Arc<App>, word: &'static str, also: impl Fn(&Arc<App>) + Send + Sync + 'static) {
+    let (own, inner) = (app.clone(), lock(&app.host.stand_in).clone().unwrap());
+    *lock(&app.host.stand_in) = Some(Arc::new(move |method, p| {
+        if p.to_string().contains(word) {
+            also(&own);
+        }
+        inner(method, p)
+    }));
+}
+
+#[test]
+fn the_screen_hears_of_work_that_goes_on_and_of_a_long_job_that_ends() {
+    let rev = |app: &Arc<App>| app.call("rev", &json!({})).unwrap()["rev"].clone();
+    let moves = |app: &Arc<App>, was: &Value| {
+        let since = Instant::now();
+        while rev(app) == *was {
+            assert!(since.elapsed() < Duration::from_secs(5), "nothing is told");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let (app, _world) = away();
+    app.put("working", json!(true)).unwrap();
+    let (tell, told) = std::sync::mpsc::channel();
+    upon(&app, "/api/sellbird/start", move |app| tell.send(rev(app)).unwrap());
+    app.call("turn_on", &json!({})).unwrap();
+    moves(&app, &told.recv_timeout(Duration::from_secs(10)).unwrap());
+
+    wait(&app, Phase::On);
+    let gate = Arc::new(Mutex::new(()));
+    let (shut, door) = (lock(&gate), gate.clone());
+    upon(&app, "haru@example.com", move |_| drop(lock(&door)));
+    app.call("people.add", &json!({ "text": "haru@example.com", "agreed": true })).unwrap();
+    let was = rev(&app);
+    drop(shut);
+    moves(&app, &was);
 }
 
 /// The row values 0.1.2 wrote, and the program it installed.

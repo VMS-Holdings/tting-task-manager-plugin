@@ -29,7 +29,8 @@ async function readEmails() {
   return () => { mails = v; paintEmails() }
 }
 function paintEmails() {
-  for (const id of Object.keys(editing)) if (!mails.waiting.some((m) => m.id === id)) { delete editing[id]; say(t('error.no_email'), { error: true, ms: 6000 }) }
+  // Sellbird lists the first 100 that wait. One that is not in a longer row may still be waiting.
+  if (mails.waiting_total <= mails.waiting.length) for (const id of Object.keys(editing)) if (!mails.waiting.some((m) => m.id === id)) { delete editing[id]; say(t('error.no_email'), { error: true, ms: 6000 }) }
   const pick = h('div', { class: 'pick' }, ['waiting', 'queued', 'sent', 'failed'].map((k) => btn(`${t('emails.' + k)} ${comma(k === 'waiting' ? mails.waiting_total : mails[k].length)}`, () => { shown = k; paintEmails() }, 'small', { 'aria-pressed': String(k === shown) })))
   put('view', pick, mails[shown].length ? mails[shown].map((m) => mail(m, shown === 'waiting')) : h('p', { class: 'card empty' }, t(`emails.no_${shown}`)))
 }

@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::engine::{Phase, Who, post};
 use crate::rpc::{Fault, Out, Rpc, USER_ERROR, s, user};
-use crate::setup::{FIELDS, listed_people};
+use crate::setup::{FIELDS, listed_people, one_line};
 use serde_json::{Map, Value, json};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
@@ -95,8 +95,8 @@ pub const LEFT_OUT: [(&str, &str); 7] = [
     ("checker.save", "Takes a key. A key does not belong in a conversation."),
 ];
 
-/// Besides what has a card: what installs a program, signs in to a server or stops everything.
-const ASKED_TOO: [&str; 4] = ["turn_on", "turn_off", "mailbox.save", "checker.save"];
+/// Besides what has a card: what installs a program, signs in somewhere or stops everything.
+const ASKED_TOO: [&str; 5] = ["turn_on", "turn_off", "open", "mailbox.save", "checker.save"];
 
 /// Reading tools, and the methods whose answer they give.
 const READS: [(&str, &[&str], &str); 8] = [
@@ -363,7 +363,8 @@ fn plan(app: &Arc<App>, act: &Act, args: &Value, lang: &str) -> Out<Plan> {
             }
             for (key, arg, status, all) in [("card.signals_on", "yes", "confirmed", allow), ("card.signals_off", "no", "rejected", stop)] {
                 let new: Vec<&Value> = all.into_iter().filter(|r| r["status"] != status).collect();
-                let line = |r: &&Value| if r["free"] == true { s(r, "label") } else { format!("{} ({})", s(r, "label"), s(r, "cost")) };
+                // "free, or ~1 lookup credit" is not free for everyone.
+                let line = |r: &&Value| if r["free"] == true && !s(r, "cost").contains("credit") { s(r, "label") } else { format!("{} ({})", s(r, "label"), s(r, "cost")) };
                 p.args[arg] = new.iter().map(|r| r["code"].clone()).collect();
                 p.row(t(key), &new.iter().map(line).collect::<Vec<_>>().join("\n"));
             }
@@ -385,13 +386,14 @@ fn plan(app: &Arc<App>, act: &Act, args: &Value, lang: &str) -> Out<Plan> {
             if app.mailbox()["has_password"] != true {
                 return Err(tell("No mailbox is connected yet. The user connects one on the Sellbird screen of the app."));
             }
-            if mail["name"] == s(args, "name") {
+            let name = one_line(&s(args, "name"));
+            if mail["name"] == name.as_str() {
                 return Err(tell("That is the name already. Nothing to change."));
             }
-            p.row(t("mail.name"), &s(args, "name"));
+            p.row(t("mail.name"), &name);
             p.row(t("mail.address"), &s(&mail, "address"));
             p.args = mail;
-            p.args["name"] = json!(s(args, "name"));
+            p.args["name"] = json!(name);
         }
         _ => {}
     }

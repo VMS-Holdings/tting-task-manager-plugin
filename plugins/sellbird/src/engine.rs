@@ -266,6 +266,7 @@ impl App {
         {
             eprintln!("work did not go on: {}", e.1);
         }
+        self.changed();
         Ok(())
     }
 
@@ -334,6 +335,7 @@ impl App {
         thread::spawn(move || {
             let done = work(&app);
             *lock(&app.job) = Some(Job { kind, done: Some(done), seen: false });
+            app.changed();
         });
         Ok(())
     }

@@ -110,7 +110,10 @@ async function look() {
   looked = Date.now()
   if (S.phase !== 'on') {
     const now = await call('rev').catch(() => null)
-    if (now && now.rev !== rev && await load() !== false) rev = now.rev
+    if (!now || now.rev === rev) return
+    // One that is under way may have read before the change.
+    await loading
+    if (await load() !== false) rev = now.rev
     return
   }
   await load()

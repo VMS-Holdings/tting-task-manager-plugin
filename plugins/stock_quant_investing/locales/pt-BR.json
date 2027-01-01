@@ -206,7 +206,7 @@
     "crashed": "O relatório parou inesperadamente.",
     "need_contact": "Primeiro informe seu e-mail para a SEC na tela Investidores.",
     "bad_email": "Informe um endereço de e-mail.",
-    "no_13f": "Esta empresa não enviou nenhum relatório 13F.",
+    "no_holdings": "Esta empresa não enviou nenhum relatório 13F.",
     "sec_refused": "A SEC recusou o pedido. Confira seu e-mail ou tente de novo em dez minutos.",
     "no_prices": "Não foi possível ler os preços. Tente de novo em instantes.",
     "no_price": "Nenhum preço encontrado para esta ação.",
@@ -380,6 +380,9 @@
     "waiting": "Para aprovar",
     "no_report": "Ainda sem relatório. Abra e clique em “Executar agora”.",
     "no_report_short": "Sem relatório",
+    "no_watched": "Suas ações não estão nos últimos relatórios.",
+    "no_watched_short": "Fora do relatório",
+    "as_of": "Em {date}",
     "no_account": "Ainda sem orçamento. Divida um como um investidor.",
     "no_account_short": "Sem orçamento",
     "unreadable": "Não dá para ler. Abra."

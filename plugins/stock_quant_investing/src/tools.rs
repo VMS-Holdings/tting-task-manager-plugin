@@ -404,9 +404,11 @@ pub fn list(outside: bool) -> Vec<Value> {
     all
 }
 
-/// The methods a person allows each time the assistant presses for them on the screen: the work of every action with a card.
+/// The methods a person allows each time the assistant presses for them on the screen: the work of every action with a card,
+/// and the address that goes to the SEC.
 pub fn asks() -> Vec<&'static str> {
-    ACTS.iter().filter(|a| a.ask).map(|a| a.covers).collect()
+    let cards = ACTS.iter().filter(|a| a.ask).map(|a| a.covers);
+    cards.chain(["contact_set"]).collect()
 }
 
 /// The methods without a tool, and why.
@@ -1313,7 +1315,8 @@ mod tests {
                 "quant_add",
                 "quant_remove",
                 "account_reset",
-                "order_approve"
+                "order_approve",
+                "contact_set"
             ]
         );
         assert!(

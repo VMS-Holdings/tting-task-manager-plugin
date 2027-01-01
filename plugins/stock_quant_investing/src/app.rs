@@ -436,7 +436,12 @@ impl App {
                 .map(|r| json!({ "removed": r }))
                 .map_err(|e| user(&e)),
             "paper" => Ok(self.paper()),
-            "widget" => Ok(self.widget()),
+            "widget" => {
+                if arg("of") == Some("account") {
+                    desk::refresh_prices(self);
+                }
+                Ok(self.widget())
+            }
             "rev" => Ok(json!({ "rev": store.rev() })),
             "quant_add" => self.quant_add(args),
             "quant_toggle" => self.edit_registry(|reg| {
@@ -582,30 +587,35 @@ impl App {
         json!({ "models": portfolios(&store, &reg, &paper), "rotation": quant::rotation(&paper, &reg) })
     }
 
-    /// What the widgets show, from the plugin's file alone.
+    /// What the widgets show, from the plugin's file alone. `watching`: how many are on the watchlist, in a report or not.
     fn widget(&self) -> Value {
         let store = self.store();
         // Read first: a change that comes meanwhile is looked at again.
         let rev = store.rev();
-        let reports: Vec<Value> = MARKETS
+        let reports: Vec<Value> = markets_of(&self.cfg_str("markets", "both"))
             .iter()
             .filter_map(|m| store.report(None, Some(m)))
             .collect();
-        let short = |s: &Value| json!({ "ticker": s["ticker"], "name": s["name"], "composite": s["composite"] });
+        let short = |s: &Value, of: &Value| json!({ "ticker": s["ticker"], "name": s["name"], "composite": s["composite"], "date": of["date"] });
         let mut watch: Vec<Value> = store
             .watchlist()
             .iter()
             .filter_map(|w| {
                 let rep = reports.iter().find(|r| r["market"] == w["market"])?;
                 let list = rep["stocks"].as_array()?;
-                list.iter().find(|s| s["ticker"] == w["ticker"]).map(short)
+                list.iter()
+                    .find(|s| s["ticker"] == w["ticker"])
+                    .map(|s| short(s, rep))
             })
             .collect();
         watch.sort_by_key(|s| -signals::sig(&s["composite"]).abs());
         watch.truncate(WIDGET_ROWS);
         let newest = reports.iter().max_by_key(|r| r["date"].as_str());
-        let mut top = newest.map_or(vec![], summary_rows);
+        let mut top: Vec<Value> = newest.map_or(vec![], |r| {
+            summary_rows(r).iter().map(|s| short(s, r)).collect()
+        });
         top.sort_by_key(|s| -signals::sig(&s["composite"]));
+        top.truncate(WIDGET_ROWS);
         let account = match store.account() {
             Ok(None) => Value::Null,
             Ok(Some(a)) => {
@@ -627,9 +637,7 @@ impl App {
         };
         json!({
             "rev": rev,
-            "reports": reports.iter().map(|r| json!({ "market": r["market"], "date": r["date"] })).collect::<Vec<_>>(),
-            "watching": store.watchlist().len(), "watch": watch,
-            "top": top.iter().take(WIDGET_ROWS).map(short).collect::<Vec<_>>(), "account": account,
+            "watching": store.watchlist().len(), "watch": watch, "top": top, "account": account,
         })
     }
 
@@ -819,6 +827,42 @@ mod tests {
 
     fn utc(s: &str) -> DateTime<Utc> {
         DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    /// `errorText` of `core.js` reads nothing else, and says that something went wrong.
+    #[test]
+    fn the_screen_can_read_every_error() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let text = fs::read_to_string(dir.join("locales/en.json")).unwrap();
+        let all: Value = serde_json::from_str(&text).unwrap();
+        for key in all["error"].as_object().unwrap().keys() {
+            let fits = key.chars().all(|c| c.is_ascii_lowercase() || c == '_');
+            assert!(fits, "error.{key}");
+        }
+    }
+
+    #[test]
+    fn the_widget_has_the_chosen_markets_and_the_day_of_each_report() {
+        let data = std::env::temp_dir().join(format!("sqi-app-widget-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
+        let app = App::test(std::path::Path::new(env!("CARGO_MANIFEST_DIR")), &data);
+        let store = app.store();
+        for (market, date, ticker) in [
+            ("kr", "2026-08-03", "005930"),
+            ("us", "2026-12-24", "AAPL"),
+        ] {
+            let stock = json!({ "ticker": ticker, "name": ticker, "composite": 1 });
+            let rep = json!({ "date": date, "market": market, "stocks": [stock] });
+            store.save_report(&rep).unwrap();
+        }
+        store.watch_add("005930", Some("kr"), None, "2026-08-03").unwrap();
+        let v = app.widget();
+        assert_eq!(v["watch"][0]["date"], "2026-08-03");
+        assert_eq!(v["top"][0]["date"], "2026-12-24");
+        app.env.write().unwrap().config = json!({ "markets": "us" });
+        let v = app.widget();
+        assert_eq!((&v["watch"], &v["watching"]), (&json!([]), &json!(1)));
+        assert_eq!(v["top"][0]["ticker"], "AAPL");
     }
 
     #[test]

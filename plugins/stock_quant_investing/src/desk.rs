@@ -205,7 +205,7 @@ pub fn known_cik(store: &Store, plugin: &Path, said: &str) -> Option<String> {
 }
 
 pub fn investor(app: &Arc<App>, cik: &str) -> Rpc {
-    let cik = sec::clean_cik(cik).ok_or(user("error.no_13f"))?;
+    let cik = sec::clean_cik(cik).ok_or(user("error.no_holdings"))?;
     let (store, now) = (app.store(), Utc::now());
     let kept = store.investor(&cik);
     let got = match contact(&store) {
@@ -660,24 +660,38 @@ pub fn account(app: &Arc<App>) -> Rpc {
 /// The account as it was last priced. New prices are read beside it, and `pricing` says so while they are.
 fn account_shown(app: &Arc<App>) -> Rpc {
     let store = app.store();
-    let acct = account_of(app, &store)?;
-    let now = Utc::now();
+    // Before the account is read: else new prices that come in between are missed, and nobody asks again.
     let mut p = lock(&app.desk.pricing);
-    let due = p.tried.is_none_or(|t| (now - t).num_seconds() >= 50);
-    if is_old(&acct, now) && due && !p.running {
-        *p = Pricing {
-            running: true,
-            tried: Some(now),
-        };
-        let app = app.clone();
-        thread::spawn(move || {
-            let _ = catch_unwind(AssertUnwindSafe(|| account(&app)));
-            lock(&app.desk.pricing).running = false;
-        });
-    }
+    let acct = account_of(app, &store)?;
+    price_beside(app, &acct, &mut p);
     let mut v = acct.view(&store);
     v["pricing"] = json!(p.running);
     Ok(v)
+}
+
+fn price_beside(app: &Arc<App>, acct: &Account, p: &mut Pricing) {
+    let now = Utc::now();
+    let due = p.tried.is_none_or(|t| (now - t).num_seconds() >= 50);
+    if !is_old(acct, now) || !due || p.running {
+        return;
+    }
+    *p = Pricing {
+        running: true,
+        tried: Some(now),
+    };
+    let app = app.clone();
+    thread::spawn(move || {
+        let _ = catch_unwind(AssertUnwindSafe(|| account(&app)));
+        lock(&app.desk.pricing).running = false;
+    });
+}
+
+/// For the widget: `rev` tells it when the new prices are there.
+pub fn refresh_prices(app: &Arc<App>) {
+    let mut p = lock(&app.desk.pricing);
+    if let Ok(Some(acct)) = app.store().account() {
+        price_beside(app, &acct, &mut p);
+    }
 }
 
 struct Draft {
@@ -1244,6 +1258,25 @@ mod tests {
         );
         let gone: Vec<_> = (0..=MAY_BE_ABSENT).map(|_| bad("HTTP 404")).collect();
         assert_eq!(trouble(&gone).as_deref(), Some("HTTP 404"));
+    }
+
+    #[test]
+    fn prices_that_come_while_the_account_is_asked_for_are_shown() {
+        let app = app("between");
+        let budget = |v: f64| {
+            let mut acct = Account::new("USD");
+            acct.set_budget(v).unwrap();
+            let now = stamp(Utc::now());
+            app.store().save_account(&acct, Orders::Keep, &now).unwrap();
+        };
+        budget(100.0);
+        let being_read = lock(&app.desk.pricing);
+        let asks = app.clone();
+        let shown = thread::spawn(move || account_shown(&asks).unwrap());
+        thread::sleep(std::time::Duration::from_millis(300));
+        budget(200.0);
+        drop(being_read);
+        assert_eq!(shown.join().unwrap()["total"], 200.0);
     }
 
     #[test]

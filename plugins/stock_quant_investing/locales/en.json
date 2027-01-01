@@ -206,7 +206,7 @@
     "crashed": "The report stopped unexpectedly.",
     "need_contact": "First enter your email for the SEC on the Investors screen.",
     "bad_email": "Enter an email address.",
-    "no_13f": "This firm has not filed a 13F report.",
+    "no_holdings": "This firm has not filed a 13F report.",
     "sec_refused": "The SEC refused the request. Check your email address, or try again in ten minutes.",
     "no_prices": "Prices could not be read. Try again in a moment.",
     "no_price": "No price was found for this stock.",
@@ -380,6 +380,9 @@
     "waiting": "Orders to approve",
     "no_report": "No report yet. Open the plugin and click “Run now”.",
     "no_report_short": "No report",
+    "no_watched": "Your stocks are not in the latest reports.",
+    "no_watched_short": "Not in reports",
+    "as_of": "As of {date}",
     "no_account": "No budget yet. Split one the way an investor does.",
     "no_account_short": "No budget",
     "unreadable": "Can’t be read. Open it."

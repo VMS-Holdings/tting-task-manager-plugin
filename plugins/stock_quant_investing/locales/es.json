@@ -206,7 +206,7 @@
     "crashed": "El informe se detuvo inesperadamente.",
     "need_contact": "Primero escriba su correo para la SEC en la pantalla Inversores.",
     "bad_email": "Escriba una dirección de correo.",
-    "no_13f": "Esta empresa no ha presentado ningún informe 13F.",
+    "no_holdings": "Esta empresa no ha presentado ningún informe 13F.",
     "sec_refused": "La SEC rechazó la solicitud. Revise su correo o inténtelo de nuevo en diez minutos.",
     "no_prices": "No se pudieron leer los precios. Inténtelo de nuevo en un momento.",
     "no_price": "No se encontró el precio de este valor.",
@@ -380,6 +380,9 @@
     "waiting": "Por aprobar",
     "no_report": "Aún no hay informe. Ábrelo y pulsa “Ejecutar ahora”.",
     "no_report_short": "Sin informe",
+    "no_watched": "Tus acciones no están en los últimos informes.",
+    "no_watched_short": "Fuera del informe",
+    "as_of": "Al {date}",
     "no_account": "Aún no hay presupuesto. Repártelo como un inversor.",
     "no_account_short": "Sin presupuesto",
     "unreadable": "No se puede leer. Ábrela."

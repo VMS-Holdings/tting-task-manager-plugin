@@ -178,6 +178,11 @@ impl Book {
         self.reels.iter().find(|r| r.id == id)
     }
 
+    /// Versions go with the reel they are of.
+    pub fn versions_of(&self, reels: &[i64]) -> usize {
+        self.ideas.iter().filter(|i| i.version && i.from_id.is_some_and(|id| reels.contains(&id))).count()
+    }
+
     pub fn sample(&self) -> usize {
         self.refs.iter().filter(|x| x.sample).count() + self.reels.iter().filter(|x| x.sample).count() + self.ideas.iter().filter(|x| x.sample).count()
     }

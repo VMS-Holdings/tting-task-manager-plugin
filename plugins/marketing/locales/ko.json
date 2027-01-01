@@ -294,9 +294,15 @@
     "leave_body": "적은 내용이 사라져요.",
     "leave": "닫기"
   },
+  "widget": {
+    "title": "최근 릴스",
+    "empty": "올린 릴스를 추가하면 조회수와 공유·저장을 여기서 봐요.",
+    "empty_short": "릴스가 없어요"
+  },
   "card": {
     "count": "개수",
     "name": "지울 것",
+    "versions": "함께 지울 버전",
     "delete_refs": "모은 영상 지우기",
     "delete_ideas": "아이디어 지우기",
     "delete_reels": "내 릴스를 목록에서 지우기",

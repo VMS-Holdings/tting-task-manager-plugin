@@ -493,7 +493,8 @@ impl Engine {
             } else {
                 cols.join(", ")
             },
-            limit.clamp(1, 200)
+            // A typed table is edited and saved as a whole, so it is read as a whole.
+            limit.clamp(1, if source.kind == "manual" { 5000 } else { 200 })
         );
         let target = Target {
             dialect: if pg {

@@ -1,6 +1,6 @@
-//! The To do tab, labels and quality scores of one inquiry, and bringing new data in.
+//! The To do tab with the rules that fill it, and labels and quality scores of inquiries.
 use super::*;
-use crate::cx::model::{AXES, CHANNELS, CONNECTORS};
+use crate::cx::model::{AXES, CHANNELS};
 use crate::cx::tasks::PRIORITIES;
 
 const LABELS: [&str; 6] = [
@@ -14,46 +14,73 @@ const LABELS: [&str; 6] = [
 
 pub const TASK: Edit = Edit {
     name: "edit_customer_service_task",
-    about: "Writes the reply draft of an inquiry (`save_draft`), its memo and its state in the To do tab, and the rules that say which inquiries become tasks. Nothing here writes to the customer or closes the inquiry in the help desk: the user copies the draft and sends it.",
+    about: "Writes the reply draft of an inquiry (`save_draft`), its memo and its state in the To do tab. Nothing here writes to the customer or closes the inquiry in the help desk: the user copies the draft and sends it.",
     acts: &[
         Act::new(
             "save_draft",
             "Saves a reply draft in place of the one there.",
             &["id", "draft"],
             &[],
-        ),
+        )
+        .covers(&["cx.save_task"]),
         Act::new(
             "new_draft",
             "Has the plugin write the draft again from the user's documents.",
             &["id"],
             &[],
-        ),
+        )
+        .covers(&["cx.task_action"]),
         Act::new(
             "save_memo",
             "Saves the user's memo in place of the one there.",
             &["id", "memo"],
             &[],
-        ),
-        Act::new("done", "Finishes the task.", &["id"], &[]),
-        Act::new("reopen", "Opens a finished task again.", &["id"], &[]),
+        )
+        .covers(&["cx.save_task"]),
+        Act::new("done", "Finishes the task.", &["id"], &[]).covers(&["cx.task_action"]),
+        Act::new("reopen", "Opens a finished task again.", &["id"], &[])
+            .covers(&["cx.task_action"]),
         Act::new(
             "send_to_app",
             "Also makes it a task of the app.",
             &["id"],
             &[],
-        ),
+        )
+        .covers(&["cx.task_action"]),
+    ],
+    props: || {
+        json!({
+            "id": text("Inquiry id from customer_service_tasks"),
+            "draft": text("The whole reply"),
+            "memo": text("The whole memo"),
+        })
+    },
+    plan: task,
+};
+
+pub const TASK_RULE: Edit = Edit {
+    name: "edit_customer_service_task_rule",
+    about: "Changes the rules that say which inquiries become tasks.",
+    acts: &[
         Act::new(
             "save_rule",
             "Adds a rule, or changes the one in `id`: only what is in `rule` changes.",
             &["rule"],
             &["id"],
-        ),
+        )
+        .covers(&["cx.save_task_rules"]),
+        Act::new(
+            "delete_rule",
+            "Deletes a rule. The open tasks it made are finished unless another rule takes them.",
+            &["id"],
+            &[],
+        )
+        .covers(&["cx.save_task_rules"])
+        .asks(),
     ],
     props: || {
         json!({
-            "id": text("Inquiry id from customer_service_tasks. For save_rule, rule id from customer_service_setup"),
-            "draft": text("The whole reply"),
-            "memo": text("The whole memo"),
+            "id": text("Rule id or name from customer_service_setup"),
             "rule": object("Every condition given has to fit", json!({
                 "name": text(""),
                 "enabled": { "type": "boolean" },
@@ -70,14 +97,11 @@ pub const TASK: Edit = Edit {
             }), &[]),
         })
     },
-    plan: task,
+    plan: task_rule,
 };
 
 fn task(hub: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
     let id = str_of(args, "id").to_string();
-    if act == "save_rule" {
-        return task_rule(hub, &id, &args["rule"]);
-    }
     let now = ask(hub, "cx", "task", json!({ "ticket": id })).map_err(|(code, why)| {
         let none = why == plain(&hub.home().texts, "cx", "error.not_found");
         let said = format!("No task has the inquiry id {id}. customer_service_tasks lists the ones there are: open conversations of a connected help desk that a task rule takes. Rows of a file have no task.");
@@ -118,25 +142,50 @@ fn task(hub: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
     })
 }
 
-fn task_rule(hub: &Hub, id: &str, given: &Value) -> Out<Plan> {
-    let all = ask(hub, "cx", "task_rules", json!({}))?;
-    let mut rules: Vec<Value> = list_of(&all, "rules")
-        .iter()
-        .map(|r| r["rule"].clone())
-        .collect();
-    if id.is_empty() {
-        rules.push(given.clone());
+fn task_rule(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
+    let id = str_of(args, "id");
+    let given = args["rule"].clone();
+    let all = task_rules(hub)?;
+    let old = if id.is_empty() {
+        None
     } else {
-        pick(&rules, id, "rule")?;
-        rules
-            .iter_mut()
-            .filter(|r| r["id"] == id || r["name"] == id)
-            .for_each(|r| *r = over(r, given));
+        Some(pick(&all, id, "rule")?.clone())
+    };
+    if act == "delete_rule" {
+        let old = old.unwrap_or_default();
+        let made = rows(
+            hub,
+            "SELECT count(*) FROM cx_task_links WHERE closed = 0 AND rule = ?1",
+            str_of(&old, "id"),
+        )?;
+        let note = say.with("card.task_rule_note", &[("n", made.to_string())]);
+        let card = vec![(say.t("card.note"), note)];
+        let title = say.named("card.delete_task_rule", str_of(&old, "name"));
+        return Plan::ask(title, card, move |hub| {
+            let mut rules = task_rules(hub)?;
+            rules.retain(|r| r["id"] != old["id"]);
+            ask(hub, "cx", "save_task_rules", json!({ "rules": rules }))?;
+            done("Deleted.", json!({ "id": old["id"] }))
+        });
     }
     Plan::now(move |hub| {
+        let mut rules = task_rules(hub)?;
+        match &old {
+            None => rules.push(given),
+            Some(o) => rules
+                .iter_mut()
+                .filter(|r| r["id"] == o["id"])
+                .for_each(|r| *r = over(r, &given)),
+        }
         let v = ask(hub, "cx", "save_task_rules", json!({ "rules": rules }))?;
         done("Saved.", json!({ "rules": v["rules"] }))
     })
+}
+
+fn task_rules(hub: &Hub) -> Out<Vec<Value>> {
+    let all = ask(hub, "cx", "task_rules", json!({}))?;
+    let rules = list_of(&all, "rules").iter();
+    Ok(rules.map(|r| r["rule"].clone()).collect())
 }
 
 pub const INQUIRY: Edit = Edit {
@@ -148,19 +197,29 @@ pub const INQUIRY: Edit = Edit {
             "Sets one label.",
             &["id", "label", "value"],
             &[],
-        ),
+        )
+        .covers(&["cx.fix_ai"]),
         Act::new(
             "check_quality",
             "Scores a conversation against the user's quality criteria.",
             &["id"],
             &[],
-        ),
+        )
+        .covers(&["cx.run_qa"]),
         Act::new(
             "set_score",
             "Changes the score of one criterion, with the reason.",
             &["id", "criterion", "score", "reason"],
             &[],
-        ),
+        )
+        .covers(&["cx.edit_qa"]),
+        Act::new(
+            "read_again",
+            "Has the model label the inquiries it gave up on.",
+            &[],
+            &[],
+        )
+        .covers(&["cx.retry_ai", "cx.classify"]),
     ],
     props: || {
         json!({
@@ -176,6 +235,13 @@ pub const INQUIRY: Edit = Edit {
 };
 
 fn inquiry(hub: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
+    if act == "read_again" {
+        return Plan::now(|hub| {
+            let hub = hub.clone();
+            std::thread::spawn(move || ask(&hub, "cx", "retry_ai", json!({})));
+            done("Started.", json!({ "started": true }))
+        });
+    }
     let id = str_of(args, "id");
     ask(hub, "cx", "ticket", json!({ "id": id }))?;
     let (method, a) = match act {
@@ -218,64 +284,4 @@ pub(super) fn without_action(args: &Value) -> Value {
     let mut v = args.clone();
     v.as_object_mut().map(|o| o.remove("action"));
     v
-}
-
-pub const DATA: Edit = Edit {
-    name: "update_customer_service_data",
-    about: "Brings new data in now instead of waiting for its time. It goes on in the background: customer_service_setup says how far it is.",
-    acts: &[
-        Act::new(
-            "sync_help_desk",
-            "Reads new inquiries from a connected help desk.",
-            &["help_desk"],
-            &[],
-        ),
-        Act::new(
-            "sync_sources",
-            "Reads the data sources again, or the one in `id`.",
-            &[],
-            &["id"],
-        ),
-        Act::new(
-            "read_again",
-            "Has the model label the inquiries it gave up on.",
-            &[],
-            &[],
-        ),
-        Act::new(
-            "run_ai_property",
-            "Fills an AI property for the records without a value.",
-            &["id"],
-            &[],
-        ),
-    ],
-    props: || {
-        json!({
-            "help_desk": one_of(&CONNECTORS, ""),
-            "id": text("Data source id or AI property id from customer_service_setup"),
-        })
-    },
-    plan: data,
-};
-
-fn data(_: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
-    let id = json!({ "id": args["id"] });
-    let (section, method, a) = match act {
-        "sync_help_desk" => ("cx", "sync", json!({ "kind": args["help_desk"] })),
-        "sync_sources" => ("data", "refresh_source", id),
-        "run_ai_property" => ("data", "run_ai_property", id),
-        _ => {
-            return Plan::now(|hub| {
-                let hub = hub.clone();
-                std::thread::spawn(move || ask(&hub, "cx", "retry_ai", json!({})));
-                done("Started.", json!({ "started": true }))
-            });
-        }
-    };
-    Plan::now(move |hub| {
-        let v = ask(hub, section, method, a)?;
-        begun(
-            json!({ "started": v["started"], "status": v["status"], "synced_at": v["synced_at"], "error": v["error"] }),
-        )
-    })
 }

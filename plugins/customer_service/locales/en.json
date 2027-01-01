@@ -665,7 +665,9 @@
       "connect_data": "Connect data",
       "metrics": "Metrics",
       "open_app": "Open Customer Service",
-      "open_data": "Open the Data tab"
+      "open_data": "Open the Data tab",
+      "from": "Start date",
+      "to": "End date"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "Remove this article?",
     "article_note": "The file saved to {path} stays.",
     "days": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
-    "note": "Note"
+    "note": "Note",
+    "off": "Turned off",
+    "delete_task_rule": "Delete the rule ‘{name}’?",
+    "task_rule_note": "Open tasks it made: {n}. They are finished unless another rule takes them.",
+    "change_settings": "Change how the numbers are counted?"
+  },
+  "widget": {
+    "title": "Inquiries to answer",
+    "reply": "To answer",
+    "wait": "Waiting for customer",
+    "late": "Overdue",
+    "alerts": "New alerts",
+    "empty": "Connect a help desk to see how many inquiries wait for your answer."
   }
 }

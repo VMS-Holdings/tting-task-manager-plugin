@@ -2,15 +2,14 @@
 use crate::data::engine::Engine;
 use crate::data::store::Store;
 use crate::mcp::{content, fail};
-use crate::util::format_value;
+use crate::util::{app_env, format_value};
 use serde_json::{Value, json};
-use std::env;
 
 fn lang(store: &Store) -> String {
     store
         .kv_get("settings")
         .and_then(|s| s["lang"].as_str().map(String::from))
-        .or_else(|| env::var("TTING_TASK_MANAGER_LANG").ok())
+        .or_else(|| app_env("LANG"))
         .unwrap_or_else(|| "en".into())
 }
 
@@ -87,10 +86,11 @@ pub fn call(engine: &Engine, name: &str, args: &Value) -> Value {
     let lang = lang(store);
     match name {
         "customer_service_metrics" => {
-            let only = args["object"]
-                .as_str()
-                .and_then(|o| object(store, o))
-                .map(|o| o.id);
+            let asked = args["object"].as_str();
+            let only = asked.and_then(|o| object(store, o)).map(|o| o.id);
+            if asked.is_some() && only.is_none() {
+                return fail("No object with that id or name.");
+            }
             let list: Vec<Value> = store
                 .metrics()
                 .into_iter()

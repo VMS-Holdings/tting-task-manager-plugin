@@ -1,7 +1,9 @@
 {
   "id": "customer_service",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "manifestVersion": 1,
+  "harness": 2,
+  "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.83" },
   "minAppVersion": "0.1.83",
   "name": "$t:name",
   "description": "$t:description",
@@ -11,6 +13,10 @@
   "server": { "bin": "bin/customer_service", "args": [] },
   "ui": "ui/index.html",
   "menu": { "section": "tools", "label": "$t:menu" },
+  "app": {
+    "icon": "headset", "tile": "teal", "dock": true, "window": { "width": 1180, "height": 780 },
+    "widgets": [{ "id": "inbox", "title": "$t:widget.title", "entry": "ui/widget.html", "w": 2, "h": 1 }]
+  },
   "slots": [],
   "contributes": {
     "views": [{ "slot": "today.view", "id": "metrics", "label": "$t:view.metrics", "icon": "chart", "entry": "ui/index.html", "order": 50 }]

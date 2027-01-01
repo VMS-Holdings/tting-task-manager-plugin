@@ -665,7 +665,9 @@
       "connect_data": "Conectar dados",
       "metrics": "Métricas",
       "open_app": "Abrir Customer Service",
-      "open_data": "Abrir a aba Dados"
+      "open_data": "Abrir a aba Dados",
+      "from": "Data de início",
+      "to": "Data de término"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "Remover este artigo?",
     "article_note": "O arquivo salvo em {path} é mantido.",
     "days": "segunda-feira,terça-feira,quarta-feira,quinta-feira,sexta-feira,sábado,domingo",
-    "note": "Observação"
+    "note": "Observação",
+    "off": "Desativada",
+    "delete_task_rule": "Excluir a regra “{name}”?",
+    "task_rule_note": "Tarefas abertas que ela criou: {n}. São concluídas se nenhuma outra regra as assumir.",
+    "change_settings": "Alterar como os números são calculados?"
+  },
+  "widget": {
+    "title": "Atendimentos a responder",
+    "reply": "A responder",
+    "wait": "Aguardando cliente",
+    "late": "Atrasados",
+    "alerts": "Novos alertas",
+    "empty": "Conecte uma central de atendimento para ver aqui quantos atendimentos esperam resposta."
   }
 }

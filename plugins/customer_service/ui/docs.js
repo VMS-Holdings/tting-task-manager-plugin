@@ -23,15 +23,16 @@ const docs = (() => {
     const re = new RegExp('(' + esc.join('|') + ')', 'gi')
     return text.split(re).map((part, i) => i % 2 ? h('mark', {}, part) : part)
   }
-  function citeChip(n, on, onclick) { return h('button', { type: 'button', class: 'cite' + (on ? ' on' : ''), onclick }, String(n)) }
+  function citeChip(n, on, onclick) { return h('button', { type: 'button', class: 'cite' + (on ? ' on' : ''), 'aria-pressed': on, onclick }, String(n)) }
 
   // ---------- data ----------
-  async function refresh() {
+  /** `quiet`: a tool changed something, and the app draws once when every part is read. */
+  async function refresh(quiet) {
     try {
       S.ov = await call('overview')
-      if (S.tab === 'kms') await loadKms(false)
+      if (S.tab === 'kms') await loadKms(!!quiet)
     } catch (err) { toast(errorText(err)) }
-    render()
+    if (!quiet) render()
   }
   async function act(fn) {
     if (S.busy) return
@@ -42,6 +43,11 @@ const docs = (() => {
     try {
       if (sources || !S.src) S.src = await call('kms_sources')
       S.kms = await call('kms_items')
+      for (const id of Object.keys(S.edit)) {
+        const now = S.kms.items.find((i) => i.id === id)
+        if (now) follow(S.edit[id], 'v', draftOf(now))
+        else delete S.edit[id]
+      }
       if (!S.form.object && S.src?.objects?.length) S.form.object = S.src.objects[0].id
     } catch (err) { toast(errorText(err)) }
   }
@@ -52,9 +58,9 @@ const docs = (() => {
     const right = s.kind === 'vault'
       ? (s.status === 'indexing' ? state('warn', t('ui.status_indexing')) : s.status === 'error' ? state('danger', errorText({ message: s.error || 'error.read' })) : h('span', { class: 'meta num' }, fmtNum(s.files)))
       : fileBadge(s)
-    return h('div', { class: 'li', style: 'padding-right:12px' },
+    return h('div', { class: 'li', style: 'padding-right:12px', 'data-id': s.id },
       h('input', { type: 'checkbox', 'aria-label': s.name, checked: s.enabled, onchange: (e) => act(() => call('set_scope', { id: s.id, enabled: e.target.checked })) }),
-      name, right, removeX(t('ui.remove'), () => removeScope(s)))
+      name, right, removeX(`${t('ui.remove')} ${s.name}`, () => removeScope(s)))
   }
   const state = (cls, text) => h('span', { class: 'row meta', style: 'gap:6px;flex:none' }, dot(cls), text)
   function fileBadge(s) {
@@ -64,7 +70,7 @@ const docs = (() => {
     return state('warn', t('ui.status_indexing'))
   }
   async function removeScope(s) {
-    if (!(await confirmAsk(t('ui.remove_title', { name: s.name }), t('ui.remove')))) return
+    if (!(await sure(t('ui.remove_title', { name: s.name }), t('ui.remove')))) return
     act(() => call('remove_scope', { id: s.id }))
   }
   function viewScopes() {
@@ -106,7 +112,7 @@ const docs = (() => {
       ix.running ? h('div', { class: 'bar-track on mt8' }, h('div', { class: 'bar-fill', style: `width:${Math.max(4, pct)}%` })) : null,
       h('div', { class: 'row mt8' }, btn('outline full sm', ix.running ? t('ui.status_indexing') : t('ui.reindex'), () => act(() => call('reindex', {})), { disabled: ix.running || !S.ov.scopes.length })),
       h('div', { class: 'between mt8' }, h('span', {}, t('ui.use_knowledge')),
-        sw(S.ov.use_knowledge, () => act(() => call('set_option', { use_knowledge: !S.ov.use_knowledge })))))
+        sw(t('ui.use_knowledge'), S.ov.use_knowledge, () => act(() => call('set_option', { use_knowledge: !S.ov.use_knowledge })))))
   }
   async function ask(question) {
     const q = (question ?? S.q).trim()
@@ -138,7 +144,7 @@ const docs = (() => {
   function viewPassage(c, terms) {
     return h('div', { class: 'passage' },
       h('div', { class: 'between' },
-        h('div', { class: 'row' }, citeChip(c.n, true), h('span', { class: 't13 b ellipsis', title: c.path || c.rel }, c.rel || t('ui.memory')), h('span', { class: 'meta ellipsis' }, locText(c)))),
+        h('div', { class: 'row' }, h('span', { class: 'cite on' }, String(c.n)), h('span', { class: 't13 b ellipsis', title: c.path || c.rel }, c.rel || t('ui.memory')), h('span', { class: 'meta ellipsis' }, locText(c)))),
       h('p', {}, marked(c.text, terms)))
   }
   function viewAnswer() {
@@ -158,7 +164,7 @@ const docs = (() => {
         h('div', { class: 'row' }, btn('sm ghost', t('ui.copy'), () => copyText(answerText(a))))),
       h('div', { class: 'answer' }, a.paragraphs.map((p) => h('p', {}, p.map((s) => [s.text, s.cites.map((n) => citeChip(n, n === S.sel, () => pick(n))), ' '])))),
       sel ? viewPassage(sel, a.terms) : null,
-      h('div', { class: 'list' }, a.citations.map((c) => h('button', { type: 'button', class: 'li' + (c.n === S.sel ? ' sel' : ''), onclick: () => pick(c.n) },
+      h('div', { class: 'list' }, a.citations.map((c) => h('button', { type: 'button', 'data-id': 'cite-' + c.n, class: 'li' + (c.n === S.sel ? ' sel' : ''), 'aria-pressed': c.n === S.sel, onclick: () => pick(c.n) },
         h('span', { class: 'cite' + (c.n === S.sel ? ' on' : '') }, String(c.n)),
         h('span', { class: 'grow ellipsis', title: c.path || c.rel }, c.rel || t('ui.memory')),
         h('span', { class: 'meta ellipsis', style: 'max-width:40%' }, locText(c))))))
@@ -168,13 +174,13 @@ const docs = (() => {
     if (!qs.length) return null
     return h('div', { class: 'list' },
       h('div', { class: 'li head' }, t('ui.history')),
-      qs.map((q) => h('button', { type: 'button', class: 'li', onclick: () => openQuestion(q.id) },
+      qs.map((q) => h('button', { type: 'button', 'data-id': q.id, class: 'li', onclick: () => openQuestion(q.id) },
         h('span', { class: 'grow ellipsis' }, q.question),
         q.found ? h('span', { class: 'meta' }, t('ui.cites_n', { n: q.citations.length })) : badge(t('ui.not_found_badge')))))
   }
   function viewAsk() {
     if (!S.ov.scopes.length) return h('div', { class: 'stack' }, S.pick ? viewPicker() : null, empty(t('ui.empty_scopes'), t('ui.empty_scopes_next'), h('div', { class: 'row' }, btn('', t('ui.add_files'), addFiles), btn('outline', t('ui.add_folder'), () => openPicker()))))
-    const box = input(S.q, (v) => { S.q = v }, { class: 'grow', 'data-k': 'docq', 'aria-label': t('ui.question'), placeholder: t('ui.question'), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) ask() } })
+    const box = input(S.q, (v) => { S.q = v }, { class: 'grow', id: 'docq', 'aria-label': t('ui.question'), placeholder: t('ui.question'), onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) ask() } })
     return h('div', { class: 'two' },
       h('div', { class: 'stack g12' }, viewScopes(), S.ov.scopes.length ? viewIndex() : null),
       h('div', { class: 'stack g12' },
@@ -193,7 +199,7 @@ const docs = (() => {
     const enabled = S.ov.scopes.filter((s) => s.enabled)
     const form = h('div', { class: 'card' }, h('div', { class: 'form' },
       field(t('ui.records'), select(f.object, objects.map((o) => [o.id, t('ui.records_opt', { name: o.name, n: o.rows ?? 0 })]), (v) => { f.object = v })),
-      field(t('ui.query'), h('input', { value: f.q, 'data-k': 'kmsq', placeholder: t('ui.query_placeholder'), 'aria-label': t('ui.query'), oninput: (e) => { f.q = e.target.value } })),
+      field(t('ui.query'), h('input', { value: f.q, id: 'kmsq', placeholder: t('ui.query_placeholder'), 'aria-label': t('ui.query'), oninput: (e) => { f.q = e.target.value } })),
       field(t('ui.sources'), select(f.scope, [['', t('ui.sources_all', { n: S.ov.index.docs })], ...enabled.map((s) => [s.id, `${s.name} (${fmtNum(s.files)})`])], (v) => { f.scope = v })),
       field(t('ui.kind'), toggles([[f.faq, t('ui.faq'), () => { if (f.script || !f.faq) { f.faq = !f.faq; render() } }], [f.script, t('ui.script'), () => { if (f.faq || !f.script) { f.script = !f.script; render() } }]])),
       btn('', running ? t('ui.making') : t('ui.make'), generate, { disabled: running || !objects.length })))
@@ -240,12 +246,12 @@ const docs = (() => {
     return cites.map((n) => citeChip(n, open === n, () => { S.open[i.id] = open === n ? null : n; render() }))
   }
   function kmsCard(i) {
-    const ed = S.edit[i.id]
+    const ed = S.edit[i.id]?.v
     if (ed) return editCard(i, ed)
     const typeBadge = badge(i.kind === 'script' ? t('ui.script_short') : t('ui.faq'), 'solid')
     const title = h('div', { class: 'between' }, h('div', { class: 'row', style: 'align-items:flex-start' }, typeBadge, h('b', {}, i.title)), statusBadge(i))
     if (i.status === 'no_evidence') {
-      return h('div', { class: 'card stack' }, title, h('p', { class: 'meta' }, t('ui.no_evidence_next')),
+      return h('div', { class: 'card stack', 'data-id': i.id }, title, h('p', { class: 'meta' }, t('ui.no_evidence_next')),
         h('div', { class: 'between wrap' }, evidence(i), h('div', { class: 'row' },
           btn('sm outline', t('ui.regenerate'), () => act(() => call('kms_regenerate', { id: i.id })), { disabled: S.kms?.job?.running }),
           btn('sm ghost', t('ui.remove'), () => act(() => call('kms_delete', { id: i.id }))))))
@@ -254,36 +260,40 @@ const docs = (() => {
     const content = i.kind === 'script'
       ? h('div', { class: 'list script' }, i.steps.map((s) => h('div', { class: 'li' }, h('span', { class: 'lab' }, s.label), h('span', { class: 'grow', style: 'font-size:13px' }, s.text, citesOf(i, s.cites)))))
       : h('p', { class: 't13' }, i.answer.map((s) => [s.text, citesOf(i, s.cites), ' ']))
-    return h('div', { class: 'card stack', style: i.kind === 'script' ? 'gap:10px' : null }, title, content,
+    return h('div', { class: 'card stack', 'data-id': i.id, style: i.kind === 'script' ? 'gap:10px' : null }, title, content,
       open ? viewPassage(open, []) : null,
       h('div', { class: 'between wrap' }, evidence(i), h('div', { class: 'row' },
         btn('sm ghost', t('ui.edit'), () => startEdit(i)),
         i.status !== 'saved' ? btn('sm outline', t('ui.save'), () => save(i.id), { disabled: S.busy }) : null,
         i.task_ref ? [badge([dot('ok'), t('ui.task_made')]), btn('sm outline', t('ui.open'), () => openTask(i.task_ref))] : btn('sm outline', t('ui.to_task'), () => act(() => call('kms_to_task', { id: i.id })), { disabled: S.busy }))))
   }
+  const draftOf = (i) => i.kind === 'script'
+    ? { title: i.title, steps: i.steps.map((s) => ({ label: s.label, text: s.text + s.cites.map((n) => `[${n}]`).join('') })) }
+    : { title: i.title, text: i.text }
   function startEdit(i) {
-    S.edit[i.id] = i.kind === 'script'
-      ? { title: i.title, steps: i.steps.map((s) => ({ label: s.label, text: s.text + s.cites.map((n) => `[${n}]`).join('') })) }
-      : { title: i.title, text: i.text }
+    S.edit[i.id] = {}
+    follow(S.edit[i.id], 'v', draftOf(i))
     render()
   }
+  async function saveItem(id) {
+    const now = (await call('kms_items')).items.find((x) => x.id === id)
+    if (!now) throw new Error('error.no_item')
+    await call('kms_update', { id, ...follow(S.edit[id], 'v', draftOf(now)) })
+    delete S.edit[id]
+  }
   function editCard(i, ed) {
-    const titleIn = field(t('ui.title'), h('input', { value: ed.title, oninput: (e) => { ed.title = e.target.value } }))
+    const titleIn = field(t('ui.title'), h('input', { id: 'kms-title-' + i.id, value: ed.title, oninput: (e) => { ed.title = e.target.value } }))
     const body = i.kind === 'script'
       ? h('div', { class: 'stack' }, ed.steps.map((s, k) => h('div', { class: 'scriptrow' },
-          h('input', { value: s.label, 'aria-label': t('ui.step_label'), oninput: (e) => { s.label = e.target.value } }),
-          h('textarea', { 'aria-label': t('ui.step_text'), style: 'min-height:60px', oninput: (e) => { s.text = e.target.value } }, s.text),
-          removeX(t('ui.remove'), () => { ed.steps.splice(k, 1); render() }))),
+          h('input', { value: s.label, 'aria-label': t('ui.step_label'), id: `kms-label-${i.id}-${k}`, oninput: (e) => { s.label = e.target.value } }),
+          h('textarea', { 'aria-label': t('ui.step_text'), id: `kms-step-${i.id}-${k}`, style: 'min-height:60px', oninput: (e) => { s.text = e.target.value } }, s.text),
+          removeX(`${t('ui.remove')} ${s.label}`, () => { ed.steps.splice(k, 1); render() }))),
           h('div', {}, btn('sm ghost', t('ui.add_step'), () => { ed.steps.push({ label: '', text: '' }); render() })))
-      : field(t('ui.answer'), h('textarea', { oninput: (e) => { ed.text = e.target.value } }, ed.text))
-    return h('div', { class: 'card stack' }, titleIn, body,
+      : field(t('ui.answer'), h('textarea', { id: 'kms-text-' + i.id, oninput: (e) => { ed.text = e.target.value } }, ed.text))
+    return h('div', { class: 'card stack', 'data-id': i.id }, titleIn, body,
       h('div', { class: 'row', style: 'justify-content:flex-end' },
         btn('sm ghost', t('ui.cancel'), () => { delete S.edit[i.id]; render() }),
-        btn('sm', t('ui.save'), () => act(async () => {
-          await call('kms_update', i.kind === 'script' ? { id: i.id, title: ed.title, steps: ed.steps } : { id: i.id, title: ed.title, text: ed.text })
-          delete S.edit[i.id]
-          S.kms = await call('kms_items')
-        }), { disabled: S.busy })))
+        btn('sm', t('ui.save'), () => act(() => saveItem(i.id)), { disabled: S.busy })))
   }
 
   // ---------- files ----------

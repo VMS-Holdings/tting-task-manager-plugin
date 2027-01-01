@@ -1,9 +1,9 @@
 //! Standalone stdio MCP server over the plugin's SQLite file. It runs without the app, so it has no model. Postgres objects
 //! work when the CLI shim passes the `postgres_url` secret on the first line (`tting_task_manager/secrets`).
 use crate::data::engine::Engine;
+use crate::util::app_env;
 use crate::{alert, assist, data, db, docs};
 use serde_json::{Value, json};
-use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -82,8 +82,8 @@ impl Server {
                 let asked = msg["params"]["protocolVersion"]
                     .as_str()
                     .filter(|v| PROTOCOLS.contains(v));
-                let version = env::var("TTING_TASK_MANAGER_PLUGIN_VERSION")
-                    .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into());
+                let version =
+                    app_env("PLUGIN_VERSION").unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
                 json!({ "protocolVersion": asked.unwrap_or(PROTOCOLS[0]), "capabilities": { "tools": { "listChanged": false } }, "serverInfo": { "name": "customer-service", "version": version } })
             }
             "ping" => json!({}),
@@ -103,9 +103,7 @@ impl Server {
 }
 
 pub fn run() {
-    let mut server = Server::new(PathBuf::from(
-        env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default(),
-    ));
+    let mut server = Server::new(PathBuf::from(app_env("PLUGIN_DATA").unwrap_or_default()));
     let mut out = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
@@ -132,7 +130,7 @@ mod tests {
 
     #[test]
     fn every_tool_is_answered_by_its_section() {
-        let dir = env::temp_dir().join(format!("customer_service_mcp_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("customer_service_mcp_{}", std::process::id()));
         let mut server = Server::new(dir.clone());
         let list = server
             .handle(&json!({ "id": 1, "method": "tools/list" }))

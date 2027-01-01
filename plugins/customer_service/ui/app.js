@@ -7,33 +7,15 @@ const app = (() => {
   const shows = (section) => S.today ? section === 'board' : SHOWS[S.tab].includes(section)
 
   // ---------- drawing ----------
-  let composing = false, waitingDraw = false
+  let waitingDraw = false
   /** Redraws when `section` is on the screen. A half-typed Korean or Japanese syllable is never interrupted. */
-  function render(section) {
-    if (composing) { waitingDraw = true; return }
-    if (section && !shows(section)) return
+  async function render(section) {
+    if (waitingDraw || section && !shows(section)) return
+    waitingDraw = !!TYPED.composing
+    while (TYPED.composing) await TYPED.composing
+    waitingDraw = false
     draw()
   }
-  document.addEventListener('compositionstart', () => { composing = true })
-  document.addEventListener('compositionend', () => {
-    composing = false
-    setTimeout(() => { if (waitingDraw && !composing) { waitingDraw = false; draw() } })
-  })
-
-  function focusMark(root) {
-    const el = document.activeElement
-    if (!el || !root.contains(el) || el === root) return null
-    const path = []
-    for (let n = el; n !== root; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n))
-    return { k: el.dataset.k, path, tag: el.tagName, start: el.selectionStart, end: el.selectionEnd }
-  }
-  function focusBack(root, mark) {
-    const el = (mark.k && root.querySelector(`[data-k="${CSS.escape(mark.k)}"]`)) || mark.path.reduce((n, i) => n?.children[i], root)
-    if (el?.tagName !== mark.tag) return
-    el.focus({ preventScroll: true })
-    if (mark.start != null) try { el.setSelectionRange(mark.start, mark.end) } catch {}
-  }
-  function focus(k) { byId('app').querySelector(`[data-k="${k}"]`)?.focus() }
 
   function bar(v) {
     const label = (k) => k === 'act' && alerts.S.fresh.length ? [t('tab_act'), count(alerts.S.fresh.length)] : k === 'todo' && cx.replies() ? [t('tab_todo'), count(cx.replies())] : t('tab_' + k)
@@ -46,19 +28,17 @@ const app = (() => {
     if (!left && !v.tools) return null
     return h('div', { class: 'toolbar' }, h('div', { class: 'row grow' }, left), v.tools ? h('div', { class: 'row wrap end' }, v.tools) : null)
   }
-  function draw() {
+  function paint() {
     const root = byId('app')
-    const mark = focusMark(root)
-    const scroll = window.scrollY
     if (S.today) root.replaceChildren(h('main', {}, board.viewToday()))
     else {
       const v = { todo: cx.viewInbox, now: viewNow, voc: cx.viewVoc, agents: cx.viewAgents, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
       root.replaceChildren(...[bar(v), h('main', {}, top(v), v.body), v.over].flat(Infinity).filter(Boolean))
       tellPlace()
     }
-    if (mark) focusBack(root, mark)
-    requestAnimationFrame(() => { board.drawCharts(); window.scrollTo(0, scroll) })
+    requestAnimationFrame(board.drawCharts)
   }
+  const draw = () => drawAround(paint)
 
   // ---------- moving between tabs ----------
   const FIRST = { agents: 'people', why: 'analysis', act: 'alerts', doc: 'ask', data: 'connect' }
@@ -80,18 +60,20 @@ const app = (() => {
     draw()
     if (moved || tab === 'agents' || tab === 'data') return load()
   }
-  /** Reads what the open tab shows. */
-  async function load() {
+  /** Reads what the open tab shows. `quiet`: a tool changed something, so what is open over it is read again too, and nothing is drawn. */
+  async function load(quiet) {
     begun = true
-    if (S.today) return board.loadToday()
-    if (S.tab === 'todo') await cx.refreshInbox()
-    if (S.tab === 'now') await Promise.all([board.refresh(), alerts.refresh(), docs.refresh(), cx.refreshNow()])
-    if (S.tab === 'voc') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshVoc()])
-    if (S.tab === 'agents') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshAgents()])
-    if (S.tab === 'why') await board.refresh()
-    if (S.tab === 'act') { await Promise.all([alerts.refresh(), docs.S.ov ? null : docs.refresh(), cx.refreshTasks()]); await assist.refresh() }
-    if (S.tab === 'doc') await docs.refresh()
-    if (S.tab === 'data') await Promise.all([data.refresh(), ['connect', 'template'].includes(at.data) ? cx.refreshData(at.data) : null])
+    if (S.today) return board.loadToday(quiet)
+    const metrics = () => board.S.ov ? null : board.refresh(quiet)
+    if (S.tab === 'todo') await cx.refreshInbox(quiet)
+    if (S.tab === 'now') await Promise.all([board.refresh(quiet), alerts.refresh(quiet), docs.refresh(quiet), cx.refreshNow(quiet)])
+    if (S.tab === 'voc') await Promise.all([metrics(), cx.refreshVoc(quiet)])
+    if (S.tab === 'agents') await Promise.all([metrics(), cx.refreshAgents(quiet)])
+    if (S.tab === 'why') await board.refresh(quiet)
+    if (S.tab === 'act') { await Promise.all([alerts.refresh(quiet), docs.S.ov && !quiet ? null : docs.refresh(quiet), cx.refreshTasks(quiet)]); await assist.refresh(quiet) }
+    if (S.tab === 'doc') await docs.refresh(quiet)
+    if (S.tab === 'data') await Promise.all([data.refresh(quiet), ['connect', 'template'].includes(at.data) ? cx.refreshData(at.data, quiet) : null])
+    if (quiet) await cx.refreshOpen()
   }
 
   // ---------- places ----------
@@ -181,10 +163,10 @@ const app = (() => {
     if (!list.length) return null
     const show = (a, start) => step(() => { open('act', 'alerts'); assist.pick(a.id, start) })
     return [sec(t('to_check'), list.length, list.length > 4 ? btn('ghost sm', t('see_all'), () => open('act', 'alerts')) : null),
-      h('div', { class: 'list' }, list.slice(0, 4).map((a) => h('div', { class: 'li' }, dot('danger', t('new_alert')),
+      h('div', { class: 'list' }, list.slice(0, 4).map((a) => h('div', { class: 'li', 'data-id': a.id }, dot('danger', t('new_alert')),
         h('div', { class: 'grow' }, h('span', { class: 'b' }, a.title), ' ', h('span', { class: 'muted' }, alerts.watches(a.kind) ? a.text : a.summary[0] ?? '')),
         h('span', { class: 'meta num', style: 'flex:none' }, when(a.at, a.timezone)),
-        alerts.watches(a.kind) ? btn('outline sm', t('see_actions'), () => show(a, true)) : btn('outline sm', t('see'), () => show(a, false)))))]
+        alerts.watches(a.kind) ? btn('outline sm', t('see_actions'), () => show(a, true), { 'aria-label': `${t('see_actions')} ${a.title}` }) : btn('outline sm', t('see'), () => show(a, false), { 'aria-label': `${t('see')} ${a.title}` }))))]
   }
   function viewNow() {
     if (!board.S.ov) return { body: loading() }
@@ -192,7 +174,7 @@ const app = (() => {
     const canAsk = hasMetrics() || hasDocs()
     return {
       actions: board.boardActions(),
-      lead: canAsk ? h('form', { class: 'row grow', onsubmit: ask }, input(S.q, (v) => { S.q = v }, { class: 'askbox', 'data-k': 'ask', placeholder: hasDocs() ? t('ask_both') : t('ask_metrics'), 'aria-label': t('ask_both') })) : null,
+      lead: canAsk ? h('form', { class: 'row grow', onsubmit: ask }, input(S.q, (v) => { S.q = v }, { class: 'askbox', id: 'ask', placeholder: hasDocs() ? t('ask_both') : t('ask_metrics'), 'aria-label': t('ask_both') })) : null,
       tools: hasMetrics() || cx.S.ov?.tickets ? board.periodBar(() => { board.loadBoard(); cx.refreshNow() }) : null,
       body: [viewAnswer(), viewToCheck(), cx.viewNowTop(), hasMetrics() ? board.viewBoard() : board.noMetrics()],
       over: board.S.explain ? board.viewExplain() : null,
@@ -200,13 +182,6 @@ const app = (() => {
   }
 
   // ---------- the app's messages ----------
-  function setTheme(m) {
-    document.documentElement.dataset.theme = m.theme || 'light'
-    if (!m.tokens_css) return
-    const style = byId('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
-    style.textContent = m.tokens_css
-    document.head.append(style)
-  }
   /** `alert:<id>` opens that alert; a tab's name opens the tab. */
   function useRoute(route) {
     // The app has opened this by itself: what it shows takes the place of where the app stands.
@@ -225,40 +200,34 @@ const app = (() => {
   }
   const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
   const sections = () => ({ todo: [cx], now: [board, docs, cx], voc: [cx], agents: [cx], why: [board], act: [alerts, assist, cx], doc: [docs], data: [data, cx] })[S.tab]
-  const held = () => composing || typing() || cx.editing() || board.editing() || assist.editing() || docs.editing() || alerts.S.edit || data.S.drawer || data.S.adding || data.S.objEdit || data.S.mDraft && S.tab === 'data' || S.asking
-  function refreshQuietly() { if (S.active && !held()) load() }
+  /** What time alone does not read again. What a tool changed is read at once, around what the person is doing. */
+  const held = () => typing() || cx.editing() || board.editing() || assist.editing() || docs.editing() || alerts.S.edit || data.S.drawer || data.S.adding || data.S.objEdit || data.S.mDraft && S.tab === 'data' || S.asking
+  const refreshQuietly = () => { if (S.active && !held()) refresh() }
 
-  window.addEventListener('message', (e) => {
-    const m = e.data || {}
-    if (m.kind === 'init') {
-      lang = m.lang || 'en'
-      messages = m.locale_messages || {}
-      document.documentElement.lang = lang
-      document.documentElement.dir = m.dir || 'ltr'
-      document.title = raw('name')
-      setTheme(m)
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !TYPED.composing && !S.today) for (const s of sections()) s.escape?.() })
+  setInterval(() => { if (S.active && !typing() && (S.tab === 'data' && data.busy() || S.tab === 'doc' && docs.busy())) refresh() }, 2500)
+  setInterval(refreshQuietly, 60000)
+
+  start({
+    init(m) {
       S.today = !!m.view
       S.active = m.active !== false
       document.body.classList.toggle('today', S.today)
       byId('app').hidden = false
       placeFrom(m)
       if (S.today || !leading && !useRoute(m.route)) { draw(); load() }
-    }
-    if (m.kind === 'route' && !useRoute(m.route)) placeFrom(m)
-    if (m.kind === 'theme') { setTheme(m); requestAnimationFrame(board.redrawAll) }
-    if (m.kind === 'result' || m.kind === 'confirm_result') settle(m)
-    if (m.kind === 'files' && m.items?.length) takeFiles(m.items)
-    if (m.kind === 'tick') refreshQuietly()
-    if (m.kind === 'active') { S.active = m.active !== false; refreshQuietly() }
+    },
+    async reload() {
+      // Each section says itself what it could not read.
+      await load(true).catch(console.error)
+      return paint
+    },
+    route(m) { if (!useRoute(m.route)) placeFrom(m) },
+    theme() { requestAnimationFrame(board.redrawAll) },
+    files(m) { if (m.items?.length) takeFiles(m.items) },
+    tick: refreshQuietly,
+    active(m) { S.active = m.active !== false; refreshQuietly() },
   })
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !composing && !S.today) for (const s of sections()) s.escape?.() })
-  setInterval(() => {
-    if (!S.active || composing || typing()) return
-    if (S.tab === 'data' && data.busy()) data.refresh()
-    if (S.tab === 'doc' && docs.busy()) docs.refresh()
-  }, 2500)
-  setInterval(refreshQuietly, 60000)
 
-  return { render, open, step, shows, focus, tab: () => S.tab }
+  return { render, open, step, shows, tab: () => S.tab }
 })()
-post({ kind: 'ready' })

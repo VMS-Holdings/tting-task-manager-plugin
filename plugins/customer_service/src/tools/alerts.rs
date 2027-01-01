@@ -7,47 +7,65 @@ use crate::util::format_value;
 
 pub const ALERT: Edit = Edit {
     name: "edit_customer_service_alert",
-    about: "Changes alert rules and handles the alerts they raised. A rule runs on its own schedule once it is saved.",
+    about: "Handles the alerts the rules raised.",
+    acts: &[
+        Act::new(
+            "acknowledge",
+            "Marks alerts as seen: the one in `id`, or every new one.",
+            &[],
+            &["id"],
+        )
+        .covers(&["alert.ack"]),
+        Act::new("make_task", "Makes a task from an alert.", &["id"], &[])
+            .covers(&["alert.resend"]),
+        Act::new("send_slack", "Posts an alert to Slack.", &["id"], &[])
+            .covers(&["alert.resend"])
+            .asks(),
+    ],
+    props: || json!({ "id": text("Alert id from customer_service_alerts") }),
+    plan: |hub, act, args, say| raised(hub, act, str_of(args, "id").to_string(), say),
+};
+
+pub const ALERT_RULE: Edit = Edit {
+    name: "edit_customer_service_alert_rule",
+    about: "Changes alert rules. A rule runs on its own schedule once it is saved.",
     acts: &[
         Act::new(
             "save_rule",
             "Adds a rule, or changes the one in `id`: only what is in `rule` changes. For a rule that does not post to Slack.",
             &["rule"],
             &["id"],
-        ),
+        )
+        .covers(&["alert.save_rule"]),
         Act::new(
             "save_slack_rule",
             "The same for a rule that posts to Slack.",
             &["rule"],
             &["id"],
         )
+        .covers(&["alert.save_rule"])
         .asks(),
-        Act::new("turn_on", "Turns a rule on.", &["id"], &[]),
-        Act::new("turn_off", "Turns a rule off.", &["id"], &[]),
+        Act::new("turn_on", "Turns a rule on.", &["id"], &[]).covers(&["alert.save_rule"]),
+        Act::new("turn_off", "Turns a rule off.", &["id"], &[]).covers(&["alert.save_rule"]),
         Act::new(
             "run_rule",
             "Runs a rule now and sends what it finds to the places of the rule.",
             &["id"],
             &[],
         )
+        .covers(&["alert.run_rule"])
         .asks(),
-        Act::new("delete_rule", "Deletes a rule.", &["id"], &[]).asks(),
-        Act::new(
-            "acknowledge",
-            "Marks alerts as seen: the one in `id`, or every new one.",
-            &[],
-            &["id"],
-        ),
-        Act::new("make_task", "Makes a task from an alert.", &["id"], &[]),
-        Act::new("send_slack", "Posts an alert to Slack.", &["id"], &[]).asks(),
+        Act::new("delete_rule", "Deletes a rule.", &["id"], &[])
+            .covers(&["alert.delete_rule"])
+            .asks(),
     ],
     props: || {
         json!({
-            "id": text("Rule id or name from customer_service_alert_rules. For acknowledge, make_task and send_slack, alert id from customer_service_alerts"),
+            "id": text("Rule id or name from customer_service_alert_rules"),
             "rule": rule_schema(),
         })
     },
-    plan: alert,
+    plan: alert_rule,
 };
 
 fn filters() -> Value {
@@ -68,6 +86,7 @@ pub fn rule_schema() -> Value {
             "method": one_of(&["stddev", "percent"], "anomaly: `value` is standard deviations, or a signed change in percent (-10: 10% down)"),
             "direction": one_of(&["up", "down", "both"], "anomaly with stddev"),
             "op": one_of(&["gt", "lt"], "threshold and combo"),
+            "enabled": { "type": "boolean", "description": "Default: true" },
             "value": { "type": "number" },
             "check": one_of(&CHECKS, "When it runs. hourly only for anomaly, threshold and combo; monthly and quarterly only for scheduled and report"),
             "time": time("HH:MM"),
@@ -194,17 +213,7 @@ fn rows_of(hub: &Hub, say: &Say, r: &Rule) -> Out<Vec<(String, String)>> {
         rows.push((label("col_metric"), names.join(", ")));
     }
     for f in &r.filters {
-        let values = f.values.join(", ");
-        let what = match f.op.as_str() {
-            "eq" | "in" => format!("{} {values}", f.field),
-            op => [&f.field, &say.t(&format!("data.op.{op}")), &values]
-                .into_iter()
-                .filter(|x| !x.is_empty())
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" · "),
-        };
-        rows.push((label("filter"), what));
+        rows.push((label("filter"), say.filter(&f.field, &f.op, &f.values)));
     }
     if !r.include.is_empty() {
         let parts: Vec<String> = r
@@ -217,14 +226,14 @@ fn rows_of(hub: &Hub, say: &Say, r: &Rule) -> Out<Vec<(String, String)>> {
     rows.push((label("col_condition"), condition(say, r, unit)));
     rows.push((label("col_schedule"), schedule(say, r)));
     rows.push((label("col_dest"), dest(say, r)));
+    if !r.enabled {
+        rows.push((label("col_on"), say.t("card.off")));
+    }
     Ok(rows)
 }
 
-fn alert(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
+fn alert_rule(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     let key = str_of(args, "id").to_string();
-    if ["acknowledge", "make_task", "send_slack"].contains(&act) {
-        return raised(hub, act, key, say);
-    }
     let old = if key.is_empty() {
         None
     } else {
@@ -263,9 +272,10 @@ fn alert(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     }
     let r = rule_of(hub, &whole)?;
     let turned = act.starts_with("turn_");
-    if act == "save_rule" && r.dest.slack {
+    // Turning it on starts posts that nobody approved: the rule may have been saved with Slack while it was off.
+    if r.dest.slack && ["save_rule", "turn_on"].contains(&act) {
         return Err(tell(
-            "This rule posts to Slack. Use `save_slack_rule`, which shows the user a card.",
+            "This rule posts to Slack. Use `save_slack_rule`, which shows the user a card. With `enabled` true in `rule` it is turned on.",
         ));
     }
     let rows = if turned {
@@ -344,19 +354,22 @@ pub const RESPONSE: Edit = Edit {
             "Asks for ideas about a question or a metric. It takes about a minute: read it with customer_service_responses.",
             &["question"],
             &["metric", "extra_metrics"],
-        ),
+        )
+        .covers(&["assist.ideas"]),
         Act::new(
             "change_option",
             "Changes the words or the steps of one option.",
             &["id", "n"],
             &["title", "why", "steps", "effect", "risk"],
-        ),
+        )
+        .covers(&["assist.update_option"]),
         Act::new(
             "make_task",
             "Makes a task from one option or idea.",
             &["id", "n"],
             &[],
-        ),
+        )
+        .covers(&["assist.make_task"]),
     ],
     props: || {
         json!({
@@ -390,26 +403,30 @@ pub const DECISION: Edit = Edit {
             "Adds a decision, or changes the one in `id`: only what is in `decision` changes.",
             &["decision"],
             &["id"],
-        ),
+        )
+        .covers(&["assist.save_decision"]),
         Act::new(
             "add_choice",
             "Adds one choice to a decision.",
             &["id", "choice"],
             &[],
-        ),
+        )
+        .covers(&["assist.add_choice"]),
         Act::new(
             "choose",
             "Records the user's choice for one record. Only a choice the user made.",
             &["id", "key", "choice"],
             &[],
-        ),
-        Act::new("look_again", "Looks for new records now.", &["id"], &[]),
+        )
+        .covers(&["assist.judge"]),
+        Act::new("look_again", "Looks for new records now.", &["id"], &[]).covers(&["assist.scan"]),
         Act::new(
             "delete",
             "Deletes a decision with what was chosen.",
             &["id"],
             &[],
         )
+        .covers(&["assist.delete_decision"])
         .asks(),
     ],
     props: || {

@@ -4,7 +4,6 @@
     "class_timetable": { "no_app": 1, "no_asks": 1, "uncovered": 26, "unnamed_live": 1 },
     "customer_service": { "no_app": 1, "unnamed": 21, "unseen": 13, "unmarked": 9, "lint": 4, "no_asks": 1, "uncovered": 175, "unnamed_live": 2, "sideways": 1 },
     "hr_records": { "no_app": 1, "lint": 2, "no_asks": 1, "uncovered": 40, "small": 3 },
-    "process_manager": { "no_asks": 1, "uncovered": 7 },
     "sales_ledger": { "no_app": 1, "lint": 1, "no_asks": 1, "uncovered": 47 },
     "security_scan": { "no_app": 1, "no_asks": 1, "uncovered": 14 },
     "sellbird": { "no_app": 1, "untold": 1, "no_asks": 1, "uncovered": 28 },

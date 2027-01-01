@@ -9,6 +9,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, Once};
 use std::thread;
 use std::time::Duration;
@@ -30,14 +31,16 @@ pub struct App {
     pub cpu: Mutex<(f64, f64)>,
     /// What the next row of the past compares with.
     pub minute: Mutex<Option<Snapshot>>,
+    /// The app refused the last look for the past.
+    pub refused: AtomicBool,
     recorder: Once,
 }
 
-const METHODS: [&str; 7] = ["base.meta", "processes.list", "processes.detail", "ports.list", "files.users", "history.line", "history.at"];
+pub const METHODS: [&str; 8] = ["base.meta", "processes.list", "processes.detail", "ports.list", "files.users", "history.line", "history.at", "history.last"];
 
 impl App {
     fn with(host: Host, env: Env) -> Arc<Self> {
-        Arc::new(App { host, env: Mutex::new(env), seen: Mutex::default(), cpu: Mutex::default(), minute: Mutex::default(), recorder: Once::new() })
+        Arc::new(App { host, env: Mutex::new(env), seen: Mutex::default(), cpu: Mutex::default(), minute: Mutex::default(), refused: AtomicBool::new(false), recorder: Once::new() })
     }
 
     /// For the MCP server: the same data, no app to ask.
@@ -106,7 +109,8 @@ impl App {
         }
         self.share();
         self.recorder.call_once(|| history::soon(self.clone(), history::FIRST_READ));
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false) }))
+        // No method ends a process: the screen asks the app for it (`process.end`), and the app lets a person allow what the assistant presses.
+        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(false), "asks": [], "left_out": tools::left_out(), "data": tools::data() }))
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Rpc {
@@ -118,6 +122,7 @@ impl App {
             "files.users" => look::file_users(self, args),
             "history.line" => history::call(self, "line", args),
             "history.at" => history::call(self, "at", args),
+            "history.last" => history::last(self),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

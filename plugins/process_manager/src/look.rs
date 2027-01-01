@@ -211,7 +211,9 @@ pub fn detail(app: &App, args: &Value) -> Rpc {
     let (p, ..) = seen.find(pid).filter(|x| args["started"].is_null() || args["started"] == x.0.started).ok_or(user("error.gone"))?;
     let mut v = asked(app, "process.detail", json!({ "pid": pid, "started": p.started })).unwrap_or(json!({ "slow": null, "slow_sticks": false }));
     v["cwd"] = json!(p.cwd);
-    v["ports"] = asked(app, "process.ports", json!({})).map_or(json!([]), |all| all["items"].as_array().into_iter().flatten().filter(|x| x["pid"] == pid).cloned().collect());
+    let ports: Option<Vec<Value>> = asked(app, "process.ports", json!({})).ok().map(|all| all["items"].as_array().into_iter().flatten().filter(|x| x["pid"] == pid).cloned().collect());
+    // The system hides the ports of other users' processes: none found does not mean none open.
+    v["ports"] = json!(ports.filter(|all| p.mine || !all.is_empty()));
     Ok(v)
 }
 

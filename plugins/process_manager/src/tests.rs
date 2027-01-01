@@ -281,3 +281,122 @@ fn every_key_the_process_uses_is_in_every_language() {
         }
     }
 }
+
+#[test]
+fn every_method_and_table_is_reached_by_a_tool_or_says_why_not() {
+    let (app, _) = with_app();
+    let answer = app.handle("activate", &json!({ "host": { "data_dir": std::env::temp_dir(), "db_path": app.env().db } })).unwrap();
+    let tools = answer["tools"].as_array().unwrap();
+    let covered: Vec<&str> = tools.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    for m in crate::app::METHODS {
+        assert!(covered.contains(&m) != answer["left_out"][m].is_string(), "{m}");
+    }
+    let c = app.db().unwrap();
+    for table in crate::db::all(&c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get::<_, String>(0)).unwrap() {
+        assert!(answer["data"][&table]["why"].is_string(), "{table}");
+    }
+    assert_eq!(answer["asks"], json!([]));
+}
+
+/// The app asks a person for these when the assistant presses for them, and the tool has its card.
+#[test]
+fn what_the_screen_has_the_app_do_has_a_tool_that_asks() {
+    let (app, said) = with_app();
+    let screen = [include_str!("../ui/end.js"), include_str!("../ui/processes.js"), include_str!("../ui/find.js"), include_str!("../ui/main.js")].concat();
+    let mut pressed: Vec<&str> = screen.split("hostCall('").skip(1).map(|s| s.split('\'').next().unwrap()).collect();
+    pressed.sort_unstable();
+    for action in ["end", "slow_down"] {
+        let args = json!({ "action": action, "pids": [10] });
+        let card = tools::card(&app, "edit_process", &args, "en").unwrap();
+        tools::call(&app, "edit_process", &args, Some(&card["stamp"]), false).unwrap();
+    }
+    let done: Vec<String> = lock(&said).iter().map(|c| c.0.clone()).filter(|m| ["process.end", "process.slow"].contains(&m.as_str())).collect();
+    assert_eq!(done, pressed);
+    assert!(tools::list(false).iter().all(|t| (t["name"] == "edit_process") == (t["ask"] == true)));
+}
+
+#[test]
+fn arguments_that_do_not_fit_are_refused_and_null_is_none() {
+    let (app, _) = with_app();
+    let tool = |name: &str, args: Value| tools::call(&app, name, &args, None, false);
+    let all = tool("process_list", json!({ "by": null, "sort": null, "query": null, "limit": null, "colour": null })).unwrap();
+    assert_eq!((&all["result"]["total"], &all["result"]["rows"][0]["app"]), (&json!(4), &json!("busy")));
+    for (name, args, why) in [
+        ("process_list", json!({ "sort": "gpu" }), "`sort` must be one of: cpu, memory, disk"),
+        ("process_list", json!({ "user": "me" }), "does not take `user`. It takes: by, limit, query, sort"),
+        ("process_list", json!({ "limit": 201 }), "a whole number from 1 to 200"),
+        ("process_system", json!({ "x": 1 }), "It takes: nothing"),
+        ("process_ports", json!({ "port": "3000" }), "a whole number from 1 to 65535"),
+        ("process_ports", json!({ "all": "yes" }), "true or false"),
+        ("process_detail", json!({}), "`pid` needs"),
+        ("process_detail", json!({ "pid": 77 }), "No process has the id 77"),
+        ("process_history", json!({ "range": "year" }), "one of: hour, day, week, month"),
+        ("process_history", json!({ "at": 930 }), "`at` must be a text"),
+        ("edit_process", json!({ "action": "end", "pids": [10, "11"] }), "a list of 1 to 100 process ids"),
+        ("edit_process", json!({ "action": "slow_down", "pids": [10], "children": true }), "only for `end` and `force_end`"),
+    ] {
+        assert!(told(tool(name, args.clone())).contains(why), "{name} {args}");
+    }
+    let args = json!({ "action": "slow_down", "pids": [10], "children": null });
+    let card = tools::card(&app, "edit_process", &args, "en").unwrap();
+    assert!(tools::call(&app, "edit_process", &args, Some(&card["stamp"]), false).is_ok());
+}
+
+#[test]
+fn one_process_is_told_in_full() {
+    let (app, _) = with_app();
+    let v = tools::call(&app, "process_detail", &json!({ "pid": 10 }), None, false).unwrap()["result"].clone();
+    assert_eq!((&v["name"], &v["working_folder"], &v["slowed_down"], &v["ports"][0]["port"]), (&json!("busy"), &json!("/work"), &json!(false), &json!(3000)));
+    assert_eq!(v["started"].as_str().map(str::len), Some(16));
+}
+
+#[test]
+fn what_is_cut_off_is_counted() {
+    let app = App::test();
+    *lock(&app.host.stand_in) = Some(Arc::new(|_, _| {
+        // 120 programs of one app that nothing of the app started, and one below the first.
+        let mut items: Vec<Value> = (100..220).map(|pid| item(pid, 1, "many", 0, false)).collect();
+        items.push(item(900, 100, "below", 0, false));
+        Ok(json!({ "at": T, "machine": { "cores": [0.0] }, "items": items }))
+    }));
+    let v = tools::call(&app, "process_list", &json!({ "by": "process", "limit": 5 }), None, false).unwrap();
+    assert_eq!((v["result"]["rows"].as_array().unwrap().len(), &v["result"]["total"]), (5, &json!(121)));
+    let apps = tools::call(&app, "process_list", &json!({ "query": "many" }), None, false).unwrap()["result"].clone();
+    assert_eq!((apps["rows"][0]["main_pids"].as_array().unwrap().len(), &apps["rows"][0]["main_pids_in_all"]), (100, &json!(120)));
+    let pids: Vec<u32> = (100..112).collect();
+    let card = tools::card(&app, "edit_process", &json!({ "action": "end", "pids": pids, "children": true }), "en").unwrap();
+    let rows = card["rows"].as_array().unwrap();
+    let values: Vec<&str> = rows[8..].iter().map(|r| r["value"].as_str().unwrap()).collect();
+    assert_eq!((rows.len(), &values[..3]), (12, &["4", "1", "13312 MB"][..]));
+}
+
+#[test]
+fn the_widget_gets_the_last_minute_and_nothing_older() {
+    let app = App::test();
+    let mut c = app.db().unwrap();
+    let minute = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() / 60;
+    let mut write = |at: u64, cpu: f64| {
+        let machine = || Machine { cores: vec![cpu], mem_total: 16 * GB, mem_used: 8 * GB, ..Default::default() };
+        let before = Snapshot { at: at * 60_000 - 60_000, machine: machine(), items: vec![proc(5, 1, "/opt/paint/paint")] };
+        let mut items = before.items.clone();
+        items[0].cpu_ms = Some(30_000);
+        keep(&mut c, &Seen::between(&before, Snapshot { at: at * 60_000, machine: machine(), items }), None).unwrap();
+    };
+    write(minute - 10, 90.0);
+    assert_eq!(call(&app, "history.last", json!({})), json!({ "days": 30, "refused": false, "now": null }));
+    write(minute - 1, 40.0);
+    let v = call(&app, "history.last", json!({}));
+    assert_eq!((v["now"]["cpu"].as_f64(), &v["now"]["apps"][0]["name"], v["now"]["apps"][0]["cpu"].as_f64()), (Some(40.0), &json!("paint"), Some(50.0)));
+    *lock(&app.host.stand_in) = Some(Arc::new(|_, _| Err("process:read is turned off for this plugin".into())));
+    app.handle("tick", &json!({})).unwrap();
+    assert_eq!(call(&app, "history.last", json!({}))["refused"], true);
+}
+
+#[test]
+fn the_history_tool_tells_how_long_the_past_is_kept() {
+    let (app, _) = with_app();
+    let kept = || tools::call(&app, "process_history", &json!({}), None, false).unwrap()["result"]["kept_days"].clone();
+    assert_eq!(kept(), 30);
+    app.handle("config_changed", &json!({ "config": { "history_days": "off" } })).unwrap();
+    assert_eq!(kept(), Value::Null);
+}

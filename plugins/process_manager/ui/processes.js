@@ -81,7 +81,7 @@ function viewProcesses() {
   }))
   const inner = h('div', { class: 'inner' })
   const none = h('p', { class: 'soft none', hidden: true }, t('list.none'))
-  const list = h('div', { class: 'scroll', role: 'treegrid', tabindex: 0, 'aria-label': t('tabs.processes'), 'aria-multiselectable': 'true', 'data-k': 'rows' }, inner, none)
+  const list = h('div', { class: 'scroll', id: 'rows', role: 'treegrid', tabindex: 0, 'aria-label': t('tabs.processes'), 'aria-multiselectable': 'true', 'data-k': 'rows' }, inner, none)
   const paintRows = () => {
     const first = Math.max(0, Math.floor(list.scrollTop / ROW) - 6), last = Math.min(S.rows.length, first + Math.ceil(list.clientHeight / ROW) + 12)
     inner.style.height = `${S.rows.length * ROW}px`
@@ -164,9 +164,10 @@ function endPicked() {
   if (items.some((p) => !p.guarded)) endAsk(() => rows.length === 1 ? rows[0].label : t('panel.many', { n: rows.length }), items)
 }
 let asking = 0
+const pickedOne = () => { const rows = pickedRows(); return rows.length === 1 ? mains(rows[0].items)[0] : null }
 /** What only one process is asked for: whether it runs slowly, its folder and its ports. */
 async function readMore() {
-  const rows = pickedRows(), p = rows.length === 1 ? mains(rows[0].items)[0] : null, mine = ++asking
+  const p = pickedOne(), mine = ++asking
   if (!p) return
   const more = await call('processes.detail', ref(p)).catch(() => null)
   if (mine !== asking || !more) return
@@ -188,7 +189,7 @@ function viewPanel() {
   const line = (k, v) => v ? [h('dt', {}, t('panel.' + k)), h('dd', {}, v)] : null
   const up = p && S.live.rows.find((x) => x.pid === p.parent)
   const slow = one && S.more?.slow
-  return h('aside', { class: 'panel', 'aria-label': t('panel.title') },
+  return h('aside', { class: 'panel', id: 'panel', 'aria-label': t('panel.title') },
     h('header', {}, h('h2', {}, one ? one.label : t('panel.many', { n: rows.length })), icoBtn('x', t('common.close'), () => { S.picked.clear(); chosen() })),
     nums,
     h('div', { class: 'line' }, btn(t('end.open'), endPicked, 'danger', { disabled: !able, 'data-k': 'end' }),

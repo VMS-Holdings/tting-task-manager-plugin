@@ -6,7 +6,7 @@ use crate::edit::{self, Numbers};
 use crate::rpc::{Out, Rpc, user};
 use crate::state::{self, plain};
 use crate::words::Say;
-use crate::db;
+use crate::{db, draft};
 use chrono::Datelike;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -204,14 +204,13 @@ pub fn clear(app: &App, args: &Value) -> Rpc {
             }
         }
         let mut names: HashSet<String> = book.orgs.iter().filter(|o| !o.sample && o.parent == Some(COMPANY)).map(|o| o.name.clone()).collect();
-        let mut place = book.children(COMPANY).map(|o| o.pos + 1).max().unwrap_or(0);
+        let last = book.children(COMPANY).map(|o| o.pos + 1).max().unwrap_or(0);
         let mut lifted = 0;
-        for o in book.orgs.iter().filter(|o| !o.sample && o.parent.is_some_and(|p| gone.contains(&p))) {
+        for (place, o) in (last..).zip(book.orgs.iter().filter(|o| !o.sample && o.parent.is_some_and(|p| gone.contains(&p)))) {
             // Two orgs under the company cannot have the same name.
             let name = std::iter::once(o.name.clone()).chain((2..).map(|n| format!("{} ({n})", o.name))).find(|n| !names.contains(n)).unwrap_or_default();
             c.execute("UPDATE orgs SET parent = 1, name = ?2, pos = ?3 WHERE id = ?1", (o.id, &name, place))?;
             names.insert(name);
-            place += 1;
             lifted += 1;
         }
         for o in state::top_down(&book).into_iter().rev().filter(|o| o.sample) {
@@ -230,7 +229,7 @@ pub fn clear(app: &App, args: &Value) -> Rpc {
             rows.retain(|r| r["sample"] != json!(true) && !r["person"].as_i64().is_some_and(|p| made_up.contains(&p)));
             let left = rows.len();
             draft["left"] = json!(left);
-            db::put_setting(c, "draft", if left == 0 { &Value::Null } else { &draft })?;
+            db::put_setting(c, "draft", &if left == 0 { draft::emptied(&draft) } else { draft })?;
         }
         if is_memo(c, &book, db::setting(c, "input")?["text"].as_str().unwrap_or_default())? {
             db::put_setting(c, "input", &Value::Null)?;

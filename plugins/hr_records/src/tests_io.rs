@@ -4,7 +4,7 @@ use crate::book::{Book, WORKS};
 use crate::day::{self, Day};
 use crate::rpc::lock;
 use crate::words::Say;
-use crate::{LANGS, export, notice, reader, table, tools};
+use crate::{LANGS, contract, export, notice, reader, table, tools};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -518,13 +518,13 @@ fn nothing_happens_without_the_card_or_when_it_no_longer_holds() {
     assert!(approved(&app, "register", &january(), &stamp).unwrap_err().contains("no longer"));
 
     let cancel = json!({ "action": "cancel", "ids": ["m2"] });
-    let (_, stamp) = card(&app, "edit", &cancel).unwrap();
+    let (_, stamp) = card(&app, "edit_moves", &cancel).unwrap();
     sql(&app, "UPDATE moves SET until = '2027-06-30' WHERE id = 2");
-    assert!(approved(&app, "edit", &cancel, &stamp).unwrap_err().contains("no longer"));
+    assert!(approved(&app, "edit_moves", &cancel, &stamp).unwrap_err().contains("no longer"));
     let delete = json!({ "action": "delete_person", "person": 7 });
-    let (_, stamp) = card(&app, "edit", &delete).unwrap();
+    let (_, stamp) = card(&app, "edit_people", &delete).unwrap();
     put(&app, 7, "change", "2027-03-01", json!({ "rank": "책임" }), "");
-    assert!(approved(&app, "edit", &delete, &stamp).unwrap_err().contains("no longer"));
+    assert!(approved(&app, "edit_people", &delete, &stamp).unwrap_err().contains("no longer"));
     assert_eq!((book(&app).people.len(), book(&app).moves.iter().filter(|m| m.canceled).count()), (15, 0));
 }
 
@@ -547,7 +547,7 @@ fn what_a_rule_stops_is_told_and_nothing_is_saved() {
     assert!(one(json!({ "kind": "change", "person": 7, "date": "1월 4일", "rank": "책임" })).contains("YYYY-MM-DD"));
     assert!(one(json!({ "kind": "exit", "person": 7, "date": "2027-01-04", "rank": "책임" })).contains("`rank` does not go with `exit`"));
     assert!(card(&app, "register", &json!({ "moves": january()["moves"] })).unwrap_err().contains("title"));
-    assert!(card(&app, "edit", &json!({ "action": "delete_org", "org": "마케팅팀" })).unwrap_err().contains("`ends`"));
+    assert!(card(&app, "edit_orgs", &json!({ "action": "delete_org", "org": "마케팅팀" })).unwrap_err().contains("`ends`"));
 }
 
 #[test]
@@ -592,26 +592,26 @@ fn long_lists_come_in_pages() {
 #[test]
 fn a_blank_is_filled_freely_but_a_value_needs_a_card() {
     let app = company();
-    tool(&app, "edit", json!({ "action": "fill_person", "person": "한다솜", "phone": "010-0000-1111" })).unwrap();
-    assert!(tool(&app, "edit", json!({ "action": "fill_person", "person": "한다솜", "phone": "010-2222-3333", "probation": "2027-01-01" })).unwrap_err().contains("change_person"));
+    tool(&app, "edit_people", json!({ "action": "fill_person", "person": "한다솜", "phone": "010-0000-1111" })).unwrap();
+    assert!(tool(&app, "edit_people", json!({ "action": "fill_person", "person": "한다솜", "phone": "010-2222-3333", "probation": "2027-01-01" })).unwrap_err().contains("change_person"));
     let p = book(&app).person(7).unwrap().clone();
     assert_eq!((p.phone.as_str(), p.probation), ("010-0000-1111", None));
-    let (rows, _) = card(&app, "edit", &json!({ "action": "change_person", "person": "한다솜", "phone": null, "number": "A1" })).unwrap();
+    let (rows, _) = card(&app, "edit_people", &json!({ "action": "change_person", "person": "한다솜", "phone": "", "number": "A1" })).unwrap();
     assert_eq!(rows, ["직원 정보 고치기", "대상 = 한다솜 (제품본부 > 디자인팀, 2026006)", "사번 = 2026006 → A1", "전화 = 010-0000-1111 → (없음)"]);
-    assert!(tool(&app, "edit", json!({ "action": "fill_person", "person": 7, "org": "개발팀" })).unwrap_err().contains("hr_records_register"));
+    assert!(tool(&app, "edit_people", json!({ "action": "fill_person", "person": 7, "org": "개발팀" })).unwrap_err().contains("hr_records_register"));
 }
 
 #[test]
 fn orgs_are_made_moved_and_ended_without_a_card() {
     let app = company();
-    let id = tool(&app, "edit", json!({ "action": "save_org", "name": "플랫폼팀", "parent": "제품본부", "starts": "2027-01-01" })).unwrap()["id"].as_i64().unwrap();
-    tool(&app, "edit", json!({ "action": "save_org", "org": id, "shift": -1, "about": "공통 기반" })).unwrap();
+    let id = tool(&app, "edit_orgs", json!({ "action": "save_org", "name": "플랫폼팀", "parent": "제품본부", "starts": "2027-01-01" })).unwrap()["id"].as_i64().unwrap();
+    tool(&app, "edit_orgs", json!({ "action": "save_org", "org": id, "shift": -1, "about": "공통 기반" })).unwrap();
     let b = book(&app);
     assert_eq!(b.children(2).map(|o| o.name.as_str()).collect::<Vec<_>>(), ["개발팀", "플랫폼팀", "디자인팀"]);
     assert_eq!(b.org(id).unwrap().about, "공통 기반");
-    let e = tool(&app, "edit", json!({ "action": "save_org", "org": "마케팅팀", "ends": "2026-12-31" })).unwrap_err();
+    let e = tool(&app, "edit_orgs", json!({ "action": "save_org", "org": "마케팅팀", "ends": "2026-12-31" })).unwrap_err();
     assert!(e.contains("서이안 (11), 노하준 (12)"), "{e}");
-    allow(&app, "edit", json!({ "action": "delete_org", "org": id })).unwrap();
+    allow(&app, "edit_orgs", json!({ "action": "delete_org", "org": id })).unwrap();
     assert!(book(&app).org(id).is_none());
 }
 
@@ -620,8 +620,13 @@ fn every_card_action_does_what_its_card_says() {
     let app = company();
     allow(&app, "register", january()).unwrap();
     let edit = |args: Value| {
-        let (rows, stamp) = card(&app, "edit", &args).unwrap();
-        approved(&app, "edit", &args, &stamp).unwrap();
+        let name = match args["action"].as_str().unwrap() {
+            "delete_person" => "edit_people",
+            "set_settings" => "edit_settings",
+            _ => "edit_moves",
+        };
+        let (rows, stamp) = card(&app, name, &args).unwrap();
+        approved(&app, name, &args, &stamp).unwrap();
         rows
     };
     let rows = edit(json!({ "action": "edit_move", "move": "m4", "date": "2027-01-11", "org": "영업팀", "unset": ["job"], "labels": ["이동"] }));
@@ -640,9 +645,9 @@ fn every_card_action_does_what_its_card_says() {
 #[test]
 fn the_made_up_company_comes_and_goes() {
     let app = App::test("ko");
-    assert!(card(&app, "edit", &json!({ "action": "clear_sample" })).is_err());
-    assert!(tool(&app, "edit", json!({ "action": "load_sample" })).unwrap()["memo"].as_str().unwrap().contains("백도담"));
-    allow(&app, "edit", json!({ "action": "clear_sample" })).unwrap();
+    assert!(card(&app, "sample", &json!({ "action": "clear_sample" })).is_err());
+    assert!(tool(&app, "sample", json!({ "action": "load_sample" })).unwrap()["memo"].as_str().unwrap().contains("백도담"));
+    allow(&app, "sample", json!({ "action": "clear_sample" })).unwrap();
     assert_eq!((book(&app).people.len(), book(&app).orgs.len()), (0, 1));
 }
 
@@ -663,19 +668,22 @@ fn a_notice_leaves_private_moves_out_and_says_so() {
 #[test]
 fn outside_the_app_nothing_that_needs_a_card_is_there() {
     let app = company();
-    let names = |outside: bool| tools::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!((names(false).len(), names(true).len()), (11, 10));
-    let edit = tools::list(true).pop().unwrap();
-    assert_eq!(edit["inputSchema"]["properties"]["action"]["enum"], json!(["save_org", "fill_person", "load_sample"]));
-    assert!(!edit.to_string().contains("card") && !edit.to_string().contains("hr_records_register"));
-    let inside = tools::list(false).pop().unwrap();
-    assert_eq!(inside["ask"].as_array().unwrap().len(), 8);
+    let names = |outside: bool| contract::list(outside).iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(names(false).len(), 17);
+    let edits: Vec<Value> = contract::list(true).into_iter().filter(|t| t["annotations"]["readOnlyHint"] == false).collect();
+    let acts: Vec<Value> = edits.iter().map(|t| json!([t["name"], t["inputSchema"]["properties"]["action"]["enum"]])).collect();
+    assert_eq!(json!(acts), json!([["hr_records_edit_people", ["fill_person"]], ["hr_records_edit_orgs", ["save_org"]], ["hr_records_sample", ["load_sample"]]]));
+    assert_eq!(names(true).len(), 10 + acts.len());
+    let told = json!(edits).to_string();
+    assert!(!told.contains("card") && !told.contains("hr_records_register"), "{told}");
+    let asking: usize = contract::list(false).iter().filter_map(|t| t["ask"].as_array()).map(Vec::len).sum();
+    assert_eq!(asking, 9);
 
     // Not even with a stamp that is right.
     let cancel = json!({ "action": "cancel", "ids": ["m2"] });
-    let (_, stamp) = card(&app, "edit", &cancel).unwrap();
+    let (_, stamp) = card(&app, "edit_moves", &cancel).unwrap();
     let (_, registers) = card(&app, "register", &january()).unwrap();
-    assert!(tools::call(&app, "hr_records_edit", &cancel, Some(&stamp), true).unwrap_err().1.contains("inside the app"));
+    assert!(tools::call(&app, "hr_records_edit_moves", &cancel, Some(&stamp), true).unwrap_err().1.contains("inside the app"));
     assert!(tools::call(&app, "hr_records_register", &january(), Some(&registers), true).unwrap_err().1.contains("inside the app"));
     assert!(tools::call(&app, "hr_records_todo", &json!({}), None, true).is_ok());
 }
@@ -865,7 +873,7 @@ fn a_day_without_a_year_is_not_put_a_year_back() {
 fn other_plugins_get_who_is_employed_and_nothing_private() {
     let app = App::test("ko");
     call(&app, "sample.load", json!({}));
-    let given = |app: &App| call(app, "share.staff", json!({}))["people"].as_array().unwrap().clone();
+    let given = |app: &App| call(app, "hr_records_own_staff", json!({}))["result"]["people"].as_array().unwrap().clone();
     assert!(given(&app).is_empty(), "the sample stays here");
     let team = call(&app, "org.add", json!({ "name": "영업팀", "parent": 1 }))["id"].clone();
     call(&app, "register", json!({ "rows": [
@@ -886,7 +894,7 @@ fn gives_the_same_staff_through_the_tool() {
     let app = App::test("ko");
     call(&app, "sample.load", json!({}));
     let given = app.handle("activate", &json!({ "host": { "data_dir": app.env().db.parent(), "db_path": app.env().db, "lang": "ko", "dir": env!("CARGO_MANIFEST_DIR") } })).unwrap();
-    for name in tools::GIVES {
+    for name in contract::GIVES {
         assert!(given["methods"].as_array().unwrap().contains(&json!(name)), "{name}");
         let tool = given["tools"].as_array().unwrap().iter().find(|t| t["name"] == name).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
@@ -898,8 +906,164 @@ fn gives_the_same_staff_through_the_tool() {
         { "kind": "hire", "said": "김하늘", "name": "김하늘", "date": "2026-03-02", "set": { "org": 1 } },
     ] }));
     let found = call(&app, "hr_records_own_staff", json!({}));
-    assert_eq!(found["result"], call(&app, "share.staff", json!({})));
+    assert!(app.call("share.staff", &json!({})).is_err(), "the old name is gone");
     assert_eq!((&found["result"]["people"][0]["dept"], &found["summary"]), (&json!("영업팀"), &json!("2 employees.")));
     let wrong = app.call("hr_records_own_staff", &json!({ "date": "2026-01-01" })).unwrap_err().1;
     assert_eq!(wrong, "hr_records_own_staff takes nothing, not `date`");
+}
+
+// ---------- the tools and the screen ----------
+
+#[test]
+fn every_method_of_the_screen_is_covered_by_a_tool_or_says_why_not() {
+    let told = contract::all();
+    let tools = told["tools"].as_array().unwrap();
+    let covered: Vec<&str> = tools.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
+    let left = told["left_out"].as_object().unwrap();
+    for m in crate::app::METHODS {
+        assert_ne!(covered.contains(m), left.contains_key(*m), "{m}");
+    }
+    for m in covered.iter().copied().chain(left.keys().map(String::as_str)).chain(told["asks"].as_array().unwrap().iter().filter_map(Value::as_str)) {
+        assert!(crate::app::METHODS.contains(&m), "{m} is no method");
+    }
+    let mut tables: Vec<String> = crate::db::all(&App::test("en").db().unwrap(), "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |r| r.get(0)).unwrap();
+    tables.sort();
+    assert_eq!(told["data"].as_object().unwrap().keys().cloned().collect::<Vec<_>>(), tables);
+    for (table, x) in told["data"].as_object().unwrap() {
+        for (k, reads) in [("reads", true), ("changes", false)] {
+            for name in x[k].as_array().unwrap() {
+                assert_eq!(tools.iter().find(|t| t["name"] == *name).map(|t| t["annotations"]["readOnlyHint"] == reads), Some(true), "{table}: {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn null_is_left_out_unless_it_means_something() {
+    let app = company();
+    // Some assistants send every argument there is.
+    let all = json!({ "date": null, "status": null, "org": null, "find": null, "post": null, "contacts": null, "offset": null });
+    assert_eq!(tool(&app, "people", all).unwrap()["found"], 14);
+    tool(&app, "edit_people", json!({ "action": "fill_person", "person": 7, "phone": "010-0000-1111", "probation": "2027-01-01" })).unwrap();
+    let (rows, _) = card(&app, "edit_people", &json!({ "action": "change_person", "person": 7, "phone": null, "email": null, "name": null, "number": "A1", "action2": null })).unwrap();
+    assert_eq!(rows[2..], ["사번 = 2026006 → A1"]);
+    let (rows, _) = card(&app, "edit_people", &json!({ "action": "change_person", "person": 7, "probation": null })).unwrap();
+    assert_eq!(rows[2..], ["수습 종료일 = 2027년 1월 1일 → (없음)"]);
+    allow(&app, "register", json!({ "title": "이동", "note": null, "labels": null, "moves": [{ "kind": "change", "person": 7, "date": "2027-01-04", "org": null, "rank": null, "name": null, "until": null, "leave": null }] })).unwrap();
+    assert_eq!(book(&app).attrs(book(&app).person(7).unwrap(), d("2027-01-04")).org, None);
+    // Of what this action does not take, null says nothing.
+    tool(&app, "edit_orgs", json!({ "action": "save_org", "name": "연구팀", "org": null, "ends": null, "shift": null, "about": null })).unwrap();
+}
+
+#[test]
+fn what_a_tool_does_not_take_is_refused() {
+    let app = company();
+    for (name, args, says) in [
+        ("people", json!({ "team": "개발팀" }), "does not take `team`"),
+        ("people", json!({ "status": ["gone"] }), "must be one of"),
+        ("people", json!({ "status": "left" }), "must be of type array"),
+        ("people", json!({ "offset": -1 }), "0 or more"),
+        ("moves", json!({ "person": 7, "limit": 5 }), "does not take `limit`"),
+        ("moves", json!({ "kind": "promotion" }), "must be one of"),
+        ("chart", json!({ "day": "2026-01-01" }), "does not take `day`"),
+        ("person", json!({}), "needs `person`"),
+        ("todo", json!({ "org": 2 }), "does not take `org`"),
+        ("saved_notice", json!({ "batch": "1" }), "must be of type integer"),
+        ("edit_orgs", json!({ "action": "delete_person", "person": 7 }), "must be one of"),
+        ("edit_orgs", json!({ "action": "save_org", "name": "가", "note": "x" }), "does not take `note`"),
+        ("edit_people", json!({ "action": "fill_person", "phone": "1" }), "needs `person`"),
+        ("edit_people", json!({ "action": "fill_person", "person": 7, "phone": 10 }), "must be of type string"),
+        ("edit_settings", json!({ "action": "set_settings", "auto": "yes" }), "must be of type boolean"),
+        ("edit", json!({ "action": "cancel" }), "unknown tool"),
+    ] {
+        let e = tool(&app, name, args.clone()).unwrap_err();
+        assert!(e.contains(says), "{name} {args}: {e}");
+    }
+    // An empty day would take the day away without a word.
+    let e = card(&app, "edit_people", &json!({ "action": "change_person", "person": 7, "contract": "" })).unwrap_err();
+    assert!(e.contains("`contract` must be a day"), "{e}");
+    let e = card(&app, "register", &json!({ "title": "t", "moves": [{ "kind": "note", "person": 7, "date": "2027-01-04", "title": "상", "memo": "x" }] })).unwrap_err();
+    assert!(e.contains("does not take `memo`"), "{e}");
+}
+
+#[test]
+fn a_name_given_to_several_says_how_many_there_are() {
+    let app = company();
+    for _ in 0..25 {
+        sql(&app, "INSERT INTO people (name, joined, base) VALUES ('동명이인', '2026-01-01', '{}')");
+    }
+    let e = tool(&app, "person", json!({ "person": "동명이인" })).unwrap_err();
+    assert!(e.starts_with("25 are called") && e.contains("and 5 more"), "{e}");
+}
+
+#[test]
+fn a_notice_is_kept_and_read_again() {
+    let app = company();
+    allow(&app, "register", january()).unwrap();
+    assert_eq!(tool(&app, "saved_notice", json!({ "batch": 2 })).unwrap(), json!({ "batch": 2, "saved": false }));
+    let first = json!({ "action": "save_notice", "batch": 2, "title": "1월 인사 안내", "open": "안내드립니다." });
+    let (rows, stamp) = card(&app, "edit_notices", &first).unwrap();
+    assert_eq!(rows[..4], ["공지 저장", "대상 = 1월 인사", "제목 = (없음) → 1월 인사 안내", "여는 글 = (없음) → 안내드립니다."]);
+    assert!(rows[4].starts_with("공지에 넣는 발령 = ") && !rows[4].contains("기록"), "{rows:?}");
+    approved(&app, "edit_notices", &first, &stamp).unwrap();
+    allow(&app, "edit_notices", json!({ "action": "save_notice", "batch": 2, "close": "고맙습니다.", "title": null, "ids": null })).unwrap();
+    let kept = tool(&app, "saved_notice", json!({ "batch": 2 })).unwrap();
+    assert_eq!((&kept["title"], &kept["open"], &kept["close"], &kept["out_of_date"]), (&json!("1월 인사 안내"), &json!("안내드립니다."), &json!("고맙습니다."), &json!(false)));
+    assert_eq!((kept["ids"].as_array().unwrap().len(), kept["left_out"].as_array().unwrap().len()), (4, 1));
+    assert!(card(&app, "edit_notices", &json!({ "action": "save_notice", "batch": 2, "close": "고맙습니다." })).unwrap_err().contains("Nothing would change"));
+    assert!(card(&app, "edit_notices", &json!({ "action": "save_notice", "batch": 2, "ids": ["m1"] })).unwrap_err().contains("no move of this batch"));
+    // Written on the screen since: the card was about other words.
+    let other = json!({ "action": "save_notice", "batch": 2, "title": "새 제목" });
+    let (_, stamp) = card(&app, "edit_notices", &other).unwrap();
+    call(&app, "notice.save", json!({ "batch": 2, "ids": kept["ids"], "title": "사람이 쓴 제목", "open": "", "close": "", "tone": "polite" }));
+    assert!(approved(&app, "edit_notices", &other, &stamp).unwrap_err().contains("no longer"));
+}
+
+#[test]
+fn the_title_and_the_note_of_a_batch_do_not_undo_each_other() {
+    let app = company();
+    call(&app, "batch.edit", json!({ "id": 1, "note": "사람이 쓴 메모" }));
+    call(&app, "batch.edit", json!({ "id": 1, "title": "새 제목" }));
+    let c = app.db().unwrap();
+    let now: (String, String) = c.query_row("SELECT title, note FROM batches WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!(now, ("새 제목".into(), "사람이 쓴 메모".into()));
+    assert!(app.call("batch.edit", &json!({ "id": 1, "title": " " })).is_err());
+}
+
+#[test]
+fn the_card_on_the_desktop_gets_numbers_and_no_names() {
+    let app = company();
+    let n = call(&app, "counts", json!({}));
+    let state = call(&app, "state", json!({}));
+    assert_eq!((&n["total"], n["todo"].as_u64(), n["coming"].as_u64()), (&state["total"], Some(state["todo"].as_array().unwrap().len() as u64), Some(state["coming"].as_array().unwrap().len() as u64)));
+    let keys: Vec<&String> = n.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["coming", "empty", "rev", "sample", "today", "todo", "total", "waiting"]);
+    assert!(n.as_object().unwrap().iter().all(|(k, v)| k == "today" || v.is_number() || v.is_boolean()), "{n}");
+}
+
+#[test]
+fn a_line_of_the_list_never_gets_the_number_of_one_that_is_gone() {
+    let app = company();
+    let add = || call(&app, "draft.add", json!({ "rows": [{ "kind": "exit", "person": 5, "date": "2027-01-31" }] }))["rows"][0]["id"].clone();
+    let first = add();
+    call(&app, "draft.clear", json!({}));
+    let second = add();
+    assert_ne!(first, second);
+    call(&app, "draft.commit", json!({}));
+    assert!(![first, second].contains(&call(&app, "draft.add", json!({ "rows": [{ "kind": "exit", "person": 6, "date": "2027-01-31" }] }))["rows"][0]["id"]));
+}
+
+#[test]
+fn the_company_is_not_made_again_by_its_name_in_another_language() {
+    let app = App::test("ko");
+    let orgs = || app.call("state", &json!({})).unwrap()["orgs"].as_array().unwrap().iter().map(|o| o["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(tool(&app, "edit_orgs", json!({ "action": "save_org", "name": "Our company" })).unwrap_err().contains("already"));
+    tool(&app, "edit_orgs", json!({ "action": "save_org", "name": "새팀", "parent": "Our company" })).unwrap();
+    assert!(tool(&app, "edit_orgs", json!({ "action": "save_org", "org": 1, "name": "Our company" })).is_err());
+    assert!(card(&app, "edit_settings", &json!({ "action": "set_settings", "company": "Our company" })).unwrap_err().contains("Nothing would change"));
+    assert_eq!(orgs(), ["우리 회사", "새팀"]);
+    // Once the user has named it, the words are only words.
+    allow(&app, "edit_settings", json!({ "action": "set_settings", "company": "꾸민 상사" })).unwrap();
+    assert!(tool(&app, "org", json!({ "org": "Our company" })).is_err());
+    tool(&app, "edit_orgs", json!({ "action": "save_org", "name": "Our company" })).unwrap();
 }

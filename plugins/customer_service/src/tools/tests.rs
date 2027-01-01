@@ -845,13 +845,19 @@ fn reads_data_sources_and_fills_ai_properties() {
 fn a_source_is_read_with_contact_details_hidden() {
     let hub = hub("contacts");
     let columns = json!([{ "name": "고객명", "kind": "text" }, { "name": "연락처", "kind": "text" }, { "name": "상품", "kind": "text" }]);
-    let rows = json!([["김하늘", "010-1234-5678", "우산"], ["이준", "kim@shop.kr", "컵"]]);
+    let rows = json!([
+        ["김하늘", "010-1234-5678", "우산"],
+        ["이준", "kim@shop.kr", "컵"]
+    ]);
     let add = json!({ "kind": "manual", "name": "주문", "columns": columns, "rows": rows });
     screen(&hub, "data.add_source", add);
     let v = run(&hub, "customer_service_sources", json!({ "id": "주문" }));
     assert_eq!(
         v["rows"],
-        json!([["김*늘", "010-****-5678", "우산"], ["이*", "k**@shop.kr", "컵"]])
+        json!([
+            ["김*늘", "010-****-5678", "우산"],
+            ["이*", "k**@shop.kr", "컵"]
+        ])
     );
 }
 

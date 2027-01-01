@@ -1175,6 +1175,24 @@
     "to": "Para",
     "asked": "Consulta",
     "reply": "Respuesta",
-    "again": "Puede que la última respuesta ya haya llegado. Se enviará otra."
+    "again": "Puede que la última respuesta ya haya llegado. Se enviará otra.",
+    "currency": "¿Cambiar la moneda base?",
+    "currency_note": "El cálculo de precios, los envíos y sus reglas vuelven a los valores iniciales.",
+    "keep_years": "¿Cambiar cuánto se guardan los contactos de compradores?",
+    "years": "{n, plural, one {# año} other {# años}}",
+    "keep_note": "Los nombres y contactos más antiguos se borran y no se pueden recuperar.",
+    "job_on": "¿Activar la automatización?",
+    "job_on_note": "Una vez activada, se ejecuta a su hora sin preguntar.",
+    "job_run": "¿Ejecutar ahora?",
+    "job_run_note": "Lee de las tiendas, proveedores y canales de atención conectados. Pausar ventas se aplica enseguida en las tiendas.",
+    "shop": "Tienda",
+    "shop_on": "¿Activar esta tienda?",
+    "shop_on_note": "La automatización activa recoge sus pedidos y pausa los productos agotados.",
+    "shop_remove": "¿Desconectar esta tienda?",
+    "way_remove": "¿Eliminar este método de envío?",
+    "rule_remove": "¿Eliminar esta regla de envío?",
+    "source_remove": "¿Eliminar esta fuente?",
+    "inlet": "Canal de atención",
+    "inlet_remove": "¿Desconectar este canal de atención?"
   }
 }

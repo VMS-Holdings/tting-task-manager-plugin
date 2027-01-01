@@ -1175,6 +1175,24 @@
     "to": "To",
     "asked": "Inquiry",
     "reply": "Reply",
-    "again": "The last reply may have arrived already. This sends another one."
+    "again": "The last reply may have arrived already. This sends another one.",
+    "currency": "Change the base currency?",
+    "currency_note": "Price settings, shipping methods and shipping rules go back to their first values.",
+    "keep_years": "Change how long buyer contacts are kept?",
+    "years": "{n, plural, one {# year} other {# years}}",
+    "keep_note": "Names and contacts older than this are erased and can't be restored.",
+    "job_on": "Turn on automation?",
+    "job_on_note": "Once on, it runs at its set time without asking.",
+    "job_run": "Run it now?",
+    "job_run_note": "Reads from connected stores, suppliers and support services. Pausing sales takes effect in the stores right away.",
+    "shop": "Store",
+    "shop_on": "Turn on this store?",
+    "shop_on_note": "Automation that is on gets its orders and pauses products that sell out.",
+    "shop_remove": "Disconnect this store?",
+    "way_remove": "Delete this shipping method?",
+    "rule_remove": "Delete this shipping rule?",
+    "source_remove": "Delete this source?",
+    "inlet": "Support channel",
+    "inlet_remove": "Disconnect this support channel?"
   }
 }

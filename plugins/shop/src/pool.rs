@@ -631,8 +631,11 @@ pub fn describe(app: &App, args: &Value) -> Rpc {
     let no = must(args, "id")?;
     let id: String = db::one(&c, "SELECT id FROM products WHERE (no = ?1 OR id = ?1) AND gone = 0", [&no], |r| r.get(0))?.ok_or_else(|| user("error.no_product"))?;
     for (key, column, by) in [("name", "name", ", name_by = 'hand'"), ("description", "descr", ", descr_by = 'hand'"), ("category", "category", ""), ("brand", "brand", ""), ("origin", "origin", "")] {
-        if let Some(v) = opt(args, key) {
-            c.execute(&format!("UPDATE products SET {column} = ?2{by}, updated_at = ?3 WHERE id = ?1"), (&id, clip(&v, 20000), now()))?;
+        if let Some(v) = args[key].as_str().map(str::trim) {
+            if v.is_empty() && key == "name" {
+                return Err(user("error.need_name"));
+            }
+            c.execute(&format!("UPDATE products SET {column} = ?2{by}, updated_at = ?3 WHERE id = ?1"), (&id, clip(v, 20000), now()))?;
         }
     }
     Ok(json!({ "id": no }))

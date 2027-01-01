@@ -1175,6 +1175,24 @@
     "to": "Destinataire",
     "asked": "Demande",
     "reply": "Réponse",
-    "again": "La dernière réponse est peut-être déjà arrivée. Une autre sera envoyée."
+    "again": "La dernière réponse est peut-être déjà arrivée. Une autre sera envoyée.",
+    "currency": "Changer la devise de base ?",
+    "currency_note": "Le calcul des prix, les modes de livraison et leurs règles reviennent aux valeurs initiales.",
+    "keep_years": "Changer la durée de conservation des contacts ?",
+    "years": "{n, plural, one {# an} other {# ans}}",
+    "keep_note": "Les noms et contacts plus anciens sont effacés et ne peuvent pas être récupérés.",
+    "job_on": "Activer l’automatisation ?",
+    "job_on_note": "Une fois activée, elle s’exécute à l’heure prévue sans demander.",
+    "job_run": "Exécuter maintenant ?",
+    "job_run_note": "Lit les boutiques, fournisseurs et canaux d’assistance connectés. La mise en pause des ventes s’applique aussitôt dans les boutiques.",
+    "shop": "Boutique",
+    "shop_on": "Activer cette boutique ?",
+    "shop_on_note": "L’automatisation activée récupère ses commandes et met en pause les produits épuisés.",
+    "shop_remove": "Déconnecter cette boutique ?",
+    "way_remove": "Supprimer ce mode de livraison ?",
+    "rule_remove": "Supprimer cette règle de livraison ?",
+    "source_remove": "Supprimer cette source ?",
+    "inlet": "Canal d’assistance",
+    "inlet_remove": "Déconnecter ce canal d’assistance ?"
   }
 }

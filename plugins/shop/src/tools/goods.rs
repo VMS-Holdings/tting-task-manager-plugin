@@ -1,6 +1,6 @@
 //! Collected products, the product pool, suppliers and what is on sale in the shops.
 use super::desk::{Desk, grouped, named};
-use super::{Act, Done, Edit, Plan, Say, money, one_of, schema, tell, text, texts};
+use super::{Act, Done, Edit, Plan, Say, amount, count, fee, money, one_of, schema, tell, text, texts};
 use crate::app::App;
 use crate::collect;
 use crate::jobs;
@@ -9,18 +9,6 @@ use crate::rpc::{Out, ids, list, must, num, opt, s, yes};
 use crate::sell::{self, Channel, in_shop};
 use serde_json::{Value, json};
 use std::sync::Arc;
-
-fn amount(about: &str) -> Value {
-    json!({ "type": "number", "exclusiveMinimum": 0, "description": about })
-}
-
-fn fee(about: &str) -> Value {
-    json!({ "type": "number", "minimum": 0, "description": about })
-}
-
-fn count(least: i64, about: &str) -> Value {
-    json!({ "type": "integer", "minimum": least, "description": about })
-}
 
 pub const FIND: Edit = Edit {
     name: "edit_shop_find",
@@ -319,7 +307,7 @@ fn supplier(app: &Arc<App>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
     let save = json!({
         "id": v.map(|v| &v.id), "name": word("name", v.map(|v| &v.name)), "cur": opt(args, "currency").map(|c| c.to_uppercase()).or(v.map(|v| v.cur.clone())),
         "way": v.map_or("page", |v| v.way.as_str()), "local": sum("local_fee", v.map(|v| v.local)), "intl": sum("intl_fee", v.map(|v| v.intl)),
-        "send": word("ships", v.map(|v| &v.send)), "how": word("takes", v.map(|v| &v.how)), "tel": word("phone", v.map(|v| &v.tel)),
+        "send": word("ships", v.map(|v| &v.send)), "how": word("takes", v.map(|v| &v.how)), "tel": args["phone"].as_str().map_or_else(|| json!(v.map(|v| &v.tel)), |p| json!(p.trim())),
     });
     if v.is_none() && d.suppliers.iter().any(|x| x.name.to_lowercase() == s(&save, "name").to_lowercase()) {
         return Err(tell(format!("There is a supplier called `{}` already.", s(&save, "name"))));

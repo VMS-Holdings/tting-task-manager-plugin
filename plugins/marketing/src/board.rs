@@ -178,9 +178,9 @@ impl Book {
         self.reels.iter().find(|r| r.id == id)
     }
 
-    /// Versions go with the reel they are of.
-    pub fn versions_of(&self, reels: &[i64]) -> usize {
-        self.ideas.iter().filter(|i| i.version && i.from_id.is_some_and(|id| reels.contains(&id))).count()
+    /// Ideas and versions made from a reel go with it.
+    pub fn made_from<'a>(&'a self, reels: &'a [i64]) -> impl Iterator<Item = &'a Idea> {
+        self.ideas.iter().filter(|i| i.from_id.is_some_and(|id| reels.contains(&id)))
     }
 
     pub fn sample(&self) -> usize {

@@ -302,7 +302,7 @@
   "card": {
     "count": "Cantidad",
     "name": "Se eliminará",
-    "versions": "Versiones que se eliminan con él",
+    "versions": "Ideas y versiones que se eliminan con él",
     "delete_refs": "Eliminar vídeos reunidos",
     "delete_ideas": "Eliminar ideas",
     "delete_reels": "Eliminar mis reels de la lista",

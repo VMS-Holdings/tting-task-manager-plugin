@@ -302,7 +302,7 @@
   "card": {
     "count": "件数",
     "name": "削除するもの",
-    "versions": "一緒に削除するバージョン",
+    "versions": "一緒に削除するアイデアとバージョン",
     "delete_refs": "集めた動画を削除",
     "delete_ideas": "アイデアを削除",
     "delete_reels": "自分のリールを一覧から削除",

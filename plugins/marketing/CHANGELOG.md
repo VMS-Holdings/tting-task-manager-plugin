@@ -7,7 +7,8 @@
 - The assistant can see which buttons are on this screen and press them for you. It asks you each time before it removes something, and before it connects Instagram or ends the connection.
 - What the assistant changes shows on the open screen at once, also in an open form. What you are typing stays as it is, and saving a form changes only the fields you changed.
 - The assistant can end the connection to Instagram when you ask for it. A card asks you first.
-- The card that asks before reels are removed says how many of their versions go with them.
+- The card that asks before reels are removed says how many ideas and versions go with them.
+- Ending the connection to Instagram while it is being read no longer brings the connection back.
 - Removing the sample no longer takes the formats and the account you have changed.
 
 ## 0.1.1

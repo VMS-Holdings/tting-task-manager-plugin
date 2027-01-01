@@ -23,7 +23,7 @@ pub struct Env {
     pub lang: String,
     pub config: Value,
     pub texts: Texts,
-    /// Another moment in place of now, for tests.
+    /// Another moment in place of now, for pictures and tests.
     pub now: Option<i64>,
 }
 
@@ -34,11 +34,13 @@ pub struct App {
     /// What the model is asked at the moment, so a screen opened again shows it too.
     busy: Mutex<BTreeSet<String>>,
     pub syncing: AtomicBool,
+    /// Held while the token and what is known of it change together.
+    pub token: Mutex<()>,
     pub looping: AtomicBool,
 }
 
-pub const METHODS: [&str; 22] = [
-    "state", "rev", "aim.set", "formats.set", "account.set", "insta.connect", "insta.disconnect", "insta.sync", "ref.read", "ref.save", "ref.delete", "ideas.draft", "idea.save",
+pub const METHODS: [&str; 23] = [
+    "state", "rev", "clock.set", "aim.set", "formats.set", "account.set", "insta.connect", "insta.disconnect", "insta.sync", "ref.read", "ref.save", "ref.delete", "ideas.draft", "idea.save",
     "idea.keep", "idea.delete", "idea.link", "version.suggest", "reel.save", "reel.delete", "reel.why", "sample.load", "sample.clear",
 ];
 
@@ -66,7 +68,7 @@ impl Drop for Busy<'_> {
 
 impl App {
     pub fn new(host: Host, http: Box<dyn Http>) -> Arc<Self> {
-        Arc::new(App { host, http, env: Mutex::default(), busy: Mutex::default(), syncing: AtomicBool::new(false), looping: AtomicBool::new(false) })
+        Arc::new(App { host, http, env: Mutex::default(), busy: Mutex::default(), syncing: AtomicBool::new(false), token: Mutex::default(), looping: AtomicBool::new(false) })
     }
 
     /// For the MCP server: the same data, no app to ask. The app's language and settings were kept when it last ran.
@@ -88,11 +90,6 @@ impl App {
         let data = std::env::temp_dir().join(format!("marketing-{}-{}-{n}", chrono::Utc::now().timestamp_millis(), std::process::id()));
         *lock(&app.env) = Env { db: data.join("test.sqlite"), data, lang: lang.into(), config: json!({}), texts: Texts::load(Path::new(env!("CARGO_MANIFEST_DIR"))), now: Some(now) };
         app
-    }
-
-    #[cfg(test)]
-    pub fn set_now(&self, now: i64) {
-        lock(&self.env).now = Some(now);
     }
 
     pub fn env(&self) -> Env {
@@ -346,6 +343,10 @@ impl App {
         match name {
             "state" => self.state(),
             "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "busy": !lock(&self.busy).is_empty() || self.syncing.load(Ordering::Relaxed) })),
+            "clock.set" => {
+                lock(&self.env).now = args["now"].as_i64();
+                Ok(Value::Null)
+            }
             "aim.set" => self.write(|c| self.set_aim(c, &s(args, "aim")).map(|_| Value::Null)),
             "formats.set" => self.write(|c| Ok(json!({ "formats": change_formats(c, args["add"].as_str(), args["remove"].as_str())? }))),
             "account.set" => self.write(|c| Ok(self.set_account(c, args)?.map_or_else(|bad| json!({ "wrong": told(&bad) }), |_| json!({})))),

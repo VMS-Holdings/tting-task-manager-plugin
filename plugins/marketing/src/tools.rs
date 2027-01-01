@@ -96,6 +96,7 @@ pub fn asking() -> Vec<&'static str> {
 /// The methods without a tool, and why.
 pub fn left_out() -> Value {
     json!({
+        "clock.set": "Puts another moment in place of now, for the pictures of the plugin's page and the tests. No button does it.",
         "rev": "Only a number the screen asks for every two seconds, to see whether something changed.",
         "insta.connect": "Takes the access token, which only the user pastes. No assistant may see it.",
         "ref.read": "Has a model sort a pasted note into fields and keeps nothing. An assistant sorts the note itself and keeps it with marketing_edit_reference.",
@@ -241,8 +242,10 @@ pub fn list(outside: bool) -> Vec<Value> {
 /// What was sent, as `of` describes it. Some assistants send every argument there is, with null for those they do not mean: null stays
 /// only where it has a meaning. Another kind of value is refused, because it would be read as an empty one, over what is there.
 fn fit(of: &Value, v: &Value, at: &str) -> Out<Value> {
-    let must = |what: &str| Err(tell(format!("`{at}` must be {what}, not {v}. Nothing was changed.")));
-    match (of["type"].as_str(), v) {
+    let back = of["type"].is_array();
+    let must = |what: &str| Err(tell(format!("`{at}` must be {what}{}, not {v}. Nothing was changed.", if back { " or null" } else { "" })));
+    match (of["type"].as_str().or(of["type"][0].as_str()), v) {
+        (_, Value::Null) if back => Ok(Value::Null),
         (Some("object"), Value::Object(given)) => {
             let mut out = Map::new();
             for (k, v) in given {
@@ -424,7 +427,7 @@ fn plan<'a>(app: &'a App, c: &Connection, book: &'a Book, (tool, act): (&Edit, &
         if found.len() > NAMED {
             rows.push((say.t("card.name"), format!("… +{}", found.len() - NAMED)));
         }
-        let lost = if table == "reels" { book.versions_of(&wanted) } else { 0 };
+        let lost = if table == "reels" { book.made_from(&wanted).count() } else { 0 };
         if lost > 0 {
             rows.push((say.t("card.versions"), lost.to_string()));
         }
@@ -504,7 +507,7 @@ fn plan<'a>(app: &'a App, c: &Connection, book: &'a Book, (tool, act): (&Edit, &
                 return Err(tell("There is no sample to remove."));
             }
             let made_up: Vec<i64> = book.reels.iter().filter(|r| r.sample).map(|r| r.id).collect();
-            let lost = book.versions_of(&made_up) - book.ideas.iter().filter(|i| i.version && i.sample).count();
+            let lost = book.made_from(&made_up).filter(|i| !i.sample).count();
             let mut rows = vec![(say.t("card.count"), n.to_string())];
             if lost > 0 {
                 rows.push((say.t("card.versions"), lost.to_string()));

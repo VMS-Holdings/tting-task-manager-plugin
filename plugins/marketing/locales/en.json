@@ -302,7 +302,7 @@
   "card": {
     "count": "Number",
     "name": "To delete",
-    "versions": "Versions removed with it",
+    "versions": "Ideas and versions removed with it",
     "delete_refs": "Delete collected videos",
     "delete_ideas": "Delete ideas",
     "delete_reels": "Delete my reels from the list",

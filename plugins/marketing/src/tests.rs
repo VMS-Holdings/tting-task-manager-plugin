@@ -275,12 +275,12 @@ fn corrects_numbers_and_keeps_earlier_ones() {
     let app = new();
     let id = call(&app, "reel.save", json!({ "item": { "title": "릴스", "posted_at": ago(3 * DAY), "views": "100만", "saves": "" } }))["id"].clone();
     let measures = || store::reels(&app.db().unwrap()).unwrap()[0].measures.clone();
-    app.set_now(NOW + 60_000);
+    call(&app, "clock.set", json!({ "now": NOW + 60_000 }));
     call(&app, "reel.save", json!({ "id": id, "item": { "views": "10만" } }));
     assert_eq!(measures().iter().map(|m| m.views).collect::<Vec<_>>(), [Some(100_000)], "a slip of a minute ago is gone");
     call(&app, "reel.save", json!({ "id": id, "item": { "title": "새 제목", "views": "100,000" } }));
     assert_eq!(measures().len(), 1, "nothing new to keep");
-    app.set_now(NOW + DAY);
+    call(&app, "clock.set", json!({ "now": NOW + DAY }));
     call(&app, "reel.save", json!({ "id": id, "item": { "views": 150_000, "saves": 0 } }));
     assert_eq!(measures().iter().map(|m| (m.views, m.saves)).collect::<Vec<_>>(), [(Some(100_000), None), (Some(150_000), Some(0))]);
 }
@@ -520,13 +520,13 @@ fn says_when_the_connection_ended() {
     let (app, _, kept) = connected(move |url| if now.load(std::sync::atomic::Ordering::Relaxed) { said(190) } else { instagram(url) });
     call(&app, "insta.sync", json!({}));
     assert!(!insta::due(&app));
-    app.set_now(NOW + 3 * HOUR);
+    call(&app, "clock.set", json!({ "now": NOW + 3 * HOUR }));
     assert!(insta::due(&app));
     ended.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(fails(&app, "insta.sync", json!({})), "error.token");
     let s = state(&app);
     assert_eq!((s["insta"]["error"].as_str(), keys(&s["next"])[0].as_str(), s["reels"].as_array().unwrap().len()), (Some("error.token"), "reconnect", 2));
-    app.set_now(NOW + 30 * HOUR);
+    call(&app, "clock.set", json!({ "now": NOW + 30 * HOUR }));
     assert!(!insta::due(&app), "it is not asked again until there is a new token");
     call(&app, "insta.disconnect", json!({}));
     assert_eq!((state(&app)["insta"].clone(), lock(&kept).clone()), (Value::Null, None));
@@ -538,11 +538,30 @@ fn makes_the_token_last_longer() {
     let (app, asked, kept) = connected(|url| if url.contains("/refresh_access_token?") { (200, json!({ "access_token": "made-up-token-renewed", "expires_in": 5_184_000 })) } else { instagram(url) });
     let renewals = || lock(&asked).iter().filter(|u| u.contains("refresh")).count();
     for (hours, n) in [(20, 0), (26, 1), (26 + 24 * 9, 1), (26 + 24 * 10, 2)] {
-        app.set_now(NOW + hours * HOUR);
+        call(&app, "clock.set", json!({ "now": NOW + hours * HOUR }));
         call(&app, "insta.sync", json!({}));
         assert_eq!(renewals(), n, "after {hours} hours");
     }
     assert_eq!(lock(&kept).as_deref(), Some("made-up-token-renewed"));
+}
+
+#[test]
+fn stays_disconnected_when_a_reading_was_going_on() {
+    for step in ["/media?", "/refresh_access_token?"] {
+        let ends: Arc<Mutex<Option<Arc<App>>>> = Arc::default();
+        let now = ends.clone();
+        let (app, _, kept) = connected(move |url| {
+            if url.contains(step) && let Some(app) = lock(&now).take() {
+                insta::disconnect(&app).unwrap();
+            }
+            if url.contains("/refresh_access_token?") { (200, json!({ "access_token": "made-up-token-renewed", "expires_in": 5_184_000 })) } else { instagram(url) }
+        });
+        call(&app, "clock.set", json!({ "now": NOW + 26 * HOUR }));
+        *lock(&ends) = Some(app.clone());
+        assert_eq!(fails(&app, "insta.sync", json!({})), "error.not_connected", "{step}");
+        let s = state(&app);
+        assert_eq!((&s["insta"], &s["reels"], lock(&kept).clone()), (&Value::Null, &json!([]), None), "{step}");
+    }
 }
 
 #[test]
@@ -646,6 +665,30 @@ fn leaves_what_is_null() {
 }
 
 #[test]
+fn keeps_the_link_when_the_reel_is_no_number() {
+    let app = new();
+    let id = edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "하나" }] })).unwrap()["ids"][0].clone();
+    let reel = edit(&app, tools::EDIT_REEL, json!({ "action": "add", "reel": { "title": "릴스", "posted_at": ago(3 * DAY) } })).unwrap()["id"].clone();
+    let link = |to: Value| edit(&app, tools::EDIT_IDEA, json!({ "action": "link", "id": id, "reel_id": to }));
+    link(reel.clone()).unwrap();
+    for no in [json!("그 릴스"), json!(true), json!([reel]), json!(1.5)] {
+        assert!(link(no.clone()).unwrap_err().contains("`reel_id` must be a whole number or null"), "{no}");
+        assert_eq!(state(&app)["ideas"][0]["reel_id"], reel, "{no}");
+    }
+    assert_eq!(link(json!(reel.to_string())).unwrap()["reel_id"], reel);
+}
+
+#[test]
+fn clears_the_tour_after_its_reel_was_changed() {
+    let app = tour();
+    let tofu = state(&app)["winners"][0].clone();
+    call(&app, "reel.save", json!({ "id": tofu, "item": { "title": "내 두부" } }));
+    let card = approve(&app, tools::SAMPLES, &json!({ "action": "clear" }));
+    assert_eq!(card["rows"].as_array().unwrap().len(), 1, "no version of the user goes with it: {card}");
+    assert_eq!(state(&app)["reels"].as_array().unwrap().len(), 1);
+}
+
+#[test]
 fn counts_all_when_a_list_is_cut() {
     let app = new();
     let ideas: Vec<Value> = (0..10).map(|n| json!({ "title": format!("아이디어 {n}") })).collect();
@@ -678,17 +721,18 @@ fn removes_only_what_the_card_showed() {
     for (tool, list, title) in [(tools::EDIT_IDEA, "ideas", "아이디어 지우기"), (tools::EDIT_REEL, "reels", "내 릴스를 목록에서 지우기")] {
         assert_eq!(approve(&app, tool, &json!({ "action": "delete", "ids": [state(&app)[list][0]["id"]] }))["title"], title);
     }
-    // The versions of a reel go with it, so the card counts them.
+    // What was made from a reel goes with it, so the card counts it.
     let tofu = state(&app)["winners"][0].clone();
     let before = state(&app)["ideas"].as_array().unwrap().iter().filter(|i| i["from_id"] == tofu).count();
     let args = json!({ "action": "delete", "ids": [tofu] });
     let card = tools::card(&app, tools::EDIT_REEL, &args, "ko").unwrap();
-    assert_eq!(card["rows"][2], json!({ "label": "함께 지울 버전", "value": before.to_string() }));
+    assert_eq!(card["rows"][2], json!({ "label": "함께 지울 아이디어와 버전", "value": before.to_string() }));
     let mine = version(&app, tofu.as_i64().unwrap(), "내가 더한 것", None);
+    edit(&app, tools::EDIT_IDEA, json!({ "action": "add", "ideas": [{ "title": "다시 찍을 것" }], "reel_id": tofu })).unwrap();
     assert!(tools::call(&app, tools::EDIT_REEL, &args, Some(&card["stamp"]), false).unwrap_err().1.contains("changed after"));
     let card = approve(&app, tools::SAMPLES, &json!({ "action": "clear" }));
-    assert_eq!((card["title"].as_str(), &card["rows"][1]["value"]), (Some("예시 지우기"), &json!("1")), "{mine}");
-    assert_eq!(state(&app)["sample"], 0);
+    assert_eq!((card["title"].as_str(), &card["rows"][1]["value"]), (Some("예시 지우기"), &json!("2")), "{mine}");
+    assert_eq!((&state(&app)["sample"], &state(&app)["ideas"]), (&json!(0), &json!([])));
 }
 
 #[test]

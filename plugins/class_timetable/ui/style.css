@@ -80,6 +80,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .welcome { max-width: 760px; margin: 0 auto; padding: 6vh 0 0; }
 .welcome .mini { --hour: 36px; max-height: none; margin-top: 32px; pointer-events: none; }
+.welcome h1 + .bar { margin-top: 16px; }
 .welcome .lead { margin: 8px 0 22px; color: var(--ink2); font-size: 16px; }
 
 /* The week */
@@ -211,6 +212,8 @@ summary .ico { align-self: center; } details[open] > summary .ico { transform: r
 .missed { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--tertiary); font-size: 13px; } .missed li { overflow-wrap: anywhere; color: var(--ink2); }
 .checks { display: flex; align-items: baseline; gap: 7px; color: var(--ink2); font-size: 12px; }
 .conflict, .note { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--danger-soft); color: var(--ink); font-size: 13px; }
+.conflict .bar { margin-top: 6px; }
+.body > .note { grid-column: 1 / -1; }
 .conflict .ico, .note .ico { margin-top: 3px; color: var(--danger); }
 .clashes input, .clashes select { border-color: var(--danger); }
 .quote { padding: 2px 0 2px 10px; border-left: 2px solid var(--line); overflow-wrap: anywhere; } .quote .name { display: block; }
@@ -231,7 +234,7 @@ summary .ico { align-self: center; } details[open] > summary .ico { transform: r
 .sheet .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 4px 20px 20px; overflow-y: auto; }
 .sheet .body > * { flex: none; }
 .sheet footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
-.sheet.wide .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.sheet.wide .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; align-content: start; }
 .fields, .times, .fold { display: grid; gap: 12px; min-width: 0; }
 .strip { height: 4px; border-radius: 2px; background: var(--c); }
 .fact { display: grid; gap: 2px; } .fact p { overflow-wrap: anywhere; } .said-by { white-space: pre-wrap; } .fact .item:last-child { border: 0; }

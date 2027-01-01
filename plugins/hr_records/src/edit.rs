@@ -536,18 +536,20 @@ pub fn info_of(p: &Person) -> Value {
             "probation": p.probation.map(day::write).unwrap_or_default(), "contract": p.contract.map(day::write).unwrap_or_default() })
 }
 
+/// What is left out stays, so the title a tool changed is not put back by someone who changed the note.
 pub fn batch(app: &App, args: &Value) -> Rpc {
-    let (title, note) = (s(args, "title"), s(args, "note"));
-    if title.is_empty() {
+    let given = |k: &str| args[k].is_string().then(|| s(args, k));
+    let (title, note) = (given("title"), given("note"));
+    if title.as_deref() == Some("") {
         return Err(user("error.need"));
     }
-    let problems = heading(&title, &note);
+    let problems = heading(title.as_deref().unwrap_or_default(), note.as_deref().unwrap_or_default());
     if !problems.is_empty() {
         return Ok(json!({ "ok": false, "problems": problems }));
     }
     app.change(dry(args), |c| {
         let id = args["id"].as_i64().ok_or(user("error.gone"))?;
-        match c.execute("UPDATE batches SET title = ?2, note = ?3 WHERE id = ?1", (id, title, note))? {
+        match c.execute("UPDATE batches SET title = coalesce(?2, title), note = coalesce(?3, note) WHERE id = ?1", (id, title, note))? {
             0 => Err(user("error.gone")),
             _ => Ok(done(Touched::default().effects(&app.say(), &Book::default(), &Book::default()))),
         }

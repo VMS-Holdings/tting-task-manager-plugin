@@ -26,7 +26,9 @@
     "count": "{n, plural, one {# mouvement} many {# mouvements} other {# mouvements}}",
     "saved": "Enregistré",
     "loading": "Chargement",
-    "arrow": "{from} → {to}"
+    "arrow": "{from} → {to}",
+    "both_title": "Également modifié ailleurs",
+    "both_body": "Le même champ a changé pendant que vous l’aviez ouvert. Si vous enregistrez, votre saisie est conservée."
   },
   "company": {
     "default": "Notre entreprise"
@@ -504,7 +506,11 @@
     "forever": "Attention",
     "forever_text": "Cette action est définitive.",
     "empty": "(vide)",
-    "more": "et {n} de plus"
+    "more": "et {n} de plus",
+    "save_notice": "Enregistrer l’annonce",
+    "notice_open": "Introduction",
+    "notice_close": "Conclusion",
+    "notice_moves": "Mouvements annoncés"
   },
   "error": {
     "nothing": "Écrivez d’abord un texte.",
@@ -524,5 +530,10 @@
     "failed": "Cela n’a pas marché. Réessayez.",
     "retry": "Réessayer",
     "too_many_rows": "1 000 lignes au maximum à la fois. Il y en a {n}. Divisez la liste."
+  },
+  "widget": {
+    "title": "Aperçu du personnel",
+    "staff": "Effectif",
+    "empty": "Ajoutez des personnes"
   }
 }

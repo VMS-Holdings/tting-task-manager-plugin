@@ -177,5 +177,9 @@ pub fn create(c: &Connection, args: &Value, today: NaiveDate) -> Rpc {
 
 pub fn update(c: &Connection, id: i64, args: &Value) -> Rpc {
     let was = form::there(get(c, id)?)?;
+    let moved = form::moved(&was.fields(), args);
+    if !moved.is_empty() {
+        return Ok(json!({ "moved": moved }));
+    }
     form::answer(read(&was, args), |s| Ok(json!({ "id": save(c, &s)? })))
 }

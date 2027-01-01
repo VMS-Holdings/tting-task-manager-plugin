@@ -56,6 +56,22 @@ pub fn over(mut was: Value, args: &Value) -> Value {
     was
 }
 
+/// Whether `now` still is what the person saw. Of a row only what they saw of it is compared.
+fn alike(now: &Value, was: &Value) -> bool {
+    match (now, was) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| alike(a, b)),
+        (Value::Object(a), Value::Object(b)) => b.iter().all(|(k, v)| alike(a.get(k).unwrap_or(&Value::Null), v)),
+        _ => now == was || (empty(now) && empty(was)),
+    }
+}
+
+/// The fields that changed since the screen read them. It sends what it saw as `was`, so that a value an assistant just wrote is not
+/// written over without a word.
+pub fn moved(now: &Value, args: &Value) -> Vec<String> {
+    args["was"].as_object().into_iter().flatten().filter(|(k, v)| !alike(&now[k.as_str()], v)).map(|(k, _)| k.clone()).collect()
+}
+
 pub fn clip(s: &str, most: usize) -> String {
     s.trim().chars().take(most).collect::<String>().trim_end().to_string()
 }

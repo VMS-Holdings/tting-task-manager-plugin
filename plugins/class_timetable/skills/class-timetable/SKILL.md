@@ -17,4 +17,4 @@ description: Keep the user's class timetable - what is on this week, assignment 
 
 When the semester is marked as sample, everything in it is made up. Say so in the answer, and offer to remove it with `remove` of `class_timetable_samples`.
 
-These show a card to the user: `undo` and `delete` of a draft, `delete` of a course, an item or a semester, and `remove` of the samples. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.
+These show a card to the user: `read_again`, `undo` and `delete` of a draft, `delete` of a course, an item or a semester, and `remove` of the samples. The card is the question: do not ask the same thing in the conversation. When the user says no, stop there.

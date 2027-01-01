@@ -151,6 +151,8 @@ input:is([type=checkbox], [type=radio]):focus-visible { outline: 2px solid var(-
 .orgname { display: block; width: 100%; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
 .counts { display: flex; flex-wrap: wrap; gap: 0 4px; color: var(--ink2); font-size: 12px; }
 .org .lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; margin-top: 5px; }
+/* Room to press under a name, whatever the chart is scaled to (`--k`). It lies under the next name, so that a name opens its own person. */
+:is(.org, .noorg) .name { --room: clamp(0px, 25px / var(--k, 1) - 18.8px, 16px); margin-bottom: calc(-1 * var(--room)); padding-bottom: var(--room); }
 .org .lead.none { align-items: center; color: var(--warn); }
 .members { display: grid; gap: 1px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .members li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
@@ -158,8 +160,10 @@ input:is([type=checkbox], [type=radio]):focus-visible { outline: 2px solid var(-
 .out .name { color: var(--ink2); text-decoration: line-through; text-decoration-color: currentColor; }
 .out .dim { text-decoration: line-through; }
 .in .name { font-weight: 600; }
-.fold { position: absolute; left: 50%; bottom: -11px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border: 1px solid var(--input); border-radius: 11px; background: var(--panel); color: var(--ink2); font-size: 11px; font-weight: 600; transform: translateX(-50%); }
-.fold:hover { border-color: var(--ink); color: var(--ink); }
+.fold { --room: clamp(0px, (25px / var(--k, 1) - 22px) / 2, 7px); position: absolute; left: 50%; bottom: calc(-11px - 2 * var(--room)); z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: calc(22px + 2 * var(--room)); height: calc(22px + 2 * var(--room)); padding: 0 calc(6px + var(--room)) calc(2 * var(--room)); border: 0; background: none; color: var(--ink2); font-size: 11px; font-weight: 600; transform: translateX(-50%); }
+/* What is seen of it: smaller than what can be pressed. */
+.fold::before { content: ''; position: absolute; z-index: -1; inset: 0 var(--room) calc(2 * var(--room)); border: 1px solid var(--input); border-radius: 11px; background: var(--panel); }
+.fold:hover { color: var(--ink); } .fold:hover::before { border-color: var(--ink); }
 #zoom { position: absolute; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 #zoom:empty { display: none; }
 #zoom [aria-pressed=true] { color: var(--ink); }
@@ -170,7 +174,7 @@ input:is([type=checkbox], [type=radio]):focus-visible { outline: 2px solid var(-
 .treelist ul:not(.members) { margin-left: 13px; padding-left: 13px; border-left: 1.5px solid var(--input); }
 .treelist .org { position: relative; width: auto; margin-bottom: 8px; padding-right: 40px; }
 .treelist .members { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.treelist .fold { top: 8px; right: 8px; bottom: auto; left: auto; width: 28px; height: 28px; border: 0; transform: none; }
+.treelist .fold { top: 8px; right: 8px; bottom: auto; left: auto; width: 28px; height: 28px; padding: 0; transform: none; } .treelist .fold::before { display: none; }
 .listed #zoom { position: static; justify-self: start; border: 0; background: none; }
 
 /* Beside the chart */

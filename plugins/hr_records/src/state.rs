@@ -231,6 +231,16 @@ pub fn state(app: &App, args: &Value) -> Rpc {
     }))
 }
 
+/// For the widget, which stands on the desktop: only how many, and nobody's name.
+pub fn counts(app: &App) -> Rpc {
+    let c = app.db()?;
+    let (book, today) = (app.book(&c)?, day::today());
+    Ok(json!({
+        "rev": db::rev(&c)?, "today": day::write(today), "empty": empty(&book), "sample": has_sample(&book), "total": book.people.iter().filter(|p| book.here(p, today)).count(),
+        "todo": book.todo(today).len(), "coming": book.coming(today).len(), "waiting": db::setting(&c, "draft")?["left"].as_u64().unwrap_or(0),
+    }))
+}
+
 /// Shares of the total, the largest first.
 fn shares(values: Vec<String>) -> Value {
     let all = values.len().max(1);
@@ -392,7 +402,7 @@ pub fn moves(app: &App, args: &Value) -> Rpc {
         }
     }
     let total: usize = found.values().map(Vec::len).sum();
-    let mut batches: Vec<(i64, Vec<(Day, i64, Found)>)> = found.into_iter().collect();
+    let mut batches: Vec<_> = found.into_iter().collect();
     batches.sort_by_key(|(b, rows)| std::cmp::Reverse((rows.iter().map(|r| r.0).max(), *b)));
     let mut left = limit;
     let mut out = vec![];

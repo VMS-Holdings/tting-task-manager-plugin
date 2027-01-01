@@ -3,7 +3,7 @@ use crate::day::Now;
 use crate::host::Host;
 use crate::rpc::{Fault, NOT_FOUND, Out, Rpc, USER_ERROR, lock};
 use crate::text::Texts;
-use crate::{course, db, draft, file, form, item, plan, sample, semester, state, tools};
+use crate::{contract, course, db, draft, file, form, item, plan, sample, semester, state, tools};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
@@ -27,7 +27,7 @@ pub struct App {
     pub clock: Mutex<Option<chrono::NaiveDateTime>>,
 }
 
-pub const METHODS: [&str; 27] = [
+pub const METHODS: [&str; 28] = [
     "state",
     "rev",
     "semester.create",
@@ -52,6 +52,7 @@ pub const METHODS: [&str; 27] = [
     "draft.restore",
     "draft.delete",
     "draft.undo",
+    "draft.undo_check",
     "draft.text",
     "sample.load",
     "sample.clear",
@@ -139,33 +140,38 @@ impl App {
         if let Err(e) = self.write(draft::close_left) {
             eprintln!("drafts: {e:?}");
         }
-        let methods = [&METHODS[..], &tools::GIVES[..]].concat();
-        Ok(json!({ "methods": methods, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        let methods = [&METHODS[..], &contract::GIVES[..]].concat();
+        Ok(form::over(contract::all(), &json!({ "methods": methods, "tick": false, "page": false, "events": false })))
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
         let id = args["id"].as_i64().unwrap_or(0);
         let now = self.now();
-        let chosen = |c: &Connection| form::there(semester::chosen(c)?);
+        // The screen says for which semester a thing is new: another one may have been chosen since.
+        let of = |c: &Connection| form::there(match args["semester"].as_i64() {
+            Some(id) => semester::get(c, id)?,
+            None => semester::chosen(c)?,
+        });
         let nothing = |()| json!({});
         match name {
             "state" => state::state(self, &self.db()?, args),
-            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)? })),
+            // With the clock: what is shown changes by itself when a class ends or a day begins.
+            "rev" => Ok(json!({ "rev": db::rev(&self.db()?)?, "today": crate::day::write(now.day), "time": crate::day::write_time(now.secs / 60) })),
             "semester.create" => self.write(|c| semester::create(c, args, now.day)),
             "semester.update" => self.write(|c| semester::update(c, id, args)),
             "semester.select" => self.write(|c| semester::choose(c, id)).map(nothing),
             "semester.delete" => self.write(|c| semester::delete(c, id)).map(nothing),
-            "course.create" => self.write(|c| course::create(c, &chosen(c)?, args)),
+            "course.create" => self.write(|c| course::create(c, &of(c)?, args)),
             "course.update" => self.write(|c| course::update(c, id, args)),
             "course.delete" => Ok(json!({ "items": self.write(|c| course::delete(c, id))? })),
-            "item.create" => self.write(|c| item::create(c, &chosen(c)?, args["items"].as_array().map(Vec::as_slice).unwrap_or_default())),
+            "item.create" => self.write(|c| item::create(c, &of(c)?, args["items"].as_array().map(Vec::as_slice).unwrap_or_default())),
             "item.update" => self.write(|c| item::update(c, id, args)),
             "item.done" => Ok(json!({ "n": self.write(|c| item::mark(c, &form::ids(&args["ids"]), args["done"] == true, &now))? })),
             "item.delete" => Ok(json!({ "items": self.write(|c| item::delete(c, &form::ids(&args["ids"])))? })),
             "plan" => plan::plan(self, id, args["minutes"].as_i64().unwrap_or(plan::LEAST)),
             "file.text" => file::text(args),
             "draft.read" => {
-                let semester = chosen(&self.db()?)?.id;
+                let semester = of(&self.db()?)?.id;
                 Ok(json!({ "id": draft::start(self, semester, args["text"].as_str().unwrap_or_default(), args["cut"] == true)? }))
             }
             "draft.again" => Ok(json!({ "id": draft::again(self, id)? })),
@@ -175,7 +181,7 @@ impl App {
             "draft.discard" => self.write(|c| draft::discard(c, id)).map(nothing),
             "draft.restore" => self.write(|c| draft::restore(c, id)).map(nothing),
             "draft.delete" => self.write(|c| draft::delete(c, id)).map(nothing),
-            "draft.undo" if args["dry"] == true => Ok(db::peek(&self.db()?, |c| draft::undo(c, id))?.json()),
+            "draft.undo_check" => Ok(db::peek(&self.db()?, |c| draft::undo(c, id))?.json()),
             "draft.undo" => Ok(self.write(|c| draft::undo(c, id))?.json()),
             "draft.text" => Ok(json!({ "text": form::there(draft::get(&self.db()?, id)?)?.text })),
             "sample.load" => {
@@ -183,7 +189,7 @@ impl App {
                 Ok(json!({ "id": self.write(|c| sample::load(c, &e.texts, &e.lang, &now))?.0 }))
             }
             "sample.clear" => self.write(sample::clear).map(nothing),
-            _ if tools::GIVES.contains(&name) => tools::call(self, name, args, None, false),
+            _ if contract::GIVES.contains(&name) => tools::call(self, name, args, None, false),
             _ => Err(Fault(NOT_FOUND, format!("method not found: {name}"))),
         }
     }

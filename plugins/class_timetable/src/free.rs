@@ -70,6 +70,11 @@ pub fn between(s: &Semester, courses: &[Course], items: &[Item], from: NaiveDate
         all.extend(of_day(s, courses, items, date, start, end));
         date = plus(date, 1);
     }
+    all
+}
+
+/// At most `MOST` of them, in the order of time.
+pub fn longest(mut all: Vec<Slot>) -> Vec<Slot> {
     if all.len() > MOST {
         all.sort_by_key(|x| (Reverse(x.minutes()), x.date, x.start));
         all.truncate(MOST);
@@ -82,8 +87,8 @@ pub fn between(s: &Semester, courses: &[Course], items: &[Item], from: NaiveDate
 pub fn before(s: &Semester, courses: &[Course], items: &[Item], of: &Item, now: &Now) -> Vec<Slot> {
     let Some(date) = of.date else { return vec![] };
     let from = plus(date, -DAYS_BEFORE);
-    match (of.kind.as_str(), of.time) {
+    longest(match (of.kind.as_str(), of.time) {
         ("exam", None) => between(s, courses, items, from, plus(date, -1), None, now),
         (_, until) => between(s, courses, items, from, date, until, now),
-    }
+    })
 }

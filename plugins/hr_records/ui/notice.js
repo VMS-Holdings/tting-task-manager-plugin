@@ -1,5 +1,5 @@
 // The announcement: which moves go in, the words around them, and copying it. Nothing is sent.
-/** `{ batch, ids, rows, on, tone, title, open, close, by, stale, busy }` */
+/** `{ what, batch, rows, on, tone, title, open, close, by, stale, busy, was }`. `was`: the words and the choice as the server had them last. */
 let N = null
 
 async function openNotice(what) {
@@ -7,28 +7,62 @@ async function openNotice(what) {
   openPanel({ kind: 'notice', place: `notice-${what.batch ? 'b' + what.batch : what.ids.slice(0, 50).join('.')}` }, { over: !!U.panel, first: '#panel-close' })
   try {
     const r = await call('notice.open', what)
-    N = { ...r, on: new Set(r.rows.filter((x) => x.on).map((x) => x.id)), tone: r.tone || 'polite', busy: false, touched: !!r.saved }
+    N = { ...r, what, on: chosenIn(r), tone: r.tone || 'polite', busy: false, touched: !!r.saved, was: noticeBoxes(r, chosenIn(r)) }
     paint('panel')
     whenDrawn(() => byId('notice-write')?.focus({ preventScroll: true }))
   } catch (e) {
     sayError(e)
-    if (U.panel?.kind === 'notice') U.panel.prev ? goBack() : closePanel()
+    if (U.panel?.kind === 'notice') dropPanel()
     if (!/error\.gone/.test(String(e?.message))) return
     // Canceled meanwhile, by the assistant for one.
     chosen.clear()
     if (what.batch && W.done?.batch === what.batch) W.done = null
-    await load()
+    await load({ gone: false })
   }
+}
+const chosenIn = (r) => new Set(r.rows.filter((x) => x.on).map((x) => x.id))
+const noticeBoxes = (n, on) => ({ title: n.title, open: n.open, close: n.close, tone: n.tone || 'polite', by: n.by, on: n.rows.filter((r) => on.has(r.id)).map((r) => r.id).join() })
+/** What the assistant wrote or canceled since comes in, except over what was changed here. */
+async function followNotice({ gone = true } = {}) {
+  const mine = N
+  if (!mine) return
+  let r
+  try { r = await call('notice.open', mine.what) } catch (e) { if (!/error\.gone/.test(String(e?.message))) return console.error(e) }
+  if (N !== mine) return
+  if (!r || (!r.rows.length && mine.rows.length)) {
+    clearTimeout(noticeTimer)
+    N = null
+    // The person has left it already, while the AI was writing for one.
+    if (U.panel?.kind !== 'notice') return
+    dropPanel()
+    if (gone) sayError(new Error('error.gone'))
+    return
+  }
+  const old = JSON.stringify([mine.rows, mine.was, mine.stale])
+  const v = noticeBoxes({ ...mine, rows: r.rows }, mine.on)
+  if (!mine.touched) mine.was = { ...v }
+  // Nothing is saved under what was opened: then what stands here is all there is.
+  follow(mine.was, v, r.saved ? noticeBoxes(r, chosenIn(r)) : { ...v })
+  Object.assign(mine, { ...v, rows: r.rows, on: new Set(v.on.split(',').filter(Boolean)), stale: r.stale, touched: mine.touched || r.saved, saved: r.saved })
+  if (old !== JSON.stringify([mine.rows, mine.was, mine.stale])) paint('panel')
 }
 const noticeRows = () => N.rows.filter((r) => N.on.has(r.id))
 const noticeIds = () => noticeRows().map((r) => r.id)
 let noticeTimer
 function keepNotice() {
-  if (!N.batch) return
+  const mine = N
+  if (!mine.batch) return
   clearTimeout(noticeTimer)
-  const { batch, tone, title, open, close, by } = N
-  const ids = noticeIds()
-  noticeTimer = setTimeout(() => call('notice.save', { batch, ids, tone, title, open, close, by }).catch(console.error), 600)
+  noticeTimer = setTimeout(async () => {
+    try {
+      await followNotice()
+      if (N !== mine) return
+      const { batch, tone, title, open, close, by } = mine, ids = noticeIds()
+      await call('notice.save', { batch, ids, tone, title, open, close, by })
+      mine.was = { title, open, close, tone, by, on: ids.join() }
+      for (const [id, text] of [['title', title], ['open', open], ['end', close]]) if (byId('notice-' + id)) TYPED.saved(byId('notice-' + id), text)
+    } catch (e) { console.error(e) }
+  }, 600)
 }
 /** Until someone or the model wrote something, the set words follow what was chosen. */
 async function plainWords() {
@@ -46,9 +80,13 @@ async function writeNotice() {
   if (N.busy || !N.on.size) return
   N.busy = true
   paint('panel')
+  const words = () => JSON.stringify([mine.title, mine.open, mine.close]), before = words()
   await guard(async () => {
     const r = await call('notice.write', { ids: noticeIds(), tone: N.tone })
+    await followNotice()
     if (N !== mine) return
+    // Someone wrote them meanwhile: this answer comes too late.
+    if (words() !== before) return say(t('common.both_title'))
     Object.assign(N, r, { stale: false, touched: true, wrote: true })
     keepNotice()
   })
@@ -78,9 +116,9 @@ function noticeBody() {
   if (!N) return h('p', { class: 'dim', role: 'status' }, spin(), ' ', t('common.loading'))
   const type = (k) => (x) => { N[k] = x; N.touched = true; keepNotice() }
   const secret = noticeRows().some((r) => r.private)
-  return h('div', { id: 'notice' },
+  return h('div', { 'data-id': U.panel.place }, h('div', { id: 'notice' },
     h('div', { class: 'nleft' },
-      h('fieldset', {}, h('legend', {}, t('notice.which')), h('ul', { class: 'things' }, N.rows.map((r) => h('li', {}, h('label', { class: 'check top' },
+      h('fieldset', {}, h('legend', {}, t('notice.which')), h('ul', { class: 'things' }, N.rows.map((r) => h('li', { 'data-id': r.id }, h('label', { class: 'check top' },
         h('input', { type: 'checkbox', checked: N.on.has(r.id), 'data-notice-row': r.id, onchange: (e) => { e.target.checked ? N.on.add(r.id) : N.on.delete(r.id); paint('panel'); plainWords(); if (N.touched) keepNotice() } }),
         h('span', {}, h('b', {}, r.name), ' ', kindTag(r.kind), h('span', { class: 'sub num block' }, dayText(r.date)))))))),
       secret && h('p', { class: 'note', role: 'status' }, t('notice.private')),
@@ -95,6 +133,6 @@ function noticeBody() {
       N.on.size ? byDay().map(([day, rows]) => h('div', { class: 'nday' }, h('h3', { class: 'num' }, dayText(day)), h('table', { class: 'ntable' },
         h('thead', {}, h('tr', {}, ['name', 'what', 'from', 'to'].map((k) => h('th', { scope: 'col' }, t('notice.col_' + k))))),
         h('tbody', {}, rows.flatMap((r) => (r.lines.length ? r.lines : [{ f: 'status', from: '', to: r.title ?? '' }]).map((l, i) => h('tr', { class: i ? 'more' : '' }, h('th', { scope: 'row' }, i ? h('span', { class: 'unseen' }, r.name) : r.name), h('td', {}, lineWhat(r, l)), h('td', {}, shown(l.from)), h('td', {}, h('b', {}, shown(l.to)))))))))) : h('p', { class: 'empty' }, t('notice.empty')),
-      field(t('notice.close'), liveBox({ id: 'notice-end', rows: 2, readOnly: N.busy }, N.close, type('close'), 'textarea'))))
+      field(t('notice.close'), liveBox({ id: 'notice-end', rows: 2, readOnly: N.busy }, N.close, type('close'), 'textarea')))))
 }
 const noticeFoot = () => N ? [h('span', { class: 'gap' }), btn([svg('copy', 15), t('notice.copy')], copyNotice, N.by === 'model' && !N.stale ? 'accent' : '', { id: 'notice-copy', disabled: !N.on.size })] : []

@@ -44,7 +44,10 @@
     "delete": "Eliminar semestre",
     "delete_title": "¿Eliminar el semestre «{name}»?",
     "delete_body": "Se eliminarán {courses, plural, one {# asignatura} many {# asignaturas} other {# asignaturas}}, {items, plural, one {# actividad} many {# actividades} other {# actividades}} y {drafts, plural, one {# texto leído} many {# textos leídos} other {# textos leídos}}. No se puede deshacer.",
-    "deleted": "Semestre eliminado"
+    "deleted": "Semestre eliminado",
+    "choose": "Elige el semestre que quieres ver",
+    "switched": "Ahora se muestra el semestre «{name}».",
+    "other": "Este panel es del semestre «{name}»."
   },
   "first": {
     "title": "Pega el programa de una asignatura y completa tu horario y tus exámenes",
@@ -324,7 +327,8 @@
     "weight": "Escribe un peso de 0 a 100",
     "period": "Un bloque puede durar de 30 a 180 minutos",
     "kind": "Elige un tipo",
-    "color": "Elige un color"
+    "color": "Elige un color",
+    "course": "La asignatura elegida se ha eliminado. Elige de nuevo"
   },
   "card": {
     "undo": "Deshacer lo añadido",
@@ -339,6 +343,8 @@
     "items": "Actividades que se eliminan",
     "preps": "Estudio que también se elimina",
     "text": "Inicio del texto",
+    "lost": "Lo que se pierde",
+    "corrections": "Los cambios que has hecho en el borrador",
     "count": "{n} en total",
     "more": "{n} más"
   },
@@ -358,6 +364,27 @@
     "undated": "Pon una fecha límite para planificar el estudio",
     "gone": "Ya se ha eliminado o ha cambiado. Vuelve a mirar la pantalla.",
     "storage": "No se ha podido guardar en este equipo. Inténtalo de nuevo.",
-    "failed": "Algo ha fallado. Inténtalo de nuevo."
+    "failed": "Algo ha fallado. Inténtalo de nuevo.",
+    "behind": "No se pudieron leer los cambios. La pantalla muestra lo que había hace un momento."
+  },
+  "gone": {
+    "closed": "«{name}» se eliminó mientras tanto, así que se cerró su panel.",
+    "kept": "Se eliminó mientras tanto. Al guardar se añade de nuevo con lo que hay escrito aquí.",
+    "semester": "El semestre que estabas viendo, «{name}», se eliminó mientras tanto.",
+    "no_semester": "Este semestre se eliminó mientras tanto, así que no se puede guardar. Lo que escribiste queda aquí hasta que cierres el panel.",
+    "draft": "El borrador cambió mientras tanto, así que no se guardó lo que estabas corrigiendo.",
+    "edit": "La hora que estabas corrigiendo ya no está, así que no se guardó."
+  },
+  "moved": {
+    "form": "Cambió mientras tanto: {fields}. Al guardar se pone lo que hay escrito aquí.",
+    "value": "{field}: cambió a «{value}» mientras tanto",
+    "mine": "Usar lo mío",
+    "theirs": "Usar lo nuevo"
+  },
+  "widget": {
+    "title": "Próxima clase",
+    "empty": "Aún no hay horario. Pulsa para crear uno",
+    "none": "Sin clases en los próximos 7 días",
+    "no_due": "Sin entregas próximas"
   }
 }

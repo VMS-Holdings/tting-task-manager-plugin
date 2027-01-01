@@ -26,7 +26,9 @@
     "count": "{n, plural, one {# change} other {# changes}}",
     "saved": "Saved",
     "loading": "Loading",
-    "arrow": "{from} → {to}"
+    "arrow": "{from} → {to}",
+    "both_title": "This was changed elsewhere too",
+    "both_body": "The same field changed while you had it open. If you save, what you entered stays."
   },
   "company": {
     "default": "Our company"
@@ -504,7 +506,11 @@
     "forever": "Warning",
     "forever_text": "This can’t be undone.",
     "empty": "(none)",
-    "more": "+{n} more"
+    "more": "+{n} more",
+    "save_notice": "Save announcement",
+    "notice_open": "Opening",
+    "notice_close": "Closing",
+    "notice_moves": "Changes announced"
   },
   "error": {
     "nothing": "Write or paste some text first.",
@@ -524,5 +530,10 @@
     "failed": "Something went wrong. Please try again.",
     "retry": "Try again",
     "too_many_rows": "Up to 1,000 lines can be added at once. This has {n}. Split it into parts."
+  },
+  "widget": {
+    "title": "Staff at a glance",
+    "staff": "Headcount",
+    "empty": "Add employees"
   }
 }

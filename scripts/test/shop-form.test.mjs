@@ -10,7 +10,7 @@ const UI = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 
 function screens(file, given, wanted = []) {
   const all = { SCREENS: {}, t: (k, v) => v ? { k, ...v } : k, ...given }
   const names = new Proxy(all, { has: (_, k) => !(k in globalThis), get: (_, k) => k in all ? all[k] : k === Symbol.unscopables ? undefined : () => {} })
-  return new Function('names', `with (names) { ${readFileSync(join(UI, file), 'utf8')}\nreturn { SCREENS, ${wanted.join(', ')} } }`)(names)
+  return new Function('names', `with (names) { ${[file].flat().map((f) => readFileSync(join(UI, f), 'utf8')).join('\n')}\nreturn { SCREENS, ${wanted.join(', ')} } }`)(names)
 }
 
 test('shop: a product form saves only what was changed in it', async () => {
@@ -69,4 +69,91 @@ test('shop: a listing says what went wrong and whose images wait for a yes', asy
   spec.right[1]()
   await new Promise(setImmediate)
   assert.deepEqual(said, [{ k: 'sell.image_first', name: '우산', n: 2 }])
+})
+
+const settled = () => new Promise(setImmediate)
+
+test('shop: waiting for the lists ends when a later reading is shown', async () => {
+  const asked = [], UI = { pops: [], cur: 'x' }, SCREENS = { edit: { follow() {} } }
+  const { load, readLists, L } = screens('parts.js', { UI, SCREENS, console: { error() {} }, needs: () => ['orders'], call: (name) => new Promise((end, fail) => asked.push({ name, end, fail })) }, ['load', 'readLists', 'L'])
+  const answer = (rows) => asked.splice(0).forEach((a) => a.end(a.name === 'base.meta' ? { ways: [] } : rows))
+  let done
+  load(['products']).then((ok) => { done = ok })
+  const early = asked.splice(0), later = readLists()
+  early.forEach((a) => a.end(a.name === 'base.meta' ? { ways: [] } : [{ id: 'old' }]))
+  await settled()
+  assert.equal(done, undefined)
+  assert.deepEqual(asked.map((a) => a.name), ['base.meta', 'pool.products', 'sell.orders'])
+  answer([{ id: 'new' }])
+  ;(await later)()
+  await settled()
+  assert.equal(done, true)
+  assert.equal(L.products[0].id, 'new')
+
+  const broken = load()
+  asked.splice(0).forEach((a) => a.fail(new Error('error.storage')))
+  assert.equal(await broken, false)
+})
+
+test('shop: a form does not save what was removed meanwhile', async () => {
+  let pop, up = true
+  const sent = [], M = { inlets: [{ id: 'i', kind: 'file', name: '판매자센터', config: { url: 'https://example.com' } }] }
+  const { inletPop } = screens('inquiries.js', {
+    M, by: (list, id) => list.find((i) => i.id === id), upToDate: async (gone) => up && !gone?.(),
+    formOf: (_, find) => ({ gone: () => !find() }), popup: (_, body, more) => pop = { ...more }, workBtn: (_, text, go) => go, btn: () => null, send: async (method) => { sent.push(method); return { id: 'i' } },
+  }, ['inletPop'])
+  inletPop(M.inlets[0])
+  const save = pop.foot()[0]
+  await save()
+  assert.deepEqual(sent, ['inquiries.inlet_save'])
+  up = false
+  await save()
+  up = true
+  M.inlets = []
+  await save()
+  assert.deepEqual(sent, ['inquiries.inlet_save'])
+})
+
+test('shop: a price rule is saved as typed when the tab closes at once', async () => {
+  const ST = {}, sent = [], M = { base: 'KRW', price: { times: 2, floor: 0, unit: 10 }, ways: [] }
+  let read
+  const st = (k, make = () => ({})) => ST[k] ??= make()
+  const { SCREENS } = screens('base.js', {
+    M, ST, st, L: { products: [] }, WHOLE: ['KRW'], parse: (x) => Number(x), shops: () => [], upToDate: () => new Promise((r) => { read = r }), load: () => new Promise((r) => { read = r }),
+    h: (tag, a) => ({ tag, a }), unit: (x) => x, formTable: (rows) => rows, section: () => null, plainTable: () => null, select: () => null, send: async (method, args) => { sent.push(args); return true },
+  })
+  const field = SCREENS.pricing.view()[0][0][0][1].a
+  field.oninput({ target: { value: '2.5' } })
+  field.onblur()
+  delete ST.pricing
+  M.price = { times: 2, floor: 500, unit: 10 }
+  read(true)
+  await settled()
+  assert.deepEqual(sent, [{ times: 2.5, floor: 500, unit: 10 }])
+})
+
+test('shop: a product that was just added opens', () => {
+  const L = { products: [{ id: 'a' }] }, ST = {}
+  const { SCREENS } = screens('collect.js', { L, ST, M: { suppliers: [], sources: [] }, product: (id) => L.products.find((p) => p.id === id) })
+  const edit = SCREENS.edit
+  edit.preset('b')
+  assert.equal(edit.gone(), false)
+  L.products = [{ id: 'a' }]
+  assert.equal(edit.gone(), true)
+  L.products = [{ id: 'a' }, { id: 'b' }]
+  assert.equal(edit.gone(), false)
+})
+
+test('shop: a buyer window stays when one reading fails', async () => {
+  const shut = []
+  let pop, answer = { buyer: { note: '', channels: [] }, orders: [], inquiries: [] }
+  const { buyerPop } = screens('buyers.js', { call: async () => { if (answer instanceof Error) throw answer; return answer }, popup: (_, body, more) => pop = more, shut: (p) => shut.push(p), console: { error() {} } }, ['buyerPop'])
+  buyerPop('b')
+  await settled()
+  answer = new Error('error.storage')
+  await pop.follow()
+  assert.equal(shut.length, 0)
+  answer = new Error('error.gone')
+  await pop.follow()
+  assert.equal(shut.length, 1)
 })

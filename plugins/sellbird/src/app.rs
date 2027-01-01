@@ -7,9 +7,10 @@ use crate::{db, tools};
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
 use std::thread;
+use std::time::{Duration, Instant};
 
 #[derive(Default, Clone)]
 pub struct Env {
@@ -30,16 +31,27 @@ pub struct App {
     pub turn: Mutex<()>,
     pub changing: AtomicUsize,
     beating: Once,
+    /// Counts what changed, for the widget.
+    changes: AtomicU64,
+    /// What waited at the last look, and when a widget last asked.
+    pub seen: Mutex<Value>,
+    watched: Mutex<Option<Instant>>,
 }
 
-pub const METHODS: [&str; 28] = [
-    "state", "turn_on", "turn_off", "job.clear", "today", "open", "work.start", "work.stop", "sending.pause", "sending.resume", "company.get", "company.save", "company.train", "mailbox.save",
+/// A widget asks every few seconds. Without one for this long, nobody looks.
+const WATCHED: Duration = Duration::from_secs(120);
+
+/// Methods that change nothing of what waits for the person.
+const QUIET: [&str; 12] = ["state", "rev", "waits", "today", "open", "job.seen", "company.get", "signals.get", "emails.list", "replies.list", "find.state", "find.look"];
+
+pub const METHODS: [&str; 30] = [
+    "state", "rev", "waits", "turn_on", "turn_off", "job.seen", "today", "open", "work.start", "work.stop", "sending.pause", "sending.resume", "company.get", "company.save", "company.train", "mailbox.save",
     "checker.save", "signals.get", "signals.save", "emails.list", "emails.approve", "emails.edit", "emails.reject", "replies.list", "replies.mark", "find.state", "find.look", "find.run", "find.stop", "people.add",
 ];
 
 impl App {
     pub fn new(host: Host) -> Arc<Self> {
-        Arc::new(App { host, env: Mutex::default(), now: Mutex::default(), job: Mutex::default(), turn: Mutex::default(), changing: AtomicUsize::new(0), beating: Once::new() })
+        Arc::new(App { host, env: Mutex::default(), now: Mutex::default(), job: Mutex::default(), turn: Mutex::default(), changing: AtomicUsize::new(0), beating: Once::new(), changes: AtomicU64::new(0), seen: Mutex::default(), watched: Mutex::default() })
     }
 
     #[cfg(test)]
@@ -47,7 +59,7 @@ impl App {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let app = App::new(Host::default());
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let data = std::env::temp_dir().join(format!("sellbird-test-{}-{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+        let data = std::env::temp_dir().join(format!("sellbird-test-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::SeqCst)));
         let _ = std::fs::remove_dir_all(&data);
         *lock(&app.env) = Env { db: data.join("test.sqlite"), data, lang: "en".into(), config: json!({}), texts: Texts::load(&dir), dir };
         app
@@ -69,7 +81,7 @@ impl App {
         Ok(db::put_setting(&c, key, &value)?)
     }
 
-    fn wants(&self, toggle: &str) -> bool {
+    pub fn wants(&self, toggle: &str) -> bool {
         lock(&self.env).config[toggle] != false
     }
 
@@ -87,12 +99,11 @@ impl App {
         if self.wants("start_with_app") && self.setting("on") == true {
             self.turn_on(String::new());
         }
-        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list() }))
+        Ok(json!({ "methods": METHODS, "tick": true, "page": false, "events": false, "tools": tools::list(), "asks": tools::asked(), "left_out": tools::left_out(), "data": tools::data() }))
     }
 
-    fn state(&self) -> Value {
-        self.look();
-        let now = lock(&self.now).clone();
+    /// The long job that runs, or the last one and how it ended.
+    pub fn last_job(&self) -> Value {
         let job = lock(&self.job).clone().map(|j| {
             let (error, result) = match j.done {
                 None => (Value::Null, Value::Null),
@@ -101,7 +112,24 @@ impl App {
             };
             json!({ "kind": j.kind, "running": error.is_null() && result.is_null(), "error": error, "result": result, "step": if j.kind == "train" { self.train_step() } else { 0 } })
         });
+        json!(job)
+    }
+
+    fn state(&self) -> Value {
+        self.look();
+        let now = lock(&self.now).clone();
+        let job = if lock(&self.job).as_ref().is_some_and(|j| j.seen) { Value::Null } else { self.last_job() };
         json!({ "phase": now.phase.name(), "step": now.step, "error": now.error.map(|e| e.1), "ai": now.ai, "installed": self.installed(), "working": self.setting("working") == true, "mailbox": self.mailbox(), "job": job })
+    }
+
+    pub fn changed(&self) {
+        self.changes.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Another value means that something may be different. It asks Sellbird nothing.
+    pub fn rev(&self) -> String {
+        self.look();
+        format!("{} {}", self.phase().name(), self.changes.load(Ordering::SeqCst))
     }
 
     /// Turns Sellbird's own loop on: find people, write to them, send what was approved, read the answers.
@@ -128,8 +156,21 @@ impl App {
     }
 
     pub fn call(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
+        let out = self.answer(name, args);
+        if !QUIET.contains(&name) {
+            self.changed();
+        }
+        out
+    }
+
+    fn answer(self: &Arc<Self>, name: &str, args: &Value) -> Rpc {
         match name {
             "state" => Ok(self.state()),
+            "rev" => {
+                *lock(&self.watched) = Some(Instant::now());
+                Ok(json!({ "rev": self.rev() }))
+            }
+            "waits" => self.waits(),
             "turn_on" => {
                 self.turn_on(s(args, "timezone"));
                 Ok(self.state())
@@ -138,9 +179,11 @@ impl App {
                 self.turn_off()?;
                 Ok(self.state())
             }
-            "job.clear" => {
+            "job.seen" => {
                 self.idle()?;
-                *lock(&self.job) = None;
+                if let Some(job) = lock(&self.job).as_mut() {
+                    job.seen = true;
+                }
                 Ok(json!({}))
             }
             "today" => self.today(Who::Person),
@@ -154,7 +197,7 @@ impl App {
             "company.train" => self.train(&s(args, "url")),
             "mailbox.save" => self.save_mailbox(args),
             "checker.save" => self.save_checker(args),
-            "signals.get" => self.signals(),
+            "signals.get" => self.signals(Who::Person),
             "signals.save" => self.save_signals(args),
             "emails.list" => self.emails(Who::Person),
             "emails.approve" => self.approve(args),
@@ -186,7 +229,7 @@ impl App {
                 Ok(Value::Null)
             }
             "tick" => {
-                if self.phase() == Phase::On && self.wants("notify") {
+                if self.phase() == Phase::On && (self.wants("notify") || lock(&self.watched).is_some_and(|at| at.elapsed() < WATCHED)) {
                     self.tell_new()?;
                 }
                 Ok(Value::Null)

@@ -1,0 +1,66 @@
+{
+  "short": {
+    "title": "Importez vos dépenses et voyez les justificatifs manquants"
+  },
+  "screens": {
+    "home": {
+      "title": "Vos dépenses en un coup d’œil",
+      "body": "Chaque dépense affiche son état par une couleur et un nom : Non saisie, Justificatif manquant, À contrôler, etc."
+    },
+    "compare": {
+      "title": "Reçu et dépense côte à côte",
+      "body": "Comparez les valeurs lues à celles de la dépense : rien n’est lié tant que vous n’appuyez pas sur « Lier ». Un même reçu sur plusieurs dépenses apparaît dans « À vérifier ». « Suspect » n’est pas un verdict : jugez par vous-même."
+    },
+    "projects": {
+      "title": "Par projet",
+      "body": "Pour chaque projet : le total, le total validé et les dépenses incomplètes."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez le tableau dans « Importer des dépenses » puis « Lire »",
+      "body": "Un fichier ou la saisie manuelle conviennent aussi. Vérifiez le tableau, puis appuyez sur « Ajouter N dépenses » pour enregistrer. Là où l’IA est utilisée, les images des justificatifs, les commerçants, les dates, les montants, les noms des motifs et des projets et le nom du destinataire des demandes sont transmis au modèle d’IA. Le champ du numéro de carte n’est pas envoyé, mais le texte visible sur les images l’est."
+    },
+    "link": {
+      "title": "Dans « Boîte de réception », vérifiez la dépense puis « Lier »",
+      "body": "Pour lire les photos de reçus et les PDF, il faut installer Claude Code et s’y connecter. Sans lui, vous pouvez tout faire en saisissant les valeurs et en choisissant la dépense vous-même."
+    },
+    "out": {
+      "title": "Dans « Par projet », choisissez un projet puis « Télécharger le PDF »",
+      "body": "Vous obtenez un fichier avec le tableau et les images numérotées des justificatifs. Export Excel possible."
+    }
+  },
+  "flow": {
+    "from": {
+      "table": {
+        "title": "Relevé de carte",
+        "body": "Excel, CSV, tableau collé ou saisie manuelle. Rien n’est récupéré automatiquement auprès de l’émetteur. Pour associer les colonnes, l’IA ne voit que les en-têtes et les 5 premières lignes, et les valeurs ressemblant à un numéro de carte sont masquées."
+      },
+      "proof": {
+        "title": "Justificatifs",
+        "body": "Photos de reçus, PDF, numéro de document"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Lire tableaux et reçus"
+      },
+      "check": {
+        "title": "Repérer manques et doublons"
+      },
+      "write": {
+        "title": "Proposer des motifs et rédiger les demandes"
+      }
+    },
+    "to": {
+      "bundle": {
+        "title": "Par projet",
+        "body": "PDF, Excel, impression. Pas de circuit de validation, d’écritures comptables ni de gestion budgétaire."
+      },
+      "request": {
+        "title": "Demandes",
+        "body": "L’application n’envoie rien à votre place. Copiez le message et envoyez-le."
+      }
+    }
+  }
+}

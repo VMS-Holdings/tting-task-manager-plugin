@@ -2,20 +2,18 @@ use crate::store::{self, Store};
 use crate::tools;
 use crate::vault::Texts;
 use serde_json::{Value, json};
-use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    let data = PathBuf::from(env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default());
+    let data = PathBuf::from(crate::app_env("PLUGIN_DATA").unwrap_or_default());
     Store::new(&data, &store::db_path(&data, None))
 }
 
 fn call(name: &str, args: &Value) -> Value {
-    let unknown = || Err((0, format!("unknown tool {name}")));
-    match tools::read(&store(), &crate::plugin_dir(), name, args).unwrap_or_else(unknown) {
+    match tools::outside(&store(), &crate::plugin_dir(), name, args) {
         Ok(v) => {
             json!({ "content": [{ "type": "text", "text": v["summary"] }, { "type": "text", "text": v["result"].to_string() }] })
         }

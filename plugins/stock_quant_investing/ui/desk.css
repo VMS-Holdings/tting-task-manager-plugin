@@ -8,12 +8,13 @@
 .card > h3:first-child { margin-top: 0; font-size: 15px; }
 .people form { display: grid; gap: 8px; }
 .people form input { width: 100%; }
+#p-go:empty { display: none; }
 .list { display: grid; gap: 2px; margin: 8px 0 0; }
 .list button { height: auto; min-height: 44px; padding: 6px 12px; display: grid; text-align: left; color: var(--ink); background: transparent; line-height: 1.35; white-space: normal; }
 .list button small { color: var(--ink2); font-weight: 400; font-size: 12px; }
 .list button:hover { opacity: 1; background: var(--hover, transparent); }
 .list button.on { background: var(--accent-soft, var(--hover)); }
-.link { height: auto; padding: 0; color: var(--ink2); background: transparent; font-weight: 400; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.link { height: auto; min-height: 24px; margin: -2px 0; padding: 0; color: var(--ink2); background: transparent; font-weight: 400; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .warn { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft, var(--hover)); font-size: 13px; overflow-wrap: anywhere; }
 .weight { display: grid; grid-template-columns: minmax(48px, 160px) 52px; gap: 8px; align-items: center; justify-content: end; }
 .weight i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }

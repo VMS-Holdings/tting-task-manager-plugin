@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- When the assistant corrects one thing about a member, deposit, refund or fee, the other details stay. Before, the phone number, note or other names could be emptied.
+
 ## 0.2.0
 
 - A widget for the desktop of tting-os: deposits on hold, members with a difference and the share capital. In its smallest size it shows the deposits on hold.

@@ -665,7 +665,9 @@
       "connect_data": "连接数据",
       "metrics": "指标",
       "open_app": "打开 Customer Service",
-      "open_data": "打开数据标签页"
+      "open_data": "打开数据标签页",
+      "from": "开始日期",
+      "to": "结束日期"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "移除这篇内容？",
     "article_note": "已保存到 {path} 的文件会保留。",
     "days": "星期一,星期二,星期三,星期四,星期五,星期六,星期日",
-    "note": "提示"
+    "note": "提示",
+    "off": "已关闭",
+    "delete_task_rule": "删除规则“{name}”？",
+    "task_rule_note": "此规则创建的未完成任务有 {n} 个。没有其他规则接手时会变为已完成。",
+    "change_settings": "更改数字的统计方式？"
+  },
+  "widget": {
+    "title": "待回复的咨询",
+    "reply": "待回复",
+    "wait": "等待客户回复",
+    "late": "已逾期",
+    "alerts": "新提醒",
+    "empty": "连接客服系统后，可在这里查看待回复的咨询数量。"
   }
 }

@@ -142,7 +142,7 @@ impl App {
             review::recover(c, &ctx)?;
             Ok(Value::Null)
         })?;
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false), "asks": tools::asking(), "left_out": tools::left_out(), "data": tools::data() }))
     }
 
     /// One change in one transaction.

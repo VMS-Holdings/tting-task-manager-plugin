@@ -175,7 +175,8 @@
     "edit": "고치기",
     "reject": "버리기",
     "reject_ask": "{who} 에게 쓴 메일을 보내지 않아요. 되돌릴 수 없어요.",
-    "rejected": "버렸어요"
+    "rejected": "버렸어요",
+    "changed": "고치는 동안 메일이 바뀌었어요. 저장하면 아래 글 대신 내가 쓴 글이 들어가요."
   },
   "error": {
     "unfilled": "메일에 회사 이름처럼 채워야 할 자리가 중괄호로 남아 있어요. 먼저 고쳐 주세요.",
@@ -213,7 +214,8 @@
     "no_city": "도시를 하나 이상 적어 주세요.",
     "not_free": "비용이 드는 검색이라 시작하지 않았어요.",
     "no_email": "승인을 기다리는 메일이 아니에요.",
-    "changed": "읽은 뒤에 메일 내용이 바뀌어서 승인하지 않았어요. 다시 읽어 주세요."
+    "changed": "읽은 뒤에 메일 내용이 바뀌어서 승인하지 않았어요. 다시 읽어 주세요.",
+    "changed_edit": "고치는 동안 메일이 바뀌어서 저장하지 않았어요. 쓴 글은 그대로 있어요. 바뀐 글과 비교하고 다시 저장하세요."
   },
   "mail": {
     "kind": "메일 서비스",
@@ -333,6 +335,22 @@
     "resume_sending_note": "승인한 메일이 다시 나가요.",
     "start_note": "Claude 나 Codex 요금제 사용량을 쓰고, 메일함에서 답장을 읽고, 승인한 메일을 보내요.",
     "find_companies_note": "무료예요. 찾은 회사의 웹사이트도 읽어요. 메일은 보내지 않아요.",
-    "read_website_note": "Sellbird 가 아는 제품 정보를 바꿔요. 몇 분 걸리고 Claude 나 Codex 요금제 사용량을 써요."
+    "read_website_note": "Sellbird 가 아는 제품 정보를 바꿔요. 몇 분 걸리고 Claude 나 Codex 요금제 사용량을 써요.",
+    "change": "Sellbird 가 살펴봐도 되는 정보 바꾸기",
+    "add": "메일 보낼 사람 넣기",
+    "sender_name": "보내는 사람 이름 바꾸기",
+    "signals_on": "허용",
+    "signals_off": "허용 안 함",
+    "people": "사람",
+    "confirms": "확인하는 내용",
+    "sender_name_note": "Sellbird 가 메일함에 다시 로그인하고 다시 시작해요."
+  },
+  "widget": {
+    "title": "기다리는 일",
+    "empty": "Sellbird 를 켜면 기다리는 일이 여기에 나와요.",
+    "off": "꺼짐",
+    "emails": "승인 대기",
+    "replies": "답할 대화",
+    "paused": "발송을 멈췄어요"
   }
 }

@@ -22,13 +22,14 @@ function grow(box) { box.style.height = 'auto'; box.style.height = `${Math.min(b
 /** Keeping the text does not raise `rev`, and an answer asked for before this one still has the old text. */
 function noteText(text) { U.wrote = { text, turn }; S.draft.text = text }
 const letters = (s) => [...s].length
+/** Text put in as an example is not the person's until they use it. */
+const isExample = (box) => !box.was && box.value === t('sample.text')
 /** Keeps the text, so that it is there after the panel or the app is closed. */
 function keepText() {
   if (!W) return
   clearTimeout(W.wait)
   const { box } = W, text = box.value
-  // Text put in as an example is not the person's until they use it.
-  if (text === box.was || (text === t('sample.text') && !box.was) || letters(text) > MAX) return W.keeping
+  if (text === box.was || isExample(box) || letters(text) > MAX) return W.keeping
   box.was = text
   noteText(text)
   return W.keeping = call('draft.text', { text }).catch(sayError)
@@ -65,7 +66,7 @@ function readText() {
 function syncWrite() {
   if (!W) return
   const d = S.draft
-  if (d.text !== W.box.was && (W.box !== document.activeElement || W.box.value === W.box.was)) setBox(W.box, d.text)
+  if (d.text !== W.box.was && (W.box !== document.activeElement || W.box.value === W.box.was || isExample(W.box))) setBox(W.box, d.text)
   drawWriteBar()
   const key = [d.state, d.by, ...d.rows.map((r) => r.row)].join()
   if (key !== W.was) { W.was = key; W.rows.clear(); W.head = h('div'); W.draft.replaceChildren(...draftParts(d)) }

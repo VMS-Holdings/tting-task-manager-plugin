@@ -1,0 +1,21 @@
+/* The app draws the card behind it, so nothing here has a ground of its own. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: var(--ink); font-size: 13px; line-height: 18px; }
+#widget { height: 100%; }
+.all { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; width: 100%; height: 100%; padding: 2px 12px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.all:hover { background: var(--hover); }
+.all:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.one { flex: 1 1 110px; min-width: 0; }
+.one b { display: block; font-size: 24px; font-weight: 650; line-height: 30px; font-variant-numeric: tabular-nums; }
+.one span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.state { overflow: hidden; color: var(--ink2); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.alone { margin: auto 0; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.bad { margin: 0; padding: 2px 12px; color: var(--ink2); }
+.compact { align-items: center; justify-content: center; padding: 0 6px; text-align: center; }
+.compact b { font-size: 28px; font-weight: 650; line-height: 34px; font-variant-numeric: tabular-nums; }
+.compact .word { font-size: 18px; line-height: 24px; }
+@media (max-width: 160px) { .state, .one span { white-space: normal; } }
+.spin { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }

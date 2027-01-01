@@ -20,8 +20,8 @@ Pick the tool by what is asked. In a conversation inside the app every tool belo
 ## Changing
 
 - **A reply**: write it with `edit_customer_service_task` `save_draft`, from the conversation and the documents. Nothing is sent to the customer: tell the user to copy it from the To do tab and send it.
-- **A rule that tells the user**: try it with `customer_service_alert_rules` `try` first and say how often it would have told them. Then `edit_customer_service_alert` `save_rule`, or `save_slack_rule` when it posts to Slack.
-- **A dashboard, a metric, a decision, documents and FAQ**: `edit_customer_service_dashboard`, `_metric`, `_decision`, `_document`.
+- **A rule that tells the user**: try it with `customer_service_alert_rules` `try` first and say how often it would have told them. Then `edit_customer_service_alert_rule` `save_rule`, or `save_slack_rule` when it posts to Slack.
+- **A dashboard, a metric, a decision, documents and FAQ**: `edit_customer_service_dashboard`, `_metric`, `_decision`, `_document`, `_article`.
 - Actions marked with a card wait for the user. When they do not allow it, stop there and do not try another way.
 - Finish a task, acknowledge an alert or record a choice only when the user says so.
 

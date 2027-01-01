@@ -54,11 +54,11 @@ export async function shoot(b, p, s, lang, out) {
     await then?.(f)
   })
   const goal = view((s) => Object.assign(nothing(s), { draft: null, job: null }), async (f) => { await f.locator('#try-a').click() })
-  const draft = (then) => view(nothing, async (f) => { await f.locator('#draft [data-no]').first().waitFor(); await then?.(f) })
+  const draft = (then) => view(nothing, async (f) => { await f.locator('#draft [data-id]').first().waitFor(); await then?.(f) })
   await take(b, p.base, lang, out, [
     { name: 'timeline', w: 1100, h: 688, go: tab('timeline', '#timeline [data-bar]') },
     { name: 'draft', w: 1100, h: 688, go: draft() },
-    { name: 'fix', w: 1100, h: 688, go: tab('status', '#fix [data-change]', (f) => f.locator('#fix').evaluate((e) => { e.style.scrollMarginTop = '16px'; e.scrollIntoView() })) },
+    { name: 'fix', w: 1100, h: 688, go: tab('status', '#fix [data-id]', (f) => f.locator('#fix').evaluate((e) => { e.style.scrollMarginTop = '16px'; e.scrollIntoView() })) },
     { name: 'step-goal', w: 1000, h: 625, go: goal },
     { name: 'step-draft', w: 1000, h: 625, go: draft((f) => f.locator('#draft-start').scrollIntoViewIfNeeded()) },
     { name: 'step-late', w: 1000, h: 625, go: tab('board', '#band-fix') },

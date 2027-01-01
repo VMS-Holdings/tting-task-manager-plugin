@@ -59,6 +59,14 @@ impl Store {
         Ok(())
     }
 
+    /// Writes what the model answered. A response deleted meanwhile stays deleted.
+    pub fn put_rec_back(&self, r: &Rec) -> Result<bool, String> {
+        let text = serde_json::to_string(r).map_err(err)?;
+        let sql = "UPDATE recs SET status = ?2, data = ?3 WHERE id = ?1";
+        let n = self.conn()?.execute(sql, params![r.id, r.status, text]);
+        n.map(|n| n > 0).map_err(err)
+    }
+
     pub fn rec(&self, id: &str) -> Option<Rec> {
         let conn = self.conn().ok()?;
         let s: String = conn
@@ -128,6 +136,13 @@ impl Store {
         Ok(())
     }
 
+    pub fn put_decision_back(&self, d: &Decision) -> Result<bool, String> {
+        let text = serde_json::to_string(d).map_err(err)?;
+        let sql = "UPDATE decisions SET data = ?2 WHERE id = ?1";
+        let n = self.conn()?.execute(sql, params![d.id, text]);
+        n.map(|n| n > 0).map_err(err)
+    }
+
     pub fn delete_decision(&self, id: &str) -> Result<bool, String> {
         let conn = self.conn()?;
         conn.execute("DELETE FROM judgments WHERE decision = ?1", [id])
@@ -150,6 +165,19 @@ impl Store {
         )
         .map_err(err)?;
         Ok(())
+    }
+
+    /// Adds what the model suggests, unless the decision was deleted or the person chose first.
+    pub fn suggest(&self, j: &Judgment) -> Result<(), String> {
+        let text = serde_json::to_string(j).map_err(err)?;
+        self.conn()?
+            .execute(
+                "INSERT INTO judgments (decision, key, status, at, decided_at, data) SELECT ?1, ?2, ?3, ?4, '', ?5
+                 WHERE EXISTS (SELECT 1 FROM decisions WHERE id = ?1) ON CONFLICT(decision, key) DO NOTHING",
+                params![j.decision, j.key, j.status, j.at, text],
+            )
+            .map(|_| ())
+            .map_err(err)
     }
 
     pub fn judgment(&self, decision: &str, key: &str) -> Option<Judgment> {

@@ -45,6 +45,12 @@ fn clip(text: &str) -> String {
     text.trim().chars().take(TEXT_TOP).collect()
 }
 
+/// A name goes into the header of an email, where a line break is an error.
+pub fn one_line(text: &str) -> String {
+    let parts = text.split(|c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')).map(str::trim).filter(|x| !x.is_empty());
+    clip(&parts.collect::<Vec<_>>().join(" "))
+}
+
 fn field(given: &Value, list: bool) -> Value {
     if list {
         let items = given.as_array().into_iter().flatten().filter_map(Value::as_str).map(clip).filter(|x| !x.is_empty());
@@ -90,6 +96,30 @@ pub fn read_people(text: &str) -> (Vec<Value>, usize) {
         people.push(json!({ "email": email, "name": next(), "company": next(), "title": next() }));
     }
     (people, left)
+}
+
+/// The same from a tool, which names each field. One that cannot be read stops all of them.
+pub fn listed_people(given: &Value) -> Out<Vec<Value>> {
+    let mut people: Vec<Value> = vec![];
+    for x in given.as_array().into_iter().flatten() {
+        let email = s(x, "email").to_lowercase();
+        if !is_address(&email) {
+            return Err(told("error.mail_address", &email));
+        }
+        if !people.iter().any(|p| p["email"] == email) {
+            people.push(json!({ "email": email, "name": clip(&s(x, "name")), "company": clip(&s(x, "company")), "title": clip(&s(x, "title")) }));
+        }
+    }
+    few_enough(&people)?;
+    Ok(people)
+}
+
+fn few_enough(people: &[Value]) -> Out<()> {
+    match people.len() {
+        0 => Err(user("error.no_people")),
+        n if n > PEOPLE_TOP => Err(user("error.many_people")),
+        _ => Ok(()),
+    }
 }
 
 const EXAMPLE_COMPANY: &str = "Your Company";
@@ -224,7 +254,7 @@ impl App {
         if self.phase() != Phase::On {
             return Err(user("error.off"));
         }
-        let (kind, name, address) = (s(given, "kind"), clip(&s(given, "name")), s(given, "address"));
+        let (kind, name, address) = (s(given, "kind"), one_line(&s(given, "name")), s(given, "address"));
         if !is_address(&address) {
             return Err(user("error.mail_address"));
         }
@@ -279,8 +309,8 @@ impl App {
     }
 
     /// What Sellbird may collect about companies. It collects nothing a person has not agreed to.
-    pub fn signals(&self) -> Rpc {
-        let v = self.one(Who::Person, get("/api/signals"))?;
+    pub fn signals(&self, who: Who) -> Rpc {
+        let v = self.one(who, get("/api/signals"))?;
         let mut rows = vec![];
         for group in v["groups"].as_array().into_iter().flatten() {
             for x in group["signals"].as_array().into_iter().flatten() {
@@ -297,7 +327,7 @@ impl App {
         let calls = [("confirmed", codes("yes")), ("rejected", codes("no"))];
         let calls = calls.into_iter().filter(|c| !c.1.is_empty()).map(|(status, codes)| post("/api/signals/status", json!({ "status": status, "codes": codes }))).collect();
         self.ask_in_turn(calls)?;
-        self.signals()
+        self.signals(Who::Person)
     }
 
     pub fn add_people(self: &Arc<Self>, given: &Value) -> Rpc {
@@ -307,13 +337,8 @@ impl App {
         if self.phase() != Phase::On {
             return Err(user("error.off"));
         }
-        let (people, left) = read_people(given["text"].as_str().unwrap_or_default());
-        if people.is_empty() {
-            return Err(user("error.no_people"));
-        }
-        if people.len() > PEOPLE_TOP {
-            return Err(user("error.many_people"));
-        }
+        let (people, left) = if given["people"].is_array() { (listed_people(&given["people"])?, 0) } else { read_people(given["text"].as_str().unwrap_or_default()) };
+        few_enough(&people)?;
         self.begin("people", move |app| {
             let mut v = app.helper("people", json!({ "people": people, "env": app.keys() }), Duration::from_secs(30 * 60))?;
             v["unread"] = json!(left);

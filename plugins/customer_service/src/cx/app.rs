@@ -24,7 +24,9 @@ use std::thread;
 #[path = "app_tasks.rs"]
 mod app_tasks;
 
-pub const METHODS: [&str; 54] = [
+pub const METHODS: [&str; 56] = [
+    "glance",
+    "rev",
     "inbox",
     "task",
     "save_task",
@@ -401,7 +403,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::util::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
         }
@@ -430,6 +432,8 @@ impl App {
         let store = self.store();
         match method {
             "overview" => Ok(self.overview()),
+            "glance" => self.glance(),
+            "rev" => Ok(json!(self.glance()?.to_string())),
             "inbox" => self.inbox(a),
             "task" => self.inbox_task(&s(a, "ticket")),
             "save_task" => self.save_task(a),
@@ -526,7 +530,9 @@ impl App {
             }
             "merge_person" => {
                 let (from, into) = (s(a, "from"), s(a, "into"));
-                if from.is_empty() || into.is_empty() || from == into {
+                let people = store.people();
+                let there = |id: &str| people.iter().any(|p| p.id == id);
+                if from == into || !there(&from) || !there(&into) {
                     return Err(user("error.bad_person"));
                 }
                 store.merge_person(&from, &into).map_err(internal)?;
@@ -1377,7 +1383,7 @@ WHERE a.person = (SELECT person FROM cx_accounts WHERE id = ?) AND a.person <> '
     }
 
     /// Words counted in the customers' own messages: the person's list, else the one in the texts.
-    fn risk_words(&self, s: &Settings) -> Vec<String> {
+    pub fn risk_words(&self, s: &Settings) -> Vec<String> {
         s.risk_words.clone().unwrap_or_else(|| {
             self.t("risk.words", &[])
                 .split(',')

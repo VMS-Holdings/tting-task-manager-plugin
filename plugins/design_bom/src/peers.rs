@@ -57,8 +57,8 @@ fn before(app: &App) -> Out<Vec<String>> {
 pub fn people(app: &App, a: &Value) -> Rpc {
     let q = s(a, "q").to_lowercase();
     let today = model::today();
-    let answer = asked(app, "hr_records", "share.staff", json!({}));
-    let staff: Vec<(String, String)> = answer["people"]
+    let answer = asked(app, "hr_records", "hr_records_own_staff", json!({}));
+    let staff: Vec<(String, String)> = answer["result"]["people"]
         .as_array()
         .into_iter()
         .flatten()

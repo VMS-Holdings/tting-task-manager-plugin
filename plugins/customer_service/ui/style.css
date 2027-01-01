@@ -1,6 +1,5 @@
 /* Sizes and colours follow the app's design system; colours come only from the app's tokens. */
 :root {
-  --bg: Canvas; --panel: Canvas; --ink: CanvasText; --ink2: GrayText; --ink3: GrayText; --line: ButtonBorder; --input: ButtonBorder; --ring: GrayText;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -100,7 +99,7 @@ mark { background: var(--accent-soft); color: var(--ink); padding: 0 2px; border
 .btn.full { width: 100%; }
 .icon { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 6px; flex: none; }
 .icon:hover { background: var(--hover); }
-.x { color: var(--ink2); border: 0; background: none; padding: 0 2px; font-size: 14px; line-height: 1; border-radius: 4px; }
+.x { width: 24px; height: 24px; flex: none; margin: -2px -6px -2px -4px; color: var(--ink2); border: 0; background: none; padding: 0; font-size: 14px; line-height: 1; border-radius: 4px; }
 .x:hover { color: var(--ink); }
 .seg { display: inline-flex; justify-self: start; min-height: 28px; border: 1px solid var(--line); border-radius: 8px; padding: 1px; background: var(--panel); max-width: 100%; }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; border: 0; background: none; border-radius: 6px; padding: 0 10px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
@@ -119,10 +118,11 @@ select.auto { width: auto; max-width: 100%; }
 .label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--ink2); }
 .field { display: grid; min-width: 0; align-content: start; }
 label.row { font-size: 13px; }
-.switch { width: 32px; height: 18px; border-radius: 9px; background: var(--muted); position: relative; flex: none; border: 1px solid var(--input); padding: 0; }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
-.switch.on { background: var(--ink); border-color: var(--ink); }
-.switch.on::after { left: 16px; }
+/* The clear border is room to press. */
+.switch { width: 38px; height: 24px; border-radius: 12px; background: var(--muted) padding-box; position: relative; flex: none; border: 3px solid transparent; box-shadow: inset 0 0 0 1px var(--input); padding: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
+.switch.on { background-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.switch.on::after { left: 17px; }
 .switch.fixed { opacity: .5; cursor: default; }
 .kindpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kindpick button { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: var(--panel); text-align: left; }
@@ -155,6 +155,10 @@ select.chip { width: auto; height: 24px; padding: 0 24px 0 8px; }
 .joiner { font-size: 11px; color: var(--ink2); padding: 0 6px; height: 20px; display: inline-flex; align-items: center; border-radius: 6px; background: var(--tertiary); }
 
 /* tables */
+.rowbtn, .sort { border: 0; background: none; padding: 0; min-height: 24px; text-align: left; }
+.rowbtn { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.rowbtn:focus-visible { outline-offset: -2px; }
+.sort { font-weight: inherit; }
 .tablewrap, .scroll-x { overflow-x: auto; }
 table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink2); padding: 4px 12px; height: 32px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -173,6 +177,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl td.title { max-width: 240px; }
 .tbl td.title b { display: block; }
 .tbl input:not([type="checkbox"]), .tbl select { height: 28px; }
+.tbl td > select { min-width: 88px; }
 
 /* popover, drawer */
 .anchor { position: relative; }
@@ -204,10 +209,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .panel.dragging { opacity: .85; z-index: 20; box-shadow: 0 8px 24px var(--shadow-color); }
 .panel.nodata { border-style: dashed; }
 .panel.adder { border-style: dashed; align-items: center; justify-content: center; color: var(--ink2); font-size: 13px; cursor: pointer; }
+.panel.adder .tile { position: absolute; inset: 0; border: 0; border-radius: 10px; background: none; }
 .panel.has-pop { z-index: 25; }
 .panel .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-width: 0; }
 .panel .ph .title { font-size: 13px; font-weight: 600; line-height: 28px; min-width: 0; }
 .panel .ph .name { font-size: 12px; color: var(--ink2); min-width: 0; line-height: 28px; }
+.panel .ph .rowbtn.name { font-weight: 400; }
 .panel .ph .icon { margin: 0 -6px 0 0; }
 .panel .body { flex: 1; min-height: 0; overflow: hidden; margin-top: 8px; display: flex; flex-direction: column; }
 .panel .chart { flex: 1; min-height: 0; }
@@ -265,6 +272,7 @@ body.today main { padding: 16px 24px; }
 
 /* documents */
 .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px; font-size: 11px; line-height: 1; background: var(--tertiary); color: var(--ink2); border: 0; margin-left: 3px; vertical-align: 1px; font-variant-numeric: tabular-nums; flex: none; }
+button.cite { min-width: 24px; height: 24px; border: 4px solid transparent; border-radius: 8px; background-clip: padding-box; margin: -4px -4px -4px -1px; }
 button.cite:hover, .cite.on { background: var(--ink); color: var(--bg); }
 .answer { font-size: 14px; line-height: 1.7; }
 .answer p + p { margin-top: 8px; }
@@ -283,6 +291,7 @@ button.cite:hover, .cite.on { background: var(--ink); color: var(--bg); }
   main { padding: 12px 16px 40px; }
   .two, .side-layout, .edit-layout { grid-template-columns: minmax(0, 1fr); }
   .drawer { width: 100vw; }
+  .seg { flex-wrap: wrap; }
 }
 @media (max-width: 520px) {
   .cols2, .cols3, .g3, .kindpick, .frow { grid-template-columns: minmax(0, 1fr); }

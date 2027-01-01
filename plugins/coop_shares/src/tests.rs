@@ -1031,6 +1031,40 @@ fn edit(app: &App, kind: &str, args: Value) -> Result<Value, String> {
     tool(app, &named(kind), args)
 }
 
+#[test]
+fn what_an_assistant_did_not_mean_empties_nothing() {
+    let app = App::test("en");
+    setup(&app, "social");
+    let add = |kind: &str, args: Value| edit(&app, kind, args).unwrap();
+    add("member", json!({ "action": "add", "members": [{ "name": "Kim", "joined": "2026-01-05", "shares": 3, "phone": "010-0000-1234", "note": "pays late", "aliases": ["Kim Shop"], "due": "2026-12-01" }] }));
+    let kept = || {
+        let m = &call(&app, "members.list", json!({}))["rows"][0];
+        assert_eq!(m["phone4"], "1234");
+        json!([m["phone4"], m["note"], m["aliases"], m["due"]])
+    };
+    let before = kept();
+    add("member", json!({ "action": "update", "member": "Kim", "set": { "joined": "2026-01-06", "no": null, "phone": null, "note": null, "aliases": null, "due": null } }));
+    assert_eq!(kept(), before);
+    // Whoever meant to clear it with null hears that it stayed, and how to.
+    let said = |set: Value| edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": set })).unwrap()["summary"].clone();
+    assert_eq!(said(json!({ "no": "1", "due": null, "note": null })), "Kim was corrected. Left as they were, because null changes nothing: `due`, `note`. An empty text or list clears a field.");
+    assert_eq!(said(json!({ "no": "1" })), "Kim was corrected.");
+    for (field, value, says) in [("phone", json!(5678), "`phone` must be text, not 5678"), ("note", json!({ "a": 1 }), "`note` must be text"), ("aliases", json!("Kim Mart"), "`aliases` must be a list")] {
+        assert!(edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": { field: value } })).unwrap_err().contains(says), "{field}");
+    }
+    assert_eq!(kept(), before);
+    assert!(edit(&app, "member", json!({ "action": "update", "member": "Kim", "set": { "note": null } })).unwrap_err().contains("`set` is empty. An empty text or list clears a field, null does not."));
+    add("member", json!({ "action": "update", "member": "Kim", "set": { "note": "", "aliases": [] } }));
+    assert_eq!((&kept()[1], &kept()[2]), (&json!(""), &json!([])));
+    // A new row says so too, in place of losing it.
+    assert!(edit(&app, "member", json!({ "action": "add", "members": [{ "name": "Lee", "joined": "2026-01-05", "shares": 1, "phone": 1234 }] })).unwrap_err().contains("`phone` must be text"));
+    add("fee", json!({ "action": "add", "fees": [{ "date": "2026-02-01", "member": "Kim", "kind": "annual", "amount": 5000, "note": "for 2026" }] }));
+    let fees = || tool(&app, "coop_shares_fees", json!({})).unwrap()["result"].clone();
+    let id = fees()["rows"][0]["id"].clone();
+    add("fee", json!({ "action": "update", "id": id, "set": { "amount": 6000, "note": null, "member": null } }));
+    assert_eq!((&fees()["rows"][0]["amount"], &fees()["rows"][0]["note"]), (&json!(6000), &json!("for 2026")));
+}
+
 fn named(kind: &str) -> String {
     if ["setup", "sample"].contains(&kind) { format!("coop_shares_{kind}") } else { format!("coop_shares_edit_{kind}") }
 }

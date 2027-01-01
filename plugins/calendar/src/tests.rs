@@ -416,17 +416,13 @@ fn places(method: &str, p: &Value) -> Result<Value, String> {
             answered(json!({ "month": args["month"], "rows": rows }))
         }
         ("host.plugins.call", "work_notes_due_tasks", "work_notes") => answered(json!({ "tasks": [{ "id": 3, "text": "초안 검토", "due": "2027-01-02" }, { "id": 5, "text": "이상한 때", "due": "내일" }] })),
-        ("host.plugins.call", "state", "class_timetable") => json!({
-            "courses": [{ "id": 1, "name": "통계학" }],
-            "items": [
-                { "id": 1, "kind": "exam", "title": "기말시험", "course": 1, "date": "2026-12-31", "time": "10:00", "end_time": "12:00", "place": "301호", "done": false },
-                { "id": 2, "kind": "task", "title": "보고서", "course": null, "date": "2026-12-31", "time": "23:59", "end_time": null, "place": "", "done": false },
-                { "id": 3, "kind": "prep", "title": "복습", "course": 1, "date": "2026-12-30", "time": "15:00", "end_time": "17:00", "done": false },
-                { "id": 4, "kind": "task", "title": "낸 것", "course": 1, "date": "2026-12-30", "done": true },
-                { "id": 5, "kind": "party", "title": "모르는 것", "course": 1, "date": "2026-12-30", "done": false },
-                { "id": 6, "kind": "task", "title": "이상한 때", "course": 1, "date": "2026-12-30", "time": "25:00", "done": false },
-            ],
-        }),
+        ("host.plugins.call", "class_timetable_open_dates", "class_timetable") => answered(json!({ "dates": [
+            { "id": 1, "kind": "exam", "course": "통계학", "title": "기말시험", "date": "2026-12-31", "time": "10:00", "end_time": "12:00", "place": "301호" },
+            { "id": 2, "kind": "task", "course": null, "title": "보고서", "date": "2026-12-31", "time": "23:59", "end_time": null, "place": "" },
+            { "id": 3, "kind": "prep", "course": "통계학", "title": "복습", "date": "2026-12-30", "time": "15:00", "end_time": "17:00", "place": "" },
+            { "id": 5, "kind": "party", "course": "통계학", "title": "모르는 것", "date": "2026-12-30", "time": null, "end_time": null, "place": "" },
+            { "id": 6, "kind": "task", "course": "통계학", "title": "이상한 때", "date": "2026-12-30", "time": "25:00", "end_time": null, "place": "" },
+        ] })),
         ("host.plugins.call", "job_applications_open_dates", "job_applications") => answered(json!({ "dates": [
             { "id": "card-1", "kind": "deadline", "company": "들꽃상점", "title": null, "date": "2026-12-31", "time": "18:00" },
             { "id": "event-1", "kind": "interview", "company": "새벽식품", "title": "1차 면접", "date": "2027-01-01", "time": "14:00" },

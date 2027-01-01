@@ -808,7 +808,7 @@ fn update_record(w: &mut Work, record: &str, args: &Value) -> Rpc {
     }
     .ok_or_else(gone)?;
     let old = a.clone();
-    let asked = set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty."))?;
+    let asked = set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty. An empty text or list clears a field, null does not."))?;
     for (k, v) in asked {
         if a.get(k).is_none() || (record == "change" && !["date", "shares"].contains(&k.as_str())) {
             return Err(tell(format!("A {record} has no `{k}` to set.")));
@@ -847,7 +847,7 @@ fn update_member(w: &mut Work, id: i64, set: &Value) -> Rpc {
     let m = w.now.members[&id].clone();
     let joined = acts::joined_of(&w.now, id).map(|c| c.date.clone());
     let mut a = json!({ "name": m.name, "no": m.no, "joined": joined, "phone": m.phone4, "aliases": m.aliases, "due": m.due, "note": m.note });
-    for (k, v) in set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty."))? {
+    for (k, v) in set.as_object().filter(|o| !o.is_empty()).ok_or_else(|| tell("`set` is empty. An empty text or list clears a field, null does not."))? {
         if a.get(k).is_none() {
             return Err(tell(format!("A member has no `{k}` to set here.{}", if k == "shares" { " Use coop_shares_edit_change." } else { "" })));
         }
@@ -1060,6 +1060,22 @@ fn record_of(tool: &str) -> &'static str {
     }
 }
 
+/// What an assistant sent, as `of` tells it: null is what it did not mean, and another kind of value would be read as an empty one, over
+/// what is there.
+fn meant(of: &Value, v: &Value, at: &str) -> Out<Value> {
+    match (&of["type"], v) {
+        (kind, v) if kind == "string" && !v.is_string() => Err(tell(format!("`{at}` must be text, not {v}. Nothing was changed."))),
+        (kind, v) if kind == "array" && !v.is_array() => Err(tell(format!("`{at}` must be a list, not {v}. Nothing was changed."))),
+        (_, Value::Object(o)) => o.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| Ok((k.clone(), meant(&of["properties"][k], v, k)?))).collect::<Out<Map<_, _>>>().map(Value::Object),
+        (_, Value::Array(a)) => a.iter().map(|v| meant(&of["items"], v, at)).collect(),
+        _ => Ok(v.clone()),
+    }
+}
+
+fn meant_for(tool: &Edit, args: &Value) -> Out<Value> {
+    meant(&json!({ "type": "object", "properties": (tool.props)() }), args, "")
+}
+
 /// The action asked for, with everything it needs and nothing it does not take.
 fn act_of(tool: &Edit, args: &Value) -> Out<&'static Act> {
     let name = s(args, "action");
@@ -1138,6 +1154,8 @@ fn plan(w: &Work, tool: &'static Edit, act: &Act, args: &Value, texts: &Texts, l
 }
 
 fn edit(app: &App, tool: &'static Edit, args: &Value, given: Option<&Value>, outside: bool) -> Rpc {
+    let stayed: Vec<String> = args["set"].as_object().into_iter().flatten().filter(|(_, v)| v.is_null()).map(|(k, _)| format!("`{k}`")).collect();
+    let args = &meant_for(tool, args)?;
     let act = act_of(tool, args)?;
     if act.asks && outside {
         return Err(tell(format!("`{}` works only in a conversation inside the app, where the user can approve it", act.name)));
@@ -1159,6 +1177,9 @@ fn edit(app: &App, tool: &'static Edit, args: &Value, given: Option<&Value>, out
     tx.commit()?;
     let reheld = out["reheld"].as_u64().unwrap_or(0);
     out = json!({ "summary": out["summary"], "result": out["result"] });
+    if !stayed.is_empty() {
+        out["summary"] = json!(format!("{} Left as they were, because null changes nothing: {}. An empty text or list clears a field.", out["summary"].as_str().unwrap_or_default(), stayed.join(", ")));
+    }
     if reheld > 0 {
         out["summary"] = json!(format!("{} {reheld} deposits that had linked by themselves are on hold again.", out["summary"].as_str().unwrap_or_default()));
         out["result"]["back_on_hold"] = json!(reheld);
@@ -1201,6 +1222,7 @@ pub fn call(app: &App, name: &str, args: &Value, stamp: Option<&Value>, outside:
 /// What the person reads before allowing a call.
 pub fn card(app: &App, name: &str, args: &Value, lang: &str) -> Rpc {
     let tool = edit_tool(name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
+    let args = &meant_for(tool, args)?;
     let act = act_of(tool, args)?;
     let mut c = app.db()?;
     let tx = c.transaction()?;

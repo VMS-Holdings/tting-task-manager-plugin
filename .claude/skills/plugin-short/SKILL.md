@@ -16,7 +16,7 @@ The video is 1080 × 1920, has no sound, and is made from what the page already 
 
 ## 1. The first line
 
-It is also the still picture people see before it plays, so it has to work alone.
+It is also the still picture people see before it plays, in the list of plugins and on the page, so it has to work alone.
 
 - Say what the reader gets, not what the plugin has. 「말하듯 적으면 가계부가 정리돼요」, not 「AI 가계부 플러그인」.
 - No greeting, no "introducing", no name of the plugin: the name is right above it.

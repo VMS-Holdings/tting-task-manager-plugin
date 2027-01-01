@@ -1,0 +1,26 @@
+/* The abstract, as the server makes it: A4 on its side, always ink on white. */
+.voyage .f { max-width: 260px; min-width: 0; flex: 0 1 auto; }
+.zoom { display: flex; align-items: center; gap: 2px; color: var(--ink2); font-size: 12px; }
+.zoom .icon { font-size: 16px; }
+.zoom span { min-width: 38px; text-align: center; }
+.desk { overflow: auto; background: var(--muted); padding: 16px; }
+.papers { width: max-content; margin: 0 auto; display: grid; gap: 16px; }
+.paper { background: #fff; color: #1c1b1a; width: 1123px; min-height: 794px; padding: 34px 38px; box-shadow: 0 2px 14px var(--shadow-color); }
+.paper h1 { font-size: 20px; text-align: center; margin: 0 0 12px; letter-spacing: .04em; }
+.paper table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.paper td, .paper th { border: 1px solid #8d8a86; padding: 3px 2px; text-align: right; height: 24px; font-weight: 400; }
+.paper th { background: #e6eff0; text-align: center; font-weight: 600; word-break: keep-all; }
+.paper h2 { font-size: 13px; margin: 12px 0 6px; }
+.paper td.t { padding: 3px 2px; white-space: nowrap; }
+.paper .note { font-size: 12px; margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.paper .no { font-size: 12px; text-align: right; margin: 8px 0 0; color: #5b5855; }
+.paper .box { height: 44px; }
+.paper td.l { text-align: left; }
+.paper .c { background: #f3f2ee; font-style: italic; }
+.paper .ttl td { font-weight: 700; border-top: 2px solid #1c1b1a; }
+.paper button[data-report] { color: #0a6573; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; min-width: 24px; }
+.paper button[data-report]:hover { background: #e6eff0; }
+.phead { display: grid; grid-template-columns: 230px 1fr minmax(330px, max-content); gap: 20px; margin-bottom: 14px; font-size: 12px; }
+.phead dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; align-content: start; }
+.phead dd { margin: 0; font-weight: 600; }
+@media (max-width: 640px) { .voyage h1 { display: none; } .voyage .f { flex: 1 1 0; } .voyage .zoom span { display: none; } }

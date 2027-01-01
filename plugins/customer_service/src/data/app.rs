@@ -134,7 +134,7 @@ impl App {
         self.env().lang
     }
 
-    fn pg_url(&self) -> Option<String> {
+    pub fn pg_url(&self) -> Option<String> {
         if let Some((at, v)) = lock(&self.secret).as_ref()
             && at.elapsed() < Duration::from_secs(30)
         {
@@ -196,7 +196,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::util::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
         }
@@ -701,13 +701,15 @@ impl App {
         }
         src.status = "syncing".into();
         src.progress = Some(0);
-        let _ = store.put(Docs::Sources, id, &src);
+        let _ = store.put_back(Docs::Sources, id, &src);
         let target = id.to_string();
         self.start_job(key, "sync", id, 1, move |app| app.run_sync(&target))
     }
 
     fn run_sync(self: &Arc<Self>, id: &str) {
         let store = self.store();
+        // Held until the result is written: a source removed meanwhile would come back with its tables.
+        let guard = lock(&self.write);
         let Some(mut src) = store.source(id) else {
             return;
         };
@@ -716,12 +718,12 @@ impl App {
         } else {
             None
         };
-        let result = {
-            let _guard = lock(&self.write);
-            sources::sync(&store, &mut src, pg.as_deref())
-        };
+        let result = sources::sync(&store, &mut src, pg.as_deref());
         // The document may have been renamed meanwhile: keep the person's fields, take the new tables.
-        let mut latest = store.source(id).unwrap_or(src.clone());
+        let Some(mut latest) = store.source(id) else {
+            sources::forget(&store, &src);
+            return;
+        };
         latest.progress = None;
         match result {
             Ok(()) => {
@@ -746,7 +748,8 @@ impl App {
             }
         }
         let ok = latest.status == "ok";
-        let _ = store.put(Docs::Sources, id, &latest);
+        let _ = store.put_back(Docs::Sources, id, &latest);
+        drop(guard);
         if ok {
             let objects: Vec<String> = store
                 .objects()
@@ -1572,7 +1575,7 @@ impl App {
                     eprintln!("ai {target}: {e}");
                     if let Some(mut p) = app.store().ai_property(&target) {
                         p.error = Some(e);
-                        let _ = app.store().put(Docs::AiProperties, &target, &p);
+                        let _ = app.store().put_back(Docs::AiProperties, &target, &p);
                     }
                     app.host.notice("notice.ai_failed", json!({}), "error");
                 }
@@ -1627,6 +1630,9 @@ impl App {
         let mut low = Vec::new();
         for chunk in rows.chunks(ai::BATCH) {
             let results = self.model_rows(&p, chunk)?;
+            if store.ai_property(id).is_none() {
+                return Ok(done);
+            }
             let inputs: HashMap<&str, &str> = chunk
                 .iter()
                 .map(|(k, i)| (k.as_str(), i.as_str()))
@@ -1667,10 +1673,11 @@ impl App {
             ap.items.truncate(500);
             store.save_approval(&ap)?;
         }
-        let mut latest = store.ai_property(id).unwrap_or(p);
-        latest.last_run_at = Some(now());
-        latest.error = None;
-        store.put(Docs::AiProperties, id, &latest)?;
+        if let Some(mut latest) = store.ai_property(id) {
+            latest.last_run_at = Some(now());
+            latest.error = None;
+            store.put_back(Docs::AiProperties, id, &latest)?;
+        }
         Ok(done)
     }
 

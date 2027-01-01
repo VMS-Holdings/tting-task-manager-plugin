@@ -198,6 +198,10 @@ fn the_requests_carry_the_signature() {
     assert_eq!(b.call("stores.connect", coupang_args())["ok"], true);
 }
 
+fn named_input(field: &str) -> Value {
+    json!({ "code": "BadRequest", "message": "x", "invalidInputs": [{ "name": field, "message": format!("{field} 항목이 유효하지 않습니다.") }] })
+}
+
 #[test]
 fn says_why_and_keeps_nothing() {
     let cases = [
@@ -205,6 +209,12 @@ fn says_why_and_keeps_nothing() {
         (naver_args(), 400, json!({ "code": "BadRequest", "message": "client_id 항목이 유효하지 않습니다." }), "key"),
         (naver_args(), 400, json!({ "code": "BadRequest", "message": "client_secret_sign 항목이 유효하지 않습니다." }), "secret"),
         (naver_args(), 400, json!({ "code": "BadRequest", "message": "timestamp 항목이 유효하지 않습니다." }), "clock"),
+        (naver_args(), 400, named_input("client_secret_sign"), "secret"),
+        (naver_args(), 400, named_input("client_id"), "key"),
+        (naver_args(), 400, named_input("timestamp"), "clock"),
+        (naver_args(), 400, named_input("type"), "refused"),
+        (naver_args(), 400, json!({ "code": "BadRequest", "invalidInputs": [{ "name": "client_secret_sign", "message": "x" }] }), "secret"),
+        (naver_args(), 400, json!({ "code": "BadRequest", "invalidInputs": [{ "name": "sellerTags", "message": "등록할 수 없는 태그입니다: timestamp" }] }), "refused"),
         (naver_args(), 429, json!({ "code": "GW.RATE_LIMIT" }), "rate"),
         (naver_args(), 0, Value::Null, "offline"),
         (naver_args(), 200, Value::Null, "market"),

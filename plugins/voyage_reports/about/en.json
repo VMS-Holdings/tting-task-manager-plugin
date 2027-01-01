@@ -1,0 +1,70 @@
+{
+  "short": {
+    "title": "Paste logbook text and the noon report fills in"
+  },
+  "screens": {
+    "fleet": {
+      "title": "Ships and reports at a glance",
+      "body": "See where each ship is, whether today's noon report has been sent, and how much fuel remains."
+    },
+    "report": {
+      "title": "Catch errors before you send",
+      "body": "If the fuel ROB does not match the last report, you are told and shown the calculated value."
+    },
+    "abstract": {
+      "title": "The voyage abstract makes itself",
+      "body": "Departure, noon and arrival reports are gathered by voyage into tables of distance, speed and fuel."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Paste logbook text in “Fill from text” and check the values read",
+      "body": "The text is sent to an AI model to be read. Reading photos and PDFs needs Claude Code on this computer. Without it, paste text or enter the values by hand."
+    },
+    "fix": {
+      "title": "Look at the flagged values and correct them",
+      "body": "If a number was copied wrongly, you can change it to the calculated value right away."
+    },
+    "send": {
+      "title": "Copy the mail text in “Send”",
+      "body": "The plugin does not send mail. Copy and paste the text, or save the file and attach it, then send it yourself."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": {
+        "title": "Records on board",
+        "body": "Logbook and messenger text, photos, PDFs and values entered by hand"
+      },
+      "mail": {
+        "title": "Reports from ships",
+        "body": "Ashore, add the text or file of the mail you received"
+      }
+    },
+    "work": {
+      "read": {
+        "title": "Read report values from text"
+      },
+      "check": {
+        "title": "Check fuel ROB and times"
+      },
+      "write": {
+        "title": "Make mail text and documents"
+      }
+    },
+    "to": {
+      "shore": {
+        "title": "Mail to send ashore",
+        "body": "You copy the text or attach the file and send it"
+      },
+      "abstract": {
+        "title": "Voyage abstract",
+        "body": "Save as PDF or Excel. The data stays on this computer"
+      },
+      "emission": {
+        "title": "Carbon emissions reporting",
+        "body": "Export a CSV and add it to that plugin"
+      }
+    }
+  }
+}

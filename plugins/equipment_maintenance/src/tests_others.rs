@@ -19,17 +19,17 @@ fn give(app: &App, name: &str, args: Value) -> Value {
 
 fn staff() -> Value {
     let today = day_of(plugin_kit::now_ms());
-    json!({ "people": [
+    json!({ "summary": "4 people", "result": { "people": [
         { "id": "1", "name": "서하늘", "dept": "생산팀", "joined": "2020-01-01", "left": null },
         { "id": "2", "name": "나간이", "dept": null, "joined": "2020-01-01", "left": plus(today, -1).to_string() },
         { "id": "3", "name": "올이", "dept": null, "joined": plus(today, 1).to_string(), "left": null },
-        { "id": "4", "name": "오늘까지", "dept": null, "joined": "2020-01-01", "left": today.to_string() }] })
+        { "id": "4", "name": "오늘까지", "dept": null, "joined": "2020-01-01", "left": today.to_string() }] } })
 }
 
 #[test]
 fn people_who_work_today_are_offered_once() {
     let app = open();
-    app.host.stand_in(|_, p| if p["id"] == "hr_records" { Ok(staff()) } else { Err("no".into()) });
+    app.host.stand_in(|_, p| if p["method"] == "hr_records_own_staff" { Ok(staff()) } else { Err("no".into()) });
     let got = call(&app, "others.staff", json!({}));
     assert_eq!((got["people"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap()).collect::<Vec<_>>(), &got["fresh"]), (vec!["1", "4"], &json!(true)));
     let id = call(&app, "others.take_staff", json!({ "ids": ["1"] }))["ids"][0].clone();
@@ -52,7 +52,7 @@ fn a_slow_plugin_shows_the_last_answer_and_a_missing_one_nothing() {
     assert_eq!(call(&app, "others.staff", json!({}))["fresh"], false);
     app.host.stand_in(|_, _| Ok(json!({ "nothing": 1 })));
     assert_eq!(call(&app, "others.staff", json!({}))["people"].as_array().unwrap().len(), 2, "an answer of the wrong shape does not take the place of a good one");
-    for why in ["plugin hr_records is not installed", "hr_records 9.0.0 is not in range ^0.1", "hr_records does not provide share.staff"] {
+    for why in ["plugin hr_records is not installed", "hr_records 9.0.0 is not in range ^0.1", "hr_records does not provide hr_records_own_staff"] {
         app.host.stand_in(move |_, _| Err(why.into()));
         assert_eq!(call(&app, "others.staff", json!({})), json!({ "off": true }), "{why}");
     }

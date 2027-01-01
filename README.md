@@ -107,7 +107,12 @@ The video is 1080 × 1920 without sound. It opens with `short.title` of `about.j
 steps of the page one by one. `publish.mjs` refuses a page whose video is missing in any language. How to write the line and
 what to look for before publishing is in the [`plugin-short`](./.claude/skills/plugin-short/SKILL.md) skill.
 
-The app fits every picture into 16:10 and keeps the top: one that is wider loses its sides. `icon` is one of `ICONS` in
+The list of plugins is made of these videos. `registry.json` carries what the app draws until a video arrives: its first line as
+`headline` and its color as `tile`. Both are those of the video that is out, so a new `short.title` or `app.tile` is seen in the
+list after the next `publish.mjs`.
+
+On the page, `good` and `screens` follow each other as large pictures, then `steps`, then `flow`. The app crops a picture to
+16:9, 4:3 or 16:10 and keeps its top left corner; pressing it shows all of it. `icon` is one of `ICONS` in
 `scripts/lib.mjs`; `npm run check` refuses any other, because the app would show a puzzle piece.
 
 `scripts/about/<id>.mjs` fills the plugin with `scripts/about/samples/<lang>.json` and takes the pictures `about.json` names.

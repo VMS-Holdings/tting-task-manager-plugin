@@ -2,6 +2,8 @@
 const board = (() => {
   const { t, errorText, call } = scope('board')
   const render = () => app.render('board')
+  /** `quiet`: a tool changed something, and the app draws once when every part is read. */
+  const show = (quiet) => { if (!quiet) render() }
   const openData = () => app.open('data', 'sources')
   const ROW = 60, GAP = 12, COLS = 12
   const charts = []
@@ -52,12 +54,12 @@ const board = (() => {
   const rangeText = (r) => r ? (r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} ~ ${shortDate(r.to)}`) : ''
 
   const MORE = '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.4" style="fill:var(--ink2)"/><circle cx="8" cy="8" r="1.4" style="fill:var(--ink2)"/><circle cx="13" cy="8" r="1.4" style="fill:var(--ink2)"/></svg>'
-  const more = (onclick) => h('button', { class: 'icon', type: 'button', onclick, html: MORE, 'aria-label': t('ui.menu') })
-  const grip = () => h('span', { class: 'grip', html: '<i></i><i></i><i></i><i></i><i></i><i></i>' })
+  const more = (onclick) => h('button', { class: 'icon', type: 'button', onclick, 'aria-label': t('ui.menu') }, drawn('', MORE))
+  const grip = () => h('span', { class: 'grip' }, Array.from({ length: 6 }, () => h('i')))
   const toneDot = (tone) => tone === 'good' ? dot('ok', t('ui.better')) : tone === 'bad' ? dot('danger', t('ui.worse')) : null
   function legend(series, bars) {
     const mark = (i, s) => bars ? `<svg width="10" height="10"><rect width="10" height="10" rx="3" style="fill:${FILLS[i % 6]}"/></svg>` : `<svg width="18" height="8"><line x1="0" x2="18" y1="4" y2="4" style="${stroke(i, s)}"/></svg>`
-    return h('div', { class: 'legend' }, series.map((s, i) => h('span', {}, h('span', { html: mark(i, s) }), s.name || '')))
+    return h('div', { class: 'legend' }, series.map((s, i) => h('span', {}, drawn('', mark(i, s)), s.name || '')))
   }
   function stroke(i, s = {}) {
     const k = s.dash ? { c: 'var(--ring)', w: 1.5, d: '3 4' } : STROKES[i % 6]
@@ -157,7 +159,7 @@ const board = (() => {
   function vbars(items, w, h) {
     const n = items.length || 1, gap = 4, padB = 20, step = (w + gap) / n, bw = Math.min(28, step - gap)
     const max = Math.max(...items.map((i) => i.count), 1)
-    let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
+    let s = `<svg role="img" aria-label="${esc(t('ui.by_day'))}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
     items.forEach((it, i) => {
       const bh = it.count / max * (h - padB - 6), x = i * step + (step - gap - bw) / 2
       s += `<rect x="${x.toFixed(1)}" y="${(h - padB - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" style="fill:var(--ink2)"/>`
@@ -215,20 +217,27 @@ const board = (() => {
   const current = () => S.ov?.dashboards.find((d) => d.id === S.dash) || S.ov?.dashboards[0]
   const shown = () => S.edit ? S.draft : current()
 
-  async function refresh() {
+  async function refresh(quiet) {
     try {
       S.ov = await call('overview')
       S.exports = S.ov.exports || []
-      if (!S.ov.dashboards.some((d) => d.id === S.dash)) S.dash = S.ov.dashboards[0]?.id ?? null
-    } catch (e) { S.ov = { dashboards: [], views: [], metrics: [], objects: [], pins: [], exports: [], error: e.message } }
-    render()
-    load()
+      if (!S.ov.dashboards.some((d) => d.id === S.dash)) { S.dash = S.ov.dashboards[0]?.id ?? null; S.edit = false; S.explain = null }
+      if (S.edit) followDraft(current())
+      if (S.explain && !current().panels.some((p) => p.id === S.explain.panel)) S.explain = null
+      if (S.an.metric && !metricOf(S.an.metric)) S.an.metric = ''
+      if (S.rec.object && !objectOf(S.rec.object)) Object.assign(S.rec, { object: '', groups: [[]], columns: null, sort: null, nl: null, view: null, data: null, offset: 0, dirty: false })
+    } catch (e) {
+      if (quiet && S.ov) return toast(errorText(e))
+      S.ov = { dashboards: [], views: [], metrics: [], objects: [], pins: [], exports: [], error: e.message }
+    }
+    show(quiet)
+    return load(quiet)
   }
-  function load() {
+  function load(quiet) {
     if (!S.ov?.metrics.length) return
-    if (S.tab === 'board') loadBoard()
-    if (S.tab === 'records') initRecords()
-    if (S.tab === 'analysis') loadAnalysis()
+    if (S.tab === 'board') return loadBoard(quiet)
+    if (S.tab === 'records') return initRecords(quiet)
+    if (S.tab === 'analysis') return loadAnalysis(quiet)
   }
   /** `board` on the first tab, `analysis` or `records` on the second. */
   function open(tab) {
@@ -242,7 +251,7 @@ const board = (() => {
     app.open('why', 'analysis')
   }
   let reads = 0
-  async function loadBoard() {
+  async function loadBoard(quiet) {
     const d = current()
     if (!d) return
     const mine = ++reads
@@ -250,28 +259,40 @@ const board = (() => {
     const got = await call('board', { id: d.id, ...periodArgs() }).catch((e) => ({ error: e.message, panels: {} }))
     // Another dashboard or period was asked for since.
     if (mine !== reads) return
+    // A panel that is not saved yet is read on its own.
+    const unsaved = S.edit ? S.draft.panels.filter((p) => !d.panels.some((q) => q.id === p.id)) : []
+    for (const p of unsaved) if (S.board?.panels[p.id]) got.panels[p.id] = S.board.panels[p.id]
     S.board = got
     S.boardBusy = false
-    render()
+    show(quiet)
   }
   async function reloadPanel(p) {
-    try {
-      const v = await call('panel', { panel: p, ...periodArgs() })
-      S.board.panels[p.id] = v
-    } catch (e) { S.board.panels[p.id] = { error: e.message } }
+    let v
+    try { v = await call('panel', { panel: p, ...periodArgs() }) } catch (e) { v = { error: e.message } }
+    if (S.board) S.board.panels[p.id] = v
     render()
   }
-  async function saveDash(d, moved) {
-    try {
-      const r = await call('save_dashboard', { dashboard: d, moved })
-      const i = S.ov.dashboards.findIndex((x) => x.id === r.dashboard.id)
-      if (i >= 0) S.ov.dashboards[i] = r.dashboard
-      return r.dashboard
-    } catch (e) {
-      toast(errorText(e))
-      // Deleted elsewhere: there is nothing left to edit.
-      if (e.message === 'error.not_found') { S.edit = false; refresh() }
-    }
+  /** Saves the dashboard as `change` makes it from what is saved now, so what a tool changed meanwhile stays. */
+  function changeDash(id, change) {
+    return inTurn(async () => {
+      try {
+        const now = (await call('overview')).dashboards.find((x) => x.id === id)
+        if (!now) throw new Error('error.not_found')
+        const r = await call('save_dashboard', { dashboard: change(now) })
+        const i = S.ov.dashboards.findIndex((x) => x.id === id)
+        if (i >= 0) S.ov.dashboards[i] = r.dashboard
+        return r.dashboard
+      } catch (e) {
+        toast(errorText(e))
+        // Deleted elsewhere: there is nothing left to edit.
+        if (e.message === 'error.not_found') { S.edit = false; refresh() }
+      }
+    })
+  }
+  /** What a tool changed comes into the draft, and into what Undo goes back to. */
+  function followDraft(now) {
+    S.undo = S.undo.map((d) => rebase(S.draftWas, d, now))
+    return follow(S, 'draft', now)
   }
 
   function openPop(kind, e, extra = {}) {
@@ -296,16 +317,16 @@ const board = (() => {
         S.pop?.kind === 'range' ? rangePop(pick) : null))
   }
   function rangePop(pick) {
-    const f = { from: S.period.from || (S.board?.range?.from ?? ''), to: S.period.to || (S.board?.range?.to ?? '') }
+    const f = S.pop.f ??= { from: S.period.from || (S.board?.range?.from ?? ''), to: S.period.to || (S.board?.range?.to ?? '') }
     return h('div', { class: 'pop', style: 'right:0;top:34px;width:240px', onclick: (e) => e.stopPropagation() },
       h('div', { class: 'body' }, field(t('ui.compare'), select(S.period.compare, COMPARES.map((k) => [k, t('compare.' + k)]), (v) => pick({ compare: v }), { class: 'sm' }))),
       h('div', { class: 'sep' }),
-      PRESETS.map((k) => h('button', { type: 'button', class: 'mi', onclick: () => pick({ preset: k }) }, t('preset.' + k), S.period.preset === k ? h('span', {}, '✓') : null)),
+      PRESETS.map((k) => h('button', { type: 'button', class: 'mi', 'aria-pressed': S.period.preset === k, onclick: () => pick({ preset: k }) }, t('preset.' + k), S.period.preset === k ? h('span', {}, '✓') : null)),
       h('div', { class: 'sep' }),
       h('div', { class: 'grp' }, t('preset.custom')),
       h('div', { class: 'body' },
-        h('input', { type: 'date', value: f.from, oninput: (e) => { f.from = e.target.value } }),
-        h('input', { type: 'date', value: f.to, oninput: (e) => { f.to = e.target.value } }),
+        h('input', { type: 'date', id: 'range-from', 'aria-label': t('ui.from'), value: f.from, oninput: (e) => { f.from = e.target.value } }),
+        h('input', { type: 'date', id: 'range-to', 'aria-label': t('ui.to'), value: f.to, oninput: (e) => { f.to = e.target.value } }),
         btn('sm', t('ui.apply'), () => f.from && f.to && pick({ preset: 'custom', from: f.from, to: f.to }))))
   }
 
@@ -315,14 +336,14 @@ const board = (() => {
     if (!d) return [empty(t('ui.no_dashboards'), null, btn('outline sm', t('ui.new_dashboard'), newDashboard))]
     if (S.edit) {
       const side = h('div', {},
-        h('div', { class: 'list' }, ov.dashboards.map((x) => h('button', { type: 'button', class: x.id === S.dash ? 'sel' : '', onclick: () => switchDash(x.id) },
+        h('div', { class: 'list' }, ov.dashboards.map((x) => h('button', { type: 'button', class: x.id === S.dash ? 'sel' : '', 'aria-current': x.id === S.dash, 'data-id': x.id, onclick: () => switchDash(x.id) },
           h('span', { class: 'grow ellipsis' }, x.id === S.dash ? S.draft.name : x.name), h('span', { class: 'meta' }, String((x.id === S.dash ? S.draft : x).panels.length))))),
         h('div', { class: 'stack mt8' }, btn('outline sm', t('ui.new_dashboard'), newDashboard), btn('outline sm', t('ui.duplicate'), () => duplicateDash(S.dash)),
           btn('danger sm', t('ui.delete_dashboard'), deleteDash, { disabled: ov.dashboards.length < 2 })))
       const main = h('div', {},
         h('div', { class: 'between wrap' },
-          h('input', { value: S.draft.name, style: 'width:240px;font-weight:600', maxlength: 60, oninput: (e) => { S.draft.name = e.target.value }, 'aria-label': t('ui.dashboard_name') }),
-          periodBar(loadBoard)),
+          h('input', { id: 'dash-name-' + S.dash, value: S.draft.name, style: 'width:240px;font-weight:600', maxlength: 60, oninput: (e) => { S.draft.name = e.target.value }, 'aria-label': t('ui.dashboard_name') }),
+          periodBar(() => loadBoard())),
         gridView(d, true))
       return [h('div', { class: 'edit-layout' }, side, main)]
     }
@@ -330,15 +351,15 @@ const board = (() => {
     const versus = S.period.compare === 'none' ? null : h('span', { class: 'meta' }, S.board?.cmp ? t('ui.versus', { range: rangeText(S.board.cmp) }) : t('compare.' + S.period.compare))
     return [h('div', { class: 'sec' }, h('h2', {}, t('ui.metrics')), versus, names ? h('div', { class: 'r' }, names) : null), gridView(d, false)]
   }
-  let turn = 0
+  let switches = 0
   /** Shows this dashboard once what is being edited is saved. Of several picked in a row, the last one. */
   async function switchDash(id) {
-    const mine = ++turn
-    if (S.edit && !(await saveEdit()) || mine !== turn) return
+    const mine = ++switches
+    if (S.edit && !(await saveEdit()) || mine !== switches) return
     S.dash = id
     S.board = null
     S.explain = null
-    if (S.edit) { S.draft = structuredClone(current()); S.undo = [] }
+    if (S.edit) beginDraft()
     render()
     loadBoard()
   }
@@ -362,11 +383,11 @@ const board = (() => {
   }
   async function deleteDash() {
     const d = current()
-    if (!(await confirmAsk(t('ui.delete_dashboard_q', { name: d.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.delete_dashboard_q', { name: d.name }), t('ui.delete')))) return
+    S.edit = false
     try {
       await call('delete_dashboard', { id: d.id })
       S.ov.dashboards = S.ov.dashboards.filter((x) => x.id !== d.id)
-      S.edit = false
       S.dash = S.ov.dashboards[0]?.id
       render(); loadBoard()
     } catch (e) { toast(errorText(e)) }
@@ -404,7 +425,7 @@ const board = (() => {
       box.append(el)
     }
     if (adder) {
-      const el = h('div', { class: 'panel adder', onclick: (e) => openPop('add', e, { at: 'tile' }) }, t('ui.add_panel'), S.pop?.kind === 'add' && S.pop.at === 'tile' ? addPop('tile') : null)
+      const el = h('div', { class: 'panel adder' }, h('button', { type: 'button', class: 'tile', 'aria-expanded': S.pop?.kind === 'add' && S.pop.at === 'tile', onclick: (e) => openPop('add', e, { at: 'tile' }) }, t('ui.add_panel')), S.pop?.kind === 'add' && S.pop.at === 'tile' ? addPop('tile') : null)
       el._p = adder
       box.append(el)
     }
@@ -456,14 +477,17 @@ const board = (() => {
     const m = metricOf(p.metric)
     const titleCls = p.kind === 'kpi' ? 'name ellipsis' : 'title ellipsis'
     const titleRow = h('div', { class: 'ph' },
-      h('div', { class: 'row', style: 'align-items:flex-start;min-width:0' }, edit ? grip() : null, h('span', { class: titleCls, title: panelTitle(p, data) }, panelTitle(p, data))),
+      h('div', { class: 'row', style: 'align-items:flex-start;min-width:0' }, edit ? grip() : null,
+        edit ? h('button', { type: 'button', class: 'rowbtn ' + titleCls, 'aria-pressed': sel, title: panelTitle(p, data), onclick: () => { S.sel = p.id; render() } }, panelTitle(p, data)) : h('span', { class: titleCls, title: panelTitle(p, data) }, panelTitle(p, data))),
       h('div', { class: 'row', style: 'flex:none' },
-        !edit && p.kind === 'trend' && m ? select(p.opts.by || '', [['', t('ui.no_split')], ...splitFields(m.object).map((f) => [f.field, t('ui.split_by', { by: f.name })])], (v) => quickChange(p, { opts: { ...p.opts, by: v } }), { class: 'sm', style: 'width:120px' }) : null,
-        !edit && p.kind === 'breakdown' && m ? select(p.prop || data?.prop || '', splitFields(m.object).map((f) => [f.field, f.name]), (v) => quickChange(p, { prop: v }), { class: 'sm', style: 'width:110px' }) : null,
+        !edit && p.kind === 'trend' && m ? select(p.opts.by || '', [['', t('ui.no_split')], ...splitFields(m.object).map((f) => [f.field, t('ui.split_by', { by: f.name })])], (v) => quickChange(p, (q) => { q.opts.by = v }), { class: 'sm', style: 'width:120px', 'aria-label': t('ui.split') }) : null,
+        !edit && p.kind === 'breakdown' && m ? select(p.prop || data?.prop || '', splitFields(m.object).map((f) => [f.field, f.name]), (v) => quickChange(p, (q) => { q.prop = v }), { class: 'sm', style: 'width:110px', 'aria-label': t('ui.property') }) : null,
         nodata ? null : more((e) => openPop('panel', e, { panel: p.id, at: 'panel' }))))
-    const el = h('div', { class: cls, 'data-id': p.id, onclick: edit ? (e) => { if (S.sel !== p.id) { S.sel = p.id; render() } } : null }, titleRow, panelBody(p, data, edit))
+    const el = h('div', { class: cls, 'data-id': p.id }, titleRow, panelBody(p, data, edit))
     if (pop) el.append(panelPop(p, edit))
     if (edit) {
+      // The title is the button; a press anywhere on the panel does the same.
+      el.addEventListener('click', () => { if (S.sel !== p.id) { S.sel = p.id; render() } })
       el.querySelector('.grip').addEventListener('pointerdown', (e) => startDrag(e, p, 'move'))
       if (sel) { const r = h('span', { class: 'rs' }); r.addEventListener('pointerdown', (e) => startDrag(e, p, 'size')); el.append(r) }
     }
@@ -510,7 +534,7 @@ const board = (() => {
       h('div', { class: 'row meta' },
         cmp ? h('span', { class: 'delta', title: t(S.period.compare === 'year' ? 'ui.vs_year' : 'ui.vs_prev') }, toneDot(d.tone), deltaText(d.delta, d.delta_kind)) : null,
         d.target != null ? h('span', { class: 'ellipsis num', title: gapText(d.target_gap, unit) }, t('ui.target_short', { v: fmtNum(d.target, unit) })) : null),
-      (d.spark || []).length > 1 ? h('span', { class: 'spk', html: spark(d.spark) }) : null)
+      (d.spark || []).length > 1 ? drawn('spk', spark(d.spark)) : null)
   }
   const deltaCell = (change, good) => h('span', { class: 'delta' }, toneDot(tone(change, good)), deltaText(change, 'pct'))
   function tableBody(d, unit) {
@@ -525,18 +549,15 @@ const board = (() => {
         r.cells.map((v, j) => h('td', { class: 'r' }, fmtNum(v, cols[j].metric.unit)))))))
   }
   function tone(d, good) { return d == null || Math.abs(d) < 1e-9 ? 'flat' : (d > 0) === (good !== 'down') ? 'good' : 'bad' }
-  async function quickChange(p, patch) {
-    const d = structuredClone(current())
-    const q = d.panels.find((x) => x.id === p.id)
-    Object.assign(q, patch)
-    const saved = await saveDash(d)
-    if (saved) { render(); reloadPanel(saved.panels.find((x) => x.id === p.id)) }
+  async function quickChange(p, change) {
+    const find = (d) => d.panels.find((x) => x.id === p.id)
+    const saved = await changeDash(S.dash, (d) => { const q = find(d); if (!q) throw new Error('error.not_found'); change(q); return d })
+    if (saved) { render(); reloadPanel(find(saved)) }
   }
 
   // panel menu
   function panelPop(p, edit) {
     const m = metricOf(p.metric)
-    const stop = (e) => e.stopPropagation()
     const items = []
     if (edit) {
       const o = p.opts
@@ -545,13 +566,13 @@ const board = (() => {
         items.push(h('div', { class: 'grp' }, t('ui.chart_kind')),
           h('div', { class: 'body', style: 'padding:4px 10px 8px' }, seg(o.chart || 'line', [['line', t('chart.line')], ['bar', t('chart.bar')], ['area', t('chart.area')], ['table', t('chart.table')]], (v) => upd({ opts: { ...o, chart: v } }), 'sm')),
           h('div', { class: 'sep' }),
-          h('div', { class: 'mi' }, t('ui.target_line'), sw(o.target, () => upd({ opts: { ...o, target: !o.target } }))),
-          h('div', { class: 'mi' }, t('ui.show_values'), sw(o.values, () => upd({ opts: { ...o, values: !o.values } }))),
-          h('div', { class: 'mi' }, t('ui.legend'), sw(o.legend !== false, () => upd({ opts: { ...o, legend: o.legend === false } }))),
-          h('div', { class: 'mi' }, t('ui.split'), select(o.by || '', [['', t('ui.none')], ...splitFields(m?.object).map((f) => [f.field, f.name])], (v) => upd({ opts: { ...o, by: v } }), { class: 'sm', style: 'width:110px' })))
+          h('div', { class: 'mi' }, t('ui.target_line'), sw(t('ui.target_line'), o.target, () => upd({ opts: { ...o, target: !o.target } }))),
+          h('div', { class: 'mi' }, t('ui.show_values'), sw(t('ui.show_values'), o.values, () => upd({ opts: { ...o, values: !o.values } }))),
+          h('div', { class: 'mi' }, t('ui.legend'), sw(t('ui.legend'), o.legend !== false, () => upd({ opts: { ...o, legend: o.legend === false } }))),
+          h('div', { class: 'mi' }, t('ui.split'), select(o.by || '', [['', t('ui.none')], ...splitFields(m?.object).map((f) => [f.field, f.name])], (v) => upd({ opts: { ...o, by: v } }), { class: 'sm', style: 'width:110px', 'aria-label': t('ui.split') })))
       }
       if (p.kind === 'breakdown' || p.kind === 'table') {
-        items.push(h('div', { class: 'mi' }, t('ui.property'), select(p.prop || '', splitFields(m?.object).map((f) => [f.field, f.name]), (v) => upd({ prop: v }), { class: 'sm', style: 'width:120px' })))
+        items.push(h('div', { class: 'mi' }, t('ui.property'), select(p.prop || '', splitFields(m?.object).map((f) => [f.field, f.name]), (v) => upd({ prop: v }), { class: 'sm', style: 'width:120px', 'aria-label': t('ui.property') })))
       }
       if (p.kind === 'table') {
         const same = (S.ov.metrics || []).filter((x) => x.object === m?.object && x.id !== p.metric)
@@ -559,7 +580,7 @@ const board = (() => {
           h('input', { type: 'checkbox', checked: p.metrics.includes(x.id), onchange: (e) => upd({ metrics: e.target.checked ? [...p.metrics, x.id] : p.metrics.filter((k) => k !== x.id) }) }), x.name))))
       }
       if (items.length) items.push(h('div', { class: 'sep' }))
-      items.push(h('div', { class: 'mi' }, t('ui.change_metric'), select(p.metric, S.ov.metrics.map((x) => [x.id, x.name]), (v) => upd({ metric: v, prop: '', metrics: [], opts: { ...p.opts, by: '' } }), { class: 'sm', style: 'width:120px' })),
+      items.push(h('div', { class: 'mi' }, t('ui.change_metric'), select(p.metric, S.ov.metrics.map((x) => [x.id, x.name]), (v) => upd({ metric: v, prop: '', metrics: [], opts: { ...p.opts, by: '' } }), { class: 'sm', style: 'width:120px', 'aria-label': t('ui.change_metric') })),
         h('button', { type: 'button', class: 'mi', onclick: () => duplicatePanel(p) }, t('ui.duplicate_panel')),
         h('button', { type: 'button', class: 'mi danger', onclick: () => removePanel(p) }, t('ui.delete_panel')))
     } else {
@@ -573,18 +594,19 @@ const board = (() => {
         h('button', { type: 'button', class: 'mi', onclick: () => exportPanelCsv(p) }, t('ui.export_csv')),
         h('button', { type: 'button', class: 'mi', onclick: () => exportPng(p) }, t('ui.export_png')))
     }
-    return h('div', { class: 'pop', style: `right:8px;top:40px;width:${edit ? 260 : 200}px`, onclick: stop, onpointerdown: stop }, items)
+    return h('div', { class: 'pop', style: `right:8px;top:40px;width:${edit ? 260 : 200}px`, onclick: (e) => e.stopPropagation(), onpointerdown: (e) => e.stopPropagation() }, items)
   }
   async function pin(metric, on) {
     try { S.ov.pins = (await call('pin', { metric, on })).pins; S.pop = null; toast(t(on ? 'ui.pinned' : 'ui.unpinned'), 'ok'); render() } catch (e) { toast(errorText(e)) }
   }
 
   // ---------- edit mode ----------
-  function startEdit() { S.edit = true; S.draft = structuredClone(current()); S.undo = []; S.sel = null; S.pop = null; S.explain = null; render() }
+  function beginDraft() { S.draft = null; S.undo = []; follow(S, 'draft', current()) }
+  function startEdit() { S.edit = true; beginDraft(); S.sel = null; S.pop = null; S.explain = null; render() }
   function pushUndo() { S.undo.push(structuredClone(S.draft)); if (S.undo.length > 50) S.undo.shift() }
   function undo() { const d = S.undo.pop(); if (d) { S.draft = d; render() } }
   /** Saves what is being edited. When that fails the edit stays open, so nothing written is lost. */
-  const saveEdit = async () => !!(await saveDash(S.draft)) || !S.edit
+  const saveEdit = async () => !!(await changeDash(S.draft.id, followDraft)) || !S.edit
   async function finishEdit() {
     if (!(await saveEdit())) return
     S.edit = false; S.sel = null; S.pop = null; S.undo = []
@@ -606,14 +628,12 @@ const board = (() => {
     reloadPanel(p)
   }
   function addPop(at = 'head') {
-    const f = { kind: 'kpi', metric: S.ov.metrics[0]?.id }
-    const tile = at === 'tile' ? (() => { const a = freeSpot(S.draft.panels, 3, 2); return a })() : null
+    const f = S.pop.f ??= { kind: 'kpi', metric: S.ov.metrics[0]?.id }
+    const tile = at === 'tile' ? freeSpot(S.draft.panels, 3, 2) : null
     return h('div', { class: 'pop', style: at === 'tile' ? 'left:0;top:calc(100% + 6px);width:260px' : 'right:0;top:34px;width:260px', onclick: (e) => e.stopPropagation() },
       h('div', { class: 'body' },
-        h('label', { class: 'meta' }, t('ui.panel_kind')),
-        select(f.kind, [['kpi', t('kind.kpi')], ['trend', t('kind.trend')], ['breakdown', t('kind.breakdown')], ['table', t('kind.table')]], (v) => { f.kind = v }),
-        h('label', { class: 'meta' }, t('ui.metric')),
-        select(f.metric, S.ov.metrics.map((m) => [m.id, m.name]), (v) => { f.metric = v }),
+        field(t('ui.panel_kind'), select(f.kind, [['kpi', t('kind.kpi')], ['trend', t('kind.trend')], ['breakdown', t('kind.breakdown')], ['table', t('kind.table')]], (v) => { f.kind = v })),
+        field(t('ui.metric'), select(f.metric, S.ov.metrics.map((m) => [m.id, m.name]), (v) => { f.metric = v })),
         btn('sm', t('ui.add'), () => addPanel(f.kind, f.metric, f.kind === 'kpi' ? tile : null))))
   }
   function duplicatePanel(p) {
@@ -679,23 +699,24 @@ const board = (() => {
     return h('div', {},
       h('div', { class: 'between wrap' },
         h('p', { class: 'b' }, r.answer),
-        h('div', { class: 'row' }, btn('outline sm', t('ui.add_to_board'), () => addAskToBoard(r)), btn('outline sm', t('ui.analyze'), () => analyze(r.metric.id)))),
+        h('div', { class: 'row' }, btn('outline sm', t('ui.add_to_board'), () => addAskToBoard(r), { disabled: !current() }), btn('outline sm', t('ui.analyze'), () => analyze(r.metric.id)))),
       !c.labels?.length ? h('div', { class: 'meta mt8' }, t('ui.no_data_period')) : c.labels.length < 3 && series.length < 2 ? null : chartBox((w, hh) => chart({ w, h: hh, label: r.answer, labels: c.labels, series, kind: c.labels.length < 3 ? 'bar' : 'line', endLabels: true, yfmt: (v) => unit === '%' ? fmtNum(v) + '%' : fmtNum(v) }), 180, 'chart mt8'))
   }
+  const addToBoard = (panel) => changeDash(current().id, (d) => {
+    const [x, y] = freeSpot(d.panels, panel.w, panel.h)
+    return { ...d, panels: [...d.panels, { id: '', metrics: [], prop: '', x, y, ...panel }] }
+  })
   async function addAskToBoard(r) {
-    const d = structuredClone(current())
-    const [x, y] = freeSpot(d.panels, 6, 5)
-    d.panels.push({ id: '', kind: 'trend', metric: r.metric.id, metrics: [], prop: '', x, y, w: 6, h: 5, opts: { chart: 'line', target: false, values: false, legend: true, by: r.by || '' } })
-    if (await saveDash(d)) { toast(t('ui.added'), 'ok'); render(); loadBoard() }
+    if (await addToBoard({ kind: 'trend', metric: r.metric.id, w: 6, h: 5, opts: { chart: 'line', target: false, values: false, legend: true, by: r.by || '' } })) { toast(t('ui.added'), 'ok'); render(); loadBoard() }
   }
 
   // ---------- chart notes ----------
   async function explain(p) {
     S.pop = null
-    S.explain = { panel: p.id, p, busy: true }
+    const note = S.explain = { panel: p.id, p, busy: true }
     render()
-    try { S.explain.data = await call('explain', { panel: p, ...periodArgs() }) } catch (e) { S.explain.error = e.message }
-    S.explain.busy = false
+    try { note.data = await call('explain', { panel: p, ...periodArgs() }) } catch (e) { note.error = e.message }
+    note.busy = false
     render()
   }
   function explainText(d) {
@@ -737,7 +758,7 @@ const board = (() => {
       h('div', { class: 'sep' }),
       h('div', { class: 'grp' }, t('ui.one_panel')),
       h('div', { class: 'mi' }, h('button', { type: 'button', class: 'btn ghost', style: 'padding:0;color:var(--ink)', onclick: () => p && exportPng(p) }, t('ui.png')),
-        select(f.panel, d.panels.map((x) => [x.id, clipText(panelTitle(x, S.board?.panels?.[x.id]), 18)]), (v) => { f.panel = v; render() }, { class: 'sm', style: 'width:150px' })),
+        select(f.panel, d.panels.map((x) => [x.id, clipText(panelTitle(x, S.board?.panels?.[x.id]), 18)]), (v) => { f.panel = v; render() }, { class: 'sm', style: 'width:150px', 'aria-label': t('ui.one_panel') })),
       h('button', { type: 'button', class: 'mi', onclick: () => p && exportPanelCsv(p) }, 'CSV'),
       S.exports.length ? [h('div', { class: 'sep' }), h('div', { class: 'grp' }, t('ui.export_history')), S.exports.slice(0, 5).map(exportRow)] : null)
   }
@@ -835,35 +856,37 @@ const board = (() => {
     date: ['today', 'this_week', 'last_week', 'this_month', 'last_month', 'last_n_days', 'between', 'empty'],
   }
   const R = () => S.rec
-  async function initRecords() {
+  async function initRecords(quiet) {
     const r = R()
     if (!r.object) r.object = S.ov.objects[0]?.id || ''
-    loadViews()
-    if (!r.fields || r.fields.object !== r.object) await loadFields()
-    if (!r.data) loadRecords()
+    await loadViews(quiet)
+    const view = r.views.find((v) => v.id === r.view)
+    if (r.view && !view) Object.assign(r, { view: null, dirty: true })
+    else if (view && quiet && !r.dirty) useView(view)
+    if (quiet || !r.fields || r.fields.object !== r.object) await loadFields(quiet)
+    if (quiet || !r.data) await loadRecords(quiet)
     else render()
   }
   function pickObject(id) { Object.assign(R(), { object: id, groups: [[]], columns: null, sort: null, nl: null, view: null, data: null, offset: 0, dirty: false }); initRecords() }
-  async function loadFields() {
+  async function loadFields(quiet) {
     try { R().fields = await call('fields', { object: R().object }) } catch (e) { R().fields = { fields: [], object: R().object }; toast(errorText(e)) }
-    render()
+    show(quiet)
   }
-  async function loadViews() {
+  async function loadViews(quiet) {
     try { R().views = (await call('views')).views } catch {}
-    render()
+    show(quiet)
   }
   const groupsArg = () => R().groups.filter((g) => g.length)
-  async function loadRecords() {
+  async function loadRecords(quiet) {
     const r = R()
-    r.busy = true; render()
+    show(quiet)
     const args = { object: r.object, groups: groupsArg(), q: r.q, columns: r.columns, sort: r.sort, limit: 25, offset: r.offset }
     try { r.data = await call('records', args); r.error = null } catch (e) { r.data = null; r.error = e.message }
-    r.busy = false
-    r.checked = new Set()
-    render()
+    if (!quiet) r.checked = new Set()
+    show(quiet)
     if (r.nl && r.data) {
       try { r.stats = await call('record_stats', { object: r.object, groups: groupsArg(), q: r.q }) } catch { r.stats = null }
-      render()
+      show(quiet)
     }
   }
   function changed() { R().dirty = true; R().offset = 0; loadRecords() }
@@ -887,20 +910,20 @@ const board = (() => {
     const r = R()
     const fields = r.fields?.fields || []
     const left = h('div', {},
-      r.views.length ? h('div', { class: 'list' }, r.views.map((v) => h('button', { type: 'button', class: r.view === v.id ? 'sel' : '', onclick: () => openView(v) },
+      r.views.length ? h('div', { class: 'list' }, r.views.map((v) => h('button', { type: 'button', class: r.view === v.id ? 'sel' : '', 'aria-current': r.view === v.id, 'data-id': v.id, onclick: () => openView(v) },
         h('span', { class: 'grow ellipsis' }, v.name), h('span', { class: 'meta num' }, v.count == null ? '' : fmtNum(v.count)))))
         : h('div', { class: 'meta', style: 'padding:6px 2px' }, t('ui.no_views')),
       r.view ? h('div', { class: 'stack mt12' }, btn('outline sm', t('ui.new_view'), newView), btn('ghost sm', t('ui.delete_view'), deleteView)) : null)
     const top = h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); applyNl() } },
       select(r.object, S.ov.objects.map((o) => [o.id, o.name]), pickObject, { style: 'width:120px;flex:none', 'aria-label': t('ui.object') }),
-      h('input', { class: 'grow', value: r.nlText, placeholder: t('ui.nl_filter'), oninput: (e) => { r.nlText = e.target.value }, 'aria-label': t('ui.nl_filter') }),
+      h('input', { class: 'grow', id: 'nl-filter', value: r.nlText, placeholder: t('ui.nl_filter'), oninput: (e) => { r.nlText = e.target.value }, 'aria-label': t('ui.nl_filter') }),
       btn('outline', r.nlBusy ? t('ui.applying') : t('ui.apply'), null, { type: 'submit', disabled: r.nlBusy }))
     const box = r.nl ? nlBox() : filterBox()
     const sortField = r.sort?.field || ''
     const countRow = h('div', { class: 'between wrap' },
       h('div', { class: 'row' }, h('b', { class: 'num' }, r.data ? t('ui.records_n', { n: r.data.total }) : ''), r.data?.capped ? badge(t('ui.capped')) : null, r.dirty ? badge(t('ui.unsaved')) : null),
       h('div', { class: 'row' }, h('span', { class: 'meta' }, t('ui.sort')),
-        select(sortField ? `${sortField}|${r.sort.dir}` : '', [['', t('ui.default_order')], ...fields.flatMap((f) => [[`${f.field}|desc`, t('ui.sort_desc', { name: f.name })], [`${f.field}|asc`, t('ui.sort_asc', { name: f.name })]])], (v) => { const [field, dir] = v.split('|'); r.sort = field ? { field, dir } : null; changed() }, { class: 'sm', style: 'width:180px' })))
+        select(sortField ? `${sortField}|${r.sort.dir}` : '', [['', t('ui.default_order')], ...fields.flatMap((f) => [[`${f.field}|desc`, t('ui.sort_desc', { name: f.name })], [`${f.field}|asc`, t('ui.sort_asc', { name: f.name })]])], (v) => { const [field, dir] = v.split('|'); r.sort = field ? { field, dir } : null; changed() }, { class: 'sm', style: 'width:180px', 'aria-label': t('ui.sort') })))
     const table = recordsTable(r.data, fields)
     const main = r.nl && r.stats ? h('div', { class: 'split r360 mt8' }, table, statsPanel(r.stats)) : h('div', { class: 'mt8' }, table)
     return [h('div', { class: 'side-layout' }, left, h('div', { class: 'stack g12' }, top, box, h('div', {}, countRow, main)))]
@@ -919,7 +942,7 @@ const board = (() => {
     const f = fieldInfo(c.field)
     return h('div', { class: 'anchor' },
       h('span', { class: 'chip' }, h('button', { type: 'button', style: 'border:0;background:none;padding:0;display:inline-flex;gap:6px;color:inherit', onclick: (e) => openCond(e, gi, ci) }, h('span', {}, f?.name ?? c.field), h('b', {}, condText(c))),
-        h('button', { type: 'button', class: 'x', 'aria-label': t('ui.delete'), onclick: () => { R().groups[gi].splice(ci, 1); changed() } }, '×')),
+        removeX(`${t('ui.delete')} ${f?.name ?? c.field}`, () => { R().groups[gi].splice(ci, 1); changed() })),
       S.pop?.kind === 'cond' && S.pop.g === gi && S.pop.c === ci ? condPop() : null)
   }
   function openCond(e, g, c) {
@@ -949,11 +972,11 @@ const board = (() => {
         h('input', { type: 'checkbox', checked: c.values.includes(String(d.value)), onchange: (e) => { const v = String(d.value); c.values = e.target.checked ? [...c.values, v] : c.values.filter((x) => x !== v) } }),
         h('span', { class: 'grow ellipsis' }, d.value ?? t('ui.blank')), h('span', { class: 'meta num' }, fmtNum(d.count)))), p.distinct ? null : h('span', { class: 'meta' }, t('ui.loading')))
     } else if (['avg_gt', 'avg_lt', 'last_n_days'].includes(c.op)) {
-      input = h('input', { type: 'number', min: '0', step: 'any', value: c.n ?? (c.op === 'last_n_days' ? 7 : 2), oninput: (e) => { c.n = Number(e.target.value) } })
+      input = h('input', { type: 'number', id: 'cond-n', 'aria-label': t('ui.value'), min: '0', step: 'any', value: c.n ?? (c.op === 'last_n_days' ? 7 : 2), oninput: (e) => { c.n = Number(e.target.value) } })
     } else if (c.op === 'between') {
-      input = h('div', { class: 'stack' }, h('input', { type: 'date', value: val(0), oninput: (e) => { c.values[0] = e.target.value } }), h('input', { type: 'date', value: val(1), oninput: (e) => { c.values[1] = e.target.value } }))
+      input = h('div', { class: 'stack' }, h('input', { type: 'date', id: 'cond-from', 'aria-label': t('ui.from'), value: val(0), oninput: (e) => { c.values[0] = e.target.value } }), h('input', { type: 'date', id: 'cond-to', 'aria-label': t('ui.to'), value: val(1), oninput: (e) => { c.values[1] = e.target.value } }))
     } else if (!['empty', 'not_empty', 'today', 'this_week', 'last_week', 'this_month', 'last_month'].includes(c.op)) {
-      input = h('input', { type: kind === 'number' ? 'number' : 'text', step: 'any', value: val(0), oninput: (e) => { c.values = [e.target.value] } })
+      input = h('input', { id: 'cond-value', 'aria-label': t('ui.value'), type: kind === 'number' ? 'number' : 'text', step: 'any', value: val(0), oninput: (e) => { c.values = [e.target.value] } })
     }
     const apply = () => {
       if (['avg_gt', 'avg_lt', 'last_n_days'].includes(c.op) && c.n == null) c.n = c.op === 'last_n_days' ? 7 : 2
@@ -965,17 +988,15 @@ const board = (() => {
       changed()
     }
     return h('div', { class: 'pop', style: 'left:0;top:34px;width:280px', onclick: (e) => e.stopPropagation() }, h('div', { class: 'body' },
-      h('label', { class: 'meta' }, t('ui.field')),
-      select(c.field, (R().fields?.fields || []).map((x) => [x.field, x.name]), (v) => { c.field = v; c.op = OPS[fieldInfo(v)?.kind || 'text'][0]; c.values = []; delete c.n; p.distinct = null; render(); loadDistinct() }),
-      h('label', { class: 'meta' }, t('ui.operator')),
-      select(c.op, ops.map((o) => [o, t('op.' + o)]), (v) => { c.op = v; c.values = []; delete c.n; render() }),
+      field(t('ui.field'), select(c.field, (R().fields?.fields || []).map((x) => [x.field, x.name]), (v) => { c.field = v; c.op = OPS[fieldInfo(v)?.kind || 'text'][0]; c.values = []; delete c.n; p.distinct = null; render(); loadDistinct() })),
+      field(t('ui.operator'), select(c.op, ops.map((o) => [o, t('op.' + o)]), (v) => { c.op = v; c.values = []; delete c.n; render() })),
       input,
       h('div', { class: 'row' }, btn('sm', p.c >= 0 ? t('ui.apply') : t('ui.add'), apply), btn('ghost sm', t('ui.cancel'), () => { S.pop = null; render() }))))
   }
   function nlBox() {
     const r = R()
     const conds = r.groups.flatMap((g, gi) => [gi > 0 ? h('span', { class: 'joiner' }, t('ui.or')) : null, ...g.map((c, ci) => [ci > 0 ? h('span', { class: 'meta' }, t('ui.and')) : null,
-      h('span', { class: 'chip' }, h('span', {}, fieldInfo(c.field)?.name ?? c.field), h('b', {}, condText(c)), removeX(t('ui.delete'), () => { r.groups[gi].splice(ci, 1); changed() }))])])
+      h('span', { class: 'chip' }, h('span', {}, fieldInfo(c.field)?.name ?? c.field), h('b', {}, condText(c)), removeX(`${t('ui.delete')} ${fieldInfo(c.field)?.name ?? c.field}`, () => { r.groups[gi].splice(ci, 1); changed() }))])])
     return h('div', { class: 'filterbox', style: 'justify-items:stretch' }, h('div', { class: 'between' },
       h('div', { class: 'row wrap' }, badge(t('ui.nl_badge'), 'solid'), conds, r.nl.dropped ? h('span', { class: 'meta' }, t('ui.nl_dropped', { n: r.nl.dropped })) : null),
       btn('outline sm', t('ui.edit_as_filter'), () => { r.nl = null; r.stats = null; if (!r.groups.length) r.groups = [[]]; render() })))
@@ -994,7 +1015,7 @@ const board = (() => {
   }
   function recordsTable(data, fields) {
     const r = R()
-    if (r.error) return empty(errorText({ message: r.error }), null, btn('outline sm', t('ui.retry'), loadRecords))
+    if (r.error) return empty(errorText({ message: r.error }), null, btn('outline sm', t('ui.retry'), () => loadRecords()))
     if (!data) return loading()
     if (!data.rows.length) return empty(t('ui.no_records'), t('ui.no_records_hint'))
     const name = (c) => fields.find((f) => f.field === c)?.name ?? c
@@ -1011,8 +1032,8 @@ const board = (() => {
     const tableEl = h('div', { class: 'card pad0 scroll-x' }, h('table', { class: 'tbl' },
       h('tr', {}, h('th', { style: 'width:40px' }, h('input', { type: 'checkbox', checked: all, onchange: (e) => { data.rows.forEach((x) => e.target.checked ? r.checked.add(String(x[data.key])) : r.checked.delete(String(x[data.key]))); render() }, 'aria-label': t('ui.select_all') })),
         data.columns.map((c) => h('th', { class: kindOf(c) === 'number' ? 'r' : '' }, name(c)))),
-      data.rows.map((x) => h('tr', { class: r.checked.has(String(x[data.key])) ? 'sel' : '' },
-        h('td', {}, h('input', { type: 'checkbox', checked: r.checked.has(String(x[data.key])), onchange: (e) => { e.target.checked ? r.checked.add(String(x[data.key])) : r.checked.delete(String(x[data.key])); render() } })),
+      data.rows.map((x) => h('tr', { class: r.checked.has(String(x[data.key])) ? 'sel' : '', 'data-id': String(x[data.key]) },
+        h('td', {}, h('input', { type: 'checkbox', 'aria-label': String(x[data.key]), checked: r.checked.has(String(x[data.key])), onchange: (e) => { e.target.checked ? r.checked.add(String(x[data.key])) : r.checked.delete(String(x[data.key])); render() } })),
         data.columns.map((c) => cell(c, x[c]))))))
     const from = data.total ? r.offset + 1 : 0, to = r.offset + data.rows.length
     return h('div', {}, tableEl, h('div', { class: 'between mt12' }, h('span', { class: 'meta num' }, t('ui.page', { from, to, total: data.total })),
@@ -1037,26 +1058,28 @@ const board = (() => {
         h('input', { type: 'checkbox', checked: cur.has(f.field), onchange: (e) => { e.target.checked ? cur.add(f.field) : cur.delete(f.field); r.columns = fields.map((x) => x.field).filter((x) => cur.has(x)); changed() } }), f.name))))
   }
   function viewNamePop() {
-    const f = { name: '' }
+    const f = S.pop.f ??= { name: '' }
     return h('form', { class: 'pop', style: 'right:0;top:34px;width:260px', onclick: (e) => e.stopPropagation(), onsubmit: (e) => { e.preventDefault(); saveView(f.name) } },
-      h('div', { class: 'body' }, h('label', { class: 'meta' }, t('ui.view_name')), h('input', { maxlength: 60, oninput: (e) => { f.name = e.target.value } }), btn('sm', t('ui.save'), null, { type: 'submit' })))
+      h('div', { class: 'body' }, field(t('ui.view_name'), input(f.name, (v) => { f.name = v }, { id: 'view-name', maxlength: 60 })), btn('sm', t('ui.save'), null, { type: 'submit' })))
   }
   async function saveView(name) {
     const r = R()
+    if (r.view) await loadViews(true)
     const old = r.views.find((v) => v.id === r.view)
     const view = { id: old?.id, name: name ?? old?.name, object: r.object, groups: groupsArg(), columns: r.columns, sort: r.sort, q: r.q }
-    if (!view.name?.trim()) return
+    if (!view.name?.trim()) return render()
     try { const out = await call('save_view', { view }); r.view = out.view.id; r.dirty = false; S.pop = null; toast(t('ui.saved'), 'ok'); loadViews() } catch (e) { toast(errorText(e)) }
   }
+  function useView(v) { Object.assign(R(), { view: v.id, object: v.object, groups: v.groups?.length ? structuredClone(v.groups) : [[]], columns: v.columns, sort: v.sort, q: v.q || '' }) }
   function openView(v) {
-    const r = R()
-    Object.assign(r, { view: v.id, object: v.object, groups: v.groups?.length ? structuredClone(v.groups) : [[]], columns: v.columns, sort: v.sort, q: v.q || '', nl: null, stats: null, dirty: false, offset: 0, data: null })
+    useView(v)
+    Object.assign(R(), { nl: null, stats: null, dirty: false, offset: 0, data: null })
     initRecords()
   }
   function newView() { Object.assign(R(), { view: null, groups: [[]], columns: null, sort: null, q: '', nl: null, dirty: false, offset: 0 }); loadRecords() }
   async function deleteView() {
     const r = R(), v = r.views.find((x) => x.id === r.view)
-    if (!v || !(await confirmAsk(t('ui.delete_view_q', { name: v.name }), t('ui.delete')))) return
+    if (!v || !(await sure(t('ui.delete_view_q', { name: v.name }), t('ui.delete')))) return
     try { await call('delete_view', { id: v.id }); newView(); loadViews() } catch (e) { toast(errorText(e)) }
   }
   async function exportRecords() {
@@ -1067,19 +1090,24 @@ const board = (() => {
 
   // ---------- analysis ----------
   const A = () => S.an
-  async function loadAnalysis() {
+  async function loadAnalysis(quiet) {
     const a = A()
     if (!a.metric) a.metric = S.ov.metrics[0]?.id
     if (!a.metric) return
-    a.busy = true; render()
-    try { a.data = await call('analyze', { metric: a.metric, ...periodArgs() }); a.error = null } catch (e) { a.data = null; a.error = e.message }
-    a.busy = false; a.sel = 0; a.drill = a.data?.drill || null; a.agg = null
-    render()
+    const metric = a.metric, was = quiet && a.data?.contributions?.[a.sel]
+    show(quiet)
+    let data = null, error = null
+    try { data = await call('analyze', { metric, ...periodArgs() }) } catch (e) { error = e.message }
+    // Another metric was picked since.
+    if (metric !== a.metric) return
+    const at = was && data ? data.contributions.findIndex((r) => r.prop === was.prop && r.value === was.value) : 0
+    Object.assign(a, { data, error, sel: Math.max(at, 0), drill: data?.drill || null })
+    if (!quiet) a.agg = null
+    show(quiet)
     if (!a.data) return
-    loadRecordCount()
     const key = a.metric + JSON.stringify(S.period)
     if (a.summaryKey !== key) { a.summaryKey = key; loadSummary() }
-    if (a.mode === 'agg') loadAgg()
+    await Promise.all([loadRecordCount(quiet), at > 0 ? pickDrill(at, quiet) : null, a.mode === 'agg' ? loadAgg(quiet) : null])
   }
   function analysisGroups() {
     const d = A().data
@@ -1087,10 +1115,10 @@ const board = (() => {
     if (d.time) conds.push({ field: d.time, op: 'between', values: [d.range.from, d.range.to] })
     return [conds]
   }
-  async function loadRecordCount() {
+  async function loadRecordCount(quiet) {
     const a = A()
     try { a.recCount = (await call('records', { object: a.data.object, groups: analysisGroups(), limit: 1 })).total } catch { a.recCount = null }
-    render()
+    show(quiet)
   }
   async function loadSummary() {
     const a = A()
@@ -1098,22 +1126,22 @@ const board = (() => {
     try { a.summary = await call('analysis_summary', { metric: a.metric, ...periodArgs() }) } catch (e) { a.summary = { error: e.message } }
     render()
   }
-  async function loadAgg() {
+  async function loadAgg(quiet) {
     const a = A()
     if (!a.aggProp) a.aggProp = a.data.props[0]?.field || ''
     if (!a.aggProp) return
     try { a.agg = await call('panel', { panel: { id: 'agg', kind: 'table', metric: a.metric, prop: a.aggProp, metrics: [], x: 0, y: 0, w: 12, h: 4, opts: {} }, ...periodArgs() }) } catch (e) { a.agg = { error: e.message } }
-    render()
+    show(quiet)
   }
-  async function pickDrill(i) {
+  async function pickDrill(i, quiet) {
     const a = A(), row = a.data.contributions[i]
-    a.sel = i; render()
+    a.sel = i; show(quiet)
     try { a.drill = await call('drill', { metric: a.metric, prop: row.prop, value: row.value, ...periodArgs() }) } catch { a.drill = null }
-    render()
+    show(quiet)
   }
   function viewAnalysis() {
     const a = A()
-    if (a.error) return [empty(errorText({ message: a.error }), null, btn('outline sm', t('ui.retry'), loadAnalysis))]
+    if (a.error) return [empty(errorText({ message: a.error }), null, btn('outline sm', t('ui.retry'), () => loadAnalysis()))]
     const d = a.data
     if (!d) return [loading()]
     const modes = seg(a.mode, [['trend', t('mode.trend')], ['summary', t('mode.summary')], ['agg', t('mode.agg')]], (v) => { a.mode = v; render(); if (v === 'agg' && !a.agg) loadAgg() })
@@ -1154,8 +1182,8 @@ const board = (() => {
       h('div', { class: 'between', style: 'padding:8px 12px' }, h('h3', {}, t('ui.drivers')), d.cmp ? h('span', { class: 'meta num' }, t('ui.versus', { range: rangeText(d.cmp) })) : null),
       rows.length ? h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('ui.property')), h('th', {}, t('ui.value')), h('th', { style: 'width:260px' }, unit === '%' ? t('ui.contrib_pp') : t('ui.contrib')), h('th', { class: 'r' }, t('ui.this_period')), h('th', { class: 'r' }, t('ui.prev_period'))),
-        rows.map((r, i) => h('tr', { class: 'click' + (i === a.sel ? ' sel' : ''), onclick: () => pickDrill(i) },
-          h('td', { class: 'muted' }, r.prop_name), h('td', {}, h('b', {}, r.value || t('ui.blank'))),
+        rows.map((r, i) => h('tr', { class: 'click' + (i === a.sel ? ' sel' : ''), 'data-id': `${r.prop}:${r.value}` },
+          h('td', { class: 'muted' }, r.prop_name), h('td', {}, rowBtn(r.value || t('ui.blank'), () => pickDrill(i), { 'aria-pressed': i === a.sel })),
           h('td', {}, h('div', { class: 'row' }, h('div', { class: 'ctrb' }, h('div', { class: 'axis' }), h('div', { class: r.contrib >= 0 ? 'pos' : 'neg', style: `width:${(Math.abs(r.contrib) / maxAbs * 50).toFixed(1)}%` })),
             h('span', { class: 'num', style: 'width:56px;text-align:right' }, signed(r.contrib)))),
           h('td', { class: 'r' }, fmtNum(r.cur, unit)), h('td', { class: 'r' }, fmtNum(r.prev, unit))))))
@@ -1179,10 +1207,7 @@ const board = (() => {
     app.open('why', 'records')
   }
   async function addAnalysisToBoard() {
-    const d = structuredClone(current())
-    const [x, y] = freeSpot(d.panels, 3, 2)
-    d.panels.push({ id: '', kind: 'kpi', metric: A().metric, metrics: [], prop: '', x, y, w: 3, h: 2, opts: { chart: 'line', target: false, values: false, legend: true, by: '' } })
-    if (await saveDash(d)) toast(t('ui.added'), 'ok')
+    if (await addToBoard({ kind: 'kpi', metric: A().metric, w: 3, h: 2, opts: { chart: 'line', target: false, values: false, legend: true, by: '' } })) toast(t('ui.added'), 'ok')
   }
   async function exportAnalysis() {
     try { const r = await call('export_panel_csv', { panel: { id: 'a', kind: 'trend', metric: A().metric, metrics: [], prop: '', x: 0, y: 0, w: 6, h: 5, opts: { chart: 'line', by: '' } }, ...periodArgs() }); exportedToast(r.export) } catch (e) { toast(errorText(e)) }
@@ -1199,7 +1224,7 @@ const board = (() => {
   async function lead(parts) {
     if (S.tab === 'board') {
       const id = itemOrFirst(itemIn(parts, 'board'), S.ov?.dashboards), edit = parts.includes('edit')
-      turn++
+      switches++
       // Editing ends as with its own button, which saves.
       if (S.edit && !(edit && id === S.dash)) { await finishEdit(); if (S.edit) return }
       if (id !== S.dash) await switchDash(id)
@@ -1218,9 +1243,9 @@ const board = (() => {
   }
 
   // ---------- Today view ----------
-  async function loadToday() {
+  async function loadToday(quiet) {
     try { S.today = await call('today') } catch (e) { S.today = { error: e.message, cards: [] } }
-    render()
+    show(quiet)
   }
   function viewToday() {
     const d = S.today
@@ -1228,7 +1253,7 @@ const board = (() => {
     if (!d) return loading()
     if (d.error || !d.cards.length) return empty(d.error ? errorText({ message: d.error }) : t('ui.no_pins'), d.error ? null : t('ui.no_pins_hint'), btn('outline sm', t('ui.open_app'), openApp))
     return [h('div', { class: 'between' }, h('h2', {}, raw('view.metrics')), h('span', { class: 'meta num' }, rangeText(d.range))),
-      h('div', { class: 'today-row mt8' }, d.cards.map((c) => h('button', { type: 'button', class: 'panel static' + (c.empty ? ' nodata' : ''), onclick: openApp },
+      h('div', { class: 'today-row mt8' }, d.cards.map((c) => h('button', { type: 'button', class: 'panel static' + (c.empty ? ' nodata' : ''), 'data-id': c.metric?.id, onclick: openApp },
         h('div', { class: 'ph' }, h('span', { class: 'name ellipsis' }, c.metric?.name)),
         c.error ? h('div', { class: 'body' }, h('span', { class: 'meta' }, t('ui.query_failed', { error: errorText({ message: c.error }) }))) : kpiBody(c, c.metric?.unit || ''))))]
   }
@@ -1254,8 +1279,8 @@ const board = (() => {
       actions: onRecords
         ? [popButton('outline', t('ui.columns'), 'cols', columnsPop), btn('outline', t('ui.export_csv'), exportRecords, { disabled: !S.rec.data?.total }),
           S.rec.view ? btn('', t('ui.save_view'), () => saveView()) : popButton('', t('ui.save_view'), 'view', viewNamePop)]
-        : [btn('outline', t('ui.add_to_board'), addAnalysisToBoard, { disabled: !S.an.data }), btn('outline', t('ui.export_csv'), exportAnalysis, { disabled: !S.an.data })],
-      tools: onRecords ? null : [select(S.an.metric, S.ov.metrics.map((m) => [m.id, m.name]), (v) => { S.an.metric = v; loadAnalysis() }, { class: 'sm auto', 'aria-label': t('ui.metric') }), periodBar(loadAnalysis)],
+        : [btn('outline', t('ui.add_to_board'), addAnalysisToBoard, { disabled: !S.an.data || !current() }), btn('outline', t('ui.export_csv'), exportAnalysis, { disabled: !S.an.data })],
+      tools: onRecords ? null : [select(S.an.metric, S.ov.metrics.map((m) => [m.id, m.name]), (v) => { S.an.metric = v; loadAnalysis() }, { class: 'sm auto', 'aria-label': t('ui.metric') }), periodBar(() => loadAnalysis())],
       body: onRecords ? viewRecords() : viewAnalysis(),
     }
   }

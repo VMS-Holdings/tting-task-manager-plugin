@@ -1,14 +1,16 @@
 // Data: sources, objects with their relations, AI properties, metrics and approvals.
 const data = (() => {
-  const { t, errorText, call } = scope('data')
+  const { t, errorText, call, readOne } = scope('data')
   const render = () => app.render('data')
+  /** `quiet`: a tool changed something, and the app draws once when every part is read. */
+  const show = (quiet) => { if (!quiet) render() }
   const S = {
     tab: 'sources', ov: null, busy: false,
     adding: false, srcSel: null, srcTable: null, preview: null, addKind: 'csv_file', form: {}, formError: '', peek: null, editSource: null,
     objSel: null, objEdit: null, objError: '',
-    aiSel: null, aiDraft: null, aiResults: null, aiFilter: 'all', aiError: '', fixing: {},
+    aiSel: null, aiDraft: null, aiView: null, aiResults: null, aiFilter: 'all', aiError: '', fixing: {},
     mSel: null, mDraft: null, mPreview: null, mError: '',
-    apStatus: 'pending', apList: [], apSel: null,
+    apStatus: 'pending', apList: [], apSel: null, apNotes: {},
     drawer: null,
   }
   function size(b) {
@@ -25,13 +27,43 @@ const data = (() => {
   }
 
   // ---------- data ----------
-  async function refresh() {
+  async function refresh(quiet) {
     try {
       S.ov = await call('overview')
+      followAll()
+      if (quiet) await readOpen()
     } catch (err) {
       toast(errorText(err))
     }
-    render()
+    show(quiet)
+  }
+  /** What is open follows what a tool changed, and closes when it is gone. */
+  function followAll() {
+    if (!S.ov.sources.some((s) => s.id === S.srcSel)) { S.srcSel = null; S.srcTable = null; S.preview = null }
+    if (S.editSource) {
+      const now = S.ov.sources.find((s) => s.id === S.editSource)
+      if (!now) closeSource()
+      else if (now.kind !== 'manual') follow(S, 'form', formOf(now))
+    }
+    if (!objectById(S.objSel)) S.objSel = null
+    if (S.objEdit?.id) {
+      const now = objectById(S.objEdit.id)
+      if (now) follow(S, 'objEdit', now)
+      else S.objEdit = null
+    }
+    if (S.mDraft?.id) {
+      const now = S.ov.metrics.find((m) => m.id === S.mDraft.id), before = S.mDraft
+      if (!now) S.mDraft = S.mSel = null
+      else if (!same(before, follow(S, 'mDraft', now))) previewMetric()
+    }
+  }
+  async function readOpen() {
+    if (S.tab === 'sources') {
+      await loadPreview(true)
+      if (S.editSource && S.form.rows) follow(S, 'form', await typedForm(S.ov.sources.find((s) => s.id === S.editSource)))
+    }
+    if (S.tab === 'ai' && S.aiSel) await loadAi(S.aiSel, true)
+    if (S.tab === 'approvals') await loadApprovals(true)
   }
   async function act(fn, after) {
     if (S.busy) return
@@ -80,10 +112,10 @@ const data = (() => {
     const rows = list.map((s) => {
       const err = s.status === 'error'
       const action = s.status === 'syncing' ? null
-        : err ? btn('sm outline', t('ui.refetch'), (e) => { e.stopPropagation(); act(() => call('refresh_source', { id: s.id })) })
-        : btn('sm ghost', t('ui.edit'), (e) => { e.stopPropagation(); editSource(s) })
-      return h('tr', { class: ['click', S.srcSel === s.id ? 'sel' : '', err ? 'err' : ''].join(' '), onclick: () => selectSource(s.id) },
-        h('td', {}, h('b', {}, s.name), sourceMeta(s)),
+        : err ? btn('sm outline', t('ui.refetch'), () => act(() => call('refresh_source', { id: s.id })), { 'aria-label': `${t('ui.refetch')} ${s.name}` })
+        : btn('sm ghost', t('ui.edit'), () => editSource(s), { 'aria-label': `${t('ui.edit')} ${s.name}` })
+      return h('tr', { class: ['click', S.srcSel === s.id ? 'sel' : '', err ? 'err' : ''].join(' '), 'data-id': s.id },
+        h('td', {}, rowBtn(s.name, () => selectSource(s.id), { 'aria-pressed': S.srcSel === s.id }), sourceMeta(s)),
         h('td', {}, t('kind.' + s.kind)),
         h('td', { class: 'r' }, s.kind === 'postgres' ? t('ui.tables_n', { n: s.tables.length }) : fmtNum(s.rows)),
         h('td', {}, syncText(s)),
@@ -106,16 +138,15 @@ const data = (() => {
     render()
     await loadPreview()
   }
-  async function loadPreview() {
+  async function loadPreview(quiet) {
     const s = S.ov?.sources.find((x) => x.id === S.srcSel)
-    if (!s || !s.tables.length) { S.preview = null; render(); return }
-    const table = S.srcTable || s.tables[0].name
-    try {
-      S.preview = await call('preview', { source: s.id, table, limit: 20 })
-    } catch (err) {
-      S.preview = { error: errorText(err) }
-    }
-    render()
+    if (!s || !s.tables.length) { S.preview = null; show(quiet); return }
+    const table = s.tables.some((x) => x.name === S.srcTable) ? S.srcTable : s.tables[0].name
+    let p
+    try { p = await call('preview', { source: s.id, table, limit: 20 }) } catch (err) { p = { error: errorText(err) } }
+    if (S.srcSel !== s.id) return
+    S.preview = p
+    show(quiet)
   }
   function previewTable(p) {
     const cols = p.columns || []
@@ -135,7 +166,7 @@ const data = (() => {
     const tables = s.tables
     const table = tables.find((x) => x.name === (S.srcTable || tables[0]?.name))
     const head = h('div', { class: 'sec' }, h('h2', {}, s.name),
-      tables.length > 1 ? h('select', { class: 'chip', onchange: (e) => { S.srcTable = e.target.value; loadPreview() } }, tables.map((x) => h('option', { value: x.name, selected: x.name === table?.name ? 'selected' : null }, x.name))) : null,
+      tables.length > 1 ? select(table?.name, tables.map((x) => [x.name, x.name]), (v) => { S.srcTable = v; loadPreview() }, { class: 'chip', 'aria-label': t('ui.table') }) : null,
       table ? badge(t('ui.columns_n', { n: table.columns.length })) : null,
       table && s.kind !== 'postgres' ? badge(t('ui.rows_n', { n: table.rows })) : null)
     if (!S.preview || S.preview.source !== s.id) {
@@ -149,19 +180,26 @@ const data = (() => {
 
   function addingSource() { S.adding = true; S.editSource = null; S.form = {}; S.formError = ''; S.peek = null; render() }
   function closeSource() { S.adding = false; S.editSource = null; S.form = {}; S.formError = ''; S.peek = null; render() }
-  function editSource(s) {
+  const formOf = (s) => ({ name: s.name, url: s.kind === 'csv_url' ? s.url : '', schedule: s.schedule, time: s.time, header: s.header, schema: s.schema || '' })
+  /** A typed table with every row the server keeps: a row that is not read would be gone after saving. */
+  async function typedForm(s) {
+    const rows = (await call('preview', { source: s.id, limit: 5000 })).rows
+    return { ...formOf(s), columns: s.tables[0]?.columns ?? [], rows: rows.map((r) => r.map((v) => v == null ? '' : String(v))) }
+  }
+  async function editSource(s) {
     S.adding = true
     S.peek = null
     S.editSource = s.id
     S.addKind = s.kind
     S.formError = ''
-    S.form = { name: s.name, url: s.kind === 'csv_url' ? s.url : '', schedule: s.schedule, time: s.time, header: s.header, schema: s.schema || '' }
-    if (s.kind === 'manual') {
-      const tb = s.tables[0]
-      S.form.columns = (tb?.columns || []).map((c) => ({ ...c }))
-      S.form.rows = null
-      call('preview', { source: s.id, limit: 200 }).then((p) => { S.form.rows = p.rows.map((r) => r.map((v) => v == null ? '' : String(v))); render() }).catch(() => { S.form.rows = []; render() })
-    }
+    S.form = null
+    follow(S, 'form', formOf(s))
+    render()
+    if (s.kind !== 'manual') return
+    try {
+      const form = await typedForm(s)
+      if (S.editSource === s.id) follow(S, 'form', form)
+    } catch (err) { S.formError = errorText(err) }
     render()
   }
 
@@ -194,7 +232,7 @@ const data = (() => {
     const editing = S.ov.sources.find((s) => s.id === S.editSource)
     const kind = editing ? editing.kind : S.addKind
     const body = []
-    body.push(field(t('ui.name'), input(f.name, set('name'), { 'data-k': 'src-name' })))
+    body.push(field(t('ui.name'), input(f.name, set('name'), { id: 'source-name-' + (S.editSource ?? 'new') })))
     if (kind === 'csv_file' || kind === 'xlsx') {
       if (!editing) {
         body.push(field(t('ui.file'), h('div', { class: 'stack' },
@@ -208,13 +246,13 @@ const data = (() => {
       }
       body.push(header)
     } else if (kind === 'csv_url') {
-      body.push(field(t('ui.url'), input(f.url, set('url'), { class: 'mono', 'data-k': 'src-url', placeholder: 'https://' })))
+      body.push(field(t('ui.url'), input(f.url, set('url'), { class: 'mono', id: 'source-url-' + (S.editSource ?? 'new'), placeholder: 'https://' })))
       body.push(h('div', { class: 'cols2' },
         field(t('ui.sync'), select(f.schedule || 'daily', [['daily', t('ui.daily')], ['manual', t('ui.manual')]], (v) => { f.schedule = v; render() })),
         field(t('ui.time'), h('input', { type: 'time', value: f.time || '06:00', disabled: (f.schedule || 'daily') !== 'daily', onchange: (e) => { f.time = e.target.value } }))))
       body.push(header)
     } else if (kind === 'postgres') {
-      body.push(field(t('ui.schema'), input(f.schema, set('schema'), { placeholder: 'public', 'data-k': 'src-schema' })))
+      body.push(field(t('ui.schema'), input(f.schema, set('schema'), { placeholder: 'public', id: 'source-schema-' + (S.editSource ?? 'new') })))
       const set = S.ov.postgres_url_set
       if (set === false || (!editing && !S.ov.sources.some((s) => s.kind === 'postgres'))) {
         body.push(h('div', { class: 'meta' }, t('ui.pg_secret')))
@@ -236,18 +274,19 @@ const data = (() => {
   }
 
   function viewGrid(f) {
-    if (!f.columns) { f.columns = [{ name: '', kind: 'text' }]; f.rows = [['']] }
-    if (!f.rows) return h('div', { class: 'meta' }, '…')
+    if (!f.columns && !S.editSource) { f.columns = [{ name: '', kind: 'text' }]; f.rows = [['']] }
+    if (!f.rows) return S.formError ? null : loading()
     const kinds = [['text', t('ckind.text')], ['number', t('ckind.number')], ['date', t('ckind.date')]]
+    const nameOf = (i) => f.columns[i].name || `${t('ui.column')} ${i + 1}`
     const head = h('tr', {}, f.columns.map((c, i) => h('th', {},
       h('div', { class: 'stack', style: 'gap:4px;min-width:110px' },
-        h('input', { class: 'sm', value: c.name, placeholder: t('ui.column'), 'data-k': `gc${i}`, oninput: (e) => { c.name = e.target.value } }),
+        h('input', { class: 'sm', value: c.name, placeholder: t('ui.column'), 'aria-label': `${t('ui.column')} ${i + 1}`, id: `column-${i}`, oninput: (e) => { c.name = e.target.value } }),
         h('div', { class: 'row', style: 'gap:4px' },
-          h('select', { class: 'sm', onchange: (e) => { c.kind = e.target.value } }, kinds.map(([v, l]) => h('option', { value: v, selected: v === c.kind ? 'selected' : null }, l))),
-          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { f.columns.splice(i, 1); f.rows.forEach((r) => r.splice(i, 1)); render() } }, '×'))))),
+          select(c.kind, kinds, (v) => { c.kind = v }, { class: 'sm', 'aria-label': `${nameOf(i)} ${t('ui.col_kind')}` }),
+          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${t('ui.delete')} ${nameOf(i)}`, onclick: () => { f.columns.splice(i, 1); f.rows.forEach((r) => r.splice(i, 1)); render() } }, '×'))))),
       h('th', {}))
-    const rows = f.rows.map((r, ri) => h('tr', {}, f.columns.map((c, ci) => h('td', {}, h('input', { class: 'sm', value: r[ci] ?? '', 'data-k': `g${ri}_${ci}`, oninput: (e) => { r[ci] = e.target.value } }))),
-      h('td', {}, h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { f.rows.splice(ri, 1); render() } }, '×'))))
+    const rows = f.rows.map((r, ri) => h('tr', {}, f.columns.map((c, ci) => h('td', {}, h('input', { class: 'sm', value: r[ci] ?? '', 'aria-label': `${nameOf(ci)} ${ri + 1}`, id: `cell-${ri}-${ci}`, oninput: (e) => { r[ci] = e.target.value } }))),
+      h('td', {}, h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${t('ui.delete')} ${ri + 1}`, onclick: () => { f.rows.splice(ri, 1); render() } }, '×'))))
     return h('div', { class: 'stack' },
       h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' }, head, rows)),
       h('div', { class: 'row' },
@@ -296,15 +335,17 @@ const data = (() => {
     render()
   }
   async function saveSource() {
-    const s = S.ov.sources.find((x) => x.id === S.editSource)
-    if (!s) return
-    const f = S.form
+    const id = S.editSource
     S.formError = ''
     try {
+      const s = (await call('overview')).sources.find((x) => x.id === id)
+      if (!s) throw new Error('error.not_found')
+      if (s.kind === 'manual' && !S.form.rows) return
+      const f = follow(S, 'form', s.kind === 'manual' ? await typedForm(s) : formOf(s))
       if (s.kind === 'manual') {
-        await call('save_manual', { id: s.id, name: f.name, columns: f.columns.map((c, i) => ({ name: c.name.trim() || `column ${i + 1}`, kind: c.kind })), rows: f.rows || [] })
+        await call('save_manual', { id, name: f.name, columns: f.columns.map((c, i) => ({ name: c.name.trim() || `column ${i + 1}`, kind: c.kind })), rows: f.rows })
       } else {
-        await call('update_source', { id: s.id, name: f.name, url: f.url, schedule: f.schedule, time: f.time, header: f.header, schema: f.schema })
+        await call('update_source', { id, name: f.name, url: f.url, schedule: f.schedule, time: f.time, header: f.header, schema: f.schema })
       }
       S.adding = false
       S.editSource = null
@@ -316,7 +357,7 @@ const data = (() => {
     await refresh()
   }
   async function removeSource(s) {
-    if (!(await confirmAsk(t('ui.remove_source_q', { name: s.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.remove_source_q', { name: s.name }), t('ui.delete')))) return
     await act(() => call('remove_source', { id: s.id }), () => { S.adding = false; S.editSource = null; S.form = {}; S.srcSel = null; S.preview = null })
   }
 
@@ -326,6 +367,7 @@ const data = (() => {
     S.tab = 'ontology'
     S.objSel = null
     S.objError = ''
+    S.objEdit = null
     try {
       S.objEdit = await call('draft_object', { source: s.id, table: s.tables[0]?.name })
     } catch (err) {
@@ -345,13 +387,14 @@ const data = (() => {
     const list = objects()
     if (!S.objSel && !S.objEdit && list.length) S.objSel = list[0].id
     const left = h('div', {},
-      list.length ? h('div', { class: 'list' }, list.map((o) => h('button', { class: 'li' + (S.objSel === o.id && !S.objEdit?.new ? ' sel' : ''), type: 'button', onclick: () => { S.objSel = o.id; S.objEdit = null; render() } },
+      list.length ? h('div', { class: 'list' }, list.map((o) => h('button', { class: 'li' + (S.objSel === o.id ? ' sel' : ''), type: 'button', 'aria-current': S.objSel === o.id, 'data-id': o.id, onclick: () => { S.objSel = o.id; S.objEdit = null; render() } },
         h('span', { class: 'grow ellipsis' }, o.name), h('span', { class: 'meta num' }, o.rows == null ? '' : fmtNum(o.rows)))))
         : h('div', { class: 'empty' }, t(S.ov.sources.length ? 'ui.no_objects' : 'ui.no_sources_first')))
     const o = S.objEdit || objectById(S.objSel)
     return h('div', { class: 'side-layout' }, left, o ? viewObject(o) : h('div', {}))
   }
 
+  const editObject = (o) => { S.objEdit = null; follow(S, 'objEdit', o) }
   function viewObject(o) {
     const editing = !!S.objEdit
     const src = S.ov.sources.find((s) => s.id === o.source)
@@ -363,14 +406,14 @@ const data = (() => {
       h('div', { class: 'row wrap' }, h('h2', {}, editing ? (o.name || t('ui.new_object')) : o.name), o.status_column ? badge(t('ui.stateful')) : null, src ? badge(src.name) : null),
       editing
         ? h('div', { class: 'row' }, o.id ? btn('sm danger', t('ui.delete'), () => deleteObject(o)) : null, btn('sm outline', t('ui.cancel'), () => { S.objEdit = null; render() }), btn('sm', t('ui.save'), saveObject))
-        : h('div', { class: 'row' }, btn('sm outline', t('ui.add_ai'), () => newAi(o.id)), btn('sm outline', t('ui.add_relation'), () => { S.objEdit = JSON.parse(JSON.stringify(o)); S.objEdit.relations.push({ column: cols[0]?.name, to: objects().find((x) => x.id !== o.id)?.id || o.id }); render() }), btn('sm outline', t('ui.edit'), () => { S.objEdit = JSON.parse(JSON.stringify(o)); render() })))
+        : h('div', { class: 'row' }, btn('sm outline', t('ui.add_ai'), () => newAi(o.id)), btn('sm outline', t('ui.add_relation'), () => { editObject(o); S.objEdit.relations.push({ column: cols[0]?.name, to: objects().find((x) => x.id !== o.id)?.id || o.id }); render() }), btn('sm outline', t('ui.edit'), () => { editObject(o); render() })))
     const parts = [header]
     if (S.objError) parts.push(h('div', { class: 'error' }, S.objError))
     if (editing) {
       const srcOpts = S.ov.sources.map((s) => [s.id, s.name])
       parts.push(h('div', { class: 'card stack g16' },
         h('div', { class: 'cols2' },
-          field(t('ui.name'), input(o.name, (v) => { o.name = v }, { 'data-k': 'obj-name' })),
+          field(t('ui.name'), input(o.name, (v) => { o.name = v }, { id: 'object-name-' + (o.id || 'new') })),
           field(t('ui.source'), o.id ? h('input', { value: src?.name ?? '', disabled: true }) : select(o.source, srcOpts, (v) => changeDraftTable(v, S.ov.sources.find((s) => s.id === v)?.tables[0]?.name)))),
         h('div', { class: 'cols2' },
           field(t('ui.table'), o.id ? h('input', { value: o.table, disabled: true }) : select(o.table, (src?.tables ?? []).map((x) => [x.name, x.name]), (v) => changeDraftTable(o.source, v))),
@@ -378,20 +421,20 @@ const data = (() => {
         h('div', { class: 'cols2' },
           field(t('ui.time_column'), select(o.time || '', [['', t('ui.none')], ...cols.filter((c) => c.kind === 'date').map((c) => [c.name, c.name])], (v) => { o.time = v || null })),
           field(t('ui.state_column'), select(o.status_column || '', [['', t('ui.none')], ...cols.map((c) => [c.name, c.name])], (v) => { o.status_column = v || null; render() }))),
-        o.status_column ? field(t('ui.states'), input((o.states || []).join(', '), (v) => { o.states = v.split(',').map((x) => x.trim()).filter(Boolean) }, { 'data-k': 'obj-states' })) : null))
+        o.status_column ? field(t('ui.states'), input((o.states || []).join(', '), (v) => { o.states = v.split(',').map((x) => x.trim()).filter(Boolean) }, { id: 'object-states-' + (o.id || 'new') })) : null))
     } else if (o.status_column) {
-            parts.push(h('div', { class: 'card' }, h('div', { class: 'between' }, h('h3', {}, t('ui.state')), btn('sm ghost', t('ui.edit'), () => { S.objEdit = JSON.parse(JSON.stringify(o)); render() })),
+      parts.push(h('div', { class: 'card' }, h('div', { class: 'between' }, h('h3', {}, t('ui.state')), btn('sm ghost', t('ui.edit'), () => { editObject(o); render() })),
         h('div', { class: 'row wrap mt12', style: 'gap:6px' },
           (o.states || []).flatMap((st, i) => [i ? h('span', { style: 'width:16px;height:1px;background:var(--ring)' }) : null, h('span', { class: 'chip' }, h('span', { class: 'dot' + (i === o.states.length - 1 ? ' done' : '') }), st)]),
           h('span', { class: 'meta', style: 'margin-left:auto' }, t('ui.state_column')), h('span', { class: 'chip mono' }, o.status_column))))
     }
     const props = (o.properties || []).map((p) => editing
-      ? h('tr', {}, h('td', {}, h('input', { class: 'sm', value: p.name, 'data-k': 'pn' + p.column, oninput: (e) => { p.name = e.target.value } })),
-          h('td', {}, h('select', { class: 'sm', onchange: (e) => { p.kind = e.target.value } }, kindOpts.map(([v, l]) => h('option', { value: v, selected: v === p.kind ? 'selected' : null }, l)))),
+      ? h('tr', { 'data-id': p.column }, h('td', {}, h('input', { class: 'sm', value: p.name, 'aria-label': `${t('ui.property')} ${p.column}`, oninput: (e) => { p.name = e.target.value } })),
+          h('td', {}, select(p.kind, kindOpts, (v) => { p.kind = v }, { class: 'sm', 'aria-label': `${t('ui.col_kind')} ${p.column}` })),
           h('td', { class: 'mono' }, p.column),
-          h('td', {}, h('input', { class: 'sm', value: p.group, placeholder: t('ui.group_default'), 'data-k': 'pg' + p.column, oninput: (e) => { p.group = e.target.value } })))
+          h('td', {}, h('input', { class: 'sm', value: p.group, placeholder: t('ui.group_default'), 'aria-label': `${t('ui.group')} ${p.column}`, oninput: (e) => { p.group = e.target.value } })))
       : h('tr', {}, h('td', {}, p.name), h('td', {}, badge(t('pkind.' + p.kind))), h('td', { class: 'mono' }, p.column), h('td', {}, p.group || t('ui.group_default'))))
-    const aiRows = editing ? [] : ais.map((p) => h('tr', { class: 'click', onclick: () => { S.tab = 'ai'; loadAi(p.id) } }, h('td', {}, p.name), h('td', {}, badge(t('ui.ai'), 'solid')), h('td', { class: 'meta' }, p.inputs.map((i) => fieldName(o, i)).join(', ')), h('td', {}, p.group || t('ui.group_ai'))))
+    const aiRows = editing ? [] : ais.map((p) => h('tr', { class: 'click', 'data-id': p.id }, h('td', {}, rowBtn(p.name, () => { S.tab = 'ai'; loadAi(p.id) })), h('td', {}, badge(t('ui.ai'), 'solid')), h('td', { class: 'meta' }, p.inputs.map((i) => fieldName(o, i)).join(', ')), h('td', {}, p.group || t('ui.group_ai'))))
     const propTable = h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
       h('tr', {}, h('th', {}, t('ui.property')), h('th', {}, t('ui.col_kind')), h('th', {}, t('ui.source_column')), h('th', {}, t('ui.group'))), props, aiRows))
     const side = h('div', { class: 'stack g16' }, viewRelations(o, editing, cols), editing ? null : h('div', { class: 'card' },
@@ -425,9 +468,9 @@ const data = (() => {
     })() : null
     const rows = rels.map((r, i) => editing
       ? h('div', { class: 'li' },
-          h('select', { class: 'sm grow', onchange: (e) => { r.to = e.target.value } }, [o, ...others].filter((x) => x.id).map((x) => h('option', { value: x.id, selected: x.id === r.to ? 'selected' : null }, x.name))),
-          h('select', { class: 'sm', style: 'width:120px', onchange: (e) => { r.column = e.target.value } }, cols.map((c) => h('option', { value: c.name, selected: c.name === r.column ? 'selected' : null }, c.name))),
-          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { rels.splice(i, 1); render() } }, '×'))
+          select(r.to, [o, ...others].filter((x) => x.id).map((x) => [x.id, x.name]), (v) => { r.to = v }, { class: 'sm grow', 'aria-label': `${t('ui.object')} ${i + 1}` }),
+          select(r.column, cols.map((c) => [c.name, c.name]), (v) => { r.column = v }, { class: 'sm', style: 'width:120px', 'aria-label': `${t('ui.column')} ${i + 1}` }),
+          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${t('ui.delete')} ${name(r.to)}`, onclick: () => { rels.splice(i, 1); render() } }, '×'))
       : h('div', { class: 'li' }, h('span', { class: 'grow' }, name(r.to)), badge('N:1'), h('span', { class: 'mono meta' }, r.column)))
     return h('div', { class: 'card' }, h('div', { class: 'between' }, h('h3', {}, t('ui.relations')),
       editing ? btn('sm ghost', t('ui.add_relation'), () => { rels.push({ column: cols[0]?.name, to: others[0]?.id || o.id }); o.relations = rels; render() }) : null),
@@ -437,6 +480,11 @@ const data = (() => {
   async function saveObject() {
     S.objError = ''
     try {
+      if (S.objEdit.id) {
+        const now = (await call('overview')).objects.find((x) => x.id === S.objEdit.id)
+        if (!now) throw new Error('error.not_found')
+        follow(S, 'objEdit', now)
+      }
       const o = await call('save_object', { object: S.objEdit })
       S.objEdit = null
       S.objSel = o.id
@@ -446,7 +494,7 @@ const data = (() => {
     await refresh()
   }
   async function deleteObject(o) {
-    if (!(await confirmAsk(t('ui.remove_object_q', { name: o.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.remove_object_q', { name: o.name }), t('ui.delete')))) return
     await act(() => call('delete_object', { id: o.id }), () => { S.objEdit = null; S.objSel = null })
   }
 
@@ -461,33 +509,38 @@ const data = (() => {
     S.aiDraft = { id: '', name: '', object: o.id, kind: 'classify', inputs: text ? [text.field] : [], prompt: '', categories: [{ value: '', rule: '' }, { value: '', rule: '' }], model: 'auto', run: 'new', time: '07:00', group: '', threshold: 0.6, target_lang: lang }
     render()
   }
-  async function loadAi(id) {
+  /** The open AI property as it is saved. `sent`: the draft the server just took. */
+  async function loadAi(id, quiet, sent) {
+    const again = S.aiSel === id && S.aiDraft?.id === id
     S.aiSel = id
-    S.aiError = ''
-    S.fixing = {}
+    if (!again) { S.aiError = ''; S.fixing = {}; S.aiLimit = 10 }
     try {
-      const p = await call('ai_property', { id })
-      if (S.aiSel !== id) return
-      S.aiDraft = JSON.parse(JSON.stringify(p.draft || p))
-      S.aiDraft._view = p
-      if (S.aiSel !== S.aiLimitFor) { S.aiLimit = 10; S.aiLimitFor = S.aiSel }
-      S.aiResults = await call('ai_results', { id, filter: S.aiFilter === 'all' ? '' : S.aiFilter, limit: S.aiLimit })
+      const p = await readOne('ai_property', { id })
+      if (S.aiSel !== id || p === undefined) return
+      if (!p) { S.aiSel = S.aiDraft = S.aiResults = null; return }
+      S.aiView = p
+      if (sent) settled(S, 'aiDraft', sent, p.draft || p)
+      else {
+        if (!again) S.aiDraft = null
+        follow(S, 'aiDraft', p.draft || p)
+      }
+      const r = await call('ai_results', { id, filter: S.aiFilter === 'all' ? '' : S.aiFilter, limit: S.aiLimit })
+      if (S.aiSel === id) S.aiResults = r
     } catch (err) {
       S.aiError = errorText(err)
-    }
-    render()
+    } finally { show(quiet) }
   }
   function viewAi() {
     const list = S.ov.ai_properties ?? []
     if (!S.aiSel && !S.aiDraft && list.length) { setTimeout(() => { if (!S.aiSel && !S.aiDraft) loadAi(list[0].id) }, 0) }
     const left = h('div', {},
-      list.length ? h('div', { class: 'list' }, list.map((p) => h('button', { class: 'li' + (S.aiSel === p.id ? ' sel' : ''), type: 'button', onclick: () => loadAi(p.id) },
+      list.length ? h('div', { class: 'list' }, list.map((p) => h('button', { class: 'li' + (S.aiSel === p.id ? ' sel' : ''), type: 'button', 'aria-current': S.aiSel === p.id, 'data-id': p.id, onclick: () => loadAi(p.id) },
         h('span', { class: 'grow ellipsis' }, p.name), p.pending ? badge(t('ui.pending'), 'accent') : p.running ? badge(t('ui.running'), 'warn') : h('span', { class: 'meta' }, p.object_name))))
         : h('div', { class: 'empty' }, t(objects().length ? 'ui.no_ai' : 'ui.no_objects_first')))
     return h('div', { class: 'side-layout' }, left, S.aiDraft ? viewAiEditor(S.aiDraft) : h('div', {}))
   }
   function viewAiEditor(p) {
-    const v = p._view
+    const v = p.id ? S.aiView : null, key = p.id || 'new'
     const o = objectById(p.object)
     const fields = fieldsOf(o).filter((f) => !f.ai)
     const isNew = !p.id
@@ -501,21 +554,20 @@ const data = (() => {
         isNew || !hasValues ? null : btn('outline', t('ui.test_run'), testAi, { disabled: v?.running }),
         btn('', isNew || !hasValues ? t('ui.save') : t('ui.request_approval'), saveAi)))
     const inputs = h('div', { class: 'chips' },
-      p.inputs.map((f, i) => h('span', { class: 'chip' }, fieldName(o, f), h('button', { class: 'x', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { p.inputs.splice(i, 1); render() } }, '×'))),
-      h('select', { class: 'chip add', onchange: (e) => { if (e.target.value) { p.inputs.push(e.target.value); render() } } },
-        h('option', { value: '' }, t('ui.add_property')), fields.filter((f) => !p.inputs.includes(f.field)).map((f) => h('option', { value: f.field }, f.name))))
+      p.inputs.map((f, i) => h('span', { class: 'chip' }, fieldName(o, f), removeX(`${t('ui.delete')} ${fieldName(o, f)}`, () => { p.inputs.splice(i, 1); render() }))),
+      select('', [['', t('ui.add_property')], ...fields.filter((f) => !p.inputs.includes(f.field)).map((f) => [f.field, f.name])], (x) => { if (x) { p.inputs.push(x); render() } }, { class: 'chip add', 'aria-label': t('ui.add_property') }))
     const runs = [['new', t('ui.run_new')], ['daily', t('ui.run_daily', { time: p.time || '07:00' })], ['manual', t('ui.manual')]]
     const left = h('div', { class: 'card stack g16' },
       h('div', { class: 'cols2' },
-        field(t('ui.name'), input(p.name, (x) => { p.name = x }, { 'data-k': 'ai-name' })),
+        field(t('ui.name'), input(p.name, (x) => { p.name = x }, { id: 'ai-name-' + key })),
         field(t('ui.col_kind'), isNew ? select(p.kind, kinds, (k) => { p.kind = k; render() }) : h('input', { value: t('aikind.' + p.kind), disabled: true }))),
       h('div', { class: 'cols2' },
         field(t('ui.object'), isNew ? select(p.object, objects().map((x) => [x.id, x.name]), (x) => { p.object = x; p.inputs = []; render() }) : h('input', { value: o?.name ?? '', disabled: true })),
-        field(t('ui.model'), input(p.model || 'auto', (x) => { p.model = x }, { 'data-k': 'ai-model' }))),
+        field(t('ui.model'), input(p.model || 'auto', (x) => { p.model = x }, { id: 'ai-model-' + key }))),
       field(t('ui.inputs'), inputs),
-      field(t('ui.run_when'), h('div', { class: 'row wrap' }, seg(p.run, runs, (r) => { p.run = r; render() }), p.run === 'daily' ? h('input', { type: 'time', value: p.time || '07:00', style: 'width:120px', onchange: (e) => { p.time = e.target.value; render() } }) : null)),
+      field(t('ui.run_when'), h('div', { class: 'row wrap' }, seg(p.run, runs, (r) => { p.run = r; render() }), p.run === 'daily' ? h('input', { type: 'time', 'aria-label': t('ui.time'), value: p.time || '07:00', style: 'width:120px', onchange: (e) => { p.time = e.target.value; render() } }) : null)),
       p.kind === 'translate' ? field(t('ui.target_lang'), select(p.target_lang || lang, ['en', 'ja', 'zh-Hans', 'ko', 'es', 'fr', 'pt-BR'].map((l) => [l, t('lang.' + l.replace('-', '_'))]), (x) => { p.target_lang = x })) : null,
-      field(t('ui.prompt'), h('textarea', { 'data-k': 'ai-prompt', oninput: (e) => { p.prompt = e.target.value } }, p.prompt || '')),
+      field(t('ui.prompt'), h('textarea', { id: 'ai-prompt-' + key, oninput: (e) => { p.prompt = e.target.value } }, p.prompt || '')),
       S.aiError ? h('div', { class: 'error' }, S.aiError) : null)
     const counts = new Map((v?.counts_7d || []).map((c) => [c.value, c.count]))
     let right = null
@@ -524,10 +576,10 @@ const data = (() => {
         h('div', { class: 'between', style: 'padding:8px 12px' }, h('h3', {}, t('ui.criteria')), btn('sm ghost', t('ui.add_criterion'), () => { p.categories.push({ value: '', rule: '' }); render() })),
         h('table', { class: 'tbl' }, h('tr', {}, h('th', { style: 'width:120px' }, t('ui.value')), h('th', {}, t('ui.rule')), h('th', { class: 'r' }, t('ui.last_7d')), h('th', {})),
           p.categories.map((c, i) => h('tr', {},
-            h('td', {}, h('input', { class: 'sm', value: c.value, 'data-k': 'cv' + i, oninput: (e) => { c.value = e.target.value } })),
-            h('td', {}, h('input', { class: 'sm', value: c.rule, 'data-k': 'cr' + i, oninput: (e) => { c.rule = e.target.value } })),
+            h('td', {}, h('input', { class: 'sm', value: c.value, 'aria-label': `${t('ui.value')} ${i + 1}`, id: `criterion-${key}-${i}`, oninput: (e) => { c.value = e.target.value } })),
+            h('td', {}, h('input', { class: 'sm', value: c.rule, 'aria-label': `${t('ui.rule')} ${i + 1}`, id: `rule-${key}-${i}`, oninput: (e) => { c.rule = e.target.value } })),
             h('td', { class: 'r' }, counts.get(c.value) ?? 0),
-            h('td', { class: 'r' }, h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { p.categories.splice(i, 1); render() } }, '×'))))))
+            h('td', { class: 'r' }, h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${t('ui.delete')} ${c.value || i + 1}`, onclick: () => { p.categories.splice(i, 1); render() } }, '×'))))))
     } else if (p.kind === 'sentiment' || p.kind === 'yesno') {
       const vals = p.kind === 'sentiment' ? ['positive', 'neutral', 'negative'] : ['yes', 'no']
       right = h('div', { class: 'card pad0' }, h('div', { style: 'padding:8px 12px' }, h('h3', {}, t('ui.values'))),
@@ -549,7 +601,7 @@ const data = (() => {
   }
   function viewAiResults(p, o) {
     const r = S.aiResults
-    const v = p._view
+    const v = S.aiView
     const filters = [['all', t('ui.all')], ['wrong', t('ui.wrong')], ['unchecked', t('ui.unchecked')]]
     const head = h('div', { class: 'between wrap' }, h('h2', {}, t('ui.result_feedback')),
       h('div', { class: 'row wrap' },
@@ -561,15 +613,15 @@ const data = (() => {
     const rows = r.rows.map((x) => {
       const fixing = S.fixing[x.key] || x.feedback === 'fixed'
       const fixedCell = !fixing ? h('td', {}) : allowed.length
-        ? h('td', {}, h('select', { class: 'sm', style: 'width:130px', onchange: (e) => fix(p, x, e.target.value) }, h('option', { value: '' }, ''), allowed.map((a) => h('option', { value: a, selected: a === x.fixed ? 'selected' : null }, aiLabel(p, a)))))
-        : h('td', {}, h('input', { class: 'sm', value: x.fixed ?? '', 'data-k': 'fx' + x.key, onchange: (e) => fix(p, x, e.target.value) }))
-      return h('tr', {},
+        ? h('td', {}, select(x.fixed, [['', ''], ...allowed.map((a) => [a, aiLabel(p, a)])], (a) => fix(p, x, a), { class: 'sm', style: 'width:130px', 'aria-label': `${t('ui.fixed_value')} ${x.key}` }))
+        : h('td', {}, h('input', { class: 'sm', value: x.fixed ?? '', 'aria-label': `${t('ui.fixed_value')} ${x.key}`, onchange: (e) => { TYPED.saved(e.target); fix(p, x, e.target.value) } }))
+      return h('tr', { 'data-id': x.key },
         h('td', { class: 'mono' }, x.key),
         h('td', {}, h('div', { class: 'cell' }, (x.input || '').replace(/^[^:\n]+: /gm, '').replace(/\n/g, ' '))),
         h('td', {}, aiLabel(p, x.value), x.confidence != null && x.confidence < (p.threshold ?? 0.6) ? h('span', { class: 'meta', style: 'margin-left:6px' }, Math.round(x.confidence * 100) + '%') : null),
         h('td', {}, h('div', { class: 'row' },
-          btn('sm ' + (x.feedback === 'ok' ? '' : 'outline'), t('ui.right'), () => act(() => call('feedback', { property: p.id, key: x.key, verdict: x.feedback === 'ok' ? 'clear' : 'ok' }), () => loadAi(p.id))),
-          btn('sm ' + (fixing ? '' : 'outline'), t('ui.wrong_btn'), () => { if (x.feedback === 'fixed') act(() => call('feedback', { property: p.id, key: x.key, verdict: 'clear' }), () => loadAi(p.id)); else { S.fixing[x.key] = !S.fixing[x.key]; render() } }))),
+          btn('sm ' + (x.feedback === 'ok' ? '' : 'outline'), t('ui.right'), () => act(() => call('feedback', { property: p.id, key: x.key, verdict: x.feedback === 'ok' ? 'clear' : 'ok' }), () => loadAi(p.id)), { 'aria-pressed': x.feedback === 'ok' }),
+          btn('sm ' + (fixing ? '' : 'outline'), t('ui.wrong_btn'), () => { if (x.feedback === 'fixed') act(() => call('feedback', { property: p.id, key: x.key, verdict: 'clear' }), () => loadAi(p.id)); else { S.fixing[x.key] = !S.fixing[x.key]; render() } }, { 'aria-pressed': !!fixing }))),
         fixedCell)
     })
     return h('div', {}, head, h('div', { class: 'card pad0 mt8 tablewrap' }, h('table', { class: 'tbl' },
@@ -581,16 +633,23 @@ const data = (() => {
     if (!value) return
     await act(() => call('feedback', { property: p.id, key: x.key, verdict: 'fixed', value }), () => { delete S.fixing[x.key]; return loadAi(p.id) })
   }
+  const aiBody = (p) => ({ ...p, categories: (p.categories || []).filter((c) => c.value.trim()) })
   async function saveAi() {
-    const p = S.aiDraft
+    const key = S.aiDraft.id
     S.aiError = ''
-    const { _view, ...body } = p
-    body.categories = (body.categories || []).filter((c) => c.value.trim())
     try {
-      const r = await call('save_ai_property', { property: body })
-      const id = r.property?.id || r.id
+      if (key) {
+        const now = await call('ai_property', { id: key })
+        if (S.aiDraft?.id !== key) return
+        follow(S, 'aiDraft', now.draft || now)
+      }
+      const sent = structuredClone(S.aiDraft)
+      const r = await call('save_ai_property', { property: aiBody(sent) })
+      const id = r.property?.id || r.id, still = S.aiDraft?.id === key
       await refresh()
-      await loadAi(id)
+      if (!still) return
+      S.aiSel = id
+      await loadAi(id, false, sent)
     } catch (err) {
       S.aiError = errorText(err)
       render()
@@ -598,14 +657,12 @@ const data = (() => {
   }
   async function testAi() {
     const p = S.aiDraft
-    const { _view, ...body } = p
-    body.categories = (body.categories || []).filter((c) => c.value.trim())
-    await act(() => call('test_ai_property', { id: p.id, draft: body }))
-    pollUntilIdle(() => loadAi(p.id))
+    await act(() => call('test_ai_property', { id: p.id, draft: aiBody(p) }))
+    pollUntilIdle(() => { if (S.aiSel === p.id) return loadAi(p.id) })
   }
   async function deleteAi() {
     const p = S.aiDraft
-    if (!(await confirmAsk(t('ui.remove_ai_q', { name: p.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.remove_ai_q', { name: p.name }), t('ui.delete')))) return
     await act(() => call('delete_ai_property', { id: p.id }), () => { S.aiSel = null; S.aiDraft = null; S.aiResults = null })
   }
 
@@ -626,8 +683,8 @@ const data = (() => {
     if (!m) return
     S.mSel = id
     S.mError = ''
-    S.mDraft = JSON.parse(JSON.stringify(m))
-    if (m.derived) { S.mDraft.derived.a = m.derived.a; S.mDraft.derived.b = m.derived.b }
+    S.mDraft = null
+    follow(S, 'mDraft', m)
     previewMetric()
     render()
   }
@@ -652,11 +709,11 @@ const data = (() => {
   }
   function viewMetrics() {
     const list = S.ov.metrics ?? []
-    if (!S.mDraft && list.length) { S.mSel = list[0].id; S.mDraft = JSON.parse(JSON.stringify(list[0])); previewMetric() }
+    if (!S.mDraft && list.length) { S.mSel = list[0].id; follow(S, 'mDraft', list[0]); previewMetric() }
     const groups = []
     for (const o of objects()) {
       const ms = list.filter((m) => m.object === o.id)
-      if (ms.length) groups.push(h('div', { class: 'li head' }, o.name), ms.map((m) => h('button', { class: 'li' + (S.mSel === m.id ? ' sel' : ''), type: 'button', onclick: () => selectMetric(m.id) }, h('span', { class: 'grow ellipsis' }, m.name), h('span', { class: 'meta' }, kindLabel(m)))))
+      if (ms.length) groups.push(h('div', { class: 'li head' }, o.name), ms.map((m) => h('button', { class: 'li' + (S.mSel === m.id ? ' sel' : ''), type: 'button', 'aria-current': S.mSel === m.id, 'data-id': m.id, onclick: () => selectMetric(m.id) }, h('span', { class: 'grow ellipsis' }, m.name), h('span', { class: 'meta' }, kindLabel(m)))))
     }
     const left = h('div', {}, list.length ? h('div', { class: 'list' }, groups) : h('div', { class: 'empty' }, t(objects().length ? 'ui.no_metrics' : 'ui.no_objects_first')))
     return h('div', { class: 'side-layout' }, left, S.mDraft ? viewMetricEditor(S.mDraft) : h('div', {}))
@@ -665,7 +722,7 @@ const data = (() => {
     const o = objectById(m.object)
     const fields = fieldsOf(o)
     const upd = (fn) => (v) => { fn(v); previewMetric(); render() }
-    const isNew = !m.id
+    const isNew = !m.id, key = m.id || 'new', metric = raw('board.ui.metric')
     const head = h('div', { class: 'between wrap' },
       h('div', { class: 'row wrap' }, h('h2', {}, m.name || t('ui.new_metric')), o ? badge(o.name) : null),
       h('div', { class: 'row' },
@@ -677,18 +734,18 @@ const data = (() => {
       if (c === 'derived' && !m.derived) m.derived = { op: 'ratio', a: '', b: '', scale: 1 }
       previewMetric(); render()
     }))
-    const left = [field(t('ui.name'), input(m.name, (v) => { m.name = v }, { 'data-k': 'm-name' })), calc]
+    const left = [field(t('ui.name'), input(m.name, (v) => { m.name = v }, { id: 'metric-name-' + key })), calc]
     if (m.calc === 'derived') {
       const others = (S.ov.metrics || []).filter((x) => x.id !== m.id).map((x) => [x.id, x.name])
       const d = m.derived
       left.push(field(t('ui.formula'), h('div', { class: 'row wrap', style: 'gap:6px' },
-        select(d.a, [['', ''], ...others], upd((v) => { d.a = v }), { class: 'chip' }),
-        select(d.op, [['ratio', '/'], ['diff', '-'], ['sum', '+']], upd((v) => { d.op = v }), { class: 'chip mono' }),
-        select(d.b, [['', ''], ...others], upd((v) => { d.b = v }), { class: 'chip' }),
+        select(d.a, [['', ''], ...others], upd((v) => { d.a = v }), { class: 'chip', 'aria-label': metric + ' 1' }),
+        select(d.op, [['ratio', '/'], ['diff', '-'], ['sum', '+']], upd((v) => { d.op = v }), { class: 'chip mono', 'aria-label': t('ui.calc') }),
+        select(d.b, [['', ''], ...others], upd((v) => { d.b = v }), { class: 'chip', 'aria-label': metric + ' 2' }),
         h('span', { class: 'mono' }, '×'),
-        h('input', { class: 'sm num', type: 'number', style: 'width:80px', value: d.scale ?? 1, onchange: (e) => { d.scale = Number(e.target.value) || 1; previewMetric() } }))))
+        h('input', { class: 'sm num', type: 'number', 'aria-label': '×', style: 'width:80px', value: d.scale ?? 1, onchange: (e) => { d.scale = Number(e.target.value) || 1; previewMetric() } }))))
       left.push(h('div', { class: 'cols2' },
-        field(t('ui.unit'), input(m.unit, (v) => { m.unit = v }, { 'data-k': 'm-unit' })),
+        field(t('ui.unit'), input(m.unit, (v) => { m.unit = v }, { id: 'metric-unit-' + key })),
         field(t('ui.grain'), select(m.grain, [['hour', t('grain.hour')], ['day', t('grain.day')], ['week', t('grain.week')], ['month', t('grain.month')]], upd((v) => { m.grain = v })))))
     } else {
       const numeric = fields.filter((f) => f.kind === 'number')
@@ -700,15 +757,14 @@ const data = (() => {
         m.agg === 'percentile' ? field(t('ui.percentile'), select(m.percentile || 90, [[50, '50'], [90, '90'], [95, '95'], [99, '99']], upd((v) => { m.percentile = Number(v) }))) : null))
       left.push(h('div', { class: 'cols2' },
         field(t('ui.time_property'), select(m.time || '', [['', o?.time ? fieldName(o, o.time) : t('ui.none')], ...fields.filter((f) => f.kind === 'date').map((f) => [f.field, f.name])], upd((v) => { m.time = v || null }))),
-        field(t('ui.unit'), input(m.unit, (v) => { m.unit = v }, { 'data-k': 'm-unit' }))))
+        field(t('ui.unit'), input(m.unit, (v) => { m.unit = v }, { id: 'metric-unit-' + key }))))
       left.push(field(t('ui.filters'), viewFilters(m, fields)))
       left.push(field(t('ui.grain'), seg(m.grain || 'day', [['hour', t('grain.hour')], ['day', t('grain.day')], ['week', t('grain.week')], ['month', t('grain.month')]], upd((v) => { m.grain = v }))))
       left.push(field(t('ui.split_by'), h('div', { class: 'chips' },
-        m.by.map((b, i) => h('span', { class: 'chip' }, fieldName(o, b), h('button', { class: 'x', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { m.by.splice(i, 1); render() } }, '×'))),
-        h('select', { class: 'chip add', onchange: (e) => { if (e.target.value) { m.by.push(e.target.value); render() } } },
-          h('option', { value: '' }, t('ui.add_property')), fields.filter((f) => (f.kind === 'category' || f.kind === 'text') && !m.by.includes(f.field)).map((f) => h('option', { value: f.field }, f.name))))))
+        m.by.map((b, i) => h('span', { class: 'chip' }, fieldName(o, b), removeX(`${t('ui.delete')} ${fieldName(o, b)}`, () => { m.by.splice(i, 1); render() }))),
+        select('', [['', t('ui.add_property')], ...fields.filter((f) => (f.kind === 'category' || f.kind === 'text') && !m.by.includes(f.field)).map((f) => [f.field, f.name])], (v) => { if (v) { m.by.push(v); render() } }, { class: 'chip add', 'aria-label': t('ui.add_property') }))))
     }
-    left.push(field(t('ui.description'), input(m.description, (v) => { m.description = v }, { 'data-k': 'm-desc' })))
+    left.push(field(t('ui.description'), input(m.description, (v) => { m.description = v }, { id: 'metric-about-' + key })))
     if (S.mError) left.push(h('div', { class: 'error' }, S.mError))
     const unitSuffix = m.unit ? ` (${m.unit})` : ''
     const goal = h('div', { class: 'card stack g16' }, h('h3', {}, t('ui.goal')), h('div', { class: 'cols2' },
@@ -717,7 +773,7 @@ const data = (() => {
     const dates = fields.filter((f) => f.kind === 'date')
     const slaOn = m.calc === 'aggregate' && m.agg === 'sla'
     const sla = m.calc === 'derived' ? null : h('div', { class: 'card stack g16' },
-      h('div', { class: 'between' }, h('h3', {}, t('agg.sla')), sw(slaOn, () => {
+      h('div', { class: 'between' }, h('h3', {}, t('agg.sla')), sw(t('agg.sla'), slaOn, () => {
         if (slaOn) { m.agg = 'count'; m.sla = null } else { m.agg = 'sla'; m.sla = m.sla || { start: o?.time || dates[0]?.field || '', end: dates.find((d) => d.field !== (o?.time || dates[0]?.field))?.field || '', minutes: 60, goal: 95 }; if (!m.unit) m.unit = '%' }
         previewMetric(); render()
       })),
@@ -740,17 +796,22 @@ const data = (() => {
     const ops = [['in', t('op.in')], ['not_in', t('op.not_in')], ['eq', t('op.eq')], ['ne', t('op.ne')], ['gt', t('op.gt')], ['gte', t('op.gte')], ['lt', t('op.lt')], ['lte', t('op.lte')], ['contains', t('op.contains')], ['empty', t('op.empty')], ['not_empty', t('op.not_empty')]]
     return h('div', { class: 'stack' },
       m.filters.map((f, i) => h('div', { class: 'frow' },
-        h('select', { onchange: (e) => { f.field = e.target.value; f.values = []; previewMetric(); render() } }, fields.map((x) => h('option', { value: x.field, selected: x.field === f.field ? 'selected' : null }, x.name))),
-        h('select', { onchange: (e) => { f.op = e.target.value; previewMetric(); render() } }, ops.map(([v, l]) => h('option', { value: v, selected: v === f.op ? 'selected' : null }, l))),
+        select(f.field, fields.map((x) => [x.field, x.name]), (v) => { f.field = v; f.values = []; previewMetric(); render() }, { 'aria-label': `${t('ui.property')} ${i + 1}` }),
+        select(f.op, ops, (v) => { f.op = v; previewMetric(); render() }, { 'aria-label': `${raw('board.ui.operator')} ${i + 1}` }),
         ['empty', 'not_empty'].includes(f.op) ? h('div') : h('div', { class: 'chips', style: 'min-height:36px' },
-          f.values.map((v, j) => h('span', { class: 'chip' }, String(v), h('button', { class: 'x', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { f.values.splice(j, 1); previewMetric(); render() } }, '×'))),
-          h('input', { class: 'sm', style: 'width:90px', placeholder: t('ui.value'), onkeydown: (e) => { if (e.key === 'Enter' && e.target.value.trim()) { f.values.push(e.target.value.trim()); previewMetric(); render() } } })),
-        h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': t('ui.delete'), onclick: () => { m.filters.splice(i, 1); previewMetric(); render() } }, '×'))),
+          f.values.map((v, j) => h('span', { class: 'chip' }, String(v), removeX(`${t('ui.delete')} ${v}`, () => { f.values.splice(j, 1); previewMetric(); render() }))),
+          adder(`filter-${m.id || 'new'}-${i}`, t('ui.value'), (v) => { f.values.push(v); previewMetric(); render() }, { style: 'width:90px', maxlength: null, 'aria-label': `${t('ui.value')} ${i + 1}` })),
+        h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': `${t('ui.delete')} ${fieldName(o, f.field)}`, onclick: () => { m.filters.splice(i, 1); previewMetric(); render() } }, '×'))),
       h('div', {}, btn('sm ghost', t('ui.add_filter'), () => { m.filters.push({ field: fields[0]?.field, op: 'in', values: [] }); render() })))
   }
   async function saveMetric() {
     S.mError = ''
     try {
+      if (S.mDraft.id) {
+        const now = (await call('overview')).metrics.find((x) => x.id === S.mDraft.id)
+        if (!now) throw new Error('error.not_found')
+        follow(S, 'mDraft', now)
+      }
       const m = await call('save_metric', { metric: S.mDraft })
       S.mSel = m.id
       await refresh()
@@ -762,7 +823,7 @@ const data = (() => {
   }
   async function deleteMetric() {
     const m = S.mDraft
-    if (!(await confirmAsk(t('ui.remove_metric_q', { name: m.name }), t('ui.delete')))) return
+    if (!(await sure(t('ui.remove_metric_q', { name: m.name }), t('ui.delete')))) return
     await act(() => call('delete_metric', { id: m.id }), () => { S.mSel = null; S.mDraft = null })
   }
 
@@ -778,7 +839,7 @@ const data = (() => {
     d.error = ''
     render()
     try {
-      const r = await call('suggest_metrics', { objects: d.objects })
+      const r = await call('suggest_metrics', { objects: d.objects.filter(objectById) })
       d.candidates = r.candidates
       d.picked = r.candidates.slice(0, 3).map((_, i) => i)
     } catch (err) {
@@ -798,7 +859,7 @@ const data = (() => {
       h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'meta' }, c.description),
         h('div', { class: 'row wrap mt8', style: 'gap:6px' }, badge(kindLabel(c)), c.object_name ? badge(c.object_name) : null, c.preview_text ? badge(c.preview_text, 'solid num') : null))))) : d.candidates ? h('div', { class: 'empty' }, t('ui.no_candidates')) : null
     return drawer(t('ui.ai_metrics'), close, [
-      h('div', { class: 'row' }, objPick, btn('sm outline', t('ui.remake'), makeSuggestions, { disabled: d.loading || !d.objects.length })),
+      h('div', { class: 'row' }, objPick, btn('sm outline', t('ui.remake'), () => makeSuggestions(), { disabled: d.loading || !d.objects.length })),
       d.candidates ? h('div', { class: 'row' }, badge(t('ui.candidates_n', { n: cands.length })), badge(t('ui.picked_n', { n: d.picked.length }))) : null,
       list,
     ], [btn('outline', t('ui.cancel'), close), btn('', t('ui.add_n_metrics', { n: d.picked.length }), addPicked, { disabled: !d.picked.length || S.busy })])
@@ -824,7 +885,7 @@ const data = (() => {
   }
 
   // ---------- approvals ----------
-  async function loadApprovals() {
+  async function loadApprovals(quiet) {
     try {
       const r = await call('approvals', { status: S.apStatus })
       S.apList = r.approvals
@@ -833,7 +894,7 @@ const data = (() => {
     } catch (err) {
       toast(errorText(err))
     }
-    render()
+    show(quiet)
   }
   function requester(a) { return t('req.' + (a.requested_by || 'me')) }
   function viewApprovals() {
@@ -842,9 +903,9 @@ const data = (() => {
     const statusBadgeAp = (a) => a.status === 'pending' ? badge(t('ui.pending'), 'accent') : a.status === 'approved' ? badge(t('ui.approved')) : badge(t('ui.rejected'), 'danger')
     const list = S.apList.length ? h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
       h('tr', {}, h('th', {}, t('ui.col_kind')), h('th', {}, t('ui.target_col')), h('th', {}, t('ui.requested_by')), h('th', {}, t('ui.at')), h('th', {}, t('ui.col_status'))),
-      S.apList.map((a) => h('tr', { class: 'click' + (a.id === S.apSel ? ' sel' : ''), onclick: () => { S.apSel = a.id; render() } },
+      S.apList.map((a) => h('tr', { class: 'click' + (a.id === S.apSel ? ' sel' : ''), 'data-id': a.id },
         h('td', {}, t('apkind.' + a.kind)),
-        h('td', {}, h('b', {}, a.target_name), h('div', { class: 'meta' }, a.items?.length ? t('ui.object_records', { name: a.object_name, n: a.items.length }) : a.object_name)),
+        h('td', {}, rowBtn(a.target_name, () => { S.apSel = a.id; render() }, { 'aria-pressed': a.id === S.apSel }), h('div', { class: 'meta' }, a.items?.length ? t('ui.object_records', { name: a.object_name, n: a.items.length }) : a.object_name)),
         h('td', {}, requester(a)), h('td', { class: 'num' }, when(a.at)), h('td', {}, statusBadgeAp(a))))))
       : h('div', { class: 'empty' }, t('ui.no_approvals'))
     const sel = S.apList.find((a) => a.id === S.apSel)
@@ -878,7 +939,7 @@ const data = (() => {
       const tr = a.test
       parts.push(h('div', { class: 'stack', style: 'gap:6px' },
         h('div', { class: 'between' }, h('span', { class: 'label', style: 'margin:0' }, t('ui.test_run')),
-          tr && !tr.error ? h('span', { class: 'meta' }, t('ui.records_n', { n: tr.count })) : a.status === 'pending' ? btn('sm outline', t('ui.test_run'), () => act(() => call('test_ai_property', { id: a.target }), () => pollUntilIdle(loadApprovals))) : null),
+          tr && !tr.error ? h('span', { class: 'meta' }, t('ui.records_n', { n: tr.count })) : a.status === 'pending' ? btn('sm outline', t('ui.test_run'), () => act(() => call('test_ai_property', { id: a.target }), () => pollUntilIdle(() => loadApprovals()))) : null),
         tr?.error ? h('div', { class: 'error' }, errorText({ message: tr.error })) : tr ? [
           h('div', { class: 'between' }, h('span', { class: 'muted' }, t('ui.match_rate')), h('span', { class: 'num' }, h('span', { class: 'muted' }, tr.before == null ? '-' : tr.before + '%'), h('span', { class: 'muted', style: 'margin:0 6px' }, '→'), h('b', {}, tr.after == null ? '-' : tr.after + '%'))),
           h('div', { class: 'between' }, h('span', { class: 'muted' }, t('ui.changed_records')), h('span', { class: 'num' }, t('ui.records_n', { n: tr.changed }))),
@@ -894,10 +955,10 @@ const data = (() => {
             : [h('td', { class: 'muted' }, aiLabel(p, it.before)), h('td', {}, aiLabel(p, it.after))])))))
     }
     if (a.status === 'pending') {
-      parts.push(field(t('ui.note'), input(a._note, (v) => { a._note = v }, { 'data-k': 'ap-note' })))
+      parts.push(field(t('ui.note'), input(S.apNotes[a.id], (v) => { S.apNotes[a.id] = v }, { id: 'approval-note-' + a.id })))
       parts.push(h('div', { class: 'row', style: 'justify-content:flex-end' },
-        btn('danger', t('ui.reject'), () => act(() => call('reject', { id: a.id, note: a._note || '' }), loadApprovals)),
-        btn('', t('ui.approve'), () => act(() => call('approve', { id: a.id, note: a._note || '' }), loadApprovals))))
+        btn('danger', t('ui.reject'), () => act(() => call('reject', { id: a.id, note: S.apNotes[a.id] || '' }), () => loadApprovals())),
+        btn('', t('ui.approve'), () => act(() => call('approve', { id: a.id, note: S.apNotes[a.id] || '' }), () => loadApprovals()))))
     } else if (a.note) {
       parts.push(h('div', { class: 'meta' }, a.note))
     }
@@ -929,8 +990,7 @@ const data = (() => {
     const subs = [['connect', t('ui.tab_connect')], ['template', t('ui.tab_template')], ['sources', t('ui.tab_sources')], ['ontology', t('ui.objects')], ['ai', t('ui.tab_ai')], ['metrics', t('ui.tab_metrics')], ['approvals', [t('ui.tab_approvals'), pending ? count(pending) : null]]]
     if (S.tab === 'connect' || S.tab === 'template') return { subs, sub: S.tab, ...cx.dataSub(S.tab) }
     return {
-      subs: [['connect', t('ui.tab_connect')], ['template', t('ui.tab_template')], ['sources', t('ui.tab_sources')], ['ontology', t('ui.objects')], ['ai', t('ui.tab_ai')], ['metrics', t('ui.tab_metrics')], ['approvals', [t('ui.tab_approvals'), pending ? count(pending) : null]]],
-      sub: S.tab,
+      subs, sub: S.tab,
       actions: {
         sources: S.ov.sources.length ? [btn('outline', t('ui.sync_all'), () => act(() => call('refresh_source'))), btn('', t('ui.add_source'), addingSource)] : [],
         ontology: [btn('', t('ui.add_object'), startObject, { disabled: !S.ov.sources.length })],
@@ -963,7 +1023,7 @@ const data = (() => {
       const id = itemOrFirst(itemIn(parts, 'object'), objects()), edit = parts.includes('edit')
       if (id !== S.objSel || !edit) S.objEdit = null
       S.objSel = id
-      if (edit && id && !S.objEdit) S.objEdit = structuredClone(objectById(id))
+      if (edit && id && !S.objEdit) editObject(objectById(id))
     }
     if (S.tab === 'ai') {
       if (blank && objects().length) return S.aiDraft?.id === '' ? null : newAi()

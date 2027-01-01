@@ -665,7 +665,9 @@
       "connect_data": "Connect data",
       "metrics": "Metrics",
       "open_app": "Open Customer Service",
-      "open_data": "Open the Data tab"
+      "open_data": "Open the Data tab",
+      "from": "Start date",
+      "to": "End date"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "Read ‘{name}’ from another address?",
     "used_by": "Used by",
     "change_object_note": "Metrics of this object are counted with it."
+  },
+  "widget": {
+    "title": "Inquiries to answer",
+    "reply": "To answer",
+    "wait": "Waiting for customer",
+    "late": "Overdue",
+    "alerts": "New alerts",
+    "empty": "Connect a help desk to see how many inquiries wait for your answer."
   }
 }

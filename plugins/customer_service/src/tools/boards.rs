@@ -356,12 +356,12 @@ fn metric(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
                 "diff" => "-",
                 _ => "+",
             };
-            let scale = Some(show(&v["scale"])).filter(|_| v["scale"].is_number());
+            let scale = v["scale"].is_number().then(|| show(&v["scale"]));
             let scale = scale.map_or_else(String::new, |n| format!(" × {n}"));
             format!("{} {sign} {}{scale}", named(&v["a"]), named(&v["b"]))
         }
         v if v["minutes"].is_number() => {
-            let goal = Some(show(&v["goal"])).filter(|_| v["goal"].is_number());
+            let goal = v["goal"].is_number().then(|| show(&v["goal"]));
             let goal = goal.map_or_else(String::new, |n| format!(" · {n}%"));
             let limit = say.t("data.ui.sla_minutes");
             let (from, to) = (str_of(v, "start"), str_of(v, "end"));

@@ -665,7 +665,9 @@
       "connect_data": "Conectar dados",
       "metrics": "Métricas",
       "open_app": "Abrir Customer Service",
-      "open_data": "Abrir a aba Dados"
+      "open_data": "Abrir a aba Dados",
+      "from": "Data de início",
+      "to": "Data de término"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "Ler “{name}” de outro endereço?",
     "used_by": "Usado por",
     "change_object_note": "As métricas deste objeto são calculadas com ele."
+  },
+  "widget": {
+    "title": "Atendimentos a responder",
+    "reply": "A responder",
+    "wait": "Aguardando cliente",
+    "late": "Atrasados",
+    "alerts": "Novos alertas",
+    "empty": "Conecte uma central de atendimento para ver aqui quantos atendimentos esperam resposta."
   }
 }

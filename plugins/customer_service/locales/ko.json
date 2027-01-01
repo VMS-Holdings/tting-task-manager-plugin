@@ -665,7 +665,9 @@
       "connect_data": "데이터 연결하기",
       "metrics": "지표",
       "open_app": "Customer Service 열기",
-      "open_data": "데이터 탭 열기"
+      "open_data": "데이터 탭 열기",
+      "from": "시작일",
+      "to": "종료일"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "‘{name}’ 자료를 다른 주소에서 읽을까요?",
     "used_by": "쓰는 곳",
     "change_object_note": "이 항목의 지표 값도 함께 바뀌어요."
+  },
+  "widget": {
+    "title": "답할 문의",
+    "reply": "답할 문의",
+    "wait": "고객 답 기다림",
+    "late": "기한 지남",
+    "alerts": "새 알림",
+    "empty": "상담 도구를 연결하면 답할 문의 수를 여기서 봐요."
   }
 }

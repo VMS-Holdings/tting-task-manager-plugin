@@ -665,7 +665,9 @@
       "connect_data": "连接数据",
       "metrics": "指标",
       "open_app": "打开 Customer Service",
-      "open_data": "打开数据标签页"
+      "open_data": "打开数据标签页",
+      "from": "开始日期",
+      "to": "结束日期"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "改从其他地址读取“{name}”？",
     "used_by": "用于",
     "change_object_note": "此对象的指标数值也会随之改变。"
+  },
+  "widget": {
+    "title": "待回复的咨询",
+    "reply": "待回复",
+    "wait": "等待客户回复",
+    "late": "已逾期",
+    "alerts": "新提醒",
+    "empty": "连接客服系统后，可在这里查看待回复的咨询数量。"
   }
 }

@@ -665,7 +665,9 @@
       "connect_data": "データを接続",
       "metrics": "指標",
       "open_app": "Customer Service を開く",
-      "open_data": "データタブを開く"
+      "open_data": "データタブを開く",
+      "from": "開始日",
+      "to": "終了日"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "「{name}」を別のアドレスから読み込みますか？",
     "used_by": "使用先",
     "change_object_note": "このオブジェクトの指標の値も変わります。"
+  },
+  "widget": {
+    "title": "返信待ちのお問い合わせ",
+    "reply": "返信待ち",
+    "wait": "お客様の返信待ち",
+    "late": "期限超過",
+    "alerts": "新しいアラート",
+    "empty": "ヘルプデスクを接続すると、返信待ちの件数をここで確認できます。"
   }
 }

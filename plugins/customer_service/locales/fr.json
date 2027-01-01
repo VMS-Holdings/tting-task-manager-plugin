@@ -665,7 +665,9 @@
       "connect_data": "Connecter des données",
       "metrics": "Métriques",
       "open_app": "Ouvrir Customer Service",
-      "open_data": "Ouvrir l’onglet Données"
+      "open_data": "Ouvrir l’onglet Données",
+      "from": "Date de début",
+      "to": "Date de fin"
     }
   },
   "alert": {
@@ -1854,5 +1856,13 @@
     "change_address": "Lire « {name} » depuis une autre adresse ?",
     "used_by": "Utilisé par",
     "change_object_note": "Les indicateurs de cet objet sont calculés avec lui."
+  },
+  "widget": {
+    "title": "Demandes à traiter",
+    "reply": "À répondre",
+    "wait": "En attente du client",
+    "late": "En retard",
+    "alerts": "Nouvelles alertes",
+    "empty": "Connectez un service d’assistance pour voir ici combien de demandes attendent une réponse."
   }
 }

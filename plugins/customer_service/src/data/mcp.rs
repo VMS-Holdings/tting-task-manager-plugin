@@ -86,10 +86,11 @@ pub fn call(engine: &Engine, name: &str, args: &Value) -> Value {
     let lang = lang(store);
     match name {
         "customer_service_metrics" => {
-            let only = args["object"]
-                .as_str()
-                .and_then(|o| object(store, o))
-                .map(|o| o.id);
+            let asked = args["object"].as_str();
+            let only = asked.and_then(|o| object(store, o)).map(|o| o.id);
+            if asked.is_some() && only.is_none() {
+                return fail("No object with that id or name.");
+            }
             let list: Vec<Value> = store
                 .metrics()
                 .into_iter()

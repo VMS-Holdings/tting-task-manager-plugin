@@ -190,16 +190,51 @@ pub fn tools() -> Vec<Value> {
     all
 }
 
-/// The arguments the screens send for a period and a filter.
-fn screen(args: &Value) -> Value {
+/// The arguments the screens send for a period and a filter. A type, an agent or a product nobody has is refused: an empty
+/// list would read as no inquiries.
+fn screen(hub: &Hub, args: &Value) -> Out<Value> {
     let mut a = args.clone();
-    if a["from"].is_string() || a["to"].is_string() {
-        a["preset"] = json!("custom");
+    let today = chrono::Local::now().date_naive();
+    match (str_of(args, "from"), str_of(args, "to")) {
+        ("", "") => {}
+        ("", _) => return Err(tell("`to` needs `from`.")),
+        (_, to) => {
+            a["preset"] = json!("custom");
+            if to.is_empty() {
+                a["to"] = json!(today.to_string());
+            }
+        }
     }
-    if let Some(t) = args["type"].as_str() {
-        a["types"] = json!([["q_type", t]]);
+    let used = |key: &str, value: &Value| -> Out<bool> {
+        let from = today - chrono::Duration::days(3650);
+        let mut all = json!({ "preset": "custom", "from": from.to_string(), "to": today.to_string(), "limit": 1 });
+        all[key] = value.clone();
+        Ok(ask(hub, "cx", "tickets", all)?["total"]
+            .as_i64()
+            .is_some_and(|n| n > 0))
+    };
+    let t = str_of(args, "type");
+    if !t.is_empty() {
+        let types = json!([["q_type", t]]);
+        let list = ask(hub, "cx", "types", json!({}))?["q_type"].clone();
+        let listed = list.as_array().is_some_and(|l| l.contains(&json!(t)));
+        if !listed && !used("types", &types)? {
+            return Err(tell(format!(
+                "There is no inquiry type {t}. The types are: {list}"
+            )));
+        }
+        a["types"] = types;
     }
-    a
+    let who = str_of(args, "person");
+    if !who.is_empty() {
+        let people = ask(hub, "cx", "people", json!({}))?;
+        a["person"] = pick(list_of(&people, "people"), who, "agent")?["id"].clone();
+    }
+    let product = str_of(args, "product");
+    if !product.is_empty() && !used("product", &args["product"])? {
+        return Err(tell(format!("No inquiry is about a product {product}.")));
+    }
+    Ok(a)
 }
 
 /// Names and contact details as the plugin hides them in the tasks it makes. The user's own draft and memo stay.
@@ -266,7 +301,7 @@ fn dashboards(hub: &Hub, args: &Value) -> Out<Done> {
         );
     }
     let d = pick(list_of(&all, "dashboards"), key, "dashboard")?;
-    let mut a = screen(args);
+    let mut a = screen(hub, args)?;
     a["id"] = d["id"].clone();
     let v = ask(hub, "board", "board", a)?;
     done(
@@ -282,7 +317,7 @@ fn dashboards(hub: &Hub, args: &Value) -> Out<Done> {
 
 fn analysis(hub: &Hub, args: &Value) -> Out<Done> {
     let view = str_of(args, "view");
-    let a = screen(args);
+    let a = screen(hub, args)?;
     let v = match view {
         "summary" | "agents" | "staffing" | "keywords" => ask(hub, "cx", view, a)?,
         "types" => ask(hub, "cx", "voc", a)?,
@@ -505,7 +540,7 @@ fn finished(hub: &Hub, id: &str) -> Out<String> {
 
 fn export(hub: &Hub, args: &Value) -> Out<Done> {
     let started = |v: Value| finished(hub, str_of(&v["export"], "id"));
-    let mut a = screen(args);
+    let mut a = screen(hub, args)?;
     let path = match str_of(args, "what") {
         "inquiries" => str_of(&ask(hub, "cx", "export", a)?, "path").to_string(),
         "dashboard" => {
@@ -559,7 +594,7 @@ pub fn read(hub: &Hub, name: &str, args: &Value) -> Out<Option<Done>> {
             done(str_of(&v, "title").to_string(), v)
         }
         "customer_service_inquiries" if id.is_empty() => {
-            let mut v = ask(hub, "cx", "tickets", screen(args))?;
+            let mut v = ask(hub, "cx", "tickets", screen(hub, args)?)?;
             hide(&mut v);
             done(format!("{} of {}", count(&v["rows"]), v["total"]), v)
         }

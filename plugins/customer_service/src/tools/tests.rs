@@ -238,6 +238,33 @@ fn reads_what_the_screens_show() {
 }
 
 #[test]
+fn a_filter_nobody_has_is_not_an_empty_list() {
+    let hub = hub("filters");
+    let list = "customer_service_inquiries";
+    for (name, args, says) in [
+        (list, json!({ "type": "없는 유형" }), "no inquiry type"),
+        (list, json!({ "person": "없는 사람" }), "no agent"),
+        (list, json!({ "product": "없는 상품" }), "No inquiry"),
+        (list, json!({ "to": "2026-12-20" }), "needs `from`"),
+        (
+            "customer_service_metrics",
+            json!({ "object": "없는 것" }),
+            "No object",
+        ),
+        (
+            "customer_service_alerts",
+            json!({ "rule": "없는 규칙" }),
+            "no rule",
+        ),
+    ] {
+        let why = no(&hub, name, args.clone());
+        assert!(why.contains(says), "{args} {why}");
+    }
+    let from = json!({ "person": "김하늘", "from": "2026-12-01" });
+    assert_eq!(run(&hub, list, from)["total"], 1);
+}
+
+#[test]
 fn works_on_a_task_without_showing_the_customer() {
     let hub = hub("task");
     let v = run(&hub, "customer_service_tasks", json!({}));

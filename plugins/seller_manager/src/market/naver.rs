@@ -32,8 +32,10 @@ fn trouble(r: &Resp) -> Trouble {
     if code == "GW.IP_NOT_ALLOWED" {
         return Trouble::new(Why::Ip, &said);
     }
-    let wrong: Vec<String> = v["invalidInputs"].as_array().into_iter().flatten().map(|i| text(&i["message"])).filter(|m| !m.is_empty()).collect();
+    let inputs: Vec<(String, String)> = v["invalidInputs"].as_array().into_iter().flatten().map(|i| (text(&i["name"]), text(&i["message"]))).filter(|(_, m)| !m.is_empty()).collect();
+    let wrong: Vec<&str> = inputs.iter().map(|(_, m)| m.as_str()).collect();
     let words = if wrong.is_empty() { said } else { wrong.join(" ") };
+    let about = |field: &str| if wrong.is_empty() { words.contains(field) } else { inputs.iter().any(|(name, m)| name == field || m.starts_with(field)) };
     if wrong.is_empty() {
         if let Some(t) = common(r, &words) {
             return t;
@@ -42,11 +44,11 @@ fn trouble(r: &Resp) -> Trouble {
             return Trouble::new(Why::Market, "");
         }
     }
-    let why = if words.contains("client_secret_sign") {
+    let why = if about("client_secret_sign") {
         Why::Secret
-    } else if words.contains("timestamp") {
+    } else if about("timestamp") {
         Why::Clock
-    } else if words.contains("client_id") {
+    } else if about("client_id") {
         Why::Key
     } else if !wrong.is_empty() {
         Why::Refused

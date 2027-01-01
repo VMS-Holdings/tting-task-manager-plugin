@@ -213,6 +213,8 @@ fn says_why_and_keeps_nothing() {
         (naver_args(), 400, named_input("client_id"), "key"),
         (naver_args(), 400, named_input("timestamp"), "clock"),
         (naver_args(), 400, named_input("type"), "refused"),
+        (naver_args(), 400, json!({ "code": "BadRequest", "invalidInputs": [{ "name": "client_secret_sign", "message": "x" }] }), "secret"),
+        (naver_args(), 400, json!({ "code": "BadRequest", "invalidInputs": [{ "name": "sellerTags", "message": "등록할 수 없는 태그입니다: timestamp" }] }), "refused"),
         (naver_args(), 429, json!({ "code": "GW.RATE_LIMIT" }), "rate"),
         (naver_args(), 0, Value::Null, "offline"),
         (naver_args(), 200, Value::Null, "market"),

@@ -1,0 +1,47 @@
+{
+  "short": { "title": "Collez votre journal de bord, le rapport de midi se remplit" },
+  "screens": {
+    "fleet": {
+      "title": "Navires et rapports en un coup d’œil",
+      "body": "La position de chaque navire, l’envoi du rapport de midi du jour et le combustible restant."
+    },
+    "report": {
+      "title": "Un contrôle avant l’envoi",
+      "body": "Si le combustible restant ne correspond pas au rapport précédent, vous êtes averti et voyez la valeur calculée."
+    },
+    "abstract": {
+      "title": "Le résumé de voyage se fait tout seul",
+      "body": "Les rapports de départ, de midi et d’arrivée de chaque voyage donnent des tableaux de distance, de vitesse et de combustible."
+    }
+  },
+  "steps": {
+    "read": {
+      "title": "Collez le texte dans « Lire texte » et vérifiez les valeurs lues",
+      "body": "Le texte est envoyé à un modèle d’IA pour être lu. Pour les photos et les PDF, Claude Code doit être installé sur cet ordinateur. Sinon, collez le texte ou saisissez les valeurs."
+    },
+    "fix": {
+      "title": "Examinez les alertes et corrigez",
+      "body": "Si un chiffre a été mal recopié, remplacez-le directement par la valeur calculée."
+    },
+    "send": {
+      "title": "Copiez le texte de l’e-mail dans « Envoyer »",
+      "body": "Le plugin n’envoie pas d’e-mail. Copiez et collez le texte, ou enregistrez le fichier et joignez-le, puis envoyez vous-même."
+    }
+  },
+  "flow": {
+    "from": {
+      "log": { "title": "Les notes prises à bord", "body": "Texte du journal et des messages, photos, PDF et valeurs saisies à la main" },
+      "mail": { "title": "Les rapports venus du navire", "body": "À terre, on ajoute l’e-mail reçu ou le fichier" }
+    },
+    "work": {
+      "read": { "title": "Lire les valeurs dans le texte" },
+      "check": { "title": "Vérifier le ROB et les heures" },
+      "write": { "title": "Créer l’e-mail et les documents" }
+    },
+    "to": {
+      "shore": { "title": "L’e-mail pour la terre", "body": "Vous l’envoyez vous-même, texte copié ou fichier joint" },
+      "abstract": { "title": "Le résumé de voyage", "body": "À enregistrer en PDF ou Excel. Les données restent sur cet ordinateur" },
+      "emission": { "title": "La déclaration des émissions de carbone", "body": "À exporter en CSV, puis à ajouter dans ce plugin" }
+    }
+  }
+}

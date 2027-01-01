@@ -758,6 +758,9 @@ ON CONFLICT(id) DO UPDATE SET name = excluded.name, affiliation = excluded.affil
         .map_err(err)?;
         conn.execute("DELETE FROM cx_people WHERE id = ?", [from])
             .map_err(err)?;
+        if self.kv::<String>("cx.me") == from {
+            self.put_kv("cx.me", &into)?;
+        }
         Ok(())
     }
 
@@ -790,6 +793,37 @@ ON CONFLICT(id) DO UPDATE SET name = excluded.name, affiliation = excluded.affil
             )
             .map(|_| ())
             .map_err(err)
+    }
+
+    /// Writes how far a sync got, and nothing else of the connection. `false`: the person disconnected it meanwhile.
+    pub fn keep_connector(&self, got: &Connector) -> Result<bool, String> {
+        let mut conn = self.conn()?;
+        let tx = conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(err)?;
+        let sql = "SELECT data FROM cx_connectors WHERE id = ?";
+        let old = tx.query_row(sql, [&got.kind], |r| r.get::<_, String>(0));
+        let old: Option<Connector> = old
+            .optional()
+            .map_err(err)?
+            .and_then(|s| serde_json::from_str(&s).ok());
+        if old.as_ref().is_some_and(|c| !c.enabled) {
+            return Ok(false);
+        }
+        let c = Connector {
+            status: got.status.clone(),
+            error: got.error.clone(),
+            cursor: got.cursor.clone(),
+            next_at: got.next_at.clone(),
+            synced_at: got.synced_at.clone(),
+            tickets: got.tickets,
+            ..old.unwrap_or_else(|| got.clone())
+        };
+        let data = serde_json::to_string(&c).map_err(err)?;
+        let sql = "INSERT INTO cx_connectors (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data";
+        tx.execute(sql, [&got.kind, &data]).map_err(err)?;
+        tx.commit().map_err(err)?;
+        Ok(true)
     }
 
     pub fn start_run(&self, connector: &str, manual: bool) -> Result<Run, String> {

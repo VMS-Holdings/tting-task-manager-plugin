@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct World {
     outbox: Vec<Value>,
+    people: usize,
     company: Value,
     secrets: Vec<(String, String)>,
     /// uv commands, as one line each.
@@ -40,6 +41,12 @@ impl World {
                 fields.as_object().unwrap().iter().for_each(|(k, v)| self.company[section][k] = v.clone());
                 json!({ "success": true })
             }
+            "/api/signals" => json!({ "groups": [{ "key": "profile", "signals": [
+                { "code": "a", "label": "Site size", "description": "", "status": "confirmed", "cost_note": "Free" },
+                { "code": "b", "label": "Reviews", "description": "", "status": "proposed", "cost_note": "1 cent each" },
+                { "code": "c", "label": "Jobs", "description": "", "status": "rejected", "cost_note": "Free" },
+                { "code": "d", "label": "Address", "description": "", "status": "proposed", "cost_note": "free, or ~1 lookup credit" }] }] }),
+            "/api/prospects" => (0..self.people).map(|n| json!({ "first_name": "P", "last_name": n.to_string(), "email": format!("p{n}@example.com") })).collect(),
             "/api/sellbird/status" => json!({ "running": false }),
             "/api/today" => json!({ "items": [], "stats": { "needs_human": 0 } }),
             "/api/conversations" => json!([{ "id": "c1", "first_name": "Haru", "last_name": "", "prospect_email": "haru@example.com", "status": "needs_human", "emails": [{ "subject": "Hi", "body": "Hello" }], "thread": [{ "sender": "prospect", "content": "How much?" }], "draft": null }]),
@@ -144,12 +151,23 @@ fn fault(r: Result<Value, crate::rpc::Fault>) -> String {
 
 #[test]
 fn every_method_has_a_tool_or_a_reason() {
-    let reached = tools::reached();
+    let (tools, left_out) = (tools::list(), tools::left_out());
+    let covered: Vec<&str> = tools.iter().flat_map(|t| t["covers"].as_array().unwrap()).map(|m| m.as_str().unwrap()).collect();
     for m in METHODS {
-        let left_out = tools::LEFT_OUT.iter().any(|x| x.0 == m);
-        assert!(reached.contains(&m) != left_out, "{m}");
+        assert!(covered.contains(&m) != left_out[m].is_string(), "{m}");
     }
-    assert!(reached.iter().chain(tools::LEFT_OUT.iter().map(|x| &x.0)).all(|m| METHODS.contains(m)));
+    assert!(covered.iter().chain(&tools::asked()).all(|m| METHODS.contains(m)));
+    assert!(left_out.as_object().unwrap().keys().all(|m| METHODS.contains(&m.as_str())));
+}
+
+/// What sends an email, now or from then on, and what leaves the computer or cannot be undone.
+#[test]
+fn a_person_is_asked_for_all_that_sends() {
+    let asked = tools::asked();
+    for m in ["emails.approve", "sending.resume", "work.start", "turn_on", "replies.mark", "people.add", "find.run", "mailbox.save", "checker.save", "emails.reject", "signals.save", "company.save", "company.train", "open"] {
+        assert!(asked.contains(&m), "{m}");
+    }
+    assert!(!asked.contains(&"sending.pause"));
 }
 
 #[test]
@@ -240,7 +258,7 @@ fn every_action_but_pausing_asks_and_reading_uses_the_assistants_key() {
         assert_eq!(free, if tool["name"] == "edit_sellbird_work" { vec!["pause_sending"] } else { vec![] });
     }
     lock(&world).asked.clear();
-    for (name, args) in [("sellbird_status", json!({})), ("sellbird_emails", json!({})), ("sellbird_replies", json!({})), ("sellbird_found", json!({})), ("sellbird_find", json!({ "cities": ["Busan"] })), ("sellbird_company", json!({}))] {
+    for (name, args) in [("sellbird_status", json!({})), ("sellbird_emails", json!({})), ("sellbird_replies", json!({})), ("sellbird_found", json!({})), ("sellbird_find", json!({ "cities": ["Busan"] })), ("sellbird_company", json!({})), ("sellbird_signals", json!({})), ("sellbird_settings", json!({}))] {
         tools::call(&app, name, &args, None).unwrap();
     }
     tools::call(&app, "edit_sellbird_work", &json!({ "action": "pause_sending" }), None).unwrap();
@@ -346,6 +364,195 @@ fn a_list_of_people_needs_the_confirmation() {
     assert_eq!(app.call("state", &json!({})).unwrap()["job"]["result"], json!({ "added": 1, "unread": 1 }));
 }
 
+/// Shows the card and says yes to it.
+fn allowed(app: &Arc<App>, tool: &str, args: &Value) -> Value {
+    let card = tools::card(app, tool, args, "ko").unwrap();
+    tools::call(app, tool, args, Some(&card["stamp"])).unwrap();
+    card
+}
+
+fn said(card: &Value) -> String {
+    card["rows"].as_array().unwrap().iter().map(|r| format!("{}={}", r["label"].as_str().unwrap(), r["value"].as_str().unwrap())).collect::<Vec<_>>().join("|")
+}
+
+#[test]
+fn null_means_that_an_argument_is_not_used() {
+    let (app, world) = on();
+    lock(&world).outbox = vec![draft("a1", "Hello")];
+    allowed(&app, "edit_sellbird_email", &json!({ "action": "rewrite", "id": "a1", "subject": null, "body": "New", "url": null, "fields": null }));
+    let w = lock(&world);
+    let sent = &w.asked.iter().find(|a| a.0.ends_with("/edit")).unwrap().2;
+    assert_eq!((&sent["subject"], &sent["body"]), (&json!("A question"), &json!("New")));
+    drop(w);
+    allowed(&app, "edit_sellbird_company", &json!({ "action": "update", "fields": { "company": "Spring Works", "product": "Booking", "description": "Books visits", "industries": ["dentist"], "places": ["Busan"], "tone": null } }));
+    assert_eq!(app.call("company.get", &json!({})).unwrap()["form"]["tone"], "friendly");
+    assert!(tools::call(&app, "sellbird_emails", &json!({ "show": null, "query": null }), None).is_ok());
+    assert!(tools::call(&app, "sellbird_status", &Value::Null, None).is_ok());
+}
+
+#[test]
+fn a_reading_tool_refuses_what_it_does_not_know_and_says_when_a_list_is_cut() {
+    let (app, world) = on();
+    for (name, args) in [("sellbird_replies", json!({ "show": "closed" })), ("sellbird_emails", json!({ "show": "approved" })), ("sellbird_emails", json!({ "query": "x" })), ("sellbird_found", json!({ "query": 3 })), ("sellbird_find", json!({}))] {
+        assert!(tools::call(&app, name, &args, None).is_err(), "{name} {args}");
+    }
+    let people = |n: usize, query: &str| {
+        lock(&world).people = n;
+        tools::call(&app, "sellbird_found", &json!({ "show": "people", "query": query }), None).unwrap()["result"].clone()
+    };
+    assert!(people(3, "")["cut"].is_null());
+    let cut = people(200, "p7@");
+    assert_eq!((&cut["total"], cut["cut"].is_string()), (&json!(1), true));
+}
+
+#[test]
+fn an_edit_does_not_write_over_a_text_nobody_read() {
+    let (app, world) = on();
+    lock(&world).outbox = vec![draft("a1", "Hello")];
+    let was = json!({ "subject": "A question", "body": "Hello" });
+    let args = json!({ "action": "rewrite", "id": "a1", "body": "From the assistant" });
+    let card = tools::card(&app, "edit_sellbird_email", &args, "en").unwrap();
+    app.call("emails.edit", &json!({ "id": "a1", "subject": "A question", "body": "From the person", "was": was })).unwrap();
+    assert!(fault(tools::call(&app, "edit_sellbird_email", &args, Some(&card["stamp"]))).contains("changed after"));
+    assert_eq!(fault(app.call("emails.edit", &json!({ "id": "a1", "subject": "A question", "body": "Again", "was": was }))), "error.changed_edit");
+    assert_eq!(lock(&world).outbox[0]["body"], "From the person");
+}
+
+#[test]
+fn signals_change_only_where_the_tool_says_so() {
+    let (app, world) = on();
+    let card = allowed(&app, "edit_sellbird_signals", &json!({ "action": "change", "allow": ["a", "b", "d"], "stop": ["c"] }));
+    assert_eq!(said(&card), "허용=Reviews (1 cent each)\nAddress (free, or ~1 lookup credit)");
+    let w = lock(&world);
+    let sent: Vec<&Value> = w.asked.iter().filter(|a| a.0 == "POST /api/signals/status").map(|a| &a.2).collect();
+    assert_eq!(sent, [&json!({ "status": "confirmed", "codes": ["b", "d"] })]);
+    drop(w);
+    for args in [json!({ "allow": ["zz"] }), json!({ "allow": ["b"], "stop": ["b"] }), json!({}), json!({ "allow": ["a"] })] {
+        let mut args = args;
+        args["action"] = json!("change");
+        assert!(tools::card(&app, "edit_sellbird_signals", &args, "en").is_err(), "{args}");
+    }
+}
+
+#[test]
+fn people_from_a_tool_keep_their_fields_and_the_card_has_the_confirmation() {
+    let (app, world) = on();
+    let args = json!({ "action": "add", "people": [{ "email": "Haru@example.com", "company": "Sample, Inc." }, { "email": "haru@example.com" }] });
+    assert!(fault(tools::call(&app, "edit_sellbird_people", &args, None)).contains("approval"));
+    let card = allowed(&app, "edit_sellbird_people", &args);
+    assert_eq!(said(&card), "사람=haru@example.com · Sample, Inc.|확인하는 내용=이 사람들에게 적용되는 규정에 따라 제안 메일을 보내도 되는 명단이에요.");
+    let job = || tools::call(&app, "sellbird_status", &json!({}), None).unwrap()["result"]["job"].clone();
+    let since = Instant::now();
+    while job()["running"] == true && since.elapsed() < Duration::from_secs(5) {}
+    assert_eq!(lock(&world).verbs.iter().find(|v| v.0 == "people").unwrap().1["people"], json!([{ "email": "haru@example.com", "name": "", "company": "Sample, Inc.", "title": "" }]));
+    app.call("job.seen", &json!({})).unwrap();
+    assert!(app.call("state", &json!({})).unwrap()["job"].is_null());
+    assert_eq!(job()["result"]["added"], 1);
+    assert!(fault(tools::card(&app, "edit_sellbird_people", &json!({ "action": "add", "people": [{ "email": "nobody" }] }), "en")).contains("nobody"));
+}
+
+#[test]
+fn the_settings_tool_changes_the_name_and_shows_no_secret() {
+    let (app, world) = on();
+    let args = json!({ "action": "sender_name", "name": "Alex\r\nKim\u{2028}" });
+    assert!(fault(tools::card(&app, "edit_sellbird_settings", &args, "en")).contains("No mailbox"));
+    app.put("mail", json!({ "kind": "gmail", "name": "Alex", "address": "alex@example.com", "smtp_host": "smtp.gmail.com", "smtp_port": 587, "imap_host": "imap.gmail.com", "imap_port": 993 })).unwrap();
+    lock(&world).secrets = vec![("mail.password".into(), "abcdefgh".into()), ("check.key".into(), "key-1".into())];
+    app.put("check", json!({ "kind": "reoon" })).unwrap();
+    for name in ["sellbird_settings", "sellbird_status"] {
+        let text = tools::call(&app, name, &json!({}), None).unwrap().to_string();
+        assert!(text.contains("reoon") && !text.contains("abcdefgh") && !text.contains("key-1"), "{text}");
+    }
+    let card = tools::card(&app, "edit_sellbird_settings", &args, "en").unwrap();
+    assert!(!card.to_string().contains("abcdefgh") && said(&card).contains("=Alex Kim|"), "{card}");
+    let done = tools::call(&app, "edit_sellbird_settings", &args, Some(&card["stamp"])).unwrap();
+    assert!(!done.to_string().contains("abcdefgh"));
+    assert_eq!((&app.setting("mail")["name"], &app.setting("mail")["address"]), (&json!("Alex Kim"), &json!("alex@example.com")));
+    for more in [json!({ "action": "sender_name", "name": "B", "password": "x" }), json!({ "action": "address", "name": "B" })] {
+        assert!(tools::card(&app, "edit_sellbird_settings", &more, "en").is_err());
+    }
+}
+
+#[test]
+fn the_widget_reads_again_only_when_something_changed() {
+    let (app, world) = on();
+    while app.changing.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+        std::hint::spin_loop();
+    }
+    lock(&world).outbox = vec![draft("a1", "Hello")];
+    let seen = app.call("waits", &json!({})).unwrap();
+    assert_eq!((&seen["phase"], &seen["emails"], &seen["replies"], &seen["running"]), (&json!("on"), &json!(1), &json!(0), &json!(false)));
+    let rev = || app.call("rev", &json!({})).unwrap()["rev"].clone();
+    let asked = lock(&world).asked.len();
+    assert_eq!(rev(), seen["rev"]);
+    assert_eq!(lock(&world).asked.len(), asked);
+    app.handle("tick", &json!({})).unwrap();
+    assert_eq!(rev(), seen["rev"]);
+    lock(&world).outbox.push(draft("b2", "Written since"));
+    app.handle("tick", &json!({})).unwrap();
+    assert_ne!(rev(), seen["rev"]);
+    let seen = app.call("waits", &json!({})).unwrap();
+    tools::call(&app, "edit_sellbird_work", &json!({ "action": "pause_sending" }), None).unwrap();
+    assert_ne!(rev(), seen["rev"]);
+}
+
+/// Runs `also` when the plugin sends `word` to Sellbird's program, before the answer.
+fn upon(app: &Arc<App>, word: &'static str, also: impl Fn(&Arc<App>) + Send + Sync + 'static) {
+    let (own, inner) = (app.clone(), lock(&app.host.stand_in).clone().unwrap());
+    *lock(&app.host.stand_in) = Some(Arc::new(move |method, p| {
+        if p.to_string().contains(word) {
+            also(&own);
+        }
+        inner(method, p)
+    }));
+}
+
+#[test]
+fn the_screen_hears_of_work_that_goes_on_and_of_a_long_job_that_ends() {
+    let rev = |app: &Arc<App>| app.call("rev", &json!({})).unwrap()["rev"].clone();
+    let moves = |app: &Arc<App>, was: &Value| {
+        let since = Instant::now();
+        while rev(app) == *was {
+            assert!(since.elapsed() < Duration::from_secs(5), "nothing is told");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let (app, _world) = away();
+    app.put("working", json!(true)).unwrap();
+    let (tell, told) = std::sync::mpsc::channel();
+    upon(&app, "/api/sellbird/start", move |app| tell.send(rev(app)).unwrap());
+    app.call("turn_on", &json!({})).unwrap();
+    moves(&app, &told.recv_timeout(Duration::from_secs(10)).unwrap());
+
+    wait(&app, Phase::On);
+    let gate = Arc::new(Mutex::new(()));
+    let (shut, door) = (lock(&gate), gate.clone());
+    upon(&app, "haru@example.com", move |_| drop(lock(&door)));
+    app.call("people.add", &json!({ "text": "haru@example.com", "agreed": true })).unwrap();
+    let was = rev(&app);
+    drop(shut);
+    moves(&app, &was);
+}
+
+/// The row values 0.1.2 wrote, and the program it installed.
+#[test]
+fn opens_what_0_1_2_stored() {
+    let (app, world) = away();
+    let mail = json!({ "kind": "naver", "name": "Sora", "address": "sora@example.com", "smtp_host": "smtp.naver.com", "smtp_port": 587, "imap_host": "imap.naver.com", "imap_port": 993 });
+    for (k, v) in [("on", json!(true)), ("working", json!(true)), ("mail", mail.clone()), ("check", json!({ "kind": "hunter" })), ("told", json!({ "emails": 2, "replies": 1 }))] {
+        app.put(k, v).unwrap();
+    }
+    let v = tools::call(&app, "sellbird_settings", &json!({}), None).unwrap()["result"].clone();
+    assert_eq!((&v["mailbox"], &v["address_check"], &v["turned_on"], &v["working"]), (&mail, &json!("hunter"), &json!(true), &json!(true)));
+    app.call("turn_on", &json!({})).unwrap();
+    wait(&app, Phase::On);
+    let since = Instant::now();
+    while !lock(&world).asked.iter().any(|a| a.0 == "POST /api/sellbird/start") {
+        assert!(since.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// Keys written out in the code, such as `error.off` or `t('work.on')`.
 fn keys(text: &str, starts: &[&str]) -> Vec<String> {
     let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.';
@@ -356,7 +563,7 @@ fn keys(text: &str, starts: &[&str]) -> Vec<String> {
 #[test]
 fn every_text_the_code_names_exists_in_every_language() {
     let texts = Texts::load(Path::new(env!("CARGO_MANIFEST_DIR")));
-    let ui = [include_str!("../ui/main.js"), include_str!("../ui/setup.js"), include_str!("../ui/desk.js"), include_str!("../ui/core.js")].concat();
+    let ui = [include_str!("../ui/main.js"), include_str!("../ui/setup.js"), include_str!("../ui/desk.js"), include_str!("../ui/parts.js"), include_str!("../ui/widget.js")].concat();
     let own = [include_str!("app.rs"), include_str!("engine.rs"), include_str!("setup.rs"), include_str!("desk.rs"), include_str!("tools.rs")].concat();
     let mut all = keys(&ui, &["t('", "? '", ": '"]).into_iter().filter(|k| !k.starts_with("smtp.") && !k.starts_with("imap.") && !k.starts_with("example.")).collect::<Vec<_>>();
     all.extend(keys(&own, &["user(\"", "told(\"", "t(\"", "_ => \""]).into_iter().filter(|k| k.starts_with("error.") || k.starts_with("card.")));

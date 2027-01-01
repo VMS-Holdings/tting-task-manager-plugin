@@ -665,7 +665,9 @@
       "connect_data": "Conectar datos",
       "metrics": "Métricas",
       "open_app": "Abrir Customer Service",
-      "open_data": "Abrir la pestaña Datos"
+      "open_data": "Abrir la pestaña Datos",
+      "from": "Fecha de inicio",
+      "to": "Fecha de fin"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "¿Quitar este artículo?",
     "article_note": "El archivo guardado en {path} se conserva.",
     "days": "lunes,martes,miércoles,jueves,viernes,sábado,domingo",
-    "note": "Nota"
+    "note": "Nota",
+    "off": "Desactivada",
+    "delete_task_rule": "¿Eliminar la regla «{name}»?",
+    "task_rule_note": "Tareas abiertas que creó: {n}. Se dan por terminadas si ninguna otra regla las recoge.",
+    "change_settings": "¿Cambiar cómo se calculan las cifras?"
+  },
+  "widget": {
+    "title": "Consultas por responder",
+    "reply": "Por responder",
+    "wait": "Esperando al cliente",
+    "late": "Vencidas",
+    "alerts": "Alertas nuevas",
+    "empty": "Conecta un centro de ayuda para ver aquí cuántas consultas esperan respuesta."
   }
 }

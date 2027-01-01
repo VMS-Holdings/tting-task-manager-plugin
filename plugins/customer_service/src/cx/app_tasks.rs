@@ -37,6 +37,10 @@ fn missing(e: &str) -> bool {
     e.to_lowercase().contains("not found")
 }
 
+/// Whose turn it is in a conversation that is not finished.
+const REPLY: &str = "l.closed = 0 AND l.turn <> 'wait'";
+const WAIT: &str = "l.closed = 0 AND l.turn = 'wait'";
+
 impl App {
     /// Rules saved by an older release, brought to the current form once.
     pub(super) fn upgrade_rules(&self) {
@@ -997,6 +1001,20 @@ ELSE l.closed = 0 OR l.app_status <> 'done' OR (l.done_by = 'app' AND l.done_at 
 
     // ---------- the to-do screen ----------
 
+    /// The numbers of the widget: no name and no word of a customer.
+    pub(super) fn glance(&self) -> Rpc {
+        let conn = self.store().conn().map_err(internal)?;
+        let sql = format!(
+            "SELECT coalesce(sum({REPLY}), 0), coalesce(sum({WAIT}), 0), coalesce(sum(l.closed = 0 AND l.due_at < ?1), 0), \
+(SELECT count(*) FROM cx_tickets), (SELECT count(*) FROM alerts WHERE status = 'new') FROM cx_task_links l"
+        );
+        conn.query_row(&sql, [fmt(now_local())], |r| {
+            let n = |i| r.get::<_, i64>(i);
+            Ok(json!({ "reply": n(0)?, "wait": n(1)?, "late": n(2)?, "tickets": n(3)?, "alerts": n(4)? }))
+        })
+        .map_err(|e| internal(e.to_string()))
+    }
+
     /// Tasks of one state: `reply`, `wait` or `done`. Urgent first, then who has waited longest; finished ones newest first.
     pub(super) fn inbox(&self, a: &Value) -> Rpc {
         let store = self.store();
@@ -1009,11 +1027,7 @@ ELSE l.closed = 0 OR l.app_status <> 'done' OR (l.done_by = 'app' AND l.done_at 
             )
             .unwrap_or(0)
         };
-        let (reply, wait, done) = (
-            "l.closed = 0 AND l.turn <> 'wait'",
-            "l.closed = 0 AND l.turn = 'wait'",
-            "l.closed = 1",
-        );
+        let (reply, wait, done) = (REPLY, WAIT, "l.closed = 1");
         let state = s(a, "state");
         let (cond, order) = match state.as_str() {
             "wait" => (wait, "l.last_customer_at"),

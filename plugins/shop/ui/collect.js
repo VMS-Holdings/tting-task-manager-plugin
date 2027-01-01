@@ -55,20 +55,21 @@ SCREENS.finds = (() => {
 const EVERY = ['hour', '06:00', '07:00', 'hand']
 const everyText = (v) => v === 'hour' ? t('sources.every_hour') : v === 'hand' ? t('sources.by_hand') : t('sources.every_day', { at: v })
 function sourcePop(src) {
-  const c = src?.config ?? {}
-  const n = { kind: src?.kind ?? 'page', name: src?.name ?? '', every: src?.every ?? '07:00', supplier_id: src?.supplier_id ?? M.suppliers.find((v) => v.way === 'page')?.id ?? M.suppliers[0]?.id ?? '', key: '', words: c.words ?? '', price_from: c.price_from ?? '', price_to: c.price_to ?? '', stock_from: c.stock_from ?? '', urls: (c.urls ?? []).join('\n') }
+  const make = (src, c = src?.config ?? {}) => ({ name: src?.name ?? '', every: src?.every ?? '07:00', supplier_id: src?.supplier_id ?? M.suppliers.find((v) => v.way === 'page')?.id ?? M.suppliers[0]?.id ?? '', words: c.words ?? '', price_from: c.price_from ?? '', price_to: c.price_to ?? '', stock_from: c.stock_from ?? '', urls: (c.urls ?? []).join('\n') })
+  const n = { kind: src?.kind ?? 'page', key: '', ...make(src) }
   const set = (k) => (v) => { n[k] = v }
   const known = () => M.sources.some((s) => s.kind === 'domeggook') || M.suppliers.some((v) => v.way === 'api')
   async function save() {
     if (!n.name.trim()) return toast(t('error.need_name'), 'info')
+    if (src && !await upToDate(me.gone)) return
     const config = n.kind === 'domeggook' ? { words: n.words, price_from: parse(n.price_from) || null, price_to: parse(n.price_to) || null, stock_from: parse(n.stock_from) || null } : n.kind === 'page' ? { urls: n.urls.split(/\s+/).filter(Boolean) } : {}
     const r = await send('collect.source_save', { id: src?.id, name: n.name.trim(), kind: n.kind, every: n.every, config, supplier_id: n.kind === 'domeggook' ? src?.supplier_id : n.supplier_id, key: n.key.trim() })
     if (!r) return
-    closePop()
+    shut(me)
     toast(t('common.saved'))
   }
   const fromTo = (a, b, label, text) => [unit(input(n[a], set(a), { class: 'money', inputmode: 'decimal', 'aria-label': `${label} ${t('grid.from')}` }), '~'), unit(input(n[b], set(b), { class: 'money', inputmode: 'decimal', 'aria-label': `${label} ${t('grid.to')}` }), text)]
-  popup(src ? t('sources.edit') : t('sources.add'), () => [formTable([
+  const me = popup(src ? t('sources.edit') : t('sources.add'), () => [formTable([
     [[t('sources.kind'), src ? t('sources.kinds.' + n.kind) : select(n.kind, ['page', 'domeggook', 'file'].map((k) => [k, t('sources.kinds.' + k)]), (v) => { n.kind = v; draw() }, { 'aria-label': t('sources.kind') })]],
     [[t('sources.name'), input(n.name, set('name'), { class: 'long', 'data-k': 'srcname', 'aria-label': t('sources.name') }), true]],
     ...n.kind === 'domeggook' ? [
@@ -80,7 +81,7 @@ function sourcePop(src) {
     n.kind === 'page' ? [[t('sources.urls'), area(n.urls, set('urls'), { placeholder: 'https://', rows: 5, 'aria-label': t('sources.urls') }), true]] : null,
     n.kind === 'file' ? null : [[t('sources.when'), select(n.every, EVERY.map((v) => [v, everyText(v)]), set('every'), { 'aria-label': t('sources.when') })]],
   ]), n.kind === 'page' ? hint(t('sources.urls_hint')) : n.kind === 'file' ? hint(t('sources.file_hint')) : null],
-  { foot: () => [workBtn('collect.source_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
+  { ...formOf(n, () => by(M.sources, src?.id), make), foot: () => [workBtn('collect.source_save', t('common.save'), save, 'accent'), btn(t('common.close'), () => closePop())] })
 }
 SCREENS.sources = (() => {
   function about(r) {
@@ -121,7 +122,8 @@ SCREENS.sources = (() => {
 
 // ---------- one product: new and edit are the same screen ----------
 const productForm = (() => {
-  const option = (x = {}) => ({ id: '', code: '', name: '', n: '0', key: '', extra: null, there: null, ...x })
+  let rows = 0
+  const option = (x = {}) => ({ row: `new${++rows}`, id: '', code: '', name: '', n: '0', key: '', extra: null, there: null, ...x })
   const blank = () => { const v = M.suppliers[0], n = { id: '', name: '', raw: '', descr: '', cat: '', brand: '', origin: '', img: 'ask', images: [], url: '', v: v?.id ?? '', offer_id: '', no: '', price: '', priceB: '', local: typed(v?.local, v?.cur), localB: '', intl: typed(v?.intl, M.base), moq: '1', there: null, rate: null, opts: [option()], way: '' }; syncAll(n); return n }
   const curN = (n) => supplier(n.v)?.cur ?? M.base
   const rateN = (n) => n.rate == null ? rateOf(curN(n)) : parse(n.rate, true) / per(curN(n)) || null
@@ -143,10 +145,32 @@ const productForm = (() => {
   function from(p) {
     const x = offerOf(p) ?? {}, cur = curOf(x)
     const n = { ...blank(), id: p.id, name: p.name, raw: p.raw, descr: p.descr, cat: p.cat, brand: p.brand, origin: p.origin, img: p.img, images: [...p.images], way: p.way_id ?? '', v: x.supplier_id ?? '', offer_id: x.id ?? '', no: x.no ?? '', url: x.url ?? '', price: typed(x.price, cur), local: typed(x.local, cur), intl: typed(x.intl, M.base), moq: String(x.moq ?? 1), there: x.stock ?? null,
-      opts: p.skus.map((k) => option({ id: k.id, code: k.code, name: k.name, n: String(k.stock), was: String(k.stock) })) }
+      opts: p.skus.map((k) => option({ row: k.id, id: k.id, code: k.code, name: k.name, n: String(k.stock), was: String(k.stock) })) }
     syncAll(n)
     n.was = { about: about(n), buying: buying(n), images: [...n.images] }
+    n.first = { ...n, images: [...n.images], opts: n.opts.map((o) => ({ ...o })) }
     return n
+  }
+  const ABOUT = ['name', 'raw', 'descr', 'cat', 'brand', 'origin', 'img', 'way', 'images'], BUYING = ['no', 'url', 'price', 'local', 'intl', 'moq', 'there']
+  /** Shows what changed elsewhere in the product while its form is open, except where the person has changed it. */
+  function follow(n) {
+    const p = product(n.id)
+    if (!p) return
+    const now = from(p), old = n.first, same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+    const take = (k) => { if (!same(n[k], old[k]) || same(n[k], now[k])) return; n[k] = now[k]; if (k === 'price' || k === 'local') sync(n, k) }
+    ABOUT.forEach(take)
+    if (n.v === old.v && n.offer_id === old.offer_id) {
+      // With another supplier in front come all of its terms.
+      if (now.offer_id !== old.offer_id) { for (const k of ['v', 'offer_id', 'rate', ...BUYING]) n[k] = now[k]; syncAll(n) }
+      BUYING.forEach(take)
+    }
+    const listed = (list) => new Map(list.map((o) => [o.id, o])), was = listed(old.opts), is = listed(now.opts)
+    n.opts = [...n.opts.filter((o) => !o.id || is.has(o.id)).map((o) => {
+      const [a, b] = [was.get(o.id), is.get(o.id)]
+      return b ? { ...o, code: o.code === a.code ? b.code : o.code, name: o.name === a.name ? b.name : o.name, n: o.n === a.n ? b.n : o.n, was: b.n } : o
+    }), ...now.opts.filter((o) => !was.has(o.id))]
+    n.was = now.was
+    n.first = now.first
   }
   /** Orders, readings of suppliers and other screens change a product while its form is open. Only what was changed here is saved. */
   function toSave(n) {
@@ -180,7 +204,7 @@ const productForm = (() => {
   }
   async function addPictures(n, files) {
     let list
-    try { list = files ?? await pickFiles('image/png,image/jpeg,image/webp,image/gif', true) } catch (e) { return toast(errorText(e), 'error') }
+    try { list = files ?? await pickFiles('image/png,image/jpeg,image/webp,image/gif', true) } catch (e) { return toast(failText(e), 'error') }
     for (const f of list) if (/\.(png|jpe?g|webp|gif)$/i.test(f.name)) n.images.push({ path: f.path, thumb: f.file ? await smallPicture(f.file) : '' })
     draw()
   }
@@ -201,6 +225,7 @@ const productForm = (() => {
     if (!parse(n.price)) return toast(t('error.need_price'), 'info')
     const names = n.opts.map((o) => o.name.trim())
     if (new Set(names).size < names.length) return toast(t('pool.form.same_options'), 'info')
+    if (n.id && !await upToDate(() => !product(n.id))) return
     const r = await act('save', () => call('pool.save', toSave(n)))
     if (!r) return
     const id = n.id ? 'edit' : 'new'
@@ -242,22 +267,24 @@ const productForm = (() => {
             line(h('b', {}, t('pool.form.one')), cost == null ? null : cost / rate, cost), moq > 1 ? line(h('b', {}, t('pool.form.many', { n: moq })), cost == null ? null : cost * moq / rate, cost == null ? null : cost * moq) : null].filter(Boolean), moq > 1 ? 'total2' : 'total1')),
           h('div', {}, h('h3', {}, t('pool.guess_price')), plainTable([t('sell.channel'), t('sell.price'), t('sell.fee'), t('sell.net'), t('sell.net_rate')], cost ? shops().filter((c) => c.on).map((c) => { const p = calc.priceFor(cost, M.price, c.fee), m = calc.margin(p, cost, c.fee); return [c.name, num(money(p)), num(money(p * c.fee / 100)), num(h('b', { class: 'net' }, money(m))), num(pct(m, p))] }) : [], '', cost ? t('sell.no_shop') : t('pool.form.no_price'))))),
       section(t('pool.form.options'), btn(t('pool.form.add_option'), () => { n.opts.push(option()); draw() }),
-        plainTable([t('pool.option'), 'SKU', t('pool.here'), ''], n.opts.map((o, i) => [input(o.name, (v) => { o.name = v }, { placeholder: t('pool.basic'), 'aria-label': `${t('pool.option')} ${i + 1}`, 'data-k': `${id}o${i}` }), input(o.code, (v) => { o.code = v }, { placeholder: t('pool.form.auto'), 'aria-label': `SKU ${i + 1}`, 'data-k': `${id}s${i}` }),
-          input(o.n, (v) => { o.n = v }, { class: 'money', inputmode: 'numeric', 'aria-label': `${t('pool.here')} ${i + 1}`, 'data-k': `${id}n${i}` }), n.opts.length > 1 ? btn(t('common.drop'), () => { n.opts.splice(i, 1); draw() }) : ''])),
+        plainTable([t('pool.option'), 'SKU', t('pool.here'), ''], n.opts.map((o, i) => row(o.row, [input(o.name, (v) => { o.name = v }, { placeholder: t('pool.basic'), 'aria-label': `${t('pool.option')} ${i + 1}`, 'data-k': `${id}o${o.row}` }), input(o.code, (v) => { o.code = v }, { placeholder: t('pool.form.auto'), 'aria-label': `SKU ${i + 1}`, 'data-k': `${id}s${o.row}` }),
+          input(o.n, (v) => { o.n = v }, { class: 'money', inputmode: 'numeric', 'aria-label': `${t('pool.here')} ${i + 1}`, 'data-k': `${id}n${o.row}` }), n.opts.length > 1 ? btn(t('common.drop'), () => { n.opts.splice(n.opts.indexOf(o), 1); draw() }) : '']))),
         formTable([[[t('sell.way'), [select(n.way, [['', t('sell.by_rules')], ...wayOpts()], set('way'), { 'aria-label': t('sell.way') }), btn(nameOf('rules'), () => open('rules'))]]]])),
     ]
   }
-  return { blank, from, view, addPictures, read, toSave }
+  return { blank, from, view, addPictures, read, toSave, follow }
 })()
 
 SCREENS.new = { needs: ['products'], view: () => productForm.view('new', st('new', productForm.blank)), files: (list) => productForm.addPictures(st('new', productForm.blank), list) }
 SCREENS.edit = {
-  needs: ['products'], under: 'products', preset: (id) => { ST.edit = { wait: id } },
-  at: () => ST.edit?.wait ?? ST.edit?.id, gone: () => !!ST.edit?.led && !product(ST.edit.wait),
-  to: (id) => { if (SCREENS.edit.at() !== id) ST.edit = { wait: id, led: true } },
+  // `had`: the products of before. One that was just added is not among them, so it is not judged by them.
+  needs: ['products'], under: 'products', preset: (id) => { ST.edit = { wait: id, had: L.products } },
+  at: () => ST.edit?.wait ?? ST.edit?.id, gone: () => !!ST.edit && ST.edit.had !== L.products && !product(SCREENS.edit.at()), follow: () => { if (ST.edit && !ST.edit.wait) productForm.follow(ST.edit) },
+  to: (id) => { if (SCREENS.edit.at() !== id) SCREENS.edit.preset(id) },
   view: () => {
     if (ST.edit?.wait) { const p = product(ST.edit.wait); if (p) ST.edit = productForm.from(p) }
-    return ST.edit && !ST.edit.wait ? productForm.view('edit', ST.edit) : h('div', { class: 'none' }, t('error.no_product'))
+    if (ST.edit?.wait) return viewWait()
+    return ST.edit ? productForm.view('edit', ST.edit) : h('div', { class: 'none' }, t('error.no_product'))
   },
   files: (list) => ST.edit && !ST.edit.wait && productForm.addPictures(ST.edit, list),
 }

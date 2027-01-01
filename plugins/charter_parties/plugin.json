@@ -1,6 +1,6 @@
 {
   "id": "charter_parties",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "harness": 2,
   "apps": {
@@ -78,7 +78,7 @@
         "id": "hr_records",
         "range": "^0.1",
         "methods": [
-          "share.staff"
+          "hr_records_own_staff"
         ]
       }
     ],

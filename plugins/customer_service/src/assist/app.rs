@@ -140,14 +140,14 @@ impl App {
                 h["data_dir"]
                     .as_str()
                     .map(String::from)
-                    .or_else(|| std::env::var("TTING_TASK_MANAGER_PLUGIN_DATA").ok())
+                    .or_else(|| crate::util::app_env("PLUGIN_DATA"))
                     .ok_or((-32602, "host.data_dir is required".to_string()))?,
             );
             env.db = crate::db::db_path(&env.data, h["db_path"].as_str());
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::util::app_env("LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
         }
@@ -350,7 +350,9 @@ impl App {
         let store = self.store();
         rec.status = "running".into();
         rec.lang = self.lang();
-        let _ = store.put_rec(&rec);
+        if store.put_rec_back(&rec) == Ok(false) {
+            return;
+        }
         match self.produce(&mut rec) {
             Ok(()) => {
                 let kept = if rec.kind == "ideas" {
@@ -371,7 +373,9 @@ impl App {
             }
         }
         rec.done_at = Some(now());
-        let _ = store.put_rec(&rec);
+        if store.put_rec_back(&rec) == Ok(false) {
+            return;
+        }
         if rec.origin == "mcp" && rec.status != "error" {
             let title = rec
                 .context
@@ -1102,6 +1106,9 @@ impl App {
             let examples = store.decided(&d.id, 30);
             let lang = self.lang();
             for chunk in fresh.chunks(JUDGE_BATCH) {
+                if store.decision(&d.id).is_none() {
+                    return Ok(());
+                }
                 let input = engine::judge_input(&d, &examples, chunk, &lang);
                 let v = self
                     .host
@@ -1127,7 +1134,7 @@ impl App {
                         suggested: Some(sg.clone()),
                         ..Default::default()
                     };
-                    store.put_judgment(&j)?;
+                    store.suggest(&j)?;
                 }
             }
             Ok(())
@@ -1135,7 +1142,7 @@ impl App {
         if let Some(mut fresh) = store.decision(&d.id) {
             fresh.last_scan = Some(now());
             fresh.scan_error = result.err();
-            let _ = store.put_decision(&fresh);
+            let _ = store.put_decision_back(&fresh);
         }
     }
 
@@ -1151,7 +1158,11 @@ impl App {
             for r in store.recs_with_status("queued") {
                 app.run_rec(r);
             }
-            for d in store.decisions() {
+            for listed in store.decisions() {
+                // The ones before it can take minutes.
+                let Some(d) = store.decision(&listed.id) else {
+                    continue;
+                };
                 let due = d
                     .last_scan
                     .as_deref()

@@ -22,6 +22,7 @@ const READ_TEXT: &str = "study_timer_read_text";
 const DRAFT: &str = "study_timer_draft";
 const EDIT_DRAFT: &str = "edit_study_timer_draft";
 const REVIEW: &str = "study_timer_review";
+const EDIT_REVIEW: &str = "edit_study_timer_review";
 const SAMPLES: &str = "study_timer_samples";
 
 /// Entries of one change.
@@ -38,10 +39,12 @@ struct Act {
     may: &'static [&'static str],
     /// A person approves it on a card.
     asks: bool,
+    /// The methods of the screen it does the work of.
+    covers: &'static [&'static str],
 }
 
-const fn act(name: &'static str, does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
-    Act { name, does, needs, may, asks: false }
+const fn act(name: &'static str, covers: &'static [&'static str], does: &'static str, needs: &'static [&'static str], may: &'static [&'static str]) -> Act {
+    Act { name, does, needs, may, asks: false, covers }
 }
 
 const fn asks(mut a: Act) -> Act {
@@ -52,51 +55,54 @@ const fn asks(mut a: Act) -> Act {
 struct Tool {
     name: &'static str,
     about: &'static str,
+    /// The methods of the screen it does the work of. With actions, each names its own.
+    covers: &'static [&'static str],
     /// Without actions, what it may take.
     may: &'static [&'static str],
     acts: &'static [Act],
 }
 
-const TOOLS: [Tool; 12] = [
-    Tool { name: STATUS, may: &[], acts: &[], about: "What the study timer measures right now (subject, memo, start, time so far, `long` when over 4 hours) and the totals of today and this week, with the running time in them. Call it when the user asks whether the timer runs or how much they studied today." },
-    Tool { name: CONTROL, may: &[], about: "Starts, stops and corrects the running study timer. Call it when the user says that they start, stop or go on studying now. Only one runs at a time.", acts: &[
-        act("start", "Starts to measure. A timer of another subject is stopped and recorded first, and given in `stopped`. The subject that already runs just runs on.", &[], &["subject", "memo", "create_subject"]),
-        act("stop", "Stops and records the time. After more than 24 hours it needs `end`.", &[], &["end"]),
-        act("continue", "Starts a new entry with the subject and memo of an earlier one.", &["id"], &[]),
-        act("update", "Changes the subject, the memo or the start of what runs.", &[], &["subject", "memo", "date", "from", "create_subject"]),
-        act("keep", "Notes that the user still studies, when the timer has run for over 4 hours.", &[], &[]),
-        asks(act("discard", "Ends the running timer without recording it.", &[], &[])),
+const TOOLS: [Tool; 13] = [
+    Tool { name: STATUS, covers: &["state"], may: &[], acts: &[], about: "What the study timer measures right now (subject, memo, start, time so far, `long` when over 4 hours) and the totals of today and this week, with the running time in them. Call it when the user asks whether the timer runs or how much they studied today." },
+    Tool { name: CONTROL, covers: &[], may: &[], about: "Starts, stops and corrects the running study timer. Call it when the user says that they start, stop or go on studying now. Only one runs at a time.", acts: &[
+        act("start", &["timer.start"], "Starts to measure. A timer of another subject is stopped and recorded first, and given in `stopped`. The subject that already runs just runs on.", &[], &["subject", "memo"]),
+        act("stop", &["timer.stop"], "Stops and records the time. After more than 24 hours it needs `end`.", &[], &["end"]),
+        act("continue", &["timer.continue"], "Starts a new entry with the subject and memo of an earlier one.", &["id"], &[]),
+        act("update", &["timer.update"], "Changes the subject, the memo or the start of what runs.", &[], &["subject", "memo", "date", "from"]),
+        act("keep", &["timer.keep"], "Notes that the user still studies, when the timer has run for over 4 hours.", &[], &[]),
+        asks(act("discard", &["timer.discard"], "Ends the running timer without recording it.", &[], &[])),
     ] },
-    Tool { name: ENTRIES, may: &["from", "to", "subject", "text", "limit"], acts: &[], about: "Lists recorded study entries, the newest first, with the number and the sum of all that fit. Call it to find the `id` of an entry or to tell what was studied. What runs now is not in it." },
-    Tool { name: EDIT_ENTRY, may: &[], about: "Adds, corrects and removes recorded study entries. Call it for study whose day and times are clear; when a text holds several sessions or vague times, call study_timer_read_text instead.", acts: &[
-        act("create", "Adds 1 to 50 entries. Each needs `date`, `from`, and `to` or `minutes`. `overlap` tells the time shared with other entries.", &["entries"], &["create_subject"]),
-        act("update", "Changes the given fields of 1 to 50 entries, each with its `id`. A new `from` moves the end along; a new `to` changes the length.", &["entries"], &["create_subject"]),
-        asks(act("delete", "Removes 1 to 50 entries for good.", &["ids"], &[])),
+    Tool { name: ENTRIES, covers: &["entries.list"], may: &["from", "to", "subject", "text", "limit"], acts: &[], about: "Lists recorded study entries, the newest first, with the number and the sum of all that fit. Call it to find the `id` of an entry or to tell what was studied. What runs now is not in it." },
+    Tool { name: EDIT_ENTRY, covers: &[], may: &[], about: "Adds, corrects and removes recorded study entries. Call it for study whose day and times are clear; when a text holds several sessions or vague times, call study_timer_read_text instead.", acts: &[
+        act("create", &["entry.save"], "Adds 1 to 50 entries. Each needs `date`, `from`, and `to` or `minutes`. `overlap` tells the time shared with other entries.", &["entries"], &[]),
+        act("update", &["entry.save"], "Changes the given fields of 1 to 50 entries, each with its `id`. A new `from` moves the end along; a new `to` changes the length.", &["entries"], &[]),
+        asks(act("delete", &["entries.delete"], "Removes 1 to 50 entries for good.", &["ids"], &[])),
     ] },
-    Tool { name: STATS, may: &["period", "offset", "from", "to", "subjects"], acts: &[], about: "Study time of a period: total, average a day, days studied, time by day, and by subject with percents and weekly goals, and in `next` what to study next. Call it for questions such as how much this week or what to do next, and tell its numbers as they are instead of adding up." },
-    Tool { name: SUBJECTS, may: &[], acts: &[], about: "Lists the subjects with color, weekly goal, time of the last 7 days and number of entries, archived ones included. Call it to find the `id` or the exact name of a subject." },
-    Tool { name: EDIT_SUBJECT, may: &[], about: "Adds, changes, archives and removes subjects. Call it when the user wants another subject, name, color or weekly goal.", acts: &[
-        act("create", "Adds a subject.", &["name"], &["color", "goal_minutes"]),
-        act("update", "Changes the given fields of a subject.", &["subject"], &["name", "color", "goal_minutes"]),
-        act("archive", "Hides a subject where one is chosen. Its entries stay.", &["subject"], &[]),
-        act("restore", "Brings an archived subject back.", &["subject"], &[]),
-        asks(act("delete", "Removes a subject for good. Its entries stay without a subject unless `with_entries` is true.", &["subject"], &["with_entries"])),
+    Tool { name: STATS, covers: &["stats"], may: &["period", "offset", "from", "to", "subjects"], acts: &[], about: "Study time of a period: total, average a day, days studied, time by day, and by subject with percents and weekly goals, and in `next` what to study next. Call it for questions such as how much this week or what to do next, and tell its numbers as they are instead of adding up." },
+    Tool { name: SUBJECTS, covers: &["state"], may: &[], acts: &[], about: "Lists the subjects with color, weekly goal, time of the last 7 days and number of entries, archived ones included. Call it to find the `id` or the exact name of a subject." },
+    Tool { name: EDIT_SUBJECT, covers: &[], may: &[], about: "Adds, changes, archives and removes subjects. Call it when the user wants another subject, name, color or weekly goal.", acts: &[
+        act("create", &["subject.save"], "Adds a subject.", &["name"], &["color", "goal_minutes"]),
+        act("update", &["subject.save"], "Changes the given fields of a subject.", &["subject"], &["name", "color", "goal_minutes"]),
+        act("archive", &["subject.archive"], "Hides a subject where one is chosen. Its entries stay.", &["subject"], &[]),
+        act("restore", &["subject.archive"], "Brings an archived subject back.", &["subject"], &[]),
+        asks(act("delete", &["subject.delete"], "Removes a subject for good. Its entries stay without a subject unless `with_entries` is true.", &["subject"], &["with_entries"])),
     ] },
-    Tool { name: READ_TEXT, may: &["text", "replace", "stop"], acts: &[], about: "Starts to turn a text about past study into a draft of entries and returns at once. Look at the result with study_timer_draft a few seconds later. Nothing is recorded until the user agrees and `apply` of edit_study_timer_draft is called." },
-    Tool { name: DRAFT, may: &[], acts: &[], about: "The draft read from a text: its state, the entries found, what to check and why, overlaps, and what is in the way. Call it after study_timer_read_text, again while `state` is `reading`, and show the user the entries and every `check` before adding them." },
-    Tool { name: EDIT_DRAFT, may: &[], about: "Corrects, adds or drops the draft of study_timer_draft.", acts: &[
-        act("update", "Changes the given fields of one row.", &["row"], &["include", "date", "from", "to", "minutes", "subject", "memo"]),
-        act("apply", "Records the included rows as entries and makes their new subjects. Only when the user has seen the draft and said to add it.", &[], &[]),
-        act("discard", "Drops the rows without recording them. The text stays.", &[], &[]),
+    Tool { name: READ_TEXT, covers: &["draft.read", "draft.stop"], may: &["text", "replace", "stop"], acts: &[], about: "Starts to turn a text about past study into a draft of entries and returns at once. Look at the result with study_timer_draft a few seconds later. Nothing is recorded until the user agrees and `apply` of edit_study_timer_draft is called." },
+    Tool { name: DRAFT, covers: &["state"], may: &[], acts: &[], about: "The draft read from a text: the text, its state, the entries found, what to check and why, overlaps, and what is in the way. Call it after study_timer_read_text, again while `state` is `reading`, and show the user the entries and every `check` before adding them." },
+    Tool { name: EDIT_DRAFT, covers: &[], may: &[], about: "Corrects, adds or drops the draft of study_timer_draft.", acts: &[
+        act("update", &["draft.update"], "Changes the given fields of one row.", &["row"], &["include", "date", "from", "to", "minutes", "subject", "memo"]),
+        act("text", &["draft.text"], "Keeps `text` as what is written there, without reading it. \"\" empties it. The rows stay.", &["text"], &[]),
+        act("apply", &["draft.apply"], "Records the included rows as entries and makes their new subjects. Only when the user has seen the draft and said to add it.", &[], &[]),
+        act("discard", &["draft.discard"], "Drops the rows without recording them. The text stays.", &[], &[]),
     ] },
-    Tool { name: REVIEW, may: &[], about: "A written look back at the study of a period: one line, what was done by subject, and what to do next. Call it when the user wants to look back or sum up what they studied.", acts: &[
-        act("write", "Starts to write it, for up to 31 days, and returns at once. `read` gives it some seconds later.", &[], &["period", "offset", "from", "to"]),
-        act("read", "Gives what was written for the period.", &[], &["period", "offset", "from", "to"]),
-        act("stop", "Stops the writing.", &[], &[]),
+    Tool { name: REVIEW, covers: &[], may: &["period", "offset", "from", "to"], acts: &[], about: "The written look back at the study of a period: one line, what was done by subject, and what to do next. Call it when the user wants to look back or sum up what they studied. When its `state` is `none`, start it with edit_study_timer_review and call this again." },
+    Tool { name: EDIT_REVIEW, covers: &[], may: &[], about: "Has the look back of study_timer_review written.", acts: &[
+        act("write", &["review.write"], "Starts to write it, for up to 31 days, and returns at once. It takes the place of the one before for the same period. study_timer_review gives it some seconds later.", &[], &["period", "offset", "from", "to"]),
+        act("stop", &["review.stop"], "Stops the writing.", &[], &[]),
     ] },
-    Tool { name: SAMPLES, may: &[], about: "Made-up study data to look around with. Call it when the user wants to try the study timer with an example, or to be rid of the example.", acts: &[
-        act("add", "Fills in 4 subjects and two weeks of entries when nothing is there yet, and gives a text to try study_timer_read_text with.", &[], &[]),
-        asks(act("remove", "Removes the made-up entries, the reviews, and the made-up subjects that the user recorded nothing in. Everything the user recorded and the running timer stay, also in a made-up subject, which then stays too.", &[], &[])),
+    Tool { name: SAMPLES, covers: &[], may: &[], about: "Made-up study data to look around with. Call it when the user wants to try the study timer with an example, or to be rid of the example.", acts: &[
+        act("add", &["sample.add"], "Fills in 4 subjects and two weeks of entries when nothing is there yet, and gives a text to try study_timer_read_text with.", &[], &[]),
+        asks(act("remove", &["sample.remove"], "Removes the made-up entries, the reviews, and the made-up subjects that the user recorded nothing in. Everything the user recorded and the running timer stay, also in a made-up subject, which then stays too.", &[], &[])),
     ] },
 ];
 
@@ -120,14 +126,13 @@ fn schema(props: Value, need: &[&str]) -> Value {
 /// The meaning of one argument of a tool.
 fn prop(tool: &str, name: &str) -> Value {
     let subject = |more: &str| json!({ "type": ["integer", "string", "null"], "description": format!("Id or name of a subject.{more}") });
-    let days = tool == ENTRIES || tool == STATS || tool == REVIEW;
+    let days = tool == ENTRIES || tool == STATS || tool == REVIEW || tool == EDIT_REVIEW;
     match name {
         "subject" if tool == ENTRIES => subject(" 0 for entries without one."),
         "subject" if tool == EDIT_DRAFT => subject(" A new name becomes a subject when the draft is added. \"\" for none."),
         "subject" if tool == EDIT_SUBJECT => subject(""),
         "subject" => subject(" null for none."),
         "subjects" => json!({ "type": "array", "items": { "type": ["integer", "string"] }, "description": "Only these subjects, by id or name. 0 is study without a subject." }),
-        "create_subject" => flag("Makes a subject whose name is not there yet. Only when the user wants a new subject. Default false."),
         "memo" => text("What was studied, in a few words. At most 200 characters."),
         "id" => json!({ "type": "integer", "description": "Of an entry, from study_timer_entries." }),
         "ids" => json!({ "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": MOST, "description": "Of entries, from study_timer_entries." }),
@@ -143,6 +148,7 @@ fn prop(tool: &str, name: &str) -> Value {
         "to" => text("End, HH:MM of a 24-hour clock. Earlier than `from` means the next day."),
         "minutes" => json!({ "type": "integer", "minimum": 1, "maximum": 1440, "description": "Length, in place of `to`." }),
         "text" if tool == READ_TEXT => text("What the user wrote about their study, in their own words. At most 2000 characters."),
+        "text" if tool == EDIT_DRAFT => text("What the user wrote about their study. At most 2000 characters."),
         "text" => text("Words in the memo."),
         "limit" => json!({ "type": "integer", "minimum": 1, "maximum": LISTED, "description": "Default 30." }),
         "period" => json!({ "type": "string", "enum": PERIODS, "description": "Default last7, or custom when `from` and `to` are given." }),
@@ -160,7 +166,38 @@ fn prop(tool: &str, name: &str) -> Value {
 
 /// `outside`: for assistants outside the app, where no card can be shown.
 pub fn list(outside: bool) -> Vec<Value> {
-    TOOLS.iter().map(|t| tool_json(t, outside)).collect()
+    let mut all: Vec<Value> = TOOLS.iter().map(|t| tool_json(t, outside)).collect();
+    if outside {
+        // Only the app reads it.
+        all.iter_mut().filter_map(Value::as_object_mut).for_each(|t| drop(t.remove("covers")));
+    }
+    all
+}
+
+/// The methods a person allows each time the assistant presses for them on the screen: the work of every action with a card.
+pub fn asking() -> Vec<&'static str> {
+    TOOLS.iter().flat_map(|t| t.acts).filter(|a| a.asks).flat_map(|a| a.covers).copied().collect()
+}
+
+/// The methods without a tool, and why.
+pub fn left_out() -> Value {
+    json!({
+        "rev": "Only a number the screen asks for every two seconds, to see whether something changed.",
+        "entry.defaults": "Proposes the hours an empty form begins with. A tool gets its hours from what the user said.",
+        "entry.check": "Works out the other boxes of the form while a person types. edit_study_timer_entry does the same with each entry and tells what overlaps.",
+        "entries.restore": "The undo right after the click, with what that click removed. An assistant asks on a card before it removes something.",
+        "draft.undo": "The undo right after the click that added the rows. edit_study_timer_entry removes entries, and edit_study_timer_subject subjects.",
+    })
+}
+
+/// Every table, and the tools that read and change it.
+pub fn data() -> Value {
+    json!({
+        "subjects": { "reads": [SUBJECTS], "changes": [EDIT_SUBJECT, EDIT_DRAFT, SAMPLES] },
+        "entries": { "reads": [ENTRIES, STATUS, STATS], "changes": [EDIT_ENTRY, CONTROL, EDIT_DRAFT, EDIT_SUBJECT, SAMPLES] },
+        "reviews": { "reads": [REVIEW], "changes": [EDIT_REVIEW, SAMPLES] },
+        "settings": { "reads": [DRAFT], "changes": [READ_TEXT, EDIT_DRAFT], "why": "Holds the draft. Beside it are only the language and settings the person chose in the app, a count of changes, and what an undo needs." },
+    })
 }
 
 fn tool_json(t: &Tool, outside: bool) -> Value {
@@ -169,7 +206,7 @@ fn tool_json(t: &Tool, outside: bool) -> Value {
     let mut props = Map::from_iter(takes.map(|k| (k.to_string(), prop(t.name, k))));
     let reads = t.acts.is_empty() && t.name != READ_TEXT;
     if acts.is_empty() {
-        return json!({ "name": t.name, "description": t.about, "inputSchema": schema(Value::Object(props), &[]), "annotations": { "readOnlyHint": reads } });
+        return json!({ "name": t.name, "description": t.about, "inputSchema": schema(Value::Object(props), &[]), "annotations": { "readOnlyHint": reads }, "covers": t.covers });
     }
     props.insert("action".into(), json!({ "type": "string", "enum": acts.iter().map(|a| a.name).collect::<Vec<_>>() }));
     let ticks = |of: &[&str]| of.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>().join(", ");
@@ -178,13 +215,22 @@ fn tool_json(t: &Tool, outside: bool) -> Value {
         let may = if a.may.is_empty() { String::new() } else { format!(" May take {}.", ticks(a.may)) };
         format!("\n- `{}`: {}{needs}{may}{}", a.name, a.does, if a.asks { " The user approves it on a card." } else { "" })
     };
+    let covers: Vec<&str> = acts.iter().flat_map(|a| a.covers).copied().collect();
     let asking: Vec<&str> = acts.iter().filter(|a| a.asks).map(|a| a.name).collect();
     let mut v = json!({ "name": t.name, "description": format!("{}{}", t.about, acts.iter().map(line).collect::<String>()),
-        "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() } });
+        "inputSchema": schema(Value::Object(props), &["action"]), "annotations": { "readOnlyHint": false, "destructiveHint": !asking.is_empty() }, "covers": covers });
     if !asking.is_empty() {
         v["ask"] = json!(asking);
     }
     v
+}
+
+/// A number in the place of a text would be read as an empty one, over what is there.
+fn texts(tool: &str, args: &Value) -> Out<()> {
+    match args.as_object().into_iter().flatten().find(|(k, v)| !v.is_null() && !v.is_string() && prop(tool, k)["type"] == "string") {
+        Some((k, v)) => Err(tell(format!("`{k}` must be text, not {v}."))),
+        None => Ok(()),
+    }
 }
 
 /// The tool and the action a call names, once its arguments fit them.
@@ -201,6 +247,7 @@ fn named(name: &str, args: &Value) -> Out<(&'static Tool, Option<&'static Act>)>
     if let Some((k, _)) = args.as_object().into_iter().flatten().find(|(k, _)| !takes.contains(&k.as_str()) && (act.is_none() || *k != "action")) {
         return Err(tell(format!("`{k}` does not belong here. This takes: {}", if takes.is_empty() { "nothing".into() } else { takes.join(", ") })));
     }
+    texts(tool.name, args)?;
     match needs.iter().find(|k| args[**k].is_null()) {
         Some(k) => Err(tell(format!("`{}` needs `{k}`", act.map_or(name, |a| a.name)))),
         None => Ok((tool, act)),
@@ -292,17 +339,12 @@ impl Desk<'_> {
         self.find(v)?.ok_or_else(|| tell("`subject` must be the id or name of a subject: see study_timer_subjects."))
     }
 
-    /// The subject to record in, made when it may be.
-    fn choose(&self, args: &Value, create: bool) -> Out<Option<i64>> {
-        let v = &args["subject"];
-        match self.find(v) {
+    /// The subject to record in.
+    fn choose(&self, args: &Value) -> Out<Option<i64>> {
+        match self.find(&args["subject"]) {
             Ok(Some(x)) if x.archived => Err(tell(format!("Subject {:?} is archived: bring it back with `restore` of edit_study_timer_subject when the user wants it.", x.name))),
             Ok(x) => Ok(x.map(|x| x.id)),
-            Err(_) if create && v.is_string() => {
-                let made = held(subjects::save(self.c, self.ctx, &json!({ "name": v }))?, |_| "subject")?;
-                Ok(made["subject"]["id"].as_i64())
-            }
-            Err(Fault(code, text)) => Err(Fault(code, format!("{text} Set `create_subject` to true to make it when the user wants a new one."))),
+            Err(Fault(code, text)) => Err(Fault(code, format!("{text} Make it with `create` of edit_study_timer_subject when the user wants a new one."))),
         }
     }
 
@@ -356,9 +398,8 @@ impl Desk<'_> {
 
     fn control(&self, act: &str, args: &Value) -> Rpc {
         let (c, ctx) = (self.c, self.ctx);
-        let create = args["create_subject"] == true;
         match act {
-            "start" => self.started(&entries::start(c, ctx, &json!({ "subject_id": self.choose(args, create)?, "memo": args["memo"] }))?),
+            "start" => self.started(&entries::start(c, ctx, &json!({ "subject_id": self.choose(args)?, "memo": args["memo"] }))?),
             "continue" => self.started(&entries::go_on(c, ctx, args["id"].as_i64().unwrap_or(0))?),
             "stop" => {
                 let end = s(args, "end").replace('T', " ");
@@ -370,7 +411,7 @@ impl Desk<'_> {
             "update" => {
                 let mut set = json!({});
                 if args.get("subject").is_some() {
-                    set["subject_id"] = json!(self.choose(args, create)?);
+                    set["subject_id"] = json!(self.choose(args)?);
                 }
                 for (to, from) in [("memo", "memo"), ("date", "date"), ("time", "from")] {
                     if !args[from].is_null() {
@@ -404,7 +445,8 @@ impl Desk<'_> {
     }
 
     /// One entry of `create` or `update` in the boxes of the screen.
-    fn form(&self, v: &Value, update: bool, create_subject: bool) -> Rpc {
+    fn form(&self, v: &Value, update: bool) -> Rpc {
+        texts(EDIT_ENTRY, v)?;
         let given = |k: &str| !v[k].is_null();
         if given("to") && given("minutes") {
             return Err(tell("Give `to` or `minutes`, not both."));
@@ -428,7 +470,7 @@ impl Desk<'_> {
             form["secs"] = json!(n.saturating_mul(MINUTE));
         }
         if v.get("subject").is_some() {
-            form["subject_id"] = json!(self.choose(v, create_subject)?);
+            form["subject_id"] = json!(self.choose(v)?);
         }
         if given("to") {
             form["secs"] = match entries::fit(self.ctx, &form, None, "to") {
@@ -443,7 +485,7 @@ impl Desk<'_> {
         let rows = args["entries"].as_array().filter(|a| (1..=MOST).contains(&a.len())).ok_or_else(|| tell(format!("`entries` must hold 1 to {MOST} entries.")))?;
         let mut saved = vec![];
         for (n, row) in rows.iter().enumerate() {
-            let save = || held(entries::save(self.c, self.ctx, &self.form(row, update, args["create_subject"] == true)?)?, entry_field);
+            let save = || held(entries::save(self.c, self.ctx, &self.form(row, update)?)?, entry_field);
             let v = save().map_err(|Fault(code, text)| Fault(code, format!("Entry {} of {}: {} No entry was saved.", n + 1, rows.len(), english(&text).unwrap_or(&text))))?;
             saved.push(v["entry"].clone());
         }
@@ -578,7 +620,7 @@ impl Desk<'_> {
             "none" => "There is no draft. Start one with study_timer_read_text.".into(),
             _ => format!("{} rows, {} included, {}. Nothing is recorded yet.", rows.len(), v["on"], total["time"].as_str().unwrap_or_default()),
         };
-        done(said, json!({ "state": v["state"], "read_without_ai": v["by"] == "rules", "left_out_not_in_text": v["dropped"], "included": v["on"], "total": total, "rows": rows }))
+        done(said, json!({ "state": v["state"], "text": v["text"], "read_without_ai": v["by"] == "rules", "left_out_not_in_text": v["dropped"], "included": v["on"], "total": total, "rows": rows }))
     }
 
     fn edit_draft(&self, act: &str, args: &Value) -> Rpc {
@@ -587,6 +629,11 @@ impl Desk<'_> {
                 let v = draft::apply(self.c, self.ctx)?;
                 let total = self.time(&v["secs"]);
                 done(format!("{} entries recorded, {}.", v["n"], total["time"].as_str().unwrap_or_default()), json!({ "entries": v["n"], "total": total }))
+            }
+            "text" => {
+                let text = args["text"].as_str().ok_or_else(|| tell("`text` must be the words of the user, or \"\" to empty it."))?;
+                draft::rewrite(self.c, text)?;
+                done("The text was kept. Nothing was read or recorded.", json!({}))
             }
             "discard" => {
                 draft::discard(self.c)?;
@@ -615,8 +662,8 @@ impl Desk<'_> {
         let state = if writing == json!({ "from": from, "to": to }) { "writing" } else if v.is_null() { "none" } else { "ready" };
         let said = match state {
             "writing" => "The review is being written. Read it again in a few seconds.",
-            "none" => "Nothing is written for this period yet. Start it with `write`.",
-            _ if v["failed"] == true => "The last writing failed. `write` tries again.",
+            "none" => "Nothing is written for this period yet. Start it with `write` of edit_study_timer_review.",
+            _ if v["failed"] == true => "The last writing failed. `write` of edit_study_timer_review tries again.",
             _ => "What was written for the period.",
         };
         let did = |d: &Value| json!({ "subject": d["name"], "text": d["text"], "entries": d["entries"] });
@@ -649,7 +696,7 @@ impl Desk<'_> {
             EDIT_SUBJECT => self.edit_subject(act, args),
             DRAFT => self.draft(&draft::json(self.c, self.ctx)?),
             EDIT_DRAFT => self.edit_draft(act, args),
-            REVIEW if act == "stop" => {
+            EDIT_REVIEW => {
                 review::stop(self.c)?;
                 done("The writing was stopped.", json!({}))
             }
@@ -732,12 +779,12 @@ impl Card {
 
 /// These two work on after the answer, so they cannot run inside the transaction of a call.
 fn begin(app: &App, tool: &str, args: &Value) -> Rpc {
-    if tool == REVIEW {
+    if tool == EDIT_REVIEW {
         let (c, ctx) = (app.db()?, app.ctx());
         let p = Desk { c: &c, ctx: &ctx }.review_period(args)?;
         let span = json!({ "from": p.from.to_string(), "to": p.to.to_string() });
         app.write_review(&span)?;
-        return done("The review is being written. Call `read` for the same period in a few seconds.", json!({ "started": true, "from": span["from"], "to": span["to"] }));
+        return done("The review is being written. Call study_timer_review for the same period in a few seconds.", json!({ "started": true, "from": span["from"], "to": span["to"] }));
     }
     if args["stop"] == true {
         app.write(draft::stop)?;
@@ -757,7 +804,7 @@ fn run(app: &App, name: &str, args: &Value, given: Option<&Value>, outside: bool
     if asks && outside {
         return Err(tell(format!("`{act}` works only in a conversation inside the app, where the user can approve it.")));
     }
-    if tool.name == READ_TEXT || (tool.name == REVIEW && act == "write") {
+    if tool.name == READ_TEXT || (tool.name == EDIT_REVIEW && act == "write") {
         return begin(app, tool.name, args);
     }
     let ctx = app.ctx();

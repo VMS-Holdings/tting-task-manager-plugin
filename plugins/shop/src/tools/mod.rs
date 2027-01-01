@@ -1,11 +1,13 @@
 //! What an AI can do here: the same data and actions as the screens. A change that reaches a shop, a supplier or a buyer, or that
 //! cannot be taken back, comes with a card for the person. The words of the card and the work are one plan, made again when it runs:
 //! when the words are no longer the same, nothing runs.
+mod cover;
 mod desk;
 mod goods;
 mod orders;
 mod people;
 mod read;
+mod setup;
 #[cfg(test)]
 mod tests;
 
@@ -55,7 +57,12 @@ struct Edit {
     plan: Planner,
 }
 
-const EDITS: [Edit; 8] = [goods::FIND, goods::PRODUCT, goods::SUPPLIER, goods::LISTING, orders::ORDER, orders::BUY, people::BUYER, people::INQUIRY];
+const EDITS: [Edit; 15] = [
+    goods::FIND, goods::PRODUCT, goods::SUPPLIER, goods::LISTING, orders::ORDER, orders::BUY, people::BUYER, people::INQUIRY,
+    setup::SETTINGS, setup::JOB, setup::CHANNEL, setup::WAY, setup::RULE, setup::SOURCE, setup::INLET,
+];
+
+pub use cover::{ASKS, data, left_out};
 
 /// What the app shows of one card: rows, lines of a row and letters of a row.
 const ROWS: usize = 9;
@@ -205,8 +212,108 @@ fn one_of(of: &[&str], about: &str) -> Value {
     json!({ "type": "string", "enum": of, "description": about })
 }
 
+fn amount(about: &str) -> Value {
+    json!({ "type": "number", "exclusiveMinimum": 0, "description": about })
+}
+
+fn fee(about: &str) -> Value {
+    json!({ "type": "number", "minimum": 0, "description": about })
+}
+
+fn count(least: i64, about: &str) -> Value {
+    json!({ "type": "integer", "minimum": least, "description": about })
+}
+
+/// Null says "none", and not "left out".
+fn or_null(mut of: Value) -> Value {
+    of["type"] = json!([of["type"], "null"]);
+    of
+}
+
 fn schema(props: Value, need: &[&str]) -> Value {
     json!({ "type": "object", "properties": props, "required": need, "additionalProperties": false })
+}
+
+/// An argument as its schema has it. A null that the schema does not know is one that was left out.
+fn fitted(at: &str, of: &Value, v: &Value) -> Out<Value> {
+    let wrong = |what: String| Err(tell(format!("`{at}` must be {what}")));
+    let kind = if of["type"].is_array() {
+        if v.is_null() {
+            return Ok(Value::Null);
+        }
+        &of["type"][0]
+    } else {
+        &of["type"]
+    };
+    match kind.as_str().unwrap_or_default() {
+        "object" => {
+            let Some(given) = v.as_object() else { return wrong("an object".into()) };
+            let (props, mut out) = (&of["properties"], Map::new());
+            for (k, x) in given {
+                let Some(of) = props.get(k) else {
+                    let takes = props.as_object().into_iter().flatten().map(|p| p.0.as_str()).collect::<Vec<_>>().join(", ");
+                    return Err(tell(format!("`{at}` does not take `{k}`. It takes: {}", if takes.is_empty() { "nothing" } else { &takes })));
+                };
+                if !x.is_null() || of["type"].is_array() {
+                    out.insert(k.clone(), fitted(k, of, x)?);
+                }
+            }
+            match of["required"].as_array().into_iter().flatten().filter_map(Value::as_str).find(|k| *k != "action" && !out.contains_key(*k)) {
+                Some(k) => Err(tell(format!("`{at}` needs `{k}`"))),
+                None => Ok(Value::Object(out)),
+            }
+        }
+        "array" => {
+            let Some(given) = v.as_array() else { return wrong("a list".into()) };
+            if of["maxItems"].as_u64().is_some_and(|n| given.len() as u64 > n) {
+                return wrong(format!("a list of at most {}", of["maxItems"]));
+            }
+            if of["minItems"].as_u64().is_some_and(|n| (given.len() as u64) < n) {
+                return wrong("a list that is not empty".into());
+            }
+            Ok(json!(given.iter().map(|x| fitted(at, &of["items"], x)).collect::<Out<Vec<_>>>()?))
+        }
+        "string" => {
+            let Some(given) = v.as_str() else { return wrong("text".into()) };
+            if let Some(all) = of["enum"].as_array()
+                && !all.contains(v)
+            {
+                return wrong(format!("one of: {}", all.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")));
+            }
+            let begins = match of["pattern"].as_str() {
+                Some("^https://") => given.starts_with("https://"),
+                Some(_) => given.starts_with("https://") || given.starts_with("http://"),
+                None => true,
+            };
+            if begins { Ok(v.clone()) } else { wrong("a web address".into()) }
+        }
+        "boolean" => if v.is_boolean() { Ok(v.clone()) } else { wrong("true or false".into()) },
+        whole => {
+            let whole = whole == "integer";
+            let Some(n) = v.as_f64().filter(|n| n.is_finite() && (!whole || n.fract() == 0.0)) else { return wrong(if whole { "a whole number" } else { "a number" }.into()) };
+            if of["minimum"].as_f64().is_some_and(|m| n < m) {
+                return wrong(format!("{} or more", of["minimum"]));
+            }
+            if of["maximum"].as_f64().is_some_and(|m| n > m) {
+                return wrong(format!("{} or less", of["maximum"]));
+            }
+            if of["exclusiveMinimum"].as_f64().is_some_and(|m| n <= m) {
+                return wrong(format!("more than {}", of["exclusiveMinimum"]));
+            }
+            Ok(if whole { json!(n as i64) } else { v.clone() })
+        }
+    }
+}
+
+/// The arguments of a call, once they fit what the tool says it takes.
+fn taken(name: &str, args: &Value) -> Out<Value> {
+    let tool = match EDITS.iter().find(|e| e.name == name) {
+        Some(e) => e.json(false),
+        None => read::tools().into_iter().find(|t| t["name"] == name),
+    };
+    let tool = tool.ok_or_else(|| tell(format!("unknown tool: {name}")))?;
+    let none = json!({});
+    fitted(name, &tool["inputSchema"], if args.is_null() { &none } else { args })
 }
 
 impl Edit {
@@ -261,10 +368,15 @@ impl Edit {
 
 /// `outside`: for an assistant that runs without the app.
 pub fn list(outside: bool) -> Vec<Value> {
-    read::tools().into_iter().chain(EDITS.iter().filter_map(|e| e.json(outside))).collect()
+    let mut all: Vec<Value> = read::tools().into_iter().chain(EDITS.iter().filter_map(|e| e.json(outside))).collect();
+    if !outside {
+        all.iter_mut().for_each(|t| t["covers"] = json!(cover::of(t["name"].as_str().unwrap_or_default())));
+    }
+    all
 }
 
 fn run(app: &Arc<App>, name: &str, args: &Value, stamp: Option<&Value>, outside: bool) -> Rpc {
+    let args = &taken(name, args)?;
     if let Some((said, mut data)) = read::read(app, name, args)? {
         readable(app, &mut data);
         return Ok(json!({ "summary": said, "result": data }));
@@ -313,6 +425,7 @@ fn fit(say: &Say, label: &str, lines: &[String]) -> Vec<Value> {
 
 /// What the person reads before allowing a call.
 pub fn card(app: &Arc<App>, name: &str, args: &Value, lang: &str) -> Rpc {
+    let args = &taken(name, args)?;
     let make = |lang: &str| -> Out<Plan> {
         let edit = EDITS.iter().find(|e| e.name == name).ok_or_else(|| tell(format!("unknown tool: {name}")))?;
         (edit.plan)(app, edit.act(args)?.name, args, &Say::new(app, lang)?)

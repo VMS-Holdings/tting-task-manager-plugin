@@ -151,6 +151,12 @@
   "find": {
     "see": "Ver processo"
   },
+  "widget": {
+    "title": "O que está ocupado",
+    "empty": "Aguardando o próximo registro",
+    "off": "Os registros anteriores estão desativados",
+    "refused": "Sem permissão"
+  },
   "card": {
     "end": "Encerrar estes processos?",
     "force_end": "Forçar o encerramento destes processos?",

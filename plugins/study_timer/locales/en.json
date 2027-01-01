@@ -71,6 +71,11 @@
     "today": "Today",
     "week": "This week"
   },
+  "widget": {
+    "title": "Today’s study",
+    "empty": "No study entries yet",
+    "live": "Running"
+  },
   "list": {
     "title": "Entries",
     "add": "Add entry",

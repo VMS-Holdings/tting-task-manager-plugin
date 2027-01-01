@@ -36,8 +36,8 @@ fn ask(app: &App, plugin: &'static str, q: &str) -> Vec<String> {
         return v.map(|v| names(&v["result"], "companies", &|_| true)).unwrap_or_default();
     }
     let today = clock::show_day(clock::today());
-    let v = app.host.plugin(plugin, "share.staff", json!({}));
-    v.map(|v| names(&v, "people", &|p| p["left"].as_str().is_none_or(|left| left.is_empty() || left >= today.as_str()))).unwrap_or_default()
+    let v = app.host.plugin(plugin, "hr_records_own_staff", json!({}));
+    v.map(|v| names(&v["result"], "people", &|p| p["left"].as_str().is_none_or(|left| left.is_empty() || left >= today.as_str()))).unwrap_or_default()
 }
 
 /// What the other plugin said within the last minute, or says within a moment.

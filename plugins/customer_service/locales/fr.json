@@ -665,7 +665,9 @@
       "connect_data": "Connecter des données",
       "metrics": "Métriques",
       "open_app": "Ouvrir Customer Service",
-      "open_data": "Ouvrir l’onglet Données"
+      "open_data": "Ouvrir l’onglet Données",
+      "from": "Date de début",
+      "to": "Date de fin"
     }
   },
   "alert": {
@@ -1824,6 +1826,18 @@
     "remove_article": "Retirer cet article ?",
     "article_note": "Le fichier enregistré dans {path} est conservé.",
     "days": "lundi,mardi,mercredi,jeudi,vendredi,samedi,dimanche",
-    "note": "Remarque"
+    "note": "Remarque",
+    "off": "Désactivée",
+    "delete_task_rule": "Supprimer la règle « {name} » ?",
+    "task_rule_note": "Tâches ouvertes qu’elle a créées : {n}. Elles sont terminées si aucune autre règle ne les reprend.",
+    "change_settings": "Modifier le calcul des chiffres ?"
+  },
+  "widget": {
+    "title": "Demandes à traiter",
+    "reply": "À répondre",
+    "wait": "En attente du client",
+    "late": "En retard",
+    "alerts": "Nouvelles alertes",
+    "empty": "Connectez un service d’assistance pour voir ici combien de demandes attendent une réponse."
   }
 }

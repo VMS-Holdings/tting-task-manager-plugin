@@ -22,7 +22,7 @@ struct Source {
 }
 
 const COMPANIES: Source = Source { what: "company", plugin: "customer_management", method: "customer_management_companies", list: "companies", table: "customers", name: "display" };
-const STAFF: Source = Source { what: "staff", plugin: "hr_records", method: "share.staff", list: "people", table: "staff", name: "name" };
+const STAFF: Source = Source { what: "staff", plugin: "hr_records", method: "hr_records_own_staff", list: "people", table: "staff", name: "name" };
 const ITEMS: Source = Source { what: "item", plugin: "inventory", method: "inventory_own_items", list: "items", table: "items", name: "name" };
 
 fn id_of(v: &Value) -> Option<String> {

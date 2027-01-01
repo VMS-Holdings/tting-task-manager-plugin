@@ -1,0 +1,114 @@
+{
+  "id": "card_evidence",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 2,
+  "apps": {
+    "tting-os": "0.1.0",
+    "tting-task-manager": "0.1.150"
+  },
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "social_enterprise",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": {
+    "bin": "bin/card_evidence",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "app": {
+    "icon": "credit-card",
+    "tile": "blue",
+    "dock": true,
+    "window": {
+      "width": 1180,
+      "height": 760
+    },
+    "widgets": [
+      {
+        "id": "todo",
+        "title": "$t:widget.todo",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 1
+      },
+      {
+        "id": "due",
+        "title": "$t:widget.due",
+        "entry": "ui/widget.html",
+        "w": 2,
+        "h": 2
+      }
+    ]
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "label": "$t:settings.model",
+      "description": "$t:settings.model_desc",
+      "options": [
+        "auto"
+      ],
+      "default": "auto"
+    }
+  ],
+  "mcp": {
+    "name": "card-evidence",
+    "args": [
+      "mcp"
+    ]
+  },
+  "provides": [
+    {
+      "method": "card_evidence_dates",
+      "about": "Due dates of open requests for missing proof between `from` and `to` (YYYY-MM-DD, both included), in `result`: `dates` with id, kind (request_due), date and title (the shop), the earliest first, up to 500; `more` says there are others. No names of people, amounts or texts. Made-up sample data is left out."
+    },
+    {
+      "method": "card_evidence_month_projects",
+      "about": "Card spending a person has settled, by project and currency, for the uses in `month` (YYYY-MM), in `result`: `projects`, each with id, name, number, currency, amount (in the smallest unit of the currency) and count of lines. Made-up sample data is left out."
+    }
+  ],
+  "requires": {
+    "plugins": [
+      {
+        "id": "hr_records",
+        "range": "^0.1",
+        "methods": [
+          "hr_records_own_staff"
+        ]
+      },
+      {
+        "id": "local_subsidy_settlement",
+        "range": "^0.1",
+        "methods": [
+          "local_subsidy_settlement_dates"
+        ]
+      }
+    ],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": [
+      "claude"
+    ]
+  },
+  "platforms": [
+    "windows-x64",
+    "macos-arm64",
+    "macos-x64",
+    "linux-x64",
+    "linux-arm64"
+  ]
+}

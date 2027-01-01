@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
 
 pub fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
+    if let Some(dir) = util::app_env("PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = std::env::current_exe().unwrap_or_default();

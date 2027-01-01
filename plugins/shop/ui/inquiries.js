@@ -62,9 +62,9 @@ SCREENS.asks = (() => {
     async function go() {
       if (!n.text.trim()) return toast(t('error.need_text'), 'info')
       const r = await send('inquiries.paste', { inlet_id: n.i, text: n.text.trim() })
-      if (r) { closePop(); Object.assign(S(), { step: 'new', kind: '', i: '', q: '', typed: '', buyer: '', id: r.id }); draw() }
+      if (r) { shut(me); Object.assign(S(), { step: 'new', kind: '', i: '', q: '', typed: '', buyer: '', id: r.id }); draw() }
     }
-    popup(t('ask.paste'), () => formTable([[[t('ask.inlet'), select(n.i, files.map((i) => [i.id, i.name]), (v) => { n.i = v }, { 'aria-label': t('ask.inlet') })]], [[t('ask.content'), area(n.text, (v) => { n.text = v }, { 'data-k': 'paste', 'aria-label': t('ask.content') }), true]]]),
+    const me = popup(t('ask.paste'), () => formTable([[[t('ask.inlet'), select(n.i, files.map((i) => [i.id, i.name]), (v) => { n.i = v }, { 'aria-label': t('ask.inlet') })]], [[t('ask.content'), area(n.text, (v) => { n.text = v }, { 'data-k': 'paste', 'aria-label': t('ask.content') }), true]]]),
       { foot: () => [workBtn('inquiries.paste', t('ask.put'), go, 'accent'), btn(t('common.close'), () => closePop())] })
   }
   /** The last answer broke off on the way: only the service knows whether it is there. */
@@ -72,11 +72,11 @@ SCREENS.asks = (() => {
     h('div', { class: 'line' }, workBtn('inquiries.finish', t('ask.maybe_yes'), () => end(q, 'inquiries.finish', { id: q.id, state: 'sent', text: q.tried.text }, t('ask.moved')))))
   function talk(q) {
     const i = inletOf(q.inlet_id), direct = !i || INLET[i.kind].reply === 'send', busy = BUSY.has('draft' + q.id)
-    return h('div', { class: 'cstalk' },
+    return h('div', { class: 'cstalk', 'data-id': q.id },
       h('div', { class: 'cshead' }, h('b', {}, who(q)), h('span', { class: 'sub' }, inletName(q.inlet_id)), q.url ? link(t('ask.open'), () => openUrl(q.url)) : null,
         h('span', { class: 'line end' }, select(q.kind, KINDS.map((k) => [k, t('kind.' + k)]), (v) => send('inquiries.kind_set', { id: q.id, kind: v }), { 'aria-label': t('ask.kind') }))),
       h('div', { class: 'talk', 'data-scroll': 'talk' + q.id }, q.subject ? h('div', { class: 'subject' }, q.subject) : null, q.talk.map((m) => h('div', { class: 'bubble' + (m.me ? ' me' : '') }, h('div', { class: 'said' }, m.text || (m.file ? t('ask.file_only') : '')), m.file ? h('span', { class: 'photo' }, svg('image', 14), t('ask.file')) : null, h('small', {}, m.at)))),
-      q.state === 'new' ? h('div', { class: 'reply' }, q.tried ? maybe(q) : null, area(textOf(q), (v) => { S().text[q.id] = v }, { 'aria-label': t('ask.answer'), 'data-k': 'reply' + q.id, placeholder: busy ? t('ask.writing') : t('ask.answer'), onblur: () => { if (!HOLD.draw) keep(q) } }), h('div', { class: 'line' },
+      q.state === 'new' ? h('div', { class: 'reply' }, q.tried ? maybe(q) : null, area(textOf(q), (v) => { S().text[q.id] = v }, { 'aria-label': t('ask.answer'), 'data-k': 'reply' + q.id, placeholder: busy ? t('ask.writing') : t('ask.answer'), onblur: () => keep(q) }), h('div', { class: 'line' },
         workBtn('inquiries.send', !direct ? t('ask.copy_open') : t(q.tried ? 'ask.again' : 'ask.send'), () => answer(q), q.tried ? '' : 'accent', { disabled: q.sending }), direct ? null : workBtn('inquiries.finish', t('ask.did'), () => answered(q)), workBtn('draft' + q.id, q.draft ? t('ask.rewrite') : t('ask.write'), () => rewrite(q)),
         q.task ? btn(t('ask.open_task'), () => openTask(q.task)) : workBtn('inquiries.task', t('ask.task'), () => task(q)), workBtn('inquiries.finish', t('ask.end'), () => end(q, 'inquiries.finish', { id: q.id, state: 'done' }, t('ask.ended')))))
         : h('div', { class: 'reply' }, h('div', { class: 'line' }, workBtn('inquiries.reopen', t('ask.reopen'), async () => { if (await send('inquiries.reopen', { id: q.id })) { Object.assign(S(), { step: 'new', id: q.id }); draw() } }), q.task ? btn(t('ask.open_task'), () => openTask(q.task)) : null)))
@@ -110,7 +110,7 @@ SCREENS.asks = (() => {
       stepBar(t('ask.state'), [...STEP.map((k) => [k, t('ask.states.' + k)]), ['', t('grid.all')]], s.step, (v) => v ? rows.filter((x) => x.state === v).length : rows.length, set('step')),
       h('div', { class: 'tools' }, h('div', { class: 'line' }, workBtn('inquiries.pull', t('ask.pull'), pull), btn(t('ask.paste'), pastePop)), h('div', { class: 'line end' }, btn(nameOf('inlets'), () => open('inlets')))),
       M.inlets.length || L.asks.length ? h('div', { class: 'cs' },
-        h('div', { class: 'cslist', 'data-scroll': 'cslist' }, list.length ? list.map((x) => h('button', { type: 'button', class: 'csrow' + (x === q ? ' on' : ''), 'aria-pressed': String(x === q), onclick: () => { s.id = x.id; draw() } }, h('div', { class: 'cstop' }, h('b', {}, who(x)), h('span', {}, x.at.startsWith(M.today) ? x.at.slice(11) : x.at.slice(5, 10))), h('div', { class: 'cstext' }, lastSaid(x)), h('div', { class: 'cstag' }, badge(t('kind.' + x.kind)), h('span', { class: 'sub' }, inletName(x.inlet_id))))) : h('div', { class: 'none' }, t('ask.empty'))),
+        h('div', { class: 'cslist', 'data-scroll': 'cslist' }, list.length ? list.map((x) => h('button', { type: 'button', 'data-id': x.id, class: 'csrow' + (x === q ? ' on' : ''), 'aria-pressed': String(x === q), onclick: () => { s.id = x.id; draw() } }, h('div', { class: 'cstop' }, h('b', {}, who(x)), h('span', {}, x.at.startsWith(M.today) ? x.at.slice(11) : x.at.slice(5, 10))), h('div', { class: 'cstext' }, lastSaid(x)), h('div', { class: 'cstag' }, badge(t('kind.' + x.kind)), h('span', { class: 'sub' }, inletName(x.inlet_id))))) : h('div', { class: 'none' }, t('ask.empty'))),
         q ? talk(q) : h('div', { class: 'none' }, t('ask.none_picked')), q ? side(q) : null) : h('div', { class: 'none' }, t('ask.start'), ' ', btn(t('inlets.add'), () => inletPop(null)))]
   }
   return { needs: ['asks', 'products', 'buyers'], view, at: () => S().id, to: (id) => { Object.assign(S(), { id, led: !!id }) }, preset: (set) => { const s = S(); Object.assign(s, { step: 'new', kind: '', i: '', q: '', typed: '', buyer: '', id: null }, set) } }
@@ -127,7 +127,8 @@ function mailHelp(address) {
 const HELP_URL = { channel: 'https://desk.channel.io/', freshdesk: 'https://support.freshdesk.com/support/solutions/articles/215517-how-to-find-your-api-key' }
 
 function inletPop(i, kind = 'channel') {
-  const n = { kind: i?.kind ?? kind, name: i?.name ?? '', v: { ...(i?.config ?? {}) }, who: '' }
+  const make = (i) => ({ name: i?.name ?? '', v: { ...(i?.config ?? {}) } })
+  const n = { kind: i?.kind ?? kind, who: '', ...make(i) }
   const fields = () => [...INLET[n.kind].need.map((x) => [...x, true]), ...(INLET[n.kind].more ?? []).map((x) => [...x, false])]
   const values = () => Object.fromEntries([...fields().map(([k]) => [k, (n.v[k] ?? '').trim()]), ...(n.kind === 'file' ? [['mall', n.v.mall ?? '']] : [])].filter((x) => x[1]))
   const lacks = () => INLET[n.kind].need.some(([k, type]) => !(n.v[k] ?? '').trim() && !(i && type === 'password'))
@@ -139,15 +140,16 @@ function inletPop(i, kind = 'channel') {
   }
   async function save() {
     if (lacks()) return toast(t('error.need_values'), 'info')
+    if (i && !await upToDate(me.gone)) return
     const r = await send('inquiries.inlet_save', args())
     if (!r) return
-    closePop()
+    shut(me)
     if (r.running) return
     toast(t('common.saved'))
     if (r.id !== i?.id && n.kind !== 'file') send('inquiries.pull', { ids: [r.id] })
   }
-  async function remove() { if (await confirmAsk(t('inlets.remove_ask', { name: i.name }), t('inlets.remove_text'), t('inlets.remove'), true) && await send('inquiries.inlet_remove', { id: i.id })) { closePop(); toast(t('inlets.removed')) } }
-  popup(i ? `${t('ask.inlet')} · ${i.name}` : t('inlets.add'), () => [formTable([
+  async function remove() { if (await confirmAsk(t('inlets.remove_ask', { name: i.name }), t('inlets.remove_text'), t('inlets.remove'), true) && await removeIn(me, 'inquiries.inlet_remove', { id: i.id })) toast(t('inlets.removed')) }
+  const me = popup(i ? `${t('ask.inlet')} · ${i.name}` : t('inlets.add'), () => [formTable([
     [[t('inlets.kind'), i ? t(`inlet.${n.kind}.name`) : h('div', { class: 'kinds' }, Object.entries(INLET).map(([k, x]) => h('button', { type: 'button', class: n.kind === k ? 'on' : '', 'aria-pressed': String(n.kind === k), onclick: () => { n.kind = k; n.who = ''; draw() } }, h('b', {}, t(`inlet.${k}.name`)), sub(t('inlets.reply.' + x.reply)))))]],
     ...fields().map(([k, type, must]) => [[t('inlets.field.' + k), [input(n.v[k] ?? '', (v) => { n.v[k] = v; n.who = ''; if (k === 'address') draw() }, { type, class: 'long', autocomplete: 'off', spellcheck: 'false', 'data-k': 'in-' + k, 'aria-label': t('inlets.field.' + k), placeholder: i && type === 'password' ? t('inlets.kept') : has('inlets.eg.' + k) ? t('inlets.eg.' + k) : '' }),
       k === 'password' ? mailHelp(n.v.address ?? '') : null], must]]),
@@ -155,7 +157,7 @@ function inletPop(i, kind = 'channel') {
     [[t('inlets.name'), input(n.name, (v) => { n.name = v }, { 'data-k': 'in-name', 'aria-label': t('inlets.name'), placeholder: t(`inlet.${n.kind}.name`) })]],
     n.kind === 'file' ? null : [[t('inlets.check'), [workBtn('inquiries.inlet_check', t('inlets.check'), test), n.who ? [badge(t('inlets.connected'), 'okay'), n.who === t('inlets.connected') ? null : n.who] : null]]],
   ]), has('inlets.steps.' + n.kind) ? hint(t('inlets.steps.' + n.kind), HELP_URL[n.kind] ? [' ', link(t('inlets.where'), () => openUrl(HELP_URL[n.kind]))] : null) : null],
-  { w: 640, foot: () => [workBtn('inquiries.inlet_save', t('common.save'), save, 'accent'), i ? btn(t('inlets.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
+  { w: 640, ...formOf(n, () => inletOf(i?.id), make), foot: () => [workBtn('inquiries.inlet_save', t('common.save'), save, 'accent'), i ? btn(t('inlets.remove'), remove, 'danger') : null, btn(t('common.close'), () => closePop())] })
 }
 
 SCREENS.inlets = (() => {

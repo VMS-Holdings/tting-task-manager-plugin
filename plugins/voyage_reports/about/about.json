@@ -1,0 +1,31 @@
+{
+  "icon": "compass",
+  "short": { "title": "$t:short.title" },
+  "screens": [
+    { "image": "fleet", "title": "$t:screens.fleet.title", "body": "$t:screens.fleet.body" },
+    { "image": "report", "title": "$t:screens.report.title", "body": "$t:screens.report.body" },
+    { "image": "abstract", "title": "$t:screens.abstract.title", "body": "$t:screens.abstract.body" }
+  ],
+  "good": [],
+  "steps": [
+    { "image": "step-read", "title": "$t:steps.read.title", "body": "$t:steps.read.body" },
+    { "image": "step-fix", "title": "$t:steps.fix.title", "body": "$t:steps.fix.body" },
+    { "image": "step-send", "title": "$t:steps.send.title", "body": "$t:steps.send.body" }
+  ],
+  "flow": {
+    "from": [
+      { "title": "$t:flow.from.log.title", "body": "$t:flow.from.log.body" },
+      { "title": "$t:flow.from.mail.title", "body": "$t:flow.from.mail.body" }
+    ],
+    "work": [
+      { "title": "$t:flow.work.read.title", "ai": true },
+      { "title": "$t:flow.work.check.title" },
+      { "title": "$t:flow.work.write.title" }
+    ],
+    "to": [
+      { "title": "$t:flow.to.shore.title", "body": "$t:flow.to.shore.body" },
+      { "title": "$t:flow.to.abstract.title", "body": "$t:flow.to.abstract.body" },
+      { "title": "$t:flow.to.emission.title", "body": "$t:flow.to.emission.body" }
+    ]
+  }
+}

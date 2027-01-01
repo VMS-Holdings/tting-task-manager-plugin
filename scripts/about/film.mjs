@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { headlineOf, tileOf } from './about.mjs'
 import { APP } from './rig.mjs'
 
 export const SIZE = { w: 1080, h: 1920 }
@@ -226,12 +227,6 @@ export function pieces(text, lang) {
   return out
 }
 
-/** The colour of a plugin that names no `app.tile`. */
-const TILE_OF = {
-  money: 'green', schedule: 'blue', study: 'amber', career: 'teal', health: 'rose', home: 'coral', leisure: 'teal', content: 'rose',
-  common: 'blue', shipping: 'teal', social_enterprise: 'green', manufacturing: 'slate', public_sector: 'blue', education: 'amber', store: 'coral',
-}
-
 /** Names the app draws with another picture of lucide (`ICONS` in its shell/os/icons.ts). */
 const DRAWN_AS = { chart: 'chart-candlestick', table: 'table-2' }
 const iconPaths = async (name) => (await import(join(APP, `src/apps/desktop/node_modules/lucide-react/dist/esm/icons/${DRAWN_AS[name] ?? name}.mjs`))).__iconData.node
@@ -378,7 +373,7 @@ export async function film(browser, { steps, about, name, icon, manifest, lang, 
   const shown = about.steps.filter((s) => steps.some((x) => x.image === s.image))
   if (!shown.length) throw new Error(`${lang}: no step of the page was taken with \`take\``)
   const made = plan(steps, shown.map((s) => s.title))
-  const color = token(`app-${manifest.app?.tile ?? TILE_OF[manifest.category]}`) ?? '#5f6b7a'
+  const color = token(`app-${tileOf(manifest)}`) ?? '#5f6b7a'
   const page = await browser.newPage({ viewport: { width: 400, height: 300 } })
   const mix = (hex, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * part + 255 * (1 - part)).toString(16).padStart(2, '0')).join('')}`
   try {
@@ -386,7 +381,7 @@ export async function film(browser, { steps, about, name, icon, manifest, lang, 
     await page.evaluate(`window.pieces = ${pieces}`)
     await page.evaluate(studio, {
       plan: made, steps: steps.map((s) => ({ w: s.w, h: s.h, last: s.last, opens: s.opens ?? 0, states: s.states.map((b) => b.toString('base64')) })),
-      words: { name, title: about.short?.title ?? about.good[0]?.title ?? about.screens[0]?.title ?? name, sample: SAMPLE[lang] },
+      words: { name, title: headlineOf(about) ?? name, sample: SAMPLE[lang] },
       look: { lang, tile: color, ground: mix(color, 0.16), edge: mix(color, 0.4), ink: '#1c1b1a', ink2: '#5d5a55', icon: await iconPaths(icon), font: '-apple-system, "Helvetica Neue", sans-serif' },
       SIZE, CARD, SEES,
     })

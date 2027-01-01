@@ -63,8 +63,7 @@ What a plugin is made of. In which order to work, how to try it in the app, the 
      `automations:write`
    - person-only actions: `app.finish`, `app.delete`, `runs.start`, `outputs.release`, `chat.send`, `note.purge`,
      `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
-   - in tting-task-manager only: `process:read`, and the person-only `process.end` and `process.slow`. tting-os does not start a
-     plugin that names one of them
+   - from tting-task-manager 0.1.158 and tting-os 0.1.8: `process:read`, and the person-only `process.end` and `process.slow`
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
    only from the view. `process.end` and `process.slow` also pass once from the server, while a tool call the person

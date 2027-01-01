@@ -57,17 +57,20 @@ fn others(app: &App, answers: Answers) {
     app.host.stand_in(move |method, p| {
         assert_eq!(method, "host.plugins.call");
         let v = &answers[p["id"].as_str().unwrap()];
-        if p["method"] == "share.receivables" {
-            assert_eq!(p["args"], json!({ "day": "2026-12-30" }));
-        }
+        let asked = match p["id"].as_str().unwrap() {
+            "hr_records" => ("hr_records_own_staff", json!({})),
+            "sales_ledger" => ("sales_ledger_owed_on_day", json!({ "day": "2026-12-30" })),
+            _ => ("quotes_invoices_money_due", json!({})),
+        };
+        assert_eq!((p["method"].as_str().unwrap(), &p["args"]), (asked.0, &asked.1));
         v.as_str().map_or_else(|| Ok(v.clone()), |e| Err(e.to_string()))
     });
 }
 
 fn full() -> Answers {
     json!({
-        "hr_records": { "people": [{ "id": 1, "name": "이서준", "dept": "영업" }, { "id": 2, "name": "박지우", "left": "2026-12-29" }, { "id": 3, "name": "최도윤", "left": "2026-12-30" }] },
-        "sales_ledger": { "rows": [{ "id": 7, "name": "새벽물류", "balance": 100 }, { "id": 8, "name": "한빛 상사" }, { "id": 9, "name": " " }] },
+        "hr_records": { "summary": "3 people", "result": { "people": [{ "id": 1, "name": "이서준", "dept": "영업" }, { "id": 2, "name": "박지우", "left": "2026-12-29" }, { "id": 3, "name": "최도윤", "left": "2026-12-30" }] } },
+        "sales_ledger": { "summary": "3 customers", "result": { "rows": [{ "id": 7, "name": "새벽물류", "balance": 100 }, { "id": 8, "name": "한빛 상사" }, { "id": 9, "name": " " }] } },
         "quotes_invoices": { "summary": "2 invoices.", "result": { "rows": [{ "id": "i1", "name": "새벽 물류" }, { "id": "i2", "name": "온누리" }] } },
     })
 }

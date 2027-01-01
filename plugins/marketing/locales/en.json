@@ -294,9 +294,15 @@
     "leave_body": "What you typed will be lost.",
     "leave": "Close"
   },
+  "widget": {
+    "title": "Latest reels",
+    "empty": "Add a reel you posted to see its views, shares and saves here.",
+    "empty_short": "No reels yet"
+  },
   "card": {
     "count": "Number",
     "name": "To delete",
+    "versions": "Ideas and versions removed with it",
     "delete_refs": "Delete collected videos",
     "delete_ideas": "Delete ideas",
     "delete_reels": "Delete my reels from the list",

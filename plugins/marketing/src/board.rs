@@ -178,6 +178,11 @@ impl Book {
         self.reels.iter().find(|r| r.id == id)
     }
 
+    /// Ideas and versions made from a reel go with it.
+    pub fn made_from<'a>(&'a self, reels: &'a [i64]) -> impl Iterator<Item = &'a Idea> {
+        self.ideas.iter().filter(|i| i.from_id.is_some_and(|id| reels.contains(&id)))
+    }
+
     pub fn sample(&self) -> usize {
         self.refs.iter().filter(|x| x.sample).count() + self.reels.iter().filter(|x| x.sample).count() + self.ideas.iter().filter(|x| x.sample).count()
     }

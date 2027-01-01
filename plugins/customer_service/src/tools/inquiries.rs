@@ -220,14 +220,6 @@ pub const INQUIRY: Edit = Edit {
             &[],
         )
         .covers(&["cx.retry_ai", "cx.classify"]),
-        Act::new(
-            "remove_imported",
-            "Removes every inquiry that came from a file, with its labels and quality score.",
-            &["from"],
-            &[],
-        )
-        .covers(&["cx.remove_tickets"])
-        .asks(),
     ],
     props: || {
         json!({
@@ -237,22 +229,18 @@ pub const INQUIRY: Edit = Edit {
             "criterion": text("Criterion from the quality score of customer_service_inquiries"),
             "score": { "type": "number" },
             "reason": text("Why, in one line"),
-            "from": one_of(&["phone", "csv"], "phone: calls added on the screen. csv: another file"),
         })
     },
     plan: inquiry,
 };
 
-fn inquiry(hub: &Arc<Hub>, act: &str, args: &Value, say: &Say) -> Out<Plan> {
+fn inquiry(hub: &Arc<Hub>, act: &str, args: &Value, _: &Say) -> Out<Plan> {
     if act == "read_again" {
         return Plan::now(|hub| {
             let hub = hub.clone();
             std::thread::spawn(move || ask(&hub, "cx", "retry_ai", json!({})));
             done("Started.", json!({ "started": true }))
         });
-    }
-    if act == "remove_imported" {
-        return remove_imported(hub, str_of(args, "from").to_string(), say);
     }
     let id = str_of(args, "id");
     ask(hub, "cx", "ticket", json!({ "id": id }))?;
@@ -296,31 +284,4 @@ pub(super) fn without_action(args: &Value) -> Value {
     let mut v = args.clone();
     v.as_object_mut().map(|o| o.remove("action"));
     v
-}
-
-fn remove_imported(hub: &Hub, from: String, say: &Say) -> Out<Plan> {
-    let n = |with: &str| {
-        let sql = format!("SELECT count(*) FROM cx_tickets t {with} WHERE t.source = ?1");
-        rows(hub, &sql, &from)
-    };
-    let all = n("")?;
-    if all == 0 {
-        return Err(tell("No inquiry came from such a file."));
-    }
-    let card = vec![
-        (say.t("card.inquiries"), all.to_string()),
-        (
-            say.t("card.labelled"),
-            n("JOIN cx_ai a ON a.ticket = t.id AND a.at <> ''")?.to_string(),
-        ),
-        (
-            say.t("card.scored"),
-            n("JOIN cx_qa q ON q.ticket = t.id")?.to_string(),
-        ),
-    ];
-    let title = say.named("card.remove_imported", &say.t(&format!("cx.conn.{from}")));
-    Plan::ask(title, card, move |hub| {
-        let v = ask(hub, "cx", "remove_tickets", json!({ "source": from }))?;
-        done(format!("{} inquiries removed.", v["removed"]), v)
-    })
 }

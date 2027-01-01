@@ -370,14 +370,6 @@ pub const RESPONSE: Edit = Edit {
             &[],
         )
         .covers(&["assist.make_task"]),
-        Act::new(
-            "delete",
-            "Deletes a response or a list of ideas.",
-            &["id"],
-            &[],
-        )
-        .covers(&["assist.delete_rec"])
-        .asks(),
     ],
     props: || {
         json!({
@@ -390,10 +382,7 @@ pub const RESPONSE: Edit = Edit {
             "steps": texts("Every step, in order"),
         })
     },
-    plan: |hub, act, args, say| {
-        if act == "delete" {
-            return delete_response(hub, str_of(args, "id"), say);
-        }
+    plan: |_, act, args, _| {
         let method = match act {
             "ask_ideas" => "ideas",
             "change_option" => "update_option",
@@ -404,30 +393,6 @@ pub const RESPONSE: Edit = Edit {
         Plan::now(move |hub| done("Done.", ask(hub, "assist", method, a)?))
     },
 };
-
-fn delete_response(hub: &Hub, id: &str, say: &Say) -> Out<Plan> {
-    let old = ask(hub, "assist", "rec", json!({ "id": id }))?;
-    let id = json!({ "id": old["id"] });
-    let about = [&old["source"]["question"], &old["context"]["title"]];
-    let about = about.into_iter().filter_map(Value::as_str);
-    let about = about.into_iter().find(|x| !x.is_empty());
-    let mut rows = vec![(
-        say.t("assist.ui.title"),
-        about.unwrap_or(str_of(&old, "at")).to_string(),
-    )];
-    let of: Vec<&Value> = ["options", "ideas"]
-        .iter()
-        .flat_map(|k| list_of(&old, k))
-        .collect();
-    for o in of {
-        let name = [str_of(o, "title"), str_of(o, "idea")].concat();
-        rows.push((o["n"].to_string(), name));
-    }
-    Plan::ask(say.t("card.delete_response"), rows, move |hub| {
-        ask(hub, "assist", "delete_rec", id.clone())?;
-        done("Deleted.", id)
-    })
-}
 
 pub const DECISION: Edit = Edit {
     name: "edit_customer_service_decision",

@@ -72,18 +72,13 @@ struct Edit {
     plan: fn(&Arc<Hub>, &str, &Value, &Say) -> Out<Plan>,
 }
 
-const EDITS: [Edit; 21] = [
+const EDITS: [Edit; 16] = [
     inquiries::TASK,
     inquiries::TASK_RULE,
     inquiries::INQUIRY,
-    desk::TYPES,
-    desk::CRITERIA,
-    desk::AGENT,
     desk::HELP_DESK,
-    desk::MARK,
     desk::SETTINGS,
     sources::SOURCE,
-    sources::OBJECT,
     sources::AI_PROPERTY,
     alerts::ALERT,
     alerts::ALERT_RULE,
@@ -527,13 +522,29 @@ fn fit(of: &Value, v: &Value, at: &str, strict: bool) -> Out<Value> {
 
 /// The methods a person allows each time the assistant presses for them on the screens.
 pub fn asking() -> BTreeSet<&'static str> {
-    // Without a tool: a judgement of the person, a key that leaves the computer, an address that is read, a list that is replaced.
+    // Without a tool: what the person judges or decides, a key that leaves the computer, an address that is read, a list that is
+    // replaced.
     let others = [
         "data.approve",
         "data.reject",
         "data.peek",
         "cx.save_connector",
         "cx.import_orders",
+        "cx.disconnect",
+        "cx.remove_tickets",
+        "cx.merge_person",
+        "cx.save_types",
+        "cx.save_qa_criteria",
+        "cx.delete_mark",
+        "data.add_source",
+        "data.update_source",
+        "data.remove_source",
+        "data.save_manual",
+        "data.save_object",
+        "data.delete_object",
+        "data.delete_ai_property",
+        "assist.delete_rec",
+        "alert.test_slack",
     ];
     EDITS
         .iter()
@@ -545,23 +556,73 @@ pub fn asking() -> BTreeSet<&'static str> {
         .collect()
 }
 
+const COMES: &str = "The person decides what data comes in and what goes: everything here is counted from it, and an address or a table can hold details of customers. customer_service_sources and customer_service_help_desks tell what is there.";
+const RECORD: &str = "The person decides what a record is and which column is its key: every metric, alert and AI property rests on it. customer_service_setup tells how it is.";
+const DESK: &str = "The person decides who counts as an agent, what inquiries are sorted into and what quality is scored against: people are measured with it. customer_service_setup, customer_service_agents and customer_service_marks tell how it is.";
+const ASKED: &str = "The person decides what a model is asked about every record, because each record is sent to it. customer_service_setup tells how it is, and edit_customer_service_ai_property fills it.";
+
+/// What 0.4 kept on the screens for the person, and why.
+const KEPT: [(&str, &[&str]); 4] = [
+    (
+        COMES,
+        &[
+            "cx.disconnect",
+            "cx.remove_tickets",
+            "data.add_source",
+            "data.update_source",
+            "data.remove_source",
+            "data.save_manual",
+        ],
+    ),
+    (
+        RECORD,
+        &[
+            "data.draft_object",
+            "data.save_object",
+            "data.delete_object",
+        ],
+    ),
+    (
+        DESK,
+        &[
+            "cx.save_person",
+            "cx.link_account",
+            "cx.merge_person",
+            "cx.save_types",
+            "cx.save_qa_criteria",
+            "cx.save_mark",
+            "cx.delete_mark",
+        ],
+    ),
+    (
+        ASKED,
+        &[
+            "data.save_ai_property",
+            "data.delete_ai_property",
+            "data.test_ai_property",
+        ],
+    ),
+];
+
 /// The methods without a tool, and why.
 pub fn left_out() -> Value {
     let person = "The person's own check of what the model did. An assistant that approves it would be one model checking another.";
     let file = "Takes a file the person picks or drops: whole lists with the names and contact details of customers, which are kept from assistants.";
     let words =
         "Only turns a number into words for the screen. The tools give the number and its unit.";
-    json!({
+    let mut all = json!({
         "data.approve": person,
         "data.reject": person,
         "data.feedback": person,
         "cx.save_connector": "Connects a help desk with the access key that only the person enters, sends the key to the address typed there and starts reading by itself. customer_service_help_desks tells what is connected.",
+        "assist.delete_rec": "The person decides which saved responses go: they tell what was considered for an alert. customer_service_responses reads them.",
+        "alert.test_slack": "Posts a test line to the person's Slack to see whether the address in the settings works. `send_slack` of edit_customer_service_alert posts a real alert.",
         "cx.import_csv": file,
         "cx.import_orders": file,
         "data.xlsx_sheets": file,
-        "data.peek": "Reads an address once for the form of the screen and keeps nothing. `add_address` of edit_customer_service_source reads it and customer_service_sources shows the first rows.",
+        "data.peek": "Reads an address once for the form the person adds a source with, and keeps nothing.",
         "data.suggest_metrics": "Has a model write metrics and keeps nothing. An assistant writes them itself and adds the ones the user picks with edit_customer_service_metric.",
-        "cx.suggest_types": "Has a model write the lists from the latest inquiries. An assistant reads the inquiries itself and saves the lists with edit_customer_service_inquiry_types.",
+        "cx.suggest_types": "Has a model write lists for the person to go through and save. An assistant reads the inquiries itself and tells the user what it would add.",
         "board.explain": "Has a model write a note under a chart. An assistant reads the numbers with customer_service_dashboards and writes it itself.",
         "board.analysis_summary": "Has a model sum up what the screen shows. An assistant reads the same with customer_service_analysis and sums it up itself.",
         "board.fields": "The columns for a list to pick from. customer_service_setup gives the columns of every object.",
@@ -577,7 +638,13 @@ pub fn left_out() -> Value {
         "cx.alert_facts": "Numbers the alert rules ask for inside the plugin. No button does it. customer_service_analysis gives them.",
         "cx.report_lines": "Lines a report rule adds to its alert inside the plugin. No button does it. customer_service_alerts gives the alert with them.",
         "cx.rev": "Only the numbers of the widget in one line, which it asks for every three seconds to see whether something changed.",
-    })
+    });
+    for (why, methods) in KEPT {
+        for m in methods {
+            all[*m] = json!(why);
+        }
+    }
+    all
 }
 
 /// Every table, and the tools that read and change it. The rows of a source are in a table of their own.
@@ -589,11 +656,11 @@ pub fn data(hub: &Hub) -> Value {
     };
     let mut all = json!({
         "sources": of(&["customer_service_setup", "customer_service_sources"], &["edit_customer_service_source"]),
-        "objects": of(&["customer_service_setup"], &["edit_customer_service_object"]),
+        "objects": why(of(&["customer_service_setup"], &[]), RECORD),
         "metrics": of(&["customer_service_metrics"], &["edit_customer_service_metric"]),
-        "ai_properties": of(&["customer_service_setup"], &["edit_customer_service_ai_property"]),
+        "ai_properties": why(of(&["customer_service_setup"], &[]), ASKED),
         "ai_values": of(&["customer_service_records"], &["edit_customer_service_ai_property"]),
-        "approvals": why(of(&["customer_service_setup"], &["edit_customer_service_ai_property"]), "A changed AI property is put here to wait. Only the person approves or rejects it."),
+        "approvals": why(of(&["customer_service_setup"], &[]), "A changed AI property and a value the model is not sure of wait here. Only the person approves or rejects them."),
         "dashboards": of(&["customer_service_dashboards"], &["edit_customer_service_dashboard"]),
         "views": of(&["customer_service_dashboards"], &["edit_customer_service_view"]),
         "pins": of(&["customer_service_dashboards"], &["edit_customer_service_metric"]),
@@ -607,18 +674,18 @@ pub fn data(hub: &Hub) -> Value {
         "docs": of(&["customer_service_documents", "customer_service_search_documents"], &["edit_customer_service_document"]),
         "questions": why(of(&["customer_service_documents"], &[]), "What the person asked on the Documents tab, with the answer. It is written when they ask, and nothing on the screen changes it."),
         "kms_items": of(&["customer_service_documents"], &["edit_customer_service_article"]),
-        "kv": of(&["customer_service_settings", "customer_service_setup"], &["edit_customer_service_settings", "edit_customer_service_inquiry_types", "edit_customer_service_quality_criteria", "edit_customer_service_task_rule"]),
-        "cx_tickets": of(&["customer_service_inquiries", "customer_service_tasks"], &["edit_customer_service_help_desk", "edit_customer_service_inquiry"]),
-        "cx_messages": of(&["customer_service_inquiries", "customer_service_tasks"], &["edit_customer_service_help_desk", "edit_customer_service_inquiry"]),
-        "cx_ai": of(&["customer_service_inquiries"], &["edit_customer_service_inquiry", "edit_customer_service_inquiry_types"]),
-        "cx_people": of(&["customer_service_agents"], &["edit_customer_service_agent"]),
-        "cx_accounts": of(&["customer_service_agents"], &["edit_customer_service_agent", "edit_customer_service_help_desk"]),
+        "kv": of(&["customer_service_settings", "customer_service_setup"], &["edit_customer_service_settings", "edit_customer_service_task_rule"]),
+        "cx_tickets": of(&["customer_service_inquiries", "customer_service_tasks"], &["edit_customer_service_help_desk"]),
+        "cx_messages": of(&["customer_service_inquiries", "customer_service_tasks"], &["edit_customer_service_help_desk"]),
+        "cx_ai": of(&["customer_service_inquiries"], &["edit_customer_service_inquiry"]),
+        "cx_people": why(of(&["customer_service_agents"], &[]), DESK),
+        "cx_accounts": of(&["customer_service_agents"], &["edit_customer_service_help_desk"]),
         "cx_connectors": of(&["customer_service_help_desks", "customer_service_setup"], &["edit_customer_service_help_desk"]),
         "cx_runs": of(&["customer_service_help_desks"], &["edit_customer_service_help_desk"]),
         "cx_qa": of(&["customer_service_inquiries"], &["edit_customer_service_inquiry"]),
         "cx_qa_edits": of(&["customer_service_inquiries"], &["edit_customer_service_inquiry"]),
         "cx_orders": why(of(&["customer_service_analysis", "customer_service_help_desks"], &[]), "Orders by customer contact detail, from a file only the person picks. The tools give how many there are and what came of them, never a row."),
-        "cx_marks": of(&["customer_service_marks"], &["edit_customer_service_mark"]),
+        "cx_marks": why(of(&["customer_service_marks"], &[]), DESK),
         "cx_task_links": of(&["customer_service_tasks"], &["edit_customer_service_task", "edit_customer_service_task_rule"]),
         "cx_ai_tries": of(&["customer_service_setup"], &["edit_customer_service_inquiry"]),
     });

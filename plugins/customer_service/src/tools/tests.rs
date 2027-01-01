@@ -723,18 +723,43 @@ fn reads_and_changes_the_settings_but_no_secret() {
     run(&hub, tool, json!({ "action": "app_knowledge", "on": true }));
     let scope = json!({ "action": "response_scope", "scope": { "knowledge": true } });
     run(&hub, tool, scope);
-    allowed(&hub, tool, json!({ "action": "test_slack" }))
-        .1
-        .unwrap_err();
+}
+
+/// 0.4 kept these for the person; the assistant may not press them on a screen without a card either.
+#[test]
+fn what_is_kept_for_the_person_has_no_tool() {
+    let kept: BTreeSet<&str> = KEPT.iter().flat_map(|(_, m)| m.iter().copied()).collect();
+    let left = left_out();
+    for m in kept
+        .iter()
+        .chain(["assist.delete_rec", "alert.test_slack"].iter())
+    {
+        assert!(left[*m].is_string(), "{m}");
+        let (_, what) = m.split_once('.').unwrap();
+        let goes = ["delete", "remove", "merge", "disconnect", "test_slack"];
+        if goes.iter().any(|w| what.starts_with(w)) {
+            assert!(asking().contains(m), "{m}");
+        }
+    }
+    let hub = hub("kept");
+    for name in [
+        "agent",
+        "inquiry_types",
+        "quality_criteria",
+        "mark",
+        "object",
+    ] {
+        let name = format!("edit_customer_service_{name}");
+        assert!(no(&hub, &name, json!({ "action": "save" })).contains("unknown tool"));
+    }
 }
 
 #[test]
-fn changes_who_answers_and_what_is_counted() {
+fn shows_who_answers_and_what_is_counted() {
     let hub = hub("desk");
-    let tool = "edit_customer_service_agent";
     let add = |name: &str| {
-        let a = json!({ "action": "save", "agent": { "name": name } });
-        run(&hub, tool, a)["id"].clone()
+        let a = json!({ "person": { "name": name } });
+        screen(&hub, "cx.save_person", a)["id"].clone()
     };
     let (one, two) = (add("김가을"), add("김가을 2"));
     let all = |hub: &Arc<Hub>| run(hub, "customer_service_agents", json!({}))["agents"].clone();
@@ -744,10 +769,8 @@ fn changes_who_answers_and_what_is_counted() {
         list.find(|p| p["id"] == *id).cloned().unwrap_or_default()
     };
     let account = all(&hub)[0]["accounts"][0]["id"].clone();
-    let link = json!({ "action": "link_account", "account": account, "id": one });
-    run(&hub, tool, link);
-    let bot = json!({ "action": "link_account", "account": account, "excluded": true });
-    run(&hub, tool, bot);
+    let link = json!({ "account": account, "person": one, "kind": "agent", "excluded": true });
+    screen(&hub, "cx.link_account", link);
     let a = of(&hub, &one)["accounts"][0].clone();
     assert_eq!(
         (a["id"].clone(), a["excluded"].clone()),
@@ -755,15 +778,9 @@ fn changes_who_answers_and_what_is_counted() {
     );
     let settings = "edit_customer_service_settings";
     run(&hub, settings, json!({ "action": "set_me", "agent": one }));
-    let nobody = json!({ "action": "merge", "id": "nobody", "into": two });
-    assert!(no(&hub, tool, nobody).contains("no agent"));
-    allowed(
-        &hub,
-        tool,
-        json!({ "action": "merge", "id": one, "into": two }),
-    )
-    .1
-    .unwrap();
+    // Who the user is goes along with the agent that is merged.
+    let merge = json!({ "from": one, "into": two });
+    screen(&hub, "cx.merge_person", merge);
     let v = of(&hub, &two);
     assert_eq!(
         (v["me"].clone(), v["accounts"][0]["id"].clone()),
@@ -774,115 +791,54 @@ fn changes_who_answers_and_what_is_counted() {
     let wrong = json!({ "method": "cx.merge_person", "args": { "from": "nobody", "into": two } });
     hub.handle("call", &wrong).unwrap_err();
 
-    let tool = "edit_customer_service_inquiry_types";
-    let types = json!({ "action": "save", "q_type": ["배송", "환불"] });
-    let (_, r) = allowed(&hub, tool, types.clone());
-    r.unwrap();
-    assert!(no(&hub, tool, types).contains("same"));
-    let mark = json!({ "action": "add", "value": "배송", "day": "2026-12-14", "note": "공지" });
-    let tool = "edit_customer_service_mark";
-    run(&hub, tool, mark);
+    let mark = json!({ "axis": "q_type", "value": "배송", "day": "2026-12-14", "note": "공지" });
+    screen(&hub, "cx.save_mark", mark);
     let marks = run(&hub, "customer_service_marks", json!({}))["marks"].clone();
-    allowed(
-        &hub,
-        tool,
-        json!({ "action": "delete", "id": marks[0]["id"] }),
-    )
-    .1
-    .unwrap();
-    assert_eq!(
-        run(&hub, "customer_service_marks", json!({}))["marks"],
-        json!([])
-    );
-
-    let tool = "edit_customer_service_quality_criteria";
-    let old = run(&hub, "customer_service_setup", json!({}))["quality"]["criteria"].clone();
-    assert!(old["items"].is_array(), "{old}");
-    let add = json!({ "action": "save", "criteria": { "items": [{ "name": "인사", "weight": 100 }], "penalty": 5 } });
-    allowed(&hub, tool, add).1.unwrap();
-
-    let tool = "edit_customer_service_help_desk";
+    assert_eq!(marks[0]["note"], "공지");
+    let setup = run(&hub, "customer_service_setup", json!({}));
+    assert!(setup["quality"]["criteria"]["items"].is_array(), "{setup}");
     let sync = json!({ "action": "sync_help_desk", "help_desk": "zendesk" });
-    no(&hub, tool, sync);
-    let cut = json!({ "action": "disconnect", "help_desk": "zendesk" });
-    assert!(no(&hub, tool, cut).contains("not connected"));
+    no(&hub, "edit_customer_service_help_desk", sync);
     run(&hub, "customer_service_help_desks", json!({}));
-    let gone = json!({ "action": "remove_imported", "from": "phone" });
-    let (shown, r) = allowed(&hub, "edit_customer_service_inquiry", gone);
-    assert_eq!(shown["rows"][0]["value"], "1", "{shown}");
-    r.unwrap();
 }
 
 #[test]
-fn keeps_data_sources_objects_and_ai_properties() {
+fn reads_data_sources_and_fills_ai_properties() {
     let hub = hub("sources");
+    let columns = json!([{ "name": "사유", "kind": "text" }, { "name": "건수", "kind": "number" }]);
+    let add = json!({ "kind": "manual", "name": "반품 사유", "columns": columns, "rows": [["파손", "3"]] });
+    let id = screen(&hub, "data.add_source", add)["id"].clone();
+    let many: Vec<Value> = (0..250)
+        .map(|n| json!([format!("사유 {n}"), n.to_string()]))
+        .collect();
+    let save = json!({ "id": id, "columns": columns, "rows": many });
+    screen(&hub, "data.save_manual", save);
+    let one = json!({ "id": "반품 사유", "limit": 3 });
+    let v = run(&hub, "customer_service_sources", one);
+    assert_eq!(
+        (v["total"].clone(), list_of(&v, "rows").len()),
+        (json!(250), 3)
+    );
+
+    // A table that is renamed stays the table of its objects.
+    let of = json!({ "source": id, "table": "반품 사유" });
+    let mut draft = screen(&hub, "data.draft_object", of);
+    draft["name"] = json!("반품");
+    screen(&hub, "data.save_object", json!({ "object": draft }));
+    let rename = json!({ "id": id, "name": "반품 표" });
+    screen(&hub, "data.update_source", rename);
+    let save = json!({ "id": id, "columns": columns, "rows": [["분실", "1"]] });
+    screen(&hub, "data.save_manual", save);
+    let records = json!({ "object": "반품" });
+    let v = run(&hub, "customer_service_records", records);
+    assert_eq!(v["total"], 1, "{v}");
+
     let tool = "edit_customer_service_source";
-    let add = json!({ "action": "add_table", "name": "반품 사유", "columns": [{ "name": "사유", "kind": "text" }, { "name": "건수", "kind": "number" }],
-        "rows": [["파손", 3], ["변심", 5]] });
-    let id = run(&hub, tool, add)["id"].clone();
-    let rows = |hub: &Arc<Hub>| {
-        let a = json!({ "id": "반품 사유" });
-        run(hub, "customer_service_sources", a)["total"].clone()
-    };
-    assert_eq!(rows(&hub), 2);
-    // More than one page of a preview: none of them may be lost when a row is added.
-    let many: Vec<Value> = (0..250).map(|n| json!([format!("사유 {n}"), n])).collect();
-    let replace = json!({ "action": "replace_table", "id": id, "rows": many });
-    let (_, r) = allowed(&hub, tool, replace);
-    r.unwrap();
-    let more = json!({ "action": "add_rows", "id": id, "rows": [["오배송", 1]] });
-    run(&hub, tool, more);
-    assert_eq!(rows(&hub), 251);
-    let wide = json!({ "action": "add_rows", "id": id, "rows": [["a", 1, 2]] });
-    assert!(no(&hub, tool, wide).contains("Nothing was saved"));
-
-    let objects = "edit_customer_service_object";
-    let made = run(
-        &hub,
-        objects,
-        json!({ "action": "add", "source": id, "object": { "name": "반품" } }),
-    );
-    run(
-        &hub,
-        tool,
-        json!({ "action": "change", "id": id, "name": "반품 표" }),
-    );
-    let again = json!({ "action": "add_rows", "id": id, "rows": [["분실", 1]] });
-    run(&hub, tool, again);
-    let v = run(
-        &hub,
-        "customer_service_records",
-        json!({ "object": "반품" }),
-    );
-    assert_eq!(v["total"], 252, "{v}");
-    let rename = json!({ "action": "change", "id": made["id"], "object": { "name": "반품 사유" } });
-    let (_, r) = allowed(&hub, objects, rename);
-    r.unwrap();
-
-    let ai = "edit_customer_service_ai_property";
-    let save = json!({ "action": "save", "property": { "name": "분류", "object": "반품 사유", "kind": "classify", "inputs": ["사유"], "prompt": "파손인지 본다",
-        "categories": [{ "value": "파손", "rule": "깨졌다" }, { "value": "기타", "rule": "나머지" }] } });
-    let p = run(&hub, ai, save);
-    let (_, r) = allowed(&hub, ai, json!({ "action": "delete", "id": p["id"] }));
-    r.unwrap();
-    allowed(
-        &hub,
-        objects,
-        json!({ "action": "delete", "id": made["id"] }),
-    )
-    .1
-    .unwrap();
-    let bad = json!({ "action": "add_address", "name": "x", "url": "ftp://x" });
-    no(&hub, tool, bad);
-    allowed(&hub, tool, json!({ "action": "remove", "id": id }))
-        .1
-        .unwrap();
-    let left = run(&hub, "customer_service_sources", json!({}))["sources"].clone();
-    assert!(
-        list_of(&json!({ "l": left }), "l")
-            .iter()
-            .all(|s| s["id"] != id)
-    );
+    let nothing = json!({ "action": "sync_sources", "id": "없는 것" });
+    assert!(no(&hub, tool, nothing).contains("no data source"));
+    let tool = "edit_customer_service_ai_property";
+    let nothing = json!({ "action": "run_ai_property", "id": "없는 것" });
+    assert!(no(&hub, tool, nothing).contains("no AI property"));
 }
 
 #[test]

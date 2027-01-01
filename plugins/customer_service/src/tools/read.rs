@@ -167,10 +167,10 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "customer_service_sources",
-            "Data sources: where each comes from, its tables with their columns and rows, and when it was read. With `id`, the first rows of one table and a `draft` of an object made from it, for edit_customer_service_object.",
+            "Data sources: where each comes from, its tables with their columns and rows, and when it was read. With `id`, the first rows of one table.",
             json!({ "id": text("Data source id or name"), "table": text("Default: the first one"), "limit": limit(200) }),
             &[],
-            &["data.sources", "data.preview", "data.draft_object"],
+            &["data.sources", "data.preview"],
         ),
         json!({
             "name": EXPORT,
@@ -484,11 +484,10 @@ fn sources(hub: &Hub, args: &Value) -> Out<Done> {
     };
     let table = table.ok_or_else(|| tell("This source has no such table."))?;
     let of = json!({ "source": s["id"], "table": table["name"], "limit": args["limit"].as_i64().unwrap_or(20) });
-    let rows = ask(hub, "data", "preview", of.clone())?;
-    let draft = ask(hub, "data", "draft_object", of)?;
+    let rows = ask(hub, "data", "preview", of)?;
     done(
         format!("{} of {} rows", count(&rows["rows"]), rows["total"]),
-        json!({ "source": s, "table": table["name"], "columns": rows["columns"], "rows": rows["rows"], "total": rows["total"], "draft": without(draft, &["id", "updated_at"]) }),
+        json!({ "source": s, "table": table["name"], "columns": rows["columns"], "rows": rows["rows"], "total": rows["total"] }),
     )
 }
 

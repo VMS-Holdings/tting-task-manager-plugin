@@ -3,7 +3,7 @@
 ## 0.5.0
 
 - A widget for the desktop of tting-os: how many inquiries wait for your answer, how many wait for the customer, how many are overdue and how many alerts are new. It shows only counts, never a customer or what they wrote. The plugin keeps working in tting-task-manager.
-- The assistant can now also read and change what only the screens could: settings, agents, inquiry types, quality criteria, marked days, data sources, objects and AI properties. Anything deleted, replaced, or read from an address waits for your approval on a card, and so do the settings, the types and the criteria. Access keys, files with customer data and the approval of AI results stay with you.
+- The assistant can now read and change the settings: working time and cost, response targets, words that mean a risk, which agent you are, and where answers and responses look. A change of how the numbers are counted waits for your approval on a card. It can also read agents, help desks, marked days and the first rows of a data source. Connecting data, objects, agents, inquiry types, quality criteria, AI properties and approvals stay with you on the screens, and it never sees an access key.
 - Each kind of thing has its own tool: task rules apart from tasks, alert rules from alerts, saved views from dashboards, articles from documents, and help desks from data sources. Tools outside the app keep their names.
 - What the assistant changes shows at once on the open screen. What you are typing stays, and saving changes only the fields you changed. When something you have open is removed, it closes.
 - Every button, field and row has a name and can be reached with the keyboard, and what is chosen is told by more than its color. The Data tab fits a narrow window.

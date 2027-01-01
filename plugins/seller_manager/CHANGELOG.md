@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- When Naver does not take the secret or the application ID, you are told which one is wrong and to copy it again. Before, it only said that Naver did not take it.
+
 ## 0.1.10
 
 - The pictures beside the Naver steps are Naver's own pages now, with a number on each place to press.

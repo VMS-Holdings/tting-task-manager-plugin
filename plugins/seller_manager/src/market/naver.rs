@@ -28,25 +28,29 @@ pub fn sign(id: &str, secret: &str, timestamp: i64) -> Option<String> {
 
 fn trouble(r: &Resp) -> Trouble {
     let v = r.json();
-    let (code, words) = (text(&v["code"]), text(&v["message"]));
-    let wrong: Vec<String> = v["invalidInputs"].as_array().into_iter().flatten().map(|i| text(&i["message"])).filter(|m| !m.is_empty()).collect();
-    if !wrong.is_empty() {
-        return Trouble::new(Why::Refused, &wrong.join(" "));
-    }
+    let (code, said) = (text(&v["code"]), text(&v["message"]));
     if code == "GW.IP_NOT_ALLOWED" {
-        return Trouble::new(Why::Ip, &words);
+        return Trouble::new(Why::Ip, &said);
     }
-    if let Some(t) = common(r, &words) {
-        return t;
-    }
-    if code.is_empty() && words.is_empty() {
-        return Trouble::new(Why::Market, "");
+    let wrong: Vec<String> = v["invalidInputs"].as_array().into_iter().flatten().map(|i| text(&i["message"])).filter(|m| !m.is_empty()).collect();
+    let words = if wrong.is_empty() { said } else { wrong.join(" ") };
+    if wrong.is_empty() {
+        if let Some(t) = common(r, &words) {
+            return t;
+        }
+        if code.is_empty() && words.is_empty() {
+            return Trouble::new(Why::Market, "");
+        }
     }
     let why = if words.contains("client_secret_sign") {
         Why::Secret
     } else if words.contains("timestamp") {
         Why::Clock
-    } else if words.contains("client_id") || r.status == 401 {
+    } else if words.contains("client_id") {
+        Why::Key
+    } else if !wrong.is_empty() {
+        Why::Refused
+    } else if r.status == 401 {
         Why::Key
     } else if r.status == 403 {
         Why::Denied

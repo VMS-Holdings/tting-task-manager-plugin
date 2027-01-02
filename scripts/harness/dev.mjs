@@ -74,7 +74,9 @@ export async function dev(ids, { home: given, off, pluginsDir = join(ROOT, 'plug
       const changed = copyFiles(dir, out)
       say(id, build ? `built in ${((Date.now() - at) / 1000).toFixed(1)} s` : changed.length ? `copied ${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ` and ${changed.length - 5} more` : ''}` : 'nothing to copy')
     } catch (e) { say(id, `${e.message}. ${attached.has(id) ? 'The app keeps the one before.' : 'It is attached once it builds.'}`); return }
-    const found = staticFindings(dir, readJson(join(dir, 'plugin.json')))
+    // A file that goes away or is half written while it is read brings the next round by itself.
+    let found = []
+    try { found = staticFindings(dir, readJson(join(dir, 'plugin.json'))) } catch (e) { say(id, `not checked this time: ${e.message}`) }
     if (found.length) say(id, `${found.length} things the contract asks for are missing: npm run harness -- check ${id}`)
     if (!attached.has(id)) { attached.add(id); setAttached(home, { add: [out] }); say(id, `attached in ${listOf(home)}`) }
   }

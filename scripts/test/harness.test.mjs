@@ -255,6 +255,25 @@ test('a Chrome that ends says why, at once', { skip: process.platform === 'win32
   assert.ok(Date.now() - began < 10_000)
 })
 
+test('Chrome ends with the harness, whatever ended it', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
+  const code = `const { openChrome } = await import(${JSON.stringify(new URL('../harness/screen.mjs', import.meta.url).href)}); await openChrome(); setInterval(() => console.log('up'), 50)`
+  // `check … | head` stops reading, and a shell that is given up kills.
+  for (const [how, end] of [['nobody reads it any more', (p) => p.stdout.destroy()], ['it is killed', (p) => p.kill('SIGKILL')]]) {
+    const home = scratch(t)
+    const left = () => spawnSync('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1e8 }).stdout.split('\n').filter((l) => l.includes(home)).map((l) => parseInt(l))
+    t.after(() => { for (const pid of left()) try { process.kill(pid) } catch { /* ended by itself */ } })
+    const p = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, TMPDIR: home }, stdio: ['ignore', 'pipe', 'ignore'] })
+    const over = new Promise((r) => p.on('exit', r))
+    await new Promise((r) => p.stdout.once('data', r))
+    assert.ok(left().length, 'Chrome is not found by its folder')
+    end(p)
+    await over
+    for (const until = Date.now() + 10_000; left().length && Date.now() < until;) await new Promise((r) => setTimeout(r, 100))
+    assert.deepEqual(left(), [], `Chrome is still running after ${how}`)
+    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 })
+  }
+})
+
 test('a widget, at its size in every language', { skip: (process.platform === 'win32' || !findChrome()) && 'no Chrome here' }, async (t) => {
   const screens = []
   const chrome = await openChrome()

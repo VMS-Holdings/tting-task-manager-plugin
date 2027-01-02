@@ -1,5 +1,5 @@
 // Opens a plugin's screen in a headless Chrome the way the app does and looks at it as the assistant would: what can be pressed, and
-// what it is called. No dependency: Chrome is driven over its DevTools socket. Without Chrome this part of the check is left out.
+// what it is called. No dependency: Chrome is driven over its DevTools pipe. Without Chrome this part of the check is left out.
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
@@ -108,32 +108,47 @@ async function clear(home) {
   }
 }
 
-/** Chrome with nothing of the person's own in it. */
+/**
+ * Chrome with nothing of the person's own in it. It is driven over a pipe and not a port: Chrome ends when the other end of its pipe is
+ * gone, also when this process is killed and cannot end it. One that stays is the person's browser to macOS, which then opens their links
+ * in it, where nobody sees them.
+ */
 export async function openChrome(bin = findChrome()) {
   const home = mkdtempSync(join(tmpdir(), 'harness-chrome-'))
-  const child = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--mute-audio', '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const child = spawn(bin, ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check', '--no-sandbox', '--disable-gpu', '--mute-audio', '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
+  const [, , , to, from] = child.stdio
   let said = '', gone = false
   child.stderr.on('data', (d) => { said = (said + d).slice(-1000) })
   const ended = new Promise((r) => { const end = () => { gone = true; r() }; child.on('exit', end); child.on('error', (e) => { said = e.message; end() }) })
   // Its helpers may hold the other end of the pipe for a while.
-  const stop = async () => { child.kill(); await ended; child.stderr.destroy(); await clear(home) }
-  const portFile = join(home, 'DevToolsActivePort')
-  // The first Chrome of a machine that has just been started reads all of itself from a cold disk, which took over 20 seconds on CI.
-  for (const end = Date.now() + 90_000; !existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n');) {
-    if (gone || Date.now() > end) { const why = gone ? 'it ended' : 'no answer in 90 seconds'; await stop(); throw new Error(`Chrome did not start: ${why}\n${said}`.trim()) }
-    await new Promise((r) => setTimeout(r, 100))
-  }
-  const [port, path] = readFileSync(portFile, 'utf8').split('\n')
-  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`)
-  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('cannot talk to Chrome')) })
+  const stop = async () => { child.kill(); await ended; for (const end of [child.stderr, to, from]) end.destroy(); await clear(home) }
   const waiting = new Map()
   const listeners = new Map()
-  let seq = 0
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data)
-    if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); if (m.error) w?.reject(new Error(m.error.message)); else w?.resolve(m.result) } else listeners.get(m.sessionId)?.(m)
+  let seq = 0, rest = ''
+  // Each message ends with a zero byte. A picture comes in many pieces.
+  from.setEncoding('utf8').on('data', (d) => {
+    const parts = d.split('\0')
+    parts[0] = rest + parts[0]
+    rest = parts.pop()
+    for (const part of parts) {
+      const m = JSON.parse(part)
+      if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); if (m.error) w?.reject(new Error(m.error.message)); else w?.resolve(m.result) } else listeners.get(m.sessionId)?.(m)
+    }
+  })
+  // What is said to a Chrome that has ended: `ended` tells it.
+  for (const end of [to, from]) end.on('error', () => {})
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { waiting.set(++seq, { resolve, reject }); to.write(`${JSON.stringify({ id: seq, method, params, sessionId })}\0`) })
+  // The first Chrome of a machine that has just been started reads all of itself from a cold disk, which took over 20 seconds on CI.
+  let late
+  const up = await Promise.race([send('Browser.getVersion').then(() => true), ended.then(() => false), new Promise((r) => { late = setTimeout(r, 90_000, false) })])
+  clearTimeout(late)
+  if (!up) {
+    const why = gone ? 'it ended' : 'no answer in 90 seconds'
+    // What it said last may still be on its way.
+    await new Promise((r) => setTimeout(r, 100))
+    await stop()
+    throw new Error(`Chrome did not start: ${why}\n${said}`.trim())
   }
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { waiting.set(++seq, { resolve, reject }); ws.send(JSON.stringify({ id: seq, method, params, sessionId })) })
   async function page(onEvent) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })

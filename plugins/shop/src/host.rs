@@ -1,16 +1,40 @@
 use serde_json::{Value, json};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+const SECRET_WAIT: Duration = Duration::from_secs(15);
+/// How long `Host::ahead` goes on. The app gives `tick` 50 seconds, and one key may take 15 more.
+const AHEAD_MAX: Duration = Duration::from_secs(10);
+
+/// What the app said about some keys, for the thread that `hold`s it.
+#[derive(Default)]
+pub struct Ahead {
+    writes: u64,
+    read: HashMap<String, Result<Value, String>>,
+}
+
+thread_local! {
+    static AHEAD: RefCell<Ahead> = RefCell::default();
+}
+
+impl Ahead {
+    pub fn hold(self) {
+        AHEAD.set(self);
+    }
+}
 
 /// Requests from the plugin to the app (`host.*`) over the same stdio pipe. Replies are matched by id.
 pub struct Host {
     out: Mutex<io::Stdout>,
     pending: Mutex<HashMap<String, Sender<Value>>>,
     seq: AtomicU64,
+    /// How many times a key was written.
+    writes: AtomicU64,
     /// Off: no app is on the other side of the pipe.
     app: bool,
     /// Answers in place of the app.
@@ -37,6 +61,7 @@ impl Host {
             out: Mutex::new(io::stdout()),
             pending: Mutex::new(HashMap::new()),
             seq: AtomicU64::new(0),
+            writes: AtomicU64::new(0),
             #[cfg(test)]
             stand_in: Mutex::default(),
         }
@@ -87,11 +112,23 @@ impl Host {
         self.send(&json!({ "jsonrpc": "2.0", "id": self.next_id(), "method": "host.notify", "params": params }));
     }
 
+    /// Reads keys for work that `tick` starts and leaves running. What a plugin asks for after that answer counts as use,
+    /// and the app updates only a plugin at rest.
+    pub fn ahead(&self, keys: &[String]) -> Ahead {
+        let (began, writes) = (Instant::now(), self.writes.load(Ordering::SeqCst));
+        let read = keys.iter().take_while(|_| began.elapsed() < AHEAD_MAX).map(|k| (k.clone(), self.kept(k))).collect();
+        Ahead { writes, read }
+    }
+
+    /// A key changed since it was read ahead is asked for again.
+    fn kept(&self, key: &str) -> Result<Value, String> {
+        let held = AHEAD.with_borrow(|a| a.read.get(key).filter(|_| a.writes == self.writes.load(Ordering::SeqCst)).cloned());
+        held.unwrap_or_else(|| self.ask("host.secret", json!({ "key": key }), SECRET_WAIT))
+    }
+
     /// A key this plugin keeps with the app, such as `inlet.<id>.access_key`.
     pub fn secret(&self, key: &str) -> Option<String> {
-        let r = self
-            .ask("host.secret", json!({ "key": key }), Duration::from_secs(15))
-            .ok()?;
+        let r = self.kept(key).ok()?;
         r["value"]
             .as_str()
             .map(str::trim)
@@ -101,12 +138,13 @@ impl Host {
 
     /// `None` removes it.
     pub fn set_secret(&self, key: &str, value: Option<&str>) -> Result<(), String> {
-        self.ask(
+        let done = self.ask(
             "host.set_secret",
             json!({ "key": key, "value": value }),
-            Duration::from_secs(15),
-        )
-        .map(|_| ())
+            SECRET_WAIT,
+        );
+        self.writes.fetch_add(1, Ordering::SeqCst);
+        done.map(|_| ())
     }
 
     /// The signed-in account's country, when there is one.

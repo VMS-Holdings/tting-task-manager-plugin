@@ -1134,6 +1134,8 @@
     "name": "As respostas precisam de um nome de remetente. Informe um nome para o canal de atendimento",
     "store": "O endereço da loja está incorreto. O formato é example.myshopify.com",
     "store_used": "O endereço não pode ser alterado depois que houver produtos anunciados. Adicione uma nova loja",
+    "not_installed": "O app não está instalado nesta loja. No Dev Dashboard, clique em Install app em Installs",
+    "other_org": "O app e a loja são de organizações diferentes da Shopify. Crie o app na organização da loja",
     "currency": "Esta moeda não é aceita",
     "channel_used": "Há pedidos não concluídos. Conclua-os antes de desconectar",
     "answered": "Este atendimento já foi respondido",

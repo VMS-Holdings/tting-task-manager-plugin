@@ -250,3 +250,51 @@ fn another_account_is_another_inlet() {
     let cursor: String = d.c.query_row("SELECT cursor FROM inlets WHERE id = ?1", [&new], |r| r.get(0)).unwrap();
     assert_eq!(cursor, "null");
 }
+
+/// What is asked after the answer counts as use of the plugin, and the app updates only a plugin at rest.
+#[test]
+fn a_tick_reads_the_keys_before_it_is_answered() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let d = Desk::open();
+    for (id, _) in jobs::JOBS {
+        d.c.execute("INSERT OR REPLACE INTO jobs (id, is_on) VALUES (?1, ?2)", (id, id == "inquiries.pull")).unwrap();
+    }
+    let (answered, late) = (Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(vec![])));
+    let (told, asked, app) = (answered.clone(), late.clone(), lock(&d.app.host.stand_in).clone().unwrap());
+    *lock(&d.app.host.stand_in) = Some(Arc::new(move |method: &str, p: &Value| {
+        if method == "host.secret" {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            lock(&asked).push((s(p, "key"), told.load(Ordering::SeqCst)));
+        }
+        app(method, p)
+    }));
+    d.app.handle("tick", &json!({})).unwrap();
+    answered.store(true, Ordering::SeqCst);
+    let read = || db::one(&d.c, "SELECT error FROM jobs WHERE id = 'inquiries.pull' AND last_at IS NOT NULL", [], |r| r.get::<_, String>(0)).unwrap();
+    let began = std::time::Instant::now();
+    while read().is_none() {
+        assert!(began.elapsed().as_secs() < 20, "the inquiries were not read");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(read().unwrap(), "");
+    assert_eq!(*lock(&late), [("inlet.box.access_key".to_string(), false), ("inlet.box.access_secret".to_string(), false)]);
+}
+
+#[test]
+fn a_key_read_ahead_gives_way_to_a_new_one() {
+    let d = Desk::open();
+    let host = &d.app.host;
+    host.set_secret("k", Some("old")).unwrap();
+    let app_side = lock(&host.stand_in).clone();
+    let keys = host.ahead(&["k".into()]);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            keys.hold();
+            *lock(&host.stand_in) = Some(Arc::new(|_, _| Err("asked again".into())));
+            assert_eq!(host.secret("k"), Some("old".to_string()));
+            *lock(&host.stand_in) = app_side.clone();
+            host.set_secret("k", Some("new")).unwrap();
+            assert_eq!(host.secret("k"), Some("new".to_string()));
+        });
+    });
+}

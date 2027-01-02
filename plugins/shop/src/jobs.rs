@@ -234,8 +234,11 @@ pub fn tick(app: &Arc<App>) {
         });
     }
     for id in work {
-        let app = app.clone();
+        // The others are further apart than the rest the app waits for.
+        let keys = if id == "inquiries.pull" { inquiries::secret_keys(app).unwrap_or_default() } else { vec![] };
+        let (app, keys) = (app.clone(), app.host.ahead(&keys));
         std::thread::spawn(move || {
+            keys.hold();
             if let Err(e) = run(&app, id) {
                 eprintln!("{id}: {}", e.1);
             }

@@ -1134,6 +1134,8 @@
     "name": "Las respuestas necesitan un nombre de remitente. Introduce un nombre para el canal de atención",
     "store": "La URL de la tienda no es correcta. Debe ser como example.myshopify.com",
     "store_used": "La URL no se puede cambiar cuando ya hay productos publicados. Añade una tienda nueva",
+    "not_installed": "La app no está instalada en esta tienda. En Dev Dashboard, haz clic en Install app dentro de Installs",
+    "other_org": "La app y la tienda pertenecen a organizaciones de Shopify distintas. Crea la app en la organización de la tienda",
     "currency": "Esta moneda no es compatible",
     "channel_used": "Quedan pedidos sin terminar. Termínalos y después desconecta la tienda",
     "answered": "Esta consulta ya se había respondido",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Kakao chats that come in through Channel Talk are now counted as KakaoTalk. They were counted as chat, so the task rules, response targets and numbers for KakaoTalk left them out. A conversation that is already here changes when something new happens in it.
+- Channel Talk conversations that wait in the queue now come in while they wait. Before, they came in only after an agent took them.
+- Updates now come in by themselves while conversations have tasks in the app. Before, checking those tasks every minute made the plugin look in use, so a new version waited until you restarted the app.
+- When the AI does not answer, quality checks wait half an hour before they ask again. They asked every minute.
+
 ## 0.5.0
 
 - A widget for the desktop of tting-os: how many inquiries wait for your answer, how many wait for the customer, how many are overdue and how many alerts are new. It shows only counts, never a customer or what they wrote. The plugin keeps working in tting-task-manager.

@@ -38,7 +38,7 @@ impl From<Fail> for Fault {
 }
 
 pub fn said(key: &str, detail: &str) -> String {
-    if key == "error.said" && matches!(detail, "captcha" | "login" | "domain" | "address" | "server" | "tls" | "name") {
+    if key == "error.said" && matches!(detail, "captcha" | "login" | "domain" | "address" | "server" | "tls" | "name" | "not_installed" | "other_org") {
         format!("error.{detail}")
     } else if detail.is_empty() {
         key.to_string()

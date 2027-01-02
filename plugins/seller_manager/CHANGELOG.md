@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12
+
+- Updates now come in by themselves while a store is connected. Before, reading the store's key every minute made the plugin look in use, so a new version waited until you restarted the app.
+
 ## 0.1.11
 
 - When Naver does not take the secret or the application ID, you are told which one is wrong and to copy it again. Before, it only said that Naver did not take it.

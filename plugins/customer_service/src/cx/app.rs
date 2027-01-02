@@ -20,9 +20,15 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
+use std::time::{Duration, Instant};
 
 #[path = "app_tasks.rs"]
 mod app_tasks;
+
+/// How long `tick` waits for the app's tasks. The app gives it 50 seconds and asks its plugins one after another.
+const APP_WAIT: Duration = Duration::from_secs(20);
+/// How long quality checks leave a model alone that did not answer.
+const QA_REST: Duration = Duration::from_secs(30 * 60);
 
 pub const METHODS: [&str; 56] = [
     "glance",
@@ -134,6 +140,7 @@ pub struct App {
     syncing: Mutex<HashSet<String>>,
     working: AtomicBool,
     last_rederive: Mutex<Option<chrono::NaiveDateTime>>,
+    qa_failed: Mutex<Option<Instant>>,
     task_host: RwLock<Option<Arc<dyn TaskHost>>>,
     docs_hook: RwLock<Option<app_tasks::DocsHook>>,
     /// One pass at a time over the plugin's list, the drafts and the app's tasks.
@@ -265,6 +272,7 @@ impl App {
             syncing: Mutex::new(HashSet::new()),
             working: AtomicBool::new(false),
             last_rederive: Mutex::new(None),
+            qa_failed: Mutex::new(None),
             task_host: RwLock::new(None),
             docs_hook: RwLock::new(None),
             linking: Mutex::new(()),
@@ -836,7 +844,11 @@ WHERE t.inbound = 1 AND t.created_at >= ?1",
             );
             let _ = template::ensure(&app.data_store(), &app.texts(), &app.lang());
             lock(&app.syncing).remove(&k2);
-            app.sync_tasks();
+            if manual {
+                app.sync_tasks();
+            } else {
+                app.sync_list();
+            }
         };
         if cfg!(test) {
             work();
@@ -2063,8 +2075,9 @@ AND coalesce(t.last_message_at, t.updated_at) >= ?2 ORDER BY a.at LIMIT 50",
         if self.working.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.sync_app_within(APP_WAIT);
         let app = self.clone();
-        let work = move || {
+        thread::spawn(move || {
             let store = app.store();
             let due = {
                 let mut last = lock(&app.last_rederive);
@@ -2091,22 +2104,19 @@ AND coalesce(t.last_message_at, t.updated_at) >= ?2 ORDER BY a.at LIMIT 50",
                     let _ = app.classify(30);
                 }
             }
-            app.sync_tasks();
+            app.sync_list();
             let c = store.qa_criteria();
-            if !c.items.is_empty() && c.start == "closed" {
+            let rests = lock(&app.qa_failed).is_some_and(|t| t.elapsed() < QA_REST);
+            if !rests && !c.items.is_empty() && c.start == "closed" {
                 for id in store.qa_pending(c.version, &c.target, 10) {
                     if app.check_one(&store, &c, &id).is_err() {
+                        *lock(&app.qa_failed) = Some(Instant::now());
                         break;
                     }
                 }
             }
             app.working.store(false, Ordering::SeqCst);
-        };
-        if cfg!(test) {
-            work();
-        } else {
-            thread::spawn(work);
-        }
+        });
     }
 }
 

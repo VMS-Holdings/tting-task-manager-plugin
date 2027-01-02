@@ -1134,6 +1134,8 @@
     "name": "답을 보낼 이름이 없어요. 상담 연결의 이름을 입력하세요",
     "store": "스토어 주소가 맞지 않아요. example.myshopify.com 형식이에요",
     "store_used": "상품을 올린 스토어의 주소는 바꿀 수 없어요. 쇼핑몰을 새로 추가하세요",
+    "not_installed": "앱이 이 스토어에 설치되어 있지 않아요. Dev Dashboard의 Installs에서 Install app을 누르세요",
+    "other_org": "앱과 스토어의 Shopify 조직이 달라요. 스토어와 같은 조직에서 앱을 만드세요",
     "currency": "지원하지 않는 통화예요",
     "channel_used": "처리할 주문이 남아 있어요. 주문을 끝낸 뒤 연결을 끊으세요",
     "answered": "이미 답한 문의예요",

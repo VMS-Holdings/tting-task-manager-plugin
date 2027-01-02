@@ -78,7 +78,7 @@ function sourcePanel({ sources, rule, opened_ever: ever }) {
   M.rows = rows.map((s) => s.id)
   const best = Math.max(0, ...rows.map(rate))
   return h('section', { class: 'panel', id: 'usage' }, h('h2', {}, t('monitor.sources')),
-    h('p', { class: 'sub' }, t('monitor.rule', { days: rule.after_days, shown: rule.shown, most: rule.at_most }), ever < rule.warm && ` ${t('monitor.warming', { count: rule.warm - ever })}`),
+    h('p', { class: 'sub' }, t('monitor.rule', { days: rule.after_days, within: rule.within_days, shown: rule.shown, most: rule.at_most }), ever < rule.warm && ` ${t('monitor.warming', { count: rule.warm - ever })}`),
     rows.length ? h('div', { class: 'scroll' }, h('table', { class: 'wide' }, h('thead', {}, h('tr', {}, h('th', {}, t('filter.source')), h('th', { class: 'n' }, t('monitor.shown')), h('th', { class: 'n' }, t('monitor.opened')), h('th', {}, t('monitor.rate')), h('th', { class: 'n stay' }, t('monitor.time')), h('th', {}, t('monitor.state')), h('th', {}))),
       h('tbody', {}, rows.map((s) => h('tr', { id: `use-${s.id}` }, h('th', { scope: 'row' }, h('span', { class: 'cell' }, logo(s.title, s.url), h('span', { class: 'cut', title: s.title }, s.title)), h('span', { class: 'tally num' }, `${t('monitor.shown')} ${comma(s.shown)} · ${t('monitor.opened')} ${comma(s.opened)}`)), h('td', { class: 'n num' }, comma(s.shown)), h('td', { class: 'n num' }, comma(s.opened)), h('td', { class: 'share' }, bar(s, best)), h('td', { class: 'n num stay' }, stay(s.seconds)), h('td', { class: 'state' }, h('span', { class: `tag ${stateTag[s.state]}` }, s.state === 'going' && svg('warn', 12), t(`monitor.state_${s.state}`))), h('td', {}, s.found && keepToggle(s.id, s.keep, s.title))))))) : h('p', { class: 'empty' }, t('source.none')))
 }

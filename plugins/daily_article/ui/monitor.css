@@ -16,6 +16,15 @@
 .mixes { display: grid; gap: 10px; margin: 16px 0 8px; }
 .mix { display: grid; grid-template-columns: minmax(48px, max-content) minmax(0, 1fr) minmax(44px, max-content); align-items: center; gap: 10px; }
 .mix > :last-child { text-align: right; }
+/* The five columns in the longest language need more than this: the name gets a line of its own over its numbers. */
+#mix { container: mix / inline-size; }
+@container mix (max-width: 460px) {
+  #mix tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  #mix thead tr { align-items: end; padding-top: 0; border: 0; }
+  #mix thead th:first-child { display: none; }
+  #mix tbody th { grid-column: 1 / -1; }
+  #mix th, #mix td { padding: 0; border: 0; white-space: normal; }
+}
 .stack { display: flex; gap: 2px; height: 20px; border-radius: 4px; background: var(--muted); overflow: hidden; }
 .stack div { min-width: 3px; }
 

@@ -1,7 +1,7 @@
 {
   "id": "daily_article",
   "harness": 2,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "manifestVersion": 1,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
   "minAppVersion": "0.1.150",

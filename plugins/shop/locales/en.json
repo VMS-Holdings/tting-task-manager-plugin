@@ -1134,6 +1134,8 @@
     "name": "Replies need a sender name. Enter a name for the support channel",
     "store": "The store address isn't right. It looks like example.myshopify.com",
     "store_used": "The address can't be changed once products are listed. Add a new store instead",
+    "not_installed": "The app isn't installed in this store. In the Dev Dashboard, click Install app under Installs",
+    "other_org": "The app and the store are in different Shopify organizations. Create the app in the store's organization",
     "currency": "This currency isn't supported",
     "channel_used": "Some orders aren't finished. Finish them, then disconnect",
     "answered": "This inquiry was already answered",

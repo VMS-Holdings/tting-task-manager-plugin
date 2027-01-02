@@ -1134,6 +1134,8 @@
     "name": "Les réponses ont besoin d’un nom d’expéditeur. Saisissez un nom pour le canal d’assistance",
     "store": "L’URL de la boutique est incorrecte. Format attendu : example.myshopify.com",
     "store_used": "L’URL n’est plus modifiable une fois des produits publiés. Ajoutez plutôt une nouvelle boutique",
+    "not_installed": "L’application n’est pas installée dans cette boutique. Dans le Dev Dashboard, cliquez sur Install app sous Installs",
+    "other_org": "L’application et la boutique appartiennent à des organisations Shopify différentes. Créez l’application dans l’organisation de la boutique",
     "currency": "Cette devise n’est pas prise en charge",
     "channel_used": "Des commandes ne sont pas terminées. Terminez-les, puis déconnectez la boutique",
     "answered": "Cette demande a déjà reçu une réponse",

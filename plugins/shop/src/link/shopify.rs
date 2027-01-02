@@ -145,7 +145,12 @@ pub fn token(http: &dyn Http, store: &str, id: &str, secret: &str) -> Result<Tok
     let url = format!("https://{}/admin/oauth/access_token", domain(store)?);
     let r = http.send(Req::post(url, Body::Form(form)).header("Accept", "application/json"))?;
     if r.status == 400 {
-        return Err(Fail::Auth);
+        let why: Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        return Err(match why["error"].as_str() {
+            Some("app_not_installed") => Fail::Said("not_installed".into()),
+            Some("shop_not_permitted") => Fail::Said("other_org".into()),
+            _ => Fail::Auth,
+        });
     }
     let v = body(r)?;
     let access = text(&v["access_token"]);

@@ -1,7 +1,8 @@
 //! Channel Talk Open API v5. The chat list has no date or update filter, and its order (newest created or newest
 //! changed) is not documented, so a sync does not rely on it:
-//! 1. `opened` and `snoozed` are listed to the end; a chat is read only when its update time differs from the stored one.
-//! 2. Chats stored as open that neither list had are asked for one by one: that is how a close is noticed.
+//! 1. `opened`, `queued` (waiting for an agent to take it) and `snoozed` are listed to the end; a chat is read only when
+//!    its update time differs from the stored one.
+//! 2. Chats stored as open that none of these lists had are asked for one by one: that is how a close is noticed.
 //! 3. `closed` is listed until a whole page is older than the last sync by both times, and once a day for 30 days back,
 //!    for chats that came and ended between two syncs.
 //!
@@ -14,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 pub struct ChannelTalk;
 
 pub const BASE: &str = "https://api.channel.io/open/v5";
-const PHASES: [&str; 4] = ["opened", "snoozed", "check", "closed"];
+const PHASES: [&str; 5] = ["opened", "queued", "snoozed", "check", "closed"];
 pub const PAGE: usize = 100;
 /// Messages kept of one chat: the newest ones, and the first few when there are more.
 pub const RECENT: usize = 200;
@@ -33,14 +34,16 @@ fn headers(c: &Creds) -> Vec<(String, String)> {
 }
 
 fn channel_of(chat: &Value) -> String {
+    let source = &chat["source"];
     let medium = [
-        &chat["source"]["medium"]["mediumType"],
+        &source["medium"]["mediumType"],
+        &source["appMessenger"]["mediumType"],
         &chat["contactMediumType"],
-        &chat["medium"]["mediumType"],
     ]
     .iter()
     .map(|v| text(v).to_lowercase())
-    .find(|s| !s.is_empty())
+    // `app` is any messenger: the next field says which one, like `appKakao`.
+    .find(|s| !s.is_empty() && s != "app")
     .unwrap_or_default();
     if medium.contains("kakao") {
         "kakao"

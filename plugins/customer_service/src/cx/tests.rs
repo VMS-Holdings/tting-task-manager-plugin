@@ -728,9 +728,11 @@ fn ms(s: &str) -> i64 {
 #[test]
 fn channel_talk_pages_waits_on_429_and_resumes() {
     let store = store_in("ct");
-    let chat = |id: &str, at: &str, medium: &str| {
+    // Every messenger is the medium `app`; which one it is stands beside it.
+    let chat = |id: &str, at: &str, messenger: &str| {
         json!({ "id": id, "userId": "u1", "state": "closed", "createdAt": ms(at), "updatedAt": ms(at), "closedAt": ms(at) + 600_000,
-            "firstRepliedAtAfterOpen": ms(at) + 120_000, "assigneeId": "m1", "source": { "medium": { "mediumType": medium } }, "tags": ["배송"] })
+            "firstRepliedAtAfterOpen": ms(at) + 120_000, "assigneeId": "m1", "tags": ["배송"],
+            "source": { "medium": { "mediumType": "app", "mediumId": "1" }, "appMessenger": { "id": "1", "mediumType": messenger } } })
     };
     let msgs = json!({ "messages": [
         { "personType": "user", "createdAt": ms("2026-12-20T09:00:00"), "plainText": "배송 언제 와요" },
@@ -747,13 +749,14 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
             "state=closed",
             200,
             None,
-            json!({ "userChats": [chat("a", "2026-12-20T09:00:00", "app"), chat("b", "2026-12-20T08:00:00", "kakao")], "users": [{ "id": "u1", "name": "홍길동", "profile": { "mobileNumber": "+821012345678" } }], "next": "tok1" }),
+            json!({ "userChats": [chat("a", "2026-12-20T09:00:00", "appNaverTalk"), chat("b", "2026-12-20T08:00:00", "appKakao")], "users": [{ "id": "u1", "name": "홍길동", "profile": { "mobileNumber": "+821012345678" } }], "next": "tok1" }),
         ),
         ("/user-chats/a/messages", 200, None, msgs.clone()),
         ("/user-chats/b/messages", 200, None, msgs.clone()),
         // The next page is rate limited: the run stops and keeps its place.
         ("since=tok1", 429, Some(7), json!({})),
         ("state=opened", 200, None, json!({ "userChats": [] })),
+        ("state=queued", 200, None, json!({ "userChats": [] })),
         ("state=snoozed", 200, None, json!({ "userChats": [] })),
     ]);
     let creds = Creds {
@@ -811,7 +814,7 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
             "since=tok1",
             200,
             None,
-            json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "app")], "next": null }),
+            json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "appNaverTalk")], "next": null }),
         ),
         ("/user-chats/c/messages", 200, None, msgs.clone()),
     ]);
@@ -828,16 +831,17 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
             "state=closed",
             200,
             None,
-            json!({ "userChats": [chat("d", "2026-12-21T09:00:00", "app"), chat("a", "2026-12-20T09:00:00", "app")], "next": "tok9" }),
+            json!({ "userChats": [chat("d", "2026-12-21T09:00:00", "appNaverTalk"), chat("a", "2026-12-20T09:00:00", "appNaverTalk")], "next": "tok9" }),
         ),
         (
             "since=tok9",
             200,
             None,
-            json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "app")], "next": "tok10" }),
+            json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "appNaverTalk")], "next": "tok10" }),
         ),
         ("/user-chats/d/messages", 200, None, msgs),
         ("state=opened", 200, None, json!({ "userChats": [] })),
+        ("state=queued", 200, None, json!({ "userChats": [] })),
         ("state=snoozed", 200, None, json!({ "userChats": [] })),
     ]);
     let run = connect::run(&store, &http, &creds, &mut c, false, 10);
@@ -859,6 +863,47 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
     let run = connect::run(&store, &http, &creds, &mut c2, true, 10);
     assert_eq!(run.error.as_deref(), Some("error.auth"));
     assert_eq!(store.runs("channeltalk", 10).len(), 4);
+}
+
+#[test]
+fn channel_talk_reads_chats_that_wait_for_an_agent() {
+    let store = store_in("ct-queue");
+    let at = ms("2026-12-20T09:00:00");
+    let chat = |id: &str, state: &str, medium: Value| {
+        let mut c = json!({ "id": id, "userId": "u1", "state": state, "createdAt": at, "updatedAt": at });
+        for (k, v) in medium.as_object().unwrap() {
+            c[k] = v.clone();
+        }
+        c
+    };
+    let msgs = json!({ "messages": [{ "personType": "user", "createdAt": at, "plainText": "배송 언제 와요" }] });
+    let list = |chats: Value| json!({ "userChats": chats, "users": [{ "id": "u1", "name": "홍길동" }] });
+    let mail = json!({ "source": { "medium": { "mediumType": "email" } } });
+    let http = FakeHttp::new(vec![
+        ("/managers", 200, None, json!({ "managers": [] })),
+        (
+            "state=opened",
+            200,
+            None,
+            list(json!([chat("site", "opened", json!({ "source": { "medium": { "mediumType": "native" } }, "contactMediumType": "email" })), chat("mail", "opened", mail)])),
+        ),
+        // Nobody has taken this one yet, and only the older field tells the messenger.
+        ("state=queued", 200, None, list(json!([chat("line", "queued", json!({ "source": { "medium": { "mediumType": "app" } }, "contactMediumType": "appKakao" }))]))),
+        ("state=snoozed", 200, None, json!({ "userChats": [] })),
+        ("state=closed", 200, None, json!({ "userChats": [] })),
+        ("/user-chats/site/messages", 200, None, msgs.clone()),
+        ("/user-chats/mail/messages", 200, None, msgs.clone()),
+        ("/user-chats/line/messages", 200, None, msgs),
+    ]);
+    let creds = Creds { key: "k".into(), secret: "s".into(), ..Default::default() };
+    let mut c = Connector { kind: "channeltalk".into(), enabled: true, first_days: 3650, ..Default::default() };
+    let run = connect::run(&store, &http, &creds, &mut c, true, 10);
+    assert_eq!((run.status.as_str(), run.new_rows), ("done", 3));
+    let conn = store.conn().unwrap();
+    let mut rows = conn.prepare("SELECT ext_id, channel, status FROM cx_tickets ORDER BY ext_id").unwrap();
+    let rows: Vec<(String, String, String)> = rows.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap().flatten().collect();
+    let row = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+    assert_eq!(rows, [row("line", "kakao", "queued"), row("mail", "email", "opened"), row("site", "chat", "opened")]);
 }
 
 #[test]

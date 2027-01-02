@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- When Shopify refuses a store, Shop now tells why: the app is not installed in that store yet, or the app and the store are in different Shopify organizations. Both used to say that the key was wrong.
+
 ## 0.3.0
 
 - Shop has a place of its own in tting-os: an icon in the Dock, its own window and a widget. The widget counts what waits for you: orders to buy, orders to ship, inquiries to answer, and orders or listings that need a look. It shows numbers only, never a buyer.

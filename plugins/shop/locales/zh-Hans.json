@@ -1134,6 +1134,8 @@
     "name": "回复需要发件人名称，请填写客服渠道的名称",
     "store": "店铺地址不正确，格式应为 example.myshopify.com",
     "store_used": "已上架商品的店铺无法更改地址，请重新添加店铺",
+    "not_installed": "此店铺尚未安装该应用，请在 Dev Dashboard 的 Installs 中点击 Install app",
+    "other_org": "应用与店铺不属于同一个 Shopify 组织，请在店铺所在的组织中创建应用",
     "currency": "不支持该币种",
     "channel_used": "还有未完成的订单，请处理完后再断开连接",
     "answered": "该咨询已回复",

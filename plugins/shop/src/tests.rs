@@ -534,3 +534,22 @@ fn a_wrong_address_is_told_as_one() {
     assert_eq!(d.fails("inquiries.inlet_save", desk), "error.domain");
     assert_eq!(d.call("base.meta", json!({}))["channels"], json!([]));
 }
+
+/// Shopify answers each of these with 400, and only one of them is a wrong key.
+#[test]
+fn a_store_that_refuses_the_app_says_why() {
+    let shop = json!({ "kind": "shopify", "values": { "store": "our-store", "client_id": "a", "client_secret": "b" } });
+    for (code, told) in [
+        ("application_cannot_be_found", "error.auth"),
+        ("app_not_installed", "error.not_installed"),
+        ("shop_not_permitted", "error.other_org"),
+    ] {
+        let app = App::test(Box::new(Mock::new(move |_: &Req| Resp {
+            status: 400,
+            body: json!({ "error": code, "error_description": "words of Shopify" }).to_string().into_bytes(),
+            ..Default::default()
+        })));
+        assert_eq!(app.call("base.channel_check", &shop).unwrap_err().1, told, "{code}");
+        assert!(told == "error.auth" || app.t(told, &[]) != told, "{told} has words");
+    }
+}

@@ -418,7 +418,7 @@ A model marks each question `good`, `part` or `bad` and quotes the place that de
 mark whose quote is not there, and a question the evidence cannot settle, becomes `person`.
 
 It needs `claude` signed in, Chrome, Rust, and a checkout of the app next to this repository (or `--skills <its apps/skills>`). It spends
-5 dollars at most; set `--budget` and `--model` to change that.
+about 5 dollars and 10 at most; set `--budget` and `--model` to change that.
 
 The result is `plugins/<id>/EVAL.json`: version, score, and for each question the mark, the place and the reason. Commit it. It
 stays out of the bundle. A model's marks are a list of places to look at, not a measured quality: go through them, write your own

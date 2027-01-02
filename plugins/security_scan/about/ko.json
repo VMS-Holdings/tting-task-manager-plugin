@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "발견",
+      "body": "고칠 것을 심각한 순서로, 스캐너가 본 근거와 함께 보여 줘요."
+    },
+    "detail": {
+      "title": "고치는 방법",
+      "body": "AI가 쉬운 말로 설명해요. 한 번 눌러 할 일로 만들 수 있어요."
+    },
+    "sources": {
+      "title": "출처: Black Lantern Security의 BBOT",
+      "body": "github.com/blacklanternsecurity/bbot, AGPL-3.0. reverse-skill, PentestGPT, HexStrike AI, Nebula, ARTEX의 아이디어도 참고했어요."
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "실패한 검사를 안전하다고 하지 않아요",
+      "body": "스캐너가 도중에 멈추면 끝내지 못했다고 까닭과 함께 알려 줘요."
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "BBOT을 설치해요",
+      "body": "화면에 나온 두 줄을 터미널에 붙여 넣어요. macOS와 Linux에서 돼요."
+    },
+    "add": {
+      "title": "내 사이트를 추가해요",
+      "body": "내 것이거나 허락받은 사이트만 돼요."
+    },
+    "fix": {
+      "title": "고치고 다시 검사해요",
+      "body": "고쳐진 것은 ‘사라짐’으로 옮겨져요."
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "Findings",
+      "body": "What needs fixing, the most severe first, with what the scanner saw."
+    },
+    "detail": {
+      "title": "How to fix it",
+      "body": "AI explains a finding in plain words. Turn it into a task with one click."
+    },
+    "sources": {
+      "title": "Source: BBOT by Black Lantern Security",
+      "body": "github.com/blacklanternsecurity/bbot, AGPL-3.0. Ideas also came from reverse-skill, PentestGPT, HexStrike AI, Nebula and ARTEX."
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "A failed scan never looks safe",
+      "body": "When the scanner stops early, the site is marked as not checked, with the reason."
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "Install BBOT",
+      "body": "Copy the two lines on the screen into a terminal. macOS and Linux."
+    },
+    "add": {
+      "title": "Add your site",
+      "body": "Only sites you own or may test."
+    },
+    "fix": {
+      "title": "Fix and scan again",
+      "body": "What is fixed moves to “No longer seen”."
+    }
+  }
+}

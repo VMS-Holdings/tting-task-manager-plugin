@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "findings": {
+      "title": "Achados",
+      "body": "O que corrigir, do mais grave ao menos grave, com o que o scanner viu."
+    },
+    "detail": {
+      "title": "Como corrigir",
+      "body": "A IA explica cada achado em palavras simples. Vire tarefa com um clique."
+    },
+    "sources": {
+      "title": "Fonte: BBOT da Black Lantern Security",
+      "body": "github.com/blacklanternsecurity/bbot, AGPL-3.0. Também há ideias de reverse-skill, PentestGPT, HexStrike AI, Nebula e ARTEX."
+    }
+  },
+  "good": {
+    "honest": {
+      "title": "Uma verificação que falhou nunca parece segura",
+      "body": "Se o scanner parar antes, o site aparece como não concluído, com o motivo."
+    }
+  },
+  "steps": {
+    "install": {
+      "title": "Instale o BBOT",
+      "body": "Copie as duas linhas da tela em um terminal. macOS e Linux."
+    },
+    "add": {
+      "title": "Adicione o seu site",
+      "body": "Só sites seus ou que você possa testar."
+    },
+    "fix": {
+      "title": "Corrija e verifique de novo",
+      "body": "O que foi corrigido vai para “Não aparece mais”."
+    }
+  }
+}

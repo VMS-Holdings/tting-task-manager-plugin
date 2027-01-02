@@ -102,8 +102,9 @@ export async function start(id, lang, { config = {}, app = () => null } = {}) {
       try { return { result: app(method, args) } } catch (e) { return { error: { code: -1, message: e.message } } }
     },
     'host.model_json': askModel,
+    // Like the app: input ends at once, so a program that asks for a password fails instead of waiting.
     'host.run': ({ cmd, args = [], stdin = '', timeout_ms: timeout = 60000 }) => new Promise((resolve) => {
-      const child = execFile(cmd, args, { timeout, cwd: data }, (e, stdout, stderr) => resolve({ result: { code: e ? 1 : 0, stdout, stderr } }))
+      const child = execFile(cmd, args, { timeout, cwd: data, maxBuffer: 1 << 26 }, (e, stdout, stderr) => resolve({ result: { code: e ? 1 : 0, stdout, stderr } }))
       child.stdin.on('error', () => {}).end(stdin)
     }),
   }

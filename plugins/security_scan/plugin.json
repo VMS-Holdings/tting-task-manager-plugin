@@ -1,0 +1,25 @@
+{
+  "id": "security_scan",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "harness": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "common",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/security_scan", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu" },
+  "app": { "icon": "shield", "tile": "slate", "dock": true, "window": { "width": 960, "height": 760 } },
+  "slots": [],
+  "settings": [
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" },
+    { "key": "minutes", "type": "number", "label": "$t:settings.minutes", "description": "$t:settings.minutes_desc", "default": 30, "min": 5, "max": 55 }
+  ],
+  "mcp": { "name": "security-scan", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": { "network": [], "filesystem": ["data"], "run": ["bbot"], "app": ["tasks:write"] },
+  "platforms": ["macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

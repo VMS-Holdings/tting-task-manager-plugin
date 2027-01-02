@@ -149,7 +149,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .from { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
-.card .name, .line .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .name, .line .name { position: relative; z-index: 1; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .when { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 12px; white-space: nowrap; }
 .tag { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 0 7px; border-radius: 4px; background: var(--muted); color: var(--ink2); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .tag.today { min-height: 18px; padding: 0 6px; border: 1px solid var(--input); color: var(--ink); }
@@ -180,12 +180,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .away { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .standing { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 13px; }
 .standing.bad { color: var(--bad); }
-.lines { display: grid; gap: 10px; }
+.lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .line { position: relative; display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--card-shadow); transition: border-color .15s, box-shadow .15s; }
 .line .rank { width: 24px; color: var(--ink2); font-size: 16px; font-weight: 600; text-align: center; flex: none; }
 .line .in { flex: 1; min-width: 0; }
 .line .from { flex-wrap: wrap; gap: 4px 8px; }
-.line .name { flex: 0 1 auto; }
+/* A long name is cut beside its logo, not put under it. */
+.line .name { flex: 0 1 auto; max-width: calc(100% - 32px); }
 .line h3 { margin-top: 6px; font-size: 16px; }
 .line .summary { -webkit-line-clamp: 1; margin-top: 2px; }
 .line .foot { margin-top: 6px; }

@@ -63,6 +63,8 @@ const genreTags = (i) => i.genres.map((x) => h('button', { type: 'button', class
 const tagRow = (i) => i.genres.length + i.tags.length > 0 && h('div', { class: 'tags' }, genreTags(i), i.tags.map((x) => h('button', { type: 'button', onclick: () => setFilter({ tag: x }) }, `#${x}`)))
 /** The name of the blog as its feed gives it, or its address when the source is gone. */
 const blogOf = (i) => S.sources.find((s) => s.id === i.source)?.title || i.site
+/** It lies over the button that fills the card, so that pointing at it shows the whole of a name that is cut. A press goes to the button. */
+const blogName = (i) => h('span', { class: 'name', title: blogOf(i), onclick: (e) => e.target.closest('article').querySelector('.hit').click() }, blogOf(i))
 const opens = (i, ...inside) => h('button', { type: 'button', class: 'hit', id: `open-${i.id}`, onclick: () => openArticle(i.id) }, ...inside)
 
 const made = new Map()
@@ -79,7 +81,7 @@ const card = (i) => once('card', i, () => h('article', { class: 'card', 'data-id
   cover(i),
   h('div', { class: 'in' },
     h('div', { class: 'from' }, logo(blogOf(i), i.url),
-      h('div', { class: 'who' }, h('span', { class: 'name', title: blogOf(i) }, blogOf(i)), h('span', { class: 'when' }, date(published(i)), dayTag(i))),
+      h('div', { class: 'who' }, blogName(i), h('span', { class: 'when' }, date(published(i)), dayTag(i))),
       h('span', { class: 'tag topic' }, topicName(i.topic))),
     h('h3', {}, opens(i, i.title)),
     h('p', { class: 'summary' }, i.summary.join(' ')),
@@ -88,7 +90,7 @@ const card = (i) => once('card', i, () => h('article', { class: 'card', 'data-id
 const row = (i, n) => once('row', i, () => h('article', { class: 'line', 'data-id': i.id },
   h('span', { class: 'rank num' }, n),
   h('div', { class: 'in' },
-    h('div', { class: 'from' }, logo(blogOf(i), i.url), h('span', { class: 'name', title: blogOf(i) }, blogOf(i)), h('span', { class: 'when' }, date(published(i))), dayTag(i), h('span', { class: 'tag topic' }, topicName(i.topic)), bucketTag(i.bucket)),
+    h('div', { class: 'from' }, logo(blogOf(i), i.url), blogName(i), h('span', { class: 'when' }, date(published(i))), dayTag(i), h('span', { class: 'tag topic' }, topicName(i.topic)), bucketTag(i.bucket)),
     h('h3', {}, opens(i, i.title)),
     h('p', { class: 'summary' }, i.summary.join(' ')),
     h('div', { class: 'foot' }, tagRow(i), h('span', { class: 'gap' }), standing(i) ?? facts(i))),

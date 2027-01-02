@@ -4,6 +4,9 @@
 
 - The monitor says that which blogs are taken off is always decided by the last 30 days, also while it shows the last 7. What
   is taken off stays the same.
+- Fixed: in a narrow window the list of articles was wider than the window when a blog had a long name. The name is cut
+  now. Point at a name that is cut to see all of it, in the cards too.
+- Fixed: in a narrow window the table of what the list is made of ran out of its box in some languages, such as French.
 
 ## 0.5.0
 

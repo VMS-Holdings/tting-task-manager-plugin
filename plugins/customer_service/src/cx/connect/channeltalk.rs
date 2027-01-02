@@ -235,7 +235,7 @@ fn ticket_of(chat: &Value, user: Option<&Value>, raw: &[Value]) -> (Ticket, Vec<
         url: opt_text(&chat["channelId"])
             .map(|c| {
                 format!(
-                    "https://desk.channel.io/#/channels/{c}/user_chats/{}",
+                    "https://desk.channel.io/#/channels/{c}/user_chats/{}", // only a link
                     text(&chat["id"])
                 )
             })

@@ -1,6 +1,6 @@
 {
   "id": "customer_service",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.83" },
@@ -37,7 +37,7 @@
   "mcp": { "name": "customer-service", "args": ["mcp"] },
   "requires": { "plugins": [], "mcp": [] },
   "permissions": {
-    "network": ["*"],
+    "network": ["*", "api.channel.io", "hooks.slack.com", "docs.google.com"],
     "filesystem": ["data", "vault:read", "vault:write"],
     "run": [],
     "app": ["tasks:read", "tasks:write", "memory:read"],

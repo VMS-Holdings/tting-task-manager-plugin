@@ -8,6 +8,7 @@ import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flatten, languages, readJson } from '../lib.mjs'
 import { NARROW, lookAt } from './look.mjs'
+import { framePolicy } from './policy.mjs'
 import { quickest } from './proc.mjs'
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
@@ -73,6 +74,7 @@ export const widgetBox = ({ id, w, h }) => ({ width: w * 148 - 20, height: h * 1
 
 /** `took` gets how long each call of the screen needed and how much came back. With `widget` its page is in the frame, on the card the app draws. */
 export function serve(p, lang, { took = [], widget } = {}) {
+  const policy = framePolicy(p.manifest)
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://local').pathname
     if (path === '/rpc') {
@@ -96,6 +98,7 @@ export function serve(p, lang, { took = [], widget } = {}) {
     const file = join(p.dir, posix.normalize(decodeURIComponent(path)).replace(/^\/ui\//, ''))
     if (!file.startsWith(p.dir) || !existsSync(file)) { res.statusCode = path === '/favicon.ico' ? 204 : 404; res.end(); return }
     res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream')
+    res.setHeader('content-security-policy', policy)
     createReadStream(file).pipe(res)
   })
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ base: `http://127.0.0.1:${server.address().port}`, stop: () => { server.close(); server.closeAllConnections() } })))
@@ -156,6 +159,7 @@ export async function openChrome(bin = findChrome()) {
     const cmd = (method, params) => send(method, params, sessionId)
     await cmd('Runtime.enable')
     await cmd('Page.enable')
+    await cmd('Log.enable')
     return {
       go: (url) => cmd('Page.navigate', { url }),
       async run(fn, ...args) {
@@ -175,7 +179,7 @@ export async function openChrome(bin = findChrome()) {
 }
 
 /** Runs in the page: each thing that can be pressed or filled in, with the name the assistant gets, and whether it can be seen. */
-function audit() {
+export function audit() {
   const doc = document.getElementById('f').contentDocument, win = doc.defaultView
   // What a shut <details> holds has a size, and no text: `checkVisibility` knows.
   const seen = (e) => { const r = e.getBoundingClientRect(), s = win.getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && e.checkVisibility() && !e.closest('[aria-hidden="true"],[hidden],[inert]') }
@@ -202,7 +206,7 @@ function audit() {
     keys: [...new Set([...text(doc.body).matchAll(/(?<![\w./@-])[a-z][a-z_]+(\.[a-z][a-z_]+)+(?![\w./@-])/g)].map((m) => m[0]))].slice(0, 5),
   }
 }
-function pressTab(n) {
+export function pressTab(n) {
   const doc = document.getElementById('f').contentDocument
   const seen = (e) => e.getBoundingClientRect().width > 1 && !e.closest('[aria-hidden="true"],[hidden],[inert]')
   const e = [...doc.querySelectorAll('[role=tab],nav button,nav a[href]')].filter(seen)[n]
@@ -210,7 +214,7 @@ function pressTab(n) {
 }
 
 /** Runs in the page: presses the first button outside the tabs of a kind that is not in `done`, those in rows first. Null when there is none. */
-function pressNext(done) {
+export function pressNext(done) {
   const doc = document.getElementById('f').contentDocument
   const on = (e) => ['selected', 'current', 'pressed'].some((k) => !['false', null].includes(e.getAttribute(`aria-${k}`)))
   const seen = (e) => e.getBoundingClientRect().width > 1 && e.checkVisibility() && !e.disabled && !on(e) && !e.closest('[aria-hidden="true"],[hidden],[inert],[role=tab],nav')
@@ -250,6 +254,13 @@ function auditWidget() {
   return { over, cut, paint }
 }
 
+/** What the app would not have let the screen load, run or send, in the words of Chrome. Null for any other event. */
+export function stopped(m) {
+  const text = m.method === 'Log.entryAdded' && m.params.entry.source === 'security' ? m.params.entry.text : ''
+  const why = /Content Security Policy/.test(text) && /^(.*?)(?:because|violates|as it violates)[^"]*"([a-z-]+)/s.exec(text)
+  return why ? `${why[1].replace(/\s+/g, ' ').trim().slice(0, 160)} (${why[2]})` : null
+}
+
 /**
  * Each widget at its size on the desktop, in every language: with an empty storage, and with the sample when it is there. With `changes`
  * it has to read the data again when a tool has changed it. How it looks is measured in English, as that of the screen is.
@@ -265,6 +276,8 @@ export async function widgetFindings(p, chrome, { filled = false, changes = fals
       const { base, stop } = await serve(p, lang, { widget: w })
       const page = await chrome.page((m) => {
         if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; add('screen_error', `the widget "${w.id}": ${(d.exception?.description ?? d.text).split('\n')[0]}`) }
+        const why = stopped(m)
+        if (why) add('screen_stopped', `the widget "${w.id}": ${why}`)
       })
       const settle = async () => {
         await new Promise((r) => setTimeout(r, 200))
@@ -340,6 +353,8 @@ export async function screenFindings(p, chrome, { lang = 'en', tabs = true, chan
   const page = await chrome.page((m) => {
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; add('screen_error', (d.exception?.description ?? d.text).split('\n')[0]) }
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') add('screen_error', m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').split('\n')[0].slice(0, 200))
+    const why = stopped(m)
+    if (why) add('screen_stopped', why)
   })
   const settle = async () => {
     await new Promise((r) => setTimeout(r, 300))

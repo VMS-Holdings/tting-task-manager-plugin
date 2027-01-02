@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+- The permissions now name the services the plugin calls by itself: Channel Talk, Slack and Google Sheets, beside the addresses you give.
+- The access key of a help desk goes to that help desk only, also when it answers that it has moved.
+- The log of the plugin no longer holds the address of a CSV file, which can open the file by itself.
+- An address on the internet can no longer lead the plugin to a server in your own network. An address in your network that you give yourself works as before.
+
 ## 0.5.1
 
 - Kakao chats that come in through Channel Talk are now counted as KakaoTalk. They were counted as chat, so the task rules, response targets and numbers for KakaoTalk left them out. A conversation that is already here changes when something new happens in it.

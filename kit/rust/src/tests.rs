@@ -2,7 +2,7 @@ use crate::app::{App, Plugin, Table, listen};
 use crate::mcp::Server;
 use crate::rpc::{NOT_FOUND, Out, Rpc};
 use crate::tools::{Act, Asked, Edit, Plan, Tool, done};
-use crate::{db, find_app_env};
+use crate::{db, find_app_env, net};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -267,4 +267,18 @@ fn takes_a_storage_that_was_put_in_place_of_the_old_one() {
     drop(other);
     assert_eq!(app.call("state", &json!({})).unwrap()["rows"], 2);
     assert_eq!(logs(&db), 2);
+}
+
+#[test]
+fn stays_out_of_private_networks() {
+    for ip in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "255.255.255.255", "224.0.0.1", "198.18.0.1", "::1", "::", "fe80::1", "fc00::1", "::ffff:127.0.0.1", "::ffff:8.8.8.8", "::127.0.0.1", "64:ff9b::a00:1", "2002:7f00:1::", "2001::1", "2001:db8::1", "ff02::1"] {
+        assert!(!net::is_public(ip.parse().unwrap()), "{ip}");
+    }
+    for ip in ["8.8.8.8", "1.1.1.1", "2606:4700::1111", "2001:4860:4860::8888", "64:ff9b::808:808"] {
+        assert!(net::is_public(ip.parse().unwrap()), "{ip}");
+    }
+    let why = |name: &str| net::public_only(name).unwrap_err().kind();
+    assert_eq!(why("localhost:80"), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(why("[::ffff:10.0.0.1]:80"), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(net::public_only("8.8.8.8:53").unwrap().len(), 1);
 }

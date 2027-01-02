@@ -132,6 +132,8 @@ impl Http for Real {
     fn get(&self, url: &str, headers: &[(String, String)]) -> Result<Resp, String> {
         let agent = ureq::AgentBuilder::new()
             .timeout(std::time::Duration::from_secs(30))
+            // A key goes to the help desk it is for and nowhere that one points to.
+            .redirects(0)
             .build();
         let mut req = agent.get(url);
         for (k, v) in headers {

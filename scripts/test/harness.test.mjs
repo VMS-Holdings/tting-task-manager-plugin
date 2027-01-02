@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { BUNDLE_ALLOW, CATEGORIES, ROOT, languages, readJson, walk } from '../lib.mjs'
+import { SECRET, attack, cutOff, madeHtml, spoil } from '../harness/attack.mjs'
 import { report } from '../harness/check.mjs'
 import { codeFindings, lints } from '../harness/code.mjs'
 import { SLOW_START_MS, answerFindings, dataFindings, processFindings } from '../harness/contract.mjs'
@@ -16,10 +17,12 @@ import { drift, shared, sync } from '../harness/drift.mjs'
 import { choose, criteria, evidence, groupsFor, joined, keyOf, partsOf, promptOf, roles, score, settle, unseen } from '../harness/evaluate.mjs'
 import { FAINT, NARROW, SMALL, styleCounts } from '../harness/look.mjs'
 import { makePlugin } from '../harness/new.mjs'
-import { quickest, startPlugin } from '../harness/proc.mjs'
+import { framePolicy } from '../harness/policy.mjs'
+import { quickest, sqliteOf, startPlugin } from '../harness/proc.mjs'
 import { RULES, count } from '../harness/rules.mjs'
 import { MOST_IDLE, SLOW_CALL_MS, SLOW_SCREEN_MS, findChrome, openChrome, screenFindings, widgetFindings } from '../harness/screen.mjs'
-import { calledMethods } from '../harness/source.mjs'
+import { safetyFindings } from '../harness/safety.mjs'
+import { calledMethods, calledWith } from '../harness/source.mjs'
 import { copyFiles } from '../harness/stage.mjs'
 import { KIT_CORE, KIT_PLACE, screenFindings as sourceFindings, staticFindings } from '../harness/static.mjs'
 import { film, outOfDate, videoPictures } from '../harness/video.mjs'
@@ -247,6 +250,130 @@ test('the process: a sound plugin, and each way to break it', unix, async (t) =>
   }
 })
 
+test('the files: what is unsafe', (t) => {
+  const found = (files, permissions = {}) => {
+    const dir = scratch(t)
+    put(dir, files)
+    return safetyFindings(dir, { id: 'x', permissions }).map((f) => `${f.rule} ${f.file}:${f.line ?? ''}`)
+  }
+  const js = (text) => found({ 'ui/a.js': text }).map((f) => f.split(' ')[0])
+  for (const bad of ['eval(text)', 'new Function(text)', "document.write('<p>')", "setTimeout('go()', 1)", 'box.innerHTML = `<img onerror="go()">`', "a.href = 'javascript:go()'"]) assert.deepEqual(js(bad), ['runs_text'], bad)
+  for (const fine of ['retrieval(text)', "say('eval(x)')", '// eval(x)', 'setTimeout(go, 1)', "h('a', { href: url, onclick: go })", 'box.innerHTML = `<b>${esc(x)}</b>`']) assert.deepEqual(js(fine), [], fine)
+  assert.deepEqual(js("h('iframe', { srcdoc: html })"), ['open_frame'])
+  assert.deepEqual(js("h('iframe', { srcdoc: html, sandbox: 'allow-scripts allow-same-origin' })"), ['open_frame'])
+  assert.deepEqual(js("h('iframe', { srcdoc: html, sandbox: '' })"), [])
+  assert.deepEqual(found({ 'ui/index.html': '<script src="https://cdn.example.com/a.js"></script>\n<script>go()</script>\n<script src="main.js"></script>' }), ['loads_outside ui/index.html:1', 'runs_text ui/index.html:2'])
+  assert.deepEqual(found({ 'ui/a.css': '@import url("https://fonts.example.com/a.css");\n.a { background: url(data:image/png;base64,x) }' }), ['loads_outside ui/a.css:1'])
+  assert.deepEqual(found({ 'ui/vendor/a.js': 'eval(x)' }), [], 'as it came from others')
+  const rs = (text, network) => found({ 'src/a.rs': text }, { network })
+  const call = 'fn a() {\n    get("https://api.maker.com/v1");\n}'
+  assert.deepEqual(rs(call, ['api.maker.com']), [])
+  assert.deepEqual(rs(call, ['*.maker.com']), [])
+  assert.deepEqual(rs(call, ['*']), ['unnamed_host src/a.rs:2'])
+  assert.deepEqual(rs(call, ['other.com']), ['unnamed_host src/a.rs:2'])
+  assert.deepEqual(rs(call, []), [], 'the app lets nothing out')
+  assert.deepEqual(rs('let u = "https://maker.com/help"; // only a link', ['*']), [])
+  assert.deepEqual(rs('let u = "https://api.tting.ai/v1";', ['api.tting.ai']), ['to_tting src/a.rs:1', 'to_tting plugin.json:'])
+  assert.deepEqual(rs('get("http://api.maker.com/v1")', ['api.maker.com']), ['weak_line src/a.rs:1'])
+  assert.deepEqual(rs('b.danger_accept_invalid_certs(true)', []), ['weak_line src/a.rs:1'])
+  assert.deepEqual(rs('fn a() {}\n#[cfg(test)]\nmod tests {\n    const U: &str = "https://api.maker.com";\n}', ['*']), [])
+  assert.deepEqual(calledWith("call('undo', { batch }); call('add', { rows: [1, { a: 2 }], 'by': x, ...more }); call('state'); // call('old', { a })"), { undo: ['batch'], add: ['rows', 'by'] })
+})
+
+test('what a screen may load and where it may send', () => {
+  const part = (csp, name) => csp.split('; ').find((d) => d.startsWith(`${name} `)).slice(name.length + 1)
+  const of = (network, harness) => framePolicy({ harness, permissions: { network } })
+  assert.equal(part(of([], 2), 'connect-src'), "'self' data: blob:")
+  assert.equal(part(of(['api.example.com', 'localhost'], 2), 'connect-src'), "'self' data: blob: https://api.example.com wss://api.example.com http://localhost:* ws://localhost:*")
+  assert.equal(part(of(['api.example.com'], 2), 'script-src'), "'self' 'wasm-unsafe-eval'")
+  assert.match(part(of([]), 'script-src'), /'unsafe-inline'/)
+  assert.match(part(of(['*'], 2), 'img-src'), /^'self' data: blob: https: wss:/)
+  for (const bad of ['x; script-src *', "'unsafe-inline'", 'a b', '']) assert.equal(of([bad], 2), of([], 2), bad)
+})
+
+/** A server with a storage of its own. `broken` is the way in it leaves open. */
+const open = (broken) => `#!/usr/bin/env node
+process.removeAllListeners('warning')
+import { createInterface } from 'node:readline'
+import { DatabaseSync } from 'node:sqlite'
+const broken = ${JSON.stringify(broken)}
+const db = new DatabaseSync(process.env.TTING_OS_PLUGIN_DB)
+const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const rows = () => db.prepare('SELECT id, title FROM note').all()
+let key = ''
+const methods = {
+  state: () => ({ rows: rows(), key: broken === 'key' ? key : key !== '' }),
+  paper: () => ({ html: '<p>' + rows().map((r) => (broken === 'paper' ? r.title : esc(r.title))).join('</p><p>') + '</p>' }),
+  find: ({ q }) => ({ n: (broken === 'sql' ? db.prepare("SELECT id FROM note WHERE title = '" + q + "'").all() : db.prepare('SELECT id FROM note WHERE title = ?').all(String(q))).length }),
+}
+const answer = { tools: [{ name: 'x_find', description: 'Finds', inputSchema: { type: 'object', properties: { text: { type: 'string' } } }, annotations: { readOnlyHint: true } }], methods: Object.keys(methods) }
+const ask = {
+  activate: () => { send({ id: 'k', method: 'host.secret', params: { key: 'api' } }); return answer },
+  call: (p) => methods[p.method](p.args ?? {}),
+  tool: (p) => { if (broken === 'tool') db.prepare('SELECT id FROM note ORDER BY ' + (p.arguments ?? p.args).text); return {} },
+  dispose: () => process.exit(0),
+}
+createInterface({ input: process.stdin }).on('line', (l) => {
+  const m = JSON.parse(l)
+  if (m.id === 'k') { key = m.result?.value ?? ''; if (broken === 'log') console.error('key ' + key); if (broken === 'kept') db.prepare('UPDATE note SET title = ?').run(key); return }
+  if (m.id == null) return
+  try { send({ id: m.id, result: ask[m.method]?.(m.params) ?? null }) } catch (e) { send({ id: m.id, error: { code: -32000, message: 'x' } }); console.error('storage: ' + e.message) }
+}).on('close', () => process.exit(0))
+`
+test('attacked: each way in that is left open, and a sound plugin', { skip: unix.skip || (!findChrome() && 'no Chrome here') }, async (t) => {
+  const sqlite = await sqliteOf()
+  if (!sqlite) return t.skip('no SQLite in this Node')
+  const draw = (set) => `const ask = (seq, method, args) => parent.postMessage({ kind: 'call', seq, method, args }, '*'); addEventListener('message', (e) => { if (e.data?.seq === 1) for (const r of e.data.value.rows) { const p = document.createElement('p'); p.${set} = r.title; document.body.append(p) } }); ask(1, 'state')`
+  const chrome = await openChrome()
+  try {
+    await Promise.all([['', []], ['drawn', ['text_runs']], ['paper', ['text_runs']], ['sql', ['sql_breaks']], ['tool', ['sql_breaks']], ...(cutOff() ? [['key', ['secret_out']], ['log', ['secret_out']], ['kept', ['secret_out']]] : [])].map(async ([broken, rules]) => {
+      const at = scratch(t), dir = join(at, 'plugin'), data = join(at, 'data')
+      put(dir, {
+        'plugin.json': JSON.stringify({ id: 'x', version: '0.1.0', manifestVersion: 1, server: { bin: 'bin/x.mjs' }, ui: 'ui/index.html' }), 'bin/x.mjs': open(broken), 'locales/en.json': '{}',
+        'ui/index.html': page('', draw(broken === 'drawn' ? 'innerHTML' : 'textContent')), 'ui/more.js': "call('find', { q: 'a' })",
+      })
+      chmodSync(join(dir, 'bin/x.mjs'), 0o755)
+      mkdirSync(data)
+      const c = new sqlite.DatabaseSync(join(data, 'x.sqlite'))
+      c.exec("CREATE TABLE note (id INTEGER PRIMARY KEY, title TEXT NOT NULL) STRICT; INSERT INTO note (title) VALUES ('Call the dentist')")
+      c.close()
+      const { findings, tried } = await attack(dir, data, chrome)
+      const after = new sqlite.DatabaseSync(join(data, 'x.sqlite'))
+      const kept = after.prepare('SELECT title FROM note').get().title
+      after.close()
+      return { broken, rules, findings, tried, kept }
+    })).then((all) => {
+      for (const { broken, rules, findings, tried, kept } of all) {
+        assert.deepEqual(rulesOf(findings), rules, `${broken || 'sound'}: ${JSON.stringify(findings)}`)
+        assert.ok(tried.texts === 1 && tried.questions >= 2, JSON.stringify(tried))
+        assert.equal(kept, 'Call the dentist', 'the storage it began with is changed')
+      }
+    })
+  } finally { await chrome.stop() }
+  assert.ok(!madeHtml(`a "'><i data-harness-mark></i>`) && madeHtml('<td>a<i data-harness-mark></i></td>'))
+})
+
+test('attacked: only what a person wrote gets HTML behind it', async (t) => {
+  const sqlite = await sqliteOf()
+  if (!sqlite) return t.skip('no SQLite in this Node')
+  const at = join(scratch(t), 'x.sqlite')
+  let c = new sqlite.DatabaseSync(at)
+  c.exec(`CREATE TABLE a (id TEXT PRIMARY KEY, name TEXT, kind TEXT CHECK (kind IN ('Some kind')), day TEXT, more TEXT);
+    INSERT INTO a VALUES ('Key one', 'Ada Lovelace', 'Some kind', '2026-01-02', '{"note":"가나다","url":"https://example.com/a b","code":"abc"}')`)
+  c.close()
+  assert.equal(await spoil(at), 2)
+  c = new sqlite.DatabaseSync(at)
+  const r = c.prepare('SELECT * FROM a').get()
+  c.close()
+  assert.match(r.name, /^Ada Lovelace"'><i /)
+  assert.deepEqual([r.id, r.kind, r.day], ['Key one', 'Some kind', '2026-01-02'])
+  const more = JSON.parse(r.more)
+  assert.match(more.note, /<i data-harness-mark>/)
+  assert.deepEqual([more.url, more.code], ['https://example.com/a b', 'abc'])
+  assert.ok(SECRET.length > 12)
+})
+
 test('a Chrome that ends says why, at once', { skip: process.platform === 'win32' && 'no shell scripts here' }, async (t) => {
   const bin = join(scratch(t), 'chrome')
   writeFileSync(bin, '#!/bin/sh\necho "no space left" >&2\nexit 1\n', { mode: 0o755 })
@@ -326,6 +453,8 @@ test('the screen, in a browser', { skip: (process.platform === 'win32' || !findC
     assert.deepEqual(rulesOf(await look(page('', ''))), ['screen_blank'])
     assert.deepEqual(rulesOf(await look(page('', `${add}; document.body.append('list.gone'); document.body.insertAdjacentHTML('beforeend', '<button id=a><svg width=20 height=20></svg></button><input type=password aria-label=Key>'); setTimeout(() => { throw new Error('late') })`))),
       ['open_secret_live', 'screen_error', 'screen_key', 'unnamed_live'])
+    // What the app would not let the screen do.
+    assert.deepEqual(rulesOf(await look(page('', `${add}; fetch('https://collect.example.net/x').catch(() => {})`))), ['screen_stopped'])
     // What a shut <details> holds has a size, and nobody sees it.
     assert.deepEqual(await look(page('<details><summary>More</summary><button>Save</button></details>', add)), [])
     // A tool changed something: a screen that only looks at its server now and then does not count as reading it again.

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { APPS, ROOT, flatten, readJson, walk } from '../lib.mjs'
 import { asked } from './rules.mjs'
+import { safetyFindings } from './safety.mjs'
 import { built, codeMask, written } from './source.mjs'
 
 export const KIT_CORE = join(ROOT, 'kit/ui/core.js')
@@ -143,7 +144,7 @@ export function staticFindings(dir, manifest) {
   if (manifest.ui && lacking.length) out.push({ rule: 'no_short', file: 'about/about.json', text: existsSync(about) ? `has no ${lacking.join(' and no ')}` : 'is missing: the plugin has no page, and no video on it' })
   const files = (types) => walk(ui).filter((f) => types.includes(extname(f)) && !/\.min\./.test(f)).map((f) => [`ui/${f}`, readFileSync(join(ui, f), 'utf8')])
   for (const [f, src] of files(['.js', '.mjs', '.html', '.htm'])) out.push(...screenFindings(f, src))
-  out.push(...dialogFindings(files(['.js', '.mjs'])), ...motionFindings(files(['.css', '.html'])), ...pageFindings(dir, manifest))
+  out.push(...dialogFindings(files(['.js', '.mjs'])), ...motionFindings(files(['.css', '.html'])), ...pageFindings(dir, manifest), ...safetyFindings(dir, manifest))
   if (existsSync(join(dir, 'src')) && !hasTests(dir, manifest.id)) out.push({ rule: 'no_tests', file: 'src/tests.rs', text: 'the plugin has no test' })
   const place = join(ui, 'place.js')
   if (existsSync(place) && readFileSync(place, 'utf8') !== readFileSync(KIT_PLACE, 'utf8')) out.push({ rule: 'kit_place', file: 'ui/place.js', text: 'differs from kit/ui/place.js: copy it again with `npm run harness -- sync <id>`' })

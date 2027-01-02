@@ -999,20 +999,20 @@ fn tracking_url(company: &str, number: &str) -> Option<String> {
     let page = [
         (
             "대한통운",
-            "https://trace.cjlogistics.com/next/tracking.html?wblNo=",
+            "https://trace.cjlogistics.com/next/tracking.html?wblNo=", // only a link
         ),
         (
             "한진",
-            "https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do?mCode=MN038&schLang=KR&wblnumText2=",
+            "https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do?mCode=MN038&schLang=KR&wblnumText2=", // only a link
         ),
-        ("로젠", "https://www.ilogen.com/web/personal/trace/"),
+        ("로젠", "https://www.ilogen.com/web/personal/trace/"), // only a link
         (
             "우체국",
-            "https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?sid1=",
+            "https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?sid1=", // only a link
         ),
         (
             "롯데",
-            "https://www.lotteglogis.com/home/reservation/tracking/linkView?InvNo=",
+            "https://www.lotteglogis.com/home/reservation/tracking/linkView?InvNo=", // only a link
         ),
     ];
     page.iter()

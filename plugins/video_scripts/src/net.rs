@@ -1,15 +1,14 @@
 //! Reading an address. Only the open internet: every name is looked up here, checked, and connected to by the address that was
 //! checked, again at every redirect.
+use plugin_kit::net::public_only;
 use plugin_kit::rpc::{Fault, user};
-use std::io::{self, Read};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
+use std::io::Read;
 use std::time::{Duration, Instant};
 
 pub const WAIT: Duration = Duration::from_secs(15);
 const MOST: u64 = 3 * 1024 * 1024;
 const AGENT: &str = "Mozilla/5.0 (compatible; video-scripts/1.0; page reader)";
 const REDIRECTS: usize = 5;
-const NOT_PUBLIC: &str = "not a public address";
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Reach {
@@ -37,45 +36,6 @@ impl From<Lost> for Fault {
             Lost::Busy | Lost::Refused => "error.network",
         })
     }
-}
-
-fn public_v4(ip: Ipv4Addr) -> bool {
-    let o = ip.octets();
-    !(ip.is_private()
-        || ip.is_loopback()
-        || ip.is_link_local()
-        || ip.is_broadcast()
-        || ip.is_documentation()
-        || ip.is_multicast()
-        || o[0] == 0
-        || o[0] >= 240
-        || (o[0] == 100 && (64..128).contains(&o[1]))
-        || (o[0] == 192 && o[1] == 0 && o[2] == 0)
-        || (o[0] == 198 && matches!(o[1], 18 | 19)))
-}
-
-fn is_public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => public_v4(v4),
-        IpAddr::V6(v6) => {
-            let s = v6.segments();
-            if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
-                let [.., a, b, c, d] = v6.octets();
-                return public_v4(Ipv4Addr::new(a, b, c, d));
-            }
-            // The global range alone, without the parts that carry an IPv4 address. Mapped addresses are outside it.
-            (s[0] & 0xe000) == 0x2000 && s[0] != 0x2002 && !(s[0] == 0x2001 && (s[1] < 0x200 || s[1] == 0xdb8)) && (s[0] & 0xfff0) != 0x3ff0
-        }
-    }
-}
-
-/// All addresses of a name must be public, not only the one that would be used.
-fn public_only(name: &str) -> io::Result<Vec<SocketAddr>> {
-    let found: Vec<SocketAddr> = name.to_socket_addrs()?.collect();
-    if found.is_empty() || found.iter().any(|a| !is_public(a.ip())) {
-        return Err(io::Error::other(NOT_PUBLIC));
-    }
-    Ok(found)
 }
 
 pub fn is_address(text: &str) -> bool {
@@ -118,13 +78,15 @@ fn ask(url: &str, wait: Duration, reach: Reach) -> Result<ureq::Response, Lost> 
         #[cfg(test)]
         Reach::Anywhere => agent,
     };
-    agent.build().get(url).call().map_err(|e| {
-        let said = e.to_string();
-        eprintln!("net: {said}");
-        match e {
-            _ if said.contains(NOT_PUBLIC) => Lost::Private,
-            ureq::Error::Status(code, _) if code < 500 && code != 429 => Lost::Refused,
-            _ => Lost::Busy,
+    agent.build().get(url).call().map_err(|e| match e {
+        ureq::Error::Status(code, _) => {
+            eprintln!("net: HTTP {code}");
+            if code < 500 && code != 429 { Lost::Refused } else { Lost::Busy }
+        }
+        ureq::Error::Transport(t) => {
+            eprintln!("net: {:?}", t.kind());
+            let why = std::error::Error::source(&t).and_then(|s| s.downcast_ref::<std::io::Error>());
+            if why.is_some_and(|w| w.kind() == std::io::ErrorKind::PermissionDenied) { Lost::Private } else { Lost::Busy }
         }
     })
 }
@@ -163,16 +125,6 @@ pub fn serve(answers: Vec<(u16, String, Vec<u8>)>) -> (String, std::sync::mpsc::
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn stays_out_of_private_networks() {
-        for ip in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "255.255.255.255", "224.0.0.1", "198.18.0.1", "::1", "::", "fe80::1", "fc00::1", "::ffff:127.0.0.1", "::ffff:8.8.8.8", "::127.0.0.1", "64:ff9b::a00:1", "2002:7f00:1::", "2001::1", "2001:db8::1", "ff02::1"] {
-            assert!(!is_public(ip.parse().unwrap()), "{ip}");
-        }
-        for ip in ["8.8.8.8", "1.1.1.1", "2606:4700::1111", "2001:4860:4860::8888", "64:ff9b::808:808"] {
-            assert!(is_public(ip.parse().unwrap()), "{ip}");
-        }
-    }
 
     #[test]
     fn refuses_addresses_of_this_computer_and_other_schemes() {

@@ -1,12 +1,13 @@
 //! What every plugin does the same way. A plugin implements [`Plugin`] and calls [`run`]; the rest of the contract with the app
 //! (HARNESS.md, "The contract") is kept here: the JSON-RPC loop, `host.*` calls, the plugin's SQLite file, its texts, tools with
-//! approval cards, what the assistant may press by itself, and the standalone MCP server.
+//! approval cards, what the assistant may press by itself, the standalone MCP server, and which addresses may be read.
 //!
 //! `rusqlite` and `serde_json` come from here, so that a plugin and the kit always use the same version.
 pub mod app;
 pub mod db;
 pub mod host;
 pub mod mcp;
+pub mod net;
 pub mod rpc;
 pub mod text;
 pub mod tools;

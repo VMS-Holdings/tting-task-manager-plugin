@@ -1,9 +1,12 @@
 //! Reading CSV text, CSV addresses and workbooks into typed tables.
 use crate::data::model::Column;
 use crate::data::util::{parse_date, parse_number};
+use plugin_kit::net::is_public;
 use rusqlite::types::Value as Sql;
 use std::io::Read;
+use std::net::{SocketAddr, ToSocketAddrs};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 pub const MAX_ROWS: usize = 1_000_000;
@@ -147,12 +150,24 @@ pub fn valid_url(url: &str) -> bool {
         .is_some_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
 }
 
-/// Downloads a CSV address.
+/// Looks up a name for [`fetch`]. The person may name a server of their own network; a page on the internet may not send us there.
+fn stays_outside(netloc: &str, outside: &AtomicBool) -> std::io::Result<Vec<SocketAddr>> {
+    let found: Vec<SocketAddr> = netloc.to_socket_addrs()?.collect();
+    let open = found.iter().all(|a| is_public(a.ip()));
+    if outside.fetch_or(open, Ordering::Relaxed) && !open {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
+    Ok(found)
+}
+
+/// Downloads a CSV address. Nothing of the address is logged: whoever has it may read the file.
 pub fn fetch(url: &str) -> Result<String, String> {
+    let outside = AtomicBool::new(false);
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(15))
         .timeout(Duration::from_secs(90))
         .redirects(5)
+        .resolver(move |netloc: &str| stays_outside(netloc, &outside))
         .build();
     let resp = match agent
         .get(&csv_address(url))
@@ -161,7 +176,10 @@ pub fn fetch(url: &str) -> Result<String, String> {
     {
         Ok(r) => r,
         Err(e) => {
-            eprintln!("fetch {url}: {e}");
+            match e {
+                ureq::Error::Status(code, _) => eprintln!("csv: HTTP {code}"),
+                ureq::Error::Transport(t) => eprintln!("csv: {:?}", t.kind()),
+            }
             return Err("error.fetch".into());
         }
     };
@@ -321,6 +339,16 @@ pub fn typed_rows(raw: &Raw, columns: &[Column]) -> Vec<Vec<Sql>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_outside_cannot_send_us_into_the_network() {
+        let outside = AtomicBool::new(false);
+        assert!(stays_outside("192.168.0.9:80", &outside).is_ok());
+        assert!(stays_outside("10.0.0.9:80", &outside).is_ok());
+        assert!(stays_outside("8.8.8.8:443", &outside).is_ok());
+        assert!(stays_outside("192.168.0.9:80", &outside).is_err());
+        assert!(stays_outside("1.1.1.1:443", &outside).is_ok());
+    }
 
     #[test]
     fn reads_csv_with_types_and_odd_headers() {

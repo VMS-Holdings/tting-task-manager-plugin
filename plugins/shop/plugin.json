@@ -1,6 +1,6 @@
 {
   "id": "shop",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
@@ -27,7 +27,7 @@
   "mcp": { "name": "shop", "args": ["mcp"] },
   "requires": { "plugins": [], "mcp": [] },
   "permissions": {
-    "network": ["*"],
+    "network": ["*", "api.frankfurter.dev", "open.er-api.com", "api.channel.io", "www.domeggook.com", "domeggook.com", "detail.1688.com"],
     "filesystem": ["data"],
     "run": [],
     "app": ["tasks:write"]

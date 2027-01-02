@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- The permissions now name the sites of the suggested feeds, beside any address you add yourself.
+- The log of the plugin no longer holds the addresses of your feeds.
+
 ## 0.1.5
 
 - What you are typing no longer lands in another row when the assistant changes the list at the same moment.

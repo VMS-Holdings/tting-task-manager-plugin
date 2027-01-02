@@ -31,7 +31,9 @@ What a plugin is made of. In which order to work, how to try it in the app, the 
 5. If the plugin compiles, add `build.mjs`. It is called as `node build.mjs --platform <platform> --out <dir>` and must
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
-   or MCP servers it needs in `requires` (see [Connecting plugins](#connecting-plugins)). Never add OAuth client secrets: third-party MCP connections are made by the app.
+   or MCP servers it needs in `requires` (see [Connecting plugins](#connecting-plugins)). `network` names every host the code
+   knows; `*` is only for addresses a person gives, and the known hosts stand beside it. What a plugin may send and how it
+   keeps what comes in from doing harm is in [HARNESS.md](./HARNESS.md#security). Never add OAuth client secrets: third-party MCP connections are made by the app.
 7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
    tting-os passes the same variables as `TTING_OS_*`, so read both names. `plugin_kit::app_env` does.
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
@@ -41,7 +43,7 @@ What a plugin is made of. In which order to work, how to try it in the app, the 
    The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_TASK_MANAGER_PLUGIN_DATA`,
    temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
    `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
-   outside the sandbox.
+   outside the sandbox. Its screen loads and sends only to its own files and the hosts of `permissions.network`.
 8. A plugin that is for tting-task-manager too can draw a view in a slot of an app screen with `contributes.views`
    (`{ "slot", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the UI folder).
    The app has six slots:

@@ -213,10 +213,10 @@ its window and 480 px wide. Pull requests run everything on the plugins they cha
 
 | Seen in | Rules |
 |---|---|
-| The files | `no_app` · `no_apps` · `no_widget` · `no_short` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `browser_dialog` · `moves_all` · `moves_on` · `no_page` · `untold` · `no_tests` · `example_left` |
+| The files | `no_app` · `no_apps` · `no_widget` · `no_short` · `unnamed` · `unseen` (pressed, but not a button) · `unmarked` (chosen by its class only) · `open_secret` · `kit_core` · `kit_place` · `browser_dialog` · `moves_all` · `moves_on` · `no_page` · `untold` · `no_tests` · `example_left` · `runs_text` · `loads_outside` · `open_frame` · `unnamed_host` · `to_tting` · `weak_line` |
 | The code | `test_fails` · `lint` |
-| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `slow_start` · `stays` · `noise` · `unreached` (a table without tools) · `not_a_tool` (given to other plugins) |
-| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` · `faint` · `sideways` · `small` · `no_focus` · `raw_value` · `slow_call` · `slow_screen` · `restless` · `widget_cut` |
+| The process | `no_start` · `no_tools` · `bad_tool` · `no_asks` · `uncovered` · `stray` · `unasked` · `undeclared_call` · `mcp_asks` · `mcp_down` · `takes_unknown` · `sample_fails` · `runs_unasked` · `deaf` · `slow_start` · `stays` · `noise` · `unreached` (a table without tools) · `not_a_tool` (given to other plugins) · `sql_breaks` · `secret_out` |
+| The screen | `screen_blank` · `screen_error` · `screen_key` · `stale` · `no_place` · `no_return` · `unnamed_live` · `open_secret_live` · `faint` · `sideways` · `small` · `no_focus` · `raw_value` · `slow_call` · `slow_screen` · `restless` · `widget_cut` · `screen_stopped` · `text_runs` |
 
 `no_apps`, `no_widget`, `no_short`, `unreached`, `not_a_tool` and `widget_cut` came with version 2 of the contract.
 
@@ -232,6 +232,8 @@ With `--run` the check goes to each tab, presses one button of each kind there, 
 plugin has told another place. It lists the ways it went under `[places]`, with the presses that changed most of the screen and told
 no place: read them, since only you know which of them is another screen. Each widget is drawn at its size in all seven languages,
 empty and with the sample data.
+
+After that it is attacked: see [Security](#security) for what is tried, and for what only a reader finds.
 
 Each finding says how to correct it. A finding that is wrong is a bug of the harness: correct the rule in `scripts/harness/`
 and add the case to `scripts/test/harness.test.mjs`.
@@ -292,6 +294,44 @@ Skill: `pr-workflow`.
 | Each calculation, date rule and approval has a test. Change the rule on purpose, see the test fail and put the rule back: a test that still passes does not test it | *tests_catch* · `no_tests` · `test_fails` |
 | A migration only adds, and what the version before stored still opens | *old_data* |
 | `cargo clippy` says nothing. Names and comments say what the code does now, and what nothing uses is gone | *reads_well* · `lint` |
+
+### Security
+
+Skill: `security-audit`, on the change you made ("Diff review").
+
+**What a person keeps in a plugin stays on their computer.** Nothing of it goes to tting. It goes to another service only when the
+person connected that service, gave its address or asked for it, and its host stands in `permissions.network`, which the app shows
+before it installs the plugin. `*` is for addresses only the person knows: name the hosts your code knows beside it.
+
+| What holds | Noticed by |
+|---|---|
+| Something is sent only after the person pressed for it or switched it on, and no more than that needs | *sent_on_purpose* · `unnamed_host` · `to_tting` · `weak_line` |
+| A key is read with `host.secret` where it is used and goes to its own service only. Answers, storage, files, logs, errors and addresses say at most that there is one | *keys_stay* · `secret_out` |
+| Text stays text on the screen: `h()` and `textContent` draw it. Where the server has to make HTML, it escapes every value. HTML from outside is shown in a frame with `sandbox: ""` | *html_from_text* · `text_runs` · `runs_text` · `open_frame` |
+| The screen runs and loads only the files of the plugin | `loads_outside` · `screen_stopped` |
+| A value goes into SQL as a parameter. The name of a column and an order come from a list in the code. The words of a search go to FTS5 in double quotes, with each quote in them doubled | *sql_from_list* · `sql_breaks` |
+| An address from a person, a file or a model is read over `http` or `https`, on the open internet only, with a limit on time and size: `plugin_kit::net::public_only` as the resolver of the client checks it again at each redirect. Where people keep files on a server of their own, the address they typed may lead there, a redirect may not. A request with a key follows no redirect | *addresses_checked* |
+| A path stays in the folder it is meant for after `canonicalize`, and what is unpacked has a limit for all of it together | *files_in_place* |
+| A program of `host.run` gets its arguments from the code. A value from outside comes in on its input, or where it cannot be read as an option. `claude` runs without tools | *program_arguments* |
+| A text that begins with `=`, `+`, `-` or `@` goes into a spreadsheet as text. A link opens when it is pressed, and only `http` and `https` | *sheets_and_links* |
+| What a page, a mail, a file or a model says can change what is shown. It sends, removes and runs nothing without a person in between | *text_gives_no_orders* |
+
+What the app holds back, and what it cannot:
+
+- **The screen** loads and sends only to its own files and to the hosts of `permissions.network`. With `"harness"` in the manifest it also
+  runs scripts from files only: one written in the page, or in a text that became HTML, does nothing. `check --run` opens the screens
+  under the same policy (`scripts/harness/policy.mjs`), so what the app would stop shows as `screen_stopped`.
+- **The server** has no network at all when `permissions.network` is empty. With one host in it the operating system lets it reach every
+  host, because it cannot tell them apart by name. That it keeps to the ones it names is up to its code.
+- **A program** of `permissions.run` runs outside the sandbox, with everything the person may do.
+
+`check --run` tries it on a copy of the storage: HTML behind every text a person could have written, with each tab, widget and kind of
+button opened on it; a quote and a bracket in each value of every tool and every call of the screen, until SQLite says that a statement
+broke; and a made-up secret for every one the plugin asks for, looked for in its answers, its storage and its log. The plugin has no
+network during that, so nothing gets out. It does not reach what needs an account, a file or a value it cannot guess: read those
+places yourself.
+
+A hole in a plugin people already have is reported as [SECURITY.md](./SECURITY.md) says, not in a public issue.
 
 ### Speed
 
@@ -359,7 +399,7 @@ at it. What the assistant could not find on the screen has no name; what it coul
 
 ## Evaluation
 
-`eval <id>` asks the questions in `harness/criteria.json` with the role skills as the measure. Every plugin gets ten groups, and one or
+`eval <id>` asks the questions in `harness/criteria.json` with the role skills as the measure. Every plugin gets eleven groups, and one or
 two more for the field of its category:
 
 | Area | What the judge sees |
@@ -368,6 +408,7 @@ two more for the field of its category:
 | use | the same pictures, what can be pressed on each screen, the code of the screen, the texts |
 | assistant · ai · personal data | the tools and their cards, the server, the manifest, the tables, the texts |
 | code | the server, the screen, the tables and the tests, in up to four calls, with the results of the tests and clippy |
+| security | the manifest, the server, the screen and the tables, in up to four calls |
 | speed | how long the start, the screens and each call took, the tables, the server and the screen |
 | words · page | the texts, the page, the notes of the version, and for the page the manifest, the tools, the server and the pictures |
 | video | a picture for each second of it, how it begins in every language, the page. Without a video its questions stay open as `person` |

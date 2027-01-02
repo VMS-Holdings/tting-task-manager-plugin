@@ -1,6 +1,6 @@
 {
   "about": "What npm run harness -- eval asks. `area` is what the marks are added up by, `skill` the role skill of the app that is the measure, `look` the evidence. A skill the app does not have is one of this repository, in `.claude/skills`. `first`: files with most of it come first when not everything fits. `parts`: nothing is left out, the questions are asked again for each part. `always` groups are asked of every plugin, `field` groups of the categories harness/roles.json gives their skill to. A changed question needs a new `version`: marks of two versions are not compared.",
-  "version": 3,
+  "version": 4,
   "always": [
     {
       "area": "design", "skill": "design-checks", "read": ["references/composition.md", "references/build-rules.md"], "look": ["pictures", "measured", "css"],
@@ -68,6 +68,20 @@
         { "id": "tests_catch", "weight": 3, "asks": "Would a test fail if the calculation, the date rule or the approval this plugin stands on were changed, on data where the wrong rule gives another result?" },
         { "id": "old_data", "weight": 2, "asks": "Does what an earlier version stored still open and keep its meaning, through migrations that only add?" },
         { "id": "reads_well", "weight": 1, "asks": "Do names and comments say what the code does now, in functions short enough to follow, with nothing left that nothing uses?" }
+      ]
+    },
+    {
+      "area": "security", "skill": "security-audit", "read": ["CLIENT-SIDE.md"], "look": ["manifest", "server", "ui", "migrations"], "first": "innerHTML|srcdoc|format!|secret|https?:|http|Path|Command|host\\.run|eprintln", "parts": true,
+      "criteria": [
+        { "id": "sent_on_purpose", "weight": 3, "asks": "Does the plugin send something to another service only after the person connected that service, gave its address or pressed for it, with no more in it than that needs, nothing in the background that no setting or text names, and nothing to tting?" },
+        { "id": "keys_stay", "weight": 3, "asks": "Is each key read with host.secret where it is used and sent only to the service it belongs to, and is it kept out of answers, the storage, files, logs, errors and addresses?" },
+        { "id": "html_from_text", "weight": 3, "asks": "Where HTML is made from text (innerHTML, srcdoc, a page or a paper the server writes), is every value escaped for the place it stands in, and is HTML from outside shown only in a frame that runs nothing?" },
+        { "id": "sql_from_list", "weight": 3, "asks": "Is every value a parameter of its SQL, and does the name of a column, an order or the words of a full-text search get in only from a list in the code or in quotes that the value cannot end?" },
+        { "id": "addresses_checked", "weight": 2, "asks": "Is an address from a person, a file or a model read only over http and https and only on the open internet, checked again at each redirect, with a limit on time and size?" },
+        { "id": "files_in_place", "weight": 2, "asks": "Do paths from the screen, the assistant and archives stay inside the folder they are meant for, and has what is read and unpacked a limit?" },
+        { "id": "program_arguments", "weight": 2, "asks": "Does each program of host.run get its arguments from the code, with a value from outside only where it cannot become another option, and with no more tools or rights than the task needs?" },
+        { "id": "sheets_and_links", "weight": 1, "asks": "Is a text that begins like a formula written into a spreadsheet or CSV as text, and does a link open only when it is http or https and somebody pressed it?" },
+        { "id": "text_gives_no_orders", "weight": 3, "asks": "Can what a page, a mail, a file or a model says at most change what is shown, with nothing sent, removed or run because of it without a person in between?" }
       ]
     },
     {

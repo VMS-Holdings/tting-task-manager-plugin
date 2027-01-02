@@ -865,6 +865,39 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
     assert_eq!(store.runs("channeltalk", 10).len(), 4);
 }
 
+/// 0.5.0 kept the list it was at as a number, and had no `queued` list.
+#[test]
+fn channel_talk_goes_on_from_a_place_kept_by_0_5_0() {
+    let store = store_in("ct-before");
+    let http = FakeHttp::new(vec![
+        (
+            "state=snoozed&sortOrder=desc&limit=100&since=tok2",
+            200,
+            None,
+            json!({ "userChats": [] }),
+        ),
+        ("state=closed", 429, Some(7), json!({})),
+    ]);
+    let mut c = Connector {
+        kind: "channeltalk".into(),
+        enabled: true,
+        cursor: json!({ "scan": "2026-12-20T09:00:00", "phase": 1, "next": "tok2", "high": null, "scan_high": null, "swept_at": null, "sweep": true }),
+        ..Default::default()
+    };
+    let creds = Creds {
+        key: "k".into(),
+        secret: "s".into(),
+        ..Default::default()
+    };
+    let run = connect::run(&store, &http, &creds, &mut c, true, 10);
+    assert_eq!(run.status, "rate_wait", "{:?}", c.error);
+    // The place is kept by its name from here on.
+    assert_eq!(
+        (&c.cursor["phase"], &c.cursor["next"]),
+        (&json!("closed"), &Value::Null)
+    );
+}
+
 #[test]
 fn channel_talk_reads_chats_that_wait_for_an_agent() {
     let store = store_in("ct-queue");
@@ -3372,4 +3405,148 @@ fn channel_talk_goes_on_after_a_lost_chat_and_stops_on_a_list_without_end() {
         assert_eq!(store.ticket_count(), want, "{gone}{endless}");
         assert!(http.inner.seen.lock().unwrap().len() < 80);
     }
+}
+
+/// The app, noting what was asked of it and whether `tick` was answered by then. `gate` keeps it from answering.
+struct Watch {
+    tasks: Arc<FakeTasks>,
+    gate: Mutex<()>,
+    answered: std::sync::atomic::AtomicBool,
+    asked: Mutex<Vec<(bool, String)>>,
+}
+
+impl crate::cx::app::TaskHost for Watch {
+    fn call(&self, method: &str, args: Value) -> Result<Value, String> {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        drop(self.gate.lock().unwrap());
+        let late = self.answered.load(std::sync::atomic::Ordering::SeqCst);
+        let about = args["ref"].as_str().unwrap_or(method).to_string();
+        self.asked.lock().unwrap().push((late, about));
+        self.tasks.call(method, args)
+    }
+}
+
+/// Waits for what `tick` left running.
+fn rest(app: &Arc<App>) {
+    while call(app, "jobs", json!({}))["working"] == true {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// Three open conversations whose tasks are in the app.
+fn in_the_app(name: &str) -> (Arc<App>, Arc<Watch>) {
+    let (app, _data, _d) = setup(name);
+    let tasks = FakeTasks::new();
+    app.set_task_host(tasks.clone());
+    let at = now_local();
+    let ago = |m: i64| crate::cx::util::fmt(at - chrono::Duration::minutes(m));
+    let me = Person {
+        id: "p1".into(),
+        name: "김하늘".into(),
+        affiliation: "inhouse".into(),
+        ..Default::default()
+    };
+    app.store().save_person(&me).unwrap();
+    let account = Account {
+        id: "csv:김하늘".into(),
+        source: "csv".into(),
+        ext_id: "김하늘".into(),
+        name: "김하늘".into(),
+        kind: "agent".into(),
+        person: "p1".into(),
+        ..Default::default()
+    };
+    app.store().upsert_accounts(&[account]).unwrap();
+    call(&app, "set_me", json!({ "person": "p1" }));
+    let rules = json!({ "rules": [{ "id": "mine", "mine": true, "to_app": true }] });
+    call(&app, "save_task_rules", rules);
+    let open = ["A", "B", "C"].map(|id| {
+        let mut t = ticket(id, &ago(60), Some(&ago(55)), None, "chat", "김하늘");
+        t.last_message_at = Some(ago(5));
+        let asks = Message {
+            at: ago(60),
+            sender: "customer".into(),
+            account: String::new(),
+            text: format!("배송 문의 {id}"),
+        };
+        (t, vec![asks])
+    });
+    app.store().upsert(&open, at).unwrap();
+    call(&app, "run_tasks", json!({}));
+    assert_eq!(tasks.take().len(), 3);
+    let watch = Arc::new(Watch {
+        tasks,
+        gate: Mutex::default(),
+        answered: Default::default(),
+        asked: Mutex::default(),
+    });
+    app.set_task_host(watch.clone());
+    (app, watch)
+}
+
+/// What is asked after the answer counts as use of the plugin, and the app updates only a plugin at rest.
+#[test]
+fn a_tick_asks_the_app_before_it_is_answered() {
+    let (app, watch) = in_the_app("rest");
+    app.handle("tick", &json!({})).unwrap();
+    watch
+        .answered
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    rest(&app);
+    let asked = watch.asked.lock().unwrap().clone();
+    assert_eq!(asked.len(), 3, "{asked:?}");
+    assert!(asked.iter().all(|(late, _)| !late), "{asked:?}");
+}
+
+/// The app gives `tick` 50 seconds, so one that does not answer may not hold it up. What was not reached comes first next time.
+#[test]
+fn an_app_that_is_slow_does_not_hold_up_a_tick() {
+    let (app, watch) = in_the_app("slow");
+    let wait = std::time::Duration::from_millis;
+    let closed = watch.gate.lock().unwrap();
+    let began = std::time::Instant::now();
+    app.sync_app_within(wait(200));
+    assert!(began.elapsed() < wait(5000));
+    drop(closed);
+    let reached = || -> Vec<String> {
+        let asked = watch.asked.lock().unwrap();
+        asked.iter().map(|(_, about)| about.clone()).collect()
+    };
+    while reached().is_empty() {
+        std::thread::sleep(wait(10));
+    }
+    std::thread::sleep(wait(200));
+    assert_eq!(reached(), ["T-1"], "nothing new is begun once the time is up");
+    app.sync_app_within(wait(20_000));
+    assert_eq!(reached(), ["T-1", "T-2", "T-3", "T-1"]);
+}
+
+/// Asking the model counts as use as well, so one that does not answer is left alone for a while.
+#[test]
+fn quality_checks_do_not_ask_a_failing_model_every_minute() {
+    let d = dir("qa-down");
+    let host = json!({ "host": { "dir": env!("CARGO_MANIFEST_DIR"), "data_dir": d, "db_path": d.join("customer_service.sqlite"), "lang": "ko", "config": { "model": "auto" } } });
+    let model = Arc::new(Shaky {
+        down: Mutex::new(true),
+        asked: Mutex::new(0),
+    });
+    let app = Arc::new(App::with_fakes(
+        crate::link::Link::alone("cx"),
+        Some(model.clone()),
+        None,
+        HashMap::new(),
+    ));
+    app.handle("activate", &host).unwrap();
+    call(
+        &app,
+        "import_csv",
+        json!({ "text": PHONE, "source": "phone" }),
+    );
+    let criteria = json!({ "items": [{ "id": "greet", "name": "인사", "rule": "첫 인사", "weight": 10 }], "start": "closed" });
+    call(&app, "save_qa_criteria", json!({ "criteria": criteria }));
+    for _ in 0..3 {
+        app.handle("tick", &json!({})).unwrap();
+        rest(&app);
+    }
+    assert_eq!(*model.asked.lock().unwrap(), 1);
 }

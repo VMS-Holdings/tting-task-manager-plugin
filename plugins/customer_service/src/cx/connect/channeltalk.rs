@@ -16,6 +16,8 @@ pub struct ChannelTalk;
 
 pub const BASE: &str = "https://api.channel.io/open/v5";
 const PHASES: [&str; 5] = ["opened", "queued", "snoozed", "check", "closed"];
+/// What the numbers in the cursors of 0.5.0 and before stand for.
+const OLD_PHASES: [&str; 4] = ["opened", "snoozed", "check", "closed"];
 pub const PAGE: usize = 100;
 /// Messages kept of one chat: the newest ones, and the first few when there are more.
 pub const RECENT: usize = 200;
@@ -254,8 +256,8 @@ impl Source for ChannelTalk {
         self.step_with(http, c, cursor, since, &Nothing)
     }
 
-    /// `cursor`: `{ scan, phase, next, high, scan_high, sweep, swept_at }`. `scan` is when this pass over the lists
-    /// started. A cursor of an earlier release has no `scan`: a new pass starts, keeping its `high`.
+    /// `cursor`: `{ scan, phase, next, high, scan_high, sweep, swept_at }`. `phase` is one of `PHASES`, `scan` when this
+    /// pass over the lists started. A cursor of an earlier release has no `scan`: a new pass starts, keeping its `high`.
     fn step_with(
         &self,
         http: &dyn Http,
@@ -291,11 +293,15 @@ impl Source for ChannelTalk {
             let now = now_local();
             let swept = cursor["swept_at"].as_str().and_then(crate::cx::util::parse);
             cur = json!({
-                "scan": fmt(now), "phase": 0, "next": null, "high": cursor["high"], "scan_high": null,
+                "scan": fmt(now), "phase": PHASES[0], "next": null, "high": cursor["high"], "scan_high": null,
                 "swept_at": cursor["swept_at"], "sweep": swept.is_none_or(|t| now - t >= Duration::hours(24)),
             });
         }
-        let phase = (cur["phase"].as_u64().unwrap_or(0) as usize).min(PHASES.len() - 1);
+        let at = match cur["phase"].as_u64() {
+            Some(n) => OLD_PHASES.get(n as usize).copied(),
+            None => cur["phase"].as_str(),
+        };
+        let phase = PHASES.iter().position(|p| Some(*p) == at).unwrap_or(0);
         let scan = cur["scan"].as_str().unwrap_or_default().to_string();
         let since_text = fmt(since);
 
@@ -346,7 +352,7 @@ impl Source for ChannelTalk {
                 batch.seen.push(id);
             }
             if batch.seen.len() < PAGE {
-                cur["phase"] = json!(phase + 1);
+                cur["phase"] = json!(PHASES[phase + 1]);
             }
             return Ok(Step::Page {
                 batch,
@@ -451,7 +457,7 @@ impl Source for ChannelTalk {
         cur["next"] = json!(next);
         if next.is_none() {
             if phase + 1 < PHASES.len() {
-                cur["phase"] = json!(phase + 1);
+                cur["phase"] = json!(PHASES[phase + 1]);
             } else {
                 let high = match (cur["high"].as_str(), scan_high.as_deref()) {
                     (Some(a), Some(b)) => Some(a.max(b)),

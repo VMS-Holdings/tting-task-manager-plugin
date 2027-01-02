@@ -206,8 +206,11 @@ impl App {
             },
             // The app waits for a tick to end, and the marketplaces may be slow.
             "tick" => {
-                let app = self.clone();
-                thread::spawn(move || app.tick());
+                let (app, keys) = (self.clone(), self.host.ahead(&stores::secret_keys(self).unwrap_or_default()));
+                thread::spawn(move || {
+                    keys.hold();
+                    app.tick();
+                });
                 Ok(Value::Null)
             }
             "config_changed" | "lang_changed" | "page" => Ok(Value::Null),

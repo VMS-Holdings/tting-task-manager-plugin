@@ -3,6 +3,7 @@
 ## 0.3.1
 
 - When Shopify refuses a store, Shop now tells why: the app is not installed in that store yet, or the app and the store are in different Shopify organizations. Both used to say that the key was wrong.
+- Updates now come in by themselves while inquiries are collected from a help desk or a mailbox. Before, reading its key every few minutes made Shop look in use, so a new version waited until you restarted the app.
 
 ## 0.3.0
 

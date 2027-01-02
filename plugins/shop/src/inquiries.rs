@@ -24,6 +24,10 @@ const INLETS: [&str; 4] = ["channel", "mail", "freshdesk", "file"];
 /// The values of an inlet that are kept as secrets.
 const SECRETS: [&str; 4] = ["access_key", "access_secret", "password", "api_key"];
 
+fn secret_key(id: &str, k: &str) -> String {
+    format!("inlet.{id}.{k}")
+}
+
 pub struct Inlet {
     pub id: String,
     pub kind: String,
@@ -67,7 +71,7 @@ impl Keys<'_> {
             return v;
         }
         if SECRETS.contains(&k) {
-            return self.id.and_then(|id| self.app.host.secret(&format!("inlet.{id}.{k}"))).unwrap_or_default();
+            return self.id.and_then(|id| self.app.host.secret(&secret_key(id, k))).unwrap_or_default();
         }
         s(self.config, k)
     }
@@ -151,7 +155,7 @@ fn inlet_save(app: &App, args: &Value, keep: bool) -> Rpc {
     for k in SECRETS {
         let v = if moved.is_some() { Some(keys.get(k)).filter(|v| !v.is_empty()) } else { opt(typed, k) };
         if let Some(v) = v {
-            app.host.set_secret(&format!("inlet.{id}.{k}"), Some(&v)).map_err(|_| user("error.secret"))?;
+            app.host.set_secret(&secret_key(&id, k), Some(&v)).map_err(|_| user("error.secret"))?;
         }
     }
     let config = match kind.as_str() {
@@ -189,7 +193,7 @@ pub fn inlet_edit(c: &Connection, id: &str, name: Option<&str>, url: Option<&str
 fn inlet_drop(app: &App, c: &Connection, id: &str) -> Out<()> {
     c.execute("UPDATE inlets SET gone = 1, is_on = 0, config = '{}' WHERE id = ?1", [id])?;
     for k in SECRETS {
-        let _ = app.host.set_secret(&format!("inlet.{id}.{k}"), None);
+        let _ = app.host.set_secret(&secret_key(id, k), None);
     }
     Ok(())
 }
@@ -406,11 +410,19 @@ fn pull_these(app: &Arc<App>, list: &[String]) -> Rpc {
     Ok(json!({ "n": n, "error": error }))
 }
 
+/// What is read by itself: the id and the kind.
+fn pulled(app: &App) -> Out<Vec<(String, String)>> {
+    Ok(db::all(&app.db()?, "SELECT id, kind FROM inlets WHERE gone = 0 AND is_on = 1 AND kind <> 'file'", [], |r| Ok((r.get(0)?, r.get(1)?)))?)
+}
+
 pub fn pull_all(app: &Arc<App>) -> Rpc {
-    let c = app.db()?;
-    let list = db::all(&c, "SELECT id FROM inlets WHERE gone = 0 AND is_on = 1 AND kind <> 'file'", [], |r| r.get::<_, String>(0))?;
-    drop(c);
-    pull_these(app, &list)
+    pull_these(app, &pulled(app)?.into_iter().map(|(id, _)| id).collect::<Vec<_>>())
+}
+
+/// The secrets `pull_all` needs.
+pub fn secret_keys(app: &App) -> Out<Vec<String>> {
+    let keys = |(id, kind): (String, String)| need(&kind).iter().filter(|k| SECRETS.contains(k)).map(|k| secret_key(&id, k)).collect::<Vec<_>>();
+    Ok(pulled(app)?.into_iter().flat_map(keys).collect())
 }
 
 fn draft_later(app: &Arc<App>) {

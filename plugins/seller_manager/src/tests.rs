@@ -7,7 +7,7 @@ use crate::rpc::{lock, user};
 use chrono::{Days, Local};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 const NAVER_SECRET: &str = "$2a$04$abcdefghijklmnopqrstuu";
@@ -2641,4 +2641,54 @@ mod ftp {
         to.host.ftp = "localhost:1".into();
         assert_eq!(client.put(&to, &one), Err(Fail::Offline));
     }
+}
+
+/// What is asked after the answer counts as use of the plugin, and the app updates only a plugin at rest.
+#[test]
+fn a_tick_reads_the_keys_before_it_is_answered() {
+    let b = Bench::new();
+    b.call("features.set", json!({ "id": "sell", "on": true }));
+    b.call("stores.connect", naver_args());
+    b.answers(|r| if r.url.contains("last-changed-statuses") { (200, json!({ "data": { "lastChangeStatuses": [] } })) } else { works(r) });
+    let (answered, late) = (Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(vec![])));
+    let (told, asked, app) = (answered.clone(), late.clone(), lock(&b.app.host.stand_in).clone().unwrap());
+    *lock(&b.app.host.stand_in) = Some(Arc::new(move |method, p| {
+        if method == "host.secret" {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            lock(&asked).push(told.load(Ordering::SeqCst));
+        }
+        app(method, p)
+    }));
+    let read = || crate::db::setting(&b.app.db().unwrap(), "orders.1.at").unwrap().is_some();
+    assert!(!read());
+    b.app.handle("tick", &json!({})).unwrap();
+    answered.store(true, Ordering::SeqCst);
+    let began = std::time::Instant::now();
+    while !read() {
+        assert!(began.elapsed().as_secs() < 20, "the orders were not read");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(*lock(&late), [false]);
+    // What a person began still asks the app, which then leaves the plugin running.
+    b.call("stores.check", json!({ "id": 1 }));
+    assert_eq!(*lock(&late), [false, true]);
+}
+
+#[test]
+fn a_key_read_ahead_gives_way_to_a_new_one() {
+    let b = Bench::new();
+    let host = &b.app.host;
+    host.set_secret("k", Some("old")).unwrap();
+    let app_side = lock(&host.stand_in).clone();
+    let keys = host.ahead(&["k".into()]);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            keys.hold();
+            *lock(&host.stand_in) = Some(Arc::new(|_, _| Err("asked again".into())));
+            assert_eq!(host.secret("k").unwrap(), Some("old".to_string()));
+            *lock(&host.stand_in) = app_side.clone();
+            host.set_secret("k", Some("new")).unwrap();
+            assert_eq!(host.secret("k").unwrap(), Some("new".to_string()));
+        });
+    });
 }

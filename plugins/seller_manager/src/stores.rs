@@ -84,6 +84,11 @@ fn secret_key(id: i64) -> String {
     format!("store.{id}.keys")
 }
 
+/// The secrets that what runs by itself may need.
+pub fn secret_keys(app: &App) -> Out<Vec<String>> {
+    Ok(all(&app.db()?)?.iter().map(|s| secret_key(s.id)).collect())
+}
+
 fn typed(args: &Value) -> Out<Keys> {
     Keys::read(&s(args, "market"), &args["keys"]).ok_or_else(|| user("error.need_keys"))
 }

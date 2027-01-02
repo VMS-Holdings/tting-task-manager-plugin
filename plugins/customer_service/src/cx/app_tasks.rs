@@ -330,9 +330,26 @@ l.due_at IS NULL, l.due_at, coalesce(t.created_at, l.created_at) DESC LIMIT ?2",
     /// One pass: the plugin's list first (database only), then drafts, then the app's tasks. A refused scope stops the
     /// app part and is shown as the state; the list and the syncs keep running.
     pub fn sync_tasks(&self) {
+        self.sync_list();
+        self.sync_app(None);
+    }
+
+    /// The pass without the app's tasks, for work that goes on by itself: the next `tick` brings those.
+    pub(super) fn sync_list(&self) {
         self.sync_links();
         self.sync_drafts();
-        self.sync_app();
+    }
+
+    /// The app's tasks, for `tick`: what is asked after its answer counts as use of the plugin, and the app updates only a
+    /// plugin at rest. A slow app holds the answer up for `wait` at most, and the next pass goes on where this one stopped.
+    pub(crate) fn sync_app_within(self: &Arc<Self>, wait: Duration) {
+        let (app, until) = (self.clone(), Instant::now() + wait);
+        let (done, ended) = std::sync::mpsc::channel();
+        thread::spawn(move || {
+            app.sync_app(Some(until));
+            let _ = done.send(());
+        });
+        let _ = ended.recv_timeout(wait);
     }
 
     fn now_state(&self) -> (Vec<TaskRule>, State) {
@@ -624,8 +641,9 @@ ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END, last_
             .collect()
     }
 
-    /// The tasks that are also in the app: made, updated, moved, and read back for what a person did there.
-    fn sync_app(&self) {
+    /// The tasks that are also in the app: made, updated, moved, and read back for what a person did there. No task is
+    /// begun after `until`.
+    fn sync_app(&self, until: Option<Instant>) {
         let Ok(_one) = self.tasking.try_lock() else {
             return;
         };
@@ -641,11 +659,9 @@ ELSE l.closed = 0 OR l.app_status <> 'done' OR (l.done_by = 'app' AND l.done_at 
         )
         .unwrap_or_default();
         // More than one pass can read: each pass starts where the last one stopped.
-        if list.len() > auto::MAX_CHECKS {
-            let from = self.checked.fetch_add(auto::MAX_CHECKS, Ordering::SeqCst) % list.len();
-            list.rotate_left(from);
-            list.truncate(auto::MAX_CHECKS);
-        }
+        let from = self.checked.load(Ordering::SeqCst) % list.len().max(1);
+        list.rotate_left(from);
+        list.truncate(auto::MAX_CHECKS);
         let mut error = None;
         if !list.is_empty() {
             let ids: Vec<String> = list.iter().map(|l| l.ticket.clone()).collect();
@@ -656,8 +672,12 @@ ELSE l.closed = 0 OR l.app_status <> 'done' OR (l.done_by = 'app' AND l.done_at 
                 .map(|f| (f.id.clone(), f))
                 .collect();
             let (rules, domains) = (self.task_rules().0, self.domains());
-            let mut made = 0;
+            let (mut made, mut seen) = (0, 0);
             for l in &list {
+                if until.is_some_and(|t| Instant::now() >= t) {
+                    break;
+                }
+                seen += 1;
                 let new = l.task_ref.is_empty() && !l.pending;
                 if new && made >= auto::MAX_NEW {
                     continue;
@@ -672,6 +692,7 @@ ELSE l.closed = 0 OR l.app_status <> 'done' OR (l.done_by = 'app' AND l.done_at 
                     }
                 }
             }
+            self.checked.store(from + seen, Ordering::SeqCst);
         }
         let mut state: State = store.kv("cx.task_state");
         if state.error != error {
@@ -1198,7 +1219,7 @@ LEFT JOIN cx_ai_tries x ON x.ticket = l.ticket WHERE ?1 = ?1 AND {tail}",
                     ],
                 )
                 .map_err(internal)?;
-                self.sync_app();
+                self.sync_app(None);
             }
             "reopen" => {
                 let end = auto::facts(
@@ -1223,7 +1244,7 @@ LEFT JOIN cx_ai_tries x ON x.ticket = l.ticket WHERE ?1 = ?1 AND {tail}",
                     ],
                 )
                 .map_err(internal)?;
-                self.sync_app();
+                self.sync_app(None);
             }
             "send" => {
                 auto::set(
@@ -1244,7 +1265,7 @@ LEFT JOIN cx_ai_tries x ON x.ticket = l.ticket WHERE ?1 = ?1 AND {tail}",
                     ],
                 )
                 .map_err(internal)?;
-                self.sync_app();
+                self.sync_app(None);
                 // A refused or failed call is this button's answer, not only a line in the list.
                 if let Some(e) = self
                     .inbox_rows(&conn, "l.ticket = ?1", &id)

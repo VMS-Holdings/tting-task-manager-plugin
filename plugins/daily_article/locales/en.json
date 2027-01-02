@@ -273,7 +273,7 @@
     "as_table": "Show as a table",
     "as_chart": "Show as a chart",
     "sources": "Use of each source",
-    "rule": "Of the blogs found for you, those followed for {days} days or more with at least {shown} articles shown and less than a quarter of the average share opened are taken off, up to {most} a day. New ones take their place.",
+    "rule": "Of the blogs found for you, those followed for {days} days or more with at least {shown} articles shown and less than a quarter of the average share opened are taken off, up to {most} a day. New ones take their place. The numbers below are for the period you chose, but which blogs go is always decided by the last {within} days.",
     "warming": "{count, plural, one {This starts after you open # more article.} other {This starts after you open # more articles.}}",
     "state": "Status",
     "state_kept": "Always kept",

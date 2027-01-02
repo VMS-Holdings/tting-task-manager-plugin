@@ -381,7 +381,7 @@ pub fn monitor(store: &Store, days: i64) -> Value {
         "days": days, "totals": totals(&reads), "before": totals(&by_item(&before)), "listed": listed.len(),
         "mix": mix, "per_day": per_day(&now_views, days), "sources": source_rows, "topics": topic_rows, "dropped": gone,
         "opened_ever": ever.values().filter(|r| r.opened()).count(),
-        "rule": { "warm": WARM, "after_days": DROP_AFTER_DAYS, "shown": DROP_SHOWN, "at_most": DROP_AT_MOST, "left": SOURCES_LEFT },
+        "rule": { "warm": WARM, "after_days": DROP_AFTER_DAYS, "within_days": LIKE_DAYS, "shown": DROP_SHOWN, "at_most": DROP_AT_MOST, "left": SOURCES_LEFT },
     })
 }
 
@@ -655,6 +655,37 @@ mod tests {
         assert_eq!(m["sources"][0]["opened"], 1);
         assert_eq!(m["sources"][1]["state"], "kept");
         assert_eq!(m["opened_ever"], 2);
+        let _ = fs::remove_dir_all(&store.root);
+    }
+
+    #[test]
+    fn the_monitor_says_over_how_many_days_it_judges_whatever_it_shows() {
+        let store = store("judged");
+        let sources = ["read", "once", "lately", "before"].map(|s| source(s, "found", 90));
+        store.save_sources(&sources).unwrap();
+        let within = monitor(&store, 7)["rule"]["within_days"].as_i64().unwrap();
+        for (src, ago, shown, opened) in [
+            ("read", 0, 40, 30),
+            // Opened more often this week than `lately`, and hardly ever over all the days that count.
+            ("once", 0, 18, 3),
+            ("once", within - 1, 40, 0),
+            ("lately", 0, 11, 1),
+            ("lately", within - 1, 30, 20),
+            // Longer ago than the days that count.
+            ("before", within, 40, 0),
+        ] {
+            for v in reads(src, shown, opened) {
+                let (item, day) = (format!("{}-{ago}", v.item), days_ago(ago));
+                store.add_view(&View { item, day, ..v }).unwrap();
+            }
+        }
+        for days in [7, within, 90] {
+            let m = monitor(&store, days);
+            let states: Vec<&str> = (0..4)
+                .map(|n| m["sources"][n]["state"].as_str().unwrap())
+                .collect();
+            assert_eq!(states, ["fine", "going", "fine", "fine"], "{days} days");
+        }
         let _ = fs::remove_dir_all(&store.root);
     }
 }

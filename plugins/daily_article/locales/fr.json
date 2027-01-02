@@ -273,7 +273,7 @@
     "as_table": "Afficher en tableau",
     "as_chart": "Afficher en graphique",
     "sources": "Utilisation de chaque source",
-    "rule": "Parmi les blogs trouvés pour vous, ceux suivis depuis au moins {days} jours, avec au moins {shown} articles affichés et moins du quart de la part ouverte moyenne, sont retirés, jusqu’à {most} par jour. De nouveaux les remplacent.",
+    "rule": "Parmi les blogs trouvés pour vous, ceux suivis depuis au moins {days} jours, avec au moins {shown} articles affichés et moins du quart de la part ouverte moyenne, sont retirés, jusqu’à {most} par jour. De nouveaux les remplacent. Les chiffres ci-dessous portent sur la période choisie, mais le retrait se décide toujours sur les {within} derniers jours.",
     "warming": "{count, plural, one {Cela commence après # article ouvert de plus.} many {Cela commence après # articles ouverts de plus.} other {Cela commence après # articles ouverts de plus.}}",
     "state": "État",
     "state_kept": "Toujours gardée",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- The monitor says that which blogs are taken off is always decided by the last 30 days, also while it shows the last 7. What
+  is taken off stays the same.
+
 ## 0.5.0
 
 - One list of 40 articles a day in place of a growing pile of shorts. It is kept at 40: 10% from sources or topics you

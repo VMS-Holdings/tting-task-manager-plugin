@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "customer_service"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "calamine",
  "chrono",
@@ -386,6 +386,7 @@ dependencies = [
  "encoding_rs",
  "iana-time-zone",
  "pdf-extract",
+ "plugin_kit",
  "postgres",
  "rusqlite",
  "rustls",
@@ -1143,6 +1144,14 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "plugin_kit"
+version = "1.0.0"
+dependencies = [
+ "rusqlite",
+ "serde_json",
+]
 
 [[package]]
 name = "pom"

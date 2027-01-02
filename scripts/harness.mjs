@@ -15,7 +15,7 @@ const HELP = `npm run harness -- <command>
       its tests and clippy. --code is only the tests and clippy, --bundle runs a bundle of npm run package instead.
   eval <id> [--budget <dollars>] [--model <model>] [--skills <folder>] [--data <folder>] [--fresh] [--recount]
       Marks design, use, code, speed, words, the page and its video with the role skills of the app, from the files of the plugin and
-      pictures of its screens, and writes plugins/<id>/EVAL.json. Needs claude. 5 dollars at most by default.
+      pictures of its screens, and writes plugins/<id>/EVAL.json. Needs claude. About 5 dollars, 10 at most by default.
       --data is a folder with a storage of made-up data, for a plugin that cannot load a sample by itself. check --run takes it too.
       --recount counts again after a person wrote "person" marks into the file. --fresh asks what was already answered.
   film <id> [--lang <language>] [--keep]

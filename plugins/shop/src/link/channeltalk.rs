@@ -101,7 +101,7 @@ impl Api<'_> {
         Ok(Some(Ask {
             who: person(chat, user),
             url: format!(
-                "https://desk.channel.io/#/channels/{}/user_chats/{id}",
+                "https://desk.channel.io/#/channels/{}/user_chats/{id}", // only a link
                 text(&chat["channelId"])
             ),
             closed: chat["state"] == "closed",

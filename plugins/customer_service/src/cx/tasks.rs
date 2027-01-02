@@ -872,7 +872,7 @@ pub fn source_url(source: &str, ext_id: &str, domain: &str) -> Option<String> {
         "freshdesk" if !d.is_empty() => {
             Some(format!("https://{d}.freshdesk.com/a/tickets/{ext_id}"))
         }
-        "channeltalk" => Some(format!("https://desk.channel.io/#/user_chats/{ext_id}")),
+        "channeltalk" => Some(format!("https://desk.channel.io/#/user_chats/{ext_id}")), // only a link
         _ => None,
     }
 }

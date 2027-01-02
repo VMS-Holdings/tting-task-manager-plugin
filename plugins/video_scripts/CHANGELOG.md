@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The permissions now name YouTube, where public videos of a channel are read, beside the addresses you give.
+- The log of the plugin no longer holds the addresses of the pages you add.
+
 ## 0.1.0
 
 - First release. Go from one line to a script you can read while you film: write down a title, choose a template and a length, answer a few questions or skip them, get an outline, then the script.

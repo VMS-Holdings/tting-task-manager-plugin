@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The permissions now name Wikimedia Commons, where photos are searched, beside the addresses you give.
+
 ## 0.1.0
 
 - First release. Write one line about your topic, paste a text, or bring in a document or a web page, and get slides you can correct, show and save.

@@ -10,7 +10,7 @@ const EXE = process.platform === 'win32' ? '.exe' : ''
 export const ACTIVATE_MS = 20_000
 
 /** Null on a Node without SQLite. */
-async function sqliteOf() {
+export async function sqliteOf() {
   const warn = process.emitWarning
   process.emitWarning = () => {}
   try { return await import('node:sqlite').catch(() => null) } finally { process.emitWarning = warn }
@@ -70,8 +70,11 @@ const ANSWERS = {
 }
 const refuse = (method) => ({ error: { code: -32000, message: `${method}: not available outside the app` } })
 
-/** `dir` is a folder laid out like the bundle, `data` an empty folder of its own. */
-export async function startPlugin(dir, data, { lang = 'en' } = {}) {
+/**
+ * `dir` is a folder laid out like the bundle, `data` an empty folder of its own. `before`: what is written in front of the program on its
+ * command line. `secret`: the value of every secret the plugin asks for; without it there is none.
+ */
+export async function startPlugin(dir, data, { lang = 'en', before = [], secret = null } = {}) {
   const m = readJson(join(dir, 'plugin.json'))
   const db = join(data, `${m.id}.sqlite`)
   const tmp = join(data, 'tmp')
@@ -84,12 +87,14 @@ export async function startPlugin(dir, data, { lang = 'en' } = {}) {
     env[`TTING_TASK_MANAGER_${k}`] = v
   }
   const bin = join(dir, m.server.bin) + (existsSync(join(dir, m.server.bin)) ? '' : EXE)
-  const p = { manifest: m, dir, data, db, env, bin, noise: [], asked: [], stderr: '', ended: false }
-  const child = spawn(bin, m.server.args ?? [], { cwd: dir, env })
+  const p = { manifest: m, dir, data, db, env, bin, noise: [], asked: [], stderr: '', logged: 0, ended: false }
+  const [cmd, ...args] = [...before, bin, ...(m.server.args ?? [])]
+  const child = spawn(cmd, args, { cwd: dir, env })
   p.exit = new Promise((resolve) => child.on('close', (code) => { p.ended = true; for (const w of waiting.values()) w.reject(new Error(`the process ended (${code})`)); waiting.clear(); resolve(code) }))
   child.on('error', (e) => { p.stderr += e.message })
   child.stdin.on('error', () => {})
-  child.stderr.on('data', (d) => { p.stderr = (p.stderr + d).slice(-20_000) })
+  child.stderr.on('data', (d) => { p.logged += String(d).length; p.stderr = (p.stderr + d).slice(-20_000) })
+  const answers = secret ? { ...ANSWERS, 'host.secret': () => ({ result: { value: secret } }) } : ANSWERS
   const waiting = new Map()
   let seq = 0
   const send = (msg) => child.stdin.write(`${JSON.stringify(msg)}\n`)
@@ -98,7 +103,7 @@ export async function startPlugin(dir, data, { lang = 'en' } = {}) {
     try { msg = JSON.parse(line) } catch { p.noise.push(line.slice(0, 200)); return }
     if (msg.method) {
       p.asked.push(msg.method)
-      if (msg.id != null) send({ jsonrpc: '2.0', id: msg.id, ...(ANSWERS[msg.method]?.(msg.params ?? {}) ?? refuse(msg.method)) })
+      if (msg.id != null) send({ jsonrpc: '2.0', id: msg.id, ...(answers[msg.method]?.(msg.params ?? {}) ?? refuse(msg.method)) })
       return
     }
     const w = waiting.get(msg.id)

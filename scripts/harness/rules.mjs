@@ -20,6 +20,13 @@ export const RULES = {
   no_widget: { seen: 'files', since: 2, fix: 'add "widgets" to "app": one for each question the data answers at a glance, as plugins/hello does' },
   no_short: { seen: 'files', since: 2, fix: 'give about/about.json its "steps" and "short": { "title": "$t:short.title" }: the video of the page is filmed from them' },
 
+  runs_text: { seen: 'files', fix: 'build elements with h() of ui/core.js and keep code in files: a text from a mail or a file must never become code' },
+  loads_outside: { seen: 'files', fix: 'put the file into ui/: what is loaded from another address can change after the plugin was looked at, and tells that address who uses it' },
+  open_frame: { seen: 'files', fix: 'give the frame `sandbox: ""`, or "allow-scripts" when it has to run, and never together with allow-same-origin' },
+  unnamed_host: { seen: 'files', fix: 'name the host in `permissions.network`: the person reads there where their data can go. An address that is only opened in the browser or written into a text has `// only a link` on its line' },
+  to_tting: { seen: 'files', fix: 'take it out: what a plugin keeps stays on the computer, and what needs the account of the person goes through `host.*`' },
+  weak_line: { seen: 'files', fix: 'use https and leave the check of the certificate on' },
+
   test_fails: { seen: 'code', fix: 'see it with `cargo test` in the folder of the plugin' },
   lint: { seen: 'code', fix: 'see it with `cargo clippy --all-targets` in the folder of the plugin, and correct it rather than allow it' },
 
@@ -43,6 +50,9 @@ export const RULES = {
   unreached: { seen: 'process', since: 2, fix: 'name the tools that read and change it under `data` in the answer to activate, or give the reason in `why`' },
   not_a_tool: { seen: 'process', since: 2, fix: 'give other plugins a tool that only reads, by its name' },
 
+  sql_breaks: { seen: 'process', fix: 'give the value to SQLite as a parameter (?1). The name of a column or an order comes from a list in the code, and the words of a search go to FTS5 in double quotes, with each quote in them doubled' },
+  secret_out: { seen: 'process', fix: 'read a secret with host.secret where it is used. Say only whether there is one, and never write it into an answer, the storage, a file or a log' },
+
   screen_blank: { seen: 'screen', fix: 'draw after `init`, also when the storage is empty' },
   screen_error: { seen: 'screen', fix: 'correct the error in the screen' },
   screen_key: { seen: 'screen', fix: 'add the text to locales/, or correct the key' },
@@ -59,6 +69,8 @@ export const RULES = {
   slow_screen: { seen: 'screen', fix: 'draw what is on the disk first, and bring the rest in after it' },
   restless: { seen: 'screen', fix: 'draw when the app says that something changed, and look at the server only while something runs' },
   open_secret_live: { seen: 'screen', fix: 'put data-tting-private on it or around it' },
+  screen_stopped: { seen: 'screen', fix: 'the app does not let a screen do this: keep scripts in files of ui/, and name a host the screen needs in `permissions.network`' },
+  text_runs: { seen: 'screen', fix: 'draw the text with h() or textContent. Where the server makes HTML, it escapes & < > " and \' in every value' },
   widget_cut: { seen: 'screen', since: 2, fix: 'show less in the widget, or declare a larger one' },
 }
 

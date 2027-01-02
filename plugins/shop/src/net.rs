@@ -197,7 +197,12 @@ impl Http for Real {
         let mut agent = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
             .timeout(Duration::from_secs(45))
-            .redirects(5);
+            // A key goes to the service it is for and nowhere that service points to.
+            .redirects(if req.public_only || req.headers.is_empty() {
+                5
+            } else {
+                0
+            });
         if req.public_only && url == req.url {
             agent = agent.resolver(public_addresses);
         }

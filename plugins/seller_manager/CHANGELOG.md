@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13
+
+- The permissions now name the services the plugin calls by itself: Coupang, Naver, and the sites that tell the exchange rates and the address your stores are called from. Suppliers and their pages are still the addresses you give.
+
 ## 0.1.12
 
 - Updates now come in by themselves while a store is connected. Before, reading the store's key every minute made the plugin look in use, so a new version waited until you restarted the app.

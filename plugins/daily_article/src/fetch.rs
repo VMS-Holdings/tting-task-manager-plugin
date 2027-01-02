@@ -13,7 +13,7 @@ const LOOKUP_BODY: u64 = 4 * 1024 * 1024;
 const LOOKUP_CONNECT: Duration = Duration::from_secs(8);
 const LOOKUP_TOTAL: Duration = Duration::from_secs(15);
 const LOOKUP_REDIRECTS: u32 = 5;
-const AGENT: &str = "Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)";
+const AGENT: &str = "Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)"; // only a link
 /// The most of one post that is read and translated.
 const MAX_TEXT: usize = 40_000;
 const TITLE_MAX: usize = 300;

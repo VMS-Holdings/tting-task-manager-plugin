@@ -1,10 +1,11 @@
 //! Pages and pictures of addresses a person wrote. Nothing goes to this computer or the network it is in.
 use crate::import::{Taken, cut, plain, tidy, within};
+use plugin_kit::net::is_public;
 use plugin_kit::rpc::{Fault, Out, user};
 use scraper::node::Element;
 use scraper::{ElementRef, Html, Node};
 use std::io::{self, Read};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
+use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -54,40 +55,13 @@ fn address(url: &str) -> Out<String> {
     Ok(u.into())
 }
 
-/// Whether anyone on the internet can be meant by this address.
-fn public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => {
-            let [a, b, c, _] = v4.octets();
-            !(matches!(a, 0 | 10 | 127 | 224..=255)
-                || (a == 100 && (64..=127).contains(&b))
-                || (a == 169 && b == 254)
-                || (a == 172 && (16..=31).contains(&b))
-                || (a == 192 && (b == 168 || (b == 0 && matches!(c, 0 | 2))))
-                || (a == 198 && (matches!(b, 18 | 19) || (b == 51 && c == 100)))
-                || (a == 203 && b == 0 && c == 113))
-        }
-        IpAddr::V6(v6) => {
-            let s = v6.segments();
-            let tail = |i: usize| public(IpAddr::V4(Ipv4Addr::from((u32::from(s[i]) << 16) | u32::from(s[i + 1]))));
-            match s {
-                // An older address inside a newer one: mapped, or translated by the network.
-                [0, 0, 0, 0, 0, 0xffff, ..] | [0x64, 0xff9b, 0, 0, 0, 0, ..] => tail(6),
-                [0x2002, ..] => tail(1),
-                [0x2001, 0 | 0xdb8, ..] => false,
-                _ => v6 != Ipv6Addr::UNSPECIFIED && s[0] & 0xe000 == 0x2000,
-            }
-        }
-    }
-}
-
 /// Looks the name up for at most 5 seconds and keeps only the public places. Every move to another address comes here too.
 fn places(netloc: &str, private: &AtomicBool) -> io::Result<Vec<SocketAddr>> {
     let (tx, rx) = mpsc::channel();
     let name = netloc.to_string();
     std::thread::spawn(move || tx.send(name.to_socket_addrs().map(|a| a.collect::<Vec<_>>())));
     let all = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
-    let open: Vec<SocketAddr> = all.iter().filter(|a| public(a.ip())).copied().collect();
+    let open: Vec<SocketAddr> = all.iter().filter(|a| is_public(a.ip())).copied().collect();
     if open.is_empty() && !all.is_empty() {
         private.store(true, Ordering::Relaxed);
         return Err(io::ErrorKind::PermissionDenied.into());
@@ -392,19 +366,6 @@ mod tests {
         assert_eq!(address("https://한국.kr/글").unwrap(), "https://xn--3e0b707e.kr/%EA%B8%80");
         for bad in ["", "hello", "two words.com", "ftp://example.com/a", "file:///etc/passwd", "javascript:alert(1)", "https://", "data://text/plain,x"] {
             assert_eq!(why(address(bad)), "error.url_bad", "{bad}");
-        }
-    }
-
-    #[test]
-    fn places_nobody_outside_can_reach_are_closed() {
-        for ip in [
-            "0.0.0.0", "10.1.2.3", "100.64.0.1", "100.127.255.255", "127.0.0.1", "169.254.169.254", "172.16.0.1", "172.31.9.9", "192.168.0.1", "192.0.0.1", "198.18.0.1", "224.0.0.1", "255.255.255.255", "::", "::1",
-            "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::127.0.0.1", "64:ff9b::7f00:1", "2002:7f00:1::", "2001:db8::1", "fe80::1", "fec0::1", "fc00::1", "fd12::1", "ff02::1",
-        ] {
-            assert!(!public(ip.parse().unwrap()), "{ip}");
-        }
-        for ip in ["1.1.1.1", "100.63.0.1", "100.128.0.1", "172.32.0.1", "192.169.0.1", "2606:4700::1111", "::ffff:1.1.1.1", "64:ff9b::101:101"] {
-            assert!(public(ip.parse().unwrap()), "{ip}");
         }
     }
 

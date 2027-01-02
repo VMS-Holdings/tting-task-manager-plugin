@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { ROOT, readJson } from '../lib.mjs'
+import { attack, cutOff } from './attack.mjs'
 import { codeFindings } from './code.mjs'
 import { processFindings } from './contract.mjs'
 import { judge, readDebt, writeDebt } from './debt.mjs'
@@ -29,9 +30,10 @@ function bundleFile(at, m) {
 
 /**
  * Runs the plugin itself on an empty storage in a folder that is removed afterwards. `filled`: a folder with a storage of made-up data to
- * start from instead, for a plugin that cannot load a sample by itself. It is copied.
+ * start from instead, for a plugin that cannot load a sample by itself. It is copied. `attacked`: what somebody with bad intentions would
+ * do is tried on it too.
  */
-export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens, went, measured = {}, pictures, filled } = {}) {
+export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle, chrome, screens, went, measured = {}, pictures, filled, attacked = false } = {}) {
   const at = mkdtempSync(join(tmpdir(), `harness-${id}-`))
   const [out, data] = [join(at, 'plugin'), join(at, 'data')]
   mkdirSync(out)
@@ -48,7 +50,9 @@ export async function runFindings(id, { dir = join(ROOT, 'plugins', id), bundle,
     ]
     const r = await processFindings(p, chrome && p.manifest.ui ? look : null, !!filled)
     measured.start_ms = r.start
-    return r
+    if (!attacked || !r.answer) return r
+    if (!p.ended) { p.kill(); await p.exit }
+    return { ...r, findings: [...r.findings, ...(await attack(out, data, chrome)).findings] }
   } catch (e) {
     return { findings: [{ rule: 'no_start', text: e.message }], answer: null }
   } finally {
@@ -94,12 +98,13 @@ export function checkFiles(ids, { pluginsDir = join(ROOT, 'plugins'), debt = rea
 async function eachRun(ids, { bundle, screen = true, code = !bundle, filled }, then) {
   const bin = screen && findChrome()
   if (screen && !bin) console.log('No Chrome on this computer: the screens are not opened. Set CHROME to its program to open them.')
+  if (!cutOff()) console.log('The network cannot be taken from a program on this computer: whether a secret comes out again is not tried.')
   const chrome = bin ? await openChrome(bin) : null
   try {
     for (const id of ids) {
       const m = manifestOf(join(ROOT, 'plugins'), id)
       const went = []
-      const { findings, answer } = await runFindings(id, { bundle, chrome, went, filled })
+      const { findings, answer } = await runFindings(id, { bundle, chrome, went, filled, attacked: true })
       // Without an answer nothing was looked at beyond the start.
       const seen = answer ? ['files', 'process', ...(chrome && m.ui ? ['screen'] : [])] : ['files', 'process']
       if (code && answer) { findings.push(...(await codeFindings(join(ROOT, 'plugins', id))).findings); seen.push('code') }

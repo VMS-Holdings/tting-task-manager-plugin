@@ -157,3 +157,14 @@ export function calledMethods(src, mask = codeMask(src)) {
   for (const m of src.matchAll(/(?<![\w$.])call\(\s*(['"])([a-z][\w.]*)\1\s*[,)]/g)) if (mask[m.index]) out.add(m[2])
   return [...out]
 }
+
+/** What a screen gives with each request it makes: `{ state: ['shown'], undo: ['batch'] }`. Only the names that are written there. */
+export function calledWith(src, mask = codeMask(src)) {
+  const out = {}
+  for (const m of src.matchAll(/(?<![\w$.])call\(\s*(['"])([a-z][\w.]*)\1\s*,\s*(?=\{)/g)) {
+    if (!mask[m.index]) continue
+    const open = m.index + m[0].length
+    out[m[2]] = [...new Set([...(out[m[2]] ?? []), ...props(src.slice(open, close(src, open))).map.keys()])]
+  }
+  return out
+}

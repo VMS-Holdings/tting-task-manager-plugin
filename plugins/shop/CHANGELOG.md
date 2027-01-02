@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- The permissions now name the services the plugin calls by itself: Channel Talk, Domeggook, 1688 and the sites that tell the exchange rates, beside your stores and the addresses you give.
+- The access key of a store or a help desk goes to that service only, also when it answers that it has moved.
+
 ## 0.3.1
 
 - When Shopify refuses a store, Shop now tells why: the app is not installed in that store yet, or the app and the store are in different Shopify organizations. Both used to say that the key was wrong.

@@ -96,9 +96,12 @@ fn ask(url: &str, wait: Duration, reach: Reach) -> Out<ureq::Response> {
         Reach::Anywhere => agent,
     };
     agent.build().get(url).call().map_err(|e| {
-        let said = e.to_string();
-        eprintln!("net: {said}");
-        user(if said.contains(NOT_PUBLIC) { "error.private_address" } else { "error.network" })
+        // An address can hold what opens it, so only the kind is logged.
+        match &e {
+            ureq::Error::Status(code, _) => eprintln!("net: HTTP {code}"),
+            ureq::Error::Transport(t) => eprintln!("net: {:?}", t.kind()),
+        }
+        user(if e.to_string().contains(NOT_PUBLIC) { "error.private_address" } else { "error.network" })
     })
 }
 

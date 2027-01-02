@@ -18,7 +18,7 @@ import { outOfDate, videoPictures } from './video.mjs'
 
 export const MARKS = { good: 2, part: 1, bad: 0 }
 const APART = ['person', 'none']
-const BUDGET = 5
+const BUDGET = 10
 const AT_ONCE = 3
 /** Characters of evidence in one call. What is over goes into another call when the group has `parts`, and is cut otherwise. */
 const MOST = 160_000

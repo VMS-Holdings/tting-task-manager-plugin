@@ -1,6 +1,6 @@
 [package]
 name = "customer_service"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 publish = false
 
@@ -12,6 +12,7 @@ csv = "1.4.0"
 encoding_rs = "0.8.44"
 iana-time-zone = "0.1"
 pdf-extract = "0.10"
+plugin_kit = { path = "../../kit/rust" }
 postgres = "0.19.15"
 rusqlite = { version = "0.44", features = ["bundled"] }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }

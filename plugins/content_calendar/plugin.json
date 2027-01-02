@@ -1,6 +1,6 @@
 {
   "id": "content_calendar",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "manifestVersion": 1,
   "harness": 2,
   "apps": { "tting-os": "0.1.0", "tting-task-manager": "0.1.150" },
@@ -64,9 +64,7 @@
     "mcp": []
   },
   "permissions": {
-    "network": [
-      "*"
-    ],
+    "network": ["*", "www.smashingmagazine.com", "alistapart.com", "feeds.arstechnica.com", "techcrunch.com", "feeds.bbci.co.uk", "feeds.feedburner.com", "smittenkitchen.com", "www.budgetbytes.com", "www.nomadicmatt.com", "www.atlasobscura.com", "www.janefriedman.com", "lithub.com"],
     "filesystem": [
       "data"
     ],

@@ -1,6 +1,6 @@
 {
   "id": "seller_manager",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",
@@ -16,7 +16,7 @@
   "settings": [],
   "requires": { "plugins": [], "mcp": [] },
   "permissions": {
-    "network": ["*"],
+    "network": ["*", "api-gateway.coupang.com", "api.commerce.naver.com", "checkip.amazonaws.com", "open.er-api.com"],
     "filesystem": ["data"],
     "run": ["claude"]
   },

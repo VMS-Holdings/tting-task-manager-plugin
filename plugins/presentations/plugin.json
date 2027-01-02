@@ -1,6 +1,6 @@
 {
   "id": "presentations",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestVersion": 1,
   "harness": 2,
   "apps": {
@@ -64,9 +64,7 @@
     "mcp": []
   },
   "permissions": {
-    "network": [
-      "*"
-    ],
+    "network": ["*", "commons.wikimedia.org", "upload.wikimedia.org"],
     "filesystem": [
       "data"
     ],

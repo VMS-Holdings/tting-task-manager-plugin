@@ -7,6 +7,9 @@ Do not open a public issue.
 
 ## Rules
 
+- What a plugin may send, and how it is kept safe from what comes in, is in [HARNESS.md](./HARNESS.md#security).
+  `npm run harness -- check <id> --run` attacks a plugin to see whether that holds, and every pull request runs it on the
+  plugins it changes.
 - No credential in the repository, in fixtures or in a bundle. `secret-scan` runs gitleaks on every push and pull request.
 - Plugins read secrets only through the tting-task-manager host (`host.secret`) for keys they declare as `"type": "secret"`.
 - For this repository, tting-task-manager verifies the registry signature, the registry serial (never lower than the last one) and

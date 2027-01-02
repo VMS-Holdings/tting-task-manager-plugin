@@ -92,7 +92,7 @@ impl App {
         }
         self.keep();
         self.write(|c| store::fail_interrupted(c).map(|()| Value::Null))?;
-        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false) }))
+        Ok(json!({ "methods": METHODS, "tick": false, "page": false, "events": false, "tools": tools::list(false), "asks": tools::PRESS_ASKS, "left_out": tools::left_out() }))
     }
 
     /// One change in one transaction.

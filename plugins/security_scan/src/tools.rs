@@ -11,6 +11,24 @@ const EDIT: &str = "security_scan_edit";
 const ASKS: [&str; 2] = ["add_target", "scan"];
 const FREE: [&str; 3] = ["ignore", "reopen", "note"];
 const TOP: usize = 100;
+/// The methods a person allows each time, also when the assistant presses their button on the screen.
+pub const PRESS_ASKS: [&str; 4] = ["target.add", "target.delete", "scan.start", "sample.clear"];
+/// The methods of the screen without a tool, and why.
+const LEFT_OUT: [(&str, &str); 9] = [
+    ("rev", "Only tells the screen to read again."),
+    ("engine.check", "A scan says by itself when BBOT is missing."),
+    ("target.delete", "The person removes a site with its history."),
+    ("finding.explain", "The assistant explains a finding itself."),
+    ("finding.task", "The assistant has the app's own task tools."),
+    ("route", "The assistant chooses the check itself."),
+    ("logs.check", "A log holds visitors' addresses: it stays on the screen and is not kept."),
+    ("sample.load", "A look around for a person."),
+    ("sample.clear", "A look around for a person."),
+];
+
+pub fn left_out() -> Value {
+    LEFT_OUT.iter().map(|(method, why)| (method.to_string(), json!(why))).collect::<serde_json::Map<_, _>>().into()
+}
 
 fn tell(text: impl Into<String>) -> Fault {
     Fault(USER_ERROR, text.into())
@@ -38,14 +56,16 @@ pub fn list(outside: bool) -> Vec<Value> {
         "inputSchema": { "type": "object", "properties": props, "required": ["action"], "additionalProperties": false } });
     if !outside {
         edit["ask"] = json!(ASKS);
+        edit["covers"] = json!(["target.add", "scan.start", "finding.state", "finding.note"]);
     }
-    vec![
-        json!({ "name": LIST, "annotations": { "readOnlyHint": true },
-            "description": "Targets of the security scanner with their latest scans, and what was found, the most severe first. `gone`: the last scan no longer saw it. A scan with status `failed` found nothing out: never call that target safe.",
-            "inputSchema": { "type": "object", "additionalProperties": false, "properties": {
-                "state": { "type": "string", "enum": STATES, "description": "Without it, `open`." }, "target_id": { "type": "integer" } } } }),
-        edit,
-    ]
+    let mut read = json!({ "name": LIST, "annotations": { "readOnlyHint": true },
+        "description": "Targets of the security scanner with their latest scans, and what was found, the most severe first. `gone`: the last scan no longer saw it. A scan with status `failed` found nothing out: never call that target safe.",
+        "inputSchema": { "type": "object", "additionalProperties": false, "properties": {
+            "state": { "type": "string", "enum": STATES, "description": "Without it, `open`." }, "target_id": { "type": "integer" } } } });
+    if !outside {
+        read["covers"] = json!(["state"]);
+    }
+    vec![read, edit]
 }
 
 struct Plan {

@@ -220,25 +220,17 @@ fn asks_before_reaching_a_site() {
     assert!(read["content"][1]["text"].as_str().unwrap().contains("example.com"));
 }
 
-/// Every method of the screen is a tool of the assistant, or says why not.
+/// Every method of the screen is a tool of the assistant, or says why not. What reaches a site or removes it asks, also when it is pressed.
 #[test]
 fn leaves_no_method_without_a_tool_or_a_reason() {
-    let of = |m: &str| match m {
-        "state" => "security_scan_findings",
-        "target.add" | "scan.start" | "finding.state" | "finding.note" => "security_scan_edit",
-        "rev" => "- only tells the screen to read again",
-        "engine.check" => "- a scan says by itself when BBOT is missing",
-        "target.delete" => "- the person removes a site with its history",
-        "finding.explain" | "route" => "- the assistant does this itself",
-        "finding.task" => "- the assistant has the app's own task tools",
-        "logs.check" => "- the log stays on the screen and is not kept",
-        "sample.load" | "sample.clear" => "- a look around for a person",
-        _ => "",
-    };
-    let names: Vec<Value> = tools::list(false).iter().map(|t| t["name"].clone()).collect();
+    let app = App::test("en");
+    let data = std::env::temp_dir().join(format!("security-scan-contract-{}", std::process::id()));
+    let said = app.handle("activate", &json!({ "host": { "data_dir": data, "lang": "en" } })).unwrap();
+    let covered: Vec<&Value> = said["tools"].as_array().unwrap().iter().flat_map(|t| t["covers"].as_array().unwrap()).collect();
     for m in METHODS {
-        assert!(of(m).starts_with("- ") || names.contains(&json!(of(m))), "{m}");
+        assert!(covered.contains(&&json!(m)) != said["left_out"][m].is_string(), "{m}");
     }
+    assert_eq!(said["asks"], json!(["target.add", "target.delete", "scan.start", "sample.clear"]));
 }
 
 #[test]

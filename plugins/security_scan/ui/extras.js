@@ -33,7 +33,8 @@ function drawSetup() {
   return h('section', { class: 'card', id: 'install' }, h('header', {}, h('h2', {}, t('setup.title'))), h('p', { class: 'sub' }, t('setup.body')), commands(), h('div', { class: 'bar' }, recheck()))
 }
 
-const log = h('textarea', { id: 'log', rows: 6, spellcheck: 'false', placeholder: '203.0.113.7 - - [29/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0"', oninput: () => { U.log = null } })
+// A log holds the addresses of visitors: `data-tting-private` keeps it from the assistant.
+const log = h('textarea', { id: 'log', rows: 6, 'data-tting-private': true, spellcheck: 'false', placeholder: '203.0.113.7 - - [29/Dec/2026:10:00:00 +0900] "GET / HTTP/1.1" 200 512 "-" "Mozilla/5.0"', oninput: () => { U.log = null } })
 const file = h('input', { type: 'file', accept: '.log,.txt', hidden: true, onchange: async () => { if (file.files[0]) { log.value = await file.files[0].text(); file.value = ''; checkLog() } } })
 async function checkLog() {
   try { U.log = await call('logs.check', { text: log.value }) } catch (e) { U.log = null; sayError(e) }
@@ -46,7 +47,7 @@ function drawLogs() {
       h('div', { class: 'bar' }, btn(t('logs.open'), () => file.click()), h('span', { class: 'gap' }), btn(t('logs.check'), checkLog, 'accent', { id: 'check-log' }))),
     U.log && h('section', { class: 'card', id: 'log-result' },
       h('h2', {}, t('logs.result', U.log)),
-      U.log.rows.length ? U.log.rows.map((r) => h('div', { class: 'part' }, h('b', {}, r.ip), h('span', { class: 'sub' }, ` · ${t('logs.requests', { n: r.requests })}`),
+      U.log.rows.length ? U.log.rows.map((r) => h('div', { class: 'part', 'data-tting-private': true }, h('b', {}, r.ip), h('span', { class: 'sub' }, ` · ${t('logs.requests', { n: r.requests })}`),
         r.signs.map((s) => h('p', { class: 'sub' }, t('sign.' + s.kind, { n: s.n, name: r.scanner }))))) : h('p', { class: 'empty' }, t('logs.clean'))),
   ]
 }
